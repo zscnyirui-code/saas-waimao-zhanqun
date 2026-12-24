@@ -1,7 +1,7 @@
 import { getLocale, getTranslations } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { LocalDemoNotice } from '@/components/local-demo-notice'
-import { getDb } from '@/server/db'
+import { readOverviewFigures } from '@/server/analytics-measurements'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
 import { type AdminSession, requireSession } from '@/server/session'
 import en from './messages/en.json'
@@ -11,41 +11,10 @@ import { TrafficSources } from './traffic-sources'
 
 export const dynamic = 'force-dynamic'
 
-async function loadAnalyticsOverviewFromPg(session: AdminSession, locale: string): Promise<AnalyticsOverviewLiveMetrics | null> {
-  if (!Boolean(process.env.DATABASE_URL?.trim())) return null
+async function loadAnalyticsOverviewFromPg(session: AdminSession): Promise<AnalyticsOverviewLiveMetrics | null> {
+  if (!process.env.DATABASE_URL?.trim()) return null
   try {
-    const db = await getDb()
-    return await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
-      const inqRes = await tx.query<{ c: number }>("SELECT count(*)::int AS c FROM inquiry WHERE tenant_id = $1 AND created_at >= now() - interval '30 days'", [
-        session.tenantId,
-      ])
-      const qtRes = await tx.query<{ c: number }>("SELECT count(*)::int AS c FROM quote WHERE tenant_id = $1 AND created_at >= now() - interval '30 days'", [
-        session.tenantId,
-      ])
-      let visits = 0
-      await tx.query('SAVEPOINT sp_ana_pv')
-      try {
-        const pvRes = await tx.query<{ s: number }>(
-          "SELECT coalesce(sum(impressions), 0)::int AS s FROM search_query_metric WHERE tenant_id = $1 AND created_at >= now() - interval '30 days'",
-          [session.tenantId],
-        )
-        visits = Number(pvRes.rows[0]?.s ?? 0)
-        await tx.query('RELEASE SAVEPOINT sp_ana_pv')
-      } catch {
-        await tx.query('ROLLBACK TO SAVEPOINT sp_ana_pv')
-      }
-      const inq = Number(inqRes.rows[0]?.c ?? 0)
-      const qt = Number(qtRes.rows[0]?.c ?? 0)
-      const effectiveVisits = Math.max(visits, inq)
-      const conv = effectiveVisits > 0 ? `${((inq / effectiveVisits) * 100).toFixed(1)}%` : '0.0%'
-      return {
-        visitors: String(effectiveVisits),
-        inquiries: String(inq),
-        conversion: conv,
-        quotes: String(qt),
-        hint: locale === 'en' ? 'Live PostgreSQL (30d)' : '真库实时汇总（近 30 天）',
-      }
-    })
+    return await readOverviewFigures(session)
   } catch {
     return null
   }
@@ -54,7 +23,7 @@ async function loadAnalyticsOverviewFromPg(session: AdminSession, locale: string
 export default async function AnalyticsPage() {
   const session = await requireSession()
   const [locale, t, unprovisionedDemo] = await Promise.all([getLocale(), getTranslations(), isUnprovisionedLocalDemoSession(session)])
-  const liveMetrics = unprovisionedDemo ? null : await loadAnalyticsOverviewFromPg(session, locale)
+  const liveMetrics = unprovisionedDemo ? null : await loadAnalyticsOverviewFromPg(session)
   const title = t('nav.analytics')
   const copy = locale === 'en' ? en : zhCN
 

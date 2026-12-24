@@ -7,6 +7,7 @@ import { toPuckData } from '@/editor/puck-data'
 import { getDb } from '@/server/db'
 import { createSitePageInTx, replaceSitePageDraftInTx } from '@/server/editor-lifecycle'
 import { runPublishRelease } from '@/server/editor-publish'
+import { executeF5InteractionAction } from '@/server/f5-interactions-pg'
 import {
   type ArticleContent,
   articleContentSha256,
@@ -40,8 +41,6 @@ import { currentSession } from '@/server/session'
 export const dynamic = 'force-dynamic'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const ALLOWED_PLATFORMS = ['LINKEDIN', 'FACEBOOK', 'INSTAGRAM', 'YOUTUBE', 'TIKTOK', 'X'] as const
-const ALLOWED_INTERACTION_KINDS = ['COMMENT', 'DIRECT_MESSAGE', 'MENTION'] as const
 const ALLOWED_RULE_ACTIONS = ['DRAFT_REPLY', 'FLAG_HIGH_INTENT', 'HIDE_SPAM'] as const
 const ALLOWED_CONTENT_KINDS = [
   'APPLICATION_GUIDE',
@@ -71,10 +70,6 @@ const ALLOWED_CAMPAIGN_OBJECTIVES = ['RFQ_LEAD_GEN', 'SAMPLE_REQUEST', 'WHITEPAP
 const ALLOWED_CAMPAIGN_STATUSES = ['DRAFT', 'ACTIVE', 'PAUSED', 'COMPLETED'] as const
 const ALLOWED_TEMPLATE_KEYS = ['PRODUCT_LAUNCH', 'TRADE_SHOW_BOOTH', 'SEASONAL_PROMO'] as const
 const ALLOWED_CONTENT_LOCALES = ['en', 'zh-CN'] as const
-const HIGH_INTENT_RE = /\b(price|prices|pricing|moq|quote|quotes|quotation|sample|samples|ies|catalog|catalogs|catalogue)\b/i
-// 不带任何参数或认证说法：入库时没有可引用的已确认事实
-const NEUTRAL_REPLY_DRAFT =
-  'Thank you for reaching out! Could you share your target quantity, required specifications and destination port so our team can prepare a reply?'
 
 function parseStrictIsoDate(raw: string): string | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw)
@@ -392,6 +387,14 @@ export async function POST(request: Request): Promise<Response> {
     return NextResponse.json(body, { status })
   }
 
+  // recording and converting an interaction have one implementation, shared with /api/r3/interactions
+  if (action === 'create_interaction' || action === 'convert_to_inquiry') {
+    const fields = new Map([...form].flatMap(([key, value]) => (typeof value === 'string' ? [[key, value] as const] : [])))
+    const result = await executeF5InteractionAction(session, fields)
+    if (!result.ok) return respondError(result.status, result.body)
+    return NextResponse.redirect(new URL(safeReturn, url.origin), 303)
+  }
+
   const db = await getDb()
   let errorResp = null as { readonly status: number; readonly body: Record<string, unknown> } | null
   let pendingPublishJob = null as PendingPublishJob | null
@@ -496,133 +499,7 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const run = async (tx: Tx): Promise<void> => {
-    if (action === 'create_interaction') {
-      const platform = String(form.get('platform') ?? 'LINKEDIN')
-        .trim()
-        .toUpperCase()
-      const kind = String(form.get('interactionKind') ?? 'COMMENT')
-        .trim()
-        .toUpperCase()
-      const sender = String(form.get('senderDisplayName') ?? '').trim()
-      const handle = String(form.get('senderHandle') ?? '').trim() || '@buyer-inquiry'
-      const bodyText = String(form.get('bodyText') ?? '').trim()
-
-      if (!(ALLOWED_PLATFORMS as readonly string[]).includes(platform)) {
-        errorResp = { status: 400, body: { code: 'invalid_platform' } }
-        return
-      }
-      if (!(ALLOWED_INTERACTION_KINDS as readonly string[]).includes(kind)) {
-        errorResp = { status: 400, body: { code: 'invalid_interaction_kind' } }
-        return
-      }
-      if (sender.length < 1 || sender.length > 200) {
-        errorResp = { status: 400, body: { code: 'invalid_sender_name' } }
-        return
-      }
-      if (bodyText.length < 2 || bodyText.length > 5000) {
-        errorResp = { status: 400, body: { code: 'invalid_body_text' } }
-        return
-      }
-
-      const rulesRes = await tx.query<{ id: string; keyword_pattern: string; action_kind: string }>(
-        `SELECT id::text AS id, keyword_pattern, action_kind
-           FROM social_interaction_rule
-          WHERE tenant_id = $1::uuid AND enabled = true
-          ORDER BY created_at DESC
-          LIMIT 25`,
-        [session.tenantId],
-      )
-
-      let matched: { readonly id: string; readonly action: string } | null = null
-      const lowerBody = bodyText.toLowerCase()
-      for (const rule of rulesRes.rows) {
-        const keywords = rule.keyword_pattern
-          .split(',')
-          .map((k) => k.trim().toLowerCase())
-          .filter((k) => k.length > 0)
-        if (!keywords.some((kw) => lowerBody.includes(kw))) continue
-        // 锁住规则行再数当天已生效的条数：并发入库也不会超过每日上限
-        const cap = await tx.query<{ daily_cap: number }>(
-          'SELECT daily_cap FROM social_interaction_rule WHERE tenant_id = $1::uuid AND id = $2::uuid FOR UPDATE',
-          [session.tenantId, rule.id],
-        )
-        const used = await tx.query<{ n: number }>(
-          `SELECT count(*)::int AS n
-             FROM social_interaction
-            WHERE tenant_id = $1::uuid AND matched_rule_id = $2::uuid
-              AND received_at >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'`,
-          [session.tenantId, rule.id],
-        )
-        if ((used.rows[0]?.n ?? 0) < (cap.rows[0]?.daily_cap ?? 0)) {
-          matched = { id: rule.id, action: rule.action_kind }
-          break
-        }
-      }
-
-      const intentTier =
-        matched?.action === 'HIDE_SPAM' ? 'SPAM' : matched?.action === 'FLAG_HIGH_INTENT' || HIGH_INTENT_RE.test(bodyText) ? 'HIGH_INTENT' : 'QUESTION'
-      const hidden = matched?.action === 'HIDE_SPAM'
-
-      await tx.query(
-        `INSERT INTO social_interaction (tenant_id, platform, interaction_kind, sender_handle, sender_display_name, body_text, intent_tier, status, ai_reply_draft, matched_rule_id)
-         VALUES ($1::uuid, $2, $3, $4, $5, $6, $7, $8, $9, $10::uuid)`,
-        [
-          session.tenantId,
-          platform,
-          kind,
-          handle.slice(0, 120),
-          sender,
-          bodyText,
-          intentTier,
-          hidden ? 'HIDDEN' : 'DRAFTED',
-          hidden ? null : NEUTRAL_REPLY_DRAFT,
-          matched?.id ?? null,
-        ],
-      )
-    } else if (action === 'convert_to_inquiry') {
-      const interactionId = String(form.get('interactionId') ?? '').trim()
-      if (!UUID_RE.test(interactionId)) {
-        errorResp = { status: 400, body: { code: 'invalid_interaction_id' } }
-        return
-      }
-      const row = await tx.query<{
-        sender_display_name: string
-        body_text: string
-        platform: string
-        status: string
-        converted_inquiry_id: string | null
-      }>(
-        `SELECT sender_display_name, body_text, platform, status, converted_inquiry_id::text AS converted_inquiry_id
-           FROM social_interaction
-          WHERE tenant_id = $1::uuid AND id = $2::uuid
-          FOR UPDATE`,
-        [session.tenantId, interactionId],
-      )
-      const item = row.rows[0]
-      if (!item) {
-        errorResp = { status: 404, body: { code: 'interaction_not_found' } }
-        return
-      }
-      if (item.converted_inquiry_id || item.status === 'CONVERTED_INQUIRY') {
-        errorResp = { status: 409, body: { code: 'already_converted', inquiryId: item.converted_inquiry_id } }
-        return
-      }
-
-      const inq = await tx.query<{ id: string }>(
-        `INSERT INTO inquiry (tenant_id, channel, buyer_name, subject, message)
-         VALUES ($1::uuid, 'MANUAL', $2, $3, $4)
-         RETURNING id`,
-        [session.tenantId, item.sender_display_name.slice(0, 200), `[${item.platform}] Social Lead Conversion`.slice(0, 500), item.body_text.slice(0, 20000)],
-      )
-      await tx.query(
-        `UPDATE social_interaction
-            SET status = 'CONVERTED_INQUIRY',
-                converted_inquiry_id = $3::uuid,
-                updated_at = now()
-          WHERE tenant_id = $1::uuid AND id = $2::uuid`,
-        [session.tenantId, interactionId, inq.rows[0]?.id ?? null],
-      )
-    } else if (action === 'approve_reply') {
+    if (action === 'approve_reply') {
       // Dot5 #1866: approval without external provider delivery receipt MUST store APPROVED (never REPLIED/sent).
       const interactionId = String(form.get('interactionId') ?? '').trim()
       const replyBody = String(form.get('replyDraft') ?? '').trim()
