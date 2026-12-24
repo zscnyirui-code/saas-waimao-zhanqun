@@ -74,6 +74,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     needs: [accept-core, locked-tests]
+    # 必需检查被跳过时 GitHub 按通过算，所以总是运行，并要求两个作业真的成功
+    if: always()
     steps:
       - name: 汇总门禁通过
-        run: echo "accept-core 与 locked-tests 全部分片均已通过"
+        run: |
+          if [ "$CORE" != success ] || [ "$LOCKED" != success ]; then
+            echo "accept-core=$CORE，locked-tests=$LOCKED：没有全部通过"
+            exit 1
+          fi
+          echo "accept-core 与 locked-tests 全部分片均已通过"
+        env:
+          CORE: ${{ needs.accept-core.result }}
+          LOCKED: ${{ needs.locked-tests.result }}
