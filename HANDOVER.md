@@ -132,7 +132,7 @@
 | TENANT-SITE-HTTPS | P0 | Serve tenant sites over HTTPS on one-level platform addresses | apps/admin/tests/tenant-site-https.test.ts passes; live retest after deploy-init, deploy and publishing a tenant site |
 | TRACK1-TRACK6-REAL-FLOW-FIXES | P0 | Track 1 + Track 6: sign-in and signup mail, manual card leads, unconnected extensions, agency revoke | apps/admin/tests/track1-track6-real-flows.test.ts passes |
 | TRACK1-TRACK6-WHOLE-ITEMS | P0 | Track 1 and Track 6 whole items: public pages, signup, card scan, voice, Arabic sites, brands, agencies | The new tests of the PR pass and an independent retest on the deployed site confirms each listed item |
-| TRACK2-138-TRANSFER-RECEIPT-AUTHORITY | P0 | Track 2 #138 authoritative manual transfer receipt and honest attachment state | USD15.43 POST201/replay200, same persisted TRF ID and UTC time; 1543 pending, zero available; UI reload agrees with DB; no fabricated payer or attachment; live isolated A/B verification required. |
+| TRACK2-020-IMPORT-PREFLIGHT | P0 | Wire contact import preview to tenant-scoped dry run | Authorized tenant preview returns exact eligible/duplicate status and no writes; explicit commit imports only new contacts and tenant isolation holds. |
 
 ### 恢复指令
 

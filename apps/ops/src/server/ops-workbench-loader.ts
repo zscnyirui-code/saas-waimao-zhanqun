@@ -575,8 +575,8 @@ export async function loadOpsLiveSectionData(section: OpsSectionSlug): Promise<O
 
     if (section === 'overview') {
       const [tenants, reports, overviewMetrics] = await Promise.all([
-        listOpsTenantsFromDb(db, { staffId: staff.staffId, limit: 50 }),
-        listOpsAbuseReportsFromDb(db, { staffId: staff.staffId, limit: 25 }),
+        listOpsTenantsFromDb(db, { staffId: staff.staffId, limit: 50, tenantIds: cookieSession.qaTenantIds }),
+        cookieSession.qaTenantIds ? Promise.resolve([]) : listOpsAbuseReportsFromDb(db, { staffId: staff.staffId, limit: 25 }),
         queryOpsOverviewMetricsFromDb(db, staff.staffId),
       ])
       return { connected: true, staff, tenants, reports, overviewMetrics }

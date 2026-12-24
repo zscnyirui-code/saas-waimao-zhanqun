@@ -254,6 +254,7 @@ export async function startEmailLogin(email: string): Promise<{ challengeId: str
 export async function completeEmailLogin(
   challengeId: string,
   code: string,
+  client: { readonly userAgent?: string | null; readonly ip?: string | null } = {},
 ): Promise<{ token: string; tenantId: string; userId: string; email: string; requiresMfa?: boolean } | null> {
   assertAvailable()
   const trimmedCode = typeof code === 'string' ? code.trim() : ''
@@ -338,6 +339,8 @@ export async function completeEmailLogin(
       email: merchant.email,
       loginMethod: 'EMAIL_CODE',
       idleTtlSec: SESSION_TTL_SEC,
+      userAgent: client.userAgent ?? null,
+      ip: client.ip ?? null,
     })
 
     return created.requiresMfa

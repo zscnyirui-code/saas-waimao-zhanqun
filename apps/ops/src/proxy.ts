@@ -1,5 +1,6 @@
-import { accessGate } from '@platform/access-gate'
+import { accessGate, publicUrl } from '@platform/access-gate'
 import { type NextRequest, NextResponse } from 'next/server'
+import { isOpsQaRequestAllowed, isOpsQaSessionAllowed, OPS_QA_ORIGIN } from '@/server/qa-session-policy'
 import { isOpsPublicPath, OPS_SESSION_COOKIE, resolveOpsSessionSecret, sanitizeOpsRedirectPath, verifyOpsSession } from '@/server/staff-session'
 
 /**
@@ -17,6 +18,13 @@ export async function proxy(request: NextRequest): Promise<Response> {
   const secret = resolveOpsSessionSecret()
   const rawToken = request.cookies.get(OPS_SESSION_COOKIE)?.value
   const session = await verifyOpsSession(rawToken, secret)
+
+  if (
+    session?.qaTenantIds &&
+    (publicUrl(request).origin !== OPS_QA_ORIGIN || !isOpsQaSessionAllowed(session) || !isOpsQaRequestAllowed(pathname, request.method))
+  ) {
+    return NextResponse.json({ code: 'forbidden', message: 'QA session is restricted to approved test reads' }, { status: 403 })
+  }
 
   if (isOpsPublicPath(pathname)) {
     if (pathname === '/login' && session) {

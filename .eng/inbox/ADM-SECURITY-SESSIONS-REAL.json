@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-SECURITY-SESSIONS-REAL",
+      "title": "Security settings lists real devices and sign-ins, signs devices out and removes members",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "A1",
+      "deps": [],
+      "accept": "The page lists the account's own live devices and sign-in events; a signed-out device and a removed member lose access at once; another workspace sees and changes none of it"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-SECURITY-SESSIONS-REAL",
+      "text": "Adds the routes the page already calls and records the browser at sign-in. No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-SECURITY-SESSIONS-REAL",
+      "title": "Security settings works with real devices",
+      "summary": "Merchants see where they are signed in, can sign out other devices, and can remove a member from the Security page."
+    }
+  ]
+}

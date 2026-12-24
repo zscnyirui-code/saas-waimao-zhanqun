@@ -1,4 +1,4 @@
-import { mapOpsRouteError, opsJsonOk, requireOpsApiStaff } from '@/server/ops-api-http'
+import { mapOpsRouteError, opsJsonFailure, opsJsonOk, requireOpsApiStaff } from '@/server/ops-api-http'
 import { queryStaffAuditLogs } from '@/server/staff-actions'
 import { listOpsAuditLogsFromDb } from '../../../../../../../packages/db-repositories/src/ops-platform-wiring.ts'
 
@@ -10,6 +10,9 @@ export async function GET(request: Request): Promise<Response> {
     if (auth instanceof Response) return auth
 
     const url = new URL(request.url)
+    if (auth.qaTenantIds && (url.searchParams.get('view') !== 'staff' || !auth.qaTenantIds.includes(url.searchParams.get('tenantId')?.toLowerCase() ?? ''))) {
+      return opsJsonFailure('forbidden')
+    }
     const limitParam = url.searchParams.get('limit')
     const limit = limitParam ? Number(limitParam) : undefined
 

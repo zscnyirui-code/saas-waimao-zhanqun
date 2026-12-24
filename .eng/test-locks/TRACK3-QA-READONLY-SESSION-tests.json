@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-24T07:11:52.933Z",
+  "files": [
+    {
+      "path": "apps/ops/tests/track3-qa-readonly-session.test.ts",
+      "sha256": "1b1f93fe572d1dc2bb5dc2258ebd0e11abfe14df074308c15d5ecb2f087d0614"
+    }
+  ]
+}
