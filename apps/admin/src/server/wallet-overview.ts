@@ -4,7 +4,7 @@ import { readWalletFinancialSnapshotInTx, requireActiveWalletMemberRole, toIsoSt
 import type { WalletOverview } from '@/components/desktop/ops-wallet-workbench'
 import { hasConfiguredDatabaseUrl } from '@/server/api-http'
 import { getDb } from '@/server/db'
-import { SANDBOX_PROVIDER } from '@/server/payment-sandbox'
+import { SANDBOX_PROVIDER, SANDBOX_TASK_KEY } from '@/server/payment-sandbox'
 import type { AdminSession } from '@/server/session'
 
 export async function loadWalletOverview(session: AdminSession): Promise<WalletOverview | null> {
@@ -41,7 +41,7 @@ export async function loadWalletOverview(session: AdminSession): Promise<WalletO
         amountMicros: r.amount,
         balanceMicros: r.balance,
         taskKey: r.task_key,
-        sandbox: r.provider === SANDBOX_PROVIDER,
+        sandbox: r.provider === SANDBOX_PROVIDER || r.task_key === SANDBOX_TASK_KEY,
       })),
     }
   })

@@ -7,6 +7,7 @@ vi.mock('@/server/db', () => ({ getDb: async () => state.db }))
 vi.mock('@/server/session', () => ({ currentSession: async () => state.session, requireSession: async () => state.session }))
 
 import { POST as requestRefund } from '@/app/api/wallet/refunds/route'
+import { POST as chargeSandbox } from '@/app/api/wallet/sandbox-charges/route'
 import { POST as confirmPayment } from '@/app/api/wallet/sandbox-payments/[paymentId]/confirm/route'
 import { GET as getSummary } from '@/app/api/wallet/summary/route'
 import { GET as getTopup } from '@/app/api/wallet/topups/[topupId]/route'
@@ -158,5 +159,66 @@ describe('sandbox wallet topup', () => {
     expect(await refundable()).toBe('994800')
     expect(await refund('994801')).toBe(422)
     expect(await refund('994800')).toBe(201)
+  })
+
+  it('makes a test charge from sandbox credit only, once per request, and only for the own workspace', async () => {
+    const charge = async (n: number) => {
+      const res = await chargeSandbox(post('/api/wallet/sandbox-charges', { requestId: `00000000-0000-4000-8000-${String(n).padStart(12, '0')}` }))
+      return { status: res.status, body: (await res.json()) as Record<string, unknown> }
+    }
+    const summary = async () => (await (await getSummary(new Request(`${ORIGIN}/api/wallet/summary`))).json()) as Record<string, string>
+    const before = await summary()
+
+    delete process.env.PAYMENT_SANDBOX_ENABLED
+    expect((await charge(1)).status).toBe(503)
+    process.env.PAYMENT_SANDBOX_ENABLED = '1'
+
+    const twice = await Promise.all([charge(1), charge(1)])
+    expect(twice.map((r) => r.status).sort()).toEqual([200, 201])
+    const after = await summary()
+    expect(BigInt(before.availableMicros ?? '') - BigInt(after.availableMicros ?? '')).toBe(1_300_000n)
+    expect(BigInt(after.monthlySpendMicros ?? '') - BigInt(before.monthlySpendMicros ?? '')).toBe(1_300_000n)
+    // Real money next to it stays refundable in full
+    expect(after.refundableMicros).toBe(before.refundableMicros)
+
+    state.session = VIEWER
+    expect((await charge(2)).status).toBe(403)
+
+    // B has no sandbox credit: refused, even with real money, and A's wallet does not move
+    state.session = B
+    expect((await charge(3)).status).toBe(422)
+    const db = state.db as TestDb['db']
+    await db.asTenant({ ...B, actor: 'MEMBER' }, async (tx) => {
+      await tx.query("INSERT INTO wallet (tenant_id, currency, created_by) VALUES ($1, 'USD', $2)", [B.tenantId, B.userId])
+      await tx.query(
+        "INSERT INTO topup (tenant_id, currency, method, amount_minor, provider, provider_payment_id) VALUES ($1, 'USD', 'ONLINE', 500, 'airwallex', 'real-b')",
+        [B.tenantId],
+      )
+    })
+    await tdb.db.asPlatform({ staffId: STAFF, reason: 'credit a real payment in a test' }, (tx) =>
+      tx.query("UPDATE topup SET status = 'CREDITED' WHERE tenant_id = $1", [B.tenantId]),
+    )
+    expect((await charge(4)).status).toBe(422)
+    expect(await available()).toBe('5000000')
+
+    state.session = A
+    expect(await available()).toBe(after.availableMicros)
+  })
+
+  it('makes a test charge when the platform has no price list yet', async () => {
+    const fresh = await createTestDb()
+    try {
+      const list = await fresh.db.asPlatform({ staffId: STAFF, reason: 'read the price in a test' }, async (tx) => {
+        await tx.query('SELECT * FROM a5_sandbox_price()')
+        return (
+          await tx.query<{ unit_price_micros: string; status: string }>(
+            'SELECT i.unit_price_micros::text, l.status FROM a5_sandbox_price() p JOIN price_item i ON i.id = p.price_item_id JOIN price_list l ON l.id = p.price_list_id',
+          )
+        ).rows
+      })
+      expect(list).toEqual([{ unit_price_micros: '1300000', status: 'PUBLISHED' }])
+    } finally {
+      await fresh.close()
+    }
   })
 })

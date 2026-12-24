@@ -60,6 +60,7 @@ const COPY = {
     ledgerCaption: '钱包扣费与充值流水',
     ledgerRegionAria: '钱包流水表',
     ledgerSandboxTopup: '沙盒（SANDBOX）测试支付，未收取真实资金',
+    ledgerSandboxCharge: '沙盒（SANDBOX）测试扣费，未花费真实资金',
     sandboxTopupCta: '沙盒测试充值',
     ledgerFilterAll: '全部',
     ledgerFilterCharge: '扣费',
@@ -137,6 +138,7 @@ const COPY = {
     ledgerCaption: 'Wallet charges and top-up ledger',
     ledgerRegionAria: 'Wallet ledger table',
     ledgerSandboxTopup: 'SANDBOX test payment, no real money collected',
+    ledgerSandboxCharge: 'SANDBOX test charge, no real money spent',
     sandboxTopupCta: 'Sandbox test top-up',
     ledgerFilterAll: 'All',
     ledgerFilterCharge: 'Charges',
@@ -248,7 +250,7 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview', overview =
     .map((e) => ({
       ...e,
       type: LEDGER_KIND_LABEL[e.kind]?.[locale === 'en' ? 0 : 1] ?? e.kind,
-      description: e.sandbox ? t.ledgerSandboxTopup : (e.taskKey ?? ''),
+      description: e.sandbox ? (e.kind === 'USAGE' ? t.ledgerSandboxCharge : t.ledgerSandboxTopup) : (e.taskKey ?? ''),
     }))
   if (ledgerSort.key && ledgerSort.direction !== 'none') {
     const key = ledgerSort.key

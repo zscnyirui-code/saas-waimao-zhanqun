@@ -196,6 +196,13 @@
     "creditedLabel": "Test amount",
     "recordNote": "SANDBOX test payment, no real money collected",
     "recordPending": "Awaiting test confirmation",
-    "recordCredited": "Test balance added"
+    "recordCredited": "Test balance added",
+    "chargeBtn": "SANDBOX: make a test charge",
+    "chargingBtn": "Making test charge…",
+    "chargeHint": "Spends a small amount of your test balance. No real money is spent.",
+    "chargeDone": "SANDBOX test charge made: {charged}. Balance is now {balance}. No real money was spent.",
+    "chargeNoCredit": "Not enough test balance. Make a sandbox test top-up first.",
+    "chargeForbidden": "Only an owner, admin or finance member can make a test charge.",
+    "chargeFailed": "The test charge did not go through. Please try again."
   }
 }
