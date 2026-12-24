@@ -409,7 +409,7 @@ export function OnboardingWizard({
               <h2 ref={stepHeadingRef} tabIndex={-1} className="type-h2 text-ink">
                 {copy.l04.title}
               </h2>
-              <p className="text-sm text-ink-muted">{copy.l04.desc}</p>
+              <p className="text-sm text-ink-muted">{saved ? copy.saved.filesDesc : copy.l04.desc}</p>
             </div>
 
             <UploadDropzone

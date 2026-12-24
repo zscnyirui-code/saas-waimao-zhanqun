@@ -250,6 +250,7 @@
     "model": "Business type",
     "markets": "Target markets",
     "locales": "Site languages",
+    "filesDesc": "Upload PDF, Excel, Word or JPG/PNG files up to 7 MB each. Extracted facts are only candidates; nothing publishes until you confirm them.",
     "filesTitle": "Materials stored for this workspace",
     "filesEmpty": "No materials stored yet.",
     "filesHint": "PDF · Excel · Word · JPG/PNG · Max 7 MB each",

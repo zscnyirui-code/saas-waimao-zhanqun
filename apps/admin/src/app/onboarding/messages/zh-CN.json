@@ -225,6 +225,7 @@
     "model": "业务类型",
     "markets": "目标市场",
     "locales": "站点语言",
+    "filesDesc": "上传 PDF、Excel、Word 或 JPG/PNG 文件，单个最大 7 MB。提取出的事实仅为候选，经您确认前不会发布。",
     "filesTitle": "本工作区已保存的资料",
     "filesEmpty": "尚未保存任何资料。",
     "filesHint": "PDF · Excel · Word · JPG/PNG · 单个最大 7 MB",
