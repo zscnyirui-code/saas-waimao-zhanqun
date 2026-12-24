@@ -71,6 +71,19 @@ describe('wallet pages with real data and no payment provider', () => {
     expect(await snapshotFor(SALES)).toMatchObject({ canSubmitTopup: false, pspConnected: false })
   })
 
+  it('says on the top-up page when the balance holds sandbox test credit, also with the sandbox off', async () => {
+    expect(await snapshotFor(B)).not.toHaveProperty('sandboxMinor')
+    await tdb.db.asTenant({ ...B, actor: 'MEMBER' }, (tx) =>
+      tx.query(
+        "INSERT INTO topup (tenant_id, currency, method, amount_minor, provider, provider_payment_id, created_by) VALUES ($1, 'USD', 'ONLINE', 700, 'sandbox', 'sbx_hint', $2)",
+        [B.tenantId, B.userId],
+      ),
+    )
+    await tdb.db.asTenant({ ...B, actor: 'MEMBER' }, (tx) => tx.query("SELECT a5_confirm_sandbox_topup('sbx_hint')"))
+    expect(await snapshotFor(B)).toMatchObject({ sandboxMinor: 700n })
+    expect(await snapshotFor(A)).not.toHaveProperty('sandboxMinor')
+  })
+
   it('shows the workspace own invoice count and links to its statements, not another workspace figures', async () => {
     const render = async (who: typeof A) => {
       const overview = await loadWalletOverview({ ...who } as never)
@@ -92,5 +105,45 @@ describe('wallet pages with real data and no payment provider', () => {
     const other = await render(B)
     expect(other.overview).toMatchObject({ invoiceCountThisMonth: 0 })
     expect(other.home).toContain('No downloadable invoices yet')
+  })
+
+  it('lists the published task prices with their pages and has no button that charges for them', async () => {
+    const view = async () => {
+      const overview = await loadWalletOverview({ ...A } as never)
+      return {
+        overview,
+        html: renderToStaticMarkup(
+          h(NextIntlClientProvider, { locale: 'en', messages: {}, timeZone: 'UTC', onError: () => {} }, h(OpsWalletWorkbench, { locale: 'en', overview })),
+        ),
+      }
+    }
+    const before = await view()
+    expect(before.html).toContain('No published price yet')
+    expect(before.html).not.toContain('data-action="execute-metered-task"')
+
+    // The database function publishes the standard tariff the first time it is asked; nothing is charged here (empty wallet)
+    state.session = A
+    await (state.db as TestDb['db']).asTenant({ ...A, actor: 'MEMBER' }, (tx) =>
+      tx.query("SELECT a5_execute_metered_usage_charge('social.aggregator_publish', 'price-seed', 1)"),
+    )
+    const after = await view()
+    expect(after.overview?.taskPriceMicros).toMatchObject({ 'inquiry.ai_reply_draft': '10400', 'social.aggregator_publish': '130000' })
+    expect(after.overview?.entries).toEqual([])
+    expect(after.html).toContain('href="/marketing/posts"')
+  })
+
+  it('shows a workspace without a wallet its zeros in the currency the top-up page uses', async () => {
+    const C = { tenantId: id(6), userId: id(7) }
+    await tdb.db.asPlatform({ staffId: STAFF, reason: 'a workspace that never topped up' }, async (tx) => {
+      await tx.query('INSERT INTO user_account (id, email, display_name) VALUES ($1, $2, $2)', [C.userId, 'w-new@example.com'])
+      await tx.query(
+        `INSERT INTO tenant (id, slug, legal_name, display_name_zh, country, industry_pack, industry_pack_version, status)
+         SELECT $1, 'wal-c', 'wal-c', 'wal-c', 'SG', pack_code, version, 'ACTIVE' FROM pack_version LIMIT 1`,
+        [C.tenantId],
+      )
+      await tx.query("INSERT INTO membership (tenant_id, user_id, role, status) VALUES ($1, $2, 'OWNER', 'ACTIVE')", [C.tenantId, C.userId])
+    })
+    expect(await loadWalletOverview({ ...C } as never)).toMatchObject({ currency: 'USD', availableMicros: '0', entries: [], monthUsage: [] })
+    expect((await snapshotFor(C))?.balances?.currency).toBe('USD')
   })
 })

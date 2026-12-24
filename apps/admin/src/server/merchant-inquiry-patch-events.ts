@@ -375,11 +375,22 @@ export interface MerchantInquiryDeliveryItem {
   readonly sentAtIso: string | null
   readonly deliveredAtIso: string | null
   readonly failedAtIso: string | null
+  /** A newer live copy of this failed row exists. */
+  readonly resent?: boolean
 }
 
 export interface MerchantInquiryDeliveriesView {
   readonly inquiryId: string
   readonly items: readonly MerchantInquiryDeliveryItem[]
+  readonly deliveries: ReadonlyArray<{
+    readonly id: string
+    readonly channel: string
+    readonly status: string
+    readonly recipientMasked: string | null
+    readonly attempts: number
+    readonly updatedAtIso: string
+    readonly failureReason: string | null
+  }>
   readonly outboundMessages: ReadonlyArray<{
     readonly id: string
     readonly kind: string
@@ -406,6 +417,11 @@ export interface MerchantInquiryDeliveriesView {
     readonly deliveredAtIso: string | null
     readonly failedAtIso: string | null
   }>
+}
+
+function maskRecipient(email: string): string {
+  const at = email.indexOf('@')
+  return at > 0 ? `${email.slice(0, Math.min(2, at - 1))}***${email.slice(at)}` : '***'
 }
 
 function toIsoOrNull(val: Date | string | null): string | null {
@@ -435,12 +451,13 @@ export async function listMerchantInquiryDeliveries(db: Db, session: AdminSessio
       status: string
       to_email: string
       subject: string
+      idempotency_key: string
       provider: string | null
       failure_reason: string | null
       created_at: Date | string
       sent_at: Date | string | null
     }>(
-      `SELECT id, kind, status, to_email, subject, provider, failure_reason, created_at, sent_at
+      `SELECT id, kind, status, to_email, subject, idempotency_key, provider, failure_reason, created_at, sent_at
          FROM outbound_message
         WHERE tenant_id = app_tenant_id()
           AND inquiry_id = $1::uuid
@@ -522,8 +539,9 @@ export async function listMerchantInquiryDeliveries(db: Db, session: AdminSessio
       failedAtIso: toIsoOrNull(d.failed_at),
     }))
 
-    const unified: MerchantInquiryDeliveryItem[] = [
-      ...outboundMessages.map((o) => ({
+    const unified: Array<MerchantInquiryDeliveryItem & { readonly idempotencyKey: string | null }> = [
+      ...outboundMessages.map((o, index) => ({
+        idempotencyKey: outRes.rows[index]?.idempotency_key ?? null,
         id: o.id,
         source: 'OUTBOUND_EMAIL' as const,
         channel: 'EMAIL',
@@ -544,6 +562,7 @@ export async function listMerchantInquiryDeliveries(db: Db, session: AdminSessio
       ...notifRes.rows.map((d) => ({
         id: d.id,
         source: 'MEMBER_NOTIFICATION' as const,
+        idempotencyKey: null,
         channel: d.channel,
         kind: d.event_type ?? d.template_key,
         status: d.status,
@@ -564,9 +583,29 @@ export async function listMerchantInquiryDeliveries(db: Db, session: AdminSessio
       return cmp !== 0 ? cmp : b.id.localeCompare(a.id)
     })
 
+    // a failed row that already has a live copy (see inquiry-actions) is marked so it is not offered again
+    const items = unified.map(({ idempotencyKey: _key, ...d }) => ({
+      ...d,
+      resent: unified.some(
+        (n) => (n.fallbackOfId === d.id || n.idempotencyKey === `resend:${d.id}`) && !['FAILED', 'BOUNCED', 'SUPPRESSED', 'SKIPPED'].includes(n.status),
+      ),
+    }))
+
     return {
       inquiryId,
-      items: unified,
+      items,
+      // the reply studio lists these rows; its status set has no "suppressed" or "skipped"
+      deliveries: items
+        .filter((d) => !d.resent)
+        .map((d) => ({
+          id: d.id,
+          channel: d.channel.toLowerCase(),
+          status: d.status === 'SUPPRESSED' ? 'failed' : d.status === 'SKIPPED' ? 'unconfigured' : d.status.toLowerCase(),
+          recipientMasked: d.recipient ? maskRecipient(d.recipient) : null,
+          attempts: d.attempts,
+          updatedAtIso: d.sentAtIso ?? d.failedAtIso ?? d.createdAtIso,
+          failureReason: d.failureReason ?? d.skipReason,
+        })),
       outboundMessages,
       notificationDeliveries,
     }
@@ -586,6 +625,13 @@ export interface MerchantInquiryEventItem {
 export interface MerchantInquiryEventsView {
   readonly inquiryId: string
   readonly items: readonly MerchantInquiryEventItem[]
+  readonly events: ReadonlyArray<{
+    readonly id: string
+    readonly kind: string
+    readonly actorDisplay: string
+    readonly summary: string | null
+    readonly occurredAtIso: string
+  }>
 }
 
 function sanitizeEventPayload(type: string, rawPayload: unknown, piiRedacted: boolean): Readonly<Record<string, unknown>> {
@@ -606,7 +652,7 @@ function sanitizeEventPayload(type: string, rawPayload: unknown, piiRedacted: bo
   }
 
   // VIEWER 角色对可能含个人联系信息的 NOTE 正文保持可读内部协作说明，但对显式邮箱模式脱敏
-  if (piiRedacted && type === 'NOTE') {
+  if (piiRedacted && (type === 'NOTE' || typeof out.note === 'string')) {
     for (const key of ['body', 'note', 'internalNote']) {
       if (typeof out[key] === 'string') {
         out[key] = redactEmailsInText(out[key] as string)
@@ -651,20 +697,28 @@ export async function listMerchantInquiryEvents(db: Db, session: AdminSession, i
       [inquiryId],
     )
 
+    const items = evRes.rows.map((e) => {
+      const safePayload = sanitizeEventPayload(e.type, e.payload, ctx.piiRedacted)
+      return {
+        id: e.id,
+        type: e.type,
+        actorType: e.actor_type,
+        actorId: e.actor_id,
+        payload: safePayload,
+        noteBody: e.type === 'NOTE' ? extractNoteBody(safePayload, ctx.piiRedacted) : null,
+        createdAtIso: new Date(e.created_at).toISOString(),
+      }
+    })
     return {
       inquiryId,
-      items: evRes.rows.map((e) => {
-        const safePayload = sanitizeEventPayload(e.type, e.payload, ctx.piiRedacted)
-        return {
-          id: e.id,
-          type: e.type,
-          actorType: e.actor_type,
-          actorId: e.actor_id,
-          payload: safePayload,
-          noteBody: e.type === 'NOTE' ? extractNoteBody(safePayload, ctx.piiRedacted) : null,
-          createdAtIso: new Date(e.created_at).toISOString(),
-        }
-      }),
+      items,
+      events: items.map((e) => ({
+        id: e.id,
+        kind: e.type,
+        actorDisplay: e.actorType === 'USER' ? 'Member' : e.actorType,
+        summary: e.noteBody ?? (typeof e.payload.to === 'string' ? `${e.payload.from} > ${e.payload.to}` : null),
+        occurredAtIso: e.createdAtIso,
+      })),
     }
   })
 }

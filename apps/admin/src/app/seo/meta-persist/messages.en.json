@@ -118,6 +118,11 @@
       "receiptRefLabel": "Draft receipt: ",
       "degradedTitle": "Page draft persistence endpoint is not connected",
       "degradedBody": "The server endpoint returned status {status}; edits remain in local preview only.",
+      "rejected": {
+        "TITLE_NOT_ALLOWED": "Not saved: the title must be plain text. Remove HTML tags or control characters and save again.",
+        "DESCRIPTION_NOT_ALLOWED": "Not saved: the description must be plain text. Remove HTML tags or control characters and save again.",
+        "NO_PAGE_IN_LANGUAGE": "Not saved: this page has no content in this language yet. Add that language version of the page first."
+      },
       "errorTitle": "Failed to save page search draft",
       "errorBody": "An error occurred while saving ({status}). Your edited title, description, and switch state are preserved so you can retry."
     }
