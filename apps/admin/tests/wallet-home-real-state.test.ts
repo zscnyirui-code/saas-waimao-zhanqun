@@ -1,0 +1,96 @@
+// /wallet and /wallet/topup against the real schema with the payment sandbox off: the figures on the page are the
+// workspace's own, and the top-up page only offers submit buttons to roles the write routes accept.
+import { NextIntlClientProvider } from 'next-intl'
+import { createElement as h } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { createEntryDb } from '../../../packages/db/src/connect'
+import { createTestDb, type TestDb } from '../../../packages/db/src/testing'
+
+const state = vi.hoisted(() => ({ db: null as unknown, session: null as unknown }))
+vi.mock('@/server/db', () => ({ getDb: async () => state.db }))
+vi.mock('@/server/session', () => ({ currentSession: async () => state.session, requireSession: async () => state.session }))
+vi.mock('@/server/api-http', async () => ({
+  ...(await vi.importActual<typeof import('@/server/api-http')>('@/server/api-http')),
+  hasConfiguredDatabaseUrl: () => true,
+}))
+
+import { GET as getSummary } from '@/app/api/wallet/summary/route'
+import { parseWalletSummaryApiResponse } from '@/app/wallet/topup/wallet-topup-model'
+import { OpsWalletWorkbench } from '@/components/desktop/ops-wallet-workbench'
+import { loadWalletOverview } from '@/server/wallet-overview'
+
+const STAFF = '00000000-0000-4000-8000-000000000000'
+const id = (n: number) => `${String(n).repeat(8)}-0000-4000-8000-000000000000`
+const A = { tenantId: id(1), userId: id(3) }
+const B = { tenantId: id(2), userId: id(4) }
+const SALES = { tenantId: A.tenantId, userId: id(5) }
+
+let tdb: TestDb
+
+const snapshotFor = async (who: typeof A) => {
+  state.session = who
+  return parseWalletSummaryApiResponse(await (await getSummary(new Request('https://admin.example.com/api/wallet/summary'))).json())
+}
+
+describe('wallet pages with real data and no payment provider', () => {
+  beforeAll(async () => {
+    delete process.env.PAYMENT_SANDBOX_ENABLED
+    delete process.env.PAYMENT_SANDBOX_WORKSPACES
+    tdb = await createTestDb()
+    state.db = createEntryDb(tdb.appDriver, 'admin')
+    await tdb.db.asPlatform({ staffId: STAFF, reason: 'two workspaces for a test' }, async (tx) => {
+      for (const [n, u] of [A.userId, B.userId, SALES.userId].entries())
+        await tx.query('INSERT INTO user_account (id, email, display_name) VALUES ($1, $2, $2)', [u, `w${n}@example.com`])
+      for (const [t, slug] of [
+        [A, 'wal-a'],
+        [B, 'wal-b'],
+      ] as const) {
+        await tx.query(
+          `INSERT INTO tenant (id, slug, legal_name, display_name_zh, country, industry_pack, industry_pack_version, status)
+           SELECT $1, $2, $2, $2, 'SG', pack_code, version, 'ACTIVE' FROM pack_version LIMIT 1`,
+          [t.tenantId, slug],
+        )
+        await tx.query("INSERT INTO membership (tenant_id, user_id, role, status) VALUES ($1, $2, 'OWNER', 'ACTIVE')", [t.tenantId, t.userId])
+        await tx.query("INSERT INTO wallet (tenant_id, currency, created_by) VALUES ($1, 'USD', $2)", [t.tenantId, t.userId])
+      }
+      await tx.query("INSERT INTO membership (tenant_id, user_id, role, status) VALUES ($1, $2, 'SALES', 'ACTIVE')", [SALES.tenantId, SALES.userId])
+      await tx.query(
+        `INSERT INTO invoice_ref (tenant_id, doc_type, source, external_id, number, currency, total_minor, issued_at)
+         VALUES ($1, 'INVOICE', 'BUILTIN', 'wal-a-1', 'INV-1', 'USD', 5000, now())`,
+        [A.tenantId],
+      )
+    })
+  })
+  afterAll(async () => {
+    await tdb.close()
+  })
+
+  it('offers no submit buttons to a role the write routes refuse', async () => {
+    expect(await snapshotFor(A)).toMatchObject({ role: 'owner', canSubmitTopup: true, pspConnected: false })
+    expect(await snapshotFor(SALES)).toMatchObject({ canSubmitTopup: false, pspConnected: false })
+  })
+
+  it('shows the workspace own invoice count and links to its statements, not another workspace figures', async () => {
+    const render = async (who: typeof A) => {
+      const overview = await loadWalletOverview({ ...who } as never)
+      const page = (tab: 'overview' | 'billing') =>
+        renderToStaticMarkup(
+          h(
+            NextIntlClientProvider,
+            { locale: 'en', messages: {}, timeZone: 'UTC', onError: () => {} },
+            h(OpsWalletWorkbench, { locale: 'en', overview, defaultTab: tab }),
+          ),
+        )
+      return { overview, home: page('overview'), billing: page('billing') }
+    }
+    const mine = await render(A)
+    expect(mine.overview).toMatchObject({ invoiceCountThisMonth: 1, autoTopupEnabled: false, sandboxMicros: '0', monthUsage: [] })
+    expect(mine.home).toContain('See Statements &amp; Invoices')
+    expect(mine.billing).toContain('href="/wallet/billing"')
+    expect(mine.billing).not.toContain('have not been loaded')
+    const other = await render(B)
+    expect(other.overview).toMatchObject({ invoiceCountThisMonth: 0 })
+    expect(other.home).toContain('No downloadable invoices yet')
+  })
+})

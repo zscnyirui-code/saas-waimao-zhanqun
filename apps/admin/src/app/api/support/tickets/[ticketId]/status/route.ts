@@ -1,7 +1,8 @@
-// A7-02: the submitter may check the stored progress of their own support ticket.
+// A7-02: the submitter may check the stored progress of their own support ticket, and close or reopen it.
 import { ERROR_CODES } from '@platform/core'
 import { getDb } from '@/server/db'
 import { currentSession } from '@/server/session'
+import { readJsonWrite, setOwnTicketStatus, ticketError } from '@/server/support-ticket-thread'
 
 export const dynamic = 'force-dynamic'
 const headers = { 'Cache-Control': 'private, no-store' }
@@ -32,5 +33,20 @@ export async function GET(request: Request, context: { params: Promise<{ ticketI
   } catch (error) {
     if (error instanceof Error && error.message === '该用户不是此租户的 ACTIVE 成员') return failure('forbidden')
     return failure('external_unavailable')
+  }
+}
+
+export async function PATCH(request: Request, context: { params: Promise<{ ticketId: string }> }): Promise<Response> {
+  try {
+    const session = await currentSession()
+    if (!session) return failure('unauthenticated')
+    const input = await readJsonWrite(request)
+    if (input instanceof Response) return input
+    const { ticketId } = await context.params
+    const next = (input.body as { status?: unknown } | null)?.status
+    if (!uuid.test(ticketId) || (next !== 'OPEN' && next !== 'CLOSED')) return failure('invalid_input')
+    return Response.json(await setOwnTicketStatus(await getDb(), session, ticketId, next), { headers })
+  } catch (error) {
+    return ticketError(error)
   }
 }

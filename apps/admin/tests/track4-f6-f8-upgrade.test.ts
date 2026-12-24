@@ -238,13 +238,13 @@ describe('Track 4 F6 (F6-01..06) & F8 (F8-01..03) 真实数据库与站点发布
     expect(verifiedArt?.factVerified).toBe(true)
     expect(verifiedArt?.citedFacts).toHaveLength(1)
     expect(verifiedArt?.citedKbEntries).toHaveLength(1)
-    expect(verifiedArt?.citedKbEntries[0]?.citationLine).toContain('出处: CEN (European Committee for Standardization) · EN 12464-1')
+    expect(verifiedArt?.citedKbEntries[0]?.citationLine).toContain('Source: CEN (European Committee for Standardization) · EN 12464-1')
 
     const pageRows = await sql<{ draft_data: unknown }>('SELECT draft_data FROM page WHERE tenant_id = $1::uuid AND id = $2::uuid', [
       ws.tenantId,
       verifiedArt?.sitePageId,
     ])
-    expect(JSON.stringify(pageRows[0]?.draft_data)).toContain('出处: CEN (European Committee for Standardization) · EN 12464-1')
+    expect(JSON.stringify(pageRows[0]?.draft_data)).toContain('Source: CEN (European Committee for Standardization) · EN 12464-1')
 
     const apiB = await getApi(other.owner)
     expect(apiB.articleKbCitations).toEqual([])
@@ -264,6 +264,38 @@ describe('Track 4 F6 (F6-01..06) & F8 (F8-01..03) 真实数据库与站点发布
     })
     expect(fakeRev.status).toBe(409)
     expect(fakeRev.body?.code).toBe('unsupported_claims')
+  })
+
+  it('F6-02 & F6-03: the evidence picked at creation stays with the draft, and the draft button publishes exactly those sources', async () => {
+    const [ws, other] = [await seedTenant('f602-pick'), await seedTenant('f602-other')]
+    const draft = {
+      action: 'create_article',
+      contentKind: 'SELECTION_GUIDE',
+      title: 'Enclosure sealing selection for yard lighting',
+      summary: 'How buyers should choose enclosure sealing for outdoor luminaires.',
+      factIds: [ws.warrantyFactId],
+      kbEntryIds: ['kb-iec-60529-ip'],
+    }
+    const foreign = await post(ws.owner, { ...draft, factIds: [other.warrantyFactId] })
+    expect(foreign.body?.code).toBe('fact_not_confirmed')
+    expect((await loadF6ContentHubWorkspace(ws.owner)).articles).toHaveLength(0)
+
+    expect((await post(ws.owner, draft)).status).toBe(303)
+    const art = (await loadF6ContentHubWorkspace(ws.owner)).articles[0]
+    expect(art).toMatchObject({ status: 'DRAFT', factVerified: false })
+    expect(art?.citedFacts.map((f) => f.factId)).toEqual([ws.warrantyFactId])
+    expect(art?.citedKbEntries.map((k) => k.kbEntryId)).toEqual(['kb-iec-60529-ip'])
+    expect(art?.citedKbEntries[0]?.citationLine).toMatch(/^Source: IEC /)
+
+    sessionRef.current = ws.owner
+    const html = await renderHtml(ContentHubPage())
+    expect(html).toContain('type="hidden" name="kbEntryIds" value="kb-iec-60529-ip"')
+    expect(html).toContain('One-Click Confirm &amp; Publish Live')
+
+    await post(ws.owner, { action: 'one_click_publish_article', articleId: String(art?.id), factIds: [ws.warrantyFactId], kbEntryIds: ['kb-iec-60529-ip'] })
+    const after = (await loadF6ContentHubWorkspace(ws.owner)).articles[0]
+    expect(after).toMatchObject({ status: 'PUBLISHED', factVerified: true, inLiveRelease: true })
+    expect(after?.citedKbEntries.map((k) => k.kbEntryId)).toEqual(['kb-iec-60529-ip'])
   })
 
   it('F6-03 & F6-04: defaults to ONE_CLICK_CONFIRM + monthlyCap=4, publishes live in one click, enforces monthly cap, and blocks cross-site keyword-swapped clones', async () => {

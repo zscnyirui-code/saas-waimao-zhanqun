@@ -1,0 +1,223 @@
+// #70 / C5-01: turn the chosen style into stored draft pages. No model writes any copy: the text is the built-in
+// skeleton plus the company's registered name and its confirmed company facts (referenced, never retyped).
+// Existing drafts are never overwritten; choosing another style only changes the site's theme.
+import { AppError, assertCan, isRole, isSiteLocale, type SiteLocale } from '@platform/core'
+import type { Db, Tx } from '@platform/db'
+import { getBuiltinThemeById } from '@platform/renderer/builtin-themes'
+import { coreRegistry, type PageData, type PageType, type SiteSettings, siteSettingsSchema } from '@platform/sitespec'
+import { z } from 'zod'
+import { fromPuckData } from '@/editor/puck-data'
+import { createSitePageInTx, replaceSitePageDraftInTx } from '@/server/editor-lifecycle'
+import { buildDefaultCompliancePage } from '@/server/merchant-site-compile'
+import type { AdminSession } from '@/server/session'
+
+export const generateDraftSchema = z.strictObject({
+  scheme: z.enum(['A', 'B', 'C']),
+  theme: z.enum(['technical', 'architectural', 'catalog']),
+  builtinThemeId: z.string().min(1).max(60),
+  locale: z.enum(['zh-CN', 'en']),
+})
+
+export interface GeneratedDraft {
+  readonly mode: 'template_fallback'
+  readonly aiRewritten: false
+  readonly draftId: string
+  readonly pages: readonly ('home' | 'company' | 'contact')[]
+}
+
+const PAGES: readonly { type: PageType; route: string }[] = [
+  { type: 'HOME', route: '/' },
+  { type: 'ABOUT', route: '/company' },
+  { type: 'CONTACT', route: '/contact' },
+  { type: 'PRIVACY', route: '/privacy' },
+  { type: 'TERMS', route: '/terms' },
+]
+
+type Company = { readonly legal_name: string; readonly display_name_zh: string | null }
+type CompanyFact = { readonly id: string; readonly attribute_key: string }
+
+const nameFor = (company: Company, locale: SiteLocale) =>
+  ((locale.startsWith('zh') && company.display_name_zh) || company.legal_name).replace(/[<>\r\n\t]/g, ' ').slice(0, 60)
+
+function skeletonPage(type: PageType, locale: SiteLocale, company: Company, facts: readonly CompanyFact[]): PageData {
+  if (type !== 'HOME' && type !== 'ABOUT') return buildDefaultCompliancePage(type, locale)
+  const zh = locale.startsWith('zh')
+  const name = nameFor(company, locale)
+  const inquiry = buildDefaultCompliancePage('HOME', locale).content
+  const table =
+    facts.length > 0
+      ? [
+          {
+            type: 'SpecTable',
+            props: {
+              id: 'company-facts',
+              _v: 1,
+              title: zh ? '公司信息' : 'Company information',
+              striped: true,
+              source: { kind: 'rows', rows: facts.map((f) => ({ label: f.attribute_key.replace(/_/g, ' ').slice(0, 60), value: { $fact: f.id } })) },
+            },
+          },
+        ]
+      : []
+  return {
+    root: { props: { title: type === 'HOME' ? (zh ? '首页' : 'Home') : zh ? '公司介绍' : 'Company' } },
+    content: [{ type: 'Hero', props: { id: 'company-hero', _v: 1, headline: name, media: { kind: 'none' }, align: 'start' } }, ...table, ...inquiry],
+  } as PageData
+}
+
+async function ensureSite(tx: Tx, tenantId: string): Promise<{ id: string; default_locale: SiteLocale; locales: SiteLocale[]; settings: unknown }> {
+  const find = () =>
+    tx.query<{ id: string; default_locale: string; locales: string[]; settings: unknown }>(
+      'SELECT id, default_locale, locales, settings FROM site WHERE tenant_id = $1 ORDER BY created_at LIMIT 1 FOR UPDATE',
+      [tenantId],
+    )
+  let row = (await find()).rows[0]
+  if (!row) {
+    await tx.query(`INSERT INTO site (tenant_id, default_locale, locales) VALUES ($1, 'en', ARRAY['en']) ON CONFLICT (tenant_id) DO NOTHING`, [tenantId])
+    row = (await find()).rows[0]
+  }
+  if (!row) throw new AppError('external_unavailable', 'site could not be created')
+  const locales = row.locales.filter(isSiteLocale)
+  return { id: row.id, default_locale: row.default_locale as SiteLocale, locales, settings: row.settings }
+}
+
+function initialSettings(
+  themeId: string,
+  site: { default_locale: SiteLocale; locales: readonly SiteLocale[] },
+  company: Company,
+  pageIds: ReadonlyMap<PageType, string>,
+): SiteSettings {
+  const each = (text: (l: SiteLocale) => string) => Object.fromEntries(site.locales.map((l) => [l, text(l)]))
+  const page = (type: PageType) => String(pageIds.get(type))
+  const zh = (l: SiteLocale) => l.startsWith('zh')
+  return siteSettingsSchema.parse({
+    schemaVersion: 1,
+    theme: { id: themeId },
+    defaultLocale: site.default_locale,
+    locales: site.locales,
+    header: {
+      logo: null,
+      nav: [
+        { label: each((l) => (zh(l) ? '首页' : 'Home')), link: { kind: 'page', pageId: page('HOME') } },
+        { label: each((l) => (zh(l) ? '公司介绍' : 'Company')), link: { kind: 'page', pageId: page('ABOUT') } },
+        { label: each((l) => (zh(l) ? '联系我们' : 'Contact')), link: { kind: 'page', pageId: page('CONTACT') } },
+      ],
+      languageSwitcher: site.locales.length > 1,
+      inquiryButton: { enabled: true, label: each((l) => (zh(l) ? '立即询盘' : 'Inquire now')) },
+    },
+    footer: {
+      columns: [],
+      legal: { privacyPageId: page('PRIVACY'), termsPageId: page('TERMS') },
+      copyright: each((l) => nameFor(company, l)),
+      social: [],
+      aiNotice: false,
+    },
+    contact: {},
+    seo: { titleTemplate: each((l) => `%s · ${nameFor(company, l)}`), defaultDescription: each((l) => nameFor(company, l)) },
+    analytics: {},
+  })
+}
+
+export async function generateOnboardingDraft(db: Db, session: AdminSession, input: z.infer<typeof generateDraftSchema>): Promise<GeneratedDraft> {
+  if (!getBuiltinThemeById(input.builtinThemeId)) throw new AppError('validation_failed', 'unknown style')
+  const { tenantId, userId } = session
+  return db.asTenant({ tenantId, userId, actor: 'MEMBER' }, async (tx) => {
+    const access = await tx.query<Company & { role: string }>(
+      `SELECT m.role, t.legal_name, t.display_name_zh FROM tenant t JOIN membership m ON m.tenant_id = t.id
+        WHERE t.id = $1 AND t.status IN ('ONBOARDING', 'ACTIVE') AND m.user_id = $2 AND m.status = 'ACTIVE'`,
+      [tenantId, userId],
+    )
+    const company = access.rows[0]
+    if (!company || !isRole(company.role)) throw new AppError('forbidden', 'active membership required')
+    assertCan({ role: company.role }, 'page.edit', 'write')
+
+    const site = await ensureSite(tx, tenantId)
+    const facts = (
+      await tx.query<CompanyFact>(
+        `SELECT id, attribute_key FROM fact
+          WHERE tenant_id = $1 AND subject_type = 'COMPANY' AND subject_id IS NULL AND status = 'CONFIRMED'
+            AND (valid_until IS NULL OR valid_until > (now() AT TIME ZONE 'UTC')::date)
+          ORDER BY attribute_key LIMIT 20`,
+        [tenantId],
+      )
+    ).rows
+    const existing = await tx.query<{ id: string; page_type: PageType; route: string }>(
+      'SELECT id, page_type, route FROM page WHERE tenant_id = $1 AND site_id = $2',
+      [tenantId, site.id],
+    )
+    const pageIds = new Map<PageType, string>(existing.rows.map((r) => [r.page_type, r.id]))
+    const takenRoutes = new Set(existing.rows.map((r) => r.route))
+    for (const { type, route } of PAGES) {
+      if (pageIds.has(type) || takenRoutes.has(route)) continue
+      const docs = site.locales.map((locale) => ({ locale, page: skeletonPage(type, locale, company, facts) }))
+      const first = docs[0]
+      if (!first) throw new AppError('validation_failed', 'the site has no language')
+      for (const d of docs) {
+        const checked = fromPuckData(d.page, coreRegistry)
+        if (!checked.ok) throw new AppError('validation_failed', checked.issues.join('; '))
+      }
+      const created = await createSitePageInTx(tx, session, { route, pageType: type, locale: first.locale, title: '', templatePage: first.page })
+      for (const d of docs.slice(1)) await replaceSitePageDraftInTx(tx, session, { pageId: created.pageId, locale: d.locale, page: d.page })
+      pageIds.set(type, created.pageId)
+    }
+
+    // every page type above exists now unless the merchant already uses its address for a page of their own
+    const complete = PAGES.every((p) => pageIds.has(p.type))
+    if (site.settings === null && !complete) throw new AppError('conflict', 'a page address needed by the skeleton is already in use')
+    await tx.query(
+      site.settings === null
+        ? 'UPDATE site SET settings = $3::jsonb WHERE id = $1 AND tenant_id = $2'
+        : `UPDATE site SET settings = jsonb_set(settings, '{theme,id}', $3::jsonb) WHERE id = $1 AND tenant_id = $2`,
+      [site.id, tenantId, JSON.stringify(site.settings === null ? initialSettings(input.builtinThemeId, site, company, pageIds) : input.builtinThemeId)],
+    )
+
+    const done = await tx.query<{ id: string; added: string[] }>(
+      `WITH before AS (SELECT id, completed_steps FROM onboarding_session WHERE tenant_id = $1 AND status = 'IN_PROGRESS' FOR UPDATE)
+       UPDATE onboarding_session s
+          SET completed_steps = before.completed_steps || ARRAY(SELECT x FROM unnest(ARRAY['STYLE','PREVIEW']) x WHERE x <> ALL (before.completed_steps)),
+              current_step = CASE WHEN s.current_step IN ('STYLE', 'PREVIEW') THEN 'NOTIFICATIONS' ELSE s.current_step END,
+              last_activity_at = statement_timestamp()
+         FROM before
+        WHERE s.id = before.id
+        RETURNING s.id, ARRAY(SELECT x FROM unnest(ARRAY['STYLE','PREVIEW']) x WHERE x <> ALL (before.completed_steps)) AS added`,
+      [tenantId],
+    )
+    for (const step of done.rows[0]?.added ?? []) {
+      await tx.query(`INSERT INTO onboarding_event (tenant_id, session_id, actor_id, event, step) VALUES ($1, $2, $3, 'STEP_COMPLETED', $4)`, [
+        tenantId,
+        done.rows[0]?.id,
+        userId,
+        step,
+      ])
+    }
+
+    const home = pageIds.get('HOME')
+    return {
+      mode: 'template_fallback',
+      aiRewritten: false,
+      draftId: String(home),
+      pages: (
+        [
+          ['home', 'HOME'],
+          ['company', 'ABOUT'],
+          ['contact', 'CONTACT'],
+        ] as const
+      )
+        .filter(([, type]) => pageIds.has(type))
+        .map(([key]) => key),
+    }
+  })
+}
+
+/** Theme id saved for this workspace's site, so a reload shows the style that was generated. */
+export async function readSavedThemeId(db: Db, session: AdminSession): Promise<{ themeId: string; industry: string | null } | null> {
+  return db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
+    const res = await tx.query<{ themeId: string | null; industry: string | null }>(
+      `SELECT s.settings -> 'theme' ->> 'id' AS "themeId", t.industry_pack AS industry
+         FROM site s JOIN tenant t ON t.id = s.tenant_id WHERE s.tenant_id = $1 ORDER BY s.created_at LIMIT 1`,
+      [session.tenantId],
+    )
+    const row = res.rows[0]
+    return row?.themeId ? { themeId: row.themeId, industry: row.industry } : null
+  })
+}

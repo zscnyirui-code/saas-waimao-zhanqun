@@ -1,10 +1,12 @@
 import { randomUUID } from 'node:crypto'
 import type { EnabledAdminLocale } from '@platform/i18n'
 import Link from 'next/link'
+import { redirect } from 'next/navigation'
 import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { LocalDemoNotice } from '@/components/local-demo-notice'
 import { Button } from '@/components/ui/button'
+import { hasConfiguredDatabaseUrl } from '@/server/api-http'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
 import { requireSession } from '@/server/session'
 import { buildDefaultAiConsentSnapshot } from './ai-consent-model'
@@ -19,6 +21,9 @@ export default async function SettingsAiConsentPage() {
   const [rawLocale, unprovisionedDemo] = await Promise.all([getLocale(), isUnprovisionedLocalDemoSession(session)])
   const locale: EnabledAdminLocale = rawLocale === 'en' ? 'en' : 'zh-CN'
   const copy = locale === 'en' ? enMessages : zhMessages
+
+  // There is one consent record and one final v1.3 text: with a database, sign and withdraw it on that page.
+  if (hasConfiguredDatabaseUrl() && !unprovisionedDemo) redirect('/settings/model/consent')
 
   // 默认严格呈现 B-010 法务未定稿诚实状态，且在服务端未返回真实成员进度前不将样例成员显示为真实记录。
   const initialSnapshot = buildDefaultAiConsentSnapshot({
