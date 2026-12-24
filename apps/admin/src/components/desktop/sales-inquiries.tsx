@@ -1,5 +1,6 @@
 'use client'
 
+import type { InquiryInsight } from '@platform/crm-inquiries/inquiry-insight'
 // Figma 7mr9fvY1SlHWP3QUu2ndvK [2:2]：D02 询盘收件箱（6:113）+ D33 询盘详情与双语回复工作台（46:4288）+ 三态（2288:111476/111736/111985）。
 // 复用 SegmentedControl、DataRow、SkeletonCard、Breadcrumb、Sheet、Textarea、Button 共用原语，全部走 Tokens v2 与 7 档字号。
 // 严格兼容既有的 ReplyTemplates 与 D33 抽屉焦点锁测边界：
@@ -10,6 +11,7 @@ import { type MouseEvent, useEffect, useMemo, useRef, useState } from 'react'
 import type { readAssignedAction } from '@/app/inquiries/assigned-action'
 import type { readMessageAction } from '@/app/inquiries/message-action'
 import { Icon } from '@/components/icons'
+import { InquiryInsightPanel } from '@/components/inquiry-insight/inquiry-insight-panel'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
@@ -117,6 +119,7 @@ interface LiveInquiryListItem {
   readonly messagePreview: string
   readonly receivedAtIso: string
   readonly piiRedacted: boolean
+  readonly insight?: InquiryInsight
 }
 
 function mapDbStatusToFilter(dbStatus: string): ConcreteInquiryStatus {
@@ -146,6 +149,7 @@ function toDesktopRow(item: LiveInquiryListItem, locale: string): DesktopInquiry
     summary: item.messagePreview,
     status: mapDbStatusToFilter(item.status),
     mine: item.isMine,
+    insight: item.insight,
   }
 }
 
@@ -910,6 +914,7 @@ export function SalesInquiriesDesktop({
                   </p>
                   <p className="type-body mt-2 text-ink">{selected.summary}</p>
                 </div>
+                {selected.insight ? <InquiryInsightPanel insight={selected.insight} locale={locale} /> : null}
                 <div className="rounded-[var(--radius-control)] border border-line bg-surface-muted p-4">
                   <p className="type-body-strong text-ink">{t.studio.draftHeading}</p>
                   <p className="type-caption mt-1 text-warn">{t.studio.draftNotice}</p>

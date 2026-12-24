@@ -311,6 +311,12 @@ async function toLiveFetchRequest(req: IncomingMessage, maxBodyBytes: number): P
     }
   }
   headers.set('host', hostHeader)
+  // D1-09: behind the local nginx the country Cloudflare derived from the source address arrives in this header; only the
+  // two-letter code is kept. A direct connection's own header is not believed.
+  const country = req.headers['cf-ipcountry']
+  if (typeof country === 'string' && /^(::1|(::ffff:)?127\.)/.test(req.socket.remoteAddress ?? '')) {
+    headers.set('cf-ipcountry', country)
+  }
   if (req.socket.remoteAddress) {
     headers.set('cf-connecting-ip', req.socket.remoteAddress)
   }
