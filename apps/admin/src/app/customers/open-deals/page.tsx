@@ -5,13 +5,15 @@ import { AppShell } from '@/components/app-shell'
 import { Button } from '@/components/ui/button'
 import { requireSession } from '@/server/session'
 import en from './en.json'
+import { NewDeal } from './new-deal'
 import { OpenDeals } from './open-deals'
+import { loadDealWorkspace } from './workspace'
 import zhCN from './zh-CN.json'
 
 export const dynamic = 'force-dynamic'
 
 export default async function OpenDealsPage() {
-  await requireSession()
+  const workspace = await loadDealWorkspace(await requireSession())
   const t = (await getLocale()) === 'en' ? en : zhCN
   return (
     <AppShell current="/customers/open-deals" title={t.title}>
@@ -22,8 +24,9 @@ export default async function OpenDealsPage() {
           </Link>
         </Button>
         <h1 className="type-h2 text-ink">{t.title}</h1>
+        {workspace && <NewDeal t={t.create} contacts={workspace.contacts} />}
         {/* 服务端重建视图后，当前批次和游标不能沿用。 */}
-        <OpenDeals key={randomUUID()} t={t} />
+        <OpenDeals key={randomUUID()} t={t} labels={workspace?.labels} />
       </div>
     </AppShell>
   )
