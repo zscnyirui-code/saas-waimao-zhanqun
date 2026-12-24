@@ -6,7 +6,7 @@ import { loadMigrations } from '../../../packages/db/src/migrations.ts'
 const { getDb } = vi.hoisted(() => ({ getDb: vi.fn() }))
 vi.mock('@/server/db', () => ({ getDb }))
 
-import { readResponseTimes } from '@/server/analytics-measurements'
+import { readInquiryBreakdowns, readResponseTimes } from '@/server/analytics-measurements'
 
 const A = 'b2410000-0000-4000-8000-000000000001'
 const B = 'b2410000-0000-4000-8000-000000000002'
@@ -52,6 +52,11 @@ beforeAll(async () => {
         await tx.query("INSERT INTO deal(tenant_id,title,inquiry_id,stage,closed_at) VALUES ($1,'D',$2,$3,now())", [A, made.rows[0]?.id, stage])
       }
     }
+    await tx.query(
+      `UPDATE inquiry SET buyer_country = 'DE', landing_url = 'https://shop.example.test/en/products/a?utm_source=x#top'
+        WHERE tenant_id = $1 AND id IN (SELECT inquiry_id FROM deal WHERE tenant_id = $1 AND stage = 'WON')`,
+      [A],
+    )
   })
 }, 120_000)
 afterAll(async () => {
@@ -75,5 +80,27 @@ describe('first response time distribution', () => {
     expect(await readResponseTimes(session(A, user(2)))).toBeNull()
     expect((await readResponseTimes(session(B, user(3))))?.every((r) => r.inquiries === 0)).toBe(true)
     await expect(readResponseTimes(session(A, user(3)))).rejects.toThrow()
+  })
+})
+
+describe('inquiry breakdowns', () => {
+  it('splits by channel, country and landing path, keeping missing values apart', async () => {
+    expect(await readInquiryBreakdowns(session(A, user(1)))).toEqual({
+      channel: [{ key: 'WEB_FORM', inquiries: 4, won: 1 }],
+      country: [
+        { key: null, inquiries: 3, won: 0 },
+        { key: 'DE', inquiries: 1, won: 1 },
+      ],
+      landing: [
+        { key: null, inquiries: 3, won: 0 },
+        { key: '/en/products/a', inquiries: 1, won: 1 },
+      ],
+    })
+  })
+
+  it('shows nothing to a member without inquiry access or to another workspace', async () => {
+    expect(await readInquiryBreakdowns(session(A, user(2)))).toBeNull()
+    expect(await readInquiryBreakdowns(session(B, user(3)))).toEqual({ channel: [], country: [], landing: [] })
+    await expect(readInquiryBreakdowns(session(A, user(3)))).rejects.toThrow()
   })
 })

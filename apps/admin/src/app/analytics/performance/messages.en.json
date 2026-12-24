@@ -105,5 +105,28 @@
       "later": "More than 3 days",
       "none": "Not replied yet"
     }
+  },
+  "breakdown": {
+    "title": "Inquiries by source",
+    "scope": "Inquiries received in the last 90 days, excluding test and spam; up to 20 rows per table. Social posts are not split out.",
+    "notRecorded": "Not recorded",
+    "empty": "No inquiries were received in the last 90 days.",
+    "inquiriesColumn": "Inquiries",
+    "wonColumn": "Won",
+    "by": {
+      "channel": "Channel",
+      "country": "Country",
+      "landing": "Landing page"
+    },
+    "channels": {
+      "WEB_FORM": "Website form",
+      "WEB_CHAT": "Website chat",
+      "EMAIL": "Email",
+      "WHATSAPP": "WhatsApp",
+      "TELEGRAM": "Telegram",
+      "ZALO": "Zalo",
+      "TRADE_SHOW": "Trade show",
+      "MANUAL": "Entered by hand"
+    }
   }
 }

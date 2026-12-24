@@ -85,3 +85,40 @@ export async function readResponseTimes(session: AdminSession): Promise<Response
     return RESPONSE_BUCKETS.map((bucket) => rows.find((r) => r.bucket === bucket) ?? { bucket, inquiries: 0, won: 0 })
   })
 }
+
+export const BREAKDOWNS = ['channel', 'country', 'landing'] as const
+export type Breakdown = (typeof BREAKDOWNS)[number]
+export type BreakdownRow = { readonly key: string | null; readonly inquiries: number; readonly won: number }
+
+// G2-02: 近 90 天询盘按渠道、国家、落地页拆分；key 为 null 表示该条没有记录这一项。不推测缺失值。
+const BREAKDOWN_SQL: Record<Breakdown, string> = {
+  channel: 'i.channel',
+  country: 'i.buyer_country',
+  landing: `CASE WHEN i.landing_url IS NULL THEN NULL
+                 ELSE coalesce(nullif(regexp_replace(i.landing_url, '^[a-z]+://[^/?#]*|[?#].*$', '', 'gi'), ''), '/') END`,
+}
+
+export async function readInquiryBreakdowns(session: AdminSession): Promise<Record<Breakdown, BreakdownRow[]> | null> {
+  const db = await getDb()
+  return db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
+    const can = await tx.query<{ ok: boolean }>(`SELECT app_member_can($1::uuid, 'inquiry.view', 'read') AS ok`, [session.tenantId])
+    if (can.rows[0]?.ok !== true) return null
+    const out: Record<Breakdown, BreakdownRow[]> = { channel: [], country: [], landing: [] }
+    for (const by of BREAKDOWNS) {
+      const { rows } = await tx.query<BreakdownRow>(
+        `SELECT ${BREAKDOWN_SQL[by]} AS key,
+                count(*)::int AS inquiries,
+                count(*) FILTER (WHERE EXISTS (SELECT 1 FROM deal d
+                                                WHERE d.tenant_id = i.tenant_id AND d.inquiry_id = i.id AND d.stage = 'WON'))::int AS won
+           FROM inquiry i
+          WHERE i.tenant_id = $1::uuid AND i.received_at >= now() - interval '90 days' AND NOT i.is_test AND i.status <> 'SPAM'
+          GROUP BY 1
+          ORDER BY 2 DESC, 1 NULLS LAST
+          LIMIT 20`,
+        [session.tenantId],
+      )
+      out[by] = rows
+    }
+    return out
+  })
+}

@@ -105,5 +105,28 @@
       "later": "超过 3 天",
       "none": "尚未回复"
     }
+  },
+  "breakdown": {
+    "title": "询盘来源拆分",
+    "scope": "近 90 天收到的询盘，不含测试与垃圾询盘；每张表最多 20 行。暂不按社媒帖子拆分。",
+    "notRecorded": "未记录",
+    "empty": "近 90 天没有收到询盘。",
+    "inquiriesColumn": "询盘数",
+    "wonColumn": "成交",
+    "by": {
+      "channel": "渠道",
+      "country": "国家",
+      "landing": "落地页"
+    },
+    "channels": {
+      "WEB_FORM": "网站表单",
+      "WEB_CHAT": "网站对话",
+      "EMAIL": "邮件",
+      "WHATSAPP": "WhatsApp",
+      "TELEGRAM": "Telegram",
+      "ZALO": "Zalo",
+      "TRADE_SHOW": "展会",
+      "MANUAL": "手工录入"
+    }
   }
 }
