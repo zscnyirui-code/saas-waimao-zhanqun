@@ -128,5 +128,38 @@
     "GATEWAY_UNAVAILABLE": "The model routing persistence endpoint or live gateway credentials did not confirm this update. No changes were written, and your draft selection remains in this card.",
     "NETWORK_ERROR": "A network interruption prevented confirmation from the model routing persistence endpoint. Your draft selection has been preserved locally so you can retry.",
     "UNCONFIRMED_PAYLOAD": "The server response omitted an authoritative receipt reference or confirmed model identifier. No saved receipt was fabricated, and your draft selection remains intact."
+  },
+  "live": {
+    "subtitle": "Choose the primary and backup model for each kind of AI task. The list shows the models the platform has registered.",
+    "notYetUsed": "Your choice is saved for this workspace. AI features do not read it yet, so it does not change which model answers today.",
+    "readOnly": "Only the owner or an admin can change models.",
+    "primary": "Primary model",
+    "backup": "Backup model",
+    "choose": "Choose a model",
+    "noBackup": "No backup",
+    "notChosen": "Nothing chosen",
+    "noModels": "The platform has not registered any model for this task yet, so there is nothing to choose.",
+    "save": "Save",
+    "saving": "Saving",
+    "saved": "Saved.",
+    "sources": {
+      "choice": "Your choice",
+      "standard": "Platform standard",
+      "none": "Current"
+    },
+    "optionNotes": {
+      "consent_required": "needs domestic processing consent",
+      "eligibility_required": "needs supplier qualification",
+      "endpoint_unavailable": "not available"
+    },
+    "errors": {
+      "consent_required": "Not saved. This model processes data in mainland China. The owner must first sign the domestic data-processing consent in Model settings.",
+      "eligibility_required": "Not saved. This supplier is restricted and your company has no valid qualification for it.",
+      "endpoint_unavailable": "Not saved. This model is no longer available. Reload the page and choose another.",
+      "forbidden": "Not saved. Only the owner or an admin can change models.",
+      "invalid_input": "Not saved. The backup model must differ from the primary model.",
+      "unauthenticated": "Not saved. Sign in again.",
+      "generic": "Not saved. The server did not confirm the change. Try again."
+    }
   }
 }
