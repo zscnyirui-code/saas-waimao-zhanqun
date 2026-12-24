@@ -3,42 +3,38 @@ import { isIP } from 'node:net'
 import { publicUrl } from '@platform/access-gate'
 import { NextResponse } from 'next/server'
 import { getDb } from '@/server/db'
-import { countEligibleAudienceContacts } from '@/server/r3r4-growth-store'
+import {
+  ALLOWED_EXPORT_DATASETS,
+  ALLOWED_INDEXING_STATUSES,
+  ALLOWED_KEY_SCOPES,
+  ALLOWED_WEBHOOK_EVENTS,
+  buildDatasetCsv,
+  countEligibleAudienceContacts,
+  DATASET_ALLOWED_ROLES,
+  DEFAULT_WEBHOOK_EVENTS,
+  type ExportDataset,
+  exportDatasetWithOpenApiKey,
+  extractOpenApiKeyFromHeaders,
+  type G5LiveReleasePageItem,
+  type IndexingStatus,
+  MEMBER_DATASET_SQL,
+  normalizeDatasetJsonItems,
+  queryTenantLiveReleasePages,
+  type WebhookEventType,
+} from '@/server/r3r4-growth-store'
 import { currentSession } from '@/server/session'
 
 export const dynamic = 'force-dynamic'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const ALLOWED_DATASETS = ['inquiries', 'products', 'quotes', 'trade-show-leads'] as const
-type ExportDataset = (typeof ALLOWED_DATASETS)[number]
 
-const DATASET_ALLOWED_ROLES: Record<ExportDataset, readonly string[]> = {
-  inquiries: ['OWNER', 'ADMIN'],
-  'trade-show-leads': ['OWNER', 'ADMIN'],
-  products: ['OWNER', 'ADMIN', 'EDITOR'],
-  quotes: ['OWNER', 'ADMIN', 'FINANCE'],
-}
-
-const DATASET_REQUIRED_SCOPE: Record<ExportDataset, string> = {
-  inquiries: 'inquiries:read',
-  'trade-show-leads': 'trade_show_leads:read',
-  products: 'products:read',
-  quotes: 'quotes:read',
-}
-
-// CARD_OCR stays out until a card photo can be uploaded and read; everything here is typed in
+// CARD_OCR stays out on this legacy endpoint; dedicated multi-card batch OCR lives on /api/r3r4/d6-f7
 const ALLOWED_LEAD_SOURCES = ['BOOTH_QR', 'MANUAL_IMPORT'] as const
 const ALLOWED_AUDIENCE_SOURCES = ['EXISTING_BUYERS', 'TRADE_SHOW_OPTIN', 'GATED_WHITEPAPER_LEADS'] as const
 const ALLOWED_SEQUENCE_STATUSES = ['DRAFT', 'ACTIVE', 'PAUSED'] as const
 const ALLOWED_SEARCH_ENGINES = ['GOOGLE', 'BING'] as const
 // Provider-verified provenance needs a provider import; a form can only record manual data
 const ALLOWED_TELEMETRY_PROVENANCES = ['MANUAL_UNVERIFIED', 'MANUAL_IMPORT_CSV'] as const
-const ALLOWED_KEY_SCOPES = ['inquiries:read', 'products:read', 'quotes:read', 'trade_show_leads:read'] as const
-
-function csvCell(raw: string): string {
-  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw
-  return `"${safe.replace(/"/g, '""')}"`
-}
 
 function escapeHtml(raw: string): string {
   return raw.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
@@ -89,60 +85,133 @@ function isSafePublicHttpsWebhookUrl(rawUrl: string): boolean {
   return host.includes('.')
 }
 
-const MEMBER_DATASET_SQL: Record<ExportDataset, string> = {
-  products: 'SELECT sku, model_no, name_zh, slug, status FROM product WHERE tenant_id = $1::uuid ORDER BY created_at DESC LIMIT 1000',
-  quotes:
-    'SELECT number, kind, status, currency, total_minor::text AS total_minor, incoterm, created_at FROM quote WHERE tenant_id = $1::uuid ORDER BY created_at DESC LIMIT 1000',
-  'trade-show-leads':
-    'SELECT buyer_name, buyer_company, buyer_email, buyer_country, country_verified, source_method, created_at FROM trade_show_lead WHERE tenant_id = $1::uuid ORDER BY created_at DESC LIMIT 1000',
-  inquiries:
-    'SELECT id::text AS id, channel, buyer_name, buyer_company, buyer_country, subject, created_at FROM inquiry WHERE tenant_id = $1::uuid ORDER BY created_at DESC LIMIT 1000',
+function normalizePagePath(rawPath: string): string {
+  const trimmed = rawPath.trim()
+  return trimmed.length > 1 && trimmed.endsWith('/') ? trimmed.slice(0, -1) : trimmed
 }
 
-const isoCountry = (raw: unknown): string => (typeof raw === 'string' && /^[A-Z]{2}$/.test(raw.trim()) ? raw.trim() : 'Unknown')
-const isoTime = (raw: unknown): string => new Date(raw as string | Date).toISOString()
+function findMatchingLivePage(livePages: readonly G5LiveReleasePageItem[], normalizedInput: string): G5LiveReleasePageItem | undefined {
+  return livePages.find((p) => normalizedInput === p.route || normalizedInput === p.localizedPath)
+}
 
-function buildDatasetCsv(dataset: ExportDataset, rows: readonly Record<string, unknown>[]): string {
-  const csv = (header: string, cells: (r: Record<string, unknown>) => readonly unknown[]): string =>
-    [
-      header,
-      ...rows.map((r) =>
-        cells(r)
-          .map((v) => csvCell(String(v ?? '')))
-          .join(','),
-      ),
-    ].join('\n')
-  if (dataset === 'products') return csv('sku,model_no,name_zh,slug,status', (r) => [r.sku, r.model_no, r.name_zh, r.slug, r.status])
-  if (dataset === 'quotes') {
-    return csv('quote_number,kind,status,currency,total_minor,incoterm,created_at', (r) => [
-      r.number,
-      r.kind,
-      r.status,
-      r.currency,
-      r.total_minor,
-      r.incoterm,
-      isoTime(r.created_at),
-    ])
+function buildG5OptimizationHint(params: {
+  readonly route: string
+  readonly pageType: string
+  readonly impressions: number
+  readonly clicks: number
+  readonly avgPositionTenths: number | null
+  readonly indexingStatus: IndexingStatus
+}): string {
+  const { route, pageType, impressions, clicks, avgPositionTenths, indexingStatus } = params
+  const ctr = impressions > 0 ? (clicks / impressions) * 100 : 0
+  const rankLabel = avgPositionTenths === null ? 'Unknown' : `#${(avgPositionTenths / 10).toFixed(1)}`
+  const prefix = `Live page ${route} (${pageType}) · Status ${indexingStatus} · CTR ${ctr.toFixed(1)}% · Rank ${rankLabel}`
+
+  const advice: string[] = []
+  if (indexingStatus === 'BLOCKED_NOINDEX') {
+    advice.push('Indexing anomaly (BLOCKED_NOINDEX): check page noindex/robots meta settings in /seo and republish if this page should be indexed.')
+  } else if (indexingStatus === 'NOT_FOUND_404') {
+    advice.push('Indexing anomaly (NOT_FOUND_404): configure a 301 redirect in /seo/redirects or restore the target route and republish.')
+  } else if (indexingStatus === 'CANONICAL_MISMATCH') {
+    advice.push(
+      `Indexing anomaly (CANONICAL_MISMATCH): align canonical URL path in /seo with live route ${route} so search engines index the authoritative page.`,
+    )
+  } else if (indexingStatus === 'CRAWLED_NOT_INDEXED' || indexingStatus === 'DISCOVERED_NOT_INDEXED') {
+    advice.push(
+      `Indexing anomaly (${indexingStatus}): enrich ${route} in /editor with confirmed product specifications and factory facts from the fact ledger.`,
+    )
   }
-  if (dataset === 'trade-show-leads') {
-    return csv('buyer_name,buyer_company,buyer_email,buyer_country,source_method,created_at', (r) => [
-      r.buyer_name,
-      r.buyer_company,
-      r.buyer_email,
-      r.country_verified ? isoCountry(r.buyer_country) : 'Unknown',
-      r.source_method,
-      isoTime(r.created_at),
-    ])
+
+  if (impressions > 0 && ctr < 4) {
+    advice.push(
+      'Low CTR (<4.0%): refine page meta title and summary strictly with confirmed tenant facts (MOQ, lead time, verified specs; no unverified certifications).',
+    )
   }
-  return csv('inquiry_id,channel,buyer_name,buyer_company,buyer_country,subject,created_at', (r) => [
-    r.id,
-    r.channel,
-    r.buyer_name,
-    r.buyer_company,
-    isoCountry(r.buyer_country),
-    r.subject,
-    isoTime(r.created_at),
-  ])
+
+  if (advice.length === 0) {
+    advice.push('maintain factual meta summary aligned with published specifications.')
+  }
+
+  return `${prefix}: ${advice.join(' ')}`
+}
+
+function parseCsvRowFields(line: string): string[] {
+  const fields: string[] = []
+  let current = ''
+  let inQuotes = false
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i]
+    if (inQuotes) {
+      if (ch === '"') {
+        if (line[i + 1] === '"') {
+          current += '"'
+          i++
+        } else {
+          inQuotes = false
+        }
+      } else {
+        current += ch
+      }
+    } else if (ch === '"') {
+      inQuotes = true
+    } else if (ch === ',') {
+      fields.push(current.trim())
+      current = ''
+    } else {
+      current += ch
+    }
+  }
+  fields.push(current.trim())
+  return fields
+}
+
+function buildCanonicalWebhookEnvelope(params: {
+  readonly event: WebhookEventType
+  readonly dryRun: boolean
+  readonly summary?: string
+  readonly tenantId: string
+  readonly timestamp: number
+  readonly webhookId: string
+}): { readonly payload: Record<string, unknown>; readonly serialized: string } {
+  // Keys ordered by UTF-8 byte length ascending, then ASCII codepoint, matching PostgreSQL jsonb canonical key ordering
+  const payload: Record<string, unknown> = {
+    event: params.event,
+    dryRun: params.dryRun,
+  }
+  if (params.summary && params.summary.trim().length > 0) {
+    payload.summary = params.summary.trim().slice(0, 400)
+  }
+  payload.tenantId = params.tenantId
+  payload.timestamp = params.timestamp
+  payload.webhookId = params.webhookId
+  return { payload, serialized: JSON.stringify(payload) }
+}
+
+function formatDatasetResponse(dataset: ExportDataset, rows: readonly Record<string, unknown>[], format: 'csv' | 'json'): Response {
+  if (format === 'json') {
+    const items = normalizeDatasetJsonItems(dataset, rows)
+    return NextResponse.json(
+      {
+        ok: true,
+        readOnly: true,
+        resource: dataset,
+        count: items.length,
+        items,
+      },
+      {
+        status: 200,
+        headers: { 'Cache-Control': 'private, no-store' },
+      },
+    )
+  }
+  return new Response(buildDatasetCsv(dataset, rows), {
+    status: 200,
+    headers: {
+      'Content-Type': 'text/csv; charset=utf-8',
+      'Content-Disposition': `attachment; filename="${dataset}-export.csv"`,
+      'Cache-Control': 'private, no-store',
+    },
+  })
 }
 
 export async function GET(request: Request): Promise<Response> {
@@ -154,53 +223,33 @@ export async function GET(request: Request): Promise<Response> {
 
   const rawDataset = exportValues.length === 1 ? exportValues[0] : 'inquiries'
   const datasetInput = (rawDataset ?? '').trim().toLowerCase()
-  if (!(ALLOWED_DATASETS as readonly string[]).includes(datasetInput)) {
-    return NextResponse.json({ code: 'invalid_export_dataset', allowed: ALLOWED_DATASETS }, { status: 400, headers: { 'Cache-Control': 'private, no-store' } })
+  if (!(ALLOWED_EXPORT_DATASETS as readonly string[]).includes(datasetInput)) {
+    return NextResponse.json(
+      { code: 'invalid_export_dataset', allowed: ALLOWED_EXPORT_DATASETS },
+      { status: 400, headers: { 'Cache-Control': 'private, no-store' } },
+    )
   }
   const dataset = datasetInput as ExportDataset
 
-  const authHeader = request.headers.get('authorization')?.trim() ?? ''
-  const bearerMatch = /^Bearer\s+(\S+)$/i.exec(authHeader)
+  const rawFormat = (url.searchParams.get('format') ?? 'csv').trim().toLowerCase()
+  if (rawFormat !== 'csv' && rawFormat !== 'json') {
+    return NextResponse.json({ code: 'invalid_export_format', allowed: ['csv', 'json'] }, { status: 400, headers: { 'Cache-Control': 'private, no-store' } })
+  }
+  const format = rawFormat as 'csv' | 'json'
 
   const db = await getDb()
 
-  // G6-02: Scoped Open API Key authentication (SHA-256 hash lookup + revocation & scope check)
-  if (bearerMatch) {
-    const rawKey = bearerMatch[1] ?? ''
-    const keyHash = createHash('sha256').update(rawKey, 'utf8').digest('hex')
-    const keyLookup = await db.asAuth({}, async (tx) =>
-      tx.query<{ key_id: string; tenant_id: string; scopes: string[] }>(
-        'SELECT key_id::text AS key_id, tenant_id::text AS tenant_id, scopes FROM g6_authenticate_open_api_key($1)',
-        [keyHash],
-      ),
-    )
-    const keyRow = keyLookup.rows[0]
-    if (!keyRow) {
-      return NextResponse.json({ code: 'invalid_or_revoked_api_key' }, { status: 401, headers: { 'Cache-Control': 'private, no-store' } })
+  // G6-02: Scoped Open API Key authentication (Nginx-safe X-API-Key / x-open-api-key OR Authorization: Bearer <key>)
+  const extractedKey = extractOpenApiKeyFromHeaders(request.headers)
+  if (extractedKey.kind === 'invalid') {
+    return NextResponse.json({ code: 'invalid_or_revoked_api_key' }, { status: 401, headers: { 'Cache-Control': 'private, no-store' } })
+  }
+  if (extractedKey.kind === 'key') {
+    const exported = await exportDatasetWithOpenApiKey(db, extractedKey.rawKey, dataset)
+    if (!exported.ok) {
+      return NextResponse.json(exported.body, { status: exported.status, headers: { 'Cache-Control': 'private, no-store' } })
     }
-    const scopes = Array.isArray(keyRow.scopes) ? keyRow.scopes : []
-    const requiredScope = DATASET_REQUIRED_SCOPE[dataset]
-    const hasScope = scopes.includes(requiredScope)
-    if (!hasScope) {
-      return NextResponse.json({ code: 'insufficient_api_key_scope', requiredScope }, { status: 403, headers: { 'Cache-Control': 'private, no-store' } })
-    }
-
-    // The admin process has no tenant program session; the key itself authorises this read inside the database
-    const exported = await db.asAuth({}, async (tx) =>
-      tx.query<{ row: Record<string, unknown> }>('SELECT r AS row FROM g6_export_open_api_dataset($1, $2) AS r', [keyHash, dataset]),
-    )
-    const csvContent = buildDatasetCsv(
-      dataset,
-      exported.rows.map((r) => r.row),
-    )
-    return new Response(csvContent, {
-      status: 200,
-      headers: {
-        'Content-Type': 'text/csv; charset=utf-8',
-        'Content-Disposition': `attachment; filename="${dataset}-export.csv"`,
-        'Cache-Control': 'private, no-store',
-      },
-    })
+    return formatDatasetResponse(dataset, exported.rows, format)
   }
 
   const session = await currentSession()
@@ -214,29 +263,22 @@ export async function GET(request: Request): Promise<Response> {
       [session.tenantId, session.userId],
     )
     const member = memberRes.rows[0]
-    if (!member || member.status !== 'ACTIVE') {
+    if (member?.status !== 'ACTIVE') {
       return { ok: false as const, status: 403, code: 'membership_inactive' }
     }
     const allowedRoles = DATASET_ALLOWED_ROLES[dataset]
     if (!allowedRoles.includes(member.role)) {
       return { ok: false as const, status: 403, code: 'forbidden_dataset_role', role: member.role, dataset }
     }
-    const res = await tx.query(MEMBER_DATASET_SQL[dataset], [session.tenantId])
-    return { ok: true as const, csv: buildDatasetCsv(dataset, res.rows) }
+    const res = await tx.query<Record<string, unknown>>(MEMBER_DATASET_SQL[dataset], [session.tenantId])
+    return { ok: true as const, rows: res.rows }
   })
 
   if (!result.ok) {
     return NextResponse.json({ code: result.code, dataset }, { status: result.status, headers: { 'Cache-Control': 'private, no-store' } })
   }
 
-  return new Response(result.csv, {
-    status: 200,
-    headers: {
-      'Content-Type': 'text/csv; charset=utf-8',
-      'Content-Disposition': `attachment; filename="${dataset}-export.csv"`,
-      'Cache-Control': 'private, no-store',
-    },
-  })
+  return formatDatasetResponse(dataset, result.rows, format)
 }
 
 export async function POST(request: Request): Promise<Response> {
@@ -255,6 +297,15 @@ export async function POST(request: Request): Promise<Response> {
   const returnTo = String(form.get('returnTo') ?? '/')
   const safeReturn = returnTo.startsWith('/') && !returnTo.startsWith('//') ? returnTo : '/'
 
+  // Pre-read optional CSV upload file outside the DB transaction if provided
+  let uploadedCsvText = ''
+  if (action === 'import_search_csv') {
+    const csvFile = form.get('csvFile')
+    if (csvFile && typeof csvFile === 'object' && 'text' in csvFile && typeof csvFile.text === 'function') {
+      uploadedCsvText = await csvFile.text()
+    }
+  }
+
   const db = await getDb()
   let errorResp: { readonly status: number; readonly body: Record<string, unknown> } | null = null
   let directReceipt: {
@@ -272,7 +323,7 @@ export async function POST(request: Request): Promise<Response> {
       [session.tenantId, session.userId],
     )
     const member = memberRes.rows[0]
-    if (!member || member.status !== 'ACTIVE') {
+    if (member?.status !== 'ACTIVE') {
       errorResp = { status: 403, body: { code: 'membership_inactive' } }
       return
     }
@@ -344,7 +395,6 @@ export async function POST(request: Request): Promise<Response> {
         return
       }
 
-      // Dot5 P0: venue/source is neither verified buyer country nor outreach consent; never infer DE or set followup_sent=true without outbound delivery.
       const verifiedCountry = rawBuyerCountry !== '' && countryVerifiedFlag ? rawBuyerCountry : null
       const isCountryVerified = verifiedCountry !== null
 
@@ -372,7 +422,6 @@ export async function POST(request: Request): Promise<Response> {
          RETURNING id`,
         [session.tenantId, showId, buyerName, companyVal, buyerEmail, verifiedCountry, isCountryVerified, outreachConsentFlag, sourceMethod, captureKey],
       )
-      // The same capture submitted again (double click, retry): already stored with its inquiry
       if (lead.rows.length === 0) return
       await tx.query('UPDATE trade_show_event SET leads_count = leads_count + 1 WHERE tenant_id = $1::uuid AND id = $2::uuid', [session.tenantId, showId])
       await tx.query(
@@ -407,7 +456,6 @@ export async function POST(request: Request): Promise<Response> {
       }
 
       const eligibleNow = await countEligibleAudienceContacts(tx, session.tenantId, audienceSource)
-      // Dot5 #1867: first save MUST stay DRAFT with 0 enrolled and 0 queued/dispatched until human first-message approval & recipient eligibility pass.
       await tx.query(
         `INSERT INTO outreach_sequence (
            tenant_id, sequence_name, audience_source, steps_count, daily_send_cap,
@@ -524,7 +572,6 @@ export async function POST(request: Request): Promise<Response> {
           return
         }
 
-        // Outbound dispatch stays disabled (queued_dispatch_count = 0, no external email sent).
         await tx.query(
           `UPDATE outreach_sequence
               SET status = 'ACTIVE',
@@ -554,6 +601,10 @@ export async function POST(request: Request): Promise<Response> {
       const telemetryProvenance = String(form.get('telemetryProvenance') ?? 'MANUAL_UNVERIFIED')
         .trim()
         .toUpperCase()
+      const rawIndexingStatus =
+        String(form.get('indexingStatus') ?? 'INDEXED')
+          .trim()
+          .toUpperCase() || 'INDEXED'
       const rawImpressions = String(form.get('impressions') ?? '').trim()
       const rawClicks = String(form.get('clicks') ?? '').trim()
       const rawAvgPos = String(form.get('avgPosition') ?? '').trim()
@@ -568,6 +619,10 @@ export async function POST(request: Request): Promise<Response> {
       }
       if (!(ALLOWED_TELEMETRY_PROVENANCES as readonly string[]).includes(telemetryProvenance)) {
         errorResp = { status: 400, body: { code: 'invalid_telemetry_provenance' } }
+        return
+      }
+      if (!(ALLOWED_INDEXING_STATUSES as readonly string[]).includes(rawIndexingStatus)) {
+        errorResp = { status: 400, body: { code: 'invalid_indexing_status', allowed: ALLOWED_INDEXING_STATUSES } }
         return
       }
       if (rawImpressions === '' || rawClicks === '') {
@@ -591,41 +646,182 @@ export async function POST(request: Request): Promise<Response> {
         avgPositionTenths = Math.round(parsedPos * 10)
       }
 
-      // Search engines only see the live release, so bind to a page frozen in it, not to a draft
-      const pagesRes = await tx.query<{ id: string; route: string; locale: string; page_type: string }>(
-        `SELECT p.id::text AS id, live.entry ->> 'route' AS route, live.entry ->> 'locale' AS locale, p.page_type
-           FROM site s
-           JOIN site_release r ON r.tenant_id = s.tenant_id AND r.id = s.current_release_id AND r.status = 'LIVE'
-           JOIN site_spec_version v ON v.tenant_id = r.tenant_id AND v.id = r.spec_version_id
-          CROSS JOIN LATERAL jsonb_array_elements(v.spec -> 'pages') AS live(entry)
-           JOIN page p ON p.tenant_id = s.tenant_id AND p.id::text = live.entry ->> 'id'
-          WHERE s.tenant_id = $1::uuid`,
-        [session.tenantId],
-      )
-
-      const normalizedInput = pagePath.length > 1 && pagePath.endsWith('/') ? pagePath.slice(0, -1) : pagePath
-      const matchedPage = pagesRes.rows.find((p) => normalizedInput === p.route || normalizedInput === `/${p.locale}${p.route === '/' ? '' : p.route}`)
-
+      const livePages = await queryTenantLiveReleasePages(tx, session.tenantId)
+      const normalizedInput = normalizePagePath(pagePath)
+      const matchedPage = findMatchingLivePage(livePages, normalizedInput)
       if (!matchedPage) {
         errorResp = { status: 422, body: { code: 'unverified_page_path', pagePath } }
         return
       }
 
-      const ctr = impressions > 0 ? (clicks / impressions) * 100 : 0
-      const rankLabel = avgPositionTenths === null ? 'Unknown' : `#${(avgPositionTenths / 10).toFixed(1)}`
-      const hint =
-        impressions > 0 && ctr < 4
-          ? `Live page ${matchedPage.route} (${matchedPage.page_type}) · CTR ${ctr.toFixed(1)}% · Rank ${rankLabel}: align page title and summary strictly with confirmed tenant facts (no unverified certifications).`
-          : `Live page ${matchedPage.route} (${matchedPage.page_type}) · CTR ${ctr.toFixed(1)}% · Rank ${rankLabel}: maintain factual meta summary aligned with published specifications.`
+      const indexingStatus = rawIndexingStatus as IndexingStatus
+      const hint = buildG5OptimizationHint({
+        route: matchedPage.route,
+        pageType: matchedPage.pageType,
+        impressions,
+        clicks,
+        avgPositionTenths,
+        indexingStatus,
+      })
 
       await tx.query(
         `INSERT INTO search_query_metric (
            tenant_id, search_engine, query_text, page_path, bound_page_id,
-           telemetry_provenance, impressions, clicks, avg_position_tenths, optimization_hint
+           indexing_status, telemetry_provenance, impressions, clicks, avg_position_tenths, optimization_hint
          )
-         VALUES ($1::uuid, $2, $3, $4, $5::uuid, $6, $7, $8, $9, $10)`,
-        [session.tenantId, searchEngine, queryText, normalizedInput, matchedPage.id, telemetryProvenance, impressions, clicks, avgPositionTenths, hint],
+         VALUES ($1::uuid, $2, $3, $4, $5::uuid, $6, $7, $8, $9, $10, $11)`,
+        [
+          session.tenantId,
+          searchEngine,
+          queryText,
+          normalizedInput,
+          matchedPage.id,
+          indexingStatus,
+          telemetryProvenance,
+          impressions,
+          clicks,
+          avgPositionTenths,
+          hint,
+        ],
       )
+    } else if (action === 'import_search_csv') {
+      const searchEngine = String(form.get('searchEngine') ?? 'GOOGLE')
+        .trim()
+        .toUpperCase()
+      if (!(ALLOWED_SEARCH_ENGINES as readonly string[]).includes(searchEngine)) {
+        errorResp = { status: 400, body: { code: 'invalid_search_engine' } }
+        return
+      }
+
+      const inlineCsvText = String(form.get('csvText') ?? '')
+      const combinedRaw = [uploadedCsvText, inlineCsvText].filter((s) => s.trim().length > 0).join('\n')
+      const lines = combinedRaw
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter((l) => l.length > 0)
+
+      if (lines.length === 0) {
+        errorResp = { status: 400, body: { code: 'empty_search_csv' } }
+        return
+      }
+
+      const firstFields = parseCsvRowFields(lines[0] ?? '')
+      const hasHeader = firstFields[0]?.toLowerCase() === 'query' && (firstFields[1]?.toLowerCase() === 'page_path' || firstFields[1]?.toLowerCase() === 'page')
+      const dataLines = hasHeader ? lines.slice(1) : lines
+
+      if (dataLines.length === 0) {
+        errorResp = { status: 400, body: { code: 'empty_search_csv' } }
+        return
+      }
+      if (dataLines.length > 200) {
+        errorResp = { status: 400, body: { code: 'search_csv_batch_too_large', maxRows: 200 } }
+        return
+      }
+
+      const livePages = await queryTenantLiveReleasePages(tx, session.tenantId)
+      const parsedRows: {
+        readonly queryText: string
+        readonly normalizedPath: string
+        readonly boundPageId: string
+        readonly impressions: number
+        readonly clicks: number
+        readonly avgPositionTenths: number | null
+        readonly indexingStatus: IndexingStatus
+        readonly hint: string
+      }[] = []
+
+      for (let idx = 0; idx < dataLines.length; idx++) {
+        const lineNo = hasHeader ? idx + 2 : idx + 1
+        const cols = parseCsvRowFields(dataLines[idx] ?? '')
+        if (cols.length < 4 || cols.length > 6) {
+          errorResp = { status: 400, body: { code: 'invalid_search_csv_columns', lineNumber: lineNo } }
+          return
+        }
+        const queryText = (cols[0] ?? '').trim()
+        const rawPath = (cols[1] ?? '').trim()
+        const rawImpr = (cols[2] ?? '').trim()
+        const rawClk = (cols[3] ?? '').trim()
+        const rawPos = (cols[4] ?? '').trim()
+        const rawStatus = (cols[5] ?? '').trim().toUpperCase() || 'INDEXED'
+
+        if (queryText.length < 2 || queryText.length > 240 || !rawPath.startsWith('/') || rawPath.length > 500) {
+          errorResp = { status: 400, body: { code: 'invalid_search_query_input', lineNumber: lineNo } }
+          return
+        }
+        if (rawImpr === '' || rawClk === '') {
+          errorResp = { status: 400, body: { code: 'missing_impressions_or_clicks', lineNumber: lineNo } }
+          return
+        }
+        const impressions = Number(rawImpr)
+        const clicks = Number(rawClk)
+        if (!Number.isInteger(impressions) || impressions < 0 || !Number.isInteger(clicks) || clicks < 0 || clicks > impressions) {
+          errorResp = { status: 400, body: { code: 'invalid_impressions_or_clicks', lineNumber: lineNo } }
+          return
+        }
+
+        let avgPositionTenths: number | null = null
+        if (rawPos !== '' && rawPos.toLowerCase() !== 'unknown' && rawPos !== '-') {
+          const parsedPos = Number(rawPos)
+          if (!Number.isFinite(parsedPos) || parsedPos < 1 || parsedPos > 1000) {
+            errorResp = { status: 400, body: { code: 'invalid_avg_position', lineNumber: lineNo } }
+            return
+          }
+          avgPositionTenths = Math.round(parsedPos * 10)
+        }
+
+        if (!(ALLOWED_INDEXING_STATUSES as readonly string[]).includes(rawStatus)) {
+          errorResp = { status: 400, body: { code: 'invalid_indexing_status', lineNumber: lineNo, allowed: ALLOWED_INDEXING_STATUSES } }
+          return
+        }
+
+        const normalizedPath = normalizePagePath(rawPath)
+        const matchedPage = findMatchingLivePage(livePages, normalizedPath)
+        if (!matchedPage) {
+          errorResp = { status: 422, body: { code: 'unverified_page_path', pagePath: rawPath, lineNumber: lineNo } }
+          return
+        }
+
+        const indexingStatus = rawStatus as IndexingStatus
+        parsedRows.push({
+          queryText,
+          normalizedPath,
+          boundPageId: matchedPage.id,
+          impressions,
+          clicks,
+          avgPositionTenths,
+          indexingStatus,
+          hint: buildG5OptimizationHint({
+            route: matchedPage.route,
+            pageType: matchedPage.pageType,
+            impressions,
+            clicks,
+            avgPositionTenths,
+            indexingStatus,
+          }),
+        })
+      }
+
+      for (const item of parsedRows) {
+        await tx.query(
+          `INSERT INTO search_query_metric (
+             tenant_id, search_engine, query_text, page_path, bound_page_id,
+             indexing_status, telemetry_provenance, impressions, clicks, avg_position_tenths, optimization_hint
+           )
+           VALUES ($1::uuid, $2, $3, $4, $5::uuid, $6, 'MANUAL_IMPORT_CSV', $7, $8, $9, $10)`,
+          [
+            session.tenantId,
+            searchEngine,
+            item.queryText,
+            item.normalizedPath,
+            item.boundPageId,
+            item.indexingStatus,
+            item.impressions,
+            item.clicks,
+            item.avgPositionTenths,
+            item.hint,
+          ],
+        )
+      }
     } else if (action === 'create_api_key') {
       if (member.role !== 'OWNER' && member.role !== 'ADMIN') {
         errorResp = { status: 403, body: { code: 'forbidden_api_key_role' } }
@@ -695,11 +891,26 @@ export async function POST(request: Request): Promise<Response> {
         errorResp = { status: 400, body: { code: 'invalid_or_private_webhook_url' } }
         return
       }
+
+      const requestedEvents = [
+        ...new Set(
+          form
+            .getAll('subscribedEvents')
+            .map((e) => String(e).trim())
+            .filter(Boolean),
+        ),
+      ]
+      if (requestedEvents.length > 0 && !requestedEvents.every((e) => (ALLOWED_WEBHOOK_EVENTS as readonly string[]).includes(e))) {
+        errorResp = { status: 400, body: { code: 'invalid_webhook_events', allowed: ALLOWED_WEBHOOK_EVENTS } }
+        return
+      }
+      const subscribedEvents = requestedEvents.length > 0 ? requestedEvents : [...DEFAULT_WEBHOOK_EVENTS]
+
       const sigRef = ['tphook', randomBytes(12).toString('hex')].join('_')
       await tx.query(
         `INSERT INTO tenant_webhook_endpoint (tenant_id, target_url, subscribed_events, signing_secret_ref, delivery_verified)
-         VALUES ($1::uuid, $2, ARRAY['inquiry.created', 'quote.sent', 'payment.received'], $3, false)`,
-        [session.tenantId, targetUrl, sigRef],
+         VALUES ($1::uuid, $2, $3::text[], $4, false)`,
+        [session.tenantId, targetUrl, subscribedEvents, sigRef],
       )
     } else if (action === 'toggle_webhook') {
       if (member.role !== 'OWNER' && member.role !== 'ADMIN') {
@@ -753,16 +964,32 @@ export async function POST(request: Request): Promise<Response> {
         return
       }
 
-      const eventType = hook.subscribed_events[0] ?? 'inquiry.created'
+      const rawEventType = String(form.get('eventType') ?? '').trim()
+      let eventType: WebhookEventType
+      if (rawEventType !== '') {
+        if (!(ALLOWED_WEBHOOK_EVENTS as readonly string[]).includes(rawEventType)) {
+          errorResp = { status: 400, body: { code: 'invalid_webhook_event_type', allowed: ALLOWED_WEBHOOK_EVENTS } }
+          return
+        }
+        if (!hook.subscribed_events.includes(rawEventType)) {
+          errorResp = { status: 409, body: { code: 'event_not_subscribed_by_webhook', subscribedEvents: hook.subscribed_events } }
+          return
+        }
+        eventType = rawEventType as WebhookEventType
+      } else {
+        const candidate = hook.subscribed_events[0] ?? 'inquiry.created'
+        eventType = ((ALLOWED_WEBHOOK_EVENTS as readonly string[]).includes(candidate) ? candidate : 'inquiry.created') as WebhookEventType
+      }
+
       const timestampSec = Math.floor(Date.now() / 1000)
-      const envelope = JSON.stringify({
+      const { payload, serialized } = buildCanonicalWebhookEnvelope({
         event: eventType,
-        tenantId: session.tenantId,
-        webhookId: hook.id,
         dryRun: true,
+        tenantId: session.tenantId,
         timestamp: timestampSec,
+        webhookId: hook.id,
       })
-      const hmac = createHmac('sha256', hook.signing_secret_ref).update(`${timestampSec}.${envelope}`, 'utf8').digest('hex')
+      const hmac = createHmac('sha256', hook.signing_secret_ref).update(`${timestampSec}.${serialized}`, 'utf8').digest('hex')
       const sigHeader = `t=${timestampSec},v1=${hmac}`
 
       await tx.query(
@@ -772,6 +999,11 @@ export async function POST(request: Request): Promise<Response> {
                 delivery_verified = false
           WHERE tenant_id = $1::uuid AND id = $2::uuid`,
         [session.tenantId, webhookId, sigHeader],
+      )
+      await tx.query(
+        `INSERT INTO tenant_webhook_delivery (tenant_id, webhook_id, event_type, payload, signature_header, delivery_status)
+         VALUES ($1::uuid, $2::uuid, $3, $4::jsonb, $5, 'SIGNED_OUTBOX_QUEUED')`,
+        [session.tenantId, webhookId, eventType, JSON.stringify(payload), sigHeader],
       )
 
       directReceipt = {
@@ -789,6 +1021,110 @@ export async function POST(request: Request): Promise<Response> {
         htmlSecretLabel: `${hook.target_url} (${eventType})`,
         htmlSecretValue: sigHeader,
         htmlNote: '这是在本机计算的签名示例，没有向该地址发送任何请求，也不代表投递成功。',
+      }
+    } else if (action === 'enqueue_webhook_event') {
+      if (member.role !== 'OWNER' && member.role !== 'ADMIN') {
+        errorResp = { status: 403, body: { code: 'forbidden_webhook_role' } }
+        return
+      }
+      const rawEventType = String(form.get('eventType') ?? '').trim()
+      if (!(ALLOWED_WEBHOOK_EVENTS as readonly string[]).includes(rawEventType)) {
+        errorResp = { status: 400, body: { code: 'invalid_webhook_event_type', allowed: ALLOWED_WEBHOOK_EVENTS } }
+        return
+      }
+      const eventType = rawEventType as WebhookEventType
+      const rawWebhookId = String(form.get('webhookId') ?? '').trim()
+      const eventSummary = String(form.get('eventSummary') ?? '').trim()
+
+      let targetHooks: {
+        id: string
+        target_url: string
+        signing_secret_ref: string
+        active: boolean
+        subscribed_events: string[]
+      }[] = []
+
+      if (rawWebhookId !== '') {
+        if (!UUID_RE.test(rawWebhookId)) {
+          errorResp = { status: 400, body: { code: 'invalid_webhook_id' } }
+          return
+        }
+        const singleRes = await tx.query<{
+          id: string
+          target_url: string
+          signing_secret_ref: string
+          active: boolean
+          subscribed_events: string[]
+        }>(
+          `SELECT id::text AS id, target_url, signing_secret_ref, active, subscribed_events
+             FROM tenant_webhook_endpoint
+            WHERE tenant_id = $1::uuid AND id = $2::uuid
+            FOR UPDATE`,
+          [session.tenantId, rawWebhookId],
+        )
+        const hook = singleRes.rows[0]
+        if (!hook) {
+          errorResp = { status: 404, body: { code: 'webhook_not_found' } }
+          return
+        }
+        if (!hook.active) {
+          errorResp = { status: 409, body: { code: 'webhook_inactive' } }
+          return
+        }
+        if (!hook.subscribed_events.includes(eventType)) {
+          errorResp = { status: 409, body: { code: 'event_not_subscribed_by_webhook', subscribedEvents: hook.subscribed_events } }
+          return
+        }
+        targetHooks = [hook]
+      } else {
+        const matchingRes = await tx.query<{
+          id: string
+          target_url: string
+          signing_secret_ref: string
+          active: boolean
+          subscribed_events: string[]
+        }>(
+          `SELECT id::text AS id, target_url, signing_secret_ref, active, subscribed_events
+             FROM tenant_webhook_endpoint
+            WHERE tenant_id = $1::uuid
+              AND active = true
+              AND $2 = ANY (subscribed_events)
+            ORDER BY created_at DESC
+            FOR UPDATE`,
+          [session.tenantId, eventType],
+        )
+        if (matchingRes.rows.length === 0) {
+          errorResp = { status: 409, body: { code: 'no_active_subscribed_webhooks', eventType } }
+          return
+        }
+        targetHooks = matchingRes.rows
+      }
+
+      const timestampSec = Math.floor(Date.now() / 1000)
+      for (const hook of targetHooks) {
+        const { payload, serialized } = buildCanonicalWebhookEnvelope({
+          event: eventType,
+          dryRun: false,
+          summary: eventSummary || `Signed ${eventType} event queued for merchant webhook`,
+          tenantId: session.tenantId,
+          timestamp: timestampSec,
+          webhookId: hook.id,
+        })
+        const hmac = createHmac('sha256', hook.signing_secret_ref).update(`${timestampSec}.${serialized}`, 'utf8').digest('hex')
+        const sigHeader = `t=${timestampSec},v1=${hmac}`
+
+        await tx.query(
+          `UPDATE tenant_webhook_endpoint
+              SET last_dry_run_at = now(),
+                  last_dry_run_signature = $3
+            WHERE tenant_id = $1::uuid AND id = $2::uuid`,
+          [session.tenantId, hook.id, sigHeader],
+        )
+        await tx.query(
+          `INSERT INTO tenant_webhook_delivery (tenant_id, webhook_id, event_type, payload, signature_header, delivery_status)
+           VALUES ($1::uuid, $2::uuid, $3, $4::jsonb, $5, 'SIGNED_OUTBOX_QUEUED')`,
+          [session.tenantId, hook.id, eventType, JSON.stringify(payload), sigHeader],
+        )
       }
     } else {
       errorResp = { status: 400, body: { code: 'unknown_growth_action' } }
