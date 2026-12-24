@@ -35,7 +35,7 @@ import { FACTS_WORKBENCH_ROUTE, type UnverifiedSeoClaimHit } from './seo-claim-g
 type WriteReceipt =
   | { readonly kind: 'saved'; readonly receiptRef: string | null }
   | { readonly kind: 'degraded'; readonly status: number }
-  | { readonly kind: 'error'; readonly status: string }
+  | { readonly kind: 'error'; readonly status: string; readonly reason?: string }
 
 export interface MetaPersistWorkbenchProps {
   readonly locale: EnabledAdminLocale
@@ -428,7 +428,8 @@ export function MetaPersistWorkbench({ locale, workspaceSummary, initialSnapshot
       }
 
       if (!response.ok) {
-        setPageReceipt({ kind: 'error', status: String(response.status) })
+        const failure = (await response.json().catch(() => null)) as { reason?: unknown } | null
+        setPageReceipt({ kind: 'error', status: String(response.status), ...(typeof failure?.reason === 'string' ? { reason: failure.reason } : {}) })
         return
       }
 
@@ -1128,7 +1129,10 @@ export function MetaPersistWorkbench({ locale, workspaceSummary, initialSnapshot
                     >
                       <div className="min-w-0 flex-1 space-y-1">
                         <p className="font-semibold text-danger">{copy.editor.receipts.errorTitle}</p>
-                        <p className="text-ink-muted [overflow-wrap:anywhere]">{copy.editor.receipts.errorBody.replace('{status}', pageReceipt.status)}</p>
+                        <p className="text-ink-muted [overflow-wrap:anywhere]">
+                          {(copy.editor.receipts.rejected as Record<string, string>)[pageReceipt.reason ?? ''] ??
+                            copy.editor.receipts.errorBody.replace('{status}', pageReceipt.status)}
+                        </p>
                       </div>
                       <Button
                         type="button"
