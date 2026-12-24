@@ -39,12 +39,14 @@ export function AutonomyGrantsSummarySection({ copy, autonomy, grants }: Autonom
               </h2>
               <p className="type-caption text-ink-muted">{copy.autonomy.subtitle}</p>
             </div>
-            <span
-              data-current-autonomy={autonomy.currentLevel}
-              className="type-caption inline-flex shrink-0 items-center rounded-[var(--radius-pill)] bg-brand-soft px-3 py-1 font-semibold text-brand"
-            >
-              {copy.autonomy.currentBadgeLabel}: {autonomy.currentLevel}
-            </span>
+            {autonomy.currentLevel ? (
+              <span
+                data-current-autonomy={autonomy.currentLevel}
+                className="type-caption inline-flex shrink-0 items-center rounded-[var(--radius-pill)] bg-brand-soft px-3 py-1 font-semibold text-brand"
+              >
+                {copy.autonomy.currentBadgeLabel}: {autonomy.currentLevel}
+              </span>
+            ) : null}
           </div>
 
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -74,25 +76,29 @@ export function AutonomyGrantsSummarySection({ copy, autonomy, grants }: Autonom
         <div data-autonomy-recommendation="" className="space-y-2.5 rounded-[var(--radius-control)] border border-line bg-canvas p-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="type-body-strong text-ink">{copy.autonomy.recommendation.title}</span>
-            <span className="type-caption rounded-[var(--radius-pill)] bg-info-soft px-2.5 py-0.5 font-medium text-info">
-              {autonomy.recommendedLevel
-                ? `${copy.autonomy.recommendation.recommendedPrefix} ${autonomy.recommendedLevel}`
-                : copy.autonomy.recommendation.maintainCurrent}
-            </span>
+            {autonomy.recommendationAvailable ? (
+              <span className="type-caption rounded-[var(--radius-pill)] bg-info-soft px-2.5 py-0.5 font-medium text-info">
+                {autonomy.recommendedLevel
+                  ? `${copy.autonomy.recommendation.recommendedPrefix} ${autonomy.recommendedLevel}`
+                  : copy.autonomy.recommendation.maintainCurrent}
+              </span>
+            ) : null}
           </div>
           <dl className="grid grid-cols-3 gap-2 pt-1">
-            <div className="min-w-0 rounded-[var(--radius-control)] bg-surface p-2.5">
-              <dt className="type-caption text-ink-muted">{copy.autonomy.recommendation.metricPasses}</dt>
-              <dd className="mt-0.5 text-base font-semibold tabular-nums text-ink">{autonomy.metrics.consecutivePassCount}</dd>
-            </div>
-            <div className="min-w-0 rounded-[var(--radius-control)] bg-surface p-2.5">
-              <dt className="type-caption text-ink-muted">{copy.autonomy.recommendation.metricZeroBlockDays}</dt>
-              <dd className="mt-0.5 text-base font-semibold tabular-nums text-ink">{autonomy.metrics.zeroBlockDays}</dd>
-            </div>
-            <div className="min-w-0 rounded-[var(--radius-control)] bg-surface p-2.5">
-              <dt className="type-caption text-ink-muted">{copy.autonomy.recommendation.metricAvgReviewMinutes}</dt>
-              <dd className="mt-0.5 text-base font-semibold tabular-nums text-ink">{autonomy.metrics.avgReviewMinutes}</dd>
-            </div>
+            {(
+              [
+                [copy.autonomy.recommendation.metricPasses, autonomy.metrics.consecutivePassCount],
+                [copy.autonomy.recommendation.metricZeroBlockDays, autonomy.metrics.zeroBlockDays],
+                [copy.autonomy.recommendation.metricAvgReviewMinutes, autonomy.metrics.avgReviewMinutes],
+              ] as const
+            ).map(([label, value]) =>
+              value === null ? null : (
+                <div key={label} className="min-w-0 rounded-[var(--radius-control)] bg-surface p-2.5">
+                  <dt className="type-caption text-ink-muted">{label}</dt>
+                  <dd className="mt-0.5 text-base font-semibold tabular-nums text-ink">{value}</dd>
+                </div>
+              ),
+            )}
           </dl>
         </div>
       </section>

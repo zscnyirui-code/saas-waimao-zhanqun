@@ -1176,3 +1176,100 @@ export function WorkflowRejectDialog({
     </dialog>
   )
 }
+
+/** The one authorization with a service behind it, showing only what that service enforces. */
+export function FaqGrantSignDialog({
+  copy,
+  codeRequired,
+  onClose,
+  onSigned,
+}: {
+  readonly copy: typeof import('./messages.en.json')['faqSign']
+  readonly codeRequired: boolean
+  readonly onClose: () => void
+  readonly onSigned: () => void
+}) {
+  const titleId = useId()
+  const dialogRef = useRef<HTMLDialogElement>(null)
+  const [accepted, setAccepted] = useState(false)
+  const [code, setCode] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    const dialog = dialogRef.current
+    if (dialog && !dialog.open) dialog.showModal?.()
+  }, [])
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (busy) return
+    if (!accepted) return setError(copy.termsRequired)
+    setBusy(true)
+    setError(null)
+    try {
+      const res = await fetch('/api/merchant/automation/grants', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ scope: 'comment_faq', acknowledgedTerms: true, stepUpCode: code.trim() }),
+      })
+      if (res.ok) return onSigned()
+      setError(res.status === 401 ? copy.wrongCode : res.status === 429 ? copy.locked : copy.failed)
+    } catch {
+      setError(copy.failed)
+    }
+    setBusy(false)
+  }
+
+  return (
+    <dialog
+      ref={dialogRef}
+      data-dialog-kind="faq-grant-sign"
+      aria-labelledby={titleId}
+      onClose={onClose}
+      className="m-auto w-[min(32rem,calc(100%-1.5rem))] rounded-[var(--radius-card)] border border-line bg-surface p-5 text-ink backdrop:bg-scrim"
+    >
+      <form noValidate onSubmit={(event) => void submit(event)} className="space-y-4">
+        <h2 id={titleId} className="type-h2 text-ink">
+          {copy.title}
+        </h2>
+        <ul className="list-disc space-y-1 pl-5 type-body text-ink-muted">
+          {copy.rules.map((rule) => (
+            <li key={rule}>{rule}</li>
+          ))}
+        </ul>
+        <label className="flex min-h-11 items-center gap-2 type-body text-ink">
+          <input type="checkbox" checked={accepted} onChange={(event) => setAccepted(event.target.checked)} className="size-5 shrink-0" />
+          {copy.terms}
+        </label>
+        {codeRequired ? (
+          <label className="block space-y-1 type-body-strong text-ink">
+            {copy.codeLabel}
+            <input
+              name="faqStepUpCode"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              value={code}
+              onChange={(event) => setCode(event.target.value)}
+              className="block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 font-mono"
+            />
+          </label>
+        ) : null}
+        {error ? (
+          <p role="alert" className="type-caption font-medium text-danger">
+            {error}
+          </p>
+        ) : null}
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button type="button" variant="outline" className="min-h-11" onClick={() => dialogRef.current?.close()}>
+            {copy.cancel}
+          </Button>
+          <Button type="submit" className="min-h-11" disabled={busy}>
+            {copy.confirm}
+          </Button>
+        </div>
+      </form>
+    </dialog>
+  )
+}

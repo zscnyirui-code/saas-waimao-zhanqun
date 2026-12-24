@@ -9,8 +9,9 @@ vi.mock('@/server/db', () => ({ getDb: who.getDb }))
 vi.mock('@/server/session', () => ({ currentSession: async () => who.session }))
 vi.mock('next-intl/server', () => ({ getLocale: async () => 'en' }))
 
+import { POST as feedback } from '@/app/api/help/feedback/route'
 import { POST as revoke } from '@/app/api/merchant/automation/grants/[grantId]/revoke/route'
-import { GET as grants } from '@/app/api/merchant/automation/grants/route'
+import { GET as grants, POST as sign } from '@/app/api/merchant/automation/grants/route'
 import { POST as decide } from '@/app/api/merchant/workflows/approvals/[approvalId]/route'
 import { GET as queue } from '@/app/api/merchant/workflows/runs/route'
 import { parseApprovalsWorkspacePayload } from '@/app/automation/approvals/automation-approvals-model'
@@ -131,7 +132,15 @@ describe('#11 / #49 approvals and standing grants', () => {
 
   it('revoking the FAQ grant stops auto-approval, including replies not yet delivered', async () => {
     as('boss')
-    await inbox({ action: 'update_autoreply_grant', standingGrantActive: 'true' })
+    const signFaq = (body: object) => sign(post('/api/merchant/automation/grants', body))
+    const autonomy = async () => parseApprovalsWorkspacePayload({ workflowsPayload: {}, grantsPayload: await (await grants()).json() }).snapshot.autonomy
+    expect(await autonomy()).toMatchObject({ currentLevel: 'L1', metrics: { zeroBlockDays: null } })
+    as('viewer')
+    expect((await signFaq({ scope: 'comment_faq', acknowledgedTerms: true })).status).toBe(403)
+    as('boss')
+    expect((await signFaq({ scope: 'social_publish', acknowledgedTerms: true })).status).toBe(400)
+    expect((await signFaq({ scope: 'comment_faq', acknowledgedTerms: true })).status).toBe(201)
+    expect((await autonomy()).currentLevel).toBe('L2')
     await inbox({ action: 'create_rule', ruleName: 'Warranty', keywordPattern: 'warranty', actionKind: 'AUTO_REPLY_FAQ', replyTemplate: 'Two years.' })
     const queued = await comment()
     expect(queued.status).toBe('APPROVED')
@@ -152,6 +161,8 @@ describe('#11 / #49 approvals and standing grants', () => {
     expect((await revokeGrant(id)).status).toBe(200)
     expect((await revokeGrant(id)).status).toBe(409)
     expect((await load()).grants).toMatchObject([{ status: 'revoked' }])
+    expect(resolveGrantsSnapshotFromHttp(200, await (await grants()).json()).faqSignable).toBe(true)
+    expect(await autonomy()).toMatchObject({ currentLevel: 'L1' })
     expect((await comment()).status).toBe('DRAFTED')
     expect((await pending()).map((a) => a.id)).toContain(queued.interactionId)
   })
@@ -168,5 +179,13 @@ describe('#11 / #49 approvals and standing grants', () => {
     expect((await revokeGrant(id)).status).toBe(200)
     expect((await revokeGrant(id)).status).toBe(409)
     expect(await sql('SELECT status, revoked_by::text AS by FROM autopilot_grant')).toEqual([{ status: 'REVOKED', by: boss.userId }])
+  })
+
+  it('files help guide feedback as one support ticket', async () => {
+    as('boss')
+    const body = { slug: 'editor-fact-bind', context: '/site', reason: 'OUTDATED', comment: 'Step two differs', idempotencyKey: 'hlp-fb-0001' }
+    expect((await feedback(post('/api/help/feedback', body))).status).toBe(201)
+    expect((await feedback(post('/api/help/feedback', body))).status).toBe(200)
+    expect(await sql('SELECT subject FROM ticket')).toEqual([{ subject: 'Help guide feedback: editor-fact-bind (OUTDATED)' }])
   })
 })

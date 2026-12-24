@@ -100,6 +100,8 @@ export interface NormalizedGrantsSnapshot {
   readonly autonomy: NormalizedAutonomyUpgradeEvaluation
   readonly firstReplyPolicy: NormalizedFirstReplyWindowPolicy
   readonly signingAvailable: boolean
+  /** The FAQ auto-reply authorization can be signed now */
+  readonly faqSignable: boolean
   readonly stepUpRequired: boolean
 }
 
@@ -479,6 +481,7 @@ export function resolveGrantsSnapshotFromHttp(httpStatus: number, payload: unkno
       autonomy: DEFAULT_AUTONOMY,
       firstReplyPolicy: { enabled: false, windowMinutes: 15, items: [] },
       signingAvailable: false,
+      faqSignable: false,
       stepUpRequired: true,
     }
   }
@@ -490,6 +493,7 @@ export function resolveGrantsSnapshotFromHttp(httpStatus: number, payload: unkno
       autonomy: DEFAULT_AUTONOMY,
       firstReplyPolicy: { enabled: false, windowMinutes: 15, items: [] },
       signingAvailable: false,
+      faqSignable: false,
       stepUpRequired: true,
     }
   }
@@ -520,6 +524,7 @@ export function resolveGrantsSnapshotFromHttp(httpStatus: number, payload: unkno
     autonomy,
     firstReplyPolicy,
     signingAvailable: payload.signingAvailable !== false,
+    faqSignable: payload.faqSignable === true,
     stepUpRequired: payload.stepUpRequired !== false,
   }
 }

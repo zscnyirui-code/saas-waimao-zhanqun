@@ -328,18 +328,54 @@ export async function loadStandingGrants(db: Db, session: AdminSession, locale: 
     ]
 
     const manage = access.manage_grants
+    const faqActive = faq.rows.some((g) => g.active)
+    // L2 only while something may run without a person: a live authorization that no stop switch covers.
+    const live = await tx.query<{ auto: boolean }>(
+      `SELECT ($2::boolean AND app_automation_paused_by($1::uuid, 'social.reply_comment') IS NULL)
+           OR EXISTS (SELECT 1 FROM autopilot_grant g
+                       WHERE g.tenant_id = $1::uuid AND g.status = 'ACTIVE' AND now() BETWEEN g.valid_from AND g.valid_until
+                         AND app_automation_paused_by($1::uuid, g.action) IS NULL) AS auto`,
+      [session.tenantId, faqActive],
+    )
+    // A person's decisions: replies approved in the queue or the inbox, and approval requests; rejections reset the run.
+    const counts = await tx.query<{ passes: number; minutes: number | null }>(
+      `WITH rejected AS (
+         SELECT created_at AS at FROM audit_log WHERE tenant_id = $1::uuid AND action = 'social.reply.rejected'
+         UNION ALL SELECT decided_at FROM approval_request WHERE tenant_id = $1::uuid AND status = 'REJECTED'
+       ), approved AS (
+         SELECT approved_at AS at, received_at AS asked FROM social_interaction
+          WHERE tenant_id = $1::uuid AND approved_at IS NOT NULL AND NOT auto_replied
+         UNION ALL SELECT decided_at, created_at FROM approval_request WHERE tenant_id = $1::uuid AND status = 'APPROVED'
+       )
+       SELECT (SELECT count(*)::int FROM approved WHERE at > coalesce((SELECT max(at) FROM rejected), '-infinity')) AS passes,
+              (SELECT round(avg(extract(epoch FROM at - asked)) / 60)::int FROM approved) AS minutes`,
+      [session.tenantId],
+    )
+    const level = live.rows[0]?.auto === true ? 'L2' : 'L1'
     return {
       access: {
         actorRole: access.role === 'OWNER' ? 'owner' : access.role === 'ADMIN' ? 'admin' : access.role === 'VIEWER' ? 'viewer' : 'member',
         canManageGrants: manage,
         canApproveWorkflows: manage,
       },
-      // This page cannot sign: no service enforces the form's caps and validity yet.
+      // The general form cannot be signed: no service enforces its channels, caps or validity.
       signingAvailable: false,
+      faqSignable: manage && !faqActive,
       stepUpRequired: factor.rows.length > 0,
       grants,
-      // Zero: there is no undo window to advertise
-      autonomy: { firstReplyUndoWindowMinutes: 0 },
+      autonomy: {
+        currentTier: level,
+        currentLevel: level,
+        recommendedLevel: null,
+        recommendationAvailable: false,
+        // Zero: there is no undo window to advertise
+        firstReplyUndoWindowMinutes: 0,
+        metrics: {
+          consecutivePassCount: counts.rows[0]?.passes ?? 0,
+          zeroBlockDays: null,
+          avgReviewMinutes: counts.rows[0]?.minutes ?? null,
+        },
+      },
       // No automated first reply is produced, so there is never a buffered one to withdraw.
       firstReplyWindow: { enabled: false, items: [] },
     }

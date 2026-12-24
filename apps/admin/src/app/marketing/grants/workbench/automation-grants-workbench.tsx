@@ -6,7 +6,7 @@ import { Icon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { SkeletonCard, SkeletonTable } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
-import { GrantRevokeStepUpDialog, GrantSignOrRenewDialog, WorkflowRejectDialog } from './automation-grants-dialogs'
+import { FaqGrantSignDialog, GrantRevokeStepUpDialog, GrantSignOrRenewDialog, WorkflowRejectDialog } from './automation-grants-dialogs'
 import {
   AUTOMATION_GRANTS_API_ENDPOINTS,
   AUTONOMY_UPGRADE_THRESHOLDS,
@@ -137,6 +137,7 @@ export function AutomationGrantsWorkbench({
   const [rejectTargetApproval, setRejectTargetApproval] = useState<NormalizedWorkflowApprovalItem | null>(null)
   const [rejectBusy, setRejectBusy] = useState(false)
   const [rejectServerError, setRejectServerError] = useState<string | null>(null)
+  const [faqSignOpen, setFaqSignOpen] = useState(false)
 
   const announce = useCallback((text: string) => {
     setLiveAnnouncement(redactRawUuids(text, 'REF'))
@@ -359,6 +360,8 @@ export function AutomationGrantsWorkbench({
       setRevokeFailedAttempts(0)
       setRevokeTargetGrant(null)
       recordReceipt('revoked', payload.receiptId, targetShortRef)
+      // Revoking the FAQ authorization makes it signable again
+      if (revokeTargetGrant.capsNote) void loadWorkspaceData(scopeKey)
     } catch {
       setRevokeServerError(copy.dialogs.revoke.errors.serverError)
     } finally {
@@ -537,7 +540,7 @@ export function AutomationGrantsWorkbench({
   const formatGrantCountdown = (grant: NormalizedStandingGrant): string => {
     if (grant.status === 'revoked') return copy.grantsSection.countdown.revoked
     if (grant.status === 'expired') return copy.grantsSection.countdown.expired
-    if (grant.remainingDays === null) return copy.grantsSection.countdown.unknown
+    if (grant.remainingDays === null) return grant.capsNote ? copy.grantsSection.countdown.untilRevoked : copy.grantsSection.countdown.unknown
     if (grant.status === 'expiring_soon') {
       return applyTemplate(copy.grantsSection.countdown.expiringSoonDays, { days: Math.max(0, grant.remainingDays) })
     }
@@ -790,6 +793,11 @@ export function AutomationGrantsWorkbench({
               className="ui-press-primary min-h-11"
             >
               {copy.grantsSection.signNewCta}
+            </Button>
+          ) : null}
+          {canManageGrants && grantsSnap.faqSignable ? (
+            <Button type="button" data-action="open-sign-faq" onClick={() => setFaqSignOpen(true)} className="ui-press-primary min-h-11">
+              {copy.faqSign.open}
             </Button>
           ) : null}
         </div>
@@ -1340,6 +1348,18 @@ export function AutomationGrantsWorkbench({
         onClearServerError={() => setSignServerError(null)}
         onSubmitValidated={handleSubmitSignOrRenew}
       />
+
+      {faqSignOpen ? (
+        <FaqGrantSignDialog
+          copy={copy.faqSign}
+          codeRequired={grantsSnap.stepUpRequired}
+          onClose={() => setFaqSignOpen(false)}
+          onSigned={() => {
+            setFaqSignOpen(false)
+            void loadWorkspaceData(scopeKey)
+          }}
+        />
+      ) : null}
 
       <GrantRevokeStepUpDialog
         open={Boolean(revokeTargetGrant)}

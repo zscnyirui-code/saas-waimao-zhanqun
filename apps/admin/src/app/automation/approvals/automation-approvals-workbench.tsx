@@ -40,7 +40,7 @@ export function AutomationApprovalsWorkbench({ locale, referenceNowIso, initialS
   const fallbackWorkspace = useMemo(() => buildStandbyApprovalsWorkspace(locale), [locale])
 
   const [snapshot, setSnapshot] = useState<ApprovalsWorkspaceSnapshot>(() =>
-    initialParsed ? initialParsed.snapshot : { ...fallbackWorkspace.snapshot, approvals: [], runs: [], grants: [] },
+    initialParsed ? initialParsed.snapshot : parseApprovalsWorkspacePayload({ workflowsPayload: {}, grantsPayload: {} }).snapshot,
   )
   const [loadStatus, setLoadStatus] = useState<'loading' | 'ready' | 'error'>(initialParsed ? 'ready' : 'loading')
   const [backendMode, setBackendMode] = useState<'live' | 'standby'>('live')
