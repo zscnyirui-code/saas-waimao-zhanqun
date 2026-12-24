@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-PREFLIGHT-CHANNELS-REAL",
+      "title": "Inquiry alert choices on the onboarding check page are saved",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "H1",
+      "deps": [],
+      "accept": "Email, delivery cadence and web push choices on /onboarding/preflight survive a reload; another workspace is unchanged"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-PREFLIGHT-CHANNELS-REAL",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-PREFLIGHT-CHANNELS-REAL",
+      "title": "Inquiry alert choices on the onboarding check page are saved",
+      "summary": "Your inquiry alert choices on the onboarding check page are now saved."
+    }
+  ]
+}
