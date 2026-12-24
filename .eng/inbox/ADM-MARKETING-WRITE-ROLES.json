@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-MARKETING-WRITE-ROLES",
+      "title": "Only members with the right can change articles, campaigns, search data and inbox rules",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "F6",
+      "deps": [],
+      "accept": "F6-02, F6-03, F8-02, G5-01, G5-02: writes by SALES or VIEWER without the right answer 403 and change nothing"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-MARKETING-WRITE-ROLES",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-MARKETING-WRITE-ROLES",
+      "title": "Only members with the right can change articles, campaigns, search data and inbox rules",
+      "summary": "Role checks on marketing, search data and inbox writes"
+    }
+  ]
+}
