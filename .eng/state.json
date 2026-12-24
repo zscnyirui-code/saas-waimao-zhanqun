@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "95b05ba8cec658a575d8a86fd10d3f447c9247bfe80cfcd9003fd536f150ea53",
+  "head": "fb2ffa18c63510014a6ee0c2d0b9f28c0889f472736401f6ed5122390708a1a5",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12452,
+  "seq": 12454,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -36649,6 +36649,28 @@
       "status_reason": "主线已合入交付（commit 7e6261ae5）",
       "title": "商户后台：站点模板中心十行业 × 明暗双维筛选、询盘强调配色切换、八页套件预览与原生 dialog 换用草稿确认专页（P1）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "ADM-SITE-TEMPLATE-SWITCH-REAL": {
+      "accept": "An owner switches the site template and accent, both survive reload, the editor preview and the published site show them, sales cannot switch, another workspace is unaffected",
+      "attempts": 0,
+      "created_at": "2026-12-24T13:09:26.252Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-SITE-TEMPLATE-SWITCH-REAL",
+      "kind": "feature",
+      "module": "C3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T13:09:26.617Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Template switch saves, shows in the editor and publishes",
+      "updated_at": "2026-12-24T13:09:26.617Z"
     },
     "ADM-STYLE-PREVIEW-GENERATION-RECEIPT": {
       "accept": "仅修正已合入 #1346 的前端风格预览回执分类及中英文字：2xx 明示 AI 生成时，还必须有真实返回的非空草稿编号和至少一个受支持且实际返回的页面才进入 AI 草稿就绪；不得用占位编号或默认六页冒充返回值。互相冲突的模式与 AI 标志、缺号或无可用页面须进入未确认或错误状态，不冒充已生成；保留现有 404/501/503 和一致的明确非 AI 回执为仅模板预览，保留正常 AI 回执脱敏。独立事前锁测用合成响应覆盖正常、离线、字段不全和冲突，并保留旧锁。只调整风格预览页面范围，不新增或修改 API、鉴权、持久化、对外 AI、发布或充值。",

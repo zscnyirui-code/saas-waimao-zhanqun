@@ -130,9 +130,9 @@
 | ADM-MODEL-ROUTING-REAL | P0 | Model routing saves real choices; one AI consent page | An owner chooses a registered model per task and it survives reload, refusals say why, sales are read-only; /settings/ai/consent opens the one signed consent record |
 | ADM-QUOTE-EDITOR-REAL | P0 | Quote editor saves, sends and prints the stored quote | A draft quote edited on /quotes/editor survives reload, sales without permission cannot send, an owner sends it and gets a buyer link, both PDFs download, another workspace gets nothing |
 | ADM-SECURITY-SESSIONS-REAL | P0 | Security settings lists real devices and sign-ins, signs devices out and removes members | The page lists the account's own live devices and sign-in events; a signed-out device and a removed member lose access at once; another workspace sees and changes none of it |
+| ADM-SITE-TEMPLATE-SWITCH-REAL | P0 | Template switch saves, shows in the editor and publishes | An owner switches the site template and accent, both survive reload, the editor preview and the published site show them, sales cannot switch, another workspace is unaffected |
 | ADM-SWITCH-WORKSPACE-REAL | P0 | Switch workspace lists the account's real workspaces and opens the chosen one | A person in two workspaces sees both, opens the other one and sees only its data; other devices are unchanged; a workspace they do not belong to, were removed from or that is frozen is refused |
 | ADM-TICKET-THREAD-PRIVACY-REAL | P0 | Merchants read and answer their support tickets and file privacy requests | A merchant opens a ticket conversation, replies, closes and reopens it, files a privacy request, and sees the stored result after reload; other members and workspaces see none of it |
-| ADM-TWO-FACTOR-REAL | P0 | Two-factor authentication can be turned on, is required at sign-in and can be turned off | A correct authenticator code turns it on and shows ten recovery codes; later sign-ins open nothing until an authenticator or unused recovery code is accepted; turning it off needs a valid code; other accounts are unaffected |
 
 ### 恢复指令
 
