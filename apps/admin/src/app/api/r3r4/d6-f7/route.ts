@@ -372,12 +372,30 @@ export async function POST(request: Request): Promise<Response> {
       const leadId = lead.rows[0]?.id
       if (leadId) {
         await tx.query('UPDATE trade_show_event SET leads_count = leads_count + 1 WHERE tenant_id = $1::uuid AND id = $2::uuid', [session.tenantId, showId])
+        const contactId = await upsertTradeShowCrmContactInTx(
+          tx,
+          session,
+          { showName: show.show_name, boothNo: show.booth_no },
+          {
+            sourceLabel: 'manual entry',
+            fromVisionPhoto: false,
+            buyerName,
+            buyerCompany,
+            buyerJobTitle: null,
+            buyerWebsite: null,
+            buyerEmail,
+            buyerPhone: null,
+            buyerCountryIso: verifiedCountry,
+            note: interestNote,
+          },
+          verifiedCountry,
+        )
         await tx.query(
           `INSERT INTO inquiry (
              tenant_id, channel, external_ref, landing_url, buyer_name, buyer_email,
-             buyer_company, buyer_country, subject, message
+             buyer_company, buyer_country, subject, message, contact_id
            )
-           VALUES ($1::uuid, 'TRADE_SHOW', $2, $3, $4, $5, $6, $7, $8, $9)`,
+           VALUES ($1::uuid, 'TRADE_SHOW', $2, $3, $4, $5, $6, $7, $8, $9, $10::uuid)`,
           [
             session.tenantId,
             `show:${showId}:lead:${leadId}`,
@@ -390,6 +408,7 @@ export async function POST(request: Request): Promise<Response> {
             interestNote
               ? `Captured at ${show.show_name} (${show.booth_no}) via ${sourceMethod}. Note: ${interestNote}`.slice(0, 2000)
               : `Captured at ${show.show_name} (${show.booth_no}) via ${sourceMethod}.`,
+            contactId,
           ],
         )
         if (isCountryVerified && outreachConsentFlag) {
