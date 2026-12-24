@@ -70,11 +70,12 @@ describe('invite code check without Turnstile keys (deployed profile)', () => {
   })
 
   it("accepts a merchant's referral code and carries it to signup", async () => {
+    const db = await mocks.getWwwDb()
+    await db.asAuth({}, (tx: { query: (q: string) => Promise<unknown> }) =>
+      tx.query("SELECT * FROM a1_self_service_provision_workspace('ref@maple.test', 'Referrer', 'referrer', 'lighting', 'en', NULL)"),
+    )
     const code = await tdb.admin.transaction(async (tx) => {
       await tx.query('SET LOCAL ROLE app_platform')
-      await tx.query(
-        "INSERT INTO tenant (slug, legal_name, display_name_zh, country, industry_pack, industry_pack_version, status) VALUES ('referrer', 'Referrer', 'Referrer', 'CN', 'lighting', '1.0.0', 'ACTIVE')",
-      )
       return (await tx.query<{ code: string }>('SELECT code FROM referral_code LIMIT 1')).rows[0]?.code as string
     })
     const verify = (inviteCode: string) =>

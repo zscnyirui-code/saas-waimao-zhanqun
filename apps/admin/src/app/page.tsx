@@ -101,10 +101,24 @@ const EXPANSION_MODULES: readonly {
   },
   {
     href: '/partners',
-    zhTitle: '代理商与多品牌协同',
-    enTitle: 'Agency & Multi-Brand Hub',
-    zhDesc: '代运营授权工作台、白标品牌与开放连接器配置',
-    enDesc: 'Partner workspaces, white-label & ERP connectors',
+    zhTitle: '代理商授权',
+    enTitle: 'Agency Access',
+    zhDesc: '授权代理商代运营，随时撤销',
+    enDesc: 'Let an agency work on your site and revoke it any time',
+  },
+  {
+    href: '/agency',
+    zhTitle: '代理商工作台',
+    enTitle: 'Agency Workspace',
+    zhDesc: '管理多个客户工作区、批量邀请与分润对账单',
+    enDesc: 'Client workspaces, bulk invitations & revenue share statement',
+  },
+  {
+    href: '/brands',
+    zhTitle: '多品牌',
+    enTitle: 'Brands',
+    zhDesc: '每个品牌有自己的标志、语气和站点',
+    enDesc: 'Separate logo, tone and site for each brand',
   },
 ]
 

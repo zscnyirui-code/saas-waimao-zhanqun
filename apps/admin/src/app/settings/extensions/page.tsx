@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { EXTENSION_CATALOG, loadR4PartnersAndExtensions } from '@/server/r4-partner-extensions-store'
@@ -65,14 +66,22 @@ export default async function ExtensionsSettingsPage() {
         <section className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
           <h2 className="text-lg font-semibold text-ink">{isEn ? 'Workspace Extension Modules' : '多区域通知、AI 多模态与合规扩展'}</h2>
           <p className="mt-1 text-xs text-ink-muted">
-            {isEn ? 'These extensions are planned. None is connected yet, so none can be switched on.' : '以下扩展均在规划中，目前都没有接入，暂时不能启用。'}
+            {isEn ? 'Open an available feature directly. The others are not connected yet.' : '可用的功能可直接打开，其余尚未接入。'}
           </p>
           <div className="mt-4 grid gap-4 md:grid-cols-2">
             {EXTENSION_CATALOG.map((item) => (
               <div key={item.code} className="rounded-[var(--radius-control)] border border-line bg-canvas p-4">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-sm font-semibold text-ink">{isEn ? item.enName : item.zhName}</span>
-                  <span className="shrink-0 rounded-full bg-surface px-2.5 py-0.5 text-xs font-medium text-ink-muted">{isEn ? 'Not connected' : '未接入'}</span>
+                  {item.href ? (
+                    <Link href={item.href} className="inline-flex min-h-11 shrink-0 items-center text-sm font-medium text-brand hover:underline">
+                      {isEn ? 'Open' : '打开'}
+                    </Link>
+                  ) : (
+                    <span className="shrink-0 rounded-full bg-surface px-2.5 py-0.5 text-xs font-medium text-ink-muted">
+                      {isEn ? 'Not connected' : '未接入'}
+                    </span>
+                  )}
                 </div>
                 <p className="mt-1 text-xs leading-5 text-ink-muted">{isEn ? item.enDesc : item.zhDesc}</p>
               </div>
