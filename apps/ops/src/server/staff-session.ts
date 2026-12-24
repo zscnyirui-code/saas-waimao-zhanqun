@@ -136,6 +136,10 @@ export function isOpsLocalProfile(env: Readonly<Record<string, string | undefine
   return env.NODE_ENV !== 'production'
 }
 
+export function isOpsLocalDevTotpFallbackAllowed(env: Readonly<Record<string, string | undefined>> = process.env): boolean {
+  return env.NODE_ENV !== 'production' && isOpsLocalProfile(env)
+}
+
 /**
  * 解析运营台会话签名密钥：
  * - 显式配置 OPS_SESSION_SECRET 时优先使用；
@@ -156,13 +160,19 @@ export function isOpsPublicPath(pathname: string): boolean {
   return false
 }
 
-/** 防开放重定向：仅允许站内非 /login 的单斜杠路径 */
+/** 防开放重定向：仅允许站内非 /login、非 /__access、无控制字符与反斜杠的单斜杠相对路径 */
 export function sanitizeOpsRedirectPath(raw: string | null | undefined): string {
   if (!raw) return '/'
   const trimmed = raw.trim()
+  if (trimmed.length === 0 || trimmed.length > 2048) return '/'
   if (!trimmed.startsWith('/')) return '/'
-  if (trimmed.startsWith('//') || trimmed.startsWith('/\\')) return '/'
+  if (trimmed.startsWith('//') || trimmed.includes('\\')) return '/'
+  for (let i = 0; i < trimmed.length; i += 1) {
+    const code = trimmed.charCodeAt(i)
+    if (code < 0x20 || code === 0x7f) return '/'
+  }
   if (trimmed === '/login' || trimmed.startsWith('/login?') || trimmed.startsWith('/login/')) return '/'
+  if (trimmed === '/__access' || trimmed.startsWith('/__access?') || trimmed.startsWith('/__access/')) return '/'
   return trimmed
 }
 
@@ -263,9 +273,9 @@ export function isValidTotpFormat(code: string): boolean {
   return TOTP_RE.test(code.trim())
 }
 
-/** 本机开发档位的兜底 TOTP 核验码（仅 APP_PROFILE=local 且员工尚未预置 auth_factor 时兼容旧锁测，非本机档位一律返回 null） */
+/** 本机开发档位的兜底 TOTP 核验码（仅 NODE_ENV !== 'production' 且 APP_PROFILE=local 时兼容旧锁测，生产构建一律返回 null） */
 export function getLocalDevExpectedTotp(env: Readonly<Record<string, string | undefined>> = process.env): string | null {
-  if (!isOpsLocalProfile(env)) return null
+  if (!isOpsLocalDevTotpFallbackAllowed(env)) return null
   const configured = env.OPS_LOCAL_DEV_TOTP_CODE?.trim()
   if (configured && TOTP_RE.test(configured)) return configured
   return '246810'

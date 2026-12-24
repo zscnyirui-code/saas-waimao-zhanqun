@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "carbon",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "OPS-LOGIN-PROXY-TOTP-REAL",
+      "title": "Ops login proxy uses public origin behind nginx, disables production fallback TOTP, and handles QA sessions cleanly",
+      "kind": "fix",
+      "priority": "P0",
+      "module": "I1",
+      "deps": [],
+      "accept": "Unauthenticated Ops requests behind nginx redirect to publicUrl /login instead of upstream localhost, production builds with APP_PROFILE=local suppress and reject fallback TOTP 246810, and signed-in or revoked QA sessions resolve GET /login safely"
+    },
+    {
+      "op": "task_note",
+      "id": "OPS-LOGIN-PROXY-TOTP-REAL",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "OPS-LOGIN-PROXY-TOTP-REAL",
+      "title": "Ops login proxy uses public origin behind nginx, disables production fallback TOTP, and handles QA sessions cleanly",
+      "summary": "Redirect unauthenticated Ops requests via publicUrl(request), disable local-dev fallback TOTP when NODE_ENV=production, harden redirect path sanitization, and clamp QA session /login redirects"
+    }
+  ]
+}

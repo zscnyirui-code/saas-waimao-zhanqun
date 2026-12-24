@@ -6,7 +6,7 @@ import { redirect } from 'next/navigation'
 import { getOpsDb, hasConfiguredOpsDatabase } from '@/server/db'
 import {
   getLocalDevExpectedTotp,
-  isOpsLocalProfile,
+  isOpsLocalDevTotpFallbackAllowed,
   isValidStaffEmail,
   isValidTotpFormat,
   OPS_SESSION_COOKIE,
@@ -54,7 +54,8 @@ export async function signInOpsStaffAction(_prev: OpsLoginFormState, formData: F
   const forwardedIp = h.get('x-forwarded-for')?.split(',')[0]?.trim() ?? null
   const userAgent = h.get('user-agent')
   const store = await cookies()
-  const localProfile = isOpsLocalProfile()
+  const secureCookie = await shouldUseSecureCookie()
+  const allowLocalFallback = isOpsLocalDevTotpFallbackAllowed()
 
   let authOutcome: Awaited<ReturnType<typeof authenticateOpsStaffWithTotpInDb>>
   try {
@@ -64,14 +65,15 @@ export async function signInOpsStaffAction(_prev: OpsLoginFormState, formData: F
       totpCode: rawTotp,
       ip: forwardedIp,
       userAgent,
-      allowLocalDevFallback: localProfile,
-      localDevExpectedTotp: localProfile ? getLocalDevExpectedTotp() : null,
+      allowLocalDevFallback: allowLocalFallback,
+      localDevExpectedTotp: allowLocalFallback ? getLocalDevExpectedTotp() : null,
     })
   } catch (error) {
     store.set(OPS_SESSION_COOKIE, '', {
       httpOnly: true,
       sameSite: 'lax',
       path: '/',
+      secure: secureCookie,
       maxAge: 0,
     })
     if (isAppError(error) && (error.code === 'forbidden' || error.code === 'unauthenticated')) {
@@ -85,6 +87,7 @@ export async function signInOpsStaffAction(_prev: OpsLoginFormState, formData: F
       httpOnly: true,
       sameSite: 'lax',
       path: '/',
+      secure: secureCookie,
       maxAge: 0,
     })
     return {
@@ -95,7 +98,7 @@ export async function signInOpsStaffAction(_prev: OpsLoginFormState, formData: F
   }
 
   const nowSec = Math.floor(Date.now() / 1000)
-  // 真实员工本人 auth_factor 登录统一签发权威 STAFF_ROLES；仅未预置因子的本机旧锁测兜底保留 opsRole 兼容
+  // 真实员工本人 auth_factor 登录统一签发权威 STAFF_ROLES；仅非生产本机旧锁测兜底保留 opsRole 兼容
   const sessionRole = authOutcome.factorSource === 'auth_factor' ? authOutcome.staff.role : authOutcome.staff.opsRole
   const signedCookie = await signOpsSession(
     {
@@ -115,7 +118,7 @@ export async function signInOpsStaffAction(_prev: OpsLoginFormState, formData: F
     httpOnly: true,
     sameSite: 'lax',
     path: '/',
-    secure: await shouldUseSecureCookie(),
+    secure: secureCookie,
     maxAge: OPS_SESSION_TTL_SEC,
   })
 
@@ -147,6 +150,7 @@ export async function signOutOpsStaffAction(formData?: FormData): Promise<void> 
     httpOnly: true,
     sameSite: 'lax',
     path: '/',
+    secure: await shouldUseSecureCookie(),
     maxAge: 0,
   })
 
