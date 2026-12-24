@@ -3,14 +3,24 @@ import { getLocale } from 'next-intl/server'
 import enMessages from '@/app/finance/reconciliation-exports/messages.en.json'
 import zhMessages from '@/app/finance/reconciliation-exports/messages.zh-CN.json'
 import { buildSettlementCsvPreview, filterSettlementItems, normalizeSettlementItem } from '@/app/finance/reconciliation-exports/recon-exports-model'
-import { jsonFailure, jsonOk, mapRouteError, requireJsonMutationSession } from '@/server/api-http'
+import { jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
-import { assertReconcileRole, querySettlementItems } from '@/server/reconciliation'
+import { assertReconcileRole, listSettlementExports, querySettlementItems } from '@/server/reconciliation'
 import { settlementFilterSchema } from '@/server/reconciliation-filter'
 
 export const dynamic = 'force-dynamic'
 
 const CODE_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
+
+export async function GET(): Promise<Response> {
+  try {
+    const session = await requireApiSession()
+    if (session instanceof Response) return session
+    return jsonOk({ exports: await listSettlementExports(await getDb(), session) })
+  } catch (error) {
+    return mapRouteError(error)
+  }
+}
 
 export async function POST(request: Request): Promise<Response> {
   try {
@@ -56,7 +66,7 @@ export async function POST(request: Request): Promise<Response> {
       await tx.query(
         `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
          VALUES (app_tenant_id(), 'USER', app_user_id(), 'finance.settlement_exported', 'settlement_export', $1::uuid, $2::jsonb)`,
-        [randomUUID(), JSON.stringify({ ...saved, filters: parsed.data })],
+        [randomUUID(), JSON.stringify({ ...saved, filters: parsed.data, csv: table.csvText })],
       )
       const { exportCode, ...rest } = saved
       return { exportId: exportCode, status: 'completed', ...rest, csv: table.csvText }
