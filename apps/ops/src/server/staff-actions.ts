@@ -210,6 +210,27 @@ const PG_ACTION_TYPE_ALIAS_MAP: Readonly<Record<string, string>> = Object.freeze
   WALLET_MANUAL_ADJUST: 'MANUAL_TOPUP',
 })
 
+const PG_AUDIT_ACTION_CANONICAL_MAP: Readonly<Record<string, string>> = Object.freeze({
+  TENANT_FROZEN: 'TENANT_FREEZE',
+  TENANT_SITE_FROZEN: 'TENANT_FREEZE',
+  SITE_FREEZE: 'TENANT_FREEZE',
+  TENANT_UNFROZEN: 'TENANT_UNFREEZE',
+  TENANT_EMERGENCY_OFFLINE: 'EMERGENCY_OFFLINE',
+  SITE_TAKEDOWN: 'EMERGENCY_OFFLINE',
+  TENANT_EMERGENCY_RESTORE: 'SITE_RESTORE',
+  TENANT_OFFBOARD_PURGE: 'TENANT_DELETE',
+  SERVICE_TERMINATION: 'TENANT_DELETE',
+  AUTOMATION_PAUSE: 'AUTOMATION_GLOBAL_PAUSE',
+  WALLET_ADJUSTMENT_REVIEW: 'WALLET_MANUAL_ADJUST',
+  WALLET_BANK_TOPUP_REVIEW: 'WALLET_MANUAL_ADJUST',
+  MANUAL_TOPUP: 'WALLET_MANUAL_ADJUST',
+  LEDGER_REVERSAL: 'WALLET_MANUAL_ADJUST',
+  STAFF_ACCOUNT_ROLE_UPDATED: 'STAFF_ROLE_CHANGE',
+  SUPPORT_TICKET_REPLY: 'TICKET_NOTE',
+})
+
+const ALIASED_STAFF_AUDIT_TARGETS: ReadonlySet<string> = new Set(Object.values(PG_AUDIT_ACTION_CANONICAL_MAP))
+
 const PG_TENANT_REQUIRED_ACTION_TYPES: ReadonlySet<string> = new Set([
   'TENANT_FREEZE',
   'TENANT_UNFREEZE',
@@ -235,6 +256,18 @@ const PG_TENANT_REQUIRED_ACTION_TYPES: ReadonlySet<string> = new Set([
 ])
 
 const fallbackInMemoryAdapter = createInMemoryStaffActionAuditAdapter()
+
+export function resolveQaAllowedTenantUuid(rawTenantParam: string | null | undefined, qaTenantIds: readonly string[]): string | null {
+  const trimmed = (rawTenantParam ?? '').trim()
+  if (!trimmed) return null
+  const lower = trimmed.toLowerCase()
+  const upper = trimmed.toUpperCase()
+  const matched = qaTenantIds.find((allowedId) => {
+    const cleanAllowed = allowedId.trim().toLowerCase()
+    return cleanAllowed === lower || toShortEntityRef(cleanAllowed, 'TNT').toUpperCase() === upper
+  })
+  return matched ? matched.trim().toLowerCase() : null
+}
 
 function pad2(n: number): string {
   return String(n).padStart(2, '0')
@@ -830,12 +863,9 @@ function mapPgAuditRecordToSanitized(row: OpsAuditLogRecord): {
   const pairedStaffActionId = typeof meta.staffActionId === 'string' ? meta.staffActionId.toLowerCase() : null
   const isTriggerShadowRow = (row.action === 'staff_action.request' || row.action === 'staff_action.execute') && row.targetType === 'staff_action'
 
-  const rawActionType =
-    typeof meta.actionType === 'string'
-      ? meta.actionType
-      : typeof meta.action_type === 'string'
-        ? meta.action_type
-        : row.action.toUpperCase().replace(/[.-]/g, '_')
+  const rawCandidate = typeof meta.actionType === 'string' ? meta.actionType : typeof meta.action_type === 'string' ? meta.action_type : row.action
+  const normalizedCandidate = rawCandidate.trim().toUpperCase().replace(/[.-]/g, '_')
+  const rawActionType = PG_AUDIT_ACTION_CANONICAL_MAP[normalizedCandidate] ?? normalizedCandidate
   const riskLevel: StaffActionRiskLevel =
     meta.riskLevel === 'HIGH' || meta.riskLevel === 'MEDIUM' || meta.riskLevel === 'NORMAL'
       ? meta.riskLevel
@@ -902,10 +932,13 @@ export async function queryStaffAuditLogs(deps: StaffActionAuditDeps | undefined
       const decoded = decodeCursor(input.cursor)
       const through = decoded && Number.isFinite(Date.parse(decoded.t)) ? new Date(decoded.t).toISOString() : undefined
       const safeLimit = Math.min(Math.max(Math.trunc(limit), 1), 100)
+      const upperActionFilter = filters.actionType.trim().toUpperCase()
+      const sqlActionPushdown =
+        !upperActionFilter || upperActionFilter === 'ALL' || ALIASED_STAFF_AUDIT_TARGETS.has(upperActionFilter) ? undefined : upperActionFilter
       const matched: SanitizedStaffAuditItem[] = []
       let after: { at: string; id: string } | undefined
       // Fetch bounded database keyset batches until the *filtered* page is full.
-      // Short references and scrubbed request IDs require the shared JS sanitizer;
+      // Short references, canonicalized governance actions, and scrubbed request IDs require the shared JS sanitizer;
       // never cap the total search to the first batch of raw rows.
       for (;;) {
         const rawRows = await listOpsAuditLogsFromDb(db, {
@@ -914,7 +947,7 @@ export async function queryStaffAuditLogs(deps: StaffActionAuditDeps | undefined
           actorId: filters.operatorQuery && isValidOpsUuid(filters.operatorQuery) ? filters.operatorQuery : undefined,
           limit: 200,
           staffPage: {
-            actionType: filters.actionType,
+            actionType: sqlActionPushdown,
             startAt: startMs === null ? undefined : new Date(startMs).toISOString(),
             endAt: endMs === null ? undefined : new Date(endMs).toISOString(),
             through,
@@ -978,7 +1011,7 @@ const CSV_HEADER = 'occurred_at_malaysia,operator_ref,tenant_ref,target_ref,acti
 /**
  * 带不可篡改审计留痕的脱敏 CSV 导出：
  * - 未填合法原因（<4 字）立即拒绝报 reason_required 且不产出 CSV、零落库；
- * - 合法原因先记一次 actionType='DATA_EXPORT' 写操作（支持幂等防连点），再生成防公式注入的脱敏 CSV。
+ * - 合法原因先记一次 actionType='DATA_EXPORT' 写操作（支持幂等防连点与 TNT-XXXXXX 短码租户归属），再遍历全部游标页生成防公式注入的完整脱敏 CSV。
  */
 export async function exportStaffAuditCsv(deps: StaffActionAuditDeps | undefined, input: ExportStaffAuditCsvInput): Promise<ExportStaffAuditCsvResult> {
   const reasonCheck = validateStaffActionReason(input.reason)
@@ -991,7 +1024,35 @@ export async function exportStaffAuditCsv(deps: StaffActionAuditDeps | undefined
   }
 
   const normalizedFilters = createEmptyAuditFilterState(input.filters)
-  const singleTenantUuid = normalizedFilters.tenantId && isValidOpsUuid(normalizedFilters.tenantId) ? normalizedFilters.tenantId : null
+  let singleTenantUuid: string | null =
+    normalizedFilters.tenantId && isValidOpsUuid(normalizedFilters.tenantId) ? normalizedFilters.tenantId.toLowerCase() : null
+
+  const backend = resolveEffectiveBackend(deps)
+  if (!singleTenantUuid && normalizedFilters.tenantId && backend.kind === 'pg') {
+    try {
+      const db = await backend.dbPromise
+      const pgSafeReason = toPgAccessReason(reasonCheck.reason)
+      const verified = await verifyOpsPlatformStaffInDb(db, {
+        staffId: assertValidStaffId(input.staffId),
+        reason: pgSafeReason,
+      })
+      if (isReadonlyStaffConsoleRole(verified.opsRole) || isReadonlyStaffConsoleRole(verified.staffRole)) {
+        throw new StaffActionError('forbidden', 'Current staff role is read-only and cannot export audit archives')
+      }
+      const rawNeedle = String(normalizedFilters.tenantId).trim()
+      const lowerNeedle = rawNeedle.toLowerCase()
+      const upperNeedle = rawNeedle.toUpperCase()
+      singleTenantUuid = await db.asPlatform({ staffId: verified.staffId, reason: pgSafeReason }, async (tx) => {
+        const res = await tx.query<{ id: string; slug: string }>(`SELECT id::text AS id, slug FROM tenant ORDER BY created_at ASC, id ASC`)
+        const matches = res.rows.filter(
+          (row) => row.slug.toLowerCase() === lowerNeedle || toShortEntityRef(row.id.toLowerCase(), 'TNT').toUpperCase() === upperNeedle,
+        )
+        return matches.length === 1 && matches[0] ? matches[0].id.toLowerCase() : null
+      })
+    } catch (err) {
+      mapRepoError(err)
+    }
+  }
 
   const submitResult = await submitStaffAction(deps, {
     staffId: input.staffId,
@@ -1010,14 +1071,30 @@ export async function exportStaffAuditCsv(deps: StaffActionAuditDeps | undefined
     requestId: input.requestId,
   })
 
-  const queried = await queryStaffAuditLogs(deps, {
-    staffId: input.staffId,
-    ...normalizedFilters,
-    limit: 100,
-  })
+  const exportedRows: SanitizedStaffAuditItem[] = []
+  const seenKeys = new Set<string>()
+  let cursor: string | null = null
+  for (;;) {
+    const page = await queryStaffAuditLogs(deps, {
+      staffId: input.staffId,
+      ...normalizedFilters,
+      cursor,
+      limit: 100,
+    })
+    for (const item of page.items) {
+      if (!seenKeys.has(item.safeKey)) {
+        seenKeys.add(item.safeKey)
+        exportedRows.push(item)
+      }
+    }
+    if (!page.hasMore || !page.nextCursor) {
+      break
+    }
+    cursor = page.nextCursor
+  }
 
   const lines = [CSV_HEADER]
-  for (const row of queried.items) {
+  for (const row of exportedRows) {
     lines.push(
       [
         escapeCsvCellSafe(row.occurredAtMalaysia),
@@ -1040,7 +1117,7 @@ export async function exportStaffAuditCsv(deps: StaffActionAuditDeps | undefined
   return {
     csv: `${lines.join('\n')}\n`,
     filename: `ops-staff-audit-${ymd}.csv`,
-    rowCount: queried.items.length,
+    rowCount: exportedRows.length,
     exportAction: submitResult.staffAction,
     exportAuditEntry: submitResult.auditEntry,
     deduplicated: submitResult.deduplicated,
