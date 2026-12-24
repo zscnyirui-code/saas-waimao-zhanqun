@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "OPS-SECTION-REAL-FIGURES",
+      "title": "Operations sections show stored figures or say none is recorded",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "I5",
+      "deps": [],
+      "accept": "No fixed Verified/OK/90 of 90 values; figures match stored rows"
+    },
+    {
+      "op": "task_note",
+      "id": "OPS-SECTION-REAL-FIGURES",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "OPS-SECTION-REAL-FIGURES",
+      "title": "Operations sections show stored figures or say none is recorded",
+      "summary": "Operations sections show stored figures only"
+    }
+  ]
+}
