@@ -46,7 +46,17 @@ const COPY = {
     publish: 'Publish version',
     when: 'Effective from (your local time; empty = now)',
     reason: 'Reason for publishing (4-500 characters)',
+    rates: 'Exchange rates',
+    ratesHint: 'A wallet in another currency cannot be charged without a rate. A recorded rate cannot be changed.',
+    noRates: 'No rate recorded yet.',
+    currency: 'Currency',
+    rateDate: 'Effective date',
+    rate: 'Rate: 1 USD equals',
+    source: 'Source of the rate (4-500 characters)',
+    record: 'Record rate',
     errors: {
+      INVALID_RATE: 'Enter a rate above zero with up to 8 decimals.',
+      DUPLICATE_RATE: 'This currency already has a rate for that date.',
       INVALID_PRICE: 'Enter prices as dollar amounts with up to 6 decimals.',
       INVALID_CODE: 'The price code may contain lower-case letters, digits and . _ : / -',
       INVALID_MARKUP: 'The markup must be between 20% and 50%.',
@@ -96,7 +106,17 @@ const COPY = {
     publish: '发布版本',
     when: '生效时间（本地时间；不填即现在）',
     reason: '发布原因（4 至 500 字）',
+    rates: '汇率',
+    ratesHint: '其他币种的钱包没有汇率就无法扣费。汇率记下后不能修改。',
+    noRates: '还没有记录汇率。',
+    currency: '币种',
+    rateDate: '生效日期',
+    rate: '汇率：1 美元等于',
+    source: '汇率来源（4 至 500 字）',
+    record: '记录汇率',
     errors: {
+      INVALID_RATE: '汇率须大于 0，最多 8 位小数。',
+      DUPLICATE_RATE: '这个币种在该日期已经有汇率。',
       INVALID_PRICE: '价格请按美元填写，最多 6 位小数。',
       INVALID_CODE: '价目代码只能用小写字母、数字和 . _ : / -',
       INVALID_MARKUP: '加价率须在 20% 到 50% 之间。',
@@ -145,6 +165,7 @@ interface Data {
   readonly canWrite: boolean
   readonly models: readonly { readonly id: string; readonly key: string; readonly model: string; readonly provider: string }[]
   readonly lists: readonly List[]
+  readonly rates: readonly { readonly currency: string; readonly date: string; readonly rate: string; readonly source: string }[]
 }
 
 const FIELD = 'ui-interactive min-h-11 w-full min-w-0 rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-sm text-ink'
@@ -431,6 +452,52 @@ export function PriceListPanel({ locale }: { readonly locale: string }) {
           {data.lists.map((list) => (
             <Version key={list.id} copy={copy} list={list} data={data} reload={load} />
           ))}
+          <div data-fx-rates="" className="min-w-0 space-y-3 border-t border-line pt-4">
+            <h3 className="type-h3 text-ink">{copy.rates}</h3>
+            <p className="text-xs text-ink-muted">{copy.ratesHint}</p>
+            {data.rates.length === 0 ? <p className="text-xs text-ink-muted">{copy.noRates}</p> : null}
+            <ul className="space-y-1 text-xs tabular-nums text-ink [overflow-wrap:anywhere]">
+              {data.rates.map((r) => (
+                <li key={r.currency}>{`1 USD = ${r.rate} ${r.currency} · ${r.date} · ${r.source}`}</li>
+              ))}
+            </ul>
+            {data.canWrite ? (
+              <ChangeForm
+                copy={copy}
+                label={copy.rates}
+                submit={copy.record}
+                onDone={load}
+                body={(form) => ({
+                  action: 'record_rate',
+                  currency: form.get('currency'),
+                  date: form.get('date'),
+                  rate: String(form.get('rate')).trim(),
+                  source: String(form.get('source')).trim(),
+                })}
+              >
+                <label className={LABEL}>
+                  <span className="block">{copy.currency}</span>
+                  <select name="currency" className={FIELD}>
+                    {['MYR', 'SGD', 'VND', 'CNY'].map((c) => (
+                      <option key={c}>{c}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className={LABEL}>
+                  <span className="block">{copy.rateDate}</span>
+                  <input name="date" type="date" required defaultValue={new Date().toISOString().slice(0, 10)} className={FIELD} />
+                </label>
+                <label className={LABEL}>
+                  <span className="block">{copy.rate}</span>
+                  <input name="rate" required inputMode="decimal" autoComplete="off" className={FIELD} />
+                </label>
+                <label className={LABEL}>
+                  <span className="block">{copy.source}</span>
+                  <input name="source" required minLength={4} maxLength={500} autoComplete="off" className={FIELD} />
+                </label>
+              </ChangeForm>
+            ) : null}
+          </div>
         </>
       ) : null}
     </section>
