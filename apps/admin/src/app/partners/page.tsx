@@ -141,8 +141,8 @@ export default async function PartnersAndMultiBrandPage({ searchParams }: { sear
             </form>
             <p className="mt-3 text-xs text-ink-muted">
               {isEn
-                ? 'No access is given until the agency signs in with exactly this email and accepts on the Agency page (/agency). The system does not email them, so tell them. They will see the monthly usage total the share is based on. Revoking removes their access immediately.'
-                : '对方用这个邮箱登录并在“代理商工作台”（/agency）接受后才有访问权。系统不会发邮件通知，请你告知对方。对方能看到作为分润基数的当月用量总额。撤销后访问权立即取消。'}
+                ? 'No access is given until the agency signs in with exactly this email and accepts on the Agency page (/agency). If they have no account yet, they sign up with it first. The system does not email them, so tell them. They will see the monthly usage total the share is based on. Revoking removes their access immediately.'
+                : '对方用这个邮箱登录并在“代理商工作台”（/agency）接受后才有访问权。对方还没有账号的，先用该邮箱注册。系统不会发邮件通知，请你告知对方。对方能看到作为分润基数的当月用量总额。撤销后访问权立即取消。'}
             </p>
             {data.partners.length > 0 ? (
               <ul className="mt-4 divide-y divide-line text-sm">
