@@ -4,7 +4,8 @@ import type { MerchantFactsSnapshotView } from '@/components/desktop/catalog-fac
 import type { AdminSession } from './session'
 
 /** Where each ledger row came from, so two competing values can be told apart. */
-export function withFactSources(db: Db, session: AdminSession, snapshot: MerchantFactsSnapshotView) {
+export async function withFactSources(db: Db, session: AdminSession, snapshot: MerchantFactsSnapshotView) {
+  if (!snapshot.items?.length) return snapshot
   return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const res = await tx.query<{ id: string; origin: string; name: string | null; page: number | null; quote: string | null }>(
       `SELECT f.id, f.origin, s.file_name AS name, f.source_page AS page, f.source_quote AS quote
