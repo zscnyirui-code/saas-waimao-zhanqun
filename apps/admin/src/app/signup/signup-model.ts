@@ -1,4 +1,5 @@
 // 公开开户邮箱核验、协议逐份确认与建租户工作台纯领域模型（RSC-safe，无 client 指令，零硬编码色值）。
+import { matchesProtectedBrand, RESERVED_SUBDOMAIN_WORDS } from '@platform/core/subdomain-names'
 import type zhMessages from './messages.zh-CN.json'
 
 export type SignupMessages = typeof zhMessages
@@ -7,7 +8,7 @@ export type SignupMailTransportMode = 'connected' | 'local_dev' | 'production_un
 
 export type SignupLegalDocKind = 'TERMS' | 'PRIVACY' | 'ACCEPTABLE_USE' | 'DPA'
 
-export type SlugValidationErrorKind = 'empty' | 'reserved' | 'double_hyphen' | 'invalid_format'
+export type SlugValidationErrorKind = 'empty' | 'reserved' | 'brand' | 'double_hyphen' | 'invalid_format'
 
 export type SlugValidationResult = { readonly ok: true; readonly slug: string } | { readonly ok: false; readonly reason: SlugValidationErrorKind }
 
@@ -338,7 +339,7 @@ export function validateWorkspaceSlug(raw: string): SlugValidationResult {
   if (trimmed.length === 0) {
     return { ok: false, reason: 'empty' }
   }
-  if (RESERVED_SLUG_SET.has(trimmed.toLowerCase())) {
+  if (RESERVED_SLUG_SET.has(trimmed.toLowerCase()) || RESERVED_SUBDOMAIN_WORDS.has(trimmed.toLowerCase())) {
     return { ok: false, reason: 'reserved' }
   }
   if (trimmed.includes('--')) {
@@ -346,6 +347,9 @@ export function validateWorkspaceSlug(raw: string): SlugValidationResult {
   }
   if (!WORKSPACE_SLUG_RE.test(trimmed)) {
     return { ok: false, reason: 'invalid_format' }
+  }
+  if (matchesProtectedBrand(trimmed)) {
+    return { ok: false, reason: 'brand' }
   }
   return { ok: true, slug: trimmed }
 }
