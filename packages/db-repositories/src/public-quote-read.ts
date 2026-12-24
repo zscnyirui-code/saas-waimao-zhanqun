@@ -298,25 +298,28 @@ export async function readPublicQuoteByTokenInDb(db: Db, target: PublicQuoteRead
         throw new AppError('not_found', 'Quote not found')
       }
 
+      // A PAYMENT_LINK request has no checkout_url: the address is the merchant's stored link, offered only while unpaid.
+      // RLS (1226) hides disabled links and links that are not attached to a request this token can see.
       const prRes = await tx.query<PaymentRequestRow>(
-        `SELECT id,
-                milestone_seq,
-                milestone_kind,
-                label,
-                method,
-                currency,
-                amount_minor::text AS amount_minor,
-                status,
-                expires_at,
-                allowed_payment_methods,
-                note,
-                checkout_url,
-                transfer_reference,
-                paid_at
-           FROM public.payment_request
-          WHERE tenant_id = $1::uuid
-            AND quote_id = $2::uuid
-          ORDER BY milestone_seq ASC, id ASC`,
+        `SELECT r.id,
+                r.milestone_seq,
+                r.milestone_kind,
+                r.label,
+                r.method,
+                r.currency,
+                r.amount_minor::text AS amount_minor,
+                r.status,
+                r.expires_at,
+                r.allowed_payment_methods,
+                r.note,
+                coalesce(r.checkout_url, CASE WHEN r.status = 'PENDING' THEN l.url END) AS checkout_url,
+                r.transfer_reference,
+                r.paid_at
+           FROM public.payment_request r
+           LEFT JOIN public.payment_link l ON l.tenant_id = r.tenant_id AND l.id = r.payment_link_id
+          WHERE r.tenant_id = $1::uuid
+            AND r.quote_id = $2::uuid
+          ORDER BY r.milestone_seq ASC, r.id ASC`,
         [tenantId, q.quote_id],
       )
 
