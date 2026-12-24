@@ -104,7 +104,7 @@ function SignupWorkbenchInner({
   const [codeError, setCodeError] = useState<string | null>(null)
   const [workspaceNameError, setWorkspaceNameError] = useState<string | null>(null)
   const [slugError, setSlugError] = useState<string | null>(null)
-  const [referralError, setReferralError] = useState<ReferralReasonCode | null>(handoff?.referralInvalid ? 'INVALID_CODE' : null)
+  const [referralError, setReferralError] = useState<ReferralReasonCode | null>(handoff?.referralMistyped ? 'INVALID_CODE' : null)
   const [agreementsError, setAgreementsError] = useState<string | null>(null)
   const [transientFailedAction, setTransientFailedAction] = useState<'send_code' | 'complete' | null>(null)
 
