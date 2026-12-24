@@ -100,6 +100,7 @@
     }
   },
   "versionDiff": {
+    "neverPublished": "This product has not been listed yet, so there is no published version to compare.",
     "title": "Draft vs Published Version Comparison",
     "description": "Compare field-by-field differences between the current editing draft and the latest published online version, with confirmation-gated rollback.",
     "draftVersionLabel": "Current Editing Draft",

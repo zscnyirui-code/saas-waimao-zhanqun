@@ -123,11 +123,11 @@ export async function loadContentSkus(db: Db, session: AdminSession): Promise<{ 
       const history = revisions.rows.filter((r) => r.product_id === p.id)
       const latest = history[0]?.revision ?? 0
       const draftVersion = version(latest, p.updated_at, p.name_zh, p.model_no ?? '', p.status)
-      // “线上版本”是最近一次以上架状态保存的那一版；从没上架过就没有可对比的版本
+      // “线上版本”是最近一次以上架状态保存的那一版；从没上架过标为 —，不做对比
       const live = history.find((r) => r.snapshot.status === 'ACTIVE')
       const publishedVersion = live
         ? version(live.revision, live.created_at, live.snapshot.nameZh ?? p.name_zh, live.snapshot.modelNo ?? p.model_no ?? '', 'ACTIVE')
-        : draftVersion
+        : { versionTag: '—', updatedAtIso: '—', fields: draftVersion.fields }
       const pack = packaging(own)
       const visibilityScope = p.price_display === 'INQUIRY' ? 'INTERNAL_QUOTE_ONLY' : 'PUBLIC_STOREFRONT'
       const lifecycleState = p.status === 'ACTIVE' ? 'ACTIVE' : 'DRAFT_OFFLINE'

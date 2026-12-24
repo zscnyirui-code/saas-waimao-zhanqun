@@ -74,6 +74,8 @@ function getDiffBadgeClass(kind: ChangedDiffKind): string {
   }
 }
 
+const NEVER_PUBLISHED = '—'
+
 export function ProductContentWorkbench({
   locale,
   initialContext,
@@ -677,7 +679,7 @@ export function ProductContentWorkbench({
                 disabled={isReadOnly || isSaving}
                 onClick={handleToggleVisibility}
                 className={cn(
-                  'ui-interactive inline-flex min-h-11 min-w-11 shrink-0 items-center gap-2 rounded-[var(--radius-control)] border px-3.5 text-sm font-medium disabled:pointer-events-none disabled:opacity-45',
+                  'ui-interactive inline-flex min-h-11 min-w-11 max-w-full items-center gap-2 rounded-[var(--radius-control)] border px-3.5 text-sm font-medium disabled:pointer-events-none disabled:opacity-45',
                   activeSku.visibilityScope === 'PUBLIC_STOREFRONT'
                     ? 'border-ok bg-ok text-on-brand'
                     : 'border-line-strong bg-surface text-ink hover:bg-surface-hover',
@@ -741,7 +743,9 @@ export function ProductContentWorkbench({
           </Button>
         </header>
 
-        {versionDiffs.length === 0 ? (
+        {activeSku.publishedVersion.versionTag === NEVER_PUBLISHED ? (
+          <p className="rounded-[var(--radius-control)] border border-line bg-canvas p-4 text-sm text-ink-muted">{copy.versionDiff.neverPublished}</p>
+        ) : versionDiffs.length === 0 ? (
           <div
             data-version-diff-empty="true"
             className="rounded-[var(--radius-control)] border border-ok/30 bg-ok-soft p-4 text-sm font-medium text-ok [overflow-wrap:anywhere]"
