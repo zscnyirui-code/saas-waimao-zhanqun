@@ -9,7 +9,7 @@ APP_USER="${APP_USER:-deploy}"
 BASE=/srv/waimao
 APP="$BASE/app"
 # 初始化内容的版本：改了本脚本里装的东西或 systemd 服务就加一。部署前会核对，对不上就提示重新运行 deploy-init
-INIT_VERSION=7
+INIT_VERSION=6
 say() { printf '\n== %s\n' "$*"; }
 
 [ "$(id -u)" = 0 ] || { echo "错误：要用 sudo 运行" >&2; exit 1; }
@@ -154,38 +154,8 @@ RestartSec=5
 [Install]
 WantedBy=multi-user.target waimao-admin.service
 UNIT
-# 周一经营周报：每小时跑一次，weekly_report 记录保证每个工作区每周只发一次；没配发信密钥时什么也不记、正常退出
-cat >/etc/systemd/system/waimao-weekly-report.service <<UNIT
-[Unit]
-Description=waimao 测试环境：发送周一经营周报
-After=waimao-stack.service
-Wants=waimao-stack.service
-ConditionPathExists=$APP/apps/admin/scripts/send-weekly-reports.ts
-ConditionPathExists=$APP/.data/secrets.json
-
-[Service]
-Type=oneshot
-User=$APP_USER
-WorkingDirectory=$APP
-Environment=LC_ALL=C.UTF-8 TZ=UTC
-Environment=APP_PROFILE=local
-ExecStart=/usr/bin/env node apps/admin/scripts/send-weekly-reports.ts
-TimeoutStartSec=600
-UNIT
-cat >/etc/systemd/system/waimao-weekly-report.timer <<UNIT
-[Unit]
-Description=waimao 测试环境：每小时检查有没有到点的经营周报
-
-[Timer]
-OnCalendar=hourly
-Persistent=true
-
-[Install]
-WantedBy=timers.target
-UNIT
 systemctl daemon-reload
 systemctl enable waimao-stack.service waimao-admin.service waimao-www.service waimao-ops.service waimao-storefront.service >/dev/null 2>&1
-systemctl enable --now waimao-weekly-report.timer >/dev/null 2>&1
 
 say "后台访问密码（共用账号 team；只在第一次生成）"
 if [ ! -s /etc/nginx/waimao.htpasswd ]; then

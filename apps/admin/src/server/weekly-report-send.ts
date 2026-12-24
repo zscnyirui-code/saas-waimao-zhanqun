@@ -5,7 +5,7 @@ import type { Db } from '@platform/db'
 import { isVerificationMailConfigured, sendMail } from './verification-mail.ts'
 
 const WORKFLOW = 'g4.weekly_report'
-/** Local time on Monday from which last week's report goes out. */
+/** Local time on Monday from which last week's report goes out; it is not sent on any other day. */
 const SEND_HOUR = 8
 
 interface Due {
@@ -33,8 +33,9 @@ const text = (name: string, week: string, m: Metrics, en: boolean) =>
         text: `${week} 起的 7 天\n新询盘：${m.inquiries}\n网站访客：${m.visitors ?? '未采集'}\n已接受报价：${m.acceptedQuotes}`,
       }
 
-/** Claims this week's report, builds it from the workspace's own records and mails it. Returns mails accepted. */
-async function sendOne(db: Db, due: Due): Promise<{ sent: number; failed: number }> {
+/** Claims this week's report, builds it from the workspace's own records and mails it. Without a mail service it is
+ *  recorded as not sent. Returns mails accepted. */
+async function sendOne(db: Db, due: Due, mail: boolean): Promise<{ sent: number; failed: number }> {
   const ctx = { workflowKey: WORKFLOW, runId: due.week_start, tenantId: due.id }
   const claim = await db.asSystem(ctx, async (tx) => {
     // already sent, or being sent by another run within the last hour: nothing to do
@@ -68,7 +69,7 @@ async function sendOne(db: Db, due: Due): Promise<{ sent: number; failed: number
   if (!claim) return { sent: 0, failed: 0 }
 
   const results = await Promise.all(
-    claim.recipients.map((r) => sendMail({ email: r.email, ...text(due.name, due.week_start, claim.metrics, r.locale !== 'zh-CN') })),
+    (mail ? claim.recipients : []).map((r) => sendMail({ email: r.email, ...text(due.name, due.week_start, claim.metrics, r.locale !== 'zh-CN') })),
   )
   const sent = results.filter(Boolean).length
   const failed = results.length - sent
@@ -83,7 +84,13 @@ async function sendOne(db: Db, due: Due): Promise<{ sent: number; failed: number
         claim.reportId,
         JSON.stringify(claim.metrics),
         sent ? 'SENT' : 'FAILED',
-        failed ? `${failed} of ${results.length} recipients were not accepted by the mail service` : sent ? null : 'no recipient has an email address',
+        !mail
+          ? 'not sent: no mail service is configured'
+          : failed
+            ? `${failed} of ${results.length} recipients were not accepted by the mail service`
+            : sent
+              ? null
+              : 'not sent: no recipient has an email address',
       ],
     ),
   )
@@ -92,25 +99,25 @@ async function sendOne(db: Db, due: Due): Promise<{ sent: number; failed: number
 
 /** Sends every enabled workspace the report for last week, once. Safe to run as often as you like. */
 export async function sendDueWeeklyReports(db: Db, now = new Date()): Promise<{ sent: number; failed: number; mail: boolean }> {
-  // without a mail service nothing is claimed or recorded
-  if (!isVerificationMailConfigured()) return { sent: 0, failed: 0, mail: false }
+  const mail = isVerificationMailConfigured()
   const due = await db.asSystem({ workflowKey: WORKFLOW, runId: 'scan' }, async (tx) => {
     const res = await tx.query<Due & Record<string, unknown>>(
       `SELECT t.id, t.display_name_zh AS name, t.time_zone AS tz,
               to_char(date_trunc('week', $1::timestamptz AT TIME ZONE t.time_zone) - interval '7 days', 'YYYY-MM-DD') AS week_start
          FROM tenant t
         WHERE t.status = 'ACTIVE'
-          AND $1::timestamptz AT TIME ZONE t.time_zone >= date_trunc('week', $1::timestamptz AT TIME ZONE t.time_zone) + make_interval(hours => $2)
+          AND extract(isodow FROM $1::timestamptz AT TIME ZONE t.time_zone) = 1
+          AND extract(hour FROM $1::timestamptz AT TIME ZONE t.time_zone) >= $2
           AND NOT EXISTS (SELECT 1 FROM notification_pref p
                            WHERE p.tenant_id = t.id AND p.user_id IS NULL AND p.event_type = 'weekly.report' AND p.channels = '{}'::text[])`,
       [now.toISOString(), SEND_HOUR],
     )
     return res.rows
   })
-  const total = { sent: 0, failed: 0, mail: true }
+  const total = { sent: 0, failed: 0, mail }
   for (const tenant of due) {
     // one workspace failing must not stop the others
-    const result = await sendOne(db, tenant).catch((error: unknown) => {
+    const result = await sendOne(db, tenant, mail).catch((error: unknown) => {
       console.error(`weekly report for ${tenant.id} failed`, error)
       return { sent: 0, failed: 1 }
     })

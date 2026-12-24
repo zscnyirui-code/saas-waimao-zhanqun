@@ -16,7 +16,11 @@ process.env.DATABASE_URL ||= `postgres://app_login_worker:${encodeURIComponent(s
 const db = await connectFromEnv({ entry: 'worker', env: process.env })
 try {
   const result = await sendDueWeeklyReports(db)
-  console.log(result.mail ? `weekly report: ${result.sent} mails sent, ${result.failed} failed` : 'weekly report: no mail service configured, nothing sent')
+  console.log(
+    result.mail
+      ? `weekly report: ${result.sent} mails sent, ${result.failed} failed`
+      : 'weekly report: no mail service configured, nothing sent (due reports are recorded as not sent)',
+  )
   if (result.failed) process.exitCode = 1
 } finally {
   await db.close()

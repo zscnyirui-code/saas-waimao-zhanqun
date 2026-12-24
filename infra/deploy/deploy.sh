@@ -167,6 +167,11 @@ fi
 nginx="$(curl -sS -m 5 -o /dev/null -w '%{http_code}' http://127.0.0.1/)"
 [[ "$nginx" == 401 ]] || { echo "错误：经 nginx 匿名访问未返回 401" >&2; exit 1; }
 
+if [ -f "$ROOT/infra/deploy/install-timers.sh" ]; then
+  say "安装定时任务（周一经营周报、每日访问数据汇总；幂等）"
+  bash "$ROOT/infra/deploy/install-timers.sh"
+fi
+
 # 标记表示最后一次通过全部探测的提交，不表示工作区已回滚。临时文件与标记同目录。
 COMMIT_TMP="$(mktemp "$ROOT/.deployed-commit.XXXXXXXX")"
 printf '%s\n' "$TARGET_SHA" > "$COMMIT_TMP"

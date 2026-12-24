@@ -1,5 +1,5 @@
 // Page item #124 /site/share-preview, Monday delivery: each workspace with the report on gets last week's figures once,
-// from its own records; a switched-off one gets nothing; a failed send is retried; without a mail key nothing is recorded.
+// from its own records; a switched-off one gets nothing; a failed send is retried the same day; without a mail key it is recorded as not sent.
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { sendDueWeeklyReports } from '@/server/weekly-report-send'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
@@ -26,7 +26,7 @@ describe('#124 Monday weekly report', () => {
     vi.stubEnv('RESEND_API_KEY', stubValue)
     vi.stubGlobal('fetch', async (_url: string, init: { body: string }) => {
       if (accept) mails.push(JSON.parse(init.body))
-      return { ok: accept }
+      return { ok: accept, json: async () => ({ id: 'fake-message' }) }
     })
   }
 
@@ -80,12 +80,19 @@ describe('#124 Monday weekly report', () => {
     await tdb?.close()
   })
 
-  it('records nothing without a mail service, waits for Monday morning, and retries a failed send', async () => {
-    expect(await run(MONDAY_9)).toEqual({ sent: 0, failed: 0, mail: false })
+  it('records a report as not sent without a mail service, only on Monday morning, and retries a failed send', async () => {
+    expect(await run(MONDAY_7)).toEqual({ sent: 0, failed: 0, mail: false })
     expect(await sql('SELECT 1 FROM weekly_report')).toHaveLength(0)
+    const notSent = { status: 'FAILED', error: 'not sent: no mail service is configured', sent_at: null }
+    for (let i = 0; i < 2; i += 1) {
+      expect(await run(MONDAY_9)).toEqual({ sent: 0, failed: 0, mail: false })
+      expect(await sql('SELECT status, error, sent_at FROM weekly_report')).toEqual([notSent, notSent])
+    }
+    expect(mails).toHaveLength(0)
     fakeMail()
-    // before 08:00 on Monday last week's report is not due yet
+    // neither before 08:00 on Monday nor on any later day
     expect(await run(MONDAY_7)).toEqual({ sent: 0, failed: 0, mail: true })
+    expect(await run(new Date('2026-12-22T01:00:00Z'))).toEqual({ sent: 0, failed: 0, mail: true })
     accept = false
     expect(await run(MONDAY_9)).toEqual({ sent: 0, failed: 3, mail: true })
     expect(await sql('SELECT DISTINCT status FROM weekly_report')).toEqual([{ status: 'FAILED' }])
@@ -104,7 +111,7 @@ describe('#124 Monday weekly report', () => {
       { status: 'SENT', week: '2026-12-14' },
       { status: 'SENT', week: '2026-12-14' },
     ])
-    expect(await run(new Date('2026-12-23T01:00:00Z'))).toEqual({ sent: 0, failed: 0, mail: true })
+    expect(await run(MONDAY_9)).toEqual({ sent: 0, failed: 0, mail: true })
     expect(mails).toHaveLength(3)
   })
 })
