@@ -13,11 +13,11 @@
   },
   "uploader": {
     "sectionTitle": "Presigned Direct Upload & Ingestion Panel",
-    "sectionDescription": "Supports JPEG, PNG, WebP, SVG, and PDF files. Type and size checks run directly in the browser so invalid files are blocked before any network request is sent.",
+    "sectionDescription": "Supports JPEG, PNG, WebP, and PDF files. Type and size checks run directly in the browser so invalid files are blocked before any network request is sent.",
     "groupLabel": "Target asset group",
     "originLabel": "Declared asset provenance",
     "fileInputLabel": "Choose asset files for direct upload (multiple allowed)",
-    "fileInputHint": "Allowed formats: JPEG / PNG / WebP / SVG / PDF · Max per file {maxSize} · Private camera location metadata is stripped automatically",
+    "fileInputHint": "Allowed formats: JPEG / PNG / WebP / PDF · Max per file {maxSize} · Files are stored as they are: remove camera location metadata before uploading",
     "selectFilesAction": "Choose files & upload",
     "dropzoneActive": "Release to run client preflight and start presigned upload",
     "dropzoneIdle": "Use the button above or drop compliant images and PDF certificates here",
@@ -25,7 +25,7 @@
     "uploadServiceUnconnected": "The presigned upload gateway is not connected yet; new files cannot be written to object storage.",
     "validation": {
       "EMPTY_FILE": "Empty files (0 bytes) cannot be uploaded and were blocked in the browser.",
-      "DISALLOWED_FILE_TYPE": "Unsupported file type. Only JPEG, PNG, WebP, SVG, and PDF files are permitted.",
+      "DISALLOWED_FILE_TYPE": "Unsupported file type. Only JPEG, PNG, WebP, and PDF files are permitted.",
       "MIME_EXTENSION_MISMATCH": "File extension does not match its media content type; direct upload was blocked.",
       "FILE_TOO_LARGE": "File exceeds the single-file size limit (maximum {maxSize}) and was blocked on the client."
     }
@@ -92,7 +92,7 @@
     "errorTitle": "Unable to load asset catalog",
     "errorDescription": "The catalog endpoint returned an unexpected error. Retry loading shortly.",
     "emptyTitle": "No ingested assets in this catalog yet",
-    "emptyDescription": "The catalog service is connected. Select JPEG, PNG, WebP, SVG, or PDF files above to run a presigned direct upload.",
+    "emptyDescription": "The catalog service is connected. Select JPEG, PNG, WebP, or PDF files above to run a presigned direct upload.",
     "filteredEmptyTitle": "No assets match the active filter",
     "filteredEmptyDescription": "Adjust your search term or switch back to All groups.",
     "pdfPreviewBadge": "PDF Document",

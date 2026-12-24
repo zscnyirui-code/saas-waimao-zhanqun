@@ -13,11 +13,11 @@
   },
   "uploader": {
     "sectionTitle": "签名直传与预检入库面板",
-    "sectionDescription": "支持 JPEG、PNG、WebP、SVG 与 PDF 文件直传；上传前在浏览器端完成类型与体积校验，不合规文件直接拦截且不发起任何网络传输。",
+    "sectionDescription": "支持 JPEG、PNG、WebP 与 PDF 文件直传；上传前在浏览器端完成类型与体积校验，不合规文件直接拦截且不发起任何网络传输。",
     "groupLabel": "入库素材归属分组",
     "originLabel": "素材真实来源声明",
     "fileInputLabel": "选择待直传素材文件（支持多选）",
-    "fileInputHint": "允许格式：JPEG / PNG / WebP / SVG / PDF · 单文件上限 {maxSize} · 上传时自动剥离拍摄位置等隐私元数据",
+    "fileInputHint": "允许格式：JPEG / PNG / WebP / PDF · 单文件上限 {maxSize} · 文件按原样保存，拍摄位置等元数据请在上传前自行去除",
     "selectFilesAction": "选择文件并开始直传",
     "dropzoneActive": "松开鼠标即可执行客户端预检并加入直传队列",
     "dropzoneIdle": "点击上方按钮或将合规图片与认证 PDF 拖入此区域",
@@ -25,7 +25,7 @@
     "uploadServiceUnconnected": "签名直传网关尚未接入，暂无法向对象存储写入新文件。",
     "validation": {
       "EMPTY_FILE": "文件内容为空（0 字节），已直接在浏览器端拦截。",
-      "DISALLOWED_FILE_TYPE": "不支持的文件类型，仅允许上传 JPEG、PNG、WebP、SVG 或 PDF 文件。",
+      "DISALLOWED_FILE_TYPE": "不支持的文件类型，仅允许上传 JPEG、PNG、WebP 或 PDF 文件。",
       "MIME_EXTENSION_MISMATCH": "文件扩展名与媒体内容类型不一致，已拒绝发起直传。",
       "FILE_TOO_LARGE": "单文件体积超出上限（当前最大允许 {maxSize}），已直接在客户端拦截。"
     }
@@ -92,7 +92,7 @@
     "errorTitle": "读取素材目录失败",
     "errorDescription": "目录服务暂时响应异常，请点击按钮重新加载。",
     "emptyTitle": "当前素材目录暂无已入库文件",
-    "emptyDescription": "目录服务已正常接通；请在上方选择 JPEG、PNG、WebP、SVG 或 PDF 文件发起签名直传。",
+    "emptyDescription": "目录服务已正常接通；请在上方选择 JPEG、PNG、WebP 或 PDF 文件发起签名直传。",
     "filteredEmptyTitle": "当前筛选条件下没有匹配素材",
     "filteredEmptyDescription": "请调整检索关键词或切换至全部分组查看。",
     "pdfPreviewBadge": "PDF 文档",

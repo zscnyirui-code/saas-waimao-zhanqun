@@ -351,7 +351,12 @@ export function AssetDirectUploadWorkbench({
       for (const file of incomingFiles) {
         const seq = ++queueSeqRef.current
         const queueId = `upl-${seq}`
-        const check = validateDirectUploadFile(file, maxFileSizeBytes)
+        const preflight = validateDirectUploadFile(file, maxFileSizeBytes)
+        // 服务器不收 SVG（可带脚本、无法按字节核对），在浏览器端就拦下
+        const check: typeof preflight =
+          preflight.ok && preflight.normalizedMime === 'image/svg+xml'
+            ? { ok: false, errorCode: 'DISALLOWED_FILE_TYPE', maxBytes: maxFileSizeBytes }
+            : preflight
 
         if (!check.ok) {
           newItems.push({
@@ -612,7 +617,7 @@ export function AssetDirectUploadWorkbench({
                   name="assetFiles"
                   type="file"
                   multiple
-                  accept=".jpg,.jpeg,.png,.webp,.svg,.pdf,image/jpeg,image/png,image/webp,image/svg+xml,application/pdf"
+                  accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf"
                   data-direct-upload-input="true"
                   aria-invalid={rejectedItems.length > 0 ? 'true' : 'false'}
                   aria-describedby={fileHintId}

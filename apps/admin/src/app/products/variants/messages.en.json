@@ -157,6 +157,7 @@
       "rangeMaxLabel": "Maximum Range Unit Price (zero forbidden)",
       "validUntilLabel": "Price Valid Until (YYYY-MM-DD)",
       "validUntilHint": "Evaluated on UTC calendar day boundaries: automatically switches to RFQ mode when this date arrives.",
+      "extraTiers": "Other tiers (kept when you save; changing the currency removes them):",
       "quickExtend30": "Extend +30 Days",
       "quickExtend90": "Extend +90 Days",
       "submitSave": "Save Price & Validity Policy",
@@ -172,9 +173,11 @@
       },
       "feedback": {
         "savedLive": "Live public price and validity policy updated.",
-        "savedSample": "Updated price and validity state in the active baseline session; inspect the buyer output preview below.",
+        "savedSample": "Updated price and validity state in the active baseline session; inspect the buyer output preview below. This is a sample preview: nothing was saved to any of your products.",
         "degradedUnconnected": "Backend price validity write endpoint is not connected yet (HTTP 404 / 501). Your inputs are retained in this workbench session without faking database persistence.",
-        "saveFailed": "Failed to save price validity policy. Your entered values have been preserved for retry."
+        "saveFailed": "Failed to save price validity policy. Your entered values have been preserved for retry.",
+        "readOnly": "Your role can view prices but not change them.",
+        "invalid": "The server did not accept these prices: the expiry date must be after today (UTC) and prices above zero. Nothing was saved."
       }
     },
     "projection": {
