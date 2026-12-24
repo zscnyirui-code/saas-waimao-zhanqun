@@ -112,7 +112,7 @@ export function ReconciliationWorkbench({ locale, autoFetch, viewportMode = 'aut
   const [voucherFileNameInput, setVoucherFileNameInput] = useState('')
   const [voucherSerialInput, setVoucherSerialInput] = useState('')
   const [matchNoteInput, setMatchNoteInput] = useState('')
-  const [matchErrorCode, setMatchErrorCode] = useState<SlipMatchValidationErrorCode | 'SUBMIT_FAILED' | null>(null)
+  const [matchErrorCode, setMatchErrorCode] = useState<SlipMatchValidationErrorCode | 'SUBMIT_FAILED' | 'PARTIAL_SLIP' | 'SERIAL_RECORDED' | null>(null)
   const [matchSubmitting, setMatchSubmitting] = useState(false)
   const [matchReceipt, setMatchReceipt] = useState<CompletedSlipMatchReceipt | null>(null)
 
@@ -134,6 +134,8 @@ export function ReconciliationWorkbench({ locale, autoFetch, viewportMode = 'aut
   const [refundSubmitting, setRefundSubmitting] = useState(false)
 
   const refundInputRef = useRef<HTMLInputElement>(null)
+  // The dialog body scrolls: bring a refusal into view, it is rendered above the fields the user was in.
+  const revealMatchError = useCallback((node: HTMLDivElement | null) => node?.scrollIntoView({ block: 'nearest' }), [])
   const loadedTimelinePaymentIdsRef = useRef<Set<string>>(new Set())
 
   const prevInitialSnapshotRef = useRef<ReconciliationSnapshotInput | undefined>(initialSnapshot)
@@ -463,7 +465,8 @@ export function ReconciliationWorkbench({ locale, autoFetch, viewportMode = 'aut
         }),
       })
       if (!res.ok) {
-        setMatchErrorCode('SUBMIT_FAILED')
+        const refusal = (await res.json().catch(() => null)) as { reason?: string } | null
+        setMatchErrorCode(refusal?.reason === 'slip_partial' ? 'PARTIAL_SLIP' : refusal?.reason === 'serial_recorded' ? 'SERIAL_RECORDED' : 'SUBMIT_FAILED')
         return
       }
       const body = (await res.json()) as {
@@ -1356,6 +1359,7 @@ export function ReconciliationWorkbench({ locale, autoFetch, viewportMode = 'aut
           {matchErrorCode ? (
             <div
               id={matchErrorAlertId}
+              ref={revealMatchError}
               role="alert"
               data-match-error={matchErrorCode}
               className="rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft p-3.5 type-caption font-medium text-danger"
@@ -1370,6 +1374,12 @@ export function ReconciliationWorkbench({ locale, autoFetch, viewportMode = 'aut
               <DataRow label={copy.matchDialog.amountLabel} value={formatExactMinorAmount(matchTargetTxn.amountMinor, matchTargetTxn.currency)} />
               <DataRow label={copy.matchDialog.payerLabel} value={matchTargetTxn.payerMaskedSummary} />
             </div>
+          ) : null}
+
+          {matchTargetTxn && !selectedCandidateSlipId ? (
+            <p data-slot="typed-match-notice" className="rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft p-3.5 type-caption text-ink">
+              {copy.matchDialog.typedConfirmsFull.replace('{amount}', formatExactMinorAmount(matchTargetTxn.amountMinor, matchTargetTxn.currency))}
+            </p>
           ) : null}
 
           {snapshot.pendingSlips.length > 0 ? (

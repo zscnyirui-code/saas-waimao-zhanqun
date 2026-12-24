@@ -34,6 +34,33 @@ export interface VariantWorkbenchProps {
   readonly nowMs?: number
 }
 
+/** 服务器上还没有价格时的空表单：不预填任何金额。 */
+function emptyPriceConfig(priceDisplay: string): VariantPriceConfig {
+  return {
+    configuredMode: priceDisplay === 'INQUIRY' ? 'INQUIRY_ONLY' : 'TIERED_PUBLIC',
+    currency: 'USD',
+    tiers: [],
+    rangeMinMinor: null,
+    rangeMaxMinor: null,
+    validUntil: null,
+    internalCostMinor: null,
+    internalFloorMinor: null,
+  }
+}
+
+interface StoredPrice {
+  readonly config: VariantPriceConfig
+  readonly canEdit: boolean
+}
+
+function toStoredPrice(payload: unknown, priceDisplay: string): StoredPrice {
+  const body = payload as { pricing?: (Omit<VariantPriceConfig, 'configuredMode'> & { mode: VariantPriceConfig['configuredMode'] }) | null; canEdit?: boolean }
+  const empty = emptyPriceConfig(priceDisplay)
+  if (!body.pricing) return { config: empty, canEdit: body.canEdit !== false }
+  const { mode, currency, tiers, rangeMinMinor, rangeMaxMinor, validUntil } = body.pricing
+  return { config: { ...empty, configuredMode: mode, currency, tiers, rangeMinMinor, rangeMaxMinor, validUntil }, canEdit: body.canEdit !== false }
+}
+
 type LiveSyncState = 'loading' | 'ready' | 'empty' | 'degraded' | 'auth' | 'forbidden' | 'unavailable'
 
 export function VariantWorkbench({ locale, initialContext, nowMs }: VariantWorkbenchProps) {
@@ -65,7 +92,9 @@ export function VariantWorkbench({ locale, initialContext, nowMs }: VariantWorkb
   const [liveVariantsByProductRef, setLiveVariantsByProductRef] = useState<Record<string, readonly VariantWorkbenchItem[]>>({})
   const [liveNextCursorByProductRef, setLiveNextCursorByProductRef] = useState<Record<string, string | null>>({})
   const [liveLoadingMore, setLiveLoadingMore] = useState<boolean>(false)
-  const [livePriceByProductRef, setLivePriceByProductRef] = useState<Record<string, VariantPriceConfig>>({})
+  const [livePriceByProductRef, setLivePriceByProductRef] = useState<Record<string, StoredPrice>>({})
+  // 每次从服务器重读价格就换一个版本号，让价格表单按读到的值重置
+  const [priceRevision, setPriceRevision] = useState(0)
 
   const tabRefs = useRef<Record<IndustrySampleKey, HTMLButtonElement | null>>({
     lighting: null,
@@ -88,6 +117,16 @@ export function VariantWorkbench({ locale, initialContext, nowMs }: VariantWorkb
     const parsed = normalizeLiveVariantsPayload(await response.json())
     if (!parsed.ok) return { kind: 'unavailable' as const }
     return { kind: 'ok' as const, variants: parsed.variants, nextCursor: parsed.nextCursor }
+  }, [])
+
+  const fetchPriceForProduct = useCallback(async (product: NormalizedLiveProductSummary) => {
+    const response = await fetch(`/api/merchant/products/${encodeURIComponent(product.apiProductId)}/pricing`, { method: 'GET', cache: 'no-store' })
+    if (response.status === 401) return { kind: 'auth' as const }
+    if (response.status === 403) return { kind: 'forbidden' as const }
+    // 读取接口未接通：按“未设置价格”的空表单处理，不套用样例价格
+    if (response.status === 404 || response.status === 501) return { kind: 'ok' as const, price: toStoredPrice({}, product.priceDisplay) }
+    if (!response.ok) return { kind: 'unavailable' as const }
+    return { kind: 'ok' as const, price: toStoredPrice(await response.json(), product.priceDisplay) }
   }, [])
 
   const syncLiveCatalog = useCallback(async () => {
@@ -138,6 +177,12 @@ export function VariantWorkbench({ locale, initialContext, nowMs }: VariantWorkb
         return
       }
 
+      const priceRes = await fetchPriceForProduct(firstProduct)
+      if (priceRes.kind !== 'ok') {
+        setLiveSyncState(priceRes.kind)
+        return
+      }
+
       setLiveProducts(normalized.products)
       setActiveLiveProductRef(firstProduct.productRef)
       setLiveVariantsByProductRef((prev) => ({
@@ -148,26 +193,15 @@ export function VariantWorkbench({ locale, initialContext, nowMs }: VariantWorkb
         ...prev,
         [firstProduct.productRef]: variantRes.nextCursor,
       }))
-      setLivePriceByProductRef((prev) => ({
-        ...prev,
-        [firstProduct.productRef]: prev[firstProduct.productRef] ?? {
-          configuredMode: firstProduct.priceDisplay === 'INQUIRY' ? 'INQUIRY_ONLY' : 'TIERED_PUBLIC',
-          currency: 'USD',
-          tiers: [{ minQty: 100, unitPriceMinor: 5000 }],
-          rangeMinMinor: null,
-          rangeMaxMinor: null,
-          validUntil: null,
-          internalCostMinor: null,
-          internalFloorMinor: null,
-        },
-      }))
+      setLivePriceByProductRef({ [firstProduct.productRef]: priceRes.price })
+      setPriceRevision((value) => value + 1)
       setDataSource('live')
       setPriceSaveFeedback('idle')
       setLiveSyncState('ready')
     } catch {
       setLiveSyncState('unavailable')
     }
-  }, [fetchVariantsForProduct])
+  }, [fetchVariantsForProduct, fetchPriceForProduct])
 
   useEffect(() => {
     void syncLiveCatalog()
@@ -178,40 +212,35 @@ export function VariantWorkbench({ locale, initialContext, nowMs }: VariantWorkb
     [liveProducts, activeLiveProductRef],
   )
 
+  // 型号与价格都读到了才切换当前商品，读取期间与失败时不会把别的价格摆在它名下
   async function handleSelectLiveProduct(nextProductRef: string) {
     const target = liveProducts.find((p) => p.productRef === nextProductRef)
     if (!target) return
-    setActiveLiveProductRef(target.productRef)
-    setDataSource('live')
     setPriceSaveFeedback('idle')
-
-    if (!liveVariantsByProductRef[target.productRef]) {
-      setLiveSyncState('loading')
-      try {
-        const res = await fetchVariantsForProduct(target, null)
-        if (res.kind !== 'ok') {
-          setLiveSyncState(res.kind)
-          return
-        }
+    setLiveSyncState('loading')
+    try {
+      const cached = liveVariantsByProductRef[target.productRef]
+      const res = cached ? null : await fetchVariantsForProduct(target, null)
+      if (res && res.kind !== 'ok') {
+        setLiveSyncState(res.kind)
+        return
+      }
+      const priceRes = await fetchPriceForProduct(target)
+      if (priceRes.kind !== 'ok') {
+        setLiveSyncState(priceRes.kind)
+        return
+      }
+      if (res) {
         setLiveVariantsByProductRef((prev) => ({ ...prev, [target.productRef]: res.variants }))
         setLiveNextCursorByProductRef((prev) => ({ ...prev, [target.productRef]: res.nextCursor }))
-        setLivePriceByProductRef((prev) => ({
-          ...prev,
-          [target.productRef]: prev[target.productRef] ?? {
-            configuredMode: target.priceDisplay === 'INQUIRY' ? 'INQUIRY_ONLY' : 'TIERED_PUBLIC',
-            currency: 'USD',
-            tiers: [{ minQty: 100, unitPriceMinor: 5000 }],
-            rangeMinMinor: null,
-            rangeMaxMinor: null,
-            validUntil: null,
-            internalCostMinor: null,
-            internalFloorMinor: null,
-          },
-        }))
-        setLiveSyncState('ready')
-      } catch {
-        setLiveSyncState('unavailable')
       }
+      setLivePriceByProductRef((prev) => ({ ...prev, [target.productRef]: priceRes.price }))
+      setPriceRevision((value) => value + 1)
+      setActiveLiveProductRef(target.productRef)
+      setDataSource('live')
+      setLiveSyncState('ready')
+    } catch {
+      setLiveSyncState('unavailable')
     }
   }
 
@@ -280,6 +309,7 @@ export function VariantWorkbench({ locale, initialContext, nowMs }: VariantWorkb
   const activeSampleBundle = sampleBundles[activePackKey]
   const isUsingLive = dataSource === 'live' && activeLiveProduct !== null
   const activeContextKey = isUsingLive ? `live:${activeLiveProduct.productRef}` : `sample:${activePackKey}`
+  const activeStoredPrice = isUsingLive ? livePriceByProductRef[activeLiveProduct.productRef] : undefined
 
   const activeVariants: readonly VariantWorkbenchItem[] = isUsingLive
     ? (liveVariantsByProductRef[activeLiveProduct.productRef] ?? [])
@@ -289,7 +319,7 @@ export function VariantWorkbench({ locale, initialContext, nowMs }: VariantWorkb
   const activeVariant = activeVariants.find((v) => v.variantRef === activeVariantRef) ?? activeVariants[0]
 
   const activePriceConfig: VariantPriceConfig = isUsingLive
-    ? (livePriceByProductRef[activeLiveProduct.productRef] ?? activeSampleBundle.priceConfig)
+    ? (activeStoredPrice?.config ?? emptyPriceConfig(activeLiveProduct.priceDisplay))
     : activeSampleBundle.priceConfig
 
   function mutateActiveVariants(updater: (items: readonly VariantWorkbenchItem[]) => readonly VariantWorkbenchItem[]) {
@@ -399,24 +429,18 @@ export function VariantWorkbench({ locale, initialContext, nowMs }: VariantWorkb
       })
 
       if (response.status === 404 || response.status === 501) {
-        // 诚实降级：接口未接通时保留当前会话配置预览与用户输入，明确提示未写入数据库
-        setLivePriceByProductRef((prev) => ({
-          ...prev,
-          [productRef]: nextConfig,
-        }))
+        // 诚实降级：接口未接通时保留用户输入，明确提示未写入数据库
         setPriceSaveFeedback('degraded')
         return
       }
 
       if (!response.ok) {
-        setPriceSaveFeedback('error')
+        setPriceSaveFeedback(response.status === 403 ? 'forbidden' : response.status === 400 ? 'invalid' : 'error')
         return
       }
 
-      setLivePriceByProductRef((prev) => ({
-        ...prev,
-        [productRef]: nextConfig,
-      }))
+      const saved = toStoredPrice(await response.json(), activeLiveProduct.priceDisplay)
+      setLivePriceByProductRef((prev) => ({ ...prev, [productRef]: saved }))
       setPriceSaveFeedback('saved_live')
     } catch {
       setPriceSaveFeedback('error')
@@ -584,7 +608,7 @@ export function VariantWorkbench({ locale, initialContext, nowMs }: VariantWorkb
         className="min-w-0 space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)] sm:p-5"
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0 flex-1 space-y-1">
+          <div className="min-w-0 flex-1 basis-60 space-y-1">
             <h2 id={`${baseId}-packs-heading`} className="type-body-strong text-ink [overflow-wrap:anywhere]">
               {copy.packs.sectionTitle}
             </h2>
@@ -626,7 +650,7 @@ export function VariantWorkbench({ locale, initialContext, nowMs }: VariantWorkb
         {/* 目录资料（CATALOG）与草稿核对（DRAFT）双视图阶段切换栏 */}
         <div role="tabpanel" aria-labelledby={activeTabDomId} className="min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-control)] border border-line bg-canvas p-3.5">
-            <div className="min-w-0 flex-1 space-y-0.5">
+            <div className="min-w-0 flex-1 basis-60 space-y-0.5">
               <p className="type-body-strong text-ink [overflow-wrap:anywhere]">{displayProductTitle}</p>
               <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">
                 {!isUsingLive ? `${copy.packs.items[activePackKey].industryLabel} · ` : ''}
@@ -683,7 +707,8 @@ export function VariantWorkbench({ locale, initialContext, nowMs }: VariantWorkb
         />
 
         <VariantPriceValidityPanel
-          contextKey={activeContextKey}
+          contextKey={isUsingLive ? `${activeContextKey}:${priceRevision}` : activeContextKey}
+          canEdit={activeStoredPrice?.canEdit ?? true}
           copy={copy}
           todayIsoDate={todayIsoDate}
           activeVariant={activeVariant}

@@ -89,6 +89,8 @@ export interface ComputedWalletTopupBalances {
 }
 
 export interface WalletTopupSummaryInput {
+  /** Sandbox test credit still inside the available balance */
+  readonly sandboxMinor?: bigint
   readonly apiConnected?: boolean
   readonly pspConnected?: boolean
   /** Online topup runs as a SANDBOX test payment: nothing is collected */
@@ -106,6 +108,8 @@ export interface WalletTopupSummaryInput {
 }
 
 export interface NormalizedWalletTopupSnapshot {
+  /** Sandbox test credit still inside the available balance */
+  readonly sandboxMinor?: bigint
   readonly apiConnected: boolean
   readonly pspConnected: boolean
   readonly paymentSandbox?: boolean
@@ -543,6 +547,7 @@ export function normalizeWalletTopupSnapshot(input?: WalletTopupSummaryInput): N
     apiConnected,
     pspConnected,
     ...(input.paymentSandbox ? { paymentSandbox: true } : {}),
+    ...(input.sandboxMinor ? { sandboxMinor: input.sandboxMinor } : {}),
     role,
     canSubmitTopup,
     balances,
@@ -590,6 +595,7 @@ export function parseWalletSummaryApiResponse(raw: unknown): NormalizedWalletTop
   const pendingRaw = readMinorField(raw.pendingAmountMinor) ?? readMinorField(nestedBalance?.pendingAmountMinor) ?? 0n
   const frozenRaw = readMinorField(raw.frozenHoldMinor) ?? readMinorField(nestedBalance?.frozenHoldMinor) ?? microsToMinor(raw.heldMicros) ?? 0n
 
+  const sandboxMinor = microsToMinor(raw.sandboxMicros)
   const records: WalletTopupRecordInput[] = Array.isArray(raw.records)
     ? raw.records.filter(isRecord).map((r, idx) => ({
         id: typeof r.id === 'string' ? r.id : `rec-${String(idx + 1)}`,
@@ -609,6 +615,7 @@ export function parseWalletSummaryApiResponse(raw: unknown): NormalizedWalletTop
     apiConnected,
     pspConnected,
     ...(paymentSandbox ? { paymentSandbox } : {}),
+    ...(sandboxMinor ? { sandboxMinor } : {}),
     role,
     currency,
     availableBalanceMinor: availableRaw,

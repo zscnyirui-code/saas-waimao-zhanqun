@@ -1,40 +1,68 @@
-import { NextResponse } from 'next/server'
+import { AppError } from '@platform/core'
+import { jsonFailure, jsonOk, mapRouteError, requireApiSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
-import { currentSession } from '@/server/session'
 
 export const dynamic = 'force-dynamic'
 
-export async function GET(): Promise<Response> {
-  const session = await currentSession()
-  if (!session) return NextResponse.json({ code: 'unauthenticated' }, { status: 401 })
-  if (!Boolean(process.env.DATABASE_URL?.trim())) return NextResponse.json({ code: 'CATALOG_UNCONNECTED' }, { status: 503 })
+const ORIGIN_KIND: Readonly<Record<string, string>> = { AI_GENERATED: 'ai_generated', AI_EDITED: 'ai_generated', LICENSED_STOCK: 'licensed_stock' }
 
-  const db = await getDb()
-  const items = await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
-    await tx.query('SAVEPOINT sp_assets_list')
-    try {
+export async function GET(): Promise<Response> {
+  try {
+    const session = await requireApiSession()
+    if (session instanceof Response) return session
+    if (!process.env.DATABASE_URL?.trim()) return jsonFailure('external_unavailable', 503, { code: 'CATALOG_UNCONNECTED' })
+
+    const payload = await (await getDb()).asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
+      const member = await tx.query<{ role: string; can_read: boolean; can_write: boolean }>(
+        `SELECT role, app_member_can(tenant_id, 'product.manage', 'read') AS can_read, app_member_can(tenant_id, 'product.manage', 'write') AS can_write
+           FROM membership WHERE tenant_id = app_tenant_id() AND user_id = app_user_id() AND status = 'ACTIVE'`,
+      )
+      const me = member.rows[0]
+      if (!me?.can_read) throw new AppError('forbidden', 'insufficient permission to read assets')
+
       const res = await tx.query<{
         id: string
-        filename: string | null
-        mime_type: string | null
-        byte_size: number | string | null
+        file_name: string | null
+        storage_key: string
+        mime_type: string
+        size_bytes: number | string
+        origin: string
+        tags: string[]
+        width: number | null
+        height: number | null
+        alt_locales: string[] | null
         created_at: Date | string
-      }>('SELECT id, filename, mime_type, byte_size, created_at FROM asset WHERE tenant_id = $1 ORDER BY created_at DESC LIMIT 50', [session.tenantId])
-      await tx.query('RELEASE SAVEPOINT sp_assets_list')
-      return res.rows.map((r) => ({
-        assetId: `AST-${r.id.slice(0, 8).toUpperCase()}`,
-        filename: r.filename ?? 'asset.webp',
-        mimeType: r.mime_type ?? 'image/webp',
-        byteSize: Number(r.byte_size ?? 0),
-        originKind: 'uploaded',
-        group: 'product',
-        createdAtIso: r.created_at instanceof Date ? r.created_at.toISOString() : String(r.created_at),
-      }))
-    } catch {
-      await tx.query('ROLLBACK TO SAVEPOINT sp_assets_list')
-      return []
-    }
-  })
+      }>(
+        `SELECT a.id, s.file_name, a.storage_key, a.mime_type, a.size_bytes, a.origin, a.tags, a.width, a.height, a.created_at,
+                ARRAY(SELECT jsonb_object_keys(a.alt_text)) AS alt_locales
+           FROM asset a
+           LEFT JOIN source_file s ON s.tenant_id = a.tenant_id AND s.id = a.source_file_id
+          WHERE a.tenant_id = app_tenant_id()
+          ORDER BY a.created_at DESC, a.id LIMIT 200`,
+      )
+      const assets = res.rows.map((r) => {
+        const createdAtIso = new Date(r.created_at).toISOString()
+        return {
+          id: r.id,
+          fileName: r.file_name ?? r.storage_key.split('/').at(-1) ?? r.storage_key,
+          mimeType: r.mime_type,
+          sizeBytes: Number(r.size_bytes),
+          // 只有上传时记下分组的素材带 group；别处写入的由页面按类型归类
+          group: r.tags.find((tag) => ['product', 'factory', 'certificate', 'general'].includes(tag)),
+          originKind: ORIGIN_KIND[r.origin] ?? 'uploaded',
+          origin: r.origin,
+          widthPx: r.width,
+          heightPx: r.height,
+          altLocalesFilled: r.alt_locales ?? [],
+          createdAt: createdAtIso,
+          createdAtIso,
+        }
+      })
+      return { actorRole: me.role.toLowerCase(), canWriteAssets: me.can_write, assets, items: assets }
+    })
 
-  return NextResponse.json({ actorRole: 'owner', items, assets: items })
+    return jsonOk(payload)
+  } catch (error) {
+    return mapRouteError(error)
+  }
 }
