@@ -1,7 +1,7 @@
 // A2-03：受邀邮箱还没有任何工作区时，验证码通过即加入邀请方工作区，不另开一个属于自己的空工作区。
 import { createHash, randomUUID } from 'node:crypto'
 import type { Db } from '@platform/db'
-import { isSafeInviteToken } from '@/app/invite/[token]/invite-accept-model'
+import { isSafeInviteToken } from '../app/invite/[token]/invite-accept-model'
 
 export interface AcceptedInvite {
   readonly ok?: boolean
