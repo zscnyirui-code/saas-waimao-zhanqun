@@ -6,6 +6,7 @@
   "cmdPlaceholder": "Type a page name or path, e.g. releases, wallet...",
   "cmdResultsLabel": "Matching pages",
   "cmdEmpty": "No matching pages found. Try a different keyword.",
+  "cmdSwitchWorkspace": "Switch workspace",
   "cmdCurrentBadge": "Current",
   "cmdHintNavigate": "Up/Down select",
   "cmdHintConfirm": "Enter open",

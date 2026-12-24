@@ -6,6 +6,7 @@
   "cmdPlaceholder": "输入页面名称或路径，如 发布记录、wallet…",
   "cmdResultsLabel": "匹配页面列表",
   "cmdEmpty": "未找到匹配的页面，请尝试更换关键词。",
+  "cmdSwitchWorkspace": "切换工作区",
   "cmdCurrentBadge": "当前页",
   "cmdHintNavigate": "上下键选择",
   "cmdHintConfirm": "回车跳转",

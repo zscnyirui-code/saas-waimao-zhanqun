@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-SWITCH-WORKSPACE-REAL",
+      "title": "Switch workspace lists the account's real workspaces and opens the chosen one",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "A2",
+      "deps": [],
+      "accept": "A person in two workspaces sees both, opens the other one and sees only its data; other devices are unchanged; a workspace they do not belong to, were removed from or that is frozen is refused"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-SWITCH-WORKSPACE-REAL",
+      "text": "Adds the two routes the page already calls, on top of the existing session workspace switch. No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-SWITCH-WORKSPACE-REAL",
+      "title": "Switch workspace works",
+      "summary": "People who belong to more than one workspace can see them all and move between them from quick jump."
+    }
+  ]
+}

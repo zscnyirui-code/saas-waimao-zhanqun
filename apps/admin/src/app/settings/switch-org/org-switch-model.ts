@@ -3,7 +3,7 @@ import type zhMessages from './messages.zh-CN.json'
 
 export type OrgSwitchMessages = typeof zhMessages
 
-export type OrgRole = 'owner' | 'admin' | 'member' | 'viewer'
+export type OrgRole = 'owner' | 'admin' | 'member' | 'sales' | 'finance' | 'viewer'
 export type OrgSiteStatus = 'live' | 'draft' | 'frozen'
 export type SwitchOrgFailureReason = 'member_removed_403' | 'tenant_frozen_423' | 'unconnected_501' | 'network_or_server_500'
 
@@ -99,6 +99,7 @@ export function normalizeOrgRole(raw: unknown, fallback: OrgRole = 'viewer'): Or
   if (lower === 'owner') return 'owner'
   if (lower === 'admin') return 'admin'
   if (lower === 'member' || lower === 'editor' || lower === 'operator') return 'member'
+  if (lower === 'sales' || lower === 'finance') return lower
   if (lower === 'viewer' || lower === 'readonly' || lower === 'read_only') return 'viewer'
   return fallback
 }
@@ -133,7 +134,7 @@ export function deriveRoleCapabilities(role: OrgRole): RoleCapabilities {
     canManageMembers: false,
     canManageWorkspaceSettings: false,
     canEditSiteAndCatalog: false,
-    isReadOnlyViewer: true,
+    isReadOnlyViewer: role === 'viewer',
   }
 }
 
