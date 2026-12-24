@@ -4,8 +4,14 @@ import { readWalletFinancialSnapshotInTx, requireActiveWalletMemberRole, toIsoSt
 import type { WalletOverview } from '@/components/desktop/ops-wallet-workbench'
 import { hasConfiguredDatabaseUrl } from '@/server/api-http'
 import { getDb } from '@/server/db'
-import { SANDBOX_PROVIDER, SANDBOX_TASK_KEY } from '@/server/payment-sandbox'
+import { paymentSandboxAllowed, SANDBOX_PROVIDER, SANDBOX_TASK_KEY } from '@/server/payment-sandbox'
 import type { AdminSession } from '@/server/session'
+
+export async function loadPaymentSandbox(session: AdminSession): Promise<boolean> {
+  if (!hasConfiguredDatabaseUrl()) return false
+  const db = await getDb()
+  return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, (tx) => paymentSandboxAllowed(tx, session.tenantId))
+}
 
 export async function loadWalletOverview(session: AdminSession): Promise<WalletOverview | null> {
   if (!hasConfiguredDatabaseUrl()) return null

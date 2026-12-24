@@ -21,10 +21,39 @@ export function TabsList({ className, ...props }: React.ComponentProps<typeof Ta
   )
 }
 
-export function TabsTrigger({ className, ...props }: React.ComponentProps<typeof TabsPrimitive.Trigger>) {
+/** Radix moves focus on a timer after the key press; doing it here keeps fast key presses in order. */
+function moveFocus(event: React.KeyboardEvent<HTMLButtonElement>) {
+  if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
+  const current = event.currentTarget
+  const list = current.closest('[role="tablist"]')
+  if (!list || list.getAttribute('aria-orientation') === 'vertical') return
+  const tabs = Array.from(list.querySelectorAll<HTMLButtonElement>('[role="tab"]:not(:disabled)'))
+  const forward = current.closest('[dir]')?.getAttribute('dir') === 'rtl' ? 'ArrowLeft' : 'ArrowRight'
+  const back = forward === 'ArrowRight' ? 'ArrowLeft' : 'ArrowRight'
+  const at = tabs.indexOf(current)
+  const next =
+    event.key === forward
+      ? tabs[(at + 1) % tabs.length]
+      : event.key === back
+        ? tabs.at(at - 1)
+        : event.key === 'Home'
+          ? tabs[0]
+          : event.key === 'End'
+            ? tabs.at(-1)
+            : undefined
+  if (!next) return
+  event.preventDefault()
+  next.focus()
+}
+
+export function TabsTrigger({ className, onKeyDown, ...props }: React.ComponentProps<typeof TabsPrimitive.Trigger>) {
   return (
     <TabsPrimitive.Trigger
       data-slot="tabs-trigger"
+      onKeyDown={(event) => {
+        onKeyDown?.(event)
+        moveFocus(event)
+      }}
       className={cn(
         'ui-interactive inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center rounded-t-[var(--radius-control)] border-b-2 border-transparent px-3.5 py-2 text-sm font-medium whitespace-nowrap text-ink-muted hover:bg-surface-hover hover:text-ink data-[state=active]:border-brand data-[state=active]:bg-brand-soft data-[state=active]:text-brand disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none',
         className,

@@ -1,8 +1,8 @@
 // POST /api/wallet/sandbox-payments/[paymentId]/confirm: completes a SANDBOX test payment of the signed-in workspace.
 // Safe to repeat: the wallet is credited once per payment (migration 1178).
-import { jsonFailure, jsonOk, mapRouteError, NO_STORE_HEADERS, requireJsonMutationSession } from '@/server/api-http'
+import { jsonFailure, jsonOk, mapRouteError, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
-import { paymentSandboxEnabled } from '@/server/payment-sandbox'
+import { paymentSandboxAllowed, paymentUnavailable } from '@/server/payment-sandbox'
 import {
   microsPerMinorUnit,
   readWalletFinancialSnapshotInTx,
@@ -18,9 +18,6 @@ export async function POST(request: Request, context: { params: Promise<{ paymen
   try {
     const gated = await requireJsonMutationSession(request)
     if (gated instanceof Response) return gated
-    if (!paymentSandboxEnabled()) {
-      return Response.json({ code: 'service_unavailable', pspConnected: false }, { status: 503, headers: NO_STORE_HEADERS })
-    }
     const { paymentId } = await context.params
     if (!/^sbx_[0-9a-f]{32}$/.test(paymentId)) return jsonFailure('not_found')
 
@@ -28,6 +25,7 @@ export async function POST(request: Request, context: { params: Promise<{ paymen
     const db = await getDb()
     const result = await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
       await requireActiveWalletMemberRole(tx, session, { requireFinanceWrite: true })
+      if (!(await paymentSandboxAllowed(tx, session.tenantId))) return 'unavailable'
       const res = await tx.query<{ topup_id: string; status: string; credited_at: Date | string | null; newly_credited: boolean }>(
         'SELECT topup_id::text AS topup_id, status, credited_at, newly_credited FROM a5_confirm_sandbox_topup($1)',
         [paymentId],
@@ -44,6 +42,7 @@ export async function POST(request: Request, context: { params: Promise<{ paymen
         availableBalanceMinor: String(toBigIntSafe(wallet.availableMicros) / microsPerMinorUnit(wallet.currency)),
       }
     })
+    if (result === 'unavailable') return paymentUnavailable()
     return result ? jsonOk(result) : jsonFailure('not_found')
   } catch (error) {
     return mapRouteError(error)

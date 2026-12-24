@@ -1,9 +1,9 @@
 // A5-05 / A5-06：商户充值记录列表只读接口 GET /api/wallet/topups（直连 topup 表，严格租户 RLS 与短编码脱敏）。
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
-import { jsonFailure, jsonOk, mapRouteError, NO_STORE_HEADERS, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
+import { jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
-import { paymentSandboxEnabled, SANDBOX_NOTE, SANDBOX_PROVIDER } from '@/server/payment-sandbox'
+import { paymentSandboxAllowed, paymentUnavailable, SANDBOX_NOTE, SANDBOX_PROVIDER } from '@/server/payment-sandbox'
 import { openOrLockWallet, requireActiveWalletMemberRole, toIsoString, toShortWalletCode, WALLET_CURRENCIES } from '../_shared'
 
 export const dynamic = 'force-dynamic'
@@ -84,15 +84,12 @@ const onlineTopupSchema = z.object({
     .refine((v) => BigInt(v) <= 10_000_000_000n),
 })
 
-// No payment company is connected yet. With the sandbox on, this creates a test payment that the merchant confirms on the page;
-// with it off, online topup stays unavailable.
+// No payment company is connected yet. A listed test workspace gets a SANDBOX test payment to confirm on the page;
+// for everyone else online topup stays unavailable.
 export async function POST(request: Request): Promise<Response> {
   try {
     const gated = await requireJsonMutationSession(request)
     if (gated instanceof Response) return gated
-    if (!paymentSandboxEnabled()) {
-      return Response.json({ code: 'service_unavailable', pspConnected: false }, { status: 503, headers: NO_STORE_HEADERS })
-    }
     const parsed = onlineTopupSchema.safeParse(gated.body)
     if (!parsed.success) return jsonFailure('invalid_input')
     const { session } = gated
@@ -101,6 +98,7 @@ export async function POST(request: Request): Promise<Response> {
     const db = await getDb()
     const row = await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
       await requireActiveWalletMemberRole(tx, session, { requireFinanceWrite: true })
+      if (!(await paymentSandboxAllowed(tx, session.tenantId))) return 'unavailable'
       await openOrLockWallet(tx, session, currency)
       // An unpaid test payment for the same amount is reused, so a repeated click does not pile up orders
       const open = await tx.query<{ id: string; provider_payment_id: string }>(
@@ -118,6 +116,7 @@ export async function POST(request: Request): Promise<Response> {
       )
       return created.rows[0]
     })
+    if (row === 'unavailable') return paymentUnavailable()
     if (!row) return jsonFailure('external_unavailable')
 
     return jsonOk(
