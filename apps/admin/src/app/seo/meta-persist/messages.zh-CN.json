@@ -118,6 +118,11 @@
       "receiptRefLabel": "草稿回执号：",
       "degradedTitle": "页面草稿持久化接口暂未开通",
       "degradedBody": "服务端接口返回状态码 {status}，当前草稿仅在浏览器内保留预览。",
+      "rejected": {
+        "TITLE_NOT_ALLOWED": "未保存：标题只能是纯文本，请去掉 HTML 标签或控制字符后再保存。",
+        "DESCRIPTION_NOT_ALLOWED": "未保存：描述只能是纯文本，请去掉 HTML 标签或控制字符后再保存。",
+        "NO_PAGE_IN_LANGUAGE": "未保存：这个页面还没有该语言的内容，请先建好该语言版本。"
+      },
       "errorTitle": "保存页面搜索草稿失败",
       "errorBody": "写入草稿时发生异常（{status}），您填写的标题、描述与开关状态已完整保留，请点击重试。"
     }
