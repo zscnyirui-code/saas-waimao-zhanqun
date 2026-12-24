@@ -134,7 +134,7 @@ export function NotificationDrawer({ locale: explicitLocale, initialUnreadCount 
           return
         }
 
-        const viewItems = toNotificationViewItems(parsed.items, copy)
+        const viewItems = toNotificationViewItems(parsed.items, copy, locale)
         const computedUnread = countUnreadNotifications(viewItems)
         const syncedUnread = parsed.serverUnreadCount !== null ? Math.max(computedUnread, parsed.serverUnreadCount) : computedUnread
 
@@ -150,7 +150,7 @@ export function NotificationDrawer({ locale: explicitLocale, initialUnreadCount 
         }
       }
     },
-    [abortPendingFetch, copy],
+    [abortPendingFetch, copy, locale],
   )
 
   const openDrawer = useCallback(() => {
