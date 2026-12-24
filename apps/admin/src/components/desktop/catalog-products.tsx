@@ -223,7 +223,10 @@ const LIVE_PRODUCT_COPY = {
     titleRequiredNotice: '请先填写英文标题，再保存文案。尚未提交任何内容。',
     copyLoadFailedNotice: '未能读取已保存的英文文案，请关闭后重新打开编辑。',
     copyConflictNotice: '打开编辑后英文文案已被他人修改，你的文案未保存；其他产品资料已保存。请重新打开编辑查看最新内容。',
-    statusNotRestoredNotice: '保存未完成，且未能恢复原上架状态：该产品当前为草稿，请重新设置状态。',
+    statusNotRestoredNotice: '保存未完成，且未能恢复原上架状态：该产品现在可能是草稿，请核对并重新设置状态。',
+    copyNotSavedNotice: '仅部分更改已确认：产品其他资料已保存，但英文文案可能未保存。请重新打开编辑核对。',
+    statusStepFailedNotice: '产品资料与英文文案已保存，但最后一步未完成，上架状态未更改。',
+    statusUnchangedNotice: '上架状态未更改。',
     confirmedSpecsLabel: '已确认有效参数',
     specSummaryHeading: '已确认产品规格摘要',
     specProductField: '产品名称',
@@ -264,7 +267,12 @@ const LIVE_PRODUCT_COPY = {
     copyLoadFailedNotice: 'Could not load the stored English copy. Close and edit the product again.',
     copyConflictNotice:
       'Someone else changed the English copy after you opened it, so your copy was not saved; other product details were. Edit the product again to see the latest text.',
-    statusNotRestoredNotice: 'Could not save, and the listing status could not be restored: this product is now a draft. Set the status again.',
+    statusNotRestoredNotice:
+      'Could not save, and the listing status could not be restored: this product may now be a draft. Check the status and set it again.',
+    copyNotSavedNotice:
+      'Only part of your changes is confirmed: the other product details were saved, but the English copy may not have been. Edit the product again to check.',
+    statusStepFailedNotice: 'The product details and English copy were saved, but the last step did not complete: the listing status was not changed.',
+    statusUnchangedNotice: 'The listing status was not changed.',
     confirmedSpecsLabel: 'Confirmed valid specs',
     specSummaryHeading: 'Confirmed Product Specification Summary',
     specProductField: 'Product',
@@ -641,6 +649,15 @@ export function ProductsCatalogWorkbench({
     // 文案只能在草稿状态保存：记住原状态，任何一步失败都恢复
     let restoreStatus: string | null = null
     let errorText: string = lt.errorNotice
+    // 只存下一部分时，若所选新状态未写入，需在提示里说明
+    let statusNote = ''
+    const before = activeEditingProduct
+    const detailsChanged =
+      !before ||
+      fields.nameZh !== before.nameZh ||
+      fields.slug !== before.slug ||
+      fields.sku !== (before.sku ?? null) ||
+      fields.modelNo !== (before.modelNo ?? null)
     try {
       let latestRow: MerchantProductRowView | null = null
 
@@ -658,12 +675,15 @@ export function ProductsCatalogWorkbench({
         latestRow = created.product
         applySavedRow(created.product)
       } else if (nextCopy) {
-        const previous = activeEditingProduct?.status ?? null
-        if (!(await patchProduct(targetId, { ...fields, status: 'DRAFT' }))) return
+        const previous = before?.status ?? null
+        // 请求发出前就记下原状态：响应丢失时服务端可能已经改成草稿
         if (previous !== 'DRAFT') restoreStatus = previous
+        if (!(await patchProduct(targetId, { ...fields, status: 'DRAFT' }))) return
       }
 
       if (nextCopy) {
+        if (formStatus !== (before?.status ?? 'DRAFT')) statusNote = lt.statusUnchangedNotice
+        if (detailsChanged) errorText = lt.copyNotSavedNotice
         const copyRes = await fetch(`/api/merchant/products/${targetId}/copy/en`, {
           method: 'PUT',
           mode: 'same-origin',
@@ -679,6 +699,8 @@ export function ProductsCatalogWorkbench({
         setCopyBaseline(nextCopy)
         setFormCopyTitleEn(nextCopy.title)
         setFormCopyDescEn(nextCopy.description ?? '')
+        errorText = lt.statusStepFailedNotice
+        statusNote = ''
       }
 
       if (editingId !== null || formStatus !== 'DRAFT' || nextCopy) {
@@ -698,8 +720,9 @@ export function ProductsCatalogWorkbench({
       if (errorText) {
         if (restoreStatus && targetId && !(await patchProduct(targetId, { status: restoreStatus }).catch(() => null))) {
           errorText = lt.statusNotRestoredNotice
+          statusNote = ''
         }
-        setLiveFeedback({ kind: 'err', text: errorText })
+        setLiveFeedback({ kind: 'err', text: statusNote ? `${errorText} ${statusNote}` : errorText })
       }
       setLiveBusy(false)
     }
@@ -963,6 +986,8 @@ export function ProductsCatalogWorkbench({
       <Sheet
         open={detailOpen}
         onOpenChange={(next) => {
+          // 保存进行中不关闭抽屉：否则迟到的响应会写进随后打开的“新建产品”表单
+          if (!next && liveBusy) return
           setDetailOpen(next)
           if (!next) resetDrawerPanels()
         }}
