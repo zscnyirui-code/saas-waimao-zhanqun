@@ -19,6 +19,7 @@ import {
   verifyMerchantTotpFactorInDb,
 } from '@platform/db-repositories/merchant-auth-pg'
 import { getDb } from './db'
+import { joinInvitedWorkspace } from './invite-join'
 import { mayShowCodeOnPage } from './on-page-code'
 import { isLocalProfile } from './profile'
 import { sendVerificationEmail } from './verification-mail'
@@ -259,7 +260,7 @@ export async function startEmailLogin(email: string): Promise<{ challengeId: str
 export async function completeEmailLogin(
   challengeId: string,
   code: string,
-  client: { readonly userAgent?: string | null; readonly ip?: string | null } = {},
+  client: { readonly userAgent?: string | null; readonly ip?: string | null; readonly invite?: string | null } = {},
 ): Promise<{ token: string; tenantId: string; userId: string; email: string; requiresMfa?: boolean } | null> {
   assertAvailable()
   const trimmedCode = typeof code === 'string' ? code.trim() : ''
@@ -283,7 +284,12 @@ export async function completeEmailLogin(
     const matched = safeEqualHex(rec.codeHash, sha256Hex(trimmedCode))
     let merchant = await findMerchantUserByEmailInDb(pgBackend.db, { email: rec.email })
 
-    if (matched && !merchant && isLocalProfile() && process.env.ADMIN_AUTO_PROVISION_ON_LOGIN === '1') {
+    // An invited email joins the inviting workspace; it never gets a workspace of its own on the way in
+    if (matched && !merchant && client.invite) {
+      if (await joinInvitedWorkspace(pgBackend.db, rec.email, client.invite)) {
+        merchant = await findMerchantUserByEmailInDb(pgBackend.db, { email: rec.email })
+      }
+    } else if (matched && !merchant && isLocalProfile() && process.env.ADMIN_AUTO_PROVISION_ON_LOGIN === '1') {
       await pgBackend.db.asAuth({}, (tx) =>
         tx.query('SELECT * FROM a1_self_service_provision_workspace($1, $2, NULL, $3, $4, NULL)', [
           rec.email,
