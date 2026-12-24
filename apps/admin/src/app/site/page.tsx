@@ -22,6 +22,7 @@ export default async function SiteOverviewPage() {
 
   const sectionCards = [
     { key: 'pages', href: '/site/pages' },
+    { key: 'languages', href: '/site/languages' },
     { key: 'theme', href: '/site/theme' },
     { key: 'domains', href: '/site/domains' },
     { key: 'releases', href: '/site/releases' },

@@ -13,7 +13,7 @@ import type { Db } from '@platform/db'
 import type { PgDatabaseRepositories } from '@platform/db-repositories'
 import type { BuyerPagesCompileInput, RenderAssetMeta, SiteSpec } from '@platform/renderer'
 import { ALL_BUILTIN_THEMES, getBuiltinThemeById } from '@platform/renderer/builtin-themes'
-import { compileStaticSiteRelease } from '@platform/renderer/compiler'
+import { compileStaticSiteRelease, siteChrome } from '@platform/renderer/compiler'
 import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
 import {
   isValidRoute,
@@ -29,7 +29,6 @@ import {
   type ThemeOverrides,
   themeOverridesSchema,
 } from '@platform/sitespec'
-import type { EditorLocale } from '@/app/editor/demo-page'
 import type { AdminSession } from '@/server/session'
 
 export interface StorefrontPublishTarget {
@@ -1113,12 +1112,60 @@ export function buildMerchantBuyerPagesInput(source: MerchantBuyerPagesSource): 
       dsarFormAction: '/_api/dsar',
       cookieConsentDefault: 'essential_only',
     },
+    localized: PROCESS_COPY,
     quoteCheckoutEntry: {
       enabled: true,
       apiQuoteBasePath: '/_api/quote',
       wireSlipUploadAction: '/_api/payments/wire-slip',
     },
   }
+}
+
+/** qcStages / processSteps 在其他语言下的版本（C5-07） */
+const stagesAndSteps = (stages: readonly (readonly [string, string])[], steps: readonly (readonly [string, string])[]) => ({
+  qcStages: stages.map(([title, description]) => ({ title, description })),
+  processSteps: steps.map(([title, details], i) => ({ stepNumber: i + 1, title, details })),
+})
+const PROCESS_COPY: NonNullable<BuyerPagesCompileInput['localized']> = {
+  'zh-CN': stagesAndSteps(
+    [
+      ['IQC · 来料检验', '生产前核验原材料与零部件。'],
+      ['IPQC · 过程控制', '装配过程中的产线巡检与功能检查点。'],
+      ['OQC · 出货检验', '发货前对功能、包装和唛头做最终检验。'],
+    ],
+    [
+      ['规格评审', '对齐目标市场要求、电气与结构图纸和认证范围。'],
+      ['工程与打样', '制作样品与测试报告，供买家确认。'],
+      ['试产与质检确认', '验证模具、包装稿和产前检验标准。'],
+      ['量产与出货', '按计划生产、终检并交接出口单证。'],
+    ],
+  ),
+  'zh-TW': stagesAndSteps(
+    [
+      ['IQC · 進料檢驗', '生產前核驗原材料與零組件。'],
+      ['IPQC · 製程控制', '組裝過程中的產線巡檢與功能檢查點。'],
+      ['OQC · 出貨檢驗', '出貨前對功能、包裝和嘜頭做最終檢驗。'],
+    ],
+    [
+      ['規格審查', '對齊目標市場要求、電氣與結構圖面和認證範圍。'],
+      ['工程與打樣', '製作樣品與測試報告，供買家確認。'],
+      ['試產與品檢確認', '驗證模具、包裝稿和產前檢驗標準。'],
+      ['量產與出貨', '依計畫生產、終檢並交接出口文件。'],
+    ],
+  ),
+  ar: stagesAndSteps(
+    [
+      ['IQC · فحص المواد الواردة', 'التحقق من المواد الخام والمكوّنات قبل الإنتاج.'],
+      ['IPQC · المراقبة أثناء الإنتاج', 'تفتيش خط التجميع ونقاط الفحص الوظيفي.'],
+      ['OQC · التدقيق قبل الشحن', 'فحص نهائي للأداء والتغليف وعلامات الشحن قبل الإرسال.'],
+    ],
+    [
+      ['مراجعة المواصفات', 'مواءمة متطلبات السوق المستهدف والرسومات الكهربائية والميكانيكية ونطاق الامتثال.'],
+      ['الهندسة والعينات', 'إعداد العينات الأولية وتقارير الاختبار لاعتماد المشتري.'],
+      ['الإنتاج التجريبي واعتماد الجودة', 'التحقق من القوالب وتصميم التغليف ومعايير الفحص قبل الإنتاج.'],
+      ['الإنتاج الكمي والتصدير', 'التصنيع وفق الجدول والفحص النهائي وتسليم مستندات التصدير.'],
+    ],
+  ),
 }
 
 const USABLE_FACT_EVIDENCE_SQL = `EXISTS (
@@ -1181,15 +1228,15 @@ function humanizeAttributeKey(key: string): string {
   return sanitizePlainText(text || 'Specification', 80)
 }
 
-function buildLocalizedMap(locales: readonly SiteLocale[], enText: string, zhText: string): Partial<Record<SiteLocale, string>> {
+function buildLocalizedMap(locales: readonly SiteLocale[], text: (locale: SiteLocale) => string): Partial<Record<SiteLocale, string>> {
   const out: Partial<Record<SiteLocale, string>> = {}
   for (const loc of locales) {
-    out[loc] = loc === 'zh-CN' ? zhText : enText
+    out[loc] = text(loc)
   }
   return out
 }
 
-function buildDefaultCompliancePage(pageType: PageType, locale: SiteLocale): PageData {
+export function buildDefaultCompliancePage(pageType: PageType, locale: SiteLocale): PageData {
   const zh = locale === 'zh-CN'
   switch (pageType) {
     case 'CONTACT':
@@ -1386,7 +1433,9 @@ export async function assembleMerchantSiteSpecFromDb(params: {
   readonly db: Db
   readonly session: AdminSession
   readonly siteId: string
-  readonly activeLocale: EditorLocale
+  readonly activeLocale: SiteLocale
+  /** 这次发布要生成的语言；缺省是站点启用的全部语言。还没发布过译文的第二语言由发布流程剔除（C5-07） */
+  readonly publishLocales?: readonly SiteLocale[]
   readonly activeHomePage?: PageData
   readonly activeHomePageId?: string
   readonly activeHomeRoute?: string
@@ -1768,7 +1817,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
   const rawDefault = snapshot.site?.default_locale
   const defaultLocale: SiteLocale = rawDefault && isSiteLocale(rawDefault) ? rawDefault : activeLocale
   const localeSet = new Set<SiteLocale>([defaultLocale, activeLocale])
-  for (const rawLoc of snapshot.site?.locales ?? []) {
+  for (const rawLoc of params.publishLocales ?? snapshot.site?.locales ?? []) {
     if (isSiteLocale(rawLoc)) localeSet.add(rawLoc)
   }
   const locales = [...localeSet]
@@ -2064,7 +2113,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       for (const loc of locales) {
         const title = productTitleFor(product, loc)
         const desc = productDescFor(product, loc)
-        const zh = loc === 'zh-CN'
+        const chrome = siteChrome(loc)
         const mainPhotoAlt = mainPhoto ? productPhotoAltFor(mainPhoto, product, loc) : ''
         const content: PageData['content'] = [
           {
@@ -2093,7 +2142,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
             props: {
               id: 'product-specs',
               _v: 1,
-              title: zh ? '技术参数' : 'Specifications',
+              title: chrome.specifications,
               striped: true,
               source: {
                 kind: 'rows',
@@ -2110,11 +2159,11 @@ export async function assembleMerchantSiteSpecFromDb(params: {
           props: {
             id: 'product-inquiry',
             _v: 1,
-            title: zh ? '获取产品报价' : 'Request Product Quotation',
+            title: chrome.productQuoteTitle,
             extraFields: ['company', 'country'],
-            submitLabel: zh ? '发送询盘' : 'Send Inquiry',
-            consentText: zh ? '仅用于回复本次产品询盘。' : 'Used solely to reply to this product inquiry.',
-            successMessage: zh ? '感谢询盘，我们将尽快联系您。' : 'Thank you. Our sales engineer will contact you shortly.',
+            submitLabel: chrome.sendInquiry,
+            consentText: chrome.productConsent,
+            successMessage: chrome.productSuccess,
           },
         })
 
@@ -2148,7 +2197,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
 
       const catalogLocales: Partial<Record<SiteLocale, PageData>> = {}
       for (const loc of locales) {
-        const zh = loc === 'zh-CN'
+        const chrome = siteChrome(loc)
         const items = snapshot.products.slice(0, 48).map((product) => {
           const productFacts = factsByProduct.get(product.id) ?? []
           const primaryFact = productFacts[0]
@@ -2174,8 +2223,8 @@ export async function assembleMerchantSiteSpecFromDb(params: {
         catalogLocales[loc] = {
           root: {
             props: {
-              title: zh ? '产品目录' : 'Product Catalog',
-              description: zh ? '浏览已确认上架产品与规格参数。' : 'Browse confirmed export products and verified specifications.',
+              title: chrome.catalogTitle,
+              description: chrome.catalogDescription,
             },
           },
           content: [
@@ -2185,7 +2234,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
                 id: 'merchant-catalog',
                 _v: 1,
                 _variant: 'list-view',
-                title: zh ? '产品目录' : 'Product Catalog',
+                title: chrome.catalogTitle,
                 totalCount: snapshot.products.length,
                 items,
                 filterGroups: [],
@@ -2218,11 +2267,11 @@ export async function assembleMerchantSiteSpecFromDb(params: {
   }
 
   const defaultNav: SiteSettings['header']['nav'] = [
-    { label: buildLocalizedMap(locales, 'Home', '首页'), link: { kind: 'page', pageId: homePage.id } },
+    { label: buildLocalizedMap(locales, (l) => siteChrome(l).home), link: { kind: 'page', pageId: homePage.id } },
     ...(catalogPageId && isLinkValid({ kind: 'page', pageId: catalogPageId }, validPageIds)
-      ? [{ label: buildLocalizedMap(locales, 'Products', '产品目录'), link: { kind: 'page' as const, pageId: catalogPageId } }]
+      ? [{ label: buildLocalizedMap(locales, (l) => siteChrome(l).products), link: { kind: 'page' as const, pageId: catalogPageId } }]
       : []),
-    { label: buildLocalizedMap(locales, 'Contact', '联系我们'), link: { kind: 'page', pageId: contactPage.id } },
+    { label: buildLocalizedMap(locales, (l) => siteChrome(l).contact), link: { kind: 'page', pageId: contactPage.id } },
   ]
 
   const brandEn = sanitizePlainText(snapshot.tenant?.legal_name || 'Official Storefront', 60)
@@ -2242,7 +2291,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       languageSwitcher: locales.length > 1,
       inquiryButton: {
         enabled: true,
-        label: buildLocalizedMap(locales, 'Inquire Now', '立即询盘'),
+        label: buildLocalizedMap(locales, (l) => siteChrome(l).inquireNow),
       },
     },
     footer: {
@@ -2251,7 +2300,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
         privacyPageId: privacyPage.id,
         termsPageId: termsPage.id,
       },
-      copyright: buildLocalizedMap(locales, `${brandEn}. All rights reserved.`, `${brandZh}。保留所有权利。`),
+      copyright: buildLocalizedMap(locales, (l) => (l.startsWith('zh') ? `${brandZh}。${siteChrome(l).rights}` : `${brandEn}. ${siteChrome(l).rights}`)),
       social: [],
       aiNotice: false,
     },
@@ -2259,8 +2308,10 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       email: `export@${(snapshot.tenant?.slug || 'merchant').replace(/[^a-z0-9-]/gi, '').toLowerCase() || 'merchant'}.example`,
     },
     seo: {
-      titleTemplate: buildLocalizedMap(locales, `%s · ${brandEn}`, `%s · ${brandZh}`),
-      defaultDescription: buildLocalizedMap(locales, `${brandEn} official B2B export manufacturing storefront.`, `${brandZh}外贸制造官方站点。`),
+      titleTemplate: buildLocalizedMap(locales, (l) => `%s · ${l.startsWith('zh') ? brandZh : brandEn}`),
+      defaultDescription: buildLocalizedMap(locales, (l) =>
+        l.startsWith('zh') ? `${brandZh}${siteChrome(l).storefront}` : `${brandEn} ${siteChrome(l).storefront}`,
+      ),
     },
     analytics: {},
   }
