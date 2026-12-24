@@ -7,6 +7,7 @@ import type { EnabledAdminLocale } from '@platform/i18n'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { AutomationKillSwitchCard } from '@/app/automation/automation-kill-switch'
+import { useLiveGrants } from '@/components/desktop/ops-live-grants'
 import {
   AUTONOMY_LEVELS,
   getColumnSort,
@@ -168,9 +169,11 @@ const COPY = {
 export interface OpsMarketingWorkbenchProps {
   locale: EnabledAdminLocale
   defaultTab?: MarketingTab
+  /** Show and change the workspace's stored stop switch and authorizations */
+  live?: boolean
 }
 
-export function OpsMarketingWorkbench({ locale, defaultTab = 'accounts' }: OpsMarketingWorkbenchProps) {
+export function OpsMarketingWorkbench({ locale, defaultTab = 'accounts', live = false }: OpsMarketingWorkbenchProps) {
   const t = locale === 'en' ? COPY.en : COPY['zh-CN']
   const [tab, setTab] = useState<MarketingTab>(defaultTab)
   useEffect(() => {
@@ -182,7 +185,15 @@ export function OpsMarketingWorkbench({ locale, defaultTab = 'accounts' }: OpsMa
   const [grantSort, setGrantSort] = useState<SortState<GrantSortKey>>({ key: null, direction: 'none' })
   const [drawer, setDrawer] = useState<{ kind: MarketingDrawerKind; target?: string }>({ kind: null })
   const [automationPaused, setAutomationPaused] = useState(false)
+  const grants = useLiveGrants(locale, live && tab === 'grants')
 
+  const current = grants.level
+  const levels = current
+    ? AUTONOMY_LEVELS.map((lvl) => ({
+        ...lvl,
+        stepState: lvl.code === current ? ('current' as const) : lvl.code < current ? ('done' as const) : ('upcoming' as const),
+      }))
+    : AUTONOMY_LEVELS
   const activeTabMeta = MARKETING_TABS.find((item) => item.id === tab) ?? MARKETING_TABS[0]
   const toggleGrantSort = (key: GrantSortKey) => setGrantSort((prev) => nextSortState(prev, key))
 
@@ -211,7 +222,15 @@ export function OpsMarketingWorkbench({ locale, defaultTab = 'accounts' }: OpsMa
           data-marketing-automation-paused=""
           className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-control)] border border-warn/40 bg-warn-soft px-4 py-2.5 text-xs font-medium text-warn"
         >
-          <span>{locale === 'en' ? 'Automations paused (local preview · API pending)' : '自动化已暂停（本机预览 · 待接后端接口）'}</span>
+          <span>
+            {live
+              ? locale === 'en'
+                ? 'Automations paused'
+                : '自动化已暂停'
+              : locale === 'en'
+                ? 'Automations paused (local preview · API pending)'
+                : '自动化已暂停（本机预览 · 待接后端接口）'}
+          </span>
           <Button type="button" variant="outline" size="sm" className="min-h-11" onClick={() => setDrawer({ kind: 'stopAll' })}>
             {locale === 'en' ? 'Manage kill switch' : '管理总开关'}
           </Button>
@@ -449,24 +468,26 @@ export function OpsMarketingWorkbench({ locale, defaultTab = 'accounts' }: OpsMa
               <Button type="button" variant="danger" onClick={() => setDrawer({ kind: 'stopAll' })}>
                 {t.stopAllAuto}
               </Button>
-              <Button type="button" onClick={() => setDrawer({ kind: 'grant' })}>
-                {t.signNewGrant}
-              </Button>
+              {grants.signButton ?? (
+                <Button type="button" onClick={() => setDrawer({ kind: 'grant' })}>
+                  {t.signNewGrant}
+                </Button>
+              )}
             </div>
           </header>
 
           <section className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="type-h3 text-ink">{t.autonomyHeading}</h2>
-              <p className="type-caption text-ink-muted">{t.autonomyDefaultNote}</p>
+              {grants.rows.length === 0 ? <p className="type-caption text-ink-muted">{t.autonomyDefaultNote}</p> : null}
             </div>
             <Stepper aria-label={t.autonomyStepperAria}>
-              {AUTONOMY_LEVELS.map((lvl) => (
+              {levels.map((lvl) => (
                 <StepperItem key={lvl.code} step={lvl.code} label={pickText(lvl.title, locale)} state={lvl.stepState} />
               ))}
             </Stepper>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {AUTONOMY_LEVELS.map((lvl) => (
+              {levels.map((lvl) => (
                 <div
                   key={lvl.code}
                   className={
@@ -518,17 +539,33 @@ export function OpsMarketingWorkbench({ locale, defaultTab = 'accounts' }: OpsMa
                   </tr>
                 </thead>
                 <tbody>
-                  <tr>
-                    <td colSpan={7} className="px-4 py-10 text-center type-body text-ink-muted">
-                      {t.grantsEmpty}
-                    </td>
-                  </tr>
+                  {grants.rows.length ? (
+                    grants.rows.map((grant) => (
+                      <tr key={grant.id} data-grant-status={grant.status} className="border-b border-line last:border-b-0">
+                        <td className="px-3 py-2 type-body text-ink">{grant.scopeText}</td>
+                        <td className="px-3 py-2 type-body text-ink-muted">{grant.channels.join(', ')}</td>
+                        <td className="px-3 py-2 type-body text-ink-muted">{grant.limits}</td>
+                        <td className="px-3 py-2 type-body text-ink-muted">{grant.signer}</td>
+                        <td className="px-3 py-2 type-body text-ink-muted">{grant.expires}</td>
+                        <td className="px-3 py-2 type-body text-ink">{grant.statusText}</td>
+                        <td className="px-3 py-2">{grant.action}</td>
+                      </tr>
+                    ))
+                  ) : (
+                    <tr>
+                      <td colSpan={7} className="px-4 py-10 text-center type-body text-ink-muted">
+                        {grants.error ?? t.grantsEmpty}
+                      </td>
+                    </tr>
+                  )}
                 </tbody>
               </table>
             </section>
           </section>
         </div>
       ) : null}
+
+      {grants.dialogs}
 
       <Sheet open={drawer.kind !== null} onOpenChange={(open) => !open && setDrawer({ kind: null })}>
         <SheetContent side="right" closeLabel={t.closeDrawer}>
@@ -540,7 +577,7 @@ export function OpsMarketingWorkbench({ locale, defaultTab = 'accounts' }: OpsMa
               </SheetHeader>
               {drawer.kind === 'stopAll' ? (
                 <div className="mt-2">
-                  <AutomationKillSwitchCard locale={locale} onPausedChange={setAutomationPaused} />
+                  <AutomationKillSwitchCard locale={locale} onPausedChange={setAutomationPaused} live={live} />
                 </div>
               ) : (
                 <div className="mt-2 space-y-3">
