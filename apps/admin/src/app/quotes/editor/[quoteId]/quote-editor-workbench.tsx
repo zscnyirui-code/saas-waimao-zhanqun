@@ -82,6 +82,11 @@ function sanitizeInternalQuotePath(targetQuoteId: string | null): string | null 
   return `/quotes/editor/${encodeURIComponent(cleaned)}`
 }
 
+/** 日期框给的是日期，接口要时刻：取当天末尾（UTC） */
+function toValidUntilIso(date: string): string | undefined {
+  return date ? `${date}T23:59:59.000Z` : undefined
+}
+
 const INITIAL_PDF_SLOT: PdfPreviewSlot = {
   state: 'idle',
   fileName: null,
@@ -115,7 +120,7 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
   const [version, setVersion] = useState<number>(() => initialNormalized?.version ?? 1)
   const [status, setStatus] = useState<QuoteLifecycleStatus>(() => initialNormalized?.status ?? 'DRAFT')
   const [currency, setCurrency] = useState<string>(() => initialNormalized?.currency ?? 'USD')
-  const [incoterm, setIncoterm] = useState<QuoteIncoterm>(() => initialNormalized?.incoterm ?? 'FOB')
+  const [incoterm, setIncoterm] = useState<QuoteIncoterm | ''>(() => initialNormalized?.incoterm ?? 'FOB')
   const [incotermPlace, setIncotermPlace] = useState<string>(() => initialNormalized?.incotermPlace ?? '')
   const [freightMinorText, setFreightMinorText] = useState<string>(() => initialNormalized?.freightMinorText ?? '0')
   const [discountMinorText, setDiscountMinorText] = useState<string>(() => initialNormalized?.discountMinorText ?? '0')
@@ -130,8 +135,10 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
   // 操作反馈状态
   const [savingDraft, setSavingDraft] = useState(false)
   const [saveFeedback, setSaveFeedback] = useState<'none' | 'saved' | 'failed'>('none')
-  const [submittingApproval, setSubmittingApproval] = useState(false)
-  const [approvalSubmitted, setApprovalSubmitted] = useState(false)
+  const [approvalRequested, setApprovalRequested] = useState(false)
+  const [updatedAtIso, setUpdatedAtIso] = useState<string | null>(() => initialNormalized?.updatedAtIso ?? null)
+  const [dirty, setDirty] = useState(false)
+  const [sendFailed, setSendFailed] = useState(false)
 
   // 发送确认弹窗状态
   const [sendDialogOpen, setSendDialogOpen] = useState(false)
@@ -155,6 +162,9 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
 
   const hydrateFromNormalized = useCallback((norm: NormalizedQuoteSnapshot) => {
     setSnapshotMeta(norm)
+    setUpdatedAtIso(norm.updatedAtIso)
+    setDirty(false)
+    setSendFailed(false)
     setVersion(norm.version)
     setStatus(norm.status)
     setCurrency(norm.currency)
@@ -313,12 +323,14 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
       taxPercentText: '0',
     }
     setLines((prev) => [...prev, nextItem])
+    setDirty(true)
     setSaveFeedback('none')
   }
 
   const handleRemoveLine = (lineId: string) => {
     if (isReadOnly) return
     setLines((prev) => prev.filter((item) => item.id !== lineId))
+    setDirty(true)
     setSaveFeedback('none')
   }
 
@@ -345,6 +357,19 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
     })
   }
 
+  // 真实接口的 409 只给错误码，回读一次拿服务端的版本与金额
+  const openConflict = async (response: Response) => {
+    let payload = ((await response.json().catch(() => ({}))) ?? {}) as Record<string, unknown>
+    if (snapshotMeta.storedQuote) {
+      const latest = await fetch(`/api/merchant/quotes/${encodeURIComponent(quoteId)}`, { mode: 'same-origin', cache: 'no-store' })
+      if (latest.ok) {
+        const { quote } = (await latest.json()) as { quote?: { version?: number; totalMinor?: string } }
+        payload = { currentVersion: quote?.version, serverGrandTotalMinor: quote?.totalMinor }
+      }
+    }
+    openConflictDialogFromPayload(payload)
+  }
+
   const handleSaveDraft = async () => {
     if (!permissions.canSaveDraft || savingDraft) return
     setSavingDraft(true)
@@ -356,27 +381,34 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({
           expectedVersion: version,
-          currency,
-          incoterm,
+          expectedUpdatedAt: updatedAtIso ?? undefined,
+          incoterm: incoterm || null,
           incotermPlace: incotermPlace.trim() || null,
-          freightMinor: totals.freightMinor.toString(),
-          discountMinor: totals.discountMinor.toString(),
           paymentTerms: paymentTerms.trim() || null,
           leadTime: leadTime.trim() || null,
-          validUntil: validUntilDate || null,
+          validUntil: toValidUntilIso(validUntilDate) ?? null,
           notes: notes.trim() || null,
-          lines: lines.map((line) => {
-            const parsedTax = parseTaxBpsInput(line.taxPercentText)
-            return {
-              id: line.id,
-              sku: line.sku.trim() || null,
-              description: line.description.trim() || 'Item',
-              quantity: line.quantity.trim() || '1',
+          lines: [
+            ...lines.map((line) => ({
+              kind: line.kind ?? 'ITEM',
+              productId: line.productId ?? null,
+              description: line.description.trim(),
+              quantity: line.quantity.trim(),
               unit: line.unit.trim() || 'pcs',
               unitPriceMinor: toMinorBigInt(line.unitPriceMinorText).toString(),
-              taxBps: parsedTax.ok ? parsedTax.bps : 0,
-            }
-          }),
+            })),
+            // 运费存成一条运费行
+            ...(totals.freightMinor > 0n
+              ? [
+                  {
+                    kind: 'SHIPPING',
+                    description: snapshotMeta.freightLabel ?? copy.summary.freight,
+                    quantity: '1',
+                    unitPriceMinor: totals.freightMinor.toString(),
+                  },
+                ]
+              : []),
+          ],
         }),
       })
 
@@ -386,8 +418,7 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
       }
 
       if (response.status === 409) {
-        const conflictPayload = ((await response.json().catch(() => ({}))) ?? {}) as Record<string, unknown>
-        openConflictDialogFromPayload(conflictPayload)
+        await openConflict(response)
         return
       }
 
@@ -396,7 +427,9 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
         return
       }
 
-      const data = ((await response.json().catch(() => ({}))) ?? {}) as { quote?: { version?: number; revision?: number } }
+      const data = ((await response.json().catch(() => ({}))) ?? {}) as { quote?: { version?: number; revision?: number; updatedAtIso?: string } }
+      setUpdatedAtIso(data.quote?.updatedAtIso ?? null)
+      setDirty(false)
       const nextVer = data.quote?.version ?? data.quote?.revision ?? version + 1
       setVersion(Number.isInteger(nextVer) && nextVer > 0 ? nextVer : version + 1)
       setSaveFeedback('saved')
@@ -430,37 +463,6 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
     }
   }
 
-  const handleSubmitApproval = async () => {
-    if (!permissions.canEdit || !permissions.requiresApproval || submittingApproval) return
-    setSubmittingApproval(true)
-    try {
-      const response = await fetch(`/api/merchant/quotes/${encodeURIComponent(quoteId)}/submit-approval`, {
-        method: 'POST',
-        mode: 'same-origin',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({
-          expectedVersion: version,
-          grandTotalMinor: totals.grandTotalMinor.toString(),
-        }),
-      })
-      if (response.status === 403) {
-        setForbidden403(true)
-        return
-      }
-      if (response.status === 409) {
-        const conflictPayload = ((await response.json().catch(() => ({}))) ?? {}) as Record<string, unknown>
-        openConflictDialogFromPayload(conflictPayload)
-        return
-      }
-      if (response.ok || response.status === 404 || response.status === 501) {
-        setStatus('PENDING_APPROVAL')
-        setApprovalSubmitted(true)
-      }
-    } finally {
-      setSubmittingApproval(false)
-    }
-  }
-
   const handleConfirmSend = async () => {
     if (!permissions.canSendDirectly || sendingQuote) return
     setSendingQuote(true)
@@ -472,7 +474,8 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({
           expectedVersion: version,
-          validUntil: validUntilDate || undefined,
+          expectedUpdatedAt: updatedAtIso ?? undefined,
+          validUntil: toValidUntilIso(validUntilDate),
           deliveryChannel,
         }),
       })
@@ -485,13 +488,12 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
 
       if (response.status === 409) {
         setSendDialogOpen(false)
-        const conflictPayload = ((await response.json().catch(() => ({}))) ?? {}) as Record<string, unknown>
-        openConflictDialogFromPayload(conflictPayload)
+        await openConflict(response)
         return
       }
 
       if (!response.ok) {
-        setSaveFeedback('failed')
+        setSendFailed(true)
         setSendDialogOpen(false)
         return
       }
@@ -499,18 +501,21 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
       const payload = ((await response.json().catch(() => ({}))) ?? {}) as {
         quote?: { version?: number; revision?: number; status?: string; shareUrl?: string | null }
         emailDispatched?: boolean
+        buyerViewUrl?: string
       }
       const nextVer = payload.quote?.version ?? payload.quote?.revision ?? version + 1
       setVersion(Number.isInteger(nextVer) && nextVer > 0 ? nextVer : version + 1)
       setStatus('SENT')
-      if (payload.quote?.shareUrl) {
-        setShareUrlDisplay(redactRawUuids(payload.quote.shareUrl, 'SHR'))
+      setSendFailed(false)
+      const shareUrl = sanitizeSafeHref(payload.buyerViewUrl ?? payload.quote?.shareUrl)
+      if (shareUrl) {
+        setShareUrlDisplay(shareUrl)
       }
       setSendDialogOpen(false)
       const dispatchedByEmail = snapshotMeta.emailConfigured && payload.emailDispatched !== false
       setDeliveryReceipt(dispatchedByEmail ? 'email-dispatched' : 'share-link-only')
     } catch {
-      setSaveFeedback('failed')
+      setSendFailed(true)
       setSendDialogOpen(false)
     } finally {
       setSendingQuote(false)
@@ -777,7 +782,10 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
           <p className="type-body text-ink-muted [overflow-wrap:anywhere] [text-wrap:pretty]">{copy.summary.shareLinkReceiptBody}</p>
           {shareUrlDisplay ? (
             <p className="type-caption font-mono text-ink [overflow-wrap:anywhere]">
-              {copy.summary.shareLinkLabel}: {shareUrlDisplay}
+              {copy.summary.shareLinkLabel}:{' '}
+              <a href={shareUrlDisplay} target="_blank" rel="noreferrer" data-share-link="" className="underline">
+                {shareUrlDisplay}
+              </a>
             </p>
           ) : null}
         </section>
@@ -843,6 +851,7 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
         <div className="min-w-0 space-y-6">
           <form
             aria-labelledby={`${baseId}-editor-form-title`}
+            onChange={() => setDirty(true)}
             onSubmit={(event) => {
               event.preventDefault()
               void handleSaveDraft()
@@ -865,7 +874,7 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
                     name="currency"
                     data-quote-field="currency"
                     value={currency}
-                    disabled={isReadOnly}
+                    disabled={isReadOnly || snapshotMeta.storedQuote}
                     aria-invalid="false"
                     onChange={(e) => {
                       setCurrency(e.target.value)
@@ -893,11 +902,12 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
                     disabled={isReadOnly}
                     aria-invalid="false"
                     onChange={(e) => {
-                      setIncoterm(e.target.value as QuoteIncoterm)
+                      setIncoterm(e.target.value as QuoteIncoterm | '')
                       setSaveFeedback('none')
                     }}
                     className="min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 text-sm text-ink disabled:opacity-55"
                   >
+                    {incoterm === '' ? <option value="">—</option> : null}
                     {QUOTE_INCOTERMS.map((term) => (
                       <option key={term} value={term}>
                         {term}
@@ -951,29 +961,31 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
                   />
                 </div>
 
-                <div className="min-w-0 space-y-1.5">
-                  <label htmlFor={`${baseId}-discount`} className="block text-sm font-medium text-ink">
-                    {copy.terms.discountMinorLabel}
-                  </label>
-                  <input
-                    id={`${baseId}-discount`}
-                    name="discountMinor"
-                    type="text"
-                    inputMode="numeric"
-                    autoCorrect="off"
-                    autoCapitalize="none"
-                    spellCheck={false}
-                    data-quote-field="discountMinor"
-                    value={discountMinorText}
-                    disabled={isReadOnly}
-                    aria-invalid="false"
-                    onChange={(e) => {
-                      setDiscountMinorText(e.target.value)
-                      setSaveFeedback('none')
-                    }}
-                    className="min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 font-mono text-sm text-ink disabled:opacity-55"
-                  />
-                </div>
+                {snapshotMeta.storedQuote ? null : (
+                  <div className="min-w-0 space-y-1.5">
+                    <label htmlFor={`${baseId}-discount`} className="block text-sm font-medium text-ink">
+                      {copy.terms.discountMinorLabel}
+                    </label>
+                    <input
+                      id={`${baseId}-discount`}
+                      name="discountMinor"
+                      type="text"
+                      inputMode="numeric"
+                      autoCorrect="off"
+                      autoCapitalize="none"
+                      spellCheck={false}
+                      data-quote-field="discountMinor"
+                      value={discountMinorText}
+                      disabled={isReadOnly}
+                      aria-invalid="false"
+                      onChange={(e) => {
+                        setDiscountMinorText(e.target.value)
+                        setSaveFeedback('none')
+                      }}
+                      className="min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 font-mono text-sm text-ink disabled:opacity-55"
+                    />
+                  </div>
+                )}
 
                 <div className="min-w-0 space-y-1.5">
                   <label htmlFor={`${baseId}-valid-until`} className="block text-sm font-medium text-ink">
@@ -1060,6 +1072,8 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
               </div>
             </section>
 
+            {snapshotMeta.storedQuote ? <p className="type-caption text-ink-muted [text-wrap:pretty]">{copy.terms.storedFieldsHint}</p> : null}
+
             {/* 报价行项目增删改区域 */}
             <section className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)] md:p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
@@ -1109,26 +1123,28 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
                         </legend>
 
                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
-                          <div className="min-w-0 space-y-1 lg:col-span-1">
-                            <label htmlFor={`${baseId}-sku-${index}`} className="block text-xs font-medium text-ink">
-                              {copy.lines.skuLabel}
-                            </label>
-                            <input
-                              id={`${baseId}-sku-${index}`}
-                              name={`line_${index}_sku`}
-                              type="text"
-                              autoCorrect="off"
-                              autoCapitalize="none"
-                              spellCheck={false}
-                              data-line-field="sku"
-                              value={line.sku}
-                              disabled={isReadOnly}
-                              aria-invalid="false"
-                              placeholder={copy.lines.skuPlaceholder}
-                              onChange={(e) => handleUpdateLine(line.id, 'sku', e.target.value)}
-                              className="min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 font-mono text-sm text-ink disabled:opacity-55"
-                            />
-                          </div>
+                          {snapshotMeta.storedQuote ? null : (
+                            <div className="min-w-0 space-y-1 lg:col-span-1">
+                              <label htmlFor={`${baseId}-sku-${index}`} className="block text-xs font-medium text-ink">
+                                {copy.lines.skuLabel}
+                              </label>
+                              <input
+                                id={`${baseId}-sku-${index}`}
+                                name={`line_${index}_sku`}
+                                type="text"
+                                autoCorrect="off"
+                                autoCapitalize="none"
+                                spellCheck={false}
+                                data-line-field="sku"
+                                value={line.sku}
+                                disabled={isReadOnly}
+                                aria-invalid="false"
+                                placeholder={copy.lines.skuPlaceholder}
+                                onChange={(e) => handleUpdateLine(line.id, 'sku', e.target.value)}
+                                className="min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 font-mono text-sm text-ink disabled:opacity-55"
+                              />
+                            </div>
+                          )}
 
                           <div className="min-w-0 space-y-1 sm:col-span-2 lg:col-span-2">
                             <label htmlFor={`${baseId}-desc-${index}`} className="block text-xs font-medium text-ink">
@@ -1193,27 +1209,29 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
                             />
                           </div>
 
-                          <div className="min-w-0 space-y-1 lg:col-span-1">
-                            <label htmlFor={`${baseId}-tax-${index}`} className="block text-xs font-medium text-ink">
-                              {copy.lines.taxPercentLabel}
-                            </label>
-                            <input
-                              id={`${baseId}-tax-${index}`}
-                              name={`line_${index}_taxPercent`}
-                              type="text"
-                              inputMode="decimal"
-                              autoCorrect="off"
-                              autoCapitalize="none"
-                              spellCheck={false}
-                              data-line-field="taxPercent"
-                              value={line.taxPercentText}
-                              disabled={isReadOnly}
-                              aria-invalid={lineInvalid ? 'true' : 'false'}
-                              aria-describedby={lineInvalid ? lineErrorId : undefined}
-                              onChange={(e) => handleUpdateLine(line.id, 'taxPercentText', e.target.value)}
-                              className="min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 font-mono text-sm text-ink disabled:opacity-55"
-                            />
-                          </div>
+                          {snapshotMeta.storedQuote ? null : (
+                            <div className="min-w-0 space-y-1 lg:col-span-1">
+                              <label htmlFor={`${baseId}-tax-${index}`} className="block text-xs font-medium text-ink">
+                                {copy.lines.taxPercentLabel}
+                              </label>
+                              <input
+                                id={`${baseId}-tax-${index}`}
+                                name={`line_${index}_taxPercent`}
+                                type="text"
+                                inputMode="decimal"
+                                autoCorrect="off"
+                                autoCapitalize="none"
+                                spellCheck={false}
+                                data-line-field="taxPercent"
+                                value={line.taxPercentText}
+                                disabled={isReadOnly}
+                                aria-invalid={lineInvalid ? 'true' : 'false'}
+                                aria-describedby={lineInvalid ? lineErrorId : undefined}
+                                onChange={(e) => handleUpdateLine(line.id, 'taxPercentText', e.target.value)}
+                                className="min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 font-mono text-sm text-ink disabled:opacity-55"
+                              />
+                            </div>
+                          )}
                         </div>
 
                         {lineInvalid ? (
@@ -1228,10 +1246,12 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
                               {copy.lines.lineSubtotalLabel}:{' '}
                               <strong className="font-mono text-ink">{formatMinorMoney(lineCalc?.subtotalMinor ?? 0n, currency, locale)}</strong>
                             </span>
-                            <span>
-                              {copy.lines.lineTaxLabel}:{' '}
-                              <strong className="font-mono text-ink">{formatMinorMoney(lineCalc?.taxMinor ?? 0n, currency, locale)}</strong>
-                            </span>
+                            {snapshotMeta.storedQuote ? null : (
+                              <span>
+                                {copy.lines.lineTaxLabel}:{' '}
+                                <strong className="font-mono text-ink">{formatMinorMoney(lineCalc?.taxMinor ?? 0n, currency, locale)}</strong>
+                              </span>
+                            )}
                             <span>
                               {copy.lines.lineTotalLabel}:{' '}
                               <strong className="font-mono text-ink">{formatMinorMoney(lineCalc?.totalMinor ?? 0n, currency, locale)}</strong>
@@ -1268,23 +1288,23 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
                 {savingDraft ? copy.summary.savingDraft : copy.summary.saveDraft}
               </Button>
 
-              {permissions.requiresApproval ? (
+              {permissions.requiresApproval && permissions.approvalReason !== 'ROLE_REQUIRES_APPROVAL' ? (
                 <Button
                   type="button"
                   variant="default"
                   data-quote-action="submit-approval"
-                  disabled={!permissions.canEdit || submittingApproval || totals.hasInvalidLines}
-                  onClick={() => void handleSubmitApproval()}
+                  disabled={!permissions.canEdit || totals.hasInvalidLines}
+                  onClick={() => setApprovalRequested(true)}
                   className="min-h-11"
                 >
-                  {submittingApproval ? copy.summary.submittingApproval : copy.summary.submitApproval}
+                  {copy.summary.submitApproval}
                 </Button>
               ) : (
                 <Button
                   type="button"
                   variant="default"
                   data-quote-action="open-send-confirm"
-                  disabled={!permissions.canSendDirectly || totals.hasInvalidLines}
+                  disabled={!permissions.canSendDirectly || totals.hasInvalidLines || lines.length === 0 || (snapshotMeta.storedQuote && dirty)}
                   onClick={() => setSendDialogOpen(true)}
                   className="min-h-11"
                 >
@@ -1293,6 +1313,16 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
               )}
             </div>
           </form>
+
+          {snapshotMeta.storedQuote && dirty && permissions.canSendDirectly ? (
+            <p className="type-caption text-ink-muted">{copy.summary.saveBeforeSend}</p>
+          ) : null}
+
+          {sendFailed ? (
+            <p role="alert" className="type-caption text-danger [overflow-wrap:anywhere]">
+              {copy.summary.sendFailedNotice}
+            </p>
+          ) : null}
 
           {saveFeedback === 'saved' ? (
             <p role="status" className="type-caption text-ok [overflow-wrap:anywhere]">
@@ -1304,9 +1334,9 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
             </p>
           ) : null}
 
-          {approvalSubmitted ? (
-            <p role="status" className="type-caption text-ok [overflow-wrap:anywhere]">
-              {copy.summary.approvalSubmittedNotice}
+          {approvalRequested ? (
+            <p role="alert" className="type-caption text-warn [overflow-wrap:anywhere]">
+              {copy.summary.approvalUnavailableNotice}
             </p>
           ) : null}
         </div>
@@ -1323,24 +1353,28 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
                   {formatMinorMoney(totals.itemsSubtotalMinor, currency, locale)}
                 </dd>
               </div>
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <dt className="text-ink-muted">{copy.summary.taxTotal}</dt>
-                <dd data-total-metric="taxTotal" className="font-mono font-medium text-ink">
-                  {formatMinorMoney(totals.taxTotalMinor, currency, locale)}
-                </dd>
-              </div>
+              {snapshotMeta.storedQuote ? null : (
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <dt className="text-ink-muted">{copy.summary.taxTotal}</dt>
+                  <dd data-total-metric="taxTotal" className="font-mono font-medium text-ink">
+                    {formatMinorMoney(totals.taxTotalMinor, currency, locale)}
+                  </dd>
+                </div>
+              )}
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <dt className="text-ink-muted">{copy.summary.freight}</dt>
                 <dd data-total-metric="freight" className="font-mono font-medium text-ink">
                   {formatMinorMoney(totals.freightMinor, currency, locale)}
                 </dd>
               </div>
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <dt className="text-ink-muted">{copy.summary.discount}</dt>
-                <dd data-total-metric="discount" className="font-mono font-medium text-ink">
-                  -{formatMinorMoney(totals.discountMinor, currency, locale)}
-                </dd>
-              </div>
+              {snapshotMeta.storedQuote ? null : (
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <dt className="text-ink-muted">{copy.summary.discount}</dt>
+                  <dd data-total-metric="discount" className="font-mono font-medium text-ink">
+                    -{formatMinorMoney(totals.discountMinor, currency, locale)}
+                  </dd>
+                </div>
+              )}
               <div className="flex flex-wrap items-baseline justify-between gap-2 border-t border-line pt-3">
                 <dt className="text-base font-semibold text-ink">{copy.summary.grandTotal}</dt>
                 <dd data-total-metric="grandTotal" className="font-mono text-lg font-semibold text-ink">

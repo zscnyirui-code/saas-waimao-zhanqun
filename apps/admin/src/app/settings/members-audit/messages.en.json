@@ -58,7 +58,8 @@
       "INVALID_ROLE": "Select a valid workspace role.",
       "READONLY_ACTOR": "Read-only accounts cannot invite new members.",
       "REQUEST_FAILED": "Failed to send invitation. Your draft email and role have been preserved for retry."
-    }
+    },
+    "inviteNotEmailed": "Invitation created, but email is not configured. Send this link yourself:"
   },
   "removeDialog": {
     "title": "Confirm Workspace Member Removal",
@@ -117,7 +118,8 @@
     "submitButton": "Submit Verification",
     "resubmitButton": "Update & Resubmit Verification",
     "submittingButton": "Submitting dossier...",
-    "submitFailedError": "Verification submission failed. Your multi-step draft has been preserved so you can retry immediately."
+    "submitFailedError": "Verification submission failed. Your multi-step draft has been preserved so you can retry immediately.",
+    "openPage": "Submit or check verification on the Verification page"
   },
   "audit": {
     "sectionTitle": "Compliance Audit Logs & Controlled Export",
@@ -175,7 +177,8 @@
       "receiptCountLabel": "Archived records",
       "downloadButton": "Download Audit Archive",
       "resetExportButton": "Start New Export",
-      "exportFailedError": "Audit archive generation failed. Your selected time range and preview count remain intact for retry."
+      "exportFailedError": "Audit archive generation failed. Your selected time range and preview count remain intact for retry.",
+      "needsTwoFactor": "Exporting needs two-factor authentication. Turn it on"
     },
     "exportDialog": {
       "title": "Verify Audit Log Export",
