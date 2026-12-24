@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "F5-DRAFT-AND-LEAD-REAL",
+      "title": "Reply suggestions use real product facts and converted leads keep company, contact and owner",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "F5",
+      "deps": [],
+      "accept": "Both marketing routes store a draft in the question's language citing active products and confirmed facts; converting stores buyer company, contact and assignee; inquiry detail returns contactId"
+    },
+    {
+      "op": "task_note",
+      "id": "F5-DRAFT-AND-LEAD-REAL",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "F5-DRAFT-AND-LEAD-REAL",
+      "title": "Reply suggestions use real product facts and converted leads keep company, contact and owner",
+      "summary": "Reply suggestions answer in the buyer's language with confirmed facts; converted leads keep company, contact and assignee"
+    }
+  ]
+}
