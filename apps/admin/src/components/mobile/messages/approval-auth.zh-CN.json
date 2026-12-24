@@ -93,7 +93,7 @@
     "confirmingAction": "正在确认…",
     "rejectAction": "标记驳回",
     "confirmedReceiptPrefix": "已确认事实参数：",
-    "rejectedReceipt": "已在当前复核队列标记驳回原因，该候选事实保持未确认草稿态（独立驳回状态写接口待接入）。",
+    "rejectedReceipt": "未找到这条草稿，没有保存任何内容，请刷新列表。",
     "conflictError": "该高风险或临期事实缺少已核验证据，无法直接确认，请前往桌面事实账本补齐证据。",
     "actionError": "事实确认未完成，请核对权限或网络连接后重试。",
     "rejectSheet": {
@@ -109,7 +109,8 @@
       "submitAction": "记录复核问题",
       "closeLabel": "关闭复核弹层",
       "cancelLabel": "取消"
-    }
+    },
+    "rejectedSavedReceipt": "已驳回：该草稿已移出待审队列，不会发布。"
   },
   "site": {
     "sectionTitle": "站点线上状态与快捷动作",

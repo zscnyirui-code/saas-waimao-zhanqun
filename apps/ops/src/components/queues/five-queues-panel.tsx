@@ -152,6 +152,9 @@ export function FiveQueuesPanel({
           )
       : []
 
+  // 队列里显示的是短单号；支持工单要用真实编号才打得开
+  const liveHrefs = new Map(Object.values(liveOverviewMetrics?.queueRows ?? {}).flatMap((rows) => rows.map((row) => [row.ticketLabel, row.href] as const)))
+
   const effectiveItems = hasExplicitItems ? items : derivedLiveTickets
   const effectiveConnected = hasExplicitItems || isLiveConnected
   const connectedQueues = hasExplicitItems
@@ -210,7 +213,7 @@ export function FiveQueuesPanel({
           cells: [
             <a
               key={`link-${item.ticketId}`}
-              href={`/tickets/${encodeURIComponent(item.ticketId)}?tenantId=${encodeURIComponent(item.tenantId)}`}
+              href={liveHrefs.get(item.ticketId) ?? `/tickets/${encodeURIComponent(item.ticketId)}?tenantId=${encodeURIComponent(item.tenantId)}`}
               className="ui-interactive inline-flex min-h-11 items-center font-medium text-brand underline-offset-2 hover:underline [overflow-wrap:anywhere]"
             >
               {item.ticketId}
