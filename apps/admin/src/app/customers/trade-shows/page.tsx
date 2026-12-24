@@ -6,9 +6,49 @@ import { requireSession } from '@/server/session'
 export const dynamic = 'force-dynamic'
 
 function formatSourceMethodLabel(method: string, isEn: boolean): string {
-  if (method === 'CARD_OCR') return isEn ? 'Batch Card Scan' : '名片批量识别'
+  if (method === 'CARD_OCR') return isEn ? 'Photo Card Scan' : '名片拍照识别'
   if (method === 'BOOTH_QR') return isEn ? 'Booth QR Check-In' : '展位二维码签到'
-  return isEn ? 'Manual Intake' : '人工补录'
+  return isEn ? 'Manual / File Intake' : '人工或文件导入'
+}
+
+function describeTradeShowNotice(
+  notice: string | null,
+  errorCode: string | null,
+  isEn: boolean,
+): { readonly tone: 'info' | 'warn'; readonly text: string } | null {
+  if (notice === 'publish_gate_blocked') {
+    return {
+      tone: 'warn',
+      text: isEn
+        ? 'Exhibition block and booth check-in page drafts were saved, but live storefront publishing is currently blocked by site pre-publish gates (complete company facts & site setup, then click Sync Show Block & Booth Page).'
+        : '展会区块与专属展位签到页草稿已保存，但站点尚未通过上线前发布门禁（完成企业事实确认与站点初始化后点击“同步并发布至线上站点”即可生效）。',
+    }
+  }
+  if (notice === 'vision_key_missing') {
+    return {
+      tone: 'warn',
+      text: isEn
+        ? 'Business-card image recognition key not configured yet — please enter contacts manually below or upload vCard (.vcf) / CSV.'
+        : '名片图像识别密钥尚未配置，请先手工录入或上传 vCard (.vcf) / CSV。',
+    }
+  }
+  if (notice === 'vision_timeout' || notice === 'vision_failed') {
+    return {
+      tone: 'warn',
+      text: isEn
+        ? 'Business-card image recognition service timed out or returned an upstream error. No unverified records were saved; please retry or use manual / vCard / CSV intake.'
+        : '名片图像识别服务超时或上游返回异常，系统未写入任何未核验记录；请稍后重试或改用手工 / vCard / CSV 录入。',
+    }
+  }
+  if (errorCode) {
+    return {
+      tone: 'warn',
+      text: isEn
+        ? `Request could not be completed (${errorCode}). Please verify dates, email addresses, and required fields.`
+        : `操作未通过校验（${errorCode}），请核对展期日期、邮箱格式及必填项。`,
+    }
+  }
+  return null
 }
 
 export default async function TradeShowsPage(props?: { readonly searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
@@ -23,34 +63,50 @@ export default async function TradeShowsPage(props?: { readonly searchParams?: P
   const batchImported = typeof resolvedParams?.batchImported === 'string' ? Number(resolvedParams.batchImported) : null
   const batchDuplicates = typeof resolvedParams?.batchDuplicates === 'string' ? Number(resolvedParams.batchDuplicates) : 0
   const batchRejected = typeof resolvedParams?.batchRejected === 'string' ? Number(resolvedParams.batchRejected) : 0
+  const noticeParam = typeof resolvedParams?.notice === 'string' ? resolvedParams.notice : null
+  const errorParam = typeof resolvedParams?.error === 'string' ? resolvedParams.error : null
+  const banner = describeTradeShowNotice(noticeParam, errorParam, isEn)
 
   return (
     <AppShell current="/customers" title={isEn ? 'Trade Shows & Booth Lead Capture' : '展会线下获客与名片归因'}>
       <div className="space-y-6">
         <header>
           <p className="text-xs font-medium text-brand">
-            {isEn ? 'Offline Exhibitions · Site Block Sync · Booth QR & Post-Show Follow-Ups' : '展会站点区块同步、展位专属二维码统计、名片批量识别与会后跟进'}
+            {isEn
+              ? 'Offline Exhibitions · Live Site Block Sync · Booth QR & Post-Show Follow-Ups'
+              : '展会站点区块同步发布、展位专属二维码统计、名片批量识别与会后跟进'}
           </p>
           <h1 className="mt-1 text-2xl font-semibold text-ink">{isEn ? 'Trade Shows & Booth Lead Attribution' : '展会与线下获客工作台'}</h1>
           <p className="mt-1 text-sm text-ink-muted">
             {isEn
-              ? 'Register exhibitions with exact dates & booth numbers, sync schedule blocks and dedicated booth QR landing pages to your site, batch-recognize business cards tagged by show, and track post-show follow-up reminders.'
-              : '登记展会名称、展期与展位号并同步至站点展会区块与专属签到落地页（独立统计展位访问与询盘），支持按展会批量识别名片入线索并生成会后跟进提醒清单。'}
+              ? 'Register exhibitions with exact dates & booth numbers, publish schedule blocks and dedicated booth QR landing pages to your storefront, batch-recognize business cards tagged by show, and track post-show follow-up reminders.'
+              : '登记展会名称、展期与展位号并同步发布至站点展会区块与专属签到落地页（独立统计展位访问与询盘），支持按展会批量识别名片入客户库并生成会后跟进提醒清单。'}
           </p>
         </header>
+
+        {banner ? (
+          <div
+            role={banner.tone === 'warn' ? 'alert' : 'status'}
+            className={`rounded-[var(--radius-control)] border border-line px-4 py-3 text-sm ${
+              banner.tone === 'warn' ? 'bg-warn-soft text-warn' : 'bg-brand-soft text-ink'
+            }`}
+          >
+            {banner.text}
+          </div>
+        ) : null}
 
         {batchImported !== null && Number.isFinite(batchImported) ? (
           <div role="status" className="rounded-[var(--radius-control)] border border-line bg-brand-soft px-4 py-3 text-sm text-ink">
             {isEn
-              ? `Batch card recognition finished: ${batchImported} card(s) imported into RFQ Inbox, ${batchDuplicates} duplicate(s) skipped, ${batchRejected} invalid/no-email item(s) rejected.`
-              : `名片批量识别完成：新入库并同步询盘 ${batchImported} 张，幂等跳过重复 ${batchDuplicates} 张，拒绝无邮箱/无效项 ${batchRejected} 项。`}
+              ? `Batch card recognition finished: ${batchImported} card(s) imported into CRM & RFQ Inbox, ${batchDuplicates} duplicate(s) skipped, ${batchRejected} invalid/no-email item(s) rejected.`
+              : `名片批量识别完成：新入库并同步客户与询盘 ${batchImported} 张，幂等跳过重复 ${batchDuplicates} 张，拒绝无邮箱/无效项 ${batchRejected} 项。`}
           </div>
         ) : null}
 
         <div className="grid gap-6 lg:grid-cols-2">
           <section className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
             <h2 className="text-base font-semibold text-ink">
-              {isEn ? 'Register Exhibition & Sync Site Block (D6-01 / D6-02)' : '新建参展活动并同步站点展会区块（D6-01 / D6-02）'}
+              {isEn ? 'Register Exhibition & Sync Site Block (D6-01 / D6-02)' : '新建参展活动并同步发布站点展会区块（D6-01 / D6-02）'}
             </h2>
             <form method="POST" action="/api/r3r4/d6-f7" className="mt-4 space-y-3">
               <input type="hidden" name="action" value="create_show" />
@@ -121,7 +177,7 @@ export default async function TradeShowsPage(props?: { readonly searchParams?: P
                 type="submit"
                 className="ui-interactive inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong"
               >
-                {isEn ? 'Create Show, Sync Site Block & Generate Booth QR' : '创建展会、同步站点展会区块并生成专属展位二维码'}
+                {isEn ? 'Create Show, Publish Site Block & Generate Booth QR' : '创建展会、同步发布站点区块并生成专属展位二维码'}
               </button>
             </form>
 
@@ -148,8 +204,20 @@ export default async function TradeShowsPage(props?: { readonly searchParams?: P
                           <span className="rounded-full bg-canvas px-2.5 py-0.5 text-xs text-ink-muted">
                             {s.leadsCount} {isEn ? 'card leads' : '条名片'} · {s.currency} {(s.boothCostMinor / 100).toFixed(0)}
                           </span>
-                          <span className="rounded-full bg-canvas px-2.5 py-0.5 text-xs text-ink-muted">
-                            {s.syncedToSiteAt ? (isEn ? 'Synced to Site' : '已同步至站点区块与落地页') : isEn ? 'Pending Site Sync' : '待同步站点'}
+                          <span
+                            className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${s.syncedToSiteAt ? 'bg-ok-soft text-ok' : 'bg-canvas text-ink-muted'}`}
+                          >
+                            {s.syncedToSiteAt
+                              ? isEn
+                                ? 'Synced & Published Live'
+                                : '已同步并发布上线'
+                              : s.boothPageId
+                                ? isEn
+                                  ? 'Draft Saved · Pending Site Publish Gate'
+                                  : '草稿已存 · 待通过站点发布门禁'
+                                : isEn
+                                  ? 'Pending Site Sync'
+                                  : '待同步站点'}
                           </span>
                         </div>
                       </div>
@@ -186,7 +254,7 @@ export default async function TradeShowsPage(props?: { readonly searchParams?: P
                           type="submit"
                           className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-hover"
                         >
-                          {isEn ? 'Sync Show Block & Booth Page' : '同步/刷新站点展会区块与落地页'}
+                          {isEn ? 'Sync Show Block & Booth Page' : '同步并发布站点展会区块与落地页'}
                         </button>
                       </form>
 
@@ -214,6 +282,13 @@ export default async function TradeShowsPage(props?: { readonly searchParams?: P
               <h2 className="text-base font-semibold text-ink">
                 {isEn ? 'Batch Business Card Recognition (D6-03)' : '名片批量识别入库（拍照/vCard/CSV，自动标注展会，D6-03）'}
               </h2>
+              {!data.visionConfigured ? (
+                <p className="mt-2 rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-xs text-ink-muted">
+                  {isEn
+                    ? 'Business-card image recognition key not configured yet — vCard (.vcf), CSV, and manual entry work now; photo uploads activate once Google Vision is configured.'
+                    : '名片图像识别密钥尚未配置，当前可直接上传 vCard (.vcf) / CSV 或手工录入；配置 Google Vision 密钥后即可批量拍照识别。'}
+                </p>
+              ) : null}
               {data.shows.length > 0 ? (
                 <form method="POST" action="/api/r3r4/d6-f7" encType="multipart/form-data" className="mt-4 space-y-3">
                   <input type="hidden" name="action" value="batch_scan_cards" />
@@ -298,12 +373,14 @@ export default async function TradeShowsPage(props?: { readonly searchParams?: P
                     <input
                       name="buyerName"
                       required
+                      autoComplete="name"
                       placeholder={isEn ? 'Buyer full name' : '买家姓名'}
                       className="block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
                     />
                     <input
                       name="buyerCompany"
                       required
+                      autoComplete="organization"
                       placeholder={isEn ? 'Company name' : '买家公司名称'}
                       className="block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
                     />
@@ -312,6 +389,10 @@ export default async function TradeShowsPage(props?: { readonly searchParams?: P
                     name="buyerEmail"
                     type="email"
                     required
+                    autoComplete="email"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
                     placeholder="buyer@company.example"
                     className="block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
                   />
@@ -326,6 +407,9 @@ export default async function TradeShowsPage(props?: { readonly searchParams?: P
                     <input
                       name="buyerCountry"
                       maxLength={2}
+                      autoCapitalize="characters"
+                      autoCorrect="off"
+                      spellCheck={false}
                       placeholder={isEn ? 'Buyer ISO-2 (optional)' : '买家国别 ISO-2（未核实留空）'}
                       className="block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm uppercase text-ink"
                     />
