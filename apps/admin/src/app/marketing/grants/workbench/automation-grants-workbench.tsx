@@ -6,7 +6,7 @@ import { Icon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { SkeletonCard, SkeletonTable } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
-import { GrantRevokeStepUpDialog, GrantSignOrRenewDialog, WorkflowRejectDialog } from './automation-grants-dialogs'
+import { FaqGrantSignDialog, GrantRevokeStepUpDialog, GrantSignOrRenewDialog, WorkflowRejectDialog } from './automation-grants-dialogs'
 import {
   AUTOMATION_GRANTS_API_ENDPOINTS,
   AUTONOMY_UPGRADE_THRESHOLDS,
@@ -137,6 +137,7 @@ export function AutomationGrantsWorkbench({
   const [rejectTargetApproval, setRejectTargetApproval] = useState<NormalizedWorkflowApprovalItem | null>(null)
   const [rejectBusy, setRejectBusy] = useState(false)
   const [rejectServerError, setRejectServerError] = useState<string | null>(null)
+  const [faqSignOpen, setFaqSignOpen] = useState(false)
 
   const announce = useCallback((text: string) => {
     setLiveAnnouncement(redactRawUuids(text, 'REF'))
@@ -359,6 +360,8 @@ export function AutomationGrantsWorkbench({
       setRevokeFailedAttempts(0)
       setRevokeTargetGrant(null)
       recordReceipt('revoked', payload.receiptId, targetShortRef)
+      // Revoking the FAQ authorization makes it signable again
+      if (revokeTargetGrant.capsNote) void loadWorkspaceData(scopeKey)
     } catch {
       setRevokeServerError(copy.dialogs.revoke.errors.serverError)
     } finally {
@@ -524,6 +527,7 @@ export function AutomationGrantsWorkbench({
 
   const isReadOnly = grantsSnap.state === 'forbidden' || workflowsSnap.state === 'forbidden' || grantsSnap.access.isReadOnly
   const canManageGrants = !isReadOnly && grantsSnap.access.canManageGrants
+  const canSign = canManageGrants && grantsSnap.signingAvailable
   const canApproveWorkflows = !isReadOnly && grantsSnap.access.canApproveWorkflows
   const { autonomy, grants, firstReplyPolicy } = grantsSnap
   const { runs, approvals } = workflowsSnap
@@ -536,7 +540,7 @@ export function AutomationGrantsWorkbench({
   const formatGrantCountdown = (grant: NormalizedStandingGrant): string => {
     if (grant.status === 'revoked') return copy.grantsSection.countdown.revoked
     if (grant.status === 'expired') return copy.grantsSection.countdown.expired
-    if (grant.remainingDays === null) return copy.grantsSection.countdown.unknown
+    if (grant.remainingDays === null) return grant.capsNote ? copy.grantsSection.countdown.untilRevoked : copy.grantsSection.countdown.unknown
     if (grant.status === 'expiring_soon') {
       return applyTemplate(copy.grantsSection.countdown.expiringSoonDays, { days: Math.max(0, grant.remainingDays) })
     }
@@ -701,7 +705,7 @@ export function AutomationGrantsWorkbench({
               </p>
             </div>
 
-            {canManageGrants && autonomy.recommendedTier !== null ? (
+            {canSign && autonomy.recommendedTier !== null ? (
               <Button
                 type="button"
                 variant={autonomy.eligible ? 'default' : 'outline'}
@@ -780,7 +784,7 @@ export function AutomationGrantsWorkbench({
             </h2>
             <p className="type-body text-ink-muted [overflow-wrap:anywhere]">{copy.grantsSection.subtitle}</p>
           </div>
-          {canManageGrants ? (
+          {canSign ? (
             <Button
               type="button"
               variant="default"
@@ -791,7 +795,21 @@ export function AutomationGrantsWorkbench({
               {copy.grantsSection.signNewCta}
             </Button>
           ) : null}
+          {canManageGrants && grantsSnap.faqSignable ? (
+            <Button type="button" data-action="open-sign-faq" onClick={() => setFaqSignOpen(true)} className="ui-press-primary min-h-11">
+              {copy.faqSign.open}
+            </Button>
+          ) : null}
         </div>
+
+        {canManageGrants && !canSign ? (
+          <p data-signing-unavailable="" className="type-body text-ink-muted [overflow-wrap:anywhere]">
+            {copy.grantsSection.signElsewhere}{' '}
+            <a href="/marketing/interactions" className="inline-flex min-h-11 items-center font-medium text-ink underline">
+              {copy.grantsSection.signElsewhereLink}
+            </a>
+          </p>
+        ) : null}
 
         {grants.length === 0 ? (
           <div data-empty-state="grants" className="rounded-[var(--radius-card)] border border-line bg-surface p-8 text-center shadow-[var(--shadow-card)]">
@@ -853,13 +871,19 @@ export function AutomationGrantsWorkbench({
                           </div>
                         </td>
                         <td className="px-4 py-3.5 text-xs text-ink [overflow-wrap:anywhere]">
-                          <p className="font-medium">{applyTemplate(copy.grantsSection.limitsFormat.dailyCap, { count: grant.dailyLimit })}</p>
-                          <p className="mt-0.5 text-ink-muted">
-                            {applyTemplate(copy.grantsSection.limitsFormat.monthlyBudget, {
-                              budget: formatUsdAmount(grant.monthlyBudgetUsd, locale),
-                              used: formatUsdAmount(grant.usedBudgetUsd, locale),
-                            })}
-                          </p>
+                          {grant.capsNote ? (
+                            <p className="font-medium">{grant.capsNote}</p>
+                          ) : (
+                            <>
+                              <p className="font-medium">{applyTemplate(copy.grantsSection.limitsFormat.dailyCap, { count: grant.dailyLimit })}</p>
+                              <p className="mt-0.5 text-ink-muted">
+                                {applyTemplate(copy.grantsSection.limitsFormat.monthlyBudget, {
+                                  budget: formatUsdAmount(grant.monthlyBudgetUsd, locale),
+                                  used: formatUsdAmount(grant.usedBudgetUsd, locale),
+                                })}
+                              </p>
+                            </>
+                          )}
                         </td>
                         <td className="px-4 py-3.5 text-xs [overflow-wrap:anywhere]">
                           <p className="font-medium text-ink">{formatGrantCountdown(grant)}</p>
@@ -880,7 +904,7 @@ export function AutomationGrantsWorkbench({
                         {canManageGrants ? (
                           <td className="px-4 py-3.5 text-right">
                             <div className="flex flex-wrap items-center justify-end gap-2">
-                              {grant.status !== 'revoked' ? (
+                              {canSign && grant.status !== 'revoked' ? (
                                 <Button
                                   type="button"
                                   variant="outline"
@@ -948,11 +972,11 @@ export function AutomationGrantsWorkbench({
 
                     <div className="space-y-1 text-xs text-ink-muted [overflow-wrap:anywhere]">
                       <p className="font-medium text-ink">
-                        {applyTemplate(copy.grantsSection.limitsFormat.dailyCap, { count: grant.dailyLimit })} ·{' '}
-                        {applyTemplate(copy.grantsSection.limitsFormat.monthlyBudget, {
-                          budget: formatUsdAmount(grant.monthlyBudgetUsd, locale),
-                          used: formatUsdAmount(grant.usedBudgetUsd, locale),
-                        })}
+                        {grant.capsNote ??
+                          `${applyTemplate(copy.grantsSection.limitsFormat.dailyCap, { count: grant.dailyLimit })} · ${applyTemplate(
+                            copy.grantsSection.limitsFormat.monthlyBudget,
+                            { budget: formatUsdAmount(grant.monthlyBudgetUsd, locale), used: formatUsdAmount(grant.usedBudgetUsd, locale) },
+                          )}`}
                       </p>
                       <p>
                         {formatGrantCountdown(grant)}
@@ -965,7 +989,7 @@ export function AutomationGrantsWorkbench({
 
                     {canManageGrants ? (
                       <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
-                        {grant.status !== 'revoked' ? (
+                        {canSign && grant.status !== 'revoked' ? (
                           <Button
                             type="button"
                             variant="outline"
@@ -1325,6 +1349,18 @@ export function AutomationGrantsWorkbench({
         onSubmitValidated={handleSubmitSignOrRenew}
       />
 
+      {faqSignOpen ? (
+        <FaqGrantSignDialog
+          copy={copy.faqSign}
+          codeRequired={grantsSnap.stepUpRequired}
+          onClose={() => setFaqSignOpen(false)}
+          onSigned={() => {
+            setFaqSignOpen(false)
+            void loadWorkspaceData(scopeKey)
+          }}
+        />
+      ) : null}
+
       <GrantRevokeStepUpDialog
         open={Boolean(revokeTargetGrant)}
         grant={revokeTargetGrant}
@@ -1332,6 +1368,7 @@ export function AutomationGrantsWorkbench({
         copy={copy}
         busy={revokeBusy}
         locked={revokeLocked}
+        codeRequired={grantsSnap.stepUpRequired}
         serverError={revokeServerError}
         viewportMode={viewportMode}
         onClose={() => {

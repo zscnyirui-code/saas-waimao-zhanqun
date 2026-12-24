@@ -5,7 +5,7 @@
 import { OPEN_SITE_LOCALES, RTL_LOCALES, SITE_LOCALES, type SiteLocale } from '@platform/core'
 import { z } from 'zod'
 
-export const MAX_IMPORT_FILE_BYTES = 200 * 1024 * 1024
+export const MAX_IMPORT_FILE_BYTES = 7 * 1024 * 1024
 
 export const ONBOARDING_CHECKPOINTS = [
   'INDUSTRY',

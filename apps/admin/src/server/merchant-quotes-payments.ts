@@ -54,7 +54,11 @@ export const createQuoteDraftSchema = z.strictObject({
   lines: z.array(quoteLineInputSchema).min(1).max(50),
 })
 
+// 编辑器带上它读到的版本；不一致就是别人改过了
+const expectedQuoteState = { expectedVersion: z.number().int().min(1).optional(), expectedUpdatedAt: z.string().datetime().optional() }
+
 export const updateQuoteDraftSchema = z.strictObject({
+  ...expectedQuoteState,
   incoterm: z.enum(INCOTERMS).nullable().optional(),
   incotermPlace: z.string().trim().min(1).max(200).nullable().optional(),
   paymentTerms: z.string().trim().min(1).max(2000).nullable().optional(),
@@ -65,6 +69,9 @@ export const updateQuoteDraftSchema = z.strictObject({
 })
 
 export const sendQuoteBodySchema = z.strictObject({
+  ...expectedQuoteState,
+  // 只有买家链接这一种交付方式
+  deliveryChannel: z.enum(['SHARE_LINK_ONLY', 'EMAIL_AND_PORTAL']).optional(),
   validUntil: z.string().datetime().optional(),
 })
 
@@ -428,8 +435,9 @@ export async function updateMerchantQuoteDraft(
       lead_time: string | null
       valid_until: Date | null
       notes: string | null
+      updated_at: Date
     }>(
-      `SELECT id, status, incoterm, incoterm_place, payment_terms, lead_time, valid_until, notes
+      `SELECT id, status, incoterm, incoterm_place, payment_terms, lead_time, valid_until, notes, updated_at
          FROM quote
         WHERE tenant_id = app_tenant_id() AND id = $1::uuid
         FOR UPDATE`,
@@ -438,6 +446,9 @@ export async function updateMerchantQuoteDraft(
     const cur = curRes.rows[0]
     if (!cur) throw new AppError('not_found', 'quote not found')
     if (cur.status !== 'DRAFT') throw new AppError('conflict', 'only DRAFT quotes can be modified directly')
+    if (input.expectedUpdatedAt && input.expectedUpdatedAt !== cur.updated_at.toISOString()) {
+      throw new AppError('conflict', 'quote was changed by someone else')
+    }
 
     const nextIncoterm = input.incoterm !== undefined ? input.incoterm : cur.incoterm
     const nextIncotermPlace = input.incotermPlace !== undefined ? input.incotermPlace : cur.incoterm_place
@@ -514,10 +525,11 @@ export async function approveAndSendMerchantQuote(
         lead_time: string | null
         valid_until: Date | null
         terms: string | null
+        updated_at: Date
         legal_name: string
         tenant_slug: string
       }>(
-        `SELECT q.id, q.status, q.kind, q.locale, q.currency, q.incoterm, q.incoterm_place, q.payment_terms, q.lead_time, q.valid_until, q.terms,
+        `SELECT q.id, q.status, q.kind, q.locale, q.currency, q.incoterm, q.incoterm_place, q.payment_terms, q.lead_time, q.valid_until, q.terms, q.updated_at,
               t.legal_name, t.slug AS tenant_slug
          FROM quote q
          JOIN tenant t ON t.id = q.tenant_id
@@ -528,6 +540,9 @@ export async function approveAndSendMerchantQuote(
       const cur = qRes.rows[0]
       if (!cur) throw new AppError('not_found', 'quote not found')
       if (cur.status !== 'DRAFT') throw new AppError('conflict', 'only DRAFT quotes can be issued')
+      if (input?.expectedUpdatedAt && input.expectedUpdatedAt !== cur.updated_at.toISOString()) {
+        throw new AppError('conflict', 'quote was changed by someone else')
+      }
 
       const linesRes = await tx.query<{
         position: number

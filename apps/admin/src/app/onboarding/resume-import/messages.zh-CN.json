@@ -55,6 +55,8 @@
     "badge": "w3 · L04 · RM33–RM41 · 资料导入与异常恢复",
     "heading": "提交自有资料来源与解析失败恢复",
     "description": "支持本地文件、旧独立站公开网址、阿里国际站 / 亚马逊店铺链接与社媒官方导出包。所有抽取结果先进入待确认候选事实，未经人工确认绝不对外发布。",
+    "readingNotice": "这里添加的资料会保存到本工作区，添加即声明它是贵公司自有内容。系统目前还不能自动读取资料，不会据此生成任何事实。",
+    "readingNoticeLink": "手工录入事实",
     "rm33Legend": "RM33 · 选择要导入的自有版权内容范围",
     "rm33Help": "仅限导入贵司享有合法版权或授权的产品画册、检测证书、自有旧站及自有店铺资料；相同文件或同一标准化网址重复提交时自动幂等去重。",
     "scopeItems": {
@@ -73,22 +75,22 @@
     "fileForm": {
       "label": "选择本地产品文档或标准产品表格",
       "dropTitle": "点击选择本地文件（PDF / Excel / CSV / Word / 实拍图）",
-      "dropHint": "单个文件上限 200MB；同一文件名与字节大小的重复提交将自动跳过。",
+      "dropHint": "单个文件上限 7MB；同一文件名与字节大小的重复提交将自动跳过。",
       "emptyFileError": "所选文件为空（0 字节），请选择有效文件后重新上传。",
-      "oversizeError": "单个文件不能超过 200MB，请拆分文件或压缩后重试。"
+      "oversizeError": "单个文件不能超过 7MB，请拆分文件或压缩后重试。"
     },
     "websiteForm": {
       "label": "旧独立站公开页面网址",
       "hint": "请输入以 https:// 或 http:// 开头的公开网址；系统会自动去除追踪参数与尾斜杠去重。",
       "placeholder": "https://legacy-factory.example.com/products",
-      "submit": "加入旧站抓取队列",
+      "submit": "保存旧站网址",
       "invalidUrlError": "请输入以 https:// 或 http:// 开头的合法公开网址。"
     },
     "marketplaceForm": {
       "label": "自有阿里国际站或亚马逊商品 / 店铺公开链接",
       "hint": "仅支持本店自有店铺或商品公开链接；如遇平台反爬限制可随时切换为标准产品表上传。",
       "placeholder": "https://yourstore.en.alibaba.com/productgrouplist",
-      "submit": "加入店铺导入队列",
+      "submit": "保存店铺链接",
       "invalidUrlError": "请输入以 https:// 或 http:// 开头的合法阿里国际站或亚马逊链接。",
       "platformAlibaba": "识别平台：阿里国际站",
       "platformAmazon": "识别平台：亚马逊",
@@ -97,7 +99,7 @@
     "socialForm": {
       "label": "上传社媒官方导出压缩包",
       "dropTitle": "点击选择社媒官方导出包（ZIP / JSON / CSV）",
-      "dropHint": "无需保持实时 OAuth 连接，直接解析自有帖子文案与产品说明进入候选事实区。"
+      "dropHint": "保存官方导出归档包（不超过 7MB），无需保持账号实时连接。"
     },
     "endpointUnwiredNotice": "提示：服务端资料导入持久化接口（/api/onboarding/sources）尚未接通；当前提交仅在本地会话排队展示，尚未写入数据库。",
     "dedupeSkippedPrefix": "已跳过重复来源（幂等去重，未重复创建任务）：已存在条目",

@@ -58,14 +58,16 @@ export interface StandingGrantSummaryItem {
   readonly status: 'ACTIVE' | 'EXPIRING_SOON' | 'PAUSED'
 }
 
+/** null: not known, so nothing is shown */
 export interface AutonomySummary {
-  readonly currentLevel: AutonomyLevel
+  readonly currentLevel: AutonomyLevel | null
   readonly recommendedLevel: AutonomyLevel | null
+  readonly recommendationAvailable: boolean
   readonly firstReplyUndoWindowMinutes: number
   readonly metrics: {
-    readonly consecutivePassCount: number
-    readonly zeroBlockDays: number
-    readonly avgReviewMinutes: number
+    readonly consecutivePassCount: number | null
+    readonly zeroBlockDays: number | null
+    readonly avgReviewMinutes: number | null
   }
 }
 
@@ -298,7 +300,7 @@ export function parseApprovalsWorkspacePayload(input: { readonly workflowsPayloa
   const usedGrantRefs = new Set<string>()
   const grants: StandingGrantSummaryItem[] = []
   rawGrants.forEach((entry, idx) => {
-    if (!isRecord(entry)) return
+    if (!isRecord(entry) || entry.status === 'revoked' || entry.status === 'expired') return
     const rawId = typeof entry.id === 'string' && entry.id.trim() ? entry.id.trim() : `grt_${idx + 1}`
     const refCode = allocateUniqueRefCode(rawId, 'GRT', usedGrantRefs, idx)
     grants.push({
@@ -313,7 +315,8 @@ export function parseApprovalsWorkspacePayload(input: { readonly workflowsPayloa
 
   const rawAutonomy = isRecord(grObj.autonomy) ? grObj.autonomy : isRecord(wfObj.autonomy) ? wfObj.autonomy : {}
   const rawMetrics = isRecord(rawAutonomy.metrics) ? rawAutonomy.metrics : {}
-  const currentLevel = normalizeAutonomyLevel(rawAutonomy.currentLevel, 'L1')
+  const currentLevel = rawAutonomy.currentLevel === undefined ? null : normalizeAutonomyLevel(rawAutonomy.currentLevel, 'L1')
+  const metric = (raw: unknown) => (typeof raw === 'number' ? safeNonNegativeInt(raw, 0) : null)
   const recommendedLevel =
     rawAutonomy.recommendedLevel === null
       ? null
@@ -329,11 +332,12 @@ export function parseApprovalsWorkspacePayload(input: { readonly workflowsPayloa
       autonomy: {
         currentLevel,
         recommendedLevel,
-        firstReplyUndoWindowMinutes: safeNonNegativeInt(rawAutonomy.firstReplyUndoWindowMinutes, 15),
+        recommendationAvailable: rawAutonomy.recommendationAvailable !== false,
+        firstReplyUndoWindowMinutes: safeNonNegativeInt(rawAutonomy.firstReplyUndoWindowMinutes, 0),
         metrics: {
-          consecutivePassCount: safeNonNegativeInt(rawMetrics.consecutivePassCount, 0),
-          zeroBlockDays: safeNonNegativeInt(rawMetrics.zeroBlockDays, 0),
-          avgReviewMinutes: safeNonNegativeInt(rawMetrics.avgReviewMinutes, 0),
+          consecutivePassCount: metric(rawMetrics.consecutivePassCount),
+          zeroBlockDays: metric(rawMetrics.zeroBlockDays),
+          avgReviewMinutes: metric(rawMetrics.avgReviewMinutes),
         },
       },
     },

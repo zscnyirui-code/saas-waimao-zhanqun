@@ -350,6 +350,7 @@ export async function loadF6ContentHubWorkspace(session: AdminSession): Promise<
         factsByArticle.set(row.article_id, list)
       }
 
+      const articleLocales = new Map(res.rows.map((r) => [String(r.id), String(r.locale)]))
       const kbByArticle = new Map<string, CitedArticleKbItem[]>()
       for (const row of citedKbRes.rows) {
         const list = kbByArticle.get(row.article_id) ?? []
@@ -360,7 +361,7 @@ export async function loadF6ContentHubWorkspace(session: AdminSession): Promise<
           sourceTitle: row.source_title,
           claimSnapshot: row.claim_snapshot,
         }
-        list.push({ ...snap, citationLine: kbCitationLine(snap) })
+        list.push({ ...snap, citationLine: kbCitationLine(snap, articleLocales.get(row.article_id) ?? 'en') })
         kbByArticle.set(row.article_id, list)
       }
 
