@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-FACT-CHOICE-TERMS-REAL",
+      "title": "Fact choices are stored and quotes offer the workspace's trade terms",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "B3",
+      "deps": [],
+      "accept": "Choice survives reload; quote offers saved terms only; SALES 403; tenants isolated"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-FACT-CHOICE-TERMS-REAL",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-FACT-CHOICE-TERMS-REAL",
+      "title": "Fact choices are stored and quotes offer the workspace's trade terms",
+      "summary": "Fact conflict choices are stored; quotes use saved trade terms"
+    }
+  ]
+}
