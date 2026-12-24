@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "carbon",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "OPS-STAFF-AUDIT-ACTIONS-EXPORT-REAL",
+      "title": "Staff audit maps stored governance actions, paginates full CSV exports, and redacts QA tenant filters",
+      "kind": "fix",
+      "priority": "P0",
+      "module": "I3",
+      "deps": [],
+      "accept": "Filtering /staff-audit by canonical action types matches real PostgreSQL governance/role/wallet/ticket audit_log entries with authoritative risk levels, CSV export drains all cursor pages beyond 100 rows and binds TNT-XXXXXX tenant scope to DATA_EXPORT records, and QA-scoped sessions accept TNT-XXXXXX short codes without leaking raw UUIDs in SSR HTML"
+    },
+    {
+      "op": "task_note",
+      "id": "OPS-STAFF-AUDIT-ACTIONS-EXPORT-REAL",
+      "text": "MWG guides consulted: responsive-table, accessibility. No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "OPS-STAFF-AUDIT-ACTIONS-EXPORT-REAL",
+      "title": "Staff audit maps stored governance actions, paginates full CSV exports, and redacts QA tenant filters",
+      "summary": "Map real PostgreSQL audit_log action names to canonical staff-audit types, remove 100-row CSV export truncation and resolve TNT-XXXXXX tenant scope on DATA_EXPORT, and enforce short-ref redaction for QA sessions on /staff-audit"
+    }
+  ]
+}
