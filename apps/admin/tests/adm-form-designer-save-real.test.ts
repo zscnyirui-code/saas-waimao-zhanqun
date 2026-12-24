@@ -19,6 +19,7 @@ import {
   normalizeInquiryFieldsLoadResponse,
 } from '@/app/editor/form-designer/form-designer-model'
 import { toPuckData } from '@/editor/puck-data'
+import { assembleMerchantSiteSpecFromDb, compileAndCutoverStorefrontRelease } from '@/server/merchant-site-compile'
 
 const ORIGIN = 'https://admin.neutral-host.test'
 
@@ -98,6 +99,31 @@ describe('inquiry form designer', () => {
     const html = preview.ok ? preview.html : ''
     expect(html).toContain('Your company 77')
     expect(html).not.toContain('form-under-test-country')
+
+    // The published site, not only the preview, carries the saved form.
+    const db = await browser.getDb()
+    const assembled = await assembleMerchantSiteSpecFromDb({ db, session: who.owner, siteId, activeLocale: 'en', activeHomePage: page })
+    let published: Record<string, { content: string | Uint8Array }> = {}
+    await compileAndCutoverStorefrontRelease({
+      target: {
+        siteEngine: {
+          validatePlatformSubdomain: (label) => ({ allowed: true, normalizedLabel: label }),
+          allocatePlatformSubdomain: (_tenant, label) => `${label}.sites.neutral-host.test`,
+          publishStaticRelease: async (input) => {
+            published = input.files
+            return { storagePrefix: 'releases/r1/' }
+          },
+        },
+      },
+      repos: {} as never,
+      session: who.owner,
+      releaseId: randomUUID(),
+      assembled,
+      confirmedFacts: new Map(),
+    })
+    const home = Object.entries(published).find(([, f]) => String(f.content).includes('form-under-test'))
+    expect(String(home?.[1].content)).toContain('Your company 77')
+    expect(String(home?.[1].content)).not.toContain('form-under-test-country')
 
     const stale = await save({ ...body, baseUpdatedAt: '2000-01-01T00:00:00.000000Z' })
     expect(stale.status).toBe(409)
