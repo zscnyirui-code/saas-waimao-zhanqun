@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-CUSTOMER-TIMELINE-GROUPS",
+      "title": "Customer timeline shows replies, payments and notes, with groups and tags",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "D4",
+      "deps": [],
+      "accept": "Timeline and groups persist, other workspaces get 404, viewers cannot write"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-CUSTOMER-TIMELINE-GROUPS",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-CUSTOMER-TIMELINE-GROUPS",
+      "title": "Customer timeline shows replies, payments and notes, with groups and tags",
+      "summary": "Customer timeline and groups (D4-03, D4-05)"
+    }
+  ]
+}
