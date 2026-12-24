@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "QA-SYNTHETIC-TENANTS-SANDBOX",
+      "title": "Prepare two synthetic QA workspaces through the real signup",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "A5",
+      "deps": [],
+      "accept": "One command creates or reopens QA workspaces A and B plus a SALES member in A using only the real signup and invitation flow, and writes their sessions outside the repository"
+    },
+    {
+      "op": "task_note",
+      "id": "QA-SYNTHETIC-TENANTS-SANDBOX",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "QA-SYNTHETIC-TENANTS-SANDBOX",
+      "title": "Prepare two synthetic QA workspaces through the real signup",
+      "summary": "Added a script that prepares two QA workspaces and a SALES member through the real signup, so merged items can be retested with real sessions."
+    }
+  ]
+}
