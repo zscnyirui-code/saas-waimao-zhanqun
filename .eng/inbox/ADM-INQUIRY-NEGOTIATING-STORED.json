@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-INQUIRY-NEGOTIATING-STORED",
+      "title": "Mark negotiating saves to the inquiry",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "D2",
+      "deps": [],
+      "accept": "#39: marking negotiating persists after reload; other tenant 404, viewer 403, invalid stage change 409"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-INQUIRY-NEGOTIATING-STORED",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-INQUIRY-NEGOTIATING-STORED",
+      "title": "Mark negotiating saves to the inquiry",
+      "summary": "Negotiating stage is saved through the inquiry PATCH route"
+    }
+  ]
+}
