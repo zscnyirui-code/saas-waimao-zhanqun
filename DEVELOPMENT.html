@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · codex:dot3：Validate audit calendar bounds before read（TRACK2-094-AUDIT-DATE-VALIDATION）</h3>
+      <p>Reject impossible, malformed, duplicate or reversed date filters rather than returning 503 or broadening the tenant audit read; retain UTC-inclusive valid date semantics.</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-24">2026-12-24</time> · codex:dot3：Persist page metadata with optimistic version guard（TRACK2-120-PAGE-META-VERSION）</h3>
       <p>Return real draft metadata and version, accept the existing live workbench command, validate assets and append the durable page version in the tenant transaction.</p>
     </article>

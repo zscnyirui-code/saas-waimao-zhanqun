@@ -1,9 +1,0 @@
-{
-  "schema": 1,
-  "actor": "codex:dot3",
-  "operations": [
-    {"op":"task_add","id":"TRACK2-094-AUDIT-DATE-VALIDATION","title":"Reject invalid audit event date ranges without broadening reads","kind":"fix","priority":"P0","accept":"Real UTC inclusive audit date filter; invalid, impossible, malformed, repeated or reversed dates return 400, without broadening reads or mutating audit data."},
-    {"op":"task_note","id":"TRACK2-094-AUDIT-DATE-VALIDATION","text":"Track2 #094 date filter only. Actual isolated handler RED 503 for 2027-02-30. Shared calendar date guard validates real Gregorian date; invalid/empty/duplicate/reversed bounds rejected before DB, UI no silent drop. Existing valid UTC inclusive leap-day actual rows correct, other tenant excluded, no audit writes. Three test suites/23 tests green, typecheck, lock and secret scan. Historical timestamps seeded only in isolated fixture with timestamp trigger restored before tests. Full #094 acceptance after exact deploy requires real single authorized owner session; other export/auth criteria not silently counted. No migration or production writes."},
-    {"op":"changelog","date":"2026-12-24","task":"TRACK2-094-AUDIT-DATE-VALIDATION","title":"Validate audit calendar bounds before read","summary":"Reject impossible, malformed, duplicate or reversed date filters rather than returning 503 or broadening the tenant audit read; retain UTC-inclusive valid date semantics."}
-  ]
-}

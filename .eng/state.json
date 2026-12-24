@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "7686ab5744290b741527d590d93642202fba57a321266b6a5a1cd1783d2495b2",
+  "head": "149d8b37a5f40ccc9799b3d35faf286ec42e411e2ce86fe7634505691d651af2",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12418,
+  "seq": 12420,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -79543,6 +79543,27 @@
       "status": "ready",
       "title": "Wire contact import preview to tenant-scoped dry run",
       "updated_at": "2026-12-24T07:59:46.939Z"
+    },
+    "TRACK2-094-AUDIT-DATE-VALIDATION": {
+      "accept": "Real UTC inclusive audit date filter; invalid, impossible, malformed, repeated or reversed dates return 400, without broadening reads or mutating audit data.",
+      "attempts": 0,
+      "created_at": "2026-12-24T08:59:56.406Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "TRACK2-094-AUDIT-DATE-VALIDATION",
+      "kind": "fix",
+      "notes": [
+        {
+          "actor": "codex:dot3",
+          "text": "Track2 #094 date filter only. Actual isolated handler RED 503 for 2027-02-30. Shared calendar date guard validates real Gregorian date; invalid/empty/duplicate/reversed bounds rejected before DB, UI no silent drop. Existing valid UTC inclusive leap-day actual rows correct, other tenant excluded, no audit writes. Three test suites/23 tests green, typecheck, lock and secret scan. Historical timestamps seeded only in isolated fixture with timestamp trigger restored before tests. Full #094 acceptance after exact deploy requires real single authorized owner session; other export/auth criteria not silently counted. No migration or production writes.",
+          "ts": "2026-12-24T08:59:56.752Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Reject invalid audit event date ranges without broadening reads",
+      "updated_at": "2026-12-24T08:59:56.752Z"
     },
     "TRACK2-120-PAGE-META-VERSION": {
       "accept": "Real tenant page title/meta/version list, versioned save and exact reload, stale and foreign page rejected, durable same-tenant draft/version; no publish.",
