@@ -19,7 +19,7 @@ export async function POST(request: Request, context: { readonly params: Promise
       return Response.json({ code: outcome.code, error: outcome.code }, { status: outcome.status, headers: NO_STORE_HEADERS })
     }
 
-    return jsonOk(await deliverTeamInvitation(request, outcome))
+    return jsonOk(await deliverTeamInvitation(request, db, session, 'MEMBER_INVITE_RESEND', outcome))
   } catch (error) {
     return mapRouteError(error)
   }
