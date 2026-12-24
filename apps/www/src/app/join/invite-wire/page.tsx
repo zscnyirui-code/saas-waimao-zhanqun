@@ -109,6 +109,8 @@ export default async function JoinInviteWirePage({ searchParams }: { searchParam
           turnstileConfigured={turnstileConfig.turnstileConfigured}
           turnstileSiteKey={turnstileConfig.siteKey}
           isProduction={turnstileConfig.isProduction}
+          // A server build without Turnstile keys shows no bot check; the verify API keeps its rate and validity limits
+          humanCheckRequired={turnstileConfig.turnstileConfigured || turnstileConfig.isProduction || process.env.NODE_ENV !== 'production'}
         />
       </main>
 

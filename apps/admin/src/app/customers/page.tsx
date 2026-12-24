@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { SalesCustomersDesktop } from '@/components/desktop/sales-customers'
@@ -5,6 +6,8 @@ import { parseDesktopViewState } from '@/components/desktop/sales-view-state'
 import { MobileCollectionView } from '@/components/mobile/mobile-list-shell'
 import { parseMobileViewState } from '@/components/mobile/view-state'
 import { requireSession } from '@/server/session'
+import cardEn from './card-scan/en.json'
+import cardZhCN from './card-scan/zh-CN.json'
 import followEn from './follow-ups/en.json'
 import followZhCN from './follow-ups/zh-CN.json'
 import en from './import/en.json'
@@ -31,6 +34,20 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
         <MobileCollectionView kind="customers" locale={locale} initialState={parseMobileViewState(params.state)} />
       </div>
 
+      <nav className="mb-3 flex flex-wrap gap-2">
+        {[
+          { href: '/customers/card-scan', label: (locale === 'en' ? cardEn : cardZhCN).title },
+          { href: '/customers/directory', label: locale === 'en' ? 'Contacts' : '联系人' },
+        ].map((link) => (
+          <Link
+            key={link.href}
+            href={link.href}
+            className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line bg-surface px-4 text-sm font-medium text-ink"
+          >
+            {link.label}
+          </Link>
+        ))}
+      </nav>
       <SalesCustomersDesktop
         locale={locale}
         initialState={parseDesktopViewState(params.state)}

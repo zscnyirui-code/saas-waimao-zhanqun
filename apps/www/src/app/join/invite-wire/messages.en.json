@@ -1,6 +1,6 @@
 {
   "metaTitle": "Invite Code Verification & Account Handoff · Trade Station Console",
-  "metaDescription": "Verify your merchant onboarding invite code online with human verification and continue securely to workspace signup via a one-time handoff token.",
+  "metaDescription": "Verify your invite code online, then continue to the merchant sign-up page.",
   "shell": {
     "brandName": "Trade Station Console",
     "skipToContent": "Skip to main content",
@@ -21,18 +21,19 @@
   },
   "eyebrow": "INVITED MERCHANT ONBOARDING",
   "title": "Verify your invite code to start workspace setup",
-  "subtitle": "Enter your onboarding invite code below. Once verified by the server, a single-use handoff token will take you directly to merchant account setup.",
+  "subtitle": "Enter the invite code or merchant referral code you were given. Once it is verified, you continue to workspace sign-up with it already filled in.",
   "assurance": {
-    "tokenTitle": "Single-use token handoff",
-    "tokenBody": "The handoff link carries only a short-lived one-time token and allowlisted campaign attribution—never your raw invite code or internal UUIDs.",
+    "tokenTitle": "Verified handoff to sign-up",
+    "tokenBody": "The sign-up link carries a short reference, your referral code if you used one, and allowlisted campaign attribution. It never carries internal IDs.",
     "privacyTitle": "Data minimization by default",
-    "privacyBody": "Only invite redemption status and human verification are checked here, with zero personal profile fields or browser storage writes."
+    "privacyBody": "Only invite redemption status and human verification are checked here, with zero personal profile fields or browser storage writes.",
+    "privacyBodyNoCheck": "This step only checks the invite code. It collects no extra personal data and writes nothing to browser storage."
   },
   "form": {
     "heading": "Real-time invite verification",
-    "inviteLabel": "Merchant invite code",
+    "inviteLabel": "Invite or referral code",
     "inviteHint": "Use 4 to 64 letters, digits, hyphens, or underscores as issued on your invitation.",
-    "invitePlaceholder": "e.g. INV-2026-EXPORT",
+    "invitePlaceholder": "e.g. 8F3A21BC",
     "emptyError": "Please enter your invite code before submitting.",
     "malformedError": "Enter a valid code of 4 to 64 letters, digits, hyphens, or underscores without spaces or special symbols.",
     "submitButton": "Verify invite code and continue",
@@ -54,14 +55,14 @@
   },
   "states": {
     "validBadge": "Invite verified",
-    "validTitle": "Invite code verified — one-time signup handoff is ready",
-    "validBody": "A single-use handoff token has been issued. Continue to the merchant signup page to verify your work email, accept agreements, and create your workspace.",
+    "validTitle": "Code verified. Continue to sign-up",
+    "validBody": "Continue to the sign-up page to verify your work email, accept the agreements, and create your workspace.",
     "handoffRefLabel": "Handoff receipt reference",
     "expiresMinutesNotice": "This single-use handoff link expires automatically in about {minutes} minutes.",
     "continueToSignupCta": "Continue to merchant workspace signup",
     "unsafeAdminOriginNotice": "The configured merchant console origin is outside the trusted allowlist. Navigation has been blocked to prevent open redirects.",
     "invalidTitle": "Invite code is invalid or not found",
-    "invalidBody": "The server could not find a matching invite code. Double-check characters and hyphens, or contact your account representative for a valid code.",
+    "invalidBody": "No matching code was found. Check the characters, or sign up without a code: sign-up is open to everyone.",
     "usedTitle": "Invite code has already been used",
     "usedBody": "This invite code has reached its redemption limit. Sign in if your workspace is already active, or request a fresh invite code for a new workspace.",
     "expiredTitle": "Invite code has expired",

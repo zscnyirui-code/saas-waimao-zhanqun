@@ -139,7 +139,7 @@ export async function loadHomeDraft(db: Db, session: PageSession, locale: SiteLo
   })
 }
 
-async function insertVersion(tx: Tx, session: PageSession, pageId: string, version: number, doc: PageDoc): Promise<void> {
+export async function insertVersion(tx: Tx, session: PageSession, pageId: string, version: number, doc: PageDoc): Promise<void> {
   const saved = await tx.query<{ id: string }>(
     `INSERT INTO page_version (tenant_id, page_id, version, data, author_type, author_id) VALUES ($1, $2, $3, $4::jsonb, 'USER', $5) RETURNING id`,
     [session.tenantId, pageId, version, JSON.stringify(doc), session.userId],

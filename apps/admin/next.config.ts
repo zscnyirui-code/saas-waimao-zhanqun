@@ -9,6 +9,7 @@ const config: NextConfig = {
     '@platform/access-gate',
     '@platform/adapters',
     '@platform/core',
+    '@platform/crm-inquiries',
     '@platform/db',
     '@platform/db-repositories',
     '@platform/i18n',
@@ -20,7 +21,7 @@ const config: NextConfig = {
     '@platform/industry-packs',
   ],
   // 数据库驱动只在服务端用，不打进包里
-  serverExternalPackages: ['pg', '@electric-sql/pglite', '@electric-sql/pglite-pgvector'],
+  serverExternalPackages: ['tesseract.js', 'pg', '@electric-sql/pglite', '@electric-sql/pglite-pgvector'],
   poweredByHeader: false,
   reactStrictMode: true,
   // 后台不用 Next 自带的图片优化（素材经素材服务与 CDN 处理），运行时也就不加载 sharp/libvips（许可豁免见 tools/accept/license-waivers.json）
@@ -39,7 +40,8 @@ const config: NextConfig = {
           { key: 'X-Frame-Options', value: 'DENY' },
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+          // microphone=(self)：编辑器的“按住说话”（C4-10）用浏览器语音识别
+          { key: 'Permissions-Policy', value: 'camera=(), microphone=(self), geolocation=()' },
         ],
       },
     ]

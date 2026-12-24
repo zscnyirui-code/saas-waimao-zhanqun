@@ -13,7 +13,7 @@ const ADMIN_URL = resolveWwwAdminUrl()
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale()
   const copy = getWwwCopy(locale).pages.status
-  return { title: copy.title, description: copy.subtitle }
+  return { title: copy.title, description: copy.subtitleLive }
 }
 
 export default async function StatusRoute() {

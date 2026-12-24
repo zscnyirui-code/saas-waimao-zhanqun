@@ -12,7 +12,7 @@
 //   - 质检阻断时在库内保留 FAILED 版本与质检报告，不动当前线上指针与买家站点内容；
 //   - 静态产物上传中断时整体回滚数据库发布事务，保持既有 V1 数据库指针、边缘路由与买家正文一致不变。
 import { randomUUID } from 'node:crypto'
-import { isSiteLocale, type SiteLocale, toAppError } from '@platform/core'
+import { isSiteLocale, OPEN_SITE_LOCALES, type SiteLocale, toAppError } from '@platform/core'
 import type { Db } from '@platform/db'
 import { createPgDatabaseRepositories, type PgSiteReleaseSummary } from '@platform/db-repositories'
 import { readMemberTenantState } from '@platform/db-repositories/member-tenant-state'
@@ -42,6 +42,7 @@ import {
 import { bindingsOf, loadHomeDraft, missingFactIssues } from '@/server/pages'
 import { readReleaseQaReport } from '@/server/release-qa-report'
 import { type AdminSession, requireSession } from '@/server/session'
+import { isTranslatableLocale, untranslatedPages } from '@/server/site-translation'
 
 export {
   configureStorefrontPublishTarget,
@@ -137,7 +138,8 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const UNSUPPORTED_EDITOR_PUBLISH_PAGE_TYPES = new Set<string>(['CATEGORY', 'PRODUCT', 'ARTICLE'])
 
 const asLocale = (v: unknown): EditorLocale => (v === 'en' ? 'en' : 'zh-CN')
-const parseEditorLocale = (v: unknown): EditorLocale | null => (v === 'en' || v === 'zh-CN' ? v : null)
+// 编辑器只出 en / zh-CN；第二语言（C5-07）从“网站语言”页发布
+const parseEditorLocale = (v: unknown): SiteLocale | null => (isTranslatableLocale(v) ? v : null)
 
 function isSupportedEditorPublishPage(rawPageType: string, route: string): rawPageType is PageType {
   if (!(PAGE_TYPES as readonly string[]).includes(rawPageType)) return false
@@ -239,7 +241,7 @@ async function readLiveHomeLocaleContext(params: {
   readonly db: Db
   readonly session: AdminSession
   readonly siteId: string
-  readonly activeLocale: EditorLocale
+  readonly activeLocale: SiteLocale
 }): Promise<LiveHomeLocaleContext> {
   const { db, session, siteId, activeLocale } = params
   return db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx): Promise<LiveHomeLocaleContext> => {
@@ -348,7 +350,7 @@ async function readLiveHomeLocaleContext(params: {
 
 function reconcileAssembledHomeLocales(params: {
   readonly assembled: AssembledMerchantSitePayload
-  readonly activeLocale: EditorLocale
+  readonly activeLocale: SiteLocale
   readonly activePageId: string | undefined
   readonly activePageType: PageType
   readonly activeRoute: string | undefined
@@ -539,7 +541,7 @@ export async function preflightEditorPublish(session: AdminSession, data: unknow
 async function prepareGuardedEditorPublish(params: {
   readonly session: AdminSession
   readonly data: unknown
-  readonly locale: EditorLocale
+  readonly locale: SiteLocale
   readonly targetInput: unknown
   readonly ui: 'zh-CN' | 'en'
   readonly asOf?: Date
@@ -884,6 +886,13 @@ export async function runPublishRelease(
       activeDraftVersion = prepared.draftVersion
     } else {
       // 兼容不传显式目标上下文的既有双参调用路径
+      if (locale !== 'en' && locale !== 'zh-CN') {
+        return {
+          ok: false,
+          code: 'validation_failed',
+          issues: [ui === 'en' ? 'Unsupported or unconfirmable editor locale.' : '编辑器语种不可确认或不受支持。'],
+        }
+      }
       const preflight = await runPreflightCheck(session, data, locale, { checkFactsInMemory: false })
       if (!preflight.ok) {
         return { ok: false, code: 'validation_failed', issues: preflight.issues }
@@ -956,11 +965,40 @@ export async function runPublishRelease(
 
     dbRef = db
 
+    // C5-07：简繁中文与英文照旧按站点启用的语言生成（C5-09 的缺译回退）。其余语言（阿拉伯语）只有本次发布的、
+    // 或已经在线上的才生成，并且缺任何一页译文就不发，免得买家看到半阿半英的网站。
+    const defaultRes = await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, (tx) =>
+      tx.query<{ default_locale: SiteLocale }>('SELECT default_locale FROM site WHERE id = $1::uuid AND tenant_id = $2::uuid', [siteId, session.tenantId]),
+    )
+    const defaultLocale = defaultRes.rows[0]?.default_locale ?? locale
+    const fallbackAllowed = (l: SiteLocale) => (OPEN_SITE_LOCALES as readonly string[]).includes(l)
+    const publishLocales = [
+      ...new Set([defaultLocale, locale, ...liveHomeCtx.enabledLocales.filter((l) => fallbackAllowed(l) || liveHomeCtx.approvedLiveHomeByLocale.has(l))]),
+    ]
+    const untranslated = await untranslatedPages(
+      db,
+      session,
+      publishLocales.filter((l) => l !== defaultLocale && !fallbackAllowed(l)),
+    )
+    if (untranslated.length > 0) {
+      const list = untranslated.map((u) => `${u.route} (${u.locale})`).join(', ')
+      return {
+        ok: false,
+        code: 'validation_failed',
+        issues: [
+          ui === 'en'
+            ? `Not published: these pages have no translation yet: ${list}. Fill them in under Site → Languages, or remove that language there.`
+            : `未发布：这些页面还没有译文：${list}。请到“网站 → 网站语言”补齐，或在那里去掉这门语言。`,
+        ],
+      }
+    }
+
     const rawAssembled = await assembleMerchantSiteSpecFromDb({
       db,
       session,
       siteId,
       activeLocale: locale,
+      publishLocales,
       storefrontTarget,
       ...(activePageId
         ? {

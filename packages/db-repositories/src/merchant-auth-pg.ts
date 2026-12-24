@@ -807,8 +807,9 @@ export async function readMerchantSessionInDb(
       idle_expires_at: Date | string
       expires_at: Date | string
       revoked_at: Date | string | null
+      active_tenant_id: string | null
     }>(
-      `SELECT id, user_id, mfa_verified_at, last_seen_at, idle_expires_at, expires_at, revoked_at
+      `SELECT id, user_id, mfa_verified_at, last_seen_at, idle_expires_at, expires_at, revoked_at, active_tenant_id
          FROM session
         WHERE token_hash = $1
           AND app = 'ADMIN'
@@ -836,7 +837,8 @@ export async function readMerchantSessionInDb(
     return null
   }
 
-  const resolved = await resolveActiveMerchantMemberships(db, userId)
+  // The workspace opened from /agency; falls back to the first membership when access there has ended
+  const resolved = await resolveActiveMerchantMemberships(db, userId, sessRow.active_tenant_id)
   if (!resolved?.primary) {
     return null
   }

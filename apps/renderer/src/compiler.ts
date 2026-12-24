@@ -433,7 +433,9 @@ function renderCaseStudies(props: Record<string, unknown>, idAttr: string, ctx: 
               .join('')}</dl>`
           : ''
       const link = item.link && typeof item.link === 'object' ? resolveLinkHref(item.link as Link, ctx) : null
-      const linkHtml = link ? `<a class="case-link" href="${escapeHtml(link.href)}"${link.external ? EXTERNAL_ATTRS : ''}>View details</a>` : ''
+      const linkHtml = link
+        ? `<a class="case-link" href="${escapeHtml(link.href)}"${link.external ? EXTERNAL_ATTRS : ''}>${escapeHtml(siteChrome(ctx.locale).viewDetails)}</a>`
+        : ''
       return `<article class="case-item card">${img}<div class="case-body"><h3>${escapeHtml(asString(item.title))}</h3>${customer ? `<p class="case-customer">${escapeHtml(customer)}</p>` : ''}<p>${escapeHtml(asString(item.summary))}</p>${dl}${linkHtml}</div></article>`
     })
     .join('')
@@ -837,6 +839,7 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
       return `<section${idAttr} class="block-faq"><div class="container">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}${items}</div></section>`
     }
     case 'InquiryForm': {
+      const chrome = siteChrome(ctx.locale)
       const blockId = asString(props.id, 'inquiry')
       const title = asString(props.title, 'Send us an inquiry')
       const intro = asString(props.intro)
@@ -857,12 +860,12 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
         const extraInputs = extraFields
           .map((field) => {
             const fieldId = `${blockId}-${field}`
-            const labelText = field.charAt(0).toUpperCase() + field.slice(1)
+            const labelText = (chrome as unknown as Record<string, string>)[field] ?? field.charAt(0).toUpperCase() + field.slice(1)
             const inputType = field === 'phone' ? 'tel' : field === 'attachment' ? 'file' : 'text'
             return `<div class="form-field"><label for="${escapeHtml(fieldId)}">${escapeHtml(labelText)}</label><input id="${escapeHtml(fieldId)}" name="${escapeHtml(field)}" type="${inputType}"></div>`
           })
           .join('')
-        return `<section${sectionIdAttr} class="block-inquiry-form" data-block-id="${escapeHtml(blockId)}"><div class="container"><h2>${escapeHtml(title)}</h2>${intro ? `<p>${escapeHtml(intro)}</p>` : ''}<form method="post" action="/_api/inquiry" data-inquiry-form="true" data-success-message="${escapeHtml(successMsg)}"><div class="form-field"><label for="${escapeHtml(blockId)}-name">Name</label><input id="${escapeHtml(blockId)}-name" name="name" type="text" required autocomplete="name"></div><div class="form-field"><label for="${escapeHtml(blockId)}-email">Email</label><input id="${escapeHtml(blockId)}-email" name="email" type="email" required autocomplete="email"></div>${extraInputs}<div class="form-field"><label for="${escapeHtml(blockId)}-message">Message</label><textarea id="${escapeHtml(blockId)}-message" name="message" rows="4" required></textarea></div><div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${escapeHtml(consentText)}</span></label></div>${turnstileHtml}<button type="submit" class="btn btn-primary">${escapeHtml(submitLabel)}</button><p class="form-status" role="status" aria-live="polite"></p></form></div></section>`
+        return `<section${sectionIdAttr} class="block-inquiry-form" data-block-id="${escapeHtml(blockId)}"><div class="container"><h2>${escapeHtml(title)}</h2>${intro ? `<p>${escapeHtml(intro)}</p>` : ''}<form method="post" action="/_api/inquiry" data-inquiry-form="true" data-success-message="${escapeHtml(successMsg)}"><div class="form-field"><label for="${escapeHtml(blockId)}-name">${escapeHtml(chrome.name)}</label><input id="${escapeHtml(blockId)}-name" name="name" type="text" required autocomplete="name"></div><div class="form-field"><label for="${escapeHtml(blockId)}-email">${escapeHtml(chrome.email)}</label><input id="${escapeHtml(blockId)}-email" name="email" type="email" required autocomplete="email"></div>${extraInputs}<div class="form-field"><label for="${escapeHtml(blockId)}-message">${escapeHtml(chrome.message)}</label><textarea id="${escapeHtml(blockId)}-message" name="message" rows="4" required></textarea></div><div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${escapeHtml(consentText)}</span></label></div>${turnstileHtml}<button type="submit" class="btn btn-primary">${escapeHtml(submitLabel)}</button><p class="form-status" role="status" aria-live="polite"></p></form></div></section>`
       }
 
       const isZh = ctx.locale === 'zh-CN' || ctx.locale === 'zh-TW'
@@ -907,22 +910,23 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
       const extraInputs = mergedExtraFields
         .map((field) => {
           const fieldId = `${blockId}-${field}`
-          const defaultLabel = field.charAt(0).toUpperCase() + field.slice(1)
+          const defaultLabel = (chrome as unknown as Record<string, string>)[field] ?? field.charAt(0).toUpperCase() + field.slice(1)
           const labelText = resolveFieldLabel(field, defaultLabel)
           const inputType = field === 'phone' ? 'tel' : field === 'attachment' ? 'file' : 'text'
           const requiredAttr = configuredByKey.get(field)?.required ? ' required' : ''
           return `<div class="form-field"><label for="${escapeHtml(fieldId)}">${escapeHtml(labelText)}</label><input id="${escapeHtml(fieldId)}" name="${escapeHtml(field)}" type="${inputType}"${requiredAttr}></div>`
         })
         .join('')
-      const nameLabel = resolveFieldLabel('name', 'Name')
-      const emailLabel = resolveFieldLabel('email', 'Email')
-      const messageLabel = resolveFieldLabel('message', 'Message')
+      const nameLabel = resolveFieldLabel('name', chrome.name)
+      const emailLabel = resolveFieldLabel('email', chrome.email)
+      const messageLabel = resolveFieldLabel('message', chrome.message)
       const configuredSuccess = (isZh ? inquiryCfg.postSubmitMessageZh : inquiryCfg.postSubmitMessageEn).trim()
       const effectiveSuccessMsg = configuredSuccess || successMsg
 
       return `<section${sectionIdAttr} class="block-inquiry-form" data-block-id="${escapeHtml(blockId)}"><div class="container"><h2>${escapeHtml(title)}</h2>${intro ? `<p>${escapeHtml(intro)}</p>` : ''}<form method="post" action="/_api/inquiry" data-inquiry-form="true" data-success-message="${escapeHtml(effectiveSuccessMsg)}"><div class="form-field"><label for="${escapeHtml(blockId)}-name">${escapeHtml(nameLabel)}</label><input id="${escapeHtml(blockId)}-name" name="name" type="text" required autocomplete="name"></div><div class="form-field"><label for="${escapeHtml(blockId)}-email">${escapeHtml(emailLabel)}</label><input id="${escapeHtml(blockId)}-email" name="email" type="email" required autocomplete="email"></div>${extraInputs}<div class="form-field"><label for="${escapeHtml(blockId)}-message">${escapeHtml(messageLabel)}</label><textarea id="${escapeHtml(blockId)}-message" name="message" rows="4" required></textarea></div><div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${escapeHtml(consentText)}</span></label></div>${turnstileHtml}<button type="submit" class="btn btn-primary">${escapeHtml(submitLabel)}</button><p class="form-status" role="status" aria-live="polite"></p></form></div></section>`
     }
     case 'ContactForm': {
+      const chrome = siteChrome(ctx.locale)
       const blockId = asString(props.id, 'contact-form')
       const title = asString(props.title, 'Contact Us')
       const intro = asString(props.intro)
@@ -931,7 +935,7 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
       const turnstileHtml = ctx.turnstileSiteKey
         ? `<div class="cf-turnstile" data-sitekey="${escapeHtml(ctx.turnstileSiteKey)}" data-turnstile-container="true"></div>`
         : ''
-      return `<section${idAttr} class="block-contact-form"><div class="container"><h2>${escapeHtml(title)}</h2>${intro ? `<p>${escapeHtml(intro)}</p>` : ''}<form method="post" action="/_api/inquiry" data-inquiry-form="true"><div class="form-field"><label for="${escapeHtml(blockId)}-name">Name</label><input id="${escapeHtml(blockId)}-name" name="name" type="text" required></div><div class="form-field"><label for="${escapeHtml(blockId)}-email">Email</label><input id="${escapeHtml(blockId)}-email" name="email" type="email" required></div>${props.showPhone ? `<div class="form-field"><label for="${escapeHtml(blockId)}-phone">Phone</label><input id="${escapeHtml(blockId)}-phone" name="phone" type="tel"></div>` : ''}${props.showSubject ? `<div class="form-field"><label for="${escapeHtml(blockId)}-subject">Subject</label><input id="${escapeHtml(blockId)}-subject" name="subject" type="text"></div>` : ''}<div class="form-field"><label for="${escapeHtml(blockId)}-msg">Message</label><textarea id="${escapeHtml(blockId)}-msg" name="message" rows="4" required></textarea></div><div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${escapeHtml(consentText)}</span></label></div>${turnstileHtml}<button type="submit" class="btn btn-primary">${escapeHtml(submitLabel)}</button><p class="form-status" role="status" aria-live="polite"></p></form></div></section>`
+      return `<section${idAttr} class="block-contact-form"><div class="container"><h2>${escapeHtml(title)}</h2>${intro ? `<p>${escapeHtml(intro)}</p>` : ''}<form method="post" action="/_api/inquiry" data-inquiry-form="true"><div class="form-field"><label for="${escapeHtml(blockId)}-name">${escapeHtml(chrome.name)}</label><input id="${escapeHtml(blockId)}-name" name="name" type="text" required></div><div class="form-field"><label for="${escapeHtml(blockId)}-email">${escapeHtml(chrome.email)}</label><input id="${escapeHtml(blockId)}-email" name="email" type="email" required></div>${props.showPhone ? `<div class="form-field"><label for="${escapeHtml(blockId)}-phone">${escapeHtml(chrome.phone)}</label><input id="${escapeHtml(blockId)}-phone" name="phone" type="tel"></div>` : ''}${props.showSubject ? `<div class="form-field"><label for="${escapeHtml(blockId)}-subject">${escapeHtml(chrome.subject)}</label><input id="${escapeHtml(blockId)}-subject" name="subject" type="text"></div>` : ''}<div class="form-field"><label for="${escapeHtml(blockId)}-msg">${escapeHtml(chrome.message)}</label><textarea id="${escapeHtml(blockId)}-msg" name="message" rows="4" required></textarea></div><div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${escapeHtml(consentText)}</span></label></div>${turnstileHtml}<button type="submit" class="btn btn-primary">${escapeHtml(submitLabel)}</button><p class="form-status" role="status" aria-live="polite"></p></form></div></section>`
     }
     case 'InquiryBar': {
       const text = asString(props.text)
@@ -1154,6 +1158,7 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
     }
     default: {
       const rendered = renderRound2OrExtendedBlock(block, idAttr, {
+        viewDetailsLabel: siteChrome(ctx.locale).viewDetails,
         escapeHtml,
         sanitizeHref,
         resolveVariant: (type, p) => resolveVariant(type, p, ctx),
@@ -2077,6 +2082,134 @@ function detectInteractiveNeeds(settings: SiteSettings, pages: readonly SitePage
   }
 }
 
+/** 商户站点里由程序生成的固定文案。只列买家页面整套有译文的语言；商户可选的第二语言以此为准（C5-07）。 */
+export interface SiteChrome {
+  readonly home: string
+  readonly products: string
+  readonly contact: string
+  readonly inquireNow: string
+  readonly rights: string
+  readonly storefront: string
+  readonly specifications: string
+  readonly productQuoteTitle: string
+  readonly sendInquiry: string
+  readonly productConsent: string
+  readonly productSuccess: string
+  readonly catalogTitle: string
+  readonly catalogDescription: string
+  readonly name: string
+  readonly email: string
+  readonly message: string
+  readonly company: string
+  readonly country: string
+  readonly phone: string
+  readonly attachment: string
+  readonly subject: string
+  readonly viewDetails: string
+}
+
+export const SITE_CHROME = {
+  en: {
+    home: 'Home',
+    products: 'Products',
+    contact: 'Contact',
+    inquireNow: 'Inquire Now',
+    rights: 'All rights reserved.',
+    storefront: 'official B2B export manufacturing storefront.',
+    specifications: 'Specifications',
+    productQuoteTitle: 'Request Product Quotation',
+    sendInquiry: 'Send Inquiry',
+    productConsent: 'Used solely to reply to this product inquiry.',
+    productSuccess: 'Thank you. Our sales engineer will contact you shortly.',
+    catalogTitle: 'Product Catalog',
+    catalogDescription: 'Browse confirmed export products and verified specifications.',
+    name: 'Name',
+    email: 'Email',
+    message: 'Message',
+    company: 'Company',
+    country: 'Country',
+    phone: 'Phone',
+    attachment: 'Attachment',
+    subject: 'Subject',
+    viewDetails: 'View details',
+  },
+  'zh-CN': {
+    home: '首页',
+    products: '产品目录',
+    contact: '联系我们',
+    inquireNow: '立即询盘',
+    rights: '保留所有权利。',
+    storefront: '外贸制造官方站点。',
+    specifications: '技术参数',
+    productQuoteTitle: '获取产品报价',
+    sendInquiry: '发送询盘',
+    productConsent: '仅用于回复本次产品询盘。',
+    productSuccess: '感谢询盘，我们将尽快联系您。',
+    catalogTitle: '产品目录',
+    catalogDescription: '浏览已确认上架产品与规格参数。',
+    name: '姓名',
+    email: '邮箱',
+    message: '留言',
+    company: '公司',
+    country: '国家或地区',
+    phone: '电话',
+    attachment: '附件',
+    subject: '主题',
+    viewDetails: 'View details',
+  },
+  'zh-TW': {
+    home: '首頁',
+    products: '產品目錄',
+    contact: '聯絡我們',
+    inquireNow: '立即詢價',
+    rights: '保留所有權利。',
+    storefront: '外貿製造官方網站。',
+    specifications: '技術規格',
+    productQuoteTitle: '索取產品報價',
+    sendInquiry: '送出詢價',
+    productConsent: '僅用於回覆本次產品詢價。',
+    productSuccess: '感謝您的詢價，我們將盡快與您聯絡。',
+    catalogTitle: '產品目錄',
+    catalogDescription: '瀏覽已確認上架產品與規格。',
+    name: '姓名',
+    email: '電子郵件',
+    message: '留言',
+    company: '公司',
+    country: '國家或地區',
+    phone: '電話',
+    attachment: '附件',
+    subject: '主旨',
+    viewDetails: '檢視詳情',
+  },
+  ar: {
+    home: 'الرئيسية',
+    products: 'المنتجات',
+    contact: 'اتصل بنا',
+    inquireNow: 'استفسر الآن',
+    rights: 'جميع الحقوق محفوظة.',
+    storefront: 'الموقع الرسمي للتصنيع والتصدير.',
+    specifications: 'المواصفات',
+    productQuoteTitle: 'اطلب عرض سعر للمنتج',
+    sendInquiry: 'إرسال الاستفسار',
+    productConsent: 'تُستخدم هذه البيانات للرد على استفسارك عن المنتج فقط.',
+    productSuccess: 'شكرًا لك. سيتواصل معك مهندس المبيعات قريبًا.',
+    catalogTitle: 'دليل المنتجات',
+    catalogDescription: 'تصفّح منتجات التصدير المعتمدة ومواصفاتها الموثقة.',
+    name: 'الاسم',
+    email: 'البريد الإلكتروني',
+    message: 'الرسالة',
+    company: 'الشركة',
+    country: 'البلد',
+    phone: 'الهاتف',
+    attachment: 'مرفق',
+    subject: 'الموضوع',
+    viewDetails: 'عرض التفاصيل',
+  },
+} as const satisfies Partial<Record<SiteLocale, SiteChrome>>
+
+export type TranslatedSiteLocale = keyof typeof SITE_CHROME
+export const siteChrome = (locale: string): SiteChrome => (SITE_CHROME as Partial<Record<string, SiteChrome>>)[locale] ?? SITE_CHROME.en
+
 const CONSENT_COPY: Partial<Record<SiteLocale, { message: string; accept: string; reject: string }>> = {
   en: {
     message: 'We use optional analytics cookies only with your explicit consent.',
@@ -2492,7 +2625,7 @@ function renderHeader(ctx: CompileContext, currentRoute: string): string {
   const defLoc = settings.defaultLocale
   const homeHref = localizedRoute('/', locale, defLoc)
   const logo = settings.header.logo
-  const logoHtml = logo ? renderResolvedImage(logo, ctx, { isLogo: true, className: 'brand-logo' }) : '<span>Home</span>'
+  const logoHtml = logo ? renderResolvedImage(logo, ctx, { isLogo: true, className: 'brand-logo' }) : `<span>${HOME_LINK_LABEL[locale]}</span>`
   // An image-only link still needs a name when its brand artwork is decorative.
   const homeName = logo && !resolvedImageAlt(logo.alt, ctx.assets.get(logo.assetId)).trim() ? ` aria-label="${HOME_LINK_LABEL[locale]}"` : ''
   const navHtml = settings.header.nav

@@ -1,35 +1,95 @@
 import Link from 'next/link'
 import { getLocale } from 'next-intl/server'
+import { errorText, scopeLabel } from '@/app/agency/copy'
 import { AppShell } from '@/components/app-shell'
+import { loadMerchantAgency } from '@/server/agency-pg'
+import { getDb } from '@/server/db'
 import { loadR4PartnersAndExtensions } from '@/server/r4-partner-extensions-store'
 import { requireSession } from '@/server/session'
 
 export const dynamic = 'force-dynamic'
 
-export default async function PartnersAndMultiBrandPage() {
+export default async function PartnersAndMultiBrandPage({ searchParams }: { searchParams?: Promise<{ error?: string }> } = {}) {
   const session = await requireSession()
-  const [locale, data] = await Promise.all([getLocale(), loadR4PartnersAndExtensions(session)])
+  const [locale, data, agency, params] = await Promise.all([
+    getLocale(),
+    loadR4PartnersAndExtensions(session),
+    getDb().then((db) => loadMerchantAgency(db, session)),
+    searchParams,
+  ])
   const isEn = locale === 'en'
+  const statusLabel = (id: string, status: string): string => {
+    if (status === 'PENDING') return isEn ? 'PENDING' : '待对方接受'
+    if (status === 'REVOKED') return isEn ? 'REVOKED' : '已撤销'
+    if (agency.withoutAccess.includes(id)) return isEn ? 'NO ACCESS (removed on Team)' : '已无访问权（已在团队中移除）'
+    return isEn ? 'ACTIVE' : '已生效'
+  }
 
   return (
-    <AppShell current="/settings" title={isEn ? 'Agency Partners & Multi-Brand Hub' : '代理商代运营与多品牌工作台'}>
+    <AppShell current="/settings" title={isEn ? 'Agency access' : '代理商授权'}>
       <div className="space-y-6">
         <header className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <p className="text-xs font-medium text-brand">
-              {isEn ? 'Delegated Agency Access (Zero Payout Tampering) & Multi-Brand' : '代运营隔离授权（禁碰收款账号）与单租户多品牌矩阵'}
+              {isEn ? 'You choose what an agency can do and can revoke it any time' : '由你决定代理商能做什么，可随时撤销'}
             </p>
-            <h1 className="mt-1 text-2xl font-semibold text-ink">
-              {isEn ? 'Agency Delegation, White-Label & Multi-Brand' : '代理商协同、白标接入与多品牌档案'}
-            </h1>
+            <h1 className="mt-1 text-2xl font-semibold text-ink">{isEn ? 'Agency access' : '代理商授权'}</h1>
           </div>
-          <Link
-            href="/settings/extensions"
-            className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-sm font-medium text-ink hover:bg-surface-hover"
-          >
-            {isEn ? 'Extension Capabilities →' : '扩展功能与零抽佣状态 →'}
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href="/agency"
+              className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-sm font-medium text-ink hover:bg-surface-hover"
+            >
+              {isEn ? 'I am an agency: my clients →' : '我是代理商：我的客户 →'}
+            </Link>
+            <Link
+              href="/settings/extensions"
+              className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-sm font-medium text-ink hover:bg-surface-hover"
+            >
+              {isEn ? 'Extension Capabilities →' : '扩展功能与零抽佣状态 →'}
+            </Link>
+          </div>
         </header>
+
+        {params?.error ? (
+          <p role="alert" className="rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger">
+            {errorText(params.error, isEn)}
+          </p>
+        ) : null}
+
+        {agency.invites.length > 0 ? (
+          <section className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
+            <h2 className="text-base font-semibold text-ink">{isEn ? 'Agencies asking for your approval' : '申请代运营、待你同意'}</h2>
+            <ul className="mt-3 divide-y divide-line text-sm">
+              {agency.invites.map((i) => (
+                <li key={i.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                  <div className="min-w-0 [overflow-wrap:anywhere]">
+                    <p className="font-medium text-ink">
+                      {i.agency_name} · {i.agency_email}
+                    </p>
+                    <p className="text-xs text-ink-muted">
+                      {scopeLabel(i.access_scope, isEn)} · {isEn ? 'Revenue share' : '分润'} {i.revenue_share_bps / 100}%
+                    </p>
+                  </div>
+                  <div className="flex gap-2">
+                    {(['approve_invite', 'decline_invite'] as const).map((action) => (
+                      <form key={action} method="POST" action="/api/agency">
+                        <input type="hidden" name="action" value={action} />
+                        <input type="hidden" name="id" value={i.id} />
+                        <button
+                          type="submit"
+                          className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-sm font-medium text-ink hover:bg-surface-hover"
+                        >
+                          {action === 'approve_invite' ? (isEn ? 'Approve' : '同意') : isEn ? 'Decline' : '拒绝'}
+                        </button>
+                      </form>
+                    ))}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
 
         <div className="grid gap-6 lg:grid-cols-2">
           <section className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
@@ -54,16 +114,22 @@ export default async function PartnersAndMultiBrandPage() {
                 name="accessScope"
                 className="block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
               >
-                <option value="OPERATE_NO_PAYOUT">
-                  {isEn ? 'Site & Marketing Only (No Payout/Ownership Access)' : '建站与社媒代运营（严禁修改收款账号与所有权）'}
-                </option>
-                <option value="CONTENT_ONLY">{isEn ? 'Content & Catalog Drafts Only' : '仅产品资料与内容草稿协作'}</option>
+                <option value="OPERATE_NO_PAYOUT">{scopeLabel('OPERATE_NO_PAYOUT', isEn)}</option>
+                <option value="CONTENT_ONLY">{scopeLabel('CONTENT_ONLY', isEn)}</option>
               </select>
-              <input
-                name="whiteLabelDomain"
-                placeholder={isEn ? 'Optional white-label portal domain' : '可选：代理商白标工作台域名'}
-                className="block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
-              />
+              <label className="block text-sm text-ink">
+                {isEn ? 'Revenue share % of your wallet usage charges (0 to 50)' : '分润比例 %（按你的钱包用量扣费计，0 到 50）'}
+                <input
+                  name="revenueSharePct"
+                  type="number"
+                  min={0}
+                  max={50}
+                  step={0.01}
+                  defaultValue={0}
+                  required
+                  className="block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
+                />
+              </label>
               <button
                 type="submit"
                 className="ui-interactive inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong"
@@ -73,22 +139,22 @@ export default async function PartnersAndMultiBrandPage() {
             </form>
             <p className="mt-3 text-xs text-ink-muted">
               {isEn
-                ? 'This records your authorization only. Agency sign-in and white-label domains are not available yet, and the agency is not notified.'
-                : '这里只登记授权关系。代理商登录和白标域名尚未开放，系统也不会通知对方。'}
+                ? 'No access is given until the agency signs in with exactly this email and accepts on the Agency page (/agency). If they have no account yet, they sign up with it first. The system does not email them, so tell them. They will see the monthly usage total the share is based on. Revoking removes their access immediately.'
+                : '对方用这个邮箱登录并在“代理商工作台”（/agency）接受后才有访问权。对方还没有账号的，先用该邮箱注册。系统不会发邮件通知，请你告知对方。对方能看到作为分润基数的当月用量总额。撤销后访问权立即取消。'}
             </p>
             {data.partners.length > 0 ? (
               <ul className="mt-4 divide-y divide-line text-sm">
                 {data.partners.map((p) => (
-                  <li key={p.id} className="flex items-center justify-between gap-2 py-2.5">
-                    <div>
+                  <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                    <div className="min-w-0 [overflow-wrap:anywhere]">
                       <p className="font-medium text-ink">{p.agencyName}</p>
                       <p className="text-xs text-ink-muted">
-                        {p.agencyContactEmail} · {p.accessScope}
+                        {p.agencyContactEmail} · {scopeLabel(p.accessScope, isEn)} · {isEn ? 'Revenue share' : '分润'} {p.revenueShareBps / 100}%
                       </p>
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
                       <span className={`rounded-full px-2.5 py-0.5 text-xs ${p.status === 'REVOKED' ? 'bg-canvas text-ink-muted' : 'bg-ok-soft text-ok'}`}>
-                        {p.status}
+                        {statusLabel(p.id, p.status)}
                       </span>
                       {p.status !== 'REVOKED' ? (
                         <form method="POST" action="/api/r4/partners">
@@ -113,39 +179,13 @@ export default async function PartnersAndMultiBrandPage() {
 
           <section className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
             <h2 className="text-base font-semibold text-ink">{isEn ? 'Multi-Brand Profiles' : '单租户多品牌矩阵管理'}</h2>
-            <form method="POST" action="/api/r4/partners" className="mt-4 space-y-3">
-              <input type="hidden" name="action" value="add_brand" />
-              <input type="hidden" name="returnTo" value="/partners" />
-              <input
-                name="brandName"
-                required
-                placeholder={isEn ? 'Sub-brand name (e.g. Northlight Architectural)' : '子品牌名称（如：诺光工程照明系列）'}
-                className="block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
-              />
-              <select name="tone" className="block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink">
-                <option value="TECHNICAL">{isEn ? 'Technical & Engineering' : '严谨工程技术风'}</option>
-                <option value="INDUSTRIAL">{isEn ? 'Industrial Manufacturing' : '重工制造实力风'}</option>
-                <option value="PREMIUM">{isEn ? 'Architectural Premium' : '高端建筑设计风'}</option>
-              </select>
-              <button
-                type="submit"
-                className="ui-interactive inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
-              >
-                {isEn ? 'Add Brand Profile' : '新增子品牌档案'}
-              </button>
-            </form>
-            {data.brands.length > 0 ? (
-              <ul className="mt-4 divide-y divide-line text-sm">
-                {data.brands.map((b) => (
-                  <li key={b.id} className="flex items-center justify-between py-2.5">
-                    <span className="font-medium text-ink">
-                      {b.brandName} ({b.brandCode})
-                    </span>
-                    <span className="text-xs text-ink-muted">{b.tone}</span>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
+            <p className="mt-2 text-sm text-ink-muted">{isEn ? 'Brand profiles have their own page.' : '品牌档案在单独页面管理。'}</p>
+            <Link
+              href="/brands"
+              className="ui-interactive mt-3 inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-sm font-medium text-ink hover:bg-surface-hover"
+            >
+              {isEn ? 'Manage brands →' : '管理品牌 →'}
+            </Link>
           </section>
         </div>
       </div>

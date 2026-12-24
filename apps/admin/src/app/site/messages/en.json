@@ -22,6 +22,11 @@
         "desc": "Follow 6 guided steps to import catalogs, verify high-risk evidence, pick a theme, and build a draft site.",
         "cta": "Open Onboarding"
       },
+      "languages": {
+        "title": "Site languages",
+        "desc": "Add a second language, including right-to-left Arabic, and type the translations.",
+        "cta": "Manage languages"
+      },
       "pages": {
         "title": "Pages",
         "desc": "See example paths for six common storefront pages, from Home to Contact.",

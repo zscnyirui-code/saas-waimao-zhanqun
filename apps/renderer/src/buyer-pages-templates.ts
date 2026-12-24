@@ -1417,7 +1417,7 @@ export function renderInquiryBasketPage(input: InquiryBasketPageInput): Rendered
     'const sub=document.querySelector("[data-basket-submit-btn]")||document.querySelector("form[data-basket-form] button[type=\\"submit\\"]");',
     'if(sub)sub.textContent=(list.dataset.basketSubmitLabel||"Submit")+" ("+cnt+")";',
     'const badge=cnt>0?" ("+cnt+")":"";',
-    'document.querySelectorAll("header a[href$=\\"/inquiry-basket\\"]").forEach(a=>{a.textContent=(list.dataset.basketNavLabel||"Basket")+badge;});',
+    'document.querySelectorAll("header a.bt-btn[href$=\\"/inquiry-basket\\"]").forEach(a=>{a.textContent=(list.dataset.basketNavLabel||"Basket")+badge;});',
     'document.querySelectorAll("[data-mobile-sticky-bar] a[href$=\\"/inquiry-basket\\"]").forEach(a=>{a.textContent=(list.dataset.basketStickyLabel||"Inquiry")+badge;});',
     '};',
     'const render=()=>{',

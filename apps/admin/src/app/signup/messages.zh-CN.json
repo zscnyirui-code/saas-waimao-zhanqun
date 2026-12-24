@@ -5,7 +5,7 @@
   "formHeading": "新工作区开户资料与协议确认",
   "handoff": {
     "verifiedBadge": "已关联开户交接凭证",
-    "verifiedBody": "当前开户流程已绑定交接参考号 {ref}，验证通过后将自动关联至新工作区。",
+    "verifiedBody": "您的邀请码已核验（编号 {ref}）。请完成下面的步骤创建工作区。",
     "inviteLabel": "邀请凭证",
     "referralLabel": "推荐码",
     "referralInvalidHint": "地址栏中的推荐码参数无效，系统未自动填入；您仍可直接完成注册。",

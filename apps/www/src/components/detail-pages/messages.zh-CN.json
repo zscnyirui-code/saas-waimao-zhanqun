@@ -13,8 +13,8 @@
     "layoutSubheading": "每个区块仅读取商户在事实账本中人工确认过的规格条目与有效期内证书，绝不自动补全未经验证的数据。",
     "previewHeading": "买家端交互与预览特性",
     "ctaSectionHeading": "使用此行业模板初始化工作台",
-    "ctaSectionBody": "携带当前行业样板参数进入邀请码开户预检页；开户后上传自有产品画册即可按此目录结构生成多语言草稿。",
-    "primaryJoinCta": "选用此模板凭邀请码开户",
+    "ctaSectionBody": "携带当前行业样板参数进入免费注册页；开户后上传自有产品画册即可按此目录结构生成多语言草稿。",
+    "primaryJoinCta": "选用此模板免费注册",
     "secondaryTemplatesCta": "返回模板总览",
     "secondaryCasesCta": "查看行业经营示例",
     "peerTemplatesNavLabel": "其他行业模板切换导航",
@@ -24,7 +24,7 @@
     "notFoundTitle": "未找到对应的买家站行业模板",
     "notFoundBody": "您访问的模板标识不存在或链接拼写有误。当前公开提供工程灯饰与厨房生活小家电两套可核验买家站样板。",
     "notFoundBackCta": "返回买家站模板总览",
-    "notFoundJoinCta": "前往邀请码开户"
+    "notFoundJoinCta": "免费注册"
   },
   "templates": {
     "lighting": {
@@ -164,14 +164,14 @@
     "relatedHeading": "相关任务指南",
     "relatedAction": "阅读完整指南",
     "ctaSectionHeading": "按步骤核对完毕或准备开通工作台？",
-    "ctaSectionBody": "您可返回帮助中心查阅其他公开配置文档，或携带有效邀请码进入开户预检向导。已有账号商户请登录后台提交支持工单。",
-    "primaryJoinCta": "凭邀请码开户",
+    "ctaSectionBody": "您可返回帮助中心查阅其他公开配置文档，或进入免费注册向导。已有账号商户请登录后台提交支持工单。",
+    "primaryJoinCta": "免费注册",
     "secondaryHelpCta": "返回帮助文档总览",
     "notFoundEyebrow": "404 · 帮助文档不存在",
     "notFoundTitle": "未找到您访问的帮助指南",
     "notFoundBody": "该文档路径不存在或已调整。请返回公开帮助中心按实际任务查阅域名邮箱保护、直连收款核验或社媒推送配置指南。",
     "notFoundBackCta": "返回公开帮助中心",
-    "notFoundJoinCta": "前往邀请码开户"
+    "notFoundJoinCta": "免费注册"
   },
   "helpArticles": {
     "domain-email": {
