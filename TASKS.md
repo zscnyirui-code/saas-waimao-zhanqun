@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1964 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1967 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 1 |
-| 就绪（ready） | 162 |
+| 就绪（ready） | 165 |
 | 进行中（in_progress） | 2 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -24,7 +24,7 @@
 | TRACK4-MARKETING-EVIDENCE-GATES | Track 4: marketing publish, lead capture and activation need confirmed facts and the live release | fix | P0 |  | F6 | claude.zvjfn2 |  |  |
 | TRACK5-GROWTH-BLOCKED-FIXES | Track 5: growth eligibility, search provenance, API key scope and capture retry fixes | fix | P0 |  | D6 | claude.track5 |  |  |
 
-## 就绪（ready）· 162
+## 就绪（ready）· 165
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -64,6 +64,7 @@
 | ADM-MARKETING-KILL-SWITCH-REAL | Marketing kill switch really pauses automation | feature | P0 |  | F3 |  |  |  |
 | ADM-MEMBER-PRIVATE-FIELDS | Only member managers see invitations and sign-in times | feature | P0 |  | A2 |  |  |  |
 | ADM-MOBILE-ANALYTICS-REAL | Mobile analytics shows the workspace's stored numbers | feature | P0 |  | G1 |  |  |  |
+| ADM-MOBILE-FUNNEL-PRODUCTS-REAL | Mobile funnel and product list use stored data | feature | P0 |  | G1 |  |  |  |
 | ADM-MOBILE-INQUIRY-SPAM-REAL | Mark as spam and export work on the mobile inquiry page | feature | P0 |  | D2 |  |  |  |
 | ADM-MOBILE-PAGE-VIEWS-REAL | Count stored page views on mobile analytics | feature | P0 |  | G1 |  |  |  |
 | ADM-MOBILE-QA-ARCHIVE-ACCESS | The mobile QA archive tells members without access so | feature | P0 |  | C4 |  |  |  |
@@ -135,6 +136,7 @@
 | OPS-COMMISSIONS-DEV-STATUS | Operations commissions and system status show real data | feature | P0 |  | I8 |  |  |  |
 | OPS-COMPLIANCE-MAP-REAL | The compliance map shows stored records only | feature | P0 |  | I2 |  |  |  |
 | OPS-DSAR-REAL-REQUESTS | Ops data requests work on what members actually file | feature | P0 |  | I5 |  |  |  |
+| OPS-HOME-SIGNOUT-REAL | Operations home counts match their queues and staff can sign out | feature | P0 |  | I1 |  |  |  |
 | OPS-KYB-SECOND-REVIEW-REAL | A second staff member can confirm a company verification decision | feature | P0 |  | I2 |  |  |  |
 | OPS-NOTICE-INTAKE-REAL | Ops staff can register incoming notices and official letters | feature | P0 |  | I1 |  |  |  |
 | OPS-SECTION-REAL-FIGURES | Operations sections show stored figures or say none is recorded | feature | P0 |  | I5 |  |  |  |
@@ -181,6 +183,7 @@
 | WALLET-USAGE-LEDGER | Usage ledger page loads the workspace's real wallet data | feature | P0 |  | A5 |  |  |  |
 | WAVE13-BRAND-PROFILE-PATCH-500 | Export PATCH directly on /api/company/profile to eliminate Next.js 16 standalone body-rewrite 500 | fix | P0 |  | B3 |  |  |  |
 | WWW-HELP-GUIDE-LINKS-REAL | The help page links to its three guides | feature | P0 |  | I7 |  |  |  |
+| WWW-JOIN-CODE-CHECK | The join page checks codes before sign-up and keeps them | feature | P0 |  | I7 |  |  |  |
 | WWW-JOIN-SIGNUP-LANDS | Signup from the join page keeps its language and opens the new workspace | feature | P0 |  | I7 |  |  |  |
 | WWW-LEGAL-NOT-FOUND-REAL | Unknown legal pages answer 404 | feature | P0 |  | I7 |  |  |  |
 | WWW-TEMPLATE-SIGNUP-PATH | Template pages lead to sign-up with the industry chosen | feature | P0 |  | I7 |  |  |  |

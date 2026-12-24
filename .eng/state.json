@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "3b5042057d33385f84e249612745b52cd74b56632484d927009a411260a90a16",
+  "head": "b6b51ac5703e11f38e18988a4c107065c1dcfd511162c89946adf8f012fb00b8",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12659,
+  "seq": 12665,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -33577,6 +33577,28 @@
       "status_reason": "主线已合入交付（commit 210ebe57d）",
       "title": "M08 本地草稿修改展会区块可见性后清除先前的预览确认",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "ADM-MOBILE-FUNNEL-PRODUCTS-REAL": {
+      "accept": "The mobile funnel shows stored counts equal to desktop and the mobile product page lists and edits stored products",
+      "attempts": 0,
+      "created_at": "2026-12-24T21:20:40.096Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-MOBILE-FUNNEL-PRODUCTS-REAL",
+      "kind": "feature",
+      "module": "G1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T21:20:40.753Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Mobile funnel and product list use stored data",
+      "updated_at": "2026-12-24T21:20:40.753Z"
     },
     "ADM-MOBILE-HOME-WIRE": {
       "accept": "补登 PR #1244（1c0e15137）已合入 main 的商户首页实时待办计数与单卡 500 故障隔离实现（修正原分片误填不存在依赖 ADM-UI-SHELL 导致的隔离问题）。",
@@ -78948,6 +78970,28 @@
       "title": "平台运营台 12 屏真实业务切片（O01–O44 双语工作台与受控抽屉）",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "OPS-HOME-SIGNOUT-REAL": {
+      "accept": "Home cards link to the records they count and a signed-out session cookie stops working",
+      "attempts": 0,
+      "created_at": "2026-12-24T21:20:44.729Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-HOME-SIGNOUT-REAL",
+      "kind": "feature",
+      "module": "I1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T21:20:45.085Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Operations home counts match their queues and staff can sign out",
+      "updated_at": "2026-12-24T21:20:45.085Z"
+    },
     "OPS-JIT-TENANT-ACCESS": {
       "accept": "提供运营台逐次申请临时只读访问纯状态机模型与组件（apps/ops/src/components/jit-access/*）并零破坏集成至 TenantDetailWorkbench：申请表单强制选择唯一授权范围（inquiries / profile / kyb_documents / appeal_evidence / risk_records）、≥4 字业务理由与有效时长（15 / 30 / 60 分钟）；完整覆盖 9 态状态机（SELF 自审拦截 self_review_forbidden、MFA_FAILED 6 位 TOTP 校验失败拦截、WAIT 单人延时生效期内不可读取、ACT 限时只读生效倒计时、REV 单人延时生效后进入事后复查态、CANCEL 主动撤销申请、SCOPE 跨范围读取 403 scope_mismatch 拦截、STALE 关联工单关闭或倒计时归零自动收回访问权、STOP 紧急中止访问）；无有效授权读取严格返回 403 jit_access_required；有效读取渲染带可见水印只读摘要区（“本次读取已留痕 · 审计号 #...” + 员工标识 + 范围 + 吉隆坡 UTC+8 时间）并逐次追加 auditLog；Tokens v2 零硬编码 hex、全交互控件 min-h-11（>=44px）、中英双语键集对称零混排且无内部编号泄漏；J2-03 测试先行一次锁定与全套门禁通过。",
       "attempts": 0,
@@ -82986,6 +83030,28 @@
       "status_reason": "主线已合入交付（commit e067d85d7）",
       "title": "官网首页改版：真实买家站截图、免费注册入口、精简顶栏与信任分区（所有者 2026-12-18）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "WWW-JOIN-CODE-CHECK": {
+      "accept": "Unknown, used or expired codes are refused and a valid code reaches sign-up",
+      "attempts": 0,
+      "created_at": "2026-12-24T21:20:49.064Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "WWW-JOIN-CODE-CHECK",
+      "kind": "feature",
+      "module": "I7",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T21:20:49.402Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "The join page checks codes before sign-up and keeps them",
+      "updated_at": "2026-12-24T21:20:49.402Z"
     },
     "WWW-JOIN-OPEN-SIGNUP": {
       "accept": "apps/www /join 漏斗去掉邀请码必填，推荐码选填（填了才校验 8 位十六进制），?ref= 合法时预填，交接到商户后台注册页时透传 referral 参数，保留 I7-04 归因参数白名单。",
