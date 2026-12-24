@@ -2,15 +2,7 @@
 import { readOverviewFigures } from '@/server/analytics-measurements'
 import { getDb } from '@/server/db'
 import type { AdminSession } from '@/server/session'
-import type { FunnelPageviewRow, FunnelPeriod } from './mobile-funnel-model'
-
-export interface FunnelStoredCounts {
-  /** 按 UTC 日统计的浏览量（含今天）；没有记录的日期不补零 */
-  days: FunnelPageviewRow[]
-  /** 明天的 UTC 日期，作为按日表格时间窗的开区间上界 */
-  until: string
-  windows: Record<FunnelPeriod, { visits: number; productViews: number; inquiries: number; quotes: number; deals: number }>
-}
+import type { FunnelPeriod, FunnelStoredCounts } from './mobile-funnel-model'
 
 export async function loadFunnelStoredCounts(session: AdminSession): Promise<FunnelStoredCounts | null> {
   if (!process.env.DATABASE_URL?.trim()) return null

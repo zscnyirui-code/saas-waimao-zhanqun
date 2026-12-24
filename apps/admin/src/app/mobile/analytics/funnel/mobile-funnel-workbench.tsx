@@ -4,7 +4,6 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
-import type { FunnelStoredCounts } from './load-stored-counts'
 import en from './messages.en.json'
 import zhCN from './messages.zh-CN.json'
 import {
@@ -13,6 +12,7 @@ import {
   FUNNEL_PERIODS,
   type FunnelChannelFilter,
   type FunnelPeriod,
+  type FunnelStoredCounts,
   filterTrafficSources,
   hasActiveFunnelFilter,
   type LoadFailure,
