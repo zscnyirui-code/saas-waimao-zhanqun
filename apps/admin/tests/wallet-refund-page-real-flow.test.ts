@@ -4,6 +4,7 @@ import { createTestDb, type TestDb } from '@platform/db/testing'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { loadMigrations } from '../../../packages/db/src/migrations.ts'
+import { POST as submitDispute } from '../src/app/api/wallet/disputes/route'
 import { POST as requestInvoice } from '../src/app/api/wallet/invoices/route'
 import { POST as createRefund, GET as loadRefundPage } from '../src/app/api/wallet/refunds/route'
 import { GET as getSummary } from '../src/app/api/wallet/summary/route'
@@ -260,5 +261,22 @@ describe('ADM-WALLET-REFUND-INVOICE-API · 钱包概览、转账水单、退款�
       { tenant_id: TENANT_A, slip_storage_key: null },
       { tenant_id: TENANT_B, slip_storage_key: null },
     ])
+  })
+
+  it('争议页放行的 8 个字说明能提交，工单只记在本租户', async () => {
+    const res = await submitDispute(
+      jsonPost('/api/wallet/disputes', {
+        chargeRef: 'USG-TEST0001',
+        amountMinor: '1',
+        currency: 'USD',
+        category: 'DUPLICATE_CHARGE',
+        detail: 'billed 2x',
+      }),
+    )
+    expect(res.status).toBe(201)
+    await fx.admin.exec('BEGIN; SET LOCAL ROLE app_platform;')
+    const rows = await fx.admin.query<{ tenant_id: string }>(`SELECT tenant_id FROM ticket WHERE context->>'chargeRef' = 'USG-TEST0001'`)
+    await fx.admin.exec('COMMIT;')
+    expect(rows.rows).toEqual([{ tenant_id: TENANT_A }])
   })
 })
