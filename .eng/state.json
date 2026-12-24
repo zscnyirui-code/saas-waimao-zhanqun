@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "0c3122bac693a8056173f9015f18124038c4a39b44d386326f44bdfe01690d5f",
+  "head": "95b05ba8cec658a575d8a86fd10d3f447c9247bfe80cfcd9003fd536f150ea53",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12442,
+  "seq": 12452,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -33268,6 +33268,28 @@
       "title": "商户后台 /settings/model 模型路由只读总览、版本化价目表、境内处理同意书门禁与供应商资格 A-D 卡片（UI-DX-06a + UI-DX-05 / P1）",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "ADM-MODEL-ROUTING-REAL": {
+      "accept": "An owner chooses a registered model per task and it survives reload, refusals say why, sales are read-only; /settings/ai/consent opens the one signed consent record",
+      "attempts": 0,
+      "created_at": "2026-12-24T13:04:15.869Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-MODEL-ROUTING-REAL",
+      "kind": "feature",
+      "module": "H1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T13:04:16.212Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Model routing saves real choices; one AI consent page",
+      "updated_at": "2026-12-24T13:04:16.212Z"
+    },
     "ADM-MODEL-ROUTING-TASK-EDIT-UI": {
       "accept": "独占路径 apps/admin/src/app/settings/model/routing/**；实现 site/assistant/reply/chat/image/video/check 七类任务 × 五态（R/EDIT/OK/BUDGET/BLOCK，site 无 BLOCK 共 34 组合）TaskRouteCard 路由编辑矩阵、估价差额、超预算跳 /wallet、BLOCK 态不渲染保存按钮、OK 回执展示新旧模型对比、B-005 诚实提示与服务端确认回执、双语及 Tokens v2 闭环与 34 组合参数化 J2-03 锁测。",
       "attempts": 0,
@@ -35248,6 +35270,28 @@
       "title": "商户报价与收款：中英文只读核对已记录的争议举证清单及截止时间",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "ADM-QUOTE-EDITOR-REAL": {
+      "accept": "A draft quote edited on /quotes/editor survives reload, sales without permission cannot send, an owner sends it and gets a buyer link, both PDFs download, another workspace gets nothing",
+      "attempts": 0,
+      "created_at": "2026-12-24T13:04:19.148Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-QUOTE-EDITOR-REAL",
+      "kind": "feature",
+      "module": "E1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T13:04:19.413Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Quote editor saves, sends and prints the stored quote",
+      "updated_at": "2026-12-24T13:04:19.413Z"
+    },
     "ADM-QUOTE-EDITOR-STATES": {
       "accept": "在独占路径 apps/admin/src/app/quotes/editor/[quoteId]/** 与独立锁测 apps/admin/tests/adm-quote-editor-states.test.ts 内交付 UI-DK-04a 报价单详情编辑器工作台（零改动既有 quotes/editor/page.tsx、sales-quotes.tsx 与全局 messages/*.json）：1) 行项目增删改（SKU、品名、数量、最小货币单位整数单价、基点税率）、多币种（2/0/3 位小数）、运费/折让与 Incoterms（FOB/CIF/EXW/DDP 等）全程采用无损 BigInt 整数计算与格式化（兼容 >2^53 超大整数，零浮点运算），非草稿状态（SENT/CONFIRMED/SUPERSEDED/WITHDRAWN）自动只读锁定；2) 区分并支持正式报价单 PDF（Quote PDF）与形式发票 PDF（Proforma Invoice PDF）双类预览与安全下载，500/超时失败时 100% 保留已编辑未保存草稿并提供一键重试，404/501 诚实展示 PDF 渲染服务未接入提示；3) 保存与发送携带 expectedVersion，409 Conflict 时弹出 showModal() 原生 <dialog>（aria-labelledby，零冗余 role/aria-modal）并排展示本地未保存修改摘要与服务端最新版本号，支持返回继续核对与加载服务端最新版本（绝不静默覆盖他人修改）；4) 旧版已替代态（SUPERSEDED）顶部明确提示已被新版本替代、禁用全部编辑与发送按钮并提供直达最新有效版本链接；5) VIEWER 或 403 只读权限拦截，超出销售限额或折让阈值展示审批门禁并切换为提交审批，发送前原生 <dialog> 二次确认（脱敏买家邮箱、总金额、有效期），emailConfigured === false 时诚实标注发信通道未接入请改用站内安全分享链接交付；6) 覆盖 loading/empty/500 重试/404·501 未接入四态守卫、Tokens v2 零硬编码色值、min-h-11（>=44px）、1440/390 双视口零溢出、36 位 UUID 全量脱敏及 zh-CN/en 双语 100% 递归对称。",
       "attempts": 0,
@@ -36914,6 +36958,28 @@
       "title": "后台主题接入 T03-T10 与编辑器实拍位素材守卫",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "ADM-TICKET-THREAD-PRIVACY-REAL": {
+      "accept": "A merchant opens a ticket conversation, replies, closes and reopens it, files a privacy request, and sees the stored result after reload; other members and workspaces see none of it",
+      "attempts": 0,
+      "created_at": "2026-12-24T13:04:22.295Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-TICKET-THREAD-PRIVACY-REAL",
+      "kind": "feature",
+      "module": "A7",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T13:04:22.546Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Merchants read and answer their support tickets and file privacy requests",
+      "updated_at": "2026-12-24T13:04:22.546Z"
+    },
     "ADM-TOKENS-A11Y-FIX": {
       "attempts": 0,
       "checkpoint": "CP-000388",
@@ -37342,6 +37408,28 @@
       "status_reason": "主线已合入交付（commit d6fca2a16）",
       "title": "商户后台：钱包总分项预算、超额停顿二次确认续跑、任务前八态估价与自动充值工作台（P1）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "ADM-WALLET-HOME-REAL-STATE": {
+      "accept": "Owner and sales see true figures and only the controls they may use on /wallet and /wallet/topup; usage export downloads; nothing claims a slip was uploaded",
+      "attempts": 0,
+      "created_at": "2026-12-24T13:04:25.320Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-WALLET-HOME-REAL-STATE",
+      "kind": "feature",
+      "module": "A5",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T13:04:25.577Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Wallet and top-up pages show the real state to every role",
+      "updated_at": "2026-12-24T13:04:25.577Z"
     },
     "ADM-WALLET-INVOICE-UNCONNECTED": {
       "accept": "仅 D30 现有双语工作台：未读取账单与发票历史不得断言为空；按钮和抽屉明确仅为开票说明，不宣称可开票金额或资格，不呈现占位余额和消费，不提供申请、下载等操作。保留 D17 原值、其他抽屉和旧锁；不读取真实数据，不新增请求、权限或业务动作。",
@@ -62442,6 +62530,28 @@
       "status_reason": "主线已合入交付（commit 44d87f043）",
       "title": "锁定商品轮播图重排后的已确认字幕与竖版分镜逐帧一致",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "F6-CONTENT-HUB-SOURCES": {
+      "accept": "An article created with chosen facts and standards keeps them, publishes in one click and shows them as sources on the live page",
+      "attempts": 0,
+      "created_at": "2026-12-24T13:04:28.490Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "F6-CONTENT-HUB-SOURCES",
+      "kind": "feature",
+      "module": "F6",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T13:04:28.792Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Content hub keeps the sources the merchant ticked and publishes them",
+      "updated_at": "2026-12-24T13:04:28.792Z"
     },
     "FIX-A6-CHANNEL-FALLBACK": {
       "attempts": 1,
