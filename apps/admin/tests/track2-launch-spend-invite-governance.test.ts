@@ -304,20 +304,16 @@ describe('Track 2 Launch Closure (#098, #136, #133, #065, #138) against real PGl
     )
     expect(sbChargeRes.status).toBe(201)
 
-    // Credit a settled MANUAL bank transfer ($20.00 = 2000 minor = 20,000,000 micros) via finance reconciliation so real metered tasks spend real balance
-    await tdb.db.asPlatform({ staffId: SYSTEM_STAFF, reason: 'reconcile settled bank transfer for launch metered spend test' }, async (tx) => {
-      const ins = await tx.query<{ id: string }>(
-        `INSERT INTO topup (tenant_id, currency, method, amount_minor, status, note, created_by)
-         VALUES ($1::uuid, 'USD', 'MANUAL', 2000, 'PENDING', 'SETTLED-WIRE-001 | Maple Hardware Export LLC', $2::uuid)
-         RETURNING id::text AS id`,
-        [merchant.session.tenantId, merchant.session.userId],
-      )
-      await tx.query(`UPDATE topup SET status = 'CREDITED', verified_by = $2::uuid WHERE tenant_id = $1::uuid AND id = $3::uuid`, [
-        merchant.session.tenantId,
-        SYSTEM_STAFF,
-        ins.rows[0]?.id,
-      ])
-    })
+    // Credit USD 20.00 of real online money so ordinary metered charges spend non-sandbox balance
+    await tdb.db.asTenant({ ...merchant.session, actor: 'MEMBER' }, (tx) =>
+      tx.query(
+        "INSERT INTO topup (tenant_id, currency, method, amount_minor, provider, provider_payment_id) VALUES ($1::uuid, 'USD', 'ONLINE', 2000, 'airwallex', 'real-maple-1')",
+        [merchant.session.tenantId],
+      ),
+    )
+    await tdb.db.asPlatform({ staffId: SYSTEM_STAFF, reason: 'credit settled payment for launch metered spend test' }, (tx) =>
+      tx.query("UPDATE topup SET status = 'CREDITED' WHERE tenant_id = $1::uuid AND provider = 'airwallex'", [merchant.session.tenantId]),
+    )
 
     // 2) Real metered spend (#136 -> #133): execute AI copy + translation + social publish charges
     const catalogRes = await getMeteredUsageCatalog(new Request(`${ORIGIN}/api/wallet/usage/charge`))
