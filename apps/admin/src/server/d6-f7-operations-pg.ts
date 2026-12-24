@@ -2,7 +2,7 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypt
 import type { SiteLocale } from '@platform/core'
 import { extractEmailDomain, inferCompanyDomain } from '@platform/crm-inquiries/spam-and-intake'
 import type { Db, Tx } from '@platform/db'
-import { coreRegistry, type PageData } from '@platform/sitespec'
+import { coreRegistry, normalizeStoredPage, type PageData } from '@platform/sitespec'
 import { toPuckData } from '@/editor/puck-data'
 import { isCardImage, isGoogleVisionConfigured, readCardLinesWithVision } from './card-ocr'
 import { cardWasRead, parseCard, toE164 } from './card-ocr-parse'
@@ -722,7 +722,7 @@ export async function syncShowToTenantSiteInTx(tx: Tx, session: AdminSession, sh
   let homeDraftVersion: number | null = null
 
   if (useHome && homePage) {
-    const updatedHome = mergeShowcaseBlockIntoPage(homePage.draft_data?.locales?.[locale], 'Export Home', showcaseBlock)
+    const updatedHome = mergeShowcaseBlockIntoPage(normalizeStoredPage(homePage.draft_data?.locales?.[locale]), 'Export Home', showcaseBlock)
     await replaceSitePageDraftInTx(tx, session, { pageId: homePage.id, locale, page: updatedHome })
     const homeVerRes = await tx.query<{ draft_version: number; draft_data: { locales?: Record<string, PageData> } }>(
       'SELECT draft_version, draft_data FROM page WHERE tenant_id = $1::uuid AND id = $2::uuid',
@@ -742,7 +742,7 @@ export async function syncShowToTenantSiteInTx(tx: Tx, session: AdminSession, sh
       [session.tenantId, site.id],
     )
     const exhPage = exhRes.rows[0]
-    const updatedExh = mergeShowcaseBlockIntoPage(exhPage?.draft_data?.locales?.[locale], 'Trade Shows & Exhibitions', showcaseBlock)
+    const updatedExh = mergeShowcaseBlockIntoPage(normalizeStoredPage(exhPage?.draft_data?.locales?.[locale]), 'Trade Shows & Exhibitions', showcaseBlock)
     if (exhPage) {
       await replaceSitePageDraftInTx(tx, session, { pageId: exhPage.id, locale, page: updatedExh })
     } else {
