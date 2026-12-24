@@ -146,6 +146,8 @@
     "denied": "已拒绝"
   },
   "detail": {
+    "closed": "客服已办结这条请求，没有可下载的数据包。",
+    "closedLabel": "客服已办结",
     "heading": "请求办理详情与合规回执",
     "loadingTitle": "正在读取请求详情…",
     "createdAtLabel": "提交时间（UTC）",
@@ -240,7 +242,8 @@
       "invalidFormat": "动态码格式不正确，请输入完整的 6 位纯数字。",
       "verifyFailed": "动态码核验未通过，请求尚未提交（剩余可尝试 {remaining} 次）。",
       "locked": "尝试次数过多，请稍后再试。",
-      "serverError": "服务暂时繁忙，请求未重复入库，请稍后重试。"
+      "serverError": "服务暂时繁忙，请求未重复入库，请稍后重试。",
+      "twoFactorRequired": "请先开启两步验证（本页顶部按钮），再重新提交。"
     }
   },
   "feedback": {
