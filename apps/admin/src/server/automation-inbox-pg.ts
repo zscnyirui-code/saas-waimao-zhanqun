@@ -35,7 +35,7 @@ const TEXT = {
   },
 } as const
 
-const asMember = ({ tenantId, userId }: AdminSession) => ({ tenantId, userId, actor: 'MEMBER' as const })
+const memberCtx = ({ tenantId, userId }: AdminSession) => ({ tenantId, userId, actor: 'MEMBER' as const })
 
 const iso = (v: Date | string | null): string | null => (v ? new Date(v).toISOString() : null)
 
@@ -57,7 +57,7 @@ async function readAccess(tx: Tx, session: AdminSession): Promise<AccessRow> {
 
 export async function loadAutomationQueue(db: Db, session: AdminSession, locale: AutomationTextLocale) {
   const t = TEXT[locale]
-  return db.asTenant({ ...asMember(session), readOnly: true }, async (tx) => {
+  return db.asTenant({ ...memberCtx(session), readOnly: true }, async (tx) => {
     const access = await readAccess(tx, session)
     const replies = await tx.query<{
       id: string
@@ -190,7 +190,7 @@ export async function decideApproval(
   reason: string | null,
 ): Promise<{ outcome: ApprovalOutcome; receiptId?: string }> {
   const approve = decision === 'APPROVE'
-  return db.asTenant(asMember(session), async (tx) => {
+  return db.asTenant(memberCtx(session), async (tx) => {
     const access = await readAccess(tx, session)
     const request = (
       await tx.query<{ status: string; expired: boolean; requested_from: string; run_id: string | null; step_id: string | null }>(
@@ -254,7 +254,7 @@ export async function loadStandingGrants(db: Db, session: AdminSession, locale: 
   const factor = await db.asAuth({ userId: session.userId }, (auth) =>
     auth.query("SELECT 1 FROM auth_factor WHERE user_id = app_user_id() AND kind = 'TOTP' AND verified_at IS NOT NULL LIMIT 1"),
   )
-  return db.asTenant({ ...asMember(session), readOnly: true }, async (tx) => {
+  return db.asTenant({ ...memberCtx(session), readOnly: true }, async (tx) => {
     const access = await readAccess(tx, session)
     const signed = await tx.query<{
       id: string
@@ -384,7 +384,7 @@ export async function loadStandingGrants(db: Db, session: AdminSession, locale: 
 
 /** Revoking stops the automation at once, including what it queued but has not delivered. */
 export async function revokeStandingGrant(db: Db, session: AdminSession, id: string): Promise<{ outcome: ApprovalOutcome; receiptId?: string }> {
-  return db.asTenant(asMember(session), async (tx) => {
+  return db.asTenant(memberCtx(session), async (tx) => {
     if (!(await readAccess(tx, session)).manage_grants) return { outcome: 'forbidden' }
     const signed = (
       await tx.query<{ status: string }>('SELECT status FROM autopilot_grant WHERE tenant_id = $1::uuid AND id = $2::uuid FOR UPDATE', [session.tenantId, id])
