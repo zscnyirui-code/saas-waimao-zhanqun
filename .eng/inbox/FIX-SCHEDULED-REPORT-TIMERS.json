@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "FIX-SCHEDULED-REPORT-TIMERS",
+      "title": "Run the daily analytics rollup and the Monday report on a schedule",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "G4",
+      "deps": [],
+      "accept": "The deploy installs both timers; each enabled workspace gets one weekly report"
+    },
+    {
+      "op": "task_note",
+      "id": "FIX-SCHEDULED-REPORT-TIMERS",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "FIX-SCHEDULED-REPORT-TIMERS",
+      "title": "Run the daily analytics rollup and the Monday report on a schedule",
+      "summary": "Scheduled analytics rollup and weekly report (#124, G4-04)"
+    }
+  ]
+}
