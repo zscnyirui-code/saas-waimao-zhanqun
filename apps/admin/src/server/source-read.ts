@@ -1,0 +1,329 @@
+// #30 / #64 / #69, B1-08, B1-09: read an uploaded CSV, XLSX or text PDF into candidate facts. Only exact
+// column names and "label: value" lines are mapped; every fact is a DRAFT that a person has to confirm.
+import { createHash } from 'node:crypto'
+import { AppError, assertCan, isRole } from '@platform/core'
+import type { Db, Queryable } from '@platform/db'
+import { getDefaultStorefrontPublishBundle } from '@/server/merchant-site-compile'
+import type { AdminSession } from '@/server/session'
+import { readPdf, readXlsx, type SheetRows, UnreadableSource } from '@/server/source-text'
+import { createDefaultIndustryRegistry } from '../../../../packages/industry-packs/src/index.ts'
+// ponytail: apps/parser is not a dependency of admin (adding one needs the lockfile), so it is imported by path
+import { readProductCsv } from '../../../parser/src/product-csv.ts'
+import { importProductTableRows, suggestTableColumnMappings } from '../../../parser/src/table-importer.ts'
+
+const PIPELINE_VERSION = 'admin-read-1'
+const MAX_FACTS = 500
+const READABLE = /\.(csv|xlsx|pdf)$/i
+const NAME_HEADERS = ['name', 'product name', 'product', '品名', '产品名称', '名称']
+// company facts have no entry in the industry dictionaries; these are the keys the company pages read
+const COMPANY_LABELS: Readonly<Record<string, string>> = {
+  established: 'founded_year',
+  'year established': 'founded_year',
+  founded: 'founded_year',
+  成立年份: 'founded_year',
+  'factory area': 'factory_area_sqm',
+  厂房面积: 'factory_area_sqm',
+  employees: 'employee_count',
+  员工人数: 'employee_count',
+}
+/** A number only when the text is nothing but that number (with the field's own unit); otherwise the words as written. */
+const companyValue = (text: string) => {
+  const n = /^(\d[\d,]*)\s*(?:m2|m²|㎡|sqm|平方米|people|人|年)?$/i.exec(text.trim())?.[1]
+  return n ? { t: 'number', n: Number(n.replaceAll(',', '')) } : { t: 'text', text }
+}
+
+interface Candidate {
+  readonly model: string | null
+  readonly attributeKey: string
+  readonly value: unknown
+  readonly page: number | null
+  readonly quote: string
+  readonly region: Record<string, unknown>
+  readonly confidence: number
+}
+
+interface ReadResult {
+  readonly candidates: Candidate[]
+  readonly names: Map<string, string>
+  readonly mapping: Record<string, string>
+  readonly skipped: string[]
+  readonly pages: number
+}
+
+/** The mapper for the tenant's industry: the subcategory that recognises the most of the given labels. */
+function labelMapper(pack: string | null) {
+  const registry = createDefaultIndustryRegistry()
+  const found = registry.list().find((p) => p.code === pack)
+  const chosen = found ?? registry.list()[0]
+  if (!chosen) throw new AppError('internal', 'no industry dictionary')
+  return (headers: readonly string[]) => {
+    const options = chosen.subcategories.map((sub) => {
+      const category = { registry, packCode: chosen.code, subcategoryCode: sub.code }
+      return { category, mapped: suggestTableColumnMappings({ ...category, headers }).filter((m) => m.suggestedAttributeKey && m.confidence >= 0.9) }
+    })
+    const best = options.reduce((a, b) => (b.mapped.length > a.mapped.length ? b : a))
+    return { category: best.category, mapping: Object.fromEntries(best.mapped.map((m) => [m.headerName, m.suggestedAttributeKey as string])) }
+  }
+}
+
+function readSheets(sheets: readonly SheetRows[], map: ReturnType<typeof labelMapper>, fileId: string, tenantId: string): ReadResult {
+  const result: ReadResult = { candidates: [], names: new Map(), mapping: {}, skipped: [], pages: sheets.length }
+  for (const { sheet, headers, rows } of sheets) {
+    const { category, mapping } = map(headers)
+    const modelColumn = Object.keys(mapping).find((h) => mapping[h] === 'model_number')
+    const nameColumn = headers.find((h) => NAME_HEADERS.includes(h.trim().toLowerCase()))
+    result.skipped.push(...headers.filter((h) => !mapping[h] && h !== nameColumn))
+    Object.assign(result.mapping, mapping)
+    if (!modelColumn) continue
+    for (const { line, row } of rows) {
+      const model = (row[modelColumn] ?? '').trim()
+      if (!model) continue
+      if (nameColumn && row[nameColumn]) result.names.set(model, row[nameColumn] as string)
+      const imported = importProductTableRows({ ...category, tenantId, fileId, confirmedMapping: mapping, modelColumn, rows: [row] })
+      for (const fact of imported.modelGroups.flatMap((g) => g.facts)) {
+        const column = fact.provenance.rowOrRegion?.split(':').slice(2).join(':') ?? ''
+        result.candidates.push({
+          model,
+          attributeKey: fact.attributeKey,
+          value: fact.value,
+          page: null,
+          quote: `${sheet ? `${sheet} · ` : ''}row ${line} · ${column}: ${row[column] ?? ''}`,
+          region: { ...(sheet ? { sheet } : {}), row: line, col: column },
+          confidence: fact.confidence,
+        })
+      }
+    }
+  }
+  return result
+}
+
+function readLines(pages: readonly (readonly string[])[], map: ReturnType<typeof labelMapper>, fileId: string, tenantId: string): ReadResult {
+  const result: ReadResult = { candidates: [], names: new Map(), mapping: {}, skipped: [], pages: pages.length }
+  let model: string | null = null
+  pages.forEach((lines, pageIndex) => {
+    lines.forEach((line, lineIndex) => {
+      const match = /^\s*([^:：]{1,60}?)\s*[:：]\s*(.{1,300})$/.exec(line)
+      if (!match) return
+      const [, label = '', value = ''] = match
+      const where = {
+        page: pageIndex + 1,
+        quote: `page ${pageIndex + 1}, line ${lineIndex + 1} · ${line}`,
+        region: { page: pageIndex + 1, line: lineIndex + 1 },
+      }
+      const companyKey = COMPANY_LABELS[label.toLowerCase()]
+      if (companyKey) {
+        result.candidates.push({ model: null, attributeKey: companyKey, value: companyValue(value), confidence: 0.93, ...where })
+        return
+      }
+      const { category, mapping } = map([label])
+      const key = mapping[label]
+      if (key === 'model_number') {
+        model = value.trim()
+      } else if (!key || !model) {
+        result.skipped.push(label)
+      } else {
+        const imported = importProductTableRows({
+          ...category,
+          tenantId,
+          fileId,
+          confirmedMapping: mapping,
+          modelColumn: ' model',
+          rows: [{ ' model': model, [label]: value }],
+        }).modelGroups[0]?.facts[0]
+        if (imported) result.candidates.push({ model, attributeKey: key, value: imported.value, confidence: 0.93, ...where })
+      }
+    })
+  })
+  return result
+}
+
+function readBytes(bytes: Buffer, fileName: string, pack: string | null, fileId: string, tenantId: string): ReadResult {
+  const map = labelMapper(pack)
+  const ext = READABLE.exec(fileName)?.[1]?.toLowerCase()
+  if (ext === 'pdf') return readLines(readPdf(bytes), map, fileId, tenantId)
+  if (ext === 'xlsx') return readSheets(readXlsx(bytes), map, fileId, tenantId)
+  const text = new TextDecoder('utf-8', { fatal: false }).decode(bytes)
+  if (text.includes('\uFFFD') || text.includes('\0')) throw new UnreadableSource('UNREADABLE', 'save the CSV as UTF-8 and upload it again')
+  const csv = readProductCsv(text)
+  return readSheets([{ sheet: '', headers: csv.headers, rows: [...csv.rows()] }], map, fileId, tenantId)
+}
+
+const signatureOk = (bytes: Buffer, fileName: string) => {
+  if (/\.pdf$/i.test(fileName)) return bytes.subarray(0, 5).toString('latin1') === '%PDF-'
+  if (/\.xlsx$/i.test(fileName)) return bytes.subarray(0, 4).toString('hex') === '504b0304'
+  return !bytes.includes(0)
+}
+
+async function assertWriter(tx: Queryable, { tenantId, userId }: AdminSession): Promise<void> {
+  const res = await tx.query<{ role: string }>(`SELECT role FROM membership WHERE tenant_id = $1 AND user_id = $2 AND status = 'ACTIVE'`, [tenantId, userId])
+  const role = res.rows[0]?.role
+  if (!isRole(role)) throw new AppError('forbidden', 'active membership required')
+  assertCan({ role }, 'fact.manage', 'write')
+}
+
+async function productFor(tx: Queryable, model: string, name: string | undefined): Promise<string> {
+  const found = await tx.query<{ id: string }>(
+    'SELECT id FROM product WHERE tenant_id = app_tenant_id() AND (model_no = $1 OR sku = $1) ORDER BY created_at LIMIT 1',
+    [model],
+  )
+  if (found.rows[0]) return found.rows[0].id
+  const prefix = model
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 40)
+  const slug = `${prefix || 'product'}-${createHash('sha256').update(model).digest('hex').slice(0, 8)}`
+  const title = (name ?? model).slice(0, 200)
+  const created = await tx.query<{ id: string }>(
+    `INSERT INTO product (tenant_id, model_no, name_zh, slug, status) VALUES (app_tenant_id(), $1, $2, $3, 'DRAFT') RETURNING id`,
+    [model.slice(0, 120), title, slug],
+  )
+  const id = String(created.rows[0]?.id)
+  await tx.query(
+    `INSERT INTO product_revision (tenant_id, product_id, revision, snapshot, author_type, author_id)
+     VALUES (app_tenant_id(), $1, 1, jsonb_build_object('nameZh', $2::text, 'slug', $3::text, 'status', 'DRAFT'), 'USER', app_user_id())`,
+    [id, title, slug],
+  )
+  return id
+}
+
+/** Adds the candidates the ledger does not already hold from this file; returns how many were added. */
+async function proposeFacts(tx: Queryable, fileId: string, result: ReadResult): Promise<number> {
+  const products = new Map<string, string>()
+  let added = 0
+  for (const c of result.candidates.slice(0, MAX_FACTS)) {
+    let subjectId: string | null = null
+    if (c.model !== null) {
+      subjectId = products.get(c.model) ?? (await productFor(tx, c.model, result.names.get(c.model)))
+      products.set(c.model, subjectId)
+    }
+    const value = c.value as { unit?: string }
+    const res = await tx.query(
+      `INSERT INTO fact (tenant_id, subject_type, subject_id, attribute_key, value, unit, origin, source_file_id, source_page, source_quote,
+                         source_region, confidence, status)
+       SELECT app_tenant_id(), $1::text, $2::uuid, $3::text, $4::jsonb, $5::text, 'EXTRACTED', $6::uuid, $7::int, $8::text, $9::jsonb, $10::numeric, 'DRAFT'
+        WHERE NOT EXISTS (SELECT 1 FROM fact WHERE tenant_id = app_tenant_id() AND source_file_id = $6::uuid AND attribute_key = $3::text
+                             AND subject_id IS NOT DISTINCT FROM $2::uuid AND value = $4::jsonb)`,
+      [
+        c.model === null ? 'COMPANY' : 'PRODUCT',
+        subjectId,
+        c.attributeKey,
+        JSON.stringify(c.value),
+        value.unit ?? null,
+        fileId,
+        c.page,
+        c.quote,
+        JSON.stringify(c.region),
+        c.confidence,
+      ],
+    )
+    added += res.rowCount ?? 0
+  }
+  return added
+}
+
+/**
+ * Runs one PENDING parse job in this process (no parse worker is deployed). Files this reader does not
+ * handle stay queued. Creates the first job for the file when given a source_file id that has none.
+ */
+export async function readSourceFile(db: Db, session: AdminSession, fileId: string): Promise<void> {
+  const storage = getDefaultStorefrontPublishBundle()?.storage
+  if (!storage) return
+  const ctx = { tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' as const }
+  const file = await db.asTenant(ctx, async (tx) => {
+    await assertWriter(tx, session)
+    const res = await tx.query<{ name: string; key: string; pack: string | null }>(
+      `SELECT f.file_name AS name, f.storage_key AS key, t.industry_pack AS pack FROM source_file f JOIN tenant t ON t.id = f.tenant_id
+        WHERE f.tenant_id = $1 AND f.id = $2 AND f.scan_status <> 'REJECTED'`,
+      [session.tenantId, fileId],
+    )
+    return res.rows[0]
+  })
+  if (!file || !READABLE.test(file.name)) return
+  const stored = await storage.getObject({ tenantId: session.tenantId, path: file.key })
+  if (!stored) return
+  const bytes = Buffer.from(stored.body)
+
+  // CLEAN records the format checks done here (signature, no macros, bounded decompression); there is no virus scanner
+  let scan: 'CLEAN' | 'REJECTED' = signatureOk(bytes, file.name) ? 'CLEAN' : 'REJECTED'
+  let result: ReadResult | null = null
+  let failure: { code: string; detail: string } | null = null
+  if (scan === 'REJECTED') failure = { code: 'WRONG_FORMAT', detail: 'the content does not match the file extension' }
+  else {
+    try {
+      result = readBytes(bytes, file.name, file.pack, fileId, session.tenantId)
+    } catch (error) {
+      if (error instanceof UnreadableSource && error.readCode === 'MACRO') scan = 'REJECTED'
+      failure = {
+        code: error instanceof UnreadableSource ? error.readCode : 'UNREADABLE',
+        detail: error instanceof AppError ? error.message : 'the file is damaged or uses an unsupported layout',
+      }
+    }
+  }
+
+  await db.asTenant(ctx, async (tx) => {
+    // one reader at a time per file
+    await tx.query('SELECT id FROM source_file WHERE tenant_id = $1 AND id = $2 FOR UPDATE', [session.tenantId, fileId])
+    let job = (
+      await tx.query<{ id: string; status: string }>(
+        'SELECT id, status FROM parse_job WHERE tenant_id = $1 AND source_file_id = $2 ORDER BY attempt DESC LIMIT 1',
+        [session.tenantId, fileId],
+      )
+    ).rows[0]
+    job ??= (
+      await tx.query<{ id: string; status: string }>(
+        'INSERT INTO parse_job (tenant_id, source_file_id, pipeline_version) VALUES ($1, $2, $3) RETURNING id, status',
+        [session.tenantId, fileId, PIPELINE_VERSION],
+      )
+    ).rows[0]
+    if (job?.status !== 'PENDING') return
+
+    const proposed = result ? await proposeFacts(tx, fileId, result) : 0
+    if (result && result.candidates.length === 0) {
+      const hasModel = Object.values(result.mapping).includes('model_number')
+      failure = {
+        code: !hasModel && Object.keys(result.mapping).length > 0 ? 'NO_MODEL_COLUMN' : 'NOTHING_RECOGNISED',
+        detail: `nothing could be mapped with certainty: ${result.skipped.slice(0, 20).join(', ')}`,
+      }
+    }
+    const status = failure ? 'FAILED' : 'DONE'
+    await tx.query(
+      `UPDATE parse_job SET status = $3, error_code = $4, error_detail = $5, facts_proposed = $6, pages_total = $7::int, pages_done = coalesce($7::int, 0),
+              column_mapping = $8::jsonb, started_at = statement_timestamp(), finished_at = statement_timestamp()
+        WHERE tenant_id = $1 AND id = $2`,
+      [
+        session.tenantId,
+        job.id,
+        status,
+        failure?.code ?? null,
+        failure?.detail ?? (result?.skipped.length ? `needs review: ${result.skipped.slice(0, 20).join(', ')}` : null),
+        proposed,
+        result?.pages ?? null,
+        result && Object.keys(result.mapping).length ? JSON.stringify(result.mapping) : null,
+      ],
+    )
+    await tx.query('UPDATE source_file SET scan_status = $3, scan_reason = $4, parse_status = $5, parse_error = $6 WHERE tenant_id = $1 AND id = $2', [
+      session.tenantId,
+      fileId,
+      scan,
+      scan === 'REJECTED' ? failure?.detail : null,
+      status,
+      failure?.code ?? null,
+    ])
+  })
+}
+
+/** After a retry has queued a new attempt, read it straight away and report where it ended. */
+export async function readRetriedJob<T extends { readonly id: string; readonly status: string }>(db: Db, session: AdminSession, job: T): Promise<T> {
+  const ctx = { tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' as const }
+  const fileId = await db.asTenant(ctx, async (tx) => {
+    const res = await tx.query<{ id: string }>('SELECT source_file_id AS id FROM parse_job WHERE tenant_id = $1 AND id = $2', [session.tenantId, job.id])
+    return res.rows[0]?.id
+  })
+  if (!fileId) return job
+  await readSourceFile(db, session, fileId)
+  return db.asTenant(ctx, async (tx) => {
+    const res = await tx.query<{ status: string }>('SELECT status FROM parse_job WHERE tenant_id = $1 AND id = $2', [session.tenantId, job.id])
+    return { ...job, status: res.rows[0]?.status ?? job.status }
+  })
+}

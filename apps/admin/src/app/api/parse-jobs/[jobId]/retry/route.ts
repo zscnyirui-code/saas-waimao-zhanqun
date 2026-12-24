@@ -4,6 +4,7 @@ import { ERROR_CODES, isAppError } from '@platform/core'
 import { getDb } from '@/server/db'
 import { enqueueParseRetry } from '@/server/parse-job-retry'
 import { currentSession } from '@/server/session'
+import { readRetriedJob } from '@/server/source-read'
 
 export const dynamic = 'force-dynamic'
 
@@ -39,7 +40,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ job
     if (!uuid.test(jobId)) return failure('not_found')
     if (url.search || (await hasPayload(request))) return failure('invalid_input')
 
-    const job = await enqueueParseRetry(await getDb(), session, jobId)
+    const db = await getDb()
+    const queued = await enqueueParseRetry(db, session, jobId)
+    // no parse worker is deployed: the attempt is read here; if that fails it simply stays queued
+    const job = await readRetriedJob(db, session, queued).catch(() => queued)
     return Response.json({ job }, { headers })
   } catch (error) {
     if (isAppError(error) && (error.code === 'forbidden' || error.code === 'not_found' || error.code === 'conflict')) return failure(error.code)

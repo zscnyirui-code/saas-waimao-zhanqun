@@ -55,8 +55,8 @@
     "badge": "w3 · L04 · RM33-RM41 · Import Sources & Recovery",
     "heading": "Submit owned source materials and recover failed imports",
     "description": "Supports local documents, public legacy website URLs, owned Alibaba.com or Amazon store links, and official social export archives. All extracted items enter pending candidate facts first and never go live without confirmation.",
-    "readingNotice": "What you add here is saved to your workspace and by adding it you declare it is your company's own content. Automatic reading of materials is not available yet, so no facts are created from it.",
-    "readingNoticeLink": "Add facts by hand",
+    "readingNotice": "CSV, XLSX and text PDF files are read as you upload them: recognised column names and \"label: value\" lines become candidate facts that you confirm one by one. Scans, images, Word files and links are not read yet.",
+    "readingNoticeLink": "Review or add facts",
     "rm33Legend": "RM33 · Select copyright-owned content scope to import",
     "rm33Help": "Only import catalogs, certificates, legacy websites, and store pages owned or licensed by your company. Duplicate files and canonicalized URLs are automatically deduplicated.",
     "scopeItems": {
@@ -133,6 +133,16 @@
         "notFound": "The server could not find this parse job record. Failure state remains unchanged.",
         "conflict": "This file failed security scan, reached the retry limit, or already has a newer attempt.",
         "failed": "Parse retry service is currently unavailable (nothing persisted, state unchanged). Try again later."
+      },
+      "factsProposed": "{count} candidate facts from this file are waiting for your review.",
+      "reviewFactsLink": "Review facts",
+      "readCodes": {
+        "UNREADABLE": "This file could not be read: it is damaged, password protected or uses an unsupported layout.",
+        "NO_TEXT": "This PDF has no selectable text (a scan or pictures only), so nothing was read.",
+        "MACRO": "This spreadsheet contains macros and was refused. Upload a copy without macros.",
+        "WRONG_FORMAT": "The content does not match the file extension. Upload the original file.",
+        "NO_MODEL_COLUMN": "No model or SKU column was recognised, so no rows could be attributed to a product.",
+        "NOTHING_RECOGNISED": "No column name or \"label: value\" line could be matched with certainty. Add these facts by hand."
       }
     },
     "anomalies": {

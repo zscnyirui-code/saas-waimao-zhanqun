@@ -268,7 +268,12 @@ export interface ImportSourceQueueItem {
   readonly attempt: number
   readonly anomalyCode: SourceAnomalyCode | null
   readonly persistenceMode: SourcePersistenceMode
+  readonly readCode?: ReadCode | null
+  readonly factsProposed?: number
 }
+
+const READ_CODES = ['UNREADABLE', 'NO_TEXT', 'MACRO', 'WRONG_FORMAT', 'NO_MODEL_COLUMN', 'NOTHING_RECOGNISED'] as const
+export type ReadCode = (typeof READ_CODES)[number]
 
 const rawServerSourceItemSchema = z.object({
   id: z.string().min(1),
@@ -281,6 +286,8 @@ const rawServerSourceItemSchema = z.object({
   parseJobId: z.string().nullable().optional(),
   attempt: z.number().int().positive().optional(),
   anomalyCode: z.string().nullable().optional(),
+  readCode: z.string().nullable().optional(),
+  factsProposed: z.number().int().nonnegative().optional(),
 })
 
 function normalizeSourceStatus(rawStatus: string): ImportSourceStatus {
@@ -312,6 +319,8 @@ function toQueueItemFromRaw(raw: z.infer<typeof rawServerSourceItemSchema>, ordi
     attempt: raw.attempt ?? 1,
     anomalyCode,
     persistenceMode: 'server_persisted',
+    ...(READ_CODES.includes(raw.readCode as ReadCode) ? { readCode: raw.readCode as ReadCode } : {}),
+    ...(raw.factsProposed ? { factsProposed: raw.factsProposed } : {}),
   }
 }
 
