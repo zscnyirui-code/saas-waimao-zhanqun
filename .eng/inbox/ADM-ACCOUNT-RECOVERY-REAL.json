@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-ACCOUNT-RECOVERY-REAL",
+      "title": "Account recovery request reaches support and alerts the workspace",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "A1",
+      "deps": [],
+      "accept": "A signed-out member who lost both factors files a request; one ticket opens in their workspace, its owners and admins are alerted, and unknown accounts get the same receipt with nothing recorded"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-ACCOUNT-RECOVERY-REAL",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-ACCOUNT-RECOVERY-REAL",
+      "title": "Account recovery request reaches support and alerts the workspace",
+      "summary": "The recovery form on the sign-in page now creates a real support ticket and alerts the workspace's owners and admins."
+    }
+  ]
+}
