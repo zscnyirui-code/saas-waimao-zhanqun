@@ -298,12 +298,14 @@ export function FiveQueuesPanel({
             </div>
             <p className="mt-1 text-sm text-ink-muted">{activeTabCopy.policy}</p>
           </div>
-          <a
-            href={activeTabCopy.href}
-            className="ui-interactive inline-flex min-h-11 shrink-0 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-xs font-medium text-ink hover:bg-surface-hover"
-          >
-            {fq.openTicketAction}
-          </a>
+          {activeTabCopy.href.startsWith('/') ? (
+            <a
+              href={activeTabCopy.href}
+              className="ui-interactive inline-flex min-h-11 shrink-0 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-xs font-medium text-ink hover:bg-surface-hover"
+            >
+              {fq.openTicketAction}
+            </a>
+          ) : null}
         </div>
 
         <ResponsiveTable
