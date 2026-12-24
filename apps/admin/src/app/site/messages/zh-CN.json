@@ -2,8 +2,20 @@
   "overview": {
     "title": "站点总览中心",
     "subtitle": "统一管理独立站页面、主题样式、自有域名、SEO 与发布前质检。所有对外参数仅引用事实账本中已确认的内容。",
-    "statusBadge": "T0 预览阶段",
-    "statusNote": "平台子域仅用于内部预览并自动标注 noindex；完成企业验证后可绑定自有域名并正式对外发布。",
+    "status": {
+      "live": "已发布",
+      "draft": "草稿，尚未发布",
+      "address": "网站地址",
+      "futureAddress": "发布后的地址",
+      "noAddress": "当前环境不可用",
+      "customDomain": "已接入域名",
+      "lastPublish": "最近发布",
+      "never": "从未发布",
+      "drafts": "草稿",
+      "pages": "草稿页面：{count} 个",
+      "changed": "最近发布后改过的页面：{count} 个",
+      "visit": "打开线上网站"
+    },
     "primaryHeading": "核心建站工具",
     "sectionsHeading": "站点管理分区",
     "cards": {
