@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "G6-01-FULL-CSV",
+      "title": "G6-01 complete deterministic merchant CSV export",
+      "kind": "fix",
+      "priority": "P1",
+      "accept": "Authenticate as controlled merchant A with 1001 own rows: CSV must contain every row exactly once in deterministic order, exclude B, and deny VIEWER. Independent exact-SHA deployed retest is required."
+    },
+    {
+      "op": "task_note",
+      "id": "G6-01-FULL-CSV",
+      "text": "Isolated real-handler regression measured 1000/1001 on baseline; removing the member SQL caps and adding deterministic unique tie-breakers returns all 1001 rows, repeated CSV identical, B isolated, VIEWER 403. No G6-02 change. Candidate only, not a launch PASS."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "G6-01-FULL-CSV",
+      "title": "Complete merchant CSV export",
+      "summary": "Read full tenant-scoped statement snapshot with stable ordering. New locked regression tests 1001 rows, repeatability and tenant/RBAC isolation."
+    }
+  ]
+}
