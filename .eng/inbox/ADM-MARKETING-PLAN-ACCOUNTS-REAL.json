@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-MARKETING-PLAN-ACCOUNTS-REAL",
+      "title": "Posting plan is stored and the accounts page shows only stored accounts",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "F2",
+      "deps": [],
+      "accept": "#52 plan create, change and stop persist; #47 accounts page lists stored rows with no dead buttons"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-MARKETING-PLAN-ACCOUNTS-REAL",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-MARKETING-PLAN-ACCOUNTS-REAL",
+      "title": "Posting plan is stored and the accounts page shows only stored accounts",
+      "summary": "Stored posting plan and honest social accounts page"
+    }
+  ]
+}
