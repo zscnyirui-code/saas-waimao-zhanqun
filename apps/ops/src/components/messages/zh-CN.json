@@ -297,20 +297,6 @@
           "hint": "补件期间付款链接继续保持限制"
         }
       },
-      "queueLabel": "复核队列",
-      "queueOptions": {
-        "all": "全部复核",
-        "kyb-exception": "企业验证例外",
-        "high-risk-payout": "高风险收款复核",
-        "supplement-held": "已申请补件 · 不放行"
-      },
-      "screeningLabel": "筛查类型",
-      "screeningOptions": {
-        "all": "全部筛查项",
-        "registry": "主体工商登记核验",
-        "sanctions": "OFAC / EU / UN 制裁与 PEP 筛查",
-        "payout-limit": "新户单笔超限复核"
-      },
       "checklistButton": "查看独立复核条件",
       "holdCardTitle": "补件不放行操作说明",
       "holdCardBody": "要求商户补充报关单、工厂资质或买方采购合同后，尚未获批的付款链接继续限制、绝不自动放行，且不重复发送通知；内部人工复核不等同于支付机构审核通过，高危裁定须提交独立复核。",
@@ -323,9 +309,7 @@
       "cols": {
         "ticket": "工单号",
         "entity": "商户主体",
-        "trigger": "触发原因",
-        "screening": "登记与制裁筛查",
-        "sla": "SLA 剩余",
+        "submitted": "提交时间",
         "status": "状态"
       },
       "emptyRow": "当前筛选下暂无待复核的企业验证或高风险收款工单（复核数据源待接入）。",
@@ -338,7 +322,13 @@
           "item3": "补件未齐备前保持付款链接受限，绝不提前放行。",
           "item4": "内部复核结论仅作平台风控记录，最终收款资格以支付机构回执为准。"
         }
-      }
+      },
+      "statuses": {
+        "IN_REVIEW": "审核中",
+        "NEEDS_INFO": "待补件"
+      },
+      "emptyLive": "当前没有待审核的 KYB 案件。",
+      "queueReadFailed": "审核队列读取失败，请刷新页面重试。"
     },
     "audit": {
       "dualEventBanner": "审计铁律：高风险操作的申请与执行分离为两条审计事件（只增不改，保留至少 24 个月，按吉隆坡 UTC+8 归档，绝不记录买家个人数据正文、证照原件或密钥）。",

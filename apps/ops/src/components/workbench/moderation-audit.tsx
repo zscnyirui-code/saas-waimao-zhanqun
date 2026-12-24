@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
 import { AbuseEnforcementPanel } from '../enforcement/abuse-enforcement-panel'
 import type { KybCaseVersionSnapshot } from '../enforcement/enforcement-kyb-model'
@@ -457,12 +458,12 @@ export function KybWorkbench({
 }) {
   const kyb = wb.kyb
   const resolvedLocale = locale ?? (wb.common.pendingBadge === 'Pending connection' ? 'en' : 'zh-CN')
-  const [queueFilter, setQueueFilter] = useState('all')
-  const [screeningFilter, setScreeningFilter] = useState('all')
   const [checklistOpen, setChecklistOpen] = useState(false)
 
-  const queueId = useId()
-  const screeningId = useId()
+  const kybRows = liveData?.overviewMetrics?.queueRows.kyb ?? []
+  const kybTotal = liveData?.overviewMetrics?.queueCounts.kyb ?? 0
+  // The loader returns the oldest cases only, so a count over them is a lower bound when more are stored.
+  const heldCount = `${kybRows.filter((row) => row.statusCode === 'NEEDS_INFO').length}${kybTotal > kybRows.length ? '+' : ''}`
 
   return (
     <div className="space-y-5">
@@ -481,7 +482,7 @@ export function KybWorkbench({
         />
         <KpiCard
           label={kyb.kpis.supplementHeld.label}
-          value={liveData?.connected ? '0' : wb.common.emptyDash}
+          value={liveData?.connected ? heldCount : wb.common.emptyDash}
           badge={liveData?.connected ? (resolvedLocale === 'en' ? 'Live DB' : '真库已连接') : wb.common.pendingBadge}
           hint={kyb.kpis.supplementHeld.hint}
         />
@@ -509,50 +510,27 @@ export function KybWorkbench({
         </div>
       </section>
 
-      <section className="rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          <div className="min-w-0">
-            <label htmlFor={queueId} className="block text-xs font-medium text-ink-muted">
-              {kyb.queueLabel}
-            </label>
-            <select
-              id={queueId}
-              value={queueFilter}
-              onChange={(e) => setQueueFilter(e.target.value)}
-              className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
-            >
-              {Object.entries(kyb.queueOptions).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="min-w-0">
-            <label htmlFor={screeningId} className="block text-xs font-medium text-ink-muted">
-              {kyb.screeningLabel}
-            </label>
-            <select
-              id={screeningId}
-              value={screeningFilter}
-              onChange={(e) => setScreeningFilter(e.target.value)}
-              className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
-            >
-              {Object.entries(kyb.screeningOptions).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-      </section>
-
       <ResponsiveTable
         caption={kyb.tableCaption}
-        columns={[kyb.cols.ticket, kyb.cols.entity, kyb.cols.trigger, kyb.cols.screening, kyb.cols.sla, kyb.cols.status]}
-        emptyMessage={kyb.emptyRow}
+        columns={[kyb.cols.ticket, kyb.cols.entity, kyb.cols.submitted, kyb.cols.status]}
+        emptyMessage={
+          !liveData?.connected ? kyb.emptyRow : liveData.overviewMetrics?.queueReadStates?.kyb === 'query_failed' ? kyb.queueReadFailed : kyb.emptyLive
+        }
+        rows={kybRows.map((row) => ({
+          id: row.id,
+          cells: [
+            <Link
+              key="open"
+              href={`/kyb/${row.id}`}
+              className="ui-interactive inline-flex min-h-11 items-center font-mono text-xs font-semibold text-brand underline"
+            >
+              {row.ticketLabel}
+            </Link>,
+            row.subjectLabel.replace(` · ${row.statusCode}`, ''),
+            row.oldestIso ? `${row.oldestIso.slice(0, 16).replace('T', ' ')} UTC` : wb.common.emptyDash,
+            kyb.statuses[row.statusCode as keyof typeof kyb.statuses] ?? row.statusCode,
+          ],
+        }))}
       />
 
       <KybConflictResolverPanel

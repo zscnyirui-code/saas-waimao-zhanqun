@@ -297,20 +297,6 @@
           "hint": "Payout links remain restricted until approved"
         }
       },
-      "queueLabel": "Review queue",
-      "queueOptions": {
-        "all": "All reviews",
-        "kyb-exception": "KYB entity exceptions",
-        "high-risk-payout": "High-risk payout review",
-        "supplement-held": "Supplement requested · Held"
-      },
-      "screeningLabel": "Screening type",
-      "screeningOptions": {
-        "all": "All checks",
-        "registry": "Business registry match",
-        "sanctions": "OFAC / EU / UN sanctions & PEP",
-        "payout-limit": "New-merchant limit override"
-      },
       "checklistButton": "Independent Review Criteria",
       "holdCardTitle": "No-Release Supplement Policy",
       "holdCardBody": "After requesting customs declarations, factory credentials, or buyer contracts, unapproved payout links remain strictly restricted without auto-release or duplicate alerts. Internal review requires independent dual approval and does not replace PSP clearance.",
@@ -323,9 +309,7 @@
       "cols": {
         "ticket": "Ticket",
         "entity": "Merchant Entity",
-        "trigger": "Trigger Reason",
-        "screening": "Registry & Sanctions",
-        "sla": "SLA Remaining",
+        "submitted": "Submitted",
         "status": "Status"
       },
       "emptyRow": "No KYB or high-risk payout tickets match the current filters (review source pending connection).",
@@ -338,7 +322,13 @@
           "item3": "Payout links stay held while supplemental documents are pending; never pre-release.",
           "item4": "Internal ops approval is an internal risk record only; PSP settlement approval remains authoritative."
         }
-      }
+      },
+      "statuses": {
+        "IN_REVIEW": "In review",
+        "NEEDS_INFO": "Supplement requested"
+      },
+      "emptyLive": "No KYB cases are waiting for review.",
+      "queueReadFailed": "The review queue could not be read. Reload the page to try again."
     },
     "audit": {
       "dualEventBanner": "Immutable audit policy: high-risk requests and executions are logged as two separate audit events (append-only, retained ≥ 24 months in Kuala Lumpur UTC+8, never storing buyer PII bodies, originals, or secrets).",

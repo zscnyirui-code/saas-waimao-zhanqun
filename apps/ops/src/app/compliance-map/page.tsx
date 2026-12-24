@@ -5,8 +5,11 @@ import { LegalComplianceWorkbench } from '@/components/legal-compliance/legal-co
 import enCopy from '@/components/legal-compliance/messages.en.json'
 import zhCopy from '@/components/legal-compliance/messages.zh-CN.json'
 import { requireOpsSession } from '@/components/legal-compliance/ops-route-session'
+import { StoredComplianceView } from '@/components/legal-compliance/stored-compliance-view'
 import { OpsShell } from '@/components/ops-shell'
 import { parseExplicitOpsViewState } from '@/components/ops-view-state'
+import { hasConfiguredOpsDatabase } from '@/server/db'
+import { loadOpsComplianceMapData, type OpsComplianceMapData } from '@/server/ops-compliance-map'
 
 export const dynamic = 'force-dynamic'
 
@@ -24,6 +27,17 @@ export default async function OpsComplianceMapPage({ searchParams }: { searchPar
   const explicitState = parseExplicitOpsViewState(params.state)
   const staffStatusLabel = `${session.email} · ${session.role}`
 
+  // With a database the page shows stored records only; a failed read shows the error state, never the built-in samples.
+  let stored: OpsComplianceMapData | undefined
+  let viewState = explicitState
+  if (!explicitState && hasConfiguredOpsDatabase()) {
+    try {
+      stored = await loadOpsComplianceMapData()
+    } catch {
+      viewState = 'error'
+    }
+  }
+
   return (
     <OpsShell
       current="/compliance-map"
@@ -33,7 +47,11 @@ export default async function OpsComplianceMapPage({ searchParams }: { searchPar
       languageSwitcher={<LanguageSwitcher />}
       staffStatusLabel={staffStatusLabel}
     >
-      <LegalComplianceWorkbench locale={locale} viewState={explicitState} currentStaffId={session.staffId} currentStaffRole={session.role} />
+      {stored ? (
+        <StoredComplianceView locale={locale} data={stored} />
+      ) : (
+        <LegalComplianceWorkbench locale={locale} viewState={viewState} currentStaffId={session.staffId} currentStaffRole={session.role} />
+      )}
     </OpsShell>
   )
 }

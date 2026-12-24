@@ -46,6 +46,28 @@ export interface StaffAuditWorkbenchProps {
   }) => Promise<StaffAuditExportResultSummary>
 }
 
+/** Asks the server for the audited export and saves the returned CSV as a file. */
+async function downloadStaffAuditCsv(params: {
+  readonly filters: StaffAuditFilterState
+  readonly reason: string
+  readonly idempotencyKey: string
+}): Promise<StaffAuditExportResultSummary> {
+  const response = await fetch('/api/ops/audit/export', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(params),
+  })
+  const payload = (await response.json().catch(() => ({}))) as StaffAuditExportResultSummary & { readonly code?: string }
+  if (!response.ok) throw Object.assign(new Error('staff audit export refused'), { code: payload.code })
+  const url = URL.createObjectURL(new Blob([payload.csv], { type: 'text/csv;charset=utf-8' }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = payload.filename
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(url), 0)
+  return payload
+}
+
 function riskBadgeClass(level: StaffActionRiskLevel): string {
   if (level === 'HIGH') return 'bg-danger-soft text-danger'
   if (level === 'MEDIUM') return 'bg-warn-soft text-warn'
@@ -273,11 +295,12 @@ export function StaffAuditWorkbench({
   }
 
   async function handleConfirmExport(payload: { readonly reason: string; readonly idempotencyKey: string }) {
-    if (!onExportCsv) return
+    const exportCsv = onExportCsv ?? (autoFetchOnMount ? downloadStaffAuditCsv : undefined)
+    if (!exportCsv) return
     setExportSubmitting(true)
     setExportErrorCode(null)
     try {
-      const exported = await onExportCsv({
+      const exported = await exportCsv({
         filters: activeFilters,
         reason: payload.reason,
         idempotencyKey: payload.idempotencyKey,

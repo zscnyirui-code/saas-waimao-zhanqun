@@ -567,3 +567,48 @@ export async function listO46DataMapViewInDb(
     }))
   })
 }
+
+export interface OpsSubprocessorRecord {
+  readonly code: string
+  readonly version: number
+  readonly name: string
+  readonly purpose: string
+  readonly dataLevels: readonly string[]
+  readonly locations: readonly string[]
+  readonly effectiveFromIso: string
+  readonly effectiveUntilIso: string | null
+}
+
+/** 子处理方清单：每个 code 取最新版本（含已公告、尚未生效的版本），只读。 */
+export async function listLatestSubprocessorsInDb(db: Db, input: { readonly staffId: string }): Promise<readonly OpsSubprocessorRecord[]> {
+  assertOpsDbEntry(db)
+  const reason = '查看子处理方登记清单'
+  const verified = await verifyOpsPlatformStaffInDb(db, { staffId: input.staffId, reason, allowedRoles: PROCESSING_ACTIVITY_READ_ROLES })
+
+  return db.asPlatform({ staffId: verified.staffId, reason }, async (tx) => {
+    const res = await tx.query<{
+      code: string
+      version: number | string
+      name: string
+      purpose: string
+      data_levels: string[]
+      locations: string[]
+      effective_from: Date | string
+      effective_until: Date | string | null
+    }>(
+      `SELECT DISTINCT ON (code) code, version, name, purpose, data_levels, locations, effective_from, effective_until
+         FROM subprocessor
+        ORDER BY code ASC, version DESC`,
+    )
+    return res.rows.map((row) => ({
+      code: row.code,
+      version: Number(row.version),
+      name: row.name,
+      purpose: row.purpose,
+      dataLevels: [...row.data_levels],
+      locations: [...row.locations],
+      effectiveFromIso: new Date(row.effective_from).toISOString(),
+      effectiveUntilIso: row.effective_until === null ? null : new Date(row.effective_until).toISOString(),
+    }))
+  })
+}

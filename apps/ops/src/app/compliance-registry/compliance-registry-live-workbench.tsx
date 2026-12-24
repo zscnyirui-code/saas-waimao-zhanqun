@@ -161,6 +161,8 @@ const wording = (locale: Locale) =>
         success: 'Persisted version read back successfully.',
         failed: 'Save failed; no successful readback confirmed.',
         readbackFailed: 'Write response received, but persisted readback could not be confirmed.',
+        unknownProcessors: 'Save refused. Unknown subprocessor codes:',
+        tooEarly: 'Save refused. A new version cannot start before the previous one, which starts at',
         comma: 'Comma-separated values',
         readOnly: 'Read-only for this staff role.',
         select: 'Load persisted version',
@@ -200,6 +202,8 @@ const wording = (locale: Locale) =>
         success: '已读取回写入的真实版本。',
         failed: '保存失败，未确认真实回读。',
         readbackFailed: '收到写入响应，但无法确认持久化回读。',
+        unknownProcessors: '保存被拒绝。未登记的子处理方代码：',
+        tooEarly: '保存被拒绝。新版本的生效时间不能早于上一版本，上一版本生效于',
         comma: '逗号分隔',
         readOnly: '当前员工角色只读。',
         select: '载入已登记版本',
@@ -409,7 +413,10 @@ export function LiveComplianceRegistryWorkbench({
         body: JSON.stringify({ ...payload, idempotencyKey: attempt.current.key }),
       })
       if (!resp.ok) {
-        setNotice(c.failed)
+        const refusal: unknown = await resp.json().catch(() => null)
+        const unknownCodes = isRecord(refusal) && isStringList(refusal.unknownCodes) ? refusal.unknownCodes : []
+        const previousStart = isRecord(refusal) && isString(refusal.previousEffectiveFromIso) ? refusal.previousEffectiveFromIso : ''
+        setNotice(unknownCodes.length ? `${c.unknownProcessors} ${unknownCodes.join(', ')}` : previousStart ? `${c.tooEarly} ${previousStart}` : c.failed)
         return
       }
       const receipt: unknown = await resp.json()
@@ -466,7 +473,6 @@ export function LiveComplianceRegistryWorkbench({
     { key: 'code', label: c.code, required: true },
     { key: 'name', label: c.name, required: true },
     { key: 'purpose', label: c.purpose, required: true },
-    { key: 'dataCategories', label: c.categories + ' (' + c.comma + ')', required: true },
     { key: 'dataSubjects', label: c.subjects + ' (' + c.comma + ')', required: true },
     { key: 'subprocessorCodes', label: c.processors + ' (' + c.comma + ')' },
     { key: 'locations', label: c.locations + ' (' + c.comma + ')' },
@@ -536,6 +542,30 @@ export function LiveComplianceRegistryWorkbench({
             </select>
           </label>
           <div className="grid gap-3 sm:grid-cols-2">
+            <label className="flex flex-col gap-1">
+              {c.categories}
+              <select
+                multiple
+                required
+                name="dataCategories"
+                size={DATA.length}
+                className="border border-line p-2"
+                value={csv(draft.dataCategories)}
+                onChange={(e) =>
+                  patch(
+                    'dataCategories',
+                    Array.from(e.target.options)
+                      .filter((option) => option.selected)
+                      .map((option) => option.value)
+                      .join(', '),
+                  )
+                }
+              >
+                {DATA.map((item) => (
+                  <option key={item}>{item}</option>
+                ))}
+              </select>
+            </label>
             {fields.map((field) => (
               <label key={field.key} className="flex flex-col gap-1">
                 {field.label}
