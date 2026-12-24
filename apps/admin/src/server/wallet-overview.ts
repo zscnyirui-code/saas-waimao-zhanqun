@@ -57,7 +57,7 @@ export async function loadWalletOverview(session: AdminSession): Promise<WalletO
   return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const role = await requireActiveWalletMemberRole(tx, session)
     const wallet = await readWalletFinancialSnapshotInTx(tx, session.tenantId)
-    if (!wallet.currency) return null
+    // Before the first top-up there is no wallet row yet: zeros in USD, the same currency /wallet/topup offers
 
     const [rows, monthUsageRows, budgetRes] = await Promise.all([
       tx.query<{
@@ -121,7 +121,7 @@ export async function loadWalletOverview(session: AdminSession): Promise<WalletO
     const capMicros = toBigIntSafe(budgetRes.rows[0]?.limit_micros)
 
     return {
-      currency: wallet.currency,
+      currency: wallet.currency ?? 'USD',
       availableMicros: String(wallet.availableMicros ?? 0n),
       spentMicros: String(wallet.monthlySpendMicros ?? 0n),
       monthlyCapMicros: capMicros > 0n ? String(capMicros) : null,

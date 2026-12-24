@@ -131,4 +131,19 @@ describe('wallet pages with real data and no payment provider', () => {
     expect(after.overview?.entries).toEqual([])
     expect(after.html).toContain('href="/marketing/posts"')
   })
+
+  it('shows a workspace without a wallet its zeros in the currency the top-up page uses', async () => {
+    const C = { tenantId: id(6), userId: id(7) }
+    await tdb.db.asPlatform({ staffId: STAFF, reason: 'a workspace that never topped up' }, async (tx) => {
+      await tx.query('INSERT INTO user_account (id, email, display_name) VALUES ($1, $2, $2)', [C.userId, 'w-new@example.com'])
+      await tx.query(
+        `INSERT INTO tenant (id, slug, legal_name, display_name_zh, country, industry_pack, industry_pack_version, status)
+         SELECT $1, 'wal-c', 'wal-c', 'wal-c', 'SG', pack_code, version, 'ACTIVE' FROM pack_version LIMIT 1`,
+        [C.tenantId],
+      )
+      await tx.query("INSERT INTO membership (tenant_id, user_id, role, status) VALUES ($1, $2, 'OWNER', 'ACTIVE')", [C.tenantId, C.userId])
+    })
+    expect(await loadWalletOverview({ ...C } as never)).toMatchObject({ currency: 'USD', availableMicros: '0', entries: [], monthUsage: [] })
+    expect((await snapshotFor(C))?.balances?.currency).toBe('USD')
+  })
 })
