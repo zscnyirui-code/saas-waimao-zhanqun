@@ -163,7 +163,7 @@ describe('#73 bank slips and live mode, review follow-ups', () => {
   it('tells a part payment apart from the amount due', async () => {
     ctx.session = { tenantId: SHOP, userId: OWNER }
     const [slip] = await request(300, [{ amount: 40000, reference: 'PART-REF-1' }])
-    expect((await overview()).bankSlips.find((s) => s.id === slip)).toMatchObject({ expectedAmountMinor: '100000', slipAmountMinor: '40000' })
+    expect((await overview()).bankSlips.find((s) => s.id === slip)).toMatchObject({ amountDueMinor: '100000', expectedAmountMinor: '40000' })
 
     const res = await confirm(slip, 'PART-REF-1', '40000')
     expect(res.status).toBe(200)
