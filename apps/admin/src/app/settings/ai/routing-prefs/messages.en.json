@@ -1,6 +1,6 @@
 {
   "pageTitle": "Model Routing Preferences & Task Budgets",
-  "pageSubtitle": "Configure model routing tiers, per-task monthly budget caps, and over-budget protection policies across core business tasks.",
+  "pageSubtitle": "Choose models and record monthly budgets for your AI tasks. Tasks that cannot be saved yet are marked.",
   "nav": {
     "openModelOverview": "Routing Overview",
     "openAiConsent": "Data Processing Consent",
@@ -13,49 +13,64 @@
     "readonlyRoleTitle": "Your current workspace role has view-only access to routing and budget settings",
     "readonlyRoleDesc": "Updating model routing preferences or per-task monthly budget caps requires workspace owner or administrator permissions.",
     "unconnectedTitle": "Model routing and budget storage service is not connected or under maintenance",
-    "unconnectedDesc": "Live routing persistence endpoints are currently unreachable in this environment. Baseline preview values are shown below; retry later to sync.",
+    "unconnectedDesc": "No settings are shown until they can be read. Retry later.",
     "loadErrorTitle": "Unable to load model routing preferences and monthly budgets",
     "loadErrorDesc": "A network issue or temporary service interruption occurred. Select retry to fetch the latest configuration.",
     "retryLoad": "Reload Settings",
-    "saveSuccessTitle": "Routing preferences and per-task monthly budgets saved and verified",
-    "saveErrorTitle": "Save did not complete; your unsaved draft changes have been preserved",
+    "saveSuccessTitle": "Saved",
+    "saveErrorTitle": "Nothing was saved; your changes are still on this page",
     "saveErrorUnconnected": "The routing persistence endpoint is currently unavailable. No server records were changed; keep your draft and retry shortly.",
     "saveErrorGeneric": "An unexpected error occurred while saving your routing and budget configuration. Use retry to submit your draft again.",
-    "retrySave": "Retry Save"
+    "retrySave": "Retry Save",
+    "loading": "Loading your settings…",
+    "enforcementTitle": "Only the total budget in your wallet is enforced today",
+    "enforcementDesc": "Per-task caps and over-cap choices are saved, but they do not stop calls yet, and no model is downgraded automatically.",
+    "walletNotOpened": "Per-task budgets need an opened wallet. Model choices can be saved without one.",
+    "openWallet": "Open wallet",
+    "refused": {
+      "task_not_routable": "A model cannot be chosen for one of these tasks yet.",
+      "task_has_no_budget": "One of these tasks has no budget of its own yet.",
+      "wallet_not_opened": "Open your wallet before setting a budget.",
+      "preset_unavailable": "The platform has no preset for that preference and task yet.",
+      "endpoint_unavailable": "That model is not available. Choose another one.",
+      "consent_required": "That model processes data in mainland China. Sign the data processing consent first (Data Processing Consent, above).",
+      "eligibility_required": "Your workspace is not yet verified as eligible to use that vendor."
+    },
+    "choiceNotYetUsed": "Model choices are saved for this workspace. AI features do not read them yet, so they do not change which model answers today."
   },
   "summary": {
     "billingCycleLabel": "Billing Cycle",
     "totalMonthlyCapLabel": "Total Task Monthly Caps",
-    "totalUsedLabel": "Used This Month",
+    "totalUsedLabel": "Used this month (tasks with a budget here)",
     "attentionTasksLabel": "Tasks Needing Attention",
     "workspaceRefLabel": "Workspace Ref",
     "receiptRefLabel": "Latest Receipt"
   },
   "matrix": {
-    "sectionTitle": "Core Task Routing Preference & Monthly Budget Matrix",
-    "sectionSubtitle": "Set Quality, Balanced, Cost Saver, or Pinned Model tiers and lossless cent-level monthly caps per task. Core site generation enforces continuity protection with automatic downgrade only.",
-    "tableCaption": "Configuration matrix of active routes, runtime states, routing preference tiers, monthly budget caps, and over-budget actions across seven core tasks",
+    "sectionTitle": "Model preference and monthly budget by task",
+    "sectionSubtitle": "Pick a preference or a specific model, and record a monthly cap in your wallet currency.",
+    "tableCaption": "Saved model choice, monthly budget cap and over-cap choice for seven tasks",
     "columns": {
       "task": "Business Task & Policy",
-      "effectiveRoute": "Effective Route & Runtime State",
+      "effectiveRoute": "Saved choice & budget state",
       "preference": "Routing Preference",
-      "monthlyCap": "Monthly Budget Cap (CNY)",
+      "monthlyCap": "Monthly budget cap",
       "overCapAction": "Over-Cap Action"
     },
     "platformDefaultUnactivated": "Platform default (not activated)",
     "fallbackPrefix": "Fallback: ",
     "siteNoHardBlockBadge": "Continuity Guard: Hard Block Disabled",
-    "siteNoHardBlockHint": "Core site-generation policy forbids hard blocking; exceeding monthly budget automatically downgrades to an economy tier model.",
+    "siteNoHardBlockHint": "Site generation is never set to block.",
     "usedOfCapPrefix": "Used",
     "usagePercentSuffix": "used",
     "preferenceLabelPrefix": "Routing preference: ",
     "pinnedModelLabelPrefix": "Pinned model: ",
-    "monthlyCapLabelPrefix": "Monthly budget cap (CNY): ",
+    "monthlyCapLabelPrefix": "Monthly budget cap: ",
     "overCapActionLabelPrefix": "Over-cap action: ",
     "validation": {
-      "empty": "Enter a valid monthly budget cap in CNY with up to two decimal places.",
+      "empty": "Enter a monthly budget cap. 0 means no cap.",
       "negative": "Monthly budget cap cannot be negative. Enter an amount greater than or equal to 0.",
-      "invalidFormat": "Invalid currency format. Enter digits with at most two decimal places (for example, 500.00).",
+      "invalidFormat": "Enter digits only, with at most two decimal places (none for VND).",
       "overMax": "Monthly budget cap exceeds the maximum supported per-task limit. Enter a lower amount."
     },
     "preferences": {
@@ -65,28 +80,30 @@
       "pinned_model": "Pinned Model"
     },
     "preferenceHints": {
-      "quality": "Prioritizes flagship reasoning and multilingual refinement models",
-      "balanced": "Balances response latency, output quality, and unit cost",
-      "cost_saver": "Prioritizes high-throughput economy models to reduce daily spend",
-      "pinned_model": "Locks to a selected compatible model with automatic regional backup fallback"
+      "quality": "Saves the platform's high quality preset",
+      "balanced": "Saves the platform's standard preset",
+      "cost_saver": "Lower-cost models",
+      "pinned_model": "Saves the model you choose"
     },
     "routeStates": {
       "normal": "Normal",
       "nearing_cap": "Nearing Cap",
-      "blocked": "Blocked Over Budget",
+      "blocked": "Over cap",
       "fallback_unavailable": "Fallback (Model Unavailable)"
     },
     "appliedActions": {
-      "blocked": "Action taken: High-cost calls paused and new requests blocked until cap is raised or next billing cycle.",
-      "autoDowngraded": "Action taken: Monthly cap reached; automatically downgraded to economy tier model to maintain continuity.",
-      "nearingCap": "Action taken: Monthly spend reached warning threshold; running on selected route with active budget monitoring.",
-      "fallbackUnavailable": "Action taken: Primary target model temporarily unavailable; automatically routed to regional backup model.",
+      "blocked": "Over the cap. Calls are not paused or blocked per task yet; only the total budget stops spending.",
+      "autoDowngraded": "Over the cap. There is no automatic downgrade to an economy model yet; only the total budget stops spending.",
+      "nearingCap": "Close to or over the cap you recorded. This cap is not enforced yet.",
+      "fallbackUnavailable": "The primary model is unavailable. A backup model applies only if one is set on the model routing page.",
       "normalPlatformDefault": "Action taken: Running on platform-managed default channel; saved preference and cap will activate once provider keys are enabled.",
-      "normalActive": "Action taken: Within monthly budget cap; routing normally on selected preference."
+      "normalActive": "Within the cap you recorded.",
+      "noCap": "No cap set.",
+      "noBudget": "This task has no budget of its own yet."
     },
     "overCapActions": {
-      "downgrade": "Auto-downgrade over cap",
-      "block": "Block over cap"
+      "downgrade": "Keep running over cap",
+      "block": "Block over cap (not enforced yet)"
     },
     "tasks": {
       "inquiry_reply": {
@@ -117,21 +134,28 @@
         "name": "Weekly Business Digest",
         "desc": "Periodic executive summaries of traffic conversion, inquiry quality, and content performance."
       }
+    },
+    "notAvailable": "Not available yet",
+    "walletNeeded": "Open your wallet first",
+    "routeNames": {
+      "balanced": "Platform standard preset",
+      "quality": "Platform high quality preset",
+      "cost_saver": "Cost saver"
     }
   },
   "footer": {
     "dirtyHint": "You have unsaved routing or monthly budget edits ready to save.",
-    "cleanHint": "Form controls match the latest loaded or saved configuration.",
+    "cleanHint": "No unsaved changes.",
     "resetDraft": "Discard Unsaved Edits",
     "saveRoutes": "Save Preferences & Budgets",
     "savingRoutes": "Saving…"
   },
   "hardBlockDialog": {
-    "title": "Confirm Over-Budget Hard Blocking",
-    "description": "The following tasks were switched to block over cap. Once monthly spend reaches the configured cap, new requests for these tasks will pause immediately:",
-    "affectedTasksHeading": "Tasks Enabling Hard Blocking",
-    "consequencePause": "New calls will be intercepted once the task monthly cap is reached until you raise the cap or the next monthly cycle begins.",
-    "consequenceAlternative": "To keep tasks running without interruption after reaching the cap, cancel and choose auto-downgrade over cap instead.",
+    "title": "Record \"block over cap\"?",
+    "description": "These tasks will be set to block over cap. The choice is saved, but per-task blocking is not enforced yet:",
+    "affectedTasksHeading": "Tasks set to block",
+    "consequencePause": "Calls for these tasks keep running past the cap for now. Only the total budget in your wallet stops spending.",
+    "consequenceAlternative": "To stop spending today, set the total budget in your wallet.",
     "closeLabel": "Close confirmation dialog",
     "cancel": "Back to Edit",
     "confirm": "Confirm & Save",

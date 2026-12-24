@@ -18,6 +18,7 @@ import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
 import {
   isValidRoute,
   type Link,
+  normalizeStoredDocument,
   type PageData,
   type PageType,
   REQUIRED_PAGE_TYPES,
@@ -1792,12 +1793,13 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       tenant: tenantRes.rows[0] ?? null,
       site: siteRes.rows[0] ?? null,
       productSetting: productSettingRes.rows[0] ?? null,
-      pages: params.publishedDocs
+      pages: (params.publishedDocs
         ? pageRes.rows.flatMap((row) => {
             const docs = params.publishedDocs?.get(row.id)
             return docs ? [{ ...row, draft_data: { ...row.draft_data, locales: docs } }] : []
           })
-        : pageRes.rows,
+        : pageRes.rows
+      ).map((row) => ({ ...row, draft_data: normalizeStoredDocument(row.draft_data) })),
       categories: categoryRes.rows,
       products: productRes.rows,
       variants: variantRows,
