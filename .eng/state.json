@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "63006250cae3cec34f45f01004895dfd7dba75309ca087b231313b3372ca5c58",
+  "head": "9705210a89eb8fe548d699edc53c1cd16e72169d783d7bbb0dc00981a69b3df4",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12679,
+  "seq": 12687,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -36775,6 +36775,28 @@
       "title": "Refunds, bank slips and collection accounts work on stored records",
       "updated_at": "2026-12-24T15:04:51.353Z"
     },
+    "ADM-RELEASE-PUBLISH-WRITES-SITE": {
+      "accept": "#125, #120, #70: template reaches the public site after publish; live list shows real addresses; preview uses own content",
+      "attempts": 0,
+      "created_at": "2026-12-24T21:52:51.283Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-RELEASE-PUBLISH-WRITES-SITE",
+      "kind": "feature",
+      "module": "C3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T21:52:51.675Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Publishing from the releases page updates the public site; the live page list is real",
+      "updated_at": "2026-12-24T21:52:51.675Z"
+    },
     "ADM-RELEASE-QA-ROLLBACK-UI": {
       "accept": "在独占路径 apps/admin/src/app/site/releases/qa/** 与 apps/admin/tests/adm-release-qa-rollback-ui.test.ts 内交付 /site/releases/qa 专页与模块化客户端工作台（零触碰既有 /site/releases/page.tsx）：1) 发布快照选择器（UI-DK-09）直连 GET /api/releases（cache: 'no-store'），展示版本号、线性序号、固定 UTC 时间戳、当前线上状态徽标与回滚溯源标识，支持任意版本切换检视且全 DOM（textContent 与 innerHTML）零原始 36 位内部 UUID 泄漏；2) 四维质检差距检视器（UI-DK-09）直连 GET /api/releases/[releaseId]/qa-report（精确匹配 readReleaseQaReport 载荷），按 facts / seo / compliance / performance 四维度结构化展示 PASS / WARNING / BLOCKER / PENDING 状态卡，支持按严重级别与质检维度筛选并提供对应站内修复入口（/facts、/seo、/site/pages、/editor）及 403/404/503 独立重试恢复；3) 安全回滚预检与原生 <dialog> 二次确认（UI-OV-12）直连 POST /api/releases/[releaseId]/rollback，拦截当前 LIVE 与未曾上线 FAILED 版本的非法回滚，点击触发器仅通过 showModal() 打开原生 <dialog>（零冗余 role/aria-modal、零提前 POST、取消归焦触发器），展示目标版本摘要与影响说明，强制校验必填回滚原因与目标版本号确认词（非法提交零 POST、aria-invalid、role=alert 并聚焦首错字段），完整覆盖 409 / 403 / 503 / 422（数据库事实与 UTC 到期质检门禁拦截）及 200 OK 上线回执与快照自动回读；4) 满足 requireSession()、LocalDemoNotice、loading.tsx / error.tsx 边界、Tokens v2 零硬编码色值、全交互控件 min-h-11（>=44px）及 zh-CN/en 100% 键集对齐且英文零中文残留，J2-03 独立锁测全绿。",
       "attempts": 0,
@@ -37220,6 +37242,28 @@
       "status_reason": "主线已合入交付（commit 1011c2bb0）",
       "title": "301/302 重定向规则配置、有向图环路校验、批量 CSV 预检与在线路径解析模拟器工作台（UI-SEO-02）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "ADM-SEO-REDIRECTS-REAL": {
+      "accept": "#118, #88, #90, #91: stored pages, title template and redirects take effect after publish; 403 for SALES; isolated per tenant",
+      "attempts": 0,
+      "created_at": "2026-12-24T21:52:56.563Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-SEO-REDIRECTS-REAL",
+      "kind": "feature",
+      "module": "C4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T21:52:56.931Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "SEO settings and redirects are stored and reach the public site",
+      "updated_at": "2026-12-24T21:52:56.931Z"
     },
     "ADM-SEO-SAVE-PUBLISH-REAL": {
       "accept": "Search title, description and noindex saved on the SEO page are stored in the page format, publish to the live page, and pages saved the old way publish again",
@@ -38189,6 +38233,28 @@
       "status": "ready",
       "title": "Uploaded price lists and catalogues are read into facts to confirm",
       "updated_at": "2026-12-24T17:54:21.149Z"
+    },
+    "ADM-STARTER-HOME-OWN-NAME": {
+      "accept": "#70 and C5-01: publishing after sign-up and Generate shows the company name, never the sample page",
+      "attempts": 0,
+      "created_at": "2026-12-24T21:53:01.797Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-STARTER-HOME-OWN-NAME",
+      "kind": "feature",
+      "module": "C5",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T21:53:02.157Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "A new workspace's home page carries its own name, not sample content",
+      "updated_at": "2026-12-24T21:53:02.157Z"
     },
     "ADM-STEP-UP-NOT-ENROLLED-LOCKOUT-REAL": {
       "accept": "Step-up attempts by a member without a verified authenticator are refused without counting as failed logins; wrong codes of enrolled members still lock",
@@ -39459,6 +39525,28 @@
       "status_reason": "主线已合入交付（commit 042af325c）",
       "title": "商户后台：钱包概览未连接诚实展示、对公转账凭证三态回执与版本化价目表专页（P1）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "ADM-WEB-INQUIRY-CONTACT": {
+      "accept": "D4-01: a website inquiry with an email creates one contact per email in that tenant and links it",
+      "attempts": 0,
+      "created_at": "2026-12-24T21:53:07.037Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-WEB-INQUIRY-CONTACT",
+      "kind": "feature",
+      "module": "D4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-24T21:53:07.404Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Website inquiries create the customer contact",
+      "updated_at": "2026-12-24T21:53:07.404Z"
     },
     "ADM-WEEKLY-RECIPIENT-REMOVE-REAL": {
       "accept": "On the running server an owner can remove a weekly report recipient; a request that carries a body is still refused",
