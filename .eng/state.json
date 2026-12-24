@@ -5088,12 +5088,36 @@
       "trigger": "turn_end",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000398": {
+      "commit_requested": false,
+      "id": "CP-000398",
+      "note": "回合结束自动保存",
+      "saved_at": "2026-12-24T12:53:38.464Z",
+      "seq": 12444,
+      "sha256": "68e8af36a929ac53c3ed308c0668fe6f41c0548f30749c1c3bc210c4a8e34d30",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000399": {
+      "commit_requested": false,
+      "id": "CP-000399",
+      "note": "上下文压缩前自动保存",
+      "saved_at": "2026-12-24T13:05:41.954Z",
+      "seq": 12447,
+      "sha256": "c0b1def1b78ed36db78f5dbea67d1ea1cdfb220010cd2d168850cb1c59b679c7",
+      "task": null,
+      "trigger": "pre_compact",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 25,
     "BK": 7,
-    "CP": 397,
+    "CP": 399,
     "TR": 1925
   },
   "db": {
@@ -7943,7 +7967,7 @@
       }
     }
   },
-  "head": "16fb12d7691bee8ce2902ca332e58a7c0f996eead0b8c97e9742cc37b8e3b780",
+  "head": "b03bf6497e71fbe7b9b4f1554445b5e4acdc31f676424b667ecafaf527897464",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22761,7 +22785,7 @@
     }
   },
   "schema": 1,
-  "seq": 12443,
+  "seq": 12447,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -35422,6 +35446,23 @@
       "status_reason": "主线已合入交付（commit 38f1e7b05）",
       "title": "商户水单核销财务门禁、二次验证全额部分退款与争议举证倒计时三回执专页",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "ADM-REFUND-PAYOUT-REAL": {
+      "attempts": 1,
+      "claimed_by": "claude.lx-payout",
+      "created_at": "2026-12-24T13:00:57.419Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-REFUND-PAYOUT-REAL",
+      "in_progress_since": "2026-12-24T13:01:02.322Z",
+      "kind": "feature",
+      "module": "E3",
+      "notes": [],
+      "priority": "P0",
+      "status": "in_progress",
+      "title": "Refund and payout page works on stored records",
+      "updated_at": "2026-12-24T13:01:02.322Z"
     },
     "ADM-RELEASE-QA-ROLLBACK-UI": {
       "accept": "在独占路径 apps/admin/src/app/site/releases/qa/** 与 apps/admin/tests/adm-release-qa-rollback-ui.test.ts 内交付 /site/releases/qa 专页与模块化客户端工作台（零触碰既有 /site/releases/page.tsx）：1) 发布快照选择器（UI-DK-09）直连 GET /api/releases（cache: 'no-store'），展示版本号、线性序号、固定 UTC 时间戳、当前线上状态徽标与回滚溯源标识，支持任意版本切换检视且全 DOM（textContent 与 innerHTML）零原始 36 位内部 UUID 泄漏；2) 四维质检差距检视器（UI-DK-09）直连 GET /api/releases/[releaseId]/qa-report（精确匹配 readReleaseQaReport 载荷），按 facts / seo / compliance / performance 四维度结构化展示 PASS / WARNING / BLOCKER / PENDING 状态卡，支持按严重级别与质检维度筛选并提供对应站内修复入口（/facts、/seo、/site/pages、/editor）及 403/404/503 独立重试恢复；3) 安全回滚预检与原生 <dialog> 二次确认（UI-OV-12）直连 POST /api/releases/[releaseId]/rollback，拦截当前 LIVE 与未曾上线 FAILED 版本的非法回滚，点击触发器仅通过 showModal() 打开原生 <dialog>（零冗余 role/aria-modal、零提前 POST、取消归焦触发器），展示目标版本摘要与影响说明，强制校验必填回滚原因与目标版本号确认词（非法提交零 POST、aria-invalid、role=alert 并聚焦首错字段），完整覆盖 409 / 403 / 503 / 422（数据库事实与 UTC 到期质检门禁拦截）及 200 OK 上线回执与快照自动回读；4) 满足 requireSession()、LocalDemoNotice、loading.tsx / error.tsx 边界、Tokens v2 零硬编码色值、全交互控件 min-h-11（>=44px）及 zh-CN/en 100% 键集对齐且英文零中文残留，J2-03 独立锁测全绿。",
