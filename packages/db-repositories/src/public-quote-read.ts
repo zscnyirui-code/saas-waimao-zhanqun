@@ -228,7 +228,7 @@ export async function assertQuoteRouteInTx(
   }
 }
 
-export function normalizeBuyerQuoteToken(buyerToken: unknown): string {
+export function checkBuyerToken(buyerToken: unknown): string {
   const token = typeof buyerToken === 'string' ? buyerToken.trim() : ''
   if (token.length < MIN_BUYER_TOKEN_LEN || token.length > MAX_BUYER_TOKEN_LEN || /[\s\0]/.test(token)) {
     throw new AppError('not_found', 'Quote not found')
@@ -255,7 +255,7 @@ export async function readPublicQuoteByTokenInDb(db: Db, target: PublicQuoteRead
   const hostname = normalizeOptionalHostname(target.hostname)
   const requireLiveEdgeRoute = target.requireLiveEdgeRoute === true
 
-  const normalizedToken = normalizeBuyerQuoteToken(buyerToken)
+  const normalizedToken = checkBuyerToken(buyerToken)
 
   try {
     return await db.asPublic({ tenantId }, async (tx) => {

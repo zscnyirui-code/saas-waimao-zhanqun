@@ -5,7 +5,7 @@
 import { AppError, toAppError } from '@platform/core'
 import type { Db, Tx } from '@platform/db'
 import { assertUuidInput, toIsoTimestamp } from './helpers.ts'
-import { assertQuoteRouteInTx, normalizeBuyerQuoteToken, normalizeOptionalHostname, type PublicQuoteReadTarget } from './public-quote-read.ts'
+import { assertQuoteRouteInTx, checkBuyerToken, normalizeOptionalHostname, type PublicQuoteReadTarget } from './public-quote-read.ts'
 
 interface BuyerQuoteRow {
   readonly id: string
@@ -30,7 +30,7 @@ async function withBuyerQuote<T>(
   const tenantId = assertUuidInput(target.tenantId, 'tenantId')
   const siteId = target.siteId ? assertUuidInput(target.siteId, 'siteId') : null
   const hostname = normalizeOptionalHostname(target.hostname)
-  const token = normalizeBuyerQuoteToken(buyerToken)
+  const token = checkBuyerToken(buyerToken)
   try {
     return await db.asPublic({ tenantId }, async (tx) => {
       await tx.query("SELECT set_config('app.buyer_token', $1, true)", [token])
