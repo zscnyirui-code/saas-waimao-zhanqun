@@ -33,7 +33,7 @@ export default async function OpsAutomationControlPage({ searchParams }: { reado
       languageSwitcher={<LanguageSwitcher />}
       staffStatusLabel={staffStatusLabel}
     >
-      <AutomationControlWorkbench locale={locale} viewState={explicitState} currentStaffId={session.staffId} currentStaffRole={session.role} />
+      <AutomationControlWorkbench locale={locale} viewState={explicitState} currentStaffId={session.staffId} currentStaffRole={session.role} live />
     </OpsShell>
   )
 }
