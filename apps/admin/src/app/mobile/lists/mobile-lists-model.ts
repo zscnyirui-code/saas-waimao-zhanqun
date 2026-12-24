@@ -246,24 +246,12 @@ function parseMemberOptions(rawList: unknown): readonly HandoverMemberOption[] {
   return out
 }
 
-export function buildFallbackHandoverMembers(labels: {
-  readonly salesLead: string
-  readonly keyAccount: string
-  readonly regionalRep: string
-}): readonly HandoverMemberOption[] {
-  return [
-    { optionKey: 'preset-sales-lead', rawId: 'role:sales-lead', displayName: labels.salesLead, roleLabel: null },
-    { optionKey: 'preset-key-account', rawId: 'role:key-account', displayName: labels.keyAccount, roleLabel: null },
-    { optionKey: 'preset-regional-rep', rawId: 'role:regional-rep', displayName: labels.regionalRep, roleLabel: null },
-  ]
-}
-
 export function parseContactsPayload(payload: unknown, fallbackLabel: string): MobileContactsParsed | null {
   if (!isPlainRecord(payload)) return null
   const rawArray = Array.isArray(payload.contacts) ? payload.contacts : Array.isArray(payload.items) ? payload.items : null
   if (!rawArray) return null
 
-  const members = parseMemberOptions(payload.members ?? payload.assignableMembers)
+  const members = parseMemberOptions(payload.members ?? payload.assignableMembers ?? payload.teamMembers)
   const memberNameById = new Map<string, string>()
   for (const m of members) {
     memberNameById.set(m.rawId, m.displayName)

@@ -22,6 +22,7 @@ type Row = {
   created_at: Date
   updated_at: Date
   resolution_due_at: Date | null
+  replies?: string[]
 }
 
 function toRecord(row: Row) {
@@ -34,6 +35,7 @@ function toRecord(row: Row) {
     dueAt: (row.resolution_due_at ?? new Date(row.created_at.getTime() + SLA_DAYS * 86_400_000)).toISOString(),
     note: row.context.note ?? '',
     exportFormat: row.context.exportFormat ?? null,
+    supportReplies: row.replies ?? [],
   }
 }
 
@@ -46,7 +48,10 @@ async function memberRole(tx: Queryable, session: AdminSession): Promise<string>
   return rows[0].role
 }
 
-const SELECT = `SELECT id, status, context, created_at, updated_at, resolution_due_at FROM ticket
+const SELECT = `SELECT id, status, context, created_at, updated_at, resolution_due_at,
+    ARRAY(SELECT m.body FROM ticket_message m WHERE m.tenant_id = ticket.tenant_id AND m.ticket_id = ticket.id AND m.author_type = 'STAFF'
+          ORDER BY m.created_at, m.id) AS replies
+  FROM ticket
   WHERE tenant_id = $1::uuid AND opened_by = $2::uuid AND category = 'DATA_SUBJECT_REQUEST' AND context ? 'kind'`
 
 /** 导出、删除前用本人的验证器动态码核实身份 */

@@ -522,6 +522,16 @@ export function normalizePrivacyReceiptPayload(payload: unknown, action: Privacy
   }
 }
 
+export function normalizeFiledPrivacyRequests(payload: unknown) {
+  const list = isPlainRecord(payload) && Array.isArray(payload.requests) ? payload.requests : []
+  return list.filter(isPlainRecord).map((row) => ({
+    receiptShortRef: toShortCrmRef(String(row.receiptId ?? ''), 'RCP'),
+    action: row.action === 'erase' ? ('erase' as const) : ('export' as const),
+    status: redactRawUuids(String(row.status ?? ''), 'RCP'),
+    requestedAtIso: redactRawUuids(String(row.requestedAtIso ?? ''), 'RCP'),
+  }))
+}
+
 export function normalizeHandoffReceiptPayload(
   payload: unknown,
   contact: NormalizedDirectoryContact,

@@ -92,6 +92,11 @@
       "daily": "Daily",
       "monthly": "Monthly"
     },
+    "unknownFee": {
+      "fee": "Unknown",
+      "partialFee": "{amount} + unknown",
+      "net": "{amount} (before unknown fees)"
+    },
     "clearingInternalOnly": "External channel unconnected (internal ledger only)",
     "table": {
       "caption": "Daily and monthly financial settlement reconciliation breakdown",

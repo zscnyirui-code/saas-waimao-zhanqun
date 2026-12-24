@@ -140,6 +140,23 @@ function buildPdf(pages: readonly string[]): Uint8Array {
   return Buffer.from(out, 'latin1')
 }
 
+/** One-column document for other stored records (refund confirmations). */
+export function renderTextPdf(lines: readonly { readonly text: string; readonly size?: number }[]): Uint8Array {
+  const pages: string[][] = [[]]
+  let y = 790
+  for (const { text, size = 10 } of lines) {
+    for (const line of wrap(text, size, 495)) {
+      if (y - size * 1.5 < 50) {
+        pages.push([])
+        y = 790
+      }
+      pages.at(-1)?.push(drawText(50, y, size, line))
+      y -= size * 1.5
+    }
+  }
+  return buildPdf(pages.map((commands) => commands.join('\n')))
+}
+
 export async function renderMerchantQuotePdf(
   db: Db,
   session: AdminSession,

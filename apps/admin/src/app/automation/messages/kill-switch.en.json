@@ -22,5 +22,17 @@
   "keptNotice": "Pause cancelled — all automations remain active and no write request was sent.",
   "pausedTitle": "Global automation pause recorded (local preview)",
   "pausedHonestNotice": "Global pause API (PUT /api/automation/pause) is pending backend wiring. This is a local receipt preview and has not modified production schedules.",
-  "resumedNotice": "Exited local pause preview; automations remain in active state."
+  "resumedNotice": "Exited local pause preview; automations remain in active state.",
+  "live": {
+    "subtitle": "Stop automated social replies and scheduled social publishing for this workspace at once.",
+    "statusPaused": "Automations paused",
+    "pausedTitle": "Automation is paused",
+    "pausedNotice": "Automatic replies stay as drafts and scheduled posts are not released until you resume.",
+    "dialogDesc": "Published pages, inquiries and records are not touched. The switch stops:",
+    "scope": "Automated social replies and scheduled social publishing",
+    "resumedNotice": "Automation resumed.",
+    "forbidden": "Your role cannot pause or resume automation. Ask an owner or admin.",
+    "saveFailed": "Nothing was changed. Try again.",
+    "loadFailed": "Could not read the current switch state. Reload the page."
+  }
 }
