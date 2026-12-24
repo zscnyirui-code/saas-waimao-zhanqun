@@ -13,7 +13,7 @@
     "sanitizedBody": "地址栏中的交接参数格式不合法，系统已自动剔除异常内容；您仍可继续填写邮箱完成开户验证。"
   },
   "sessionNotice": {
-    "body": "检测到当前浏览器已有登录会话，创建新工作区将为您开通独立租户与所有者身份。",
+    "body": "当前浏览器已登录。如需开通新工作区，请使用尚未加入任何工作区的邮箱注册。",
     "backToWorkspaceButton": "返回当前工作台"
   },
   "emailStep": {
@@ -110,6 +110,11 @@
     "workspaceRefLabel": "工作区参考号",
     "continueButton": "进入开通向导",
     "backHomeButton": "进入商户工作台首页"
+  },
+  "alreadyMember": {
+    "title": "您已有工作区",
+    "body": "{email} 已属于某个工作区，本次没有创建新工作区。请用该邮箱登录进入。",
+    "signInButton": "去登录"
   },
   "riskRejected": {
     "badge": "需转入人工合规复核",

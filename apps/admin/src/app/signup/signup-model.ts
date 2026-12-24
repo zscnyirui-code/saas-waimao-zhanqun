@@ -14,7 +14,7 @@ export type SlugValidationResult = { readonly ok: true; readonly slug: string } 
 
 export type RiskRejectionCategory = 'account_environment' | 'verification_anomaly' | 'policy_restriction' | 'general_review'
 
-export type SignupViewState = 'form' | 'completed' | 'risk_rejected' | 'device_limited' | 'backend_pending'
+export type SignupViewState = 'form' | 'already_member' | 'completed' | 'risk_rejected' | 'device_limited' | 'backend_pending'
 
 export interface SignupLegalDocVersion {
   readonly kind: SignupLegalDocKind
@@ -87,6 +87,7 @@ export type SignupCompleteOutcome =
   | { readonly kind: 'code_expired' }
   | { readonly kind: 'code_invalid' }
   | { readonly kind: 'slug_conflict' }
+  | { readonly kind: 'already_member' }
   | { readonly kind: 'device_limited'; readonly retryAfterHours: number }
   | { readonly kind: 'risk_rejected'; readonly category: RiskRejectionCategory }
   | { readonly kind: 'backend_pending' }
@@ -542,6 +543,10 @@ export function normalizeSignupCompleteResponse(
 
   if (httpStatus === 401 || errCode === 'invalid_code' || errCode === 'otp_invalid' || errCode === 'unauthenticated') {
     return { kind: 'code_invalid' }
+  }
+
+  if (errCode === 'already_member') {
+    return { kind: 'already_member' }
   }
 
   if (httpStatus === 409 || errCode === 'slug_taken' || errCode === 'conflict' || errCode === 'slug_conflict') {
