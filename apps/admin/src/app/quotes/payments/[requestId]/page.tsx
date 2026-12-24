@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
-import { readPaymentRequestStatus } from '@/server/payment-request-status'
+import { readMerchantPaymentRequestDetail } from '@/server/payment-request-detail-api'
 import { requireSession } from '@/server/session'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
@@ -27,33 +27,7 @@ export default async function PaymentRequestDetailPage({ params }: { params: Pro
   if (!unprovisionedDemo && hasConfiguredDatabaseUrl() && isValidUuid(session.tenantId) && isValidUuid(session.userId) && isValidUuid(requestId)) {
     try {
       const db = await getDb()
-      const statusRow = await readPaymentRequestStatus(db, session, requestId)
-      const roleRes = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
-        const res = await tx.query<{ role: string }>(
-          `SELECT m.role FROM membership m WHERE m.tenant_id = $1 AND m.user_id = $2 AND m.status = 'ACTIVE' LIMIT 1`,
-          [session.tenantId, session.userId],
-        )
-        return res.rows[0]?.role ?? 'FINANCE'
-      })
-      initialSnapshot = {
-        b007Connected: true,
-        b008Connected: true,
-        detailEndpointConnected: false,
-        viewerRole: roleRes,
-        paymentRequest: {
-          id: statusRow.id,
-          milestoneSeq: statusRow.milestoneSequence,
-          milestoneKind: statusRow.milestoneKind,
-          method: statusRow.method,
-          status: statusRow.status,
-          currency: statusRow.currency,
-          amountMinor: statusRow.amountMinor,
-          livemode: statusRow.livemode,
-          expiresAtIso: statusRow.expiresAt,
-          statusChangedAtIso: statusRow.statusChangedAt,
-        },
-        events: [],
-      }
+      initialSnapshot = await readMerchantPaymentRequestDetail(db, session, requestId)
     } catch {
       initialSnapshot = undefined
     }

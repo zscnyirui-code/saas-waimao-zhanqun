@@ -135,7 +135,8 @@
     "ROLE_FINANCE_REQUIRED": "Only Finance, Administrator, or Owner roles can mark offline bank payments as received.",
     "RD26_CHANNEL_RESTRICTED": "No active online payment channel is connected. Configure PSP settings before sharing or reminding.",
     "B008_EMAIL_UNCONNECTED": "Email channel unconnected; reminder emails cannot be sent.",
-    "TERMINAL_STATUS": "This payment request is already in a terminal state and cannot be modified."
+    "TERMINAL_STATUS": "This payment request is already in a terminal state and cannot be modified.",
+    "NO_CHECKOUT_URL": "No checkout link is stored for this payment request, so there is nothing to copy."
   },
   "actions": {
     "sectionTitle": "Payment Request Operations",
