@@ -327,6 +327,10 @@ interface FactSqlRow {
   valid_until: string | null
   updated_at: Date
   utc_today: string
+  source_file_name?: string | null
+  source_page?: number | null
+  source_quote?: string | null
+  has_passed_evidence?: boolean
 }
 
 function classifyFactRow(row: FactSqlRow): MerchantFactRowView {
@@ -351,6 +355,18 @@ function classifyFactRow(row: FactSqlRow): MerchantFactRowView {
     effectiveExpired,
     validUntil: row.valid_until,
     updatedAtIso: row.updated_at.toISOString(),
+    ...(row.source_file_name
+      ? {
+          sourceFileName: row.source_file_name,
+          // where in the file: the quote without its last part (the text itself)
+          ...(row.source_quote?.includes(' · ') ? { evidenceDocumentRef: row.source_quote.split(' · ').slice(0, -1).join(' · ') } : {}),
+          evidenceSourceFile: row.source_file_name,
+          ...(row.source_quote ? { evidenceSnippet: row.source_quote } : {}),
+          ...(row.source_page ? { evidencePage: row.source_page } : {}),
+          // a quoted line is not the checked proof a high-risk claim needs
+          ...(row.risk_level === 'HIGH' && !row.has_passed_evidence ? { evidenceStatus: 'insufficient' as const } : {}),
+        }
+      : {}),
   }
 }
 
@@ -365,8 +381,13 @@ const FACT_ROW_QUERY = `
          f.status,
          f.valid_until::text AS valid_until,
          f.updated_at,
-         (now() AT TIME ZONE 'UTC')::date::text AS utc_today
+         (now() AT TIME ZONE 'UTC')::date::text AS utc_today,
+         sf.file_name AS source_file_name,
+         f.source_page,
+         f.source_quote,
+         EXISTS (SELECT 1 FROM fact_evidence e WHERE e.tenant_id = f.tenant_id AND e.fact_id = f.id AND e.check_status = 'PASSED') AS has_passed_evidence
     FROM fact f
+    LEFT JOIN source_file sf ON sf.tenant_id = f.tenant_id AND sf.id = f.source_file_id
     LEFT JOIN product p ON f.subject_type = 'PRODUCT' AND p.tenant_id = f.tenant_id AND p.id = f.subject_id
 `
 
@@ -436,6 +457,24 @@ export async function createMerchantDraftFact(db: Db, session: AdminSession, inp
     if (!row) throw new AppError('not_found', 'created fact not found')
     return classifyFactRow(row)
   })
+}
+
+/** A person turns a draft down; the database trigger checks the role. */
+export async function rejectMerchantDraftFact(db: Db, session: AdminSession, factId: string, reason: string): Promise<void> {
+  try {
+    await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
+      const res = await tx.query(`UPDATE fact SET status = 'REJECTED' WHERE tenant_id = app_tenant_id() AND id = $1::uuid AND status = 'DRAFT'`, [factId])
+      if (!res.rowCount) throw new AppError('not_found', 'draft fact not found')
+      await tx.query(
+        `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
+         VALUES (app_tenant_id(), 'USER', $1::uuid, 'fact.rejected', 'fact', $2::uuid, $3::jsonb)`,
+        [session.userId, factId, JSON.stringify({ reason })],
+      )
+    })
+  } catch (error) {
+    if ((error as { code?: string }).code === '42501') throw new AppError('forbidden', 'insufficient permission to reject fact')
+    throw error
+  }
 }
 
 export async function confirmMerchantDraftFact(db: Db, session: AdminSession, factId: string): Promise<MerchantFactRowView> {

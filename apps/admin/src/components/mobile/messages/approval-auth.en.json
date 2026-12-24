@@ -93,7 +93,7 @@
     "confirmingAction": "Confirming…",
     "rejectAction": "Flag issue",
     "confirmedReceiptPrefix": "Confirmed fact attribute: ",
-    "rejectedReceipt": "Flagged issue in current review session; the draft fact remains unconfirmed while the dedicated rejection mutation endpoint is pending.",
+    "rejectedReceipt": "This draft was not found, so nothing was saved. Refresh the list.",
     "conflictError": "This high-risk or expiring fact is missing verified evidence. Open the desktop Fact Ledger to attach proof first.",
     "actionError": "Could not confirm fact. Verify your permissions or connection and try again.",
     "rejectSheet": {
@@ -109,7 +109,8 @@
       "submitAction": "Record review issue",
       "closeLabel": "Close review sheet",
       "cancelLabel": "Cancel"
-    }
+    },
+    "rejectedSavedReceipt": "Rejected. The draft was removed from the review queue and will not be published."
   },
   "site": {
     "sectionTitle": "Site Status & Quick Actions",
