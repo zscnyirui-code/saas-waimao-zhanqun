@@ -192,7 +192,8 @@ export async function finishPasskeySignIn(
   })
   if (!found) return null
   const merchant = await findMerchantUserByEmailInDb(db, { email: found.email })
-  if (!merchant || merchant.userId !== userId) return null
+  // The passkey exists: only a missing one may be reported as unknown, or the browser drops it
+  if (!merchant || merchant.userId !== userId) throw new AppError('forbidden', 'Account access is not active')
   if ((await getMerchantLoginLockStatusInDb(db, { tenantId: merchant.tenantId, userId })).locked) {
     throw new AppError('forbidden', 'Too many failed sign-ins; try again in 15 minutes')
   }

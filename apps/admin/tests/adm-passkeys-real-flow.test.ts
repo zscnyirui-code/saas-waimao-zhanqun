@@ -271,6 +271,29 @@ describe('passkeys', () => {
     expect(await attempt((c) => ({ ...assert(laptop, c), userHandle: colleagueHandle }))).toBe(404)
   })
 
+  it('refuses a paused member without calling the passkey unknown', async () => {
+    const phone = newAuthenticator()
+    expect((await register(colleague, phone, 'Phone')).status).toBe(201)
+    const setStatus = (status: string) =>
+      tdb.admin.transaction(async (tx) => {
+        await tx.query('SET LOCAL ROLE app_platform')
+        await tx.query(
+          "UPDATE membership SET status = $1, suspended_at = CASE WHEN $1 = 'SUSPENDED' THEN now() END WHERE user_id = (SELECT id FROM user_account WHERE email = 'colleague@acme.test')",
+          [status],
+        )
+      })
+    const tryPhone = async () => {
+      const { challenge } = await beginSignIn()
+      return (await finishSignIn(assert(phone, challenge))).status
+    }
+    await setStatus('SUSPENDED')
+    // 404 would make the browser drop a passkey that still exists
+    expect(await tryPhone()).toBe(403)
+    expect(browser.jar.has('admin_session')).toBe(false)
+    await setStatus('ACTIVE')
+    expect(await tryPhone()).toBe(200)
+  })
+
   it('asks for an authenticator code once two-step verification is on, and a passkey sign-in counts as both steps', async () => {
     use(owner)
     const session = await currentSession()
