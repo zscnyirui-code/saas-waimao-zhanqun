@@ -3,6 +3,7 @@
 // 钱包转账水单凭证预检、月度预算冻结阈值与单次超额授权面板（MWG: dialog, forms, accessibility）。
 // 严守 Tokens v2 零硬编码色值、全交互控件 min-h-11（>=44px）、1440px/390px 零横向溢出、核销前零虚增余额与零虚构费率。
 
+import { isWalletCurrency } from '@platform/core'
 import type { EnabledAdminLocale } from '@platform/i18n'
 import { type FormEvent, useId, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -10,6 +11,7 @@ import { DataRow } from '@/components/ui/data-row'
 import { Dialog } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
+import { formatMinorAmount } from '../topup/wallet-topup-model'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
 import {
@@ -20,6 +22,7 @@ import {
   formatCentsToCny,
   formatCentsToPlainYuan,
   METERED_RATE_ITEM_IDS,
+  normalizePersistedTransferReceipt,
   type PlatformBeneficiaryAccount,
   parseCnyYuanToCents,
   resolveIdempotentSlipSubmission,
@@ -118,7 +121,7 @@ export function WalletGovernancePanel({
   const [latestReceiptState, setLatestReceiptState] = useState<{
     readonly status: 'pending_review' | 'duplicate'
     readonly receipt: TransferSlipReceipt
-  } | null>(null)
+  } | null>(() => (liveApiEnabled && initialSlipRecords[0] ? { status: 'pending_review', receipt: initialSlipRecords[0] } : null))
   const [submittingSlip, setSubmittingSlip] = useState(false)
   const transferErrorSummaryRef = useRef<HTMLDivElement>(null)
 
@@ -244,23 +247,16 @@ export function WalletGovernancePanel({
         }
         const rawJson = (await res.json().catch(() => null)) as {
           deduplicated?: boolean
-          transfer?: { transferId?: string; submittedAt?: string }
+          transfer?: unknown
         } | null
-        const serverId = rawJson?.transfer?.transferId
-        const serverTime = rawJson?.transfer?.submittedAt
-        const effectiveReceipt: TransferSlipReceipt = serverId
-          ? {
-              ...resolution.receipt,
-              receiptId: serverId,
-              ...(serverTime ? { submittedAt: serverTime } : {}),
-            }
-          : resolution.receipt
-        const nextStatus: 'pending_review' | 'duplicate' = rawJson?.deduplicated === true || resolution.status === 'duplicate' ? 'duplicate' : 'pending_review'
-        const updatedRecords =
-          nextStatus === 'pending_review'
-            ? [effectiveReceipt, ...slipRecords.filter((item) => item.normalizedRef !== effectiveReceipt.normalizedRef)]
-            : slipRecords
-        setSlipRecords(updatedRecords)
+        const effectiveReceipt = normalizePersistedTransferReceipt(rawJson?.transfer)
+        if (!effectiveReceipt || typeof rawJson?.deduplicated !== 'boolean') {
+          setTransferErrors({ remittanceRef: copy.transfer.errors.refInvalid })
+          queueMicrotask(() => transferErrorSummaryRef.current?.focus())
+          return
+        }
+        const nextStatus = rawJson.deduplicated ? 'duplicate' : 'pending_review'
+        setSlipRecords([effectiveReceipt, ...slipRecords.filter((item) => item.receiptId !== effectiveReceipt.receiptId)])
         setLatestReceiptState({ status: nextStatus, receipt: effectiveReceipt })
         return
       }
@@ -419,7 +415,9 @@ export function WalletGovernancePanel({
         <li className="flex min-w-0 flex-col justify-between gap-1.5 rounded-[var(--radius-card)] border border-line bg-surface px-5 py-4 shadow-[var(--shadow-card)]">
           <span className="type-body text-ink-muted">{copy.summary.balanceLabel}</span>
           <p data-wallet-metric="balance" className="type-metric text-ink">
-            {formatCentsToCny(balanceCents)}
+            {isWalletCurrency(walletCurrency) && walletCurrency !== 'CNY'
+              ? formatMinorAmount(balanceCents, locale, walletCurrency)
+              : formatCentsToCny(balanceCents)}
           </p>
           <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{copy.summary.balanceHint}</p>
         </li>
@@ -596,7 +594,11 @@ export function WalletGovernancePanel({
                 className="ui-interactive min-h-11 w-full min-w-0 rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-sm text-ink file:mr-3 file:rounded-[var(--radius-control)] file:border-0 file:bg-surface-muted file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-ink hover:border-line-strong aria-invalid:border-danger"
               />
               <p id={slipFileHintId} className="type-caption text-ink-muted [overflow-wrap:anywhere]">
-                {selectedSlipFile ? `${copy.transfer.slipFileSelectedPrefix}${selectedSlipFile.name}` : copy.transfer.slipFileHint}
+                {liveApiEnabled
+                  ? copy.transfer.liveAttachmentHint
+                  : selectedSlipFile
+                    ? `${copy.transfer.slipFileSelectedPrefix}${selectedSlipFile.name}`
+                    : copy.transfer.slipFileHint}
               </p>
               {transferErrors.slipFile ? (
                 <p id={slipFileErrorId} role="alert" className="type-caption text-danger">
@@ -640,10 +642,32 @@ export function WalletGovernancePanel({
               <p className="type-body text-ink [overflow-wrap:anywhere]">{copy.transfer.receipt.honestBalancePolicy}</p>
               <div className="space-y-2 rounded-[var(--radius-control)] border border-line bg-surface p-3">
                 <DataRow label={copy.transfer.receipt.receiptIdLabel} value={latestReceiptState.receipt.receiptId} />
-                <DataRow label={copy.transfer.receipt.remittanceRefLabel} value={latestReceiptState.receipt.remittanceRef} />
-                <DataRow label={copy.transfer.receipt.declaredAmountLabel} value={formatCentsToCny(latestReceiptState.receipt.amountCents)} />
-                <DataRow label={copy.transfer.receipt.payerLabel} value={latestReceiptState.receipt.payerAccountName} />
-                <DataRow label={copy.transfer.receipt.attachmentLabel} value={latestReceiptState.receipt.fileName} />
+                {latestReceiptState.receipt.attachmentState ? (
+                  <DataRow label={copy.transfer.receipt.submittedAtLabel} value={latestReceiptState.receipt.submittedAt} />
+                ) : null}
+                <DataRow
+                  label={copy.transfer.receipt.remittanceRefLabel}
+                  value={latestReceiptState.receipt.remittanceRef || copy.transfer.receipt.notRecorded}
+                />
+                <DataRow
+                  label={copy.transfer.receipt.declaredAmountLabel}
+                  value={
+                    latestReceiptState.receipt.currency && latestReceiptState.receipt.currency !== 'CNY'
+                      ? formatMinorAmount(latestReceiptState.receipt.amountCents, locale, latestReceiptState.receipt.currency)
+                      : formatCentsToCny(latestReceiptState.receipt.amountCents)
+                  }
+                />
+                <DataRow label={copy.transfer.receipt.payerLabel} value={latestReceiptState.receipt.payerAccountName || copy.transfer.receipt.notRecorded} />
+                <DataRow
+                  label={copy.transfer.receipt.attachmentLabel}
+                  value={
+                    latestReceiptState.receipt.attachmentState === 'NOT_STORED'
+                      ? copy.transfer.receipt.attachmentNotStored
+                      : latestReceiptState.receipt.attachmentState === 'STORAGE_REFERENCE_RECORDED'
+                        ? copy.transfer.receipt.attachmentReferenceRecorded
+                        : latestReceiptState.receipt.fileName
+                  }
+                />
               </div>
             </div>
           ) : null}

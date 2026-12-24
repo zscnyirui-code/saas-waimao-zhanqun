@@ -1,6 +1,7 @@
 // A5 / 首笔充值工作台只读快照接口 GET /api/wallet/first-fund（直连 wallet 与 topup 表，保留原汇款附言并如实映射全部终态）。
 import { jsonOk, mapRouteError, requireApiSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
+import { parseManualTransferNote } from '@/server/manual-transfer-receipt'
 import {
   microsPerMinorUnit,
   readWalletFinancialSnapshotInTx,
@@ -29,19 +30,6 @@ function mapTopupStatus(status: string): 'PENDING_REVIEW' | 'CREDITED' | 'FAILED
       return 'REJECTED'
     default:
       return 'PENDING_REVIEW'
-  }
-}
-
-function parseRemittanceNote(note: string | null, fallbackId: string): { readonly remittanceRef: string; readonly payerAccountName: string | null } {
-  if (!note) {
-    return { remittanceRef: toShortWalletCode(fallbackId, 'TRF'), payerAccountName: null }
-  }
-  const sepIdx = note.indexOf(' | ')
-  const rawRef = sepIdx >= 0 ? note.slice(0, sepIdx).trim() : note.trim()
-  const rawPayer = sepIdx >= 0 ? note.slice(sepIdx + 3).trim() : ''
-  return {
-    remittanceRef: rawRef.length > 0 ? rawRef : toShortWalletCode(fallbackId, 'TRF'),
-    payerAccountName: rawPayer.length > 0 ? rawPayer : null,
   }
 }
 
@@ -85,7 +73,7 @@ export async function GET(): Promise<Response> {
       const currency: SupportedWalletCurrency = snapshot.currency ?? 'USD'
       const divisor = microsPerMinorUnit(currency)
       const availableMinor = snapshot.walletOpened ? toBigIntSafe(snapshot.availableMicros) / divisor : 0n
-      const parsedNote = latest ? parseRemittanceNote(latest.note, latest.id) : null
+      const parsedNote = latest ? parseManualTransferNote(latest.note) : null
 
       return {
         currency,
@@ -101,7 +89,7 @@ export async function GET(): Promise<Response> {
                 currency: latest.currency,
                 amountMinor: toBigIntSafe(latest.amount_minor).toString(),
                 status: mapTopupStatus(latest.status),
-                remittanceRef: parsedNote.remittanceRef,
+                remittanceRef: parsedNote.remittanceRef ?? toShortWalletCode(latest.id, 'TRF'),
                 ...(parsedNote.payerAccountName ? { payerAccountName: parsedNote.payerAccountName } : {}),
                 submittedAt: toIsoString(latest.created_at),
                 creditedAt: latest.credited_at ? toIsoString(latest.credited_at) : null,
