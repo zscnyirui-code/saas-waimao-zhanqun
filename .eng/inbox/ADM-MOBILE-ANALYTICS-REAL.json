@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-MOBILE-ANALYTICS-REAL",
+      "title": "Mobile analytics shows the workspace's stored numbers",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "G1",
+      "deps": [],
+      "accept": "The owner sees stored inquiries, first reply time, quote win rate and page views for 1, 7 and 30 days; other roles see an owner-only notice; other workspaces' numbers stay out"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-MOBILE-ANALYTICS-REAL",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-MOBILE-ANALYTICS-REAL",
+      "title": "Mobile analytics shows the workspace's stored numbers",
+      "summary": "The mobile analytics page now shows real numbers and says plainly what is not measured."
+    }
+  ]
+}

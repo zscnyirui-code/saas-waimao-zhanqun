@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "MKT-ARTICLE-UNIQUENESS-CAMPAIGN-ROLE",
+      "title": "Keyword-swapped copies stay drafts and campaign refusals are readable",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "F8",
+      "deps": [],
+      "accept": "An article at least 70% similar to the merchant's own published article stays a draft; a member who cannot create campaigns is told who can"
+    },
+    {
+      "op": "task_note",
+      "id": "MKT-ARTICLE-UNIQUENESS-CAMPAIGN-ROLE",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "MKT-ARTICLE-UNIQUENESS-CAMPAIGN-ROLE",
+      "title": "Keyword-swapped copies stay drafts and campaign refusals are readable",
+      "summary": "Articles are compared with the merchant's own published ones, and the campaign refusal names who can create one."
+    }
+  ]
+}
