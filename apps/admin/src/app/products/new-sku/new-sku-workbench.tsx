@@ -28,6 +28,7 @@ const WORKBENCH_SECTIONS: readonly WorkbenchSection[] = ['single', 'batch', 'cop
 export interface NewSkuWorkbenchProps {
   readonly locale: EnabledAdminLocale
   readonly initialContext: NewSkuWorkspaceContext
+  readonly initialSection?: WorkbenchSection
 }
 
 function resolveFieldDomId(fieldKey: string): string {
@@ -68,10 +69,10 @@ function resolveFieldDomId(fieldKey: string): string {
   }
 }
 
-export function NewSkuWorkbench({ locale, initialContext }: NewSkuWorkbenchProps) {
+export function NewSkuWorkbench({ locale, initialContext, initialSection = 'single' }: NewSkuWorkbenchProps) {
   const copy = locale === 'en' ? enMessages : zhMessages
 
-  const [activeSection, setActiveSection] = useState<WorkbenchSection>('single')
+  const [activeSection, setActiveSection] = useState<WorkbenchSection>(initialSection)
   const [packOptions, setPackOptions] = useState<readonly IndustryPackCompletenessRule[]>(() => mergeAvailableIndustryPacks(null))
   const [packSyncDegraded, setPackSyncDegraded] = useState(false)
   const [syncTick, setSyncTick] = useState(0)
