@@ -5,6 +5,7 @@
 import { AppError, toAppError } from '@platform/core'
 import type { Db, Tx } from '@platform/db'
 import { assertUuidInput, toIsoTimestamp } from './helpers.ts'
+import { type PublicBankAccountView, readQuoteBankAccountsInTx } from './public-quote-bank-account.ts'
 
 const MIN_BUYER_TOKEN_LEN = 20
 const MAX_BUYER_TOKEN_LEN = 256
@@ -43,6 +44,8 @@ export interface PublicQuotePaymentRequestView {
   readonly checkoutUrl: string | null
   readonly transferReference: string | null
   readonly paidAtIso: string | null
+  /** Only on an unpaid BANK_TRANSFER request whose account is active */
+  readonly bankAccount: PublicBankAccountView | null
 }
 
 export interface PublicQuoteViewRecord {
@@ -320,6 +323,7 @@ export async function readPublicQuoteByTokenInDb(db: Db, target: PublicQuoteRead
         [tenantId, q.quote_id],
       )
 
+      const bankAccounts = await readQuoteBankAccountsInTx(tx, tenantId, q.quote_id)
       const frozen = parseFrozenDocument(q.document)
       const parsedTotalNum = Number(q.total_minor)
       const totalAmountMinor = Number.isSafeInteger(parsedTotalNum) ? parsedTotalNum : 0
@@ -363,6 +367,7 @@ export async function readPublicQuoteByTokenInDb(db: Db, target: PublicQuoteRead
           checkoutUrl: pr.checkout_url,
           transferReference: pr.transfer_reference,
           paidAtIso: toIsoTimestamp(pr.paid_at),
+          bankAccount: bankAccounts.get(pr.id) ?? null,
         })),
       }
     })

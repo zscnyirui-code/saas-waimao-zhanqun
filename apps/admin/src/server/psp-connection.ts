@@ -88,8 +88,8 @@ export async function listPspConnections(): Promise<Response> {
   }
 }
 
-/** A fresh two-factor code for every change of credentials (R-125); null when it is good */
-async function refuseStepUp(db: Db, session: AdminSession, header: string | null): Promise<Response | null> {
+/** A fresh two-factor code for every change of credentials or bank account (R-125, E2-08); null when it is good */
+export async function refuseStepUp(db: Db, session: AdminSession, header: string | null): Promise<Response | null> {
   const code = header?.trim() ?? ''
   const refuse = (reason: string, status?: number) => jsonFailure('forbidden', status, { reason })
   // Asked first: verifying without an authenticator records a failed sign-in step, and five lock the member out

@@ -8,6 +8,7 @@ import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
 import { requireSession } from '@/server/session'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
+import { PayoutAccountPanel } from './payout-account-panel'
 import { buildScopeHashKey } from './psp-onboarding-model'
 import { PspOnboardingWorkbench } from './psp-onboarding-workbench'
 
@@ -47,7 +48,14 @@ export default async function SettingsPaymentsPage() {
           </div>
         </header>
 
-        {unprovisionedDemo ? <LocalDemoNotice locale={locale} /> : <PspOnboardingWorkbench key={scopeKey} locale={locale} />}
+        {unprovisionedDemo ? (
+          <LocalDemoNotice locale={locale} />
+        ) : (
+          <>
+            <PayoutAccountPanel key={`payout:${scopeKey}`} locale={locale} />
+            <PspOnboardingWorkbench key={scopeKey} locale={locale} />
+          </>
+        )}
       </div>
     </AppShell>
   )
