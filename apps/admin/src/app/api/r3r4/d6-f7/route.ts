@@ -51,42 +51,213 @@ interface DeclaredContactRowInput {
   readonly country: string
 }
 
+function detectCsvDelimiter(sample: string): ',' | ';' | '\t' {
+  let inQuotes = false
+  let commas = 0
+  let semis = 0
+  let tabs = 0
+  for (let i = 0; i < sample.length; i++) {
+    const ch = sample[i]
+    if (ch === '"') {
+      if (inQuotes && sample[i + 1] === '"') {
+        i++
+      } else {
+        inQuotes = !inQuotes
+      }
+      continue
+    }
+    if (!inQuotes) {
+      if (ch === ',') commas++
+      else if (ch === ';') semis++
+      else if (ch === '\t') tabs++
+    }
+  }
+  if (tabs > commas && tabs >= semis && tabs > 0) return '\t'
+  if (semis > commas && semis > 0) return ';'
+  return ','
+}
+
+function tokenizeCsvRecords(rawText: string): readonly (readonly string[])[] {
+  const cleaned = rawText.replace(/^\uFEFF/, '')
+  const firstNonEmptyLine = cleaned.split(/\r?\n/).find((l) => l.trim().length > 0) ?? ''
+  const delimiter = detectCsvDelimiter(firstNonEmptyLine)
+
+  const rows: string[][] = []
+  let currentRow: string[] = []
+  let currentField = ''
+  let inQuotes = false
+
+  for (let i = 0; i < cleaned.length; i++) {
+    const ch = cleaned[i] ?? ''
+    if (inQuotes) {
+      if (ch === '"') {
+        if (cleaned[i + 1] === '"') {
+          currentField += '"'
+          i++
+        } else {
+          inQuotes = false
+        }
+      } else {
+        currentField += ch
+      }
+      continue
+    }
+
+    if (ch === '"' && currentField.trim() === '') {
+      currentField = ''
+      inQuotes = true
+      continue
+    }
+    if (ch === delimiter) {
+      currentRow.push(currentField.trim())
+      currentField = ''
+      continue
+    }
+    if (ch === '\r' || ch === '\n') {
+      if (ch === '\r' && cleaned[i + 1] === '\n') i++
+      currentRow.push(currentField.trim())
+      currentField = ''
+      if (currentRow.some((cell) => cell.length > 0)) {
+        rows.push(currentRow)
+      }
+      currentRow = []
+      continue
+    }
+    currentField += ch
+  }
+
+  if (currentField.length > 0 || currentRow.length > 0) {
+    currentRow.push(currentField.trim())
+    if (currentRow.some((cell) => cell.length > 0)) {
+      rows.push(currentRow)
+    }
+  }
+
+  return rows
+}
+
+type HeaderColumnRole = 'email' | 'company' | 'name' | 'country' | null
+
+function classifyHeaderCell(rawHeader: string): HeaderColumnRole {
+  const norm = rawHeader
+    .replace(/^\uFEFF/, '')
+    .trim()
+    .toLowerCase()
+  if (!norm) return null
+  if (/e-?mail|邮箱|邮件/.test(norm)) return 'email'
+  if (/company|organization|enterprise|\borg\b|\bfirm\b|公司|企业|单位/.test(norm)) return 'company'
+  if (/country|iso-?2|nation|国家|国别/.test(norm)) return 'country'
+  if (/^(name|full[_\s-]*name|buyer[_\s-]*name|contact[_\s-]*name|contact|first[_\s-]*name|姓名|联系人|买家姓名|名称|名字)$/.test(norm)) {
+    return 'name'
+  }
+  return null
+}
+
 function parseDeclaredContactLines(rawText: string): {
   readonly valid: readonly DeclaredContactRowInput[]
   readonly invalidLines: number
 } {
-  const lines = rawText
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter(Boolean)
-  const valid: DeclaredContactRowInput[] = []
+  const rows = tokenizeCsvRecords(rawText)
+  if (rows.length === 0) return { valid: [], invalidLines: 0 }
+
+  let startIdx = 0
+  let emailCol = -1
+  let companyCol = -1
+  let nameCol = -1
+  let countryCol = -1
+  let hasHeader = false
+
+  const firstRow = rows[0] ?? []
+  if (!firstRow.some((cell) => SIMPLE_EMAIL_RE.test(cell.toLowerCase()))) {
+    firstRow.forEach((cell, colIdx) => {
+      const role = classifyHeaderCell(cell)
+      if (role === 'email' && emailCol < 0) emailCol = colIdx
+      else if (role === 'company' && companyCol < 0) companyCol = colIdx
+      else if (role === 'name' && nameCol < 0) nameCol = colIdx
+      else if (role === 'country' && countryCol < 0) countryCol = colIdx
+    })
+    if (emailCol >= 0 || companyCol >= 0 || nameCol >= 0 || countryCol >= 0) {
+      hasHeader = true
+      startIdx = 1
+    }
+  }
+
+  const dedupedByEmail = new Map<string, DeclaredContactRowInput>()
   let invalidLines = 0
 
-  for (let idx = 0; idx < lines.length; idx++) {
-    const line = lines[idx] ?? ''
-    const parts = line.split(',').map((p) => p.trim())
-    if (idx === 0 && !parts.some((p) => SIMPLE_EMAIL_RE.test(p)) && /email|country|name/i.test(line)) {
-      continue
+  for (let idx = startIdx; idx < rows.length; idx++) {
+    const parts = rows[idx] ?? []
+
+    let emailIdx = -1
+    if (hasHeader && emailCol >= 0) {
+      const candidate = (parts[emailCol] ?? '').toLowerCase()
+      if (SIMPLE_EMAIL_RE.test(candidate)) emailIdx = emailCol
+    } else {
+      emailIdx = parts.findIndex((p) => SIMPLE_EMAIL_RE.test(p.toLowerCase()))
     }
-    const emailIdx = parts.findIndex((p) => SIMPLE_EMAIL_RE.test(p.toLowerCase()))
-    const countryIdx = parts.findIndex((p, i) => i !== emailIdx && /^[A-Za-z]{2}$/.test(p))
-    if (emailIdx < 0 || countryIdx < 0) {
+    if (emailIdx < 0) {
       invalidLines++
       continue
     }
     const email = (parts[emailIdx] ?? '').toLowerCase()
-    const country = (parts[countryIdx] ?? '').toUpperCase()
     if (email.length > 320) {
       invalidLines++
       continue
     }
-    const remaining = parts.filter((_, i) => i !== emailIdx && i !== countryIdx && Boolean(parts[i]))
-    const name = (remaining[0] || email.split('@')[0] || 'Contact').slice(0, 200)
-    const company = remaining[1] ? remaining[1].slice(0, 300) : null
-    valid.push({ email, name, company, country })
+
+    let countryIdx = -1
+    if (hasHeader && countryCol >= 0) {
+      const candidate = parts[countryCol] ?? ''
+      if (/^[A-Za-z]{2}$/.test(candidate)) {
+        countryIdx = countryCol
+      }
+    } else {
+      for (let i = parts.length - 1; i >= 0; i--) {
+        if (i === emailIdx || i === nameCol || i === companyCol) continue
+        const cell = parts[i] ?? ''
+        if (!/^[A-Za-z]{2}$/.test(cell)) continue
+        // Protect 2-letter TitleCase surnames (e.g. "Li", "Wu", "Ng") in the name slot when a later country column exists
+        if (!hasHeader && parts.length >= 3 && i === emailIdx + 1 && i < parts.length - 1 && /^[A-Z][a-z]$/.test(cell)) {
+          continue
+        }
+        countryIdx = i
+        break
+      }
+    }
+
+    if (countryIdx < 0) {
+      invalidLines++
+      continue
+    }
+    const country = (parts[countryIdx] ?? '').toUpperCase()
+
+    let name = ''
+    let company: string | null = null
+    if (hasHeader && (nameCol >= 0 || companyCol >= 0)) {
+      const rawName = nameCol >= 0 ? (parts[nameCol] ?? '') : ''
+      const rawCompany = companyCol >= 0 ? (parts[companyCol] ?? '') : ''
+      if (nameCol < 0) {
+        const fallbackName = parts.find((p, i) => i !== emailIdx && i !== countryIdx && i !== companyCol && p.length > 0) ?? ''
+        name = (fallbackName || email.split('@')[0] || 'Contact').slice(0, 200)
+      } else {
+        name = (rawName || email.split('@')[0] || 'Contact').slice(0, 200)
+      }
+      if (companyCol < 0) {
+        const fallbackCompany = parts.find((p, i) => i !== emailIdx && i !== countryIdx && i !== nameCol && p.length > 0) ?? ''
+        company = fallbackCompany ? fallbackCompany.slice(0, 300) : null
+      } else {
+        company = rawCompany ? rawCompany.slice(0, 300) : null
+      }
+    } else {
+      const remaining = parts.filter((_, i) => i !== emailIdx && i !== countryIdx && Boolean(parts[i]))
+      name = (remaining[0] || email.split('@')[0] || 'Contact').slice(0, 200)
+      company = remaining[1] ? remaining[1].slice(0, 300) : null
+    }
+
+    dedupedByEmail.set(email, { email, name, company, country })
   }
 
-  return { valid, invalidLines }
+  return { valid: Array.from(dedupedByEmail.values()), invalidLines }
 }
 
 export async function GET(request: Request): Promise<Response> {
@@ -584,14 +755,88 @@ export async function POST(request: Request): Promise<Response> {
         return
       }
 
-      const showRes = await tx.query<{ id: string; show_name: string; booth_no: string; ends_on: Date | string }>(
-        'SELECT id::text AS id, show_name, booth_no, ends_on FROM trade_show_event WHERE tenant_id = $1::uuid AND id = $2::uuid',
+      const showRes = await tx.query<{ id: string; show_name: string; booth_no: string; checkin_slug: string; ends_on: Date | string }>(
+        'SELECT id::text AS id, show_name, booth_no, checkin_slug, ends_on FROM trade_show_event WHERE tenant_id = $1::uuid AND id = $2::uuid',
         [session.tenantId, showId],
       )
       const show = showRes.rows[0]
       if (!show) {
         errorResp = { status: 404, body: { code: 'show_not_found' } }
         return
+      }
+
+      const existingLeadEmailsRes = await tx.query<{ email_norm: string }>(
+        'SELECT lower(btrim(buyer_email)) AS email_norm FROM trade_show_lead WHERE tenant_id = $1::uuid AND show_id = $2::uuid',
+        [session.tenantId, showId],
+      )
+      const seenEmails = new Set<string>(existingLeadEmailsRes.rows.map((r) => r.email_norm).filter(Boolean))
+
+      const boothInquiriesRes = await tx.query<{
+        buyer_name: string
+        buyer_company: string
+        buyer_email: string
+        interest_note: string | null
+      }>(
+        `SELECT coalesce(nullif(btrim(i.buyer_name), ''), split_part(btrim(i.buyer_email), '@', 1), 'Booth Visitor') AS buyer_name,
+                coalesce(nullif(btrim(i.buyer_company), ''), 'Booth Visitor') AS buyer_company,
+                lower(btrim(i.buyer_email)) AS buyer_email,
+                nullif(btrim(coalesce(i.message, i.subject, '')), '') AS interest_note
+           FROM inquiry i
+          WHERE i.tenant_id = $1::uuid
+            AND i.is_test = false
+            AND i.status <> 'SPAM'
+            AND i.buyer_email IS NOT NULL
+            AND btrim(i.buyer_email) <> ''
+            AND (i.external_ref IS NULL OR i.external_ref NOT LIKE ('show:' || $2::text || ':lead:%'))
+            AND (
+              i.utm ->> 'campaign' = $3
+              OR (
+                i.landing_url IS NOT NULL
+                AND (
+                  i.landing_url = '/checkin/' || $3
+                  OR i.landing_url LIKE '%/checkin/' || $3
+                  OR i.landing_url LIKE '%/checkin/' || $3 || '?%'
+                  OR i.landing_url LIKE '%/checkin/' || $3 || '#%'
+                )
+              )
+            )
+          ORDER BY i.created_at ASC`,
+        [session.tenantId, showId, show.checkin_slug],
+      )
+
+      let materializedBoothLeads = 0
+      for (const inq of boothInquiriesRes.rows) {
+        const emailNorm = inq.buyer_email.trim().toLowerCase()
+        if (!SIMPLE_EMAIL_RE.test(emailNorm) || emailNorm.length > 320 || seenEmails.has(emailNorm)) {
+          continue
+        }
+        seenEmails.add(emailNorm)
+        const safeName = inq.buyer_name.slice(0, 200)
+        const safeCompany = inq.buyer_company.slice(0, 300)
+        const safeNote = inq.interest_note ? inq.interest_note.slice(0, 500) : null
+        const captureKey = `booth-qr:${showId}:${emailNorm}`.slice(0, 250)
+
+        const insertedLead = await tx.query<{ id: string }>(
+          `INSERT INTO trade_show_lead (
+             tenant_id, show_id, buyer_name, buyer_company, buyer_email,
+             buyer_country, country_verified, outreach_consent, consent_recorded_at,
+             source_method, interest_note, followup_sent, capture_key
+           )
+           VALUES ($1::uuid, $2::uuid, $3, $4, $5, NULL, false, false, NULL, 'BOOTH_QR', $6, false, $7)
+           ON CONFLICT (tenant_id, capture_key) WHERE capture_key IS NOT NULL DO NOTHING
+           RETURNING id::text AS id`,
+          [session.tenantId, showId, safeName, safeCompany, emailNorm, safeNote, captureKey],
+        )
+        if (insertedLead.rows[0]?.id) {
+          materializedBoothLeads++
+        }
+      }
+      if (materializedBoothLeads > 0) {
+        await tx.query('UPDATE trade_show_event SET leads_count = leads_count + $3::int WHERE tenant_id = $1::uuid AND id = $2::uuid', [
+          session.tenantId,
+          showId,
+          materializedBoothLeads,
+        ])
       }
 
       const leadsRes = await tx.query<{
@@ -639,25 +884,27 @@ export async function POST(request: Request): Promise<Response> {
         generatedCount++
       }
 
-      successPayload = { ok: true, action, showId, generatedCount }
+      successPayload = { ok: true, action, showId, generatedCount, materializedBoothLeads }
     } else if (action === 'complete_followup_task') {
       const taskId = String(form.get('taskId') ?? '').trim()
       if (!UUID_RE.test(taskId)) {
         errorResp = { status: 400, body: { code: 'invalid_followup_task_id' } }
         return
       }
-      const updated = await tx.query<{ id: string }>(
+      const updated = await tx.query<{ id: string; lead_id: string }>(
         `UPDATE trade_show_followup_task
             SET status = 'COMPLETED',
                 completed_at = COALESCE(completed_at, now())
           WHERE tenant_id = $1::uuid AND id = $2::uuid
-          RETURNING id::text AS id`,
+          RETURNING id::text AS id, lead_id::text AS lead_id`,
         [session.tenantId, taskId],
       )
-      if (updated.rows.length === 0) {
+      const completedRow = updated.rows[0]
+      if (!completedRow) {
         errorResp = { status: 404, body: { code: 'followup_task_not_found' } }
         return
       }
+      await tx.query('UPDATE trade_show_lead SET followup_sent = true WHERE tenant_id = $1::uuid AND id = $2::uuid', [session.tenantId, completedRow.lead_id])
       successPayload = { ok: true, action, taskId, status: 'COMPLETED' }
     } else if (action === 'import_declared_contacts') {
       const declaredSource = String(form.get('declaredSource') ?? '')

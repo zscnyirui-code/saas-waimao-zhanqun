@@ -329,13 +329,13 @@ export default async function TradeShowsPage(props?: { readonly searchParams?: P
                       className="block w-full rounded-[var(--radius-control)] border border-line-strong bg-surface p-2.5 text-xs font-normal text-ink"
                     />
                   </label>
-                  <label className="flex items-center gap-2 text-xs text-ink">
+                  <label className="flex min-h-11 items-center gap-2 text-xs text-ink">
                     <input type="checkbox" name="countryVerified" value="true" className="h-4 w-4" />
                     <span>
                       {isEn ? 'Country codes on uploaded cards were verified from physical cards' : '名片上的国家代码已按实体名片核实（未勾选则记为 Unknown）'}
                     </span>
                   </label>
-                  <label className="flex items-center gap-2 text-xs text-ink">
+                  <label className="flex min-h-11 items-center gap-2 text-xs text-ink">
                     <input type="checkbox" name="outreachConsent" value="true" className="h-4 w-4" />
                     <span>{isEn ? 'Buyers in this batch explicitly opted in to post-show email sequences' : '该批名片买家现场已明确同意接收会后跟进序列'}</span>
                   </label>
@@ -419,13 +419,13 @@ export default async function TradeShowsPage(props?: { readonly searchParams?: P
                     placeholder={isEn ? 'Product interest / MOQ note (optional)' : '意向品类 / 规格备注（选填）'}
                     className="block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
                   />
-                  <label className="flex items-center gap-2 text-xs text-ink">
+                  <label className="flex min-h-11 items-center gap-2 text-xs text-ink">
                     <input type="checkbox" name="countryVerified" value="true" className="h-4 w-4" />
                     <span>
                       {isEn ? 'Buyer country explicitly verified from card/company record' : '已根据名片或工商信息核实买家所属国别（未勾选记为 Unknown）'}
                     </span>
                   </label>
-                  <label className="flex items-center gap-2 text-xs text-ink">
+                  <label className="flex min-h-11 items-center gap-2 text-xs text-ink">
                     <input type="checkbox" name="outreachConsent" value="true" className="h-4 w-4" />
                     <span>
                       {isEn ? 'Explicit buyer opt-in recorded for follow-up sequence' : '买家已明确同意接收展后邮件跟进（未勾选不可进入主动开发序列）'}
@@ -458,7 +458,7 @@ export default async function TradeShowsPage(props?: { readonly searchParams?: P
                           {t.buyerName} · {t.buyerCompany}
                         </p>
                         <p className="text-xs text-ink-muted">
-                          {t.showName} ({t.boothNo}) · {isEn ? 'Due' : '截止'}: {t.dueOn} · {t.priority}
+                          {t.showName} ({t.boothNo}) · {isEn ? 'Due' : '截止'}: {t.dueOn} · {isEn ? t.priority : t.priority === 'HIGH' ? '高优先' : '常规'}
                         </p>
                       </div>
                       <span
@@ -531,12 +531,13 @@ export default async function TradeShowsPage(props?: { readonly searchParams?: P
                         {isEn ? 'Show' : '来源展会'}: {l.showName} ({l.boothNo}) · {formatSourceMethodLabel(l.sourceMethod, isEn)}
                       </p>
                       <p className="text-xs text-ink-muted">
-                        {l.buyerEmail} · {isEn ? 'Country' : '国别'}: {l.buyerCountry} · {l.outreachConsent ? 'Opt-In' : 'No Outreach Consent'}
+                        {l.buyerEmail} · {isEn ? 'Country' : '国别'}: {!isEn && l.buyerCountry === 'Unknown' ? '未核实' : l.buyerCountry} ·{' '}
+                        {l.outreachConsent ? (isEn ? 'Opt-In' : '已获邮件授权') : isEn ? 'No Outreach Consent' : '未获主动开发授权'}
                         {l.interestNote ? ` · ${l.interestNote}` : ''}
                       </p>
                     </div>
-                    <span className="rounded-full bg-canvas px-2.5 py-0.5 text-xs text-ink-muted">
-                      {l.followupSent ? (isEn ? 'Follow-up Delivered' : '已投递跟进') : isEn ? 'Inbox Synced · Follow-up Not Sent' : '已入收件箱 · 未自动外发'}
+                    <span className={`rounded-full px-2.5 py-0.5 text-xs ${l.followupSent ? 'bg-ok-soft font-medium text-ok' : 'bg-canvas text-ink-muted'}`}>
+                      {l.followupSent ? (isEn ? 'Follow-up Sent' : '已跟进') : isEn ? 'Inbox Synced · Follow-up Not Sent' : '已入收件箱 · 未自动外发'}
                     </span>
                   </li>
                 ))}

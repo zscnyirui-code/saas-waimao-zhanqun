@@ -157,8 +157,18 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                         <div className="space-y-1">
                           <p className="font-semibold text-ink">{seq.sequenceName}</p>
                           <p className="text-xs text-ink-muted">
-                            {seq.audienceSource} · {seq.stepsCount} {isEn ? 'steps' : '步触达'} · {isEn ? 'Warmup Stage' : '预热阶段'} S{seq.warmupStage} (
-                            {isEn ? 'Effective cap' : '实际日限额'} {seq.effectiveDailyCap}/day; {isEn ? 'configured' : '设定'} {seq.dailySendCap}/day)
+                            {isEn
+                              ? seq.audienceSource
+                              : seq.audienceSource === 'TRADE_SHOW_OPTIN'
+                                ? '自有展会许可线索'
+                                : seq.audienceSource === 'EXISTING_BUYERS'
+                                  ? '自有历史老客'
+                                  : seq.audienceSource === 'GATED_WHITEPAPER_LEADS'
+                                    ? '官网白皮书订阅'
+                                    : seq.audienceSource}{' '}
+                            · {seq.stepsCount} {isEn ? 'steps' : '步触达'} · {isEn ? 'Warmup Stage' : '预热阶段'} S{seq.warmupStage} (
+                            {isEn ? 'Effective cap' : '实际日限额'} {seq.effectiveDailyCap}/{isEn ? 'day' : '日'}; {isEn ? 'configured' : '设定'}{' '}
+                            {seq.dailySendCap}/{isEn ? 'day' : '日'})
                           </p>
                           <p className="text-xs text-ink-muted">
                             {isEn ? 'Country-Eligible' : '逐国核验合格'} {seq.eligibleContactsCount} · {isEn ? 'Enrolled' : '已入组'} {seq.enrolledCount} ·{' '}
@@ -176,7 +186,15 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                                 : 'bg-canvas text-ink-muted'
                           }`}
                         >
-                          {seq.status}
+                          {isEn
+                            ? seq.status
+                            : seq.status === 'ACTIVE'
+                              ? '运行中'
+                              : seq.status === 'PAUSED'
+                                ? '已暂停'
+                                : seq.status === 'DRAFT'
+                                  ? '草稿'
+                                  : seq.status}
                           {seq.firstMessageApprovedAt
                             ? isEn
                               ? ' · 1st Email Approved'
@@ -204,7 +222,7 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                               placeholder={isEn ? 'Remediation note (e.g. cleaned bounced addresses)' : '填写整改说明（如已剔除退信地址并核验域名）'}
                               className="min-h-11 flex-1 rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs text-ink"
                             />
-                            <label className="flex items-center gap-1.5 text-xs text-ink">
+                            <label className="flex min-h-11 items-center gap-1.5 text-xs text-ink">
                               <input type="checkbox" name="confirmProtectionResolved" value="true" required className="h-4 w-4" />
                               <span>{isEn ? 'Confirm remediated' : '确认已整改'}</span>
                             </label>
@@ -250,7 +268,7 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                             </pre>
                           </details>
                           <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                            <label className="flex items-center gap-2 text-xs text-ink">
+                            <label className="flex min-h-11 items-center gap-2 text-xs text-ink">
                               <input type="checkbox" name="confirmFirstMessageApproved" value="true" className="h-4 w-4" />
                               <span>
                                 {isEn
@@ -516,7 +534,16 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                           {c.buyerName} ({c.buyerCountry}) · {c.buyerEmailNorm}
                         </p>
                         <p className="text-ink-muted">
-                          {c.declaredSource} · {c.explicitOptIn ? 'Opt-In' : 'No Prior Opt-In'} · {c.sourceStatement}
+                          {isEn
+                            ? c.declaredSource
+                            : c.declaredSource === 'OWN_TRADE_SHOW_LIST'
+                              ? '自有展会名单'
+                              : c.declaredSource === 'OWN_PAST_CUSTOMERS'
+                                ? '自有成交老客'
+                                : c.declaredSource === 'OWN_WEBSITE_SUBSCRIBERS'
+                                  ? '官网主动订阅'
+                                  : c.declaredSource}{' '}
+                          · {c.explicitOptIn ? (isEn ? 'Opt-In' : '已获明确授权') : isEn ? 'No Prior Opt-In' : '无事前授权'} · {c.sourceStatement}
                         </p>
                       </div>
                       <span

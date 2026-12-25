@@ -53,6 +53,7 @@ export const EXTENSION_CATALOG: readonly {
     enName: 'Search Console & Bing Telemetry Sync',
     zhDesc: '自动同步站点索引覆盖率、高曝光低点击页面与自然搜索词排名',
     enDesc: 'Sync organic search impressions, CTR diagnostics, and index coverage',
+    href: '/analytics/search-performance',
   },
   {
     code: 'D3_12_MAIL_LIVE_THREAD',
