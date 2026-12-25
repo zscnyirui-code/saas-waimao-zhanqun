@@ -1290,12 +1290,14 @@ export function IntakeParseWorkbench({
                                   <span className="font-mono font-medium text-brand">{scrubUuidText(p.route)}</span>
                                   {' · '}
                                   <span className="text-ink">{scrubUuidText(p.titleLabel)}</span>
-                                  {' ('}
-                                  <span className="text-ink-muted">
-                                    {copy.soleImpact.versionPrefix}
-                                    {scrubUuidText(p.versionLabel)}
-                                  </span>
-                                  {')'}
+                                  {p.versionLabel ? (
+                                    <span className="text-ink-muted">
+                                      {' ('}
+                                      {copy.soleImpact.versionPrefix}
+                                      {scrubUuidText(p.versionLabel)}
+                                      {')'}
+                                    </span>
+                                  ) : null}
                                 </li>
                               )
                             })}
@@ -1314,10 +1316,8 @@ export function IntakeParseWorkbench({
                               return (
                                 <li key={`${safeQuoteRef}-${scrubUuidText(q.quoteNumber)}`} className="[overflow-wrap:anywhere]">
                                   <span className="font-mono font-medium text-ink">{scrubUuidText(q.quoteNumber)}</span>
-                                  {' · '}
-                                  <span className="text-ink-muted">{scrubUuidText(q.buyerLabel)}</span>
-                                  {' · '}
-                                  <span className="font-mono text-ink-subtle">{scrubUuidText(q.statusLabel)}</span>
+                                  {q.buyerLabel ? <span className="text-ink-muted">{` · ${scrubUuidText(q.buyerLabel)}`}</span> : null}
+                                  {q.statusLabel ? <span className="font-mono text-ink-subtle">{` · ${scrubUuidText(q.statusLabel)}`}</span> : null}
                                 </li>
                               )
                             })}
