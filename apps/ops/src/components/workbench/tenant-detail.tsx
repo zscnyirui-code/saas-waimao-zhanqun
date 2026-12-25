@@ -368,7 +368,11 @@ export function TenantDetailWorkbench({
           <KpiCard
             label={td.cards.wallet.title}
             value={
-              isLive && detail ? (wallet ? `${wallet.currency} ${(Number(wallet.balanceMinor) / 10 ** currencyExponent(wallet.currency)).toFixed(currencyExponent(wallet.currency))}` : td.live.noWallet) : wb.common.emptyDash
+              isLive && detail
+                ? wallet
+                  ? `${wallet.currency} ${(Number(wallet.balanceMinor) / 10 ** currencyExponent(wallet.currency)).toFixed(currencyExponent(wallet.currency))}`
+                  : td.live.noWallet
+                : wb.common.emptyDash
             }
             badge={isLive && detail ? liveBadge : wb.common.pendingBadge}
             hint={isLive ? td.live.walletHint : td.cards.wallet.hint}
