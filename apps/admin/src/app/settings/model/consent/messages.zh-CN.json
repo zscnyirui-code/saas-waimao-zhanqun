@@ -139,11 +139,12 @@
   },
   "affectedTasks": {
     "sectionTitle": "关联智能任务与境内模型可用状态清单",
-    "sectionSubtitle": "实时反映当前同意书状态对七类非公开智能任务境内直连候选端点的门禁控制结果。",
+    "sectionSubtitle": "实时反映当前同意书状态对七类非公开智能任务境内直连模型选项的门禁控制结果。",
     "revokedTitle": "已撤回授权：以下受影响任务的境内模型选项已自动停用",
     "revokedDescription": "全部依赖境内处理同意书的任务已从可选路由中禁用境内直连模型，并自动锁定至跨境合规托管端点；您可前往模型路由总览页逐项核对。",
     "verifyRoutingCta": "前往模型路由总览核对受影响任务",
     "providerLabel": "关联境内端点",
+    "noModel": "暂无可用模型",
     "scopeBadges": {
       "INTERNAL": "企业内部资料",
       "PERSONAL": "脱敏买家询盘"
