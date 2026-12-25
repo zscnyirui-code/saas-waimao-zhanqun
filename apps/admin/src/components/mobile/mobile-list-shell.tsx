@@ -185,7 +185,7 @@ export function MobileAnalyticsView({
   const replyTime = (minutes: number) =>
     minutes < 90 ? copy.minutes.replace('{n}', String(Math.round(minutes))) : copy.hours.replace('{n}', (minutes / 60).toFixed(1))
   const metrics = [
-    { key: 'visitors', label: copy.metricVisitors, value: data ? copy.notMeasured : null },
+    { key: 'visitors', label: copy.metricVisitors, value: data ? String(data.visitors) : null },
     { key: 'inquiries', label: copy.metricInquiries, value: data ? String(data.inquiries) : null },
     {
       key: 'response',
