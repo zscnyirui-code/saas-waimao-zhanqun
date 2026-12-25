@@ -559,7 +559,7 @@ export function MetaPersistWorkbench({ locale, workspaceSummary, initialSnapshot
         </div>
       </section>
 
-      {isReadOnly ? (
+      {isReadOnly && loadStatus !== 'forbidden' ? (
         <section
           data-meta-state="readonly-notice"
           className="min-w-0 rounded-[var(--radius-card)] border border-warn bg-warn-soft p-4 text-sm text-ink shadow-[var(--shadow-card)]"
@@ -578,6 +578,16 @@ export function MetaPersistWorkbench({ locale, workspaceSummary, initialSnapshot
           <p className="text-sm font-medium text-ink-muted">{copy.states.loadingTitle}</p>
           <div className="h-10 w-full animate-pulse rounded-[var(--radius-control)] bg-surface-muted motion-reduce:animate-none" />
           <div className="h-32 w-full animate-pulse rounded-[var(--radius-control)] bg-surface-muted motion-reduce:animate-none" />
+        </section>
+      ) : loadStatus === 'forbidden' ? (
+        // A refused read says nothing about which pages the site has
+        <section
+          data-meta-state="forbidden"
+          role="alert"
+          className="min-w-0 space-y-2 rounded-[var(--radius-card)] border border-warn bg-warn-soft p-5 shadow-[var(--shadow-card)]"
+        >
+          <h2 className="type-h3 text-ink">{copy.states.forbiddenTitle}</h2>
+          <p className="text-sm text-ink-muted [overflow-wrap:anywhere]">{copy.states.forbiddenBody}</p>
         </section>
       ) : loadStatus === 'unconnected' ? (
         <section

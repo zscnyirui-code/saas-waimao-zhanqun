@@ -22,6 +22,10 @@ export interface MemberOffboardConfirmDialogProps {
   readonly codeHint: string
   readonly codePlaceholder: string
   readonly codeInvalidError: string
+  readonly codeRequired?: boolean
+  readonly noCodeHint?: string
+  /** The server refused the code that was sent */
+  readonly rejectedError?: string | null
   readonly cancelLabel: string
   readonly confirmLabel: string
   readonly processingLabel: string
@@ -52,6 +56,9 @@ export function MemberOffboardConfirmDialog({
   codeHint,
   codePlaceholder,
   codeInvalidError,
+  codeRequired = true,
+  noCodeHint,
+  rejectedError,
   cancelLabel,
   confirmLabel,
   processingLabel,
@@ -175,6 +182,11 @@ export function MemberOffboardConfirmDialog({
     event.preventDefault()
     if (busy) return
 
+    if (!codeRequired) {
+      onConfirmWithCode('')
+      return
+    }
+
     const trimmed = codeValue.trim()
     if (!validateSixDigitDynamicCode(trimmed)) {
       setCodeInvalid(true)
@@ -261,62 +273,73 @@ export function MemberOffboardConfirmDialog({
               </div>
             </div>
 
-            <div className="space-y-1.5">
-              <label htmlFor={codeInputId} className="block type-body-strong text-ink">
-                {codeLabel}
-              </label>
-              <p id={codeHintId} className="type-caption text-ink-muted [overflow-wrap:anywhere]">
-                {codeHint}
-              </p>
-              <input
-                ref={codeInputRef}
-                id={codeInputId}
-                name="verificationCode"
-                type="text"
-                data-stepup-code-input="true"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                autoCorrect="off"
-                autoCapitalize="none"
-                spellCheck={false}
-                enterKeyHint="done"
-                pattern="[0-9]{6}"
-                maxLength={6}
-                required
-                disabled={busy}
-                placeholder={codePlaceholder}
-                value={codeValue}
-                aria-invalid={codeInvalid ? 'true' : 'false'}
-                aria-describedby={codeInvalid ? `${codeHintId} ${codeErrorId}` : codeHintId}
-                onChange={(event) => {
-                  const nextVal = event.target.value
-                  setCodeValue(nextVal)
-                  setHasEditedCode(true)
-                  if (codeInvalid && validateSixDigitDynamicCode(nextVal)) {
-                    setCodeInvalid(false)
-                  }
-                }}
-                onBlur={() => {
-                  if (hasEditedCode && codeValue.trim().length > 0 && !validateSixDigitDynamicCode(codeValue)) {
-                    setCodeInvalid(true)
-                  }
-                }}
-                className={cn(
-                  'block min-h-11 w-full rounded-[var(--radius-control)] border bg-surface px-3.5 py-2 font-mono text-base tracking-widest text-ink',
-                  codeInvalid ? 'border-danger bg-danger-soft/40' : 'border-line-strong',
-                )}
-              />
-              {codeInvalid ? (
-                <p
-                  id={codeErrorId}
-                  role="alert"
-                  data-stepup-code-error="true"
-                  className="rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft px-3 py-2 type-caption font-medium text-danger"
-                >
-                  {codeInvalidError}
+            {codeRequired ? (
+              <div className="space-y-1.5">
+                <label htmlFor={codeInputId} className="block type-body-strong text-ink">
+                  {codeLabel}
+                </label>
+                <p id={codeHintId} className="type-caption text-ink-muted [overflow-wrap:anywhere]">
+                  {codeHint}
                 </p>
-              ) : null}
-            </div>
+                <input
+                  ref={codeInputRef}
+                  id={codeInputId}
+                  name="verificationCode"
+                  type="text"
+                  data-stepup-code-input="true"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  autoCorrect="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  enterKeyHint="done"
+                  pattern="[0-9]{6}"
+                  maxLength={6}
+                  required
+                  disabled={busy}
+                  placeholder={codePlaceholder}
+                  value={codeValue}
+                  aria-invalid={codeInvalid ? 'true' : 'false'}
+                  aria-describedby={codeInvalid ? `${codeHintId} ${codeErrorId}` : codeHintId}
+                  onChange={(event) => {
+                    const nextVal = event.target.value
+                    setCodeValue(nextVal)
+                    setHasEditedCode(true)
+                    if (codeInvalid && validateSixDigitDynamicCode(nextVal)) {
+                      setCodeInvalid(false)
+                    }
+                  }}
+                  onBlur={() => {
+                    if (hasEditedCode && codeValue.trim().length > 0 && !validateSixDigitDynamicCode(codeValue)) {
+                      setCodeInvalid(true)
+                    }
+                  }}
+                  className={cn(
+                    'block min-h-11 w-full rounded-[var(--radius-control)] border bg-surface px-3.5 py-2 font-mono text-base tracking-widest text-ink',
+                    codeInvalid ? 'border-danger bg-danger-soft/40' : 'border-line-strong',
+                  )}
+                />
+                {codeInvalid ? (
+                  <p
+                    id={codeErrorId}
+                    role="alert"
+                    data-stepup-code-error="true"
+                    className="rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft px-3 py-2 type-caption font-medium text-danger"
+                  >
+                    {codeInvalidError}
+                  </p>
+                ) : null}
+              </div>
+            ) : (
+              <p data-stepup-not-enrolled="true" className="type-caption text-ink-muted [overflow-wrap:anywhere]">
+                {noCodeHint}
+              </p>
+            )}
+            {rejectedError ? (
+              <p role="alert" className="rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft px-3 py-2 type-caption font-medium text-danger">
+                {rejectedError}
+              </p>
+            ) : null}
           </div>
 
           <div className="flex flex-col-reverse gap-2 border-t border-line bg-canvas px-5 py-4 sm:flex-row sm:items-center sm:justify-end">

@@ -124,6 +124,7 @@
 | ID | 优先级 | 标题 | 验收条件 |
 |---|---|---|---|
 | ADM-ACCOUNT-RECOVERY-REAL | P0 | Account recovery request reaches support and alerts the workspace | A signed-out member who lost both factors files a request; one ticket opens in their workspace, its owners and admins are alerted, and unknown accounts get the same receipt with nothing recorded |
+| ADM-AGENCY-NO-WALLET | P0 | An agency or editor cannot see the client's wallet anywhere | A member with the editor role, agencies included, gets a no-access message on every wallet page and a refusal from the wallet and AI budget interfaces, while the owner still sees balance and budgets |
 | ADM-AI-CONSENT-MOBILE-REAL | P0 | The AI consent page is readable on a phone | At 390 px the consent page subtitle reads as normal paragraphs; sign and withdraw survive a reload |
 | ADM-AI-CREDITS-REAL | P0 | The editor AI needs wallet credits and charges them | A5-03, A5-08, A5-11, A5-14: no call without credits; each call charged at the published price and shown in the ledger |
 | ADM-AI-PREFS-SUMMARY-REAL | P0 | AI preferences are stored and the summary counts real posts | AI preferences and task budgets persist and respect roles, the summary counts posts waiting for confirmation, and all notifications can be marked read |
@@ -131,8 +132,7 @@
 | ADM-ANALYTICS-FIGURES-REAL | P0 | Analytics figures match stored records for the chosen period | Figures equal stored page views, inquiries, quotes and deals for 7/30/90 days; tenants isolated |
 | ADM-APPROVALS-GRANTS-MEMBERS-REAL | P0 | Approvals, automation grants and members audit work on stored records | Drafted replies can be approved or rejected once, a standing grant can be revoked and stops automation, and members, invitations and audit events are real; each survives reload and stays inside the workspace |
 | ADM-ASSET-FOLDER-UPLOAD-REAL | P0 | Upload into asset folders and keep the folder | An owner uploads into a folder and the file is still there after a reload; another workspace does not see it. |
-| ADM-ASSET-LIBRARY-REAL | P0 | The asset library lists, previews and keeps uploaded files | /assets lists the workspace's stored files with previews and keeps an upload after reload; alt text saved on /assets/direct-upload is still there after reload; another workspace sees neither |
-| ADM-AUDIT-EXPORT-OWNERSHIP-REAL | P0 | Audit export downloads and ownership can be transferred | Exporting the audit log downloads a CSV and only roles with audit access can read events; an owner with two-factor starts a transfer, the recipient accepts, either side can cancel, and roles change after the 24-hour wait |
+| ADM-ASSET-FOLDERS-STORED | P0 | Asset library folders are stored with uploads and survive a reload | A folder chosen on the assets page is stored with each upload, is listed and shown in the file details after a reload, and is never visible to another workspace |
 
 ### 恢复指令
 

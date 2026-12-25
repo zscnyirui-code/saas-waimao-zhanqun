@@ -58,6 +58,7 @@ export function OnboardingPlanEstimateWorkbench({ locale, initialTheme, price }:
   const gateStatusId = useId()
 
   const [selectedTheme, setSelectedTheme] = useState<OnboardingThemeKey>(initialTheme)
+  const [themeSaveFailed, setThemeSaveFailed] = useState(false)
   const [summaryState, setSummaryState] = useState<SummaryState>({ phase: 'loading', session: null, marketsSession: null })
   const [estimatorState, setEstimatorState] = useState<EstimatorState>({ phase: 'loading', packs: [] })
   const [factsState, setFactsState] = useState<FactsState>({ phase: 'loading', items: [] })
@@ -313,6 +314,18 @@ export function OnboardingPlanEstimateWorkbench({ locale, initialTheme, price }:
       nextUrl.searchParams.set('theme', nextTheme)
       window.history.replaceState(null, '', `${nextUrl.pathname}${nextUrl.search}`)
     }
+    void saveTheme(nextTheme)
+  }
+
+  async function saveTheme(theme: OnboardingThemeKey) {
+    setThemeSaveFailed(false)
+    const res = await fetch('/api/onboarding/wizard', {
+      method: 'POST',
+      mode: 'same-origin',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ theme }),
+    }).catch(() => null)
+    if (!res?.ok) setThemeSaveFailed(true)
   }
 
   function handleProceed() {
@@ -339,6 +352,12 @@ export function OnboardingPlanEstimateWorkbench({ locale, initialTheme, price }:
         onSelectTheme={handleSelectTheme}
         onRetry={() => void loadSummary()}
       />
+
+      {themeSaveFailed ? (
+        <p role="alert" className="rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger">
+          {copy.themeSaveFailed}
+        </p>
+      ) : null}
 
       <SitePlanEstimatorCard
         copy={copy}
