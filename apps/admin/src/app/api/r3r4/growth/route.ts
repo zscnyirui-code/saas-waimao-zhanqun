@@ -231,8 +231,10 @@ function parseSearchImportPayload(
     lastCrawled: firstCols.findIndex((c) => HEADER_ALIASES.lastCrawled.has(c)),
   }
 
+  // Search Console's "Queries" export has no page column; the form's page choice supplies it.
   const hasRecognizedHeader =
-    colIdx.page >= 0 && (colIdx.query >= 0 || colIdx.status >= 0 || colIdx.impressions >= 0 || colIdx.clicks >= 0 || colIdx.lastCrawled >= 0)
+    (colIdx.page >= 0 && (colIdx.query >= 0 || colIdx.status >= 0 || colIdx.impressions >= 0 || colIdx.clicks >= 0 || colIdx.lastCrawled >= 0)) ||
+    (colIdx.query >= 0 && (colIdx.impressions >= 0 || colIdx.clicks >= 0))
   const dataLines = hasRecognizedHeader ? lines.slice(1) : lines
   if (dataLines.length === 0) {
     return { ok: false, code: 'empty_search_csv' }
@@ -881,6 +883,8 @@ export async function POST(request: Request): Promise<Response> {
         return
       }
 
+      // Applies to query rows that carry no page of their own.
+      const defaultPagePath = String(form.get('defaultPagePath') ?? '').trim()
       const catalog = await queryTenantG5RouteCatalog(tx, session.tenantId)
       const validatedRows: {
         readonly queryText: string
@@ -903,7 +907,12 @@ export async function POST(request: Request): Promise<Response> {
           return
         }
 
-        const normalizedPath = normalizeG5PagePathInput(rec.rawPage)
+        const rawPage = rec.rawPage || (rec.urlOnlyIndexingRow ? '' : defaultPagePath)
+        if (!rawPage && !rec.urlOnlyIndexingRow) {
+          errorResp = { status: 400, body: { code: 'missing_query_page', lineNumber: rec.lineNumber } }
+          return
+        }
+        const normalizedPath = normalizeG5PagePathInput(rawPage)
         const queryText = rec.rawQuery.trim()
         if (queryText.length < 2 || queryText.length > 240 || !normalizedPath) {
           errorResp = { status: 400, body: { code: 'invalid_search_query_input', lineNumber: rec.lineNumber } }
@@ -936,7 +945,7 @@ export async function POST(request: Request): Promise<Response> {
         if (!matched) {
           errorResp = {
             status: 422,
-            body: { code: 'unverified_page_path', pagePath: rec.rawPage, lineNumber: rec.lineNumber },
+            body: { code: 'unverified_page_path', pagePath: rawPage, lineNumber: rec.lineNumber },
           }
           return
         }
