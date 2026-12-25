@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "WWW-TEMPLATE-REAL-PREVIEWS",
+      "title": "Public template pages show real site screenshots and pages drop promises the product does not keep",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "I7",
+      "deps": [],
+      "accept": "Template detail pages show real example screenshots, and pricing and cases pages promise nothing the product does not do, in English and Chinese."
+    },
+    {
+      "op": "task_note",
+      "id": "WWW-TEMPLATE-REAL-PREVIEWS",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "WWW-TEMPLATE-REAL-PREVIEWS",
+      "title": "Public template pages show real site screenshots and pages drop promises the product does not keep",
+      "summary": "The public website shows real example screenshots and plain, accurate plan text."
+    }
+  ]
+}
