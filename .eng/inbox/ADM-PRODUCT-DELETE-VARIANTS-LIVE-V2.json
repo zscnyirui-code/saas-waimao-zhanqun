@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy-b3-catlive",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-PRODUCT-DELETE-VARIANTS-LIVE-V2",
+      "title": "Add DELETE /api/merchant/products/[productId], remove mock catalogs on /products/variants, and emit /site/pages/live locale coverage",
+      "priority": "P0",
+      "type": "fix"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-PRODUCT-DELETE-VARIANTS-LIVE-V2",
+      "text": "Actor=gemini:agy-b3-catlive (consulted mwg: responsive-table). Fixed three reproduced catalog & storefront pages issues: (1) ADMIN:/dialogs/export-spam-product — added DELETE /api/merchant/products/[productId] + product-delete-pg.ts enforcing session auth (401), same-origin check (403), product.manage write RBAC (403), tenant ownership (404), active/referenced product guards (409), real PostgreSQL product deletion, and product.deleted audit_log entries; (2) ADMIN:/products/variants — added liveOnly mode on /products/variants so the route never falls back to IND-HB-150W/$48.50 sample bundles when a tenant has 0 products (showing an honest localized empty state linking to /products/new-sku and /products) while keeping default VariantWorkbench behavior unchanged for locked unit tests; (3) ADMIN:/site/pages/live — computed and emitted locales: [{ locale, status }] in GET /api/merchant/pages from site.locales, page.draft_data->'locales', and live release page snapshots."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-25",
+      "task": "ADM-PRODUCT-DELETE-VARIANTS-LIVE-V2",
+      "title": "Implement DELETE /api/merchant/products/[productId], remove mock catalogs on /products/variants, and emit /site/pages/live locale coverage",
+      "summary": "Added real PostgreSQL product deletion with active/referenced 409 guards and audit logging on DELETE /api/merchant/products/[productId], eliminated mock sample catalog fallback on /products/variants in favor of an honest empty state, and emitted multi-locale coverage badges from GET /api/merchant/pages for /site/pages/live."
+    }
+  ]
+}
