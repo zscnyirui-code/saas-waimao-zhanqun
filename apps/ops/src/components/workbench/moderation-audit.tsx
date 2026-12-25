@@ -4,14 +4,48 @@ import Link from 'next/link'
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
 import { formatOpsMalaysiaDateTime } from '@/server/staff-session'
 import { AbuseEnforcementPanel } from '../enforcement/abuse-enforcement-panel'
-import type { KybCaseVersionSnapshot } from '../enforcement/enforcement-kyb-model'
+import type { EnforcementActionRecord, KybCaseVersionSnapshot } from '../enforcement/enforcement-kyb-model'
 import { KybConflictResolverPanel } from '../enforcement/kyb-conflict-resolver-panel'
 import { type OpsAbuseReportRecord, OpsClientApiError, type OpsLiveSectionData, submitOpsReportResolutionClientRequest } from './ops-live-client'
 import { KpiCard, OpsDrawerDialog, OpsModalDialog, type OpsWorkbenchCopy, PolicyNotice, ResponsiveTable, StatusBadge } from './primitives'
 
 const FALLBACK_OPS_STAFF_ID = 'e1000000-0000-4000-8000-000000000001'
 const CJK_RE = /[\u4e00-\u9fff]/
+const UUID_TEST_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const shortRef = (id: string | null | undefined, prefix: string) => (id ? `${prefix}-${id.replace(/-/g, '').slice(0, 8).toUpperCase()}` : null)
+
+export async function commitOpsTrustSafetyEnforcement(
+  input: {
+    readonly tenantUuid: string
+    readonly reportId?: string | null
+    readonly level: string
+    readonly policyCode: string
+    readonly merchantNotice: string
+    readonly receiptRef: string
+  },
+  fetchImpl: typeof fetch = globalThis.fetch,
+): Promise<void> {
+  const operation = input.level === 'L3_SUSPEND' || input.level === 'L4_BAN' ? 'request_freeze' : 'warn'
+  const cleanReceipt = input.receiptRef.replace(/[^A-Za-z0-9_.:-]/g, '-')
+  const idempotencyKey = `ops-ts-enf-${cleanReceipt}-${Date.now()}`.slice(0, 96)
+  const res = await fetchImpl('/api/ops/enforcement', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      operation,
+      tenantId: input.tenantUuid,
+      ...(input.reportId ? { reportId: input.reportId } : {}),
+      policyCode: input.policyCode,
+      merchantNotice: input.merchantNotice,
+      reason: input.merchantNotice,
+      idempotencyKey,
+    }),
+  })
+  if (!res.ok) {
+    const json = (await res.json().catch(() => ({}))) as { code?: string; error?: string }
+    throw new OpsClientApiError(res.status, json.code ?? json.error ?? 'request_failed')
+  }
+}
 
 export function TrustSafetyWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: OpsWorkbenchCopy; locale?: string; liveData?: OpsLiveSectionData }) {
   const ts = wb.trustSafety
@@ -67,7 +101,8 @@ export function TrustSafetyWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: O
         }
         const q = query.trim().toLowerCase()
         if (q) {
-          const hay = `${item.id} ${item.source} ${item.category} ${item.targetUrl} ${item.tenantLegalName ?? ''} ${item.tenantSlug ?? ''}`.toLowerCase()
+          const hay =
+            `${shortRef(item.id, 'RPT') ?? ''} ${item.source} ${item.category} ${item.targetUrl} ${item.tenantLegalName ?? ''} ${item.tenantSlug ?? ''}`.toLowerCase()
           if (!hay.includes(q)) return false
         }
         return true
@@ -75,21 +110,62 @@ export function TrustSafetyWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: O
     : []
 
   const selectedReport = isLive ? (filteredReports.find((item) => item.id === selectedReportId) ?? filteredReports[0] ?? null) : null
-  const canMutateSelected = Boolean(selectedReport && selectedReport.status !== 'ACTIONED' && selectedReport.status !== 'DISMISSED')
+  const isReadOnlyStaff = Boolean(liveData?.staff?.isQaReadOnly || liveData?.staff?.opsRole === 'OPS_READONLY')
+  const canMutateSelected = Boolean(!isReadOnlyStaff && selectedReport && selectedReport.status !== 'ACTIONED' && selectedReport.status !== 'DISMISSED')
   const currentStaffId = liveData?.staff?.staffId ?? FALLBACK_OPS_STAFF_ID
   const currentStaffDisplayName = liveData?.staff?.displayName
+
+  const resolveLiveTenantUuid = (target: string): string | null => {
+    const trimmed = target.trim()
+    if (!trimmed) return selectedReport?.tenantId ?? null
+    if (UUID_TEST_RE.test(trimmed)) return trimmed.toLowerCase()
+    const lower = trimmed.toLowerCase()
+    const upper = trimmed.toUpperCase()
+    const fromReport = liveReports.find((r) => r.tenantId && ((r.tenantSlug && r.tenantSlug.toLowerCase() === lower) || shortRef(r.tenantId, 'TNT') === upper))
+    if (fromReport?.tenantId) return fromReport.tenantId
+    const fromTenants = liveData?.tenants?.find((t) => t.slug.toLowerCase() === lower || shortRef(t.tenantId, 'TNT') === upper)
+    if (fromTenants?.tenantId) return fromTenants.tenantId
+    return selectedReport?.tenantId ?? null
+  }
+
+  const handleLiveEnforcementCommitted = async (record: EnforcementActionRecord): Promise<void> => {
+    const tenantUuid = resolveLiveTenantUuid(record.tenantTarget)
+    if (!tenantUuid) {
+      setActionHint(
+        isEn
+          ? 'Unable to resolve target tenant in live database; open /enforcement to select from directory.'
+          : '未能解析目标租户真库标识，请打开 /enforcement 专页选择租户执行。',
+      )
+      return
+    }
+    try {
+      await commitOpsTrustSafetyEnforcement({
+        tenantUuid,
+        reportId: record.reportId && UUID_TEST_RE.test(record.reportId) ? record.reportId : null,
+        level: record.level,
+        policyCode: record.policyCode,
+        merchantNotice: record.merchantNotice,
+        receiptRef: record.receiptRef,
+      })
+      setActionHint(isEn ? `Enforcement ${record.receiptRef} persisted to PostgreSQL.` : `违规处置 ${record.receiptRef} 已落库并写入审计日志。`)
+    } catch (error) {
+      const code = error instanceof OpsClientApiError ? error.code : 'request_failed'
+      setActionHint(isEn ? `Failed to persist enforcement (${code}).` : `违规处置落库失败（${code}）。`)
+    }
+  }
 
   const liveRows = isLive
     ? filteredReports.map((item) => {
         const isSelected = selectedReport?.id === item.id
+        const rowShortId = shortRef(item.id, 'RPT') ?? item.id.slice(0, 8)
         const statusTone = item.status === 'ACTIONED' ? 'danger' : item.status === 'DISMISSED' ? 'neutral' : item.status === 'IN_REVIEW' ? 'warn' : 'info'
         const displayTenant =
           item.tenantLegalName && !(isEn && CJK_RE.test(item.tenantLegalName)) ? item.tenantLegalName : (item.tenantSlug ?? wb.common.emptyDash)
         return {
-          id: item.id,
+          id: rowShortId,
           cells: [
             <button
-              key={`pick-${item.id}`}
+              key={`pick-${rowShortId}`}
               type="button"
               onClick={() => setSelectedReportId(item.id)}
               aria-pressed={isSelected}
@@ -98,14 +174,14 @@ export function TrustSafetyWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: O
               {`${item.id.slice(0, 8)} · ${item.source}`}
             </button>,
             item.category,
-            <StatusBadge key={`src-${item.id}`} tone="info">
+            <StatusBadge key={`src-${rowShortId}`} tone="info">
               {item.source}
             </StatusBadge>,
-            <div key={`target-${item.id}`} className="space-y-0.5">
+            <div key={`target-${rowShortId}`} className="space-y-0.5">
               <p className="font-medium text-ink">{displayTenant}</p>
               <p className="break-all text-xs text-ink-muted">{item.targetUrl}</p>
             </div>,
-            <StatusBadge key={`st-${item.id}`} tone={statusTone}>
+            <StatusBadge key={`st-${rowShortId}`} tone={statusTone}>
               {item.status}
             </StatusBadge>,
           ],
@@ -331,6 +407,14 @@ export function TrustSafetyWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: O
               ))}
             </div>
           )}
+          {isLive ? (
+            <Link
+              href="/enforcement"
+              className="ui-interactive ui-press-outline inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-hover"
+            >
+              {isEn ? 'Open enforcement console' : '打开违规处置专页'}
+            </Link>
+          ) : null}
           <p role="status" aria-live="polite" className="text-xs text-ink-muted">
             {actionHint ||
               (isLive
@@ -346,10 +430,11 @@ export function TrustSafetyWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: O
         locale={locale}
         currentStaffId={currentStaffId}
         currentStaffDisplayName={currentStaffDisplayName}
-        defaultTenantTarget={selectedReport?.tenantSlug ?? selectedReport?.tenantId ?? ''}
+        defaultTenantTarget={selectedReport?.tenantSlug ?? shortRef(selectedReport?.tenantId, 'TNT') ?? ''}
         defaultTenantDisplayName={selectedReport?.tenantLegalName ?? null}
         linkedReportId={selectedReport?.id ?? null}
         isLiveConnected={isLive}
+        onEnforcementCommitted={isLive ? handleLiveEnforcementCommitted : undefined}
       />
 
       {isLive ? (
@@ -595,15 +680,58 @@ export function KybWorkbench({
         rows={liveTableRows}
       />
 
-      <KybConflictResolverPanel
-        locale={resolvedLocale}
-        currentStaffId={liveData?.staff?.staffId ?? FALLBACK_OPS_STAFF_ID}
-        currentStaffDisplayName={liveData?.staff?.displayName}
-        initialCase={initialKybCase}
-        serverCase={serverKybCase}
-        screeningProviderConnected={screeningProviderConnected}
-        isLiveConnected={isLive}
-      />
+      {isLive && !initialKybCase ? (
+        <section
+          data-kyb-conflict-panel=""
+          data-kyb-live-case-links=""
+          className="space-y-3 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              <h2 className="text-base font-semibold text-ink">{isEn ? 'Versioned KYB case review' : '企业验证乐观锁版本复核'}</h2>
+              <p className="mt-1 text-xs leading-5 text-ink-muted">
+                {isEn
+                  ? 'Open any active KYB case below to review full entity evidence, sanctions checks, and optimistic version locks.'
+                  : '点击下方任一待审企业验证短号，进入专页核验主体证照、制裁筛查与乐观锁版本判定。'}
+              </p>
+            </div>
+            <StatusBadge tone="ok">{isEn ? 'Live DB' : '真库已连接'}</StatusBadge>
+          </div>
+          {(filteredKybRows ?? []).filter((row) => row.queueKind !== 'high-risk-payout').length > 0 ? (
+            <div className="flex flex-wrap gap-2">
+              {(filteredKybRows ?? [])
+                .filter((row) => row.queueKind !== 'high-risk-payout')
+                .map((row) => {
+                  const safeEntity = isEn && CJK_RE.test(row.entityName) ? row.tenantSlug : row.entityName
+                  return (
+                    <Link
+                      key={`review-${row.ticketCode}`}
+                      href={`/kyb/${encodeURIComponent(row.ticketCode)}`}
+                      className="ui-interactive ui-press-outline inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] border border-line-strong bg-canvas px-3.5 text-xs font-medium text-ink hover:bg-surface-hover"
+                    >
+                      <span className="text-brand underline-offset-2">{row.ticketCode}</span>
+                      <span className="text-ink-muted">{safeEntity}</span>
+                    </Link>
+                  )
+                })}
+            </div>
+          ) : (
+            <p className="rounded-[var(--radius-control)] border border-line bg-canvas px-4 py-3 text-xs text-ink-muted">
+              {isEn ? '0 open KYB review cases in the current scope.' : '当前范围内暂无待复核的企业验证案件。'}
+            </p>
+          )}
+        </section>
+      ) : (
+        <KybConflictResolverPanel
+          locale={resolvedLocale}
+          currentStaffId={liveData?.staff?.staffId ?? FALLBACK_OPS_STAFF_ID}
+          currentStaffDisplayName={liveData?.staff?.displayName}
+          initialCase={initialKybCase}
+          serverCase={serverKybCase}
+          screeningProviderConnected={screeningProviderConnected}
+          isLiveConnected={isLive}
+        />
+      )}
 
       <OpsDrawerDialog
         open={checklistOpen}

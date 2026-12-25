@@ -450,11 +450,18 @@ export function TenantsWorkbench({
   const hasFilter = query.trim() !== '' || status !== 'all' || trust !== 'all'
   const drilldownTarget = query.trim() !== '' ? query.trim() : 'tenant-lookup'
 
+  const defaultCanWriteGovernance = Boolean(
+    liveData?.staff && (liveData.staff.staffRole === 'PLATFORM_ADMIN' || liveData.staff.staffRole === 'OPERATIONS') && !liveData.staff.isQaReadOnly,
+  )
+
+  const deriveTenantShortRef = (item: OpsTenantRecord): string => item.shortRef ?? `TNT-${item.tenantId.replace(/-/g, '').slice(0, 8).toUpperCase()}`
+
   const filteredLiveTenants = isLive
     ? liveTenants.filter((item) => {
         const q = query.trim().toLowerCase()
         if (q) {
-          const hay = `${item.tenantId} ${item.slug} ${item.legalName} ${item.primaryDomain ?? ''}`.toLowerCase()
+          const shortCode = deriveTenantShortRef(item)
+          const hay = `${shortCode} ${item.slug} ${item.legalName} ${item.primaryDomain ?? ''}`.toLowerCase()
           if (!hay.includes(q)) return false
         }
         if (status !== 'all') {
@@ -475,38 +482,44 @@ export function TenantsWorkbench({
   const liveTableRows = isLive
     ? filteredLiveTenants.map((item) => {
         const isOffline = item.siteStatus === 'OFFLINE'
+        const shortCode = deriveTenantShortRef(item)
+        const routeRef = item.slug || shortCode
+        const canWriteRow = item.canWriteGovernance ?? defaultCanWriteGovernance
+        const walletCell = item.walletDisplay ?? (isEn ? 'Not opened' : '未开通')
         return {
-          id: item.tenantId,
+          id: routeRef,
           cells: [
-            <div key={`name-${item.tenantId}`} className="space-y-0.5">
-              <a href={`/tenants/${encodeURIComponent(item.tenantId)}`} className="font-medium text-brand underline-offset-2 hover:underline">
+            <div key={`name-${routeRef}`} className="space-y-0.5">
+              <a href={`/tenants/${encodeURIComponent(routeRef)}`} className="font-medium text-brand underline-offset-2 hover:underline">
                 {item.legalName}
               </a>
-              <p className="text-xs text-ink-muted">{item.slug}</p>
+              <p className="text-xs text-ink-muted">{`${shortCode} · ${item.slug}`}</p>
             </div>,
             [item.country, item.industryPack, item.industryPackVersion].filter(Boolean).join(' · ') || wb.common.emptyDash,
-            <StatusBadge key={`trust-${item.tenantId}`} tone="info">
+            <StatusBadge key={`trust-${routeRef}`} tone="info">
               {item.trustLevel}
             </StatusBadge>,
             item.primaryDomain ?? item.slug,
-            wb.common.emptyDash,
+            walletCell,
             String(item.inquiries30dCount),
-            <div key={`status-${item.tenantId}`} className="flex flex-wrap items-center gap-2">
+            <div key={`status-${routeRef}`} className="flex flex-wrap items-center gap-2">
               <StatusBadge tone={item.status === 'ACTIVE' && !isOffline ? 'ok' : 'danger'}>{`${item.status} · ${item.siteStatus}`}</StatusBadge>
-              <button
-                type="button"
-                data-ops-emergency-tenant={item.tenantId}
-                onClick={() => {
-                  setEmergencyTenant(item)
-                  setEmergencyReason('')
-                  setEmergencyReasonError(false)
-                  setEmergencyNotice('')
-                  setEmergencyModalOpen(true)
-                }}
-                className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-danger/40 bg-surface px-3 text-xs font-medium text-danger hover:bg-danger-soft"
-              >
-                {isOffline ? (isEn ? 'Restore site' : '恢复上线') : isEn ? 'Emergency offline' : '应急下线'}
-              </button>
+              {canWriteRow ? (
+                <button
+                  type="button"
+                  data-ops-emergency-tenant={shortCode}
+                  onClick={() => {
+                    setEmergencyTenant(item)
+                    setEmergencyReason('')
+                    setEmergencyReasonError(false)
+                    setEmergencyNotice('')
+                    setEmergencyModalOpen(true)
+                  }}
+                  className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-danger/40 bg-surface px-3 text-xs font-medium text-danger hover:bg-danger-soft"
+                >
+                  {isOffline ? (isEn ? 'Restore site' : '恢复上线') : isEn ? 'Emergency offline' : '应急下线'}
+                </button>
+              ) : null}
             </div>,
           ],
         }
@@ -561,12 +574,24 @@ export function TenantsWorkbench({
     setEmergencyNotice('')
     try {
       const nextOp = emergencyTenant.siteStatus === 'OFFLINE' ? 'EMERGENCY_RESTORE' : 'EMERGENCY_OFFLINE'
-      const result = await submitOpsGovernanceClientRequest(emergencyTenant.tenantId, {
+      const targetParam = emergencyTenant.slug || deriveTenantShortRef(emergencyTenant)
+      const result = await submitOpsGovernanceClientRequest(targetParam, {
         operation: nextOp,
         reason: trimmed,
         idempotencyKey: createClientIdempotencyKey('ops-tnt-emg'),
       })
-      setLiveTenants((prev) => prev.map((row) => (row.tenantId === result.tenant.tenantId ? result.tenant : row)))
+      setLiveTenants((prev) =>
+        prev.map((row) =>
+          row.tenantId === result.tenant.tenantId
+            ? {
+                ...result.tenant,
+                shortRef: row.shortRef ?? deriveTenantShortRef(result.tenant),
+                walletDisplay: row.walletDisplay,
+                canWriteGovernance: row.canWriteGovernance,
+              }
+            : row,
+        ),
+      )
       setEmergencyModalOpen(false)
       setEmergencyTenant(null)
     } catch (error) {

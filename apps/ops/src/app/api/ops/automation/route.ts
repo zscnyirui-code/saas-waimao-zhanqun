@@ -39,6 +39,9 @@ export async function GET(): Promise<Response> {
     const auth = await requireOpsApiStaff('运营台读取全平台与租户级自动化开关状态')
     if (auth instanceof Response) return auth
 
+    const qaScoped = Array.isArray(auth.qaTenantIds)
+    const qaIdsParam = qaScoped ? auth.qaTenantIds : null
+
     const payload = await auth.db.asPlatform({ staffId: auth.staff.staffId, reason: '运营台读取自动化开关快照' }, async (tx) => {
       const tenantsRes = await tx.query<{
         tenant_id: string
@@ -85,32 +88,52 @@ export async function GET(): Promise<Response> {
                FROM social_post
               GROUP BY tenant_id
            ) sp ON sp.tenant_id = t.id
+          WHERE ($1::uuid[] IS NULL OR t.id = ANY($1::uuid[]))
           ORDER BY t.updated_at DESC`,
+        [qaIdsParam],
       )
 
       const pausesRes = await tx.query<StaffActionRow>(
         `SELECT ${ACTION_SELECT_COLS}
            FROM staff_action
-          WHERE action_type = 'AUTOMATION_PAUSE' AND params ->> 'scope' IS NOT NULL
+          WHERE action_type = 'AUTOMATION_PAUSE'
+            AND params ->> 'scope' IS NOT NULL
+            AND ($1::uuid[] IS NULL OR tenant_id IS NULL OR tenant_id = ANY($1::uuid[]))
           ORDER BY requested_at DESC
           LIMIT 200`,
+        [qaIdsParam],
       )
 
       // Delayed-resume & post-review queue is queried separately without a shared LIMIT 100 cap so pause bursts never evict active queue items.
       const resumesRes = await tx.query<StaffActionRow>(
         `SELECT ${ACTION_SELECT_COLS}
            FROM staff_action
-          WHERE action_type = 'AUTOMATION_RESUME' AND params ->> 'scope' IS NOT NULL
+          WHERE action_type = 'AUTOMATION_RESUME'
+            AND params ->> 'scope' IS NOT NULL
+            AND ($1::uuid[] IS NULL OR tenant_id IS NULL OR tenant_id = ANY($1::uuid[]))
           ORDER BY requested_at DESC`,
+        [qaIdsParam],
       )
 
       const pausedIds = new Set(tenantsRes.rows.filter((t) => t.is_paused).map((t) => t.tenant_id))
       const tenantIdByRef = new Map(tenantsRes.rows.map((t) => [toShortEntityRef(t.tenant_id, 'TNT'), t.tenant_id]))
+      const allowedShortRefs = new Set(tenantsRes.rows.map((t) => toShortEntityRef(t.tenant_id, 'TNT')))
+      const allowedTenantIds = new Set(tenantsRes.rows.map((t) => t.tenant_id))
+      const allowedIndustries = new Set<string>(tenantsRes.rows.map((t) => String(industryCodeOf(t.industry_pack) ?? '')))
 
       const matchPauseTenants = (scope: string | null, target: string | null) => {
         if (scope === 'PLATFORM') return tenantsRes.rows
         if (scope === 'TENANT') return tenantsRes.rows.filter((t) => toShortEntityRef(t.tenant_id, 'TNT') === target || t.tenant_id === target)
         return tenantsRes.rows.filter((t) => industryCodeOf(t.industry_pack) === target)
+      }
+
+      const isActionVisibleInScope = (a: StaffActionRow): boolean => {
+        if (!qaScoped) return true
+        if (a.scope === 'PLATFORM') return true
+        if (a.scope === 'TENANT') {
+          return Boolean(a.target && (allowedShortRefs.has(a.target) || allowedTenantIds.has(a.target)))
+        }
+        return Boolean(a.target && allowedIndustries.has(a.target))
       }
 
       return {
@@ -130,7 +153,7 @@ export async function GET(): Promise<Response> {
           historicalConsumedSlots: t.consumed_slots,
           remainingActiveSlots: t.remaining_active_slots,
         })),
-        pauseReceipts: pausesRes.rows.map((a) => {
+        pauseReceipts: pausesRes.rows.filter(isActionVisibleInScope).map((a) => {
           const matched = matchPauseTenants(a.scope, a.target)
           return {
             actionId: a.id,
@@ -144,7 +167,7 @@ export async function GET(): Promise<Response> {
             pausedAt: toIso(a.requested_at),
           }
         }),
-        delayedResumes: resumesRes.rows.map((a) => ({
+        delayedResumes: resumesRes.rows.filter(isActionVisibleInScope).map((a) => ({
           actionId: a.id,
           idempotencyKey: a.idempotency_key,
           scope: a.scope,

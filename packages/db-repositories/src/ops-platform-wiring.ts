@@ -4,7 +4,7 @@
 // 严格遵循 DB_ENTRY=ops（仅开放 app_platform / app_auth）、强制 UUID staffId 校验与 R-044 / R-047 / R-108 / R-142 数据库约束。
 
 import { createHash, randomBytes } from 'node:crypto'
-import { AppError, STAFF_ROLES, type StaffRole } from '@platform/core'
+import { AppError, currencyExponent, STAFF_ROLES, type StaffRole } from '@platform/core'
 import { connectFromEnv, type Db, SYSTEM_STAFF_ID, type Tx } from '@platform/db'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -30,6 +30,7 @@ export interface OpsVerifiedStaff {
   readonly staffRole: StaffRole
   readonly opsRole: OpsMappedConsoleRole
   readonly preferredLocale: string
+  readonly isQaReadOnly?: boolean
 }
 
 export interface OpsTenantRecord {
@@ -48,6 +49,9 @@ export interface OpsTenantRecord {
   readonly openAbuseReportCount: number
   readonly createdAt: string
   readonly updatedAt: string
+  readonly shortRef?: string
+  readonly walletDisplay?: string
+  readonly canWriteGovernance?: boolean
 }
 
 export interface OpsStaffActionRecord {
@@ -431,6 +435,35 @@ export async function authenticateOpsStaffByEmailInDb(
   })
 }
 
+const EN_INT_FORMATTER = new Intl.NumberFormat('en-US', {
+  maximumFractionDigits: 0,
+  useGrouping: true,
+})
+
+function formatTenantWalletMicros(rawCurrency: string | null | undefined, rawMicros: string | null | undefined): string | undefined {
+  if (!rawCurrency) return undefined
+  const upper = rawCurrency.trim().toUpperCase()
+  const micros = typeof rawMicros === 'string' && /^-?\d+$/.test(rawMicros.trim()) ? BigInt(rawMicros.trim()) : 0n
+  if (/^[A-Z]{3}$/.test(upper) && currencyExponent(upper) === 0) {
+    return `${upper} ${EN_INT_FORMATTER.format(micros / 1_000_000n)}`
+  }
+  const hundredths = micros / 10_000n
+  const negative = hundredths < 0n
+  const abs = negative ? -hundredths : hundredths
+  const whole = abs / 100n
+  const rem = abs % 100n
+  return `${upper} ${negative ? '-' : ''}${EN_INT_FORMATTER.format(whole)}.${String(rem).padStart(2, '0')}`
+}
+
+function toShortTenantCode(idLower: string): string {
+  let hash = 0x811c9dc5
+  for (let i = 0; i < idLower.length; i += 1) {
+    hash ^= idLower.charCodeAt(i)
+    hash = Math.imul(hash, 0x01000193)
+  }
+  return `TNT-${(hash >>> 0).toString(36).toUpperCase().padStart(6, '0').slice(-6)}`
+}
+
 interface SqlTenantRow {
   readonly id: string
   readonly slug: string
@@ -443,15 +476,19 @@ interface SqlTenantRow {
   readonly industry_pack: string | null
   readonly industry_pack_version: string | null
   readonly primary_domain: string | null
+  readonly wallet_currency: string | null
+  readonly wallet_balance_micros: string | null
   readonly inquiries_30d_count: number | string
   readonly open_abuse_report_count: number | string
   readonly created_at: Date | string
   readonly updated_at: Date | string
 }
 
-function mapSqlTenantRow(row: SqlTenantRow): OpsTenantRecord {
+function mapSqlTenantRow(row: SqlTenantRow, canWriteGovernance?: boolean): OpsTenantRecord {
+  const idLower = row.id.toLowerCase()
+  const walletDisplay = formatTenantWalletMicros(row.wallet_currency, row.wallet_balance_micros)
   return {
-    tenantId: row.id.toLowerCase(),
+    tenantId: idLower,
     slug: row.slug,
     legalName: row.legal_name,
     displayNameZh: row.display_name_zh,
@@ -466,6 +503,9 @@ function mapSqlTenantRow(row: SqlTenantRow): OpsTenantRecord {
     openAbuseReportCount: Number(row.open_abuse_report_count),
     createdAt: toIsoString(row.created_at),
     updatedAt: toIsoString(row.updated_at),
+    shortRef: toShortTenantCode(idLower),
+    ...(walletDisplay ? { walletDisplay } : {}),
+    ...(canWriteGovernance !== undefined ? { canWriteGovernance } : {}),
   }
 }
 
@@ -488,6 +528,18 @@ async function querySingleTenantRecord(tx: Tx, tenantId: string): Promise<OpsTen
          WHERE sd.tenant_id = t.id AND sd.is_primary = true AND sd.status <> 'REMOVED'
          LIMIT 1
        ) AS primary_domain,
+       (
+         SELECT w.currency
+         FROM wallet w
+         WHERE w.tenant_id = t.id
+         LIMIT 1
+       ) AS wallet_currency,
+       (
+         SELECT coalesce(g.balance_micros, 0)::text
+         FROM balance_gate g
+         WHERE g.tenant_id = t.id
+         LIMIT 1
+       ) AS wallet_balance_micros,
        (
          SELECT count(*)::int
          FROM inquiry i
@@ -662,6 +714,7 @@ export async function listOpsTenantsFromDb(
   const safeLimit = Math.min(Math.max(Math.trunc(input.limit ?? 50), 1), 200)
   params.push(safeLimit)
   const whereSql = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : ''
+  const canWriteGovernance = (verified.staffRole === 'PLATFORM_ADMIN' || verified.staffRole === 'OPERATIONS') && !Array.isArray(input.tenantIds)
 
   return db.asPlatform({ staffId: verified.staffId, reason: '运营台查询租户台账目录' }, async (tx) => {
     const res = await tx.query<SqlTenantRow>(
@@ -683,6 +736,18 @@ export async function listOpsTenantsFromDb(
            LIMIT 1
          ) AS primary_domain,
          (
+           SELECT w.currency
+           FROM wallet w
+           WHERE w.tenant_id = t.id
+           LIMIT 1
+         ) AS wallet_currency,
+         (
+           SELECT coalesce(g.balance_micros, 0)::text
+           FROM balance_gate g
+           WHERE g.tenant_id = t.id
+           LIMIT 1
+         ) AS wallet_balance_micros,
+         (
            SELECT count(*)::int
            FROM inquiry i
            WHERE i.tenant_id = t.id AND i.received_at >= now() - interval '30 days'
@@ -700,7 +765,7 @@ export async function listOpsTenantsFromDb(
        LIMIT $${params.length}`,
       params,
     )
-    return res.rows.map(mapSqlTenantRow)
+    return res.rows.map((r) => mapSqlTenantRow(r, canWriteGovernance))
   })
 }
 
@@ -1168,6 +1233,7 @@ export async function listOpsAbuseReportsFromDb(
     readonly source?: string
     readonly category?: string
     readonly tenantId?: string
+    readonly tenantIds?: readonly string[]
     readonly search?: string
     readonly limit?: number
   },
@@ -1210,6 +1276,11 @@ export async function listOpsAbuseReportsFromDb(
   if (input.tenantId && input.tenantId.trim() !== '') {
     params.push(assertOpsUuid(input.tenantId, 'tenantId'))
     clauses.push(`ar.tenant_id = $${params.length}::uuid`)
+  }
+
+  if (Array.isArray(input.tenantIds)) {
+    params.push(input.tenantIds.map((id) => assertOpsUuid(id, 'tenantId')))
+    clauses.push(`ar.tenant_id = ANY($${params.length}::uuid[])`)
   }
 
   const search = input.search?.trim()
@@ -1413,6 +1484,7 @@ export async function listOpsAuditLogsFromDb(
   input: {
     readonly staffId: string
     readonly tenantId?: string
+    readonly tenantIds?: readonly string[]
     readonly actorId?: string
     readonly action?: string
     readonly targetType?: string
@@ -1440,6 +1512,10 @@ export async function listOpsAuditLogsFromDb(
   if (input.tenantId && input.tenantId.trim() !== '') {
     params.push(assertOpsUuid(input.tenantId, 'tenantId'))
     clauses.push(`a.tenant_id = $${params.length}::uuid`)
+  }
+  if (Array.isArray(input.tenantIds)) {
+    params.push(input.tenantIds.map((id) => assertOpsUuid(id, 'tenantId')))
+    clauses.push(`a.tenant_id = ANY($${params.length}::uuid[])`)
   }
   if (input.actorId && input.actorId.trim() !== '') {
     params.push(assertOpsUuid(input.actorId, 'actorId'))
@@ -1523,4 +1599,249 @@ export async function listOpsAuditLogsFromDb(
     )
     return res.rows.map(mapSqlAuditLogRow)
   })
+}
+
+export const listOpsStaffAuditLogsFromDb = listOpsAuditLogsFromDb
+
+export interface OpsTenantOverviewKpis {
+  readonly totalTenants: number
+  readonly pendingQueueCount: number
+  readonly failedWorkflowsToday: number
+  readonly externalTelemetryRate: null
+}
+
+/** 真库读取租户目录顶部聚合指标（支持 qaTenantIds 租户隔离） */
+export async function queryOpsTenantOverviewKpisFromDb(
+  db: Db,
+  input: {
+    readonly staffId: string
+    readonly tenantIds?: readonly string[]
+  },
+): Promise<OpsTenantOverviewKpis> {
+  const verified = await verifyOpsPlatformStaffInDb(db, {
+    staffId: input.staffId,
+    reason: '运营台租户目录顶部聚合指标查询',
+  })
+  const scopedIds = Array.isArray(input.tenantIds) ? input.tenantIds.map((id) => assertOpsUuid(id, 'tenantId')) : null
+
+  return db.asPlatform({ staffId: verified.staffId, reason: '运营台租户目录 KPI 统计' }, async (tx) => {
+    const [tenantCountRes, kybPendingRes, reportPendingRes, workflowFailedRes] = await Promise.all([
+      tx.query<{ c: number }>('SELECT count(*)::int AS c FROM tenant WHERE ($1::uuid[] IS NULL OR id = ANY($1::uuid[]))', [scopedIds]),
+      tx.query<{ c: number }>(
+        "SELECT count(*)::int AS c FROM kyb_case WHERE status IN ('IN_REVIEW', 'NEEDS_INFO') AND ($1::uuid[] IS NULL OR tenant_id = ANY($1::uuid[]))",
+        [scopedIds],
+      ),
+      tx.query<{ c: number }>(
+        "SELECT count(*)::int AS c FROM abuse_report WHERE status IN ('NEW', 'IN_REVIEW') AND ($1::uuid[] IS NULL OR tenant_id = ANY($1::uuid[]))",
+        [scopedIds],
+      ),
+      tx.query<{ c: number }>(
+        "SELECT count(*)::int AS c FROM workflow_run WHERE status = 'FAILED' AND started_at >= (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')::date AND ($1::uuid[] IS NULL OR tenant_id = ANY($1::uuid[]))",
+        [scopedIds],
+      ),
+    ])
+
+    return {
+      totalTenants: Number(tenantCountRes.rows[0]?.c ?? 0),
+      pendingQueueCount: Number(kybPendingRes.rows[0]?.c ?? 0) + Number(reportPendingRes.rows[0]?.c ?? 0),
+      failedWorkflowsToday: Number(workflowFailedRes.rows[0]?.c ?? 0),
+      externalTelemetryRate: null,
+    }
+  })
+}
+
+export type OpsWiringKybStatus = 'NOT_SUBMITTED' | 'IN_REVIEW' | 'APPROVED' | 'NEEDS_INFO' | 'REJECTED'
+export type OpsWiringKybRiskLevel = 'LOW' | 'MEDIUM' | 'HIGH'
+
+export interface OpsWiringRedactedKybCaseView {
+  readonly id: string
+  readonly tenantId: string
+  readonly version: number
+  readonly status: OpsWiringKybStatus
+  readonly reviewRound: number
+  readonly appealUsed: boolean
+  readonly registrationCountry: string | null
+  readonly registrationNoMasked: string | null
+  readonly legalName: string | null
+  readonly riskLevel: OpsWiringKybRiskLevel | null
+  readonly riskScore: number | null
+  readonly registryCheck: 'MATCH' | 'MISMATCH' | 'UNAVAILABLE' | null
+  readonly decidedBy: string | null
+  readonly decidedAtIso: string | null
+  readonly decisionReason: string | null
+  readonly approvedAtIso: string | null
+  readonly submittedAtIso: string | null
+  readonly updatedAtIso: string
+}
+
+const VALID_WIRING_KYB_STATUS_FILTER = new Set<string>(['NOT_SUBMITTED', 'IN_REVIEW', 'APPROVED', 'NEEDS_INFO', 'REJECTED'])
+
+function fnv1aTail36(seed: string): string {
+  let hash = 0x811c9dc5
+  for (let i = 0; i < seed.length; i += 1) {
+    hash ^= seed.charCodeAt(i)
+    hash = Math.imul(hash, 0x01000193)
+  }
+  return (hash >>> 0).toString(36).toUpperCase().padStart(6, '0').slice(-6)
+}
+
+function maskKybRegistrationNo(raw: string | null | undefined): string | null {
+  if (typeof raw !== 'string') return null
+  const trimmed = raw.trim()
+  if (!trimmed) return null
+  if (trimmed.length <= 4) return '****'
+  return `****${trimmed.slice(-4)}`
+}
+
+interface SqlWiringKybRow {
+  readonly id: string
+  readonly tenant_id: string
+  readonly version: number | string
+  readonly status: OpsWiringKybStatus
+  readonly review_round: number | string
+  readonly appeal_used: boolean
+  readonly registration_country: string | null
+  readonly registration_no: string | null
+  readonly legal_name: string | null
+  readonly risk_level: OpsWiringKybRiskLevel | null
+  readonly risk_score: number | string | null
+  readonly registry_check: 'MATCH' | 'MISMATCH' | 'UNAVAILABLE' | null
+  readonly decided_by: string | null
+  readonly decided_at: Date | string | null
+  readonly decision_reason: string | null
+  readonly approved_at: Date | string | null
+  readonly submitted_at: Date | string | null
+  readonly updated_at: Date | string
+}
+
+function mapSqlWiringKybRow(row: SqlWiringKybRow): OpsWiringRedactedKybCaseView {
+  return {
+    id: row.id.toLowerCase(),
+    tenantId: row.tenant_id.toLowerCase(),
+    version: Number(row.version),
+    status: row.status,
+    reviewRound: Number(row.review_round),
+    appealUsed: Boolean(row.appeal_used),
+    registrationCountry: row.registration_country ? row.registration_country.trim() : null,
+    registrationNoMasked: maskKybRegistrationNo(row.registration_no),
+    legalName: row.legal_name,
+    riskLevel: row.risk_level,
+    riskScore: row.risk_score === null || row.risk_score === undefined ? null : Number(row.risk_score),
+    registryCheck: row.registry_check,
+    decidedBy: row.decided_by ? row.decided_by.toLowerCase() : null,
+    decidedAtIso: toOptionalIsoString(row.decided_at),
+    decisionReason: row.decision_reason,
+    approvedAtIso: toOptionalIsoString(row.approved_at),
+    submittedAtIso: toOptionalIsoString(row.submitted_at),
+    updatedAtIso: toIsoString(row.updated_at),
+  }
+}
+
+/** 真库读取脱敏企业验证案件列表/单件快照（支持 tenantIds 租户隔离） */
+export async function listRedactedOpsKybCasesFromDb(
+  db: Db,
+  input: {
+    readonly staffId: string
+    readonly caseId?: string | null
+    readonly status?: string | null
+    readonly queueStatus?: string | null
+    readonly keyword?: string | null
+    readonly tenantIds?: readonly string[]
+    readonly limit?: number
+  },
+): Promise<readonly OpsWiringRedactedKybCaseView[]> {
+  assertOpsDbEntry(db)
+  const reason = '运营台接口读取企业验证案件队列快照'
+  const verified = await verifyOpsPlatformStaffInDb(db, {
+    staffId: input.staffId,
+    reason,
+    allowedRoles: ['PLATFORM_ADMIN', 'OPERATIONS', 'REVIEWER', 'SUPPORT', 'FINANCE_OPS'],
+  })
+  const scopedIds = Array.isArray(input.tenantIds) ? input.tenantIds.map((id) => assertOpsUuid(id, 'tenantId')) : null
+
+  const cols = `
+    id, tenant_id, version, status, review_round, appeal_used,
+    registration_country, registration_no, legal_name, risk_level, risk_score,
+    registry_check, decided_by, decided_at, decision_reason, approved_at, submitted_at, updated_at
+  `
+
+  if (input.caseId && input.caseId.trim().length > 0) {
+    const trimmedCase = input.caseId.trim()
+    return db.asPlatform({ staffId: verified.staffId, reason }, async (tx) => {
+      if (isValidOpsUuid(trimmedCase)) {
+        const res = await tx.query<SqlWiringKybRow>(
+          `SELECT ${cols}
+             FROM kyb_case
+            WHERE id = $1::uuid
+              AND ($2::uuid[] IS NULL OR tenant_id = ANY($2::uuid[]))
+            LIMIT 1`,
+          [trimmedCase.toLowerCase(), scopedIds],
+        )
+        const found = res.rows[0]
+        if (!found) throw new AppError('not_found', 'KYB case not found')
+        return [mapSqlWiringKybRow(found)]
+      }
+      const res = await tx.query<SqlWiringKybRow>(
+        `SELECT ${cols}
+           FROM kyb_case
+          WHERE ($1::uuid[] IS NULL OR tenant_id = ANY($1::uuid[]))`,
+        [scopedIds],
+      )
+      const rawCaseStr = String(trimmedCase)
+      const lower = rawCaseStr.toLowerCase()
+      const upper = rawCaseStr.toUpperCase()
+      const matched = res.rows.find((row) => {
+        const tail = fnv1aTail36(row.id.toLowerCase())
+        return `kyb-${tail.toLowerCase()}` === lower || `KYB-${tail}` === upper
+      })
+      if (!matched) throw new AppError('not_found', 'KYB case not found')
+      return [mapSqlWiringKybRow(matched)]
+    })
+  }
+
+  const statusFilter = input.status?.trim() ? input.status.trim().toUpperCase() : null
+  if (statusFilter !== null && !VALID_WIRING_KYB_STATUS_FILTER.has(statusFilter)) {
+    throw new AppError('invalid_input', `Invalid KYB status filter: ${statusFilter}`)
+  }
+  const queueBucket = input.queueStatus?.trim() ? input.queueStatus.trim().toUpperCase() : null
+  const keywordLower = input.keyword?.trim().toLowerCase() ?? ''
+  const safeLimit = typeof input.limit === 'number' && Number.isInteger(input.limit) && input.limit >= 1 && input.limit <= 200 ? input.limit : 50
+
+  const allMapped = await db.asPlatform({ staffId: verified.staffId, reason }, async (tx) => {
+    const clauses: string[] = []
+    const params: unknown[] = []
+    if (scopedIds !== null) {
+      params.push(scopedIds)
+      clauses.push(`tenant_id = ANY($${params.length}::uuid[])`)
+    }
+    if (statusFilter) {
+      params.push(statusFilter)
+      clauses.push(`status = $${params.length}`)
+    } else if (queueBucket === 'PENDING') {
+      clauses.push(`status IN ('NOT_SUBMITTED', 'IN_REVIEW')`)
+    } else if (queueBucket === 'NEEDS_INFO') {
+      clauses.push(`status = 'NEEDS_INFO'`)
+    } else if (queueBucket === 'RESOLVED') {
+      clauses.push(`status IN ('APPROVED', 'REJECTED')`)
+    }
+    const whereSql = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : ''
+    const fetchCap = keywordLower ? 200 : safeLimit
+    params.push(fetchCap)
+    const res = await tx.query<SqlWiringKybRow>(`SELECT ${cols} FROM kyb_case ${whereSql} ORDER BY updated_at DESC, id ASC LIMIT $${params.length}`, params)
+    return res.rows.map(mapSqlWiringKybRow)
+  })
+
+  if (!keywordLower) return allMapped
+  return allMapped
+    .filter((item) => {
+      const caseTail = fnv1aTail36(item.id)
+      const tenantTail = fnv1aTail36(item.tenantId)
+      return (
+        (item.legalName?.toLowerCase().includes(keywordLower) ?? false) ||
+        (item.registrationCountry?.toLowerCase().includes(keywordLower) ?? false) ||
+        `kyb-${caseTail.toLowerCase()}`.includes(keywordLower) ||
+        `tnt-${tenantTail.toLowerCase()}`.includes(keywordLower)
+      )
+    })
+    .slice(0, safeLimit)
 }

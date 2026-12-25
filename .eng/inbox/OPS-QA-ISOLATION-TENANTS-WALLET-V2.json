@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "OPS-QA-ISOLATION-TENANTS-WALLET-V2",
+      "title": "Enforce qaTenantIds isolation across Ops loaders/APIs, wire /tenants real wallet balances & short refs, and persist /trust-safety enforcement",
+      "kind": "fix",
+      "priority": "P0",
+      "module": "I1",
+      "deps": [],
+      "accept": "qaTenantIds isolates Ops loaders and APIs; live /tenants shows real wallet balances, short refs, and write guard; live /trust-safety & /kyb wire real routes"
+    },
+    {
+      "op": "task_note",
+      "id": "OPS-QA-ISOLATION-TENANTS-WALLET-V2",
+      "text": "现代 Web 指南：responsive-table（语义表头与移动端可读性规范）；在 ops-platform-wiring、ops-section-figures、compliance-map 及 /api/ops/{automation,kyb/cases,reports,tenants/overview} 贯通 qaTenantIds 租户隔离；/tenants 接入真实钱包余额、脱敏短码与写权限守卫；/trust-safety 与 /kyb 接入真实处置接口与案件短号直链。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-25",
+      "task": "OPS-QA-ISOLATION-TENANTS-WALLET-V2",
+      "title": "Enforce QA tenant isolation across Ops loaders/APIs and show real /tenants wallet balances & short codes",
+      "summary": "Enforced qaTenantIds tenant filtering across Ops repositories, section figures, compliance map, and Ops APIs; wired live /tenants wallet balances, redacted short tenant references, and governance write guards; connected live /trust-safety enforcement commits and /kyb case short-code links."
+    }
+  ]
+}

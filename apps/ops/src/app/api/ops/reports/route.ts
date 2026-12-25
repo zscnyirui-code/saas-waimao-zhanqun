@@ -18,6 +18,7 @@ export async function GET(request: Request): Promise<Response> {
       source: url.searchParams.get('source') ?? undefined,
       category: url.searchParams.get('category') ?? undefined,
       tenantId: url.searchParams.get('tenantId') ?? undefined,
+      tenantIds: auth.qaTenantIds,
       search: url.searchParams.get('search') ?? undefined,
       limit: Number.isFinite(limit) ? limit : undefined,
     })

@@ -1,5 +1,6 @@
 import { mapOpsRouteError, opsJsonFailure, opsJsonOk, requireOpsApiStaff } from '@/server/ops-api-http'
-import { canStaffReadKybCases, canStaffWriteKybCases, listRedactedOpsKybCasesFromDb } from '@/server/ops-kyb-processing-api'
+import { canStaffReadKybCases, canStaffWriteKybCases } from '@/server/ops-kyb-processing-api'
+import { listRedactedOpsKybCasesFromDb } from '../../../../../../../../packages/db-repositories/src/ops-platform-wiring.ts'
 
 export const dynamic = 'force-dynamic'
 
@@ -25,6 +26,7 @@ export async function GET(request: Request): Promise<Response> {
       status: url.searchParams.get('status'),
       queueStatus: url.searchParams.get('queueStatus'),
       keyword: url.searchParams.get('keyword') ?? url.searchParams.get('q'),
+      tenantIds: auth.qaTenantIds,
       limit: parsedLimit,
     })
 
