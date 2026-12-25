@@ -1,4 +1,6 @@
 // @vitest-environment happy-dom
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { act, createElement as h, useState } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -54,4 +56,16 @@ describe('OneTimeCodeInput', () => {
     await act(async () => input.form?.reset())
     expect(input.value).toBe('')
   })
+})
+
+// Every one-time code field in both consoles goes through the shared input-otp component.
+it('no page hand-makes a one-time code <input>', () => {
+  const handMade = ['admin', 'ops'].flatMap((app) => {
+    const src = join(__dirname, '../..', app, 'src')
+    return readdirSync(src, { recursive: true, encoding: 'utf8' })
+      .filter((file) => file.endsWith('.tsx'))
+      .filter((file) => /<input\b(?:(?!\/>)[\s\S])*?autoComplete="one-time-code"/.test(readFileSync(join(src, file), 'utf8')))
+      .map((file) => `${app}/${file}`)
+  })
+  expect(handMade).toEqual([])
 })
