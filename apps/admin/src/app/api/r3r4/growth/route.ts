@@ -2,6 +2,14 @@ import { createHash, createHmac, randomBytes } from 'node:crypto'
 import { publicUrl } from '@platform/access-gate'
 import type { Tx } from '@platform/db'
 import { NextResponse } from 'next/server'
+import {
+  API_KEY_RECEIPT_COOKIE,
+  API_KEY_RECEIPT_TTL_SEC,
+  API_KEY_REPEAT_WINDOW_SEC,
+  newApiKey,
+  openApiKeyReceipt,
+  sealApiKeyReceipt,
+} from '@/server/api-key-receipt'
 import { getDb } from '@/server/db'
 import {
   ALLOWED_EXPORT_DATASETS,
@@ -348,8 +356,31 @@ function formatDatasetResponse(dataset: ExportDataset, rows: readonly Record<str
   })
 }
 
+const receiptCookieOptions = (url: URL) => ({ httpOnly: true, sameSite: 'lax', secure: url.protocol === 'https:', path: '/api/r3r4/growth' }) as const
+
+/** Shows the just issued key once: the response that carries it also removes the cookie, so a reload finds nothing. */
+async function showApiKeyReceipt(request: Request, url: URL): Promise<Response> {
+  const session = await currentSession()
+  if (!session) return NextResponse.redirect(new URL('/login', url.origin), 303)
+  const raw = (request.headers.get('cookie') ?? '')
+    .split(';')
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(`${API_KEY_RECEIPT_COOKIE}=`))
+    ?.slice(API_KEY_RECEIPT_COOKIE.length + 1)
+  const receipt = openApiKeyReceipt(raw, session)
+  const title = receipt ? 'Open API Key Issued (One-Time Receipt)' : 'API key already shown'
+  const body = receipt
+    ? `<p><strong>${escapeHtml(receipt.label)}</strong></p><pre style="background:#f4f4f5;padding:16px;border-radius:8px;overflow-x:auto;font-size:14px">${escapeHtml(receipt.apiKey)}</pre><p>此一次性明文回执不会存入数据库（库内仅保存 SHA-256 摘要）。请立即复制保存。</p><p lang="en">This key is shown only once; we keep just its SHA-256 hash. Copy it now.</p>`
+    : '<p>密钥只显示一次，现在无法再次查看。没有复制到的话，请吊销它并重新签发。</p><p lang="en">The key is shown only once and cannot be shown again. If you did not copy it, revoke it and issue a new one.</p>'
+  const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title></head><body style="font-family:system-ui,sans-serif;max-width:680px;margin:40px auto;padding:24px;line-height:1.5"><h1>${title}</h1>${body}<p><a href="/settings/data-api" style="display:inline-block;padding:12px 0">返回数据与开放接口工作台 / Back to data &amp; API →</a></p></body></html>`
+  const response = new NextResponse(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'private, no-store' } })
+  response.cookies.set(API_KEY_RECEIPT_COOKIE, '', { ...receiptCookieOptions(url), maxAge: 0 })
+  return response
+}
+
 export async function GET(request: Request): Promise<Response> {
   const url = new URL(request.url)
+  if (url.searchParams.get('receipt') === 'api_key') return showApiKeyReceipt(request, url)
   const exportValues = url.searchParams.getAll('export')
   if (exportValues.length > 1) {
     return NextResponse.json({ code: 'duplicate_export_selector' }, { status: 400, headers: { 'Cache-Control': 'private, no-store' } })
@@ -459,6 +490,7 @@ export async function POST(request: Request): Promise<Response> {
     readonly htmlNote?: string
   } | null = null
   let pendingWebhookReceiptCookie: string | null = null
+  let apiKeyIssued: { readonly label: string; readonly apiKey: string } | null = null
   let createdWebhookJson: Record<string, unknown> | null = null
   let pendingLiveWebhookDispatch: {
     readonly eventType: WebhookEventType
@@ -1000,16 +1032,31 @@ export async function POST(request: Request): Promise<Response> {
         return
       }
 
-      const issuedValue = ['tp', 'live', randomBytes(18).toString('hex')].join('_')
+      const issuedValue = newApiKey(String(form.get('formToken') ?? ''), session)
       const keyPrefix = issuedValue.slice(0, 14)
       const hash = createHash('sha256').update(issuedValue, 'utf8').digest('hex')
       const inserted = await tx.query<{ id: string }>(
         `INSERT INTO tenant_open_api_key (tenant_id, key_label, key_prefix, key_sha256, scopes)
          VALUES ($1::uuid, $2, $3, $4, $5::text[])
+         ON CONFLICT (key_sha256) DO NOTHING
          RETURNING id::text AS id`,
         [session.tenantId, keyLabel, keyPrefix, hash, scopes],
       )
-      const keyId = inserted.rows[0]?.id ?? ''
+      let keyId = inserted.rows[0]?.id
+      if (!keyId) {
+        // The same form again: a double click gets the same receipt, anything later gets nothing back.
+        const repeat = await tx.query<{ id: string }>(
+          `SELECT id::text AS id FROM tenant_open_api_key
+            WHERE tenant_id = $1::uuid AND key_sha256 = $2 AND revoked_at IS NULL AND created_at > now() - make_interval(secs => $3::int)`,
+          [session.tenantId, hash, API_KEY_REPEAT_WINDOW_SEC],
+        )
+        keyId = repeat.rows[0]?.id
+        if (!keyId) {
+          errorResp = { status: 409, body: { code: 'api_key_form_already_used' } }
+          return
+        }
+      }
+      apiKeyIssued = { label: keyLabel, apiKey: issuedValue }
       directReceipt = {
         status: 201,
         jsonBody: {
@@ -1368,6 +1415,16 @@ export async function POST(request: Request): Promise<Response> {
       readonly htmlNote?: string
     } = directReceipt
     if (accept.includes('text/html') && !wantsJson) {
+      const issued = apiKeyIssued as { readonly label: string; readonly apiKey: string } | null
+      if (issued) {
+        const redirect = NextResponse.redirect(new URL('/api/r3r4/growth?receipt=api_key', url.origin), 303)
+        redirect.headers.set('Cache-Control', 'private, no-store')
+        redirect.cookies.set(API_KEY_RECEIPT_COOKIE, sealApiKeyReceipt({ tenantId: session.tenantId, userId: session.userId, ...issued }), {
+          ...receiptCookieOptions(url),
+          maxAge: API_KEY_RECEIPT_TTL_SEC,
+        })
+        return redirect
+      }
       const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(receipt.htmlTitle ?? 'Receipt')}</title></head><body style="font-family:system-ui,sans-serif;max-width:680px;margin:40px auto;padding:24px;line-height:1.5"><h1>${escapeHtml(receipt.htmlTitle ?? 'Receipt')}</h1><p><strong>${escapeHtml(receipt.htmlSecretLabel ?? '')}</strong></p><pre style="background:#f4f4f5;padding:16px;border-radius:8px;overflow-x:auto;font-size:14px">${escapeHtml(receipt.htmlSecretValue ?? '')}</pre><p>${escapeHtml(receipt.htmlNote ?? '此一次性明文回执不会存入数据库（库内仅保存 SHA-256 摘要）。请立即复制保存。')}</p>${receipt.htmlNote ? '' : '<p lang="en">This key is shown only once; we keep just its SHA-256 hash. Copy it now.</p>'}<p><a href="${escapeHtml(safeReturn)}">返回数据与开放接口工作台 / Back to data &amp; API →</a></p></body></html>`
       return new Response(html, {
         status: receipt.status,
