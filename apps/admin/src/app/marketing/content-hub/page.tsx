@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
+import { platformName } from '@/lib/platform-names'
 import { CROSS_SITE_SIMILARITY_LIMIT } from '@/server/marketing-evidence'
 import { loadF6ContentHubWorkspace } from '@/server/r3-marketing-store'
 import { requireSession } from '@/server/session'
@@ -19,8 +20,6 @@ const CONTENT_KIND_LABELS: Readonly<Record<string, { readonly zh: string; readon
   WHITEPAPER: { zh: '留资白皮书手册', en: 'Gated Whitepaper' },
   FAQ_CLUSTER: { zh: '采购常见问答', en: 'Procurement FAQ Cluster' },
 }
-
-const PLATFORM_NAMES: Readonly<Record<string, string>> = { LINKEDIN: 'LinkedIn', FACEBOOK: 'Facebook', INSTAGRAM: 'Instagram', X: 'X' }
 
 const CONTENT_ERROR_MESSAGES: Readonly<Record<string, { readonly zh: string; readonly en: string }>> = {
   fact_evidence_required: {
@@ -407,7 +406,7 @@ export default async function ContentHubPage(props?: { readonly searchParams?: S
                             {a.socialPosts.map((sp) => (
                               <div key={sp.id} className="rounded-[var(--radius-control)] border border-line bg-surface p-2.5 text-xs">
                                 <div className="flex items-center justify-between gap-1 font-semibold text-brand-strong">
-                                  <span>{PLATFORM_NAMES[sp.platform] ?? sp.platform}</span>
+                                  <span>{platformName(sp.platform)}</span>
                                   <span className="text-[11px] font-normal text-ink-muted">
                                     {sp.status === 'QUEUED' ? (isEn ? 'Queued' : '待发布') : isEn ? 'Draft' : '草稿'}
                                   </span>
