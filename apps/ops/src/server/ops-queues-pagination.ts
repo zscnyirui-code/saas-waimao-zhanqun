@@ -3,6 +3,7 @@ import type { OpsLiveSectionData, OpsOverviewQueueId, OpsOverviewQueueRow, OpsQu
 import { getOpsDb, hasConfiguredOpsDatabase } from '@/server/db'
 import { currentOpsCookieSession } from '@/server/ops-api-http'
 import { isValidOpsUuid, verifyOpsPlatformStaffInDb } from '../../../../packages/db-repositories/src/ops-platform-wiring.ts'
+import { OPEN_DSAR_SQL } from './open-dsar-sql'
 
 type OpsDb = Awaited<ReturnType<typeof getOpsDb>>
 
@@ -400,7 +401,7 @@ export async function queryOpsQueuePageFromDb(
         tenantFilter = ` AND tenant_id = ANY($${countParams.length}::uuid[])`
       }
       const countRes = await tx.query<{ total_count: number }>(
-        `SELECT count(*)::int AS total_count FROM data_subject_request WHERE status NOT IN ('COMPLETED', 'REJECTED')${tenantFilter}`,
+        `SELECT count(*)::int AS total_count FROM (${OPEN_DSAR_SQL}) open_dsar WHERE true${tenantFilter}`,
         countParams,
       )
       totalCount = Number(countRes.rows[0]?.total_count ?? 0)
@@ -427,8 +428,8 @@ export async function queryOpsQueuePageFromDb(
                 status,
                 received_at,
                 due_at
-           FROM data_subject_request
-          WHERE status NOT IN ('COMPLETED', 'REJECTED')${tenantFilter}${cursorFilter}
+           FROM (${OPEN_DSAR_SQL}) open_dsar
+          WHERE true${tenantFilter}${cursorFilter}
           ORDER BY received_at ASC, id ASC
           ${pageClause}`,
         rowParams,

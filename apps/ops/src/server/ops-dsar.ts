@@ -83,6 +83,7 @@ export async function readOpsDsarFromDb(
   const reason = '运营台读取个人数据请求队列'
   const staff = await verifyOpsPlatformStaffInDb(db, { ...input, reason })
   const canSeeContact = DSAR_WRITE_ROLES.includes(staff.staffRole)
+  await db.asPlatform({ staffId: staff.staffId, reason }, (tx) => tx.query('SELECT app_purge_dsar_export_files()'))
   const view = await db.asPlatform({ staffId: staff.staffId, reason }, async (tx) => {
     const { rows } = await tx.query<Row>(
       `WITH filed AS (
@@ -500,11 +501,83 @@ export async function mutateOpsDsarInDb(
       reply,
       staffId,
     ])
+    if (outcome === 'COMPLETED' && (request.request_type === 'ACCESS' || request.request_type === 'PORTABILITY')) {
+      const { file } = await buildMemberExport(tx, { tenantId, userId: found.openedBy, ticketId, requestType: request.request_type })
+      await tx.query(
+        `INSERT INTO dsar_export_file (tenant_id, ticket_id, user_id, content, expires_at)
+         VALUES ($1::uuid, $2::uuid, $3::uuid, $4, now() + make_interval(days => $5::int))`,
+        [tenantId, ticketId, found.openedBy, file, DSAR_FILE_DAYS],
+      )
+    }
     if (found.ticketStatus === 'OPEN' || found.ticketStatus === 'WAITING_CUSTOMER') {
       await tx.query(`UPDATE ticket SET status = 'RESOLVED', assignee_id = $2::uuid WHERE id = $1::uuid`, [ticketId, staffId])
     }
     await audit(tx, tenantId, staffId, 'close', 'ticket', ticketId, reason, { outcome })
   })
+}
+
+/** 成员数据文件保留天数：办结后本人可以在后台下载这么久，之后删除 */
+export const DSAR_FILE_DAYS = 7
+
+async function buildMemberExport(tx: OpsTx, input: { tenantId: string; userId: string; ticketId: string; requestType: unknown }) {
+  const { tenantId, userId: openedBy, ticketId } = input
+  const q = async (sql: string, params: readonly unknown[]) => (await tx.query<Row>(sql, [...params])).rows
+  const both = [tenantId, openedBy]
+  const data = {
+    account: await q(
+      `SELECT id, email, phone, display_name, preferred_locale, time_zone, created_at, email_verified_at, phone_verified_at
+         FROM user_account WHERE id = $1::uuid`,
+      [openedBy],
+    ),
+    workspaceMembership: await q(
+      `SELECT ${TENANT_NAME} AS workspace, m.role, m.status, m.created_at FROM membership m JOIN tenant t ON t.id = m.tenant_id
+        WHERE m.tenant_id = $1::uuid AND m.user_id = $2::uuid`,
+      both,
+    ),
+    sessions: await q(
+      `SELECT app, login_method, ip, country, user_agent, device_label, created_at, last_seen_at, expires_at, revoked_at
+         FROM session WHERE user_id = $1::uuid ORDER BY created_at`,
+      [openedBy],
+    ),
+    signInEvents: await q(`SELECT event, method, app, ip, country, user_agent, created_at FROM login_event WHERE user_id = $1::uuid ORDER BY created_at`, [
+      openedBy,
+    ]),
+    supportTickets: await q(
+      `SELECT id, category, subject, status, context, created_at, resolved_at FROM ticket WHERE tenant_id = $1::uuid AND opened_by = $2::uuid ORDER BY created_at`,
+      both,
+    ),
+    supportMessages: await q(
+      `SELECT m.ticket_id, m.author_type, m.body, m.created_at FROM ticket_message m
+         JOIN ticket k ON k.tenant_id = m.tenant_id AND k.id = m.ticket_id
+        WHERE k.tenant_id = $1::uuid AND k.opened_by = $2::uuid ORDER BY m.created_at`,
+      both,
+    ),
+    agreementsAccepted: await q(
+      `SELECT doc_type, doc_version, accepted_at, ip FROM legal_acceptance WHERE tenant_id = $1::uuid AND accepted_by = $2::uuid ORDER BY accepted_at`,
+      both,
+    ),
+    notifications: await q(
+      `SELECT channel, template_key, status, created_at, read_at FROM notification WHERE tenant_id = $1::uuid AND user_id = $2::uuid ORDER BY created_at`,
+      both,
+    ),
+    activityLog: await q(
+      `SELECT action, target_type, ip, created_at FROM audit_log WHERE tenant_id = $1::uuid AND actor_type = 'USER' AND actor_id = $2::uuid ORDER BY created_at`,
+      both,
+    ),
+  }
+  const file = JSON.stringify(
+    {
+      requestId: toDsarShortRef(ticketId, 'CSR'),
+      requestType: input.requestType,
+      generatedAt: new Date().toISOString(),
+      scope:
+        'Personal account, sessions and sign-in events of this member, plus the records tied to this member in the workspace the request was filed from. Credentials and session tokens are never included.',
+      data,
+    },
+    null,
+    2,
+  )
+  return { file, records: Object.fromEntries(Object.entries(data).map(([key, value]) => [key, value.length])) }
 }
 
 /**
@@ -526,65 +599,10 @@ export async function exportOpsDsarDataFromDb(
       throw new AppError('precondition_failed', 'no data file for this request type')
     }
 
-    const q = async (sql: string, params: readonly unknown[]) => (await tx.query<Row>(sql, [...params])).rows
-    const both = [tenantId, openedBy]
-    const data = {
-      account: await q(
-        `SELECT id, email, phone, display_name, preferred_locale, time_zone, created_at, email_verified_at, phone_verified_at
-           FROM user_account WHERE id = $1::uuid`,
-        [openedBy],
-      ),
-      workspaceMembership: await q(
-        `SELECT ${TENANT_NAME} AS workspace, m.role, m.status, m.created_at FROM membership m JOIN tenant t ON t.id = m.tenant_id
-          WHERE m.tenant_id = $1::uuid AND m.user_id = $2::uuid`,
-        both,
-      ),
-      sessions: await q(
-        `SELECT app, login_method, ip, country, user_agent, device_label, created_at, last_seen_at, expires_at, revoked_at
-           FROM session WHERE user_id = $1::uuid ORDER BY created_at`,
-        [openedBy],
-      ),
-      signInEvents: await q(`SELECT event, method, app, ip, country, user_agent, created_at FROM login_event WHERE user_id = $1::uuid ORDER BY created_at`, [
-        openedBy,
-      ]),
-      supportTickets: await q(
-        `SELECT id, category, subject, status, context, created_at, resolved_at FROM ticket WHERE tenant_id = $1::uuid AND opened_by = $2::uuid ORDER BY created_at`,
-        both,
-      ),
-      supportMessages: await q(
-        `SELECT m.ticket_id, m.author_type, m.body, m.created_at FROM ticket_message m
-           JOIN ticket k ON k.tenant_id = m.tenant_id AND k.id = m.ticket_id
-          WHERE k.tenant_id = $1::uuid AND k.opened_by = $2::uuid ORDER BY m.created_at`,
-        both,
-      ),
-      agreementsAccepted: await q(
-        `SELECT doc_type, doc_version, accepted_at, ip FROM legal_acceptance WHERE tenant_id = $1::uuid AND accepted_by = $2::uuid ORDER BY accepted_at`,
-        both,
-      ),
-      notifications: await q(
-        `SELECT channel, template_key, status, created_at, read_at FROM notification WHERE tenant_id = $1::uuid AND user_id = $2::uuid ORDER BY created_at`,
-        both,
-      ),
-      activityLog: await q(
-        `SELECT action, target_type, ip, created_at FROM audit_log WHERE tenant_id = $1::uuid AND actor_type = 'USER' AND actor_id = $2::uuid ORDER BY created_at`,
-        both,
-      ),
-    }
-    const file = JSON.stringify(
-      {
-        requestId: toDsarShortRef(ticketId, 'CSR'),
-        requestType: request.request_type,
-        generatedAt: new Date().toISOString(),
-        scope:
-          'Personal account, sessions and sign-in events of this member, plus the records tied to this member in the workspace the request was filed from. Credentials and session tokens are never included.',
-        data,
-      },
-      null,
-      2,
-    )
+    const { file, records } = await buildMemberExport(tx, { tenantId, userId: openedBy, ticketId, requestType: request.request_type })
     await audit(tx, tenantId, staffId, 'export', 'ticket', ticketId, reason, {
       sha256: createHash('sha256').update(file).digest('hex'),
-      records: Object.fromEntries(Object.entries(data).map(([key, value]) => [key, value.length])),
+      records,
     })
     return file
   })
