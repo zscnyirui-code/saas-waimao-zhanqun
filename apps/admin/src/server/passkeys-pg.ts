@@ -10,6 +10,7 @@ import {
   recordMerchantLoginEventInDb,
   verifyMerchantTotpFactorInDb,
 } from '@platform/db-repositories/merchant-auth-pg'
+import { recordSignInProtectionChange } from './audit-events'
 import { SESSION_TTL_SEC, totpEnv } from './auth'
 import { cookieSecure } from './profile'
 import type { AdminSession } from './session'
@@ -142,7 +143,7 @@ export async function finishPasskeyRegistration(
   })
   const label = typeof input.nickname === 'string' ? input.nickname.trim().slice(0, 64) || null : null
   // A credential id that is already registered, by anyone, hits auth_factor_passkey_uq (409)
-  return db.asAuth({ userId: session.userId }, async (tx) => {
+  const added = await db.asAuth({ userId: session.userId }, async (tx) => {
     const inserted = await tx.query<PasskeyRow>(
       `INSERT INTO auth_factor (user_id, kind, label, credential_id, public_key, sign_count, verified_at)
        VALUES (app_user_id(), 'PASSKEY', $1, $2, $3, $4, now())
@@ -152,6 +153,8 @@ export async function finishPasskeyRegistration(
     await tx.query("INSERT INTO login_event (user_id, event, method, app) VALUES (app_user_id(), 'FACTOR_ADDED', 'PASSKEY', 'ADMIN')")
     return describe(inserted.rows[0] as PasskeyRow)
   })
+  await recordSignInProtectionChange(db, session, 'auth.passkey_added')
+  return added
 }
 
 export async function deletePasskey(db: Db, session: AdminSession, credentialId: string, code: unknown): Promise<StepUpResult | 'not_found'> {
@@ -159,10 +162,14 @@ export async function deletePasskey(db: Db, session: AdminSession, credentialId:
   if (!(await readPasskeys(db, session.userId)).rows.some((row) => id.equals(row.credential_id))) return 'not_found'
   const step = await stepUp(db, session, code)
   if (step !== 'ok') return step
-  await db.asAuth({ userId: session.userId }, async (tx) => {
-    await tx.query("DELETE FROM auth_factor WHERE user_id = app_user_id() AND kind = 'PASSKEY' AND credential_id = $1", [id])
+  const removed = await db.asAuth({ userId: session.userId }, async (tx) => {
+    const gone = await tx.query("DELETE FROM auth_factor WHERE user_id = app_user_id() AND kind = 'PASSKEY' AND credential_id = $1", [id])
+    if (!gone.rowCount) return false
     await tx.query("INSERT INTO login_event (user_id, event, method, app) VALUES (app_user_id(), 'FACTOR_REMOVED', 'PASSKEY', 'ADMIN')")
+    return true
   })
+  if (!removed) return 'not_found'
+  await recordSignInProtectionChange(db, session, 'auth.passkey_removed')
   return 'ok'
 }
 
