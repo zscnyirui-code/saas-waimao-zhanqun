@@ -28,7 +28,7 @@ export default async function SiteLanguagesPage(props: Props) {
   const second = state?.secondLocale ?? null
   const left = (strings: { target: string }[]) => strings.filter((s) => s.target === '').length
   const total = state ? state.pages.reduce((n, p) => n + left(p.strings), 0) : 0
-  const firstOpen = query.page ?? state?.pages.find((p) => left(p.strings) > 0)?.key
+  const firstOpen = query.page ?? state?.pages.find((p) => left(p.strings) > 0 || p.stale)?.key
 
   return (
     <AppShell current="/site" title={copy.title}>
@@ -89,8 +89,8 @@ export default async function SiteLanguagesPage(props: Props) {
                       <span className="break-all">
                         {copy.types[page.type as keyof typeof copy.types] ?? page.type} <span className="font-normal text-ink-muted">{page.route}</span>
                       </span>
-                      <span className={left(page.strings) > 0 ? 'text-warn' : 'text-ok'}>
-                        {left(page.strings) > 0 ? copy.untranslated.replace('{count}', String(left(page.strings))) : copy.translated}
+                      <span className={left(page.strings) > 0 || page.stale ? 'text-warn' : 'text-ok'}>
+                        {left(page.strings) > 0 ? copy.untranslated.replace('{count}', String(left(page.strings))) : page.stale ? copy.stale : copy.translated}
                       </span>
                     </summary>
                     <form action={saveTranslationAction} className="mt-3 space-y-4">

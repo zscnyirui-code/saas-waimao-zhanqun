@@ -9,6 +9,7 @@
   "types": { "HOME": "Home", "CONTACT": "Contact", "PRIVACY": "Privacy policy", "TERMS": "Terms", "NOT_FOUND": "Page not found", "CUSTOM": "Page" },
   "untranslated": "{count} left to translate",
   "translated": "Translated",
+  "stale": "Out of date: the original text changed. Check and save again.",
   "save": "Save this page",
   "publish": "Publish both languages",
   "publishBlocked": "{count} texts still need a translation before you can publish.",

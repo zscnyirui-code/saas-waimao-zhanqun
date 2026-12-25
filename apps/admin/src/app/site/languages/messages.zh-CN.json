@@ -9,6 +9,7 @@
   "types": { "HOME": "首页", "CONTACT": "联系页", "PRIVACY": "隐私政策", "TERMS": "服务条款", "NOT_FOUND": "404 页面", "CUSTOM": "页面" },
   "untranslated": "还有 {count} 处没翻译",
   "translated": "已翻译",
+  "stale": "已过期：原文改过了，请核对后重新保存",
   "save": "保存这一页",
   "publish": "发布两种语言",
   "publishBlocked": "还有 {count} 处没有译文，补齐后才能发布。",

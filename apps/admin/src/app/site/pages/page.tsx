@@ -26,6 +26,9 @@ export default async function SitePagesOverviewPage() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Button asChild variant="outline" className="min-h-11">
+              <Link href="/site/pages/live">{copy.openLive}</Link>
+            </Button>
+            <Button asChild variant="outline" className="min-h-11">
               <Link href="/facts">{copy.openFacts}</Link>
             </Button>
             <Button asChild variant="outline" className="min-h-11">
