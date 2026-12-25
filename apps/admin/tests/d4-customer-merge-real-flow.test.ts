@@ -1,0 +1,206 @@
+// D4-01 (R-121): merge a duplicate customer. Real handler, migrations and `admin` database entry; only the session is supplied.
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { createEntryDb } from '../../../packages/db/src/connect.ts'
+import { createTestDb, type TestDb } from '../../../packages/db/src/testing'
+
+const browser = vi.hoisted(() => ({ session: null as null | { tenantId: string; userId: string }, getDb: vi.fn() }))
+vi.mock('@/server/db', () => ({ getDb: browser.getDb }))
+vi.mock('@/server/session', () => ({ currentSession: async () => browser.session }))
+
+import { POST as mergeRoute } from '@/app/api/crm/contacts/[contactId]/merge/route'
+
+const ORIGIN = 'https://admin.neutral-host.test'
+
+describe('D4-01 customer merge', () => {
+  let tdb: TestDb
+  type Member = { tenantId: string; userId: string }
+  let owner: Member
+  let other: Member
+  let viewer: Member
+  let finance: Member
+  let editor: Member
+  let limited: Member
+  let keep: string
+  let gone: string
+  let foreign: string
+  let third: string
+  let sentQuote: string
+
+  const merge = async (who: Member, survivor: string, merged: string, extra: Record<string, unknown> = { confirmIrreversible: true }) => {
+    browser.session = who
+    const response = await mergeRoute(
+      new Request(`${ORIGIN}/api/crm/contacts/${survivor}/merge`, {
+        method: 'POST',
+        headers: { origin: ORIGIN, 'content-type': 'application/json' },
+        body: JSON.stringify({ mergeContactId: merged, ...extra }),
+      }),
+      { params: Promise.resolve({ contactId: survivor }) },
+    )
+    return { status: response.status, body: (await response.json()) as Record<string, unknown> }
+  }
+  const asPlatform = <T>(fn: (query: (sql: string, p?: unknown[]) => Promise<Record<string, unknown>[]>) => Promise<T>) =>
+    tdb.admin.transaction(async (tx) => {
+      await tx.query('SET LOCAL ROLE app_platform')
+      return fn(async (sql, p = []) => (await tx.query<Record<string, unknown>>(sql, p)).rows)
+    })
+  /** Everything a sent quote says, except which customer record it hangs on. */
+  const sentContent = () =>
+    asPlatform(async (q) => ({
+      quote: await q("SELECT to_jsonb(x) - ARRAY['contact_id','updated_at'] AS row FROM quote x WHERE id = $1", [sentQuote]),
+      lines: await q('SELECT to_jsonb(x) AS row FROM quote_line x WHERE quote_id = $1', [sentQuote]),
+      versions: await q('SELECT to_jsonb(x) AS row FROM quote_version x WHERE quote_id = $1', [sentQuote]),
+    }))
+  const owned = (contactId: string) =>
+    asPlatform(async (q) => {
+      const out: Record<string, number> = {}
+      for (const table of ['inquiry', 'conversation', 'deal', 'task', 'activity', 'quote']) {
+        out[table] = Number((await q(`SELECT count(*) AS n FROM ${table} WHERE contact_id = $1`, [contactId]))[0]?.n)
+      }
+      return out
+    })
+
+  beforeAll(async () => {
+    vi.stubEnv('DATABASE_URL', 'postgres://configured')
+    tdb = await createTestDb()
+    browser.getDb.mockResolvedValue(createEntryDb(tdb.appDriver, 'admin'))
+    await tdb.admin.transaction(async (tx) => {
+      await tx.query('SET LOCAL ROLE app_platform')
+      const id = async (sql: string, p: unknown[]) => ((await tx.query<{ id: string }>(sql, p)).rows[0] as { id: string }).id
+      const tenant = (slug: string) =>
+        id(
+          `INSERT INTO tenant (slug, legal_name, display_name_zh, country, industry_pack, industry_pack_version, status)
+           VALUES ($1, $1, $1, 'CN', 'lighting', '1.0', 'ACTIVE') RETURNING id`,
+          [slug],
+        )
+      const member = async (tenantId: string, name: string, role: string) => {
+        const userId = await id('INSERT INTO user_account (email, display_name) VALUES ($1, $1) RETURNING id', [`${name}@merge.test`])
+        await tx.query("INSERT INTO membership (tenant_id, user_id, role, status) VALUES ($1, $2, $3, 'ACTIVE')", [tenantId, userId, role])
+        return { tenantId, userId }
+      }
+      const t = await tenant('merge-one')
+      owner = await member(t, 'owner', 'OWNER')
+      viewer = await member(t, 'viewer', 'VIEWER')
+      finance = await member(t, 'finance', 'FINANCE')
+      editor = await member(t, 'editor', 'EDITOR')
+      limited = await member(t, 'sales', 'SALES')
+      other = await member(await tenant('merge-two'), 'other', 'OWNER')
+
+      const contact = (tenantId: string, name: string | null, email: string | null, extra: { tags?: string[]; phone?: string } = {}) =>
+        id('INSERT INTO contact (tenant_id, name, email, tags, phone) VALUES ($1, $2, $3, $4::text[], $5) RETURNING id', [
+          tenantId,
+          name,
+          email,
+          extra.tags ?? [],
+          extra.phone ?? null,
+        ])
+      keep = await contact(t, 'Ann Lee', null, { tags: ['category:LED', 'level:A', 'fair'] })
+      gone = await contact(t, 'Ann', 'ann@roy.test', { tags: ['level:B', 'fair', 'vip'], phone: '+4915112345678' })
+      third = await contact(t, 'Bo', 'bo@beta.test')
+      foreign = await contact(other.tenantId, 'Zed', 'zed@else.test')
+
+      await tx.query("SELECT set_config('app.tenant_id', $1, true), set_config('app.user_id', $2, true)", [t, owner.userId])
+      for (const [i, c] of [keep, gone].entries()) {
+        const inquiry = await id(
+          `INSERT INTO inquiry (tenant_id, contact_id, channel, buyer_name, buyer_email, message, idempotency_key)
+           VALUES ($1, $2, 'EMAIL', 'Ann', 'ann@roy.test', 'Panels', $3) RETURNING id`,
+          [t, c, `idem-merge-inquiry-${i}`],
+        )
+        await tx.query(
+          "INSERT INTO activity (tenant_id, kind, contact_id, note, actor_type, actor_id) VALUES ($1, 'NOTE', $2, 'Called', 'USER', $3)",
+          [t, c, owner.userId],
+        )
+        await tx.query("INSERT INTO activity (tenant_id, kind, contact_id, inquiry_id, actor_type) VALUES ($1, 'INQUIRY', $2, $3, 'SYSTEM')", [t, c, inquiry])
+        await tx.query("INSERT INTO deal (tenant_id, title, contact_id) VALUES ($1, 'Panels', $2)", [t, c])
+        await tx.query("INSERT INTO task (tenant_id, title, contact_id) VALUES ($1, 'Ring back', $2)", [t, c])
+        await tx.query("INSERT INTO conversation (tenant_id, channel, contact_id) VALUES ($1, 'WEB_FORM', $2)", [t, c])
+      }
+      // one draft and one sent quote on the record that goes away
+      await tx.query("INSERT INTO quote (tenant_id, kind, currency, contact_id) VALUES ($1, 'PROFORMA', 'USD', $2)", [t, gone])
+      sentQuote = await id("INSERT INTO quote (tenant_id, kind, currency, contact_id) VALUES ($1, 'PROFORMA', 'USD', $2) RETURNING id", [t, gone])
+      await tx.query(
+        "INSERT INTO quote_line (tenant_id, quote_id, description, quantity, unit_price_minor, price_source) VALUES ($1, $2, 'Panel', 1, 120000, 'MANUAL')",
+        [t, sentQuote],
+      )
+      await tx.query('SET LOCAL ROLE app_user')
+      await tx.query(
+        `UPDATE quote SET status = 'SENT', approved_by = $2, valid_until = now() + interval '30 days',
+           public_token_hash = sha256(convert_to(id::text, 'UTF8')) WHERE id = $1`,
+        [sentQuote, owner.userId],
+      )
+      await tx.query(`INSERT INTO quote_version (tenant_id, quote_id, document) VALUES ($1, $2, '{"seller":"Fixture"}')`, [t, sentQuote])
+      await tx.query('SET CONSTRAINTS quote_issued_has_version IMMEDIATE')
+    })
+  }, 120_000)
+
+  afterAll(async () => {
+    vi.unstubAllEnvs()
+    await tdb?.close()
+  })
+
+  it('refuses another workspace, roles without the right, an unconfirmed request and an open privacy request', async () => {
+    const before = await owned(gone)
+    expect((await merge(other, keep, gone)).status).toBe(404)
+    expect((await merge(owner, keep, foreign)).status).toBe(404)
+    expect((await merge(other, foreign, gone)).status).toBe(404)
+    for (const who of [viewer, finance, editor]) expect((await merge(who, keep, gone)).status).toBe(403)
+    expect((await merge(owner, keep, gone, {})).status).toBe(400)
+    expect((await merge(owner, keep, keep)).status).toBe(400)
+    await asPlatform((q) => q('UPDATE tenant SET sales_sees_own_inquiries_only = true WHERE id = $1', [owner.tenantId]))
+    expect((await merge(limited, keep, gone)).status).toBe(404)
+    const ticket = await asPlatform((q) =>
+      q(
+        `INSERT INTO ticket (tenant_id, category, subject, source, opened_by, context)
+         VALUES ($1, 'DATA_SUBJECT_REQUEST', 'Erase', 'ADMIN', $2, jsonb_build_object('privacyContactId', $3::text, 'action', 'erase')) RETURNING id`,
+        [owner.tenantId, owner.userId, gone],
+      ),
+    )
+    expect((await merge(owner, keep, gone)).status).toBe(409)
+    await asPlatform((q) => q("UPDATE ticket SET status = 'RESOLVED', resolved_at = now() WHERE id = $1", [ticket[0]?.id]))
+    expect(await owned(gone)).toEqual(before)
+  })
+
+  it('keeps the guards for everyone but the platform role, and only for the two owner columns', async () => {
+    const member = createEntryDb(tdb.appDriver, 'admin')
+    const asMember = (sql: string, p: unknown[]) => member.asTenant({ ...owner, actor: 'MEMBER' }, (tx) => tx.query(sql, p))
+    await expect(asMember('UPDATE activity SET contact_id = $1 WHERE contact_id = $2', [keep, gone])).rejects.toThrow()
+    await expect(asMember('UPDATE quote SET contact_id = $1 WHERE id = $2', [keep, sentQuote])).rejects.toThrow()
+    await expect(asPlatform((q) => q("UPDATE activity SET note = 'x' WHERE contact_id = $1 AND kind = 'NOTE'", [gone]))).rejects.toThrow()
+    await expect(asPlatform((q) => q('UPDATE activity SET contact_id = NULL, company_id = NULL WHERE contact_id = $1', [gone]))).rejects.toThrow()
+    await expect(asPlatform((q) => q('UPDATE quote SET total_minor = 1, terms = $2 WHERE id = $1', [sentQuote, 'changed']))).rejects.toThrow()
+  })
+
+  it('moves every record to the surviving customer, leaves the sent quote as it was, and repeating it changes nothing', async () => {
+    const content = await sentContent()
+    const done = await merge(owner, keep, gone)
+    expect(done).toEqual({ status: 200, body: { outcome: 'merged', inquiries: 1, quotes: 2, activities: 2 } })
+    expect(await owned(keep)).toEqual({ inquiry: 2, conversation: 2, deal: 2, task: 2, activity: 4, quote: 2 })
+    expect(await sentContent()).toEqual(content)
+    const state = () =>
+      asPlatform(async (q) => ({
+        contacts: await q('SELECT id, name, email, phone, tags FROM contact WHERE tenant_id = $1 ORDER BY id', [owner.tenantId]),
+        audits: await q("SELECT actor_id, target_id, metadata FROM audit_log WHERE tenant_id = $1 AND action = 'contact.merge'", [owner.tenantId]),
+      }))
+    const after = await state()
+    expect(after.contacts.map((c) => c.id).sort()).toEqual([keep, third].sort())
+    expect(after.contacts.find((c) => c.id === keep)).toMatchObject({
+      name: 'Ann Lee',
+      email: 'ann@roy.test',
+      phone: '+4915112345678',
+      tags: ['category:LED', 'level:A', 'fair', 'B', 'vip'],
+    })
+    expect(after.audits).toEqual([
+      { actor_id: owner.userId, target_id: keep, metadata: expect.objectContaining({ mergedContactId: gone, quotes: 2, activities: 2 }) },
+    ])
+
+    expect(await merge(owner, keep, gone)).toEqual({ status: 200, body: { outcome: 'already_merged' } })
+    expect(await state()).toEqual(after)
+    expect((await merge(owner, third, gone)).status).toBe(404)
+  })
+
+  it('handles every table that points at a customer', async () => {
+    const rows = await asPlatform((q) =>
+      q("SELECT DISTINCT conrelid::regclass::text AS t FROM pg_constraint WHERE contype = 'f' AND confrelid = 'contact'::regclass ORDER BY 1"),
+    )
+    expect(rows.map((r) => r.t)).toEqual(['activity', 'conversation', 'deal', 'inquiry', 'quote', 'task'])
+  })
+})
