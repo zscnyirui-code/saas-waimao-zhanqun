@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "POLICY-THREE-LOCKED-TESTS",
+      "title": "Let agents-policy accept the three owner-approved locked test replacements",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "J2",
+      "deps": [],
+      "accept": "agents-policy passes for the exact content of PR 2101 and still rejects every other locked change"
+    },
+    {
+      "op": "task_note",
+      "id": "POLICY-THREE-LOCKED-TESTS",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "POLICY-THREE-LOCKED-TESTS",
+      "title": "Let agents-policy accept the three owner-approved locked test replacements",
+      "summary": "The policy check accepts one exact, owner-approved replacement of three locked tests"
+    }
+  ]
+}
