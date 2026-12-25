@@ -190,7 +190,10 @@ describe('D1-08 buyer confirmation mail', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (_url: unknown, init: { body: string }) => {
-        sent.push(JSON.parse(init.body))
+        const mail = JSON.parse(init.body)
+        // the new-inquiry alert to the workspace's own member (A6) goes through the same provider; this suite is about the buyer
+        if (mail.to[0] === 'owner-a@alpha.example.invalid') return Response.json({ id: `alert_${crypto.randomUUID()}` })
+        sent.push(mail)
         return Response.json(status === 200 ? { id: `msg_${sent.length}_${sent[0]?.to[0]}` } : { message: 'no such mailbox' }, { status })
       }),
     )

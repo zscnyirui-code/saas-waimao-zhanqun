@@ -1,0 +1,21 @@
+{
+  "title": "团队备注与标签",
+  "hint": "只有团队内部可见，不会发给买家。",
+  "tags": "标签",
+  "noTags": "还没有标签。",
+  "newTag": "新标签",
+  "addTag": "添加标签",
+  "removeTag": "删除标签 {tag}",
+  "noteLabel": "内部备注",
+  "mentionLegend": "提醒同事",
+  "noColleagues": "没有能打开这条询盘的同事。",
+  "saveNote": "保存备注",
+  "noNotes": "还没有备注。",
+  "mentioned": "提到了",
+  "formerMember": "已离开的成员",
+  "loadFailed": "备注与标签加载失败。",
+  "saveFailed": "没有保存成功，输入内容已保留，请重试。",
+  "forbidden": "你的角色不能修改备注与标签。",
+  "retry": "重试",
+  "mentionNotification": "同事在询盘备注里提到了你"
+}

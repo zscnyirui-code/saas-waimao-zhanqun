@@ -151,7 +151,19 @@ export interface RefundTimelineStepDescriptor {
   readonly timestampDisplay: string | null
 }
 
+/** Money the merchant recorded as sent back from its own bank. Never a provider refund. */
+export interface BankReturnInput {
+  readonly id: string
+  readonly paymentRequestId: string
+  readonly currency: string
+  readonly amountMinor: string
+  readonly returnedOn: string
+  readonly bankReference: string
+  readonly reason: string
+}
+
 export interface ReconciliationSnapshotInput {
+  readonly bankReturns?: readonly BankReturnInput[]
   readonly pspConnected?: boolean
   readonly pspProviderName?: string | null
   readonly actorRole?: MerchantActorRole
@@ -162,6 +174,7 @@ export interface ReconciliationSnapshotInput {
 }
 
 export interface NormalizedReconciliationSnapshot {
+  readonly bankReturns: readonly BankReturnInput[]
   readonly pspConnected: boolean
   readonly pspProviderDisplay: string
   readonly actorRole: MerchantActorRole
@@ -469,6 +482,7 @@ export function normalizeReconciliationSnapshot(input?: ReconciliationSnapshotIn
     transactions: (input?.transactions ?? []).map((item) => normalizeLedgerTransaction(item)),
     pendingSlips: (input?.pendingSlips ?? []).map((slip) => normalizePendingSlipVoucher(slip)),
     refunds: (input?.refunds ?? []).map((rfd) => normalizeRefundRecord(rfd)),
+    bankReturns: input?.bankReturns ?? [],
   }
 }
 

@@ -1,7 +1,9 @@
 'use client'
 
+import type { InquiryInsight } from '@platform/crm-inquiries/inquiry-insight'
 import Link from 'next/link'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { InquiryInsightPanel } from '../inquiry-insight/inquiry-insight-panel'
 import { MobileInquiryMoreSheet } from './mobile-action-sheets'
 import en from './mobile-inquiries-messages.en.json'
 import zhCN from './mobile-inquiries-messages.zh-CN.json'
@@ -26,6 +28,7 @@ interface OutboundMessageItem {
 
 interface InquiryDetailPayload {
   readonly inquiry: {
+    readonly insight?: InquiryInsight
     readonly id: string
     readonly buyerName: string | null
     readonly buyerCompany: string | null
@@ -612,6 +615,8 @@ export function MobileInquiryDetail({ inquiryId, locale }: MobileInquiryDetailPr
           ) : null}
 
           {/* 买家资料卡 */}
+          {detail.inquiry.insight ? <InquiryInsightPanel insight={detail.inquiry.insight} locale={locale} /> : null}
+
           <section className="space-y-3 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
             <h2 className="text-base font-semibold text-ink">{copy.buyerInfoTitle}</h2>
             <dl className="divide-y divide-line text-sm">

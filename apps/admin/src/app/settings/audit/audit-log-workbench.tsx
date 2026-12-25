@@ -58,7 +58,14 @@ export function AuditLogWorkbench({ locale, workspaceRef, initialEvents = [], in
   const [exportPendingNotice, setExportPendingNotice] = useState(false)
   const [exportError, setExportError] = useState<string | null>(null)
 
+  const [nextCursor, setNextCursor] = useState<string | null>(null)
+  const [loadingOlder, setLoadingOlder] = useState(false)
+  // false: the export needs two-factor set up first, so say that instead of asking for a code that does not exist
+  const [twoFactorEnrolled, setTwoFactorEnrolled] = useState(true)
+  const [needsTwoFactor, setNeedsTwoFactor] = useState(false)
+
   const reqSeqRef = useRef(0)
+  const rawEventsRef = useRef<unknown[]>([])
 
   const toolbarHeadingId = useId()
   const filterHeadingId = useId()
@@ -68,14 +75,19 @@ export function AuditLogWorkbench({ locale, workspaceRef, initialEvents = [], in
   const dateToInputId = useId()
 
   const loadEvents = useCallback(
-    async (targetFilters: AuditFilterState) => {
+    async (targetFilters: AuditFilterState, before?: string) => {
       if (!runtimeFetch) return
       reqSeqRef.current += 1
       const seq = reqSeqRef.current
-      setPhase('loading')
+      if (before) setLoadingOlder(true)
+      else {
+        setLoadingOlder(false)
+        setPhase('loading')
+      }
 
       try {
-        const url = buildAuditEventsUrl(targetFilters)
+        const base = buildAuditEventsUrl(targetFilters)
+        const url = before ? `${base}${base.includes('?') ? '&' : '?'}before=${before}` : base
         const res = await runtimeFetch(url, { method: 'GET', cache: 'no-store' })
         if (seq !== reqSeqRef.current) return
 
@@ -97,15 +109,22 @@ export function AuditLogWorkbench({ locale, workspaceRef, initialEvents = [], in
           return
         }
 
-        const parsed = normalizeAuditEventsPayload(await res.json(), copy.table.unrecordedIp)
+        const body = (await res.json()) as { events?: unknown; nextCursor?: unknown; twoFactorEnrolled?: unknown }
+        // Older pages are normalised together with the shown ones so the short event refs stay unique.
+        const raw = before && Array.isArray(body.events) ? { ...body, events: [...rawEventsRef.current, ...body.events] } : body
+        const parsed = normalizeAuditEventsPayload(raw, copy.table.unrecordedIp)
         if (seq !== reqSeqRef.current) return
         if (!parsed.ok) {
           setPhase('error')
           return
         }
 
+        rawEventsRef.current = Array.isArray(raw.events) ? raw.events : []
+        setNextCursor(typeof body.nextCursor === 'string' ? body.nextCursor : null)
+        setTwoFactorEnrolled(body.twoFactorEnrolled !== false)
         setEvents(parsed.events)
         setPhase('ready')
+        setLoadingOlder(false)
       } catch {
         if (seq !== reqSeqRef.current) return
         setPhase('error')
@@ -243,7 +262,7 @@ export function AuditLogWorkbench({ locale, workspaceRef, initialEvents = [], in
         className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)] md:p-5"
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0 flex-1 space-y-1.5">
+          <div className="min-w-0 flex-1 basis-64 space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
               <h2 id={toolbarHeadingId} className="type-h2 text-ink">
                 {copy.toolbar.heading}
@@ -278,7 +297,8 @@ export function AuditLogWorkbench({ locale, workspaceRef, initialEvents = [], in
                 disabled={phase === 'loading' || exporting}
                 onClick={() => {
                   setExportError(null)
-                  setStepUpOpen(true)
+                  if (twoFactorEnrolled) setStepUpOpen(true)
+                  else setNeedsTwoFactor(true)
                 }}
                 className="ui-press-primary min-h-11"
               >
@@ -461,6 +481,19 @@ export function AuditLogWorkbench({ locale, workspaceRef, initialEvents = [], in
           </div>
         ) : null}
 
+        {needsTwoFactor ? (
+          <div
+            role="alert"
+            data-slot="audit-export-needs-2fa"
+            className="space-y-2 rounded-[var(--radius-control)] border border-warn/25 bg-warn-soft/60 px-4 py-3 text-sm text-ink"
+          >
+            <p>{copy.exportFlow.needsTwoFactor}</p>
+            <Button asChild variant="outline" className="min-h-11">
+              <Link href="/settings/two-factor">{copy.exportFlow.setUpTwoFactor}</Link>
+            </Button>
+          </div>
+        ) : null}
+
         {exportPendingNotice ? (
           <div
             role="status"
@@ -538,6 +571,21 @@ export function AuditLogWorkbench({ locale, workspaceRef, initialEvents = [], in
         ) : null}
 
         {phase === 'ready' && visibleEvents.length > 0 ? <AuditEventsView locale={locale} copy={copy} events={visibleEvents} /> : null}
+
+        {phase === 'ready' && nextCursor ? (
+          <div className="flex justify-center">
+            <Button
+              type="button"
+              variant="outline"
+              data-action="load-older"
+              disabled={loadingOlder}
+              onClick={() => void loadEvents(appliedFilters, nextCursor)}
+              className="min-h-11"
+            >
+              {loadingOlder ? copy.toolbar.refreshingButton : copy.toolbar.loadOlderButton}
+            </Button>
+          </div>
+        ) : null}
 
         {phase === 'ready' && visibleEvents.length === 0 && hasActiveAuditFilters(appliedFilters) ? (
           <div
