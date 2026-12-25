@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "2be79ddb9852cfa98ca33f5122f3138bcf11cbc967419b03a48f3bc597c2a1ca",
+  "head": "98952e8423ff1849efe57db42e98b52629fe0c27f90d8f30401ac5e7c5cd40bb",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12781,
+  "seq": 12783,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -80620,6 +80620,28 @@
       "status_reason": "主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档",
       "title": "运营台五队列计数、马来西亚工作时 SLA 倒计时、工单乐观锁并发领取与结案闭环（UI-OP-05 / P0）",
       "updated_at": "2026-12-21T19:42:16.554Z"
+    },
+    "OPS-SECTION-ALL-LIVE-PG-REAL": {
+      "accept": "When connected to PostgreSQL, all 11 core and 5 extended /[section] routes (including knowledge, kyb, appeals, dsar, offboarding, notices, and chargebacks) query real PostgreSQL tables, scope QA tenant sessions without cross-tenant leaks, and render zero pending connection placeholders in both en and zh-CN",
+      "attempts": 0,
+      "created_at": "2026-12-25T00:22:30.993Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-SECTION-ALL-LIVE-PG-REAL",
+      "kind": "fix",
+      "module": "I1",
+      "notes": [
+        {
+          "actor": "carbon",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-25T00:22:31.414Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "All /[section] core and extended modules load stored PostgreSQL records with QA tenant scoping and zero pending placeholders",
+      "updated_at": "2026-12-25T00:22:31.414Z"
     },
     "OPS-SECTION-REAL-FIGURES": {
       "accept": "No fixed Verified/OK/90 of 90 values; figures match stored rows",
