@@ -5,7 +5,11 @@
 //   refund   POST /api/v1/pa/refunds/create           https://www.airwallex.com/docs/api/payments/refunds/create
 //   webhook  x-timestamp + x-signature                https://www.airwallex.com/docs/developer-tools/webhooks/listen-for-webhook-events
 // Hosts: https://www.airwallex.com/docs/api/authentication/api_access/login (production and sandbox, formerly "demo").
-// Amounts travel in major units (two decimals for USD, none for VND); inside the platform they stay integers in minor units.
+// Amounts travel in MAJOR units: "The amount to charge specified in major units as defined by ISO 4217. For example, $9.99 is
+// represented as 9.99." https://www.airwallex.com/docs/payments/get-started/using-payments-intent-api
+// So a currency without decimals (JPY, KRW, VND: https://www.airwallex.com/docs/payments/reference/supported-currencies) travels
+// as the whole number (their JPY example: https://www.airwallex.com/docs/payments/payment-methods/apac/7-eleven-japan/desktopmobile-website-browser).
+// Inside the platform amounts stay integers in minor units.
 // Card data never passes through here: the buyer types it on Airwallex's hosted page.
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import { type CurrencyCode, currencyExponent } from '@platform/core'
@@ -27,15 +31,19 @@ export interface AirwallexIntent {
   /** Present only when the provider reports money captured */
   readonly capturedMinor: bigint | null
   readonly clientSecret: string | null
+  /** Our own order reference, as the provider holds it */
+  readonly merchantOrderId: string | null
   readonly lastAttemptStatus: string | null
 }
 
 export class AirwallexError extends Error {
-  constructor(
-    readonly step: string,
-    readonly status: number,
-  ) {
+  // Plain fields, not parameter properties: the timer script runs this file with Node's type stripping
+  readonly step: string
+  readonly status: number
+  constructor(step: string, status: number) {
     super(`Airwallex ${step} failed (${status})`)
+    this.step = step
+    this.status = status
   }
 }
 
@@ -63,6 +71,7 @@ function readIntent(body: Record<string, unknown>, step: string): AirwallexInten
     amountMinor: toMinorAmount(body.amount, currency),
     capturedMinor: typeof body.captured_amount === 'number' && body.captured_amount > 0 ? toMinorAmount(body.captured_amount, currency) : null,
     clientSecret: typeof body.client_secret === 'string' ? body.client_secret : null,
+    merchantOrderId: typeof body.merchant_order_id === 'string' ? body.merchant_order_id : null,
     lastAttemptStatus: typeof attempt?.status === 'string' ? attempt.status : null,
   }
 }

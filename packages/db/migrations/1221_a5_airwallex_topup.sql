@@ -75,9 +75,23 @@ BEGIN
   RETURN lower(outcome);
 END $$;
 
-REVOKE ALL ON FUNCTION a5_credit_airwallex_topup(text, bigint, text, text), a5_cancel_airwallex_topup(text, text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION a5_credit_airwallex_topup(text, bigint, text, text), a5_cancel_airwallex_topup(text, text) TO app_auth;
+-- For the server timer: unpaid orders of the last 7 days, so a webhook that never arrived does not lose a payment.
+-- Ids and amounts only.
+CREATE FUNCTION a5_pending_airwallex_topups()
+RETURNS TABLE (topup_id uuid, payment_id text, amount_minor bigint, currency text)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
+  SELECT id, provider_payment_id, amount_minor, currency FROM topup
+   WHERE provider = 'airwallex' AND method = 'ONLINE' AND status = 'PENDING' AND created_at > now() - interval '7 days'
+   ORDER BY created_at
+   LIMIT 200
+$$;
+
+REVOKE ALL ON FUNCTION a5_credit_airwallex_topup(text, bigint, text, text), a5_cancel_airwallex_topup(text, text),
+  a5_pending_airwallex_topups() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION a5_credit_airwallex_topup(text, bigint, text, text), a5_cancel_airwallex_topup(text, text),
+  a5_pending_airwallex_topups() TO app_auth;
 GRANT CREATE ON SCHEMA public TO app_platform;
 ALTER FUNCTION a5_credit_airwallex_topup(text, bigint, text, text) OWNER TO app_platform;
 ALTER FUNCTION a5_cancel_airwallex_topup(text, text) OWNER TO app_platform;
+ALTER FUNCTION a5_pending_airwallex_topups() OWNER TO app_platform;
 REVOKE CREATE ON SCHEMA public FROM app_platform;

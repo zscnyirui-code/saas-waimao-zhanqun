@@ -67,11 +67,11 @@
     "colDetail": "凭证与流水摘要",
     "colTime": "提交时间",
     "methodLabels": {
-      "online_qr": "在线扫码 / 快捷支付",
+      "online_qr": "在线支付",
       "bank_transfer": "对公银行转账"
     },
     "statusLabels": {
-      "scanning": "扫码等待支付",
+      "scanning": "等待付款",
       "succeeded": "已入账可用余额",
       "failed": "支付未完成",
       "pending_settlement": "待到账人工核对"

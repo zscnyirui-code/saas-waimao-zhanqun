@@ -67,11 +67,11 @@
     "colDetail": "Voucher & Reference Summary",
     "colTime": "Submitted At",
     "methodLabels": {
-      "online_qr": "Online QR / Express Pay",
+      "online_qr": "Online payment",
       "bank_transfer": "Corporate Bank Transfer"
     },
     "statusLabels": {
-      "scanning": "Awaiting QR Scan",
+      "scanning": "Awaiting payment",
       "succeeded": "Credited to Available Balance",
       "failed": "Payment Incomplete",
       "pending_settlement": "Pending Manual Verification"

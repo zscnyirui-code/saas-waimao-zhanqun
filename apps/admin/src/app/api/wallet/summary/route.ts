@@ -1,5 +1,5 @@
 // A5 / ADM-WALLET-REFUND-INVOICE-API：只读钱包概览接口 GET /api/wallet/summary（未开户返回全 null 严禁伪造 0，已开户返回无损十进制字符串）。
-import { airwallexSettings } from '@/server/airwallex'
+import { airwallexSettings, checkPendingTopups } from '@/server/airwallex'
 import { jsonFailure, jsonOk, mapRouteError, requireApiSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { paymentSandboxAllowed } from '@/server/payment-sandbox'
@@ -14,6 +14,7 @@ export async function GET(request: Request): Promise<Response> {
     if (new URL(request.url).search) return jsonFailure('invalid_input')
 
     const db = await getDb()
+    await checkPendingTopups(db, session)
     const { readOnlyRole, snapshot, sandboxAllowed } = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
       const memberRole = await requireActiveWalletMemberRole(tx, session)
       return {

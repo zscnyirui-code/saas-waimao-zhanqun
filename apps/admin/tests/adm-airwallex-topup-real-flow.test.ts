@@ -1,6 +1,7 @@
 // A5-06 online top-up through Airwallex, stub tests: real sign-in, handlers, migrations and ledger; the provider is a
 // local stub with the documented shapes. This is not real collection.
 import { createHmac } from 'node:crypto'
+import { createAirwallexClient } from '@platform/adapters/airwallex'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing'
@@ -25,6 +26,7 @@ import { GET as summary } from '@/app/api/wallet/summary/route'
 import { POST as startTopup } from '@/app/api/wallet/topups/route'
 import { POST as webhook } from '@/app/api/webhooks/airwallex/route'
 import { requestCode, verifyCode } from '@/app/login/actions'
+import { reconcileAllPendingTopups } from '@/server/airwallex-settle'
 import { configureAdminAuthBackend } from '@/server/auth'
 
 const ORIGIN = 'https://admin.neutral-host.test'
@@ -34,7 +36,7 @@ describe('online top-up through the provider (stub)', () => {
   let tdb: TestDb
   const jars: Record<string, Map<string, string>> = {}
   /** What the stubbed provider holds */
-  const intents = new Map<string, { status: string; amount: number; currency: string; captured_amount?: number }>()
+  const intents = new Map<string, { status: string; amount: number; currency: string; captured_amount?: number; merchant_order_id?: string }>()
   const creates: Record<string, unknown>[] = []
 
   const signIn = async (email: string) => {
@@ -90,10 +92,10 @@ describe('online top-up through the provider (stub)', () => {
     vi.stubGlobal('fetch', async (url: string, init: { body?: string }) => {
       if (url.endsWith('/login')) return Response.json({ token: 'stub-bearer', expires_at: new Date(Date.now() + 1_800_000).toISOString() })
       if (url.endsWith('/create')) {
-        const body = JSON.parse(init.body ?? '{}') as { amount: number; currency: string }
+        const body = JSON.parse(init.body ?? '{}') as { amount: number; currency: string; merchant_order_id: string }
         creates.push(body)
         const id = `int_stub_${creates.length}`
-        intents.set(id, { status: 'REQUIRES_PAYMENT_METHOD', amount: body.amount, currency: body.currency })
+        intents.set(id, { status: 'REQUIRES_PAYMENT_METHOD', amount: body.amount, currency: body.currency, merchant_order_id: body.merchant_order_id })
         return Response.json({ id, ...intents.get(id) })
       }
       const id = url.split('/').pop() as string
@@ -195,6 +197,34 @@ describe('online top-up through the provider (stub)', () => {
     expect(await balance()).toBe('50000000')
   })
 
+  it('credits a payment whose webhook never came when the wallet is opened or the timer runs, only if it matches', async () => {
+    const openWallet = async () => {
+      browser.jar = jars['owner@acme.test'] as Map<string, string>
+      expect((await summary(new Request(`${ORIGIN}/api/wallet/summary`))).status).toBe(200)
+    }
+    await start('owner@acme.test', '8000')
+    const intent = intents.get('int_stub_3') as { status: string; amount: number; merchant_order_id?: string }
+    const reference = intent.merchant_order_id
+    Object.assign(intent, { status: 'SUCCEEDED', merchant_order_id: 'someone-else' })
+    await openWallet()
+    Object.assign(intent, { merchant_order_id: reference, amount: 8 })
+    await openWallet()
+    expect(await balance()).toBe('50000000')
+
+    // Unpaid for more than a day: shown as unpaid, still open for late money
+    intent.amount = 80
+    intent.status = 'REQUIRES_PAYMENT_METHOD'
+    await stored("UPDATE topup SET created_at = now() - interval '2 days' WHERE provider_payment_id = 'int_stub_3' RETURNING id").catch(() => null)
+    intent.status = 'SUCCEEDED'
+    const db = createEntryDb(tdb.appDriver, 'admin')
+    const client = createAirwallexClient({ clientId: 'k'.repeat(16), apiKey: 'k'.repeat(16), env: 'sandbox' })
+    expect(await reconcileAllPendingTopups(db, client)).toEqual({ checked: 1, failed: 0 })
+    expect(await reconcileAllPendingTopups(db, client)).toEqual({ checked: 0, failed: 0 })
+    await openWallet()
+    expect(await deliver('evt_after_read', 'payment_intent.succeeded', 'int_stub_3')).toEqual({ status: 200, outcome: 'ignored' })
+    expect(await balance()).toBe('130000000')
+  })
+
   it('keeps the crediting functions and the event list out of reach of a member session and of sandbox orders', async () => {
     const db = createEntryDb(tdb.appDriver, 'admin')
     const [me] = await stored<{ tenant: string; user: string }>(
@@ -203,6 +233,7 @@ describe('online top-up through the provider (stub)', () => {
     const member = { tenantId: me?.tenant as string, userId: me?.user as string, actor: 'MEMBER' as const }
     await expect(db.asTenant(member, (tx) => tx.query("SELECT a5_credit_airwallex_topup('int_stub_2', 7000, 'USD', 'x')"))).rejects.toThrow(/permission denied/)
     await expect(db.asTenant(member, (tx) => tx.query('SELECT event_id FROM payment_webhook_event'))).rejects.toThrow(/permission denied/)
+    await expect(db.asTenant(member, (tx) => tx.query('SELECT * FROM a5_pending_airwallex_topups()'))).rejects.toThrow(/permission denied/)
     expect((await db.asTenant(member, (tx) => tx.query('SELECT id FROM topup'))).rows).toEqual([])
     await stored("INSERT INTO wallet (tenant_id, currency) SELECT id, 'USD' FROM tenant WHERE slug = 'other'")
     await stored(
@@ -210,6 +241,6 @@ describe('online top-up through the provider (stub)', () => {
     )
     const res = await db.asAuth({}, (tx) => tx.query<{ o: string }>("SELECT a5_credit_airwallex_topup('sbx_x', 100, 'USD', 'evt_s') AS o"))
     expect(res.rows[0]?.o).toBe('unknown')
-    expect(await balance()).toBe('50000000')
+    expect(await balance()).toBe('130000000')
   })
 })

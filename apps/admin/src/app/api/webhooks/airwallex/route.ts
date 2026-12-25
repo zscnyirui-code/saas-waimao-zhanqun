@@ -3,6 +3,7 @@
 // provider, and the database requires it to equal the stored top-up. The buyer's return page credits nothing.
 import { verifyAirwallexWebhook } from '@platform/adapters/airwallex'
 import { airwallexClient, airwallexSettings } from '@/server/airwallex'
+import { applyAirwallexIntent } from '@/server/airwallex-settle'
 import { getDb } from '@/server/db'
 
 export const dynamic = 'force-dynamic'
@@ -26,26 +27,7 @@ export async function POST(request: Request): Promise<Response> {
 
   try {
     const intent = await client.retrieveIntent(event.objectId)
-    const db = await getDb()
-    let outcome = 'ignored'
-    if (intent.status === 'SUCCEEDED') {
-      // A captured amount that differs from the order is a mismatch too
-      const amount = intent.capturedMinor ?? intent.amountMinor
-      outcome = await db.asAuth({}, async (tx) => {
-        const res = await tx.query<{ outcome: string }>('SELECT a5_credit_airwallex_topup($1, $2::bigint, $3, $4) AS outcome', [
-          intent.id,
-          String(amount),
-          intent.currency,
-          event.id,
-        ])
-        return res.rows[0]?.outcome ?? 'unknown'
-      })
-    } else if (intent.status === 'CANCELLED') {
-      outcome = await db.asAuth({}, async (tx) => {
-        const res = await tx.query<{ outcome: string }>('SELECT a5_cancel_airwallex_topup($1, $2) AS outcome', [intent.id, event.id])
-        return res.rows[0]?.outcome ?? 'unknown'
-      })
-    }
+    const outcome = await applyAirwallexIntent(await getDb(), intent, event.id)
     if (outcome === 'mismatch') console.error(`airwallex webhook: amount or currency does not match the top-up (event ${event.id})`)
     return answer(200, { outcome })
   } catch (error) {

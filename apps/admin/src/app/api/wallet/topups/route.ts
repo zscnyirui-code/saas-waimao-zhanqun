@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import type { Tx } from '@platform/db'
 import { z } from 'zod'
 import { AIRWALLEX_PROVIDER, airwallexClient } from '@/server/airwallex'
+import { UNPAID_AFTER_MS } from '@/server/airwallex-settle'
 import { jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { paymentSandboxAllowed, paymentUnavailable, SANDBOX_NOTE, SANDBOX_PROVIDER } from '@/server/payment-sandbox'
@@ -60,7 +61,11 @@ export async function GET(request: Request): Promise<Response> {
         id: toShortWalletCode(row.id, 'TOP'),
         currency: row.currency,
         method: row.method,
-        status: row.status,
+        // An online order nobody paid within a day is shown as unpaid; the row stays open for money that arrives later
+        status:
+          row.provider === AIRWALLEX_PROVIDER && row.status === 'PENDING' && Date.now() - new Date(row.created_at).getTime() > UNPAID_AFTER_MS
+            ? 'EXPIRED'
+            : row.status,
         sandbox: row.provider === SANDBOX_PROVIDER,
         amountMinor: row.amount_minor,
         feeMinor: row.fee_minor,

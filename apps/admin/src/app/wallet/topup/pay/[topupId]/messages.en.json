@@ -5,7 +5,7 @@
   "refresh": "Check again",
   "back": "Back to top-ups",
   "states": {
-    "pay": "Not paid yet. You pay on Airwallex's page; your card details never reach us.",
+    "pay": "Not paid yet. You pay on Airwallex's page within 24 hours; your card details never reach us.",
     "retry": "The last payment attempt did not go through. Nothing was credited; you can try again.",
     "confirming": "The payment provider has received your payment. Your balance is updated once it is confirmed.",
     "succeeded": "Paid. The amount has been added to your balance.",
@@ -13,6 +13,7 @@
     "failed": "This payment failed. Nothing was credited.",
     "expired": "This payment expired. Nothing was credited.",
     "unavailable": "The payment status cannot be read right now. Nothing changes until it can be confirmed.",
-    "readonly": "Not paid yet. An owner, administrator or finance member can pay it."
+    "readonly": "Not paid yet. An owner, administrator or finance member can pay it.",
+    "unpaid": "Not paid within 24 hours, so nothing was credited. If you did pay, it is credited as soon as the provider confirms it. To pay now, start a new top-up."
   }
 }
