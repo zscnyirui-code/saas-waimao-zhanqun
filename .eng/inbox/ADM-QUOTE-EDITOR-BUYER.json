@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-QUOTE-EDITOR-BUYER",
+      "title": "Quote editor shows the inquiry's buyer and keeps the sent version",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "E1",
+      "deps": [],
+      "accept": "Quote editor page: buyer shown, version unchanged after sending"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-QUOTE-EDITOR-BUYER",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-QUOTE-EDITOR-BUYER",
+      "title": "Quote editor shows the inquiry's buyer and keeps the sent version",
+      "summary": "Buyer comes from the stored inquiry; the page no longer changes the version itself"
+    }
+  ]
+}
