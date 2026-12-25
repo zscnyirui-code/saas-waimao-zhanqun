@@ -16,8 +16,8 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { SkeletonCard, SkeletonTable } from '@/components/ui/skeleton'
 import { SortableHeader } from '@/components/ui/sortable-header'
 import { InfoPopover } from '@/components/ui/tooltip'
-import type { QuoteBuyer } from '@/server/quote-buyer'
 import { type SortAccessor, useTableSort } from '@/components/ui/use-table-sort'
+import type { QuoteBuyer } from '@/server/quote-buyer'
 import type { StoredQuotePrice } from '@/server/quote-price-link'
 import {
   CURRENCY_OPTIONS,
