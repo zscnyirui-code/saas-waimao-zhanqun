@@ -15,6 +15,8 @@ const ctx = vi.hoisted(() => ({
   getDb: vi.fn(),
 }))
 vi.mock('@/server/db', () => ({ getDb: ctx.getDb }))
+// NS lookup goes to the public network; every domain gets the same provider so the steps are on the page.
+vi.mock('@/app/site/domains/dns-provider', () => ({ findDnsProvider: async () => ({ id: null, nameserver: 'ns1.dns.test' }) }))
 vi.mock('@/server/session', () => ({
   currentSession: async () => ctx.session,
   requireSession: async () => {
@@ -138,6 +140,34 @@ async function openDomains(hostname: string): Promise<{ page: HTMLElement; row: 
   return { page, row }
 }
 
+async function settle() {
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 10))
+  })
+}
+
+/** Adds a domain through the form, after the business check has been read. */
+async function addOnPage(page: HTMLElement, hostname: string): Promise<string> {
+  const input = page.querySelector<HTMLInputElement>('input[name="hostname"]') as HTMLInputElement
+  const form = input.form as HTMLFormElement
+  await vi.waitFor(async () => {
+    await settle()
+    expect(form.querySelector<HTMLButtonElement>('button[type="submit"]')?.disabled).toBe(false)
+  })
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, hostname)
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  await act(async () => form.querySelector<HTMLInputElement>('input[name="identityConfirmed"]')?.click())
+  await act(async () => form.requestSubmit())
+  return vi.waitFor(async () => {
+    await settle()
+    const notice = page.querySelector('[data-verify-notice="BIND_CREATED"]')
+    if (!notice) throw new Error('no notice')
+    return notice.textContent ?? ''
+  })
+}
+
 const shareLink = (page: HTMLElement) => page.querySelector<HTMLInputElement>('#referral-share-link')?.value
 
 beforeAll(async () => {
@@ -163,7 +193,7 @@ beforeAll(async () => {
      VALUES ($1, 'APPROVED', 'MY', 'A-1', 'Targets A', 'Rep A', 'Penang', now(), now(), now())`,
     [owner.tenantId],
   )
-  await rows(`UPDATE tenant SET trust_level = 'T1', kyc_verified_at = now(), site_status = 'NORMAL', free_limit_custom_domains = 5 WHERE id = $1`, [
+  await rows(`UPDATE tenant SET trust_level = 'T1', kyc_verified_at = now(), site_status = 'NORMAL', free_limit_custom_domains = 20 WHERE id = $1`, [
     owner.tenantId,
   ])
   await rows(`INSERT INTO site (id, tenant_id, default_locale, locales) VALUES ($1, $2, 'en', ARRAY['en']::text[])`, [id(21), owner.tenantId])
@@ -177,8 +207,9 @@ beforeEach(() => {
   vi.stubEnv('WWW_PUBLIC_URL', undefined)
   vi.stubEnv('PLATFORM_CUSTOM_DOMAIN_CNAME_TARGET', undefined)
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
-  vi.stubGlobal('fetch', async (input: string) => {
+  vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
     const path = new URL(input, ORIGIN).pathname
+    if (path === '/api/site/domains' && init?.method === 'POST') return bindDomain(incoming(path, JSON.parse(String(init.body))))
     if (path === '/api/site/domains') return listDomains(new Request(ORIGIN + path))
     if (path === '/api/merchant/kyb/status') return kybStatus(new Request(ORIGIN + path))
     throw new Error(`unexpected request ${path}`)
@@ -254,5 +285,30 @@ describe('#117 /site/domains CNAME target', () => {
     const domain = await listed(hostname)
     expect(await check(domain, [TARGET])).toMatchObject({ verificationState: 'ACTIVE', domain: { status: 'ACTIVE', failureReason: null } })
     expect(await rows('SELECT status FROM site_domain WHERE id = $1', [domain.id])).toEqual([{ status: 'ACTIVE' }])
+  })
+
+  const ADD_CNAME = { en: 'Add a CNAME record', 'zh-CN': '添加一条 CNAME 记录' }
+
+  it.each(['en', 'zh-CN'] as const)('asks only for the TXT record while there is no target (%s)', async (locale) => {
+    ctx.locale = locale
+    const first = locale === 'en' ? 'www.targets-steps-en.com' : 'www.targets-steps-zh.com'
+    expect((await bind(first)).status).toBe(201)
+    const { page, row } = await openDomains(first)
+    const steps = row.querySelector('[data-dns-provider] ol')?.textContent ?? ''
+    expect(steps).toContain('TXT')
+    expect(steps).not.toContain(ADD_CNAME[locale])
+
+    const notice = await addOnPage(page, locale === 'en' ? 'www.targets-added-en.com' : 'www.targets-added-zh.com')
+    expect(notice).toContain('TXT')
+    expect(notice).not.toContain('CNAME')
+  })
+
+  it('asks for both records when a target is configured', async () => {
+    vi.stubEnv('PLATFORM_CUSTOM_DOMAIN_CNAME_TARGET', TARGET)
+    const first = 'www.targets-steps-ready.com'
+    expect((await bind(first)).status).toBe(201)
+    const { page, row } = await openDomains(first)
+    expect(row.querySelector('[data-dns-provider] ol')?.textContent).toContain(ADD_CNAME.en)
+    expect(await addOnPage(page, 'www.targets-added-ready.com')).toContain('TXT and CNAME')
   })
 })

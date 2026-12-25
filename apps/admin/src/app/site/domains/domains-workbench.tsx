@@ -169,6 +169,7 @@ export function SiteDomainsWorkbench({ locale, mode = 'live', initialDomains = [
   const [verifyErrorActive, setVerifyErrorActive] = useState(false)
   const [verifyNotice, setVerifyNotice] = useState<VerifyNoticeKind | null>(null)
   const [bindBusy, setBindBusy] = useState(false)
+  const [createdWithoutTarget, setCreatedWithoutTarget] = useState(false)
   const [verifyingDomainKey, setVerifyingDomainKey] = useState<string | null>(null)
 
   const [unbindTarget, setUnbindTarget] = useState<CustomDomainItem | null>(null)
@@ -432,6 +433,7 @@ export function SiteDomainsWorkbench({ locale, mode = 'live', initialDomains = [
           return [hydrated, ...others]
         })
       }
+      setCreatedWithoutTarget(!hydrated?.cnameTarget)
       setVerifyNotice(body.created === false ? 'BIND_UPDATED' : 'BIND_CREATED')
       appendEvent(result.hostname, 'bindCreated', body.domain.createdAt)
       setHostInput('')
@@ -628,7 +630,7 @@ export function SiteDomainsWorkbench({ locale, mode = 'live', initialDomains = [
 
   const verifyNoticeMessage = verifyNotice
     ? {
-        BIND_CREATED: c.bind.createdNotice,
+        BIND_CREATED: createdWithoutTarget ? (locale === 'en' ? cnameEn : cnameZh).createdTxtOnlyNotice : c.bind.createdNotice,
         BIND_UPDATED: c.bind.updatedNotice,
         PENDING_PROBE: c.verify.pendingProbeNotice,
         PENDING_DNS: dnsFindings ? describeDnsFindings(c, dnsFindings) : c.verify.pendingDnsNotice,
@@ -1026,7 +1028,7 @@ export function SiteDomainsWorkbench({ locale, mode = 'live', initialDomains = [
                           <ol className="list-decimal space-y-0.5 pl-5">
                             <li>{item.dnsProvider.id ? c.provider.open[item.dnsProvider.id] : c.provider.openOther}</li>
                             <li>{c.provider.addTxt}</li>
-                            <li>{c.provider.addCname}</li>
+                            {item.cnameTarget ? <li>{c.provider.addCname}</li> : null}
                             <li>{c.provider.keepMail}</li>
                           </ol>
                         </>

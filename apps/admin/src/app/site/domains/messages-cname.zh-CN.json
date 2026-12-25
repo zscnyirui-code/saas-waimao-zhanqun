@@ -1,3 +1,4 @@
 {
-  "cnameNotSetUp": "尚未设置。此处显示目标地址之前，请不要添加 CNAME 记录。"
+  "cnameNotSetUp": "尚未设置。此处显示目标地址之前，请不要添加 CNAME 记录。",
+  "createdTxtOnlyNotice": "已登记自定义域名绑定记录，请先按下方指引在域名解析处添加 TXT 记录，以证明域名归您所有。"
 }
