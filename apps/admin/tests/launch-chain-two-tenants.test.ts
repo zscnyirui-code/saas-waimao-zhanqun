@@ -343,7 +343,7 @@ describe('launch chain for two tenants', () => {
     secrets.push(token, sent.quote.number)
     expect((await buyer(a.host, 'GET', `${link.pathname}${link.search}`)).text).toContain('data-quote-accept-form')
     const seen = await buyer(a.host, 'GET', `/_api/quote/${token}`)
-    expect(seen.json).toMatchObject({ currency: 'EUR', totalMinor: '625000' })
+    expect(seen.json).toMatchObject({ currency: 'EUR', totalMinor: '625000', sellerLegalName: COMPANY })
     expect((await buyer(b.host, 'GET', `/_api/quote/${token}`)).status).toBe(404)
     expect((await buyer(a.host, 'POST', `/_api/quote/${token}/view`, {})).status).toBe(200)
     const accept = { acceptedByName: 'Greta Buyer', revision: seen.json.revision }
