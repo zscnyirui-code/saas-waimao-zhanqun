@@ -4,6 +4,7 @@ import { getSiteApiRuntimeDeps } from '@/app/api/site/runtime-config'
 import { findDnsProvider } from '@/app/site/domains/dns-provider'
 import { jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
+import { publicDomain } from './public-domain'
 
 export const dynamic = 'force-dynamic'
 
@@ -30,7 +31,7 @@ export async function GET(_request: Request): Promise<Response> {
       userId: session.userId,
       cnameTarget: deps?.cnameTarget,
     })
-    return jsonOk({ ...snapshot, domains: await Promise.all(snapshot.domains.map(withDnsProvider)) })
+    return jsonOk({ ...snapshot, domains: await Promise.all(snapshot.domains.map((domain) => withDnsProvider(publicDomain(domain)))) })
   } catch (error) {
     return mapRouteError(error)
   }
@@ -57,7 +58,7 @@ export async function POST(request: Request): Promise<Response> {
       cnameTarget: deps?.cnameTarget,
     })
 
-    return jsonOk({ ok: true, created: outcome.created, domain: await withDnsProvider(outcome.domain) }, outcome.created ? 201 : 200)
+    return jsonOk({ ok: true, created: outcome.created, domain: await withDnsProvider(publicDomain(outcome.domain)) }, outcome.created ? 201 : 200)
   } catch (error) {
     return mapRouteError(error)
   }

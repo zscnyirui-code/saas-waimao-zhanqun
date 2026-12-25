@@ -1,0 +1,4 @@
+{
+  "cnameNotSetUp": "Not set up yet. Do not add a CNAME record until a target is shown here.",
+  "createdTxtOnlyNotice": "Custom domain registered. Add the TXT record below at your DNS provider to show that you own the domain."
+}
