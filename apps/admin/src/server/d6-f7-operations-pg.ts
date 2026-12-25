@@ -1735,6 +1735,71 @@ export async function loadTenantSenderIdentityInTx(
   return { legalName, country, addressOrCountry }
 }
 
+/** 发信台账只记收件人邮箱的摘要：audit_log 只增不改，不在里面留买家邮箱。 */
+export function outreachRecipientKey(email: string): string {
+  return createHash('sha256').update(email.trim().toLowerCase()).digest('hex')
+}
+
+/**
+ * F7-03：按台账算出本活动还没收过首封的人，并按最近 24 小时的实际发送量扣减日限额。
+ * 预热限的是发信域，所以档位上限按租户合计，活动自设上限按本活动计。
+ */
+export async function planOutreachBatchInTx(
+  tx: Pick<Tx, 'query'>,
+  input: {
+    readonly tenantId: string
+    readonly sequenceId: string
+    readonly recipients: readonly EligibleOutreachRecipient[]
+    readonly dailySendCap: number
+    readonly warmupStage: number
+  },
+): Promise<{ readonly pending: number; readonly batch: readonly EligibleOutreachRecipient[] }> {
+  const res = await tx.query<{ sequence_id: string; recipient: string; net: number; recent_net: number }>(
+    `SELECT a.target_id::text AS sequence_id, r.recipient,
+            sum(CASE WHEN a.action = 'outreach.batch_reserved' THEN 1 ELSE -1 END)::int AS net,
+            coalesce(sum(CASE WHEN a.action = 'outreach.batch_reserved' THEN 1 ELSE -1 END)
+                       FILTER (WHERE a.created_at > now() - interval '24 hours'), 0)::int AS recent_net
+       FROM audit_log a
+       CROSS JOIN LATERAL jsonb_array_elements_text(a.metadata -> 'recipients') AS r(recipient)
+      WHERE a.tenant_id = $1::uuid
+        AND a.target_type = 'outreach_sequence'
+        AND a.action IN ('outreach.batch_reserved', 'outreach.batch_undelivered')
+      GROUP BY a.target_id, r.recipient`,
+    [input.tenantId],
+  )
+  const sent = new Set<string>()
+  let sequenceRecent = 0
+  let tenantRecent = 0
+  for (const row of res.rows) {
+    const recent = Math.max(0, Number(row.recent_net))
+    tenantRecent += recent
+    if (row.sequence_id !== input.sequenceId) continue
+    sequenceRecent += recent
+    if (Number(row.net) > 0) sent.add(row.recipient)
+  }
+  const unsent = input.recipients.filter((r) => !sent.has(outreachRecipientKey(r.email)))
+  const room = Math.min(input.dailySendCap - sequenceRecent, computeWarmupDailyCap(input.warmupStage) - tenantRecent)
+  return { pending: unsent.length, batch: unsent.slice(0, Math.max(0, room)) }
+}
+
+export async function recordOutreachBatchInTx(
+  tx: Pick<Tx, 'query'>,
+  input: {
+    readonly tenantId: string
+    readonly userId: string
+    readonly sequenceId: string
+    readonly action: 'outreach.batch_reserved' | 'outreach.batch_undelivered'
+    readonly emails: readonly string[]
+  },
+): Promise<void> {
+  if (input.emails.length === 0) return
+  await tx.query(
+    `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
+     VALUES ($1::uuid, 'USER', $2::uuid, $3, 'outreach_sequence', $4::uuid, $5::jsonb)`,
+    [input.tenantId, input.userId, input.action, input.sequenceId, JSON.stringify({ recipients: input.emails.map(outreachRecipientKey) })],
+  )
+}
+
 export async function dispatchOutreachBatchViaResend(params: {
   readonly sequenceId: string
   readonly sequenceName: string
@@ -1750,7 +1815,13 @@ export async function dispatchOutreachBatchViaResend(params: {
 }): Promise<
   | { readonly ok: false; readonly reason: 'mail_unconfigured' }
   | { readonly ok: false; readonly reason: 'mail_upstream_failed'; readonly attemptedCount: number }
-  | { readonly ok: true; readonly deliveredCount: number; readonly attemptedCount: number; readonly cappedCount: number }
+  | {
+      readonly ok: true
+      readonly deliveredCount: number
+      readonly deliveredEmails: readonly string[]
+      readonly attemptedCount: number
+      readonly cappedCount: number
+    }
 > {
   const env = params.env ?? process.env
   const apiKey = env.RESEND_API_KEY?.trim() ?? ''
@@ -1762,7 +1833,7 @@ export async function dispatchOutreachBatchViaResend(params: {
 
   const batch = params.recipients.slice(0, Math.max(1, params.effectiveDailyCap))
   const cappedCount = Math.max(0, params.recipients.length - batch.length)
-  let deliveredCount = 0
+  const deliveredEmails: string[] = []
 
   for (const recipient of batch) {
     const unsubscribeUrl = buildPublicUnsubscribeUrl(
@@ -1802,13 +1873,14 @@ export async function dispatchOutreachBatchViaResend(params: {
         signal: AbortSignal.timeout(8000),
       })
       if (res.ok) {
-        deliveredCount++
+        deliveredEmails.push(recipient.email)
       }
     } catch {
       // Individual network failure counted as undelivered
     }
   }
 
+  const deliveredCount = deliveredEmails.length
   if (batch.length > 0 && deliveredCount === 0) {
     return { ok: false, reason: 'mail_upstream_failed', attemptedCount: batch.length }
   }
@@ -1816,6 +1888,7 @@ export async function dispatchOutreachBatchViaResend(params: {
   return {
     ok: true,
     deliveredCount,
+    deliveredEmails,
     attemptedCount: batch.length,
     cappedCount,
   }

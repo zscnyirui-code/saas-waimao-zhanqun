@@ -36,6 +36,22 @@ function describeOutreachBanner(
         : '上游发信服务商拒绝或请求超时（实际送达 0 封），请核对发信域授权配置后重试。',
     }
   }
+  if (errorCode === 'all_recipients_already_sent') {
+    return {
+      tone: 'warn',
+      text: isEn
+        ? 'Nothing was sent: every eligible recipient of this campaign has already received the first email.'
+        : '本次未发送：本活动的合格收件人都已收到首封邮件。',
+    }
+  }
+  if (errorCode === 'daily_send_cap_reached') {
+    return {
+      tone: 'warn',
+      text: isEn
+        ? 'Nothing was sent: the daily send limit for this warmup stage is used up. Send the next batch after 24 hours.'
+        : '本次未发送：当前预热档位的单日额度已用完，请在 24 小时后发送下一批。',
+    }
+  }
   if (errorCode) {
     return {
       tone: 'warn',
