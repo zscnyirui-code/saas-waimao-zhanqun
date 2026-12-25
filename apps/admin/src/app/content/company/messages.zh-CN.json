@@ -113,6 +113,10 @@
     "policyNotConfigured": "未登记",
     "saveAction": "保存贸易条款与收款方式",
     "savingAction": "正在保存条款配置…",
+    "keptTerm": {
+      "moq": "起订量未清除，仍保留已存的值。如需更改，请填写新的数值。",
+      "leadTimeDays": "交期未清除，仍保留已存的值。如需更改，请填写新的数值。"
+    },
     "factsRecordedStatus": "起订量与交期已以“待确认”记入事实账本，确认后才会对外使用。",
     "factsRecordedAction": "打开事实账本",
     "factsFailedStatus": "起订量与交期未保存，请再次点击保存。",
