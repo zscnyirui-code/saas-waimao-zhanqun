@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "OPS-DISPUTE-AMOUNT-CURRENCY-SCALE",
+      "title": "Ops shows dispute amounts in the currency's own scale",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "E3",
+      "deps": [],
+      "accept": "A stored VND 2500000 dispute reads VND 2,500,000 on /chargeback-cases and in the home queue; a USD dispute is unchanged"
+    },
+    {
+      "op": "task_note",
+      "id": "OPS-DISPUTE-AMOUNT-CURRENCY-SCALE",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "OPS-DISPUTE-AMOUNT-CURRENCY-SCALE",
+      "title": "Ops shows dispute amounts in the currency's own scale",
+      "summary": "Zero-decimal dispute amounts are no longer shown 100 times too small or labelled USD"
+    }
+  ]
+}

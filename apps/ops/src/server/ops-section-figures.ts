@@ -1,5 +1,6 @@
 // 运营台 /kyb、/metering、/model-gateway、/compliance、/knowledge、/observability、/feature-flags 的真库数字与台账。
 // 库里没有来源的指标（供应商账单偏差、限流次数、WAL 保留窗口）不在这里编造。
+import { money, toMajorString } from '@platform/core'
 import { toShortKybRef } from '../app/kyb/kyb-review-model'
 import type { getOpsDb } from './db'
 
@@ -215,7 +216,7 @@ export async function readOpsSectionFigures(
       })
 
       const disputeRows: OpsKybQueueFigureRow[] = disputeRes.rows.map((d) => {
-        const amountText = `${d.currency} ${(Number(d.amount_minor) / 100).toFixed(2)}`
+        const amountText = `${d.currency} ${toMajorString(money(String(d.amount_minor), d.currency))}`
         return {
           id: `dsp:${d.id}`,
           ticketCode: shortHex(d.id, 'DSP'),
