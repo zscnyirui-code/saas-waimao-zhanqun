@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-WALLET-VND-WHOLE-AMOUNTS",
+      "title": "VND budgets, caps and auto top-up amounts are stored as typed",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "A5",
+      "deps": [],
+      "accept": "On a VND wallet the saved monthly total, auto top-up and transfer cap read back from Postgres exactly as typed; decimals are rejected; USD amounts unchanged; another tenant is unaffected"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-WALLET-VND-WHOLE-AMOUNTS",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-WALLET-VND-WHOLE-AMOUNTS",
+      "title": "VND budgets, caps and auto top-up amounts are stored as typed",
+      "summary": "Wallet amount inputs respect that VND has no minor unit, so caps are no longer stored 100 times too high"
+    }
+  ]
+}
