@@ -108,7 +108,7 @@
   },
   "breakdown": {
     "title": "Inquiries by source",
-    "scope": "Inquiries received in the last 90 days, excluding test and spam; up to 20 rows per table. Social posts are not split out.",
+    "scope": "Inquiries received in the last 90 days, excluding test and spam; up to 20 rows per table. Social posts are not split out. Country is not recorded yet: no location source is configured.",
     "notRecorded": "Not recorded",
     "empty": "No inquiries were received in the last 90 days.",
     "inquiriesColumn": "Inquiries",
@@ -127,6 +127,25 @@
       "ZALO": "Zalo",
       "TRADE_SHOW": "Trade show",
       "MANUAL": "Entered by hand"
+    }
+  },
+  "actions": {
+    "title": "Buyer actions",
+    "scope": "Last 90 days. Only visitors who allowed analytics on your site are counted.",
+    "actionColumn": "Action",
+    "countColumn": "Times",
+    "fileColumn": "Downloaded file",
+    "downloadsColumn": "Downloads",
+    "unknownFile": "File no longer in your library",
+    "types": {
+      "PRODUCT_VIEW": "Product views",
+      "FILE_DOWNLOAD": "File downloads",
+      "FORM_START": "Inquiry forms started",
+      "FORM_SUBMIT": "Inquiry forms sent",
+      "WHATSAPP_CLICK": "WhatsApp clicks",
+      "EMAIL_CLICK": "Email clicks",
+      "PHONE_CLICK": "Phone clicks",
+      "LOCALE_SWITCH": "Language switches"
     }
   }
 }

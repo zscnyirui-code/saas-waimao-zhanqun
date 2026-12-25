@@ -1,4 +1,4 @@
-// G1-01：线上买家站记下产品浏览、语言切换、表单开始与各类点击；拒绝统计、爬虫、跨源与不认识的事件不记；两个工作区互不计入。
+// G1-01：线上买家站记下产品浏览、语言切换、表单开始与各类点击；没选过或拒绝统计、爬虫、跨源与不认识的事件不记；两个工作区互不计入。
 import { request } from 'node:http'
 import path from 'node:path'
 import { createTestDb, type TestDb } from '@platform/db/testing'
@@ -16,6 +16,8 @@ let fx: TestDb
 let server: { port: number; close(): Promise<void> }
 const hosts: string[] = []
 
+const consent = (a: number) => `sp_buyer_consent=${encodeURIComponent(JSON.stringify({ v: 1, n: 1, a }))}`
+const OPTED_IN = consent(1)
 const call = (n: number, urlPath: string, headers: Record<string, string> = {}, body?: string) =>
   new Promise<{ status: number; body: string }>((resolve, reject) => {
     const req = request(
@@ -24,7 +26,7 @@ const call = (n: number, urlPath: string, headers: Record<string, string> = {}, 
         port: server.port,
         path: urlPath,
         method: body === undefined ? 'GET' : 'POST',
-        headers: { host: hosts[n - 1], 'user-agent': CHROME, ...headers },
+        headers: { host: hosts[n - 1], 'user-agent': CHROME, cookie: OPTED_IN, ...headers },
       },
       (res) => {
         let text = ''
@@ -96,11 +98,11 @@ afterAll(async () => {
 
 describe('buyer site events', () => {
   it('records one form submit per new inquiry, none for a resend or for a honeypot hit', async () => {
-    const send = (extra: Record<string, string>) =>
+    const send = (extra: Record<string, string>, headers: Record<string, string> = {}) =>
       call(
         1,
         '/_api/inquiry',
-        { 'content-type': 'application/x-www-form-urlencoded', referer: `https://${hosts[0]}/products/lamp`, origin: `https://${hosts[0]}` },
+        { 'content-type': 'application/x-www-form-urlencoded', referer: `https://${hosts[0]}/products/lamp`, origin: `https://${hosts[0]}`, ...headers },
         new URLSearchParams({
           name: 'Buyer',
           email: 'buyer@example.test',
@@ -114,6 +116,13 @@ describe('buyer site events', () => {
     const once = { idempotencyKey: 'form-resend-000000001' }
     expect((await send(once)).status).toBe(202)
     expect((await send(once)).status).toBe(202)
+    // 没选过或拒绝统计：询盘照常收下，不记事件。
+    for (const [cookie, email] of [
+      ['', 'undecided@example.test'],
+      [consent(0), 'refused@example.test'],
+    ] as const) {
+      expect((await send({ email }, { cookie })).status).toBe(202)
+    }
     expect((await send({ honeypot: 'https://spam.example', email: 'bot@example.test' })).status).toBe(202)
     expect((await stored(1)).filter((e) => e.event_type === 'FORM_SUBMIT')).toEqual([
       { event_type: 'FORM_SUBMIT', page_path: '/products/lamp', locale: null, product_id: null },
@@ -134,10 +143,11 @@ describe('buyer site events', () => {
     expect(await stored(2)).toEqual([])
   })
 
-  it('records form start and clicks, but not for refusals, crawlers, other origins or unknown types', async () => {
+  it('records form start and clicks, but not without opt-in, nor for crawlers, other origins or unknown types', async () => {
     for (const type of ['FORM_START', 'WHATSAPP_CLICK', 'EMAIL_CLICK', 'PHONE_CLICK']) expect((await click(2, type)).status).toBe(204)
-    const refused = encodeURIComponent(JSON.stringify({ v: 1, n: 1, a: 0 }))
-    await click(2, 'EMAIL_CLICK', { cookie: `sp_buyer_consent=${refused}` })
+    await click(2, 'EMAIL_CLICK', { cookie: consent(0) })
+    await click(2, 'EMAIL_CLICK', { cookie: '' })
+    await click(2, 'EMAIL_CLICK', { cookie: 'sp_buyer_consent=broken' })
     await click(2, 'EMAIL_CLICK', { 'user-agent': 'curl/8.0' })
     await click(2, 'FORM_SUBMIT')
     expect((await click(2, 'EMAIL_CLICK', { origin: 'https://elsewhere.example' })).status).toBe(403)

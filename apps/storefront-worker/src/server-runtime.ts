@@ -30,7 +30,7 @@ import { BOT_USER_AGENT_PATTERN } from './buyer-pageview-beacon.ts'
 import { DEFAULT_MAX_JSON_BODY_BYTES, jsonResponse, normalizeHostname, SECURITY_HEADERS } from './http.ts'
 import { createStorefrontWorker } from './index.ts'
 import {
-  analyticsRejected,
+  analyticsOptedIn,
   downloadedFileId,
   pageEvents,
   parseClientEvent,
@@ -625,7 +625,7 @@ export async function startStorefrontServer(opts?: StartStorefrontServerOptions)
     visitorSeed: string,
     event: Omit<Parameters<typeof recordPublicStorefrontEventInDb>[1], 'tenantId' | 'visitorSeed'>,
   ): Promise<void> => {
-    if (!pgEdge || BOT_USER_AGENT_PATTERN.test(request.headers.get('user-agent') || 'bot') || analyticsRejected(request.headers.get('cookie'))) return
+    if (!pgEdge || BOT_USER_AGENT_PATTERN.test(request.headers.get('user-agent') || 'bot') || !analyticsOptedIn(request.headers.get('cookie'))) return
     const reqHost = normalizeHostname(request.headers.get('host'))
     if (!reqHost || reqHost === normalizeHostname(adminControlPlaneDomain)) return
     try {

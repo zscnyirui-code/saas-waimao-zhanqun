@@ -1784,7 +1784,7 @@ export function renderPrivacyCookieDsarPage(input: PrivacyCookieDsarPageInput): 
     `</div>`,
   ].join('\n')
 
-  const inlineJs = `(()=>{const st=document.getElementById('cookie-status');document.querySelectorAll('[data-cookie-choice]').forEach(b=>b.addEventListener('click',()=>{if(st)st.textContent=b.dataset.cookieChoice==='allow'?(st.dataset.msgAllow||'Analytics preference recorded'):(st.dataset.msgDecline||'Essential cookies only');}));})();`
+  const inlineJs = `(()=>{const st=document.getElementById('cookie-status');document.querySelectorAll('[data-cookie-choice]').forEach(b=>b.addEventListener('click',()=>{document.cookie='sp_buyer_consent='+encodeURIComponent(JSON.stringify({v:1,n:1,a:b.dataset.cookieChoice==='allow'?1:0}))+'; Path=/; Max-Age=15552000; SameSite=Lax';if(st)st.textContent=b.dataset.cookieChoice==='allow'?(st.dataset.msgAllow||'Analytics preference recorded'):(st.dataset.msgDecline||'Essential cookies only');}));})();`
 
   return renderDocument({
     pageId: 'B11_PRIVACY_DSAR',

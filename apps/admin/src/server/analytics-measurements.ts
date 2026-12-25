@@ -122,3 +122,48 @@ export async function readInquiryBreakdowns(session: AdminSession): Promise<Reco
     return out
   })
 }
+
+export const BUYER_ACTIONS = [
+  'PRODUCT_VIEW',
+  'FILE_DOWNLOAD',
+  'FORM_START',
+  'FORM_SUBMIT',
+  'WHATSAPP_CLICK',
+  'EMAIL_CLICK',
+  'PHONE_CLICK',
+  'LOCALE_SWITCH',
+] as const
+export type BuyerAction = (typeof BUYER_ACTIONS)[number]
+export type BuyerActions = {
+  readonly totals: Readonly<Record<BuyerAction, number>>
+  readonly files: readonly { readonly fileId: string; readonly name: string | null; readonly downloads: number }[]
+}
+
+// G1-01: 近 90 天同意统计的访客做过的动作次数，下载另按文件列出。与浏览量一样只给店主，其余返回 null。
+export async function readBuyerActions(session: AdminSession): Promise<BuyerActions | null> {
+  const db = await getDb()
+  return db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
+    const owner = await tx.query<{ ok: boolean }>(`SELECT app_member_role($1::uuid, $2::uuid) = 'OWNER' AS ok`, [session.tenantId, session.userId])
+    if (owner.rows[0]?.ok !== true) return null
+    const counts = await tx.query<{ event_type: BuyerAction; n: number }>(
+      `SELECT event_type, count(*)::int AS n FROM analytics_event
+        WHERE tenant_id = $1::uuid AND event_type <> 'PAGE_VIEW' AND occurred_at >= now() - interval '90 days'
+        GROUP BY 1`,
+      [session.tenantId],
+    )
+    const files = await tx.query<{ fileId: string; name: string | null; downloads: number }>(
+      `SELECT e.asset_id AS "fileId", COALESCE(a_file.file_name, f.file_name) AS name, e.n AS downloads
+         FROM (SELECT asset_id, count(*)::int AS n FROM analytics_event
+                WHERE tenant_id = $1::uuid AND event_type = 'FILE_DOWNLOAD' AND occurred_at >= now() - interval '90 days'
+                GROUP BY 1) e
+         LEFT JOIN asset a ON a.tenant_id = $1::uuid AND a.id = e.asset_id
+         LEFT JOIN source_file a_file ON a_file.tenant_id = $1::uuid AND a_file.id = a.source_file_id
+         LEFT JOIN source_file f ON f.tenant_id = $1::uuid AND f.id = e.asset_id
+        ORDER BY e.n DESC, 1
+        LIMIT 20`,
+      [session.tenantId],
+    )
+    const totals = Object.fromEntries(BUYER_ACTIONS.map((type) => [type, counts.rows.find((r) => r.event_type === type)?.n ?? 0]))
+    return { totals: totals as Record<BuyerAction, number>, files: files.rows }
+  })
+}

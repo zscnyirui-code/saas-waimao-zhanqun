@@ -8,7 +8,8 @@ export const SITE_EVENTS_SCRIPT_PATH = '/_api/events.js'
 const SCRIPT_TAG = `<script src="${SITE_EVENTS_SCRIPT_PATH}" defer></script>`
 
 export const SITE_EVENTS_SCRIPT = `(function(){
-var send=function(type){navigator.sendBeacon('${SITE_EVENTS_PATH}',JSON.stringify({type:type,path:location.pathname}))};
+var allowed=function(){var m=/(?:^|;)\\s*sp_buyer_consent=([^;]*)/.exec(document.cookie);try{var c=m&&JSON.parse(decodeURIComponent(m[1]));return !!c&&c.v===1&&c.n===1&&c.a===1}catch(_){return false}};
+var send=function(type){if(allowed())navigator.sendBeacon('${SITE_EVENTS_PATH}',JSON.stringify({type:type,path:location.pathname}))};
 document.addEventListener('click',function(e){
 var a=e.target.closest&&e.target.closest('a[href]');if(!a)return;var h=a.getAttribute('href')||'';
 if(/^mailto:/i.test(h))send('EMAIL_CLICK');
@@ -17,7 +18,7 @@ else if(/^https:\\/\\/(wa\\.me|api\\.whatsapp\\.com)\\//i.test(h))send('WHATSAPP
 var started=new WeakSet();
 document.addEventListener('input',function(e){
 var f=e.target.form;if(!f||started.has(f)||!f.matches('form[action="/_api/inquiry"],form[data-buyer-basket-form]'))return;
-started.add(f);send('FORM_START')},true);
+if(!allowed())return;started.add(f);send('FORM_START')},true);
 })();
 `
 
@@ -31,12 +32,13 @@ export function withEventsScript(html: string): string {
   return at < 0 ? html : `${html.slice(0, at)}${SCRIPT_TAG}\n${html.slice(at)}`
 }
 
-/** 同意条写的一方 Cookie（名字与结构见 renderer 的 buyer-cookie-consent-panel）里统计项为关。 */
-export function analyticsRejected(cookieHeader: string | null): boolean {
+/** 同意条或隐私中心写的一方 Cookie 里统计项为开（结构见 renderer 的 buyer-cookie-consent-panel）。没选过、拒绝、损坏一律为否。 */
+export function analyticsOptedIn(cookieHeader: string | null): boolean {
   const raw = /(?:^|;)\s*sp_buyer_consent=([^;]*)/.exec(cookieHeader ?? '')?.[1]
   if (!raw) return false
   try {
-    return JSON.parse(decodeURIComponent(raw))?.a === 0
+    const value = JSON.parse(decodeURIComponent(raw))
+    return value?.v === 1 && value.n === 1 && value.a === 1
   } catch {
     return false
   }

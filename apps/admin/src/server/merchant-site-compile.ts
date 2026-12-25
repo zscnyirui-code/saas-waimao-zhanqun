@@ -577,6 +577,7 @@ interface ActiveCertificateRow {
   display_asset_storage_key: string | null
   display_asset_id?: string | null
   display_asset_mime_type?: string | null
+  display_asset_public?: boolean
 }
 
 interface ConfirmedProductAssetDownloadRow {
@@ -591,6 +592,7 @@ interface ConfirmedProductAssetDownloadRow {
   alt_text: Record<string, string> | null
   source_file_name: string | null
   source_scan_status: string | null
+  public_approved?: boolean
 }
 
 interface PublicSourceFileDownloadRow {
@@ -1643,7 +1645,8 @@ export async function assembleMerchantSiteSpecFromDb(params: {
                   a.size_bytes::text AS size_bytes,
                   a.alt_text,
                   sf.file_name AS source_file_name,
-                  sf.scan_status AS source_scan_status
+                  sf.scan_status AS source_scan_status,
+                  COALESCE(sf.data_level = 'PUBLIC' AND sf.data_level_confirmed_by IS NOT NULL AND sf.data_level_confirmed_at IS NOT NULL AND sf.scan_status = 'CLEAN', false) AS public_approved
            FROM product_asset pa
            JOIN product p ON p.tenant_id = pa.tenant_id AND p.id = pa.product_id
            JOIN asset a ON a.tenant_id = pa.tenant_id AND a.id = pa.asset_id
@@ -1825,7 +1828,8 @@ export async function assembleMerchantSiteSpecFromDb(params: {
                 to_char(c.valid_until, 'YYYY-MM-DD') AS valid_until,
                 da.storage_key AS display_asset_storage_key,
                 da.id AS display_asset_id,
-                da.mime_type AS display_asset_mime_type
+                da.mime_type AS display_asset_mime_type,
+                COALESCE(dsf.data_level = 'PUBLIC' AND dsf.data_level_confirmed_by IS NOT NULL AND dsf.data_level_confirmed_at IS NOT NULL AND dsf.scan_status = 'CLEAN', false) AS display_asset_public
          FROM certificate c
          LEFT JOIN asset da
            ON da.tenant_id = c.tenant_id
@@ -1844,6 +1848,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
               )
             )
           )
+         LEFT JOIN source_file dsf ON dsf.tenant_id = da.tenant_id AND dsf.id = da.source_file_id
          WHERE c.tenant_id = $1::uuid
            AND (c.valid_until IS NULL OR c.valid_until > (now() AT TIME ZONE 'UTC')::date)
          ORDER BY c.scheme_code ASC, c.cert_number ASC, c.id ASC`,
@@ -2715,9 +2720,10 @@ export async function assembleMerchantSiteSpecFromDb(params: {
   }
 
   // G1-01: 下载文件随版本发布在 /assets/downloads/<文件编号>/ 下；边缘只能送出版本内的文件，记下载时靠这个编号。
-  // 读不到文件内容时保持原链接。
+  // 只复制来源文件数据级别为公开（商户本人确认过）且扫描通过的文件；其余、以及读不到内容时保持原链接。
   const releaseFileHref = new Map<string, string>()
   const stageDownload = async (id: string, storageKey: string, fileName: string, mimeType: string): Promise<void> => {
+    if (releaseFileHref.has(storageKey)) return
     const stored = await readRenditionObject(storageKey).catch(() => null)
     if (!stored?.body?.byteLength) return
     const ext = /\.[a-z0-9]{1,8}$/i.exec(fileName)?.[0].toLowerCase() ?? ''
@@ -2731,11 +2737,12 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     releaseFileHref.set(storageKey, `/${relPath}`)
   }
   for (const row of snapshot.productAssetDownloads) {
+    if (!row.public_approved) continue
     await stageDownload(row.asset_id, row.storage_key, row.source_file_name ?? path.posix.basename(row.storage_key), row.mime_type)
   }
   for (const sf of snapshot.publicSourceFiles) await stageDownload(sf.id, sf.storage_key, sf.file_name, sf.mime_type)
   for (const c of snapshot.activeCertificates) {
-    if (c.display_asset_id && c.display_asset_storage_key) {
+    if (c.display_asset_id && c.display_asset_storage_key && c.display_asset_public) {
       const key = c.display_asset_storage_key
       await stageDownload(c.display_asset_id, key, path.posix.basename(key), c.display_asset_mime_type ?? '')
     }

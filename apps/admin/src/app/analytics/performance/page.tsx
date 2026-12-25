@@ -2,9 +2,10 @@ import Link from 'next/link'
 import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { LocalDemoNotice } from '@/components/local-demo-notice'
-import { readDailyPageviews, readInquiryBreakdowns, readResponseTimes } from '@/server/analytics-measurements'
+import { readBuyerActions, readDailyPageviews, readInquiryBreakdowns, readResponseTimes } from '@/server/analytics-measurements'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
 import { requireSession } from '@/server/session'
+import { BuyerActionsSection } from './buyer-actions-section'
 import { InquiryBreakdownSection } from './inquiry-breakdown-section'
 import en from './messages.en.json'
 import zhCN from './messages.zh-CN.json'
@@ -30,6 +31,8 @@ export default async function AnalyticsPerformancePage(props?: { searchParams?: 
   const responseTimes = !unprovisionedDemo && process.env.DATABASE_URL?.trim() ? await readResponseTimes(session).catch(() => null) : null
 
   const breakdowns = !unprovisionedDemo && process.env.DATABASE_URL?.trim() ? await readInquiryBreakdowns(session).catch(() => null) : null
+
+  const actions = !unprovisionedDemo && process.env.DATABASE_URL?.trim() ? await readBuyerActions(session).catch(() => null) : null
 
   return (
     <AppShell current="/analytics/performance" title={copy.pageTitle}>
@@ -68,6 +71,7 @@ export default async function AnalyticsPerformancePage(props?: { searchParams?: 
       )}
       {responseTimes && <ResponseTimeSection locale={locale} rows={responseTimes} />}
       {breakdowns && <InquiryBreakdownSection locale={locale} breakdowns={breakdowns} />}
+      {actions && <BuyerActionsSection locale={locale} actions={actions} />}
     </AppShell>
   )
 }
