@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-CONTENT-HUB-LINKS",
+      "title": "Content hub links to the brand, company story and glossary pages",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "B3",
+      "deps": [],
+      "accept": "From /content a merchant opens the brand, company story and glossary pages by clicking, in English and Chinese, at desktop and phone width."
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-CONTENT-HUB-LINKS",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-CONTENT-HUB-LINKS",
+      "title": "Content hub links to the brand, company story and glossary pages",
+      "summary": "The content hub now links to the brand, company story and glossary pages, which had no way in before."
+    }
+  ]
+}
