@@ -148,6 +148,10 @@ it('records who approved a photo, checks the sizes, and shows it with its alt te
       status: 'ACTIVE',
     })
     await updateMerchantProductBasic(db, session as never, product.id, { mainAssetId: asset.id })
+    // 素材页“保存为产品主图”走同一个保存：第二个租户拿不到这个产品
+    await expect(
+      updateMerchantProductBasic(db, { tenantId: otherTenant, userId: otherOwner } as never, product.id, { mainAssetId: asset.id }),
+    ).rejects.toMatchObject({ code: 'not_found' })
 
     const body = (over: Record<string, unknown> = {}) => ({
       attest: true,

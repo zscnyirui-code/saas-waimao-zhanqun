@@ -64,7 +64,7 @@
   },
   "slotGuard": {
     "sectionTitle": "实拍图槽位来源守卫核验",
-    "sectionDescription": "工厂车间与产品主图等实拍位严格校验素材来源声明；标记为「生成示意图」或非实拍图库的素材禁止冒充真实拍摄照片。",
+    "sectionDescription": "产品主图与工厂实拍位只接受真实拍摄照片；通过校验后可保存为产品主图。",
     "targetSlotLabel": "目标页面图像槽位",
     "slots": {
       "product_main_photo": "产品主图实拍位（仅限真实拍摄）",
@@ -76,8 +76,15 @@
     "blockedTitle": "已阻断绑定：实拍位仅允许使用真实拍摄照片",
     "blockedAiDetail": "素材 {fileName}（{shortRef}）来源为「生成示意图」，严禁绑定至 {slotName}，不得以合成画面替代真实产品或工厂实景。",
     "blockedStockDetail": "素材 {fileName}（{shortRef}）属于商业授权图库而非商户真实拍摄照片，不可绑定至 {slotName}。",
-    "boundTitle": "槽位来源校验通过并已完成绑定预览",
-    "boundDetail": "已将素材 {fileName}（{shortRef}）关联至 {slotName}，前台渲染时同步保留真实来源与无障碍替代文本。"
+    "boundTitle": "来源校验通过，尚未保存",
+    "boundDetail": "素材 {fileName}（{shortRef}）可以用于{slotName}。",
+    "productLabel": "设为哪个产品的主图",
+    "productPlaceholder": "请选择产品",
+    "saveMainAction": "保存为产品主图",
+    "savedMain": "已保存：{fileName} 是 {product} 的主图。",
+    "saveFailed": "保存失败，产品主图未改动。",
+    "noProducts": "还没有产品，先到“产品”页建一个。",
+    "notStored": "平台目前不保存工厂车间实拍位，什么都没有改动。"
   },
   "catalog": {
     "sectionTitle": "已入库持久化素材目录",
@@ -109,7 +116,8 @@
     "altCoverageNone": "待补充替代文本",
     "publicUseAction": "在网站上使用",
     "editAltAction": "编辑替代文本",
-    "bindSlotAction": "绑定至所选槽位"
+    "bindSlotAction": "校验并使用",
+    "mainPhotoOf": "产品主图：{names}"
   },
   "altDialog": {
     "title": "编辑多语种无障碍替代文本",
