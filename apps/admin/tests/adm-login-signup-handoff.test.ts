@@ -21,6 +21,10 @@ vi.mock('@/server/auth', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/server/auth')>()
   return { ...actual, isLoginAvailable: () => true }
 })
+vi.mock('@/app/login/actions', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/app/login/actions')>()
+  return { ...actual, requestCode: async () => ({ step: 'code', email: 'new@merchant.test', error: 'noAccount' }) }
+})
 vi.mock('@/server/session', () => ({ currentSession: mocks.currentSession, requireSession: vi.fn() }))
 vi.mock('next/navigation', () => ({
   redirect: vi.fn((url: string) => {
@@ -159,6 +163,17 @@ describe('ADM-LOGIN-SIGNUP-HANDOFF · /login English zero-CJK, signup handoff fo
       expect(host.querySelector('input[name="smsCode"]')).toBeNull()
     },
   )
+
+  it('5. keeps the handoff params on the sign-up link shown when the email has no workspace', async () => {
+    const tree = await LoginPage({ searchParams: Promise.resolve({ invite: 'INV-2026-ACME' }) })
+    await mountWithIntl('en', tree)
+    await act(async () => {
+      host.querySelector<HTMLFormElement>('form')?.requestSubmit()
+    })
+
+    const links = [...host.querySelectorAll<HTMLAnchorElement>('a[href^="/signup"]')]
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(['/signup?invite=INV-2026-ACME', '/signup?invite=INV-2026-ACME'])
+  })
 
   it('4. keeps the interactive SMS fallback in the local profile', async () => {
     vi.stubEnv('SMS_PROVIDER_MODE', '')
