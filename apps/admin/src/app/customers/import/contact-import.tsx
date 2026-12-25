@@ -154,7 +154,6 @@ export function ContactImport({ t }: { t: typeof en }) {
         hint={t.limit}
         accept=".csv,text/csv"
         disabled={busy}
-        className="focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand"
         onFilesSelected={choose}
       />
       <Textarea
