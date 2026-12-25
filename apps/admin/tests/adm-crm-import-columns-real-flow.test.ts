@@ -9,6 +9,7 @@ vi.mock('@/server/db', () => ({ getDb: browser.getDb }))
 vi.mock('@/server/session', () => ({ currentSession: async () => browser.session }))
 
 import { POST as importContacts } from '@/app/api/crm/contacts/import/route'
+import { GET as listDirectory } from '@/app/api/crm/contacts/route'
 import { loadCustomerRows } from '@/app/customers/customer-rows'
 import { buildCanonicalImportCsv, isNotImported } from '@/app/customers/import/preview/import-preview-model'
 import { storableCountry } from '@/server/buyer-contact-csv'
@@ -83,6 +84,13 @@ describe('#21 mapped import columns', () => {
       ['Roy, Ltd', '—'],
     ])
     expect(await contacts(b)).toEqual([])
+
+    // The directory's source filter offers what is stored, and picking it finds the rows
+    browser.session = a
+    const directory = async (query: string) => (await listDirectory(new Request(`${ORIGIN}/api/crm/contacts${query}`))).json()
+    const source = 'Added by hand on the Customers page'
+    expect((await directory('')).sources).toEqual([{ value: source, count: 2 }])
+    expect((await directory(`?source=${encodeURIComponent(source)}`)).total).toBe(2)
 
     // A skipped duplicate does not create or move a company
     await add(a, 'email,name,company,country,phone\nann@roy.test,Buyer,Other GmbH,,')

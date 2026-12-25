@@ -3,6 +3,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createMerchantQuoteDraft, createQuoteDraftSchema } from '@/server/merchant-quotes-payments'
 import { canCreateQuote, readQuoteBuyer } from '@/server/quote-buyer'
+import { readMerchantQuoteEditorSnapshot } from '@/server/quote-editor-server'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing'
 
@@ -61,5 +62,7 @@ describe('quote started from a customer', () => {
       tx.query('SELECT contact_id, inquiry_id FROM quote WHERE id = $1::uuid', [quote.id]),
     )
     expect(saved.rows).toEqual([{ contact_id: contactId, inquiry_id: null }])
+    // The saved quote's own page shows the same buyer
+    expect((await readMerchantQuoteEditorSnapshot(db, a, quote.id)).quote).toMatchObject({ buyerCompany: 'Roy Ltd · Ann', buyerEmail: 'ann@roy.test' })
   })
 })
