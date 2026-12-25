@@ -325,7 +325,8 @@ describe('product categories and price display', () => {
   })
 
   it.each(['OWNER', 'ADMIN', 'EDITOR'] as const)('%s may add, rename and move a category and set the price display', async (role) => {
-    const who = await member(role, owner.tenantId)
+    // A workspace has exactly one OWNER (membership_one_owner), so that case uses the existing one.
+    const who = role === 'OWNER' ? owner : await member(role, owner.tenantId)
     const parent = await category('Indoor')
     const added = await call(who, 'POST', CATEGORIES, { nameZh: ' Downlights ', parentId: null })
     expect(added).toMatchObject({ status: 201, body: { category: { nameZh: 'Downlights', parentId: null } } })
