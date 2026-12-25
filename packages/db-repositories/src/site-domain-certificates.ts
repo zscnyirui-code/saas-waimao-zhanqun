@@ -1,7 +1,7 @@
 // C8-02 / C8-06 / C8-08: the server-side certificate run. It uses the platform role (never the admin app),
 // checks DNS, asks the server's certificate helper and writes what really happened.
 import { randomUUID } from 'node:crypto'
-import { unlink, readFile } from 'node:fs/promises'
+import { readFile, unlink } from 'node:fs/promises'
 import path from 'node:path'
 import type { Db, Tx } from '@platform/db'
 import {
@@ -65,7 +65,16 @@ export async function runSiteDomainCertificates(input: RunSiteDomainCertificates
     db.asSystem({ tenantId, workflowKey: 'site.domain.certificate', runId: randomUUID() }, fn)
 
   const select = (where: string, params: unknown[] = []) =>
-    system<DomainRow[]>(undefined, async (tx) => (await tx.query<DomainRow>(`SELECT ${COLUMNS} FROM site_domain d JOIN tenant t ON t.id = d.tenant_id WHERE ${where} ORDER BY d.updated_at, d.id LIMIT 100`, params)).rows)
+    system<DomainRow[]>(
+      undefined,
+      async (tx) =>
+        (
+          await tx.query<DomainRow>(
+            `SELECT ${COLUMNS} FROM site_domain d JOIN tenant t ON t.id = d.tenant_id WHERE ${where} ORDER BY d.updated_at, d.id LIMIT 100`,
+            params,
+          )
+        ).rows,
+    )
 
   const addCheck = (row: DomainRow, result: 'PASS' | 'FAIL' | 'ERROR', reason: string | null, observed: object) =>
     system<void>(row.tenant_id, async (tx) => {
@@ -120,13 +129,14 @@ export async function runSiteDomainCertificates(input: RunSiteDomainCertificates
   )
   for (const row of waiting) {
     if (requests >= maxRequests) break
-    let expected
+    let expected: ReturnType<typeof buildSiteDomainVerificationRecords>
     try {
       assertValidCustomDomainHostname(row.hostname)
       const stored = row.verification as { txtRecordName?: string; txtRecordValue?: string; cnameTarget?: string } | null
-      expected = stored?.txtRecordName && stored.txtRecordValue && stored.cnameTarget
-        ? { txtRecordName: stored.txtRecordName, txtRecordValue: stored.txtRecordValue, cnameTarget: stored.cnameTarget }
-        : buildSiteDomainVerificationRecords(row.tenant_id, row.hostname)
+      expected =
+        stored?.txtRecordName && stored.txtRecordValue && stored.cnameTarget
+          ? { txtRecordName: stored.txtRecordName, txtRecordValue: stored.txtRecordValue, cnameTarget: stored.cnameTarget }
+          : buildSiteDomainVerificationRecords(row.tenant_id, row.hostname)
     } catch {
       continue
     }
