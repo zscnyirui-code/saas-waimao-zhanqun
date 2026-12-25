@@ -11,9 +11,9 @@ import {
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing'
 import { acceptPublicInquiryInDb, queueInquiryReceiptInDb } from '../../../packages/db-repositories/src/public-inquiry-intake.ts'
-import { buildAppEnv } from '../../../tools/dev/app-env.mjs'
 
-const HANDLER = new URL('../../storefront-worker/src/inbound-mail.ts', import.meta.url).pathname
+const WORKER = new URL('../../storefront-worker/src/index.ts', import.meta.url).pathname
+const APP_ENV = new URL('../../../tools/dev/app-env.mjs', import.meta.url).pathname
 const uid = (n: number) => `d3110000-0000-4000-8000-${String(n).padStart(12, '0')}`
 const [TENANT_A, TENANT_B, OWNER_A, OWNER_B] = [uid(1), uid(2), uid(3), uid(4)]
 const DOMAIN = 'reply.mail.test'
@@ -22,7 +22,8 @@ const BUYER = 'anna@buyer-co.de'
 
 describe('inbound buyer mail', () => {
   let tdb: TestDb
-  let handle: (request: Request, pgEdge: unknown, nowMs: number) => Promise<Response>
+  let worker: (config: unknown) => { fetch: (request: Request) => Promise<Response> }
+  let buildAppEnv: (input: unknown) => { ok: boolean; message?: string; env: Record<string, string | undefined> }
   const sent: Record<string, unknown>[] = []
   const fetched: string[] = []
   let received: Record<string, unknown> = {}
@@ -52,7 +53,7 @@ describe('inbound buyer mail', () => {
       .digest('base64')
     const headers = { 'svix-id': `msg_${emailId}`, 'svix-timestamp': timestamp, 'svix-signature': `v1,${signature}` }
     const request = new Request('https://storefront.test/_api/webhooks/inbound-mail', { method: 'POST', headers, body })
-    return handle(request, { edgeDb: createEntryDb(tdb.appDriver, 'edge') }, now)
+    return worker({ runtime: {}, pgEdge: { edgeDb: createEntryDb(tdb.appDriver, 'edge') }, nowMs: () => now }).fetch(request)
   }
 
   /** A website inquiry and its confirmation, queued the way the storefront does it. Returns the confirmation's reply-to. */
@@ -94,7 +95,8 @@ describe('inbound buyer mail', () => {
         await tx.query(`INSERT INTO membership (tenant_id, user_id, role, status) VALUES ($1, $2, 'OWNER', 'ACTIVE')`, [tenant, user])
       }
     })
-    ;({ handleInboundMail: handle } = await import(/* @vite-ignore */ HANDLER))
+    ;({ createStorefrontWorker: worker } = await import(/* @vite-ignore */ WORKER))
+    ;({ buildAppEnv } = await import(/* @vite-ignore */ APP_ENV))
   }, 180_000)
 
   afterAll(async () => {
