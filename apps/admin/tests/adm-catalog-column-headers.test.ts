@@ -92,7 +92,7 @@ describe('catalog table headers name what their cells show', () => {
     ['en', 'Source', 'Status', 'Candidate draft'],
     ['zh-CN', '来源', '状态', ''],
   ] as const)('facts %s', async (locale, source, status, pending) => {
-    const node = h(FactsDesktopWorkbench, { locale, liveEnabled: true, initialSnapshot: facts })
+    const node = h(FactsDesktopWorkbench, { locale, incotermsTitle: 'Incoterms', liveEnabled: true, initialSnapshot: facts })
     expect(await column(node, source)).toContain('catalog.pdf')
     const statusCell = await column(node, status)
     expect(statusCell).not.toContain('HIGH')
