@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "OPS-SECTION-HONEST-CONTROLS",
+      "title": "Ops pages show no control that saves nothing and use one case code",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "I1",
+      "deps": [],
+      "accept": "Ops pages on a connected database show no button that stores nothing, audit export leads to the working export, and a KYB case has the same code in the list and on its page."
+    },
+    {
+      "op": "task_note",
+      "id": "OPS-SECTION-HONEST-CONTROLS",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "OPS-SECTION-HONEST-CONTROLS",
+      "title": "Ops pages show no control that saves nothing and use one case code",
+      "summary": "Ops pages dropped controls that saved nothing and now use one case code everywhere."
+    }
+  ]
+}

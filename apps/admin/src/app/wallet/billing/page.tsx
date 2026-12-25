@@ -8,6 +8,7 @@ import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
 import { requireSession } from '@/server/session'
 import { readBillingLedger, recentBillingPeriods } from './billing-ledger-read'
+import { BillingLiveWorkbench } from './billing-live-workbench'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
 import { buildScopeHashKey } from './wallet-billing-model'
@@ -48,23 +49,22 @@ export default async function WalletBillingPage() {
 
         {unprovisionedDemo ? (
           <LocalDemoNotice locale={locale} />
+        ) : !ledger ? (
+          <WalletBillingWorkbench key={scopeKey} locale={locale} />
         ) : (
-          <WalletBillingWorkbench
+          <BillingLiveWorkbench
             key={scopeKey}
             locale={locale}
-            {...(ledger
-              ? {
-                  ledgerConnected: true,
-                  availablePeriods: recentBillingPeriods(),
-                  initialBalanceCents: ledger.balanceCents,
-                  // No wallet yet means nothing was ever charged: zeros, and a plain note instead of a balance
-                  currency: ledger.currency ?? 'USD',
-                  walletNotOpened: ledger.currency === null,
-                  sandboxCents: ledger.sandboxCents,
-                  usageItems: ledger.usageItems,
-                  adjustments: ledger.adjustments,
-                }
-              : {})}
+            ledgerConnected
+            availablePeriods={recentBillingPeriods()}
+            initialBalanceCents={ledger.balanceCents}
+            // No wallet yet means nothing was ever charged: zeros, and a plain note instead of a balance
+            currency={ledger.currency ?? 'USD'}
+            walletNotOpened={ledger.currency === null}
+            sandboxCents={ledger.sandboxCents}
+            usageItems={ledger.usageItems}
+            adjustments={ledger.adjustments}
+            initialTaxProfile={ledger.taxProfile}
           />
         )}
       </div>
