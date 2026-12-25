@@ -7,6 +7,7 @@ import en from './mobile/messages/en.json'
 import zhCN from './mobile/messages/zh-CN.json'
 import { isCurrentPath, type NavItem } from './nav'
 import { NavIcon } from './nav-icons'
+import { useVisibleNav } from './wallet-access'
 
 const BUSINESS_KEYS = new Set(['home', 'customers', 'quotes', 'products', 'facts', 'assets', 'analytics'])
 const ACCOUNT_KEYS = new Set(['wallet', 'settings'])
@@ -22,9 +23,11 @@ export function MoreSheet({ items, current }: { items: NavItem[]; current: strin
   const locale = useLocale()
   const copy = (locale === 'en' ? en : zhCN).m06
 
-  const businessItems = items.filter((i) => BUSINESS_KEYS.has(i.key))
-  const accountItems = items.filter((i) => ACCOUNT_KEYS.has(i.key))
-  const otherItems = items.filter((i) => !BUSINESS_KEYS.has(i.key) && !ACCOUNT_KEYS.has(i.key))
+  const visible = useVisibleNav(items)
+
+  const businessItems = visible.filter((i) => BUSINESS_KEYS.has(i.key))
+  const accountItems = visible.filter((i) => ACCOUNT_KEYS.has(i.key))
+  const otherItems = visible.filter((i) => !BUSINESS_KEYS.has(i.key) && !ACCOUNT_KEYS.has(i.key))
 
   const row =
     'ui-interactive flex min-h-11 items-center justify-between gap-3 px-3.5 py-2.5 text-sm font-medium text-ink hover:bg-surface-hover aria-[current=page]:bg-brand-soft aria-[current=page]:text-brand'

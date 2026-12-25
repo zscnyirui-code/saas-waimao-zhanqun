@@ -57,10 +57,10 @@ describe('AI preferences, social post counts and notification read state', () =>
 
   const saveRoutes = (person: string, routes: unknown) => call(person, 'PUT', '/api/merchant/ai/routes', { routes })
   /** What the page shows after a reload. */
-  const prefs = async (person: string) => {
+  const prefs = async (person: string, budgetsStatus = 200) => {
     const routes = await call(person, 'GET', '/api/merchant/ai/routes')
     const budgets = await call(person, 'GET', '/api/merchant/ai/budgets')
-    expect([routes.status, budgets.status]).toEqual([200, 200])
+    expect([routes.status, budgets.status]).toEqual([200, budgetsStatus])
     const shown = mergeRemoteRoutingAndBudgets(routes.body, budgets.body)
     const task = (key: string) => {
       const row = shown.tasks.find((t) => t.taskKey === key)
@@ -361,7 +361,9 @@ describe('AI preferences, social post counts and notification read state', () =>
 
     it('a salesperson sees the real settings read-only; signed-out visitors see nothing', async () => {
       const { tenantId } = who('acme:SALES')
-      const page = await prefs('acme:SALES')
+      // Budgets are wallet figures, which sales does not see (spec 00)
+      const page = await prefs('acme:SALES', 403)
+      expect(page.budgets).not.toHaveProperty('budgets')
       expect(page.shown).toMatchObject({ canManageRoutes: false, actorRole: 'sales' })
       expect(page.task('live_chat_cs')).toMatchObject({ preference: 'pinned_model', pinnedModelId: 'sg-pick' })
 

@@ -1,5 +1,12 @@
 // Wallet figures for /wallet/usage-ledger, read from the same wallet snapshot and ledger as the wallet home page.
-import { microsPerMinorUnit, readWalletFinancialSnapshotInTx, requireActiveWalletMemberRole, toBigIntSafe, toShortWalletCode } from '@/app/api/wallet/_shared'
+import {
+  canWriteWalletFinance,
+  microsPerMinorUnit,
+  readWalletFinancialSnapshotInTx,
+  requireActiveWalletMemberRole,
+  toBigIntSafe,
+  toShortWalletCode,
+} from '@/app/api/wallet/_shared'
 import { jsonFailure, jsonOk, mapRouteError, requireApiSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 
@@ -34,7 +41,7 @@ export async function GET(request: Request): Promise<Response> {
         connected: true,
         // 没有钱包就没有结算币种；页面不显示金额
         walletOpened: wallet.walletOpened,
-        canWrite: ['OWNER', 'ADMIN', 'FINANCE'].includes(role),
+        canWrite: canWriteWalletFinance(role),
         pspConfigured: false, // no payment company is connected yet
         currency: wallet.currency ?? 'CNY',
         availableBalanceMicros: String(wallet.availableMicros ?? 0n),

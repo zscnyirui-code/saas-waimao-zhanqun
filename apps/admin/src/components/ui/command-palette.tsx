@@ -5,6 +5,7 @@ import { useLocale } from 'next-intl'
 import { type KeyboardEvent as ReactKeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
 import { isCurrentPath, type NavItem } from '@/components/nav'
+import { useVisibleNav } from '@/components/wallet-access'
 import enCopy from './overlays-messages.en.json'
 import zhCopy from './overlays-messages.zh-CN.json'
 
@@ -110,7 +111,8 @@ export function CommandPalette({
   const [query, setQuery] = useState('')
   const [activeIndex, setActiveIndex] = useState(0)
 
-  const allEntries = useMemo(() => [...flattenNavCommands(items, locale), switchWorkspaceCommand(locale)], [items, locale])
+  const visible = useVisibleNav(items)
+  const allEntries = useMemo(() => [...flattenNavCommands(visible, locale), switchWorkspaceCommand(locale)], [visible, locale])
   const filteredEntries = useMemo(() => filterNavCommands(allEntries, query), [allEntries, query])
 
   const clampedIndex = filteredEntries.length === 0 ? -1 : Math.min(activeIndex, filteredEntries.length - 1)

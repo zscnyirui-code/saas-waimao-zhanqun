@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { Icon } from '@/components/icons'
 import { isCurrentPath, type NavIconKey } from '@/components/nav'
 import { NavIcon } from '@/components/nav-icons'
+import { useVisibleNav } from '@/components/wallet-access'
 import en from './messages/en.json'
 import zhCN from './messages/zh-CN.json'
 import { MobileShareActionSheet } from './mobile-action-sheets'
@@ -63,11 +64,11 @@ export function MoreGroupedCards({
     { key: 'automation', label: copy.automation, href: '/automation', icon: 'automation' },
   ]
 
-  const accountItems: GroupLinkItem[] = [
+  const accountItems: GroupLinkItem[] = useVisibleNav<GroupLinkItem>([
     { key: 'wallet', label: copy.wallet, href: '/wallet', icon: 'wallet' },
     { key: 'settings', label: copy.settings, href: '/settings', icon: 'settings' },
     { key: 'help', label: copy.help, href: '/help', icon: 'more' },
-  ]
+  ])
 
   const rowClass =
     'ui-interactive flex min-h-11 min-h-[47px] items-center justify-between gap-3 px-4 py-3 text-sm font-medium text-ink hover:bg-surface-hover aria-[current=page]:bg-brand-soft aria-[current=page]:text-brand'

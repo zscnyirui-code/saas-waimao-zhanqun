@@ -1,4 +1,5 @@
 // /settings/ai/routing-prefs: model choices share model_choice with /settings/model/routing, budgets share budget with the wallet.
+
 import { AppError } from '@platform/core'
 import { microsPerMinorUnit } from '@/app/api/wallet/_shared'
 import {
@@ -23,6 +24,7 @@ import {
 } from './model-routing-pg'
 import { callableKeys } from './platform-model-routing'
 import type { AdminSession } from './session'
+import { WALLET_READ_ROLES, WALLET_WRITE_ROLES } from './wallet-roles.ts'
 
 type Db = Awaited<ReturnType<typeof getDb>>
 type Tx = Parameters<Parameters<Db['asTenant']>[1]>[0]
@@ -162,9 +164,10 @@ export async function readRoutingPrefs(db: Db, session: AdminSession) {
 
 export async function readRoutingBudgets(db: Db, session: AdminSession) {
   return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
-    // Caps and spend are wallet figures, which editors (agencies included) may not see (spec 7.2)
-    if ((await memberRole(tx, session)) === 'EDITOR') throw new AppError('forbidden', 'editors cannot see wallet budgets')
-    return readBudgets(tx)
+    // Caps and spend are wallet figures: editor (an agency's role), sales and viewer may not see them, admin may not change them
+    const role = await memberRole(tx, session)
+    if (!WALLET_READ_ROLES.has(role)) throw new AppError('forbidden', 'this role cannot see wallet budgets')
+    return { ...(await readBudgets(tx)), canEditBudgets: WALLET_WRITE_ROLES.has(role) }
   })
 }
 
@@ -214,6 +217,10 @@ export async function saveRoutingPrefs(db: Db, session: AdminSession, updates: r
     return await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
       const role = await memberRole(tx, session)
       if (!canEditRole(role)) throw new AppError('forbidden', 'only an owner or admin can change routing preferences')
+      // Caps are wallet budgets, which an admin reads but does not change
+      if (!WALLET_WRITE_ROLES.has(role) && updates.some((u) => u.monthlyCapFen !== undefined || u.overCapAction !== undefined)) {
+        throw new AppError('forbidden', 'only an owner or finance can change wallet budgets')
+      }
       const state = await readModelState(tx)
       const currency = (await tx.query<{ currency: string }>('SELECT currency FROM wallet WHERE tenant_id = app_tenant_id()')).rows[0]?.currency
       for (const item of updates) {
