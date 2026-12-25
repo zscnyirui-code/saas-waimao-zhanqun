@@ -1,6 +1,7 @@
 // E2-05 / E2-08 on /settings/payments: the owner saves a receiving bank account, turns it on after the cooling period, and
 // only the buyer of a quote with an unpaid bank transfer request into it sees the account.
 // Real sign-in, two-factor, handlers, migrations and database entries. All bank details below are synthetic.
+import { readFileSync } from 'node:fs'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing'
@@ -358,5 +359,10 @@ describe('payout account for bank transfers', () => {
     await stored(`UPDATE quote SET payout_account_id = '${replaced}' WHERE id = '${draft.id}'`)
     await send(draft.id)
     expect(await accountOf(draft.id)).toBe(current)
+  })
+
+  it('points from the read-only refunds page to the page where the account is changed', () => {
+    const page = readFileSync(new URL('../src/app/payments/refund-payout/refund-payout-workbench.tsx', import.meta.url), 'utf8')
+    expect(page).toContain('href="/settings/payments#payout-account"')
   })
 })

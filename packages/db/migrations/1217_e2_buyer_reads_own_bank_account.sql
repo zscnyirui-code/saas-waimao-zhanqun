@@ -1,5 +1,5 @@
 -- =====================================================================
--- 1231_e2_buyer_reads_own_bank_account.sql
+-- 1217_e2_buyer_reads_own_bank_account.sql
 -- E2-05 / E2-08: a BANK_TRANSFER request told the buyer a reference but never where to send the money. The buyer role
 -- (app_public) may now read the ACTIVE (cooling period over) account of an unpaid bank transfer request that the same
 -- quote token already sees (0620 buyer_read), and only the columns the page shows. details_enc stays ciphertext here:
