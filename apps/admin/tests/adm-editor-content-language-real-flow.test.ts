@@ -11,7 +11,9 @@ import { loadMigrations } from '../../../packages/db/src/migrations.ts'
 import { publishReleaseAction } from '../src/app/editor/actions'
 import { completeEmailLogin, SESSION_COOKIE, startEmailLogin } from '../src/server/auth'
 import { loadContentLanguage } from '../src/server/editor-content-language'
+import { createMerchantQuoteDraft, createQuoteDraftSchema } from '../src/server/merchant-quotes-payments'
 import { createHomeDraft } from '../src/server/pages'
+import { readQuoteFromInquiryHref } from '../src/server/quote-from-inquiry'
 import { currentSession } from '../src/server/session'
 import { triggerExplicitSitePublish } from '../src/server/site-releases'
 
@@ -48,24 +50,27 @@ const home = (title: string): PageData => ({
   ],
 })
 
-async function merchant() {
-  const challenge = await startEmailLogin('content-language@example.test')
+async function merchant(slug = 'content-language', defaultLocale: 'en' | 'zh-CN' = 'en') {
+  const challenge = await startEmailLogin(`${slug}@example.test`)
   const signed = await completeEmailLogin(challenge.challengeId, challenge.devCode ?? '')
   jar.set(SESSION_COOKIE, signed?.token ?? '')
-  const session = await currentSession()
-  if (!session) throw new Error('no session')
-  const { tenantId, userId } = session
+  const current = await currentSession()
+  if (!current) throw new Error('no session')
+  // every local login lands in the same tenant id: the later sites get their own
+  const tenantId = slug === 'content-language' ? current.tenantId : randomUUID()
+  const session = { tenantId, userId: current.userId }
+  const { userId } = session
   const siteId = randomUUID()
   await fixture.admin.transaction(async (tx) => {
     await tx.query('SET LOCAL ROLE app_platform')
     await tx.query(
       `INSERT INTO tenant(id, slug, legal_name, display_name_zh, country, industry_pack, industry_pack_version, status)
-       VALUES ($1, 'content-language', 'Language Ltd', '语言厂', 'CN', 'lighting', '1.0', 'ACTIVE')`,
-      [tenantId],
+       VALUES ($1, $2, 'Language Ltd', '语言厂', 'CN', 'lighting', '1.0', 'ACTIVE')`,
+      [tenantId, slug],
     )
     await tx.query(`INSERT INTO user_account(id, email, display_name) VALUES ($1, $2, 'Owner')`, [userId, `${userId}@example.test`])
     await tx.query(`INSERT INTO membership(tenant_id, user_id, role) VALUES ($1, $2, 'OWNER')`, [tenantId, userId])
-    await tx.query(`INSERT INTO site(id, tenant_id, default_locale, locales) VALUES ($1, $2, 'en', ARRAY['en', 'zh-CN'])`, [siteId, tenantId])
+    await tx.query(`INSERT INTO site(id, tenant_id, default_locale, locales) VALUES ($1, $2, $3, ARRAY['en', 'zh-CN'])`, [siteId, tenantId, defaultLocale])
   })
   const { pageId } = await createHomeDraft(db, session, siteId, 'zh-CN', home('中文首页'))
   return { session, siteId, pageId }
@@ -109,4 +114,55 @@ it('the site default language stays on /, and a site published from the Chinese 
   // publishing the Chinese version afterwards leaves / in English
   expect(await publishReleaseAction(home('中文首页'), 'zh-CN')).toMatchObject({ ok: true })
   expect(await liveHome(siteId)).toEqual({ en: 'English home', 'zh-CN': '中文首页' })
+}, 120_000)
+
+it('a Chinese-default site publishes its Chinese home page on /', async () => {
+  const { session, siteId } = await merchant('content-zh', 'zh-CN')
+  expect(await triggerExplicitSitePublish(db, session, 'en')).toMatchObject({ ok: true })
+  expect(await liveHome(siteId)).toEqual({ 'zh-CN': '中文首页' })
+  expect(await loadContentLanguage(db, session)).toMatchObject({ defaultLocale: 'zh-CN', defaultLive: true })
+}, 120_000)
+
+it('Create quote: filled from the inquiry, stored with it, refused to a viewer and to another tenant', async () => {
+  const { session, siteId } = await merchant('quote-owner')
+  const inquiryId = randomUUID()
+  const viewer = { tenantId: session.tenantId, userId: randomUUID() }
+  await fixture.admin.transaction(async (tx) => {
+    await tx.query('SET LOCAL ROLE app_platform')
+    await tx.query(`INSERT INTO user_account(id, email, display_name) VALUES ($1, $2, 'Viewer')`, [viewer.userId, `${viewer.userId}@example.test`])
+    await tx.query(`INSERT INTO membership(tenant_id, user_id, role) VALUES ($1, $2, 'VIEWER')`, [viewer.tenantId, viewer.userId])
+    await tx.query(
+      `INSERT INTO inquiry(id, tenant_id, site_id, channel, message, buyer_name, buyer_company, buyer_email)
+       VALUES ($1, $2, $3, 'WEB_FORM', 'Please quote 500 lamps', 'Test Buyer', 'Example GmbH', 'buyer@example.test')`,
+      [inquiryId, session.tenantId, siteId],
+    )
+    await tx.query(`INSERT INTO inquiry_item(tenant_id, inquiry_id, product_name, quantity, unit) VALUES ($1, $2, 'High bay 150W', 500, 'pcs')`, [
+      session.tenantId,
+      inquiryId,
+    ])
+  })
+
+  const href = await readQuoteFromInquiryHref(db, session, inquiryId)
+  expect(Object.fromEntries(new URL(href ?? '', 'http://admin.test').searchParams)).toEqual({
+    fromInquiry: inquiryId,
+    new: '1',
+    buyer: 'Test Buyer',
+    company: 'Example GmbH',
+    line: 'High bay 150W',
+    qty: '500',
+  })
+  expect(await readQuoteFromInquiryHref(db, viewer, inquiryId)).toBeNull()
+
+  const input = createQuoteDraftSchema.parse({ inquiryId, currency: 'USD', lines: [{ description: 'High bay 150W', quantity: '500', unit: 'pcs' }] })
+  await expect(createMerchantQuoteDraft(db, viewer, input)).rejects.toMatchObject({ code: 'forbidden' })
+  const quote = await createMerchantQuoteDraft(db, session, input)
+  const stored = await fixture.admin.transaction(async (tx) => {
+    await tx.query('SET LOCAL ROLE app_platform')
+    return (await tx.query('SELECT tenant_id, inquiry_id FROM quote WHERE id = $1', [quote.id])).rows[0]
+  })
+  expect(stored).toEqual({ tenant_id: session.tenantId, inquiry_id: inquiryId })
+
+  const other = await merchant('quote-other')
+  await expect(readQuoteFromInquiryHref(db, other.session, inquiryId)).rejects.toMatchObject({ code: 'not_found' })
+  await expect(createMerchantQuoteDraft(db, other.session, input)).rejects.toMatchObject({ code: 'not_found' })
 }, 120_000)

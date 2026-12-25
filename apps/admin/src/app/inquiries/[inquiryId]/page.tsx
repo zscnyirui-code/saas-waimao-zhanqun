@@ -1,21 +1,39 @@
 import { randomUUID } from 'node:crypto'
+import Link from 'next/link'
 import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { InquiryCollaboration } from '@/components/inquiry-collaboration/panel'
 import en from '@/components/mobile/mobile-inquiries-messages.en.json'
 import zhCN from '@/components/mobile/mobile-inquiries-messages.zh-CN.json'
 import { MobileInquiryDetail } from '@/components/mobile/mobile-inquiry-detail'
+import { isValidUuid } from '@/server/api-http'
+import { getDb } from '@/server/db'
+import { readQuoteFromInquiryHref } from '@/server/quote-from-inquiry'
 import { requireSession } from '@/server/session'
 
 export const dynamic = 'force-dynamic'
 
 export default async function InquiryDetailPage({ params }: { params: Promise<{ inquiryId: string }> }) {
-  await requireSession()
+  const session = await requireSession()
   const [locale, { inquiryId }] = await Promise.all([getLocale(), params])
   const title = (locale === 'en' ? en : zhCN).detail.pageTitle
 
+  // A missing or forbidden inquiry has no link; the detail below says why
+  const quoteHref = isValidUuid(inquiryId) ? await readQuoteFromInquiryHref(await getDb(), session, inquiryId).catch(() => null) : null
+
   return (
     <AppShell current="/inquiries" title={title}>
+      {quoteHref ? (
+        <div className="mx-auto mb-3 flex max-w-[1128px] justify-end">
+          <Link
+            href={quoteHref}
+            data-inquiry-create-quote=""
+            className="ui-interactive inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand"
+          >
+            {locale === 'en' ? 'Create quote' : '创建报价'}
+          </Link>
+        </div>
+      ) : null}
       <MobileInquiryDetail key={randomUUID()} inquiryId={inquiryId} locale={locale} />
       <InquiryCollaboration key={inquiryId} inquiryId={inquiryId} locale={locale} />
     </AppShell>
