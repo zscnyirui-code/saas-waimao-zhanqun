@@ -141,6 +141,7 @@
     },
     "notAvailable": "Not available yet",
     "walletNeeded": "Open your wallet first",
+    "budgetsHidden": "Your role cannot see wallet budgets",
     "routeNames": {
       "balanced": "Platform standard preset",
       "quality": "Platform high quality preset",
