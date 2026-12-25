@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "FIX-CHANCE-FAILING-LOCKED-TESTS",
+      "title": "Replace three chance-failing locked tests with stronger versions (owner exception)",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "J2",
+      "deps": [],
+      "accept": "Equal or stronger assertions, fail on the old broken behaviour"
+    },
+    {
+      "op": "task_note",
+      "id": "FIX-CHANCE-FAILING-LOCKED-TESTS",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "FIX-CHANCE-FAILING-LOCKED-TESTS",
+      "title": "Replace three chance-failing locked tests with stronger versions (owner exception)",
+      "summary": "Three locked tests no longer depend on random ids or timers"
+    }
+  ]
+}
