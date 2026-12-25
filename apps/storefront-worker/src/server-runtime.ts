@@ -433,6 +433,7 @@ export async function startStorefrontServer(opts?: StartStorefrontServerOptions)
   const worker = createStorefrontWorker({
     runtime,
     pgEdge,
+    platformSiteRootDomain,
     adminControlPlaneDomain,
     webhookApiDomain,
     maxJsonBodyBytes: maxBodyBytes,
