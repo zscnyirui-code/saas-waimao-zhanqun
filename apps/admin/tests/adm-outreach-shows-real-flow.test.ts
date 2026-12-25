@@ -262,15 +262,18 @@ describe('F7-03: Send Next Capped Batch', () => {
     return (await sql('SELECT sent_count FROM outreach_sequence WHERE id = $1::uuid', [sequenceId]))[0]?.sent_count
   }
 
-  /** Makes everything recorded so far one day old. The log is append-only, so the table owner lifts that for this one step. */
-  async function nextDay(session: Session): Promise<void> {
+  /** Makes everything recorded so far older by some hours. The log is append-only, so the table owner lifts that for this one step. */
+  async function passHours(session: Session, hours: number): Promise<void> {
     await tdb.admin.transaction(async (tx) => {
       for (const table of ['audit_log', 'outreach_sequence']) {
         await tx.query(`ALTER TABLE ${table} DISABLE TRIGGER USER`)
         await tx.query(`ALTER TABLE ${table} NO FORCE ROW LEVEL SECURITY`)
       }
-      await tx.query("UPDATE audit_log SET created_at = created_at - interval '1 day' WHERE tenant_id = $1::uuid", [session.tenantId])
-      await tx.query("UPDATE outreach_sequence SET last_dispatched_at = last_dispatched_at - interval '1 day' WHERE tenant_id = $1::uuid", [session.tenantId])
+      await tx.query('UPDATE audit_log SET created_at = created_at - make_interval(hours => $2::int) WHERE tenant_id = $1::uuid', [session.tenantId, hours])
+      await tx.query('UPDATE outreach_sequence SET last_dispatched_at = last_dispatched_at - make_interval(hours => $2::int) WHERE tenant_id = $1::uuid', [
+        session.tenantId,
+        hours,
+      ])
       for (const table of ['audit_log', 'outreach_sequence']) {
         await tx.query(`ALTER TABLE ${table} FORCE ROW LEVEL SECURITY`)
         await tx.query(`ALTER TABLE ${table} ENABLE TRIGGER USER`)
@@ -288,14 +291,14 @@ describe('F7-03: Send Next Capped Batch', () => {
     for (let press = 2; press <= 3; press++) {
       const again = await click(session, sequenceId)
       expect(mailed).toHaveLength(2)
-      expect(again.status).toBe(409)
-      expect(again.body.code).toBe('outreach_daily_cap_reached')
+      expect(again.status).toBe(429)
+      expect(again.body).toMatchObject({ code: 'daily_send_cap_reached', pendingCount: 1 })
     }
     expect(new Set(mailed).size).toBe(2)
     expect(await sentCount(sequenceId)).toBe(2)
   })
 
-  it('says the cap is reached, mails only the third person the next day, then says everyone has the mail', async () => {
+  it('says the cap is reached, mails only the third person after 24 hours, then says everyone has the mail', async () => {
     const { session, sequenceId } = await readySequence('outreach-days')
     await clickOnPage(session, sequenceId)
     const firstDay = [...mailed]
@@ -304,10 +307,18 @@ describe('F7-03: Send Next Capped Batch', () => {
     const capped = banners(await clickOnPage(session, sequenceId))
     expect(mailed).toEqual(firstDay)
     expect(capped).toMatch(/daily (send )?(cap|limit)/i)
-    expect(capped).toMatch(/tomorrow/i)
+    expect(capped).toMatch(/after 24 hours/i)
     expect(capped).not.toMatch(/compliance gate/i)
 
-    await nextDay(session)
+    // The cap covers any 24 hours, not a calendar day: 23 hours later nobody else may be mailed yet.
+    await passHours(session, 23)
+    const early = await click(session, sequenceId)
+    expect(early.status).toBe(429)
+    expect(early.body.code).toBe('daily_send_cap_reached')
+    expect(mailed).toEqual(firstDay)
+    expect(await sentCount(sequenceId)).toBe(2)
+
+    await passHours(session, 1)
     await clickOnPage(session, sequenceId)
     expect([...mailed].sort()).toEqual([ANNA, BEN, CARL])
 
@@ -316,8 +327,9 @@ describe('F7-03: Send Next Capped Batch', () => {
     expect(done).toMatch(/already (received|been sent|got)/i)
     expect(done).not.toMatch(/compliance gate/i)
     const refusal = await click(session, sequenceId)
-    expect(refusal.status).toBe(409)
-    expect(refusal.body.code).toBe('outreach_all_recipients_mailed')
+    expect(refusal.status).toBe(422)
+    expect(refusal.body.code).toBe('all_recipients_already_sent')
+    expect(mailed).toHaveLength(3)
     expect(await sentCount(sequenceId)).toBe(3)
 
     const log = await sql('SELECT metadata::text AS metadata FROM audit_log WHERE tenant_id = $1::uuid', [session.tenantId])
