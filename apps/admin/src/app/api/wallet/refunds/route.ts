@@ -4,6 +4,7 @@ import { AppError, money, toMajorString } from '@platform/core'
 import { z } from 'zod'
 import { jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
+import { refusedStepUp } from '@/server/step-up-if-enrolled'
 import {
   canWriteWalletFinance,
   microsPerMinorUnit,
@@ -99,6 +100,8 @@ export async function POST(request: Request): Promise<Response> {
   try {
     const gated = await requireJsonMutationSession(request)
     if (gated instanceof Response) return gated
+    const refusal = await refusedStepUp(await getDb(), gated.session, { stepUpCode: request.headers.get('x-step-up-code') })
+    if (refusal) return refusal
 
     const parsed = refundRequestBodySchema.safeParse(gated.body)
     if (!parsed.success) return jsonFailure('invalid_input')

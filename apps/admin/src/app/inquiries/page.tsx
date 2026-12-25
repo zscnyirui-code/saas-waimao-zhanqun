@@ -18,6 +18,7 @@ import zhCN from './escalation/zh-CN.json'
 import { FollowUpPanel } from './follow-up-panel'
 import { readMessageAction } from './message-action'
 import { ReplyTemplates } from './reply-templates'
+import { WhatsappClicks } from './whatsapp-clicks'
 
 export const dynamic = 'force-dynamic'
 
@@ -63,6 +64,7 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
       </div>
 
       <ReplyTemplates key={randomUUID()} />
+      <WhatsappClicks key={randomUUID()} locale={locale} />
     </AppShell>
   )
 }
