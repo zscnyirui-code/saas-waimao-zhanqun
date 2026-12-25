@@ -5,11 +5,13 @@
 //   - 保存受控双语回复草稿（严禁自动代填价格/交期/认证承诺，保留 pending_fields）；
 //   - 人工批准发送：存在 pending_fields 时以 409 拒绝；全部填清后按列授权写入 outbound_message（默认 QUEUED），
 //     由数据库触发器同步标记 reply_draft 为 SENT（PLATFORM），并如实返回 SANDBOX_QUEUE（未接外部真实发信通道）。
+
 import { AppError, type Role } from '@platform/core'
 import { deriveInquiryInsight, type InquiryInsight } from '@platform/crm-inquiries/inquiry-insight'
 import type { Db } from '@platform/db'
 import { extractUnboundContactFormQuantity, type OwnInquiryFormQuantity } from '@platform/db-repositories/own-inquiry-message'
 import { z } from 'zod'
+import { likeTerm } from '@/components/list-cap'
 import { isValidUuid } from '@/server/api-http'
 import { type MerchantInquiryNoteSummary, readInquiryNotesInTx } from '@/server/merchant-inquiry-patch-events'
 import { dispatchQueuedReply, replySenderInTx } from '@/server/reply-dispatch'
@@ -181,10 +183,42 @@ function insightOf(row: InsightRow, ctx: { readonly targetMarkets: readonly stri
   return { ...insight, companyWebsite: null, reasons: insight.reasons.map((r) => (r.code === 'business_email' ? { code: r.code } : r)) }
 }
 
-export async function listMerchantInboxInquiries(db: Db, session: AdminSession): Promise<{ readonly items: readonly MerchantInquiryListItem[] }> {
+export const INQUIRY_LIST_CAP = 500
+
+/** The inbox tabs, applied in the database when the list holds only the newest inquiries */
+export const INQUIRY_GROUPS = {
+  new: ['NEW'],
+  quoted: ['QUOTED'],
+  negotiating: ['NEGOTIATING'],
+  won: ['WON'],
+  spam: ['SPAM'],
+  /** Everything the desktop calls processing: not one of the five above */
+  processing: ['IN_PROGRESS', 'LOST'],
+  /** The phone's "in progress" tab */
+  open: ['IN_PROGRESS', 'QUOTED', 'NEGOTIATING'],
+} as const
+
+/** `$2` is the search term (null for all), `$3` whether contact details are hidden from this role */
+const INQUIRY_MATCHES = `($2::text IS NULL OR buyer_name ILIKE $2 OR buyer_company ILIKE $2 OR subject ILIKE $2 OR message ILIKE $2
+  OR (NOT $3::boolean AND buyer_email ILIKE $2))`
+
+export interface InquiryInboxTotals {
+  readonly total: number
+  readonly statusCounts: Readonly<Record<'NEW' | 'QUOTED' | 'NEGOTIATING' | 'WON' | 'SPAM', number>>
+}
+
+/** The newest inquiries first; `search` looks through all of them. The counts cover every match, not only the listed ones. */
+export async function listMerchantInboxInquiries(
+  db: Db,
+  session: AdminSession,
+  search?: string,
+  group?: string,
+): Promise<{ readonly items: readonly MerchantInquiryListItem[] } & InquiryInboxTotals> {
   return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const ctx = await resolveInquiryViewerContext(tx)
 
+    const matching = [likeTerm(search), ctx.piiRedacted]
+    const groupStatuses = group && Object.hasOwn(INQUIRY_GROUPS, group) ? [...INQUIRY_GROUPS[group as keyof typeof INQUIRY_GROUPS]] : null
     const rowsRes = await tx.query<
       {
         id: string
@@ -223,12 +257,31 @@ export async function listMerchantInboxInquiries(db: Db, session: AdminSession):
         WHERE tenant_id = app_tenant_id()
           AND is_test = false
           AND ($1::boolean = false OR assignee_id = app_user_id())
+          AND ${INQUIRY_MATCHES}
+          AND ($4::text[] IS NULL OR status = ANY($4))
         ORDER BY received_at DESC, id DESC
-        LIMIT 100`,
-      [ctx.ownOnly],
+        LIMIT $5`,
+      [ctx.ownOnly, ...matching, groupStatuses, INQUIRY_LIST_CAP],
     )
 
+    // Counted apart from the listed rows, so the figures cover every match
+    const countRes = await tx.query<{ total: number; NEW: number; QUOTED: number; NEGOTIATING: number; WON: number; SPAM: number }>(
+      `SELECT count(*)::int AS total,
+              (count(*) FILTER (WHERE status = 'NEW'))::int AS "NEW",
+              (count(*) FILTER (WHERE status = 'QUOTED'))::int AS "QUOTED",
+              (count(*) FILTER (WHERE status = 'NEGOTIATING'))::int AS "NEGOTIATING",
+              (count(*) FILTER (WHERE status = 'WON'))::int AS "WON",
+              (count(*) FILTER (WHERE status = 'SPAM'))::int AS "SPAM"
+         FROM inquiry
+        WHERE tenant_id = app_tenant_id() AND is_test = false AND ($1::boolean = false OR assignee_id = app_user_id())
+          AND ${INQUIRY_MATCHES}`,
+      [ctx.ownOnly, ...matching],
+    )
+    const { total = 0, ...statusCounts } = countRes.rows[0] ?? {}
+
     return {
+      total,
+      statusCounts: statusCounts as InquiryInboxTotals['statusCounts'],
       items: rowsRes.rows.map((r) => ({
         id: r.id,
         buyerName: r.buyer_name,

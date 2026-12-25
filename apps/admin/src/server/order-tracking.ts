@@ -3,6 +3,7 @@
 import { AppError } from '@platform/core'
 import type { Db, Queryable } from '@platform/db'
 import { z } from 'zod'
+import { likeTerm } from '@/components/list-cap'
 import { isValidUuid } from '@/server/api-http'
 import type { AdminSession } from '@/server/session'
 
@@ -49,7 +50,10 @@ const outstanding = (totalMinor: string, paidMinor: string) => {
   return rest > 0n ? rest.toString() : '0'
 }
 
-export async function listOrders(db: Db, session: AdminSession): Promise<{ orders: OrderRow[]; canWrite: boolean }> {
+export const ORDER_LIST_CAP = 1000
+
+/** The newest orders first; `search` looks through all of them by quote number or buyer */
+export async function listOrders(db: Db, session: AdminSession, search?: string): Promise<{ orders: OrderRow[]; canWrite: boolean; total: number }> {
   return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
     await requirePermission(tx, 'read')
     const write = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'quote.create', 'write') AS allowed`)
@@ -64,8 +68,9 @@ export async function listOrders(db: Db, session: AdminSession): Promise<{ order
       paid_minor: string
       carrier: string | null
       tracking_number: string | null
+      total: number
     }>(
-      `SELECT o.id AS order_id, q.id AS quote_id, q.number,
+      `SELECT count(*) OVER ()::int AS total, o.id AS order_id, q.id AS quote_id, q.number,
               coalesce(nullif(concat_ws(' · ', coalesce(co.name, i.buyer_company), coalesce(c.name, i.buyer_name)), ''), c.email, i.buyer_email) AS customer,
               coalesce(o.status, 'ACCEPTED') AS status, q.currency, q.total_minor::text AS total_minor,
               ${PAID}::text AS paid_minor, o.carrier, o.tracking_number
@@ -75,11 +80,15 @@ export async function listOrders(db: Db, session: AdminSession): Promise<{ order
          LEFT JOIN contact c ON c.tenant_id = q.tenant_id AND c.id = q.contact_id
          LEFT JOIN company co ON co.tenant_id = c.tenant_id AND co.id = c.company_id
         WHERE q.tenant_id = app_tenant_id() AND (q.status = 'ACCEPTED' OR o.id IS NOT NULL)
+          AND ($1::text IS NULL OR q.number ILIKE $1 OR co.name ILIKE $1 OR c.name ILIKE $1 OR c.email ILIKE $1
+               OR i.buyer_company ILIKE $1 OR i.buyer_name ILIKE $1 OR o.tracking_number ILIKE $1)
         ORDER BY coalesce(o.updated_at, q.updated_at) DESC
-        LIMIT 100`,
+        LIMIT $2`,
+      [likeTerm(search), ORDER_LIST_CAP],
     )
     return {
       canWrite: Boolean(write.rows[0]?.allowed),
+      total: res.rows[0]?.total ?? 0,
       orders: res.rows.map((r) => ({
         orderId: r.order_id,
         quoteId: r.quote_id,

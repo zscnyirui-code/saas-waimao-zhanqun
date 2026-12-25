@@ -11,6 +11,7 @@ import { type MouseEvent, useEffect, useMemo, useRef, useState } from 'react'
 import type { readAssignedAction } from '@/app/inquiries/assigned-action'
 import type { readMessageAction } from '@/app/inquiries/message-action'
 import { Icon } from '@/components/icons'
+import { InboxSearch, type InboxTotals, inboxUrl } from '@/components/inbox-search'
 import { InquiryInsightPanel } from '@/components/inquiry-insight/inquiry-insight-panel'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
@@ -129,6 +130,11 @@ function mapDbStatusToFilter(dbStatus: string): ConcreteInquiryStatus {
   if (dbStatus === 'WON') return 'won'
   if (dbStatus === 'SPAM') return 'spam'
   return 'processing'
+}
+
+function inboxCounts({ total, statusCounts }: InboxTotals): Record<InquiryStatusFilter, number> {
+  const { NEW, QUOTED, NEGOTIATING, WON, SPAM } = statusCounts
+  return { all: total, new: NEW, processing: total - NEW - QUOTED - NEGOTIATING - WON - SPAM, quoted: QUOTED, negotiating: NEGOTIATING, won: WON, spam: SPAM }
 }
 
 function toDesktopRow(item: LiveInquiryListItem, locale: string): DesktopInquiryRow {
@@ -292,6 +298,8 @@ export function SalesInquiriesDesktop({
   const [liveItems, setLiveItems] = useState<readonly DesktopInquiryRow[] | null>(null)
   const [statusOverrides, setStatusOverrides] = useState<Record<string, FollowupOverride>>({})
   const baseItems = liveItems ?? items
+  const [inboxTotals, setInboxTotals] = useState<InboxTotals | null>(null)
+  const [inboxQuery, setInboxQuery] = useState('')
 
   useEffect(() => {
     if (!items) {
@@ -348,6 +356,8 @@ export function SalesInquiriesDesktop({
 
   const counts = useMemo(() => {
     if (!effectiveItems) return null
+    // When the list holds only the newest inquiries, the figures come from the database
+    if (inboxTotals && inboxTotals.total > effectiveItems.length) return inboxCounts(inboxTotals)
     const map: Record<InquiryStatusFilter, number> = {
       all: effectiveItems.length,
       new: 0,
@@ -361,7 +371,7 @@ export function SalesInquiriesDesktop({
       map[item.status] += 1
     }
     return map
-  }, [effectiveItems])
+  }, [effectiveItems, inboxTotals])
 
   const filtered = useMemo(() => filterInquiryRows(effectiveItems ?? [], statusFilter, mineOnly), [effectiveItems, statusFilter, mineOnly])
   const selected = assigned.view
@@ -374,13 +384,21 @@ export function SalesInquiriesDesktop({
     setQuoteHandoff(null)
   }
 
-  async function handleLoadInbox() {
+  // When the list holds only the newest inquiries, a tab is filtered in the database, so it reaches older ones too
+  function handleStatusFilter(next: InquiryStatusFilter) {
+    setStatusFilter(next)
+    if (liveItems && inboxTotals && inboxTotals.total > liveItems.length) void handleLoadInbox(inboxQuery, next === 'all' ? '' : next)
+  }
+
+  async function handleLoadInbox(query = inboxQuery, status = '') {
     if (!liveEnabled || studioBusy) return
     setStudioBusy(true)
     try {
-      const res = await fetch('/api/merchant/inquiries', { method: 'GET', mode: 'same-origin', cache: 'no-store' })
+      const res = await fetch(inboxUrl(query, status), { method: 'GET', mode: 'same-origin', cache: 'no-store' })
       if (!res.ok) return
-      const data = (await res.json()) as { items: LiveInquiryListItem[] }
+      const data = (await res.json()) as { items: LiveInquiryListItem[] } & Partial<InboxTotals>
+      setInboxQuery(query)
+      setInboxTotals(data.statusCounts && data.total !== undefined ? { total: data.total, statusCounts: data.statusCounts } : null)
       const mapped = data.items.map((row) => toDesktopRow(row, locale))
       setStatusOverrides({})
       setLiveItems(mapped)
@@ -721,7 +739,10 @@ export function SalesInquiriesDesktop({
               variant="outline"
               data-action="load-inquiry-inbox"
               disabled={studioBusy || !!assigned.view}
-              onClick={() => void handleLoadInbox()}
+              onClick={() => {
+                setStatusFilter('all')
+                void handleLoadInbox('')
+              }}
             >
               {lt.loadInbox}
             </Button>
@@ -747,7 +768,7 @@ export function SalesInquiriesDesktop({
           <SegmentedControl
             aria-label={t.filtersLabel}
             value={statusFilter}
-            onValueChange={(next) => setStatusFilter(next as InquiryStatusFilter)}
+            onValueChange={(next) => handleStatusFilter(next as InquiryStatusFilter)}
             className="max-w-full overflow-x-auto"
           >
             {STATUS_KEYS.map((key) => (
@@ -806,6 +827,19 @@ export function SalesInquiriesDesktop({
           </Button>
         </div>
       </div>
+
+      {liveItems && !assigned.view ? (
+        <InboxSearch
+          locale={locale}
+          shown={liveItems.length}
+          total={inboxTotals?.total ?? liveItems.length}
+          query={inboxQuery}
+          onSearch={(next) => {
+            setStatusFilter('all')
+            void handleLoadInbox(next)
+          }}
+        />
+      ) : null}
 
       {/* 三态渲染：Loading / Error / Empty-or-Data */}
       {assigned.view ? (

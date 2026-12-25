@@ -56,12 +56,13 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
       {customers?.truncated && (
         <p className="mb-3 text-sm text-ink-muted">
           {locale === 'en'
-            ? 'Showing the 500 most recently active customers. Search all of them under Contacts.'
-            : '仅显示最近有往来的 500 位客户，全部客户请到“联系人”中查找。'}
+            ? `Showing the ${customers.rows.length.toLocaleString('en-US')} most recently active of ${customers.total.toLocaleString('en-US')} customers. Search all of them under Contacts.`
+            : `仅显示最近有往来的 ${customers.rows.length} 位客户，共 ${customers.total} 位。全部客户请到“联系人”中查找。`}
         </p>
       )}
       <SalesCustomersDesktop
         items={customers?.rows}
+        stageTotals={customers?.stageTotals}
         locale={locale}
         initialState={parseDesktopViewState(params.state)}
         importHref="/customers/import"

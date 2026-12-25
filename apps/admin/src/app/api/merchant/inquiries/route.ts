@@ -14,7 +14,8 @@ export async function GET(request: Request): Promise<Response> {
       if (!hasConfiguredDatabaseUrl()) return jsonFailure('external_unavailable', 501)
       return jsonOk(await listQuarantine(await getDb(), session))
     }
-    const result = await listMerchantInboxInquiries(await getDb(), session)
+    const params = new URL(request.url).searchParams
+    const result = await listMerchantInboxInquiries(await getDb(), session, params.get('q') ?? undefined, params.get('status') ?? undefined)
     return jsonOk(result)
   } catch (error) {
     return mapRouteError(error)

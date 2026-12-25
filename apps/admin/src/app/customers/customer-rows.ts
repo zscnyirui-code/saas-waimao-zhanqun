@@ -3,7 +3,7 @@ import type { DesktopCustomerRow } from '@/components/desktop/sales-view-state'
 import { hasConfiguredDatabaseUrl } from '@/server/api-http'
 import { getDb } from '@/server/db'
 
-const LIMIT = 500
+const LIMIT = 1000
 
 /** Saved contacts as table rows. null without a database or customer access. */
 export async function loadCustomerRows(session: { tenantId: string; userId: string }) {
@@ -28,7 +28,8 @@ export async function loadCustomerRows(session: { tenantId: string; userId: stri
       source: c.source ?? '—',
       owner: c.owner ?? '—',
     }))
-    return { rows, truncated: list.total > rows.length }
+    const truncated = list.total > rows.length
+    return { rows, truncated, total: list.total, stageTotals: truncated ? { ...list.stageTotals, all: list.total } : undefined }
   } catch (error) {
     console.error('customers: list unavailable', error)
     return null
