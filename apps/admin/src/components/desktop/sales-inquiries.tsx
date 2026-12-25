@@ -22,6 +22,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { AssignedInquiries, useAssignedInquiries } from './assigned-inquiries'
 import { getInquiryNotificationCopy, INQUIRY_NOTIFICATION_STATES, type InquiryNotificationState } from './inquiries-notification-messages'
 import { type InquiryNotificationRecoveryData, InquiryNotificationRecoveryPanel } from './inquiries-notification-recovery'
+import { ManualInquiryForm } from './manual-inquiry-form'
 import { getSalesDesktopCopy } from './sales-messages'
 import { type DesktopInquiryRow, type DesktopViewState, filterInquiryRows, type InquiryStatusFilter } from './sales-view-state'
 
@@ -1296,14 +1297,28 @@ export function SalesInquiriesDesktop({
 
       {/* 导出 / 手动录入 / 接入来源 说明抽屉 */}
       <Sheet open={infoMode !== null} onOpenChange={(open) => !open && setInfoMode(null)}>
-        <SheetContent side="right" closeLabel={copy.common.close} onCloseAutoFocus={infoFocus.restoreFocus} className="max-w-md p-6">
+        <SheetContent side="right" closeLabel={copy.common.close} onCloseAutoFocus={infoFocus.restoreFocus} className="max-w-md overflow-y-auto p-6">
           {infoContent ? (
             <>
               <SheetHeader>
                 <SheetTitle className="type-h2 text-ink">{infoContent.title}</SheetTitle>
                 <SheetDescription className="type-body text-ink-muted">{infoContent.body}</SheetDescription>
               </SheetHeader>
+              {infoMode === 'manual' && liveEnabled ? (
+                <ManualInquiryForm
+                  locale={locale}
+                  onSaved={() => {
+                    setInfoMode(null)
+                    void handleLoadInbox()
+                  }}
+                />
+              ) : null}
               <div className="mt-2 flex flex-wrap justify-end gap-2">
+                {infoMode === 'sources' ? (
+                  <Button asChild>
+                    <Link href="/site">{t.panes.siteCta}</Link>
+                  </Button>
+                ) : null}
                 {infoMode === 'export' && liveEnabled ? (
                   <Button asChild>
                     <Link href="/dialogs/export-spam-product?scope=INQUIRIES_LEADS">{lt.openExport}</Link>
