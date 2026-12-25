@@ -27,7 +27,14 @@ const ID = '00000000-0000-4000-8000-000000000001'
 /** 渲染页面函数，返回元素树的文本；客户端组件的 props 也在里面。 */
 async function tree(load: () => Promise<{ default: unknown }>): Promise<string> {
   const Page = (await load()).default as (props: unknown) => Promise<unknown>
-  return JSON.stringify(await Page({ searchParams: Promise.resolve({}), params: Promise.resolve({}) }))
+  const seen = new WeakSet<object>()
+  // 文案表这类模块对象带自引用，只展开一次
+  return JSON.stringify(await Page({ searchParams: Promise.resolve({}), params: Promise.resolve({}) }), (_key, value) => {
+    if (typeof value !== 'object' || value === null) return value
+    if (seen.has(value)) return undefined
+    seen.add(value)
+    return value
+  })
 }
 const open = (html: string) => !html.includes('data-role-gate')
 const action = (html: string, name: string) => html.includes(`"value":"${name}"`)
