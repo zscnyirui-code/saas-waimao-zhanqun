@@ -56,3 +56,20 @@ describe('#83 payment request revision', () => {
     await act(async () => root.unmount())
   })
 })
+
+describe('#83 a payment request that is not there', () => {
+  it('says not found when both routes answer 404', async () => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+    vi.stubGlobal('fetch', async () => Response.json({ code: 'not_found' }, { status: 404 }))
+    const host = document.body.appendChild(document.createElement('div'))
+    const root = createRoot(host)
+    await act(async () => {
+      root.render(createElement(PaymentRequestDetailWorkbench, { requestId: LINK_A, locale: 'en', pollingEnabled: false }))
+    })
+    await act(async () => {})
+    expect(host.querySelector('[data-workbench-state]')?.getAttribute('data-workbench-state')).toBe('notFound')
+    expect(host.textContent).toContain('Payment request not found')
+    expect(host.textContent).not.toMatch(/unconnected|404/i)
+    await act(async () => root.unmount())
+  })
+})
