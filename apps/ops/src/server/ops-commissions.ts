@@ -74,6 +74,7 @@ async function readRows(tx: Tx, month: string, tenantIds: readonly string[] | nu
        FROM partner_agency_link l
        JOIN membership m ON m.id = l.membership_id AND m.status = 'ACTIVE'
        JOIN usage_charge c ON c.tenant_id = l.tenant_id AND c.occurred_at >= greatest($1::timestamptz, l.accepted_at) AND c.occurred_at < $2::timestamptz
+        AND c.task_key <> 'sandbox.test_charge'
       WHERE l.status = 'ACTIVE' AND l.id = ANY($3::uuid[])
       GROUP BY l.id, c.currency
       ORDER BY c.currency`,

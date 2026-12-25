@@ -112,6 +112,14 @@ function SignupWorkbenchInner({
   const [riskCategory, setRiskCategory] = useState<RiskRejectionCategory>('general_review')
   const [deviceLimitHours, setDeviceLimitHours] = useState(24)
 
+  // The website's /join page passes the company name in the URL fragment: fill it in once, then drop it from the address
+  useEffect(() => {
+    const company = new URLSearchParams(window.location.hash.slice(1)).get('company')
+    if (company === null) return
+    if (isValidWorkspaceName(company)) setWorkspaceName((current) => current || company.trim())
+    window.history.replaceState(null, '', window.location.pathname + window.location.search)
+  }, [])
+
   useEffect(() => {
     setEffectiveMailMode(mailTransportMode)
   }, [mailTransportMode])
@@ -140,6 +148,11 @@ function SignupWorkbenchInner({
     if (reason === 'double_hyphen') return copy.workspaceStep.slugDoubleHyphenError
     return copy.workspaceStep.slugFormatError
   }
+
+  const agreementsChangedText =
+    locale === 'en'
+      ? 'Legal document versions have updated. Please review and re-confirm the current versions before submitting.'
+      : '协议版本已更新，请重新核对并勾选当前生效版本后再提交。'
 
   const handleRequestEmailCode = async () => {
     if (effectiveMailMode === 'production_unconfigured' || sendInFlightRef.current || sendingCode || cooldownRemainingSec > 0) {
@@ -209,7 +222,15 @@ function SignupWorkbenchInner({
       setCodeExpiresInSec(outcome.expiresInSec)
       setCodeExpired(false)
       if (outcome.legalDocs) {
+        // a tick counts only for the version it was given for
+        const changed = new Set(
+          outcome.legalDocs.filter((doc) => legalLedger.find((shown) => shown.kind === doc.kind)?.version !== doc.version).map((doc) => doc.kind),
+        )
         setLegalLedger(outcome.legalDocs)
+        if (changed.size > 0) {
+          setAcceptedKinds((prev) => new Set([...prev].filter((kind) => !changed.has(kind))))
+          setAgreementsError(agreementsChangedText)
+        }
       }
     } catch {
       setTransientFailedAction('send_code')
@@ -386,11 +407,7 @@ function SignupWorkbenchInner({
           }
         }
         setAcceptedKinds(new Set())
-        setAgreementsError(
-          locale === 'en'
-            ? 'Legal document versions have updated. Please review and re-confirm the current versions before submitting.'
-            : '协议版本已更新，请重新核对并勾选当前生效版本后再提交。',
-        )
+        setAgreementsError(agreementsChangedText)
         firstCheckboxRef.current?.focus()
         return
       }

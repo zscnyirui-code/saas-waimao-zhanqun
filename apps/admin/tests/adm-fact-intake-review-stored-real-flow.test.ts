@@ -72,6 +72,13 @@ describe('#30 intake review is stored', () => {
     expect(list.find((c) => c.id === next.id)?.status).toBe('rejected')
     expect(await candidates('other')).toEqual([])
     await expect(rejectMerchantDraftFact(db, sessions.other as AdminSession, pending.id, 'not ours')).rejects.toMatchObject({ code: 'not_found' })
+    const turnedDown = await draft('factory_area_sqm', 5)
+    await expect(rejectMerchantDraftFact(db, sessions.sales as AdminSession, turnedDown.id, 'no right')).rejects.toMatchObject({ code: 'forbidden' })
+    await rejectMerchantDraftFact(db, owner(), turnedDown.id, 'measured wrongly')
+    // the reason survives a reload, for this workspace only
+    expect((await candidates('owner')).find((c) => c.id === turnedDown.id)).toMatchObject({ status: 'rejected', rejectionReason: 'measured wrongly' })
+    expect(await candidates('other')).toEqual([])
+    await expect(listMerchantFactsSnapshot(db, sessions.sales as AdminSession)).rejects.toMatchObject({ code: 'forbidden' })
 
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
     const fetchSpy = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ ok: true }))
