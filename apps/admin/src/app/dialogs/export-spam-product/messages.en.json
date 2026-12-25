@@ -239,7 +239,7 @@
       },
       "ARCHIVE": {
         "title": "Confirm Discontinued Archive (High-Impact Change)",
-        "description": "Archiving removes this SKU from your public catalog at the next site publish; existing quotes keep their lines. Review linked quotes and inquiries below.",
+        "description": "Archiving removes this SKU from your public catalog at the next site publish; existing quotes keep their lines, and archiving also stops new quote lines. Review linked quotes and inquiries below.",
         "confirmBtn": "Confirm Archive"
       },
       "DELETE": {
