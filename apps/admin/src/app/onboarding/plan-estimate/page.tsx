@@ -4,7 +4,10 @@ import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { LocalDemoNotice } from '@/components/local-demo-notice'
 import { Button } from '@/components/ui/button'
+import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
+import { readPublishedTextPrice, type TextPrice } from '@/server/onboarding-text-price'
+import { readSavedWizardTheme } from '@/server/onboarding-wizard'
 import { type AdminSession, requireSession } from '@/server/session'
 import en from './messages.en.json'
 import zhCN from './messages.zh-CN.json'
@@ -24,6 +27,23 @@ async function enforcePlanEstimateSession(): Promise<AdminSession> {
   }
 }
 
+async function publishedPrice(session: AdminSession): Promise<TextPrice | null> {
+  try {
+    return await readPublishedTextPrice(await getDb(), session)
+  } catch {
+    // no database: the card states that no price is available instead of showing an amount
+    return null
+  }
+}
+
+async function savedTheme(session: AdminSession): Promise<string | null> {
+  try {
+    return await readSavedWizardTheme(await getDb(), session)
+  } catch {
+    return null
+  }
+}
+
 export default async function OnboardingPlanEstimatePage(props?: { searchParams?: Promise<{ theme?: string }> }) {
   const session = await enforcePlanEstimateSession()
   const [rawLocale, unprovisionedDemo, resolvedSearch] = await Promise.all([
@@ -33,7 +53,8 @@ export default async function OnboardingPlanEstimatePage(props?: { searchParams?
   ])
   const uiLocale: 'zh-CN' | 'en' = rawLocale === 'en' ? 'en' : 'zh-CN'
   const copy = uiLocale === 'en' ? en : zhCN
-  const initialTheme = normalizeSelectedTheme(resolvedSearch?.theme)
+  const initialTheme = normalizeSelectedTheme(resolvedSearch?.theme ?? (unprovisionedDemo ? null : await savedTheme(session)))
+  const price = unprovisionedDemo ? null : await publishedPrice(session)
 
   return (
     <AppShell current="/onboarding" title={copy.pageTitle}>
@@ -52,7 +73,7 @@ export default async function OnboardingPlanEstimatePage(props?: { searchParams?
           <LocalDemoNotice locale={uiLocale} />
         </div>
       ) : (
-        <OnboardingPlanEstimateWorkbench key={uiLocale} locale={uiLocale} initialTheme={initialTheme} />
+        <OnboardingPlanEstimateWorkbench key={uiLocale} locale={uiLocale} initialTheme={initialTheme} price={price} />
       )}
     </AppShell>
   )

@@ -29,7 +29,15 @@
     "settings": "Settings",
     "help": "Help & support",
     "signOut": "Sign out",
-    "openFullMore": "Open full More page"
+    "openFullMore": "Open full More page",
+    "roles": {
+      "OWNER": "Owner",
+      "ADMIN": "Admin",
+      "EDITOR": "Editor",
+      "SALES": "Sales",
+      "FINANCE": "Finance",
+      "VIEWER": "Viewer"
+    }
   },
   "inquiries": {
     "title": "Inquiries",
@@ -104,6 +112,16 @@
     "emptyTitle": "No summary data yet",
     "emptyBody": "Verified metrics and the inquiry funnel will appear here once your site receives real traffic.",
     "emptyAction": "View traffic sources",
-    "errorMessage": "Could not load analytics. Check your connection and tap Reload."
+    "errorMessage": "Could not load analytics. Check your connection and tap Reload.",
+    "notMeasured": "Not measured",
+    "noReplies": "No replies yet",
+    "noQuotes": "No quotes sent",
+    "minutes": "{n} min",
+    "hours": "{n} h",
+    "funnelViews": "Page views",
+    "funnelInquiries": "Inquiries",
+    "funnelQuotes": "Quotes sent",
+    "viewsNote": "Page views include today. Visitors are counted once per day; longer periods add up the daily counts.",
+    "ownerOnly": "Only the workspace owner can see these numbers."
   }
 }

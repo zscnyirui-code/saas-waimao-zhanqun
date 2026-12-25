@@ -100,7 +100,9 @@ function SourceEntryCard({
                     ? `${scrubUuidText(fact.sourceFileName)}${
                         typeof fact.sourcePage === 'number' ? ` (${copy.comparison.sourcePageUnit.replace('{page}', String(fact.sourcePage))})` : ''
                       }`
-                    : resolveStatusLabel(fact.status, copy)}
+                    : fact.origin
+                      ? (copy.origin[fact.origin as keyof typeof copy.origin] ?? fact.origin)
+                      : resolveStatusLabel(fact.status, copy)}
                 </dd>
               </div>
             </dl>
@@ -272,7 +274,7 @@ export function SourceComparisonPanel({
             type="button"
             variant="outline"
             data-adjudicate-action="reject"
-            disabled={submitting || !group.sourceA}
+            disabled={submitting || !group.sourceA || Boolean(group.sourceA.origin && group.sourceA.status.toUpperCase() !== 'DRAFT')}
             onClick={onRequestReject}
             className="min-h-11"
           >

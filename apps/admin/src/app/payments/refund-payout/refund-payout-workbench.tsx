@@ -801,6 +801,13 @@ export function PaymentRefundPayoutWorkbench({
                   </div>
 
                   <div className="flex shrink-0 flex-wrap items-center gap-2">
+                    {item.settlementMethod === 'BANK_TRANSFER' && item.refundableMinor > 0n ? (
+                      <Button asChild variant="outline" className="min-h-11">
+                        <Link href={`/quotes/payments/${item.rawId}`} data-action="record-bank-return">
+                          {copy.payments.recordBankReturn}
+                        </Link>
+                      </Button>
+                    ) : null}
                     <Button
                       type="button"
                       variant={canOnlineRefund ? 'default' : 'outline'}
@@ -923,6 +930,11 @@ export function PaymentRefundPayoutWorkbench({
             <p className="type-body text-ink-muted">
               {snapshot.accountChangeOffered ? copy.payoutAccounts.sectionSubtitle : copy.payoutAccounts.readOnlySubtitle}
             </p>
+            {snapshot.accountChangeOffered ? null : (
+              <Link href="/settings/payments#payout-account" className="type-body inline-flex min-h-11 items-center text-ink underline">
+                {copy.payoutAccounts.manageLink}
+              </Link>
+            )}
           </div>
           {snapshot.payoutRequestOffered ? (
             <Button type="button" data-action="open-create-payout-request-dialog" onClick={() => openCreatePayoutRequestDialog()} className="min-h-11 shrink-0">

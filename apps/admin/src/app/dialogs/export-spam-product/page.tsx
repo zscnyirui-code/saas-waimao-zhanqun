@@ -13,7 +13,7 @@ import zhMessages from './messages.zh-CN.json'
 
 export const dynamic = 'force-dynamic'
 
-export default async function ExportSpamProductDialogsPage() {
+export default async function ExportSpamProductDialogsPage({ searchParams }: { searchParams?: Promise<{ scope?: string }> } = {}) {
   const session = await requireSession()
   const [rawLocale, unprovisionedDemo] = await Promise.all([getLocale(), isUnprovisionedLocalDemoSession(session)])
   const locale: EnabledAdminLocale = rawLocale === 'en' ? 'en' : 'zh-CN'
@@ -52,7 +52,15 @@ export default async function ExportSpamProductDialogsPage() {
           </div>
         </header>
 
-        {unprovisionedDemo ? <LocalDemoNotice locale={locale} /> : <ExportSpamProductWorkbench key={scopeKey} locale={locale} />}
+        {unprovisionedDemo ? (
+          <LocalDemoNotice locale={locale} />
+        ) : (
+          <ExportSpamProductWorkbench
+            key={scopeKey}
+            locale={locale}
+            defaultScope={(await searchParams)?.scope === 'INQUIRIES_LEADS' ? 'INQUIRIES_LEADS' : undefined}
+          />
+        )}
       </div>
     </AppShell>
   )

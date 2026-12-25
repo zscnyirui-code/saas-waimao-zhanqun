@@ -44,8 +44,11 @@ export interface WalletGovernancePanelProps {
   readonly initialOverrunGrant?: SingleOverrunGrant | null
   readonly initialBatchEstimateCents?: number | null
   readonly initialSlipRecords?: readonly TransferSlipReceipt[]
-  readonly walletCurrency?: string
+  /** null：工作区还没有钱包，先由商户选结算币种 */
+  readonly walletCurrency?: string | null
   readonly liveApiEnabled?: boolean
+  /** 非 Owner/Admin/Finance：写接口会拒绝，按钮不开放 */
+  readonly readOnly?: boolean
   readonly beneficiaryAccount?: PlatformBeneficiaryAccount | null
   readonly onSubmitTransferSlip?: (receipt: TransferSlipReceipt) => void | Promise<void>
   readonly onSaveBudget?: (config: {
@@ -97,14 +100,30 @@ export function WalletGovernancePanel({
   initialOverrunGrant = null,
   initialBatchEstimateCents = null,
   initialSlipRecords = [],
-  walletCurrency = 'CNY',
+  walletCurrency: storedCurrency = 'CNY',
   liveApiEnabled = false,
+  readOnly = false,
   beneficiaryAccount = null,
   onSubmitTransferSlip,
   onSaveBudget,
   onAuthorizeOverrun,
 }: WalletGovernancePanelProps) {
-  const copy = locale === 'en' ? enMessages : zhMessages
+  const baseCopy = locale === 'en' ? enMessages : zhMessages
+  const [chosenCurrency, setChosenCurrency] = useState('')
+  const walletCurrency = storedCurrency ?? (chosenCurrency || null)
+  const writeBlocked = readOnly || walletCurrency === null
+  // 文案按人民币写；钱包是别的币种时换成该币种
+  const copy =
+    walletCurrency === 'CNY'
+      ? baseCopy
+      : (JSON.parse(
+          JSON.stringify(baseCopy).replace(/Chinese Yuan \(CNY\)|CNY Yuan|人民币（CNY）|人民币元/g, walletCurrency ?? baseCopy.currencyChoice.unset),
+        ) as typeof baseCopy)
+  const formatMoneyCents = (cents: number) => {
+    if (walletCurrency === null) return '—'
+    return isWalletCurrency(walletCurrency) && walletCurrency !== 'CNY' ? formatMinorAmount(cents, locale, walletCurrency) : formatCentsToCny(cents)
+  }
+  const plainAmount = (cents: number) => (walletCurrency === 'VND' ? String(cents) : formatCentsToPlainYuan(cents))
   const baseId = useId()
 
   // 当前可用余额：水单仅进入待核销队列，人工核销前绝不增加余额
@@ -130,7 +149,7 @@ export function WalletGovernancePanel({
     initialMonthlyCapCents !== null && initialMonthlyCapCents > 0 ? Math.trunc(initialMonthlyCapCents) : null,
   )
   const [monthlyCapInput, setMonthlyCapInput] = useState<string>(
-    initialMonthlyCapCents !== null && initialMonthlyCapCents > 0 ? formatCentsToPlainYuan(Math.trunc(initialMonthlyCapCents)) : '',
+    initialMonthlyCapCents !== null && initialMonthlyCapCents > 0 ? plainAmount(Math.trunc(initialMonthlyCapCents)) : '',
   )
   const [warning80Enabled, setWarning80Enabled] = useState(initialWarning80Enabled)
   const [freeze100Enabled, setFreeze100Enabled] = useState(initialFreeze100Enabled)
@@ -143,7 +162,7 @@ export function WalletGovernancePanel({
     initialBatchEstimateCents !== null && initialBatchEstimateCents > 0 ? Math.trunc(initialBatchEstimateCents) : 0,
   )
   const [batchEstimateInput, setBatchEstimateInput] = useState<string>(
-    initialBatchEstimateCents !== null && initialBatchEstimateCents > 0 ? formatCentsToPlainYuan(Math.trunc(initialBatchEstimateCents)) : '',
+    initialBatchEstimateCents !== null && initialBatchEstimateCents > 0 ? plainAmount(Math.trunc(initialBatchEstimateCents)) : '',
   )
   const [batchEstimateError, setBatchEstimateError] = useState<string | null>(null)
   const [activeOverrunGrant, setActiveOverrunGrant] = useState<SingleOverrunGrant | null>(initialOverrunGrant)
@@ -182,7 +201,7 @@ export function WalletGovernancePanel({
     if (submittingSlip) return
 
     const nextErrors: { amount?: string; payerName?: string; remittanceRef?: string; slipFile?: string } = {}
-    const parsedAmount = parseCnyYuanToCents(transferAmountYuan)
+    const parsedAmount = parseCnyYuanToCents(transferAmountYuan, walletCurrency)
     if (!parsedAmount.ok) {
       if (parsedAmount.code === 'EMPTY') nextErrors.amount = copy.transfer.errors.amountEmpty
       else if (parsedAmount.code === 'NON_POSITIVE') nextErrors.amount = copy.transfer.errors.amountNonPositive
@@ -231,7 +250,7 @@ export function WalletGovernancePanel({
           cache: 'no-store',
           headers: buildJsonMutationHeaders(),
           body: JSON.stringify({
-            currency: walletCurrency || 'CNY',
+            currency: walletCurrency,
             amountMinor: parsedAmount.cents,
             remittanceRef: refCheck.value,
             payerAccountName: payerAccountName.trim(),
@@ -276,7 +295,7 @@ export function WalletGovernancePanel({
     event.preventDefault()
     if (savingBudget) return
 
-    const parsedCap = parseCnyYuanToCents(monthlyCapInput)
+    const parsedCap = parseCnyYuanToCents(monthlyCapInput, walletCurrency)
     if (!parsedCap.ok) {
       setBudgetCapError(copy.budget.capError)
       setBudgetSavedNotice(null)
@@ -293,7 +312,7 @@ export function WalletGovernancePanel({
           cache: 'no-store',
           headers: buildJsonMutationHeaders(),
           body: JSON.stringify({
-            currency: walletCurrency || 'CNY',
+            currency: walletCurrency,
             monthlyCapMinor: parsedCap.cents,
             warning80Enabled,
             freeze100Enabled,
@@ -318,7 +337,7 @@ export function WalletGovernancePanel({
   }
 
   const handleEvaluateBatch = () => {
-    const parsed = parseCnyYuanToCents(batchEstimateInput)
+    const parsed = parseCnyYuanToCents(batchEstimateInput, walletCurrency)
     if (!parsed.ok) {
       setBatchEstimateError(copy.overrun.estimateError)
       return
@@ -339,7 +358,7 @@ export function WalletGovernancePanel({
     if (confirmingOverrun) return
 
     const nextErrors: { limit?: string; reason?: string } = {}
-    const parsedLimit = parseCnyYuanToCents(overrunLimitYuan)
+    const parsedLimit = parseCnyYuanToCents(overrunLimitYuan, walletCurrency)
     if (!parsedLimit.ok || parsedLimit.cents < batchGate.overrunNeededCents) {
       nextErrors.limit = copy.overrun.dialog.limitInvalidError
     }
@@ -370,7 +389,7 @@ export function WalletGovernancePanel({
           cache: 'no-store',
           headers: buildJsonMutationHeaders(),
           body: JSON.stringify({
-            currency: walletCurrency || 'CNY',
+            currency: walletCurrency,
             overrunLimitMinor: parsedLimit.cents,
             reason: overrunReason.trim(),
           }),
@@ -410,28 +429,54 @@ export function WalletGovernancePanel({
 
   return (
     <div className="min-w-0 space-y-6">
+      {readOnly ? (
+        <p role="status" className="type-body rounded-[var(--radius-card)] border border-line bg-surface-muted px-4 py-3 text-ink">
+          {copy.readOnlyNotice}
+        </p>
+      ) : null}
+      {storedCurrency === null && !readOnly ? (
+        <div className="space-y-1.5 rounded-[var(--radius-card)] border border-warn/30 bg-warn-soft px-4 py-3">
+          <label htmlFor={`${baseId}-currency`} className="type-body-strong block text-ink">
+            {copy.currencyChoice.label}
+          </label>
+          <select
+            id={`${baseId}-currency`}
+            name="settlementCurrency"
+            value={chosenCurrency}
+            onChange={(e) => setChosenCurrency(e.target.value)}
+            className="min-h-11 w-full max-w-xs rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
+          >
+            <option value="">{copy.currencyChoice.placeholder}</option>
+            {/* VND 没有辅币，本页金额按两位小数录入，不在这里开 */}
+            {['USD', 'MYR', 'SGD', 'CNY'].map((code) => (
+              <option key={code} value={code}>
+                {code}
+              </option>
+            ))}
+          </select>
+          <p className="type-caption text-ink-muted">{copy.currencyChoice.hint}</p>
+        </div>
+      ) : null}
       {/* 顶部核心资金与预算概览条 */}
       <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <li className="flex min-w-0 flex-col justify-between gap-1.5 rounded-[var(--radius-card)] border border-line bg-surface px-5 py-4 shadow-[var(--shadow-card)]">
           <span className="type-body text-ink-muted">{copy.summary.balanceLabel}</span>
           <p data-wallet-metric="balance" className="type-metric text-ink">
-            {isWalletCurrency(walletCurrency) && walletCurrency !== 'CNY'
-              ? formatMinorAmount(balanceCents, locale, walletCurrency)
-              : formatCentsToCny(balanceCents)}
+            {formatMoneyCents(balanceCents)}
           </p>
           <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{copy.summary.balanceHint}</p>
         </li>
         <li className="flex min-w-0 flex-col justify-between gap-1.5 rounded-[var(--radius-card)] border border-line bg-surface px-5 py-4 shadow-[var(--shadow-card)]">
           <span className="type-body text-ink-muted">{copy.summary.spentLabel}</span>
           <p data-wallet-metric="spent" className="type-metric text-ink">
-            {formatCentsToCny(spentThisMonthCents)}
+            {formatMoneyCents(spentThisMonthCents)}
           </p>
           <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{copy.summary.spentHint}</p>
         </li>
         <li className="flex min-w-0 flex-col justify-between gap-1.5 rounded-[var(--radius-card)] border border-line bg-surface px-5 py-4 shadow-[var(--shadow-card)]">
           <span className="type-body text-ink-muted">{copy.summary.budgetCapLabel}</span>
           <p data-wallet-metric="budget-cap" className="type-metric text-ink">
-            {savedMonthlyCapCents !== null ? formatCentsToCny(savedMonthlyCapCents) : copy.summary.budgetUnconfigured}
+            {savedMonthlyCapCents !== null ? formatMoneyCents(savedMonthlyCapCents) : copy.summary.budgetUnconfigured}
           </p>
           <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{copy.budget.statusLabels[budgetEval.status]}</p>
         </li>
@@ -610,7 +655,7 @@ export function WalletGovernancePanel({
             <Button
               type="submit"
               data-action="submit-transfer-slip"
-              disabled={submittingSlip}
+              disabled={writeBlocked || submittingSlip}
               aria-busy={submittingSlip ? 'true' : undefined}
               className="min-h-11 w-full sm:w-auto"
             >
@@ -654,7 +699,7 @@ export function WalletGovernancePanel({
                   value={
                     latestReceiptState.receipt.currency && latestReceiptState.receipt.currency !== 'CNY'
                       ? formatMinorAmount(latestReceiptState.receipt.amountCents, locale, latestReceiptState.receipt.currency)
-                      : formatCentsToCny(latestReceiptState.receipt.amountCents)
+                      : formatMoneyCents(latestReceiptState.receipt.amountCents)
                   }
                 />
                 <DataRow label={copy.transfer.receipt.payerLabel} value={latestReceiptState.receipt.payerAccountName || copy.transfer.receipt.notRecorded} />
@@ -707,9 +752,9 @@ export function WalletGovernancePanel({
               budgetEval.freezeThresholdCents !== null &&
               budgetEval.remainingCents !== null ? (
                 <div className="space-y-1.5 rounded-[var(--radius-control)] border border-line bg-surface p-3 text-ink">
-                  <DataRow label={copy.budget.warningThresholdLabel} value={formatCentsToCny(budgetEval.warningThresholdCents)} />
-                  <DataRow label={copy.budget.freezeThresholdLabel} value={formatCentsToCny(budgetEval.freezeThresholdCents)} />
-                  <DataRow label={copy.budget.remainingLabel} value={formatCentsToCny(budgetEval.remainingCents)} />
+                  <DataRow label={copy.budget.warningThresholdLabel} value={formatMoneyCents(budgetEval.warningThresholdCents)} />
+                  <DataRow label={copy.budget.freezeThresholdLabel} value={formatMoneyCents(budgetEval.freezeThresholdCents)} />
+                  <DataRow label={copy.budget.remainingLabel} value={formatMoneyCents(budgetEval.remainingCents)} />
                 </div>
               ) : null}
             </div>
@@ -759,7 +804,13 @@ export function WalletGovernancePanel({
               </div>
 
               <div className="flex flex-wrap items-center gap-3">
-                <Button type="submit" data-action="save-budget" disabled={savingBudget} aria-busy={savingBudget ? 'true' : undefined} className="min-h-11">
+                <Button
+                  type="submit"
+                  data-action="save-budget"
+                  disabled={writeBlocked || savingBudget}
+                  aria-busy={savingBudget ? 'true' : undefined}
+                  className="min-h-11"
+                >
                   {copy.budget.saveBtn}
                 </Button>
                 {budgetSavedNotice ? (
@@ -819,14 +870,21 @@ export function WalletGovernancePanel({
 
               {savedMonthlyCapCents !== null && batchEstimateCents > 0 ? (
                 <div className="space-y-1.5 rounded-[var(--radius-control)] border border-line bg-surface p-3">
-                  <DataRow label={copy.overrun.projectedSpendLabel} value={formatCentsToCny(batchGate.projectedTotalCents)} />
-                  <DataRow label={copy.overrun.overrunShortfallLabel} value={formatCentsToCny(batchGate.overrunNeededCents)} />
+                  <DataRow label={copy.overrun.projectedSpendLabel} value={formatMoneyCents(batchGate.projectedTotalCents)} />
+                  <DataRow label={copy.overrun.overrunShortfallLabel} value={formatMoneyCents(batchGate.overrunNeededCents)} />
                 </div>
               ) : null}
 
               {batchGate.gateStatus === 'blocked' ? (
                 <div>
-                  <Button ref={openOverrunBtnRef} type="button" data-action="open-overrun-dialog" onClick={handleOpenOverrunDialog} className="min-h-11">
+                  <Button
+                    ref={openOverrunBtnRef}
+                    type="button"
+                    data-action="open-overrun-dialog"
+                    disabled={writeBlocked}
+                    onClick={handleOpenOverrunDialog}
+                    className="min-h-11"
+                  >
                     {copy.overrun.openDialogBtn}
                   </Button>
                 </div>
@@ -837,7 +895,7 @@ export function WalletGovernancePanel({
                   <span className="inline-flex rounded-[var(--radius-pill)] bg-ok-soft px-2.5 py-0.5 type-caption font-medium text-ok">
                     {copy.overrun.activeGrantBadge}
                   </span>
-                  <DataRow label={copy.overrun.activeGrantLimitLabel} value={formatCentsToCny(activeOverrunGrant.overrunLimitCents)} />
+                  <DataRow label={copy.overrun.activeGrantLimitLabel} value={formatMoneyCents(activeOverrunGrant.overrunLimitCents)} />
                   <DataRow label={copy.overrun.activeGrantReasonLabel} value={activeOverrunGrant.reason} />
                   <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{copy.overrun.activeGrantScopeNote}</p>
                 </div>
@@ -997,9 +1055,9 @@ export function WalletGovernancePanel({
           <div className="space-y-2 rounded-[var(--radius-control)] border border-line bg-canvas p-3">
             <DataRow
               label={copy.overrun.dialog.currentCapLabel}
-              value={savedMonthlyCapCents !== null ? formatCentsToCny(savedMonthlyCapCents) : copy.summary.budgetUnconfigured}
+              value={savedMonthlyCapCents !== null ? formatMoneyCents(savedMonthlyCapCents) : copy.summary.budgetUnconfigured}
             />
-            <DataRow label={copy.overrun.dialog.shortfallLabel} value={formatCentsToCny(batchGate.overrunNeededCents)} />
+            <DataRow label={copy.overrun.dialog.shortfallLabel} value={formatMoneyCents(batchGate.overrunNeededCents)} />
           </div>
 
           <Input

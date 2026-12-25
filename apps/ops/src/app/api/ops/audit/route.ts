@@ -1,5 +1,6 @@
-import { mapOpsRouteError, opsJsonFailure, opsJsonOk, requireOpsApiStaff } from '@/server/ops-api-http'
-import { queryStaffAuditLogs } from '@/server/staff-actions'
+import type { StaffAuditFilterState } from '@/app/staff-audit/staff-audit-model'
+import { mapOpsRouteError, OPS_NO_STORE_HEADERS, opsJsonFailure, opsJsonOk, requireOpsApiStaff, requireOpsJsonMutation } from '@/server/ops-api-http'
+import { exportStaffAuditCsv, isStaffActionError, queryStaffAuditLogs, resolveQaAllowedTenantUuid } from '@/server/staff-actions'
 import { listOpsAuditLogsFromDb } from '../../../../../../../packages/db-repositories/src/ops-platform-wiring.ts'
 
 export const dynamic = 'force-dynamic'
@@ -10,8 +11,16 @@ export async function GET(request: Request): Promise<Response> {
     if (auth instanceof Response) return auth
 
     const url = new URL(request.url)
-    if (auth.qaTenantIds && (url.searchParams.get('view') !== 'staff' || !auth.qaTenantIds.includes(url.searchParams.get('tenantId')?.toLowerCase() ?? ''))) {
-      return opsJsonFailure('forbidden')
+    let resolvedQaTenantId: string | undefined
+    if (auth.qaTenantIds) {
+      if (url.searchParams.get('view') !== 'staff') {
+        return opsJsonFailure('forbidden')
+      }
+      const matchedQaTenant = resolveQaAllowedTenantUuid(url.searchParams.get('tenantId'), auth.qaTenantIds)
+      if (!matchedQaTenant) {
+        return opsJsonFailure('forbidden')
+      }
+      resolvedQaTenantId = matchedQaTenant
     }
     const limitParam = url.searchParams.get('limit')
     const limit = limitParam ? Number(limitParam) : undefined
@@ -24,7 +33,7 @@ export async function GET(request: Request): Promise<Response> {
         {
           staffId: auth.staff.staffId,
           operatorQuery: url.searchParams.get('operatorQuery') ?? undefined,
-          tenantId: url.searchParams.get('tenantId') ?? undefined,
+          tenantId: resolvedQaTenantId ?? url.searchParams.get('tenantId') ?? undefined,
           actionType: url.searchParams.get('actionType') ?? undefined,
           startTime: url.searchParams.get('startTime') ?? undefined,
           endTime: url.searchParams.get('endTime') ?? undefined,
@@ -50,6 +59,29 @@ export async function GET(request: Request): Promise<Response> {
 
     return opsJsonOk({ logs })
   } catch (error) {
+    return mapOpsRouteError(error)
+  }
+}
+
+/** Redacted CSV export; the export itself is recorded as a staff action before any row is returned */
+export async function POST(request: Request): Promise<Response> {
+  try {
+    const auth = await requireOpsJsonMutation(request, { reason: '运营台导出脱敏审计 CSV' })
+    if (auth instanceof Response) return auth
+    const { reason, idempotencyKey, filters } = auth.body
+    const exported = await exportStaffAuditCsv(
+      { db: auth.db, staffRole: auth.staff.staffRole },
+      {
+        staffId: auth.staff.staffId,
+        reason: typeof reason === 'string' ? reason : '',
+        idempotencyKey: typeof idempotencyKey === 'string' ? idempotencyKey : '',
+        filters: (filters ?? {}) as Partial<StaffAuditFilterState>,
+      },
+    )
+    const { csv, filename, rowCount, exportAuditEntry } = exported
+    return opsJsonOk({ csv, filename, rowCount, exportAuditEntry })
+  } catch (error) {
+    if (isStaffActionError(error)) return Response.json({ code: error.code }, { status: error.status, headers: OPS_NO_STORE_HEADERS })
     return mapOpsRouteError(error)
   }
 }

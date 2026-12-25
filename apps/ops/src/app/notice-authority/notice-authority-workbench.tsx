@@ -207,7 +207,8 @@ export function NoticeAuthorityWorkbench({
         }
         setSnapshot(parsed.snapshot)
         onSnapshotUpdate?.(parsed.snapshot)
-        setRuntimeState(isNoticeAuthoritySnapshotEmpty(parsed.snapshot) ? 'empty' : 'ready')
+        const hasActiveFilter = filtersToFetch.category !== 'ALL' || filtersToFetch.keyword.trim() !== ''
+        setRuntimeState(!hasActiveFilter && isNoticeAuthoritySnapshotEmpty(parsed.snapshot) ? 'empty' : 'ready')
       } catch {
         setRuntimeState('error')
       } finally {
@@ -691,7 +692,7 @@ export function NoticeAuthorityWorkbench({
         </div>
       ) : null}
 
-      {!canWrite && !firstLoadPending ? (
+      {!canRoleMutateNoticeAuthority(currentStaffRole) || (!canWrite && !firstLoadPending) ? (
         <section data-notice-readonly-banner="true" className="min-w-0 rounded-[var(--radius-card)] border border-line-strong bg-warn-soft px-5 py-4 text-warn">
           <h2 className="type-h3 font-semibold">{copy.states.readonlyBannerTitle}</h2>
           <p className="mt-1 text-xs [overflow-wrap:anywhere]">{copy.states.readonlyBannerBody}</p>

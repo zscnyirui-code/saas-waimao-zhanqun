@@ -123,10 +123,13 @@ describe('#97 members and audit', () => {
     await confirmMerchantTotpFactorInDb(db, { userId, code: code(), env: totpEnv() })
     vi.setSystemTime(Date.now() + 31_000)
     expect((await run(code() === '000000' ? '111111' : '000000')).status).toBe(401)
+    // the number the page previews is the number of rows the archive then holds
+    const previewed = (await load()).exportCounts?.['7d']
     const res = await run(code())
     expect(res.status).toBe(201)
     const made = (await res.json()) as { recordCount: number; downloadUrl: string }
     expect(made.recordCount).toBeGreaterThan(0)
+    expect(made.recordCount).toBe(previewed)
     expect(decodeURIComponent(made.downloadUrl)).toContain('member.removed')
     vi.useRealTimers()
   })

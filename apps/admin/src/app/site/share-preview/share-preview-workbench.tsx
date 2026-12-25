@@ -89,6 +89,7 @@ export function SharePreviewWorkbench({
   const [previewNote, setPreviewNote] = useState('')
   const [creatingLink, setCreatingLink] = useState(false)
   const [previewError, setPreviewError] = useState(false)
+  const [needsPublish, setNeedsPublish] = useState(false)
   const [previewStorageUnconnected, setPreviewStorageUnconnected] = useState(false)
 
   // 复制回执无障碍播报状态
@@ -196,6 +197,7 @@ export function SharePreviewWorkbench({
     creatingLinkRef.current = true
     setCreatingLink(true)
     setPreviewError(false)
+    setNeedsPublish(false)
 
     try {
       const trimmedNote = previewNote.trim()
@@ -216,6 +218,10 @@ export function SharePreviewWorkbench({
       }
       if (response.status === 404 || response.status === 501) {
         setPreviewStorageUnconnected(true)
+        return
+      }
+      if (response.status === 412) {
+        setNeedsPublish(true)
         return
       }
       if (!response.ok) {
@@ -590,6 +596,12 @@ export function SharePreviewWorkbench({
                 {copyAnnouncement}
               </p>
             </div>
+
+            {needsPublish && targetScope === 'published' ? (
+              <p role="alert" className="rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 type-caption [overflow-wrap:anywhere]">
+                {copy.previewPanel.needsPublishHint}
+              </p>
+            ) : null}
 
             {previewError ? (
               <div

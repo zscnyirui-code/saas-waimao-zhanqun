@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto'
-import { AppError, canAssignRole, type Role } from '@platform/core'
+import { AppError, can, canAssignRole, type Role } from '@platform/core'
 import type { Db, Tx } from '@platform/db'
 import { type AssignableInviteRole, DEFAULT_FREE_LIMIT_MEMBERS, issueMemberInviteInTx } from '@platform/db-repositories/member-invite'
 import {
@@ -231,6 +231,11 @@ async function fetchWorkspaceRowsInTx(
   }
 }
 
+/** A2-03/A2-09: pending invitations and other members' sign-in times are only for those who manage members. */
+function managesMembers(role: string): boolean {
+  return can({ role: role.toUpperCase() as Role }, 'member.manage')
+}
+
 export async function loadTeamRolesInviteSnapshotFromDb(db: Db, session: AdminSession): Promise<TeamWorkspaceSnapshotInput | null> {
   return db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const { seatLimit, memberRows, inviteRows } = await fetchWorkspaceRowsInTx(tx, session.tenantId)
@@ -238,7 +243,7 @@ export async function loadTeamRolesInviteSnapshotFromDb(db: Db, session: AdminSe
     if (!callerRow) return null
 
     const activeMembers = memberRows.filter((r) => r.status === 'ACTIVE')
-    const invitations: TeamInvitationInput[] = inviteRows
+    const invitations: TeamInvitationInput[] = (managesMembers(callerRow.role) ? inviteRows : [])
       .filter((inv) => !inv.is_expired)
       .map((inv) => ({
         id: inv.id,
@@ -278,13 +283,29 @@ export async function loadMemberOffboardSnapshotFromDb(db: Db, session: AdminSes
     const callerRow = memberRows.find((r) => r.user_id === session.userId && r.status === 'ACTIVE')
     if (!callerRow) return null
 
+    // The handoff is recorded in the audit log; the archived record is read back from there after a reload.
+    const handoffs = await tx.query<{ member_id: string; assignee_member_id: string | null; transferred: number | null }>(
+      `SELECT DISTINCT ON (target_id) target_id::text AS member_id, metadata->>'assigneeMemberId' AS assignee_member_id,
+              (metadata->>'transferredCount')::int AS transferred
+         FROM audit_log
+        WHERE tenant_id = $1::uuid AND action = 'member.offboarded' AND target_type = 'membership'
+        ORDER BY target_id, created_at DESC`,
+      [session.tenantId],
+    )
+    const handoffOf = new Map(handoffs.rows.map((h) => [h.member_id, h]))
+
     return {
       actorRole: normalizeOffboardRole(callerRow.role),
       actorMemberId: callerRow.member_id,
       workspaceId: session.tenantId,
       members: memberRows.map((r) => {
         const emailStr = r.email ?? ''
+        const handoff = r.status === 'ACTIVE' ? undefined : handoffOf.get(r.member_id)
+        const assignee = memberRows.find((m) => m.member_id === handoff?.assignee_member_id)
         return {
+          handoffAssigneeName: assignee ? assignee.display_name || assignee.email : null,
+          handoffAssigneeEmail: assignee?.email ?? null,
+          archivedTransferredCount: handoff?.transferred ?? 0,
           id: r.member_id,
           displayName: r.display_name || emailStr.split('@')[0] || 'Member',
           email: emailStr,
@@ -326,6 +347,7 @@ export async function loadMembersDirectoryApiPayloadFromDb(
     )
     const lastLogin = new Map(signIns.rows.map((r) => [r.user_id, toIsoString(r.last_login_at)]))
 
+    const manages = managesMembers(callerRow.role)
     const members = memberRows.map((r, idx) => {
       const emailStr = r.email ?? ''
       const displayName = r.display_name || emailStr.split('@')[0] || 'Member'
@@ -333,7 +355,7 @@ export async function loadMembersDirectoryApiPayloadFromDb(
         code: `MBR-${String(idx + 1).padStart(4, '0')}`,
         id: r.member_id,
         targetId: r.member_id,
-        lastLoginAt: lastLogin.get(r.user_id) ?? null,
+        lastLoginAt: manages || r.user_id === session.userId ? (lastLogin.get(r.user_id) ?? null) : null,
         name: displayName,
         displayName,
         email: emailStr,
@@ -347,7 +369,7 @@ export async function loadMembersDirectoryApiPayloadFromDb(
       }
     })
 
-    const invites = inviteRows.map((inv, idx) => ({
+    const invites = (manages ? inviteRows : []).map((inv, idx) => ({
       code: `INV-${String(idx + 1).padStart(4, '0')}`,
       id: inv.id,
       targetId: inv.id,
@@ -533,7 +555,8 @@ export async function offboardMemberInDb(
     typeof expectedVersion !== 'number' ||
     !Number.isInteger(expectedVersion) ||
     expectedVersion < 1 ||
-    !SIX_DIGIT_CODE_RE.test(verificationCode) ||
+    // Empty only for an account without two-factor; the route has already checked the code of one that has it.
+    (verificationCode !== '' && !SIX_DIGIT_CODE_RE.test(verificationCode)) ||
     preserveDeadline !== true
   ) {
     return { ok: false, status: 400, code: 'invalid_input' }

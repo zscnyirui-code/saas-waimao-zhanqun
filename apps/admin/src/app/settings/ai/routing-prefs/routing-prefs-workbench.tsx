@@ -146,7 +146,7 @@ export function RoutingPrefsWorkbench({ locale, workspaceSummary, initialSnapsho
         client(AI_ROUTING_API_ENDPOINTS.budgets, { method: 'GET', cache: 'no-store' }).catch(() => null),
       ])
 
-      if (routesRes.status === 403 || budgetsRes?.status === 403) {
+      if (routesRes.status === 403) {
         setConnectionState('forbidden')
         setSnapshot((prev) => ({ ...prev, canManageRoutes: false }))
         return
@@ -167,17 +167,20 @@ export function RoutingPrefsWorkbench({ locale, workspaceSummary, initialSnapsho
         setConnectionState('load_error')
         return
       }
+      // Caps and spend are wallet figures: a role without the wallet still reads the routes
+      const budgetsHidden = budgetsRes?.status === 403
       const budgetsJson = budgetsRes?.ok ? await readSafeJsonObject(budgetsRes) : null
       // Without the budgets there is nothing true to show in the cap and usage columns.
       const needsBudgets = Array.isArray(routesJson.routes) && routesJson.routes.some((r) => typeof r?.budgetSupported === 'boolean')
-      if (needsBudgets && !budgetsJson) {
+      if (needsBudgets && !budgetsJson && !budgetsHidden) {
         setConnectionState('load_error')
         return
       }
 
       setLoaded(true)
       setSnapshot((prev) => {
-        const merged = mergeRemoteRoutingAndBudgets(routesJson, budgetsJson ?? routesJson, prev)
+        const read = mergeRemoteRoutingAndBudgets(routesJson, budgetsJson ?? routesJson, prev)
+        const merged = budgetsHidden ? { ...read, walletOpened: false, budgetsHidden } : read
         setDrafts(createDraftsFromSnapshot(merged))
         setConnectionState(merged.canManageRoutes ? 'ready' : 'forbidden')
         return merged
@@ -433,7 +436,7 @@ export function RoutingPrefsWorkbench({ locale, workspaceSummary, initialSnapsho
           <p data-testid="choice-not-yet-used" className="type-body text-ink-muted">
             {copy.banners.choiceNotYetUsed}
           </p>
-          {snapshot.walletOpened === false ? (
+          {snapshot.walletOpened === false && !snapshot.budgetsHidden ? (
             <p className="type-body text-ink">
               {copy.banners.walletNotOpened}{' '}
               <Link href="/wallet" className="font-semibold text-brand underline">
@@ -800,6 +803,11 @@ export function RoutingPrefsWorkbench({ locale, workspaceSummary, initialSnapsho
                               ) : (
                                 <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{copy.matrix.preferenceHints[draft.preference]}</p>
                               )}
+                              {row.modelNotice ? (
+                                <p data-model-notice={row.modelNotice} className="type-caption text-danger [overflow-wrap:anywhere]">
+                                  {copy.matrix.modelNotice[row.modelNotice]}
+                                </p>
+                              ) : null}
                             </div>
                           )}
                         </td>
@@ -808,7 +816,11 @@ export function RoutingPrefsWorkbench({ locale, workspaceSummary, initialSnapsho
                           {!budgetable ? (
                             <p data-testid={`budget-unavailable-${row.taskKey}`} className="type-caption text-ink-muted">
                               <span className="font-semibold md:sr-only">{copy.matrix.columns.monthlyCap}: </span>
-                              {row.budgetSupported === false ? copy.matrix.notAvailable : copy.matrix.walletNeeded}
+                              {row.budgetSupported === false
+                                ? copy.matrix.notAvailable
+                                : snapshot.budgetsHidden
+                                  ? copy.matrix.budgetsHidden
+                                  : copy.matrix.walletNeeded}
                             </p>
                           ) : (
                             <div className="min-w-0 space-y-1.5">

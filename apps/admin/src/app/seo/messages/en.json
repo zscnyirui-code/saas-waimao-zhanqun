@@ -220,5 +220,35 @@
       "productList": "Product List"
     },
     "pendingMeasure": "Pending"
+  },
+  "live": {
+    "title": "SEO & Search Visibility",
+    "subtitle": "Checks on the titles, descriptions and indexing settings stored for your pages.",
+    "editTitles": "Edit titles and descriptions",
+    "editRedirects": "Manage redirects",
+    "publish": "Publish changes",
+    "searchData": "Search Console data",
+    "tiles": {
+      "pages": "Pages",
+      "complete": "Pages with no issues",
+      "hidden": "Hidden from search",
+      "redirects": "301 redirects"
+    },
+    "problemsTitle": "To fix",
+    "noProblems": "Every page has a title and description of a suitable length and is open to search engines.",
+    "problems": {
+      "noTitle": "No title",
+      "longTitle": "Title over 60 characters",
+      "noDescription": "No description",
+      "longDescription": "Description over 160 characters",
+      "hidden": "Hidden from search engines"
+    },
+    "fix": "Fix",
+    "pagesTitle": "Your pages",
+    "indexed": "Open to search",
+    "notIndexed": "Hidden from search",
+    "empty": "There are no site pages yet. Create your site and its pages appear here.",
+    "startSite": "Set up your site",
+    "denied": "Your role cannot view SEO settings."
   }
 }

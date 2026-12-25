@@ -27,6 +27,7 @@
     "domain.status_changed": "Domain or certificate status changed",
     "inquiry.received": "New inquiry",
     "inquiry.unattended": "Unattended inquiry",
+    "inquiry.mentioned": "A colleague mentioned you on an inquiry",
     "quote.accepted": "Quote accepted",
     "payment.succeeded": "Payment received",
     "payment.failed": "Payment failed",

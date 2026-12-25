@@ -1,7 +1,9 @@
 import { ERROR_CODES, isAppError } from '@platform/core'
 import { listMerchantProductVariants } from '@platform/db-repositories/merchant-product-variants'
 import { z } from 'zod'
+import { isValidUuid, jsonFailure, jsonOk, mapRouteError, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
+import { createMerchantProductVariant, variantSchema } from '@/server/product-variant-write'
 import { currentSession } from '@/server/session'
 
 export const dynamic = 'force-dynamic'
@@ -31,5 +33,19 @@ export async function GET(request: Request, { params }: { params: Promise<{ prod
     if (isAppError(e) && (e.code === 'unauthenticated' || e.code === 'forbidden' || e.code === 'invalid_input' || e.code === 'not_found'))
       return failure(e.code)
     return failure('external_unavailable')
+  }
+}
+
+export async function POST(request: Request, { params }: { params: Promise<{ productId: string }> }): Promise<Response> {
+  try {
+    const auth = await requireJsonMutationSession(request)
+    if (auth instanceof Response) return auth
+    const { productId } = await params
+    if (!isValidUuid(productId)) return jsonFailure('not_found')
+    const parsed = variantSchema.safeParse(auth.body)
+    if (!parsed.success) return jsonFailure('invalid_input')
+    return jsonOk(await createMerchantProductVariant(await getDb(), auth.session, productId, parsed.data), 201)
+  } catch (error) {
+    return mapRouteError(error)
   }
 }

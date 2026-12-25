@@ -78,6 +78,8 @@ export function DevicesPasskeysWorkbench({ locale, initialSnapshot, autoFetch = 
   const [sessionsReceipt, setSessionsReceipt] = useState<string | null>(null)
   const [sessionsActionError, setSessionsActionError] = useState<string | null>(null)
 
+  // True until the first answer: nothing about the passkey service is known before it
+  const [passkeysLoading, setPasskeysLoading] = useState(autoFetch)
   const [passkeysLoadError, setPasskeysLoadError] = useState(false)
   const [passkeysReceipt, setPasskeysReceipt] = useState<string | null>(null)
   const [passkeysRegisterNotice, setPasskeysRegisterNotice] = useState<string | null>(null)
@@ -203,6 +205,8 @@ export function DevicesPasskeysWorkbench({ locale, initialSnapshot, autoFetch = 
     } catch {
       if (seq !== passkeysReqSeqRef.current) return
       setPasskeysLoadError(true)
+    } finally {
+      if (seq === passkeysReqSeqRef.current) setPasskeysLoading(false)
     }
   }, [copy.passkeys.fallbackProviderName, runtimeFetch])
 
@@ -360,6 +364,7 @@ export function DevicesPasskeysWorkbench({ locale, initialSnapshot, autoFetch = 
         copy={copy}
         passkeys={snapshot.passkeys}
         backendConnected={snapshot.passkeysBackendConnected}
+        loading={passkeysLoading}
         capabilityOverride={passkeyCapabilityOverride}
         loadError={passkeysLoadError}
         receiptMessage={passkeysReceipt}
