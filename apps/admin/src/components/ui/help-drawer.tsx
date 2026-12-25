@@ -53,7 +53,13 @@ function formatPublishedDate(iso: string, locale: EnabledAdminLocale): string {
 
 const MD_IMAGE_LINE_RE = /^!\[([^\]]*)\]\((\/[^)\s]*)\)$/
 
-function renderGuideMarkdownLines(bodyMd: string) {
+// Screenshots are same-site paths only: one leading slash, so no scheme and no //host; no backslashes or dot-dot segments.
+function isSameSiteImagePath(path: string): boolean {
+  if (!path.startsWith('/') || path.startsWith('//') || path.includes('\\')) return false
+  return !path.split(/[/?#]/).some((segment) => segment.replace(/%2e/gi, '.') === '..')
+}
+
+export function renderGuideMarkdownLines(bodyMd: string) {
   const lines = bodyMd
     .split(/\r?\n/)
     .map((line) => line.trim())
@@ -64,6 +70,11 @@ function renderGuideMarkdownLines(bodyMd: string) {
     const imgMatch = MD_IMAGE_LINE_RE.exec(line)
     if (imgMatch) {
       const altText = imgMatch[1]?.trim() || ''
+      const src = imgMatch[2] ?? ''
+      if (isSameSiteImagePath(src)) {
+        // biome-ignore lint/performance/noImgElement: guide screenshots are plain same-site files with unknown dimensions, not next/image
+        return <img key={key} src={src} alt={altText} loading="lazy" className="h-auto max-w-full rounded-[var(--radius-control)] border border-line" />
+      }
       return altText ? (
         <p key={key} className="rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-xs text-ink-muted">
           {altText}

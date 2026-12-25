@@ -123,8 +123,8 @@ function pad2(n: number): string {
   return String(n).padStart(2, '0')
 }
 
-function fnv1aHash36(input: string): string {
-  let hash = 0x811c9dc5
+function fnv1aHash36(input: string, seed = 0x811c9dc5): string {
+  let hash = seed
   for (let i = 0; i < input.length; i += 1) {
     hash ^= input.charCodeAt(i)
     hash = Math.imul(hash, 0x01000193)
@@ -195,7 +195,9 @@ export function toShortEntityRef(rawId: string | null | undefined, prefix: Short
 }
 
 export function toDomSafeAuditKey(rawId: string, prefix = 'aud'): string {
-  return `${prefix}-${fnv1aHash36(rawId.trim().toLowerCase() || 'empty').toLowerCase()}`
+  const normalized = rawId.trim().toLowerCase() || 'empty'
+  // One 32-bit hash collides among a few thousand rows, and the export and the list drop rows that share a key.
+  return `${prefix}-${fnv1aHash36(normalized)}${fnv1aHash36([...normalized].reverse().join(''), 0x9e3779b9)}`.toLowerCase()
 }
 
 export function scrubAuditFreeText(raw: string): string {
