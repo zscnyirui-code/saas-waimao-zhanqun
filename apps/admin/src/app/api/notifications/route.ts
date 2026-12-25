@@ -11,7 +11,17 @@ type InboxRow = {
   event_type: string | null
   created_at: Date
   read_at: Date | null
-  payload: { inquiryId?: string; country?: string; product?: string; quantity?: number } | null
+  payload: {
+    inquiryId?: string
+    country?: string
+    product?: string
+    quantity?: number
+    kind?: string
+    event?: string
+    bankName?: string
+    accountLast4?: string
+    currency?: string
+  } | null
 }
 
 function failure(code: 'unauthenticated' | 'forbidden' | 'external_unavailable'): Response {
@@ -39,6 +49,17 @@ export async function GET(): Promise<Response> {
       eventType: row.event_type,
       createdAt: row.created_at.toISOString(),
       readAt: row.read_at?.toISOString() ?? null,
+      // E2-08: a receiving bank account was added or turned on; masked tail only.
+      ...(row.payload?.kind === 'payout_account' && row.payload.accountLast4 && row.payload.currency
+        ? {
+            bankAccount: {
+              event: row.payload.event === 'activated' ? 'activated' : 'added',
+              bankName: row.payload.bankName ?? '',
+              accountLast4: row.payload.accountLast4,
+              currency: row.payload.currency,
+            },
+          }
+        : {}),
       // A6-07: only the new-inquiry facts leave the payload; the drawer words the title and links to the inquiry.
       ...(row.event_type === 'inquiry.received' && row.payload?.inquiryId
         ? {

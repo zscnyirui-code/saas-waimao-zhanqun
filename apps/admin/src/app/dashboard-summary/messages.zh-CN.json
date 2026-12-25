@@ -84,7 +84,7 @@
       },
       "uniqueVisitors": {
         "title": "独立访客数",
-        "readyHint": "近七日站点去重独立访问买家规模",
+        "readyHint": "本站最近七天的每日访客数相加",
         "unconnectedHint": "访客去重管道接入后展示真实访问人数"
       }
     }

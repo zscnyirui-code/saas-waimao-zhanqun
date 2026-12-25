@@ -1,11 +1,13 @@
 'use client'
 
 import { MESSAGES } from '@platform/i18n'
+import { Command } from 'cmdk'
 import { useLocale } from 'next-intl'
-import { type KeyboardEvent as ReactKeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
 import { isCurrentPath, type NavItem } from '@/components/nav'
 import { useVisibleNav } from '@/components/nav-access'
+import { PaletteInput } from '@/components/ui/palette-input'
 import enCopy from './overlays-messages.en.json'
 import zhCopy from './overlays-messages.zh-CN.json'
 
@@ -83,8 +85,8 @@ function isEditableElement(target: EventTarget | null): boolean {
 /**
  * 商户后台全局快捷命令面板（原生 `<dialog>` + `showModal()`，遵循 mwg: dialog / accessibility）：
  * - 顶栏按钮（>=44px 触控目标）或全局 `Cmd+K` / `Ctrl+K` 呼出（输入法组合与文本输入框内不劫持）；
- * - 实时过滤后台真实路由，支持方向键选择、Enter 跳转、Esc 或遮罩点击关闭并归焦触发按钮；
- * - 零外部依赖、零网络请求、零本地存储。
+ * - 实时过滤后台真实路由；方向键与 Home/End 选择（选中项自动滚入可视区）、输入法安全的 Enter 由 cmdk 处理；
+ * - Esc 或遮罩点击关闭并归焦触发按钮；零网络请求、零本地存储。
  */
 export function CommandPalette({
   items,
@@ -105,24 +107,20 @@ export function CommandPalette({
   const dialogRef = useRef<HTMLDialogElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+  const newTabClickRef = useRef(false)
   const pressedOutsideRef = useRef(false)
 
   const [isOpen, setIsOpen] = useState(false)
   const [query, setQuery] = useState('')
-  const [activeIndex, setActiveIndex] = useState(0)
 
   const visible = useVisibleNav(items)
   const allEntries = useMemo(() => [...flattenNavCommands(visible, locale), switchWorkspaceCommand(locale)], [visible, locale])
   const filteredEntries = useMemo(() => filterNavCommands(allEntries, query), [allEntries, query])
 
-  const clampedIndex = filteredEntries.length === 0 ? -1 : Math.min(activeIndex, filteredEntries.length - 1)
-  const activeOptionId = clampedIndex >= 0 ? `adm-cmdk-option-${filteredEntries[clampedIndex]?.key}` : undefined
-
   const openPalette = useCallback(() => {
     const dialog = dialogRef.current
     if (!dialog || dialog.open) return
     setQuery('')
-    setActiveIndex(0)
     dialog.showModal()
     setIsOpen(true)
     inputRef.current?.focus()
@@ -152,7 +150,6 @@ export function CommandPalette({
     const onClose = () => {
       setIsOpen(false)
       setQuery('')
-      setActiveIndex(0)
       if (triggerRef.current && document.activeElement !== triggerRef.current) {
         triggerRef.current.focus()
       }
@@ -209,39 +206,6 @@ export function CommandPalette({
     return () => window.removeEventListener('keydown', onGlobalKeyDown)
   }, [openPalette])
 
-  const handleInputKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
-    if (event.nativeEvent.isComposing) return
-    const count = filteredEntries.length
-
-    if (event.key === 'ArrowDown') {
-      event.preventDefault()
-      if (count > 0) setActiveIndex((prev) => (prev + 1) % count)
-      return
-    }
-    if (event.key === 'ArrowUp') {
-      event.preventDefault()
-      if (count > 0) setActiveIndex((prev) => (prev - 1 + count) % count)
-      return
-    }
-    if (event.key === 'Home' && count > 0) {
-      event.preventDefault()
-      setActiveIndex(0)
-      return
-    }
-    if (event.key === 'End' && count > 0) {
-      event.preventDefault()
-      setActiveIndex(count - 1)
-      return
-    }
-    if (event.key === 'Enter' && clampedIndex >= 0) {
-      const selected = filteredEntries[clampedIndex]
-      if (selected) {
-        event.preventDefault()
-        navigateTo(selected.href)
-      }
-    }
-  }
-
   return (
     <>
       <button
@@ -283,86 +247,75 @@ export function CommandPalette({
             </button>
           </div>
 
-          <div className="border-b border-line px-4 py-3">
-            <label htmlFor="adm-cmdk-input" className="sr-only">
-              {copy.cmdInputLabel}
-            </label>
-            <input
-              ref={inputRef}
-              id="adm-cmdk-input"
-              type="text"
-              role="combobox"
-              aria-expanded={isOpen}
-              aria-controls="adm-cmdk-listbox"
-              aria-activedescendant={activeOptionId}
-              aria-autocomplete="list"
-              autoComplete="off"
-              autoCorrect="off"
-              autoCapitalize="none"
-              spellCheck={false}
-              enterKeyHint="go"
-              value={query}
-              onChange={(event) => {
-                setQuery(event.target.value)
-                setActiveIndex(0)
-              }}
-              onKeyDown={handleInputKeyDown}
-              placeholder={copy.cmdPlaceholder}
-              className="ui-interactive block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-canvas px-3 py-2 text-base text-ink placeholder:text-ink-subtle"
-            />
-          </div>
+          <Command label={copy.cmdInputLabel} shouldFilter={false} loop vimBindings={false} className="flex min-h-0 flex-1 flex-col">
+            <div className="border-b border-line px-4 py-3">
+              <PaletteInput
+                ref={inputRef}
+                id="adm-cmdk-input"
+                value={query}
+                onValueChange={setQuery}
+                autoCapitalize="none"
+                enterKeyHint="go"
+                placeholder={copy.cmdPlaceholder}
+                className="ui-interactive block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-canvas px-3 py-2 text-base text-ink placeholder:text-ink-subtle"
+              />
+            </div>
 
-          <div className="flex-1 overflow-y-auto p-2">
-            {filteredEntries.length === 0 ? (
-              <p role="status" className="px-3 py-8 text-center text-sm text-ink-muted">
-                {copy.cmdEmpty}
-              </p>
-            ) : (
-              <div id="adm-cmdk-listbox" role="listbox" aria-label={copy.cmdResultsLabel} className="space-y-1">
-                {filteredEntries.map((entry, index) => {
-                  const selected = index === clampedIndex
+            <div className="flex-1 overflow-y-auto p-2">
+              {filteredEntries.length === 0 ? (
+                <p role="status" className="px-3 py-8 text-center text-sm text-ink-muted">
+                  {copy.cmdEmpty}
+                </p>
+              ) : null}
+              <Command.List label={copy.cmdResultsLabel} className="[&>[cmdk-list-sizer]]:space-y-1">
+                {filteredEntries.map((entry) => {
                   const activeRoute = isCurrentPath(current, entry.href)
                   return (
-                    <a
+                    <Command.Item
                       key={entry.key}
-                      id={`adm-cmdk-option-${entry.key}`}
-                      role="option"
-                      aria-selected={selected}
-                      href={entry.href}
-                      aria-current={activeRoute ? 'page' : undefined}
-                      onMouseEnter={() => setActiveIndex(index)}
-                      onClick={(event) => {
-                        if (onNavigate) {
-                          event.preventDefault()
-                          navigateTo(entry.href)
-                        } else {
+                      asChild
+                      value={entry.key}
+                      onSelect={() => {
+                        // 带修饰键的点击交给浏览器在新标签页打开
+                        if (newTabClickRef.current) {
+                          newTabClickRef.current = false
                           closePalette()
+                          return
                         }
+                        navigateTo(entry.href)
                       }}
-                      className={`ui-interactive flex min-h-11 items-center justify-between gap-3 rounded-[var(--radius-control)] px-3 py-2 text-sm ${
-                        selected ? 'bg-brand-soft text-brand-strong' : 'text-ink hover:bg-surface-hover'
-                      }`}
                     >
-                      <span className="flex min-w-0 items-center gap-2">
-                        <span className="truncate font-medium">{entry.label}</span>
-                        {entry.groupLabel ? (
-                          <span className="shrink-0 rounded-[var(--radius-pill)] bg-surface-muted px-2 py-0.5 text-[11px] text-ink-muted">
-                            {entry.groupLabel}
-                          </span>
-                        ) : null}
-                        {activeRoute ? (
-                          <span className="shrink-0 rounded-[var(--radius-pill)] bg-brand-soft px-2 py-0.5 text-[11px] font-medium text-brand-strong">
-                            {copy.cmdCurrentBadge}
-                          </span>
-                        ) : null}
-                      </span>
-                      <span className="shrink-0 font-mono text-xs text-ink-muted">{entry.href}</span>
-                    </a>
+                      <a
+                        href={entry.href}
+                        tabIndex={-1}
+                        aria-current={activeRoute ? 'page' : undefined}
+                        onClick={(event) => {
+                          newTabClickRef.current = event.metaKey || event.ctrlKey || event.shiftKey
+                          if (!newTabClickRef.current) event.preventDefault()
+                        }}
+                        className="ui-interactive flex min-h-11 items-center justify-between gap-3 rounded-[var(--radius-control)] px-3 py-2 text-sm text-ink data-[selected=true]:bg-brand-soft data-[selected=true]:text-brand-strong"
+                      >
+                        <span className="flex min-w-0 items-center gap-2">
+                          <span className="truncate font-medium">{entry.label}</span>
+                          {entry.groupLabel ? (
+                            <span className="shrink-0 rounded-[var(--radius-pill)] bg-surface-muted px-2 py-0.5 text-[11px] text-ink-muted">
+                              {entry.groupLabel}
+                            </span>
+                          ) : null}
+                          {activeRoute ? (
+                            <span className="shrink-0 rounded-[var(--radius-pill)] bg-brand-soft px-2 py-0.5 text-[11px] font-medium text-brand-strong">
+                              {copy.cmdCurrentBadge}
+                            </span>
+                          ) : null}
+                        </span>
+                        <span className="shrink-0 font-mono text-xs text-ink-muted">{entry.href}</span>
+                      </a>
+                    </Command.Item>
                   )
                 })}
-              </div>
-            )}
-          </div>
+              </Command.List>
+            </div>
+          </Command>
 
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-canvas px-4 py-2.5 text-xs text-ink-muted">
             <span>{copy.cmdHintNavigate}</span>
