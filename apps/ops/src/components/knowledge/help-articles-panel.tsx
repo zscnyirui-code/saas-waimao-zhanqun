@@ -6,7 +6,8 @@ import type { OpsHelpArticle } from '@/server/ops-help-articles'
 const COPY = {
   en: {
     title: 'Help centre articles',
-    intro: 'Merchants see an article in their help page only while it is published. Saving a published article changes what they read.',
+    intro:
+      'A published article is shown in merchants’ help page and in the public help centre on the website, where any visitor can read it. Saving a published article changes what they read.',
     none: 'No help article has been written yet.',
     newArticle: 'New article',
     editArticle: 'Edit article',
@@ -40,7 +41,7 @@ const COPY = {
   },
   'zh-CN': {
     title: '帮助中心文章',
-    intro: '文章只有在“已发布”时才会出现在商户的帮助页面。保存已发布的文章会立即改变商户看到的内容。',
+    intro: '文章只有在“已发布”时才会出现在官网公开帮助中心和商户的帮助页面，任何访客都能读到。保存已发布的文章会立即改变他们看到的内容。',
     none: '还没有任何帮助文章。',
     newArticle: '新建文章',
     editArticle: '修改文章',

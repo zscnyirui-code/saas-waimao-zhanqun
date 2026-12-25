@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { helpExcerpt, type PublicHelpArticle } from '@/server/help-articles'
 import { getDetailPagesCopy } from './detail-pages/detail-pages-model'
 import { getWwwCopy, WwwShell } from './www-shell'
 
@@ -11,16 +12,19 @@ export function WwwHelpPage({
   adminUrl,
   skipToContentLabel,
   languageSwitcher,
+  articles = [],
 }: {
   locale: string
   adminUrl: string
   skipToContentLabel: string
   languageSwitcher: ReactNode
+  /** published from Ops; one with a built-in slug replaces that guide */
+  articles?: readonly PublicHelpArticle[]
 }) {
   const copy = getWwwCopy(locale).pages.help
   const { relatedAction } = getDetailPagesCopy(locale).helpUi
 
-  const guides = [
+  const builtIn = [
     {
       id: 'domain-email',
       badge: copy.domainBadge,
@@ -43,6 +47,18 @@ export function WwwHelpPage({
       steps: [copy.socialStep1, copy.socialStep2, copy.socialStep3],
     },
   ]
+  const published = new Map(articles.map((a) => [a.slug, a]))
+  const guides = [
+    ...builtIn.map((guide) => {
+      const article = published.get(guide.id)
+      return article
+        ? { id: guide.id, badge: null, badgeTone: '', title: article.title, steps: [], excerpt: helpExcerpt(article.body) }
+        : { ...guide, excerpt: null }
+    }),
+    ...articles
+      .filter((a) => !builtIn.some((guide) => guide.id === a.slug))
+      .map((a) => ({ id: a.slug, badge: null, badgeTone: '', title: a.title, steps: [], excerpt: helpExcerpt(a.body) })),
+  ]
 
   return (
     <WwwShell locale={locale} activePath="/help" adminUrl={adminUrl} skipToContentLabel={skipToContentLabel} languageSwitcher={languageSwitcher}>
@@ -63,13 +79,19 @@ export function WwwHelpPage({
                 key={guide.id}
                 className="flex flex-col rounded-[var(--radius-card)] border border-line bg-surface p-6 shadow-[var(--shadow-card)]"
               >
-                <span className={`inline-flex w-fit rounded-[var(--radius-pill)] px-2.5 py-0.5 text-xs font-medium ${guide.badgeTone}`}>{guide.badge}</span>
-                <h2 className="mt-3 text-lg font-bold text-ink">{guide.title}</h2>
-                <ul className="mt-4 flex-1 space-y-3 text-sm leading-6 text-ink-muted">
-                  {guide.steps.map((step) => (
-                    <li key={step}>• {step}</li>
-                  ))}
-                </ul>
+                {guide.badge ? (
+                  <span className={`inline-flex w-fit rounded-[var(--radius-pill)] px-2.5 py-0.5 text-xs font-medium ${guide.badgeTone}`}>{guide.badge}</span>
+                ) : null}
+                <h2 className="mt-3 break-words text-lg font-bold text-ink">{guide.title}</h2>
+                {guide.excerpt === null ? (
+                  <ul className="mt-4 flex-1 space-y-3 text-sm leading-6 text-ink-muted">
+                    {guide.steps.map((step) => (
+                      <li key={step}>• {step}</li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-4 line-clamp-4 flex-1 break-words text-sm leading-6 text-ink-muted">{guide.excerpt}</p>
+                )}
                 <a
                   href={`/help/${guide.id}`}
                   className="ui-interactive mt-5 inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"

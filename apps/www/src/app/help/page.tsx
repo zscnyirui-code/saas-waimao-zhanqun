@@ -5,6 +5,7 @@ import { WwwHelpPage } from '@/components/www-help-page'
 import { getWwwCopy } from '@/components/www-shell'
 
 import { resolveWwwAdminUrl } from '@/server/admin-url'
+import { readPublicHelpArticles } from '@/server/help-articles'
 
 const ADMIN_URL = resolveWwwAdminUrl()
 
@@ -16,5 +17,13 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function HelpRoute() {
   const [locale, t] = await Promise.all([getLocale(), getTranslations()])
-  return <WwwHelpPage locale={locale} adminUrl={ADMIN_URL} skipToContentLabel={t('common.skipToContent')} languageSwitcher={<LanguageSwitcher />} />
+  return (
+    <WwwHelpPage
+      locale={locale}
+      adminUrl={ADMIN_URL}
+      skipToContentLabel={t('common.skipToContent')}
+      languageSwitcher={<LanguageSwitcher />}
+      articles={await readPublicHelpArticles(locale)}
+    />
+  )
 }
