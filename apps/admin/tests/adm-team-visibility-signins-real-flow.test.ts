@@ -26,9 +26,9 @@ describe('sales visibility in figures and member sign-ins', () => {
     response: (await readResponseTimes(as(userId, tenantId)))?.reduce((n, b) => n + b.inquiries, 0),
     unanswered: (await readWeeklyTodos(as(userId, tenantId))).find((t) => t.key === 'unanswered')?.count,
   })
-  const events = async (userId: string, tenantId = A.tenant) => {
+  const events = async (userId: string, tenantId = A.tenant, query = '') => {
     ctx.session = { tenantId, userId }
-    const res = await EVENTS(new Request('https://admin.neutral-host.test/api/audit/events'))
+    const res = await EVENTS(new Request(`https://admin.neutral-host.test/api/audit/events${query}`))
     const body = (await res.json()) as { events?: { action: string; actorId: string; ipAddress: string | null }[] }
     return { status: res.status, rows: (body.events ?? []).map((e) => `${e.action} ${e.actorId} ${e.ipAddress}`).sort() }
   }
@@ -73,6 +73,8 @@ describe('sales visibility in figures and member sign-ins', () => {
   it('shows each workspace its own members sign-ins, and refuses a sales member', async () => {
     expect((await events(A.owner)).rows).toEqual([`auth.login ${A.sales} 203.0.113.7`])
     expect((await events(B.owner, B.tenant)).rows).toEqual([`auth.login ${B.owner} 203.0.113.9`])
+    expect((await events(A.owner, A.tenant, '?category=AUTH&actor=s')).rows).toEqual([`auth.login ${A.sales} 203.0.113.7`])
+    expect((await events(A.owner, A.tenant, '?category=MEMBER')).rows).toEqual([])
     expect((await events(A.sales)).status).toBe(403)
   })
 

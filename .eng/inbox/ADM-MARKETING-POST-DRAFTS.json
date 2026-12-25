@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-MARKETING-POST-DRAFTS",
+      "title": "Marketing overview and post drafts work on stored data",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "F2",
+      "deps": [],
+      "accept": "Drafts and the plan persist and show on the overview; counts match the database"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-MARKETING-POST-DRAFTS",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-MARKETING-POST-DRAFTS",
+      "title": "Marketing overview and post drafts work on stored data",
+      "summary": "Marketing overview and post drafts (#51, #53)"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-INQUIRY-FOLLOW-UPS",
+      "title": "Follow-up reminders for unanswered replies and a daily send limit",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "D3",
+      "deps": [],
+      "accept": "Reminders at 3, 7 and 14 days persist; replies over the daily limit are refused"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-INQUIRY-FOLLOW-UPS",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-INQUIRY-FOLLOW-UPS",
+      "title": "Follow-up reminders for unanswered replies and a daily send limit",
+      "summary": "Follow-up reminders and daily send limit (D3-09, part of D3-10)"
+    }
+  ]
+}
