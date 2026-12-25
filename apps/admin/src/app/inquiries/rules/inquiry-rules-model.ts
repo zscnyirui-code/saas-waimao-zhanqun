@@ -16,7 +16,7 @@ export type QuarantineHitReasonCode = 'HIGH_RISK_SCORE' | 'DISPOSABLE_DOMAIN' | 
 
 export type QuarantineRiskTier = 'HIGH' | 'MEDIUM' | 'LOW' | 'UNKNOWN'
 export type AssignmentMode = 'RULES' | 'ROUND_ROBIN' | 'MANUAL'
-export type SuppressionReasonCode = 'HARD_BOUNCE' | 'SPAM_COMPLAINT' | 'BUYER_UNSUBSCRIBE' | 'GDPR_ERASURE_TOMBSTONE'
+export type SuppressionReasonCode = 'HARD_BOUNCE' | 'SPAM_COMPLAINT' | 'BUYER_UNSUBSCRIBE' | 'GDPR_ERASURE_TOMBSTONE' | 'MANUAL'
 export type ResourceSectionState = 'loading' | 'ready' | 'empty' | 'error' | 'not_connected' | 'forbidden'
 
 export interface NormalizedQuarantineInquiry {
@@ -75,6 +75,8 @@ export interface NormalizedSuppressionRecord {
   readonly reason: SuppressionReasonCode
   readonly createdAtIso: string
   readonly createdAtDisplay: string
+  /** false when the server says a member cannot delete this entry. */
+  readonly removable?: boolean
 }
 
 const RAW_UUID_SINGLE_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i
@@ -608,7 +610,7 @@ export function serializeInquiryRulesPutBody(params: {
 
 function normalizeSuppressionReason(raw: string): SuppressionReasonCode {
   const upper = raw.trim().toUpperCase()
-  if (upper === 'HARD_BOUNCE' || upper === 'SPAM_COMPLAINT' || upper === 'BUYER_UNSUBSCRIBE' || upper === 'GDPR_ERASURE_TOMBSTONE') {
+  if (upper === 'HARD_BOUNCE' || upper === 'SPAM_COMPLAINT' || upper === 'BUYER_UNSUBSCRIBE' || upper === 'GDPR_ERASURE_TOMBSTONE' || upper === 'MANUAL') {
     return upper
   }
   return 'HARD_BOUNCE'
@@ -632,6 +634,7 @@ export function normalizeSuppressionRecord(input: unknown): NormalizedSuppressio
   const ts = formatUtcTimestamp(rec.createdAtIso ?? rec.createdAt ?? rec.recordedAt)
 
   return {
+    ...(rec.removable === false ? { removable: false } : {}),
     rawId,
     rawSha256,
     safeKey: toDomSafeKey(`${rawId}:${rawSha256}`, 'sup'),
