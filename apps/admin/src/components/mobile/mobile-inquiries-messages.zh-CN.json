@@ -22,6 +22,7 @@
     "forbiddenMessage": "当前成员角色暂无查看询盘列表的权限，请联系工作区管理员。",
     "reloadAction": "重新加载",
     "buyerFallback": "网站询盘买家",
+    "buyerNewBadge": "买家有新来信",
     "mineBadge": "本人接单",
     "assignedBadge": "已指派",
     "unassignedBadge": "待认领",

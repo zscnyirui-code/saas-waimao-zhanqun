@@ -49,6 +49,13 @@ export function buildAppEnv({ baseEnv, def, secrets, pgPort, dbName }) {
     FIELD_ENCRYPTION_KEY: secrets?.field_encryption_key,
     ...(def.env || {}),
   })
+  // D3-11 收买家回信：两项都配了才开启。后台只拿收信域名（给回复地址用），验签密钥只给接收回调的买家站进程
+  const inboundDomain = secrets?.inbound_mail_domain
+  const inboundSecret = secrets?.resend_inbound_webhook_secret
+  if (inboundDomain && inboundSecret && (def.db === 'edge' || def.db === 'admin' || def.db === 'all')) {
+    env.INBOUND_MAIL_DOMAIN = inboundDomain
+    if (def.db !== 'admin') env.INBOUND_MAIL_WEBHOOK_SECRET = inboundSecret
+  }
   if (def.db) {
     const login = typeof def.db === 'string' && Object.hasOwn(DB_LOGINS, def.db) ? DB_LOGINS[def.db] : null
     if (!login) return { ok: false, code: 'bad_db', message: `stack.config.json 里 ${def.name} 的 db 写法不对：${def.db}` }

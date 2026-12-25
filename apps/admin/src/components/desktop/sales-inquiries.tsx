@@ -1,6 +1,6 @@
 'use client'
 
-import type { InquiryInsight } from '@platform/crm-inquiries/inquiry-insight'
+import { detectMessageLanguage, type InquiryInsight } from '@platform/crm-inquiries/inquiry-insight'
 // Figma 7mr9fvY1SlHWP3QUu2ndvK [2:2]：D02 询盘收件箱（6:113）+ D33 询盘详情与双语回复工作台（46:4288）+ 三态（2288:111476/111736/111985）。
 // 复用 SegmentedControl、DataRow、SkeletonCard、Breadcrumb、Sheet、Textarea、Button 共用原语，全部走 Tokens v2 与 7 档字号。
 // 严格兼容既有的 ReplyTemplates 与 D33 抽屉焦点锁测边界：
@@ -123,6 +123,7 @@ interface LiveInquiryListItem {
   readonly receivedAtIso: string
   readonly piiRedacted: boolean
   readonly insight?: InquiryInsight
+  readonly newBuyerMessage?: boolean
 }
 
 function mapDbStatusToFilter(dbStatus: string): ConcreteInquiryStatus {
@@ -153,6 +154,7 @@ function toDesktopRow(item: LiveInquiryListItem, locale: string): DesktopInquiry
     status: mapDbStatusToFilter(item.status),
     mine: item.isMine,
     insight: item.insight,
+    newBuyerMessage: item.newBuyerMessage,
   }
 }
 
@@ -505,7 +507,8 @@ export function SalesInquiriesDesktop({
         cache: 'no-store',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          language: 'en',
+          // the language of what was typed, not of the dashboard
+          language: (detectMessageLanguage(draftBody) ?? 'en').replace(/^zh$/, 'zh-CN'),
           tone: 'DETAILED',
           subject: draftSubject.trim() || 'Re: Export Inquiry',
           body: draftBody.trim() || 'Thank you for your inquiry.',
@@ -908,6 +911,11 @@ export function SalesInquiriesDesktop({
                         <span className="type-caption mt-1 inline-flex w-fit rounded-[var(--radius-pill)] bg-surface-muted px-2 py-0.5 text-ink-muted">
                           {t.filters[row.status]}
                         </span>
+                        {row.newBuyerMessage ? (
+                          <span className="type-caption inline-flex w-fit rounded-[var(--radius-pill)] bg-danger-soft px-2 py-0.5 text-danger">
+                            {locale === 'en' ? 'New buyer message' : '买家有新来信'}
+                          </span>
+                        ) : null}
                       </button>
                     </li>
                   )
