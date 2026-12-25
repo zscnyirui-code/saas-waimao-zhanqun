@@ -107,6 +107,8 @@ const LIVE_FACT_COPY = {
     confirmAction: '人工确认',
     statusConfirmed: '已确认有效',
     statusPending: '候选待确认',
+    riskLabel: '风险',
+    pageLabel: '页码',
     statusExpired: 'UTC 已到期不可对外使用',
     statusRejected: '已驳回',
     createSheetTitle: '录入企业或产品候选事实',
@@ -130,6 +132,8 @@ const LIVE_FACT_COPY = {
     confirmAction: 'Confirm fact',
     statusConfirmed: 'Confirmed active',
     statusPending: 'Candidate draft',
+    riskLabel: 'Risk',
+    pageLabel: 'page',
     statusExpired: 'UTC expired (blocked for storefront)',
     statusRejected: 'Rejected',
     createSheetTitle: 'Add Company or Product Candidate Fact',
@@ -153,7 +157,7 @@ const LIVE_FACT_COPY = {
 const FACT_SORT_VALUES: Readonly<Record<FactSortKey, SortAccessor<MerchantFactRowView>>> = {
   fact: (row) => row.attributeKey,
   value: (row) => row.valueDisplay,
-  source: (row) => `${row.riskLevel} ${row.validUntil ?? ''}`,
+  source: (row) => row.sourceFileName ?? '',
   confidence: (row) => row.effectiveStatus,
 }
 
@@ -487,10 +491,16 @@ export function FactsDesktopWorkbench({
                     filteredItems.map((row) => (
                       <tr key={row.id} className="hover:bg-surface-hover">
                         <td className="px-3 py-3 text-xs font-mono text-ink">{row.attributeKey}</td>
-                        <td className="px-3 py-3 text-sm text-ink">{row.valueDisplay}</td>
-                        <td className="px-3 py-3 text-xs text-ink-muted">
-                          <span>{row.riskLevel}</span>
-                          {row.validUntil ? <span className="ml-2 tabular-nums">UTC {row.validUntil}</span> : null}
+                        <td className="px-3 py-3 text-sm text-ink">
+                          {row.valueDisplay}
+                          <span className="mt-0.5 block text-xs text-ink-muted">
+                            {lt.riskLabel}: {row.riskLevel}
+                            {row.validUntil ? <span className="ml-2 tabular-nums">UTC {row.validUntil}</span> : null}
+                          </span>
+                        </td>
+                        <td className="px-3 py-3 text-xs text-ink-muted [overflow-wrap:anywhere]">
+                          {row.sourceFileName ?? '—'}
+                          {row.evidencePage ? ` · ${lt.pageLabel} ${row.evidencePage}` : ''}
                         </td>
                         <td className="px-3 py-3 text-xs">
                           <span
