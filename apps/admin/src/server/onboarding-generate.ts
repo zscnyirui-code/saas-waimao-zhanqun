@@ -9,8 +9,9 @@ import { coreRegistry, type PageData, type PageType, type SiteSettings, siteSett
 import { z } from 'zod'
 import { demoHomePage } from '@/app/editor/demo-page'
 import { fromPuckData } from '@/editor/puck-data'
+import { readCompanyNames, storedAtSetup } from '@/server/company-names'
 import { createSitePageInTx, replaceSitePageDraftInTx } from '@/server/editor-lifecycle'
-import { buildDefaultCompliancePage } from '@/server/merchant-site-compile'
+import { buildDefaultCompliancePage, type LegalIdentity, legalIdentity } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
 
 export const generateDraftSchema = z.strictObject({
@@ -38,12 +39,12 @@ const PAGES: readonly { type: PageType; route: string }[] = [
 type Company = { readonly legal_name: string; readonly display_name_zh: string | null }
 type CompanyFact = { readonly id: string; readonly attribute_key: string }
 
-const nameFor = (company: Company, locale: SiteLocale) =>
-  ((locale.startsWith('zh') && company.display_name_zh) || company.legal_name).replace(/[<>\r\n\t]/g, ' ').slice(0, 60)
+const nameFor = (company: Company, locale: SiteLocale) => storedAtSetup((locale.startsWith('zh') && company.display_name_zh) || company.legal_name)
 
-function skeletonPage(type: PageType, locale: SiteLocale, company: Company, facts: readonly CompanyFact[]): PageData {
-  if (type !== 'HOME' && type !== 'ABOUT') return buildDefaultCompliancePage(type, locale)
-  const zh = locale.startsWith('zh')
+const word = (locale: SiteLocale, en: string, cn: string, tw: string) => (locale === 'zh-TW' ? tw : locale.startsWith('zh') ? cn : en)
+
+function skeletonPage(type: PageType, locale: SiteLocale, company: Company, facts: readonly CompanyFact[], identity: LegalIdentity = {}): PageData {
+  if (type !== 'HOME' && type !== 'ABOUT') return buildDefaultCompliancePage(type, locale, identity)
   const name = nameFor(company, locale)
   const inquiry = buildDefaultCompliancePage('HOME', locale).content
   const table =
@@ -54,7 +55,7 @@ function skeletonPage(type: PageType, locale: SiteLocale, company: Company, fact
             props: {
               id: 'company-facts',
               _v: 1,
-              title: zh ? '公司信息' : 'Company information',
+              title: word(locale, 'Company information', '公司信息', '公司資訊'),
               striped: true,
               source: { kind: 'rows', rows: facts.map((f) => ({ label: f.attribute_key.replace(/_/g, ' ').slice(0, 60), value: { $fact: f.id } })) },
             },
@@ -62,7 +63,7 @@ function skeletonPage(type: PageType, locale: SiteLocale, company: Company, fact
         ]
       : []
   return {
-    root: { props: { title: type === 'HOME' ? (zh ? '首页' : 'Home') : zh ? '公司介绍' : 'Company' } },
+    root: { props: { title: type === 'HOME' ? word(locale, 'Home', '首页', '首頁') : word(locale, 'Company', '公司介绍', '公司介紹') } },
     content: [{ type: 'Hero', props: { id: 'company-hero', _v: 1, headline: name, media: { kind: 'none' }, align: 'start' } }, ...table, ...inquiry],
   } as PageData
 }
@@ -107,7 +108,6 @@ function initialSettings(
 ): SiteSettings {
   const each = (text: (l: SiteLocale) => string) => Object.fromEntries(site.locales.map((l) => [l, text(l)]))
   const page = (type: PageType) => String(pageIds.get(type))
-  const zh = (l: SiteLocale) => l.startsWith('zh')
   return siteSettingsSchema.parse({
     schemaVersion: 1,
     theme: { id: themeId },
@@ -116,12 +116,12 @@ function initialSettings(
     header: {
       logo: null,
       nav: [
-        { label: each((l) => (zh(l) ? '首页' : 'Home')), link: { kind: 'page', pageId: page('HOME') } },
-        { label: each((l) => (zh(l) ? '公司介绍' : 'Company')), link: { kind: 'page', pageId: page('ABOUT') } },
-        { label: each((l) => (zh(l) ? '联系我们' : 'Contact')), link: { kind: 'page', pageId: page('CONTACT') } },
+        { label: each((l) => word(l, 'Home', '首页', '首頁')), link: { kind: 'page', pageId: page('HOME') } },
+        { label: each((l) => word(l, 'Company', '公司介绍', '公司介紹')), link: { kind: 'page', pageId: page('ABOUT') } },
+        { label: each((l) => word(l, 'Contact', '联系我们', '聯絡我們')), link: { kind: 'page', pageId: page('CONTACT') } },
       ],
       languageSwitcher: site.locales.length > 1,
-      inquiryButton: { enabled: true, label: each((l) => (zh(l) ? '立即询盘' : 'Inquire now')) },
+      inquiryButton: { enabled: true, label: each((l) => word(l, 'Inquire now', '立即询盘', '立即詢價')) },
     },
     footer: {
       columns: [],
@@ -159,6 +159,7 @@ export async function generateOnboardingDraft(db: Db, session: AdminSession, inp
         [tenantId],
       )
     ).rows
+    const names = await readCompanyNames(tx, tenantId)
     const existing = await tx.query<{ id: string; page_type: PageType; route: string; draft_version: number; en: unknown }>(
       `SELECT id, page_type, route, draft_version, draft_data -> 'locales' -> 'en' AS en FROM page WHERE tenant_id = $1 AND site_id = $2`,
       [tenantId, site.id],
@@ -173,7 +174,7 @@ export async function generateOnboardingDraft(db: Db, session: AdminSession, inp
     }
     for (const { type, route } of PAGES) {
       if (pageIds.has(type) || takenRoutes.has(route)) continue
-      const docs = site.locales.map((locale) => ({ locale, page: skeletonPage(type, locale, company, facts) }))
+      const docs = site.locales.map((locale) => ({ locale, page: skeletonPage(type, locale, company, facts, legalIdentity(names, locale)) }))
       const first = docs[0]
       if (!first) throw new AppError('validation_failed', 'the site has no language')
       for (const d of docs) {

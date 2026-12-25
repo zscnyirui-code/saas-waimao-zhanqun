@@ -98,6 +98,8 @@ interface CompileContext {
   /** 当前页面（当前语言）的规范地址，分享条等区块用 */
   readonly canonicalUrl: string
   readonly hasPageInquiryForm: boolean
+  /** C10-06: the site publishes /privacy-center, so the footer may link to it */
+  readonly hasPrivacyCenter?: boolean
   inquiryAnchorAssigned: boolean
   readonly inquiryForm?: CompileInquiryFormSettings
   readonly turnstileSiteKey?: string
@@ -2696,6 +2698,7 @@ interface FooterLegalCopy {
   readonly terms: string
   readonly report: string
   readonly aiNotice: string
+  readonly dataRequest: string
 }
 
 // BUYER-FOOTER-I18N (UI-BY-04): 对齐 buyer-pages-templates.ts 的各语种隐私与举报文案，并指向 #1265 GET /_api/report 表单页
@@ -2708,6 +2711,7 @@ const FOOTER_LEGAL_COPY: Readonly<Record<SiteLocale, FooterLegalCopy>> = {
     terms: 'Terms of Use',
     report: 'Report this site',
     aiNotice: 'Some visual materials may be AI-assisted.',
+    dataRequest: 'Your data requests',
   },
   'zh-CN': {
     heading: '法律',
@@ -2715,6 +2719,7 @@ const FOOTER_LEGAL_COPY: Readonly<Record<SiteLocale, FooterLegalCopy>> = {
     terms: '条款',
     report: '举报此网站',
     aiNotice: '部分视觉素材可能由 AI 辅助生成。',
+    dataRequest: '个人数据请求',
   },
   'zh-TW': {
     heading: '法律',
@@ -2722,6 +2727,7 @@ const FOOTER_LEGAL_COPY: Readonly<Record<SiteLocale, FooterLegalCopy>> = {
     terms: '條款',
     report: '檢舉此網站',
     aiNotice: '部分視覺素材可能由 AI 輔助生成。',
+    dataRequest: '個人資料請求',
   },
   es: {
     heading: 'Legal',
@@ -2729,6 +2735,7 @@ const FOOTER_LEGAL_COPY: Readonly<Record<SiteLocale, FooterLegalCopy>> = {
     terms: 'Términos de uso',
     report: 'Denunciar este sitio',
     aiNotice: 'Algunos materiales visuales pueden contar con asistencia de IA.',
+    dataRequest: 'Solicitudes sobre sus datos',
   },
   de: {
     heading: 'Rechtliches',
@@ -2736,6 +2743,7 @@ const FOOTER_LEGAL_COPY: Readonly<Record<SiteLocale, FooterLegalCopy>> = {
     terms: 'Nutzungsbedingungen',
     report: 'Diese Website melden',
     aiNotice: 'Einige visuelle Materialien können KI-gestützt sein.',
+    dataRequest: 'Anfragen zu Ihren Daten',
   },
   fr: {
     heading: 'Mentions légales',
@@ -2743,6 +2751,7 @@ const FOOTER_LEGAL_COPY: Readonly<Record<SiteLocale, FooterLegalCopy>> = {
     terms: 'Conditions d’utilisation',
     report: 'Signaler ce site',
     aiNotice: 'Certains éléments visuels peuvent être assistés par l’IA.',
+    dataRequest: 'Demandes sur vos données',
   },
   pt: {
     heading: 'Legal',
@@ -2750,6 +2759,7 @@ const FOOTER_LEGAL_COPY: Readonly<Record<SiteLocale, FooterLegalCopy>> = {
     terms: 'Termos de uso',
     report: 'Denunciar este site',
     aiNotice: 'Alguns materiais visuais podem contar com assistência de IA.',
+    dataRequest: 'Solicitações sobre seus dados',
   },
   ar: {
     heading: 'قانوني',
@@ -2757,6 +2767,7 @@ const FOOTER_LEGAL_COPY: Readonly<Record<SiteLocale, FooterLegalCopy>> = {
     terms: 'شروط الاستخدام',
     report: 'الإبلاغ عن هذا الموقع',
     aiNotice: 'قد تكون بعض المواد المرئية مدعومة بالذكاء الاصطناعي.',
+    dataRequest: 'طلبات البيانات',
   },
   ru: {
     heading: 'Правовая информация',
@@ -2764,6 +2775,7 @@ const FOOTER_LEGAL_COPY: Readonly<Record<SiteLocale, FooterLegalCopy>> = {
     terms: 'Условия использования',
     report: 'Пожаловаться на сайт',
     aiNotice: 'Некоторые визуальные материалы могут быть созданы с помощью ИИ.',
+    dataRequest: 'Запросы о данных',
   },
   ja: {
     heading: '法務情報',
@@ -2771,6 +2783,7 @@ const FOOTER_LEGAL_COPY: Readonly<Record<SiteLocale, FooterLegalCopy>> = {
     terms: '利用規約',
     report: 'このサイトを通報する',
     aiNotice: '一部の視覚素材はAI支援により作成されている場合があります。',
+    dataRequest: '個人データに関するご請求',
   },
   vi: {
     heading: 'Pháp lý',
@@ -2778,6 +2791,7 @@ const FOOTER_LEGAL_COPY: Readonly<Record<SiteLocale, FooterLegalCopy>> = {
     terms: 'Điều khoản sử dụng',
     report: 'Báo cáo trang web này',
     aiNotice: 'Một số tư liệu hình ảnh có thể được hỗ trợ bởi AI.',
+    dataRequest: 'Yêu cầu về dữ liệu của bạn',
   },
   id: {
     heading: 'Hukum',
@@ -2785,6 +2799,7 @@ const FOOTER_LEGAL_COPY: Readonly<Record<SiteLocale, FooterLegalCopy>> = {
     terms: 'Ketentuan Penggunaan',
     report: 'Laporkan situs ini',
     aiNotice: 'Beberapa materi visual mungkin dibantu oleh AI.',
+    dataRequest: 'Permintaan data Anda',
   },
   ms: {
     heading: 'Undang-undang',
@@ -2792,6 +2807,7 @@ const FOOTER_LEGAL_COPY: Readonly<Record<SiteLocale, FooterLegalCopy>> = {
     terms: 'Terma Penggunaan',
     report: 'Laporkan laman ini',
     aiNotice: 'Sesetengah bahan visual mungkin dibantu oleh AI.',
+    dataRequest: 'Permintaan data anda',
   },
   th: {
     heading: 'ข้อมูลทางกฎหมาย',
@@ -2799,6 +2815,7 @@ const FOOTER_LEGAL_COPY: Readonly<Record<SiteLocale, FooterLegalCopy>> = {
     terms: 'ข้อกำหนดการใช้งาน',
     report: 'รายงานเว็บไซต์นี้',
     aiNotice: 'สื่อภาพบางส่วนอาจได้รับการช่วยเหลือจาก AI',
+    dataRequest: 'คำขอเกี่ยวกับข้อมูลของคุณ',
   },
   ko: {
     heading: '법적 고지',
@@ -2806,6 +2823,7 @@ const FOOTER_LEGAL_COPY: Readonly<Record<SiteLocale, FooterLegalCopy>> = {
     terms: '이용약관',
     report: '이 사이트 신고하기',
     aiNotice: '일부 시각 자료는 AI의 도움을 받아 제작되었을 수 있습니다.',
+    dataRequest: '개인정보 요청',
   },
 }
 
@@ -2845,8 +2863,12 @@ function renderFooter(ctx: CompileContext): string {
 
   const copyright = localizeText(settings.footer.copyright, locale, defLoc)
   const aiNote = settings.footer.aiNotice ? `<p class="ai-notice">${escapeHtml(legalCopy.aiNotice)}</p>` : ''
+  // C10-06: only when the page is published, so there is never a dead link
+  const dataRequest = ctx.hasPrivacyCenter
+    ? `<li><a href="${escapeHtml(`${localizedRoute('/privacy-center', locale, defLoc)}#dsar`)}">${escapeHtml(legalCopy.dataRequest)}</a></li>`
+    : ''
 
-  return `<footer class="site-footer" data-layout="${escapeHtml(theme.layout.footer)}"><div class="container footer-grid">${colsHtml}<div class="footer-legal"><h2>${escapeHtml(legalCopy.heading)}</h2><ul><li><a href="${escapeHtml(privacyHref)}">${escapeHtml(legalCopy.privacy)}</a></li><li><a href="${escapeHtml(termsHref)}">${escapeHtml(legalCopy.terms)}</a></li><li><a href="${BUYER_REPORT_FORM_HREF}" rel="nofollow">${escapeHtml(legalCopy.report)}</a></li></ul>${contactItems.length > 0 ? `<div class="footer-contact">${contactItems.join(' | ')}</div>` : ''}</div></div><div class="container footer-bottom"><p>${escapeHtml(copyright)}</p>${aiNote}</div></footer>`
+  return `<footer class="site-footer" data-layout="${escapeHtml(theme.layout.footer)}"><div class="container footer-grid">${colsHtml}<div class="footer-legal"><h2>${escapeHtml(legalCopy.heading)}</h2><ul><li><a href="${escapeHtml(privacyHref)}">${escapeHtml(legalCopy.privacy)}</a></li><li><a href="${escapeHtml(termsHref)}">${escapeHtml(legalCopy.terms)}</a></li><li><a href="${BUYER_REPORT_FORM_HREF}" rel="nofollow">${escapeHtml(legalCopy.report)}</a></li>${dataRequest}</ul>${contactItems.length > 0 ? `<div class="footer-contact">${contactItems.join(' | ')}</div>` : ''}</div></div><div class="container footer-bottom"><p>${escapeHtml(copyright)}</p>${aiNote}</div></footer>`
 }
 
 function findChatLauncherBlockProps(blocks: readonly unknown[]): Record<string, unknown> | null {
@@ -3056,6 +3078,7 @@ export function compileSinglePageForLocale(
     theme: input.theme,
     canonicalUrl,
     hasPageInquiryForm: blocksHaveInquiryForm(asArray(resolvedPage.content)),
+    hasPrivacyCenter: Boolean(input.buyerPages?.privacyCenter),
     inquiryAnchorAssigned: false,
     inquiryForm: input.inquiryForm,
     turnstileSiteKey: input.turnstileSiteKey?.trim() || undefined,
@@ -3235,6 +3258,7 @@ export function renderSiteShellDocument(options: SiteShellDocumentOptions): stri
     theme: input.theme,
     canonicalUrl,
     hasPageInquiryForm: shellHasInquiryAnchor,
+    hasPrivacyCenter: Boolean(input.buyerPages?.privacyCenter),
     inquiryAnchorAssigned: shellHasInquiryAnchor,
     inquiryForm: input.inquiryForm,
     lcpAssigned: false,

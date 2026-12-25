@@ -6,7 +6,8 @@ import { SITE_CHROME, type TranslatedSiteLocale } from '@platform/renderer/compi
 import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
 import { normalizeStoredDocument, type PageData, type PageType, REQUIRED_PAGE_TYPES } from '@platform/sitespec'
 import { fromPuckData } from '@/editor/puck-data'
-import { buildDefaultCompliancePage } from './merchant-site-compile.ts'
+import { readCompanyNames } from './company-names.ts'
+import { buildDefaultCompliancePage, type LegalIdentity, legalIdentity } from './merchant-site-compile.ts'
 import { insertVersion, type PageSession } from './pages.ts'
 
 export const TRANSLATABLE_LOCALES = Object.keys(SITE_CHROME) as TranslatedSiteLocale[]
@@ -158,13 +159,16 @@ async function readSiteRows(tx: Tx, tenantId: string) {
       ORDER BY (page_type <> 'HOME'), created_at, id`,
     [tenantId, siteRow.id],
   )
-  return { site: siteRow, pages: pages.rows.map((row) => ({ ...row, draft_data: normalizeStoredDocument(row.draft_data) })) }
+  const names = await readCompanyNames(tx, tenantId)
+  const identity = (locale: SiteLocale) => legalIdentity(names, locale)
+  return { site: siteRow, pages: pages.rows.map((row) => ({ ...row, draft_data: normalizeStoredDocument(row.draft_data) })), identity }
 }
 
 /** 页面表里的页面，加上还没建过、由程序兜底的必需页面 */
 function sourcePages(
   pages: readonly PageRow[],
   defaultLocale: SiteLocale,
+  identity: (locale: SiteLocale) => LegalIdentity,
 ): { key: string; type: PageType; route: string; row: PageRow | null; source: PageData }[] {
   const out = pages.flatMap((row) => {
     const source = row.draft_data?.locales?.[defaultLocale]
@@ -172,7 +176,13 @@ function sourcePages(
   })
   for (const type of REQUIRED_PAGE_TYPES) {
     if (type === 'HOME' || pages.some((p) => p.page_type === type)) continue
-    out.push({ key: type, type, route: REQUIRED_ROUTES[type] ?? `/${type.toLowerCase()}`, row: null, source: buildDefaultCompliancePage(type, defaultLocale) })
+    out.push({
+      key: type,
+      type,
+      route: REQUIRED_ROUTES[type] ?? `/${type.toLowerCase()}`,
+      row: null,
+      source: buildDefaultCompliancePage(type, defaultLocale, identity(defaultLocale)),
+    })
   }
   return out
 }
@@ -188,7 +198,7 @@ export async function loadSiteTranslation(db: Db, session: PageSession): Promise
   return db.asTenant({ actor: 'MEMBER', ...member(session), readOnly: true }, async (tx) => {
     const found = await readSiteRows(tx, session.tenantId)
     if (!found) return null
-    const { site, pages } = found
+    const { site, pages, identity } = found
     const second = site.locales.find((l): l is SiteLocale => l !== site.default_locale && isSiteLocale(l)) ?? null
     const hasHome = pages.some((p) => p.page_type === 'HOME' && p.draft_data?.locales?.[site.default_locale])
     const staleRows = second
@@ -205,8 +215,10 @@ export async function loadSiteTranslation(db: Db, session: PageSession): Promise
       canEdit: await canEditPages(tx, session.tenantId),
       pages:
         second && hasHome
-          ? sourcePages(pages, site.default_locale).map(({ key, type, route, row, source }) => {
-              const target = row?.draft_data?.locales?.[second] ?? (!row && hasBuiltinRequiredPages(second) ? buildDefaultCompliancePage(type, second) : null)
+          ? sourcePages(pages, site.default_locale, identity).map(({ key, type, route, row, source }) => {
+              const target =
+                row?.draft_data?.locales?.[second] ??
+                (!row && hasBuiltinRequiredPages(second) ? buildDefaultCompliancePage(type, second, identity(second)) : null)
               const done = new Map<string, string>()
               if (target) visitPageText(structuredClone(target), (k, v) => done.set(k, v))
               const strings: TranslationPage['strings'] = []
@@ -249,7 +261,7 @@ export async function savePageTranslation(
     const found = await readSiteRows(tx, session.tenantId)
     const second = found?.site.locales.find((l) => l !== found.site.default_locale)
     if (!found || !second) throw new AppError('precondition_failed', 'add a second language first')
-    const page = sourcePages(found.pages, found.site.default_locale).find((p) => p.key === input.pageKey)
+    const page = sourcePages(found.pages, found.site.default_locale, found.identity).find((p) => p.key === input.pageKey)
     if (!page) throw new AppError('not_found', 'page not found')
     const target = structuredClone(page.source)
     let missing = 0
@@ -307,7 +319,7 @@ export async function untranslatedPages(db: Db, session: PageSession, locales: r
   return db.asTenant({ actor: 'MEMBER', ...member(session), readOnly: true }, async (tx) => {
     const found = await readSiteRows(tx, session.tenantId)
     if (!found) return []
-    const pages = sourcePages(found.pages, found.site.default_locale)
+    const pages = sourcePages(found.pages, found.site.default_locale, found.identity)
     return locales.flatMap((locale) =>
       pages.filter((p) => (p.row ? !p.row.draft_data?.locales?.[locale] : !hasBuiltinRequiredPages(locale))).map((p) => ({ locale, route: p.route })),
     )
