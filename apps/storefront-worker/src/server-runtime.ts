@@ -29,6 +29,7 @@ import { runStorefrontBootGuard } from './boot-guard.ts'
 import { BOT_USER_AGENT_PATTERN } from './buyer-pageview-beacon.ts'
 import { DEFAULT_MAX_JSON_BODY_BYTES, jsonResponse, normalizeHostname, SECURITY_HEADERS } from './http.ts'
 import { createStorefrontWorker } from './index.ts'
+import { VISITOR_SEED_HEADER } from './inquiry-form-events.ts'
 import type { StorefrontPgEdgeConfig, StorefrontWorkerApp } from './types.ts'
 import { registerRuntimePgEdge } from './webhook.ts'
 
@@ -452,6 +453,7 @@ async function toLiveFetchRequest(req: IncomingMessage, maxBodyBytes: number): P
   if (req.socket.remoteAddress) {
     headers.set('cf-connecting-ip', req.socket.remoteAddress)
   }
+  headers.set(VISITOR_SEED_HEADER, dailyVisitorSeed(req))
   const body = await readBoundedIncomingBody(req, maxBodyBytes)
   const rawUrl = req.url ?? '/'
   if (!rawUrl.startsWith('/') || rawUrl.startsWith('//')) {
@@ -672,6 +674,7 @@ export async function startStorefrontServer(opts?: StartStorefrontServerOptions)
                     referrer: capturedReq.headers.get('referer'),
                     searchParams: reqUrl.searchParams,
                     visitorSeed,
+                    visitorCountry: capturedReq.headers.get('cf-ipcountry'),
                   })
                 })
                 .catch(() => {})

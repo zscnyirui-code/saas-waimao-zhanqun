@@ -27,8 +27,11 @@ export async function loadFunnelStoredCounts(session: AdminSession): Promise<Fun
               count(*) FILTER (WHERE occurred_at >= now() - interval '90 days')::int AS "90d"
          FROM analytics_event WHERE tenant_id = app_tenant_id() AND event_type = 'PRODUCT_VIEW'`,
     )
-    const { rows: replies } = await tx.query<{ window: number; minutes: number | null }>(
-      `SELECT w AS window, (SELECT round((percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM first_replied_at - received_at)) / 60)::numeric)::int
+    const { rows: replies } = await tx.query<{ window: number; minutes: number | null; dropped: number }>(
+      `SELECT w AS window, (SELECT count(DISTINCT s.visitor_hash)::int FROM analytics_event s
+                             WHERE s.tenant_id = app_tenant_id() AND s.event_type = 'FORM_START' AND s.occurred_at >= now() - make_interval(days => w)
+                               AND NOT EXISTS (SELECT 1 FROM analytics_event f WHERE f.tenant_id = s.tenant_id AND f.event_type = 'FORM_SUBMIT'
+                                                  AND f.occurred_at >= s.occurred_at - interval '1 day' AND f.visitor_hash = s.visitor_hash)) AS dropped, (SELECT round((percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM first_replied_at - received_at)) / 60)::numeric)::int
                              FROM inquiry WHERE tenant_id = app_tenant_id() AND NOT is_test AND status <> 'SPAM' AND first_replied_at IS NOT NULL
                               AND received_at >= now() - make_interval(days => w)) AS minutes
          FROM unnest(ARRAY[7, 30, 90]) AS w`,
@@ -40,6 +43,7 @@ export async function loadFunnelStoredCounts(session: AdminSession): Promise<Fun
   const windowOf = (period: FunnelPeriod) => ({
     ...figures[period],
     productViews: own.productViews[period],
+    formDropOffs: own.replies.find((r) => `${r.window}d` === period)?.dropped ?? 0,
     firstResponseMinutes: own.replies.find((r) => `${r.window}d` === period)?.minutes ?? null,
   })
   return { days: own.days, until: own.until, windows: { '7d': windowOf('7d'), '30d': windowOf('30d'), '90d': windowOf('90d') } }

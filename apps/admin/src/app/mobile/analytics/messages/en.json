@@ -14,9 +14,9 @@
       "note": "A dash means no page view was recorded."
     },
     "country": {
-      "label": "Export market distribution",
+      "label": "Page views by country",
       "value": "—",
-      "note": "Visitor country is not measured."
+      "note": "Countries come from the CDN; a dash means none was recorded yet."
     },
     "product": {
       "label": "Most viewed products",

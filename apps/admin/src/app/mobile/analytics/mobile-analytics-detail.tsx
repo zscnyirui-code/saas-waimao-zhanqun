@@ -21,7 +21,7 @@ export function MobileAnalyticsDetailPanel({ locale, slices }: { locale: string;
       ? slices?.channel.map((c) => `${copy.channels[c.key as keyof typeof copy.channels] ?? c.key} ${c.views}`)
       : slice === 'product'
         ? slices?.product.map((p) => `${p.name} ${p.views}`)
-        : undefined
+        : slices?.country.map((c) => `${new Intl.DisplayNames([locale], { type: 'region' }).of(c.code) ?? c.code} ${c.views}`)
 
   return (
     <div className="mx-auto mt-4 w-full max-w-2xl space-y-4">
