@@ -27,7 +27,7 @@ export function encryptPayoutDetails(details: PayoutDetails, key: Buffer, tenant
 
 export function decryptPayoutDetails(sealed: Uint8Array, key: Buffer, tenantId: string): PayoutDetails {
   const data = Buffer.from(sealed)
-  const decipher = createDecipheriv('aes-256-gcm', key, data.subarray(1, 13))
+  const decipher = createDecipheriv('aes-256-gcm', key, data.subarray(1, 13), { authTagLength: 16 })
   decipher.setAAD(context(tenantId))
   decipher.setAuthTag(data.subarray(13, 29))
   return JSON.parse(Buffer.concat([decipher.update(data.subarray(29)), decipher.final()]).toString('utf8')) as PayoutDetails

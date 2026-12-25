@@ -60,7 +60,9 @@ export function PayoutAccountPanel({ locale }: { locale: EnabledAdminLocale }) {
     const res = await fetch('/api/merchant/payout-accounts', { headers: { Accept: 'application/json' } }).catch(() => null)
     if (res?.status === 403) return setState('forbidden')
     if (!res?.ok) return setState('error')
-    setAccounts(((await res.json()) as { accounts: Account[] }).accounts)
+    const list = ((await res.json().catch(() => ({}))) as { accounts?: Account[] }).accounts
+    if (!Array.isArray(list)) return setState('error')
+    setAccounts(list)
     setState('ready')
   }, [])
 
