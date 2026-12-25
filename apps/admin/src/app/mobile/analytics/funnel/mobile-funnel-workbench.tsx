@@ -32,6 +32,7 @@ type TrafficSourcesState = 'loading' | LoadFailure | TrafficSourcesParsed
 type TopProductsState = 'loading' | LoadFailure | TopProductsParsed
 
 export interface MobileFunnelWorkbenchProps {
+  productNames?: Readonly<Record<string, string>>
   locale: string
   initialPeriod?: FunnelPeriod
   initialChannel?: FunnelChannelFilter
@@ -95,7 +96,7 @@ function syncUrlSearch(nextPeriod: FunnelPeriod, nextChannel: FunnelChannelFilte
   window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`)
 }
 
-export function MobileFunnelWorkbench({ locale, initialPeriod, initialChannel, referenceUtcDay, stored }: MobileFunnelWorkbenchProps) {
+export function MobileFunnelWorkbench({ locale, initialPeriod, initialChannel, referenceUtcDay, stored, productNames }: MobileFunnelWorkbenchProps) {
   const copy = locale === 'en' ? en : zhCN
   const [period, setPeriod] = useState<FunnelPeriod>(() => normalizeFunnelPeriod(initialPeriod))
   const [channel, setChannel] = useState<FunnelChannelFilter>(() => normalizeChannelFilter(initialChannel))
@@ -208,8 +209,13 @@ export function MobileFunnelWorkbench({ locale, initialPeriod, initialChannel, r
         ? (pvState.inquiryConversions ?? copy.metrics.unknown)
         : copy.metrics.unknown
 
-  const firstResponseText =
-    pvState === 'loading' ? copy.common.loading : pvLoaded ? (pvState.firstResponseMinutes ?? copy.metrics.unknown) : copy.metrics.unknown
+  const firstResponseText = storedWindow
+    ? (storedWindow.firstResponseMinutes ?? copy.metrics.unknown)
+    : pvState === 'loading'
+      ? copy.common.loading
+      : pvLoaded
+        ? (pvState.firstResponseMinutes ?? copy.metrics.unknown)
+        : copy.metrics.unknown
 
   const formDropOffText = pvState === 'loading' ? copy.common.loading : pvLoaded ? (pvState.formDropOffCount ?? copy.metrics.unknown) : copy.metrics.unknown
 
@@ -587,7 +593,7 @@ export function MobileFunnelWorkbench({ locale, initialPeriod, initialChannel, r
                       {row.rankBadge}
                     </td>
                     <th scope="row" className="py-2.5 pr-2 text-left font-medium text-ink [overflow-wrap:anywhere]">
-                      {row.displayLabel}
+                      {(tpLoaded && productNames?.[tpState.products[row.rank - 1]?.productId ?? '']) || row.displayLabel}
                     </th>
                     <td data-col="views" className="py-2.5 pr-2 text-right font-mono font-medium text-ink tabular-nums [overflow-wrap:anywhere]">
                       {row.views ?? copy.metrics.unknown}

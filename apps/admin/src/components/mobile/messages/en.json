@@ -113,7 +113,7 @@
     "funnelViews": "Page views",
     "funnelInquiries": "Inquiries",
     "funnelQuotes": "Quotes sent",
-    "viewsNote": "Page views include today. Unique visitors are not measured.",
+    "viewsNote": "Page views include today. Visitors are counted once per day; longer periods add up the daily counts.",
     "ownerOnly": "Only the workspace owner can see these numbers."
   }
 }

@@ -113,7 +113,7 @@
     "funnelViews": "页面浏览",
     "funnelInquiries": "询盘",
     "funnelQuotes": "已发报价",
-    "viewsNote": "页面浏览包含今天。不统计独立访客。",
+    "viewsNote": "页面浏览包含今天。访客按天去重，多天是每日访客数相加。",
     "ownerOnly": "只有工作区所有者能看这些数字。"
   }
 }

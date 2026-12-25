@@ -25,7 +25,10 @@ export interface FunnelStoredCounts {
   days: FunnelPageviewRow[]
   /** 明天的 UTC 日期，作为按日表格时间窗的开区间上界 */
   until: string
-  windows: Record<FunnelPeriod, { visits: number; productViews: number; inquiries: number; quotes: number; deals: number }>
+  windows: Record<
+    FunnelPeriod,
+    { visits: number; productViews: number; inquiries: number; quotes: number; deals: number; firstResponseMinutes?: number | null }
+  >
 }
 
 export interface FunnelPageviewRow {

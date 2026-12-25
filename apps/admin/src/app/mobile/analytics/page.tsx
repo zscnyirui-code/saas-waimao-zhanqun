@@ -2,7 +2,7 @@ import { getLocale, getTranslations } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { MobileAnalyticsView } from '@/components/mobile/mobile-list-shell'
 import { parseMobileViewState } from '@/components/mobile/view-state'
-import { loadMobileAnalytics } from '@/server/mobile-analytics'
+import { loadMobileAnalytics, loadMobileSlices } from '@/server/mobile-analytics'
 import { requireSession } from '@/server/session'
 import { MobileAnalyticsDetailPanel } from './mobile-analytics-detail'
 
@@ -13,12 +13,12 @@ export default async function MobileAnalyticsPage({ searchParams }: { searchPara
   const session = await requireSession()
   const [locale, t, params] = await Promise.all([getLocale(), getTranslations(), searchParams])
   const title = t('nav.analytics')
-  const numbers = await loadMobileAnalytics(session).catch(() => null)
+  const [numbers, slices] = await Promise.all([loadMobileAnalytics(session).catch(() => null), loadMobileSlices(session).catch(() => null)])
 
   return (
     <AppShell current="/analytics" title={title}>
       <MobileAnalyticsView locale={locale} initialState={numbers ? parseMobileViewState(params.state) : 'error'} numbers={numbers ?? undefined} />
-      <MobileAnalyticsDetailPanel locale={locale} />
+      <MobileAnalyticsDetailPanel locale={locale} slices={slices} />
     </AppShell>
   )
 }

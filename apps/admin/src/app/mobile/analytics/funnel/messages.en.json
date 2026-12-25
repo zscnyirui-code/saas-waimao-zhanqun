@@ -85,7 +85,7 @@
     "scope": "Monitors median first reply latency on buyer inquiries and unsubmitted inquiry form exits.",
     "responseLabel": "Median First Response",
     "responseUnit": "min",
-    "responseHint": "Displays verified minutes once SLA telemetry connects; never substitutes placeholder averages.",
+    "responseHint": "Median minutes from receipt to first reply, for inquiries received in the selected window.",
     "dropOffLabel": "Inquiry Form Drop-offs",
     "dropOffUnit": "exits",
     "dropOffHint": "Displays observed form abandonment counts once storefront form telemetry connects.",

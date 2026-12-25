@@ -24,6 +24,7 @@ type PageviewsState = 'loading' | LoadFailure | { items: PageviewItem[] }
 type TopProductsState = 'loading' | LoadFailure | { products: TopProductItem[] }
 
 export interface PerformanceAnalyticsWorkbenchProps {
+  productNames?: Readonly<Record<string, string>>
   locale: string
   initialPeriod?: PerformancePeriod
   referenceUtcDay?: string
@@ -60,7 +61,7 @@ async function fetchTopProducts(signal: AbortSignal): Promise<Exclude<TopProduct
   return parsed.success ? { products: parsed.data.products } : 'failed'
 }
 
-export function PerformanceAnalyticsWorkbench({ locale, initialPeriod, referenceUtcDay, storedPageviews }: PerformanceAnalyticsWorkbenchProps) {
+export function PerformanceAnalyticsWorkbench({ locale, initialPeriod, referenceUtcDay, storedPageviews, productNames }: PerformanceAnalyticsWorkbenchProps) {
   const copy = locale === 'en' ? en : zhCN
   const [period, setPeriod] = useState<PerformancePeriod>(() => normalizePerformancePeriod(initialPeriod))
 
@@ -349,7 +350,7 @@ export function PerformanceAnalyticsWorkbench({ locale, initialPeriod, reference
                         {row.rankBadge}
                       </td>
                       <th scope="row" className="py-3 pr-3 text-left font-medium text-ink [overflow-wrap:anywhere]">
-                        {row.displayLabel}
+                        {(tpLoaded && productNames?.[tpState.products[row.rank - 1]?.productId ?? '']) || row.displayLabel}
                       </th>
                       <td data-col="views" className="py-3 pr-3 text-right font-mono font-medium text-ink tabular-nums [overflow-wrap:anywhere]">
                         {row.views}

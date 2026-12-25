@@ -85,7 +85,7 @@
     "scope": "跟踪新询盘首次人工或辅助响应耗时与询价表单中途放弃情况。",
     "responseLabel": "首次响应中位耗时",
     "responseUnit": "分钟",
-    "responseHint": "时效统计流接入后展示真实分钟数，未接入时不伪造固定均值。",
+    "responseHint": "所选时间窗内收到的询盘，从收到到首次回复的中位分钟数。",
     "dropOffLabel": "询价表单流失次数",
     "dropOffUnit": "次",
     "dropOffHint": "买家打开表单未提交的流失计数在埋点接通后实时展示。",

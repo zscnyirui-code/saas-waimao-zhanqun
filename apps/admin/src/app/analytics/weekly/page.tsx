@@ -3,6 +3,7 @@ import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { LocalDemoNotice } from '@/components/local-demo-notice'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
+import { readViewedProductNames } from '@/server/product-names'
 import { requireSession } from '@/server/session'
 import { readWeeklySuggestions } from '@/server/weekly-suggestions'
 import { readWeeklyTodos } from '@/server/weekly-todos'
@@ -30,6 +31,8 @@ export default async function WeeklyAnalyticsPage(props?: { searchParams?: Promi
     ? await Promise.all([readWeeklyTodos(session).catch(() => null), readWeeklySuggestions(session).catch(() => null)])
     : [null, null]
 
+  const productNames = unprovisionedDemo ? {} : await readViewedProductNames(session)
+
   return (
     <AppShell current="/analytics/weekly" title={copy.pageTitle}>
       <div className="max-w-6xl space-y-2">
@@ -53,7 +56,7 @@ export default async function WeeklyAnalyticsPage(props?: { searchParams?: Promi
           <LocalDemoNotice locale={locale} />
         </div>
       ) : (
-        <WeeklyAnalyticsWorkbench key={locale} locale={locale} initialPeriod={initialPeriod} />
+        <WeeklyAnalyticsWorkbench productNames={productNames} key={locale} locale={locale} initialPeriod={initialPeriod} />
       )}
     </AppShell>
   )

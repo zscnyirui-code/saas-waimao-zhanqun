@@ -43,7 +43,7 @@
     "manageProducts": "前往产品管理",
     "tableCaption": "热门商品访问次数排行表",
     "colRank": "排名",
-    "colProductId": "商品标识",
+    "colProductId": "商品",
     "colViews": "已记录访问次数",
     "empty": "前 30 个完整 UTC 日暂无已记录的商品访问排行数据。"
   },

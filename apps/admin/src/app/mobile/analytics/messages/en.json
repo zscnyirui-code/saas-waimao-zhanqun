@@ -1,6 +1,6 @@
 {
   "title": "Funnel Breakdown Slices",
-  "subtitle": "Not measured on this page.",
+  "subtitle": "Page views and product views on your site, last 30 days.",
   "sliceLabel": "Breakdown dimension",
   "slices": {
     "channel": "By Channel",
@@ -9,9 +9,9 @@
   },
   "rows": {
     "channel": {
-      "label": "Organic / Social / Direct",
+      "label": "Page views by source",
       "value": "—",
-      "note": "Not measured here. Channel visits are on the traffic funnel page."
+      "note": "A dash means no page view was recorded."
     },
     "country": {
       "label": "Export market distribution",
@@ -19,9 +19,9 @@
       "note": "Visitor country is not measured."
     },
     "product": {
-      "label": "Top product inquiry funnel",
+      "label": "Most viewed products",
       "value": "—",
-      "note": "Not measured here. Product views are on the traffic funnel page."
+      "note": "A dash means no product page view was recorded."
     }
   },
   "shortcutsTitle": "Mobile Quick Links",
@@ -30,5 +30,14 @@
     "chat": "Live Chat Takeover",
     "quotes": "Quote Approval & Samples",
     "onboarding": "Onboarding Wizard"
+  },
+  "channels": {
+    "DIRECT": "Direct",
+    "ORGANIC_SEARCH": "Organic search",
+    "PAID": "Paid",
+    "SOCIAL": "Social",
+    "EMAIL": "Email",
+    "REFERRAL": "Referral",
+    "OTHER": "Other"
   }
 }
