@@ -298,7 +298,7 @@
     "retry": "重试",
     "download": "下载买家上传的文件",
     "overpaid": "实收比应收多 {amount}。",
-    "reviewHint": "待核对的凭证不算已付款；请与银行账户核对后，在“报价 - 对账”里确认。",
+    "reviewHint": "待核对的凭证不算已付款；请与银行账户核对后，在这里确认。",
     "status": {
       "SUBMITTED": "待您核对",
       "ACCEPTED": "已确认",
@@ -307,6 +307,22 @@
     "source": {
       "BUYER": "买家提交",
       "MERCHANT": "团队登记"
-    }
+    },
+    "confirm": "确认到账",
+    "reject": "驳回",
+    "confirmTitle": "确认这笔钱已到账？",
+    "confirmBody": "请先核对银行账户。确认后下面的金额会记到这笔收款上，且不能撤销。",
+    "amountLabel": "金额",
+    "extraWarning": "这笔收款已不再待付。只有确实是另外又收到一笔钱时才确认。",
+    "partHint": "金额少于还应收的数额，收款单会继续等待余款。",
+    "reasonLabel": "驳回原因",
+    "reasonRequired": "请先填写原因再驳回。",
+    "rejectSubmit": "驳回凭证",
+    "rejecting": "正在驳回…",
+    "close": "继续待核对",
+    "forbidden": "只有所有者或财务可以确认或驳回凭证。",
+    "overDue": "这笔收款已经付清。请刷新页面核对后再确认。",
+    "reviewFailed": "没有保存成功。请刷新页面后重试。",
+    "rejectedReason": "原因：{reason}"
   }
 }
