@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-WALLET-BILLING-STATEMENTS-DISPUTES",
+      "title": "Hydrate /wallet/billing statements from PostgreSQL and persist billing statement disputes via POST /api/wallet/disputes",
+      "kind": "fix",
+      "priority": "P0",
+      "module": "A5",
+      "fps": ["A5-18", "A5-19"],
+      "deps": [],
+      "accept": "apps/admin/tests/adm-wallet-billing-statements-disputes.test.ts and locked wallet-billing tests pass 100%"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-WALLET-BILLING-STATEMENTS-DISPUTES",
+      "text": "现代 Web 指南：html（检索并阅读 html 指南全文：保持单据表语义化 <table>/<caption>/<th scope=\"col\"> 与账单核查原生模态 <dialog> 焦点边界，不引入任何硬编码色值或裸 36 位 UUID）。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-25",
+      "task": "ADM-WALLET-BILLING-STATEMENTS-DISPUTES",
+      "title": "Hydrate /wallet/billing statements from PostgreSQL and persist billing statement disputes via POST /api/wallet/disputes",
+      "summary": "Hydrated /wallet/billing statements from PostgreSQL invoice_ref rows, WALLET_INVOICE_APPLICATION tickets, monthly metered usage rollups, and open BILLING_DISPUTE status markers (respecting 0-decimal VND vs 2-decimal currency scaling), and wired BillingLiveWorkbench onSubmitDispute to POST /api/wallet/disputes so billing disputes persist in PostgreSQL across reloads."
+    }
+  ]
+}
