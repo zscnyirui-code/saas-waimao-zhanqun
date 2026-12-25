@@ -1,6 +1,7 @@
 import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { loadF7CompliantOutreachWorkspace } from '@/server/d6-f7-operations-pg'
+import { memberRole } from '@/server/member-may'
 import { requireSession } from '@/server/session'
 
 export const dynamic = 'force-dynamic'
@@ -65,6 +66,9 @@ function describeOutreachBanner(
 
 export default async function CompliantOutreachPage(props?: { readonly searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
   const session = await requireSession()
+  const viewer = (await memberRole(session)) === 'VIEWER'
+  // 只读成员：所有提交表单整个不渲染
+  const ActionForm = (viewer ? () => null : 'form') as 'form'
   const [locale, workspace, resolvedParams] = await Promise.all([
     getLocale(),
     loadF7CompliantOutreachWorkspace(session),
@@ -103,6 +107,14 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
           >
             {banner.text}
           </div>
+        ) : null}
+
+        {viewer ? (
+          <p data-role-note="" className="text-sm text-ink-muted">
+            {isEn
+              ? 'You have view-only access. A workspace owner, admin, editor, sales or finance member can change outbound sequences.'
+              : '你是只读成员。主动开发序列由工作区的所有者、管理员、编辑、业务或财务成员操作。'}
+          </p>
         ) : null}
 
         {!mailConfigured ? (
@@ -169,7 +181,7 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                             {isEn ? 'Auto-Paused by Sender Protection: ' : '发信保护已自动熔断暂停：'}
                             {seq.protectionPausedReason}
                           </p>
-                          <form method="POST" action="/api/r3r4/d6-f7" className="flex flex-wrap items-center gap-2">
+                          <ActionForm method="POST" action="/api/r3r4/d6-f7" className="flex flex-wrap items-center gap-2">
                             <input type="hidden" name="action" value="resolve_sender_protection" />
                             <input type="hidden" name="sequenceId" value={seq.id} />
                             <input type="hidden" name="returnTo" value="/marketing/outreach" />
@@ -190,12 +202,12 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                             >
                               {isEn ? 'Clear Protection Hold' : '解除发信保护熔断'}
                             </button>
-                          </form>
+                          </ActionForm>
                         </div>
                       ) : null}
 
                       <div className="space-y-2 rounded-[var(--radius-control)] border border-line bg-canvas p-3">
-                        <form method="POST" action="/api/r3r4/d6-f7" className="space-y-2">
+                        <ActionForm method="POST" action="/api/r3r4/d6-f7" className="space-y-2">
                           <input type="hidden" name="action" value="approve_sequence_first_message" />
                           <input type="hidden" name="sequenceId" value={seq.id} />
                           <input type="hidden" name="returnTo" value="/marketing/outreach" />
@@ -241,10 +253,10 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                               {isEn ? 'Confirm & Approve First Email' : '人工确认并保存首封回执'}
                             </button>
                           </div>
-                        </form>
+                        </ActionForm>
 
                         {seq.firstMessageApprovedAt ? (
-                          <form method="POST" action="/api/r3r4/d6-f7" className="flex flex-wrap items-center gap-2 border-t border-line pt-2">
+                          <ActionForm method="POST" action="/api/r3r4/d6-f7" className="flex flex-wrap items-center gap-2 border-t border-line pt-2">
                             <input type="hidden" name="action" value="update_first_message_draft" />
                             <input type="hidden" name="sequenceId" value={seq.id} />
                             <input type="hidden" name="returnTo" value="/marketing/outreach" />
@@ -261,13 +273,13 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                             >
                               {isEn ? 'Revise Draft (Resets Approval)' : '修订首封草稿（需重新确认）'}
                             </button>
-                          </form>
+                          </ActionForm>
                         ) : null}
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2">
                         {seq.status !== 'ACTIVE' ? (
-                          <form method="POST" action="/api/r3r4/d6-f7">
+                          <ActionForm method="POST" action="/api/r3r4/d6-f7">
                             <input type="hidden" name="action" value="toggle_sequence" />
                             <input type="hidden" name="sequenceId" value={seq.id} />
                             <input type="hidden" name="status" value="ACTIVE" />
@@ -278,10 +290,10 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                             >
                               {isEn ? 'Activate & Dispatch Approved First Email' : '启用并按预热日限额外发已确认首封邮件'}
                             </button>
-                          </form>
+                          </ActionForm>
                         ) : (
                           <>
-                            <form method="POST" action="/api/r3r4/d6-f7">
+                            <ActionForm method="POST" action="/api/r3r4/d6-f7">
                               <input type="hidden" name="action" value="send_approved_outreach" />
                               <input type="hidden" name="sequenceId" value={seq.id} />
                               <input type="hidden" name="returnTo" value="/marketing/outreach" />
@@ -291,8 +303,8 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                               >
                                 {isEn ? 'Send Next Capped Batch' : '外发下一批合规邮件'}
                               </button>
-                            </form>
-                            <form method="POST" action="/api/r3r4/d6-f7">
+                            </ActionForm>
+                            <ActionForm method="POST" action="/api/r3r4/d6-f7">
                               <input type="hidden" name="action" value="toggle_sequence" />
                               <input type="hidden" name="sequenceId" value={seq.id} />
                               <input type="hidden" name="status" value="PAUSED" />
@@ -303,11 +315,11 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                               >
                                 {isEn ? 'Pause Sequence' : '暂停序列'}
                               </button>
-                            </form>
+                            </ActionForm>
                           </>
                         )}
 
-                        <form method="POST" action="/api/r3r4/d6-f7" className="flex items-center gap-1.5">
+                        <ActionForm method="POST" action="/api/r3r4/d6-f7" className="flex items-center gap-1.5">
                           <input type="hidden" name="action" value="update_warmup_stage" />
                           <input type="hidden" name="sequenceId" value={seq.id} />
                           <input type="hidden" name="returnTo" value="/marketing/outreach" />
@@ -328,9 +340,9 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                           >
                             {isEn ? 'Set Warmup' : '更新预热档位'}
                           </button>
-                        </form>
+                        </ActionForm>
 
-                        <form method="POST" action="/api/r3r4/d6-f7" className="flex items-center gap-1.5">
+                        <ActionForm method="POST" action="/api/r3r4/d6-f7" className="flex items-center gap-1.5">
                           <input type="hidden" name="action" value="record_bounce_or_complaint" />
                           <input type="hidden" name="sequenceId" value={seq.id} />
                           <input type="hidden" name="returnTo" value="/marketing/outreach" />
@@ -348,7 +360,7 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                           >
                             {isEn ? 'Log Signal' : '记录信号'}
                           </button>
-                        </form>
+                        </ActionForm>
                       </div>
                     </li>
                   ))}
@@ -415,7 +427,7 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                   ? 'Platform policy: no email scraping tools and no third-party buyer data sales. Scraped or purchased lists are rejected.'
                   : '合规红线：只接受商户自有客户/订阅者/展会名单，严禁抓取或购买第三方买家数据。'}
               </p>
-              <form method="POST" action="/api/r3r4/d6-f7" encType="multipart/form-data" className="mt-4 space-y-3">
+              <ActionForm method="POST" action="/api/r3r4/d6-f7" encType="multipart/form-data" className="mt-4 space-y-3">
                 <input type="hidden" name="action" value="import_declared_contacts" />
                 <input type="hidden" name="returnTo" value="/marketing/outreach" />
                 <label className="block space-y-1 text-xs font-medium text-ink">
@@ -479,7 +491,7 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                 >
                   {isEn ? 'Declare Provenance & Import Own Contacts' : '提交来源声明并导入自有名单'}
                 </button>
-              </form>
+              </ActionForm>
 
               {declaredContacts.length > 0 ? (
                 <ul className="mt-4 divide-y divide-line text-xs">
@@ -508,7 +520,7 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
 
             <section className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
               <h2 className="text-base font-semibold text-ink">{isEn ? 'Create Sequence Draft' : '新建合规跟进序列草稿'}</h2>
-              <form method="POST" action="/api/r3r4/d6-f7" className="mt-4 space-y-3">
+              <ActionForm method="POST" action="/api/r3r4/d6-f7" className="mt-4 space-y-3">
                 <input type="hidden" name="action" value="create_sequence" />
                 <input type="hidden" name="returnTo" value="/marketing/outreach" />
                 <input
@@ -565,12 +577,12 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                 >
                   {isEn ? 'Save as Draft (Requires Human Confirmation)' : '保存为草稿（需首封人工确认后启用）'}
                 </button>
-              </form>
+              </ActionForm>
             </section>
 
             <section className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
               <h2 className="text-base font-semibold text-ink">{isEn ? 'Immediate Unsubscribe Suppression (F7-03)' : '退订即时全局抑制登记（F7-03）'}</h2>
-              <form method="POST" action="/api/r3r4/d6-f7" className="mt-3 flex flex-wrap items-center gap-2">
+              <ActionForm method="POST" action="/api/r3r4/d6-f7" className="mt-3 flex flex-wrap items-center gap-2">
                 <input type="hidden" name="action" value="record_unsubscribe" />
                 <input type="hidden" name="returnTo" value="/marketing/outreach" />
                 <input
@@ -589,7 +601,7 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                 >
                   {isEn ? 'Suppress Email' : '立即加入退订抑制'}
                 </button>
-              </form>
+              </ActionForm>
             </section>
           </div>
         </div>

@@ -5,6 +5,7 @@ import { AppShell } from '@/components/app-shell'
 import { LocalDemoNotice } from '@/components/local-demo-notice'
 import { Button } from '@/components/ui/button'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
+import { memberMay } from '@/server/member-may'
 import { requireSession } from '@/server/session'
 import { buildKillSwitchAccountSummary } from './kill-switch-model'
 import { KillSwitchWorkbench } from './kill-switch-workbench'
@@ -53,7 +54,13 @@ export default async function MarketingKillSwitchPage() {
         {unprovisionedDemo ? (
           <LocalDemoNotice locale={locale} />
         ) : (
-          <KillSwitchWorkbench key={accountSummary.scopeKey} locale={locale} accountSummary={accountSummary} autoFetch />
+          <KillSwitchWorkbench
+            key={accountSummary.scopeKey}
+            locale={locale}
+            accountSummary={accountSummary}
+            autoFetch
+            mayPause={await memberMay(session, 'autopilot.grant')}
+          />
         )}
       </div>
     ),

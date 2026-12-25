@@ -2,8 +2,10 @@ import type { Metadata } from 'next'
 import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { LocalDemoNotice } from '@/components/local-demo-notice'
+import { roleGate } from '@/components/role-gate'
 import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
+import { memberMay } from '@/server/member-may'
 import { type AdminSession, requireSession } from '@/server/session'
 import type { GlossaryWorkbenchLocale, ParseFileScanStatus, ParseJobBackendStatus, ParseJobRecord } from './glossary-parsejobs-model'
 import { GlossaryParseJobsWorkbench } from './glossary-workbench'
@@ -70,6 +72,8 @@ function isExternalParserConfigured(): boolean {
 
 export default async function ContentGlossaryParseJobsPage() {
   const session = await requireSession()
+  const blocked = await roleGate(session, 'facts', '/content')
+  if (blocked) return blocked
   const rawLocale = await getLocale()
   const uiLocale: GlossaryWorkbenchLocale = rawLocale === 'en' ? 'en' : 'zh-CN'
   const copy = uiLocale === 'en' ? enMessages : zhMessages
@@ -88,7 +92,13 @@ export default async function ContentGlossaryParseJobsPage() {
 
   return (
     <AppShell current="/content" title={copy.pageTitle}>
-      <GlossaryParseJobsWorkbench key={scopeKey} locale={uiLocale} initialParseJobs={initialParseJobs} parserConfigured={parserConfigured} />
+      <GlossaryParseJobsWorkbench
+        key={scopeKey}
+        locale={uiLocale}
+        initialParseJobs={initialParseJobs}
+        parserConfigured={parserConfigured}
+        canWrite={await memberMay(session, 'fact.manage')}
+      />
     </AppShell>
   )
 }

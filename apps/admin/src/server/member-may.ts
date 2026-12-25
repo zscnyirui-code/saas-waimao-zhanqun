@@ -1,0 +1,36 @@
+import type { Permission } from '@platform/core'
+import { getDb } from './db'
+import type { AdminSession } from './session'
+
+/**
+ * 只用于界面显隐：当前成员对某项权限有没有访问级别（与数据库 app_member_can 同一张矩阵，含单独授权）。
+ * 接口和数据库的守卫才是准绳；这里只有数据库明确回答“没有”才隐藏，读不出来按原样显示。
+ */
+export async function memberMay(session: AdminSession, permission: Permission, mode: 'read' | 'write' = 'write'): Promise<boolean> {
+  try {
+    const db = await getDb()
+    const allowed = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
+      const res = await tx.query<{ allowed: boolean }>('SELECT app_member_can($1::uuid, $2, $3) AS allowed', [session.tenantId, permission, mode])
+      return res.rows[0]?.allowed
+    })
+    return allowed !== false
+  } catch {
+    return true
+  }
+}
+
+/** 少数接口按角色而不是按权限项判断（主动开发、隐私请求、工单、数据导出）。读不出来返回 null，界面按原样显示。 */
+export async function memberRole(session: AdminSession): Promise<'OWNER' | 'ADMIN' | 'EDITOR' | 'SALES' | 'FINANCE' | 'VIEWER' | null> {
+  try {
+    const db = await getDb()
+    const res = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, (tx) =>
+      tx.query<{ role: 'OWNER' | 'ADMIN' | 'EDITOR' | 'SALES' | 'FINANCE' | 'VIEWER' }>('SELECT role FROM membership WHERE tenant_id = $1 AND user_id = $2', [
+        session.tenantId,
+        session.userId,
+      ]),
+    )
+    return res.rows[0]?.role ?? null
+  } catch {
+    return null
+  }
+}
