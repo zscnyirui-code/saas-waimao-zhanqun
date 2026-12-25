@@ -1,10 +1,14 @@
+import { isAppError } from '@platform/core'
 import type { EnabledAdminLocale } from '@platform/i18n'
 import Link from 'next/link'
 import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { LocalDemoNotice } from '@/components/local-demo-notice'
 import { Button } from '@/components/ui/button'
+import { hasConfiguredDatabaseUrl } from '@/server/api-http'
+import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
+import { listSettlementExports } from '@/server/reconciliation'
 import { requireSession } from '@/server/session'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
@@ -22,6 +26,17 @@ export default async function FinanceReconciliationExportsPage() {
   // 绝不向客户端组件或 DOM 透传原始 36 位租户或用户 UUID。
   const workspaceRef = buildWorkspaceRef(session.tenantId)
   const scopeKey = buildScopeHashKey(session.tenantId, session.userId, locale)
+
+  // A role that may not export gets no list; the workbench shows its own refusal.
+  const pastExports =
+    unprovisionedDemo || !hasConfiguredDatabaseUrl()
+      ? []
+      : await getDb()
+          .then((db) => listSettlementExports(db, session))
+          .catch((error: unknown) => {
+            if (isAppError(error) && error.code === 'forbidden') return []
+            throw error
+          })
 
   return (
     <AppShell current="/finance/reconciliation-exports" title={copy.pageTitle}>
@@ -53,7 +68,7 @@ export default async function FinanceReconciliationExportsPage() {
         {unprovisionedDemo ? (
           <LocalDemoNotice locale={locale} />
         ) : (
-          <ReconExportsWorkbench key={scopeKey} locale={locale} workspaceRef={workspaceRef} autoFetch />
+          <ReconExportsWorkbench key={scopeKey} locale={locale} workspaceRef={workspaceRef} autoFetch initialPastExports={pastExports} />
         )}
       </div>
     </AppShell>

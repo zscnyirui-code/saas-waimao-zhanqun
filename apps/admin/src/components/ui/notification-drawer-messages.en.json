@@ -63,6 +63,7 @@
     "inquiry.unattended": "Unattended inquiry",
     "quote.accepted": "Quote accepted",
     "payment.succeeded": "Payment received",
+    "payment.balance_due": "Balance due before shipping",
     "payment.failed": "Payment failed",
     "payment.disputed": "Payment disputed",
     "social.account_unhealthy": "Social account authorization issue or restriction",
