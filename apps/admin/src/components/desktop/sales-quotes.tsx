@@ -513,6 +513,12 @@ export function SalesQuotesDesktop({
     if (fromInquiry || buyerName || company) {
       setHandoffContext({ inquiryId: fromInquiry, buyerName, company })
     }
+    // "Create quote" on the inquiry page opens the form at once, filled from the inquiry
+    if (fromInquiry && params.get('new') === '1') {
+      setLineDescription(params.get('line') ?? '')
+      setLineQty(params.get('qty') ?? '')
+      setEditorOpen(true)
+    }
   }, [])
 
   useEffect(() => {
