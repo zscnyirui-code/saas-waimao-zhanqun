@@ -11,6 +11,8 @@ import { getDb } from '@/server/db'
 import { listMerchantFactsSnapshot } from '@/server/merchant-catalog-ledger'
 import { listMerchantInboxInquiries } from '@/server/merchant-inquiries-workbench'
 import { countPendingSocialPosts } from '@/server/pending-social-posts'
+import { countRecentSentQuotes } from '@/server/recent-sent-quotes'
+import { countRecentVisitors } from '@/server/recent-visitors'
 
 export const dynamic = 'force-dynamic'
 
@@ -58,7 +60,7 @@ export async function GET(_request: Request): Promise<Response> {
     const windowStartMs = now.getTime() - SEVEN_DAYS_MS
     const errors: Record<string, SafeMetricError> = {}
 
-    const [inquiriesResult, factsResult, releasesResult, conversionResult, dueDealsResult, postsToConfirm] = await Promise.all([
+    const [inquiriesResult, factsResult, releasesResult, conversionResult, dueDealsResult, postsToConfirm, quotesSent, visitors] = await Promise.all([
       safeRead(() => listMerchantInboxInquiries(db, session), 'ERR-INQ', errors, ['unrepliedInquiries', 'inquiriesTotal']),
       safeRead(() => listMerchantFactsSnapshot(db, session), 'ERR-FCT', errors, ['factsToConfirm']),
       safeRead(() => listSiteReleasesForRollbackFromDb(db, { tenantId: session.tenantId, userId: session.userId }), 'ERR-QAF', errors, ['qaFailures']),
@@ -67,6 +69,8 @@ export async function GET(_request: Request): Promise<Response> {
       safeRead(() => listOwnDueDealFollowUpsInDb(db, session.tenantId, session.userId, utcToday), 'ERR-EXP', errors, ['expiring']),
       // No access or a failed read is unknown, never 0.
       countPendingSocialPosts(db, session).catch(() => null),
+      countRecentSentQuotes(db, session).catch(() => null),
+      countRecentVisitors(db, session).catch(() => null),
     ])
 
     let unrepliedInquiries: number | null = null
@@ -96,8 +100,8 @@ export async function GET(_request: Request): Promise<Response> {
       stats: {
         inquiriesTotal,
         conversionRate: conversionResult?.rate ?? null,
-        quotesSent: null,
-        uniqueVisitors: null,
+        quotesSent,
+        uniqueVisitors: visitors,
       },
       ...(conversionResult
         ? {

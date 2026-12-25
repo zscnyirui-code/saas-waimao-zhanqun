@@ -8,6 +8,7 @@ import { z } from 'zod'
 import type { MerchantFactRowView, MerchantFactsSnapshotView } from '@/components/desktop/catalog-facts'
 import type { MerchantProductRowView, MerchantProductsSnapshotView } from '@/components/desktop/catalog-products'
 import { isValidUuid } from '@/server/api-http'
+import { editableText } from '@/server/merchant-fact-review'
 import { displayFactValue } from '@/server/pages'
 import type { AdminSession } from '@/server/session'
 
@@ -59,6 +60,7 @@ interface ProductSqlRow {
   expired_fact_count: number
   main_asset_id: string | null
   locales_with_copy: string[] | null
+  en_copy: MerchantProductRowView['enCopy']
   revision_count: number
   updated_at: Date
 }
@@ -78,6 +80,7 @@ function toProductRowView(row: ProductSqlRow): MerchantProductRowView {
     expiredFactCount: Number(row.expired_fact_count ?? 0),
     mainAssetId: row.main_asset_id,
     localesWithCopy: row.locales_with_copy ?? [],
+    enCopy: row.en_copy ?? null,
     revisionCount: Number(row.revision_count ?? 0),
     updatedAtIso: row.updated_at.toISOString(),
   }
@@ -118,6 +121,12 @@ const PRODUCT_ROW_QUERY = `
            SELECT array_agg(pc.locale ORDER BY pc.locale) FROM product_copy pc
            WHERE pc.tenant_id = p.tenant_id AND pc.product_id = p.id
          ), '{}'::text[]) AS locales_with_copy,
+         (
+           SELECT jsonb_build_object('locale', pc.locale, 'title', pc.title, 'description', pc.description,
+                    'sellingPoints', pc.selling_points, 'applications', pc.applications)
+             FROM product_copy pc
+            WHERE pc.tenant_id = p.tenant_id AND pc.product_id = p.id AND pc.locale = 'en'
+         ) AS en_copy,
          coalesce((
            SELECT count(*)::int FROM product_revision pr
            WHERE pr.tenant_id = p.tenant_id AND pr.product_id = p.id
@@ -276,8 +285,8 @@ export async function updateMerchantProductBasic(
         )
         if (!assetCheck.rows.length) throw new AppError('invalid_input', 'main asset must be an uploaded image')
         await tx.query(
-          `INSERT INTO product_asset (product_id, asset_id, role, variant_id, confirmed_by, confirmed_at)
-           VALUES ($1::uuid, $2::uuid, 'MAIN', NULL, app_user_id(), now())`,
+          `INSERT INTO product_asset (tenant_id, product_id, asset_id, role, variant_id, confirmed_by, confirmed_at)
+           VALUES (app_tenant_id(), $1::uuid, $2::uuid, 'MAIN', NULL, app_user_id(), now())`,
           [productId, input.mainAssetId],
         )
       }
@@ -327,9 +336,14 @@ interface FactSqlRow {
   valid_until: string | null
   updated_at: Date
   utc_today: string
+  source_file_name?: string | null
+  source_page?: number | null
+  source_quote?: string | null
+  has_passed_evidence?: boolean
+  evidence_count: number
 }
 
-function classifyFactRow(row: FactSqlRow): MerchantFactRowView {
+function classifyFactRow(row: FactSqlRow): MerchantFactRowView & { readonly evidenceCount: number } {
   const effectiveExpired = row.status === 'EXPIRED' || (row.status === 'CONFIRMED' && row.valid_until !== null && row.valid_until <= row.utc_today)
   let effectiveStatus: MerchantFactRowView['effectiveStatus'] = 'pending'
   if (row.status === 'DRAFT') effectiveStatus = 'pending'
@@ -350,7 +364,21 @@ function classifyFactRow(row: FactSqlRow): MerchantFactRowView {
     effectiveStatus,
     effectiveExpired,
     validUntil: row.valid_until,
+    evidenceCount: row.evidence_count,
     updatedAtIso: row.updated_at.toISOString(),
+    ...(row.status === 'DRAFT' ? { editableText: editableText(row.value as Record<string, unknown>) } : {}),
+    ...(row.source_file_name
+      ? {
+          sourceFileName: row.source_file_name,
+          // where in the file: the quote without its last part (the text itself)
+          ...(row.source_quote?.includes(' · ') ? { evidenceDocumentRef: row.source_quote.split(' · ').slice(0, -1).join(' · ') } : {}),
+          evidenceSourceFile: row.source_file_name,
+          ...(row.source_quote ? { evidenceSnippet: row.source_quote } : {}),
+          ...(row.source_page ? { evidencePage: row.source_page } : {}),
+          // a quoted line is not the checked proof a high-risk claim needs
+          ...(row.risk_level === 'HIGH' && !row.has_passed_evidence ? { evidenceStatus: 'insufficient' as const } : {}),
+        }
+      : {}),
   }
 }
 
@@ -365,8 +393,17 @@ const FACT_ROW_QUERY = `
          f.status,
          f.valid_until::text AS valid_until,
          f.updated_at,
-         (now() AT TIME ZONE 'UTC')::date::text AS utc_today
+         (now() AT TIME ZONE 'UTC')::date::text AS utc_today,
+         sf.file_name AS source_file_name,
+         f.source_page,
+         f.source_quote,
+         EXISTS (SELECT 1 FROM fact_evidence e WHERE e.tenant_id = f.tenant_id AND e.fact_id = f.id AND e.check_status = 'PASSED') AS has_passed_evidence,
+         (SELECT count(*)::int FROM (
+            SELECT f.source_file_id AS ref WHERE f.source_file_id IS NOT NULL
+            UNION SELECT COALESCE(e.source_file_id, e.certificate_id, e.id) FROM fact_evidence e WHERE e.tenant_id = f.tenant_id AND e.fact_id = f.id
+          ) refs) AS evidence_count
     FROM fact f
+    LEFT JOIN source_file sf ON sf.tenant_id = f.tenant_id AND sf.id = f.source_file_id
     LEFT JOIN product p ON f.subject_type = 'PRODUCT' AND p.tenant_id = f.tenant_id AND p.id = f.subject_id
 `
 
@@ -417,6 +454,12 @@ export async function createMerchantDraftFact(db: Db, session: AdminSession, inp
   if ((input.subjectType === 'COMPANY') !== (input.subjectId === null)) {
     throw new AppError('invalid_input', 'COMPANY facts require subjectId=null; entity facts require subjectId')
   }
+
+  // Row security only separates tenants here; who may write the fact ledger is checked before inserting.
+  await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
+    const perm = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'fact.manage', 'write') AS allowed`)
+    if (!perm.rows[0]?.allowed) throw new AppError('forbidden', 'insufficient permission to write the fact ledger')
+  })
 
   const repos = createPgDatabaseRepositories(db)
   const created = await repos.createDraftFactInDb({

@@ -851,7 +851,7 @@ export function submitCounterNotice(
     return { ok: false, errorCode: 'original_notice_required' }
   }
 
-  const originalNotice = snapshot.notices.find((n) => n.noticeId === trimmedOriginalId)
+  const originalNotice = snapshot.notices.find((n) => n.noticeId === trimmedOriginalId || n.caseCode === trimmedOriginalId)
   if (!originalNotice) {
     return { ok: false, errorCode: 'original_notice_not_found' }
   }
@@ -1036,13 +1036,14 @@ export function verifyAuthorityLetterSourceAndScope(
   const actorRef = maskStaffShortRef(input.actorStaffId)
 
   const hasForbiddenRequestedInSelection = input.approvedMinimalScopes.some((s) => !isPermittedAuthorityDataScope(s))
+  const hasRecordedRequestedScopes = letter.requestedDataScopes.length > 0
   const permittedSubset: PermittedAuthorityDataScope[] = []
   for (const sc of input.approvedMinimalScopes) {
-    if (isPermittedAuthorityDataScope(sc) && letter.requestedDataScopes.includes(sc) && !permittedSubset.includes(sc)) {
+    if (isPermittedAuthorityDataScope(sc) && (!hasRecordedRequestedScopes || letter.requestedDataScopes.includes(sc)) && !permittedSubset.includes(sc)) {
       permittedSubset.push(sc)
     }
   }
-  const hasUnrequestedScope = input.approvedMinimalScopes.some((sc) => !letter.requestedDataScopes.includes(sc))
+  const hasUnrequestedScope = hasRecordedRequestedScopes && input.approvedMinimalScopes.some((sc) => !letter.requestedDataScopes.includes(sc))
 
   let rejectionReason: AuthorityRejectionReasonCode | null = null
   if (!input.sourceAuthentic) {

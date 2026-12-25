@@ -49,7 +49,7 @@ export interface PaymentRequestDetailWorkbenchProps {
   readonly copyText?: (text: string) => Promise<void>
 }
 
-type WorkbenchLoadState = 'loading' | 'ready' | 'unconnected' | 'error' | 'forbidden'
+type WorkbenchLoadState = 'loading' | 'ready' | 'unconnected' | 'notFound' | 'error' | 'forbidden'
 type Ox01ErrorCode = 'EMPTY' | 'INVALID_FORMAT' | 'VERIFY_REJECTED'
 type FormErrorCode =
   | 'DOUBLE_CONFIRM_REQUIRED'
@@ -146,6 +146,8 @@ export function PaymentRequestDetailWorkbench({
   const [activeState, setActiveState] = useState<PaymentRequestActionState>('confirm')
   const [actionErrorText, setActionErrorText] = useState<string>('')
   const [actionReceipt, setActionReceipt] = useState<ActionReceiptState | null>(null)
+  // An edit supersedes the request: the revision lives under a new id, and this page's request is expired.
+  const revisedIdRef = useRef<string | null>(null)
   const [livePoliteAnnouncement, setLivePoliteAnnouncement] = useState<string>('')
 
   // 动作表单输入与门禁错误状态（跨 error -> retry 完整保留输入）
@@ -210,6 +212,11 @@ export function PaymentRequestDetailWorkbench({
         })
         if (statusRes.status === 403) {
           setWorkbenchState('forbidden')
+          return
+        }
+        // Both routes answer 404: there is no such request here (missing, or another workspace's).
+        if (detailRes.status === 404 && statusRes.status === 404) {
+          setWorkbenchState('notFound')
           return
         }
         if (statusRes.status === 404 || statusRes.status === 501) {
@@ -281,11 +288,24 @@ export function PaymentRequestDetailWorkbench({
       if (!livePr || typeof livePr.status !== 'string') return
       const liveStatus: string = livePr.status
 
+      // 状态接口不返回已收金额：未结清时读详情接口，与页面加载同源。
+      let livePaid = livePr.paidMinor
+      if (livePaid === undefined && liveStatus !== 'SUCCEEDED') {
+        const detail = await fetch(`/api/payment-requests/${encodeURIComponent(requestId)}`, {
+          method: 'GET',
+          headers: { Accept: 'application/json' },
+        })
+        // 详情读取失败时保留页面上的旧数据，不拼出金额对不上的状态。
+        if (!detail.ok && detail.status !== 404 && detail.status !== 501) return
+        if (detail.ok) livePaid = ((await detail.json()) as StatusRoutePayload).paymentRequest?.paidMinor
+      }
+
       setSnapshot((prev) => {
         if (!prev.paymentRequest) return prev
         const current = prev.paymentRequest
         const nextAmount = livePr.amountMinor !== undefined ? toMinorBigInt(livePr.amountMinor) : current.amountMinor
-        const rawNextPaid = livePr.paidMinor !== undefined ? toMinorBigInt(livePr.paidMinor) : current.paidMinor
+        // 已结清时按单据全额；详情接口未接入时沿用页面上的已收金额。
+        const rawNextPaid = livePaid !== undefined ? toMinorBigInt(livePaid) : liveStatus === 'SUCCEEDED' ? nextAmount : current.paidMinor
         const nextStatus = normalizeLifecycleStatus(liveStatus, nextAmount, rawNextPaid)
         const nextPaid = nextStatus === 'SUCCEEDED' && rawNextPaid === 0n ? nextAmount : rawNextPaid
         const nextRemaining = nextAmount > nextPaid ? nextAmount - nextPaid : 0n
@@ -357,10 +377,12 @@ export function PaymentRequestDetailWorkbench({
       evaluatePaymentRequestActionGates({
         role: effectiveRole,
         status: pr?.status ?? 'PENDING',
+        method: pr?.method,
         b007Connected: snapshot.b007Connected,
         b008Connected: snapshot.b008Connected,
+        checkoutUrl: pr?.linkAttributes.checkoutUrlDisplay,
       }),
-    [effectiveRole, pr?.status, snapshot.b007Connected, snapshot.b008Connected],
+    [effectiveRole, pr?.status, pr?.method, pr?.linkAttributes.checkoutUrlDisplay, snapshot.b007Connected, snapshot.b008Connected],
   )
 
   const timelineSteps = useMemo(
@@ -423,7 +445,7 @@ export function PaymentRequestDetailWorkbench({
 
     if (action === 'copy') {
       try {
-        const urlToCopy = pr.linkAttributes.checkoutUrlDisplay
+        const urlToCopy = pr.linkAttributes.checkoutUrl
         if (copyText) {
           await copyText(urlToCopy)
         } else if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
@@ -437,7 +459,7 @@ export function PaymentRequestDetailWorkbench({
           requestShortRef: pr.shortRef,
           receiptShortRef: receiptRef,
           processedAtDisplay: formatUtcDisplay(nowIso),
-          detailSummary: urlToCopy,
+          detailSummary: pr.linkAttributes.checkoutUrlDisplay,
         })
         setLivePoliteAnnouncement(copy.actions.items.copy.receiptTitle)
         setActiveState('receipt')
@@ -495,7 +517,7 @@ export function PaymentRequestDetailWorkbench({
       })
 
       if (!res.ok) {
-        setActionErrorText(copy.actions.items[action].errorDefault)
+        setActionErrorText(action === 'offline' && res.status === 409 ? copy.actions.items.offline.errorConflict : copy.actions.items[action].errorDefault)
         setActiveState('error')
         return
       }
@@ -513,6 +535,10 @@ export function PaymentRequestDetailWorkbench({
 
       const receiptShortRef = toShortEntityRef(body.receiptId ?? `${action}-${pr.rawId}-${nowIso}`, 'RCP')
       const serverPr = body.paymentRequest
+      if (action === 'edit') {
+        const nextId = (serverPr as { readonly id?: string } | undefined)?.id
+        revisedIdRef.current = nextId && nextId !== pr.rawId ? nextId : null
+      }
 
       setSnapshot((prev) => {
         if (!prev.paymentRequest) return prev
@@ -607,6 +633,12 @@ export function PaymentRequestDetailWorkbench({
       setActionErrorText(copy.actions.items[action].errorDefault)
       setActiveState('error')
     }
+  }
+
+  const closeDialog = () => {
+    setActiveAction(null)
+    const revisedId = revisedIdRef.current
+    if (revisedId) window.location.assign(`/quotes/payments/${encodeURIComponent(revisedId)}`)
   }
 
   const handleConfirmSubmit = async () => {
@@ -766,6 +798,19 @@ export function PaymentRequestDetailWorkbench({
     )
   }
 
+  if (workbenchState === 'notFound') {
+    return (
+      <div data-workbench-state="notFound" className="space-y-3 rounded-[var(--radius-card)] border border-line bg-surface p-5">
+        <p className="type-caption font-medium text-ink-muted">{copy.states.notFoundBadge}</p>
+        <h2 className="type-h2 text-ink [overflow-wrap:anywhere] [text-wrap:balance]">{copy.states.notFoundTitle}</h2>
+        <p className="type-body text-ink-muted [overflow-wrap:anywhere] [text-wrap:pretty]">{copy.states.notFoundDescription}</p>
+        <Button asChild variant="outline" className="min-h-11">
+          <Link href="/payments">{copy.nav.openPayments}</Link>
+        </Button>
+      </div>
+    )
+  }
+
   if (workbenchState === 'unconnected') {
     return (
       <section
@@ -856,7 +901,7 @@ export function PaymentRequestDetailWorkbench({
       ) : null}
 
       {/* RD26：B-007 在线收款通道受限横幅 */}
-      {!snapshot.b007Connected ? (
+      {!snapshot.b007Connected && (pr?.method ?? 'PSP') === 'PSP' ? (
         <section
           data-rd26-banner=""
           role="status"
@@ -1062,9 +1107,14 @@ export function PaymentRequestDetailWorkbench({
           <div className="mt-4 divide-y divide-line">
             <DataRow
               label={copy.linkAttributes.checkoutUrlLabel}
-              value={<span className="font-mono text-xs [overflow-wrap:anywhere]">{pr.linkAttributes.checkoutUrlDisplay}</span>}
+              value={
+                <span className="font-mono text-xs [overflow-wrap:anywhere]">{pr.linkAttributes.checkoutUrlDisplay || copy.linkAttributes.notConfigured}</span>
+              }
             />
-            <DataRow label={copy.linkAttributes.domainLabel} value={<span className="font-mono">{pr.linkAttributes.domainDisplay}</span>} />
+            <DataRow
+              label={copy.linkAttributes.domainLabel}
+              value={<span className="font-mono">{pr.linkAttributes.domainDisplay || copy.linkAttributes.notConfigured}</span>}
+            />
             <DataRow
               label={copy.linkAttributes.methodLabel}
               value={<span>{`${copy.methods[pr.linkAttributes.method]} (${pr.linkAttributes.providerDisplay})`}</span>}
@@ -1072,7 +1122,7 @@ export function PaymentRequestDetailWorkbench({
             <DataRow label={copy.linkAttributes.environmentLabel} value={<span>{copy.environments[pr.linkAttributes.environment]}</span>} />
             <DataRow
               label={copy.linkAttributes.transferReferenceLabel}
-              value={<span className="font-mono">{pr.linkAttributes.transferReferenceDisplay}</span>}
+              value={<span className="font-mono">{pr.linkAttributes.transferReferenceDisplay || copy.linkAttributes.notConfigured}</span>}
             />
             <DataRow
               label={copy.linkAttributes.idempotencyKeyLabel}
@@ -1122,7 +1172,7 @@ export function PaymentRequestDetailWorkbench({
         open={activeAction !== null}
         onOpenChange={(nextOpen) => {
           if (!nextOpen && activeState !== 'loading') {
-            setActiveAction(null)
+            closeDialog()
           }
         }}
         action={activeAction}
@@ -1157,7 +1207,7 @@ export function PaymentRequestDetailWorkbench({
                 </Button>
               </>
             ) : (
-              <Button type="button" variant="default" onClick={() => setActiveAction(null)} className="min-h-11">
+              <Button type="button" variant="default" onClick={closeDialog} className="min-h-11">
                 {copy.actions.doneButton}
               </Button>
             )

@@ -1,13 +1,14 @@
-// 运营台支持工单：读取真实工单与往来、领取、以员工身份回复（ticket / ticket_message），每次都写 audit_log。
+// 运营台支持工单：读取真实工单与往来、领取、以员工身份回复、标记解决与关闭（ticket / ticket_message），每次都写 audit_log。
 
 import { createHash } from 'node:crypto'
 import { AppError, type StaffRole } from '@platform/core'
 import type { getOpsDb } from '@/server/db'
+import { listSupportAccess, type OpsSupportAccess } from '@/server/ops-support-access'
 import { isValidOpsUuid, verifyOpsPlatformStaffInDb } from '../../../../packages/db-repositories/src/ops-platform-wiring.ts'
 
 type OpsDb = Awaited<ReturnType<typeof getOpsDb>>
 
-/** 可以领取和回复工单的员工角色；其余角色只读 */
+/** 可以领取、回复、解决和关闭工单的员工角色；其余角色只读 */
 export const OPS_TICKET_WRITE_ROLES: readonly StaffRole[] = ['PLATFORM_ADMIN', 'OPERATIONS', 'SUPPORT']
 
 export interface OpsTicketView {
@@ -24,6 +25,8 @@ export interface OpsTicketView {
   readonly createdAt: string
   readonly firstResponseDueAt: string | null
   readonly firstRespondedAt: string | null
+  /** 这张工单发起过的支持访问申请（A2-08） */
+  readonly supportAccess: readonly OpsSupportAccess[]
   readonly messages: readonly {
     readonly id: string
     readonly authorType: 'USER' | 'STAFF' | 'SYSTEM'
@@ -74,6 +77,7 @@ export async function readOpsTicketFromDb(db: OpsDb, input: TicketActor): Promis
         ORDER BY m.created_at, m.id`,
       [row.tenant_id, ticketId],
     )
+    const supportAccess = await listSupportAccess(tx, ticketId)
     await tx.query(
       `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, access_reason)
        VALUES ($1::uuid, 'STAFF', $2::uuid, 'support.ticket.read', 'ticket', $3::uuid, $4)`,
@@ -93,6 +97,7 @@ export async function readOpsTicketFromDb(db: OpsDb, input: TicketActor): Promis
       createdAt: iso(row.created_at) as string,
       firstResponseDueAt: iso(row.first_response_due_at),
       firstRespondedAt: iso(row.first_responded_at),
+      supportAccess,
       messages: messages.rows.map((m) => ({
         id: String(m.id),
         authorType: m.author_type as 'USER' | 'STAFF' | 'SYSTEM',
@@ -111,11 +116,22 @@ function replyMessageId(ticketId: string, staffId: string, key: string): string 
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-5${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`
 }
 
-export type OpsTicketCommand = { readonly action: 'claim' } | { readonly action: 'reply'; readonly body: string; readonly idempotencyKey: string }
+export type OpsTicketCommand =
+  | { readonly action: 'claim' }
+  | { readonly action: 'reply'; readonly body: string; readonly idempotencyKey: string }
+  | { readonly action: 'resolve' }
+  | { readonly action: 'close' }
+
+const ACTION_REASONS: Readonly<Record<OpsTicketCommand['action'], string>> = {
+  claim: '运营台领取支持工单',
+  reply: '运营台回复支持工单',
+  resolve: '运营台标记支持工单已解决',
+  close: '运营台关闭支持工单',
+}
 
 export async function mutateOpsTicketInDb(db: OpsDb, input: TicketActor & OpsTicketCommand): Promise<void> {
   const ticketId = ticketUuid(input.ticketId)
-  const reason = input.action === 'claim' ? '运营台领取支持工单' : '运营台回复支持工单'
+  const reason = ACTION_REASONS[input.action]
   const staff = await verifyOpsPlatformStaffInDb(db, { staffId: input.staffId, reason, allowedRoles: OPS_TICKET_WRITE_ROLES })
   await db.asPlatform({ staffId: staff.staffId, reason }, async (tx) => {
     const found = await tx.query<{ tenant_id: string; status: string; assignee_id: string | null }>(
@@ -137,6 +153,21 @@ export async function mutateOpsTicketInDb(db: OpsDb, input: TicketActor & OpsTic
       if (ticket.assignee_id || ticket.status === 'CLOSED') throw new AppError('conflict', 'Ticket cannot be claimed')
       await tx.query('UPDATE ticket SET assignee_id = $2::uuid WHERE id = $1::uuid', [ticketId, staff.staffId])
       await audit('support.ticket.claim')
+      return
+    }
+
+    if (input.action === 'resolve') {
+      if (ticket.status === 'RESOLVED') return
+      if (ticket.status === 'CLOSED') throw new AppError('conflict', 'Ticket is closed')
+      await tx.query(`UPDATE ticket SET status = 'RESOLVED', assignee_id = COALESCE(assignee_id, $2::uuid) WHERE id = $1::uuid`, [ticketId, staff.staffId])
+      await audit('support.ticket.resolve')
+      return
+    }
+
+    if (input.action === 'close') {
+      if (ticket.status === 'CLOSED') return
+      await tx.query(`UPDATE ticket SET status = 'CLOSED', assignee_id = COALESCE(assignee_id, $2::uuid) WHERE id = $1::uuid`, [ticketId, staff.staffId])
+      await audit('support.ticket.close')
       return
     }
 

@@ -33,11 +33,12 @@ export interface TransferSlipWorkbenchProps {
   readonly accountSummary: WalletTransferAccountSummary
   readonly initialSummary?: WalletSummarySnapshot | null
   readonly initialRates?: WalletRatesSnapshot | null
+  readonly initialRecordedSlips?: readonly RecordedSlipItem[]
   readonly autoFetch?: boolean
   readonly viewportMode?: 'auto' | 'desktop' | 'mobile'
 }
 
-interface RecordedSlipItem {
+export interface RecordedSlipItem {
   readonly receiptRef: string
   readonly slipReferenceNo: string
   readonly state: 'pending' | 'matched'
@@ -61,6 +62,7 @@ export function TransferSlipWorkbench({
   accountSummary,
   initialSummary = null,
   initialRates = null,
+  initialRecordedSlips = [],
   autoFetch = true,
   viewportMode = 'auto',
 }: TransferSlipWorkbenchProps) {
@@ -70,6 +72,9 @@ export function TransferSlipWorkbench({
   const safeAccountRef = redactRawUuids(accountSummary.accountShortRef, 'ACT')
 
   const [summary, setSummary] = useState<WalletSummarySnapshot>(() => initialSummary ?? INITIAL_UNCONNECTED_SUMMARY)
+  // 钱包开户后币种锁定：概览读到后表单默认用它
+  const [pickedCurrency, setCurrency] = useState<WalletCurrency | null>(null)
+  const currency: WalletCurrency = pickedCurrency ?? (summary.status === 'ready' ? summary.currency : 'CNY')
   const [rates, setRates] = useState<WalletRatesSnapshot>(() => initialRates ?? INITIAL_UNCONNECTED_RATES)
   const [isRefreshing, setIsRefreshing] = useState<boolean>(() => Boolean(autoFetch && (!initialSummary || !initialRates)))
   const [selectedRateVersion, setSelectedRateVersion] = useState<string | null>(() =>
@@ -78,7 +83,6 @@ export function TransferSlipWorkbench({
 
   const [dialogOpen, setDialogOpen] = useState(false)
   const [amountMajor, setAmountMajor] = useState('')
-  const [currency, setCurrency] = useState<WalletCurrency>('CNY')
   const [payerAccountName, setPayerAccountName] = useState('')
   const [slipReferenceNo, setSlipReferenceNo] = useState('')
   const [voucherFile, setVoucherFile] = useState<TransferSlipFileCandidate | null>(null)
@@ -91,7 +95,7 @@ export function TransferSlipWorkbench({
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const [latestReceipt, setLatestReceipt] = useState<TransferSlipReceipt | null>(null)
-  const [recordedSlips, setRecordedSlips] = useState<readonly RecordedSlipItem[]>([])
+  const [recordedSlips, setRecordedSlips] = useState<readonly RecordedSlipItem[]>(initialRecordedSlips)
 
   const triggerButtonRef = useRef<HTMLButtonElement>(null)
   const submittingLockRef = useRef(false)
@@ -749,11 +753,11 @@ export function TransferSlipWorkbench({
                   </div>
                 </dl>
               </article>
-            ) : (
+            ) : recordedSlips.length === 0 ? (
               <p className="rounded-[var(--radius-control)] border border-line bg-canvas px-4 py-3 type-body text-ink-muted [overflow-wrap:anywhere]">
                 {copy.receipt.emptyHint}
               </p>
-            )}
+            ) : null}
 
             {recordedSlips.length > 0 ? (
               <div className="min-w-0 space-y-2 border-t border-line pt-3">

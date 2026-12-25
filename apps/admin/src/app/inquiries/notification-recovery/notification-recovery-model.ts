@@ -47,6 +47,8 @@ export interface ParsedInquiryDeliveriesSnapshot {
 export type FallbackEmailValidationResult = { readonly ok: true; readonly email: string } | { readonly ok: false; readonly reason: 'EMPTY' | 'INVALID_FORMAT' }
 
 export interface QueuedResendReceipt {
+  /** What the server saw after trying to send. */
+  readonly outcome?: 'queued' | 'sent' | 'failed'
   readonly deliveryShortRef: string
   readonly queueRef: string
   readonly targetEmail: string

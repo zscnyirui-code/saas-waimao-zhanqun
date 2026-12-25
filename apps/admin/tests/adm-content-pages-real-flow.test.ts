@@ -185,12 +185,9 @@ describe('content pages show and save the records of the workspace', () => {
 
     it('does not claim a saved consent that the server never received', async () => {
       await open(owner, 'mobile/products')
-      expect(host.querySelector('a[href="/editor"]')).not.toBeNull()
-      if (!host.querySelector('[data-mobile-publish-action="submit"]')) return // The card only links to the page that does it.
-      await click('[data-mobile-publish-field="consent"]')
-      await click('[data-mobile-publish-action="submit"]')
-      await until(() => expect(host.querySelector('[data-mobile-publish-status="saved"]')).not.toBeNull())
-      expect(accepted).toHaveLength(1)
+      expect(host.querySelector('[data-mobile-publish-field="consent"], [data-mobile-publish-action="submit"]')).toBeNull()
+      expect(host.querySelector('[data-mobile-publish-status="saved"]')).toBeNull()
+      expect(accepted).toEqual([])
     })
   })
 
@@ -227,10 +224,10 @@ describe('content pages show and save the records of the workspace', () => {
     const shown = Object.fromEntries(
       [...host.querySelectorAll('[data-content-pending-count]')].map((el) => [el.getAttribute('data-content-pending-count'), el.textContent?.trim()]),
     )
-    // products, confirmed company facts, assets, site pages
-    expect(shown).toEqual({ products: '3', brand: '1', assets: '4', editor: '2' })
+    // draft products, facts waiting for confirmation, images without alt text, site pages; each card names what it counts
+    expect(shown).toEqual({ products: '2', brand: '1', assets: '4', editor: '2' })
+    for (const label of ['Draft products', 'Facts awaiting confirmation', 'Images without alt text']) expect(text()).toContain(label)
     expect(text()).not.toContain('Not connected')
-    expect(text()).not.toContain('Pending items')
   })
 
   describe('#14 /content/company minimum order and lead time', () => {

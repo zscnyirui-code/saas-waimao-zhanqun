@@ -24,7 +24,12 @@ export type TradeTermsLoadState =
 export type TradeTermsSaveFeedbackState =
   | { readonly status: 'idle' }
   | { readonly status: 'saving' }
-  | { readonly status: 'saved'; readonly incotermsSynced: boolean; readonly draftFacts?: boolean; readonly keptTerms?: readonly ('moq' | 'lead_time_days')[] }
+  | {
+      readonly status: 'saved'
+      readonly incotermsSynced: boolean
+      readonly draftFacts: 'none' | 'recorded' | 'failed'
+      readonly keptTerms: readonly ('moq' | 'leadTimeDays')[]
+    }
   | { readonly status: 'conflict' }
   | { readonly status: 'failed'; readonly errorKind: CompanyHttpErrorKind }
 
@@ -204,16 +209,25 @@ export function TradeTermsSection({
               role="status"
               className="rounded-[var(--radius-control)] border border-ok/30 bg-ok-soft px-4 py-3 text-sm font-medium text-ok"
             >
-              {saveState.draftFacts
-                ? saveState.incotermsSynced
-                  ? copy.tradeTerms.savedDraftFactsStatus
-                  : copy.tradeTerms.savedDraftFactsNoIncotermsStatus
-                : saveState.incotermsSynced
-                  ? copy.tradeTerms.savedStatus
-                  : copy.tradeTerms.savedPaymentOnlyStatus}
-              {saveState.keptTerms?.map((key) => (
-                <p key={key}>{copy.tradeTerms.keptTerm[key]}</p>
+              {saveState.incotermsSynced ? copy.tradeTerms.savedStatus : copy.tradeTerms.savedPaymentOnlyStatus}
+              {saveState.keptTerms.map((key) => (
+                <p key={key} data-trade-terms-kept={key} className="mt-1">
+                  {copy.tradeTerms.keptTerm[key]}
+                </p>
               ))}
+              {saveState.draftFacts === 'recorded' ? (
+                <p data-trade-terms-facts="recorded" className="mt-1">
+                  {copy.tradeTerms.factsRecordedStatus}{' '}
+                  <Link href="/facts" className="inline-flex min-h-11 items-center underline">
+                    {copy.tradeTerms.factsRecordedAction}
+                  </Link>
+                </p>
+              ) : null}
+              {saveState.draftFacts === 'failed' ? (
+                <p data-trade-terms-facts="failed" role="alert" className="mt-1 text-danger">
+                  {copy.tradeTerms.factsFailedStatus}
+                </p>
+              ) : null}
             </div>
           ) : null}
 

@@ -3,7 +3,7 @@ import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { requireSession } from '@/server/session'
 import { ContentWorkbench } from './content-workbench'
-import { loadContentCounts } from './load-content-counts'
+import { loadContentCounts } from './load-counts'
 import en from './messages/content.en.json'
 import zhCN from './messages/content.zh-CN.json'
 
@@ -20,8 +20,8 @@ export default async function ContentWorkbenchPage() {
   const locale = await getLocale()
   const uiLocale = locale === 'en' ? 'en' : 'zh-CN'
   const copy = uiLocale === 'en' ? en : zhCN
-  // Without a database, or if it cannot be read, the cards keep saying that the totals were not read.
-  const counts = process.env.DATABASE_URL?.trim() ? await loadContentCounts(session).catch(() => undefined) : undefined
+
+  const counts = await loadContentCounts(session)
 
   return (
     <AppShell current="/content" title={copy.title}>

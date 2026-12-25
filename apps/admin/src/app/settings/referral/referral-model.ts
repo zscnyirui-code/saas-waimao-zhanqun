@@ -1,5 +1,10 @@
 // 商户后台 /settings/referral 纯模型（服务端与测试共用，不声明 use client）。
 
+/** 官网地址。部署环境没有配置 WWW_URL：生产构建回落到正式官网（与 signup-pg 的协议链接一致），否则分享链接会指向 localhost */
+export function referralWwwOrigin(env: Readonly<Record<string, string | undefined>>): string {
+  return env.WWW_URL?.trim() || (env.NODE_ENV === 'production' ? 'https://residential-agent.com' : 'http://localhost:3200')
+}
+
 /** 拼官网分享链接：只接受 http/https 官网地址，路径必须是站内相对路径（以单个 / 开头） */
 export function buildReferralShareUrl(wwwOrigin: string, sharePath: string | null): string | null {
   if (!sharePath?.startsWith('/') || sharePath.startsWith('//')) return null

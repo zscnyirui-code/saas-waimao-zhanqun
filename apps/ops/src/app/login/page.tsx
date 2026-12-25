@@ -1,6 +1,9 @@
 import type { Metadata } from 'next'
+import { redirect } from 'next/navigation'
 import { getLocale } from 'next-intl/server'
 import { LanguageSwitcher } from '@/components/language-switcher'
+import { currentOpsCookieSession } from '@/server/ops-api-http'
+import { isOpsQaRequestAllowed } from '@/server/qa-session-policy'
 import { getLocalDevExpectedTotp, sanitizeOpsRedirectPath } from '@/server/staff-session'
 import { OpsLoginForm } from './login-form'
 
@@ -15,6 +18,12 @@ export default async function OpsLoginPage({ searchParams }: { searchParams?: Pr
   const [locale, query] = await Promise.all([getLocale(), searchParams ?? Promise.resolve<{ next?: string | string[] }>({})])
   const rawNext = Array.isArray(query.next) ? query.next[0] : query.next
   const nextPath = sanitizeOpsRedirectPath(rawNext)
+  const activeSession = await currentOpsCookieSession()
+  if (activeSession) {
+    const nextPathname = nextPath.split('?')[0] || '/'
+    const targetPath = activeSession.qaTenantIds && !isOpsQaRequestAllowed(nextPathname, 'GET') ? '/' : nextPath
+    redirect(targetPath)
+  }
   const localDevTotpHint = getLocalDevExpectedTotp()
 
   return (

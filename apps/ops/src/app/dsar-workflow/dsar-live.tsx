@@ -1,11 +1,12 @@
 'use client'
 
-// /dsar-workflow 专页：真实的个人数据请求队列。接手、核验身份、记录步骤、下载本人数据文件、带回复办结。
+// /dsar-workflow 专页：真实的个人数据请求队列。接手/转交商户、核验身份、记录步骤、下载成员本人数据文件、带回复办结（全量脱敏 36 位 UUID）。
 
 import { useRouter } from 'next/navigation'
 import { type FormEvent, useState, useTransition } from 'react'
 import type { OpsDsarCase, OpsDsarView } from '@/server/ops-dsar'
 import { formatOpsMalaysiaDateTime } from '@/server/staff-session'
+import { toDsarShortRef } from './dsar-workflow-model'
 import en from './live.en.json'
 import zhCN from './live.zh-CN.json'
 
@@ -30,20 +31,35 @@ export function DsarLive({ locale, view, canWrite }: { locale: string; view: Ops
       <p className="type-body text-ink-muted">{c.intro}</p>
       {canWrite ? null : <p className="text-sm font-medium text-ink">{c.readOnly}</p>}
       {view.cases.length === 0 ? <p className={`${CARD} text-sm text-ink-muted`}>{c.empty}</p> : null}
-      {view.cases.map((item) => (
-        <Case key={item.id} c={c} item={item} retention={view.retention} canWrite={canWrite} />
-      ))}
+      {view.cases.map((item) => {
+        const caseRef = item.shortRef || toDsarShortRef(item.id, 'CSR')
+        return <Case key={caseRef} c={c} item={item} caseRef={caseRef} retention={view.retention} canWrite={canWrite} />
+      })}
     </div>
   )
 }
 
-function Case({ c, item, retention, canWrite }: { c: Copy; item: OpsDsarCase; retention: OpsDsarView['retention']; canWrite: boolean }) {
+function Case({
+  c,
+  item,
+  caseRef,
+  retention,
+  canWrite,
+}: {
+  c: Copy
+  item: OpsDsarCase
+  caseRef: string
+  retention: OpsDsarView['retention']
+  canWrite: boolean
+}) {
   const router = useRouter()
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
   const [, startTransition] = useTransition()
   const closed = item.status === 'COMPLETED' || item.status === 'REJECTED'
+  const buyerSite = item.source === 'BUYER_SITE'
   const taken = item.status === 'IN_PROGRESS'
+  const forwarded = item.status === 'FORWARDED'
   const member = item.source === 'MEMBER'
   const wantsFile = item.kind === 'ACCESS' || item.kind === 'PORTABILITY'
   const overdue = !closed && Date.parse(item.dueAt) < Date.now()
@@ -54,7 +70,7 @@ function Case({ c, item, retention, canWrite }: { c: Copy; item: OpsDsarCase; re
     const action = (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value') ?? ''
     const values = Object.fromEntries(new FormData(form)) as Record<string, string>
     const [verb, outcome] = action.split(':')
-    const url = `/api/ops/dsar/requests/${item.id}${verb === 'export' ? '/export' : ''}`
+    const url = `/api/ops/dsar/requests/${encodeURIComponent(caseRef)}${verb === 'export' ? '/export' : ''}`
     setBusy(true)
     setNotice(c.saving)
     try {
@@ -72,7 +88,7 @@ function Case({ c, item, retention, canWrite }: { c: Copy; item: OpsDsarCase; re
       if (verb === 'export') {
         const link = document.createElement('a')
         link.href = URL.createObjectURL(await res.blob())
-        link.download = `data-request-${item.id.slice(0, 8)}.json`
+        link.download = `data-request-${caseRef.toLowerCase()}.json`
         link.click()
         URL.revokeObjectURL(link.href)
       }
@@ -97,12 +113,12 @@ function Case({ c, item, retention, canWrite }: { c: Copy; item: OpsDsarCase; re
       <dd className="whitespace-pre-wrap">{value}</dd>
     </div>
   )
-  const titleId = `dsar-${item.id}`
+  const titleId = `dsar-${caseRef.toLowerCase()}`
 
   return (
-    <article aria-labelledby={titleId} data-dsar-case={`${item.id}:${item.status}`} className={`${CARD} text-sm text-ink [overflow-wrap:anywhere]`}>
+    <article aria-labelledby={titleId} data-dsar-case={`${caseRef}:${item.status}`} className={`${CARD} text-sm text-ink [overflow-wrap:anywhere]`}>
       <h2 id={titleId} className="text-base font-semibold">
-        {c.kinds[item.kind]} · {item.tenantName} · {c.statuses[item.status]}
+        {caseRef} · {c.kinds[item.kind]} · {item.tenantName} · {c.statuses[item.status]}
       </h2>
       <dl className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
         {fact(c.requester, item.requester)}
@@ -129,21 +145,22 @@ function Case({ c, item, retention, canWrite }: { c: Copy; item: OpsDsarCase; re
           </ol>
         </section>
       ) : null}
-      {item.source === 'BUYER_SITE' ? <p className="text-ink-muted">{c.buyer}</p> : null}
+      {buyerSite ? <p className="text-ink-muted">{c.buyer}</p> : null}
       {item.source === 'BUYER_FILED' ? <p className="text-ink-muted">{c.buyerFiled}</p> : null}
-      {item.source !== 'BUYER_SITE' && canWrite && !closed ? (
+      {canWrite && !closed ? (
         <form onSubmit={onSubmit} className="space-y-3 border-t border-line pt-3">
           <label className="block space-y-1 text-xs font-medium text-ink-muted">
             <span>{c.reason}</span>
             <input name="reason" required minLength={8} maxLength={500} autoComplete="off" className={INPUT} />
           </label>
           <div className="flex flex-wrap gap-2">
-            {taken ? null : button('take', c.take)}
-            {taken && member && !item.identityVerifiedAt ? button('verify', c.verify) : null}
-            {taken ? button('note', c.addNote) : null}
-            {taken && member && wantsFile && item.identityVerifiedAt ? button('export', c.download) : null}
+            {buyerSite ? (forwarded ? null : button('forward', c.forward)) : taken ? null : button('take', c.take)}
+            {buyerSite ? button('note', c.addNote) : null}
+            {!buyerSite && taken && member && !item.identityVerifiedAt ? button('verify', c.verify) : null}
+            {!buyerSite && taken ? button('note', c.addNote) : null}
+            {!buyerSite && taken && member && wantsFile && item.identityVerifiedAt ? button('export', c.download) : null}
           </div>
-          {taken ? (
+          {taken || (buyerSite && forwarded) ? (
             <>
               {member && wantsFile ? <p className="text-ink-muted">{c.downloadHint}</p> : null}
               {item.kind === 'RECTIFICATION' ? <p className="text-ink-muted">{c.rectifyHint}</p> : null}

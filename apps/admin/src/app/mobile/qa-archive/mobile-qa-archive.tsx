@@ -25,6 +25,7 @@ export function MobileQaArchive({ locale, initialSnapshot }: MobileQaArchiveProp
   const [snapshot, setSnapshot] = useState<SiteReleasesSnapshotView | null>(initialSnapshot ?? null)
   const [loading, setLoading] = useState<boolean>(!hasInitialSnapshot)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
+  const [forbidden, setForbidden] = useState(false)
   const [drawerTarget, setDrawerTarget] = useState<QaReportDrawerTarget | null>(null)
   const activeTriggerRef = useRef<HTMLElement | null>(null)
 
@@ -37,6 +38,10 @@ export function MobileQaArchive({ locale, initialSnapshot }: MobileQaArchiveProp
         mode: 'same-origin',
         cache: 'no-store',
       })
+      if (res.status === 403) {
+        setForbidden(true)
+        return
+      }
       if (!res.ok) {
         setErrorMsg(m.errorBody)
         return
@@ -131,7 +136,13 @@ export function MobileQaArchive({ locale, initialSnapshot }: MobileQaArchiveProp
         </div>
       ) : null}
 
-      {!loading || snapshot !== null ? (
+      {forbidden ? (
+        <p data-mobile-qa-state="forbidden" role="status" className="rounded-[var(--radius-card)] border border-line bg-surface p-4 text-sm text-ink-muted">
+          {m.forbiddenBody}
+        </p>
+      ) : null}
+
+      {!forbidden && (!loading || snapshot !== null) ? (
         <>
           <section
             data-mobile-publish-check=""

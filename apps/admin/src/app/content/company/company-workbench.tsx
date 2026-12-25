@@ -5,9 +5,11 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import {
   buildPaymentMethodsPutPayload,
+  type CompanyTermFacts,
   type CompanyWorkbenchLocale,
   classifyCompanyHttpError,
   createDraftFromExpectedStory,
+  extractCompanyTermFacts,
   extractConfirmedCompanyCertifications,
   type Incoterm2020Code,
   isStoryDraftDirty,
@@ -31,17 +33,14 @@ import {
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
 import { type NumericFactsLoadState, NumericFactsSyncSection, type PendingSyncLoadState } from './numeric-facts-sync-section'
-import { fetchStoredTerms, saveTermFacts } from './stored-terms'
 import { type StoryBaselineLoadState, StoryBaselineSection, type StorySaveFeedbackState } from './story-baseline-section'
 import { type CustomPaymentErrorCode, type TradeTermsLoadState, type TradeTermsSaveFeedbackState, TradeTermsSection } from './trade-terms-section'
 
 export interface CompanyStoryTradeTermsWorkbenchProps {
   readonly locale: CompanyWorkbenchLocale
-  /** Store the reference MOQ and lead time as draft company facts and show the stored values. */
-  readonly saveTermsAsFacts?: boolean
 }
 
-export function CompanyStoryTradeTermsWorkbench({ locale, saveTermsAsFacts = false }: CompanyStoryTradeTermsWorkbenchProps) {
+export function CompanyStoryTradeTermsWorkbench({ locale }: CompanyStoryTradeTermsWorkbenchProps) {
   const copy = locale === 'en' ? enMessages : zhMessages
 
   const mountedRef = useRef<boolean>(true)
@@ -69,6 +68,7 @@ export function CompanyStoryTradeTermsWorkbench({ locale, saveTermsAsFacts = fal
   const [moqText, setMoqText] = useState<string>('')
   const [moqUnit, setMoqUnit] = useState<MoqUnitOption>('pcs')
   const [leadTimeDaysText, setLeadTimeDaysText] = useState<string>('')
+  const termFactsRef = useRef<CompanyTermFacts>({})
   const [paymentMethods, setPaymentMethods] = useState<readonly string[]>([])
   const [customPaymentInput, setCustomPaymentInput] = useState<string>('')
   const [tradeFieldErrors, setTradeFieldErrors] = useState<Partial<Record<TradeTermsFieldKey, TradeTermsFieldErrorCode>>>({})
@@ -141,21 +141,6 @@ export function CompanyStoryTradeTermsWorkbench({ locale, saveTermsAsFacts = fal
       }
     }
   }, [])
-
-  // Fields the member has already typed in are never overwritten by the stored values.
-  const editedTermsRef = useRef({ moq: false, leadTime: false })
-  useEffect(() => {
-    if (!saveTermsAsFacts) return
-    void fetchStoredTerms().then((stored) => {
-      const { moq, lead_time_days: lead } = stored ?? {}
-      if (moq && !editedTermsRef.current.moq) {
-        setMoqText(String(moq.n))
-        const unit = MOQ_UNIT_OPTIONS.find((option) => option === moq.unit)
-        if (unit) setMoqUnit(unit)
-      }
-      if (lead && !editedTermsRef.current.leadTime) setLeadTimeDaysText(String(lead.n))
-    })
-  }, [saveTermsAsFacts])
 
   const loadTradeTerms = useCallback(async (keepMounted = false) => {
     const seq = ++tradeReqSeqRef.current
@@ -232,6 +217,17 @@ export function CompanyStoryTradeTermsWorkbench({ locale, saveTermsAsFacts = fal
       if (companyFactsRes?.ok) {
         const companyFactsRaw: unknown = await companyFactsRes.json().catch(() => null)
         certifications = extractConfirmedCompanyCertifications(companyFactsRaw)
+        const termFacts = extractCompanyTermFacts(companyFactsRaw)
+        termFactsRef.current = termFacts
+        if (mountedRef.current && seq === factsReqSeqRef.current) {
+          const { moq, leadTimeDays } = termFacts
+          if (moq) {
+            setMoqText((prev) => prev || String(moq.n))
+            const unit = MOQ_UNIT_OPTIONS.find((option) => option === moq.unit)
+            if (unit) setMoqUnit(unit)
+          }
+          if (leadTimeDays) setLeadTimeDaysText((prev) => prev || String(leadTimeDays.n))
+        }
       }
 
       if (!mountedRef.current || seq !== factsReqSeqRef.current) return
@@ -395,7 +391,6 @@ export function CompanyStoryTradeTermsWorkbench({ locale, saveTermsAsFacts = fal
   }
 
   const handleChangeMoqText = (val: string) => {
-    editedTermsRef.current.moq = true
     setMoqText(val)
     setTradeFieldErrors((prev) => {
       if (!prev.moq) return prev
@@ -405,7 +400,6 @@ export function CompanyStoryTradeTermsWorkbench({ locale, saveTermsAsFacts = fal
   }
 
   const handleChangeLeadTimeDays = (val: string) => {
-    editedTermsRef.current.leadTime = true
     setLeadTimeDaysText(val)
     setTradeFieldErrors((prev) => {
       if (!prev.leadTimeDays) return prev
@@ -527,23 +521,39 @@ export function CompanyStoryTradeTermsWorkbench({ locale, saveTermsAsFacts = fal
         }
       }
 
-      if (saveTermsAsFacts) {
-        const facts = await saveTermFacts([
-          { key: 'moq', n: validation.normalized.moq, unit: validation.normalized.moqUnit },
-          { key: 'lead_time_days', n: validation.normalized.leadTimeDays, unit: 'days' },
-        ])
-        if (!mountedRef.current) return
-        setTradeSaveState(
-          facts.ok
-            ? { status: 'saved', incotermsSynced, draftFacts: facts.hasDraft, keptTerms: facts.kept }
-            : { status: 'failed', errorKind: classifyCompanyHttpError(facts.status) },
-        )
-        return
+      // MOQ and lead time are facts: record each changed value as a pending draft the merchant confirms in the fact ledger.
+      let draftFacts: 'none' | 'recorded' | 'failed' = 'none'
+      const { moq, moqUnit: unit, leadTimeDays } = validation.normalized
+      const wanted = [
+        { key: 'moq' as const, attributeKey: 'moq', n: moq, unit },
+        { key: 'leadTimeDays' as const, attributeKey: 'lead_time_days', n: leadTimeDays, unit: 'days' },
+      ]
+      // An emptied field writes nothing, so say that the stored value stays.
+      const keptTerms = wanted.filter((item) => item.n === null && termFactsRef.current[item.key]).map((item) => item.key)
+      for (const item of wanted) {
+        const known = termFactsRef.current[item.key]
+        if (item.n === null || (known?.n === item.n && known.unit === item.unit)) continue
+        const res = await fetch('/api/merchant/facts', {
+          method: 'POST',
+          mode: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            subjectType: 'COMPANY',
+            subjectId: null,
+            attributeKey: item.attributeKey,
+            value: { t: 'number', n: item.n, unit: item.unit },
+          }),
+        }).catch(() => null)
+        if (!res?.ok) {
+          draftFacts = 'failed'
+          break
+        }
+        termFactsRef.current = { ...termFactsRef.current, [item.key]: { n: item.n, unit: item.unit } }
+        draftFacts = 'recorded'
       }
 
       if (!mountedRef.current) return
-      const hasDraftReferenceFields = validation.normalized.moq !== null || validation.normalized.leadTimeDays !== null
-      setTradeSaveState({ status: 'saved', incotermsSynced: incotermsSynced && !hasDraftReferenceFields })
+      setTradeSaveState({ status: 'saved', incotermsSynced, draftFacts, keptTerms })
     } catch {
       if (mountedRef.current) {
         setTradeSaveState({ status: 'failed', errorKind: 'external_unavailable' })

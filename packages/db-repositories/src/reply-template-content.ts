@@ -108,3 +108,26 @@ export async function updateManagedReplyTemplateContentInDb(db: Db, tenantId: st
     throw contentError(error)
   }
 }
+
+/** Text for putting into a reply: any member who may reply reads it; editing stays with managers. */
+export async function readReplyTemplateForUseInDb(db: Db, tenantId: string, userId: string, templateId: string): Promise<TemplateContent> {
+  const tenant = assertUuidInput(tenantId, 'tenantId')
+  const user = assertUuidInput(userId, 'userId')
+  const template = assertUuidInput(templateId, 'templateId')
+  try {
+    return await db.asTenant({ tenantId: tenant, userId: user, actor: 'MEMBER', readOnly: true }, async (tx) => {
+      const { rows } = await tx.query<TemplateContent | { id: null }>(
+        `SELECT r.id, r.subject, r.body
+           FROM (SELECT 1 WHERE app_member_can($1::uuid, 'inquiry.reply', 'write')) AS permitted
+           LEFT JOIN reply_template r ON r.tenant_id = $1 AND r.id = $2`,
+        [tenant, template],
+      )
+      const row = rows[0]
+      if (!row) throw denied()
+      if (row.id === null) throw missing()
+      return row
+    })
+  } catch (error) {
+    throw contentError(error)
+  }
+}

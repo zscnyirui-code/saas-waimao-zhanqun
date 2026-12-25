@@ -1,3 +1,6 @@
+import { money, toMajorString } from '@platform/core'
+import { toShortEntityRef as toTenantShortRef } from '@/app/tenant-directory/tenant-directory-model'
+
 const SYSTEM_STAFF_ID = '00000000-0000-4000-8000-000000000000'
 type OpsDb = Awaited<ReturnType<typeof getOpsDb>>
 type OpsTx = { query: <R = Record<string, unknown>>(sql: string, params?: readonly unknown[]) => Promise<{ rows: readonly R[] }> }
@@ -13,6 +16,7 @@ import type {
 } from '@/components/workbench/ops-live-client'
 import { getOpsDb, hasConfiguredOpsDatabase } from '@/server/db'
 import { currentOpsCookieSession } from '@/server/ops-api-http'
+import { readOpsSectionFigures } from '@/server/ops-section-figures'
 import {
   getOpsTenantDetailFromDb,
   isValidOpsUuid,
@@ -229,7 +233,7 @@ async function queryOpsOverviewMetricsFromDb(db: OpsDb, actorStaffId: string): P
         extractUncappedQueue(rows, (r) => ({
           id: String(r.id),
           ticketLabel: `DSP-${String(r.id).slice(0, 8)}`,
-          subjectLabel: `${String(r.provider ?? 'PSP')} · ${String(r.currency ?? 'USD')} ${(Number(r.amount_minor ?? 0) / 100).toFixed(2)} (${String(r.reason_code ?? 'DISPUTE')})`,
+          subjectLabel: `${String(r.provider ?? 'PSP')} · ${String(r.currency ?? 'USD')} ${toMajorString(money(String(r.amount_minor ?? 0), String(r.currency ?? 'USD')))} (${String(r.reason_code ?? 'DISPUTE')})`,
           oldestIso: toIso(r.opened_at),
           ownerLabel: null,
         })),
@@ -604,14 +608,44 @@ export async function loadOpsLiveSectionData(section: OpsSectionSlug): Promise<O
     }
 
     const overviewMetrics = await queryOpsOverviewMetricsFromDb(db, staff.staffId)
-    return { connected: true, staff, overviewMetrics }
+    const figures = await readOpsSectionFigures(db, staff.staffId, section)
+    return { connected: true, staff, overviewMetrics, figures }
   } catch {
     return { connected: false }
   }
 }
 
+export async function resolveOpsTenantDetailIdInDb(
+  db: OpsDb,
+  input: {
+    readonly staffId: string
+    readonly rawTenantParam: string
+    readonly reason: string
+    readonly qaTenantIds?: readonly string[]
+  },
+): Promise<string | null> {
+  const trimmed = input.rawTenantParam.trim()
+  if (!trimmed) return null
+  if (isValidOpsUuid(trimmed)) {
+    const lower = trimmed.toLowerCase()
+    if (input.qaTenantIds && !input.qaTenantIds.includes(lower)) return null
+    return lower
+  }
+  const rawStr = String(trimmed)
+  const lower = rawStr.toLowerCase()
+  const upper = rawStr.toUpperCase()
+  return db.asPlatform({ staffId: input.staffId, reason: input.reason }, async (tx) => {
+    const res = await tx.query<{ id: string; slug: string }>(`SELECT id::text AS id, slug FROM tenant WHERE ($1::uuid[] IS NULL OR id = ANY($1::uuid[]))`, [
+      input.qaTenantIds ?? null,
+    ])
+    const found = res.rows.filter((r) => r.slug.toLowerCase() === lower || toTenantShortRef(r.id.toLowerCase(), 'TNT').toUpperCase() === upper)
+    // 两个商户短码相同时不猜：这个结果也用于冻结等状态变更
+    return found.length === 1 ? (found[0]?.id.toLowerCase() ?? null) : null
+  })
+}
+
 export async function loadOpsLiveTenantDetailData(tenantId: string): Promise<OpsLiveTenantDetailData> {
-  if (!hasConfiguredOpsDatabase() || !isValidOpsUuid(tenantId)) {
+  if (!hasConfiguredOpsDatabase() || !tenantId.trim()) {
     return { connected: false }
   }
 
@@ -627,9 +661,18 @@ export async function loadOpsLiveTenantDetailData(tenantId: string): Promise<Ops
       email: cookieSession.email,
       reason: '运营台租户360详情服务端加载',
     })
+    const resolvedTenantId = await resolveOpsTenantDetailIdInDb(db, {
+      staffId: staff.staffId,
+      rawTenantParam: tenantId,
+      reason: '运营台解析租户详情短码或标识',
+      qaTenantIds: cookieSession.qaTenantIds,
+    })
+    if (!resolvedTenantId) {
+      return { connected: false }
+    }
     const detail = await getOpsTenantDetailFromDb(db, {
       staffId: staff.staffId,
-      tenantId,
+      tenantId: resolvedTenantId,
       reason: '运营台页面读取租户360脱敏概览',
     })
 

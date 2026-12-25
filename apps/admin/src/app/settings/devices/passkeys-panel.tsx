@@ -12,6 +12,7 @@ export interface PasskeysPanelProps {
   readonly copy: DevicesPasskeysMessages
   readonly passkeys: readonly PasskeyCredentialRecord[]
   readonly backendConnected: boolean
+  readonly loading?: boolean
   readonly capabilityOverride?: PasskeyCapabilityState
   readonly loadError: boolean
   readonly receiptMessage: string | null
@@ -46,6 +47,7 @@ export function PasskeysPanel({
   copy,
   passkeys,
   backendConnected,
+  loading = false,
   capabilityOverride,
   loadError,
   receiptMessage,
@@ -150,8 +152,12 @@ export function PasskeysPanel({
       id: 'backend',
       title: t.checklistBackendTitle,
       desc: t.checklistBackendDesc,
-      statusText: backendConnected ? t.checklistStatusReady : t.checklistStatusPending,
-      statusClass: backendConnected ? 'border-ok/25 bg-ok-soft text-ok' : 'border-warn/25 bg-warn-soft text-warn',
+      statusText: loading ? t.checklistStatusChecking : backendConnected ? t.checklistStatusReady : t.checklistStatusPending,
+      statusClass: loading
+        ? 'border-line bg-surface-muted text-ink-muted'
+        : backendConnected
+          ? 'border-ok/25 bg-ok-soft text-ok'
+          : 'border-warn/25 bg-warn-soft text-warn',
     },
     {
       id: 'recovery',
@@ -253,7 +259,7 @@ export function PasskeysPanel({
         </div>
       ) : null}
 
-      {!backendConnected && !loadError ? (
+      {!backendConnected && !loading && !loadError ? (
         <div
           id="passkey-backend-pending-notice"
           role="status"
