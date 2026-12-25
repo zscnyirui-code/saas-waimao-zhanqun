@@ -49,6 +49,11 @@ export function OneTimeCodeInput({ value, onChange, className, ref, ...props }: 
       pasteTransformer={(text) => text.replace(/\D/g, '')}
       pushPasswordManagerStrategy="none"
       value={value ?? ownValue}
+      // 库在聚焦时只选中最后一格：已填满的框（输错之后）再输入、自动填充或脚本整段填入时只会改掉最后一位，改为全选
+      onFocus={(event) => {
+        if (event.currentTarget.value.length === LENGTH) event.currentTarget.setSelectionRange(0, LENGTH)
+        props.onFocus?.(event)
+      }}
       onChange={(next) => {
         setOwnValue(next)
         onChange?.(next)

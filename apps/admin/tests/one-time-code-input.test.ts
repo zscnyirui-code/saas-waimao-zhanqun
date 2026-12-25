@@ -1,0 +1,57 @@
+// @vitest-environment happy-dom
+import { act, createElement as h, useState } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { OneTimeCodeInput } from '../src/components/ui/one-time-code-input'
+
+let container: HTMLDivElement
+let root: Root
+
+beforeEach(() => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  container = document.createElement('div')
+  document.body.append(container)
+  root = createRoot(container)
+})
+
+afterEach(async () => {
+  await act(async () => root.unmount())
+  container.remove()
+  vi.unstubAllGlobals()
+})
+
+async function paste(input: HTMLInputElement, text: string) {
+  const event = new Event('paste', { bubbles: true, cancelable: true })
+  Object.defineProperty(event, 'clipboardData', { value: { getData: () => text } })
+  await act(async () => {
+    input.dispatchEvent(event)
+  })
+}
+
+function Field() {
+  const [code, setCode] = useState('')
+  return h(OneTimeCodeInput, { name: 'totpCode', value: code, onChange: setCode })
+}
+
+describe('OneTimeCodeInput', () => {
+  it('pasting "123 456" fills all six digits; focusing a full box selects the whole code', async () => {
+    await act(async () => root.render(h(Field)))
+    const input = container.querySelector<HTMLInputElement>('input[name="totpCode"]') as HTMLInputElement
+    expect(input.autocomplete).toBe('one-time-code')
+
+    await paste(input, '123 456')
+    expect(input.value).toBe('123456')
+
+    await act(async () => input.focus())
+    expect([input.selectionStart, input.selectionEnd]).toEqual([0, 6])
+  })
+
+  it('an uncontrolled field is cleared when its form is reset', async () => {
+    await act(async () => root.render(h('form', null, h(OneTimeCodeInput, { name: 'code' }))))
+    const input = container.querySelector<HTMLInputElement>('input[name="code"]') as HTMLInputElement
+    await paste(input, '123456')
+    expect(input.value).toBe('123456')
+    await act(async () => input.form?.reset())
+    expect(input.value).toBe('')
+  })
+})
