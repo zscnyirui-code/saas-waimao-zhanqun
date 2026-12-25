@@ -1,38 +1,59 @@
 'use client'
 
-// Figma 0:1 节点 2287:423 DatePicker（default / open），基于 radix-ui Popover 实现。
-// 日期值统一为无时区漂移的 ISO 日历串 YYYY-MM-DD（参考 MWG capture-location-agnostic-data）。
+// Figma 0:1 节点 2287:423 DatePicker（default / open）：radix-ui Popover 里放 react-day-picker 日历。
+// 日期值统一为无时区漂移的 ISO 日历串 YYYY-MM-DD（参考 MWG capture-location-agnostic-data），
+// 日历内部只用本地时区的年月日构造和读取 Date，不经过 UTC 换算。
 import { Popover as PopoverPrimitive } from 'radix-ui'
 import * as React from 'react'
+import { type DayButtonProps, DayPicker } from 'react-day-picker'
+import { enUS, zhCN } from 'react-day-picker/locale'
 import { Icon } from '@/components/icons'
 import { cn } from '@/lib/utils'
 
 const ISO_DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/
-const DEFAULT_WEEKDAYS = ['一', '二', '三', '四', '五', '六', '日']
 
-function parseIsoDate(raw: string | undefined): { year: number; month: number; day: number } | null {
-  if (!raw) return null
-  const m = ISO_DATE_RE.exec(raw.trim())
-  if (!m?.[1] || !m[2] || !m[3]) return null
-  const year = Number(m[1])
-  const month = Number(m[2])
-  const day = Number(m[3])
-  if (month < 1 || month > 12 || day < 1 || day > 31) return null
-  return { year, month, day }
+function parseIsoDate(raw: string | undefined): Date | undefined {
+  const m = ISO_DATE_RE.exec(raw?.trim() ?? '')
+  if (!m) return undefined
+  const [year, month, day] = [Number(m[1]), Number(m[2]) - 1, Number(m[3])]
+  const date = new Date(2000, month, day, 12)
+  date.setFullYear(year)
+  return date.getMonth() === month && date.getDate() === day ? date : undefined
 }
 
-function formatIsoDate(year: number, month: number, day: number): string {
-  return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+function formatIsoDate(date: Date): string {
+  return `${String(date.getFullYear()).padStart(4, '0')}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 }
 
-function daysInMonth(year: number, month: number): number {
-  return new Date(Date.UTC(year, month, 0)).getUTCDate()
+const NAV_BUTTON_CLASS =
+  'ui-interactive inline-flex size-11 min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-control)] text-ink-muted hover:bg-surface-hover hover:text-ink aria-disabled:opacity-45'
+
+function DayButton({ day, modifiers, className, ...props }: DayButtonProps) {
+  const ref = React.useRef<HTMLButtonElement>(null)
+  React.useEffect(() => {
+    if (modifiers.focused) ref.current?.focus()
+  }, [modifiers.focused])
+  return (
+    <button
+      ref={ref}
+      {...props}
+      data-date={day.isoDate}
+      data-selected={modifiers.selected ? 'true' : undefined}
+      data-today={modifiers.today ? 'true' : undefined}
+      className={cn(
+        'ui-interactive inline-flex size-11 min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-control)] text-sm tabular-nums disabled:pointer-events-none disabled:opacity-45',
+        modifiers.selected
+          ? 'bg-brand font-medium text-on-brand hover:bg-brand-strong'
+          : modifiers.today
+            ? 'border border-brand bg-brand-soft font-medium text-brand hover:bg-brand-soft'
+            : 'text-ink hover:bg-surface-hover',
+      )}
+    />
+  )
 }
 
-/** 周一为第一列（0..6） */
-function firstWeekdayOffset(year: number, month: number): number {
-  const dow = new Date(Date.UTC(year, month - 1, 1)).getUTCDay()
-  return (dow + 6) % 7
+function Chevron({ orientation }: { orientation?: string }) {
+  return <Icon name="chevronRight" size={16} className={orientation === 'left' ? 'rotate-180' : undefined} />
 }
 
 export interface DatePickerProps {
@@ -41,6 +62,10 @@ export interface DatePickerProps {
   placeholder?: string
   disabled?: boolean
   today?: string
+  /** 可选日期范围（含两端），YYYY-MM-DD */
+  min?: string
+  max?: string
+  /** 周一起排列的七个星期名；不传时按页面语言 */
   weekdays?: readonly string[]
   formatMonthTitle?: (year: number, month: number) => string
   prevMonthLabel?: string
@@ -55,51 +80,33 @@ export function DatePicker({
   placeholder = 'YYYY-MM-DD',
   disabled,
   today,
-  weekdays = DEFAULT_WEEKDAYS,
-  formatMonthTitle = (y, m) => `${y} 年 ${m} 月`,
-  prevMonthLabel = '上个月',
-  nextMonthLabel = '下个月',
+  min,
+  max,
+  weekdays,
+  formatMonthTitle,
+  prevMonthLabel,
+  nextMonthLabel,
   className,
   'aria-label': ariaLabel,
 }: DatePickerProps) {
-  const parsed = parseIsoDate(value)
-  const parsedYear = parsed?.year
-  const parsedMonth = parsed?.month
-  const fallback = React.useMemo(() => {
-    const now = new Date()
-    return { year: now.getFullYear(), month: now.getMonth() + 1 }
-  }, [])
+  const selected = parseIsoDate(value)
+  const first = parseIsoDate(min)
+  const last = parseIsoDate(max)
   const [open, setOpen] = React.useState(false)
-  const [view, setView] = React.useState(() => ({
-    year: parsedYear ?? fallback.year,
-    month: parsedMonth ?? fallback.month,
-  }))
+  const [month, setMonth] = React.useState<Date>()
 
-  React.useEffect(() => {
-    if (parsedYear !== undefined && parsedMonth !== undefined) {
-      setView({ year: parsedYear, month: parsedMonth })
-    }
-  }, [parsedYear, parsedMonth])
-
-  const shiftMonth = (delta: number) => {
-    setView((prev) => {
-      const idx = prev.year * 12 + (prev.month - 1) + delta
-      return { year: Math.floor(idx / 12), month: (idx % 12) + 1 }
-    })
-  }
-
-  const totalDays = daysInMonth(view.year, view.month)
-  const offset = firstWeekdayOffset(view.year, view.month)
-  const cells: Array<{ key: string; iso: string | null }> = [
-    ...Array.from({ length: offset }, (_, i) => ({ key: `pad-${view.year}-${view.month}-${i + 1}`, iso: null })),
-    ...Array.from({ length: totalDays }, (_, i) => {
-      const iso = formatIsoDate(view.year, view.month, i + 1)
-      return { key: iso, iso }
-    }),
-  ]
+  // 日历只在客户端展开时渲染，语言取页面 <html lang>。
+  const locale = open && document.documentElement.lang.startsWith('zh') ? zhCN : enUS
+  const monthTitle = new Intl.DateTimeFormat(locale.code, { year: 'numeric', month: 'long' })
 
   return (
-    <PopoverPrimitive.Root open={open} onOpenChange={setOpen}>
+    <PopoverPrimitive.Root
+      open={open}
+      onOpenChange={(next) => {
+        if (next) setMonth(selected ?? parseIsoDate(today) ?? new Date())
+        setOpen(next)
+      }}
+    >
       <PopoverPrimitive.Trigger asChild>
         <button
           type="button"
@@ -138,66 +145,49 @@ export function DatePicker({
           data-slot="date-picker-calendar"
           align="start"
           sideOffset={6}
+          // 焦点交给日历：落在已选日或今天上，方向键即可移动。
+          onOpenAutoFocus={(event) => event.preventDefault()}
           className="z-50 w-[336px] max-w-[calc(100vw-1.5rem)] rounded-[var(--radius-card)] border border-line bg-surface p-3 text-ink shadow-[var(--shadow-floating)] motion-safe:data-[state=open]:animate-[adm-fade-in_var(--motion-overlay-enter)_var(--motion-ease-enter)]"
         >
-          <div className="mb-2 flex items-center justify-between gap-2">
-            <button
-              type="button"
-              aria-label={prevMonthLabel}
-              onClick={() => shiftMonth(-1)}
-              className="ui-interactive inline-flex size-11 min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-control)] text-ink-muted hover:bg-surface-hover hover:text-ink"
-            >
-              <Icon name="chevronRight" size={16} className="rotate-180" />
-            </button>
-            <span className="text-sm font-medium leading-[1.375rem] text-ink">{formatMonthTitle(view.year, view.month)}</span>
-            <button
-              type="button"
-              aria-label={nextMonthLabel}
-              onClick={() => shiftMonth(1)}
-              className="ui-interactive inline-flex size-11 min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-control)] text-ink-muted hover:bg-surface-hover hover:text-ink"
-            >
-              <Icon name="chevronRight" size={16} />
-            </button>
-          </div>
-          <div className="mb-1 grid grid-cols-7 text-center">
-            {weekdays.map((wd) => (
-              <span key={wd} className="flex h-6 items-center justify-center text-xs text-ink-muted">
-                {wd}
-              </span>
-            ))}
-          </div>
-          <div className="grid grid-cols-7 gap-y-0.5">
-            {cells.map(({ key, iso }) => {
-              if (!iso) return <span key={key} className="size-11" />
-              const isSelected = iso === value
-              const isToday = iso === today
-              const dayNum = Number(iso.slice(8, 10))
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  data-date={iso}
-                  data-selected={isSelected ? 'true' : undefined}
-                  data-today={isToday ? 'true' : undefined}
-                  aria-pressed={isSelected}
-                  onClick={() => {
-                    onChange?.(iso)
-                    setOpen(false)
-                  }}
-                  className={cn(
-                    'ui-interactive inline-flex size-11 min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-control)] text-sm tabular-nums',
-                    isSelected
-                      ? 'bg-brand font-medium text-on-brand hover:bg-brand-strong'
-                      : isToday
-                        ? 'border border-brand bg-brand-soft font-medium text-brand hover:bg-brand-soft'
-                        : 'text-ink hover:bg-surface-hover',
-                  )}
-                >
-                  {dayNum}
-                </button>
-              )
-            })}
-          </div>
+          <DayPicker
+            mode="single"
+            required
+            autoFocus
+            navLayout="around"
+            locale={locale}
+            selected={selected}
+            onSelect={(next: Date) => {
+              onChange?.(formatIsoDate(next))
+              setOpen(false)
+            }}
+            month={month}
+            onMonthChange={setMonth}
+            today={parseIsoDate(today)}
+            startMonth={first}
+            endMonth={last}
+            disabled={[...(first ? [{ before: first }] : []), ...(last ? [{ after: last }] : [])]}
+            formatters={{
+              formatCaption: (date) => (formatMonthTitle ? formatMonthTitle(date.getFullYear(), date.getMonth() + 1) : monthTitle.format(date)),
+              ...(weekdays ? { formatWeekdayName: (date: Date) => weekdays[(date.getDay() + 6) % 7] ?? '' } : {}),
+            }}
+            labels={{
+              ...(prevMonthLabel ? { labelPrevious: () => prevMonthLabel } : {}),
+              ...(nextMonthLabel ? { labelNext: () => nextMonthLabel } : {}),
+            }}
+            components={{
+              DayButton,
+              Chevron,
+            }}
+            classNames={{
+              month: 'grid grid-cols-[auto_1fr_auto] items-center gap-y-2',
+              button_previous: NAV_BUTTON_CLASS,
+              button_next: NAV_BUTTON_CLASS,
+              month_caption: 'text-center text-sm font-medium leading-[1.375rem] text-ink',
+              month_grid: 'col-span-3 w-full border-collapse',
+              weekday: 'h-6 text-center text-xs font-normal text-ink-muted',
+              day: 'p-0 text-center',
+            }}
+          />
         </PopoverPrimitive.Content>
       </PopoverPrimitive.Portal>
     </PopoverPrimitive.Root>
