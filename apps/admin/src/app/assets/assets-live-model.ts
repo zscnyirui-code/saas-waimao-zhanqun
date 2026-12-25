@@ -126,6 +126,7 @@ export interface LiveAssetsCopy {
   invalidFormatReason: string
   emptyFileReason: string
   oversizeReasonPrefix: string
+  limitsHint: string
   statusLabels: Record<UploadQueueStatus, string>
   liveEmptyTitle: string
   liveEmptyBody: string
@@ -205,6 +206,7 @@ export const LIVE_ASSETS_COPY: Record<CatalogLocale, LiveAssetsCopy> = {
     invalidFormatReason: '不支持的文件格式，仅支持 JPG / PNG / WebP / PDF（MP4 暂时无法入库）。',
     emptyFileReason: '文件内容为空，无法入库。',
     oversizeReasonPrefix: '单文件超出大小上限：最大允许 ',
+    limitsHint: '支持 JPEG / PNG / WebP / PDF · 单文件上限 {max}',
     statusLabels: {
       uploading: '传输中',
       uploaded: '已完成',
@@ -289,6 +291,7 @@ export const LIVE_ASSETS_COPY: Record<CatalogLocale, LiveAssetsCopy> = {
     invalidFormatReason: 'Unsupported file format. Only JPG / PNG / WebP / PDF are stored (MP4 cannot be stored yet).',
     emptyFileReason: 'Empty files cannot be uploaded.',
     oversizeReasonPrefix: 'File exceeds single-file size limit: maximum ',
+    limitsHint: 'JPEG / PNG / WebP / PDF, up to {max} per file',
     statusLabels: {
       uploading: 'Uploading',
       uploaded: 'Completed',

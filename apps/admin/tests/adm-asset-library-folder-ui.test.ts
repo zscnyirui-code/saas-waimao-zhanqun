@@ -105,3 +105,18 @@ it('says why a file whose bytes do not match its type was not stored', async () 
   await uploadedFolder('renamed.png')
   expect(host.textContent).toContain('The file content does not match its type')
 })
+
+it.each([
+  ['en', 'JPEG / PNG / WebP / PDF', 'up to 20.0 MB per file'],
+  ['zh-CN', 'JPEG / PNG / WebP / PDF', '单文件上限 20.0 MB'],
+] as const)('states the upload limits next to the drop area and claims no metadata stripping (%s)', async (locale, formats, limit) => {
+  network.mockImplementation(async () => Response.json({ assetBytes: '0', renditionBytes: '0', totalBytes: '0' }))
+  await act(async () =>
+    root.render(h(AssetsDesktopLive, { locale, usageTitle: 'Storage usage', liveStorage: true, stored: [], maxFileSizeBytes: 20 * 1024 * 1024 })),
+  )
+  await flush()
+  const limits = host.querySelector('[data-upload-limits]')?.textContent ?? ''
+  expect(limits).toContain(formats)
+  expect(limits).toContain(limit)
+  expect(host.textContent).not.toMatch(/自动去除|隐私剥离|privacy scrubbing/)
+})

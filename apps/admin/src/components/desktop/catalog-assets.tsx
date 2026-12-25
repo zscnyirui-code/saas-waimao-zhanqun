@@ -588,6 +588,9 @@ export function AssetsDesktopWorkbench({
             void handleFilesSelected(files)
           }}
         />
+        <p data-upload-limits="" className="mt-1.5 type-caption text-ink-muted">
+          {lt.limitsHint.replace('{max}', formatStorageBytes(maxFileSizeBytes))}
+        </p>
       </fieldset>
 
       {/* 实时模式上传预检、去重、单条进度、失败重试与对象存储未接入诚实提示队列 */}
