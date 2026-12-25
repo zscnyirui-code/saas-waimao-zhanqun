@@ -748,9 +748,7 @@ export function buildCampaignLandingPage(params: {
                   blocks: [
                     {
                       type: 'p',
-                      children: [
-                        { text: 'Send your product list and estimated volume with the form before the campaign end date.' },
-                      ],
+                      children: [{ text: 'Send your product list and estimated volume with the form before the campaign end date.' }],
                     },
                   ],
                 },
