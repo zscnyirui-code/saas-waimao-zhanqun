@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2050 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2055 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 1 |
-| 就绪（ready） | 248 |
+| 就绪（ready） | 253 |
 | 进行中（in_progress） | 2 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -24,7 +24,7 @@
 | TRACK4-MARKETING-EVIDENCE-GATES | Track 4: marketing publish, lead capture and activation need confirmed facts and the live release | fix | P0 |  | F6 | claude.zvjfn2 |  |  |
 | TRACK5-GROWTH-BLOCKED-FIXES | Track 5: growth eligibility, search provenance, API key scope and capture retry fixes | fix | P0 |  | D6 | claude.track5 |  |  |
 
-## 就绪（ready）· 248
+## 就绪（ready）· 253
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -57,6 +57,7 @@
 | ADM-DEAL-CREATE-REAL | Merchants can add deals, so open deals and follow-ups have records | feature | P0 |  | D4 |  |  |  |
 | ADM-DEVICES-SESSIONS-REAL | Device pages use real sessions and real passkeys | feature | P0 |  | A1 |  |  |  |
 | ADM-DIALOGS-SENDER-BLOCK-REAL | Blocked senders and domains go straight to Spam in that workspace | feature | P0 |  | D2 |  |  |  |
+| ADM-EDITOR-ROLE-DESIGNER-LOCALE | Only roles that may edit pages can create or save the home draft; form designer reads the site language | feature | P0 |  | C3 |  |  |  |
 | ADM-FACT-CHOICE-TERMS-REAL | Fact choices are stored and quotes offer the workspace's trade terms | feature | P0 |  | B3 |  |  |  |
 | ADM-FACT-EDIT-REJECT-REAL | Owners can edit and reject extracted facts and see their source | feature | P0 |  | B3 |  |  |  |
 | ADM-FACT-REJECT-REAL | Rejecting an extraction on the comparison page is stored | feature | P0 |  | B3 |  |  |  |
@@ -100,12 +101,14 @@
 | ADM-NO-INVENTED-PRICE-LIST | Never charge from an invented price list; staff record exchange rates | feature | P0 |  | A5 |  |  |  |
 | ADM-NOTIFY-PREFS-HONEST | Fix the notification settings page error and saved message | feature | P0 |  | A6 |  |  |  |
 | ADM-ONBOARDING-PERSIST-REAL | Save every onboarding step and estimate from published prices | feature | P0 |  | A5 |  |  |  |
+| ADM-ONBOARDING-SAVED-CHOICES | Onboarding keeps the chosen style and languages and reads stored agreements | feature | P0 |  | A3 |  |  |  |
 | ADM-ORDER-TRACKING | Track accepted quotes as orders with unpaid balance check before shipping | feature | P0 |  | E3 |  |  |  |
 | ADM-OUTREACH-BATCH-ONCE | Outreach batches never repeat a recipient and keep the daily send limit | feature | P0 |  | F7 |  |  |  |
 | ADM-PARTNER-GRANT-READABLE-ERRORS | Agency access form shows a readable message when a grant is refused | feature | P0 |  | I8 |  |  |  |
 | ADM-PAYMENT-REQUEST-DETAIL-REAL | The payment request page shows the stored request | feature | P0 |  | E3 |  |  |  |
 | ADM-PREFLIGHT-CHANNELS-REAL | Inquiry alert choices on the onboarding check page are saved | feature | P0 |  | H1 |  |  |  |
 | ADM-PRIVACY-SUPPORT-REPLY | Members can read support's answer to their privacy request | feature | P0 |  | H1 |  |  |  |
+| ADM-PRODUCT-EDITS-PERSIST | Product edits keep the product live and restores, imports and messages do what they say | feature | P0 |  | B4 |  |  |  |
 | ADM-PRODUCT-PAGES-REAL-DATA | Product list, content states and new SKU pages use the workspace's own products | feature | P0 |  | B2 |  |  |  |
 | ADM-PRODUCT-PRICING-UPLOAD-REAL | Product prices and direct uploads are stored | feature | P0 |  | B4 |  |  |  |
 | ADM-PSP-CONNECT-REAL | Payment provider connection is stored encrypted and shown honestly | feature | P0 |  | E2 |  |  |  |
@@ -154,6 +157,7 @@
 | ADM-WALLET-REFUND-SLIP-REAL | Refund, invoice and transfer slip pages use stored wallet data | feature | P0 |  | G4 |  |  |  |
 | ADM-WALLET-SANDBOX-ROLE-CONTROLS | Wallet sandbox controls match what each role may do | feature | P0 |  | G4 |  |  |  |
 | ADM-WALLET-TAX-PROFILE-CURRENCY | Billing page saves the tax profile and wallet pages use the wallet currency | feature | P0 |  | H1 |  |  |  |
+| ADM-WALLET-VND-WHOLE-AMOUNTS | VND budgets, caps and auto top-up amounts are stored as typed | feature | P0 |  | A5 |  |  |  |
 | ADM-WEB-INQUIRY-CONTACT | Website inquiries create the customer contact | feature | P0 |  | D4 |  |  |  |
 | ADM-WEEKLY-RECIPIENT-REMOVE-REAL | Weekly report recipients can be removed | feature | P0 |  | G4 |  |  |  |
 | ADM-WEEKLY-SUGGESTIONS | Weekly report gives up to three suggestions with the data behind them | feature | P0 |  | G4 |  |  |  |
@@ -189,6 +193,7 @@
 | OPS-BANK-TOPUP-CONFIRM-REAL | Ops staff can confirm a merchant's bank-transfer top-up | feature | P0 |  | I1 |  |  |  |
 | OPS-CHARGEBACK-RBAC-ISOLATION-REAL | Chargeback cases enforces RBAC, QA tenant isolation, short case refs, and zero raw UUIDs in SSR HTML | fix | P0 |  | I2 |  |  |  |
 | OPS-COMMISSIONS-DEV-STATUS | Operations commissions and system status show real data | feature | P0 |  | I8 |  |  |  |
+| OPS-COMPLIANCE-CATEGORY-NAMES | Compliance registry form names the accepted data categories | feature | P0 |  | I5 |  |  |  |
 | OPS-COMPLIANCE-MAP-REAL | The compliance map shows stored records only | feature | P0 |  | I2 |  |  |  |
 | OPS-COMPLIANCE-NOTICE-REAL | Compliance registry and notice authority routes load persisted PostgreSQL records, enforce QA isolation, and preserve idempotent writes | fix | P0 |  | I5 |  |  |  |
 | OPS-DEV-STATUS-AUTH-HEADER-REAL | Engineering status page displays signed-in staff identity and Malaysia UTC+8 timestamp | fix | P0 |  | I1 |  |  |  |
