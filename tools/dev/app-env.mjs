@@ -40,6 +40,11 @@ export function buildAppEnv({ baseEnv, def, secrets, pgPort, dbName }) {
     FIELD_ENCRYPTION_KEY: secrets?.field_encryption_key,
     ...(def.env || {}),
   })
+  // The platform's payment account is for the merchant admin only, and only from the secrets file
+  for (const key of ['airwallex_client_id', 'airwallex_api_key', 'airwallex_webhook_secret', 'airwallex_env']) {
+    delete env[key.toUpperCase()]
+    if (def.name === 'admin') env[key.toUpperCase()] = secrets?.[key]
+  }
   if (def.db) {
     const login = typeof def.db === 'string' && Object.hasOwn(DB_LOGINS, def.db) ? DB_LOGINS[def.db] : null
     if (!login) return { ok: false, code: 'bad_db', message: `stack.config.json 里 ${def.name} 的 db 写法不对：${def.db}` }
