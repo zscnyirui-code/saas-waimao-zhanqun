@@ -2,7 +2,17 @@
 
 import { type FormEvent, useCallback, useEffect, useState } from 'react'
 import { postOpsJson } from '@/components/ops-post'
-import { currencyDecimals, formatMinorCurrency, formatMinorToMajorInput, parseMajorDecimalToMinorBigInt, type WalletCurrency } from './wallet-metering-model'
+import {
+  currencyDecimals,
+  formatMinorCurrency,
+  formatMinorToMajorInput,
+  parseMajorDecimalToMinorBigInt,
+  scrubRawUuids,
+  toDomSafeKey,
+  type WalletCurrency,
+} from './wallet-metering-model'
+
+export const WALLET_METERING_RELOAD_EVENT = 'ops:wallet-metering-reload'
 
 const COPY = {
   en: {
@@ -47,6 +57,7 @@ interface PendingTopup {
   readonly topupRef: string
   readonly tenantId: string
   readonly tenantName: string
+  readonly tenantLegalName?: string
   readonly currency: WalletCurrency
   readonly amountMinor: string
   readonly note: string | null
@@ -56,17 +67,36 @@ interface PendingTopup {
 
 const FIELD = 'ui-interactive min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-sm text-ink'
 
-function TopupForm({ copy, item, canWrite }: { copy: (typeof COPY)[keyof typeof COPY]; item: PendingTopup; canWrite: boolean }) {
+function TopupForm({
+  locale,
+  copy,
+  item,
+  canWrite,
+  onConfirmed,
+}: {
+  locale: string
+  copy: (typeof COPY)[keyof typeof COPY]
+  item: PendingTopup
+  canWrite: boolean
+  onConfirmed: () => Promise<void>
+}) {
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const domPrefix = toDomSafeKey(item.topupRef, 'tp')
+  const bankRefInputId = `${domPrefix}-bank-ref`
+  const amountInputId = `${domPrefix}-amount`
+  const reasonInputId = `${domPrefix}-reason`
+  const rawDisplayName = locale === 'en' ? item.tenantLegalName?.trim() || item.tenantName : item.tenantName
+  const displayTenantName = scrubRawUuids(rawDisplayName, 'TNT')
+  const safeNote = item.note ? scrubRawUuids(item.note, 'LDG') : '—'
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (saving) return
     const form = new FormData(event.currentTarget)
-    const bankReference = String(form.get('bankReference')).trim()
-    const reason = String(form.get('reason')).trim()
-    const amount = parseMajorDecimalToMinorBigInt(String(form.get('amount')), currencyDecimals(item.currency))
+    const bankReference = String(form.get('bankReference') ?? '').trim()
+    const reason = String(form.get('reason') ?? '').trim()
+    const amount = parseMajorDecimalToMinorBigInt(String(form.get('amount') ?? ''), currencyDecimals(item.currency))
     if (!bankReference || reason.length < 4 || !amount.ok) {
       setError(copy.invalid)
       return
@@ -79,9 +109,10 @@ function TopupForm({ copy, item, canWrite }: { copy: (typeof COPY)[keyof typeof 
       amountMinor: amount.minor.toString(),
       reason,
     })
-    // 整页重读，下方的余额与流水一起更新
-    if (result.ok) window.location.reload()
-    else {
+    if (result.ok) {
+      await onConfirmed()
+      setSaving(false)
+    } else {
       setError(result.detailCode === 'DUPLICATE_EXTERNAL_REFERENCE' ? copy.duplicate : copy.failed)
       setSaving(false)
     }
@@ -90,13 +121,13 @@ function TopupForm({ copy, item, canWrite }: { copy: (typeof COPY)[keyof typeof 
   return (
     <article data-bank-topup={item.topupRef} className="min-w-0 space-y-3 rounded-[var(--radius-control)] border border-line bg-canvas p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="type-h3 text-ink [overflow-wrap:anywhere]">{item.tenantName}</h3>
+        <h3 className="type-h3 text-ink [overflow-wrap:anywhere]">{displayTenantName}</h3>
         <span className="font-medium tabular-nums text-ink">{formatMinorCurrency(BigInt(item.amountMinor), item.currency)}</span>
       </div>
       <dl className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-3">
         {[
           [copy.remittanceCode, item.remittanceCode],
-          [copy.note, item.note ?? '—'],
+          [copy.note, safeNote],
           [copy.submittedAt, item.createdAt.slice(0, 16).replace('T', ' ')],
         ].map(([label, value]) => (
           <div key={label} className="min-w-0">
@@ -107,25 +138,33 @@ function TopupForm({ copy, item, canWrite }: { copy: (typeof COPY)[keyof typeof 
       </dl>
       {canWrite ? (
         <form onSubmit={submit} noValidate className="grid grid-cols-1 gap-3 md:grid-cols-3">
-          <label className="min-w-0 space-y-1 text-xs font-medium text-ink">
-            {copy.bankReference}
-            <input name="bankReference" type="text" maxLength={100} autoComplete="off" spellCheck={false} className={FIELD} />
-          </label>
-          <label className="min-w-0 space-y-1 text-xs font-medium text-ink">
-            {`${copy.amount} (${item.currency})`}
+          <div className="min-w-0 space-y-1">
+            <label htmlFor={bankRefInputId} className="block text-xs font-medium text-ink">
+              {copy.bankReference}
+            </label>
+            <input id={bankRefInputId} name="bankReference" type="text" required maxLength={100} autoComplete="off" spellCheck={false} className={FIELD} />
+          </div>
+          <div className="min-w-0 space-y-1">
+            <label htmlFor={amountInputId} className="block text-xs font-medium text-ink">
+              {`${copy.amount} (${item.currency})`}
+            </label>
             <input
+              id={amountInputId}
               name="amount"
               type="text"
+              required
               inputMode="decimal"
               autoComplete="off"
               defaultValue={formatMinorToMajorInput(BigInt(item.amountMinor), item.currency)}
               className={FIELD}
             />
-          </label>
-          <label className="min-w-0 space-y-1 text-xs font-medium text-ink">
-            {copy.reason}
-            <input name="reason" type="text" maxLength={500} autoComplete="off" className={FIELD} />
-          </label>
+          </div>
+          <div className="min-w-0 space-y-1">
+            <label htmlFor={reasonInputId} className="block text-xs font-medium text-ink">
+              {copy.reason}
+            </label>
+            <input id={reasonInputId} name="reason" type="text" required minLength={4} maxLength={500} autoComplete="off" className={FIELD} />
+          </div>
           {error ? (
             <p role="alert" className="rounded-[var(--radius-control)] bg-danger-soft px-3 py-2 text-xs font-medium text-danger md:col-span-3">
               {error}
@@ -159,6 +198,13 @@ export function BankTopupPanel({ locale }: { readonly locale: string }) {
     }
   }, [])
 
+  const handleConfirmed = useCallback(async () => {
+    await load()
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent(WALLET_METERING_RELOAD_EVENT))
+    }
+  }, [load])
+
   useEffect(() => {
     void load()
   }, [load])
@@ -183,7 +229,11 @@ export function BankTopupPanel({ locale }: { readonly locale: string }) {
         </div>
       ) : null}
       {typeof data === 'object' && data.topups.length === 0 ? <p className="text-xs text-ink-muted">{copy.empty}</p> : null}
-      {typeof data === 'object' ? data.topups.map((item) => <TopupForm key={item.topupRef} copy={copy} item={item} canWrite={data.canWrite} />) : null}
+      {typeof data === 'object'
+        ? data.topups.map((item) => (
+            <TopupForm key={item.topupRef} locale={locale} copy={copy} item={item} canWrite={data.canWrite} onConfirmed={handleConfirmed} />
+          ))
+        : null}
     </section>
   )
 }
