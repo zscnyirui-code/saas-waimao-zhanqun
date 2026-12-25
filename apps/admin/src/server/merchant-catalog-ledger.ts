@@ -333,9 +333,10 @@ interface FactSqlRow {
   source_quote?: string | null
   has_passed_evidence?: boolean
   evidence_count: number
+  rejection_reason?: string | null
 }
 
-function classifyFactRow(row: FactSqlRow): MerchantFactRowView & { readonly evidenceCount: number } {
+function classifyFactRow(row: FactSqlRow): MerchantFactRowView & { readonly evidenceCount: number; readonly rejectionReason?: string } {
   const effectiveExpired = row.status === 'EXPIRED' || (row.status === 'CONFIRMED' && row.valid_until !== null && row.valid_until <= row.utc_today)
   let effectiveStatus: MerchantFactRowView['effectiveStatus'] = 'pending'
   if (row.status === 'DRAFT') effectiveStatus = 'pending'
@@ -357,6 +358,7 @@ function classifyFactRow(row: FactSqlRow): MerchantFactRowView & { readonly evid
     effectiveExpired,
     validUntil: row.valid_until,
     evidenceCount: row.evidence_count,
+    ...(row.rejection_reason ? { rejectionReason: row.rejection_reason } : {}),
     updatedAtIso: row.updated_at.toISOString(),
     ...(row.status === 'DRAFT' ? { editableText: editableText(row.value as Record<string, unknown>) } : {}),
     ...(row.source_file_name
@@ -393,7 +395,11 @@ const FACT_ROW_QUERY = `
          (SELECT count(*)::int FROM (
             SELECT f.source_file_id AS ref WHERE f.source_file_id IS NOT NULL
             UNION SELECT COALESCE(e.source_file_id, e.certificate_id, e.id) FROM fact_evidence e WHERE e.tenant_id = f.tenant_id AND e.fact_id = f.id
-          ) refs) AS evidence_count
+          ) refs) AS evidence_count,
+         CASE WHEN f.status = 'REJECTED' THEN (
+           SELECT a.metadata ->> 'reason' FROM audit_log a
+            WHERE a.tenant_id = f.tenant_id AND a.action = 'fact.rejected' AND a.target_id = f.id
+            ORDER BY a.created_at DESC LIMIT 1) END AS rejection_reason
     FROM fact f
     LEFT JOIN source_file sf ON sf.tenant_id = f.tenant_id AND sf.id = f.source_file_id
     LEFT JOIN product p ON f.subject_type = 'PRODUCT' AND p.tenant_id = f.tenant_id AND p.id = f.subject_id
