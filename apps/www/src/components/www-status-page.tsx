@@ -18,6 +18,8 @@ function formatProbeLabel(probe: LiveServiceProbe, isZh: boolean): string {
   return isZh ? '暂不可达' : 'Unreachable'
 }
 
+const ZH_SERVICE_NAMES: Record<LiveServiceProbe['service'], string> = { www: '官网', admin: '商户后台', ops: '运营台', storefront: '买家站' }
+
 function formatProbeNote(probe: LiveServiceProbe, isZh: boolean): string {
   const endpointLabel = probe.service === 'storefront' ? '/_api/health' : '/api/health'
   const dbPart =
@@ -28,7 +30,7 @@ function formatProbeNote(probe: LiveServiceProbe, isZh: boolean): string {
       : `Live ${endpointLabel} probe URL is not configured in this environment; status is reported honestly as unknown.`
   }
   return isZh
-    ? `服务端实时请求 ${probe.service} 核心服务 ${endpointLabel} 探针结果${dbPart}（不含历史可用率百分比估算）。`
+    ? `服务端实时请求${ZH_SERVICE_NAMES[probe.service]} ${endpointLabel} 探针结果${dbPart}（不含历史可用率百分比估算）。`
     : `Server-side live ${endpointLabel} health check for ${probe.service}${dbPart} (no estimated historical uptime).`
 }
 
