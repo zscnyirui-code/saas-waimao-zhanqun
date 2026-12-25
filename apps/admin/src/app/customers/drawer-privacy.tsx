@@ -67,6 +67,9 @@ export function DrawerPrivacy({ locale, tenantId, action, customer, buildFile, o
     stage: 'qualified',
     updatedAtIso: null,
     erasurePending: false,
+    category: '',
+    level: '',
+    tags: [],
   }
 
   function download() {
