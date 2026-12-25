@@ -536,8 +536,8 @@ export async function recordTenantLegalAcceptancesInDb(params: {
     await readMemberTenantState(tx)
     const roleRes = await tx.query<{ role: string | null }>(`SELECT app_member_role(app_tenant_id(), app_user_id()) AS role`)
     const memberRole = roleRes.rows[0]?.role ?? null
-    if (!memberRole || memberRole === 'VIEWER') {
-      throw new AppError('forbidden', 'Read-only member cannot accept legal agreements on behalf of the organization')
+    if (memberRole !== 'OWNER') {
+      throw new AppError('forbidden', 'Only the workspace owner can accept legal agreements on behalf of the organization')
     }
 
     const effectiveByKind = await queryLatestEffectiveVersionsInTx(tx, asOf)
@@ -627,6 +627,8 @@ export async function resolveLegalHoldPageDocs(params: {
   readonly backedByDb: boolean
   /** Set when every agreement in force is already accepted: nothing is left to sign and publishing is not paused. */
   readonly clearedReceipts?: readonly PersistedLegalAcceptanceReceipt[]
+  /** False for a member who is not the owner: they see the hold, the owner signs. */
+  readonly canSign?: boolean
 }> {
   const { db, session, rawDocsQuery } = params
   const hasExplicitDocs = hasExplicitLegalHoldDocsInput(rawDocsQuery)
@@ -666,6 +668,11 @@ export async function resolveLegalHoldPageDocs(params: {
       return { requiredDocs: [], docCatalog: mergedCatalog, backedByDb: true, clearedReceipts }
     }
 
+    const canSign = await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
+      const res = await tx.query<{ role: string | null }>(`SELECT app_member_role(app_tenant_id(), app_user_id()) AS role`)
+      return res.rows[0]?.role === 'OWNER'
+    })
+
     let requiredDocs: readonly LegalDocKind[]
     if (hasExplicitDocs) {
       requiredDocs = explicitDocs
@@ -677,6 +684,7 @@ export async function resolveLegalHoldPageDocs(params: {
       requiredDocs: requiredDocs.length > 0 ? requiredDocs : DEFAULT_REQUIRED_LEGAL_DOCS,
       docCatalog: mergedCatalog,
       backedByDb: true,
+      canSign,
     }
   } catch (err) {
     if (isLocalProfile() && session.tenantId === LOCAL_DEV_TENANT_ID && err instanceof Error && err.message.includes('该用户不是此租户的 ACTIVE 成员')) {
