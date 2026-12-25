@@ -22,6 +22,8 @@ export interface EditorBlockPropsWorkbenchProps {
   readonly initialCompareTargetLocale?: SiteLocale
   readonly onChangeValueByLocale?: (next: LocalizedBlockPropsMap) => void
   readonly onSaveBlockProps?: (cleanValueByLocale: LocalizedBlockPropsMap) => void
+  /** When given, the values live with the caller (the editor draft) instead of inside the workbench. */
+  readonly valueByLocale?: LocalizedBlockPropsMap
   readonly factReviewHref?: string
 }
 
@@ -39,19 +41,21 @@ export function EditorBlockPropsWorkbench({
   initialCompareTargetLocale,
   onChangeValueByLocale,
   onSaveBlockProps,
+  valueByLocale: controlledValue,
   factReviewHref = '/facts',
 }: EditorBlockPropsWorkbenchProps) {
   const resolvedSourceLocale: SiteLocale = sourceLocale ?? siteLocales[0] ?? 'en'
   const resolvedInitialContentLocale: SiteLocale = initialContentLocale ?? resolvedSourceLocale
   const resolvedInitialCompareTarget: SiteLocale = initialCompareTargetLocale ?? siteLocales.find((loc) => loc !== resolvedSourceLocale) ?? resolvedSourceLocale
 
-  const [valueByLocale, setValueByLocale] = useState<LocalizedBlockPropsMap>(() => structuredClone(initialValueByLocale))
+  const [ownValue, setOwnValue] = useState<LocalizedBlockPropsMap>(() => structuredClone(initialValueByLocale))
   const [activeContentLocale, setActiveContentLocale] = useState<SiteLocale>(resolvedInitialContentLocale)
   const [previewLocale, setPreviewLocale] = useState<SiteLocale>(resolvedInitialContentLocale)
   const [compareTargetLocale, setCompareTargetLocale] = useState<SiteLocale>(resolvedInitialCompareTarget)
   const [viewport, setViewport] = useState<PreviewViewportSize>(initialViewport)
   const [previewMode, setPreviewMode] = useState<PreviewCompareMode>(initialPreviewMode)
 
+  const valueByLocale = controlledValue ?? ownValue
   const handleContentLocaleChange = (nextLocale: SiteLocale): void => {
     setActiveContentLocale(nextLocale)
     setPreviewLocale(nextLocale)
@@ -61,7 +65,7 @@ export function EditorBlockPropsWorkbench({
   }
 
   const handleValueChange = (next: LocalizedBlockPropsMap): void => {
-    setValueByLocale(next)
+    setOwnValue(next)
     onChangeValueByLocale?.(next)
   }
 
