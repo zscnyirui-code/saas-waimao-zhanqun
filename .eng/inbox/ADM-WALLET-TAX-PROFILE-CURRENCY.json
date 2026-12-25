@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-WALLET-TAX-PROFILE-CURRENCY",
+      "title": "Billing page saves the tax profile and wallet pages use the wallet currency",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "H1",
+      "deps": [],
+      "accept": "#129 tax profile persists after reload per workspace; #131 budget amounts use the wallet currency; #132 balance matches the wallet"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-WALLET-TAX-PROFILE-CURRENCY",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-WALLET-TAX-PROFILE-CURRENCY",
+      "title": "Billing page saves the tax profile and wallet pages use the wallet currency",
+      "summary": "The billing page loads and saves the tax profile, and budget pages show the wallet currency"
+    }
+  ]
+}

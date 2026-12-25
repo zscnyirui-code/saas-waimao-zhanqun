@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { type FormEvent, useId, useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
+import { formatHoldMinorAmount } from '../budget-overrun/wallet-budget-overrun-model'
 import { CostCapConfirmDialog } from './cost-cap-confirm-dialog'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
@@ -43,6 +44,8 @@ export interface WalletCostCapWorkbenchProps {
   readonly billingConnected?: boolean
   readonly pspConnected?: boolean
   readonly initialBalanceCents?: bigint | number | null
+  /** The wallet's currency; initialBalanceCents is in its minor unit */
+  readonly currency?: string | null
   readonly jobs?: readonly CostCapJobInput[]
   readonly onDecideCostCap?: (
     payload: CostCapDecisionCallbackPayload,
@@ -72,7 +75,7 @@ function statusBadgeTone(status: CostCapJobStatus): string {
 }
 
 export function WalletCostCapWorkbench(props: WalletCostCapWorkbenchProps) {
-  const { locale, billingConnected, pspConnected, initialBalanceCents = null, jobs, onDecideCostCap } = props
+  const { locale, billingConnected, pspConnected, initialBalanceCents = null, currency, jobs, onDecideCostCap } = props
   const copy = locale === 'en' ? enMessages : zhMessages
   const baseId = useId()
   const externalBillingConnected = Boolean(billingConnected && pspConnected)
@@ -376,7 +379,7 @@ export function WalletCostCapWorkbench(props: WalletCostCapWorkbenchProps) {
         <div className="min-w-0 space-y-1 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
           <p className="type-caption text-ink-muted">{copy.metrics.balanceLabel}</p>
           <p data-cap-metric="balance" className="type-metric text-ink [overflow-wrap:anywhere]">
-            {safeBalanceCents !== null ? formatMinorCents(safeBalanceCents, locale) : copy.metrics.unconnectedValue}
+            {safeBalanceCents !== null ? formatHoldMinorAmount(safeBalanceCents, currency) : copy.metrics.unconnectedValue}
           </p>
           <p className="type-caption text-ink-subtle">{safeBalanceCents !== null ? copy.metrics.balanceConnectedHint : copy.metrics.unconnectedHint}</p>
         </div>
