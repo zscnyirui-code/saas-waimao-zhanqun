@@ -17,3 +17,8 @@ done
 systemctl --user daemon-reload
 systemctl --user enable waimao-weekly-report.timer waimao-analytics-rollup.timer
 systemctl --user restart waimao-weekly-report.timer waimao-analytics-rollup.timer
+# 商户域名证书：只有所有者装过 root 脚本（install-certificates.sh）才启用，没装不影响部署
+if [ -x /usr/local/sbin/waimao-cert ]; then
+  systemctl --user enable waimao-site-certificates.timer
+  systemctl --user restart waimao-site-certificates.timer
+fi

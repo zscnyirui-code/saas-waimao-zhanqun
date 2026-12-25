@@ -79,7 +79,7 @@
     "txtHostLabel": "TXT 主机记录",
     "txtValueLabel": "TXT 记录值",
     "cnameLabel": "CNAME 指向目标",
-    "certMissing": "缺少的是证书服务：平台尚未接入，因此这个域名暂时拿不到 HTTPS，也不能上线。这一项不需要您修改任何 DNS 记录。",
+    "certMissing": "还缺证书：这个域名还没有签发证书，暂时不能用 HTTPS 访问，也不能上线。上面的 DNS 记录正确后，在已开启证书签发的服务器上会自动签发；超过一小时仍无变化请联系客服。DNS 上没有别的需要改。",
     "caaNote": "CAA 检查提示：若您的域名配置了 CAA 记录，请放行 letsencrypt.org 与 pki.goog，平台接入证书服务后才能签发证书。",
     "verifyBtn": "校验 TXT / CNAME",
     "verifyingBtn": "正在校验…",
