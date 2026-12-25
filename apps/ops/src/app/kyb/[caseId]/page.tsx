@@ -3,12 +3,14 @@ import { getLocale, getTranslations } from 'next-intl/server'
 import { LanguageSwitcher } from '@/components/language-switcher'
 import { OpsShell } from '@/components/ops-shell'
 import { getOpsDb, hasConfiguredOpsDatabase } from '@/server/db'
-import { readPendingOpsKybReview } from '@/server/ops-kyb-processing-api'
+import { REQUIRED_SCREENING_LISTS, readKybScreeningInDb, SCREENING_LISTS } from '@/server/ops-kyb-manual-screening'
+import { listRedactedOpsKybCasesFromDb, readPendingOpsKybReview } from '@/server/ops-kyb-processing-api'
 import { containsRawUuid, parseExplicitKybViewState, parseKybQueueStatusFilter, scrubRawUuids, toShortKybRef } from '../kyb-review-model'
 import { KybReviewWorkbench } from '../kyb-review-workbench'
 import enCopy from '../messages.en.json'
 import zhCopy from '../messages.zh-CN.json'
 import { requireKybReviewOpsSession } from '../ops-route-session'
+import { KybManualScreening } from './manual-screening'
 import { KybPendingReview } from './pending-review'
 
 export const dynamic = 'force-dynamic'
@@ -37,6 +39,7 @@ export default async function OpsKybCaseReviewPage({
     queueStatus?: string | string[]
     keyword?: string | string[]
     screening?: string | string[]
+    byHand?: string | string[]
   }>
 }) {
   const { caseId } = await params
@@ -52,6 +55,7 @@ export default async function OpsKybCaseReviewPage({
         queueStatus?: string | string[]
         keyword?: string | string[]
         screening?: string | string[]
+        byHand?: string | string[]
       }>({}),
   ])
 
@@ -73,6 +77,23 @@ export default async function OpsKybCaseReviewPage({
           .catch(() => null)
       : null
 
+  // 只有能作判定的员工读得到受益人姓名与筛查记录；其他角色在读取处被拒，页面不显示这一块
+  const screening =
+    hasConfiguredOpsDatabase() && !session.qaTenantIds && decodedCaseId.trim().length > 0
+      ? await getOpsDb()
+          .then(async (db) => {
+            const [current] = await listRedactedOpsKybCasesFromDb(db, { staffId: session.staffId, caseId: decodedCaseId })
+            return current?.status === 'NOT_SUBMITTED' || !current
+              ? null
+              : {
+                  version: current.version,
+                  status: current.status,
+                  view: await readKybScreeningInDb(db, { staffId: session.staffId, caseId: current.id, open: query.byHand === '1' }),
+                }
+          })
+          .catch(() => null)
+      : null
+
   return (
     <OpsShell
       current="/kyb"
@@ -82,6 +103,25 @@ export default async function OpsKybCaseReviewPage({
       languageSwitcher={<LanguageSwitcher />}
       staffStatusLabel={staffStatusLabel}
     >
+      {screening?.view ? (
+        <KybManualScreening
+          locale={locale}
+          version={screening.version}
+          view={screening.view}
+          lists={SCREENING_LISTS}
+          required={REQUIRED_SCREENING_LISTS}
+          awaitingSecond={pending !== null}
+        />
+      ) : screening?.status === 'IN_REVIEW' ? (
+        <p className="mb-6">
+          <a
+            href="?byHand=1"
+            className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 py-2 text-sm font-medium text-ink hover:bg-surface-hover"
+          >
+            {locale === 'en' ? 'Screen against sanctions lists by hand' : '人工对照制裁名单核对'}
+          </a>
+        </p>
+      ) : null}
       {pending ? <KybPendingReview locale={locale} {...pending} /> : null}
       <KybReviewWorkbench
         locale={locale}

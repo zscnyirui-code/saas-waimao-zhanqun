@@ -247,6 +247,11 @@ export async function getOpsKybCaseSnapshotInDb(
   })
 }
 
+/** A4-01：企业验证通过的商户由 T0 升为 T1（域名、收录等能力以此为准） */
+async function grantVerifiedTrust(tx: { query: (sql: string, params?: unknown[]) => Promise<unknown> }, tenantId: string): Promise<void> {
+  await tx.query(`UPDATE tenant SET trust_level = 'T1', kyc_verified_at = now() WHERE id = $1::uuid AND trust_level = 'T0'`, [tenantId])
+}
+
 /**
  * 按 expectedVersion 乐观锁对企业验证案件作出平台判定（APPROVED / NEEDS_INFO / REJECTED）：
  * - 若当前库内 version !== expectedVersion，返回 `{ ok: false, code: 'version_conflict', expectedVersion, latestVersion, latestCase }`，不改写案件、不生成 staff_action；
@@ -390,6 +395,7 @@ export async function decideKybCaseInDb(
     }
 
     const updatedSnapshot = mapKybCaseRow(updatedRow)
+    if (decision === 'APPROVED') await grantVerifiedTrust(tx, updatedSnapshot.tenantId)
     const actionRes = await tx.query<{ id: string }>(
       `INSERT INTO staff_action (
          staff_id, tenant_id, action_type, target_type, target_ref,
@@ -442,6 +448,8 @@ export const decideKybCase = decideKybCaseInDb
 export async function finalizeHighRiskKybDecisionInDb(
   db: Db,
   input: {
+    /** 已批准的验证资料查看申请：带上它，数据库守卫才读得到受益人逐个核对 */
+    readonly viewActionId?: string | null
     readonly reviewerStaffId: string
     readonly staffActionId: string
     readonly expectedVersion: number
@@ -458,7 +466,7 @@ export async function finalizeHighRiskKybDecisionInDb(
     allowedRoles: KYB_CASE_DECISION_WRITE_ROLES,
   })
 
-  return db.asPlatform({ staffId: verifiedReviewer.staffId, reason: reviewNote }, async (tx) => {
+  return db.asPlatform({ staffId: verifiedReviewer.staffId, reason: reviewNote, staffActionId: input.viewActionId ?? null }, async (tx) => {
     const actionRes = await tx.query<SqlPendingStaffActionRow>(
       `SELECT id, staff_id, tenant_id, action_type, target_type, target_ref, params, reason, review_mode, status
          FROM staff_action
@@ -530,6 +538,7 @@ export async function finalizeHighRiskKybDecisionInDb(
       throw new AppError('conflict', 'Concurrent version drift detected during second-person KYB finalization')
     }
     const updatedSnapshot = mapKybCaseRow(updatedRow)
+    if (decision === 'APPROVED') await grantVerifiedTrust(tx, updatedSnapshot.tenantId)
 
     return {
       ok: true,

@@ -12,6 +12,8 @@ const COPY = {
     decisions: { APPROVED: 'Approve', NEEDS_INFO: 'Request more information', REJECTED: 'Reject' },
     requestedBy: 'Proposed by',
     reason: 'Their reason',
+    level: 'Risk level',
+    levels: { LOW: 'Low', MEDIUM: 'Medium', HIGH: 'High' },
     waiting: 'It takes effect only after a different staff member with review rights confirms it here.',
     note: 'Your review note (4-2000 characters)',
     confirm: 'Confirm and apply',
@@ -25,6 +27,8 @@ const COPY = {
     decisions: { APPROVED: '通过', NEEDS_INFO: '要求补充材料', REJECTED: '驳回' },
     requestedBy: '发起人',
     reason: '发起理由',
+    level: '风险等级',
+    levels: { LOW: '低', MEDIUM: '中', HIGH: '高' },
     waiting: '要由另一位有复核权限的员工在这里确认后才生效。',
     note: '你的复核意见（4 到 2000 字）',
     confirm: '确认并生效',
@@ -72,6 +76,11 @@ export function KybPendingReview({ locale, ...pending }: OpsPendingKybReview & {
       <p>
         {c.requestedBy} {pending.requestedByName} · {formatOpsMalaysiaDateTime(pending.requestedAtIso)}
       </p>
+      {pending.riskLevel ? (
+        <p>
+          {c.level}: {c.levels[pending.riskLevel as keyof typeof c.levels]}
+        </p>
+      ) : null}
       <p className="whitespace-pre-wrap">
         {c.reason}: {pending.reason}
       </p>
