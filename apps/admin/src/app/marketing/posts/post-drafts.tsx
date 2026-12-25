@@ -106,7 +106,8 @@ export function PostDrafts({ locale }: { locale: EnabledAdminLocale }) {
     setNote(null)
     const res = await fetch(url, { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null)
     if (res?.ok) {
-      setForm(EMPTY)
+      // a withdrawal must not wipe what is being written, unless that very draft was withdrawn
+      setForm((prev) => (done === 'saved' || url === `${API}/${prev.id}` ? EMPTY : prev))
       await load()
       setNote(done)
     } else {
