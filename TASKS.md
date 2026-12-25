@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2047 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2050 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 1 |
-| 就绪（ready） | 245 |
+| 就绪（ready） | 248 |
 | 进行中（in_progress） | 2 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -24,7 +24,7 @@
 | TRACK4-MARKETING-EVIDENCE-GATES | Track 4: marketing publish, lead capture and activation need confirmed facts and the live release | fix | P0 |  | F6 | claude.zvjfn2 |  |  |
 | TRACK5-GROWTH-BLOCKED-FIXES | Track 5: growth eligibility, search provenance, API key scope and capture retry fixes | fix | P0 |  | D6 | claude.track5 |  |  |
 
-## 就绪（ready）· 245
+## 就绪（ready）· 248
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -148,6 +148,7 @@
 | ADM-TWO-FACTOR-REAL | Two-factor authentication can be turned on, is required at sign-in and can be turned off | feature | P0 |  | A1 |  |  |  |
 | ADM-VARIANT-WRITE-REAL | Merchants can add, edit and delete product variants | feature | P0 |  | B2 |  |  |  |
 | ADM-WALLET-BILLING-REAL | Wallet billing shows the real ledger and budget pages stay honest | feature | P0 |  | G4 |  |  |  |
+| ADM-WALLET-DISPUTE-SLIP-PERSIST | A charge dispute and a transfer slip are still shown after reload | feature | P0 |  | A5 |  |  |  |
 | ADM-WALLET-HOME-REAL-STATE | Wallet and top-up pages show the real state to every role | feature | P0 |  | A5 |  |  |  |
 | ADM-WALLET-PRICES-REAL | Wallet pages charge nothing by themselves and show real prices | feature | P0 |  | A5 |  |  |  |
 | ADM-WALLET-REFUND-SLIP-REAL | Refund, invoice and transfer slip pages use stored wallet data | feature | P0 |  | G4 |  |  |  |
@@ -161,6 +162,7 @@
 | CI-WORKFLOW-APPROVAL-DROP | Workflow changes no longer need the owner's personal approval | feature | P0 |  | J2 |  |  |  |
 | D4-07-GOOGLE-VISION-OCR | Wire Google Cloud Vision DOCUMENT_TEXT_DETECTION for D4-07 business-card scan with strict CARD_OCR vs MANUAL provenance | feature | P0 |  | D4 |  |  |  |
 | DEPLOY-STACK-NO-APPS | A deploy to the test server cannot take the merchant console's port | feature | P0 |  | J4 |  |  |  |
+| E3-BUYER-OPENS-STORED-PAYMENT-LINK | Buyers can open the merchant's stored payment link, and quotes move their inquiry to Quoted | feature | P0 |  | E3 |  |  |  |
 | F5-DRAFT-AND-LEAD-REAL | Reply suggestions use real product facts and converted leads keep company, contact and owner | feature | P0 |  | F5 |  |  |  |
 | F6-CONTENT-HUB-SOURCES | Content hub keeps the sources the merchant ticked and publishes them | feature | P0 |  | F6 |  |  |  |
 | FACT-EXPIRY-USAGE-TRACKING | Show where facts are used and remind before they expire | feature | P0 |  | B2 |  |  |  |
@@ -205,6 +207,7 @@
 | OPS-SECTION-HONEST-CONTROLS | Ops pages show no control that saves nothing and use one case code | feature | P0 |  | I1 |  |  |  |
 | OPS-SECTION-REAL-FIGURES | Operations sections show stored figures or say none is recorded | feature | P0 |  | I5 |  |  |  |
 | OPS-SECTION-ZERO-PENDING-REAL | Operations sections display stored model routes, purpose costs, and signed-in extended headers without pending badges | fix | P0 |  | I1 |  |  |  |
+| OPS-SHORT-CODES-NO-UUID | Ops ticket and tenant pages show short codes instead of full ids | feature | P0 |  | J2 |  |  |  |
 | OPS-SHORTREF-SHARED-CODE | Do not act on a merchant short code shared by two merchants | feature | P0 |  | I4 |  |  |  |
 | OPS-STAFF-AUDIT-ACTIONS-EXPORT-REAL | Staff audit maps stored governance actions, paginates full CSV exports, and redacts QA tenant filters | fix | P0 |  | I3 |  |  |  |
 | OPS-STAFF-AUTHENTICATOR-ENROL | Server script to enrol a staff authenticator for Ops sign-in | feature | P0 |  | I1 |  |  |  |

@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "7e10cec0f64be29649c385f7eba3a609861b528e9b3968bb3da834618bdc727d",
+  "head": "7eb88c673bcf462d22daf451b9faef14db4f38f6eee60a5927c4d2e93e3f3e03",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12825,
+  "seq": 12831,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -39828,6 +39828,28 @@
       "status_reason": "主线已合入交付（commit d6fca2a16）",
       "title": "商户后台：钱包总分项预算、超额停顿二次确认续跑、任务前八态估价与自动充值工作台（P1）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "ADM-WALLET-DISPUTE-SLIP-PERSIST": {
+      "accept": "#134 disputed charge shows Under Dispute Review after reload; #137 submitted slip stays listed; second tenant sees neither",
+      "attempts": 0,
+      "created_at": "2026-12-25T01:34:51.059Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-WALLET-DISPUTE-SLIP-PERSIST",
+      "kind": "feature",
+      "module": "A5",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T01:34:51.523Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "A charge dispute and a transfer slip are still shown after reload",
+      "updated_at": "2026-12-25T01:34:51.523Z"
     },
     "ADM-WALLET-HOME-REAL-STATE": {
       "accept": "Owner and sales see true figures and only the controls they may use on /wallet and /wallet/topup; usage export downloads; nothing claims a slip was uploaded",
@@ -63034,6 +63056,28 @@
       "title": "收款连接沙箱成功记录只读预检（PR #191 补登）",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "E3-BUYER-OPENS-STORED-PAYMENT-LINK": {
+      "accept": "Buyer checkout button leads to the stored allowlisted link; no invented link; unclaimed inquiry offers claim and quote; sent quote sets the inquiry to QUOTED",
+      "attempts": 0,
+      "created_at": "2026-12-25T01:34:56.500Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "E3-BUYER-OPENS-STORED-PAYMENT-LINK",
+      "kind": "feature",
+      "module": "E3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T01:34:56.863Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Buyers can open the merchant's stored payment link, and quotes move their inquiry to Quoted",
+      "updated_at": "2026-12-25T01:34:56.863Z"
+    },
     "E3-PAYMENT-STATUS-READ": {
       "attempts": 0,
       "checkpoint": "CP-000388",
@@ -81038,6 +81082,28 @@
       "status": "ready",
       "title": "Operations sections display stored model routes, purpose costs, and signed-in extended headers without pending badges",
       "updated_at": "2026-12-24T22:30:26.403Z"
+    },
+    "OPS-SHORT-CODES-NO-UUID": {
+      "accept": "OPS:/tickets/[ticketId] title reads TKT-xxxxxxxx; OPS:/tenants/[tenantId] freeze record shows STF short code",
+      "attempts": 0,
+      "created_at": "2026-12-25T01:35:01.599Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-SHORT-CODES-NO-UUID",
+      "kind": "feature",
+      "module": "J2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T01:35:01.948Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Ops ticket and tenant pages show short codes instead of full ids",
+      "updated_at": "2026-12-25T01:35:01.948Z"
     },
     "OPS-SHORTREF-SHARED-CODE": {
       "accept": "Ops tenant detail",
