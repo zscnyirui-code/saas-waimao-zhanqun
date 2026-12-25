@@ -38,6 +38,8 @@ export interface ApprovalQueueItem {
   readonly createdAtUtc: string | null
   readonly requestedByLabel: string
   readonly status: 'PENDING' | 'APPROVED' | 'REJECTED'
+  /** Absent means allowed; the server checks every decision. */
+  readonly canDecide?: boolean
 }
 
 export interface WorkflowRunSummaryItem {
@@ -278,6 +280,7 @@ export function parseApprovalsWorkspacePayload(input: { readonly workflowsPayloa
       createdAtUtc: formatUtcTimestamp(typeof entry.createdAt === 'string' ? entry.createdAt : null),
       requestedByLabel: scrubUuidText(typeof entry.requestedBy === 'string' ? entry.requestedBy.trim() : ''),
       status: normalizeApprovalStatus(entry.status),
+      ...(entry.canDecide === false ? { canDecide: false } : {}),
     })
   })
 

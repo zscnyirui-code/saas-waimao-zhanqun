@@ -28,11 +28,11 @@
   },
   "templates": {
     "lighting": {
-      "sampleCode": "DL-12 · 68 项光学与电气字典",
+      "sampleCode": "DL-12 · 24 项光学与电气字典",
       "industryCategory": "工程灯具与商业照明",
       "disclaimerBadge": "示例场景 · 非真实客户背书",
       "title": "工程灯饰买家站模板（DL-12）",
-      "summary": "面向欧洲与中东工程照明采购的技术目录布局：将 IES/LDT 配光参数、光效色温矩阵、有效期内认证溯源与结构化项目询盘贯通在同一静态产品页。",
+      "summary": "面向欧洲与中东工程照明采购的技术目录布局：将配光参数、光效色温矩阵、有效期内认证溯源与结构化项目询盘贯通在同一静态产品页。",
       "layoutSections": [
         {
           "id": "lighting-hero-filter",
@@ -43,8 +43,8 @@
         {
           "id": "lighting-spec-ledger",
           "badge": "区块 02",
-          "title": "68 项配光与电气规格溯源矩阵",
-          "detail": "集中展示光通量、显色指数 CRI、防眩光 UGR 与驱动调光协议（0-10V / DALI-2），每行参数保留原始画册页码或 IES/LDT 文件核验标记。"
+          "title": "24 项配光与电气规格溯源矩阵",
+          "detail": "集中展示光通量、显色指数 CRI、防眩光 UGR 与驱动调光协议（0-10V / DALI-2），每行参数保留原始画册页码或来源表格文件核验标记。"
         },
         {
           "id": "lighting-cert-guard",
