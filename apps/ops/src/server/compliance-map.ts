@@ -1,4 +1,4 @@
-// 运营台 /compliance-map 的只读真库快照：知识产权投诉（abuse_report）、当前有效的数据处理活动（数据地图）、
+// 运营台 /compliance-map 的只读真库快照：知识产权投诉（abuse_report，支持 qaTenantIds 隔离）、当前有效的数据处理活动（数据地图）、
 // 子处理方清单与现行法务文档版本。处置动作在各自的专页做，这里不写任何数据。
 import { requireOpsApiStaff } from '@/server/ops-api-http'
 import { canStaffReadProcessingActivities, readOpsComplianceRegistryFromDb } from '@/server/ops-kyb-processing-api'
@@ -33,7 +33,8 @@ export async function loadComplianceMap(): Promise<ComplianceMapData | null> {
   try {
     const auth = await requireOpsApiStaff('运营台读取合规总览')
     if (auth instanceof Response) return null
-    const { db, staff } = auth
+    const { db, staff, qaTenantIds } = auth
+    const qaIdsParam = Array.isArray(qaTenantIds) ? qaTenantIds : null
     const dataMap = canStaffReadProcessingActivities(staff.staffRole) ? (await readOpsComplianceRegistryFromDb(db, { staffId: staff.staffId })).dataMap : null
     return await db.asPlatform({ staffId: staff.staffId, reason: '运营台读取合规总览' }, async (tx) => {
       const complaints = await tx.query<{
@@ -49,7 +50,9 @@ export async function loadComplianceMap(): Promise<ComplianceMapData | null> {
                 a.target_url, a.received_at, a.counter_notice_at
            FROM abuse_report a LEFT JOIN tenant t ON t.id = a.tenant_id
           WHERE a.category IN ('COPYRIGHT', 'TRADEMARK')
+            AND ($1::uuid[] IS NULL OR a.tenant_id = ANY($1::uuid[]))
           ORDER BY a.received_at DESC LIMIT 50`,
+        [qaIdsParam],
       )
       const subprocessors = await tx.query<{ code: string; version: number; name: string; purpose: string; locations: string[]; effective_from: Date }>(
         `SELECT code, version, name, purpose, locations, effective_from FROM subprocessor

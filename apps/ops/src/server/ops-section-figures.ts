@@ -1,8 +1,9 @@
-// 运营台 /kyb、/metering、/model-gateway、/compliance、/knowledge、/observability、/feature-flags 的真库数字与台账。
+// 运营台 /kyb、/metering、/model-gateway、/compliance、/knowledge、/observability、/feature-flags 的真库数字与台账（支持 qaTenantIds 隔离）。
 // 库里没有来源的指标（供应商账单偏差、限流次数、WAL 保留窗口）不在这里编造。
 import { money, toMajorString } from '@platform/core'
 import { toShortKybRef } from '../app/kyb/kyb-review-model'
 import type { getOpsDb } from './db'
+import { currentOpsCookieSession } from './ops-api-http'
 
 export interface OpsDrillFigure {
   readonly atIso: string
@@ -122,12 +123,18 @@ export async function readOpsSectionFigures(
   db: Awaited<ReturnType<typeof getOpsDb>>,
   staffId: string,
   section: string,
+  qaTenantIds?: readonly string[],
 ): Promise<OpsSectionFigures | undefined> {
   if (!['kyb', 'metering', 'model-gateway', 'compliance', 'knowledge', 'observability', 'feature-flags'].includes(section)) return undefined
+  const resolvedQaIds = qaTenantIds ?? (await currentOpsCookieSession().catch(() => null))?.qaTenantIds
+  const qaIdsParam = Array.isArray(resolvedQaIds) ? resolvedQaIds : null
+
   return db.asPlatform({ staffId, reason: `运营台读取板块数字:${section}` }, async (tx): Promise<OpsSectionFigures> => {
     if (section === 'kyb') {
       const [heldRes, kybRes, disputeRes] = await Promise.all([
-        tx.query<{ n: number }>(`SELECT count(*)::int AS n FROM kyb_case WHERE status = 'NEEDS_INFO'`),
+        tx.query<{ n: number }>(`SELECT count(*)::int AS n FROM kyb_case WHERE status = 'NEEDS_INFO' AND ($1::uuid[] IS NULL OR tenant_id = ANY($1::uuid[]))`, [
+          qaIdsParam,
+        ]),
         tx.query<{
           id: string
           tenant_id: string
@@ -158,8 +165,10 @@ export async function readOpsSectionFigures(
                 LIMIT 1
              ) ss ON true
             WHERE kc.status IN ('IN_REVIEW', 'NEEDS_INFO')
+              AND ($1::uuid[] IS NULL OR kc.tenant_id = ANY($1::uuid[]))
             ORDER BY coalesce(kc.submitted_at, kc.created_at) ASC
             LIMIT 100`,
+          [qaIdsParam],
         ),
         tx.query<{
           id: string
@@ -186,8 +195,10 @@ export async function readOpsSectionFigures(
              FROM dispute d
              JOIN tenant t ON t.id = d.tenant_id
             WHERE d.closed_at IS NULL
+              AND ($1::uuid[] IS NULL OR d.tenant_id = ANY($1::uuid[]))
             ORDER BY d.opened_at ASC
             LIMIT 100`,
+          [qaIdsParam],
         ),
       ])
 
@@ -254,8 +265,11 @@ export async function readOpsSectionFigures(
         `SELECT c.tenant_id::text AS tenant_id, t.slug AS tenant_slug, t.legal_name AS tenant, c.task_key, c.charge_kind,
                 count(*)::int AS calls, sum(c.cost_micros)::bigint AS cost, sum(c.price_micros)::bigint AS price
            FROM usage_charge c JOIN tenant t ON t.id = c.tenant_id
-          WHERE c.occurred_at >= ${since('month')} AND c.task_key <> 'sandbox.test_charge'
+          WHERE c.occurred_at >= ${since('month')}
+            AND c.task_key <> 'sandbox.test_charge'
+            AND ($1::uuid[] IS NULL OR c.tenant_id = ANY($1::uuid[]))
           GROUP BY 1, 2, 3, 4, 5 ORDER BY cost DESC`,
+        [qaIdsParam],
       )
       return {
         metering: {
@@ -277,7 +291,11 @@ export async function readOpsSectionFigures(
     if (section === 'model-gateway') {
       const [calls, run, endpointsRes, routesRes, purposeRes] = await Promise.all([
         tx.query<{ n: number; cost: string }>(
-          `SELECT count(*)::int AS n, coalesce(sum(cost_micros), 0)::bigint AS cost FROM model_call WHERE created_at >= ${since('day')}`,
+          `SELECT count(*)::int AS n, coalesce(sum(cost_micros), 0)::bigint AS cost
+             FROM model_call
+            WHERE created_at >= ${since('day')}
+              AND ($1::uuid[] IS NULL OR tenant_id = ANY($1::uuid[]))`,
+          [qaIdsParam],
         ),
         tx.query<{ passed_count: number; case_count: number }>(
           `SELECT passed_count, case_count FROM eval_run WHERE suite_key LIKE '%injection%' AND status IN ('PASSED', 'FAILED') ORDER BY finished_at DESC LIMIT 1`,
@@ -323,16 +341,20 @@ export async function readOpsSectionFigures(
                SELECT endpoint_id, task_key, data_level, count(*)::int AS calls_today, sum(cost_micros)::bigint AS cost_today
                  FROM model_call
                 WHERE created_at >= ${since('day')}
+                  AND ($1::uuid[] IS NULL OR tenant_id = ANY($1::uuid[]))
                 GROUP BY 1, 2, 3
              ) mc ON mc.endpoint_id = mp.primary_endpoint_id AND mc.task_key = mp.task_key AND mc.data_level = mp.data_level
             ORDER BY mp.task_key ASC, mp.data_level ASC`,
+          [qaIdsParam],
         ),
         tx.query<{ task_key: string; calls_today: number; cost_today: string }>(
           `SELECT task_key, count(*)::int AS calls_today, coalesce(sum(cost_micros), 0)::bigint AS cost_today
              FROM model_call
             WHERE created_at >= ${since('day')}
+              AND ($1::uuid[] IS NULL OR tenant_id = ANY($1::uuid[]))
             GROUP BY 1
             ORDER BY cost_today DESC, task_key ASC`,
+          [qaIdsParam],
         ),
       ])
       const last = run.rows[0]
