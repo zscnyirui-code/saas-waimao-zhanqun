@@ -127,12 +127,12 @@
 | ADM-AI-CONSENT-MOBILE-REAL | P0 | The AI consent page is readable on a phone | At 390 px the consent page subtitle reads as normal paragraphs; sign and withdraw survive a reload |
 | ADM-AI-CREDITS-REAL | P0 | The editor AI needs wallet credits and charges them | A5-03, A5-08, A5-11, A5-14: no call without credits; each call charged at the published price and shown in the ledger |
 | ADM-AI-PREFS-SUMMARY-REAL | P0 | AI preferences are stored and the summary counts real posts | AI preferences and task budgets persist and respect roles, the summary counts posts waiting for confirmation, and all notifications can be marked read |
+| ADM-AI-RESULT-FEEDBACK | P0 | Not satisfied button with a reason on every AI proposal | Feedback is stored per workspace and linked to the model call |
 | ADM-ANALYTICS-FIGURES-REAL | P0 | Analytics figures match stored records for the chosen period | Figures equal stored page views, inquiries, quotes and deals for 7/30/90 days; tenants isolated |
 | ADM-APPROVALS-GRANTS-MEMBERS-REAL | P0 | Approvals, automation grants and members audit work on stored records | Drafted replies can be approved or rejected once, a standing grant can be revoked and stops automation, and members, invitations and audit events are real; each survives reload and stays inside the workspace |
 | ADM-ASSET-FOLDER-UPLOAD-REAL | P0 | Upload into asset folders and keep the folder | An owner uploads into a folder and the file is still there after a reload; another workspace does not see it. |
 | ADM-ASSET-LIBRARY-REAL | P0 | The asset library lists, previews and keeps uploaded files | /assets lists the workspace's stored files with previews and keeps an upload after reload; alt text saved on /assets/direct-upload is still there after reload; another workspace sees neither |
 | ADM-AUDIT-EXPORT-OWNERSHIP-REAL | P0 | Audit export downloads and ownership can be transferred | Exporting the audit log downloads a CSV and only roles with audit access can read events; an owner with two-factor starts a transfer, the recipient accepts, either side can cancel, and roles change after the 24-hour wait |
-| ADM-AUDIT-EXPORTS-REAL | P0 | Step-up verified CSV audit log export for merchant workspace owners and admins | Active OWNER/ADMIN with verified 6-digit TOTP step-up exports tenant-scoped audit_log CSV with Gregorian date validation, UUID redaction, formula neutralization, and immutable audit.exported receipt; invalid TOTP, non-admin roles, and foreign tenants receive 403/400. |
 
 ### 恢复指令
 

@@ -46,7 +46,11 @@ export function NoticeIntake({ locale, tenants }: { locale: string; tenants: rea
 
   const submit = async (event: FormEvent<HTMLFormElement>, kind: 'notice' | 'letter') => {
     event.preventDefault()
-    const values = Object.fromEntries(new FormData(event.currentTarget))
+    const formData = new FormData(event.currentTarget)
+    const values: Record<string, unknown> = Object.fromEntries(formData)
+    if (kind === 'letter') {
+      values.requestedDataScopes = formData.getAll('requestedDataScopes').filter((v): v is string => typeof v === 'string')
+    }
     key.current ||= crypto.randomUUID()
     setBusy(true)
     setMessage(c.saving)
@@ -143,6 +147,17 @@ export function NoticeIntake({ locale, tenants }: { locale: string; tenants: rea
           <Field label={c.dueDate}>
             <input name="dueDate" type="date" className={INPUT} />
           </Field>
+          <fieldset className="min-w-0 space-y-2 rounded-[var(--radius-control)] border border-line bg-canvas p-3 sm:col-span-2">
+            <legend className="px-1 text-xs font-medium text-ink-muted">{c.requestedScopes}</legend>
+            <div className="flex flex-wrap gap-4">
+              {Object.entries(c.scopes).map(([scopeKey, scopeLabel]) => (
+                <label key={scopeKey} className="inline-flex min-h-11 items-center gap-2 text-xs text-ink">
+                  <input type="checkbox" name="requestedDataScopes" value={scopeKey} className="size-4 accent-brand" />
+                  <span>{scopeLabel}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
           <div className="min-w-0 sm:col-span-2">
             <Field label={c.summary}>
               <textarea name="summary" rows={3} required maxLength={4000} className={INPUT} />
