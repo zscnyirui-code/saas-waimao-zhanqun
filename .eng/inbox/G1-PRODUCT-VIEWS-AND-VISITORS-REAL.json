@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "G1-PRODUCT-VIEWS-AND-VISITORS-REAL",
+      "title": "Product views, visitors and first reply time come from stored records",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "G1",
+      "deps": [],
+      "accept": "Opening a product page on the published site stores one PRODUCT_VIEW for that workspace only; top products, visitors and first reply time read back from the database"
+    },
+    {
+      "op": "task_note",
+      "id": "G1-PRODUCT-VIEWS-AND-VISITORS-REAL",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "G1-PRODUCT-VIEWS-AND-VISITORS-REAL",
+      "title": "Product views, visitors and first reply time come from stored records",
+      "summary": "Product page views are recorded and named; visitor counts and reply time are real"
+    }
+  ]
+}
