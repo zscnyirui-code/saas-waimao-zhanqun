@@ -123,7 +123,7 @@ describe('the editor AI spends wallet credits', () => {
     expect(await balance('other')).toBe(3_000)
   })
 
-  it('tells the editor what was really debited, and nothing when no price is published', async () => {
+  it('tells the editor what was really debited, and does not call a model without a published price', async () => {
     const charge = async () => {
       who.session = people.boss ?? null
       const res = await aiProposeAction(toPuckData(demoHomePage('en')), 'Change the headline to LED', 'en')
@@ -133,7 +133,7 @@ describe('the editor AI spends wallet credits', () => {
     expect(await charge()).toEqual({ mode: 'gateway', charge: { amountMicros: 2600, currency: 'USD' } })
     expect(await balance('boss')).toBe(before - 2600)
     vi.stubEnv('AI_GATEWAY_MODEL', 'unpriced-text')
-    expect(await charge()).toEqual({ mode: 'gateway', charge: null })
+    expect(await charge()).toEqual({ mode: 'sandbox', charge: undefined })
     expect(await balance('boss')).toBe(before - 2600)
   })
 })
