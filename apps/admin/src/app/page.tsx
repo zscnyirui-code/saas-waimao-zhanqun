@@ -10,7 +10,7 @@ import type { NavIconKey } from '@/components/nav'
 import { NavIcon } from '@/components/nav-icons'
 import { getDb } from '@/server/db'
 import { canQueryAdminTenantBusinessData, loadAdminHomeLiveSnapshot } from '@/server/home-dashboard-pg'
-import { readMerchantEnforcements } from '@/server/merchant-enforcements'
+import { loadMerchantEnforcement } from '@/server/merchant-enforcement'
 import { requireSession } from '@/server/session'
 
 export const dynamic = 'force-dynamic'
@@ -144,11 +144,11 @@ export default async function HomePage() {
   const liveSnapshot =
     status.ok && status.db && canQueryAdminTenantBusinessData(session, status.roles) ? await loadAdminHomeLiveSnapshot(status.db, session) : null
 
-  // Empty for roles that may not see them; null only when the read failed
+  // null only when the read failed
   const enforcements =
     status.db && canQueryAdminTenantBusinessData(session, status.roles)
-      ? await readMerchantEnforcements(status.db, session).then(
-          (items) => items ?? [],
+      ? await loadMerchantEnforcement(status.db, session).then(
+          (view) => view.actions,
           () => null,
         )
       : []
@@ -174,7 +174,7 @@ export default async function HomePage() {
         <p className="mt-1 text-sm text-ink-muted">{t('home.subtitle')}</p>
       </div>
 
-      <EnforcementNotices items={enforcements} />
+      <EnforcementNotices locale={locale} actions={enforcements} />
 
       {liveSnapshot?.isZeroDataTenant ? (
         <section

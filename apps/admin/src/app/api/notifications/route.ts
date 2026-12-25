@@ -21,6 +21,8 @@ type InboxRow = {
     bankName?: string
     accountLast4?: string
     currency?: string
+    title?: Record<string, string>
+    body?: Record<string, string>
   } | null
 }
 
@@ -70,6 +72,10 @@ export async function GET(): Promise<Response> {
               quantity: row.payload.quantity ?? null,
             },
           }
+        : {}),
+      // I1-07: a platform notice carries its own wording, per language.
+      ...(row.event_type === 'announcement.published' && row.payload?.title && row.payload.body
+        ? { notice: { title: row.payload.title, body: row.payload.body } }
         : {}),
     }))
     return Response.json({ items }, { headers })
