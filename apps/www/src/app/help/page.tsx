@@ -15,8 +15,9 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: copy.title, description: copy.subtitle }
 }
 
-export default async function HelpRoute() {
-  const [locale, t] = await Promise.all([getLocale(), getTranslations()])
+export default async function HelpRoute({ searchParams }: { searchParams?: Promise<{ q?: string | string[] }> }) {
+  const [locale, t, search] = await Promise.all([getLocale(), getTranslations(), searchParams])
+  const q = [search?.q].flat()[0]?.slice(0, 100) ?? ''
   return (
     <WwwHelpPage
       locale={locale}
@@ -24,6 +25,7 @@ export default async function HelpRoute() {
       skipToContentLabel={t('common.skipToContent')}
       languageSwitcher={<LanguageSwitcher />}
       articles={await readPublicHelpArticles(locale)}
+      query={q}
     />
   )
 }
