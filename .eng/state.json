@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "0b472c8b6aa603d1a6204d5d81edd4f4ea5238ea0fccbc7941402f54e57f8d8e",
+  "head": "03138800db458651bcb7d987e0a3c2b4e791286fb320a78efc82b05e9ecb0cc2",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12759,
+  "seq": 12765,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -36722,6 +36722,28 @@
       "title": "商户报价与收款：中英文只读核对已记录的争议举证清单及截止时间",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "ADM-QUOTE-EDITOR-BUYER": {
+      "accept": "Quote editor page: buyer shown, version unchanged after sending",
+      "attempts": 0,
+      "created_at": "2026-12-25T00:05:36.931Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-QUOTE-EDITOR-BUYER",
+      "kind": "feature",
+      "module": "E1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T00:05:37.184Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Quote editor shows the inquiry's buyer and keeps the sent version",
+      "updated_at": "2026-12-25T00:05:37.184Z"
+    },
     "ADM-QUOTE-EDITOR-REAL": {
       "accept": "A draft quote edited on /quotes/editor survives reload, sales without permission cannot send, an owner sends it and gets a buyer link, both PDFs download, another workspace gets nothing",
       "attempts": 0,
@@ -38585,6 +38607,28 @@
       "status": "ready",
       "title": "Template switch saves, shows in the editor and publishes",
       "updated_at": "2026-12-24T13:09:26.617Z"
+    },
+    "ADM-SOCIAL-POST-RESULTS": {
+      "accept": "G3-02, G3-05",
+      "attempts": 0,
+      "created_at": "2026-12-25T00:05:41.065Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-SOCIAL-POST-RESULTS",
+      "kind": "feature",
+      "module": "G3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T00:05:41.323Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Track visits and inquiries per social post and label missing platform metrics",
+      "updated_at": "2026-12-25T00:05:41.323Z"
     },
     "ADM-SOURCE-READ-REAL": {
       "accept": "A CSV, XLSX or text PDF uploaded during onboarding yields draft facts with file and position; unreadable files say why; another workspace sees none",
@@ -82870,6 +82914,28 @@
       "status_reason": "主线已合入交付（commit e359e2fea）",
       "title": "站点自定义域名绑定校验与历史版本一键原子静态路由回滚（P1）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "SITE-HEADER-FOOTER-REAL": {
+      "accept": "C1-01, C1-06, B3-03",
+      "attempts": 0,
+      "created_at": "2026-12-25T00:05:44.803Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "SITE-HEADER-FOOTER-REAL",
+      "kind": "feature",
+      "module": "C1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T00:05:45.048Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Published header and footer use saved navigation, company name and public contacts only",
+      "updated_at": "2026-12-25T00:05:45.048Z"
     },
     "SITE-INQUIRY-RECEIPT-REAL": {
       "accept": "a stored inquiry shows success and a receipt number; a refusal or unconfirmed answer never does",
