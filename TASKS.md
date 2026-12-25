@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2070 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2075 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 1 |
-| 就绪（ready） | 268 |
+| 就绪（ready） | 273 |
 | 进行中（in_progress） | 2 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -24,7 +24,7 @@
 | TRACK4-MARKETING-EVIDENCE-GATES | Track 4: marketing publish, lead capture and activation need confirmed facts and the live release | fix | P0 |  | F6 | claude.zvjfn2 |  |  |
 | TRACK5-GROWTH-BLOCKED-FIXES | Track 5: growth eligibility, search provenance, API key scope and capture retry fixes | fix | P0 |  | D6 | claude.track5 |  |  |
 
-## 就绪（ready）· 268
+## 就绪（ready）· 273
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -84,6 +84,7 @@
 | ADM-INQUIRY-TEAM-NOTES | Store team notes, mentions and tags on an inquiry | feature | P0 |  | D2 |  |  |  |
 | ADM-INVITE-JOIN-LEGAL-CLEARED | Invited people join the inviting workspace; legal hold clears once accepted | feature | P0 |  | A2 |  |  |  |
 | ADM-INVITE-MAIL-PROVIDER-ID | Invitation mails keep the provider's message id | feature | P0 |  | A2 |  |  |  |
+| ADM-LEGAL-HOLD-OWNER-SIGNS | Only the workspace owner can sign new agreements for the organization | feature | P0 |  | I5 |  |  |  |
 | ADM-MARKETING-KILL-SWITCH-REAL | Marketing kill switch really pauses automation | feature | P0 |  | F3 |  |  |  |
 | ADM-MARKETING-PLAN-ACCOUNTS-REAL | Posting plan is stored and the accounts page shows only stored accounts | feature | P0 |  | F2 |  |  |  |
 | ADM-MARKETING-POST-DRAFTS | Marketing overview and post drafts work on stored data | feature | P0 |  | F2 |  |  |  |
@@ -115,6 +116,7 @@
 | ADM-PAYMENT-REQUEST-DETAIL-REAL | The payment request page shows the stored request | feature | P0 |  | E3 |  |  |  |
 | ADM-PREFLIGHT-CHANNELS-REAL | Inquiry alert choices on the onboarding check page are saved | feature | P0 |  | H1 |  |  |  |
 | ADM-PRIVACY-SUPPORT-REPLY | Members can read support's answer to their privacy request | feature | P0 |  | H1 |  |  |  |
+| ADM-PRODUCT-ARCHIVE-IMPACT-REAL | Archive dialog shows real linked quotes and inquiries, and draft replies stay hidden from read-only members | feature | P0 |  | B4 |  |  |  |
 | ADM-PRODUCT-EDITS-PERSIST | Product edits keep the product live and restores, imports and messages do what they say | feature | P0 |  | B4 |  |  |  |
 | ADM-PRODUCT-PAGES-REAL-DATA | Product list, content states and new SKU pages use the workspace's own products | feature | P0 |  | B2 |  |  |  |
 | ADM-PRODUCT-PRICING-UPLOAD-REAL | Product prices and direct uploads are stored | feature | P0 |  | B4 |  |  |  |
@@ -211,6 +213,7 @@
 | OPS-COMPLIANCE-MAP-REAL | The compliance map shows stored records only | feature | P0 |  | I2 |  |  |  |
 | OPS-COMPLIANCE-NOTICE-REAL | Compliance registry and notice authority routes load persisted PostgreSQL records, enforce QA isolation, and preserve idempotent writes | fix | P0 |  | I5 |  |  |  |
 | OPS-DEV-STATUS-AUTH-HEADER-REAL | Engineering status page displays signed-in staff identity and Malaysia UTC+8 timestamp | fix | P0 |  | I1 |  |  |  |
+| OPS-DISPUTE-AMOUNT-CURRENCY-SCALE | Ops shows dispute amounts in the currency's own scale | feature | P0 |  | E3 |  |  |  |
 | OPS-DSAR-RBAC-ISOLATION-REAL | DSAR cases snapshot aligns canWrite with DSAR_WRITE_ROLES and blocks QA-scoped cross-tenant reads | fix | P0 |  | I5 |  |  |  |
 | OPS-DSAR-REAL-REQUESTS | Ops data requests work on what members actually file | feature | P0 |  | I5 |  |  |  |
 | OPS-DSAR-WORKFLOW-PERSIST-NO-SAMPLE | Ops DSAR workflow persists storefront buyer forwarding and closure, redacts raw UUIDs, and removes sample fallback | fix | P0 |  | I5 |  |  |  |
@@ -219,6 +222,7 @@
 | OPS-HOME-SIGNOUT-REAL | Operations home counts match their queues and staff can sign out | feature | P0 |  | I1 |  |  |  |
 | OPS-KYB-SECOND-REVIEW-REAL | A second staff member can confirm a company verification decision | feature | P0 |  | I2 |  |  |  |
 | OPS-KYB-SHORTKEY-FILTER-REAL | KYB review routes resolve short case keys and apply queueStatus and keyword filters | fix | P0 |  | I1 |  |  |  |
+| OPS-LOGIN-PROXY-TOTP-REAL | Ops login proxy uses public origin behind nginx, disables production fallback TOTP, and handles QA sessions cleanly | fix | P0 |  | I1 |  |  |  |
 | OPS-NOTICE-INTAKE-REAL | Ops staff can register incoming notices and official letters | feature | P0 |  | I1 |  |  |  |
 | OPS-PRICE-LIST-PUBLISH | Operations staff can create and publish price lists | feature | P0 |  | A5 |  |  |  |
 | OPS-QUEUES-PAGINATION-REAL | Operations home queues paginate beyond the 20-row cap across SSR, API, and workbench tables | fix | P0 |  | I1 |  |  |  |
@@ -226,6 +230,7 @@
 | OPS-SECTION-HONEST-CONTROLS | Ops pages show no control that saves nothing and use one case code | feature | P0 |  | I1 |  |  |  |
 | OPS-SECTION-REAL-FIGURES | Operations sections show stored figures or say none is recorded | feature | P0 |  | I5 |  |  |  |
 | OPS-SECTION-ZERO-PENDING-REAL | Operations sections display stored model routes, purpose costs, and signed-in extended headers without pending badges | fix | P0 |  | I1 |  |  |  |
+| OPS-SESSION-KEY-DERIVED | Ops signs sessions with a key derived from the server secret | feature | P0 |  | I6 |  |  |  |
 | OPS-SHORT-CODES-NO-UUID | Ops ticket and tenant pages show short codes instead of full ids | feature | P0 |  | J2 |  |  |  |
 | OPS-SHORTREF-SHARED-CODE | Do not act on a merchant short code shared by two merchants | feature | P0 |  | I4 |  |  |  |
 | OPS-STAFF-AUDIT-ACTIONS-EXPORT-REAL | Staff audit maps stored governance actions, paginates full CSV exports, and redacts QA tenant filters | fix | P0 |  | I3 |  |  |  |
