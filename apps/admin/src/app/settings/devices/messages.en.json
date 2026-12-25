@@ -65,6 +65,7 @@
     "goToSecuritySettings": "Manage two-factor authentication in Settings",
     "checklistHeading": "Passkey Registration Readiness Checklist",
     "checklistStatusReady": "Ready",
+    "checklistStatusChecking": "Checking",
     "checklistStatusPending": "Pending connection",
     "checklistStatusUnsupported": "Unsupported",
     "checklistStatusRecommended": "Recommended",

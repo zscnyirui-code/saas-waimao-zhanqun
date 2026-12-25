@@ -65,6 +65,7 @@
     "goToSecuritySettings": "前往安全设置管理两步验证",
     "checklistHeading": "通行密钥登记前置核对清单",
     "checklistStatusReady": "已就绪",
+    "checklistStatusChecking": "检查中",
     "checklistStatusPending": "待接入",
     "checklistStatusUnsupported": "不支持",
     "checklistStatusRecommended": "建议核查",
