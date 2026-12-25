@@ -154,12 +154,12 @@
     "notFound": "No nameserver could be read for this domain yet. Check that the domain is registered, then reload.",
     "open": {
       "cloudflare": "Sign in to Cloudflare, choose the domain, then open DNS > Records and select Add record. Set the CNAME to DNS only.",
-      "godaddy": "Sign in to GoDaddy, open your domain list, choose the domain, then open DNS and select Add New Record.",
+      "godaddy": "Sign in to your GoDaddy Domain Portfolio, select the domain, then select DNS and Add New Record.",
       "namecheap": "Sign in to Namecheap, open Domain List, select Manage next to the domain, then open Advanced DNS and select Add New Record.",
-      "alidns": "Sign in to the Alibaba Cloud console, open Alibaba Cloud DNS, choose the domain, then open DNS settings and add a record.",
-      "dnspod": "Sign in to the DNSPod console, open your domain list, choose the domain, then add a record.",
+      "alidns": "Sign in to the Alibaba Cloud console, open Alibaba Cloud DNS > Public Zone, click the domain name, then click Add Record.",
+      "dnspod": "Sign in to the DNSPod console, open My Domains (我的域名), click the domain name, then on the record management tab (记录管理) click Add Record (添加记录).",
       "route53": "Sign in to the AWS console, open Route 53 > Hosted zones, choose the zone, then select Create record.",
-      "squarespace": "Sign in to Squarespace, open Domains, choose the domain, then open DNS and add a custom record."
+      "squarespace": "Sign in to Squarespace, open your domains dashboard, click the domain name, then click DNS in the side panel and add the record there."
     },
     "openOther": "Sign in to the control panel that manages this nameserver and open the DNS records of the domain.",
     "addTxt": "Add a TXT record with the host and value shown below. If the panel adds your domain automatically, enter only the part before it.",

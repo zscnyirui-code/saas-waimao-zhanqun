@@ -154,12 +154,12 @@
     "notFound": "暂时查不到这个域名的 NS 记录。请确认域名已注册，然后刷新页面。",
     "open": {
       "cloudflare": "登录 Cloudflare，选择域名，进入 DNS > Records，点 Add record。CNAME 记录请设为 DNS only。",
-      "godaddy": "登录 GoDaddy，打开域名列表，选择域名，进入 DNS，点 Add New Record。",
+      "godaddy": "登录 GoDaddy 的 Domain Portfolio，选择域名，进入 DNS，点 Add New Record。",
       "namecheap": "登录 Namecheap，打开 Domain List，点域名旁的 Manage，进入 Advanced DNS，点 Add New Record。",
-      "alidns": "登录阿里云控制台，打开云解析 DNS，选择域名，进入解析设置，添加记录。",
-      "dnspod": "登录 DNSPod 控制台，打开“我的域名”，选择域名，添加记录。",
+      "alidns": "登录阿里云控制台，打开云解析 DNS 的“公网权威解析”页面，单击域名进入“解析设置”，点“添加记录”。",
+      "dnspod": "登录 DNSPod 控制台，在“我的域名”中单击域名，进入“记录管理”页面，点“添加记录”。",
       "route53": "登录 AWS 控制台，打开 Route 53 > Hosted zones，选择区域，点 Create record。",
-      "squarespace": "登录 Squarespace，打开 Domains，选择域名，进入 DNS，添加自定义记录。"
+      "squarespace": "登录 Squarespace，打开域名管理页面（domains dashboard），点域名，再点侧栏的 DNS，在那里添加记录。"
     },
     "openOther": "登录管理该域名服务器的控制台，打开这个域名的解析记录。",
     "addTxt": "按下方的主机记录和记录值添加一条 TXT 记录。控制台会自动补全域名时，只填域名之前的部分。",
