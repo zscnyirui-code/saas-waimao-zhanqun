@@ -118,6 +118,8 @@ export interface NormalizedMembersAuditSnapshot {
   readonly auditEvents: readonly NormalizedAuditLogEntry[]
   /** false for an account without two-factor: there is no code to ask for */
   readonly stepUpRequired: boolean
+  /** Server count of what the export of each time range contains */
+  readonly exportCounts?: Partial<Record<AuditTimeRange, number>>
   readonly kybVisible: boolean
   readonly kybSubmissionAvailable: boolean
 }
@@ -548,6 +550,7 @@ export function normalizeMembersAuditSnapshot(payload: unknown, fallbackContext?
     kyb: normalizeKybRecord(record.kyb),
     auditEvents: rawEvents.map((item, idx) => normalizeAuditLogEntry(item, idx)),
     stepUpRequired: record.stepUpRequired !== false,
+    ...(isRecord(record.exportCounts) ? { exportCounts: record.exportCounts as Partial<Record<AuditTimeRange, number>> } : {}),
     kybVisible: record.kybVisible !== false,
     kybSubmissionAvailable: record.kybSubmissionAvailable !== false,
   }

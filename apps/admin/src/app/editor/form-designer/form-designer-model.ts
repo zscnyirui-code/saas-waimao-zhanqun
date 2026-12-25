@@ -1,6 +1,8 @@
 // 纯同构询价表单字段设计器领域模型：可见度切换、邮箱必填锁定、三语标签校验、买家站编译字段裁剪与 UUID 脱敏。
 // 严禁声明客户端指令或引入 Node 专属模块，确保前后端与测试环境行为一致。
 
+import type { SiteLocale } from '@platform/core'
+
 export type AdminUiLocale = 'zh-CN' | 'en'
 
 export type BuyerFormLocale = 'en' | 'zh-CN' | 'zh-TW'
@@ -102,7 +104,7 @@ const EXTRA_FIELD_KEY_SET = new Set<string>(['company', 'phone', 'country', 'qua
 const DESIGNER_FIELD_KEY_SET = new Set<string>(DESIGNER_FIELD_KEYS)
 
 export const FORM_DESIGNER_API_ENDPOINTS = {
-  getInquiryFormFields: (siteId: string, locale: BuyerFormLocale = 'zh-CN') =>
+  getInquiryFormFields: (siteId: string, locale: SiteLocale = 'zh-CN') =>
     `/api/merchant/sites/${encodeURIComponent(siteId)}/inquiry-form-fields?locale=${encodeURIComponent(locale)}`,
   putInquiryFormFields: (siteId: string) => `/api/merchant/sites/${encodeURIComponent(siteId)}/inquiry-form-fields`,
 } as const
