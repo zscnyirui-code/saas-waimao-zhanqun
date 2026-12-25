@@ -199,6 +199,7 @@
     },
     "reasons": {
       "HARD_BOUNCE": "Hard Bounce (invalid or permanently rejected mailbox)",
+      "MANUAL": "Blocked by your team",
       "SPAM_COMPLAINT": "Recipient Spam Complaint",
       "BUYER_UNSUBSCRIBE": "Buyer Unsubscribe Opt-Out",
       "GDPR_ERASURE_TOMBSTONE": "Privacy Erasure Permanent Tombstone"

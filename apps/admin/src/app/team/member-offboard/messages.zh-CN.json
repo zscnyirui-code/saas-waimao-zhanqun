@@ -70,6 +70,7 @@
     "slaCommitmentTitle": "首次响应时限防重置红线承诺",
     "slaCommitmentBody": "移交接手人后严格保留原首次响应截止时间，不重新起算；客户沟通上下文与历史报价草稿原样延续。",
     "sessionRevokeNotice": "通过二次动态码验证并提交后，系统将在同一事务内立即吊销该成员全部活跃登录会话与设备访问凭证。",
+    "sessionRevokeNoticeNoCode": "确认提交后，该成员全部活跃登录会话与设备访问凭证立即吊销。",
     "openWorkHeading": "名下未完询盘与待办跟进（共 {count} 项）",
     "emptyOpenWorkTitle": "该成员名下当前暂无未完成的询盘或待办跟进",
     "emptyOpenWorkBody": "仍需指定一位同工作区合格接手人承接后续可能回流的客户回信，并经动态码验证后立即吊销其活跃登录会话。",
@@ -91,6 +92,7 @@
     "assigneeRequiredError": "请先选择一位同工作区合格接手人，再继续进行离任二次验证。",
     "cancelButton": "取消离任操作",
     "submitButton": "核对无误，进入动态码验证",
+    "submitButtonNoCode": "继续确认",
     "submittingButton": "正在提交交接与吊销会话…"
   },
   "stale": {
@@ -164,6 +166,8 @@
     "codeHint": "请输入身份验证器当前显示的 6 位纯数字动态码（含前导零）以授权执行本次离任交接。",
     "codePlaceholder": "请输入 6 位数字验证码",
     "codeInvalidError": "请输入完整的 6 位纯数字动态验证码后再提交。",
+    "noCodeHint": "你的账号未开启两步验证，无需输入动态码。可在设置中开启。",
+    "codeRejectedError": "动态码未通过。请输入身份验证器当前显示的动态码；连续输错后需稍等再试。",
     "cancelButton": "取消并保留在职",
     "confirmButton": "验证动态码并立即离任交接",
     "processingButton": "正在核验并执行交接…"
