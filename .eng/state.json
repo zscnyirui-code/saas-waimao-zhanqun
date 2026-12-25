@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "f78185f53375e5d83f9d563896903534f3f2e5be9973f433c3308c4fd115b408",
+  "head": "0d8625b4bd3d830a3c8ef3c0031b8a3d1587fb0f7cd215a663a6bcc999115a87",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12841,
+  "seq": 12847,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -31412,6 +31412,28 @@
       "title": "商户后台：查看和按选择顺序调整企业档案中的常用贸易术语",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "ADM-FACT-INTAKE-REVIEW-STORED": {
+      "accept": "Reject with a reason reads REJECTED in Postgres after reload; batch confirm reads CONFIRMED; SALES gets 403; a second workspace sees only its own facts",
+      "attempts": 0,
+      "created_at": "2026-12-25T02:05:44.078Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-FACT-INTAKE-REVIEW-STORED",
+      "kind": "feature",
+      "module": "B1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T02:05:44.358Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Rejecting a candidate fact is stored and evidence counts are real",
+      "updated_at": "2026-12-25T02:05:44.358Z"
+    },
     "ADM-FACT-INTAKE-SELECTION": {
       "accept": "仅 /facts 的现有资料进件抽屉，中英文如实显示当次本地选择数，不声称已加入进件队列、会解析或记出处。重选及拖入更新、空事件或取消不误报，关闭后两入口重开均回初始态。保留 #705/#836 主区与共享上传原语，独立合成验收，不改旧锁；不读取文件名称、路径、内容，不上传、解析、接接口或改业务流程。",
       "attempts": 0,
@@ -38937,6 +38959,28 @@
       "status": "ready",
       "title": "Template switch saves, shows in the editor and publishes",
       "updated_at": "2026-12-24T13:09:26.617Z"
+    },
+    "ADM-SITE-TRANSLATION-OUT-OF-DATE": {
+      "accept": "After the source page is edited, Site languages shows Out of date until the translation is saved again; the status reads back from Postgres; another tenant is unaffected",
+      "attempts": 0,
+      "created_at": "2026-12-25T02:05:48.175Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-SITE-TRANSLATION-OUT-OF-DATE",
+      "kind": "feature",
+      "module": "C5",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T02:05:48.447Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Translations show as out of date when the original text changes",
+      "updated_at": "2026-12-25T02:05:48.447Z"
     },
     "ADM-SOCIAL-INBOX-LABELS": {
       "accept": "In zh-CN the interaction inbox shows no raw codes, and converting an approved reply to an inquiry keeps it approved after reload.",
@@ -48094,6 +48138,28 @@
       "status_reason": "主线已合入交付（commit 70b3c8653）",
       "title": "验收买家在同页快览两款样品时，起订量与选项互不串用",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "C1-SAMPLE-HEADER-COMPANY-NAME": {
+      "accept": "On the sample home the brand link reads Northlight Lighting and Home appears once in the menu, in both languages",
+      "attempts": 0,
+      "created_at": "2026-12-25T02:05:52.064Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "C1-SAMPLE-HEADER-COMPANY-NAME",
+      "kind": "feature",
+      "module": "C1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T02:05:52.336Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "The public sample site shows its company name in the header",
+      "updated_at": "2026-12-25T02:05:52.336Z"
     },
     "C1-SITE-ROW-DEFAULT-PG": {
       "accept": "只修既有 ensureSiteRowInDb 的初始写入，依赖数据库默认 DRAFT 状态，兼容初始及完整迁移；保留默认与指定语言、幂等返回原站点、既有状态不改和租户隔离。只在隔离测试库验证；不改变授权、表结构、域名绑定、发布和外部服务。",
