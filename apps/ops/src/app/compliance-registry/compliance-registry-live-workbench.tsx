@@ -1,5 +1,6 @@
 'use client'
 
+import { DATA_LEVELS } from '@platform/core'
 import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { COMPLIANCE_REGISTRY_ENDPOINT, maskRawUuidsInText, type OpsViewModeState } from './compliance-registry-model'
 
@@ -634,7 +635,7 @@ export function LiveComplianceRegistryWorkbench({
     try {
       const payload = {
         ...draft,
-        dataCategories: csv(draft.dataCategories),
+        dataCategories: csv(draft.dataCategories.toUpperCase()),
         dataSubjects: csv(draft.dataSubjects),
         subprocessorCodes: csv(draft.subprocessorCodes),
         locations: csv(draft.locations),
@@ -713,7 +714,7 @@ export function LiveComplianceRegistryWorkbench({
     { key: 'code', label: c.code, required: true },
     { key: 'name', label: c.name, required: true },
     { key: 'purpose', label: c.purpose, required: true },
-    { key: 'dataCategories', label: c.categories + ' (' + c.comma + ')', required: true },
+    { key: 'dataCategories', label: c.categories + ' (' + DATA_LEVELS.join(', ') + '; ' + c.comma + ')', required: true },
     { key: 'dataSubjects', label: c.subjects + ' (' + c.comma + ')', required: true },
     { key: 'subprocessorCodes', label: c.processors + ' (' + c.comma + ')' },
     { key: 'locations', label: c.locations + ' (' + c.comma + ')' },
