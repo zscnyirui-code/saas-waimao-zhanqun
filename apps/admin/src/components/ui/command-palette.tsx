@@ -84,11 +84,14 @@ function isEditableElement(target: EventTarget | null): boolean {
 
 const MAX_RECENT_PAGES = 5
 
+/** Pages visited since the last full page load; the tab's storage is only written when the page is left */
+const visitedHere = new Map<string, readonly unknown[]>()
+
 /**
  * 商户后台全局快捷命令面板（原生 `<dialog>` + `showModal()`，遵循 mwg: dialog / accessibility）：
  * - 顶栏按钮（>=44px 触控目标）或全局 `Cmd+K` / `Ctrl+K` 呼出（输入法组合与文本输入框内不劫持）；
  * - 实时过滤后台真实路由；方向键与 Home/End 选择（选中项自动滚入可视区）、输入法安全的 Enter 由 cmdk 处理；
- * - Esc 或遮罩点击关闭并归焦触发按钮；零网络请求；只有传入 recentScope 时才在本标签页记下最近访问的路由。
+ * - Esc 或遮罩点击关闭并归焦触发按钮；零网络请求；打开页面不写浏览器存储；只有传入 recentScope 时，才在离开页面那一刻把最近访问的路由记进本标签页。
  */
 export function CommandPalette({
   items,
@@ -128,9 +131,14 @@ export function CommandPalette({
   useEffect(() => {
     if (!memberRef || !workspaceRef) return
     const scope = { memberShortRef: memberRef, workspaceShortRef: workspaceRef }
-    const before = readRecentVisits(scope, 'pages').filter((href) => href !== current)
-    writeRecentVisits(scope, 'pages', [current, ...before].slice(0, MAX_RECENT_PAGES + 1))
+    const key = `${memberRef}:${workspaceRef}`
+    const before = (visitedHere.get(key) ?? readRecentVisits(scope, 'pages')).filter((href) => href !== current)
+    const visited = [current, ...before].slice(0, MAX_RECENT_PAGES + 1)
+    visitedHere.set(key, visited)
     setRecentHrefs(before)
+    const keep = () => writeRecentVisits(scope, 'pages', visited)
+    window.addEventListener('pagehide', keep)
+    return () => window.removeEventListener('pagehide', keep)
   }, [current, memberRef, workspaceRef])
 
   const recentEntries = useMemo(

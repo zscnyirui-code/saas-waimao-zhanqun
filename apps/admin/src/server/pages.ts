@@ -12,7 +12,7 @@ export type PageSession = { tenantId: string; userId: string }
 export type LoadHomeResult =
   | { status: 'no_site' }
   /** fallbackLocale: the site's default language, set only when the requested language is not enabled on the site */
-  | { status: 'no_page'; siteId: string; fallbackLocale?: SiteLocale; defaultLocale?: SiteLocale }
+  | { status: 'no_page'; siteId: string; fallbackLocale?: SiteLocale }
   | {
       status: 'ok'
       pageId: string
@@ -119,7 +119,7 @@ export async function loadHomeDraft(db: Db, session: PageSession, locale: SiteLo
       [session.tenantId, siteId],
     )
     const row = pg.rows[0]
-    if (!row) return { status: 'no_page' as const, siteId, ...fallback, ...known }
+    if (!row) return { status: 'no_page' as const, siteId, ...fallback }
     const page = normalizeStoredPage(row.draft_data?.locales?.[locale]) ?? null
     const factBindings = bindingsOf(page)
     const factValues: Record<string, string> = {}

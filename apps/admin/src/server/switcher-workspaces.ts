@@ -35,6 +35,7 @@ export async function loadSwitcherWorkspaces(): Promise<readonly SwitcherWorkspa
 /** #86: whose recent pages the command palette lists. Short references only, no identifiers. */
 export async function loadRecentScope(): Promise<RecentScope | undefined> {
   try {
+    if (!hasConfiguredDatabaseUrl()) return undefined
     const session = await currentSession()
     if (!session) return undefined
     return buildSearchWorkspaceSummary({ rawTenantId: session.tenantId, rawUserId: session.userId, locale: 'en' })
