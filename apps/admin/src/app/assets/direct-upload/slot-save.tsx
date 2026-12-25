@@ -3,6 +3,7 @@
 import { useId, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import type zhMessages from './messages.zh-CN.json'
+import { PhotoOrder } from './photo-order'
 
 export interface SlotProduct {
   readonly id: string
@@ -78,6 +79,9 @@ export function SaveMainPhoto(props: {
         </p>
       ) : null}
       {state === 'failed' ? <p className="text-danger">{copy.slotGuard.saveFailed}</p> : null}
+      {chosen ? (
+        <PhotoOrder key={`${chosen.id}:${chosen.mainAssetId}`} copy={copy} productId={chosen.id} assetId={props.assetId} onSaved={props.onSaved} />
+      ) : null}
     </div>
   )
 }
