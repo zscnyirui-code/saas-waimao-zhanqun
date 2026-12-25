@@ -99,6 +99,16 @@
       "OFFLINE_DRAFT": "Product is marked as an offline draft. Extend validity to restore active status first."
     }
   },
+  "liveVisibility": {
+    "title": "Storefront price display",
+    "description": "Choose whether buyers see this product's price or only an inquiry prompt. Whether the product itself is public is set by its listing status.",
+    "internalBadge": "Price by inquiry only",
+    "publicBadge": "Price shown on storefront",
+    "switchLabel": "Show this product's price on the storefront",
+    "switchHintInternal": "Buyers see an inquiry prompt instead of a price.",
+    "switchHintPublic": "A listed (ACTIVE) product shows its saved, unexpired price. Draft products stay hidden.",
+    "blockedTitle": "Cannot show the price yet"
+  },
   "versionDiff": {
     "neverPublished": "This product has not been listed yet, so there is no published version to compare.",
     "title": "Draft vs Published Version Comparison",

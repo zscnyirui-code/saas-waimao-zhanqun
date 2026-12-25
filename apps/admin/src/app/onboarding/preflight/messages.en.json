@@ -99,7 +99,7 @@
         "blockedDetail": "Storefront inquiry form or receiving contact target is not configured yet. Complete setup before going live.",
         "errorDetail": "Unable to read storefront inquiry settings. Retry or inspect Settings.",
         "loadingDetail": "Checking inquiry form and contact configuration...",
-        "manageLabel": "Open Settings"
+        "manageLabel": "Set up the inquiry form"
       }
     },
     "qahold": {
@@ -111,8 +111,8 @@
       "fixFacts": "Review Facts & Certificates",
       "fixEditor": "Fix Page Layout in Editor",
       "fixDomains": "Fix Domain & Certificate",
-      "fixConsent": "Review & Sign Agreements",
-      "fixSettings": "Configure Contact Settings",
+      "fixConsent": "AI data consent",
+      "fixSettings": "Workspace settings",
       "fixSeo": "Inspect SEO Settings"
     },
     "warningsTitle": "Non-blocking optimization notes (safe to publish now)",
@@ -122,7 +122,9 @@
     "publishButton": "Publish Storefront Live",
     "publishingButton": "Publishing live release...",
     "publishValidationFailedAlert": "Server-side pre-publish verification detected blocking QA findings. Your live version was not changed; resolve the blockers below and retry.",
-    "publishServerFailedAlert": "The publish request could not be completed due to a temporary server error. Your live version remains unchanged; please retry."
+    "publishServerFailedAlert": "The publish request could not be completed due to a temporary server error. Your live version remains unchanged; please retry.",
+    "signAgreements": "Sign the agreements",
+    "setUpForm": "Set up the inquiry form"
   },
   "done": {
     "stepBadge": "Launch Complete - Release Receipt & Next Steps",
