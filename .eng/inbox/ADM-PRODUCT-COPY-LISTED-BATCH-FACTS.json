@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-PRODUCT-COPY-LISTED-BATCH-FACTS",
+      "title": "Save copy on listed products and keep specs from batch import",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "B4",
+      "deps": [],
+      "accept": "Saving copy on an ACTIVE product persists and the product stays ACTIVE; a batch of 20 rows stores its specs as draft facts; a role without the right gets 403; a second workspace sees nothing"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-PRODUCT-COPY-LISTED-BATCH-FACTS",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-PRODUCT-COPY-LISTED-BATCH-FACTS",
+      "title": "Save copy on listed products and keep specs from batch import",
+      "summary": "Listed product copy and batch import specs"
+    }
+  ]
+}
