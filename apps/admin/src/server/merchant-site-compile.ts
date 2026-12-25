@@ -1288,6 +1288,16 @@ function sanitizePlainText(raw: string, maxLen: number): string {
   return collapsed.length > maxLen ? collapsed.slice(0, maxLen).trim() : collapsed
 }
 
+// The published site refuses markup, so tags typed into the /seo fields are dropped here instead of failing every publish
+function stripTags(raw: string): string {
+  let text = raw
+  for (let previous = ''; previous !== text; ) {
+    previous = text
+    text = text.replace(/<\/?[a-z!][^>]*>/gi, '')
+  }
+  return text.trim()
+}
+
 function sanitizeSlugSegment(rawSlug: string, fallbackId: string): string {
   const cleaned = rawSlug
     .trim()
@@ -2399,9 +2409,9 @@ export async function assembleMerchantSiteSpecFromDb(params: {
   const savedSeo = snapshot.site?.settings?.seo as { titleTemplate?: Record<string, string>; defaultDescription?: Record<string, string> } | undefined
   const brandFor = (l: SiteLocale): string => (l.startsWith('zh') ? brandZh : brandEn)
   const titleTemplateFor = (l: SiteLocale): string => {
-    const saved = savedSeo?.titleTemplate?.[l]?.trim()
-    const template = saved?.replaceAll('{{siteName}}', brandFor(l)).replaceAll('{{pageTitle}}', '%s')
-    return template?.includes('%s') ? sanitizePlainText(template, 80) : `%s · ${brandFor(l)}`
+    const saved = stripTags(savedSeo?.titleTemplate?.[l] ?? '')
+    const template = saved.replaceAll('{{siteName}}', brandFor(l)).replaceAll('{{pageTitle}}', '%s')
+    return template.includes('%s') ? sanitizePlainText(template, 80) : `%s · ${brandFor(l)}`
   }
   // The logo saved on /site/theme (brand.logo_asset_id); without a readable file the header keeps the text link.
   const logoObject =
@@ -2446,7 +2456,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       defaultDescription: buildLocalizedMap(
         locales,
         (l) =>
-          savedSeo?.defaultDescription?.[l]?.trim() ||
+          stripTags(savedSeo?.defaultDescription?.[l] ?? '') ||
           (l.startsWith('zh') ? `${brandZh}${siteChrome(l).storefront}` : `${brandEn} ${siteChrome(l).storefront}`),
       ),
     },
