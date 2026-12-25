@@ -1,4 +1,4 @@
-// 1226: the buyer of a quote reads the url of the active link attached to that quote's payment request, and no other link.
+// 1214: the buyer of a quote reads the url of the active link attached to that quote's payment request, and no other link.
 import type { Db } from '@platform/db'
 import { createTestDb, type TestDb } from '@platform/db/testing'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'

@@ -299,7 +299,7 @@ export async function readPublicQuoteByTokenInDb(db: Db, target: PublicQuoteRead
       }
 
       // A PAYMENT_LINK request has no checkout_url: the address is the merchant's stored link, offered only while unpaid.
-      // RLS (1226) hides disabled links and links that are not attached to a request this token can see.
+      // RLS (1214) hides disabled links and links that are not attached to a request this token can see.
       const prRes = await tx.query<PaymentRequestRow>(
         `SELECT r.id,
                 r.milestone_seq,

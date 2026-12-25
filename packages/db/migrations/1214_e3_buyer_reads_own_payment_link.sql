@@ -1,5 +1,5 @@
 -- =====================================================================
--- 1226_e3_buyer_reads_own_payment_link.sql
+-- 1214_e3_buyer_reads_own_payment_link.sql
 -- E2-13 / E3: a PAYMENT_LINK request had no way to reach the buyer: the URL lives in payment_link and the buyer role
 -- (app_public) could read neither it nor payment_request.payment_link_id. The buyer may now read the url of an ACTIVE
 -- link that is attached to a payment request the same buyer token already sees (0620 buyer_read). Column grants only.
@@ -17,5 +17,5 @@ CREATE POLICY buyer_read ON payment_link FOR SELECT TO app_public
 
 UPDATE table_registry
    SET public_read = true,
-       note = '商户贴的付款链接或收款码（共用规范 §4 新增）；主机名外键指向白名单；写定后不可改。买家端凭报价令牌只读本报价收款请求所挂的在用链接（1226）'
+       note = '商户贴的付款链接或收款码（共用规范 §4 新增）；主机名外键指向白名单；写定后不可改。买家端凭报价令牌只读本报价收款请求所挂的在用链接（1214）'
  WHERE table_name = 'payment_link';
