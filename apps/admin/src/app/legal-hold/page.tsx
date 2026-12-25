@@ -19,7 +19,7 @@ export default async function LegalHoldPage({ searchParams }: { searchParams?: P
     db = null
   }
 
-  const { requiredDocs, docCatalog, clearedReceipts } = await resolveLegalHoldPageDocs({
+  const { requiredDocs, docCatalog, clearedReceipts, canSign } = await resolveLegalHoldPageDocs({
     db,
     session,
     rawDocsQuery: query.docs,
@@ -31,7 +31,7 @@ export default async function LegalHoldPage({ searchParams }: { searchParams?: P
       {clearedReceipts ? (
         <LegalCleared locale={locale} receipts={clearedReceipts} nextPath={nextPath} docCatalog={docCatalog} />
       ) : (
-        <LegalHoldClient locale={locale} requiredDocs={requiredDocs} nextPath={nextPath} docCatalog={docCatalog} />
+        <LegalHoldClient locale={locale} requiredDocs={requiredDocs} nextPath={nextPath} docCatalog={docCatalog} canSign={canSign} />
       )}
     </main>
   )
