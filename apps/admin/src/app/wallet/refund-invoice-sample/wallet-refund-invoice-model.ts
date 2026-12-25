@@ -20,7 +20,7 @@ export const MAX_DISPUTE_REASON_LENGTH = 500
 export const DISPUTE_CATEGORIES = ['DUPLICATE_DEDUCTION', 'FAILED_TASK_CHARGED', 'QUANTITY_MISMATCH', 'OTHER_BILLING_ISSUE'] as const
 export type DisputeCategory = (typeof DISPUTE_CATEGORIES)[number]
 
-export type UsageLineStatus = 'settled' | 'disputed' | 'pending'
+export type UsageLineStatus = 'settled' | 'disputed' | 'declined' | 'refunded' | 'pending'
 
 export const TRUSTED_SAMPLE_PDF_HOSTS = ['files.saaszhanqun.com', 'billing-cdn.saaszhanqun.com', 'vault.saaszhanqun.com'] as const
 
@@ -221,18 +221,32 @@ export interface NormalizedIssuedSampleDetail {
   readonly blockReasonKind: 'NONE' | 'SIGNATURE_OR_SCAN_BLOCKED' | 'ORIGIN_UNTRUSTED'
 }
 
+export interface NormalizedOwnRequest {
+  readonly number: string
+  readonly kind: 'REFUND' | 'DISPUTE' | 'INVOICE'
+  readonly submittedAt: string
+  readonly amountDisplay: string | null
+  readonly detail: string | null
+  readonly status: string
+}
+
 export interface ServerWorkbenchSnapshotInput {
+  readonly requests?: readonly NormalizedOwnRequest[]
   readonly serviceConnected?: boolean
   readonly canManageWallet?: boolean
   readonly readOnlyRole?: boolean
+  readonly stepUpRequired?: boolean
   readonly refundQuote?: ServerRefundQuoteInput | null
   readonly usageItems?: readonly ServerUsageLineInput[]
   readonly issuedSamples?: readonly ServerIssuedSampleRecordInput[]
 }
 
 export interface NormalizedWorkbenchSnapshot {
+  /** null when the server sent no list */
+  readonly requests: readonly NormalizedOwnRequest[] | null
   readonly serviceConnected: boolean
   readonly readOnlyRole: boolean
+  readonly stepUpRequired: boolean
   readonly refundQuote: NormalizedRefundQuote | null
   readonly usageItems: readonly NormalizedUsageLine[]
   readonly issuedSamples: readonly NormalizedIssuedSampleRecord[]
@@ -480,7 +494,8 @@ export function normalizeUsageLines(items: readonly ServerUsageLineInput[] | nul
   if (!Array.isArray(items)) return []
   return items.map((item, idx) => {
     const apiId = String(item.id ?? `usage-${idx}`).trim()
-    const status: UsageLineStatus = item.status === 'disputed' || item.status === 'pending' ? item.status : 'settled'
+    const status: UsageLineStatus =
+      item.status === 'disputed' || item.status === 'declined' || item.status === 'refunded' || item.status === 'pending' ? item.status : 'settled'
     return {
       apiId,
       shortRef: maskUuidToShortRef(apiId, 'USG'),
@@ -719,6 +734,8 @@ export function normalizeWorkbenchSnapshot(raw: unknown): NormalizedWorkbenchSna
     return {
       serviceConnected: false,
       readOnlyRole: false,
+      stepUpRequired: false,
+      requests: null,
       refundQuote: null,
       usageItems: [],
       issuedSamples: [],
@@ -727,9 +744,12 @@ export function normalizeWorkbenchSnapshot(raw: unknown): NormalizedWorkbenchSna
   const record = raw as ServerWorkbenchSnapshotInput
   const serviceConnected = record.serviceConnected !== false
   const readOnlyRole = record.readOnlyRole === true || record.canManageWallet === false
+  const stepUpRequired = record.stepUpRequired === true
   return {
     serviceConnected,
     readOnlyRole,
+    stepUpRequired,
+    requests: Array.isArray(record.requests) ? record.requests : null,
     refundQuote: record.refundQuote ? normalizeRefundQuote(record.refundQuote) : null,
     usageItems: normalizeUsageLines(record.usageItems),
     issuedSamples: normalizeIssuedSampleRecords(record.issuedSamples),

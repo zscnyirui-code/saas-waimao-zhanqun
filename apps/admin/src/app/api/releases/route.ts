@@ -1,7 +1,9 @@
 import { jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
+import { refreshPublishedBrandSites } from '@/server/brand-publish'
 import { getDb } from '@/server/db'
 import { checkPublishPermissionAndLegalGate } from '@/server/legal-resign-gate'
 import { listSiteReleasesSnapshot, publishReleaseBodySchema, triggerExplicitSitePublish } from '@/server/site-releases'
+import { fireAndForgetTenantWebhookEvent } from '@/server/tenant-webhooks'
 
 export const dynamic = 'force-dynamic'
 
@@ -48,6 +50,14 @@ export async function POST(request: Request): Promise<Response> {
     if (!outcome.ok) {
       return jsonOk(outcome, 422)
     }
+    // brand sites copy the live release; a failed refresh never fails the release itself
+    await refreshPublishedBrandSites().catch((err: unknown) => console.error('[brand-sites] refresh failed:', err instanceof Error ? err.message : err))
+    fireAndForgetTenantWebhookEvent({
+      db,
+      session: auth.session,
+      eventType: 'site.published',
+      payload: { releaseId: outcome.release.id, versionNumber: outcome.release.version },
+    })
     return jsonOk(outcome)
   } catch (error) {
     return mapRouteError(error)

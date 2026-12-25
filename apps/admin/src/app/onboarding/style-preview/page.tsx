@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
 import { readSavedThemeId, readStylePreviewContent } from '@/server/onboarding-generate'
+import { readSavedWizardTheme } from '@/server/onboarding-wizard'
 import { type AdminSession, requireSession } from '@/server/session'
 import en from './messages.en.json'
 import zhCN from './messages.zh-CN.json'
@@ -37,7 +38,10 @@ async function ownContent(session: AdminSession, locale: 'zh-CN' | 'en') {
 async function savedScheme(session: AdminSession): Promise<StyleSchemeKey | null> {
   try {
     const saved = await readSavedThemeId(await getDb(), session)
-    return resolveStyleSchemeProfiles(saved?.industry).find((p) => p.builtinThemeId === saved?.themeId)?.scheme ?? null
+    const generated = resolveStyleSchemeProfiles(saved?.industry).find((p) => p.builtinThemeId === saved?.themeId)?.scheme
+    if (generated) return generated
+    const chosen = await readSavedWizardTheme(await getDb(), session)
+    return chosen ? normalizeStyleScheme(chosen) : null
   } catch {
     return null
   }

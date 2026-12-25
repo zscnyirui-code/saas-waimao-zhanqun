@@ -34,7 +34,7 @@ export function DesktopNavList({ items, current }: { items: NavItem[]; current: 
                 {t(`nav.${item.key}`)}
               </span>
             </Link>
-            {item.children && isCurrent(item.href) ? (
+            {item.children && (isCurrent(item.href) || item.children.some((child) => isCurrent(child.href))) ? (
               <ul className="mt-0.5 space-y-0.5 pl-7">
                 {item.children.map((child) => (
                   <li key={child.key}>

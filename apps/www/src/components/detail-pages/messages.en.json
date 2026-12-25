@@ -28,11 +28,11 @@
   },
   "templates": {
     "lighting": {
-      "sampleCode": "DL-12 · 68-field optical & electrical schema",
+      "sampleCode": "DL-12 · 24-field optical & electrical schema",
       "industryCategory": "Lighting · Project Fixtures & Commercial Luminaires",
       "disclaimerBadge": "Sample template · Not real customer endorsements",
       "title": "Architectural Lighting Buyer Storefront Template (DL-12)",
-      "summary": "A technical procurement layout built for European and Middle Eastern project lighting buyers, connecting IES/LDT photometrics, efficacy/CCT matrices, verified certificate provenance, and structured project RFQs on one static page.",
+      "summary": "A technical procurement layout built for European and Middle Eastern project lighting buyers, connecting photometric specifications, efficacy/CCT matrices, verified certificate provenance, and structured project RFQs on one static page.",
       "layoutSections": [
         {
           "id": "lighting-hero-filter",
@@ -43,8 +43,8 @@
         {
           "id": "lighting-spec-ledger",
           "badge": "Section 02",
-          "title": "68-Field Optical & Electrical Traceability Matrix",
-          "detail": "Presents lumen output, CRI color rendering, UGR glare ratings, and driver dimming protocols (0-10V / DALI-2), linking every row back to its confirmed catalog page or IES/LDT source file."
+          "title": "24-Field Optical & Electrical Traceability Matrix",
+          "detail": "Presents lumen output, CRI color rendering, UGR glare ratings, and driver dimming protocols (0-10V / DALI-2), linking every row back to its confirmed catalog page or source spreadsheet."
         },
         {
           "id": "lighting-cert-guard",
@@ -277,7 +277,7 @@
       "readingTimeLabel": "3 min read",
       "title": "Authorized Social Channels & New-Inquiry Notices Guide",
       "summary": "Configure Instagram Professional account linking, review TikTok per-post human approval rules, and see how you are told about new buyer inquiries.",
-      "guardrailNotice": "Controlled automation boundary: scheduled social posts run strictly under written merchant authorization and seven safety gates. TikTok public publishing always requires per-post human confirmation, and a one-click global pause switch is available at all times.",
+      "guardrailNotice": "Automatic publishing to social networks is not connected yet. Planned posts still require written merchant authorization and safety checks, TikTok public posts require per-post confirmation, and a one-click global pause is available.",
       "sections": [
         {
           "anchorId": "step-instagram-pro-account",
@@ -293,8 +293,8 @@
         {
           "anchorId": "step-tiktok-per-post-confirm",
           "stepNumber": "Step 02",
-          "heading": "Review TikTok draft delivery vs. per-post confirmation for public publishing",
-          "body": "In compliance with platform safety rules and TikTok developer policies, you can route prepared short videos to your TikTok draft inbox or select public posting. Every public TikTok post requires explicit per-post human confirmation of media provenance disclosures, visibility scope, and interaction toggles.",
+          "heading": "TikTok: publishing is not connected yet",
+          "body": "Videos and captions cannot yet be sent to TikTok from Merchant Admin. Once connected, every public TikTok post will require explicit per-post human confirmation of disclosures, visibility and interaction settings.",
           "checklist": [
             "AI-assisted media carries provenance disclosure metadata; verify all product claims match your confirmed Fact Ledger before posting.",
             "X (formerly Twitter) schedules omit outbound links by default under channel anti-spam guardrails.",

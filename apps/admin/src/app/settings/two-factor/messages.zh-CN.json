@@ -101,8 +101,8 @@
     "closeAriaLabel": "关闭身份再验证对话框",
     "cancelButton": "取消操作",
     "processingButton": "正在核验并执行…",
-    "codeLabel": "本人身份验证器 6 位动态码",
-    "codeHint": "高敏安全变更需核验本人当前有效的 6 位纯数字动态码，未确认前不会发送任何修改请求。",
+    "codeLabel": "身份验证器动态码或恢复码",
+    "codeHint": "请输入身份验证器当前的 6 位数字动态码。如果手机已丢失，请输入一个未使用的恢复码（格式如 XXXX-XXXX）。取消则不会做任何修改。",
     "codePlaceholder": "000000",
     "regenerate": {
       "title": "验证身份以重新生成恢复码",
@@ -115,8 +115,8 @@
       "confirmButton": "验证并关闭两步验证"
     },
     "errors": {
-      "required": "请输入 6 位数字动态码以完成本人再验证。",
-      "invalidFormat": "动态码格式不正确，请输入完整的 6 位纯数字。",
+      "required": "请输入 6 位数字动态码或一个未使用的恢复码。",
+      "invalidFormat": "格式不正确，请输入 6 位数字动态码，或格式如 XXXX-XXXX 的恢复码。",
       "verifyFailed": "动态码校验未通过，高敏操作未执行（剩余可尝试 {remaining} 次）。",
       "locked": "尝试次数过多，请稍后再试",
       "serverError": "服务暂时繁忙，当前两步验证配置保持不变，请稍后重试。"

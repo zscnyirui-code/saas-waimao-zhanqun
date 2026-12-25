@@ -5,22 +5,11 @@
 
 import type { EnabledAdminLocale } from '@platform/i18n'
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { AutomationKillSwitchCard } from '@/app/automation/automation-kill-switch'
 import { useLiveGrants } from '@/components/desktop/ops-live-grants'
-import { PlanOverview, PostsOverview, useStoredAccounts } from '@/components/desktop/ops-marketing-live'
-import {
-  AUTONOMY_LEVELS,
-  getColumnSort,
-  MARKETING_GATES,
-  MARKETING_PLATFORMS,
-  MARKETING_TABS,
-  type MarketingTab,
-  nextSortState,
-  pickText,
-  type SortState,
-  sortByAccessor,
-} from '@/components/desktop/ops-model'
+import { PlanOverview, PostsOverview, useMayStopAutomation, useStoredAccounts } from '@/components/desktop/ops-marketing-live'
+import { AUTONOMY_LEVELS, MARKETING_GATES, MARKETING_PLATFORMS, MARKETING_TABS, type MarketingTab, pickText } from '@/components/desktop/ops-model'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
@@ -29,8 +18,18 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { SortableHeader } from '@/components/ui/sortable-header'
 import { Stepper, StepperItem } from '@/components/ui/stepper'
 import { InfoPopover } from '@/components/ui/tooltip'
+import { useTableSort } from '@/components/ui/use-table-sort'
 
-type GrantSortKey = 'scope' | 'channel' | 'limits' | 'signer' | 'expires' | 'status'
+type GrantRow = ReturnType<typeof useLiveGrants>['rows'][number]
+
+const GRANT_SORT_COLUMNS = {
+  scope: (row: GrantRow) => row.scopeText,
+  channel: (row: GrantRow) => row.channels.join(', '),
+  limits: (row: GrantRow) => row.limits,
+  signer: (row: GrantRow) => row.signer,
+  expires: (row: GrantRow) => row.expires,
+  status: (row: GrantRow) => row.statusText,
+}
 
 const COPY = {
   'zh-CN': {
@@ -126,16 +125,15 @@ export function OpsMarketingWorkbench({ locale, defaultTab = 'accounts', live = 
   useEffect(() => {
     setTab(defaultTab)
   }, [defaultTab])
-  const [grantSort, setGrantSort] = useState<SortState<GrantSortKey>>({ key: null, direction: 'none' })
   const [stopOpen, setStopOpen] = useState(false)
   const [automationPaused, setAutomationPaused] = useState(false)
   const grants = useLiveGrants(locale, live && tab === 'grants')
   const accounts = useStoredAccounts(live && tab === 'accounts')
-  const grantRows = sortByAccessor(grants.rows, grantSort.direction, (row) => {
-    if (grantSort.key === 'channel') return row.channels.join(', ')
-    if (grantSort.key === 'status') return row.statusText
-    return grantSort.key === 'scope' || !grantSort.key ? row.scopeText : row[grantSort.key]
-  })
+  // Offer only what the server allows this role: stopping automation, and editing the plan and posts.
+  const mayStop = useMayStopAutomation(live)
+  const [contentRefused, setContentRefused] = useState(false)
+  const refuseContent = useCallback(() => setContentRefused(true), [])
+  const grantSort = useTableSort({ columns: GRANT_SORT_COLUMNS, rows: grants.rows })
 
   const current = grants.level
   const levels = current
@@ -145,7 +143,6 @@ export function OpsMarketingWorkbench({ locale, defaultTab = 'accounts', live = 
       }))
     : AUTONOMY_LEVELS
   const activeTabMeta = MARKETING_TABS.find((item) => item.id === tab) ?? MARKETING_TABS[0]
-  const toggleGrantSort = (key: GrantSortKey) => setGrantSort((prev) => nextSortState(prev, key))
 
   return (
     <div className="space-y-5">
@@ -244,13 +241,15 @@ export function OpsMarketingWorkbench({ locale, defaultTab = 'accounts', live = 
               <p className="type-body text-ink-muted">{t.plansSubtitle}</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <Button asChild>
-                <Link href="/marketing/plans">{t.openPlans}</Link>
-              </Button>
+              {contentRefused ? null : (
+                <Button asChild>
+                  <Link href="/marketing/plans">{t.openPlans}</Link>
+                </Button>
+              )}
             </div>
           </header>
 
-          <PlanOverview locale={locale} live={live} />
+          <PlanOverview locale={locale} live={live} onRefused={refuseContent} />
         </div>
       ) : null}
 
@@ -263,16 +262,20 @@ export function OpsMarketingWorkbench({ locale, defaultTab = 'accounts', live = 
               <p className="type-body text-ink-muted">{t.postsSubtitle}</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <Button type="button" variant="outline" onClick={() => setStopOpen(true)}>
-                {t.pauseAutoPublish}
-              </Button>
-              <Button asChild>
-                <Link href="/marketing/posts">{t.openPosts}</Link>
-              </Button>
+              {mayStop ? (
+                <Button type="button" variant="outline" onClick={() => setStopOpen(true)}>
+                  {t.pauseAutoPublish}
+                </Button>
+              ) : null}
+              {contentRefused ? null : (
+                <Button asChild>
+                  <Link href="/marketing/posts">{t.openPosts}</Link>
+                </Button>
+              )}
             </div>
           </header>
 
-          <PostsOverview locale={locale} live={live} />
+          <PostsOverview locale={locale} live={live} onRefused={refuseContent} />
 
           <section className="space-y-3 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
             <h2 className="type-h3 text-ink">{t.gatesHeading}</h2>
@@ -303,9 +306,11 @@ export function OpsMarketingWorkbench({ locale, defaultTab = 'accounts', live = 
               <p className="type-body text-ink-muted">{t.grantsSubtitle}</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <Button type="button" variant="danger" onClick={() => setStopOpen(true)}>
-                {t.stopAllAuto}
-              </Button>
+              {mayStop ? (
+                <Button type="button" variant="danger" onClick={() => setStopOpen(true)}>
+                  {t.stopAllAuto}
+                </Button>
+              ) : null}
               {grants.signButton}
             </div>
           </header>
@@ -349,22 +354,22 @@ export function OpsMarketingWorkbench({ locale, defaultTab = 'accounts', live = 
                 <caption className="sr-only">{t.grantsTableCaption}</caption>
                 <thead>
                   <tr className="border-b border-line">
-                    <SortableHeader sort={getColumnSort(grantSort, 'scope')} onSort={() => toggleGrantSort('scope')}>
+                    <SortableHeader sort={grantSort.dirFor('scope')} onSort={() => grantSort.toggle('scope')}>
                       {t.colScope}
                     </SortableHeader>
-                    <SortableHeader sort={getColumnSort(grantSort, 'channel')} onSort={() => toggleGrantSort('channel')}>
+                    <SortableHeader sort={grantSort.dirFor('channel')} onSort={() => grantSort.toggle('channel')}>
                       {t.colChannel}
                     </SortableHeader>
-                    <SortableHeader sort={getColumnSort(grantSort, 'limits')} onSort={() => toggleGrantSort('limits')}>
+                    <SortableHeader sort={grantSort.dirFor('limits')} onSort={() => grantSort.toggle('limits')}>
                       {t.colLimits}
                     </SortableHeader>
-                    <SortableHeader sort={getColumnSort(grantSort, 'signer')} onSort={() => toggleGrantSort('signer')}>
+                    <SortableHeader sort={grantSort.dirFor('signer')} onSort={() => grantSort.toggle('signer')}>
                       {t.colSigner}
                     </SortableHeader>
-                    <SortableHeader sort={getColumnSort(grantSort, 'expires')} onSort={() => toggleGrantSort('expires')}>
+                    <SortableHeader sort={grantSort.dirFor('expires')} onSort={() => grantSort.toggle('expires')}>
                       {t.colExpires}
                     </SortableHeader>
-                    <SortableHeader sort={getColumnSort(grantSort, 'status')} onSort={() => toggleGrantSort('status')}>
+                    <SortableHeader sort={grantSort.dirFor('status')} onSort={() => grantSort.toggle('status')}>
                       {t.colStatus}
                     </SortableHeader>
                     <th scope="col" className="bg-surface-muted px-3 py-2 type-body-strong text-ink-muted">
@@ -374,7 +379,7 @@ export function OpsMarketingWorkbench({ locale, defaultTab = 'accounts', live = 
                 </thead>
                 <tbody>
                   {grants.rows.length ? (
-                    grantRows.map((grant) => (
+                    grantSort.rows.map((grant) => (
                       <tr key={grant.id} data-grant-status={grant.status} className="border-b border-line last:border-b-0">
                         <td className="px-3 py-2 type-body text-ink">{grant.scopeText}</td>
                         <td className="px-3 py-2 type-body text-ink-muted">{grant.channels.join(', ')}</td>

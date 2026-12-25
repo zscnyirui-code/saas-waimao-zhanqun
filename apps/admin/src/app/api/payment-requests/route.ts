@@ -1,6 +1,12 @@
+import { isAppError } from '@platform/core'
 import { jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
-import { createMerchantPaymentRequest, createPaymentRequestSchema, listMerchantQuotesAndPayments } from '@/server/merchant-quotes-payments'
+import {
+  createMerchantPaymentRequest,
+  createPaymentRequestSchema,
+  listMerchantQuotesAndPayments,
+  PAYMENT_PLAN_CHANGED,
+} from '@/server/merchant-quotes-payments'
 
 export const dynamic = 'force-dynamic'
 
@@ -24,6 +30,9 @@ export async function POST(request: Request): Promise<Response> {
     const paymentRequest = await createMerchantPaymentRequest(await getDb(), auth.session, parsed.data)
     return jsonOk({ paymentRequest }, 201)
   } catch (error) {
+    if (isAppError(error) && (error.details as { reason?: string } | undefined)?.reason === PAYMENT_PLAN_CHANGED) {
+      return jsonFailure('conflict', 409, { reason: PAYMENT_PLAN_CHANGED })
+    }
     return mapRouteError(error)
   }
 }

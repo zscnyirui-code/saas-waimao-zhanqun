@@ -34,7 +34,7 @@ export const REVISION = `to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH
 // settings is switchable too.
 export function storedTheme(settings: unknown, industryPack: string) {
   const theme = (settings as { theme?: { id?: unknown; overrides?: unknown } } | null)?.theme
-  const industry = industryPack === 'small_appliance' ? 'small-appliance' : 'lighting'
+  const industry = industryPack === 'small_appliance' ? 'small_appliance' : 'lighting'
   const base = getBuiltinThemeById(String(theme?.id)) ?? ALL_BUILTIN_THEMES.find((t) => t.industry === industry) ?? ALL_BUILTIN_THEMES[0]
   return { themeId: base?.id ?? '', overrides: themeOverridesSchema.safeParse(theme?.overrides ?? {}).data ?? {} }
 }
