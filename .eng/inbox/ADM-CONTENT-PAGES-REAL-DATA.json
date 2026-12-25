@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-CONTENT-PAGES-REAL-DATA",
+      "title": "Company terms say what a cleared field keeps, phone product page claims no consent",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "B3",
+      "deps": [],
+      "accept": "Open /content/company, clear the MOQ and save: the page says the stored value was kept"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-CONTENT-PAGES-REAL-DATA",
+      "text": "Merged through train 11. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-25",
+      "task": "ADM-CONTENT-PAGES-REAL-DATA",
+      "title": "Company terms say what a cleared field keeps, phone product page claims no consent",
+      "summary": "Clearing a stored company term is answered truthfully; the phone product page no longer shows a consent card without a stored result."
+    }
+  ]
+}
