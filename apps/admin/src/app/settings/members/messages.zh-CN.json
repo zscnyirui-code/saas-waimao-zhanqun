@@ -61,6 +61,12 @@
     "colStatus": "状态",
     "currentUserBadge": "本人",
     "neverLoggedIn": "尚未登录",
+    "roleSelectLabel": "设置角色：",
+    "roleSave": "保存",
+    "roleCancel": "取消",
+    "roleSaved": "角色已更新。",
+    "roleForbidden": "您无权修改该成员的角色。",
+    "roleFailed": "未能修改角色。请核对当前显示的角色后重试。",
     "unnamedMember": "未命名成员",
     "emptyTitle": "当前暂无可展示的成员记录",
     "emptyBody": "待成员名录同步完成后，将在此列出全部工作区成员。"

@@ -61,6 +61,12 @@
     "colStatus": "Status",
     "currentUserBadge": "You",
     "neverLoggedIn": "Never signed in",
+    "roleSelectLabel": "Role for",
+    "roleSave": "Save",
+    "roleCancel": "Cancel",
+    "roleSaved": "Role updated.",
+    "roleForbidden": "You are not allowed to change this role.",
+    "roleFailed": "Could not change the role. Check the role shown and try again.",
     "unnamedMember": "Unnamed member",
     "emptyTitle": "No member records to display",
     "emptyBody": "Workspace members will appear here once the directory is synchronized."
