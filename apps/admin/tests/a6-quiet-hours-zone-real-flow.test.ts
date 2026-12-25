@@ -320,6 +320,22 @@ describe('quiet hours are kept in the time zone the form shows', () => {
     })
   })
 
+  it.each([
+    ['before the preferences have loaded', openWhileLoading],
+    ['after a failed load', openWithFailedLoad],
+  ])('an untouched form saved %s does not say that the time zone is saved', async (_when, openUnloaded) => {
+    const member = uid(nextUser++)
+    await sql(`INSERT INTO user_account (id, email, display_name) VALUES ($1, $2, 'Member')`, [member, `${member}@example.invalid`])
+    await sql(`INSERT INTO membership (tenant_id, user_id, role, status) VALUES ($1, $2, 'SALES', 'ACTIVE')`, [A, member])
+    const load = await openUnloaded(member)
+    await act(async () => el<HTMLButtonElement>('button[data-action="save-quiet-hours"]').click())
+    for (let i = 0; i < 500 && (await windowOf(member)).length === 0; i++) await act(async () => void (await new Promise((done) => setTimeout(done, 10))))
+    await load()
+    await until(() => expect(el('[data-state="quiet-save-receipt"]').textContent).toBe(copy.quietHours.savedPartialReceipt))
+    expect(await windowOf(member)).toEqual([{ quiet_start_minute: 22 * 60, quiet_end_minute: 7 * 60 }])
+    expect(await zoneOf(member)).toBeNull()
+  })
+
   it('switching only the urgent alerts on a loaded form keeps the stored zone', async () => {
     const member = await memberInNewYork()
     await open(member)

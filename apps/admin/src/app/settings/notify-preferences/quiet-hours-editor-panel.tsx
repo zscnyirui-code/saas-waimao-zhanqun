@@ -125,7 +125,7 @@ export function QuietHoursEditorPanel({ copy, effectivePreference, onDirtyChange
 
       // The zone on screen is the one the member agreed to, so it is stored even when untouched. Without loaded preferences
       // it may be only the default, which must not replace a stored zone.
-      let partialMetaDegraded = effectivePreference === null && metaEdited
+      let partialMetaDegraded = effectivePreference === null
       let metaRefused: number | null = null
       if (effectivePreference !== null && (metaEdited || effectivePreference.timeZone !== timeZone)) {
         try {
