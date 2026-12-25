@@ -134,7 +134,9 @@ describe('C5-07 Arabic site', () => {
 
     // 语言加上之前就存过的导航只有英文；内置名称要跟着出阿拉伯语
     const [page] = await sql<{ id: string }>("SELECT id FROM page WHERE site_id = $1 AND page_type = 'HOME'", [siteId])
-    await sql(`UPDATE site SET settings = coalesce(settings, '{}'::jsonb) || jsonb_build_object('header', $2::jsonb) WHERE id = $1`, [
+    // 数据库只收结构版本、主题、语言三样对得上的设置
+    const shape = `jsonb_build_object('schemaVersion', 1, 'theme', jsonb_build_object('id', 'industrial'), 'defaultLocale', default_locale, 'locales', to_jsonb(locales))`
+    await sql(`UPDATE site SET settings = ${shape} || coalesce(settings, '{}'::jsonb) || jsonb_build_object('header', $2::jsonb) WHERE id = $1`, [
       siteId,
       JSON.stringify({ nav: [{ label: { en: 'Home' }, link: { kind: 'page', pageId: page?.id } }] }),
     ])
