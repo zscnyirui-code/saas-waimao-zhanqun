@@ -4,7 +4,7 @@ import type { Db, Tx } from '@platform/db'
 import { ALL_BUILTIN_THEMES, getBuiltinThemeById } from '@platform/renderer/builtin-themes'
 import type { AdminSession } from '@/server/session'
 
-/** The packs that have templates and wording of their own. Sign-up (migration 1246) accepts the same two. */
+/** The packs that have templates and wording of their own. Sign-up (migration 1220) accepts the same two. */
 export const OFFERED_INDUSTRY_PACKS = ['lighting', 'small_appliance'] as const
 
 export type IndustryBlocker = 'product' | 'fact' | 'site'
