@@ -40,6 +40,8 @@ export async function sweepNotifications(db: Db): Promise<{ sent: number; failed
         WHERE d.channel = 'EMAIL' AND d.status = 'QUEUED' AND d.provider IS NULL
           AND d.not_before <= now() AND d.not_before > now() - interval '2 days'
           AND n.tenant_id = d.tenant_id AND n.id = d.notification_id AND u.id = n.user_id
+          AND n.created_at > a6_activated_at()
+          AND NOT EXISTS (SELECT 1 FROM suppression_list s WHERE s.tenant_id = n.tenant_id AND s.email = lower(u.email))
           AND EXISTS (SELECT 1 FROM membership m WHERE m.tenant_id = n.tenant_id AND m.user_id = n.user_id AND m.status = 'ACTIVE')
       RETURNING d.id, d.tenant_id, n.user_id, d.digest, u.email, u.preferred_locale AS locale, n.event_type, n.payload`,
     )

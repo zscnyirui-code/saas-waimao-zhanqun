@@ -1,6 +1,13 @@
 -- A6-03 / A6-04: the other catalogue events whose cause exists, and one place that applies each member's choices:
 -- channel (in-app is always written), quiet hours (the e-mail waits) and daily digest (the e-mail waits for 08:00 local).
 -- Held e-mails are sent by the hourly job (apps/admin/src/server/notification-sweep.ts), which then records the outcome.
+-- The moment this migration ran. The hourly job only looks at what happened after it, so switching it on does not
+-- announce old inquiries or decisions, nor mail notifications that were written before.
+DO $$ BEGIN
+  EXECUTE format('CREATE FUNCTION a6_activated_at() RETURNS timestamptz LANGUAGE sql IMMUTABLE AS %L',
+                 format('SELECT %L::timestamptz', now()));
+END $$;
+
 ALTER TABLE notification_delivery ADD COLUMN digest boolean NOT NULL DEFAULT false;
 COMMENT ON COLUMN notification_delivery.digest IS 'A6-04/09 held for the member''s daily digest: sent together with the others, not on its own';
 
@@ -110,6 +117,53 @@ END $$;
 CREATE TRIGGER wallet_ledger_notify AFTER INSERT ON wallet_ledger
   FOR EACH ROW WHEN (NEW.amount_micros < 0) EXECUTE FUNCTION a6_on_wallet_spend();
 
+-- a social post that could not be published
+CREATE FUNCTION a6_on_post_failed() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+BEGIN
+  PERFORM a6_emit(NEW.tenant_id, 'post.failed', 'post.failed:' || NEW.id || ':' || NEW.content_revision,
+                  jsonb_build_object('post_id', NEW.id, 'platform', NEW.platform), ARRAY['OWNER', 'ADMIN', 'EDITOR']);
+  RETURN NULL;
+END $$;
+CREATE TRIGGER social_post_notify_failed AFTER UPDATE OF status ON social_post
+  FOR EACH ROW WHEN (OLD.status <> 'FAILED' AND NEW.status = 'FAILED') EXECUTE FUNCTION a6_on_post_failed();
+
+-- an automatic top-up that did not go through
+CREATE FUNCTION a6_on_auto_topup_failed() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+BEGIN
+  PERFORM a6_emit(NEW.tenant_id, 'wallet.auto_topup_failed', 'wallet.auto_topup_failed:' || NEW.id,
+                  jsonb_build_object('topup_id', NEW.id), ARRAY['OWNER', 'FINANCE']);
+  RETURN NULL;
+END $$;
+CREATE TRIGGER topup_notify_auto_failed AFTER UPDATE OF status ON topup
+  FOR EACH ROW WHEN (NEW.is_auto AND OLD.status <> 'FAILED' AND NEW.status = 'FAILED') EXECUTE FUNCTION a6_on_auto_topup_failed();
+
+-- security: ownership transfer steps go to owner and admins; a changed sign-in method goes to that member only
+CREATE FUNCTION a6_on_ownership_transfer() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+BEGIN
+  PERFORM a6_emit(NEW.tenant_id, 'security.alert', 'ownership_transfer:' || NEW.id || ':' || NEW.status,
+                  jsonb_build_object('kind', 'ownership_transfer', 'event', NEW.status), ARRAY['OWNER', 'ADMIN'], NEW.to_user_id);
+  RETURN NULL;
+END $$;
+CREATE TRIGGER ownership_transfer_notify AFTER INSERT OR UPDATE OF status ON ownership_transfer
+  FOR EACH ROW EXECUTE FUNCTION a6_on_ownership_transfer();
+
+CREATE FUNCTION a6_on_sign_in_method() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+DECLARE
+  v_row auth_factor := CASE TG_OP WHEN 'DELETE' THEN OLD ELSE NEW END;
+  v_event text := CASE TG_OP WHEN 'DELETE' THEN 'removed' ELSE 'added' END;
+BEGIN
+  IF v_row.kind NOT IN ('TOTP', 'PASSKEY') OR v_row.verified_at IS NULL
+     OR (TG_OP = 'UPDATE' AND OLD.verified_at IS NOT NULL) THEN
+    RETURN NULL;
+  END IF;
+  PERFORM a6_emit(m.tenant_id, 'security.alert', 'sign_in_method.' || v_event || ':' || v_row.id,
+                  jsonb_build_object('kind', 'sign_in_method', 'event', v_event), ARRAY[]::text[], m.user_id)
+     FROM membership m WHERE m.user_id = v_row.user_id AND m.status = 'ACTIVE';
+  RETURN NULL;
+END $$;
+CREATE TRIGGER auth_factor_notify AFTER INSERT OR DELETE OR UPDATE OF verified_at ON auth_factor
+  FOR EACH ROW EXECUTE FUNCTION a6_on_sign_in_method();
+
 -- Events that only time or a stored state reveals, run by the hourly job. Every insert is once per dedupe key.
 CREATE FUNCTION a6_scan() RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
 BEGIN
@@ -119,17 +173,23 @@ BEGIN
      LEFT JOIN notification_pref p ON p.tenant_id = i.tenant_id AND p.user_id IS NULL AND p.event_type = '*'
     WHERE i.status = 'NEW' AND NOT i.is_test AND i.intake_signals ->> 'entryKind' IS DISTINCT FROM 'SUBSCRIBE'
       AND i.received_at <= now() - make_interval(mins => coalesce(p.inquiry_escalate_minutes, 30))
-      AND i.received_at > now() - interval '2 days';
+      AND i.received_at > greatest(now() - interval '2 days', a6_activated_at());
   PERFORM a6_emit(k.tenant_id, 'kyb.decided', 'kyb.decided:' || k.id || ':' || k.review_round || ':' || k.status,
                   jsonb_build_object('case_id', k.id, 'result', k.status), ARRAY['OWNER', 'ADMIN'])
      FROM kyb_case k
-    WHERE k.status IN ('APPROVED', 'NEEDS_INFO', 'REJECTED') AND k.decided_at > now() - interval '2 days';
+    WHERE k.status IN ('APPROVED', 'NEEDS_INFO', 'REJECTED') AND k.decided_at > greatest(now() - interval '2 days', a6_activated_at());
   -- certificate expiry: once at 30 days and once at 7
   PERFORM a6_emit(c.tenant_id, 'certificate.expiring',
                   'certificate.expiring:' || c.id || ':' || CASE WHEN c.valid_until - current_date <= 7 THEN 7 ELSE 30 END,
                   jsonb_build_object('certificate_id', c.id, 'days_left', c.valid_until - current_date), ARRAY['OWNER', 'ADMIN'])
      FROM certificate c
     WHERE c.valid_until BETWEEN current_date AND current_date + 30;
+  -- this week's posts that are still waiting to go out: announced once a week
+  PERFORM a6_emit(s.tenant_id, 'content_plan.upcoming', 'content_plan.upcoming:' || to_char(now(), 'IYYY-IW'),
+                  jsonb_build_object('posts', count(*)), ARRAY['OWNER', 'ADMIN', 'EDITOR'])
+     FROM social_post s
+    WHERE s.status = 'SCHEDULED' AND s.publish_at >= now() AND s.publish_at < date_trunc('week', now()) + interval '7 days'
+    GROUP BY s.tenant_id;
   -- monthly total budget used up, counted the way the charge function counts it
   PERFORM a6_emit(b.tenant_id, 'budget.reached', 'budget.reached:TOTAL:' || to_char(now(), 'YYYY-MM'),
                   jsonb_build_object('scope', b.scope), ARRAY['OWNER', 'FINANCE'])
@@ -139,14 +199,16 @@ BEGIN
             LEFT JOIN hold h ON h.tenant_id = u.tenant_id AND h.id = u.hold_id
            WHERE u.tenant_id = b.tenant_id AND u.occurred_at >= date_trunc('month', now()) AND u.task_key <> 'sandbox.test_charge'
              AND (u.hold_id IS NULL OR h.status = 'SETTLED'));
-  -- the unpaid-balance reminder of order tracking is written in-app only; give it the e-mail the member chose
+  -- the unpaid-balance reminder of order tracking and the account-recovery alert are written in-app only; give them the
+  -- e-mail the member chose
   PERFORM a6_queue_mail(n.id) FROM notification n
-    WHERE n.event_type = 'payment.balance_due' AND n.created_at > now() - interval '2 days';
+    WHERE n.event_type IN ('payment.balance_due', 'security.alert') AND n.created_at > greatest(now() - interval '2 days', a6_activated_at());
 END $$;
 
 REVOKE ALL ON FUNCTION a6_queue_mail(uuid), a6_emit(uuid, text, text, jsonb, text[], uuid), a6_on_payment(), a6_on_quote_accepted(),
-  a6_on_site_live(), a6_on_domain_fault(), a6_on_wallet_spend(), a6_scan() FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION a6_scan() TO app_platform;
+  a6_on_site_live(), a6_on_domain_fault(), a6_on_wallet_spend(), a6_on_post_failed(), a6_on_auto_topup_failed(),
+  a6_on_ownership_transfer(), a6_on_sign_in_method(), a6_scan(), a6_activated_at() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION a6_scan(), a6_activated_at() TO app_platform;
 GRANT CREATE ON SCHEMA public TO app_platform;
 ALTER FUNCTION a6_queue_mail(uuid) OWNER TO app_platform;
 ALTER FUNCTION a6_emit(uuid, text, text, jsonb, text[], uuid) OWNER TO app_platform;
@@ -155,6 +217,10 @@ ALTER FUNCTION a6_on_quote_accepted() OWNER TO app_platform;
 ALTER FUNCTION a6_on_site_live() OWNER TO app_platform;
 ALTER FUNCTION a6_on_domain_fault() OWNER TO app_platform;
 ALTER FUNCTION a6_on_wallet_spend() OWNER TO app_platform;
+ALTER FUNCTION a6_on_post_failed() OWNER TO app_platform;
+ALTER FUNCTION a6_on_auto_topup_failed() OWNER TO app_platform;
+ALTER FUNCTION a6_on_ownership_transfer() OWNER TO app_platform;
+ALTER FUNCTION a6_on_sign_in_method() OWNER TO app_platform;
 ALTER FUNCTION a6_scan() OWNER TO app_platform;
 -- the two functions of the previous migration belong to app_platform, so it replaces them itself
 SET LOCAL ROLE app_platform;
