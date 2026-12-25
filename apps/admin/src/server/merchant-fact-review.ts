@@ -81,8 +81,9 @@ export async function readFactReviewDetails(db: Db, session: AdminSession): Prom
         WHERE f.tenant_id = app_tenant_id()`,
     )
     const expiring = await tx.query<{ n: number }>(
-      `SELECT count(*)::int AS n FROM certificate
-        WHERE tenant_id = app_tenant_id() AND valid_until > current_date AND valid_until <= current_date + 30`,
+      `SELECT count(*)::int AS n FROM fact
+        WHERE tenant_id = app_tenant_id() AND status = 'CONFIRMED'
+          AND valid_until > (now() AT TIME ZONE 'UTC')::date AND valid_until <= (now() AT TIME ZONE 'UTC')::date + 30`,
     )
     return {
       expiringCertificates: expiring.rows[0]?.n ?? 0,

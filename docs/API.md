@@ -56,6 +56,7 @@
 | `data-level` | 四级数据分级与判定函数 |
 | `errors` | `AppError` 与错误码（下面第 4 节） |
 | `locale` | 后台语言、站点语言、语言协商 |
+| `subdomain-names` | Workspace (site subdomain) name rules shared by sign-up and site domains: reserved, brand and look-alike names |
 | `net-safety` | 出站地址与上传内容的安全判定：私网与保留地址（含 NAT64、映射与展开写法）、协议与保留主机名的静态检查、解析结果复核、按魔数核对上传声明类型与主动内容嗅探（I6-06） |
 | `pdf-normalizer` | 上传 PDF 沙箱全结构规范化适配器：解开对象流、间接长度与过滤器链（Flate、ASCII85、ASCIIHex、LZW、RunLength）及 TIFF / PNG 预测器后再做主动内容检查，损坏、加密或超出解压预算一律按不安全拒绝（FU-M-I6-PDF-NORMALIZE） |
 | `ports` | 模块之间的服务接口类型：请求上下文、审计、事件发件箱、读事实、余额闸、模型网关、工作流、常设授权、通知 |

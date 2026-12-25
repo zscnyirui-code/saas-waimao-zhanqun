@@ -29,7 +29,15 @@
     "settings": "设置",
     "help": "帮助与支持",
     "signOut": "退出登录",
-    "openFullMore": "查看完整分组页"
+    "openFullMore": "查看完整分组页",
+    "roles": {
+      "OWNER": "所有者",
+      "ADMIN": "管理员",
+      "EDITOR": "编辑",
+      "SALES": "销售",
+      "FINANCE": "财务",
+      "VIEWER": "只读成员"
+    }
   },
   "inquiries": {
     "title": "询盘",

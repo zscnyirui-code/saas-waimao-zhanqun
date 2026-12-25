@@ -133,9 +133,10 @@ function SignupWorkbenchInner({
     return () => clearTimeout(timer)
   }, [codeExpired, codeExpiresInSec])
 
-  const resolveSlugErrorMessage = (reason: 'empty' | 'reserved' | 'double_hyphen' | 'invalid_format'): string => {
+  const resolveSlugErrorMessage = (reason: 'empty' | 'reserved' | 'brand' | 'double_hyphen' | 'invalid_format'): string => {
     if (reason === 'empty') return copy.workspaceStep.slugEmptyError
     if (reason === 'reserved') return copy.workspaceStep.slugReservedError
+    if (reason === 'brand') return copy.workspaceStep.slugBrandError
     if (reason === 'double_hyphen') return copy.workspaceStep.slugDoubleHyphenError
     return copy.workspaceStep.slugFormatError
   }
@@ -358,6 +359,10 @@ function SignupWorkbenchInner({
         codeRef.current?.focus()
         return
       }
+      if (outcome.kind === 'already_member') {
+        setViewState('already_member')
+        return
+      }
       if (outcome.kind === 'slug_conflict') {
         setSlugError(copy.workspaceStep.slugConflictError)
         slugRef.current?.focus()
@@ -537,6 +542,24 @@ function SignupWorkbenchInner({
               <Link href="/">{copy.completed.backHomeButton}</Link>
             </Button>
           </div>
+        </section>
+      ) : null}
+
+      {viewState === 'already_member' ? (
+        <section
+          role="alert"
+          data-signup-state="already_member"
+          className="space-y-5 rounded-[var(--radius-card)] border border-warn/30 bg-surface p-6 shadow-[var(--shadow-card)]"
+        >
+          <div className="space-y-1.5">
+            <h2 className="type-h2 text-ink">{copy.alreadyMember.title}</h2>
+            <p className="text-sm leading-5 text-ink-muted [overflow-wrap:anywhere]">
+              {copy.alreadyMember.body.replace('{email}', email.trim().toLowerCase())}
+            </p>
+          </div>
+          <Button asChild variant="default" className="ui-press-primary min-h-11 w-full">
+            <Link href="/login">{copy.alreadyMember.signInButton}</Link>
+          </Button>
         </section>
       ) : null}
 

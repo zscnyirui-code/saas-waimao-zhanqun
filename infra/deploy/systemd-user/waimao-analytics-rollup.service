@@ -1,0 +1,10 @@
+[Unit]
+Description=waimao: roll completed days into analytics_daily
+ConditionPathExists=@ROOT@/.data/secrets.json
+
+[Service]
+Type=oneshot
+WorkingDirectory=@ROOT@
+Environment=LC_ALL=C.UTF-8 TZ=UTC APP_PROFILE=local
+ExecStart=/usr/bin/env node infra/deploy/rollup-analytics-daily.mjs
+TimeoutStartSec=600

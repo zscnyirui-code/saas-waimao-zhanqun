@@ -13,7 +13,7 @@
     "sanitizedBody": "地址栏中的交接参数格式不合法，系统已自动剔除异常内容；您仍可继续填写邮箱完成开户验证。"
   },
   "sessionNotice": {
-    "body": "检测到当前浏览器已有登录会话，创建新工作区将为您开通独立租户与所有者身份。",
+    "body": "当前浏览器已登录。如需开通新工作区，请使用尚未加入任何工作区的邮箱注册。",
     "backToWorkspaceButton": "返回当前工作台"
   },
   "emailStep": {
@@ -54,6 +54,7 @@
     "slugPreviewLabel": "站点预览子域：",
     "slugEmptyError": "请填写工作区专属子域标识。",
     "slugReservedError": "该标识属于平台系统保留词（如 admin、api、www、ops 等），请更换其他子域标识。",
+    "slugBrandError": "该标识与知名品牌相同或形近（含用相似字符的写法），请更换其他子域标识。",
     "slugDoubleHyphenError": "子域标识不允许包含连续双连字符（--），请改用单个连字符连接。",
     "slugFormatError": "子域标识须为 3 至 32 位小写字母、数字或连字符，且必须以小写字母或数字开头和结尾。",
     "slugConflictError": "该工作区子域标识已被占用，请更换一个尚未注册的专属标识。"
@@ -109,6 +110,11 @@
     "workspaceRefLabel": "工作区参考号",
     "continueButton": "进入开通向导",
     "backHomeButton": "进入商户工作台首页"
+  },
+  "alreadyMember": {
+    "title": "您已有工作区",
+    "body": "{email} 已属于某个工作区，本次没有创建新工作区。请用该邮箱登录进入。",
+    "signInButton": "去登录"
   },
   "riskRejected": {
     "badge": "需转入人工合规复核",
