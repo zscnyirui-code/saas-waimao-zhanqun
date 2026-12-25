@@ -801,6 +801,13 @@ export function PaymentRefundPayoutWorkbench({
                   </div>
 
                   <div className="flex shrink-0 flex-wrap items-center gap-2">
+                    {item.settlementMethod === 'BANK_TRANSFER' && item.refundableMinor > 0n ? (
+                      <Button asChild variant="outline" className="min-h-11">
+                        <Link href={`/quotes/payments/${item.rawId}`} data-action="record-bank-return">
+                          {copy.payments.recordBankReturn}
+                        </Link>
+                      </Button>
+                    ) : null}
                     <Button
                       type="button"
                       variant={canOnlineRefund ? 'default' : 'outline'}
