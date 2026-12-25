@@ -14,6 +14,7 @@ import { isValidUuid } from '@/server/api-http'
 import { contactPrivacyAccess } from '@/server/contact-privacy'
 import { buildMerchantBuyerQuoteLinks, hasPublishedQuoteLocale } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
+import { refuseArchivedProducts } from './quote-archived-products'
 import { quoteLinePriceSource, storedLinePriceSources } from './quote-price-link'
 
 export interface MerchantIssuedQuoteSummaryView extends MerchantQuoteSummaryView {
@@ -377,6 +378,11 @@ export async function createMerchantQuoteDraft(
       throw new AppError('not_found', 'linked contact not found')
     }
 
+    await refuseArchivedProducts(
+      tx,
+      input.lines.map((line) => (line.kind === 'SHIPPING' ? null : line.productId)),
+    )
+
     const qRes = await tx.query<{ id: string }>(
       `INSERT INTO quote (
          tenant_id, kind, locale, currency, inquiry_id, incoterm, incoterm_place,
@@ -474,6 +480,11 @@ export async function updateMerchantQuoteDraft(
     }
 
     if (input.lines) {
+      await refuseArchivedProducts(
+        tx,
+        input.lines.map((line) => (line.kind === 'SHIPPING' ? null : line.productId)),
+        quoteId,
+      )
       // 重存时保留没改过价的行原来的价格出处
       const kept = await storedLinePriceSources(tx, quoteId)
       await tx.query(`DELETE FROM quote_line WHERE tenant_id = app_tenant_id() AND quote_id = $1::uuid`, [quoteId])
