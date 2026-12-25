@@ -28,23 +28,23 @@
   },
   "templates": {
     "lighting": {
-      "sampleCode": "DL-12 · 68-field optical & electrical schema",
+      "sampleCode": "DL-12 · 24-field optical & electrical schema",
       "industryCategory": "Lighting · Project Fixtures & Commercial Luminaires",
       "disclaimerBadge": "Sample template · Not real customer endorsements",
       "title": "Architectural Lighting Buyer Storefront Template (DL-12)",
-      "summary": "A technical procurement layout built for European and Middle Eastern project lighting buyers, connecting IES/LDT photometrics, efficacy/CCT matrices, verified certificate provenance, and structured project RFQs on one static page.",
+      "summary": "A technical procurement layout built for European and Middle Eastern project lighting buyers, connecting photometric specifications, efficacy/CCT matrices, verified certificate provenance, and structured project RFQs on one static page.",
       "layoutSections": [
         {
           "id": "lighting-hero-filter",
           "badge": "Section 01",
-          "title": "Application Hero & Photometric Filter Strip",
-          "detail": "Organizes fixtures across architectural downlights, linear office luminaires, and outdoor floodlights so buyers filter models by wattage, efficacy (lm/W), CCT, and IP/IK protection ratings."
+          "title": "Application Hero & Category Overview",
+          "detail": "Organizes fixtures into architectural downlights, linear office luminaires and outdoor floodlights, with wattage, efficacy (lm/W), CCT and IP/IK ratings listed in each product's specification table."
         },
         {
           "id": "lighting-spec-ledger",
           "badge": "Section 02",
-          "title": "68-Field Optical & Electrical Traceability Matrix",
-          "detail": "Presents lumen output, CRI color rendering, UGR glare ratings, and driver dimming protocols (0-10V / DALI-2), linking every row back to its confirmed catalog page or IES/LDT source file."
+          "title": "24-Field Optical & Electrical Traceability Matrix",
+          "detail": "Presents lumen output, CRI color rendering, UGR glare ratings, and driver dimming protocols (0-10V / DALI-2), linking every row back to its confirmed catalog page or source spreadsheet."
         },
         {
           "id": "lighting-cert-guard",
@@ -55,8 +55,8 @@
         {
           "id": "lighting-project-rfq",
           "badge": "Section 04",
-          "title": "Structured Project RFQ Intake Form",
-          "detail": "Guides project contractors to submit lighting area, mounting height, target lux, dimming protocol, and destination market upfront, cutting repetitive follow-up emails."
+          "title": "Project Inquiry Form",
+          "detail": "Buyers send name, email and message, with optional company, country, quantity and attachment fields; they describe lighting area, mounting height, dimming needs and destination market in the message."
         }
       ],
       "multilingualRtl": {
@@ -79,8 +79,8 @@
         },
         {
           "id": "lighting-preview-provenance",
-          "title": "Source Document Provenance Drawer",
-          "detail": "Lets buyers inspect which merchant-confirmed spec sheet or photometric test summary backs each optical parameter directly on the SKU page."
+          "title": "Source Record Behind Each Value",
+          "detail": "Published values trace to the spec sheet or test report recorded in your Fact Ledger. That record stays in your workspace and is not shown to buyers."
         },
         {
           "id": "lighting-preview-sticky-rfq",
@@ -99,14 +99,14 @@
         {
           "id": "appliances-category-tree",
           "badge": "Section 01",
-          "title": "Three-Tier Category Tree & Regional Voltage Filter",
-          "detail": "Covers kitchen prep, beverage brewing, and home environment appliances with instant buyer filtering by 110-120V / 220-240V rated voltage and regional plug types."
+          "title": "Three-Tier Category Tree & Voltage Specifications",
+          "detail": "Covers kitchen prep, beverage brewing and home environment appliances, with 110-120V / 220-240V rated voltage and regional plug types listed in the specification tables."
         },
         {
           "id": "appliances-plug-carton-matrix",
           "badge": "Section 02",
           "title": "UK / EU / US Plug & Master Carton Loading Table",
-          "detail": "Aligns rated wattage, gift-box dimensions, master carton gross/net weight, and 20GP / 40GP / 40HQ container loading counts strictly traced to confirmed packing sheets."
+          "detail": "Aligns rated wattage, gift-box dimensions, master carton gross/net weight and your 20GP / 40HQ container loading counts, traced to confirmed packing sheets."
         },
         {
           "id": "appliances-compliance-guard",
@@ -117,8 +117,8 @@
         {
           "id": "appliances-bulk-rfq",
           "badge": "Section 04",
-          "title": "Multi-SKU Container Inquiry Cart & OEM Brief Entry",
-          "detail": "Allows wholesale buyers to bundle multiple SKUs into a single RFQ specifying target plug standards, private-label packaging notes, container size, and destination port."
+          "title": "Bulk Inquiry & OEM Brief Entry",
+          "detail": "Wholesale buyers send one inquiry and describe the models, plug standards, private-label packaging, container size and destination port in the message."
         }
       ],
       "multilingualRtl": {
@@ -136,13 +136,13 @@
       "livePreviewFeatures": [
         {
           "id": "appliances-preview-plug-badges",
-          "title": "At-a-Glance Regional Voltage & Plug Readiness Chips",
-          "detail": "Surfaces verified EU, UK, US, or AU plug availability on both catalog cards and SKU headers to prevent mismatched regional orders."
+          "title": "Voltage & Plug in the Specification Table",
+          "detail": "Confirmed voltage and plug options are listed on each product page, to help avoid mismatched regional orders."
         },
         {
           "id": "appliances-preview-container-calc",
-          "title": "Master Carton & Container Loading Reference Panel",
-          "detail": "Presents standard 20GP and 40HQ loading figures derived from confirmed master carton dimensions to speed up bulk order planning."
+          "title": "Carton & Container Loading Reference",
+          "detail": "Shows carton dimensions and the 20GP and 40HQ loading figures you entered; the platform does not calculate them."
         },
         {
           "id": "appliances-preview-compliance",
