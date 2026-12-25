@@ -73,6 +73,31 @@ describe('public help articles', () => {
     expect(page).not.toContain('<script>')
   })
 
+  it('searches the built-in guides and the full text of published ones, and says so when nothing matches', async () => {
+    const articles = [{ slug: 'customs', title: 'Export papers', body: `${'intro '.repeat(60)}certificate of origin` }]
+    const render = (query: string) =>
+      renderToStaticMarkup(
+        h(WwwHelpPage, {
+          locale: 'en',
+          adminUrl: 'http://admin.invalid',
+          skipToContentLabel: 'skip',
+          languageSwitcher: null,
+          articles,
+          query,
+        }),
+      )
+    const hit = render('  Certificate ORIGIN ')
+    expect(hit).toContain('href="/help/customs"')
+    expect(hit).not.toContain('href="/help/domain-email"')
+    expect(render('CNAME')).toContain('href="/help/domain-email"')
+    expect(render('CNAME')).not.toContain('href="/help/customs"')
+    const none = render('<zzz>')
+    expect(none).toContain('role="status"')
+    expect(none).toContain('&lt;zzz&gt;')
+    expect(none).not.toMatch(/href="\/help\/(customs|domain-email|social-push)"/)
+    expect(render('')).not.toContain('role="status"')
+  })
+
   it('answers 404 before the page unless the slug is published, and again as soon as it is withdrawn', async () => {
     vi.stubEnv('DATABASE_URL', 'postgres://configured.invalid/x')
     const rewritten = async (slug: string) =>
