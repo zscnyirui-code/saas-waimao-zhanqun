@@ -133,6 +133,7 @@ export function buildDemoSiteSpec(): SiteSpec {
     defaultLocale: 'en',
     locales: ['en', 'zh-CN'],
     header: {
+      name: { en: 'Northlight Lighting', 'zh-CN': '诺光照明' },
       logo: null,
       nav: [
         { label: { en: 'Home', 'zh-CN': '首页' }, link: { kind: 'page', pageId: PAGE_IDS.HOME } },
