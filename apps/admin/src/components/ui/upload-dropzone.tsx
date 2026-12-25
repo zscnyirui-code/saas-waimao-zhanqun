@@ -91,7 +91,7 @@ export function UploadDropzone({
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
       className={cn(
-        'ui-interactive relative flex min-h-[118px] w-full cursor-pointer flex-col items-center justify-center gap-1.5 rounded-[var(--radius-card)] border border-dashed px-6 py-5 text-center',
+        'ui-interactive relative flex min-h-[118px] w-full cursor-pointer flex-col items-center justify-center gap-1.5 rounded-[var(--radius-card)] border border-dashed px-6 py-5 text-center has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand',
         CONTAINER_CLASS[effectiveState],
         disabled && 'pointer-events-none opacity-45',
         className,

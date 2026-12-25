@@ -2,7 +2,8 @@
 
 import type { EnabledAdminLocale } from '@platform/i18n'
 import Image from 'next/image'
-import { type ChangeEvent, type DragEvent, type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { type ChangeEvent, type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useDropzone } from 'react-dropzone'
 import { Icon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { SkeletonCard } from '@/components/ui/skeleton'
@@ -33,6 +34,13 @@ import {
 } from './asset-direct-upload-model'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
+
+const DIRECT_UPLOAD_ACCEPT = {
+  'image/jpeg': ['.jpg', '.jpeg'],
+  'image/png': ['.png'],
+  'image/webp': ['.webp'],
+  'application/pdf': ['.pdf'],
+}
 
 export interface AssetDirectUploadWorkbenchProps {
   readonly locale: EnabledAdminLocale
@@ -152,7 +160,6 @@ export function AssetDirectUploadWorkbench({
   // 上传选项与队列状态
   const [selectedGroup, setSelectedGroup] = useState<DirectAssetGroup>('product')
   const [selectedOrigin, setSelectedOrigin] = useState<DirectAssetOriginKind>('uploaded')
-  const [dragActive, setDragActive] = useState(false)
   const [queue, setQueue] = useState<readonly DirectUploadQueueItem[]>([])
   const [uploadServiceUnconnected, setUploadServiceUnconnected] = useState(false)
 
@@ -448,13 +455,20 @@ export function AssetDirectUploadWorkbench({
     void enqueueAndUploadFiles(selected)
   }
 
-  const handleDrop = (event: DragEvent<HTMLLabelElement>) => {
-    event.preventDefault()
-    setDragActive(false)
-    if (!access.canUploadAssets) return
-    const dropped = Array.from(event.dataTransfer?.files ?? [])
-    void enqueueAndUploadFiles(dropped)
-  }
+  // 拖放与粘贴交给 react-dropzone；拖入时按类型预告拒收，落下的文件仍全部走下面的客户端预检和既有拒收说明。
+  const {
+    getRootProps,
+    isDragActive: dragActive,
+    isDragReject: dragRejected,
+  } = useDropzone({
+    accept: DIRECT_UPLOAD_ACCEPT,
+    noClick: true,
+    noKeyboard: true,
+    disabled: !access.canUploadAssets,
+    onDrop: (accepted, rejected) => {
+      void enqueueAndUploadFiles([...accepted, ...rejected.map((entry) => entry.file)])
+    },
+  })
 
   const handleBindAssetToSlot = (asset: NormalizedDirectCatalogAsset) => {
     if (!access.canBindSlots) return
@@ -605,16 +619,12 @@ export function AssetDirectUploadWorkbench({
               </div>
 
               <label
+                {...getRootProps()}
                 htmlFor={fileInputId}
-                onDragOver={(event) => {
-                  event.preventDefault()
-                  setDragActive(true)
-                }}
-                onDragLeave={() => setDragActive(false)}
-                onDrop={handleDrop}
+                data-drag-state={dragRejected ? 'reject' : dragActive ? 'accept' : 'idle'}
                 className={cn(
                   'flex min-h-11 cursor-pointer flex-col items-center justify-center gap-3 rounded-[var(--radius-card)] border border-dashed p-6 text-center motion-reduce:transition-none',
-                  dragActive ? 'border-brand bg-brand-soft' : 'border-line-strong bg-canvas',
+                  dragRejected ? 'border-danger bg-danger-soft' : dragActive ? 'border-brand bg-brand-soft' : 'border-line-strong bg-canvas',
                 )}
               >
                 <span className="sr-only">{copy.uploader.fileInputLabel}</span>
@@ -643,7 +653,7 @@ export function AssetDirectUploadWorkbench({
                 </Button>
 
                 <span className="text-sm font-medium text-ink [overflow-wrap:anywhere]">
-                  {dragActive ? copy.uploader.dropzoneActive : copy.uploader.dropzoneIdle}
+                  {dragRejected ? copy.uploader.dropzoneRejected : dragActive ? copy.uploader.dropzoneActive : copy.uploader.dropzoneIdle}
                 </span>
                 <span id={fileHintId} className="text-xs text-ink-muted [overflow-wrap:anywhere]">
                   {formatTemplate(copy.uploader.fileInputHint, { maxSize: maxFormatted })}
