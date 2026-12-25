@@ -1,5 +1,6 @@
 // 运营台 /kyb、/metering、/model-gateway、/compliance、/knowledge、/observability、/feature-flags 的真库数字与台账。
 // 库里没有来源的指标（供应商账单偏差、限流次数、WAL 保留窗口）不在这里编造。
+import { toShortKybRef } from '../app/kyb/kyb-review-model'
 import type { getOpsDb } from './db'
 
 export interface OpsDrillFigure {
@@ -196,7 +197,8 @@ export async function readOpsSectionFigures(
         const sancLabel = r.sanction_status ?? 'NOT_RUN'
         return {
           id: `kyb:${r.id}`,
-          ticketCode: shortHex(r.id, 'KYB'),
+          // 与案件页同一套短号，员工才能按短号检索到同一张单。
+          ticketCode: toShortKybRef(r.id),
           tenantId: r.tenant_id,
           tenantSlug: r.tenant_slug,
           entityName: r.entity_name,
