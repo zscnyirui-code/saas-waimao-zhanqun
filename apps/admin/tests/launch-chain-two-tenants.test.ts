@@ -36,11 +36,10 @@ import {
   enrollOpsStaffTotpFactorInDb,
   generateOpsStaffTotpProvisioningBundle,
 } from '../../../packages/db-repositories/src/ops-staff-auth-factor-repo.ts'
-import { POST as confirmTopupRoute } from '../../ops/src/app/api/ops/wallet-metering/topups/[topupRef]/confirm/route.ts'
-import { signInOpsStaffAction } from '../../ops/src/app/login/actions.ts'
-import { startStorefrontServer } from '../../storefront-worker/src/server-runtime.ts'
 
 const API = path.resolve(import.meta.dirname, '../src/app/api')
+// other apps are loaded by path: their `@/` aliases are their own, and the admin type check does not cover them
+const appFile = (relative: string) => new URL(`../../${relative}`, import.meta.url).pathname
 const ORIGIN = 'http://localhost'
 const ROOT = 'residential-agent.com'
 const COMPANY = 'Ningbo Harbor Lighting Co., Ltd.'
@@ -50,7 +49,7 @@ type Json = Record<string, any>
 describe('launch chain for two tenants', () => {
   let t: TestDb
   let storage = ''
-  let store: Awaited<ReturnType<typeof startStorefrontServer>>
+  let store: { port: number; close: () => Promise<void> }
 
   const rows = <T = Json>(sql: string, params: unknown[] = []) =>
     t.admin.transaction(async (tx) => {
@@ -90,6 +89,8 @@ describe('launch chain for two tenants', () => {
           port: store.port,
           method,
           path: target,
+          // one connection per request: the server drops an idle one while the test is busy elsewhere
+          agent: false,
           headers: {
             host,
             origin: `https://${host}`,
@@ -180,6 +181,7 @@ describe('launch chain for two tenants', () => {
        SELECT d, 'v2.0', now() - interval '1 day' FROM unnest(ARRAY['TERMS','PRIVACY','AUP','DPA']) d ON CONFLICT DO NOTHING RETURNING 1 AS ok`,
     )
     // no PLATFORM_SITE_ROOT_DOMAIN here: infra/deploy/run-storefront.mjs does not pass it to the storefront
+    const { startStorefrontServer } = await import(/* @vite-ignore */ appFile('storefront-worker/src/server-runtime.ts'))
     store = await startStorefrontServer({
       port: 0,
       staticRootDir: storage,
@@ -243,7 +245,7 @@ describe('launch chain for two tenants', () => {
     expect(home.text).toContain('/_api/inquiry')
     expect((await buyer(b.host, 'GET', '/')).status, 'B has not published yet').not.toBe(200)
     await bSeesNothing('A published')
-    await bRefused('GET', 'releases/[releaseId]', { releaseId })
+    await bRefused('GET', 'releases/[releaseId]/qa-report', { releaseId })
     await onboardAndPublish(b, 'zh-CN')
     const bHome = await buyer(b.host, 'GET', '/')
     expect(bHome.status).toBe(200)
@@ -261,8 +263,8 @@ describe('launch chain for two tenants', () => {
       landingPath: '/contact',
       requestedQuantity: 500,
     }
-    const unchecked = await buyer(a.host, 'POST', '/_api/inquiry', { ...inquiry, turnstileToken: 'not-a-solved-check' })
-    expect(unchecked.status).toBeGreaterThanOrEqual(400)
+    const unchecked = await buyer(a.host, 'POST', '/_api/inquiry', { ...inquiry, turnstileToken: 'fail-bot-token' })
+    expect(unchecked.status, 'a failed human check').toBe(403)
     expect(await rows('SELECT 1 FROM inquiry')).toHaveLength(0)
     expect((await buyer(a.host, 'POST', '/_api/inquiry', inquiry)).status).toBe(202)
     expect((await buyer(a.host, 'POST', '/_api/inquiry', inquiry)).status).toBe(202)
@@ -311,7 +313,13 @@ describe('launch chain for two tenants', () => {
     await ok(a, 'PUT', 'company/profile', {}, { companyName: COMPANY, registeredAddress: '1 Port Road, Ningbo', employeeCount: 20, foundedYear: 2010 })
     secrets.push(COMPANY)
     await ok(a, 'POST', 'merchant/inquiries/[inquiryId]/assign', { inquiryId }, {})
-    const draft = await ok(a, 'POST', 'merchant/inquiries/[inquiryId]/quote-drafts', { inquiryId }, { currency: 'EUR', idempotencyKey: `ui-inq-quote-${inquiryId}` })
+    const draft = await ok(
+      a,
+      'POST',
+      'merchant/inquiries/[inquiryId]/quote-drafts',
+      { inquiryId },
+      { currency: 'EUR', idempotencyKey: `ui-inq-quote-${inquiryId}` },
+    )
     const quoteId = String(draft.id)
     secrets.push(quoteId)
     await ok(
@@ -392,6 +400,8 @@ describe('launch chain for two tenants', () => {
     await rows(`INSERT INTO staff_account (user_id, role) VALUES ($1, 'PLATFORM_ADMIN') RETURNING 1 AS ok`, [staff!.id])
     const factor = generateOpsStaffTotpProvisioningBundle('ops@launch.test')
     await enrollOpsStaffTotpFactorInDb(createEntryDb(t.appDriver, 'ops'), { staffId: String(staff!.id), base32Key: factor.base32Key })
+    const { signInOpsStaffAction } = await import(/* @vite-ignore */ appFile('ops/src/app/login/actions.ts'))
+    const { POST: confirmTopupRoute } = await import(/* @vite-ignore */ appFile('ops/src/app/api/ops/wallet-metering/topups/[topupRef]/confirm/route.ts'))
     const staffJar = new Map<string, string>()
     ctx.jar = staffJar
     const login = new FormData()
@@ -417,7 +427,7 @@ describe('launch chain for two tenants', () => {
     expect((await confirm(staffJar, a.tenantId)).json).toMatchObject({ status: 'CREDITED', deduplicated: false })
     expect((await confirm(staffJar, a.tenantId)).json).toMatchObject({ status: 'CREDITED', deduplicated: true })
     expect((await ok(a, 'GET', 'wallet/summary')).availableMinor).toBe('50000')
-    expect((await ok(b, 'GET', 'wallet/summary')).availableMinor).toBe('0')
+    expect(await ok(b, 'GET', 'wallet/summary'), 'B has no wallet').toMatchObject({ walletOpened: false })
     await bSeesNothing('top-up credited')
     expect((await buyer(b.host, 'GET', `/_api/quote/${token}`)).status).toBe(404)
   }, 240_000)
