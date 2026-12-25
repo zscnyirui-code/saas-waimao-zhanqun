@@ -27,11 +27,13 @@ export function MoreGroupedCards({
   current,
   signOutAction,
   onNavigate,
+  identity,
 }: {
   locale: string
   current: string
   signOutAction?: () => void | Promise<void>
   onNavigate?: () => void
+  identity?: { readonly name: string; readonly role: string; readonly workspace: string } | null
 }) {
   const copy = (locale === 'en' ? en : zhCN).m06
   const [shareSheetOpen, setShareSheetOpen] = useState(false)
@@ -80,13 +82,15 @@ export function MoreGroupedCards({
           aria-hidden="true"
           className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-soft text-sm font-semibold text-brand"
         >
-          {locale === 'en' ? 'M' : '商'}
+          {identity ? identity.name.slice(0, 1).toUpperCase() : locale === 'en' ? 'M' : '商'}
         </span>
         <div className="min-w-0">
           <p className="truncate text-sm font-medium text-ink">
-            {copy.identityName} · {copy.identityRole}
+            {identity
+              ? `${identity.name} · ${copy.roles[identity.role as keyof typeof copy.roles] ?? identity.role}`
+              : `${copy.identityName} · ${copy.identityRole}`}
           </p>
-          <p className="mt-0.5 truncate text-xs text-ink-muted">{copy.identityOrg}</p>
+          <p className="mt-0.5 truncate text-xs text-ink-muted">{identity?.workspace || copy.identityOrg}</p>
         </div>
       </section>
 

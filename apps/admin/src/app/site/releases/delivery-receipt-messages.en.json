@@ -92,6 +92,7 @@
     "truncatedNotice": "Showing the first 50 QA findings with all blocking items prioritized first."
   },
   "mobileArchive": {
+    "forbiddenBody": "Your role cannot view release history. Ask the workspace owner for access.",
     "pageTitle": "Release Check & QA Archive",
     "heading": "Mobile Release Check & QA Archive",
     "subtitle": "Check your active live release, smoke verification state, and historical read-only QA reports.",
