@@ -277,8 +277,8 @@ export async function updateMerchantProductBasic(
         )
         if (!assetCheck.rows.length) throw new AppError('invalid_input', 'main asset must be an uploaded image')
         await tx.query(
-          `INSERT INTO product_asset (product_id, asset_id, role, variant_id, confirmed_by, confirmed_at)
-           VALUES ($1::uuid, $2::uuid, 'MAIN', NULL, app_user_id(), now())`,
+          `INSERT INTO product_asset (tenant_id, product_id, asset_id, role, variant_id, confirmed_by, confirmed_at)
+           VALUES (app_tenant_id(), $1::uuid, $2::uuid, 'MAIN', NULL, app_user_id(), now())`,
           [productId, input.mainAssetId],
         )
       }
