@@ -10,12 +10,10 @@ import {
   formatTemplate,
   type ImportPreviewMessages,
   type ImportResultRow,
+  isNotImported,
   type MappedContactFields,
   type RowFieldErrorCode,
 } from './import-preview-model'
-
-// A note is not stored, so no table shows or edits one.
-const CONTACT_FIELDS = EDITABLE_CONTACT_FIELDS.filter((field) => field !== 'sourceNote')
 
 function StatusPill({
   status,
@@ -98,6 +96,10 @@ export interface PreviewStructuredTableProps {
   readonly onSubmitImport: () => void
 }
 
+function NotImported({ copy, field, value }: { copy: ImportPreviewMessages; field: ActiveTargetField; value: string }) {
+  return isNotImported(field, value) ? <span className="block type-caption text-warn">{copy.preview.notImported}</span> : null
+}
+
 export function PreviewStructuredTable({
   copy,
   previewRows,
@@ -133,6 +135,9 @@ export function PreviewStructuredTable({
             {copy.preview.sectionTitle}
           </h2>
           <p className="type-body text-ink-muted [overflow-wrap:anywhere]">{copy.preview.sectionSubtitle}</p>
+          <p data-slot="storage-note" className="type-caption text-ink-muted [overflow-wrap:anywhere]">
+            {copy.preview.storageNote}
+          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -205,6 +210,9 @@ export function PreviewStructuredTable({
               <th scope="col" className="px-3 py-3 type-caption font-semibold text-ink-muted">
                 {copy.preview.columns.phone}
               </th>
+              <th scope="col" className="px-3 py-3 type-caption font-semibold text-ink-muted">
+                {copy.preview.columns.sourceNote}
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
@@ -230,8 +238,18 @@ export function PreviewStructuredTable({
                   <td className="px-3 py-3 align-top type-body text-ink [overflow-wrap:anywhere]">{row.fields.email || copy.preview.emptyCell}</td>
                   <td className="px-3 py-3 align-top type-body text-ink [overflow-wrap:anywhere]">{row.fields.name || copy.preview.emptyCell}</td>
                   <td className="px-3 py-3 align-top type-body text-ink-muted [overflow-wrap:anywhere]">{row.fields.company || copy.preview.emptyCell}</td>
-                  <td className="px-3 py-3 align-top type-body text-ink-muted [overflow-wrap:anywhere]">{row.fields.country || copy.preview.emptyCell}</td>
-                  <td className="px-3 py-3 align-top type-body text-ink-muted [overflow-wrap:anywhere]">{row.fields.phone || copy.preview.emptyCell}</td>
+                  <td className="px-3 py-3 align-top type-body text-ink-muted [overflow-wrap:anywhere]">
+                    {row.fields.country || copy.preview.emptyCell}
+                    <NotImported copy={copy} field="country" value={row.fields.country} />
+                  </td>
+                  <td className="px-3 py-3 align-top type-body text-ink-muted [overflow-wrap:anywhere]">
+                    {row.fields.phone || copy.preview.emptyCell}
+                    <NotImported copy={copy} field="phone" value={row.fields.phone} />
+                  </td>
+                  <td className="px-3 py-3 align-top type-body text-ink-muted [overflow-wrap:anywhere]">
+                    {row.fields.sourceNote || copy.preview.emptyCell}
+                    <NotImported copy={copy} field="sourceNote" value={row.fields.sourceNote} />
+                  </td>
                 </tr>
               )
             })}
@@ -259,10 +277,13 @@ export function PreviewStructuredTable({
               </div>
               {issue ? <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{issue}</p> : null}
               <dl className="grid grid-cols-1 gap-2 border-t border-line pt-2.5">
-                {CONTACT_FIELDS.map((field) => (
+                {EDITABLE_CONTACT_FIELDS.map((field) => (
                   <div key={field} className="min-w-0">
                     <dt className="type-caption font-medium text-ink-muted">{copy.preview.columns[field]}</dt>
-                    <dd className="type-body text-ink [overflow-wrap:anywhere]">{row.fields[field] || copy.preview.emptyCell}</dd>
+                    <dd className="type-body text-ink [overflow-wrap:anywhere]">
+                      {row.fields[field] || copy.preview.emptyCell}
+                      <NotImported copy={copy} field={field} value={row.fields[field]} />
+                    </dd>
                   </div>
                 ))}
               </dl>
@@ -411,7 +432,7 @@ export function ImportResultsTable({
               <th scope="col" className="px-3 py-3 type-caption font-semibold text-ink-muted">
                 {copy.preview.columns.status}
               </th>
-              {CONTACT_FIELDS.map((field) => (
+              {EDITABLE_CONTACT_FIELDS.map((field) => (
                 <th key={field} scope="col" className="px-3 py-3 type-caption font-semibold text-ink-muted">
                   {copy.preview.columns[field]}
                 </th>
@@ -445,11 +466,12 @@ export function ImportResultsTable({
                     </div>
                   </td>
 
-                  {CONTACT_FIELDS.map((field) => {
+                  {EDITABLE_CONTACT_FIELDS.map((field) => {
                     if (!isFailed) {
                       return (
                         <td key={field} className="px-3 py-3 align-top type-body text-ink [overflow-wrap:anywhere]">
                           {row.fields[field] || copy.preview.emptyCell}
+                          <NotImported copy={copy} field={field} value={row.fields[field]} />
                         </td>
                       )
                     }
@@ -542,7 +564,7 @@ export function ImportResultsTable({
 
               {isFailed ? (
                 <div className="space-y-3 border-t border-line pt-3">
-                  {CONTACT_FIELDS.map((field) => {
+                  {EDITABLE_CONTACT_FIELDS.map((field) => {
                     const currentVal = draft?.[field] ?? row.fields[field]
                     const errCode = row.fieldErrors[field]
                     const inputId = `${cleanUid}-mob-r${row.rowNumber}-${field}`
@@ -592,10 +614,13 @@ export function ImportResultsTable({
                 </div>
               ) : (
                 <dl className="grid grid-cols-1 gap-2 border-t border-line pt-2.5">
-                  {CONTACT_FIELDS.map((field) => (
+                  {EDITABLE_CONTACT_FIELDS.map((field) => (
                     <div key={field} className="min-w-0">
                       <dt className="type-caption font-medium text-ink-muted">{copy.preview.columns[field]}</dt>
-                      <dd className="type-body text-ink [overflow-wrap:anywhere]">{row.fields[field] || copy.preview.emptyCell}</dd>
+                      <dd className="type-body text-ink [overflow-wrap:anywhere]">
+                        {row.fields[field] || copy.preview.emptyCell}
+                        <NotImported copy={copy} field={field} value={row.fields[field]} />
+                      </dd>
                     </div>
                   ))}
                 </dl>

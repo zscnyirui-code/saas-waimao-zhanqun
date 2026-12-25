@@ -1,13 +1,22 @@
 import { z } from 'zod'
-import { phoneCellToE164, toCountryCode } from '@/lib/contact-values'
 
 const emailAddress = z.email().max(320)
 const maxRows = 100
-const columns = ['email', 'name', 'company', 'country', 'phone']
 const safeText = (s: string) => !/[\p{Cc}\uD800-\uDFFF\u202a-\u202e\u2066-\u2069]/u.test(s)
 const input = z.strictObject({ csv: z.string(), dataSource: z.string() })
 
-/** Read at most one header plus 100 records. Quotes may double or delimit a field, never appear mid-field. */
+const optionalColumns = ['name', 'company', 'country', 'phone']
+
+/** A country as the contact record holds it (two letters), or null when the text cannot be stored. */
+export const storableCountry = (value: string) => (/^[A-Za-z]{2}$/.test(value.trim()) ? value.trim().toUpperCase() : null)
+
+/** A phone number in the stored +digits form, or null when the text has no country code or cannot be stored. */
+export function storablePhone(value: string) {
+  const compact = value.replace(/[ ()-]/g, '')
+  return /^\+[0-9]{6,15}$/.test(compact) ? compact : null
+}
+
+/** Read at most one header plus 100 records no wider than the header (or two columns). Quotes may double or delimit a field, never appear mid-field. */
 function records(content: string): string[][] | null {
   const csv = content.startsWith('\uFEFF') ? content.slice(1) : content
   const rows: string[][] = []
@@ -16,7 +25,7 @@ function records(content: string): string[][] | null {
     if (rows.length >= maxRows + 1) return null
     const fields: string[] = []
     for (;;) {
-      if (fields.length === columns.length) return null
+      if (fields.length === Math.max(2, Math.min(rows[0]?.length ?? 5, 5))) return null
       let field = ''
       if (csv[pos] === '"') {
         pos++
@@ -60,46 +69,39 @@ function readImport(value: unknown) {
   if (!header) return null
   const emailCol = header.indexOf('email')
   const nameCol = header.indexOf('name')
-  if (emailCol < 0 || (header.length > 1 && nameCol < 0)) return null
-  if (new Set(header).size !== header.length || header.some((column) => !columns.includes(column))) return null
+  // Besides email: name, then company, country and phone only alongside a name
+  const others = header.filter((_, i) => i !== emailCol)
+  if (emailCol < 0 || (others.length > 0 && nameCol < 0)) return null
+  if (new Set(others).size !== others.length || others.some((column) => !optionalColumns.includes(column))) return null
   return { dataSource, header, rows, emailCol, nameCol }
 }
 
 type ImportFile = NonNullable<ReturnType<typeof readImport>>
-
-interface Buyer {
-  email: string
-  name: string | null
-  company: string | null
-  country: string | null
-  phone: string | null
-}
+type Contact = { email: string; name: string | null; company: string | null; country: string | null; phone: string | null }
 
 /** One data row, either usable or refused with a field and a reason code. Never returns the refused cell. */
-function readRow({ header, emailCol, nameCol }: ImportFile, row: string[]): { field: string; reason: string } | Buyer {
+function readRow({ header, emailCol, nameCol }: ImportFile, row: string[]): { field: string; reason: string } | Contact {
   if (row.length !== header.length) return { field: 'row', reason: 'column_count' }
   const unsafe = row.findIndex((cell) => !safeText(cell))
   if (unsafe >= 0) return { field: header[unsafe] ?? 'row', reason: 'unsupported_characters' }
-  const cell = (column: string) => row[header.indexOf(column)]?.trim() || null
   const email = (row[emailCol] ?? '').trim().toLowerCase()
   const name = row[nameCol]?.trim() || null
   if (!emailAddress.safeParse(email).success) return { field: 'email', reason: 'invalid_email' }
   if (name !== null && Array.from(name).length > 200) return { field: 'name', reason: 'name_too_long' }
-  const company = cell('company')
+  const cell = (column: string) => row[header.indexOf(column)]?.trim() ?? ''
+  const company = cell('company') || null
   if (company !== null && Array.from(company).length > 200) return { field: 'company', reason: 'company_too_long' }
-  const countryCell = cell('country')
-  const country = countryCell && toCountryCode(countryCell)
-  if (countryCell && !country) return { field: 'country', reason: 'invalid_country' }
-  const phoneCell = cell('phone')
-  const phone = phoneCell && phoneCellToE164(phoneCell)
-  if (phoneCell && !phone) return { field: 'phone', reason: 'invalid_phone' }
+  const country = storableCountry(cell('country'))
+  if (cell('country') && !country) return { field: 'country', reason: 'invalid_country' }
+  const phone = storablePhone(cell('phone'))
+  if (cell('phone') && !phone) return { field: 'phone', reason: 'invalid_phone' }
   return { email, name, company, country, phone }
 }
 
 export function parseBuyerContactImport(value: unknown) {
   const file = readImport(value)
   if (!file) return null
-  const contacts = new Map<string, Buyer>()
+  const contacts = new Map<string, Contact>()
   const rowEmails: string[] = []
   for (const row of file.rows) {
     const read = readRow(file, row)

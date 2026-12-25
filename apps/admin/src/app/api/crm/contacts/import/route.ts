@@ -2,7 +2,6 @@
 import { publicUrl } from '@platform/access-gate'
 import { ERROR_CODES } from '@platform/core'
 import { buyerContactRowFailures, parseBuyerContactImport } from '@/server/buyer-contact-csv'
-import { findOrCreateCompany } from '@/server/card-ocr-save'
 import { canImportContacts, recordImportFailures } from '@/server/contact-import-failures'
 import { getDb } from '@/server/db'
 import { currentSession } from '@/server/session'
@@ -89,30 +88,31 @@ export async function POST(request: Request): Promise<Response> {
         return Response.json({ dryRun: true, imported, skipped: batch.total - imported, failed: 0, rows }, { headers })
       }
       // Commit never returns existing buyers. The tenant/email uniqueness constraint covers concurrent imports.
-      const inserted = await tx.query<{ id: string; email: string }>(
+      const inserted = await tx.query<{ email: string }>(
         `INSERT INTO contact(tenant_id,created_by,source,data_source,email,name,country,phone)
          SELECT $1::uuid,$2::uuid,'IMPORT',$3::text,c.email,c.name,c.country,c.phone
          FROM jsonb_to_recordset($4::jsonb) AS c(email text,name text,country text,phone text)
-         ORDER BY c.email ON CONFLICT (tenant_id,email) DO NOTHING RETURNING id,email`,
+         ORDER BY c.email ON CONFLICT (tenant_id,email) DO NOTHING RETURNING email`,
         [session.tenantId, session.userId, batch.dataSource, JSON.stringify(batch.contacts)],
       )
-      // Companies are linked after the insert, so a skipped buyer never creates or changes one.
-      const newIds = new Map(inserted.rows.map((row) => [row.email, row.id]))
-      for (const buyer of batch.contacts) {
-        const contactId = newIds.get(buyer.email)
-        if (!contactId || !buyer.company) continue
-        const companyId = await findOrCreateCompany(tx, {
-          tenantId: session.tenantId,
-          userId: session.userId,
-          name: buyer.company,
-          email: buyer.email,
-          website: null,
-          country: buyer.country,
-          source: 'IMPORT',
-          dataSource: batch.dataSource,
-          nameOnly: true,
-        })
-        await tx.query('UPDATE contact SET company_id=$3 WHERE tenant_id=$1 AND id=$2', [session.tenantId, contactId, companyId])
+      const fresh = new Set(inserted.rows.map((row) => row.email))
+      // Companies are created and linked only for contacts that were actually added, matched by name.
+      const named = batch.contacts.filter((contact) => contact.company && fresh.has(contact.email))
+      if (named.length) {
+        const rows = JSON.stringify(named)
+        await tx.query(
+          `INSERT INTO company(tenant_id,name,source,data_source,created_by)
+           SELECT DISTINCT ON (lower(c.company)) $1::uuid,c.company,'IMPORT',$3::text,$2::uuid
+           FROM jsonb_to_recordset($4::jsonb) AS c(company text)
+           WHERE NOT EXISTS (SELECT 1 FROM company k WHERE k.tenant_id=$1::uuid AND lower(k.name)=lower(c.company))`,
+          [session.tenantId, session.userId, batch.dataSource, rows],
+        )
+        await tx.query(
+          `UPDATE contact p SET company_id=(SELECT k.id FROM company k WHERE k.tenant_id=$1::uuid AND lower(k.name)=lower(c.company) ORDER BY k.created_at,k.id LIMIT 1)
+           FROM jsonb_to_recordset($2::jsonb) AS c(email text,company text)
+           WHERE p.tenant_id=$1::uuid AND p.email=c.email`,
+          [session.tenantId, rows],
+        )
       }
       const counts = { imported: inserted.rowCount, skipped: batch.total - inserted.rowCount }
       if (counts.imported > 0) {
@@ -123,15 +123,12 @@ export async function POST(request: Request): Promise<Response> {
         )
       }
       // Skipped rows: an email already in the workspace, or a later repeat within the file.
-      const fresh = new Set(inserted.rows.map((row) => row.email))
-      const skippedRows = batch.rowEmails.flatMap((email, i) => (fresh.delete(email) ? [] : [i + 1]))
       await recordImportFailures(
         tx,
         session,
-        skippedRows.map((rowNumber) => ({ rowNumber, field: 'email', reason: 'duplicate_email' })),
+        batch.rowEmails.flatMap((email, i) => (fresh.delete(email) ? [] : [{ rowNumber: i + 1, field: 'email', reason: 'duplicate_email' }])),
       )
-      // Which data rows were skipped, so the page marks the right ones; the body stays counts only.
-      return Response.json(counts, { headers: { ...headers, 'X-Import-Skipped-Rows': skippedRows.join(',') } })
+      return Response.json(counts, { headers })
     })
   } catch (err) {
     if (err instanceof Error && err.message === '该用户不是此租户的 ACTIVE 成员') return failure('forbidden')

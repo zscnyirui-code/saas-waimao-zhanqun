@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# 部署时以 deploy 用户运行（deploy.sh 调用）：把定时任务装成该用户的 systemd 单元，不需要 root，可重复运行。
+# 依赖 server-init.sh 已执行的 loginctl enable-linger（否则退出登录后定时器会停）。
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+DEST="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
+
+if [ "$(loginctl show-user "$(id -un)" -p Linger --value 2>/dev/null || true)" != yes ]; then
+  echo "错误：$(id -un) 没有开启 linger，定时任务装了也不会常驻；请所有者在 Actions 再运行一次 deploy-init" >&2
+  exit 1
+fi
+mkdir -p "$DEST"
+for unit in "$ROOT"/infra/deploy/systemd-user/waimao-*; do
+  sed "s|@ROOT@|$ROOT|g" "$unit" >"$DEST/$(basename "$unit")"
+done
+systemctl --user daemon-reload
+systemctl --user enable waimao-weekly-report.timer waimao-analytics-rollup.timer
+systemctl --user restart waimao-weekly-report.timer waimao-analytics-rollup.timer

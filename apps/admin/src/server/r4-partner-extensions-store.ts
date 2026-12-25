@@ -129,6 +129,8 @@ export interface R4BrandRecord {
 export interface R4PartnersAndExtensionsSnapshot {
   readonly partners: readonly R4PartnerRecord[]
   readonly partnersReadState: TenantDomainReadState
+  /** Agency grants are member management: only roles with member.manage may see or change them */
+  readonly canManagePartners: boolean
   readonly brands: readonly R4BrandRecord[]
   readonly brandsReadState: TenantDomainReadState
   readonly enabledMap: Readonly<Record<string, boolean>>
@@ -155,6 +157,7 @@ export async function loadR4PartnersAndExtensions(session: AdminSession): Promis
     return {
       partners: [],
       partnersReadState: 'query_failed',
+      canManagePartners: false,
       brands: [],
       brandsReadState: 'query_failed',
       enabledMap: {},
@@ -172,10 +175,13 @@ export async function loadR4PartnersAndExtensions(session: AdminSession): Promis
 
   let partners: R4PartnerRecord[] = []
   let partnersReadState: TenantDomainReadState = 'verified'
+  let canManagePartners = false
   try {
+    const can = await db.asTenant(ctx, (tx) => tx.query<{ ok: boolean }>(`SELECT app_member_can($1::uuid, 'member.manage') AS ok`, [session.tenantId]))
+    canManagePartners = Boolean(can.rows[0]?.ok)
     const res = await db.asTenant(ctx, (tx) =>
       tx.query<Record<string, unknown>>(
-        'SELECT id, agency_name, agency_contact_email, access_scope, white_label_domain, revenue_share_bps, status FROM partner_agency_link WHERE tenant_id = $1::uuid ORDER BY created_at DESC',
+        "SELECT id, agency_name, agency_contact_email, access_scope, white_label_domain, revenue_share_bps, status FROM partner_agency_link WHERE tenant_id = $1::uuid AND app_member_can($1::uuid, 'member.manage') ORDER BY created_at DESC",
         [session.tenantId],
       ),
     )
@@ -253,6 +259,7 @@ export async function loadR4PartnersAndExtensions(session: AdminSession): Promis
   return {
     partners,
     partnersReadState,
+    canManagePartners,
     brands,
     brandsReadState,
     enabledMap,

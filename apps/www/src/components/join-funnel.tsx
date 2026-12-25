@@ -2,6 +2,12 @@
 
 import { type FormEvent, useRef, useState } from 'react'
 import {
+  getInviteWireMessages,
+  INVITE_VERIFY_ENDPOINT,
+  type InviteVerifyOutcome,
+  normalizeInviteVerifyResponse,
+} from '@/app/join/invite-wire/invite-wire-model'
+import {
   buildSignupHandoffUrl,
   hasMarketingJoinHandoff,
   type MarketingBillingCycle,
@@ -11,7 +17,7 @@ import {
   type MarketingPlanId,
   resolveSafeAdminLoginUrl,
 } from './join-handoff'
-import { type JoinInput, type JoinValidationResult, validateJoinInput } from './join-validation'
+import { type JoinInput, type JoinValidationResult, normalizeJoinReferralCode, validateJoinInput } from './join-validation'
 import en from './messages/en.json'
 import zhCN from './messages/zh-CN.json'
 
@@ -60,7 +66,19 @@ export function JoinFunnel({
   const [result, setResult] = useState<JoinValidationResult | null>(null)
   const [handoffUrl, setHandoffUrl] = useState<string | null>(null)
 
+  // Answer of the server check for a typed code; anything but "valid" blocks the next step
+  const [codeProblem, setCodeProblem] = useState<InviteVerifyOutcome | null>(null)
+  const [checking, setChecking] = useState(false)
+  const checkSeq = useRef(0)
+
+  const dropPendingCheck = () => {
+    checkSeq.current += 1
+    setChecking(false)
+  }
+
   const editField = (field: keyof JoinInput, value: string) => {
+    dropPendingCheck()
+    if (field === 'inviteCode') setCodeProblem(null)
     setInput((current) => ({ ...current, [field]: value }))
     setHandoffUrl(null)
     // 通过只适用于上次提交的整组值；未改字段的错误仍然有效。
@@ -72,13 +90,45 @@ export function JoinFunnel({
   }
 
   const resetPrecheckOnPrefChange = () => {
+    dropPendingCheck()
     setHandoffUrl(null)
     setResult((current) => (current?.ok ? null : current))
   }
 
-  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
+  const checkCode = async (code: string): Promise<InviteVerifyOutcome> => {
+    try {
+      const response = await fetch(INVITE_VERIFY_ENDPOINT, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ inviteCode: normalizeJoinReferralCode(code) ?? code }),
+      })
+      return normalizeInviteVerifyResponse(response.status, await response.json().catch(() => null), response.headers.get('retry-after'))
+    } catch {
+      return { kind: 'transient_error', refCode: null }
+    }
+  }
+
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     const next = validateJoinInput(input)
+    setCodeProblem(null)
+    const code = input.inviteCode.trim()
+    // Referral codes and codes that arrived in a link are checked against stored records before the next step
+    if (next.ok && enableLiveSignup && code && (normalizeJoinReferralCode(code) !== null || code === initialReferralCode?.trim())) {
+      setHandoffUrl(null)
+      setResult(null)
+      setChecking(true)
+      checkSeq.current += 1
+      const seq = checkSeq.current
+      const outcome = await checkCode(code)
+      if (seq !== checkSeq.current) return
+      setChecking(false)
+      if (outcome.kind !== 'valid') {
+        setCodeProblem(outcome)
+        inviteRef.current?.focus()
+        return
+      }
+    }
     setResult(next)
     if (!next.ok) {
       setHandoffUrl(null)
@@ -88,7 +138,13 @@ export function JoinFunnel({
       return
     }
 
-    const sourceParams = attributionParams ?? (typeof window !== 'undefined' ? window.location.search : undefined)
+    let sourceParams: Readonly<Record<string, string>> | string | undefined =
+      attributionParams ?? (typeof window !== 'undefined' ? window.location.search : undefined)
+    // Signup reads ?ref= before ?referral=, so ?ref= must not override the field (typed, changed or cleared referral code)
+    if (enableLiveSignup && typeof sourceParams === 'object' && (normalizeJoinReferralCode(sourceParams.ref) || normalizeJoinReferralCode(input.inviteCode))) {
+      const { ref: _ref, ...rest } = sourceParams
+      sourceParams = rest
+    }
     setHandoffUrl(
       buildSignupHandoffUrl(adminUrl, {
         inviteCode: input.inviteCode,
@@ -103,7 +159,20 @@ export function JoinFunnel({
 
   const companyInvalid = result?.errors.company ?? false
   const emailInvalid = result?.errors.email ?? false
-  const inviteInvalid = result?.errors.inviteCode ?? false
+  const states = getInviteWireMessages(normalizedLocale).states
+  const stop = normalizedLocale === 'en' ? '. ' : '。'
+  const codeProblemText = !codeProblem
+    ? null
+    : codeProblem.kind === 'invalid'
+      ? `${states.invalidTitle}${stop}${states.invalidBody}`
+      : codeProblem.kind === 'used'
+        ? `${states.usedTitle}${stop}${states.usedBody}`
+        : codeProblem.kind === 'expired'
+          ? `${states.expiredTitle}${stop}${states.expiredBody}`
+          : codeProblem.kind === 'rate_limited'
+            ? `${states.rateLimitedTitle}${stop}${states.rateLimitedBody.replace('{seconds}', String(codeProblem.retryAfterSec))}`
+            : `${states.networkErrorTitle}${stop}${states.networkErrorBody}`
+  const inviteInvalid = (result?.errors.inviteCode ?? false) || codeProblem !== null
 
   const showHandoffSummary = Boolean(hasMarketingJoinHandoff(marketingHandoff) || selectedPlan || selectedBilling || selectedIndustry)
 
@@ -362,7 +431,12 @@ export function JoinFunnel({
             />
             {inviteInvalid ? (
               <p id="join-invite-error" role="alert" className="type-body mt-1.5 text-danger">
-                {copy.inviteError}
+                {codeProblemText ?? copy.inviteError}
+                {codeProblem?.kind === 'turnstile_failed' ? (
+                  <a href="/join/invite-wire" className="ui-interactive flex min-h-11 items-center underline">
+                    {getInviteWireMessages(normalizedLocale).form.submitButton}
+                  </a>
+                ) : null}
               </p>
             ) : null}
           </div>
@@ -403,6 +477,8 @@ export function JoinFunnel({
 
           <button
             type="submit"
+            disabled={checking}
+            aria-busy={checking ? 'true' : undefined}
             className="ui-interactive ui-press-primary inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong"
           >
             {copy.submitButton}

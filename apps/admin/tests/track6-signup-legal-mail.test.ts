@@ -15,6 +15,7 @@ vi.mock('@/server/profile', () => ({
 
 vi.mock('@platform/db-repositories/merchant-auth-pg', () => ({
   createMerchantSessionInDb: (...args: unknown[]) => mockCreateMerchantSessionInDb(...args),
+  findMerchantUserByEmailInDb: async () => null,
 }))
 
 vi.mock('next/headers', () => ({

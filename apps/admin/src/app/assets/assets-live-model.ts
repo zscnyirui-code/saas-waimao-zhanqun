@@ -32,6 +32,7 @@ export interface LiveWorkbenchAssetItem {
   fingerprint?: string
   folderName?: string | null
   persistedToCloud?: boolean
+  thumbnailUrl?: string | null
 }
 
 export interface AssetsUploadResult {
@@ -199,7 +200,7 @@ export const LIVE_ASSETS_COPY: Record<CatalogLocale, LiveAssetsCopy> = {
     uploadSuccessNotice: '素材预检通过并已完成入库',
     uploadInProgressNotice: '正在执行预检与传输…',
     uploadFailedDefault: '素材上传失败，请点击“仅重试失败项”重新尝试。',
-    invalidFormatReason: '不支持的文件格式，仅支持 JPG / PNG / WebP / PDF / MP4。',
+    invalidFormatReason: '不支持的文件格式，仅支持 JPG / PNG / WebP / PDF（MP4 暂时无法入库）。',
     emptyFileReason: '文件内容为空，无法入库。',
     oversizeReasonPrefix: '单文件超出大小上限：最大允许 ',
     statusLabels: {
@@ -211,7 +212,7 @@ export const LIVE_ASSETS_COPY: Record<CatalogLocale, LiveAssetsCopy> = {
       rejected: '预检未通过',
     },
     liveEmptyTitle: '当前筛选下暂无匹配素材',
-    liveEmptyBody: '可切换其他素材分组，或拖入 JPG / PNG / WebP / PDF / MP4 文件执行上传预检。',
+    liveEmptyBody: '可切换其他素材分组，或拖入 JPG / PNG / WebP / PDF 文件上传。',
     listColumns: {
       name: '文件名',
       group: '素材分组',
@@ -283,7 +284,7 @@ export const LIVE_ASSETS_COPY: Record<CatalogLocale, LiveAssetsCopy> = {
     uploadSuccessNotice: 'Preflight passed and asset stored',
     uploadInProgressNotice: 'Running preflight and transfer…',
     uploadFailedDefault: 'Asset upload failed. Use Retry failed only to try again.',
-    invalidFormatReason: 'Unsupported file format. Only JPG / PNG / WebP / PDF / MP4 are allowed.',
+    invalidFormatReason: 'Unsupported file format. Only JPG / PNG / WebP / PDF are stored (MP4 cannot be stored yet).',
     emptyFileReason: 'Empty files cannot be uploaded.',
     oversizeReasonPrefix: 'File exceeds single-file size limit: maximum ',
     statusLabels: {
@@ -295,7 +296,7 @@ export const LIVE_ASSETS_COPY: Record<CatalogLocale, LiveAssetsCopy> = {
       rejected: 'Preflight rejected',
     },
     liveEmptyTitle: 'No matching assets in this group',
-    liveEmptyBody: 'Switch to another asset group or drop JPG / PNG / WebP / PDF / MP4 files to run upload preflight.',
+    liveEmptyBody: 'Switch to another asset group or drop JPG / PNG / WebP / PDF files to upload.',
     listColumns: {
       name: 'File name',
       group: 'Group',

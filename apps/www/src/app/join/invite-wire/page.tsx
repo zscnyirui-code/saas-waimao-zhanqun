@@ -106,6 +106,7 @@ export default async function JoinInviteWirePage({ searchParams }: { searchParam
           adminUrl={safeAdminOrigin}
           allowedAdminOrigins={[safeAdminOrigin]}
           attributionParams={attributionParams}
+          initialInviteCode={readQueryString(query, 'invite')}
           turnstileConfigured={turnstileConfig.turnstileConfigured}
           turnstileSiteKey={turnstileConfig.siteKey}
           isProduction={turnstileConfig.isProduction}

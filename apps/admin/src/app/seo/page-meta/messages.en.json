@@ -1,4 +1,5 @@
 {
+  "unavailable": "Page SEO is not available: your role may not edit pages, or this workspace has no site yet.",
   "pageTitle": "Page SEO Meta & Site Title Templates",
   "pageSubtitle": "Configure per-page multilingual search titles, meta descriptions, canonical paths, and noindex controls alongside site-level title and fallback description templates with live SERP preview.",
   "backToSeoWorkbench": "Back to SEO Workbench",

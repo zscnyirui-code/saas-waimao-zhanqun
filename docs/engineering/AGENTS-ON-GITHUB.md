@@ -358,6 +358,7 @@ PR 合并进 main 之后要执行的步骤，纯规划。`marker` 是 PR 标记�
 - 贴了也不放行的底线：`lockedChangeProblems` → 每个在 `lockedPaths` 里的路径（含改名前）一条、每个在 `lockManifests` 里的路径一条，去重，锁定测试在前。
   策略检查在 `manualBy` 有效时追加这些问题，所以贴标签改不了锁定的测试和已有的锁定清单。3.13 的路径检查、`AGENTS_STOP=1` 急停、合并冲突检查照旧。
 - 合并：同 3.16，两项检查全绿、没有开着的 `agents:stop` Issue，带 head `sha` 合并。
+- 唯一例外（所有者 2026-12-25 批准）：PR 2101 可以替换三个会偶然失败的锁定测试及其清单里的哈希。`approved-lock-replacements.mjs` 逐个写死替换前后的 Git blob，六个文件必须全部一致才放行；内容、PR 编号有任何不同，或还改了别的锁定文件，照旧拒绝。2101 合并后基线内容已变，例外自动失效。
 - 防不了什么（3.17）：标签不再是“所有者看过”的信号，受保护路径（规则、工具、部署）的改动只靠 CI 和事后评审兜底。要恢复人工把关，把 `labelers` 清空并把本节撤回，或在 GitHub 规则集里给 main 打开“Require review from Code Owners”。
 
 ### 3.18 同一个 PR 里登记新任务：`effectiveStateTasks(baseTasks, mergedTasks)`

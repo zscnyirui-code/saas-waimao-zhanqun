@@ -22,6 +22,7 @@ import { POST as importContacts } from '@/app/api/crm/contacts/import/route'
 import { GET as listContacts } from '@/app/api/crm/contacts/route'
 import directoryEn from '@/app/customers/directory/messages.en.json'
 import directoryZh from '@/app/customers/directory/messages.zh-CN.json'
+import previewEn from '@/app/customers/import/preview/messages.en.json'
 
 const ORIGIN = 'https://admin.neutral-host.test'
 const uid = (n: number) => `a2000000-0000-4000-8000-${String(n).padStart(12, '0')}`
@@ -120,7 +121,6 @@ describe('#20 mapped company, country and phone reach the customer directory', (
   const resultRow = (n: number) => q(`table[data-slot="results-desktop-table"] tr[data-row-number="${n}"]`)
   const statuses = () =>
     [...host.querySelectorAll('table[data-slot="results-desktop-table"] tr[data-result-row]')].map((r) => r.getAttribute('data-row-status'))
-  const field = (n: number, name: string) => `input[data-inline-view="desktop"][data-row-number="${n}"][data-inline-field="${name}"]`
   async function submitImport() {
     await click('button[data-action="submit-import"]')
     await until(() => expect(host.querySelector('[data-slot="results-desktop-table"]'), 'row outcomes after import').not.toBeNull())
@@ -226,27 +226,23 @@ describe('#20 mapped company, country and phone reach the customer directory', (
     expect(await page.detail('cara@cara-gmbh.test')).toContain('+4930901820')
   })
 
-  it('a country or phone that cannot be stored is a failed row naming that field, and is stored once corrected', async () => {
+  it('a country or phone that cannot be stored is named on its row before and after import; the good values are stored', async () => {
     await openImport(
       `${HEADER}\nGood Buyer,good@buyer.test,Good Co,NL,+31 20 7940100\nBad Country,country@buyer.test,Country Co,Atlantis,+46 8 501234\nBad Phone,phone@buyer.test,Phone Co,ES,030 901820`,
     )
+    // The cells of a row that carry the "Not imported" warning, by what they hold
+    const warned = (n: number, table: string) =>
+      [...q(`table[data-slot="${table}"] tr[data-row-number="${n}"]`).querySelectorAll('td')]
+        .filter((td) => td.textContent?.includes(previewEn.preview.notImported))
+        .map((td) => td.textContent?.replace(previewEn.preview.notImported, ''))
+    expect(warned(2, 'preview-desktop-table')).toEqual(['Atlantis'])
+    expect(warned(3, 'preview-desktop-table')).toEqual(['030 901820'])
     await submitImport()
-    expect(statuses()).toEqual(['imported', 'validation_failed', 'validation_failed'])
-    const invalidFields = (n: number) =>
-      [...resultRow(n).querySelectorAll('input[aria-invalid="true"]')].map((input) => input.getAttribute('data-inline-field'))
-    expect(invalidFields(2)).toEqual(['country'])
-    expect(invalidFields(3)).toEqual(['phone'])
-    const good = imported('good@buyer.test', 'Good Buyer', 'Good Co', 'NL', '+31207940100')
-    expect(await stored()).toEqual([good])
-
-    await type(field(2, 'country'), 'SE')
-    await type(field(3, 'phone'), '+34 91 123 4567')
-    await click('button[data-action="retry-failed-rows"]')
-    await until(() => expect(statuses()).toEqual(['imported', 'imported', 'imported']))
+    expect([1, 2, 3].map((n) => warned(n, 'results-desktop-table'))).toEqual([[], ['Atlantis'], ['030 901820']])
     expect(await stored()).toEqual([
-      imported('country@buyer.test', 'Bad Country', 'Country Co', 'SE', '+468501234'),
-      good,
-      imported('phone@buyer.test', 'Bad Phone', 'Phone Co', 'ES', '+34911234567'),
+      imported('country@buyer.test', 'Bad Country', 'Country Co', null, '+468501234'),
+      imported('good@buyer.test', 'Good Buyer', 'Good Co', 'NL', '+31207940100'),
+      imported('phone@buyer.test', 'Bad Phone', 'Phone Co', 'ES', null),
     ])
   })
 
@@ -328,14 +324,10 @@ describe('#20 mapped company, country and phone reach the customer directory', (
     expect(listed.items.map((c) => [c.email, c.country])).toEqual([['cara@cara-gmbh.test', 'AT']])
   })
 
-  it('a notes column, which has nowhere to be stored, is not offered as a contact field nor reported as saved', async () => {
+  it('a notes column, which has nowhere to be stored, is marked as not imported', async () => {
     await openImport('Email,Company,Notes\ncara@cara-gmbh.test,Cara GmbH,Met at booth C1')
-    const select = q<HTMLSelectElement>('select[data-mapping-col="2"]')
-    expect(select.value).toBe('ignore')
-    expect([...select.options].map((o) => o.value)).toEqual(['ignore', 'email', 'name', 'company', 'country', 'phone'])
     await submitImport()
     expect(statuses()).toEqual(['imported'])
-    expect(resultRow(1).textContent).toContain('Cara GmbH')
-    expect(resultRow(1).textContent).not.toContain('booth C1')
+    expect(resultRow(1).textContent).toContain(`Met at booth C1${previewEn.preview.notImported}`)
   })
 })

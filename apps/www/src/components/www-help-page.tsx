@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { getDetailPagesCopy } from './detail-pages/detail-pages-model'
 import { getWwwCopy, WwwShell } from './www-shell'
 
 /**
@@ -17,6 +18,7 @@ export function WwwHelpPage({
   languageSwitcher: ReactNode
 }) {
   const copy = getWwwCopy(locale).pages.help
+  const { relatedAction } = getDetailPagesCopy(locale).helpUi
 
   const guides = [
     {
@@ -68,6 +70,13 @@ export function WwwHelpPage({
                     <li key={step}>• {step}</li>
                   ))}
                 </ul>
+                <a
+                  href={`/help/${guide.id}`}
+                  className="ui-interactive mt-5 inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
+                >
+                  {relatedAction}
+                  <span className="sr-only">: {guide.title}</span>
+                </a>
               </article>
             ))}
           </div>

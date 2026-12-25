@@ -1,6 +1,8 @@
 // 给应用进程构造环境变量。服务栈（stack.mjs 的 startApp）与单独启动（run-app.mjs）都调用这里的 buildAppEnv，
 // 两边交给应用的环境因此一致。纯函数：不读文件、不改传进来的对象，只用 node 内置能力。
 
+import { hkdfSync } from 'node:crypto'
+
 /** 每类进程用自己的登录角色连库（与 packages/db/src/connect.ts 的 DB_ENTRIES 对应）：应用定义里的 db 写法 → 登录角色与 secrets.json 里的口令键 */
 export const DB_LOGINS = Object.freeze({
   edge: Object.freeze({ role: 'app_login_edge', secret: 'pg_edge_password' }),
@@ -9,6 +11,13 @@ export const DB_LOGINS = Object.freeze({
   worker: Object.freeze({ role: 'app_login_worker', secret: 'pg_worker_password' }),
   all: Object.freeze({ role: 'app_login', secret: 'pg_app_password' }),
 })
+
+/** 运营台会话签名密钥的最短长度，与 apps/ops 的 resolveOpsSessionSecret 一致 */
+const OPS_KEY_MIN = 16
+
+/** 运营台用自己的会话密钥：从服务器的 session_secret 单独派生，不和后台共用 */
+const deriveOpsSessionSecret = (sessionSecret) =>
+  Buffer.from(hkdfSync('sha256', sessionSecret, 'platform-ops-session-v1', 'ops:session-signing:v1', 32)).toString('base64url')
 
 /** 应用绝不能拿到的变量：库所有者的连接串、超级用户口令。继承来的要去掉，应用定义里的 env 也塞不回来 */
 export const NEVER_TO_APPS = Object.freeze(['DATABASE_OWNER_URL', 'PGPASSWORD'])
@@ -47,6 +56,18 @@ export function buildAppEnv({ baseEnv, def, secrets, pgPort, dbName }) {
     if (!password) return { ok: false, code: 'missing_secret', message: `.data/secrets.json 里缺少 ${login.secret}` }
     env.DB_ENTRY = def.db
     env.DATABASE_URL = `postgres://${login.role}:${encodeURIComponent(password)}@127.0.0.1:${pgPort}/${dbName}`
+  }
+  // 运营台没显式配置就派生一个；配得太短或派生不出来就拒绝启动，免得应用退回内置的开发密钥
+  if (def.db === 'ops') {
+    const explicit = String(env.OPS_SESSION_SECRET ?? '').trim()
+    if (explicit) {
+      if (explicit.length < OPS_KEY_MIN) return { ok: false, code: 'missing_secret', message: `OPS_SESSION_SECRET 太短（至少 ${OPS_KEY_MIN} 个字符）` }
+    } else {
+      const source = String(secrets?.session_secret ?? '').trim()
+      if (source.length < OPS_KEY_MIN)
+        return { ok: false, code: 'missing_secret', message: '.data/secrets.json 里缺少 session_secret 或长度不够，运营台不启动' }
+      env.OPS_SESSION_SECRET = deriveOpsSessionSecret(source)
+    }
   }
   for (const k of NEVER_TO_APPS) delete env[k]
   // 值一律是字符串；没有值的键直接不给（子进程拿到的是“没有这个变量”，而不是字符串 "undefined"）

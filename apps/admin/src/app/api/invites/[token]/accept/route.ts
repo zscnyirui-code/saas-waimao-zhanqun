@@ -5,6 +5,7 @@ import { isSafeInviteToken } from '@/app/invite/[token]/invite-accept-model'
 import { hasConfiguredDatabaseUrl, isValidUuid, jsonFailure, mapRouteError, NO_STORE_HEADERS } from '@/server/api-http'
 import { SESSION_COOKIE } from '@/server/auth'
 import { getDb } from '@/server/db'
+import { recordInviteAccepted } from '@/server/invite-join'
 import { currentSession } from '@/server/session'
 import { verifySameOriginMutationRequest } from '@/server/team-members-pg'
 
@@ -80,15 +81,7 @@ export async function POST(request: Request, context: { readonly params: Promise
       return Response.json({ code: 'invalid_token', state: 'invalid_token' }, { status: 400, headers: NO_STORE_HEADERS })
     }
 
-    if (outcome.ok && outcome.tenantId && isValidUuid(outcome.tenantId) && outcome.inviteId && isValidUuid(outcome.inviteId)) {
-      await db.asTenant({ tenantId: outcome.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
-        await tx.query(
-          `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
-           VALUES ($1::uuid, 'USER', $2::uuid, 'member.invite_accepted', 'member_invite', $3::uuid, $4::jsonb)`,
-          [outcome.tenantId, session.userId, outcome.inviteId, JSON.stringify({ membershipId: outcome.membershipId ?? null, role: outcome.role ?? null })],
-        )
-      })
-    }
+    await recordInviteAccepted(db, session.userId, outcome)
 
     if (!outcome.ok) {
       return Response.json(

@@ -8,6 +8,7 @@ import { renderBuyerReportFormHtml } from '@platform/renderer/buyer-report-entry
 import { acceptFooterReportInDb } from '../../../packages/db-repositories/src/footer-report-intake.ts'
 import { acceptPublicInquiryInDb, type PublicInquirySubmission } from '../../../packages/db-repositories/src/public-inquiry-intake.ts'
 import { readPublicQuoteByTokenInDb } from '../../../packages/db-repositories/src/public-quote-read.ts'
+import { acceptPublicQuoteInDb, recordPublicQuoteViewInDb } from '../../../packages/db-repositories/src/public-quote-respond.ts'
 import {
   dispatchTenantWebhooksForEvent,
   extractUtmFromSearchParams,
@@ -15,6 +16,7 @@ import {
 } from '../../../packages/db-repositories/src/tenant-webhook-dispatch.ts'
 import { FIRST_PARTY_PAGEVIEW_BEACON_PATH, type FirstPartyPageviewBeaconConfig, handleFirstPartyPageviewBeacon } from './buyer-pageview-beacon.ts'
 import { buildSafeResponseHeaders, jsonResponse, normalizeHostname, parseJsonObjectBody, readBoundedBytes } from './http.ts'
+import { sendInquiryReceipt } from './inquiry-receipt.ts'
 import type { ResolvedPublishedSiteTarget, StorefrontPgEdgeConfig } from './types.ts'
 
 const CHAT_LEAD_TOKEN_TTL_MS = 30 * 60 * 1000
@@ -781,23 +783,38 @@ async function handleFormInquiry(
           ? { entryKind: 'CONTACT_FORM', requestedQuantity, releaseId: pgTarget.site.releaseId }
           : { entryKind: 'CONTACT_FORM', releaseId: pgTarget.site.releaseId },
     }
-    const receipt = await acceptPublicInquiryInDb(pgTarget.pgEdge.edgeDb, { tenantId: pgTarget.site.tenantId, siteId: pgTarget.site.siteId }, submission)
-    void dispatchTenantWebhooksForEvent({
-      db: pgTarget.pgEdge.edgeDb,
-      actorMode: 'public',
-      tenantId: pgTarget.site.tenantId,
-      eventType: 'inquiry.created',
-      payload: {
-        channel: 'WEB_FORM',
-        buyerName,
-        buyerEmail,
-        buyerCompany: companyName ?? null,
-        buyerCountry,
-        subject: subject ?? null,
-        landingUrl: attribution.landingUrl,
-        utm: attribution.utm ?? {},
+    let stored = false
+    const receipt = await acceptPublicInquiryInDb(
+      pgTarget.pgEdge.edgeDb,
+      { tenantId: pgTarget.site.tenantId, siteId: pgTarget.site.siteId },
+      submission,
+      () => {
+        stored = true
       },
-    }).catch(() => {})
+    )
+    void sendInquiryReceipt(pgTarget.pgEdge.edgeDb, pgTarget.site.tenantId, idempotencyKey, attribution.safeLandingPath, request.headers.get('accept-language'))
+    if (stored) {
+      void dispatchTenantWebhooksForEvent({
+        db: pgTarget.pgEdge.edgeDb,
+        actorMode: 'public',
+        tenantId: pgTarget.site.tenantId,
+        eventType: 'inquiry.created',
+        payload: {
+          channel: 'WEB_FORM',
+          buyerName,
+          buyerEmail,
+          buyerCompany: companyName ?? null,
+          buyerCountry,
+          subject: subject ?? null,
+          landingUrl: attribution.landingUrl,
+          utm: attribution.utm ?? {},
+        },
+      }).catch(() => {})
+    }
+    if (request.headers.get('x-inquiry-receipt-mode')?.trim().toLowerCase() === 'durable-ref') {
+      const receiptRef = computeDurableInquiryReceiptRef({ tenantId: pgTarget.site.tenantId, siteId: pgTarget.site.siteId, idempotencyKey })
+      return jsonResponse(202, { accepted: true, receiptRef }, { noindex: true })
+    }
     return jsonResponse(202, receipt, { noindex: true })
   }
 
@@ -1048,24 +1065,30 @@ async function handleInquiry(
           ? { entryKind, requestedQuantity, releaseId: resolvedSite.releaseId }
           : { entryKind, releaseId: resolvedSite.releaseId },
     }
-    const receipt = await acceptPublicInquiryInDb(pgEdge.edgeDb, { tenantId: resolvedSite.tenantId, siteId: resolvedSite.siteId }, submission)
-    void dispatchTenantWebhooksForEvent({
-      db: pgEdge.edgeDb,
-      actorMode: 'public',
-      tenantId: resolvedSite.tenantId,
-      eventType: 'inquiry.created',
-      payload: {
-        channel: 'WEB_FORM',
-        entryKind,
-        buyerName,
-        buyerEmail,
-        buyerCompany: companyName ?? null,
-        buyerCountry,
-        subject: subject ?? null,
-        landingUrl: attribution.landingUrl,
-        utm: attribution.utm ?? {},
-      },
-    }).catch(() => {})
+    let stored = false
+    const receipt = await acceptPublicInquiryInDb(pgEdge.edgeDb, { tenantId: resolvedSite.tenantId, siteId: resolvedSite.siteId }, submission, () => {
+      stored = true
+    })
+    void sendInquiryReceipt(pgEdge.edgeDb, resolvedSite.tenantId, idempotencyKey, attribution.safeLandingPath, request.headers.get('accept-language'))
+    if (stored) {
+      void dispatchTenantWebhooksForEvent({
+        db: pgEdge.edgeDb,
+        actorMode: 'public',
+        tenantId: resolvedSite.tenantId,
+        eventType: 'inquiry.created',
+        payload: {
+          channel: 'WEB_FORM',
+          entryKind,
+          buyerName,
+          buyerEmail,
+          buyerCompany: companyName ?? null,
+          buyerCountry,
+          subject: subject ?? null,
+          landingUrl: attribution.landingUrl,
+          utm: attribution.utm ?? {},
+        },
+      }).catch(() => {})
+    }
     if (request.headers.get('x-inquiry-receipt-mode')?.trim().toLowerCase() === 'durable-ref') {
       const receiptRef = computeDurableInquiryReceiptRef({
         tenantId: resolvedSite.tenantId,
@@ -1674,20 +1697,63 @@ async function handleChat(
   return jsonResponse(200, reply, { noindex: true })
 }
 
+async function resolveQuoteSite(hostname: string, runtime: PlatformBackendRuntime, pgEdge: StorefrontPgEdgeConfig) {
+  const site = await resolvePublishedSiteByHost(runtime, hostname, pgEdge)
+  if (typeof runtime.siteEngine?.handleStorefrontRequest === 'function') {
+    const probe = await runtime.siteEngine.handleStorefrontRequest({
+      method: 'HEAD',
+      hostname,
+      pathname: '/',
+    })
+    if (probe.status === 451 || probe.status === 503 || probe.status === 403) {
+      throw new AppError('not_found', 'Quote not found for this storefront')
+    }
+  }
+  return site
+}
+
+/** Buyer answers to a quote: POST /_api/quote/<token>/view records the first view, /accept accepts it. */
+async function handleQuoteResponse(
+  request: Request,
+  url: URL,
+  hostname: string,
+  runtime: PlatformBackendRuntime,
+  maxJsonBodyBytes: number,
+  buyerQuoteCode: string,
+  action: 'view' | 'accept',
+  pgEdge?: StorefrontPgEdgeConfig,
+): Promise<Response> {
+  if (!pgEdge) {
+    return jsonResponse(503, { code: 'service_unavailable', message: 'Quote persistence is not configured' }, { noindex: true })
+  }
+  const site = await resolveQuoteSite(hostname, runtime, pgEdge)
+  if (!verifySameOriginRequest(request, url, hostname)) {
+    return jsonResponse(403, { code: 'forbidden', message: 'Cross-origin quote request rejected' }, { noindex: true })
+  }
+  const target = { tenantId: site.tenantId, siteId: site.siteId, hostname }
+  if (action === 'view') {
+    return jsonResponse(200, await recordPublicQuoteViewInDb(pgEdge.edgeDb, target, buyerQuoteCode), { noindex: true })
+  }
+  if (extractMediaType(request.headers.get('content-type')) !== 'application/json') {
+    return jsonResponse(415, { code: 'invalid_input', message: 'Content-Type must be application/json' }, { noindex: true })
+  }
+  const body = await parseJsonObjectBody(request, maxJsonBodyBytes)
+  const acceptedByName = requireStringField(body, 'acceptedByName')
+  const revision = body.revision
+  if (acceptedByName.length > 120) {
+    throw new AppError('validation_failed', 'acceptedByName exceeds 120 characters')
+  }
+  if (typeof revision !== 'number' || !Number.isInteger(revision)) {
+    throw new AppError('invalid_input', 'revision must be an integer')
+  }
+  const receipt = await acceptPublicQuoteInDb(pgEdge.edgeDb, target, buyerQuoteCode, { acceptedByName, revision })
+  return jsonResponse(200, receipt, { noindex: true })
+}
+
 async function handleQuoteView(pathname: string, hostname: string, runtime: PlatformBackendRuntime, pgEdge?: StorefrontPgEdgeConfig): Promise<Response> {
   const buyerViewCode = decodeSingleSegment(pathname, '/_api/quote/')
   if (pgEdge) {
-    const site = await resolvePublishedSiteByHost(runtime, hostname, pgEdge)
-    if (typeof runtime.siteEngine?.handleStorefrontRequest === 'function') {
-      const probe = await runtime.siteEngine.handleStorefrontRequest({
-        method: 'HEAD',
-        hostname,
-        pathname: '/',
-      })
-      if (probe.status === 451 || probe.status === 503 || probe.status === 403) {
-        throw new AppError('not_found', 'Quote not found for this storefront')
-      }
-    }
+    const site = await resolveQuoteSite(hostname, runtime, pgEdge)
     const quote = await readPublicQuoteByTokenInDb(
       pgEdge.edgeDb,
       {
@@ -1707,9 +1773,52 @@ async function handleQuoteView(pathname: string, hostname: string, runtime: Plat
   return jsonResponse(200, quote, { noindex: true })
 }
 
-async function handleInvoiceVerify(pathname: string, hostname: string, runtime: PlatformBackendRuntime): Promise<Response> {
+async function handleInvoiceVerify(pathname: string, hostname: string, runtime: PlatformBackendRuntime, pgEdge?: StorefrontPgEdgeConfig): Promise<Response> {
   const qrCode = decodeSingleSegment(pathname, '/_api/invoice-verify/')
-  await resolveTenantIdByHost(runtime, hostname)
+  if (pgEdge) {
+    const site = await resolveQuoteSite(hostname, runtime, pgEdge)
+    try {
+      const quote = await readPublicQuoteByTokenInDb(
+        pgEdge.edgeDb,
+        {
+          tenantId: site.tenantId,
+          siteId: site.siteId,
+          hostname,
+        },
+        qrCode,
+      )
+      const bankTransferReq = quote.paymentRequests.find((pr) => pr.method === 'BANK_TRANSFER' && pr.transferReference)
+      return jsonResponse(
+        200,
+        {
+          valid: true,
+          quoteNumber: quote.quoteNumber,
+          beneficiaryName: quote.sellerLegalName ?? undefined,
+          maskedAccountDisplay: bankTransferReq?.transferReference ?? undefined,
+          currency: quote.currency,
+          totalMinor: quote.totalMinor,
+          contentSha256: quote.contentSha256,
+        },
+        { noindex: true },
+      )
+    } catch (err) {
+      if (err instanceof AppError && err.code === 'not_found') {
+        return jsonResponse(200, { valid: false }, { noindex: true })
+      }
+      throw err
+    }
+  }
+  const tenantId = await resolveTenantIdByHost(runtime, hostname)
+  const probeQuote = (() => {
+    try {
+      return runtime.tradePayments.viewQuoteByBuyerToken(qrCode)
+    } catch {
+      return null
+    }
+  })()
+  if (probeQuote && probeQuote.tenantId !== tenantId) {
+    return jsonResponse(200, { valid: false }, { noindex: true })
+  }
   const result = runtime.tradePayments.verifyInvoiceQrToken(qrCode)
   return jsonResponse(200, result, { noindex: true })
 }
@@ -1800,6 +1909,14 @@ export async function handleApiRequest(ctx: {
   }
 
   if (pathname.startsWith('/_api/quote/')) {
+    const response = /^\/_api\/quote\/([^/]+)\/(view|accept)$/.exec(pathname)
+    if (response) {
+      if (method !== 'POST') {
+        return jsonResponse(405, { code: 'invalid_input', message: 'Method not allowed' }, { noindex: true })
+      }
+      const buyerQuoteCode = decodeSingleSegment(`/${response[1]}`, '/')
+      return handleQuoteResponse(request, url, hostname, runtime, maxJsonBodyBytes, buyerQuoteCode, response[2] as 'view' | 'accept', pgEdge)
+    }
     if (method !== 'GET') {
       return jsonResponse(405, { code: 'invalid_input', message: 'Method not allowed' }, { noindex: true })
     }
@@ -1810,7 +1927,7 @@ export async function handleApiRequest(ctx: {
     if (method !== 'GET') {
       return jsonResponse(405, { code: 'invalid_input', message: 'Method not allowed' }, { noindex: true })
     }
-    return handleInvoiceVerify(pathname, hostname, runtime)
+    return handleInvoiceVerify(pathname, hostname, runtime, pgEdge)
   }
 
   return jsonResponse(404, { code: 'not_found', message: 'API route not found' }, { noindex: true })

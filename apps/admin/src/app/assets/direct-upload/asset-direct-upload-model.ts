@@ -345,7 +345,9 @@ export function normalizeDirectCatalogAsset(
 
   const group = rec.group !== undefined ? normalizeDirectAssetGroup(rec.group, mimeType) : (fallback?.group ?? normalizeDirectAssetGroup(undefined, mimeType))
   const isImage = mimeType.startsWith('image/')
-  const thumbnailUrl = isImage ? sanitizeThumbnailUrl(rec.thumbnailUrl ?? rec.previewUrl ?? rec.url) : null
+  // 列表没给地址时按素材 id 取内容；id 去掉横线，避免被换成短码
+  const ownContent = typeof rec.id === 'string' && /^[0-9a-f-]{36}$/i.test(rec.id) ? `/api/merchant/assets/${rec.id.replaceAll('-', '')}/content` : null
+  const thumbnailUrl = isImage ? sanitizeThumbnailUrl(rec.thumbnailUrl ?? rec.previewUrl ?? rec.url ?? ownContent) : null
 
   const widthPx = typeof rec.widthPx === 'number' && Number.isFinite(rec.widthPx) && rec.widthPx > 0 ? Math.round(rec.widthPx) : null
   const heightPx = typeof rec.heightPx === 'number' && Number.isFinite(rec.heightPx) && rec.heightPx > 0 ? Math.round(rec.heightPx) : null
