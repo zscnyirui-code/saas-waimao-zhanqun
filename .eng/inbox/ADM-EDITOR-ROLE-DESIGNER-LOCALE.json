@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-EDITOR-ROLE-DESIGNER-LOCALE",
+      "title": "Only roles that may edit pages can create or save the home draft; form designer reads the site language",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "C3",
+      "deps": [],
+      "accept": "SALES and VIEWER are refused on home create and save with no new page_version row, OWNER can do both; the form designer loads on an English-only site under a Chinese console"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-EDITOR-ROLE-DESIGNER-LOCALE",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-EDITOR-ROLE-DESIGNER-LOCALE",
+      "title": "Only roles that may edit pages can create or save the home draft; form designer reads the site language",
+      "summary": "Home create and save check page.edit in the database; the form designer reads fields in the site default language"
+    }
+  ]
+}
