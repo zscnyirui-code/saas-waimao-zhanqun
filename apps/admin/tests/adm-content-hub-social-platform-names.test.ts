@@ -8,13 +8,13 @@ vi.mock('next-intl/server', () => ({ getLocale: async () => 'en' }))
 vi.mock('@/components/app-shell', () => ({ AppShell: ({ children }: { children: ReactNode }) => children }))
 vi.mock('@/server/r3-marketing-store', () => ({
   loadF6ContentHubWorkspace: async () => ({
-    confirmedFacts: [],
-    kbEntries: [],
+    facts: [],
+    kbCatalog: [],
     policy: { publishMode: 'ONE_CLICK_CONFIRM', monthlyCap: 4, standingGrantActive: false },
     publishedThisMonth: 0,
     enabledContentLocales: ['en'],
     siteDefaultLocale: 'en',
-    manuallyConfirmedCount: 0,
+    siteBaseUrl: '',
     articles: [
       {
         id: 'a1',
