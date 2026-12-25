@@ -11,6 +11,7 @@ import { KpiCard, OpsDrawerDialog, OpsModalDialog, type OpsWorkbenchCopy, Policy
 
 const FALLBACK_OPS_STAFF_ID = 'e1000000-0000-4000-8000-000000000001'
 const CJK_RE = /[\u4e00-\u9fff]/
+const shortRef = (id: string | null | undefined, prefix: string) => (id ? `${prefix}-${id.replace(/-/g, '').slice(0, 8).toUpperCase()}` : null)
 
 export function TrustSafetyWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: OpsWorkbenchCopy; locale?: string; liveData?: OpsLiveSectionData }) {
   const ts = wb.trustSafety
@@ -655,7 +656,7 @@ export function AuditWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: OpsWork
         }
         const actorQuery = actor.trim().toLowerCase()
         if (actorQuery) {
-          const hay = `${row.staffId ?? ''} ${row.actorId ?? ''} ${row.actorType}`.toLowerCase()
+          const hay = `${row.staffId ?? ''} ${row.actorId ?? ''} ${shortRef(row.staffId ?? row.actorId, 'STF') ?? ''} ${row.actorType}`.toLowerCase()
           if (!hay.includes(actorQuery)) return false
         }
         if (eventType !== 'all' && !row.action.toLowerCase().includes(eventType.toLowerCase())) {
@@ -675,8 +676,13 @@ export function AuditWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: OpsWork
         id: row.id,
         cells: [
           formatOpsMalaysiaDateTime(row.createdAt),
-          row.staffId ?? row.actorId ?? row.actorType,
-          row.tenantId ?? wb.common.emptyDash,
+          // 显示短号；完整编号留在提示里，便于核对与检索。
+          <span key="actor" title={row.staffId ?? row.actorId ?? undefined}>
+            {shortRef(row.staffId ?? row.actorId, 'STF') ?? row.actorType}
+          </span>,
+          <span key="tenant" title={row.tenantId ?? undefined}>
+            {shortRef(row.tenantId, 'TNT') ?? wb.common.emptyDash}
+          </span>,
           row.action,
           [row.targetType, row.accessReason].filter(Boolean).join(' · ') || wb.common.emptyDash,
           row.requestId ?? wb.common.emptyDash,
@@ -757,27 +763,26 @@ export function AuditWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: OpsWork
 
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              data-ops-action="export-audit"
-              aria-disabled={isLive && filteredLogs.length > 0 ? undefined : 'true'}
-              onClick={() =>
-                setExportNotice(
-                  isLive && filteredLogs.length > 0
-                    ? isEn
-                      ? `Prepared ${filteredLogs.length} immutable audit rows.`
-                      : `已校验 ${filteredLogs.length} 条不可篡改审计记录。`
-                    : au.exportEmptyNotice,
-                )
-              }
-              className={
-                isLive && filteredLogs.length > 0
-                  ? 'ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover'
-                  : 'inline-flex min-h-11 cursor-not-allowed items-center justify-center rounded-[var(--radius-control)] border border-line bg-surface-muted px-4 text-sm font-medium text-ink-muted'
-              }
-            >
-              {au.exportButton}
-            </button>
+            {isLive ? (
+              // 导出在员工审计页完成（记录理由、生成脱敏 CSV）。
+              <Link
+                href="/staff-audit"
+                data-ops-action="export-audit"
+                className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
+              >
+                {au.exportButton}
+              </Link>
+            ) : (
+              <button
+                type="button"
+                data-ops-action="export-audit"
+                aria-disabled="true"
+                onClick={() => setExportNotice(au.exportEmptyNotice)}
+                className="inline-flex min-h-11 cursor-not-allowed items-center justify-center rounded-[var(--radius-control)] border border-line bg-surface-muted px-4 text-sm font-medium text-ink-muted"
+              >
+                {au.exportButton}
+              </button>
+            )}
             <button
               type="button"
               data-ops-drawer-trigger="audit-export-scope"
