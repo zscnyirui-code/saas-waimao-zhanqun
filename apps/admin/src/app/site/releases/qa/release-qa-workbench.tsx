@@ -62,6 +62,8 @@ export function ReleaseQaWorkbench({ locale, initialSnapshot = null }: ReleaseQa
   const [rollbackError, setRollbackError] = useState<RollbackServerErrorState | null>(null)
   const [rollbackReceipt, setRollbackReceipt] = useState<RollbackReceiptBanner | null>(null)
 
+  const [failedBrandSites, setFailedBrandSites] = useState<readonly string[]>([])
+
   const releasesReqSeq = useRef(0)
   const reportReqSeq = useRef(0)
 
@@ -188,6 +190,7 @@ export function ReleaseQaWorkbench({ locale, initialSnapshot = null }: ReleaseQa
 
     setRollbackSubmitting(true)
     setRollbackError(null)
+    setFailedBrandSites([])
 
     try {
       const res = await fetch(`/api/releases/${encodeURIComponent(targetId)}/rollback`, {
@@ -241,6 +244,9 @@ export function ReleaseQaWorkbench({ locale, initialSnapshot = null }: ReleaseQa
       const newReleaseId = typeof promoted?.id === 'string' ? promoted.id : null
       const newVersion = typeof promoted?.version === 'number' ? promoted.version : sourceVersion + 1
 
+      const failed = body && typeof body === 'object' && 'failedBrandSites' in body ? body.failedBrandSites : null
+      setFailedBrandSites(Array.isArray(failed) ? failed.filter((name): name is string => typeof name === 'string') : [])
+
       setRollbackDialogOpen(false)
       setRollbackReceipt({ fromVersion: sourceVersion, toVersion: newVersion })
       await loadReleasesSnapshot({ isRefresh: true, preferredReleaseId: newReleaseId })
@@ -267,6 +273,12 @@ export function ReleaseQaWorkbench({ locale, initialSnapshot = null }: ReleaseQa
             {copy.rollback.receiptBody.replace('{fromVersion}', String(rollbackReceipt.fromVersion)).replace('{toVersion}', String(rollbackReceipt.toVersion))}
           </p>
         </div>
+      ) : null}
+
+      {failedBrandSites.length > 0 ? (
+        <p role="alert" className="type-body rounded-[var(--radius-card)] border border-warn/30 bg-warn-soft p-4 text-warn [overflow-wrap:anywhere]">
+          {copy.rollback.brandSitesFailed.replace('{names}', () => failedBrandSites.join(locale === 'en' ? ', ' : '、'))}
+        </p>
       ) : null}
 
       {/* 顶部概览指标栏 */}
