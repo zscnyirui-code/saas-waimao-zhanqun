@@ -1,3 +1,4 @@
+import { createHmac, timingSafeEqual } from 'node:crypto'
 import { isIP } from 'node:net'
 import { publicUrl } from '@platform/access-gate'
 import { cookies } from 'next/headers'
@@ -6,6 +7,32 @@ import { isLocalProfile } from '@/server/profile'
 import { type AcceptedLegalVersionInput, completeSelfServiceSignupInPg } from '@/server/signup-pg'
 
 export const dynamic = 'force-dynamic'
+
+// A1-03: at most 3 workspaces per device in 24 hours. The device keeps the creation times in a signed cookie.
+const DEVICE_COOKIE = 'signup_device'
+const DEVICE_WINDOW_SEC = 24 * 3600
+const DEVICE_MAX_WORKSPACES = 3
+
+function deviceCookieMac(times: string): string | null {
+  const secret = process.env.ADMIN_SESSION_SECRET?.trim() || process.env.SESSION_SECRET?.trim() || (isLocalProfile() ? 'local-dev-signup-device' : '')
+  return secret ? createHmac('sha256', secret).update(`signup-device:${times}`).digest('base64url') : null
+}
+
+/** Creation times within the window. A missing, expired or forged cookie counts as none. */
+function recentCreations(request: Request, nowSec: number): number[] {
+  const pair = (request.headers.get('cookie') ?? '')
+    .split(';')
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(`${DEVICE_COOKIE}=`))
+  const [times = '', mac = ''] = pair?.slice(DEVICE_COOKIE.length + 1).split('.') ?? []
+  const expected = deviceCookieMac(times)
+  const given = Buffer.from(mac)
+  if (!expected || given.length !== expected.length || !timingSafeEqual(given, Buffer.from(expected))) return []
+  return times
+    .split('-')
+    .map(Number)
+    .filter((at) => at > nowSec - DEVICE_WINDOW_SEC)
+}
 
 function extractClientIp(request: Request): string | null {
   const forwarded = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
@@ -52,6 +79,13 @@ export async function POST(request: Request): Promise<Response> {
   const referralCode = typeof body.referralCode === 'string' ? body.referralCode : null
   const acceptedLegalVersions = parseAcceptedLegalVersions(body.acceptedLegalVersions)
 
+  const nowSec = Math.floor(Date.now() / 1000)
+  const creations = recentCreations(request, nowSec)
+  if (creations.length >= DEVICE_MAX_WORKSPACES) {
+    const retryAfterSec = Math.min(...creations) + DEVICE_WINDOW_SEC - nowSec
+    return Response.json({ code: 'device_limit_exceeded', retryAfterSec }, { status: 429, headers: { 'Cache-Control': 'private, no-store' } })
+  }
+
   const result = await completeSelfServiceSignupInPg({
     email,
     challengeId,
@@ -72,13 +106,23 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const store = await cookies()
+  const secure = !isLocalProfile() || url.protocol === 'https:'
   store.set(SESSION_COOKIE, result.sessionToken, {
     httpOnly: true,
     sameSite: 'lax',
-    secure: !isLocalProfile() || url.protocol === 'https:',
+    secure,
     path: '/',
     maxAge: SESSION_TTL_SEC,
   })
 
-  return Response.json(result.payload, { status: 200, headers: { 'Cache-Control': 'private, no-store' } })
+  const headers = new Headers({ 'Cache-Control': 'private, no-store' })
+  const times = [...creations, nowSec].join('-')
+  const mac = deviceCookieMac(times)
+  if (mac) {
+    headers.append(
+      'Set-Cookie',
+      `${DEVICE_COOKIE}=${times}.${mac}; Path=/api/signup; Max-Age=${DEVICE_WINDOW_SEC}; HttpOnly; SameSite=Lax${secure ? '; Secure' : ''}`,
+    )
+  }
+  return Response.json(result.payload, { status: 200, headers })
 }

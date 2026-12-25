@@ -87,6 +87,11 @@ function useStored<T>(url: string, active: boolean) {
   return state
 }
 
+/** False only once the server has said this role may not change the stop switch */
+export function useMayStopAutomation(active: boolean) {
+  return useStored<{ canManage: boolean }>('/api/automation/pause', active).data?.canManage !== false
+}
+
 export function useStoredAccounts(active: boolean) {
   return useStored<{ accounts: SocialAccountItem[] }>('/api/merchant/social-accounts', active)
 }
@@ -107,12 +112,22 @@ function weekOf(day: string): string[] {
   })
 }
 
-export function PlanOverview({ locale, live }: { locale: EnabledAdminLocale; live: boolean }) {
+type OverviewProps = {
+  locale: EnabledAdminLocale
+  live: boolean
+  /** Called when the server refuses this role the content plan and posts */
+  onRefused: () => void
+}
+
+export function PlanOverview({ locale, live, onRefused }: OverviewProps) {
   const t = locale === 'en' ? COPY.en : COPY['zh-CN']
   const plan = useStored<{ setting: ContentPlanSetting | null }>('/api/merchant/content-plan', live)
   const drafts = useStored<Drafts>(DRAFTS_API, live)
   const [picked, setPicked] = useState('')
   const [channel, setChannel] = useState('all')
+  useEffect(() => {
+    if (plan.refused) onRefused()
+  }, [plan.refused, onRefused])
 
   if (plan.refused) {
     return (
@@ -223,11 +238,14 @@ export function PlanOverview({ locale, live }: { locale: EnabledAdminLocale; liv
   )
 }
 
-export function PostsOverview({ locale, live }: { locale: EnabledAdminLocale; live: boolean }) {
+export function PostsOverview({ locale, live, onRefused }: OverviewProps) {
   const t = locale === 'en' ? COPY.en : COPY['zh-CN']
   const board = useStored<SocialPostBoard>('/api/merchant/social-posts?status=board', live)
   const drafts = useStored<Drafts>(DRAFTS_API, live)
   const [status, setStatus] = useState<PostStatusKey>('pending')
+  useEffect(() => {
+    if (board.refused) onRefused()
+  }, [board.refused, onRefused])
 
   if (board.refused) {
     return (
