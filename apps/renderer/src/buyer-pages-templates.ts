@@ -95,6 +95,8 @@ export interface CatalogProductItem {
   readonly sku: string
   readonly name: string
   readonly categoryPath: readonly string[]
+  /** The product's category and its ancestors; a category product grid matches on these. */
+  readonly categoryIds?: readonly string[]
   readonly powerLabel?: string
   readonly certifications: readonly string[]
   readonly moqLabel: string
