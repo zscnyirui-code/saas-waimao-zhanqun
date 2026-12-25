@@ -326,6 +326,7 @@ export type AiProposeResult =
       fallbackReason?: AiFallbackReason
       endpointKey?: string
       costMicrosUsd?: number
+      modelCallId?: string | null
       data: Data
       summary: string
       changed: { id: string; type: string; label: string }[]
@@ -393,6 +394,7 @@ export async function aiProposeAction(data: unknown, instructionInput: unknown, 
         sandbox: false,
         endpointKey: proposed.endpointKey,
         costMicrosUsd: proposed.costMicrosUsd,
+        modelCallId: proposed.modelCallId,
         data: toPuckData(reviewed.preview),
         summary: reviewed.summary,
         changed,

@@ -20,6 +20,7 @@
   "receivedVia": "收件方式",
   "referenceNo": "对方文号",
   "dueDate": "答复期限（选填）",
+  "requestedScopes": "来函申请的数据范围（选填）",
   "summary": "来函要点",
   "gag": "要求不得告知商户",
   "categories": {
@@ -40,5 +41,10 @@
     "PORTAL": "门户",
     "IN_PERSON": "当面",
     "OTHER": "其他"
+  },
+  "scopes": {
+    "ACCOUNT_BASIC": "主体基础注册摘要",
+    "ORDER_METADATA": "交易订单脱敏元数据",
+    "PAYMENT_SUMMARY": "结算流水汇总摘要"
   }
 }
