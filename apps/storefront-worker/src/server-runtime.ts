@@ -340,6 +340,31 @@ async function writeNodeResponse(res: ServerResponse, response: Response): Promi
   res.end(body)
 }
 
+// 站点若在配置人机验证站点密钥之前发布，页面里没有小组件，提交一律 403：出站时给缺的询盘表单补上，已有的不动。
+function addHumanCheck(html: string, siteKey: string): string {
+  const widget = `<div class="cf-turnstile" data-sitekey="${siteKey.replace(/[&"<>]/g, '')}"></div>`
+  let added = false
+  const out = html.replace(/<form\b[^>]*>[\s\S]*?<\/form>/g, (form) => {
+    const openTag = form.slice(0, form.indexOf('>') + 1)
+    if (!openTag.includes('action="/_api/inquiry"') || openTag.includes('data-chat-lead-form') || /class="cf-turnstile["\s]/.test(form)) return form
+    added = true
+    const button = form.lastIndexOf('<button')
+    const at = button >= 0 ? button : form.lastIndexOf('</form>')
+    return form.slice(0, at) + widget + form.slice(at)
+  })
+  if (!added || out.includes('https://challenges.cloudflare.com/turnstile/v0/api.js')) return out
+  return out.replace('</body>', '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script></body>')
+}
+
+async function withHumanCheck(request: Request, response: Response, siteKey: string | undefined): Promise<Response> {
+  if (!siteKey || request.method !== 'GET' || response.status !== 200 || !response.headers.get('content-type')?.toLowerCase().includes('text/html')) {
+    return response
+  }
+  const headers = new Headers(response.headers)
+  headers.delete('content-length')
+  return new Response(addHumanCheck(await response.text(), siteKey), { status: response.status, headers })
+}
+
 function writeEarlyError(res: ServerResponse, status: number, message: string): void {
   if (!res.headersSent) {
     res.statusCode = status
@@ -509,7 +534,8 @@ export async function startStorefrontServer(opts?: StartStorefrontServerOptions)
             }
           }
         }
-        return writeNodeResponse(res, response)
+        const siteKey = env.TURNSTILE_SITE_KEY?.trim()
+        return withHumanCheck(liveReq as Request, response, siteKey).then((out) => writeNodeResponse(res, out))
       })
       .catch((err: unknown) => {
         const status = typeof err === 'object' && err !== null && 'status' in err && (err.status === 400 || err.status === 413) ? (err.status as number) : 500
