@@ -93,3 +93,15 @@ it('sends the chosen folder with the upload and shows stored folders and use cou
   await click('Create folder')
   expect(await uploadedFolder('booth.png')).toBe('Expo 2026')
 })
+
+it('says why a file whose bytes do not match its type was not stored', async () => {
+  network.mockImplementation(async (input, init) => {
+    if (String(input).includes('storage-usage')) return Response.json({ assetBytes: '0', renditionBytes: '0', totalBytes: '0' })
+    if (init?.method === 'POST') return Response.json({ uploadUrl: '/api/merchant/assets/uploads?x=1', uploadHeaders: {} }, { status: 201 })
+    return Response.json({ error: 'invalid_input' }, { status: 415 })
+  })
+  await act(async () => root.render(h(AssetsDesktopLive, { locale: 'en', usageTitle: 'Storage usage', liveStorage: true, stored: [] })))
+  await flush()
+  await uploadedFolder('renamed.png')
+  expect(host.textContent).toContain('The file content does not match its type')
+})
