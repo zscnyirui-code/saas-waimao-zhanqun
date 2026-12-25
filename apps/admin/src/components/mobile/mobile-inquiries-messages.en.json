@@ -8,6 +8,12 @@
       "active": "In progress",
       "mine": "Mine"
     },
+    "statusFilterLabel": "Status",
+    "statusFilterAll": "All statuses",
+    "exportAction": "Export",
+    "loadMoreAction": "Load more",
+    "loadedMore": "{count} more inquiries loaded.",
+    "loadMoreError": "These inquiries could not be loaded. Tap \"Load more\" to try again.",
     "loadAction": "Load inquiries",
     "refreshAction": "Refresh",
     "loadingLabel": "Loading inquiries",

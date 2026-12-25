@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "D2-PHONE-INQUIRY-STATUS-FILTER",
+      "title": "Filter all statuses and load more inquiries on the phone",
+      "kind": "fix",
+      "priority": "P1",
+      "module": "D2-01",
+      "deps": [],
+      "accept": "On the phone every inquiry can be found by status, also beyond the first 100, and the export can be reached."
+    },
+    {
+      "op": "task_note",
+      "id": "D2-PHONE-INQUIRY-STATUS-FILTER",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-25",
+      "task": "D2-PHONE-INQUIRY-STATUS-FILTER",
+      "title": "Filter all statuses and load more inquiries on the phone",
+      "summary": "On the phone every inquiry can be found by status, also beyond the first 100, and the export can be reached."
+    }
+  ]
+}
