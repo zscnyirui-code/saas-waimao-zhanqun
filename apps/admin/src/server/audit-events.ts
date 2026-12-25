@@ -38,6 +38,7 @@ function text(value: unknown, fallback: string): string {
 }
 
 // audit_log plus the admin sign-ins of this workspace's members (A2-09), read as one table. $1 is the tenant.
+// login_event belongs to the person, so only sign-ins made while they were a member here are this workspace's to see.
 const ENTRIES = `(SELECT id, tenant_id, actor_type, actor_id, action, target_type, target_id::text AS target_id, ip, metadata, created_at
                     FROM audit_log
                    WHERE tenant_id = $1::uuid
@@ -45,6 +46,7 @@ const ENTRIES = `(SELECT id, tenant_id, actor_type, actor_id, action, target_typ
                   SELECT l.id, $1::uuid, 'USER', l.user_id, 'auth.login', 'ACCOUNT', l.user_id::text, l.ip, '{}'::jsonb, l.created_at
                     FROM login_event l
                     JOIN membership lm ON lm.tenant_id = $1::uuid AND lm.user_id = l.user_id
+                     AND l.created_at >= lm.created_at AND (lm.suspended_at IS NULL OR l.created_at <= lm.suspended_at)
                    WHERE l.app = 'ADMIN' AND l.event = 'LOGIN')`
 
 export async function selectAuditEvents(tx: Tx, tenantId: string, query: AuditEventQuery) {

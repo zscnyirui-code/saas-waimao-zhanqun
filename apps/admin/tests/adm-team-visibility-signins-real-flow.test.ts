@@ -3,14 +3,21 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing'
+import {
+  computeMerchantTotpCodeAt,
+  confirmMerchantTotpFactorInDb,
+  enrollMerchantTotpFactorInDb,
+} from '../../../packages/db-repositories/src/merchant-auth-pg.ts'
 
 const ctx = vi.hoisted(() => ({ session: null as { tenantId: string; userId: string } | null, getDb: vi.fn() }))
 vi.mock('@/server/db', () => ({ getDb: ctx.getDb }))
 vi.mock('@/server/session', () => ({ currentSession: async () => ctx.session }))
 
 import { GET as EVENTS } from '@/app/api/audit/events/route'
+import { POST as EXPORT } from '@/app/api/audit/exports/route'
 import { POST as ASSIGN } from '@/app/api/merchant/inquiries/[inquiryId]/assign/route'
 import { readOverviewFigures, readResponseTimes } from '@/server/analytics-measurements'
+import { totpEnv } from '@/server/auth'
 import { loadD6ShowsOperationsWorkspace } from '@/server/d6-f7-operations-pg'
 import { readWeeklyTodos } from '@/server/weekly-todos'
 
@@ -35,6 +42,7 @@ describe('sales visibility in figures and member sign-ins', () => {
 
   beforeAll(async () => {
     vi.stubEnv('DATABASE_URL', 'postgres://configured')
+    vi.stubEnv('SESSION_SECRET', 'x'.repeat(40))
     tdb = await createTestDb()
     ctx.getDb.mockResolvedValue(createEntryDb(tdb.appDriver, 'admin'))
     await tdb.execWithNotices(`BEGIN; SET LOCAL ROLE app_platform;
@@ -76,6 +84,48 @@ describe('sales visibility in figures and member sign-ins', () => {
     expect((await events(A.owner, A.tenant, '?category=AUTH&actor=s')).rows).toEqual([`auth.login ${A.sales} 203.0.113.7`])
     expect((await events(A.owner, A.tenant, '?category=MEMBER')).rows).toEqual([])
     expect((await events(A.sales)).status).toBe(403)
+  })
+
+  it('shows, pages and exports only the sign-ins made while the person was a member of that workspace', async () => {
+    const C = { tenantId: id(3), userId: id(41) }
+    const D = { tenantId: id(4), userId: id(42) }
+    const person = id(43)
+    await tdb.execWithNotices(`BEGIN; SET LOCAL ROLE app_platform;
+      INSERT INTO tenant (id, slug, legal_name, display_name_zh, country, status) VALUES
+        ('${C.tenantId}', 'vis-c', 'C', '丙', 'CN', 'ONBOARDING'), ('${D.tenantId}', 'vis-d', 'D', '丁', 'CN', 'ONBOARDING');
+      INSERT INTO user_account (id, email, display_name) VALUES ('${C.userId}', 'o@c.example', 'CO'), ('${D.userId}', 'o@d.example', 'DO'),
+        ('${person}', 'p@c.example', 'Person');
+      INSERT INTO membership (tenant_id, user_id, role, status, created_at, suspended_at) VALUES
+        ('${C.tenantId}', '${C.userId}', 'OWNER', 'ACTIVE', now(), NULL), ('${D.tenantId}', '${D.userId}', 'OWNER', 'ACTIVE', now(), NULL),
+        ('${C.tenantId}', '${person}', 'SALES', 'SUSPENDED', now() - interval '10 days', now() - interval '2 days'),
+        ('${D.tenantId}', '${person}', 'SALES', 'ACTIVE', now() - interval '1 day', NULL);
+      INSERT INTO login_event (user_id, event, method, app, ip, created_at) VALUES
+        ('${person}', 'LOGIN', 'EMAIL_CODE', 'ADMIN', '203.0.113.20', now() - interval '20 days'),
+        ('${person}', 'LOGIN', 'EMAIL_CODE', 'ADMIN', '203.0.113.5', now() - interval '5 days'),
+        ('${person}', 'LOGIN', 'EMAIL_CODE', 'ADMIN', '203.0.113.1', now() - interval '1 hour');
+      COMMIT`)
+
+    expect((await events(C.userId, C.tenantId)).rows).toEqual([`auth.login ${person} 203.0.113.5`])
+    expect((await events(D.userId, D.tenantId)).rows).toEqual([`auth.login ${person} 203.0.113.1`])
+    ctx.session = C
+    const page = await (await EVENTS(new Request('https://admin.neutral-host.test/api/audit/events?limit=1&category=AUTH'))).json()
+    expect(page).toMatchObject({ total: 1, nextCursor: null })
+
+    const db = await ctx.getDb()
+    const key = (await enrollMerchantTotpFactorInDb(db, { userId: C.userId, accountEmail: 'o@c.example', env: totpEnv() })).base32Key
+    await confirmMerchantTotpFactorInDb(db, { userId: C.userId, code: computeMerchantTotpCodeAt(key, Date.now() - 30_000), env: totpEnv() })
+    const origin = 'https://admin.neutral-host.test'
+    const res = await EXPORT(
+      new Request(`${origin}/api/audit/exports`, {
+        method: 'POST',
+        headers: { origin, 'content-type': 'application/json' },
+        body: JSON.stringify({ format: 'csv', stepUpCode: computeMerchantTotpCodeAt(key, Date.now()), filters: { category: 'AUTH', actor: 'Person' } }),
+      }),
+    )
+    const body = (await res.json()) as { recordCount: number; csv: string }
+    expect([res.status, body.recordCount]).toEqual([201, 1])
+    expect(body.csv).toContain('203.0.113.5')
+    expect(body.csv).not.toMatch(/203\.0\.113\.(20|1)\b/)
   })
 
   it('lets a sales member claim an unassigned inquiry only while the switch is off', async () => {
