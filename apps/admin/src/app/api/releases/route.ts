@@ -2,6 +2,7 @@ import { jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutat
 import { getDb } from '@/server/db'
 import { checkPublishPermissionAndLegalGate } from '@/server/legal-resign-gate'
 import { listSiteReleasesSnapshot, publishReleaseBodySchema, triggerExplicitSitePublish } from '@/server/site-releases'
+import { fireAndForgetTenantWebhookEvent } from '@/server/tenant-webhooks'
 
 export const dynamic = 'force-dynamic'
 
@@ -48,6 +49,12 @@ export async function POST(request: Request): Promise<Response> {
     if (!outcome.ok) {
       return jsonOk(outcome, 422)
     }
+    fireAndForgetTenantWebhookEvent({
+      db,
+      session: auth.session,
+      eventType: 'site.published',
+      payload: { releaseId: outcome.release.id, versionNumber: outcome.release.version },
+    })
     return jsonOk(outcome)
   } catch (error) {
     return mapRouteError(error)

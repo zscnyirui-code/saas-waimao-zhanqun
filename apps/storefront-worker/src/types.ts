@@ -55,6 +55,8 @@ export interface StorefrontWorkerConfig {
    * acceptPublicInquiryInDb / acceptFooterReportInDb，不再写入内存 Store。
    */
   readonly pgEdge?: StorefrontPgEdgeConfig
+  /** Root of merchant platform subdomains, used to tell them apart from brand sites (C8-07) */
+  readonly platformSiteRootDomain?: string
   /**
    * 可选：合规的本地第一方买家页匿名汇总通路（/_api/beacon/pageview）。
    * 严格默认关闭，不授权真实采集或上线；仅在产品明确允许的本地第一方沙盒验证时显式开启。
