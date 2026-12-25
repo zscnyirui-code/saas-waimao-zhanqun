@@ -222,6 +222,7 @@ export function ReconciliationWorkbench({ locale, autoFetch, viewportMode = 'aut
         items?: readonly LedgerTransactionInput[]
         pendingSlips?: readonly PendingSlipVoucherInput[]
         refunds?: readonly RefundRecordInput[]
+        bankReturns?: ReconciliationSnapshotInput['bankReturns']
       }
       const normalized = normalizeReconciliationSnapshot({
         pspConnected: body.pspConnected ?? true,
@@ -231,6 +232,7 @@ export function ReconciliationWorkbench({ locale, autoFetch, viewportMode = 'aut
         transactions: body.transactions ?? body.items ?? [],
         pendingSlips: body.pendingSlips ?? [],
         refunds: body.refunds ?? [],
+        bankReturns: body.bankReturns ?? [],
       })
       const defaultTxnId = pickDefaultRefundTxnId(normalized.transactions)
       const defaultTxn = normalized.transactions.find((t) => t.rawId === defaultTxnId) ?? null
@@ -691,6 +693,16 @@ export function ReconciliationWorkbench({ locale, autoFetch, viewportMode = 'aut
     }
   }
 
+  // A received bank transfer is returned from the merchant's own bank; the payment page records it.
+  const renderBankReturnLink = (tx: NormalizedLedgerTransaction, className?: string) =>
+    snapshot.authorizedForRefund && tx.channelSource === 'OFFLINE_WIRE' && tx.paymentRequestId && !tx.awaitingPayment && tx.refundableMinor > 0n ? (
+      <Button asChild variant="outline" className={cn('min-h-11', className)}>
+        <Link href={`/quotes/payments/${tx.paymentRequestId}`} data-action="record-bank-return">
+          {copy.bankReturns.recordLink}
+        </Link>
+      </Button>
+    ) : null
+
   const showDesktopTable = viewportMode !== 'mobile'
   const showMobileCards = viewportMode !== 'desktop'
 
@@ -959,6 +971,7 @@ export function ReconciliationWorkbench({ locale, autoFetch, viewportMode = 'aut
                               >
                                 {refundBtnState.label}
                               </Button>
+                              {renderBankReturnLink(tx)}
                             </div>
                           </td>
                         </tr>
@@ -1048,6 +1061,7 @@ export function ReconciliationWorkbench({ locale, autoFetch, viewportMode = 'aut
                         >
                           {refundBtnState.label}
                         </Button>
+                        {renderBankReturnLink(tx, 'w-full')}
                       </div>
                     </article>
                   )
@@ -1055,6 +1069,39 @@ export function ReconciliationWorkbench({ locale, autoFetch, viewportMode = 'aut
               </div>
             ) : null}
           </>
+        )}
+      </section>
+
+      <section
+        aria-labelledby={`${baseId}-bank-returns`}
+        data-section="bank-returns"
+        className="min-w-0 space-y-3 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]"
+      >
+        <div className="space-y-1">
+          <h2 id={`${baseId}-bank-returns`} className="type-h2 text-ink [overflow-wrap:anywhere]">
+            {copy.bankReturns.title}
+          </h2>
+          <p className="type-body text-ink-muted [overflow-wrap:anywhere]">{copy.bankReturns.notice}</p>
+        </div>
+        {snapshot.bankReturns.length === 0 ? (
+          <p className="rounded-[var(--radius-control)] border border-line bg-canvas p-4 type-body text-ink-muted">{copy.bankReturns.empty}</p>
+        ) : (
+          <ul className="space-y-3">
+            {snapshot.bankReturns.map((entry) => (
+              <li key={entry.id} data-bank-return="" className="min-w-0 rounded-[var(--radius-control)] border border-line bg-canvas p-3.5">
+                <p className="type-body-strong text-ink">
+                  {formatExactMinorAmount(BigInt(entry.amountMinor), entry.currency)} · {entry.returnedOn}
+                </p>
+                <p className="mt-1 type-caption text-ink-muted [overflow-wrap:anywhere]">
+                  {copy.bankReturns.referenceLabel}: <span className="font-mono">{entry.bankReference}</span>
+                </p>
+                <p className="mt-1 type-body text-ink [overflow-wrap:anywhere]">{entry.reason}</p>
+                <Link href={`/quotes/payments/${entry.paymentRequestId}`} className="inline-flex min-h-11 items-center type-caption text-brand underline">
+                  {copy.bankReturns.openPayment}
+                </Link>
+              </li>
+            ))}
+          </ul>
         )}
       </section>
 

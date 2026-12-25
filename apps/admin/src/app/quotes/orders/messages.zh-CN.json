@@ -1,0 +1,28 @@
+{
+  "title": "订单跟踪",
+  "intro": "把已接受的报价转为订单，再记录发货和完成。",
+  "back": "返回报价",
+  "empty": "还没有已接受的报价。买家在报价链接里接受后，会显示在这里。",
+  "forbidden": "你的角色不能查看订单。",
+  "status": {
+    "ACCEPTED": "报价已接受",
+    "IN_PRODUCTION": "生产中",
+    "SHIPPED": "已发货",
+    "COMPLETED": "已完成",
+    "CANCELLED": "已取消"
+  },
+  "total": "总额",
+  "balanceDue": "尾款未到账：{amount}。请在发货前收齐。",
+  "balanceDueAfter": "尾款未到账：{amount}。",
+  "paid": "款项已收齐",
+  "viewPayments": "打开收款",
+  "create": "开始生产",
+  "carrier": "物流公司（选填）",
+  "tracking": "运单号",
+  "trackingHint": "3 到 64 位字母、数字、空格或 . _ / -",
+  "acknowledge": "尾款未到账，仍然发货",
+  "ship": "标记已发货",
+  "complete": "标记已完成",
+  "saving": "正在保存…",
+  "failed": "没有保存。请刷新页面查看当前状态后再试。"
+}

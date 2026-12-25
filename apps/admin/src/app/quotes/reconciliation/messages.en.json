@@ -244,5 +244,13 @@
       "failed": "Exception"
     },
     "failureReasonLabel": "Provider Failure Reason"
+  },
+  "bankReturns": {
+    "title": "Returned by bank transfer (your records)",
+    "notice": "Money you sent back from your own bank and recorded here. The platform moved none of it and no payment provider took part.",
+    "empty": "No bank transfer return has been recorded.",
+    "referenceLabel": "Bank reference",
+    "openPayment": "Open the payment",
+    "recordLink": "Record a bank return"
   }
 }
