@@ -57,8 +57,10 @@ describe('sales visibility in figures and member sign-ins', () => {
         ('${id(34)}', '${B.tenant}', 'MANUAL', 'b', NULL);
       INSERT INTO trade_show_event (tenant_id, show_name, city_country, booth_no, checkin_slug) VALUES ('${A.tenant}', 'Fair', 'Hannover, DE', 'B1', 'fair');
       UPDATE inquiry SET utm = '{"campaign":"fair"}' WHERE tenant_id = '${A.tenant}';
-      INSERT INTO login_event (user_id, event, method, app, ip) VALUES ('${A.sales}', 'LOGIN', 'EMAIL_CODE', 'ADMIN', '203.0.113.7'),
-        ('${A.sales}', 'CODE_SENT', 'EMAIL_CODE', 'ADMIN', NULL), ('${B.owner}', 'LOGIN', 'EMAIL_CODE', 'ADMIN', '203.0.113.9');
+      -- a two-factor code typed to confirm an action logs LOGIN without a session: not a sign-in
+      INSERT INTO login_event (user_id, session_id, event, method, app, ip) VALUES
+        ('${A.sales}', gen_random_uuid(), 'LOGIN', 'EMAIL_CODE', 'ADMIN', '203.0.113.7'), ('${A.sales}', NULL, 'LOGIN', 'TOTP', 'ADMIN', NULL),
+        ('${A.sales}', NULL, 'CODE_SENT', 'EMAIL_CODE', 'ADMIN', NULL), ('${B.owner}', gen_random_uuid(), 'LOGIN', 'EMAIL_CODE', 'ADMIN', '203.0.113.9');
       COMMIT`)
   }, 120_000)
   afterAll(async () => {
@@ -99,10 +101,10 @@ describe('sales visibility in figures and member sign-ins', () => {
         ('${C.tenantId}', '${C.userId}', 'OWNER', 'ACTIVE', now(), NULL), ('${D.tenantId}', '${D.userId}', 'OWNER', 'ACTIVE', now(), NULL),
         ('${C.tenantId}', '${person}', 'SALES', 'SUSPENDED', now() - interval '10 days', now() - interval '2 days'),
         ('${D.tenantId}', '${person}', 'SALES', 'ACTIVE', now() - interval '1 day', NULL);
-      INSERT INTO login_event (user_id, event, method, app, ip, created_at) VALUES
-        ('${person}', 'LOGIN', 'EMAIL_CODE', 'ADMIN', '203.0.113.20', now() - interval '20 days'),
-        ('${person}', 'LOGIN', 'EMAIL_CODE', 'ADMIN', '203.0.113.5', now() - interval '5 days'),
-        ('${person}', 'LOGIN', 'EMAIL_CODE', 'ADMIN', '203.0.113.1', now() - interval '1 hour');
+      INSERT INTO login_event (user_id, session_id, event, method, app, ip, created_at) VALUES
+        ('${person}', gen_random_uuid(), 'LOGIN', 'EMAIL_CODE', 'ADMIN', '203.0.113.20', now() - interval '20 days'),
+        ('${person}', gen_random_uuid(), 'LOGIN', 'EMAIL_CODE', 'ADMIN', '203.0.113.5', now() - interval '5 days'),
+        ('${person}', gen_random_uuid(), 'LOGIN', 'EMAIL_CODE', 'ADMIN', '203.0.113.1', now() - interval '1 hour');
       COMMIT`)
 
     expect((await events(C.userId, C.tenantId)).rows).toEqual([`auth.login ${person} 203.0.113.5`])

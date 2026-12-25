@@ -1,6 +1,7 @@
 // Read model for /settings/members-audit: the same members, KYB case and audit_log that the Team, Verification and Audit pages use.
 import { isAppError } from '@platform/core'
 import type { Db } from '@platform/db'
+import { AUDIT_ENTRIES } from './audit-events'
 import { readKybCaseStatus } from './kyb-case-status'
 import type { AdminSession } from './session'
 import { loadMembersDirectoryApiPayloadFromDb } from './team-members-pg'
@@ -54,13 +55,13 @@ export async function loadMembersAuditSnapshot(db: Db, session: AdminSession) {
             [session.tenantId],
           )
         : { rows: [] }
-    // What the export of each range will really contain: it takes every audit entry from that UTC day, up to 2000.
+    // What the export of each range will really contain: the audit log and the sign-ins from that UTC day, up to 2000.
     const day = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10)
     const counts =
       can.rows[0]?.audit === true
         ? await tx.query<Record<string, number>>(
             `SELECT ${[1, 7, 30, 90].map((d, i) => `LEAST(count(*) FILTER (WHERE created_at >= ($${i + 2}::date AT TIME ZONE 'UTC')), 2000)::int AS d${d}`).join(', ')}
-               FROM audit_log WHERE tenant_id = $1::uuid`,
+               FROM ${AUDIT_ENTRIES} a`,
             [session.tenantId, day(1), day(7), day(30), day(90)],
           )
         : { rows: [] }

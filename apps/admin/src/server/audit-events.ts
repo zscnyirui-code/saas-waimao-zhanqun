@@ -39,7 +39,8 @@ function text(value: unknown, fallback: string): string {
 
 // audit_log plus the admin sign-ins of this workspace's members (A2-09), read as one table. $1 is the tenant.
 // login_event belongs to the person, so only sign-ins made while they were a member here are this workspace's to see.
-const ENTRIES = `(SELECT id, tenant_id, actor_type, actor_id, action, target_type, target_id::text AS target_id, ip, metadata, created_at
+// A sign-in opens a session; a two-factor code typed later to confirm an action also logs LOGIN, but without one.
+export const AUDIT_ENTRIES = `(SELECT id, tenant_id, actor_type, actor_id, action, target_type, target_id::text AS target_id, ip, metadata, created_at
                     FROM audit_log
                    WHERE tenant_id = $1::uuid
                   UNION ALL
@@ -47,7 +48,7 @@ const ENTRIES = `(SELECT id, tenant_id, actor_type, actor_id, action, target_typ
                     FROM login_event l
                     JOIN membership lm ON lm.tenant_id = $1::uuid AND lm.user_id = l.user_id
                      AND l.created_at >= lm.created_at AND (lm.suspended_at IS NULL OR l.created_at <= lm.suspended_at)
-                   WHERE l.app = 'ADMIN' AND l.event = 'LOGIN')`
+                   WHERE l.app = 'ADMIN' AND l.event = 'LOGIN' AND l.session_id IS NOT NULL)`
 
 export async function selectAuditEvents(tx: Tx, tenantId: string, query: AuditEventQuery) {
   const params: unknown[] = [tenantId]
@@ -58,7 +59,7 @@ export async function selectAuditEvents(tx: Tx, tenantId: string, query: AuditEv
   if (query.to) where.push(`a.created_at < ((${bind(query.to)}::date + 1) AT TIME ZONE 'UTC')`)
   if (query.category && query.category !== 'ALL') {
     // The category is derived from the action name, so pick this workspace's matching actions with the page's own rule.
-    const used = await tx.query<{ action: string }>(`SELECT DISTINCT action FROM ${ENTRIES} a`, [tenantId])
+    const used = await tx.query<{ action: string }>(`SELECT DISTINCT action FROM ${AUDIT_ENTRIES} a`, [tenantId])
     const actions = used.rows.map((r) => r.action).filter((action) => classifyAuditActionCategory(action) === query.category)
     where.push(`a.action = ANY(${bind(actions)}::text[])`)
   }
@@ -66,7 +67,7 @@ export async function selectAuditEvents(tx: Tx, tenantId: string, query: AuditEv
     where.push(`position(lower(${bind(query.actor)}) in lower(coalesce(u.display_name, u.email, a.actor_type) || ' ' || coalesce(m.role, a.actor_type))) > 0`)
   }
   if (query.before) {
-    where.push(`(a.created_at, a.id) < (SELECT b.created_at, b.id FROM ${ENTRIES} b WHERE b.id = ${bind(query.before)}::uuid)`)
+    where.push(`(a.created_at, a.id) < (SELECT b.created_at, b.id FROM ${AUDIT_ENTRIES} b WHERE b.id = ${bind(query.before)}::uuid)`)
   }
 
   const res = await tx.query<AuditEventRow>(
@@ -82,7 +83,7 @@ export async function selectAuditEvents(tx: Tx, tenantId: string, query: AuditEv
             host(a.ip) AS ip,
             a.metadata,
             a.created_at
-       FROM ${ENTRIES} a
+       FROM ${AUDIT_ENTRIES} a
        LEFT JOIN user_account u ON u.id = a.actor_id
        LEFT JOIN membership m ON m.tenant_id = a.tenant_id AND m.user_id = a.actor_id AND m.status = 'ACTIVE'
       WHERE ${where.join(' AND ')}
