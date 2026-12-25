@@ -1,7 +1,7 @@
 // 给一名已存在的平台员工绑定运营台验证器（在服务器上由操作人本人在终端里运行）：
 //   APP_PROFILE=local node packages/db-repositories/scripts/enroll-ops-staff-totp.ts <员工邮箱> [--replace]
-// 连库与种子加密主密钥和运营台一致：口令取自 .data/secrets.json，OPS_SESSION_SECRET / OPS_TOTP_ENCRYPTION_KEY
-// 如果运营台服务设了，运行前也要设成同样的值。密钥只打印这一次到当前终端，不落任何文件或日志。
+// 连库与种子加密主密钥和运营台一致，都来自 .data/secrets.json；只有运营台服务另外设了
+// OPS_SESSION_SECRET / OPS_TOTP_ENCRYPTION_KEY 时，运行前才要设成同样的值。密钥只打印这一次到当前终端，不落任何文件或日志。
 
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -41,30 +41,27 @@ export async function enrollOpsStaffFromCli(
   return 0
 }
 
+/** 和 infra/deploy/run-ops.mjs 经同一个 buildAppEnv 拼环境：连库账号与会话密钥都和正在运行的运营台一致 */
+export async function opsCliEnv(baseEnv: Readonly<Record<string, string | undefined>>, secrets: Readonly<Record<string, string>>): Promise<NodeJS.ProcessEnv> {
+  const { buildAppEnv } = await import(new URL('../../../tools/dev/app-env.mjs', import.meta.url).href)
+  const built = buildAppEnv({
+    baseEnv,
+    def: { name: 'ops', port: 3300, db: 'ops', env: { APP_PROFILE: baseEnv.APP_PROFILE ?? '', NODE_ENV: 'production' } },
+    secrets,
+    pgPort: Number(baseEnv.PGPORT || 54329),
+    dbName: baseEnv.PGDATABASE || 'platform',
+  })
+  if (!built.ok) throw new Error(built.message)
+  return built.env
+}
+
 async function main(): Promise<number> {
   // 输出被重定向或进管道时密钥会落进文件或日志，写库之前就拒绝
   if (!process.stdout.isTTY) {
     console.error('Run this in an interactive terminal: the key must not be redirected to a file or log.')
     return 2
   }
-  const env: NodeJS.ProcessEnv = { ...process.env, NODE_ENV: 'production' }
-  if (!env.DATABASE_URL) {
-    // 运营台服务用同一个函数拼连库环境
-    const { buildAppEnv } = await import(new URL('../../../tools/dev/app-env.mjs', import.meta.url).href)
-    const secrets = JSON.parse(readFileSync(new URL('../../../.data/secrets.json', import.meta.url), 'utf8'))
-    const built = buildAppEnv({
-      baseEnv: env,
-      def: { name: 'ops', port: 3300, db: 'ops', env: { APP_PROFILE: env.APP_PROFILE ?? '', NODE_ENV: 'production' } },
-      secrets,
-      pgPort: Number(env.PGPORT || 54329),
-      dbName: env.PGDATABASE || 'platform',
-    })
-    if (!built.ok) {
-      console.error(built.message)
-      return 1
-    }
-    Object.assign(env, built.env)
-  }
+  const env = await opsCliEnv(process.env, JSON.parse(readFileSync(new URL('../../../.data/secrets.json', import.meta.url), 'utf8')))
   const db = await connectOpsDbFromEnv(env)
   try {
     return await enrollOpsStaffFromCli(db, process.argv.slice(2), (line) => console.log(line), env)

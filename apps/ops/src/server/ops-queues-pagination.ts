@@ -1,3 +1,4 @@
+import { money, toMajorString } from '@platform/core'
 import type { OpsFiveQueueKey } from '@/components/queues/queues-tickets-model'
 import type { OpsLiveSectionData, OpsOverviewQueueId, OpsOverviewQueueRow, OpsQueuePagePayload } from '@/components/workbench/ops-live-client'
 import { getOpsDb, hasConfiguredOpsDatabase } from '@/server/db'
@@ -387,7 +388,7 @@ export async function queryOpsQueuePageFromDb(
           id,
           ticketLabel: `DSP-${id.slice(0, 8)}`,
           href: '/chargeback-cases',
-          subjectLabel: `${String(r.provider ?? 'PSP')} · ${String(r.currency ?? 'USD')} ${(Number(r.amount_minor ?? 0) / 100).toFixed(2)} (${String(r.reason_code ?? 'DISPUTE')})`,
+          subjectLabel: `${String(r.provider ?? 'PSP')} · ${String(r.currency ?? 'USD')} ${toMajorString(money(String(r.amount_minor ?? 0), String(r.currency ?? 'USD')))} (${String(r.reason_code ?? 'DISPUTE')})`,
           oldestIso: toIso(r.opened_at),
           ownerLabel: null,
         }
