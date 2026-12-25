@@ -13,8 +13,9 @@ import { DatePicker } from '@/components/ui/date-picker'
 import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmented-control'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { SkeletonCard, SkeletonTable } from '@/components/ui/skeleton'
-import { SortableHeader, type SortDirection } from '@/components/ui/sortable-header'
+import { SortableHeader } from '@/components/ui/sortable-header'
 import { InfoPopover } from '@/components/ui/tooltip'
+import { type SortAccessor, useTableSort } from '@/components/ui/use-table-sort'
 import type { StoredQuotePrice } from '@/server/quote-price-link'
 import {
   CURRENCY_OPTIONS,
@@ -29,15 +30,15 @@ import {
 } from './quote-price-guard'
 import { QuotePricePicker } from './quote-price-picker'
 import { getSalesDesktopCopy } from './sales-messages'
-import {
-  type DesktopQuoteRow,
-  type DesktopViewState,
-  nextSortState,
-  type QuoteSortKey,
-  type QuoteTabKey,
-  type SortState,
-  sortQuoteRows,
-} from './sales-view-state'
+import type { DesktopQuoteRow, DesktopViewState, QuoteSortKey, QuoteTabKey } from './sales-view-state'
+
+const QUOTE_SORT_COLUMNS: Record<QuoteSortKey, SortAccessor<DesktopQuoteRow>> = {
+  code: (row) => row.code,
+  buyer: (row) => row.buyer,
+  amount: (row) => row.amountValue,
+  validUntil: (row) => row.validUntil,
+  status: (row) => row.status,
+}
 
 const TAB_KEYS: readonly QuoteTabKey[] = ['quotes', 'proforma', 'payments', 'reconciliation', 'disputes']
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -440,7 +441,6 @@ export function SalesQuotesDesktop({
   const [statusFilter, setStatusFilter] = useState('')
   const [pendingWithdraw, setPendingWithdraw] = useState<MerchantQuoteSummaryView | null>(null)
   const [listError, setListError] = useState<string | null>(null)
-  const [sort, setSort] = useState<SortState<QuoteSortKey>>({ key: 'code', direction: 'none' })
   const [editorOpen, setEditorOpen] = useState(false)
   const [providerOpen, setProviderOpen] = useState(false)
   const [pdfPreviewOpen, setPdfPreviewOpen] = useState(false)
@@ -588,7 +588,8 @@ export function SalesQuotesDesktop({
     setValidFilterDate('')
   }
 
-  const sortedRows = useMemo(() => sortQuoteRows(filtered, sort), [filtered, sort])
+  const sort = useTableSort({ columns: QUOTE_SORT_COLUMNS, rows: filtered })
+  const sortedRows = sort.rows
 
   const resolvedCurrentPrice = resolveLineUnitPriceMinor({
     description: lineDescription,
@@ -663,14 +664,6 @@ export function SalesQuotesDesktop({
     setArchiveState('idle')
     setPdfPreviewOpen(false)
     setPrintReceipt(null)
-  }
-
-  function dirFor(key: QuoteSortKey): SortDirection {
-    return sort.key === key ? sort.direction : 'none'
-  }
-
-  function handleSort(key: QuoteSortKey) {
-    setSort((prev) => nextSortState(prev, key))
   }
 
   async function handleSyncLedger() {
@@ -999,7 +992,7 @@ export function SalesQuotesDesktop({
   const sortAnnouncement =
     sort.direction === 'none'
       ? ''
-      : `${copy.common.sortedBy}: ${t.columns[sort.key]} (${sort.direction === 'asc' ? copy.common.ascending : copy.common.descending})`
+      : `${copy.common.sortedBy}: ${t.columns[sort.sortKey ?? 'code']} (${sort.direction === 'asc' ? copy.common.ascending : copy.common.descending})`
 
   const firstPsp = snapshot?.channels.pspConnections[0] ?? null
 
@@ -1230,19 +1223,19 @@ export function SalesQuotesDesktop({
                   </caption>
                   <thead>
                     <tr className="border-b border-line">
-                      <SortableHeader sort={dirFor('code')} onSort={() => handleSort('code')}>
+                      <SortableHeader sort={sort.dirFor('code')} onSort={() => sort.toggle('code')}>
                         {t.columns.code}
                       </SortableHeader>
-                      <SortableHeader sort={dirFor('buyer')} onSort={() => handleSort('buyer')}>
+                      <SortableHeader sort={sort.dirFor('buyer')} onSort={() => sort.toggle('buyer')}>
                         {t.columns.buyer}
                       </SortableHeader>
-                      <SortableHeader sort={dirFor('amount')} onSort={() => handleSort('amount')}>
+                      <SortableHeader sort={sort.dirFor('amount')} onSort={() => sort.toggle('amount')}>
                         {t.columns.amount}
                       </SortableHeader>
-                      <SortableHeader sort={dirFor('validUntil')} onSort={() => handleSort('validUntil')}>
+                      <SortableHeader sort={sort.dirFor('validUntil')} onSort={() => sort.toggle('validUntil')}>
                         {t.columns.validUntil}
                       </SortableHeader>
-                      <SortableHeader sort={dirFor('status')} onSort={() => handleSort('status')}>
+                      <SortableHeader sort={sort.dirFor('status')} onSort={() => sort.toggle('status')}>
                         {t.columns.status}
                       </SortableHeader>
                       <th scope="col" className="bg-surface-muted px-3 py-2 text-sm font-medium text-ink-muted">
