@@ -23,7 +23,7 @@ async function decryptStored(storageKey: string, tenantId: string): Promise<Buff
   })
   try {
     if (stored[0] !== 1) throw new Error('unknown format')
-    const decipher = createDecipheriv('aes-256-gcm', key, stored.subarray(1, 13))
+    const decipher = createDecipheriv('aes-256-gcm', key, stored.subarray(1, 13), { authTagLength: 16 })
     decipher.setAAD(Buffer.from(`kyb_document:${tenantId}`))
     decipher.setAuthTag(stored.subarray(13, 29))
     return Buffer.concat([decipher.update(stored.subarray(29)), decipher.final()])
