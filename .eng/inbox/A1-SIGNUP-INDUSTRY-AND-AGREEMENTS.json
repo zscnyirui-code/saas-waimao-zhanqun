@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "A1-SIGNUP-INDUSTRY-AND-AGREEMENTS",
+      "title": "Carry the industry through website sign-up and explain changed agreements",
+      "kind": "fix",
+      "priority": "P1",
+      "module": "A1-03",
+      "deps": [],
+      "accept": "The industry chosen on the website reaches the new workspace, and a changed agreement is shown and must be ticked again."
+    },
+    {
+      "op": "task_note",
+      "id": "A1-SIGNUP-INDUSTRY-AND-AGREEMENTS",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-25",
+      "task": "A1-SIGNUP-INDUSTRY-AND-AGREEMENTS",
+      "title": "Carry the industry through website sign-up and explain changed agreements",
+      "summary": "The industry chosen on the website reaches the new workspace, and a changed agreement is shown and must be ticked again."
+    }
+  ]
+}

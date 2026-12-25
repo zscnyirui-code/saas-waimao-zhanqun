@@ -1922,7 +1922,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
   }
   const locales = [...localeSet]
 
-  const industry = snapshot.tenant?.industry_pack === 'small_appliance' ? 'small-appliance' : 'lighting'
+  const industry = snapshot.tenant?.industry_pack === 'small_appliance' ? 'small_appliance' : 'lighting'
   const rawThemeObj =
     snapshot.site?.settings && typeof snapshot.site.settings.theme === 'object' && snapshot.site.settings.theme !== null
       ? (snapshot.site.settings.theme as { id?: unknown; overrides?: unknown })
