@@ -6,11 +6,13 @@
 //   - 人工批准发送：存在 pending_fields 时以 409 拒绝；全部填清后按列授权写入 outbound_message（默认 QUEUED），
 //     由数据库触发器同步标记 reply_draft 为 SENT（PLATFORM），并如实返回 SANDBOX_QUEUE（未接外部真实发信通道）。
 import { AppError, type Role } from '@platform/core'
+import { deriveInquiryInsight, type InquiryInsight } from '@platform/crm-inquiries/inquiry-insight'
 import type { Db } from '@platform/db'
 import { extractUnboundContactFormQuantity, type OwnInquiryFormQuantity } from '@platform/db-repositories/own-inquiry-message'
 import { z } from 'zod'
 import { isValidUuid } from '@/server/api-http'
 import { type MerchantInquiryNoteSummary, readInquiryNotesInTx } from '@/server/merchant-inquiry-patch-events'
+import { dispatchQueuedReply, replySenderInTx } from '@/server/reply-dispatch'
 import type { AdminSession } from '@/server/session'
 
 const IDEMPOTENCY_RE = /^[A-Za-z0-9_.:-]{16,128}$/
@@ -55,6 +57,9 @@ export interface MerchantInquiryListItem {
   readonly messagePreview: string
   readonly receivedAtIso: string
   readonly piiRedacted: boolean
+  /** How this sender is blocked in this workspace, if it is. */
+  readonly senderBlock: 'BLOCK_SENDER_EMAIL' | 'BLOCK_SENDER_DOMAIN' | null
+  readonly insight: InquiryInsight
 }
 
 export interface MerchantReplyDraftView {
@@ -82,6 +87,7 @@ export interface MerchantInquiryDetailView {
     readonly channel: string
     readonly status: string
     readonly assigneeId: string | null
+    readonly contactId: string | null
     readonly message: string
     readonly internalNote: string | null
     readonly notes: readonly MerchantInquiryNoteSummary[]
@@ -89,6 +95,7 @@ export interface MerchantInquiryDetailView {
     readonly updatedAtIso: string
     readonly piiRedacted: boolean
     readonly formQuantity?: OwnInquiryFormQuantity
+    readonly insight: InquiryInsight
   }
   readonly draft: MerchantReplyDraftView | null
   readonly outboundMessages: ReadonlyArray<{
@@ -98,7 +105,7 @@ export interface MerchantInquiryDetailView {
     readonly toEmail: string
     readonly subject: string
     readonly createdAtIso: string
-    readonly deliveryEnvironment: 'SANDBOX_QUEUE'
+    readonly deliveryEnvironment: 'LIVE' | 'SANDBOX_QUEUE'
   }>
 }
 
@@ -110,13 +117,15 @@ async function resolveInquiryViewerContext(tx: Parameters<Parameters<Db['asTenan
     sales_own_only: boolean
     tenant_slug: string
     tenant_name: string
+    target_markets: string[] | null
   }>(
     `SELECT m.role,
             app_member_can(app_tenant_id(), 'inquiry.view', 'read') AS can_view,
             app_member_can(app_tenant_id(), 'inquiry.reply', 'write') AS can_reply,
             t.sales_sees_own_inquiries_only AS sales_own_only,
             t.slug AS tenant_slug,
-            coalesce(t.display_name_zh, t.legal_name) AS tenant_name
+            coalesce(t.display_name_zh, t.legal_name) AS tenant_name,
+            (SELECT c.target_markets FROM company_profile c WHERE c.tenant_id = t.id) AS target_markets
        FROM membership m
        JOIN tenant t ON t.id = m.tenant_id
       WHERE m.tenant_id = app_tenant_id()
@@ -135,27 +144,65 @@ async function resolveInquiryViewerContext(tx: Parameters<Parameters<Db['asTenan
     piiRedacted: row.role === 'VIEWER',
     tenantSlug: row.tenant_slug,
     tenantName: row.tenant_name,
+    targetMarkets: row.target_markets ?? [],
   }
+}
+
+// The columns the insight is worked out from (D1-09, D1-10).
+const INSIGHT_COLUMNS = `language, buyer_time_zone,
+              CASE WHEN jsonb_typeof(intake_signals->'requestedQuantity') = 'number' THEN intake_signals->>'requestedQuantity' END AS requested_quantity,
+              cardinality(viewed_product_ids) + cardinality(product_ids) > 0 AS product_viewed`
+
+interface InsightRow {
+  readonly message: string
+  readonly buyer_email: string | null
+  readonly buyer_company: string | null
+  readonly buyer_country: string | null
+  readonly language: string | null
+  readonly buyer_time_zone: string | null
+  readonly requested_quantity: string | null
+  readonly product_viewed: boolean
+}
+
+function insightOf(row: InsightRow, ctx: { readonly targetMarkets: readonly string[]; readonly piiRedacted: boolean }): InquiryInsight {
+  const insight = deriveInquiryInsight({
+    message: row.message,
+    buyerEmail: row.buyer_email,
+    buyerCompany: row.buyer_company,
+    buyerCountry: row.buyer_country,
+    language: row.language,
+    buyerTimeZone: row.buyer_time_zone,
+    requestedQuantity: row.requested_quantity,
+    productViewed: row.product_viewed,
+    targetMarkets: ctx.targetMarkets,
+  })
+  if (!ctx.piiRedacted) return insight
+  // a read-only role does not see the address, so not its domain either
+  return { ...insight, companyWebsite: null, reasons: insight.reasons.map((r) => (r.code === 'business_email' ? { code: r.code } : r)) }
 }
 
 export async function listMerchantInboxInquiries(db: Db, session: AdminSession): Promise<{ readonly items: readonly MerchantInquiryListItem[] }> {
   return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const ctx = await resolveInquiryViewerContext(tx)
 
-    const rowsRes = await tx.query<{
-      id: string
-      buyer_name: string | null
-      buyer_company: string | null
-      buyer_country: string | null
-      buyer_email: string | null
-      buyer_phone: string | null
-      channel: string
-      status: string
-      assignee_id: string | null
-      message: string
-      received_at: Date
-    }>(
+    const rowsRes = await tx.query<
+      {
+        id: string
+        buyer_name: string | null
+        buyer_company: string | null
+        buyer_country: string | null
+        buyer_email: string | null
+        buyer_phone: string | null
+        channel: string
+        status: string
+        assignee_id: string | null
+        message: string
+        received_at: Date
+        sender_block: 'BLOCK_SENDER_EMAIL' | 'BLOCK_SENDER_DOMAIN' | null
+      } & InsightRow
+    >(
       `SELECT id,
+              ${INSIGHT_COLUMNS},
               buyer_name,
               buyer_company,
               buyer_country::text AS buyer_country,
@@ -165,7 +212,13 @@ export async function listMerchantInboxInquiries(db: Db, session: AdminSession):
               status,
               assignee_id,
               message,
-              received_at
+              received_at,
+              (SELECT 'BLOCK_SENDER_' || b.kind
+                 FROM inquiry_sender_block b
+                WHERE b.tenant_id = inquiry.tenant_id
+                  AND ((b.kind = 'EMAIL' AND b.value = lower(btrim(inquiry.buyer_email)))
+                    OR (b.kind = 'DOMAIN' AND b.value = split_part(lower(btrim(inquiry.buyer_email)), '@', 2)))
+                ORDER BY b.kind DESC LIMIT 1) AS sender_block
          FROM inquiry
         WHERE tenant_id = app_tenant_id()
           AND is_test = false
@@ -190,6 +243,8 @@ export async function listMerchantInboxInquiries(db: Db, session: AdminSession):
         messagePreview: r.message.slice(0, 200),
         receivedAtIso: r.received_at.toISOString(),
         piiRedacted: ctx.piiRedacted,
+        senderBlock: r.sender_block,
+        insight: insightOf(r, ctx),
       })),
     }
   })
@@ -199,24 +254,28 @@ export async function readMerchantInquiryDetail(db: Db, session: AdminSession, i
   return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const ctx = await resolveInquiryViewerContext(tx)
 
-    const inqRes = await tx.query<{
-      id: string
-      buyer_name: string | null
-      buyer_company: string | null
-      buyer_country: string | null
-      buyer_email: string | null
-      buyer_phone: string | null
-      channel: string
-      status: string
-      assignee_id: string | null
-      message: string
-      received_at: Date
-      updated_at: Date
-      intake_entry_kind: string | null
-      intake_requested_quantity_text: string | null
-      is_unbound: boolean
-    }>(
+    const inqRes = await tx.query<
+      {
+        id: string
+        buyer_name: string | null
+        buyer_company: string | null
+        buyer_country: string | null
+        buyer_email: string | null
+        buyer_phone: string | null
+        channel: string
+        status: string
+        assignee_id: string | null
+        contact_id: string | null
+        message: string
+        received_at: Date
+        updated_at: Date
+        intake_entry_kind: string | null
+        intake_requested_quantity_text: string | null
+        is_unbound: boolean
+      } & InsightRow
+    >(
       `SELECT id,
+              ${INSIGHT_COLUMNS},
               buyer_name,
               buyer_company,
               buyer_country::text AS buyer_country,
@@ -225,6 +284,7 @@ export async function readMerchantInquiryDetail(db: Db, session: AdminSession, i
               channel,
               status,
               assignee_id,
+              contact_id,
               message,
               received_at,
               updated_at,
@@ -289,6 +349,7 @@ export async function readMerchantInquiryDetail(db: Db, session: AdminSession, i
     const parsedPending = d && Array.isArray(d.pending_fields) ? z.array(pendingFieldSchema).safeParse(d.pending_fields) : null
 
     const outRes = await tx.query<{
+      provider: string | null
       id: string
       kind: string
       status: string
@@ -296,7 +357,7 @@ export async function readMerchantInquiryDetail(db: Db, session: AdminSession, i
       subject: string
       created_at: Date
     }>(
-      `SELECT id, kind, status, to_email, subject, created_at
+      `SELECT provider, id, kind, status, to_email, subject, created_at
          FROM outbound_message
         WHERE tenant_id = app_tenant_id() AND inquiry_id = $1::uuid
         ORDER BY created_at DESC`,
@@ -314,6 +375,7 @@ export async function readMerchantInquiryDetail(db: Db, session: AdminSession, i
         channel: inq.channel,
         status: inq.status,
         assigneeId: inq.assignee_id,
+        contactId: ctx.piiRedacted ? null : inq.contact_id,
         message: inq.message,
         internalNote: notes[0]?.body ?? null,
         notes,
@@ -321,22 +383,25 @@ export async function readMerchantInquiryDetail(db: Db, session: AdminSession, i
         updatedAtIso: inq.updated_at.toISOString(),
         piiRedacted: ctx.piiRedacted,
         ...(formQuantity ? { formQuantity } : {}),
+        insight: insightOf(inq, ctx),
       },
-      draft: d
-        ? {
-            id: d.id,
-            status: d.status,
-            tone: d.tone,
-            language: d.language,
-            subject: d.subject,
-            body: d.body,
-            translation: d.translation,
-            translationLocale: d.translation_locale,
-            pendingFields: parsedPending?.success ? parsedPending.data : [],
-            sentVia: d.sent_via,
-            sentAtIso: d.sent_at ? d.sent_at.toISOString() : null,
-          }
-        : null,
+      // Reply text can carry the buyer's contact details, so roles that see those redacted get no draft.
+      draft:
+        d && !ctx.piiRedacted
+          ? {
+              id: d.id,
+              status: d.status,
+              tone: d.tone,
+              language: d.language,
+              subject: d.subject,
+              body: d.body,
+              translation: d.translation,
+              translationLocale: d.translation_locale,
+              pendingFields: parsedPending?.success ? parsedPending.data : [],
+              sentVia: d.sent_via,
+              sentAtIso: d.sent_at ? d.sent_at.toISOString() : null,
+            }
+          : null,
       outboundMessages: outRes.rows.map((o) => ({
         id: o.id,
         kind: o.kind,
@@ -344,7 +409,7 @@ export async function readMerchantInquiryDetail(db: Db, session: AdminSession, i
         toEmail: ctx.piiRedacted ? '***' : o.to_email,
         subject: o.subject,
         createdAtIso: o.created_at.toISOString(),
-        deliveryEnvironment: 'SANDBOX_QUEUE',
+        deliveryEnvironment: o.provider ? 'LIVE' : 'SANDBOX_QUEUE',
       })),
     }
   })
@@ -376,9 +441,7 @@ export async function assignMerchantInquiry(
     )
     const cur = inqRes.rows[0]
     if (!cur) throw new AppError('not_found', 'inquiry not found')
-    if (ctx.ownOnly && cur.assignee_id !== null && cur.assignee_id !== session.userId) {
-      throw new AppError('forbidden', 'cannot claim inquiry assigned to another member')
-    }
+    if (ctx.ownOnly && cur.assignee_id !== session.userId) throw new AppError('not_found', 'inquiry not found')
 
     const nextStatus = cur.status === 'NEW' ? 'IN_PROGRESS' : cur.status
     await tx.query(`UPDATE inquiry SET assignee_id = $2::uuid, status = $3 WHERE tenant_id = app_tenant_id() AND id = $1::uuid`, [
@@ -490,7 +553,8 @@ export async function approveAndSendMerchantInquiryReply(
   readonly outboundMessage: {
     readonly id: string
     readonly status: string
-    readonly deliveryEnvironment: 'SANDBOX_QUEUE'
+    readonly deliveryEnvironment: 'LIVE' | 'SANDBOX_QUEUE'
+    readonly failureReason?: string | null
     readonly toEmail: string
   }
   readonly draft: {
@@ -499,7 +563,7 @@ export async function approveAndSendMerchantInquiryReply(
     readonly sentVia: string
   }
 }> {
-  return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
+  const queued = await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
     const ctx = await resolveInquiryViewerContext(tx)
     if (!ctx.canReply) throw new AppError('forbidden', 'insufficient permission to send inquiry reply')
 
@@ -546,8 +610,14 @@ export async function approveAndSendMerchantInquiryReply(
     }
 
     const safeSlug = ctx.tenantSlug.replace(/[^a-z0-9-]/gi, '').toLowerCase() || 'merchant'
-    const fromEmail = `inquiries@${safeSlug}.platform-mail.example`
+    const sender = await replySenderInTx(tx, `inquiries@${safeSlug}.platform-mail.example`)
     const subject = draft.subject?.trim() || 'Inquiry Reply'
+    // the buyer keeps seeing the sender name of the confirmation they got (D1-08), e.g. the legal name for an English buyer
+    const receipt = await tx.query<{ from_name: string | null }>(
+      `SELECT from_name FROM outbound_message WHERE tenant_id = app_tenant_id() AND inquiry_id = $1::uuid AND kind = 'RECEIPT'`,
+      [inquiryId],
+    )
+    const fromName = receipt.rows[0]?.from_name ?? ctx.tenantName
 
     // 注意：0540 对 app_user 的 outbound_message 仅授予指定列 INSERT（不含 status），由数据库 DEFAULT 'QUEUED' 与触发器盖章
     let outboundId = ''
@@ -555,12 +625,12 @@ export async function approveAndSendMerchantInquiryReply(
       const outIns = await tx.query<{ id: string }>(
         `INSERT INTO outbound_message (
            tenant_id, inquiry_id, reply_draft_id, kind, from_email, from_name, to_email,
-           subject, body_text, idempotency_key, approved_by, approved_at
+           subject, body_text, idempotency_key, approved_by, approved_at, reply_to_email
          ) VALUES (
            app_tenant_id(), $1::uuid, $2::uuid, 'REPLY', $3, $4, $5,
-           $6, $7, $8, app_user_id(), now()
+           $6, $7, $8, app_user_id(), now(), $9
          ) RETURNING id`,
-        [inquiryId, draft.id, fromEmail, ctx.tenantName.slice(0, 120), buyerEmail, subject, draft.body, input.idempotencyKey],
+        [inquiryId, draft.id, sender.fromEmail, fromName.slice(0, 120), buyerEmail, subject, draft.body, input.idempotencyKey, sender.replyToEmail],
       )
       outboundId = outIns.rows[0]?.id ?? ''
     } catch (err) {
@@ -627,4 +697,7 @@ export async function approveAndSendMerchantInquiryReply(
       },
     }
   })
+
+  const delivery = await dispatchQueuedReply(db, session, queued.outboundMessage.id)
+  return { ...queued, outboundMessage: { ...queued.outboundMessage, ...delivery } }
 }

@@ -79,6 +79,7 @@
     "switchedLiveNotice": "Switched to live settlement mode."
   },
   "payments": {
+    "recordBankReturn": "Record a bank return",
     "sectionTitle": "Settled Collections & Original-Route Refunds",
     "sectionSubtitle": "Remaining refundable caps are enforced in exact integer minor currency units so cumulative refunds never exceed net settled funds.",
     "emptyHonest": "No recorded payment collection entries match the current view.",
@@ -255,6 +256,7 @@
     "receiptAmountLabel": "Requested Amount",
     "readOnlyTitle": "Collection Bank Accounts",
     "readOnlySubtitle": "Read-only. Changing a collection account is not offered on this page.",
+    "manageLink": "Add or change the bank account under Settings > Payments",
     "payoutNotOffered": "Payout requests are not offered: the platform never holds your money. Buyers pay you directly.",
     "empty": "No collection account is stored."
   },

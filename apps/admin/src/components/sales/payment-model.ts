@@ -42,6 +42,8 @@ export interface PaymentQuoteSummaryItem {
   readonly validUntilIso: string | null
   readonly lineCount: number
   readonly hasIssuedVersion: boolean
+  /** 已存付款计划的里程碑数；没有计划为 1 */
+  readonly milestoneCount?: number
 }
 
 export interface PaymentChannelsSnapshot {

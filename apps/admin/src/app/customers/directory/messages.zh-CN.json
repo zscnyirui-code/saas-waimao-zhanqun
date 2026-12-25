@@ -92,17 +92,37 @@
     "sourceLabel": "获客来源",
     "ownerLabel": "当前跟进负责人",
     "nextFollowUpLabel": "计划跟进日",
-    "timelineHeading": "关联询盘、报价与商机时间线",
-    "timelineLoading": "正在加载关联业务时间线…",
-    "timelineEmpty": "当前客户暂无关联询盘、报价单或商机记录。",
+    "timelineHeading": "时间线：询盘、回复、报价、收款、备注与商机",
+    "timelineLoading": "正在加载时间线…",
+    "timelineEmpty": "该客户还没有任何记录。",
     "timelineKinds": {
       "inquiry": "询盘记录",
       "quote": "报价记录",
-      "deal": "商机进展"
+      "deal": "商机进展",
+      "reply": "回复",
+      "payment": "收款",
+      "note": "备注"
     },
     "privacyExportButton": "导出隐私数据包",
     "privacyEraseButton": "申请隐私删除",
-    "handoffButton": "移交跟进负责人"
+    "handoffButton": "移交跟进负责人",
+    "timelineStatuses": {
+      "QUEUED": "待发送",
+      "SENT": "已发送",
+      "DELIVERED": "已送达",
+      "BOUNCED": "退信",
+      "COMPLAINED": "被标为垃圾邮件",
+      "FAILED": "失败",
+      "SUPPRESSED": "未发送",
+      "COPY": "已复制后自行发送",
+      "MAILTO": "用自己的邮件客户端发送",
+      "PENDING": "待付款",
+      "PROCESSING": "处理中",
+      "SUCCEEDED": "已收款",
+      "EXPIRED": "已过期",
+      "REFUNDED": "已退款",
+      "DISPUTED": "争议中"
+    }
   },
   "privacyDialog": {
     "exportTitle": "申请导出客户数据",
@@ -188,5 +208,24 @@
       "column_count": "列数与表头不一致",
       "unsupported_characters": "包含不支持的字符"
     }
+  },
+  "groups": {
+    "heading": "分组",
+    "country": "国家",
+    "category": "品类",
+    "level": "等级",
+    "tag": "标签",
+    "tags": "其他标签（用逗号分隔）",
+    "allCategories": "全部品类",
+    "allLevels": "全部等级",
+    "tagPlaceholder": "完整标签名",
+    "none": "未分级",
+    "empty": "还没有客户设置",
+    "editHeading": "品类、等级与标签",
+    "save": "保存分组",
+    "saved": "已保存",
+    "noteLabel": "添加备注",
+    "addNote": "添加备注",
+    "failed": "没有保存，请检查输入后重试。"
   }
 }

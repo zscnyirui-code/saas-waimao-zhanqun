@@ -216,7 +216,7 @@ export function toMinorCentsBigInt(raw: unknown): bigint {
   return 0n
 }
 
-export function parseYuanInputToCentsBigInt(raw: string, options?: { readonly allowZero?: boolean }): AmountParseResult {
+export function parseYuanInputToCentsBigInt(raw: string, options?: { readonly allowZero?: boolean; readonly currency?: string | null }): AmountParseResult {
   const allowZero = options?.allowZero ?? true
   const trimmed = raw.trim()
   if (trimmed.length === 0) {
@@ -225,12 +225,14 @@ export function parseYuanInputToCentsBigInt(raw: string, options?: { readonly al
   if (trimmed.startsWith('-')) {
     return { ok: false, code: 'NEGATIVE' }
   }
+  // VND has no minor unit: what is typed is the minor amount
+  const wholeOnly = options?.currency === 'VND'
   const matched = STRICT_YUAN_RE.exec(trimmed)
-  if (!matched) {
+  if (!matched || (wholeOnly && matched[1] !== undefined)) {
     return { ok: false, code: 'INVALID_FORMAT' }
   }
   const [wholePart = '0', fracPart = ''] = trimmed.split('.')
-  const cents = BigInt(wholePart) * 100n + BigInt(fracPart.padEnd(2, '0'))
+  const cents = wholeOnly ? BigInt(wholePart) : BigInt(wholePart) * 100n + BigInt(fracPart.padEnd(2, '0'))
   if (!allowZero && cents <= 0n) {
     return { ok: false, code: 'NON_POSITIVE' }
   }
@@ -240,8 +242,9 @@ export function parseYuanInputToCentsBigInt(raw: string, options?: { readonly al
   return { ok: true, cents }
 }
 
-export function formatCentsToPlainYuan(cents: bigint | number): string {
+export function formatCentsToPlainYuan(cents: bigint | number, currency?: string | null): string {
   const safe = toMinorCentsBigInt(cents)
+  if (currency === 'VND') return String(safe)
   const whole = safe / 100n
   const rem = safe % 100n
   return `${String(whole)}.${String(rem).padStart(2, '0')}`
@@ -348,32 +351,32 @@ export function normalizeBudgetsResponse(payload: unknown): WalletBudgetsSnapsho
   })
 }
 
-export function budgetsSnapshotToDraftForm(snapshot: WalletBudgetsSnapshot): WalletBudgetDraftForm {
+export function budgetsSnapshotToDraftForm(snapshot: WalletBudgetsSnapshot, currency?: string | null): WalletBudgetDraftForm {
   return {
-    monthlyTotalYuan: formatCentsToPlainYuan(snapshot.monthlyTotalCents),
-    socialMarketingYuan: formatCentsToPlainYuan(snapshot.categories.socialMarketing),
-    inquiryHandlingYuan: formatCentsToPlainYuan(snapshot.categories.inquiryHandling),
-    siteSupportYuan: formatCentsToPlainYuan(snapshot.categories.siteSupport),
-    weeklyReportYuan: formatCentsToPlainYuan(snapshot.categories.weeklyReport),
+    monthlyTotalYuan: formatCentsToPlainYuan(snapshot.monthlyTotalCents, currency),
+    socialMarketingYuan: formatCentsToPlainYuan(snapshot.categories.socialMarketing, currency),
+    inquiryHandlingYuan: formatCentsToPlainYuan(snapshot.categories.inquiryHandling, currency),
+    siteSupportYuan: formatCentsToPlainYuan(snapshot.categories.siteSupport, currency),
+    weeklyReportYuan: formatCentsToPlainYuan(snapshot.categories.weeklyReport, currency),
   }
 }
 
-export function validateBudgetDraftForm(draft: WalletBudgetDraftForm): BudgetDraftValidationResult {
+export function validateBudgetDraftForm(draft: WalletBudgetDraftForm, currency?: string | null): BudgetDraftValidationResult {
   const errors: Partial<Record<BudgetFormFieldKey, AmountParseErrorCode>> = {}
 
-  const totalParsed = parseYuanInputToCentsBigInt(draft.monthlyTotalYuan, { allowZero: true })
+  const totalParsed = parseYuanInputToCentsBigInt(draft.monthlyTotalYuan, { allowZero: true, currency })
   if (!totalParsed.ok) errors.monthlyTotalYuan = totalParsed.code
 
-  const socialParsed = parseYuanInputToCentsBigInt(draft.socialMarketingYuan, { allowZero: true })
+  const socialParsed = parseYuanInputToCentsBigInt(draft.socialMarketingYuan, { allowZero: true, currency })
   if (!socialParsed.ok) errors.socialMarketingYuan = socialParsed.code
 
-  const inquiryParsed = parseYuanInputToCentsBigInt(draft.inquiryHandlingYuan, { allowZero: true })
+  const inquiryParsed = parseYuanInputToCentsBigInt(draft.inquiryHandlingYuan, { allowZero: true, currency })
   if (!inquiryParsed.ok) errors.inquiryHandlingYuan = inquiryParsed.code
 
-  const supportParsed = parseYuanInputToCentsBigInt(draft.siteSupportYuan, { allowZero: true })
+  const supportParsed = parseYuanInputToCentsBigInt(draft.siteSupportYuan, { allowZero: true, currency })
   if (!supportParsed.ok) errors.siteSupportYuan = supportParsed.code
 
-  const reportParsed = parseYuanInputToCentsBigInt(draft.weeklyReportYuan, { allowZero: true })
+  const reportParsed = parseYuanInputToCentsBigInt(draft.weeklyReportYuan, { allowZero: true, currency })
   if (!reportParsed.ok) errors.weeklyReportYuan = reportParsed.code
 
   if (!totalParsed.ok || !socialParsed.ok || !inquiryParsed.ok || !supportParsed.ok || !reportParsed.ok) {
@@ -392,11 +395,11 @@ export function validateBudgetDraftForm(draft: WalletBudgetDraftForm): BudgetDra
   }
 }
 
-export function computeLiveAllocatedTotalCents(draft: WalletBudgetDraftForm): bigint {
+export function computeLiveAllocatedTotalCents(draft: WalletBudgetDraftForm, currency?: string | null): bigint {
   const fields = [draft.socialMarketingYuan, draft.inquiryHandlingYuan, draft.siteSupportYuan, draft.weeklyReportYuan]
   let sum = 0n
   for (const raw of fields) {
-    const res = parseYuanInputToCentsBigInt(raw, { allowZero: true })
+    const res = parseYuanInputToCentsBigInt(raw, { allowZero: true, currency })
     if (res.ok) sum += res.cents
   }
   return sum
@@ -990,29 +993,29 @@ export function normalizeAutoTopupResponse(payload: unknown): AutoTopupSnapshot 
   }
 }
 
-export function autoTopupSnapshotToForm(snapshot: AutoTopupSnapshot): AutoTopupFormInput {
+export function autoTopupSnapshotToForm(snapshot: AutoTopupSnapshot, currency?: string | null): AutoTopupFormInput {
   return {
     enabled: snapshot.enabled,
-    triggerThresholdYuan: formatCentsToPlainYuan(snapshot.triggerThresholdCents),
-    singleTopupYuan: formatCentsToPlainYuan(snapshot.singleTopupCents),
-    monthlyCapYuan: formatCentsToPlainYuan(snapshot.monthlyCapCents),
+    triggerThresholdYuan: formatCentsToPlainYuan(snapshot.triggerThresholdCents, currency),
+    singleTopupYuan: formatCentsToPlainYuan(snapshot.singleTopupCents, currency),
+    monthlyCapYuan: formatCentsToPlainYuan(snapshot.monthlyCapCents, currency),
   }
 }
 
-export function validateAutoTopupForm(input: AutoTopupFormInput): AutoTopupValidationResult {
+export function validateAutoTopupForm(input: AutoTopupFormInput, currency?: string | null): AutoTopupValidationResult {
   const errors: Partial<Record<AutoTopupFieldKey, AutoTopupValidationErrorCode>> = {}
 
-  const triggerParsed = parseYuanInputToCentsBigInt(input.triggerThresholdYuan, { allowZero: true })
+  const triggerParsed = parseYuanInputToCentsBigInt(input.triggerThresholdYuan, { allowZero: true, currency })
   if (!triggerParsed.ok) {
     errors.triggerThresholdYuan = triggerParsed.code
   }
 
-  const singleParsed = parseYuanInputToCentsBigInt(input.singleTopupYuan, { allowZero: false })
+  const singleParsed = parseYuanInputToCentsBigInt(input.singleTopupYuan, { allowZero: false, currency })
   if (!singleParsed.ok) {
     errors.singleTopupYuan = singleParsed.code
   }
 
-  const monthlyParsed = parseYuanInputToCentsBigInt(input.monthlyCapYuan, { allowZero: false })
+  const monthlyParsed = parseYuanInputToCentsBigInt(input.monthlyCapYuan, { allowZero: false, currency })
   if (!monthlyParsed.ok) {
     errors.monthlyCapYuan = monthlyParsed.code
   }

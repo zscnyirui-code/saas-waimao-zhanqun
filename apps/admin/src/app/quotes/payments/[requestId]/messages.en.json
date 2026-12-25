@@ -18,6 +18,9 @@
     "forbiddenBadge": "Access restricted",
     "forbiddenTitle": "Your member role does not have permission to view this payment request",
     "forbiddenDescription": "Contact a workspace owner or administrator to request quote and payment read access.",
+    "notFoundBadge": "Not found",
+    "notFoundTitle": "Payment request not found",
+    "notFoundDescription": "No payment request with this address exists in this workspace. Check the link, or open it from the payment list.",
     "unconnectedBadge": "Endpoint unconnected",
     "unconnectedTitle": "Payment request detail endpoint unconnected",
     "unconnectedDescription": "The backend detail and status endpoints returned 404/501 unconnected responses. No synthetic records or empty placeholders are shown.",
@@ -135,7 +138,8 @@
     "ROLE_FINANCE_REQUIRED": "Only Finance, Administrator, or Owner roles can mark offline bank payments as received.",
     "RD26_CHANNEL_RESTRICTED": "No active online payment channel is connected. Configure PSP settings before sharing or reminding.",
     "B008_EMAIL_UNCONNECTED": "Email channel unconnected; reminder emails cannot be sent.",
-    "TERMINAL_STATUS": "This payment request is already in a terminal state and cannot be modified."
+    "TERMINAL_STATUS": "This payment request is already in a terminal state and cannot be modified.",
+    "NO_CHECKOUT_URL": "No checkout link is stored for this payment request, so there is nothing to copy."
   },
   "actions": {
     "sectionTitle": "Payment Request Operations",
@@ -231,6 +235,7 @@
         "receiptTitle": "Offline payment reconciled",
         "receiptNote": "Lifecycle timeline and finance audit log have been updated.",
         "errorTitle": "Failed to record offline payment",
+        "errorConflict": "Not recorded: this bank reference is already counted on this request, or the request is no longer pending. Reload to see what is stored.",
         "errorDefault": "The offline reconciliation endpoint is unconnected or returned an error. Status remains unchanged."
       },
       "cancel": {
@@ -252,6 +257,37 @@
       "requestShortRef": "Request Reference",
       "receiptShortRef": "Receipt Reference",
       "processedAt": "Processed At"
+    }
+  },
+  "bankReturn": {
+    "title": "Money you returned by bank transfer",
+    "notice": "The platform does not move money and no payment provider takes part. Send the money back from your own bank first, then record it here. This is your own record.",
+    "received": "Received",
+    "returned": "Recorded as returned",
+    "remaining": "Not returned",
+    "empty": "No return has been recorded for this payment.",
+    "referenceLabel": "Bank reference",
+    "referenceHint": "The reference of the transfer you sent (letters, digits, - _ /).",
+    "formTitle": "Record money you have sent back",
+    "amount": "Amount",
+    "returnedOn": "Date sent",
+    "reason": "Reason",
+    "code": "Two-factor code (6 digits)",
+    "confirm": "I have already sent this money from our own bank. This record cannot be edited or deleted.",
+    "submit": "Record the return",
+    "saving": "Saving…",
+    "saved": "Return recorded. The platform moved no money.",
+    "openTwoFactor": "Set up two-factor verification",
+    "roleOnly": "Only the workspace owner or finance can record a return.",
+    "errors": {
+      "AMOUNT": "Enter an amount above zero, with no more decimals than the currency allows.",
+      "OVER": "The amount is more than the money not yet returned.",
+      "CODE": "The two-factor code was not accepted. Enter the current 6-digit code.",
+      "LOCKED": "Too many wrong codes. Wait a while and try again.",
+      "NOT_ENROLLED": "Turn on two-factor verification before recording a return.",
+      "DUPLICATE": "Not saved: this bank reference is already recorded, or the amount left has changed. Reload and check.",
+      "FORBIDDEN": "Only the workspace owner or finance can record a return.",
+      "GENERIC": "Not saved. Check the fields and try again."
     }
   }
 }

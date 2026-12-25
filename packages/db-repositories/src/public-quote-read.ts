@@ -3,8 +3,9 @@
 // app.buyer_token so 0610/0620 RLS policies strictly enforce tenant binding, SHA-256 token match,
 // active status / validity window, and zero PII / private storage key leakage.
 import { AppError, toAppError } from '@platform/core'
-import type { Db } from '@platform/db'
+import type { Db, Tx } from '@platform/db'
 import { assertUuidInput, toIsoTimestamp } from './helpers.ts'
+import { type PublicBankAccountView, readQuoteBankAccountsInTx } from './public-quote-bank-account.ts'
 
 const MIN_BUYER_TOKEN_LEN = 20
 const MAX_BUYER_TOKEN_LEN = 256
@@ -43,6 +44,8 @@ export interface PublicQuotePaymentRequestView {
   readonly checkoutUrl: string | null
   readonly transferReference: string | null
   readonly paidAtIso: string | null
+  /** Only on an unpaid BANK_TRANSFER request whose account is active */
+  readonly bankAccount: PublicBankAccountView | null
 }
 
 export interface PublicQuoteViewRecord {
@@ -119,7 +122,7 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
 
-function normalizeOptionalHostname(raw: string | null | undefined): string | null {
+export function normalizeOptionalHostname(raw: string | null | undefined): string | null {
   if (raw === undefined || raw === null) return null
   if (typeof raw !== 'string') {
     throw new AppError('invalid_input', 'hostname must be a string')
@@ -200,6 +203,42 @@ function parseFrozenDocument(doc: unknown) {
   }
 }
 
+/** Refuses a host whose published route belongs to another tenant or site, or is not live. */
+export async function assertQuoteRouteInTx(
+  tx: Tx,
+  target: { readonly tenantId: string; readonly siteId: string | null; readonly hostname: string | null; readonly requireLiveEdgeRoute?: boolean },
+): Promise<void> {
+  if (target.hostname === null) return
+  const routeRes = await tx.query<EdgeRouteBindingRow>(
+    `SELECT tenant_id, site_id, release_id, site_status
+       FROM public.edge_route
+      WHERE hostname = $1`,
+    [target.hostname],
+  )
+  const routeRow = routeRes.rows[0]
+  if (!routeRow) {
+    if (target.requireLiveEdgeRoute) throw new AppError('not_found', 'Published storefront route not found')
+    return
+  }
+  if (
+    routeRow.tenant_id.toLowerCase() !== target.tenantId ||
+    (target.siteId !== null && routeRow.site_id.toLowerCase() !== target.siteId) ||
+    routeRow.site_status === 'FROZEN' ||
+    routeRow.site_status === 'OFFLINE' ||
+    !routeRow.release_id
+  ) {
+    throw new AppError('not_found', 'Quote not found for this storefront')
+  }
+}
+
+export function checkBuyerToken(buyerToken: unknown): string {
+  const token = typeof buyerToken === 'string' ? buyerToken.trim() : ''
+  if (token.length < MIN_BUYER_TOKEN_LEN || token.length > MAX_BUYER_TOKEN_LEN || /[\s\0]/.test(token)) {
+    throw new AppError('not_found', 'Quote not found')
+  }
+  return token
+}
+
 /**
  * Public read-only buyer quote & active payment request reader (`app_public` / edge entry).
  * Verifies tenant & optional edge_route site binding and sets transaction-local `app.buyer_token`
@@ -219,41 +258,14 @@ export async function readPublicQuoteByTokenInDb(db: Db, target: PublicQuoteRead
   const hostname = normalizeOptionalHostname(target.hostname)
   const requireLiveEdgeRoute = target.requireLiveEdgeRoute === true
 
-  if (typeof buyerToken !== 'string') {
-    throw new AppError('not_found', 'Quote not found')
-  }
-  const normalizedToken = buyerToken.trim()
-  if (normalizedToken.length < MIN_BUYER_TOKEN_LEN || normalizedToken.length > MAX_BUYER_TOKEN_LEN || /[\s\0]/.test(normalizedToken)) {
-    throw new AppError('not_found', 'Quote not found')
-  }
+  const normalizedToken = checkBuyerToken(buyerToken)
 
   try {
     return await db.asPublic({ tenantId }, async (tx) => {
       await tx.query('SET TRANSACTION READ ONLY')
       await tx.query("SELECT set_config('app.buyer_token', $1, true)", [normalizedToken])
 
-      if (hostname !== null) {
-        const routeRes = await tx.query<EdgeRouteBindingRow>(
-          `SELECT tenant_id, site_id, release_id, site_status
-             FROM public.edge_route
-            WHERE hostname = $1`,
-          [hostname],
-        )
-        const routeRow = routeRes.rows[0]
-        if (routeRow) {
-          if (
-            routeRow.tenant_id.toLowerCase() !== tenantId ||
-            (siteId !== null && routeRow.site_id.toLowerCase() !== siteId) ||
-            routeRow.site_status === 'FROZEN' ||
-            routeRow.site_status === 'OFFLINE' ||
-            !routeRow.release_id
-          ) {
-            throw new AppError('not_found', 'Quote not found for this storefront')
-          }
-        } else if (requireLiveEdgeRoute) {
-          throw new AppError('not_found', 'Published storefront route not found')
-        }
-      }
+      await assertQuoteRouteInTx(tx, { tenantId, siteId, hostname, requireLiveEdgeRoute })
 
       const quoteRes = await tx.query<QuoteJoinRow>(
         `SELECT q.id AS quote_id,
@@ -289,28 +301,32 @@ export async function readPublicQuoteByTokenInDb(db: Db, target: PublicQuoteRead
         throw new AppError('not_found', 'Quote not found')
       }
 
+      // A PAYMENT_LINK request has no checkout_url: the address is the merchant's stored link, offered only while unpaid.
+      // RLS (1214) hides disabled links and links that are not attached to a request this token can see.
       const prRes = await tx.query<PaymentRequestRow>(
-        `SELECT id,
-                milestone_seq,
-                milestone_kind,
-                label,
-                method,
-                currency,
-                amount_minor::text AS amount_minor,
-                status,
-                expires_at,
-                allowed_payment_methods,
-                note,
-                checkout_url,
-                transfer_reference,
-                paid_at
-           FROM public.payment_request
-          WHERE tenant_id = $1::uuid
-            AND quote_id = $2::uuid
-          ORDER BY milestone_seq ASC, id ASC`,
+        `SELECT r.id,
+                r.milestone_seq,
+                r.milestone_kind,
+                r.label,
+                r.method,
+                r.currency,
+                r.amount_minor::text AS amount_minor,
+                r.status,
+                r.expires_at,
+                r.allowed_payment_methods,
+                r.note,
+                coalesce(r.checkout_url, CASE WHEN r.status = 'PENDING' THEN l.url END) AS checkout_url,
+                r.transfer_reference,
+                r.paid_at
+           FROM public.payment_request r
+           LEFT JOIN public.payment_link l ON l.tenant_id = r.tenant_id AND l.id = r.payment_link_id
+          WHERE r.tenant_id = $1::uuid
+            AND r.quote_id = $2::uuid
+          ORDER BY r.milestone_seq ASC, r.id ASC`,
         [tenantId, q.quote_id],
       )
 
+      const bankAccounts = await readQuoteBankAccountsInTx(tx, tenantId, q.quote_id)
       const frozen = parseFrozenDocument(q.document)
       const parsedTotalNum = Number(q.total_minor)
       const totalAmountMinor = Number.isSafeInteger(parsedTotalNum) ? parsedTotalNum : 0
@@ -354,6 +370,7 @@ export async function readPublicQuoteByTokenInDb(db: Db, target: PublicQuoteRead
           checkoutUrl: pr.checkout_url,
           transferReference: pr.transfer_reference,
           paidAtIso: toIsoTimestamp(pr.paid_at),
+          bankAccount: bankAccounts.get(pr.id) ?? null,
         })),
       }
     })

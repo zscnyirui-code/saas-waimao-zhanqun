@@ -583,6 +583,20 @@ export function AssetUploadWorkbench({ locale, initialContext, maxFileSizeBytes 
   const handleAssignAssetFolder = useCallback(
     (assetRef: string, nextFolderName: string | null) => {
       let movedFileName = ''
+      const fingerprint = catalogAssetsRef.current.find((item) => item.assetRef === assetRef)?.fingerprint ?? ''
+      // 已存进云端的素材，分组也要存下来；失败时说明
+      if (fingerprint.startsWith('sha256-')) {
+        void fetch(MERCHANT_ASSETS_ENDPOINT, {
+          method: 'PATCH',
+          mode: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ fingerprint, folderName: nextFolderName }),
+        })
+          .catch(() => null)
+          .then((response) => {
+            if (!response?.ok && isMountedRef.current) setStatusFeedback(copy.folders.moveFailed)
+          })
+      }
       setCatalogAssets((prev) => {
         const next = prev.map((item) => {
           if (item.assetRef !== assetRef) return item
@@ -596,7 +610,7 @@ export function AssetUploadWorkbench({ locale, initialContext, maxFileSizeBytes 
         setStatusFeedback(copy.folders.movedReceipt.replace('{name}', movedFileName).replace('{folder}', nextFolderName ?? copy.folders.filterUncategorized))
       }
     },
-    [copy.folders.filterUncategorized, copy.folders.movedReceipt],
+    [copy.folders.filterUncategorized, copy.folders.moveFailed, copy.folders.movedReceipt],
   )
 
   const visibleCatalogAssets = useMemo(() => filterAssetsByFolder(catalogAssets, activeFolderFilter), [activeFolderFilter, catalogAssets])

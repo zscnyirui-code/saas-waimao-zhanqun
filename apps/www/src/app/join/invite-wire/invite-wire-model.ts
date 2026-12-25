@@ -262,6 +262,8 @@ export function buildAdminSignupHandoffUrl(adminUrl: string, options: BuildAdmin
 
   const attribution = pickInviteAttributionParams(options.searchParams)
   for (const key of SIGNUP_UTM_ALLOWED_PARAMS) {
+    // Signup reads ?ref= before ?referral=, so a campaign ref must not overwrite the verified referral code
+    if (key === 'ref' && options.referralCode) continue
     const val = attribution[key]
     if (val) target.searchParams.set(key, val)
   }
