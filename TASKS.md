@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2125 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2132 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 1 |
-| 就绪（ready） | 323 |
+| 就绪（ready） | 330 |
 | 进行中（in_progress） | 2 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -24,7 +24,7 @@
 | TRACK4-MARKETING-EVIDENCE-GATES | Track 4: marketing publish, lead capture and activation need confirmed facts and the live release | fix | P0 |  | F6 | claude.zvjfn2 |  |  |
 | TRACK5-GROWTH-BLOCKED-FIXES | Track 5: growth eligibility, search provenance, API key scope and capture retry fixes | fix | P0 |  | D6 | claude.track5 |  |  |
 
-## 就绪（ready）· 323
+## 就绪（ready）· 330
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -53,6 +53,7 @@
 | ADM-BRAND-VISIBILITY-REAL | Brand page visibility choices are stored and followed on publish | feature | P0 |  | B3 |  |  |  |
 | ADM-CAMPAIGN-CONTENT-NARROW-LAYOUT | Campaigns and content hub fit a phone screen | feature | P0 |  | F8 |  |  |  |
 | ADM-COMPANY-TERMS-REAL | Company minimum order and lead time are stored; report recipients are picked by name | feature | P0 |  | B3 |  |  |  |
+| ADM-CONTACT-IMPORT-COLUMNS-REAL | Contact import shows phone and names bad rows | feature | P0 |  | D4 |  |  |  |
 | ADM-CONTENT-BRAND-PERSIST-REAL | Brand profile and brand archive saves persist | feature | P0 |  | B3 |  |  |  |
 | ADM-CONTENT-HUB-COUNTS-REAL | The content overview shows real counts | feature | P0 |  | B2 |  |  |  |
 | ADM-CONTENT-HUB-ENGLISH | Content hub English page shows no Chinese text or internal codes | feature | P0 |  | F6 |  |  |  |
@@ -135,6 +136,7 @@
 | ADM-QUOTE-EDITOR-STORED-LIST | The quote editor page lists and sends stored quotes | feature | P0 |  | E1 |  |  |  |
 | ADM-QUOTE-LINK-LANGUAGE-REAL | Buyer quote links open even when the site is not published in the quote's language | feature | P0 |  | E1 |  |  |  |
 | ADM-QUOTE-LIST-REAL | The quote list shows buyers and true status, with duplicate and withdraw | feature | P0 |  | E1 |  |  |  |
+| ADM-QUOTE-SEND-LINK-REAL | Sent quotes hand over the buyer link and show their true status | feature | P0 |  | E1 |  |  |  |
 | ADM-RECONCILIATION-REAL | Reconciliation and settlement exports work on stored records | feature | P0 |  | E3 |  |  |  |
 | ADM-REFERRAL-LINK-DIAGNOSTICS-REAL | Referral links use the public site; the health page claims no drafts | feature | P0 |  | I2 |  |  |  |
 | ADM-REFUND-CODE-AND-OWN-REQUESTS | Refund request asks for the authenticator code and sent requests stay listed | feature | P0 |  | A5 |  |  |  |
@@ -167,6 +169,7 @@
 | ADM-SUPPORT-ACCESS-CONSENT-REAL | Support access requests need the workspace owner's consent | feature | P0 |  | A2 |  |  |  |
 | ADM-SWITCH-WORKSPACE-REAL | Switch workspace lists the account's real workspaces and opens the chosen one | feature | P0 |  | A2 |  |  |  |
 | ADM-TEAM-INVITE-MAIL-REAL | Invitations from the team roles page reach the invitee | feature | P0 |  | A2 |  |  |  |
+| ADM-TEAM-OWNER-GUARD-REAL | Choosing Owner for a member never hands over ownership at once | feature | P0 |  | A2 |  |  |  |
 | ADM-TICKET-THREAD-PRIVACY-REAL | Merchants read and answer their support tickets and file privacy requests | feature | P0 |  | A7 |  |  |  |
 | ADM-TWO-FACTOR-REAL | Two-factor authentication can be turned on, is required at sign-in and can be turned off | feature | P0 |  | A1 |  |  |  |
 | ADM-VARIANT-WRITE-REAL | Merchants can add, edit and delete product variants | feature | P0 |  | B2 |  |  |  |
@@ -200,6 +203,7 @@
 | D4-07-GOOGLE-VISION-OCR | Wire Google Cloud Vision DOCUMENT_TEXT_DETECTION for D4-07 business-card scan with strict CARD_OCR vs MANUAL provenance | feature | P0 |  | D4 |  |  |  |
 | D4-QUOTE-FROM-CUSTOMER | Start a quote from a customer, stored sources and country names on import | feature | P0 |  | D4 |  |  |  |
 | DEPLOY-STACK-NO-APPS | A deploy to the test server cannot take the merchant console's port | feature | P0 |  | J4 |  |  |  |
+| E1-QUOTE-LEGAL-SELLER-NAME | Quotes show the saved company legal name as seller | feature | P0 |  | E1 |  |  |  |
 | E2-MERCHANT-PAYOUT-ACCOUNT | Merchant bank account for bank transfer payments | feature | P0 |  | E2 |  |  |  |
 | E3-BUYER-OPENS-STORED-PAYMENT-LINK | Buyers can open the merchant's stored payment link, and quotes move their inquiry to Quoted | feature | P0 |  | E3 |  |  |  |
 | E3-PAYMENT-RECEIVED-NOTICE-AND-LINKS | Payment received: notice, buyer receipt and links to the payment record | feature | P0 |  | E3 |  |  |  |
@@ -279,6 +283,7 @@
 | SITE-BUYER-QUOTE-RESPOND-REAL | Buyers can view and accept a quote, and the merchant sees it | feature | P0 |  | E1 |  |  |  |
 | SITE-HEADER-FOOTER-REAL | Published header and footer use saved navigation, company name and public contacts only | feature | P0 |  | C1 |  |  |  |
 | SITE-INQUIRY-RECEIPT-REAL | Buyers see a receipt after sending the site's inquiry form | feature | P0 |  | D1 |  |  |  |
+| SITE-PRIVACY-REQUEST-REAL | Buyer privacy requests, cookie choice, basket and OEM forms reach the merchant | feature | P0 |  | C6 |  |  |  |
 | SITE-SEO-TAGS-PUBLISH | Tags typed in SEO fields no longer block publishing | feature | P0 |  | C9 |  |  |  |
 | STOREFRONT-INVOICE-VERIFY-PG | Storefront invoice verification endpoint verifies quotes from PostgreSQL edge DB with tenant isolation | fix | P0 |  | C7 |  |  |  |
 | STOREFRONT-SAMPLE-HOME | The public storefront home is a labelled sample with a sign-up link | feature | P0 |  | I7 |  |  |  |
@@ -350,7 +355,9 @@
 | XR-C3-PREVIEW-SITE-LOCALES | 独立交叉评审 C3-PREVIEW-SITE-LOCALES（PR #1232） | review | P1 |  | C3 |  |  |  |
 | A3-PREVIEW-SAVED-STYLE | Open the style preview with the saved style and correct template claims | fix | P2 |  | A3-09 |  |  |  |
 | A7-HELP-CENTER-REACHABLE | Make the help center and self-check reachable and show guide pictures | fix | P2 |  | A7-01 |  |  |  |
+| B6-B7-ATTRIBUTE-NAMES-AND-STANDARD-TERMS | Publish attribute names and manage standard translations | fix | P2 |  | B6-07 |  |  |  |
 | F2-DRAFT-FORM-KEPT-AND-DEFAULTS | Keep the post being written when another draft is withdrawn and show default frequencies | fix | P2 |  | F2-04 |  |  |  |
+| F6-F8-ARTICLE-FORMAT-AND-CAMPAIGN-FIGURES | Publish formatted articles and count each campaign on its own | fix | P2 |  | F6-01 |  |  |  |
 
 ## 等待依赖（pending）· 1
 
