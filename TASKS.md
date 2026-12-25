@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2012 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2014 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 1 |
-| 就绪（ready） | 210 |
+| 就绪（ready） | 212 |
 | 进行中（in_progress） | 2 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -24,7 +24,7 @@
 | TRACK4-MARKETING-EVIDENCE-GATES | Track 4: marketing publish, lead capture and activation need confirmed facts and the live release | fix | P0 |  | F6 | claude.zvjfn2 |  |  |
 | TRACK5-GROWTH-BLOCKED-FIXES | Track 5: growth eligibility, search provenance, API key scope and capture retry fixes | fix | P0 |  | D6 | claude.track5 |  |  |
 
-## 就绪（ready）· 210
+## 就绪（ready）· 212
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -39,6 +39,7 @@
 | ADM-ASSET-LIBRARY-REAL | The asset library lists, previews and keeps uploaded files | feature | P0 |  | B2 |  |  |  |
 | ADM-AUDIT-EXPORT-OWNERSHIP-REAL | Audit export downloads and ownership can be transferred | feature | P0 |  | A2 |  |  |  |
 | ADM-AUDIT-EXPORTS-REAL | Step-up verified CSV audit log export for merchant workspace owners and admins | feature | P0 |  | A7 |  |  |  |
+| ADM-AUDIT-LOG-ALL-ENTRIES | Audit log filters, pages and exports all stored entries | feature | P0 |  | I3 |  |  |  |
 | ADM-AUTOMATION-STOP-GRANTS-FACTS-REAL | Stop switch, marketing grants and fact rejection work on stored records | feature | P0 |  | H2 |  |  |  |
 | ADM-BANK-TRANSFER-REQUEST-REAL | Bank transfer payment requests can be created from a sent quote | feature | P0 |  | E1 |  |  |  |
 | ADM-BRAND-VISIBILITY-REAL | Brand page visibility choices are stored and followed on publish | feature | P0 |  | B3 |  |  |  |
@@ -86,6 +87,7 @@
 | ADM-MODEL-OVERVIEW-REAL | The model settings page shows the workspace's real models and consent | feature | P0 |  | H4 |  |  |  |
 | ADM-MODEL-ROUTING-REAL | Model routing saves real choices; one AI consent page | feature | P0 |  | H1 |  |  |  |
 | ADM-MORE-HELP-BATCH-PRODUCTS | Batch publish stores the products; the More page opens the help center | feature | P0 |  | B4 |  |  |  |
+| ADM-NEW-INQUIRY-NOTIFICATION | Notify the team when a new inquiry arrives | feature | P0 |  | A6 |  |  |  |
 | ADM-NO-INVENTED-PRICE-LIST | Never charge from an invented price list; staff record exchange rates | feature | P0 |  | A5 |  |  |  |
 | ADM-NOTIFY-PREFS-HONEST | Fix the notification settings page error and saved message | feature | P0 |  | A6 |  |  |  |
 | ADM-ONBOARDING-PERSIST-REAL | Save every onboarding step and estimate from published prices | feature | P0 |  | A5 |  |  |  |

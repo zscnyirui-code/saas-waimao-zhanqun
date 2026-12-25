@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "ba4d5310e07eefd3bd57aa750bd23765438145e561c90fd100d7f15902dd084a",
+  "head": "0b472c8b6aa603d1a6204d5d81edd4f4ea5238ea0fccbc7941402f54e57f8d8e",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12755,
+  "seq": 12759,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -28041,6 +28041,28 @@
       "status": "ready",
       "title": "Step-up verified CSV audit log export for merchant workspace owners and admins",
       "updated_at": "2026-12-24T10:44:51.949Z"
+    },
+    "ADM-AUDIT-LOG-ALL-ENTRIES": {
+      "accept": "I3-05",
+      "attempts": 0,
+      "created_at": "2026-12-25T00:01:41.424Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-AUDIT-LOG-ALL-ENTRIES",
+      "kind": "feature",
+      "module": "I3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T00:01:41.704Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Audit log filters, pages and exports all stored entries",
+      "updated_at": "2026-12-25T00:01:41.704Z"
     },
     "ADM-AUDIT-LOG-UI": {
       "accept": "在独占路径 apps/admin/src/app/settings/audit/** 与 apps/admin/tests/adm-audit-log-ui.test.ts 内交付 /settings/audit 工作台（UI-MB-08）：1）包含 page.tsx、loading.tsx、error.tsx、纯 RSC 模型 audit-log-model.ts、响应式表格/390px 卡片视图 audit-events-view.tsx、工作台 audit-log-workbench.tsx 及对称中英字典；2）直连 GET /api/audit/events 展示成员、动作类别、脱敏短码对象（OBJ-XXXXXX，全 DOM 零 36 位原始 UUID）、UTC 时间与来源 IP，支持按成员、动作类别、UTC 起止日期筛选、倒挂日期拦截、无匹配空态一键清空筛选及手动刷新；3）完备区分加载态、403 无权态（明确权限说明与返回设置入口，绝不伪造 0 条空表且隐藏导出入口）、404/501 后端未接通诚实态与 5xx 错误重试态；4）点击导出必须先通过 OX01 StepUpDialog 6 位 TOTP 二次验证，未验证前绝不发起 POST /api/audit/exports，验证通过后展示真实脱敏导出回执（EXP-XXXXXX），404/501 诚实告知导出服务未接通且绝不伪造假 CSV 下载；5）满足 Tokens v2 零硬编码色值、全控件 min-h-11（>=44px）、zh-CN/en 零混排与 J2-03 测试先行一次锁定。",
@@ -34496,6 +34518,28 @@
       "status": "ready",
       "title": "Batch publish stores the products; the More page opens the help center",
       "updated_at": "2026-12-24T21:28:30.463Z"
+    },
+    "ADM-NEW-INQUIRY-NOTIFICATION": {
+      "accept": "A6-07",
+      "attempts": 0,
+      "created_at": "2026-12-25T00:01:45.277Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-NEW-INQUIRY-NOTIFICATION",
+      "kind": "feature",
+      "module": "A6",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T00:01:45.521Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Notify the team when a new inquiry arrives",
+      "updated_at": "2026-12-25T00:01:45.521Z"
     },
     "ADM-NO-INVENTED-PRICE-LIST": {
       "accept": "Without a published list or rate the charge answers 409 and writes nothing",
