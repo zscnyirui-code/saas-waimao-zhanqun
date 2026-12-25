@@ -413,13 +413,15 @@ export function JoinFunnel({
                 <p className="type-caption text-ink-muted">{handoffUrl ? copy.handoffBody : copy.handoffUnsafeNotice}</p>
                 {handoffUrl && enableLiveSignup ? (
                   <a
-                    href={handoffUrl.replace(/\/login(?=\?|$)/, '/signup')}
+                    // The company name travels in the fragment, which is never sent to a server. The email is not carried.
+                    href={`${handoffUrl.replace(/\/login(?=\?|$)/, '/signup')}#${new URLSearchParams({ company: input.company.trim() })}`}
                     data-action="open-live-signup"
                     className="ui-interactive inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong"
                   >
                     {normalizedLocale === 'en' ? 'Create Merchant Workspace Now' : '立即创建企业工作台并进入后台'}
                   </a>
                 ) : null}
+                {handoffUrl && enableLiveSignup ? <p className="type-caption text-ink-muted">{copy.handoffSignupNote}</p> : null}
                 {handoffUrl ? (
                   <a
                     href={handoffUrl}

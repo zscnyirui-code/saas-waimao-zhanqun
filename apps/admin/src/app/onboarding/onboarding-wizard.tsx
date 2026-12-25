@@ -15,7 +15,7 @@ import { OnboardingMarketsConfirm } from './onboarding-markets-confirm'
 import { OnboardingStep1Provider } from './onboarding-step1-context'
 import { ParseProgressDisclosure } from './parse-progress'
 import { resolveStyleSchemeProfiles } from './style-preview/style-preview-model'
-import { SavedChoices, SavedDraft, SavedSources, STEP_ORDER, type StepKey, useWizardStore } from './wizard-saved'
+import { MissingMaterials, SavedChoices, SavedDraft, SavedSources, STEP_ORDER, type StepKey, useWizardStore } from './wizard-saved'
 
 type IndustryKey = 'lighting' | 'appliances'
 type BusinessModelKey = 'oem' | 'hybrid' | 'brand'
@@ -465,7 +465,10 @@ export function OnboardingWizard({
 
             <div className="space-y-2 border-t border-line pt-4">
               {saved ? (
-                <SavedSources locale={uiLanguage} sources={store.sources} busy={store.busy} failed={store.uploadFailed} />
+                <>
+                  <SavedSources locale={uiLanguage} sources={store.sources} busy={store.busy} failed={store.uploadFailed} />
+                  <MissingMaterials locale={uiLanguage} materials={saved.materials} />
+                </>
               ) : (
                 <>
                   <h3 className="text-sm font-medium text-ink">{copy.l04.queueTitle}</h3>
@@ -791,15 +794,18 @@ export function OnboardingWizard({
               <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
                 {launchTaskKeys.map((key) => {
                   const task = copy.l11.tasks[key]
+                  const taskDone = saved?.doneTasks.includes(key) ?? false
                   return (
-                    <li key={key} data-onboarding-task={key}>
+                    <li key={key} data-onboarding-task={key} data-onboarding-task-done={taskDone || undefined}>
                       <Link
                         href={task.href}
                         className="ui-interactive flex min-h-11 flex-col gap-1 rounded-[var(--radius-control)] border border-line bg-canvas p-3.5 hover:bg-surface-hover"
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-sm font-medium text-ink">{task.title}</span>
-                          <span className="shrink-0 rounded-full bg-surface-muted px-2 py-0.5 text-xs font-medium text-ink-muted">{task.tag}</span>
+                          <span className="shrink-0 rounded-full bg-surface-muted px-2 py-0.5 text-xs font-medium text-ink-muted">
+                            {taskDone ? copy.saved.taskDone : task.tag}
+                          </span>
                         </div>
                         <span className="text-xs text-ink-muted">{task.desc}</span>
                       </Link>
