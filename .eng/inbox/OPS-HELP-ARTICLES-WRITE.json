@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "OPS-HELP-ARTICLES-WRITE",
+      "title": "Ops staff can write, publish and withdraw help centre articles",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "A7",
+      "deps": [],
+      "accept": "An article created on ops /knowledge appears on the merchant help page only while published; other staff roles are refused; each write is in the audit log"
+    },
+    {
+      "op": "task_note",
+      "id": "OPS-HELP-ARTICLES-WRITE",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "OPS-HELP-ARTICLES-WRITE",
+      "title": "Ops staff can write, publish and withdraw help centre articles",
+      "summary": "Help centre articles can be managed from the Ops console"
+    }
+  ]
+}
