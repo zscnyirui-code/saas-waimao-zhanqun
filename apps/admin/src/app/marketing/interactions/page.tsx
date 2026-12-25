@@ -1,7 +1,16 @@
 import Link from 'next/link'
 import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
-import { AGGREGATOR_SUPPORTED_PLATFORMS, type F5InboxFilter, loadF5InteractionsWorkspace, parseF5InboxFilter } from '@/server/f5-interactions-pg'
+import {
+  AGGREGATOR_SUPPORTED_PLATFORMS,
+  ALLOWED_DM_WINDOW_NOTE,
+  EXPIRED_DM_WINDOW_NOTE,
+  type F5InboxFilter,
+  KILL_SWITCH_PAUSED_NOTE,
+  loadF5InteractionsWorkspace,
+  parseF5InboxFilter,
+  RESTRICTED_DM_POLICY_NOTE,
+} from '@/server/f5-interactions-pg'
 import { requireSession } from '@/server/session'
 
 export const dynamic = 'force-dynamic'
@@ -16,6 +25,44 @@ function buildInboxHref(filter: F5InboxFilter): string {
 
 function cleanDisplayNote(note: string): string {
   return note.replaceAll(' — ', ': ').replaceAll('—', '-')
+}
+
+/** Stored codes and server notes, in the viewer's language; anything unknown is shown as stored. */
+const LABELS: Readonly<Record<string, readonly [en: string, zh: string]>> = {
+  HIGH_INTENT: ['High intent', '高意向'],
+  QUESTION: ['Question', '一般提问'],
+  GENERAL: ['General', '普通互动'],
+  SPAM: ['Spam', '垃圾内容'],
+  UNREAD: ['Unread', '未读'],
+  DRAFTED: ['Draft awaiting confirmation', '草稿待确认'],
+  APPROVED: ['Approved', '已批准'],
+  REPLIED: ['Replied', '已回复'],
+  CONVERTED_INQUIRY: ['Converted to inquiry', '已转询盘'],
+  HIDDEN: ['Hidden', '已隐藏'],
+  AUTO_REPLY_FAQ: ['Auto-reply FAQ', '常见问题自动回复'],
+  DRAFT_REPLY: ['Prepare reply draft', '预填回复草稿'],
+  FLAG_HIGH_INTENT: ['Flag high-intent lead', '标记高意向线索'],
+  HIDE_SPAM: ['Hide spam', '隐藏垃圾内容'],
+  [RESTRICTED_DM_POLICY_NOTE]: ['Platform DM automation restricted: held as draft for human confirmation', '该平台限制私信自动化：留作草稿等待人工确认'],
+  [EXPIRED_DM_WINDOW_NOTE]: [
+    'Outside 24h customer-initiated DM window: held as draft for human confirmation',
+    '已超出买家发起后的 24 小时私信窗口：留作草稿等待人工确认',
+  ],
+  [ALLOWED_DM_WINDOW_NOTE]: ['Within 24h customer-initiated DM window: FAQ auto-reply queued', '在买家发起后的 24 小时私信窗口内：常见问题自动回复已入队'],
+  [KILL_SWITCH_PAUSED_NOTE]: ['Automation paused via kill-switch: held as draft for human confirmation', '自动化已被停止开关暂停：留作草稿等待人工确认'],
+  'Built-in spam filter: crypto giveaway or airdrop scam': ['Built-in spam filter: crypto giveaway or airdrop scam', '内置过滤：加密货币赠送或空投诈骗'],
+  'Built-in malicious filter: credential phishing or unsafe link': [
+    'Built-in malicious filter: credential phishing or unsafe link',
+    '内置过滤：账号钓鱼或不安全链接',
+  ],
+  'Built-in spam filter: unsolicited promotional bot spam': ['Built-in spam filter: unsolicited promotional bot spam', '内置过滤：机器人推广垃圾信息'],
+  'Manually flagged and hidden by merchant': ['Manually flagged and hidden by merchant', '商户手动标记并隐藏'],
+}
+
+function label(value: string, isEn: boolean): string {
+  const rulePrefix = 'Matched spam filter rule: '
+  if (!isEn && value.startsWith(rulePrefix)) return `命中垃圾过滤规则：${value.slice(rulePrefix.length)}`
+  return LABELS[value]?.[isEn ? 0 : 1] ?? cleanDisplayNote(value)
 }
 
 function firstString(val: string | string[] | undefined): string {
@@ -262,7 +309,7 @@ export default async function SocialInteractionsPage({ searchParams }: { searchP
                               item.intentTier === 'HIGH_INTENT' ? 'bg-ok-soft text-ok' : 'bg-canvas text-ink-muted'
                             }`}
                           >
-                            {item.intentTier} · {item.status}
+                            {label(item.intentTier, isEn)} · {label(item.status, isEn)}
                           </span>
                         </div>
                       </div>
@@ -272,14 +319,14 @@ export default async function SocialInteractionsPage({ searchParams }: { searchP
                       {item.dmPolicyNote ? (
                         <p className="rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-xs text-ink-muted">
                           {isEn ? 'DM / Automation Policy: ' : '私信与自动化策略说明：'}
-                          {cleanDisplayNote(item.dmPolicyNote)}
+                          {label(item.dmPolicyNote, isEn)}
                         </p>
                       ) : null}
 
                       {item.spamReason ? (
                         <p className="rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-xs text-ink-muted">
                           {isEn ? 'Spam Filter Reason: ' : '垃圾过滤原因：'}
-                          {cleanDisplayNote(item.spamReason)}
+                          {label(item.spamReason, isEn)}
                         </p>
                       ) : null}
 
@@ -297,7 +344,7 @@ export default async function SocialInteractionsPage({ searchParams }: { searchP
                         </form>
                       ) : null}
 
-                      {item.status === 'APPROVED' || item.status === 'REPLIED' ? (
+                      {item.status === 'APPROVED' || item.status === 'REPLIED' || (item.status === 'CONVERTED_INQUIRY' && item.approvedAt) ? (
                         <div className="rounded-[var(--radius-control)] border border-line bg-canvas p-3 text-xs text-ink-muted">
                           <p className="font-medium text-ink">
                             {isEn
@@ -687,7 +734,7 @@ export default async function SocialInteractionsPage({ searchParams }: { searchP
                               {r.ruleName} ({r.keywordPattern})
                             </span>
                             <span className="text-ink-muted">
-                              {r.actionKind} · {isEn ? `up to ${r.dailyCap}/day` : `每日上限 ${r.dailyCap} 条`}
+                              {label(r.actionKind, isEn)} · {isEn ? `up to ${r.dailyCap}/day` : `每日上限 ${r.dailyCap} 条`}
                             </span>
                           </div>
                           {r.replyTemplate ? <p className="text-ink-muted">{r.replyTemplate}</p> : null}
