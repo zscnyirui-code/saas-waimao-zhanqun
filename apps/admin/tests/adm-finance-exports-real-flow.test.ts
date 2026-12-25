@@ -1,5 +1,6 @@
 // ADM-FINANCE-EXPORTS-REAL: the statement export on /finance/reconciliation-exports against stored ledger rows: zero- and
 // three-decimal currencies, more rows than the on-screen preview, owner and finance only, one workspace only.
+import { WALLET_CURRENCIES } from '@platform/core'
 import type { Db } from '@platform/db'
 import { createTestDb, type TestDb } from '@platform/db/testing'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -12,6 +13,8 @@ vi.mock('@/server/session', () => ({ currentSession: async () => ctx.session, re
 vi.mock('next-intl/server', () => ({ getLocale: async () => 'en' }))
 
 import { POST as exportStatement } from '@/app/api/finance/settlements/exports/route'
+import { SUPPORTED_FILTER_CURRENCIES } from '@/app/finance/reconciliation-exports/recon-exports-model'
+import { CURRENCY_OPTIONS } from '@/components/desktop/quote-price-guard'
 
 const ORIGIN = 'https://admin.neutral-host.test'
 const id = (kind: string, n: number) => `${kind}000000-0000-4000-8000-${String(n).padStart(12, '0')}`
@@ -92,6 +95,11 @@ describe('statement export against stored ledger rows', () => {
       expect(out.lines).toHaveLength(DAYS)
       for (const line of out.lines) expect(line.split(',')[4]).toBe(amount)
     }
+  })
+
+  it('offers every quote-form and wallet currency in the statement filter', () => {
+    expect(SUPPORTED_FILTER_CURRENCIES).toEqual(expect.arrayContaining([...CURRENCY_OPTIONS, ...WALLET_CURRENCIES]))
+    expect(new Set(SUPPORTED_FILTER_CURRENCIES).size).toBe(SUPPORTED_FILTER_CURRENCIES.length)
   })
 
   it('refuses every other role', async () => {
