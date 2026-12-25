@@ -601,8 +601,20 @@ export function MembersAuditWorkbench({
     }
   }
 
-  const handlePreviewAuditExport = () => {
+  /** Asked again at preview time, so actions taken on this page since it loaded are counted */
+  const readExportCount = async (): Promise<number | undefined> => {
+    if (!snapshot.exportCounts || !activeFetch) return undefined
+    try {
+      const res = await activeFetch('/api/settings/members-audit')
+      return res.ok ? normalizeMembersAuditSnapshot(await res.json()).exportCounts?.[exportRange] : undefined
+    } catch {
+      return undefined
+    }
+  }
+
+  const handlePreviewAuditExport = async () => {
     if (permissions.isReadOnly) return
+    const counted = (await readExportCount()) ?? snapshot.exportCounts?.[exportRange]
     const previewResult = filterAndPaginateAuditLogs(
       snapshot.auditEvents,
       {
@@ -614,7 +626,7 @@ export function MembersAuditWorkbench({
       },
       referenceNowMs,
     )
-    setExportPreviewCount(previewResult.totalMatched)
+    setExportPreviewCount(counted ?? previewResult.totalMatched)
     setExportPhase('preview_ready')
     setExportError(null)
     setExportReceipt(null)
@@ -1520,7 +1532,7 @@ export function MembersAuditWorkbench({
                   variant="outline"
                   data-action="preview-audit-export"
                   disabled={exportPhase === 'generating' || !snapshot.stepUpRequired}
-                  onClick={handlePreviewAuditExport}
+                  onClick={() => void handlePreviewAuditExport()}
                   className="ui-press-outline min-h-11"
                 >
                   {copy.audit.exportFlow.previewButton}

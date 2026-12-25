@@ -10,6 +10,46 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Saved inquiry replies come back after a reload and an empty reply is never sent（D2-SAVED-REPLY-SURVIVES-RELOAD）</h3>
+      <p>Inquiry studio loads saved drafts from the database, refuses empty replies, allows retry after failure, and labels manual blocks correctly</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：WhatsApp button clicks are recorded and shown in the inbox（D1-WHATSAPP-CLICK-RECORDED）</h3>
+      <p>Published pages with a WhatsApp link record the click without delaying WhatsApp, and the inbox lists the last 30 days</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Workspace switcher, sales visibility counts and sign-ins in the audit log（ADM-WORKSPACE-SWITCH-AND-SIGNINS）</h3>
+      <p>Header workspace switcher, own-inquiry counts for sales, member sign-ins shown in the workspace audit log</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Passkey settings say Checking while loading instead of not connected（ADM-PASSKEYS-LOADING-HONEST）</h3>
+      <p>The page no longer claims the passkey service is not connected while it is still loading</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Member removal and wallet refund requests check the two-factor code（ADM-MEMBER-REMOVAL-CODE-CHECKED）</h3>
+      <p>Two-factor code is really verified on member removal and refund requests; handoff record and export count read from the database</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Text typed in the editor side panel is saved and published（ADM-EDITOR-PANEL-EDITS-SAVED）</h3>
+      <p>The side panel now writes to the same draft as the canvas; before, its edits were lost although Save said ok</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Asset library folders are stored with uploads and survive a reload（ADM-ASSET-FOLDERS-STORED）</h3>
+      <p>Asset uploads carry the chosen folder; stored folders and use counts come back from the database</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：The public sample site shows its company name in the header（C1-SAMPLE-HEADER-COMPANY-NAME）</h3>
+      <p>The sample and demo header had no company name, so the brand link fell back to Home</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Translations show as out of date when the original text changes（ADM-SITE-TRANSLATION-OUT-OF-DATE）</h3>
+      <p>Saving a translation records the source version; a later source edit marks it out of date; the pages overview links to the real page list</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Rejecting a candidate fact is stored and evidence counts are real（ADM-FACT-INTAKE-REVIEW-STORED）</h3>
+      <p>Reject calls the real route, evidence counts come from the database, unknown impact is no longer shown as fact, and the table is readable on a phone</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Compliance registry form names the accepted data categories（OPS-COMPLIANCE-CATEGORY-NAMES）</h3>
       <p>The form lists PUBLIC, INTERNAL, PERSONAL and RESTRICTED and accepts them in any letter case; before, a normal save failed with no reason</p>
     </article>
