@@ -37,6 +37,26 @@ export interface ReconExportsWorkbenchProps {
   readonly autoFetch?: boolean
   readonly initialSettlements?: readonly SettlementReportItemInput[]
   readonly initialExternalGatewayConnected?: boolean
+  readonly initialPastExports?: readonly PastExport[]
+}
+
+/** One stored export, as listSettlementExports returns it. */
+export interface PastExport {
+  readonly exportId: string
+  readonly rowCount: number
+  readonly checksumDigest: string
+  readonly generatedAt: string
+  readonly csv: string | null
+}
+
+function downloadCsvFile(filename: string, content: string): void {
+  if (typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') return
+  const objectUrl = URL.createObjectURL(new Blob([`\uFEFF${content}`], { type: 'text/csv;charset=utf-8' }))
+  const anchor = document.createElement('a')
+  anchor.href = objectUrl
+  anchor.download = filename
+  anchor.click()
+  URL.revokeObjectURL(objectUrl)
 }
 
 const EXPORT_PHASE_BADGE_CLASS: Readonly<Record<ReconExportLifecyclePhase, string>> = {
@@ -62,6 +82,7 @@ export function ReconExportsWorkbench({
   autoFetch = true,
   initialSettlements = [],
   initialExternalGatewayConnected = false,
+  initialPastExports = [],
 }: ReconExportsWorkbenchProps) {
   const copy = locale === 'en' ? enMessages : zhMessages
   const runtimeFetch = typeof fetch === 'function' ? fetch : undefined
@@ -95,6 +116,7 @@ export function ReconExportsWorkbench({
   const [pollingStatus, setPollingStatus] = useState(false)
   const [latestReceipt, setLatestReceipt] = useState<ReconExportReceipt | null>(null)
 
+  const [pastExports, setPastExports] = useState<readonly PastExport[]>(initialPastExports)
   const listReqSeqRef = useRef(0)
   const exportInFlightRef = useRef(false)
   const exportPhaseRef = useRef<ReconExportLifecyclePhase>('ready')
@@ -328,6 +350,18 @@ export function ReconExportsWorkbench({
         setActiveJobRef(null)
         exportPhaseRef.current = 'completed'
         setExportPhase('completed')
+        const saved = payload as { exportId?: string; csv?: string }
+        const { receipt } = outcome
+        if (saved.exportId) {
+          const entry: PastExport = {
+            exportId: receipt.exportRef,
+            rowCount: receipt.rowCount,
+            checksumDigest: receipt.checksumDigest,
+            generatedAt: receipt.generatedAt,
+            csv: saved.csv ?? null,
+          }
+          setPastExports((current) => [entry, ...current].slice(0, 20))
+        }
         return
       }
       exportPhaseRef.current = 'failed'
@@ -761,6 +795,47 @@ export function ReconExportsWorkbench({
                 </div>
               </div>
             ) : null}
+          </section>
+
+          <section data-section="export-history" className="space-y-3 rounded-[var(--radius-card)] border border-line bg-surface p-4 md:p-5">
+            <div className="space-y-1">
+              <h2 className="type-h2 text-ink">{copy.history.heading}</h2>
+              <p className="type-body text-ink-muted">{copy.history.description}</p>
+            </div>
+            {pastExports.length === 0 ? (
+              <p className="type-body text-ink-muted">{copy.history.empty}</p>
+            ) : (
+              <ul className="space-y-3">
+                {pastExports.map((entry) => (
+                  <li
+                    key={entry.exportId}
+                    data-past-export={entry.exportId}
+                    className="flex min-w-0 flex-col gap-3 rounded-[var(--radius-control)] border border-line bg-canvas p-3.5 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <div className="min-w-0 space-y-1">
+                      <p className="font-mono type-body-strong text-ink">{entry.exportId}</p>
+                      <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">
+                        {formatUtcTimestamp(entry.generatedAt, locale, entry.generatedAt)} · {interpolateTemplate(copy.history.rows, { count: entry.rowCount })}{' '}
+                        · {entry.checksumDigest}
+                      </p>
+                    </div>
+                    {entry.csv === null ? (
+                      <p className="type-caption text-ink-muted">{copy.history.noFile}</p>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        data-action="download-past-export"
+                        onClick={() => downloadCsvFile(`recon-${entry.exportId}.csv`, entry.csv ?? '')}
+                        className="min-h-11"
+                      >
+                        {copy.exportLifecycle.receipt.downloadCsvBtn}
+                      </Button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
 
           {/* 4. 日结 / 月结对账报表列表（1440px 语义化表格 + 390px 移动卡片化） */}
