@@ -516,6 +516,14 @@ export async function updateMerchantQuoteDraft(
   })
 }
 
+/**
+ * The seller's legal name for a quote joined to `tenant t`: the saved company name (en, zh-CN, then any), else the
+ * workspace's own. Sending freezes it into the quote version; later profile changes do not reach sent quotes.
+ */
+export const SELLER_LEGAL_NAME_SQL = `coalesce((
+  SELECT coalesce(p.legal_names->>'en', p.legal_names->>'zh-CN', (SELECT e.value FROM jsonb_each_text(p.legal_names) e ORDER BY e.key LIMIT 1))
+    FROM company_profile p WHERE p.tenant_id = t.id), t.legal_name)`
+
 export async function approveAndSendMerchantQuote(
   db: Db,
   session: AdminSession,
@@ -544,7 +552,7 @@ export async function approveAndSendMerchantQuote(
         tenant_slug: string
       }>(
         `SELECT q.id, q.status, q.kind, q.locale, q.currency, q.incoterm, q.incoterm_place, q.payment_terms, q.lead_time, q.valid_until, q.terms, q.updated_at,
-              t.legal_name, t.slug AS tenant_slug
+              ${SELLER_LEGAL_NAME_SQL} AS legal_name, t.slug AS tenant_slug
          FROM quote q
          JOIN tenant t ON t.id = q.tenant_id
         WHERE q.tenant_id = app_tenant_id() AND q.id = $1::uuid

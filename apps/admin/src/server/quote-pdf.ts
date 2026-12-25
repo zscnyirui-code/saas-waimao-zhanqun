@@ -3,7 +3,7 @@
 import { AppError } from '@platform/core'
 import type { Db } from '@platform/db'
 import { formatMinorMoney } from '@/app/quotes/editor/[quoteId]/quote-editor-model'
-import { readMerchantQuoteDetail } from '@/server/merchant-quotes-payments'
+import { readMerchantQuoteDetail, SELLER_LEGAL_NAME_SQL } from '@/server/merchant-quotes-payments'
 import { trimQuantity } from '@/server/quote-editor-server'
 import type { AdminSession } from '@/server/session'
 
@@ -175,7 +175,7 @@ export async function renderMerchantQuotePdf(
       seller: string
     }>(
       `SELECT q.locale, q.revision, q.notes, q.terms, q.sent_at AS issued_at, q.created_at,
-              coalesce((SELECT v.document->>'sellerLegalName' FROM quote_version v WHERE v.tenant_id = q.tenant_id AND v.quote_id = q.id), t.legal_name) AS seller
+              coalesce((SELECT v.document->>'sellerLegalName' FROM quote_version v WHERE v.tenant_id = q.tenant_id AND v.quote_id = q.id), ${SELLER_LEGAL_NAME_SQL}) AS seller
          FROM quote q
          JOIN tenant t ON t.id = q.tenant_id
         WHERE q.tenant_id = app_tenant_id() AND q.id = $1::uuid`,
