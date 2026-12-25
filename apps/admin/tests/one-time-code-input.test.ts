@@ -73,10 +73,15 @@ describe('OneTimeCodeInput', () => {
 it('no page hand-makes a one-time code <input>', () => {
   const handMade = ['admin', 'ops'].flatMap((app) => {
     const src = join(__dirname, '../..', app, 'src')
-    return readdirSync(src, { recursive: true, encoding: 'utf8' })
-      .filter((file) => file.endsWith('.tsx'))
-      .filter((file) => /<input\b(?:(?!\/>)[\s\S])*?autoComplete="one-time-code"/.test(readFileSync(join(src, file), 'utf8')))
-      .map((file) => `${app}/${file}`)
+    return (
+      readdirSync(src, { recursive: true, encoding: 'utf8' })
+        .filter((file) => file.endsWith('.tsx'))
+        // comments describe the field too, so they are dropped before looking
+        .filter((file) =>
+          /<input\s(?:(?!\/>|<)[\s\S])*?autoComplete="one-time-code"/.test(readFileSync(join(src, file), 'utf8').replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, '')),
+        )
+        .map((file) => `${app}/${file}`)
+    )
   })
   expect(handMade).toEqual([])
 })
