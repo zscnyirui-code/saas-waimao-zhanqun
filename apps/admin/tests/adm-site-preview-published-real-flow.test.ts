@@ -130,6 +130,8 @@ describe('published preview link', () => {
     expect(await publishReleaseAction(a.home, 'en', { siteId: a.siteId, pageId: a.pageId, expectedDraftVersion: 1 })).toMatchObject({ ok: true })
     expect(await save(a, { primary: '#7a1f5c' })).toBe('?saved=1')
 
+    // releases published before #2091 recorded a folder that does not exist
+    await sql("UPDATE site_release SET storage_prefix = 'releases/elsewhere/' WHERE tenant_id = $1", [a.tenantId])
     const published = await visit(await linkFor(a, 'published'))
     expect(published).toContain('Published headline')
     expect(published).toContain('data-preview-watermark')

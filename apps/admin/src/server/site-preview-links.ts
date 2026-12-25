@@ -155,18 +155,19 @@ async function defaultLocaleOf(db: Db, session: AdminSession, siteId: string) {
 
 /** The published link reads the files of the live release as they were stored: later edits stay out until the next publish. */
 async function liveReleaseFiles(db: Db, session: AdminSession): Promise<PreviewLookup> {
-  const prefix = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
-    const res = await tx.query<{ storage_prefix: string | null }>(
-      `SELECT r.storage_prefix FROM site s JOIN site_release r ON r.tenant_id = s.tenant_id AND r.id = s.current_release_id AND r.status = 'LIVE'
+  // as live-site-pages: files are written under the release id; storage_prefix of older releases names another folder
+  const releaseId = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
+    const res = await tx.query<{ id: string }>(
+      `SELECT r.id FROM site s JOIN site_release r ON r.tenant_id = s.tenant_id AND r.id = s.current_release_id AND r.status = 'LIVE'
         WHERE s.tenant_id = app_tenant_id()`,
     )
-    return res.rows[0]?.storage_prefix?.replace(/\/+$/, '')
+    return res.rows[0]?.id
   })
   const storage = getDefaultStorefrontPublishBundle()?.storage
-  if (!prefix || !storage) throw new AppError('external_unavailable', 'published site files are not available')
+  if (!releaseId || !storage) throw new AppError('external_unavailable', 'published site files are not available')
   return async (name) => {
     if (name.split('/').some((part) => part === '.' || part === '..')) return undefined
-    const stored = await storage.getObject({ tenantId: session.tenantId, path: `${prefix}/${name}` })
+    const stored = await storage.getObject({ tenantId: session.tenantId, path: `releases/${session.tenantId}/${releaseId}/${name}` })
     return stored ? { content: stored.body, contentType: stored.meta.contentType } : undefined
   }
 }
