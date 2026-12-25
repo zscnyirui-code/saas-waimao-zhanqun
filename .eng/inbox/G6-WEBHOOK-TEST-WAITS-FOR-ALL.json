@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "G6-WEBHOOK-TEST-WAITS-FOR-ALL",
+      "title": "Webhook flow test waits for every delivery before checking them",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "G6",
+      "deps": [],
+      "accept": "The webhook flow test passes whatever order the background deliveries finish in."
+    },
+    {
+      "op": "task_note",
+      "id": "G6-WEBHOOK-TEST-WAITS-FOR-ALL",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "G6-WEBHOOK-TEST-WAITS-FOR-ALL",
+      "title": "Webhook flow test waits for every delivery before checking them",
+      "summary": "A webhook test no longer depends on delivery order."
+    }
+  ]
+}

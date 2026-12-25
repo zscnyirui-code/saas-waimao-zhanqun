@@ -646,7 +646,14 @@ describe('Track 5 G5, G6 & F8-03 Real-Flow Upgrades (G6-01..03, G5-01..03, F8-03
       expect(inqRes.status).toBe(202)
 
       // Webhooks are sent in the background; a slow machine needs longer than a fixed pause
-      await vi.waitFor(() => expect(capturedDeliveries.map((d) => d.headers.get('x-webhook-event'))).toContain('inquiry.created'), { timeout: 10_000 })
+      // Publish, quote and inquiry each send theirs on their own, in no fixed order: wait for every one, not only the last sent
+      await vi.waitFor(
+        () =>
+          expect(capturedDeliveries.map((d) => d.headers.get('x-webhook-event'))).toEqual(
+            expect.arrayContaining(['payment.received', 'quote.sent', 'site.published', 'inquiry.created']),
+          ),
+        { timeout: 10_000 },
+      )
 
       // Verify inquiry.landing_url & inquiry.utm persisted and F8-03 campaign metrics reflect both visit & inquiry!
       const savedInq = (
