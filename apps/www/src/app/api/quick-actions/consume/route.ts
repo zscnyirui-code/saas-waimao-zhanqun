@@ -223,6 +223,12 @@ export async function POST(request: Request): Promise<Response> {
     return jsonError('invalid_input', 400)
   }
 
+  // This endpoint only marks a link as used; it performs no action. A real server must not answer "executed".
+  // Real approvals go through the signed-in merchant admin.
+  if (process.env.NODE_ENV === 'production' && process.env.QUICK_ACTION_HMAC_SECRET?.trim()) {
+    return jsonError('not_connected', 501)
+  }
+
   const outcome = consumeQuickActionToken(payload.token)
   if (!outcome.ok) {
     const statusMap = {

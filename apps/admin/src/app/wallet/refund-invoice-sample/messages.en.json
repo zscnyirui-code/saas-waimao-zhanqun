@@ -36,6 +36,8 @@
     "openConfirmBtn": "Review & Request Unused Balance Refund",
     "unavailableNotice": "No refundable top-up principal is available or self-service channel return is currently disabled.",
     "submitFailedError": "Refund submission did not complete. Your note draft is preserved; please retry shortly.",
+    "wrongCodeError": "That authenticator code was not accepted. Nothing was submitted; use a new code and try again.",
+    "codeLockedError": "Too many wrong codes. Nothing was submitted; wait a few minutes and try again.",
     "pendingTitle": "Refund Request Pending Processing",
     "pendingSubtitle": "Your unused balance refund request is queued for finance settlement and will return via the original funding route at the certified net amount.",
     "applicationNoLabel": "Refund Application Number",
@@ -147,5 +149,26 @@
     "blockedReasonLabel": "Interception Reason",
     "blockedReasonSignature": "Attachment signature check or malware scan marked this file untrusted; download suppressed.",
     "blockedReasonOrigin": "Attachment URL failed trusted HTTPS storage allowlist verification; download suppressed."
+  },
+  "requests": {
+    "sectionTitle": "Requests you have sent",
+    "empty": "No refund, dispute or invoice request has been sent yet.",
+    "kinds": {
+      "REFUND": "Refund request",
+      "DISPUTE": "Charge dispute",
+      "INVOICE": "Invoice application"
+    },
+    "statuses": {
+      "REQUESTED": "Waiting for review",
+      "APPROVED": "Approved",
+      "REJECTED": "Rejected",
+      "CANCELLED": "Cancelled",
+      "PAID": "Paid back",
+      "FAILED": "Payment failed",
+      "OPEN": "Waiting for our reply",
+      "WAITING_CUSTOMER": "Waiting for your reply",
+      "RESOLVED": "Resolved",
+      "CLOSED": "Closed"
+    }
   }
 }
