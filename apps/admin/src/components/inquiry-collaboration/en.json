@@ -1,0 +1,21 @@
+{
+  "title": "Team notes and tags",
+  "hint": "Only your team sees this. Nothing here is sent to the buyer.",
+  "tags": "Tags",
+  "noTags": "No tags yet.",
+  "newTag": "New tag",
+  "addTag": "Add tag",
+  "removeTag": "Remove tag {tag}",
+  "noteLabel": "Internal note",
+  "mentionLegend": "Notify colleagues",
+  "noColleagues": "No colleague can open this inquiry.",
+  "saveNote": "Save note",
+  "noNotes": "No notes yet.",
+  "mentioned": "Mentioned",
+  "formerMember": "Former member",
+  "loadFailed": "Notes and tags could not be loaded.",
+  "saveFailed": "Not saved. Your text is kept; try again.",
+  "forbidden": "Your role cannot change notes or tags.",
+  "retry": "Retry",
+  "mentionNotification": "A colleague mentioned you on an inquiry"
+}

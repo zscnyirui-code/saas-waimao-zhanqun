@@ -244,5 +244,13 @@
       "failed": "异常阻断"
     },
     "failureReasonLabel": "机构异常原因"
+  },
+  "bankReturns": {
+    "title": "银行转账退回（您的记录）",
+    "notice": "您从自己的银行退回并在此登记的款项。平台没有转移任何资金，也没有支付机构参与。",
+    "empty": "还没有登记过银行转账退款。",
+    "referenceLabel": "银行流水号",
+    "openPayment": "打开收款单",
+    "recordLink": "登记银行退款"
   }
 }

@@ -18,6 +18,8 @@ export const siteSettingsSchema = z.strictObject({
   defaultLocale: z.enum(SITE_LOCALES),
   locales: z.array(z.enum(SITE_LOCALES)).min(1).max(SITE_LOCALES.length),
   header: z.strictObject({
+    /** 站点名称：没有标志图时页头首页链接显示它 */
+    name: localized(60).optional(),
     logo: imageSchema.nullable(),
     nav: z.array(navItem).max(8),
     languageSwitcher: z.boolean(),

@@ -503,8 +503,8 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
         emailDispatched?: boolean
         buyerViewUrl?: string
       }
-      const nextVer = payload.quote?.version ?? payload.quote?.revision ?? version + 1
-      setVersion(Number.isInteger(nextVer) && nextVer > 0 ? nextVer : version + 1)
+      const nextVer = payload.quote?.version ?? payload.quote?.revision ?? version
+      setVersion(Number.isInteger(nextVer) && nextVer > 0 ? nextVer : version)
       setStatus('SENT')
       setSendFailed(false)
       const shareUrl = sanitizeSafeHref(payload.buyerViewUrl ?? payload.quote?.shareUrl)

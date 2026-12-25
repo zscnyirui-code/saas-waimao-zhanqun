@@ -27,6 +27,7 @@
     "domain.status_changed": "域名或证书状态变更",
     "inquiry.received": "新询盘",
     "inquiry.unattended": "询盘超时未处理",
+    "inquiry.mentioned": "同事在询盘备注里提到了你",
     "quote.accepted": "买家已接受报价",
     "payment.succeeded": "收款到账",
     "payment.failed": "收款失败",

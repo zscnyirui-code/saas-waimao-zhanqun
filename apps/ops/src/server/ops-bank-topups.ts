@@ -17,17 +17,28 @@ export async function listPendingBankTopups(): Promise<Response> {
         id: string
         tenant_id: string
         name: string
+        legal_name: string
         currency: string
         amount_minor: string
         note: string | null
         remittance_code: string
         created_at: Date | string
       }>(
-        `SELECT tp.id::text AS id, tp.tenant_id::text AS tenant_id, COALESCE(NULLIF(btrim(t.display_name_zh), ''), t.legal_name) AS name,
-                tp.currency, tp.amount_minor::text AS amount_minor, tp.note, w.remittance_code, tp.created_at
-           FROM topup tp JOIN tenant t ON t.id = tp.tenant_id JOIN wallet w ON w.tenant_id = tp.tenant_id
+        `SELECT tp.id::text AS id,
+                tp.tenant_id::text AS tenant_id,
+                COALESCE(NULLIF(btrim(t.display_name_zh), ''), t.legal_name) AS name,
+                COALESCE(NULLIF(btrim(t.legal_name), ''), t.display_name_zh) AS legal_name,
+                tp.currency,
+                tp.amount_minor::text AS amount_minor,
+                tp.note,
+                w.remittance_code,
+                tp.created_at
+           FROM topup tp
+           JOIN tenant t ON t.id = tp.tenant_id
+           JOIN wallet w ON w.tenant_id = tp.tenant_id
           WHERE tp.method = 'MANUAL' AND tp.status = 'PENDING'
-          ORDER BY tp.created_at LIMIT 200`,
+          ORDER BY tp.created_at
+          LIMIT 200`,
       )
       return res.rows
     })
@@ -38,6 +49,7 @@ export async function listPendingBankTopups(): Promise<Response> {
         topupRef: r.id.replaceAll('-', ''),
         tenantId: r.tenant_id,
         tenantName: r.name,
+        tenantLegalName: r.legal_name,
         currency: r.currency,
         amountMinor: r.amount_minor,
         note: r.note,
