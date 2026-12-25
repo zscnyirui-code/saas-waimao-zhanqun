@@ -27,7 +27,7 @@ async function hashOf(url: string): Promise<boolean[]> {
   const context = canvas.getContext('2d', { willReadFrequently: true })
   if (!context) throw new Error('no canvas')
   // 透明底按白底比较
-  context.fillStyle = '#fff'
+  context.fillStyle = 'white'
   context.fillRect(0, 0, 9, 8)
   context.imageSmoothingQuality = 'high'
   context.drawImage(image, 0, 0, 9, 8)
