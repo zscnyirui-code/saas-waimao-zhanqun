@@ -20,6 +20,7 @@
     "fileInputHint": "允许格式：JPEG / PNG / WebP / PDF · 单文件上限 {maxSize} · 文件按原样保存，拍摄位置等元数据请在上传前自行去除",
     "selectFilesAction": "选择文件并开始直传",
     "dropzoneActive": "松开鼠标即可执行客户端预检并加入直传队列",
+    "dropzoneRejected": "其中有不是 JPG、PNG、WebP 或 PDF 的文件，放下后会被拒收",
     "dropzoneIdle": "点击上方按钮或将合规图片与认证 PDF 拖入此区域",
     "preflightAlertTitle": "部分文件未通过客户端预检（未发起网络请求）",
     "uploadServiceUnconnected": "签名直传网关尚未接入，暂无法向对象存储写入新文件。",

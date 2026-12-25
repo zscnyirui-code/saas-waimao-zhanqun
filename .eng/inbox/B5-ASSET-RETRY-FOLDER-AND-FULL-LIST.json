@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "B5-ASSET-RETRY-FOLDER-AND-FULL-LIST",
+      "title": "Keep the folder on upload retry and show libraries over 200 files",
+      "kind": "fix",
+      "priority": "P1",
+      "module": "B5-07",
+      "deps": [],
+      "accept": "A retried upload keeps its chosen folder, and libraries with more than 200 files are listed and searched completely."
+    },
+    {
+      "op": "task_note",
+      "id": "B5-ASSET-RETRY-FOLDER-AND-FULL-LIST",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-25",
+      "task": "B5-ASSET-RETRY-FOLDER-AND-FULL-LIST",
+      "title": "Keep the folder on upload retry and show libraries over 200 files",
+      "summary": "A retried upload keeps its chosen folder, and libraries with more than 200 files are listed and searched completely."
+    }
+  ]
+}

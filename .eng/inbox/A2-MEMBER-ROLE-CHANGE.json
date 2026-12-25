@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "A2-MEMBER-ROLE-CHANGE",
+      "title": "Let owners and admins change an existing member's role",
+      "kind": "fix",
+      "priority": "P1",
+      "module": "A2-01",
+      "deps": [],
+      "accept": "All assignable roles can be set on /settings/members, only after Save, and a save based on an outdated role is refused."
+    },
+    {
+      "op": "task_note",
+      "id": "A2-MEMBER-ROLE-CHANGE",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-25",
+      "task": "A2-MEMBER-ROLE-CHANGE",
+      "title": "Let owners and admins change an existing member's role",
+      "summary": "All assignable roles can be set on /settings/members, only after Save, and a save based on an outdated role is refused."
+    }
+  ]
+}

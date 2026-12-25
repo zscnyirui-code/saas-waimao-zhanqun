@@ -81,14 +81,14 @@
     },
     "websiteForm": {
       "label": "旧独立站公开页面网址",
-      "hint": "请输入以 https:// 或 http:// 开头的公开网址；系统会自动去除追踪参数与尾斜杠去重。",
+      "hint": "请输入以 https:// 或 http:// 开头的公开网址；系统会自动去除追踪参数与尾斜杠去重。保存网址即表示声明该网址归贵公司所有。",
       "placeholder": "https://legacy-factory.example.com/products",
       "submit": "保存旧站网址",
       "invalidUrlError": "请输入以 https:// 或 http:// 开头的合法公开网址。"
     },
     "marketplaceForm": {
       "label": "自有阿里国际站或亚马逊商品 / 店铺公开链接",
-      "hint": "仅支持本店自有店铺或商品公开链接；如遇平台反爬限制可随时切换为标准产品表上传。",
+      "hint": "仅支持本店自有店铺或商品公开链接；如遇平台反爬限制可随时切换为标准产品表上传。保存网址即表示声明该网址归贵公司所有。",
       "placeholder": "https://yourstore.en.alibaba.com/productgrouplist",
       "submit": "保存店铺链接",
       "invalidUrlError": "请输入以 https:// 或 http:// 开头的合法阿里国际站或亚马逊链接。",

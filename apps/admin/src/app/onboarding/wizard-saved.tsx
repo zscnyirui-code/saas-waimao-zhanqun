@@ -218,6 +218,33 @@ export function SavedSources({
   )
 }
 
+export function MissingMaterials({ locale, materials }: { readonly locale: Locale; readonly materials: SavedWizardState['materials'] }) {
+  const t = copyFor(locale).saved
+  const missing = [
+    materials.photoProducts < 3 && {
+      key: 'products',
+      href: '/products',
+      text: `${t.missingProducts} ${materials.photoProducts} / 3`,
+    },
+    !materials.contact && { key: 'contact', href: '/content/brand', text: t.missingContact },
+  ].filter((item) => item !== false)
+  if (missing.length === 0) return null
+  return (
+    <div data-onboarding-missing-materials="" className="rounded-[var(--radius-control)] bg-warn-soft px-3.5 py-2.5 text-sm">
+      <p className="font-medium text-ink">{t.missingTitle}</p>
+      <ul className="mt-1">
+        {missing.map((item) => (
+          <li key={item.key} data-onboarding-missing={item.key}>
+            <Link href={item.href} className="flex min-h-11 items-center text-ink underline">
+              {item.text}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
 export function SavedDraft({
   locale,
   profile,
