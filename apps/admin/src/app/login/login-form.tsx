@@ -420,7 +420,7 @@ function LoginFormBody({ available, reason = null, nextPath = null, smsChannelMo
             />
             {error ? (
               <p id="email-error" role="alert" className="mt-2 text-sm text-danger">
-                {error === 'mailFailed' ? loginCopy.mailFailed : t(error)}
+                {error === 'mailFailed' || error === 'noAccount' ? loginCopy[error] : t(error)}
               </p>
             ) : null}
             <button type="submit" disabled={sending} className={primaryButton}>
@@ -479,13 +479,21 @@ function LoginFormBody({ available, reason = null, nextPath = null, smsChannelMo
             required
             readOnly={isLimitedLocked}
             aria-describedby={isLimited ? 'code-hint code-limited-notice' : nonLimitedError ? 'code-hint code-error' : 'code-hint'}
-            aria-invalid={nonLimitedError ? true : undefined}
+            aria-invalid={nonLimitedError && nonLimitedError !== 'noAccount' ? true : undefined}
             className="mt-2"
           />
           {nonLimitedError ? (
             <p id="code-error" role="alert" className="mt-2 text-sm text-danger">
-              {t(nonLimitedError)}
+              {nonLimitedError === 'noAccount' || nonLimitedError === 'mailFailed' ? loginCopy[nonLimitedError] : t(nonLimitedError)}
             </p>
+          ) : null}
+          {nonLimitedError === 'noAccount' ? (
+            <a
+              href="/signup"
+              className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] text-sm font-medium text-brand hover:text-brand-strong"
+            >
+              {loginCopy.noAccountSignup}
+            </a>
           ) : null}
           {isLimited ? (
             <div

@@ -208,6 +208,7 @@ export function TwoFactorStepUpDialog({
                 name="stepUpCode"
                 autoComplete="one-time-code"
                 minLength={6}
+                recovery
                 required
                 disabled={busy || locked}
                 placeholder={codePlaceholder}

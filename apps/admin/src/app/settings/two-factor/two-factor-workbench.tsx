@@ -24,6 +24,7 @@ import {
   type TwoFactorAccountSummary,
   type TwoFactorStatusSnapshot,
   validateSixDigitTotpCode,
+  validateStepUpCode,
 } from './two-factor-model'
 
 export interface TwoFactorWorkbenchProps {
@@ -390,7 +391,7 @@ export function TwoFactorWorkbench({ locale, accountSummary, initialStatus = nul
   const handleStepUpSubmit = async () => {
     if (!stepUpIntent || stepUpBusy || stepUpLocked) return
 
-    const validation = validateSixDigitTotpCode(stepUpCode)
+    const validation = validateStepUpCode(stepUpCode)
     if (!validation.ok) {
       const msg = validation.reason === 'REQUIRED' ? copy.stepUpDialog.errors.required : copy.stepUpDialog.errors.invalidFormat
       setStepUpError(msg)

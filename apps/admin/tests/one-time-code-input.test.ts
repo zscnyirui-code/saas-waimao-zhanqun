@@ -48,6 +48,17 @@ describe('OneTimeCodeInput', () => {
     expect([input.selectionStart, input.selectionEnd]).toEqual([0, 6])
   })
 
+  it('a field that also takes recovery codes keeps a pasted one whole and draws all its cells', async () => {
+    await act(async () => root.render(h(OneTimeCodeInput, { name: 'stepUpCode', recovery: true })))
+    const input = container.querySelector<HTMLInputElement>('input[name="stepUpCode"]') as HTMLInputElement
+    expect(input.inputMode).toBe('text')
+    expect(container.querySelectorAll('[data-slot="one-time-code-cell"]')).toHaveLength(6)
+
+    await paste(input, ' A7F2-9K3M\n')
+    expect(input.value).toBe('A7F2-9K3M')
+    expect(container.querySelectorAll('[data-slot="one-time-code-cell"]')).toHaveLength(9)
+  })
+
   it('an uncontrolled field is cleared when its form is reset', async () => {
     await act(async () => root.render(h('form', null, h(OneTimeCodeInput, { name: 'code' }))))
     const input = container.querySelector<HTMLInputElement>('input[name="code"]') as HTMLInputElement
