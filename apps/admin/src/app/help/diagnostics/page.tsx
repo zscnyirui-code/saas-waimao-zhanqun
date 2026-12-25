@@ -1,3 +1,4 @@
+import { AppError } from '@platform/core'
 import type { EnabledAdminLocale } from '@platform/i18n'
 import type { Metadata } from 'next'
 import Link from 'next/link'
@@ -5,10 +6,13 @@ import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { LocalDemoNotice } from '@/components/local-demo-notice'
 import { Button } from '@/components/ui/button'
+import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
+import { type SelfCheckReport as Report, readLastSelfCheck } from '@/server/self-check'
 import { requireSession } from '@/server/session'
 import en from './messages.en.json'
 import zhCN from './messages.zh-CN.json'
+import { SelfCheckReport } from './self-check-report'
 import { SelfDiagnosticsWorkbench } from './self-diagnostics-workbench'
 
 export const dynamic = 'force-dynamic'
@@ -25,6 +29,16 @@ export default async function HelpSelfDiagnosticsPage() {
   const locale: EnabledAdminLocale = rawLocale === 'en' ? 'en' : 'zh-CN'
   const copy = locale === 'en' ? en : zhCN
   const scopeKey = `${session.tenantId}:${session.userId}:${locale}`
+  // Owner and administrator only; anyone else gets the notice instead of the report
+  let lastReport: Report | null = null
+  let allowed = true
+  if (!unprovisionedDemo) {
+    try {
+      lastReport = await readLastSelfCheck(await getDb(), session)
+    } catch (error) {
+      allowed = !(error instanceof AppError && error.code === 'forbidden')
+    }
+  }
 
   return await AppShell({
     current: '/help',
@@ -55,7 +69,18 @@ export default async function HelpSelfDiagnosticsPage() {
           </div>
         </header>
 
-        {unprovisionedDemo ? <LocalDemoNotice locale={locale} /> : <SelfDiagnosticsWorkbench key={scopeKey} locale={locale} />}
+        {unprovisionedDemo ? (
+          <LocalDemoNotice locale={locale} />
+        ) : (
+          <>
+            {allowed ? (
+              <SelfCheckReport key={`report:${scopeKey}`} copy={copy.selfCheck} initial={lastReport} />
+            ) : (
+              <p className="rounded-[var(--radius-control)] border border-line bg-surface p-4 text-sm text-ink-muted">{copy.selfCheck.ownerOnly}</p>
+            )}
+            <SelfDiagnosticsWorkbench key={scopeKey} locale={locale} />
+          </>
+        )}
       </div>
     ),
   })

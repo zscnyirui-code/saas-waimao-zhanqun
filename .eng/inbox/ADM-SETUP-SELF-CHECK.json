@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-SETUP-SELF-CHECK",
+      "title": "Setup self-check with live DNS and a real form delivery test",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "A7",
+      "deps": [],
+      "accept": "An owner presses Check my setup on /help/diagnostics and gets live domain records, a delivered and removed test inquiry, and real account states that survive a reload; sales and editor get 403."
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-SETUP-SELF-CHECK",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-SETUP-SELF-CHECK",
+      "title": "Setup self-check with live DNS and a real form delivery test",
+      "summary": "The help page can now check domain records, form delivery, social and payment accounts on demand."
+    }
+  ]
+}
