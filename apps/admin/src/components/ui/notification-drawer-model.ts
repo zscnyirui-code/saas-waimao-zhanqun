@@ -4,7 +4,16 @@ import { z } from 'zod'
 export const NOTIFICATION_CATEGORIES = ['all', 'inquiries', 'site', 'system'] as const
 export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number]
 
-export type NotificationDestinationHref = '/inquiries' | '/quotes' | '/site/releases' | '/site/domains' | '/facts' | '/marketing' | '/wallet' | '/settings'
+export type NotificationDestinationHref =
+  | '/inquiries'
+  | '/quotes'
+  | '/site/releases'
+  | '/site/domains'
+  | '/facts'
+  | '/marketing'
+  | '/wallet'
+  | '/settings'
+  | '/settings/enforcement'
 
 export interface RawNotificationItem {
   id: string
@@ -12,12 +21,14 @@ export interface RawNotificationItem {
   createdAt: string
   readAt: string | null
   inquiry?: { id: string; country: string | null; product: string | null; quantity: number | null }
+  notice?: { title: Record<string, string>; body: Record<string, string> }
 }
 
 export interface NotificationViewItem {
   id: string
   category: Exclude<NotificationCategory, 'all'>
   title: string
+  body?: string
   createdAt: string
   formattedTime: string
   read: boolean
@@ -81,6 +92,7 @@ const rawNotificationItemSchema = z.object({
   createdAt: isoTimestampSchema,
   readAt: isoTimestampSchema.nullable(),
   inquiry: z.object({ id: z.guid(), country: z.string().length(2).nullable(), product: z.string().nullable(), quantity: z.number().nullable() }).optional(),
+  notice: z.object({ title: z.record(z.string(), z.string()), body: z.record(z.string(), z.string()) }).optional(),
 })
 
 const notificationsResponseSchema = z.object({
@@ -131,6 +143,9 @@ export function resolveEventRouteAndCategory(eventType: string | null): {
 } {
   if (!eventType) return { category: 'system', targetHref: '/settings' }
 
+  if (eventType.startsWith('enforcement.') || eventType.startsWith('appeal.')) {
+    return { category: 'system', targetHref: '/settings/enforcement' }
+  }
   if (eventType.startsWith('inquiry.')) {
     return { category: 'inquiries', targetHref: '/inquiries' }
   }
@@ -170,6 +185,10 @@ export function parseNotificationsPayload(payload: unknown): ParsedNotifications
 /**
  * 转换为安全的本地化通知视图项，剔除原始事件编码与无关扩展字段。
  */
+function pickNoticeText(text: Record<string, string> | undefined, locale: string): string | undefined {
+  return text?.[locale === 'en' ? 'en' : 'zh-CN'] ?? Object.values(text ?? {})[0]
+}
+
 export function toNotificationViewItems(rawItems: readonly RawNotificationItem[], copy: NotificationDrawerMessages, locale = 'en'): NotificationViewItem[] {
   const eventMap = new Map(Object.entries(copy.events))
   return rawItems.map((raw) => {
@@ -178,7 +197,8 @@ export function toNotificationViewItems(rawItems: readonly RawNotificationItem[]
     return {
       id: raw.id,
       category,
-      title: raw.inquiry ? inquiryAlertTitle(locale, raw.inquiry) : localizedTitle,
+      title: raw.inquiry ? inquiryAlertTitle(locale, raw.inquiry) : (pickNoticeText(raw.notice?.title, locale) ?? localizedTitle),
+      body: pickNoticeText(raw.notice?.body, locale),
       createdAt: raw.createdAt,
       formattedTime: `${raw.createdAt.slice(0, 19).replace('T', ' ')} UTC`,
       read: raw.readAt !== null,

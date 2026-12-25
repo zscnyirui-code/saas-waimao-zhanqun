@@ -11,7 +11,14 @@ type InboxRow = {
   event_type: string | null
   created_at: Date
   read_at: Date | null
-  payload: { inquiryId?: string; country?: string; product?: string; quantity?: number } | null
+  payload: {
+    inquiryId?: string
+    country?: string
+    product?: string
+    quantity?: number
+    title?: Record<string, string>
+    body?: Record<string, string>
+  } | null
 }
 
 function failure(code: 'unauthenticated' | 'forbidden' | 'external_unavailable'): Response {
@@ -49,6 +56,10 @@ export async function GET(): Promise<Response> {
               quantity: row.payload.quantity ?? null,
             },
           }
+        : {}),
+      // I1-07: a platform notice carries its own wording, per language.
+      ...(row.event_type === 'announcement.published' && row.payload?.title && row.payload.body
+        ? { notice: { title: row.payload.title, body: row.payload.body } }
         : {}),
     }))
     return Response.json({ items }, { headers })

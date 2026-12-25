@@ -1,0 +1,16 @@
+{
+  "title": "Platform actions and appeals",
+  "intro": "Actions the platform took on this workspace. Each one can be appealed once; another platform reviewer decides it.",
+  "empty": "No action has been taken on this workspace.",
+  "kinds": { "WARNING": "Warning", "PAGE_TAKEDOWN": "Page takedown", "SITE_FREEZE": "Site freeze", "SERVICE_TERMINATION": "Service termination" },
+  "status": { "ACTIVE": "In force", "LIFTED": "Lifted", "OVERTURNED": "Withdrawn after appeal" },
+  "yourAppeal": "Your appeal",
+  "pending": "Appeal submitted, awaiting decision.",
+  "upheld": "Decision: the action stays.",
+  "overturned": "Decision: the action is withdrawn.",
+  "label": "Why should this action be withdrawn? (at least 10 characters)",
+  "submit": "Submit appeal",
+  "submitting": "Submitting…",
+  "ownerOnly": "Only the workspace owner or an admin can appeal.",
+  "failed": "Not submitted. Reload and try again."
+}
