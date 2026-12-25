@@ -24,7 +24,7 @@ export default async function InquiryDetailPage({ params }: { params: Promise<{ 
   return (
     <AppShell current="/inquiries" title={title}>
       {quoteHref ? (
-        <div className="mx-auto mb-3 flex max-w-[1128px] justify-end">
+        <div className="mx-auto mb-3 flex max-w-2xl justify-end">
           <Link
             href={quoteHref}
             data-inquiry-create-quote=""
