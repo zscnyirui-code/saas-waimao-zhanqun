@@ -497,7 +497,7 @@ async function writeNodeResponse(res: ServerResponse, response: Response): Promi
 
 // 站点若在配置人机验证站点密钥之前发布，页面里没有小组件，提交一律 403：出站时给缺的询盘表单补上，已有的不动。
 function addHumanCheck(html: string, siteKey: string): string {
-  const widget = `<div class="cf-turnstile" data-sitekey="${siteKey.replace(/[&"<>]/g, '')}"></div>`
+  const widget = `<div class="cf-turnstile" data-sitekey="${siteKey.replace(/[&"<>]/g, '')}" data-turnstile-container="true"></div>`
   let added = false
   const out = html.replace(/<form\b[^>]*>[\s\S]*?<\/form>/g, (form) => {
     const openTag = form.slice(0, form.indexOf('>') + 1)
