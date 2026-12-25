@@ -704,6 +704,8 @@ export interface BatchPublishItemPayload {
     readonly 'zh-CN': string | null
     readonly 'zh-TW': string | null
   }
+  /** 该行填写的参数、起订量、原产地与包装：随批量上架写成待确认事实 */
+  readonly facts: ReturnType<typeof buildDraftFactInputs>
 }
 
 export interface BatchPreflightSummary {
@@ -1015,6 +1017,7 @@ export function evaluateBatchSkuPreflight(rows: ReadonlyArray<BatchSkuCandidateR
       'zh-CN': candidate.copyTitleZhCn.trim() || null,
       'zh-TW': candidate.copyTitleZhTw.trim() || null,
     },
+    facts: buildDraftFactInputs(candidate),
   }))
 
   return {

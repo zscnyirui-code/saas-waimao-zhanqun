@@ -59,8 +59,8 @@ export function JoinFunnel({
   const inviteRef = useRef<HTMLInputElement>(null)
 
   const [input, setInput] = useState<JoinInput>({ company: '', email: '', inviteCode: initialReferralCode ?? '' })
-  const [selectedPlan, setSelectedPlan] = useState<MarketingPlanId | ''>(marketingHandoff?.plan ?? '')
-  const [selectedBilling, setSelectedBilling] = useState<MarketingBillingCycle | ''>(marketingHandoff?.billing ?? '')
+  const selectedPlan: MarketingPlanId | '' = marketingHandoff?.plan ?? ''
+  const selectedBilling: MarketingBillingCycle | '' = marketingHandoff?.billing ?? ''
   const [selectedIndustry, setSelectedIndustry] = useState<MarketingIndustryId | ''>(marketingHandoff?.industry ?? '')
   const [selectedLang, setSelectedLang] = useState<MarketingLocale>(marketingHandoff?.lang ?? normalizedLocale)
   const [result, setResult] = useState<JoinValidationResult | null>(null)
@@ -261,48 +261,10 @@ export function JoinFunnel({
         <form onSubmit={handleSubmit} noValidate className="space-y-5">
           <fieldset className="rounded-[var(--radius-control)] border border-line bg-canvas p-4">
             <legend className="type-caption px-1 font-medium text-ink-muted">{copy.prefsSectionHeading}</legend>
+            {/* Plan and budget view from the pricing pages are only passed along; sign-up has no setting for them */}
+            <input type="hidden" id="join-plan" value={selectedPlan} />
+            <input type="hidden" id="join-billing" value={selectedBilling} />
             <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label htmlFor="join-plan" className="type-body-strong block text-ink">
-                  {copy.prefillPlanLabel}
-                </label>
-                <select
-                  id="join-plan"
-                  name="plan"
-                  value={selectedPlan}
-                  onChange={(e) => {
-                    setSelectedPlan(e.target.value as MarketingPlanId | '')
-                    resetPrecheckOnPrefChange()
-                  }}
-                  className={inputClass}
-                >
-                  <option value="">{copy.prefillPlanUnset}</option>
-                  <option value="starter">{copy.prefillPlanStarter}</option>
-                  <option value="growth">{copy.prefillPlanGrowth}</option>
-                  <option value="scale">{copy.prefillPlanScale}</option>
-                </select>
-              </div>
-
-              <div>
-                <label htmlFor="join-billing" className="type-body-strong block text-ink">
-                  {copy.prefillBillingLabel}
-                </label>
-                <select
-                  id="join-billing"
-                  name="billing"
-                  value={selectedBilling}
-                  onChange={(e) => {
-                    setSelectedBilling(e.target.value as MarketingBillingCycle | '')
-                    resetPrecheckOnPrefChange()
-                  }}
-                  className={inputClass}
-                >
-                  <option value="">{copy.prefillBillingUnset}</option>
-                  <option value="monthly">{copy.prefillBillingMonthly}</option>
-                  <option value="annual">{copy.prefillBillingAnnual}</option>
-                </select>
-              </div>
-
               <div>
                 <label htmlFor="join-industry" className="type-body-strong block text-ink">
                   {copy.prefillIndustryLabel}
