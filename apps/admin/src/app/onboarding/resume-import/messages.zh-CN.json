@@ -55,6 +55,8 @@
     "badge": "w3 · L04 · RM33–RM41 · 资料导入与异常恢复",
     "heading": "提交自有资料来源与解析失败恢复",
     "description": "支持本地文件、旧独立站公开网址、阿里国际站 / 亚马逊店铺链接与社媒官方导出包。所有抽取结果先进入待确认候选事实，未经人工确认绝不对外发布。",
+    "readingNotice": "CSV、XLSX 和带文字的 PDF 会在上传时读取：能识别的列名和“字段：值”行会成为待您逐条确认的候选事实。扫描件、图片、Word 文件和链接暂时不会读取。",
+    "readingNoticeLink": "审核或补充事实",
     "rm33Legend": "RM33 · 选择要导入的自有版权内容范围",
     "rm33Help": "仅限导入贵司享有合法版权或授权的产品画册、检测证书、自有旧站及自有店铺资料；相同文件或同一标准化网址重复提交时自动幂等去重。",
     "scopeItems": {
@@ -73,22 +75,22 @@
     "fileForm": {
       "label": "选择本地产品文档或标准产品表格",
       "dropTitle": "点击选择本地文件（PDF / Excel / CSV / Word / 实拍图）",
-      "dropHint": "单个文件上限 200MB；同一文件名与字节大小的重复提交将自动跳过。",
+      "dropHint": "单个文件上限 7MB；同一文件名与字节大小的重复提交将自动跳过。",
       "emptyFileError": "所选文件为空（0 字节），请选择有效文件后重新上传。",
-      "oversizeError": "单个文件不能超过 200MB，请拆分文件或压缩后重试。"
+      "oversizeError": "单个文件不能超过 7MB，请拆分文件或压缩后重试。"
     },
     "websiteForm": {
       "label": "旧独立站公开页面网址",
       "hint": "请输入以 https:// 或 http:// 开头的公开网址；系统会自动去除追踪参数与尾斜杠去重。",
       "placeholder": "https://legacy-factory.example.com/products",
-      "submit": "加入旧站抓取队列",
+      "submit": "保存旧站网址",
       "invalidUrlError": "请输入以 https:// 或 http:// 开头的合法公开网址。"
     },
     "marketplaceForm": {
       "label": "自有阿里国际站或亚马逊商品 / 店铺公开链接",
       "hint": "仅支持本店自有店铺或商品公开链接；如遇平台反爬限制可随时切换为标准产品表上传。",
       "placeholder": "https://yourstore.en.alibaba.com/productgrouplist",
-      "submit": "加入店铺导入队列",
+      "submit": "保存店铺链接",
       "invalidUrlError": "请输入以 https:// 或 http:// 开头的合法阿里国际站或亚马逊链接。",
       "platformAlibaba": "识别平台：阿里国际站",
       "platformAmazon": "识别平台：亚马逊",
@@ -97,7 +99,7 @@
     "socialForm": {
       "label": "上传社媒官方导出压缩包",
       "dropTitle": "点击选择社媒官方导出包（ZIP / JSON / CSV）",
-      "dropHint": "无需保持实时 OAuth 连接，直接解析自有帖子文案与产品说明进入候选事实区。"
+      "dropHint": "保存官方导出归档包（不超过 7MB），无需保持账号实时连接。"
     },
     "endpointUnwiredNotice": "提示：服务端资料导入持久化接口（/api/onboarding/sources）尚未接通；当前提交仅在本地会话排队展示，尚未写入数据库。",
     "dedupeSkippedPrefix": "已跳过重复来源（幂等去重，未重复创建任务）：已存在条目",
@@ -131,6 +133,16 @@
         "notFound": "服务端未找到对应的解析任务记录，未改写当前失败状态。",
         "conflict": "该原件安全扫描未通过、已达重试上限或已有更新轮次，暂不可重复重试。",
         "failed": "解析重试服务暂不可用（未入库、未改写原状态），请稍后再试。"
+      },
+      "factsProposed": "本文件提取出 {count} 条候选事实，等待您审核。该文件未经病毒扫描。",
+      "reviewFactsLink": "去审核",
+      "readCodes": {
+        "UNREADABLE": "无法读取该文件：文件已损坏、设了密码或版式不受支持。请上传修正后的副本。",
+        "NO_TEXT": "该 PDF 没有可选中的文字（扫描件或纯图片），未读取任何内容。请上传带可选文字的副本。",
+        "MACRO": "该表格含有宏，已拒绝读取。请上传不含宏的副本。",
+        "WRONG_FORMAT": "文件内容与扩展名不符，请上传原始文件。",
+        "NO_MODEL_COLUMN": "没有识别出型号或 SKU 列，无法把各行归到产品。请上传修正后的副本。",
+        "NOTHING_RECOGNISED": "没有任何列名或“字段：值”行能确定对应，请手工添加这些事实。请上传修正后的副本。"
       }
     },
     "anomalies": {
@@ -235,6 +247,11 @@
       "ms": "马来语 (ms)",
       "th": "泰语 (th)",
       "ko": "韩语 (ko)"
-    }
+    },
+    "save": "保存站点语言",
+    "saving": "保存中…",
+    "saved": "站点语言已保存。",
+    "saveFailed": "站点语言未保存，请确认权限后重试。",
+    "needSetup": "要保存语言，请先在开通向导确认行业与目标市场。"
   }
 }

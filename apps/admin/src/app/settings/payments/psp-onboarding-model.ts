@@ -40,6 +40,7 @@ export type CredentialValidationErrorCode =
   | 'WIRE_ACCOUNT_REQUIRED'
   | ReturnUrlValidationErrorCode
   | 'SAVE_FAILED'
+  | 'PROVIDER_NOT_AVAILABLE'
 
 export type Rd45BlockerCode = 'KYB_TIER_T0_BLOCKED' | 'SANDBOX_NOT_VERIFIED' | 'COMPLIANCE_TERMS_UNSIGNED'
 

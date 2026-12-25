@@ -62,6 +62,12 @@
     "REJECTED": "Rejected",
     "SUPERSEDED": "Superseded"
   },
+  "origin": {
+    "OWNER_INPUT": "Entered by your team",
+    "EXTRACTED": "Extracted from an uploaded document",
+    "IMPORTED": "Imported from a file",
+    "DERIVED": "Converted from other facts"
+  },
   "comparison": {
     "heading": "Side-by-Side Source Comparison",
     "selectPrompt": "Select a conflicting or candidate fact group from the queue to inspect sources.",
@@ -74,8 +80,8 @@
     "sourceDocumentLabel": "Source Document",
     "sourcePageUnit": "Page {page}",
     "sourceFallbackDoc": "Structured Document Extraction",
-    "sourceATitle": "Source A · Extracted Document Candidate",
-    "sourceASubtitle": "Pending claim extracted from newly uploaded brochure, certificate, or customs filing",
+    "sourceATitle": "Source A · Pending candidate",
+    "sourceASubtitle": "Value waiting for confirmation",
     "sourceAEmpty": "No pending draft extraction exists for this attribute group.",
     "sourceBTitle": "Source B · Active Profile & Catalog Baseline",
     "sourceBSubtitle": "Currently confirmed baseline entry in company profile or product catalog",
@@ -94,7 +100,7 @@
     "adoptA": "Adopt Source A",
     "adoptB": "Adopt Source B (Keep Baseline)",
     "keepBoth": "Keep Both Scoped Entries",
-    "keepBothDisabledHint": "Single-valued attributes (such as country of origin or items without a baseline) only allow a single active value",
+    "keepBothDisabledHint": "Only one value per attribute can be confirmed",
     "reject": "Reject Extraction",
     "defer": "Verify Later"
   },
@@ -130,6 +136,7 @@
     "adoptAConsistent": "Adopted Source A and verified consistent active ledger readback.",
     "adoptBConsistent": "Retained Source B baseline and verified consistent active ledger readback.",
     "keepBothConsistent": "Confirmed Source A alongside Source B with consistent ledger readback.",
+    "rejectedStored": "Rejection saved. The draft is excluded from the ledger and the decision is in the audit log.",
     "rejectedLocal": "Recorded extraction rejection note locally (draft excluded from confirmation pending server-side draft rejection endpoint).",
     "deferredLocal": "Moved conflict group to Deferred queue for follow-up verification without altering active ledger records.",
     "evidenceTag": "Evidence Ref",

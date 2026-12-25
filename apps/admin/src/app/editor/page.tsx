@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { scanFactRefs } from '@platform/core'
 import type { Db } from '@platform/db'
-import type { PageData } from '@platform/sitespec'
+import { normalizeStoredPage, type PageData } from '@platform/sitespec'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { getDb } from '@/server/db'
@@ -62,7 +62,7 @@ async function loadPageDraftById(
     )
     const row = res.rows[0]
     if (!row) return null
-    const page = row.draft_data?.locales?.[locale] ?? null
+    const page = normalizeStoredPage(row.draft_data?.locales?.[locale]) ?? null
     const factValues: Record<string, string> = {}
     if (page) {
       const ids = [...new Set(scanFactRefs(page).refs.map((r) => r.factId))]

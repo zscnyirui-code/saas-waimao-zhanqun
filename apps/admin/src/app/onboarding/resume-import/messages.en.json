@@ -55,6 +55,8 @@
     "badge": "w3 · L04 · RM33-RM41 · Import Sources & Recovery",
     "heading": "Submit owned source materials and recover failed imports",
     "description": "Supports local documents, public legacy website URLs, owned Alibaba.com or Amazon store links, and official social export archives. All extracted items enter pending candidate facts first and never go live without confirmation.",
+    "readingNotice": "CSV, XLSX and text PDF files are read as you upload them: recognised column names and \"label: value\" lines become candidate facts that you confirm one by one. Scans, images, Word files and links are not read yet.",
+    "readingNoticeLink": "Review or add facts",
     "rm33Legend": "RM33 · Select copyright-owned content scope to import",
     "rm33Help": "Only import catalogs, certificates, legacy websites, and store pages owned or licensed by your company. Duplicate files and canonicalized URLs are automatically deduplicated.",
     "scopeItems": {
@@ -73,22 +75,22 @@
     "fileForm": {
       "label": "Select local product documents or standard spreadsheets",
       "dropTitle": "Select local file (PDF / Excel / CSV / Word / Real Photos)",
-      "dropHint": "Up to 200MB per file; submitting the same filename and byte size twice is skipped automatically.",
+      "dropHint": "Up to 7MB per file; submitting the same filename and byte size twice is skipped automatically.",
       "emptyFileError": "The selected file is empty (0 bytes). Choose a non-empty file.",
-      "oversizeError": "Each file must be 200MB or smaller. Split or compress the file and try again."
+      "oversizeError": "Each file must be 7MB or smaller. Split or compress the file and try again."
     },
     "websiteForm": {
       "label": "Public legacy website URL",
       "hint": "Enter a public URL starting with https:// or http://. Tracking parameters and trailing slashes are normalized for deduplication.",
       "placeholder": "https://legacy-factory.example.com/products",
-      "submit": "Queue website crawl",
+      "submit": "Save website link",
       "invalidUrlError": "Enter a valid public URL starting with https:// or http://."
     },
     "marketplaceForm": {
       "label": "Owned Alibaba.com or Amazon storefront / listing URL",
       "hint": "Only submit public links belonging to your own company store. Switch to spreadsheet upload anytime if marketplace access is restricted.",
       "placeholder": "https://yourstore.en.alibaba.com/productgrouplist",
-      "submit": "Queue marketplace link",
+      "submit": "Save marketplace link",
       "invalidUrlError": "Enter a valid Alibaba.com or Amazon URL starting with https:// or http://.",
       "platformAlibaba": "Detected platform: Alibaba.com",
       "platformAmazon": "Detected platform: Amazon",
@@ -97,7 +99,7 @@
     "socialForm": {
       "label": "Upload official social media export package",
       "dropTitle": "Select official social media export archive (ZIP / JSON / CSV)",
-      "dropHint": "Parses owned posts and product highlights offline into candidate facts without requiring live OAuth."
+      "dropHint": "Saves your official export archive (up to 7MB); no live account connection is needed."
     },
     "endpointUnwiredNotice": "Note: The server material intake persistence endpoint (/api/onboarding/sources) is not yet connected. New submissions are queued locally in this session and have not been stored in the database.",
     "dedupeSkippedPrefix": "Skipped duplicate source (idempotent deduplication, no duplicate job created): matches existing item",
@@ -131,6 +133,16 @@
         "notFound": "The server could not find this parse job record. Failure state remains unchanged.",
         "conflict": "This file failed security scan, reached the retry limit, or already has a newer attempt.",
         "failed": "Parse retry service is currently unavailable (nothing persisted, state unchanged). Try again later."
+      },
+      "factsProposed": "{count} candidate facts from this file are waiting for your review. The file has not been virus-scanned.",
+      "reviewFactsLink": "Review facts",
+      "readCodes": {
+        "UNREADABLE": "This file could not be read: it is damaged, password protected or uses an unsupported layout. Upload a corrected copy.",
+        "NO_TEXT": "This PDF has no selectable text (a scan or pictures only), so nothing was read. Upload a copy with selectable text.",
+        "MACRO": "This spreadsheet contains macros and was refused. Upload a copy without macros.",
+        "WRONG_FORMAT": "The content does not match the file extension. Upload the original file.",
+        "NO_MODEL_COLUMN": "No model or SKU column was recognised, so no rows could be attributed to a product. Upload a corrected copy.",
+        "NOTHING_RECOGNISED": "No column name or \"label: value\" line could be matched with certainty. Add these facts by hand. Upload a corrected copy."
       }
     },
     "anomalies": {
@@ -235,6 +247,11 @@
       "ms": "Malay (ms)",
       "th": "Thai (th)",
       "ko": "Korean (ko)"
-    }
+    },
+    "save": "Save site languages",
+    "saving": "Saving…",
+    "saved": "Site languages saved.",
+    "saveFailed": "Site languages could not be saved. Check your permission and try again.",
+    "needSetup": "To save languages, first confirm your industry and target markets in the setup wizard."
   }
 }

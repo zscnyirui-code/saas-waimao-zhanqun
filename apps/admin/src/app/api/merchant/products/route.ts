@@ -1,6 +1,7 @@
 import { jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { createMerchantProduct, createProductSchema, listMerchantProductsSnapshot } from '@/server/merchant-catalog-ledger'
+import { listProductImpact } from '@/server/product-impact-pg'
 
 export const dynamic = 'force-dynamic'
 
@@ -8,8 +9,12 @@ export async function GET(_request: Request): Promise<Response> {
   try {
     const session = await requireApiSession()
     if (session instanceof Response) return session
-    const snapshot = await listMerchantProductsSnapshot(await getDb(), session)
-    return jsonOk(snapshot)
+    const db = await getDb()
+    const snapshot = await listMerchantProductsSnapshot(db, session)
+    const impact = await listProductImpact(db, session)
+    const products = snapshot.products.map((product) => ({ ...product, ...impact.get(product.id) }))
+    // 型号与价格页按 `items` 读，目录页按 `products` 读：同一份列表
+    return jsonOk({ ...snapshot, products, items: products })
   } catch (error) {
     return mapRouteError(error)
   }

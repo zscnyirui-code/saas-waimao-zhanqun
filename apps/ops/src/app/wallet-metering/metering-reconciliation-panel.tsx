@@ -1,6 +1,7 @@
 'use client'
 
 import { type FormEvent, useId, useRef, useState } from 'react'
+import { postOpsJson } from '@/components/ops-post'
 import { WalletMeteringDialog } from './wallet-metering-dialog'
 import {
   acknowledgeReconciliationVariance,
@@ -31,6 +32,8 @@ export interface MeteringReconciliationPanelProps {
   readonly onSnapshotChange: (next: WalletMeteringSnapshot) => void
   readonly onTransferToAdjust: (item: MeteringReconciliationItem, amountMajor: string) => void
   readonly onAnnounce: (message: string) => void
+  /** 给出时表示数据来自服务端：登记后重新读取。 */
+  readonly onReload?: () => Promise<void>
 }
 
 function calibrationBadgeTone(status: RateLimitCalibrationStatus): string {
@@ -51,6 +54,7 @@ export function MeteringReconciliationPanel({
   onSnapshotChange,
   onTransferToAdjust,
   onAnnounce,
+  onReload,
 }: MeteringReconciliationPanelProps) {
   const sectionHeadingId = useId()
   const feesHeadingId = useId()
@@ -93,43 +97,36 @@ export function MeteringReconciliationPanel({
     }
 
     setSubmittingAck(true)
-    try {
-      if (typeof fetch === 'function') {
-        const resp = await fetch(buildReconciliationAckEndpoint(ackTarget.safeKey), {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            reconciliationShortRef: ackTarget.shortRef,
-            billingDate: ackTarget.billingDate,
-            tenantShortRef: ackTarget.tenantShortRef,
-            ackAuditRef: ackRes.ackAuditRef,
-            note: ackRes.updatedItem.ackReason,
-          }),
-        })
-        if (!resp.ok && resp.status !== 404 && resp.status !== 501) {
-          setAckError('WRITE_REQUEST_FAILED')
-          return
-        }
-      }
+    const result = await postOpsJson(buildReconciliationAckEndpoint(ackTarget.rawId), {
+      reconciliationShortRef: ackTarget.shortRef,
+      billingDate: ackTarget.billingDate,
+      tenantShortRef: ackTarget.tenantShortRef,
+      ackAuditRef: ackRes.ackAuditRef,
+      note: ackRes.updatedItem.ackReason,
+    })
+    if (!result.ok) {
+      setAckError('WRITE_REQUEST_FAILED')
+      setSubmittingAck(false)
+      return
+    }
 
+    if (onReload) await onReload()
+    else {
       onSnapshotChange({
         ...snapshot,
         reconciliationItems: snapshot.reconciliationItems.map((item) => (item.safeKey === ackTarget.safeKey ? ackRes.updatedItem : item)),
       })
-      setAckTarget(null)
-      setAckNote('')
-      setAckError(null)
-      onAnnounce(copy.liveAnnouncer.varianceAcknowledged)
-    } catch {
-      setAckError('WRITE_REQUEST_FAILED')
-    } finally {
-      setSubmittingAck(false)
     }
+    setAckTarget(null)
+    setAckNote('')
+    setAckError(null)
+    setSubmittingAck(false)
+    onAnnounce(copy.liveAnnouncer.varianceAcknowledged)
   }
 
   function handleTransferClick(item: MeteringReconciliationItem) {
     const absDelta = item.deltaMinor !== null ? (item.deltaMinor < 0n ? -item.deltaMinor : item.deltaMinor) : 0n
-    const majorStr = formatMinorToMajorInput(absDelta)
+    const majorStr = formatMinorToMajorInput(absDelta, item.currency)
     onSnapshotChange({
       ...snapshot,
       reconciliationItems: snapshot.reconciliationItems.map((row) =>
@@ -223,7 +220,7 @@ export function MeteringReconciliationPanel({
                       >
                         <td className="px-4 py-3 tabular-nums text-ink">{item.billingDate}</td>
                         <td className="px-4 py-3 text-ink">
-                          <div className="font-medium">{item.tenantName}</div>
+                          <div className="font-medium">{item.platformWide ? copy.metering.platformWideLabel : item.tenantName}</div>
                           <div className="text-xs text-ink-muted">{item.tenantShortRef}</div>
                         </td>
                         <td className="px-4 py-3 text-xs text-ink">{item.providerCode}</td>
@@ -274,14 +271,16 @@ export function MeteringReconciliationPanel({
                               >
                                 {copy.metering.ackButton}
                               </button>
-                              <button
-                                type="button"
-                                data-recon-action="transfer-to-adjust"
-                                onClick={() => handleTransferClick(item)}
-                                className="ui-interactive ui-press-primary inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] bg-brand px-3 py-1.5 text-xs font-medium text-on-brand hover:bg-brand-strong"
-                              >
-                                {copy.metering.transferToAdjustButton}
-                              </button>
+                              {item.platformWide ? null : (
+                                <button
+                                  type="button"
+                                  data-recon-action="transfer-to-adjust"
+                                  onClick={() => handleTransferClick(item)}
+                                  className="ui-interactive ui-press-primary inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] bg-brand px-3 py-1.5 text-xs font-medium text-on-brand hover:bg-brand-strong"
+                                >
+                                  {copy.metering.transferToAdjustButton}
+                                </button>
+                              )}
                             </div>
                           ) : (
                             <span className="text-xs text-ink-muted">—</span>
@@ -308,7 +307,9 @@ export function MeteringReconciliationPanel({
                   className="min-w-0 space-y-2.5 rounded-[var(--radius-control)] border border-line bg-canvas p-4"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-medium text-ink [overflow-wrap:anywhere]">{item.tenantName}</span>
+                    <span className="font-medium text-ink [overflow-wrap:anywhere]">
+                      {item.platformWide ? copy.metering.platformWideLabel : item.tenantName}
+                    </span>
                     <span className="text-xs tabular-nums text-ink-muted">{item.billingDate}</span>
                   </div>
                   <dl className="space-y-1.5 text-xs">
@@ -349,14 +350,16 @@ export function MeteringReconciliationPanel({
                       >
                         {copy.metering.ackButton}
                       </button>
-                      <button
-                        type="button"
-                        data-recon-action="transfer-to-adjust"
-                        onClick={() => handleTransferClick(item)}
-                        className="ui-interactive ui-press-primary inline-flex min-h-11 flex-1 items-center justify-center rounded-[var(--radius-control)] bg-brand px-3 py-2 text-xs font-medium text-on-brand hover:bg-brand-strong"
-                      >
-                        {copy.metering.transferToAdjustButton}
-                      </button>
+                      {item.platformWide ? null : (
+                        <button
+                          type="button"
+                          data-recon-action="transfer-to-adjust"
+                          onClick={() => handleTransferClick(item)}
+                          className="ui-interactive ui-press-primary inline-flex min-h-11 flex-1 items-center justify-center rounded-[var(--radius-control)] bg-brand px-3 py-2 text-xs font-medium text-on-brand hover:bg-brand-strong"
+                        >
+                          {copy.metering.transferToAdjustButton}
+                        </button>
+                      )}
                     </div>
                   ) : null}
                 </article>
@@ -374,6 +377,8 @@ export function MeteringReconciliationPanel({
           </h3>
           <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{copy.metering.monthlyFeesSubtitle}</p>
         </div>
+
+        {snapshot.monthlyFeeLedger.length === 0 ? <p className="text-xs text-ink-muted">{copy.metering.monthlyFeesEmpty}</p> : null}
 
         {showDesktopTable ? (
           <div className={`${desktopContainerClass} overflow-x-auto rounded-[var(--radius-control)] border border-line`}>
@@ -517,7 +522,7 @@ export function MeteringReconciliationPanel({
               rows={3}
               required
               minLength={4}
-              maxLength={2000}
+              maxLength={500}
               value={ackNote}
               placeholder={copy.metering.ackDialog.notePlaceholder}
               aria-invalid={ackError ? 'true' : 'false'}

@@ -121,13 +121,13 @@
   },
   "generation": {
     "badge": "Step 2 - Generate Storefront Draft Preview",
-    "heading": "Generate Six Core Storefront Pages and Verify Structure",
-    "description": "Generates your storefront draft from the selected style scheme and verified facts; when AI copywriting is unavailable, falls back honestly to the built-in industry template skeleton without fabricating copy.",
+    "heading": "Create Draft Pages in the Selected Style",
+    "description": "Saves home, company and contact drafts built from your company name and confirmed facts. No AI writes copy. Product, certificate and FAQ pages appear once you have confirmed that content.",
     "generateAction": "Generate Draft Preview",
     "generatingAction": "Generating draft preview...",
     "regenerateAction": "Regenerate with Selected Scheme",
     "existingDraftHint": "Existing draft pages in workspace",
-    "pagesHeading": "Six Core Export Storefront Page Skeletons",
+    "pagesHeading": "Storefront Pages",
     "pages": {
       "home": {
         "title": "Home Overview (/)",

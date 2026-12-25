@@ -95,6 +95,8 @@
   "grantsSection": {
     "title": "Standing Automation Authorizations",
     "subtitle": "Each standing authorization defines an explicit scope, channels, daily frequency cap, monthly budget cap, and expiry date, with step-up verified renewal and revocation.",
+    "signElsewhere": "Only the FAQ auto-reply authorization can be signed. Scheduled posting, inquiry auto-receipt and fact sync authorizations are not available yet. Reply rules are managed in the social inbox.",
+    "signElsewhereLink": "Open social inbox",
     "signNewCta": "Sign New Authorization",
     "tableCaption": "Registered workspace standing automation authorizations",
     "columns": {
@@ -134,7 +136,8 @@
       "expiringSoonDays": "Expiring soon · {days} days left",
       "expired": "Validity ended",
       "revoked": "Terminated by operator",
-      "unknown": "Pending sync"
+      "unknown": "Pending sync",
+      "untilRevoked": "No end date: valid until revoked"
     },
     "actions": {
       "renew": "Renew",
@@ -147,7 +150,7 @@
     "title": "Buyer Inquiry First Auto-Reply Undo Window",
     "subtitle": "Automated first replies to new buyer inquiries pause inside a buffer window before external delivery so operators can inspect and withdraw them in one click.",
     "policyEnabledBadge": "Undo Buffer Active · {minutes} min",
-    "policyDisabledBadge": "First Auto-Reply Paused",
+    "policyDisabledBadge": "Automatic first replies are not running",
     "remainingWindowText": "Undo countdown: {minutes}m {seconds}s",
     "windowClosedText": "Undo window closed · Dispatched",
     "withdrawnText": "Withdrawn · Converted to manual inbox draft",
@@ -272,5 +275,23 @@
         "serverError": "Could not submit the rejection. Your draft reason has been preserved so you can retry."
       }
     }
+  },
+  "faqSign": {
+    "open": "Sign FAQ auto-reply authorization",
+    "title": "Social FAQ auto-reply authorization",
+    "rules": [
+      "Only comments and messages that match one of your FAQ auto-reply rules are approved automatically.",
+      "Each rule has its own daily cap. There is no monthly budget and no end date.",
+      "Platform message limits and the automation stop switch still apply. Nothing is sent to a platform yet: no outbound channel is connected.",
+      "You can revoke it here at any time."
+    ],
+    "terms": "I authorize this on behalf of the workspace",
+    "termsRequired": "Tick the authorization statement first.",
+    "codeLabel": "6-digit authenticator code",
+    "wrongCode": "That code was not accepted.",
+    "locked": "Too many wrong codes. Try again later.",
+    "failed": "Could not sign the authorization. Try again.",
+    "cancel": "Cancel",
+    "confirm": "Sign authorization"
   }
 }

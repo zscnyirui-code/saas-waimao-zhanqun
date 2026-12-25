@@ -238,13 +238,13 @@ describe('Track 4 F6 (F6-01..06) & F8 (F8-01..03) 真实数据库与站点发布
     expect(verifiedArt?.factVerified).toBe(true)
     expect(verifiedArt?.citedFacts).toHaveLength(1)
     expect(verifiedArt?.citedKbEntries).toHaveLength(1)
-    expect(verifiedArt?.citedKbEntries[0]?.citationLine).toContain('出处: CEN (European Committee for Standardization) · EN 12464-1')
+    expect(verifiedArt?.citedKbEntries[0]?.citationLine).toContain('Source: CEN (European Committee for Standardization) · EN 12464-1')
 
     const pageRows = await sql<{ draft_data: unknown }>('SELECT draft_data FROM page WHERE tenant_id = $1::uuid AND id = $2::uuid', [
       ws.tenantId,
       verifiedArt?.sitePageId,
     ])
-    expect(JSON.stringify(pageRows[0]?.draft_data)).toContain('出处: CEN (European Committee for Standardization) · EN 12464-1')
+    expect(JSON.stringify(pageRows[0]?.draft_data)).toContain('Source: CEN (European Committee for Standardization) · EN 12464-1')
 
     const apiB = await getApi(other.owner)
     expect(apiB.articleKbCitations).toEqual([])
@@ -264,6 +264,38 @@ describe('Track 4 F6 (F6-01..06) & F8 (F8-01..03) 真实数据库与站点发布
     })
     expect(fakeRev.status).toBe(409)
     expect(fakeRev.body?.code).toBe('unsupported_claims')
+  })
+
+  it('F6-02 & F6-03: the evidence picked at creation stays with the draft, and the draft button publishes exactly those sources', async () => {
+    const [ws, other] = [await seedTenant('f602-pick'), await seedTenant('f602-other')]
+    const draft = {
+      action: 'create_article',
+      contentKind: 'SELECTION_GUIDE',
+      title: 'Enclosure sealing selection for yard lighting',
+      summary: 'How buyers should choose enclosure sealing for outdoor luminaires.',
+      factIds: [ws.warrantyFactId],
+      kbEntryIds: ['kb-iec-60529-ip'],
+    }
+    const foreign = await post(ws.owner, { ...draft, factIds: [other.warrantyFactId] })
+    expect(foreign.body?.code).toBe('fact_not_confirmed')
+    expect((await loadF6ContentHubWorkspace(ws.owner)).articles).toHaveLength(0)
+
+    expect((await post(ws.owner, draft)).status).toBe(303)
+    const art = (await loadF6ContentHubWorkspace(ws.owner)).articles[0]
+    expect(art).toMatchObject({ status: 'DRAFT', factVerified: false })
+    expect(art?.citedFacts.map((f) => f.factId)).toEqual([ws.warrantyFactId])
+    expect(art?.citedKbEntries.map((k) => k.kbEntryId)).toEqual(['kb-iec-60529-ip'])
+    expect(art?.citedKbEntries[0]?.citationLine).toMatch(/^Source: IEC /)
+
+    sessionRef.current = ws.owner
+    const html = await renderHtml(ContentHubPage())
+    expect(html).toContain('type="hidden" name="kbEntryIds" value="kb-iec-60529-ip"')
+    expect(html).toContain('One-Click Confirm &amp; Publish Live')
+
+    await post(ws.owner, { action: 'one_click_publish_article', articleId: String(art?.id), factIds: [ws.warrantyFactId], kbEntryIds: ['kb-iec-60529-ip'] })
+    const after = (await loadF6ContentHubWorkspace(ws.owner)).articles[0]
+    expect(after).toMatchObject({ status: 'PUBLISHED', factVerified: true, inLiveRelease: true })
+    expect(after?.citedKbEntries.map((k) => k.kbEntryId)).toEqual(['kb-iec-60529-ip'])
   })
 
   it('F6-03 & F6-04: defaults to ONE_CLICK_CONFIRM + monthlyCap=4, publishes live in one click, enforces monthly cap, and blocks cross-site keyword-swapped clones', async () => {
@@ -341,13 +373,17 @@ describe('Track 4 F6 (F6-01..06) & F8 (F8-01..03) 真实数据库与站点发布
       ).status,
     ).toBe(303)
 
-    for (const idx of [2, 3]) {
+    // 两篇主题不同：同一站点里只换批次号的页面会被独特性检查拦下
+    for (const [title, detail] of [
+      ['Automated Aging Rack Commissioning Update', 'automated burn-in line calibration, rack voltage monitoring and barcode lot serialization'],
+      ['Powder Coating Booth Upgrade Notes', 'housing pretreatment, oven cure profiling and adhesion sampling before final assembly'],
+    ] as const) {
       await post(tenantA.owner, {
         action: 'create_article',
         contentKind: 'FACTORY_NEWS',
-        title: `Automated Aging Rack Commissioning Update Batch ${idx}`,
-        summary: `Factory commissioning log ${idx} covering automated burn-in line calibration and outgoing batch traceability.`,
-        bodyMarkdown: `Batch ${idx} production update details automated burn-in rack voltage monitoring and barcode lot serialization.`,
+        title,
+        summary: `Factory commissioning log covering ${detail}.`,
+        bodyMarkdown: `The production update details ${detail} for export project buyers.`,
       })
     }
     const aArticles = (await loadF6ContentHubWorkspace(tenantA.owner)).articles.filter((a) => a.status === 'DRAFT')
@@ -485,6 +521,19 @@ describe('Track 4 F6 (F6-01..06) & F8 (F8-01..03) 真实数据库与站点发布
       ).status,
     ).toBe(303)
 
+    // 同一站点内只换一个词的批量页面同样不自动发布
+    await post(ws.owner, {
+      action: 'create_article',
+      contentKind: 'CERTIFICATION_GUIDE',
+      title: 'RoHS Homogeneous Material XRF Screening Protocol for Export Downlights',
+      summary: 'Explains incoming component XRF screening batches and RoHS 2011/65/EU homogeneous material documentation.',
+      bodyMarkdown:
+        'Incoming quality control teams screen solder paste, cable jackets, and powder-coated housings to maintain RoHS 2011/65/EU material compliance.',
+      kbEntryIds: ['kb-rohs-2011-65-eu'],
+    })
+    const swapped = (await loadF6ContentHubWorkspace(ws.owner)).articles.find((a) => a.title.endsWith('Export Downlights'))
+    expect(swapped).toMatchObject({ status: 'DRAFT', autoPublishBlockedReason: 'cross_site_uniqueness_failed' })
+
     const sixthArt = (await loadF6ContentHubWorkspace(ws.owner)).articles.find((a) => a.title.includes('Cold Storage Warehouse'))
     expect(sixthArt?.status).toBe('DRAFT')
     expect(sixthArt?.autoPublishBlockedReason).toBe('cross_site_uniqueness_failed')
@@ -618,6 +667,8 @@ describe('Track 4 F6 (F6-01..06) & F8 (F8-01..03) 真实数据库与站点发布
 
     // 1. ContentHubPage on English-only site: #f6-locale only offers 'en' (never 'zh-CN'), and first fact is pre-checked by default
     const initialHubHtml = await renderHtml(ContentHubPage())
+    // English UI shows no Chinese text, internal feature numbers or stored type codes
+    expect(initialHubHtml.match(/[\u4e00-\u9fff]+|F6-0\d|\([A-Z]+_[A-Z_]+\)/g)).toBeNull()
     expect(initialHubHtml).toContain('value="en"')
     expect(initialHubHtml).not.toContain('value="zh-CN"')
     expect(initialHubHtml).toContain('name="factIds"')
@@ -633,6 +684,9 @@ describe('Track 4 F6 (F6-01..06) & F8 (F8-01..03) 真实数据库与站点发布
       bodyMarkdown:
         'Electrical contractors installing recessed linear office luminaires should maintain heatsink clearance and verify earth continuity before energizing circuits.',
     })
+    const listHtml = await renderHtml(ContentHubPage())
+    expect(listHtml.match(/[\u4e00-\u9fff]+|F6-0\d|\([A-Z]+_[A-Z_]+\)/g)).toBeNull()
+
     const art = (await loadF6ContentHubWorkspace(ws.owner)).articles[0]
     expect(
       (

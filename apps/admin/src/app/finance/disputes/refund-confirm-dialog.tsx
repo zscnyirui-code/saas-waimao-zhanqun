@@ -1,6 +1,7 @@
 'use client'
 
 import type { EnabledAdminLocale } from '@platform/i18n'
+import Link from 'next/link'
 import { useId } from 'react'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
@@ -14,6 +15,8 @@ export interface RefundConfirmDialogTarget {
   readonly cleanReason: string
 }
 
+export type RefundStepUpReason = keyof FinanceDisputesMessages['refunds']['dialog']['codeErrors']
+
 export interface RefundConfirmDialogProps {
   readonly locale: EnabledAdminLocale
   readonly copy: FinanceDisputesMessages
@@ -22,6 +25,8 @@ export interface RefundConfirmDialogProps {
   readonly authError: RefundValidationErrorCode | null
   readonly submitError: string | null
   readonly submitting: boolean
+  readonly stepUp: { readonly reason: RefundStepUpReason; readonly code: string } | null
+  readonly onChangeStepUpCode: (code: string) => void
   readonly onChangeAuthConfirmed: (checked: boolean) => void
   readonly onCancel: () => void
   readonly onConfirmRefund: () => void
@@ -40,6 +45,8 @@ export function RefundConfirmDialog({
   authError,
   submitError,
   submitting,
+  stepUp,
+  onChangeStepUpCode,
   onChangeAuthConfirmed,
   onCancel,
   onConfirmRefund,
@@ -95,6 +102,35 @@ export function RefundConfirmDialog({
           {submitError ? (
             <div role="alert" className="rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft p-3 text-xs text-danger">
               {submitError}
+            </div>
+          ) : null}
+
+          {stepUp ? (
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <label htmlFor={`${baseId}-code`} className="text-sm font-medium text-ink">
+                {copy.refunds.dialog.codeLabel}
+              </label>
+              <input
+                id={`${baseId}-code`}
+                name="stepUpCode"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                value={stepUp.code}
+                disabled={submitting}
+                aria-describedby={`${baseId}-code-help`}
+                onChange={(e) => onChangeStepUpCode(e.target.value)}
+                className="ui-interactive min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3.5 py-2 text-base text-ink tabular-nums focus-visible:border-brand"
+              />
+              <p id={`${baseId}-code-help`} role="alert" className="text-xs text-danger [overflow-wrap:anywhere]">
+                {copy.refunds.dialog.codeErrors[stepUp.reason]}
+              </p>
+              {stepUp.reason === 'not_enrolled' ? (
+                <Link href="/settings/two-factor" className="inline-flex min-h-11 items-center text-sm text-brand underline">
+                  {copy.refunds.dialog.enrolLink}
+                </Link>
+              ) : null}
             </div>
           ) : null}
 

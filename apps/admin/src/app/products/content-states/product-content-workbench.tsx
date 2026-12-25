@@ -34,6 +34,8 @@ export interface ProductContentWorkbenchProps {
   readonly referenceDateIso?: string
   readonly initialSkus?: readonly ProductContentSkuRecord[]
   readonly initialReadOnly?: boolean
+  /** 数据来自本租户的产品：只提交能落库的字段，任何失败都按失败显示 */
+  readonly live?: boolean
   readonly enableLiveFetch?: boolean
 }
 
@@ -72,6 +74,8 @@ function getDiffBadgeClass(kind: ChangedDiffKind): string {
   }
 }
 
+const NEVER_PUBLISHED = '—'
+
 export function ProductContentWorkbench({
   locale,
   initialContext,
@@ -79,10 +83,13 @@ export function ProductContentWorkbench({
   initialSkus,
   initialReadOnly = false,
   enableLiveFetch = false,
+  live = false,
 }: ProductContentWorkbenchProps) {
   const reactId = useId()
   const draftNoteInputId = `draft-note-${reactId}`
   const copy = locale === 'en' ? enMessages : zhMessages
+  // 实时页的这个开关写的是 price_display：只决定买家站显不显示价格，商品是否公开由上架状态决定
+  const visibility = live ? { ...copy.visibility, ...copy.liveVisibility } : copy.visibility
 
   const workspaceContext = useMemo(
     () =>
@@ -192,9 +199,11 @@ export function ProductContentWorkbench({
 
     const gate = evaluatePublicSwitchGate({
       specs: activeSku.specs,
-      validUntil: activeSku.validUntil,
+      // 没有任何带有效期的事实时不算过期
+      validUntil: live ? (activeSku.validUntil ?? '9999-12-31') : activeSku.validUntil,
       referenceDateIso,
-      lifecycleState: activeSku.lifecycleState,
+      // 实时页的草稿商品本来就不公开，价格显示方式可以先设好
+      lifecycleState: live ? undefined : activeSku.lifecycleState,
     })
 
     if (!gate.allowed) {
@@ -211,7 +220,13 @@ export function ProductContentWorkbench({
 
   const handleConfirmRestore = () => {
     if (isReadOnly || inFlightSaveRef.current || !activeSku) return
-    updateActiveSku((curr) => restoreDraftFromPublished(curr))
+    updateActiveSku((curr) => {
+      const restored = restoreDraftFromPublished(curr)
+      if (!live) return restored
+      // 实时页保存的是名称、型号与上架状态：把线上版本的这些值写回记录本身
+      const field = (key: string) => curr.publishedVersion.fields.find((f) => f.fieldKey === key)?.valueZh ?? ''
+      return { ...restored, nameZh: field('nameZh') || curr.nameZh, modelNo: field('modelNo'), lifecycleState: 'ACTIVE' }
+    })
     setVisibilityBlockedReasons([])
   }
 
@@ -233,15 +248,28 @@ export function ProductContentWorkbench({
       const res = await fetch(`/api/merchant/products/${encodeURIComponent(activeSku.apiTargetId)}/basic`, {
         method: 'PATCH',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          nameZh: activeSku.nameZh,
-          sku: activeSku.sku,
-          modelNo: activeSku.modelNo,
-          status: activeSku.lifecycleState === 'DRAFT_OFFLINE' ? 'DRAFT' : 'ACTIVE',
-          priceDisplay: activeSku.visibilityScope === 'PUBLIC_STOREFRONT' ? 'TIERED' : 'INQUIRY',
-          draftNote: activeSku.draftNote,
-          validUntil: activeSku.validUntil,
-        }),
+        body: JSON.stringify(
+          live
+            ? {
+                nameZh: activeSku.nameZh,
+                modelNo: activeSku.modelNo || null,
+                // 上架状态只在页面上改过时才提交，避免把停产品改回草稿
+                ...(activeSku.lifecycleState !== activeSku.publishedBaseline.lifecycleState
+                  ? { status: activeSku.lifecycleState === 'DRAFT_OFFLINE' ? 'DRAFT' : 'ACTIVE' }
+                  : {}),
+                priceDisplay: activeSku.visibilityScope === 'PUBLIC_STOREFRONT' ? 'AUTO' : 'INQUIRY',
+                draftNote: activeSku.draftNote,
+              }
+            : {
+                nameZh: activeSku.nameZh,
+                sku: activeSku.sku,
+                modelNo: activeSku.modelNo,
+                status: activeSku.lifecycleState === 'DRAFT_OFFLINE' ? 'DRAFT' : 'ACTIVE',
+                priceDisplay: activeSku.visibilityScope === 'PUBLIC_STOREFRONT' ? 'TIERED' : 'INQUIRY',
+                draftNote: activeSku.draftNote,
+                validUntil: activeSku.validUntil,
+              },
+        ),
       })
 
       if (res.status === 403) {
@@ -255,7 +283,7 @@ export function ProductContentWorkbench({
         return
       }
 
-      if (res.ok || res.status === 404 || res.status === 501) {
+      if (res.ok || (!live && (res.status === 404 || res.status === 501))) {
         setSaveState('saved')
         return
       }
@@ -366,14 +394,16 @@ export function ProductContentWorkbench({
               >
                 <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-2">
                   <span className="font-mono text-xs font-semibold text-brand">{item.sku}</span>
-                  <span
-                    className={cn(
-                      'inline-flex items-center rounded-[var(--radius-pill)] border px-2 py-0.5 text-xs font-medium',
-                      getValidityBadgeClass(itemValidity.state),
-                    )}
-                  >
-                    {copy.validity.states[itemValidity.state]}
-                  </span>
+                  {live && !item.validUntil ? null : (
+                    <span
+                      className={cn(
+                        'inline-flex items-center rounded-[var(--radius-pill)] border px-2 py-0.5 text-xs font-medium',
+                        getValidityBadgeClass(itemValidity.state),
+                      )}
+                    >
+                      {copy.validity.states[itemValidity.state]}
+                    </span>
+                  )}
                 </div>
                 <span className="type-body-strong text-ink [overflow-wrap:anywhere]">{itemName}</span>
                 <span className="type-caption text-ink-muted [overflow-wrap:anywhere]">
@@ -539,82 +569,84 @@ export function ProductContentWorkbench({
 
         {/* 维度三 & 维度四：有效期提醒 + 不公开内部隔离 */}
         <div className="min-w-0 space-y-6">
-          <section
-            data-panel="validity-reminder"
-            data-validity-state={validityEval.state}
-            data-lifecycle-state={activeSku.lifecycleState}
-            aria-labelledby={`validity-heading-${reactId}`}
-            className="min-w-0 space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)] sm:p-5"
-          >
-            <header className="flex flex-wrap items-start justify-between gap-2 border-b border-line pb-3">
-              <div className="min-w-0 flex-1 space-y-1">
-                <h2 id={`validity-heading-${reactId}`} className="type-h2 text-ink [overflow-wrap:anywhere]">
-                  {copy.validity.title}
-                </h2>
-                <p className="type-body text-ink-muted [overflow-wrap:anywhere]">{copy.validity.description}</p>
-              </div>
-              <span
-                className={cn(
-                  'inline-flex shrink-0 items-center rounded-[var(--radius-pill)] border px-2.5 py-1 text-xs font-medium',
-                  getValidityBadgeClass(validityEval.state),
-                )}
-              >
-                {copy.validity.states[validityEval.state]}
-              </span>
-            </header>
-
-            <dl className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="min-w-0 rounded-[var(--radius-control)] border border-line bg-canvas p-3">
-                <dt className="type-caption text-ink-muted">{copy.validity.validUntilLabel}</dt>
-                <dd className="mt-1 font-mono text-sm font-semibold tabular-nums text-ink">
-                  {activeSku.validUntil ? <time dateTime={activeSku.validUntil}>{activeSku.validUntil}</time> : copy.validity.unsetDate}
-                </dd>
-                {validityEval.daysRemaining !== null ? (
-                  <p className="mt-1 type-caption tabular-nums text-ink-muted">
-                    {validityEval.daysRemaining >= 0
-                      ? `${copy.validity.daysRemainingPrefix}: ${validityEval.daysRemaining} ${copy.validity.daysUnit}`
-                      : `${copy.validity.expiredDaysPrefix}: ${Math.abs(validityEval.daysRemaining)} ${copy.validity.daysUnit}`}
-                  </p>
-                ) : null}
-              </div>
-
-              <div className="min-w-0 rounded-[var(--radius-control)] border border-line bg-canvas p-3">
-                <dt className="type-caption text-ink-muted">{copy.validity.lifecycleLabel}</dt>
-                <dd className="mt-1 text-sm font-semibold text-ink">{copy.validity.lifecycleStates[activeSku.lifecycleState]}</dd>
-                <p className="mt-1 type-caption text-ink-muted [overflow-wrap:anywhere]">
-                  {activeProductTitle} ({activeCategoryTitle})
-                </p>
-              </div>
-            </dl>
-
-            {validityEval.isExpired ? (
-              <div className="min-w-0 space-y-3 rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft p-3.5">
-                <p className="type-caption text-ink [overflow-wrap:anywhere]">{copy.validity.expiredNotice}</p>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button
-                    type="button"
-                    variant="default"
-                    data-action="extend-validity"
-                    disabled={isReadOnly || isSaving}
-                    onClick={handleExtendValidity}
-                    className="ui-press-primary min-h-11"
-                  >
-                    {copy.validity.extendAction}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    data-action="unpublish-to-draft"
-                    disabled={isReadOnly || isSaving}
-                    onClick={handleUnpublishToDraft}
-                    className="min-h-11"
-                  >
-                    {copy.validity.unpublishDraftAction}
-                  </Button>
+          {live && !activeSku.validUntil ? null : (
+            <section
+              data-panel="validity-reminder"
+              data-validity-state={validityEval.state}
+              data-lifecycle-state={activeSku.lifecycleState}
+              aria-labelledby={`validity-heading-${reactId}`}
+              className="min-w-0 space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)] sm:p-5"
+            >
+              <header className="flex flex-wrap items-start justify-between gap-2 border-b border-line pb-3">
+                <div className="min-w-0 flex-1 space-y-1">
+                  <h2 id={`validity-heading-${reactId}`} className="type-h2 text-ink [overflow-wrap:anywhere]">
+                    {copy.validity.title}
+                  </h2>
+                  <p className="type-body text-ink-muted [overflow-wrap:anywhere]">{copy.validity.description}</p>
                 </div>
-              </div>
-            ) : null}
-          </section>
+                <span
+                  className={cn(
+                    'inline-flex shrink-0 items-center rounded-[var(--radius-pill)] border px-2.5 py-1 text-xs font-medium',
+                    getValidityBadgeClass(validityEval.state),
+                  )}
+                >
+                  {copy.validity.states[validityEval.state]}
+                </span>
+              </header>
+
+              <dl className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="min-w-0 rounded-[var(--radius-control)] border border-line bg-canvas p-3">
+                  <dt className="type-caption text-ink-muted">{copy.validity.validUntilLabel}</dt>
+                  <dd className="mt-1 font-mono text-sm font-semibold tabular-nums text-ink">
+                    {activeSku.validUntil ? <time dateTime={activeSku.validUntil}>{activeSku.validUntil}</time> : copy.validity.unsetDate}
+                  </dd>
+                  {validityEval.daysRemaining !== null ? (
+                    <p className="mt-1 type-caption tabular-nums text-ink-muted">
+                      {validityEval.daysRemaining >= 0
+                        ? `${copy.validity.daysRemainingPrefix}: ${validityEval.daysRemaining} ${copy.validity.daysUnit}`
+                        : `${copy.validity.expiredDaysPrefix}: ${Math.abs(validityEval.daysRemaining)} ${copy.validity.daysUnit}`}
+                    </p>
+                  ) : null}
+                </div>
+
+                <div className="min-w-0 rounded-[var(--radius-control)] border border-line bg-canvas p-3">
+                  <dt className="type-caption text-ink-muted">{copy.validity.lifecycleLabel}</dt>
+                  <dd className="mt-1 text-sm font-semibold text-ink">{copy.validity.lifecycleStates[activeSku.lifecycleState]}</dd>
+                  <p className="mt-1 type-caption text-ink-muted [overflow-wrap:anywhere]">
+                    {activeProductTitle} ({activeCategoryTitle})
+                  </p>
+                </div>
+              </dl>
+
+              {validityEval.isExpired && !live ? (
+                <div className="min-w-0 space-y-3 rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft p-3.5">
+                  <p className="type-caption text-ink [overflow-wrap:anywhere]">{copy.validity.expiredNotice}</p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="default"
+                      data-action="extend-validity"
+                      disabled={isReadOnly || isSaving}
+                      onClick={handleExtendValidity}
+                      className="ui-press-primary min-h-11"
+                    >
+                      {copy.validity.extendAction}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      data-action="unpublish-to-draft"
+                      disabled={isReadOnly || isSaving}
+                      onClick={handleUnpublishToDraft}
+                      className="min-h-11"
+                    >
+                      {copy.validity.unpublishDraftAction}
+                    </Button>
+                  </div>
+                </div>
+              ) : null}
+            </section>
+          )}
 
           {/* 维度四：不公开 / 内部可见隔离 */}
           <section
@@ -625,9 +657,9 @@ export function ProductContentWorkbench({
             <header className="flex flex-wrap items-start justify-between gap-2 border-b border-line pb-3">
               <div className="min-w-0 flex-1 space-y-1">
                 <h2 id={`visibility-heading-${reactId}`} className="type-h2 text-ink [overflow-wrap:anywhere]">
-                  {copy.visibility.title}
+                  {visibility.title}
                 </h2>
-                <p className="type-body text-ink-muted [overflow-wrap:anywhere]">{copy.visibility.description}</p>
+                <p className="type-body text-ink-muted [overflow-wrap:anywhere]">{visibility.description}</p>
               </div>
               <span
                 data-visibility-badge={activeSku.visibilityScope}
@@ -636,33 +668,33 @@ export function ProductContentWorkbench({
                   activeSku.visibilityScope === 'PUBLIC_STOREFRONT' ? 'border-ok/30 bg-ok-soft text-ok' : 'border-line-strong bg-surface-muted text-ink',
                 )}
               >
-                {activeSku.visibilityScope === 'PUBLIC_STOREFRONT' ? copy.visibility.publicBadge : copy.visibility.internalBadge}
+                {activeSku.visibilityScope === 'PUBLIC_STOREFRONT' ? visibility.publicBadge : visibility.internalBadge}
               </span>
             </header>
 
             <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-[var(--radius-control)] border border-line bg-canvas p-3.5">
               <div className="min-w-0 flex-1 space-y-0.5">
-                <p className="type-body-strong text-ink [overflow-wrap:anywhere]">{copy.visibility.switchLabel}</p>
+                <p className="type-body-strong text-ink [overflow-wrap:anywhere]">{visibility.switchLabel}</p>
                 <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">
-                  {activeSku.visibilityScope === 'PUBLIC_STOREFRONT' ? copy.visibility.switchHintPublic : copy.visibility.switchHintInternal}
+                  {activeSku.visibilityScope === 'PUBLIC_STOREFRONT' ? visibility.switchHintPublic : visibility.switchHintInternal}
                 </p>
               </div>
               <button
                 type="button"
                 role="switch"
                 aria-checked={activeSku.visibilityScope === 'PUBLIC_STOREFRONT'}
-                aria-label={copy.visibility.switchLabel}
+                aria-label={visibility.switchLabel}
                 data-action="toggle-visibility"
                 disabled={isReadOnly || isSaving}
                 onClick={handleToggleVisibility}
                 className={cn(
-                  'ui-interactive inline-flex min-h-11 min-w-11 shrink-0 items-center gap-2 rounded-[var(--radius-control)] border px-3.5 text-sm font-medium disabled:pointer-events-none disabled:opacity-45',
+                  'ui-interactive inline-flex min-h-11 min-w-11 max-w-full items-center gap-2 rounded-[var(--radius-control)] border px-3.5 text-sm font-medium disabled:pointer-events-none disabled:opacity-45',
                   activeSku.visibilityScope === 'PUBLIC_STOREFRONT'
                     ? 'border-ok bg-ok text-on-brand'
                     : 'border-line-strong bg-surface text-ink hover:bg-surface-hover',
                 )}
               >
-                <span>{activeSku.visibilityScope === 'PUBLIC_STOREFRONT' ? copy.visibility.publicBadge : copy.visibility.internalBadge}</span>
+                <span>{activeSku.visibilityScope === 'PUBLIC_STOREFRONT' ? visibility.publicBadge : visibility.internalBadge}</span>
               </button>
             </div>
 
@@ -672,10 +704,10 @@ export function ProductContentWorkbench({
                 data-gate-alert="visibility-blocked"
                 className="min-w-0 space-y-1.5 rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft p-3.5 text-ink"
               >
-                <p className="type-body-strong text-danger [overflow-wrap:anywhere]">{copy.visibility.blockedTitle}</p>
+                <p className="type-body-strong text-danger [overflow-wrap:anywhere]">{visibility.blockedTitle}</p>
                 <ul className="list-inside list-disc space-y-1 text-xs text-ink [overflow-wrap:anywhere]">
                   {visibilityBlockedReasons.map((reason) => (
-                    <li key={reason}>{copy.visibility.blockedReasons[reason]}</li>
+                    <li key={reason}>{visibility.blockedReasons[reason]}</li>
                   ))}
                 </ul>
               </div>
@@ -720,7 +752,9 @@ export function ProductContentWorkbench({
           </Button>
         </header>
 
-        {versionDiffs.length === 0 ? (
+        {activeSku.publishedVersion.versionTag === NEVER_PUBLISHED ? (
+          <p className="rounded-[var(--radius-control)] border border-line bg-canvas p-4 text-sm text-ink-muted">{copy.versionDiff.neverPublished}</p>
+        ) : versionDiffs.length === 0 ? (
           <div
             data-version-diff-empty="true"
             className="rounded-[var(--radius-control)] border border-ok/30 bg-ok-soft p-4 text-sm font-medium text-ok [overflow-wrap:anywhere]"

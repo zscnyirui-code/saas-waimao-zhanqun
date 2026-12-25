@@ -241,5 +241,31 @@
     "syncReleasesAction": "Refresh Live Site Releases",
     "releasesStatusPrefix": "Recorded site releases:",
     "releasesError": "Could not load live site releases from server right now."
+  },
+  "saved": {
+    "chooseModel": "Your industry pack was set at sign-up. Choose your business type to save this step:",
+    "savedTitle": "Saved for this workspace",
+    "savedNone": "Nothing saved yet. Start setup above, then save your industry and markets below.",
+    "industry": "Industry pack",
+    "model": "Business type",
+    "markets": "Target markets",
+    "locales": "Site languages",
+    "filesDesc": "Upload PDF, Excel, Word or JPG/PNG files up to 7 MB each. Extracted facts are only candidates; nothing publishes until you confirm them.",
+    "filesTitle": "Materials stored for this workspace",
+    "filesEmpty": "No materials stored yet.",
+    "filesHint": "PDF · Excel · Word · JPG/PNG · Max 7 MB each",
+    "uploading": "Saving…",
+    "uploadError": "Could not save. Check the file type and size (7 MB max) and try again.",
+    "saveError": "Your progress could not be saved. Try again.",
+    "facts": "Confirmed facts",
+    "pending": "Waiting for your confirmation",
+    "generate": "Generate site draft",
+    "regenerate": "Apply the chosen style",
+    "generating": "Generating…",
+    "generated": "Your site draft is saved. It is built from a standard layout and your confirmed company facts; nothing is published.",
+    "pages": "Draft pages",
+    "openEditor": "Open in the editor",
+    "preview": "Compare styles",
+    "generateError": "The draft could not be generated. Try again."
   }
 }

@@ -30,8 +30,8 @@ const CONTENT_ERROR_MESSAGES: Readonly<Record<string, { readonly zh: string; rea
     en: 'The article contains certification or numeric claims not backed by the selected merchant facts or Industry KB entries.',
   },
   cross_site_uniqueness_failed: {
-    zh: '跨站独特性检查未通过（与平台内其他站点文章相似度 ≥ 70%），请补充贵司独有工程细节后再发布。',
-    en: 'Cross-site uniqueness check blocked publishing (similarity >= 70% with another site). Add merchant-specific engineering details.',
+    zh: '独特性检查未通过（与平台内其他站点或本站已发布文章相似度 ≥ 70%），请补充独有工程细节后再发布，只换关键词的页面不会上线。',
+    en: 'Uniqueness check blocked publishing (similarity >= 70% with another site or one of your published articles). Add distinct engineering details; keyword-swapped copies are not published.',
   },
   monthly_article_cap_reached: {
     zh: '已达到本月文章发布上限，可在上方策略卡片调整每月发布上限后继续。',
@@ -52,6 +52,26 @@ const CONTENT_ERROR_MESSAGES: Readonly<Record<string, { readonly zh: string; rea
   site_publish_failed: {
     zh: '站点前置发布检查尚未就绪，草稿已保存；请完成站点基础设置后再一键发布。',
     en: 'Storefront pre-publish checks are not ready yet. Your draft is saved; complete site setup before publishing live.',
+  },
+  warmup_confirm_required: {
+    zh: '全自动的前 4 篇仍需您看过后点发布。',
+    en: 'The first 4 articles need your confirmation before Full-Auto starts.',
+  },
+  standing_grant_required: {
+    zh: '尚未授予全自动常设发布授权。',
+    en: 'The standing Full-Auto publishing grant is not authorized.',
+  },
+  evidence_required: {
+    zh: '未选择商户事实或行业知识库依据。',
+    en: 'No merchant fact or Industry KB evidence was selected.',
+  },
+  fact_not_confirmed: {
+    zh: '所选事实尚未确认或已过期，请重新选择。',
+    en: 'A selected fact is not confirmed or has expired. Choose again.',
+  },
+  forbidden: {
+    zh: '当前成员角色不能新建或拆解文章。请让所有者、管理员或编辑来操作。',
+    en: 'Your member role cannot create or repurpose articles. Ask an owner, admin or editor.',
   },
   forbidden_review_role: {
     zh: '当前成员角色没有站点发布权限（site.publish），无法执行事实核验或发布。',
@@ -232,9 +252,7 @@ export default async function ContentHubPage(props?: { readonly searchParams?: S
                     <li key={a.id} className="space-y-3 py-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-medium text-brand-strong">
-                            {kindLabel} ({a.contentKind})
-                          </span>
+                          <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-medium text-brand-strong">{kindLabel}</span>
                           <span
                             className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
                               a.status === 'PUBLISHED' && a.factVerified ? 'bg-ok-soft text-ok' : 'bg-warning-soft text-warning'
@@ -259,8 +277,8 @@ export default async function ContentHubPage(props?: { readonly searchParams?: S
                               }`}
                             >
                               {isEn
-                                ? `Cross-site similarity: ${a.uniquenessSimilarity}%`
-                                : `跨站相似度：${a.uniquenessSimilarity}%${uniquenessFailed ? '（未过独特性门槛）' : '（独特性通过）'}`}
+                                ? `Highest similarity: ${a.uniquenessSimilarity}%`
+                                : `最高相似度：${a.uniquenessSimilarity}%${uniquenessFailed ? '（未过独特性门槛）' : '（独特性通过）'}`}
                             </span>
                           ) : null}
                         </div>
@@ -289,14 +307,22 @@ export default async function ContentHubPage(props?: { readonly searchParams?: S
                       {a.autoPublishBlockedReason ? (
                         <p className="rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-xs text-warning">
                           {isEn
-                            ? `Full-Auto held as DRAFT: ${a.autoPublishBlockedReason} (Warmup ${warmupProgress}/4 confirmed)`
-                            : `全自动模式暂留草稿（原因：${a.autoPublishBlockedReason} · 当前人工确认预热 ${warmupProgress}/4 篇）`}
+                            ? `Full-Auto held as DRAFT: ${CONTENT_ERROR_MESSAGES[a.autoPublishBlockedReason]?.en ?? a.autoPublishBlockedReason} (Warmup ${warmupProgress}/4 confirmed)`
+                            : `全自动模式暂留草稿（原因：${CONTENT_ERROR_MESSAGES[a.autoPublishBlockedReason]?.zh ?? a.autoPublishBlockedReason} · 当前人工确认预热 ${warmupProgress}/4 篇）`}
                         </p>
                       ) : null}
 
                       {a.citedFacts.length > 0 || a.citedKbEntries.length > 0 ? (
                         <div className="space-y-1.5 rounded-[var(--radius-control)] border border-line bg-canvas p-3 text-xs">
-                          <p className="font-medium text-ink">{isEn ? 'Verified Evidence & Standard Sources:' : '已绑定依据与标准出处：'}</p>
+                          <p className="font-medium text-ink">
+                            {a.factVerified
+                              ? isEn
+                                ? 'Verified Evidence & Standard Sources:'
+                                : '已核验依据与标准出处：'
+                              : isEn
+                                ? 'Selected Evidence & Standard Sources (checked when you publish):'
+                                : '已选依据与标准出处（发布时核验）：'}
+                          </p>
                           {a.citedFacts.map((f) => (
                             <p key={f.factId} className="text-ink-muted">
                               • [{isEn ? 'Merchant Fact' : '商户事实'}] {f.label}: {f.text}
@@ -311,12 +337,22 @@ export default async function ContentHubPage(props?: { readonly searchParams?: S
                       ) : null}
 
                       <div className="flex flex-wrap items-center gap-2 pt-1">
-                        {a.factVerified && a.status !== 'PUBLISHED' ? (
+                        {a.status !== 'PUBLISHED' && (a.factVerified || hasExistingCitations) ? (
                           <>
                             <form method="POST" action="/api/r3/marketing">
                               <input type="hidden" name="action" value="one_click_publish_article" />
                               <input type="hidden" name="articleId" value={a.id} />
                               <input type="hidden" name="returnTo" value="/marketing/content-hub" />
+                              {a.factVerified ? null : (
+                                <>
+                                  {a.citedFacts.map((f) => (
+                                    <input key={f.factId} type="hidden" name="factIds" value={f.factId} />
+                                  ))}
+                                  {a.citedKbEntries.map((kb) => (
+                                    <input key={kb.kbEntryId} type="hidden" name="kbEntryIds" value={kb.kbEntryId} />
+                                  ))}
+                                </>
+                              )}
                               <button
                                 type="submit"
                                 className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] bg-brand px-3.5 text-xs font-medium text-on-brand hover:bg-brand-strong"
@@ -324,7 +360,7 @@ export default async function ContentHubPage(props?: { readonly searchParams?: S
                                 {isEn ? 'One-Click Confirm & Publish Live' : '一键确认并发布上线'}
                               </button>
                             </form>
-                            {a.inLiveRelease ? (
+                            {!a.factVerified ? null : a.inLiveRelease ? (
                               <form method="POST" action="/api/r3/marketing">
                                 <input type="hidden" name="action" value="review_publish_article" />
                                 <input type="hidden" name="articleId" value={a.id} />
@@ -363,16 +399,18 @@ export default async function ContentHubPage(props?: { readonly searchParams?: S
                       {a.socialPosts.length > 0 ? (
                         <div className="space-y-2 rounded-[var(--radius-control)] border border-line bg-canvas p-3">
                           <p className="text-xs font-semibold text-ink">
-                            {isEn ? 'Repurposed B2B Social Post Drafts (F6-06)' : '长文复用：已拆解的多平台社媒帖子草稿'}
+                            {isEn ? 'Repurposed B2B Social Post Drafts' : '长文复用：已拆解的多平台社媒帖子草稿'}
                           </p>
                           <div className="grid gap-2 sm:grid-cols-3">
                             {a.socialPosts.map((sp) => (
                               <div key={sp.id} className="rounded-[var(--radius-control)] border border-line bg-surface p-2.5 text-xs">
                                 <div className="flex items-center justify-between gap-1 font-semibold text-brand-strong">
                                   <span>{sp.platform}</span>
-                                  <span className="text-[11px] font-normal text-ink-muted">{sp.status}</span>
+                                  <span className="text-[11px] font-normal text-ink-muted">
+                                    {sp.status === 'QUEUED' ? (isEn ? 'Queued' : '待发布') : isEn ? 'Draft' : '草稿'}
+                                  </span>
                                 </div>
-                                <p className="mt-1.5 whitespace-pre-line break-words text-ink-muted">{sp.postCopy}</p>
+                                <p className="mt-1.5 whitespace-pre-line wrap-anywhere text-ink-muted">{sp.postCopy}</p>
                               </div>
                             ))}
                           </div>
@@ -432,15 +470,13 @@ export default async function ContentHubPage(props?: { readonly searchParams?: S
                                 : '2. 平台维护行业知识库条目（带权威标准出处）'}
                             </legend>
                             <div className="mt-1.5 max-h-56 divide-y divide-line overflow-y-auto rounded-[var(--radius-control)] border border-line">
-                              {kbCatalog.map((kb, idx) => (
+                              {kbCatalog.map((kb) => (
                                 <label key={kb.id} className="flex min-h-11 items-start gap-2.5 px-3 py-2 text-xs text-ink">
                                   <input
                                     type="checkbox"
                                     name="kbEntryIds"
                                     value={kb.id}
-                                    defaultChecked={
-                                      hasExistingCitations ? a.citedKbEntries.some((ck) => ck.kbEntryId === kb.id) : facts.length === 0 && idx === 0
-                                    }
+                                    defaultChecked={a.citedKbEntries.some((ck) => ck.kbEntryId === kb.id)}
                                     className="mt-0.5 size-4 shrink-0"
                                   />
                                   <span className="min-w-0 space-y-0.5 break-words">
@@ -449,7 +485,8 @@ export default async function ContentHubPage(props?: { readonly searchParams?: S
                                     </span>
                                     <span className="block text-ink-muted">{kb.claimText}</span>
                                     <span className="block text-[11px] text-brand-strong">
-                                      出处: {kb.sourceOrg} · {kb.standardCode} ({kb.sourceUrlOrRef})
+                                      {isEn ? 'Source: ' : '出处：'}
+                                      {kb.sourceOrg} · {kb.standardCode} ({kb.sourceUrlOrRef})
                                     </span>
                                   </span>
                                 </label>
@@ -490,7 +527,7 @@ export default async function ContentHubPage(props?: { readonly searchParams?: S
               <input type="hidden" name="returnTo" value="/marketing/content-hub" />
               <div>
                 <label htmlFor="f6-content-kind" className="block text-xs font-medium text-ink">
-                  {isEn ? 'Article Type (F6-01)' : '文章类型（F6-01）'}
+                  {isEn ? 'Article Type' : '文章类型'}
                 </label>
                 <select
                   id="f6-content-kind"
@@ -498,11 +535,11 @@ export default async function ContentHubPage(props?: { readonly searchParams?: S
                   defaultValue="APPLICATION_GUIDE"
                   className="mt-1 block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
                 >
-                  <option value="APPLICATION_GUIDE">{isEn ? 'Application Guide (应用指南)' : '应用指南（工程场景与安装方案）'}</option>
-                  <option value="SELECTION_GUIDE">{isEn ? 'Selection Guide (选型知识)' : '选型知识（买家采购参数对比）'}</option>
-                  <option value="CERTIFICATION_GUIDE">{isEn ? 'Certification Guide (认证解读)' : '认证解读（目标市场标准与法规）'}</option>
-                  <option value="FACTORY_NEWS">{isEn ? 'Factory News (工厂动态)' : '工厂动态（产线升级与出货实况）'}</option>
-                  <option value="TRADE_SHOW_PREVIEW">{isEn ? 'Trade Show Preview (展会预告)' : '展会预告（展位号与样品预约）'}</option>
+                  <option value="APPLICATION_GUIDE">{isEn ? 'Application Guide' : '应用指南（工程场景与安装方案）'}</option>
+                  <option value="SELECTION_GUIDE">{isEn ? 'Selection Guide' : '选型知识（买家采购参数对比）'}</option>
+                  <option value="CERTIFICATION_GUIDE">{isEn ? 'Certification Guide' : '认证解读（目标市场标准与法规）'}</option>
+                  <option value="FACTORY_NEWS">{isEn ? 'Factory News' : '工厂动态（产线升级与出货实况）'}</option>
+                  <option value="TRADE_SHOW_PREVIEW">{isEn ? 'Trade Show Preview' : '展会预告（展位号与样品预约）'}</option>
                   <optgroup label={isEn ? 'Additional Formats' : '更多留资与专题体裁'}>
                     <option value="TECHNICAL_ARTICLE">{isEn ? 'Technical Deep-Dive Article' : '技术深度文章'}</option>
                     <option value="APPLICATION_NOTE">{isEn ? 'Engineering Application Note' : '行业应用简报'}</option>
@@ -599,15 +636,9 @@ export default async function ContentHubPage(props?: { readonly searchParams?: S
                       {isEn ? 'Industry Knowledge Base (with Sources)' : '平台行业知识库（含标准出处）'}
                     </legend>
                     <div className="mt-1 max-h-40 space-y-1 overflow-y-auto">
-                      {kbCatalog.map((kb, idx) => (
+                      {kbCatalog.map((kb) => (
                         <label key={kb.id} className="flex min-h-9 items-start gap-2 text-xs text-ink">
-                          <input
-                            type="checkbox"
-                            name="kbEntryIds"
-                            value={kb.id}
-                            defaultChecked={facts.length === 0 && idx === 0}
-                            className="mt-0.5 size-4 shrink-0"
-                          />
+                          <input type="checkbox" name="kbEntryIds" value={kb.id} className="mt-0.5 size-4 shrink-0" />
                           <span>
                             <strong>{kb.standardCode}</strong> — {kb.title} ({kb.sourceOrg})
                           </span>

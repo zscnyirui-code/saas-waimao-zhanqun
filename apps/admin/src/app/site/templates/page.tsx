@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
 import { requireSession } from '@/server/session'
-import { loadSiteTheme } from '@/server/site-theme'
+import { loadTemplateSnapshot } from '@/server/site-template-switch'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
 import { buildTemplateCenterScopeKey } from './template-center-model'
@@ -15,19 +15,10 @@ import { TemplateCenterWorkbench } from './template-center-workbench'
 
 export const dynamic = 'force-dynamic'
 
-async function resolveInitialSiteThemeSnapshot(session: { tenantId: string; userId: string }, locale: EnabledAdminLocale): Promise<unknown | undefined> {
+async function resolveInitialSiteThemeSnapshot(session: { tenantId: string; userId: string }): Promise<unknown | undefined> {
   try {
     const db = await getDb()
-    const loaded = await loadSiteTheme(db, session, undefined, locale)
-    if (loaded.ok) {
-      return {
-        siteId: loaded.siteId,
-        themeId: loaded.themeId,
-        overrides: loaded.overrides,
-        updatedAt: loaded.updatedAt,
-        canEdit: loaded.canEdit,
-      }
-    }
+    return await loadTemplateSnapshot(db, session)
   } catch {
     // 数据库未就绪或无主站记录时回退客户端状态
   }
@@ -40,7 +31,7 @@ export default async function SiteTemplateCenterPage() {
   const locale: EnabledAdminLocale = rawLocale === 'en' ? 'en' : 'zh-CN'
   const copy = locale === 'en' ? enMessages : zhMessages
   const scopeKey = buildTemplateCenterScopeKey(session.tenantId, session.userId, locale)
-  const initialSnapshot = unprovisionedDemo ? undefined : await resolveInitialSiteThemeSnapshot(session, locale)
+  const initialSnapshot = unprovisionedDemo ? undefined : await resolveInitialSiteThemeSnapshot(session)
 
   return await AppShell({
     current: '/site/templates',

@@ -50,7 +50,7 @@
     },
     "refund": {
       "badge": "Original-Route Refund Receipt",
-      "title": "Online original-route refund accepted",
+      "title": "Refund request recorded",
       "confirmationNoLabel": "Refund Confirmation No.",
       "paymentRefLabel": "Original Payment Ref",
       "modeLabel": "Refund Mode",
@@ -60,19 +60,19 @@
       "remainingBalanceLabel": "Remaining Refundable Balance",
       "reasonLabel": "Refund Reason",
       "timestampLabel": "Accepted At",
-      "originalRouteNotice": "Funds are returned along the buyer's original payment method and card network rail. Final settlement timing follows the acquiring institution schedule.",
+      "originalRouteNotice": "Recorded and awaiting the payment provider. No money has been confirmed as returned; the refund goes back along the buyer's original payment method.",
       "downloadPdfLabel": "Download / Print Confirmation PDF"
     },
     "dispute": {
       "badge": "Dispute Evidence Receipt",
-      "title": "Merchant dispute evidence package submitted",
+      "title": "Dispute evidence recorded",
       "receiptNoLabel": "Evidence Receipt No.",
       "caseRefLabel": "Dispute Case Ref",
       "quoteNoLabel": "Related Quote",
       "readyItemsLabel": "Submitted Ready Evidence",
       "statementLabel": "Merchant Statement",
       "timestampLabel": "Submitted At",
-      "followupHint": "Your evidence package has been locked and forwarded to the acquiring dispute queue for adjudication."
+      "followupHint": "Your evidence is saved and locked. It has not been sent to the payment provider from this system; it is awaiting the provider connection."
     }
   },
   "reconcileSection": {
@@ -150,7 +150,7 @@
     "emptyOrders": "No settled online payment orders are currently eligible for refund.",
     "orderSelectLabel": "Select Settled Online Payment Order",
     "paidAmountLabel": "Total Paid Amount",
-    "refundedAmountLabel": "Cumulative Refunded",
+    "refundedAmountLabel": "Completed Refunds",
     "refundableBalanceLabel": "Remaining Refundable Balance",
     "channelLabel": "Settlement Rail",
     "modeLegend": "Select Refund Mode",
@@ -190,8 +190,11 @@
       "codeRejectedError": "Step-up verification failed or could not be completed. Your draft is preserved; please retry.",
       "cancelBtn": "Cancel",
       "confirmBtn": "Verify & Confirm Refund",
-      "confirmingBtn": "Verifying & Submitting..."
-    }
+      "confirmingBtn": "Verifying & Submitting...",
+      "codeNotEnrolledError": "Two-step verification is not turned on for your account. Turn it on in Settings, then request the refund."
+    },
+    "pendingRefundLabel": "Pending Refunds (awaiting provider)",
+    "hasMoreNotice": "Showing the 100 most recent payments only; older ones are not listed here."
   },
   "disputeSection": {
     "title": "Merchant Dispute Evidence Checklist & Deadline Countdown",
@@ -223,7 +226,7 @@
     "statementPlaceholder": "Summarize fulfillment milestones, signed delivery proof, and buyer agreement records",
     "submitBtn": "Submit Dispute Evidence",
     "submittingBtn": "Submitting Evidence...",
-    "submittedBtn": "Evidence Receipt Issued (Update & Resubmit)",
+    "submittedBtn": "Evidence Recorded",
     "errors": {
       "EXPIRED": "The evidence submission window for this case has expired.",
       "NO_READY_EVIDENCE": "Mark at least one evidence item as Ready before submitting.",

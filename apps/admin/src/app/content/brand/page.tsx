@@ -1,6 +1,9 @@
 import type { Metadata } from 'next'
 import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
+import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
+import { loadCompanyProfileForms } from '@/server/company-profile-settings'
+import { getDb } from '@/server/db'
 import { requireSession } from '@/server/session'
 import { BrandProfileWorkbench } from './brand-profile-workbench'
 import en from './messages/brand.en.json'
@@ -15,14 +18,16 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function BrandProfileVisibilityPage() {
-  await requireSession()
+  const session = await requireSession()
+  const stored =
+    hasConfiguredDatabaseUrl() && isValidUuid(session.tenantId) && isValidUuid(session.userId) ? await loadCompanyProfileForms(await getDb(), session) : null
   const locale = await getLocale()
   const uiLocale = locale === 'en' ? 'en' : 'zh-CN'
   const copy = uiLocale === 'en' ? en : zhCN
 
   return (
     <AppShell current="/content" title={copy.title}>
-      <BrandProfileWorkbench locale={uiLocale} />
+      <BrandProfileWorkbench locale={uiLocale} initialDraft={stored?.brand} initialVisibility={stored?.visibility} />
     </AppShell>
   )
 }

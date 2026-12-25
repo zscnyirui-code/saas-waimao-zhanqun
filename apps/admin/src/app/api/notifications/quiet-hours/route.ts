@@ -7,8 +7,16 @@ import { currentSession } from '@/server/session'
 
 const headers = { 'Cache-Control': 'private, no-store' }
 const hour = z.number().int().min(0).max(23)
+function validZone(zone: string) {
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: zone })
+    return true
+  } catch {
+    return false
+  }
+}
 const pair = z.union([
-  z.strictObject({ startHour: hour, endHour: hour }).refine((p) => p.startHour !== p.endHour),
+  z.strictObject({ startHour: hour, endHour: hour, timeZone: z.string().max(64).refine(validZone).optional() }).refine((p) => p.startHour !== p.endHour),
   z.strictObject({ startHour: z.null(), endHour: z.null() }),
 ])
 function failure(code: 'unauthenticated' | 'forbidden' | 'invalid_input' | 'external_unavailable', status: number = ERROR_CODES[code]) {
@@ -92,6 +100,7 @@ export async function POST(request: Request): Promise<Response> {
         )
         changedId = rows[0]?.id
       }
+      if (input.startHour !== null && input.timeZone) await tx.query('UPDATE user_account SET time_zone=$2 WHERE id=$1', [session.userId, input.timeZone])
       if (changedId)
         await tx.query(
           `INSERT INTO audit_log(tenant_id,actor_type,actor_id,action,target_type,target_id,metadata)

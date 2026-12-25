@@ -6,7 +6,7 @@ import { Icon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { SkeletonCard, SkeletonTable } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
-import { GrantRevokeStepUpDialog, GrantSignOrRenewDialog, WorkflowRejectDialog } from './automation-grants-dialogs'
+import { FaqGrantSignDialog, GrantRevokeStepUpDialog, GrantSignOrRenewDialog, WorkflowRejectDialog } from './automation-grants-dialogs'
 import {
   AUTOMATION_GRANTS_API_ENDPOINTS,
   AUTONOMY_UPGRADE_THRESHOLDS,
@@ -137,6 +137,7 @@ export function AutomationGrantsWorkbench({
   const [rejectTargetApproval, setRejectTargetApproval] = useState<NormalizedWorkflowApprovalItem | null>(null)
   const [rejectBusy, setRejectBusy] = useState(false)
   const [rejectServerError, setRejectServerError] = useState<string | null>(null)
+  const [faqSignOpen, setFaqSignOpen] = useState(false)
 
   const announce = useCallback((text: string) => {
     setLiveAnnouncement(redactRawUuids(text, 'REF'))
@@ -359,6 +360,8 @@ export function AutomationGrantsWorkbench({
       setRevokeFailedAttempts(0)
       setRevokeTargetGrant(null)
       recordReceipt('revoked', payload.receiptId, targetShortRef)
+      // Revoking the FAQ authorization makes it signable again
+      if (revokeTargetGrant.capsNote) void loadWorkspaceData(scopeKey)
     } catch {
       setRevokeServerError(copy.dialogs.revoke.errors.serverError)
     } finally {
@@ -524,6 +527,7 @@ export function AutomationGrantsWorkbench({
 
   const isReadOnly = grantsSnap.state === 'forbidden' || workflowsSnap.state === 'forbidden' || grantsSnap.access.isReadOnly
   const canManageGrants = !isReadOnly && grantsSnap.access.canManageGrants
+  const canSign = canManageGrants && grantsSnap.signingAvailable
   const canApproveWorkflows = !isReadOnly && grantsSnap.access.canApproveWorkflows
   const { autonomy, grants, firstReplyPolicy } = grantsSnap
   const { runs, approvals } = workflowsSnap
@@ -536,7 +540,7 @@ export function AutomationGrantsWorkbench({
   const formatGrantCountdown = (grant: NormalizedStandingGrant): string => {
     if (grant.status === 'revoked') return copy.grantsSection.countdown.revoked
     if (grant.status === 'expired') return copy.grantsSection.countdown.expired
-    if (grant.remainingDays === null) return copy.grantsSection.countdown.unknown
+    if (grant.remainingDays === null) return grant.capsNote ? copy.grantsSection.countdown.untilRevoked : copy.grantsSection.countdown.unknown
     if (grant.status === 'expiring_soon') {
       return applyTemplate(copy.grantsSection.countdown.expiringSoonDays, { days: Math.max(0, grant.remainingDays) })
     }
@@ -668,119 +672,122 @@ export function AutomationGrantsWorkbench({
         </ol>
 
         {/* 自主度升级建议卡（附真实依据指标，未达门槛明确禁用并说明缺失指标） */}
-        <article
-          data-testid="autonomy-upgrade-card"
-          className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]"
-        >
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="min-w-0 flex-1 space-y-1 [overflow-wrap:anywhere]">
-              <div className="flex flex-wrap items-center gap-2">
-                <span
-                  className={cn(
-                    'inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium',
-                    autonomy.eligible ? 'bg-ok-soft text-ok' : 'bg-warn-soft text-warn',
-                  )}
-                >
-                  {copy.autonomy.upgradeCard.badge}
-                </span>
-                {autonomy.recommendedTier !== null ? (
-                  <span className="type-caption text-ink-muted">
-                    {applyTemplate(copy.autonomy.upgradeCard.targetTierText, { tier: autonomy.recommendedTier })}
+        {grantsSnap.recommendationAvailable === false ? null : (
+          <article
+            data-testid="autonomy-upgrade-card"
+            className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]"
+          >
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0 flex-1 space-y-1 [overflow-wrap:anywhere]">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    className={cn(
+                      'inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium',
+                      autonomy.eligible ? 'bg-ok-soft text-ok' : 'bg-warn-soft text-warn',
+                    )}
+                  >
+                    {copy.autonomy.upgradeCard.badge}
                   </span>
-                ) : null}
+                  {autonomy.recommendedTier !== null ? (
+                    <span className="type-caption text-ink-muted">
+                      {applyTemplate(copy.autonomy.upgradeCard.targetTierText, { tier: autonomy.recommendedTier })}
+                    </span>
+                  ) : null}
+                </div>
+                <h3 className="type-h3 text-ink">
+                  {autonomy.recommendedTier === null
+                    ? copy.autonomy.upgradeCard.maxTierReached
+                    : autonomy.eligible
+                      ? copy.autonomy.upgradeCard.titleEligible
+                      : copy.autonomy.upgradeCard.titleBlocked}
+                </h3>
+                <p className="type-caption text-ink-muted">
+                  {copy.autonomy.upgradeCard.recommendedScopeLabel}:{' '}
+                  <strong className="text-ink">{copy.grantsSection.scopes[autonomy.recommendedScope]}</strong>
+                </p>
               </div>
-              <h3 className="type-h3 text-ink">
-                {autonomy.recommendedTier === null
-                  ? copy.autonomy.upgradeCard.maxTierReached
-                  : autonomy.eligible
-                    ? copy.autonomy.upgradeCard.titleEligible
-                    : copy.autonomy.upgradeCard.titleBlocked}
-              </h3>
-              <p className="type-caption text-ink-muted">
-                {copy.autonomy.upgradeCard.recommendedScopeLabel}: <strong className="text-ink">{copy.grantsSection.scopes[autonomy.recommendedScope]}</strong>
-              </p>
+
+              {canSign && autonomy.recommendedTier !== null ? (
+                <Button
+                  type="button"
+                  variant={autonomy.eligible ? 'default' : 'outline'}
+                  disabled={!autonomy.eligible}
+                  aria-describedby={!autonomy.eligible ? missingMetricsId : undefined}
+                  data-action="upgrade-autonomy"
+                  onClick={() => {
+                    if (autonomy.eligible) handleOpenSignDialog(autonomy.recommendedScope)
+                  }}
+                  className={cn('min-h-11', autonomy.eligible ? 'ui-press-primary' : 'ui-press-outline')}
+                >
+                  {autonomy.eligible ? copy.autonomy.upgradeCard.ctaUpgrade : copy.autonomy.upgradeCard.ctaDisabled}
+                </Button>
+              ) : null}
             </div>
 
-            {canManageGrants && autonomy.recommendedTier !== null ? (
-              <Button
-                type="button"
-                variant={autonomy.eligible ? 'default' : 'outline'}
-                disabled={!autonomy.eligible}
-                aria-describedby={!autonomy.eligible ? missingMetricsId : undefined}
-                data-action="upgrade-autonomy"
-                onClick={() => {
-                  if (autonomy.eligible) handleOpenSignDialog(autonomy.recommendedScope)
-                }}
-                className={cn('min-h-11', autonomy.eligible ? 'ui-press-primary' : 'ui-press-outline')}
+            <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div data-metric="approval-rate" className="min-w-0 rounded-[var(--radius-control)] border border-line bg-surface-muted p-3.5">
+                <dt className="type-caption text-ink-muted">{copy.autonomy.upgradeCard.metrics.approvalRateLabel}</dt>
+                <dd className="mt-1 type-h2 text-ink">
+                  {autonomy.consecutiveApprovalRatePct !== null ? `${autonomy.consecutiveApprovalRatePct}%` : copy.autonomy.upgradeCard.metrics.pendingMetric}
+                </dd>
+                <p className="mt-0.5 type-caption text-ink-subtle">
+                  {applyTemplate(copy.autonomy.upgradeCard.metrics.approvalRateTarget, { target: AUTONOMY_UPGRADE_THRESHOLDS.minApprovalRatePct })}
+                </p>
+              </div>
+
+              <div data-metric="zero-interception-days" className="min-w-0 rounded-[var(--radius-control)] border border-line bg-surface-muted p-3.5">
+                <dt className="type-caption text-ink-muted">{copy.autonomy.upgradeCard.metrics.zeroInterceptionLabel}</dt>
+                <dd className="mt-1 type-h2 text-ink">
+                  {autonomy.zeroInterceptionDays !== null
+                    ? applyTemplate(copy.autonomy.upgradeCard.metrics.daysValue, { days: autonomy.zeroInterceptionDays })
+                    : copy.autonomy.upgradeCard.metrics.pendingMetric}
+                </dd>
+                <p className="mt-0.5 type-caption text-ink-subtle">
+                  {applyTemplate(copy.autonomy.upgradeCard.metrics.zeroInterceptionTarget, { target: AUTONOMY_UPGRADE_THRESHOLDS.minZeroInterceptionDays })}
+                </p>
+              </div>
+
+              <div data-metric="budget-headroom" className="min-w-0 rounded-[var(--radius-control)] border border-line bg-surface-muted p-3.5">
+                <dt className="type-caption text-ink-muted">{copy.autonomy.upgradeCard.metrics.budgetHeadroomLabel}</dt>
+                <dd className="mt-1 type-h2 text-ink">
+                  {autonomy.budgetHeadroomPct !== null ? `${autonomy.budgetHeadroomPct}%` : copy.autonomy.upgradeCard.metrics.pendingMetric}
+                </dd>
+                <p className="mt-0.5 type-caption text-ink-subtle">
+                  {applyTemplate(copy.autonomy.upgradeCard.metrics.budgetHeadroomTarget, { target: AUTONOMY_UPGRADE_THRESHOLDS.minBudgetHeadroomPct })}
+                </p>
+              </div>
+            </dl>
+
+            {!autonomy.eligible && autonomy.missingMetrics.length > 0 ? (
+              <div
+                id={missingMetricsId}
+                data-testid="autonomy-missing-metrics"
+                className="rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft p-3.5"
               >
-                {autonomy.eligible ? copy.autonomy.upgradeCard.ctaUpgrade : copy.autonomy.upgradeCard.ctaDisabled}
-              </Button>
+                <p className="type-caption font-semibold text-warn">{copy.autonomy.upgradeCard.missingTitle}</p>
+                <ul className="mt-1.5 list-disc space-y-1 pl-5 text-xs text-ink">
+                  {autonomy.missingMetrics.map((code) => (
+                    <li key={code} className="[overflow-wrap:anywhere]">
+                      {copy.autonomy.upgradeCard.missingReasons[code]}
+                    </li>
+                  ))}
+                </ul>
+              </div>
             ) : null}
-          </div>
-
-          <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div data-metric="approval-rate" className="min-w-0 rounded-[var(--radius-control)] border border-line bg-surface-muted p-3.5">
-              <dt className="type-caption text-ink-muted">{copy.autonomy.upgradeCard.metrics.approvalRateLabel}</dt>
-              <dd className="mt-1 type-h2 text-ink">
-                {autonomy.consecutiveApprovalRatePct !== null ? `${autonomy.consecutiveApprovalRatePct}%` : copy.autonomy.upgradeCard.metrics.pendingMetric}
-              </dd>
-              <p className="mt-0.5 type-caption text-ink-subtle">
-                {applyTemplate(copy.autonomy.upgradeCard.metrics.approvalRateTarget, { target: AUTONOMY_UPGRADE_THRESHOLDS.minApprovalRatePct })}
-              </p>
-            </div>
-
-            <div data-metric="zero-interception-days" className="min-w-0 rounded-[var(--radius-control)] border border-line bg-surface-muted p-3.5">
-              <dt className="type-caption text-ink-muted">{copy.autonomy.upgradeCard.metrics.zeroInterceptionLabel}</dt>
-              <dd className="mt-1 type-h2 text-ink">
-                {autonomy.zeroInterceptionDays !== null
-                  ? applyTemplate(copy.autonomy.upgradeCard.metrics.daysValue, { days: autonomy.zeroInterceptionDays })
-                  : copy.autonomy.upgradeCard.metrics.pendingMetric}
-              </dd>
-              <p className="mt-0.5 type-caption text-ink-subtle">
-                {applyTemplate(copy.autonomy.upgradeCard.metrics.zeroInterceptionTarget, { target: AUTONOMY_UPGRADE_THRESHOLDS.minZeroInterceptionDays })}
-              </p>
-            </div>
-
-            <div data-metric="budget-headroom" className="min-w-0 rounded-[var(--radius-control)] border border-line bg-surface-muted p-3.5">
-              <dt className="type-caption text-ink-muted">{copy.autonomy.upgradeCard.metrics.budgetHeadroomLabel}</dt>
-              <dd className="mt-1 type-h2 text-ink">
-                {autonomy.budgetHeadroomPct !== null ? `${autonomy.budgetHeadroomPct}%` : copy.autonomy.upgradeCard.metrics.pendingMetric}
-              </dd>
-              <p className="mt-0.5 type-caption text-ink-subtle">
-                {applyTemplate(copy.autonomy.upgradeCard.metrics.budgetHeadroomTarget, { target: AUTONOMY_UPGRADE_THRESHOLDS.minBudgetHeadroomPct })}
-              </p>
-            </div>
-          </dl>
-
-          {!autonomy.eligible && autonomy.missingMetrics.length > 0 ? (
-            <div
-              id={missingMetricsId}
-              data-testid="autonomy-missing-metrics"
-              className="rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft p-3.5"
-            >
-              <p className="type-caption font-semibold text-warn">{copy.autonomy.upgradeCard.missingTitle}</p>
-              <ul className="mt-1.5 list-disc space-y-1 pl-5 text-xs text-ink">
-                {autonomy.missingMetrics.map((code) => (
-                  <li key={code} className="[overflow-wrap:anywhere]">
-                    {copy.autonomy.upgradeCard.missingReasons[code]}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
-        </article>
+          </article>
+        )}
       </section>
 
       {/* 分区 2：常设授权清单（签署向导、到期续签、撤销二次验证） */}
       <section data-section="standing-grants" aria-labelledby="standing-grants-heading" className="space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0 flex-1 space-y-1">
+          <div className="min-w-0 flex-[1_1_16rem] space-y-1">
             <h2 id="standing-grants-heading" className="type-h2 text-ink">
               {copy.grantsSection.title}
             </h2>
             <p className="type-body text-ink-muted [overflow-wrap:anywhere]">{copy.grantsSection.subtitle}</p>
           </div>
-          {canManageGrants ? (
+          {canSign ? (
             <Button
               type="button"
               variant="default"
@@ -791,7 +798,21 @@ export function AutomationGrantsWorkbench({
               {copy.grantsSection.signNewCta}
             </Button>
           ) : null}
+          {canManageGrants && grantsSnap.faqSignable ? (
+            <Button type="button" data-action="open-sign-faq" onClick={() => setFaqSignOpen(true)} className="ui-press-primary min-h-11">
+              {copy.faqSign.open}
+            </Button>
+          ) : null}
         </div>
+
+        {canManageGrants && !canSign ? (
+          <p data-signing-unavailable="" className="type-body text-ink-muted [overflow-wrap:anywhere]">
+            {copy.grantsSection.signElsewhere}{' '}
+            <a href="/marketing/interactions" className="inline-flex min-h-11 items-center font-medium text-ink underline">
+              {copy.grantsSection.signElsewhereLink}
+            </a>
+          </p>
+        ) : null}
 
         {grants.length === 0 ? (
           <div data-empty-state="grants" className="rounded-[var(--radius-card)] border border-line bg-surface p-8 text-center shadow-[var(--shadow-card)]">
@@ -853,13 +874,19 @@ export function AutomationGrantsWorkbench({
                           </div>
                         </td>
                         <td className="px-4 py-3.5 text-xs text-ink [overflow-wrap:anywhere]">
-                          <p className="font-medium">{applyTemplate(copy.grantsSection.limitsFormat.dailyCap, { count: grant.dailyLimit })}</p>
-                          <p className="mt-0.5 text-ink-muted">
-                            {applyTemplate(copy.grantsSection.limitsFormat.monthlyBudget, {
-                              budget: formatUsdAmount(grant.monthlyBudgetUsd, locale),
-                              used: formatUsdAmount(grant.usedBudgetUsd, locale),
-                            })}
-                          </p>
+                          {grant.capsNote ? (
+                            <p className="font-medium">{grant.capsNote}</p>
+                          ) : (
+                            <>
+                              <p className="font-medium">{applyTemplate(copy.grantsSection.limitsFormat.dailyCap, { count: grant.dailyLimit })}</p>
+                              <p className="mt-0.5 text-ink-muted">
+                                {applyTemplate(copy.grantsSection.limitsFormat.monthlyBudget, {
+                                  budget: formatUsdAmount(grant.monthlyBudgetUsd, locale),
+                                  used: formatUsdAmount(grant.usedBudgetUsd, locale),
+                                })}
+                              </p>
+                            </>
+                          )}
                         </td>
                         <td className="px-4 py-3.5 text-xs [overflow-wrap:anywhere]">
                           <p className="font-medium text-ink">{formatGrantCountdown(grant)}</p>
@@ -880,7 +907,7 @@ export function AutomationGrantsWorkbench({
                         {canManageGrants ? (
                           <td className="px-4 py-3.5 text-right">
                             <div className="flex flex-wrap items-center justify-end gap-2">
-                              {grant.status !== 'revoked' ? (
+                              {canSign && grant.status !== 'revoked' ? (
                                 <Button
                                   type="button"
                                   variant="outline"
@@ -948,11 +975,11 @@ export function AutomationGrantsWorkbench({
 
                     <div className="space-y-1 text-xs text-ink-muted [overflow-wrap:anywhere]">
                       <p className="font-medium text-ink">
-                        {applyTemplate(copy.grantsSection.limitsFormat.dailyCap, { count: grant.dailyLimit })} ·{' '}
-                        {applyTemplate(copy.grantsSection.limitsFormat.monthlyBudget, {
-                          budget: formatUsdAmount(grant.monthlyBudgetUsd, locale),
-                          used: formatUsdAmount(grant.usedBudgetUsd, locale),
-                        })}
+                        {grant.capsNote ??
+                          `${applyTemplate(copy.grantsSection.limitsFormat.dailyCap, { count: grant.dailyLimit })} · ${applyTemplate(
+                            copy.grantsSection.limitsFormat.monthlyBudget,
+                            { budget: formatUsdAmount(grant.monthlyBudgetUsd, locale), used: formatUsdAmount(grant.usedBudgetUsd, locale) },
+                          )}`}
                       </p>
                       <p>
                         {formatGrantCountdown(grant)}
@@ -965,7 +992,7 @@ export function AutomationGrantsWorkbench({
 
                     {canManageGrants ? (
                       <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
-                        {grant.status !== 'revoked' ? (
+                        {canSign && grant.status !== 'revoked' ? (
                           <Button
                             type="button"
                             variant="outline"
@@ -1325,6 +1352,18 @@ export function AutomationGrantsWorkbench({
         onSubmitValidated={handleSubmitSignOrRenew}
       />
 
+      {faqSignOpen ? (
+        <FaqGrantSignDialog
+          copy={copy.faqSign}
+          codeRequired={grantsSnap.stepUpRequired}
+          onClose={() => setFaqSignOpen(false)}
+          onSigned={() => {
+            setFaqSignOpen(false)
+            void loadWorkspaceData(scopeKey)
+          }}
+        />
+      ) : null}
+
       <GrantRevokeStepUpDialog
         open={Boolean(revokeTargetGrant)}
         grant={revokeTargetGrant}
@@ -1332,6 +1371,7 @@ export function AutomationGrantsWorkbench({
         copy={copy}
         busy={revokeBusy}
         locked={revokeLocked}
+        codeRequired={grantsSnap.stepUpRequired}
         serverError={revokeServerError}
         viewportMode={viewportMode}
         onClose={() => {

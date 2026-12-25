@@ -32,6 +32,7 @@ export interface DeliveryReleaseRowInput {
 }
 
 export interface DeliverySnapshotInput {
+  readonly publicHost?: string
   readonly site: {
     readonly id: string
     readonly defaultLocale: string
@@ -128,8 +129,8 @@ function buildPreviewHost(siteId: string | null | undefined): string | null {
   return `site-${prefix}.preview.trade-platform.example`
 }
 
-function deriveTlsSummary(siteId: string | null | undefined, customDomain?: CustomDomainDeliveryInput | null): TlsDeliverySummary {
-  const previewHost = buildPreviewHost(siteId)
+function deriveTlsSummary(siteId: string | null | undefined, customDomain?: CustomDomainDeliveryInput | null, publicHost?: string): TlsDeliverySummary {
+  const previewHost = publicHost ?? buildPreviewHost(siteId)
   if (customDomain?.hostname) {
     const cleanHost = customDomain.hostname.trim().toLowerCase()
     const stateMap: Record<CustomDomainDeliveryInput['status'], TlsCertificateState> = {
@@ -215,7 +216,7 @@ export function deriveDeliveryReceipt(
   const syncedLocales = enabledLocales.filter((loc) => syncedSet.has(loc))
   const pendingLocales = enabledLocales.filter((loc) => !syncedSet.has(loc))
 
-  const tls = deriveTlsSummary(site?.id, options?.customDomain)
+  const tls = deriveTlsSummary(site?.id, options?.customDomain, snapshot?.publicHost)
   const localeSummary: LocaleDeliverySummary = {
     defaultLocale: site?.defaultLocale ?? null,
     enabledLocales,

@@ -1,5 +1,6 @@
 // Real wallet figures for the wallet home page: balance, spend this month, category breakdown, budget cap, and latest ledger entries.
 
+import type { Tx } from '@platform/db'
 import { readWalletFinancialSnapshotInTx, requireActiveWalletMemberRole, toBigIntSafe, toIsoString } from '@/app/api/wallet/_shared'
 import type { WalletOverview, WalletUsageCategoryId } from '@/components/desktop/ops-wallet-workbench'
 import { hasConfiguredDatabaseUrl } from '@/server/api-http'
@@ -27,6 +28,23 @@ export function classifyUsageCategory(taskKey: string | null, chargeKind: string
   return 'copy'
 }
 
+// Same token counts and pass-through items as a5_execute_metered_usage_charge (migration 1185)
+async function loadTaskPrices(tx: Tx): Promise<Record<string, string>> {
+  const res = await tx.query<{ task_key: string; price: string }>(
+    `SELECT t.task_key,
+            (CASE WHEN i.unit = 'TOKEN'
+                  THEN (t.tokens_in * i.input_price_per_mtok_micros + t.tokens_out * i.output_price_per_mtok_micros + 999999) / 1000000
+                  ELSE i.unit_price_micros END)::text AS price
+       FROM (VALUES ('inquiry.ai_reply_draft', 'platform-text-v1', 4000::bigint, 2000::bigint),
+                    ('catalog.multilingual_translate', 'platform-text-v1', 8000, 6000),
+                    ('weekly_report.ai_summary', 'platform-text-v1', 5000, 2500),
+                    ('social.aggregator_publish', 'aggregator_post', 0, 0),
+                    ('kyb.entity_check', 'kyb_check', 0, 0)) AS t(task_key, code, tokens_in, tokens_out)
+       JOIN price_item i ON i.price_list_id = a5_price_list_in_effect(now()) AND i.code = t.code`,
+  )
+  return Object.fromEntries(res.rows.map((r) => [r.task_key, r.price]))
+}
+
 export async function loadPaymentSandbox(session: AdminSession): Promise<boolean> {
   if (!hasConfiguredDatabaseUrl()) return false
   const db = await getDb()
@@ -39,7 +57,7 @@ export async function loadWalletOverview(session: AdminSession): Promise<WalletO
   return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const role = await requireActiveWalletMemberRole(tx, session)
     const wallet = await readWalletFinancialSnapshotInTx(tx, session.tenantId)
-    if (!wallet.currency) return null
+    // Before the first top-up there is no wallet row yet: zeros in USD, the same currency /wallet/topup offers
 
     const [rows, monthUsageRows, budgetRes] = await Promise.all([
       tx.query<{
@@ -59,12 +77,13 @@ export async function loadWalletOverview(session: AdminSession): Promise<WalletO
         [session.tenantId],
       ),
       tx.query<{
+        created_at: Date | string
         task_key: string | null
         charge_kind: string | null
         budget_scope: string | null
         amount_micros: string
       }>(
-        `SELECT u.task_key, u.charge_kind, u.budget_scope, (-l.amount_micros)::text AS amount_micros
+        `SELECT l.created_at, u.task_key, u.charge_kind, u.budget_scope, (-l.amount_micros)::text AS amount_micros
            FROM wallet_ledger l
            JOIN usage_charge u ON u.tenant_id = l.tenant_id AND u.id = l.usage_charge_id
           WHERE l.tenant_id = $1::uuid
@@ -102,11 +121,21 @@ export async function loadWalletOverview(session: AdminSession): Promise<WalletO
     const capMicros = toBigIntSafe(budgetRes.rows[0]?.limit_micros)
 
     return {
-      currency: wallet.currency,
+      currency: wallet.currency ?? 'USD',
       availableMicros: String(wallet.availableMicros ?? 0n),
       spentMicros: String(wallet.monthlySpendMicros ?? 0n),
       monthlyCapMicros: capMicros > 0n ? String(capMicros) : null,
+      autoTopupEnabled: wallet.autoTopupEnabled,
+      invoiceCountThisMonth: wallet.invoiceCountThisMonth,
+      sandboxMicros: String(wallet.sandboxMicros ?? 0n),
+      monthUsage: monthUsageRows.rows.map((r) => ({
+        at: toIsoString(r.created_at),
+        taskKey: r.task_key,
+        amountMicros: r.amount_micros,
+        sandbox: r.task_key === SANDBOX_TASK_KEY,
+      })),
       canExecuteUsage: role !== 'VIEWER',
+      taskPriceMicros: await loadTaskPrices(tx),
       categoryMicros: {
         copy: String(bucketTotals.copy),
         translation: String(bucketTotals.translation),

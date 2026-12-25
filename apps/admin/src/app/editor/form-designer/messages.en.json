@@ -47,6 +47,7 @@
     "sectionHint": "Every non-hidden field requires non-empty labels in English, Simplified Chinese, and Traditional Chinese. Hidden fields are excluded from compiled buyer pages.",
     "emailLockedBadge": "Always Required",
     "emailLockedHint": "Business email is the mandatory channel for delivering quotations and inquiry receipts to buyers, so it stays required and cannot be hidden.",
+    "fixedFieldHint": "The buyer form always asks for this, so it stays required.",
     "hiddenCollapsedHint": "This field is hidden and will be completely omitted from the compiled buyer inquiry form. Switch to Optional or Required to edit its trilingual labels.",
     "visibilityGroupLabel": "Field visibility mode",
     "modes": {

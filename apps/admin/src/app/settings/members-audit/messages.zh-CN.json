@@ -58,7 +58,8 @@
       "INVALID_ROLE": "请选择有效的工作区角色。",
       "READONLY_ACTOR": "当前只读账号无权发送成员邀请。",
       "REQUEST_FAILED": "邀请请求发送失败，已保留您填写的邮箱与角色，请稍后重试。"
-    }
+    },
+    "inviteNotEmailed": "邀请已创建，但未配置邮件服务，请自行发送此链接："
   },
   "removeDialog": {
     "title": "确认移除工作区成员",
@@ -117,7 +118,8 @@
     "submitButton": "提交企业验证",
     "resubmitButton": "修改完成并重新提交",
     "submittingButton": "正在提交验证资料…",
-    "submitFailedError": "企业验证提交失败，已完整保留您填写的分步资料草稿，请直接重试。"
+    "submitFailedError": "企业验证提交失败，已完整保留您填写的分步资料草稿，请直接重试。",
+    "openPage": "到企业认证页面提交或查看认证"
   },
   "audit": {
     "sectionTitle": "合规审计日志与受控导出",
@@ -175,7 +177,8 @@
       "receiptCountLabel": "归档记录条数",
       "downloadButton": "下载审计归档文件",
       "resetExportButton": "发起新的导出",
-      "exportFailedError": "审计归档生成失败，已保留您选择的导出范围与预览结果，请重新尝试。"
+      "exportFailedError": "审计归档生成失败，已保留您选择的导出范围与预览结果，请重新尝试。",
+      "needsTwoFactor": "导出需要先开启两步验证，去开启"
     },
     "exportDialog": {
       "title": "审计日志导出二次验证",

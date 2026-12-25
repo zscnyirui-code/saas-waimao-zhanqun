@@ -14,7 +14,9 @@ const COPY = {
     checkboxPrefix: '我已阅读并代表本企业同意签署：',
     errorIncomplete: '请先逐项勾选全部待重签协议后再确认提交。',
     errorVersionOutdated: '协议版本刚刚发生更新，请刷新页面核对最新条款后再确认签署。',
-    errorForbidden: '当前账号为只读成员，无权代表企业签署协议，请联系企业所有者或管理员完成签署。',
+    errorForbidden: '只有企业所有者可以代表企业签署协议，请联系企业所有者完成签署。',
+    ownerOnly: '网站发布已暂停。只有企业所有者可以签署以下协议，请联系企业所有者完成签署。',
+    backToConsole: '返回后台',
     errorPersistFailed: '协议接受记录写入数据库失败，本次签署尚未生效，请稍后重试。',
     submit: '确认重签并继续使用',
     submitting: '正在保存签署记录…',
@@ -29,7 +31,9 @@ const COPY = {
     checkboxPrefix: 'I have read and accept on behalf of our organization: ',
     errorIncomplete: 'Please check every required agreement before continuing.',
     errorVersionOutdated: 'An agreement version was just updated. Refresh the page to review the latest version before submitting.',
-    errorForbidden: 'Read-only members cannot accept legal agreements on behalf of the organization. Please ask an owner or admin to complete signing.',
+    errorForbidden: 'Only the workspace owner can accept agreements for the organization. Please ask the owner to complete signing.',
+    ownerOnly: 'Publishing is paused. Only the workspace owner can sign these agreements; ask your owner to do so.',
+    backToConsole: 'Back to the console',
     errorPersistFailed: 'Failed to persist your legal acceptance record to the database. Please try again shortly.',
     submit: 'Accept & Continue',
     submitting: 'Recording acceptance…',
@@ -43,11 +47,13 @@ export function LegalHoldClient({
   requiredDocs,
   nextPath,
   docCatalog = LEGAL_DOC_CATALOG,
+  canSign = true,
 }: {
   locale: string
   requiredDocs: readonly LegalDocKind[]
   nextPath: string
   docCatalog?: Readonly<Record<LegalDocKind, LegalDocDescriptor>>
+  canSign?: boolean
 }) {
   const zh = locale !== 'en'
   const c = zh ? COPY['zh-CN'] : COPY.en
@@ -85,6 +91,12 @@ export function LegalHoldClient({
         <p className="type-body text-ink-muted">{c.desc}</p>
       </header>
 
+      {canSign ? null : (
+        <p role="note" className="rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft px-3.5 py-2.5 text-sm text-ink">
+          {c.ownerOnly}
+        </p>
+      )}
+
       {errorMessage ? (
         <div role="alert" className="rounded-[var(--radius-control)] border border-danger/30 bg-danger/10 px-3.5 py-2.5 text-sm text-danger">
           {errorMessage}
@@ -121,28 +133,44 @@ export function LegalHoldClient({
                   </span>
                 </div>
                 <p className="text-xs leading-relaxed text-ink-muted">{summary}</p>
-                <label className="flex min-h-11 cursor-pointer items-center gap-2.5 pt-1 text-sm text-ink">
-                  <input type="checkbox" name={`accept_${kind}`} checked={checked} onChange={() => toggleDoc(kind)} className="size-4 shrink-0 accent-brand" />
-                  <span>
-                    {c.checkboxPrefix}
-                    <strong>{title}</strong>
-                  </span>
-                </label>
+                {canSign ? (
+                  <label className="flex min-h-11 cursor-pointer items-center gap-2.5 pt-1 text-sm text-ink">
+                    <input
+                      type="checkbox"
+                      name={`accept_${kind}`}
+                      checked={checked}
+                      onChange={() => toggleDoc(kind)}
+                      className="size-4 shrink-0 accent-brand"
+                    />
+                    <span>
+                      {c.checkboxPrefix}
+                      <strong>{title}</strong>
+                    </span>
+                  </label>
+                ) : null}
               </li>
             )
           })}
         </ul>
 
-        <p className="text-xs text-ink-muted">{c.auditNote}</p>
+        {canSign ? (
+          <>
+            <p className="text-xs text-ink-muted">{c.auditNote}</p>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+              <Button asChild variant="outline" className="min-h-11">
+                <a href="/login">{c.signOutLink}</a>
+              </Button>
+              <Button type="submit" disabled={pending} className="min-h-11">
+                {pending ? c.submitting : c.submit}
+              </Button>
+            </div>
+          </>
+        ) : (
           <Button asChild variant="outline" className="min-h-11">
-            <a href="/login">{c.signOutLink}</a>
+            <a href="/">{c.backToConsole}</a>
           </Button>
-          <Button type="submit" disabled={pending} className="min-h-11">
-            {pending ? c.submitting : c.submit}
-          </Button>
-        </div>
+        )}
       </form>
     </section>
   )

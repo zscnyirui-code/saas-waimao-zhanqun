@@ -19,7 +19,7 @@ import {
   validateIsoCalendarDate,
 } from './variant-price-validity-model'
 
-export type PriceSaveFeedbackState = 'idle' | 'saving' | 'saved_live' | 'saved_sample' | 'degraded' | 'error'
+export type PriceSaveFeedbackState = 'idle' | 'saving' | 'saved_live' | 'saved_sample' | 'degraded' | 'error' | 'forbidden' | 'invalid'
 
 export interface VariantPriceValidityPanelProps {
   readonly contextKey: string
@@ -28,6 +28,9 @@ export interface VariantPriceValidityPanelProps {
   readonly activeVariant: VariantWorkbenchItem | undefined
   readonly priceConfig: VariantPriceConfig
   readonly saveFeedback: PriceSaveFeedbackState
+  readonly canEdit?: boolean
+  /** 样例用的买家投影核对卡；后台真实商品不显示（它按并不存储的型号来源推算） */
+  readonly showProjection?: boolean
   readonly onSavePriceConfig: (nextConfig: VariantPriceConfig) => Promise<void>
 }
 
@@ -64,6 +67,8 @@ export function VariantPriceValidityPanel({
   activeVariant,
   priceConfig,
   saveFeedback,
+  canEdit = true,
+  showProjection = true,
   onSavePriceConfig,
 }: VariantPriceValidityPanelProps) {
   const baseId = useId()
@@ -71,7 +76,7 @@ export function VariantPriceValidityPanel({
 
   const [draftMode, setDraftMode] = useState<PriceConfigMode>(priceConfig.configuredMode)
   const [draftCurrency, setDraftCurrency] = useState<SupportedCurrency>(priceConfig.currency)
-  const [minQtyText, setMinQtyText] = useState<string>(() => String(priceConfig.tiers[0]?.minQty ?? 100))
+  const [minQtyText, setMinQtyText] = useState<string>(() => String(priceConfig.tiers[0]?.minQty ?? 1))
   const [unitPriceText, setUnitPriceText] = useState<string>(() => formatMinorToInputDecimal(priceConfig.tiers[0]?.unitPriceMinor ?? null))
   const [rangeMinText, setRangeMinText] = useState<string>(() => formatMinorToInputDecimal(priceConfig.rangeMinMinor))
   const [rangeMaxText, setRangeMaxText] = useState<string>(() => formatMinorToInputDecimal(priceConfig.rangeMaxMinor))
@@ -92,7 +97,7 @@ export function VariantPriceValidityPanel({
   useEffect(() => {
     setDraftMode(priceConfig.configuredMode)
     setDraftCurrency(priceConfig.currency)
-    setMinQtyText(String(priceConfig.tiers[0]?.minQty ?? 100))
+    setMinQtyText(String(priceConfig.tiers[0]?.minQty ?? 1))
     setUnitPriceText(formatMinorToInputDecimal(priceConfig.tiers[0]?.unitPriceMinor ?? null))
     setRangeMinText(formatMinorToInputDecimal(priceConfig.rangeMinMinor))
     setRangeMaxText(formatMinorToInputDecimal(priceConfig.rangeMaxMinor))
@@ -210,7 +215,11 @@ export function VariantPriceValidityPanel({
         ...priceConfig,
         configuredMode: 'TIERED_PUBLIC',
         currency: draftCurrency,
-        tiers: [{ minQty: parsedMoq, unitPriceMinor: parsedUnitMinor }],
+        // 表单只改第一档；同币种的其余档位原样保留
+        tiers: [
+          { minQty: parsedMoq, unitPriceMinor: parsedUnitMinor },
+          ...(draftCurrency === priceConfig.currency ? priceConfig.tiers.slice(1).filter((tier) => tier.minQty !== parsedMoq) : []),
+        ],
         rangeMinMinor: null,
         rangeMaxMinor: null,
         validUntil: dateCheck.isoDate,
@@ -561,11 +570,29 @@ export function VariantPriceValidityPanel({
             </div>
           ) : null}
 
+          {draftMode === 'TIERED_PUBLIC' && priceConfig.tiers.length > 1 ? (
+            <p data-extra-price-tiers="" className="text-xs text-ink-muted [overflow-wrap:anywhere]">
+              {copy.pricing.form.extraTiers}{' '}
+              <span className="font-mono tabular-nums">
+                {priceConfig.tiers
+                  .slice(1)
+                  .map((tier) => `${tier.minQty}+ ${priceConfig.currency} ${formatMinorToInputDecimal(tier.unitPriceMinor)}`)
+                  .join(' · ')}
+              </span>
+            </p>
+          ) : null}
+
+          {canEdit ? null : (
+            <p data-price-readonly="" className="text-xs text-ink-muted [overflow-wrap:anywhere]">
+              {copy.pricing.form.feedback.readOnly}
+            </p>
+          )}
+
           <div className="pt-1">
             <Button
               type="submit"
               variant="default"
-              disabled={saveFeedback === 'saving'}
+              disabled={!canEdit || saveFeedback === 'saving'}
               className="ui-press-primary min-h-11 w-full whitespace-normal sm:w-auto"
             >
               {saveFeedback === 'saving' ? copy.pricing.form.submitting : copy.pricing.form.submitSave}
@@ -588,61 +615,66 @@ export function VariantPriceValidityPanel({
             >
               {saveFeedback === 'saved_live' ? copy.pricing.form.feedback.savedLive : copy.pricing.form.feedback.savedSample}
             </div>
-          ) : saveFeedback === 'error' ? (
+          ) : saveFeedback === 'error' || saveFeedback === 'forbidden' || saveFeedback === 'invalid' ? (
             <div
               role="alert"
               data-price-save-status="error"
               className="rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft p-3.5 text-xs text-danger [overflow-wrap:anywhere]"
             >
-              {copy.pricing.form.feedback.saveFailed}
+              {saveFeedback === 'forbidden'
+                ? copy.pricing.form.feedback.readOnly
+                : saveFeedback === 'invalid'
+                  ? copy.pricing.form.feedback.invalid
+                  : copy.pricing.form.feedback.saveFailed}
             </div>
           ) : null}
         </form>
       </section>
 
-      {/* 买家端编译产物实时核验卡片（绝不输出过期价格、绝不伪造零值、绝不泄漏内部成本/底价） */}
-      <section
-        data-buyer-price-projection=""
-        data-projection-mode={projection.buyerPriceMode}
-        aria-labelledby={`${baseId}-projection-heading`}
-        className="min-w-0 space-y-3 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)] sm:p-5"
-      >
-        <h3 id={`${baseId}-projection-heading`} className="type-body-strong text-ink [overflow-wrap:anywhere]">
-          {copy.pricing.projection.heading} ({projection.sku})
-        </h3>
+      {showProjection ? (
+        <section
+          data-buyer-price-projection=""
+          data-projection-mode={projection.buyerPriceMode}
+          aria-labelledby={`${baseId}-projection-heading`}
+          className="min-w-0 space-y-3 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)] sm:p-5"
+        >
+          <h3 id={`${baseId}-projection-heading`} className="type-body-strong text-ink [overflow-wrap:anywhere]">
+            {copy.pricing.projection.heading} ({projection.sku})
+          </h3>
 
-        <dl className="min-w-0 divide-y divide-line text-sm">
-          <div className="flex flex-wrap items-baseline justify-between gap-2 py-2.5">
-            <dt className="text-ink-muted">{copy.pricing.projection.variantVisibilityLabel}</dt>
-            <dd className="font-medium text-ink [overflow-wrap:anywhere]">
-              {projection.variantPublicVisible ? copy.pricing.projection.visibleValue : copy.pricing.projection.hiddenValue}
-            </dd>
-          </div>
+          <dl className="min-w-0 divide-y divide-line text-sm">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 py-2.5">
+              <dt className="text-ink-muted">{copy.pricing.projection.variantVisibilityLabel}</dt>
+              <dd className="font-medium text-ink [overflow-wrap:anywhere]">
+                {projection.variantPublicVisible ? copy.pricing.projection.visibleValue : copy.pricing.projection.hiddenValue}
+              </dd>
+            </div>
 
-          <div className="flex flex-wrap items-baseline justify-between gap-2 py-2.5">
-            <dt className="text-ink-muted">{copy.pricing.projection.buyerPriceLabel}</dt>
-            <dd className="font-mono font-semibold tabular-nums text-ink [overflow-wrap:anywhere]">
-              {projection.buyerPriceMode === 'PUBLIC_PRICE' && projection.emittedPriceText !== null
-                ? projection.emittedPriceText
-                : projection.buyerPriceMode === 'RFQ'
-                  ? copy.pricing.projection.rfqDisplayValue
-                  : copy.pricing.projection.hiddenDisplayValue}
-            </dd>
-          </div>
+            <div className="flex flex-wrap items-baseline justify-between gap-2 py-2.5">
+              <dt className="text-ink-muted">{copy.pricing.projection.buyerPriceLabel}</dt>
+              <dd className="font-mono font-semibold tabular-nums text-ink [overflow-wrap:anywhere]">
+                {projection.buyerPriceMode === 'PUBLIC_PRICE' && projection.emittedPriceText !== null
+                  ? projection.emittedPriceText
+                  : projection.buyerPriceMode === 'RFQ'
+                    ? copy.pricing.projection.rfqDisplayValue
+                    : copy.pricing.projection.hiddenDisplayValue}
+              </dd>
+            </div>
 
-          <div className="flex flex-wrap items-baseline justify-between gap-2 py-2.5">
-            <dt className="text-ink-muted">{copy.pricing.projection.jsonLdLabel}</dt>
-            <dd className="font-medium text-ink [overflow-wrap:anywhere]">
-              {projection.emittedJsonLdOffer ? copy.pricing.projection.jsonLdEmitted : copy.pricing.projection.jsonLdOmitted}
-            </dd>
-          </div>
+            <div className="flex flex-wrap items-baseline justify-between gap-2 py-2.5">
+              <dt className="text-ink-muted">{copy.pricing.projection.jsonLdLabel}</dt>
+              <dd className="font-medium text-ink [overflow-wrap:anywhere]">
+                {projection.emittedJsonLdOffer ? copy.pricing.projection.jsonLdEmitted : copy.pricing.projection.jsonLdOmitted}
+              </dd>
+            </div>
 
-          <div className="flex flex-wrap items-baseline justify-between gap-2 pt-2.5">
-            <dt className="text-ink-muted">{copy.pricing.projection.costGuardLabel}</dt>
-            <dd className="font-medium text-success [overflow-wrap:anywhere]">{copy.pricing.projection.costGuardValue}</dd>
-          </div>
-        </dl>
-      </section>
+            <div className="flex flex-wrap items-baseline justify-between gap-2 pt-2.5">
+              <dt className="text-ink-muted">{copy.pricing.projection.costGuardLabel}</dt>
+              <dd className="font-medium text-success [overflow-wrap:anywhere]">{copy.pricing.projection.costGuardValue}</dd>
+            </div>
+          </dl>
+        </section>
+      ) : null}
     </div>
   )
 }

@@ -3,6 +3,7 @@
 // 与 MWG dialog（原生 <dialog closedby="any" aria-labelledby>，无冗余 role/aria-modal，overscroll-behavior: contain）。
 // 静态 HTML 外壳零商业金额与零买家 PII；同源外置脚本（经 buyer-site-pages 自动外置至 /assets/buyer.<hash>.js）
 // 从 ?token= 或 /quote/<token> 解析查看令牌并请求同域只读接口 /_api/quote/<token>，失败/过期/未找到时展示中性安全提示。
+// /quote 页读到报价后 POST …/view 记录首次查看；买家填姓名提交表单即 POST …/accept 接受报价（SITE-BUYER-QUOTE-RESPOND-REAL）。
 
 import type { SiteLocale } from '@platform/core'
 import { type BuyerPageShellOptions, type RenderedBuyerPageArtifact, renderBuyerShellDocument } from './buyer-pages-templates.ts'
@@ -66,6 +67,14 @@ interface LiveEntryCopy {
   readonly dialogBody: string
   readonly dialogCancel: string
   readonly dialogConfirm: string
+  readonly acceptHeading: string
+  readonly acceptNameLabel: string
+  readonly acceptCta: string
+  readonly acceptedNotice: string
+  readonly acceptNameMissing: string
+  readonly acceptGone: string
+  readonly acceptChanged: string
+  readonly acceptFailed: string
 }
 
 const LIVE_ENTRY_COPY: Readonly<Record<EntryLang, LiveEntryCopy>> = {
@@ -112,6 +121,14 @@ const LIVE_ENTRY_COPY: Readonly<Record<EntryLang, LiveEntryCopy>> = {
     dialogBody: 'You are leaving this storefront to complete payment on an external licensed payment provider page.',
     dialogCancel: 'Stay on Page',
     dialogConfirm: 'Continue to Provider',
+    acceptHeading: 'Accept this quotation',
+    acceptNameLabel: 'Your full name',
+    acceptCta: 'Accept quotation',
+    acceptedNotice: 'You have accepted this quotation.',
+    acceptNameMissing: 'Enter your name to accept the quotation.',
+    acceptGone: 'This quotation link has expired or been withdrawn, so it was not accepted. Please contact the supplier.',
+    acceptChanged: 'The supplier has issued a newer version. Reload this page to review it before accepting.',
+    acceptFailed: 'The acceptance could not be sent. Please try again.',
   },
   'zh-CN': {
     quoteTitle: '在线报价单与形式发票',
@@ -155,6 +172,14 @@ const LIVE_ENTRY_COPY: Readonly<Record<EntryLang, LiveEntryCopy>> = {
     dialogBody: '您即将离开当前买家站点，前往外部持牌支付机构托管页面完成付款。',
     dialogCancel: '留在当前页',
     dialogConfirm: '确认前往支付机构',
+    acceptHeading: '接受此报价',
+    acceptNameLabel: '您的姓名',
+    acceptCta: '接受报价',
+    acceptedNotice: '您已接受此报价。',
+    acceptNameMissing: '请填写姓名后再接受报价。',
+    acceptGone: '此报价链接已过期或已撤回，未能接受。请联系供应商。',
+    acceptChanged: '供应商已发出新版本。请刷新页面核对后再接受。',
+    acceptFailed: '接受请求未能发送，请重试。',
   },
   'zh-TW': {
     quoteTitle: '線上報價單與形式發票',
@@ -198,6 +223,14 @@ const LIVE_ENTRY_COPY: Readonly<Record<EntryLang, LiveEntryCopy>> = {
     dialogBody: '您即將離開目前買家站點，前往外部持牌支付機構託管頁面完成付款。',
     dialogCancel: '留在目前頁面',
     dialogConfirm: '確認前往支付機構',
+    acceptHeading: '接受此報價',
+    acceptNameLabel: '您的姓名',
+    acceptCta: '接受報價',
+    acceptedNotice: '您已接受此報價。',
+    acceptNameMissing: '請填寫姓名後再接受報價。',
+    acceptGone: '此報價連結已過期或已撤回，未能接受。請聯絡供應商。',
+    acceptChanged: '供應商已發出新版本。請重新整理頁面核對後再接受。',
+    acceptFailed: '接受請求未能送出，請重試。',
   },
   ar: {
     quoteTitle: 'عرض السعر الإلكتروني والفاتورة المبدئية',
@@ -241,6 +274,14 @@ const LIVE_ENTRY_COPY: Readonly<Record<EntryLang, LiveEntryCopy>> = {
     dialogBody: 'أنت تغادر هذا الموقع لإتمام الدفع على صفحة خارجية تابعة لمزود دفع مرخص.',
     dialogCancel: 'البقاء في الصفحة',
     dialogConfirm: 'المتابعة إلى مزود الدفع',
+    acceptHeading: 'قبول عرض السعر',
+    acceptNameLabel: 'اسمك الكامل',
+    acceptCta: 'قبول العرض',
+    acceptedNotice: 'لقد قبلت عرض السعر هذا.',
+    acceptNameMissing: 'أدخل اسمك لقبول عرض السعر.',
+    acceptGone: 'انتهت صلاحية رابط عرض السعر أو تم سحبه، ولم يتم القبول. يرجى التواصل مع المورد.',
+    acceptChanged: 'أصدر المورد نسخة أحدث. أعد تحميل الصفحة لمراجعتها قبل القبول.',
+    acceptFailed: 'تعذر إرسال القبول. يرجى المحاولة مرة أخرى.',
   },
 }
 
@@ -309,6 +350,7 @@ const LIVE_ENTRY_CSS = `
 }
 @container (width < 600px) {
   .bt-quote-table-wrap table,
+  .bt-quote-table-wrap caption,
   .bt-quote-table-wrap thead,
   .bt-quote-table-wrap tbody,
   .bt-quote-table-wrap tr,
@@ -345,6 +387,27 @@ const LIVE_ENTRY_CSS = `
 }
 .bt-live-actions .bt-btn {
   min-block-size: 2.75rem;
+}
+.bt-live-accept {
+  display: grid;
+  gap: 0.5rem;
+  max-inline-size: 30rem;
+}
+.bt-live-accept[hidden] {
+  display: none;
+}
+.bt-live-accept input {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: 2.75rem;
+  padding-inline: 0.75rem;
+  border: 1px solid var(--bt-border);
+  border-radius: var(--bt-radius);
+  font: inherit;
+}
+.bt-live-accept .bt-btn {
+  min-block-size: 2.75rem;
+  justify-self: start;
 }
 dialog.bt-leave-dialog {
   max-inline-size: min(30rem, 92vw);
@@ -404,7 +467,7 @@ function buildLiveQuoteEntryScript(): string {
   }
 
   function addMetaItem(grid, label, value) {
-    if (!grid || !value) return;
+    if (!grid || !value) return null;
     const box = document.createElement('div');
     box.className = 'bt-live-meta-item';
     const dt = document.createElement('div');
@@ -416,6 +479,7 @@ function buildLiveQuoteEntryScript(): string {
     box.appendChild(dt);
     box.appendChild(dd);
     grid.appendChild(box);
+    return dd;
   }
 
   function withQuoteQuery(basePath, code) {
@@ -439,7 +503,67 @@ function buildLiveQuoteEntryScript(): string {
     backQuoteLink.setAttribute('href', withQuoteQuery(quoteHrefBase, quoteCode));
   }
 
-  fetch(apiBase + '/' + encodeURIComponent(quoteCode), {
+  const quoteApi = apiBase + '/' + encodeURIComponent(quoteCode);
+  const acceptForm = document.querySelector('[data-quote-accept-form]');
+  const acceptError = document.querySelector('[data-quote-accept-error]');
+  const acceptedBox = document.querySelector('[data-quote-accepted]');
+  let statusEl = null;
+  let shownRevision = 0;
+  let accepting = false;
+
+  function postQuote(action, body) {
+    return fetch(quoteApi + '/' + action, {
+      method: 'POST',
+      mode: 'same-origin',
+      headers: { accept: 'application/json', 'content-type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+  }
+
+  function showStatus(status) {
+    if (statusEl) statusEl.textContent = status;
+    if (acceptForm) acceptForm.hidden = status === 'ACCEPTED';
+    if (acceptedBox) acceptedBox.hidden = status !== 'ACCEPTED';
+  }
+
+  function showAcceptError(key) {
+    if (!acceptError) return;
+    acceptError.textContent = key ? acceptForm.getAttribute(key) : '';
+    acceptError.hidden = !key;
+  }
+
+  if (acceptForm) {
+    acceptForm.addEventListener('submit', function (event) {
+      event.preventDefault();
+      if (accepting) return;
+      const input = acceptForm.querySelector('input[name="acceptedByName"]');
+      const name = input.value.trim();
+      if (!name) {
+        showAcceptError('data-msg-name');
+        input.focus();
+        return;
+      }
+      accepting = true;
+      showAcceptError('');
+      postQuote('accept', { acceptedByName: name, revision: shownRevision })
+        .then(function (res) {
+          if (!res.ok) {
+            showAcceptError(res.status === 404 ? 'data-msg-gone' : res.status === 409 ? 'data-msg-changed' : 'data-msg-failed');
+            return;
+          }
+          showStatus('ACCEPTED');
+          if (acceptedBox) acceptedBox.focus();
+        })
+        .catch(function () {
+          showAcceptError('data-msg-failed');
+        })
+        .then(function () {
+          accepting = false;
+        });
+    });
+  }
+
+  fetch(quoteApi, {
     method: 'GET',
     mode: 'same-origin',
     headers: { accept: 'application/json' }
@@ -464,7 +588,7 @@ function buildLiveQuoteEntryScript(): string {
       if (metaGrid) {
         metaGrid.textContent = '';
         addMetaItem(metaGrid, root.getAttribute('data-lbl-seller') || 'Seller', data.sellerLegalName || '');
-        addMetaItem(metaGrid, root.getAttribute('data-lbl-status') || 'Status', data.status || '');
+        statusEl = addMetaItem(metaGrid, root.getAttribute('data-lbl-status') || 'Status', data.status || '');
         addMetaItem(metaGrid, root.getAttribute('data-lbl-total') || 'Total', formatMinor(data.currency, data.totalMinor));
         if (data.validUntilIso) {
           addMetaItem(metaGrid, root.getAttribute('data-lbl-valid') || 'Valid Until', String(data.validUntilIso).slice(0, 10));
@@ -560,6 +684,21 @@ function buildLiveQuoteEntryScript(): string {
       if (liveRegion) {
         liveRegion.textContent = data.quoteNumber;
       }
+
+      if (acceptForm) {
+        shownRevision = data.revision;
+        showStatus(data.status);
+        // Opening the page is the first view; a failure here must not hide the quote.
+        postQuote('view', {})
+          .then(function (res) {
+            return res.ok ? res.json() : null;
+          })
+          .then(function (viewed) {
+            // An accept that finished first wins over this answer.
+            if (viewed && acceptedBox && acceptedBox.hidden) showStatus(viewed.status);
+          })
+          .catch(function () {});
+      }
     })
     .catch(function () {
       showUnavailable();
@@ -613,6 +752,19 @@ export function renderBuyerLiveQuoteEntryPage(input: RenderBuyerLiveQuoteEntryPa
     ? `<div class="bt-live-actions"><a id="bt-live-back-quote" class="bt-btn bt-btn-secondary" href="${escapeHtml(input.quoteRouteHref)}">${escapeHtml(copy.backToQuoteCta)}</a></div>`
     : `<div class="bt-live-actions"><a id="bt-live-go-checkout" class="bt-btn bt-btn-primary" href="${escapeHtml(input.checkoutRouteHref)}">${escapeHtml(copy.proceedCheckoutCta)}</a></div>`
 
+  const acceptHtml = isCheckout
+    ? ''
+    : [
+        `<p class="bt-card" data-quote-accepted tabindex="-1" hidden>${escapeHtml(copy.acceptedNotice)}</p>`,
+        `<form class="bt-card bt-live-accept" data-quote-accept-form data-msg-name="${escapeHtml(copy.acceptNameMissing)}" data-msg-gone="${escapeHtml(copy.acceptGone)}" data-msg-changed="${escapeHtml(copy.acceptChanged)}" data-msg-failed="${escapeHtml(copy.acceptFailed)}">`,
+        `<h2>${escapeHtml(copy.acceptHeading)}</h2>`,
+        `<label for="bt-live-accept-name">${escapeHtml(copy.acceptNameLabel)}</label>`,
+        `<input id="bt-live-accept-name" name="acceptedByName" type="text" autocomplete="name" maxlength="120" required>`,
+        `<p data-quote-accept-error role="alert" hidden></p>`,
+        `<button type="submit" class="bt-btn bt-btn-primary">${escapeHtml(copy.acceptCta)}</button>`,
+        `</form>`,
+      ].join('\n')
+
   const mainHtml = [
     `<section class="bt-live-quote-wrap" data-live-quote-entry="${escapeHtml(input.mode)}" data-entry-mode="${escapeHtml(input.mode)}" data-api-quote-base="${escapeHtml(apiQuoteBasePath)}" data-wire-slip-action="${escapeHtml(wireSlipAction)}" data-quote-href="${escapeHtml(input.quoteRouteHref)}" data-checkout-href="${escapeHtml(input.checkoutRouteHref)}" data-lbl-seller="${escapeHtml(copy.sellerLabel)}" data-lbl-status="${escapeHtml(copy.statusLabel)}" data-lbl-total="${escapeHtml(copy.totalLabel)}" data-lbl-valid="${escapeHtml(copy.validUntilLabel)}" data-lbl-incoterm="${escapeHtml(copy.incotermLabel)}" data-lbl-payterms="${escapeHtml(copy.paymentTermsLabel)}" data-lbl-leadtime="${escapeHtml(copy.leadTimeLabel)}" data-lbl-sku="${escapeHtml(copy.colSku)}" data-lbl-qty="${escapeHtml(copy.colQty)}" data-lbl-unitprice="${escapeHtml(copy.colUnitPrice)}" data-lbl-subtotal="${escapeHtml(copy.colSubtotal)}" data-lbl-nomilestones="${escapeHtml(copy.noMilestonesBody)}" data-lbl-payhosted="${escapeHtml(copy.payHostedCta)}" data-lbl-transferref="${escapeHtml(copy.transferRefLabel)}">`,
     `<header>`,
@@ -637,6 +789,7 @@ export function renderBuyerLiveQuoteEntryPage(input: RenderBuyerLiveQuoteEntryPa
     `<h2>${escapeHtml(copy.milestonesHeading)}</h2>`,
     `<div id="bt-live-milestones" class="bt-milestone-list"></div>`,
     `</section>`,
+    acceptHtml,
     checkoutExtraHtml,
     `</div>`,
     `</section>`,

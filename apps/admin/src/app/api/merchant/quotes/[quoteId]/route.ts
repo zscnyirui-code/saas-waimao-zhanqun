@@ -1,6 +1,7 @@
 import { isValidUuid, jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
-import { readMerchantQuoteDetail, updateMerchantQuoteDraft, updateQuoteDraftSchema } from '@/server/merchant-quotes-payments'
+import { updateMerchantQuoteDraft, updateQuoteDraftSchema } from '@/server/merchant-quotes-payments'
+import { readMerchantQuoteEditorSnapshot } from '@/server/quote-editor-server'
 
 export const dynamic = 'force-dynamic'
 
@@ -10,8 +11,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ quo
     if (session instanceof Response) return session
     const { quoteId } = await params
     if (!isValidUuid(quoteId)) return jsonFailure('not_found')
-    const detail = await readMerchantQuoteDetail(await getDb(), session, quoteId)
-    return jsonOk(detail)
+    return jsonOk(await readMerchantQuoteEditorSnapshot(await getDb(), session, quoteId))
   } catch (error) {
     return mapRouteError(error)
   }
@@ -25,7 +25,10 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ qu
     if (!isValidUuid(quoteId)) return jsonFailure('not_found')
     const parsed = updateQuoteDraftSchema.safeParse(auth.body)
     if (!parsed.success) return jsonFailure('invalid_input')
-    const quote = await updateMerchantQuoteDraft(await getDb(), auth.session, quoteId, parsed.data)
+    const db = await getDb()
+    await updateMerchantQuoteDraft(db, auth.session, quoteId, parsed.data)
+    // 回读带上新的版本时间戳，下一次保存据此核对
+    const { quote } = await readMerchantQuoteEditorSnapshot(db, auth.session, quoteId)
     return jsonOk({ quote })
   } catch (error) {
     return mapRouteError(error)

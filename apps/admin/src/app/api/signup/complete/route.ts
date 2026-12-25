@@ -62,6 +62,7 @@ export async function POST(request: Request): Promise<Response> {
     acceptedIp: extractClientIp(request),
     userAgent: request.headers.get('user-agent'),
     referralCode,
+    preferredLocale: typeof body.locale === 'string' ? body.locale : undefined,
   })
 
   if (!result.ok) {

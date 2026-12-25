@@ -8,6 +8,8 @@ export type SupportedWalletCurrency = (typeof WALLET_CURRENCIES)[number]
 
 const FINANCE_WRITE_ROLES = new Set(['OWNER', 'ADMIN', 'FINANCE'])
 
+export const canWriteWalletFinance = (role: string): boolean => FINANCE_WRITE_ROLES.has(role)
+
 export function toShortWalletCode(rawUuid: string, prefix: string): string {
   const cleanPrefix = prefix.trim().toUpperCase()
   const compact = String(rawUuid ?? '')
@@ -49,6 +51,10 @@ export async function requireActiveWalletMemberRole(tx: Tx, session: AdminSessio
   const role = res.rows[0]?.role
   if (!role) {
     throw new AppError('forbidden', 'Active tenant membership required')
+  }
+  // The wallet is invisible to editors (spec 7.2), which includes an agency let in by a grant that says "no wallet"
+  if (role === 'EDITOR') {
+    throw new AppError('forbidden', 'Editors have no wallet access')
   }
   if (options?.requireFinanceWrite && !FINANCE_WRITE_ROLES.has(role)) {
     throw new AppError('forbidden', 'Finance, Admin, or Owner role required')

@@ -50,7 +50,7 @@
     },
     "refund": {
       "badge": "原路退款回执",
-      "title": "在线原路退款申请已受理",
+      "title": "原路退款申请已登记",
       "confirmationNoLabel": "退款确认单号",
       "paymentRefLabel": "原收款单号",
       "modeLabel": "退款方式",
@@ -60,19 +60,19 @@
       "remainingBalanceLabel": "剩余可退余额",
       "reasonLabel": "退款原因说明",
       "timestampLabel": "受理时间",
-      "originalRouteNotice": "款项将按买方原付款渠道与卡组织路径原路退回，实际到账时效以收单机构清算通知为准。",
+      "originalRouteNotice": "已登记，等待支付机构处理。尚未确认任何款项退回；退款将沿买家原付款方式原路返回。",
       "downloadPdfLabel": "下载/打印退款确认单 PDF"
     },
     "dispute": {
       "badge": "争议举证回执",
-      "title": "商户争议举证材料已提交归档",
+      "title": "争议举证材料已登记",
       "receiptNoLabel": "举证回执编号",
       "caseRefLabel": "争议案件编号",
       "quoteNoLabel": "关联报价单号",
       "readyItemsLabel": "已就绪证据清单",
       "statementLabel": "举证陈述摘要",
       "timestampLabel": "举证提交时间",
-      "followupHint": "证据包已锁定并推送至收单争议处理队列，后续裁决更新将同步至案件记录。"
+      "followupHint": "材料已保存并锁定。本系统尚未将其发送给支付机构，等待支付通道接通。"
     }
   },
   "reconcileSection": {
@@ -150,7 +150,7 @@
     "emptyOrders": "当前暂无可发起在线退款的已结算收款单。",
     "orderSelectLabel": "选择已结算在线收款单",
     "paidAmountLabel": "订单实收总额",
-    "refundedAmountLabel": "累计已退金额",
+    "refundedAmountLabel": "已完成退款",
     "refundableBalanceLabel": "当前剩余可退余额",
     "channelLabel": "收单结算通道",
     "modeLegend": "选择退款类型",
@@ -190,8 +190,11 @@
       "codeRejectedError": "动态验证码核验未通过或提交异常，草稿已保留，请核对后重试。",
       "cancelBtn": "暂不退款",
       "confirmBtn": "验证并确认退款",
-      "confirmingBtn": "验证续提中..."
-    }
+      "confirmingBtn": "验证续提中...",
+      "codeNotEnrolledError": "你的账号尚未开启两步验证。请先在“设置”中开启，再发起退款。"
+    },
+    "pendingRefundLabel": "待处理退款（等待支付机构）",
+    "hasMoreNotice": "此处仅显示最近 100 笔收款，更早的未列出。"
   },
   "disputeSection": {
     "title": "商户争议举证清单与截止倒计时",
@@ -223,7 +226,7 @@
     "statementPlaceholder": "请概述履约时间线、交付签收事实及与买方的协商记录",
     "submitBtn": "提交争议举证材料",
     "submittingBtn": "举证提交中...",
-    "submittedBtn": "已生成举证回执（可更新重提）",
+    "submittedBtn": "举证材料已登记",
     "errors": {
       "EXPIRED": "该争议案件已过举证截止时间，无法提交。",
       "NO_READY_EVIDENCE": "请至少标记一项已就绪的证据材料后再提交举证。",

@@ -1,4 +1,5 @@
 // 纯函数视图状态解析、筛选与排序模块（无 'use client'，供 RSC 页面与客户端工作台共用，防止 RSC 边界报错）
+import type { InquiryInsight } from '@platform/crm-inquiries/inquiry-insight'
 import type { SortDirection } from '@/components/ui/sortable-header'
 
 export type DesktopViewState = 'loading' | 'empty' | 'error'
@@ -11,10 +12,11 @@ export type CustomerStageFilter = 'all' | CustomerStage
 export type CustomerSortKey = 'company' | 'contact' | 'country' | 'inquiries' | 'revenue' | 'lastInteraction'
 
 export type QuoteTabKey = 'quotes' | 'proforma' | 'payments' | 'reconciliation' | 'disputes'
-export type QuoteStatus = 'draft' | 'sent' | 'viewed' | 'accepted' | 'expired'
+export type QuoteStatus = 'draft' | 'sent' | 'viewed' | 'accepted' | 'expired' | 'superseded' | 'withdrawn'
 export type QuoteSortKey = 'code' | 'buyer' | 'amount' | 'validUntil' | 'status'
 
 export interface DesktopInquiryRow {
+  readonly insight?: InquiryInsight
   id: string
   buyerName: string
   company: string

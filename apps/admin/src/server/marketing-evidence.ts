@@ -166,8 +166,8 @@ export function toCitedKbSnapshot(entry: IndustryKbEntry): CitedKbSnapshot {
   }
 }
 
-export function kbCitationLine(citation: CitedKbSnapshot): string {
-  return `出处: ${citation.sourceOrg} · ${citation.standardCode} — ${citation.sourceTitle}`
+export function kbCitationLine(citation: CitedKbSnapshot, locale: string): string {
+  return `${locale === 'zh-CN' ? '出处' : 'Source'}: ${citation.sourceOrg} · ${citation.standardCode} — ${citation.sourceTitle}`
 }
 
 export function articleContentSha256(a: ArticleContent): string {
@@ -339,10 +339,21 @@ export function computeArticleShingles(article: Pick<ArticleContent, 'title' | '
   return [...out].slice(0, 400)
 }
 
-export async function checkCrossSiteUniqueness(tx: Tx, tenantId: string, shingles: readonly string[]): Promise<number> {
+/** 与其他站点的文章、以及本站已发布的其他文章比对：同一站点里只换关键词的批量页面同样不放行 */
+export async function checkArticleUniqueness(tx: Tx, tenantId: string, shingles: readonly string[], articleId: string | null = null): Promise<number> {
   if (shingles.length === 0) return 0
-  const res = await tx.query<{ sim: number }>('SELECT f6_cross_site_max_similarity($1::uuid, $2::text[]) AS sim', [tenantId, [...shingles]])
-  return Number(res.rows[0]?.sim ?? 0)
+  const others = await tx.query<{ sim: number }>('SELECT f6_cross_site_max_similarity($1::uuid, $2::text[]) AS sim', [tenantId, [...shingles]])
+  const own = await tx.query<{ shingles: string[] }>(
+    `SELECT shingles FROM content_hub_article
+      WHERE tenant_id = $1::uuid AND status = 'PUBLISHED' AND ($2::uuid IS NULL OR id <> $2::uuid) AND cardinality(shingles) > 0`,
+    [tenantId, articleId],
+  )
+  const mine = new Set(shingles)
+  const jaccard = (theirs: readonly string[]): number => {
+    const shared = theirs.filter((s) => mine.has(s)).length
+    return Math.round((shared * 100) / (mine.size + new Set(theirs).size - shared))
+  }
+  return Math.max(Number(others.rows[0]?.sim ?? 0), ...own.rows.map((r) => jaccard(r.shingles)))
 }
 
 type RichBlock = { type: 'p'; children: { text: string }[] } | { type: 'h'; level: 2 | 3; children: { text: string }[] }
@@ -388,7 +399,7 @@ export function buildArticlePage(
       ...sortedKb.map(
         (kb): RichBlock => ({
           type: 'p',
-          children: [{ text: `${kb.claimSnapshot} (${kbCitationLine(kb)})` }],
+          children: [{ text: `${kb.claimSnapshot} (${kbCitationLine(kb, a.locale)})` }],
         }),
       ),
     ]
@@ -434,7 +445,11 @@ function showsReviewedArticle(document: PageData, reviewed: PageData): boolean {
       return (
         got !== undefined &&
         (got.props as { hidden?: unknown }).hidden !== true &&
-        deepEqual((got.props as Record<string, unknown>)[key], (want.props as Record<string, unknown>)[key])
+        // 早先发布的英文页面出处标签是中文「出处:」，仍视为同一份已审核内容
+        deepEqual(
+          JSON.parse(JSON.stringify((got.props as Record<string, unknown>)[key] ?? null).replaceAll('(出处: ', '(Source: ')),
+          JSON.parse(JSON.stringify((want.props as Record<string, unknown>)[key] ?? null).replaceAll('(出处: ', '(Source: ')),
+        )
       )
     })
 }

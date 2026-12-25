@@ -56,11 +56,6 @@
       "WON": "Won",
       "DORMANT": "Dormant",
       "BLOCKED": "Blocked"
-    },
-    "defaultMembers": {
-      "salesLead": "Export Sales Lead",
-      "keyAccount": "Key Account Specialist",
-      "regionalRep": "Regional Sales Rep"
     }
   },
   "products": {

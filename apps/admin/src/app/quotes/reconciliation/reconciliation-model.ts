@@ -59,6 +59,7 @@ export interface LedgerTransactionInput {
   readonly currency: string
   readonly amountMinor: bigint | number | string
   readonly refundedMinor?: bigint | number | string
+  readonly awaitingPayment?: boolean
   readonly payerName: string
   readonly payerAccountTail?: string | null
   readonly channelSource: LedgerChannelSource
@@ -82,6 +83,8 @@ export interface NormalizedLedgerTransaction {
   readonly amountMinor: bigint
   readonly refundedMinor: bigint
   readonly refundableMinor: bigint
+  /** Set while the buyer has not paid: the amount is the amount due, and nothing can be refunded. */
+  readonly awaitingPayment?: true
   readonly payerMaskedSummary: string
   readonly channelSource: LedgerChannelSource
   readonly providerDisplay: string
@@ -132,7 +135,7 @@ export interface NormalizedRefundRecord {
   readonly paymentShortRef: string
   readonly currency: string
   readonly amountMinor: bigint
-  readonly reason: RefundReasonCode
+  readonly reason: RefundReasonCode | 'OTHER'
   readonly status: RefundTimelineStatus
   readonly providerShortRef: string | null
   readonly submittedAtDisplay: string
@@ -148,7 +151,19 @@ export interface RefundTimelineStepDescriptor {
   readonly timestampDisplay: string | null
 }
 
+/** Money the merchant recorded as sent back from its own bank. Never a provider refund. */
+export interface BankReturnInput {
+  readonly id: string
+  readonly paymentRequestId: string
+  readonly currency: string
+  readonly amountMinor: string
+  readonly returnedOn: string
+  readonly bankReference: string
+  readonly reason: string
+}
+
 export interface ReconciliationSnapshotInput {
+  readonly bankReturns?: readonly BankReturnInput[]
   readonly pspConnected?: boolean
   readonly pspProviderName?: string | null
   readonly actorRole?: MerchantActorRole
@@ -159,6 +174,7 @@ export interface ReconciliationSnapshotInput {
 }
 
 export interface NormalizedReconciliationSnapshot {
+  readonly bankReturns: readonly BankReturnInput[]
   readonly pspConnected: boolean
   readonly pspProviderDisplay: string
   readonly actorRole: MerchantActorRole
@@ -352,11 +368,13 @@ function normalizeLockReason(raw: ManualMatchLockReasonCode | null | undefined, 
   return channelSource === 'PSP_ONLINE' ? 'PSP_AUTO_SETTLED' : 'PERIOD_CLOSED'
 }
 
-function normalizeRefundReason(raw: string | undefined): RefundReasonCode {
-  if (raw && (REFUND_REASON_CODES as readonly string[]).includes(raw)) {
-    return raw as RefundReasonCode
+// Stored reasons are "CODE" or "CODE: note"; anything else is free text and is shown as another reason.
+function normalizeRefundReason(raw: string | undefined): RefundReasonCode | 'OTHER' {
+  const code = raw?.split(':', 1)[0]?.trim()
+  if (code && (REFUND_REASON_CODES as readonly string[]).includes(code)) {
+    return code as RefundReasonCode
   }
-  return 'ORDER_CANCELLED'
+  return 'OTHER'
 }
 
 function normalizeActorRole(raw: MerchantActorRole | undefined): MerchantActorRole {
@@ -370,7 +388,8 @@ export function normalizeLedgerTransaction(input: LedgerTransactionInput): Norma
   const currency = normalizeCurrencyCode(input.currency)
   const amountMinor = toMinorBigInt(input.amountMinor)
   const refundedMinor = clampBigIntUpper(toMinorBigInt(input.refundedMinor), amountMinor)
-  const refundableMinor = amountMinor > refundedMinor ? amountMinor - refundedMinor : 0n
+  const awaitingPayment = input.awaitingPayment === true
+  const refundableMinor = !awaitingPayment && amountMinor > refundedMinor ? amountMinor - refundedMinor : 0n
   const channelSource: LedgerChannelSource = (LEDGER_CHANNEL_SOURCES as readonly string[]).includes(input.channelSource) ? input.channelSource : 'OFFLINE_WIRE'
 
   const matchStatus: LedgerMatchStatus = input.matchStatus === 'MATCHED' || input.matchStatus === 'AUTO_LOCKED' ? input.matchStatus : 'UNMATCHED'
@@ -396,6 +415,7 @@ export function normalizeLedgerTransaction(input: LedgerTransactionInput): Norma
     amountMinor,
     refundedMinor,
     refundableMinor,
+    ...(awaitingPayment ? { awaitingPayment: true as const } : {}),
     payerMaskedSummary: maskPayerSummary(input.payerName, input.payerAccountTail),
     channelSource,
     providerDisplay: redactRawUuids((input.providerLabel ?? '').trim(), 'PSP'),
@@ -462,6 +482,7 @@ export function normalizeReconciliationSnapshot(input?: ReconciliationSnapshotIn
     transactions: (input?.transactions ?? []).map((item) => normalizeLedgerTransaction(item)),
     pendingSlips: (input?.pendingSlips ?? []).map((slip) => normalizePendingSlipVoucher(slip)),
     refunds: (input?.refunds ?? []).map((rfd) => normalizeRefundRecord(rfd)),
+    bankReturns: input?.bankReturns ?? [],
   }
 }
 

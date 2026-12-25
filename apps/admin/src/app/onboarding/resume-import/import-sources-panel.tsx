@@ -195,6 +195,10 @@ export function ImportSourcesPanel({
       return
     }
 
+    const bytes = new Uint8Array(await file.arrayBuffer())
+    let binary = ''
+    for (let i = 0; i < bytes.length; i += 32_768) binary += String.fromCharCode(...bytes.subarray(i, i + 32_768))
+
     await submitNewSourceToServer({
       kind,
       dedupeKey,
@@ -205,6 +209,7 @@ export function ImportSourcesPanel({
         fileName: file.name.trim(),
         fileSizeBytes: file.size,
         mimeType: file.type || (kind === 'social_export' ? 'application/zip' : 'application/octet-stream'),
+        contentBase64: btoa(binary),
       },
     })
   }
@@ -383,6 +388,12 @@ export function ImportSourcesPanel({
           {t.heading}
         </h2>
         <p className="type-body text-ink-muted">{t.description}</p>
+        <p data-source-reading-notice="" className="text-sm text-ink-muted">
+          {t.readingNotice}{' '}
+          <Link href="/onboarding/fact-review" className="ui-interactive inline-flex min-h-11 items-center font-medium text-brand underline">
+            {t.readingNoticeLink}
+          </Link>
+        </p>
       </div>
 
       {/* RM33 · 选择要导入的自有版权内容范围 */}
@@ -727,6 +738,19 @@ export function ImportSourcesPanel({
                         </span>
                       </div>
                       <p className="text-sm font-medium text-ink [overflow-wrap:anywhere]">{item.displayLabel}</p>
+                      {item.factsProposed ? (
+                        <p data-source-facts={item.factsProposed} className="text-sm text-ink-muted">
+                          {t.queue.factsProposed.replace('{count}', String(item.factsProposed))}{' '}
+                          <Link href="/onboarding/fact-review" className="ui-interactive inline-flex min-h-11 items-center font-medium text-brand underline">
+                            {t.queue.reviewFactsLink}
+                          </Link>
+                        </p>
+                      ) : null}
+                      {item.readCode ? (
+                        <p data-source-read-code={item.readCode} className="text-sm text-danger">
+                          {t.queue.readCodes[item.readCode]}
+                        </p>
+                      ) : null}
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
@@ -734,7 +758,7 @@ export function ImportSourcesPanel({
                         {t.queue.statuses[item.status]}
                       </span>
 
-                      {item.status === 'failed' ? (
+                      {item.status === 'failed' && !item.readCode ? (
                         <Button
                           type="button"
                           variant="outline"

@@ -15,7 +15,10 @@
     "tierT1Badge": "T1 已通过企业验证",
     "tierT1Notice": "已达到 T1 企业验证等级：可正式绑定企业自有域名、校验 DNS 记录并自动签发 HTTPS 证书。",
     "refreshBtn": "刷新域名与验证状态",
-    "refreshingBtn": "刷新中…"
+    "refreshingBtn": "刷新中…",
+    "platformLabel": "平台子域名",
+    "platformUnpublished": "站点尚未发布",
+    "platformPublished": "站点已发布"
   },
   "kybGate": {
     "title": "需升级至 T1 企业验证后绑定自有域名",
@@ -91,7 +94,16 @@
     "failReasonCert": "TLS 证书签发失败：DNS 已指向但证书签发未完成，请检查 CAA 与解析稳定性后重试。",
     "failReasonSafeBrowsing": "安全风控拦截：该域名存在安全信誉风险标记，暂无法启用线上路由。",
     "failReasonOther": "域名校验未通过，请核对 TXT 与 CNAME 解析记录后重新发起校验。",
-    "errRequest": "发起 DNS 校验失败，请检查网络或会话状态后重试。"
+    "errRequest": "发起 DNS 校验失败，请检查网络或会话状态后重试。",
+    "lookupFailed": "DNS 查询没有完成，本次未做任何验证。请稍后重试。",
+    "recordsFound": "两条记录都已生效。签发证书和启用域名需要尚未接通的平台服务，域名仍为未验证。",
+    "txtOk": "已查到 TXT 记录。",
+    "txtWrong": "查到了 TXT 记录，但值不一致。",
+    "txtMissing": "没有查到 TXT 记录。",
+    "cnameOk": "已查到 CNAME 记录。",
+    "cnameWrong": "查到了 CNAME 记录，但指向别处。",
+    "cnameMissing": "没有查到 CNAME 记录。",
+    "stillUnverified": "域名尚未验证。DNS 生效可能需要一段时间；请按下方添加记录后再次检查。"
   },
   "unbind": {
     "dialogTitle": "二次确认解绑自定义域名",
@@ -124,6 +136,7 @@
     "checkCnameFail": "CNAME 边缘指向探测未匹配。",
     "checkCertOk": "TLS 证书签发与健康检查通过。",
     "checkCertFail": "TLS 证书或 CAA 检查未通过。",
-    "checkGenericError": "DNS 解析探测返回查询异常，等待重试。"
+    "checkGenericError": "DNS 解析探测返回查询异常，等待重试。",
+    "verifyNotVerified": "已查询 DNS，域名尚未验证。"
   }
 }

@@ -27,6 +27,8 @@ export interface PerformanceAnalyticsWorkbenchProps {
   locale: string
   initialPeriod?: PerformancePeriod
   referenceUtcDay?: string
+  /** 服务端已从落库事件算好的每日浏览量；给了就不再请求接口。 */
+  storedPageviews?: PageviewItem[]
 }
 
 async function fetchPageviews(signal: AbortSignal): Promise<Exclude<PageviewsState, 'loading'>> {
@@ -58,11 +60,11 @@ async function fetchTopProducts(signal: AbortSignal): Promise<Exclude<TopProduct
   return parsed.success ? { products: parsed.data.products } : 'failed'
 }
 
-export function PerformanceAnalyticsWorkbench({ locale, initialPeriod, referenceUtcDay }: PerformanceAnalyticsWorkbenchProps) {
+export function PerformanceAnalyticsWorkbench({ locale, initialPeriod, referenceUtcDay, storedPageviews }: PerformanceAnalyticsWorkbenchProps) {
   const copy = locale === 'en' ? en : zhCN
   const [period, setPeriod] = useState<PerformancePeriod>(() => normalizePerformancePeriod(initialPeriod))
 
-  const [pvState, setPvState] = useState<PageviewsState>('loading')
+  const [pvState, setPvState] = useState<PageviewsState>(storedPageviews ? { items: storedPageviews } : 'loading')
   const [pvReloadKey, setPvReloadKey] = useState(0)
 
   const [tpState, setTpState] = useState<TopProductsState>('loading')
@@ -70,6 +72,7 @@ export function PerformanceAnalyticsWorkbench({ locale, initialPeriod, reference
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: pvReloadKey triggers isolated pageviews retry
   useEffect(() => {
+    if (storedPageviews) return
     const controller = new AbortController()
     setPvState('loading')
     void fetchPageviews(controller.signal).then(

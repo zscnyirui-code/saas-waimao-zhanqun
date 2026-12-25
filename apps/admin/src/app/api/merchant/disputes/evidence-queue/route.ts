@@ -1,6 +1,8 @@
 import { ERROR_CODES, isAppError } from '@platform/core'
 import { getDb } from '@/server/db'
 import { readDisputeEvidenceQueue } from '@/server/dispute-evidence-queue'
+import { queueEvidenceSchema, submitQueueEvidence } from '@/server/finance-disputes-api'
+import { handleWrite } from '@/server/finance-disputes-http'
 import { currentSession } from '@/server/session'
 
 export const dynamic = 'force-dynamic'
@@ -23,4 +25,8 @@ export async function GET(request: Request): Promise<Response> {
     if (e instanceof Error && e.message === '该用户不是此租户的 ACTIVE 成员') return failure('forbidden')
     return failure('external_unavailable')
   }
+}
+
+export function POST(request: Request): Promise<Response> {
+  return handleWrite(request, queueEvidenceSchema, submitQueueEvidence)
 }

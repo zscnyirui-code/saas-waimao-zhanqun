@@ -85,5 +85,27 @@
     "WAITING_CUSTOMER": "Waiting on merchant",
     "RESOLVED": "Resolved",
     "CLOSED": "Closed"
+  },
+  "thread": {
+    "show": "View conversation",
+    "hide": "Hide conversation",
+    "heading": "Conversation",
+    "loading": "Loading the conversation...",
+    "loadFailed": "Could not load the conversation. Please try again.",
+    "login": "Your session has expired. Please sign in again.",
+    "forbidden": "Your role cannot reply to or change this ticket.",
+    "writeFailed": "Your change was not saved. Please try again.",
+    "authors": {
+      "USER": "You",
+      "STAFF": "Support team",
+      "SYSTEM": "System"
+    },
+    "replyLabel": "Your reply",
+    "replyHint": "Detected email addresses, phone numbers and keys are masked before sending.",
+    "send": "Send reply",
+    "close": "Close ticket",
+    "reopen": "Reopen ticket",
+    "closedHint": "This ticket is closed. Reopen it to reply.",
+    "readOnly": "Your role is read-only: you can read this conversation but not change it."
   }
 }

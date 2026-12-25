@@ -722,7 +722,7 @@ export function TeamRolesInviteWorkbench({ locale, initialSnapshot, autoFetch, v
       if (!linkPath) return
       try {
         if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-          await navigator.clipboard.writeText(linkPath)
+          await navigator.clipboard.writeText(new URL(linkPath, window.location.origin).href)
         }
       } catch {
         // 剪贴板权限受限时仍保留可见链接文本框供手动复制
@@ -926,7 +926,7 @@ export function TeamRolesInviteWorkbench({ locale, initialSnapshot, autoFetch, v
               <p className="type-caption font-medium text-ink">{copy.invite.manualLinkTitle}</p>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <code className="min-w-0 flex-1 rounded-[var(--radius-control)] bg-surface-muted px-3 py-2 font-mono text-xs text-ink [overflow-wrap:anywhere]">
-                  {latestManualInviteUrl}
+                  {new URL(latestManualInviteUrl, window.location.origin).href}
                 </code>
                 <Button
                   type="button"

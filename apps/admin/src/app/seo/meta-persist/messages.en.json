@@ -32,6 +32,8 @@
     "retryLoadAction": "Retry Loading Inventory",
     "emptyInventoryTitle": "No configurable pages in this site yet",
     "emptyInventoryBody": "The server returned an empty page inventory. Create site pages or sync product catalog templates before editing search metadata.",
+    "forbiddenTitle": "Your role cannot view search metadata",
+    "forbiddenBody": "Ask a workspace owner or administrator if you need to view or change page titles and descriptions.",
     "readonlyTitle": "Read-only member access",
     "readonlyBody": "Read-only members can inspect multilingual titles, meta descriptions, and compiled previews, but cannot edit or save search metadata drafts. Contact a workspace admin or editor for changes."
   },
@@ -118,6 +120,11 @@
       "receiptRefLabel": "Draft receipt: ",
       "degradedTitle": "Page draft persistence endpoint is not connected",
       "degradedBody": "The server endpoint returned status {status}; edits remain in local preview only.",
+      "rejected": {
+        "TITLE_NOT_ALLOWED": "Not saved: the title must be plain text. Remove HTML tags or control characters and save again.",
+        "DESCRIPTION_NOT_ALLOWED": "Not saved: the description must be plain text. Remove HTML tags or control characters and save again.",
+        "NO_PAGE_IN_LANGUAGE": "Not saved: this page has no content in this language yet. Add that language version of the page first."
+      },
       "errorTitle": "Failed to save page search draft",
       "errorBody": "An error occurred while saving ({status}). Your edited title, description, and switch state are preserved so you can retry."
     }

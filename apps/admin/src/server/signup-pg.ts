@@ -1,6 +1,5 @@
 import { createHash, randomInt, randomUUID, timingSafeEqual } from 'node:crypto'
-import { createMerchantSessionInDb } from '@platform/db-repositories/merchant-auth-pg'
-import { demoHomePage } from '@/app/editor/demo-page'
+import { createMerchantSessionInDb, findMerchantUserByEmailInDb } from '@platform/db-repositories/merchant-auth-pg'
 import {
   DEFAULT_SIGNUP_LEGAL_LEDGER,
   normalizeReferralCodeInput,
@@ -8,9 +7,11 @@ import {
   type SignupLegalDocVersion,
   validateWorkspaceSlug,
 } from '@/app/signup/signup-model'
+import { openWorkspace } from './agency-pg'
 import { SESSION_TTL_SEC } from './auth'
 import { getDb } from './db'
 import { mayShowCodeOnPage } from './on-page-code'
+import { starterHomePage } from './onboarding-generate'
 import { createHomeDraft, loadHomeDraft } from './pages'
 import { isLocalProfile } from './profile'
 import { isVerificationMailConfigured, sendVerificationEmail } from './verification-mail'
@@ -313,6 +314,11 @@ export async function completeSelfServiceSignupInPg(input: {
   }
 
   const db = await getDb()
+  // Checked only after the email code, so nobody can probe which addresses are registered
+  if (await findMerchantUserByEmailInDb(db, { email })) {
+    store.delete(input.challengeId)
+    return { ok: false, status: 409, payload: { code: 'already_member' } }
+  }
   try {
     const provisioned = await db.asAuth({}, async (tx) => {
       // 通过最小权限 SECURITY DEFINER RPC 读取当前生效版本（不直接访问 legal_document_version 表）
@@ -382,10 +388,13 @@ export async function completeSelfServiceSignupInPg(input: {
       ip: input.acceptedIp ?? null,
     })
 
-    // The workspace already exists here, so a failure leaves the editor's "Create home page" button instead of failing the signup
     const owner = { tenantId: provisioned.row.out_tenant_id, userId: provisioned.row.out_user_id }
+    // Without this an email that already had a session preference would not land in the workspace just created
+    await openWorkspace(db, owner.userId, session.token, owner.tenantId)
+
+    // The workspace already exists here, so a failure leaves the editor's "Create home page" button instead of failing the signup
     await loadHomeDraft(db, owner, 'en')
-      .then((home) => (home.status === 'no_page' ? createHomeDraft(db, owner, home.siteId, 'en', demoHomePage('en')) : null))
+      .then((home) => (home.status === 'no_page' ? createHomeDraft(db, owner, home.siteId, 'en', starterHomePage(provisioned.row.out_workspace_name)) : null))
       .catch((err) => console.error('signup: starter home page was not created', err))
 
     return {

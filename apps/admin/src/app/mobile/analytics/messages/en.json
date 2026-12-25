@@ -1,6 +1,6 @@
 {
   "title": "Funnel Breakdown Slices",
-  "subtitle": "Once analytics feeds connect, view verified traffic and inquiry performance by channel, country, and product.",
+  "subtitle": "Not measured on this page.",
   "sliceLabel": "Breakdown dimension",
   "slices": {
     "channel": "By Channel",
@@ -11,17 +11,17 @@
     "channel": {
       "label": "Organic / Social / Direct",
       "value": "—",
-      "note": "Pending channel attribution feed"
+      "note": "Not measured here. Channel visits are on the traffic funnel page."
     },
     "country": {
       "label": "Export market distribution",
       "value": "—",
-      "note": "Pending visitor region summary"
+      "note": "Visitor country is not measured."
     },
     "product": {
       "label": "Top product inquiry funnel",
       "value": "—",
-      "note": "Pending product-level funnel feed"
+      "note": "Not measured here. Product views are on the traffic funnel page."
     }
   },
   "shortcutsTitle": "Mobile Quick Links",

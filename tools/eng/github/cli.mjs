@@ -22,6 +22,7 @@ import { buildTaskPrompt } from '../conductor/prompt.mjs'
 import { implementerOfReview } from '../conductor/routing.mjs'
 import { redact, reviewedTaskOf, scrubModelText } from '../conductor/safety.mjs'
 import { DIRECTIVE_REL_PATH, evaluatePolicyPriorityGate, isUiOnlyPrChange } from '../lib/directive.mjs'
+import { filesStillLocked } from './approved-lock-replacements.mjs'
 import {
   DEPLOY_WORKFLOW_FILE,
   evaluateAutomerge,
@@ -566,7 +567,22 @@ async function policy() {
     // 3.17：标签放行也不能改锁定的测试与已有的锁定清单
     const manualAuthorized = typeof manualBy === 'string' && owners.includes(manualBy)
     problems.push(...reconcilePolicyProblems({ files, manualAuthorized }))
-    if (manualAuthorized) problems.push(...lockedChangeProblems({ files, lockedPaths: locks.lockedPaths, lockManifests: locks.manifests }))
+    if (manualAuthorized) {
+      // Owner exception for PR 2101: exact pinned content only (approved-lock-replacements.mjs)
+      const lockFiles = filesStillLocked({
+        files,
+        prNumber: pr.number,
+        sameRepo,
+        blobAt: (side, p) => {
+          try {
+            return gitRaw(['rev-parse', '--verify', '--quiet', `${side === 'base' ? 'HEAD' : mergedTree}:${p}`]).trim()
+          } catch {
+            return null
+          }
+        },
+      })
+      problems.push(...lockedChangeProblems({ files: lockFiles, lockedPaths: locks.lockedPaths, lockManifests: locks.manifests }))
+    }
     // ENG-25 档位 A 硬门禁：从基线 HEAD 读取作战令（不采信 PR 分支改动），在 P0 白名单清零前硬拦截 agy1 / swarm 的 P2/P3 PR（纯 UI PR 豁免）
     let directive = null
     try {

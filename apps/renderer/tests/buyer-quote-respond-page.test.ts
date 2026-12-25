@@ -1,0 +1,182 @@
+// @vitest-environment happy-dom
+// @vitest-environment-options {"settings":{"disableJavaScriptFileLoading":true,"disableCSSFileLoading":true,"enableJavaScriptEvaluation":false,"handleDisabledFileLoadingAsSuccess":true}}
+/// <reference lib="dom" />
+// SITE-BUYER-QUOTE-RESPOND-REAL (E1-06, E1-09): the published quote page records the view and lets the buyer accept.
+// Independent acceptance test: runs the page's own compiled script against the compiled HTML, with a scripted server.
+// Page contract: form[data-quote-accept-form] with input[name="acceptedByName"] and a submit button;
+// [data-quote-accept-error] (role="alert") for refusals; [data-quote-accepted] for the accepted state.
+
+import { runInNewContext } from 'node:vm'
+import { describe, expect, it } from 'vitest'
+import { buildDemoCompileInput } from '../src/demo-site.ts'
+import { createStaticSiteRenderer } from '../src/index.ts'
+
+const TOKEN = 'respond-page-token-0123456789abcdef'
+const API = `/_api/quote/${TOKEN}`
+
+const demo = buildDemoCompileInput()
+const release = createStaticSiteRenderer().compileStaticSiteRelease({
+  ...demo,
+  buyerPages: { ...demo.buyerPages, quoteCheckoutEntry: { enabled: true } },
+})
+
+interface Call {
+  readonly method: string
+  readonly url: string
+  readonly body: unknown
+}
+interface Reply {
+  readonly status: number
+  readonly body: unknown
+}
+
+const quote = (status: string) => ({
+  quoteNumber: 'QT-2026-0007',
+  revision: 3,
+  status,
+  currency: 'USD',
+  totalMinor: '760000',
+  sellerLegalName: 'Respond Export Ltd.',
+  validUntilIso: '2099-01-31T00:00:00.000Z',
+  acceptedAtIso: status === 'ACCEPTED' ? '2026-12-20T08:00:00.000Z' : null,
+  lines: [],
+  paymentRequests: [],
+})
+const ACCEPT_OK: Reply = {
+  status: 200,
+  body: { status: 'ACCEPTED', quoteNumber: 'QT-2026-0007', revision: 3, acceptedAtIso: '2026-12-24T08:00:00.000Z', alreadyAccepted: false },
+}
+const settle = () => new Promise((resolve) => setTimeout(resolve, 20))
+
+async function openPage(options: { file?: string; read?: Reply; view?: Reply; accept?: Reply } = {}) {
+  const file = options.file ?? 'quote/index.html'
+  const html = release.files[file]?.content
+  if (typeof html !== 'string') throw new Error(`Missing compiled page ${file}`)
+  const doc = new DOMParser().parseFromString(html, 'text/html')
+  const calls: Call[] = []
+  const fetchStub = async (url: string, init: RequestInit = {}) => {
+    const method = (init.method ?? 'GET').toUpperCase()
+    calls.push({ method, url, body: typeof init.body === 'string' ? JSON.parse(init.body) : undefined })
+    const read = options.read ?? { status: 200, body: quote('SENT') }
+    const viewed = options.view ?? { status: 200, body: { status: 'VIEWED', firstViewedAtIso: '2026-12-24T08:00:00.000Z' } }
+    const reply = method === 'GET' ? read : url.endsWith('/view') ? viewed : (options.accept ?? ACCEPT_OK)
+    return new Response(JSON.stringify(reply.body), { status: reply.status, headers: { 'content-type': 'application/json' } })
+  }
+  const win = {
+    addEventListener: () => {},
+    location: { pathname: `/${file.replace(/\/index\.html$/, '')}`, search: `?token=${TOKEN}` },
+    fetch: fetchStub,
+    document: doc,
+    URLSearchParams,
+    FormData,
+    setTimeout,
+    clearTimeout,
+  }
+  for (const [, src] of html.matchAll(/<script[^>]*\ssrc="\/([^"]+)"/g)) {
+    const code = release.files[src ?? '']?.content
+    if (typeof code === 'string' && code.includes('data-live-quote-entry')) runInNewContext(code, { ...win, window: win }, { timeout: 1000 })
+  }
+  await settle()
+
+  const one = <T extends HTMLElement>(selector: string): T => {
+    const el = doc.querySelector<T>(selector)
+    if (!el) throw new Error(`Quote page has no ${selector}`)
+    return el
+  }
+  return {
+    doc,
+    one,
+    posts: (action: string) => calls.filter((c) => c.method === 'POST' && c.url === `${API}/${action}`),
+    allPosts: () => calls.filter((c) => c.method === 'POST'),
+    submit: (name: string) => {
+      one<HTMLInputElement>('form[data-quote-accept-form] input[name="acceptedByName"]').value = name
+      const event = new Event('submit', { bubbles: true, cancelable: true })
+      one('form[data-quote-accept-form]').dispatchEvent(event)
+      expect(event.defaultPrevented).toBe(true)
+    },
+  }
+}
+
+const shown = (el: HTMLElement) => el.closest('[hidden]') === null
+
+describe('buyer quote page: view and accept', () => {
+  it('reports the view with one POST after the quote is shown', async () => {
+    const page = await openPage()
+    expect(page.posts('view')).toHaveLength(1)
+    expect(page.allPosts()).toHaveLength(1)
+  })
+
+  it('still shows the quote and the accept form when reporting the view fails', async () => {
+    const page = await openPage({ view: { status: 500, body: { code: 'internal' } } })
+    expect(page.posts('view')).toHaveLength(1)
+    expect(shown(page.one('#bt-live-quote-content'))).toBe(true)
+    expect(shown(page.one('form[data-quote-accept-form]'))).toBe(true)
+  })
+
+  it('a quote that cannot be read sends no POST and offers no accept form', async () => {
+    const page = await openPage({ read: { status: 404, body: { code: 'not_found', message: 'Quote not found' } } })
+    expect(page.allPosts()).toEqual([])
+    expect(shown(page.one('#bt-live-quote-unavailable'))).toBe(true)
+    expect(shown(page.one('form[data-quote-accept-form]'))).toBe(false)
+  })
+
+  it('sends the name and the version on screen, then shows accepted and leads to checkout', async () => {
+    const page = await openPage()
+    const input = page.one<HTMLInputElement>('form[data-quote-accept-form] input[name="acceptedByName"]')
+    expect(page.doc.querySelector(`label[for="${input.id}"]`)?.textContent?.trim()).toBeTruthy()
+    expect(shown(page.one('[data-quote-accepted]'))).toBe(false)
+
+    page.submit('Clara Hoffmann')
+    page.submit('Clara Hoffmann')
+    await settle()
+    expect(page.posts('accept').map((c) => c.body)).toEqual([{ acceptedByName: 'Clara Hoffmann', revision: 3 }])
+    expect(shown(page.one('form[data-quote-accept-form]'))).toBe(false)
+    expect(shown(page.one('[data-quote-accepted]'))).toBe(true)
+    const checkout = page.one('#bt-live-go-checkout')
+    expect(shown(checkout)).toBe(true)
+    expect(checkout.getAttribute('href')).toBe(`/quote/checkout?token=${TOKEN}`)
+  })
+
+  it('does not send an empty name', async () => {
+    const page = await openPage()
+    page.submit('   ')
+    await settle()
+    expect(page.posts('accept')).toEqual([])
+    expect(shown(page.one('[data-quote-accepted]'))).toBe(false)
+  })
+
+  it('an already accepted quote opens as accepted, without the form', async () => {
+    const page = await openPage({ read: { status: 200, body: quote('ACCEPTED') } })
+    expect(shown(page.one('form[data-quote-accept-form]'))).toBe(false)
+    expect(shown(page.one('[data-quote-accepted]'))).toBe(true)
+  })
+
+  it.each([
+    ['expired or withdrawn', 404, 'not_found'],
+    ['replaced by a newer version', 409, 'conflict'],
+  ])('%s while the page was open: readable message, not accepted, name kept', async (_label, status, code) => {
+    const page = await openPage({ accept: { status, body: { code, message: `raw server text ${code}` } } })
+    page.submit('Clara Hoffmann')
+    await settle()
+    const alert = page.one('[data-quote-accept-error]')
+    expect(alert.getAttribute('role')).toBe('alert')
+    expect(shown(alert)).toBe(true)
+    expect(alert.textContent?.trim()).toBeTruthy()
+    expect(alert.textContent).not.toContain('raw server text')
+    expect(shown(page.one('[data-quote-accepted]'))).toBe(false)
+    expect(page.one<HTMLInputElement>('input[name="acceptedByName"]').value).toBe('Clara Hoffmann')
+  })
+
+  it('uses the page language for the form, the accepted state and refusals', async () => {
+    const refused = { accept: { status: 404, body: { code: 'not_found' } } }
+    const en = await openPage(refused)
+    const zh = await openPage({ ...refused, file: 'zh-CN/quote/index.html' })
+    for (const page of [en, zh]) page.submit('Clara Hoffmann')
+    await settle()
+    for (const selector of ['form[data-quote-accept-form] button[type="submit"]', '[data-quote-accepted]', '[data-quote-accept-error]']) {
+      expect(en.one(selector).textContent, selector).toMatch(/[A-Za-z]{3}/)
+      expect(en.one(selector).textContent, selector).not.toMatch(/\p{Script=Han}/u)
+      expect(zh.one(selector).textContent, selector).toMatch(/\p{Script=Han}/u)
+    }
+  })
+})

@@ -124,6 +124,7 @@ export interface RefundablePaymentInput {
   readonly currency: string
   readonly capturedMinor: bigint | number | string
   readonly alreadyRefundedMinor?: bigint | number | string
+  readonly pendingRefundMinor?: bigint | number | string
   readonly status?: RefundOrderStatus
   readonly activeRefundRef?: string | null
   readonly updatedAt?: string
@@ -136,6 +137,8 @@ export interface NormalizedRefundablePayment {
   readonly currency: string
   readonly capturedMinor: bigint
   readonly alreadyRefundedMinor: bigint
+  /** Requested but not yet confirmed by the provider; not refundable again, and not refunded either. */
+  readonly pendingRefundMinor: bigint
   readonly refundableBalanceMinor: bigint
   readonly status: RefundOrderStatus
   readonly activeRefundRef: string | null
@@ -579,11 +582,7 @@ export function normalizeBankSlipMatch(input: BankSlipMatchInput): NormalizedBan
   const ledgerCurrency = hasLedger ? normalizeCurrencyCode(input.ledgerCurrency) : null
   const ledgerAmountMinor =
     hasLedger && input.ledgerAmountMinor !== null && input.ledgerAmountMinor !== undefined ? toMinorUnitsBigInt(input.ledgerAmountMinor) : null
-  const ledgerTxnShortRef = input.ledgerTxnId?.trim()
-    ? toShortFinanceRef(input.ledgerTxnId.trim(), 'TXN')
-    : hasLedger
-      ? toShortFinanceRef(`${input.id}:txn`, 'TXN')
-      : null
+  const ledgerTxnShortRef = input.ledgerTxnId?.trim() ? toShortFinanceRef(input.ledgerTxnId.trim(), 'TXN') : null
 
   const channelMode: 'BANK_TRANSFER' | 'CHANNEL_ESCROW' = input.channelMode === 'CHANNEL_ESCROW' ? 'CHANNEL_ESCROW' : 'BANK_TRANSFER'
   const status: 'PENDING_MATCH' | 'RECONCILED' = input.status === 'RECONCILED' ? 'RECONCILED' : 'PENDING_MATCH'
@@ -737,7 +736,9 @@ export function normalizeRefundablePayment(input: RefundablePaymentInput): Norma
   const currency = normalizeCurrencyCode(input.currency)
   const capturedMinor = toMinorUnitsBigInt(input.capturedMinor)
   const alreadyRefundedMinor = input.alreadyRefundedMinor !== undefined ? toMinorUnitsBigInt(input.alreadyRefundedMinor) : 0n
-  const refundableBalanceMinor = capturedMinor > alreadyRefundedMinor ? capturedMinor - alreadyRefundedMinor : 0n
+  const pendingRefundMinor = input.pendingRefundMinor !== undefined ? toMinorUnitsBigInt(input.pendingRefundMinor) : 0n
+  const committedMinor = alreadyRefundedMinor + pendingRefundMinor
+  const refundableBalanceMinor = capturedMinor > committedMinor ? capturedMinor - committedMinor : 0n
   const status: RefundOrderStatus = input.status === 'awaiting_issuer_receipt' ? 'awaiting_issuer_receipt' : 'refundable'
   const activeRefundRef = input.activeRefundRef?.trim() ? toShortFinanceRef(input.activeRefundRef.trim(), 'RFD') : null
   const updatedAt = input.updatedAt?.trim() && !containsRawUuid(input.updatedAt) ? input.updatedAt.trim() : '2026-12-16T08:00:00Z'
@@ -749,6 +750,7 @@ export function normalizeRefundablePayment(input: RefundablePaymentInput): Norma
     currency,
     capturedMinor,
     alreadyRefundedMinor,
+    pendingRefundMinor,
     refundableBalanceMinor,
     status,
     activeRefundRef,
@@ -885,6 +887,8 @@ export function applyRefundSubmissionAwaitingReceipt(
 
   const updatedPayment: NormalizedRefundablePayment = {
     ...payment,
+    pendingRefundMinor: payment.pendingRefundMinor + params.refundMinor,
+    refundableBalanceMinor: remainingAfterRefundMinor,
     status: 'awaiting_issuer_receipt',
     activeRefundRef: refundRef,
     updatedAt: cleanAt,

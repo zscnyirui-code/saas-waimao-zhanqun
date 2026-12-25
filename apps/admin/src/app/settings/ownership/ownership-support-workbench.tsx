@@ -13,11 +13,14 @@ import {
   computeRemainingMs,
   expireSupportGrantIfNeeded,
   formatCountdown,
+  formatUtcTimestamp,
   normalizeMembersCandidatesPayload,
   normalizeOwnershipStatePayload,
   normalizeSupportGrantsPayload,
   type OwnershipSupportSnapshot,
+  redactRawUuid,
   SUPPORT_ACCESS_SCOPE,
+  type SupportAccessDesk,
   type TransferCandidateMember,
 } from './ownership-support-model'
 import { OwnershipTransferPanel } from './ownership-transfer-panel'
@@ -39,6 +42,7 @@ export function OwnershipSupportWorkbench({ locale, initialSnapshot, autoFetch =
     expireSupportGrantIfNeeded(initialSnapshot ?? buildDefaultOwnershipSupportSnapshot(), Date.now()),
   )
 
+  const [incoming, setIncoming] = useState<{ transferId: string; status: string; ownerName: string; until: string } | null>(null)
   const [ownershipLoading, setOwnershipLoading] = useState(false)
   const [ownershipLoadError, setOwnershipLoadError] = useState(false)
   const [ownershipReceipt, setOwnershipReceipt] = useState<string | null>(null)
@@ -50,6 +54,9 @@ export function OwnershipSupportWorkbench({ locale, initialSnapshot, autoFetch =
   const [supportActionError, setSupportActionError] = useState<string | null>(null)
   const [supportActionPending, setSupportActionPending] = useState<string | null>(null)
   const [revokingTopBanner, setRevokingTopBanner] = useState(false)
+  // undefined：还没读到服务端的申请列表
+  const [desk, setDesk] = useState<SupportAccessDesk | undefined>(undefined)
+  const [supportForbidden, setSupportForbidden] = useState(false)
 
   const ownershipReqSeqRef = useRef(0)
   const membersReqSeqRef = useRef(0)
@@ -136,13 +143,18 @@ export function OwnershipSupportWorkbench({ locale, initialSnapshot, autoFetch =
         return
       }
 
-      const parsed = normalizeOwnershipStatePayload(await res.json(), new Date().toISOString())
+      const body = await res.json()
+      const parsed = normalizeOwnershipStatePayload(body, new Date().toISOString())
       if (seq !== ownershipReqSeqRef.current) return
       if (!parsed.ok) {
         setOwnershipLoadError(true)
         return
       }
 
+      const offer = (body as { incoming?: { id: string; status: string; ownerName: string; coolingOffUntil: string | null } | null }).incoming
+      setIncoming(
+        offer ? { transferId: offer.id, status: offer.status, ownerName: redactRawUuid(offer.ownerName, 'MBR'), until: offer.coolingOffUntil ?? '' } : null,
+      )
       setNowMs(Date.now())
       setSnapshot((prev) => ({
         ...prev,
@@ -173,6 +185,12 @@ export function OwnershipSupportWorkbench({ locale, initialSnapshot, autoFetch =
       const res = await runtimeFetch('/api/support-grants', { method: 'GET', cache: 'no-store' })
       if (seq !== supportReqSeqRef.current) return
 
+      if (res.status === 403) {
+        setSupportForbidden(true)
+        setSnapshot((prev) => ({ ...prev, supportBackendConnected: true }))
+        return
+      }
+
       if (res.status === 404 || res.status === 501) {
         setSnapshot((prev) => ({
           ...prev,
@@ -188,13 +206,16 @@ export function OwnershipSupportWorkbench({ locale, initialSnapshot, autoFetch =
       }
 
       const currentNow = Date.now()
-      const parsed = normalizeSupportGrantsPayload(await res.json(), currentNow)
+      const body = await res.json()
+      const parsed = normalizeSupportGrantsPayload(body, currentNow)
       if (seq !== supportReqSeqRef.current) return
       if (!parsed.ok) {
         setSupportLoadError(true)
         return
       }
 
+      const incomingDesk = body as Partial<SupportAccessDesk>
+      setDesk(incomingDesk.request === undefined ? undefined : { request: incomingDesk.request, history: incomingDesk.history ?? [] })
       setNowMs(currentNow)
       setSnapshot((prev) => ({
         ...prev,
@@ -318,6 +339,18 @@ export function OwnershipSupportWorkbench({ locale, initialSnapshot, autoFetch =
     [copy.ownership.actionPendingNotice, copy.ownership.cancelledReceipt, copy.ownership.errorActionFailed, pushToast],
   )
 
+  const answerIncoming = async (method: 'PUT' | 'DELETE', transferId: string) => {
+    setOwnershipActionError(null)
+    const res = await fetch('/api/ownership-transfers', {
+      method,
+      headers: { 'Content-Type': 'application/json', Origin: window.location.origin },
+      body: JSON.stringify({ transferId }),
+      cache: 'no-store',
+    }).catch(() => null)
+    if (!res?.ok) setOwnershipActionError(copy.ownership.errorActionFailed)
+    await loadOwnershipState()
+  }
+
   const handleGrantSupportAccess = useCallback(
     async (input: { durationMinutes: number; accessMode: 'READ_ONLY'; ticketRef: string | null }) => {
       setSupportActionError(null)
@@ -329,6 +362,7 @@ export function OwnershipSupportWorkbench({ locale, initialSnapshot, autoFetch =
           headers:
             typeof window !== 'undefined' ? { 'Content-Type': 'application/json', Origin: window.location.origin } : { 'Content-Type': 'application/json' },
           body: JSON.stringify({
+            ...(desk?.request ? { grantId: desk.request.id } : {}),
             durationMinutes: input.durationMinutes,
             accessMode: SUPPORT_ACCESS_SCOPE,
             consentVia: 'ADMIN_CONSOLE',
@@ -364,11 +398,12 @@ export function OwnershipSupportWorkbench({ locale, initialSnapshot, autoFetch =
           endedGrant: parsed.endedGrant,
         }))
         pushToast({ tone: 'info', message: copy.support.grantedToast })
+        if (desk) void loadSupportGrants()
       } catch {
         setSupportActionError(copy.support.errorActionFailed)
       }
     },
-    [copy.support.actionPendingNotice, copy.support.errorActionFailed, copy.support.grantedToast, pushToast],
+    [copy.support.actionPendingNotice, copy.support.errorActionFailed, copy.support.grantedToast, desk, loadSupportGrants, pushToast],
   )
 
   const handleRevokeSupportGrant = useCallback(
@@ -408,11 +443,12 @@ export function OwnershipSupportWorkbench({ locale, initialSnapshot, autoFetch =
           },
         }))
         pushToast({ tone: 'success', message: copy.support.revokedToast })
+        if (desk) void loadSupportGrants()
       } catch {
         setSupportActionError(copy.support.errorActionFailed)
       }
     },
-    [copy.support.actionPendingNotice, copy.support.errorActionFailed, copy.support.revokedToast, pushToast],
+    [copy.support.actionPendingNotice, copy.support.errorActionFailed, copy.support.revokedToast, desk, loadSupportGrants, pushToast],
   )
 
   const handleTopBannerRevoke = async () => {
@@ -423,6 +459,18 @@ export function OwnershipSupportWorkbench({ locale, initialSnapshot, autoFetch =
     } finally {
       setRevokingTopBanner(false)
     }
+  }
+
+  const handleRefuseRequest = async (grantId: string) => {
+    setSupportActionError(null)
+    const res = await fetch('/api/support-grants', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json', Origin: window.location.origin },
+      body: JSON.stringify({ grantId }),
+      cache: 'no-store',
+    }).catch(() => null)
+    if (!res?.ok) setSupportActionError(copy.support.errorActionFailed)
+    await loadSupportGrants()
   }
 
   const handlePrepareNewSupportGrant = useCallback(() => {
@@ -489,6 +537,36 @@ export function OwnershipSupportWorkbench({ locale, initialSnapshot, autoFetch =
         </div>
       ) : null}
 
+      {incoming ? (
+        <section
+          data-slot="ownership-incoming"
+          className="space-y-3 rounded-[var(--radius-card)] border border-warn/30 bg-surface p-4 shadow-[var(--shadow-card)]"
+        >
+          <h2 className="type-h3 text-ink">{copy.ownership.incomingTitle}</h2>
+          <p className="text-sm text-ink-muted [overflow-wrap:anywhere]">
+            {(incoming.status === 'PENDING' ? copy.ownership.incomingPending : copy.ownership.incomingCooling)
+              .replace('{owner}', incoming.ownerName)
+              .replace('{until}', formatUtcTimestamp(incoming.until, locale, incoming.until))}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {incoming.status === 'PENDING' ? (
+              <Button type="button" data-action="accept-ownership" onClick={() => void answerIncoming('PUT', incoming.transferId)} className="min-h-11">
+                {copy.ownership.acceptButton}
+              </Button>
+            ) : null}
+            <Button
+              type="button"
+              variant="outline"
+              data-action="decline-ownership"
+              onClick={() => void answerIncoming('DELETE', incoming.transferId)}
+              className="min-h-11"
+            >
+              {copy.ownership.declineButton}
+            </Button>
+          </div>
+        </section>
+      ) : null}
+
       <OwnershipTransferPanel
         locale={locale}
         copy={copy}
@@ -525,6 +603,9 @@ export function OwnershipSupportWorkbench({ locale, initialSnapshot, autoFetch =
         onGrantAccess={handleGrantSupportAccess}
         onRevokeAccess={handleRevokeSupportGrant}
         onPrepareNewGrant={handlePrepareNewSupportGrant}
+        desk={desk}
+        forbidden={supportForbidden}
+        onRefuseRequest={handleRefuseRequest}
       />
     </div>
   )

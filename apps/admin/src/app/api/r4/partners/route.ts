@@ -174,6 +174,10 @@ export async function POST(request: Request): Promise<Response> {
 
   if (errorResp) {
     const err: { readonly status: number; readonly body: { readonly code: string } } = errorResp
+    // A browser form post has to land back on the page with a readable message, not on a JSON document
+    if (request.headers.get('accept')?.includes('text/html')) {
+      return NextResponse.redirect(new URL(`${safeReturn}?error=${err.body.code}`, url.origin), 303)
+    }
     return NextResponse.json(err.body, { status: err.status })
   }
 

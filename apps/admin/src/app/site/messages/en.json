@@ -2,8 +2,20 @@
   "overview": {
     "title": "Website Overview",
     "subtitle": "Manage storefront pages, theme presets, custom domains, SEO metadata, and pre-publish checks. Public specs cite confirmed facts only.",
-    "statusBadge": "T0 Preview Tier",
-    "statusNote": "Platform subdomains stay noindex for internal preview. Complete business verification (T1) to connect your custom domain and publish live.",
+    "status": {
+      "live": "Published",
+      "draft": "Draft, not published yet",
+      "address": "Site address",
+      "futureAddress": "Address after publishing",
+      "noAddress": "Not available in this environment",
+      "customDomain": "Connected domain",
+      "lastPublish": "Last publish",
+      "never": "Never published",
+      "drafts": "Draft",
+      "pages": "Draft pages: {count}",
+      "changed": "Pages edited since the last publish: {count}",
+      "visit": "Open live site"
+    },
     "primaryHeading": "Core Site Tools",
     "sectionsHeading": "Site Management Sections",
     "cards": {
@@ -54,6 +66,7 @@
     "subtitle": "These six examples are for reference only. This list does not show your actual pages, languages or publication status. Open the editor to choose a page.",
     "openEditor": "Open Visual Editor",
     "openSeo": "Open SEO Workbench",
+    "openLive": "See your actual pages",
     "openFacts": "Review Fact Ledger",
     "tableCaption": "Examples of storefront page names and paths",
     "cols": { "page": "Page name", "route": "Example path" },
@@ -76,6 +89,31 @@
       "static": "Static HTML delivery with responsive typography built cleanly for both 1440px desktop and 390px mobile.",
       "facts": "Specs, compliance badges, and factory figures bind to confirmed ledger facts; expired certificates hide active badges automatically.",
       "tokens": "Design tokens manage brand colors, type scale, and surfaces so switching themes preserves every content block."
+    },
+    "style": {
+      "title": "Your site style",
+      "baseTheme": "Base theme",
+      "hint": "Changes are saved as a draft and go live the next time you publish.",
+      "noSite": "Set up your site first; its colours, fonts and logo can be changed here afterwards.",
+      "primary": "Brand colour",
+      "accent": "Accent colour",
+      "headingFont": "Heading font",
+      "bodyFont": "Body font",
+      "logo": "Logo (PNG, JPEG or WebP, at most 1 MB)",
+      "currentLogo": "Current logo",
+      "removeLogo": "Remove logo",
+      "save": "Save style",
+      "saved": "Saved.",
+      "publish": "Publish to the public site",
+      "readOnly": "Your role can view these settings but not change them.",
+      "errors": {
+        "forbidden": "Your role cannot change the site style.",
+        "conflict": "The site settings changed in another window. Check the values below and save again.",
+        "invalid_logo": "The logo must be a PNG, JPEG or WebP image of at most 1 MB.",
+        "storage_unavailable": "Site file storage is not configured on this server.",
+        "validation_failed": "These colours are not readable enough (below 4.5:1).",
+        "failed": "Could not save. Nothing was changed."
+      }
     },
     "presets": {
       "architectural": {
