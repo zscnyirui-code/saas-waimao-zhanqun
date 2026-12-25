@@ -480,6 +480,7 @@ interface TenantRow {
 }
 
 interface CompanyProfileRow {
+  readonly shortNames: Partial<Record<string, string>> | null
   readonly contacts: Partial<Record<'phone' | 'email' | 'address', { readonly value: string; readonly public: boolean }>> | null
   readonly fieldVisibility: Partial<Record<'companyName' | 'numericFacts' | 'brandIdentity', 'public' | 'private'>> | null
 }
@@ -1320,6 +1321,15 @@ function stripTags(raw: string): string {
   return text.trim()
 }
 
+/** A name typed or pasted by a person, without what the site schema refuses: angle brackets, control and direction marks. */
+function cleanName(raw: string | null | undefined): string {
+  return (raw ?? '')
+    .replace(/[\p{Cc}\u202A-\u202E\u2066-\u2069]+/gu, ' ')
+    .replace(/[<>]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
 function sanitizeSlugSegment(rawSlug: string, fallbackId: string): string {
   const cleaned = rawSlug
     .trim()
@@ -1571,7 +1581,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       [session.tenantId],
     )
     const profileRes = await tx.query<CompanyProfileRow>(
-      `SELECT contacts, field_visibility AS "fieldVisibility" FROM company_profile WHERE tenant_id = $1::uuid`,
+      `SELECT contacts, field_visibility AS "fieldVisibility", short_names AS "shortNames" FROM company_profile WHERE tenant_id = $1::uuid`,
       [session.tenantId],
     )
     const siteRes = await tx.query<SiteRow>(`SELECT default_locale, locales, settings FROM site WHERE id = $1::uuid AND tenant_id = $2::uuid`, [
@@ -2425,8 +2435,12 @@ export async function assembleMerchantSiteSpecFromDb(params: {
   const hidden = snapshot.profile?.fieldVisibility ?? {}
   const contacts = snapshot.profile?.contacts ?? {}
   const shownName = hidden.companyName !== 'private'
-  const brandEn = sanitizePlainText((shownName && snapshot.tenant?.legal_name) || 'Official Storefront', 60)
-  const brandZh = sanitizePlainText((shownName && (snapshot.tenant?.display_name_zh || snapshot.tenant?.legal_name)) || '官方站点', 60)
+  // The display name saved on /content/brand comes first; a Chinese-only one is not used on non-Chinese pages
+  const names = Object.fromEntries(Object.entries(snapshot.profile?.shortNames ?? {}).map(([k, v]) => [k, cleanName(v)]))
+  const legalName = cleanName(snapshot.tenant?.legal_name)
+  const latinName = [names.en, names['zh-CN'], names.vi].find((n) => n && (/[A-Za-z]/.test(n) || !/\p{Script=Han}/u.test(n)))
+  const brandEn = sanitizePlainText((shownName && (latinName || legalName)) || 'Official Storefront', 60)
+  const brandZh = sanitizePlainText((shownName && (names['zh-CN'] || names.en || cleanName(snapshot.tenant?.display_name_zh) || legalName)) || '官方站点', 60)
   // 只放商户确认公开的邮箱；没有就不放，绝不编一个地址
   const contactEmail = contacts.email?.public ? contacts.email.value : undefined
 
