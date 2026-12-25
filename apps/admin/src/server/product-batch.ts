@@ -1,4 +1,4 @@
-import { AppError } from '@platform/core'
+import { AppError, factValueSchema } from '@platform/core'
 import type { Db } from '@platform/db'
 import { z } from 'zod'
 import type { AdminSession } from './session'
@@ -21,6 +21,10 @@ export const batchPublishSchema = z.strictObject({
         status: z.literal('ACTIVE'),
         score: z.number(),
         copyPreview: z.strictObject({ en: title, 'zh-CN': title.nullable(), 'zh-TW': title.nullable() }),
+        facts: z
+          .array(z.strictObject({ attributeKey: z.string().regex(/^[a-z][a-z0-9_]{1,63}$/), value: factValueSchema }))
+          .max(30)
+          .optional(),
       }),
     )
     .min(1)
@@ -32,6 +36,10 @@ export function publishProductBatch(db: Db, session: AdminSession, input: z.infe
   return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
     const perm = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'product.manage', 'write') AS allowed`)
     if (!perm.rows[0]?.allowed) throw new AppError('forbidden', 'insufficient permission to publish products')
+    if (input.items.some((item) => item.facts?.length)) {
+      const ledger = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'fact.manage', 'write') AS allowed`)
+      if (!ledger.rows[0]?.allowed) throw new AppError('forbidden', 'insufficient permission to write the fact ledger')
+    }
     for (const item of input.items) {
       const inserted = await tx.query<{ id: string }>(
         `INSERT INTO product (tenant_id, sku, model_no, name_zh, slug, status)
@@ -46,6 +54,14 @@ export function publishProductBatch(db: Db, session: AdminSession, input: z.infe
           `INSERT INTO product_copy (tenant_id, product_id, locale, title, author_type, edited_by)
            VALUES (app_tenant_id(), $1::uuid, $2, $3, 'USER', app_user_id())`,
           [id, locale, text],
+        )
+      }
+      // 与单品建档一样：规格只进事实账本的草稿，人确认后才对外展示
+      for (const { attributeKey, value } of item.facts ?? []) {
+        await tx.query(
+          `INSERT INTO fact (tenant_id, subject_type, subject_id, attribute_key, value, unit, origin, status)
+           VALUES (app_tenant_id(), 'PRODUCT', $1::uuid, $2, $3::jsonb, $4, 'OWNER_INPUT', 'DRAFT')`,
+          [id, attributeKey, JSON.stringify(value), 'unit' in value ? (value.unit ?? null) : null],
         )
       }
       await tx.query(

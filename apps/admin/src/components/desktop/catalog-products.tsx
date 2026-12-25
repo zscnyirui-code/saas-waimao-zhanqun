@@ -581,21 +581,12 @@ export function ProductsCatalogWorkbench({
         latestRow = created.product
       }
 
-      // 文案只能在草稿状态保存：内容有变化时先转草稿，保存后无论成败都由下面的 PATCH 恢复目标上架状态
+      // 内容有变化才写文案；服务端在一个事务里写入，上架状态不动
       const baseline = editingId ? (activeEditingProduct?.enCopy ?? null) : null
       const title = formCopyTitleEn.trim()
       const description = formCopyDescEn.trim() || null
       let copyFailed = false
       if (title && targetId && (title !== baseline?.title || description !== baseline.description)) {
-        if (editingId && activeEditingProduct?.status !== 'DRAFT') {
-          await fetch(`/api/merchant/products/${targetId}/basic`, {
-            method: 'PATCH',
-            mode: 'same-origin',
-            cache: 'no-store',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ status: 'DRAFT' }),
-          })
-        }
         const next: EnCopySnapshot = {
           locale: 'en',
           title,
@@ -608,7 +599,7 @@ export function ProductsCatalogWorkbench({
           mode: 'same-origin',
           cache: 'no-store',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ expected: baseline, next }),
+          body: JSON.stringify({ expected: baseline, next, keepListed: true }),
         })
         copyFailed = !copyRes.ok
       }
