@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { isAppError } from '@platform/core'
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
@@ -7,10 +8,14 @@ import { parseDesktopViewState } from '@/components/desktop/sales-view-state'
 import { MobileInquiriesLive } from '@/components/mobile/mobile-inquiries-live'
 import { parseMobileViewState } from '@/components/mobile/view-state'
 import { Button } from '@/components/ui/button'
+import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
+import { getDb } from '@/server/db'
+import { type FollowUpSnapshot, syncFollowUps } from '@/server/inquiry-follow-ups'
 import { requireSession } from '@/server/session'
 import { readAssignedAction } from './assigned-action'
 import en from './escalation/en.json'
 import zhCN from './escalation/zh-CN.json'
+import { FollowUpPanel } from './follow-up-panel'
 import { readMessageAction } from './message-action'
 import { ReplyTemplates } from './reply-templates'
 
@@ -18,13 +23,23 @@ export const dynamic = 'force-dynamic'
 
 /** 询盘页面：移动端由 MobileInquiriesLive（升级自 MobileCollectionView M02 三态壳）接通真实列表与 M03 详情，桌面端呈现 D02/D33 三栏收件箱工作台（Figma 2:2 · 6:113 / 46:4288） */
 export default async function InquiriesPage({ searchParams }: { searchParams: Promise<{ state?: string | string[] }> }) {
-  await requireSession()
+  const session = await requireSession()
   const [locale, t, params] = await Promise.all([getLocale(), getTranslations(), searchParams])
   const title = t('nav.inquiries')
+  // undefined: nothing to show (no database, or a role that cannot reply)
+  let followUps: FollowUpSnapshot | null | undefined
+  if (hasConfiguredDatabaseUrl() && isValidUuid(session.tenantId) && isValidUuid(session.userId)) {
+    try {
+      followUps = await syncFollowUps(await getDb(), session)
+    } catch (error) {
+      followUps = isAppError(error) && error.code === 'forbidden' ? undefined : null
+    }
+  }
   const escalationLabel = (locale === 'en' ? en : zhCN).title
 
   return (
     <AppShell current="/inquiries" title={title}>
+      {followUps === undefined ? null : <FollowUpPanel locale={locale} data={followUps} />}
       <div className="md:hidden">
         <MobileInquiriesLive locale={locale} initialState={parseMobileViewState(params.state)} />
         <div className="mx-auto mt-4 max-w-2xl">

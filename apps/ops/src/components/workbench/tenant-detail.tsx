@@ -1,6 +1,7 @@
 'use client'
 
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
+import { containsRawUuid, toShortEntityRef } from '@/app/tenant-directory/tenant-directory-model'
 import { JitAccessPanel } from '../jit-access/jit-access-panel'
 import en from '../messages/en.json'
 import zhCN from '../messages/zh-CN.json'
@@ -291,26 +292,33 @@ export function TenantDetailWorkbench({
   }
 
   // Only freezes wait for approval here; a takedown has already run when it is recorded
+  const safeGateTenantId = containsRawUuid(tenantId) ? toShortEntityRef(tenantId.toLowerCase(), 'TNT') : tenantId
   const liveGateRecords =
     isLive && detail
       ? detail.pendingActions
           .filter((item) => item.actionType === 'TENANT_FREEZE' || item.actionType === 'SITE_FREEZE')
-          .map((item) => fromOpsStaffActionRecord(item, tenantId))
+          .map((item) => fromOpsStaffActionRecord(item, safeGateTenantId))
       : undefined
 
   const currentStaffId = liveDetail?.staff?.staffId ?? 'staff-local-operator'
   const currentStaffDisplayName = liveDetail?.staff?.displayName ?? liveDetail?.staff?.email ?? undefined
 
+  const safeTenantDisplayId = containsRawUuid(tenantId) ? toShortEntityRef(tenantId.toLowerCase(), 'TNT') : tenantId
+  const maskActorRef = (raw: string | null | undefined, fallback: string) => {
+    const val = raw?.trim() || fallback
+    return containsRawUuid(val) ? toShortEntityRef(val.toLowerCase(), 'STF') : val
+  }
+
   const activityRows =
     isLive && detail
       ? detail.recentAuditLogs.map((log) => ({
-          id: log.id,
-          cells: [formatKualaLumpurDateTime(log.createdAt), log.action, log.staffId ?? log.actorId ?? log.actorType, log.accessReason ?? 'OK'],
+          id: containsRawUuid(log.id) ? toShortEntityRef(log.id.toLowerCase(), 'AUD') : log.id,
+          cells: [formatKualaLumpurDateTime(log.createdAt), log.action, maskActorRef(log.staffId ?? log.actorId, log.actorType), log.accessReason ?? 'OK'],
         }))
       : undefined
 
   return (
-    <div data-ops-tenant-detail={tenantId} className="min-w-0 space-y-6">
+    <div data-ops-tenant-detail={safeTenantDisplayId} className="min-w-0 space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <nav aria-label={td.backToTenants} className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
           <a
@@ -321,7 +329,7 @@ export function TenantDetailWorkbench({
           </a>
           <span aria-hidden="true">/</span>
           <span className="[overflow-wrap:anywhere] font-medium text-ink">
-            {td.tenantIdLabel}: {tenantId}
+            {td.tenantIdLabel}: {safeTenantDisplayId}
           </span>
         </nav>
         <StatusBadge tone={isLive ? 'ok' : 'pending'}>{isLive ? liveBadge : wb.common.pendingBadge}</StatusBadge>
@@ -531,7 +539,7 @@ export function TenantDetailWorkbench({
 
         <ReviewGate
           locale={locale}
-          tenantId={tenantId}
+          tenantId={safeGateTenantId}
           currentStaffId={currentStaffId}
           currentStaffDisplayName={currentStaffDisplayName}
           externalRecords={liveGateRecords}

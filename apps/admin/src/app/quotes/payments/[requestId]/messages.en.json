@@ -254,5 +254,36 @@
       "receiptShortRef": "Receipt Reference",
       "processedAt": "Processed At"
     }
+  },
+  "bankReturn": {
+    "title": "Money you returned by bank transfer",
+    "notice": "The platform does not move money and no payment provider takes part. Send the money back from your own bank first, then record it here. This is your own record.",
+    "received": "Received",
+    "returned": "Recorded as returned",
+    "remaining": "Not returned",
+    "empty": "No return has been recorded for this payment.",
+    "referenceLabel": "Bank reference",
+    "referenceHint": "The reference of the transfer you sent (letters, digits, - _ /).",
+    "formTitle": "Record money you have sent back",
+    "amount": "Amount",
+    "returnedOn": "Date sent",
+    "reason": "Reason",
+    "code": "Two-factor code (6 digits)",
+    "confirm": "I have already sent this money from our own bank. This record cannot be edited or deleted.",
+    "submit": "Record the return",
+    "saving": "Saving…",
+    "saved": "Return recorded. The platform moved no money.",
+    "openTwoFactor": "Set up two-factor verification",
+    "roleOnly": "Only the workspace owner or finance can record a return.",
+    "errors": {
+      "AMOUNT": "Enter an amount above zero, with no more decimals than the currency allows.",
+      "OVER": "The amount is more than the money not yet returned.",
+      "CODE": "The two-factor code was not accepted. Enter the current 6-digit code.",
+      "LOCKED": "Too many wrong codes. Wait a while and try again.",
+      "NOT_ENROLLED": "Turn on two-factor verification before recording a return.",
+      "DUPLICATE": "Not saved: this bank reference is already recorded, or the amount left has changed. Reload and check.",
+      "FORBIDDEN": "Only the workspace owner or finance can record a return.",
+      "GENERIC": "Not saved. Check the fields and try again."
+    }
   }
 }

@@ -158,7 +158,13 @@
       "pausedReceipt": "已进入安全暂停确认态（后台全局暂停写接口待接入，关键外发请同步在自动化中心核对）。",
       "openAutomationLink": "打开自动化规则页",
       "closeLabel": "关闭自动化确认弹层",
-      "cancelLabel": "继续保持运行"
-    }
-  }
+      "cancelLabel": "继续保持运行",
+      "storedDescription": "确认后为本工作区写入停止开关，以下对外任务在恢复前不再执行：",
+      "storedReceipt": "本工作区自动化已暂停，状态已保存，对全部成员生效。"
+    },
+    "automationStoppedBadge": "自动化已暂停",
+    "automationReadOnly": "当前角色无权暂停或恢复自动化。",
+    "automationError": "未保存：自动化开关读取或修改失败，请重新读取后再试。"
+  },
+  "forbiddenNotice": "当前角色无权查看此模块，请联系工作区所有者开通。"
 }
