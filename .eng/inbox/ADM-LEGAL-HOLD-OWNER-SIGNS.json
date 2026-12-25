@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-LEGAL-HOLD-OWNER-SIGNS",
+      "title": "Only the workspace owner can sign new agreements for the organization",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "I5",
+      "deps": [],
+      "accept": "A new agreement version holds the workspace; admin, editor, sales, finance and viewer are refused and see a notice; the owner signs and publishing works again"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-LEGAL-HOLD-OWNER-SIGNS",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-LEGAL-HOLD-OWNER-SIGNS",
+      "title": "Only the workspace owner can sign new agreements for the organization",
+      "summary": "Agreements are signed by the owner only"
+    }
+  ]
+}
