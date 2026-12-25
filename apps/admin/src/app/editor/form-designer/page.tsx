@@ -7,7 +7,7 @@ import { LocalDemoNotice } from '@/components/local-demo-notice'
 import { Button } from '@/components/ui/button'
 import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
-import { loadHomeDraft } from '@/server/pages'
+import { canEditPages, loadHomeDraft } from '@/server/pages'
 import { requireSession } from '@/server/session'
 import { buildFormDesignerSiteSummary } from './form-designer-model'
 import { FormDesignerWorkbench } from './form-designer-workbench'
@@ -73,6 +73,15 @@ export default async function EditorFormDesignerPage(props?: EditorFormDesignerP
   // 读取接口只接受站点启用的语言；中文后台配英文站时按站点默认语言读取。
   const contentLocale = resolvedSiteId ? await readSiteDefaultLocale(session, resolvedSiteId) : undefined
 
+  let canEdit = true
+  if (resolvedSiteId) {
+    try {
+      canEdit = await canEditPages(await getDb(), session)
+    } catch {
+      // Unknown permission keeps the controls; the save checks again on the server.
+    }
+  }
+
   // 绝不向 DOM 渲染原始 36 位租户、用户或站点 UUID。
   const siteSummary = buildFormDesignerSiteSummary({
     rawTenantId: session.tenantId,
@@ -113,6 +122,7 @@ export default async function EditorFormDesignerPage(props?: EditorFormDesignerP
             siteId={resolvedSiteId}
             siteSummary={siteSummary}
             contentLocale={contentLocale}
+            initialReadOnly={!canEdit}
             autoFetch
           />
         )}

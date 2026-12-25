@@ -161,6 +161,14 @@ export async function insertVersion(tx: Tx, session: PageSession, pageId: string
   )
 }
 
+/** The same page.edit check the writes use, so read-only roles see disabled controls. An unreadable answer stays editable: writes still check. */
+export async function canEditPages(db: Db, session: PageSession): Promise<boolean> {
+  return db.asTenant(ctxOf(session), async (tx) => {
+    const can = await tx.query<{ allowed: boolean }>(`SELECT app_member_can($1::uuid, 'page.edit', 'write') AS allowed`, [session.tenantId])
+    return can.rows[0]?.allowed !== false
+  })
+}
+
 async function assertMayEditPages(tx: Tx, session: PageSession, uiLocale: EnabledAdminLocale | undefined): Promise<void> {
   const can = await tx.query<{ allowed: boolean }>(`SELECT app_member_can($1::uuid, 'page.edit', 'write') AS allowed`, [session.tenantId])
   if (can.rows[0]?.allowed !== true) throw new AppError('forbidden', uiLocale === 'en' ? 'Your role cannot edit pages.' : '当前角色没有编辑页面的权限。')

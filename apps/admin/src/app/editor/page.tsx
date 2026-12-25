@@ -6,7 +6,7 @@ import { getLocale, getTranslations } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { getDb } from '@/server/db'
 import { listSitePages, type SitePageSummary } from '@/server/editor-lifecycle'
-import { type LoadHomeResult, loadHomeDraft } from '@/server/pages'
+import { canEditPages, type LoadHomeResult, loadHomeDraft } from '@/server/pages'
 import { requireSession } from '@/server/session'
 import { recordLoadedPageSiteSettings, resolveInitialCanvasBaseThemeId } from '@/server/site-theme'
 import { CreateHome } from './create-home'
@@ -130,6 +130,15 @@ export default async function EditorPage(props?: EditorPageProps) {
     loaded = null
   }
 
+  let canEdit = true
+  if (loaded?.status === 'ok' || loaded?.status === 'no_page') {
+    try {
+      canEdit = await canEditPages(await getDb(), session)
+    } catch {
+      // Unknown permission keeps the controls; every write checks again on the server.
+    }
+  }
+
   let body: React.ReactNode
   let note: string
   if (loaded?.status === 'missing') {
@@ -147,11 +156,16 @@ export default async function EditorPage(props?: EditorPageProps) {
         initialPages={initialPages}
         factValues={loaded.factValues}
         {...(initialBaseThemeId ? { baseThemeId: initialBaseThemeId } : {})}
+        canEdit={canEdit}
       />
     )
   } else if (loaded?.status === 'no_page') {
     note = t('dbMode')
-    body = <CreateHome siteId={loaded.siteId} locale={locale} />
+    body = canEdit ? (
+      <CreateHome siteId={loaded.siteId} locale={locale} />
+    ) : (
+      <p className="mt-6 text-sm">{locale === 'en' ? 'Your role cannot edit pages.' : '当前角色没有编辑页面的权限。'}</p>
+    )
   } else if (loaded?.status === 'ok') {
     // 首页存在但还没有这门语言：不凭空造内容，提示去别的语言或联系支持
     note = t('dbMode')
