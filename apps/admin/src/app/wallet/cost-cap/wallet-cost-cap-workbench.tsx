@@ -76,7 +76,10 @@ function statusBadgeTone(status: CostCapJobStatus): string {
 
 export function WalletCostCapWorkbench(props: WalletCostCapWorkbenchProps) {
   const { locale, billingConnected, pspConnected, initialBalanceCents = null, currency, jobs, onDecideCostCap } = props
-  const copy = locale === 'en' ? enMessages : zhMessages
+  // 文案里写的是人民币；钱包是其他币种时换成钱包币种
+  const unit = currency || 'CNY'
+  const base = locale === 'en' ? enMessages : zhMessages
+  const copy: typeof base = unit === 'CNY' ? base : JSON.parse(JSON.stringify(base).replace(/人民币元|人民币|CNY/g, unit))
   const baseId = useId()
   const externalBillingConnected = Boolean(billingConnected && pspConnected)
 
@@ -367,8 +370,8 @@ export function WalletCostCapWorkbench(props: WalletCostCapWorkbenchProps) {
             <DataRow label={copy.receipt.receiptRefLabel} value={latestReceipt.receiptRef} />
             <DataRow label={copy.receipt.jobRefLabel} value={latestReceipt.jobShortRef} />
             <DataRow label={copy.receipt.statusLabel} value={copy.queue.statusLabels[latestReceipt.resultingStatus]} />
-            <DataRow label={copy.receipt.effectiveCapLabel} value={formatMinorCents(latestReceipt.effectiveCapCents, locale)} />
-            <DataRow label={copy.receipt.frozenHoldLabel} value={formatMinorCents(latestReceipt.frozenHoldCents, locale)} />
+            <DataRow label={copy.receipt.effectiveCapLabel} value={formatMinorCents(latestReceipt.effectiveCapCents, locale, unit)} />
+            <DataRow label={copy.receipt.frozenHoldLabel} value={formatMinorCents(latestReceipt.frozenHoldCents, locale, unit)} />
             <DataRow label={copy.receipt.actedAtLabel} value={latestReceipt.actedAt} />
           </div>
         </section>
@@ -387,7 +390,7 @@ export function WalletCostCapWorkbench(props: WalletCostCapWorkbenchProps) {
         <div className="min-w-0 space-y-1 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
           <p className="type-caption text-ink-muted">{copy.metrics.frozenHoldLabel}</p>
           <p data-cap-metric="frozen-hold" className="type-metric text-ink [overflow-wrap:anywhere]">
-            {isQueueConnected ? formatMinorCents(metrics.totalFrozenCents, locale) : copy.metrics.unconnectedValue}
+            {isQueueConnected ? formatMinorCents(metrics.totalFrozenCents, locale, unit) : copy.metrics.unconnectedValue}
           </p>
           <p className="type-caption text-ink-subtle">{isQueueConnected ? copy.metrics.frozenHoldHint : copy.metrics.unconnectedHint}</p>
         </div>
@@ -403,7 +406,7 @@ export function WalletCostCapWorkbench(props: WalletCostCapWorkbenchProps) {
         <div className="min-w-0 space-y-1 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
           <p className="type-caption text-ink-muted">{copy.metrics.activeCapCeilingLabel}</p>
           <p data-cap-metric="active-cap-ceiling" className="type-metric text-ink [overflow-wrap:anywhere]">
-            {isQueueConnected ? formatMinorCents(metrics.highestEffectiveCapCents, locale) : copy.metrics.unconnectedValue}
+            {isQueueConnected ? formatMinorCents(metrics.highestEffectiveCapCents, locale, unit) : copy.metrics.unconnectedValue}
           </p>
           <p className="type-caption text-ink-subtle">{isQueueConnected ? copy.metrics.activeCapCeilingHint : copy.metrics.unconnectedHint}</p>
         </div>
@@ -597,20 +600,20 @@ export function WalletCostCapWorkbench(props: WalletCostCapWorkbenchProps) {
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
                   <DataRow
                     label={copy.queue.originalBudgetLabel}
-                    value={<span data-job-field="original-budget">{formatMinorCents(job.originalBudgetCents, locale)}</span>}
+                    value={<span data-job-field="original-budget">{formatMinorCents(job.originalBudgetCents, locale, unit)}</span>}
                   />
-                  <DataRow label={copy.queue.cap150Label} value={<span data-job-field="cap-150">{formatMinorCents(job.cap150Cents, locale)}</span>} />
+                  <DataRow label={copy.queue.cap150Label} value={<span data-job-field="cap-150">{formatMinorCents(job.cap150Cents, locale, unit)}</span>} />
                   <DataRow
                     label={copy.queue.estimatedCostLabel}
-                    value={<span data-job-field="estimated-cost">{formatMinorCents(job.estimatedCostCents, locale)}</span>}
+                    value={<span data-job-field="estimated-cost">{formatMinorCents(job.estimatedCostCents, locale, unit)}</span>}
                   />
                   <DataRow
                     label={copy.queue.effectiveCapLabel}
-                    value={<span data-job-field="effective-cap">{formatMinorCents(job.effectiveCapCents, locale)}</span>}
+                    value={<span data-job-field="effective-cap">{formatMinorCents(job.effectiveCapCents, locale, unit)}</span>}
                   />
                   <DataRow
                     label={copy.queue.frozenHoldLabel}
-                    value={<span data-job-field="frozen-hold">{formatMinorCents(job.frozenHoldCents, locale)}</span>}
+                    value={<span data-job-field="frozen-hold">{formatMinorCents(job.frozenHoldCents, locale, unit)}</span>}
                   />
                   <DataRow label={copy.queue.multiplierLabel} value={<span data-job-field="multiplier">{job.multiplierLabel}</span>} />
                 </div>
@@ -699,6 +702,7 @@ export function WalletCostCapWorkbench(props: WalletCostCapWorkbenchProps) {
       <CostCapConfirmDialog
         locale={locale}
         copy={copy}
+        currency={unit}
         targetJob={activeDialogJob}
         externalBillingConnected={externalBillingConnected}
         adjustedCapYuan={adjustedCapYuan}
