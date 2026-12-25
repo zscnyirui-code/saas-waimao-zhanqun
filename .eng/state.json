@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "297ecae6495067615eafaaa015868a4cd63cd0baf1927688cc34459efad4fab6",
+  "head": "3205293e34f45134541f89cdef51965d82704e8a970d065a7c051cca2c944e2a",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12767,
+  "seq": 12769,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -28331,6 +28331,28 @@
       "status": "ready",
       "title": "Stop switch, marketing grants and fact rejection work on stored records",
       "updated_at": "2026-12-24T16:11:02.407Z"
+    },
+    "ADM-BANK-TRANSFER-REFUND-RECORD": {
+      "accept": "Owner or finance records a refund of a received bank transfer; it persists, is capped at the amount received, and appears in reconciliation and exports; exports stay listed after reload",
+      "attempts": 0,
+      "created_at": "2026-12-25T00:11:31.503Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-BANK-TRANSFER-REFUND-RECORD",
+      "kind": "feature",
+      "module": "E4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T00:11:31.904Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Record refunds of bank transfers and keep settlement exports after a reload",
+      "updated_at": "2026-12-25T00:11:31.904Z"
     },
     "ADM-BANK-TRANSFER-REQUEST-REAL": {
       "accept": "Sending a quote attaches the only active payout account in its currency; a bank transfer request then succeeds with that account; with none or several nothing is chosen and the request is refused; another workspace's account is never used",
