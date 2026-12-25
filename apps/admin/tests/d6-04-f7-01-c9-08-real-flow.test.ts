@@ -59,12 +59,10 @@ describe('D6-04 / F7-01 / C9-08 · booth QR follow-up materialization, RFC-4180 
         VALUES ('${OWNER_ID}', 'owner@d6f7-real.example', 'D6F7 Owner');
       INSERT INTO membership (tenant_id, user_id, role, status)
         VALUES ('${TENANT_ID}', '${OWNER_ID}', 'OWNER', 'ACTIVE');
+      INSERT INTO site (tenant_id, default_locale, locales, status)
+        VALUES ('${TENANT_ID}', 'en', ARRAY['en'], 'DRAFT');
       COMMIT;
     `)
-
-    await adminDb.asTenant({ tenantId: TENANT_ID, userId: OWNER_ID, actor: 'MEMBER' }, async (tx) => {
-      await tx.query("INSERT INTO site (tenant_id, default_locale, locales, status) VALUES ($1::uuid, 'en', ARRAY['en'], 'DRAFT')", [TENANT_ID])
-    })
   }, 180_000)
 
   afterAll(async () => {

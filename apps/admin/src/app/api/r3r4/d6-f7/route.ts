@@ -765,19 +765,22 @@ export async function POST(request: Request): Promise<Response> {
         return
       }
 
-      const existingLeadEmailsRes = await tx.query<{ email_norm: string }>(
-        'SELECT lower(btrim(buyer_email)) AS email_norm FROM trade_show_lead WHERE tenant_id = $1::uuid AND show_id = $2::uuid',
+      const existingLeadsMetaRes = await tx.query<{ email_norm: string; source_method: string }>(
+        'SELECT lower(btrim(buyer_email)) AS email_norm, source_method FROM trade_show_lead WHERE tenant_id = $1::uuid AND show_id = $2::uuid',
         [session.tenantId, showId],
       )
-      const seenEmails = new Set<string>(existingLeadEmailsRes.rows.map((r) => r.email_norm).filter(Boolean))
+      const seenEmails = new Set<string>(existingLeadsMetaRes.rows.map((r) => r.email_norm).filter(Boolean))
+      const hasCardOrManualLeads = existingLeadsMetaRes.rows.some((r) => r.source_method !== 'BOOTH_QR')
 
-      const boothInquiriesRes = await tx.query<{
-        buyer_name: string
-        buyer_company: string
-        buyer_email: string
-        interest_note: string | null
-      }>(
-        `SELECT coalesce(nullif(btrim(i.buyer_name), ''), split_part(btrim(i.buyer_email), '@', 1), 'Booth Visitor') AS buyer_name,
+      const boothInquiriesRes = hasCardOrManualLeads
+        ? { rows: [] as { buyer_name: string; buyer_company: string; buyer_email: string; interest_note: string | null }[] }
+        : await tx.query<{
+            buyer_name: string
+            buyer_company: string
+            buyer_email: string
+            interest_note: string | null
+          }>(
+            `SELECT coalesce(nullif(btrim(i.buyer_name), ''), split_part(btrim(i.buyer_email), '@', 1), 'Booth Visitor') AS buyer_name,
                 coalesce(nullif(btrim(i.buyer_company), ''), 'Booth Visitor') AS buyer_company,
                 lower(btrim(i.buyer_email)) AS buyer_email,
                 nullif(btrim(coalesce(i.message, i.subject, '')), '') AS interest_note
@@ -801,8 +804,8 @@ export async function POST(request: Request): Promise<Response> {
               )
             )
           ORDER BY i.created_at ASC`,
-        [session.tenantId, showId, show.checkin_slug],
-      )
+            [session.tenantId, showId, show.checkin_slug],
+          )
 
       let materializedBoothLeads = 0
       for (const inq of boothInquiriesRes.rows) {
@@ -814,7 +817,15 @@ export async function POST(request: Request): Promise<Response> {
         const safeName = inq.buyer_name.slice(0, 200)
         const safeCompany = inq.buyer_company.slice(0, 300)
         const safeNote = inq.interest_note ? inq.interest_note.slice(0, 500) : null
-        const captureKey = `booth-qr:${showId}:${emailNorm}`.slice(0, 250)
+        const captureKey = buildLeadCaptureKey({
+          showId,
+          buyerEmail: emailNorm,
+          buyerName: safeName,
+          buyerCompany: safeCompany,
+          sourceMethod: 'BOOTH_QR',
+          verifiedCountry: null,
+          outreachConsent: false,
+        })
 
         const insertedLead = await tx.query<{ id: string }>(
           `INSERT INTO trade_show_lead (
