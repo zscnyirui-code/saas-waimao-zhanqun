@@ -990,7 +990,7 @@ export function MobileInquiryDetail({ inquiryId, locale }: MobileInquiryDetailPr
             locale={locale}
             onAssign={() => {
               setMoreSheetOpen(false)
-              void handleAssignSelf()
+              void handleAssign()
             }}
             onCopyLink={() => {
               setMoreSheetOpen(false)
