@@ -1004,6 +1004,12 @@ export function SiteDomainsWorkbench({ locale, mode = 'live', initialDomains = [
                     </p>
                   ) : null}
 
+                  {apiStatus !== 'ACTIVE' && sslStatus !== 'ISSUING' ? (
+                    <p data-certificate-missing="true" className="text-xs leading-relaxed text-ink-muted">
+                      {c.list.certMissing}
+                    </p>
+                  ) : null}
+
                   <dl className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-3">
                     <div className="min-w-0 rounded-[var(--radius-control)] border border-line bg-surface p-2.5">
                       <dt className="text-ink-muted">{c.list.txtHostLabel}</dt>

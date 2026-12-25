@@ -51,7 +51,7 @@
       },
       "domains": {
         "title": "Domains & Email Safety",
-        "desc": "Follow CNAME and TXT verification guides while protecting existing MX mail records and automatic HTTPS.",
+        "desc": "Follow CNAME and TXT verification guides while protecting existing MX mail records.",
         "cta": "View Domain Guide"
       },
       "releases": {
@@ -137,7 +137,7 @@
   },
   "domains": {
     "title": "Domains & Email Protection",
-    "subtitle": "Prepare custom domain binding, DNS verification, and automatic HTTPS certificates without disrupting business email.",
+    "subtitle": "Prepare custom domain binding, and DNS verification without disrupting business email. HTTPS certificates cannot be issued yet: no certificate service is connected.",
     "statusLabel": "Connected Custom Domain",
     "statusValue": "— · No custom domain connected yet",
     "httpsLabel": "HTTPS / TLS Certificate",
@@ -153,7 +153,7 @@
       },
       "txt": {
         "title": "2. Verify ownership with a TXT record",
-        "desc": "Once ownership is verified, edge routing and trusted HTTPS certificates are provisioned automatically."
+        "desc": "Ownership and routing records can be checked now. The domain goes live only after a certificate service is connected to the platform."
       },
       "mx": {
         "title": "3. Critical rule: keep all MX / SPF / DKIM / DMARC records",

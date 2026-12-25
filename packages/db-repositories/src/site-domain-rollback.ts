@@ -97,7 +97,8 @@ export interface SiteDomainDnsObservation {
   readonly lookupError?: string | null
   readonly caaRestricted?: boolean
   readonly safeBrowsingFlagged?: boolean
-  readonly certificateStatus?: 'ACTIVE' | 'ISSUING' | 'FAILED'
+  /** UNAVAILABLE: no certificate provider is connected, so nothing is being issued */
+  readonly certificateStatus?: 'ACTIVE' | 'ISSUING' | 'FAILED' | 'UNAVAILABLE'
 }
 
 export type SiteDomainDnsResolver = (params: {
@@ -1332,16 +1333,16 @@ export async function verifySiteCustomDomainDnsInDb(db: Db, input: VerifySiteCus
         )
         await tx.query(`DELETE FROM edge_route WHERE tenant_id = $1::uuid AND domain_id = $2::uuid`, [tenantId, domainId])
         verificationState = 'FAILED'
-      } else if (observation.certificateStatus === 'ISSUING') {
+      } else if (observation.certificateStatus === 'ISSUING' || observation.certificateStatus === 'UNAVAILABLE') {
         await tx.query(
           `UPDATE site_domain
               SET verification = coalesce(verification, $3::jsonb),
                   status = 'VERIFYING',
                   failure_reason = NULL,
-                  ssl_status = 'ISSUING',
+                  ssl_status = $5,
                   ownership_verified_at = coalesce(ownership_verified_at, $4::timestamptz)
             WHERE tenant_id = $1::uuid AND id = $2::uuid`,
-          [tenantId, domainId, toJsonbParam(expected), nowIso],
+          [tenantId, domainId, toJsonbParam(expected), nowIso, observation.certificateStatus === 'ISSUING' ? 'ISSUING' : 'PENDING'],
         )
         verificationState = 'VERIFYING'
       } else {
@@ -1928,8 +1929,8 @@ export function createNodeDnsSiteDomainResolver(): SiteDomainDnsResolver {
       probeAvailable: true,
       txtRecords: txtRes.value.map((chunks) => chunks.join('')),
       cnameRecords: cnameRes.value,
-      // 真实外部证书签发仍须等待边缘 TLS 通道就绪，默认推进至 VERIFYING（ISSUING）而非伪造已签发证书
-      certificateStatus: 'ISSUING',
+      // No certificate provider is connected: the records can be confirmed, but nothing is issued
+      certificateStatus: 'UNAVAILABLE',
     }
   }
 }
