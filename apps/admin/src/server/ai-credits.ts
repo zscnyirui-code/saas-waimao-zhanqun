@@ -57,7 +57,7 @@ export async function refuseModelCall(
   session: PageSession,
   endpointKey: string,
   worstCase: Tokens,
-): Promise<'read_only' | 'insufficient_balance' | null> {
+): Promise<'read_only' | 'insufficient_balance' | 'price_unavailable' | null> {
   const member = await tx.query<{ role: string | null }>('SELECT app_member_role($1::uuid, $2::uuid) AS role', [session.tenantId, session.userId])
   const role = member.rows[0]?.role
   if (!role || role === 'VIEWER') return 'read_only'
@@ -66,8 +66,10 @@ export async function refuseModelCall(
   const credits = (wallet.availableMicros ?? 0n) - (sandbox > 0n ? sandbox : 0n)
   if (credits <= 0n) return 'insufficient_balance'
   const worst = await quote(tx, session.tenantId, endpointKey, worstCase)
-  if (worst && credits < BigInt(worst.amount)) return 'insufficient_balance'
-  const short = await capShortfall(tx, session.tenantId, BigInt(worst?.amount ?? 0))
+  // No published price or exchange rate: the call could not be charged, so it is not made
+  if (!worst) return 'price_unavailable'
+  if (credits < BigInt(worst.amount)) return 'insufficient_balance'
+  const short = await capShortfall(tx, session.tenantId, BigInt(worst.amount))
   return short > 0n && !(await coveringGrant(tx, session.tenantId, short)) ? 'insufficient_balance' : null
 }
 

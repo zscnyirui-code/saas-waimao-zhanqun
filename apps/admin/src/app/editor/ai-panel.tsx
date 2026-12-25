@@ -69,7 +69,9 @@ export function AiPanel({ data, locale, onReplace }: { data: Data; locale: Edito
     proposal?.mode === 'sandbox'
       ? proposal.fallbackReason === 'insufficient_balance'
         ? t('aiFallbackInsufficientBalance')
-        : proposal.fallbackReason === 'gateway_error'
+        : proposal.fallbackReason === 'price_unavailable'
+          ? t('aiFallbackPriceUnavailable')
+          : proposal.fallbackReason === 'gateway_error'
           ? t('aiFallbackGatewayError')
           : proposal.fallbackReason === 'model_not_allowed'
             ? t('aiFallbackModelNotAllowed')

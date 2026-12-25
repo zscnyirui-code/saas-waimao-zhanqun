@@ -140,4 +140,15 @@ describe('the editor AI and the wallet', () => {
     expect(await ask('boss')).toEqual({ mode: 'sandbox', reason: 'gateway_error', called: 1 })
     expect(await balance('boss')).toBe(before)
   }, 10_000)
+
+  it('does not call a model it cannot price in the wallet currency', async () => {
+    const tenantId = people.other?.tenantId
+    await sql("INSERT INTO wallet (tenant_id, currency) VALUES ($1::uuid, 'MYR')", [tenantId])
+    await sql(
+      "INSERT INTO credit_grant (tenant_id, currency, amount_micros, reason, granted_by, idempotency_key) VALUES ($1::uuid, 'MYR', 1000000, 'launch credit', $2::uuid, 'g-myr')",
+      [tenantId, staffId],
+    )
+    expect(await ask('other')).toEqual({ mode: 'sandbox', reason: 'price_unavailable', called: 0 })
+    expect(await balance('other')).toBe(1_000_000)
+  })
 })
