@@ -80,7 +80,7 @@
     "txtValueLabel": "TXT record value",
     "cnameLabel": "CNAME target",
     "certMissing": "What is missing: a certificate service. None is connected to this platform, so this domain cannot get HTTPS or go live yet. There is nothing you need to change in DNS for this part.",
-    "caaNote": "CAA check note: if your DNS zone defines CAA records, allow letsencrypt.org and pki.goog for automated TLS issuance and renewal.",
+    "caaNote": "CAA check note: if your DNS zone defines CAA records, allow letsencrypt.org and pki.goog so that certificates can be issued once a certificate service is connected.",
     "verifyBtn": "Verify TXT / CNAME",
     "verifyingBtn": "Verifying…",
     "unbindBtn": "Unbind domain"
