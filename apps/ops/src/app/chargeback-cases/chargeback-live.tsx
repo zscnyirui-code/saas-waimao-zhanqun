@@ -97,7 +97,7 @@ export function ChargebackLive({
             </h2>
             <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
               {[
-                [c.amount, formatMinorCurrencyAmount(BigInt(row.amountMinor), row.currency === 'MYR' ? 'MYR' : 'USD')],
+                [c.amount, formatMinorCurrencyAmount(BigInt(row.amountMinor), row.currency)],
                 [c.reason, row.reasonCode ?? '—'],
                 [c.opened, formatOpsMalaysiaDateTime(row.openedAt)],
                 [c.due, formatOpsMalaysiaDateTime(row.evidenceDueAt)],

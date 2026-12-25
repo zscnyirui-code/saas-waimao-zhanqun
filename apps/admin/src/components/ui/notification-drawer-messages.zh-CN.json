@@ -12,6 +12,8 @@
   "readBadge": "已读",
   "unreadBadge": "未读",
   "fallbackEventTitle": "系统通知",
+  "bankAccountAddedTitle": "新增收款账户，冷静期 24 小时：{bank} {currency} •••• {tail}",
+  "bankAccountActivatedTitle": "收款账户已启用：{bank} {currency} •••• {tail}",
   "loading": "正在加载站内通知…",
   "emptyAllTitle": "暂无站内通知",
   "emptyAllHint": "新的询盘提醒、站点发布动态与账户安全通知会显示在这里。",
