@@ -14,14 +14,14 @@ import { MultiSelect } from '@/components/ui/multi-select'
 import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmented-control'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { SkeletonTable } from '@/components/ui/skeleton'
-import { SortableHeader, type SortDirection } from '@/components/ui/sortable-header'
+import { SortableHeader } from '@/components/ui/sortable-header'
 import { Stepper, StepperItem } from '@/components/ui/stepper'
 import { UploadDropzone } from '@/components/ui/upload-dropzone'
+import { type SortAccessor, useTableSort } from '@/components/ui/use-table-sort'
 import {
   CATALOG_COPY,
   type CatalogCopy,
   type CatalogViewState,
-  cycleSortDirection,
   normalizeCatalogLocale,
   PRODUCT_DETAIL_TAB_KEYS,
   PRODUCT_FILTER_KEYS,
@@ -317,6 +317,17 @@ interface SpecShareFeedback {
   readonly summary: string | null
 }
 
+// 按该列单元格实际显示的内容排序
+const PRODUCT_SORT_VALUES: Readonly<Record<ProductSortKey, SortAccessor<MerchantProductRowView>>> = {
+  product: (row) => row.nameZh,
+  sku: (row) => row.sku ?? row.modelNo ?? '',
+  category: (row) => row.categoryNameZh ?? '',
+  completeness: (row) => row.confirmedFactCount,
+  certification: (row) => row.localesWithCopy.join(', '),
+  price: (row) => row.status,
+  site: (row) => row.updatedAtIso,
+}
+
 export function ProductsCatalogWorkbench({
   locale,
   attributeEntry,
@@ -340,8 +351,6 @@ export function ProductsCatalogWorkbench({
   const [viewState, setViewState] = useState<CatalogViewState>(initialState)
   const [filter, setFilter] = useState<ProductFilterKey>('all')
   const [selectedCategories, setSelectedCategories] = useState<string[]>([])
-  const [sortColumn, setSortColumn] = useState<ProductSortKey | null>(null)
-  const [sortDir, setSortDir] = useState<SortDirection>('none')
 
   const [snapshot, setSnapshot] = useState<MerchantProductsSnapshotView | null>(initialSnapshot)
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -393,7 +402,7 @@ export function ProductsCatalogWorkbench({
     return p.categoryOptions
   }, [liveEnabled, snapshot, p.categoryOptions])
 
-  const visibleProducts = useMemo(() => {
+  const filteredProducts = useMemo(() => {
     let list = [...products]
     if (selectedCategories.length > 0) {
       list = list.filter((item) => item.categoryId !== null && selectedCategories.includes(item.categoryId))
@@ -403,16 +412,10 @@ export function ProductsCatalogWorkbench({
     } else if (filter === 'expiring') {
       list = list.filter((item) => item.expiredFactCount > 0)
     }
-    if (sortColumn && sortDir !== 'none') {
-      const factor = sortDir === 'asc' ? 1 : -1
-      list.sort((a, b) => {
-        const av = sortColumn === 'product' ? a.nameZh : sortColumn === 'sku' ? (a.sku ?? a.modelNo ?? '') : sortColumn === 'site' ? a.status : a.updatedAtIso
-        const bv = sortColumn === 'product' ? b.nameZh : sortColumn === 'sku' ? (b.sku ?? b.modelNo ?? '') : sortColumn === 'site' ? b.status : b.updatedAtIso
-        return av.localeCompare(bv) * factor
-      })
-    }
     return list
-  }, [products, selectedCategories, filter, sortColumn, sortDir])
+  }, [products, selectedCategories, filter])
+  const sort = useTableSort({ columns: PRODUCT_SORT_VALUES, rows: filteredProducts, removable: true })
+  const visibleProducts = sort.rows
 
   // 词条里的占位 0 换成本租户的实际条数（筛选页签与当前视图）
   const tabCounts: Record<ProductFilterKey, number> = {
@@ -421,17 +424,6 @@ export function ProductsCatalogWorkbench({
     expiring: products.filter((item) => item.expiredFactCount > 0).length,
   }
   const withCount = (label: string, count: number) => label.replace(/\b0\b/, String(count))
-
-  const handleSort = (column: ProductSortKey) => {
-    if (sortColumn !== column) {
-      setSortColumn(column)
-      setSortDir('asc')
-      return
-    }
-    const next = cycleSortDirection(sortDir)
-    setSortDir(next)
-    if (next === 'none') setSortColumn(null)
-  }
 
   function resetDrawerPanels() {
     setSpecShareFeedback(null)
@@ -752,7 +744,7 @@ export function ProductsCatalogWorkbench({
               <thead>
                 <tr className="border-b border-line bg-surface-muted">
                   {PRODUCT_SORT_KEYS.map((colKey) => (
-                    <SortableHeader key={colKey} sort={sortColumn === colKey ? sortDir : 'none'} onSort={() => handleSort(colKey)}>
+                    <SortableHeader key={colKey} sort={sort.dirFor(colKey)} onSort={() => sort.toggle(colKey)}>
                       {p.columns[colKey]}
                     </SortableHeader>
                   ))}
