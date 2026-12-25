@@ -20,6 +20,7 @@ import {
   removePendingInviteByCode,
   resolveAssignableInviteRoles,
   upsertPendingInvite,
+  type WorkspaceMemberRecord,
 } from './members-invite-model'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
@@ -49,8 +50,11 @@ export function MembersWorkbench({ locale, initialSnapshot, autoFetch = true, co
   const [resendingCode, setResendingCode] = useState<string | null>(null)
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle')
   const [copyFeedback, setCopyFeedback] = useState('')
+  const [roleDrafts, setRoleDrafts] = useState<Readonly<Record<string, { role: AssignableInviteRole; version: number | undefined }>>>({})
+  const [savingRole, setSavingRole] = useState(false)
 
   const reqSeqRef = useRef(0)
+  const savingRoleRef = useRef(false)
   const inviteTriggerRef = useRef<HTMLElement | null>(null)
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const lastAnnouncedCopyRef = useRef('')
@@ -326,6 +330,56 @@ export function MembersWorkbench({ locale, initialSnapshot, autoFetch = true, co
     [copy.dialog.forbiddenError, copy.pendingInvites.actionFailedError, copy.pendingInvites.revokeReceipt, issuedReceipt?.invite.code, pushToast],
   )
 
+  // 选择角色只记在该行的草稿里（方向键会途经别的角色），按“保存”才发请求。
+  const handleChooseRole = (target: WorkspaceMemberRecord, role: AssignableInviteRole) => {
+    if (savingRoleRef.current) return
+    if (role === target.role) {
+      dropRoleDraft(target.targetId)
+      return
+    }
+    setRoleDrafts((prev) => {
+      // 版本号记草稿建立时看到的那一版：之后名录重读到的新版本号不能替用户确认别人的修改。
+      const draft = prev[target.targetId]
+      const version = draft && draft.role !== target.role ? draft.version : target.version
+      return { ...prev, [target.targetId]: { role, version } }
+    })
+  }
+
+  const dropRoleDraft = (targetId: string) => {
+    setRoleDrafts(({ [targetId]: _dropped, ...rest }) => rest)
+  }
+
+  const handleSaveRole = async (target: WorkspaceMemberRecord) => {
+    const draft = roleDrafts[target.targetId]
+    if (savingRoleRef.current || !draft) return
+    savingRoleRef.current = true
+    setSavingRole(true)
+    setActionError(null)
+    setReceiptMessage(null)
+
+    try {
+      const res = await fetch(`/api/team/members/${encodeURIComponent(target.targetId)}/role`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Origin: window.location.origin },
+        body: JSON.stringify({ role: draft.role, expectedVersion: draft.version }),
+        cache: 'no-store',
+      })
+      if (res.ok) {
+        setReceiptMessage(copy.directory.roleSaved)
+        pushToast({ tone: 'success', message: copy.directory.roleSaved })
+      } else {
+        setActionError(res.status === 403 ? copy.directory.roleForbidden : copy.directory.roleFailed)
+      }
+    } catch {
+      setActionError(copy.directory.roleFailed)
+    }
+    // 成败都重新读取名录，页面以服务端记录的角色为准。
+    await loadDirectory()
+    dropRoleDraft(target.targetId)
+    savingRoleRef.current = false
+    setSavingRole(false)
+  }
+
   const handleCopyInviteLink = async (urlToCopy: string) => {
     if (copyTimerRef.current !== null) {
       clearTimeout(copyTimerRef.current)
@@ -513,6 +567,14 @@ export function MembersWorkbench({ locale, initialSnapshot, autoFetch = true, co
         canManage={canManage}
         seatCapReached={seatCapReached}
         loading={loading}
+        assignableRoles={assignableRoles}
+        roleDrafts={roleDrafts}
+        savingRole={savingRole}
+        onChooseRole={handleChooseRole}
+        onSaveRole={(member) => void handleSaveRole(member)}
+        onCancelRole={(member) => {
+          if (!savingRoleRef.current) dropRoleDraft(member.targetId)
+        }}
         onOpenInviteDialog={(trigger) => {
           inviteTriggerRef.current = trigger
           setInviteDialogOpen(true)

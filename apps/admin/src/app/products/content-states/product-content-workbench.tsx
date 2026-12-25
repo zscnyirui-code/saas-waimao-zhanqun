@@ -107,7 +107,8 @@ export function ProductContentWorkbench({
     const source = initialSkus && initialSkus.length > 0 ? initialSkus : buildInitialContentStateSkus(referenceDateIso)
     return source.map((record) => sanitizeSkuRecordForDisplay(record))
   })
-  const [selectedSkuCode, setSelectedSkuCode] = useState<string>(() => skus[0]?.sku ?? '')
+  // 型号可能重复，按产品本身的标识选中与写回
+  const [selectedId, setSelectedId] = useState<string>(() => skus[0]?.apiTargetId ?? '')
   const [isReadOnly, setIsReadOnly] = useState<boolean>(() => Boolean(initialReadOnly || initialContext?.readOnly))
   const [saveState, setSaveState] = useState<SaveFeedbackState>('idle')
   const [visibilityBlockedReasons, setVisibilityBlockedReasons] = useState<readonly PublicSwitchBlockReason[]>([])
@@ -141,15 +142,15 @@ export function ProductContentWorkbench({
   }, [enableLiveFetch])
 
   const activeSku = useMemo(() => {
-    return skus.find((item) => item.sku === selectedSkuCode) ?? skus[0] ?? null
-  }, [skus, selectedSkuCode])
+    return skus.find((item) => item.apiTargetId === selectedId) ?? skus[0] ?? null
+  }, [skus, selectedId])
 
   const updateActiveSku = useCallback(
     (updater: (current: ProductContentSkuRecord) => ProductContentSkuRecord) => {
       if (isReadOnly || !activeSku) return
       setSkus((prev) =>
         prev.map((item) => {
-          if (item.sku !== activeSku.sku) return item
+          if (item.apiTargetId !== activeSku.apiTargetId) return item
           return sanitizeSkuRecordForDisplay(updater(item))
         }),
       )
@@ -157,8 +158,8 @@ export function ProductContentWorkbench({
     [activeSku, isReadOnly],
   )
 
-  const handleSelectSku = (skuCode: string) => {
-    setSelectedSkuCode(skuCode)
+  const handleSelectSku = (id: string) => {
+    setSelectedId(id)
     setVisibilityBlockedReasons([])
     if (saveState === 'saved') {
       setSaveState('idle')
@@ -375,7 +376,7 @@ export function ProductContentWorkbench({
 
         <div className="grid grid-cols-1 gap-2.5 md:grid-cols-3">
           {skus.map((item) => {
-            const selected = item.sku === activeSku.sku
+            const selected = item.apiTargetId === activeSku.apiTargetId
             const itemName = locale === 'en' ? item.nameEn : item.nameZh
             const itemCat = locale === 'en' ? item.categoryEn : item.categoryZh
             const itemValidity = evaluateValidityStatus(item.validUntil, referenceDateIso)
@@ -386,7 +387,7 @@ export function ProductContentWorkbench({
                 type="button"
                 data-sku-selector={item.sku}
                 aria-pressed={selected}
-                onClick={() => handleSelectSku(item.sku)}
+                onClick={() => handleSelectSku(item.apiTargetId)}
                 className={cn(
                   'ui-interactive flex min-h-11 min-w-0 flex-col items-start justify-between gap-1.5 rounded-[var(--radius-control)] border p-3.5 text-left',
                   selected ? 'border-brand bg-brand-soft text-ink' : 'border-line bg-canvas text-ink hover:bg-surface-hover',
