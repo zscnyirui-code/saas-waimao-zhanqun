@@ -60,6 +60,7 @@
     "domain.status_changed": "Domain or certificate status changed",
     "fact.pending": "Company facts pending confirmation",
     "inquiry.received": "New inquiry",
+    "inquiry.buyer_replied": "Buyer replied",
     "inquiry.unattended": "Unattended inquiry",
     "quote.accepted": "Quote accepted",
     "payment.succeeded": "Payment received",

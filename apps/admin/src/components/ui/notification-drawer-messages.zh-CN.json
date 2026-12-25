@@ -60,6 +60,7 @@
     "domain.status_changed": "域名或证书状态变更",
     "fact.pending": "有待确认的企业事实",
     "inquiry.received": "新询盘",
+    "inquiry.buyer_replied": "买家回复了",
     "inquiry.unattended": "询盘超时未处理",
     "quote.accepted": "买家已接受报价",
     "payment.succeeded": "收款到账",

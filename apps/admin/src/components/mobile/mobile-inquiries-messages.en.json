@@ -22,6 +22,7 @@
     "forbiddenMessage": "Your role does not have permission to view inquiries. Contact a workspace admin.",
     "reloadAction": "Reload",
     "buyerFallback": "Website Buyer",
+    "buyerNewBadge": "New buyer message",
     "mineBadge": "Assigned to you",
     "assignedBadge": "Assigned",
     "unassignedBadge": "Unassigned",

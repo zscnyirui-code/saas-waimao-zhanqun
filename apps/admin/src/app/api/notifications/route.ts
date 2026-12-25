@@ -39,8 +39,8 @@ export async function GET(): Promise<Response> {
       eventType: row.event_type,
       createdAt: row.created_at.toISOString(),
       readAt: row.read_at?.toISOString() ?? null,
-      // A6-07: only the new-inquiry facts leave the payload; the drawer words the title and links to the inquiry.
-      ...(row.event_type === 'inquiry.received' && row.payload?.inquiryId
+      // A6-07: only the inquiry facts leave the payload; the drawer words the title and links to the inquiry.
+      ...((row.event_type === 'inquiry.received' || row.event_type === 'inquiry.buyer_replied') && row.payload?.inquiryId
         ? {
             inquiry: {
               id: row.payload.inquiryId,

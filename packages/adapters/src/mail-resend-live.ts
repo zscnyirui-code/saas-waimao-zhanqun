@@ -7,6 +7,8 @@ export interface ResendMessage {
   readonly text: string
   /** ISO time: the provider holds the message and sends it then. */
   readonly scheduledAt?: string
+  /** Files the provider fetches from the given link and attaches. */
+  readonly attachments?: readonly { readonly filename: string; readonly path: string }[]
   readonly idempotencyKey: string
 }
 
@@ -22,6 +24,7 @@ export async function sendResendMail(apiKey: string, message: ResendMessage): Pr
         text: message.text,
         ...(message.replyTo ? { reply_to: message.replyTo } : {}),
         ...(message.scheduledAt ? { scheduled_at: message.scheduledAt } : {}),
+        ...(message.attachments?.length ? { attachments: message.attachments } : {}),
       }),
       signal: AbortSignal.timeout(8000),
     })
