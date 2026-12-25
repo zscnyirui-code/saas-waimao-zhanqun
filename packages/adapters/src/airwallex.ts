@@ -77,8 +77,11 @@ function readIntent(body: Record<string, unknown>, step: string): AirwallexInten
 }
 
 export interface AirwallexClient {
+  readonly env: AirwallexEnv
   createIntent(input: { requestId: string; merchantOrderId: string; amountMinor: bigint; currency: string; returnUrl: string }): Promise<AirwallexIntent>
   retrieveIntent(intentId: string): Promise<AirwallexIntent>
+  /** After this the buyer can no longer pay the intent */
+  cancelIntent(intentId: string): Promise<AirwallexIntent>
   refund(input: { requestId: string; intentId: string; amountMinor: bigint; currency: string; reason?: string }): Promise<{ id: string; status: string }>
 }
 
@@ -115,6 +118,7 @@ export function createAirwallexClient(credentials: AirwallexAuth, fetchImpl: typ
   }
 
   return {
+    env: credentials.env,
     async createIntent({ requestId, merchantOrderId, amountMinor, currency, returnUrl }) {
       const body = await authorized('create', '/api/v1/pa/payment_intents/create', {
         request_id: requestId,
@@ -127,6 +131,13 @@ export function createAirwallexClient(credentials: AirwallexAuth, fetchImpl: typ
     },
     async retrieveIntent(intentId) {
       return readIntent(await authorized('retrieve', `/api/v1/pa/payment_intents/${encodeURIComponent(intentId)}`), 'retrieve')
+    },
+    async cancelIntent(intentId) {
+      const body = await authorized('cancel', `/api/v1/pa/payment_intents/${encodeURIComponent(intentId)}/cancel`, {
+        request_id: `expire-${intentId}`,
+        cancellation_reason: 'unpaid',
+      })
+      return readIntent(body, 'cancel')
     },
     async refund({ requestId, intentId, amountMinor, currency, reason }) {
       const body = await authorized('refund', '/api/v1/pa/refunds/create', {
@@ -145,6 +156,10 @@ export interface AirwallexEvent {
   readonly id: string
   readonly name: string
   readonly objectId: string | null
+  /** Refund and dispute events: the payment they belong to, and their amount in major units */
+  readonly paymentIntentId?: string
+  readonly amount?: number
+  readonly currency?: string
 }
 
 /**
@@ -165,9 +180,19 @@ export function verifyAirwallexWebhook(input: {
   const expected = createHmac('sha256', secret).update(timestamp).update(rawBody).digest()
   if (!timingSafeEqual(expected, Buffer.from(signature, 'hex'))) return null
   try {
-    const event = JSON.parse(rawBody) as { id?: unknown; name?: unknown; data?: { object?: { id?: unknown } } }
+    const event = JSON.parse(rawBody) as { id?: unknown; name?: unknown; data?: { object?: Record<string, unknown> } }
     if (typeof event.id !== 'string' || typeof event.name !== 'string') return null
-    return { id: event.id, name: event.name, objectId: typeof event.data?.object?.id === 'string' ? event.data.object.id : null }
+    const object = event.data?.object ?? {}
+    const amount = object.dispute_amount ?? object.amount
+    const currency = object.dispute_currency ?? object.currency
+    return {
+      id: event.id,
+      name: event.name,
+      objectId: typeof object.id === 'string' ? object.id : null,
+      ...(typeof object.payment_intent_id === 'string' ? { paymentIntentId: object.payment_intent_id } : {}),
+      ...(typeof amount === 'number' ? { amount } : {}),
+      ...(typeof currency === 'string' ? { currency } : {}),
+    }
   } catch {
     return null
   }

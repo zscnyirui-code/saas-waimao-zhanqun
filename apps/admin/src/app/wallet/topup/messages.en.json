@@ -181,6 +181,7 @@
     }
   },
   "sandbox": {
+    "providerNotice": "SANDBOX: online payment runs on Airwallex's sandbox. No real money is collected and the test balance has no cash value.",
     "balanceIncludes": "Includes sandbox test credit (no cash value): ",
     "noticeTitle": "SANDBOX: test payments only",
     "noticeBody": "Online top-ups on this page are simulated. No real money is collected, and the test balance has no cash value.",

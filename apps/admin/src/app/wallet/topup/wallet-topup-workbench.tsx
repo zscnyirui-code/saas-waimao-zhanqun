@@ -771,6 +771,12 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
           </div>
         ) : null}
 
+        {snapshot.providerSandbox ? (
+          <p data-notice="provider-sandbox" role="status" className="rounded-[var(--radius-card)] border border-warn/30 bg-warn-soft p-4 type-body text-ink">
+            {copy.sandbox.providerNotice}
+          </p>
+        ) : null}
+
         {snapshot.paymentSandbox ? (
           <div data-notice="payment-sandbox" role="status" className="min-w-0 space-y-1 rounded-[var(--radius-card)] border border-warn/30 bg-warn-soft p-4">
             <h2 className="type-h3 text-ink [overflow-wrap:anywhere]">{copy.sandbox.noticeTitle}</h2>

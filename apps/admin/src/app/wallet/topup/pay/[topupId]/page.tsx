@@ -7,8 +7,8 @@ import { getLocale } from 'next-intl/server'
 import { canWriteWalletFinance, microsPerMinorUnit, requireActiveWalletMemberRole } from '@/app/api/wallet/_shared'
 import { AppShell } from '@/components/app-shell'
 import { Button } from '@/components/ui/button'
-import { AIRWALLEX_PROVIDER, airwallexClient, airwallexSettings } from '@/server/airwallex'
-import { settleFromProvider, UNPAID_AFTER_MS } from '@/server/airwallex-settle'
+import { airwallexClient, airwallexFor, airwallexSettings } from '@/server/airwallex'
+import { AIRWALLEX_PROVIDER, AIRWALLEX_SANDBOX_PROVIDER, settleFromProvider, UNPAID_AFTER_MS } from '@/server/airwallex-settle'
 import { isValidUuid } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { requireSession } from '@/server/session'
@@ -30,26 +30,36 @@ export default async function TopupPayPage({ params }: { params: Promise<{ topup
   const read = () =>
     db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
       const role = await requireActiveWalletMemberRole(tx, session)
-      const res = await tx.query<{ status: string; currency: string; amount_minor: string; provider_payment_id: string; created_at: Date | string }>(
-        `SELECT status, currency, amount_minor::text AS amount_minor, provider_payment_id, created_at FROM topup
-          WHERE tenant_id = app_tenant_id() AND id = $1::uuid AND provider = $2`,
-        [topupId, AIRWALLEX_PROVIDER],
+      const res = await tx.query<{
+        status: string
+        provider: string
+        currency: string
+        amount_minor: string
+        provider_payment_id: string
+        created_at: Date | string
+      }>(
+        `SELECT status, provider, currency, amount_minor::text AS amount_minor, provider_payment_id, created_at FROM topup
+          WHERE tenant_id = app_tenant_id() AND id = $1::uuid AND provider IN ($2, $3)`,
+        [topupId, AIRWALLEX_PROVIDER, AIRWALLEX_SANDBOX_PROVIDER],
       )
-      return res.rows[0] ? { ...res.rows[0], canPay: canWriteWalletFinance(role) } : null
+      const row = res.rows[0]
+      if (!row) return null
+      // An order made with the other keys (sandbox or real) cannot be read or paid with these
+      const usable = (await airwallexFor(tx, session.tenantId))?.provider === row.provider
+      return { ...row, usable, canPay: canWriteWalletFinance(role) }
     })
   let found = await read()
   if (!found) notFound()
 
   const settings = airwallexSettings()
-  const client = airwallexClient()
+  const client = found.usable ? airwallexClient() : null
   let intent: AirwallexIntent | null = null
   if (found.status === 'PENDING' && client) {
     // Also on coming back from the provider: ask them, and credit what was paid (the webhook may be late or lost)
     intent = await settleFromProvider(db, client, {
       id: topupId,
       paymentId: found.provider_payment_id,
-      amountMinor: found.amount_minor,
-      currency: found.currency,
+      createdAt: found.created_at,
     }).catch(() => null)
     found = (await read()) ?? found
   }
@@ -75,6 +85,11 @@ export default async function TopupPayPage({ params }: { params: Promise<{ topup
     <AppShell current="/wallet/topup" title={copy.title}>
       <div className="mx-auto w-full min-w-0 max-w-xl space-y-4">
         <h1 className="type-h1 text-ink">{copy.title}</h1>
+        {found.provider === AIRWALLEX_SANDBOX_PROVIDER ? (
+          <p data-notice="provider-sandbox" className="rounded-[var(--radius-card)] border border-warn/30 bg-warn-soft p-4 type-body text-ink">
+            {copy.sandbox}
+          </p>
+        ) : null}
         <p className="type-h2 text-ink">{amount}</p>
         <p role="status" data-topup-state={state} className="type-body text-ink [overflow-wrap:anywhere]">
           {copy.states[state]}

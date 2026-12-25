@@ -1,12 +1,17 @@
 // POST /api/webhooks/airwallex: the provider's signed notification. No session and no Origin check: the signature over the
-// raw body is the only thing that lets it in. The event is a hint only; the amount credited is the one read back from the
-// provider, and the database requires it to equal the stored top-up. The buyer's return page credits nothing.
+// raw body is the only thing that lets it in. A payment event is a hint only; the amount credited is the one read back from
+// the provider, and the database requires it to equal the stored top-up. Refund and dispute events are recorded for Ops.
+// The buyer's return page credits nothing.
 import { verifyAirwallexWebhook } from '@platform/adapters/airwallex'
 import { airwallexClient, airwallexSettings } from '@/server/airwallex'
-import { applyAirwallexIntent } from '@/server/airwallex-settle'
+import { applyAirwallexIntent, providerFor, recordAirwallexReversal } from '@/server/airwallex-settle'
 import { getDb } from '@/server/db'
 
 export const dynamic = 'force-dynamic'
+
+// A retried delivery may still carry the first attempt's timestamp, and retries go on for about three days. Replays in that
+// time change nothing: each event id counts once and payments are read back from the provider.
+const RETRY_WINDOW_MS = 4 * 24 * 3600_000
 
 const answer = (status: number, body: Record<string, unknown>) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } })
 
@@ -21,14 +26,26 @@ export async function POST(request: Request): Promise<Response> {
     timestamp: request.headers.get('x-timestamp'),
     signature: request.headers.get('x-signature'),
     secret: settings.webhookSecret,
+    toleranceMs: RETRY_WINDOW_MS,
   })
   if (!event) return answer(400, { code: 'invalid_input' })
-  if (!event.name.startsWith('payment_intent.') || !event.objectId) return answer(200, { outcome: 'ignored' })
+  const provider = providerFor(settings.env)
 
   try {
+    if (/^(refund|payment_dispute|dispute)\./.test(event.name)) {
+      const outcome = event.paymentIntentId ? await recordAirwallexReversal(await getDb(), provider, event) : 'unknown'
+      console.error(`airwallex webhook: ${event.name} (event ${event.id}): ${outcome}; Ops to check`)
+      return answer(200, { outcome })
+    }
+    if (!event.name.startsWith('payment_intent.') || !event.objectId) return answer(200, { outcome: 'ignored' })
+
     const intent = await client.retrieveIntent(event.objectId)
-    const outcome = await applyAirwallexIntent(await getDb(), intent, event.id)
-    if (outcome === 'mismatch') console.error(`airwallex webhook: amount or currency does not match the top-up (event ${event.id})`)
+    const outcome = await applyAirwallexIntent(await getDb(), provider, intent, event.id)
+    if (outcome === 'unconfirmed') {
+      // The event says it happened but the read-back does not yet: not 200, so the provider sends it again
+      if (/\.(succeeded|cancelled)$/.test(event.name)) return answer(503, { code: 'service_unavailable' })
+      return answer(200, { outcome: 'ignored' })
+    }
     return answer(200, { outcome })
   } catch (error) {
     // Not 200: the provider sends it again

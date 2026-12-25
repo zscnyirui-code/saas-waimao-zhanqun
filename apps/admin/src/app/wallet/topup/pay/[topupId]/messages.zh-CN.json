@@ -1,5 +1,6 @@
 {
   "title": "在线充值",
+  "sandbox": "沙盒：这是 Airwallex 沙盒里的测试付款，不收取真实款项，余额没有现金价值。",
   "payButton": "前往 Airwallex 安全页面付款",
   "loadFailed": "付款页面打不开，请重试。",
   "refresh": "重新查看",

@@ -1,5 +1,6 @@
 {
   "title": "Online top-up",
+  "sandbox": "SANDBOX: a test payment on Airwallex's sandbox. No real money is collected and the balance has no cash value.",
   "payButton": "Pay on Airwallex's secure page",
   "loadFailed": "The payment page could not be opened. Try again.",
   "refresh": "Check again",

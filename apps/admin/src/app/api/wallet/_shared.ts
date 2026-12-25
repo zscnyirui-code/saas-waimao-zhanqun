@@ -157,7 +157,7 @@ export async function readWalletFinancialSnapshotInTx(tx: Tx, tenantId: string):
        FROM wallet_ledger l
        CROSS JOIN LATERAL (
          SELECT EXISTS (
-           SELECT 1 FROM topup t WHERE t.tenant_id = l.tenant_id AND t.id = l.topup_id AND t.provider = 'sandbox'
+           SELECT 1 FROM topup t WHERE t.tenant_id = l.tenant_id AND t.id = l.topup_id AND t.provider IN ('sandbox', 'airwallex_sandbox')
          ) OR EXISTS (
            SELECT 1 FROM usage_charge u WHERE u.tenant_id = l.tenant_id AND u.id = l.usage_charge_id AND u.task_key = 'sandbox.test_charge'
          ) AS sandbox

@@ -2,8 +2,8 @@
 import { randomUUID } from 'node:crypto'
 import type { Tx } from '@platform/db'
 import { z } from 'zod'
-import { AIRWALLEX_PROVIDER, airwallexClient } from '@/server/airwallex'
-import { UNPAID_AFTER_MS } from '@/server/airwallex-settle'
+import { airwallexClient, airwallexFor } from '@/server/airwallex'
+import { AIRWALLEX_SANDBOX_PROVIDER } from '@/server/airwallex-settle'
 import { jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { paymentSandboxAllowed, paymentUnavailable, SANDBOX_NOTE, SANDBOX_PROVIDER } from '@/server/payment-sandbox'
@@ -61,12 +61,8 @@ export async function GET(request: Request): Promise<Response> {
         id: toShortWalletCode(row.id, 'TOP'),
         currency: row.currency,
         method: row.method,
-        // An online order nobody paid within a day is shown as unpaid; the row stays open for money that arrives later
-        status:
-          row.provider === AIRWALLEX_PROVIDER && row.status === 'PENDING' && Date.now() - new Date(row.created_at).getTime() > UNPAID_AFTER_MS
-            ? 'EXPIRED'
-            : row.status,
-        sandbox: row.provider === SANDBOX_PROVIDER,
+        status: row.status,
+        sandbox: row.provider === SANDBOX_PROVIDER || row.provider === AIRWALLEX_SANDBOX_PROVIDER,
         amountMinor: row.amount_minor,
         feeMinor: row.fee_minor,
         creditedMicros: row.credited_micros,
@@ -93,8 +89,8 @@ const onlineTopupSchema = z.object({
 })
 
 // A listed test workspace gets a SANDBOX test payment to confirm on the page. Everyone else pays on Airwallex's hosted
-// page when the server has the platform's Airwallex settings; without them online topup stays unavailable. Nothing is
-// credited here: only the signed webhook does that.
+// page when the server has the platform's Airwallex settings (with sandbox keys, only the test workspace); otherwise online
+// topup stays unavailable. Nothing is credited here: only a confirmed read-back from the provider does that.
 export async function POST(request: Request): Promise<Response> {
   try {
     const gated = await requireJsonMutationSession(request)
@@ -154,6 +150,11 @@ async function startHostedPayment(request: Request, session: AdminSession, curre
   const db = await getDb()
   const memberCtx = { ...session, actor: 'MEMBER' } as const
   // An unpaid order for the same amount from the last hour is reused, so a repeated click does not create a second payment
+  const gateway = await db.asTenant(memberCtx, async (tx) => {
+    await requireActiveWalletMemberRole(tx, session, { requireFinanceWrite: true })
+    return airwallexFor(tx, session.tenantId)
+  })
+  if (!gateway) return paymentUnavailable()
   const openOrder = async (tx: Tx) => {
     await requireActiveWalletMemberRole(tx, session, { requireFinanceWrite: true })
     await openOrLockWallet(tx, session, currency)
@@ -162,7 +163,7 @@ async function startHostedPayment(request: Request, session: AdminSession, curre
         WHERE tenant_id = $1::uuid AND provider = $2 AND status = 'PENDING' AND amount_minor = $3::bigint
           AND currency = $4 AND created_at > now() - interval '1 hour'
         ORDER BY created_at DESC LIMIT 1`,
-      [session.tenantId, AIRWALLEX_PROVIDER, String(amount), currency],
+      [session.tenantId, gateway.provider, String(amount), currency],
     )
     return open.rows[0]?.id
   }
@@ -191,15 +192,25 @@ async function startHostedPayment(request: Request, session: AdminSession, curre
       const existing = await openOrder(tx)
       if (existing) return existing
       await tx.query(
-        `INSERT INTO topup (id, tenant_id, currency, method, amount_minor, provider, provider_payment_id, created_by)
-         VALUES ($1::uuid, $2::uuid, $3, 'ONLINE', $4::bigint, $5, $6, $7::uuid)`,
-        [topupId, session.tenantId, currency, String(amount), AIRWALLEX_PROVIDER, intentId, session.userId],
+        `INSERT INTO topup (id, tenant_id, currency, method, amount_minor, provider, provider_payment_id, note, created_by)
+         VALUES ($1::uuid, $2::uuid, $3, 'ONLINE', $4::bigint, $5, $6, $7, $8::uuid)`,
+        [
+          topupId,
+          session.tenantId,
+          currency,
+          String(amount),
+          gateway.provider,
+          intentId,
+          gateway.sandbox ? 'SANDBOX Airwallex test payment, no real money collected' : null,
+          session.userId,
+        ],
       )
       return topupId
     })
   }
   return jsonOk(
     {
+      ...(gateway.sandbox ? { providerSandbox: true } : {}),
       topupId: toShortWalletCode(id, 'TOP'),
       status: 'pending',
       currency,
