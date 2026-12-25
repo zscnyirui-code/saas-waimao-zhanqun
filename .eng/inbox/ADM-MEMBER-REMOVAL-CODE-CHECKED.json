@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-MEMBER-REMOVAL-CODE-CHECKED",
+      "title": "Member removal and wallet refund requests check the two-factor code",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "A2",
+      "deps": [],
+      "accept": "Removing a member and requesting a wallet refund verify the two-factor code with the sign-in verifier for accounts that have one; the archived handoff survives a reload; the audit export preview shows the real entry count"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-MEMBER-REMOVAL-CODE-CHECKED",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-MEMBER-REMOVAL-CODE-CHECKED",
+      "title": "Member removal and wallet refund requests check the two-factor code",
+      "summary": "Two-factor code is really verified on member removal and refund requests; handoff record and export count read from the database"
+    }
+  ]
+}

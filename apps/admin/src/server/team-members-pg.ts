@@ -283,13 +283,29 @@ export async function loadMemberOffboardSnapshotFromDb(db: Db, session: AdminSes
     const callerRow = memberRows.find((r) => r.user_id === session.userId && r.status === 'ACTIVE')
     if (!callerRow) return null
 
+    // The handoff is recorded in the audit log; the archived record is read back from there after a reload.
+    const handoffs = await tx.query<{ member_id: string; assignee_member_id: string | null; transferred: number | null }>(
+      `SELECT DISTINCT ON (target_id) target_id::text AS member_id, metadata->>'assigneeMemberId' AS assignee_member_id,
+              (metadata->>'transferredCount')::int AS transferred
+         FROM audit_log
+        WHERE tenant_id = $1::uuid AND action = 'member.offboarded' AND target_type = 'membership'
+        ORDER BY target_id, created_at DESC`,
+      [session.tenantId],
+    )
+    const handoffOf = new Map(handoffs.rows.map((h) => [h.member_id, h]))
+
     return {
       actorRole: normalizeOffboardRole(callerRow.role),
       actorMemberId: callerRow.member_id,
       workspaceId: session.tenantId,
       members: memberRows.map((r) => {
         const emailStr = r.email ?? ''
+        const handoff = r.status === 'ACTIVE' ? undefined : handoffOf.get(r.member_id)
+        const assignee = memberRows.find((m) => m.member_id === handoff?.assignee_member_id)
         return {
+          handoffAssigneeName: assignee ? assignee.display_name || assignee.email : null,
+          handoffAssigneeEmail: assignee?.email ?? null,
+          archivedTransferredCount: handoff?.transferred ?? 0,
           id: r.member_id,
           displayName: r.display_name || emailStr.split('@')[0] || 'Member',
           email: emailStr,
@@ -539,7 +555,8 @@ export async function offboardMemberInDb(
     typeof expectedVersion !== 'number' ||
     !Number.isInteger(expectedVersion) ||
     expectedVersion < 1 ||
-    !SIX_DIGIT_CODE_RE.test(verificationCode) ||
+    // Empty only for an account without two-factor; the route has already checked the code of one that has it.
+    (verificationCode !== '' && !SIX_DIGIT_CODE_RE.test(verificationCode)) ||
     preserveDeadline !== true
   ) {
     return { ok: false, status: 400, code: 'invalid_input' }
