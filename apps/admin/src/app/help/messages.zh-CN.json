@@ -4,6 +4,7 @@
   "nav": {
     "backToSettings": "返回系统设置",
     "openTicketsCenter": "独立工单专页",
+    "openSelfCheck": "一键自检",
     "jumpToSupportForm": "提交支持工单",
     "refreshAll": "刷新全部数据"
   },

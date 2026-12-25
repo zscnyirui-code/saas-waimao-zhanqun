@@ -54,7 +54,7 @@ const EMPTY_FILTERS: FilterState = {
   tag: '',
 }
 
-const NO_GROUPS: ContactGroups = { countries: [], categories: [], levels: [] }
+const NO_GROUPS: ContactGroups = { countries: [], categories: [], levels: [], sources: [] }
 
 const KNOWN_COUNTRY_CODES = ['DE', 'NO', 'ES', 'AU', 'US', 'GB', 'VN'] as const
 const KNOWN_SOURCE_KEYS = ['trade_show', 'website_rfq', 'referral', 'partner', 'manual_import'] as const
@@ -131,6 +131,8 @@ export function ContactsDirectoryWorkbench({
   const visibleTeamMembers = isCurrentTenantLoaded ? teamMembers : []
   const visibleGroups = isCurrentTenantLoaded ? groups : NO_GROUPS
   const countryOptions = [...new Set<string>([...KNOWN_COUNTRY_CODES, ...visibleGroups.countries.map((g) => g.value)])]
+  // The filter offers the sources actually stored; the preset names only stand in until there are any
+  const sourceOptions: readonly string[] = visibleGroups.sources.length ? visibleGroups.sources.map((g) => g.value) : KNOWN_SOURCE_KEYS
   const visibleSelectedId = isCurrentTenantLoaded ? selectedContactId : null
   const visibleDetail = isCurrentTenantLoaded ? contactDetail : null
   const visibleHandoffReceipt = isCurrentTenantLoaded ? lastHandoffReceipt : null
@@ -718,7 +720,7 @@ export function ContactsDirectoryWorkbench({
               className="min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 text-sm text-ink"
             >
               <option value="">{copy.filters.sourceAll}</option>
-              {KNOWN_SOURCE_KEYS.map((srcKey) => (
+              {sourceOptions.map((srcKey) => (
                 <option key={srcKey} value={srcKey}>
                   {formatSourceLabel(srcKey)}
                 </option>
