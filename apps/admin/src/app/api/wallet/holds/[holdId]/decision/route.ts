@@ -1,4 +1,4 @@
-// A5-10 / 决策 85：预算超支冻结审批接口 POST /api/wallet/holds/[holdId]/decision（OWNER/ADMIN/FINANCE）。
+// A5-10 / 决策 85：预算超支冻结审批接口 POST /api/wallet/holds/[holdId]/decision（OWNER/FINANCE）。
 import { NextResponse } from 'next/server'
 import { jsonFailure, jsonOk, mapRouteError, requireApiSession } from '@/server/api-http'
 import { getDb } from '@/server/db'

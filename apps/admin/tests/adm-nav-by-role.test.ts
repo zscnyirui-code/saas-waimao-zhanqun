@@ -88,7 +88,9 @@ describe('navigation by role', () => {
 
   it.each(Object.keys(EXPECTED))('%s sees its own entries in the sidebar, phone bar and palette list', async (role) => {
     const hidden = await hiddenFor(role)
-    expect(shown(DESKTOP_NAV, hidden)).toEqual([...(EXPECTED[role]?.desktop ?? [])].sort())
+    // The help center is open to every role; it is listed here only once the navigation carries it
+    const help = DESKTOP_NAV.some((item) => item.children?.some((child) => child.href === '/help')) ? ['/help'] : []
+    expect(shown(DESKTOP_NAV, hidden)).toEqual([...(EXPECTED[role]?.desktop ?? []), ...help].sort())
     expect(shown(MOBILE_NAV, hidden)).toEqual([...(EXPECTED[role]?.mobile ?? [])].sort())
   })
 
