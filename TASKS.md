@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2006 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2014 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 1 |
-| 就绪（ready） | 204 |
+| 就绪（ready） | 212 |
 | 进行中（in_progress） | 2 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -24,7 +24,7 @@
 | TRACK4-MARKETING-EVIDENCE-GATES | Track 4: marketing publish, lead capture and activation need confirmed facts and the live release | fix | P0 |  | F6 | claude.zvjfn2 |  |  |
 | TRACK5-GROWTH-BLOCKED-FIXES | Track 5: growth eligibility, search provenance, API key scope and capture retry fixes | fix | P0 |  | D6 | claude.track5 |  |  |
 
-## 就绪（ready）· 204
+## 就绪（ready）· 212
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -32,12 +32,14 @@
 | ADM-AI-CONSENT-MOBILE-REAL | The AI consent page is readable on a phone | feature | P0 |  | H4 |  |  |  |
 | ADM-AI-CREDITS-REAL | The editor AI needs wallet credits and charges them | feature | P0 |  | A5 |  |  |  |
 | ADM-AI-PREFS-SUMMARY-REAL | AI preferences are stored and the summary counts real posts | feature | P0 |  | J1 |  |  |  |
+| ADM-AI-RESULT-FEEDBACK | Not satisfied button with a reason on every AI proposal | feature | P0 |  | A7 |  |  |  |
 | ADM-ANALYTICS-FIGURES-REAL | Analytics figures match stored records for the chosen period | feature | P0 |  | G1 |  |  |  |
 | ADM-APPROVALS-GRANTS-MEMBERS-REAL | Approvals, automation grants and members audit work on stored records | feature | P0 |  | H2 |  |  |  |
 | ADM-ASSET-FOLDER-UPLOAD-REAL | Upload into asset folders and keep the folder | feature | P0 |  | B1 |  |  |  |
 | ADM-ASSET-LIBRARY-REAL | The asset library lists, previews and keeps uploaded files | feature | P0 |  | B2 |  |  |  |
 | ADM-AUDIT-EXPORT-OWNERSHIP-REAL | Audit export downloads and ownership can be transferred | feature | P0 |  | A2 |  |  |  |
 | ADM-AUDIT-EXPORTS-REAL | Step-up verified CSV audit log export for merchant workspace owners and admins | feature | P0 |  | A7 |  |  |  |
+| ADM-AUDIT-LOG-ALL-ENTRIES | Audit log filters, pages and exports all stored entries | feature | P0 |  | I3 |  |  |  |
 | ADM-AUTOMATION-STOP-GRANTS-FACTS-REAL | Stop switch, marketing grants and fact rejection work on stored records | feature | P0 |  | H2 |  |  |  |
 | ADM-BANK-TRANSFER-REQUEST-REAL | Bank transfer payment requests can be created from a sent quote | feature | P0 |  | E1 |  |  |  |
 | ADM-BRAND-VISIBILITY-REAL | Brand page visibility choices are stored and followed on publish | feature | P0 |  | B3 |  |  |  |
@@ -47,6 +49,7 @@
 | ADM-CONTENT-HUB-COUNTS-REAL | The content overview shows real counts | feature | P0 |  | B2 |  |  |  |
 | ADM-CRM-HANDOVER-PRIVACY-REAL | Customer handover, privacy requests and import failures are stored | feature | P0 |  | D4 |  |  |  |
 | ADM-CUSTOMER-LIST-REAL | The customers page lists saved contacts and adds new ones | feature | P0 |  | D4 |  |  |  |
+| ADM-CUSTOMER-TIMELINE-GROUPS | Customer timeline shows replies, payments and notes, with groups and tags | feature | P0 |  | D4 |  |  |  |
 | ADM-DEAL-CREATE-REAL | Merchants can add deals, so open deals and follow-ups have records | feature | P0 |  | D4 |  |  |  |
 | ADM-DEVICES-SESSIONS-REAL | Device pages use real sessions and real passkeys | feature | P0 |  | A1 |  |  |  |
 | ADM-DIALOGS-SENDER-BLOCK-REAL | Blocked senders and domains go straight to Spam in that workspace | feature | P0 |  | D2 |  |  |  |
@@ -84,9 +87,11 @@
 | ADM-MODEL-OVERVIEW-REAL | The model settings page shows the workspace's real models and consent | feature | P0 |  | H4 |  |  |  |
 | ADM-MODEL-ROUTING-REAL | Model routing saves real choices; one AI consent page | feature | P0 |  | H1 |  |  |  |
 | ADM-MORE-HELP-BATCH-PRODUCTS | Batch publish stores the products; the More page opens the help center | feature | P0 |  | B4 |  |  |  |
+| ADM-NEW-INQUIRY-NOTIFICATION | Notify the team when a new inquiry arrives | feature | P0 |  | A6 |  |  |  |
 | ADM-NO-INVENTED-PRICE-LIST | Never charge from an invented price list; staff record exchange rates | feature | P0 |  | A5 |  |  |  |
 | ADM-NOTIFY-PREFS-HONEST | Fix the notification settings page error and saved message | feature | P0 |  | A6 |  |  |  |
 | ADM-ONBOARDING-PERSIST-REAL | Save every onboarding step and estimate from published prices | feature | P0 |  | A5 |  |  |  |
+| ADM-ORDER-TRACKING | Track accepted quotes as orders with unpaid balance check before shipping | feature | P0 |  | E3 |  |  |  |
 | ADM-PARTNER-GRANT-READABLE-ERRORS | Agency access form shows a readable message when a grant is refused | feature | P0 |  | I8 |  |  |  |
 | ADM-PAYMENT-REQUEST-DETAIL-REAL | The payment request page shows the stored request | feature | P0 |  | E3 |  |  |  |
 | ADM-PREFLIGHT-CHANNELS-REAL | Inquiry alert choices on the onboarding check page are saved | feature | P0 |  | H1 |  |  |  |
@@ -101,6 +106,7 @@
 | ADM-RECONCILIATION-REAL | Reconciliation and settlement exports work on stored records | feature | P0 |  | E3 |  |  |  |
 | ADM-REFERRAL-LINK-DIAGNOSTICS-REAL | Referral links use the public site; the health page claims no drafts | feature | P0 |  | I2 |  |  |  |
 | ADM-REFUND-PAYOUT-REAL | Refunds, bank slips and collection accounts work on stored records | feature | P0 |  | E3 |  |  |  |
+| ADM-RELEASE-PUBLISH-SAFE-SWITCH | Publishing from the releases page needs a writable site and switches back on failure | feature | P0 |  | C6 |  |  |  |
 | ADM-RELEASE-PUBLISH-WRITES-SITE | Publishing from the releases page updates the public site; the live page list is real | feature | P0 |  | C3 |  |  |  |
 | ADM-RELEASE-ROLLBACK-REAL | Rolling back a release changes the public site, and console publishing keeps redirects | feature | P0 |  | C6 |  |  |  |
 | ADM-REPLY-TEMPLATES-RECEIPT | Reply templates, buyer confirmation email, one webhook per stored inquiry | feature | P0 |  | D3 |  |  |  |
@@ -163,6 +169,7 @@
 | OPS-COMMISSIONS-DEV-STATUS | Operations commissions and system status show real data | feature | P0 |  | I8 |  |  |  |
 | OPS-COMPLIANCE-MAP-REAL | The compliance map shows stored records only | feature | P0 |  | I2 |  |  |  |
 | OPS-DEV-STATUS-AUTH-HEADER-REAL | Engineering status page displays signed-in staff identity and Malaysia UTC+8 timestamp | fix | P0 |  | I1 |  |  |  |
+| OPS-DSAR-RBAC-ISOLATION-REAL | DSAR cases snapshot aligns canWrite with DSAR_WRITE_ROLES and blocks QA-scoped cross-tenant reads | fix | P0 |  | I5 |  |  |  |
 | OPS-DSAR-REAL-REQUESTS | Ops data requests work on what members actually file | feature | P0 |  | I5 |  |  |  |
 | OPS-ENFORCEMENT-SNAPSHOT-ENDPOINTS-REAL | Enforcement snapshot aligns with parser schema and persists triage, action, review, and closure endpoints | fix | P0 |  | I2 |  |  |  |
 | OPS-HOME-SIGNOUT-REAL | Operations home counts match their queues and staff can sign out | feature | P0 |  | I1 |  |  |  |
@@ -173,6 +180,7 @@
 | OPS-QUEUES-PAGINATION-REAL | Operations home queues paginate beyond the 20-row cap across SSR, API, and workbench tables | fix | P0 |  | I1 |  |  |  |
 | OPS-SECTION-REAL-FIGURES | Operations sections show stored figures or say none is recorded | feature | P0 |  | I5 |  |  |  |
 | OPS-SECTION-ZERO-PENDING-REAL | Operations sections display stored model routes, purpose costs, and signed-in extended headers without pending badges | fix | P0 |  | I1 |  |  |  |
+| OPS-STAFF-AUDIT-ACTIONS-EXPORT-REAL | Staff audit maps stored governance actions, paginates full CSV exports, and redacts QA tenant filters | fix | P0 |  | I3 |  |  |  |
 | OPS-TENANT-DETAIL-REDACT-SHORTREF-REAL | Ops tenant detail page resolves short codes, enforces QA tenant scope, and redacts raw UUIDs in HTML | fix | P0 |  | I1 |  |  |  |
 | OPS-TENANT-DETAIL-STORED-REAL | Ops tenant page and staff audit export use only stored actions | feature | P0 |  | I1 |  |  |  |
 | OPS-TENANT-DIRECTORY-360-REAL | Tenant directory and 360 inspection resolve short codes and return stored model eligibility | fix | P0 |  | I1 |  |  |  |
