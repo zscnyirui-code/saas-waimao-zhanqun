@@ -187,6 +187,10 @@ export async function POST(request: Request): Promise<Response> {
     const dest = new URL(safeReturn, url.origin)
     if (htmlNotice) dest.searchParams.set('notice', htmlNotice)
     else dest.searchParams.set('error', String(body.code ?? 'request_failed'))
+    if (body.code === 'no_valid_declared_contacts') {
+      dest.searchParams.set('outreachImported', '0')
+      dest.searchParams.set('outreachRejected', String(body.invalidLines))
+    }
     return NextResponse.redirect(dest, 303)
   }
 
@@ -716,6 +720,7 @@ export async function POST(request: Request): Promise<Response> {
       }
 
       await refreshAllSequencesEligibilityInTx(tx, session.tenantId)
+      redirectParams = { outreachImported: String(importedCount), outreachRejected: String(parsed.invalidLines) }
       successPayload = {
         ok: true,
         action,
