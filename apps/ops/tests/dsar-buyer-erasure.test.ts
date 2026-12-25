@@ -1,0 +1,191 @@
+// I5-04：商户替买家提交的导出与删除走通：核实身份、生成文件、删除、回执；删前删后逐表读；别的租户同一邮箱不动。
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { createEntryDb } from '../../../packages/db/src/connect.ts'
+import { createTestDb, type TestDb } from '../../../packages/db/src/testing.ts'
+import { mutateOpsDsarInDb, readOpsDsarFromDb } from '../src/server/ops-dsar'
+
+const id = (n: number) => `12420000-0000-4000-8000-${String(n).padStart(12, '0')}`
+const [TENANT, OTHER, OWNER, COLLEAGUE, OTHER_OWNER, STAFF] = [id(1), id(2), id(11), id(12), id(13), id(21)] as const
+const [CONTACT, OTHER_CONTACT, QUOTED, PLAIN, OTHER_INQ, QUOTE, SENT_MAIL] = [id(31), id(32), id(41), id(42), id(43), id(51), id(61)] as const
+const [EXPORT_TICKET, ERASE_TICKET] = [id(71), id(72)] as const
+const EMAIL = 'ana@buyer.test'
+const staff = { staffId: STAFF, email: 'admin@erase.test' }
+
+let tdb: TestDb
+let db: ReturnType<typeof createEntryDb>
+let admin: ReturnType<typeof createEntryDb>
+
+const member = (userId: string, tenantId: string = TENANT) => ({ tenantId, userId, actor: 'MEMBER' as const })
+const platform = <T>(fn: Parameters<typeof db.asPlatform<T>>[1]) => db.asPlatform({ staffId: STAFF, reason: 'test: seed and read back' }, fn)
+const act = (ticketId: string, body: Record<string, unknown>) =>
+  mutateOpsDsarInDb(db, { ...staff, ticketId, body: { reason: 'handling this request', ...body } })
+
+const TABLES = [
+  'contact',
+  'inquiry',
+  'inquiry_item',
+  'outbound_message',
+  'conversation',
+  'activity',
+  'task',
+  'deal',
+  'trade_show_lead',
+  'outreach_declared_contact',
+  'suppression_list',
+  'quote',
+] as const
+/** 这个租户里每张表里还带着买家个人数据的行数 */
+async function traces(tenantId: string) {
+  const out: Record<string, number> = {}
+  await platform(async (tx) => {
+    for (const table of TABLES) {
+      const { rows } = await tx.query<{ n: number }>(
+        `SELECT count(*)::int AS n FROM ${table} r WHERE r.tenant_id = $1::uuid AND to_jsonb(r)::text ~* '(ana@buyer|Ana Buyer|\\+60123456789)'`,
+        [tenantId],
+      )
+      out[table] = rows[0]?.n ?? 0
+    }
+  })
+  return out
+}
+
+beforeAll(async () => {
+  tdb = await createTestDb()
+  db = createEntryDb(tdb.appDriver, 'ops')
+  admin = createEntryDb(tdb.appDriver, 'admin')
+  await tdb.admin.transaction(async (tx) => {
+    await tx.query('SET LOCAL ROLE app_platform')
+    await tx.query(
+      `INSERT INTO user_account(id, email, display_name, preferred_locale) VALUES ($1,'owner@erase.test','Owner','en'),
+         ($2,'colleague@erase.test','Colleague','en'), ($3,'other@erase.test','Other','en'), ($4,'admin@erase.test','Admin','en')`,
+      [OWNER, COLLEAGUE, OTHER_OWNER, STAFF],
+    )
+    await tx.query(`INSERT INTO staff_account(user_id, role) VALUES ($1,'PLATFORM_ADMIN')`, [STAFF])
+    for (const [tenant, slug] of [
+      [TENANT, 'erase-a'],
+      [OTHER, 'erase-b'],
+    ]) {
+      await tx.query(
+        `INSERT INTO tenant(id, slug, legal_name, display_name_zh, country, industry_pack, industry_pack_version, status)
+         VALUES ($1, $2, $2, $2, 'MY', 'lighting', '1.0', 'ACTIVE')`,
+        [tenant, slug],
+      )
+    }
+    await tx.query(`INSERT INTO membership(tenant_id, user_id, role) VALUES ($1,$2,'OWNER'), ($1,$3,'ADMIN'), ($4,$5,'OWNER')`, [
+      TENANT,
+      OWNER,
+      COLLEAGUE,
+      OTHER,
+      OTHER_OWNER,
+    ])
+    for (const [tenant, contact] of [
+      [TENANT, CONTACT],
+      [OTHER, OTHER_CONTACT],
+    ]) {
+      await tx.query(`INSERT INTO contact(id, tenant_id, name, email, phone, source) VALUES ($1,$2,'Ana Buyer',$3,'+60123456789','INQUIRY')`, [
+        contact,
+        tenant,
+        EMAIL,
+      ])
+      await tx.query(
+        `INSERT INTO trade_show_event(id, tenant_id, show_name, city_country, booth_no, checkin_slug, starts_on, ends_on)
+         VALUES ($1,$2,'Fair','Kuala Lumpur, MY','A1',$3,'2026-10-01','2026-10-03')`,
+        [contact, tenant, `fair-${tenant.slice(-2)}`],
+      )
+      await tx.query(
+        `INSERT INTO trade_show_lead(tenant_id, show_id, buyer_name, buyer_company, buyer_email, buyer_country, source_method, interest_note) VALUES ($1,$2,'Ana Buyer','Ana Co',$3,'MY','QR_CHECKIN','lamps')`,
+        [tenant, contact, EMAIL],
+      )
+      await tx.query(`INSERT INTO suppression_list(tenant_id, email, reason) VALUES ($1,$2,'UNSUBSCRIBED')`, [tenant, EMAIL])
+      await tx.query(`INSERT INTO task(tenant_id, kind, title, contact_id) VALUES ($1,'FOLLOW_UP','Call Ana Buyer',$2)`, [tenant, contact])
+      await tx.query(`INSERT INTO deal(tenant_id, title, contact_id) VALUES ($1,'Ana Buyer lamps',$2)`, [tenant, contact])
+    }
+    for (const [tenant, contact, inquiry] of [
+      [TENANT, CONTACT, QUOTED],
+      [TENANT, CONTACT, PLAIN],
+      [OTHER, OTHER_CONTACT, OTHER_INQ],
+    ]) {
+      await tx.query(
+        `INSERT INTO inquiry(id, tenant_id, channel, buyer_name, buyer_email, buyer_phone, message, contact_id)
+         VALUES ($1,$2,'WEB_FORM','Ana Buyer',$3,'+60123456789','I am Ana Buyer, quote please',$4)`,
+        [inquiry, tenant, EMAIL, contact],
+      )
+      await tx.query(`INSERT INTO inquiry_item(tenant_id, inquiry_id, product_name, note) VALUES ($1,$2,'Lamp','for Ana Buyer')`, [tenant, inquiry])
+    }
+    await tx.query(
+      `INSERT INTO outbound_message(id, tenant_id, inquiry_id, kind, from_email, to_email, subject, body_text, idempotency_key)
+       VALUES ($1,$2,$3,'REPLY','sales@erase.test',$4,'Re','Dear Ana Buyer','erase-mail-0000000001')`,
+      [SENT_MAIL, TENANT, PLAIN, EMAIL],
+    )
+  })
+  await admin.asTenant(member(OWNER), async (tx) => {
+    await tx.query(
+      `INSERT INTO quote(id, tenant_id, kind, status, inquiry_id, contact_id, locale, currency, created_by)
+       VALUES ($1,$2,'QUOTE','DRAFT',$3,$4,'en','USD',$5)`,
+      [QUOTE, TENANT, QUOTED, CONTACT, OWNER],
+    )
+    for (const [ticket, action] of [
+      [EXPORT_TICKET, 'export'],
+      [ERASE_TICKET, 'erase'],
+    ]) {
+      await tx.query(
+        `INSERT INTO ticket(id, tenant_id, category, subject, source, opened_by, context)
+         VALUES ($1,$2,'DATA_SUBJECT_REQUEST','Buyer data request','ADMIN',$3,$4::jsonb)`,
+        [ticket, TENANT, OWNER, JSON.stringify({ privacyContactId: CONTACT, action })],
+      )
+    }
+  })
+})
+afterAll(async () => tdb.close())
+
+describe('buyer data request filed by the merchant', () => {
+  it('gives the filer the buyer file only after identity is recorded, from this tenant only', async () => {
+    await act(EXPORT_TICKET, { action: 'take' })
+    const close = { action: 'close', outcome: 'COMPLETED', reply: 'The file is ready.' }
+    await expect(act(EXPORT_TICKET, close)).rejects.toMatchObject({ code: 'precondition_failed' })
+    await act(EXPORT_TICKET, { action: 'verify' })
+    await act(EXPORT_TICKET, close)
+    const files = (userId: string, tenantId?: string) =>
+      admin.asTenant(member(userId, tenantId), async (tx) => (await tx.query<{ content: string }>('SELECT content FROM dsar_export_file')).rows)
+    const [mine] = await files(OWNER)
+    const data = JSON.parse(mine?.content ?? '{}').data
+    expect(data.contact).toMatchObject([{ email: EMAIL }])
+    expect(data.inquiries).toHaveLength(2)
+    expect(data.emailsSentToYou).toHaveLength(1)
+    expect(await files(COLLEAGUE)).toEqual([])
+    expect(await files(OTHER_OWNER, OTHER)).toEqual([])
+    const view = (await readOpsDsarFromDb(db, staff)).view.cases.find((c) => c.id === EXPORT_TICKET)
+    expect(view?.status).toBe('COMPLETED')
+    expect(view?.identityVerifiedAt).not.toBeNull()
+  })
+
+  it('erases the buyer in this tenant, keeps and names what stays, and leaves the other tenant alone', async () => {
+    const before = await traces(TENANT)
+    const otherBefore = await traces(OTHER)
+    expect(before).toMatchObject({ contact: 1, inquiry: 2, inquiry_item: 2, outbound_message: 1, task: 1, deal: 1, trade_show_lead: 1 })
+    await act(ERASE_TICKET, { action: 'take' })
+    const erase = { action: 'erase', reply: 'We erased this buyer.' }
+    await expect(act(ERASE_TICKET, erase)).rejects.toMatchObject({ code: 'precondition_failed' })
+    expect(await traces(TENANT)).toEqual(before)
+    await act(ERASE_TICKET, { action: 'verify' })
+    await act(ERASE_TICKET, erase)
+
+    const after = await traces(TENANT)
+    expect(after).toEqual(Object.fromEntries(TABLES.map((t) => [t, t === 'suppression_list' ? 1 : 0])))
+    expect(await traces(OTHER)).toEqual(otherBefore)
+
+    const read = await platform(async (tx) => ({
+      reply: (await tx.query<{ body: string }>(`SELECT body FROM ticket_message WHERE ticket_id = $1::uuid`, [ERASE_TICKET])).rows
+        .map((r) => r.body)
+        .join('\n'),
+      record: (await tx.query(`SELECT basis, data_category, outcome FROM deletion_record WHERE tenant_id = $1::uuid`, [TENANT])).rows,
+      drafts: (await tx.query(`SELECT 1 FROM quote WHERE tenant_id = $1::uuid`, [TENANT])).rows,
+    }))
+    expect(read.reply).toContain('Erasure receipt')
+    expect(read.reply).toContain('do-not-email')
+    expect(read.reply).toContain('payment records at least 7 years')
+    expect(read.record).toEqual([{ basis: 'MERCHANT_REQUEST', data_category: 'INQUIRY_AND_CONTACT', outcome: 'SUCCEEDED' }])
+    expect(read.drafts).toEqual([])
+    await expect(act(ERASE_TICKET, erase)).rejects.toMatchObject({ code: 'conflict' })
+  })
+})

@@ -77,9 +77,13 @@ describe('member data request', () => {
     expect(await files(COLLEAGUE, OTHER)).toEqual([])
     await expect(admin.asTenant(member(OWNER), (tx) => tx.query('DELETE FROM dsar_export_file'))).rejects.toThrow()
 
-    await db.asPlatform({ staffId: STAFF, reason: 'test: age the file' }, (tx) => tx.query(`UPDATE dsar_export_file SET expires_at = now() - interval '1 second'`))
+    await db.asPlatform({ staffId: STAFF, reason: 'test: age the file' }, (tx) =>
+      tx.query(`UPDATE dsar_export_file SET expires_at = now() - interval '1 second'`),
+    )
     expect(await files(OWNER)).toEqual([])
     await readOpsDsarFromDb(db, staff)
-    expect(await db.asPlatform({ staffId: STAFF, reason: 'test: read back' }, async (tx) => (await tx.query('SELECT 1 FROM dsar_export_file')).rows)).toEqual([])
+    expect(await db.asPlatform({ staffId: STAFF, reason: 'test: read back' }, async (tx) => (await tx.query('SELECT 1 FROM dsar_export_file')).rows)).toEqual(
+      [],
+    )
   })
 })

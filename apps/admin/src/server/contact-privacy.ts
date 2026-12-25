@@ -6,13 +6,17 @@ import type { AdminSession } from './session'
 
 export type PrivacyAction = 'export' | 'erase'
 
-type Row = { id: string; action: PrivacyAction; status: string; created_at: Date }
+type Row = { id: string; action: PrivacyAction; status: string; created_at: Date; replies?: string[]; file_until?: Date | null }
 
 const toRecord = (row: Row) => ({
   receiptId: row.id,
   action: row.action,
   status: row.status === 'RESOLVED' || row.status === 'CLOSED' ? 'CLOSED' : 'SUBMITTED',
   requestedAtIso: new Date(row.created_at).toISOString(),
+  /** 平台的回复，删除类的回执就在里面 */
+  replies: row.replies ?? [],
+  /** 本人还能下载买家数据文件到什么时候 */
+  exportFileUntil: row.file_until?.toISOString() ?? null,
 })
 
 /** 看得到这位买家的成员才能读写；viewer 不能申请删除。 */
@@ -44,7 +48,11 @@ export function listContactPrivacyRequests(db: Db, session: AdminSession, contac
     const access = await contactPrivacyAccess(tx, session, contactId)
     if (access !== 'ok') return access
     const { rows } = await tx.query<Row>(
-      `SELECT id, context->>'action' AS action, status, created_at FROM ticket
+      `SELECT id, context->>'action' AS action, status, created_at,
+              ARRAY(SELECT m.body FROM ticket_message m WHERE m.tenant_id = ticket.tenant_id AND m.ticket_id = ticket.id AND m.author_type = 'STAFF'
+                    ORDER BY m.created_at, m.id) AS replies,
+              (SELECT f.expires_at FROM dsar_export_file f WHERE f.tenant_id = ticket.tenant_id AND f.ticket_id = ticket.id) AS file_until
+         FROM ticket
         WHERE tenant_id=$1::uuid AND category='DATA_SUBJECT_REQUEST' AND context->>'privacyContactId'=$2
         ORDER BY created_at DESC, id DESC LIMIT 50`,
       [session.tenantId, contactId],
