@@ -1,35 +1,48 @@
 import { mapOpsRouteError, opsJsonFailure, opsJsonOk, requireOpsApiStaff, requireOpsJsonMutation } from '@/server/ops-api-http'
 import {
-  appendOpsProcessingActivityFromApi,
-  canStaffReadProcessingActivities,
-  canStaffWriteProcessingActivities,
-  readOpsComplianceRegistryFromDb,
-} from '@/server/ops-kyb-processing-api'
+  appendOpsComplianceActivityFromApi,
+  canReadOpsComplianceRegistry,
+  canWriteOpsComplianceRegistry,
+  readOpsComplianceRegistrySnapshotFromDb,
+} from '@/server/ops-compliance-registry'
 
 export const dynamic = 'force-dynamic'
+
+function resolveLocationCountryParam(url: URL): string | null {
+  const direct = url.searchParams.get('locationCountry')?.trim()
+  if (direct) return direct
+  const jurisdiction = url.searchParams.get('jurisdiction')?.trim().toUpperCase()
+  if (jurisdiction && /^[A-Z]{2}$/.test(jurisdiction) && jurisdiction !== 'EU') return jurisdiction
+  return null
+}
 
 export async function GET(request: Request): Promise<Response> {
   try {
     const auth = await requireOpsApiStaff('运营台接口读取 O30/O46 数据处理活动与数据地图')
     if (auth instanceof Response) return auth
 
-    if (!canStaffReadProcessingActivities(auth.staff.staffRole)) {
+    if (auth.qaTenantIds || !canReadOpsComplianceRegistry(auth.staff.staffRole)) {
       return opsJsonFailure('forbidden')
     }
 
     const url = new URL(request.url)
-    const snapshot = await readOpsComplianceRegistryFromDb(auth.db, {
+    const rawCode = url.searchParams.get('code')?.trim() || null
+    const snapshot = await readOpsComplianceRegistrySnapshotFromDb(auth.db, {
       staffId: auth.staff.staffId,
-      code: url.searchParams.get('code'),
+      code: rawCode,
       onlyLatestVersion: url.searchParams.get('onlyLatest') === 'true',
-      locationCountry: url.searchParams.get('locationCountry'),
+      locationCountry: resolveLocationCountryParam(url),
     })
 
     return opsJsonOk({
-      canWrite: canStaffWriteProcessingActivities(auth.staff.staffRole),
+      canWrite: canWriteOpsComplianceRegistry(auth.staff.staffRole),
       staffRole: auth.staff.staffRole,
       activities: snapshot.activities,
       dataMap: snapshot.dataMap,
+      subprocessors: snapshot.subprocessors,
+      retentionPolicies: snapshot.retentionPolicies,
+      policyVersions: snapshot.policyVersions,
+      auditHistory: snapshot.auditHistory,
     })
   } catch (error) {
     return mapOpsRouteError(error)
@@ -41,16 +54,19 @@ export async function POST(request: Request): Promise<Response> {
     const mut = await requireOpsJsonMutation(request, { reason: '运营台接口追加数据处理活动新版本' })
     if (mut instanceof Response) return mut
 
-    if (!canStaffWriteProcessingActivities(mut.staff.staffRole)) {
+    if (!canWriteOpsComplianceRegistry(mut.staff.staffRole)) {
       return opsJsonFailure('forbidden')
     }
 
-    const result = await appendOpsProcessingActivityFromApi(mut.db, {
+    const result = await appendOpsComplianceActivityFromApi(mut.db, {
       staffId: mut.staff.staffId,
       body: mut.body,
     })
 
     if (!result.ok) {
+      if (result.code === 'idempotency_key_conflict') {
+        return opsJsonFailure('conflict', 409, { conflictCode: result.code })
+      }
       if (result.code === 'effective_from_before_previous') {
         return opsJsonFailure('conflict', 409, {
           conflictCode: result.code,

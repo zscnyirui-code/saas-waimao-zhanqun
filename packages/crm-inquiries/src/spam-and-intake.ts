@@ -89,8 +89,8 @@ const DISPOSABLE_EMAIL_DOMAINS = new Set([
   'discard.email',
 ])
 
-const URL_RE = /(?:https?:\/\/|www\.)[^\s"'<>]+/gi
-const PROMO_SPAM_RE =
+export const URL_RE = /(?:https?:\/\/|www\.)[^\s"'<>]+/gi
+export const PROMO_SPAM_RE =
   /\b(?:seo|backlinks?|buy\s+cheap\s+traffic|boost\s+your\s+(?:google|website|ranking|traffic)|guest\s+post|link\s+building|casino|crypto\s+airdrop|viagra|cialis|forex\s+signals|guaranteed\s+first\s+page)\b/i
 const TECH_INTENT_RE = /\b(?:datasheet|spec(?:ification)?s?|delivery|schedule|fob|cif|exw|ddp|moq|quote|quotation|sample|ip[0-9]{2}|iso\s*\d+|ce|rohs|ul)\b/i
 
@@ -109,7 +109,7 @@ export function extractEmailDomain(email: string): string {
     : ''
 }
 
-function isDisposableDomain(domain: string): boolean {
+export function isDisposableDomain(domain: string): boolean {
   if (!domain) return false
   if (DISPOSABLE_EMAIL_DOMAINS.has(domain)) return true
   for (const d of DISPOSABLE_EMAIL_DOMAINS) {

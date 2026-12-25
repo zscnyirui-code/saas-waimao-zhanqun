@@ -12,6 +12,7 @@ import type { MerchantPaymentRequestSummaryView, MerchantQuoteSummaryView, Merch
 import { isValidUuid } from '@/server/api-http'
 import { buildMerchantBuyerQuoteLinks, hasPublishedQuoteLocale } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
+import { quoteLinePriceSource, storedLinePriceSources } from './quote-price-link'
 
 export interface MerchantIssuedQuoteSummaryView extends MerchantQuoteSummaryView {
   readonly buyerViewToken: string
@@ -35,6 +36,8 @@ export const quoteLineInputSchema = z.strictObject({
     .refine((v) => Number(v) > 0),
   unit: z.string().trim().min(1).max(30).nullable().optional(),
   unitPriceMinor: z.string().regex(NON_NEG_INT_TEXT_RE).nullable().optional(),
+  /** 单价取自哪一档产品公开价（手填的不带） */
+  priceTierId: z.string().refine(isValidUuid).nullable().optional(),
 })
 
 export const createQuoteDraftSchema = z.strictObject({
@@ -397,13 +400,15 @@ export async function createMerchantQuoteDraft(
       const kind = line.kind ?? 'ITEM'
       const productId = kind === 'SHIPPING' ? null : (line.productId ?? null)
       const unitPrice = line.unitPriceMinor ?? null
+      const source = await quoteLinePriceSource(tx, line, productId, input.currency)
       await tx.query(
         `INSERT INTO quote_line (
-           tenant_id, quote_id, position, kind, product_id, description, quantity, unit, unit_price_minor, price_source
+           tenant_id, quote_id, position, kind, product_id, description, quantity, unit, unit_price_minor, price_source,
+           price_tier_id, source_refs
          ) VALUES (
-           app_tenant_id(), $1::uuid, $2::smallint, $3, $4::uuid, $5, $6::numeric, $7, $8::bigint, $9
+           app_tenant_id(), $1::uuid, $2::smallint, $3, $4::uuid, $5, $6::numeric, $7, $8::bigint, $9, $10::uuid, $11::jsonb
          )`,
-        [quoteId, idx, kind, productId, line.description, line.quantity, line.unit ?? 'pcs', unitPrice, unitPrice !== null ? 'MANUAL' : null],
+        [quoteId, idx, kind, productId, line.description, line.quantity, line.unit ?? 'pcs', unitPrice, ...source],
       )
     }
 
@@ -440,8 +445,9 @@ export async function updateMerchantQuoteDraft(
       valid_until: Date | null
       notes: string | null
       updated_at: Date
+      currency: string
     }>(
-      `SELECT id, status, incoterm, incoterm_place, payment_terms, lead_time, valid_until, notes, updated_at
+      `SELECT id, status, currency, incoterm, incoterm_place, payment_terms, lead_time, valid_until, notes, updated_at
          FROM quote
         WHERE tenant_id = app_tenant_id() AND id = $1::uuid
         FOR UPDATE`,
@@ -461,6 +467,8 @@ export async function updateMerchantQuoteDraft(
     }
 
     if (input.lines) {
+      // 重存时保留没改过价的行原来的价格出处
+      const kept = await storedLinePriceSources(tx, quoteId)
       await tx.query(`DELETE FROM quote_line WHERE tenant_id = app_tenant_id() AND quote_id = $1::uuid`, [quoteId])
       for (let idx = 0; idx < input.lines.length; idx++) {
         const line = input.lines[idx]
@@ -468,13 +476,15 @@ export async function updateMerchantQuoteDraft(
         const kind = line.kind ?? 'ITEM'
         const productId = kind === 'SHIPPING' ? null : (line.productId ?? null)
         const unitPrice = line.unitPriceMinor ?? null
+        const source = await quoteLinePriceSource(tx, line, productId, cur.currency, kept)
         await tx.query(
           `INSERT INTO quote_line (
-             tenant_id, quote_id, position, kind, product_id, description, quantity, unit, unit_price_minor, price_source
+             tenant_id, quote_id, position, kind, product_id, description, quantity, unit, unit_price_minor, price_source,
+             price_tier_id, source_refs
            ) VALUES (
-             app_tenant_id(), $1::uuid, $2::smallint, $3, $4::uuid, $5, $6::numeric, $7, $8::bigint, $9
+             app_tenant_id(), $1::uuid, $2::smallint, $3, $4::uuid, $5, $6::numeric, $7, $8::bigint, $9, $10::uuid, $11::jsonb
            )`,
-          [quoteId, idx, kind, productId, line.description, line.quantity, line.unit ?? 'pcs', unitPrice, unitPrice !== null ? 'MANUAL' : null],
+          [quoteId, idx, kind, productId, line.description, line.quantity, line.unit ?? 'pcs', unitPrice, ...source],
         )
       }
     }
