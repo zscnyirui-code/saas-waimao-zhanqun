@@ -913,78 +913,80 @@ export function EditorClient({
           aria-label={zh ? '区块属性与多语种双视口预览' : 'Block properties and multi-locale viewport preview'}
           className="mt-3 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]"
         >
-          {(() => {
-            // The panel edits the same draft as the canvas: the page's hero block, in the language being edited.
-            const hero = data.content.find((block) => block.type === 'Hero')
-            if (!hero) {
+          <fieldset disabled={!canEdit} className="min-w-0">
+            {(() => {
+              // The panel edits the same draft as the canvas: the page's hero block, in the language being edited.
+              const hero = data.content.find((block) => block.type === 'Hero')
+              if (!hero) {
+                return (
+                  <p className="text-sm text-ink-muted">
+                    {zh ? '此页面没有主视觉区块。请在画布上点击区块进行编辑。' : 'This page has no hero block. Click a block on the canvas to edit it.'}
+                  </p>
+                )
+              }
+              const stored = {
+                headline: typeof hero.props.headline === 'string' ? hero.props.headline : '',
+                subheadline: typeof hero.props.subheadline === 'string' ? hero.props.subheadline : '',
+              }
+              const schema: EditorBlockSchema = {
+                blockId: String(hero.props.id),
+                blockType: hero.type,
+                title: { 'zh-CN': `${hero.type} 区块属性`, en: `${hero.type} block properties` },
+                fields: [
+                  {
+                    key: 'headline',
+                    kind: 'localized-text',
+                    label: { 'zh-CN': '主标题', en: 'Headline' },
+                    required: true,
+                    maxLength: 90,
+                  },
+                  {
+                    key: 'subheadline',
+                    kind: 'localized-text',
+                    label: { 'zh-CN': '副标题 / 卖点摘要', en: 'Subheadline' },
+                    multiline: true,
+                    maxLength: 220,
+                  },
+                ],
+              }
+              const writeHero = (next: LocalizedBlockPropsMap): void => {
+                const values = next[locale] ?? {}
+                const changed = Object.fromEntries(
+                  (['headline', 'subheadline'] as const).flatMap((key) => {
+                    const value = values[key]
+                    return typeof value === 'string' && value !== stored[key] ? [[key, value]] : []
+                  }),
+                )
+                if (Object.keys(changed).length === 0) return
+                replaceData({
+                  ...data,
+                  content: data.content.map((block) => (block === hero ? { ...block, props: { ...block.props, ...changed } } : block)),
+                })
+              }
+              const ledgerFacts: EditorFactLedgerEntry[] = Object.entries(factValues ?? {}).map(([key, val]) => ({
+                id: `fact-${key}`,
+                attributeKey: key,
+                category: /cert|iso|ce|ul|rohs/i.test(key) ? 'certificate' : 'metric',
+                label: { 'zh-CN': key, en: key },
+                status: 'CONFIRMED',
+                localizedValues: { en: val, 'zh-CN': val },
+              }))
               return (
-                <p className="text-sm text-ink-muted">
-                  {zh ? '此页面没有主视觉区块。请在画布上点击区块进行编辑。' : 'This page has no hero block. Click a block on the canvas to edit it.'}
-                </p>
+                <EditorBlockPropsWorkbench
+                  key={`${locale}:${schema.blockId}`}
+                  locale={zh ? 'zh-CN' : 'en'}
+                  schema={schema}
+                  siteLocales={[locale]}
+                  initialValueByLocale={{}}
+                  valueByLocale={{ [locale]: stored }}
+                  onChangeValueByLocale={writeHero}
+                  onSaveBlockProps={persisted ? () => void doSave(data) : undefined}
+                  facts={ledgerFacts}
+                  utcToday={new Date().toISOString().slice(0, 10)}
+                />
               )
-            }
-            const stored = {
-              headline: typeof hero.props.headline === 'string' ? hero.props.headline : '',
-              subheadline: typeof hero.props.subheadline === 'string' ? hero.props.subheadline : '',
-            }
-            const schema: EditorBlockSchema = {
-              blockId: String(hero.props.id),
-              blockType: hero.type,
-              title: { 'zh-CN': `${hero.type} 区块属性`, en: `${hero.type} block properties` },
-              fields: [
-                {
-                  key: 'headline',
-                  kind: 'localized-text',
-                  label: { 'zh-CN': '主标题', en: 'Headline' },
-                  required: true,
-                  maxLength: 90,
-                },
-                {
-                  key: 'subheadline',
-                  kind: 'localized-text',
-                  label: { 'zh-CN': '副标题 / 卖点摘要', en: 'Subheadline' },
-                  multiline: true,
-                  maxLength: 220,
-                },
-              ],
-            }
-            const writeHero = (next: LocalizedBlockPropsMap): void => {
-              const values = next[locale] ?? {}
-              const changed = Object.fromEntries(
-                (['headline', 'subheadline'] as const).flatMap((key) => {
-                  const value = values[key]
-                  return typeof value === 'string' && value !== stored[key] ? [[key, value]] : []
-                }),
-              )
-              if (Object.keys(changed).length === 0) return
-              replaceData({
-                ...data,
-                content: data.content.map((block) => (block === hero ? { ...block, props: { ...block.props, ...changed } } : block)),
-              })
-            }
-            const ledgerFacts: EditorFactLedgerEntry[] = Object.entries(factValues ?? {}).map(([key, val]) => ({
-              id: `fact-${key}`,
-              attributeKey: key,
-              category: /cert|iso|ce|ul|rohs/i.test(key) ? 'certificate' : 'metric',
-              label: { 'zh-CN': key, en: key },
-              status: 'CONFIRMED',
-              localizedValues: { en: val, 'zh-CN': val },
-            }))
-            return (
-              <EditorBlockPropsWorkbench
-                key={`${locale}:${schema.blockId}`}
-                locale={zh ? 'zh-CN' : 'en'}
-                schema={schema}
-                siteLocales={[locale]}
-                initialValueByLocale={{}}
-                valueByLocale={{ [locale]: stored }}
-                onChangeValueByLocale={writeHero}
-                onSaveBlockProps={persisted ? () => void doSave(data) : undefined}
-                facts={ledgerFacts}
-                utcToday={new Date().toISOString().slice(0, 10)}
-              />
-            )
-          })()}
+            })()}
+          </fieldset>
         </section>
       ) : null}
 

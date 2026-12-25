@@ -6,7 +6,7 @@ import { getLocale, getTranslations } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { getDb } from '@/server/db'
 import { listSitePages, type SitePageSummary } from '@/server/editor-lifecycle'
-import { canEditPages, type LoadHomeResult, loadHomeDraft } from '@/server/pages'
+import { type LoadHomeResult, loadHomeDraft } from '@/server/pages'
 import { requireSession } from '@/server/session'
 import { recordLoadedPageSiteSettings, resolveInitialCanvasBaseThemeId } from '@/server/site-theme'
 import { CreateHome } from './create-home'
@@ -53,8 +53,10 @@ async function loadPageDraftById(
       draft_version: number
       draft_data: PageDoc
       site_settings?: unknown
+      can_edit?: boolean
     }>(
       `SELECT id, site_id, route, draft_version, draft_data,
+              app_member_can(tenant_id, 'page.edit', 'write') AS can_edit,
               (SELECT s.settings FROM site s WHERE s.id = page.site_id AND s.tenant_id = page.tenant_id) AS site_settings
          FROM page
         WHERE id = $1 AND tenant_id = $2`,
@@ -83,6 +85,7 @@ async function loadPageDraftById(
       page,
       factBindings: [],
       factValues,
+      ...(row.can_edit === false ? { canEdit: false as const } : {}),
     }
     recordLoadedPageSiteSettings(out, row.site_id, row.site_settings)
     return out
@@ -130,14 +133,7 @@ export default async function EditorPage(props?: EditorPageProps) {
     loaded = null
   }
 
-  let canEdit = true
-  if (loaded?.status === 'ok' || loaded?.status === 'no_page') {
-    try {
-      canEdit = await canEditPages(await getDb(), session)
-    } catch {
-      // Unknown permission keeps the controls; every write checks again on the server.
-    }
-  }
+  const canEdit = !(loaded && 'canEdit' in loaded && loaded.canEdit === false)
 
   let body: React.ReactNode
   let note: string

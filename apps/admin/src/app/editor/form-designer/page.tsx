@@ -7,7 +7,7 @@ import { LocalDemoNotice } from '@/components/local-demo-notice'
 import { Button } from '@/components/ui/button'
 import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
-import { canEditPages, loadHomeDraft } from '@/server/pages'
+import { loadHomeDraft } from '@/server/pages'
 import { requireSession } from '@/server/session'
 import { buildFormDesignerSiteSummary } from './form-designer-model'
 import { FormDesignerWorkbench } from './form-designer-workbench'
@@ -47,14 +47,18 @@ async function resolveTargetSiteId(
   }
 }
 
-async function readSiteDefaultLocale(session: { readonly tenantId: string; readonly userId: string }, siteId: string) {
+async function readSiteAccess(session: { readonly tenantId: string; readonly userId: string }, siteId: string) {
   try {
     const db = await getDb()
     return await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
-      const res = await tx.query<{ default_locale: SiteLocale }>(`SELECT default_locale FROM site WHERE tenant_id = $1 AND id = $2`, [session.tenantId, siteId])
-      return res.rows[0]?.default_locale
+      const res = await tx.query<{ default_locale: SiteLocale; can_edit: boolean }>(
+        `SELECT default_locale, app_member_can(tenant_id, 'page.edit', 'write') AS can_edit FROM site WHERE tenant_id = $1 AND id = $2`,
+        [session.tenantId, siteId],
+      )
+      return res.rows[0]
     })
   } catch {
+    // Unknown access keeps the defaults; the save checks permission again on the server.
     return undefined
   }
 }
@@ -71,16 +75,7 @@ export default async function EditorFormDesignerPage(props?: EditorFormDesignerP
   const resolvedSiteId = unprovisionedDemo ? null : await resolveTargetSiteId(session, locale, rawSiteParam)
 
   // 读取接口只接受站点启用的语言；中文后台配英文站时按站点默认语言读取。
-  const contentLocale = resolvedSiteId ? await readSiteDefaultLocale(session, resolvedSiteId) : undefined
-
-  let canEdit = true
-  if (resolvedSiteId) {
-    try {
-      canEdit = await canEditPages(await getDb(), session)
-    } catch {
-      // Unknown permission keeps the controls; the save checks again on the server.
-    }
-  }
+  const access = resolvedSiteId ? await readSiteAccess(session, resolvedSiteId) : undefined
 
   // 绝不向 DOM 渲染原始 36 位租户、用户或站点 UUID。
   const siteSummary = buildFormDesignerSiteSummary({
@@ -121,8 +116,8 @@ export default async function EditorFormDesignerPage(props?: EditorFormDesignerP
             locale={locale}
             siteId={resolvedSiteId}
             siteSummary={siteSummary}
-            contentLocale={contentLocale}
-            initialReadOnly={!canEdit}
+            contentLocale={access?.default_locale}
+            initialReadOnly={access?.can_edit === false}
             autoFetch
           />
         )}
