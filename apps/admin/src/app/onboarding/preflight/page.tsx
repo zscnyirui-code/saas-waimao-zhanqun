@@ -10,6 +10,7 @@ import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
 import { evaluateTenantLegalPublishGate } from '@/server/legal-resign-gate'
 import { type AdminSession, requireSession } from '@/server/session'
+import { loadSiteOverview } from '@/server/site-overview'
 import en from './messages.en.json'
 import zhCN from './messages.zh-CN.json'
 import { hasValidLegalConsentStamp } from './preflight-done-model'
@@ -37,6 +38,15 @@ async function legalAccepted(session: AdminSession, cookieStamp: string | null):
     // no database: fall back to the stamp set by the signing page
   }
   return hasValidLegalConsentStamp(cookieStamp)
+}
+
+// The public address the receipt links to; unknown is shown as before, without a link
+async function publicHostname(session: AdminSession): Promise<string | null> {
+  try {
+    return (await loadSiteOverview(await getDb(), session))?.hostname ?? null
+  } catch {
+    return null
+  }
 }
 
 export default async function OnboardingPreflightPage() {
@@ -69,7 +79,12 @@ export default async function OnboardingPreflightPage() {
           <LocalDemoNotice locale={uiLocale} />
         </div>
       ) : (
-        <OnboardingPreflightDoneWorkbench key={uiLocale} locale={uiLocale} legalConsentActive={legalConsentActive} />
+        <OnboardingPreflightDoneWorkbench
+          key={uiLocale}
+          locale={uiLocale}
+          legalConsentActive={legalConsentActive}
+          siteHostname={await publicHostname(session)}
+        />
       )}
     </AppShell>
   )

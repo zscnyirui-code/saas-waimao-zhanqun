@@ -35,6 +35,7 @@ import {
 export interface OnboardingPreflightDoneWorkbenchProps {
   readonly locale: 'zh-CN' | 'en'
   readonly legalConsentActive: boolean
+  readonly siteHostname?: string | null
 }
 
 interface QaLoadState {
@@ -58,7 +59,7 @@ interface KybLoadState {
   readonly kybCase: KybStatusCaseView | null
 }
 
-export function OnboardingPreflightDoneWorkbench({ locale, legalConsentActive }: OnboardingPreflightDoneWorkbenchProps) {
+export function OnboardingPreflightDoneWorkbench({ locale, legalConsentActive, siteHostname }: OnboardingPreflightDoneWorkbenchProps) {
   const copy = locale === 'en' ? enMessages : zhMessages
 
   // w9 询盘渠道状态
@@ -520,7 +521,7 @@ export function OnboardingPreflightDoneWorkbench({ locale, legalConsentActive }:
         <PostPublishDonePanel
           copy={copy}
           release={publishedRelease}
-          activeCustomDomainHostname={checklistEvaluation.activeCustomDomainHostname}
+          liveHostname={checklistEvaluation.activeCustomDomainHostname ?? siteHostname ?? null}
           todos={postPublishTodos}
           isRefreshingTodos={isRefreshingTodos}
           onRefreshTodos={() => {
