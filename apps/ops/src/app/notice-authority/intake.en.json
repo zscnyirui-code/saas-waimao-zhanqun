@@ -20,6 +20,7 @@
   "receivedVia": "Received by",
   "referenceNo": "Their reference",
   "dueDate": "Reply due (optional)",
+  "requestedScopes": "Requested data scopes (optional)",
   "summary": "Main points",
   "gag": "The merchant must not be told",
   "categories": {
@@ -40,5 +41,10 @@
     "PORTAL": "Portal",
     "IN_PERSON": "In person",
     "OTHER": "Other"
+  },
+  "scopes": {
+    "ACCOUNT_BASIC": "Basic entity registration summary",
+    "ORDER_METADATA": "Redacted order metadata",
+    "PAYMENT_SUMMARY": "Aggregated settlement summary"
   }
 }

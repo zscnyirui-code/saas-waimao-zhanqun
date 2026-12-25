@@ -79,6 +79,7 @@
     "switchedLiveNotice": "Switched to live settlement mode."
   },
   "payments": {
+    "recordBankReturn": "Record a bank return",
     "sectionTitle": "Settled Collections & Original-Route Refunds",
     "sectionSubtitle": "Remaining refundable caps are enforced in exact integer minor currency units so cumulative refunds never exceed net settled funds.",
     "emptyHonest": "No recorded payment collection entries match the current view.",
