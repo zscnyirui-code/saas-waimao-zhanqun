@@ -220,8 +220,8 @@ export function MobileInquiryDetail({ inquiryId, locale }: MobileInquiryDetailPr
     try {
       const res = await fetch('/api/merchant/inquiry-rules', { mode: 'same-origin', cache: 'no-store' })
       if (!res.ok) return
-      const data = (await res.json()) as { role?: string; members?: { userId: string; displayName: string }[] }
-      setColleagues(data.role === 'owner' || data.role === 'admin' ? (data.members ?? []) : 'denied')
+      const data = (await res.json()) as { role?: string; members?: { userId: string; displayName: string; role: string }[] }
+      setColleagues(data.role === 'owner' || data.role === 'admin' ? (data.members ?? []).filter((m) => ['OWNER', 'ADMIN', 'SALES'].includes(m.role.toUpperCase())) : 'denied')
     } catch {
       setColleagues(null)
     }

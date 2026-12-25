@@ -430,9 +430,12 @@ export async function assignMerchantInquiry(
       throw new AppError('forbidden', 'only OWNER or ADMIN can assign inquiries to other members')
     }
 
-    const memberCheck = await tx.query(`SELECT 1 FROM membership WHERE tenant_id = app_tenant_id() AND user_id = $1::uuid AND status = 'ACTIVE'`, [
-      targetAssignee,
-    ])
+    // a colleague must be able to open and answer the inquiry: the same roles website inquiries are assigned to
+    const memberCheck = await tx.query(
+      `SELECT 1 FROM membership WHERE tenant_id = app_tenant_id() AND user_id = $1::uuid AND status = 'ACTIVE'
+          AND (user_id = $2::uuid OR role IN ('OWNER', 'ADMIN', 'SALES'))`,
+      [targetAssignee, session.userId],
+    )
     if (!memberCheck.rows.length) throw new AppError('not_found', 'assignee member not found')
 
     const inqRes = await tx.query<{ id: string; status: string; assignee_id: string | null }>(
