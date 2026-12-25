@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 import type { ReactNode } from 'react'
 import { AppShell } from '@/components/app-shell'
+import { EnforcementNotices } from '@/components/enforcement-notices'
 import { Icon, type IconName } from '@/components/icons'
 import { NumberTicker } from '@/components/magicui/number-ticker'
 import { MobileHomeWorklist } from '@/components/mobile/mobile-home-worklist'
@@ -9,6 +10,7 @@ import type { NavIconKey } from '@/components/nav'
 import { NavIcon } from '@/components/nav-icons'
 import { getDb } from '@/server/db'
 import { canQueryAdminTenantBusinessData, loadAdminHomeLiveSnapshot } from '@/server/home-dashboard-pg'
+import { readMerchantEnforcements } from '@/server/merchant-enforcements'
 import { requireSession } from '@/server/session'
 
 export const dynamic = 'force-dynamic'
@@ -142,6 +144,15 @@ export default async function HomePage() {
   const liveSnapshot =
     status.ok && status.db && canQueryAdminTenantBusinessData(session, status.roles) ? await loadAdminHomeLiveSnapshot(status.db, session) : null
 
+  // Empty for roles that may not see them; null only when the read failed
+  const enforcements =
+    status.db && canQueryAdminTenantBusinessData(session, status.roles)
+      ? await readMerchantEnforcements(status.db, session).then(
+          (items) => items ?? [],
+          () => null,
+        )
+      : []
+
   const statDisplay = (key: (typeof STATS)[number]['key']): { value: string; sub: string } | null => {
     if (!liveSnapshot) return null
     switch (key) {
@@ -162,6 +173,8 @@ export default async function HomePage() {
         <h1 className="text-2xl font-semibold">{t('home.greeting')}</h1>
         <p className="mt-1 text-sm text-ink-muted">{t('home.subtitle')}</p>
       </div>
+
+      <EnforcementNotices items={enforcements} />
 
       {liveSnapshot?.isZeroDataTenant ? (
         <section

@@ -44,6 +44,8 @@ export interface OpsEnforcementView {
     readonly decidedAt: string
     readonly liftReason: string | null
     readonly reportId: string | null
+    readonly appealText: string | null
+    readonly appealSubmittedAt: string | null
   }[]
 }
 
@@ -72,7 +74,7 @@ export async function readOpsEnforcementFromDb(
     )
     const actions = await tx.query<Record<string, unknown>>(
       `SELECT e.id, ${TENANT_NAME} AS tenant_name, e.kind, e.policy_code, e.merchant_notice, e.status, u.display_name,
-              e.decided_at, e.lift_reason, e.abuse_report_id
+              e.decided_at, e.lift_reason, e.abuse_report_id, e.appeal_text, e.appeal_submitted_at
          FROM enforcement_action e JOIN tenant t ON t.id = e.tenant_id JOIN user_account u ON u.id = e.decided_by
         ORDER BY e.decided_at DESC LIMIT 100`,
     )
@@ -111,6 +113,8 @@ export async function readOpsEnforcementFromDb(
         decidedAt: iso(r.decided_at),
         liftReason: (r.lift_reason as string | null) ?? null,
         reportId: (r.abuse_report_id as string | null) ?? null,
+        appealText: (r.appeal_text as string | null) ?? null,
+        appealSubmittedAt: r.appeal_submitted_at ? iso(r.appeal_submitted_at) : null,
       })),
     }
   })

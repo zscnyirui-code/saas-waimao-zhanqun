@@ -248,6 +248,11 @@ export function EnforcementLive({
                 {c.liftReason}: {a.liftReason}
               </p>
             ) : null}
+            {a.appealText && a.appealSubmittedAt ? (
+              <p className="whitespace-pre-wrap">
+                {c.appeal} ({formatOpsMalaysiaDateTime(a.appealSubmittedAt)}): {a.appealText}
+              </p>
+            ) : null}
             {canWrite && a.status === 'ACTIVE' ? (
               <form
                 className="space-y-2"
