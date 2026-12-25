@@ -1,3 +1,4 @@
+import { isAppError } from '@platform/core'
 import { isValidUuid, jsonFailure, jsonOk, mapRouteError, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { reviewBankSlipSchema, reviewMerchantBankSlip } from '@/server/payment-request-detail-api'
@@ -16,6 +17,7 @@ async function handleReview(request: Request, params: Promise<{ requestId: strin
     const result = await reviewMerchantBankSlip(await getDb(), auth.session, requestId, slipId, parsed.data)
     return jsonOk(result)
   } catch (error) {
+    if (isAppError(error) && error.message === 'over_due') return jsonFailure('conflict', 409, { reason: error.message })
     return mapRouteError(error)
   }
 }

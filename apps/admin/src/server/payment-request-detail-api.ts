@@ -172,6 +172,8 @@ export const reviewBankSlipSchema = z.strictObject({
   status: z.enum(['ACCEPTED', 'REJECTED']),
   reviewNote: z.string().trim().min(1).max(1000).nullable().optional(),
   reconcilePayment: z.boolean().optional(),
+  /** The member has seen that this request is already paid and the slip is additional money */
+  confirmOverpayment: z.boolean().optional(),
 })
 
 export const markOfflinePaymentSchema = z.strictObject({
@@ -1258,6 +1260,8 @@ export async function reviewMerchantBankSlip(
       throw new AppError('conflict', 'bank slip has already been reviewed')
     }
     check?.(pr, claim)
+    // A slip still waiting on a request that is no longer due is often the transfer that was already recorded.
+    if (input.status === 'ACCEPTED' && pr.status !== 'PENDING' && !input.confirmOverpayment) throw new AppError('conflict', 'over_due')
 
     await tx.query(
       `UPDATE bank_transfer_claim

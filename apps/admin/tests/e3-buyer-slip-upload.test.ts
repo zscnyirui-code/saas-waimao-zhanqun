@@ -10,6 +10,7 @@ vi.mock('@/server/db', () => ({ getDb: ctx.getDb }))
 vi.mock('@/server/session', () => ({ requireSession: async () => ctx.session, currentSession: async () => ctx.session }))
 
 import { GET as inbox } from '@/app/api/notifications/route'
+import { PATCH as review } from '@/app/api/payment-requests/[requestId]/bank-slips/[slipId]/route'
 import { GET as download } from '@/app/api/payment-requests/[requestId]/bank-slips/[slipId]/file/route'
 import { POST as markOffline } from '@/app/api/payment-requests/[requestId]/mark-offline/route'
 import { handleWireSlipUpload } from '../../storefront-worker/src/wire-slip-upload.ts'
@@ -262,5 +263,52 @@ describe('E3-09 buyer bank slip upload', () => {
     expect(confirmed.status).toBe(200)
     expect(await stored(LINK_A)).toMatchObject({ status: 'SUCCEEDED', accepted: '60000' })
     expect(await readAdmin(`SELECT id FROM notification WHERE event_type = 'payment.slip_uploaded'`)).toHaveLength(before)
+  })
+
+  const decide = async (session: typeof A, slipId: string, body: Record<string, unknown>) => {
+    ctx.session = session
+    const res = await review(
+      new Request(`http://localhost/api/payment-requests/${WIRE_A}/bank-slips/${slipId}`, {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json', origin: 'http://localhost', host: 'localhost' },
+        body: JSON.stringify(body),
+      }),
+      { params: Promise.resolve({ requestId: WIRE_A, slipId }) },
+    )
+    return { status: res.status, body: (await res.json()) as { reason?: string } }
+  }
+  const waiting = async () =>
+    (
+      await readAdmin<{ id: string; amount: string }>(
+        `SELECT id, amount_minor::text AS amount FROM bank_transfer_claim WHERE payment_request_id = '${WIRE_A}' AND status = 'SUBMITTED' ORDER BY created_at, id`,
+      )
+    ).map((row) => row)
+
+  it('lets the merchant reject with a reason and confirm, books a part payment once and keeps others out', async () => {
+    const [first] = await waiting()
+    const id = first?.id ?? ''
+    expect((await decide(B, id, { status: 'ACCEPTED' })).status).toBe(404)
+    expect((await decide({ tenantId: A.tenantId, userId: OTHER_SALES }, id, { status: 'ACCEPTED' })).status).toBe(403)
+    expect((await decide(A, id, { status: 'REJECTED' })).status).toBe(400)
+    expect((await decide(A, id, { status: 'REJECTED', reviewNote: 'not on the statement' })).status).toBe(200)
+    expect((await decide(A, id, { status: 'ACCEPTED' })).status).toBe(409)
+    expect(await stored(WIRE_A)).toMatchObject({ status: 'PENDING', accepted: '0' })
+
+    expect((await upload(png(8), { amountMinor: '30000' })).status).toBe(202)
+    const part = (await waiting()).find((claim) => claim.amount === '30000')?.id ?? ''
+    const twice = await Promise.all([decide(A, part, { status: 'ACCEPTED' }), decide(A, part, { status: 'ACCEPTED' })])
+    expect(twice.map((answer) => answer.status).sort()).toEqual([200, 409])
+    expect(await stored(WIRE_A)).toMatchObject({ status: 'PENDING', accepted: '30000', notified: expect.any(Number) })
+  })
+
+  it('books money on a request that is already paid only when the member says it is extra money', async () => {
+    const [second, third] = await waiting()
+    expect((await decide(A, second?.id ?? '', { status: 'ACCEPTED' })).status).toBe(200)
+    expect(await stored(WIRE_A)).toMatchObject({ status: 'SUCCEEDED', accepted: '130000' })
+    const refused = await decide(A, third?.id ?? '', { status: 'ACCEPTED' })
+    expect(refused).toMatchObject({ status: 409, body: { reason: 'over_due' } })
+    expect(await stored(WIRE_A)).toMatchObject({ accepted: '130000' })
+    expect((await decide(A, third?.id ?? '', { status: 'ACCEPTED', confirmOverpayment: true })).status).toBe(200)
+    expect(await stored(WIRE_A)).toMatchObject({ status: 'SUCCEEDED', accepted: '230000' })
   })
 })

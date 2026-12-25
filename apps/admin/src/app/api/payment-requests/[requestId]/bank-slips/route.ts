@@ -1,3 +1,4 @@
+import { isAppError } from '@platform/core'
 import { isValidUuid, jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import {
@@ -49,6 +50,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ re
     const result = await reviewMerchantBankSlip(await getDb(), auth.session, requestId, parsed.data.slipId, parsed.data)
     return jsonOk(result)
   } catch (error) {
+    if (isAppError(error) && error.message === 'over_due') return jsonFailure('conflict', 409, { reason: error.message })
     return mapRouteError(error)
   }
 }
