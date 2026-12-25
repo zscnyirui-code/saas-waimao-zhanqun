@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-CUSTOMER-DRAWER-AND-IMPORT-REAL",
+      "title": "Customer drawer export and erasure are recorded, and imports keep company, country and phone",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "D4",
+      "deps": [],
+      "accept": "In the customer drawer, export and erasure are recorded requests checked with the authenticator, and export downloads the saved record; importing a contact file stores company, two-letter country and phone, and marks every value that will not be saved before confirming"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-CUSTOMER-DRAWER-AND-IMPORT-REAL",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-CUSTOMER-DRAWER-AND-IMPORT-REAL",
+      "title": "Customer drawer export and erasure are recorded, and imports keep company, country and phone",
+      "summary": "Drawer privacy actions use the real contact privacy request; contact import stores company, country and phone"
+    }
+  ]
+}
