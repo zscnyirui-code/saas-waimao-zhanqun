@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-OUTREACH-BATCH-ONCE",
+      "title": "Outreach batches never repeat a recipient and keep the daily send limit",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "F7",
+      "deps": [],
+      "accept": "A campaign never mails the same buyer twice, a failed send is retried, and the daily limit holds per 24 hours."
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-OUTREACH-BATCH-ONCE",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-OUTREACH-BATCH-ONCE",
+      "title": "Outreach batches never repeat a recipient and keep the daily send limit",
+      "summary": "Outreach batches no longer repeat a recipient and respect the daily send limit."
+    }
+  ]
+}
