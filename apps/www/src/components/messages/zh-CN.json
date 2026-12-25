@@ -401,7 +401,7 @@
       "priceColItem": "服务",
       "priceColList": "原价",
       "priceColMerchant": "商户价",
-      "priceUnitTOKEN": "每百万 token",
+      "priceUnitMillion": "每百万 token",
       "priceUnitIMAGE": "每张图片",
       "priceUnitVIDEO_SECOND": "每秒视频",
       "priceUnitCOUNT": "每次",

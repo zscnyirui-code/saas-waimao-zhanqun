@@ -401,7 +401,7 @@
       "priceColItem": "Service",
       "priceColList": "Provider price",
       "priceColMerchant": "Your price",
-      "priceUnitTOKEN": "per 1M tokens",
+      "priceUnitMillion": "per 1M tokens",
       "priceUnitIMAGE": "per image",
       "priceUnitVIDEO_SECOND": "per second of video",
       "priceUnitCOUNT": "per use",

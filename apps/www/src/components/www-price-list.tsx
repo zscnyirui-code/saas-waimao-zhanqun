@@ -34,7 +34,7 @@ export function followPublishedMarkup<T>(copy: T, priceList: PublicPriceList | u
 export function WwwPriceList({ locale, priceList }: { locale: 'en' | 'zh-CN'; priceList: PublicPriceList }) {
   const copy = getWwwCopy(locale).pages.rates
   const regions = new Intl.DisplayNames([locale], { type: 'region' })
-  const units = { TOKEN: copy.priceUnitTOKEN, IMAGE: copy.priceUnitIMAGE, VIDEO_SECOND: copy.priceUnitVIDEO_SECOND, COUNT: copy.priceUnitCOUNT }
+  const units = { TOKEN: copy.priceUnitMillion, IMAGE: copy.priceUnitIMAGE, VIDEO_SECOND: copy.priceUnitVIDEO_SECOND, COUNT: copy.priceUnitCOUNT }
   const fees = {
     X_POST: copy.priceFeeX_POST,
     AGGREGATOR_POST: copy.priceFeeAGGREGATOR_POST,
