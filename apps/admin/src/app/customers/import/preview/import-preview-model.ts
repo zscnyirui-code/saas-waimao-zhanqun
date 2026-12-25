@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { storableCountry, storablePhone } from '@/server/buyer-contact-csv'
 import type zhCN from './messages.zh-CN.json'
 
 export type ImportPreviewMessages = typeof zhCN
@@ -524,13 +525,25 @@ function escapeCsvCell(value: string): string {
   return value
 }
 
-export function buildCanonicalImportCsv(rows: readonly { readonly fields: Pick<MappedContactFields, 'email' | 'name'> }[]): string {
-  const lines = ['email,name']
-  for (const row of rows) {
-    const email = escapeCsvCell(row.fields.email.trim().toLowerCase())
-    const name = escapeCsvCell(row.fields.name.trim())
-    lines.push(`${email},${name}`)
-  }
+/** True when a mapped value will not be saved: source notes have no contact field, and the record holds only 2-letter countries and +digits phones. */
+export function isNotImported(field: ActiveTargetField, value: string): boolean {
+  if (!value) return false
+  if (field === 'country') return !storableCountry(value)
+  if (field === 'phone') return !storablePhone(value)
+  return field === 'sourceNote'
+}
+
+export function buildCanonicalImportCsv(
+  rows: readonly { readonly fields: Pick<MappedContactFields, 'email' | 'name'> & Partial<Pick<MappedContactFields, 'company' | 'country' | 'phone'>> }[],
+): string {
+  const extras = rows.map(({ fields }) => [fields.company?.trim() ?? '', storableCountry(fields.country ?? '') ?? '', storablePhone(fields.phone ?? '') ?? ''])
+  // The two extra-free columns stay as they were when there is nothing else to save
+  const wide = extras.some((cells) => cells.some(Boolean))
+  const lines = [wide ? 'email,name,company,country,phone' : 'email,name']
+  rows.forEach((row, i) => {
+    const cells = [row.fields.email.trim().toLowerCase(), row.fields.name.trim(), ...(wide ? (extras[i] ?? []) : [])]
+    lines.push(cells.map(escapeCsvCell).join(','))
+  })
   return lines.join('\n')
 }
 

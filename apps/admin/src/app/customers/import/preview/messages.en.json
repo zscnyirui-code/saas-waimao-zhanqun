@@ -92,7 +92,9 @@
       "action": "Action"
     },
     "emptyCell": "—",
-    "rowLabel": "Row #{row}"
+    "rowLabel": "Row #{row}",
+    "notImported": "Not imported",
+    "storageNote": "Company is saved. Country is saved only as a 2-letter code and phone only with a + country code. Source notes are not imported."
   },
   "statuses": {
     "valid": "Ready",
