@@ -63,6 +63,8 @@ export async function POST(request: Request): Promise<Response> {
     userAgent: request.headers.get('user-agent'),
     referralCode,
     preferredLocale: typeof body.locale === 'string' ? body.locale : undefined,
+    // set by proxy.ts from the website's /join link
+    industryPack: /(?:^|;\s*)join_industry=appliances(?:;|$)/.test(request.headers.get('cookie') ?? '') ? 'small_appliance' : 'lighting',
   })
 
   if (!result.ok) {

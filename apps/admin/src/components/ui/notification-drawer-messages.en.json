@@ -12,6 +12,8 @@
   "readBadge": "Read",
   "unreadBadge": "Unread",
   "fallbackEventTitle": "System notification",
+  "bankAccountAddedTitle": "New bank account waiting 24 hours: {bank} {currency} •••• {tail}",
+  "bankAccountActivatedTitle": "Bank account now in use: {bank} {currency} •••• {tail}",
   "loading": "Loading notifications...",
   "emptyAllTitle": "No notifications yet",
   "emptyAllHint": "New inquiry alerts, publishing updates, and account security notices will appear here.",
