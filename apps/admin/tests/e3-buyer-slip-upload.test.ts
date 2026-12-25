@@ -10,8 +10,8 @@ vi.mock('@/server/db', () => ({ getDb: ctx.getDb }))
 vi.mock('@/server/session', () => ({ requireSession: async () => ctx.session, currentSession: async () => ctx.session }))
 
 import { GET as inbox } from '@/app/api/notifications/route'
-import { PATCH as review } from '@/app/api/payment-requests/[requestId]/bank-slips/[slipId]/route'
 import { GET as download } from '@/app/api/payment-requests/[requestId]/bank-slips/[slipId]/file/route'
+import { PATCH as review } from '@/app/api/payment-requests/[requestId]/bank-slips/[slipId]/route'
 import { POST as markOffline } from '@/app/api/payment-requests/[requestId]/mark-offline/route'
 import { handleWireSlipUpload } from '../../storefront-worker/src/wire-slip-upload.ts'
 

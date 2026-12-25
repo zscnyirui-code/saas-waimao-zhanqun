@@ -3,6 +3,8 @@
 import type { EnabledAdminLocale } from '@platform/i18n'
 import { useCallback, useEffect, useId, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { Textarea } from '@/components/ui/textarea'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
 import { formatLocalizedMinorAmount } from './payment-request-detail-model'
@@ -18,10 +20,11 @@ interface Claim {
   readonly payerReference: string | null
   readonly slipStorageKey: string
   readonly createdAtIso: string
+  readonly reviewNote: string | null
 }
 
 interface Snapshot {
-  readonly paymentRequest: { readonly currency: string; readonly amountMinor: string }
+  readonly paymentRequest: { readonly currency: string; readonly amountMinor: string; readonly status: string }
   readonly bankSlips: readonly Claim[]
 }
 
@@ -31,6 +34,11 @@ export function BankSlipPanel({ requestId, locale }: { requestId: string; locale
   const id = useId()
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null)
   const [failed, setFailed] = useState(false)
+  const [confirming, setConfirming] = useState<Claim | null>(null)
+  const [rejectingId, setRejectingId] = useState<string | null>(null)
+  const [reason, setReason] = useState('')
+  const [reasonError, setReasonError] = useState<string | null>(null)
+  const [sending, setSending] = useState(false)
   const base = `/api/payment-requests/${encodeURIComponent(requestId)}/bank-slips`
 
   const load = useCallback(async () => {
@@ -51,10 +59,42 @@ export function BankSlipPanel({ requestId, locale }: { requestId: string; locale
     return () => window.removeEventListener(BANK_SLIPS_CHANGED, reload)
   }, [load])
 
+  /** Returns what to tell the member, or nothing after a saved decision (the page then reloads with the new state). */
+  const review = async (slipId: string, body: Record<string, unknown>): Promise<string | null> => {
+    try {
+      const res = await fetch(`${base}/${slipId}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      if (res.ok) {
+        window.location.reload()
+        return null
+      }
+      if (res.status === 403) return copy.forbidden
+      const refusal = (await res.json().catch(() => null)) as { readonly reason?: string } | null
+      if (refusal?.reason === 'over_due') {
+        void load()
+        return copy.overDue
+      }
+      return copy.reviewFailed
+    } catch {
+      return copy.reviewFailed
+    }
+  }
+
+  const reject = async (slipId: string) => {
+    if (!reason.trim()) {
+      setReasonError(copy.reasonRequired)
+      return
+    }
+    setSending(true)
+    setReasonError(await review(slipId, { status: 'REJECTED', reviewNote: reason.trim() }))
+    setSending(false)
+  }
+
   if (!failed && !snapshot?.bankSlips?.length) return null
   const slips = snapshot?.bankSlips ?? []
   const received = slips.reduce((sum, slip) => (slip.status === 'ACCEPTED' ? sum + BigInt(slip.amountMinor) : sum), 0n)
   const over = snapshot ? received - BigInt(snapshot.paymentRequest.amountMinor) : 0n
+  const notPending = snapshot !== null && snapshot.paymentRequest.status !== 'PENDING'
+  const stillDue = snapshot ? BigInt(snapshot.paymentRequest.amountMinor) - received : 0n
   const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' })
 
   return (
@@ -99,10 +139,81 @@ export function BankSlipPanel({ requestId, locale }: { requestId: string; locale
                 </a>
               </Button>
             ) : null}
+            {slip.status === 'REJECTED' && slip.reviewNote ? (
+              <p className="type-caption w-full text-ink-muted [overflow-wrap:anywhere]">{copy.rejectedReason.replace('{reason}', slip.reviewNote)}</p>
+            ) : null}
+            {slip.status === 'SUBMITTED' && rejectingId !== slip.id ? (
+              <div className="flex w-full flex-wrap gap-2">
+                <Button type="button" className="min-h-11" data-slip-confirm="" onClick={() => setConfirming(slip)}>
+                  {copy.confirm}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="min-h-11"
+                  data-slip-reject=""
+                  onClick={() => {
+                    setRejectingId(slip.id)
+                    setReason('')
+                    setReasonError(null)
+                  }}
+                >
+                  {copy.reject}
+                </Button>
+              </div>
+            ) : null}
+            {slip.status === 'SUBMITTED' && rejectingId === slip.id ? (
+              <form
+                className="w-full space-y-2"
+                noValidate
+                onSubmit={(event) => {
+                  event.preventDefault()
+                  void reject(slip.id)
+                }}
+              >
+                <Textarea
+                  label={copy.reasonLabel}
+                  value={reason}
+                  maxLength={1000}
+                  required
+                  autoFocus
+                  error={reasonError ?? undefined}
+                  onChange={(event) => {
+                    setReason(event.target.value)
+                    setReasonError(null)
+                  }}
+                />
+                <div className="flex flex-wrap gap-2">
+                  <Button type="submit" variant="danger" className="min-h-11" disabled={sending}>
+                    {sending ? copy.rejecting : copy.rejectSubmit}
+                  </Button>
+                  <Button type="button" variant="outline" className="min-h-11" disabled={sending} onClick={() => setRejectingId(null)}>
+                    {copy.close}
+                  </Button>
+                </div>
+              </form>
+            ) : null}
           </li>
         ))}
       </ul>
       {slips.some((slip) => slip.status === 'SUBMITTED') ? <p className="type-caption text-ink-muted [text-wrap:pretty]">{copy.reviewHint}</p> : null}
+      <ConfirmDialog
+        open={confirming !== null}
+        onOpenChange={(open) => {
+          if (!open) setConfirming(null)
+        }}
+        locale={locale}
+        title={copy.confirmTitle}
+        description={copy.confirmBody}
+        summaryItems={confirming ? [{ label: copy.amountLabel, value: formatLocalizedMinorAmount(confirming.amountMinor, confirming.currency, locale) }] : []}
+        consequences={notPending ? [copy.extraWarning] : confirming && BigInt(confirming.amountMinor) < stillDue ? [copy.partHint] : []}
+        confirmLabel={copy.confirm}
+        onConfirm={async () => {
+          if (!confirming) return
+          const problem = await review(confirming.id, { status: 'ACCEPTED', ...(notPending ? { confirmOverpayment: true } : {}) })
+          if (problem) throw new Error(problem)
+        }}
+      />
     </section>
   )
 }

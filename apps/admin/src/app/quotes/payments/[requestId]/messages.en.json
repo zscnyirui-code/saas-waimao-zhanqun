@@ -298,7 +298,7 @@
     "retry": "Try again",
     "download": "Download the buyer's file",
     "overpaid": "Received {amount} more than was requested.",
-    "reviewHint": "A slip that is waiting counts as paid only after you check it against your bank account and confirm it under Quotes, Reconciliation.",
+    "reviewHint": "A slip that is waiting counts as paid only after you check it against your bank account and confirm it here.",
     "status": {
       "SUBMITTED": "Waiting for your check",
       "ACCEPTED": "Confirmed",
@@ -307,6 +307,22 @@
     "source": {
       "BUYER": "Sent by the buyer",
       "MERCHANT": "Recorded by your team"
-    }
+    },
+    "confirm": "Confirm received",
+    "reject": "Reject",
+    "confirmTitle": "Confirm this money arrived?",
+    "confirmBody": "Check your bank account first. This books the amount below on this request and cannot be undone.",
+    "amountLabel": "Amount",
+    "extraWarning": "This request is no longer waiting for money. Confirm only if this is a second, separate payment.",
+    "partHint": "This is less than is still due. The request stays open for the rest.",
+    "reasonLabel": "Why are you rejecting it?",
+    "reasonRequired": "Write the reason before rejecting.",
+    "rejectSubmit": "Reject slip",
+    "rejecting": "Rejecting…",
+    "close": "Keep it waiting",
+    "forbidden": "Only the owner or finance can confirm or reject a slip.",
+    "overDue": "This request is already paid. Reload the page and check before you confirm.",
+    "reviewFailed": "It was not saved. Reload the page and try again.",
+    "rejectedReason": "Reason: {reason}"
   }
 }
