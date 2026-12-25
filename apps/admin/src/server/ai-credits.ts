@@ -66,6 +66,7 @@ export async function reserveModelCall(
   const role = member.rows[0]?.role
   if (!role || role === 'VIEWER') return { refused: 'read_only' }
   await tx.query('SELECT 1 FROM balance_gate WHERE tenant_id = $1::uuid FOR UPDATE', [session.tenantId])
+  await releaseAbandonedModelCalls(tx, session.tenantId)
   const wallet = await readWalletFinancialSnapshotInTx(tx, session.tenantId)
   const sandbox = wallet.sandboxMicros ?? 0n
   const credits = (wallet.availableMicros ?? 0n) - (sandbox > 0n ? sandbox : 0n)
@@ -93,6 +94,19 @@ export async function reserveModelCall(
 /** Gives the reserved credits back; a settled hold is left as it is */
 export async function releaseModelCall(tx: Tx, tenantId: string, holdId: string): Promise<void> {
   await tx.query("UPDATE hold SET status = 'RELEASED' WHERE tenant_id = $1::uuid AND id = $2::uuid AND status = 'ACTIVE'", [tenantId, holdId])
+}
+
+/**
+ * A process that dies between the reservation and the settlement leaves its hold ACTIVE. A call ends within a few provider
+ * timeouts, so a model hold this old belongs to no running call and its credits are given back.
+ */
+export async function releaseAbandonedModelCalls(tx: Tx, tenantId: string): Promise<void> {
+  await tx.query(
+    `UPDATE hold h SET status = 'RELEASED'
+      WHERE h.tenant_id = $1::uuid AND h.status = 'ACTIVE' AND h.task_key = 'site.patch' AND h.created_at < now() - interval '15 minutes'
+        AND NOT EXISTS (SELECT 1 FROM usage_charge u WHERE u.tenant_id = h.tenant_id AND u.hold_id = h.id)`,
+    [tenantId],
+  )
 }
 
 /** How far `amount` would take this month past a frozen total budget; same month and filter as the metered charge (1185) */

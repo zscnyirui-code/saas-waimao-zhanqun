@@ -12,8 +12,9 @@ vi.mock('next-intl/server', () => ({ getLocale: async () => 'en' }))
 import { GET as ledger } from '@/app/api/merchant/wallet/usage/route'
 import { aiProposeAction } from '@/app/editor/actions'
 import { demoHomePage } from '@/app/editor/demo-page'
-import { toPuckData } from '@/editor/puck-data'
 import { readBillingLedger } from '@/app/wallet/billing/billing-ledger-read'
+import { toPuckData } from '@/editor/puck-data'
+import { chargeModelCall, releaseModelCall, reserveModelCall } from '@/server/ai-credits'
 import { proposeEditorAiEdit } from '@/server/ai-proposer'
 import { loadWalletOverview } from '@/server/wallet-overview'
 
@@ -190,7 +191,15 @@ describe('the editor AI and the wallet', () => {
     const db = await who.getDb()
     const session = { ...(people.boss as { tenantId: string; userId: string }) }
     const again = () =>
-      proposeEditorAiEdit({ db, session: session as never, page: demoHomePage('en'), instruction: 'Change the headline to LED', locale: 'en', bill: true, idempotencyKey: 'same-click-0001' })
+      proposeEditorAiEdit({
+        db,
+        session: session as never,
+        page: demoHomePage('en'),
+        instruction: 'Change the headline to LED',
+        locale: 'en',
+        bill: true,
+        idempotencyKey: 'same-click-0001',
+      })
     const before = await balance('boss')
     const calledBefore = calls
     await again()
@@ -198,5 +207,137 @@ describe('the editor AI and the wallet', () => {
     expect(second).toMatchObject({ mode: 'sandbox', fallbackReason: 'duplicate_request' })
     expect(calls - calledBefore).toBe(1)
     expect(await balance('boss')).toBe(before - 2600)
+  })
+
+  const gate = async (name: string) =>
+    (
+      await sql<{ balance: string; held: string }>(
+        'SELECT balance_micros::text AS balance, held_micros::text AS held FROM balance_gate WHERE tenant_id = $1::uuid',
+        [people[name]?.tenantId],
+      )
+    )[0]
+  const used = async () =>
+    (await sql<{ n: number }>("SELECT count(*)::int AS n FROM wallet_ledger WHERE tenant_id = $1::uuid AND kind = 'USAGE'", [people.boss?.tenantId]))[0]?.n ?? 0
+
+  it('lets only one of two concurrent calls spend the last credits', async () => {
+    // room for one worst case reservation, not two
+    const db = await who.getDb()
+    const boss = people.boss as { tenantId: string; userId: string }
+    let finish = () => {}
+    let started = () => {}
+    const running = new Promise<void>((resolve) => {
+      started = resolve
+    })
+    provider = () =>
+      new Promise((resolve) => {
+        finish = () => resolve(answer())
+        started()
+      })
+    const first = ask('boss')
+    await running
+    const reserved = Number((await gate('boss'))?.held)
+    await sql(
+      "INSERT INTO hold (tenant_id, currency, amount_micros, task_key, idempotency_key) VALUES ($1::uuid, 'USD', $2::bigint, 'test.block', 'block-1')",
+      [boss.tenantId, (await balance('boss')) - reserved + 1],
+    )
+    const calledBefore = calls
+    const second = await proposeEditorAiEdit({
+      db,
+      session: boss as never,
+      page: demoHomePage('en'),
+      instruction: 'Change the headline to LED',
+      locale: 'en',
+      bill: true,
+    })
+    expect(second).toMatchObject({ mode: 'sandbox', fallbackReason: 'insufficient_balance' })
+    expect(calls).toBe(calledBefore)
+    await sql("UPDATE hold SET status = 'RELEASED' WHERE idempotency_key = 'block-1'")
+    finish()
+    expect((await first).mode).toBe('gateway')
+    expect((await gate('boss'))?.held).toBe('0')
+  })
+
+  it('charges once when the same request key arrives twice at the same time', async () => {
+    const db = await who.getDb()
+    const boss = people.boss as never
+    const before = await balance('boss')
+    const rows = await used()
+    const calledBefore = calls
+    const one = () =>
+      proposeEditorAiEdit({
+        db,
+        session: boss,
+        page: demoHomePage('en'),
+        instruction: 'Change the headline to LED',
+        locale: 'en',
+        bill: true,
+        idempotencyKey: 'double-0001',
+      })
+    const both = await Promise.all([one(), one()])
+    expect(both.map((r) => r.ok && r.mode).sort()).toEqual(['gateway', 'sandbox'])
+    expect(calls - calledBefore).toBe(1)
+    expect(await used()).toBe(rows + 1)
+    expect(await balance('boss')).toBe(before - 2600)
+  })
+
+  it('gives back the credits a crashed call left reserved, on the next call and on the wallet page', async () => {
+    const tenantId = people.boss?.tenantId
+    const free = await balance('boss')
+    const crash = (key: string, age: string) =>
+      sql(
+        "INSERT INTO hold (tenant_id, currency, amount_micros, task_key, idempotency_key, created_at) VALUES ($1::uuid, 'USD', $2::bigint, 'site.patch', $3, now() - $4::interval)",
+        [tenantId, free, key, age],
+      )
+    await crash('crashed-1', '1 hour')
+    expect((await ask('boss')).mode).toBe('gateway')
+    expect((await gate('boss'))?.held).toBe('0')
+
+    const left = await balance('boss')
+    await sql(
+      "INSERT INTO hold (tenant_id, currency, amount_micros, task_key, idempotency_key, created_at) VALUES ($1::uuid, 'USD', 10, 'site.patch', 'running-1', now()), ($1::uuid, 'USD', 20, 'site.patch', 'crashed-2', now() - interval '1 hour')",
+      [tenantId],
+    )
+    await loadWalletOverview(people.boss as never)
+    // the recent one may still be running
+    expect((await gate('boss'))?.held).toBe('10')
+    expect(await balance('boss')).toBe(left - 10)
+    await sql("UPDATE hold SET status = 'RELEASED' WHERE idempotency_key = 'running-1'")
+  })
+
+  it('refuses another workspace any hold, charge or view of this one', async () => {
+    const db = await who.getDb()
+    const boss = people.boss as { tenantId: string; userId: string }
+    const other = people.other as { tenantId: string; userId: string }
+    const as = (p: { tenantId: string; userId: string }) => ({ ...p, actor: 'MEMBER' as const })
+    const call = { endpointKeys: ['neutral-text'], worstCase: { inputTokens: 100, outputTokens: 100, cachedTokens: 0 }, idempotencyKey: 'cross-0001' }
+    const before = await gate('boss')
+    // a session naming this workspace with a user who is not its member is stopped before any query
+    await expect(
+      db.asTenant(as({ tenantId: boss.tenantId, userId: other.userId }), (tx: never) => reserveModelCall(tx, { ...boss, userId: other.userId } as never, call)),
+    ).rejects.toThrow()
+    const mine = await db.asTenant(as(boss), (tx: never) => reserveModelCall(tx, boss as never, call))
+    const holdId = (mine as { holdId: string }).holdId
+    await db.asTenant(as(other), (tx: never) => releaseModelCall(tx, boss.tenantId, holdId))
+    expect((await holds()).at(-1)?.status).toBe('ACTIVE')
+    // charging it from the other workspace, with or without a price there, writes nothing against this one
+    const charges = () => sql<{ n: number }>("SELECT count(*)::int AS n FROM usage_charge WHERE idempotency_key = 'cross-charge'")
+    await db
+      .asTenant(as(other), (tx: never) =>
+        chargeModelCall(tx, other as never, {
+          endpointKey: 'neutral-text',
+          inputTokens: 10,
+          outputTokens: 10,
+          cachedTokens: 0,
+          idempotencyKey: 'cross-charge',
+          modelCallId: null,
+          holdId,
+        }),
+      )
+      .catch(() => {})
+    expect((await charges())[0]?.n).toBe(0)
+    expect((await holds()).at(-1)?.status).toBe('ACTIVE')
+    await db.asTenant(as(boss), (tx: never) => releaseModelCall(tx, boss.tenantId, holdId))
+    expect(await gate('boss')).toEqual(before)
+    expect((await statement('other')).items).toEqual([])
   })
 })

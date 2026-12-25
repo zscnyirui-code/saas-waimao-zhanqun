@@ -3,6 +3,7 @@
 import type { Tx } from '@platform/db'
 import { readWalletFinancialSnapshotInTx, requireActiveWalletMemberRole, toBigIntSafe, toIsoString } from '@/app/api/wallet/_shared'
 import type { WalletOverview, WalletUsageCategoryId } from '@/components/desktop/ops-wallet-workbench'
+import { releaseAbandonedModelCalls } from '@/server/ai-credits'
 import { hasConfiguredDatabaseUrl } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { paymentSandboxAllowed, SANDBOX_PROVIDER, SANDBOX_TASK_KEY } from '@/server/payment-sandbox'
@@ -54,6 +55,8 @@ export async function loadPaymentSandbox(session: AdminSession): Promise<boolean
 export async function loadWalletOverview(session: AdminSession): Promise<WalletOverview | null> {
   if (!hasConfiguredDatabaseUrl()) return null
   const db = await getDb()
+  // Credits still reserved by a crashed model call are given back before the balance is shown
+  await db.asTenant({ ...session, actor: 'MEMBER' }, (tx) => releaseAbandonedModelCalls(tx, session.tenantId))
   return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const role = await requireActiveWalletMemberRole(tx, session)
     const wallet = await readWalletFinancialSnapshotInTx(tx, session.tenantId)

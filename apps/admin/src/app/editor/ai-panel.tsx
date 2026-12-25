@@ -74,12 +74,12 @@ export function AiPanel({ data, locale, onReplace }: { data: Data; locale: Edito
           : proposal.fallbackReason === 'duplicate_request'
             ? t('aiFallbackDuplicate')
             : proposal.fallbackReason === 'gateway_error'
-          ? t('aiFallbackGatewayError')
-          : proposal.fallbackReason === 'model_not_allowed'
-            ? t('aiFallbackModelNotAllowed')
-            : proposal.fallbackReason === 'read_only'
-              ? t('aiFallbackReadOnly')
-              : t('aiFallbackMissingKeyMode')
+              ? t('aiFallbackGatewayError')
+              : proposal.fallbackReason === 'model_not_allowed'
+                ? t('aiFallbackModelNotAllowed')
+                : proposal.fallbackReason === 'read_only'
+                  ? t('aiFallbackReadOnly')
+                  : t('aiFallbackMissingKeyMode')
       : null
 
   const planSteps: { key: string; text: string }[] = proposal
