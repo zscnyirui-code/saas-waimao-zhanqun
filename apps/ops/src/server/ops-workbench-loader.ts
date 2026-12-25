@@ -110,22 +110,30 @@ function extractUncappedQueue(
   }
 }
 
-async function queryOpsOverviewMetricsFromDb(db: OpsDb, actorStaffId: string): Promise<OpsOverviewLiveMetrics> {
+async function queryOpsOverviewMetricsFromDb(db: OpsDb, actorStaffId: string, tenantIds?: readonly string[]): Promise<OpsOverviewLiveMetrics> {
   return db.asPlatform({ staffId: actorStaffId, reason: '运营台首页全局指标与五队列无截断聚合查询' }, async (tx) => {
-    const activeTenants = await runTrackedPlatformQuery(tx, "SELECT count(*)::int AS c FROM tenant WHERE status = 'ACTIVE'", [], 0, (r) => Number(r[0]?.c ?? 0))
+    // 受限测试会话只看自己的商户；null 表示不限
+    const scope = [tenantIds ?? null]
+    const activeTenants = await runTrackedPlatformQuery(
+      tx,
+      "SELECT count(*)::int AS c FROM tenant WHERE status = 'ACTIVE' AND ($1::uuid[] IS NULL OR id = ANY($1::uuid[]))",
+      scope,
+      0,
+      (r) => Number(r[0]?.c ?? 0),
+    )
 
     const inquiriesToday = await runTrackedPlatformQuery(
       tx,
-      "SELECT count(*)::int AS c FROM inquiry WHERE created_at >= date_trunc('day', now())",
-      [],
+      "SELECT count(*)::int AS c FROM inquiry WHERE created_at >= date_trunc('day', now()) AND ($1::uuid[] IS NULL OR tenant_id = ANY($1::uuid[]))",
+      scope,
       0,
       (r) => Number(r[0]?.c ?? 0),
     )
 
     const costMicros = await runTrackedPlatformQuery(
       tx,
-      "SELECT coalesce(sum(cost_micros), 0)::bigint AS s FROM usage_charge WHERE created_at >= date_trunc('day', now())",
-      [],
+      "SELECT coalesce(sum(cost_micros), 0)::bigint AS s FROM usage_charge WHERE created_at >= date_trunc('day', now()) AND ($1::uuid[] IS NULL OR tenant_id = ANY($1::uuid[]))",
+      scope,
       0,
       (r) => Number(r[0]?.s ?? 0),
     )
@@ -140,7 +148,7 @@ async function queryOpsOverviewMetricsFromDb(db: OpsDb, actorStaffId: string): P
       `WITH matched AS (
          SELECT id, coalesce(legal_name, registration_no, 'KYB Case') AS subj, status, coalesce(submitted_at, created_at) AS ts
            FROM kyb_case
-          WHERE status IN ('IN_REVIEW', 'NEEDS_INFO')
+          WHERE status IN ('IN_REVIEW', 'NEEDS_INFO') AND ($1::uuid[] IS NULL OR tenant_id = ANY($1::uuid[]))
        )
        SELECT (SELECT count(*)::int FROM matched) AS total_count,
               p.id, p.subj, p.status, p.ts
@@ -148,12 +156,13 @@ async function queryOpsOverviewMetricsFromDb(db: OpsDb, actorStaffId: string): P
          LEFT JOIN LATERAL (
            SELECT id, subj, status, ts FROM matched ORDER BY ts ASC LIMIT 20
          ) p ON true`,
-      [],
+      scope,
       EMPTY_UNCAPPED_QUEUE,
       (rows) =>
         extractUncappedQueue(rows, (r) => ({
           id: String(r.id),
           ticketLabel: `KYB-${String(r.id).slice(0, 8)}`,
+          href: `/kyb/${String(r.id)}`,
           subjectLabel: `${String(r.subj)} · ${String(r.status)}`,
           oldestIso: toIso(r.ts),
           ownerLabel: null,
@@ -166,7 +175,7 @@ async function queryOpsOverviewMetricsFromDb(db: OpsDb, actorStaffId: string): P
       `WITH matched AS (
          SELECT id, source, category, target_url, assignee_id, received_at, status
            FROM abuse_report
-          WHERE status IN ('NEW', 'IN_REVIEW')
+          WHERE status IN ('NEW', 'IN_REVIEW') AND ($1::uuid[] IS NULL OR tenant_id = ANY($1::uuid[]))
        )
        SELECT (SELECT count(*)::int FROM matched) AS total_count,
               p.id, p.source, p.category, p.target_url, p.assignee_id, p.received_at, p.status
@@ -174,12 +183,13 @@ async function queryOpsOverviewMetricsFromDb(db: OpsDb, actorStaffId: string): P
          LEFT JOIN LATERAL (
            SELECT id, source, category, target_url, assignee_id, received_at, status FROM matched ORDER BY received_at ASC LIMIT 20
          ) p ON true`,
-      [],
+      scope,
       EMPTY_UNCAPPED_QUEUE,
       (rows) =>
         extractUncappedQueue(rows, (r) => ({
           id: String(r.id),
           ticketLabel: `${String(r.id).slice(0, 8)} · ${String(r.source ?? 'REPORT')}`,
+          href: '/enforcement',
           subjectLabel: `${String(r.category ?? 'OTHER')} · ${String(r.target_url ?? '')}`,
           oldestIso: toIso(r.received_at),
           ownerLabel: typeof r.assignee_id === 'string' ? r.assignee_id.slice(0, 8) : null,
@@ -192,7 +202,7 @@ async function queryOpsOverviewMetricsFromDb(db: OpsDb, actorStaffId: string): P
       `WITH matched AS (
          SELECT id, tenant_id, category, subject, assignee_id, created_at, status
            FROM ticket
-          WHERE status NOT IN ('RESOLVED', 'CLOSED')
+          WHERE status NOT IN ('RESOLVED', 'CLOSED') AND ($1::uuid[] IS NULL OR tenant_id = ANY($1::uuid[]))
        )
        SELECT (SELECT count(*)::int FROM matched) AS total_count,
               p.id, p.tenant_id, p.category, p.subject, p.assignee_id, p.created_at, p.status
@@ -200,7 +210,7 @@ async function queryOpsOverviewMetricsFromDb(db: OpsDb, actorStaffId: string): P
          LEFT JOIN LATERAL (
            SELECT id, tenant_id, category, subject, assignee_id, created_at, status FROM matched ORDER BY created_at ASC LIMIT 20
          ) p ON true`,
-      [],
+      scope,
       EMPTY_UNCAPPED_QUEUE,
       (rows) =>
         extractUncappedQueue(rows, (r) => ({
@@ -219,7 +229,7 @@ async function queryOpsOverviewMetricsFromDb(db: OpsDb, actorStaffId: string): P
       `WITH matched AS (
          SELECT id, provider, currency, amount_minor, reason_code, opened_at
            FROM dispute
-          WHERE closed_at IS NULL
+          WHERE closed_at IS NULL AND ($1::uuid[] IS NULL OR tenant_id = ANY($1::uuid[]))
        )
        SELECT (SELECT count(*)::int FROM matched) AS total_count,
               p.id, p.provider, p.currency, p.amount_minor, p.reason_code, p.opened_at
@@ -227,12 +237,13 @@ async function queryOpsOverviewMetricsFromDb(db: OpsDb, actorStaffId: string): P
          LEFT JOIN LATERAL (
            SELECT id, provider, currency, amount_minor, reason_code, opened_at FROM matched ORDER BY opened_at ASC LIMIT 20
          ) p ON true`,
-      [],
+      scope,
       EMPTY_UNCAPPED_QUEUE,
       (rows) =>
         extractUncappedQueue(rows, (r) => ({
           id: String(r.id),
           ticketLabel: `DSP-${String(r.id).slice(0, 8)}`,
+          href: '/chargeback-cases',
           subjectLabel: `${String(r.provider ?? 'PSP')} · ${String(r.currency ?? 'USD')} ${toMajorString(money(String(r.amount_minor ?? 0), String(r.currency ?? 'USD')))} (${String(r.reason_code ?? 'DISPUTE')})`,
           oldestIso: toIso(r.opened_at),
           ownerLabel: null,
@@ -244,7 +255,7 @@ async function queryOpsOverviewMetricsFromDb(db: OpsDb, actorStaffId: string): P
       `WITH matched AS (
          SELECT id, request_type, jurisdiction, status, received_at, due_at
            FROM data_subject_request
-          WHERE status NOT IN ('COMPLETED', 'REJECTED')
+          WHERE status NOT IN ('COMPLETED', 'REJECTED') AND ($1::uuid[] IS NULL OR tenant_id = ANY($1::uuid[]))
        )
        SELECT (SELECT count(*)::int FROM matched) AS total_count,
               p.id, p.request_type, p.jurisdiction, p.status, p.received_at, p.due_at
@@ -252,12 +263,13 @@ async function queryOpsOverviewMetricsFromDb(db: OpsDb, actorStaffId: string): P
          LEFT JOIN LATERAL (
            SELECT id, request_type, jurisdiction, status, received_at, due_at FROM matched ORDER BY received_at ASC LIMIT 20
          ) p ON true`,
-      [],
+      scope,
       EMPTY_UNCAPPED_QUEUE,
       (rows) =>
         extractUncappedQueue(rows, (r) => ({
           id: String(r.id),
           ticketLabel: `DSAR-${String(r.id).slice(0, 8)}`,
+          href: '/dsar-workflow',
           subjectLabel: `${String(r.request_type ?? 'PRIVACY')} · ${String(r.status ?? 'RECEIVED')}`,
           oldestIso: toIso(r.received_at),
           ownerLabel: null,
@@ -582,7 +594,7 @@ export async function loadOpsLiveSectionData(section: OpsSectionSlug): Promise<O
       const [tenants, reports, overviewMetrics] = await Promise.all([
         listOpsTenantsFromDb(db, { staffId: staff.staffId, limit: 50, tenantIds: cookieSession.qaTenantIds }),
         cookieSession.qaTenantIds ? Promise.resolve([]) : listOpsAbuseReportsFromDb(db, { staffId: staff.staffId, limit: 25 }),
-        queryOpsOverviewMetricsFromDb(db, staff.staffId),
+        queryOpsOverviewMetricsFromDb(db, staff.staffId, cookieSession.qaTenantIds),
       ])
       return { connected: true, staff, tenants, reports, overviewMetrics }
     }
@@ -607,7 +619,7 @@ export async function loadOpsLiveSectionData(section: OpsSectionSlug): Promise<O
       return { connected: true, staff, staffDirectory }
     }
 
-    const overviewMetrics = await queryOpsOverviewMetricsFromDb(db, staff.staffId)
+    const overviewMetrics = await queryOpsOverviewMetricsFromDb(db, staff.staffId, cookieSession.qaTenantIds)
     const figures = await readOpsSectionFigures(db, staff.staffId, section)
     return { connected: true, staff, overviewMetrics, figures }
   } catch {
