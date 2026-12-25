@@ -2122,7 +2122,7 @@ export async function loadD6ShowsOperationsWorkspace(session: AdminSession): Pro
           qrViewBoxSize: qr.viewBoxSize,
           qrSvgPath: qr.svgPath,
           boothVisitsCount: Number(r.booth_visits_cnt ?? 0),
-          boothInquiriesCount: leadsCount + webInquiries,
+          boothInquiriesCount: webInquiries,
         }
       })
 
