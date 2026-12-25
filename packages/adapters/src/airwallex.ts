@@ -17,7 +17,7 @@ import { type CurrencyCode, currencyExponent } from '@platform/core'
 export const AIRWALLEX_HOSTS = { prod: 'https://api.airwallex.com', sandbox: 'https://api.sandbox.airwallex.com' } as const
 export type AirwallexEnv = keyof typeof AIRWALLEX_HOSTS
 
-export interface AirwallexCredentials {
+export interface AirwallexAccount {
   readonly clientId: string
   readonly apiKey: string
   readonly env: AirwallexEnv
@@ -85,7 +85,7 @@ export interface AirwallexClient {
 // One token per credential pair, reused until shortly before the expiry the provider states (30 minutes)
 const tokens = new Map<string, { token: string; until: number }>()
 
-export function createAirwallexClient(credentials: AirwallexCredentials, fetchImpl: typeof fetch = (...args) => fetch(...args)): AirwallexClient {
+export function createAirwallexClient(credentials: AirwallexAccount, fetchImpl: typeof fetch = (...args) => fetch(...args)): AirwallexClient {
   const host = AIRWALLEX_HOSTS[credentials.env]
   const cacheKey = `${host}|${credentials.clientId}|${createHmac('sha256', credentials.apiKey).update('token').digest('hex')}`
 
