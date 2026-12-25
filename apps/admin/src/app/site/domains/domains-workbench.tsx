@@ -23,6 +23,8 @@ import {
 } from './domain-rules'
 import en from './messages.en.json'
 import zhCN from './messages.zh-CN.json'
+import cnameEn from './messages-cname.en.json'
+import cnameZh from './messages-cname.zh-CN.json'
 
 type DomainsCopy = typeof zhCN
 type LoadErrorCode = 'unauthenticated' | 'forbidden' | 'external_unavailable'
@@ -1043,7 +1045,11 @@ export function SiteDomainsWorkbench({ locale, mode = 'live', initialDomains = [
                     </div>
                     <div className="min-w-0 rounded-[var(--radius-control)] border border-line bg-surface p-2.5">
                       <dt className="text-ink-muted">{c.list.cnameLabel}</dt>
-                      <dd className="mt-1 break-all font-mono text-ink">{item.cnameTarget}</dd>
+                      {item.cnameTarget ? (
+                        <dd className="mt-1 break-all font-mono text-ink">{item.cnameTarget}</dd>
+                      ) : (
+                        <dd className="mt-1 text-ink [overflow-wrap:anywhere]">{(locale === 'en' ? cnameEn : cnameZh).cnameNotSetUp}</dd>
+                      )}
                     </div>
                   </dl>
 
