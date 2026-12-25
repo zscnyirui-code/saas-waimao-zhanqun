@@ -180,6 +180,40 @@ export function HelpArticleDetailView({
   )
 }
 
+/** An article written in Ops. Its text is shown as text: markup in it is never interpreted. */
+export function PublishedHelpArticleView({
+  locale,
+  adminUrl,
+  skipToContentLabel,
+  languageSwitcher,
+  article,
+}: {
+  locale: string
+  adminUrl: string
+  skipToContentLabel: string
+  languageSwitcher: ReactNode
+  article: { readonly title: string; readonly body: string }
+}) {
+  const ui = getDetailPagesCopy(locale).helpUi
+
+  return (
+    <WwwShell locale={locale} activePath="/help" adminUrl={adminUrl} skipToContentLabel={skipToContentLabel} languageSwitcher={languageSwitcher}>
+      <article className="mx-auto max-w-3xl space-y-6 px-4 py-10 md:px-8 md:py-14">
+        <a
+          href="/help"
+          className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] px-2.5 text-xs font-medium text-ink underline-offset-4 hover:bg-surface-hover hover:underline"
+        >
+          {ui.breadcrumbHelp}
+        </a>
+        <h1 className="break-words text-[26px] font-bold leading-[34px] text-ink md:text-[38px] md:leading-[46px]">{article.title}</h1>
+        <div className="whitespace-pre-wrap break-words rounded-[var(--radius-card)] border border-line bg-surface p-6 text-sm leading-7 text-ink shadow-[var(--shadow-card)]">
+          {article.body}
+        </div>
+      </article>
+    </WwwShell>
+  )
+}
+
 export function HelpArticleNotFoundView({
   locale,
   adminUrl,
