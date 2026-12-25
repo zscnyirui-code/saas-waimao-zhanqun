@@ -481,6 +481,8 @@ export async function listMerchantInquiryDeliveries(db: Db, session: AdminSessio
       sent_at: Date | string | null
       delivered_at: Date | string | null
       failed_at: Date | string | null
+      provider_message_id: string | null
+      not_before: Date | string | null
     }>(
       `SELECT d.id,
               d.notification_id,
@@ -494,7 +496,9 @@ export async function listMerchantInquiryDeliveries(db: Db, session: AdminSessio
               d.created_at,
               d.sent_at,
               d.delivered_at,
-              d.failed_at
+              d.failed_at,
+              d.provider_message_id,
+              d.not_before
          FROM notification n
          JOIN notification_delivery d
            ON d.tenant_id = n.tenant_id
@@ -530,7 +534,17 @@ export async function listMerchantInquiryDeliveries(db: Db, session: AdminSessio
       }
     })
 
-    const notificationDeliveries = notifRes.rows.map((d) => ({
+    // A QUEUED row with a provider message id was handed over with a later send time (quiet hours, migration 1211):
+    // it is queued until then and sent from then on. Without one, the stuck rule above applies.
+    const memberRows = notifRes.rows.map((row) => {
+      if (row.status === 'QUEUED' && row.provider_message_id) {
+        const due = row.not_before
+        return due && new Date(due).getTime() > Date.now() ? row : { ...row, status: 'SENT', sent_at: due ?? row.created_at }
+      }
+      return row.channel === 'EMAIL' && stuck(row.status, row.created_at) ? { ...row, status: 'FAILED' } : row
+    })
+
+    const notificationDeliveries = memberRows.map((d) => ({
       id: d.id,
       notificationId: d.notification_id,
       eventType: d.event_type ?? d.template_key,
@@ -565,27 +579,25 @@ export async function listMerchantInquiryDeliveries(db: Db, session: AdminSessio
         deliveredAtIso: o.status === 'DELIVERED' ? o.sentAtIso : null,
         failedAtIso: o.status === 'FAILED' || o.status === 'BOUNCED' || o.status === 'SUPPRESSED' ? o.createdAtIso : null,
       })),
-      ...notifRes.rows
-        .map((row) => (row.channel === 'EMAIL' && stuck(row.status, row.created_at) ? { ...row, status: 'FAILED' } : row))
-        .map((d) => ({
-          id: d.id,
-          source: 'MEMBER_NOTIFICATION' as const,
-          idempotencyKey: null,
-          channel: d.channel,
-          kind: d.event_type ?? d.template_key,
-          status: d.status,
-          recipient: null,
-          subject: null,
-          attempts: d.attempts,
-          fallbackOfId: d.fallback_of_id,
-          skipReason: d.skip_reason,
-          failureReason: null,
-          deliveryEnvironment: 'SANDBOX_QUEUE' as const,
-          createdAtIso: new Date(d.created_at).toISOString(),
-          sentAtIso: toIsoOrNull(d.sent_at),
-          deliveredAtIso: toIsoOrNull(d.delivered_at),
-          failedAtIso: toIsoOrNull(d.failed_at),
-        })),
+      ...memberRows.map((d) => ({
+        id: d.id,
+        source: 'MEMBER_NOTIFICATION' as const,
+        idempotencyKey: null,
+        channel: d.channel,
+        kind: d.event_type ?? d.template_key,
+        status: d.status,
+        recipient: null,
+        subject: null,
+        attempts: d.attempts,
+        fallbackOfId: d.fallback_of_id,
+        skipReason: d.skip_reason,
+        failureReason: null,
+        deliveryEnvironment: 'SANDBOX_QUEUE' as const,
+        createdAtIso: new Date(d.created_at).toISOString(),
+        sentAtIso: toIsoOrNull(d.sent_at),
+        deliveredAtIso: toIsoOrNull(d.delivered_at),
+        failedAtIso: toIsoOrNull(d.failed_at),
+      })),
     ].sort((a, b) => {
       const cmp = b.createdAtIso.localeCompare(a.createdAtIso)
       return cmp !== 0 ? cmp : b.id.localeCompare(a.id)

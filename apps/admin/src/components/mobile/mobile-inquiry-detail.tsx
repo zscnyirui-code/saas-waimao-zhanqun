@@ -54,6 +54,8 @@ interface InquiryDetailPayload {
     readonly pendingFields: readonly PendingField[]
     readonly sentVia: string | null
     readonly sentAtIso: string | null
+    readonly version?: string
+    readonly maybeSent?: boolean
   } | null
   readonly outboundMessages: readonly OutboundMessageItem[]
 }
@@ -122,6 +124,11 @@ export function MobileInquiryDetail({ inquiryId, locale }: MobileInquiryDetailPr
   const subjectRef = useRef<HTMLInputElement | null>(null)
   const bodyRef = useRef<HTMLTextAreaElement | null>(null)
   const reqSeqRef = useRef(0)
+  // the stored draft as the fields show it, so sending knows whether the screen holds something newer
+  const storedDraft = useRef<string | null>(null)
+  const sendLock = useRef(false)
+  // the reply version the server showed: null when it showed no reply, undefined when it gave none
+  const draftVersion = useRef<string | null | undefined>(undefined)
 
   const loadDetail = useCallback(async () => {
     reqSeqRef.current += 1
@@ -160,6 +167,7 @@ export function MobileInquiryDetail({ inquiryId, locale }: MobileInquiryDetailPr
       }
       setDetail(data)
       setReplyForbidden(false)
+      draftVersion.current = data.draft ? data.draft.version : null
       if (data.draft) {
         setDraftId(data.draft.id)
         setDraftStatus(data.draft.status)
@@ -169,7 +177,15 @@ export function MobileInquiryDetail({ inquiryId, locale }: MobileInquiryDetailPr
         setDraftBody(data.draft.body ?? '')
         setDraftTranslation(data.draft.translation ?? '')
         setPendingFields(Array.isArray(data.draft.pendingFields) ? data.draft.pendingFields : [])
+        storedDraft.current = JSON.stringify([
+          data.draft.subject ?? '',
+          data.draft.body ?? '',
+          data.draft.translation ?? '',
+          normalizeTone(data.draft.tone),
+          data.draft.language || 'en',
+        ])
       } else {
+        storedDraft.current = null
         setDraftId(null)
         setDraftStatus(null)
         setDraftSubject('')
@@ -177,13 +193,14 @@ export function MobileInquiryDetail({ inquiryId, locale }: MobileInquiryDetailPr
         setDraftTranslation('')
         setPendingFields([])
       }
+      if (data.draft?.maybeSent) setReplyError(copy.errorReplyMaybeSent)
       setLoadState('loaded')
     } catch {
       if (seq !== reqSeqRef.current) return
       setDetail(null)
       setLoadState('error')
     }
-  }, [inquiryId])
+  }, [inquiryId, copy])
 
   useEffect(() => {
     if (!locale) return
@@ -324,7 +341,20 @@ export function MobileInquiryDetail({ inquiryId, locale }: MobileInquiryDetailPr
     }
   }
 
-  async function persistDraft(params: { subject: string; body: string; translation: string; nextPending: readonly PendingField[]; actionTag: string }) {
+  function refusalText(reason: string | undefined) {
+    if (reason === 'already_answered') return copy.errorReplyAnswered
+    if (reason === 'draft_changed') return copy.errorReplyChanged
+    if (reason === 'maybe_sent') return copy.errorReplyMaybeSent
+    return null
+  }
+
+  async function persistDraft(params: {
+    subject: string
+    body: string
+    translation: string
+    nextPending: readonly PendingField[]
+    actionTag: string
+  }): Promise<{ id: string; version: string | undefined } | undefined> {
     if (!detail || busyAction) return
     setBusyAction(params.actionTag)
     setReplyError(null)
@@ -346,6 +376,7 @@ export function MobileInquiryDetail({ inquiryId, locale }: MobileInquiryDetailPr
           translation: trimmedTranslation ? trimmedTranslation : null,
           translationLocale: trimmedTranslation ? 'zh-CN' : null,
           pendingFields: params.nextPending,
+          version: draftVersion.current,
         }),
       })
       if (res.status === 403) {
@@ -354,7 +385,8 @@ export function MobileInquiryDetail({ inquiryId, locale }: MobileInquiryDetailPr
         return
       }
       if (!res.ok) {
-        setReplyError(copy.errorReplyGeneric)
+        const failure = (await res.json().catch(() => null)) as { reason?: string } | null
+        setReplyError(refusalText(failure?.reason) ?? copy.errorReplyGeneric)
         return
       }
       const saved = (await res.json()) as {
@@ -365,9 +397,11 @@ export function MobileInquiryDetail({ inquiryId, locale }: MobileInquiryDetailPr
           body: string
           translation: string | null
           pendingFields: PendingField[]
+          version?: string
         }
       }
       if (saved.draft) {
+        draftVersion.current = saved.draft.version
         setDraftId(saved.draft.id)
         setDraftStatus(saved.draft.status)
         setDraftSubject(saved.draft.subject ?? params.subject)
@@ -375,6 +409,14 @@ export function MobileInquiryDetail({ inquiryId, locale }: MobileInquiryDetailPr
         setDraftTranslation(saved.draft.translation ?? params.translation)
         setPendingFields(Array.isArray(saved.draft.pendingFields) ? saved.draft.pendingFields : params.nextPending)
         setStatusMessage(copy.draftSavedStatus)
+        storedDraft.current = JSON.stringify([
+          saved.draft.subject ?? params.subject,
+          saved.draft.body ?? params.body,
+          saved.draft.translation ?? params.translation,
+          tone,
+          replyLang,
+        ])
+        return { id: saved.draft.id, version: saved.draft.version }
       }
     } catch {
       setReplyError(copy.errorReplyGeneric)
@@ -443,7 +485,7 @@ export function MobileInquiryDetail({ inquiryId, locale }: MobileInquiryDetailPr
   }
 
   async function handleSendReply() {
-    if (!detail || !draftId || pendingFields.length > 0 || busyAction || replyForbidden) return
+    if (!detail || !draftId || pendingFields.length > 0 || busyAction || replyForbidden || sendLock.current) return
     if (!draftSubject.trim()) {
       setInvalidField('subject')
       setReplyError(copy.validationSubjectRequired)
@@ -457,18 +499,34 @@ export function MobileInquiryDetail({ inquiryId, locale }: MobileInquiryDetailPr
       return
     }
 
-    setBusyAction('send')
-    setReplyError(null)
-    setStatusMessage(null)
-
+    sendLock.current = true
     try {
-      const idempotencyKey = `mob-reply-${draftId.replace(/[^A-Za-z0-9]/g, '').slice(0, 24)}`
+      let sendId = draftId
+      let version = draftVersion.current
+      // what is mailed is the stored draft, so anything changed on screen is stored first
+      if (storedDraft.current !== JSON.stringify([draftSubject, draftBody, draftTranslation, tone, replyLang])) {
+        const stored = await persistDraft({
+          subject: draftSubject,
+          body: draftBody,
+          translation: draftTranslation,
+          nextPending: pendingFields,
+          actionTag: 'send',
+        })
+        if (!stored) return
+        sendId = stored.id
+        version = stored.version
+      }
+      setBusyAction('send')
+      setReplyError(null)
+      setStatusMessage(null)
+
+      const idempotencyKey = `mob-reply-${sendId.replace(/[^A-Za-z0-9]/g, '').slice(0, 24)}`
       const res = await fetch(`/api/merchant/inquiries/${encodeURIComponent(detail.inquiry.id)}/reply-send`, {
         method: 'POST',
         mode: 'same-origin',
         cache: 'no-store',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ draftId, idempotencyKey }),
+        body: JSON.stringify({ draftId: sendId, version: version ?? undefined, idempotencyKey }),
       })
       if (res.status === 403) {
         setReplyForbidden(true)
@@ -476,7 +534,14 @@ export function MobileInquiryDetail({ inquiryId, locale }: MobileInquiryDetailPr
         return
       }
       if (res.status === 409) {
-        setReplyError(copy.errorReplyBlocked)
+        const refused = (await res.json().catch(() => null)) as { reason?: string } | null
+        setReplyError(
+          refused?.reason !== 'open_marks'
+            ? (refusalText(refused?.reason) ?? copy.errorReplyBlocked)
+            : locale === 'en'
+              ? 'The reply still has a value to fill in, marked [TBD] (or the same mark in Chinese). Replace it with the real value (price, delivery time or certificate) or delete that sentence, then send again.'
+              : '回复里还有没填的内容（标着 [TBD] 或 [待确认]）。请填上实际的价格、交期或认证，或删掉这句话，再发送。',
+        )
         return
       }
       if (!res.ok) {
@@ -484,10 +549,13 @@ export function MobileInquiryDetail({ inquiryId, locale }: MobileInquiryDetailPr
         return
       }
       const sent = (await res.json()) as {
-        outboundMessage?: { id: string; status: string; deliveryEnvironment: string; toEmail: string }
-        draft?: { id: string; status: string }
+        outboundMessage?: { id: string; status: string; deliveryEnvironment: string; toEmail: string; maybeSent?: boolean }
+        draft?: { id: string; status: string; version?: string }
       }
-      if (sent.outboundMessage) {
+      if (sent.draft?.version) draftVersion.current = sent.draft.version
+      // "not sent" would be a guess here
+      if (sent.outboundMessage?.maybeSent) setReplyError(copy.errorReplyMaybeSent)
+      else if (sent.outboundMessage) {
         const out = sent.outboundMessage
         setSendReceipt({ status: out.status, deliveryEnvironment: out.deliveryEnvironment, toEmail: out.toEmail })
         setDraftStatus(sent.draft?.status ?? 'SENT')
@@ -518,6 +586,7 @@ export function MobileInquiryDetail({ inquiryId, locale }: MobileInquiryDetailPr
     } catch {
       setReplyError(copy.errorReplyGeneric)
     } finally {
+      sendLock.current = false
       setBusyAction(null)
     }
   }

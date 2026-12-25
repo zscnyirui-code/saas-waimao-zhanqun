@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
+import { answerSql, draftVersion, maybeSent } from '@/server/reply-version'
 import { requireSession } from '@/server/session'
 import { buildInquiryStudioScopeKey, type InquiryStudioSnapshotInput, normalizeInquiryActorRole } from './inquiry-studio-model'
 import { InquiryStudioRoutedWorkbench } from './inquiry-studio-workbench'
@@ -89,9 +90,12 @@ export default async function InquiryStudioPage() {
           sent_at: Date | null
           failure_reason: string | null
           failed: boolean
+          outbound_status: string | null
+          answer_id: string | null
         }>(
           `SELECT DISTINCT ON (d.inquiry_id) d.inquiry_id, d.id, d.status, d.tone, d.language, d.subject, d.body,
-                  d.translation, d.translation_locale, d.pending_fields, d.sent_at, o.failure_reason,
+                  d.translation, d.translation_locale, d.pending_fields, d.sent_at, o.failure_reason, o.status AS outbound_status,
+                  ${answerSql('d.inquiry_id')} AS answer_id,
                   coalesce(o.status IN ('FAILED', 'BOUNCED', 'SUPPRESSED'), false) AS failed
              FROM reply_draft d
              LEFT JOIN outbound_message o ON o.tenant_id = d.tenant_id AND o.reply_draft_id = d.id
@@ -115,6 +119,8 @@ export default async function InquiryStudioPage() {
               pendingFields: d.pending_fields,
               sentAtIso: d.sent_at?.toISOString() ?? null,
               failureReason: d.failure_reason,
+              maybeSent: d.status === 'SENT' && maybeSent(d.outbound_status ?? '', d.failure_reason),
+              version: draftVersion({ ...d, outbound_failure: d.failure_reason }),
             },
           ]),
         )

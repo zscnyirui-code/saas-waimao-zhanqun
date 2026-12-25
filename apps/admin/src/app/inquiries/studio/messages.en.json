@@ -139,6 +139,9 @@
       "rewriteAction": "Rewrite & Resend",
       "handoffHumanAction": "Escalate to Manual Review"
     },
+    "maybeBadge": "May have been sent",
+    "maybe": "The reply may or may not have reached the buyer",
+    "maybeDescription": "The mail service gave no answer. Your text is kept. Check with the buyer before you send again.",
     "send_failed_retry": {
       "title": "Outbound submission failed — your bilingual draft is preserved",
       "description": "A temporary upstream gateway or network error occurred. Your edited subject, buyer-language body, and reference translation remain intact for retry.",
@@ -232,12 +235,18 @@
     "quoteOtherAssignee": "This inquiry is assigned to another member; only its assignee can create the quote.",
     "claimAndQuote": "Claim and create quote",
     "actionError": "Unable to complete action right now. Check your connection and retry.",
+    "alreadyAnswered": "This inquiry has already been answered, so nothing was sent. Your text is still here. Reload the page to read what was sent.",
+    "draftChanged": "The saved reply was changed after you opened it, so nothing was saved or sent. Your text is still here: copy what you need, then reload the page.",
+    "maybeSent": "The mail service gave no answer, so the earlier reply may or may not have reached the buyer. Reload the page and check before sending again.",
+    "confirmPrice": "Confirm the price and the other pending items before sending.",
+    "openMarks": "The reply still has a value to fill in, marked [TBD] (or the same mark in Chinese). Replace it with the real value (price, delivery time or certificate) or delete that sentence, then send again.",
     "retryRefused": {
       "not_failed": "This delivery has not failed, so there is nothing to retry.",
       "suppressed": "This address is on the do-not-send list, so nothing was queued.",
       "auto_mail": "Automatic receipts and forwards cannot be resent by hand.",
       "channel_unsupported": "Only email deliveries can be retried here.",
       "already_resent": "This delivery was already resent and that copy failed too. Reload and retry the newer entry.",
+      "newer_reply": "A newer reply has already gone to this buyer, or may have, so this older one was not sent again.",
       "quarantined": "This inquiry is marked as spam, so nothing was sent.",
       "sending_paused": "Platform sending is paused for this workspace."
     }

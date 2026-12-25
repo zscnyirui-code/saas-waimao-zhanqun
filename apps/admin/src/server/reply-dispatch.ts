@@ -29,21 +29,18 @@ function senderAddress(): string | null {
   return configured ? (configured.match(/<([^>]+)>/)?.[1] ?? configured) : null
 }
 
-/** A timeout, dropped connection or provider fault does not say the mail was not accepted. */
-const MAYBE_ACCEPTED = '^(provider_unreachable|provider_rejected:5)'
+/** A timeout, dropped connection or provider fault does not say the mail was not accepted; 409 says its key was used before. */
+export const MAYBE_ACCEPTED = '^(provider_unreachable|provider_rejected:(5|409))'
 
 /** A resend of such a failure reuses the first row's key, so the provider does not deliver the same mail twice. A resend to
  *  another address is a different message and keeps its own key. */
 async function replyKeyInTx(tx: Tx, outboundId: string): Promise<string> {
   const res = await tx.query<{ id: string }>(
-    `WITH RECURSIVE chain AS (
-       SELECT id, idempotency_key, to_email, 0 AS depth FROM outbound_message WHERE tenant_id = app_tenant_id() AND id = $1::uuid
-       UNION ALL
-       SELECT p.id, p.idempotency_key, p.to_email, c.depth + 1
-         FROM chain c
-         JOIN outbound_message p ON p.tenant_id = app_tenant_id() AND c.idempotency_key = 'resend:' || p.id
-          AND p.to_email = c.to_email AND p.status = 'FAILED' AND p.failure_reason ~ $2)
-     SELECT id FROM chain ORDER BY depth DESC LIMIT 1`,
+    `SELECT p.id FROM outbound_message m
+       JOIN outbound_message p ON p.tenant_id = m.tenant_id AND p.inquiry_id = m.inquiry_id AND p.kind = m.kind
+        AND p.to_email = m.to_email AND p.subject = m.subject AND p.body_text = m.body_text
+        AND (p.id = m.id OR (p.status = 'FAILED' AND p.failure_reason ~ $2 AND p.created_at < m.created_at))
+      WHERE m.tenant_id = app_tenant_id() AND m.id = $1::uuid ORDER BY p.created_at LIMIT 1`,
     [outboundId, MAYBE_ACCEPTED],
   )
   return res.rows[0]?.id ?? outboundId
@@ -116,7 +113,7 @@ export async function dispatchQueuedAlert(db: Db, session: AdminSession, deliver
     const res = await tx.query<{ email: string | null }>(
       `UPDATE notification_delivery d SET provider = 'resend', attempts = d.attempts + 1, not_before = now() + interval '2 minutes'
         WHERE d.tenant_id = app_tenant_id() AND d.id = $1::uuid AND d.status = 'QUEUED' AND d.channel = 'EMAIL'
-          AND (d.provider IS NULL OR d.not_before <= now())
+          AND d.provider_message_id IS NULL AND (d.provider IS NULL OR d.not_before <= now())
           AND EXISTS (SELECT 1 FROM notification n WHERE n.tenant_id = d.tenant_id AND n.id = d.notification_id AND n.user_id = app_user_id())
           AND NOT EXISTS (SELECT 1 FROM suppression_list s JOIN user_account u ON lower(u.email) = s.email
                            WHERE s.tenant_id = d.tenant_id AND u.id = app_user_id())

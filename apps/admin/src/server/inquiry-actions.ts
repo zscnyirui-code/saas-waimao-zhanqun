@@ -5,6 +5,7 @@ import { AppError, type Role } from '@platform/core'
 import type { Db } from '@platform/db'
 import { z } from 'zod'
 import { dispatchQueuedAlert, dispatchQueuedReply } from '@/server/reply-dispatch'
+import { answerSql } from '@/server/reply-version'
 import type { AdminSession } from '@/server/session'
 import { resendConfig } from '@/server/verification-mail'
 
@@ -37,6 +38,7 @@ export type ResendRefusal =
   | 'fallback_unsupported'
   | 'channel_unsupported'
   | 'already_resent'
+  | 'newer_reply'
   | 'sending_paused'
   | 'quarantined'
 
@@ -409,6 +411,11 @@ async function requeueMail(tx: Tx, inquiryId: string, deliveryId: string, fallba
   const paused = await tx.query('SELECT 1 FROM inquiry_setting WHERE tenant_id = app_tenant_id() AND sending_paused_at IS NOT NULL')
   if (paused.rows.length) return { refused: 'sending_paused' }
   if (unsent) return queued(deliveryId, 'QUEUED', failed.to_email, failed.created_at)
+  const newer = await tx.query(
+    `SELECT 1 FROM reply_draft d WHERE d.tenant_id = app_tenant_id() AND d.id = ${answerSql('$1::uuid')} AND d.id <> $2::uuid AND d.sent_at > $3`,
+    [inquiryId, failed.reply_draft_id, failed.created_at],
+  )
+  if (newer.rows.length) return { refused: 'newer_reply' }
 
   // a draft is sent only once, so the resend carries a copy of it
   const draft = (
@@ -441,7 +448,7 @@ async function requeueAlert(tx: Tx, inquiryId: string, deliveryId: string, fallb
   const failed = (
     await tx.query<{ notification_id: string; channel: string; status: string; stuck: boolean; created_at: Date }>(
       `SELECT d.notification_id, d.channel, d.status, d.created_at,
-              (d.status = 'QUEUED' AND d.updated_at < now() - interval '2 minutes') AS stuck
+              (d.status = 'QUEUED' AND d.provider_message_id IS NULL AND d.updated_at < now() - interval '2 minutes') AS stuck
          FROM notification_delivery d
          JOIN notification n ON n.tenant_id = d.tenant_id AND n.id = d.notification_id
         WHERE d.tenant_id = app_tenant_id() AND d.id = $2::uuid AND n.user_id = app_user_id()

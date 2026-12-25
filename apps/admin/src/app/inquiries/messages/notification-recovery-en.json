@@ -46,8 +46,8 @@
       "description": "The in-app alert is already queued and does not need resubmission. Read status and buyer reply status are tracked separately."
     },
     "recovery_temp_rejected": {
-      "title": "Notification email temporarily rejected",
-      "description": "The original inquiry remains saved. You can retry the email notification for this temporary delivery issue without recreating the inquiry."
+      "title": "Notification email not confirmed",
+      "description": "The original inquiry remains saved. The mail service refused the email or gave no answer, so it may have arrived. Check before you retry; there is no need to recreate the inquiry."
     },
     "recovery_waiting": {
       "title": "Checking retry result",

@@ -186,6 +186,10 @@ const LIVE_INQ_COPY = {
     sentReceipt: '邮件服务已接收，回复已发给买家。',
     failedReceipt: '回复没有发出：邮件服务未接收，可到通知恢复页重发。',
     errorGeneric: '操作暂未完成，请确认询盘认领状态或待填商业条款。',
+    alreadyAnswered: '这条询盘已经回复过了，本次没有发送。你写的内容还在。请刷新页面查看发出的内容。',
+    draftChanged: '打开页面之后，这份回复已被别人修改，本次没有保存也没有发送。你写的内容还在：请复制需要的部分，再刷新页面。',
+    maybeSent: '邮件服务没有给出结果，之前那封回复可能已经发到买家，也可能没有。请刷新页面核实后再发送。',
+    openMarks: '回复里还有没填的内容（标着 [TBD] 或 [待确认]）。请填上实际的价格、交期或认证，或删掉这句话，再发送。',
     followupTitle: '询盘跟进状态流转与转报价交接',
     currentStatusLabel: '当前跟进状态：',
     markProcessing: '标记跟进中',
@@ -224,6 +228,12 @@ const LIVE_INQ_COPY = {
     sentReceipt: 'The mail service accepted your reply to the buyer.',
     failedReceipt: 'The reply was not sent: the mail service did not accept it. Resend it from notification recovery.',
     errorGeneric: 'Could not complete inquiry action. Check assignment or pending commercial fields.',
+    alreadyAnswered: 'This inquiry has already been answered, so nothing was sent. Your text is still here. Reload the page to read what was sent.',
+    draftChanged:
+      'The saved reply was changed after you opened it, so nothing was saved or sent. Your text is still here: copy what you need, then reload the page.',
+    maybeSent: 'The mail service gave no answer, so the earlier reply may or may not have reached the buyer. Reload the page and check before sending again.',
+    openMarks:
+      'The reply still has a value to fill in, marked [TBD] (or the same mark in Chinese). Replace it with the real value (price, delivery time or certificate) or delete that sentence, then send again.',
     followupTitle: 'Follow-up Status Transitions & Quote Handoff',
     currentStatusLabel: 'Current status:',
     markProcessing: 'Mark in progress',
@@ -331,6 +341,15 @@ export function SalesInquiriesDesktop({
   const [draftBody, setDraftBody] = useState('')
   const [draftTranslation, setDraftTranslation] = useState('')
   const [pendingFields, setPendingFields] = useState<readonly LivePendingField[]>([])
+  // the stored draft as the fields show it, so sending knows whether the screen holds something newer
+  const storedDraft = useRef<string | null>(null)
+  // the reply version the server showed: null when it showed no reply, undefined when it gave none
+  const draftVersion = useRef<string | null | undefined>(null)
+  // one turn per inquiry opened in the drawer: a request that ends in a later turn must not touch what is shown
+  const studioTurn = useRef(0)
+  const studioInquiry = useRef<string | null>(null)
+  // the turn whose send is still running
+  const sendLock = useRef<number | null>(null)
   const [deliveryEnv, setDeliveryEnv] = useState<string | null>(null)
   const [deliveryStatus, setDeliveryStatus] = useState<string | null>(null)
   const [studioError, setStudioError] = useState<string | null>(null)
@@ -420,8 +439,30 @@ export function SalesInquiriesDesktop({
     }
   }
 
+  function refusalText(reason: string | undefined) {
+    if (reason === 'already_answered') return lt.alreadyAnswered
+    if (reason === 'draft_changed') return lt.draftChanged
+    if (reason === 'maybe_sent') return lt.maybeSent
+    if (reason === 'open_marks') return lt.openMarks
+    return lt.errorGeneric
+  }
+
   async function loadStudioDetail(inquiryId: string) {
     if (!liveEnabled) return
+    studioTurn.current += 1
+    const turn = studioTurn.current
+    // nothing of another inquiry may stay on screen, or be sent, while this one loads or if it fails to
+    if (studioInquiry.current !== inquiryId) {
+      studioInquiry.current = inquiryId
+      storedDraft.current = null
+      draftVersion.current = null
+      setDraftId(null)
+      setDraftSubject('')
+      setDraftBody('')
+      setDraftTranslation('')
+      setPendingFields([])
+      setDeliveryStatus(null)
+    }
     setStudioBusy(true)
     setStudioError(null)
     setDeliveryEnv(null)
@@ -431,7 +472,7 @@ export function SalesInquiriesDesktop({
         mode: 'same-origin',
         cache: 'no-store',
       })
-      if (!res.ok) return
+      if (!res.ok || turn !== studioTurn.current) return
       const data = (await res.json()) as {
         inquiry: { message: string; buyerName: string | null }
         draft: {
@@ -440,9 +481,13 @@ export function SalesInquiriesDesktop({
           body: string
           translation: string | null
           pendingFields: LivePendingField[]
+          version?: string
+          maybeSent?: boolean
         } | null
         outboundMessages: Array<{ deliveryEnvironment: string; status?: string }>
       }
+      if (turn !== studioTurn.current) return
+      draftVersion.current = data.draft ? data.draft.version : null
       setFullMessage(data.inquiry.message)
       if (data.draft) {
         setDraftId(data.draft.id)
@@ -450,19 +495,22 @@ export function SalesInquiriesDesktop({
         setDraftBody(data.draft.body)
         setDraftTranslation(data.draft.translation ?? '')
         setPendingFields(data.draft.pendingFields ?? [])
+        storedDraft.current = JSON.stringify([data.draft.subject ?? '', data.draft.body, data.draft.translation ?? '', data.draft.pendingFields ?? []])
       } else {
+        storedDraft.current = null
         setDraftId(null)
         setDraftSubject(`Re: Inquiry from ${data.inquiry.buyerName ?? 'Buyer'}`)
         setDraftBody('Thank you for your inquiry. Please find our technical confirmation below. Unit price: [TBD].')
         setDraftTranslation(lt.defaultTranslation)
         setPendingFields([{ key: 'unit_price', kind: 'PRICE', label: 'Unit Price' }])
       }
-      if (data.outboundMessages[0]) {
+      if (data.draft?.maybeSent) setStudioError(lt.maybeSent)
+      else if (data.outboundMessages[0]) {
         setDeliveryEnv(data.outboundMessages[0].deliveryEnvironment)
         setDeliveryStatus(data.outboundMessages[0].status ?? null)
       }
     } finally {
-      setStudioBusy(false)
+      if (turn === studioTurn.current) setStudioBusy(false)
     }
   }
 
@@ -477,66 +525,114 @@ export function SalesInquiriesDesktop({
     }
   }
 
+  /** Stores what the fields show and returns the draft id; `refused` says why it could not be stored. */
+  async function storeStudioDraft(inquiryId: string): Promise<{ readonly id: string; readonly version: string | undefined } | { readonly refused: string }> {
+    const turn = studioTurn.current
+    const res = await fetch(`/api/merchant/inquiries/${inquiryId}/reply-draft`, {
+      method: 'PUT',
+      mode: 'same-origin',
+      cache: 'no-store',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        language: 'en',
+        tone: 'DETAILED',
+        subject: draftSubject.trim() || 'Re: Export Inquiry',
+        body: draftBody.trim() || 'Thank you for your inquiry.',
+        translation: draftTranslation.trim() || null,
+        translationLocale: draftTranslation.trim() ? (locale === 'en' ? 'en' : 'zh-CN') : null,
+        pendingFields,
+        version: draftVersion.current,
+      }),
+    })
+    if (!res.ok) {
+      const failure = (await res.json().catch(() => null)) as { reason?: string } | null
+      return { refused: refusalText(failure?.reason) }
+    }
+    const saved = (await res.json()) as { draft: { id: string; pendingFields: LivePendingField[]; version?: string } }
+    if (turn === studioTurn.current) {
+      draftVersion.current = saved.draft.version
+      setDraftId(saved.draft.id)
+      setPendingFields(saved.draft.pendingFields)
+      storedDraft.current = JSON.stringify([draftSubject, draftBody, draftTranslation, saved.draft.pendingFields])
+    }
+    return { id: saved.draft.id, version: saved.draft.version }
+  }
+
   async function handleSaveStudioDraft() {
     if (!liveEnabled || !selected || studioBusy) return
     setStudioBusy(true)
     setStudioError(null)
+    const turn = studioTurn.current
+    const report = (message: string) => {
+      if (turn === studioTurn.current) setStudioError(message)
+    }
     try {
-      const res = await fetch(`/api/merchant/inquiries/${selected.id}/reply-draft`, {
-        method: 'PUT',
-        mode: 'same-origin',
-        cache: 'no-store',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          language: 'en',
-          tone: 'DETAILED',
-          subject: draftSubject.trim() || 'Re: Export Inquiry',
-          body: draftBody.trim() || 'Thank you for your inquiry.',
-          translation: draftTranslation.trim() || null,
-          translationLocale: draftTranslation.trim() ? (locale === 'en' ? 'en' : 'zh-CN') : null,
-          pendingFields,
-        }),
-      })
-      if (!res.ok) {
-        setStudioError(lt.errorGeneric)
-        return
-      }
-      const saved = (await res.json()) as { draft: { id: string; pendingFields: LivePendingField[] } }
-      setDraftId(saved.draft.id)
-      setPendingFields(saved.draft.pendingFields)
+      const stored = await storeStudioDraft(selected.id)
+      if ('refused' in stored) report(stored.refused)
     } catch {
-      setStudioError(lt.errorGeneric)
+      report(lt.errorGeneric)
     } finally {
-      setStudioBusy(false)
+      if (turn === studioTurn.current) setStudioBusy(false)
     }
   }
 
   async function handleApproveAndQueueReply() {
-    if (!liveEnabled || !selected || !draftId || pendingFields.length > 0 || studioBusy) return
+    if (!liveEnabled || !selected || !draftId || pendingFields.length > 0 || studioBusy || sendLock.current === studioTurn.current) return
+    const turn = studioTurn.current
+    const report = (message: string) => {
+      if (turn === studioTurn.current) setStudioError(message)
+    }
+    sendLock.current = turn
     setStudioBusy(true)
     setStudioError(null)
+    let version = draftVersion.current
     try {
+      let sendId = draftId
+      // what is mailed is the stored draft, so anything changed on screen is stored first
+      if (storedDraft.current !== JSON.stringify([draftSubject, draftBody, draftTranslation, pendingFields])) {
+        // an emptied field must not be replaced by the save's placeholder text and mailed
+        const stored = draftSubject.trim() && draftBody.trim() ? await storeStudioDraft(selected.id) : { refused: lt.errorGeneric }
+        if ('refused' in stored) {
+          report(stored.refused)
+          return
+        }
+        sendId = stored.id
+        version = stored.version
+      }
       const res = await fetch(`/api/merchant/inquiries/${selected.id}/reply-send`, {
         method: 'POST',
         mode: 'same-origin',
         cache: 'no-store',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          draftId,
-          idempotencyKey: `ui-reply-${draftId.slice(0, 18)}`,
+          draftId: sendId,
+          version,
+          idempotencyKey: `ui-reply-${sendId.slice(0, 18)}`,
         }),
       })
       if (!res.ok) {
-        setStudioError(lt.errorGeneric)
+        const refused = res.status === 409 ? ((await res.json().catch(() => null)) as { reason?: string } | null) : null
+        report(refusalText(refused?.reason))
         return
       }
-      const sent = (await res.json()) as { outboundMessage: { deliveryEnvironment: string; status?: string } }
+      const sent = (await res.json()) as {
+        outboundMessage: { deliveryEnvironment: string; status?: string; maybeSent?: boolean }
+        draft?: { version?: string }
+      }
+      if (turn !== studioTurn.current) return
+      if (sent.draft?.version) draftVersion.current = sent.draft.version
+      // "not sent" would be a guess here
+      if (sent.outboundMessage.maybeSent) {
+        setStudioError(lt.maybeSent)
+        return
+      }
       setDeliveryEnv(sent.outboundMessage.deliveryEnvironment)
       setDeliveryStatus(sent.outboundMessage.status ?? null)
     } catch {
-      setStudioError(lt.errorGeneric)
+      report(lt.errorGeneric)
     } finally {
-      setStudioBusy(false)
+      if (sendLock.current === turn) sendLock.current = null
+      if (turn === studioTurn.current) setStudioBusy(false)
     }
   }
 

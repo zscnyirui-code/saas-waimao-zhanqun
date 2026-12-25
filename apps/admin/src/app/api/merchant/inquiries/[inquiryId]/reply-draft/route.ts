@@ -1,6 +1,7 @@
 import { isValidUuid, jsonFailure, jsonOk, mapRouteError, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { saveMerchantInquiryReplyDraft, saveReplyDraftSchema } from '@/server/merchant-inquiries-workbench'
+import { replyRefusalResponse } from '@/server/reply-version'
 
 export const dynamic = 'force-dynamic'
 
@@ -15,6 +16,6 @@ export async function PUT(request: Request, { params }: { params: Promise<{ inqu
     const result = await saveMerchantInquiryReplyDraft(await getDb(), auth.session, inquiryId, parsed.data)
     return jsonOk(result)
   } catch (error) {
-    return mapRouteError(error)
+    return replyRefusalResponse(error) ?? mapRouteError(error)
   }
 }

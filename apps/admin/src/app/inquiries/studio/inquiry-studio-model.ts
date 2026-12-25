@@ -148,6 +148,7 @@ export interface InquiryReplyDraftInput {
   readonly blockReason?: string | null
   readonly blockSuggestion?: string | null
   readonly failureReason?: string | null
+  readonly maybeSent?: boolean
 }
 
 export interface NormalizedInquiryReplyDraft {
@@ -167,6 +168,7 @@ export interface NormalizedInquiryReplyDraft {
   readonly blockReason: string | null
   readonly blockSuggestion: string | null
   readonly failureReason: string | null
+  readonly maybeSent?: boolean
 }
 
 export interface InquiryDeliveryRecordInput {
@@ -177,6 +179,7 @@ export interface InquiryDeliveryRecordInput {
   readonly attempts?: number
   readonly updatedAtIso?: string | null
   readonly failureReason?: string | null
+  readonly maybeSent?: boolean
 }
 
 export interface NormalizedInquiryDeliveryRecord {
@@ -188,6 +191,7 @@ export interface NormalizedInquiryDeliveryRecord {
   readonly attempts: number
   readonly updatedAtIso: string
   readonly failureReason: string | null
+  readonly maybeSent?: boolean
 }
 
 export interface InquiryLifecycleEventInput {
@@ -373,6 +377,7 @@ export function normalizeInquiryReplyDraft(input: InquiryReplyDraftInput, defaul
     deliveryEnvironment,
     blockReason: input.blockReason ? redactRawUuids(String(input.blockReason).trim(), 'DRF') : null,
     blockSuggestion: input.blockSuggestion ? redactRawUuids(String(input.blockSuggestion).trim(), 'DRF') : null,
+    maybeSent: input.maybeSent === true,
     failureReason: input.failureReason ? redactRawUuids(String(input.failureReason).trim(), 'DRF') : null,
   }
 }

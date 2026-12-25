@@ -193,6 +193,12 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
   const [sendingReply, setSendingReply] = useState(false)
   const [creatingQuote, setCreatingQuote] = useState(false)
   const spentDraftIds = useRef(new Set<string>())
+  // per inquiry, the reply version the server showed (null: it showed no reply); no entry when it gave none
+  const draftVersions = useRef(new Map<string, string | null>())
+  // inquiries whose pending commitments were confirmed on screen but not saved yet
+  const unsavedConfirmIds = useRef(new Set<string>())
+  // state updates lag behind a double press; this does not
+  const sendLock = useRef(false)
   const [savingNote, setSavingNote] = useState(false)
   const [patchingStatus, setPatchingStatus] = useState(false)
   const [retryingDeliveryId, setRetryingDeliveryId] = useState<string | null>(null)
@@ -228,6 +234,10 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
   // 当外部 initialSnapshot 更新时同步
   useEffect(() => {
     if (initialSnapshot) {
+      for (const item of initialSnapshot.inquiries ?? []) {
+        const version = item.draft ? (item.draft as { version?: string }).version : null
+        if (version !== undefined) draftVersions.current.set(item.id, version)
+      }
       const normalized = normalizeInquiryStudioSnapshot(initialSnapshot)
       setActorRole(normalized.actorRole)
       setChannelConfigured(normalized.channelConfigured)
@@ -319,6 +329,8 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
       const configured = Boolean(payload?.channelConfigured)
       const normalizedList = rawItems.map((raw, idx) => normalizeInquiryStudioItem(raw, idx, configured))
       setChannelConfigured(configured)
+      // the list says nothing about replies: the server refuses if there is one
+      for (const raw of rawItems) if (!raw.draft && raw.id && !draftVersions.current.has(raw.id)) draftVersions.current.set(raw.id, null)
       setInquiries(normalizedList)
       setSelectedInquiryId((prev) => (prev && normalizedList.some((i) => i.id === prev) ? prev : (normalizedList[0]?.id ?? null)))
       setFetchPhase('ready')
@@ -403,6 +415,24 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
     setDraftValidationCode(null)
   }
 
+  // a request that ends after another inquiry was opened must not speak or act on that one
+  const shownInquiryId = useRef<string | null>(null)
+  shownInquiryId.current = selectedInquiry?.id ?? null
+
+  const rememberVersion = (inquiryId: string, draft: unknown) => {
+    const version = (draft as { version?: string } | null | undefined)?.version
+    if (version) draftVersions.current.set(inquiryId, version)
+  }
+
+  const refusalMessage = (reason: unknown) => {
+    if (reason === 'already_answered') return copy.feedback.alreadyAnswered
+    if (reason === 'draft_changed') return copy.feedback.draftChanged
+    if (reason === 'maybe_sent') return copy.feedback.maybeSent
+    if (reason === 'pending_fields') return copy.feedback.confirmPrice
+    if (reason === 'open_marks') return copy.feedback.openMarks
+    return null
+  }
+
   const handleSaveDraft = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!selectedInquiry || !canMutateSelected || savingDraft) return
@@ -429,66 +459,120 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
 
     setDraftValidationCode(null)
     setSavingDraft(true)
+    const inquiryId = selectedInquiry.id
+    const report = (next: StudioFeedbackState) => {
+      if (shownInquiryId.current === inquiryId) setFeedback(next)
+    }
+    report({ kind: 'none' })
     try {
       const res = await fetch(INQUIRY_API_ENDPOINTS.replyDraft(selectedInquiry.id), {
         method: 'PUT',
         headers: { 'content-type': 'application/json', accept: 'application/json' },
-        body: JSON.stringify(validation.payload),
+        body: JSON.stringify({ ...validation.payload, version: draftVersions.current.get(inquiryId) }),
       })
       const payload = await safeReadJsonObject(res)
       if (!res.ok) {
-        setFeedback({ kind: 'error', message: copy.feedback.actionError })
+        report({ kind: 'error', message: refusalMessage(payload?.reason) ?? copy.feedback.actionError })
         return
       }
+      rememberVersion(inquiryId, payload?.draft)
       const returnedDraft = (payload?.draft as InquiryReplyDraftInput | undefined) ?? {
         id: selectedInquiry.draft?.id ?? '00000000-0000-4000-8000-000000000001',
         status: 'DRAFT',
         ...validation.payload,
       }
       const normalizedDraft = normalizeInquiryReplyDraft(returnedDraft, channelConfigured)
+      unsavedConfirmIds.current.delete(selectedInquiry.id)
       updateInquiryById(selectedInquiry.id, (prev) => ({
         ...prev,
         subState: prev.subState === 'blocked' || prev.subState === 'send_failed_retry' ? null : prev.subState,
         draft: normalizedDraft,
       }))
-      setFeedback({ kind: 'success', message: copy.feedback.draftSaved })
+      report({ kind: 'success', message: copy.feedback.draftSaved })
     } catch {
-      setFeedback({ kind: 'error', message: copy.feedback.actionError })
+      report({ kind: 'error', message: copy.feedback.actionError })
     } finally {
       setSavingDraft(false)
     }
   }
 
   const executeReplySend = async () => {
-    if (!selectedInquiry || !canMutateSelected || sendingReply) return
+    if (!selectedInquiry || !canMutateSelected || sendingReply || sendLock.current) return
+    sendLock.current = true
     setActiveOverlayState(null)
+    setFeedback({ kind: 'none' })
     setSendingReply(true)
     attemptSeqRef.current += 1
     const seq = attemptSeqRef.current
+    const inquiryId = selectedInquiry.id
+    const report = (next: StudioFeedbackState) => {
+      if (shownInquiryId.current === inquiryId) setFeedback(next)
+    }
 
     try {
       // A draft whose send failed cannot be sent again; 'draft-1' is the placeholder for no id.
       const knownDraftId = selectedInquiry.draft?.id ?? ''
       let effectiveDraftId = knownDraftId === 'draft-1' || spentDraftIds.current.has(knownDraftId) ? '' : knownDraftId
-      if (!effectiveDraftId) {
+      // What is mailed is the stored draft, so anything changed on screen is saved first.
+      const saved = selectedInquiry.draft
+      const savedTranslation = saved && (!saved.translationLocale || saved.translationLocale === locale) ? (saved.translation ?? '') : ''
+      const unsaved =
+        !saved ||
+        draftSubject.trim() !== saved.subject ||
+        draftBody.trim() !== saved.body ||
+        draftTranslation.trim() !== savedTranslation ||
+        draftTone !== saved.tone ||
+        unsavedConfirmIds.current.has(selectedInquiry.id)
+      if (!effectiveDraftId || unsaved) {
         const draftValidation = validateReplyDraftInput({
-          subject: draftSubject || `Re: ${selectedInquiry.buyerCompany}`,
+          // the stand-in subject is for a reply that was never saved, not for one whose subject was just emptied
+          subject: draftSubject || (effectiveDraftId ? '' : `Re: ${selectedInquiry.buyerCompany}`),
           body: draftBody,
           translation: draftTranslation,
           tone: draftTone,
-          language: 'en',
-          pendingFields: [],
+          language: saved?.language ?? 'en',
+          pendingFields: saved?.pendingFields ?? [],
           locale,
         })
         if (draftValidation.ok) {
           const saveRes = await fetch(INQUIRY_API_ENDPOINTS.replyDraft(selectedInquiry.id), {
             method: 'PUT',
             headers: { 'content-type': 'application/json', accept: 'application/json' },
-            body: JSON.stringify(draftValidation.payload),
+            body: JSON.stringify({ ...draftValidation.payload, version: draftVersions.current.get(inquiryId) }),
           })
           const saveJson = await safeReadJsonObject(saveRes)
-          const savedDraftObj = saveJson?.draft as { id?: string } | undefined
-          effectiveDraftId = String(savedDraftObj?.id ?? '')
+          const refusedSave = refusalMessage(saveJson?.reason)
+          if (!saveRes.ok && refusedSave) {
+            report({ kind: 'error', message: refusedSave })
+            return
+          }
+          const stored = saveJson?.draft as InquiryReplyDraftInput | undefined
+          // no stored draft, nothing to send; the draft we hold stays as last stored, so a retry saves again
+          if (!saveRes.ok || !stored?.id) {
+            const blocked = saveRes.status === 422 || String(saveJson?.status ?? '').toUpperCase() === 'BLOCKED'
+            updateInquiryById(selectedInquiry.id, (prev) => ({
+              ...prev,
+              subState: blocked ? 'blocked' : 'send_failed_retry',
+              draft:
+                blocked && prev.draft
+                  ? {
+                      ...prev.draft,
+                      status: 'BLOCKED',
+                      blockReason: redactRawUuids(String(saveJson?.blockReason ?? saveJson?.reason ?? copy.substates.blocked.defaultReason), 'DRF'),
+                      blockSuggestion: redactRawUuids(
+                        String(saveJson?.blockSuggestion ?? saveJson?.suggestion ?? copy.substates.blocked.defaultSuggestion),
+                        'DRF',
+                      ),
+                    }
+                  : prev.draft,
+            }))
+            if (blocked && shownInquiryId.current === inquiryId) setBlockedFocusTick((n) => n + 1)
+            return
+          }
+          effectiveDraftId = String(stored.id)
+          rememberVersion(inquiryId, stored)
+          unsavedConfirmIds.current.delete(selectedInquiry.id)
+          updateInquiryById(selectedInquiry.id, (prev) => ({ ...prev, draft: normalizeInquiryReplyDraft(stored, channelConfigured) }))
         } else {
           setIsEditingDraft(true)
           setDraftValidationCode(draftValidation.code)
@@ -496,21 +580,24 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
           return
         }
       }
-      if (!effectiveDraftId) {
-        effectiveDraftId = '00000000-0000-4000-8000-000000000001'
-      }
-
       const res = await fetch(INQUIRY_API_ENDPOINTS.replySend(selectedInquiry.id), {
         method: 'POST',
         headers: { 'content-type': 'application/json', accept: 'application/json' },
         body: JSON.stringify({
           draftId: effectiveDraftId,
-          idempotencyKey: buildIdempotencyKey('send', selectedInquiry.id, seq),
+          version: draftVersions.current.get(inquiryId),
+          idempotencyKey: buildIdempotencyKey('send', effectiveDraftId, seq),
         }),
       })
       const payload = await safeReadJsonObject(res)
       const statusUpper = String(payload?.status ?? '').toUpperCase()
       const codeUpper = String(payload?.code ?? '').toUpperCase()
+
+      const refused = res.status === 409 ? refusalMessage(payload?.reason) : null
+      if (refused) {
+        report({ kind: 'error', message: refused })
+        return
+      }
 
       if (res.status === 422 || statusUpper === 'BLOCKED' || codeUpper === 'CONTENT_BLOCKED') {
         const rawReason = String(payload?.blockReason ?? payload?.reason ?? copy.substates.blocked.defaultReason)
@@ -535,11 +622,15 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
             channelConfigured,
           ),
         }))
-        setBlockedFocusTick((n) => n + 1)
+        if (shownInquiryId.current === inquiryId) setBlockedFocusTick((n) => n + 1)
         return
       }
 
-      const outboundObj = payload?.outboundMessage as { deliveryEnvironment?: string; status?: string; failureReason?: string | null } | undefined
+      const outboundObj = payload?.outboundMessage as
+        | { deliveryEnvironment?: string; status?: string; failureReason?: string | null; maybeSent?: boolean }
+        | undefined
+      if (res.ok) rememberVersion(inquiryId, payload?.draft)
+      if (outboundObj?.maybeSent) report({ kind: 'error', message: copy.feedback.maybeSent })
       if (outboundObj?.status === 'FAILED') spentDraftIds.current.add(effectiveDraftId)
       if (!res.ok || statusUpper === 'FAILED' || outboundObj?.status === 'FAILED') {
         const rawFail = String(outboundObj?.failureReason ?? payload?.failureReason ?? payload?.error ?? copy.feedback.actionError)
@@ -558,6 +649,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
               translationLocale: locale,
               pendingFields: prev.draft?.pendingFields ?? [],
               failureReason: redactRawUuids(rawFail, 'DRF'),
+              maybeSent: outboundObj?.maybeSent === true,
             },
             channelConfigured,
           ),
@@ -591,13 +683,14 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
           channelConfigured,
         ),
       }))
-      setIsEditingDraft(false)
+      if (shownInquiryId.current === inquiryId) setIsEditingDraft(false)
     } catch {
       updateInquiryById(selectedInquiry.id, (prev) => ({
         ...prev,
         subState: 'send_failed_retry',
       }))
     } finally {
+      sendLock.current = false
       setSendingReply(false)
     }
   }
@@ -764,6 +857,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
 
   const handleConfirmPendingCommitments = () => {
     if (!selectedInquiry || !canMutateSelected) return
+    unsavedConfirmIds.current.add(selectedInquiry.id)
     updateInquiryById(selectedInquiry.id, (prev) => ({
       ...prev,
       subState: null,
@@ -1180,7 +1274,9 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                         substateBadgeStyle(activeInqState),
                       )}
                     >
-                      {copy.substates.badges[activeInqState]}
+                      {activeInqState === 'send_failed_retry' && selectedInquiry.draft?.maybeSent
+                        ? copy.substates.maybeBadge
+                        : copy.substates.badges[activeInqState]}
                     </span>
                   </div>
                   <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">
@@ -1394,8 +1490,10 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                   className="space-y-3 rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft p-4"
                 >
                   <div className="space-y-1">
-                    <h3 className="type-h3 text-danger">{copy.substates.send_failed_retry.title}</h3>
-                    <p className="type-body text-ink [overflow-wrap:anywhere]">{copy.substates.send_failed_retry.description}</p>
+                    <h3 className="type-h3 text-danger">{selectedInquiry.draft?.maybeSent ? copy.substates.maybe : copy.substates.send_failed_retry.title}</h3>
+                    <p className="type-body text-ink [overflow-wrap:anywhere]">
+                      {selectedInquiry.draft?.maybeSent ? copy.substates.maybeDescription : copy.substates.send_failed_retry.description}
+                    </p>
                     {selectedInquiry.draft?.failureReason ? (
                       <p className="type-caption text-danger [overflow-wrap:anywhere]">{selectedInquiry.draft.failureReason}</p>
                     ) : null}

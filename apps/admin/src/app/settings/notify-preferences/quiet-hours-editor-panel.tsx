@@ -31,6 +31,9 @@ export function QuietHoursEditorPanel({ copy, effectivePreference, onDirtyChange
   const [urgentBypass, setUrgentBypass] = useState<boolean>(true)
   const [dirty, setDirty] = useState(false)
   const [metaEdited, setMetaEdited] = useState(false)
+  const [zoneEdited, setZoneEdited] = useState(false)
+  const [startEdited, setStartEdited] = useState(false)
+  const [endEdited, setEndEdited] = useState(false)
   const [bypassEdited, setBypassEdited] = useState(false)
   const [invalidField, setInvalidField] = useState<'endHour' | 'timeZone' | null>(null)
   const [submitting, setSubmitting] = useState<'idle' | 'saving' | 'clearing'>('idle')
@@ -42,15 +45,18 @@ export function QuietHoursEditorPanel({ copy, effectivePreference, onDirtyChange
   }, [dirty, onDirtyChange])
 
   useEffect(() => {
-    if (dirty || !effectivePreference) return
+    if (!effectivePreference) return
+    // Field by field: an edit made before the preferences arrive must not leave defaults in place of the other stored values
     if (effectivePreference.quietStartMinute !== null && effectivePreference.quietEndMinute !== null) {
-      setStartHour(Math.floor(effectivePreference.quietStartMinute / 60))
-      setEndHour(Math.floor(effectivePreference.quietEndMinute / 60))
+      if (!startEdited) setStartHour(Math.floor(effectivePreference.quietStartMinute / 60))
+      if (!endEdited) setEndHour(Math.floor(effectivePreference.quietEndMinute / 60))
     }
-    if (effectivePreference.timeZone && isValidIanaTimeZone(effectivePreference.timeZone)) {
-      setTimeZone(effectivePreference.timeZone)
-    }
-  }, [dirty, effectivePreference])
+  }, [startEdited, endEdited, effectivePreference])
+
+  useEffect(() => {
+    if (zoneEdited || !effectivePreference?.timeZone || !isValidIanaTimeZone(effectivePreference.timeZone)) return
+    setTimeZone(effectivePreference.timeZone)
+  }, [zoneEdited, effectivePreference])
 
   const timezoneOptions = useMemo(() => {
     const list: string[] = [...COMMON_IANA_TIMEZONES]
@@ -117,8 +123,11 @@ export function QuietHoursEditorPanel({ copy, effectivePreference, onDirtyChange
         return
       }
 
-      let partialMetaDegraded = false
-      if (metaEdited) {
+      // The zone on screen is the one the member agreed to, so it is stored even when untouched. Without loaded preferences
+      // it may be only the default, which must not replace a stored zone.
+      let partialMetaDegraded = effectivePreference === null && metaEdited
+      let metaRefused: number | null = null
+      if (effectivePreference !== null && (metaEdited || effectivePreference.timeZone !== timeZone)) {
         try {
           const metaRes = await fetch('/api/notifications/preferences', {
             method: 'PUT',
@@ -131,6 +140,8 @@ export function QuietHoursEditorPanel({ copy, effectivePreference, onDirtyChange
           })
           if (metaRes.status === 404 || metaRes.status === 501) {
             partialMetaDegraded = true
+          } else if (!metaRes.ok) {
+            metaRefused = metaRes.status
           }
         } catch {
           partialMetaDegraded = true
@@ -138,8 +149,17 @@ export function QuietHoursEditorPanel({ copy, effectivePreference, onDirtyChange
       }
 
       await onQuietHoursMutated()
+      if (metaRefused !== null) {
+        // The draft stays dirty so that saving again sends the zone again.
+        if (metaRefused === 401) setErrorState({ message: copy.errorUnauthorized, needLogin: true })
+        else setErrorState({ message: metaRefused === 403 ? copy.errorForbidden : copy.errorUnavailable })
+        return
+      }
       setDirty(false)
       setMetaEdited(false)
+      setZoneEdited(false)
+      setStartEdited(false)
+      setEndEdited(false)
       setBypassEdited(false)
       setReceiptState({
         kind: 'saved',
@@ -191,6 +211,9 @@ export function QuietHoursEditorPanel({ copy, effectivePreference, onDirtyChange
       await onQuietHoursMutated()
       setDirty(false)
       setMetaEdited(false)
+      setZoneEdited(false)
+      setStartEdited(false)
+      setEndEdited(false)
       setReceiptState({ kind: 'cleared', message: t.clearedReceipt })
     } catch {
       setErrorState({ message: copy.errorUnavailable })
@@ -219,6 +242,9 @@ export function QuietHoursEditorPanel({ copy, effectivePreference, onDirtyChange
     setUrgentBypass(true)
     setDirty(false)
     setMetaEdited(false)
+    setZoneEdited(false)
+    setStartEdited(false)
+    setEndEdited(false)
   }
 
   return (
@@ -269,6 +295,7 @@ export function QuietHoursEditorPanel({ copy, effectivePreference, onDirtyChange
               aria-describedby={invalidField === 'timeZone' ? 'notify-prefs-timezone-hint notify-prefs-quiet-error' : 'notify-prefs-timezone-hint'}
               onChange={(event) => {
                 setTimeZone(event.target.value)
+                setZoneEdited(true)
                 setDirty(true)
                 setMetaEdited(true)
                 setInvalidField(null)
@@ -300,6 +327,7 @@ export function QuietHoursEditorPanel({ copy, effectivePreference, onDirtyChange
               aria-invalid="false"
               onChange={(event) => {
                 setStartHour(Number(event.target.value))
+                setStartEdited(true)
                 setDirty(true)
                 setInvalidField(null)
                 setErrorState(null)
@@ -329,6 +357,7 @@ export function QuietHoursEditorPanel({ copy, effectivePreference, onDirtyChange
               aria-describedby={invalidField === 'endHour' ? 'notify-prefs-quiet-error' : undefined}
               onChange={(event) => {
                 setEndHour(Number(event.target.value))
+                setEndEdited(true)
                 setDirty(true)
                 setInvalidField(null)
                 setErrorState(null)
