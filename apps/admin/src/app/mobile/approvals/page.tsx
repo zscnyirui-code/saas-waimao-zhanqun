@@ -25,7 +25,7 @@ export default async function MobileApprovalsPage({ searchParams }: { searchPara
 
   return (
     <AppShell current="/mobile/approvals" title={copy.pageTitle}>
-      <MobileApprovalWorkbench locale={locale} currentPath={returnPath} initialTab={tab ?? 'all'} autoLoad />
+      <MobileApprovalWorkbench locale={locale} currentPath={returnPath} initialTab={tab ?? 'all'} autoLoad persistAutomation />
     </AppShell>
   )
 }
