@@ -118,11 +118,9 @@ export interface OpsMarketingWorkbenchProps {
   defaultTab?: MarketingTab
   /** Show and change the workspace's stored stop switch and authorizations */
   live?: boolean
-  /** 只有能签授权的成员（所有者、管理员）能停自动化 */
-  canStop?: boolean
 }
 
-export function OpsMarketingWorkbench({ locale, defaultTab = 'accounts', live = false, canStop = true }: OpsMarketingWorkbenchProps) {
+export function OpsMarketingWorkbench({ locale, defaultTab = 'accounts', live = false }: OpsMarketingWorkbenchProps) {
   const t = locale === 'en' ? COPY.en : COPY['zh-CN']
   const [tab, setTab] = useState<MarketingTab>(defaultTab)
   useEffect(() => {
@@ -158,11 +156,9 @@ export function OpsMarketingWorkbench({ locale, defaultTab = 'accounts', live = 
           className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-control)] border border-warn/40 bg-warn-soft px-4 py-2.5 text-xs font-medium text-warn"
         >
           <span>{locale === 'en' ? 'Automations paused' : '自动化已暂停'}</span>
-          {canStop ? (
-            <Button type="button" variant="outline" size="sm" className="min-h-11" onClick={() => setStopOpen(true)}>
-              {locale === 'en' ? 'Manage kill switch' : '管理总开关'}
-            </Button>
-          ) : null}
+          <Button type="button" variant="outline" size="sm" className="min-h-11" onClick={() => setStopOpen(true)}>
+            {locale === 'en' ? 'Manage kill switch' : '管理总开关'}
+          </Button>
         </div>
       ) : null}
 
@@ -267,11 +263,9 @@ export function OpsMarketingWorkbench({ locale, defaultTab = 'accounts', live = 
               <p className="type-body text-ink-muted">{t.postsSubtitle}</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              {canStop ? (
-                <Button type="button" variant="outline" onClick={() => setStopOpen(true)}>
-                  {t.pauseAutoPublish}
-                </Button>
-              ) : null}
+              <Button type="button" variant="outline" onClick={() => setStopOpen(true)}>
+                {t.pauseAutoPublish}
+              </Button>
               <Button asChild>
                 <Link href="/marketing/posts">{t.openPosts}</Link>
               </Button>
@@ -309,17 +303,9 @@ export function OpsMarketingWorkbench({ locale, defaultTab = 'accounts', live = 
               <p className="type-body text-ink-muted">{t.grantsSubtitle}</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              {canStop ? (
-                <Button type="button" variant="danger" onClick={() => setStopOpen(true)}>
-                  {t.stopAllAuto}
-                </Button>
-              ) : (
-                <p data-role-note="" className="type-body text-ink-muted">
-                  {locale === 'en'
-                    ? 'Only a workspace owner or admin can stop automation or sign a grant.'
-                    : '只有工作区所有者或管理员可以停止自动化或签署授权。'}
-                </p>
-              )}
+              <Button type="button" variant="danger" onClick={() => setStopOpen(true)}>
+                {t.stopAllAuto}
+              </Button>
               {grants.signButton}
             </div>
           </header>

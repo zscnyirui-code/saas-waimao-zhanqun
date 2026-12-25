@@ -24,7 +24,12 @@ export type TradeTermsLoadState =
 export type TradeTermsSaveFeedbackState =
   | { readonly status: 'idle' }
   | { readonly status: 'saving' }
-  | { readonly status: 'saved'; readonly incotermsSynced: boolean; readonly draftFacts: 'none' | 'recorded' | 'failed' }
+  | {
+      readonly status: 'saved'
+      readonly incotermsSynced: boolean
+      readonly draftFacts: 'none' | 'recorded' | 'failed'
+      readonly keptTerms: readonly ('moq' | 'leadTimeDays')[]
+    }
   | { readonly status: 'conflict' }
   | { readonly status: 'failed'; readonly errorKind: CompanyHttpErrorKind }
 
@@ -205,6 +210,11 @@ export function TradeTermsSection({
               className="rounded-[var(--radius-control)] border border-ok/30 bg-ok-soft px-4 py-3 text-sm font-medium text-ok"
             >
               {saveState.incotermsSynced ? copy.tradeTerms.savedStatus : copy.tradeTerms.savedPaymentOnlyStatus}
+              {saveState.keptTerms.map((key) => (
+                <p key={key} data-trade-terms-kept={key} className="mt-1">
+                  {copy.tradeTerms.keptTerm[key]}
+                </p>
+              ))}
               {saveState.draftFacts === 'recorded' ? (
                 <p data-trade-terms-facts="recorded" className="mt-1">
                   {copy.tradeTerms.factsRecordedStatus}{' '}
