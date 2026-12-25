@@ -70,9 +70,9 @@ export async function duplicateMerchantQuote(db: Db, session: AdminSession, quot
     await lockQuote(tx, quoteId)
     const inserted = await tx.query<{ id: string }>(
       `INSERT INTO quote (tenant_id, kind, locale, currency, inquiry_id, contact_id, incoterm, incoterm_place, payment_terms,
-                          lead_time, packaging, container_loading, notes, terms, payout_account_id, prefill_sources, created_by)
+                          lead_time, packaging, container_loading, notes, terms, prefill_sources, created_by)
        SELECT tenant_id, kind, locale, currency, inquiry_id, contact_id, incoterm, incoterm_place, payment_terms,
-              lead_time, packaging, container_loading, notes, terms, payout_account_id, prefill_sources, app_user_id()
+              lead_time, packaging, container_loading, notes, terms, prefill_sources, app_user_id()
          FROM quote WHERE tenant_id = app_tenant_id() AND id = $1::uuid
        RETURNING id`,
       [quoteId],
