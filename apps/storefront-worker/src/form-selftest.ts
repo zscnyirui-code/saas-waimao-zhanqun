@@ -26,7 +26,10 @@ export async function handleFormSelfTest(request: Request, hostname: string, con
   if (!config.pgEdge) return answer(503, { code: 'service_unavailable' })
   const pointer = await config.runtime.adapters.edgeKv.resolveHost(hostname)
   if (!pointer?.tenantId || !pointer.releaseId) return answer(404, { code: 'not_found' })
-  const target = config.pgEdge.resolveSiteTarget ? await config.pgEdge.resolveSiteTarget({ hostname, pointer }) : null
+  // As for a buyer: a resolver that does not confirm this published site rejects the submission
+  const resolve = config.pgEdge.resolveSiteTarget
+  const target = resolve ? await resolve({ hostname, pointer }) : null
+  if (resolve && (target?.tenantId !== pointer.tenantId || target.releaseId !== pointer.releaseId)) return answer(404, { code: 'not_found' })
   await acceptPublicInquiryInDb(
     config.pgEdge.edgeDb,
     { tenantId: pointer.tenantId, siteId: target?.siteId ?? null },
