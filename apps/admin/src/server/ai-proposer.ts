@@ -12,7 +12,7 @@ import { chargeModelCall, refuseModelCall } from './ai-credits.ts'
 import type { PageSession } from './pages.ts'
 import { type CallableModel, type ResolvedModels, resolveModels } from './platform-model-routing.ts'
 
-export type AiFallbackReason = 'no_credentials' | 'gateway_error' | 'insufficient_balance' | 'model_not_allowed' | 'read_only' | 'price_unavailable'
+export type AiFallbackReason = 'no_credentials' | 'gateway_error' | 'insufficient_balance' | 'model_not_allowed' | 'read_only'
 
 export type ProposeEditorAiResult =
   | {
