@@ -99,7 +99,7 @@
         "blockedDetail": "站点询盘表单或接收联系方式尚未完成有效配置，请先完善设置后再上线。",
         "errorDetail": "无法读取站点询盘表单配置，请重试或前往设置核对。",
         "loadingDetail": "正在核验询盘表单与联系方式...",
-        "manageLabel": "前往站点与账户设置"
+        "manageLabel": "设置询盘表单"
       }
     },
     "qahold": {
@@ -111,8 +111,8 @@
       "fixFacts": "去核对事实与证书",
       "fixEditor": "去编辑器修正版面",
       "fixDomains": "去排查域名与证书",
-      "fixConsent": "去签署协议与授权",
-      "fixSettings": "去完善联系方式设置",
+      "fixConsent": "AI 数据处理授权",
+      "fixSettings": "工作区设置",
       "fixSeo": "去检查搜索优化设置"
     },
     "warningsTitle": "非阻断优化提示（不影响本次发布）",
@@ -122,7 +122,9 @@
     "publishButton": "立即受控发布上线",
     "publishingButton": "正在执行受控发布...",
     "publishValidationFailedAlert": "服务端发布前复核发现新增质检阻断项，本次未切换线上版本，请按下方清单修复后重试。",
-    "publishServerFailedAlert": "发布请求暂时未能完成，线上版本保持不变，请稍后重试。"
+    "publishServerFailedAlert": "发布请求暂时未能完成，线上版本保持不变，请稍后重试。",
+    "signAgreements": "签署协议",
+    "setUpForm": "设置询盘表单"
   },
   "done": {
     "stepBadge": "上线完成 · 发布回执与后续待办",

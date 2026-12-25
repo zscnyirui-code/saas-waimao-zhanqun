@@ -174,5 +174,6 @@
     "referenceCode": "诊断参考码",
     "reload": "重新加载页面",
     "backHome": "返回工作台首页"
-  }
+  },
+  "themeSaveFailed": "主题选择未保存，请重新选择。"
 }

@@ -7,7 +7,15 @@ export type PreflightPillarKey = (typeof PREFLIGHT_PILLAR_KEYS)[number]
 
 export type PillarCheckStatus = 'loading' | 'error' | 'pass' | 'warning' | 'blocked'
 export type PreflightOverallState = 'loading' | 'error' | 'qahold' | 'ready' | 'done'
-export type RemediationHref = '/facts' | '/editor' | '/site/domains' | '/settings/ai/consent' | '/settings' | '/seo'
+export type RemediationHref =
+  | '/facts'
+  | '/editor'
+  | '/editor/form-designer'
+  | '/legal-hold?next=/onboarding/preflight'
+  | '/site/domains'
+  | '/settings/ai/consent'
+  | '/settings'
+  | '/seo'
 
 export type PostPublishTodoKey = 'custom_domain' | 'kyb_verification' | 'inquiry_escalation' | 'seo_review'
 export type PostPublishTodoStatus = 'pending' | 'completed' | 'unknown'
@@ -676,9 +684,9 @@ export function evaluatePreflightChecklist(input: PreflightEvaluationInput): Pre
 
   const pillars: Record<PreflightPillarKey, PillarEvaluation> = {
     qa_report: { key: 'qa_report', status: qaStatus, manageHref: '/editor', activeCustomDomainHostname: null },
-    legal_agreement: { key: 'legal_agreement', status: legalStatus, manageHref: '/settings/ai/consent', activeCustomDomainHostname: null },
+    legal_agreement: { key: 'legal_agreement', status: legalStatus, manageHref: '/legal-hold?next=/onboarding/preflight', activeCustomDomainHostname: null },
     domain: { key: 'domain', status: domainStatus, manageHref: '/site/domains', activeCustomDomainHostname },
-    contact_info: { key: 'contact_info', status: contactStatus, manageHref: '/settings', activeCustomDomainHostname: null },
+    contact_info: { key: 'contact_info', status: contactStatus, manageHref: '/editor/form-designer', activeCustomDomainHostname: null },
   }
 
   const statuses = [qaStatus, legalStatus, domainStatus, contactStatus]

@@ -93,6 +93,16 @@ export async function readWizardState(db: Db, session: AdminSession): Promise<Sa
   }
 }
 
+/** The style last chosen in the wizard or on the estimate page. */
+export async function readSavedWizardTheme(db: Db, session: AdminSession): Promise<string | null> {
+  return db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
+    const res = await tx.query<{ theme: string | null }>(`SELECT step_data #>> '{WIZARD,theme}' AS theme FROM onboarding_session WHERE tenant_id = $1`, [
+      session.tenantId,
+    ])
+    return res.rows[0]?.theme ?? null
+  })
+}
+
 /**
  * Remembers the chosen style, or the business type when sign-up already set the industry pack (the confirmation
  * route refuses a pinned workspace). Creates the progress record on first use.

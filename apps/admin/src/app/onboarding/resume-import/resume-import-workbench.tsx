@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { ImportSourcesPanel } from './import-sources-panel'
-import { LanguageChoicePanel } from './language-choice-panel'
+import { LanguageChoicePanel, type SavedSiteLanguages } from './language-choice-panel'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
 import { ResumeCheckpointCard } from './resume-checkpoint-card'
@@ -20,9 +20,10 @@ import {
 
 export interface OnboardingResumeImportWorkbenchProps {
   readonly locale: 'zh-CN' | 'en'
+  readonly savedLanguages?: SavedSiteLanguages | null
 }
 
-export function OnboardingResumeImportWorkbench({ locale }: OnboardingResumeImportWorkbenchProps) {
+export function OnboardingResumeImportWorkbench({ locale, savedLanguages = null }: OnboardingResumeImportWorkbenchProps) {
   const copy = locale === 'en' ? enMessages : zhMessages
   const router = useRouter()
 
@@ -202,7 +203,7 @@ export function OnboardingResumeImportWorkbench({ locale }: OnboardingResumeImpo
         onUpdateItem={handleUpdateQueueItem}
       />
 
-      <LanguageChoicePanel copy={copy} />
+      <LanguageChoicePanel copy={copy} saved={savedLanguages} />
 
       <footer className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
         <Button asChild variant="outline" className="ui-press-outline min-h-11">

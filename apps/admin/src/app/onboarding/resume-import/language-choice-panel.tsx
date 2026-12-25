@@ -1,23 +1,53 @@
 'use client'
 
+import Link from 'next/link'
 import { useId, useMemo, useState } from 'react'
+import { Button } from '@/components/ui/button'
 import type enMessages from './messages.en.json'
 import { BUILTIN_EXAMPLE_LOCALES, EXTENDED_NON_EXAMPLE_LOCALES, isRtlSiteLocale, summarizeSelectedLocalesPolicy } from './resume-import-model'
 
 type ResumeImportCopy = typeof enMessages
 
-export interface LanguageChoicePanelProps {
-  readonly copy: ResumeImportCopy
+/** What the setup wizard already stored; saving needs its markets step. */
+export interface SavedSiteLanguages {
+  readonly sessionId: string
+  readonly targetMarkets: readonly string[]
+  readonly siteLocales: readonly string[]
+  readonly defaultLocale: string
 }
 
-export function LanguageChoicePanel({ copy }: LanguageChoicePanelProps) {
+export interface LanguageChoicePanelProps {
+  readonly copy: ResumeImportCopy
+  readonly saved: SavedSiteLanguages | null
+}
+
+export function LanguageChoicePanel({ copy, saved }: LanguageChoicePanelProps) {
   const t = copy.langchoice
   const idPrefix = useId()
-  const [selectedLocales, setSelectedLocales] = useState<readonly string[]>(['en', 'zh-CN'])
+  const [selectedLocales, setSelectedLocales] = useState<readonly string[]>(saved?.siteLocales.length ? saved.siteLocales : ['en', 'zh-CN'])
+  const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'saveFailed'>('idle')
 
   const policy = useMemo(() => summarizeSelectedLocalesPolicy(selectedLocales), [selectedLocales])
 
+  async function handleSave() {
+    if (!saved) return
+    setSaveState('saving')
+    const res = await fetch('/api/onboarding/markets', {
+      method: 'POST',
+      mode: 'same-origin',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        sessionId: saved.sessionId,
+        targetMarkets: saved.targetMarkets,
+        siteLocales: selectedLocales,
+        defaultLocale: selectedLocales.includes(saved.defaultLocale) ? saved.defaultLocale : selectedLocales[0],
+      }),
+    }).catch(() => null)
+    setSaveState(res?.ok ? 'saved' : 'saveFailed')
+  }
+
   function handleToggleLocale(code: string) {
+    setSaveState('idle')
     setSelectedLocales((prev) => {
       if (prev.includes(code)) {
         // 至少保留 1 种站点语言，避免误清空全部语言
@@ -127,6 +157,27 @@ export function LanguageChoicePanel({ copy }: LanguageChoicePanelProps) {
           ) : null}
         </div>
       ) : null}
+
+      {saved ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <Button
+            type="button"
+            data-langchoice-action="save"
+            className="ui-press-primary min-h-11"
+            disabled={saveState === 'saving'}
+            onClick={() => void handleSave()}
+          >
+            {saveState === 'saving' ? t.saving : t.save}
+          </Button>
+          <p role="status" data-langchoice-save-state={saveState} className={saveState === 'saveFailed' ? 'text-sm text-danger' : 'text-sm text-ink-muted'}>
+            {saveState === 'saved' ? t.saved : saveState === 'saveFailed' ? t.saveFailed : ''}
+          </p>
+        </div>
+      ) : (
+        <Link href="/onboarding" className="ui-interactive inline-flex min-h-11 items-center text-sm font-medium text-brand">
+          {t.needSetup}
+        </Link>
+      )}
 
       <div data-langchoice-rules="" className="space-y-3 rounded-[var(--radius-control)] border border-line bg-canvas p-4">
         <h3 className="text-sm font-semibold text-ink">{t.rulesHeading}</h3>

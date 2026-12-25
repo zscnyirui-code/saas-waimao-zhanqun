@@ -60,8 +60,18 @@ function resolvePillarDetail(copy: PreflightCopy, key: PreflightPillarKey, statu
   return p.loadingDetail
 }
 
+// Where the blocker is actually cleared, shown ahead of the related settings page.
+const CLEARING_PAGES: Readonly<Record<string, RemediationHref>> = {
+  LEGAL_AGREEMENT_PENDING: '/legal-hold?next=/onboarding/preflight',
+  CONTACT_INQUIRY_UNCONFIGURED: '/editor/form-designer',
+}
+
 function resolveFixLabel(copy: PreflightCopy, href: RemediationHref): string {
   switch (href) {
+    case '/legal-hold?next=/onboarding/preflight':
+      return copy.checklist.signAgreements
+    case '/editor/form-designer':
+      return copy.checklist.setUpForm
     case '/facts':
       return copy.checklist.qahold.fixFacts
     case '/editor':
@@ -165,39 +175,50 @@ export function PreflightChecklistPanel({ copy, evaluation, isRechecking, isPubl
           </div>
 
           <ul className="space-y-3">
-            {evaluation.blockers.map((blocker) => (
-              <li
-                key={blocker.slotKey}
-                data-qahold-blocker={blocker.code}
-                className="flex flex-col justify-between gap-3 rounded-[var(--radius-control)] border border-line bg-surface p-3.5 sm:flex-row sm:items-center"
-              >
-                <div className="min-w-0 flex-1 space-y-1 [overflow-wrap:anywhere]">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center rounded-[var(--radius-pill)] bg-danger-soft px-2 py-0.5 text-xs font-semibold text-danger">
-                      {copy.checklist.qahold.severityBlocker}
-                    </span>
-                    <code className="font-mono text-xs text-ink">{blocker.code}</code>
-                    {blocker.location ? (
-                      <span className="text-xs text-ink-muted">
-                        {copy.checklist.qahold.locationLabel} <code className="font-mono">{blocker.location}</code>
+            {evaluation.blockers.map((blocker) => {
+              const clearingHref = CLEARING_PAGES[blocker.code]
+              return (
+                <li
+                  key={blocker.slotKey}
+                  data-qahold-blocker={blocker.code}
+                  className="flex flex-col justify-between gap-3 rounded-[var(--radius-control)] border border-line bg-surface p-3.5 sm:flex-row sm:items-center"
+                >
+                  <div className="min-w-0 flex-1 space-y-1 [overflow-wrap:anywhere]">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center rounded-[var(--radius-pill)] bg-danger-soft px-2 py-0.5 text-xs font-semibold text-danger">
+                        {copy.checklist.qahold.severityBlocker}
                       </span>
-                    ) : null}
+                      <code className="font-mono text-xs text-ink">{blocker.code}</code>
+                      {blocker.location ? (
+                        <span className="text-xs text-ink-muted">
+                          {copy.checklist.qahold.locationLabel} <code className="font-mono">{blocker.location}</code>
+                        </span>
+                      ) : null}
+                    </div>
+                    <p className="text-sm text-ink">{blocker.message}</p>
                   </div>
-                  <p className="text-sm text-ink">{blocker.message}</p>
-                </div>
 
-                <div className="shrink-0">
-                  <Link
-                    href={blocker.fixHref}
-                    data-qahold-fix-link={blocker.fixHref}
-                    className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 py-2 text-xs font-semibold text-brand hover:bg-surface-hover"
-                  >
-                    <span>{resolveFixLabel(copy, blocker.fixHref)}</span>
-                    <span className="sr-only"> ({blocker.code})</span>
-                  </Link>
-                </div>
-              </li>
-            ))}
+                  <div className="shrink-0">
+                    {clearingHref ? (
+                      <Link
+                        href={clearingHref}
+                        className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 py-2 text-xs font-semibold text-brand hover:bg-surface-hover"
+                      >
+                        <span>{resolveFixLabel(copy, clearingHref)}</span>
+                      </Link>
+                    ) : null}
+                    <Link
+                      href={blocker.fixHref}
+                      data-qahold-fix-link={blocker.fixHref}
+                      className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 py-2 text-xs font-semibold text-brand hover:bg-surface-hover"
+                    >
+                      <span>{resolveFixLabel(copy, blocker.fixHref)}</span>
+                      <span className="sr-only"> ({blocker.code})</span>
+                    </Link>
+                  </div>
+                </li>
+              )
+            })}
           </ul>
         </div>
       ) : null}
