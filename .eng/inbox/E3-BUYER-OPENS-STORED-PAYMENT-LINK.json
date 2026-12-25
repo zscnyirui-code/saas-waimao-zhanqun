@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "E3-BUYER-OPENS-STORED-PAYMENT-LINK",
+      "title": "Buyers can open the merchant's stored payment link, and quotes move their inquiry to Quoted",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "E3",
+      "deps": [],
+      "accept": "Buyer checkout button leads to the stored allowlisted link; no invented link; unclaimed inquiry offers claim and quote; sent quote sets the inquiry to QUOTED"
+    },
+    {
+      "op": "task_note",
+      "id": "E3-BUYER-OPENS-STORED-PAYMENT-LINK",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "E3-BUYER-OPENS-STORED-PAYMENT-LINK",
+      "title": "Buyers can open the merchant's stored payment link, and quotes move their inquiry to Quoted",
+      "summary": "A buyer can open the payment link the merchant registered; the product no longer makes up a link address"
+    }
+  ]
+}
