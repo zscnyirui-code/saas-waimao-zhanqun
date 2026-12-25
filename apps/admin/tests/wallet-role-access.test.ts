@@ -193,7 +193,10 @@ describe('wallet access by role', () => {
       ['hold decision', post((r) => holdDecide(r, params('holdId')), `/api/wallet/holds/${id}/decision`, { decision: 'stop' })],
       ['overrun grant', post(overrunPost, '/api/wallet/overrun-grants', { overrunLimitMinor: 100, reason: 'launch week' })],
       ['test charge', post(sandboxCharge, '/api/wallet/sandbox-charges', { requestId: id })],
-      ['test payment', post((r) => sandboxConfirm(r, params('paymentId')), `/api/wallet/sandbox-payments/${id}/confirm`, {})],
+      [
+        'test payment',
+        post((r) => sandboxConfirm(r, { params: Promise.resolve({ paymentId: `sbx_${'0'.repeat(32)}` }) }), '/api/wallet/sandbox-payments/x/confirm', {}),
+      ],
       ['bank transfer', post(transferPost, '/api/wallet/transfers', { currency: 'USD', amountMinor: 100, remittanceRef: 'REF-1' })],
       ['transfer slip', post(slipPost, '/api/wallet/transfer-slips', { currency: 'USD', amountMinor: 100, slipReferenceNo: 'REF-1' })],
       ['one usage dispute', post((r) => usageRowDispute(r, params('usageId')), `/api/wallet/usage/${id}/disputes`, { reason: 'charged twice for it' })],
