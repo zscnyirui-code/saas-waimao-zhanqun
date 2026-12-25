@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "34cdbc86385e25d4aba60bcc889cf21e3ea95242ec7c85dbafe1cfbb5290160a",
+  "head": "431dc167b5ce2e7a1bb34a2055b2353e1df170657886b46cc45980a93b2ecfab",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12915,
+  "seq": 12927,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -28833,6 +28833,28 @@
       "status": "ready",
       "title": "Content hub links to the brand, company story and glossary pages",
       "updated_at": "2026-12-25T00:51:46.046Z"
+    },
+    "ADM-CONTENT-PAGES-REAL-DATA": {
+      "accept": "Open /content/company, clear the MOQ and save: the page says the stored value was kept",
+      "attempts": 0,
+      "created_at": "2026-12-25T08:01:22.358Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-CONTENT-PAGES-REAL-DATA",
+      "kind": "feature",
+      "module": "B3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Merged through train 11. Nothing is marked as passed here.",
+          "ts": "2026-12-25T08:01:22.696Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Company terms say what a cleared field keeps, phone product page claims no consent",
+      "updated_at": "2026-12-25T08:01:22.696Z"
     },
     "ADM-COST-CAP-DIALOG": {
       "accept": "独占路径 apps/admin/src/app/wallet/cost-cap/**；实现 BigInt 整数分 1.5x 成本上限熔断与原生 <dialog> 二次确认（OX10/OXCAP）、一键暂停与拒绝中止释放冻结额为 0（OXSTOP）、确认后恢复放行与 B-005/B-007 诚实回执（OXRES）、中英双语零混排、Tokens v2 与 min-h-11 闭环及 J2-03 锁测。",
@@ -35807,6 +35829,28 @@
       "title": "Outreach batches never repeat a recipient and keep the daily send limit",
       "updated_at": "2026-12-25T01:20:02.407Z"
     },
+    "ADM-OUTREACH-SHOWS-REAL": {
+      "accept": "Follow the retest steps in the pull request on /marketing/outreach and the trade show pages; reload shows the stored records",
+      "attempts": 0,
+      "created_at": "2026-12-25T08:01:25.624Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-OUTREACH-SHOWS-REAL",
+      "kind": "feature",
+      "module": "F7",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Merged through train 11. Nothing is marked as passed here.",
+          "ts": "2026-12-25T08:01:25.933Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Outreach and trade show records are stored and stay after a reload",
+      "updated_at": "2026-12-25T08:01:25.933Z"
+    },
     "ADM-OVERLAY-CONFIRM-DIALOG": {
       "accept": "交付原生 <dialog> 共用原语 ui/dialog.tsx、高危确认对话框 ui/confirm-dialog.tsx（支持 default/danger、不可逆摘要清单、可选 confirmPhrase 精确匹配禁用确认、未确认绝不触发 onConfirm、异步防重入与 role=alert 错误回显、>=44px 触控目标与中英双语）、未保存离页与 401 会话过期安全守卫 ui/use-unsaved-leave-guard.ts（严防开放重定向）并导出至 ui/index.ts。",
       "attempts": 0,
@@ -41716,6 +41760,28 @@
       "title": "核验同一导出表内材质冲突的原始条目定位能否随商户确认保留",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "B2-ARCHIVED-PRODUCT-NOT-IN-QUOTES": {
+      "accept": "Creating, editing or duplicating a quote with an archived product is refused with its name and stores nothing; existing quotes keep working",
+      "attempts": 0,
+      "created_at": "2026-12-25T08:01:29.222Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "B2-ARCHIVED-PRODUCT-NOT-IN-QUOTES",
+      "kind": "feature",
+      "module": "E1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T08:01:29.465Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Archived products cannot be added to new quotes",
+      "updated_at": "2026-12-25T08:01:29.465Z"
+    },
     "B2-CERT-EDITOR-EXPIRY-ACCEPT-DOT5": {
       "accept": "两个合成租户共用证书号码，使用真实确认服务，证书到期后保留确认历史、从有效事实和编辑器读回排除；拒绝新保存引用和发布预检，另一租户不受影响。",
       "attempts": 0,
@@ -42455,6 +42521,28 @@
       "status_reason": "主线已合入交付（commit 0aad6aaaa）",
       "title": "锁定两款商品冲突规格按来源分别确认与导出",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "B2-INTAKE-IMPACT-AND-REASON": {
+      "accept": "The impact panel lists published pages, drafts and open quotes that use the fact; a rejection reason is shown after reload; Sales and other workspaces see nothing",
+      "attempts": 0,
+      "created_at": "2026-12-25T08:01:32.471Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "B2-INTAKE-IMPACT-AND-REASON",
+      "kind": "feature",
+      "module": "B2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T08:01:32.737Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Rejecting a fact shows where it is used, and the reason stays after reload",
+      "updated_at": "2026-12-25T08:01:32.737Z"
     },
     "B2-MOQ-UNIT-CONSENSUS-DOT5": {
       "accept": "B2-01/03/08/14：本地合成商户已有 20 pcs，向导再录同款 20 sets 与 20 cartons，核对单位冲突、采纳前后列表、导出与审计，只替换所选起订量，箱规、另一款、未选草稿不变；不换算箱规，不发布。",
@@ -65919,6 +66007,28 @@
       "title": "Content hub keeps the sources the merchant ticked and publishes them",
       "updated_at": "2026-12-24T13:04:28.792Z"
     },
+    "F7-IMPORT-NO-ASSUMED-CONSENT": {
+      "accept": "Importing without choosing a consent basis stores no opt-in; choosing opt-in stores it",
+      "attempts": 0,
+      "created_at": "2026-12-25T08:01:35.575Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "F7-IMPORT-NO-ASSUMED-CONSENT",
+      "kind": "feature",
+      "module": "F7",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T08:01:35.810Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "An imported outreach list is stored as not opted in unless the merchant says otherwise",
+      "updated_at": "2026-12-25T08:01:35.810Z"
+    },
     "FACT-EXPIRY-USAGE-TRACKING": {
       "accept": "B2-10 B2-11",
       "attempts": 0,
@@ -85371,6 +85481,28 @@
       "status_reason": "主线已合入交付（commit 42392f037）",
       "title": "交易单据扩展：RC- 付款收据、RF- 退款确认单与 en/zh-CN/zh-TW 三语繁简可打印渲染器（P1）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "UI-DATE-PICKER-AND-DROP-AREA": {
+      "accept": "The calendar works with arrow keys and follows the page language; stored dates equal the chosen dates in every time zone; the upload area shows refusal while dragging",
+      "attempts": 0,
+      "created_at": "2026-12-25T08:01:38.625Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "UI-DATE-PICKER-AND-DROP-AREA",
+      "kind": "feature",
+      "module": "C1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T08:01:38.872Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Date picker and direct upload use maintained libraries",
+      "updated_at": "2026-12-25T08:01:38.872Z"
     },
     "UI-TOAST-AND-COMMAND-LIBRARIES": {
       "accept": "Two notices stack, pause on hover and can be closed by keyboard; Ctrl+K finds and opens a page with the highlight always visible; no hand-rolled copy remains",
