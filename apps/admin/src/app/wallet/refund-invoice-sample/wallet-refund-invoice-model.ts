@@ -225,6 +225,7 @@ export interface ServerWorkbenchSnapshotInput {
   readonly serviceConnected?: boolean
   readonly canManageWallet?: boolean
   readonly readOnlyRole?: boolean
+  readonly stepUpRequired?: boolean
   readonly refundQuote?: ServerRefundQuoteInput | null
   readonly usageItems?: readonly ServerUsageLineInput[]
   readonly issuedSamples?: readonly ServerIssuedSampleRecordInput[]
@@ -233,6 +234,7 @@ export interface ServerWorkbenchSnapshotInput {
 export interface NormalizedWorkbenchSnapshot {
   readonly serviceConnected: boolean
   readonly readOnlyRole: boolean
+  readonly stepUpRequired: boolean
   readonly refundQuote: NormalizedRefundQuote | null
   readonly usageItems: readonly NormalizedUsageLine[]
   readonly issuedSamples: readonly NormalizedIssuedSampleRecord[]
@@ -719,6 +721,7 @@ export function normalizeWorkbenchSnapshot(raw: unknown): NormalizedWorkbenchSna
     return {
       serviceConnected: false,
       readOnlyRole: false,
+      stepUpRequired: false,
       refundQuote: null,
       usageItems: [],
       issuedSamples: [],
@@ -727,9 +730,11 @@ export function normalizeWorkbenchSnapshot(raw: unknown): NormalizedWorkbenchSna
   const record = raw as ServerWorkbenchSnapshotInput
   const serviceConnected = record.serviceConnected !== false
   const readOnlyRole = record.readOnlyRole === true || record.canManageWallet === false
+  const stepUpRequired = record.stepUpRequired === true
   return {
     serviceConnected,
     readOnlyRole,
+    stepUpRequired,
     refundQuote: record.refundQuote ? normalizeRefundQuote(record.refundQuote) : null,
     usageItems: normalizeUsageLines(record.usageItems),
     issuedSamples: normalizeIssuedSampleRecords(record.issuedSamples),

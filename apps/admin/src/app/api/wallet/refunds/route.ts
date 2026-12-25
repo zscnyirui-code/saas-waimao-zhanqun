@@ -4,6 +4,7 @@ import { AppError, money, toMajorString } from '@platform/core'
 import { z } from 'zod'
 import { jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
+import { hasTwoFactor } from '@/server/members-audit-pg'
 import { refusedStepUp } from '@/server/step-up-if-enrolled'
 import {
   canWriteWalletFinance,
@@ -90,7 +91,8 @@ export async function GET(): Promise<Response> {
       }
     })
 
-    return jsonOk(payload)
+    // 开了两步验证的账号，页面提交退款前要先收验证码
+    return jsonOk({ ...payload, stepUpRequired: await hasTwoFactor(db, session) })
   } catch (error) {
     return mapRouteError(error)
   }
