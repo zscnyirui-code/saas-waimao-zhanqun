@@ -1,0 +1,23 @@
+{
+  "quality": "询盘质量",
+  "tiers": { "HIGH_INTENT": "高意向", "NORMAL": "一般", "SUSPICIOUS": "可疑" },
+  "reasons": {
+    "quantity": "写明了数量",
+    "specs": "写明了规格",
+    "business_email": "企业邮箱",
+    "target_market": "国家在您的目标市场内",
+    "product_viewed": "从产品页询盘",
+    "company_name": "填写了公司名称",
+    "disposable_email": "一次性邮箱",
+    "many_links": "正文含多个链接",
+    "promotion": "推广话术"
+  },
+  "separator": "：",
+  "noReasons": "这条询盘里没有找到数量、规格或企业邮箱。",
+  "website": "公司网站（由邮箱域名推出）",
+  "country": "国家（由来源地址得到）",
+  "language": "语言",
+  "timeZone": "时区",
+  "severalZones": "该国有多个时区",
+  "none": "未识别"
+}

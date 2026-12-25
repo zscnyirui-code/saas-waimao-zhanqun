@@ -1,8 +1,41 @@
 // D4-03 / Track 2 #017: real PostgreSQL customer contact detail with associated inquiries, quotes, and deals timeline.
-import { hasConfiguredDatabaseUrl, isValidUuid, jsonFailure, jsonOk, mapRouteError, requireApiSession } from '@/server/api-http'
+import { z } from 'zod'
+import { hasConfiguredDatabaseUrl, isValidUuid, jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
+import { CONTACT_LEVELS, saveContactGroups, splitContactTags } from '@/server/contact-groups'
 import { getDb } from '@/server/db'
 
 export const dynamic = 'force-dynamic'
+
+const groupText = z
+  .string()
+  .trim()
+  .max(40)
+  .regex(/^[^,]*$/)
+const groupsSchema = z.strictObject({
+  category: groupText,
+  level: z.enum(['', ...CONTACT_LEVELS]),
+  tags: z.array(groupText.min(1).refine((tag) => !/^(category|level):/.test(tag))).max(20),
+})
+
+export async function PATCH(request: Request, context: { readonly params: Promise<{ readonly contactId: string }> }): Promise<Response> {
+  try {
+    const gated = await requireJsonMutationSession(request)
+    if (gated instanceof Response) return gated
+    if (!hasConfiguredDatabaseUrl()) return jsonFailure('external_unavailable', 503)
+
+    const { contactId } = await context.params
+    if (!isValidUuid(contactId)) return jsonFailure('not_found')
+    const parsed = groupsSchema.safeParse(gated.body)
+    if (!parsed.success) return jsonFailure('invalid_input')
+
+    const outcome = await saveContactGroups(await getDb(), gated.session, contactId, parsed.data)
+    if (outcome === 'forbidden') return jsonFailure('forbidden')
+    if (outcome === 'not_found') return jsonFailure('not_found')
+    return jsonOk(outcome)
+  } catch (error) {
+    return mapRouteError(error)
+  }
+}
 
 function formatMinorAmount(currency: string | null, minor: string | null): string {
   if (!currency || minor === null) return ''
@@ -24,8 +57,9 @@ export async function GET(request: Request, context: { readonly params: Promise<
     const db = await getDb()
     const detail = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
       const me = (
-        await tx.query<{ allowed: boolean; role: string; own_only: boolean }>(
+        await tx.query<{ allowed: boolean; sees_quotes: boolean; role: string; own_only: boolean }>(
           `SELECT app_member_can($1::uuid, 'inquiry.view', 'read') AS allowed,
+                  app_member_can($1::uuid, 'quote.create', 'read') AS sees_quotes,
                   m.role,
                   (m.role = 'SALES' AND t.sales_sees_own_inquiries_only) AS own_only
              FROM membership m
@@ -50,8 +84,10 @@ export async function GET(request: Request, context: { readonly params: Promise<
         handoff_from: string | null
         handoff_from_name: string | null
         updated_at: Date | string
+        tags: string[]
       }>(
         `SELECT c.id::text AS id,
+                c.tags,
                 coalesce(co.name, '—') AS company,
                 c.name AS contact_name,
                 CASE WHEN $4::boolean THEN NULL ELSE c.email END AS email,
@@ -134,7 +170,9 @@ export async function GET(request: Request, context: { readonly params: Promise<
                   q.created_at
              FROM quote q
             WHERE q.tenant_id = $1::uuid
-              AND q.contact_id = $2::uuid
+              AND (q.contact_id = $2::uuid
+                   OR (q.contact_id IS NULL AND q.inquiry_id IN (
+                        SELECT i.id FROM inquiry i WHERE i.tenant_id = q.tenant_id AND i.contact_id = $2::uuid)))
             ORDER BY q.created_at DESC
             LIMIT 20`,
           [session.tenantId, contactId],
@@ -162,8 +200,85 @@ export async function GET(request: Request, context: { readonly params: Promise<
         ),
       ])
 
+      const replies = await tx.query<{
+        id: string
+        subject: string | null
+        summary: string
+        sent_via: string
+        sent_at: Date | string
+        delivery: string | null
+      }>(
+        `SELECT d.id::text AS id, d.subject, left(d.body, 160) AS summary, d.sent_via, d.sent_at, o.status AS delivery
+           FROM reply_draft d
+           JOIN inquiry i ON i.tenant_id = d.tenant_id AND i.id = d.inquiry_id
+           LEFT JOIN outbound_message o ON o.tenant_id = d.tenant_id AND o.reply_draft_id = d.id
+          WHERE d.tenant_id = $1::uuid
+            AND i.contact_id = $2::uuid
+            AND i.is_test = false
+            AND d.status = 'SENT'
+            AND (NOT $3::boolean OR i.assignee_id = $4::uuid)
+          ORDER BY d.sent_at DESC
+          LIMIT 20`,
+        [session.tenantId, contactId, me.own_only, session.userId],
+      )
+      const payments = me.sees_quotes
+        ? await tx.query<{
+            id: string
+            label: string
+            status: string
+            currency: string
+            amount_minor: string
+            occurred_at: Date | string
+          }>(
+            `SELECT p.id::text AS id, p.label, p.status, p.currency, p.amount_minor::text AS amount_minor,
+                    coalesce(p.paid_at, p.created_at) AS occurred_at
+               FROM payment_request p
+               JOIN quote q ON q.tenant_id = p.tenant_id AND q.id = p.quote_id
+              WHERE p.tenant_id = $1::uuid
+                AND (q.contact_id = $2::uuid
+                     OR (q.contact_id IS NULL AND q.inquiry_id IN (
+                          SELECT i.id FROM inquiry i WHERE i.tenant_id = q.tenant_id AND i.contact_id = $2::uuid)))
+              ORDER BY occurred_at DESC
+              LIMIT 20`,
+            [session.tenantId, contactId],
+          )
+        : { rows: [] }
+      const notes = await tx.query<{ id: string; summary: string; author: string | null; occurred_at: Date | string }>(
+        `SELECT a.id::text AS id, a.note AS summary, u.display_name AS author, a.occurred_at
+           FROM activity a
+           LEFT JOIN user_account u ON u.id = a.actor_id
+          WHERE a.tenant_id = $1::uuid
+            AND a.contact_id = $2::uuid
+            AND a.kind = 'NOTE'
+          ORDER BY a.occurred_at DESC, a.id DESC
+          LIMIT 50`,
+        [session.tenantId, contactId],
+      )
+
       return {
+        replies: replies.rows.map((r) => ({
+          id: r.id,
+          subject: r.subject ?? '',
+          summary: r.summary,
+          sentVia: r.sent_via,
+          status: r.delivery ?? r.sent_via,
+          occurredAtIso: new Date(r.sent_at).toISOString(),
+        })),
+        payments: payments.rows.map((p) => ({
+          id: p.id,
+          label: p.label,
+          amountDisplay: formatMinorAmount(p.currency, p.amount_minor),
+          status: p.status,
+          occurredAtIso: new Date(p.occurred_at).toISOString(),
+        })),
+        notes: notes.rows.map((n) => ({
+          id: n.id,
+          summary: n.summary,
+          author: n.author ?? '',
+          occurredAtIso: new Date(n.occurred_at).toISOString(),
+        })),
         contact: {
+          ...splitContactTags(cRow.tags),
           id: cRow.id,
           company: cRow.company,
           contactName: cRow.contact_name ?? '-',
