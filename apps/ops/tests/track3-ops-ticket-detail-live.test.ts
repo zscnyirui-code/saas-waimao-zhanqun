@@ -5,7 +5,7 @@ import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { loadMigrations } from '../../../packages/db/src/migrations.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing.ts'
 import { GET, POST } from '../src/app/api/ops/tickets/[ticketId]/route'
-import TicketPage from '../src/app/tickets/[ticketId]/page'
+import TicketPage, { generateMetadata } from '../src/app/tickets/[ticketId]/page'
 import { OPS_SESSION_COOKIE, type OpsStaffRole, signOpsSession } from '../src/server/staff-session'
 
 const SECRET = 'ops-ticket-live-test-signing-secret-01'
@@ -103,6 +103,9 @@ describe('ops ticket detail', () => {
     expect(out).toContain('Alpha Lamp')
     expect(out).not.toContain('Pending connection')
     expect(out).not.toContain('data-ticket-status-preview')
+    const meta = await generateMetadata({ params: Promise.resolve({ ticketId: TICKET_ID }) })
+    expect(meta.title).toContain(`TKT-${TICKET_ID.slice(0, 8)}`)
+    expect(meta.title).not.toContain(TICKET_ID)
   })
 
   it('claims and replies; both persist, are audited with the staff member and are not duplicated', async () => {

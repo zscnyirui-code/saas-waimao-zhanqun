@@ -1,15 +1,19 @@
 // 退款与开票页与水单页走真库：打开页面能读到本租户数据，按页面实际发送的请求体提交能落库（#135、#137）。
 import type { Db } from '@platform/db'
 import { createTestDb, type TestDb } from '@platform/db/testing'
+import type { ReactElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { loadMigrations } from '../../../packages/db/src/migrations.ts'
 import { POST as submitDispute } from '../src/app/api/wallet/disputes/route'
 import { POST as requestInvoice } from '../src/app/api/wallet/invoices/route'
+import { GET as loadDisputePage } from '../src/app/api/wallet/refund-dispute/route'
 import { POST as createRefund, GET as loadRefundPage } from '../src/app/api/wallet/refunds/route'
 import { GET as getSummary } from '../src/app/api/wallet/summary/route'
 import { POST as submitSlip } from '../src/app/api/wallet/transfer-slips/route'
 import { normalizeWorkbenchSnapshot } from '../src/app/wallet/refund-invoice-sample/wallet-refund-invoice-model'
+import TransferSlipPage from '../src/app/wallet/transfer-slip/page'
 import { resolveTransferSlipReceiptFromHttp, resolveWalletSummaryFromHttp } from '../src/app/wallet/transfer-slip/transfer-slip-model'
 
 const { currentSession, getDb } = vi.hoisted(() => ({
@@ -17,8 +21,11 @@ const { currentSession, getDb } = vi.hoisted(() => ({
   getDb: vi.fn(),
 }))
 
-vi.mock('@/server/session', () => ({ currentSession }))
+vi.mock('@/server/session', () => ({ currentSession, requireSession: currentSession }))
 vi.mock('@/server/db', () => ({ getDb }))
+vi.mock('@/server/demo-workspace-guard', () => ({ isUnprovisionedLocalDemoSession: async () => false }))
+vi.mock('next-intl/server', () => ({ getLocale: async () => 'en' }))
+vi.mock('@/components/app-shell', () => ({ AppShell: async ({ children }: { children: unknown }) => children }))
 
 const uid = (n: number) => `a5170000-0000-4000-8000-${String(n).padStart(12, '0')}`
 
@@ -278,5 +285,35 @@ describe('ADM-WALLET-REFUND-INVOICE-API · 钱包概览、转账水单、退款�
     const rows = await fx.admin.query<{ tenant_id: string }>(`SELECT tenant_id FROM ticket WHERE context->>'chargeRef' = 'USG-TEST0001'`)
     await fx.admin.exec('COMMIT;')
     expect(rows.rows).toEqual([{ tenant_id: TENANT_A }])
+  })
+
+  it('水单页刷新后仍列出本租户已登记的水单，别的租户看不到', async () => {
+    vi.stubEnv('DATABASE_URL', 'pglite://test') // 只用于“已配库”判断，连接走上面的 getDb 替身
+    const html = async () => renderToStaticMarkup((await TransferSlipPage()) as ReactElement)
+    expect(await html()).toContain('MBB-20261224-01')
+
+    currentSession.mockResolvedValue({ tenantId: TENANT_UNOPENED, userId: OWNER_UNOPENED })
+    expect(await html()).not.toContain('MBB-20261224-01')
+  })
+
+  it('退款争议页提报过争议的扣费，重新读取后显示争议中', async () => {
+    const statuses = async () => ((await (await loadDisputePage()).json()) as { usageCharges: { id: string; status: string }[] }).usageCharges
+    const [charge] = await statuses()
+    expect(charge?.status).toBe('SETTLED')
+
+    const res = await submitDispute(
+      jsonPost('/api/wallet/disputes', {
+        chargeRef: charge?.id,
+        amountMinor: '1',
+        currency: 'USD',
+        category: 'DUPLICATE_CHARGE',
+        detail: 'billed twice',
+      }),
+    )
+    expect(res.status).toBe(201)
+    expect((await statuses())[0]?.status).toBe('DISPUTED')
+
+    currentSession.mockResolvedValue({ tenantId: TENANT_B, userId: OWNER_B })
+    expect((await statuses()).map((c) => c.status)).toEqual(['SETTLED'])
   })
 })
