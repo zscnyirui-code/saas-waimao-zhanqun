@@ -1,4 +1,5 @@
 // A5 / ADM-WALLET-REFUND-INVOICE-API：只读钱包概览接口 GET /api/wallet/summary（未开户返回全 null 严禁伪造 0，已开户返回无损十进制字符串）。
+import { airwallexSettings } from '@/server/airwallex'
 import { jsonFailure, jsonOk, mapRouteError, requireApiSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { paymentSandboxAllowed } from '@/server/payment-sandbox'
@@ -23,7 +24,10 @@ export async function GET(request: Request): Promise<Response> {
       }
     })
 
-    const sandbox = { ...(sandboxAllowed ? { paymentSandbox: true } : {}), ...(readOnlyRole ? { role: 'viewer' } : {}) }
+    const sandbox = {
+      ...(sandboxAllowed ? { paymentSandbox: true } : airwallexSettings() ? { pspConnected: true } : {}),
+      ...(readOnlyRole ? { role: 'viewer' } : {}),
+    }
     if (!snapshot.walletOpened) {
       return jsonOk({
         walletOpened: false,
