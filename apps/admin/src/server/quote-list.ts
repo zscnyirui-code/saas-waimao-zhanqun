@@ -82,7 +82,9 @@ export async function duplicateMerchantQuote(db: Db, session: AdminSession, quot
       `INSERT INTO quote_line (tenant_id, quote_id, position, kind, product_id, variant_id, price_tier_id, description,
                                quantity, unit, unit_price_minor, price_source, source_refs)
        SELECT tenant_id, $2::uuid, position, kind, product_id, variant_id, price_tier_id, description,
-              quantity, unit, unit_price_minor, price_source, source_refs
+              quantity, unit, unit_price_minor,
+              -- 价格档改过以后引用已置空，出处仍在 source_refs；按手填落库
+              CASE WHEN price_source = 'PRICE_TIER' AND price_tier_id IS NULL THEN 'MANUAL' ELSE price_source END, source_refs
          FROM quote_line WHERE tenant_id = app_tenant_id() AND quote_id = $1::uuid`,
       [quoteId, id],
     )

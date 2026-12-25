@@ -86,6 +86,14 @@ type SectionLoadState<T> =
   | { readonly status: 'loading' }
   | { readonly status: 'ready'; readonly data: T }
   | { readonly status: 'error' }
+  | { readonly status: 'forbidden' }
+
+/** What /api/automation/status says about the stop switch. */
+interface AutomationSwitch {
+  readonly paused: boolean
+  readonly platformPaused: boolean
+  readonly canManage: boolean
+}
 
 const PENDING_QUOTE_STATUS_SET = new Set(['DRAFT', 'PENDING', 'PENDING_APPROVAL', 'NEEDS_REVIEW'])
 const AUTOMATION_SCOPE_KEYS = ['social', 'inquiry', 'chat', 'weekly'] as const
@@ -208,9 +216,17 @@ export interface MobileApprovalWorkbenchProps {
   readonly currentPath?: string
   readonly initialTab?: ApprovalTabKey
   readonly autoLoad?: boolean
+  /** The pages pass this: pause and resume write the stored stop switch. Without it the card is a preview that stores nothing. */
+  readonly persistAutomation?: boolean
 }
 
-export function MobileApprovalWorkbench({ locale, currentPath = '/mobile/approvals', initialTab = 'all', autoLoad = false }: MobileApprovalWorkbenchProps) {
+export function MobileApprovalWorkbench({
+  locale,
+  currentPath = '/mobile/approvals',
+  initialTab = 'all',
+  autoLoad = false,
+  persistAutomation = false,
+}: MobileApprovalWorkbenchProps) {
   const copy = locale === 'en' ? enCopy : zhCopy
   const rejectNoteInputId = useId()
 
@@ -252,6 +268,8 @@ export function MobileApprovalWorkbench({ locale, currentPath = '/mobile/approva
   const [automationSheetOpen, setAutomationSheetOpen] = useState(false)
   const [automationPaused, setAutomationPaused] = useState(false)
   const [automationReceiptShown, setAutomationReceiptShown] = useState(false)
+  const [automationSwitch, setAutomationSwitch] = useState<AutomationSwitch | null>(null)
+  const [automationError, setAutomationError] = useState(false)
   const [preflightReport, setPreflightReport] = useState<{
     readonly status: string
     readonly blockingCount: number
@@ -293,6 +311,10 @@ export function MobileApprovalWorkbench({ locale, currentPath = '/mobile/approva
         setQuotesState((prev) => (prev.status === 'ready' ? prev : { status: 'idle' }))
         return
       }
+      if (res.status === 403) {
+        setQuotesState({ status: 'forbidden' })
+        return
+      }
       if (!res.ok) {
         setQuotesState((prev) => (prev.status === 'ready' ? prev : { status: 'error' }))
         return
@@ -314,6 +336,10 @@ export function MobileApprovalWorkbench({ locale, currentPath = '/mobile/approva
       if (res.status === 401) {
         markSessionExpired()
         setFactsState((prev) => (prev.status === 'ready' ? prev : { status: 'idle' }))
+        return
+      }
+      if (res.status === 403) {
+        setFactsState({ status: 'forbidden' })
         return
       }
       if (!res.ok) {
@@ -339,6 +365,10 @@ export function MobileApprovalWorkbench({ locale, currentPath = '/mobile/approva
         setSiteState((prev) => (prev.status === 'ready' ? prev : { status: 'idle' }))
         return
       }
+      if (res.status === 403) {
+        setSiteState({ status: 'forbidden' })
+        return
+      }
       if (!res.ok) {
         setSiteState((prev) => (prev.status === 'ready' ? prev : { status: 'error' }))
         return
@@ -352,10 +382,58 @@ export function MobileApprovalWorkbench({ locale, currentPath = '/mobile/approva
     }
   }, [acquireLock, markSessionExpired, releaseLock])
 
+  const applyAutomation = useCallback(async (res: Response) => {
+    const body = (await res.json()) as AutomationSwitch & { tenantPaused?: boolean }
+    setAutomationSwitch({ paused: body.paused, platformPaused: body.platformPaused, canManage: body.canManage })
+    setAutomationPaused(body.paused)
+  }, [])
+
+  const loadAutomation = useCallback(async () => {
+    if (!persistAutomation) return
+    try {
+      const res = await fetch('/api/automation/status', { method: 'GET', mode: 'same-origin', cache: 'no-store' })
+      if (res.status === 401) markSessionExpired()
+      else if (res.ok) await applyAutomation(res)
+      else setAutomationError(true)
+    } catch {
+      setAutomationError(true)
+    }
+  }, [applyAutomation, markSessionExpired, persistAutomation])
+
+  async function handleAutomation(paused: boolean) {
+    if (!persistAutomation) {
+      setAutomationPaused(paused)
+      setAutomationReceiptShown(paused)
+      setAutomationSheetOpen(false)
+      return
+    }
+    if (!acquireLock('automation')) return
+    setAutomationError(false)
+    try {
+      const res = await fetch(`/api/automation/${paused ? 'pause' : 'resume'}`, {
+        method: 'POST',
+        mode: 'same-origin',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ scope: 'all_automation' }),
+      })
+      if (res.status === 401) markSessionExpired()
+      else if (res.ok) {
+        await applyAutomation(res)
+        setAutomationReceiptShown(paused)
+      } else setAutomationError(true)
+    } catch {
+      setAutomationError(true)
+    } finally {
+      setAutomationSheetOpen(false)
+      releaseLock('automation')
+    }
+  }
+
   const loadAll = useCallback(() => {
     setSessionExpired(false)
-    void Promise.allSettled([loadQuotes(), loadFacts(), loadSite()])
-  }, [loadFacts, loadQuotes, loadSite])
+    void Promise.allSettled([loadQuotes(), loadFacts(), loadSite(), loadAutomation()])
+  }, [loadAutomation, loadFacts, loadQuotes, loadSite])
 
   useEffect(() => {
     if (autoLoad) {
@@ -793,6 +871,14 @@ export function MobileApprovalWorkbench({ locale, currentPath = '/mobile/approva
               <progress className="sr-only" aria-label={copy.loadingLabel} />
               <div className="h-24 animate-pulse rounded-[var(--radius-control)] bg-surface-muted motion-reduce:animate-none" aria-hidden="true" />
             </div>
+          ) : quotesState.status === 'forbidden' ? (
+            <p
+              data-section-forbidden="quotes"
+              role="status"
+              className="rounded-[var(--radius-control)] border border-line bg-canvas px-3.5 py-4 text-xs text-ink-muted"
+            >
+              {copy.forbiddenNotice}
+            </p>
           ) : quotesState.status === 'error' ? (
             <div className="space-y-2.5 rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft p-3.5">
               <p role="alert" className="text-xs text-danger">
@@ -969,6 +1055,14 @@ export function MobileApprovalWorkbench({ locale, currentPath = '/mobile/approva
               <progress className="sr-only" aria-label={copy.loadingLabel} />
               <div className="h-20 animate-pulse rounded-[var(--radius-control)] bg-surface-muted motion-reduce:animate-none" aria-hidden="true" />
             </div>
+          ) : factsState.status === 'forbidden' ? (
+            <p
+              data-section-forbidden="facts"
+              role="status"
+              className="rounded-[var(--radius-control)] border border-line bg-canvas px-3.5 py-4 text-xs text-ink-muted"
+            >
+              {copy.forbiddenNotice}
+            </p>
           ) : factsState.status === 'error' ? (
             <div className="space-y-2.5 rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft p-3.5">
               <p role="alert" className="text-xs text-danger">
@@ -1059,7 +1153,7 @@ export function MobileApprovalWorkbench({ locale, currentPath = '/mobile/approva
       {showSite ? (
         <section
           data-approval-section="site"
-          data-site-automation-state={automationPaused ? 'paused_preview' : 'running'}
+          data-site-automation-state={automationPaused ? (persistAutomation ? 'paused' : 'paused_preview') : 'running'}
           aria-busy={siteState.status === 'loading' ? 'true' : undefined}
           className="min-w-0 space-y-3 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]"
         >
@@ -1068,11 +1162,16 @@ export function MobileApprovalWorkbench({ locale, currentPath = '/mobile/approva
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-base font-semibold text-ink">{copy.site.sectionTitle}</h2>
                 <span
+                  hidden={persistAutomation && automationSwitch === null}
                   className={`rounded-[var(--radius-pill)] px-2.5 py-0.5 text-xs font-medium ${
                     automationPaused ? 'bg-warn-soft text-warn' : 'bg-ok-soft text-ok'
                   }`}
                 >
-                  {automationPaused ? copy.site.automationPausedBadge : copy.site.automationRunningBadge}
+                  {automationPaused
+                    ? persistAutomation
+                      ? copy.site.automationStoppedBadge
+                      : copy.site.automationPausedBadge
+                    : copy.site.automationRunningBadge}
                 </span>
               </div>
               <p className="text-xs leading-relaxed text-ink-muted">{copy.site.sectionSubtitle}</p>
@@ -1086,6 +1185,14 @@ export function MobileApprovalWorkbench({ locale, currentPath = '/mobile/approva
               <progress className="sr-only" aria-label={copy.loadingLabel} />
               <div className="h-24 animate-pulse rounded-[var(--radius-control)] bg-surface-muted motion-reduce:animate-none" aria-hidden="true" />
             </div>
+          ) : siteState.status === 'forbidden' ? (
+            <p
+              data-section-forbidden="site"
+              role="status"
+              className="rounded-[var(--radius-control)] border border-line bg-canvas px-3.5 py-4 text-xs text-ink-muted"
+            >
+              {copy.forbiddenNotice}
+            </p>
           ) : siteState.status === 'error' ? (
             <div className="space-y-2.5 rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft p-3.5">
               <p role="alert" className="text-xs text-danger">
@@ -1197,7 +1304,7 @@ export function MobileApprovalWorkbench({ locale, currentPath = '/mobile/approva
                   aria-live="polite"
                   className="space-y-2 rounded-[var(--radius-control)] border border-warn/35 bg-warn-soft p-3 text-xs text-ink"
                 >
-                  <p className="leading-relaxed">{copy.site.automationSheet.pausedReceipt}</p>
+                  <p className="leading-relaxed">{persistAutomation ? copy.site.automationSheet.storedReceipt : copy.site.automationSheet.pausedReceipt}</p>
                   <Link
                     href="/automation"
                     className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs font-medium text-brand hover:bg-surface-hover"
@@ -1205,6 +1312,12 @@ export function MobileApprovalWorkbench({ locale, currentPath = '/mobile/approva
                     {copy.site.automationSheet.openAutomationLink}
                   </Link>
                 </div>
+              ) : null}
+
+              {automationError ? (
+                <p role="alert" className="rounded-[var(--radius-control)] bg-danger-soft px-3 py-2 text-xs text-danger">
+                  {copy.site.automationError}
+                </p>
               ) : null}
 
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -1229,15 +1342,17 @@ export function MobileApprovalWorkbench({ locale, currentPath = '/mobile/approva
                 >
                   {activeLocks['site-publish'] ? copy.site.publishingAction : copy.site.publishAction}
                 </Button>
-                {automationPaused ? (
+                {persistAutomation && automationSwitch?.canManage === false ? (
+                  <p data-automation-readonly="" className="flex min-h-11 items-center text-xs text-ink-muted">
+                    {copy.site.automationReadOnly}
+                  </p>
+                ) : automationPaused ? (
                   <Button
                     type="button"
                     variant="outline"
                     data-site-action="resume-automation"
-                    onClick={() => {
-                      setAutomationPaused(false)
-                      setAutomationReceiptShown(false)
-                    }}
+                    disabled={Boolean(activeLocks.automation) || automationSwitch?.platformPaused}
+                    onClick={() => void handleAutomation(false)}
                     className="min-h-11 w-full"
                   >
                     {copy.site.resumeAutomationAction}
@@ -1247,6 +1362,7 @@ export function MobileApprovalWorkbench({ locale, currentPath = '/mobile/approva
                     type="button"
                     variant="danger"
                     data-site-action="pause-automation"
+                    disabled={persistAutomation && automationSwitch === null}
                     onClick={() => setAutomationSheetOpen(true)}
                     className="min-h-11 w-full"
                   >
@@ -1393,7 +1509,7 @@ export function MobileApprovalWorkbench({ locale, currentPath = '/mobile/approva
         open={automationSheetOpen}
         onOpenChange={setAutomationSheetOpen}
         title={copy.site.automationSheet.title}
-        description={copy.site.automationSheet.description}
+        description={persistAutomation ? copy.site.automationSheet.storedDescription : copy.site.automationSheet.description}
         closeLabel={copy.site.automationSheet.closeLabel}
         cancelLabel={copy.site.automationSheet.cancelLabel}
       >
@@ -1406,11 +1522,8 @@ export function MobileApprovalWorkbench({ locale, currentPath = '/mobile/approva
           type="button"
           variant="danger"
           data-automation-action="confirm-pause"
-          onClick={() => {
-            setAutomationPaused(true)
-            setAutomationReceiptShown(true)
-            setAutomationSheetOpen(false)
-          }}
+          disabled={Boolean(activeLocks.automation)}
+          onClick={() => void handleAutomation(true)}
           className="min-h-11 w-full"
         >
           {copy.site.automationSheet.confirmAction}

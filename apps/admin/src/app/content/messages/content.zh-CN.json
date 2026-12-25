@@ -31,6 +31,12 @@
       "countLabel": "页面数"
     }
   },
+  "companyPages": {
+    "label": "企业内容",
+    "brand": "企业与品牌档案",
+    "company": "企业故事与贸易条款",
+    "glossary": "专有名词禁译表"
+  },
   "loadingLabel": "正在加载内容工作台",
   "error": {
     "title": "内容工作台暂时无法显示",

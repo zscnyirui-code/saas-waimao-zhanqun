@@ -133,9 +133,10 @@ function SignupWorkbenchInner({
     return () => clearTimeout(timer)
   }, [codeExpired, codeExpiresInSec])
 
-  const resolveSlugErrorMessage = (reason: 'empty' | 'reserved' | 'double_hyphen' | 'invalid_format'): string => {
+  const resolveSlugErrorMessage = (reason: 'empty' | 'reserved' | 'brand' | 'double_hyphen' | 'invalid_format'): string => {
     if (reason === 'empty') return copy.workspaceStep.slugEmptyError
     if (reason === 'reserved') return copy.workspaceStep.slugReservedError
+    if (reason === 'brand') return copy.workspaceStep.slugBrandError
     if (reason === 'double_hyphen') return copy.workspaceStep.slugDoubleHyphenError
     return copy.workspaceStep.slugFormatError
   }
