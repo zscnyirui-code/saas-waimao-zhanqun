@@ -30,6 +30,27 @@ bash tools/dev/setup.sh --with-pg
 [ -x .tools/pg/bin/postgres ] || { echo "错误：.tools/pg 没装上" >&2; exit 1; }
 
 say "构建商户后台、平台官网与运营台"
+# next build 一开始就清掉 .next，而旧进程正从里面读文件：构建或迁移失败时放回上一版，旧进程照常服务、重启也起得来
+APPS_BUILT=(admin www ops)
+restore_builds() {
+  local app dir
+  for app in "${APPS_BUILT[@]}"; do
+    dir="$ROOT/apps/$app"
+    [ -d "$dir/.next.previous" ] || continue
+    rm -rf "$dir/.next"
+    mv "$dir/.next.previous" "$dir/.next"
+    echo "部署失败：apps/$app 已放回上一版构建产物"
+  done
+}
+for app in "${APPS_BUILT[@]}"; do
+  dir="$ROOT/apps/$app"
+  rm -rf "$dir/.next.previous" "$dir/.next.previous.partial"
+  [ -f "$dir/.next/BUILD_ID" ] || continue
+  mkdir "$dir/.next.previous.partial"
+  tar -C "$dir/.next" --exclude=./cache -cf - . | tar -C "$dir/.next.previous.partial" -xf -
+  mv "$dir/.next.previous.partial" "$dir/.next.previous"
+done
+trap restore_builds EXIT
 pnpm --filter @platform/admin run build
 pnpm --filter @platform/www run build
 pnpm --filter @platform/ops run build
@@ -115,6 +136,10 @@ if [ -f "$ROOT/infra/deploy/rollup-analytics-daily.mjs" ] && [ -f "$ROOT/.data/s
   node "$ROOT/infra/deploy/rollup-analytics-daily.mjs"
 fi
 
+# 迁移过了，从这里起上线新构建
+trap - EXIT
+rm -rf "$ROOT"/apps/{admin,www,ops}/.next.previous
+
 say "重启后台（经 systemd PartOf 同步级联重启官网与运营台）并强校验健康检查（仅 200 且 ok:true、db:ok 算成功，503 一律判部署失败）"
 sudo -n /usr/bin/systemctl restart waimao-admin.service
 HEALTH_TMP="$(mktemp)"
@@ -171,6 +196,11 @@ if [ -f "$ROOT/infra/deploy/install-timers.sh" ]; then
   say "安装定时任务（周一经营周报、每日访问数据汇总；幂等）"
   # 应用此时已通过全部探测；定时器装不上只告警，不让提交标记停在旧版本
   bash "$ROOT/infra/deploy/install-timers.sh" || echo "警告：定时任务没有装上，周报与每日汇总不会按时运行" >&2
+fi
+
+if [ -f "$ROOT/infra/deploy/install-backup-timer.sh" ]; then
+  say "安装每日备份定时任务（幂等）"
+  bash "$ROOT/infra/deploy/install-backup-timer.sh" || echo "警告：备份定时任务没有装上，不会自动备份" >&2
 fi
 
 # 标记表示最后一次通过全部探测的提交，不表示工作区已回滚。临时文件与标记同目录。
