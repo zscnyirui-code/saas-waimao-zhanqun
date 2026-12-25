@@ -1,0 +1,23 @@
+{
+  "quality": "Lead quality",
+  "tiers": { "HIGH_INTENT": "High intent", "NORMAL": "Normal", "SUSPICIOUS": "Suspicious" },
+  "reasons": {
+    "quantity": "States a quantity",
+    "specs": "States specifications",
+    "business_email": "Business email",
+    "target_market": "Country is in your target markets",
+    "product_viewed": "Asked from a product page",
+    "company_name": "Company name given",
+    "disposable_email": "Disposable email address",
+    "many_links": "Several links in the message",
+    "promotion": "Promotional wording"
+  },
+  "separator": ": ",
+  "noReasons": "No quantity, specifications or business email found in this inquiry.",
+  "website": "Company website (from email domain)",
+  "country": "Country (from source address)",
+  "language": "Language",
+  "timeZone": "Time zone",
+  "severalZones": "Country has several time zones",
+  "none": "Not identified"
+}

@@ -15,6 +15,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { SkeletonCard, SkeletonTable } from '@/components/ui/skeleton'
 import { SortableHeader, type SortDirection } from '@/components/ui/sortable-header'
 import { InfoPopover } from '@/components/ui/tooltip'
+import type { StoredQuotePrice } from '@/server/quote-price-link'
 import {
   CURRENCY_OPTIONS,
   evaluateQuoteSendReadiness,
@@ -26,6 +27,7 @@ import {
   resolveLineUnitPriceMinor,
   validateQuoteDraftSubmission,
 } from './quote-price-guard'
+import { QuotePricePicker } from './quote-price-picker'
 import { getSalesDesktopCopy } from './sales-messages'
 import {
   type DesktopQuoteRow,
@@ -439,6 +441,7 @@ export function SalesQuotesDesktop({
   const [lineDescription, setLineDescription] = useState('')
   const [lineQty, setLineQty] = useState('')
   const [lineUnitPriceMinor, setLineUnitPriceMinor] = useState('')
+  const [storedPrice, setStoredPrice] = useState<StoredQuotePrice | null>(null)
   const [priceSourceMode, setPriceSourceMode] = useState<QuotePriceSourceMode>('approved_catalog')
   const [savedHasPendingPrice, setSavedHasPendingPrice] = useState(false)
   const [draftDirty, setDraftDirty] = useState(false)
@@ -612,6 +615,7 @@ export function SalesQuotesDesktop({
     setLineDescription('')
     setLineQty('')
     setLineUnitPriceMinor('')
+    setStoredPrice(null)
     setPriceSourceMode('approved_catalog')
     setSavedHasPendingPrice(false)
     setDraftDirty(false)
@@ -757,6 +761,10 @@ export function SalesQuotesDesktop({
     setLiveError(null)
     setFieldError(null)
     try {
+      // 服务端核对单价与价格档一致才记为取自公开价
+      const lines = storedPrice
+        ? validation.lines.map((line) => ({ ...line, productId: storedPrice.productId, priceTierId: storedPrice.priceTierId }))
+        : validation.lines
       const validUntilIso = draftValidUntil ? `${draftValidUntil}T23:59:59.000Z` : null
       const linkedInquiryId = handoffContext?.inquiryId && UUID_RE.test(handoffContext.inquiryId) ? handoffContext.inquiryId : undefined
       const res =
@@ -772,7 +780,7 @@ export function SalesQuotesDesktop({
                 paymentTerms: validation.paymentTerms,
                 leadTime: validation.leadTime,
                 validUntil: validUntilIso,
-                lines: validation.lines,
+                lines,
               }),
             })
           : await fetch('/api/merchant/quotes', {
@@ -790,7 +798,7 @@ export function SalesQuotesDesktop({
                 paymentTerms: validation.paymentTerms,
                 leadTime: validation.leadTime,
                 validUntil: validUntilIso,
-                lines: validation.lines,
+                lines,
               }),
             })
 
@@ -1630,6 +1638,21 @@ export function SalesQuotesDesktop({
                       <p className="text-xs text-ink-muted">{priceSourceMode === 'blank_draft' ? lt.priceBlankHint : lt.priceNullHint}</p>
                     </fieldset>
 
+                    <QuotePricePicker
+                      locale={lang}
+                      value={storedPrice?.priceTierId ?? ''}
+                      onPick={(price) => {
+                        setStoredPrice(price)
+                        if (!price) return
+                        setPriceSourceMode('approved_catalog')
+                        setLineDescription(price.productName)
+                        setLineQty(price.minQty)
+                        setLineUnitPriceMinor(price.unitPriceMinor)
+                        setDraftCurrency(price.currency)
+                        setDraftDirty(true)
+                        setFieldError(null)
+                      }}
+                    />
                     <label className="flex flex-col gap-1 text-xs font-medium text-ink">
                       <span>{lt.lineDescLabel}</span>
                       <input
