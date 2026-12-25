@@ -173,6 +173,26 @@ export async function writeModelChoice(tx: Tx, task: RoutingTaskKey, primary: En
   }
 }
 
+/** Back to the platform standard. Repeating it changes nothing and records nothing. */
+export async function clearModelChoice(db: Db, session: AdminSession, task: RoutingTaskKey) {
+  return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
+    if (!canEditRole(await memberRole(tx, session))) throw new AppError('forbidden', 'only an owner or admin can change models')
+    let removed = 0
+    for (const category of ROUTE_TASKS[task].categories) {
+      const res = await tx.query('DELETE FROM model_choice WHERE tenant_id = app_tenant_id() AND task_category = $1 RETURNING id', [category])
+      removed += res.rows.length
+    }
+    if (removed > 0) {
+      await tx.query(
+        `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, metadata)
+         VALUES (app_tenant_id(), 'USER', app_user_id(), 'model.choice.reset', 'model_choice', jsonb_build_object('task', $1::text))`,
+        [task],
+      )
+    }
+    return { task }
+  })
+}
+
 export async function saveModelChoice(db: Db, session: AdminSession, task: RoutingTaskKey, primaryKey: string, fallbackKey: string | null) {
   return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
     if (!canEditRole(await memberRole(tx, session))) throw new AppError('forbidden', 'only an owner or admin can change models')
