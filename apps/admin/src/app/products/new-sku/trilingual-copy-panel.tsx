@@ -289,6 +289,7 @@ export function TrilingualCopyPanel({ copy, products, selectedProductRef, onSele
         body: JSON.stringify({
           expected: expectedSnapshot,
           next: nextSnapshot,
+          keepListed: true,
         }),
       })
 

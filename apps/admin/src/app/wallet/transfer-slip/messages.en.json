@@ -64,7 +64,7 @@
   },
   "dialog": {
     "title": "Submit Corporate Transfer Slip",
-    "description": "Enter the bank wire details accurately and upload a clear receipt file. Re-submitting an existing bank reference will never double-credit.",
+    "description": "Enter the bank wire details accurately. The receipt file is not uploaded here; send it to finance separately. Re-submitting an existing bank reference will never double-credit.",
     "closeAriaLabel": "Close corporate transfer slip drawer",
     "fields": {
       "amountMajor": {
@@ -76,7 +76,8 @@
         "options": {
           "CNY": "Chinese Yuan (CNY)",
           "USD": "US Dollar (USD)",
-          "EUR": "Euro (EUR)"
+          "MYR": "Malaysian Ringgit (MYR)",
+          "SGD": "Singapore Dollar (SGD)"
         }
       },
       "payerAccountName": {
@@ -89,7 +90,7 @@
       },
       "voucherFile": {
         "label": "Receipt File (PDF / PNG / JPG)",
-        "hint": "Accepts original PDF, PNG, or JPG files up to 10 MB per file.",
+        "hint": "PDF, PNG, or JPG up to 10 MB. Only the file name is checked here; the file itself is not uploaded, so send it to finance separately.",
         "selectedPrefix": "Selected file: "
       },
       "voucherCode": {
@@ -126,7 +127,7 @@
     "pending": {
       "badge": "Pending Verification",
       "title": "Pending finance review — not yet credited",
-      "summary": "Your bank receipt is queued for manual finance reconciliation. Available balance remains unchanged until verified.",
+      "summary": "Your transfer details are recorded for manual finance reconciliation. The receipt file was not uploaded. Available balance remains unchanged until verified.",
       "receiptRefLabel": "Submitted Receipt Ref",
       "slipRefLabel": "Bank Reference No.",
       "amountLabel": "Declared Amount",

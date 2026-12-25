@@ -12,7 +12,13 @@ import zhMessages from './messages.zh-CN.json'
 type Copy = typeof enMessages
 type Result = { readonly kind: 'saved' } | { readonly kind: 'error'; readonly message: string } | null
 
-export function LiveRoutingMatrix({ locale, view }: { readonly locale: EnabledAdminLocale; readonly view: ModelRoutingView }) {
+export function LiveRoutingMatrix({
+  locale,
+  view,
+}: {
+  readonly locale: EnabledAdminLocale
+  readonly view: ModelRoutingView & { readonly platformConfigured: boolean }
+}) {
   const copy = locale === 'en' ? enMessages : zhMessages
   return (
     <div className="mx-auto w-full min-w-0 max-w-6xl space-y-6">
@@ -28,7 +34,7 @@ export function LiveRoutingMatrix({ locale, view }: { readonly locale: EnabledAd
         </Button>
       </header>
       <p role="note" className="type-body rounded-[var(--radius-card)] border border-info/30 bg-info-soft p-4 text-ink [overflow-wrap:anywhere]">
-        {view.canEdit ? copy.live.notYetUsed : `${copy.live.readOnly} ${copy.live.notYetUsed}`}
+        {[view.canEdit ? null : copy.live.readOnly, view.platformConfigured ? copy.live.scope : copy.live.noKey].filter(Boolean).join(' ')}
       </p>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {view.tasks.map((route) => (
@@ -90,6 +96,7 @@ function RouteForm({ copy, route, canEdit }: { readonly copy: Copy; readonly rou
       <p data-current className="type-body text-ink [overflow-wrap:anywhere]">
         {`${copy.live.sources[route.source]}: ${current}`}
       </p>
+      <p className="type-caption text-ink-muted">{route.task === 'assistant' ? copy.live.usedByEditor : copy.live.notYetUsed}</p>
       {route.options.length === 0 ? (
         <p className="type-body text-ink-muted">{copy.live.noModels}</p>
       ) : (

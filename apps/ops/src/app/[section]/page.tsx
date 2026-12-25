@@ -6,11 +6,13 @@ import { AppealReviewWorkbench } from '@/components/appeals/appeal-review-workbe
 import { DsarRequestWorkbench } from '@/components/compliance/dsar-workbench'
 import { PlatformNoticesWorkbench } from '@/components/compliance/notices-workbench'
 import { TenantOffboardingWorkbench } from '@/components/compliance/offboarding-workbench'
+import { HelpArticlesPanel } from '@/components/knowledge/help-articles-panel'
 import { LanguageSwitcher } from '@/components/language-switcher'
 import en from '@/components/messages/en.json'
 import extEn from '@/components/messages/ops-extended.en.json'
 import extZh from '@/components/messages/ops-extended.zh-CN.json'
 import zhCN from '@/components/messages/zh-CN.json'
+import { PlatformModelsPanel } from '@/components/model-gateway/platform-models-panel'
 import { OpsAccessDeniedPanel } from '@/components/ops-access-denied'
 import { parseOpsUnauthorizedState } from '@/components/ops-access-state'
 import { findOpsExtendedSection, findOpsSection } from '@/components/ops-nav'
@@ -18,6 +20,8 @@ import { OpsShell } from '@/components/ops-shell'
 import { OpsRoutePanel } from '@/components/ops-tristate'
 import { parseExplicitOpsViewState } from '@/components/ops-view-state'
 import { OpsConsoleWorkbench } from '@/components/ops-workbench'
+import { hasConfiguredOpsDatabase } from '@/server/db'
+import { currentOpsCookieSession } from '@/server/ops-api-http'
 import { loadOpsLiveSectionData } from '@/server/ops-workbench-loader'
 
 export const dynamic = 'force-dynamic'
@@ -76,7 +80,11 @@ export default async function OpsSectionPage({
         ) : explicitState ? (
           <OpsRoutePanel section={coreItem.slug} locale={locale} initialState={explicitState} />
         ) : (
-          <OpsConsoleWorkbench section={coreItem.slug} locale={locale} liveData={liveData} />
+          <>
+            {coreItem.slug === 'model-gateway' && liveData?.connected ? <PlatformModelsPanel locale={locale} /> : null}
+            {coreItem.slug === 'knowledge' && liveData?.connected ? <HelpArticlesPanel locale={locale} /> : null}
+            <OpsConsoleWorkbench section={coreItem.slug} locale={locale} liveData={liveData} />
+          </>
         )}
       </OpsShell>
     )
@@ -88,6 +96,8 @@ export default async function OpsSectionPage({
   const extCopy = locale === 'en' ? extEn : extZh
   const sectionCopy = extCopy.extended[extendedItem.slug]
   const explicitState = parseExplicitOpsViewState(query.state)
+  const extSession = hasConfiguredOpsDatabase() ? await currentOpsCookieSession().catch(() => null) : null
+  const extStaffStatusLabel = extSession ? `${extSession.email} · ${extSession.role}` : undefined
 
   if (unauthorizedState) {
     return (
@@ -97,8 +107,9 @@ export default async function OpsSectionPage({
         title={sectionCopy.title}
         skipToContentLabel={t('common.skipToContent')}
         languageSwitcher={<LanguageSwitcher />}
+        staffStatusLabel={extStaffStatusLabel}
       >
-        <OpsAccessDeniedPanel variant={unauthorizedState} locale={locale} backHref="/" />
+        <OpsAccessDeniedPanel variant={unauthorizedState} locale={locale} currentRole={extSession?.role ?? null} backHref="/" />
       </OpsShell>
     )
   }
@@ -111,6 +122,7 @@ export default async function OpsSectionPage({
         title={sectionCopy.title}
         skipToContentLabel={t('common.skipToContent')}
         languageSwitcher={<LanguageSwitcher />}
+        staffStatusLabel={extStaffStatusLabel}
       >
         <AppealReviewWorkbench locale={locale} viewState={explicitState} />
       </OpsShell>
@@ -125,6 +137,7 @@ export default async function OpsSectionPage({
         title={sectionCopy.title}
         skipToContentLabel={t('common.skipToContent')}
         languageSwitcher={<LanguageSwitcher />}
+        staffStatusLabel={extStaffStatusLabel}
       >
         <DsarRequestWorkbench locale={locale} viewState={explicitState} />
       </OpsShell>
@@ -139,6 +152,7 @@ export default async function OpsSectionPage({
         title={sectionCopy.title}
         skipToContentLabel={t('common.skipToContent')}
         languageSwitcher={<LanguageSwitcher />}
+        staffStatusLabel={extStaffStatusLabel}
       >
         <TenantOffboardingWorkbench locale={locale} viewState={explicitState} />
       </OpsShell>
@@ -153,11 +167,14 @@ export default async function OpsSectionPage({
         title={sectionCopy.title}
         skipToContentLabel={t('common.skipToContent')}
         languageSwitcher={<LanguageSwitcher />}
+        staffStatusLabel={extStaffStatusLabel}
       >
         <PlatformNoticesWorkbench locale={locale} viewState={explicitState} />
       </OpsShell>
     )
   }
+
+  const isLiveChargebacks = Boolean(extSession)
 
   return (
     <OpsShell
@@ -166,15 +183,26 @@ export default async function OpsSectionPage({
       title={sectionCopy.title}
       skipToContentLabel={t('common.skipToContent')}
       languageSwitcher={<LanguageSwitcher />}
+      staffStatusLabel={extStaffStatusLabel}
     >
       <section
         data-ops-extended-section={extendedItem.slug}
         className="rounded-[var(--radius-card)] border border-line bg-surface px-6 py-10 text-center shadow-[var(--shadow-card)]"
       >
-        <span className="inline-flex rounded-full bg-surface-muted px-3 py-1 text-xs font-medium text-ink-muted">{extCopy.pendingTag}</span>
+        <span className="inline-flex rounded-full bg-surface-muted px-3 py-1 text-xs font-medium text-ink-muted">
+          {isLiveChargebacks ? (locale === 'en' ? 'Live DB' : '真库已连接') : extCopy.pendingTag}
+        </span>
         <h2 className="mt-3 text-base font-semibold text-ink">{sectionCopy.emptyTitle}</h2>
         <p className="mx-auto mt-2 max-w-md text-sm text-ink-muted">{sectionCopy.emptyBody}</p>
-        <div className="mt-5">
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+          {extendedItem.slug === 'chargebacks' ? (
+            <Link
+              href="/chargeback-cases"
+              className="ui-interactive ui-press-primary inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong"
+            >
+              {locale === 'en' ? 'Open Chargeback Cases' : '进入拒付争议专案'}
+            </Link>
+          ) : null}
           <Link
             href="/"
             className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"

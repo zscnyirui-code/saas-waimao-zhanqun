@@ -1,4 +1,6 @@
+import { isAppError } from '@platform/core'
 import { mapOpsRouteError, opsJsonOk, requireOpsApiStaff } from '@/server/ops-api-http'
+import { resolveOpsTenantIdentifierInDb } from '@/server/ops-tenant-short-ref'
 import { loadOpsTenantWallets } from '@/server/ops-tenant-wallets'
 import { listOpsTenantsFromDb } from '../../../../../../../packages/db-repositories/src/ops-platform-wiring.ts'
 
@@ -13,13 +15,35 @@ export async function GET(request: Request): Promise<Response> {
     const limitParam = url.searchParams.get('limit')
     const limit = limitParam ? Number(limitParam) : undefined
 
+    const rawSearch = (url.searchParams.get('search') ?? url.searchParams.get('q') ?? '').trim()
+    let scopedTenantIds = auth.qaTenantIds
+    let effectiveSearch: string | undefined = rawSearch || undefined
+
+    if (/^TNT-[A-Z0-9-]{4,20}$/i.test(rawSearch)) {
+      try {
+        const resolvedUuid = await resolveOpsTenantIdentifierInDb(auth.db, {
+          staffId: auth.staff.staffId,
+          rawIdentifier: rawSearch,
+          reason: '运营台租户目录按脱敏短码检索',
+          qaTenantIds: auth.qaTenantIds,
+        })
+        scopedTenantIds = [resolvedUuid]
+        effectiveSearch = undefined
+      } catch (err) {
+        if (isAppError(err) && err.code === 'not_found') {
+          return opsJsonOk({ tenants: [] })
+        }
+        throw err
+      }
+    }
+
     // The directory's "Site frozen" choice is a site state, not an account state
     const status = url.searchParams.get('status') ?? undefined
     const frozen = status === 'FROZEN'
     const tenants = await listOpsTenantsFromDb(auth.db, {
       staffId: auth.staff.staffId,
-      tenantIds: auth.qaTenantIds,
-      search: url.searchParams.get('search') ?? url.searchParams.get('q') ?? undefined,
+      tenantIds: scopedTenantIds,
+      search: effectiveSearch,
       status: frozen ? undefined : status,
       siteStatus: frozen ? status : (url.searchParams.get('siteStatus') ?? undefined),
       trustLevel: url.searchParams.get('trustLevel') ?? url.searchParams.get('tier') ?? undefined,

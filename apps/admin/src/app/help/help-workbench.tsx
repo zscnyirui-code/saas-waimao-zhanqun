@@ -26,6 +26,8 @@ import { SupportTicketsSection, type TicketSubmitFeedbackState, type TicketsList
 
 export interface HelpChangelogSupportWorkbenchProps {
   readonly locale: HelpWorkbenchLocale
+  /** 本人工单的标题等：列表接口只返回进度字段，重载后靠它认出是哪张工单 */
+  readonly summaries?: Readonly<Record<string, { subject: string; category: string; priority: string }>>
 }
 
 function generateIdempotencyKey(): string {
@@ -35,7 +37,7 @@ function generateIdempotencyKey(): string {
   return `help-tkt-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`
 }
 
-export function HelpChangelogSupportWorkbench({ locale }: HelpChangelogSupportWorkbenchProps) {
+export function HelpChangelogSupportWorkbench({ locale, summaries }: HelpChangelogSupportWorkbenchProps) {
   const copy = locale === 'en' ? enMessages : zhMessages
 
   const mountedRef = useRef<boolean>(true)
@@ -172,13 +174,15 @@ export function HelpChangelogSupportWorkbench({ locale }: HelpChangelogSupportWo
         for (const item of parsed.items) {
           const prevEntry = byId.get(item.id)
           const ordinal = prevEntry?.ordinal ?? ++ticketOrdinalRef.current
+          const summary = summaries?.[item.id]
+          const subject = item.subject ?? prevEntry?.subject ?? summary?.subject
           byId.set(item.id, {
             id: item.id,
             ordinal,
             refCode: prevEntry?.refCode ?? formatTicketReferenceCode(item.id, ordinal),
-            subject: item.subject ? stripInternalUuids(item.subject) : (prevEntry?.subject ?? copy.support.lookupDefaultSubject),
-            category: item.category ?? prevEntry?.category,
-            priority: item.priority ?? prevEntry?.priority,
+            subject: subject ? stripInternalUuids(subject) : copy.support.lookupDefaultSubject,
+            category: item.category ?? prevEntry?.category ?? (summary?.category as SupportTicketCategory | undefined),
+            priority: item.priority ?? prevEntry?.priority ?? (summary?.priority as SupportTicketPriority | undefined),
             status: item.status,
             firstResponseDueAt: item.firstResponseDueAt,
             firstRespondedAt: item.firstRespondedAt,
@@ -192,7 +196,7 @@ export function HelpChangelogSupportWorkbench({ locale }: HelpChangelogSupportWo
         setTicketsListState({ status: 'degraded', errorKind: 'unavailable' })
       }
     }
-  }, [copy.support.lookupDefaultSubject])
+  }, [copy.support.lookupDefaultSubject, summaries])
 
   useEffect(() => {
     void loadHelpGuides('task:account_support')

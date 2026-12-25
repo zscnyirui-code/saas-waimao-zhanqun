@@ -17,7 +17,17 @@ export async function autoAssignInquiryInDb(db: Db, tenantId: string, inquiryId:
       [tenant, id],
     )
     const inquiry = eligibleInquiry.rows[0]
-    if (!inquiry) return null
+    if (!inquiry) {
+      // A website inquiry is assigned by the database as it arrives: report that assignment to the worker that asks.
+      const atIntake = await tx.query<{ assignee_id: string }>(
+        `SELECT i.assignee_id FROM inquiry i JOIN inquiry_event e
+           ON e.tenant_id = i.tenant_id AND e.inquiry_id = i.id AND e.type = 'ASSIGN' AND e.payload->>'source' = 'intake'
+          AND e.payload->>'to' = i.assignee_id::text
+          WHERE i.tenant_id = $1 AND i.id = $2 AND i.status = 'NEW'`,
+        [tenant, id],
+      )
+      return atIntake.rows[0]?.assignee_id ?? null
+    }
 
     // Serialise all assignment decisions for this tenant. In particular, a second worker
     // reads the committed last_assigned_at of the first rather than choosing the same rep.

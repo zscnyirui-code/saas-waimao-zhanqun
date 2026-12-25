@@ -1,7 +1,9 @@
 'use client'
 
+import type { InquiryInsight } from '@platform/crm-inquiries/inquiry-insight'
 import Link from 'next/link'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { InquiryInsightPanel } from '../inquiry-insight/inquiry-insight-panel'
 import { MobileInquiryMoreSheet } from './mobile-action-sheets'
 import en from './mobile-inquiries-messages.en.json'
 import zhCN from './mobile-inquiries-messages.zh-CN.json'
@@ -26,6 +28,7 @@ interface OutboundMessageItem {
 
 interface InquiryDetailPayload {
   readonly inquiry: {
+    readonly insight?: InquiryInsight
     readonly id: string
     readonly buyerName: string | null
     readonly buyerCompany: string | null
@@ -110,6 +113,7 @@ export function MobileInquiryDetail({ inquiryId, locale }: MobileInquiryDetailPr
   const [replyError, setReplyError] = useState<string | null>(null)
   const [invalidField, setInvalidField] = useState<'subject' | 'body' | null>(null)
   const [statusMessage, setStatusMessage] = useState<string | null>(null)
+  const [spamError, setSpamError] = useState<string | null>(null)
   const [sendReceipt, setSendReceipt] = useState<{ status: string; deliveryEnvironment: string; toEmail: string } | null>(null)
   const [moreSheetOpen, setMoreSheetOpen] = useState(false)
 
@@ -250,6 +254,50 @@ export function MobileInquiryDetail({ inquiryId, locale }: MobileInquiryDetailPr
     } catch {
       setReplyError(copy.errorAssignGeneric)
       closeSheet()
+    } finally {
+      setBusyAction(null)
+    }
+  }
+
+  async function handleMarkSpam() {
+    if (!detail || busyAction) return
+    setBusyAction('spam')
+    setStatusMessage(null)
+    setSpamError(null)
+    const en = locale === 'en'
+    const failed = en ? 'Could not mark as spam; nothing was saved. Try again.' : '标记垃圾询盘失败，未保存任何修改，请重试。'
+
+    try {
+      const res = await fetch(`/api/merchant/inquiries/${encodeURIComponent(detail.inquiry.id)}`, {
+        method: 'PATCH',
+        mode: 'same-origin',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'SPAM' }),
+      })
+      if (!res.ok) {
+        const reasons: Record<number, string> = {
+          401: en ? 'Your session has expired. Sign in again.' : '登录已过期，请重新登录。',
+          403: en ? 'Not saved: you do not have permission to change this inquiry.' : '未保存：你没有修改此询盘的权限。',
+          404: en ? 'Not saved: this inquiry was not found or is not assigned to you.' : '未保存：询盘不存在，或未分配给你。',
+          409: en ? 'Not saved: the inquiry status does not allow this change. Reload and check.' : '未保存：询盘当前状态不允许此操作，请刷新后查看。',
+        }
+        setSpamError(reasons[res.status] ?? failed)
+        return
+      }
+      const data = (await res.json()) as { inquiry?: { status?: string } }
+      if (data.inquiry?.status !== 'SPAM') {
+        setStatusMessage(
+          en
+            ? 'Not saved: the server did not confirm the Spam status (status service not connected).'
+            : '未保存：服务器没有确认垃圾询盘状态（状态服务待接入）。',
+        )
+        return
+      }
+      setDetail((prev) => (prev ? { ...prev, inquiry: { ...prev.inquiry, status: 'SPAM' } } : prev))
+      setStatusMessage(en ? 'Marked as spam and saved.' : '已标为垃圾询盘并保存。')
+    } catch {
+      setSpamError(failed)
     } finally {
       setBusyAction(null)
     }
@@ -542,6 +590,12 @@ export function MobileInquiryDetail({ inquiryId, locale }: MobileInquiryDetailPr
             </p>
           </header>
 
+          {spamError ? (
+            <p role="alert" className="rounded-[var(--radius-control)] bg-danger-soft px-3.5 py-3 text-sm text-danger">
+              {spamError}
+            </p>
+          ) : null}
+
           {statusMessage ? (
             <p role="status" className="rounded-[var(--radius-control)] border border-brand/25 bg-brand-soft px-3.5 py-3 text-sm text-ink">
               {statusMessage}
@@ -561,6 +615,8 @@ export function MobileInquiryDetail({ inquiryId, locale }: MobileInquiryDetailPr
           ) : null}
 
           {/* 买家资料卡 */}
+          {detail.inquiry.insight ? <InquiryInsightPanel insight={detail.inquiry.insight} locale={locale} /> : null}
+
           <section className="space-y-3 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
             <h2 className="text-base font-semibold text-ink">{copy.buyerInfoTitle}</h2>
             <dl className="divide-y divide-line text-sm">
@@ -615,7 +671,7 @@ export function MobileInquiryDetail({ inquiryId, locale }: MobileInquiryDetailPr
                   <p className="mt-1 break-all text-xs text-ink-muted">
                     {msg.toEmail} · {msg.deliveryEnvironment}
                   </p>
-                  <p className="mt-1.5 text-xs text-ink-muted">{copy.outboundSandboxNote}</p>
+                  {msg.deliveryEnvironment === 'SANDBOX_QUEUE' ? <p className="mt-1.5 text-xs text-ink-muted">{copy.outboundSandboxNote}</p> : null}
                 </li>
               ))}
             </ol>
@@ -648,7 +704,9 @@ export function MobileInquiryDetail({ inquiryId, locale }: MobileInquiryDetailPr
                   role="status"
                   className="rounded-[var(--radius-control)] border border-brand/25 bg-brand-soft px-3.5 py-3 text-sm text-ink"
                 >
-                  {copy.sendReceiptPrefix} ({sendReceipt.status} · {sendReceipt.toEmail}) {copy.sendReceiptSuffix}
+                  {sendReceipt.deliveryEnvironment === 'LIVE'
+                    ? `${sendReceipt.status === 'FAILED' ? copy.sendFailedReceipt : copy.sentReceipt} (${sendReceipt.toEmail})`
+                    : `${copy.sendReceiptPrefix} (${sendReceipt.status} · ${sendReceipt.toEmail}) ${copy.sendReceiptSuffix}`}
                 </p>
               ) : null}
 
@@ -897,15 +955,12 @@ export function MobileInquiryDetail({ inquiryId, locale }: MobileInquiryDetailPr
             }}
             onExport={() => {
               setMoreSheetOpen(false)
-              setStatusMessage(locale === 'en' ? 'Inquiry export API is not connected yet — no file generated.' : '询盘导出接口待接入，暂未生成导出文件。')
+              // the server export (permission, two-step code, audit) covers all inquiries; there is no single-record file
+              window.location.assign('/dialogs/export-spam-product')
             }}
             onMarkSpam={() => {
               setMoreSheetOpen(false)
-              setStatusMessage(
-                locale === 'en'
-                  ? 'Mark-as-spam requires PATCH /api/merchant/inquiries/[id] (not connected yet).'
-                  : '标记垃圾询盘依赖后端 PATCH /api/merchant/inquiries/[id]，当前待接入。',
-              )
+              void handleMarkSpam()
             }}
           />
         </div>

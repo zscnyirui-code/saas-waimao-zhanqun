@@ -612,6 +612,33 @@ export function extractConfirmedCompanyCertifications(raw: unknown): ConfirmedCe
   return badges
 }
 
+export interface CompanyTermFact {
+  readonly n: number
+  readonly unit: string
+}
+
+export interface CompanyTermFacts {
+  readonly moq?: CompanyTermFact
+  readonly leadTimeDays?: CompanyTermFact
+}
+
+/** MOQ and lead time live in the fact ledger. Rows arrive newest first; only pending or confirmed ones prefill the form. */
+export function extractCompanyTermFacts(raw: unknown): CompanyTermFacts {
+  const parsed = companyFactsSnapshotSchema.safeParse(raw)
+  if (!parsed.success) return {}
+  const latest = (attributeKey: string): CompanyTermFact | undefined => {
+    const row = parsed.data.items.find(
+      (item) =>
+        item.subjectType === 'COMPANY' && item.attributeKey === attributeKey && (item.effectiveStatus === 'pending' || item.effectiveStatus === 'confirmed'),
+    )
+    const match = row?.valueDisplay.match(/^(\d+)(?: (\S+))?$/)
+    return match ? { n: Number(match[1]), unit: match[2] ?? '' } : undefined
+  }
+  const moq = latest('moq')
+  const leadTimeDays = latest('lead_time_days')
+  return { ...(moq ? { moq } : {}), ...(leadTimeDays ? { leadTimeDays } : {}) }
+}
+
 export interface SafePendingSyncPageView {
   readonly route: string
   readonly draftVersion: number

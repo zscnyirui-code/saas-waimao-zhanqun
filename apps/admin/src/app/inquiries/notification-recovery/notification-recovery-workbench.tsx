@@ -317,8 +317,11 @@ export function InquiryNotificationRecoveryWorkbench({
           records: updatedList,
         })
       })
-      setQueuedReceipt(parsedResult.receipt)
+      const outcome = (json?.delivery as { status?: string } | undefined)?.status
+      setQueuedReceipt({ ...parsedResult.receipt, outcome: outcome === 'sent' || outcome === 'failed' ? outcome : 'queued' })
       setResendFailed(false)
+      // the server has already tried to send: show the rows it holds now
+      if (outcome === 'sent' || outcome === 'failed') await loadDeliveriesForInquiry(snapshot.inquiryId)
     } catch {
       setResendFailed(true)
     } finally {
@@ -485,7 +488,17 @@ export function InquiryNotificationRecoveryWorkbench({
       ) : null}
 
       {/* 诚实入队回执横幅 */}
-      {queuedReceipt && !channelUnconfigured ? (
+      {queuedReceipt?.outcome === 'failed' ? (
+        <section
+          data-recovery-error="send-refused"
+          role="alert"
+          className="min-w-0 rounded-[var(--radius-card)] border border-danger/30 bg-danger-soft p-4 text-ink shadow-[var(--shadow-card)] sm:p-5"
+        >
+          <p className="type-body text-ink [overflow-wrap:anywhere]">{copy.banners.sendRefused}</p>
+        </section>
+      ) : null}
+
+      {queuedReceipt && queuedReceipt.outcome !== 'failed' && !channelUnconfigured ? (
         <section
           data-recovery-receipt="queued"
           role="status"
@@ -497,14 +510,16 @@ export function InquiryNotificationRecoveryWorkbench({
               <Icon name="check" size={18} />
             </span>
             <div className="min-w-0 flex-1 space-y-1 [overflow-wrap:anywhere]">
-              <h2 className="type-h3 text-ink">{copy.banners.queuedReceiptTitle}</h2>
+              <h2 className="type-h3 text-ink">{queuedReceipt.outcome === 'sent' ? copy.banners.sentReceiptTitle : copy.banners.queuedReceiptTitle}</h2>
               <p className="type-body text-ink">
                 {formatTemplateMessage(
-                  queuedReceipt.mode === 'fallback'
-                    ? copy.banners.queuedReceiptFallback
-                    : queuedReceipt.targetEmail
-                      ? copy.banners.queuedReceiptOriginal
-                      : copy.banners.queuedReceiptAlert,
+                  queuedReceipt.outcome === 'sent'
+                    ? copy.banners.sentReceipt
+                    : queuedReceipt.mode === 'fallback'
+                      ? copy.banners.queuedReceiptFallback
+                      : queuedReceipt.targetEmail
+                        ? copy.banners.queuedReceiptOriginal
+                        : copy.banners.queuedReceiptAlert,
                   {
                     deliveryRef: queuedReceipt.deliveryShortRef,
                     email: queuedReceipt.targetEmail,

@@ -27,7 +27,8 @@
     "monthlyBudgetCapLabel": "Monthly Budget Cap",
     "monthlyBudgetCapUnsetHint": "No monthly cap configured or connected",
     "monthlyBudgetCapActiveHint": "Non-urgent automated tasks pause automatically when the cap is reached",
-    "applyInvoiceButton": "Apply for Tax Invoice"
+    "applyInvoiceButton": "Apply for Tax Invoice",
+    "noWalletHint": "This workspace has no wallet yet, so there is no settlement currency or balance to show. Choose the currency on the transfer page."
   },
   "zeroBalance": {
     "badge": "Zero-balance service continuity active",

@@ -8,6 +8,7 @@ import { popUndoState, pushUndoState } from '@/editor/ai-edit'
 import { HoldToTalk } from '@/editor/hold-to-talk'
 import { deepEqual } from '@/editor/tree'
 import { type AiProposeResult, aiProposeAction } from './actions'
+import { AiFeedback } from './ai-feedback'
 import type { EditorLocale } from './demo-page'
 
 const BTN =
@@ -28,6 +29,7 @@ export function AiPanel({ data, locale, onReplace }: { data: Data; locale: Edito
   const [undoStack, setUndoStack] = useState<Data[]>([])
   const [note, setNote] = useState<Note>(null)
   const [appliedCount, setAppliedCount] = useState<number | null>(null)
+  const [proposalNo, setProposalNo] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
   const focusInput = (): void => {
     requestAnimationFrame(() => inputRef.current?.focus())
@@ -50,7 +52,10 @@ export function AiPanel({ data, locale, onReplace }: { data: Data; locale: Edito
       return null
     })
     setBusy(false)
-    if (r) setReview({ source, locale, result: r })
+    if (r) {
+      setProposalNo((n) => n + 1)
+      setReview({ source, locale, result: r })
+    }
   }
 
   const result = review?.result
@@ -66,7 +71,11 @@ export function AiPanel({ data, locale, onReplace }: { data: Data; locale: Edito
         ? t('aiFallbackInsufficientBalance')
         : proposal.fallbackReason === 'gateway_error'
           ? t('aiFallbackGatewayError')
-          : t('aiFallbackMissingKeyMode')
+          : proposal.fallbackReason === 'model_not_allowed'
+            ? t('aiFallbackModelNotAllowed')
+            : proposal.fallbackReason === 'read_only'
+              ? t('aiFallbackReadOnly')
+              : t('aiFallbackMissingKeyMode')
       : null
 
   const planSteps: { key: string; text: string }[] = proposal
@@ -90,7 +99,7 @@ export function AiPanel({ data, locale, onReplace }: { data: Data; locale: Edito
           {isGateway ? t('aiGatewayTag') : t('aiSandboxTag')}
         </span>
       </div>
-      <p className="mt-1 text-sm text-ink-muted">{t.raw('aiSandboxNote')}</p>
+      {isGateway ? null : <p className="mt-1 text-sm text-ink-muted">{t.raw('aiSandboxNote')}</p>}
 
       <form className="mt-3 flex flex-wrap items-end gap-2" onSubmit={(e) => void submit(e)}>
         <div className="flex min-w-0 flex-1 basis-72 flex-col gap-1">
@@ -245,6 +254,7 @@ export function AiPanel({ data, locale, onReplace }: { data: Data; locale: Edito
               </button>
             </div>
           </div>
+          <AiFeedback key={proposalNo} modelCallId={proposal.modelCallId ?? null} sandbox={proposal.mode === 'sandbox'} />
         </div>
       ) : null}
     </section>

@@ -24,9 +24,12 @@ type PageviewsState = 'loading' | LoadFailure | { items: PageviewItem[] }
 type TopProductsState = 'loading' | LoadFailure | { products: TopProductItem[] }
 
 export interface PerformanceAnalyticsWorkbenchProps {
+  productNames?: Readonly<Record<string, string>>
   locale: string
   initialPeriod?: PerformancePeriod
   referenceUtcDay?: string
+  /** 服务端已从落库事件算好的每日浏览量；给了就不再请求接口。 */
+  storedPageviews?: PageviewItem[]
 }
 
 async function fetchPageviews(signal: AbortSignal): Promise<Exclude<PageviewsState, 'loading'>> {
@@ -58,11 +61,11 @@ async function fetchTopProducts(signal: AbortSignal): Promise<Exclude<TopProduct
   return parsed.success ? { products: parsed.data.products } : 'failed'
 }
 
-export function PerformanceAnalyticsWorkbench({ locale, initialPeriod, referenceUtcDay }: PerformanceAnalyticsWorkbenchProps) {
+export function PerformanceAnalyticsWorkbench({ locale, initialPeriod, referenceUtcDay, storedPageviews, productNames }: PerformanceAnalyticsWorkbenchProps) {
   const copy = locale === 'en' ? en : zhCN
   const [period, setPeriod] = useState<PerformancePeriod>(() => normalizePerformancePeriod(initialPeriod))
 
-  const [pvState, setPvState] = useState<PageviewsState>('loading')
+  const [pvState, setPvState] = useState<PageviewsState>(storedPageviews ? { items: storedPageviews } : 'loading')
   const [pvReloadKey, setPvReloadKey] = useState(0)
 
   const [tpState, setTpState] = useState<TopProductsState>('loading')
@@ -70,6 +73,7 @@ export function PerformanceAnalyticsWorkbench({ locale, initialPeriod, reference
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: pvReloadKey triggers isolated pageviews retry
   useEffect(() => {
+    if (storedPageviews) return
     const controller = new AbortController()
     setPvState('loading')
     void fetchPageviews(controller.signal).then(
@@ -346,7 +350,7 @@ export function PerformanceAnalyticsWorkbench({ locale, initialPeriod, reference
                         {row.rankBadge}
                       </td>
                       <th scope="row" className="py-3 pr-3 text-left font-medium text-ink [overflow-wrap:anywhere]">
-                        {row.displayLabel}
+                        {(tpLoaded && productNames?.[tpState.products[row.rank - 1]?.productId ?? '']) || row.displayLabel}
                       </th>
                       <td data-col="views" className="py-3 pr-3 text-right font-mono font-medium text-ink tabular-nums [overflow-wrap:anywhere]">
                         {row.views}

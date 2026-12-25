@@ -21,7 +21,6 @@ export interface StaffAuditExportResultSummary {
   readonly csv: string
   readonly filename: string
   readonly rowCount: number
-  readonly truncated?: boolean
   readonly exportAuditEntry?: SanitizedStaffAuditItem
 }
 
@@ -47,26 +46,23 @@ export interface StaffAuditWorkbenchProps {
   }) => Promise<StaffAuditExportResultSummary>
 }
 
-/** Asks the server for the audited export and saves the returned CSV as a file. */
+/** Asks the server for the export and saves the returned file */
 async function downloadStaffAuditCsv(params: {
   readonly filters: StaffAuditFilterState
   readonly reason: string
   readonly idempotencyKey: string
 }): Promise<StaffAuditExportResultSummary> {
-  const response = await fetch('/api/ops/audit/export', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(params),
-  })
-  const payload = (await response.json().catch(() => ({}))) as StaffAuditExportResultSummary & { readonly code?: string }
-  if (!response.ok) throw Object.assign(new Error('staff audit export refused'), { code: payload.code })
-  const url = URL.createObjectURL(new Blob([`\uFEFF${payload.csv}`], { type: 'text/csv;charset=utf-8' }))
+  const res = await fetch('/api/ops/audit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(params) })
+  const json = (await res.json().catch(() => ({}))) as StaffAuditExportResultSummary & { code?: string }
+  if (!res.ok || typeof json.csv !== 'string') throw Object.assign(new Error('export_failed'), { code: json.code })
+  // The byte order mark keeps Chinese reasons readable when the file is opened in a spreadsheet
+  const url = URL.createObjectURL(new Blob(['\uFEFF', json.csv], { type: 'text/csv;charset=utf-8' }))
   const link = document.createElement('a')
   link.href = url
-  link.download = payload.filename
+  link.download = json.filename
   link.click()
   setTimeout(() => URL.revokeObjectURL(url), 0)
-  return payload
+  return json
 }
 
 function riskBadgeClass(level: StaffActionRiskLevel): string {
@@ -109,7 +105,7 @@ export function StaffAuditWorkbench({
   autoFetchOnMount = false,
   viewportMode = 'auto',
   onQueryAudit,
-  onExportCsv,
+  onExportCsv = downloadStaffAuditCsv,
 }: StaffAuditWorkbenchProps) {
   const copy = locale === 'en' ? enCopy : zhCopy
   const isReadonlyRole = isReadonlyStaffConsoleRole(currentStaffRole)
@@ -148,7 +144,6 @@ export function StaffAuditWorkbench({
   const [lastExportReceipt, setLastExportReceipt] = useState<{
     readonly filename: string
     readonly rowCount: number
-    readonly truncated: boolean
     readonly requestId: string | null
   } | null>(null)
   const [liveAnnouncement, setLiveAnnouncement] = useState('')
@@ -297,12 +292,10 @@ export function StaffAuditWorkbench({
   }
 
   async function handleConfirmExport(payload: { readonly reason: string; readonly idempotencyKey: string }) {
-    const exportCsv = onExportCsv ?? (autoFetchOnMount ? downloadStaffAuditCsv : undefined)
-    if (!exportCsv) return
     setExportSubmitting(true)
     setExportErrorCode(null)
     try {
-      const exported = await exportCsv({
+      const exported = await onExportCsv({
         filters: activeFilters,
         reason: payload.reason,
         idempotencyKey: payload.idempotencyKey,
@@ -310,7 +303,6 @@ export function StaffAuditWorkbench({
       setLastExportReceipt({
         filename: exported.filename,
         rowCount: exported.rowCount,
-        truncated: exported.truncated === true,
         requestId: exported.exportAuditEntry?.requestId ?? null,
       })
       setExportDialogOpen(false)
@@ -378,7 +370,6 @@ export function StaffAuditWorkbench({
             {lastExportReceipt.rowCount} ({lastExportReceipt.filename})
             {lastExportReceipt.requestId ? ` · ${copy.exportReceipt.requestRefPrefix}${lastExportReceipt.requestId}` : ''}
           </p>
-          {lastExportReceipt.truncated ? <p className="mt-0.5 font-semibold text-ink">{copy.exportReceipt.truncatedNote}</p> : null}
         </output>
       ) : null}
 

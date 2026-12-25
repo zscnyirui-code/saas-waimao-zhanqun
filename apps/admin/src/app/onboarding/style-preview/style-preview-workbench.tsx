@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { DraftGenerationPanel } from './draft-generation-panel'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
-import { StyleLayoutStage } from './style-layout-stage'
+import { type OwnPreviewContent, StyleLayoutStage } from './style-layout-stage'
 import {
   type ContextLoadPhase,
   classifyGenerateDraftResponse,
@@ -32,9 +32,10 @@ export interface OnboardingStylePreviewWorkbenchProps {
   readonly locale: 'zh-CN' | 'en'
   readonly initialScheme: StyleSchemeKey
   readonly initialViewport: PreviewViewportKey
+  readonly ownContent?: OwnPreviewContent | null
 }
 
-export function OnboardingStylePreviewWorkbench({ locale, initialScheme, initialViewport }: OnboardingStylePreviewWorkbenchProps) {
+export function OnboardingStylePreviewWorkbench({ locale, initialScheme, initialViewport, ownContent }: OnboardingStylePreviewWorkbenchProps) {
   const copy = locale === 'en' ? enMessages : zhMessages
 
   const [selectedScheme, setSelectedScheme] = useState<StyleSchemeKey>(initialScheme)
@@ -264,6 +265,7 @@ export function OnboardingStylePreviewWorkbench({ locale, initialScheme, initial
         watermarkState={watermarkState}
         confirmedCount={contextPhase === 'ready' ? (factsCtx?.confirmedCount ?? null) : null}
         confirmedFacts={confirmedFacts}
+        ownContent={ownContent}
         zoomTriggerRef={zoomTriggerRef}
         onOpenZoom={() => setZoomOpen(true)}
       />
@@ -312,6 +314,7 @@ export function OnboardingStylePreviewWorkbench({ locale, initialScheme, initial
         viewport={viewport}
         watermarkState={watermarkState}
         confirmedFacts={confirmedFacts}
+        ownContent={ownContent}
         onSelectScheme={handleSelectScheme}
         onSelectViewport={handleSelectViewport}
       />

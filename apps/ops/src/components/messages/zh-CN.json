@@ -5,6 +5,7 @@
   "navLabel": "运营台主导航",
   "searchLabel": "搜索运营台",
   "searchPlaceholder": "全局搜索（数据源待接入）",
+  "signOut": "退出登录",
   "staffStatus": "员工独立登录待接入",
   "loadingLabel": "正在加载运营数据",
   "reload": "重新加载",
@@ -143,22 +144,22 @@
           "href": "/trust-safety"
         },
         "billing-dispute": {
-          "label": "账单争议",
-          "sla": "核账响应 ≤ 2 个工作日",
-          "policy": "核对请求编号与账单摘要，绝不复制买家原文、支付凭证或个人联系信息。",
-          "href": "/metering"
+          "label": "商户支持工单",
+          "sla": "首次响应 ≤ 1 个工作日",
+          "policy": "全部分类的未结商户工单；点下面的单号打开工单。",
+          "href": "#ops-overview-queues"
         },
         "high-risk-payout": {
-          "label": "高风险收款",
-          "sla": "超限单笔复核 ≤ 4 小时",
-          "policy": "新户单笔超额或异常收款链接须双人独立复核，内部通过不等同于支付机构通过。",
-          "href": "/kyb"
+          "label": "拒付争议",
+          "sla": "举证核对 ≤ 2 个工作日",
+          "policy": "支付机构回报、尚未结束的付款争议。",
+          "href": "/chargeback-cases"
         },
         "compliance-dsar": {
           "label": "合规 DSAR",
           "sla": "分辖区法定时限追踪",
           "policy": "活动数据、附件与备份留存分开追踪，先核验商户指令与主体范围，不停用租户。",
-          "href": "/compliance"
+          "href": "/dsar-workflow"
         }
       },
       "queueTableCaption": "当前选定队列的待处理记录",
@@ -286,16 +287,30 @@
       "kpis": {
         "pendingKyb": {
           "label": "待审企业验证",
-          "hint": "自动初筛例外与主体核验"
+          "hint": "自动初筛例外与主体核验待接入"
         },
         "highRiskPayout": {
           "label": "高风险收款复核",
-          "hint": "单笔超限与异常收款队列"
+          "hint": "单笔超限与异常收款队列待接入"
         },
         "supplementHeld": {
           "label": "已申请补件 · 未放行",
           "hint": "补件期间付款链接继续保持限制"
         }
+      },
+      "queueLabel": "复核队列",
+      "queueOptions": {
+        "all": "全部复核",
+        "kyb-exception": "企业验证例外",
+        "high-risk-payout": "高风险收款复核",
+        "supplement-held": "已申请补件 · 不放行"
+      },
+      "screeningLabel": "筛查类型",
+      "screeningOptions": {
+        "all": "全部筛查项",
+        "registry": "主体工商登记核验",
+        "sanctions": "OFAC / EU / UN 制裁与 PEP 筛查",
+        "payout-limit": "新户单笔超限复核"
       },
       "checklistButton": "查看独立复核条件",
       "holdCardTitle": "补件不放行操作说明",
@@ -309,7 +324,9 @@
       "cols": {
         "ticket": "工单号",
         "entity": "商户主体",
-        "submitted": "提交时间",
+        "trigger": "触发原因",
+        "screening": "登记与制裁筛查",
+        "sla": "SLA 剩余",
         "status": "状态"
       },
       "emptyRow": "当前筛选下暂无待复核的企业验证或高风险收款工单（复核数据源待接入）。",
@@ -322,14 +339,7 @@
           "item3": "补件未齐备前保持付款链接受限，绝不提前放行。",
           "item4": "内部复核结论仅作平台风控记录，最终收款资格以支付机构回执为准。"
         }
-      },
-      "statuses": {
-        "IN_REVIEW": "审核中",
-        "NEEDS_INFO": "待补件"
-      },
-      "oldestShown": "仅列出最早的案件：{shown} / {total}。",
-      "emptyLive": "当前没有待审核的 KYB 案件。",
-      "queueReadFailed": "审核队列读取失败，请刷新页面重试。"
+      }
     },
     "audit": {
       "dualEventBanner": "审计铁律：高风险操作的申请与执行分离为两条审计事件（只增不改，保留至少 24 个月，按吉隆坡 UTC+8 归档，绝不记录买家个人数据正文、证照原件或密钥）。",
@@ -858,7 +868,18 @@
         "actor": "操作人",
         "result": "状态"
       },
-      "activityEmptyRow": "暂无该租户的实时工作流与审计事件（审计与事件接口待接入）。"
+      "activityEmptyRow": "暂无该租户的实时工作流与审计事件（审计与事件接口待接入）。",
+      "live": {
+        "complianceTitle": "合规处置",
+        "complianceSubtitle": "每项操作都须填写理由，并写入审计日志。",
+        "noRoutesHint": "尚无已发布的站点地址",
+        "walletHint": "当前入账余额",
+        "noWallet": "尚未开通钱包",
+        "riskHint": "未结举报数",
+        "walletLink": "打开钱包与计量",
+        "activityEmpty": "该租户暂无审计记录。",
+        "reasonCol": "理由"
+      }
     },
     "ticketDetail": {
       "pageTitle": "商户支持工单详情",

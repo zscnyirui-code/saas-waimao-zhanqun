@@ -326,7 +326,8 @@ export function resolveEffectiveCurrencyState(input: {
     }
   }
   return {
-    effectiveCurrency: input.serverCurrency ?? input.draftCurrency,
+    // 没开钱包时服务端给的币种只是占位，以商户的选择为准
+    effectiveCurrency: input.draftCurrency,
     isLocked: false,
     canChangeCurrency: true,
   }
@@ -434,7 +435,8 @@ export function validateBankTransferEvidence(input: {
   const amountCheck = parseMajorInputToMinorBigInt(input.amountRaw, input.currency)
   const cleanPayer = redactUuidText(input.payerAccountNameRaw.trim(), 'ORG')
   const refCheck = validateFirstFundRemittanceRef(input.remittanceRefRaw)
-  const fileCheck = validateFirstFundSlipFile(input.slipFile)
+  // 附件不上传，所以不是必填；选了文件仍按类型和大小提示
+  const fileCheck = input.slipFile ? validateFirstFundSlipFile(input.slipFile) : ({ ok: true } as const)
 
   const errors: {
     amount?: MajorAmountErrorCode

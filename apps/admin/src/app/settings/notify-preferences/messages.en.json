@@ -89,6 +89,7 @@
     "resetButton": "Reset quiet hours draft",
     "savedReceipt": "Quiet hours saved and verified via effective preference readback.",
     "savedPartialReceipt": "Quiet-hours start and end window saved and verified on server; time zone and bypass overrides remain in session draft until extended preference persistence is active.",
+    "savedBypassNotStoredReceipt": "Quiet hours and time zone saved. The urgent-bypass switch is not stored yet and returns to on after a reload.",
     "clearedReceipt": "Personal quiet hours cleared. Notifications now follow normal all-day delivery.",
     "degradedNotice": "Quiet-hours persistence endpoint is not ready yet. Your selected hours and time zone remain preserved in draft."
   },
