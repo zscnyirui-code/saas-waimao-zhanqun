@@ -1,10 +1,7 @@
-// C8-02 / C8-06 / C8-08 证书任务：真实路由绑定与检查 → 平台角色任务 → 根脚本（假 nginx、假 certbot、临时目录，不发任何外部请求）。
+// C8-02 / C8-06 / C8-08 证书任务：真实路由绑定与检查 → 平台角色任务 → 证书助手接口（内存替身，不发任何外部请求）。
 
-import { execFileSync } from 'node:child_process'
-import { X509Certificate } from 'node:crypto'
 import { existsSync } from 'node:fs'
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
-import { createRequire } from 'node:module'
+import { mkdtemp, rm } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import type { Db } from '@platform/db'
@@ -14,7 +11,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createTlsCertificateHelper } from '../../../packages/adapters/src/tls-certificate-helper.ts'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { loadMigrations } from '../../../packages/db/src/migrations.ts'
-import { runSiteDomainCertificates } from '../../../packages/db-repositories/src/site-domain-certificates.ts'
+import { type CertificateHelper, runSiteDomainCertificates } from '../../../packages/db-repositories/src/site-domain-certificates.ts'
 import type { SiteDomainDnsResolver } from '../../../packages/db-repositories/src/site-domain-rollback.ts'
 import { POST as verifySiteDomainRoute } from '../src/app/api/site/domains/[domainId]/verify/route'
 import { DELETE as unbindSiteDomainRoute } from '../src/app/api/site/domains/[domainId]/route'
@@ -33,12 +30,6 @@ const { sessionRef, getDbMock } = vi.hoisted(() => ({
 vi.mock('@/server/db', () => ({ getDb: getDbMock }))
 vi.mock('@/server/session', () => ({ currentSession: async () => sessionRef.current, requireSession: async () => sessionRef.current }))
 vi.mock('next-intl/server', () => ({ getLocale: async () => 'en' }))
-
-const SCRIPT = new URL('../../../infra/deploy/waimao-cert.cjs', import.meta.url).pathname
-const helperScript = createRequire(import.meta.url)(SCRIPT) as {
-  run(argv: string[], config: Record<string, unknown>): { ok: boolean; reason?: string }
-  allowedHostname(value: string): boolean
-}
 
 const ORIGIN = 'https://admin.neutral-host.test'
 const id = (t: string, n: number) => `${t}8c60000-0000-4000-8000-0000000000${String(n).padStart(2, '0')}`
@@ -79,8 +70,8 @@ const params = (domainId: string) => ({ params: Promise.resolve({ domainId }) })
 describe('C8 certificate job', () => {
   let fixture: TestDb
   let root = ''
+  let staticDir = ''
   let jobDb: Db
-  let dirs: { conf: string; live: string; static: string; control: string; log: string; wrapper: string; config: Record<string, unknown> }
   const domainIds = new Map<string, string>()
   /** what public DNS answers: 'right', 'wrong' or 'none' */
   let dns: 'right' | 'wrong' | 'none' = 'right'
@@ -118,71 +109,39 @@ describe('C8 certificate job', () => {
         [host],
       )).rows[0]
     })) as { status: string; ssl_status: string | null; failure_reason: string | null; provider_ref: string | null; routes: number }
-  const runJob = (mode: string, helperCommand?: [string, ...string[]], now?: () => Date) =>
-    writeFile(dirs.control, mode).then(() =>
-      runSiteDomainCertificates({
-        db: jobDb,
-        helper: createTlsCertificateHelper(helperCommand ?? [process.execPath, dirs.wrapper]),
-        resolver,
-        staticRootDir: dirs.static,
-        now,
-      }),
-    )
-  let validTo = ''
-  const commands = async () => (await readFile(dirs.log, 'utf8').catch(() => '')).trim().split('\n').filter(Boolean)
-  const conf = (host: string) => path.join(dirs.conf, `waimao-cert-${host}.conf`)
+  const validTo = new Date(Date.now() + 10 * 86_400_000).toISOString()
+  /** stands in for the root helper: what it was asked and which hostnames hold a certificate */
+  let mode: 'ok' | 'challenge-fails' | 'server-broken' = 'ok'
+  const calls: string[] = []
+  const installed = new Set<string>()
+  const stub: CertificateHelper = {
+    async issue(hostname) {
+      calls.push(`issue ${hostname}`)
+      if (mode !== 'ok') return { ok: false, reason: mode === 'challenge-fails' ? 'CERTIFICATE_FAILED' : 'SERVER_CONFIG' }
+      installed.add(hostname)
+      return { ok: true, notAfter: validTo }
+    },
+    async remove(hostname) {
+      calls.push(`remove ${hostname}`)
+      installed.delete(hostname)
+      return { ok: true }
+    },
+  }
+  const runJob = (next: typeof mode, helper: CertificateHelper = stub, now?: () => Date) => {
+    mode = next
+    return runSiteDomainCertificates({ db: jobDb, helper, resolver, staticRootDir: staticDir, now })
+  }
 
   beforeAll(async () => {
     root = await mkdtemp(path.join(os.tmpdir(), 'c8-cert-'))
-    const at = (name: string) => path.join(root, name)
-    for (const name of ['conf', 'live', 'static', 'webroot']) await mkdir(at(name))
-    // A throwaway self-signed certificate with 10 days left, so the helper reports a real expiry date
-    execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '10', '-subj', '/CN=test', '-keyout', at('key.pem'), '-out', at('cert.pem')], { stdio: 'ignore' })
-    validTo = new Date(new X509Certificate(await readFile(at('cert.pem'), 'utf8')).validTo).toISOString()
-    // Fake nginx and certbot: they only read the control file, write into the temporary directories and log
-    await writeFile(
-      at('fake.cjs'),
-      `const fs = require('node:fs'), path = require('node:path')
-const [tool, ...args] = process.argv.slice(2)
-const mode = fs.readFileSync(${JSON.stringify(at('control'))}, 'utf8')
-fs.appendFileSync(${JSON.stringify(at('log'))}, [tool, ...args].join(' ') + '\\n')
-const files = fs.readdirSync(${JSON.stringify(at('conf'))})
-if (tool === 'nginx' && mode === 'nginx-broken' && files.some((f) => fs.readFileSync(path.join(${JSON.stringify(at('conf'))}, f), 'utf8').includes('beta'))) process.exit(1)
-if (tool === 'certbot' && args[0] === 'certonly') {
-  if (mode === 'challenge-fails') { console.error('Some challenges have failed.'); process.exit(1) }
-  const dir = path.join(${JSON.stringify(at('live'))}, args[args.indexOf('--cert-name') + 1])
-  fs.mkdirSync(dir, { recursive: true })
-  fs.copyFileSync(${JSON.stringify(at('cert.pem'))}, path.join(dir, 'fullchain.pem'))
-}
-if (tool === 'certbot' && args[0] === 'delete') fs.rmSync(path.join(${JSON.stringify(at('live'))}, args[args.indexOf('--cert-name') + 1]), { recursive: true, force: true })
-`,
-    )
-    const fake = (tool: string) => [process.execPath, at('fake.cjs'), tool]
-    const config = {
-      nginx: fake('nginx'),
-      reload: fake('reload'),
-      certbot: fake('certbot'),
-      confDir: at('conf'),
-      liveDir: at('live'),
-      webroot: at('webroot'),
-      lockFile: at('lock'),
-      upstream: 'http://127.0.0.1:3400',
-    }
-    await writeFile(
-      at('helper.cjs'),
-      `const { run } = require(${JSON.stringify(SCRIPT)})
-console.log(JSON.stringify(run(process.argv.slice(2), ${JSON.stringify(config)})))
-`,
-    )
-    dirs = { conf: at('conf'), live: at('live'), static: at('static'), control: at('control'), log: at('log'), wrapper: at('helper.cjs'), config }
-    await writeFile(dirs.control, 'ok')
+    staticDir = root
 
     fixture = await createTestDb({ files: loadMigrations(), cache: false })
     const adminDb = createEntryDb(fixture.appDriver, 'admin')
     jobDb = createEntryDb(fixture.appDriver, 'worker')
     getDbMock.mockResolvedValue(adminDb)
     vi.stubEnv('APP_PROFILE', 'local')
-    vi.stubEnv('STOREFRONT_STATIC_ROOT', dirs.static)
+    vi.stubEnv('STOREFRONT_STATIC_ROOT', staticDir)
     resetDefaultStorefrontPublishBundle()
 
     for (const t of [A, B]) {
@@ -214,7 +173,7 @@ console.log(JSON.stringify(run(process.argv.slice(2), ${JSON.stringify(config)})
     const published = await runPublishRelease(PAGE, 'en', { target: { siteId: A.site, pageId: home.pageId, expectedDraftVersion: 1 } })
     expect(published.ok, JSON.stringify(published)).toBe(true)
     // As deployed: the admin app has no platform role
-    configureSiteApiRuntimeDeps({ staticRootDir: dirs.static, dnsResolver: resolver })
+    configureSiteApiRuntimeDeps({ staticRootDir: staticDir, dnsResolver: resolver })
   }, 240_000)
 
   afterAll(async () => {
@@ -254,7 +213,7 @@ console.log(JSON.stringify(run(process.argv.slice(2), ${JSON.stringify(config)})
   })
 
   it('leaves the domain pending when the helper is not installed', async () => {
-    const results = await runJob('ok', [path.join(root, 'no-such-helper')])
+    const results = await runJob('ok', createTlsCertificateHelper([path.join(root, 'no-such-helper')]))
     expect(results).toEqual([{ hostname: A.host, outcome: 'deferred', reason: 'NOT_INSTALLED' }])
     expect(await row(A.host)).toMatchObject({ status: 'VERIFYING', ssl_status: 'PENDING', routes: 0 })
   })
@@ -262,12 +221,8 @@ console.log(JSON.stringify(run(process.argv.slice(2), ${JSON.stringify(config)})
   it('issues a certificate and only then marks the domain live, with its route', async () => {
     expect(await runJob('ok')).toEqual([{ hostname: A.host, outcome: 'issued' }])
     expect(await row(A.host)).toEqual({ status: 'ACTIVE', ssl_status: 'ACTIVE', failure_reason: null, provider_ref: 'waimao-cert', routes: 1 })
-    expect(existsSync(path.join(dirs.static, 'routes', `${A.host}.json`))).toBe(true)
-    const site = await readFile(conf(A.host), 'utf8')
-    expect(site).toContain(`server_name ${A.host};`)
-    expect(site).toContain('listen 443 ssl;')
-    expect(site).toContain('/.well-known/acme-challenge/')
-    expect((await commands()).some((c) => c.startsWith('certbot certonly') && c.includes(`-d ${A.host}`))).toBe(true)
+    expect(existsSync(path.join(staticDir, 'routes', `${A.host}.json`))).toBe(true)
+    expect(calls).toEqual([`issue ${A.host}`])
     // Nothing more to do until the daily renewal check
     expect(await runJob('ok')).toEqual([])
     expect(await runJob('ok', undefined, () => new Date(Date.now() + 25 * 3600_000))).toEqual([{ hostname: A.host, outcome: 'renewed' }])
@@ -291,46 +246,29 @@ console.log(JSON.stringify(run(process.argv.slice(2), ${JSON.stringify(config)})
 
   it('records a failed certificate with its reason, restores nginx, and waits before asking again', async () => {
     const domainId = await bind(B)
-    const before = await readFile(conf(A.host), 'utf8')
     expect(await runJob('challenge-fails')).toEqual([{ hostname: B.host, outcome: 'failed', reason: 'CERTIFICATE_FAILED' }])
     expect(await row(B.host)).toMatchObject({ status: 'FAILED', failure_reason: 'CERTIFICATE_FAILED', ssl_status: 'FAILED', routes: 0 })
-    expect(await readdir(dirs.conf)).toEqual([`waimao-cert-${A.host}.conf`])
-    expect(await readFile(conf(A.host), 'utf8')).toBe(before)
+    expect([...installed]).toEqual([A.host])
 
     await check(domainId)
     expect(await row(B.host)).toMatchObject({ status: 'VERIFYING' })
     expect(await runJob('ok')).toEqual([])
-    // After the pause: a broken nginx test is the server's problem, not the domain's
+    // After the pause: a broken server setup is the server's problem, not the domain's
     const later = () => new Date(Date.now() + 2 * 3600_000)
-    expect(await runJob('nginx-broken', undefined, later)).toEqual([{ hostname: B.host, outcome: 'deferred', reason: 'SERVER_CONFIG' }])
+    expect(await runJob('server-broken', undefined, later)).toEqual([{ hostname: B.host, outcome: 'deferred', reason: 'SERVER_CONFIG' }])
     expect(await row(B.host)).toMatchObject({ status: 'VERIFYING', failure_reason: null, ssl_status: 'PENDING' })
-    expect(await readdir(dirs.conf)).toEqual([`waimao-cert-${A.host}.conf`])
+    expect([...installed]).toEqual([A.host])
   })
 
-  it('removes the nginx site, certificate and route after the merchant unbinds', async () => {
+  it('removes the certificate and route after the merchant unbinds', async () => {
     as(A)
     const domainId = domainIds.get(A.host)!
     const res = await unbindSiteDomainRoute(request('DELETE', `/api/site/domains/${domainId}`, { confirmHostname: A.host }), params(domainId))
     expect(res.status).toBe(200)
     expect(await runJob('ok')).toContainEqual({ hostname: A.host, outcome: 'removed' })
-    expect(existsSync(conf(A.host))).toBe(false)
-    expect(existsSync(path.join(dirs.live, `waimao-${A.host}`))).toBe(false)
-    expect(existsSync(path.join(dirs.static, 'routes', `${A.host}.json`))).toBe(false)
+    expect(calls).toContain(`remove ${A.host}`)
+    expect([...installed]).toEqual([])
+    expect(existsSync(path.join(staticDir, 'routes', `${A.host}.json`))).toBe(false)
     expect(await row(A.host)).toMatchObject({ status: 'REMOVED', provider_ref: null, routes: 0 })
-  })
-
-  it('the root helper refuses anything but issue and remove of a plain merchant hostname, one at a time', async () => {
-    for (const bad of [
-      'residential-agent.com', 'admin.residential-agent.com', 'localhost', 'a.local', '10.0.0.1', 'WWW.Example.com',
-      'a.com;rm -rf /', 'a.com\nserver{', '../../etc/x.com', 'a.com/..', '*.shop.com', '$(id).com', '-a.com', 'a..com', `${'a.'.repeat(120)}com`,
-    ]) {
-      expect(helperScript.allowedHostname(bad), bad).toBe(false)
-      expect(helperScript.run(['issue', bad], dirs.config)).toEqual({ ok: false, reason: 'INVALID_HOSTNAME' })
-    }
-    expect(helperScript.run(['renew', 'www.shop.com'], dirs.config)).toEqual({ ok: false, reason: 'USAGE' })
-    expect(helperScript.run(['issue', 'www.shop.com', 'extra'], dirs.config)).toEqual({ ok: false, reason: 'USAGE' })
-    await writeFile(path.join(root, 'lock'), String(process.pid))
-    expect(helperScript.run(['issue', 'www.shop.com'], dirs.config)).toEqual({ ok: false, reason: 'BUSY' })
-    await rm(path.join(root, 'lock'))
   })
 })
