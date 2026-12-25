@@ -12,7 +12,7 @@ export type PageSession = { tenantId: string; userId: string }
 export type LoadHomeResult =
   | { status: 'no_site' }
   /** fallbackLocale: the site's default language, set only when the requested language is not enabled on the site */
-  | { status: 'no_page'; siteId: string; fallbackLocale?: SiteLocale }
+  | { status: 'no_page'; siteId: string; fallbackLocale?: SiteLocale; defaultLocale?: SiteLocale }
   | {
       status: 'ok'
       pageId: string
@@ -23,6 +23,7 @@ export type LoadHomeResult =
       factBindings: FactBinding[]
       factValues: Record<string, string>
       fallbackLocale?: SiteLocale
+      defaultLocale?: SiteLocale
     }
 
 export type SaveDraftInput = {
@@ -105,13 +106,15 @@ export async function loadHomeDraft(db: Db, session: PageSession, locale: SiteLo
     const siteRow = site.rows[0]
     const siteId = siteRow?.id
     if (!siteId) return { status: 'no_site' as const }
-    const fallback = siteRow.default_locale && siteRow.locales && !siteRow.locales.includes(locale) ? { fallbackLocale: siteRow.default_locale } : {}
+    const main = siteRow.default_locale
+    const known = main ? { defaultLocale: main } : {}
+    const fallback = main && siteRow.locales && !siteRow.locales.includes(locale) ? { fallbackLocale: main } : {}
     const pg = await tx.query<{ id: string; route: string; draft_version: number; draft_data: PageDoc }>(
       `SELECT id, route, draft_version, draft_data FROM page WHERE tenant_id = $1 AND site_id = $2 AND page_type = 'HOME'`,
       [session.tenantId, siteId],
     )
     const row = pg.rows[0]
-    if (!row) return { status: 'no_page' as const, siteId, ...fallback }
+    if (!row) return { status: 'no_page' as const, siteId, ...fallback, ...known }
     const page = normalizeStoredPage(row.draft_data?.locales?.[locale]) ?? null
     const factBindings = bindingsOf(page)
     const factValues: Record<string, string> = {}
@@ -133,6 +136,7 @@ export async function loadHomeDraft(db: Db, session: PageSession, locale: SiteLo
       factBindings,
       factValues,
       ...fallback,
+      ...known,
     }
     recordLoadedPageSiteSettings(out, siteId, siteRow.settings)
     return out

@@ -55,15 +55,18 @@ async function loadPageDraftById(
       draft_version: number
       draft_data: PageDoc
       site_settings?: unknown
+      site_default_locale?: string
     }>(
       `SELECT id, site_id, route, draft_version, draft_data,
-              (SELECT s.settings FROM site s WHERE s.id = page.site_id AND s.tenant_id = page.tenant_id) AS site_settings
+              (SELECT s.settings FROM site s WHERE s.id = page.site_id AND s.tenant_id = page.tenant_id) AS site_settings,
+              (SELECT s.default_locale FROM site s WHERE s.id = page.site_id AND s.tenant_id = page.tenant_id) AS site_default_locale
          FROM page
         WHERE id = $1 AND tenant_id = $2`,
       [pageId, session.tenantId],
     )
     const row = res.rows[0]
     if (!row) return null
+    const main = row.site_default_locale === 'en' || row.site_default_locale === 'zh-CN' ? row.site_default_locale : undefined
     const page = normalizeStoredPage(row.draft_data?.locales?.[locale]) ?? null
     const factValues: Record<string, string> = {}
     if (page) {
@@ -85,6 +88,7 @@ async function loadPageDraftById(
       page,
       factBindings: [],
       factValues,
+      ...(main ? { defaultLocale: main } : {}),
     }
     recordLoadedPageSiteSettings(out, row.site_id, row.site_settings)
     return out
@@ -110,20 +114,24 @@ export default async function EditorPage(props?: EditorPageProps) {
   let initialBaseThemeId: string | undefined
   try {
     const db = await getDb()
-    language = await loadContentLanguage(db, session).catch(() => null)
-    if (!asked && language) locale = language.defaultLocale
     if (requestedPageId) {
       // 指定页查无结果时不能改开首页；不区分页面不存在或当前成员不可见。
       loaded = (await loadPageDraftById(db, session, requestedPageId, locale)) ?? { status: 'missing' }
     } else {
       loaded = await loadHomeDraft(db, session, locale)
-      // New sites start with English only: a merchant using the Chinese interface edits the site's own language
-      const fallback = 'fallbackLocale' in loaded ? loaded.fallbackLocale : undefined
-      if (!requestedLocale && !language && (fallback === 'en' || fallback === 'zh-CN')) {
-        locale = fallback
-        loaded = await loadHomeDraft(db, session, locale)
-      }
     }
+    // Without ?locale the merchant edits the site's default language, whatever language the console is in
+    const main = loaded && 'defaultLocale' in loaded ? loaded.defaultLocale : undefined
+    const fallback = loaded && 'fallbackLocale' in loaded ? loaded.fallbackLocale : undefined
+    const preferred = asked ? undefined : (main ?? fallback)
+    if ((preferred === 'en' || preferred === 'zh-CN') && preferred !== locale) {
+      locale = preferred
+      loaded = requestedPageId
+        ? ((await loadPageDraftById(db, session, requestedPageId, locale)) ?? { status: 'missing' })
+        : await loadHomeDraft(db, session, locale)
+    }
+    // Read after the draft: it only describes what publishing does, and the page still opens without it
+    if (main) language = await loadContentLanguage(db, session).catch(() => null)
     if (loaded?.status === 'ok' && loaded.page) {
       initialBaseThemeId = await resolveInitialCanvasBaseThemeId(db, session, loaded)
       try {
