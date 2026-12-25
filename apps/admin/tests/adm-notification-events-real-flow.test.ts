@@ -8,6 +8,8 @@ const state = vi.hoisted(() => ({ getDb: vi.fn(), session: vi.fn() }))
 vi.mock('@/server/db', () => ({ getDb: state.getDb }))
 vi.mock('@/server/session', () => ({ currentSession: state.session }))
 
+import copy from '@/components/ui/notification-drawer-messages.en.json'
+import { toNotificationViewItems } from '@/components/ui/notification-drawer-model'
 import { sweepNotifications } from '@/server/notification-sweep'
 import { unreadNotificationCount } from '@/server/unread-count'
 
@@ -94,6 +96,22 @@ describe('notification events', () => {
     expect(await rows('inquiry.unattended')).toMatchObject([{ user_id: OWNER, status: 'QUEUED', held: false }])
     expect(await rows('certificate.expiring')).toMatchObject([{ user_id: OWNER, status: 'QUEUED', digest: true, held: true }])
     expect(await count(A, OWNER)).toBe(2)
+    const [stored] = await sql<{ id: string; created_at: Date }>(`SELECT id, created_at FROM notification WHERE event_type = 'certificate.expiring'`)
+    const items = toNotificationViewItems(
+      [
+        {
+          id: stored!.id,
+          eventType: 'certificate.expiring',
+          templateKey: 'certificate.expiring',
+          status: 'DELIVERED',
+          createdAt: stored!.created_at.toISOString(),
+          readAt: null,
+        },
+      ],
+      copy,
+    )
+    // a product certificate is maintained with the facts, not with the site's domains
+    expect(items[0]?.targetHref).toBe('/facts')
     expect(await count(A, SALES)).toBe(0)
     expect(await count(B, OTHER)).toBe(0)
 
