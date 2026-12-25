@@ -143,7 +143,7 @@
     "dropTitle": "拖拽文件到这里，或点击选择文件",
     "dropHint": "PDF · Excel · Word · JPG/PNG · 单个文件 ≤ 200MB",
     "urlLabel": "或者粘贴旧网站公开网址（可选）",
-    "urlHint": "须以 https:// 或 http:// 开头；留空可直接跳过。",
+    "urlHint": "须以 https:// 或 http:// 开头；留空可直接跳过。保存网址即表示声明该网站或店铺归贵公司所有。",
     "urlPlaceholder": "https://example.com",
     "urlError": "请输入以 https:// 或 http:// 开头的合法网址，或留空继续。",
     "queueTitle": "待解析文件队列",
@@ -210,12 +210,12 @@
     "t0Notice": "当前为 T0 阶段：平台子域仅供预览，页面自动标注 noindex。达到 T1 企业验证后可绑定自有域名；在线收款需经支付机构审核达 T2。",
     "tasksTitle": "发布后六项引导任务",
     "tasks": {
-      "kyb": { "title": "1. 完成企业验证（T1）", "desc": "企业验证与在线收款资格分开；不保证搜索引擎收录。", "tag": "必做", "href": "/settings" },
+      "kyb": { "title": "1. 完成企业验证（T1）", "desc": "企业验证与在线收款资格分开；不保证搜索引擎收录。", "tag": "必做", "href": "/settings/kyb" },
       "domain": { "title": "2. 绑定自有域名", "desc": "当前 T0；先查看 DNS 条件，不会改动原有邮箱 MX 记录。", "tag": "待办", "href": "/site/domains" },
       "social": { "title": "3. 连接社媒账号", "desc": "先核对 T1 资格、渠道与授权范围；不会未经确认自动发布。", "tag": "待办", "href": "/marketing" },
-      "payment": { "title": "4. 连接在线收款（T2）", "desc": "支付机构审核通过后才开放在线收款链接。", "tag": "待办", "href": "/wallet" },
+      "payment": { "title": "4. 连接在线收款（T2）", "desc": "支付机构审核通过后才开放在线收款链接。", "tag": "待办", "href": "/settings/payments" },
       "products": { "title": "5. 补充更多产品资料", "desc": "参数与证书均需可追溯来源，先存草稿后发布。", "tag": "待办", "href": "/products" },
-      "team": { "title": "6. 邀请同事协作", "desc": "按角色分配权限；邀请不会自动授予所有者权限。", "tag": "待办", "href": "/settings" }
+      "team": { "title": "6. 邀请同事协作", "desc": "按角色分配权限；邀请不会自动授予所有者权限。", "tag": "待办", "href": "/settings/members" }
     },
     "notifyOptional": "可选：开启手机端新询盘通知提醒（送达与回复时间不作保证）"
   },
@@ -260,6 +260,10 @@
     "pages": "草稿页面",
     "openEditor": "在编辑器中打开",
     "preview": "对比风格",
-    "generateError": "草稿生成失败，请重试。"
+    "generateError": "草稿生成失败，请重试。",
+    "taskDone": "已完成",
+    "missingTitle": "网站资料还缺：",
+    "missingProducts": "至少 3 个产品，且每个至少 1 张实拍图。当前：",
+    "missingContact": "一个公开的联系邮箱或电话"
   }
 }

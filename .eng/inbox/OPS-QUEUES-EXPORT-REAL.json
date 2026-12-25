@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "OPS-QUEUES-EXPORT-REAL",
+      "title": "Staff audit export: a reused key with another reason or filter is refused",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "I1",
+      "deps": [],
+      "accept": "Export twice with one key and another reason: 409 and no unlogged file"
+    },
+    {
+      "op": "task_note",
+      "id": "OPS-QUEUES-EXPORT-REAL",
+      "text": "Merged through train 12. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-25",
+      "task": "OPS-QUEUES-EXPORT-REAL",
+      "title": "Staff audit export: a reused key with another reason or filter is refused",
+      "summary": "Every staff audit export has its own audit entry."
+    }
+  ]
+}

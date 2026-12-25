@@ -3,6 +3,7 @@
 import { useId, useState } from 'react'
 import { Icon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
+import { renderGuideMarkdownLines } from '@/components/ui/help-drawer'
 import { SkeletonLine } from '@/components/ui/skeleton'
 import {
   filterHelpGuides,
@@ -221,8 +222,8 @@ export function HelpGuidesSection({ copy, activeCategory, loadState, onSelectCat
 
                     {isExpanded ? (
                       <div id={detailId} data-guide-detail={guide.slug} className="space-y-4 border-t border-line px-4 py-4 text-sm text-ink">
-                        {/* 仅以纯文本渲染，防止任何内嵌 HTML / 脚本被解析为活动节点 */}
-                        <p className="whitespace-pre-wrap leading-relaxed text-ink [overflow-wrap:anywhere]">{guide.bodyMd}</p>
+                        {/* 文字仅以纯文本渲染，防止任何内嵌 HTML / 脚本被解析为活动节点；只有同站截图行显示为图片 */}
+                        <div className="space-y-2 leading-relaxed">{renderGuideMarkdownLines(guide.bodyMd)}</div>
                         <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-control)] bg-surface-muted px-3.5 py-2.5">
                           <span className="text-xs text-ink-muted">{copy.guides.escalatePrompt}</span>
                           <Button

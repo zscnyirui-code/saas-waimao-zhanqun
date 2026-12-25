@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "A1-RECOVERY-AND-SIGNIN-CLARITY",
+      "title": "Recovery codes replace a lost authenticator, and sign-in tells the real reason",
+      "kind": "fix",
+      "priority": "P0",
+      "module": "A1-08",
+      "deps": [],
+      "accept": "A recovery code confirms disabling or regenerating two-factor, daily users stay signed in within the 14/60 day limits, and a correct email code never reads as wrong."
+    },
+    {
+      "op": "task_note",
+      "id": "A1-RECOVERY-AND-SIGNIN-CLARITY",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-25",
+      "task": "A1-RECOVERY-AND-SIGNIN-CLARITY",
+      "title": "Recovery codes replace a lost authenticator, and sign-in tells the real reason",
+      "summary": "A recovery code confirms disabling or regenerating two-factor, daily users stay signed in within the 14/60 day limits, and a correct email code never reads as wrong."
+    }
+  ]
+}
