@@ -1,8 +1,8 @@
 'use client'
 
 import { useLocale } from 'next-intl'
-import { useEffect, useState } from 'react'
-import { detectStoredUnsavedDrafts, executeCrossTenantResidualPurge, type WorkspaceOrgRecord } from '@/app/settings/switch-org/org-switch-model'
+import { useState } from 'react'
+import { detectStoredUnsavedDrafts, executeCrossTenantResidualPurge } from '@/app/settings/switch-org/org-switch-model'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -12,6 +12,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import type { SwitcherWorkspace } from '@/server/switcher-workspaces'
 
 const COPY = {
   en: { label: 'Switch workspace', failed: 'Could not switch workspace' },
@@ -19,19 +20,9 @@ const COPY = {
 } as const
 
 /** A2-05: the top-bar switcher, shown only to people who belong to two or more workspaces. */
-export function WorkspaceSwitcher() {
+export function WorkspaceSwitcher({ workspaces }: { workspaces: readonly SwitcherWorkspace[] }) {
   const copy = useLocale() === 'en' ? COPY.en : COPY['zh-CN']
-  const [workspaces, setWorkspaces] = useState<readonly WorkspaceOrgRecord[]>([])
   const [failed, setFailed] = useState(false)
-
-  useEffect(() => {
-    const abort = new AbortController()
-    fetch('/api/auth/orgs', { cache: 'no-store', signal: abort.signal })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((body: { organizations?: WorkspaceOrgRecord[] } | null) => setWorkspaces(body?.organizations ?? []))
-      .catch(() => {})
-    return () => abort.abort()
-  }, [])
 
   const current = workspaces.find((w) => w.isCurrent)
   if (!current || workspaces.length < 2) return null
@@ -75,7 +66,7 @@ export function WorkspaceSwitcher() {
           <DropdownMenuLabel>{copy.label}</DropdownMenuLabel>
           <DropdownMenuRadioGroup value={current.orgCode} onValueChange={choose}>
             {workspaces.map((w) => (
-              <DropdownMenuRadioItem key={w.orgCode} value={w.orgCode} disabled={w.siteStatus === 'frozen'}>
+              <DropdownMenuRadioItem key={w.orgCode} value={w.orgCode} disabled={w.frozen}>
                 {w.name}
               </DropdownMenuRadioItem>
             ))}
