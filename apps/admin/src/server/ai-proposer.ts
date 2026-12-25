@@ -24,6 +24,8 @@ export type ProposeEditorAiResult =
       usage: { inputTokens: number; outputTokens: number; cachedTokens: number }
       callId: string
       usedFallback: boolean
+      /** model_call row of this call, for the "not satisfied" feedback; null when it could not be recorded */
+      modelCallId: string | null
     }
   | {
       ok: true
@@ -139,8 +141,8 @@ async function recordTenantAiCall(
     callId: string
   },
   bill: boolean,
-): Promise<void> {
-  await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
+): Promise<string | null> {
+  return db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
     const ep = await tx.query<{ id: string }>(`SELECT id FROM model_endpoint WHERE key = $1 LIMIT 1`, [info.endpointKey])
     const endpointId = ep.rows[0]?.id
     let modelCallId: string | null = null
@@ -183,6 +185,7 @@ async function recordTenantAiCall(
         }),
       ],
     )
+    return modelCallId
   })
 }
 
@@ -259,8 +262,9 @@ export async function proposeEditorAiEdit(input: ProposeEditorAiInput): Promise<
       callId: randomUUID(),
       usedFallback: false,
     }
+    let modelCallId: string | null = null
     if (input.db) {
-      await recordTenantAiCall(
+      modelCallId = await recordTenantAiCall(
         input.db,
         input.session,
         {
@@ -283,6 +287,7 @@ export async function proposeEditorAiEdit(input: ProposeEditorAiInput): Promise<
       usage: m.usage,
       callId: m.callId,
       usedFallback: m.usedFallback,
+      modelCallId,
     }
   } catch (err) {
     const appErr = err instanceof AppError ? err : null

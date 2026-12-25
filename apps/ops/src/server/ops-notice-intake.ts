@@ -8,6 +8,7 @@ import type { OpsStaffSession } from './staff-session'
 
 const LETTER_TYPES = ['DATA_DISCLOSURE', 'CONTENT_REMOVAL', 'DATA_PRESERVATION', 'OTHER']
 const LETTER_CHANNELS = ['EMAIL', 'POST', 'PORTAL', 'IN_PERSON', 'OTHER']
+const ALLOWED_REQUESTED_SCOPES = ['ACCOUNT_BASIC', 'ORDER_METADATA', 'PAYMENT_SUMMARY', 'CREDENTIAL_MATERIAL', 'CROSS_TENANT_BULK']
 const INTAKE_NOTE = '运营台登记侵权通知与官方来函'
 
 /** 可登记的员工拿到商户下拉清单；其他情况返回 null，页面不显示登记表单。 */
@@ -36,11 +37,26 @@ function oneOf(value: unknown, allowed: readonly string[]): string {
 
 const optional = (value: unknown, min: number, max: number) => (value ? textField(value, min, max) : null)
 
+function parseRequestedDataScopes(raw: unknown): readonly string[] {
+  if (raw === undefined || raw === null || raw === '') return []
+  const items = Array.isArray(raw) ? raw : [raw]
+  if (items.length > ALLOWED_REQUESTED_SCOPES.length) throw new OpsWriteError('invalid_input')
+  const out: string[] = []
+  for (const item of items) {
+    if (typeof item !== 'string' || !ALLOWED_REQUESTED_SCOPES.includes(item)) {
+      throw new OpsWriteError('invalid_input')
+    }
+    if (!out.includes(item)) out.push(item)
+  }
+  return out
+}
+
 export async function registerNoticeIntake({ db, staff, body }: OpsWriteContext) {
   const kind = oneOf(body.kind, ['notice', 'letter'])
   const id = uuidField(body.id)
   const reason = textField(body.reason)
   const tenantId = body.tenantId ? uuidField(body.tenantId) : null
+  const requestedDataScopes = kind === 'letter' ? parseRequestedDataScopes(body.requestedDataScopes) : []
 
   await db.asPlatform({ staffId: staff.staffId, reason: INTAKE_NOTE }, async (tx) => {
     let inserted: { readonly rows: readonly { id: string }[] }
@@ -84,7 +100,7 @@ export async function registerNoticeIntake({ db, staff, body }: OpsWriteContext)
           oneOf(body.receivedVia, LETTER_CHANNELS),
           dueAt?.toISOString() ?? null,
           textField(body.summary, 1, 4000),
-          body.notificationProhibited === 'on',
+          body.notificationProhibited === 'on' || body.notificationProhibited === true,
         ],
       )
     }
@@ -99,7 +115,7 @@ export async function registerNoticeIntake({ db, staff, body }: OpsWriteContext)
       targetType: kind === 'notice' ? 'abuse_report' : 'official_request',
       targetId,
       reason,
-      metadata: { tenantId },
+      metadata: kind === 'letter' && requestedDataScopes.length > 0 ? { tenantId, requestedDataScopes } : { tenantId },
     })
   })
   return { body: { status: 'RECORDED' } }

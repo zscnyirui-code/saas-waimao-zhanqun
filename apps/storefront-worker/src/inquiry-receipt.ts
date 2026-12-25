@@ -1,8 +1,14 @@
 // D1-08: the automatic confirmation a buyer gets after sending a website inquiry. Neutral built-in wording only; nothing
 // the buyer typed is repeated, and nothing is promised or advertised.
 import { sendResendMail } from '@platform/adapters'
+import { inquiryAlertTitle } from '@platform/core/inquiry-alert-title'
 import type { Db } from '../../../packages/db/src/client.ts'
-import { queueInquiryReceiptInDb, recordInquiryReceiptInDb } from '../../../packages/db-repositories/src/public-inquiry-intake.ts'
+import {
+  claimInquiryAlertMailsInDb,
+  queueInquiryReceiptInDb,
+  recordInquiryAlertMailInDb,
+  recordInquiryReceiptInDb,
+} from '../../../packages/db-repositories/src/public-inquiry-intake.ts'
 
 const WORDING = {
   en: [
@@ -50,6 +56,34 @@ export function receiptLanguage(landingPath: string | null | undefined, acceptLa
   return known(fromPath) ? fromPath : known(fromBrowser) ? fromBrowser : 'en'
 }
 
+function mailSender(): string {
+  return process.env.RESEND_FROM_EMAIL?.trim() || process.env.MAIL_FROM?.trim() || 'no-reply@residential-agent.com'
+}
+
+/** A6-03: e-mails the members about the new inquiry. Without a key nothing is claimed and the rows stay QUEUED (not sent). */
+async function sendInquiryAlerts(db: Db, tenantId: string, idempotencyKey: string): Promise<void> {
+  try {
+    const apiKey = process.env.RESEND_API_KEY?.trim()
+    if (!apiKey) return
+    for (const mail of await claimInquiryAlertMailsInDb(db, tenantId, idempotencyKey, 'resend')) {
+      const title = inquiryAlertTitle(mail.locale, mail.payload)
+      const result = await sendResendMail(apiKey, {
+        from: mailSender(),
+        to: mail.to_email,
+        subject: title,
+        text: mail.locale.startsWith('zh')
+          ? `${title}\n\n请登录商户后台，在通知或询盘中查看并回复。`
+          : `${title}\n\nSign in to your dashboard and open Notifications or Inquiries to read and reply.`,
+        idempotencyKey: mail.delivery_id,
+        ...(mail.send_at ? { scheduledAt: mail.send_at.toISOString() } : {}),
+      })
+      await recordInquiryAlertMailInDb(db, tenantId, mail.delivery_id, result)
+    }
+  } catch (error) {
+    console.error('inquiry alert not sent:', error instanceof Error ? error.message : 'unknown error')
+  }
+}
+
 /** Never throws: the inquiry is already stored and the buyer's submit must not fail because of the confirmation. */
 export async function sendInquiryReceipt(
   db: Db,
@@ -58,9 +92,10 @@ export async function sendInquiryReceipt(
   landingPath: string | null | undefined,
   acceptLanguage: string | null,
 ): Promise<void> {
+  void sendInquiryAlerts(db, tenantId, idempotencyKey)
   try {
     const apiKey = process.env.RESEND_API_KEY?.trim()
-    const sender = process.env.RESEND_FROM_EMAIL?.trim() || process.env.MAIL_FROM?.trim() || 'no-reply@residential-agent.com'
+    const sender = mailSender()
     const language = receiptLanguage(landingPath, acceptLanguage)
     const [subject, body] = WORDING[language]
     const mail = await queueInquiryReceiptInDb(db, tenantId, {
