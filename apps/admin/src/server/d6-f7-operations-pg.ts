@@ -11,6 +11,7 @@ import { getDb } from './db'
 import { createSitePageInTx, replaceSitePageDraftInTx } from './editor-lifecycle'
 import { runPublishRelease } from './editor-publish'
 import type { AdminSession } from './session'
+import { fireAndForgetTenantWebhookEvent } from './tenant-webhooks'
 
 // ============================================================================
 // 1. ISO/IEC 18004 Self-Contained Byte-Mode QR Matrix & SVG Generator (V1..V9, ECC-L)
@@ -821,6 +822,8 @@ export async function publishSyncedShowToLiveStorefront(
       issues: 'issues' in published ? published.issues : [published.message],
     }
   }
+
+  fireAndForgetTenantWebhookEvent({ db, session, eventType: 'site.published', payload: { releaseId: published.releaseId, versionNumber: published.version } })
 
   await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
     await tx.query(
