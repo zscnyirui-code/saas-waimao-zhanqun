@@ -5,7 +5,6 @@ import { readPublicPreferredHostname } from '../../../packages/db-repositories/s
 import { handleApiRequest } from './api.ts'
 import { handleFormSelfTest } from './form-selftest.ts'
 import { buildSafeResponseHeaders, DEFAULT_MAX_JSON_BODY_BYTES, errorResponse, extractRequestHostname, jsonResponse, normalizeHostname } from './http.ts'
-import { FORM_START_PATH, handleInquiryFormBeacon, recordInquiryFormEvent } from './inquiry-form-events.ts'
 import type { StorefrontWorkerApp, StorefrontWorkerConfig } from './types.ts'
 import { handlePaymentWebhookRequest } from './webhook.ts'
 import { handleWhatsappClick, WHATSAPP_CLICK_PATH, WHATSAPP_SCRIPT_PATH, withWhatsappClickScript } from './whatsapp-click.ts'
@@ -76,10 +75,6 @@ export function createStorefrontWorker(config: StorefrontWorkerConfig): Storefro
           })
         }
 
-        // G1-01：询价表单开始填写的记录
-        if (url.pathname === FORM_START_PATH) {
-          return await handleInquiryFormBeacon(request, hostname, config.runtime, config.pgEdge)
-        }
         // D1-11：WhatsApp 点击记录与它的页面脚本
         if (url.pathname === WHATSAPP_SCRIPT_PATH || url.pathname === WHATSAPP_CLICK_PATH) {
           return await handleWhatsappClick(request, hostname, config.runtime, config.pgEdge)
@@ -92,7 +87,7 @@ export function createStorefrontWorker(config: StorefrontWorkerConfig): Storefro
 
         // D1/D5/G1/E1/I2：买家端同域 /_api/* REST 接口
         if (url.pathname === '/_api' || url.pathname.startsWith('/_api/')) {
-          const response = await handleApiRequest({
+          return await handleApiRequest({
             request,
             url,
             hostname,
@@ -102,12 +97,6 @@ export function createStorefrontWorker(config: StorefrontWorkerConfig): Storefro
             pgEdge: config.pgEdge,
             firstPartyPageviewBeacon: config.firstPartyPageviewBeacon,
           })
-          if (url.pathname === '/_api/inquiry' && request.method === 'POST' && response.status < 400 && config.pgEdge) {
-            const referer = URL.parse(request.headers.get('referer') ?? '')?.pathname ?? '/'
-            // a lost statistic must never fail the inquiry itself
-            await recordInquiryFormEvent('FORM_SUBMIT', referer, request, hostname, config.runtime, config.pgEdge).catch(() => {})
-          }
-          return response
         }
 
         // C7：静态站点边缘托管（仅允许 GET / HEAD）

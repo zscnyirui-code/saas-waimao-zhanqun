@@ -1,6 +1,6 @@
-// G1-01 / G1-03 / G1-05：线上买家站记下访客国家、开始填询价表单与提交；每日汇总写出访客与询盘两条序列，首页才能算转化率。
+// G1-01 / G1-03 / G1-05：线上买家站记下访客国家；漏斗按已记录的表单事件算流失；每日汇总写出访客与询盘两条序列，首页才能算转化率。
 import { readFileSync } from 'node:fs'
-import { get, request as httpRequest } from 'node:http'
+import { get } from 'node:http'
 import path from 'node:path'
 import { createTestDb, type TestDb } from '@platform/db/testing'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -25,20 +25,12 @@ let fx: TestDb
 let server: { port: number; close(): Promise<void> }
 let host = ''
 
-const call = (method: string, url: string, headers: Record<string, string> = {}, body = '') =>
-  new Promise<{ status: number; text: string }>((resolve, reject) => {
-    const req = (method === 'GET' ? get : httpRequest)(
-      { host: '127.0.0.1', port: server.port, path: url, method, headers: { host, 'user-agent': AGENT, ...headers } },
-      (res) => {
-        let text = ''
-        res.on('data', (chunk) => {
-          text += chunk
-        })
-        res.on('end', () => resolve({ status: res.statusCode ?? 0, text }))
-      },
-    )
-    req.on('error', reject)
-    if (method !== 'GET') req.end(body)
+const call = (url: string, headers: Record<string, string> = {}) =>
+  new Promise<{ status: number }>((resolve, reject) => {
+    get({ host: '127.0.0.1', port: server.port, path: url, headers: { host, 'user-agent': AGENT, ...headers } }, (res) => {
+      res.resume()
+      res.on('end', () => resolve({ status: res.statusCode ?? 0 }))
+    }).on('error', reject)
   })
 const platform = <T>(sql: string, params: unknown[] = []) =>
   fx.admin.transaction(async (tx) => {
@@ -85,33 +77,24 @@ afterAll(async () => {
   vi.unstubAllEnvs()
 })
 
-describe('buyer form, country and conversion figures', () => {
-  it('records the country and a started form under the page view hash, and counts it as a drop-off until it is sent', async () => {
-    const page = await call('GET', '/contact/', { 'cf-ipcountry': 'DE' })
+describe('country, form drop-off and conversion figures', () => {
+  it('records the country with the page view, and shows drop-offs only from stored form events', async () => {
+    const page = await call('/contact/', { 'cf-ipcountry': 'DE' })
     expect(page.status).toBe(200)
     await vi.waitFor(async () => expect((await events()).length).toBe(1), { timeout: 10_000 })
-    expect((await call('POST', '/_api/form-start', { 'cf-ipcountry': 'DE', 'x-visitor-seed': 'forged' }, '/contact/')).status).toBe(204)
-    expect((await call('POST', '/_api/form-start', { origin: 'https://elsewhere.example' }, '/contact/')).status).toBe(403)
-
     const stored = await events()
-    expect(stored.map((e) => [e.type, e.country])).toEqual([
-      ['PAGE_VIEW', 'DE'],
-      ['FORM_START', 'DE'],
-    ])
-    expect(stored[1]?.hash).toBe(stored[0]?.hash)
-    expect((await loadFunnelStoredCounts(session(1)))?.windows['7d']).toMatchObject({ formDropOffs: 1 })
+    expect(stored.map((e) => [e.type, e.country])).toEqual([['PAGE_VIEW', 'DE']])
     expect((await loadMobileSlices(session(1)))?.country).toEqual([{ code: 'DE', views: 1 }])
-    expect((await loadFunnelStoredCounts(session(2)))?.windows['7d']).toMatchObject({ formDropOffs: 0 })
     expect((await loadMobileSlices(session(2)))?.country).toEqual([])
+    // no form event has ever been recorded: unknown, not a measured zero
+    expect((await loadFunnelStoredCounts(session(1)))?.windows['7d']?.formDropOffs).toBeUndefined()
 
-    const sent = await call(
-      'POST',
-      '/_api/inquiry',
-      { 'content-type': 'application/x-www-form-urlencoded' },
-      'name=B&email=b%40example.test&message=price+please&consent=on&cf-turnstile-response=test-turnstile-pass',
-    )
-    expect(sent.status, sent.text).toBeLessThan(400)
-    expect((await events()).map((e) => e.type)).toEqual(['PAGE_VIEW', 'FORM_START', 'FORM_SUBMIT'])
+    const record = (type: string) =>
+      platform("INSERT INTO analytics_event(tenant_id,event_type,visitor_hash,page_path) VALUES ($1,$2,$3,'/contact/')", [id('1', 1), type, stored[0]?.hash])
+    await record('FORM_START')
+    expect((await loadFunnelStoredCounts(session(1)))?.windows['7d']).toMatchObject({ formDropOffs: 1 })
+    expect((await loadFunnelStoredCounts(session(2)))?.windows['7d']?.formDropOffs).toBeUndefined()
+    await record('FORM_SUBMIT')
     expect((await loadFunnelStoredCounts(session(1)))?.windows['7d']).toMatchObject({ formDropOffs: 0 })
   })
 

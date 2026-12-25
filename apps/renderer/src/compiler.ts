@@ -29,7 +29,6 @@ import {
 } from '@platform/sitespec'
 import { type BreadcrumbScope, type BreadcrumbScopes, canAnnotateBreadcrumb, publishedBreadcrumbScopes } from './breadcrumb.ts'
 import { type BuyerChatWidgetAssets, getBuyerChatWidgetAssets, getBuyerChatWidgetCopy, renderBuyerChatWidgetHtml } from './buyer-chat-widget.ts'
-import { FORM_START_BEACON_LINES } from './buyer-form-start.ts'
 import { getBuyerInquiryFlowAssets, renderBuyerInquiryFlowMainHtml } from './buyer-inquiry-flow.ts'
 import { appendBuyerTemplatePages, type BuyerPagesCompileInput } from './buyer-site-pages.ts'
 import { ALL_BLOCKS } from './extended-blocks.ts'
@@ -1648,7 +1647,6 @@ function buildInteractiveJs(flags: InteractiveNeeds): string {
       '    s.defer = true;',
       '    if (document.head) document.head.appendChild(s);',
       '  }',
-      ...FORM_START_BEACON_LINES,
       '  document.querySelectorAll("form[data-inquiry-form]").forEach(function (form) {',
       '    var tsBox = form.querySelector("[data-turnstile-container][data-sitekey]");',
       '    if (tsBox) {',
@@ -1725,7 +1723,6 @@ function buildInteractiveJs(flags: InteractiveNeeds): string {
       '      else if (typeof statusEl.removeAttribute === "function") statusEl.removeAttribute("data-inquiry-id");',
       '    }',
       '  }',
-      ...FORM_START_BEACON_LINES,
       '  document.querySelectorAll("form[data-inquiry-form]").forEach(function (form) {',
       '    form.addEventListener("submit", function (ev) {',
       '      ev.preventDefault();',
