@@ -226,6 +226,7 @@ interface CliCompileBundleJson {
   readonly confirmedFacts?: ReadonlyArray<FactRecord>
   readonly assets?: ReadonlyArray<RenderAssetMeta>
   readonly redirectMap?: Readonly<Record<string, string>>
+  readonly turnstileSiteKey?: string
 }
 
 function parseCliFlag(args: readonly string[], flag: string): string | undefined {
@@ -243,6 +244,8 @@ export async function renderCompileBundleFileToStaticRoot(params: {
   const hostname = normalizeReleaseHostname(params.hostnameOverride ?? raw.hostname)
   const confirmedFacts = new Map<string, FactRecord>((raw.confirmedFacts ?? []).map((f) => [f.id, f]))
   const assets = new Map<string, RenderAssetMeta>((raw.assets ?? []).map((a) => [a.id, a]))
+  const turnstileSiteKey =
+    raw.turnstileSiteKey?.trim() || process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() || process.env.TURNSTILE_SITE_KEY?.trim() || undefined
   const compileInput: CompileInput = {
     tenantId: raw.tenantId,
     releaseId: raw.releaseId,
@@ -254,6 +257,7 @@ export async function renderCompileBundleFileToStaticRoot(params: {
     theme: raw.theme,
     confirmedFacts,
     assets,
+    ...(turnstileSiteKey ? { turnstileSiteKey } : {}),
   }
   return writeCompiledReleaseToStaticRoot({
     staticRootDir: params.staticRootDir,

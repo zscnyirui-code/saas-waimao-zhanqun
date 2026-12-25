@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "carbon",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "STOREFRONT-TURNSTILE-INQUIRY-PERSIST-PG",
+      "title": "Storefront three-step inquiry flow mounts Turnstile and edge server persists resolved site_id",
+      "kind": "fix",
+      "priority": "P0",
+      "module": "D1",
+      "deps": [],
+      "accept": "Published /inquiry pages render and lazy-load Cloudflare Turnstile when turnstileSiteKey is configured, refresh tokens on retry without rotating idempotencyKey, and startStorefrontServer resolves site_id and canonical hostname from PostgreSQL edge_route/site_release while rejecting frozen or cross-tenant routes"
+    },
+    {
+      "op": "task_note",
+      "id": "STOREFRONT-TURNSTILE-INQUIRY-PERSIST-PG",
+      "text": "No migration. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "STOREFRONT-TURNSTILE-INQUIRY-PERSIST-PG",
+      "title": "Storefront three-step inquiry flow mounts Turnstile and edge server persists resolved site_id",
+      "summary": "Mount Cloudflare Turnstile on compiled /inquiry pages, rebuild on turnstileSiteKey updates, and resolve site_id from PostgreSQL edge_route and LIVE site_release in startStorefrontServer"
+    }
+  ]
+}
