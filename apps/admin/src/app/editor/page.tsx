@@ -55,7 +55,7 @@ async function loadPageDraftById(
       draft_version: number
       draft_data: PageDoc
       site_settings?: unknown
-      site_default_locale?: string
+      site_default_locale?: EditorLocale
     }>(
       `SELECT id, site_id, route, draft_version, draft_data,
               (SELECT s.settings FROM site s WHERE s.id = page.site_id AND s.tenant_id = page.tenant_id) AS site_settings,
