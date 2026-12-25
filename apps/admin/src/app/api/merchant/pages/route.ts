@@ -2,6 +2,7 @@ import { normalizeStoredPage } from '@platform/sitespec'
 import { NextResponse } from 'next/server'
 import { readLivePageRootMeta } from '@/app/api/seo/_lib/live-page-meta'
 import { getDb } from '@/server/db'
+import { readLiveSite } from '@/server/live-site-pages'
 import { currentSession } from '@/server/session'
 
 export const dynamic = 'force-dynamic'
@@ -36,8 +37,10 @@ export async function GET(): Promise<Response> {
     const actorRole = normalizePagesActorRole(callerRoleRaw)
     const canEditPages = PAGE_EDIT_ROLES.has(callerRoleRaw.toUpperCase()) && memberRes.rows[0]?.can_edit === true
 
-    const siteRes = await tx.query<{ id: string; default_locale: string }>(
-      'SELECT id::text AS id, default_locale FROM site WHERE tenant_id = $1::uuid ORDER BY created_at ASC LIMIT 1',
+    const siteRes = await tx.query<{ id: string; default_locale: string; theme_id: string | null; primary_host: string | null }>(
+      `SELECT id::text AS id, default_locale, settings -> 'theme' ->> 'id' AS theme_id,
+              (SELECT d.hostname FROM site_domain d WHERE d.tenant_id = site.tenant_id AND d.status = 'ACTIVE' AND d.is_primary LIMIT 1) AS primary_host
+         FROM site WHERE tenant_id = $1::uuid ORDER BY created_at ASC LIMIT 1`,
       [session.tenantId],
     )
     const site = siteRes.rows[0]
@@ -61,10 +64,26 @@ export async function GET(): Promise<Response> {
         WHERE p.tenant_id=$1::uuid AND p.site_id=$2::uuid ORDER BY p.updated_at DESC,p.id LIMIT 50`,
       [session.tenantId, site.id, site.default_locale],
     )
+    const live = await readLiveSite(tx, session.tenantId)
+    const statusOf = (p: { id: string; updated_at: Date | string }) => {
+      if (!live?.pages.some((l) => l.pageId === p.id)) return 'DRAFT'
+      return new Date(p.updated_at) > live.publishedAt ? 'HAS_UNPUBLISHED_CHANGES' : 'PUBLISHED'
+    }
+    const statuses = new Map(pagesRes.rows.map((p) => [p.id, statusOf(p)]))
     return {
       actorRole,
       canEditPages,
       siteId: site.id,
+      site: {
+        id: site.id,
+        themeId: site.theme_id,
+        liveVersion: live?.version ?? 'unpublished',
+        pendingDraftCount: [...statuses.values()].filter((v) => v !== 'PUBLISHED').length,
+        primaryDomainStatus: site.primary_host ? 'active' : 'unbound',
+        primaryDomainHost: site.primary_host,
+        latestQaStatus: live?.qaStatus ?? 'none',
+      },
+      livePages: live?.pages.map(({ url, path }) => ({ url, path })) ?? [],
       pages: pagesRes.rows.map((p) => {
         const meta = readLivePageRootMeta(normalizeStoredPage(p.page)?.root, p.image_key)
         return {
@@ -74,7 +93,7 @@ export async function GET(): Promise<Response> {
           route: p.route,
           pageType: p.page_type,
           locale: site.default_locale,
-          status: p.status,
+          status: statuses.get(p.id),
           draftVersion: p.draft_version,
           ...(meta ? { title: meta.title, meta } : {}),
           updatedAtIso: p.updated_at instanceof Date ? p.updated_at.toISOString() : String(p.updated_at),

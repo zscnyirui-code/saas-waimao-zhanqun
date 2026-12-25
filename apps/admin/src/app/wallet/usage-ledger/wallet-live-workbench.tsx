@@ -549,7 +549,7 @@ export function WalletLiveWorkbench(props: WalletLiveWorkbenchProps) {
                 {copy.states.refreshButton}
               </Button>
             ) : null}
-            {effectiveCanWrite ? (
+            {effectiveCanWrite && wallet.walletOpened !== false ? (
               <Button type="button" data-action="open-invoice-dialog" onClick={handleOpenInvoiceDialog} className="min-h-11">
                 {copy.overview.applyInvoiceButton}
               </Button>
@@ -557,11 +557,22 @@ export function WalletLiveWorkbench(props: WalletLiveWorkbenchProps) {
           </div>
         </div>
 
+        {wallet.walletOpened === false ? (
+          <p role="status" className="type-body text-ink-muted">
+            {copy.overview.noWalletHint}{' '}
+            <Link href="/wallet/transfer" className="inline-flex min-h-11 items-center underline">
+              {copy.nav.openTransfer}
+            </Link>
+          </p>
+        ) : null}
+
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <article data-kpi="availableBalance" className="min-w-0 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
             <p className="type-caption text-ink-muted">{copy.overview.availableBalanceLabel}</p>
             <p className="mt-2 type-metric text-ink [overflow-wrap:anywhere]">
-              {formatWalletLedgerAmount(wallet.availableBalanceMicros, wallet.availableBalanceMinor, locale, wallet.currency)}
+              {wallet.walletOpened === false
+                ? '—'
+                : formatWalletLedgerAmount(wallet.availableBalanceMicros, wallet.availableBalanceMinor, locale, wallet.currency)}
             </p>
             <p className="mt-2 type-caption text-ink-subtle [overflow-wrap:anywhere]">{copy.overview.availableBalanceHint}</p>
           </article>
@@ -569,7 +580,7 @@ export function WalletLiveWorkbench(props: WalletLiveWorkbenchProps) {
           <article data-kpi="monthlyUsage" className="min-w-0 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
             <p className="type-caption text-ink-muted">{copy.overview.monthlyUsageLabel}</p>
             <p className="mt-2 type-metric text-ink [overflow-wrap:anywhere]">
-              {formatWalletLedgerAmount(wallet.monthlyUsageMicros, wallet.monthlyUsageMinor, locale, wallet.currency)}
+              {wallet.walletOpened === false ? '—' : formatWalletLedgerAmount(wallet.monthlyUsageMicros, wallet.monthlyUsageMinor, locale, wallet.currency)}
             </p>
             <p className="mt-2 type-caption text-ink-subtle [overflow-wrap:anywhere]">{copy.overview.monthlyUsageHint}</p>
           </article>
@@ -577,7 +588,9 @@ export function WalletLiveWorkbench(props: WalletLiveWorkbenchProps) {
           <article data-kpi="monthlyBudgetCap" className="min-w-0 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
             <p className="type-caption text-ink-muted">{copy.overview.monthlyBudgetCapLabel}</p>
             <p className="mt-2 type-metric text-ink [overflow-wrap:anywhere]">
-              {formatWalletLedgerAmount(wallet.monthlyBudgetCapMicros, wallet.monthlyBudgetCapMinor, locale, wallet.currency)}
+              {wallet.walletOpened === false
+                ? '—'
+                : formatWalletLedgerAmount(wallet.monthlyBudgetCapMicros, wallet.monthlyBudgetCapMinor, locale, wallet.currency)}
             </p>
             <p className="mt-2 type-caption text-ink-subtle [overflow-wrap:anywhere]">
               {wallet.monthlyBudgetCapMinor !== null ? copy.overview.monthlyBudgetCapActiveHint : copy.overview.monthlyBudgetCapUnsetHint}

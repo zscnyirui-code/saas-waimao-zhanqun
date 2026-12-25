@@ -25,19 +25,19 @@
         "label": "商户支持工单",
         "targetHint": "首次响应 ≤ 1 个工作日",
         "policy": "支持乐观锁并发领取、商户答复、同事转交、等待商户补充与不可变结案闭环。",
-        "href": "/tenants"
+        "href": "#ops-overview-queues"
       },
       "chargeback_dispute": {
         "label": "拒付争议队列",
         "targetHint": "举证核对 ≤ 2 个工作日",
         "policy": "追踪跨境收款争议与签收凭证核验期限，逾期自动锁定提交入口。",
-        "href": "/metering"
+        "href": "/chargeback-cases"
       },
       "privacy_compliance": {
         "label": "隐私与合规请求队列",
         "targetHint": "法定时限 ≤ 3 个工作日初审",
         "policy": "分类跟进数据主体查阅、更正与删除请求，严格核验主体身份与租户边界。",
-        "href": "/compliance"
+        "href": "/dsar-workflow"
       }
     },
     "cols": {

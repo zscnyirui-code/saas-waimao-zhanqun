@@ -235,7 +235,7 @@ describe('a product save that is interrupted', () => {
   it.each([
     ['the connection comes back', false],
     ['the connection stays down', true],
-  ])('never leaves the product a draft without saying so when a response is lost and %s', async (_name, staysDown) => {
+  ])('never leaves the product a draft when a response is lost and %s', async (_name, staysDown) => {
     await openEdit()
     await type('copyTitleEn', 'Panel light II')
     await choose('DISCONTINUED')
@@ -253,9 +253,10 @@ describe('a product save that is interrupted', () => {
 
     expect(lost).toBe(true)
     const { status } = await panel()
-    if (status === 'DRAFT') expect(alertText()).toMatch(/\bdraft\b/i)
-    else if (savedText()) expect(status).toBe('DISCONTINUED')
-    else expect(status).toBe('ACTIVE')
+    // The save never passes through DRAFT, and success is claimed only for what was stored.
+    expect(status).not.toBe('DRAFT')
+    if (savedText()) expect(status).toBe('DISCONTINUED')
+    else expect(alertText()).not.toBe('')
   })
 
   it.each([

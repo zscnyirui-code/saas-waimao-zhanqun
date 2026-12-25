@@ -10,6 +10,750 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Use sonner for notices and cmdk for the command menu（UI-TOAST-AND-COMMAND-LIBRARIES）</h3>
+      <p>sonner and cmdk in the admin</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Ops staff can write, publish and withdraw help centre articles（OPS-HELP-ARTICLES-WRITE）</h3>
+      <p>Help centre articles can be managed from the Ops console</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Product views, visitors and first reply time come from stored records（G1-PRODUCT-VIEWS-AND-VISITORS-REAL）</h3>
+      <p>Product page views are recorded and named; visitor counts and reply time are real</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Payment received: notice, buyer receipt and links to the payment record（E3-PAYMENT-RECEIVED-NOTICE-AND-LINKS）</h3>
+      <p>Payment received notices and receipts</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Merchant bank account for bank transfer payments（E2-MERCHANT-PAYOUT-ACCOUNT）</h3>
+      <p>Receiving bank account for bank transfers</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：An inquiry becomes Won when the buyer accepts the quote or the money arrives（D2-INQUIRY-WON-ON-ACCEPT-OR-PAID）</h3>
+      <p>Inquiry moves to Won</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Replies use the sender name the buyer already saw（D1-REPLY-SENDER-NAME-CONSISTENT）</h3>
+      <p>One sender name per inquiry</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Custom domains: redirect to the preferred domain and clear DNS steps per provider（C8-DOMAIN-REDIRECT-AND-PROVIDER-STEPS）</h3>
+      <p>Preferred domain redirect and provider DNS steps</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Save copy on listed products and keep specs from batch import（ADM-PRODUCT-COPY-LISTED-BATCH-FACTS）</h3>
+      <p>Listed product copy and batch import specs</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Ops signs sessions with a key derived from the server secret（OPS-SESSION-KEY-DERIVED）</h3>
+      <p>Ops session signing key is derived per server</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · carbon：Ops login proxy uses public origin behind nginx, disables production fallback TOTP, and handles QA sessions cleanly（OPS-LOGIN-PROXY-TOTP-REAL）</h3>
+      <p>Redirect unauthenticated Ops requests via publicUrl(request), disable local-dev fallback TOTP when NODE_ENV=production, harden redirect path sanitization, and clamp QA session /login redirects</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Ops shows dispute amounts in the currency&#39;s own scale（OPS-DISPUTE-AMOUNT-CURRENCY-SCALE）</h3>
+      <p>Zero-decimal dispute amounts are no longer shown 100 times too small or labelled USD</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Archive dialog shows real linked quotes and inquiries, and draft replies stay hidden from read-only members（ADM-PRODUCT-ARCHIVE-IMPACT-REAL）</h3>
+      <p>Product archive impact is real; draft reply text is withheld from redacted roles</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Only the workspace owner can sign new agreements for the organization（ADM-LEGAL-HOLD-OWNER-SIGNS）</h3>
+      <p>Agreements are signed by the owner only</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Help and status pages describe only what the product does today（WWW-HELP-CLAIMS-TRUE）</h3>
+      <p>Public help, template and status text matches the product</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Every real publish sends the site.published webhook（G6-PUBLISH-WEBHOOK-EVERY-PATH）</h3>
+      <p>The site.published webhook fires from every publish path, not only the editor</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Payment reminders are really e-mailed and an edited request opens（E3-PAYMENT-REMINDER-REALLY-SENT）</h3>
+      <p>Payment reminder is e-mailed to the buyer; editing a request opens its revision</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Customer drawer export and erasure are recorded, and imports keep company, country and phone（ADM-CUSTOMER-DRAWER-AND-IMPORT-REAL）</h3>
+      <p>Drawer privacy actions use the real contact privacy request; contact import stores company, country and phone</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：An agency or editor cannot see the client&#39;s wallet anywhere（ADM-AGENCY-NO-WALLET）</h3>
+      <p>Wallet pages, wallet APIs and AI budget figures are closed to the editor role</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Saved inquiry replies come back after a reload and an empty reply is never sent（D2-SAVED-REPLY-SURVIVES-RELOAD）</h3>
+      <p>Inquiry studio loads saved drafts from the database, refuses empty replies, allows retry after failure, and labels manual blocks correctly</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：WhatsApp button clicks are recorded and shown in the inbox（D1-WHATSAPP-CLICK-RECORDED）</h3>
+      <p>Published pages with a WhatsApp link record the click without delaying WhatsApp, and the inbox lists the last 30 days</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Workspace switcher, sales visibility counts and sign-ins in the audit log（ADM-WORKSPACE-SWITCH-AND-SIGNINS）</h3>
+      <p>Header workspace switcher, own-inquiry counts for sales, member sign-ins shown in the workspace audit log</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Passkey settings say Checking while loading instead of not connected（ADM-PASSKEYS-LOADING-HONEST）</h3>
+      <p>The page no longer claims the passkey service is not connected while it is still loading</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Member removal and wallet refund requests check the two-factor code（ADM-MEMBER-REMOVAL-CODE-CHECKED）</h3>
+      <p>Two-factor code is really verified on member removal and refund requests; handoff record and export count read from the database</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Text typed in the editor side panel is saved and published（ADM-EDITOR-PANEL-EDITS-SAVED）</h3>
+      <p>The side panel now writes to the same draft as the canvas; before, its edits were lost although Save said ok</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Asset library folders are stored with uploads and survive a reload（ADM-ASSET-FOLDERS-STORED）</h3>
+      <p>Asset uploads carry the chosen folder; stored folders and use counts come back from the database</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：The public sample site shows its company name in the header（C1-SAMPLE-HEADER-COMPANY-NAME）</h3>
+      <p>The sample and demo header had no company name, so the brand link fell back to Home</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Translations show as out of date when the original text changes（ADM-SITE-TRANSLATION-OUT-OF-DATE）</h3>
+      <p>Saving a translation records the source version; a later source edit marks it out of date; the pages overview links to the real page list</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Rejecting a candidate fact is stored and evidence counts are real（ADM-FACT-INTAKE-REVIEW-STORED）</h3>
+      <p>Reject calls the real route, evidence counts come from the database, unknown impact is no longer shown as fact, and the table is readable on a phone</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Compliance registry form names the accepted data categories（OPS-COMPLIANCE-CATEGORY-NAMES）</h3>
+      <p>The form lists PUBLIC, INTERNAL, PERSONAL and RESTRICTED and accepts them in any letter case; before, a normal save failed with no reason</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：VND budgets, caps and auto top-up amounts are stored as typed（ADM-WALLET-VND-WHOLE-AMOUNTS）</h3>
+      <p>Wallet amount inputs respect that VND has no minor unit, so caps are no longer stored 100 times too high</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Product edits keep the product live and restores, imports and messages do what they say（ADM-PRODUCT-EDITS-PERSIST）</h3>
+      <p>Product drawer prefills and saves copy without unpublishing; import links to the working batch tab; restore persists; the price toggle says what it does</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Onboarding keeps the chosen style and languages and reads stored agreements（ADM-ONBOARDING-SAVED-CHOICES）</h3>
+      <p>Theme and languages are saved; the preflight reads stored agreements and links to the pages that clear each blocker</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Only roles that may edit pages can create or save the home draft; form designer reads the site language（ADM-EDITOR-ROLE-DESIGNER-LOCALE）</h3>
+      <p>Home create and save check page.edit in the database; the form designer reads fields in the site default language</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Ops ticket and tenant pages show short codes instead of full ids（OPS-SHORT-CODES-NO-UUID）</h3>
+      <p>Ops ticket titles and freeze records no longer show full internal ids</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Buyers can open the merchant&#39;s stored payment link, and quotes move their inquiry to Quoted（E3-BUYER-OPENS-STORED-PAYMENT-LINK）</h3>
+      <p>A buyer can open the payment link the merchant registered; the product no longer makes up a link address</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：A charge dispute and a transfer slip are still shown after reload（ADM-WALLET-DISPUTE-SLIP-PERSIST）</h3>
+      <p>Disputed charges and submitted transfer slips stay visible after the page is reloaded</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Replace three chance-failing locked tests with stronger versions (owner exception)（FIX-CHANCE-FAILING-LOCKED-TESTS）</h3>
+      <p>Three locked tests no longer depend on random ids or timers</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Let agents-policy accept the three owner-approved locked test replacements（POLICY-THREE-LOCKED-TESTS）</h3>
+      <p>The policy check accepts one exact, owner-approved replacement of three locked tests</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Public template pages show real site screenshots and pages drop promises the product does not keep（WWW-TEMPLATE-REAL-PREVIEWS）</h3>
+      <p>The public website shows real example screenshots and plain, accurate plan text.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Ops pages show no control that saves nothing and use one case code（OPS-SECTION-HONEST-CONTROLS）</h3>
+      <p>Ops pages dropped controls that saved nothing and now use one case code everywhere.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Webhook flow test waits for every delivery before checking them（G6-WEBHOOK-TEST-WAITS-FOR-ALL）</h3>
+      <p>A webhook test no longer depends on delivery order.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Billing page saves the tax profile and wallet pages use the wallet currency（ADM-WALLET-TAX-PROFILE-CURRENCY）</h3>
+      <p>The billing page loads and saves the tax profile, and budget pages show the wallet currency</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Social interaction inbox shows Chinese labels and keeps approved items approved（ADM-SOCIAL-INBOX-LABELS）</h3>
+      <p>The social inbox now shows Chinese labels and keeps approved replies approved after conversion.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Setup self-check with live DNS and a real form delivery test（ADM-SETUP-SELF-CHECK）</h3>
+      <p>The help page can now check domain records, form delivery, social and payment accounts on demand.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Search metadata page says when the role has no access（ADM-SEO-META-FORBIDDEN-STATE）</h3>
+      <p>The search metadata page no longer claims the site has no pages when the role is refused</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Outreach batches never repeat a recipient and keep the daily send limit（ADM-OUTREACH-BATCH-ONCE）</h3>
+      <p>Outreach batches no longer repeat a recipient and respect the daily send limit.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Automation authorizations heading stays readable on phones（ADM-GRANTS-PHONE-HEADING）</h3>
+      <p>The automation authorizations heading is readable on phones again.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Content hub English page shows no Chinese text or internal codes（ADM-CONTENT-HUB-ENGLISH）</h3>
+      <p>The English content hub no longer shows Chinese text or internal codes.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Search assets by name, type, tag and product, and save a product&#39;s main photo（ADM-ASSET-SEARCH）</h3>
+      <p>Merchants can search and tag their assets, and choosing a product main photo now saves.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Refuse reserved, brand and look-alike workspace names at sign-up（SIGNUP-NAME-RULES）</h3>
+      <p>Sign-up form and API apply the shared workspace-name rules</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Server script to enrol a staff authenticator for Ops sign-in（OPS-STAFF-AUTHENTICATOR-ENROL）</h3>
+      <p>Operator script enrols a staff authenticator</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Do not act on a merchant short code shared by two merchants（OPS-SHORTREF-SHARED-CODE）</h3>
+      <p>Ambiguous merchant short codes are refused</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Show where facts are used and remind before they expire（FACT-EXPIRY-USAGE-TRACKING）</h3>
+      <p>Fact usage list, expiry reminders with published pages, quote price source</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Mobile pages store the automation pause and show real identity and permissions（ADM-MOBILE-REAL-CONTROLS）</h3>
+      <p>Mobile stop switch, permission messages and member identity use stored data</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Team-notes test accounts for the new-inquiry alert（ADM-INQUIRY-NOTES-TEST-ALERTS）</h3>
+      <p>Repairs accept-core on main</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Content hub links to the brand, company story and glossary pages（ADM-CONTENT-HUB-LINKS）</h3>
+      <p>The content hub now links to the brand, company story and glossary pages, which had no way in before.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Inquiry inbox shows buyer website, country, language and quality level（ADM-INQUIRY-BUYER-INSIGHT）</h3>
+      <p>Buyer insight and inquiry quality from fixed rules, shown in inbox and detail</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · carbon：All /[section] core and extended modules load stored PostgreSQL records with QA tenant scoping and zero pending placeholders（OPS-SECTION-ALL-LIVE-PG-REAL）</h3>
+      <p>Wire platform_knowledge, kyb_case/sanction_screening/dispute, enforcement_action appeals, data_subject_request, closed-tenant offboarding, and announcement tables into /[section] with zero pending connection placeholders</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Remove the unused second enforcement write path (reverts PR 2075)（OPS-ENFORCEMENT-REMOVE-UNUSED-ROUTES）</h3>
+      <p>Reverted the application code of PR 2075</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · carbon：Compliance registry and notice authority routes load persisted PostgreSQL records, enforce QA isolation, and preserve idempotent writes（OPS-COMPLIANCE-NOTICE-REAL）</h3>
+      <p>Wire persisted compliance registry sections, retention policy selection, idempotent POST replay, and notice-authority QA isolation, server filters, requested scopes, and dual-reviewer audit attribution</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · carbon：Chargeback cases enforces RBAC, QA tenant isolation, short case refs, and zero raw UUIDs in SSR HTML（OPS-CHARGEBACK-RBAC-ISOLATION-REAL）</h3>
+      <p>Fix chargeback RBAC role mapping, qaTenantIds scoping, raw 36-char UUID leak in ChargebackLive SSR HTML and GET API, and CBK short-ref resolution on POST</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · carbon：Storefront three-step inquiry flow mounts Turnstile and edge server persists resolved site_id（STOREFRONT-TURNSTILE-INQUIRY-PERSIST-PG）</h3>
+      <p>Mount Cloudflare Turnstile on compiled /inquiry pages, rebuild on turnstileSiteKey updates, and resolve site_id from PostgreSQL edge_route and LIVE site_release in startStorefrontServer</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · carbon：Ops referrals and wallet-metering PostgreSQL RBAC, merchant filter, referrer payout FX versions, and live top-up sync（OPS-WALLET-REFERRALS-REAL）</h3>
+      <p>Verify PostgreSQL staff roles and QA isolation on /referrals with merchant filter, per-referrer pending/wallet totals, and payout FX rate versions; fix /wallet-metering staffRole propagation, URL filter hydration, locale-aware bank top-up merchant names, and live balance reload</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · carbon：Ops DSAR workflow persists storefront buyer forwarding and closure, redacts raw UUIDs, and removes sample fallback（OPS-DSAR-WORKFLOW-PERSIST-NO-SAMPLE）</h3>
+      <p>Eliminated sample fallback on unconfigured /dsar-workflow, mapped QA tenant-scoped sessions to forbidden state, redacted raw UUIDs in live DSAR SSR/DOM via CSR short refs, and persisted storefront BUYER_SITE data_subject_request forwarding, audit steps, and closure in PostgreSQL</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Record refunds of bank transfers and keep settlement exports after a reload（ADM-BANK-TRANSFER-REFUND-RECORD）</h3>
+      <p>Bank transfer refunds recorded in bank_return (migration 1213); stored settlement exports</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Store team notes, mentions and tags on an inquiry（ADM-INQUIRY-TEAM-NOTES）</h3>
+      <p>Notes, mentions and tags persist, notify the colleague and stay inside the workspace</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Published header and footer use saved navigation, company name and public contacts only（SITE-HEADER-FOOTER-REAL）</h3>
+      <p>Live header and footer come from stored settings, no invented e-mail</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Track visits and inquiries per social post and label missing platform metrics（ADM-SOCIAL-POST-RESULTS）</h3>
+      <p>Tracked links per post with stored visit and inquiry counts, tenant isolated</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Quote editor shows the inquiry&#39;s buyer and keeps the sent version（ADM-QUOTE-EDITOR-BUYER）</h3>
+      <p>Buyer comes from the stored inquiry; the page no longer changes the version itself</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Notify the team when a new inquiry arrives（ADM-NEW-INQUIRY-NOTIFICATION）</h3>
+      <p>A real inquiry creates an in-app notification and queued e-mail for active members, tenant isolated</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Audit log filters, pages and exports all stored entries（ADM-AUDIT-LOG-ALL-ENTRIES）</h3>
+      <p>Filtering and paging in SQL shared by list and export</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · carbon：DSAR cases snapshot aligns canWrite with DSAR_WRITE_ROLES and blocks QA-scoped cross-tenant reads（OPS-DSAR-RBAC-ISOLATION-REAL）</h3>
+      <p>Align DSAR snapshot canWrite with DSAR_WRITE_ROLES and isolate QA sessions</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Publishing from the releases page needs a writable site and switches back on failure（ADM-RELEASE-PUBLISH-SAFE-SWITCH）</h3>
+      <p>Safe release switch (#122, #123)</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Track accepted quotes as orders with unpaid balance check before shipping（ADM-ORDER-TRACKING）</h3>
+      <p>Order tracking (E3-10)</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Customer timeline shows replies, payments and notes, with groups and tags（ADM-CUSTOMER-TIMELINE-GROUPS）</h3>
+      <p>Customer timeline and groups (D4-03, D4-05)</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Not satisfied button with a reason on every AI proposal（ADM-AI-RESULT-FEEDBACK）</h3>
+      <p>AI result feedback (A7-07)</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · carbon：Staff audit maps stored governance actions, paginates full CSV exports, and redacts QA tenant filters（OPS-STAFF-AUDIT-ACTIONS-EXPORT-REAL）</h3>
+      <p>Map real PostgreSQL audit_log action names to canonical staff-audit types, remove 100-row CSV export truncation and resolve TNT-XXXXXX tenant scope on DATA_EXPORT, and enforce short-ref redaction for QA sessions on /staff-audit</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · carbon：Wallet metering snapshot returns stored monthly third-party fee recovery, QA tenant isolation, and filters（OPS-WALLET-METERING-FEES-FILTER-REAL）</h3>
+      <p>Replaced hardcoded empty monthlyFeeLedger on GET /api/ops/wallet-metering with PostgreSQL THIRD_PARTY usage_charge aggregation and added qaTenantIds isolation plus periodMonth/keyword filtering</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · carbon：Ops tenant detail page resolves short codes, enforces QA tenant scope, and redacts raw UUIDs in HTML（OPS-TENANT-DETAIL-REDACT-SHORTREF-REAL）</h3>
+      <p>Redact raw UUIDs in /tenants/[tenantId], resolve TNT- short codes, and enforce qaTenantIds scope</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · carbon：Operations home queues paginate beyond the 20-row cap across SSR, API, and workbench tables（OPS-QUEUES-PAGINATION-REAL）</h3>
+      <p>Add GET /api/ops/queues PostgreSQL pagination (page/pageSize and cursor) plus SSR and interactive pagination controls on OPS:/ OverviewWorkbench and FiveQueuesPanel</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · carbon：Enforcement snapshot aligns with parser schema and persists triage, action, review, and closure endpoints（OPS-ENFORCEMENT-SNAPSHOT-ENDPOINTS-REAL）</h3>
+      <p>Fixed GET /api/ops/enforcement parser schema mismatch and hardcoded empty pendingReviews, and implemented real PostgreSQL triage, actions, dual-review approve/revoke, and dual-linked closure endpoints</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Unpaid payment requests are no longer shown as settled or refundable（FIX-RECONCILIATION-UNPAID-SHOWN-SETTLED）</h3>
+      <p>Reconciliation shows unpaid requests honestly (#85)</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Weekly report gives up to three suggestions with the data behind them（ADM-WEEKLY-SUGGESTIONS）</h3>
+      <p>Weekly suggestions (G4-03)</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Marketing overview and post drafts work on stored data（ADM-MARKETING-POST-DRAFTS）</h3>
+      <p>Marketing overview and post drafts (#51, #53)</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Follow-up reminders for unanswered replies and a daily send limit（ADM-INQUIRY-FOLLOW-UPS）</h3>
+      <p>Follow-up reminders and daily send limit (D3-09, part of D3-10)</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · carbon：Automation control snapshot and resume endpoints enforce stored slot counts, eligibility blocks, and uncapped resume queue（OPS-AUTOMATION-QUEUE-SLOTS-REAL）</h3>
+      <p>Real social_post slot counts, uncapped delayed-resume queue query, and enforcement_action / autopilot_grant / social_account pre-resume eligibility guards on /automation-control</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Run each locked test once per commit and fail the final CI gate when a needed job did not succeed（FIX-CI-LOCKED-ONCE）</h3>
+      <p>Shorter accept-core without losing coverage</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Existing members are sent to sign in, and the site page shows real status（ADM-SIGNUP-MEMBER-SITE-HOME）</h3>
+      <p>Second sign-up refused with a sign-in link; real site status on /site</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Reply templates, buyer confirmation email, one webhook per stored inquiry（ADM-REPLY-TEMPLATES-RECEIPT）</h3>
+      <p>Reply templates and buyer confirmation email (D3-07, D1-08, D1-06)</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Rolling back a release changes the public site, and console publishing keeps redirects（ADM-RELEASE-ROLLBACK-REAL）</h3>
+      <p>Rollback writes the storefront; console publish writes the manifest</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Never charge from an invented price list; staff record exchange rates（ADM-NO-INVENTED-PRICE-LIST）</h3>
+      <p>No invented prices, dated exchange rates (A5-03, A5-04, A5-21)</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · carbon：KYB review routes resolve short case keys and apply queueStatus and keyword filters（OPS-KYB-SHORTKEY-FILTER-REAL）</h3>
+      <p>Resolve kyb-xxxxxx / KYB-XXXXXX short identifiers and support queueStatus/keyword filtering in KYB endpoints</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Offer only planned milestones and ask for the first wallet currency（FIX-TRACK5-MILESTONE-WALLET-CURRENCY）</h3>
+      <p>Milestone picker and first wallet currency (#72, #138, #139)</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Run the daily analytics rollup and the Monday report on a schedule（FIX-SCHEDULED-REPORT-TIMERS）</h3>
+      <p>Scheduled analytics rollup and weekly report (#124, G4-04)</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · carbon：Storefront invoice verification endpoint verifies quotes from PostgreSQL edge DB with tenant isolation（STOREFRONT-INVOICE-VERIFY-PG）</h3>
+      <p>Wire GET /_api/invoice-verify/&lt;token&gt; to pgEdge PostgreSQL quote verification and enforce tenant match</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · carbon：Tenant offboard snapshot and purge endpoints use stored PostgreSQL records（OPS-TENANT-OFFBOARD-PURGE-REAL）</h3>
+      <p>Real tenant offboard snapshot, purge, and retry endpoints backed by deletion_record, retention_policy, official_request, dispute, and audit_log</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · carbon：Tenant directory and 360 inspection resolve short codes and return stored model eligibility（OPS-TENANT-DIRECTORY-360-REAL）</h3>
+      <p>TNT- short-code resolution and stored modelEligibilityCard in Tenant 360</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · carbon：Operations sections display stored model routes, purpose costs, and signed-in extended headers without pending badges（OPS-SECTION-ZERO-PENDING-REAL）</h3>
+      <p>Real model-gateway routes/purpose figures and zero pending badges across live /[section] pages</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · carbon：Engineering status page displays signed-in staff identity and Malaysia UTC+8 timestamp（OPS-DEV-STATUS-AUTH-HEADER-REAL）</h3>
+      <p>Ops /dev-status signed-in OpsShell staffStatusLabel and Malaysia UTC+8 timestamp</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · carbon：Support ticket detail shows signed-in staff status and persists resolve and close transitions（OPS-TICKET-DETAIL-RESOLVE-REAL）</h3>
+      <p>Ops ticket resolve/close actions and signed-in OpsShell header status</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Response times against win rate, and to-dos in the weekly report（ADM-RESPONSE-TIME-WEEKLY-TODOS）</h3>
+      <p>Reply-time ranges and weekly to-dos from stored data</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Only members with the right can change articles, campaigns, search data and inbox rules（ADM-MARKETING-WRITE-ROLES）</h3>
+      <p>Role checks on marketing, search data and inbox writes</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Posting plan is stored and the accounts page shows only stored accounts（ADM-MARKETING-PLAN-ACCOUNTS-REAL）</h3>
+      <p>Stored posting plan and honest social accounts page</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Invited people join the inviting workspace; legal hold clears once accepted（ADM-INVITE-JOIN-LEGAL-CLEARED）</h3>
+      <p>Invite sign-in joins the inviting workspace in one transaction; legal hold page has an accepted state</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：The home summary counts quotes sent in the last 7 days（ADM-HOME-QUOTES-SENT-REAL）</h3>
+      <p>Quotes sent count on the home summary</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Website inquiries create the customer contact（ADM-WEB-INQUIRY-CONTACT）</h3>
+      <p>Trigger creates and links a contact for public website inquiries</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：A new workspace&#39;s home page carries its own name, not sample content（ADM-STARTER-HOME-OWN-NAME）</h3>
+      <p>Own starter home page at sign-up; Generate replaces an untouched starter page</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：SEO settings and redirects are stored and reach the public site（ADM-SEO-REDIRECTS-REAL）</h3>
+      <p>SEO page meta, redirects and maintenance use stored data; release carries the redirect map</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Publishing from the releases page updates the public site; the live page list is real（ADM-RELEASE-PUBLISH-WRITES-SITE）</h3>
+      <p>Releases publish writes public files before going live; live pages and style preview read stored data</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Operations staff can create and publish price lists（OPS-PRICE-LIST-PUBLISH）</h3>
+      <p>Price list drafts, prices and publishing in the operations console</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Campaign links no longer break referral codes at sign-up（ADM-SIGNUP-CAMPAIGN-REF）</h3>
+      <p>Sign-up picks the real referral code from ref or referral</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：The editor AI needs wallet credits and charges them（ADM-AI-CREDITS-REAL）</h3>
+      <p>Credit check and usage charge on the editor AI action</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Refund, invoice and transfer slip pages use stored wallet data（ADM-WALLET-REFUND-SLIP-REAL）</h3>
+      <p>Wallet refund, invoice and slip pages work on stored data</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Batch publish stores the products; the More page opens the help center（ADM-MORE-HELP-BATCH-PRODUCTS）</h3>
+      <p>Batch product publish route and More page link and hydration fix</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Blocked senders and domains go straight to Spam in that workspace（ADM-DIALOGS-SENDER-BLOCK-REAL）</h3>
+      <p>Sender and domain blocking works per workspace</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Brand page visibility choices are stored and followed on publish（ADM-BRAND-VISIBILITY-REAL）</h3>
+      <p>Stored brand visibility choices drive the published site</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：The join page checks codes before sign-up and keeps them（WWW-JOIN-CODE-CHECK）</h3>
+      <p>Join page verifies referral and invitation codes</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Operations home counts match their queues and staff can sign out（OPS-HOME-SIGNOUT-REAL）</h3>
+      <p>Ops home links and sign-out</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Mobile funnel and product list use stored data（ADM-MOBILE-FUNNEL-PRODUCTS-REAL）</h3>
+      <p>Mobile funnel counts and product list from stored data</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Mark negotiating saves to the inquiry（ADM-INQUIRY-NEGOTIATING-STORED）</h3>
+      <p>Negotiating stage is saved through the inquiry PATCH route</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Visitor counts count browsers, not pages（G1-VISITOR-COUNT-REAL）</h3>
+      <p>Visitor counts use a daily salted hash of address and browser.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Wallet billing shows the real ledger and budget pages stay honest（ADM-WALLET-BILLING-REAL）</h3>
+      <p>Real wallet billing ledger</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：The quote editor page lists and sends stored quotes（ADM-QUOTE-EDITOR-STORED-LIST）</h3>
+      <p>Quote editor page uses stored quotes</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Only member managers see invitations and sign-in times（ADM-MEMBER-PRIVATE-FIELDS）</h3>
+      <p>Member APIs hide invitations and sign-in times from other roles</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Rejecting an extraction on the comparison page is stored（ADM-FACT-REJECT-REAL）</h3>
+      <p>The comparison page stores rejections.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：The customers page lists saved contacts and adds new ones（ADM-CUSTOMER-LIST-REAL）</h3>
+      <p>Customers page lists and adds real contacts</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Operations commissions and system status show real data（OPS-COMMISSIONS-DEV-STATUS）</h3>
+      <p>Real agency share list with staff review, and measured system status</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Owners can edit and reject extracted facts and see their source（ADM-FACT-EDIT-REJECT-REAL）</h3>
+      <p>Both fact review screens edit and reject drafts and show the stored source.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Fix the notification settings page error and saved message（ADM-NOTIFY-PREFS-HONEST）</h3>
+      <p>Notification settings load cleanly and say which choice is not stored.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Save every onboarding step and estimate from published prices（ADM-ONBOARDING-PERSIST-REAL）</h3>
+      <p>The onboarding wizard stores each step; the estimate uses only published prices.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：The model settings page shows the workspace&#39;s real models and consent（ADM-MODEL-OVERVIEW-REAL）</h3>
+      <p>The model settings page reads the workspace&#39;s real choices and consent.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Show the platform address and check DNS records for custom domains（ADM-SITE-DOMAINS-DNS-REAL）</h3>
+      <p>The domain page shows the platform subdomain and does a real read-only DNS check.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Count stored page views on mobile analytics（ADM-MOBILE-PAGE-VIEWS-REAL）</h3>
+      <p>Mobile analytics counts stored visits instead of reading an unfilled summary.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Upload into asset folders and keep the folder（ADM-ASSET-FOLDER-UPLOAD-REAL）</h3>
+      <p>The folder page stores uploads and folder moves; phones get an upload button.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Referral links use the public site; the health page claims no drafts（ADM-REFERRAL-LINK-DIAGNOSTICS-REAL）</h3>
+      <p>Referral link default and diagnostics wording</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Invitation mails keep the provider&#39;s message id（ADM-INVITE-MAIL-PROVIDER-ID）</h3>
+      <p>Invitation mail results are stored with the provider id</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Saved routing rules assign new website inquiries（ADM-INQUIRY-RULES-APPLY-REAL）</h3>
+      <p>Routing rules assign website inquiries on arrival</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：The help page links to its three guides（WWW-HELP-GUIDE-LINKS-REAL）</h3>
+      <p>Help cards link to their full guides</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：The quote list shows buyers and true status, with duplicate and withdraw（ADM-QUOTE-LIST-REAL）</h3>
+      <p>Quote list reads buyers and status and gains row actions</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Mark as spam and export work on the mobile inquiry page（ADM-MOBILE-INQUIRY-SPAM-REAL）</h3>
+      <p>Mobile inquiry spam and export actions are connected</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Inbox status changes are saved and lead to the secure export（ADM-INQUIRY-INBOX-STATUS-SAVE）</h3>
+      <p>Inbox status changes persist and export is linked</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：The authorization workbench shows no invented recommendation（ADM-GRANTS-NO-INVENTED-ADVICE）</h3>
+      <p>The invented autonomy recommendation is hidden</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Confirming the first top-up currency is stored（ADM-FIRST-FUND-CURRENCY-LOCK-REAL）</h3>
+      <p>The currency lock on the first top-up page is stored on the server</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：The AI consent page is readable on a phone（ADM-AI-CONSENT-MOBILE-REAL）</h3>
+      <p>Consent page header wraps on a phone</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Unknown legal pages answer 404（WWW-LEGAL-NOT-FOUND-REAL）</h3>
+      <p>Unknown legal page addresses now return a proper not-found response.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：The public storefront home is a labelled sample with a sign-up link（STOREFRONT-SAMPLE-HOME）</h3>
+      <p>The public storefront is now a labelled sample that links to sign-up.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Ops tenant page and staff audit export use only stored actions（OPS-TENANT-DETAIL-STORED-REAL）</h3>
+      <p>Remove browser-only controls from the ops tenant page and wire the staff audit export</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Operations sections show stored figures or say none is recorded（OPS-SECTION-REAL-FIGURES）</h3>
+      <p>Operations sections show stored figures only</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：A second staff member can confirm a company verification decision（OPS-KYB-SECOND-REVIEW-REAL）</h3>
+      <p>Company verification decisions can now be confirmed by a second reviewer.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Agency grants are visible only to the owner and admins（I8-AGENCY-GRANT-VISIBILITY-REAL）</h3>
+      <p>Agency grants need member management rights to read</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Crawler and script visits are not counted as page views（G1-CRAWLER-VISITS-REAL）</h3>
+      <p>Storefront page views exclude crawlers and scripts</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Reply suggestions use real product facts and converted leads keep company, contact and owner（F5-DRAFT-AND-LEAD-REAL）</h3>
+      <p>Reply suggestions answer in the buyer&#39;s language with confirmed facts; converted leads keep company, contact and assignee</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Merchants can add, edit and delete product variants（ADM-VARIANT-WRITE-REAL）</h3>
+      <p>Product variants can be added, edited and deleted</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Support access requests need the workspace owner&#39;s consent（ADM-SUPPORT-ACCESS-CONSENT-REAL）</h3>
+      <p>Support access requests need the owner&#39;s consent and expire</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Merchants set site colours, fonts and logo; the SEO home shows real pages（ADM-SITE-STYLE-SEO-REAL）</h3>
+      <p>Site colours, fonts and logo can be set and are published; SEO home shows real pages</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Owners can limit sales members to their own inquiries（ADM-SALES-VISIBILITY-SWITCH-REAL）</h3>
+      <p>Owners can limit sales members to their own inquiries</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Model preferences offer only models that can be called（ADM-ROUTING-PREFS-CALLABLE-REAL）</h3>
+      <p>Model preferences now offer only the models that are available.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：The payment request page shows the stored request（ADM-PAYMENT-REQUEST-DETAIL-REAL）</h3>
+      <p>The page of a payment request now shows the real request and never an invented link.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Quote approval says why a quote cannot be issued（ADM-MOBILE-QUOTE-REFUSAL-REAL）</h3>
+      <p>Mobile approval explains why a quote is refused</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：The mobile QA archive tells members without access so（ADM-MOBILE-QA-ARCHIVE-ACCESS）</h3>
+      <p>Mobile QA archive shows a permission notice</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Fact choices are stored and quotes offer the workspace&#39;s trade terms（ADM-FACT-CHOICE-TERMS-REAL）</h3>
+      <p>Fact conflict choices are stored; quotes use saved trade terms</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：The content overview shows real counts（ADM-CONTENT-HUB-COUNTS-REAL）</h3>
+      <p>Read the content overview counts from the workspace&#39;s own records</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Company minimum order and lead time are stored; report recipients are picked by name（ADM-COMPANY-TERMS-REAL）</h3>
+      <p>Company terms are stored as pending facts; weekly report recipients picked by name</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Analytics figures match stored records for the chosen period（ADM-ANALYTICS-FIGURES-REAL）</h3>
+      <p>Analytics pages count stored records for the chosen period</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Template pages lead to sign-up with the industry chosen（WWW-TEMPLATE-SIGNUP-PATH）</h3>
+      <p>Visitors can open each template and sign up with its industry already chosen.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Buyers see a receipt after sending the site&#39;s inquiry form（SITE-INQUIRY-RECEIPT-REAL）</h3>
+      <p>Buyers now see a confirmation with a receipt number after sending an inquiry.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Buyers can view and accept a quote, and the merchant sees it（SITE-BUYER-QUOTE-RESPOND-REAL）</h3>
+      <p>Opening a quote link marks it viewed; accepting stores the buyer&#39;s name and marks it accepted.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Ops staff can register incoming notices and official letters（OPS-NOTICE-INTAKE-REAL）</h3>
+      <p>Operations staff can now record incoming infringement notices and official letters.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：The compliance map shows stored records only（OPS-COMPLIANCE-MAP-REAL）</h3>
+      <p>The compliance map in the ops console now shows real records instead of sample cases.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Ops staff can confirm a merchant&#39;s bank-transfer top-up（OPS-BANK-TOPUP-CONFIRM-REAL）</h3>
+      <p>Operations staff can now confirm bank-transfer top-ups that merchants submitted.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Keyword-swapped copies stay drafts and campaign refusals are readable（MKT-ARTICLE-UNIQUENESS-CAMPAIGN-ROLE）</h3>
+      <p>Articles are compared with the merchant&#39;s own published ones, and the campaign refusal names who can create one.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：A deploy to the test server cannot take the merchant console&#39;s port（DEPLOY-STACK-NO-APPS）</h3>
+      <p>Deploying to the test server no longer starts a second merchant console that blocks the real one.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Install script for CI runners on the test server（CI-SELF-HOSTED-RUNNER-INSTALL）</h3>
+      <p>Install script and instructions for self-hosted CI runners on the test server.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Uploaded price lists and catalogues are read into facts to confirm（ADM-SOURCE-READ-REAL）</h3>
+      <p>Price lists and catalogues you upload are now read into draft facts for you to confirm.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Merchants can share a temporary preview of their site（ADM-SITE-PREVIEW-LINK-REAL）</h3>
+      <p>You can now share a temporary preview link to your site, and revoke it at any time.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Settings overview shows the workspace&#39;s stored values（ADM-SETTINGS-OVERVIEW-REAL）</h3>
+      <p>The settings page now shows the merchant&#39;s real company details, members, audit log and two-factor state.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Buyer quote links open even when the site is not published in the quote&#39;s language（ADM-QUOTE-LINK-LANGUAGE-REAL）</h3>
+      <p>Quote links you send to buyers no longer lead to a page-not-found error.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Inquiry alert choices on the onboarding check page are saved（ADM-PREFLIGHT-CHANNELS-REAL）</h3>
+      <p>Your inquiry alert choices on the onboarding check page are now saved.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：The merchant&#39;s model choice decides which AI model is used（ADM-MODEL-CHOICE-USED）</h3>
+      <p>The saved model choice now decides which AI model the editor uses.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Mobile analytics shows the workspace&#39;s stored numbers（ADM-MOBILE-ANALYTICS-REAL）</h3>
+      <p>The mobile analytics page now shows real numbers and says plainly what is not measured.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Marketing kill switch really pauses automation（ADM-MARKETING-KILL-SWITCH-REAL）</h3>
+      <p>The marketing kill switch now stores pause and resume and shows the real state.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Inquiry replies and resends are really sent（ADM-INQUIRY-MAIL-SEND-REAL）</h3>
+      <p>Inquiry replies and resends are now actually emailed, and the page shows whether each one was sent or failed.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：The help page names stored tickets correctly after a reload（ADM-HELP-TICKET-SUBJECT）</h3>
+      <p>Tickets filed on the help page now keep their subject after a reload.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：The inquiry form a merchant designs is the form buyers see（ADM-FORM-DESIGNER-PUBLISH-REAL）</h3>
+      <p>The inquiry form you design is now saved and used on your published site.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：The asset library lists, previews and keeps uploaded files（ADM-ASSET-LIBRARY-REAL）</h3>
+      <p>The asset library now shows your stored files with previews, and image descriptions are saved.</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Workflow changes no longer need the owner&#39;s personal approval（CI-WORKFLOW-APPROVAL-DROP）</h3>
       <p>Workflow changes no longer need the owner&#39;s personal approval; the required checks stay.</p>
     </article>

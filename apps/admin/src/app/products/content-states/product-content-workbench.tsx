@@ -88,6 +88,8 @@ export function ProductContentWorkbench({
   const reactId = useId()
   const draftNoteInputId = `draft-note-${reactId}`
   const copy = locale === 'en' ? enMessages : zhMessages
+  // 实时页的这个开关写的是 price_display：只决定买家站显不显示价格，商品是否公开由上架状态决定
+  const visibility = live ? { ...copy.visibility, ...copy.liveVisibility } : copy.visibility
 
   const workspaceContext = useMemo(
     () =>
@@ -105,7 +107,8 @@ export function ProductContentWorkbench({
     const source = initialSkus && initialSkus.length > 0 ? initialSkus : buildInitialContentStateSkus(referenceDateIso)
     return source.map((record) => sanitizeSkuRecordForDisplay(record))
   })
-  const [selectedSkuCode, setSelectedSkuCode] = useState<string>(() => skus[0]?.sku ?? '')
+  // 型号可能重复，按产品本身的标识选中与写回
+  const [selectedId, setSelectedId] = useState<string>(() => skus[0]?.apiTargetId ?? '')
   const [isReadOnly, setIsReadOnly] = useState<boolean>(() => Boolean(initialReadOnly || initialContext?.readOnly))
   const [saveState, setSaveState] = useState<SaveFeedbackState>('idle')
   const [visibilityBlockedReasons, setVisibilityBlockedReasons] = useState<readonly PublicSwitchBlockReason[]>([])
@@ -139,15 +142,15 @@ export function ProductContentWorkbench({
   }, [enableLiveFetch])
 
   const activeSku = useMemo(() => {
-    return skus.find((item) => item.sku === selectedSkuCode) ?? skus[0] ?? null
-  }, [skus, selectedSkuCode])
+    return skus.find((item) => item.apiTargetId === selectedId) ?? skus[0] ?? null
+  }, [skus, selectedId])
 
   const updateActiveSku = useCallback(
     (updater: (current: ProductContentSkuRecord) => ProductContentSkuRecord) => {
       if (isReadOnly || !activeSku) return
       setSkus((prev) =>
         prev.map((item) => {
-          if (item.sku !== activeSku.sku) return item
+          if (item.apiTargetId !== activeSku.apiTargetId) return item
           return sanitizeSkuRecordForDisplay(updater(item))
         }),
       )
@@ -155,8 +158,8 @@ export function ProductContentWorkbench({
     [activeSku, isReadOnly],
   )
 
-  const handleSelectSku = (skuCode: string) => {
-    setSelectedSkuCode(skuCode)
+  const handleSelectSku = (id: string) => {
+    setSelectedId(id)
     setVisibilityBlockedReasons([])
     if (saveState === 'saved') {
       setSaveState('idle')
@@ -200,7 +203,8 @@ export function ProductContentWorkbench({
       // 没有任何带有效期的事实时不算过期
       validUntil: live ? (activeSku.validUntil ?? '9999-12-31') : activeSku.validUntil,
       referenceDateIso,
-      lifecycleState: activeSku.lifecycleState,
+      // 实时页的草稿商品本来就不公开，价格显示方式可以先设好
+      lifecycleState: live ? undefined : activeSku.lifecycleState,
     })
 
     if (!gate.allowed) {
@@ -217,7 +221,13 @@ export function ProductContentWorkbench({
 
   const handleConfirmRestore = () => {
     if (isReadOnly || inFlightSaveRef.current || !activeSku) return
-    updateActiveSku((curr) => restoreDraftFromPublished(curr))
+    updateActiveSku((curr) => {
+      const restored = restoreDraftFromPublished(curr)
+      if (!live) return restored
+      // 实时页保存的是名称、型号与上架状态：把线上版本的这些值写回记录本身
+      const field = (key: string) => curr.publishedVersion.fields.find((f) => f.fieldKey === key)?.valueZh ?? ''
+      return { ...restored, nameZh: field('nameZh') || curr.nameZh, modelNo: field('modelNo'), lifecycleState: 'ACTIVE' }
+    })
     setVisibilityBlockedReasons([])
   }
 
@@ -366,7 +376,7 @@ export function ProductContentWorkbench({
 
         <div className="grid grid-cols-1 gap-2.5 md:grid-cols-3">
           {skus.map((item) => {
-            const selected = item.sku === activeSku.sku
+            const selected = item.apiTargetId === activeSku.apiTargetId
             const itemName = locale === 'en' ? item.nameEn : item.nameZh
             const itemCat = locale === 'en' ? item.categoryEn : item.categoryZh
             const itemValidity = evaluateValidityStatus(item.validUntil, referenceDateIso)
@@ -377,7 +387,7 @@ export function ProductContentWorkbench({
                 type="button"
                 data-sku-selector={item.sku}
                 aria-pressed={selected}
-                onClick={() => handleSelectSku(item.sku)}
+                onClick={() => handleSelectSku(item.apiTargetId)}
                 className={cn(
                   'ui-interactive flex min-h-11 min-w-0 flex-col items-start justify-between gap-1.5 rounded-[var(--radius-control)] border p-3.5 text-left',
                   selected ? 'border-brand bg-brand-soft text-ink' : 'border-line bg-canvas text-ink hover:bg-surface-hover',
@@ -648,9 +658,9 @@ export function ProductContentWorkbench({
             <header className="flex flex-wrap items-start justify-between gap-2 border-b border-line pb-3">
               <div className="min-w-0 flex-1 space-y-1">
                 <h2 id={`visibility-heading-${reactId}`} className="type-h2 text-ink [overflow-wrap:anywhere]">
-                  {copy.visibility.title}
+                  {visibility.title}
                 </h2>
-                <p className="type-body text-ink-muted [overflow-wrap:anywhere]">{copy.visibility.description}</p>
+                <p className="type-body text-ink-muted [overflow-wrap:anywhere]">{visibility.description}</p>
               </div>
               <span
                 data-visibility-badge={activeSku.visibilityScope}
@@ -659,22 +669,22 @@ export function ProductContentWorkbench({
                   activeSku.visibilityScope === 'PUBLIC_STOREFRONT' ? 'border-ok/30 bg-ok-soft text-ok' : 'border-line-strong bg-surface-muted text-ink',
                 )}
               >
-                {activeSku.visibilityScope === 'PUBLIC_STOREFRONT' ? copy.visibility.publicBadge : copy.visibility.internalBadge}
+                {activeSku.visibilityScope === 'PUBLIC_STOREFRONT' ? visibility.publicBadge : visibility.internalBadge}
               </span>
             </header>
 
             <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-[var(--radius-control)] border border-line bg-canvas p-3.5">
               <div className="min-w-0 flex-1 space-y-0.5">
-                <p className="type-body-strong text-ink [overflow-wrap:anywhere]">{copy.visibility.switchLabel}</p>
+                <p className="type-body-strong text-ink [overflow-wrap:anywhere]">{visibility.switchLabel}</p>
                 <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">
-                  {activeSku.visibilityScope === 'PUBLIC_STOREFRONT' ? copy.visibility.switchHintPublic : copy.visibility.switchHintInternal}
+                  {activeSku.visibilityScope === 'PUBLIC_STOREFRONT' ? visibility.switchHintPublic : visibility.switchHintInternal}
                 </p>
               </div>
               <button
                 type="button"
                 role="switch"
                 aria-checked={activeSku.visibilityScope === 'PUBLIC_STOREFRONT'}
-                aria-label={copy.visibility.switchLabel}
+                aria-label={visibility.switchLabel}
                 data-action="toggle-visibility"
                 disabled={isReadOnly || isSaving}
                 onClick={handleToggleVisibility}
@@ -685,7 +695,7 @@ export function ProductContentWorkbench({
                     : 'border-line-strong bg-surface text-ink hover:bg-surface-hover',
                 )}
               >
-                <span>{activeSku.visibilityScope === 'PUBLIC_STOREFRONT' ? copy.visibility.publicBadge : copy.visibility.internalBadge}</span>
+                <span>{activeSku.visibilityScope === 'PUBLIC_STOREFRONT' ? visibility.publicBadge : visibility.internalBadge}</span>
               </button>
             </div>
 
@@ -695,10 +705,10 @@ export function ProductContentWorkbench({
                 data-gate-alert="visibility-blocked"
                 className="min-w-0 space-y-1.5 rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft p-3.5 text-ink"
               >
-                <p className="type-body-strong text-danger [overflow-wrap:anywhere]">{copy.visibility.blockedTitle}</p>
+                <p className="type-body-strong text-danger [overflow-wrap:anywhere]">{visibility.blockedTitle}</p>
                 <ul className="list-inside list-disc space-y-1 text-xs text-ink [overflow-wrap:anywhere]">
                   {visibilityBlockedReasons.map((reason) => (
-                    <li key={reason}>{copy.visibility.blockedReasons[reason]}</li>
+                    <li key={reason}>{visibility.blockedReasons[reason]}</li>
                   ))}
                 </ul>
               </div>

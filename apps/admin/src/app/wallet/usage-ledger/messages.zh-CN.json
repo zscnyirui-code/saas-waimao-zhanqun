@@ -27,7 +27,8 @@
     "monthlyBudgetCapLabel": "月预算上限",
     "monthlyBudgetCapUnsetHint": "未配置或尚未连接月度限额",
     "monthlyBudgetCapActiveHint": "达到上限时自动暂停非紧急自动化任务",
-    "applyInvoiceButton": "申请开具发票"
+    "applyInvoiceButton": "申请开具发票",
+    "noWalletHint": "本工作区还没有钱包，因此没有结算币种和余额可显示。请到转账页选定币种。"
   },
   "zeroBalance": {
     "badge": "零余额持续服务保护已生效",

@@ -73,6 +73,8 @@ export function WwwStatusPage({
     { name: copy.sub2Name, role: copy.sub2Role, notice: copy.sub2Notice },
   ]
 
+  const dpaClause = getWwwCopy(locale).pages.legal.docs.dpa.sections[4]
+
   const bannerText = liveStatus
     ? liveStatus.overall === 'operational'
       ? isZh
@@ -208,6 +210,12 @@ export function WwwStatusPage({
                   </li>
                 ))}
               </ul>
+              {/* 同一份文案即 DPA 子处理方条款，状态页不另维护一份会过期的清单 */}
+              <div className="mt-4 space-y-2 text-sm text-ink-muted">
+                {dpaClause?.body.map((paragraph) => (
+                  <p key={paragraph}>{paragraph}</p>
+                ))}
+              </div>
             </section>
 
             <section

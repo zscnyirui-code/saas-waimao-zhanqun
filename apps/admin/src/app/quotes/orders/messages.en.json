@@ -1,0 +1,28 @@
+{
+  "title": "Order tracking",
+  "intro": "Turn an accepted quote into an order, then record shipment and completion.",
+  "back": "Back to quotes",
+  "empty": "No accepted quotes yet. A quote appears here after the buyer accepts it from the quote link.",
+  "forbidden": "Your role cannot view orders.",
+  "status": {
+    "ACCEPTED": "Quote accepted",
+    "IN_PRODUCTION": "In production",
+    "SHIPPED": "Shipped",
+    "COMPLETED": "Completed",
+    "CANCELLED": "Cancelled"
+  },
+  "total": "Total",
+  "balanceDue": "Balance not yet received: {amount}. Collect it before shipping.",
+  "balanceDueAfter": "Balance not yet received: {amount}.",
+  "paid": "Paid in full",
+  "viewPayments": "Open payments",
+  "create": "Start production",
+  "carrier": "Carrier (optional)",
+  "tracking": "Tracking number",
+  "trackingHint": "3 to 64 letters, digits, spaces or . _ / -",
+  "acknowledge": "Ship although the balance has not been received",
+  "ship": "Mark as shipped",
+  "complete": "Mark as completed",
+  "saving": "Saving…",
+  "failed": "Not saved. Reload the page to see the current state, then try again."
+}
