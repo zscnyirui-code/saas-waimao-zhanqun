@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { BuyerLinkReceipt } from '@/components/sales/buyer-link-receipt'
 import { ActionSheet } from '@/components/ui/action-sheet'
 import { Button } from '@/components/ui/button'
 import enCopy from './messages/approval-auth.en.json'
@@ -248,6 +249,8 @@ export function MobileApprovalWorkbench({
   >({})
   const [quoteErrors, setQuoteErrors] = useState<Readonly<Record<string, string>>>({})
   const [quoteApprovedReceipt, setQuoteApprovedReceipt] = useState<string | null>(null)
+  // Each link is returned only once, so all of them stay until the page is left.
+  const [buyerLinks, setBuyerLinks] = useState<readonly { readonly number: string; readonly url: string }[]>([])
   const [quoteRejectedReceipt, setQuoteRejectedReceipt] = useState<string | null>(null)
 
   const [quoteRejectTargetId, setQuoteRejectTargetId] = useState<string | null>(null)
@@ -495,7 +498,12 @@ export function MobileApprovalWorkbench({
         markSessionExpired()
         return
       }
-      const payload = (await res.json().catch(() => null)) as { quote?: { number?: string | null }; code?: string; reason?: string } | null
+      const payload = (await res.json().catch(() => null)) as {
+        quote?: { number?: string | null }
+        buyerViewUrl?: string
+        code?: string
+        reason?: string
+      } | null
       if (!res.ok) {
         const message =
           payload?.reason === 'unpriced_lines'
@@ -511,6 +519,8 @@ export function MobileApprovalWorkbench({
       const assignedNumber = typeof payload?.quote?.number === 'string' && payload.quote.number.trim() ? payload.quote.number : quote.id
       setQuotesState((prev) => (prev.status === 'ready' ? { status: 'ready', data: prev.data.filter((item) => item.id !== quote.id) } : prev))
       setQuoteApprovedReceipt(`${copy.quotes.approvedReceiptPrefix}${assignedNumber}`)
+      const buyerViewUrl = payload?.buyerViewUrl
+      if (buyerViewUrl && /^https?:\/\//i.test(buyerViewUrl)) setBuyerLinks((prev) => [{ number: assignedNumber, url: buyerViewUrl }, ...prev])
     } catch {
       setQuoteErrors((prev) => ({ ...prev, [quote.id]: copy.quotes.actionError }))
     } finally {
@@ -852,6 +862,10 @@ export function MobileApprovalWorkbench({
               {quoteApprovedReceipt}
             </p>
           ) : null}
+
+          {buyerLinks.map((link) => (
+            <BuyerLinkReceipt key={link.url} locale={locale} url={link.url} number={link.number} />
+          ))}
 
           {quoteRejectedReceipt ? (
             <p

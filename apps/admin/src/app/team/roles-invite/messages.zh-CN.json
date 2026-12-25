@@ -27,7 +27,7 @@
     "readonlyTitle": "当前为只读权限视图",
     "readonlyDescription": "你当前的组织角色仅具备名录与权限矩阵查阅权限，角色变更、移除成员与发送邀请入口已自动隐藏并由服务端同步拦截。",
     "lastOwnerTitle": "最后一位所有者防锁定保护已生效",
-    "lastOwnerDescription": "组织至少需保留一位所有者，请先委任其他成员为所有者。",
+    "lastOwnerDescription": "组织至少需保留一位所有者，请先委任其他成员为所有者（在“设置 · 所有权”发起转让）。",
     "cooldownTitle": "操作过于频繁，已进入保护冷却",
     "cooldownDescription": "请在 {seconds} 秒冷却结束后再提交团队变更或邀请请求。",
     "emailUnconfiguredBadge": "系统发信未接入",
@@ -46,6 +46,8 @@
     "conflict409SeatLimit": "当前组织成员与待接受邀请总数已达席位上限，请先撤销闲置邀请或升级席位配额。",
     "conflict409DuplicateInvite": "该邮箱已存在活跃成员或待接受邀请，无需重复提交。",
     "unconnectedAction": "目标团队写接口当前尚未接入，系统未执行任何虚构写入。",
+    "ownershipTransferRequired": "不能通过修改角色来指定所有者，本次未做任何改动。请使用所有权转移页面。",
+    "openOwnershipPage": "前往所有权转移",
     "error500Action": "服务暂时繁忙，已完整保留你刚才的输入内容，可点击右侧按钮直接重试。",
     "retryAction": "立即重试",
     "reloadRoster": "刷新最新成员名录",
@@ -131,7 +133,7 @@
     "versionBadge": "版本 v{version}",
     "roleSelectLabel": "变更 {name} 的角色",
     "removeButton": "移除成员",
-    "soleOwnerLockNote": "唯一活跃所有者受防锁定保护：组织至少需保留一位所有者，请先委任其他成员为所有者。",
+    "soleOwnerLockNote": "唯一活跃所有者受防锁定保护：组织至少需保留一位所有者，请先委任其他成员为所有者（在“设置 · 所有权”发起转让）。",
     "adminCannotEditOwnerNote": "管理员不可修改或移除所有者账号。"
   },
   "invite": {

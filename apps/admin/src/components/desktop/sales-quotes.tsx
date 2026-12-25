@@ -6,6 +6,7 @@
 import Link from 'next/link'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
+import { BuyerLinkReceipt } from '@/components/sales/buyer-link-receipt'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
@@ -474,6 +475,8 @@ export function SalesQuotesDesktop({
   const [priceSourceMode, setPriceSourceMode] = useState<QuotePriceSourceMode>('approved_catalog')
   const [savedHasPendingPrice, setSavedHasPendingPrice] = useState(false)
   const [draftDirty, setDraftDirty] = useState(false)
+  // Returned once by the send route; kept per quote while the page is open.
+  const [buyerLinks, setBuyerLinks] = useState<Readonly<Record<string, string>>>({})
   const [createdPaymentReq, setCreatedPaymentReq] = useState<MerchantPaymentRequestSummaryView | null>(null)
   const [liveBusy, setLiveBusy] = useState(false)
   const [liveError, setLiveError] = useState<string | null>(null)
@@ -729,6 +732,13 @@ export function SalesQuotesDesktop({
     }
   }
 
+  // Save and send replies carry no buyer name; only the list does. A failed re-read keeps the rows already shown.
+  async function refreshList() {
+    const list = await fetch('/api/merchant/quotes', { method: 'GET', mode: 'same-origin', cache: 'no-store' }).catch(() => null)
+    const data = list?.ok ? ((await list.json().catch(() => null)) as MerchantQuotesSnapshotView | null) : null
+    if (data?.quotes) setSnapshot(data)
+  }
+
   async function handleLoadCompanyTradeTerms() {
     if (!liveEnabled || archiveState === 'loading') return
     setArchiveState('loading')
@@ -864,6 +874,7 @@ export function SalesQuotesDesktop({
           quotes: exists ? base.quotes.map((q) => (q.id === saved.quote.id ? saved.quote : q)) : [saved.quote, ...base.quotes],
         }
       })
+      await refreshList()
     } catch {
       setGuardState('save_failed')
       setLiveError(lt.saveFailedNotice)
@@ -894,8 +905,10 @@ export function SalesQuotesDesktop({
         setLiveError(lt.errorGeneric)
         return
       }
-      const issued = (await res.json()) as { quote: MerchantQuoteSummaryView }
+      const issued = (await res.json()) as { quote: MerchantQuoteSummaryView; buyerViewUrl?: string }
       setActiveQuote(issued.quote)
+      const buyerViewUrl = issued.buyerViewUrl
+      if (buyerViewUrl && /^https?:\/\//i.test(buyerViewUrl)) setBuyerLinks((prev) => ({ ...prev, [issued.quote.id]: buyerViewUrl }))
       setGuardState('saved')
       setSnapshot((prev) =>
         prev
@@ -905,6 +918,7 @@ export function SalesQuotesDesktop({
             }
           : prev,
       )
+      await refreshList()
     } catch {
       setGuardState('save_failed')
       setLiveError(lt.errorGeneric)
@@ -1440,6 +1454,10 @@ export function SalesQuotesDesktop({
               </div>
             </div>
           </SheetHeader>
+
+          {activeQuote && buyerLinks[activeQuote.id] ? (
+            <BuyerLinkReceipt locale={locale} url={buyerLinks[activeQuote.id] ?? ''} number={activeQuote.number} />
+          ) : null}
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
             {/* 左栏：基本信息 + 明细表 */}

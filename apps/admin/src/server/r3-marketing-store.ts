@@ -170,6 +170,11 @@ export const CAMPAIGN_ROWS_SQL = `
   measured(ok) AS (
     SELECT EXISTS (SELECT 1 FROM analytics_event e WHERE e.tenant_id = $1::uuid AND e.event_type = 'PAGE_VIEW')
         OR EXISTS (SELECT 1 FROM site s WHERE s.tenant_id = $1::uuid)
+  ),
+  -- 落地页上的访问和询盘只归那个落地页的活动；utm_campaign 只认其他页面，多个活动同名时不互相串数
+  landing(pattern) AS (
+    SELECT '^(/[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})?)?/lp/' || landing_slug || '/?$'
+      FROM marketing_campaign WHERE tenant_id = $1::uuid
   )
   SELECT c.id, c.campaign_name, c.channel, c.campaign_type, c.objective, c.landing_slug, c.headline, c.offer_cta,
          c.utm_source, c.utm_medium, c.utm_campaign, c.budget_minor::text AS budget_minor, c.currency, c.status,
@@ -178,13 +183,13 @@ export const CAMPAIGN_ROWS_SQL = `
          (SELECT l FROM page p, jsonb_object_keys(p.draft_data->'locales') l WHERE p.tenant_id = c.tenant_id AND p.id = c.landing_page_id LIMIT 1) AS landing_locale,
          c.landing_page_id::text IN (SELECT id FROM live_pages) AS landing_in_live_release,
          CASE WHEN (SELECT ok FROM measured)
-              THEN (SELECT count(*)::int FROM views v WHERE v.path ~ lp.pattern OR (v.utm_campaign IS NOT NULL AND v.utm_campaign = lower(c.utm_campaign)))
+              THEN (SELECT count(*)::int FROM views v WHERE v.path ~ lp.pattern OR (v.utm_campaign = lower(c.utm_campaign) AND NOT EXISTS (SELECT 1 FROM landing o WHERE v.path ~ o.pattern)))
          END AS visits_count,
          (SELECT count(*)::int FROM leads l
-           WHERE l.path ~ lp.pattern OR (l.utm_campaign IS NOT NULL AND l.utm_campaign = lower(c.utm_campaign))) AS inquiries_count,
+           WHERE l.path ~ lp.pattern OR (l.utm_campaign = lower(c.utm_campaign) AND NOT EXISTS (SELECT 1 FROM landing o WHERE l.path ~ o.pattern))) AS inquiries_count,
          (SELECT count(*)::int FROM deal d JOIN leads l ON l.id = d.inquiry_id
            WHERE d.tenant_id = $1::uuid AND d.stage = 'WON'
-             AND (l.path ~ lp.pattern OR (l.utm_campaign IS NOT NULL AND l.utm_campaign = lower(c.utm_campaign)))) AS won_deals_count
+             AND (l.path ~ lp.pattern OR (l.utm_campaign = lower(c.utm_campaign) AND NOT EXISTS (SELECT 1 FROM landing o WHERE l.path ~ o.pattern)))) AS won_deals_count
     FROM marketing_campaign c
    CROSS JOIN LATERAL (SELECT '^(/[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})?)?/lp/' || c.landing_slug || '/?$' AS pattern) lp
    WHERE c.tenant_id = $1::uuid

@@ -372,9 +372,10 @@ export default async function MarketingCampaignsPage(props?: { readonly searchPa
                   <select
                     id="f8-template-key"
                     name="templateKey"
-                    defaultValue="PRODUCT_LAUNCH"
+                    defaultValue=""
                     className="mt-1 block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
                   >
+                    <option value="">{isEn ? 'Match campaign type' : '按活动类型自动选择'}</option>
                     <option value="PRODUCT_LAUNCH">{isEn ? 'Product Launch Template' : '新品首发落地页模板'}</option>
                     <option value="TRADE_SHOW_BOOTH">{isEn ? 'Trade Show Booth Template' : '展会展位预约模板'}</option>
                     <option value="SEASONAL_PROMO">{isEn ? 'Seasonal Promo Template' : '限时促销配额模板'}</option>

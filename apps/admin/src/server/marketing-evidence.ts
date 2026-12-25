@@ -3,7 +3,7 @@
 import { createHash } from 'node:crypto'
 import type { SiteLocale } from '@platform/core'
 import type { Tx } from '@platform/db'
-import { coreRegistry, type PageData } from '@platform/sitespec'
+import { coreRegistry, type PageData, safeUrl } from '@platform/sitespec'
 import { isClaimConfirmedByFacts } from '@/app/seo/meta-persist/seo-claim-guard'
 import { inspectTextForHardcodedClaims } from '@/components/editor/fact-guard'
 import { deepEqual } from '@/editor/tree'
@@ -219,7 +219,9 @@ export function unsupportedClaims(article: ArticleContent, facts: readonly Usabl
     return [text, `${words.join(' ')} ${text}`, `${topic} ${text}`, `${text} ${topic}`, `${text} of ${topic}`]
   })
   const confirmedKb = kbEntries.flatMap((kb) => [kb.standardCode, `${kb.standardCode} ${kb.sourceTitle}`, kb.claimSnapshot])
-  const fullText = [article.title, article.summary, article.bodyMarkdown].join('\n')
+  const rawText = [article.title, article.summary, article.bodyMarkdown].join('\n')
+  // 读者看到的是去掉标记后的文字：“MOQ **500** pcs” 与 “MOQ 500 pcs” 是同一句声称，两种写法都查
+  const fullText = `${rawText}\n${rawText.split(/\r?\n/).map(plainInline).join('\n')}`
 
   const rejected: string[] = []
   const seen = new Set<string>()
@@ -356,27 +358,73 @@ export async function checkArticleUniqueness(tx: Tx, tenantId: string, shingles:
   return Math.max(Number(others.rows[0]?.sim ?? 0), ...own.rows.map((r) => jaccard(r.shingles)))
 }
 
-type RichBlock = { type: 'p'; children: { text: string }[] } | { type: 'h'; level: 2 | 3; children: { text: string }[] }
+type Inline = { text: string; bold?: boolean; italic?: boolean; link?: { kind: 'url'; href: string } }
+type RichBlock = { type: 'p'; children: Inline[] } | { type: 'h'; level: 2 | 3; children: Inline[] } | { type: 'ul' | 'ol'; items: Inline[][] }
 
-function articleBlocks(a: ArticleContent): RichBlock[] {
+// 表单写的是 Markdown：这里只认 [文字](地址)、**加粗**、*斜体*，输出结构化文字节点，不产生 HTML
+const INLINE_MARK = /\[([^[\]]+)\]\(((?:[^()\s]|\([^()\s]*\))+)\)|\*\*(?!\s)(.+?)(?<!\s)\*\*(?!\*)|(?<![\w*])\*(?![\s*])([^*]+?)(?<![\s*])\*(?![\w*])/
+
+function parseInline(text: string, marks: Omit<Inline, 'text'> = {}): Inline[] {
+  const match = INLINE_MARK.exec(text)
+  if (!match) return text ? [{ ...marks, text }] : []
+  const [whole, label, href, bold, italic] = match
+  let inner: Inline[]
+  if (label !== undefined) {
+    // 链接只放行 https 且通过发布规则的地址，其余保留文字
+    const safe = /^https:/i.test(href ?? '') && safeUrl.safeParse(href).success
+    inner = parseInline(label, safe ? { ...marks, link: { kind: 'url', href: href as string } } : marks)
+  } else {
+    inner = bold !== undefined ? parseInline(bold, { ...marks, bold: true }) : parseInline(italic ?? '', { ...marks, italic: true })
+  }
+  return [...parseInline(text.slice(0, match.index), marks), ...inner, ...parseInline(text.slice(match.index + whole.length), marks)]
+}
+
+const plainInline = (text: string): string =>
+  parseInline(text)
+    .map((node) => node.text)
+    .join('')
+
+/** format=false 是改版前的写法（除标题外整行照原样），只用于核对早先生成的页面 */
+function articleBlocks(a: ArticleContent, format: boolean): RichBlock[] {
   // 门禁资料的公开页面只放摘要，正文留给留资之后
   const source = a.gatedDownload || a.bodyMarkdown === a.summary ? a.summary : `${a.summary}\n${a.bodyMarkdown}`
-  return source
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter((line) => line.length > 0)
-    .map((line) => {
-      const heading = /^(#{1,6})\s+(.+)$/.exec(line)
-      return heading
-        ? { type: 'h', level: heading[1] && heading[1].length > 2 ? 3 : 2, children: [{ text: heading[2] ?? '' }] }
-        : { type: 'p', children: [{ text: line }] }
-    })
+  const inlines = (text: string): Inline[] => {
+    const nodes = format ? parseInline(text) : []
+    // 页面规格每段最多 200 个文字节点
+    return nodes.length > 0 && nodes.length <= 200 ? nodes : [{ text }]
+  }
+  const blocks: RichBlock[] = []
+  for (const line of source.split(/\r?\n/).map((l) => l.trim())) {
+    if (!line) continue
+    const heading = /^(#{1,6})\s+(.+)$/.exec(line)
+    if (heading) {
+      blocks.push({ type: 'h', level: heading[1] && heading[1].length > 2 ? 3 : 2, children: inlines(heading[2] ?? '') })
+      continue
+    }
+    const item = format ? /^(?:[-*]|(\d{1,2})\.)\s+(.+)$/.exec(line) : null
+    if (item) {
+      const type = item[1] === undefined ? 'ul' : 'ol'
+      const last = blocks.at(-1)
+      if (last && 'items' in last && last.type === type && last.items.length < 100) {
+        last.items.push(inlines(item[2] ?? ''))
+        continue
+      }
+      // 页面上的编号总从 1 开始：从别的数字起头的行照原样显示
+      if (type === 'ul' || item[1] === '1') {
+        blocks.push({ type, items: [inlines(item[2] ?? '')] })
+        continue
+      }
+    }
+    blocks.push({ type: 'p', children: inlines(line) })
+  }
+  return blocks
 }
 
 export function buildArticlePage(
   a: ArticleContent,
   facts: readonly Pick<UsableFact, 'id' | 'attributeKey'>[],
   kbCitations: readonly CitedKbSnapshot[] = [],
+  format = true,
 ): PageData {
   const rows = [...facts].sort((x, y) => (x.id < y.id ? -1 : 1)).map((f) => ({ label: factLabel(f.attributeKey).slice(0, 80), value: { $fact: f.id } }))
   const sortedKb = [...kbCitations].sort((x, y) => (x.kbEntryId < y.kbEntryId ? -1 : 1))
@@ -384,7 +432,7 @@ export function buildArticlePage(
 
   const content: Record<string, unknown>[] = [
     { type: 'Hero', props: { ...structuredClone(coreRegistry.get('Hero')?.defaults ?? {}), id: 'article-hero', headline: fitTitle(90) } },
-    { type: 'RichText', props: { id: 'article-content', content: { blocks: articleBlocks(a) }, width: 'normal' } },
+    { type: 'RichText', props: { id: 'article-content', content: { blocks: articleBlocks(a, format) }, width: 'normal' } },
   ]
   if (rows.length > 0) {
     content.push({ type: 'SpecTable', props: { id: 'article-facts', source: { kind: 'rows', rows }, striped: true } })
@@ -477,18 +525,25 @@ export async function findArticleLiveReleaseId(
       [tenantId, articleId],
     ),
   ])
-  const reviewed = buildArticlePage(
-    article,
-    facts.rows.map((f) => ({ id: f.fact_id, attributeKey: f.attribute_key })),
-    kbRows.rows.map((k) => ({
-      kbEntryId: k.kb_entry_id,
-      standardCode: k.standard_code,
-      sourceOrg: k.source_org,
-      sourceTitle: k.source_title,
-      claimSnapshot: k.claim_snapshot,
-    })),
+  // 改版前生成的页面正文没有排版，内容相同就仍视为同一份已审核内容
+  const shows = [true, false].some((format) =>
+    showsReviewedArticle(
+      live.document,
+      buildArticlePage(
+        article,
+        facts.rows.map((f) => ({ id: f.fact_id, attributeKey: f.attribute_key })),
+        kbRows.rows.map((k) => ({
+          kbEntryId: k.kb_entry_id,
+          standardCode: k.standard_code,
+          sourceOrg: k.source_org,
+          sourceTitle: k.source_title,
+          claimSnapshot: k.claim_snapshot,
+        })),
+        format,
+      ),
+    ),
   )
-  return showsReviewedArticle(live.document, reviewed) ? live.releaseId : null
+  return shows ? live.releaseId : null
 }
 
 export interface TenantStorefrontInfo {
@@ -586,9 +641,10 @@ export function splitArticleIntoSocialPosts(
 ): readonly { readonly platform: 'LINKEDIN' | 'FACEBOOK' | 'X'; readonly postCopy: string }[] {
   const lines = article.bodyMarkdown
     .split(/\r?\n/)
-    .map((line) => line.replace(/^#{1,6}\s+|^[-*]\s+/, '').trim())
+    .map((line) => plainInline(line.trim().replace(/^(?:#{1,6}|[-*]|\d{1,2}\.)\s+/, '')).trim())
     .filter((line) => line.length >= 12 && line !== article.summary.trim())
-  const keyPoint = lines[0] ?? article.summary.trim()
+  const summary = plainInline(article.summary)
+  const keyPoint = lines[0] ?? summary.trim()
   const secondPoint = lines[1] ?? ''
   const defaultLocale = options?.defaultLocale ?? 'en'
   const canonicalPath = buildArticleStorefrontPath(article.slug, article.locale, defaultLocale)
@@ -599,12 +655,12 @@ export function splitArticleIntoSocialPosts(
   const isZh = article.locale === 'zh-CN'
 
   const linkedinCopy = isZh
-    ? `【工程选型洞察】${article.title}\n\n${article.summary}\n• 核心要点：${keyPoint}${secondPoint ? `\n• 实务建议：${secondPoint}` : ''}\n\n完整技术指南与参数表：${linkedinHref}`
-    : `[B2B Engineering Guide] ${article.title}\n\n${article.summary}\n• Key Takeaway: ${keyPoint}${secondPoint ? `\n• Procurement Note: ${secondPoint}` : ''}\n\nRead the full specification guide: ${linkedinHref}`
+    ? `【工程选型洞察】${article.title}\n\n${summary}\n• 核心要点：${keyPoint}${secondPoint ? `\n• 实务建议：${secondPoint}` : ''}\n\n完整技术指南与参数表：${linkedinHref}`
+    : `[B2B Engineering Guide] ${article.title}\n\n${summary}\n• Key Takeaway: ${keyPoint}${secondPoint ? `\n• Procurement Note: ${secondPoint}` : ''}\n\nRead the full specification guide: ${linkedinHref}`
 
   const facebookCopy = isZh
-    ? `${article.title}\n\n${article.summary}\n了解项目选型要点与标准依据：${facebookHref}`
-    : `${article.title}\n\n${article.summary}\nExplore practical specification criteria and project guidance: ${facebookHref}`
+    ? `${article.title}\n\n${summary}\n了解项目选型要点与标准依据：${facebookHref}`
+    : `${article.title}\n\n${summary}\nExplore practical specification criteria and project guidance: ${facebookHref}`
 
   const xLeadRaw = isZh ? `${article.title} — ${keyPoint}` : `${article.title} — ${keyPoint}`
   const xTags = isZh ? '#外贸制造 #工程选型' : '#B2BManufacturing #EngineeringSpecs'
