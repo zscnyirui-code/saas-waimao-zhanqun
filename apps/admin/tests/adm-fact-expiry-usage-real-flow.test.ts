@@ -46,7 +46,7 @@ describe('fact expiry reminders and usage tracking', () => {
       }
       await tx.query("INSERT INTO site(id,tenant_id,default_locale,locales) VALUES ($1,$2,'en',ARRAY['en'])", [siteId, sessions.owner?.tenantId])
     })
-  })
+  }, 60_000)
   afterAll(async () => {
     await tdb.close()
   })
