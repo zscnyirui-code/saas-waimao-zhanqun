@@ -90,6 +90,9 @@ describe('#7 / #8 stored assets', () => {
     who.session = people.owner
     const [asset] = await listLibraryAssets(db, people.owner)
     expect(asset).toMatchObject({ fileName: 'lamp.png', group: 'factory' })
+    expect(asset?.folderName).toBeNull()
+    await platform(`UPDATE asset SET tags = tags || 'folder:Expo 2026'::text WHERE id = $1`, [assetId])
+    expect((await listLibraryAssets(db, people.owner))[0]?.folderName).toBe('Expo 2026')
     const shown = normalizeDirectCatalogAsset({ id: assetId, fileName: 'lamp.png', mimeType: 'image/png', sizeBytes: 18 })
     expect(shown?.thumbnailUrl).toBe(asset?.thumbnailUrl)
     const bare = assetId.replaceAll('-', '')

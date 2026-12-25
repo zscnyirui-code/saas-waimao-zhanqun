@@ -84,7 +84,7 @@ export function AssetsDesktopWorkbench({
   liveStorage?: boolean
   maxFileSizeBytes?: number
   initialAssets?: readonly LiveWorkbenchAssetItem[]
-  onUploadFile?: (file: File, meta: { fingerprint: string; group: LiveAssetGroup }) => Promise<AssetsUploadResult>
+  onUploadFile?: (file: File, meta: { fingerprint: string; group: LiveAssetGroup; folderName?: string }) => Promise<AssetsUploadResult>
 }) {
   const normLocale = normalizeCatalogLocale(locale)
   const copy = CATALOG_COPY[normLocale]
@@ -123,7 +123,7 @@ export function AssetsDesktopWorkbench({
   const [folderOpen, setFolderOpen] = useState(false)
   const [folderName, setFolderName] = useState('')
   const [createdFolder, setCreatedFolder] = useState<string | null>(null)
-  const [savedFolders, setSavedFolders] = useState<string[]>([])
+  const [savedFolders, setSavedFolders] = useState<string[]>(() => [...new Set((initialAssets ?? []).flatMap((asset) => asset.folderName ?? []))])
 
   const assetsRef = useRef<LiveWorkbenchAssetItem[]>(assets)
   assetsRef.current = assets
@@ -327,7 +327,7 @@ export function AssetsDesktopWorkbench({
         setUploadQueue((prev) => [...prev, uploadingItem])
 
         try {
-          const result = await onUploadFile(file, { fingerprint, group })
+          const result = await onUploadFile(file, { fingerprint, group, ...(createdFolderRef.current ? { folderName: createdFolderRef.current } : {}) })
           if (result.storageUnconnected) {
             const stagedAsset: LiveWorkbenchAssetItem = {
               id: `staged-${seqRef.current}`,
@@ -682,7 +682,18 @@ export function AssetsDesktopWorkbench({
       {liveStorage && savedFolders.length > 0 ? (
         <div className="rounded-[var(--radius-control)] border border-line bg-surface px-3.5 py-2.5 type-caption text-ink-muted">
           <span>{lt.foldersLabel}</span>
-          <span className="text-ink">{savedFolders.join(' · ')}</span>
+          {savedFolders.map((name) => (
+            // 按下的文件夹接收接下来上传的文件，再按一次回到不分组
+            <button
+              key={name}
+              type="button"
+              aria-pressed={createdFolder === name}
+              onClick={() => setCreatedFolder((current) => (current === name ? null : name))}
+              className="ui-interactive mr-1.5 inline-flex min-h-11 items-center rounded-[var(--radius-pill)] border border-line px-3 text-ink aria-pressed:bg-ink aria-pressed:text-on-brand"
+            >
+              {name}
+            </button>
+          ))}
         </div>
       ) : null}
 
@@ -1085,7 +1096,10 @@ export function AssetsDesktopWorkbench({
             ) : null}
             <DataRow label={a.detailSheet.exifLabel} value={a.detailSheet.exifValue} />
             <DataRow label={a.detailSheet.aiLabel} value={a.detailSheet.aiValue} />
-            <DataRow label={a.detailSheet.refsLabel} value={a.detailSheet.refsValue} />
+            <DataRow
+              label={a.detailSheet.refsLabel}
+              value={selectedAsset?.usedCount === undefined ? a.detailSheet.refsValue : String(selectedAsset.usedCount)}
+            />
             <DataRow
               label={a.detailSheet.storageLabel}
               value={
@@ -1114,6 +1128,7 @@ export function AssetsDesktopWorkbench({
             <input
               id={folderInputId}
               type="text"
+              maxLength={40}
               value={folderName}
               onChange={(e) => setFolderName(e.target.value)}
               placeholder={a.folderSheet.namePlaceholder}
@@ -1130,7 +1145,7 @@ export function AssetsDesktopWorkbench({
                 type="button"
                 variant="default"
                 className="ui-press-primary min-h-11"
-                disabled={folderName.trim().length === 0}
+                disabled={folderName.trim().length === 0 || /[/\\]/.test(folderName)}
                 onClick={() => {
                   const trimmed = folderName.trim()
                   setCreatedFolder(trimmed)
