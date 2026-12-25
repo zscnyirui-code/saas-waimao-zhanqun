@@ -1,6 +1,6 @@
 {
   "title": "经营漏斗切片",
-  "subtitle": "本页不做这项拆分统计。",
+  "subtitle": "本站最近 30 天的页面浏览与产品浏览。",
   "sliceLabel": "漏斗切片维度",
   "slices": {
     "channel": "按渠道",
@@ -9,9 +9,9 @@
   },
   "rows": {
     "channel": {
-      "label": "自然搜索 / 社媒 / 直接访问",
+      "label": "按来源的浏览量",
       "value": "—",
-      "note": "本页不统计。渠道访问见流量漏斗页。"
+      "note": "横线表示还没有记录到浏览。"
     },
     "country": {
       "label": "目标出口国家分布",
@@ -19,9 +19,9 @@
       "note": "不统计访客所在国家。"
     },
     "product": {
-      "label": "重点产品询盘表现",
+      "label": "浏览最多的产品",
       "value": "—",
-      "note": "本页不统计。产品浏览见流量漏斗页。"
+      "note": "横线表示还没有记录到产品页浏览。"
     }
   },
   "shortcutsTitle": "移动快捷入口",
@@ -30,5 +30,14 @@
     "chat": "实时客服接管",
     "quotes": "报价审批与样品单",
     "onboarding": "自助开通向导"
+  },
+  "channels": {
+    "DIRECT": "直接访问",
+    "ORGANIC_SEARCH": "自然搜索",
+    "PAID": "付费推广",
+    "SOCIAL": "社媒",
+    "EMAIL": "邮件",
+    "REFERRAL": "引荐",
+    "OTHER": "其他"
   }
 }
