@@ -168,6 +168,7 @@ describe('buyer file downloads', () => {
     const page = await get(1, '/downloads')
     const href = /href="(\/assets\/downloads\/[^"]+)"/.exec(page.body)?.[1] ?? ''
     expect(href).toBe(`/assets/downloads/${id('5', 1)}/lamp-spec.pdf`)
+    expect(page.body).not.toContain('internal-manual')
     expect(await downloads(1)).toEqual([])
 
     // 没选过统计：文件照常下载，不记。

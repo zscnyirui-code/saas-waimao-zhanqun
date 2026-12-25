@@ -1674,7 +1674,11 @@ export async function assembleMerchantSiteSpecFromDb(params: {
              AND (
                sf.id IS NULL
                OR (
-                 sf.scan_status = 'CLEAN'
+                 -- 来源文件没有被商户确认为公开的，连文件名也不列出
+                 sf.data_level = 'PUBLIC'
+                 AND sf.data_level_confirmed_by IS NOT NULL
+                 AND sf.data_level_confirmed_at IS NOT NULL
+                 AND sf.scan_status = 'CLEAN'
                  AND (sf.category IS NULL OR sf.category NOT IN ('PRICE_LIST', 'COST_SHEET', 'CUSTOMER_LIST', 'CONTRACT'))
                )
              )
