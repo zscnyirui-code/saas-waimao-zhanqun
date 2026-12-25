@@ -25,6 +25,7 @@ import {
   type SettlementReportItemInput,
   SUPPORTED_FILTER_CURRENCIES,
   summarizeSettlementsByCurrency,
+  withUnknownFee,
 } from './recon-exports-model'
 
 type ListLoadPhase = 'idle' | 'loading' | 'ready' | 'error'
@@ -36,6 +37,26 @@ export interface ReconExportsWorkbenchProps {
   readonly autoFetch?: boolean
   readonly initialSettlements?: readonly SettlementReportItemInput[]
   readonly initialExternalGatewayConnected?: boolean
+  readonly initialPastExports?: readonly PastExport[]
+}
+
+/** One stored export, as listSettlementExports returns it. */
+export interface PastExport {
+  readonly exportId: string
+  readonly rowCount: number
+  readonly checksumDigest: string
+  readonly generatedAt: string
+  readonly csv: string | null
+}
+
+function downloadCsvFile(filename: string, content: string): void {
+  if (typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') return
+  const objectUrl = URL.createObjectURL(new Blob([`\uFEFF${content}`], { type: 'text/csv;charset=utf-8' }))
+  const anchor = document.createElement('a')
+  anchor.href = objectUrl
+  anchor.download = filename
+  anchor.click()
+  URL.revokeObjectURL(objectUrl)
 }
 
 const EXPORT_PHASE_BADGE_CLASS: Readonly<Record<ReconExportLifecyclePhase, string>> = {
@@ -61,6 +82,7 @@ export function ReconExportsWorkbench({
   autoFetch = true,
   initialSettlements = [],
   initialExternalGatewayConnected = false,
+  initialPastExports = [],
 }: ReconExportsWorkbenchProps) {
   const copy = locale === 'en' ? enMessages : zhMessages
   const runtimeFetch = typeof fetch === 'function' ? fetch : undefined
@@ -94,6 +116,7 @@ export function ReconExportsWorkbench({
   const [pollingStatus, setPollingStatus] = useState(false)
   const [latestReceipt, setLatestReceipt] = useState<ReconExportReceipt | null>(null)
 
+  const [pastExports, setPastExports] = useState<readonly PastExport[]>(initialPastExports)
   const listReqSeqRef = useRef(0)
   const exportInFlightRef = useRef(false)
   const exportPhaseRef = useRef<ReconExportLifecyclePhase>('ready')
@@ -217,6 +240,7 @@ export function ReconExportsWorkbench({
         headers: csvHeaders,
         periodLabels: copy.settlements.periodBadges,
         internalLedgerLabel: copy.settlements.clearingInternalOnly,
+        unknownFee: copy.settlements.unknownFee,
       }),
     [filteredItems, csvHeaders, copy],
   )
@@ -297,25 +321,7 @@ export function ReconExportsWorkbench({
         return
       }
 
-      if (res.status === 404 || res.status === 501 || res.status === 503) {
-        setExternalGatewayConnected(false)
-        const ledgerOutcome = normalizeExportJobPayload({
-          httpStatus: 200,
-          payload: { status: 'completed' },
-          fallbackPreview: csvPreview,
-          filterSnapshot,
-          internalLedgerOnly: true,
-        })
-        exportInFlightRef.current = false
-        if (ledgerOutcome.state === 'completed') {
-          setLatestReceipt(ledgerOutcome.receipt)
-          setActiveJobRef(null)
-          exportPhaseRef.current = 'completed'
-          setExportPhase('completed')
-        }
-        return
-      }
-
+      // Every failure, 404 and 503 included, is shown as failed: no receipt exists for a file the server did not produce.
       if (res.status >= 500 || !res.ok) {
         exportInFlightRef.current = false
         exportPhaseRef.current = 'failed'
@@ -344,6 +350,18 @@ export function ReconExportsWorkbench({
         setActiveJobRef(null)
         exportPhaseRef.current = 'completed'
         setExportPhase('completed')
+        const saved = payload as { exportId?: string; csv?: string }
+        const { receipt } = outcome
+        if (saved.exportId) {
+          const entry: PastExport = {
+            exportId: receipt.exportRef,
+            rowCount: receipt.rowCount,
+            checksumDigest: receipt.checksumDigest,
+            generatedAt: receipt.generatedAt,
+            csv: saved.csv ?? null,
+          }
+          setPastExports((current) => [entry, ...current].slice(0, 20))
+        }
         return
       }
       exportPhaseRef.current = 'failed'
@@ -647,8 +665,14 @@ export function ReconExportsWorkbench({
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                       <DataRow label={copy.summaries.grossLabel} value={formatMinorAmount(bucket.grossMinor, bucket.currency, locale)} />
                       <DataRow label={copy.summaries.refundLabel} value={formatMinorAmount(bucket.refundMinor, bucket.currency, locale)} />
-                      <DataRow label={copy.summaries.feeLabel} value={formatMinorAmount(bucket.feeMinor, bucket.currency, locale)} />
-                      <DataRow label={copy.summaries.netLabel} value={formatMinorAmount(bucket.netMinor, bucket.currency, locale)} />
+                      <DataRow
+                        label={copy.summaries.feeLabel}
+                        value={withUnknownFee(formatMinorAmount(bucket.feeMinor, bucket.currency, locale), bucket, copy.settlements.unknownFee, 'fee')}
+                      />
+                      <DataRow
+                        label={copy.summaries.netLabel}
+                        value={withUnknownFee(formatMinorAmount(bucket.netMinor, bucket.currency, locale), bucket, copy.settlements.unknownFee, 'net')}
+                      />
                     </div>
                   </article>
                 ))}
@@ -773,6 +797,47 @@ export function ReconExportsWorkbench({
             ) : null}
           </section>
 
+          <section data-section="export-history" className="space-y-3 rounded-[var(--radius-card)] border border-line bg-surface p-4 md:p-5">
+            <div className="space-y-1">
+              <h2 className="type-h2 text-ink">{copy.history.heading}</h2>
+              <p className="type-body text-ink-muted">{copy.history.description}</p>
+            </div>
+            {pastExports.length === 0 ? (
+              <p className="type-body text-ink-muted">{copy.history.empty}</p>
+            ) : (
+              <ul className="space-y-3">
+                {pastExports.map((entry) => (
+                  <li
+                    key={entry.exportId}
+                    data-past-export={entry.exportId}
+                    className="flex min-w-0 flex-col gap-3 rounded-[var(--radius-control)] border border-line bg-canvas p-3.5 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <div className="min-w-0 space-y-1">
+                      <p className="font-mono type-body-strong text-ink">{entry.exportId}</p>
+                      <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">
+                        {formatUtcTimestamp(entry.generatedAt, locale, entry.generatedAt)} · {interpolateTemplate(copy.history.rows, { count: entry.rowCount })}{' '}
+                        · {entry.checksumDigest}
+                      </p>
+                    </div>
+                    {entry.csv === null ? (
+                      <p className="type-caption text-ink-muted">{copy.history.noFile}</p>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        data-action="download-past-export"
+                        onClick={() => downloadCsvFile(`recon-${entry.exportId}.csv`, entry.csv ?? '')}
+                        className="min-h-11"
+                      >
+                        {copy.exportLifecycle.receipt.downloadCsvBtn}
+                      </Button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
           {/* 4. 日结 / 月结对账报表列表（1440px 语义化表格 + 390px 移动卡片化） */}
           <section
             aria-labelledby={settlementsHeadingId}
@@ -873,11 +938,16 @@ export function ReconExportsWorkbench({
                           <span className="mb-0.5 block text-xs font-medium text-ink-muted md:hidden">{copy.settlements.table.colFeeNet}</span>
                           <div className="space-y-1 text-xs tabular-nums">
                             <p className="text-ink-muted">
-                              {copy.settlements.table.feePrefix}: <span className="font-medium">{formatMinorAmount(item.feeMinor, item.currency, locale)}</span>
+                              {copy.settlements.table.feePrefix}:{' '}
+                              <span className="font-medium">
+                                {withUnknownFee(formatMinorAmount(item.feeMinor, item.currency, locale), item, copy.settlements.unknownFee, 'fee')}
+                              </span>
                             </p>
                             <p className="text-ink">
                               {copy.settlements.table.netPrefix}:{' '}
-                              <span className="font-semibold">{formatMinorAmount(item.netMinor, item.currency, locale)}</span>
+                              <span className="font-semibold">
+                                {withUnknownFee(formatMinorAmount(item.netMinor, item.currency, locale), item, copy.settlements.unknownFee, 'net')}
+                              </span>
                             </p>
                           </div>
                         </td>

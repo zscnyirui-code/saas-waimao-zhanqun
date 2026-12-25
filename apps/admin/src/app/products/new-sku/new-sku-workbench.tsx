@@ -7,6 +7,7 @@ import { BatchPreflightPanel } from './batch-preflight-panel'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
 import {
+  buildDraftFactInputs,
   type CompletenessMissingItem,
   createEmptyNewSkuDraft,
   evaluateNewSkuCompleteness,
@@ -27,6 +28,7 @@ const WORKBENCH_SECTIONS: readonly WorkbenchSection[] = ['single', 'batch', 'cop
 export interface NewSkuWorkbenchProps {
   readonly locale: EnabledAdminLocale
   readonly initialContext: NewSkuWorkspaceContext
+  readonly initialSection?: WorkbenchSection
 }
 
 function resolveFieldDomId(fieldKey: string): string {
@@ -67,10 +69,10 @@ function resolveFieldDomId(fieldKey: string): string {
   }
 }
 
-export function NewSkuWorkbench({ locale, initialContext }: NewSkuWorkbenchProps) {
+export function NewSkuWorkbench({ locale, initialContext, initialSection = 'single' }: NewSkuWorkbenchProps) {
   const copy = locale === 'en' ? enMessages : zhMessages
 
-  const [activeSection, setActiveSection] = useState<WorkbenchSection>('single')
+  const [activeSection, setActiveSection] = useState<WorkbenchSection>(initialSection)
   const [packOptions, setPackOptions] = useState<readonly IndustryPackCompletenessRule[]>(() => mergeAvailableIndustryPacks(null))
   const [packSyncDegraded, setPackSyncDegraded] = useState(false)
   const [syncTick, setSyncTick] = useState(0)
@@ -228,6 +230,26 @@ export function NewSkuWorkbench({ locale, initialContext }: NewSkuWorkbenchProps
     return productRef
   }
 
+  // 产品表只存身份与状态：规格、起订量、原产地与包装录成该产品的待确认事实；同一值不重复录。
+  const savedFactsRef = useRef(new Set<string>())
+  const saveDraftFacts = async (productId: string): Promise<boolean> => {
+    for (const { attributeKey, value } of buildDraftFactInputs(draft)) {
+      const signature = `${productId}:${attributeKey}:${JSON.stringify(value)}`
+      if (savedFactsRef.current.has(signature)) continue
+      const res = await fetch('/api/merchant/facts', {
+        method: 'POST',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ subjectType: 'PRODUCT', subjectId: productId, attributeKey, value }),
+      })
+      // 404/501：这个部署没有事实接口，沿用本页对缺失接口的处理
+      if (res.status === 404 || res.status === 501) return true
+      if (!res.ok) return false
+      savedFactsRef.current.add(signature)
+    }
+    return true
+  }
+
   const handleSaveDraft = async (): Promise<void> => {
     if (!report.canSaveDraft || submittingAction !== null) return
     setSubmittingAction('draft')
@@ -270,6 +292,10 @@ export function NewSkuWorkbench({ locale, initialContext }: NewSkuWorkbenchProps
       const body = (await response.json().catch(() => ({}))) as { product?: { id?: string } }
       const rawId = body.product?.id ?? createdRawProductId ?? 'draft-local'
       const productRef = registerCreatedTarget(rawId, draft.sku, draft.nameZh)
+      if (body.product?.id && !(await saveDraftFacts(body.product.id))) {
+        setSubmitFailed(true)
+        return
+      }
       setReceiptInfo({ mode: 'draft', productRef })
     } catch {
       setSubmitFailed(true)
@@ -326,6 +352,10 @@ export function NewSkuWorkbench({ locale, initialContext }: NewSkuWorkbenchProps
       const body = (await response.json().catch(() => ({}))) as { product?: { id?: string } }
       const rawId = body.product?.id ?? createdRawProductId ?? 'active-local'
       const productRef = registerCreatedTarget(rawId, draft.sku, draft.nameZh)
+      if (body.product?.id && !(await saveDraftFacts(body.product.id))) {
+        setSubmitFailed(true)
+        return
+      }
       setReceiptInfo({ mode: 'publish', productRef })
     } catch {
       setSubmitFailed(true)

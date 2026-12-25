@@ -1,6 +1,6 @@
 'use client'
 
-import { type FormEvent, useId, useRef, useState } from 'react'
+import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
 import { AutomationConfirmDialog } from './automation-confirm-dialog'
 import {
   AUTOMATION_INDUSTRY_CODES,
@@ -11,6 +11,7 @@ import {
   type AutomationScope,
   type AutomationValidationErrorCode,
   buildAutomationResumeCancelEndpoint,
+  buildAutomationResumeExecuteEndpoint,
   buildAutomationResumePostReviewEndpoint,
   cancelDelayedResumeSchedule,
   completeDelayedResumePostReview,
@@ -35,6 +36,14 @@ export interface AutomationResumePanelProps {
   readonly nowProvider?: () => number
   readonly onSnapshotChange: (next: AutomationControlSnapshot) => void
   readonly onAnnounce: (message: string) => void
+  /** Set on the live page: every write is followed by a fresh read of the database. */
+  readonly reloadAfterWrite?: () => Promise<void>
+}
+
+async function writeFailureCode(resp: Response): Promise<AutomationValidationErrorCode> {
+  const body = (await resp.json().catch(() => null)) as { reason?: unknown } | null
+  if (body?.reason === 'resume_all_held') return 'RESUME_ALL_HELD'
+  return body?.reason === 'platform_pause_first' ? 'PLATFORM_PAUSE_FIRST' : 'WRITE_REQUEST_FAILED'
 }
 
 export function AutomationResumePanel({
@@ -47,6 +56,7 @@ export function AutomationResumePanel({
   nowProvider,
   onSnapshotChange,
   onAnnounce,
+  reloadAfterWrite,
 }: AutomationResumePanelProps) {
   const sectionHeadingId = useId()
   const formHeadingId = useId()
@@ -106,6 +116,23 @@ export function AutomationResumePanel({
   const resumeReasonInputRef = useRef<HTMLTextAreaElement>(null)
   const cancelReasonTextareaRef = useRef<HTMLTextAreaElement>(null)
   const postReviewNoteTextareaRef = useRef<HTMLTextAreaElement>(null)
+
+  const isLive = Boolean(reloadAfterWrite)
+  // A key stands for one command: a new one whenever anything about the request changes
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the extra dependencies are what rotates the key
+  useEffect(() => {
+    if (!isLive) return
+    const key = `idem-resume-${crypto.randomUUID().replaceAll('-', '')}`
+    resumeIdemValueRef.current = key
+    setResumeIdempotencyKey(key)
+  }, [isLive, resumeScope, resumeTargetKey, resumeReason, effectiveAtInput, unselectedEligibleKeys])
+
+  useEffect(() => {
+    if (!isLive) return
+    const inHalfAnHour = formatMalaysiaInputValue(Date.now() + 30 * 60_000)
+    effectiveAtValueRef.current = inHalfAnHour
+    setEffectiveAtInput(inHalfAnHour)
+  }, [isLive])
 
   const currentStaffKey = toStaffIdentityKey(currentStaffId)
   const partition = partitionTenantsForScope(snapshot, resumeScope, resumeTargetKey)
@@ -172,18 +199,20 @@ export function AutomationResumePanel({
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(pendingResumeCheck.requestPayload),
         })
-        if (!resp.ok && resp.status !== 404 && resp.status !== 501) {
+        if (!resp.ok) {
           setConfirmResumeOpen(false)
-          setResumeError({ errorCode: 'WRITE_REQUEST_FAILED', field: 'role' })
+          setResumeError({ errorCode: await writeFailureCode(resp), field: 'role' })
           return
         }
       }
 
       const nowMs = nowProvider ? nowProvider() : Date.now()
-      const nextKey = generateAutomationIdempotencyKey('resume', nowMs + 1, pendingResumeCheck.record.actionRef)
+      const nextKey = reloadAfterWrite
+        ? `idem-resume-${crypto.randomUUID().replaceAll('-', '')}`
+        : generateAutomationIdempotencyKey('resume', nowMs + 1, pendingResumeCheck.record.actionRef)
       resumeIdemValueRef.current = nextKey
       setResumeIdempotencyKey(nextKey)
-      onSnapshotChange(pendingResumeCheck.nextSnapshot)
+      await (reloadAfterWrite ? reloadAfterWrite() : onSnapshotChange(pendingResumeCheck.nextSnapshot))
       setConfirmResumeOpen(false)
       setPendingResumeCheck(null)
       onAnnounce(copy.liveAnnouncer.resumeScheduled)
@@ -230,7 +259,7 @@ export function AutomationResumePanel({
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(check.requestPayload),
         })
-        if (!resp.ok && resp.status !== 404 && resp.status !== 501) {
+        if (!resp.ok) {
           setCancelError('WRITE_REQUEST_FAILED')
           return
         }
@@ -238,7 +267,7 @@ export function AutomationResumePanel({
 
       setCancelError(null)
       setCancellingRecord(null)
-      onSnapshotChange(check.nextSnapshot)
+      await (reloadAfterWrite ? reloadAfterWrite() : onSnapshotChange(check.nextSnapshot))
       onAnnounce(copy.liveAnnouncer.resumeCancelled)
     } catch {
       setCancelError('WRITE_REQUEST_FAILED')
@@ -247,7 +276,7 @@ export function AutomationResumePanel({
     }
   }
 
-  function handleEvaluateDueMaturity(record: DelayedResumeActionRecord) {
+  async function handleEvaluateDueMaturity(record: DelayedResumeActionRecord) {
     const nowMs = nowProvider ? nowProvider() : Date.now()
     const matured = matureDelayedResumeById({
       snapshot,
@@ -258,8 +287,24 @@ export function AutomationResumePanel({
       setQueueErrorNotice(matured.errorCode)
       return
     }
+    if (reloadAfterWrite) {
+      try {
+        const resp = await fetch(buildAutomationResumeExecuteEndpoint(record.actionRef), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: '{}',
+        })
+        if (!resp.ok) {
+          setQueueErrorNotice(await writeFailureCode(resp))
+          return
+        }
+      } catch {
+        setQueueErrorNotice('WRITE_REQUEST_FAILED')
+        return
+      }
+    }
     setQueueErrorNotice(null)
-    onSnapshotChange(matured.nextSnapshot)
+    await (reloadAfterWrite ? reloadAfterWrite() : onSnapshotChange(matured.nextSnapshot))
     onAnnounce(copy.liveAnnouncer.resumeMatured)
   }
 
@@ -298,7 +343,7 @@ export function AutomationResumePanel({
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(check.requestPayload),
         })
-        if (!resp.ok && resp.status !== 404 && resp.status !== 501) {
+        if (!resp.ok) {
           setPostReviewError('WRITE_REQUEST_FAILED')
           return
         }
@@ -306,7 +351,7 @@ export function AutomationResumePanel({
 
       setPostReviewError(null)
       setPostReviewingRecord(null)
-      onSnapshotChange(check.nextSnapshot)
+      await (reloadAfterWrite ? reloadAfterWrite() : onSnapshotChange(check.nextSnapshot))
       onAnnounce(copy.liveAnnouncer.postReviewCompleted)
     } catch {
       setPostReviewError('WRITE_REQUEST_FAILED')
@@ -732,6 +777,11 @@ export function AutomationResumePanel({
                         </button>
                       </div>
                     ) : null
+                  ) : null}
+                  {record.stillPausedTenantRefs?.length ? (
+                    <p data-resume-still-paused="" className="text-xs text-warn [overflow-wrap:anywhere]">
+                      {copy.resume.stillPausedLabel}: {record.stillPausedTenantRefs.join(', ')}
+                    </p>
                   ) : null}
                 </article>
               )

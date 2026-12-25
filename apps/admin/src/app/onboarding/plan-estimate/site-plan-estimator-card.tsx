@@ -11,10 +11,12 @@ export interface SitePlanEstimatorCardProps {
   readonly copy: Messages
   readonly phase: PanelPhase
   readonly estimate: StandardRateEstimateSummary
+  /** version of the published price list behind the amounts; null when none is published */
+  readonly priceVersion: number | null
   readonly onRetry: () => void
 }
 
-export function SitePlanEstimatorCard({ copy, phase, estimate, onRetry }: SitePlanEstimatorCardProps) {
+export function SitePlanEstimatorCard({ copy, phase, estimate, priceVersion, onRetry }: SitePlanEstimatorCardProps) {
   const e = copy.estimator
 
   return (
@@ -80,6 +82,10 @@ export function SitePlanEstimatorCard({ copy, phase, estimate, onRetry }: SitePl
             {e.honestNotice}
           </div>
 
+          <p data-estimator-price-source="" className="text-xs text-ink-muted">
+            {priceVersion === null ? e.noPriceNote : `${e.priceVersionLabel} v${priceVersion}`}
+          </p>
+
           {/* 汇总指标 */}
           <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div className="rounded-[var(--radius-control)] border border-line bg-canvas p-4">
@@ -91,7 +97,7 @@ export function SitePlanEstimatorCard({ copy, phase, estimate, onRetry }: SitePl
             <div className="rounded-[var(--radius-control)] border border-line bg-canvas p-4">
               <dt className="text-xs font-medium text-ink-muted">{e.totalCostLabel}</dt>
               <dd className="mt-1 text-lg font-semibold tabular-nums text-brand">
-                {estimate.minUsdFormatted} - {estimate.maxUsdFormatted}
+                {priceVersion === null ? e.noPrice : `${estimate.minUsdFormatted} - ${estimate.maxUsdFormatted}`}
               </dd>
             </div>
             <div className="rounded-[var(--radius-control)] border border-line bg-canvas p-4">

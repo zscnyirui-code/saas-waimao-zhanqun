@@ -161,6 +161,11 @@ export async function insertVersion(tx: Tx, session: PageSession, pageId: string
   )
 }
 
+async function assertMayEditPages(tx: Tx, session: PageSession, uiLocale: EnabledAdminLocale | undefined): Promise<void> {
+  const can = await tx.query<{ allowed: boolean }>(`SELECT app_member_can($1::uuid, 'page.edit', 'write') AS allowed`, [session.tenantId])
+  if (can.rows[0]?.allowed !== true) throw new AppError('forbidden', uiLocale === 'en' ? 'Your role cannot edit pages.' : '当前角色没有编辑页面的权限。')
+}
+
 export async function createHomeDraft(
   db: Db,
   session: PageSession,
@@ -174,6 +179,7 @@ export async function createHomeDraft(
   const doc: PageDoc = { schemaVersion: 1, locales: { [locale]: parsed.page } }
   try {
     return await db.asTenant(ctxOf(session), async (tx) => {
+      await assertMayEditPages(tx, session, uiLocale)
       const site = await tx.query<{ locales: string[] }>(`SELECT locales FROM site WHERE id = $1 AND tenant_id = $2`, [siteId, session.tenantId])
       const row = site.rows[0]
       if (!row) throw new AppError('not_found', 'site not found')
@@ -233,11 +239,8 @@ export async function saveDraft(db: Db, session: PageSession, input: SaveDraftIn
   try {
     return await db.asTenant(ctxOf(session), async (tx): Promise<SaveDraftResult> => {
       const custom = 'customSiteId' in input
-      if (custom) {
-        await readMemberTenantState(tx)
-        const can = await tx.query<{ allowed: boolean }>(`SELECT app_member_can($1::uuid, 'page.edit', 'write') AS allowed`, [session.tenantId])
-        if (can.rows[0]?.allowed !== true) throw new AppError('forbidden', '没有编辑权限')
-      }
+      if (custom) await readMemberTenantState(tx)
+      await assertMayEditPages(tx, session, input.uiLocale)
       const cur = await tx.query<{ page_type: string; site_id: string; status: string; draft_version: number; draft_data: PageDoc }>(
         `SELECT page_type, site_id, status, draft_version, draft_data FROM page WHERE id = $1 AND tenant_id = $2 FOR UPDATE`,
         [input.pageId, session.tenantId],

@@ -2,6 +2,7 @@
 
 import type { EnabledAdminLocale } from '@platform/i18n'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPasskey } from '@/components/passkey-ceremony'
 import { useToast } from '@/components/ui/toast-viewport'
 import { DiagnosticsTicketSection, type TicketSubmitOutcome } from './diagnostics-ticket-section'
 import enMessages from './messages.en.json'
@@ -12,8 +13,6 @@ import {
   canDirectlyRevokeSession,
   type DiagnosticProbeStatus,
   type DiagnosticSnapshot,
-  decodeBase64UrlToUint8Array,
-  encodeArrayBufferToBase64Url,
   isValidBase64Url,
   makeShortRefCode,
   normalizePasskeysPayload,
@@ -47,16 +46,6 @@ interface WebAuthnPublicKeyGlobal {
     readonly userId: string
     readonly allAcceptedCredentialIds: readonly string[]
   }) => Promise<void>
-}
-
-interface CreatedPublicKeyLike {
-  readonly id?: string
-  readonly type?: string
-  readonly response?: {
-    readonly clientDataJSON?: ArrayBuffer
-    readonly attestationObject?: ArrayBuffer
-    readonly getTransports?: () => readonly string[]
-  }
 }
 
 function readWindowPublicKey(): WebAuthnPublicKeyGlobal | undefined {
@@ -118,6 +107,9 @@ export function SecurityDiagnosticsWorkbench({
   const [passkeysLoadError, setPasskeysLoadError] = useState(false)
   const [passkeysReceipt, setPasskeysReceipt] = useState<string | null>(null)
   const [passkeysNotice, setPasskeysNotice] = useState<string | null>(null)
+
+  const [codeRequired, setCodeRequired] = useState(false)
+  const [code, setCode] = useState('')
 
   const [runningDiagnostics, setRunningDiagnostics] = useState(false)
   const [diagnosticSnapshot, setDiagnosticSnapshot] = useState<DiagnosticSnapshot | null>(null)
@@ -275,7 +267,9 @@ export function SecurityDiagnosticsWorkbench({
         return
       }
 
-      const parsed = normalizePasskeysPayload(await res.json(), copy.webauthn.fallbackProviderName)
+      const body = (await res.json()) as { codeRequired?: unknown }
+      setCodeRequired(body?.codeRequired === true)
+      const parsed = normalizePasskeysPayload(body, copy.webauthn.fallbackProviderName)
       if (seq !== passkeysSeqRef.current) return
       if (!parsed.ok) {
         setPasskeysLoadError(true)
@@ -405,10 +399,15 @@ export function SecurityDiagnosticsWorkbench({
         const optRes = await fetch('/api/auth/passkeys/register/options', {
           method: 'POST',
           headers: typeof window !== 'undefined' ? { 'Content-Type': 'application/json', Origin: window.location.origin } : undefined,
-          body: JSON.stringify({ nickname }),
+          body: JSON.stringify(code ? { nickname, code } : { nickname }),
           cache: 'no-store',
         })
 
+        setCode('')
+        if (codeRequired && (optRes.status === 401 || optRes.status === 429)) {
+          setPasskeysNotice(copy.webauthn.codeRejected)
+          return false
+        }
         if (optRes.status === 403) {
           setSnapshot((prev) => ({ ...prev, readOnly: true }))
           return false
@@ -424,42 +423,20 @@ export function SecurityDiagnosticsWorkbench({
           return false
         }
 
-        const challengeStr = typeof rawOpts.challenge === 'string' ? rawOpts.challenge : ''
-        const rpObj = isPlainRecord(rawOpts.rp) ? rawOpts.rp : { name: 'Merchant Admin' }
-        const userObj = isPlainRecord(rawOpts.user) ? rawOpts.user : { id: 'local_user', name: 'merchant', displayName: 'Merchant' }
-        const userIdStr = typeof userObj.id === 'string' ? userObj.id : 'local_user'
-
-        let created: CreatedPublicKeyLike | null = null
+        let credential: Record<string, unknown> | null = null
         try {
-          created = (await navigator.credentials.create({
-            publicKey: {
-              challenge: decodeBase64UrlToUint8Array(challengeStr) as BufferSource,
-              rp: {
-                id: typeof rpObj.id === 'string' ? rpObj.id : undefined,
-                name: typeof rpObj.name === 'string' ? rpObj.name : 'Merchant Admin',
-              },
-              user: {
-                id: decodeBase64UrlToUint8Array(userIdStr) as BufferSource,
-                name: typeof userObj.name === 'string' ? userObj.name : 'merchant',
-                displayName: typeof userObj.displayName === 'string' ? userObj.displayName : 'Merchant',
-              },
-              pubKeyCredParams: [
-                { type: 'public-key', alg: -7 },
-                { type: 'public-key', alg: -257 },
-              ],
-            },
-          })) as CreatedPublicKeyLike | null
+          credential = await createPasskey(rawOpts)
         } catch (credErr) {
           const errName = credErr instanceof Error ? credErr.name : ''
           if (errName === 'NotAllowedError' || errName === 'AbortError') {
             setPasskeysNotice(copy.webauthn.registerCancelledNotice)
             return false
           }
-          setPasskeysNotice(copy.webauthn.registerDegradedNotice)
+          setPasskeysNotice(errName === 'InvalidStateError' ? copy.webauthn.registerExistsNotice : copy.webauthn.registerDegradedNotice)
           return false
         }
 
-        if (!created || typeof created.id !== 'string' || !created.id) {
+        if (!credential) {
           setPasskeysNotice(copy.webauthn.registerCancelledNotice)
           return false
         }
@@ -467,16 +444,7 @@ export function SecurityDiagnosticsWorkbench({
         const verifyRes = await fetch('/api/auth/passkeys/register/verify', {
           method: 'POST',
           headers: typeof window !== 'undefined' ? { 'Content-Type': 'application/json', Origin: window.location.origin } : undefined,
-          body: JSON.stringify({
-            nickname,
-            credential: {
-              id: created.id,
-              type: created.type ?? 'public-key',
-              clientDataJSON: encodeArrayBufferToBase64Url(created.response?.clientDataJSON),
-              attestationObject: encodeArrayBufferToBase64Url(created.response?.attestationObject),
-              transports: typeof created.response?.getTransports === 'function' ? created.response.getTransports() : [],
-            },
-          }),
+          body: JSON.stringify({ nickname, credential }),
           cache: 'no-store',
         })
 
@@ -513,15 +481,7 @@ export function SecurityDiagnosticsWorkbench({
         return false
       }
     },
-    [
-      copy.webauthn.fallbackProviderName,
-      copy.webauthn.registerCancelledNotice,
-      copy.webauthn.registerDegradedNotice,
-      copy.webauthn.registerSuccessReceipt,
-      copy.webauthn.unsupportedNoticeTitle,
-      loadPasskeys,
-      pushToast,
-    ],
+    [code, codeRequired, copy.webauthn, loadPasskeys, pushToast],
   )
 
   const handleDeletePasskey = useCallback(
@@ -531,16 +491,18 @@ export function SecurityDiagnosticsWorkbench({
 
       const res = await fetch(`/api/auth/passkeys/${encodeURIComponent(target.credentialId)}`, {
         method: 'DELETE',
-        headers: typeof window !== 'undefined' ? { Origin: window.location.origin } : undefined,
+        headers: { 'Content-Type': 'application/json', Origin: window.location.origin },
+        body: code ? JSON.stringify({ code }) : undefined,
         cache: 'no-store',
       })
+      setCode('')
 
       if (res.status === 403) {
         setSnapshot((prev) => ({ ...prev, readOnly: true }))
         throw new Error(copy.readOnlyNoticeTitle)
       }
       if (res.status !== 204 && !res.ok) {
-        throw new Error(copy.webauthn.loadErrorBody)
+        throw new Error(codeRequired && (res.status === 401 || res.status === 429) ? copy.webauthn.codeRejected : copy.webauthn.loadErrorBody)
       }
 
       const currentSnap = snapshotRef.current
@@ -554,7 +516,7 @@ export function SecurityDiagnosticsWorkbench({
       setPasskeysReceipt(copy.webauthn.deleteReceipt)
       pushToast({ tone: 'info', message: copy.webauthn.deleteReceipt })
     },
-    [copy.readOnlyNoticeTitle, copy.webauthn.deleteReceipt, copy.webauthn.loadErrorBody, pushToast],
+    [code, codeRequired, copy.readOnlyNoticeTitle, copy.webauthn, pushToast],
   )
 
   const handleRunDiagnostics = useCallback(async () => {
@@ -745,6 +707,9 @@ export function SecurityDiagnosticsWorkbench({
           passkeysNotice={passkeysNotice}
           onRetryPasskeys={() => void loadPasskeys()}
           onRegisterPasskey={handleRegisterPasskey}
+          codeRequired={codeRequired}
+          code={code}
+          onCodeChange={setCode}
           onDeletePasskey={handleDeletePasskey}
         />
 

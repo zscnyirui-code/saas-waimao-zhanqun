@@ -181,6 +181,7 @@
     }
   },
   "sandbox": {
+    "balanceIncludes": "含沙盒测试余额（无现金价值）：",
     "noticeTitle": "沙盒（SANDBOX）：仅为测试支付",
     "noticeBody": "本页的在线充值为模拟支付，不会收取任何真实资金，测试余额不具有现金价值。",
     "openBtn": "沙盒测试充值",

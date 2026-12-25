@@ -1,30 +1,20 @@
-import { readMerchantSessionInDb, revokeMerchantSessionInDb } from '@platform/db-repositories/merchant-auth-pg'
 import { cookies } from 'next/headers'
-import { hasConfiguredDatabaseUrl, jsonFailure, mapRouteError, NO_STORE_HEADERS, requireApiSession } from '@/server/api-http'
-import { SESSION_COOKIE } from '@/server/auth'
-import { getDb } from '@/server/db'
+import { jsonFailure, jsonOk, mapRouteError, requireApiSession } from '@/server/api-http'
+import { endSession, SESSION_COOKIE } from '@/server/auth'
 import { verifySameOriginMutationRequest } from '@/server/team-members-pg'
 
 export const dynamic = 'force-dynamic'
 
+/** Signs out the device that is asking: the session ends on the server, then the cookie goes. */
 export async function DELETE(request: Request): Promise<Response> {
   try {
     const session = await requireApiSession()
     if (session instanceof Response) return session
     if (!verifySameOriginMutationRequest(request)) return jsonFailure('forbidden')
-    if (!hasConfiguredDatabaseUrl()) return jsonFailure('external_unavailable', 503)
-
     const store = await cookies()
-    const token = store.get(SESSION_COOKIE)?.value ?? ''
-    if (token) {
-      const db = await getDb()
-      const current = await readMerchantSessionInDb(db, { token, touchIdle: false })
-      if (current?.sessionId) {
-        await revokeMerchantSessionInDb(db, { userId: session.userId, sessionId: current.sessionId, reason: 'LOGOUT' })
-      }
-    }
+    await endSession(store.get(SESSION_COOKIE)?.value)
     store.delete(SESSION_COOKIE)
-    return Response.json({ revoked: true }, { status: 200, headers: NO_STORE_HEADERS })
+    return jsonOk({ revoked: true })
   } catch (error) {
     return mapRouteError(error)
   }

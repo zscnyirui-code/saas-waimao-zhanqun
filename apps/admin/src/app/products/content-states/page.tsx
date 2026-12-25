@@ -4,8 +4,11 @@ import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { LocalDemoNotice } from '@/components/local-demo-notice'
 import { Button } from '@/components/ui/button'
+import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
+import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
 import { requireSession } from '@/server/session'
+import { loadContentSkus } from './load-skus'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
 import { buildProductContentWorkspaceContext } from './product-content-model'
@@ -25,6 +28,11 @@ export default async function ProductContentStatesPage() {
     rawUserId: session.userId,
   })
 
+  const live =
+    !unprovisionedDemo && hasConfiguredDatabaseUrl() && isValidUuid(session.tenantId) && isValidUuid(session.userId)
+      ? await loadContentSkus(await getDb(), session)
+      : null
+
   const pageBody = (
     <div className="mx-auto w-full min-w-0 max-w-6xl space-y-6">
       <header className="flex flex-wrap items-start justify-between gap-3">
@@ -42,7 +50,27 @@ export default async function ProductContentStatesPage() {
         </div>
       </header>
 
-      {unprovisionedDemo ? <LocalDemoNotice locale={locale} /> : <ProductContentWorkbench locale={locale} initialContext={initialContext} />}
+      {unprovisionedDemo ? (
+        <LocalDemoNotice locale={locale} />
+      ) : !live ? (
+        <ProductContentWorkbench locale={locale} initialContext={initialContext} />
+      ) : live.skus.length === 0 ? (
+        <div className="rounded-[var(--radius-card)] border border-line bg-surface p-5">
+          <p className="type-body text-ink">{copy.empty.body}</p>
+          <Button asChild className="mt-3 min-h-11">
+            <Link href="/products/new-sku">{copy.empty.action}</Link>
+          </Button>
+        </div>
+      ) : (
+        <ProductContentWorkbench
+          locale={locale}
+          initialContext={initialContext}
+          initialSkus={live.skus}
+          initialReadOnly={!live.canWrite}
+          referenceDateIso={new Date().toISOString().slice(0, 10)}
+          live
+        />
+      )}
     </div>
   )
 

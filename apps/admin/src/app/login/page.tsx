@@ -7,6 +7,7 @@ import { isLoginAvailable } from '@/server/auth'
 import { currentSession } from '@/server/session'
 import { LoginForm } from './login-form'
 import { parseLoginReason, resolveSmsChannelMode, sanitizeLoginNextPath } from './login-guard-model'
+import { PasskeySignIn } from './passkey-sign-in'
 
 export const dynamic = 'force-dynamic'
 
@@ -62,6 +63,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps = {}) {
         <div className="mx-auto flex w-full max-w-[36rem] min-w-0 flex-1 flex-col py-8 md:justify-center md:py-10">
           <h1 className="text-3xl font-semibold">{t('auth.title')}</h1>
           <LoginForm available={isLoginAvailable()} reason={reason} nextPath={nextPath} smsChannelMode={smsChannelMode} />
+          {isLoginAvailable() ? <PasskeySignIn nextPath={nextPath} /> : null}
           <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4 text-sm">
             <span className="text-ink-muted">还没有企业工作台？</span>
             <a

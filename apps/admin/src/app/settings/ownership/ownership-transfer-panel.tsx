@@ -226,13 +226,17 @@ export function OwnershipTransferPanel({
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0 flex-1 space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <p className="text-base font-semibold text-ink">{t.coolingTitle}</p>
+                <p className="text-base font-semibold text-ink">{activeTransfer.status === 'PENDING' ? t.pendingTitle : t.coolingTitle}</p>
                 <span className="rounded bg-surface-muted px-2 py-0.5 font-mono text-xs text-ink-muted">{activeTransfer.code}</span>
               </div>
-              <p className="text-xs text-ink-muted">{t.coolingCountdownLabel}</p>
-              <p data-slot="cooling-off-countdown" aria-live="polite" aria-atomic="true" className="font-mono text-xl font-semibold text-warn">
-                {formattedCoolingCountdown}
-              </p>
+              {activeTransfer.status === 'PENDING' ? null : (
+                <>
+                  <p className="text-xs text-ink-muted">{t.coolingCountdownLabel}</p>
+                  <p data-slot="cooling-off-countdown" aria-live="polite" aria-atomic="true" className="font-mono text-xl font-semibold text-warn">
+                    {formattedCoolingCountdown}
+                  </p>
+                </>
+              )}
             </div>
 
             <Button
@@ -262,12 +266,14 @@ export function OwnershipTransferPanel({
                 {activeTransfer.toConfirmed ? t.coolingDualConfirmed : t.coolingAwaitingRecipient}
               </dd>
             </div>
-            <div className="min-w-0 space-y-0.5">
-              <dt className="text-xs text-ink-muted">{t.coolingUntilLabel}</dt>
-              <dd className="font-mono text-xs font-medium text-ink">
-                {formatUtcTimestamp(activeTransfer.coolingOffUntil, locale, activeTransfer.coolingOffUntil)}
-              </dd>
-            </div>
+            {activeTransfer.status === 'PENDING' ? null : (
+              <div className="min-w-0 space-y-0.5">
+                <dt className="text-xs text-ink-muted">{t.coolingUntilLabel}</dt>
+                <dd className="font-mono text-xs font-medium text-ink">
+                  {formatUtcTimestamp(activeTransfer.coolingOffUntil, locale, activeTransfer.coolingOffUntil)}
+                </dd>
+              </div>
+            )}
           </dl>
 
           <p

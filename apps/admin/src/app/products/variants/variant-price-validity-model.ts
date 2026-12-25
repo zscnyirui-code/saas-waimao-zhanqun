@@ -977,8 +977,8 @@ export function normalizeLiveProductsPayload(payload: unknown): { ok: true; prod
     }
     const rawId = rawItem.id.trim()
     if (!rawId) return { ok: false }
-    const sku = typeof rawItem.sku === 'string' && rawItem.sku.trim() ? redactRawUuid(rawItem.sku.trim(), 'SKU') : rawItem.slug
-    const modelNo = typeof rawItem.modelNo === 'string' && rawItem.modelNo.trim() ? redactRawUuid(rawItem.modelNo.trim(), 'MDL') : sku
+    const sku = typeof rawItem.sku === 'string' && rawItem.sku.trim() ? rawItem.sku.trim() : rawItem.slug
+    const modelNo = typeof rawItem.modelNo === 'string' && rawItem.modelNo.trim() ? rawItem.modelNo.trim() : sku
     const nameZh = typeof rawItem.nameZh === 'string' && rawItem.nameZh.trim() ? rawItem.nameZh.trim() : sku
     products.push({
       apiProductId: rawId,

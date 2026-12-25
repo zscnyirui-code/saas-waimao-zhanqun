@@ -1,0 +1,9 @@
+[Unit]
+Description=waimao: daily analytics rollup, shortly after the UTC day ends
+
+[Timer]
+OnCalendar=*-*-* 00:20:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

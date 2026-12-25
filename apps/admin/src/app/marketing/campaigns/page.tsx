@@ -52,6 +52,10 @@ const CAMPAIGN_ERROR_MESSAGES: Readonly<Record<string, { readonly zh: string; re
     zh: '当前工作区尚未初始化站点，请先在站点设置中初始化站点。',
     en: 'Your workspace has not initialized a storefront site yet. Initialize your site first.',
   },
+  forbidden: {
+    zh: '当前成员角色不能新建活动及其落地页。请让所有者、管理员或编辑来创建。',
+    en: 'Your member role cannot create campaigns and their landing pages. Ask an owner, admin or editor to create it.',
+  },
   forbidden_campaign_role: {
     zh: '当前成员角色没有站点发布权限（site.publish），无法上线投放落地页。',
     en: 'Your member role does not have site.publish permission to publish and activate campaign landing pages.',
@@ -142,7 +146,7 @@ export default async function MarketingCampaignsPage(props?: { readonly searchPa
           </div>
         </section>
 
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
           <section
             aria-labelledby="f8-campaigns-table-heading"
             className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]"
@@ -293,7 +297,7 @@ export default async function MarketingCampaignsPage(props?: { readonly searchPa
                           {c.socialBundle.map((post) => (
                             <div key={`${c.id}-${post.platform}`} className="rounded-[var(--radius-control)] border border-line bg-surface p-2.5">
                               <p className="font-semibold text-brand-strong">{post.platform}</p>
-                              <p className="mt-1 whitespace-pre-line break-words text-ink-muted">{post.copy}</p>
+                              <p className="mt-1 whitespace-pre-line wrap-anywhere text-ink-muted">{post.copy}</p>
                             </div>
                           ))}
                         </div>

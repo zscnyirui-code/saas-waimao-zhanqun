@@ -58,6 +58,8 @@ const built = buildAppEnv({
   pgPort: Number(process.env.PGPORT || 54329),
   dbName: process.env.PGDATABASE || 'platform',
 })
+// 询盘确认邮件由站点服务发出，和 run-admin.mjs 用同一把邮件密钥；没有密钥时邮件留在待发状态
+if (!built.env.RESEND_API_KEY && secrets.resend_api_key) built.env.RESEND_API_KEY = secrets.resend_api_key
 if (!built.ok) {
   console.error(built.message)
   process.exit(3)

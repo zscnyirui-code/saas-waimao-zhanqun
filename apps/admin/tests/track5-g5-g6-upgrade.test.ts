@@ -322,14 +322,17 @@ describe('Track 5 G5, G6 & F8-03 Real-Flow Upgrades (G6-01..03, G5-01..03, F8-03
         ],
       ]
 
+      // Row IDs and timestamps are random hex/digits and may contain "240" or "999" by chance; only exported data counts.
+      const data = (text: string) => text.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|\d{4}-\d{2}-\d{2}T[\d:.]+Z/g, '')
+
       for (const [dataset, expectedHeader, mustContainA, mustNotContainB] of expectations) {
         const csvRes = await getGrowth(new Request(`${ORIGIN}/api/r3r4/growth?export=${dataset}`))
         expect(csvRes.status, `CSV status for ${dataset}`).toBe(200)
         expect(csvRes.headers.get('content-type')).toContain('text/csv')
         const csvText = await csvRes.text()
         expect(csvText.replace(/^\uFEFF/, '').split('\n')[0]).toBe(expectedHeader)
-        expect(csvText).toContain(mustContainA)
-        expect(csvText).not.toContain(mustNotContainB)
+        expect(data(csvText)).toContain(mustContainA)
+        expect(data(csvText)).not.toContain(mustNotContainB)
 
         const jsonRes = await getGrowth(new Request(`${ORIGIN}/api/r3r4/growth?export=${dataset}&format=json`))
         expect(jsonRes.status, `JSON status for ${dataset}`).toBe(200)
@@ -338,8 +341,8 @@ describe('Track 5 G5, G6 & F8-03 Real-Flow Upgrades (G6-01..03, G5-01..03, F8-03
         expect(jsonBody.readOnly).toBe(true)
         expect(jsonBody.resource).toBe(dataset)
         expect(jsonBody.count).toBeGreaterThanOrEqual(1)
-        expect(JSON.stringify(jsonBody.items)).toContain(mustContainA)
-        expect(JSON.stringify(jsonBody.items)).not.toContain(mustNotContainB)
+        expect(data(JSON.stringify(jsonBody.items))).toContain(mustContainA)
+        expect(data(JSON.stringify(jsonBody.items))).not.toContain(mustNotContainB)
       }
     })
 
@@ -643,7 +646,14 @@ describe('Track 5 G5, G6 & F8-03 Real-Flow Upgrades (G6-01..03, G5-01..03, F8-03
       expect(inqRes.status).toBe(202)
 
       // Webhooks are sent in the background; a slow machine needs longer than a fixed pause
-      await vi.waitFor(() => expect(capturedDeliveries.map((d) => d.headers.get('x-webhook-event'))).toContain('inquiry.created'), { timeout: 10_000 })
+      // Publish, quote and inquiry each send theirs on their own, in no fixed order: wait for every one, not only the last sent
+      await vi.waitFor(
+        () =>
+          expect(capturedDeliveries.map((d) => d.headers.get('x-webhook-event'))).toEqual(
+            expect.arrayContaining(['payment.received', 'quote.sent', 'site.published', 'inquiry.created']),
+          ),
+        { timeout: 10_000 },
+      )
 
       // Verify inquiry.landing_url & inquiry.utm persisted and F8-03 campaign metrics reflect both visit & inquiry!
       const savedInq = (

@@ -18,6 +18,9 @@
     "forbiddenBadge": "访问受限",
     "forbiddenTitle": "当前成员账号无权查看该收款单",
     "forbiddenDescription": "请联系租户所有者或管理员开通报价与收款查看权限。",
+    "notFoundBadge": "未找到",
+    "notFoundTitle": "找不到这笔收款单",
+    "notFoundDescription": "本工作区没有这个地址对应的收款单。请检查链接，或从收款列表打开。",
     "unconnectedBadge": "接口未接入",
     "unconnectedTitle": "收款单详情接口未接入",
     "unconnectedDescription": "后端收款单详情与查单接口返回 404/501 未接入状态，系统不会伪造收款数据或空列表，请在后端接口就绪后重试。",
@@ -135,7 +138,8 @@
     "ROLE_FINANCE_REQUIRED": "仅财务、管理员或所有者角色可标记线下收款并登记水单核销。",
     "RD26_CHANNEL_RESTRICTED": "当前无可用在线收款通道，分享与催付提醒已禁用，请先完成 PSP 设置。",
     "B008_EMAIL_UNCONNECTED": "发信通道未连接，无法发送催付提醒邮件。",
-    "TERMINAL_STATUS": "当前收款单已处于终态，不可继续执行该变更动作。"
+    "TERMINAL_STATUS": "当前收款单已处于终态，不可继续执行该变更动作。",
+    "NO_CHECKOUT_URL": "该收款单没有已存储的收款链接，无法复制。"
   },
   "actions": {
     "sectionTitle": "收款单操作面板",
@@ -231,6 +235,7 @@
         "receiptTitle": "线下收款核销登记成功",
         "receiptNote": "收款状态时间线与财务审计事件已同步更新。",
         "errorTitle": "登记线下收款失败",
+        "errorConflict": "未记录：这个银行流水号在本收款单上已经计过一次，或收款单已不是待付款状态。请刷新查看已存记录。",
         "errorDefault": "线下核销接口未接入或响应异常，未修改原收款状态，请稍后重试。"
       },
       "cancel": {
@@ -252,6 +257,37 @@
       "requestShortRef": "收款单编号",
       "receiptShortRef": "操作回执号",
       "processedAt": "处理时间"
+    }
+  },
+  "bankReturn": {
+    "title": "您通过银行转账退回的款项",
+    "notice": "平台不经手资金，也没有任何支付机构参与。请先从您自己的银行把款项退回，再在这里登记。这是您自己的记录。",
+    "received": "实收金额",
+    "returned": "已登记退回",
+    "remaining": "未退回",
+    "empty": "这笔收款还没有登记过退款。",
+    "referenceLabel": "银行流水号",
+    "referenceHint": "您汇出那笔转账的流水号（字母、数字、- _ /）。",
+    "formTitle": "登记已经退回的款项",
+    "amount": "金额",
+    "returnedOn": "汇出日期",
+    "reason": "原因",
+    "code": "两步验证码（6 位数字）",
+    "confirm": "我已经从我们自己的银行汇出这笔款项。记录保存后不能修改或删除。",
+    "submit": "登记退款",
+    "saving": "正在保存…",
+    "saved": "已登记。平台没有转移任何资金。",
+    "openTwoFactor": "开启两步验证",
+    "roleOnly": "只有工作区所有者或财务可以登记退款。",
+    "errors": {
+      "AMOUNT": "请输入大于零的金额，小数位不能超过该币种。",
+      "OVER": "金额超过了尚未退回的款项。",
+      "CODE": "两步验证码未通过，请输入当前的 6 位验证码。",
+      "LOCKED": "验证码错误次数过多，请稍后再试。",
+      "NOT_ENROLLED": "登记退款前请先开启两步验证。",
+      "DUPLICATE": "未保存：这个银行流水号已经登记过，或可退金额已变化。请刷新后核对。",
+      "FORBIDDEN": "只有工作区所有者或财务可以登记退款。",
+      "GENERIC": "未保存，请检查填写内容后重试。"
     }
   }
 }

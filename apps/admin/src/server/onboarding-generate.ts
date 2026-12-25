@@ -1,11 +1,13 @@
 // #70 / C5-01: turn the chosen style into stored draft pages. No model writes any copy: the text is the built-in
 // skeleton plus the company's registered name and its confirmed company facts (referenced, never retyped).
 // Existing drafts are never overwritten; choosing another style only changes the site's theme.
+import { isDeepStrictEqual } from 'node:util'
 import { AppError, assertCan, isRole, isSiteLocale, type SiteLocale } from '@platform/core'
 import type { Db, Tx } from '@platform/db'
 import { getBuiltinThemeById } from '@platform/renderer/builtin-themes'
 import { coreRegistry, type PageData, type PageType, type SiteSettings, siteSettingsSchema } from '@platform/sitespec'
 import { z } from 'zod'
+import { demoHomePage } from '@/app/editor/demo-page'
 import { fromPuckData } from '@/editor/puck-data'
 import { createSitePageInTx, replaceSitePageDraftInTx } from '@/server/editor-lifecycle'
 import { buildDefaultCompliancePage } from '@/server/merchant-site-compile'
@@ -63,6 +65,22 @@ function skeletonPage(type: PageType, locale: SiteLocale, company: Company, fact
     root: { props: { title: type === 'HOME' ? (zh ? '首页' : 'Home') : zh ? '公司介绍' : 'Company' } },
     content: [{ type: 'Hero', props: { id: 'company-hero', _v: 1, headline: name, media: { kind: 'none' }, align: 'start' } }, ...table, ...inquiry],
   } as PageData
+}
+
+/** The home page a new workspace starts with: its own name and an inquiry form, nothing made up. */
+export function starterHomePage(companyName: string): PageData {
+  return skeletonPage('HOME', 'en', { legal_name: companyName, display_name_zh: null }, [])
+}
+
+/** True while a home page is still exactly what signup put there, so generating may replace it. */
+function isUntouchedSeed(version: number, stored: unknown, companyName: string): boolean {
+  return (
+    version === 1 &&
+    [starterHomePage(companyName), demoHomePage('en')].some((seed) => {
+      const parsed = fromPuckData(seed, coreRegistry)
+      return parsed.ok && isDeepStrictEqual(stored, parsed.page)
+    })
+  )
 }
 
 async function ensureSite(tx: Tx, tenantId: string): Promise<{ id: string; default_locale: SiteLocale; locales: SiteLocale[]; settings: unknown }> {
@@ -141,17 +159,16 @@ export async function generateOnboardingDraft(db: Db, session: AdminSession, inp
         [tenantId],
       )
     ).rows
-    const existing = await tx.query<{ id: string; page_type: PageType; route: string; locales: string[] }>(
-      `SELECT id, page_type, route, ARRAY(SELECT jsonb_object_keys(draft_data -> 'locales')) AS locales FROM page WHERE tenant_id = $1 AND site_id = $2`,
+    const existing = await tx.query<{ id: string; page_type: PageType; route: string; draft_version: number; en: unknown }>(
+      `SELECT id, page_type, route, draft_version, draft_data -> 'locales' -> 'en' AS en FROM page WHERE tenant_id = $1 AND site_id = $2`,
       [tenantId, site.id],
     )
     const pageIds = new Map<PageType, string>(existing.rows.map((r) => [r.page_type, r.id]))
     const takenRoutes = new Set(existing.rows.map((r) => r.route))
-    // a page that exists (signup's home page, say) only gets the site languages it has no draft for yet
-    for (const row of existing.rows) {
-      if (!PAGES.some((p) => p.type === row.page_type)) continue
-      for (const locale of site.locales.filter((l) => !row.locales.includes(l))) {
-        await replaceSitePageDraftInTx(tx, session, { pageId: row.id, locale, page: skeletonPage(row.page_type, locale, company, facts) })
+    const seed = existing.rows.find((r) => r.page_type === 'HOME' && isUntouchedSeed(r.draft_version, r.en, company.legal_name))
+    if (seed) {
+      for (const locale of site.locales) {
+        await replaceSitePageDraftInTx(tx, session, { pageId: seed.id, locale, page: skeletonPage('HOME', locale, company, facts) })
       }
     }
     for (const { type, route } of PAGES) {
@@ -216,22 +233,6 @@ export async function generateOnboardingDraft(db: Db, session: AdminSession, inp
   })
 }
 
-/** The stored draft, so a reload shows the chosen style and whether every page has a draft in every site language. */
-export async function readSavedDraft(db: Db, session: AdminSession): Promise<{ themeId: string; complete: boolean } | null> {
-  return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
-    const res = await tx.query<{ themeId: string | null; complete: boolean }>(
-      `SELECT s.settings -> 'theme' ->> 'id' AS "themeId",
-              (SELECT count(DISTINCT p.page_type) FROM page p
-                WHERE p.tenant_id = s.tenant_id AND p.site_id = s.id AND p.page_type = ANY ($2::text[])
-                  AND p.draft_data -> 'locales' ?& s.locales) = cardinality($2::text[]) AS complete
-         FROM site s WHERE s.tenant_id = $1 ORDER BY s.created_at LIMIT 1`,
-      [session.tenantId, PAGES.map((p) => p.type)],
-    )
-    const row = res.rows[0]
-    return row?.themeId ? { themeId: row.themeId, complete: row.complete } : null
-  })
-}
-
 /** Theme id saved for this workspace's site, so a reload shows the style that was generated. */
 export async function readSavedThemeId(db: Db, session: AdminSession): Promise<{ themeId: string; industry: string | null } | null> {
   return db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
@@ -242,5 +243,19 @@ export async function readSavedThemeId(db: Db, session: AdminSession): Promise<{
     )
     const row = res.rows[0]
     return row?.themeId ? { themeId: row.themeId, industry: row.industry } : null
+  })
+}
+
+/** The workspace's own name and product names, so the style preview is filled with them instead of sample text. */
+export async function readStylePreviewContent(db: Db, session: AdminSession, locale: 'zh-CN' | 'en') {
+  return db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
+    const company = (await tx.query<Company>('SELECT legal_name, display_name_zh FROM tenant WHERE id = $1', [session.tenantId])).rows[0]
+    if (!company) return null
+    const products = await tx.query<{ name: string; model: string | null }>(
+      `SELECT name_zh AS name, model_no AS model FROM product
+        WHERE tenant_id = $1 AND status <> 'DISCONTINUED' ORDER BY sort_order, created_at, id LIMIT 3`,
+      [session.tenantId],
+    )
+    return { companyName: nameFor(company, locale), products: products.rows }
   })
 }

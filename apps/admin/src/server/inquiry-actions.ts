@@ -4,7 +4,9 @@ import { createHash } from 'node:crypto'
 import { AppError, type Role } from '@platform/core'
 import type { Db } from '@platform/db'
 import { z } from 'zod'
+import { dispatchQueuedAlert, dispatchQueuedReply } from '@/server/reply-dispatch'
 import type { AdminSession } from '@/server/session'
+import { resendConfig } from '@/server/verification-mail'
 
 type Tx = Parameters<Parameters<Db['asTenant']>[1]>[0]
 
@@ -28,7 +30,15 @@ export const resendSchema = z.discriminatedUnion('mode', [
 export const retrySchema = z.strictObject({ channel: z.string().min(1).max(20) })
 
 /** Why a resend was refused; the pages turn each into a sentence. */
-export type ResendRefusal = 'not_failed' | 'suppressed' | 'auto_mail' | 'fallback_unsupported' | 'channel_unsupported' | 'already_resent' | 'sending_paused'
+export type ResendRefusal =
+  | 'not_failed'
+  | 'suppressed'
+  | 'auto_mail'
+  | 'fallback_unsupported'
+  | 'channel_unsupported'
+  | 'already_resent'
+  | 'sending_paused'
+  | 'quarantined'
 
 async function viewer(tx: Tx) {
   const row = (
@@ -192,6 +202,14 @@ export function releaseInquiry(db: Db, session: AdminSession, inquiryId: string)
   return onInquiry(db, session, inquiryId, async (tx, inquiry) => {
     if (inquiry.status !== 'SPAM') throw new AppError('conflict', 'inquiry is not in quarantine')
     await changeStatus(tx, inquiryId, 'SPAM', 'NEW')
+    // "not spam" also unblocks this sender
+    if (inquiry.email) {
+      await tx.query(
+        `DELETE FROM inquiry_sender_block
+          WHERE tenant_id = app_tenant_id() AND ((kind = 'EMAIL' AND value = $1) OR (kind = 'DOMAIN' AND value = split_part($1, '@', 2)))`,
+        [inquiry.email],
+      )
+    }
     return { released: true as const }
   })
 }
@@ -247,16 +265,25 @@ export function markSpam(
   db: Db,
   session: AdminSession,
   inquiryId: string,
-  input: { readonly mode: 'ARCHIVE_ONLY' | 'BLOCK_SENDER_EMAIL'; readonly reasonCode: string; readonly note?: string },
+  input: { readonly mode: 'ARCHIVE_ONLY' | 'BLOCK_SENDER_EMAIL' | 'BLOCK_SENDER_DOMAIN'; readonly reasonCode: string; readonly note?: string },
 ) {
   return onInquiry(db, session, inquiryId, async (tx, inquiry) => {
-    const block = input.mode === 'BLOCK_SENDER_EMAIL'
+    const block = input.mode !== 'ARCHIVE_ONLY'
     if (block && !inquiry.email) throw new AppError('conflict', 'inquiry has no sender address to block')
-    const suppressionId = block && inquiry.email ? await suppress(tx, inquiry.email) : null
+    const kind = input.mode === 'BLOCK_SENDER_DOMAIN' ? 'DOMAIN' : 'EMAIL'
+    if (block && inquiry.email) {
+      await tx.query(
+        `INSERT INTO inquiry_sender_block (tenant_id, kind, value, inquiry_id, created_by)
+         VALUES (app_tenant_id(), $1, $2, $3::uuid, app_user_id()) ON CONFLICT DO NOTHING`,
+        [kind, kind === 'DOMAIN' ? inquiry.email.split('@')[1] : inquiry.email, inquiryId],
+      )
+    }
+    // the do-not-send list holds single addresses, so a domain block adds nothing to it
+    const suppressionId = input.mode === 'BLOCK_SENDER_EMAIL' && inquiry.email ? await suppress(tx, inquiry.email) : null
     const details = {
       reasonCode: input.reasonCode,
       ...(input.note ? { note: input.note } : {}),
-      ...(block ? { blocked: true } : {}),
+      ...(block ? { blocked: true, blockKind: kind } : {}),
       ...(suppressionId ? { suppressionId } : {}),
     }
     let id: string
@@ -269,8 +296,9 @@ export function markSpam(
           `SELECT 1 FROM inquiry_event
             WHERE tenant_id = app_tenant_id() AND inquiry_id = $1::uuid AND payload->>'blocked' = 'true'
               AND payload->>'suppressionId' IS NOT DISTINCT FROM $3
+              AND coalesce(payload->>'blockKind', 'EMAIL') = $4
               AND created_at >= coalesce((SELECT created_at FROM inquiry_event WHERE id = $2::uuid), '-infinity')`,
-          [inquiryId, mark, suppressionId],
+          [inquiryId, mark, suppressionId, kind],
         )
         if (!recorded.rows.length) {
           const eventId = await addEvent(tx, inquiryId, 'RISK_FLAG', { kind: 'inquiry.sender_blocked', ...details })
@@ -288,6 +316,7 @@ export function undoSpam(db: Db, session: AdminSession, inquiryId: string) {
   return onInquiry(db, session, inquiryId, async (tx, inquiry) => {
     if (inquiry.status !== 'SPAM') throw new AppError('conflict', 'inquiry is not marked as spam')
     const mark = await spamMark(tx, inquiryId)
+    await tx.query('DELETE FROM inquiry_sender_block WHERE tenant_id = app_tenant_id() AND inquiry_id = $1::uuid', [inquiryId])
     if (mark) {
       // only the entries this mark relied on and no other inquiry still marked as spam relies on;
       // the RLS policy limits deletion to manual ones
@@ -328,6 +357,9 @@ export interface RequeuedDelivery {
 
 type Requeue = RequeuedDelivery | { readonly refused: ResendRefusal }
 
+/** A row left QUEUED for more than 2 minutes while mail is configured was never sent: resend sends that row itself. */
+const STUCK = `(status = 'QUEUED' AND updated_at < now() - interval '2 minutes')`
+
 const DEAD = new Set(['FAILED', 'BOUNCED', 'SUPPRESSED', 'SKIPPED'])
 
 function queued(id: string, status: string, email: string | null, at: Date): Requeue {
@@ -349,8 +381,8 @@ function queued(id: string, status: string, email: string | null, at: Date): Req
 
 async function requeueMail(tx: Tx, inquiryId: string, deliveryId: string, fallbackEmail: string | null): Promise<Requeue | null> {
   const failed = (
-    await tx.query<{ kind: string; status: string; to_email: string; reply_draft_id: string | null }>(
-      'SELECT kind, status, to_email, reply_draft_id FROM outbound_message WHERE tenant_id = app_tenant_id() AND inquiry_id = $1::uuid AND id = $2::uuid',
+    await tx.query<{ kind: string; status: string; to_email: string; reply_draft_id: string | null; stuck: boolean; created_at: Date }>(
+      `SELECT kind, status, to_email, reply_draft_id, created_at, ${STUCK} AS stuck FROM outbound_message WHERE tenant_id = app_tenant_id() AND inquiry_id = $1::uuid AND id = $2::uuid`,
       [inquiryId, deliveryId],
     )
   ).rows[0]
@@ -366,7 +398,8 @@ async function requeueMail(tx: Tx, inquiryId: string, deliveryId: string, fallba
   ).rows[0]
   if (existing) return queued(existing.id, existing.status, existing.to_email, existing.created_at)
 
-  if (failed.status !== 'FAILED' && failed.status !== 'BOUNCED') {
+  const unsent = failed.stuck && failed.kind === 'REPLY' && fallbackEmail === null && resendConfig() !== null
+  if (!unsent && failed.status !== 'FAILED' && failed.status !== 'BOUNCED') {
     return { refused: failed.status === 'SUPPRESSED' ? 'suppressed' : 'not_failed' }
   }
   if (failed.kind !== 'REPLY' || !failed.reply_draft_id) return { refused: 'auto_mail' }
@@ -375,6 +408,7 @@ async function requeueMail(tx: Tx, inquiryId: string, deliveryId: string, fallba
   if (blocked.rows.length) return { refused: 'suppressed' }
   const paused = await tx.query('SELECT 1 FROM inquiry_setting WHERE tenant_id = app_tenant_id() AND sending_paused_at IS NOT NULL')
   if (paused.rows.length) return { refused: 'sending_paused' }
+  if (unsent) return queued(deliveryId, 'QUEUED', failed.to_email, failed.created_at)
 
   // a draft is sent only once, so the resend carries a copy of it
   const draft = (
@@ -405,8 +439,9 @@ async function requeueMail(tx: Tx, inquiryId: string, deliveryId: string, fallba
 /** The member's own alert about this inquiry (notification rows are visible to their recipient only). */
 async function requeueAlert(tx: Tx, inquiryId: string, deliveryId: string, fallbackEmail: string | null): Promise<Requeue | null> {
   const failed = (
-    await tx.query<{ notification_id: string; channel: string; status: string }>(
-      `SELECT d.notification_id, d.channel, d.status
+    await tx.query<{ notification_id: string; channel: string; status: string; stuck: boolean; created_at: Date }>(
+      `SELECT d.notification_id, d.channel, d.status, d.created_at,
+              (d.status = 'QUEUED' AND d.updated_at < now() - interval '2 minutes') AS stuck
          FROM notification_delivery d
          JOIN notification n ON n.tenant_id = d.tenant_id AND n.id = d.notification_id
         WHERE d.tenant_id = app_tenant_id() AND d.id = $2::uuid AND n.user_id = app_user_id()
@@ -425,6 +460,7 @@ async function requeueAlert(tx: Tx, inquiryId: string, deliveryId: string, fallb
   ).rows[0]
   if (existing) return queued(existing.id, existing.status, null, existing.created_at)
 
+  if (failed.stuck && failed.channel === 'EMAIL' && resendConfig()) return queued(deliveryId, 'QUEUED', null, failed.created_at)
   if (failed.status !== 'FAILED') return { refused: 'not_failed' }
   // push needs a live device subscription and WhatsApp is billed per message: only email alerts are re-queued here
   if (failed.channel !== 'EMAIL') return { refused: 'channel_unsupported' }
@@ -440,10 +476,18 @@ async function requeueAlert(tx: Tx, inquiryId: string, deliveryId: string, fallb
   return queued(sent.id, 'QUEUED', null, sent.created_at)
 }
 
-export function requeueDelivery(db: Db, session: AdminSession, inquiryId: string, deliveryId: string, fallbackEmail: string | null): Promise<Requeue> {
-  return onInquiry(db, session, inquiryId, async (tx) => {
-    const result = (await requeueMail(tx, inquiryId, deliveryId, fallbackEmail)) ?? (await requeueAlert(tx, inquiryId, deliveryId, fallbackEmail))
+export async function requeueDelivery(db: Db, session: AdminSession, inquiryId: string, deliveryId: string, fallbackEmail: string | null): Promise<Requeue> {
+  // transaction 1: every check, and the row to send
+  const found = await onInquiry(db, session, inquiryId, async (tx, inquiry) => {
+    const mail = inquiry.status === 'SPAM' ? { refused: 'quarantined' as const } : await requeueMail(tx, inquiryId, deliveryId, fallbackEmail)
+    const result = mail ?? (await requeueAlert(tx, inquiryId, deliveryId, fallbackEmail))
     if (!result) throw new AppError('not_found', 'delivery not found')
-    return result
+    return { result, alert: !mail }
   })
+  const { result } = found
+  if ('refused' in result) return result
+  // then send outside it; the claim lets a repeat press find the row taken
+  const sent = await (found.alert ? dispatchQueuedAlert : dispatchQueuedReply)(db, session, result.deliveryId)
+  if (sent.deliveryEnvironment !== 'LIVE') return result
+  return { ...result, delivery: { ...result.delivery, status: sent.status.toLowerCase() } }
 }

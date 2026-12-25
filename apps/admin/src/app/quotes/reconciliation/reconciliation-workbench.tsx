@@ -77,7 +77,8 @@ function pickDefaultRefundTxnId(transactions: readonly NormalizedLedgerTransacti
   const onlineAny = transactions.find((tx) => tx.channelSource === 'PSP_ONLINE' && tx.paymentRequestId !== null)
   if (onlineAny) return onlineAny.rawId
 
-  const withPaymentReq = transactions.find((tx) => tx.paymentRequestId !== null)
+  const withPaymentReq =
+    transactions.find((tx) => tx.paymentRequestId !== null && !tx.awaitingPayment) ?? transactions.find((tx) => tx.paymentRequestId !== null)
   if (withPaymentReq) return withPaymentReq.rawId
 
   return transactions[0]?.rawId ?? null
@@ -112,7 +113,7 @@ export function ReconciliationWorkbench({ locale, autoFetch, viewportMode = 'aut
   const [voucherFileNameInput, setVoucherFileNameInput] = useState('')
   const [voucherSerialInput, setVoucherSerialInput] = useState('')
   const [matchNoteInput, setMatchNoteInput] = useState('')
-  const [matchErrorCode, setMatchErrorCode] = useState<SlipMatchValidationErrorCode | 'SUBMIT_FAILED' | null>(null)
+  const [matchErrorCode, setMatchErrorCode] = useState<SlipMatchValidationErrorCode | 'SUBMIT_FAILED' | 'PARTIAL_SLIP' | 'SERIAL_RECORDED' | null>(null)
   const [matchSubmitting, setMatchSubmitting] = useState(false)
   const [matchReceipt, setMatchReceipt] = useState<CompletedSlipMatchReceipt | null>(null)
 
@@ -134,6 +135,8 @@ export function ReconciliationWorkbench({ locale, autoFetch, viewportMode = 'aut
   const [refundSubmitting, setRefundSubmitting] = useState(false)
 
   const refundInputRef = useRef<HTMLInputElement>(null)
+  // The dialog body scrolls: bring a refusal into view, it is rendered above the fields the user was in.
+  const revealMatchError = useCallback((node: HTMLDivElement | null) => node?.scrollIntoView({ block: 'nearest' }), [])
   const loadedTimelinePaymentIdsRef = useRef<Set<string>>(new Set())
 
   const prevInitialSnapshotRef = useRef<ReconciliationSnapshotInput | undefined>(initialSnapshot)
@@ -219,6 +222,7 @@ export function ReconciliationWorkbench({ locale, autoFetch, viewportMode = 'aut
         items?: readonly LedgerTransactionInput[]
         pendingSlips?: readonly PendingSlipVoucherInput[]
         refunds?: readonly RefundRecordInput[]
+        bankReturns?: ReconciliationSnapshotInput['bankReturns']
       }
       const normalized = normalizeReconciliationSnapshot({
         pspConnected: body.pspConnected ?? true,
@@ -228,6 +232,7 @@ export function ReconciliationWorkbench({ locale, autoFetch, viewportMode = 'aut
         transactions: body.transactions ?? body.items ?? [],
         pendingSlips: body.pendingSlips ?? [],
         refunds: body.refunds ?? [],
+        bankReturns: body.bankReturns ?? [],
       })
       const defaultTxnId = pickDefaultRefundTxnId(normalized.transactions)
       const defaultTxn = normalized.transactions.find((t) => t.rawId === defaultTxnId) ?? null
@@ -463,7 +468,8 @@ export function ReconciliationWorkbench({ locale, autoFetch, viewportMode = 'aut
         }),
       })
       if (!res.ok) {
-        setMatchErrorCode('SUBMIT_FAILED')
+        const refusal = (await res.json().catch(() => null)) as { reason?: string } | null
+        setMatchErrorCode(refusal?.reason === 'slip_partial' ? 'PARTIAL_SLIP' : refusal?.reason === 'serial_recorded' ? 'SERIAL_RECORDED' : 'SUBMIT_FAILED')
         return
       }
       const body = (await res.json()) as {
@@ -669,6 +675,9 @@ export function ReconciliationWorkbench({ locale, autoFetch, viewportMode = 'aut
         describedBy: undefined,
       }
     }
+    if (tx.awaitingPayment) {
+      return { disabled: true, label: copy.ledger.awaitingPayment, describedBy: undefined }
+    }
     if (tx.refundableMinor <= 0n) {
       return {
         disabled: true,
@@ -683,6 +692,16 @@ export function ReconciliationWorkbench({ locale, autoFetch, viewportMode = 'aut
       describedBy: undefined,
     }
   }
+
+  // A received bank transfer is returned from the merchant's own bank; the payment page records it.
+  const renderBankReturnLink = (tx: NormalizedLedgerTransaction, className?: string) =>
+    snapshot.authorizedForRefund && tx.channelSource === 'OFFLINE_WIRE' && tx.paymentRequestId && !tx.awaitingPayment && tx.refundableMinor > 0n ? (
+      <Button asChild variant="outline" className={cn('min-h-11', className)}>
+        <Link href={`/quotes/payments/${tx.paymentRequestId}`} data-action="record-bank-return">
+          {copy.bankReturns.recordLink}
+        </Link>
+      </Button>
+    ) : null
 
   const showDesktopTable = viewportMode !== 'mobile'
   const showMobileCards = viewportMode !== 'desktop'
@@ -885,7 +904,9 @@ export function ReconciliationWorkbench({ locale, autoFetch, viewportMode = 'aut
                             <div className="min-w-0 space-y-1">
                               <p className="font-mono type-body-strong text-ink">{formatExactMinorAmount(tx.amountMinor, tx.currency)}</p>
                               <p className="type-caption text-ink-muted">
-                                {copy.ledger.refundableLabel}: {formatExactMinorAmount(tx.refundableMinor, tx.currency)}
+                                {tx.awaitingPayment
+                                  ? copy.ledger.awaitingPayment
+                                  : `${copy.ledger.refundableLabel}: ${formatExactMinorAmount(tx.refundableMinor, tx.currency)}`}
                               </p>
                             </div>
                           </td>
@@ -950,6 +971,7 @@ export function ReconciliationWorkbench({ locale, autoFetch, viewportMode = 'aut
                               >
                                 {refundBtnState.label}
                               </Button>
+                              {renderBankReturnLink(tx)}
                             </div>
                           </td>
                         </tr>
@@ -983,7 +1005,10 @@ export function ReconciliationWorkbench({ locale, autoFetch, viewportMode = 'aut
 
                       <div className="grid grid-cols-1 gap-2">
                         <DataRow label={copy.ledger.columns.dateAndRef} value={`${tx.occurredAtDisplay} · ${tx.quoteNumber}`} />
-                        <DataRow label={copy.ledger.columns.amount} value={formatExactMinorAmount(tx.amountMinor, tx.currency)} />
+                        <DataRow
+                          label={copy.ledger.columns.amount}
+                          value={`${formatExactMinorAmount(tx.amountMinor, tx.currency)}${tx.awaitingPayment ? ` · ${copy.ledger.awaitingPayment}` : ''}`}
+                        />
                         <DataRow label={copy.ledger.columns.payer} value={tx.payerMaskedSummary} />
                         <DataRow
                           label={copy.ledger.columns.channel}
@@ -1036,6 +1061,7 @@ export function ReconciliationWorkbench({ locale, autoFetch, viewportMode = 'aut
                         >
                           {refundBtnState.label}
                         </Button>
+                        {renderBankReturnLink(tx, 'w-full')}
                       </div>
                     </article>
                   )
@@ -1043,6 +1069,39 @@ export function ReconciliationWorkbench({ locale, autoFetch, viewportMode = 'aut
               </div>
             ) : null}
           </>
+        )}
+      </section>
+
+      <section
+        aria-labelledby={`${baseId}-bank-returns`}
+        data-section="bank-returns"
+        className="min-w-0 space-y-3 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]"
+      >
+        <div className="space-y-1">
+          <h2 id={`${baseId}-bank-returns`} className="type-h2 text-ink [overflow-wrap:anywhere]">
+            {copy.bankReturns.title}
+          </h2>
+          <p className="type-body text-ink-muted [overflow-wrap:anywhere]">{copy.bankReturns.notice}</p>
+        </div>
+        {snapshot.bankReturns.length === 0 ? (
+          <p className="rounded-[var(--radius-control)] border border-line bg-canvas p-4 type-body text-ink-muted">{copy.bankReturns.empty}</p>
+        ) : (
+          <ul className="space-y-3">
+            {snapshot.bankReturns.map((entry) => (
+              <li key={entry.id} data-bank-return="" className="min-w-0 rounded-[var(--radius-control)] border border-line bg-canvas p-3.5">
+                <p className="type-body-strong text-ink">
+                  {formatExactMinorAmount(BigInt(entry.amountMinor), entry.currency)} · {entry.returnedOn}
+                </p>
+                <p className="mt-1 type-caption text-ink-muted [overflow-wrap:anywhere]">
+                  {copy.bankReturns.referenceLabel}: <span className="font-mono">{entry.bankReference}</span>
+                </p>
+                <p className="mt-1 type-body text-ink [overflow-wrap:anywhere]">{entry.reason}</p>
+                <Link href={`/quotes/payments/${entry.paymentRequestId}`} className="inline-flex min-h-11 items-center type-caption text-brand underline">
+                  {copy.bankReturns.openPayment}
+                </Link>
+              </li>
+            ))}
+          </ul>
         )}
       </section>
 
@@ -1356,6 +1415,7 @@ export function ReconciliationWorkbench({ locale, autoFetch, viewportMode = 'aut
           {matchErrorCode ? (
             <div
               id={matchErrorAlertId}
+              ref={revealMatchError}
               role="alert"
               data-match-error={matchErrorCode}
               className="rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft p-3.5 type-caption font-medium text-danger"
@@ -1370,6 +1430,12 @@ export function ReconciliationWorkbench({ locale, autoFetch, viewportMode = 'aut
               <DataRow label={copy.matchDialog.amountLabel} value={formatExactMinorAmount(matchTargetTxn.amountMinor, matchTargetTxn.currency)} />
               <DataRow label={copy.matchDialog.payerLabel} value={matchTargetTxn.payerMaskedSummary} />
             </div>
+          ) : null}
+
+          {matchTargetTxn && !selectedCandidateSlipId ? (
+            <p data-slot="typed-match-notice" className="rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft p-3.5 type-caption text-ink">
+              {copy.matchDialog.typedConfirmsFull.replace('{amount}', formatExactMinorAmount(matchTargetTxn.amountMinor, matchTargetTxn.currency))}
+            </p>
           ) : null}
 
           {snapshot.pendingSlips.length > 0 ? (

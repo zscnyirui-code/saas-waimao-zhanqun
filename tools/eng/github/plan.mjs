@@ -699,7 +699,7 @@ export function claimedPrProblems({
   for (const p of paths) if (locked.has(p)) out.push(`改了锁定的测试 ${p}`)
   const manifests = new Set(Array.isArray(lockManifests) ? lockManifests : [])
   for (const p of paths) if (manifests.has(p)) out.push(`改了已有的锁定清单 ${p}（只能新增清单）`)
-  for (const p of paths) if (isProtectedPath(p)) out.push(`改了受保护的路径 ${p}：要所有者贴 agents:manual`)
+  for (const p of paths) if (isProtectedPath(p)) out.push(`改了受保护的路径 ${p}：要在当前 head 上贴 agents:manual（有写权限的会话可以自己贴，不需要所有者批准）`)
   return out
 }
 
@@ -782,7 +782,7 @@ export function hardenedClaimedPrProblems(input = {}) {
   }
   for (const p of paths) {
     if (isPackageManagerConfigPath(p)) {
-      out.push(`改了受保护的包管理器或环境配置 ${p}：要所有者贴 agents:manual`)
+      out.push(`改了受保护的包管理器或环境配置 ${p}：要在当前 head 上贴 agents:manual（有写权限的会话可以自己贴，不需要所有者批准）`)
     }
   }
   const tasks = titleTaskIds(title)

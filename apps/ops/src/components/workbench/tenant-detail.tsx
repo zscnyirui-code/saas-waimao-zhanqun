@@ -1,11 +1,12 @@
 'use client'
 
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
+import { containsRawUuid, toShortEntityRef } from '@/app/tenant-directory/tenant-directory-model'
 import { JitAccessPanel } from '../jit-access/jit-access-panel'
 import en from '../messages/en.json'
 import zhCN from '../messages/zh-CN.json'
 import { ReviewGate } from '../review-gate/review-gate'
-import { fromOpsStaffActionRecord, type ReviewGateRecord } from '../review-gate/review-gate-model'
+import { formatKualaLumpurDateTime, fromOpsStaffActionRecord, type ReviewGateRecord } from '../review-gate/review-gate-model'
 import { type JitReadOnlyState, parseJitState } from './detail-state'
 import {
   createClientIdempotencyKey,
@@ -38,11 +39,14 @@ export function TenantDetailWorkbench({
   locale,
   initialJitState = 'unrequested',
   liveDetail,
+  wallet,
 }: {
   tenantId: string
   locale: string
   initialJitState?: JitReadOnlyState
   liveDetail?: OpsLiveTenantDetailData
+  /** Stored wallet balance of the live tenant; absent when the tenant has no wallet yet */
+  wallet?: { readonly currency: string; readonly balanceMinor: string }
 }) {
   const wb = locale === 'en' ? en.workbench : zhCN.workbench
   const td = wb.tenantDetail
@@ -153,6 +157,9 @@ export function TenantDetailWorkbench({
     setRevokeNotice(td.jit.revokePendingNotice)
   }
 
+  // A frozen tenant can only be unfrozen and the reverse
+  const activeFreezeMode = isLive ? (detail?.tenant.status === 'SUSPENDED' ? 'unfreeze' : 'freeze') : freezeMode
+
   const handleFreezeSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const trimmed = freezeReason.trim()
@@ -173,7 +180,7 @@ export function TenantDetailWorkbench({
     setFreezeNotice('')
     try {
       const result = await submitOpsGovernanceClientRequest(tenantId, {
-        operation: freezeMode === 'unfreeze' ? 'UNFREEZE' : 'REQUEST_FREEZE',
+        operation: activeFreezeMode === 'unfreeze' ? 'UNFREEZE' : 'REQUEST_FREEZE',
         freezeKind: 'TENANT_FREEZE',
         reason: trimmed,
         idempotencyKey: createClientIdempotencyKey('ops-frz'),
@@ -284,26 +291,34 @@ export function TenantDetailWorkbench({
     setLedgerNotice(td.actions.ledgerModal.pendingNotice)
   }
 
+  // Only freezes wait for approval here; a takedown has already run when it is recorded
+  const safeGateTenantId = containsRawUuid(tenantId) ? toShortEntityRef(tenantId.toLowerCase(), 'TNT') : tenantId
   const liveGateRecords =
     isLive && detail
       ? detail.pendingActions
-          .filter((item) => item.riskLevel === 'HIGH' || item.actionType === 'TENANT_FREEZE' || item.actionType === 'SITE_FREEZE')
-          .map((item) => fromOpsStaffActionRecord(item, tenantId))
+          .filter((item) => item.actionType === 'TENANT_FREEZE' || item.actionType === 'SITE_FREEZE')
+          .map((item) => fromOpsStaffActionRecord(item, safeGateTenantId))
       : undefined
 
   const currentStaffId = liveDetail?.staff?.staffId ?? 'staff-local-operator'
   const currentStaffDisplayName = liveDetail?.staff?.displayName ?? liveDetail?.staff?.email ?? undefined
 
+  const safeTenantDisplayId = containsRawUuid(tenantId) ? toShortEntityRef(tenantId.toLowerCase(), 'TNT') : tenantId
+  const maskActorRef = (raw: string | null | undefined, fallback: string) => {
+    const val = raw?.trim() || fallback
+    return containsRawUuid(val) ? toShortEntityRef(val.toLowerCase(), 'STF') : val
+  }
+
   const activityRows =
     isLive && detail
       ? detail.recentAuditLogs.map((log) => ({
-          id: log.id,
-          cells: [log.createdAt, log.action, log.staffId ?? log.actorId ?? log.actorType, log.accessReason ?? 'OK'],
+          id: containsRawUuid(log.id) ? toShortEntityRef(log.id.toLowerCase(), 'AUD') : log.id,
+          cells: [formatKualaLumpurDateTime(log.createdAt), log.action, maskActorRef(log.staffId ?? log.actorId, log.actorType), log.accessReason ?? 'OK'],
         }))
       : undefined
 
   return (
-    <div data-ops-tenant-detail={tenantId} className="min-w-0 space-y-6">
+    <div data-ops-tenant-detail={safeTenantDisplayId} className="min-w-0 space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <nav aria-label={td.backToTenants} className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
           <a
@@ -314,7 +329,7 @@ export function TenantDetailWorkbench({
           </a>
           <span aria-hidden="true">/</span>
           <span className="[overflow-wrap:anywhere] font-medium text-ink">
-            {td.tenantIdLabel}: {tenantId}
+            {td.tenantIdLabel}: {safeTenantDisplayId}
           </span>
         </nav>
         <StatusBadge tone={isLive ? 'ok' : 'pending'}>{isLive ? liveBadge : wb.common.pendingBadge}</StatusBadge>
@@ -326,7 +341,7 @@ export function TenantDetailWorkbench({
         <h2 id="ops-tenant-360-overview" className="text-base font-semibold text-ink">
           {td.overviewTitle}
         </h2>
-        <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+        <div className={`mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 ${isLive ? 'xl:grid-cols-4' : 'xl:grid-cols-5'}`}>
           <KpiCard
             label={td.cards.identity.title}
             value={isLive && detail ? detail.tenant.legalName : wb.common.emptyDash}
@@ -344,26 +359,27 @@ export function TenantDetailWorkbench({
             hint={
               isLive && detail && detail.edgeRoutes.length > 0
                 ? detail.edgeRoutes.map((route) => `${route.hostname} (${route.siteStatus})`).join(', ')
-                : td.cards.trustTier.hint
+                : isLive
+                  ? td.live.noRoutesHint
+                  : td.cards.trustTier.hint
             }
           />
           <KpiCard
             label={td.cards.wallet.title}
-            value={isLive && detail ? '$0.00' : wb.common.emptyDash}
+            value={
+              isLive && detail ? (wallet ? `${wallet.currency} ${(Number(wallet.balanceMinor) / 100).toFixed(2)}` : td.live.noWallet) : wb.common.emptyDash
+            }
             badge={isLive && detail ? liveBadge : wb.common.pendingBadge}
-            hint={td.cards.wallet.hint}
+            hint={isLive ? td.live.walletHint : td.cards.wallet.hint}
           />
-          <KpiCard
-            label={td.cards.modelEligibility.title}
-            value={isLive && detail ? (detail.tenant.industryPack ?? wb.common.emptyDash) : wb.common.emptyDash}
-            badge={isLive ? liveBadge : wb.common.pendingBadge}
-            hint={td.cards.modelEligibility.hint}
-          />
+          {isLive ? null : (
+            <KpiCard label={td.cards.modelEligibility.title} value={wb.common.emptyDash} badge={wb.common.pendingBadge} hint={td.cards.modelEligibility.hint} />
+          )}
           <KpiCard
             label={td.cards.riskFlags.title}
             value={isLive && detail ? String(detail.tenant.openAbuseReportCount) : wb.common.emptyDash}
             badge={isLive && detail ? detail.tenant.siteStatus : wb.common.pendingBadge}
-            hint={td.cards.riskFlags.hint}
+            hint={isLive ? td.live.riskHint : td.cards.riskFlags.hint}
           />
         </div>
       </section>
@@ -374,18 +390,18 @@ export function TenantDetailWorkbench({
       >
         <div className="min-w-0">
           <h2 id="ops-tenant-compliance-panel" className="text-base font-semibold text-ink">
-            {td.complianceTitle}
+            {isLive ? td.live.complianceTitle : td.complianceTitle}
           </h2>
-          <p className="mt-1 text-sm text-ink-muted">{td.complianceSubtitle}</p>
+          <p className="mt-1 text-sm text-ink-muted">{isLive ? td.live.complianceSubtitle : td.complianceSubtitle}</p>
         </div>
 
-        <div data-jit-state={jitState} className="space-y-3 rounded-[var(--radius-card)] border border-line bg-canvas p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+        <div data-jit-state={isLive ? undefined : jitState} className="space-y-3 rounded-[var(--radius-card)] border border-line bg-canvas p-4">
+          <div className={isLive ? 'hidden' : 'flex flex-wrap items-center justify-between gap-2'}>
             <h3 className="text-sm font-semibold text-ink">{td.jit.title}</h3>
             <StatusBadge tone={JIT_BADGE_TONE[jitState]}>{td.jit.states[jitState]}</StatusBadge>
           </div>
 
-          <p className="text-sm text-ink-muted">
+          <p className={isLive ? 'hidden' : 'text-sm text-ink-muted'}>
             {jitState === 'unrequested' ? td.jit.unrequestedDesc : null}
             {jitState === 'pending_approval' ? td.jit.pendingDesc : null}
             {jitState === 'authorized' ? td.jit.authorizedDesc : null}
@@ -410,7 +426,7 @@ export function TenantDetailWorkbench({
           ) : null}
 
           <div className="flex flex-wrap items-center gap-2 pt-1">
-            {jitState === 'authorized' ? (
+            {isLive ? null : jitState === 'authorized' ? (
               <button
                 type="button"
                 data-ops-action="jit-revoke"
@@ -471,51 +487,64 @@ export function TenantDetailWorkbench({
               </button>
             ) : null}
 
-            <button
-              type="button"
-              data-ops-action="ledger-adjust"
-              onClick={() => {
-                setLedgerAmountError(false)
-                setLedgerReasonError(false)
-                setLedgerNotice('')
-                setLedgerModalOpen(true)
-              }}
-              className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-sm font-medium text-ink hover:bg-surface-hover"
-            >
-              {td.actions.ledgerButton}
-            </button>
+            {isLive ? (
+              <a
+                href="/wallet-metering"
+                data-ops-action="open-wallet-metering"
+                className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-sm font-medium text-ink hover:bg-surface-hover"
+              >
+                {td.live.walletLink}
+              </a>
+            ) : (
+              <button
+                type="button"
+                data-ops-action="ledger-adjust"
+                onClick={() => {
+                  setLedgerAmountError(false)
+                  setLedgerReasonError(false)
+                  setLedgerNotice('')
+                  setLedgerModalOpen(true)
+                }}
+                className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-sm font-medium text-ink hover:bg-surface-hover"
+              >
+                {td.actions.ledgerButton}
+              </button>
+            )}
           </div>
         </div>
 
-        <JitAccessPanel
-          locale={locale}
-          tenantId={tenantId}
-          currentStaffId={currentStaffId}
-          currentStaffDisplayName={currentStaffDisplayName}
-          isLiveConnected={isLive}
-          liveTenantSummary={
-            isLive && detail
-              ? {
-                  legalName: detail.tenant.legalName,
-                  slug: detail.tenant.slug,
-                  primaryDomain: detail.tenant.primaryDomain,
-                  country: detail.tenant.country,
-                  status: detail.tenant.status,
-                  siteStatus: detail.tenant.siteStatus,
-                  trustLevel: detail.tenant.trustLevel,
-                  openAbuseReportCount: detail.tenant.openAbuseReportCount,
-                }
-              : undefined
-          }
-        />
+        {isLive ? null : (
+          <JitAccessPanel
+            locale={locale}
+            tenantId={tenantId}
+            currentStaffId={currentStaffId}
+            currentStaffDisplayName={currentStaffDisplayName}
+            isLiveConnected={isLive}
+            liveTenantSummary={
+              isLive && detail
+                ? {
+                    legalName: detail.tenant.legalName,
+                    slug: detail.tenant.slug,
+                    primaryDomain: detail.tenant.primaryDomain,
+                    country: detail.tenant.country,
+                    status: detail.tenant.status,
+                    siteStatus: detail.tenant.siteStatus,
+                    trustLevel: detail.tenant.trustLevel,
+                    openAbuseReportCount: detail.tenant.openAbuseReportCount,
+                  }
+                : undefined
+            }
+          />
+        )}
 
         <ReviewGate
           locale={locale}
-          tenantId={tenantId}
+          tenantId={safeGateTenantId}
           currentStaffId={currentStaffId}
           currentStaffDisplayName={currentStaffDisplayName}
           externalRecords={liveGateRecords}
           isLiveConnected={isLive}
+          persistedOnly={isLive}
           onRecordSubmitted={handleReviewGateSubmitLive}
           onRecordApproved={handleReviewGateApproveLive}
         />
@@ -523,8 +552,8 @@ export function TenantDetailWorkbench({
 
       <ResponsiveTable
         caption={td.activityTitle}
-        columns={[td.activityCols.time, td.activityCols.action, td.activityCols.actor, td.activityCols.result]}
-        emptyMessage={td.activityEmptyRow}
+        columns={[td.activityCols.time, td.activityCols.action, td.activityCols.actor, isLive ? td.live.reasonCol : td.activityCols.result]}
+        emptyMessage={isLive ? td.live.activityEmpty : td.activityEmptyRow}
         rows={activityRows}
       />
 
@@ -657,12 +686,12 @@ export function TenantDetailWorkbench({
             <select
               id={freezeModeId}
               name="mode"
-              value={freezeMode}
+              value={activeFreezeMode}
               onChange={(e) => setFreezeMode(e.target.value === 'unfreeze' ? 'unfreeze' : 'freeze')}
               className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
             >
-              <option value="freeze">{td.actions.freezeModal.modeOptions.freeze}</option>
-              <option value="unfreeze">{td.actions.freezeModal.modeOptions.unfreeze}</option>
+              {!isLive || activeFreezeMode === 'freeze' ? <option value="freeze">{td.actions.freezeModal.modeOptions.freeze}</option> : null}
+              {!isLive || activeFreezeMode === 'unfreeze' ? <option value="unfreeze">{td.actions.freezeModal.modeOptions.unfreeze}</option> : null}
             </select>
           </div>
 

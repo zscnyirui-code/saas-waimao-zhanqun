@@ -9,7 +9,7 @@ export type PrivacyFlowStep = 'confirm' | 'step_up' | 'processing' | 'receipt'
 export type CrmShortRefPrefix = 'CUS' | 'INQ' | 'QUO' | 'DEA' | 'JOB' | 'RCP' | 'MBR' | 'HND' | 'TEN'
 
 export type ContactStageKind = 'qualified' | 'proposal' | 'negotiation' | 'won' | 'archived'
-export type ContactTimelineKind = 'inquiry' | 'quote' | 'deal'
+export type ContactTimelineKind = 'inquiry' | 'reply' | 'quote' | 'payment' | 'note' | 'deal'
 
 export interface ContactsDirectoryQuery {
   readonly page?: number
@@ -18,6 +18,20 @@ export interface ContactsDirectoryQuery {
   readonly country?: string
   readonly source?: string
   readonly handoffFrom?: string
+  readonly category?: string
+  readonly level?: string
+  readonly tag?: string
+}
+
+export interface ContactGroupCount {
+  readonly value: string
+  readonly count: number
+}
+
+export interface ContactGroups {
+  readonly countries: readonly ContactGroupCount[]
+  readonly categories: readonly ContactGroupCount[]
+  readonly levels: readonly ContactGroupCount[]
 }
 
 export interface DirectoryAccessPolicy {
@@ -79,6 +93,9 @@ export interface NormalizedDirectoryContact {
   readonly stage: ContactStageKind
   readonly updatedAtIso: string | null
   readonly erasurePending: boolean
+  readonly category: string
+  readonly level: string
+  readonly tags: readonly string[]
 }
 
 export interface NormalizedContactsPage {
@@ -91,6 +108,7 @@ export interface NormalizedContactsPage {
   readonly readOnly: boolean
   readonly teamMembers: readonly NormalizedDirectoryTeamMember[]
   readonly activeImportJobId: string | null
+  readonly groups: ContactGroups
 }
 
 export interface ContactTimelineItem {
@@ -233,10 +251,17 @@ export const CRM_DIRECTORY_ENDPOINTS = {
     if (country) params.set('country', country)
     if (source) params.set('source', source)
     if (handoffFrom) params.set('handoffFrom', handoffFrom)
+    for (const key of ['category', 'level', 'tag'] as const) {
+      const value = String(query[key] ?? '').trim()
+      if (value) params.set(key, value)
+    }
     return `/api/crm/contacts?${params.toString()}`
   },
   contactDetail(contactId: string): string {
     return `/api/crm/contacts/${encodeURIComponent(String(contactId).trim())}`
+  },
+  contactNotes(contactId: string): string {
+    return `/api/crm/contacts/${encodeURIComponent(String(contactId).trim())}/notes`
   },
   privacyRequest(contactId: string): string {
     return `/api/crm/contacts/${encodeURIComponent(String(contactId).trim())}/privacy-requests`
@@ -325,6 +350,9 @@ export function normalizeDirectoryContact(raw: unknown): NormalizedDirectoryCont
     stage: normalizeStage(raw.stage),
     updatedAtIso,
     erasurePending: Boolean(raw.erasurePending),
+    category: String(raw.category ?? ''),
+    level: String(raw.level ?? ''),
+    tags: Array.isArray(raw.tags) ? raw.tags.map(String) : [],
   }
 }
 
@@ -371,7 +399,12 @@ export function normalizeContactsPagePayload(payload: unknown): NormalizedContac
 
   const activeImportJobId = typeof payload.activeImportJobId === 'string' && payload.activeImportJobId.trim() ? payload.activeImportJobId.trim() : null
 
+  const rawGroups = isPlainRecord(payload.groups) ? payload.groups : {}
+  const groupList = (raw: unknown): ContactGroupCount[] =>
+    Array.isArray(raw) ? raw.filter(isPlainRecord).map((g) => ({ value: String(g.value), count: Number(g.count) })) : []
+
   return {
+    groups: { countries: groupList(rawGroups.countries), categories: groupList(rawGroups.categories), levels: groupList(rawGroups.levels) },
     items,
     page,
     pageSize,
@@ -462,6 +495,32 @@ export function normalizeContactDetailPayload(payload: unknown, fallbackContact?
     }
   }
 
+  for (const [key, kind] of [
+    ['replies', 'reply'],
+    ['payments', 'payment'],
+    ['notes', 'note'],
+  ] as const) {
+    const rows = payload[key]
+    if (!Array.isArray(rows)) continue
+    for (const item of rows) {
+      if (!isPlainRecord(item)) continue
+      const rawId = String(item.id ?? '').trim()
+      const shortRef = toShortCrmRef(rawId, 'CUS')
+      const text = (value: unknown) => redactRawUuids(String(value ?? '').trim(), 'CUS')
+      timeline.push({
+        id: rawId,
+        shortRef,
+        kind,
+        title:
+          kind === 'payment' ? [text(item.label), text(item.amountDisplay)].filter(Boolean).join(' · ') : text(kind === 'note' ? item.summary : item.subject),
+        subtitle: kind === 'note' ? text(item.author) : shortRef,
+        status: text(item.status),
+        occurredAtIso: String(item.occurredAtIso ?? '').trim(),
+        summary: kind === 'reply' ? text(item.summary) : '',
+      })
+    }
+  }
+
   timeline.sort((a, b) => b.occurredAtIso.localeCompare(a.occurredAtIso))
 
   return {
@@ -520,6 +579,16 @@ export function normalizePrivacyReceiptPayload(payload: unknown, action: Privacy
     requestedAtIso: redactRawUuids(requestedAtIso, 'RCP'),
     byteLength,
   }
+}
+
+export function normalizeFiledPrivacyRequests(payload: unknown) {
+  const list = isPlainRecord(payload) && Array.isArray(payload.requests) ? payload.requests : []
+  return list.filter(isPlainRecord).map((row) => ({
+    receiptShortRef: toShortCrmRef(String(row.receiptId ?? ''), 'RCP'),
+    action: row.action === 'erase' ? ('erase' as const) : ('export' as const),
+    status: redactRawUuids(String(row.status ?? ''), 'RCP'),
+    requestedAtIso: redactRawUuids(String(row.requestedAtIso ?? ''), 'RCP'),
+  }))
 }
 
 export function normalizeHandoffReceiptPayload(

@@ -39,7 +39,7 @@
   },
   "stages": {
     "pending_evidence": "待核取证",
-    "takedown_applied": "已执行下线处置",
+    "takedown_applied": "已登记下线决定（页面未因此下线）",
     "counter_notice_received": "已受理关联反通知",
     "decision_recorded": "已登记终审复核决定"
   },
@@ -50,7 +50,9 @@
   "claimTypes": {
     "COPYRIGHT": "著作权与图文侵权",
     "TRADEMARK": "注册商标权侵权",
-    "DESIGN_PATENT": "外观设计专利侵权"
+    "DESIGN_PATENT": "外观设计专利侵权",
+    "COUNTERFEIT": "假冒商品",
+    "IMPERSONATION": "冒用身份"
   },
   "authorityStatuses": {
     "pending_verification": "待核验来源与管辖范围",
@@ -86,13 +88,13 @@
     },
     "noCounterNotice": "尚未受理反通知",
     "linkedPrefix": "已关联原单",
-    "takedownFormTitle": "步骤二：核验取证并执行页面/商品下线处置",
+    "takedownFormTitle": "步骤二：核验取证并登记下线决定",
     "takedownTargetLabel": "选择待核取证通知单 *",
     "takedownSummaryLabel": "下线处置范围摘要 *",
-    "takedownSummaryPlaceholder": "填写已核实的权利证明编号与下线页面路径摘要…",
+    "takedownSummaryPlaceholder": "填写已核实的权利证明编号与决定涉及的页面路径…",
     "takedownReasonLabel": "处置审计理由（至少 4 个字符） *",
-    "takedownReasonPlaceholder": "输入执行临时下线处置的合规核验结论…",
-    "takedownSubmitButton": "登记取证并执行下线",
+    "takedownReasonPlaceholder": "输入作出该决定的合规核验结论…",
+    "takedownSubmitButton": "登记取证与下线决定",
     "counterFormTitle": "步骤三：受理反通知（强制校验已存在同租户/同案件原通知编号）",
     "originalNoticeIdLabel": "关联原侵权通知编号（必填，严禁游离反通知） *",
     "originalNoticeIdPlaceholder": "输入已下线案件的原通知单号（例如 NTC-202612-0102）…",
@@ -106,7 +108,9 @@
     "decisionOutcomeLabel": "最终复核决定 *",
     "decisionSummaryLabel": "终审复核依据摘要 *",
     "decisionSummaryPlaceholder": "登记法务复核结论、法定期限届满核实情况或司法禁令文号摘要…",
-    "decisionSubmitButton": "登记最终复核决定"
+    "decisionSubmitButton": "登记最终复核决定",
+    "recordOnlyHint": "这里只登记决定，不会下线、恢复或改动任何页面。",
+    "takedownScopeNote": "登记下线决定并不会让页面下线。"
   },
   "authority": {
     "sectionTitle": "官方与监管机构来函来源范围核验及受限保密披露",
@@ -135,7 +139,8 @@
     "verificationNoteLabel": "核验依据或驳回原因说明（至少 4 个字符） *",
     "verificationNotePlaceholder": "详细记录公函核验渠道、最小范围裁量依据或具体驳回理由…",
     "verifySubmitButton": "提交来源与范围核验结论",
-    "openDisclosureButton": "按核准范围发起高危受限登记"
+    "openDisclosureButton": "按核准范围发起高危受限登记",
+    "requestedNotRecorded": "未记录"
   },
   "disclosureDialog": {
     "title": "高危操作二次确认：官方来函受限数据披露登记",
@@ -190,10 +195,21 @@
     "scope_exceeds_approved_limit": "所选数据范围超出已核准的最小许可边界，已被硬拦截。",
     "dual_review_required": "高危受限披露必须指定第二位协同复核员工。",
     "dual_review_self_forbidden": "高危受限披露严禁发起人自审，请指定其他受权复核员工。",
-    "case_registration_required": "请填写有效的法务受限协查登记编号。"
+    "case_registration_required": "请填写有效的法务受限协查登记编号。",
+    "conflict": "该记录状态已变化或不允许此步骤，已显示最新数据。",
+    "invalid_input": "服务端拒绝了输入，请检查后重试。",
+    "write_failed": "没有保存任何内容：服务端未能完成请求。"
   },
   "liveAnnouncer": {
     "filterApplied": "案件筛选条件已更新",
     "mutationSaved": "合规处置状态与审计台账已更新"
+  },
+  "pendingDisclosure": {
+    "title": "待第二人复核的受限披露",
+    "selfBlocked": "这是你发起的，须由另一名人员批准。",
+    "reviewReasonLabel": "复核意见（4–500 字）",
+    "approveButton": "批准并登记披露",
+    "secondPersonHint": "提交后不会立即登记，须由另一名人员批准。",
+    "submitButton": "提交给第二人复核"
   }
 }
