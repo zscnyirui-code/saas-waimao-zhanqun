@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { LocalDemoNotice } from '@/components/local-demo-notice'
@@ -7,6 +8,8 @@ import { type AdminSession, requireSession } from '@/server/session'
 import en from './messages/en.json'
 import zhCN from './messages/zh-CN.json'
 import { type AnalyticsOverviewLiveMetrics, AnalyticsOverviewPanel } from './overview-panel'
+import postsEn from './social-posts/messages.en.json'
+import postsZh from './social-posts/messages.zh-CN.json'
 import { TrafficSources } from './traffic-sources'
 
 export const dynamic = 'force-dynamic'
@@ -31,6 +34,11 @@ export default async function AnalyticsPage() {
     <AppShell current="/analytics" title={title}>
       <h1 className="sr-only md:not-sr-only md:text-2xl md:font-semibold">{title}</h1>
       <AnalyticsOverviewPanel locale={locale} liveMetrics={liveMetrics} />
+      <p className="mt-4">
+        <Link href="/analytics/social-posts" className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4">
+          {(locale === 'en' ? postsEn : postsZh).open}
+        </Link>
+      </p>
       <section
         aria-labelledby="traffic-sources"
         className="mt-5 max-w-5xl rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)] md:mt-6 md:p-5"

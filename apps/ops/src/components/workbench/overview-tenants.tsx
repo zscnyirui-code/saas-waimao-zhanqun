@@ -6,17 +6,21 @@ import { FiveQueuesPanel } from '../queues/five-queues-panel'
 import type { OpsTicketRecord } from '../queues/queues-tickets-model'
 import {
   createClientIdempotencyKey,
+  fetchOpsQueuePageClientRequest,
   OpsClientApiError,
   type OpsLiveReadState,
   type OpsLiveSectionData,
+  type OpsOverviewQueueId,
+  type OpsQueuePagePayload,
   type OpsTenantRecord,
   submitOpsGovernanceClientRequest,
 } from './ops-live-client'
 import { KpiCard, OpsDrawerDialog, OpsModalDialog, type OpsWorkbenchCopy, PolicyNotice, ResponsiveTable, StatusBadge } from './primitives'
 
-type OverviewQueueId = 'kyb' | 'trust-safety' | 'billing-dispute' | 'high-risk-payout' | 'compliance-dsar'
+type OverviewQueueId = OpsOverviewQueueId
 
 const OVERVIEW_QUEUE_ORDER: readonly OverviewQueueId[] = ['kyb', 'trust-safety', 'billing-dispute', 'high-risk-payout', 'compliance-dsar']
+const DEFAULT_OVERVIEW_QUEUE_PAGE_SIZE = 20
 
 export function OverviewWorkbench({
   wb,
@@ -24,14 +28,31 @@ export function OverviewWorkbench({
   liveData,
   queueItems,
   nowMs,
+  queuePageFetcher,
 }: {
   wb: OpsWorkbenchCopy
   locale?: string
   liveData?: OpsLiveSectionData
   queueItems?: readonly OpsTicketRecord[]
   nowMs?: number
+  queuePageFetcher?: typeof fetch
 }) {
-  const [activeQueue, setActiveQueue] = useState<OverviewQueueId>('kyb')
+  const ovMetrics = liveData?.overviewMetrics
+  const initialPagination = ovMetrics?.queuePagination
+  const [activeQueue, setActiveQueue] = useState<OverviewQueueId>(() => initialPagination?.queue ?? 'kyb')
+  const [fetchedPages, setFetchedPages] = useState<Partial<Record<OverviewQueueId, OpsQueuePagePayload>>>(() =>
+    initialPagination ? { [initialPagination.queue]: initialPagination } : {},
+  )
+  const [pagingQueue, setPagingQueue] = useState<OverviewQueueId | null>(null)
+  const [paginationError, setPaginationError] = useState<string>('')
+
+  useEffect(() => {
+    if (initialPagination) {
+      setActiveQueue(initialPagination.queue)
+      setFetchedPages((prev) => ({ ...prev, [initialPagination.queue]: initialPagination }))
+    }
+  }, [initialPagination])
+
   const ov = wb.overview
   const currentQueue = ov.queues[activeQueue]
 
@@ -43,7 +64,6 @@ export function OverviewWorkbench({
 
   const liveTenants = liveData?.tenants ?? []
   const liveReports = liveData?.reports ?? []
-  const ovMetrics = liveData?.overviewMetrics
   const activeTenantCount = ovMetrics ? ovMetrics.activeTenantsCount : liveTenants.filter((item) => item.status === 'ACTIVE').length
   const openAbuseReports = liveReports.filter((item) => item.status === 'NEW' || item.status === 'IN_REVIEW')
 
@@ -62,17 +82,52 @@ export function OverviewWorkbench({
   }
 
   const resolveQueueCount = (qId: OverviewQueueId): number => {
+    const paged = fetchedPages[qId]
+    if (paged) return paged.totalCount
     if (ovMetrics) return ovMetrics.queueCounts[qId]
     if (qId === 'trust-safety') return openAbuseReports.length
     return 0
   }
 
   const activeQueueReadState = resolveQueueReadState(activeQueue)
+  const activeFetchedPage = fetchedPages[activeQueue]
+  const activePageSize = activeFetchedPage?.pageSize ?? DEFAULT_OVERVIEW_QUEUE_PAGE_SIZE
+  const activePageNumber = activeFetchedPage?.page ?? 1
+  const activeTotalCount = resolveQueueCount(activeQueue)
+  const activeTotalPages = activeFetchedPage?.totalPages ?? Math.max(1, Math.ceil(activeTotalCount / activePageSize))
+  const activeRowsList = activeFetchedPage ? activeFetchedPage.items : (ovMetrics?.queueRows[activeQueue] ?? [])
+  const activeHasPrevious = activeFetchedPage ? activeFetchedPage.hasPrevious : activePageNumber > 1
+  const activeHasMore = activeFetchedPage ? activeFetchedPage.hasMore : Boolean(ovMetrics && activeTotalCount > activeRowsList.length)
+  const showOverviewPagination = activeQueueReadState === 'verified' && Boolean(ovMetrics) && (activeTotalCount > activePageSize || activePageNumber > 1)
+  const rangeStart = activeTotalCount === 0 || activeRowsList.length === 0 ? 0 : (activePageNumber - 1) * activePageSize + 1
+  const rangeEnd = activeRowsList.length === 0 ? 0 : rangeStart + activeRowsList.length - 1
+
+  const handleLoadOverviewQueuePage = async (targetQueue: OverviewQueueId, targetPage: number) => {
+    if (targetPage < 1 || pagingQueue !== null) return
+    setPagingQueue(targetQueue)
+    setPaginationError('')
+    try {
+      const payload = await fetchOpsQueuePageClientRequest(
+        {
+          queue: targetQueue,
+          page: targetPage,
+          pageSize: activePageSize,
+        },
+        queuePageFetcher,
+      )
+      setFetchedPages((prev) => ({ ...prev, [targetQueue]: payload }))
+    } catch (error) {
+      const code = error instanceof OpsClientApiError ? error.code : 'request_failed'
+      setPaginationError(isEn ? `Failed to load queue page (${code}).` : `队列分页加载失败（${code}）。`)
+    } finally {
+      setPagingQueue(null)
+    }
+  }
 
   const liveQueueRows =
     activeQueueReadState === 'verified'
       ? ovMetrics
-        ? ovMetrics.queueRows[activeQueue].map((row) => ({
+        ? activeRowsList.map((row) => ({
             id: row.id,
             cells: [
               row.href ? (
@@ -183,7 +238,10 @@ export function OverviewWorkbench({
                 data-ops-queue-tab={queueId}
                 data-ops-queue-state={qState}
                 aria-pressed={isSelected}
-                onClick={() => setActiveQueue(queueId)}
+                onClick={() => {
+                  setPaginationError('')
+                  setActiveQueue(queueId)
+                }}
                 className={`ui-interactive flex min-h-11 min-w-0 flex-col items-start gap-2 rounded-[var(--radius-card)] border p-3.5 text-left shadow-[var(--shadow-card)] ${
                   isSelected ? 'border-brand bg-brand-soft/60 text-ink' : 'border-line bg-surface text-ink hover:bg-surface-hover'
                 }`}
@@ -228,6 +286,51 @@ export function OverviewWorkbench({
             emptyMessage={activeQueueEmptyMessage}
             rows={liveQueueRows}
           />
+
+          {showOverviewPagination ? (
+            <div
+              data-ops-queue-pagination={activeQueue}
+              data-ops-queue-page={String(activePageNumber)}
+              data-ops-queue-total={String(activeTotalCount)}
+              className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3"
+            >
+              <p className="text-xs text-ink-muted">
+                {isEn
+                  ? `Showing ${rangeStart}-${rangeEnd} of ${activeTotalCount} · Page ${activePageNumber} of ${activeTotalPages}`
+                  : `显示第 ${rangeStart}-${rangeEnd} 条 / 共 ${activeTotalCount} 条 · 第 ${activePageNumber} / ${activeTotalPages} 页`}
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  data-ops-queue-page-action="prev"
+                  disabled={!activeHasPrevious || pagingQueue === activeQueue}
+                  onClick={() => {
+                    void handleLoadOverviewQueuePage(activeQueue, activePageNumber - 1)
+                  }}
+                  className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-xs font-medium text-ink hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {isEn ? 'Previous page' : '上一页'}
+                </button>
+                <button
+                  type="button"
+                  data-ops-queue-page-action="next"
+                  disabled={!activeHasMore || pagingQueue === activeQueue}
+                  onClick={() => {
+                    void handleLoadOverviewQueuePage(activeQueue, activePageNumber + 1)
+                  }}
+                  className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-xs font-medium text-ink hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {isEn ? 'Next page' : '下一页'}
+                </button>
+              </div>
+            </div>
+          ) : null}
+
+          {paginationError ? (
+            <p role="alert" className="rounded-[var(--radius-control)] bg-danger-soft px-3 py-2 text-xs text-danger">
+              {paginationError}
+            </p>
+          ) : null}
         </div>
 
         <FiveQueuesPanel
@@ -237,6 +340,7 @@ export function OverviewWorkbench({
           liveReports={liveData?.reports}
           liveOverviewMetrics={ovMetrics}
           nowMs={nowMs}
+          queuePageFetcher={queuePageFetcher}
         />
       </section>
 

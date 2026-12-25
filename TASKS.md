@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1992 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2027 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 1 |
-| 就绪（ready） | 190 |
+| 就绪（ready） | 225 |
 | 进行中（in_progress） | 2 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -24,7 +24,7 @@
 | TRACK4-MARKETING-EVIDENCE-GATES | Track 4: marketing publish, lead capture and activation need confirmed facts and the live release | fix | P0 |  | F6 | claude.zvjfn2 |  |  |
 | TRACK5-GROWTH-BLOCKED-FIXES | Track 5: growth eligibility, search provenance, API key scope and capture retry fixes | fix | P0 |  | D6 | claude.track5 |  |  |
 
-## 就绪（ready）· 190
+## 就绪（ready）· 225
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -32,13 +32,16 @@
 | ADM-AI-CONSENT-MOBILE-REAL | The AI consent page is readable on a phone | feature | P0 |  | H4 |  |  |  |
 | ADM-AI-CREDITS-REAL | The editor AI needs wallet credits and charges them | feature | P0 |  | A5 |  |  |  |
 | ADM-AI-PREFS-SUMMARY-REAL | AI preferences are stored and the summary counts real posts | feature | P0 |  | J1 |  |  |  |
+| ADM-AI-RESULT-FEEDBACK | Not satisfied button with a reason on every AI proposal | feature | P0 |  | A7 |  |  |  |
 | ADM-ANALYTICS-FIGURES-REAL | Analytics figures match stored records for the chosen period | feature | P0 |  | G1 |  |  |  |
 | ADM-APPROVALS-GRANTS-MEMBERS-REAL | Approvals, automation grants and members audit work on stored records | feature | P0 |  | H2 |  |  |  |
 | ADM-ASSET-FOLDER-UPLOAD-REAL | Upload into asset folders and keep the folder | feature | P0 |  | B1 |  |  |  |
 | ADM-ASSET-LIBRARY-REAL | The asset library lists, previews and keeps uploaded files | feature | P0 |  | B2 |  |  |  |
 | ADM-AUDIT-EXPORT-OWNERSHIP-REAL | Audit export downloads and ownership can be transferred | feature | P0 |  | A2 |  |  |  |
 | ADM-AUDIT-EXPORTS-REAL | Step-up verified CSV audit log export for merchant workspace owners and admins | feature | P0 |  | A7 |  |  |  |
+| ADM-AUDIT-LOG-ALL-ENTRIES | Audit log filters, pages and exports all stored entries | feature | P0 |  | I3 |  |  |  |
 | ADM-AUTOMATION-STOP-GRANTS-FACTS-REAL | Stop switch, marketing grants and fact rejection work on stored records | feature | P0 |  | H2 |  |  |  |
+| ADM-BANK-TRANSFER-REFUND-RECORD | Record refunds of bank transfers and keep settlement exports after a reload | feature | P0 |  | E4 |  |  |  |
 | ADM-BANK-TRANSFER-REQUEST-REAL | Bank transfer payment requests can be created from a sent quote | feature | P0 |  | E1 |  |  |  |
 | ADM-BRAND-VISIBILITY-REAL | Brand page visibility choices are stored and followed on publish | feature | P0 |  | B3 |  |  |  |
 | ADM-CAMPAIGN-CONTENT-NARROW-LAYOUT | Campaigns and content hub fit a phone screen | feature | P0 |  | F8 |  |  |  |
@@ -47,6 +50,7 @@
 | ADM-CONTENT-HUB-COUNTS-REAL | The content overview shows real counts | feature | P0 |  | B2 |  |  |  |
 | ADM-CRM-HANDOVER-PRIVACY-REAL | Customer handover, privacy requests and import failures are stored | feature | P0 |  | D4 |  |  |  |
 | ADM-CUSTOMER-LIST-REAL | The customers page lists saved contacts and adds new ones | feature | P0 |  | D4 |  |  |  |
+| ADM-CUSTOMER-TIMELINE-GROUPS | Customer timeline shows replies, payments and notes, with groups and tags | feature | P0 |  | D4 |  |  |  |
 | ADM-DEAL-CREATE-REAL | Merchants can add deals, so open deals and follow-ups have records | feature | P0 |  | D4 |  |  |  |
 | ADM-DEVICES-SESSIONS-REAL | Device pages use real sessions and real passkeys | feature | P0 |  | A1 |  |  |  |
 | ADM-DIALOGS-SENDER-BLOCK-REAL | Blocked senders and domains go straight to Spam in that workspace | feature | P0 |  | D2 |  |  |  |
@@ -59,15 +63,19 @@
 | ADM-GRANTS-NO-INVENTED-ADVICE | The authorization workbench shows no invented recommendation | feature | P0 |  | H6 |  |  |  |
 | ADM-HELP-TICKET-SUBJECT | The help page names stored tickets correctly after a reload | feature | P0 |  | A2 |  |  |  |
 | ADM-HOME-QUOTES-SENT-REAL | The home summary counts quotes sent in the last 7 days | feature | P0 |  | G1 |  |  |  |
+| ADM-INQUIRY-BUYER-INSIGHT | Inquiry inbox shows buyer website, country, language and quality level | feature | P0 |  | D1 |  |  |  |
+| ADM-INQUIRY-FOLLOW-UPS | Follow-up reminders for unanswered replies and a daily send limit | feature | P0 |  | D3 |  |  |  |
 | ADM-INQUIRY-INBOX-STATUS-SAVE | Inbox status changes are saved and lead to the secure export | feature | P0 |  | D2 |  |  |  |
 | ADM-INQUIRY-MAIL-SEND-REAL | Inquiry replies and resends are really sent | feature | P0 |  | D3 |  |  |  |
 | ADM-INQUIRY-NEGOTIATING-STORED | Mark negotiating saves to the inquiry | feature | P0 |  | D2 |  |  |  |
 | ADM-INQUIRY-RULES-APPLY-REAL | Saved routing rules assign new website inquiries | feature | P0 |  | D2 |  |  |  |
 | ADM-INQUIRY-SPAM-DELIVERY-REAL | Inquiry quarantine, spam, resend and export work on stored records | feature | P0 |  | D1 |  |  |  |
+| ADM-INQUIRY-TEAM-NOTES | Store team notes, mentions and tags on an inquiry | feature | P0 |  | D2 |  |  |  |
 | ADM-INVITE-JOIN-LEGAL-CLEARED | Invited people join the inviting workspace; legal hold clears once accepted | feature | P0 |  | A2 |  |  |  |
 | ADM-INVITE-MAIL-PROVIDER-ID | Invitation mails keep the provider's message id | feature | P0 |  | A2 |  |  |  |
 | ADM-MARKETING-KILL-SWITCH-REAL | Marketing kill switch really pauses automation | feature | P0 |  | F3 |  |  |  |
 | ADM-MARKETING-PLAN-ACCOUNTS-REAL | Posting plan is stored and the accounts page shows only stored accounts | feature | P0 |  | F2 |  |  |  |
+| ADM-MARKETING-POST-DRAFTS | Marketing overview and post drafts work on stored data | feature | P0 |  | F2 |  |  |  |
 | ADM-MARKETING-WRITE-ROLES | Only members with the right can change articles, campaigns, search data and inbox rules | feature | P0 |  | F6 |  |  |  |
 | ADM-MEMBER-PRIVATE-FIELDS | Only member managers see invitations and sign-in times | feature | P0 |  | A2 |  |  |  |
 | ADM-MOBILE-ANALYTICS-REAL | Mobile analytics shows the workspace's stored numbers | feature | P0 |  | G1 |  |  |  |
@@ -82,8 +90,11 @@
 | ADM-MODEL-OVERVIEW-REAL | The model settings page shows the workspace's real models and consent | feature | P0 |  | H4 |  |  |  |
 | ADM-MODEL-ROUTING-REAL | Model routing saves real choices; one AI consent page | feature | P0 |  | H1 |  |  |  |
 | ADM-MORE-HELP-BATCH-PRODUCTS | Batch publish stores the products; the More page opens the help center | feature | P0 |  | B4 |  |  |  |
+| ADM-NEW-INQUIRY-NOTIFICATION | Notify the team when a new inquiry arrives | feature | P0 |  | A6 |  |  |  |
+| ADM-NO-INVENTED-PRICE-LIST | Never charge from an invented price list; staff record exchange rates | feature | P0 |  | A5 |  |  |  |
 | ADM-NOTIFY-PREFS-HONEST | Fix the notification settings page error and saved message | feature | P0 |  | A6 |  |  |  |
 | ADM-ONBOARDING-PERSIST-REAL | Save every onboarding step and estimate from published prices | feature | P0 |  | A5 |  |  |  |
+| ADM-ORDER-TRACKING | Track accepted quotes as orders with unpaid balance check before shipping | feature | P0 |  | E3 |  |  |  |
 | ADM-PARTNER-GRANT-READABLE-ERRORS | Agency access form shows a readable message when a grant is refused | feature | P0 |  | I8 |  |  |  |
 | ADM-PAYMENT-REQUEST-DETAIL-REAL | The payment request page shows the stored request | feature | P0 |  | E3 |  |  |  |
 | ADM-PREFLIGHT-CHANNELS-REAL | Inquiry alert choices on the onboarding check page are saved | feature | P0 |  | H1 |  |  |  |
@@ -91,6 +102,7 @@
 | ADM-PRODUCT-PAGES-REAL-DATA | Product list, content states and new SKU pages use the workspace's own products | feature | P0 |  | B2 |  |  |  |
 | ADM-PRODUCT-PRICING-UPLOAD-REAL | Product prices and direct uploads are stored | feature | P0 |  | B4 |  |  |  |
 | ADM-PSP-CONNECT-REAL | Payment provider connection is stored encrypted and shown honestly | feature | P0 |  | E2 |  |  |  |
+| ADM-QUOTE-EDITOR-BUYER | Quote editor shows the inquiry's buyer and keeps the sent version | feature | P0 |  | E1 |  |  |  |
 | ADM-QUOTE-EDITOR-REAL | Quote editor saves, sends and prints the stored quote | feature | P0 |  | E1 |  |  |  |
 | ADM-QUOTE-EDITOR-STORED-LIST | The quote editor page lists and sends stored quotes | feature | P0 |  | E1 |  |  |  |
 | ADM-QUOTE-LINK-LANGUAGE-REAL | Buyer quote links open even when the site is not published in the quote's language | feature | P0 |  | E1 |  |  |  |
@@ -98,7 +110,10 @@
 | ADM-RECONCILIATION-REAL | Reconciliation and settlement exports work on stored records | feature | P0 |  | E3 |  |  |  |
 | ADM-REFERRAL-LINK-DIAGNOSTICS-REAL | Referral links use the public site; the health page claims no drafts | feature | P0 |  | I2 |  |  |  |
 | ADM-REFUND-PAYOUT-REAL | Refunds, bank slips and collection accounts work on stored records | feature | P0 |  | E3 |  |  |  |
+| ADM-RELEASE-PUBLISH-SAFE-SWITCH | Publishing from the releases page needs a writable site and switches back on failure | feature | P0 |  | C6 |  |  |  |
 | ADM-RELEASE-PUBLISH-WRITES-SITE | Publishing from the releases page updates the public site; the live page list is real | feature | P0 |  | C3 |  |  |  |
+| ADM-RELEASE-ROLLBACK-REAL | Rolling back a release changes the public site, and console publishing keeps redirects | feature | P0 |  | C6 |  |  |  |
+| ADM-REPLY-TEMPLATES-RECEIPT | Reply templates, buyer confirmation email, one webhook per stored inquiry | feature | P0 |  | D3 |  |  |  |
 | ADM-RESPONSE-TIME-WEEKLY-TODOS | Response times against win rate, and to-dos in the weekly report | feature | P0 |  | G2 |  |  |  |
 | ADM-ROUTING-PREFS-CALLABLE-REAL | Model preferences offer only models that can be called | feature | P0 |  | H4 |  |  |  |
 | ADM-SALES-VISIBILITY-SWITCH-REAL | Owners can limit sales members to their own inquiries | feature | P0 |  | A2 |  |  |  |
@@ -107,10 +122,12 @@
 | ADM-SEO-SAVE-PUBLISH-REAL | Saving search text no longer blocks publishing | feature | P0 |  | B7 |  |  |  |
 | ADM-SETTINGS-OVERVIEW-REAL | Settings overview shows the workspace's stored values | feature | P0 |  | A2 |  |  |  |
 | ADM-SIGNUP-CAMPAIGN-REF | Campaign links no longer break referral codes at sign-up | feature | P0 |  | I7 |  |  |  |
+| ADM-SIGNUP-MEMBER-SITE-HOME | Existing members are sent to sign in, and the site page shows real status | feature | P0 |  | I7 |  |  |  |
 | ADM-SITE-DOMAINS-DNS-REAL | Show the platform address and check DNS records for custom domains | feature | P0 |  | C8 |  |  |  |
 | ADM-SITE-PREVIEW-LINK-REAL | Merchants can share a temporary preview of their site | feature | P0 |  | C4 |  |  |  |
 | ADM-SITE-STYLE-SEO-REAL | Merchants set site colours, fonts and logo; the SEO home shows real pages | feature | P0 |  | C4 |  |  |  |
 | ADM-SITE-TEMPLATE-SWITCH-REAL | Template switch saves, shows in the editor and publishes | feature | P0 |  | C3 |  |  |  |
+| ADM-SOCIAL-POST-RESULTS | Track visits and inquiries per social post and label missing platform metrics | feature | P0 |  | G3 |  |  |  |
 | ADM-SOURCE-READ-REAL | Uploaded price lists and catalogues are read into facts to confirm | feature | P0 |  | B1 |  |  |  |
 | ADM-STARTER-HOME-OWN-NAME | A new workspace's home page carries its own name, not sample content | feature | P0 |  | C5 |  |  |  |
 | ADM-STEP-UP-NOT-ENROLLED-LOCKOUT-REAL | Members without two-factor are not locked out of signing in | feature | P0 |  | A2 |  |  |  |
@@ -127,6 +144,7 @@
 | ADM-WALLET-SANDBOX-ROLE-CONTROLS | Wallet sandbox controls match what each role may do | feature | P0 |  | G4 |  |  |  |
 | ADM-WEB-INQUIRY-CONTACT | Website inquiries create the customer contact | feature | P0 |  | D4 |  |  |  |
 | ADM-WEEKLY-RECIPIENT-REMOVE-REAL | Weekly report recipients can be removed | feature | P0 |  | G4 |  |  |  |
+| ADM-WEEKLY-SUGGESTIONS | Weekly report gives up to three suggestions with the data behind them | feature | P0 |  | G4 |  |  |  |
 | ADM-WORKSPACE-SEARCH-REAL | Workspace search finds the merchant's own records | feature | P0 |  | A1 |  |  |  |
 | CI-SELF-HOSTED-RUNNER-INSTALL | Install script for CI runners on the test server | feature | P0 |  | J4 |  |  |  |
 | CI-WORKFLOW-APPROVAL-DROP | Workflow changes no longer need the owner's personal approval | feature | P0 |  | J2 |  |  |  |
@@ -134,6 +152,8 @@
 | DEPLOY-STACK-NO-APPS | A deploy to the test server cannot take the merchant console's port | feature | P0 |  | J4 |  |  |  |
 | F5-DRAFT-AND-LEAD-REAL | Reply suggestions use real product facts and converted leads keep company, contact and owner | feature | P0 |  | F5 |  |  |  |
 | F6-CONTENT-HUB-SOURCES | Content hub keeps the sources the merchant ticked and publishes them | feature | P0 |  | F6 |  |  |  |
+| FIX-CI-LOCKED-ONCE | Run each locked test once per commit and fail the final CI gate when a needed job did not succeed | feature | P0 |  | J2 |  |  |  |
+| FIX-RECONCILIATION-UNPAID-SHOWN-SETTLED | Unpaid payment requests are no longer shown as settled or refundable | feature | P0 |  | E4 |  |  |  |
 | FIX-SCHEDULED-REPORT-TIMERS | Run the daily analytics rollup and the Monday report on a schedule | feature | P0 |  | G4 |  |  |  |
 | FIX-TRACK5-MILESTONE-WALLET-CURRENCY | Offer only planned milestones and ask for the first wallet currency | feature | P0 |  | E5 |  |  |  |
 | G1-CRAWLER-VISITS-REAL | Crawler and script visits are not counted as page views | feature | P0 |  | G1 |  |  |  |
@@ -149,31 +169,46 @@
 | MKT-ARTICLE-UNIQUENESS-CAMPAIGN-ROLE | Keyword-swapped copies stay drafts and campaign refusals are readable | feature | P0 |  | F8 |  |  |  |
 | ONBOARDING-SOURCES-STYLE-ANALYTICS-REAL | Onboarding materials, starter pages, analytics card and weekly report settings are stored | feature | P0 |  | B1 |  |  |  |
 | OPS-AUTOMATION-ENFORCEMENT-REAL | Automation pause and resume in ops really stop and start automation | feature | P0 |  | I6 |  |  |  |
+| OPS-AUTOMATION-QUEUE-SLOTS-REAL | Automation control snapshot and resume endpoints enforce stored slot counts, eligibility blocks, and uncapped resume queue | fix | P0 |  | I1 |  |  |  |
 | OPS-BANK-TOPUP-CONFIRM-REAL | Ops staff can confirm a merchant's bank-transfer top-up | feature | P0 |  | I1 |  |  |  |
+| OPS-CHARGEBACK-RBAC-ISOLATION-REAL | Chargeback cases enforces RBAC, QA tenant isolation, short case refs, and zero raw UUIDs in SSR HTML | fix | P0 |  | I2 |  |  |  |
 | OPS-COMMISSIONS-DEV-STATUS | Operations commissions and system status show real data | feature | P0 |  | I8 |  |  |  |
 | OPS-COMPLIANCE-MAP-REAL | The compliance map shows stored records only | feature | P0 |  | I2 |  |  |  |
+| OPS-COMPLIANCE-NOTICE-REAL | Compliance registry and notice authority routes load persisted PostgreSQL records, enforce QA isolation, and preserve idempotent writes | fix | P0 |  | I5 |  |  |  |
 | OPS-DEV-STATUS-AUTH-HEADER-REAL | Engineering status page displays signed-in staff identity and Malaysia UTC+8 timestamp | fix | P0 |  | I1 |  |  |  |
+| OPS-DSAR-RBAC-ISOLATION-REAL | DSAR cases snapshot aligns canWrite with DSAR_WRITE_ROLES and blocks QA-scoped cross-tenant reads | fix | P0 |  | I5 |  |  |  |
 | OPS-DSAR-REAL-REQUESTS | Ops data requests work on what members actually file | feature | P0 |  | I5 |  |  |  |
+| OPS-DSAR-WORKFLOW-PERSIST-NO-SAMPLE | Ops DSAR workflow persists storefront buyer forwarding and closure, redacts raw UUIDs, and removes sample fallback | fix | P0 |  | I5 |  |  |  |
+| OPS-ENFORCEMENT-REMOVE-UNUSED-ROUTES | Remove the unused second enforcement write path (reverts PR 2075) | feature | P0 |  | I2 |  |  |  |
+| OPS-ENFORCEMENT-SNAPSHOT-ENDPOINTS-REAL | Enforcement snapshot aligns with parser schema and persists triage, action, review, and closure endpoints | fix | P0 |  | I2 |  |  |  |
 | OPS-HOME-SIGNOUT-REAL | Operations home counts match their queues and staff can sign out | feature | P0 |  | I1 |  |  |  |
 | OPS-KYB-SECOND-REVIEW-REAL | A second staff member can confirm a company verification decision | feature | P0 |  | I2 |  |  |  |
 | OPS-KYB-SHORTKEY-FILTER-REAL | KYB review routes resolve short case keys and apply queueStatus and keyword filters | fix | P0 |  | I1 |  |  |  |
 | OPS-NOTICE-INTAKE-REAL | Ops staff can register incoming notices and official letters | feature | P0 |  | I1 |  |  |  |
 | OPS-PRICE-LIST-PUBLISH | Operations staff can create and publish price lists | feature | P0 |  | A5 |  |  |  |
+| OPS-QUEUES-PAGINATION-REAL | Operations home queues paginate beyond the 20-row cap across SSR, API, and workbench tables | fix | P0 |  | I1 |  |  |  |
+| OPS-SECTION-ALL-LIVE-PG-REAL | All /[section] core and extended modules load stored PostgreSQL records with QA tenant scoping and zero pending placeholders | fix | P0 |  | I1 |  |  |  |
 | OPS-SECTION-REAL-FIGURES | Operations sections show stored figures or say none is recorded | feature | P0 |  | I5 |  |  |  |
 | OPS-SECTION-ZERO-PENDING-REAL | Operations sections display stored model routes, purpose costs, and signed-in extended headers without pending badges | fix | P0 |  | I1 |  |  |  |
+| OPS-STAFF-AUDIT-ACTIONS-EXPORT-REAL | Staff audit maps stored governance actions, paginates full CSV exports, and redacts QA tenant filters | fix | P0 |  | I3 |  |  |  |
+| OPS-TENANT-DETAIL-REDACT-SHORTREF-REAL | Ops tenant detail page resolves short codes, enforces QA tenant scope, and redacts raw UUIDs in HTML | fix | P0 |  | I1 |  |  |  |
 | OPS-TENANT-DETAIL-STORED-REAL | Ops tenant page and staff audit export use only stored actions | feature | P0 |  | I1 |  |  |  |
 | OPS-TENANT-DIRECTORY-360-REAL | Tenant directory and 360 inspection resolve short codes and return stored model eligibility | fix | P0 |  | I1 |  |  |  |
 | OPS-TENANT-DIRECTORY-REAL | Tenant directory opens the real 360 view and shows wallet balances | feature | P0 |  | I1 |  |  |  |
 | OPS-TENANT-OFFBOARD-PURGE-REAL | Tenant offboard snapshot and purge endpoints use stored PostgreSQL records | fix | P0 |  | I5 |  |  |  |
 | OPS-TICKET-CHARGEBACK-ENFORCEMENT-REAL | Ops tickets, chargebacks and enforcement work on stored records | feature | P0 |  | I1 |  |  |  |
 | OPS-TICKET-DETAIL-RESOLVE-REAL | Support ticket detail shows signed-in staff status and persists resolve and close transitions | fix | P0 |  | I1 |  |  |  |
+| OPS-WALLET-METERING-FEES-FILTER-REAL | Wallet metering snapshot returns stored monthly third-party fee recovery, QA tenant isolation, and filters | fix | P0 |  | I4 |  |  |  |
 | OPS-WALLET-NOTICE-ACTIONS-REAL | Wallet adjustments and notices in ops work on stored records | feature | P0 |  | I6 |  |  |  |
+| OPS-WALLET-REFERRALS-REAL | Ops referrals and wallet-metering enforce PostgreSQL staff roles, merchant filtering, referrer payout FX versions, and live top-up sync | fix | P0 |  | I1 |  |  |  |
 | QA-SYNTHETIC-TENANTS-SANDBOX | Prepare two synthetic QA workspaces through the real signup | feature | P0 |  | A5 |  |  |  |
 | SIGNUP-LEGAL-LINKS | Signup page links the published agreements from the start | fix | P0 |  | A1 |  |  |  |
 | SITE-BUYER-QUOTE-RESPOND-REAL | Buyers can view and accept a quote, and the merchant sees it | feature | P0 |  | E1 |  |  |  |
+| SITE-HEADER-FOOTER-REAL | Published header and footer use saved navigation, company name and public contacts only | feature | P0 |  | C1 |  |  |  |
 | SITE-INQUIRY-RECEIPT-REAL | Buyers see a receipt after sending the site's inquiry form | feature | P0 |  | D1 |  |  |  |
 | STOREFRONT-INVOICE-VERIFY-PG | Storefront invoice verification endpoint verifies quotes from PostgreSQL edge DB with tenant isolation | fix | P0 |  | C7 |  |  |  |
 | STOREFRONT-SAMPLE-HOME | The public storefront home is a labelled sample with a sign-up link | feature | P0 |  | I7 |  |  |  |
+| STOREFRONT-TURNSTILE-INQUIRY-PERSIST-PG | Storefront three-step inquiry flow mounts Turnstile and edge server persists resolved site_id | fix | P0 |  | D1 |  |  |  |
 | TENANT-SITE-HTTPS | Serve tenant sites over HTTPS on one-level platform addresses | fix | P0 |  | J4 |  |  |  |
 | TRACK1-TRACK6-REAL-FLOW-FIXES | Track 1 + Track 6: sign-in and signup mail, manual card leads, unconnected extensions, agency revoke | fix | P0 |  | A1 |  |  |  |
 | TRACK1-TRACK6-WHOLE-ITEMS | Track 1 and Track 6 whole items: public pages, signup, card scan, voice, Arabic sites, brands, agencies | feature | P0 |  | I8 |  |  |  |

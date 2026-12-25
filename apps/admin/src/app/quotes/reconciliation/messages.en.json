@@ -58,7 +58,7 @@
     "filterEmptyDescription": "Switch back to All or choose another reconciliation status filter to view other entries.",
     "columns": {
       "dateAndRef": "Timestamp / Transaction Ref",
-      "amount": "Settled Amount",
+      "amount": "Amount",
       "payer": "Redacted Payer Summary",
       "channel": "Channel Source",
       "matchStatus": "Match Status",
@@ -82,6 +82,7 @@
     "matchedReceiptPrefix": "Match Receipt",
     "matchedSerialPrefix": "Slip Serial",
     "quoteRefPrefix": "Quote Ref",
+    "awaitingPayment": "Awaiting payment — not received",
     "refundableLabel": "Refundable",
     "actions": {
       "matchSlipBtn": "Match Bank Slip",
@@ -243,5 +244,13 @@
       "failed": "Exception"
     },
     "failureReasonLabel": "Provider Failure Reason"
+  },
+  "bankReturns": {
+    "title": "Returned by bank transfer (your records)",
+    "notice": "Money you sent back from your own bank and recorded here. The platform moved none of it and no payment provider took part.",
+    "empty": "No bank transfer return has been recorded.",
+    "referenceLabel": "Bank reference",
+    "openPayment": "Open the payment",
+    "recordLink": "Record a bank return"
   }
 }
