@@ -202,7 +202,7 @@ describe('ADM-QUOTE-SEND-LINK-REAL review findings', () => {
     })
     await press(TEXT[locale].save)
     await press(TEXT[locale].send)
-    const link = () => document.body.querySelector<HTMLAnchorElement>('a[href*="/quote?token="]')?.getAttribute('href') ?? ''
+    const link = () => document.body.querySelector<HTMLAnchorElement>('a[href*="/quote?"][href*="token"]')?.getAttribute('href') ?? ''
     await waitFor(() => expect(link(), 'buyer link after sending').toMatch(/^https:\/\//))
     return link()
   }
@@ -266,7 +266,7 @@ describe('ADM-QUOTE-SEND-LINK-REAL review findings', () => {
       const approve = () => host.querySelector<HTMLButtonElement>('[data-quote-action="approve"]')
       await waitFor(() => expect(approve()?.disabled).toBe(false))
       await act(async () => approve()?.click())
-      const links = () => Array.from(host.querySelectorAll<HTMLAnchorElement>('a[href*="/quote?token="]'))
+      const links = () => Array.from(host.querySelectorAll<HTMLAnchorElement>('a[href*="/quote?"][href*="token"]'))
       await waitFor(() => expect(links(), 'buyer link after approving').toHaveLength(1))
       expect(await sql('SELECT status FROM quote WHERE id = $1', [id])).toEqual([{ status: 'SENT' }])
       const page = await openAsBuyer(links()[0]?.getAttribute('href') ?? '')
