@@ -232,8 +232,8 @@
       "categoryBadge": "Direct Funds",
       "badgeTone": "ok",
       "readingTimeLabel": "4 min read",
-      "title": "Direct PSP Connection & Proforma Invoice Anti-Fraud Verification Guide",
-      "summary": "How to connect your own Airwallex or PayPal account using least-privilege credentials and enable scan-to-verify proforma invoice protection against email-spoofing bank account fraud. Non-custodial architecture: 0% platform trade commission.",
+      "title": "Direct PSP Connection & Payment Fraud Prevention Guide",
+      "summary": "How to connect your own Airwallex or PayPal account using least-privilege credentials and protect buyers against email-spoofing bank account fraud. Non-custodial architecture: 0% platform trade commission.",
       "guardrailNotice": "Non-custodial boundary: buyer trade payments settle directly into your own licensed payment provider or corporate bank account. The platform never holds merchant funds in escrow and never requests payout or withdrawal API scopes.",
       "sections": [
         {
@@ -261,12 +261,12 @@
         {
           "anchorId": "step-invoice-account-verify",
           "stepNumber": "Step 03",
-          "heading": "Lock beneficiary bank details and enable proforma invoice anti-fraud verification",
-          "body": "To counter business-email-compromise (BEC) scams where attackers intercept emails and swap PDF bank numbers, locking your verified beneficiary account in Merchant Admin attaches an online verification route to every proforma invoice so overseas buyers can confirm your official account digits before wiring funds.",
+          "heading": "Protect buyers against altered bank details",
+          "body": "In business-email-compromise scams an attacker intercepts mail and swaps the bank number in a PDF. The proforma invoice PDF downloaded from Merchant Admin has no verification link or QR code, so agree with each buyer how to confirm the receiving account before money is sent.",
           "checklist": [
-            "Updating locked corporate bank details requires owner step-up authentication and writes an immutable audit log entry.",
-            "Remind buyers in quotation emails to verify beneficiary account digits via the official verification link before sending wire transfers.",
-            "If a buyer reports a suspicious altered PDF, revoke the old quote link immediately in Merchant Admin and alert your buyer."
+            "Give buyers the receiving account through more than one channel you both already use.",
+            "Ask buyers to confirm with a known contact before paying, and again whenever account details appear to change.",
+            "If a buyer reports an altered PDF, tell them not to pay and contact your bank."
           ]
         }
       ]
