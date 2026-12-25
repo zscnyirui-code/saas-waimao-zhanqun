@@ -10,6 +10,22 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · carbon：All /[section] core and extended modules load stored PostgreSQL records with QA tenant scoping and zero pending placeholders（OPS-SECTION-ALL-LIVE-PG-REAL）</h3>
+      <p>Wire platform_knowledge, kyb_case/sanction_screening/dispute, enforcement_action appeals, data_subject_request, closed-tenant offboarding, and announcement tables into /[section] with zero pending connection placeholders</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Remove the unused second enforcement write path (reverts PR 2075)（OPS-ENFORCEMENT-REMOVE-UNUSED-ROUTES）</h3>
+      <p>Reverted the application code of PR 2075</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · carbon：Compliance registry and notice authority routes load persisted PostgreSQL records, enforce QA isolation, and preserve idempotent writes（OPS-COMPLIANCE-NOTICE-REAL）</h3>
+      <p>Wire persisted compliance registry sections, retention policy selection, idempotent POST replay, and notice-authority QA isolation, server filters, requested scopes, and dual-reviewer audit attribution</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · carbon：Chargeback cases enforces RBAC, QA tenant isolation, short case refs, and zero raw UUIDs in SSR HTML（OPS-CHARGEBACK-RBAC-ISOLATION-REAL）</h3>
+      <p>Fix chargeback RBAC role mapping, qaTenantIds scoping, raw 36-char UUID leak in ChargebackLive SSR HTML and GET API, and CBK short-ref resolution on POST</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-24">2026-12-24</time> · carbon：Storefront three-step inquiry flow mounts Turnstile and edge server persists resolved site_id（STOREFRONT-TURNSTILE-INQUIRY-PERSIST-PG）</h3>
       <p>Mount Cloudflare Turnstile on compiled /inquiry pages, rebuild on turnstileSiteKey updates, and resolve site_id from PostgreSQL edge_route and LIVE site_release in startStorefrontServer</p>
     </article>

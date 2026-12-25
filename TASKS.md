@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2022 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2026 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 1 |
-| 就绪（ready） | 220 |
+| 就绪（ready） | 224 |
 | 进行中（in_progress） | 2 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -24,7 +24,7 @@
 | TRACK4-MARKETING-EVIDENCE-GATES | Track 4: marketing publish, lead capture and activation need confirmed facts and the live release | fix | P0 |  | F6 | claude.zvjfn2 |  |  |
 | TRACK5-GROWTH-BLOCKED-FIXES | Track 5: growth eligibility, search provenance, API key scope and capture retry fixes | fix | P0 |  | D6 | claude.track5 |  |  |
 
-## 就绪（ready）· 220
+## 就绪（ready）· 224
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -170,12 +170,15 @@
 | OPS-AUTOMATION-ENFORCEMENT-REAL | Automation pause and resume in ops really stop and start automation | feature | P0 |  | I6 |  |  |  |
 | OPS-AUTOMATION-QUEUE-SLOTS-REAL | Automation control snapshot and resume endpoints enforce stored slot counts, eligibility blocks, and uncapped resume queue | fix | P0 |  | I1 |  |  |  |
 | OPS-BANK-TOPUP-CONFIRM-REAL | Ops staff can confirm a merchant's bank-transfer top-up | feature | P0 |  | I1 |  |  |  |
+| OPS-CHARGEBACK-RBAC-ISOLATION-REAL | Chargeback cases enforces RBAC, QA tenant isolation, short case refs, and zero raw UUIDs in SSR HTML | fix | P0 |  | I2 |  |  |  |
 | OPS-COMMISSIONS-DEV-STATUS | Operations commissions and system status show real data | feature | P0 |  | I8 |  |  |  |
 | OPS-COMPLIANCE-MAP-REAL | The compliance map shows stored records only | feature | P0 |  | I2 |  |  |  |
+| OPS-COMPLIANCE-NOTICE-REAL | Compliance registry and notice authority routes load persisted PostgreSQL records, enforce QA isolation, and preserve idempotent writes | fix | P0 |  | I5 |  |  |  |
 | OPS-DEV-STATUS-AUTH-HEADER-REAL | Engineering status page displays signed-in staff identity and Malaysia UTC+8 timestamp | fix | P0 |  | I1 |  |  |  |
 | OPS-DSAR-RBAC-ISOLATION-REAL | DSAR cases snapshot aligns canWrite with DSAR_WRITE_ROLES and blocks QA-scoped cross-tenant reads | fix | P0 |  | I5 |  |  |  |
 | OPS-DSAR-REAL-REQUESTS | Ops data requests work on what members actually file | feature | P0 |  | I5 |  |  |  |
 | OPS-DSAR-WORKFLOW-PERSIST-NO-SAMPLE | Ops DSAR workflow persists storefront buyer forwarding and closure, redacts raw UUIDs, and removes sample fallback | fix | P0 |  | I5 |  |  |  |
+| OPS-ENFORCEMENT-REMOVE-UNUSED-ROUTES | Remove the unused second enforcement write path (reverts PR 2075) | feature | P0 |  | I2 |  |  |  |
 | OPS-ENFORCEMENT-SNAPSHOT-ENDPOINTS-REAL | Enforcement snapshot aligns with parser schema and persists triage, action, review, and closure endpoints | fix | P0 |  | I2 |  |  |  |
 | OPS-HOME-SIGNOUT-REAL | Operations home counts match their queues and staff can sign out | feature | P0 |  | I1 |  |  |  |
 | OPS-KYB-SECOND-REVIEW-REAL | A second staff member can confirm a company verification decision | feature | P0 |  | I2 |  |  |  |
@@ -183,6 +186,7 @@
 | OPS-NOTICE-INTAKE-REAL | Ops staff can register incoming notices and official letters | feature | P0 |  | I1 |  |  |  |
 | OPS-PRICE-LIST-PUBLISH | Operations staff can create and publish price lists | feature | P0 |  | A5 |  |  |  |
 | OPS-QUEUES-PAGINATION-REAL | Operations home queues paginate beyond the 20-row cap across SSR, API, and workbench tables | fix | P0 |  | I1 |  |  |  |
+| OPS-SECTION-ALL-LIVE-PG-REAL | All /[section] core and extended modules load stored PostgreSQL records with QA tenant scoping and zero pending placeholders | fix | P0 |  | I1 |  |  |  |
 | OPS-SECTION-REAL-FIGURES | Operations sections show stored figures or say none is recorded | feature | P0 |  | I5 |  |  |  |
 | OPS-SECTION-ZERO-PENDING-REAL | Operations sections display stored model routes, purpose costs, and signed-in extended headers without pending badges | fix | P0 |  | I1 |  |  |  |
 | OPS-STAFF-AUDIT-ACTIONS-EXPORT-REAL | Staff audit maps stored governance actions, paginates full CSV exports, and redacts QA tenant filters | fix | P0 |  | I3 |  |  |  |
