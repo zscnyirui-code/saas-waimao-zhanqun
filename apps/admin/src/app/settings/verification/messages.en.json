@@ -321,7 +321,10 @@
       "endpointUnreadyTitle": "Verification dossier submission endpoint is not yet connected",
       "endpointUnreadyDesc": "The formal dossier submission and upload signing endpoint is not yet ready in this environment. Your entered entity and beneficial owner details remain intact, and automatic approval is never fabricated.",
       "submitFailedTitle": "Unable to submit verification dossier",
-      "submitFailedDesc": "The submission request could not be completed right now. Your entered form values have been preserved; try again shortly."
+      "submitFailedDesc": "The submission request could not be completed right now. Your entered form values have been preserved; try again shortly.",
+      "topupRequired": "Submission needs one credited wallet top-up first. Top up your wallet, then submit again; your entries are kept while you stay on this page.",
+      "controllerRequired": "No owner holds 25% or more. Mark the person who actually controls the company as controller.",
+      "goWallet": "Go to wallet"
     }
   }
 }

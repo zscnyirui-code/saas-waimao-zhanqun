@@ -133,7 +133,6 @@ const COPY = {
     matLegalIdNote: '加密存储，仅审核员可见',
     matUnknown: '未提供单项进度',
     resubmitBtn: '提交审核材料',
-    saveDraftBtn: '保存草稿',
     // D28 通知
     notifyHeading: '通知设置',
     notifySubtitle: '选择每类事件用什么渠道提醒你。免打扰时段内只有“紧急”类会打扰你。',
@@ -221,8 +220,6 @@ const COPY = {
     drawerDeleteDesc: '仅所有者可执行。提交后进入 90 天可恢复保护期，期满彻底擦除并出具删除证明。',
     drawerInviteTitle: '邀请成员',
     drawerInviteDesc: '向企业成员发出角色邀请，支持所有者、管理员、编辑、业务、财务与只读 6 类角色。',
-    drawerVerifyTitle: '提交企业验证材料',
-    drawerVerifyDesc: '支持 T1 主体核验材料提交；证照文件加密落盘，仅审核员可见。',
     drawerQuietTitle: '配置免打扰时段',
     drawerQuietDesc: '设置每日免打扰起止时段与生效时区；紧急安全与余额提醒不受免打扰限制。',
     drawerFieldStatus: '当前状态',
@@ -321,7 +318,6 @@ const COPY = {
     matLegalIdNote: 'Encrypted at rest; reviewers only',
     matUnknown: 'Individual status unavailable',
     resubmitBtn: 'Submit Documents',
-    saveDraftBtn: 'Save Draft',
     notifyHeading: 'Notification Settings',
     notifySubtitle: 'Choose which channels alert you for each event. During quiet hours, only urgent alerts break through.',
     notifyMatrixTitle: 'Events & Channels',
@@ -407,8 +403,6 @@ const COPY = {
     drawerDeleteDesc: 'Owner-only action with a 90-day recovery window, followed by permanent erasure and a deletion certificate.',
     drawerInviteTitle: 'Invite Team Member',
     drawerInviteDesc: 'Send a role invitation across Owner, Admin, Editor, Sales, Finance, or Read-only roles.',
-    drawerVerifyTitle: 'Submit Verification Documents',
-    drawerVerifyDesc: 'Submit T1 company registration records; files are encrypted and visible only to reviewers.',
     drawerQuietTitle: 'Configure Quiet Hours',
     drawerQuietDesc: 'Set daily quiet window and timezone; urgent security and balance alerts always bypass quiet hours.',
     drawerFieldStatus: 'Current State',
@@ -1117,7 +1111,6 @@ const currentStep: Partial<Record<VerificationState, string>> = {
 function VerificationPanel({ locale }: { locale: EnabledAdminLocale }) {
   const t = COPY[locale]
   const [status, setStatus] = useState<VerificationState>('loading')
-  const [showInfo, setShowInfo] = useState(false)
   const feedback = useRef<HTMLParagraphElement>(null)
   const loading = status === 'loading'
   const failed = status === 'login' || status === 'forbidden' || status === 'unavailable'
@@ -1190,27 +1183,12 @@ function VerificationPanel({ locale }: { locale: EnabledAdminLocale }) {
           />
         </div>
         {showMaterialActions && (
-          <div className="flex flex-wrap items-center gap-2">
-            <Button type="button" onClick={() => setShowInfo(true)}>
-              {t.resubmitBtn}
-            </Button>
-            <Button type="button" variant="outline" onClick={() => setShowInfo(true)}>
-              {t.saveDraftBtn}
-            </Button>
-          </div>
+          // 提交与补件在企业验证专页办理；这里不放点了没有结果的按钮
+          <LiveLink href="/settings/verification" variant="default">
+            {t.resubmitBtn}
+          </LiveLink>
         )}
       </section>
-      <Sheet open={showInfo} onOpenChange={setShowInfo}>
-        <SheetContent side="right" closeLabel={t.closeDrawer} className="w-full sm:w-3/4 max-w-md">
-          <SheetHeader>
-            <SheetTitle>{t.drawerVerifyTitle}</SheetTitle>
-            <SheetDescription>{t.drawerVerifyDesc}</SheetDescription>
-          </SheetHeader>
-          <div className="mt-2 space-y-3">
-            <DataRow label={t.drawerFieldStatus} value={t.drawerFieldStatusVal} />
-          </div>
-        </SheetContent>
-      </Sheet>
     </div>
   )
 }
