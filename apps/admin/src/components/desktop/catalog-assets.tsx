@@ -32,17 +32,18 @@ import { DataRow } from '@/components/ui/data-row'
 import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmented-control'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { SkeletonCard, SkeletonTable } from '@/components/ui/skeleton'
-import { SortableHeader } from '@/components/ui/sortable-header'
+import { SortableHeader, type SortDirection } from '@/components/ui/sortable-header'
 import { UploadDropzone } from '@/components/ui/upload-dropzone'
-import { useTableSort } from '@/components/ui/use-table-sort'
 import {
   ASSET_FILTER_KEYS,
   ASSET_SORT_KEYS,
   ASSET_VIEW_MODES,
   type AssetFilterKey,
+  type AssetSortKey,
   type AssetViewMode,
   CATALOG_COPY,
   type CatalogViewState,
+  cycleSortDirection,
   formatStorageBytes,
   normalizeCatalogLocale,
 } from './catalog-data'
@@ -65,8 +66,6 @@ function formatUpdatedTimestamp(iso: string, locale: 'zh-CN' | 'en'): string {
     timeZone: 'UTC',
   }).format(new Date(ms))
 }
-
-const LIVE_ASSET_SORT_COLUMNS = LIVE_ASSET_SORT_FIELDS.filter((field) => field !== 'default') as readonly Exclude<LiveAssetSortField, 'default'>[]
 
 export function AssetsDesktopWorkbench({
   locale,
@@ -102,18 +101,11 @@ export function AssetsDesktopWorkbench({
   const [activeFilter, setActiveFilter] = useState<AssetFilterKey>('all')
   const [liveGroupFilter, setLiveGroupFilter] = useState<LiveAssetGroupFilterKey>('all')
   const [viewMode, setViewMode] = useState<AssetViewMode>('grid')
-  const sort = useTableSort({ columns: ASSET_SORT_KEYS, removable: true })
+  const [sortColumn, setSortColumn] = useState<AssetSortKey | null>(null)
+  const [sortDir, setSortDir] = useState<SortDirection>('none')
 
-  const liveSort = useTableSort({ columns: LIVE_ASSET_SORT_COLUMNS })
-  const liveSortField: LiveAssetSortField = liveSort.sortKey ?? 'default'
-  // 默认顺序下方向按钮仍可切换，单独记住
-  const [defaultSortDir, setDefaultSortDir] = useState<'asc' | 'desc'>('asc')
-  const liveSortDir = liveSort.direction === 'none' ? defaultSortDir : liveSort.direction
-  const toggleLiveSortDir = () => {
-    const next = liveSortDir === 'asc' ? 'desc' : 'asc'
-    if (liveSort.sortKey) liveSort.setSort(liveSort.sortKey, next)
-    else setDefaultSortDir(next)
-  }
+  const [liveSortField, setLiveSortField] = useState<LiveAssetSortField>('default')
+  const [liveSortDir, setLiveSortDir] = useState<'asc' | 'desc'>('asc')
   const [preferredUploadGroup, setPreferredUploadGroup] = useState<LiveAssetGroup>('product')
 
   const [liveStorageState, setLiveStorageState] = useState<LiveStorageViewState>({ kind: 'loading' })
@@ -207,6 +199,26 @@ export function AssetsDesktopWorkbench({
 
   const showFileDrag = (event: DragEvent<HTMLFieldSetElement>) => {
     if (event.dataTransfer?.types?.includes('Files')) setDraggingFiles(true)
+  }
+
+  const handleSort = (column: AssetSortKey) => {
+    if (sortColumn !== column) {
+      setSortColumn(column)
+      setSortDir('asc')
+      return
+    }
+    const next = cycleSortDirection(sortDir)
+    setSortDir(next)
+    if (next === 'none') setSortColumn(null)
+  }
+
+  const handleLiveColumnSort = (field: Exclude<LiveAssetSortField, 'default'>) => {
+    if (liveSortField !== field) {
+      setLiveSortField(field)
+      setLiveSortDir('asc')
+      return
+    }
+    setLiveSortDir((prev) => (prev === 'asc' ? 'desc' : 'asc'))
   }
 
   const handleFilesSelected = useCallback(
@@ -763,8 +775,8 @@ export function AssetsDesktopWorkbench({
                   value={liveSortField}
                   onChange={(e) => {
                     const nextField = e.target.value as LiveAssetSortField
-                    liveSort.setSort(nextField === 'default' ? null : nextField)
-                    setDefaultSortDir('asc')
+                    setLiveSortField(nextField)
+                    setLiveSortDir('asc')
                   }}
                   className="min-h-11 rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-sm text-ink"
                 >
@@ -774,7 +786,13 @@ export function AssetsDesktopWorkbench({
                     </option>
                   ))}
                 </select>
-                <Button type="button" variant="outline" data-asset-sort-dir={liveSortDir} className="ui-press-outline min-h-11" onClick={toggleLiveSortDir}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  data-asset-sort-dir={liveSortDir}
+                  className="ui-press-outline min-h-11"
+                  onClick={() => setLiveSortDir((prev) => (prev === 'asc' ? 'desc' : 'asc'))}
+                >
                   {liveSortDir === 'asc' ? lt.sortAsc : lt.sortDesc}
                 </Button>
               </div>
@@ -898,7 +916,11 @@ export function AssetsDesktopWorkbench({
               <table className="w-full min-w-[640px] border-collapse text-left">
                 <thead>
                   <tr className="border-b border-line bg-surface-muted">
-                    <SortableHeader sort={liveSort.dirFor('name')} onSort={() => liveSort.toggle('name')} className="[&_button]:min-h-11">
+                    <SortableHeader
+                      sort={liveSortField === 'name' ? liveSortDir : 'none'}
+                      onSort={() => handleLiveColumnSort('name')}
+                      className="[&_button]:min-h-11"
+                    >
                       {lt.listColumns.name}
                     </SortableHeader>
                     <th scope="col" className="bg-surface-muted px-3 py-2 text-left text-sm font-medium text-ink-muted">
@@ -907,10 +929,18 @@ export function AssetsDesktopWorkbench({
                     <th scope="col" className="bg-surface-muted px-3 py-2 text-left text-sm font-medium text-ink-muted">
                       {lt.listColumns.origin}
                     </th>
-                    <SortableHeader sort={liveSort.dirFor('size')} onSort={() => liveSort.toggle('size')} className="[&_button]:min-h-11">
+                    <SortableHeader
+                      sort={liveSortField === 'size' ? liveSortDir : 'none'}
+                      onSort={() => handleLiveColumnSort('size')}
+                      className="[&_button]:min-h-11"
+                    >
                       {lt.listColumns.size}
                     </SortableHeader>
-                    <SortableHeader sort={liveSort.dirFor('updatedAt')} onSort={() => liveSort.toggle('updatedAt')} className="[&_button]:min-h-11">
+                    <SortableHeader
+                      sort={liveSortField === 'updatedAt' ? liveSortDir : 'none'}
+                      onSort={() => handleLiveColumnSort('updatedAt')}
+                      className="[&_button]:min-h-11"
+                    >
                       {lt.listColumns.updatedAt}
                     </SortableHeader>
                     <th scope="col" className="bg-surface-muted px-3 py-2 text-right text-sm font-medium text-ink-muted">
@@ -1002,7 +1032,12 @@ export function AssetsDesktopWorkbench({
               <thead>
                 <tr className="border-b border-line bg-surface-muted">
                   {ASSET_SORT_KEYS.map((colKey) => (
-                    <SortableHeader key={colKey} sort={sort.dirFor(colKey)} onSort={() => sort.toggle(colKey)} className="[&_button]:min-h-11">
+                    <SortableHeader
+                      key={colKey}
+                      sort={sortColumn === colKey ? sortDir : 'none'}
+                      onSort={() => handleSort(colKey)}
+                      className="[&_button]:min-h-11"
+                    >
                       {a.columns[colKey]}
                     </SortableHeader>
                   ))}
