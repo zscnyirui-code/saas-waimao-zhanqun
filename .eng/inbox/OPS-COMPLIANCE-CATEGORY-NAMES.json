@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "OPS-COMPLIANCE-CATEGORY-NAMES",
+      "title": "Compliance registry form names the accepted data categories",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "I5",
+      "deps": [],
+      "accept": "Staff can save a registry entry from the form as labelled; the row reads back from Postgres; an unknown category is still refused by the server"
+    },
+    {
+      "op": "task_note",
+      "id": "OPS-COMPLIANCE-CATEGORY-NAMES",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "OPS-COMPLIANCE-CATEGORY-NAMES",
+      "title": "Compliance registry form names the accepted data categories",
+      "summary": "The form lists PUBLIC, INTERNAL, PERSONAL and RESTRICTED and accepts them in any letter case; before, a normal save failed with no reason"
+    }
+  ]
+}
