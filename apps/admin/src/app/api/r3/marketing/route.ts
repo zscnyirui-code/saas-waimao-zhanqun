@@ -23,6 +23,7 @@ import {
   checkArticleUniqueness,
   computeArticleShingles,
   defaultTemplateForCampaignType,
+  factText,
   findArticleLiveReleaseId,
   findLiveReleasePage,
   listIndustryKnowledgeBase,
@@ -35,11 +36,18 @@ import {
   toCitedKbSnapshot,
   unsupportedClaims,
 } from '@/server/marketing-evidence'
+import { unprovenClaimPhrases } from '@/server/public-claim-scan'
 import { CAMPAIGN_ROWS_SQL } from '@/server/r3-marketing-store'
 import { currentSession } from '@/server/session'
 import { fireAndForgetTenantWebhookEvent } from '@/server/tenant-webhooks'
 
 export const dynamic = 'force-dynamic'
+
+/** certificates and numbers, plus efficacy claims and attacks on competitors (H5-05), that the chosen evidence does not back */
+function blockedClaims(article: ArticleContent, facts: Parameters<typeof unsupportedClaims>[1], kbCitations: readonly CitedKbSnapshot[]): string[] {
+  const text = [article.title, article.summary, article.bodyMarkdown].join('\n')
+  return [...unsupportedClaims(article, facts, kbCitations), ...unprovenClaimPhrases(text, facts.map(factText))]
+}
 
 const INBOX_ACTIONS = new Set(['create_interaction', 'convert_to_inquiry', 'approve_reply', 'create_rule', 'toggle_rule'])
 const PAGE_EDIT_ACTIONS = new Set(['create_article', 'repurpose_article_to_posts', 'create_campaign', 'create_campaign_landing', 'update_campaign_status'])
@@ -384,6 +392,8 @@ export async function POST(request: Request): Promise<Response> {
     if (wantsHtmlNavigation) {
       const target = new URL(safeReturn, url.origin)
       target.searchParams.set('error', String(body.code ?? 'action_failed'))
+      // the page names the wording that stopped the article
+      for (const claim of Array.isArray(body.claims) ? body.claims.slice(0, 8) : []) target.searchParams.append('claim', String(claim).slice(0, 120))
       return NextResponse.redirect(target, 303)
     }
     return NextResponse.json(body, { status })
@@ -450,7 +460,7 @@ export async function POST(request: Request): Promise<Response> {
     }
     const kbCitations = kbEntries.map(toCitedKbSnapshot)
     const article = articleContentOf(row)
-    const claims = unsupportedClaims(article, facts, kbCitations)
+    const claims = blockedClaims(article, facts, kbCitations)
     if (claims.length > 0) {
       errorResp = { status: 409, body: { code: 'unsupported_claims', claims } }
       return { ok: false }
@@ -621,7 +631,7 @@ export async function POST(request: Request): Promise<Response> {
         } else {
           const facts = await loadUsableFacts(tx, session.tenantId, rawFactIds)
           const site = await readTenantSite(tx, session.tenantId)
-          if (unsupportedClaims(article, facts, pickedKb.map(toCitedKbSnapshot)).length > 0) {
+          if (blockedClaims(article, facts, pickedKb.map(toCitedKbSnapshot)).length > 0) {
             blockedReason = 'unsupported_claims'
           } else if (!site?.locales.includes(locale)) {
             blockedReason = 'site_required'

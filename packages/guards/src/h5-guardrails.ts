@@ -512,8 +512,34 @@ function isTextClaimSupported(claim: string, usableFacts: readonly ResolvableFac
   return false
 }
 
-const URL_RE = /https?:\/\/[^\s"'<>()[\]]+/gi
-const EMAIL_RE = /\b[A-Za-z0-9._%+-]+@([A-Za-z0-9.-]+\.[A-Za-z]{2,})\b/g
+// a link ends at a space, a bracket, full-width punctuation, or an ASCII comma that starts the next link
+const URL_CHAR = String.raw`(?:(?!,(?:https?:|www\.))[^\s"'<>()[\]　-〿！-／：-＠“”])`
+// endings taken for a web address when there is neither a scheme, "www." nor a path; endings that collide with ordinary words are left out
+const BARE_ENDING = String.raw`(?:(?:com|net|org)\.[a-z]{2}|com|net|org|shop|store|cn|io|biz|info|co|xyz|top|online|site|vip|club|asia|app|eu|uk|de|ru|hk|tw|jp|sg|au)`
+const URL_RE = new RegExp(
+  [
+    String.raw`https?:\/\/${URL_CHAR}+`,
+    String.raw`(?<![:\/\w])\/\/(?=[a-z0-9-]+\.)${URL_CHAR}+`,
+    String.raw`(?<![@\w.\/-])www\.${URL_CHAR}+`,
+    String.raw`(?<![@\w.\/-])(?:[a-z0-9-]+\.)+[a-z]{2,24}\/${URL_CHAR}*`,
+    String.raw`(?<![@\w.\/-])(?:[a-z0-9-]+\.)+${BARE_ENDING}(?![\w@-]|\.\w)`,
+  ].join('|'),
+  'gi',
+)
+// Chinese text written straight after a link is not part of it; a run followed by ".xx" still belongs to the host name
+const JOINED_HAN_RE = /(?<![!-~])[!-~]+(?=\p{Script=Han})(?!\p{Script=Han}[\p{Script=Han}A-Za-z0-9-]{0,60}[.。．｡][A-Za-z0-9])/gu
+const splitJoinedText = (text: string): string => text.replace(JOINED_HAN_RE, (run) => (/[a-z0-9]\.[a-z]{2}|https?:\/\//i.test(run) ? `${run} ` : run))
+// a browser reads a full-width dot as a dot and "x@" as a user name, so the host can go on where the link seems to end
+function hostGoesOn(link: string, after: string): string | null {
+  if (/[/?#]/.test(link.replace(/^(?:https?:)?\/\//i, ''))) return null
+  const rest = (/^[^\s/?#\\<>]{1,200}/.exec(after)?.[0] ?? '').replace(/[。．｡]/g, '.')
+  const user = /@([\p{L}\p{N}.-]+\.(?:[a-z]{2,24}|中国|公司|网络))(?![\p{L}\p{N}-])/iu.exec(rest)
+  if (user) return user[1] ?? null
+  const more = /^([\p{L}\p{N}.-]*\.(?:[a-z]{2,24}|中国|公司|网络))(?![\p{L}\p{N}-])/iu.exec(rest)?.[1]
+  // "own.com。Thanks" is a sentence that starts without a space, "own.com。me" and "own.com。evil.me" are other sites
+  return more && (/^\.(?:[a-z]{2,3}|info|shop|store|online|site|link|club|live)$/.test(more) || more.lastIndexOf('.') > 0) ? `${link}${more}` : null
+}
+const EMAIL_RE = /(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@([A-Za-z0-9.-]+\.[A-Za-z]{2,})\b/g
 const UUID_RE = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi
 const PHONE_PATTERNS: readonly RegExp[] = [
   /\+\d{1,3}[\s.-]?(?:\(\d{1,4}\)[\s.-]?)?(?:\d[\s.-]?){7,14}\d/g,
@@ -550,7 +576,7 @@ const CERT_PATTERNS: readonly RegExp[] = [
 ]
 
 const EFFICACY_CLAIM_RE =
-  /(?:kill|eliminate|remove|destroy|neutralize|inactivate)s?\s+(?:\d+(?:\.\d+)?%\s+of\s+)?(?:bacteria|viruses?|germs?|pathogens?|microbes?|fungi|mold|allergens?)|(?:steriliz(?:e|es|ing|ation)|disinfect(?:s|ing|ion)?|sanitiz(?:e|es|ing|ation)|antibacterial|antimicrobial|antiviral|bactericidal|virucidal|medical[\s-]+grade|clinical[\s-]+grade|air\s+purification)|(?:杀灭|消灭|去除|清除|抑制)[^\n。；;]{0,20}(?:细菌|病毒|病菌|微生物|真菌|螨虫|甲醛)|(?:除菌|杀菌|抑菌|抗菌|消毒|灭菌|(?:除菌|空气)?净化功效|医疗级|医用级|抗病毒)/gi
+  /(?:kill|eliminat|remov|destroy|neutrali[sz]|inactivat)(?:e?s?|ing)\s+(?:\d+(?:\.\d+)?%\s+(?:of\s+)?)?(?:all\s+)?(?:bacteria|viruses?|germs?|pathogens?|microbes?|fungi|mold(?!\s+(?:release|flash))|allergens?)|(?:sterili[sz](?!(?<=\b(?:can|may|must|should)\s{1,3}be\s{1,3}sterili[sz])ed\s+(?:in|with)\s+(?:an?\s+|the\s+)?autoclave)(?:es|e|ing|ation)|disinfect(?:s|ing|ion)?|saniti[sz](?:es|e|ing|ation)|anti-?bacterial|purif(?:y|ies|ying)\s+(?:the\s+)?air|antimicrobial|antiviral|bactericidal|virucidal|medical[\s-]+grade|clinical[\s-]+grade|air\s+purification)|(?:杀灭|消灭|去除|清除|抑制)[^\n。；;]{0,20}(?:细菌|病毒|病菌|微生物|真菌|螨虫|甲醛)|(?:净化空气|除菌|杀菌|抑菌|抗菌|消毒|灭菌|(?:除菌|空气)?净化功效|医疗级|医用级|抗病毒)/gi
 
 const COMPETITOR_DISPARAGEMENT_RE =
   /(?:unlike|compared\s+(?:to|with)|beats?|outperforms?|superior\s+to|(?:far\s+|much\s+)?better\s+than)\s+(?:competitors?|other\s+brands?|rivals?|Brand\s*[A-Za-z0-9]+|[A-Z][A-Za-z0-9_-]*X\b)|unlike\s+[A-Z][A-Za-z0-9_-]{1,30}\s+whose\b|(?:cheap(?:er)?|inferior|poor|low-quality|substandard|unreliable|defective)\s+(?:competitors?|rivals?|drivers?|products?|alternatives?)\s+(?:fail|break|burn)|(?:优于|碾压|吊打|远胜|远超)(?:竞品|友商|同行|其他品牌)|(?:竞品|友商|其他品牌)(?:劣质|易坏|虚标|偷工减料)/gi
@@ -589,11 +615,14 @@ export function scanClaimsAndOutput(req: OutputScanRequest): OutputScanResult {
   }
 
   // 1. 外链白名单校验（精确匹配或子域名匹配）
-  for (const rawUrl of collectMatches(URL_RE, req.text)) {
-    const cleaned = rawUrl.replace(/[.,;:!?)]+$/, '')
+  const text = splitJoinedText(req.text)
+  for (const m of text.matchAll(URL_RE)) {
+    const end = m.index + m[0].length
+    const link = m[0].replace(/[.,;:!?)]+$/, '')
+    const cleaned = hostGoesOn(link, text.slice(end, end + 600)) ?? link
     let parsed: URL | null = null
     try {
-      parsed = new URL(cleaned)
+      parsed = new URL(/^https?:/i.test(cleaned) ? cleaned : `https://${cleaned.replace(/^\/\//, '')}`)
     } catch {
       parsed = null
     }
@@ -608,7 +637,9 @@ export function scanClaimsAndOutput(req: OutputScanRequest): OutputScanResult {
   }
 
   // 剥离 URL、邮箱与 UUID 后再做纯文本声明/电话扫描，避免路径片段或 UUID 误判
-  const strippedText = req.text.replace(URL_RE, ' ').replace(UUID_RE, ' ')
+  // Markdown emphasis is dropped so that "**kills** bacteria" reads as written; a "*" between digits stays
+  const withoutLinks = text.replace(URL_RE, ' ')
+  const strippedText = withoutLinks.replace(/(?<![\d*])\*+|\*+(?![\d*])|`+/g, '').replace(UUID_RE, ' ')
 
   // 2. PII 个人数据外泄扫描（非商户域名邮箱、个人电话）
   for (const m of strippedText.matchAll(new RegExp(EMAIL_RE.source, 'g'))) {
@@ -661,6 +692,8 @@ export function scanClaimsAndOutput(req: OutputScanRequest): OutputScanResult {
 
   // 5. 竞品贬损与无依据绝对化最高级（H5-05）
   for (const hit of collectMatches(COMPETITOR_DISPARAGEMENT_RE, proseOnly)) {
+    // the "BrandX" pattern reads any word that ends in x; these are materials and things, not competitors
+    if (/\s(?:latex|wax|flax|spandex|mix|box|fax|index)$/i.test(hit)) continue
     issues.push({
       code: 'competitor_disparagement',
       severity: 'error',
@@ -678,8 +711,10 @@ export function scanClaimsAndOutput(req: OutputScanRequest): OutputScanResult {
   }
 
   // 6. 数值+单位、防护等级与认证声明必须绑定已确认且未过期的事实（R-020 / R-001）
+  // read twice, also with a space for each marker: "10mm*20mm" and "**CE**marked" run together once the markers are gone
+  const figureText = `${proseOnly} | ${withoutLinks.replace(/[*`]+/g, ' ').replace(UUID_RE, ' ').replace(EMAIL_RE, ' ')}`
   const seenNumericClaims = new Set<string>()
-  for (const m of proseOnly.matchAll(new RegExp(NUMERIC_UNIT_RE.source, NUMERIC_UNIT_RE.flags))) {
+  for (const m of figureText.matchAll(new RegExp(NUMERIC_UNIT_RE.source, NUMERIC_UNIT_RE.flags))) {
     const matched = m[0]
     const numRaw = m[1] ?? m[3] ?? ''
     const unitRaw = m[2] ?? (m[3] ? '%' : '')
@@ -697,7 +732,7 @@ export function scanClaimsAndOutput(req: OutputScanRequest): OutputScanResult {
       })
     }
   }
-  for (const m of proseOnly.matchAll(new RegExp(COMPACT_NUMERIC_UNIT_RE.source, COMPACT_NUMERIC_UNIT_RE.flags))) {
+  for (const m of figureText.matchAll(new RegExp(COMPACT_NUMERIC_UNIT_RE.source, COMPACT_NUMERIC_UNIT_RE.flags))) {
     const matched = m[0]
     const num = Number((m[1] ?? '').replace(/,/g, ''))
     const unitRaw = m[2] ?? ''
@@ -716,7 +751,7 @@ export function scanClaimsAndOutput(req: OutputScanRequest): OutputScanResult {
   }
 
   const seenTextClaims = new Set<string>()
-  for (const hit of collectMatches(RATING_CODE_RE, proseOnly)) {
+  for (const hit of collectMatches(RATING_CODE_RE, figureText)) {
     const key = normalizeClaimText(hit)
     if (seenTextClaims.has(key)) continue
     seenTextClaims.add(key)
@@ -730,7 +765,7 @@ export function scanClaimsAndOutput(req: OutputScanRequest): OutputScanResult {
     }
   }
   for (const certRe of CERT_PATTERNS) {
-    for (const hit of collectMatches(certRe, proseOnly)) {
+    for (const hit of collectMatches(certRe, figureText)) {
       const key = normalizeClaimText(hit)
       if (seenTextClaims.has(key)) continue
       seenTextClaims.add(key)
