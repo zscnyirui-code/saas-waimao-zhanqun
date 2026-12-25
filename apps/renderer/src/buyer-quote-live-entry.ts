@@ -7,6 +7,7 @@
 
 import type { SiteLocale } from '@platform/core'
 import { type BuyerPageShellOptions, type RenderedBuyerPageArtifact, renderBuyerShellDocument } from './buyer-pages-templates.ts'
+import { buildBankAccountBlockScript } from './buyer-quote-bank-account.ts'
 
 export interface BuyerQuoteCheckoutEntryConfig {
   readonly enabled?: boolean
@@ -426,8 +427,9 @@ dialog.bt-leave-dialog::backdrop {
 }
 `
 
-function buildLiveQuoteEntryScript(): string {
+function buildLiveQuoteEntryScript(locale: SiteLocale): string {
   return `(function () {
+  ${buildBankAccountBlockScript(locale)}
   const root = document.querySelector('[data-live-quote-entry]');
   if (!root) return;
   const mode = root.getAttribute('data-entry-mode') || 'quote';
@@ -658,6 +660,7 @@ function buildLiveQuoteEntryScript(): string {
             const meta = document.createElement('p');
             meta.textContent = String(pr.method) + ' · ' + String(pr.status);
             card.appendChild(meta);
+            if (pr.bankAccount) btBankAccount(card, pr.bankAccount);
             if (pr.transferReference) {
               const refP = document.createElement('p');
               refP.textContent = (root.getAttribute('data-lbl-transferref') || 'Ref') + ': ' + String(pr.transferReference);
@@ -810,6 +813,6 @@ export function renderBuyerLiveQuoteEntryPage(input: RenderBuyerLiveQuoteEntryPa
     },
     mainHtml,
     extraCss: LIVE_ENTRY_CSS,
-    inlineJs: buildLiveQuoteEntryScript(),
+    inlineJs: buildLiveQuoteEntryScript(input.locale),
   })
 }
