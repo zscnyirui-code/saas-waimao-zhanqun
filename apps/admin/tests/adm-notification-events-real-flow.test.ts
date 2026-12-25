@@ -146,14 +146,17 @@ describe('notification events', () => {
     await sql('UPDATE notification SET read_at = now() WHERE id = $1', [note!.id])
   })
 
-  it('announces failed posts, this week\'s waiting posts, failed auto top-ups and security changes to the right members', async () => {
+  it("announces failed posts, this week's waiting posts, failed auto top-ups and security changes to the right members", async () => {
     const who = async (event: string) =>
-      (await sql<{ user_id: string }>('SELECT user_id FROM notification WHERE event_type = $1 AND tenant_id = $2 ORDER BY user_id', [event, A])).map((r) => r.user_id)
+      (await sql<{ user_id: string }>('SELECT user_id FROM notification WHERE event_type = $1 AND tenant_id = $2 ORDER BY user_id', [event, A])).map(
+        (r) => r.user_id,
+      )
 
-    const own = <T extends Record<string, unknown>>(text: string) =>
-      createEntryDb(tdb.appDriver, 'admin').asAuth({ userId: SALES }, (tx) => tx.query<T>(text))
+    const own = <T extends Record<string, unknown>>(text: string) => createEntryDb(tdb.appDriver, 'admin').asAuth({ userId: SALES }, (tx) => tx.query<T>(text))
     // the member's own session, as passkey registration and removal do it
-    await own(`INSERT INTO auth_factor (user_id, kind, label, credential_id, public_key, verified_at) VALUES ('${SALES}', 'PASSKEY', 'key', '\\x01', '\\x02', now())`)
+    await own(
+      `INSERT INTO auth_factor (user_id, kind, label, credential_id, public_key, verified_at) VALUES ('${SALES}', 'PASSKEY', 'key', '\\x01', '\\x02', now())`,
+    )
     expect(await who('security.alert')).toEqual([SALES])
     await own(`DELETE FROM auth_factor WHERE user_id = '${SALES}'`)
     expect(await who('security.alert')).toEqual([SALES, SALES])
