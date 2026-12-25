@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2115 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2125 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 1 |
-| 就绪（ready） | 313 |
+| 就绪（ready） | 323 |
 | 进行中（in_progress） | 2 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -24,13 +24,14 @@
 | TRACK4-MARKETING-EVIDENCE-GATES | Track 4: marketing publish, lead capture and activation need confirmed facts and the live release | fix | P0 |  | F6 | claude.zvjfn2 |  |  |
 | TRACK5-GROWTH-BLOCKED-FIXES | Track 5: growth eligibility, search provenance, API key scope and capture retry fixes | fix | P0 |  | D6 | claude.track5 |  |  |
 
-## 就绪（ready）· 313
+## 就绪（ready）· 323
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
 | A1-JOIN-INDUSTRY-CARRIED | The industry chosen on the website sets up the new workspace | feature | P0 |  | A1 |  |  |  |
 | A1-RECOVERY-AND-SIGNIN-CLARITY | Recovery codes replace a lost authenticator, and sign-in tells the real reason | fix | P0 |  | A1-08 |  |  |  |
 | A2-LAST-SIGNIN-OWN-MEMBERSHIP | Last Sign-in counts only sign-ins during this membership | feature | P0 |  | A2 |  |  |  |
+| A5-AI-CREDITS-REAL-USE | Credits are reserved, charged for actual use and released on failure | feature | P0 |  | A5 |  |  |  |
 | ADM-ACCOUNT-RECOVERY-REAL | Account recovery request reaches support and alerts the workspace | feature | P0 |  | A1 |  |  |  |
 | ADM-AGENCY-NO-WALLET | An agency or editor cannot see the client's wallet anywhere | feature | P0 |  | I8 |  |  |  |
 | ADM-AI-CONSENT-MOBILE-REAL | The AI consent page is readable on a phone | feature | P0 |  | H4 |  |  |  |
@@ -170,6 +171,7 @@
 | ADM-TWO-FACTOR-REAL | Two-factor authentication can be turned on, is required at sign-in and can be turned off | feature | P0 |  | A1 |  |  |  |
 | ADM-VARIANT-WRITE-REAL | Merchants can add, edit and delete product variants | feature | P0 |  | B2 |  |  |  |
 | ADM-WALLET-BILLING-REAL | Wallet billing shows the real ledger and budget pages stay honest | feature | P0 |  | G4 |  |  |  |
+| ADM-WALLET-DISPUTE-OUTCOME | The merchant sees how a charge dispute ended and the support reply | feature | P0 |  | A5 |  |  |  |
 | ADM-WALLET-DISPUTE-SLIP-PERSIST | A charge dispute and a transfer slip are still shown after reload | feature | P0 |  | A5 |  |  |  |
 | ADM-WALLET-HOME-REAL-STATE | Wallet and top-up pages show the real state to every role | feature | P0 |  | A5 |  |  |  |
 | ADM-WALLET-PRICES-REAL | Wallet pages charge nothing by themselves and show real prices | feature | P0 |  | A5 |  |  |  |
@@ -185,6 +187,7 @@
 | B2-ARCHIVED-PRODUCT-NOT-IN-QUOTES | Archived products cannot be added to new quotes | feature | P0 |  | E1 |  |  |  |
 | B2-INTAKE-IMPACT-AND-REASON | Rejecting a fact shows where it is used, and the reason stays after reload | feature | P0 |  | B2 |  |  |  |
 | C1-SAMPLE-HEADER-COMPANY-NAME | The public sample site shows its company name in the header | feature | P0 |  | C1 |  |  |  |
+| C3-EDITOR-OPENS-SITE-LANGUAGE | The editor opens the site's default language, and a quote can be created from an inquiry | feature | P0 |  | C3 |  |  |  |
 | C8-DOMAIN-REDIRECT-AND-PROVIDER-STEPS | Custom domains: redirect to the preferred domain and clear DNS steps per provider | feature | P0 |  | C8 |  |  |  |
 | C8-REDIRECT-ROOT-DOMAIN | Merchant address redirects to the preferred domain on the deployed storefront | feature | P0 |  | C8 |  |  |  |
 | CI-SELF-HOSTED-RUNNER-INSTALL | Install script for CI runners on the test server | feature | P0 |  | J4 |  |  |  |
@@ -195,6 +198,7 @@
 | D2-MANUAL-INQUIRY-AND-COLLEAGUE-TRANSFER | Type in an inquiry by hand and hand an inquiry to a colleague | feature | P0 |  | D2 |  |  |  |
 | D2-SAVED-REPLY-SURVIVES-RELOAD | Saved inquiry replies come back after a reload and an empty reply is never sent | feature | P0 |  | D2 |  |  |  |
 | D4-07-GOOGLE-VISION-OCR | Wire Google Cloud Vision DOCUMENT_TEXT_DETECTION for D4-07 business-card scan with strict CARD_OCR vs MANUAL provenance | feature | P0 |  | D4 |  |  |  |
+| D4-QUOTE-FROM-CUSTOMER | Start a quote from a customer, stored sources and country names on import | feature | P0 |  | D4 |  |  |  |
 | DEPLOY-STACK-NO-APPS | A deploy to the test server cannot take the merchant console's port | feature | P0 |  | J4 |  |  |  |
 | E2-MERCHANT-PAYOUT-ACCOUNT | Merchant bank account for bank transfer payments | feature | P0 |  | E2 |  |  |  |
 | E3-BUYER-OPENS-STORED-PAYMENT-LINK | Buyers can open the merchant's stored payment link, and quotes move their inquiry to Quoted | feature | P0 |  | E3 |  |  |  |
@@ -310,6 +314,9 @@
 | TRACK5-G5-G6-REAL-FLOWS | Track 5: G6 5-dataset exports, Nginx-safe read-only Open API v1, webhook events & G5 indexing diagnostics | feature | P0 |  | G6 |  |  |  |
 | TURNSTILE-LIVE-INQUIRIES | Accept buyer inquiries with a live Turnstile check | fix | P0 |  | D1 |  |  |  |
 | UI-DATE-PICKER-AND-DROP-AREA | Date picker and direct upload use maintained libraries | feature | P0 |  | C1 |  |  |  |
+| UI-DATE-PICKER-IN-DRAWER | Arrow keys work when the date picker opens in a drawer | feature | P0 |  | E1 |  |  |  |
+| UI-RECENT-VISITS-PER-WORKSPACE | Recent visits in the command menu and pickers on Radix Popover | feature | P0 |  | C1 |  |  |  |
+| UI-TABLES-SORTING | Table sorting on TanStack Table | feature | P0 |  | C1 |  |  |  |
 | UI-TOAST-AND-COMMAND-LIBRARIES | Use sonner for notices and cmdk for the command menu | feature | P0 |  | A6 |  |  |  |
 | WALLET-SANDBOX-TOPUP | Wallet top-up through a clearly labelled sandbox payment, off by default | feature | P0 |  | A5 |  |  |  |
 | WALLET-USAGE-LEDGER | Usage ledger page loads the workspace's real wallet data | feature | P0 |  | A5 |  |  |  |
@@ -325,10 +332,13 @@
 | WWW-TEMPLATE-SIGNUP-PATH | Template pages lead to sign-up with the industry chosen | feature | P0 |  | I7 |  |  |  |
 | A1-SIGNUP-INDUSTRY-AND-AGREEMENTS | Carry the company name through website sign-up and explain changed agreements | fix | P1 |  | A1-03 |  |  |  |
 | A2-MEMBER-ROLE-CHANGE | Let owners and admins change an existing member's role | fix | P1 |  | A2-01 |  |  |  |
+| A7-PUBLIC-HELP-ARTICLES | Show published Ops help articles in the public help center | fix | P1 |  | A7-01 |  |  |  |
 | B2-FACT-TYPES-AND-SKIPPED-FACTS | Keep fact value types and skipped facts in the fact ledger | fix | P1 |  | B2 |  |  |  |
+| B3-BRAND-SITES-FOLLOW-RELEASES | Update brand sites when a release is published or rolled back | fix | P1 |  | B3-09 |  |  |  |
 | B5-ASSET-RETRY-FOLDER-AND-FULL-LIST | Keep the folder on upload retry and show libraries over 200 files | fix | P1 |  | B5-07 |  |  |  |
 | C1-BLOCKS-FILLED-AND-HIDDEN-FIGURES | Fill product and certificate blocks and keep hidden company figures off published sites | fix | P1 |  | C1-02 |  |  |  |
 | D4-07-SINGLE-USE-OCR | Consume single-use photo OCR receipt atomically with contact save | fix | P1 |  | D4 |  |  |  |
+| E3-DEPOSIT-BALANCE-AND-ORDER-CANCEL | Request a deposit and balance, cancel an order, show the tax note | fix | P1 |  | E3-01 |  |  |  |
 | F5-RULE-KEYWORDS-AND-REVOKED-REPLIES | Match rule keywords with Chinese separators and withdraw undelivered auto-replies | fix | P1 |  | F5-05 |  |  |  |
 | G6-01-FULL-CSV | G6-01 complete deterministic merchant CSV export | fix | P1 |  |  |  |  |  |
 | H1-12-MODEL-RESET | Let a merchant go back to the platform's standard model | fix | P1 |  | H1-12 |  |  |  |

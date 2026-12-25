@@ -6,16 +6,7 @@
 import type { EnabledAdminLocale } from '@platform/i18n'
 import Link from 'next/link'
 import { useState } from 'react'
-import {
-  formatCnyAmount,
-  getColumnSort,
-  nextSortState,
-  pickText,
-  type SortState,
-  WALLET_BILLING_PRINCIPLES,
-  WALLET_USAGE_CATEGORIES,
-  type WalletTab,
-} from '@/components/desktop/ops-model'
+import { formatCnyAmount, pickText, WALLET_BILLING_PRINCIPLES, WALLET_USAGE_CATEGORIES, type WalletTab } from '@/components/desktop/ops-model'
 import { MobileTopupActionSheet } from '@/components/mobile/mobile-action-sheets'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
@@ -26,9 +17,18 @@ import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmente
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { SortableHeader } from '@/components/ui/sortable-header'
 import { InfoPopover } from '@/components/ui/tooltip'
+import { type SortAccessor, useTableSort } from '@/components/ui/use-table-sort'
 
 type LedgerSortKey = 'time' | 'type' | 'description' | 'amount' | 'balance'
-type InvoiceSortKey = 'date' | 'item' | 'amount' | 'method' | 'invoice'
+type LedgerRow = { at: string; type: string; description: string; amountMicros: string; balanceMicros: string }
+const LEDGER_SORT_VALUES: Readonly<Record<LedgerSortKey, SortAccessor<LedgerRow>>> = {
+  time: (row) => row.at,
+  type: (row) => row.type,
+  description: (row) => row.description,
+  amount: (row) => Number(row.amountMicros),
+  balance: (row) => Number(row.balanceMicros),
+}
+const INVOICE_SORT_KEYS = ['date', 'item', 'amount', 'method', 'invoice'] as const
 type LedgerFilter = 'all' | 'charge' | 'topup'
 type WalletDrawerKind = 'budget' | 'topup' | 'usageDetail' | 'invoice' | null
 
@@ -293,8 +293,7 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview', overview =
   const [tab, setTab] = useState<WalletTab>(defaultTab)
   const [ledgerFilter, setLedgerFilter] = useState<LedgerFilter>('all')
   const [ledgerDate, setLedgerDate] = useState<string>('')
-  const [ledgerSort, setLedgerSort] = useState<SortState<LedgerSortKey>>({ key: null, direction: 'none' })
-  const [invoiceSort, setInvoiceSort] = useState<SortState<InvoiceSortKey>>({ key: null, direction: 'none' })
+  const invoiceSort = useTableSort({ columns: INVOICE_SORT_KEYS })
   const [drawer, setDrawer] = useState<WalletDrawerKind>(null)
   const [mobileTopupOpen, setMobileTopupOpen] = useState(false)
   const [selectedTopupMinor, setSelectedTopupMinor] = useState<number | null>(null)
@@ -314,7 +313,7 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview', overview =
 
   const totalSpentNum = activeOverview ? Math.max(0, Number(activeOverview.spentMicros)) : 0
 
-  const rows = (activeOverview?.entries ?? [])
+  const ledgerEntries = (activeOverview?.entries ?? [])
     .filter(
       (e) => (ledgerFilter === 'all' || (ledgerFilter === 'topup' ? e.kind === 'TOPUP' : e.kind === 'USAGE')) && (!ledgerDate || e.at.startsWith(ledgerDate)),
     )
@@ -323,18 +322,8 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview', overview =
       type: LEDGER_KIND_LABEL[e.kind]?.[locale === 'en' ? 0 : 1] ?? e.kind,
       description: e.sandbox ? (e.kind === 'USAGE' ? t.ledgerSandboxCharge : t.ledgerSandboxTopup) : (e.taskKey ?? ''),
     }))
-  if (ledgerSort.key && ledgerSort.direction !== 'none') {
-    const key = ledgerSort.key
-    const sign = ledgerSort.direction === 'asc' ? 1 : -1
-    rows.sort((a, b) => {
-      if (key === 'amount') return sign * (Number(a.amountMicros) - Number(b.amountMicros))
-      if (key === 'balance') return sign * (Number(a.balanceMicros) - Number(b.balanceMicros))
-      const pick = (e: typeof a) => (key === 'time' ? e.at : key === 'type' ? e.type : e.description)
-      return sign * pick(a).localeCompare(pick(b))
-    })
-  }
-  const toggleLedgerSort = (key: LedgerSortKey) => setLedgerSort((prev) => nextSortState(prev, key))
-  const toggleInvoiceSort = (key: InvoiceSortKey) => setInvoiceSort((prev) => nextSortState(prev, key))
+  const ledgerSort = useTableSort({ columns: LEDGER_SORT_VALUES, rows: ledgerEntries })
+  const rows = ledgerSort.rows
 
   const drawerMeta = (() => {
     switch (drawer) {
@@ -565,19 +554,19 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview', overview =
                   <caption className="sr-only">{t.ledgerCaption}</caption>
                   <thead>
                     <tr className="border-b border-line">
-                      <SortableHeader sort={getColumnSort(ledgerSort, 'time')} onSort={() => toggleLedgerSort('time')}>
+                      <SortableHeader sort={ledgerSort.dirFor('time')} onSort={() => ledgerSort.toggle('time')}>
                         {t.colTime}
                       </SortableHeader>
-                      <SortableHeader sort={getColumnSort(ledgerSort, 'type')} onSort={() => toggleLedgerSort('type')}>
+                      <SortableHeader sort={ledgerSort.dirFor('type')} onSort={() => ledgerSort.toggle('type')}>
                         {t.colType}
                       </SortableHeader>
-                      <SortableHeader sort={getColumnSort(ledgerSort, 'description')} onSort={() => toggleLedgerSort('description')}>
+                      <SortableHeader sort={ledgerSort.dirFor('description')} onSort={() => ledgerSort.toggle('description')}>
                         {t.colDesc}
                       </SortableHeader>
-                      <SortableHeader sort={getColumnSort(ledgerSort, 'amount')} onSort={() => toggleLedgerSort('amount')}>
+                      <SortableHeader sort={ledgerSort.dirFor('amount')} onSort={() => ledgerSort.toggle('amount')}>
                         {t.colAmount}
                       </SortableHeader>
-                      <SortableHeader sort={getColumnSort(ledgerSort, 'balance')} onSort={() => toggleLedgerSort('balance')}>
+                      <SortableHeader sort={ledgerSort.dirFor('balance')} onSort={() => ledgerSort.toggle('balance')}>
                         {t.colBalance}
                       </SortableHeader>
                     </tr>
@@ -670,19 +659,19 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview', overview =
                 <caption className="sr-only">{t.invoiceTableCaption}</caption>
                 <thead>
                   <tr className="border-b border-line">
-                    <SortableHeader sort={getColumnSort(invoiceSort, 'date')} onSort={() => toggleInvoiceSort('date')}>
+                    <SortableHeader sort={invoiceSort.dirFor('date')} onSort={() => invoiceSort.toggle('date')}>
                       {t.colDate}
                     </SortableHeader>
-                    <SortableHeader sort={getColumnSort(invoiceSort, 'item')} onSort={() => toggleInvoiceSort('item')}>
+                    <SortableHeader sort={invoiceSort.dirFor('item')} onSort={() => invoiceSort.toggle('item')}>
                       {t.colItem}
                     </SortableHeader>
-                    <SortableHeader sort={getColumnSort(invoiceSort, 'amount')} onSort={() => toggleInvoiceSort('amount')}>
+                    <SortableHeader sort={invoiceSort.dirFor('amount')} onSort={() => invoiceSort.toggle('amount')}>
                       {t.colAmount}
                     </SortableHeader>
-                    <SortableHeader sort={getColumnSort(invoiceSort, 'method')} onSort={() => toggleInvoiceSort('method')}>
+                    <SortableHeader sort={invoiceSort.dirFor('method')} onSort={() => invoiceSort.toggle('method')}>
                       {t.colMethod}
                     </SortableHeader>
-                    <SortableHeader sort={getColumnSort(invoiceSort, 'invoice')} onSort={() => toggleInvoiceSort('invoice')}>
+                    <SortableHeader sort={invoiceSort.dirFor('invoice')} onSort={() => invoiceSort.toggle('invoice')}>
                       {t.colInvoice}
                     </SortableHeader>
                     <th scope="col" className="bg-surface-muted px-3 py-2 type-body-strong text-ink-muted">

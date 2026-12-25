@@ -3,6 +3,7 @@
 import type { Tx } from '@platform/db'
 import { readWalletFinancialSnapshotInTx, requireActiveWalletMemberRole, toBigIntSafe, toIsoString } from '@/app/api/wallet/_shared'
 import type { WalletOverview, WalletUsageCategoryId } from '@/components/desktop/ops-wallet-workbench'
+import { releaseAbandonedModelCalls } from '@/server/ai-credits'
 import { hasConfiguredDatabaseUrl } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { paymentSandboxAllowed, SANDBOX_PROVIDER, SANDBOX_TASK_KEY } from '@/server/payment-sandbox'
@@ -54,6 +55,8 @@ export async function loadPaymentSandbox(session: AdminSession): Promise<boolean
 export async function loadWalletOverview(session: AdminSession): Promise<WalletOverview | null> {
   if (!hasConfiguredDatabaseUrl()) return null
   const db = await getDb()
+  // Credits still reserved by a crashed model call are given back before the balance is shown
+  await db.asTenant({ ...session, actor: 'MEMBER' }, (tx) => releaseAbandonedModelCalls(tx, session.tenantId))
   return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const role = await requireActiveWalletMemberRole(tx, session)
     const wallet = await readWalletFinancialSnapshotInTx(tx, session.tenantId)
@@ -71,7 +74,7 @@ export async function loadWalletOverview(session: AdminSession): Promise<WalletO
       }>(
         `SELECT l.id::text AS id, l.created_at, l.kind, l.amount_micros::text AS amount, l.balance_after_micros::text AS balance, u.task_key, t.provider
            FROM wallet_ledger l
-           LEFT JOIN usage_charge u ON u.tenant_id = l.tenant_id AND u.id = l.usage_charge_id
+           LEFT JOIN LATERAL (SELECT * FROM usage_charge x WHERE x.tenant_id = l.tenant_id AND (x.id = l.usage_charge_id OR x.hold_id = l.hold_id) LIMIT 1) u ON true
            LEFT JOIN topup t ON t.tenant_id = l.tenant_id AND t.id = l.topup_id
           WHERE l.tenant_id = $1::uuid ORDER BY l.seq DESC LIMIT 50`,
         [session.tenantId],
@@ -85,7 +88,7 @@ export async function loadWalletOverview(session: AdminSession): Promise<WalletO
       }>(
         `SELECT l.created_at, u.task_key, u.charge_kind, u.budget_scope, (-l.amount_micros)::text AS amount_micros
            FROM wallet_ledger l
-           JOIN usage_charge u ON u.tenant_id = l.tenant_id AND u.id = l.usage_charge_id
+           JOIN LATERAL (SELECT * FROM usage_charge x WHERE x.tenant_id = l.tenant_id AND (x.id = l.usage_charge_id OR x.hold_id = l.hold_id) LIMIT 1) u ON true
           WHERE l.tenant_id = $1::uuid
             AND l.kind = 'USAGE'
             AND l.created_at >= (date_trunc('month', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC')
