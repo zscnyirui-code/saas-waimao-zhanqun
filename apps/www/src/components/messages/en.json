@@ -142,7 +142,7 @@
     "handoffContinue": "Continue to Merchant Console",
     "handoffUnsafeNotice": "Merchant Console destination is currently unavailable. Please retry later or return home.",
     "prefillHeading": "Prefilled onboarding summary",
-    "prefillNote": "These selections initialize your workspace blueprint after sign-in. Core platform tools carry zero subscription fees; pre-check here creates no account and incurs no charge.",
+    "prefillNote": "The industry sets the workspace's starting catalogue and the language sets the console language. Any plan or budget view shown here is for reference only and is not applied to the account. Core platform tools carry zero subscription fees; pre-check here creates no account and incurs no charge.",
     "prefillSourceLabel": "Handoff source",
     "prefillSourcePricing": "Pricing plans comparison",
     "prefillSourceRates": "Public rates & fee boundary",
@@ -158,13 +158,13 @@
     "prefillBillingMonthly": "Monthly budget view ($0 fixed monthly fee)",
     "prefillBillingAnnual": "Annual budget view ($0 annual fee · zero lock-in)",
     "prefillIndustryLabel": "Industry blueprint",
-    "prefillIndustryUnset": "General export manufacturing catalog",
+    "prefillIndustryUnset": "Not chosen: the lighting catalogue (default)",
     "prefillIndustryLighting": "Architectural lighting blueprint (68-field spec dictionary)",
     "prefillIndustryAppliances": "Small appliances blueprint (voltage, plug & food-contact guard)",
     "prefillLangLabel": "Preferred console language",
     "prefillLangZh": "Simplified Chinese",
     "prefillLangEn": "English",
-    "prefsSectionHeading": "Optional: Workspace initialization preferences"
+    "prefsSectionHeading": "Optional: industry and console language (the industry cannot be changed after sign-up)"
   },
   "pages": {
     "features": {

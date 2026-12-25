@@ -18,6 +18,9 @@
     "forbiddenBadge": "访问受限",
     "forbiddenTitle": "当前成员账号无权查看该收款单",
     "forbiddenDescription": "请联系租户所有者或管理员开通报价与收款查看权限。",
+    "notFoundBadge": "未找到",
+    "notFoundTitle": "找不到这笔收款单",
+    "notFoundDescription": "本工作区没有这个地址对应的收款单。请检查链接，或从收款列表打开。",
     "unconnectedBadge": "接口未接入",
     "unconnectedTitle": "收款单详情接口未接入",
     "unconnectedDescription": "后端收款单详情与查单接口返回 404/501 未接入状态，系统不会伪造收款数据或空列表，请在后端接口就绪后重试。",
@@ -232,6 +235,7 @@
         "receiptTitle": "线下收款核销登记成功",
         "receiptNote": "收款状态时间线与财务审计事件已同步更新。",
         "errorTitle": "登记线下收款失败",
+        "errorConflict": "未记录：这个银行流水号在本收款单上已经计过一次，或收款单已不是待付款状态。请刷新查看已存记录。",
         "errorDefault": "线下核销接口未接入或响应异常，未修改原收款状态，请稍后重试。"
       },
       "cancel": {

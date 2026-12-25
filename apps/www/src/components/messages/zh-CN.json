@@ -142,7 +142,7 @@
     "handoffContinue": "继续前往商户工作台",
     "handoffUnsafeNotice": "工作台入口地址暂不可用，请稍后重试或返回首页。",
     "prefillHeading": "已带入的开户偏好摘要",
-    "prefillNote": "以下配置仅用于进入商户后台后初始化工作台样板结构；平台核心功能零订阅月费，本页预检不扣费、不创建账号。",
+    "prefillNote": "行业决定工作区初始使用的目录，语言决定后台界面语言。此处显示的档位与预算视图仅供参考，不会应用到账号。平台核心功能零订阅月费，本页预检不扣费、不创建账号。",
     "prefillSourceLabel": "交接来源",
     "prefillSourcePricing": "价格方案对比页",
     "prefillSourceRates": "公开价目与费率边界页",
@@ -158,13 +158,13 @@
     "prefillBillingMonthly": "按月预算视图（¥0 固定月费）",
     "prefillBillingAnnual": "按年预算视图（¥0 年费 · 无强制锁定期）",
     "prefillIndustryLabel": "行业样板结构",
-    "prefillIndustryUnset": "通用外贸制造目录结构",
+    "prefillIndustryUnset": "未选择：默认使用灯饰目录",
     "prefillIndustryLighting": "灯饰照明样板（68 项配光属性字典）",
     "prefillIndustryAppliances": "厨房与生活小家电样板（电压插头与食品接触守卫）",
     "prefillLangLabel": "工作台首选语言",
     "prefillLangZh": "简体中文",
     "prefillLangEn": "英语",
-    "prefsSectionHeading": "可选：工作台初始化偏好"
+    "prefsSectionHeading": "可选：行业与工作台语言（行业在注册后不可更改）"
   },
   "pages": {
     "features": {

@@ -18,6 +18,9 @@
     "forbiddenBadge": "Access restricted",
     "forbiddenTitle": "Your member role does not have permission to view this payment request",
     "forbiddenDescription": "Contact a workspace owner or administrator to request quote and payment read access.",
+    "notFoundBadge": "Not found",
+    "notFoundTitle": "Payment request not found",
+    "notFoundDescription": "No payment request with this address exists in this workspace. Check the link, or open it from the payment list.",
     "unconnectedBadge": "Endpoint unconnected",
     "unconnectedTitle": "Payment request detail endpoint unconnected",
     "unconnectedDescription": "The backend detail and status endpoints returned 404/501 unconnected responses. No synthetic records or empty placeholders are shown.",
@@ -232,6 +235,7 @@
         "receiptTitle": "Offline payment reconciled",
         "receiptNote": "Lifecycle timeline and finance audit log have been updated.",
         "errorTitle": "Failed to record offline payment",
+        "errorConflict": "Not recorded: this bank reference is already counted on this request, or the request is no longer pending. Reload to see what is stored.",
         "errorDefault": "The offline reconciliation endpoint is unconnected or returned an error. Status remains unchanged."
       },
       "cancel": {
