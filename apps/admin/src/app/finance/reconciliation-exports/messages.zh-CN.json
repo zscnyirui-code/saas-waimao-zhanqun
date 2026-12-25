@@ -132,5 +132,12 @@
       "counterparty": "交易批次与摘要",
       "clearingSource": "清算来源"
     }
+  },
+  "history": {
+    "heading": "历史导出",
+    "description": "本工作区最近生成的 20 次导出。",
+    "empty": "还没有生成过导出。",
+    "rows": "{count} 行",
+    "noFile": "这次导出没有保存文件，请重新生成。"
   }
 }

@@ -286,6 +286,8 @@ export function compileIncrementalSiteRelease(
     canonicalJson(previousInput.theme) !== canonicalJson(nextInput.theme) ||
     canonicalJson(previousInput.site.settings) !== canonicalJson(nextInput.site.settings) ||
     canonicalJson(previousInput.buyerPages ?? null) !== canonicalJson(nextInput.buyerPages ?? null) ||
+    canonicalJson(previousInput.inquiryForm ?? null) !== canonicalJson(nextInput.inquiryForm ?? null) ||
+    (previousInput.turnstileSiteKey?.trim() || '') !== (nextInput.turnstileSiteKey?.trim() || '') ||
     previousArtifact.hashedCssPath !== nextPlan.hashedCssPath ||
     previousArtifact.hashedInteractiveJsPath !== nextPlan.hashedInteractiveJsPath
 
