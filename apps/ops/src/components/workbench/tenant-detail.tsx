@@ -1,6 +1,8 @@
 'use client'
 
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
+import directoryEn from '@/app/tenant-directory/messages.en.json'
+import directoryZh from '@/app/tenant-directory/messages.zh-CN.json'
 import { containsRawUuid, toShortEntityRef } from '@/app/tenant-directory/tenant-directory-model'
 import { JitAccessPanel } from '../jit-access/jit-access-panel'
 import en from '../messages/en.json'
@@ -51,6 +53,10 @@ export function TenantDetailWorkbench({
   const wb = locale === 'en' ? en.workbench : zhCN.workbench
   const td = wb.tenantDetail
   const isEn = locale === 'en'
+  // 状态代码按租户目录的同一套词条显示；不认识的代码原样显示
+  const directory = isEn ? directoryEn : directoryZh
+  const accountStatus = (code: string) => (directory.accountStatuses as Record<string, string>)[code] ?? code
+  const siteStatus = (code: string) => (directory.siteStatuses as Record<string, string>)[code] ?? code
   const isLive = Boolean(liveDetail?.connected && liveDetail.detail)
   const liveBadge = isEn ? 'Live DB' : '真库已连接'
 
@@ -345,7 +351,7 @@ export function TenantDetailWorkbench({
           <KpiCard
             label={td.cards.identity.title}
             value={isLive && detail ? detail.tenant.legalName : wb.common.emptyDash}
-            badge={isLive && detail ? detail.tenant.status : wb.common.pendingBadge}
+            badge={isLive && detail ? accountStatus(detail.tenant.status) : wb.common.pendingBadge}
             hint={
               isLive && detail
                 ? [detail.tenant.slug, detail.tenant.primaryDomain, detail.tenant.country, detail.tenant.industryPack].filter(Boolean).join(' · ')
@@ -355,10 +361,10 @@ export function TenantDetailWorkbench({
           <KpiCard
             label={td.cards.trustTier.title}
             value={isLive && detail ? detail.tenant.trustLevel : wb.common.emptyDash}
-            badge={isLive && detail ? detail.tenant.siteStatus : wb.common.pendingBadge}
+            badge={isLive && detail ? siteStatus(detail.tenant.siteStatus) : wb.common.pendingBadge}
             hint={
               isLive && detail && detail.edgeRoutes.length > 0
-                ? detail.edgeRoutes.map((route) => `${route.hostname} (${route.siteStatus})`).join(', ')
+                ? detail.edgeRoutes.map((route) => `${route.hostname} (${siteStatus(route.siteStatus)})`).join(', ')
                 : isLive
                   ? td.live.noRoutesHint
                   : td.cards.trustTier.hint
@@ -378,7 +384,7 @@ export function TenantDetailWorkbench({
           <KpiCard
             label={td.cards.riskFlags.title}
             value={isLive && detail ? String(detail.tenant.openAbuseReportCount) : wb.common.emptyDash}
-            badge={isLive && detail ? detail.tenant.siteStatus : wb.common.pendingBadge}
+            badge={isLive && detail ? siteStatus(detail.tenant.siteStatus) : wb.common.pendingBadge}
             hint={isLive ? td.live.riskHint : td.cards.riskFlags.hint}
           />
         </div>

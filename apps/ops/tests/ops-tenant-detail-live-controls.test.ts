@@ -76,4 +76,15 @@ describe('ops tenant page, connected to the database', () => {
     expect(html).toContain('data-ops-action="freeze-toggle"')
     expect(html).toContain('data-ops-action="emergency-offline-toggle"')
   })
+
+  it('shows account and site status as words in both languages, not stored codes', () => {
+    for (const [locale, words] of [
+      ['en', ['Active', 'Site online']],
+      ['zh-CN', ['正常运营', '站点正常在线']],
+    ] as const) {
+      const html = renderLive(locale)
+      for (const word of words) expect(html).toContain(word)
+      expect(html).not.toMatch(/>(ACTIVE|NORMAL)</)
+    }
+  })
 })
