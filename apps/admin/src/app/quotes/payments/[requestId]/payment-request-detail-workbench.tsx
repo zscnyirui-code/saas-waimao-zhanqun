@@ -517,7 +517,7 @@ export function PaymentRequestDetailWorkbench({
       })
 
       if (!res.ok) {
-        setActionErrorText(copy.actions.items[action].errorDefault)
+        setActionErrorText(action === 'offline' && res.status === 409 ? copy.actions.items.offline.errorConflict : copy.actions.items[action].errorDefault)
         setActiveState('error')
         return
       }

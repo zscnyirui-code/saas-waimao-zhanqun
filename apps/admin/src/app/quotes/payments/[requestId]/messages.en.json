@@ -235,6 +235,7 @@
         "receiptTitle": "Offline payment reconciled",
         "receiptNote": "Lifecycle timeline and finance audit log have been updated.",
         "errorTitle": "Failed to record offline payment",
+        "errorConflict": "Not recorded: this bank reference is already counted on this request, or the request is no longer pending. Reload to see what is stored.",
         "errorDefault": "The offline reconciliation endpoint is unconnected or returned an error. Status remains unchanged."
       },
       "cancel": {
