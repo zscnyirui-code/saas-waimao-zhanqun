@@ -19,6 +19,7 @@ import { POST as ASSIGN } from '@/app/api/merchant/inquiries/[inquiryId]/assign/
 import { readOverviewFigures, readResponseTimes } from '@/server/analytics-measurements'
 import { totpEnv } from '@/server/auth'
 import { loadD6ShowsOperationsWorkspace } from '@/server/d6-f7-operations-pg'
+import { loadMembersDirectoryApiPayloadFromDb } from '@/server/team-members-pg'
 import { readWeeklyTodos } from '@/server/weekly-todos'
 
 const id = (n: number) => `46000000-0000-4000-8000-${String(n).padStart(12, '0')}`
@@ -114,6 +115,14 @@ describe('sales visibility in figures and member sign-ins', () => {
     expect(page).toMatchObject({ total: 1, nextCursor: null })
 
     const db = await ctx.getDb()
+    // The members page "Last Sign-in" follows the same period: C never sees the sign-in made after it suspended the person.
+    const lastSignIn = async (who: typeof C) => {
+      const directory = await loadMembersDirectoryApiPayloadFromDb(db, who)
+      const at = directory?.members.find((m) => m.email === 'p@c.example')?.lastLoginAt as string
+      return Math.round((Date.now() - Date.parse(at)) / 3_600_000)
+    }
+    expect([await lastSignIn(C), await lastSignIn(D)]).toEqual([120, 1])
+
     const key = (await enrollMerchantTotpFactorInDb(db, { userId: C.userId, accountEmail: 'o@c.example', env: totpEnv() })).base32Key
     await confirmMerchantTotpFactorInDb(db, { userId: C.userId, code: computeMerchantTotpCodeAt(key, Date.now() - 30_000), env: totpEnv() })
     const origin = 'https://admin.neutral-host.test'

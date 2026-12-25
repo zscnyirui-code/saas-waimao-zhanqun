@@ -83,7 +83,7 @@ const zhCN = {
       manualTitle: '手动录入询盘',
       manualBody: '展会名片、电话或线下沟通线索可按企业权限录入并归入统一收件箱。',
       sourcesTitle: '接入询盘来源',
-      sourcesBody: '支持站内询盘表单、商户专属回复邮箱与 WhatsApp 渠道统一汇入。',
+      sourcesBody: '询盘来自你网站上的询盘表单。表单和网站上的联系方式在网站管理里设置。',
     },
   },
   customers: {
@@ -326,7 +326,7 @@ const en = {
       manualTitle: 'Manual inquiry entry',
       manualBody: 'Trade-show cards, phone calls, and offline leads can be logged by authorized members into the unified inbox.',
       sourcesTitle: 'Connect inquiry channels',
-      sourcesBody: 'Unify website inquiry forms, dedicated merchant reply addresses, and WhatsApp channels.',
+      sourcesBody: 'Inquiries arrive from the forms on your website. The forms and contact details are set in website management.',
     },
   },
   customers: {

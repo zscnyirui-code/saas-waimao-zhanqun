@@ -234,6 +234,7 @@ const LIVE_QUOTES_COPY = {
     offlineEnvBadge: '线下收款（待财务人工核销水单）',
     noChannelHint: '尚未登记任何收款链接，也没有启用的支付机构。',
     addPaymentLink: '到收款请求页添加收款链接',
+    openPaymentRequest: '打开收款单',
     errorGeneric: '报价或收款操作未完成，请核对明细单价、有效期或权限。',
     handoffBannerPrefix: '来自询盘交接：',
     pdfPreviewTitleQuote: '商业报价单结构化打印 / PDF 预览',
@@ -346,6 +347,7 @@ const LIVE_QUOTES_COPY = {
     offlineEnvBadge: 'Offline Settlement (manual finance reconciliation)',
     noChannelHint: 'No payment link is registered and no payment provider is connected.',
     addPaymentLink: 'Add a payment link on Payment requests',
+    openPaymentRequest: 'Open payment request',
     errorGeneric: 'Could not complete quote or payment operation. Check line pricing and permissions.',
     handoffBannerPrefix: 'Inquiry handoff context:',
     pdfPreviewTitleQuote: 'Commercial Quotation Print / PDF Preview',
@@ -551,6 +553,7 @@ export function SalesQuotesDesktop({
         validUntil: q.validUntilIso ? q.validUntilIso.slice(0, 10) : '—',
         status: (q.displayStatus as DesktopQuoteRow['status'] | undefined) ?? mapQuoteStatus(q.status),
         paymentStatus: paymentLabel,
+        paymentRequestId: pr?.id,
       }
     })
     const paymentRows: DesktopQuoteRow[] = snapshot.paymentRequests.map((pr) => ({
@@ -563,6 +566,7 @@ export function SalesQuotesDesktop({
       validUntil: pr.expiresAtIso.slice(0, 10),
       status: pr.status === 'SUCCEEDED' ? 'accepted' : 'sent',
       paymentStatus: `${pr.status} (${pr.settlementEnvironment})`,
+      paymentRequestId: pr.id,
     }))
     return [...quoteRows, ...paymentRows]
   }, [snapshot, items, lt])
@@ -930,6 +934,13 @@ export function SalesQuotesDesktop({
   }
 
   function renderRowActions(row: DesktopQuoteRow) {
+    if (row.tab === 'payments' && liveEnabled && row.paymentRequestId) {
+      return (
+        <Button asChild variant="ghost" size="sm" className="min-h-11">
+          <Link href={`/quotes/payments/${row.paymentRequestId}`}>{lt.openPaymentRequest}</Link>
+        </Button>
+      )
+    }
     const quote = snapshot?.quotes.find((q) => q.id === row.id)
     // 已存草稿只走完整编辑器：抽屉只带一行空白明细，保存会覆盖原有行
     const view =
@@ -1283,7 +1294,15 @@ export function SalesQuotesDesktop({
                               {lt.statusNames[row.status]}
                             </span>
                           </td>
-                          <td className="type-body px-3 py-3 text-ink-muted">{row.paymentStatus || copy.common.dash}</td>
+                          <td className="type-body px-3 py-3 text-ink-muted">
+                            {liveEnabled && row.tab !== 'payments' && row.paymentRequestId ? (
+                              <Link href={`/quotes/payments/${row.paymentRequestId}`} className="inline-flex min-h-11 items-center underline">
+                                {row.paymentStatus}
+                              </Link>
+                            ) : (
+                              row.paymentStatus || copy.common.dash
+                            )}
+                          </td>
                           <td className="whitespace-nowrap px-3 py-3 text-right">{renderRowActions(row)}</td>
                         </tr>
                       ))
@@ -1761,7 +1780,10 @@ export function SalesQuotesDesktop({
                           ? lt.sandboxEnvBadge
                           : createdPaymentReq.settlementEnvironment === 'PSP_LIVE'
                             ? lt.liveEnvBadge
-                            : lt.offlineEnvBadge}
+                            : lt.offlineEnvBadge}{' '}
+                        <Link href={`/quotes/payments/${createdPaymentReq.id}`} className="inline-flex min-h-11 items-center underline">
+                          {lt.openPaymentRequest}
+                        </Link>
                       </p>
                     ) : null}
                   </div>
