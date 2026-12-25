@@ -1,6 +1,6 @@
 import { hasConfiguredDatabaseUrl, jsonFailure, jsonOk, mapRouteError, requireApiSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
-import { requireCodeRequest, stepUpFailure } from '@/server/two-factor-http'
+import { requireStepUpRequest, stepUpFailure } from '@/server/two-factor-http'
 import { loadTwoFactorStatus, turnOffTwoFactor } from '@/server/two-factor-pg'
 
 export const dynamic = 'force-dynamic'
@@ -18,7 +18,7 @@ export async function GET(): Promise<Response> {
 
 export async function DELETE(request: Request): Promise<Response> {
   try {
-    const input = await requireCodeRequest(request)
+    const input = await requireStepUpRequest(request)
     if (input instanceof Response) return input
     const step = await turnOffTwoFactor(await getDb(), input.session, input.code)
     return step === 'ok' ? jsonOk({ enabled: false }) : stepUpFailure(step)
