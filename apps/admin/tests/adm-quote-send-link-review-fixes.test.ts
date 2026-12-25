@@ -25,6 +25,7 @@ import { POST as sendQuote } from '@/app/api/merchant/quotes/[quoteId]/send/rout
 import { POST as createQuote, GET as listQuotes } from '@/app/api/merchant/quotes/route'
 import { MobileQuotesView } from '@/app/mobile/quotes/mobile-quotes-view'
 import { type MerchantQuotesSnapshotView, SalesQuotesDesktop } from '@/components/desktop/sales-quotes'
+import { MobileApprovalWorkbench } from '@/components/mobile/mobile-approval-workbench'
 import { assembleMerchantSiteSpecFromDb, compileAndCutoverStorefrontRelease, configureStorefrontPublishTarget } from '@/server/merchant-site-compile'
 import { createHomeDraft } from '@/server/pages'
 
@@ -253,6 +254,24 @@ describe('ADM-QUOTE-SEND-LINK-REAL review findings', () => {
       const shown = await namedAccount(owner)
       expect(await attached(owner)).toEqual([{ last4: null }])
       expect(shown).not.toMatch(/Older Bank|Newer Bank|3333|4444/)
+    })
+  })
+
+  describe('3. /mobile/approvals', () => {
+    it.each(['en', 'zh-CN'] as const)('(%s) approving a quote shows the buyer link once, and it opens', async (locale) => {
+      const owner = await workspace()
+      await publishSite(owner, ['en'])
+      const id = await pricedDraft(owner)
+      await mount(h(MobileApprovalWorkbench, { locale, initialTab: 'quotes', autoLoad: true }))
+      const approve = () => host.querySelector<HTMLButtonElement>('[data-quote-action="approve"]')
+      await waitFor(() => expect(approve()?.disabled).toBe(false))
+      await act(async () => approve()?.click())
+      const links = () => Array.from(host.querySelectorAll<HTMLAnchorElement>('a[href*="/quote?token="]'))
+      await waitFor(() => expect(links(), 'buyer link after approving').toHaveLength(1))
+      expect(await sql('SELECT status FROM quote WHERE id = $1', [id])).toEqual([{ status: 'SENT' }])
+      const page = await openAsBuyer(links()[0]?.getAttribute('href') ?? '')
+      expect(page.status).toBe(200)
+      expect(page.html).toContain('data-buyer-page="P01_QUOTE_PI"')
     })
   })
 })
