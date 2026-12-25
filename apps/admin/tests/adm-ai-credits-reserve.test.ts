@@ -132,4 +132,12 @@ describe('the editor AI and the wallet', () => {
     expect((await sql<{ status: string }>('SELECT status FROM wallet_overrun_grant'))[0]?.status).toBe('CONSUMED')
     expect((await ask('boss')).called).toBe(0)
   })
+
+  it('gives up on a provider that never answers and charges nothing', async () => {
+    vi.stubEnv('AI_GATEWAY_TIMEOUT_MS', '50')
+    provider = (signal) => new Promise((_resolve, reject) => signal?.addEventListener('abort', () => reject(signal.reason)))
+    const before = await balance('boss')
+    expect(await ask('boss')).toEqual({ mode: 'sandbox', reason: 'gateway_error', called: 1 })
+    expect(await balance('boss')).toBe(before)
+  }, 10_000)
 })

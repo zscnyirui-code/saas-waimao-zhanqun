@@ -78,6 +78,8 @@ export function createModelGateway({ baseUrl, apiKey, candidates }: Extract<Reso
         authorization: `Bearer ${apiKey}`,
       },
       body: JSON.stringify(body),
+      // A provider that never answers would otherwise keep the request, and the credits reserved for it, open
+      signal: AbortSignal.timeout(Number(process.env.AI_GATEWAY_TIMEOUT_MS) || 60_000),
     })
     if (!res.ok) {
       throw new AppError('external_unavailable', `ai-gateway HTTP ${res.status}`)
