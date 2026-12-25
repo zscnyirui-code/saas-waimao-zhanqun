@@ -441,7 +441,7 @@ async function requeueAlert(tx: Tx, inquiryId: string, deliveryId: string, fallb
   const failed = (
     await tx.query<{ notification_id: string; channel: string; status: string; stuck: boolean; created_at: Date }>(
       `SELECT d.notification_id, d.channel, d.status, d.created_at,
-              (d.status = 'QUEUED' AND d.updated_at < now() - interval '2 minutes') AS stuck
+              (d.status = 'QUEUED' AND d.provider_message_id IS NULL AND d.updated_at < now() - interval '2 minutes') AS stuck
          FROM notification_delivery d
          JOIN notification n ON n.tenant_id = d.tenant_id AND n.id = d.notification_id
         WHERE d.tenant_id = app_tenant_id() AND d.id = $2::uuid AND n.user_id = app_user_id()
