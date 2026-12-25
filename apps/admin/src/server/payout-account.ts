@@ -91,7 +91,7 @@ interface AccountNotice {
   readonly tail: string
 }
 
-/** The notice e-mails the database queued (1216), sent once. Without a mail provider they stay queued. */
+/** The notice e-mails the database queued (1217), sent once. Without a mail provider they stay queued. */
 async function sendAccountNotices(db: Db, session: AdminSession, notice: AccountNotice): Promise<void> {
   if (!resendConfig()) return
   const memberCtx = { ...session, actor: 'MEMBER' } as const

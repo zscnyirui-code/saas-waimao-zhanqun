@@ -1,5 +1,5 @@
 -- =====================================================================
--- 1216_e2_payout_account_notice.sql
+-- 1217_e2_payout_account_notice.sql
 -- E2-08: when a receiving bank account is added (the 24 hour cooling period starts) and when it is turned on, every active
 -- owner and admin is told, so that someone can act. One in-app notification and one queued e-mail per member, account and
 -- event, written in the same transaction as the account: if the notice cannot be written, the account change fails.

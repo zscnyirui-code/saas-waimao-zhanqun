@@ -20,5 +20,5 @@ CREATE POLICY buyer_read ON payout_account FOR SELECT TO app_public
 
 UPDATE table_registry
    SET public_read = true,
-       note = '收款账户：密文加尾号加指纹；改动=新建一条替换，两步验证 + 24 小时冷静期；商户不能删，全程留痕。买家端凭报价令牌只读本报价待付银行转账请求所用的在用账户（1215）'
+       note = '收款账户：密文加尾号加指纹；改动=新建一条替换，两步验证 + 24 小时冷静期；商户不能删，全程留痕。买家端凭报价令牌只读本报价待付银行转账请求所用的在用账户（1216）'
  WHERE table_name = 'payout_account';
