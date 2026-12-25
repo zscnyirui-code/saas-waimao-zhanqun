@@ -4,6 +4,9 @@ import { getLocale, getTranslations } from 'next-intl/server'
 import type { ReactNode } from 'react'
 import { MotionProvider } from '@/components/providers'
 import { ToastProvider } from '@/components/ui/toast-viewport'
+import { WalletAccessProvider } from '@/components/wallet-access'
+import { currentSession } from '@/server/session'
+import { isWalletHidden } from '@/server/wallet-access'
 import './globals.css'
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -19,12 +22,18 @@ export const viewport: Viewport = { width: 'device-width', initialScale: 1, them
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const locale = await getLocale()
+  // Navigation only: the wallet APIs and pages check the role themselves, so a failed read here just leaves the link
+  const walletHidden = await currentSession()
+    .then((session) => (session ? isWalletHidden(session) : false))
+    .catch(() => false)
   return (
     <html lang={locale}>
       <body>
         <NextIntlClientProvider>
           <MotionProvider>
-            <ToastProvider locale={locale}>{children}</ToastProvider>
+            <ToastProvider locale={locale}>
+              <WalletAccessProvider hidden={walletHidden}>{children}</WalletAccessProvider>
+            </ToastProvider>
           </MotionProvider>
         </NextIntlClientProvider>
       </body>

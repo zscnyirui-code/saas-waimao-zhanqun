@@ -5,14 +5,16 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { isCurrentPath, type NavItem } from './nav'
 import { NavIcon } from './nav-icons'
+import { useVisibleNav } from './wallet-access'
 
 /** 桌面左侧导航列表：当前项的高亮底块用 motion 共享布局（layoutId，只做 transform），减少动效时直接切换。 */
 export function DesktopNavList({ items, current }: { items: NavItem[]; current: string }) {
   const t = useTranslations()
+  const visible = useVisibleNav(items)
   const isCurrent = (href: string): boolean => isCurrentPath(current, href)
   return (
     <ul className="space-y-0.5">
-      {items.map((item) => {
+      {visible.map((item) => {
         const active = isCurrent(item.href) && !item.children?.some((c) => isCurrent(c.href))
         return (
           <li key={item.key}>
