@@ -17,6 +17,8 @@ import {
 } from '@/app/tenant-offboard/tenant-offboard-model'
 import type { getOpsDb } from '@/server/db'
 import type { OpsVerifiedStaff } from '../../../../packages/db-repositories/src/ops-platform-wiring.ts'
+import { OpsWriteError } from './ops-finance-write'
+import { verifyApprovalCode } from './ops-wallet-writes'
 
 type OpsDb = Awaited<ReturnType<typeof getOpsDb>>
 type OpsTx = Parameters<Parameters<OpsDb['asPlatform']>[1]>[0]
@@ -437,6 +439,11 @@ export async function executeOpsTenantOffboardMutation(
 
   const lookup = input.workflowLookup.trim()
   if (!lookup) throw new AppError('not_found', 'Offboard workflow not found')
+
+  // Same check and lockout as a wallet approval. Ops sign-in requires an authenticator, so an account without one cannot get here.
+  await verifyApprovalCode(db, input.staff, rawOtp, true).catch((error: unknown) => {
+    throw error instanceof OpsWriteError ? new AppError('forbidden', error.detailCode ?? error.code) : error
+  })
 
   const cdnConfigured = isExternalCdnPurgeConfigured(input.env)
   const cleanTicketRef = scrubSensitiveText(rawTicketRef)
