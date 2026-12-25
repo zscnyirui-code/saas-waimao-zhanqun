@@ -247,6 +247,11 @@
       "ms": "Malay (ms)",
       "th": "Thai (th)",
       "ko": "Korean (ko)"
-    }
+    },
+    "save": "Save site languages",
+    "saving": "Saving…",
+    "saved": "Site languages saved.",
+    "saveFailed": "Site languages could not be saved. Check your permission and try again.",
+    "needSetup": "To save languages, first confirm your industry and target markets in the setup wizard."
   }
 }
