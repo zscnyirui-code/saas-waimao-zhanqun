@@ -109,21 +109,20 @@ function extractUncappedQueue(
   }
 }
 
+// 首页“今日”按页面标注的吉隆坡时间起算
+const KL_DAY_START = "date_trunc('day', now() AT TIME ZONE 'Asia/Kuala_Lumpur') AT TIME ZONE 'Asia/Kuala_Lumpur'"
+
 async function queryOpsOverviewMetricsFromDb(db: OpsDb, actorStaffId: string): Promise<OpsOverviewLiveMetrics> {
   return db.asPlatform({ staffId: actorStaffId, reason: '运营台首页全局指标与五队列无截断聚合查询' }, async (tx) => {
     const activeTenants = await runTrackedPlatformQuery(tx, "SELECT count(*)::int AS c FROM tenant WHERE status = 'ACTIVE'", [], 0, (r) => Number(r[0]?.c ?? 0))
 
-    const inquiriesToday = await runTrackedPlatformQuery(
-      tx,
-      "SELECT count(*)::int AS c FROM inquiry WHERE created_at >= date_trunc('day', now())",
-      [],
-      0,
-      (r) => Number(r[0]?.c ?? 0),
+    const inquiriesToday = await runTrackedPlatformQuery(tx, `SELECT count(*)::int AS c FROM inquiry WHERE created_at >= ${KL_DAY_START}`, [], 0, (r) =>
+      Number(r[0]?.c ?? 0),
     )
 
     const costMicros = await runTrackedPlatformQuery(
       tx,
-      "SELECT coalesce(sum(cost_micros), 0)::bigint AS s FROM usage_charge WHERE created_at >= date_trunc('day', now())",
+      `SELECT coalesce(sum(cost_micros), 0)::bigint AS s FROM usage_charge WHERE created_at >= ${KL_DAY_START}`,
       [],
       0,
       (r) => Number(r[0]?.s ?? 0),
