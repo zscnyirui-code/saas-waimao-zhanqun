@@ -930,6 +930,11 @@ export function PaymentRefundPayoutWorkbench({
             <p className="type-body text-ink-muted">
               {snapshot.accountChangeOffered ? copy.payoutAccounts.sectionSubtitle : copy.payoutAccounts.readOnlySubtitle}
             </p>
+            {snapshot.accountChangeOffered ? null : (
+              <Link href="/settings/payments#payout-account" className="type-body inline-flex min-h-11 items-center text-ink underline">
+                {copy.payoutAccounts.manageLink}
+              </Link>
+            )}
           </div>
           {snapshot.payoutRequestOffered ? (
             <Button type="button" data-action="open-create-payout-request-dialog" onClick={() => openCreatePayoutRequestDialog()} className="min-h-11 shrink-0">
