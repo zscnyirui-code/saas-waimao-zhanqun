@@ -798,6 +798,9 @@ export function KybWorkbench({ locale, onSubmitMaterials, draftStorageKey = KYB_
             <div data-b011-degraded="true" className="min-w-0 space-y-1.5 rounded-[var(--radius-control)] border border-warn/40 bg-warn-soft p-4">
               <h3 className="text-sm font-semibold text-warn [overflow-wrap:anywhere]">{copy.degraded.title}</h3>
               <p className="text-xs leading-relaxed text-ink [overflow-wrap:anywhere]">{copy.degraded.desc}</p>
+              <Link href="/settings/verification" className="inline-flex min-h-11 items-center text-sm font-semibold text-ink underline underline-offset-2">
+                {copy.degraded.submitLink}
+              </Link>
             </div>
           ) : null}
 
