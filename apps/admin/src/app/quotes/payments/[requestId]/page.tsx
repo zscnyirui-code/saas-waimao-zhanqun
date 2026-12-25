@@ -5,10 +5,12 @@ import { AppShell } from '@/components/app-shell'
 import { LocalDemoNotice } from '@/components/local-demo-notice'
 import { Button } from '@/components/ui/button'
 import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
+import { listBankReturns } from '@/server/bank-return-api'
 import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
 import { readMerchantPaymentRequestDetail } from '@/server/payment-request-detail-api'
 import { requireSession } from '@/server/session'
+import { BankReturnPanel, type BankReturnSnapshot } from './bank-return-panel'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
 import { buildScopeHashKey, type PaymentRequestDetailSnapshotInput } from './payment-request-detail-model'
@@ -24,10 +26,12 @@ export default async function PaymentRequestDetailPage({ params }: { params: Pro
   const scopeKey = buildScopeHashKey(session.tenantId, session.userId, requestId, locale)
 
   let initialSnapshot: PaymentRequestDetailSnapshotInput | undefined
+  let bankReturns: BankReturnSnapshot | undefined
   if (!unprovisionedDemo && hasConfiguredDatabaseUrl() && isValidUuid(session.tenantId) && isValidUuid(session.userId) && isValidUuid(requestId)) {
     try {
       const db = await getDb()
       initialSnapshot = await readMerchantPaymentRequestDetail(db, session, requestId)
+      bankReturns = await listBankReturns(db, session, requestId)
     } catch {
       initialSnapshot = undefined
     }
@@ -63,7 +67,12 @@ export default async function PaymentRequestDetailPage({ params }: { params: Pro
         {unprovisionedDemo ? (
           <LocalDemoNotice locale={locale} />
         ) : (
-          <PaymentRequestDetailWorkbench key={scopeKey} requestId={requestId} locale={locale} initialSnapshot={initialSnapshot} />
+          <>
+            <PaymentRequestDetailWorkbench key={scopeKey} requestId={requestId} locale={locale} initialSnapshot={initialSnapshot} />
+            {bankReturns?.method === 'BANK_TRANSFER' && BigInt(bankReturns.receivedMinor) > 0n ? (
+              <BankReturnPanel key={`bank-${scopeKey}`} requestId={requestId} locale={locale} initial={bankReturns} />
+            ) : null}
+          </>
         )}
       </div>
     </AppShell>

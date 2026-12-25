@@ -23,7 +23,8 @@ export default async function OpsNoticeAuthorityPage({ searchParams }: { readonl
   const session = await requireNoticeAuthorityOpsSession('/notice-authority')
   const [locale, t, params] = await Promise.all([getLocale(), getTranslations(), searchParams ?? Promise.resolve<{ state?: string | string[] }>({})])
   const copy = locale === 'en' ? enCopy : zhCopy
-  const explicitState = parseExplicitNoticeViewState(params.state)
+  const explicitState = session.qaTenantIds ? 'forbidden' : parseExplicitNoticeViewState(params.state)
+  const effectiveRole = session.staffRole ?? session.role
   const staffStatusLabel = `${session.email} · ${session.role}`
 
   const intake = await loadNoticeIntake(session)
@@ -37,7 +38,7 @@ export default async function OpsNoticeAuthorityPage({ searchParams }: { readonl
       languageSwitcher={<LanguageSwitcher />}
       staffStatusLabel={staffStatusLabel}
     >
-      <NoticeAuthorityWorkbench liveData locale={locale} viewState={explicitState} currentStaffId={session.staffId} currentStaffRole={session.role} />
+      <NoticeAuthorityWorkbench liveData locale={locale} viewState={explicitState} currentStaffId={session.staffId} currentStaffRole={effectiveRole} />
       {intake ? <NoticeIntake locale={locale} tenants={intake.tenants} /> : null}
     </OpsShell>
   )
