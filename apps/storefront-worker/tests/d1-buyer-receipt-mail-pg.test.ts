@@ -236,6 +236,18 @@ describe('D1-08 buyer confirmation mail', () => {
     expect((await rows()).map((r) => r.tenant_id)).toEqual([TENANT_A])
   }, 60_000)
 
+  it('confirms in Traditional Chinese for a /zh-TW/ page, never for another workspace', async () => {
+    vi.stubEnv('RESEND_API_KEY', 'x'.repeat(8))
+    const sent = provider()
+    await inquiry('p0-rcpt-hant-00000000001', 'hant@buyer.example.invalid')
+    const before = (await rows()).length
+    await sendInquiryReceipt(edgeDb, TENANT_B, 'p0-rcpt-hant-00000000001', '/zh-TW/contact', null)
+    expect((await rows()).length).toBe(before)
+    await sendInquiryReceipt(edgeDb, TENANT_A, 'p0-rcpt-hant-00000000001', '/zh-TW/contact', 'en-US')
+    expect(sent[0]?.subject).toBe('我們已收到您的詢價 - 合成甲照明')
+    expect(sent[0]?.text).toContain('感謝聯絡')
+  }, 60_000)
+
   it('sends nothing for test, suppressed or paused inquiries, stays queued without a key, and records a refusal', async () => {
     const before = (await rows()).length
     vi.stubEnv('RESEND_API_KEY', 'x'.repeat(8))
