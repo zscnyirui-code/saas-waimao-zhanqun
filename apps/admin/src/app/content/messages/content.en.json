@@ -31,6 +31,12 @@
       "countLabel": "Pages"
     }
   },
+  "companyPages": {
+    "label": "Company content",
+    "brand": "Company & brand profile",
+    "company": "Company story & trade terms",
+    "glossary": "Do-not-translate glossary"
+  },
   "loadingLabel": "Loading Content Workbench",
   "error": {
     "title": "Unable to display Content Workbench",

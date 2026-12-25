@@ -88,14 +88,20 @@ describe('inquiry collaboration', () => {
   })
 
   it('saves a note with a mention, and only the mentioned colleague is notified', async () => {
+    // The new inquiry itself already alerted the owner and sales; the note may only add one alert, for sam.
+    expect(await inbox(sales)).toEqual(['inquiry.received'])
+    const ownerBefore = await inbox(owner)
+    const viewerBefore = await inbox(viewer)
+    expect([...ownerBefore, ...viewerBefore]).not.toContain('inquiry.mentioned')
+
     expect((await read(owner)).view.colleagues.map((c) => c.name)).toEqual(['sam', 'vera'])
     expect(await write(owner, { action: 'note', body: 'Please quote 500 pcs', mentions: [sales.userId] })).toBe(200)
 
     const { view } = await read(sales)
     expect(view.notes).toMatchObject([{ body: 'Please quote 500 pcs', author: 'owner', mentions: ['sam'] }])
-    expect(await inbox(sales)).toEqual(['inquiry.mentioned'])
-    expect(await inbox(viewer)).toEqual([])
-    expect(await inbox(owner)).toEqual([])
+    expect(await inbox(sales)).toEqual(['inquiry.mentioned', 'inquiry.received'])
+    expect(await inbox(viewer)).toEqual(viewerBefore)
+    expect(await inbox(owner)).toEqual(ownerBefore)
   })
 
   it('adds and removes tags that survive a reload', async () => {

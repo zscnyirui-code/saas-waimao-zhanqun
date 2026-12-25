@@ -92,6 +92,7 @@
     "truncatedNotice": "当前仅展示前 50 条质检明细，优先列出全部阻断项。"
   },
   "mobileArchive": {
+    "forbiddenBody": "当前角色无权查看发布记录，请联系工作区所有者开通。",
     "pageTitle": "发布检查与历史质检",
     "heading": "手机发布检查与质检归档",
     "subtitle": "随时核对当前线上版本、切流冒烟状态与历史只读质检报告。",

@@ -637,8 +637,9 @@ export async function resolveOpsTenantDetailIdInDb(
     const res = await tx.query<{ id: string; slug: string }>(`SELECT id::text AS id, slug FROM tenant WHERE ($1::uuid[] IS NULL OR id = ANY($1::uuid[]))`, [
       input.qaTenantIds ?? null,
     ])
-    const found = res.rows.find((r) => r.slug.toLowerCase() === lower || toTenantShortRef(r.id.toLowerCase(), 'TNT').toUpperCase() === upper)
-    return found ? found.id.toLowerCase() : null
+    const found = res.rows.filter((r) => r.slug.toLowerCase() === lower || toTenantShortRef(r.id.toLowerCase(), 'TNT').toUpperCase() === upper)
+    // 两个商户短码相同时不猜：这个结果也用于冻结等状态变更
+    return found.length === 1 ? (found[0]?.id.toLowerCase() ?? null) : null
   })
 }
 
