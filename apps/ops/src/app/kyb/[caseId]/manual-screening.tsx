@@ -16,6 +16,7 @@ const COPY = {
     approveNote: 'Why you approve (4-2000 characters)',
     approve: 'Approve access',
     intro: 'No screening provider is connected. Check each name against the lists yourself and record what you found. A record cannot be edited afterwards.',
+    unassessed: 'not assessed yet',
     company: 'Company',
     owner: 'Beneficial owner or controller',
     noOwner: 'No beneficial owner or controller is on file. This case cannot be approved; request more information.',
@@ -51,6 +52,7 @@ const COPY = {
     approveNote: '批准理由（4 到 2000 字）',
     approve: '批准查看',
     intro: '尚未接入筛查服务商。请亲自把每个名称对照名单核对并记录结果，记录提交后不能修改。',
+    unassessed: '尚未评定',
     company: '公司',
     owner: '受益所有人或实际控制人',
     noOwner: '没有登记受益所有人或实际控制人，这件不能通过；请要求补充材料。',
@@ -165,6 +167,9 @@ export function KybManualScreening({
         {c.title}
       </h2>
       {open ? <p className="text-ink-muted">{c.intro}</p> : null}
+      <p data-kyb-screening-risk="" className="font-medium">
+        {c.level}: {view.riskLevel ? c.levels[view.riskLevel as keyof typeof c.levels] : c.unassessed}
+      </p>
       {open && view.access.state !== 'granted' ? (
         <div data-kyb-view-access={view.access.state} className="space-y-3">
           <p className="text-ink-muted">{c.accessIntro}</p>

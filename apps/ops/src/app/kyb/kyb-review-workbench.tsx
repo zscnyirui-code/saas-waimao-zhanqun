@@ -736,7 +736,7 @@ export function KybReviewWorkbench({
                                   : 'bg-ok-soft text-ok'
                             }`}
                           >
-                            {item.apiRiskKnown === false ? (locale === 'en' ? 'Unknown' : '未知') : copy.riskLevels[item.riskLevel]}
+                            {item.apiRiskKnown === false ? (locale === 'en' ? 'Not assessed yet' : '尚未评定') : copy.riskLevels[item.riskLevel]}
                           </span>
                         </div>
                         <p className="mt-1 text-sm font-medium text-ink [overflow-wrap:anywhere]">{item.entitySummary.legalEntityName}</p>
@@ -779,7 +779,7 @@ export function KybReviewWorkbench({
                         : 'bg-ok-soft text-ok'
                   }`}
                 >
-                  {loadedCase.apiRiskKnown === false ? (locale === 'en' ? 'Unknown' : '未知') : copy.riskLevels[loadedCase.riskLevel]}
+                  {loadedCase.apiRiskKnown === false ? (locale === 'en' ? 'Not assessed yet' : '尚未评定') : copy.riskLevels[loadedCase.riskLevel]}
                 </span>
               </div>
             </div>
@@ -976,7 +976,11 @@ export function KybReviewWorkbench({
                   data-kyb-high-risk-block-reason=""
                   className="rounded-[var(--radius-control)] border border-warn bg-warn-soft px-3 py-2 text-xs font-medium text-warn [overflow-wrap:anywhere]"
                 >
-                  {copy.decisions.highRiskApproveBlockedReason}
+                  {serverMode && loadedCase.apiRiskKnown !== true
+                    ? locale === 'en'
+                      ? 'Not assessed yet. Approval needs a risk level set by staff and two-person sanctions screening, both in the screening section above.'
+                      : '尚未评定。通过需要员工填写风险等级并完成两人制裁筛查，均在上方的筛查区操作。'
+                    : copy.decisions.highRiskApproveBlockedReason}
                 </p>
               ) : null}
 
