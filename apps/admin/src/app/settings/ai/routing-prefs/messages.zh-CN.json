@@ -141,6 +141,7 @@
     },
     "notAvailable": "暂未开放",
     "walletNeeded": "请先开通钱包",
+    "budgetsHidden": "你的角色不能查看钱包预算",
     "routeNames": {
       "balanced": "平台标准预设",
       "quality": "平台高质量预设",
