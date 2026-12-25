@@ -11,6 +11,7 @@ vi.mock('@/server/demo-workspace-guard', () => ({ isUnprovisionedLocalDemoSessio
 vi.mock('@/components/app-shell', () => ({ AppShell: (props: { children: ReactNode }) => props.children }))
 vi.mock('next-intl/server', () => ({ getLocale: async () => 'en' }))
 
+import { GET as readDetail } from '@/app/api/merchant/inquiries/[inquiryId]/route'
 import { GET as listSuppressions } from '@/app/api/merchant/suppressions/route'
 import InquiryStudioPage from '@/app/inquiries/studio/page'
 
@@ -98,6 +99,26 @@ describe('inquiry studio reload', () => {
     const items = await load(viewer)
     expect(items.map((item) => item.id)).toContain(saved)
     expect(items.map((item) => item.draft)).toEqual(items.map(() => null))
+  })
+
+  it('gives no reply text to a read-only member in the detail API, and all of it to the sales member who owns the inquiry', async () => {
+    const member = async (role: string) => {
+      const [user] = await sql<{ id: string }>('INSERT INTO user_account (email, display_name) VALUES ($1, $1) RETURNING id', [`${role}@detail.test`])
+      await sql(`INSERT INTO membership (tenant_id, user_id, role, status) VALUES ($1, $2, $3, 'ACTIVE')`, [a.tenantId, user?.id, role])
+      return { tenantId: a.tenantId, userId: user?.id ?? '' }
+    }
+    const sales = await member('SALES')
+    await sql('UPDATE inquiry SET assignee_id = $2 WHERE id = $1', [saved, sales.userId])
+    const detail = async (who: typeof a) => {
+      ctx.session = who
+      const res = await readDetail(new Request(`https://admin.neutral-host.test/api/merchant/inquiries/${saved}`), {
+        params: Promise.resolve({ inquiryId: saved }),
+      })
+      expect(res.status).toBe(200)
+      return ((await res.json()) as { draft: Item['draft'] }).draft
+    }
+    expect(await detail(await member('VIEWER'))).toBeNull()
+    expect(await detail(sales)).toMatchObject({ subject: 'Re: lamps', body: 'Our answer' })
   })
 
   it('keeps the text of a failed send but not its used-up draft id', async () => {
