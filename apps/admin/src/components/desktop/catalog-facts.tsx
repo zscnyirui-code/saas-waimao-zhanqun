@@ -122,7 +122,7 @@ const LIVE_FACT_COPY = {
     ledgerTitle: '事实账本',
     emptyTab: '此状态下没有事实',
     emptyTabBody: '切换上方状态查看其他事实，或新建一条候选事实。',
-    expiringCertificates: '30 天内到期证书',
+    expiringCertificates: '30 天内到期事实',
   },
   en: {
     loadLedger: 'Load ledger',
@@ -145,7 +145,7 @@ const LIVE_FACT_COPY = {
     ledgerTitle: 'Fact ledger',
     emptyTab: 'No facts with this status',
     emptyTabBody: 'Choose another status above, or add a candidate fact.',
-    expiringCertificates: 'Certificates expiring within 30 days',
+    expiringCertificates: 'Facts expiring within 30 days',
   },
 } as const
 
