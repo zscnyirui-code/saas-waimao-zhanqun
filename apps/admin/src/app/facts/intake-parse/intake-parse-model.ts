@@ -4,7 +4,7 @@ export type IntakeParseLocale = 'zh-CN' | 'en'
 
 export type ParseJobBackendStatus = 'PENDING' | 'PROCESSING' | 'DONE' | 'PARTIAL' | 'FAILED'
 
-export type ParseJobDisplayStatus = 'queued' | 'processing' | 'completed' | 'failed'
+export type ParseJobDisplayStatus = 'queued' | 'processing' | 'completed' | 'partial' | 'failed'
 
 export type ParseFileScanStatus = 'CLEAN' | 'PENDING' | 'REJECTED'
 
@@ -40,6 +40,7 @@ export interface IntakeParseJobRecord {
   readonly errorCode: string | null
   readonly errorDetail?: string | null
   readonly factsProposed: number
+  readonly factsNotStored?: number | null
   readonly updatedAt?: string | null
 }
 
@@ -193,6 +194,7 @@ export function mapParseJobDisplayStatus(status: ParseJobBackendStatus): ParseJo
   if (status === 'PENDING') return 'queued'
   if (status === 'PROCESSING') return 'processing'
   if (status === 'FAILED') return 'failed'
+  if (status === 'PARTIAL') return 'partial'
   return 'completed'
 }
 
