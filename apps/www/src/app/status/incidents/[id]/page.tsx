@@ -54,7 +54,7 @@ export default async function StatusIncidentDetailRoute({ params }: { params: Pr
           <div className="flex flex-wrap items-center gap-2.5">
             <p className="text-xs font-medium text-brand-strong">{sectionCopy.detailEyebrow}</p>
             <span className="inline-flex rounded-[var(--radius-pill)] bg-info-soft px-3 py-0.5 text-xs font-medium text-info">{incident.categoryLabel}</span>
-            <span className="inline-flex rounded-[var(--radius-pill)] bg-ok-soft px-3 py-0.5 text-xs font-medium text-ok">{incident.statusLabel}</span>
+            <span className="inline-flex rounded-[var(--radius-pill)] bg-warn-soft px-3 py-0.5 text-xs font-medium text-warn">{incident.statusLabel}</span>
           </div>
 
           <h1 className="max-w-3xl text-balance text-2xl font-bold leading-[1.3] text-ink md:text-4xl">{incident.title}</h1>
