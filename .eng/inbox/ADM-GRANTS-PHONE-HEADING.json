@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-GRANTS-PHONE-HEADING",
+      "title": "Automation authorizations heading stays readable on phones",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "F2",
+      "deps": [],
+      "accept": "At 390 px the standing authorizations heading reads normally with the button below it."
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-GRANTS-PHONE-HEADING",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-GRANTS-PHONE-HEADING",
+      "title": "Automation authorizations heading stays readable on phones",
+      "summary": "The automation authorizations heading is readable on phones again."
+    }
+  ]
+}
