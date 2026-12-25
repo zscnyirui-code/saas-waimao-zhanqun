@@ -103,7 +103,8 @@
     "directionCredit": "Credit Refund",
     "directionDebit": "Debit Adjustment",
     "emptyAdjustments": "No financial adjustment entries recorded in the current period.",
-    "noTicketRef": "—"
+    "noTicketRef": "—",
+    "paginationLabel": "Adjustment entry pages"
   },
   "invoiceDialog": {
     "title": "Apply for Electronic Tax Invoice",

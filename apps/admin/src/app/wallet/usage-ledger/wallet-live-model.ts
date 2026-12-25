@@ -68,6 +68,9 @@ export interface NormalizedMerchantWalletOverview {
   readonly invoiceableBalanceMinor: bigint | null
   readonly isZeroBalance: boolean
   readonly adjustments: readonly NormalizedBillingAdjustmentRecord[]
+  /** Set only when the adjustment entries do not fit on one page */
+  readonly adjustmentsPage?: number
+  readonly adjustmentsTotalPages?: number
 }
 
 export interface NormalizedUsageLedgerItem {
@@ -422,6 +425,9 @@ export function normalizeMerchantWalletOverview(raw: unknown): NormalizedMerchan
     monthlyBudgetCapMinor,
     invoiceableBalanceMinor,
     isZeroBalance: (availableBalanceMicros ?? availableBalanceMinor) === 0n,
+    ...(typeof raw.adjustmentsTotalPages === 'number' && raw.adjustmentsTotalPages > 1
+      ? { adjustmentsPage: typeof raw.adjustmentsPage === 'number' ? raw.adjustmentsPage : 1, adjustmentsTotalPages: raw.adjustmentsTotalPages }
+      : {}),
     adjustments: rawAdjustments.map((entry) => normalizeBillingAdjustmentRecord(entry, currency)),
   })
 }

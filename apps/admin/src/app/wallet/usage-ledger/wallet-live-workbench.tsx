@@ -230,6 +230,20 @@ export function WalletLiveWorkbench(props: WalletLiveWorkbenchProps) {
     [loadingPage, pageSize, wallet.currency],
   )
 
+  const handleAdjustmentsPage = useCallback(
+    async (nextPage: number) => {
+      if (nextPage < 1 || loadingPage) return
+      setLoadingPage(true)
+      try {
+        const res = await fetch(`/api/merchant/wallet?adjustmentsPage=${nextPage}`, { method: 'GET', mode: 'same-origin', cache: 'no-store' })
+        if (res.ok) setWallet(normalizeMerchantWalletOverview(await res.json().catch(() => null)))
+      } finally {
+        setLoadingPage(false)
+      }
+    },
+    [loadingPage],
+  )
+
   const effectiveCanWrite = !forbidden403 && wallet.canWrite
 
   const selectedUsageItem = useMemo(
@@ -946,6 +960,41 @@ export function WalletLiveWorkbench(props: WalletLiveWorkbenchProps) {
             </tbody>
           </table>
         </section>
+
+        {wallet.adjustmentsPage !== undefined && wallet.adjustmentsTotalPages !== undefined ? (
+          <nav
+            data-adjustments-pagination="true"
+            aria-label={copy.adjustments.paginationLabel}
+            className="flex flex-wrap items-center justify-between gap-3 pt-1"
+          >
+            <p className="type-caption text-ink-muted">
+              {copy.ledger.pageIndicatorPrefix} {wallet.adjustmentsPage} {copy.ledger.pageIndicatorDivider} {wallet.adjustmentsTotalPages}{' '}
+              {copy.ledger.pageIndicatorSuffix}
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                data-adjustments-action="prev"
+                disabled={wallet.adjustmentsPage <= 1 || loadingPage}
+                onClick={() => void handleAdjustmentsPage((wallet.adjustmentsPage ?? 1) - 1)}
+                className="min-h-11"
+              >
+                {copy.ledger.prevPageButton}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                data-adjustments-action="next"
+                disabled={wallet.adjustmentsPage >= wallet.adjustmentsTotalPages || loadingPage}
+                onClick={() => void handleAdjustmentsPage((wallet.adjustmentsPage ?? 1) + 1)}
+                className="min-h-11"
+              >
+                {copy.ledger.nextPageButton}
+              </Button>
+            </div>
+          </nav>
+        ) : null}
       </section>
 
       {/* 4. 开票申请原生 <dialog>（编辑 -> 确认 -> 加载中 -> 成功回执 / 失败保稿重试） */}
