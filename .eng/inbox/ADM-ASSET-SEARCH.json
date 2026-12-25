@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-ASSET-SEARCH",
+      "title": "Search assets by name, type, tag and product, and save a product's main photo",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "B5",
+      "deps": [],
+      "accept": "A merchant finds an asset by name, type, tag or product, tags survive a reload, and a product main photo is saved."
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-ASSET-SEARCH",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-ASSET-SEARCH",
+      "title": "Search assets by name, type, tag and product, and save a product's main photo",
+      "summary": "Merchants can search and tag their assets, and choosing a product main photo now saves."
+    }
+  ]
+}

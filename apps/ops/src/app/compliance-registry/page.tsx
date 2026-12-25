@@ -3,7 +3,7 @@ import { getLocale, getTranslations } from 'next-intl/server'
 import { LanguageSwitcher } from '@/components/language-switcher'
 import { OpsShell } from '@/components/ops-shell'
 import { LiveComplianceRegistryWorkbench } from './compliance-registry-live-workbench'
-import { JURISDICTION_CODES, type JurisdictionCode, parseExplicitComplianceViewState, toShortEntityRef } from './compliance-registry-model'
+import { JURISDICTION_CODES, parseExplicitComplianceViewState, toShortEntityRef } from './compliance-registry-model'
 import enCopy from './messages.en.json'
 import zhCopy from './messages.zh-CN.json'
 import { requireComplianceRegistryOpsSession } from './ops-route-session'
@@ -20,10 +20,10 @@ function firstParam(raw?: string | string[]): string | undefined {
   return Array.isArray(raw) ? raw[0] : raw
 }
 
-function parseJurisdictionParam(raw?: string | string[]): 'ALL' | JurisdictionCode {
+function parseJurisdictionParam(raw?: string | string[]): string {
   const candidate = firstParam(raw)?.trim().toUpperCase()
-  if (candidate && (JURISDICTION_CODES as readonly string[]).includes(candidate)) {
-    return candidate as JurisdictionCode
+  if (candidate && ((JURISDICTION_CODES as readonly string[]).includes(candidate) || /^[A-Z]{2}$/.test(candidate))) {
+    return candidate
   }
   return 'ALL'
 }
@@ -51,7 +51,7 @@ export default async function OpsComplianceRegistryPage({
   ])
 
   const copy = locale === 'en' ? enCopy : zhCopy
-  const explicitState = parseExplicitComplianceViewState(params.state)
+  const explicitState = session.qaTenantIds ? 'forbidden' : parseExplicitComplianceViewState(params.state)
   const staffStatusLabel = `${toShortEntityRef(session.staffId, 'STF')} · ${session.role}`
 
   return (

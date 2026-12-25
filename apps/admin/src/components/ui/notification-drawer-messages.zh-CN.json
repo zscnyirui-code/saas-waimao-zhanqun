@@ -63,6 +63,7 @@
     "inquiry.unattended": "询盘超时未处理",
     "quote.accepted": "买家已接受报价",
     "payment.succeeded": "收款到账",
+    "payment.balance_due": "发货前尾款未到账",
     "payment.failed": "收款失败",
     "payment.disputed": "买家发起付款争议",
     "social.account_unhealthy": "社交账号授权异常或受限",

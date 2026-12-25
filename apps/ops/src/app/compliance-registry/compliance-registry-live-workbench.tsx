@@ -24,10 +24,46 @@ type DataMap = Activity & {
   retentionAnchor: string | null
 }
 type ActivityVersion = Activity & { retentionPolicyId: string | null }
+type PersistedSubprocessor = {
+  code: string
+  version: number
+  name: string
+  purpose: string
+  dataLevels: string[]
+  locations: string[]
+  announcedAtIso: string
+  effectiveFromIso: string
+  effectiveUntilIso: string | null
+}
+type PersistedRetentionPolicy = {
+  id: string
+  dataCategory: string
+  country: string | null
+  retentionPeriodText: string | null
+  anchor: string
+}
+type PersistedPolicyVersion = {
+  docType: string
+  version: string
+  effectiveAtIso: string
+  requiresReacceptance: boolean
+  summary: string | null
+}
+type PersistedAuditEntry = {
+  actionRef: string
+  targetRef: string
+  actorRef: string
+  reason: string
+  createdAtIso: string
+}
 export type LiveComplianceRegistrySnapshot = {
   canWrite: boolean
   activities: ActivityVersion[]
   dataMap: DataMap[]
+  subprocessors: PersistedSubprocessor[]
+  retentionPolicies: PersistedRetentionPolicy[]
+  policyVersions: PersistedPolicyVersion[]
+  auditHistory: PersistedAuditEntry[]
 }
 
 const BASIS = ['CONTRACT', 'LEGITIMATE_INTEREST', 'CONSENT', 'LEGAL_OBLIGATION']
@@ -38,8 +74,6 @@ const isNullableText = (value: unknown): value is string | null => value === nul
 const isStringList = (value: unknown): value is string[] => Array.isArray(value) && value.every(isString)
 const isDate = (value: unknown): value is string => isString(value) && Number.isFinite(Date.parse(value))
 
-// Match the actual O30/O46 API schema. Unknown or unsupported fields are not
-// silently coerced into an enum, an invented retention term or a sample row.
 function parseActivity(value: unknown): Activity | null {
   if (!isRecord(value)) return null
   const {
@@ -94,6 +128,114 @@ function parseActivity(value: unknown): Activity | null {
   }
 }
 
+function parseSubprocessors(value: unknown): PersistedSubprocessor[] | null {
+  if (value === undefined) return []
+  if (!Array.isArray(value)) return null
+  const out: PersistedSubprocessor[] = []
+  for (const item of value) {
+    if (
+      !isRecord(item) ||
+      !isString(item.code) ||
+      typeof item.version !== 'number' ||
+      !isString(item.name) ||
+      !isString(item.purpose) ||
+      !isStringList(item.dataLevels) ||
+      !isStringList(item.locations) ||
+      !isDate(item.announcedAtIso) ||
+      !isDate(item.effectiveFromIso) ||
+      !(item.effectiveUntilIso === null || isDate(item.effectiveUntilIso))
+    )
+      return null
+    out.push({
+      code: item.code,
+      version: item.version,
+      name: item.name,
+      purpose: item.purpose,
+      dataLevels: item.dataLevels,
+      locations: item.locations,
+      announcedAtIso: item.announcedAtIso,
+      effectiveFromIso: item.effectiveFromIso,
+      effectiveUntilIso: item.effectiveUntilIso,
+    })
+  }
+  return out
+}
+
+function parseRetentionPolicies(value: unknown): PersistedRetentionPolicy[] | null {
+  if (value === undefined) return []
+  if (!Array.isArray(value)) return null
+  const out: PersistedRetentionPolicy[] = []
+  for (const item of value) {
+    if (
+      !isRecord(item) ||
+      !isString(item.id) ||
+      !isString(item.dataCategory) ||
+      !isNullableText(item.country) ||
+      !isNullableText(item.retentionPeriodText) ||
+      !isString(item.anchor)
+    )
+      return null
+    out.push({
+      id: item.id,
+      dataCategory: item.dataCategory,
+      country: item.country,
+      retentionPeriodText: item.retentionPeriodText,
+      anchor: item.anchor,
+    })
+  }
+  return out
+}
+
+function parsePolicyVersions(value: unknown): PersistedPolicyVersion[] | null {
+  if (value === undefined) return []
+  if (!Array.isArray(value)) return null
+  const out: PersistedPolicyVersion[] = []
+  for (const item of value) {
+    if (
+      !isRecord(item) ||
+      !isString(item.docType) ||
+      !isString(item.version) ||
+      !isDate(item.effectiveAtIso) ||
+      typeof item.requiresReacceptance !== 'boolean' ||
+      !isNullableText(item.summary)
+    )
+      return null
+    out.push({
+      docType: item.docType,
+      version: item.version,
+      effectiveAtIso: item.effectiveAtIso,
+      requiresReacceptance: item.requiresReacceptance,
+      summary: item.summary,
+    })
+  }
+  return out
+}
+
+function parseAuditHistory(value: unknown): PersistedAuditEntry[] | null {
+  if (value === undefined) return []
+  if (!Array.isArray(value)) return null
+  const out: PersistedAuditEntry[] = []
+  for (const item of value) {
+    if (
+      !isRecord(item) ||
+      !isString(item.actionRef) ||
+      !isString(item.targetRef) ||
+      !isString(item.actorRef) ||
+      !isString(item.reason) ||
+      !isDate(item.createdAtIso)
+    )
+      return null
+    out.push({
+      actionRef: item.actionRef,
+      targetRef: item.targetRef,
+      actorRef: item.actorRef,
+      reason: item.reason,
+      createdAtIso: item.createdAtIso,
+    })
+  }
+  return out
+}
+
 export function parseLiveComplianceRegistryPayload(value: unknown): LiveComplianceRegistrySnapshot | null {
   if (!isRecord(value) || typeof value.canWrite !== 'boolean' || !Array.isArray(value.activities) || !Array.isArray(value.dataMap)) return null
   const activities: ActivityVersion[] = []
@@ -120,7 +262,20 @@ export function parseLiveComplianceRegistryPayload(value: unknown): LiveComplian
       retentionAnchor: item.retentionAnchor,
     })
   }
-  return { canWrite: value.canWrite, activities, dataMap }
+  const subprocessors = parseSubprocessors(value.subprocessors)
+  const retentionPolicies = parseRetentionPolicies(value.retentionPolicies)
+  const policyVersions = parsePolicyVersions(value.policyVersions)
+  const auditHistory = parseAuditHistory(value.auditHistory)
+  if (!subprocessors || !retentionPolicies || !policyVersions || !auditHistory) return null
+  return {
+    canWrite: value.canWrite,
+    activities,
+    dataMap,
+    subprocessors,
+    retentionPolicies,
+    policyVersions,
+    auditHistory,
+  }
 }
 
 const wording = (locale: Locale) =>
@@ -128,6 +283,13 @@ const wording = (locale: Locale) =>
     ? {
         dataMap: 'Persisted data map (currently effective)',
         history: 'Processing activity version history',
+        subprocessors: 'Persisted subprocessors',
+        noSubprocessors: 'No persisted subprocessors',
+        policyVersions: 'Persisted legal document versions',
+        noPolicyVersions: 'No persisted legal document versions',
+        reacceptRequired: 'Re-acceptance required',
+        auditHistory: 'Persisted compliance configuration audit trail',
+        noAuditHistory: 'No persisted compliance configuration actions',
         code: 'Activity / version',
         purpose: 'Purpose',
         basis: 'Legal basis',
@@ -136,13 +298,14 @@ const wording = (locale: Locale) =>
         subjects: 'Data subjects',
         processors: 'Subprocessor codes',
         retention: 'Retention policy',
+        retentionOptional: 'No linked retention policy',
         effective: 'Effective window',
+        announced: 'Announced',
         recorded: 'Not recorded',
         none: 'None recorded',
         empty: 'No persisted processing activities',
         noMap: 'No currently effective data map records',
-        other:
-          'Not connected: subprocessor notices, tax configuration, policy versions, compliance contacts and audit history. These are not returned by this endpoint.',
+        other: 'Not connected: tax configuration and compliance contacts. No persisted database table exists for these sections.',
         loading: 'Loading persisted registry…',
         error: 'Registry read failed; no data was substituted.',
         forbidden: 'Authorized Ops access required.',
@@ -160,6 +323,8 @@ const wording = (locale: Locale) =>
         saving: 'Saving…',
         success: 'Persisted version read back successfully.',
         failed: 'Save failed; no successful readback confirmed.',
+        unknownSubprocessorPrefix: 'Save rejected: unregistered subprocessor codes: ',
+        backdatedPrefix: 'Save rejected: effectiveFromIso cannot be earlier than previous version: ',
         readbackFailed: 'Write response received, but persisted readback could not be confirmed.',
         comma: 'Comma-separated values',
         readOnly: 'Read-only for this staff role.',
@@ -168,6 +333,13 @@ const wording = (locale: Locale) =>
     : {
         dataMap: '真实数据地图（当前有效）',
         history: '处理活动历史版本',
+        subprocessors: '已登记子处理方清单',
+        noSubprocessors: '暂无已持久化的子处理方版本',
+        policyVersions: '已登记法务条款版本',
+        noPolicyVersions: '暂无已持久化的法务条款版本',
+        reacceptRequired: '需重新签署同意',
+        auditHistory: '已持久化合规配置变更审计记录',
+        noAuditHistory: '暂无已持久化的合规配置变更记录',
         code: '活动 / 版本',
         purpose: '处理用途',
         basis: '合法依据',
@@ -176,12 +348,14 @@ const wording = (locale: Locale) =>
         subjects: '数据主体',
         processors: '子处理方代码',
         retention: '保留期限策略',
+        retentionOptional: '不关联保留期限策略',
         effective: '生效窗口',
+        announced: '公告时间',
         recorded: '未登记',
         none: '无登记',
         empty: '暂无已持久化的处理活动',
         noMap: '暂无当前有效数据地图',
-        other: '未接入：子处理方公告、税务配置、条款版本、合规联系方式及审计历史。当前接口未返回这些数据。',
+        other: '未接入：税务配置与合规联系方式。当前数据库无对应持久化表。',
         loading: '正在读取真实登记数据…',
         error: '登记数据读取失败，未替换为样例数据。',
         forbidden: '需要已授权运营员工会话。',
@@ -199,6 +373,8 @@ const wording = (locale: Locale) =>
         saving: '写入中…',
         success: '已读取回写入的真实版本。',
         failed: '保存失败，未确认真实回读。',
+        unknownSubprocessorPrefix: '保存被拒：存在未登记的子处理方代码：',
+        backdatedPrefix: '保存被拒：生效时间不得早于上一版本：',
         readbackFailed: '收到写入响应，但无法确认持久化回读。',
         comma: '逗号分隔',
         readOnly: '当前员工角色只读。',
@@ -211,6 +387,13 @@ function matching(activity: Activity, query: string, country: string) {
   return (
     (!country || activity.locations.includes(country)) &&
     (!query || [activity.code, activity.name, activity.purpose, ...activity.subprocessorCodes].some((text) => text.toLowerCase().includes(query.toLowerCase())))
+  )
+}
+
+function matchingSubprocessor(sub: PersistedSubprocessor, query: string, country: string) {
+  return (
+    (!country || sub.locations.includes(country)) &&
+    (!query || [sub.code, sub.name, sub.purpose].some((text) => text.toLowerCase().includes(query.toLowerCase())))
   )
 }
 
@@ -228,9 +411,17 @@ export function LiveComplianceRegistryReadback({
   const c = wording(locale)
   const map = snapshot.dataMap.filter((x) => matching(x, query, country))
   const versions = snapshot.activities.filter((x) => matching(x, query, country))
+  const subprocessors = snapshot.subprocessors.filter((x) => matchingSubprocessor(x, query, country))
+  const policyVersions = snapshot.policyVersions.filter(
+    (x) => !query || [x.docType, x.version, x.summary ?? ''].some((text) => text.toLowerCase().includes(query.toLowerCase())),
+  )
+  const auditHistory = snapshot.auditHistory.filter(
+    (x) => !query || [x.actionRef, x.targetRef, x.actorRef, x.reason].some((text) => text.toLowerCase().includes(query.toLowerCase())),
+  )
   const list = (values: string[]) => (values.length ? safe(values.join(', ')) : c.none)
+  const hasAnyRows = map.length > 0 || versions.length > 0 || subprocessors.length > 0 || policyVersions.length > 0 || auditHistory.length > 0
   return (
-    <section data-compliance-registry-state={map.length || versions.length ? 'ready' : 'empty'} className="space-y-5">
+    <section data-compliance-registry-state={hasAnyRows ? 'ready' : 'empty'} className="space-y-5">
       <section className="space-y-3 rounded border border-line bg-surface p-4">
         <h2 className="type-h2">{c.dataMap}</h2>
         {map.length === 0 ? (
@@ -295,6 +486,51 @@ export function LiveComplianceRegistryReadback({
           </ul>
         )}
       </section>
+      <section data-registry-section="subprocessors" className="space-y-3 rounded border border-line bg-surface p-4">
+        <h2 className="type-h2">{c.subprocessors}</h2>
+        {subprocessors.length === 0 ? (
+          <p>{c.noSubprocessors}</p>
+        ) : (
+          <ul className="space-y-2">
+            {subprocessors.map((sub) => (
+              <li key={sub.code + ':' + sub.version}>
+                {safe(sub.name)} · {safe(sub.code)} v{sub.version} · {safe(sub.purpose)} · {list(sub.locations)} · {c.announced}: {sub.announcedAtIso} →{' '}
+                {sub.effectiveFromIso}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      <section data-registry-section="policy-versions" className="space-y-3 rounded border border-line bg-surface p-4">
+        <h2 className="type-h2">{c.policyVersions}</h2>
+        {policyVersions.length === 0 ? (
+          <p>{c.noPolicyVersions}</p>
+        ) : (
+          <ul className="space-y-2">
+            {policyVersions.map((pol) => (
+              <li key={pol.docType + ':' + pol.version}>
+                {safe(pol.docType)} v{safe(pol.version)} · {pol.effectiveAtIso}
+                {pol.requiresReacceptance ? ' · ' + c.reacceptRequired : ''}
+                {pol.summary ? ' · ' + safe(pol.summary) : ''}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      <section data-registry-section="audit-history" className="space-y-3 rounded border border-line bg-surface p-4">
+        <h2 className="type-h2">{c.auditHistory}</h2>
+        {auditHistory.length === 0 ? (
+          <p>{c.noAuditHistory}</p>
+        ) : (
+          <ul className="space-y-2">
+            {auditHistory.map((aud) => (
+              <li key={aud.actionRef}>
+                {safe(aud.actionRef)} · {safe(aud.targetRef)} · {safe(aud.actorRef)} · {safe(aud.reason)} · {aud.createdAtIso}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
       <p role="note" className="rounded border border-line p-3 text-ink-muted">
         {c.other}
       </p>
@@ -350,7 +586,11 @@ export function LiveComplianceRegistryWorkbench({
   const [snapshot, setSnapshot] = useState<LiveComplianceRegistrySnapshot | null>(null)
   const [state, setState] = useState<State>('loading')
   const [query, setQuery] = useState(initialFilters?.keyword ?? '')
-  const [country, setCountry] = useState(initialFilters?.jurisdiction === 'ALL' ? '' : (initialFilters?.jurisdiction ?? ''))
+  const [country, setCountry] = useState(
+    initialFilters?.jurisdiction === 'ALL' || initialFilters?.jurisdiction === 'GLOBAL' || initialFilters?.jurisdiction === 'EU'
+      ? ''
+      : (initialFilters?.jurisdiction ?? ''),
+  )
   const [draft, setDraft] = useState<Draft>(emptyDraft)
   const [saving, setSaving] = useState(false)
   const [notice, setNotice] = useState('')
@@ -409,7 +649,14 @@ export function LiveComplianceRegistryWorkbench({
         body: JSON.stringify({ ...payload, idempotencyKey: attempt.current.key }),
       })
       if (!resp.ok) {
-        setNotice(c.failed)
+        const errBody: unknown = await resp.json().catch(() => null)
+        if (isRecord(errBody) && errBody.validationCode === 'unknown_subprocessor_codes' && isStringList(errBody.unknownCodes)) {
+          setNotice(c.unknownSubprocessorPrefix + errBody.unknownCodes.join(', '))
+        } else if (isRecord(errBody) && errBody.conflictCode === 'effective_from_before_previous' && isString(errBody.previousEffectiveFromIso)) {
+          setNotice(c.backdatedPrefix + errBody.previousEffectiveFromIso)
+        } else {
+          setNotice(c.failed)
+        }
         return
       }
       const receipt: unknown = await resp.json()
@@ -455,7 +702,7 @@ export function LiveComplianceRegistryWorkbench({
       >
         <p>{effective === 'loading' ? c.loading : effective === 'forbidden' ? c.forbidden : effective === 'empty' ? c.empty : c.error}</p>
         {effective === 'error' && (
-          <button type="button" onClick={() => void load()}>
+          <button type="button" className="min-h-11 rounded border border-line px-3 py-2" onClick={() => void load()}>
             {c.retry}
           </button>
         )}
@@ -476,16 +723,16 @@ export function LiveComplianceRegistryWorkbench({
   ]
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap gap-3">
-        <label>
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="flex flex-col gap-1">
           {c.search}
-          <input className="border border-line p-2" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <input className="min-h-11 border border-line p-2" value={query} onChange={(e) => setQuery(e.target.value)} />
         </label>
-        <label>
+        <label className="flex flex-col gap-1">
           {c.country}
-          <input className="border border-line p-2" value={country} onChange={(e) => setCountry(e.target.value.toUpperCase())} />
+          <input className="min-h-11 border border-line p-2" value={country} onChange={(e) => setCountry(e.target.value.toUpperCase())} />
         </label>
-        <button type="button" onClick={() => void load()}>
+        <button type="button" className="min-h-11 rounded border border-line px-3 py-2" onClick={() => void load()}>
           {c.retry}
         </button>
       </div>
@@ -494,10 +741,11 @@ export function LiveComplianceRegistryWorkbench({
         <form onSubmit={save} className="space-y-3 rounded border border-line bg-surface p-4">
           <h2 className="type-h2">{c.append}</h2>
           {draft.retentionPolicyId && <p>{c.retentionId}</p>}
-          <label>
+          <label className="flex flex-col gap-1">
             {c.select}
             <select
               name="sourceVersion"
+              className="min-h-11 border border-line bg-surface p-2"
               defaultValue=""
               onChange={(e) => {
                 const row = snapshot.activities.find((item) => item.code + ':' + item.version === e.target.value)
@@ -526,9 +774,30 @@ export function LiveComplianceRegistryWorkbench({
               ))}
             </select>
           </label>
-          <label>
+          <label className="flex flex-col gap-1">
+            {c.retention}
+            <select
+              name="retentionPolicyId"
+              className="min-h-11 border border-line bg-surface p-2"
+              value={draft.retentionPolicyId}
+              onChange={(e) => patch('retentionPolicyId', e.target.value)}
+            >
+              <option value="">{c.retentionOptional}</option>
+              {snapshot.retentionPolicies.map((rp) => (
+                <option key={rp.id} value={rp.id}>
+                  {[rp.dataCategory, rp.country, rp.retentionPeriodText, rp.anchor].filter(isString).join(' · ')}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1">
             {c.basis}
-            <select required value={draft.legalBasis} onChange={(e) => patch('legalBasis', e.target.value)}>
+            <select
+              required
+              className="min-h-11 border border-line bg-surface p-2"
+              value={draft.legalBasis}
+              onChange={(e) => patch('legalBasis', e.target.value)}
+            >
               <option value="">{c.basis}</option>
               {BASIS.map((item) => (
                 <option key={item}>{item}</option>
@@ -540,7 +809,7 @@ export function LiveComplianceRegistryWorkbench({
               <label key={field.key} className="flex flex-col gap-1">
                 {field.label}
                 <input
-                  className="border border-line p-2"
+                  className="min-h-11 border border-line p-2"
                   name={field.key}
                   required={field.required}
                   value={draft[field.key]}
@@ -549,7 +818,7 @@ export function LiveComplianceRegistryWorkbench({
               </label>
             ))}
           </div>
-          <button type="submit" disabled={saving} className="rounded border border-line px-3 py-2">
+          <button type="submit" disabled={saving} className="min-h-11 rounded border border-line px-3 py-2">
             {saving ? c.saving : c.save}
           </button>
         </form>
