@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-PRODUCT-ARCHIVE-IMPACT-REAL",
+      "title": "Archive dialog shows real linked quotes and inquiries, and draft replies stay hidden from read-only members",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "B4",
+      "deps": [],
+      "accept": "Counts come from the database for this workspace only; a read-only member gets no reply draft from the inquiry API"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-PRODUCT-ARCHIVE-IMPACT-REAL",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-PRODUCT-ARCHIVE-IMPACT-REAL",
+      "title": "Archive dialog shows real linked quotes and inquiries, and draft replies stay hidden from read-only members",
+      "summary": "Product archive impact is real; draft reply text is withheld from redacted roles"
+    }
+  ]
+}
