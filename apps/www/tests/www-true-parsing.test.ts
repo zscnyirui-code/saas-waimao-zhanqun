@@ -22,7 +22,7 @@ describe('parsing and estimate claims', () => {
 describe('status probe notes in Chinese', () => {
   it('names services in Chinese', () => {
     const probe = (service: 'www' | 'admin' | 'ops' | 'storefront', key: 'comp1' | 'comp2' | 'comp3' | 'comp4') =>
-      ({ service, key, status: 'ok', httpStatus: 200, latencyMs: 1, dbOk: true, checkedAt: "2026-01-01T00:00:00Z" }) as const
+      ({ service, key, status: 'ok', httpStatus: 200, latencyMs: 1, dbOk: true, checkedAt: '2026-01-01T00:00:00Z' }) as const
     const html = renderToStaticMarkup(
       createElement(WwwStatusPage, {
         locale: 'zh-CN',
