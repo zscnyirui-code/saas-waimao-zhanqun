@@ -28,7 +28,6 @@
   "actions": "Enforcement records",
   "noActions": "There are no enforcement records.",
   "decidedBy": "Decided by",
-  "appeal": "Merchant appeal",
   "lift": "Lift",
   "liftReason": "Reason for lifting",
   "kinds": { "WARNING": "Warning", "PAGE_TAKEDOWN": "Page takedown", "SITE_FREEZE": "Site freeze", "SERVICE_TERMINATION": "Service termination" },

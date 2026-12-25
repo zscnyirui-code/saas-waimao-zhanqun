@@ -28,7 +28,6 @@
   "actions": "处置记录",
   "noActions": "还没有处置记录。",
   "decidedBy": "处置人",
-  "appeal": "商户申诉",
   "lift": "解除处置",
   "liftReason": "解除理由",
   "kinds": { "WARNING": "警告", "PAGE_TAKEDOWN": "下线页面", "SITE_FREEZE": "冻结站点", "SERVICE_TERMINATION": "终止服务" },
