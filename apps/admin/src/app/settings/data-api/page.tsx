@@ -212,6 +212,9 @@ export default async function DataExportAndOpenApiPage(props?: { readonly search
                       <p className="font-mono text-xs text-ink-muted">
                         {k.keyPrefix}•••••••• · {k.scopes.join(', ')}
                       </p>
+                      <p className="text-xs text-ink-muted">
+                        {k.lastUsedAt ? `${isEn ? 'Last used' : '最近使用：'} ${k.lastUsedAt.slice(0, 10)} (UTC)` : isEn ? 'Never used' : '从未使用'}
+                      </p>
                     </div>
                     {k.active ? (
                       <form method="POST" action="/api/r3r4/growth">
