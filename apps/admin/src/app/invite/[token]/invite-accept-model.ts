@@ -1,6 +1,6 @@
 // 邀请接受五态与回执（UI-AU-07）纯领域模型（RSC-safe，无 client 指令，零硬编码色值）。
 import type { EnabledAdminLocale } from '@platform/i18n'
-import { type AssignableInviteRole, containsRawUuid, isAssignableInviteRole, redactRawUuid } from '@/app/settings/members/members-invite-model'
+import { type AssignableInviteRole, containsRawUuid, isAssignableInviteRole, redactRawUuid } from '../../settings/members/members-invite-model'
 import type zhMessages from './messages.zh-CN.json'
 
 export type InviteAcceptMessages = typeof zhMessages

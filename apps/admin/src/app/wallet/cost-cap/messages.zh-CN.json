@@ -8,7 +8,7 @@
   },
   "notices": {
     "externalBillingTitle": "外部模型实时计费与在线支付结算尚未接通",
-    "externalBillingBody": "当前外部模型实时计量网关与第三方在线支付扣款通道尚未接入；此处确认上限、暂停或中止仅记录平台任务预算守卫状态并释放预估冻结额度，绝不产生真实扣款或第三方支付机构结算。",
+    "externalBillingBody": "实时模型计量与在线支付尚未接入。本页只核算 1.5 倍熔断阈值：在此确认上限、暂停或中止仅为预演，不会保存、不记录任何状态，也不扣费。",
     "externalBillingCta": "前往线下转账水单与月度预算守卫",
     "freeCoreTitle": "熔断拦截绝不影响免费建站与买家询盘接收",
     "freeCoreBody": "成本上限熔断仅作用于多语目录批量生成等按量任务；企业建站、全球托管、SSL 证书、产品目录展示与买家询盘收件箱长期免费且始终照常运行。"
@@ -84,7 +84,7 @@
     "overCapDeltaLabel": "超出 1.5x 熔断线差额",
     "currentFrozenLabel": "当前预估冻结额度",
     "honestyNoticeTitle": "外部计费未接通诚实说明",
-    "honestyNoticeBody": "外部模型计费与第三方支付结算网关尚未接通；确认放行仅更新任务上限守卫回执，不会发起任何真实扣款或外部支付结算。",
+    "honestyNoticeBody": "这是预演。确认结果不会保存到服务器，不会启动或停止任何任务，也不扣费。",
     "adjustedCapLabel": "核定放行新预算上限（人民币元）",
     "adjustedCapHint": "新预算上限不得低于本次预估总成本，支持按需上调留出安全余量。",
     "presetMatchEstimate": "设为本次预估成本",
@@ -105,7 +105,7 @@
     "submittingBtn": "正在提交确认…"
   },
   "receipt": {
-    "title": "任务成本上限操作诚实回执",
+    "title": "预演结果（未保存）",
     "receiptRefLabel": "回执参考编号",
     "jobRefLabel": "关联任务编号",
     "statusLabel": "执行后任务状态",

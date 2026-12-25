@@ -47,7 +47,12 @@ export default async function WalletBudgetOverrunPage() {
           </div>
         </header>
 
-        {unprovisionedDemo ? <LocalDemoNotice locale={locale} /> : <WalletBudgetOverrunWorkbench key={scopeKey} locale={locale} scopeKey={scopeKey} />}
+        {unprovisionedDemo ? (
+          <LocalDemoNotice locale={locale} />
+        ) : (
+          // The estimate card holds example tasks only: it must not tell a merchant a task was started
+          <WalletBudgetOverrunWorkbench key={scopeKey} locale={locale} scopeKey={scopeKey} showEstimatePreview={false} />
+        )}
       </div>
     </AppShell>
   )

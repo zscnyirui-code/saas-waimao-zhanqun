@@ -53,7 +53,8 @@ export function PushDevicesPanel({ locale, copy, vapidConfigured = false, permis
   const triggerBtnRefs = useRef<Map<number, HTMLButtonElement | null>>(new Map())
   const activeTriggerRef = useRef<HTMLElement | null>(null)
 
-  const [permissionState, setPermissionState] = useState<PushPermissionState>(() => detectBrowserPushPermission(permissionOverride))
+  // The server cannot know the browser's permission: start from its answer and read the real one after hydration.
+  const [permissionState, setPermissionState] = useState<PushPermissionState>(permissionOverride ?? 'unsupported')
   const [devices, setDevices] = useState<readonly PushDeviceRecord[]>([])
   const [nextCursor, setNextCursor] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)

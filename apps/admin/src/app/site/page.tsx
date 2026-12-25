@@ -2,17 +2,23 @@ import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { Button } from '@/components/ui/button'
+import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
+import { getDb } from '@/server/db'
 import { requireSession } from '@/server/session'
+import { loadSiteOverview } from '@/server/site-overview'
 import en from './messages/en.json'
 import zhCN from './messages/zh-CN.json'
 
 export const dynamic = 'force-dynamic'
 
 export default async function SiteOverviewPage() {
-  await requireSession()
+  const session = await requireSession()
   const [locale, navT] = await Promise.all([getLocale(), getTranslations('nav')])
   const copy = (locale === 'en' ? en : zhCN).overview
   const title = navT('site')
+  const overview =
+    hasConfiguredDatabaseUrl() && isValidUuid(session.tenantId) && isValidUuid(session.userId) ? await loadSiteOverview(await getDb(), session) : null
+  const published = overview?.live?.publishedAt
 
   const primaryCards = [
     { key: 'editor', href: '/editor', primary: true },
@@ -36,12 +42,61 @@ export default async function SiteOverviewPage() {
           <p className="type-body text-ink-muted">{copy.subtitle}</p>
         </header>
 
-        <section className="flex flex-col gap-2 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)] sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0 space-y-1">
-            <span className="inline-flex rounded-full bg-info-soft px-2.5 py-0.5 text-xs font-medium text-info">{copy.statusBadge}</span>
-            <p className="text-xs leading-relaxed text-ink-muted">{copy.statusNote}</p>
-          </div>
-        </section>
+        {overview ? (
+          <section
+            data-site-state={overview.live ? 'live' : 'draft'}
+            className="flex flex-col gap-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)] sm:flex-row sm:items-center sm:justify-between"
+          >
+            <div className="min-w-0 space-y-2">
+              <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${overview.live ? 'bg-ok-soft text-ok' : 'bg-warn-soft text-warn'}`}>
+                {overview.live ? copy.status.live : copy.status.draft}
+              </span>
+              <dl className="space-y-1 text-sm">
+                <div className="flex flex-wrap gap-x-2">
+                  <dt className="text-ink-muted">{overview.live ? copy.status.address : copy.status.futureAddress}</dt>
+                  <dd className="min-w-0 font-medium text-ink [overflow-wrap:anywhere]">{overview.hostname ?? copy.status.noAddress}</dd>
+                </div>
+                {overview.customHostname ? (
+                  <div className="flex flex-wrap gap-x-2">
+                    <dt className="text-ink-muted">{copy.status.customDomain}</dt>
+                    <dd className="min-w-0 font-medium text-ink [overflow-wrap:anywhere]">{overview.customHostname}</dd>
+                  </div>
+                ) : null}
+                <div className="flex flex-wrap gap-x-2">
+                  <dt className="text-ink-muted">{copy.status.lastPublish}</dt>
+                  <dd className="text-ink">
+                    {overview.live && published ? (
+                      <>
+                        <time dateTime={published.toISOString()}>
+                          {new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(published)} UTC
+                        </time>
+                        {` · v${overview.live.version}`}
+                      </>
+                    ) : (
+                      copy.status.never
+                    )}
+                  </dd>
+                </div>
+                <div className="flex flex-wrap gap-x-2">
+                  <dt className="text-ink-muted">{copy.status.drafts}</dt>
+                  <dd className="text-ink">
+                    {(overview.live ? copy.status.changed : copy.status.pages).replace(
+                      '{count}',
+                      String(overview.live ? overview.changedSincePublish : overview.pageCount),
+                    )}
+                  </dd>
+                </div>
+              </dl>
+            </div>
+            {overview.live && overview.hostname ? (
+              <Button asChild variant="outline" className="min-h-11 w-full sm:w-auto">
+                <a href={`https://${overview.hostname}`} target="_blank" rel="noopener">
+                  {copy.status.visit}
+                </a>
+              </Button>
+            ) : null}
+          </section>
+        ) : null}
 
         <section aria-labelledby="site-primary-heading" className="space-y-3">
           <h2 id="site-primary-heading" className="type-h2 text-ink">

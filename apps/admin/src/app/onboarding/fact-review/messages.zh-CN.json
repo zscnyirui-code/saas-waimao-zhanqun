@@ -42,8 +42,8 @@
     "retryBtn": "重新加载卡片",
     "emptyTitle": "当前暂无候选事实记录",
     "emptyDescription": "尚未从导入资料中抽取到候选事实，或暂未录入草稿条目。可返回开通向导上传企业手册与商品表，或前往事实账本手动录入。",
-    "allConfirmedTitle": "待人工确认的候选事实已全部核对完成",
-    "allConfirmedDescription": "所有待确认候选条目均已通过服务端权威确认，可继续前往站点规划与费用预估。",
+    "allConfirmedTitle": "没有待复核的候选事实了",
+    "allConfirmedDescription": "所有候选事实已在服务端确认或驳回。只有已确认的事实会被使用，可继续进行建站与费用估算。",
     "counts": {
       "pending": "待确认",
       "confirmed": "已确认",
@@ -74,18 +74,28 @@
       "previous": "上一张",
       "skip": "跳过并标记补料",
       "confirm": "确认该条事实",
-      "confirming": "正在提交确认…"
+      "confirming": "正在提交确认…",
+      "edit": "修改取值",
+      "saveEdit": "保存取值",
+      "reject": "驳回",
+      "confirmReject": "确认驳回",
+      "cancel": "取消"
     },
     "liveAnnouncements": {
       "confirmed": "已确认 1 条候选事实，待确认数量已减 1。",
-      "skipped": "已跳过当前卡片并标记为待补料。"
+      "skipped": "已跳过当前卡片并标记为待补料。",
+      "rejected": "已驳回 1 条候选事实。",
+      "edited": "取值已保存，仍是未确认状态。"
     },
     "errors": {
       "evidence_blocked": "当前卡片缺少必需的核验证据，无法直接确认；请先前往事实账本补传证明材料，或点击「跳过并标记补料」处理下一张。",
       "conflict": "服务端核验未通过（高风险事实缺少已核验证据或有效截止日期已过期），待确认计数保持不变。",
       "forbidden": "当前账号无权确认事实账本条目，请联系工作区管理员或所有者。",
       "login": "登录会话已失效，请重新登录后继续确认候选事实。",
-      "failed": "事实确认请求未完成，当前卡片仍保留在待确认队列中，请稍后重试。"
+      "failed": "事实确认请求未完成，当前卡片仍保留在待确认队列中，请稍后重试。",
+      "invalid_value": "取值与字段类型不符（数值字段只填数字），未保存。",
+      "locked_value": "该草稿不能在此修改（已挂有证据，或取值类型不支持修改）；请在事实账本新增一条事实。",
+      "change_failed": "未保存任何内容，请重试。"
     },
     "riskBadges": {
       "HIGH": "高风险 · 须核验证据",
@@ -98,7 +108,9 @@
       "BRAND": "品牌信息",
       "FACTORY": "工厂与产线",
       "OTHER": "其他主体"
-    }
+    },
+    "editValueLabel": "更正后的取值",
+    "rejectQuestion": "确定驳回这条候选事实？它不会对外发布，且无法撤销。"
   },
   "attributeLabels": {
     "moq_pieces": "最小起订量（MOQ）",
@@ -112,5 +124,6 @@
     "port_of_loading": "装运港",
     "warranty_years": "质保年限",
     "ip_rating": "防护等级"
-  }
+  },
+  "forbidden": "您的角色无权查看或确认事实，请联系工作区所有者或管理员。"
 }

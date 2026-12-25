@@ -7,6 +7,7 @@ import { isAppError } from '@platform/core'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { getOpsDb } from '@/server/db'
+import { verifyReferralsStaffRoleInDb } from '@/server/ops-referrals'
 import { setReferralShareRateInDb } from '../../../../../packages/db-repositories/src/referral.ts'
 import { requireReferralsOpsSession } from './ops-route-session'
 import { canWriteReferralShareRate, parseShareRateForm, type ReferralsStatus } from './referrals-model'
@@ -14,26 +15,35 @@ import { canWriteReferralShareRate, parseShareRateForm, type ReferralsStatus } f
 export async function setReferralShareRateAction(formData: FormData): Promise<void> {
   const session = await requireReferralsOpsSession('/referrals')
   let status: ReferralsStatus = 'saved'
-  if (!canWriteReferralShareRate(session.role) && !canWriteReferralShareRate(session.staffRole)) {
+  if (session.qaTenantIds !== undefined) {
     status = 'forbidden'
   } else {
     const parsed = parseShareRateForm(formData)
-    if (!parsed.ok) {
-      status = 'invalid'
-    } else {
-      try {
-        await setReferralShareRateInDb(await getOpsDb(), {
+    try {
+      const db = await getOpsDb()
+      const staffCheck = await verifyReferralsStaffRoleInDb(db, {
+        staffId: session.staffId,
+        email: session.email,
+        qaTenantIds: session.qaTenantIds,
+        reason: '运营台校验推荐返利比例写权限',
+      })
+      if (!staffCheck.allowed || !canWriteReferralShareRate(staffCheck.staffRole)) {
+        status = 'forbidden'
+      } else if (!parsed.ok) {
+        status = 'invalid'
+      } else {
+        await setReferralShareRateInDb(db, {
           staffId: session.staffId,
           reason: parsed.reason,
           shareBps: parsed.shareBps,
           effectiveFrom: parsed.effectiveFrom,
         })
-      } catch (error) {
-        if (isAppError(error) && error.code === 'forbidden') status = 'forbidden'
-        else if (isAppError(error) && error.code === 'invalid_input') status = 'invalid'
-        else if (error instanceof Error && /retroactive|追溯|effective_from/i.test(error.message)) status = 'invalid'
-        else status = 'unavailable'
       }
+    } catch (error) {
+      if (isAppError(error) && error.code === 'forbidden') status = 'forbidden'
+      else if (isAppError(error) && error.code === 'invalid_input') status = 'invalid'
+      else if (error instanceof Error && /retroactive|追溯|effective_from/i.test(error.message)) status = 'invalid'
+      else status = 'unavailable'
     }
   }
   revalidatePath('/referrals')

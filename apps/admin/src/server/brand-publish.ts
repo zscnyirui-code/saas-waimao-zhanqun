@@ -26,6 +26,7 @@ import {
   type StorefrontPublishTarget,
 } from '@/server/merchant-site-compile'
 import { type AdminSession, requireSession } from '@/server/session'
+import { fireAndForgetTenantWebhookEvent } from '@/server/tenant-webhooks'
 
 function requireBundle() {
   const bundle = getDefaultStorefrontPublishBundle()
@@ -36,7 +37,7 @@ function requireBundle() {
 type Lang = keyof (typeof TONE_PRESETS)[BrandTone]
 
 /** The pages of the main site's live release: what visitors see now, never unpublished drafts. */
-async function loadLivePages(db: Db, session: AdminSession) {
+export async function loadLivePages(db: Db, session: AdminSession) {
   const row = await asMember(db, session, async (tx) => {
     const res = await tx.query<{ site_id: string; home_id: string | null; spec: { locale?: unknown; pages?: unknown } }>(
       `SELECT s.id AS site_id,
@@ -51,13 +52,18 @@ async function loadLivePages(db: Db, session: AdminSession) {
     return res.rows[0]
   })
   if (!row || !Array.isArray(row.spec.pages)) throw new BrandFailure('main_site_unpublished')
+  return { siteId: row.site_id, ...pagesOfSpec(row.spec, row.home_id) }
+}
+
+/** The page documents a stored release specification was published with. */
+export function pagesOfSpec(spec: { locale?: unknown; pages?: unknown }, homeId: string | null) {
   const docs = new Map<string, Partial<Record<SiteLocale, PageData>>>()
-  for (const entry of row.spec.pages as { id?: string | null; route?: string; locale?: unknown; document?: PageData }[]) {
-    const pageId = entry.id ?? (entry.route === '/' ? row.home_id : null)
+  for (const entry of (Array.isArray(spec.pages) ? spec.pages : []) as { id?: string | null; route?: string; locale?: unknown; document?: PageData }[]) {
+    const pageId = entry.id ?? (entry.route === '/' ? homeId : null)
     if (!pageId || !isSiteLocale(entry.locale) || !entry.document) continue
     docs.set(pageId, { ...docs.get(pageId), [entry.locale]: entry.document })
   }
-  return { siteId: row.site_id, locale: isSiteLocale(row.spec.locale) ? row.spec.locale : ('en' as const), docs }
+  return { locale: isSiteLocale(spec.locale) ? spec.locale : ('en' as const), docs }
 }
 
 const onColour = (hex: string): string => {
@@ -195,6 +201,7 @@ export async function publishBrandSite(db: Db, session: AdminSession, brandId: s
       brandId,
     ]),
   )
+  fireAndForgetTenantWebhookEvent({ db, session, eventType: 'site.published', payload: { brandId, hostname: host } })
   return host
 }
 

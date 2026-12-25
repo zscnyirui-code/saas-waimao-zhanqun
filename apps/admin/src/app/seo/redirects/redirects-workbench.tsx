@@ -246,7 +246,7 @@ export function RedirectsWorkbench(props: RedirectsWorkbenchProps) {
       }
 
       if (!res.ok) {
-        setEditorError(copy.editor.saveFailedServer)
+        setEditorError(res.status === 400 && check.statusCode === 302 ? copy.editor.only301 : copy.editor.saveFailedServer)
         return
       }
 

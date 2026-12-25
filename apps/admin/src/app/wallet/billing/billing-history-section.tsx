@@ -20,6 +20,8 @@ export interface BillingHistorySectionProps {
   readonly locale: EnabledAdminLocale
   readonly copy: WalletBillingMessages
   readonly balanceCents: number | null
+  readonly currency?: string
+  readonly balanceNote?: string
   readonly ledgerConnected: boolean
   readonly availablePeriods: readonly string[]
   readonly selectedPeriod: string
@@ -52,6 +54,8 @@ export function BillingHistorySection({
   locale,
   copy,
   balanceCents,
+  currency,
+  balanceNote,
   ledgerConnected,
   availablePeriods,
   selectedPeriod,
@@ -111,17 +115,17 @@ export function BillingHistorySection({
         <li className="flex min-w-0 flex-col justify-between gap-1.5 rounded-[var(--radius-card)] border border-line bg-surface px-5 py-4 shadow-[var(--shadow-card)]">
           <span className="type-body text-ink-muted">{copy.summary.balanceLabel}</span>
           <p data-billing-metric="balance" className="type-metric text-ink">
-            {typeof balanceCents === 'number' ? formatBillingCents(balanceCents, locale) : copy.summary.unconnectedValue}
+            {typeof balanceCents === 'number' ? formatBillingCents(balanceCents, locale, currency) : copy.summary.unconnectedValue}
           </p>
           <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">
-            {typeof balanceCents === 'number' ? copy.summary.balanceConnectedHint : copy.summary.unconnectedHint}
+            {balanceNote ?? (typeof balanceCents === 'number' ? copy.summary.balanceConnectedHint : copy.summary.unconnectedHint)}
           </p>
         </li>
 
         <li className="flex min-w-0 flex-col justify-between gap-1.5 rounded-[var(--radius-card)] border border-line bg-surface px-5 py-4 shadow-[var(--shadow-card)]">
           <span className="type-body text-ink-muted">{copy.summary.modelUsageLabel}</span>
           <p data-billing-metric="model-usage" className="type-metric text-ink">
-            {ledgerConnected ? formatBillingCents(summary.modelUsageCents, locale) : copy.summary.unconnectedValue}
+            {ledgerConnected ? formatBillingCents(summary.modelUsageCents, locale, currency) : copy.summary.unconnectedValue}
           </p>
           <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{ledgerConnected ? copy.summary.modelUsageHint : copy.summary.unconnectedHint}</p>
         </li>
@@ -129,7 +133,7 @@ export function BillingHistorySection({
         <li className="flex min-w-0 flex-col justify-between gap-1.5 rounded-[var(--radius-card)] border border-line bg-surface px-5 py-4 shadow-[var(--shadow-card)]">
           <span className="type-body text-ink-muted">{copy.summary.passThroughLabel}</span>
           <p data-billing-metric="pass-through" className="type-metric text-ink">
-            {ledgerConnected ? formatBillingCents(summary.passThroughCents, locale) : copy.summary.unconnectedValue}
+            {ledgerConnected ? formatBillingCents(summary.passThroughCents, locale, currency) : copy.summary.unconnectedValue}
           </p>
           <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">
             {ledgerConnected ? copy.summary.passThroughHint : copy.summary.unconnectedHint}
@@ -139,7 +143,7 @@ export function BillingHistorySection({
         <li className="flex min-w-0 flex-col justify-between gap-1.5 rounded-[var(--radius-card)] border border-line bg-surface px-5 py-4 shadow-[var(--shadow-card)]">
           <span className="type-body text-ink-muted">{copy.summary.netSettlementLabel}</span>
           <p data-billing-metric="net-settlement" className="type-metric text-ink">
-            {ledgerConnected ? formatBillingCents(summary.netSettlementCents, locale) : copy.summary.unconnectedValue}
+            {ledgerConnected ? formatBillingCents(summary.netSettlementCents, locale, currency) : copy.summary.unconnectedValue}
           </p>
           <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">
             {ledgerConnected ? copy.summary.netSettlementHint : copy.summary.unconnectedHint}
@@ -290,7 +294,7 @@ export function BillingHistorySection({
 
                       <td className="max-w-xs px-3 py-3 type-body text-ink [overflow-wrap:anywhere]">{doc.title}</td>
 
-                      <td className="whitespace-nowrap px-3 py-3 type-body-strong text-ink">{formatBillingCents(doc.amountCents, locale)}</td>
+                      <td className="whitespace-nowrap px-3 py-3 type-body-strong text-ink">{formatBillingCents(doc.amountCents, locale, currency)}</td>
 
                       <td className="space-y-1.5 px-3 py-3">
                         <span className={`inline-flex rounded-[var(--radius-pill)] px-2.5 py-0.5 type-caption font-medium ${getStatusPillClasses(doc.status)}`}>

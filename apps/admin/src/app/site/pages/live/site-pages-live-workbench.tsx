@@ -504,6 +504,41 @@ export function SitePagesLiveWorkbench({ locale, initialSnapshot, autoFetch, vie
         </div>
       </section>
 
+      {snapshot.livePages ? (
+        <section
+          data-live-addresses="true"
+          aria-labelledby={`${baseId}-live-heading`}
+          className="min-w-0 space-y-3 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]"
+        >
+          <h2 id={`${baseId}-live-heading`} className="type-h2 text-ink">
+            {copy.liveAddresses.title}
+          </h2>
+          {snapshot.livePages.length === 0 ? (
+            <p className="type-body text-ink-muted">
+              {copy.liveAddresses.none}{' '}
+              <Link href="/site/releases" className="font-medium text-brand underline">
+                {copy.liveAddresses.publish}
+              </Link>
+            </p>
+          ) : (
+            <ul className="grid min-w-0 gap-x-4 sm:grid-cols-2">
+              {snapshot.livePages.map((page) => (
+                <li key={page.path} className="min-w-0">
+                  <a
+                    href={page.url}
+                    target="_blank"
+                    rel="noopener"
+                    className="ui-interactive inline-flex min-h-11 max-w-full items-center font-mono text-xs text-brand underline [overflow-wrap:anywhere]"
+                  >
+                    {page.url}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ) : null}
+
       {/* 3. 真实站点页面清单（零写死 6 静态槽位） */}
       <section
         data-pages-inventory="true"

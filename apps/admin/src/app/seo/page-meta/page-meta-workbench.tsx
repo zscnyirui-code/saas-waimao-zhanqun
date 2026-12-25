@@ -41,6 +41,8 @@ export interface PageMetaWorkbenchProps {
   readonly initialPages?: readonly PageSeoRecord[]
   readonly initialSiteSeo?: SiteSeoSettingsDraft
   readonly confirmedFacts?: readonly string[]
+  /** Stored pages: the site's own languages, and the canonical address is always the page route */
+  readonly siteLocales?: readonly SeoEditLocale[]
 }
 
 function sanitizeInitialPages(records: readonly PageSeoRecord[]): readonly PageSeoRecord[] {
@@ -65,6 +67,7 @@ export function PageMetaWorkbench({
   initialPages,
   initialSiteSeo,
   confirmedFacts = DEFAULT_CONFIRMED_FACTS,
+  siteLocales,
 }: PageMetaWorkbenchProps) {
   const copy = locale === 'en' ? enMessages : zhMessages
 
@@ -75,7 +78,7 @@ export function PageMetaWorkbench({
   const [pages, setPages] = useState<readonly PageSeoRecord[]>(baselinePages)
   const [siteSeo, setSiteSeo] = useState<SiteSeoSettingsDraft>(baselineSiteSeo)
   const [selectedPageId, setSelectedPageId] = useState<string>(baselinePages[0]?.id ?? '')
-  const [editLocale, setEditLocale] = useState<SeoEditLocale>('en')
+  const [editLocale, setEditLocale] = useState<SeoEditLocale>(siteLocales?.[0] ?? 'en')
 
   const [onlyMissing, setOnlyMissing] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
@@ -216,7 +219,7 @@ export function PageMetaWorkbench({
 
   function handleLocateMissingMeta() {
     if (!selectedPage) return
-    const target = findNextMissingMetaTarget(pages, selectedPage.id, editLocale)
+    const target = findNextMissingMetaTarget(pages, selectedPage.id, editLocale, siteLocales)
     if (!target) return
     if (searchQuery.trim().length > 0) {
       setSearchQuery('')
@@ -346,7 +349,7 @@ export function PageMetaWorkbench({
             <span className="text-sm font-medium text-ink">{copy.localeSwitcher.label}</span>
             {/* biome-ignore lint/a11y/useSemanticElements: 编辑语种为即时视图切换按钮组而非表单字段集 */}
             <div role="group" aria-label={copy.localeSwitcher.label} className="flex flex-wrap items-center gap-1.5">
-              {SEO_LOCALES.map((locKey) => (
+              {(siteLocales ?? SEO_LOCALES).map((locKey) => (
                 <button
                   key={locKey}
                   type="button"
@@ -697,6 +700,7 @@ export function PageMetaWorkbench({
                   ref={canonicalInputRef}
                   id="seo-meta-canonical"
                   name="canonicalPath"
+                  readOnly={siteLocales !== undefined}
                   data-seo-field="canonicalPath"
                   type="text"
                   required
