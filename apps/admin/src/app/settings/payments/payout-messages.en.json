@@ -14,7 +14,7 @@
   "activate": "Turn on",
   "cancel": "Cancel this account",
   "addHeading": "Add or change a bank account",
-  "addHint": "A new account needs your two-factor code and can be turned on after 24 hours. Quotes sent before that do not carry it.",
+  "addHint": "A new account needs your two-factor code and can be turned on after 24 hours. Quotes sent before that do not carry it. After you replace an account, a quote sent earlier needs a new quote before it can be paid by bank transfer.",
   "holderName": "Account holder name",
   "bankName": "Bank name",
   "bankCountry": "Bank country (2-letter code, e.g. MY)",

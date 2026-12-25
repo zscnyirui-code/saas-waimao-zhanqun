@@ -32,6 +32,7 @@ import { requestCode, verifyCode } from '@/app/login/actions'
 import { normalizeTotpEnrollment } from '@/app/settings/two-factor/two-factor-model'
 import { configureAdminAuthBackend } from '@/server/auth'
 import { approveAndSendMerchantQuote, createMerchantPaymentRequest, createMerchantQuoteDraft } from '@/server/merchant-quotes-payments'
+import { duplicateMerchantQuote } from '@/server/quote-list'
 import { currentSession } from '@/server/session'
 
 const ORIGIN = 'https://admin.neutral-host.test'
@@ -332,5 +333,30 @@ describe('payout account for bank transfers', () => {
     const id = saved.body.accounts?.find((a) => a.status === 'PENDING')?.id as string
     const on = await change(owner, id, 'activate')
     expect([on.status, on.body.accounts?.filter((a) => a.status === 'ACTIVE').length]).toEqual([200, 2])
+  })
+
+  it('sends a copy or a draft that still names a replaced account into the current one', async () => {
+    browser.jar = owner.jar
+    const session = await currentSession()
+    if (!session) throw new Error('no session')
+    const db = createEntryDb(tdb.appDriver, 'admin')
+    const usd = async (status: string) => (await stored<{ id: string }>(`SELECT id FROM payout_account WHERE currency = 'USD' AND status = '${status}'`))[0]?.id
+    const current = await usd('ACTIVE')
+    const replaced = await usd('RETIRED')
+    const [old] = await stored<{ id: string }>(`SELECT id FROM quote WHERE payout_account_id = '${replaced}' LIMIT 1`)
+    const accountOf = async (id: string) =>
+      (await stored<{ payout_account_id: string | null }>(`SELECT payout_account_id FROM quote WHERE id = '${id}'`))[0]?.payout_account_id
+    const send = (id: string) => approveAndSendMerchantQuote(db, session, id, { validUntil: new Date(Date.now() + 86_400_000).toISOString() })
+
+    const copy = await duplicateMerchantQuote(db, session, old?.id as string)
+    expect(await accountOf(copy.id)).toBeNull()
+    await send(copy.id)
+    expect(await accountOf(copy.id)).toBe(current)
+
+    // A draft saved while the old account was still in use
+    const draft = await createMerchantQuoteDraft(db, session, { currency: 'USD', lines: [{ description: 'Lamp', quantity: '1', unitPriceMinor: '100' }] })
+    await stored(`UPDATE quote SET payout_account_id = '${replaced}' WHERE id = '${draft.id}'`)
+    await send(draft.id)
+    expect(await accountOf(draft.id)).toBe(current)
   })
 })
