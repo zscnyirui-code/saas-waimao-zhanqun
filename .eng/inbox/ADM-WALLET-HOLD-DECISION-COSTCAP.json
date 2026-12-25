@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-WALLET-HOLD-DECISION-COSTCAP",
+      "title": "Fix wallet overage hold decision 400 and wire /wallet/cost-cap to real PostgreSQL holds",
+      "kind": "fix",
+      "priority": "P0",
+      "module": "A5",
+      "deps": [],
+      "accept": "Overage hold Authorize/Reject succeeds 200 and persists on reload; /wallet/cost-cap loads and persists hold decisions in PostgreSQL"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-WALLET-HOLD-DECISION-COSTCAP",
+      "text": "现代 Web 指南：forms（校验与防重复提交规范）；修复 POST /api/wallet/holds/[holdId]/decision 兼容 AUTHORIZE_OVERAGE/REJECT_RELEASE_HOLD 与 cost-cap 状态决策并按币种精度换算，修复 GET /api/wallet/refund-dispute 返回 ceiling_micros 与持久化授权态，并将 /wallet/cost-cap 直连 PostgreSQL hold 与 audit_log。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-25",
+      "task": "ADM-WALLET-HOLD-DECISION-COSTCAP",
+      "title": "Fix wallet overage hold decision 400 and persist cost-cap hold decisions",
+      "summary": "POST /api/wallet/holds/[holdId]/decision now accepts AUTHORIZE_OVERAGE/REJECT_RELEASE_HOLD and cost-cap decisions with 0-decimal and 2-decimal currency scaling and audit_log receipts; GET /api/wallet/refund-dispute exposes ceiling_micros and persisted overage status; /wallet/cost-cap loads and persists real PostgreSQL holds across reloads."
+    }
+  ]
+}
