@@ -1,5 +1,6 @@
 import { hasConfiguredDatabaseUrl, jsonFailure, jsonOk, mapRouteError, NO_STORE_HEADERS, requireApiSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
+import { refusedStepUp } from '@/server/step-up-if-enrolled'
 import { offboardMemberInDb, readOptionalJsonObject, verifySameOriginMutationRequest } from '@/server/team-members-pg'
 
 export const dynamic = 'force-dynamic'
@@ -17,6 +18,8 @@ export async function POST(request: Request, context: { readonly params: Promise
 
     const { memberId } = await context.params
     const db = await getDb()
+    const refusal = await refusedStepUp(db, session, { stepUpCode: body.verificationCode })
+    if (refusal) return refusal
     const outcome = await offboardMemberInDb(db, session, memberId, body)
     if (!outcome.ok) {
       return Response.json(
