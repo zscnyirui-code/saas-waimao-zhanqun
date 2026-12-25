@@ -66,7 +66,34 @@ export async function refuseModelCall(
   const credits = (wallet.availableMicros ?? 0n) - (sandbox > 0n ? sandbox : 0n)
   if (credits <= 0n) return 'insufficient_balance'
   const worst = await quote(tx, session.tenantId, endpointKey, worstCase)
-  return worst && credits < BigInt(worst.amount) ? 'insufficient_balance' : null
+  if (worst && credits < BigInt(worst.amount)) return 'insufficient_balance'
+  const short = await capShortfall(tx, session.tenantId, BigInt(worst?.amount ?? 0))
+  return short > 0n && !(await coveringGrant(tx, session.tenantId, short)) ? 'insufficient_balance' : null
+}
+
+/** How far `amount` would take this month past a frozen total budget; same month and filter as the metered charge (1185) */
+async function capShortfall(tx: Tx, tenantId: string, amount: bigint): Promise<bigint> {
+  const res = await tx.query<{ short: string }>(
+    `SELECT (coalesce((SELECT sum(u.amount_micros) FROM usage_charge u
+                        LEFT JOIN hold h ON h.tenant_id = u.tenant_id AND h.id = u.hold_id
+                       WHERE u.tenant_id = b.tenant_id AND u.occurred_at >= date_trunc('month', now())
+                         AND u.task_key <> 'sandbox.test_charge' AND (u.hold_id IS NULL OR h.status = 'SETTLED')), 0)
+             + $2::bigint - b.limit_micros)::text AS short
+       FROM budget b
+      WHERE b.tenant_id = $1::uuid AND b.scope = 'TOTAL' AND b.period = 'MONTHLY' AND b.freeze_100_enabled AND b.limit_micros > 0`,
+    [tenantId, amount.toString()],
+  )
+  return BigInt(res.rows[0]?.short ?? 0)
+}
+
+/** The merchant's one-off permission to go past the cap, oldest first */
+async function coveringGrant(tx: Tx, tenantId: string, short: bigint): Promise<string | undefined> {
+  const res = await tx.query<{ id: string }>(
+    `SELECT id::text AS id FROM wallet_overrun_grant
+      WHERE tenant_id = $1::uuid AND status = 'ACTIVE' AND overrun_limit_micros >= $2::bigint ORDER BY created_at LIMIT 1`,
+    [tenantId, short.toString()],
+  )
+  return res.rows[0]?.id
 }
 
 /** One usage_charge per call; its trigger writes the wallet ledger entry */
@@ -78,13 +105,15 @@ export async function chargeModelCall(
   await tx.query('SELECT 1 FROM balance_gate WHERE tenant_id = $1::uuid FOR UPDATE', [session.tenantId])
   const q = await quote(tx, session.tenantId, call.endpointKey, call)
   if (!q) return
-  await tx.query(
+  const short = await capShortfall(tx, session.tenantId, BigInt(q.amount))
+  const grantId = short > 0n ? await coveringGrant(tx, session.tenantId, short) : undefined
+  const charged = await tx.query<{ id: string }>(
     `INSERT INTO usage_charge (tenant_id, currency, idempotency_key, charge_kind, task_key, user_id, model_call_id, price_list_id,
                                price_item_id, input_tokens, output_tokens, cached_tokens, cost_micros, markup_bps, price_micros,
                                fx_rate_id, fx_rate, amount_micros)
      VALUES ($1::uuid, $2, $3, 'MODEL', 'site.patch', $4::uuid, $5::uuid, $6::uuid, $7::uuid, $8, $9, $10, $11::bigint, $12,
              $13::bigint, $14::uuid, $15::numeric, $16::bigint)
-     ON CONFLICT (tenant_id, idempotency_key) DO NOTHING`,
+     ON CONFLICT (tenant_id, idempotency_key) DO NOTHING RETURNING id::text AS id`,
     [
       session.tenantId,
       q.currency,
@@ -104,4 +133,12 @@ export async function chargeModelCall(
       q.amount,
     ],
   )
+  // One permission covers one call
+  if (grantId && charged.rows[0]) {
+    await tx.query(
+      `UPDATE wallet_overrun_grant SET status = 'CONSUMED', consumed_at = now(), consumed_usage_charge_id = $3::uuid
+        WHERE tenant_id = $1::uuid AND id = $2::uuid`,
+      [session.tenantId, grantId, charged.rows[0].id],
+    )
+  }
 }
