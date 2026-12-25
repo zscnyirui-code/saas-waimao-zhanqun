@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "B1-EVERY-SOURCE-FILE-SHOWS-ITS-STATE",
+      "title": "Show every uploaded file with its real state and refuse disguised files",
+      "kind": "fix",
+      "priority": "P1",
+      "module": "B1-12",
+      "deps": [],
+      "accept": "Every uploaded source file is listed with its state and reason, disguised or macro files are refused, and a cut table is shown as partly failed."
+    },
+    {
+      "op": "task_note",
+      "id": "B1-EVERY-SOURCE-FILE-SHOWS-ITS-STATE",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-25",
+      "task": "B1-EVERY-SOURCE-FILE-SHOWS-ITS-STATE",
+      "title": "Show every uploaded file with its real state and refuse disguised files",
+      "summary": "Every uploaded source file is listed with its state and reason, disguised or macro files are refused, and a cut table is shown as partly failed."
+    }
+  ]
+}

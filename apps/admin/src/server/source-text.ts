@@ -7,7 +7,7 @@ const MAX_INFLATED_BYTES = 30 * 1024 * 1024
 
 export class UnreadableSource extends AppError {
   constructor(
-    readonly readCode: 'UNREADABLE' | 'NO_TEXT' | 'MACRO',
+    readonly readCode: 'UNREADABLE' | 'NO_TEXT' | 'MACRO' | 'WRONG_FORMAT' | 'NOT_UTF8',
     message: string,
   ) {
     super('invalid_input', message)
@@ -18,8 +18,10 @@ const broken = (what: string) => new UnreadableSource('UNREADABLE', `the ${what}
 
 function zipEntries(bytes: Buffer): Map<string, () => string> {
   let end = bytes.length - 22
-  while (end >= 0 && bytes.readUInt32LE(end) !== 0x06054b50) end -= 1
-  if (end < 0) throw broken('spreadsheet')
+  // the end record is followed by at most a 65535 byte comment
+  const stop = Math.max(0, bytes.length - 22 - 0xffff)
+  while (end >= stop && bytes.readUInt32LE(end) !== 0x06054b50) end -= 1
+  if (end < stop) throw broken('spreadsheet')
   const entries = new Map<string, () => string>()
   let pos = bytes.readUInt32LE(end + 16)
   let budget = MAX_INFLATED_BYTES
@@ -40,6 +42,15 @@ function zipEntries(bytes: Buffer): Map<string, () => string> {
     pos += 46 + nameLength + bytes.readUInt16LE(pos + 30) + bytes.readUInt16LE(pos + 32)
   }
   return entries
+}
+
+/** The file names a zip declares in its directory; nothing is unpacked. */
+export function zipNames(bytes: Buffer): string[] {
+  try {
+    return [...zipEntries(bytes).keys()]
+  } catch {
+    throw broken('file')
+  }
 }
 
 const ENTITIES: Readonly<Record<string, string>> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }
@@ -86,7 +97,7 @@ function sheetRows(sheet: string, xml: string, shared: readonly string[]): Sheet
 
 export function readXlsx(bytes: Buffer): SheetRows[] {
   const zip = zipEntries(bytes)
-  if ([...zip.keys()].some((name) => name.endsWith('vbaProject.bin'))) throw new UnreadableSource('MACRO', 'the spreadsheet contains macros')
+  if ([...zip.keys()].some((name) => name.toLowerCase().endsWith('vbaproject.bin'))) throw new UnreadableSource('MACRO', 'the spreadsheet contains macros')
   const workbook = zip.get('xl/workbook.xml')?.()
   if (!workbook) throw broken('spreadsheet')
   const shared = [...(zip.get('xl/sharedStrings.xml')?.() ?? '').matchAll(/<si>([\s\S]*?)<\/si>/g)].map((m) => xmlText(m[1] ?? ''))
