@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "44429fd3d1923837b47e87837f3d997ceafc9392add7d31a48a0125edd0f3d32",
+  "head": "d025e577b9b8ebd6383462aacd5e24710c3a1b444446d223ee62c9a6de4342f8",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12773,
+  "seq": 12775,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -83090,6 +83090,28 @@
       "status": "ready",
       "title": "The public storefront home is a labelled sample with a sign-up link",
       "updated_at": "2026-12-24T19:39:11.563Z"
+    },
+    "STOREFRONT-TURNSTILE-INQUIRY-PERSIST-PG": {
+      "accept": "Published /inquiry pages render and lazy-load Cloudflare Turnstile when turnstileSiteKey is configured, refresh tokens on retry without rotating idempotencyKey, and startStorefrontServer resolves site_id and canonical hostname from PostgreSQL edge_route/site_release while rejecting frozen or cross-tenant routes",
+      "attempts": 0,
+      "created_at": "2026-12-25T00:14:10.959Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "STOREFRONT-TURNSTILE-INQUIRY-PERSIST-PG",
+      "kind": "fix",
+      "module": "D1",
+      "notes": [
+        {
+          "actor": "carbon",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-25T00:14:11.225Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Storefront three-step inquiry flow mounts Turnstile and edge server persists resolved site_id",
+      "updated_at": "2026-12-25T00:14:11.225Z"
     },
     "TENANT-SITE-HTTPS": {
       "accept": "apps/admin/tests/tenant-site-https.test.ts passes; live retest after deploy-init, deploy and publishing a tenant site",
