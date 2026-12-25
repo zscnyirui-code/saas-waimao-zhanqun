@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "119d94b79e0c08a02b69b8f0fe5f17fe1cc298d853c79b269682282f0879cfa9",
+  "head": "3b9d1a3d13d3e9d2b4235664f1d8cf92d50e9e8b9b20ba0b047c64dcabdfd3a9",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12861,
+  "seq": 12871,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -27172,6 +27172,28 @@
       "title": "商户后台 1440x900 与 390x844 真实 Chromium Playwright 全路由审计与静态资源/CSP 修复",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "ADM-AGENCY-NO-WALLET": {
+      "accept": "A member with the editor role, agencies included, gets a no-access message on every wallet page and a refusal from the wallet and AI budget interfaces, while the owner still sees balance and budgets",
+      "attempts": 0,
+      "created_at": "2026-12-25T04:55:35.536Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-AGENCY-NO-WALLET",
+      "kind": "feature",
+      "module": "I8",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T04:55:35.908Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "An agency or editor cannot see the client's wallet anywhere",
+      "updated_at": "2026-12-25T04:55:35.908Z"
+    },
     "ADM-AI-CONSENT": {
       "accept": "在独占路径 apps/admin/src/app/settings/ai/consent/**、apps/admin/tests/adm-ai-consent.test.ts、.eng/test-locks/adm-ai-consent-tests.json 与 .eng/inbox/ADM-AI-CONSENT.json 内交付 UI-DK-23b 同意书工作台（与 /settings/model/** 零路径重叠）：1) 滚动到底阅读门禁（未滚动至全文底部并显式勾选确认框前，签署按钮严格 disabled）；2) B-010 法务未定稿硬门禁（默认 legalTemplateFinalized === false 渲染 DRAFT / 草案（待法务定稿）水印徽标，即便滚到底并勾选确认框也严禁提交签署，并在 Vitest 中强制锁测）；3) 定稿态（legalTemplateFinalized === true）滚动到底并勾选后衔接 #1216 OX01 StepUpDialog 6 位 TOTP 二次验证，POST /api/merchant/consents/ai-processing 生成含租户时区时间戳与脱敏回执号的生效回执；4) 呈现 UP12（v1.2 -> v1.3）零留存范围、境内外路由边界与子处理方清单差异摘要，以及基于 Tokens v2 Progress 原语的工作区成员逐一确认进度；5) 提供原生 <dialog> ConfirmDialog 撤回同意二次确认流与停用 AI 能力影响矩阵（境内模型端点 / AI 草稿生成 / 智能回复建议暂停，人工建站发布与买家询盘收发不受影响）；6) 严守 requireSession()、loading.tsx/error.tsx 边界、Tokens v2 零硬编码色值、min-h-11（>=44px）、zh-CN/en 100% 键集对齐且英文零中文残留、DOM 零原始 UUID 泄漏。",
       "attempts": 0,
@@ -29338,6 +29360,28 @@
       "status_reason": "主线已合入交付（commit fc1c348f1）",
       "title": "客户页按需查看本人未关闭商机、跟进日和内部预计金额",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "ADM-CUSTOMER-DRAWER-AND-IMPORT-REAL": {
+      "accept": "In the customer drawer, export and erasure are recorded requests checked with the authenticator, and export downloads the saved record; importing a contact file stores company, two-letter country and phone, and marks every value that will not be saved before confirming",
+      "attempts": 0,
+      "created_at": "2026-12-25T04:55:41.019Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-CUSTOMER-DRAWER-AND-IMPORT-REAL",
+      "kind": "feature",
+      "module": "D4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T04:55:41.389Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Customer drawer export and erasure are recorded, and imports keep company, country and phone",
+      "updated_at": "2026-12-25T04:55:41.389Z"
     },
     "ADM-CUSTOMER-LIST-REAL": {
       "accept": "Saved contacts are listed on /customers and Add customer stores a contact",
@@ -63386,6 +63430,28 @@
       "title": "Buyers can open the merchant's stored payment link, and quotes move their inquiry to Quoted",
       "updated_at": "2026-12-25T01:34:56.863Z"
     },
+    "E3-PAYMENT-REMINDER-REALLY-SENT": {
+      "accept": "Remind sends the buyer an e-mail with amount, due date and payment link and is recorded only after the mail provider accepts it, refuses buyers on the do-not-send list, and says so when no mail service is connected; after an edit the page shows the new live request",
+      "attempts": 0,
+      "created_at": "2026-12-25T04:55:46.355Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "E3-PAYMENT-REMINDER-REALLY-SENT",
+      "kind": "feature",
+      "module": "E3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T04:55:46.724Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Payment reminders are really e-mailed and an edited request opens",
+      "updated_at": "2026-12-25T04:55:46.724Z"
+    },
     "E3-PAYMENT-STATUS-READ": {
       "attempts": 0,
       "checkpoint": "CP-000388",
@@ -70992,6 +71058,28 @@
       "status": "ready",
       "title": "Complete exports, full open API datasets and webhook retry",
       "updated_at": "2026-12-24T13:18:56.115Z"
+    },
+    "G6-PUBLISH-WEBHOOK-EVERY-PATH": {
+      "accept": "Campaign, article, trade-show and brand publishes and release rollbacks each record one signed site.published delivery for the publishing workspace only; a failed publish sends none",
+      "attempts": 0,
+      "created_at": "2026-12-25T04:55:51.640Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "G6-PUBLISH-WEBHOOK-EVERY-PATH",
+      "kind": "feature",
+      "module": "G6",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T04:55:51.999Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Every real publish sends the site.published webhook",
+      "updated_at": "2026-12-25T04:55:51.999Z"
     },
     "G6-WEBHOOK-TEST-WAITS-FOR-ALL": {
       "accept": "The webhook flow test passes whatever order the background deliveries finish in.",
@@ -85096,6 +85184,28 @@
       "status_reason": "主线已合入交付（commit 94e6c980c）",
       "title": "平台官网完整多页切片（/features /pricing /rates /cases /templates /help /status）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "WWW-HELP-CLAIMS-TRUE": {
+      "accept": "The public help pages no longer promise phone push or invoice scan-to-verify; they say how inquiries are announced and how to confirm a receiving account; Chinese template pages show Chinese names; the status page lists the same subprocessors as the data processing agreement",
+      "attempts": 0,
+      "created_at": "2026-12-25T04:55:56.993Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "WWW-HELP-CLAIMS-TRUE",
+      "kind": "feature",
+      "module": "I7",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T04:55:57.356Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Help and status pages describe only what the product does today",
+      "updated_at": "2026-12-25T04:55:57.356Z"
     },
     "WWW-HELP-GUIDE-LINKS-REAL": {
       "accept": "On /help each of the three cards opens its guide, in English and Chinese",

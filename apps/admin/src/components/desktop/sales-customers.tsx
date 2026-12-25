@@ -26,6 +26,7 @@ import {
   parseDueFollowUpsPayload,
   parseEditBaselinesPayload,
 } from '@/app/customers/customers-crm-model'
+import { DrawerPrivacy } from '@/app/customers/drawer-privacy'
 import { Icon } from '@/components/icons'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
@@ -86,6 +87,8 @@ export interface SalesCustomersDesktopProps {
   liveCrm?: boolean
   routeEntryGuard?: boolean
   throughOn?: string
+  /** Set on the real page: export and erasure become recorded, authenticator-verified requests */
+  privacyTenantId?: string
   onPrivacyExport?: (pkg: CustomerPrivacyExportPackage) => void | Promise<void>
   onPrivacyErase?: (req: { customerId: string; company: string; confirmPhrase: string }) => void | Promise<void>
 }
@@ -103,6 +106,7 @@ export function SalesCustomersDesktop({
   liveCrm = false,
   routeEntryGuard = false,
   throughOn,
+  privacyTenantId,
   onPrivacyExport,
   onPrivacyErase,
 }: SalesCustomersDesktopProps) {
@@ -162,6 +166,8 @@ export function SalesCustomersDesktop({
   const [eraseSubmitting, setEraseSubmitting] = useState(false)
   const [eraseError, setEraseError] = useState<string | null>(null)
   const [eraseReceipts, setEraseReceipts] = useState<Record<string, CustomerPrivacyEraseReceipt>>({})
+
+  const [privacyAction, setPrivacyAction] = useState<'export' | 'erase' | null>(null)
 
   useEffect(() => {
     setViewState(initialState)
@@ -314,6 +320,7 @@ export function SalesCustomersDesktop({
     setErasePhrase('')
     setEraseBlurTouched(false)
     setEraseSubmitAttempted(false)
+    setPrivacyAction(null)
     setDetailTarget(row)
     setDetailOpen(true)
   }
@@ -322,6 +329,7 @@ export function SalesCustomersDesktop({
     if (!nextOpen) {
       setExportDialogOpen(false)
       setEraseDialogOpen(false)
+      setPrivacyAction(null)
     }
     setDetailOpen(nextOpen)
   }
@@ -714,8 +722,9 @@ export function SalesCustomersDesktop({
           closeLabel={copy.common.close}
           onCloseAutoFocus={detailFocus.restoreFocus}
           onEscapeKeyDown={(event) => {
-            if (exportDialogOpen || eraseDialogOpen || nestedEscapeConsumedRef.current) {
+            if (exportDialogOpen || eraseDialogOpen || privacyAction || nestedEscapeConsumedRef.current) {
               event.preventDefault()
+              if (privacyAction) setPrivacyAction(null)
               if (exportDialogOpen) closeExportDialog()
               else if (eraseDialogOpen) closeEraseDialog()
             }
@@ -742,9 +751,11 @@ export function SalesCustomersDesktop({
                 </SheetDescription>
               </div>
               <div className="flex flex-wrap gap-2">
-                <Button type="button" variant="outline" size="sm" className="min-h-11" disabled={!detailTarget}>
-                  {t.detail.actions.shareCard}
-                </Button>
+                {!privacyTenantId && (
+                  <Button type="button" variant="outline" size="sm" className="min-h-11" disabled={!detailTarget}>
+                    {t.detail.actions.shareCard}
+                  </Button>
+                )}
                 <Button
                   ref={exportTriggerRef}
                   type="button"
@@ -753,13 +764,15 @@ export function SalesCustomersDesktop({
                   className="min-h-11"
                   data-action="open-privacy-export"
                   disabled={!detailTarget}
-                  onClick={openExportDialog}
+                  onClick={() => (privacyTenantId ? setPrivacyAction('export') : openExportDialog())}
                 >
                   {t.detail.actions.exportData}
                 </Button>
-                <Button type="button" variant="default" size="sm" className="min-h-11" disabled={!detailTarget}>
-                  {t.detail.actions.newQuote}
-                </Button>
+                {!privacyTenantId && (
+                  <Button type="button" variant="default" size="sm" className="min-h-11" disabled={!detailTarget}>
+                    {t.detail.actions.newQuote}
+                  </Button>
+                )}
               </div>
             </div>
           </SheetHeader>
@@ -900,13 +913,24 @@ export function SalesCustomersDesktop({
                   className="min-h-11"
                   data-action="open-privacy-erase"
                   disabled={!detailTarget}
-                  onClick={openEraseDialog}
+                  onClick={() => (privacyTenantId ? setPrivacyAction('erase') : openEraseDialog())}
                 >
                   {t.detail.privacyAction}
                 </Button>
               </section>
             </div>
           </div>
+
+          {privacyTenantId && (
+            <DrawerPrivacy
+              locale={locale}
+              tenantId={privacyTenantId}
+              action={privacyAction}
+              customer={detailTarget}
+              buildFile={() => detailTarget && buildPrivacyExportPackage(detailTarget, crmSnapshot, new Date().toISOString())}
+              onClose={() => setPrivacyAction(null)}
+            />
+          )}
 
           {/* 原生 <dialog> #1：客户隐私数据导出确认与结构化 JSON 预览（遵循 MWG dialog：无冗余 role / aria-modal） */}
           {exportDialogOpen && detailTarget && pendingExportPackage ? (
