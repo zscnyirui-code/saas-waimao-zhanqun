@@ -29,7 +29,15 @@
     "settings": "Settings",
     "help": "Help & support",
     "signOut": "Sign out",
-    "openFullMore": "Open full More page"
+    "openFullMore": "Open full More page",
+    "roles": {
+      "OWNER": "Owner",
+      "ADMIN": "Admin",
+      "EDITOR": "Editor",
+      "SALES": "Sales",
+      "FINANCE": "Finance",
+      "VIEWER": "Viewer"
+    }
   },
   "inquiries": {
     "title": "Inquiries",
