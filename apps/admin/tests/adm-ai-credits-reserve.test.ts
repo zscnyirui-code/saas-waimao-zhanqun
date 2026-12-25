@@ -13,6 +13,9 @@ import { GET as ledger } from '@/app/api/merchant/wallet/usage/route'
 import { aiProposeAction } from '@/app/editor/actions'
 import { demoHomePage } from '@/app/editor/demo-page'
 import { toPuckData } from '@/editor/puck-data'
+import { readBillingLedger } from '@/app/wallet/billing/billing-ledger-read'
+import { proposeEditorAiEdit } from '@/server/ai-proposer'
+import { loadWalletOverview } from '@/server/wallet-overview'
 
 const answer = () =>
   Response.json({
@@ -150,5 +153,50 @@ describe('the editor AI and the wallet', () => {
     )
     expect(await ask('other')).toEqual({ mode: 'sandbox', reason: 'price_unavailable', called: 0 })
     expect(await balance('other')).toBe(1_000_000)
+  })
+
+  const holds = () => sql<{ status: string; amount: string }>('SELECT status, amount_micros::text AS amount FROM hold ORDER BY created_at')
+
+  it('reserves credits while the provider works, then charges the metered amount once', async () => {
+    const before = await balance('boss')
+    let during: { status: string }[] = []
+    let availableDuring = 0
+    provider = async () => {
+      during = await holds()
+      availableDuring = await balance('boss')
+      return answer()
+    }
+    expect((await ask('boss')).mode).toBe('gateway')
+    expect(during.at(-1)?.status).toBe('ACTIVE')
+    expect(availableDuring).toBeLessThan(before - 2600)
+    expect((await holds()).at(-1)?.status).toBe('SETTLED')
+    expect(await balance('boss')).toBe(before - 2600)
+    expect((await statement('boss')).items[0]?.deductedMicros).toBe('2600')
+    // the billing page and the wallet page name the charge of a settled reservation too
+    const session = people.boss as never
+    expect(JSON.stringify(await readBillingLedger(session))).toContain('site.patch')
+    expect(JSON.stringify(await loadWalletOverview(session))).toContain('site.patch')
+  })
+
+  it('releases the reservation when the provider fails', async () => {
+    const before = await balance('boss')
+    provider = async () => new Response('no', { status: 500 })
+    expect((await ask('boss')).reason).toBe('gateway_error')
+    expect((await holds()).at(-1)?.status).toBe('RELEASED')
+    expect(await balance('boss')).toBe(before)
+  })
+
+  it('calls the provider and charges once for a repeated request key', async () => {
+    const db = await who.getDb()
+    const session = { ...(people.boss as { tenantId: string; userId: string }) }
+    const again = () =>
+      proposeEditorAiEdit({ db, session: session as never, page: demoHomePage('en'), instruction: 'Change the headline to LED', locale: 'en', bill: true, idempotencyKey: 'same-click-0001' })
+    const before = await balance('boss')
+    const calledBefore = calls
+    await again()
+    const second = await again()
+    expect(second).toMatchObject({ mode: 'sandbox', fallbackReason: 'duplicate_request' })
+    expect(calls - calledBefore).toBe(1)
+    expect(await balance('boss')).toBe(before - 2600)
   })
 })

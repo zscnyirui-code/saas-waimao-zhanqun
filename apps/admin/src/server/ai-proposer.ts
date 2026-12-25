@@ -8,11 +8,11 @@ import type { Db } from '@platform/db'
 import { type EnabledAdminLocale, MESSAGES } from '@platform/i18n'
 import type { PageData } from '@platform/sitespec'
 import { type AiLocale, type AiProposal, createGatewayAiProposer, createSandboxProposer, detectPromptInjection, validateInstruction } from '@/editor/ai-edit'
-import { chargeModelCall, refuseModelCall } from './ai-credits.ts'
+import { chargeModelCall, type ModelCallRefusal, releaseModelCall, reserveModelCall } from './ai-credits.ts'
 import type { PageSession } from './pages.ts'
 import { type CallableModel, type ResolvedModels, resolveModels } from './platform-model-routing.ts'
 
-export type AiFallbackReason = 'no_credentials' | 'gateway_error' | 'insufficient_balance' | 'price_unavailable' | 'model_not_allowed' | 'read_only'
+export type AiFallbackReason = 'no_credentials' | 'gateway_error' | 'model_not_allowed' | ModelCallRefusal
 
 export type ProposeEditorAiResult =
   | {
@@ -141,6 +141,7 @@ async function recordTenantAiCall(
     usedFallback: boolean
     idempotencyKey: string
     callId: string
+    holdId?: string
   },
   bill: boolean,
 ): Promise<string | null> {
@@ -202,6 +203,9 @@ export async function proposeEditorAiEdit(input: ProposeEditorAiInput): Promise<
   }
 
   let gateway = input.gateway
+  const idempotencyKey = input.idempotencyKey ?? `editor-ai:${input.session.tenantId}:${randomUUID()}`
+  const memberCtx = { tenantId: input.session.tenantId, userId: input.session.userId, actor: 'MEMBER' } as const
+  let holdId: string | undefined
   let unavailable: AiFallbackReason = 'no_credentials'
   if (gateway === undefined) {
     const resolved = await resolveModels(input.db, input.session, 'assistant', input.env)
@@ -214,13 +218,13 @@ export async function proposeEditorAiEdit(input: ProposeEditorAiInput): Promise<
         outputTokens: 1200,
         cachedTokens: 0,
       }
-      const refused = await input.db.asTenant({ tenantId: input.session.tenantId, userId: input.session.userId, actor: 'MEMBER', readOnly: true }, (tx) =>
-        refuseModelCall(tx, input.session, resolved.candidates[0]?.endpointKey ?? '', worstCase),
+      const reserved = await input.db.asTenant(memberCtx, (tx) =>
+        reserveModelCall(tx, input.session, { endpointKeys: resolved.candidates.map((c) => c.endpointKey), worstCase, idempotencyKey }),
       )
-      if (refused) {
+      if ('refused' in reserved) {
         gateway = null
-        unavailable = refused
-      }
+        unavailable = reserved.refused
+      } else holdId = reserved.holdId
     }
   }
   if (!gateway) {
@@ -228,7 +232,6 @@ export async function proposeEditorAiEdit(input: ProposeEditorAiInput): Promise<
     return { ok: true, mode: 'sandbox', fallbackReason: unavailable, proposal }
   }
 
-  const idempotencyKey = input.idempotencyKey ?? `editor-ai:${input.session.tenantId}:${randomUUID()}`
   const startedAt = Date.now()
   let meta: {
     endpointKey: string
@@ -276,6 +279,7 @@ export async function proposeEditorAiEdit(input: ProposeEditorAiInput): Promise<
           cachedTokens: m.usage.cachedTokens,
           latencyMs: Date.now() - startedAt,
           idempotencyKey,
+          ...(holdId ? { holdId } : {}),
         },
         input.bill === true,
       )
@@ -292,6 +296,8 @@ export async function proposeEditorAiEdit(input: ProposeEditorAiInput): Promise<
       modelCallId,
     }
   } catch (err) {
+    const reservedHold = holdId
+    if (input.db && reservedHold) await input.db.asTenant(memberCtx, (tx) => releaseModelCall(tx, input.session.tenantId, reservedHold))
     const appErr = err instanceof AppError ? err : null
     // 23514: the wallet would go below zero when charging
     const fallbackReason: AiFallbackReason =
