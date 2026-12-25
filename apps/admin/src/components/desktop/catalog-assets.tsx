@@ -448,14 +448,15 @@ export function AssetsDesktopWorkbench({
       if (liveGroupFilter !== 'all' && liveGroupFilter !== target.group) {
         setLiveGroupFilter('all')
       }
+      if (createdFolderRef.current && createdFolderRef.current !== target.folderName) setCreatedFolder(null)
       setHighlightedAssetId(target.id)
     },
     [liveGroupFilter],
   )
 
   const visibleLiveAssets = useMemo(
-    () => filterAndSortLiveAssets(assets, liveGroupFilter, liveSortField, liveSortDir),
-    [assets, liveGroupFilter, liveSortField, liveSortDir],
+    () => filterAndSortLiveAssets(assets, liveGroupFilter, liveSortField, liveSortDir).filter((asset) => !createdFolder || asset.folderName === createdFolder),
+    [assets, liveGroupFilter, liveSortField, liveSortDir, createdFolder],
   )
 
   const hasFailedUploads = uploadQueue.some((item) => item.status === 'failed')
@@ -683,7 +684,7 @@ export function AssetsDesktopWorkbench({
         <div className="rounded-[var(--radius-control)] border border-line bg-surface px-3.5 py-2.5 type-caption text-ink-muted">
           <span>{lt.foldersLabel}</span>
           {savedFolders.map((name) => (
-            // 按下的文件夹接收接下来上传的文件，再按一次回到不分组
+            // 按下的文件夹只列出它的文件并接收接下来上传的文件，再按一次回到全部
             <button
               key={name}
               type="button"
@@ -691,7 +692,7 @@ export function AssetsDesktopWorkbench({
               onClick={() => setCreatedFolder((current) => (current === name ? null : name))}
               className="ui-interactive mr-1.5 inline-flex min-h-11 items-center rounded-[var(--radius-pill)] border border-line px-3 text-ink aria-pressed:bg-ink aria-pressed:text-on-brand"
             >
-              {name}
+              {name} ({assets.filter((asset) => asset.folderName === name).length})
             </button>
           ))}
         </div>
