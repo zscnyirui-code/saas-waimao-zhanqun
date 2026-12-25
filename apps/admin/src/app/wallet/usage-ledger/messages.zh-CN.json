@@ -70,6 +70,7 @@
     "status": {
       "SETTLED": "已结算",
       "DISPUTED": "争议核查中",
+      "DECLINED": "争议已结案",
       "ADJUSTED": "已调账"
     }
   },

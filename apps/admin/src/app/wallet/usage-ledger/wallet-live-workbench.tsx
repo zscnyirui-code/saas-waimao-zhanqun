@@ -52,6 +52,7 @@ function usageStatusBadgeClass(status: UsageLedgerStatus): string {
       return 'border-ok/30 bg-ok-soft text-ok'
     case 'DISPUTED':
       return 'border-info/30 bg-info-soft text-info'
+    case 'DECLINED':
     case 'ADJUSTED':
       return 'border-line bg-surface-muted text-ink-muted'
   }

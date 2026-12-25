@@ -756,7 +756,11 @@ export function WalletRefundInvoiceWorkbench({ locale, scopeKey = 'default', aut
                           ? copy.dispute.statusDisputed
                           : item.status === 'pending'
                             ? copy.dispute.statusPending
-                            : copy.dispute.statusSettled
+                            : item.status === 'declined'
+                              ? copy.dispute.statusDeclined
+                              : item.status === 'refunded'
+                                ? copy.dispute.statusRefunded
+                                : copy.dispute.statusSettled
 
                       return (
                         <li key={item.shortRef} className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-3">
@@ -792,7 +796,13 @@ export function WalletRefundInvoiceWorkbench({ locale, scopeKey = 'default', aut
                             }}
                             className="min-h-11 w-full sm:w-auto"
                           >
-                            {!item.canDispute ? copy.dispute.notDisputableBtn : isSelected ? copy.dispute.selectedBtn : copy.dispute.selectBtn}
+                            {item.status === 'declined' || item.status === 'refunded'
+                              ? statusLabel
+                              : !item.canDispute
+                                ? copy.dispute.notDisputableBtn
+                                : isSelected
+                                  ? copy.dispute.selectedBtn
+                                  : copy.dispute.selectBtn}
                           </Button>
                         </li>
                       )

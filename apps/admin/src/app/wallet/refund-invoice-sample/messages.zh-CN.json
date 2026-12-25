@@ -59,6 +59,8 @@
     "statusSettled": "已结算",
     "statusDisputed": "争议核查中",
     "statusPending": "待结算",
+    "statusDeclined": "已结案，原扣费未冲正",
+    "statusRefunded": "已冲正退回",
     "selectBtn": "选择此笔发起争议",
     "selectedBtn": "已选定此笔记录",
     "notDisputableBtn": "已在核查或未结算",

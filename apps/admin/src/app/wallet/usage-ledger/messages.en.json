@@ -70,7 +70,8 @@
     "status": {
       "SETTLED": "Settled",
       "DISPUTED": "Under Dispute",
-      "ADJUSTED": "Adjusted"
+      "ADJUSTED": "Adjusted",
+      "DECLINED": "Dispute Closed"
     }
   },
   "detail": {

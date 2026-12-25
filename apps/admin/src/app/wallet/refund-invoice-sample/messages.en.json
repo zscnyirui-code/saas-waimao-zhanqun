@@ -59,6 +59,8 @@
     "statusSettled": "Settled",
     "statusDisputed": "Under Dispute Review",
     "statusPending": "Pending Settlement",
+    "statusDeclined": "Closed, Charge Not Reversed",
+    "statusRefunded": "Reversed & Credited",
     "selectBtn": "Select Charge for Dispute",
     "selectedBtn": "Selected for Dispute",
     "notDisputableBtn": "Already Under Review or Pending",

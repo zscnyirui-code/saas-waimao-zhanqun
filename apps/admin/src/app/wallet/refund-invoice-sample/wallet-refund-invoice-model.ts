@@ -20,7 +20,7 @@ export const MAX_DISPUTE_REASON_LENGTH = 500
 export const DISPUTE_CATEGORIES = ['DUPLICATE_DEDUCTION', 'FAILED_TASK_CHARGED', 'QUANTITY_MISMATCH', 'OTHER_BILLING_ISSUE'] as const
 export type DisputeCategory = (typeof DISPUTE_CATEGORIES)[number]
 
-export type UsageLineStatus = 'settled' | 'disputed' | 'pending'
+export type UsageLineStatus = 'settled' | 'disputed' | 'declined' | 'refunded' | 'pending'
 
 export const TRUSTED_SAMPLE_PDF_HOSTS = ['files.saaszhanqun.com', 'billing-cdn.saaszhanqun.com', 'vault.saaszhanqun.com'] as const
 
@@ -480,7 +480,8 @@ export function normalizeUsageLines(items: readonly ServerUsageLineInput[] | nul
   if (!Array.isArray(items)) return []
   return items.map((item, idx) => {
     const apiId = String(item.id ?? `usage-${idx}`).trim()
-    const status: UsageLineStatus = item.status === 'disputed' || item.status === 'pending' ? item.status : 'settled'
+    const status: UsageLineStatus =
+      item.status === 'disputed' || item.status === 'declined' || item.status === 'refunded' || item.status === 'pending' ? item.status : 'settled'
     return {
       apiId,
       shortRef: maskUuidToShortRef(apiId, 'USG'),
