@@ -1,4 +1,6 @@
+import { buildSearchWorkspaceSummary } from '@/app/search/command-palette/command-palette-model'
 import { toOrgShortCode } from '@/app/settings/switch-org/org-switch-model'
+import type { RecentScope } from '@/lib/recent-visits'
 import { hasConfiguredDatabaseUrl } from './api-http'
 import { getDb } from './db'
 import { loadMyWorkspaces } from './my-workspaces-pg'
@@ -27,5 +29,16 @@ export async function loadSwitcherWorkspaces(): Promise<readonly SwitcherWorkspa
   } catch {
     // the switcher is an extra in the header: a failed read hides it and leaves the page usable
     return []
+  }
+}
+
+/** #86: whose recent pages the command palette lists. Short references only, no identifiers. */
+export async function loadRecentScope(): Promise<RecentScope | undefined> {
+  try {
+    const session = await currentSession()
+    if (!session) return undefined
+    return buildSearchWorkspaceSummary({ rawTenantId: session.tenantId, rawUserId: session.userId, locale: 'en' })
+  } catch {
+    return undefined
   }
 }
