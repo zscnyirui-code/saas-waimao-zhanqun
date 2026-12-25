@@ -56,7 +56,7 @@ export function TrilingualCopyPanel({ copy, products, selectedProductRef, onSele
   const [titleErrorByLocale, setTitleErrorByLocale] = useState<Partial<Record<TrilingualLocale, boolean>>>({})
   const [savedReceiptLocale, setSavedReceiptLocale] = useState<TrilingualLocale | null>(null)
   const [saveDegradedByLocale, setSaveDegradedByLocale] = useState<Partial<Record<TrilingualLocale, boolean>>>({})
-  const [conflictByLocale, setConflictByLocale] = useState<Partial<Record<TrilingualLocale, boolean>>>({})
+  const [conflictByLocale, setConflictByLocale] = useState<Partial<Record<TrilingualLocale, boolean | 'published'>>>({})
   const [loadErrorByLocale, setLoadErrorByLocale] = useState<Partial<Record<TrilingualLocale, boolean>>>({})
   const [aiManualDegradedByLocale, setAiManualDegradedByLocale] = useState<Partial<Record<TrilingualLocale, boolean>>>({})
 
@@ -298,7 +298,9 @@ export function TrilingualCopyPanel({ copy, products, selectedProductRef, onSele
       }
 
       if (res.status === 409) {
-        setConflictByLocale((prev) => ({ ...prev, [targetLocale]: true }))
+        // invalid_state：商品不是草稿，重新读取也保存不了，需要说清原因
+        const body = (await res.json().catch(() => null)) as { error?: string } | null
+        setConflictByLocale((prev) => ({ ...prev, [targetLocale]: body?.error === 'invalid_state' ? 'published' : true }))
         return
       }
 
@@ -422,7 +424,7 @@ export function TrilingualCopyPanel({ copy, products, selectedProductRef, onSele
 
             {conflictByLocale[activeCopyLocale] && (
               <div role="alert" className="rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft p-3.5 text-sm text-danger">
-                {copy.copy.copyConflictNotice}
+                {conflictByLocale[activeCopyLocale] === 'published' ? copy.copy.copyDraftOnlyNotice : copy.copy.copyConflictNotice}
               </div>
             )}
 

@@ -74,6 +74,51 @@ export default async function InquiryStudioPage() {
           [ownOnly],
         )
 
+        // The saved reply must come back after a reload. A failed send used its draft up: no id, so a retry saves a new one.
+        const draftRes = await tx.query<{
+          inquiry_id: string
+          id: string
+          status: string
+          tone: string | null
+          language: string
+          subject: string | null
+          body: string
+          translation: string | null
+          translation_locale: string | null
+          pending_fields: { key: string; kind: 'PRICE' | 'LEAD_TIME' | 'CERTIFICATION' | 'OTHER'; label: string }[]
+          sent_at: Date | null
+          failure_reason: string | null
+          failed: boolean
+        }>(
+          `SELECT DISTINCT ON (d.inquiry_id) d.inquiry_id, d.id, d.status, d.tone, d.language, d.subject, d.body,
+                  d.translation, d.translation_locale, d.pending_fields, d.sent_at, o.failure_reason,
+                  coalesce(o.status IN ('FAILED', 'BOUNCED', 'SUPPRESSED'), false) AS failed
+             FROM reply_draft d
+             LEFT JOIN outbound_message o ON o.tenant_id = d.tenant_id AND o.reply_draft_id = d.id
+            WHERE d.tenant_id = app_tenant_id() AND d.inquiry_id = ANY($1::uuid[]) AND d.status <> 'DISCARDED'
+            ORDER BY d.inquiry_id, (d.status = 'DRAFT') DESC, d.updated_at DESC`,
+          // Read-only members cannot draft, and reply text can carry the buyer's contact details: none for them.
+          [piiRedacted ? [] : inqRes.rows.map((row) => row.id)],
+        )
+        const drafts = new Map(
+          draftRes.rows.map((d) => [
+            d.inquiry_id,
+            {
+              id: d.failed ? '' : d.id,
+              status: d.failed ? 'FAILED' : d.status,
+              tone: d.tone,
+              language: d.language,
+              subject: d.subject,
+              body: d.body,
+              translation: d.translation,
+              translationLocale: d.translation_locale,
+              pendingFields: d.pending_fields,
+              sentAtIso: d.sent_at?.toISOString() ?? null,
+              failureReason: d.failure_reason,
+            },
+          ]),
+        )
+
         return {
           actorRole,
           actorMemberId: session.userId,
@@ -92,6 +137,7 @@ export default async function InquiryStudioPage() {
             message: row.message,
             receivedAtIso: row.received_at.toISOString(),
             piiRedacted,
+            draft: drafts.get(row.id) ?? null,
           })),
         } satisfies InquiryStudioSnapshotInput
       })
