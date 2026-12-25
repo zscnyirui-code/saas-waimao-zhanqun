@@ -13,6 +13,8 @@ import { z } from 'zod'
 import { isValidUuid } from '@/server/api-http'
 import { type MerchantInquiryNoteSummary, readInquiryNotesInTx } from '@/server/merchant-inquiry-patch-events'
 import { dispatchQueuedReply, replySenderInTx } from '@/server/reply-dispatch'
+import { hasOpenMark } from '@/server/reply-handoff'
+import { answerSql, assertDraftSeenInTx, draftOutcome, draftVersion, maybeSent, replyRefused, type VersionedDraftRow } from '@/server/reply-version'
 import type { AdminSession } from '@/server/session'
 
 const IDEMPOTENCY_RE = /^[A-Za-z0-9_.:-]{16,128}$/
@@ -36,11 +38,14 @@ export const saveReplyDraftSchema = z.strictObject({
   translation: z.string().trim().min(1).max(40_000).nullable().optional(),
   translationLocale: z.enum(['zh-CN', 'en', 'vi']).nullable().optional(),
   pendingFields: z.array(pendingFieldSchema).max(30),
+  // the reply version the page showed; null when it showed none
+  version: z.string().max(80).nullable().optional(),
 })
 
 export const sendReplyDraftSchema = z.strictObject({
   draftId: z.string().refine(isValidUuid),
   idempotencyKey: z.string().regex(IDEMPOTENCY_RE),
+  version: z.string().max(80).nullable().optional(),
 })
 
 export interface MerchantInquiryListItem {
@@ -74,6 +79,8 @@ export interface MerchantReplyDraftView {
   readonly pendingFields: ReadonlyArray<z.infer<typeof pendingFieldSchema>>
   readonly sentVia: string | null
   readonly sentAtIso: string | null
+  readonly version?: string
+  readonly maybeSent?: boolean
 }
 
 export interface MerchantInquiryDetailView {
@@ -349,8 +356,15 @@ export async function readMerchantInquiryDetail(db: Db, session: AdminSession, i
       pending_fields: unknown
       sent_via: string | null
       sent_at: Date | null
+      outbound_status: string | null
+      outbound_failure: string | null
+      answer_id: string | null
     }>(
-      `SELECT id, status, tone, language, subject, body, translation, translation_locale, pending_fields, sent_via, sent_at
+      `SELECT id, status, tone, language, subject, body, translation, translation_locale, pending_fields, sent_via, sent_at,
+              (SELECT o.status FROM outbound_message o WHERE o.tenant_id = reply_draft.tenant_id AND o.reply_draft_id = reply_draft.id) AS outbound_status,
+              (SELECT o.failure_reason FROM outbound_message o
+                WHERE o.tenant_id = reply_draft.tenant_id AND o.reply_draft_id = reply_draft.id) AS outbound_failure,
+              ${answerSql('$1::uuid')} AS answer_id
          FROM reply_draft
         WHERE tenant_id = app_tenant_id() AND inquiry_id = $1::uuid
         ORDER BY (status = 'DRAFT') DESC, updated_at DESC, created_at DESC
@@ -412,6 +426,8 @@ export async function readMerchantInquiryDetail(db: Db, session: AdminSession, i
               pendingFields: parsedPending?.success ? parsedPending.data : [],
               sentVia: d.sent_via,
               sentAtIso: d.sent_at ? d.sent_at.toISOString() : null,
+              version: draftVersion(d),
+              maybeSent: d.status === 'SENT' && maybeSent(d.outbound_status ?? '', d.outbound_failure),
             }
           : null,
       outboundMessages: outRes.rows.map((o) => ({
@@ -506,6 +522,20 @@ export async function saveMerchantInquiryReplyDraft(
     if (ctx.ownOnly && inq.assignee_id !== session.userId) {
       throw new AppError('forbidden', 'inquiry is not assigned to current sales member')
     }
+    if (input.version !== undefined) {
+      await assertDraftSeenInTx(tx, inquiryId, input.version, {
+        id: '',
+        status: 'DRAFT',
+        tone: input.tone ?? 'DETAILED',
+        language: input.language,
+        subject: input.subject,
+        body: input.body,
+        translation: input.translation ?? null,
+        translation_locale: input.translationLocale ?? null,
+        pending_fields: input.pendingFields,
+      })
+    }
+    const answer = (await tx.query<{ id: string | null }>(`SELECT ${answerSql('$1::uuid')} AS id`, [inquiryId])).rows[0]?.id ?? null
 
     const existingDraft = await tx.query<{ id: string }>(
       `SELECT id FROM reply_draft WHERE tenant_id = app_tenant_id() AND inquiry_id = $1::uuid AND status = 'DRAFT' ORDER BY updated_at DESC LIMIT 1 FOR UPDATE`,
@@ -554,6 +584,18 @@ export async function saveMerchantInquiryReplyDraft(
         pendingFields: input.pendingFields,
         sentVia: null,
         sentAtIso: null,
+        version: draftVersion({
+          id: draftId,
+          status: 'DRAFT',
+          tone,
+          language: input.language,
+          subject: input.subject,
+          body: input.body,
+          translation: input.translation ?? null,
+          translation_locale: input.translationLocale ?? null,
+          pending_fields: input.pendingFields,
+          answer_id: answer,
+        }),
       },
     }
   })
@@ -570,12 +612,14 @@ export async function approveAndSendMerchantInquiryReply(
     readonly status: string
     readonly deliveryEnvironment: 'LIVE' | 'SANDBOX_QUEUE'
     readonly failureReason?: string | null
+    readonly maybeSent?: boolean
     readonly toEmail: string
   }
   readonly draft: {
     readonly id: string
     readonly status: string
     readonly sentVia: string
+    readonly version?: string
   }
 }> {
   const queued = await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
@@ -604,14 +648,9 @@ export async function approveAndSendMerchantInquiryReply(
       throw new AppError('precondition_failed', 'inquiry does not have a valid buyer email')
     }
 
-    const draftRes = await tx.query<{
-      id: string
-      status: string
-      subject: string | null
-      body: string
-      pending_fields: unknown
-    }>(
-      `SELECT id, status, subject, body, pending_fields
+    const draftRes = await tx.query<VersionedDraftRow & Record<string, unknown>>(
+      `SELECT id, status, tone, language, subject, body, translation, translation_locale, pending_fields,
+              ${answerSql('$2::uuid')} AS answer_id
          FROM reply_draft
         WHERE tenant_id = app_tenant_id() AND id = $1::uuid AND inquiry_id = $2::uuid
         FOR UPDATE`,
@@ -619,10 +658,28 @@ export async function approveAndSendMerchantInquiryReply(
     )
     const draft = draftRes.rows[0]
     if (!draft) throw new AppError('not_found', 'reply draft not found')
-    if (draft.status !== 'DRAFT') throw new AppError('conflict', 'reply draft has already been sent or discarded')
-    if (Array.isArray(draft.pending_fields) && draft.pending_fields.length > 0) {
-      throw new AppError('conflict', 'unresolved pending commercial fields must be completed before sending')
+    if (draft.status !== 'DRAFT') {
+      const mail = (
+        await tx.query<{ status: string; failure_reason: string | null }>(
+          'SELECT status, failure_reason FROM outbound_message WHERE tenant_id = app_tenant_id() AND reply_draft_id = $1::uuid',
+          [draft.id],
+        )
+      ).rows[0]
+      const outcome = draftOutcome({ ...draft, outbound_status: mail?.status, outbound_failure: mail?.failure_reason })
+      const message = 'reply draft has already been sent or discarded'
+      if (outcome === 'failed') throw new AppError('conflict', message)
+      throw replyRefused(outcome === 'maybe' ? 'maybe_sent' : outcome === 'answered' ? 'already_answered' : 'draft_changed', message)
     }
+    // checked on the locked row: what is mailed is exactly what these checks read
+    if (input.version !== undefined && input.version !== draftVersion(draft)) {
+      const answered = input.version !== null && input.version.slice(28) !== (draft.answer_id ?? '')
+      throw replyRefused(answered ? 'already_answered' : 'draft_changed', 'the reply was changed or answered since this page read it')
+    }
+    if (Array.isArray(draft.pending_fields) && draft.pending_fields.length > 0) {
+      throw replyRefused('pending_fields', 'unresolved pending commercial fields must be completed before sending')
+    }
+    // D3-02: the text itself is read too, since the pending list can be cleared without filling in the value
+    if (hasOpenMark(draft.subject, draft.body)) throw replyRefused('open_marks', 'the reply still has a value to fill in')
 
     const safeSlug = ctx.tenantSlug.replace(/[^a-z0-9-]/gi, '').toLowerCase() || 'merchant'
     const sender = await replySenderInTx(tx, `inquiries@${safeSlug}.platform-mail.example`)
@@ -709,10 +766,17 @@ export async function approveAndSendMerchantInquiryReply(
         id: draft.id,
         status: draftRead.rows[0]?.status ?? 'SENT',
         sentVia: draftRead.rows[0]?.sent_via ?? 'PLATFORM',
+        version: draftVersion(draft, true),
       },
     }
   })
 
   const delivery = await dispatchQueuedReply(db, session, queued.outboundMessage.id)
-  return { ...queued, outboundMessage: { ...queued.outboundMessage, ...delivery } }
+  const outboundMessage = { ...queued.outboundMessage, ...delivery }
+  // no version after a failure: the page keeps the one it had, so a mail that may have arrived is not answered twice
+  const { version, ...draft } = queued.draft
+  return {
+    draft: delivery.status === 'FAILED' ? draft : { ...draft, version },
+    outboundMessage: { ...outboundMessage, maybeSent: maybeSent(delivery.status, delivery.failureReason) },
+  }
 }

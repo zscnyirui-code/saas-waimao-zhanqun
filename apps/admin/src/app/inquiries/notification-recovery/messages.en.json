@@ -43,6 +43,7 @@
       "fallback_unsupported": "A team alert cannot be rerouted to another address. Resend it to the original recipient instead.",
       "channel_unsupported": "Only email alerts can be re-queued here. Nothing was queued.",
       "already_resent": "This delivery was already resent and that copy failed too. Refresh and resend the newer entry.",
+      "newer_reply": "A newer reply has already gone to this buyer, or may have, so this older one was not sent again.",
       "quarantined": "This inquiry is marked as spam, so nothing was sent.",
       "sending_paused": "Platform sending is paused for this workspace, so nothing was queued.",
       "gone": "This delivery is no longer available to you. Refresh the list."
