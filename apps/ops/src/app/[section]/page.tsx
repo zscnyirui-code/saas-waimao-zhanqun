@@ -6,6 +6,7 @@ import { AppealReviewWorkbench } from '@/components/appeals/appeal-review-workbe
 import { DsarRequestWorkbench } from '@/components/compliance/dsar-workbench'
 import { PlatformNoticesWorkbench } from '@/components/compliance/notices-workbench'
 import { TenantOffboardingWorkbench } from '@/components/compliance/offboarding-workbench'
+import { HelpArticlesPanel } from '@/components/knowledge/help-articles-panel'
 import { LanguageSwitcher } from '@/components/language-switcher'
 import en from '@/components/messages/en.json'
 import extEn from '@/components/messages/ops-extended.en.json'
@@ -81,6 +82,7 @@ export default async function OpsSectionPage({
         ) : (
           <>
             {coreItem.slug === 'model-gateway' && liveData?.connected ? <PlatformModelsPanel locale={locale} /> : null}
+            {coreItem.slug === 'knowledge' && liveData?.connected ? <HelpArticlesPanel locale={locale} /> : null}
             <OpsConsoleWorkbench section={coreItem.slug} locale={locale} liveData={liveData} />
           </>
         )}

@@ -578,7 +578,7 @@ export function ExportSpamProductWorkbench({
         body: JSON.stringify({ status: nextStatus }),
       })
       if (!res.ok) {
-        setLifecycleErrors({ submit: 'SUBMIT_FAILED' })
+        setLifecycleErrors({ submit: res.status === 403 ? 'FORBIDDEN' : 'SUBMIT_FAILED' })
         return
       }
 

@@ -49,7 +49,7 @@ export interface PaymentRequestDetailWorkbenchProps {
   readonly copyText?: (text: string) => Promise<void>
 }
 
-type WorkbenchLoadState = 'loading' | 'ready' | 'unconnected' | 'error' | 'forbidden'
+type WorkbenchLoadState = 'loading' | 'ready' | 'unconnected' | 'notFound' | 'error' | 'forbidden'
 type Ox01ErrorCode = 'EMPTY' | 'INVALID_FORMAT' | 'VERIFY_REJECTED'
 type FormErrorCode =
   | 'DOUBLE_CONFIRM_REQUIRED'
@@ -146,6 +146,8 @@ export function PaymentRequestDetailWorkbench({
   const [activeState, setActiveState] = useState<PaymentRequestActionState>('confirm')
   const [actionErrorText, setActionErrorText] = useState<string>('')
   const [actionReceipt, setActionReceipt] = useState<ActionReceiptState | null>(null)
+  // An edit supersedes the request: the revision lives under a new id, and this page's request is expired.
+  const revisedIdRef = useRef<string | null>(null)
   const [livePoliteAnnouncement, setLivePoliteAnnouncement] = useState<string>('')
 
   // 动作表单输入与门禁错误状态（跨 error -> retry 完整保留输入）
@@ -210,6 +212,11 @@ export function PaymentRequestDetailWorkbench({
         })
         if (statusRes.status === 403) {
           setWorkbenchState('forbidden')
+          return
+        }
+        // Both routes answer 404: there is no such request here (missing, or another workspace's).
+        if (detailRes.status === 404 && statusRes.status === 404) {
+          setWorkbenchState('notFound')
           return
         }
         if (statusRes.status === 404 || statusRes.status === 501) {
@@ -510,7 +517,7 @@ export function PaymentRequestDetailWorkbench({
       })
 
       if (!res.ok) {
-        setActionErrorText(copy.actions.items[action].errorDefault)
+        setActionErrorText(action === 'offline' && res.status === 409 ? copy.actions.items.offline.errorConflict : copy.actions.items[action].errorDefault)
         setActiveState('error')
         return
       }
@@ -528,6 +535,10 @@ export function PaymentRequestDetailWorkbench({
 
       const receiptShortRef = toShortEntityRef(body.receiptId ?? `${action}-${pr.rawId}-${nowIso}`, 'RCP')
       const serverPr = body.paymentRequest
+      if (action === 'edit') {
+        const nextId = (serverPr as { readonly id?: string } | undefined)?.id
+        revisedIdRef.current = nextId && nextId !== pr.rawId ? nextId : null
+      }
 
       setSnapshot((prev) => {
         if (!prev.paymentRequest) return prev
@@ -622,6 +633,12 @@ export function PaymentRequestDetailWorkbench({
       setActionErrorText(copy.actions.items[action].errorDefault)
       setActiveState('error')
     }
+  }
+
+  const closeDialog = () => {
+    setActiveAction(null)
+    const revisedId = revisedIdRef.current
+    if (revisedId) window.location.assign(`/quotes/payments/${encodeURIComponent(revisedId)}`)
   }
 
   const handleConfirmSubmit = async () => {
@@ -778,6 +795,19 @@ export function PaymentRequestDetailWorkbench({
           </div>
         </div>
       </section>
+    )
+  }
+
+  if (workbenchState === 'notFound') {
+    return (
+      <div data-workbench-state="notFound" className="space-y-3 rounded-[var(--radius-card)] border border-line bg-surface p-5">
+        <p className="type-caption font-medium text-ink-muted">{copy.states.notFoundBadge}</p>
+        <h2 className="type-h2 text-ink [overflow-wrap:anywhere] [text-wrap:balance]">{copy.states.notFoundTitle}</h2>
+        <p className="type-body text-ink-muted [overflow-wrap:anywhere] [text-wrap:pretty]">{copy.states.notFoundDescription}</p>
+        <Button asChild variant="outline" className="min-h-11">
+          <Link href="/payments">{copy.nav.openPayments}</Link>
+        </Button>
+      </div>
     )
   }
 
@@ -1142,7 +1172,7 @@ export function PaymentRequestDetailWorkbench({
         open={activeAction !== null}
         onOpenChange={(nextOpen) => {
           if (!nextOpen && activeState !== 'loading') {
-            setActiveAction(null)
+            closeDialog()
           }
         }}
         action={activeAction}
@@ -1177,7 +1207,7 @@ export function PaymentRequestDetailWorkbench({
                 </Button>
               </>
             ) : (
-              <Button type="button" variant="default" onClick={() => setActiveAction(null)} className="min-h-11">
+              <Button type="button" variant="default" onClick={closeDialog} className="min-h-11">
                 {copy.actions.doneButton}
               </Button>
             )

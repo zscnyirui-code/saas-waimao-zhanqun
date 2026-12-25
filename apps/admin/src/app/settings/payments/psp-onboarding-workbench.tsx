@@ -10,6 +10,8 @@ import { OneTimeCodeInput } from '@/components/ui/one-time-code-input'
 import { cn } from '@/lib/utils'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
+import payoutEn from './payout-messages.en.json'
+import payoutZh from './payout-messages.zh-CN.json'
 import {
   type CredentialErrorField,
   type CredentialValidationErrorCode,
@@ -560,6 +562,7 @@ export function PspOnboardingWorkbench({ locale, autoFetch, nowIso, viewportMode
   }
 
   const isWireChannel = provider === 'OFFLINE_WIRE'
+  const payoutCopy = locale === 'en' ? payoutEn : payoutZh
   const activeApiMask = snapshot.provider === provider ? snapshot.apiSecretMask : null
   const activeWebhookMask = snapshot.provider === provider ? snapshot.webhookSecretMask : null
   const activeWireMask = snapshot.provider === provider ? snapshot.wireAccountMask : null
@@ -816,6 +819,12 @@ export function PspOnboardingWorkbench({ locale, autoFetch, nowIso, viewportMode
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <p className="type-caption text-ink md:col-span-2 [overflow-wrap:anywhere]">
+                {payoutCopy.wireHere}{' '}
+                <a href="#payout-account" className="inline-flex min-h-11 items-center underline">
+                  {payoutCopy.wireHereLink}
+                </a>
+              </p>
               <div className="min-w-0 space-y-1.5">
                 <label htmlFor={bankNameInputId} className="block type-body-strong text-ink">
                   {copy.formSection.bankNameLabel}
