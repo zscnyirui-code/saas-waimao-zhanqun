@@ -56,10 +56,7 @@ beforeAll(async () => {
       )
     }
     await tx.query("INSERT INTO membership(tenant_id, user_id, role, status) VALUES ($1, $2, 'OWNER', 'ACTIVE')", [id('1', 1), session.userId])
-    await tx.query("INSERT INTO site(id, tenant_id, default_locale, locales, status) VALUES ($1, $2, 'en', ARRAY['en'], 'DRAFT')", [
-      id('3', 1),
-      id('1', 1),
-    ])
+    await tx.query("INSERT INTO site(id, tenant_id, default_locale, locales, status) VALUES ($1, $2, 'en', ARRAY['en'], 'DRAFT')", [id('3', 1), id('1', 1)])
     await tx.query("INSERT INTO product(id, tenant_id, name_zh, slug, status) VALUES ($1, $2, '灯', 'lamp', 'ACTIVE')", [id('4', 1), id('1', 1)])
     await tx.query(
       `INSERT INTO asset(id, tenant_id, kind, origin, storage_key, mime_type, size_bytes, sha256, is_factual_depiction)

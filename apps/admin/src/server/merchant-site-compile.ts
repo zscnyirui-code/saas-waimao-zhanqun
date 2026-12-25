@@ -2711,7 +2711,11 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     const stored = await readRenditionObject(storageKey).catch(() => null)
     if (!stored?.body?.byteLength) return
     const ext = /\.[a-z0-9]{1,8}$/i.exec(fileName)?.[0].toLowerCase() ?? ''
-    const stem = fileName.slice(0, fileName.length - ext.length).replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80)
+    const stem = fileName
+      .slice(0, fileName.length - ext.length)
+      .replace(/[^A-Za-z0-9_-]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 80)
     const relPath = `assets/downloads/${id}/${stem || 'file'}${ext}`
     binaryFiles[relPath] = { content: new Uint8Array(stored.body), contentType: mimeType || 'application/octet-stream' }
     releaseFileHref.set(storageKey, `/${relPath}`)

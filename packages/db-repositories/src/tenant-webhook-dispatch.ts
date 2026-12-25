@@ -357,7 +357,7 @@ export async function recordPublicStorefrontEventInDb(
   edgeDb: Db,
   params: {
     readonly tenantId: string
-    readonly eventType: 'PRODUCT_VIEW' | 'FORM_START' | 'FORM_SUBMIT' | 'WHATSAPP_CLICK' | 'EMAIL_CLICK' | 'PHONE_CLICK' | 'LOCALE_SWITCH'
+    readonly eventType: 'PRODUCT_VIEW' | 'FILE_DOWNLOAD' | 'FORM_START' | 'FORM_SUBMIT' | 'WHATSAPP_CLICK' | 'EMAIL_CLICK' | 'PHONE_CLICK' | 'LOCALE_SWITCH'
     readonly pagePath: string
     readonly visitorSeed: string
     readonly locale?: string | null
