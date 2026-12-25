@@ -18,6 +18,8 @@ const ENTRY_CARDS: readonly ContentEntryCardConfig[] = [
   { id: 'editor', href: '/editor', secondaryHref: '/site/pages' },
 ] as const
 
+const COMPANY_PAGES = ['brand', 'company', 'glossary'] as const
+
 /**
  * 商户内容工作台总览（UI-CT-01）：
  * - 桌面端 2×2 网格（md:grid-cols-2），手机端 390px 单列（grid-cols-1）无横向溢出
@@ -93,6 +95,22 @@ export function ContentWorkbench({ locale, counts = {} }: { locale: ContentWorkb
           )
         })}
       </section>
+
+      <nav aria-label={copy.companyPages.label} className="space-y-2">
+        <h2 className="type-h3 text-ink">{copy.companyPages.label}</h2>
+        <ul className="flex flex-wrap gap-2">
+          {COMPANY_PAGES.map((page) => (
+            <li key={page}>
+              <Link
+                href={`/content/${page}`}
+                className="ui-interactive ui-press-outline inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
+              >
+                {copy.companyPages[page]}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
     </div>
   )
 }
