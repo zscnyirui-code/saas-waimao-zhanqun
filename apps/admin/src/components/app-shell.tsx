@@ -51,7 +51,7 @@ export async function AppShell({ current, title, children }: { current: string; 
           {/* 手机端顶栏显示当前页标题（与 Figma M01 一致）；桌面端标题在正文里 */}
           <div className="min-w-0 truncate text-base font-semibold max-md:basis-full md:hidden">{title}</div>
           <div className="hidden md:block" />
-          <div className="flex shrink-0 items-center gap-1.5 max-md:ml-auto max-md:max-w-full max-md:flex-wrap max-md:justify-end md:gap-2.5">
+          <div className="flex shrink-0 items-center gap-1.5 max-md:gap-1 max-md:ml-auto max-md:max-w-full max-md:flex-wrap max-md:justify-end md:gap-2.5">
             {sandbox ? (
               <span
                 title={t('common.sandboxNotice')}
