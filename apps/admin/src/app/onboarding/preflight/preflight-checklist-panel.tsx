@@ -14,7 +14,7 @@ import {
 
 type PreflightCopy = typeof enMessages
 
-export type PublishErrorKind = 'validation_failed' | 'server_failed'
+export type PublishErrorKind = 'validation_failed' | 'server_failed' | 'forbidden'
 
 export interface PreflightChecklistPanelProps {
   readonly copy: PreflightCopy
@@ -131,7 +131,7 @@ export function PreflightChecklistPanel({ copy, evaluation, isRechecking, isPubl
         {PREFLIGHT_PILLAR_KEYS.map((pillarKey) => {
           const pillar = evaluation.pillars[pillarKey]
           const pillarCopy = copy.checklist.pillars[pillarKey]
-          const detailText = resolvePillarDetail(copy, pillarKey, pillar.status, pillar.activeCustomDomainHostname)
+          const detailText = pillar.note ?? resolvePillarDetail(copy, pillarKey, pillar.status, pillar.activeCustomDomainHostname)
 
           return (
             <article
@@ -253,7 +253,11 @@ export function PreflightChecklistPanel({ copy, evaluation, isRechecking, isPubl
           role="alert"
           className="rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft p-4 text-sm font-medium text-danger"
         >
-          {publishError === 'validation_failed' ? copy.checklist.publishValidationFailedAlert : copy.checklist.publishServerFailedAlert}
+          {publishError === 'validation_failed'
+            ? copy.checklist.publishValidationFailedAlert
+            : publishError === 'forbidden'
+              ? copy.checklist.publishForbiddenAlert
+              : copy.checklist.publishServerFailedAlert}
         </div>
       ) : null}
 

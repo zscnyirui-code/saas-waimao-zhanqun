@@ -396,7 +396,7 @@ export function OnboardingPreflightDoneWorkbench({ locale, legalConsentActive }:
         inquirySettings: inquirySettingsState.settings,
         externalChannelsDisabled,
         fallbackMessages: {
-          missingReleaseCandidate: copy.checklist.pillars.qa_report.blockedDetail,
+          missingReleaseCandidate: copy.checklist.pillars.qa_report.noReleaseDetail,
           missingQaReport: copy.checklist.pillars.qa_report.blockedDetail,
           qaBlockedSummary: copy.checklist.pillars.qa_report.blockedDetail,
           legalPending: copy.checklist.pillars.legal_agreement.blockedDetail,
@@ -469,7 +469,7 @@ export function OnboardingPreflightDoneWorkbench({ locale, legalConsentActive }:
         return
       }
 
-      setPublishError('server_failed')
+      setPublishError(outcome.kind)
     } catch {
       if (!controller.signal.aborted) {
         setPublishError('server_failed')
