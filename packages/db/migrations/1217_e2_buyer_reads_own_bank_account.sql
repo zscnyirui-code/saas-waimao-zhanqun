@@ -1,24 +1,35 @@
 -- =====================================================================
 -- 1217_e2_buyer_reads_own_bank_account.sql
 -- E2-05 / E2-08: a BANK_TRANSFER request told the buyer a reference but never where to send the money. The buyer role
--- (app_public) may now read the ACTIVE (cooling period over) account of an unpaid bank transfer request that the same
--- quote token already sees (0620 buyer_read), and only the columns the page shows. details_enc stays ciphertext here:
--- the storefront process decrypts it. Column grants only.
+-- (app_public) still has no access to payout_account (0620). This function returns only the ACTIVE (cooling period over)
+-- account of an open bank transfer request of the one quote the buyer's own token opens, under the same conditions as the
+-- buyer_read policies of quote (0610) and payment_request (0620). details_enc stays ciphertext here: the storefront
+-- process decrypts it.
 -- =====================================================================
 
-GRANT SELECT (payout_account_id) ON payment_request TO app_public;
-GRANT SELECT (id, tenant_id, status, holder_name, bank_name, bank_country, swift_bic, currency, details_enc)
-  ON payout_account TO app_public;
+GRANT CREATE ON SCHEMA public TO app_platform;
+SET LOCAL ROLE app_platform;
 
--- The subquery on payment_request runs under the buyer's own row policy, so only the quote's visible requests count.
-CREATE POLICY buyer_read ON payout_account FOR SELECT TO app_public
-  USING (tenant_id = app_tenant_id()
-         AND status = 'ACTIVE'
-         AND EXISTS (SELECT 1 FROM payment_request r
-                      WHERE r.tenant_id = payout_account.tenant_id AND r.payout_account_id = payout_account.id
-                        AND r.method = 'BANK_TRANSFER' AND r.status IN ('PENDING', 'PROCESSING')));
+CREATE FUNCTION e2_buyer_bank_accounts(p_quote uuid)
+RETURNS TABLE (request_id uuid, holder_name text, bank_name text, bank_country text, swift_bic text, currency text, details_enc bytea)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
+  SELECT r.id, a.holder_name, a.bank_name, a.bank_country::text, a.swift_bic, a.currency::text, a.details_enc
+    FROM quote q
+    JOIN payment_request r ON r.tenant_id = q.tenant_id AND r.quote_id = q.id
+    JOIN payout_account a ON a.tenant_id = r.tenant_id AND a.id = r.payout_account_id
+   WHERE q.tenant_id = app_tenant_id() AND q.id = p_quote AND q.public_token_hash = e_buyer_token_hash()
+     AND (q.status = 'ACCEPTED' OR (q.status IN ('SENT', 'VIEWED') AND q.valid_until > now()))
+     AND r.method = 'BANK_TRANSFER' AND r.status IN ('PENDING', 'PROCESSING')
+     AND r.review_status IN ('NOT_REQUIRED', 'APPROVED')
+     AND (r.status <> 'PENDING' OR r.expires_at > now())
+     AND a.status = 'ACTIVE'
+$$;
 
-UPDATE table_registry
-   SET public_read = true,
-       note = '收款账户：密文加尾号加指纹；改动=新建一条替换，两步验证 + 24 小时冷静期；商户不能删，全程留痕。买家端凭报价令牌只读本报价待付银行转账请求所用的在用账户（1217）'
- WHERE table_name = 'payout_account';
+COMMENT ON FUNCTION e2_buyer_bank_accounts(uuid) IS
+  'E2-08: account to pay into for each open bank transfer request of the quote the current buyer token opens; ciphertext details';
+
+REVOKE ALL ON FUNCTION e2_buyer_bank_accounts(uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION e2_buyer_bank_accounts(uuid) TO app_public;
+
+RESET ROLE;
+REVOKE CREATE ON SCHEMA public FROM app_platform;
