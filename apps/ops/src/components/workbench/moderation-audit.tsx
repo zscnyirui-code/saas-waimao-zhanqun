@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
 import { formatOpsMalaysiaDateTime } from '@/server/staff-session'
 import { AbuseEnforcementPanel } from '../enforcement/abuse-enforcement-panel'
@@ -9,6 +10,7 @@ import { type OpsAbuseReportRecord, OpsClientApiError, type OpsLiveSectionData, 
 import { KpiCard, OpsDrawerDialog, OpsModalDialog, type OpsWorkbenchCopy, PolicyNotice, ResponsiveTable, StatusBadge } from './primitives'
 
 const FALLBACK_OPS_STAFF_ID = 'e1000000-0000-4000-8000-000000000001'
+const CJK_RE = /[\u4e00-\u9fff]/
 
 export function TrustSafetyWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: OpsWorkbenchCopy; locale?: string; liveData?: OpsLiveSectionData }) {
   const ts = wb.trustSafety
@@ -80,6 +82,8 @@ export function TrustSafetyWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: O
     ? filteredReports.map((item) => {
         const isSelected = selectedReport?.id === item.id
         const statusTone = item.status === 'ACTIONED' ? 'danger' : item.status === 'DISMISSED' ? 'neutral' : item.status === 'IN_REVIEW' ? 'warn' : 'info'
+        const displayTenant =
+          item.tenantLegalName && !(isEn && CJK_RE.test(item.tenantLegalName)) ? item.tenantLegalName : (item.tenantSlug ?? wb.common.emptyDash)
         return {
           id: item.id,
           cells: [
@@ -97,7 +101,7 @@ export function TrustSafetyWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: O
               {item.source}
             </StatusBadge>,
             <div key={`target-${item.id}`} className="space-y-0.5">
-              <p className="font-medium text-ink">{item.tenantLegalName ?? wb.common.emptyDash}</p>
+              <p className="font-medium text-ink">{displayTenant}</p>
               <p className="break-all text-xs text-ink-muted">{item.targetUrl}</p>
             </div>,
             <StatusBadge key={`st-${item.id}`} tone={statusTone}>
@@ -458,6 +462,8 @@ export function KybWorkbench({
 }) {
   const kyb = wb.kyb
   const resolvedLocale = locale ?? (wb.common.pendingBadge === 'Pending connection' ? 'en' : 'zh-CN')
+  const isEn = resolvedLocale === 'en'
+  const isLive = Boolean(liveData?.connected)
   const [queueFilter, setQueueFilter] = useState('all')
   const [screeningFilter, setScreeningFilter] = useState('all')
   const [checklistOpen, setChecklistOpen] = useState(false)
@@ -465,25 +471,56 @@ export function KybWorkbench({
   const queueId = useId()
   const screeningId = useId()
 
+  const kybFigures = liveData?.figures?.kyb
+  const filteredKybRows = kybFigures?.rows.filter((row) => {
+    if (queueFilter !== 'all' && row.queueKind !== queueFilter) return false
+    if (screeningFilter !== 'all' && row.screeningKind !== screeningFilter) return false
+    return true
+  })
+
+  const liveTableRows = filteredKybRows?.map((row) => {
+    const safeEntity = isEn && CJK_RE.test(row.entityName) ? row.tenantSlug : row.entityName
+    const statusTone = row.statusCode === 'NEEDS_INFO' ? 'warn' : row.queueKind === 'high-risk-payout' ? 'danger' : 'info'
+    return {
+      id: row.ticketCode,
+      cells: [
+        <Link
+          key="case"
+          href={row.queueKind === 'high-risk-payout' ? '/chargeback-cases' : `/kyb/${row.id.slice(4)}`}
+          className="font-medium text-accent underline"
+        >
+          {row.ticketCode}
+        </Link>,
+        safeEntity,
+        isEn ? row.triggerLabelEn : row.triggerLabelZh,
+        row.screeningLabel,
+        formatOpsMalaysiaDateTime(row.openedAtIso),
+        <StatusBadge key={row.ticketCode} tone={statusTone}>
+          {row.statusCode}
+        </StatusBadge>,
+      ],
+    }
+  })
+
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <KpiCard
           label={kyb.kpis.pendingKyb.label}
-          value={liveData?.connected ? String(liveData.overviewMetrics?.queueCounts.kyb ?? 0) : wb.common.emptyDash}
-          badge={liveData?.connected ? (resolvedLocale === 'en' ? 'Live DB' : '真库已连接') : wb.common.pendingBadge}
+          value={isLive ? String(liveData?.overviewMetrics?.queueCounts.kyb ?? 0) : wb.common.emptyDash}
+          badge={isLive ? (isEn ? 'Live DB' : '真库已连接') : wb.common.pendingBadge}
           hint={kyb.kpis.pendingKyb.hint}
         />
         <KpiCard
           label={kyb.kpis.highRiskPayout.label}
-          value={liveData?.connected ? String(liveData.overviewMetrics?.queueCounts['high-risk-payout'] ?? 0) : wb.common.emptyDash}
-          badge={liveData?.connected ? (resolvedLocale === 'en' ? 'Live DB' : '真库已连接') : wb.common.pendingBadge}
+          value={isLive ? String(liveData?.overviewMetrics?.queueCounts['high-risk-payout'] ?? 0) : wb.common.emptyDash}
+          badge={isLive ? (isEn ? 'Live DB' : '真库已连接') : wb.common.pendingBadge}
           hint={kyb.kpis.highRiskPayout.hint}
         />
         <KpiCard
           label={kyb.kpis.supplementHeld.label}
-          value={liveData?.connected ? '0' : wb.common.emptyDash}
-          badge={liveData?.connected ? (resolvedLocale === 'en' ? 'Live DB' : '真库已连接') : wb.common.pendingBadge}
+          value={isLive ? String(kybFigures?.supplementHeldCount ?? 0) : wb.common.emptyDash}
+          badge={isLive ? (isEn ? 'Live DB' : '真库已连接') : wb.common.pendingBadge}
           hint={kyb.kpis.supplementHeld.hint}
         />
       </div>
@@ -554,6 +591,7 @@ export function KybWorkbench({
         caption={kyb.tableCaption}
         columns={[kyb.cols.ticket, kyb.cols.entity, kyb.cols.trigger, kyb.cols.screening, kyb.cols.sla, kyb.cols.status]}
         emptyMessage={kyb.emptyRow}
+        rows={liveTableRows}
       />
 
       <KybConflictResolverPanel
@@ -563,7 +601,7 @@ export function KybWorkbench({
         initialCase={initialKybCase}
         serverCase={serverKybCase}
         screeningProviderConnected={screeningProviderConnected}
-        isLiveConnected={Boolean(liveData?.connected)}
+        isLiveConnected={isLive}
       />
 
       <OpsDrawerDialog
@@ -608,6 +646,13 @@ export function AuditWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: OpsWork
 
   const filteredLogs = isLive
     ? (liveData?.auditLogs ?? []).filter((row) => {
+        if (timeRange === '24h' || timeRange === '7d' || timeRange === '30d') {
+          const windowMs = timeRange === '24h' ? 24 * 3600_000 : timeRange === '7d' ? 7 * 24 * 3600_000 : 30 * 24 * 3600_000
+          const createdMs = Date.parse(row.createdAt)
+          if (Number.isFinite(createdMs) && Date.now() - createdMs > windowMs) {
+            return false
+          }
+        }
         const actorQuery = actor.trim().toLowerCase()
         if (actorQuery) {
           const hay = `${row.staffId ?? ''} ${row.actorId ?? ''} ${row.actorType}`.toLowerCase()
