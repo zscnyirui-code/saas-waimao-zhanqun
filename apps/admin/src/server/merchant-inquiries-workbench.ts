@@ -11,6 +11,7 @@ import type { Db } from '@platform/db'
 import { extractUnboundContactFormQuantity, type OwnInquiryFormQuantity } from '@platform/db-repositories/own-inquiry-message'
 import { z } from 'zod'
 import { isValidUuid } from '@/server/api-http'
+import { type InquiryThreadEntry, readInquiryThreadInTx } from '@/server/inquiry-thread'
 import { type MerchantInquiryNoteSummary, readInquiryNotesInTx } from '@/server/merchant-inquiry-patch-events'
 import { dispatchQueuedReply, replySenderInTx } from '@/server/reply-dispatch'
 import type { AdminSession } from '@/server/session'
@@ -98,6 +99,7 @@ export interface MerchantInquiryDetailView {
     readonly insight: InquiryInsight
   }
   readonly draft: MerchantReplyDraftView | null
+  readonly thread: readonly InquiryThreadEntry[]
   readonly outboundMessages: ReadonlyArray<{
     readonly id: string
     readonly kind: string
@@ -364,7 +366,10 @@ export async function readMerchantInquiryDetail(db: Db, session: AdminSession, i
       [inquiryId],
     )
 
+    const thread = await readInquiryThreadInTx(tx, { id: inq.id, message: inq.message, receivedAt: inq.received_at }, ctx.piiRedacted)
+
     return {
+      thread,
       inquiry: {
         id: inq.id,
         buyerName: inq.buyer_name,

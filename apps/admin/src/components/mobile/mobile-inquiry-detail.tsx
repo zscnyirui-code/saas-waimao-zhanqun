@@ -3,6 +3,8 @@
 import type { InquiryInsight } from '@platform/crm-inquiries/inquiry-insight'
 import Link from 'next/link'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import type { InquiryThreadEntry } from '@/server/inquiry-thread'
+import { InquiryThread } from '../inquiries/inquiry-thread'
 import { InquiryInsightPanel } from '../inquiry-insight/inquiry-insight-panel'
 import { MobileInquiryMoreSheet } from './mobile-action-sheets'
 import en from './mobile-inquiries-messages.en.json'
@@ -56,6 +58,7 @@ interface InquiryDetailPayload {
     readonly sentAtIso: string | null
   } | null
   readonly outboundMessages: readonly OutboundMessageItem[]
+  readonly thread?: readonly InquiryThreadEntry[]
 }
 
 export interface MobileInquiryDetailProps {
@@ -495,6 +498,19 @@ export function MobileInquiryDetail({ inquiryId, locale }: MobileInquiryDetailPr
                   ...prev.inquiry,
                   status: prev.inquiry.status === 'NEW' ? 'IN_PROGRESS' : prev.inquiry.status,
                 },
+                thread: prev.thread && [
+                  ...prev.thread,
+                  {
+                    id: out.id,
+                    kind: 'reply',
+                    atIso: new Date().toISOString(),
+                    body: draftBody.trim(),
+                    subject: draftSubject.trim(),
+                    toEmail: out.toEmail,
+                    status: out.status,
+                    deliveryEnvironment: out.deliveryEnvironment === 'LIVE' ? 'LIVE' : 'SANDBOX_QUEUE',
+                  },
+                ],
                 outboundMessages: [
                   {
                     id: out.id,
@@ -667,31 +683,10 @@ export function MobileInquiryDetail({ inquiryId, locale }: MobileInquiryDetailPr
           {/* 会话时间线 + RM16 发信队列明细（只读） */}
           <section className="space-y-3 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
             <h2 className="text-base font-semibold text-ink">{copy.timelineTitle}</h2>
-            <ol className="space-y-3">
-              <li className="rounded-[var(--radius-control)] border border-line bg-canvas p-3.5">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
-                  <span className="font-medium text-ink">{copy.originalMessageLabel}</span>
-                  <time dateTime={detail.inquiry.receivedAtIso}>{formatTimestamp(detail.inquiry.receivedAtIso)}</time>
-                </div>
-                <p className="mt-2 whitespace-pre-wrap break-words text-sm text-ink">{detail.inquiry.message}</p>
-              </li>
-
-              {detail.outboundMessages.map((msg) => (
-                <li key={msg.id} className="rounded-[var(--radius-control)] border border-line bg-surface-muted p-3.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
-                    <span className="font-medium text-ink">
-                      {copy.outboundTitle} · {msg.status}
-                    </span>
-                    <time dateTime={msg.createdAtIso}>{formatTimestamp(msg.createdAtIso)}</time>
-                  </div>
-                  <p className="mt-1 break-words text-sm font-medium text-ink">{msg.subject}</p>
-                  <p className="mt-1 break-all text-xs text-ink-muted">
-                    {msg.toEmail} · {msg.deliveryEnvironment}
-                  </p>
-                  {msg.deliveryEnvironment === 'SANDBOX_QUEUE' ? <p className="mt-1.5 text-xs text-ink-muted">{copy.outboundSandboxNote}</p> : null}
-                </li>
-              ))}
-            </ol>
+            <InquiryThread
+              locale={locale}
+              entries={detail.thread ?? [{ id: detail.inquiry.id, kind: 'buyer', atIso: detail.inquiry.receivedAtIso, body: detail.inquiry.message }]}
+            />
           </section>
 
           {/* 双语回复草稿与批准发送区 */}

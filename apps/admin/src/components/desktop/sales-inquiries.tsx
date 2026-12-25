@@ -19,6 +19,7 @@ import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmente
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { SkeletonCard } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
+import { LiveInquiryThread } from '../inquiries/live-inquiry-thread'
 import { AssignedInquiries, useAssignedInquiries } from './assigned-inquiries'
 import { getInquiryNotificationCopy, INQUIRY_NOTIFICATION_STATES, type InquiryNotificationState } from './inquiries-notification-messages'
 import { type InquiryNotificationRecoveryData, InquiryNotificationRecoveryPanel } from './inquiries-notification-recovery'
@@ -905,12 +906,18 @@ export function SalesInquiriesDesktop({
 
             {selected ? (
               <div className="space-y-4">
-                <div className="rounded-[var(--radius-control)] border border-line bg-canvas p-4">
-                  <p className="type-caption text-ink-muted">
-                    {selected.buyerName} · {selected.receivedLabel} · {selected.channel}
-                  </p>
-                  <p className="type-body mt-2 text-ink">{selected.summary}</p>
-                </div>
+                {(() => {
+                  const card = (
+                    <div className="rounded-[var(--radius-control)] border border-line bg-canvas p-4">
+                      <p className="type-caption text-ink-muted">
+                        {selected.buyerName} · {selected.receivedLabel} · {selected.channel}
+                      </p>
+                      <p className="type-body mt-2 text-ink">{selected.summary}</p>
+                    </div>
+                  )
+                  // only rows read from the server have a thread
+                  return liveItems ? <LiveInquiryThread inquiryId={selected.id} locale={locale} editorOpen={studioOpen} fallback={card} /> : card
+                })()}
                 {selected.insight ? <InquiryInsightPanel insight={selected.insight} locale={locale} /> : null}
                 <div className="rounded-[var(--radius-control)] border border-line bg-surface-muted p-4">
                   <p className="type-body-strong text-ink">{t.studio.draftHeading}</p>
