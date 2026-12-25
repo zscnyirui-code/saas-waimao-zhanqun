@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "I1-PACK-LIST-SHOWS-PUBLISHED-VERSION",
+      "title": "Show the published version of each industry pack and give it to new merchants",
+      "kind": "fix",
+      "priority": "P2",
+      "module": "I1",
+      "deps": [],
+      "accept": "The Ops pack list shows the newest published version and no promises without code; self sign-up pins that version."
+    },
+    {
+      "op": "task_note",
+      "id": "I1-PACK-LIST-SHOWS-PUBLISHED-VERSION",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-25",
+      "task": "I1-PACK-LIST-SHOWS-PUBLISHED-VERSION",
+      "title": "Show the published version of each industry pack and give it to new merchants",
+      "summary": "The Ops pack list shows the newest published version and no promises without code; self sign-up pins that version."
+    }
+  ]
+}
