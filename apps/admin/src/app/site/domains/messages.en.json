@@ -4,8 +4,8 @@
     "statusEmpty": "— · No custom domain connected yet",
     "statusBoundPending": "Awaiting DNS verification before routing traffic",
     "httpsLabel": "HTTPS / TLS Certificate",
-    "httpsIdle": "Issued and renewed automatically after DNS verification",
-    "httpsPending": "Pending DNS TXT / CNAME verification (HTTPS not active yet)",
+    "httpsIdle": "Not available yet: no certificate service is connected to this platform",
+    "httpsPending": "Not active: no certificate service is connected, so no HTTPS certificate can be issued yet",
     "httpsIssuing": "Ownership confirmed; TLS certificate is being issued",
     "httpsActive": "HTTPS / TLS certificate active with automatic renewal",
     "httpsFailed": "Certificate issuance or DNS verification requires attention",
@@ -13,7 +13,7 @@
     "tierLoading": "Checking business verification (KYB) and bound custom domains…",
     "tierT0Badge": "T0 Preview Tier",
     "tierT1Badge": "T1 Verified Business",
-    "tierT1Notice": "T1 business verification approved: you can bind custom domains, run DNS checks, and provision automatic HTTPS certificates.",
+    "tierT1Notice": "T1 business verification approved: you can bind custom domains and check DNS records. HTTPS certificates cannot be issued yet, because no certificate service is connected.",
     "refreshBtn": "Refresh domains & status",
     "refreshingBtn": "Refreshing…",
     "platformLabel": "Platform subdomain",
@@ -67,11 +67,11 @@
     "primaryBadge": "Primary",
     "statusPendingDns": "Pending DNS Verification",
     "statusPendingProbe": "Pending Live DNS Probe",
-    "statusVerifying": "Verifying & Issuing TLS",
+    "statusVerifying": "Waiting, not active",
     "statusActive": "Active",
     "statusFailed": "Verification Failed",
     "sslLabel": "TLS / SSL:",
-    "sslPending": "Pending DNS check (HTTPS inactive)",
+    "sslPending": "Not issued (HTTPS inactive)",
     "sslIssuing": "Issuing certificate",
     "sslActive": "HTTPS Active",
     "sslFailed": "Certificate blocked",
@@ -79,14 +79,15 @@
     "txtHostLabel": "TXT record host",
     "txtValueLabel": "TXT record value",
     "cnameLabel": "CNAME target",
-    "caaNote": "CAA check note: if your DNS zone defines CAA records, allow letsencrypt.org and pki.goog for automated TLS issuance and renewal.",
+    "certMissing": "What is missing: a certificate service. None is connected to this platform, so this domain cannot get HTTPS or go live yet. There is nothing you need to change in DNS for this part.",
+    "caaNote": "CAA check note: if your DNS zone defines CAA records, allow letsencrypt.org and pki.goog so that certificates can be issued once a certificate service is connected.",
     "verifyBtn": "Verify TXT / CNAME",
     "verifyingBtn": "Verifying…",
     "unbindBtn": "Unbind domain"
   },
   "verify": {
     "pendingProbeNotice": "DNS verification request recorded. Live public DNS probing has not completed yet (pending TXT / CNAME probe); domain remains pending verification and HTTPS is not reported as active.",
-    "pendingDnsNotice": "DNS propagation or TLS issuance is still in progress. Please check again shortly.",
+    "pendingDnsNotice": "The DNS records are not confirmed yet. Changes can take a while to appear; check again later.",
     "activeNotice": "TXT ownership and CNAME routing verified. Edge traffic routing and HTTPS certificate are now active.",
     "failReasonMismatch": "DNS verification failed: observed TXT ownership or CNAME target records do not match the expected values above.",
     "failReasonCaa": "CAA policy blocked TLS issuance: allow letsencrypt.org and pki.goog in your DNS CAA records and verify again.",
@@ -138,5 +139,31 @@
     "checkCertFail": "TLS certificate or CAA policy check failed.",
     "checkGenericError": "DNS lookup returned an error during probing; retry when DNS propagates.",
     "verifyNotVerified": "DNS checked; the domain is not verified yet."
+  },
+  "provider": {
+    "names": {
+      "cloudflare": "Your DNS is managed at Cloudflare",
+      "godaddy": "Your DNS is managed at GoDaddy",
+      "namecheap": "Your DNS is managed at Namecheap",
+      "alidns": "Your DNS is managed at Alibaba Cloud (HiChina)",
+      "dnspod": "Your DNS is managed at Tencent Cloud DNSPod",
+      "route53": "Your DNS is managed at Amazon Route 53",
+      "squarespace": "Your DNS is managed at Squarespace Domains"
+    },
+    "other": "Your nameserver is not one we have steps for",
+    "notFound": "No nameserver could be read for this domain yet. Check that the domain is registered, then reload.",
+    "open": {
+      "cloudflare": "Sign in to Cloudflare, choose the domain, then open DNS > Records and select Add record. Set the CNAME to DNS only.",
+      "godaddy": "Sign in to your GoDaddy Domain Portfolio, select the domain, then select DNS and Add New Record.",
+      "namecheap": "Sign in to Namecheap, open Domain List, select Manage next to the domain, then open Advanced DNS and select Add New Record.",
+      "alidns": "Sign in to the Alibaba Cloud console, open Alibaba Cloud DNS > Public Zone, click the domain name, then click Add Record.",
+      "dnspod": "Sign in to the DNSPod console, open My Domains, click the domain name, then on the record management tab click Add Record.",
+      "route53": "Sign in to the AWS console, open Route 53 > Hosted zones, choose the zone, then select Create record.",
+      "squarespace": "Sign in to Squarespace, open your domains dashboard, click the domain name, then click DNS in the side panel and add the record there."
+    },
+    "openOther": "Sign in to the control panel that manages this nameserver and open the DNS records of the domain.",
+    "addTxt": "Add a TXT record with the host and value shown below. If the panel adds your domain automatically, enter only the part before it.",
+    "addCname": "Add a CNAME record for this hostname that points to the target shown below.",
+    "keepMail": "Leave existing MX and other mail records as they are."
   }
 }
