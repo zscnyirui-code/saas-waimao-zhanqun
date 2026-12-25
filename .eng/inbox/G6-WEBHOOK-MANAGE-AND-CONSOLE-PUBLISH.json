@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "G6-WEBHOOK-MANAGE-AND-CONSOLE-PUBLISH",
+      "title": "Publishing from the release page sends the webhook, and endpoints can be deleted or get a new secret",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "G6",
+      "deps": [],
+      "accept": "ADMIN /settings/data-api and /site/releases: publishing records one signed site.published delivery; after a new secret only that secret verifies; a deleted endpoint is gone after reload; sales refused, other workspace 404"
+    },
+    {
+      "op": "task_note",
+      "id": "G6-WEBHOOK-MANAGE-AND-CONSOLE-PUBLISH",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "G6-WEBHOOK-MANAGE-AND-CONSOLE-PUBLISH",
+      "title": "Publishing from the release page sends the webhook, and endpoints can be deleted or get a new secret",
+      "summary": "Webhook management and release page event"
+    }
+  ]
+}
