@@ -22,7 +22,9 @@ import { POST as importContacts } from '@/app/api/crm/contacts/import/route'
 import { GET as listContacts } from '@/app/api/crm/contacts/route'
 import directoryEn from '@/app/customers/directory/messages.en.json'
 import directoryZh from '@/app/customers/directory/messages.zh-CN.json'
+import uploadEn from '@/app/customers/import/en.json'
 import previewEn from '@/app/customers/import/preview/messages.en.json'
+import uploadZh from '@/app/customers/import/zh-CN.json'
 
 const ORIGIN = 'https://admin.neutral-host.test'
 const uid = (n: number) => `a2000000-0000-4000-8000-${String(n).padStart(12, '0')}`
@@ -329,5 +331,47 @@ describe('#20 mapped company, country and phone reach the customer directory', (
     await submitImport()
     expect(statuses()).toEqual(['imported'])
     expect(resultRow(1).textContent).toContain(`Met at booth C1${previewEn.preview.notImported}`)
+  })
+
+  // The upload page sends the file as it is, so these are the header names the merchant must write
+  const UPLOAD_HEADER = 'name,email,company,country,phone'
+  async function upload(csv: string) {
+    const { default: UploadPage } = await import('@/app/customers/import/page')
+    await open(UploadPage as never)
+    await type('textarea', 'Trade fair list')
+    await act(async () => {
+      const picker = q<HTMLInputElement>('input[type="file"]')
+      const file = new dom.File([csv], 'buyers.csv', { type: 'text/csv' })
+      picker.files = Object.assign(new dom.FileList(), [file]) as unknown as FileList
+      picker.dispatchEvent(new dom.Event('change', { bubbles: true }) as unknown as Event)
+    })
+    await act(async () => {
+      const button = [...host.querySelectorAll('button')].find((b) => b.textContent?.trim() === uploadEn.confirm)
+      if (!button) throw new Error('No button to confirm the import')
+      button.click()
+    })
+  }
+
+  it('the plain upload page names every column it takes, and stores them', async () => {
+    await upload(`${UPLOAD_HEADER}\nCara Weiss,cara@cara-gmbh.test,Cara GmbH,DE,+49 30 901820`)
+    for (const copy of [uploadEn, uploadZh]) {
+      for (const column of UPLOAD_HEADER.split(',')) expect(copy.instructions).toContain(column)
+    }
+    expect(host.textContent).toContain(uploadEn.instructions)
+    await until(() => expect(q('[role="status"]').textContent).toContain('Imported 1'))
+    expect(await stored()).toEqual([imported('cara@cara-gmbh.test', 'Cara Weiss', 'Cara GmbH', 'DE', '+4930901820')])
+  })
+
+  it('a file refused by the plain upload page names each bad row and field, without repeating cell values', async () => {
+    await upload(
+      `${UPLOAD_HEADER}\nGood Buyer,good@buyer.test,Good Co,NL,+31207940100\nBad Country,country@buyer.test,Country Co,Atlantis,\nBad Phone,phone@buyer.test,Phone Co,ES,030 901820`,
+    )
+    await until(() => expect(host.querySelector('[role="alert"] li')).not.toBeNull())
+    expect([...host.querySelectorAll('[role="alert"] li')].map((li) => li.textContent)).toEqual([
+      `Row 2: ${uploadEn.fields.country}. ${uploadEn.reasons.invalid_country}`,
+      `Row 3: ${uploadEn.fields.phone}. ${uploadEn.reasons.invalid_phone}`,
+    ])
+    expect(q('[role="alert"]').textContent).not.toMatch(/Atlantis|901820|buyer\.test/)
+    expect(await stored()).toEqual([])
   })
 })
