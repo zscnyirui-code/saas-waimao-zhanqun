@@ -42,7 +42,7 @@
     "toPlaceholder": "/products",
     "statusLegend": "HTTP Redirect Status Code",
     "status301Label": "301 Permanent Redirect (recommended for SEO migration)",
-    "status302Label": "302 Temporary Redirect (short-term campaigns)",
+    "status302Label": "302 Temporary Redirect (not supported yet: only permanent 301 redirects can be saved)",
     "submitCreate": "Save Redirect Rule",
     "submitUpdate": "Update Redirect Rule",
     "submitting": "Saving...",
@@ -56,6 +56,7 @@
     "receiptDraftUpdate": "Updated in local browser session draft only (backend unavailable, not saved to database): {from} → {to} ({code}).",
     "receiptDraftFlatten": "Flattened {from} directly to {to} in local session draft only (not saved to database).",
     "receiptDraftDelete": "Removed {from} from local browser session draft (not saved to database).",
+    "only301": "302 temporary redirects are not supported yet. Choose 301 permanent to save this rule. Your input has been preserved.",
     "saveFailedServer": "Could not save the redirect rule. Your input values have been preserved so you can review or retry immediately."
   },
   "errors": {

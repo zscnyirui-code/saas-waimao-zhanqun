@@ -52,6 +52,10 @@ const CAMPAIGN_ERROR_MESSAGES: Readonly<Record<string, { readonly zh: string; re
     zh: '当前工作区尚未初始化站点，请先在站点设置中初始化站点。',
     en: 'Your workspace has not initialized a storefront site yet. Initialize your site first.',
   },
+  forbidden: {
+    zh: '当前成员角色不能新建活动及其落地页。请让所有者、管理员或编辑来创建。',
+    en: 'Your member role cannot create campaigns and their landing pages. Ask an owner, admin or editor to create it.',
+  },
   forbidden_campaign_role: {
     zh: '当前成员角色没有站点发布权限（site.publish），无法上线投放落地页。',
     en: 'Your member role does not have site.publish permission to publish and activate campaign landing pages.',

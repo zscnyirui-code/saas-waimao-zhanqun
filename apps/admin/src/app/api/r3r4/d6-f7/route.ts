@@ -15,7 +15,9 @@ import {
   listEligibleOutreachRecipientsInTx,
   loadTenantSenderIdentityInTx,
   parseBatchBusinessCards,
+  planOutreachBatchInTx,
   publishSyncedShowToLiveStorefront,
+  recordOutreachBatchInTx,
   refreshAllSequencesEligibilityInTx,
   renderBoothQrSvg,
   resolveTenantStorefrontHostnameInTx,
@@ -151,6 +153,7 @@ interface PendingOutreachDispatch {
   readonly draftText: string
   readonly recipients: readonly EligibleOutreachRecipient[]
   readonly effectiveDailyCap: number
+  readonly eligibleCount: number
   readonly prevSentCount: number
   readonly tenantLegalName: string
   readonly tenantAddressOrCountry: string
@@ -372,12 +375,30 @@ export async function POST(request: Request): Promise<Response> {
       const leadId = lead.rows[0]?.id
       if (leadId) {
         await tx.query('UPDATE trade_show_event SET leads_count = leads_count + 1 WHERE tenant_id = $1::uuid AND id = $2::uuid', [session.tenantId, showId])
+        const contactId = await upsertTradeShowCrmContactInTx(
+          tx,
+          session,
+          { showName: show.show_name, boothNo: show.booth_no },
+          {
+            sourceLabel: 'manual entry',
+            fromVisionPhoto: false,
+            buyerName,
+            buyerCompany,
+            buyerJobTitle: null,
+            buyerWebsite: null,
+            buyerEmail,
+            buyerPhone: null,
+            buyerCountryIso: verifiedCountry,
+            note: interestNote,
+          },
+          verifiedCountry,
+        )
         await tx.query(
           `INSERT INTO inquiry (
              tenant_id, channel, external_ref, landing_url, buyer_name, buyer_email,
-             buyer_company, buyer_country, subject, message
+             buyer_company, buyer_country, subject, message, contact_id
            )
-           VALUES ($1::uuid, 'TRADE_SHOW', $2, $3, $4, $5, $6, $7, $8, $9)`,
+           VALUES ($1::uuid, 'TRADE_SHOW', $2, $3, $4, $5, $6, $7, $8, $9, $10::uuid)`,
           [
             session.tenantId,
             `show:${showId}:lead:${leadId}`,
@@ -390,6 +411,7 @@ export async function POST(request: Request): Promise<Response> {
             interestNote
               ? `Captured at ${show.show_name} (${show.booth_no}) via ${sourceMethod}. Note: ${interestNote}`.slice(0, 2000)
               : `Captured at ${show.show_name} (${show.booth_no}) via ${sourceMethod}.`,
+            contactId,
           ],
         )
         if (isCountryVerified && outreachConsentFlag) {
@@ -970,13 +992,37 @@ export async function POST(request: Request): Promise<Response> {
           return
         }
 
+        const plan = await planOutreachBatchInTx(tx, {
+          tenantId: session.tenantId,
+          sequenceId,
+          recipients,
+          dailySendCap: Number(seq.daily_send_cap),
+          warmupStage: Number(seq.warmup_stage),
+        })
+        if (action === 'send_approved_outreach' && plan.batch.length === 0) {
+          errorResp =
+            plan.pending === 0
+              ? { status: 422, body: { code: 'all_recipients_already_sent', eligibleContactsCount: eligibleContacts } }
+              : { status: 429, body: { code: 'daily_send_cap_reached', pendingCount: plan.pending } }
+          return
+        }
+        // 在同一事务里先占用这一批（活动行已 FOR UPDATE），并发点击不会发给同一人两次。
+        await recordOutreachBatchInTx(tx, {
+          tenantId: session.tenantId,
+          userId: session.userId,
+          sequenceId,
+          action: 'outreach.batch_reserved',
+          emails: plan.batch.map((r) => r.email),
+        })
+
         const senderIdentity = await loadTenantSenderIdentityInTx(tx, session.tenantId)
         pendingOutreachDispatch = {
           sequenceId,
           sequenceName: seq.sequence_name,
           draftText,
-          recipients,
+          recipients: plan.batch,
           effectiveDailyCap: computeEffectiveDailyCap(Number(seq.daily_send_cap), Number(seq.warmup_stage)),
+          eligibleCount: eligibleContacts,
           prevSentCount: Number(seq.sent_count ?? 0),
           tenantLegalName: senderIdentity.legalName,
           tenantAddressOrCountry: senderIdentity.addressOrCountry,
@@ -1223,13 +1269,27 @@ export async function POST(request: Request): Promise<Response> {
       publicOrigin: url.origin,
     })
 
+    const delivered = new Set(dispatchRes.ok ? dispatchRes.deliveredEmails : [])
+    const undelivered = dispReq.recipients.map((r) => r.email).filter((email) => !delivered.has(email))
+    if (undelivered.length > 0) {
+      await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, (tx) =>
+        recordOutreachBatchInTx(tx, {
+          tenantId: session.tenantId,
+          userId: session.userId,
+          sequenceId: dispReq.sequenceId,
+          action: 'outreach.batch_undelivered',
+          emails: undelivered,
+        }),
+      )
+    }
+
     if (!dispatchRes.ok) {
       if (dispatchRes.reason === 'mail_unconfigured') {
         return respondError(
           503,
           {
             code: 'mail_unconfigured',
-            eligibleContactsCount: dispReq.recipients.length,
+            eligibleContactsCount: dispReq.eligibleCount,
             enrolledCount: 0,
             queuedDispatchCount: 0,
             sentCount: dispReq.prevSentCount,
@@ -1249,8 +1309,8 @@ export async function POST(request: Request): Promise<Response> {
       )
     }
 
-    const totalEligible = dispReq.recipients.length
-    const delivered = dispatchRes.deliveredCount
+    const totalEligible = dispReq.eligibleCount
+    const deliveredCount = dispatchRes.deliveredCount
     const updatedSent = await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
       const res = await tx.query<{ sent_count: number }>(
         `UPDATE outreach_sequence
@@ -1263,9 +1323,9 @@ export async function POST(request: Request): Promise<Response> {
                 last_dispatched_at = now()
           WHERE tenant_id = $1::uuid AND id = $2::uuid
           RETURNING sent_count`,
-        [session.tenantId, dispReq.sequenceId, totalEligible, delivered],
+        [session.tenantId, dispReq.sequenceId, totalEligible, deliveredCount],
       )
-      return Number(res.rows[0]?.sent_count ?? dispReq.prevSentCount + delivered)
+      return Number(res.rows[0]?.sent_count ?? dispReq.prevSentCount + deliveredCount)
     })
 
     successPayload = {
@@ -1275,15 +1335,15 @@ export async function POST(request: Request): Promise<Response> {
       status: 'ACTIVE',
       eligibleContactsCount: totalEligible,
       enrolledCount: totalEligible,
-      deliveredCount: delivered,
-      queuedDispatchCount: delivered,
+      deliveredCount,
+      queuedDispatchCount: deliveredCount,
       sentCount: updatedSent,
       cappedCount: dispatchRes.cappedCount,
       effectiveDailyCap: dispReq.effectiveDailyCap,
     }
     redirectParams = {
       notice: 'outreach_dispatched',
-      sent: String(delivered),
+      sent: String(deliveredCount),
     }
   }
 

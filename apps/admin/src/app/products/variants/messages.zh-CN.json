@@ -100,7 +100,8 @@
     "publicListedActive": "当前状态：已允许公开上架",
     "publicListedHeld": "当前状态：保留在内部草稿",
     "publishAction": "允许该型号公开上架",
-    "unpublishAction": "撤回至内部草稿"
+    "unpublishAction": "撤回至内部草稿",
+    "storedNotice": "这里的规格组合仅供内部核对：系统不记录逐项来源，也没有型号级上架开关。对外显示的参数以事实账本中已确认的事实为准。"
   },
   "pricing": {
     "panelTitle": "公开价格有效期与到期自动转询盘",

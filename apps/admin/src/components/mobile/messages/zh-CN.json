@@ -29,7 +29,15 @@
     "settings": "设置",
     "help": "帮助与支持",
     "signOut": "退出登录",
-    "openFullMore": "查看完整分组页"
+    "openFullMore": "查看完整分组页",
+    "roles": {
+      "OWNER": "所有者",
+      "ADMIN": "管理员",
+      "EDITOR": "编辑",
+      "SALES": "销售",
+      "FINANCE": "财务",
+      "VIEWER": "只读成员"
+    }
   },
   "inquiries": {
     "title": "询盘",
@@ -104,6 +112,16 @@
     "emptyTitle": "还没有汇总数据",
     "emptyBody": "网站上线并产生真实访问与询盘后，这里按所选周期展示统计指标与漏斗。",
     "emptyAction": "查看流量来源",
-    "errorMessage": "数据看板没有加载出来：请检查网络后点“重新加载”。"
+    "errorMessage": "数据看板没有加载出来：请检查网络后点“重新加载”。",
+    "notMeasured": "未统计",
+    "noReplies": "还没有回复",
+    "noQuotes": "还没有发出报价",
+    "minutes": "{n} 分钟",
+    "hours": "{n} 小时",
+    "funnelViews": "页面浏览",
+    "funnelInquiries": "询盘",
+    "funnelQuotes": "已发报价",
+    "viewsNote": "页面浏览包含今天。访客按天去重，多天是每日访客数相加。",
+    "ownerOnly": "只有工作区所有者能看这些数字。"
   }
 }

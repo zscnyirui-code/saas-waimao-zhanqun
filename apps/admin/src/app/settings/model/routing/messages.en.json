@@ -130,15 +130,15 @@
     "UNCONFIRMED_PAYLOAD": "The server response omitted an authoritative receipt reference or confirmed model identifier. No saved receipt was fabricated, and your draft selection remains intact."
   },
   "live": {
-    "subtitle": "Choose the primary and backup model for each kind of AI task. The list shows the models the platform has registered.",
-    "notYetUsed": "Your choice is saved for this workspace. AI features do not read it yet, so it does not change which model answers today.",
+    "subtitle": "Choose the primary and backup model for each kind of AI task. The list shows the models this platform can call.",
+    "notYetUsed": "No AI feature uses this setting yet; the choice is saved for later.",
     "readOnly": "Only the owner or an admin can change models.",
     "primary": "Primary model",
     "backup": "Backup model",
     "choose": "Choose a model",
     "noBackup": "No backup",
     "notChosen": "Nothing chosen",
-    "noModels": "The platform has not registered any model for this task yet, so there is nothing to choose.",
+    "noModels": "The platform offers no model for this task, so there is nothing to choose.",
     "save": "Save",
     "saving": "Saving",
     "saved": "Saved.",
@@ -160,6 +160,9 @@
       "invalid_input": "Not saved. The backup model must differ from the primary model.",
       "unauthenticated": "Not saved. Sign in again.",
       "generic": "Not saved. The server did not confirm the change. Try again."
-    }
+    },
+    "usedByEditor": "Used by the editor's AI edit. The backup model is tried if the primary one fails.",
+    "scope": "A model that needs consent or qualification is only called while your company has it.",
+    "noKey": "No model API key is configured on this platform, so no model can be chosen or called."
   }
 }

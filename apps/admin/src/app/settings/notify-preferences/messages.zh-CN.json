@@ -89,6 +89,7 @@
     "resetButton": "重置免打扰草稿",
     "savedReceipt": "免打扰时段配置已保存，并通过服务器生效偏好回读确认。",
     "savedPartialReceipt": "免打扰起止时段已写入服务器并回读确认；时区与穿透扩展项保留在本页草稿，待偏好扩展写接口启用后同步落库。",
+    "savedBypassNotStoredReceipt": "免打扰时段与时区已保存。紧急穿透开关目前不会保存，刷新后恢复为开启。",
     "clearedReceipt": "已清除个人免打扰时段，当前全天按正常投递时段评估。",
     "degradedNotice": "免打扰写接口暂未就绪，已为您保留当前起止时间与时区草稿。"
   },

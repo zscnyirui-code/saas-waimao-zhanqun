@@ -19,8 +19,9 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: copy.pageTitle }
 }
 
-export default async function NewSkuBatchGatePage() {
+export default async function NewSkuBatchGatePage(props?: { searchParams?: Promise<{ tab?: string | string[] }> }) {
   const session = await requireSession()
+  const tab = (await props?.searchParams)?.tab
   const [rawLocale, unprovisionedDemo] = await Promise.all([getLocale(), isUnprovisionedLocalDemoSession(session)])
   const locale: EnabledAdminLocale = rawLocale === 'en' ? 'en' : 'zh-CN'
   const copy = locale === 'en' ? enMessages : zhMessages
@@ -51,7 +52,11 @@ export default async function NewSkuBatchGatePage() {
       </header>
 
       <main id="main" className="mx-auto w-full min-w-0 max-w-6xl px-4 py-6 pb-[calc(3rem+env(safe-area-inset-bottom))] md:px-6">
-        {unprovisionedDemo ? <LocalDemoNotice locale={locale} /> : <NewSkuWorkbench locale={locale} initialContext={initialContext} />}
+        {unprovisionedDemo ? (
+          <LocalDemoNotice locale={locale} />
+        ) : (
+          <NewSkuWorkbench locale={locale} initialContext={initialContext} initialSection={tab === 'batch' ? 'batch' : 'single'} />
+        )}
       </main>
     </div>
   )

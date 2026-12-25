@@ -25,19 +25,19 @@
         "label": "Merchant Support Tickets",
         "targetHint": "First response <= 1 business day",
         "policy": "Supports optimistic-lock claiming, merchant replies, peer handoffs, waiting-on-merchant holds, and immutable resolution.",
-        "href": "/tenants"
+        "href": "#ops-overview-queues"
       },
       "chargeback_dispute": {
         "label": "Chargeback Dispute Queue",
         "targetHint": "Evidence review <= 2 business days",
         "policy": "Tracks payment dispute deadlines and delivery proof checks before submission cutoffs.",
-        "href": "/metering"
+        "href": "/chargeback-cases"
       },
       "privacy_compliance": {
         "label": "Privacy & Compliance Requests",
         "targetHint": "Initial review <= 3 business days",
         "policy": "Tracks data-subject access, rectification, and erasure requests with verified identity and tenant scope.",
-        "href": "/compliance"
+        "href": "/dsar-workflow"
       }
     },
     "cols": {

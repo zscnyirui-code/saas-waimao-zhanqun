@@ -37,6 +37,8 @@ export interface MemberOffboardWorkbenchProps {
   readonly autoFetch?: boolean
   readonly viewportMode?: 'auto' | 'desktop' | 'mobile'
   readonly nowMs?: number
+  /** False for an account without two-factor: there is no code it could enter */
+  readonly stepUpRequired?: boolean
 }
 
 function formatTemplate(template: string, vars: Readonly<Record<string, string | number>>): string {
@@ -94,7 +96,14 @@ function roleBadgeClass(role: OffboardMemberRole): string {
   return 'border-line bg-surface-muted text-ink-muted'
 }
 
-export function MemberOffboardWorkbench({ locale, initialSnapshot, autoFetch, viewportMode = 'auto', nowMs }: MemberOffboardWorkbenchProps) {
+export function MemberOffboardWorkbench({
+  locale,
+  initialSnapshot,
+  autoFetch,
+  viewportMode = 'auto',
+  nowMs,
+  stepUpRequired = true,
+}: MemberOffboardWorkbenchProps) {
   const copy = locale === 'en' ? enMessages : zhMessages
   const baseId = useId()
   const searchInputId = `${baseId}-search`
@@ -116,6 +125,7 @@ export function MemberOffboardWorkbench({ locale, initialSnapshot, autoFetch, vi
     initialNormalized ? 'ready' : shouldAutoFetch ? 'loading' : 'unconnected',
   )
   const [forbidden403, setForbidden403] = useState(false)
+  const [codeRejected, setCodeRejected] = useState(false)
   const [actorRole, setActorRole] = useState<OffboardMemberRole>(() => initialNormalized?.actorRole ?? 'viewer')
   const [workspaceId, setWorkspaceId] = useState<string | null>(() => initialNormalized?.workspaceId ?? null)
   const [members, setMembers] = useState<readonly NormalizedOffboardMember[]>(() => initialNormalized?.members ?? [])
@@ -337,6 +347,7 @@ export function MemberOffboardWorkbench({ locale, initialSnapshot, autoFetch, vi
 
       retryOffboardTaskRef.current = () => executeOffboardSubmission(params)
       setSubmittingOffboard(true)
+      setCodeRejected(false)
       try {
         const bodyPayload = buildOffboardSubmissionPayload({
           assigneeMemberId: params.assignee.id,
@@ -377,6 +388,12 @@ export function MemberOffboardWorkbench({ locale, initialSnapshot, autoFetch, vi
         if (res.status === 404 || res.status === 501) {
           setConfirmDialogOpen(false)
           setWorkflowState('degraded_501')
+          return
+        }
+
+        // The dialog stays open so the code can be entered again
+        if (res.status === 401 || res.status === 429) {
+          setCodeRejected(true)
           return
         }
 
@@ -947,7 +964,7 @@ export function MemberOffboardWorkbench({ locale, initialSnapshot, autoFetch, vi
               <div className="min-w-0 flex-1 space-y-1 [overflow-wrap:anywhere]">
                 <p className="type-body-strong text-ink">{copy.handoff.slaCommitmentTitle}</p>
                 <p className="type-body text-ink">{copy.handoff.slaCommitmentBody}</p>
-                <p className="type-caption text-ink-muted">{copy.handoff.sessionRevokeNotice}</p>
+                <p className="type-caption text-ink-muted">{stepUpRequired ? copy.handoff.sessionRevokeNotice : copy.handoff.sessionRevokeNoticeNoCode}</p>
               </div>
             </div>
           </div>
@@ -1126,7 +1143,7 @@ export function MemberOffboardWorkbench({ locale, initialSnapshot, autoFetch, vi
                 aria-busy={submittingOffboard ? 'true' : undefined}
                 className="min-h-11"
               >
-                {submittingOffboard ? copy.handoff.submittingButton : copy.handoff.submitButton}
+                {submittingOffboard ? copy.handoff.submittingButton : stepUpRequired ? copy.handoff.submitButton : copy.handoff.submitButtonNoCode}
               </Button>
             </div>
           </form>
@@ -1152,6 +1169,9 @@ export function MemberOffboardWorkbench({ locale, initialSnapshot, autoFetch, vi
             codeHint={copy.dialog.codeHint}
             codePlaceholder={copy.dialog.codePlaceholder}
             codeInvalidError={copy.dialog.codeInvalidError}
+            codeRequired={stepUpRequired}
+            noCodeHint={copy.dialog.noCodeHint}
+            rejectedError={codeRejected ? copy.dialog.codeRejectedError : null}
             cancelLabel={copy.dialog.cancelButton}
             confirmLabel={copy.dialog.confirmButton}
             processingLabel={copy.dialog.processingButton}

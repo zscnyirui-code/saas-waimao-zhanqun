@@ -1,6 +1,7 @@
 import { jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
-import { createMerchantQuoteDraft, createQuoteDraftSchema, listMerchantQuotesAndPayments } from '@/server/merchant-quotes-payments'
+import { createMerchantQuoteDraft, createQuoteDraftSchema } from '@/server/merchant-quotes-payments'
+import { listMerchantQuotesAndPaymentsWithCustomers } from '@/server/quote-list'
 
 export const dynamic = 'force-dynamic'
 
@@ -8,7 +9,7 @@ export async function GET(_request: Request): Promise<Response> {
   try {
     const session = await requireApiSession()
     if (session instanceof Response) return session
-    const snapshot = await listMerchantQuotesAndPayments(await getDb(), session)
+    const snapshot = await listMerchantQuotesAndPaymentsWithCustomers(await getDb(), session)
     return jsonOk(snapshot)
   } catch (error) {
     return mapRouteError(error)

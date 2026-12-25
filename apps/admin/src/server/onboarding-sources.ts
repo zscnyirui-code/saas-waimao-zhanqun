@@ -1,12 +1,13 @@
 // #69 / B1-15, A3-16: materials a merchant hands over in the wizard. Files go to object storage and
-// source_file; links and social archives are declared in import_source. Nothing reads them yet, so
-// they stay in their real parse state and no facts are derived from them.
+// source_file; links and social archives are declared in import_source. CSV, XLSX and PDF files are read
+// into candidate facts on upload (source-read); everything else stays queued.
 import { createHash } from 'node:crypto'
 import { AppError, assertCan, isRole } from '@platform/core'
 import type { Db, Queryable } from '@platform/db'
 import { z } from 'zod'
 import { getDefaultStorefrontPublishBundle } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
+import { readSourceFile } from '@/server/source-read'
 
 // base64 of this stays under the 10 MB request limit of the smallest deployed nginx server block
 export const MAX_SOURCE_BYTES = 7 * 1024 * 1024
@@ -53,6 +54,8 @@ export interface ImportSourceRecord {
   readonly status: 'PENDING' | 'PROCESSING' | 'DONE' | 'PARTIAL' | 'FAILED'
   readonly parseJobId: string | null
   readonly attempt: number
+  readonly readCode: string | null
+  readonly factsProposed: number
 }
 
 async function assertMaterialAccess(tx: Queryable, { tenantId, userId }: AdminSession, mode: 'read' | 'write'): Promise<void> {
@@ -70,16 +73,16 @@ const SELECT_SOURCES = `
   SELECT * FROM (
     SELECT s.id, s.created_at,
            CASE s.kind WHEN 'OLD_WEBSITE' THEN 'website_url' WHEN 'SOCIAL_MEDIA' THEN 'social_export' ELSE 'marketplace_link' END AS kind,
-           f.file_name, s.url, f.size_bytes, coalesce(f.parse_status, j.status, 'PENDING') AS status, p.id AS parse_job_id, p.attempt
+           f.file_name, s.url, f.size_bytes, coalesce(f.parse_status, j.status, 'PENDING') AS status, p.id AS parse_job_id, p.attempt, p.error_code, p.facts_proposed
       FROM import_source s
       LEFT JOIN source_file f ON f.tenant_id = s.tenant_id AND f.id = s.source_file_id
       LEFT JOIN LATERAL (SELECT status FROM import_job WHERE tenant_id = s.tenant_id AND import_source_id = s.id ORDER BY created_at DESC LIMIT 1) j ON true
-      LEFT JOIN LATERAL (SELECT id, attempt FROM parse_job WHERE tenant_id = f.tenant_id AND source_file_id = f.id ORDER BY attempt DESC LIMIT 1) p ON true
+      LEFT JOIN LATERAL (SELECT id, attempt, error_code, facts_proposed FROM parse_job WHERE tenant_id = f.tenant_id AND source_file_id = f.id ORDER BY attempt DESC LIMIT 1) p ON true
      WHERE s.tenant_id = $1
     UNION ALL
-    SELECT f.id, f.created_at, 'file', f.file_name, NULL, f.size_bytes, f.parse_status, p.id, p.attempt
+    SELECT f.id, f.created_at, 'file', f.file_name, NULL, f.size_bytes, f.parse_status, p.id, p.attempt, p.error_code, p.facts_proposed
       FROM source_file f
-      LEFT JOIN LATERAL (SELECT id, attempt FROM parse_job WHERE tenant_id = f.tenant_id AND source_file_id = f.id ORDER BY attempt DESC LIMIT 1) p ON true
+      LEFT JOIN LATERAL (SELECT id, attempt, error_code, facts_proposed FROM parse_job WHERE tenant_id = f.tenant_id AND source_file_id = f.id ORDER BY attempt DESC LIMIT 1) p ON true
      WHERE f.tenant_id = $1 AND f.parent_source_file_id IS NULL AND f.import_job_id IS NULL AND f.kind <> 'WEBPAGE'
        AND NOT EXISTS (SELECT 1 FROM import_source s WHERE s.tenant_id = f.tenant_id AND s.source_file_id = f.id)
   ) sources`
@@ -93,6 +96,8 @@ type Row = {
   status: ImportSourceRecord['status']
   parse_job_id: string | null
   attempt: number | null
+  error_code: string | null
+  facts_proposed: number | null
 }
 
 const toRecord = (r: Row): ImportSourceRecord => ({
@@ -104,6 +109,8 @@ const toRecord = (r: Row): ImportSourceRecord => ({
   status: r.status,
   parseJobId: r.parse_job_id,
   attempt: r.attempt ?? 1,
+  readCode: r.error_code,
+  factsProposed: r.facts_proposed ?? 0,
 })
 
 export async function listImportSources(db: Db, session: AdminSession): Promise<readonly ImportSourceRecord[]> {
@@ -171,22 +178,27 @@ async function completeMaterialsStep(tx: Queryable, session: AdminSession): Prom
 }
 
 export async function createImportSource(db: Db, session: AdminSession, input: CreateSourceInput): Promise<ImportSourceRecord> {
-  return db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
+  const ctx = { tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' as const }
+  let fileId: string | null = null
+  const id = await db.asTenant(ctx, async (tx) => {
     await assertMaterialAccess(tx, session, 'write')
-    let id: string
+    let sourceId: string
     if ('fileName' in input) {
-      id = await storeFile(tx, session, input)
-      if (input.kind === 'social_export') id = await declareSource(tx, session, 'SOCIAL_MEDIA', null, id)
+      sourceId = await storeFile(tx, session, input)
+      if (input.kind === 'social_export') sourceId = await declareSource(tx, session, 'SOCIAL_MEDIA', null, sourceId)
+      else fileId = sourceId
     } else {
       // a public page on a platform we do not name is imported the same way as the merchant's own website
       const platform = input.kind === 'marketplace_link' ? input.platform : 'other'
       const kind = platform === 'alibaba' ? 'ALIBABA_STORE' : platform === 'amazon' ? 'AMAZON_STORE' : 'OLD_WEBSITE'
-      id = await declareSource(tx, session, kind, input.url, null)
+      sourceId = await declareSource(tx, session, kind, input.url, null)
     }
     await completeMaterialsStep(tx, session)
-    const res = await tx.query<Row>(`${SELECT_SOURCES} WHERE id = $2`, [session.tenantId, id])
-    const row = res.rows[0]
-    if (!row) throw new AppError('external_unavailable', 'the source was not stored')
-    return toRecord(row)
+    return sourceId
   })
+  // the upload is already stored; a read that cannot run now leaves the file queued
+  if (fileId) await readSourceFile(db, session, fileId).catch((error: unknown) => console.error('source read failed', error))
+  const row = await db.asTenant(ctx, async (tx) => (await tx.query<Row>(`${SELECT_SOURCES} WHERE id = $2`, [session.tenantId, id])).rows[0])
+  if (!row) throw new AppError('external_unavailable', 'the source was not stored')
+  return toRecord(row)
 }

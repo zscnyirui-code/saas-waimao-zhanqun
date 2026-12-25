@@ -174,6 +174,10 @@ export async function POST(request: Request): Promise<Response> {
           { status: 409, headers: NO_STORE_HEADERS },
         )
       }
+      // Staff have not published a price (or an exchange rate for this wallet's currency): nothing was charged
+      if (outcome.code === 'price_list_unavailable' || outcome.code === 'fx_rate_unavailable') {
+        return Response.json({ code: outcome.code, error: outcome.code }, { status: 409, headers: NO_STORE_HEADERS })
+      }
       return jsonFailure('external_unavailable', 503)
     }
 

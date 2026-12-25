@@ -1,3 +1,4 @@
+import { inquiryAlertTitle } from '@platform/core/inquiry-alert-title'
 import { z } from 'zod'
 
 export const NOTIFICATION_CATEGORIES = ['all', 'inquiries', 'site', 'system'] as const
@@ -10,6 +11,8 @@ export interface RawNotificationItem {
   eventType: string | null
   createdAt: string
   readAt: string | null
+  inquiry?: { id: string; country: string | null; product: string | null; quantity: number | null }
+  bankAccount?: { event: 'added' | 'activated'; bankName: string; accountLast4: string; currency: string }
 }
 
 export interface NotificationViewItem {
@@ -20,7 +23,7 @@ export interface NotificationViewItem {
   formattedTime: string
   read: boolean
   readAt: string | null
-  targetHref: NotificationDestinationHref
+  targetHref: NotificationDestinationHref | `/inquiries/${string}` | '/settings/payments'
   destinationLabel: string
 }
 
@@ -38,6 +41,8 @@ export interface NotificationDrawerMessages {
   readBadge: string
   unreadBadge: string
   fallbackEventTitle: string
+  bankAccountAddedTitle: string
+  bankAccountActivatedTitle: string
   loading: string
   emptyAllTitle: string
   emptyAllHint: string
@@ -78,6 +83,10 @@ const rawNotificationItemSchema = z.object({
   eventType: z.string().nullable(),
   createdAt: isoTimestampSchema,
   readAt: isoTimestampSchema.nullable(),
+  inquiry: z.object({ id: z.guid(), country: z.string().length(2).nullable(), product: z.string().nullable(), quantity: z.number().nullable() }).optional(),
+  bankAccount: z
+    .object({ event: z.enum(['added', 'activated']), bankName: z.string(), accountLast4: z.string().length(4), currency: z.string().length(3) })
+    .optional(),
 })
 
 const notificationsResponseSchema = z.object({
@@ -167,7 +176,7 @@ export function parseNotificationsPayload(payload: unknown): ParsedNotifications
 /**
  * 转换为安全的本地化通知视图项，剔除原始事件编码与无关扩展字段。
  */
-export function toNotificationViewItems(rawItems: readonly RawNotificationItem[], copy: NotificationDrawerMessages): NotificationViewItem[] {
+export function toNotificationViewItems(rawItems: readonly RawNotificationItem[], copy: NotificationDrawerMessages, locale = 'en'): NotificationViewItem[] {
   const eventMap = new Map(Object.entries(copy.events))
   return rawItems.map((raw) => {
     const { category, targetHref } = resolveEventRouteAndCategory(raw.eventType)
@@ -175,12 +184,19 @@ export function toNotificationViewItems(rawItems: readonly RawNotificationItem[]
     return {
       id: raw.id,
       category,
-      title: localizedTitle,
+      title: raw.inquiry
+        ? inquiryAlertTitle(locale, raw.inquiry)
+        : raw.bankAccount
+          ? (raw.bankAccount.event === 'activated' ? copy.bankAccountActivatedTitle : copy.bankAccountAddedTitle)
+              .replace('{bank}', raw.bankAccount.bankName)
+              .replace('{tail}', raw.bankAccount.accountLast4)
+              .replace('{currency}', raw.bankAccount.currency)
+          : localizedTitle,
       createdAt: raw.createdAt,
       formattedTime: `${raw.createdAt.slice(0, 19).replace('T', ' ')} UTC`,
       read: raw.readAt !== null,
       readAt: raw.readAt,
-      targetHref,
+      targetHref: raw.inquiry ? (`/inquiries/${raw.inquiry.id}` as const) : raw.bankAccount ? '/settings/payments' : targetHref,
       destinationLabel: copy.destinations[targetHref],
     }
   })

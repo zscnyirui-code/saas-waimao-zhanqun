@@ -33,7 +33,7 @@ export type SpamValidationErrorCode = 'INQUIRY_REQUIRED' | 'SENDER_MISSING_FOR_B
 
 export type CreateProductErrorCode = 'NAME_REQUIRED' | 'SLUG_INVALID' | 'MODEL_REQUIRED' | 'SUBMIT_FAILED'
 
-export type LifecycleConfirmErrorCode = 'PRODUCT_REQUIRED' | 'INVALID_TRANSITION' | 'PHRASE_MISMATCH' | 'IMPACT_ACK_REQUIRED' | 'SUBMIT_FAILED'
+export type LifecycleConfirmErrorCode = 'PRODUCT_REQUIRED' | 'INVALID_TRANSITION' | 'PHRASE_MISMATCH' | 'IMPACT_ACK_REQUIRED' | 'SUBMIT_FAILED' | 'FORBIDDEN'
 
 export interface ExportDatasetSummaryInput {
   readonly scope: ExportDatasetScope
@@ -63,6 +63,7 @@ export interface SpamCandidateInquiryInput {
   readonly status: string
   readonly messagePreview: string
   readonly receivedAtIso: string
+  readonly senderBlock?: 'BLOCK_SENDER_EMAIL' | 'BLOCK_SENDER_DOMAIN' | null
 }
 
 export interface NormalizedSpamCandidateInquiry {
@@ -329,7 +330,7 @@ export function normalizeSpamCandidateInquiry(input: SpamCandidateInquiryInput):
     messagePreview: cleanPreview,
     receivedAtDisplay: formatIsoDateShort(input.receivedAtIso),
     markedSpam: isSpam,
-    appliedMode: isSpam ? 'ARCHIVE_ONLY' : null,
+    appliedMode: isSpam ? (input.senderBlock ?? 'ARCHIVE_ONLY') : null,
   }
 }
 
