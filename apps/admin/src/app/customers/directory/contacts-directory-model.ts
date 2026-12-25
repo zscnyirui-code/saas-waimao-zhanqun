@@ -32,6 +32,7 @@ export interface ContactGroups {
   readonly countries: readonly ContactGroupCount[]
   readonly categories: readonly ContactGroupCount[]
   readonly levels: readonly ContactGroupCount[]
+  readonly sources: readonly ContactGroupCount[]
 }
 
 export interface DirectoryAccessPolicy {
@@ -404,7 +405,12 @@ export function normalizeContactsPagePayload(payload: unknown): NormalizedContac
     Array.isArray(raw) ? raw.filter(isPlainRecord).map((g) => ({ value: String(g.value), count: Number(g.count) })) : []
 
   return {
-    groups: { countries: groupList(rawGroups.countries), categories: groupList(rawGroups.categories), levels: groupList(rawGroups.levels) },
+    groups: {
+      countries: groupList(rawGroups.countries),
+      categories: groupList(rawGroups.categories),
+      levels: groupList(rawGroups.levels),
+      sources: groupList(payload.sources),
+    },
     items,
     page,
     pageSize,

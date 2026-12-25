@@ -129,6 +129,8 @@ export interface SalesCustomersDesktopProps {
   throughOn?: string
   /** Set on the real page: export and erasure become recorded, authenticator-verified requests */
   privacyTenantId?: string
+  /** The member may create quotes: the drawer then starts one for the open customer */
+  canQuote?: boolean
   onPrivacyExport?: (pkg: CustomerPrivacyExportPackage) => void | Promise<void>
   onPrivacyErase?: (req: { customerId: string; company: string; confirmPhrase: string }) => void | Promise<void>
 }
@@ -147,6 +149,7 @@ export function SalesCustomersDesktop({
   routeEntryGuard = false,
   throughOn,
   privacyTenantId,
+  canQuote,
   onPrivacyExport,
   onPrivacyErase,
 }: SalesCustomersDesktopProps) {
@@ -817,6 +820,13 @@ export function SalesCustomersDesktop({
                 {!privacyTenantId && (
                   <Button type="button" variant="default" size="sm" className="min-h-11" disabled={!detailTarget}>
                     {t.detail.actions.newQuote}
+                  </Button>
+                )}
+                {privacyTenantId && canQuote && detailTarget && (
+                  <Button asChild variant="default" size="sm" className="min-h-11">
+                    <Link href={`/quotes/editor?contact=${detailTarget.id}`} prefetch={false}>
+                      {t.detail.actions.newQuote}
+                    </Link>
                   </Button>
                 )}
               </div>

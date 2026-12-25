@@ -533,6 +533,12 @@ export function isNotImported(field: ActiveTargetField, value: string): boolean 
   return field === 'sourceNote'
 }
 
+/** The country code that will be saved, when it differs from what the file says. */
+export function savedCountryCode(value: string): string | null {
+  const code = storableCountry(value)
+  return code && code !== value.trim() ? code : null
+}
+
 export function buildCanonicalImportCsv(
   rows: readonly { readonly fields: Pick<MappedContactFields, 'email' | 'name'> & Partial<Pick<MappedContactFields, 'company' | 'country' | 'phone'>> }[],
 ): string {
