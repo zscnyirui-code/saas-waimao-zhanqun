@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-CONTENT-HUB-ENGLISH",
+      "title": "Content hub English page shows no Chinese text or internal codes",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "F6",
+      "deps": [],
+      "accept": "The English content hub shows no Chinese, feature numbers or stored type codes."
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-CONTENT-HUB-ENGLISH",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-CONTENT-HUB-ENGLISH",
+      "title": "Content hub English page shows no Chinese text or internal codes",
+      "summary": "The English content hub no longer shows Chinese text or internal codes."
+    }
+  ]
+}

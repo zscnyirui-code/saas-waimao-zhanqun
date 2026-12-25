@@ -667,6 +667,8 @@ describe('Track 4 F6 (F6-01..06) & F8 (F8-01..03) 真实数据库与站点发布
 
     // 1. ContentHubPage on English-only site: #f6-locale only offers 'en' (never 'zh-CN'), and first fact is pre-checked by default
     const initialHubHtml = await renderHtml(ContentHubPage())
+    // English UI shows no Chinese text, internal feature numbers or stored type codes
+    expect(initialHubHtml.match(/[\u4e00-\u9fff]+|F6-0\d|\([A-Z]+_[A-Z_]+\)/g)).toBeNull()
     expect(initialHubHtml).toContain('value="en"')
     expect(initialHubHtml).not.toContain('value="zh-CN"')
     expect(initialHubHtml).toContain('name="factIds"')
@@ -682,6 +684,9 @@ describe('Track 4 F6 (F6-01..06) & F8 (F8-01..03) 真实数据库与站点发布
       bodyMarkdown:
         'Electrical contractors installing recessed linear office luminaires should maintain heatsink clearance and verify earth continuity before energizing circuits.',
     })
+    const listHtml = await renderHtml(ContentHubPage())
+    expect(listHtml.match(/[\u4e00-\u9fff]+|F6-0\d|\([A-Z]+_[A-Z_]+\)/g)).toBeNull()
+
     const art = (await loadF6ContentHubWorkspace(ws.owner)).articles[0]
     expect(
       (
