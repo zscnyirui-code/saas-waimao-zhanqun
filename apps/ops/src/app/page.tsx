@@ -15,6 +15,15 @@ import { loadOpsLiveSectionData } from '@/server/ops-workbench-loader'
 
 export const dynamic = 'force-dynamic'
 
+const STAFF_LINKS = [
+  ['/tickets', 'tickets'],
+  ['/enforcement', 'enforcement'],
+  ['/automation-control', 'automation'],
+  ['/wallet-metering', 'metering'],
+  ['/commissions', 'commissions'],
+  ['/referrals', 'referrals'],
+] as const
+
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale()
   const copy = locale === 'en' ? en : zhCN
@@ -66,10 +75,10 @@ export default async function OpsHome({ searchParams }: { searchParams?: Promise
                 {staffLinks.title}
               </h2>
               <ul className="mt-2 flex flex-wrap gap-x-6 gap-y-1">
-                {staffLinks.links.map((link) => (
-                  <li key={link.href}>
-                    <a href={link.href} className="inline-flex min-h-11 items-center text-sm font-medium text-brand underline-offset-2 hover:underline">
-                      {link.label}
+                {STAFF_LINKS.map(([href, key]) => (
+                  <li key={href}>
+                    <a href={href} className="inline-flex min-h-11 items-center text-sm font-medium text-brand underline-offset-2 hover:underline">
+                      {staffLinks.links[key]}
                     </a>
                   </li>
                 ))}

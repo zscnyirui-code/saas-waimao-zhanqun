@@ -183,32 +183,14 @@
       },
       "staffLinks": {
         "title": "更多页面",
-        "links": [
-          {
-            "href": "/tickets",
-            "label": "全部工单"
-          },
-          {
-            "href": "/enforcement",
-            "label": "举报与处置"
-          },
-          {
-            "href": "/automation-control",
-            "label": "暂停自动化"
-          },
-          {
-            "href": "/wallet-metering",
-            "label": "钱包与计量"
-          },
-          {
-            "href": "/commissions",
-            "label": "佣金与分润"
-          },
-          {
-            "href": "/referrals",
-            "label": "推荐返利"
-          }
-        ]
+        "links": {
+          "tickets": "全部工单",
+          "enforcement": "举报与处置",
+          "automation": "暂停自动化",
+          "metering": "钱包与计量",
+          "commissions": "佣金与分润",
+          "referrals": "推荐返利"
+        }
       }
     },
     "tenants": {
