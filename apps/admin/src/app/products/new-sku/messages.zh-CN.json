@@ -124,6 +124,8 @@
     "requestFailedNotice": "提交请求未成功，请检查输入或稍后重试。"
   },
   "batch": {
+    "receiptFactsLink": "打开资料与事实",
+    "receiptFactsNotice": "参数、起订量、原产地与包装已存为待确认事实。请到“资料与事实”确认后，它们才会出现在买家站。",
     "heading": "批量导入建档预检与异常隔离",
     "description": "逐行校验导入数据，自动拦截字段格式异常与完整度未达标条目，确保发布批次仅包含合格 SKU。",
     "inputLabel": "批量导入源文本（制表符 TSV 或 JSON 行）",
@@ -206,7 +208,6 @@
     "copySavedReceipt": "当前语种文案已保存至草稿账本：",
     "copySaveDegraded": "多语文案写入接口暂不可用（404/501），您手动填写的全部内容已原样保留在输入框中。",
     "copyConflictNotice": "检测到该语种远端基线已变更（409），请刷新核对后再保存。",
-    "copyDraftOnlyNotice": "只有草稿状态的产品才能改文案。请到“产品”里编辑该产品，把上架状态改为 DRAFT，在这里保存文案后再重新上架。已输入的内容仍保留在编辑框中。",
     "copyLoadError": "读取该语种已存文案失败，您仍可在本地手动编辑。",
     "assetsHeading": "已关联产品媒体与工程文件",
     "assetsSubtitle": "读取该商品在素材账本中的主图、图集与规格书绑定状态。",

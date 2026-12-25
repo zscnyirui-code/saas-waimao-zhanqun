@@ -4,8 +4,8 @@
 // 诚实展示未接入（—），全部交互按钮 min-h-11（>=44px），390x844 零横向溢出。
 import Link from 'next/link'
 import { useState } from 'react'
+import type { MobileSlices } from '@/components/mobile/mobile-analytics-types'
 import { Button } from '@/components/ui/button'
-import type { MobileSlices } from '@/server/mobile-analytics'
 import en from './messages/en.json'
 import zhCN from './messages/zh-CN.json'
 
