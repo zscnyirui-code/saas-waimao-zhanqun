@@ -75,6 +75,8 @@ export function AiPanel({ data, locale, onReplace }: { data: Data; locale: Edito
             ? t('aiFallbackModelNotAllowed')
             : proposal.fallbackReason === 'read_only'
               ? t('aiFallbackReadOnly')
+              : proposal.fallbackReason === 'price_unavailable'
+                ? t('aiFallbackPriceUnavailable')
               : t('aiFallbackMissingKeyMode')
       : null
 

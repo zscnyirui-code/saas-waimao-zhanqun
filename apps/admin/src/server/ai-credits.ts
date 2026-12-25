@@ -57,7 +57,7 @@ export async function refuseModelCall(
   session: PageSession,
   endpointKey: string,
   worstCase: Tokens,
-): Promise<'read_only' | 'insufficient_balance' | null> {
+): Promise<'read_only' | 'insufficient_balance' | 'price_unavailable' | null> {
   const member = await tx.query<{ role: string | null }>('SELECT app_member_role($1::uuid, $2::uuid) AS role', [session.tenantId, session.userId])
   const role = member.rows[0]?.role
   if (!role || role === 'VIEWER') return 'read_only'
@@ -66,7 +66,9 @@ export async function refuseModelCall(
   const credits = (wallet.availableMicros ?? 0n) - (sandbox > 0n ? sandbox : 0n)
   if (credits <= 0n) return 'insufficient_balance'
   const worst = await quote(tx, session.tenantId, endpointKey, worstCase)
-  return worst && credits < BigInt(worst.amount) ? 'insufficient_balance' : null
+  // no published price (or exchange rate) for this wallet: a call now could never be charged
+  if (!worst) return 'price_unavailable'
+  return credits < BigInt(worst.amount) ? 'insufficient_balance' : null
 }
 
 /** One usage_charge per call; its trigger writes the wallet ledger entry */
