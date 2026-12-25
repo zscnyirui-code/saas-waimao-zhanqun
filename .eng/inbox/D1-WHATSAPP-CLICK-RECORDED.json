@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "D1-WHATSAPP-CLICK-RECORDED",
+      "title": "WhatsApp button clicks are recorded and shown in the inbox",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "D1",
+      "deps": [],
+      "accept": "One buyer click on the WhatsApp button stores one WHATSAPP_CLICK row for that merchant, shown in the inbox; no inquiry is created; crawlers and cross-origin posts are not counted; another tenant sees none"
+    },
+    {
+      "op": "task_note",
+      "id": "D1-WHATSAPP-CLICK-RECORDED",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "D1-WHATSAPP-CLICK-RECORDED",
+      "title": "WhatsApp button clicks are recorded and shown in the inbox",
+      "summary": "Published pages with a WhatsApp link record the click without delaying WhatsApp, and the inbox lists the last 30 days"
+    }
+  ]
+}
