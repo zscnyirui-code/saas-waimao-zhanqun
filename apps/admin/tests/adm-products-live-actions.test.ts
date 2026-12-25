@@ -78,21 +78,16 @@ async function editAndSave(copyWriteStatus: number) {
   return writes
 }
 
-it('编辑在售产品的英文标题：以已存文案为基线，卖点保留，保存后恢复在售', async () => {
+it('编辑在售产品的英文标题：以已存文案为基线，卖点保留，不把产品转草稿', async () => {
   const writes = await editAndSave(200)
-  expect(writes.map(([what]) => what)).toEqual([
-    'PATCH /api/merchant/products/p1/basic',
-    'PUT /api/merchant/products/p1/copy/en',
-    'PATCH /api/merchant/products/p1/basic',
-  ])
-  expect(writes[0]?.[1]).toEqual({ status: 'DRAFT' })
-  expect(writes[1]?.[1]).toEqual({ expected: stored, next: { ...stored, title: 'New title' } })
-  expect(writes[2]?.[1]).toMatchObject({ status: 'ACTIVE' })
+  expect(writes.map(([what]) => what)).toEqual(['PUT /api/merchant/products/p1/copy/en', 'PATCH /api/merchant/products/p1/basic'])
+  expect(writes[0]?.[1]).toEqual({ expected: stored, next: { ...stored, title: 'New title' }, keepListed: true })
+  expect(writes[1]?.[1]).toMatchObject({ status: 'ACTIVE' })
 })
 
-it('文案写入失败时仍把产品恢复为在售，并报错', async () => {
+it('文案写入失败时产品从未被转草稿，并报错', async () => {
   const writes = await editAndSave(409)
-  expect(writes.at(-1)?.[1]).toMatchObject({ status: 'ACTIVE' })
+  expect(writes.some(([, body]) => body.status === 'DRAFT')).toBe(false)
   expect(document.querySelector('[data-product-live-form] [role=alert]')).not.toBeNull()
 })
 

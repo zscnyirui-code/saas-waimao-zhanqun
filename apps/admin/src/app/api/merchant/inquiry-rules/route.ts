@@ -55,8 +55,9 @@ async function loadInquiryRulesSnapshotInTx(tx: Parameters<Parameters<Awaited<Re
 
   const [settingRes, membersRes, rulesRes] = await Promise.all([
     tx.query<{ assignment_mode: 'MANUAL' | 'RULES' | 'ROUND_ROBIN' }>('SELECT assignment_mode FROM inquiry_setting WHERE tenant_id = $1::uuid', [tenantId]),
-    tx.query<{ membership_id: string; display_name: string; role: string }>(
+    tx.query<{ membership_id: string; user_id: string; display_name: string; role: string }>(
       `SELECT m.id::text AS membership_id,
+              m.user_id::text AS user_id,
               u.display_name,
               m.role
          FROM membership m
@@ -106,6 +107,7 @@ async function loadInquiryRulesSnapshotInTx(tx: Parameters<Parameters<Awaited<Re
     members: membersRes.rows.map((m) => ({
       id: m.membership_id,
       membershipId: m.membership_id,
+      userId: m.user_id,
       displayName: m.display_name,
       role: m.role,
     })),

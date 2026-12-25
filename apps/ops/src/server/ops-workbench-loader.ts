@@ -1,3 +1,4 @@
+import { money, toMajorString } from '@platform/core'
 import { toShortEntityRef as toTenantShortRef } from '@/app/tenant-directory/tenant-directory-model'
 import { OPEN_DSAR_SQL } from './open-dsar-sql'
 
@@ -233,7 +234,7 @@ export async function queryOpsOverviewMetricsFromDb(db: OpsDb, actorStaffId: str
         extractUncappedQueue(rows, (r) => ({
           id: String(r.id),
           ticketLabel: `DSP-${String(r.id).slice(0, 8)}`,
-          subjectLabel: `${String(r.provider ?? 'PSP')} · ${String(r.currency ?? 'USD')} ${(Number(r.amount_minor ?? 0) / 100).toFixed(2)} (${String(r.reason_code ?? 'DISPUTE')})`,
+          subjectLabel: `${String(r.provider ?? 'PSP')} · ${String(r.currency ?? 'USD')} ${toMajorString(money(String(r.amount_minor ?? 0), String(r.currency ?? 'USD')))} (${String(r.reason_code ?? 'DISPUTE')})`,
           oldestIso: toIso(r.opened_at),
           ownerLabel: null,
         })),

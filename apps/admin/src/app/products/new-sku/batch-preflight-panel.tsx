@@ -317,6 +317,12 @@ export function BatchPreflightPanel({ locale, copy, activePackCode }: BatchPrefl
               {batchReceiptRef.batchRef} · {copy.batch.batchReceiptCount}
               {batchReceiptRef.count}
             </p>
+            <p className="mt-1 text-ink">
+              {copy.batch.receiptFactsNotice}{' '}
+              <a href="/facts" className="inline-flex min-h-11 items-center font-medium text-brand underline">
+                {copy.batch.receiptFactsLink}
+              </a>
+            </p>
           </div>
         )}
 

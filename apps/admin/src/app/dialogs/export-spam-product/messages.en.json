@@ -239,7 +239,7 @@
       },
       "ARCHIVE": {
         "title": "Confirm Discontinued Archive (High-Impact Change)",
-        "description": "Archiving removes this SKU from active sales catalogs and blocks new quote line references. Review linked quotes and inquiries below.",
+        "description": "Archiving removes this SKU from your public catalog at the next site publish; existing quotes keep their lines. Review linked quotes and inquiries below.",
         "confirmBtn": "Confirm Archive"
       },
       "DELETE": {
@@ -263,6 +263,7 @@
       "INVALID_TRANSITION": "This lifecycle transition is not available for the current product status.",
       "PHRASE_MISMATCH": "The typed token does not match the product confirmation code.",
       "IMPACT_ACK_REQUIRED": "Please acknowledge the downstream business impact before confirming.",
+      "FORBIDDEN": "Your role cannot change products. Nothing was changed.",
       "SUBMIT_FAILED": "Failed to update product lifecycle status. Please retry shortly."
     },
     "cancelBtn": "Cancel",

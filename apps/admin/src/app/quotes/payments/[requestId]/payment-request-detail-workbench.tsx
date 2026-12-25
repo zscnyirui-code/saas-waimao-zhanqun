@@ -49,7 +49,7 @@ export interface PaymentRequestDetailWorkbenchProps {
   readonly copyText?: (text: string) => Promise<void>
 }
 
-type WorkbenchLoadState = 'loading' | 'ready' | 'unconnected' | 'error' | 'forbidden'
+type WorkbenchLoadState = 'loading' | 'ready' | 'unconnected' | 'notFound' | 'error' | 'forbidden'
 type Ox01ErrorCode = 'EMPTY' | 'INVALID_FORMAT' | 'VERIFY_REJECTED'
 type FormErrorCode =
   | 'DOUBLE_CONFIRM_REQUIRED'
@@ -212,6 +212,11 @@ export function PaymentRequestDetailWorkbench({
         })
         if (statusRes.status === 403) {
           setWorkbenchState('forbidden')
+          return
+        }
+        // Both routes answer 404: there is no such request here (missing, or another workspace's).
+        if (detailRes.status === 404 && statusRes.status === 404) {
+          setWorkbenchState('notFound')
           return
         }
         if (statusRes.status === 404 || statusRes.status === 501) {
@@ -512,7 +517,7 @@ export function PaymentRequestDetailWorkbench({
       })
 
       if (!res.ok) {
-        setActionErrorText(copy.actions.items[action].errorDefault)
+        setActionErrorText(action === 'offline' && res.status === 409 ? copy.actions.items.offline.errorConflict : copy.actions.items[action].errorDefault)
         setActiveState('error')
         return
       }
@@ -790,6 +795,19 @@ export function PaymentRequestDetailWorkbench({
           </div>
         </div>
       </section>
+    )
+  }
+
+  if (workbenchState === 'notFound') {
+    return (
+      <div data-workbench-state="notFound" className="space-y-3 rounded-[var(--radius-card)] border border-line bg-surface p-5">
+        <p className="type-caption font-medium text-ink-muted">{copy.states.notFoundBadge}</p>
+        <h2 className="type-h2 text-ink [overflow-wrap:anywhere] [text-wrap:balance]">{copy.states.notFoundTitle}</h2>
+        <p className="type-body text-ink-muted [overflow-wrap:anywhere] [text-wrap:pretty]">{copy.states.notFoundDescription}</p>
+        <Button asChild variant="outline" className="min-h-11">
+          <Link href="/payments">{copy.nav.openPayments}</Link>
+        </Button>
+      </div>
     )
   }
 
