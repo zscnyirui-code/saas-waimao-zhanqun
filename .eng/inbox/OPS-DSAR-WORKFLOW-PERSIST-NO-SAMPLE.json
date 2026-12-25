@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "carbon",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "OPS-DSAR-WORKFLOW-PERSIST-NO-SAMPLE",
+      "title": "Ops DSAR workflow persists storefront buyer forwarding and closure, redacts raw UUIDs, and removes sample fallback",
+      "kind": "fix",
+      "priority": "P0",
+      "module": "I5",
+      "deps": [],
+      "accept": "Unconfigured /dsar-workflow renders not_connected without sample fallback and QA-scoped sessions render forbidden; live /dsar-workflow redacts raw UUIDs via CSR short refs and persists storefront BUYER_SITE data_subject_request forwarding, step notes, and closure with audit_log and merchant RLS visibility"
+    },
+    {
+      "op": "task_note",
+      "id": "OPS-DSAR-WORKFLOW-PERSIST-NO-SAMPLE",
+      "text": "Consulted modern-web-guidance: forms. No migration. Zero locked tests edited. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "OPS-DSAR-WORKFLOW-PERSIST-NO-SAMPLE",
+      "title": "Ops DSAR workflow persists storefront buyer forwarding and closure, redacts raw UUIDs, and removes sample fallback",
+      "summary": "Eliminated sample fallback on unconfigured /dsar-workflow, mapped QA tenant-scoped sessions to forbidden state, redacted raw UUIDs in live DSAR SSR/DOM via CSR short refs, and persisted storefront BUYER_SITE data_subject_request forwarding, audit steps, and closure in PostgreSQL"
+    }
+  ]
+}
