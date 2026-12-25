@@ -4,8 +4,8 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { Icon } from '@/components/icons'
 import { isCurrentPath, type NavIconKey } from '@/components/nav'
+import { useVisibleNav } from '@/components/nav-access'
 import { NavIcon } from '@/components/nav-icons'
-import { useVisibleNav } from '@/components/wallet-access'
 import en from './messages/en.json'
 import zhCN from './messages/zh-CN.json'
 import { MobileShareActionSheet } from './mobile-action-sheets'
@@ -47,7 +47,7 @@ export function MoreGroupedCards({
   const normalizedPath = current.startsWith('/') ? current : `/${current}`
   const shareUrl = `${origin}${normalizedPath}`
 
-  const businessItems: GroupLinkItem[] = [
+  const businessItems: GroupLinkItem[] = useVisibleNav<GroupLinkItem>([
     { key: 'todo', label: copy.todo, href: '/', icon: 'home' },
     { key: 'approvals', label: copy.approvals, href: '/mobile/approvals', icon: 'quotes' },
     { key: 'customers', label: copy.customers, href: '/customers', icon: 'customers' },
@@ -62,7 +62,7 @@ export function MoreGroupedCards({
     { key: 'onboarding', label: copy.onboarding, href: '/onboarding', icon: 'home' },
     { key: 'liveChat', label: copy.liveChat, href: '/live-chat', icon: 'liveChat' },
     { key: 'automation', label: copy.automation, href: '/automation', icon: 'automation' },
-  ]
+  ])
 
   const accountItems: GroupLinkItem[] = useVisibleNav<GroupLinkItem>([
     { key: 'wallet', label: copy.wallet, href: '/wallet', icon: 'wallet' },
