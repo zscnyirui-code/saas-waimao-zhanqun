@@ -45,6 +45,10 @@ function describeSearchPerformanceError(code: string, isEn: boolean): string {
       return isEn
         ? 'This export has no reason column. Choose the indexing status of the report it came from, then import again.'
         : '该导出文件没有原因列。请选择它所属报告的收录状态后重新导入。'
+    case 'missing_query_page':
+      return isEn
+        ? 'Some rows have no page. Choose "Page these queries belong to", then import again.'
+        : '部分行没有页面地址。请先选择“这些查询词所属页面”，再重新导入。'
     case 'search_csv_batch_too_large':
       return isEn ? 'Import at most 1,000 rows at a time.' : '每次最多导入 1000 行。'
     case 'invalid_indexing_status':
@@ -455,6 +459,24 @@ export default async function SearchPerformancePage(props?: { readonly searchPar
                     {INDEXING_STATUS_OPTIONS.map(([code, en, zh]) => (
                       <option key={code} value={code}>
                         {isEn ? en : zh}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="g5-import-default-page" className="block text-xs font-medium text-ink">
+                    {isEn ? 'Page these queries belong to' : '这些查询词所属页面'}
+                  </label>
+                  <select
+                    id="g5-import-default-page"
+                    name="defaultPagePath"
+                    defaultValue=""
+                    className="mt-1 block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
+                  >
+                    <option value="">{isEn ? 'Use the pages in the file' : '使用文件中的页面'}</option>
+                    {[...new Set(livePages.map((lp) => lp.route))].map((route) => (
+                      <option key={route} value={route}>
+                        {route}
                       </option>
                     ))}
                   </select>
