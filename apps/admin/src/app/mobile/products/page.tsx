@@ -11,7 +11,6 @@ import { type AdminSession, requireSession } from '@/server/session'
 import en from '../../products/custom-attributes/new/en.json'
 import zhCN from '../../products/custom-attributes/new/zh-CN.json'
 import { type MobileProductItem, MobileProductsList } from './mobile-products-list'
-import { MobileProductsPublishCard } from './mobile-products-publish'
 
 export const dynamic = 'force-dynamic'
 
@@ -47,7 +46,6 @@ export default async function MobileProductsPage({ searchParams }: { searchParam
           <Link href="/products/custom-attributes/new">{(locale === 'en' ? en : zhCN).add}</Link>
         </Button>
       </div>
-      <MobileProductsPublishCard locale={locale} />
     </AppShell>
   )
 }
