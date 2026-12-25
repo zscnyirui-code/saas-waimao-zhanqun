@@ -1,5 +1,5 @@
 // The bank account a buyer pays into, per bank transfer request of the quote. Runs inside the buyer's transaction
-// (app_public with the quote token): RLS (1216) returns only ACTIVE accounts of unpaid requests that this token sees.
+// (app_public with the quote token): RLS (1217) returns only ACTIVE accounts of unpaid requests that this token sees.
 import type { Tx } from '@platform/db'
 import { decryptPayoutDetails, fieldKey } from './payout-details.ts'
 
