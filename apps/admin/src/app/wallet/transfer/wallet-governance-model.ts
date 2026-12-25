@@ -25,12 +25,14 @@ const STRICT_YUAN_PATTERN = /^(?:0|[1-9]\d{0,9})(?:\.(\d{1,2}))?$/
  * 将用户输入的人民币元字符串无损换算为整数分（1 元 = 100 分）。
  * 仅采用字符串整数拆解运算，拒绝 <= 0、非数字、科学计数法、负号与超过两位小数。
  */
-export function parseCnyYuanToCents(raw: string): AmountParseResult {
+export function parseCnyYuanToCents(raw: string, currency?: string | null): AmountParseResult {
   const trimmed = raw.trim()
   if (trimmed.length === 0) {
     return { ok: false, code: 'EMPTY' }
   }
-  if (!STRICT_YUAN_PATTERN.test(trimmed)) {
+  // VND has no minor unit: what is typed is the minor amount
+  const wholeOnly = currency === 'VND'
+  if (!STRICT_YUAN_PATTERN.test(trimmed) || (wholeOnly && trimmed.includes('.'))) {
     return { ok: false, code: 'INVALID_FORMAT' }
   }
 
@@ -41,7 +43,7 @@ export function parseCnyYuanToCents(raw: string): AmountParseResult {
     return { ok: false, code: 'INVALID_FORMAT' }
   }
 
-  const cents = wholeInt * 100 + fracInt
+  const cents = wholeOnly ? wholeInt : wholeInt * 100 + fracInt
   if (!Number.isSafeInteger(cents) || cents > MAX_SINGLE_AMOUNT_CENTS) {
     return { ok: false, code: 'OUT_OF_RANGE' }
   }
