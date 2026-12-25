@@ -31,9 +31,9 @@ it('opens the editor and sends nothing while the reply body is empty', async () 
   expect(fetchMock).not.toHaveBeenCalled()
   expect(host.querySelector('textarea[data-draft-body="true"]')?.getAttribute('aria-invalid')).toBe('true')
 
-  // Quote drafts need the inquiry to be the member's own: say so instead of a generic failure.
+  // Quote drafts need the inquiry to be the member's own: an unassigned one asks the member to claim it.
   fetchMock.mockResolvedValue(new Response('{"code":"forbidden"}', { status: 403 }))
   await act(async () => host.querySelector<HTMLButtonElement>('button[data-studio-action="create-quote"]')?.click())
-  expect(host.textContent).toContain('Assign this inquiry to yourself')
+  expect(host.textContent).toContain('Claim this inquiry first: only its assignee can create the quote.')
   await act(async () => root.unmount())
 })

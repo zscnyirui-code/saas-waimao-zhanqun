@@ -97,7 +97,8 @@ export default async function InquiryStudioPage() {
              LEFT JOIN outbound_message o ON o.tenant_id = d.tenant_id AND o.reply_draft_id = d.id
             WHERE d.tenant_id = app_tenant_id() AND d.inquiry_id = ANY($1::uuid[]) AND d.status <> 'DISCARDED'
             ORDER BY d.inquiry_id, (d.status = 'DRAFT') DESC, d.updated_at DESC`,
-          [inqRes.rows.map((row) => row.id)],
+          // Read-only members cannot draft, and reply text can carry the buyer's contact details: none for them.
+          [piiRedacted ? [] : inqRes.rows.map((row) => row.id)],
         )
         const drafts = new Map(
           draftRes.rows.map((d) => [

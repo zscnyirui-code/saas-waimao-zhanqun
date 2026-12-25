@@ -91,6 +91,15 @@ describe('inquiry studio reload', () => {
     expect(await load(b)).toEqual([])
   })
 
+  it('gives a read-only member no reply text', async () => {
+    const [user] = await sql<{ id: string }>(`INSERT INTO user_account (email, display_name) VALUES ('viewer@studio-a.test', 'Viewer') RETURNING id`)
+    const viewer = { tenantId: a.tenantId, userId: user?.id ?? '' }
+    await sql(`INSERT INTO membership (tenant_id, user_id, role, status) VALUES ($1, $2, 'VIEWER', 'ACTIVE')`, [viewer.tenantId, viewer.userId])
+    const items = await load(viewer)
+    expect(items.map((item) => item.id)).toContain(saved)
+    expect(items.map((item) => item.draft)).toEqual(items.map(() => null))
+  })
+
   it('keeps the text of a failed send but not its used-up draft id', async () => {
     await createEntryDb(tdb.appDriver, 'admin').asTenant({ ...a, actor: 'MEMBER' }, (tx) =>
       tx.query(
