@@ -4,6 +4,7 @@
   "nav": {
     "backToSettings": "Back to Settings",
     "openTicketsCenter": "Dedicated Tickets Page",
+    "openSelfCheck": "Run a self-check",
     "jumpToSupportForm": "Submit Support Ticket",
     "refreshAll": "Refresh All Data"
   },

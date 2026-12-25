@@ -31,6 +31,10 @@ export interface SavedWizardState {
   readonly pages: readonly string[]
   readonly confirmedFacts: number
   readonly pendingFacts: number
+  /** A3-03: what the minimum materials are checked against */
+  readonly materials: { readonly photoProducts: number; readonly contact: boolean }
+  /** A3-11: launch tasks the stored records show as done */
+  readonly doneTasks: readonly ('kyb' | 'domain' | 'social' | 'payment' | 'products' | 'team')[]
 }
 
 export async function readWizardState(db: Db, session: AdminSession): Promise<SavedWizardState> {
@@ -74,7 +78,36 @@ export async function readWizardState(db: Db, session: AdminSession): Promise<Sa
          FROM fact WHERE tenant_id = $1`,
       [session.tenantId],
     )
-    return { row, pages: pages.rows.map((p) => p.route), facts: facts.rows[0] }
+    const launch = (
+      await tx.query<{
+        photo_products: number
+        contact: boolean
+        kyb: boolean
+        domain: boolean
+        social: boolean
+        payment: boolean
+        products: boolean
+        team: boolean
+      }>(
+        `SELECT (SELECT count(*)::int FROM product p WHERE p.tenant_id = $1 AND p.status <> 'DISCONTINUED' AND EXISTS (
+                   SELECT 1 FROM product_asset pa JOIN asset a ON a.tenant_id = pa.tenant_id AND a.id = pa.asset_id
+                    WHERE pa.tenant_id = p.tenant_id AND pa.product_id = p.id AND pa.role IN ('MAIN', 'GALLERY')
+                      AND a.kind = 'IMAGE' AND a.origin = 'UPLOADED')) AS photo_products,
+                (EXISTS (SELECT 1 FROM company_profile c WHERE c.tenant_id = $1
+                          AND (c.contacts #>> '{email,public}' = 'true' OR c.contacts #>> '{phone,public}' = 'true'))
+                  OR EXISTS (SELECT 1 FROM fact f WHERE f.tenant_id = $1 AND f.subject_type = 'COMPANY' AND f.status = 'CONFIRMED'
+                              AND lower(f.attribute_key) IN ('contact_email', 'contact_phone', 'contact_info', 'email', 'phone', 'whatsapp')
+                              AND btrim(f.value ->> 'text') <> '' AND (f.valid_until IS NULL OR f.valid_until >= current_date))) AS contact,
+                EXISTS (SELECT 1 FROM kyb_case WHERE tenant_id = $1 AND status = 'APPROVED') AS kyb,
+                EXISTS (SELECT 1 FROM site_domain WHERE tenant_id = $1 AND status = 'ACTIVE') AS domain,
+                EXISTS (SELECT 1 FROM social_account WHERE tenant_id = $1 AND status IN ('ACTIVE', 'EXPIRING')) AS social,
+                EXISTS (SELECT 1 FROM psp_connection WHERE tenant_id = $1 AND status = 'ACTIVE' AND mode = 'LIVE') AS payment,
+                (SELECT count(*) > 3 FROM product WHERE tenant_id = $1 AND status <> 'DISCONTINUED') AS products,
+                (SELECT count(*) > 1 FROM membership WHERE tenant_id = $1 AND status = 'ACTIVE') AS team`,
+        [session.tenantId],
+      )
+    ).rows[0]
+    return { row, pages: pages.rows.map((p) => p.route), facts: facts.rows[0], launch }
   })
   const { row } = stored
   return {
@@ -90,6 +123,8 @@ export async function readWizardState(db: Db, session: AdminSession): Promise<Sa
     pages: stored.pages,
     confirmedFacts: stored.facts?.confirmed ?? 0,
     pendingFacts: stored.facts?.pending ?? 0,
+    materials: { photoProducts: stored.launch?.photo_products ?? 0, contact: stored.launch?.contact ?? false },
+    doneTasks: (['kyb', 'domain', 'social', 'payment', 'products', 'team'] as const).filter((key) => stored.launch?.[key]),
   }
 }
 
@@ -123,10 +158,10 @@ export async function saveWizardState(db: Db, session: AdminSession, input: z.in
       `UPDATE onboarding_session s
           SET industry_pack = t.industry_pack, industry_pack_version = t.industry_pack_version,
               step_data = jsonb_set(s.step_data, '{INDUSTRY}', $2::jsonb),
-              current_step = 'MARKETS', completed_steps = ARRAY['INDUSTRY'], last_activity_at = statement_timestamp()
+              current_step = 'MARKETS', completed_steps = ARRAY['INDUSTRY'] || s.completed_steps, last_activity_at = statement_timestamp()
          FROM tenant t
         WHERE t.id = s.tenant_id AND s.tenant_id = $1 AND t.industry_pack IS NOT NULL
-          AND s.industry_pack IS NULL AND s.current_step = 'INDUSTRY' AND cardinality(s.completed_steps) = 0
+          AND s.industry_pack IS NULL AND s.current_step = 'INDUSTRY' AND s.completed_steps <@ ARRAY['STYLE','PREVIEW']
         RETURNING s.id`,
       [session.tenantId, JSON.stringify(input)],
     )
