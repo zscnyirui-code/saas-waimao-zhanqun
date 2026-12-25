@@ -167,12 +167,9 @@ export function WwwStatusPage({
                         <span className="inline-flex rounded-[var(--radius-pill)] bg-info-soft px-2.5 py-0.5 text-xs font-medium text-info">
                           {incident.categoryLabel}
                         </span>
-                        <span className="inline-flex rounded-[var(--radius-pill)] bg-ok-soft px-2.5 py-0.5 text-xs font-medium text-ok">
+                        <span className="inline-flex rounded-[var(--radius-pill)] bg-warn-soft px-2.5 py-0.5 text-xs font-medium text-warn">
                           {incident.statusLabel}
                         </span>
-                        <time dateTime={incident.publishedAtIso} className="text-xs tabular-nums text-ink-muted">
-                          {incident.publishedAtIso.slice(0, 10)} UTC
-                        </time>
                       </div>
                       <h3 className="text-sm font-bold text-ink [overflow-wrap:anywhere]">{incident.title}</h3>
                       <p className="max-w-[65ch] text-pretty text-xs leading-5 text-ink-muted [overflow-wrap:anywhere]">{incident.summary}</p>
