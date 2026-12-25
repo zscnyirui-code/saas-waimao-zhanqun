@@ -66,6 +66,9 @@ const CLEARING_PAGES: Readonly<Record<string, RemediationHref>> = {
   CONTACT_INQUIRY_UNCONFIGURED: '/editor/form-designer',
 }
 
+// The form designer offers the way back only when it was opened from here
+const withReturn = (href: RemediationHref): string => (href === '/editor/form-designer' ? `${href}?next=/onboarding/preflight` : href)
+
 function resolveFixLabel(copy: PreflightCopy, href: RemediationHref): string {
   switch (href) {
     case '/legal-hold?next=/onboarding/preflight':
@@ -154,7 +157,7 @@ export function PreflightChecklistPanel({ copy, evaluation, isRechecking, isPubl
 
               <div>
                 <Link
-                  href={pillar.manageHref}
+                  href={withReturn(pillar.manageHref)}
                   className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line bg-surface px-3.5 py-2 text-xs font-medium text-ink hover:bg-surface-hover"
                 >
                   {pillarCopy.manageLabel}
@@ -201,14 +204,14 @@ export function PreflightChecklistPanel({ copy, evaluation, isRechecking, isPubl
                   <div className="shrink-0">
                     {clearingHref ? (
                       <Link
-                        href={clearingHref}
+                        href={withReturn(clearingHref)}
                         className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 py-2 text-xs font-semibold text-brand hover:bg-surface-hover"
                       >
                         <span>{resolveFixLabel(copy, clearingHref)}</span>
                       </Link>
                     ) : null}
                     <Link
-                      href={blocker.fixHref}
+                      href={withReturn(blocker.fixHref)}
                       data-qahold-fix-link={blocker.fixHref}
                       className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 py-2 text-xs font-semibold text-brand hover:bg-surface-hover"
                     >
@@ -235,7 +238,7 @@ export function PreflightChecklistPanel({ copy, evaluation, isRechecking, isPubl
                   {warn.message}
                 </span>
                 <Link
-                  href={warn.fixHref}
+                  href={withReturn(warn.fixHref)}
                   className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink hover:bg-surface-hover"
                 >
                   {resolveFixLabel(copy, warn.fixHref)}

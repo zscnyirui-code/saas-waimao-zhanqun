@@ -251,8 +251,8 @@ export function SavedDraft({
       locale,
     })
     if (!res) return setState('error')
-    const { pages: made } = (await res.json()) as { pages: readonly string[] }
-    onGenerated(made.map((key) => (key === 'home' ? '/' : `/${key}`)))
+    const { routes } = (await res.json()) as { routes: readonly string[] }
+    onGenerated(routes)
     setState('idle')
   }
 

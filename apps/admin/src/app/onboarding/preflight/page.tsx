@@ -40,6 +40,19 @@ async function legalAccepted(session: AdminSession, cookieStamp: string | null):
   return hasValidLegalConsentStamp(cookieStamp)
 }
 
+// The database decides who may publish. When it cannot answer, the checks and publishing still refuse on their own.
+async function mayPublish(session: AdminSession): Promise<boolean> {
+  try {
+    const db = await getDb()
+    const res = await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, (tx) =>
+      tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'site.publish', 'write') AS allowed`),
+    )
+    return res.rows[0]?.allowed !== false
+  } catch {
+    return true
+  }
+}
+
 // The public address the receipt links to; unknown is shown as before, without a link
 async function publicHostname(session: AdminSession): Promise<string | null> {
   try {
@@ -78,6 +91,10 @@ export default async function OnboardingPreflightPage() {
         <div className="mt-5 max-w-6xl">
           <LocalDemoNotice locale={uiLocale} />
         </div>
+      ) : !(await mayPublish(session)) ? (
+        <p data-preflight-forbidden="" className="mt-5 max-w-6xl rounded-[var(--radius-card)] border border-line bg-surface p-5 text-sm text-ink">
+          {copy.checklist.publishForbiddenAlert}
+        </p>
       ) : (
         <OnboardingPreflightDoneWorkbench
           key={uiLocale}

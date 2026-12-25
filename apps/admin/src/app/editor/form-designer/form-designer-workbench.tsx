@@ -40,6 +40,8 @@ export interface FormDesignerWorkbenchProps {
   readonly autoFetch?: boolean
   /** A language the site has enabled; the read route refuses any other. Defaults to the UI language. */
   readonly contentLocale?: SiteLocale
+  /** Set when the designer was opened from the publish check page. */
+  readonly returnHref?: string
 }
 
 type SaveUiState = 'idle' | 'saving' | 'saved' | 'validation_error' | 'save_error' | 'unconnected_save' | 'forbidden'
@@ -66,7 +68,15 @@ function findIssueForFieldLocale(
   return issues.find((issue) => issue.fieldKey === fieldKey && issue.locale === locale)
 }
 
-export function FormDesignerWorkbench({ locale, siteId, siteSummary, initialReadOnly = false, autoFetch = true, contentLocale }: FormDesignerWorkbenchProps) {
+export function FormDesignerWorkbench({
+  locale,
+  siteId,
+  siteSummary,
+  initialReadOnly = false,
+  autoFetch = true,
+  contentLocale,
+  returnHref,
+}: FormDesignerWorkbenchProps) {
   const copy = locale === 'en' ? enMessages : zhMessages
   const designerHeadingId = useId()
   const previewHeadingId = useId()
@@ -382,6 +392,13 @@ export function FormDesignerWorkbench({ locale, siteId, siteSummary, initialRead
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            {returnHref ? (
+              <Button asChild className="min-h-11">
+                <Link href={returnHref} className="min-h-11">
+                  {copy.nav.backToPreflight}
+                </Link>
+              </Button>
+            ) : null}
             <Button asChild variant="outline" className="ui-press-outline min-h-11 bg-surface">
               <Link href="/site/releases" className="min-h-11">
                 {copy.nav.openReleases}

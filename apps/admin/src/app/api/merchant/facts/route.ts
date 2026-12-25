@@ -14,7 +14,8 @@ export async function GET(request: Request): Promise<Response> {
     const subjectId = url.searchParams.get('subjectId') ?? undefined
     if (subjectId !== undefined && !isValidUuid(subjectId)) return jsonFailure('invalid_input')
     const db = await getDb()
-    const snapshot = await listMerchantFactsSnapshot(db, session, { subjectType, subjectId })
+    const locale = /(?:^|;\s*)locale=en(?:;|$)/.test(request.headers.get('cookie') ?? '') ? 'en' : 'zh-CN'
+    const snapshot = await listMerchantFactsSnapshot(db, session, { subjectType, subjectId }, locale)
     return jsonOk(await withFactSources(db, session, snapshot))
   } catch (error) {
     return mapRouteError(error)

@@ -2,6 +2,7 @@
   "pageTitle": "Inquiry Form Field Designer",
   "pageSubtitle": "Configure buyer inquiry field visibility and trilingual labels (English, Simplified Chinese, Traditional Chinese) with a live 390px buyer viewport preview.",
   "nav": {
+    "backToPreflight": "Back to publish check",
     "backToEditor": "Back to Visual Editor",
     "openReleases": "Go to Site Releases"
   },
