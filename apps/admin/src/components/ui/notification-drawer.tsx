@@ -3,6 +3,8 @@
 import { useLocale } from 'next-intl'
 import { type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
+import enCollab from '@/components/inquiry-collaboration/en.json'
+import zhCollab from '@/components/inquiry-collaboration/zh-CN.json'
 import { SkeletonCard } from '@/components/ui/skeleton'
 import enMessages from './notification-drawer-messages.en.json'
 import zhMessages from './notification-drawer-messages.zh-CN.json'
@@ -45,7 +47,12 @@ const MARK_READ_ENDPOINT = '/api/notifications/read'
 export function NotificationDrawer({ locale: explicitLocale, initialUnreadCount = null, onNavigate }: NotificationDrawerProps) {
   const contextLocale = useLocale()
   const locale = explicitLocale ?? contextLocale
-  const copy: NotificationDrawerMessages = locale === 'en' ? enMessages : zhMessages
+  const messages: NotificationDrawerMessages = locale === 'en' ? enMessages : zhMessages
+  const mentionTitle = (locale === 'en' ? enCollab : zhCollab).mentionNotification
+  const copy: NotificationDrawerMessages = useMemo(
+    () => ({ ...messages, events: { ...messages.events, 'inquiry.mentioned': mentionTitle } }),
+    [messages, mentionTitle],
+  )
 
   const triggerRef = useRef<HTMLButtonElement>(null)
   const dialogRef = useRef<HTMLDialogElement>(null)
@@ -134,7 +141,7 @@ export function NotificationDrawer({ locale: explicitLocale, initialUnreadCount 
           return
         }
 
-        const viewItems = toNotificationViewItems(parsed.items, copy)
+        const viewItems = toNotificationViewItems(parsed.items, copy, locale)
         const computedUnread = countUnreadNotifications(viewItems)
         const syncedUnread = parsed.serverUnreadCount !== null ? Math.max(computedUnread, parsed.serverUnreadCount) : computedUnread
 
@@ -150,7 +157,7 @@ export function NotificationDrawer({ locale: explicitLocale, initialUnreadCount 
         }
       }
     },
-    [abortPendingFetch, copy],
+    [abortPendingFetch, copy, locale],
   )
 
   const openDrawer = useCallback(() => {

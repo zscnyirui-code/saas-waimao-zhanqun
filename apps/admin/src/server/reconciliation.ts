@@ -56,6 +56,11 @@ const DAILY_SQL = `
      WHERE r.tenant_id = app_tenant_id() AND r.status = 'SUCCEEDED' AND pr.livemode IS NOT FALSE
        AND NOT EXISTS (SELECT 1 FROM ledger_entry le WHERE le.tenant_id = r.tenant_id AND le.refund_id = r.id)
     UNION ALL
+    -- Money the merchant recorded as sent back from its own bank.
+    SELECT b.returned_on::timestamp AT TIME ZONE 'UTC', b.currency, -b.amount_minor, 0
+      FROM bank_return b
+     WHERE b.tenant_id = app_tenant_id()
+    UNION ALL
     -- A lost dispute takes the money back even when no ledger row recorded it.
     SELECT d.closed_at, d.currency, -d.amount_minor, NULL
       FROM dispute d
@@ -118,6 +123,27 @@ export async function querySettlementItems(tx: Tx): Promise<SettlementReportItem
   )
 }
 
+/** The exports already generated, so their receipts and files are still there after a reload. */
+export async function listSettlementExports(db: Db, session: AdminSession) {
+  return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
+    await assertReconcileRole(tx)
+    const res = await tx.query<{ metadata: { exportCode: string; rowCount: number; checksumDigest: string; generatedAt: string; csv?: string } }>(
+      `SELECT metadata FROM audit_log
+        WHERE tenant_id = app_tenant_id() AND action = 'finance.settlement_exported'
+        ORDER BY created_at DESC, id
+        LIMIT 20`,
+    )
+    return res.rows.map(({ metadata: m }) => ({
+      exportId: m.exportCode,
+      rowCount: m.rowCount,
+      checksumDigest: m.checksumDigest,
+      generatedAt: m.generatedAt,
+      // Exports made before the file was kept have a receipt only.
+      csv: m.csv ?? null,
+    }))
+  })
+}
+
 const PROVIDER_NAMES: Readonly<Record<string, string>> = { AIRWALLEX: 'Airwallex', PAYPAL: 'PayPal' }
 const REFUND_STATUS = { PENDING: 'SUBMITTED', SUCCEEDED: 'SUCCEEDED', FAILED: 'FAILED' } as const
 
@@ -152,8 +178,10 @@ export async function readReconciliationLedger(db: Db, session: AdminSession, sa
       `SELECT pr.id, q.number AS quote_number, pr.method, pr.provider, pr.livemode, pr.currency,
               pr.amount_minor::text AS amount_minor, pr.status, coalesce(pr.paid_at, pr.created_at) AS occurred_at,
               coalesce(inq.buyer_name, ct.name) AS buyer_name,
-              (SELECT coalesce(sum(r.amount_minor), 0)::text FROM refund r
-                WHERE r.tenant_id = pr.tenant_id AND r.payment_request_id = pr.id AND r.status <> 'FAILED') AS refunded_minor,
+              ((SELECT coalesce(sum(r.amount_minor), 0) FROM refund r
+                 WHERE r.tenant_id = pr.tenant_id AND r.payment_request_id = pr.id AND r.status <> 'FAILED')
+               + (SELECT coalesce(sum(b.amount_minor), 0) FROM bank_return b
+                   WHERE b.tenant_id = pr.tenant_id AND b.payment_request_id = pr.id))::text AS refunded_minor,
               a.id::text AS match_id,
               coalesce(a.metadata ->> 'bankReference',
                        (SELECT c.payer_reference FROM bank_transfer_claim c
@@ -209,6 +237,23 @@ export async function readReconciliationLedger(db: Db, session: AdminSession, sa
         LIMIT 500`,
     )
 
+    const bankReturns = await tx.query<{
+      id: string
+      payment_request_id: string
+      currency: string
+      amount_minor: string
+      returned_on: string
+      bank_reference: string
+      reason: string
+    }>(
+      `SELECT id, payment_request_id, currency, amount_minor::text AS amount_minor, to_char(returned_on, 'YYYY-MM-DD') AS returned_on,
+              bank_reference, reason
+         FROM bank_return
+        WHERE tenant_id = app_tenant_id()
+        ORDER BY created_at DESC, id
+        LIMIT 500`,
+    )
+
     // Same rule as the refund service: without gateway credentials nothing can be sent to the provider.
     const provider = psp.rows.find((r) => hasExternalPspGatewayCredentials(r.provider))?.provider
     return {
@@ -246,6 +291,15 @@ export async function readReconciliationLedger(db: Db, session: AdminSession, sa
         payerName: s.buyer_name ?? '-',
         currency: s.currency,
         amountMinor: s.amount_minor,
+      })),
+      bankReturns: bankReturns.rows.map((r) => ({
+        id: r.id,
+        paymentRequestId: r.payment_request_id,
+        currency: r.currency,
+        amountMinor: r.amount_minor,
+        returnedOn: r.returned_on,
+        bankReference: r.bank_reference,
+        reason: r.reason,
       })),
       refunds: refunds.rows.map(
         (r): RefundRecordInput => ({

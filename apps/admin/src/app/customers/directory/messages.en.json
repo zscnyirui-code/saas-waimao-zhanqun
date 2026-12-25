@@ -92,17 +92,37 @@
     "sourceLabel": "Acquisition Source",
     "ownerLabel": "Assigned Owner",
     "nextFollowUpLabel": "Scheduled Follow-up",
-    "timelineHeading": "Linked Inquiries, Quotes & Deals Timeline",
-    "timelineLoading": "Loading linked commercial timeline...",
-    "timelineEmpty": "No linked inquiries, quotes, or deals are recorded for this customer yet.",
+    "timelineHeading": "Timeline: inquiries, replies, quotes, payments, notes and deals",
+    "timelineLoading": "Loading the timeline...",
+    "timelineEmpty": "Nothing is recorded for this customer yet.",
     "timelineKinds": {
       "inquiry": "Inquiry",
       "quote": "Quote",
-      "deal": "Deal"
+      "deal": "Deal",
+      "reply": "Reply",
+      "payment": "Payment",
+      "note": "Note"
     },
     "privacyExportButton": "Export Privacy Package",
     "privacyEraseButton": "Request Privacy Erasure",
-    "handoffButton": "Handoff Owner"
+    "handoffButton": "Handoff Owner",
+    "timelineStatuses": {
+      "QUEUED": "Queued to send",
+      "SENT": "Sent",
+      "DELIVERED": "Delivered",
+      "BOUNCED": "Bounced",
+      "COMPLAINED": "Marked as spam",
+      "FAILED": "Failed",
+      "SUPPRESSED": "Not sent",
+      "COPY": "Copied and sent by you",
+      "MAILTO": "Sent from your mail app",
+      "PENDING": "Awaiting payment",
+      "PROCESSING": "Processing",
+      "SUCCEEDED": "Paid",
+      "EXPIRED": "Expired",
+      "REFUNDED": "Refunded",
+      "DISPUTED": "Disputed"
+    }
   },
   "privacyDialog": {
     "exportTitle": "Request a Customer Data Export",
@@ -188,5 +208,24 @@
       "column_count": "Number of columns differs from the header",
       "unsupported_characters": "Contains unsupported characters"
     }
+  },
+  "groups": {
+    "heading": "Groups",
+    "country": "Country",
+    "category": "Product category",
+    "level": "Level",
+    "tag": "Tag",
+    "tags": "Other tags (comma separated)",
+    "allCategories": "All categories",
+    "allLevels": "All levels",
+    "tagPlaceholder": "Exact tag",
+    "none": "No level",
+    "empty": "No customer has one yet",
+    "editHeading": "Category, level and tags",
+    "save": "Save groups",
+    "saved": "Saved",
+    "noteLabel": "Add a note",
+    "addNote": "Add note",
+    "failed": "Not saved. Check the input and try again."
   }
 }
