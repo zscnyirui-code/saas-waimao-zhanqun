@@ -1,5 +1,5 @@
 // OPS:/kyb/[caseId] 通过判定：人工筛查逐主体记录，两人确认后才通过；缺项、缺美国名单、同一人、高风险、疑似命中、错角色一律拒绝且案件不变。
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -11,6 +11,7 @@ import { submitKybDossier } from '../../admin/src/server/kyb-submission'
 import { POST as finalize } from '../src/app/api/ops/kyb/actions/[staffActionId]/finalize/route'
 import { POST as access } from '../src/app/api/ops/kyb/cases/[caseId]/access/route'
 import { POST as decide } from '../src/app/api/ops/kyb/cases/[caseId]/decision/route'
+import { GET as openDocument } from '../src/app/api/ops/kyb/cases/[caseId]/documents/[documentId]/route'
 import { POST as screen } from '../src/app/api/ops/kyb/cases/[caseId]/screening/route'
 import OpsKybPage from '../src/app/kyb/[caseId]/page'
 import { OPS_SESSION_COOKIE, type OpsStaffRole, signOpsSession } from '../src/server/staff-session'
@@ -209,6 +210,37 @@ describe('OPS KYB approval with screening by hand', () => {
     expect(await confirm(proposed.staffActionId, CASE_A)).toBe(200)
     expect(await caseState(CASE_A)).toEqual({ status: 'APPROVED', risk_level: 'LOW', trust_level: 'T1' })
     expect(await caseState(CASE_B)).toEqual({ status: 'IN_REVIEW', risk_level: null, trust_level: 'T0' })
+  })
+
+  it('lets an approving role download the original certificate, refuses other roles and a changed file', async () => {
+    await signIn(FIRST, 'OPERATIONS')
+    const page = renderToStaticMarkup(await OpsKybPage({ params: Promise.resolve({ caseId: CASE_A }), searchParams: Promise.resolve({ byHand: '1' }) }))
+    const link = /href="(\/api\/ops\/kyb\/cases\/[^"]+\/documents\/([^"]+))"/.exec(page)
+    const documentId = link?.[2] as string
+    expect(documentId).toBeTruthy()
+    const open = () => openDocument(new Request(`${ORIGIN}${link?.[1]}`), { params: Promise.resolve({ caseId: CASE_A, documentId }) })
+    const opened = () => rows(`SELECT 1 FROM audit_log WHERE action = 'kyb.document.open'`).then((r) => r.length)
+
+    const res = await open()
+    expect(res.status).toBe(200)
+    expect(Buffer.from(await res.arrayBuffer()).toString()).toBe('%PDF-1.4 synthetic-a')
+    expect(res.headers.get('content-type')).toBe('application/octet-stream')
+    expect(res.headers.get('content-disposition')).toBe('attachment; filename="kyb-document.pdf"')
+    expect(res.headers.get('cache-control')).toContain('no-store')
+    expect(await opened()).toBe(1)
+
+    await signIn(SUPPORT, 'SUPPORT')
+    expect((await open()).status).toBe(403)
+    expect(await opened()).toBe(1)
+
+    await signIn(FIRST, 'OPERATIONS')
+    const [stored] = readdirSync(join(root, 'objects', 'kyb', TENANT_A)).filter((f) => f.endsWith('.enc'))
+    const file = join(root, 'objects', 'kyb', TENANT_A, stored as string)
+    const bytes = readFileSync(file)
+    bytes[bytes.length - 1] = (bytes[bytes.length - 1] as number) ^ 1
+    writeFileSync(file, bytes)
+    expect((await open()).status).toBe(412)
+    expect(await opened()).toBe(1)
   })
 
   it('keeps a possible match blocked, and no merchant can read the records', async () => {

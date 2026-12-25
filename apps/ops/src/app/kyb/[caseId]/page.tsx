@@ -118,7 +118,7 @@ export default async function OpsKybCaseReviewPage({
             href="?byHand=1"
             className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 py-2 text-sm font-medium text-ink hover:bg-surface-hover"
           >
-            {locale === 'en' ? 'Screen against sanctions lists by hand' : '人工对照制裁名单核对'}
+            {locale === 'en' ? 'Check the certificate and screen by hand' : '核对证明文件与人工筛查'}
           </a>
         </p>
       ) : null}

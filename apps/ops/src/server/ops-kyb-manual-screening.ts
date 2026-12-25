@@ -48,6 +48,8 @@ export interface KybViewAccess {
 
 export interface KybScreeningView {
   readonly access: KybViewAccess
+  /** 只有查看申请已批准时才列出 */
+  readonly documents: readonly { readonly id: string; readonly docType: string }[]
   readonly caseId: string
   readonly status: string
   readonly riskLevel: string | null
@@ -71,7 +73,7 @@ interface CaseRow {
 const iso = (value: Date | string) => new Date(value).toISOString()
 const staffRef = (id: string | null) => (id ? `STF-${id.replace(/-/g, '').slice(-6).toUpperCase()}` : '—')
 
-type Loaded = Omit<KybScreeningView, 'access'> & { readonly tenantId: string; readonly round: number }
+type Loaded = Omit<KybScreeningView, 'access' | 'documents'> & { readonly tenantId: string; readonly round: number }
 
 /** 本次提交后、7 天内的最近一条查看申请 */
 async function findViewAction(tx: Tx, caseId: string) {
@@ -87,7 +89,7 @@ async function findViewAction(tx: Tx, caseId: string) {
 }
 
 /** 有生效的查看申请时带上它开事务，否则照常（读不到受益人） */
-async function withViewGrant<T>(db: Db, staffId: string, caseId: string, reason: string, fn: (tx: Tx, access: KybViewAccess) => Promise<T>): Promise<T> {
+export async function withViewGrant<T>(db: Db, staffId: string, caseId: string, reason: string, fn: (tx: Tx, access: KybViewAccess) => Promise<T>): Promise<T> {
   const action = await db.asPlatform({ staffId, reason }, (tx) => findViewAction(tx, caseId))
   const granted = action?.status === 'EFFECTIVE'
   const access: KybViewAccess = {
@@ -209,7 +211,7 @@ async function loadScreening(tx: Tx, caseId: string, lock = false): Promise<Load
   }
 }
 
-async function writeStaff(db: Db, staffId: string, reason: string) {
+export async function writeStaff(db: Db, staffId: string, reason: string) {
   return verifyOpsPlatformStaffInDb(db, { staffId, reason, allowedRoles: KYB_CASE_DECISION_WRITE_ROLES })
 }
 
@@ -235,9 +237,14 @@ export async function readKybScreeningInDb(
     const { tenantId, round: _round, ...view } = await loadScreening(tx, input.caseId)
     if (!view.manual && access.state === 'none' && !input.open) return null
     // 没有批准的查看申请：受益人读不到，页面只给申请入口
-    if (access.state !== 'granted') return { ...view, access, subjects: [], hasOwner: false, complete: false }
+    if (access.state !== 'granted') return { ...view, access, documents: [], subjects: [], hasOwner: false, complete: false }
+    const documents = await tx.query<{ id: string; docType: string }>(
+      `SELECT id::text AS id, doc_type AS "docType" FROM kyb_document
+        WHERE tenant_id = $1::uuid AND case_id = $2::uuid AND purged_at IS NULL ORDER BY created_at, id`,
+      [tenantId, input.caseId],
+    )
     await audit(tx, staff.staffId, 'kyb.screening.read', 'kyb_case', input.caseId, { tenantId })
-    return { ...view, access }
+    return { ...view, access, documents: documents.rows }
   })
 }
 

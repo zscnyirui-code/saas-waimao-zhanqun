@@ -9,7 +9,10 @@ const COPY = {
   en: {
     title: 'Sanctions screening by hand',
     accessIntro:
-      'Owner and controller names are restricted. One staff member asks to open the verification details, a different one approves. The approval lasts seven days.',
+      'The registration certificate and the owner and controller names are restricted. One staff member asks to open them, a different one approves. The approval lasts seven days.',
+    documents: 'Uploaded documents. Open the registration certificate and check it before deciding; each opening is logged.',
+    download: 'Download',
+    docTypes: { REGISTRATION_CERT: 'Registration certificate', OTHER: 'Document' } as Record<string, string>,
     accessReason: 'Why the details are needed (4-2000 characters)',
     request: 'Request access',
     waiting: 'Waiting for a different staff member to approve this request. Reload to check.',
@@ -45,7 +48,10 @@ const COPY = {
   },
   'zh-CN': {
     title: '人工制裁筛查',
-    accessIntro: '受益人与控制人姓名属受限资料：一位员工提出查看申请，由另一位员工批准，批准有效期七天。',
+    accessIntro: '登记证明与受益人、控制人姓名属受限资料：一位员工提出查看申请，由另一位员工批准，批准有效期七天。',
+    documents: '商户上传的文件。作出判定前请打开登记证明核对；每次打开都会记录。',
+    download: '下载',
+    docTypes: { REGISTRATION_CERT: '登记证明', OTHER: '文件' } as Record<string, string>,
     accessReason: '为什么需要查看（4 到 2000 字）',
     request: '申请查看',
     waiting: '等待另一位员工批准，刷新页面查看。',
@@ -185,6 +191,20 @@ export function KybManualScreening({
               </button>
             </form>
           ) : null}
+        </div>
+      ) : null}
+      {view.documents.length > 0 ? (
+        <div data-kyb-documents="" className="space-y-2">
+          <p className="text-ink-muted">{c.documents}</p>
+          <ul className="space-y-2">
+            {view.documents.map((d) => (
+              <li key={d.id}>
+                <a href={`/api/ops/kyb/cases/${view.caseId}/documents/${d.id}`} download className={BUTTON}>
+                  {c.download}: {c.docTypes[d.docType] ?? c.docTypes.OTHER}
+                </a>
+              </li>
+            ))}
+          </ul>
         </div>
       ) : null}
       {view.hasOwner || view.access.state !== 'granted' ? null : <p className="font-medium">{c.noOwner}</p>}
