@@ -5,13 +5,14 @@
 //   - 基于已签发报价生成里程碑付款计划与收款请求（PSP / BANK_TRANSFER / PAYMENT_LINK），
 //     如实暴露 livemode 与结算环境（PSP_SANDBOX 测试模式 / PSP_LIVE 正式模式 / OFFLINE_MANUAL 线下人工核销）。
 import { createHash, randomBytes } from 'node:crypto'
-import { AppError, isCurrencyCode } from '@platform/core'
+import { AppError, canTransition, inquiryMachine, isCurrencyCode } from '@platform/core'
 import type { Db } from '@platform/db'
 import { z } from 'zod'
 import type { MerchantPaymentRequestSummaryView, MerchantQuoteSummaryView, MerchantQuotesSnapshotView } from '@/components/desktop/sales-quotes'
 import { isValidUuid } from '@/server/api-http'
 import { buildMerchantBuyerQuoteLinks, hasPublishedQuoteLocale } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
+import { quoteLinePriceSource, storedLinePriceSources } from './quote-price-link'
 
 export interface MerchantIssuedQuoteSummaryView extends MerchantQuoteSummaryView {
   readonly buyerViewToken: string
@@ -35,6 +36,8 @@ export const quoteLineInputSchema = z.strictObject({
     .refine((v) => Number(v) > 0),
   unit: z.string().trim().min(1).max(30).nullable().optional(),
   unitPriceMinor: z.string().regex(NON_NEG_INT_TEXT_RE).nullable().optional(),
+  /** 单价取自哪一档产品公开价（手填的不带） */
+  priceTierId: z.string().refine(isValidUuid).nullable().optional(),
 })
 
 export const createQuoteDraftSchema = z.strictObject({
@@ -397,13 +400,15 @@ export async function createMerchantQuoteDraft(
       const kind = line.kind ?? 'ITEM'
       const productId = kind === 'SHIPPING' ? null : (line.productId ?? null)
       const unitPrice = line.unitPriceMinor ?? null
+      const source = await quoteLinePriceSource(tx, line, productId, input.currency)
       await tx.query(
         `INSERT INTO quote_line (
-           tenant_id, quote_id, position, kind, product_id, description, quantity, unit, unit_price_minor, price_source
+           tenant_id, quote_id, position, kind, product_id, description, quantity, unit, unit_price_minor, price_source,
+           price_tier_id, source_refs
          ) VALUES (
-           app_tenant_id(), $1::uuid, $2::smallint, $3, $4::uuid, $5, $6::numeric, $7, $8::bigint, $9
+           app_tenant_id(), $1::uuid, $2::smallint, $3, $4::uuid, $5, $6::numeric, $7, $8::bigint, $9, $10::uuid, $11::jsonb
          )`,
-        [quoteId, idx, kind, productId, line.description, line.quantity, line.unit ?? 'pcs', unitPrice, unitPrice !== null ? 'MANUAL' : null],
+        [quoteId, idx, kind, productId, line.description, line.quantity, line.unit ?? 'pcs', unitPrice, ...source],
       )
     }
 
@@ -440,8 +445,9 @@ export async function updateMerchantQuoteDraft(
       valid_until: Date | null
       notes: string | null
       updated_at: Date
+      currency: string
     }>(
-      `SELECT id, status, incoterm, incoterm_place, payment_terms, lead_time, valid_until, notes, updated_at
+      `SELECT id, status, currency, incoterm, incoterm_place, payment_terms, lead_time, valid_until, notes, updated_at
          FROM quote
         WHERE tenant_id = app_tenant_id() AND id = $1::uuid
         FOR UPDATE`,
@@ -461,6 +467,8 @@ export async function updateMerchantQuoteDraft(
     }
 
     if (input.lines) {
+      // 重存时保留没改过价的行原来的价格出处
+      const kept = await storedLinePriceSources(tx, quoteId)
       await tx.query(`DELETE FROM quote_line WHERE tenant_id = app_tenant_id() AND quote_id = $1::uuid`, [quoteId])
       for (let idx = 0; idx < input.lines.length; idx++) {
         const line = input.lines[idx]
@@ -468,13 +476,15 @@ export async function updateMerchantQuoteDraft(
         const kind = line.kind ?? 'ITEM'
         const productId = kind === 'SHIPPING' ? null : (line.productId ?? null)
         const unitPrice = line.unitPriceMinor ?? null
+        const source = await quoteLinePriceSource(tx, line, productId, cur.currency, kept)
         await tx.query(
           `INSERT INTO quote_line (
-             tenant_id, quote_id, position, kind, product_id, description, quantity, unit, unit_price_minor, price_source
+             tenant_id, quote_id, position, kind, product_id, description, quantity, unit, unit_price_minor, price_source,
+             price_tier_id, source_refs
            ) VALUES (
-             app_tenant_id(), $1::uuid, $2::smallint, $3, $4::uuid, $5, $6::numeric, $7, $8::bigint, $9
+             app_tenant_id(), $1::uuid, $2::smallint, $3, $4::uuid, $5, $6::numeric, $7, $8::bigint, $9, $10::uuid, $11::jsonb
            )`,
-          [quoteId, idx, kind, productId, line.description, line.quantity, line.unit ?? 'pcs', unitPrice, unitPrice !== null ? 'MANUAL' : null],
+          [quoteId, idx, kind, productId, line.description, line.quantity, line.unit ?? 'pcs', unitPrice, ...source],
         )
       }
     }
@@ -626,6 +636,23 @@ export async function approveAndSendMerchantQuote(
        VALUES (app_tenant_id(), 'USER', app_user_id(), 'quote.send', 'QUOTE', $1::uuid, jsonb_build_object('number', $2::text))`,
         [quoteId, issued.number],
       )
+
+      // D2-03: issuing a quote moves its inquiry to 已报价; only along the edges inquiryMachine allows (e.g. not from WON).
+      const inq = (
+        await tx.query<{ id: string; status: (typeof inquiryMachine.states)[number] }>(
+          `SELECT i.id, i.status FROM quote q JOIN inquiry i ON i.tenant_id = q.tenant_id AND i.id = q.inquiry_id
+            WHERE q.tenant_id = app_tenant_id() AND q.id = $1::uuid FOR UPDATE OF i`,
+          [quoteId],
+        )
+      ).rows[0]
+      if (inq && canTransition(inquiryMachine, inq.status, 'QUOTED', 'human')) {
+        await tx.query(`UPDATE inquiry SET status = 'QUOTED' WHERE tenant_id = app_tenant_id() AND id = $1::uuid`, [inq.id])
+        await tx.query(
+          `INSERT INTO inquiry_event (tenant_id, inquiry_id, actor_type, actor_id, type, payload)
+           VALUES (app_tenant_id(), $1::uuid, 'USER', app_user_id(), 'STATUS_CHANGE', jsonb_build_object('from', $2::text, 'to', 'QUOTED'))`,
+          [inq.id, inq.status],
+        )
+      }
 
       const siteMetaRes = await tx.query<{ default_locale: string | null; active_hostname: string | null }>(
         `SELECT (SELECT s.default_locale FROM site s WHERE s.tenant_id = app_tenant_id() ORDER BY s.created_at ASC LIMIT 1) AS default_locale,

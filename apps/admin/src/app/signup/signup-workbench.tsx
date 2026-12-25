@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
+import { OneTimeCodeInput } from '@/components/ui/one-time-code-input'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
 import {
@@ -133,9 +134,10 @@ function SignupWorkbenchInner({
     return () => clearTimeout(timer)
   }, [codeExpired, codeExpiresInSec])
 
-  const resolveSlugErrorMessage = (reason: 'empty' | 'reserved' | 'double_hyphen' | 'invalid_format'): string => {
+  const resolveSlugErrorMessage = (reason: 'empty' | 'reserved' | 'brand' | 'double_hyphen' | 'invalid_format'): string => {
     if (reason === 'empty') return copy.workspaceStep.slugEmptyError
     if (reason === 'reserved') return copy.workspaceStep.slugReservedError
+    if (reason === 'brand') return copy.workspaceStep.slugBrandError
     if (reason === 'double_hyphen') return copy.workspaceStep.slugDoubleHyphenError
     return copy.workspaceStep.slugFormatError
   }
@@ -812,24 +814,18 @@ function SignupWorkbenchInner({
                 <p id="signup-code-hint" className="mt-0.5 text-xs text-ink-muted">
                   {copy.emailStep.codeHint}
                 </p>
-                <input
+                <OneTimeCodeInput
                   ref={codeRef}
                   id="signup-code"
                   name="code"
-                  type="text"
-                  inputMode="numeric"
-                  pattern="\d{6}"
-                  maxLength={6}
+                  minLength={6}
                   required
                   autoComplete="one-time-code"
-                  autoCapitalize="none"
-                  autoCorrect="off"
-                  spellCheck={false}
                   enterKeyHint="next"
                   placeholder={copy.emailStep.codePlaceholder}
                   value={code}
-                  onChange={(e) => {
-                    setCode(e.target.value)
+                  onChange={(next) => {
+                    setCode(next)
                     setCodeError(null)
                   }}
                   onBlur={() => {
@@ -839,7 +835,6 @@ function SignupWorkbenchInner({
                   }}
                   aria-invalid={codeError || codeExpired ? 'true' : 'false'}
                   aria-describedby={codeError ? 'signup-code-hint signup-code-error' : 'signup-code-hint'}
-                  className={`font-mono tracking-widest ${INPUT_CLASS}`}
                 />
                 {codeError ? (
                   <p id="signup-code-error" role="alert" className="mt-1.5 text-xs font-medium text-danger">

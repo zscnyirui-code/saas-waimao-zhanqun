@@ -544,7 +544,8 @@ export function ExportSpamProductWorkbench({
           method: 'DELETE',
           headers: { Accept: 'application/json' },
         })
-        if (res.status === 404 || res.status === 501 || res.status === 503) {
+        // 405: the product route has no delete handler, so retrying can never succeed.
+        if (res.status === 404 || res.status === 405 || res.status === 501 || res.status === 503) {
           setLifecycleTarget(null)
           setProductDeleteUnconnected(true)
           setSnapshot((prev) => ({ ...prev, productDeleteConnected: false }))
