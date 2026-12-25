@@ -59,10 +59,17 @@ function isListItem(raw: unknown): raw is MobileInquiryListItem {
 export function MobileInquiriesLive({ locale, initialState = 'empty', pageSize = 10, autoLoad = false }: MobileInquiriesLiveProps) {
   const copy = (locale === 'en' ? en : zhCN).list
   const [activeTab, setActiveTab] = useState<MobileInquiryTab>('all')
+  const [statusFilter, setStatusFilter] = useState('')
+  const [canExport, setCanExport] = useState(false)
   const [viewState, setViewState] = useState<MobileViewState | 'loaded'>(initialState)
   const [items, setItems] = useState<readonly MobileInquiryListItem[] | null>(null)
   const [errorKind, setErrorKind] = useState<'generic' | 'forbidden'>('generic')
   const [page, setPage] = useState(1)
+  const [nextCursor, setNextCursor] = useState<string | null>(null)
+  const [moreState, setMoreState] = useState<'idle' | 'loading' | 'failed'>('idle')
+  const [moreCount, setMoreCount] = useState(0)
+  const firstNewRef = useRef<string | null>(null)
+  const listRef = useRef<HTMLUListElement>(null)
   const reqSeqRef = useRef(0)
   const abortRef = useRef<AbortController | null>(null)
 
@@ -70,53 +77,71 @@ export function MobileInquiriesLive({ locale, initialState = 'empty', pageSize =
     setViewState(initialState)
   }, [initialState])
 
-  const loadInquiries = useCallback(async () => {
+  // with `after`, adds the next rows of the chosen status; otherwise starts the list again
+  const loadInquiries = useCallback(async (status = '', after: string | null = null, pageAfter = 1) => {
     reqSeqRef.current += 1
     const seq = reqSeqRef.current
     abortRef.current?.abort()
     const controller = new AbortController()
     abortRef.current = controller
 
-    setViewState('loading')
+    const fail = (kind: 'generic' | 'forbidden') => {
+      // further rows that fail leave the shown ones in place
+      if (after && kind === 'generic') {
+        setMoreState('failed')
+        return
+      }
+      setItems(null)
+      setErrorKind(kind)
+      setViewState('error')
+    }
+
+    setMoreState(after ? 'loading' : 'idle')
+    setMoreCount(0)
+    if (!after) {
+      setViewState('loading')
+      setNextCursor(null)
+    }
     setErrorKind('generic')
 
     try {
-      const res = await fetch('/api/merchant/inquiries', {
+      const query = new URLSearchParams({ ...(status ? { status } : {}), ...(after ? { after } : {}) }).toString()
+      const res = await fetch(`/api/merchant/inquiries${query ? `?${query}` : ''}`, {
         method: 'GET',
         mode: 'same-origin',
         cache: 'no-store',
         signal: controller.signal,
       })
       if (seq !== reqSeqRef.current) return
-      if (res.status === 403) {
-        setItems(null)
-        setErrorKind('forbidden')
-        setViewState('error')
-        return
-      }
       if (!res.ok) {
-        setItems(null)
-        setErrorKind('generic')
-        setViewState('error')
+        fail(res.status === 403 ? 'forbidden' : 'generic')
         return
       }
-      const data = (await res.json()) as { items?: unknown }
+      const data = (await res.json()) as { items?: unknown; canExport?: unknown; nextCursor?: unknown }
       if (seq !== reqSeqRef.current) return
       if (!Array.isArray(data?.items)) {
-        setItems(null)
-        setErrorKind('generic')
-        setViewState('error')
+        fail('generic')
         return
       }
       const valid = data.items.filter(isListItem)
+      setNextCursor(typeof data.nextCursor === 'string' ? data.nextCursor : null)
+      setCanExport(data.canExport === true)
+      if (after) {
+        setItems((shown) => [...(shown ?? []), ...valid])
+        setMoreState('idle')
+        setMoreCount(valid.length)
+        if (valid[0]) {
+          firstNewRef.current = valid[0].id
+          setPage(pageAfter)
+        }
+        return
+      }
       setItems(valid)
       setPage(1)
       setViewState(valid.length > 0 ? 'loaded' : 'empty')
     } catch {
       if (seq !== reqSeqRef.current || controller.signal.aborted) return
-      setItems(null)
-      setErrorKind('generic')
-      setViewState('error')
+      fail('generic')
     }
   }, [])
 
@@ -128,6 +153,13 @@ export function MobileInquiriesLive({ locale, initialState = 'empty', pageSize =
       abortRef.current?.abort()
     }
   }, [autoLoad, loadInquiries])
+
+  // the button that loaded more is gone, so focus moves to the first new row
+  useEffect(() => {
+    if (!moreCount || !firstNewRef.current) return
+    listRef.current?.querySelector<HTMLElement>(`a[href="/inquiries/${firstNewRef.current}"]`)?.focus()
+    firstNewRef.current = null
+  }, [moreCount])
 
   const filtered = useMemo(() => filterItemsByTab(items ?? [], activeTab), [items, activeTab])
   const safePageSize = Math.max(1, pageSize)
@@ -143,6 +175,18 @@ export function MobileInquiriesLive({ locale, initialState = 'empty', pageSize =
   function handleSelectTab(nextTab: MobileInquiryTab) {
     setActiveTab(nextTab)
     setPage(1)
+    if (statusFilter) {
+      setStatusFilter('')
+      void loadInquiries()
+    }
+  }
+
+  // a status covers the whole list, so it replaces the tab instead of narrowing it
+  function handleSelectStatus(nextStatus: string) {
+    setStatusFilter(nextStatus)
+    setActiveTab('all')
+    setPage(1)
+    void loadInquiries(nextStatus)
   }
 
   return (
@@ -153,7 +197,7 @@ export function MobileInquiriesLive({ locale, initialState = 'empty', pageSize =
           type="button"
           data-action="mobile-load-inquiries"
           disabled={viewState === 'loading'}
-          onClick={() => void loadInquiries()}
+          onClick={() => void loadInquiries(statusFilter)}
           className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover disabled:opacity-60"
         >
           {items !== null ? copy.refreshAction : copy.loadAction}
@@ -177,6 +221,34 @@ export function MobileInquiriesLive({ locale, initialState = 'empty', pageSize =
           )
         })}
       </div>
+
+      {items !== null ? (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <label className="flex items-center gap-2 text-sm text-ink-muted">
+            {copy.statusFilterLabel}
+            <select
+              value={statusFilter}
+              onChange={(event) => handleSelectStatus(event.target.value)}
+              className="ui-interactive min-h-11 rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-base text-ink"
+            >
+              <option value="">{copy.statusFilterAll}</option>
+              {Object.entries(statusMap).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          {canExport ? (
+            <Link
+              href="/dialogs/export-spam-product?scope=INQUIRIES_LEADS"
+              className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
+            >
+              {copy.exportAction}
+            </Link>
+          ) : null}
+        </div>
+      ) : null}
 
       {viewState === 'loading' ? (
         <section data-view-state="loading" aria-busy="true" className="space-y-3">
@@ -209,7 +281,7 @@ export function MobileInquiriesLive({ locale, initialState = 'empty', pageSize =
           <button
             type="button"
             data-action="retry"
-            onClick={() => void loadInquiries()}
+            onClick={() => void loadInquiries(statusFilter)}
             className="ui-interactive ui-press-outline mt-4 inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
           >
             {copy.reloadAction}
@@ -223,10 +295,10 @@ export function MobileInquiriesLive({ locale, initialState = 'empty', pageSize =
           className="rounded-[var(--radius-card)] border border-line bg-surface px-5 py-8 text-center shadow-[var(--shadow-card)]"
         >
           <h2 className="text-base font-medium text-ink">
-            {items === null ? copy.notLoadedTitle : items.length === 0 ? copy.emptyTitle : copy.emptyFilteredTitle}
+            {items === null ? copy.notLoadedTitle : items.length === 0 && !statusFilter ? copy.emptyTitle : copy.emptyFilteredTitle}
           </h2>
           <p className="mx-auto mt-2 max-w-sm text-sm text-ink-muted">
-            {items === null ? copy.notLoadedBody : items.length === 0 ? copy.emptyBody : copy.emptyFilteredBody}
+            {items === null ? copy.notLoadedBody : items.length === 0 && !statusFilter ? copy.emptyBody : copy.emptyFilteredBody}
           </p>
           <div className="mt-5">
             <Link
@@ -241,7 +313,10 @@ export function MobileInquiriesLive({ locale, initialState = 'empty', pageSize =
 
       {viewState === 'loaded' && pagedItems.length > 0 ? (
         <section data-view-state="loaded" className="space-y-3">
-          <ul className="space-y-3">
+          <p role="status" className="sr-only">
+            {moreCount > 0 ? copy.loadedMore.replace('{count}', String(moreCount)) : ''}
+          </p>
+          <ul ref={listRef} className="space-y-3">
             {pagedItems.map((item) => {
               const buyerName = item.buyerName ?? copy.buyerFallback
               const statusLabel = statusMap[item.status] ?? item.status
@@ -299,6 +374,25 @@ export function MobileInquiriesLive({ locale, initialState = 'empty', pageSize =
                 className="ui-interactive inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover disabled:opacity-50"
               >
                 {copy.nextPage}
+              </button>
+            </div>
+          ) : null}
+
+          {nextCursor && currentPage >= totalPages ? (
+            <div className="space-y-2">
+              {moreState === 'failed' ? (
+                <p role="alert" className="rounded-[var(--radius-control)] bg-danger-soft px-3.5 py-3 text-sm text-danger">
+                  {copy.loadMoreError}
+                </p>
+              ) : null}
+              <button
+                type="button"
+                data-action="mobile-load-more"
+                disabled={moreState === 'loading'}
+                onClick={() => void loadInquiries(statusFilter, nextCursor, Math.floor(filtered.length / safePageSize) + 1)}
+                className="ui-interactive ui-press-outline inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover disabled:opacity-60"
+              >
+                {copy.loadMoreAction}
               </button>
             </div>
           ) : null}
