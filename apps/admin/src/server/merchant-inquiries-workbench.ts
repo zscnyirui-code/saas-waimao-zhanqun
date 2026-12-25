@@ -385,21 +385,23 @@ export async function readMerchantInquiryDetail(db: Db, session: AdminSession, i
         ...(formQuantity ? { formQuantity } : {}),
         insight: insightOf(inq, ctx),
       },
-      draft: d
-        ? {
-            id: d.id,
-            status: d.status,
-            tone: d.tone,
-            language: d.language,
-            subject: d.subject,
-            body: d.body,
-            translation: d.translation,
-            translationLocale: d.translation_locale,
-            pendingFields: parsedPending?.success ? parsedPending.data : [],
-            sentVia: d.sent_via,
-            sentAtIso: d.sent_at ? d.sent_at.toISOString() : null,
-          }
-        : null,
+      // Reply text can carry the buyer's contact details, so roles that see those redacted get no draft.
+      draft:
+        d && !ctx.piiRedacted
+          ? {
+              id: d.id,
+              status: d.status,
+              tone: d.tone,
+              language: d.language,
+              subject: d.subject,
+              body: d.body,
+              translation: d.translation,
+              translationLocale: d.translation_locale,
+              pendingFields: parsedPending?.success ? parsedPending.data : [],
+              sentVia: d.sent_via,
+              sentAtIso: d.sent_at ? d.sent_at.toISOString() : null,
+            }
+          : null,
       outboundMessages: outRes.rows.map((o) => ({
         id: o.id,
         kind: o.kind,
