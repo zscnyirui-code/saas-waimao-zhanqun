@@ -29,7 +29,7 @@
   "templates": {
     "lighting": {
       "sampleCode": "DL-12 · 68 项光学与电气字典",
-      "industryCategory": "Lighting · 工程灯具与商业照明",
+      "industryCategory": "工程灯具与商业照明",
       "disclaimerBadge": "示例场景 · 非真实客户背书",
       "title": "工程灯饰买家站模板（DL-12）",
       "summary": "面向欧洲与中东工程照明采购的技术目录布局：将 IES/LDT 配光参数、光效色温矩阵、有效期内认证溯源与结构化项目询盘贯通在同一静态产品页。",
@@ -74,7 +74,7 @@
       "livePreviewFeatures": [
         {
           "id": "lighting-preview-themes",
-          "title": "双工程视觉预设（Warm Architectural / Midnight Technical）",
+          "title": "双工程视觉预设（温暖建筑 / 午夜科技）",
           "detail": "满足建筑室内照明与工业技术照明两类买家阅读习惯，正文对比度符合 WCAG AA 标准。"
         },
         {
@@ -91,7 +91,7 @@
     },
     "appliances": {
       "sampleCode": "KA-08 · 电压插头与整柜箱规字典",
-      "industryCategory": "Appliances · 厨房与生活小家电",
+      "industryCategory": "厨房与生活小家电",
       "disclaimerBadge": "示例场景 · 非真实客户背书",
       "title": "小家电采购目录买家站模板",
       "summary": "面向跨境批发商与连锁渠道买家的 B2B 采购目录布局：突出目标市场额定电压插头矩阵、食品接触材料合规措辞守卫与 20GP/40HQ 整柜装柜核算。",
