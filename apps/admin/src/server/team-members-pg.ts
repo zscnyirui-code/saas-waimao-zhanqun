@@ -339,11 +339,13 @@ export async function loadMembersDirectoryApiPayloadFromDb(
     const callerRow = memberRows.find((r) => r.user_id === session.userId && r.status === 'ACTIVE')
     if (!callerRow) return null
     const signIns = await tx.query<{ user_id: string; last_login_at: Date | string }>(
-      `SELECT user_id::text AS user_id, max(created_at) AS last_login_at
-         FROM login_event
-        WHERE app = 'ADMIN' AND event = 'LOGIN' AND user_id = ANY($1::uuid[])
-        GROUP BY user_id`,
-      [memberRows.map((r) => r.user_id)],
+      `SELECT l.user_id::text AS user_id, max(l.created_at) AS last_login_at
+         FROM login_event l
+         JOIN membership m ON m.tenant_id = $2::uuid AND m.user_id = l.user_id
+          AND l.created_at >= m.created_at AND (m.suspended_at IS NULL OR l.created_at <= m.suspended_at)
+        WHERE l.app = 'ADMIN' AND l.event = 'LOGIN' AND l.user_id = ANY($1::uuid[])
+        GROUP BY l.user_id`,
+      [memberRows.map((r) => r.user_id), session.tenantId],
     )
     const lastLogin = new Map(signIns.rows.map((r) => [r.user_id, toIsoString(r.last_login_at)]))
 

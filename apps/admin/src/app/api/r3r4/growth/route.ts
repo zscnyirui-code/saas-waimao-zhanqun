@@ -1110,6 +1110,44 @@ export async function POST(request: Request): Promise<Response> {
         errorResp = { status: 404, body: { code: 'webhook_not_found' } }
         return
       }
+    } else if (action === 'rotate_webhook_secret' || action === 'delete_webhook') {
+      if (member.role !== 'OWNER' && member.role !== 'ADMIN') {
+        errorResp = { status: 403, body: { code: 'forbidden_webhook_role' } }
+        return
+      }
+      const webhookId = String(form.get('webhookId') ?? '').trim()
+      if (!UUID_RE.test(webhookId)) {
+        errorResp = { status: 400, body: { code: 'invalid_webhook_id' } }
+        return
+      }
+      const sigRef = ['tphook', randomBytes(16).toString('hex')].join('_')
+      const changed = await tx.query<{ target_url: string; subscribed_events: string[] }>(
+        action === 'delete_webhook'
+          ? 'DELETE FROM tenant_webhook_endpoint WHERE tenant_id = $1::uuid AND id = $2::uuid RETURNING target_url, subscribed_events'
+          : 'UPDATE tenant_webhook_endpoint SET signing_secret_ref = $3 WHERE tenant_id = $1::uuid AND id = $2::uuid RETURNING target_url, subscribed_events',
+        action === 'delete_webhook' ? [session.tenantId, webhookId] : [session.tenantId, webhookId, sigRef],
+      )
+      const hook = changed.rows[0]
+      if (!hook) {
+        errorResp = { status: 404, body: { code: 'webhook_not_found' } }
+        return
+      }
+      if (action === 'rotate_webhook_secret') {
+        pendingWebhookReceiptCookie = encodeOneTimeWebhookReceiptCookie({
+          tenantId: session.tenantId,
+          userId: session.userId,
+          webhookId,
+          targetUrl: hook.target_url,
+          issuedCredential: sigRef,
+        })
+        createdWebhookJson = {
+          issued: true,
+          webhookId,
+          targetUrl: hook.target_url,
+          subscribedEvents: hook.subscribed_events,
+          signingSecretOnce: sigRef,
+        }
+      }
     } else if (action === 'dry_run_webhook_signature') {
       if (member.role !== 'OWNER' && member.role !== 'ADMIN') {
         errorResp = { status: 403, body: { code: 'forbidden_webhook_role' } }
