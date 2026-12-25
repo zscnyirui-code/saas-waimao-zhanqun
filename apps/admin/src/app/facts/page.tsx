@@ -36,7 +36,7 @@ export default async function FactsPage(props?: { searchParams?: Promise<{ state
   let tracking: FactTracking | undefined
   if (!unprovisionedDemo && hasConfiguredDatabaseUrl() && isValidUuid(session.tenantId) && isValidUuid(session.userId)) {
     try {
-      initialSnapshot = await listMerchantFactsSnapshot(await getDb(), session, undefined, locale)
+      initialSnapshot = await listMerchantFactsSnapshot(await getDb(), session)
     } catch {
       initialSnapshot = null
     }

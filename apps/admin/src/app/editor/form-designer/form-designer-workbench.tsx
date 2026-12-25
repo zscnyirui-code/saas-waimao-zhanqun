@@ -470,7 +470,7 @@ export function FormDesignerWorkbench({
           className="min-w-0 space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)] md:p-6"
         >
           <div className="flex min-w-0 flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
-            <div className="min-w-0 flex-1 space-y-1 [overflow-wrap:anywhere]">
+            <div className="min-w-[min(100%,16rem)] flex-1 space-y-1 [overflow-wrap:anywhere]">
               <h2 id={designerHeadingId} className="type-h2 text-ink">
                 {copy.designer.sectionTitle}
               </h2>

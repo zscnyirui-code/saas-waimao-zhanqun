@@ -1,7 +1,7 @@
 // Slice 2（B4 商品管理 + B2 事实账本）：
 // 在 DB_ENTRY=admin（仅 app_user 角色）成员事务下，提供商品列表/新建/基础字段与上架状态更新，
 // 以及候选事实新建、人工确认（高风险无通过核验证据或已到期均映射为 409 conflict）与 UTC 日界到期状态计算。
-import { AppError, type FactValue, factValueSchema, formatFactValue } from '@platform/core'
+import { AppError, factValueSchema } from '@platform/core'
 import type { Db } from '@platform/db'
 import { createPgDatabaseRepositories } from '@platform/db-repositories'
 import { z } from 'zod'
@@ -343,14 +343,7 @@ interface FactSqlRow {
   evidence_count: number
 }
 
-// Choices, yes/no, dates and one-sided ranges have no plain form of their own; the stored value is not changed
-function readableFactValue(value: unknown, locale: string): string {
-  const v = value as FactValue
-  const oneSided = v?.t === 'range' && (v.min === undefined || v.max === undefined)
-  return v?.t === 'enum' || v?.t === 'boolean' || v?.t === 'date' || oneSided ? formatFactValue(v, locale) : displayFactValue(value)
-}
-
-function classifyFactRow(row: FactSqlRow, locale = 'zh-CN'): MerchantFactRowView & { readonly evidenceCount: number } {
+function classifyFactRow(row: FactSqlRow): MerchantFactRowView & { readonly evidenceCount: number } {
   const effectiveExpired = row.status === 'EXPIRED' || (row.status === 'CONFIRMED' && row.valid_until !== null && row.valid_until <= row.utc_today)
   let effectiveStatus: MerchantFactRowView['effectiveStatus'] = 'pending'
   if (row.status === 'DRAFT') effectiveStatus = 'pending'
@@ -365,7 +358,7 @@ function classifyFactRow(row: FactSqlRow, locale = 'zh-CN'): MerchantFactRowView
     subjectId: row.subject_id,
     subjectLabel: row.subject_label,
     attributeKey: row.attribute_key,
-    valueDisplay: readableFactValue(row.value, locale),
+    valueDisplay: displayFactValue(row.value),
     riskLevel: row.risk_level,
     status: row.status,
     effectiveStatus,
@@ -418,7 +411,6 @@ export async function listMerchantFactsSnapshot(
   db: Db,
   session: AdminSession,
   filter?: { readonly subjectType?: string; readonly subjectId?: string },
-  locale = 'zh-CN',
 ): Promise<MerchantFactsSnapshotView> {
   return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const perm = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'fact.manage', 'read') AS allowed`)
@@ -445,7 +437,7 @@ export async function listMerchantFactsSnapshot(
       params,
     )
 
-    const items = res.rows.map((r) => classifyFactRow(r, locale))
+    const items = res.rows.map(classifyFactRow)
     const counts = { pending: 0, confirmed: 0, expired: 0, rejected: 0 }
     for (const item of items) {
       if (item.effectiveStatus === 'pending') counts.pending += 1
