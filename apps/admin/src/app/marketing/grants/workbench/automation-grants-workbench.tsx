@@ -781,7 +781,7 @@ export function AutomationGrantsWorkbench({
       {/* 分区 2：常设授权清单（签署向导、到期续签、撤销二次验证） */}
       <section data-section="standing-grants" aria-labelledby="standing-grants-heading" className="space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0 flex-1 space-y-1">
+          <div className="min-w-0 flex-[1_1_16rem] space-y-1">
             <h2 id="standing-grants-heading" className="type-h2 text-ink">
               {copy.grantsSection.title}
             </h2>

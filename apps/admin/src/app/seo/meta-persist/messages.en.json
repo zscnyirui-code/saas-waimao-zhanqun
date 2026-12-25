@@ -32,6 +32,8 @@
     "retryLoadAction": "Retry Loading Inventory",
     "emptyInventoryTitle": "No configurable pages in this site yet",
     "emptyInventoryBody": "The server returned an empty page inventory. Create site pages or sync product catalog templates before editing search metadata.",
+    "forbiddenTitle": "Your role cannot view search metadata",
+    "forbiddenBody": "Ask a workspace owner or administrator if you need to view or change page titles and descriptions.",
     "readonlyTitle": "Read-only member access",
     "readonlyBody": "Read-only members can inspect multilingual titles, meta descriptions, and compiled previews, but cannot edit or save search metadata drafts. Contact a workspace admin or editor for changes."
   },

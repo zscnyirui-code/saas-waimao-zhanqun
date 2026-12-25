@@ -123,6 +123,7 @@ export function WalletGovernancePanel({
     if (walletCurrency === null) return '—'
     return isWalletCurrency(walletCurrency) && walletCurrency !== 'CNY' ? formatMinorAmount(cents, locale, walletCurrency) : formatCentsToCny(cents)
   }
+  const plainAmount = (cents: number) => (walletCurrency === 'VND' ? String(cents) : formatCentsToPlainYuan(cents))
   const baseId = useId()
 
   // 当前可用余额：水单仅进入待核销队列，人工核销前绝不增加余额
@@ -148,7 +149,7 @@ export function WalletGovernancePanel({
     initialMonthlyCapCents !== null && initialMonthlyCapCents > 0 ? Math.trunc(initialMonthlyCapCents) : null,
   )
   const [monthlyCapInput, setMonthlyCapInput] = useState<string>(
-    initialMonthlyCapCents !== null && initialMonthlyCapCents > 0 ? formatCentsToPlainYuan(Math.trunc(initialMonthlyCapCents)) : '',
+    initialMonthlyCapCents !== null && initialMonthlyCapCents > 0 ? plainAmount(Math.trunc(initialMonthlyCapCents)) : '',
   )
   const [warning80Enabled, setWarning80Enabled] = useState(initialWarning80Enabled)
   const [freeze100Enabled, setFreeze100Enabled] = useState(initialFreeze100Enabled)
@@ -161,7 +162,7 @@ export function WalletGovernancePanel({
     initialBatchEstimateCents !== null && initialBatchEstimateCents > 0 ? Math.trunc(initialBatchEstimateCents) : 0,
   )
   const [batchEstimateInput, setBatchEstimateInput] = useState<string>(
-    initialBatchEstimateCents !== null && initialBatchEstimateCents > 0 ? formatCentsToPlainYuan(Math.trunc(initialBatchEstimateCents)) : '',
+    initialBatchEstimateCents !== null && initialBatchEstimateCents > 0 ? plainAmount(Math.trunc(initialBatchEstimateCents)) : '',
   )
   const [batchEstimateError, setBatchEstimateError] = useState<string | null>(null)
   const [activeOverrunGrant, setActiveOverrunGrant] = useState<SingleOverrunGrant | null>(initialOverrunGrant)
@@ -200,7 +201,7 @@ export function WalletGovernancePanel({
     if (submittingSlip) return
 
     const nextErrors: { amount?: string; payerName?: string; remittanceRef?: string; slipFile?: string } = {}
-    const parsedAmount = parseCnyYuanToCents(transferAmountYuan)
+    const parsedAmount = parseCnyYuanToCents(transferAmountYuan, walletCurrency)
     if (!parsedAmount.ok) {
       if (parsedAmount.code === 'EMPTY') nextErrors.amount = copy.transfer.errors.amountEmpty
       else if (parsedAmount.code === 'NON_POSITIVE') nextErrors.amount = copy.transfer.errors.amountNonPositive
@@ -294,7 +295,7 @@ export function WalletGovernancePanel({
     event.preventDefault()
     if (savingBudget) return
 
-    const parsedCap = parseCnyYuanToCents(monthlyCapInput)
+    const parsedCap = parseCnyYuanToCents(monthlyCapInput, walletCurrency)
     if (!parsedCap.ok) {
       setBudgetCapError(copy.budget.capError)
       setBudgetSavedNotice(null)
@@ -336,7 +337,7 @@ export function WalletGovernancePanel({
   }
 
   const handleEvaluateBatch = () => {
-    const parsed = parseCnyYuanToCents(batchEstimateInput)
+    const parsed = parseCnyYuanToCents(batchEstimateInput, walletCurrency)
     if (!parsed.ok) {
       setBatchEstimateError(copy.overrun.estimateError)
       return
@@ -357,7 +358,7 @@ export function WalletGovernancePanel({
     if (confirmingOverrun) return
 
     const nextErrors: { limit?: string; reason?: string } = {}
-    const parsedLimit = parseCnyYuanToCents(overrunLimitYuan)
+    const parsedLimit = parseCnyYuanToCents(overrunLimitYuan, walletCurrency)
     if (!parsedLimit.ok || parsedLimit.cents < batchGate.overrunNeededCents) {
       nextErrors.limit = copy.overrun.dialog.limitInvalidError
     }
