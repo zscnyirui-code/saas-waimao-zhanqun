@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "G4-MONDAY-REPORT-COMPLETE-AND-BY-ROLE",
+      "title": "Complete the Monday report and show each recipient their own figures",
+      "kind": "fix",
+      "priority": "P1",
+      "module": "G4-03",
+      "deps": [],
+      "accept": "The Monday mail carries suggestions, response time, top products and social views, and each recipient gets only what their role may open."
+    },
+    {
+      "op": "task_note",
+      "id": "G4-MONDAY-REPORT-COMPLETE-AND-BY-ROLE",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-25",
+      "task": "G4-MONDAY-REPORT-COMPLETE-AND-BY-ROLE",
+      "title": "Complete the Monday report and show each recipient their own figures",
+      "summary": "The Monday mail carries suggestions, response time, top products and social views, and each recipient gets only what their role may open."
+    }
+  ]
+}
