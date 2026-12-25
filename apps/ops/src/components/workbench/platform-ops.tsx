@@ -9,6 +9,7 @@ import { KpiCard, OpsDrawerDialog, type OpsWorkbenchCopy, PolicyNotice, Responsi
 
 const usd = (micros: number) => `$${(micros / 1_000_000).toFixed(2)}`
 const notRecorded = (locale: string) => (locale === 'en' ? 'Not recorded' : '无记录')
+const CJK_RE = /[\u4e00-\u9fff]/
 const drillText = (drill: { atIso: string; passed: boolean } | null, locale: string) =>
   drill
     ? `${formatOpsMalaysiaDateTime(drill.atIso)} · ${locale === 'en' ? (drill.passed ? 'Passed' : 'Failed') : drill.passed ? '通过' : '未通过'}`
@@ -151,8 +152,8 @@ export function ModelGatewayWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: 
                     label,
                     wb.common.emptyDash,
                     wb.common.emptyDash,
-                    <StatusBadge key={bucketId} tone="pending">
-                      {wb.common.pendingBadge}
+                    <StatusBadge key={bucketId} tone={liveData?.connected ? 'ok' : 'pending'}>
+                      {liveData?.connected ? liveBadge : wb.common.pendingBadge}
                     </StatusBadge>,
                   ],
                 }))
@@ -238,7 +239,7 @@ export function MeteringWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: OpsW
           id: r.id,
           cells: [
             `${r.taskKey} · ${r.thirdParty ? (en ? 'third-party' : '第三方') : en ? 'model' : '模型'}`,
-            r.tenant,
+            en && CJK_RE.test(r.tenant) ? (r.tenantSlug ?? 'tenant') : r.tenant,
             `${r.calls} · ${usd(r.costMicros)}`,
             notRecorded(locale),
             notRecorded(locale),
@@ -441,7 +442,8 @@ export function ComplianceWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: Op
 
 export function KnowledgeWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: OpsWorkbenchCopy; locale?: string; liveData?: OpsLiveSectionData }) {
   const isLive = Boolean(liveData?.connected)
-  const liveBadge = locale === 'en' ? 'Live DB' : '真库已连接'
+  const isEn = locale === 'en'
+  const liveBadge = isEn ? 'Live DB' : '真库已连接'
   const kb = wb.knowledge
   const [query, setQuery] = useState('')
   const [reviewStatus, setReviewStatus] = useState('all')
@@ -465,6 +467,58 @@ export function KnowledgeWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: Ops
   const sourceInputRef = useRef<HTMLInputElement>(null)
   const entryInvalid = validationError && entryName.trim() === ''
   const sourceInvalid = validationError && sourceRef.trim() === ''
+
+  const knowledgeEntries = liveData?.figures?.knowledge?.entries
+  const filteredEntries = knowledgeEntries?.filter((entry) => {
+    if (reviewStatus !== 'all' && entry.reviewState !== reviewStatus) {
+      return false
+    }
+    if (domain !== 'all') {
+      if (domain === 'regulatory' && entry.kind !== 'CERT_RULE') return false
+      if (domain === 'social-ads' && entry.kind !== 'SOCIAL_POLICY') return false
+      if (domain === 'packaging' && entry.kind !== 'HELP_DOC') return false
+    }
+    const q = query.trim().toLowerCase()
+    if (q) {
+      const hay = `${entry.entryKey} ${entry.title} ${entry.sourceRef} ${entry.kind}`.toLowerCase()
+      if (!hay.includes(q)) return false
+    }
+    return true
+  })
+
+  const liveRows = filteredEntries?.map((entry) => {
+    const safeTitle = isEn && CJK_RE.test(entry.title) ? entry.entryKey : entry.title
+    const safeSource = isEn && CJK_RE.test(entry.sourceRef) ? entry.shortCode : entry.sourceRef
+    const domainBadge =
+      entry.kind === 'CERT_RULE'
+        ? isEn
+          ? 'Compliance Ops'
+          : '合规运营'
+        : entry.kind === 'SOCIAL_POLICY'
+          ? isEn
+            ? 'Policy Ops'
+            : '政策运营'
+          : isEn
+            ? 'Platform Docs'
+            : '平台知识组'
+    const statusLabel =
+      entry.reviewState === 'overdue' ? kb.statusOptions.overdue : entry.reviewState === 'due-soon' ? kb.statusOptions['due-soon'] : kb.statusOptions.valid
+    const statusTone = entry.reviewState === 'overdue' ? 'danger' : entry.reviewState === 'due-soon' ? 'warn' : 'ok'
+
+    return {
+      id: entry.id,
+      cells: [
+        `${safeTitle} (${entry.entryKey})`,
+        safeSource,
+        entry.sourceUpdatedOn,
+        entry.reviewDueOn,
+        domainBadge,
+        <StatusBadge key={entry.id} tone={statusTone}>
+          {statusLabel}
+        </StatusBadge>,
+      ],
+    }
+  })
 
   function clearStaleFeedback(nextName: string, nextSource: string) {
     if (nextName === entryName && nextSource === sourceRef) return
@@ -553,7 +607,14 @@ export function KnowledgeWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: Ops
             </button>
           </div>
         </div>
-        <div className="mt-3 flex items-center justify-end">
+        <div className="mt-3 flex items-center justify-between gap-2 text-xs text-ink-muted">
+          <span>
+            {knowledgeEntries
+              ? isEn
+                ? `${filteredEntries?.length ?? 0} stored knowledge entries matched`
+                : `已从 platform_knowledge 真库加载 ${filteredEntries?.length ?? 0} 条规则条目`
+              : ''}
+          </span>
           <StatusBadge tone={isLive ? 'ok' : 'pending'}>{isLive ? liveBadge : wb.common.pendingBadge}</StatusBadge>
         </div>
       </section>
@@ -562,6 +623,7 @@ export function KnowledgeWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: Ops
         caption={kb.tableCaption}
         columns={[kb.cols.entry, kb.cols.source, kb.cols.lastChecked, kb.cols.nextReview, kb.cols.owner, kb.cols.status]}
         emptyMessage={kb.emptyRow}
+        rows={liveRows}
       />
 
       <OpsDrawerDialog
@@ -769,6 +831,8 @@ export function FeatureFlagsWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: 
 
   const searchId = useId()
   const en = locale === 'en'
+  const isLive = Boolean(liveData?.connected)
+  const liveBadge = en ? 'Live DB' : '真库已连接'
   const figures = liveData?.figures?.featureFlags
   const matches = (...values: string[]) => values.join(' ').toLowerCase().includes(query.trim().toLowerCase())
   const packRows = figures?.packs
@@ -833,7 +897,7 @@ export function FeatureFlagsWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: 
         </div>
         {figures ? null : (
           <div className="mt-3 flex justify-end">
-            <StatusBadge tone="pending">{wb.common.pendingBadge}</StatusBadge>
+            <StatusBadge tone={isLive ? 'ok' : 'pending'}>{isLive ? liveBadge : wb.common.pendingBadge}</StatusBadge>
           </div>
         )}
       </section>
