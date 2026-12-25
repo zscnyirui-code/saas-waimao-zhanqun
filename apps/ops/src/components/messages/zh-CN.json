@@ -180,6 +180,35 @@
         "inquiryLoss": "询盘入库丢失或每日自测探针失败",
         "paymentBacklog": "支付机构回调验签积压超阈值",
         "crossTenant": "疑似跨租户访问或数据泄露异常"
+      },
+      "staffLinks": {
+        "title": "更多页面",
+        "links": [
+          {
+            "href": "/tickets",
+            "label": "全部工单"
+          },
+          {
+            "href": "/enforcement",
+            "label": "举报与处置"
+          },
+          {
+            "href": "/automation-control",
+            "label": "暂停自动化"
+          },
+          {
+            "href": "/wallet-metering",
+            "label": "钱包与计量"
+          },
+          {
+            "href": "/commissions",
+            "label": "佣金与分润"
+          },
+          {
+            "href": "/referrals",
+            "label": "推荐返利"
+          }
+        ]
       }
     },
     "tenants": {
