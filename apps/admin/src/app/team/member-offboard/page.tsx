@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
+import { hasTwoFactor } from '@/server/members-audit-pg'
 import { requireSession } from '@/server/session'
 import { loadMemberOffboardSnapshotFromDb } from '@/server/team-members-pg'
 import { buildOffboardScopeKey, type OffboardWorkspaceSnapshotInput } from './member-offboard-model'
@@ -24,10 +25,12 @@ export default async function MemberOffboardPage() {
   const scopeKey = buildOffboardScopeKey(session.tenantId, session.userId, locale)
 
   let initialSnapshot: OffboardWorkspaceSnapshotInput | undefined
+  let stepUpRequired = true
   if (!unprovisionedDemo && hasConfiguredDatabaseUrl() && isValidUuid(session.tenantId) && isValidUuid(session.userId)) {
     try {
       const db = await getDb()
       initialSnapshot = (await loadMemberOffboardSnapshotFromDb(db, session)) ?? undefined
+      stepUpRequired = await hasTwoFactor(db, session)
     } catch {
       initialSnapshot = undefined
     }
@@ -62,7 +65,11 @@ export default async function MemberOffboardPage() {
           </div>
         </header>
 
-        {unprovisionedDemo ? <LocalDemoNotice locale={locale} /> : <MemberOffboardWorkbench key={scopeKey} locale={locale} initialSnapshot={initialSnapshot} />}
+        {unprovisionedDemo ? (
+          <LocalDemoNotice locale={locale} />
+        ) : (
+          <MemberOffboardWorkbench key={scopeKey} locale={locale} initialSnapshot={initialSnapshot} stepUpRequired={stepUpRequired} />
+        )}
       </div>
     ),
   })
