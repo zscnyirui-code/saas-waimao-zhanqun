@@ -1,0 +1,679 @@
+{
+  "actor": "session:0853d01c",
+  "architecture_version": "A1",
+  "baseline_version": "V4.4",
+  "blockers_open": [
+    "B-002",
+    "B-003",
+    "B-005",
+    "B-006",
+    "B-007",
+    "B-008",
+    "B-009",
+    "B-010",
+    "B-011",
+    "B-012",
+    "B-013",
+    "B-014",
+    "B-016",
+    "B-017",
+    "B-025"
+  ],
+  "db": {
+    "migrated_at": "2026-12-02T07:19:54.738Z",
+    "migration_version": "0970_events_and_audit.sql",
+    "updated_at": "2026-12-02T07:19:54.803Z"
+  },
+  "done_since_last": [],
+  "env": {
+    "arch": "arm64",
+    "cpus": 8,
+    "local_tools": {
+      "micromamba": "2.10.0",
+      "postgres": "18.7"
+    },
+    "mem_gb": 16,
+    "platform": "darwin",
+    "taken_at": "2026-11-25T18:37:14.093Z",
+    "tools": {
+      "git": "2.54.0",
+      "node": "22.23.2",
+      "npm": "10.9.8",
+      "pnpm": "11.21.0",
+      "python3": "3.9.6",
+      "sqlite3": "3.54.0"
+    }
+  },
+  "git": {
+    "available": true,
+    "base_head": "926fed79700f76ac632447f790bc1c8c43ace1b7",
+    "branch": "claude/zealous-clarke-mrv0ek",
+    "changed_files": [],
+    "commit_requested": false,
+    "dirty": false,
+    "excluded_secrets": [],
+    "in_progress_op": null,
+    "tag": null,
+    "wip_ref": null,
+    "wip_requested": false,
+    "worktree": "/home/user/saas-waimao-zhanqun",
+    "worktrees": [
+      {
+        "branch": "claude/zealous-clarke-mrv0ek",
+        "head": "926fed79700f76ac632447f790bc1c8c43ace1b7",
+        "path": "/home/user/saas-waimao-zhanqun"
+      },
+      {
+        "branch": "claude/lx-buyercat",
+        "head": "36d3883ed2e338b7482b8fd4595fd4d7fe5970b1",
+        "path": "/home/user/lanes/buyercat"
+      },
+      {
+        "branch": "claude/lx-buyerprv",
+        "head": "a0c5b29ebe02dfe5e7ec362a5f7ef67b614291bd",
+        "path": "/home/user/lanes/buyerprv"
+      },
+      {
+        "branch": "claude/lx-buyseo",
+        "head": "921b25ad7ea0a8489307c36e83f2c88bab2e279b",
+        "path": "/home/user/lanes/buyseo"
+      },
+      {
+        "branch": "claude/lx-buyvideo",
+        "head": "921b25ad7ea0a8489307c36e83f2c88bab2e279b",
+        "path": "/home/user/lanes/buyvideo"
+      },
+      {
+        "branch": "claude/lx-clientip",
+        "head": "b5d8b10d6ab3c37d3c4d135ec10a7fc690623470",
+        "path": "/home/user/lanes/clientip"
+      },
+      {
+        "branch": "claude/lx-coterms",
+        "head": "984304baa67a9d43a7a2aeba533cd768ce52a22d",
+        "path": "/home/user/lanes/coterms"
+      },
+      {
+        "branch": "claude/lx-edlocale",
+        "head": "a85c5cec9ad92e6f98f547760681e62e710907a7",
+        "path": "/home/user/lanes/edlocale"
+      },
+      {
+        "branch": "claude/lx-enfnote",
+        "head": "2f0c7383158375f06ec7e85aae9294183ee2a1ee",
+        "path": "/home/user/lanes/enfnote"
+      },
+      {
+        "branch": "claude/lx-firstpub",
+        "head": "f7843db1a1088dd34684a6c2162abdd94e9e048f",
+        "path": "/home/user/lanes/firstpub"
+      },
+      {
+        "branch": "claude/lx-g6sec",
+        "head": "d8dc28102fd9eb5e6c2f5ff79452670340122166",
+        "path": "/home/user/lanes/g6sec"
+      },
+      {
+        "branch": "claude/lx-ha6ev",
+        "head": "f465410b696dbaff18e6eae66f77f93d09b8e554",
+        "path": "/home/user/lanes/ha6ev"
+      },
+      {
+        "branch": "claude/lx-hair",
+        "head": "4b0a89feabb5f832d7ff5bebd3dd4c0312a15a90",
+        "path": "/home/user/lanes/hair"
+      },
+      {
+        "branch": "claude/lx-hanalyt",
+        "head": "4a1896781968e20135f898b7af42454f6a24cac8",
+        "path": "/home/user/lanes/hanalyt"
+      },
+      {
+        "branch": "claude/lx-hbuyer",
+        "head": "05a36bfddfd5d1100c061ba032ae7e481dec50fe",
+        "path": "/home/user/lanes/hbuyer"
+      },
+      {
+        "branch": "claude/lx-hchat",
+        "head": "4189991af0d44910df4206a8a687b1b07a4425ae",
+        "path": "/home/user/lanes/hchat"
+      },
+      {
+        "branch": "claude/lx-hdispute",
+        "head": "1dd06e4bb518bfa52d9b636ca08ef4205deb06ea",
+        "path": "/home/user/lanes/hdispute"
+      },
+      {
+        "branch": "claude/lx-hdom",
+        "head": "32735134d8fbe2925dec68735f7764609fbaafab",
+        "path": "/home/user/lanes/hdom"
+      },
+      {
+        "branch": "claude/lx-hdry",
+        "head": "bc4763fa4701e047c774073f70da8735021c8e58",
+        "path": "/home/user/lanes/hdry"
+      },
+      {
+        "branch": "claude/lx-hdsar",
+        "head": "8a4e3acf0a0c54c5e74eba7ccd724b78ff20fbb3",
+        "path": "/home/user/lanes/hdsar"
+      },
+      {
+        "branch": "claude/lx-hfeat3",
+        "head": "1435207de725200ba68dd4577b777c8ffc503b22",
+        "path": "/home/user/lanes/hfeat3"
+      },
+      {
+        "branch": "claude/lx-hind",
+        "head": "5f747ee184ec5686f4fbb86ea7df0adab94867f9",
+        "path": "/home/user/lanes/hind"
+      },
+      {
+        "branch": "claude/lx-hopsw",
+        "head": "1f72c6842dc4b92d87ff113906fe976d32cb995e",
+        "path": "/home/user/lanes/hopsw"
+      },
+      {
+        "branch": "claude/lx-hotp",
+        "head": "efe06a8ce9f4e8d341f543dcf640d8b84000d801",
+        "path": "/home/user/lanes/hotp"
+      },
+      {
+        "branch": "claude/lx-hpaid",
+        "head": "5741f09638982f28a8309d735e91a42f333f4f63",
+        "path": "/home/user/lanes/hpaid"
+      },
+      {
+        "branch": "claude/lx-hprod",
+        "head": "23ce8d42bd6ab2d8546b5e0b5de576f8074a60b3",
+        "path": "/home/user/lanes/hprod"
+      },
+      {
+        "branch": "claude/lx-hquoteappr",
+        "head": "9a478e81cf2058ec566411bdf274734773232ff2",
+        "path": "/home/user/lanes/hquoteappr"
+      },
+      {
+        "branch": "claude/lx-hroles",
+        "head": "d842ce907f1b7666d7af378aec204940b241338e",
+        "path": "/home/user/lanes/hroles"
+      },
+      {
+        "branch": "claude/lx-hsched",
+        "head": "367fa1785ed79260e57fc0a461b9773147e05e29",
+        "path": "/home/user/lanes/hsched"
+      },
+      {
+        "branch": "claude/lx-hslip",
+        "head": "2d4db7e16bf9de1da676edcace7be3161d9fbc06",
+        "path": "/home/user/lanes/hslip"
+      },
+      {
+        "branch": "claude/lx-hthread",
+        "head": "65f9e43874ec5173ee9f2d5e3a461a97eb6a1cfd",
+        "path": "/home/user/lanes/hthread"
+      },
+      {
+        "branch": "claude/lx-huianc",
+        "head": "87bd47000d2873b095988828b99ee766a51929b9",
+        "path": "/home/user/lanes/huianc"
+      },
+      {
+        "branch": "claude/lx-huitab",
+        "head": "7403b057a0295e2ca9916628c536a4b9212aaaad",
+        "path": "/home/user/lanes/huitab"
+      },
+      {
+        "branch": "claude/lx-hvol",
+        "head": "4aff7a94558eefb61e9f8233afcd645e4809080d",
+        "path": "/home/user/lanes/hvol"
+      },
+      {
+        "branch": "claude/lx-impcol",
+        "head": "74eb0d23dabcf6eaa705dfbb39c89861d04be75a",
+        "path": "/home/user/lanes/impcol"
+      },
+      {
+        "branch": "claude/lx-inqflow",
+        "head": "e901abd50f24107b91c34cfc8018f69aee08b619",
+        "path": "/home/user/lanes/inqflow"
+      },
+      {
+        "branch": "claude/lx-kaudit",
+        "head": "2065b8a263e202c447ca0d8803d0ca52c2017fdd",
+        "path": "/home/user/lanes/kaudit"
+      },
+      {
+        "branch": "claude/lx-kdiag",
+        "head": "2065b8a263e202c447ca0d8803d0ca52c2017fdd",
+        "path": "/home/user/lanes/kdiag"
+      },
+      {
+        "branch": "claude/lx-kfinx",
+        "head": "d8dc28102fd9eb5e6c2f5ff79452670340122166",
+        "path": "/home/user/lanes/kfinx"
+      },
+      {
+        "branch": "claude/lx-kinqset",
+        "head": "2065b8a263e202c447ca0d8803d0ca52c2017fdd",
+        "path": "/home/user/lanes/kinqset"
+      },
+      {
+        "branch": "claude/lx-klaunch",
+        "head": "d8dc28102fd9eb5e6c2f5ff79452670340122166",
+        "path": "/home/user/lanes/klaunch"
+      },
+      {
+        "branch": "claude/lx-kmobile",
+        "head": "d8dc28102fd9eb5e6c2f5ff79452670340122166",
+        "path": "/home/user/lanes/kmobile"
+      },
+      {
+        "branch": "claude/lx-kopsa",
+        "head": "2065b8a263e202c447ca0d8803d0ca52c2017fdd",
+        "path": "/home/user/lanes/kopsa"
+      },
+      {
+        "branch": "claude/lx-kopsb",
+        "head": "2065b8a263e202c447ca0d8803d0ca52c2017fdd",
+        "path": "/home/user/lanes/kopsb"
+      },
+      {
+        "branch": "claude/lx-kopsc",
+        "head": "2065b8a263e202c447ca0d8803d0ca52c2017fdd",
+        "path": "/home/user/lanes/kopsc"
+      },
+      {
+        "branch": "claude/lx-kpay",
+        "head": "2065b8a263e202c447ca0d8803d0ca52c2017fdd",
+        "path": "/home/user/lanes/kpay"
+      },
+      {
+        "branch": "claude/lx-ksetai",
+        "head": "1eae32e1880403fcd2527aa475cff007d456f111",
+        "path": "/home/user/lanes/ksetai"
+      },
+      {
+        "branch": "claude/lx-ksetsec",
+        "head": "d8dc28102fd9eb5e6c2f5ff79452670340122166",
+        "path": "/home/user/lanes/ksetsec"
+      },
+      {
+        "branch": "claude/lx-ksite",
+        "head": "d8dc28102fd9eb5e6c2f5ff79452670340122166",
+        "path": "/home/user/lanes/ksite"
+      },
+      {
+        "branch": "claude/lx-kteam",
+        "head": "d8dc28102fd9eb5e6c2f5ff79452670340122166",
+        "path": "/home/user/lanes/kteam"
+      },
+      {
+        "branch": "claude/lx-kterms",
+        "head": "d8dc28102fd9eb5e6c2f5ff79452670340122166",
+        "path": "/home/user/lanes/kterms"
+      },
+      {
+        "branch": "claude/lx-kvar",
+        "head": "2065b8a263e202c447ca0d8803d0ca52c2017fdd",
+        "path": "/home/user/lanes/kvar"
+      },
+      {
+        "branch": "claude/lx-kybdec",
+        "head": "f5676ccfad907ff6dfc92083e84c7dc5f8fb6720",
+        "path": "/home/user/lanes/kybdec"
+      },
+      {
+        "branch": "claude/lx-kybsub",
+        "head": "8887d9c4ecfb99a1a9a106dc3324cf46b58d3ebc",
+        "path": "/home/user/lanes/kybsub"
+      },
+      {
+        "branch": "claude/lx-lseller",
+        "head": "cbc8c6bd79d5981b629d1b04bbf55b575b794948",
+        "path": "/home/user/lanes/lseller"
+      },
+      {
+        "branch": "claude/lx-ltopup",
+        "head": "f077e459d811de51466a7308f6f08e7f4922403f",
+        "path": "/home/user/lanes/ltopup"
+      },
+      {
+        "branch": "claude/lx-moreforms",
+        "head": "bd64795044751166ad81f6ebaccdc8b8311e2710",
+        "path": "/home/user/lanes/moreforms"
+      },
+      {
+        "branch": "claude/lx-onboard",
+        "head": "18c2cd29586f5ac6dd8f8f34ce62c8add8623817",
+        "path": "/home/user/lanes/onboard"
+      },
+      {
+        "branch": "claude/lx-opscase",
+        "head": "d0eeac3ab210609e2523e64b6e5358243d19d242",
+        "path": "/home/user/lanes/opscase"
+      },
+      {
+        "branch": "claude/lx-opskyb",
+        "head": "bbe459afebacd10f6b73ee26ddd1491876f09dbc",
+        "path": "/home/user/lanes/opskyb"
+      },
+      {
+        "branch": "claude/lx-opsstaff",
+        "head": "c807d2893912493038d25083f2b0383609816805",
+        "path": "/home/user/lanes/opsstaff"
+      },
+      {
+        "branch": "claude/lx-opsten",
+        "head": "0e2495f6b4da20e5de992d5bfb18d786dd907f0d",
+        "path": "/home/user/lanes/opsten"
+      },
+      {
+        "branch": "claude/lx-ownguard",
+        "head": "d30617649dc35d305c9e506ea64aea461cf9128e",
+        "path": "/home/user/lanes/ownguard"
+      },
+      {
+        "branch": "claude/lx-pageslive",
+        "head": "2c90a0a4abcaf5534ae9d9daa93de881cabbda78",
+        "path": "/home/user/lanes/pageslive"
+      },
+      {
+        "branch": "claude/lx-paylink",
+        "head": "35e5e70a3f731b40fe6df9c9f5df448a2241e286",
+        "path": "/home/user/lanes/paylink"
+      },
+      {
+        "branch": "claude/lx-prodattr",
+        "head": "39d6c1244abbc15799f6a465165f82b1292dad86",
+        "path": "/home/user/lanes/prodattr"
+      },
+      {
+        "branch": "claude/lx-prodcat",
+        "head": "5e27aeaa13a098ffb64bab3f1d3d9768e5073ff6",
+        "path": "/home/user/lanes/prodcat"
+      },
+      {
+        "branch": "claude/lx-prodphoto",
+        "head": "39d6c1244abbc15799f6a465165f82b1292dad86",
+        "path": "/home/user/lanes/prodphoto"
+      },
+      {
+        "branch": "claude/lx-prodready-price",
+        "head": "d8dc28102fd9eb5e6c2f5ff79452670340122166",
+        "path": "/home/user/lanes/prodready"
+      },
+      {
+        "branch": "claude/lx-prodshow",
+        "head": "cf4bbde6e818e5b05ae78c99049f62dd89157a12",
+        "path": "/home/user/lanes/prodshow"
+      },
+      {
+        "branch": "claude/lx-pubrel",
+        "head": "24c850a8c3ea9c50ee2fddf3f3e29b925c1f241e",
+        "path": "/home/user/lanes/pubrel"
+      },
+      {
+        "branch": "claude/lx-quotelink",
+        "head": "62e194f29b67324ac4ca977949d0f58ed73015ef",
+        "path": "/home/user/lanes/quotelink"
+      },
+      {
+        "branch": "claude/lx-seometa",
+        "head": "c89b8c0076995f7d05f98f6f610d1833bc72b0b7",
+        "path": "/home/user/lanes/seometa"
+      },
+      {
+        "branch": "claude/lx-sitecomp",
+        "head": "e2cf468fbd72d044e7bc332f560f7ffe59fec81e",
+        "path": "/home/user/lanes/sitecomp"
+      },
+      {
+        "branch": "claude/lx-sitefiles",
+        "head": "639fd69b09440a277b63b8f812064d42f913a599",
+        "path": "/home/user/lanes/sitefiles"
+      },
+      {
+        "branch": "claude/lx-smalls",
+        "head": "921b25ad7ea0a8489307c36e83f2c88bab2e279b",
+        "path": "/home/user/lanes/smalls"
+      },
+      {
+        "branch": "claude/lx-t4art",
+        "head": "26980cccf61a5c9abcd1ed11cac0abfcfe252f53",
+        "path": "/home/user/lanes/t4art"
+      },
+      {
+        "branch": "claude/lx-t4camp",
+        "head": "b0f69f7d502ac0568394889b82736a3439d93598",
+        "path": "/home/user/lanes/t4camp"
+      },
+      {
+        "branch": "claude/lx-t4inbox",
+        "head": "73336457f5dbb32ee155c1ca714a244e8a894509",
+        "path": "/home/user/lanes/t4inbox"
+      },
+      {
+        "branch": "claude/lx-tfive",
+        "head": "e1ec33409477d7540e31893a112d87b7ab8665ad",
+        "path": "/home/user/lanes/tfive"
+      },
+      {
+        "branch": "claude/train-11b",
+        "head": "7f2c787c958c31c7ed1259be07e5295dcefd9c09",
+        "path": "/home/user/lanes/train-11"
+      },
+      {
+        "branch": "claude/train-12",
+        "head": "c04069136797ae10afbf876e016366fae2c2c9e2",
+        "path": "/home/user/lanes/train-12"
+      },
+      {
+        "branch": "claude/lx-tsearch",
+        "head": "7f2c787c958c31c7ed1259be07e5295dcefd9c09",
+        "path": "/home/user/lanes/tsearch"
+      },
+      {
+        "branch": "claude/lx-wbudget",
+        "head": "4894a416029fe79b716b5de38603448a19f16bcf",
+        "path": "/home/user/lanes/wbudget"
+      },
+      {
+        "branch": "claude/lx-wrefund",
+        "head": "e5150dc9d34908bdbf3c5f54e0e76e20b60533ba",
+        "path": "/home/user/lanes/wrefund"
+      },
+      {
+        "branch": "claude/lx-wtransfer",
+        "head": "f9ebbaa4df56d241c4b82c7096d655074a39c9c2",
+        "path": "/home/user/lanes/wtransfer"
+      }
+    ],
+    "write_error": null
+  },
+  "id": "CP-000402",
+  "note": "回合结束自动保存",
+  "pending_ops": [],
+  "phase": "foundation",
+  "resume": {
+    "instructions": "node tools/eng/cli.mjs recover",
+    "preconditions": [
+      "开发服务栈没有心跳：需要时按 environment-recovery 技能启动"
+    ],
+    "recommended_next": [
+      "ADM-ACCOUNT-RECOVERY-REAL",
+      "ADM-AGENCY-NO-WALLET",
+      "ADM-AI-CONSENT-MOBILE-REAL",
+      "ADM-AI-CREDITS-REAL",
+      "ADM-AI-PREFS-SUMMARY-REAL",
+      "ADM-AI-RESULT-FEEDBACK",
+      "ADM-ANALYTICS-FIGURES-REAL",
+      "ADM-APPROVALS-GRANTS-MEMBERS-REAL",
+      "ADM-ASSET-FOLDER-UPLOAD-REAL",
+      "ADM-ASSET-FOLDERS-STORED"
+    ]
+  },
+  "saved_at": "2026-12-25T08:06:42.468Z",
+  "schema": 1,
+  "services": {
+    "status": "unknown"
+  },
+  "session": "0853d01c-f05b-5d97-b251-b8dd4a2cc9b5",
+  "sha256": "7b8ade0fe803258fc3150f505d297d3c0250f1efb640900f17ffd64812f6d4be",
+  "task": null,
+  "tasks": {
+    "blocked": [],
+    "counts": {
+      "completed": 1799,
+      "in_progress": 2,
+      "pending": 1,
+      "ready": 273
+    },
+    "in_progress": [
+      {
+        "claimed_by": "claude.zvjfn2",
+        "id": "TRACK4-MARKETING-EVIDENCE-GATES",
+        "title": "Track 4: marketing publish, lead capture and activation need confirmed facts and the live release"
+      },
+      {
+        "claimed_by": "claude.track5",
+        "id": "TRACK5-GROWTH-BLOCKED-FIXES",
+        "title": "Track 5: growth eligibility, search provenance, API key scope and capture retry fixes"
+      }
+    ],
+    "interrupted": [],
+    "next": [
+      "ADM-ACCOUNT-RECOVERY-REAL",
+      "ADM-AGENCY-NO-WALLET",
+      "ADM-AI-CONSENT-MOBILE-REAL",
+      "ADM-AI-CREDITS-REAL",
+      "ADM-AI-PREFS-SUMMARY-REAL",
+      "ADM-AI-RESULT-FEEDBACK",
+      "ADM-ANALYTICS-FIGURES-REAL",
+      "ADM-APPROVALS-GRANTS-MEMBERS-REAL",
+      "ADM-ASSET-FOLDER-UPLOAD-REAL",
+      "ADM-ASSET-FOLDERS-STORED"
+    ]
+  },
+  "tests": {
+    "failing": [
+      {
+        "id": "TR-000279",
+        "result": "fail",
+        "suite": "warranty-after-sales-baseline",
+        "task": "B3-COMPANY-WARRANTY-AFTER-SALES-PG"
+      },
+      {
+        "id": "TR-000241",
+        "result": "fail",
+        "suite": "adm-ui",
+        "task": "ADM-UI"
+      },
+      {
+        "id": "TR-000238",
+        "result": "fail",
+        "suite": "fu-eng-17-docs",
+        "task": "FU-ENG-17-DOCS"
+      },
+      {
+        "id": "TR-000214",
+        "result": "fail",
+        "suite": "fix-m-i6-e",
+        "task": "FIX-M-I6-E"
+      },
+      {
+        "id": "TR-000213",
+        "result": "fail",
+        "suite": "fix-m-j5-f",
+        "task": "FIX-M-J5-F"
+      },
+      {
+        "id": "TR-000127",
+        "result": "fail",
+        "suite": "accept(跳过受 FRZ-04 半成品影响的 test:db、test:migration-auditor、test:core)",
+        "task": "ENG-12"
+      },
+      {
+        "id": "TR-000117",
+        "result": "fail",
+        "suite": "drill-backup",
+        "task": "ENG-06"
+      },
+      {
+        "id": "TR-000073",
+        "result": "fail",
+        "suite": "orchestration",
+        "task": "PKG-13"
+      },
+      {
+        "id": "TR-000052",
+        "result": "error",
+        "suite": "j2:collab-spec",
+        "task": "M-J2"
+      }
+    ],
+    "last": [
+      {
+        "id": "TR-001925",
+        "result": "pass",
+        "suite": "reconcile-main-audit",
+        "task": "XR-WWW-LAUNCH-POLISH"
+      },
+      {
+        "id": "TR-001924",
+        "result": "pass",
+        "suite": "reconcile-main-audit",
+        "task": "XR-SITE-DELIVERY-SCHEDULE-UI"
+      },
+      {
+        "id": "TR-001923",
+        "result": "pass",
+        "suite": "reconcile-main-audit",
+        "task": "XR-OPS-LAUNCH-POLISH"
+      },
+      {
+        "id": "TR-001922",
+        "result": "pass",
+        "suite": "reconcile-main-audit",
+        "task": "XR-J4-ENV-KEY-DIAGNOSTIC"
+      },
+      {
+        "id": "TR-001921",
+        "result": "pass",
+        "suite": "reconcile-main-audit",
+        "task": "XR-I7-WWW-SIGNUP-HANDOFF"
+      },
+      {
+        "id": "TR-001920",
+        "result": "pass",
+        "suite": "reconcile-main-audit",
+        "task": "XR-ADM-ROUTE-STATE-BOUNDARIES"
+      },
+      {
+        "id": "TR-001919",
+        "result": "pass",
+        "suite": "reconcile-main-audit",
+        "task": "XR-ADM-FACT-REVIEW-QUEUE-UI"
+      },
+      {
+        "id": "TR-001918",
+        "result": "pass",
+        "suite": "reconcile-main-audit",
+        "task": "XR-OPS-NAV-FIGMA-ALIGN"
+      },
+      {
+        "id": "TR-001917",
+        "result": "pass",
+        "suite": "reconcile-main-audit",
+        "task": "XR-ADM-PARSE-JOB-PROGRESS-UI"
+      },
+      {
+        "id": "TR-001916",
+        "result": "pass",
+        "suite": "reconcile-main-audit",
+        "task": "XR-ADM-GLOBAL-OVERLAYS-CMDK"
+      }
+    ]
+  },
+  "trigger": "turn_end"
+}
