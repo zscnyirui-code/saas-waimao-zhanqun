@@ -15,7 +15,7 @@ export type RefundReasonCode = (typeof REFUND_REASON_CODES)[number]
 export const DISPUTE_REASON_CATEGORIES = ['DUPLICATE_CHARGE', 'FAILED_JOB_BILLED', 'USAGE_QUANTITY_MISMATCH', 'UNEXPECTED_AUTO_RUN'] as const
 export type DisputeReasonCategory = (typeof DISPUTE_REASON_CATEGORIES)[number]
 
-export type UsageChargeStatus = 'SETTLED' | 'PENDING_HOLD' | 'DISPUTED' | 'REFUNDED'
+export type UsageChargeStatus = 'SETTLED' | 'PENDING_HOLD' | 'DISPUTED' | 'DECLINED' | 'REFUNDED'
 export type OverageHoldStatus = 'PENDING_AUTH' | 'AUTHORIZED' | 'REJECTED_ABORTED'
 export type OverageDecisionAction = 'AUTHORIZE_OVERAGE' | 'REJECT_RELEASE_HOLD'
 export type EntityRefPrefix = 'RFD' | 'DSP' | 'HLD' | 'CHG' | 'SRC' | 'RCP' | 'SCP' | 'REF'
@@ -78,6 +78,7 @@ export interface UsageChargeItemInput {
   readonly amountMinor: bigint | number | string
   readonly currency?: WalletCurrency
   readonly status?: UsageChargeStatus
+  readonly staffReply?: string
 }
 
 export interface NormalizedUsageChargeItem {
@@ -89,6 +90,7 @@ export interface NormalizedUsageChargeItem {
   readonly currency: WalletCurrency
   readonly status: UsageChargeStatus
   readonly canDispute: boolean
+  readonly staffReply?: string
 }
 
 export interface OverageHoldItemInput {
@@ -365,7 +367,8 @@ export function normalizeUsageChargeItem(input: UsageChargeItemInput, fallbackCu
   const settledAt = redactRawUuids(input.settledAt.trim() || '2026-12-16 08:00 UTC', 'TIM')
   const amountMinor = toMinorUnitsBigInt(input.amountMinor)
   const currency = normalizeWalletCurrency(input.currency ?? fallbackCurrency)
-  const status: UsageChargeStatus = input.status === 'PENDING_HOLD' || input.status === 'DISPUTED' || input.status === 'REFUNDED' ? input.status : 'SETTLED'
+  const status: UsageChargeStatus =
+    input.status === 'PENDING_HOLD' || input.status === 'DISPUTED' || input.status === 'DECLINED' || input.status === 'REFUNDED' ? input.status : 'SETTLED'
 
   return {
     shortRef,
@@ -376,6 +379,7 @@ export function normalizeUsageChargeItem(input: UsageChargeItemInput, fallbackCu
     currency,
     status,
     canDispute: status === 'SETTLED',
+    staffReply: input.staffReply,
   }
 }
 
@@ -738,7 +742,8 @@ export function parseRefundDisputeApiResponse(raw: unknown): NormalizedWalletRef
         settledAt: typeof c.settledAt === 'string' ? c.settledAt : '2026-12-16 08:00 UTC',
         amountMinor: typeof c.amountMinor === 'string' || typeof c.amountMinor === 'number' || typeof c.amountMinor === 'bigint' ? c.amountMinor : 0n,
         currency: typeof c.currency === 'string' ? normalizeWalletCurrency(c.currency) : undefined,
-        status: c.status === 'PENDING_HOLD' || c.status === 'DISPUTED' || c.status === 'REFUNDED' || c.status === 'SETTLED' ? c.status : 'SETTLED',
+        status: c.status === 'PENDING_HOLD' || c.status === 'DISPUTED' || c.status === 'DECLINED' || c.status === 'REFUNDED' ? c.status : 'SETTLED',
+        staffReply: typeof c.staffReply === 'string' ? c.staffReply : undefined,
       }))
     : []
 

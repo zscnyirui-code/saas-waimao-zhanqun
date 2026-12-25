@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 // DatePicker 内部为 react-day-picker：语言随页面、键盘选日、可选范围、日期值不受时区影响。
+import { Dialog } from 'radix-ui'
 import { act, createElement as h } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -58,6 +59,21 @@ describe('DatePicker 日历', () => {
     expect(document.activeElement).toBe(day('2027-01-08'))
     await act(async () => (document.activeElement as HTMLButtonElement).click())
     expect(onChange).toHaveBeenCalledWith('2027-01-08')
+  })
+
+  it('放在模态抽屉里打开时，焦点同样落在已选日，方向键可移动', async () => {
+    const drawer = h(
+      Dialog.Root,
+      { defaultOpen: true },
+      h(Dialog.Portal, null, h(Dialog.Content, { 'aria-describedby': undefined }, h(Dialog.Title, null, 'Quote'), h(DatePicker, { value: '2026-12-18' }))),
+    )
+    await act(async () => root.render(drawer))
+    const trigger = document.querySelector<HTMLButtonElement>('[data-slot="date-picker-trigger"]')
+    trigger?.focus()
+    await act(async () => trigger?.click())
+    expect(document.activeElement).toBe(day('2026-12-18'))
+    await press('ArrowRight')
+    expect(document.activeElement).toBe(day('2026-12-19'))
   })
 
   it('min / max 之外的日期与月份不可选', async () => {

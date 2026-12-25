@@ -18,8 +18,9 @@ export function DropdownMenuContent({ className, sideOffset = 6, ...props }: Rea
       <DropdownMenuPrimitive.Content
         data-slot="dropdown-menu-content"
         sideOffset={sideOffset}
+        collisionPadding={8}
         className={cn(
-          'z-50 min-w-36 overflow-hidden rounded-[var(--radius-control)] border border-line bg-surface p-1 text-ink shadow-[var(--shadow-floating)] motion-safe:data-[state=open]:animate-[adm-fade-in_var(--motion-overlay-enter)_var(--motion-ease-enter)]',
+          'z-50 min-w-36 max-w-[var(--radix-dropdown-menu-content-available-width)] [overflow-wrap:anywhere] overflow-hidden rounded-[var(--radius-control)] border border-line bg-surface p-1 text-ink shadow-[var(--shadow-floating)] motion-safe:data-[state=open]:animate-[adm-fade-in_var(--motion-overlay-enter)_var(--motion-ease-enter)]',
           className,
         )}
         {...props}

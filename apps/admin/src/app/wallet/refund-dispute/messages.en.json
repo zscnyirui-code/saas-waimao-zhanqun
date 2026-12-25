@@ -101,8 +101,10 @@
       "SETTLED": "Settled",
       "PENDING_HOLD": "Pre-hold Active",
       "DISPUTED": "Under Dispute Review",
-      "REFUNDED": "Reversed & Credited"
-    }
+      "REFUNDED": "Reversed & Credited",
+      "DECLINED": "Closed, Charge Not Reversed"
+    },
+    "staffReplyLabel": "Support reply"
   },
   "disputeOverlay": {
     "title": "Submit Single Usage Charge Dispute",
