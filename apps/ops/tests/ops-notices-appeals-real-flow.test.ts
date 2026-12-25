@@ -12,7 +12,7 @@ import { mutateOpsEnforcementInDb } from '../src/server/ops-enforcement'
 vi.mock('@/server/db', () => ({ getOpsDb: vi.fn(), hasConfiguredOpsDatabase: () => true }))
 
 const id = (n: number) => `0b500000-0000-4000-8000-0000000000${String(n).padStart(2, '0')}`
-const [operator, reviewer, support, ownerA, ownerB, salesA, tenantA, tenantB] = [1, 2, 3, 4, 5, 6, 11, 12].map(id) as string[]
+const [operator, reviewer, support, ownerA, ownerB, salesA, tenantA, tenantB] = [1, 2, 3, 4, 5, 6, 11, 12].map(id) as [string, string, string, string, string, string, string, string]
 let fx: TestDb
 const ops = () => createEntryDb(fx.appDriver, 'ops')
 const merchant = () => createEntryDb(fx.appDriver, 'admin')
