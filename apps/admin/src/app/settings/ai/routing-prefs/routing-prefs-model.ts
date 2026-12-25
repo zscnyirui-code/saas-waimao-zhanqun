@@ -89,6 +89,8 @@ export interface AiRoutingWorkbenchSnapshot {
   /** Wallet currency; null while no wallet is opened, left out when the server did not say */
   readonly currency?: string | null | undefined
   readonly walletOpened?: boolean | undefined
+  /** This role may not see wallet figures, so no caps or spend were read */
+  readonly budgetsHidden?: boolean | undefined
 }
 
 export interface AiTaskRouteDraft {

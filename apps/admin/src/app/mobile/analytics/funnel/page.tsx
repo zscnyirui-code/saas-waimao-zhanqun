@@ -3,6 +3,7 @@ import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { LocalDemoNotice } from '@/components/local-demo-notice'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
+import { readViewedProductNames } from '@/server/product-names'
 import { requireSession } from '@/server/session'
 import { loadFunnelStoredCounts } from './load-stored-counts'
 import en from './messages.en.json'
@@ -24,6 +25,8 @@ export default async function MobileAnalyticsFunnelPage(props?: { searchParams?:
   const initialPeriod = normalizeFunnelPeriod(resolvedSearch?.period)
   const initialChannel = normalizeChannelFilter(resolvedSearch?.channel)
 
+  const productNames = unprovisionedDemo ? {} : await readViewedProductNames(session)
+
   return (
     <AppShell current="/mobile/analytics/funnel" title={copy.pageTitle}>
       <div className="mx-auto w-full min-w-0 max-w-2xl space-y-2">
@@ -44,7 +47,14 @@ export default async function MobileAnalyticsFunnelPage(props?: { searchParams?:
           <LocalDemoNotice locale={locale} />
         </div>
       ) : (
-        <MobileFunnelWorkbench key={locale} locale={locale} initialPeriod={initialPeriod} initialChannel={initialChannel} stored={stored} />
+        <MobileFunnelWorkbench
+          productNames={productNames}
+          key={locale}
+          locale={locale}
+          initialPeriod={initialPeriod}
+          initialChannel={initialChannel}
+          stored={stored}
+        />
       )}
     </AppShell>
   )

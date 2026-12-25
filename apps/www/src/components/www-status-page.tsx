@@ -18,6 +18,8 @@ function formatProbeLabel(probe: LiveServiceProbe, isZh: boolean): string {
   return isZh ? '暂不可达' : 'Unreachable'
 }
 
+const ZH_SERVICE_NAMES: Record<LiveServiceProbe['service'], string> = { www: '官网', admin: '商户后台', ops: '运营台', storefront: '买家站' }
+
 function formatProbeNote(probe: LiveServiceProbe, isZh: boolean): string {
   const endpointLabel = probe.service === 'storefront' ? '/_api/health' : '/api/health'
   const dbPart =
@@ -28,7 +30,7 @@ function formatProbeNote(probe: LiveServiceProbe, isZh: boolean): string {
       : `Live ${endpointLabel} probe URL is not configured in this environment; status is reported honestly as unknown.`
   }
   return isZh
-    ? `服务端实时请求 ${probe.service} 核心服务 ${endpointLabel} 探针结果${dbPart}（不含历史可用率百分比估算）。`
+    ? `服务端实时请求${ZH_SERVICE_NAMES[probe.service]} ${endpointLabel} 探针结果${dbPart}（不含历史可用率百分比估算）。`
     : `Server-side live ${endpointLabel} health check for ${probe.service}${dbPart} (no estimated historical uptime).`
 }
 
@@ -72,6 +74,8 @@ export function WwwStatusPage({
     { name: copy.sub1Name, role: copy.sub1Role, notice: copy.sub1Notice },
     { name: copy.sub2Name, role: copy.sub2Role, notice: copy.sub2Notice },
   ]
+
+  const dpaClause = getWwwCopy(locale).pages.legal.docs.dpa.sections[4]
 
   const bannerText = liveStatus
     ? liveStatus.overall === 'operational'
@@ -165,12 +169,9 @@ export function WwwStatusPage({
                         <span className="inline-flex rounded-[var(--radius-pill)] bg-info-soft px-2.5 py-0.5 text-xs font-medium text-info">
                           {incident.categoryLabel}
                         </span>
-                        <span className="inline-flex rounded-[var(--radius-pill)] bg-ok-soft px-2.5 py-0.5 text-xs font-medium text-ok">
+                        <span className="inline-flex rounded-[var(--radius-pill)] bg-warn-soft px-2.5 py-0.5 text-xs font-medium text-warn">
                           {incident.statusLabel}
                         </span>
-                        <time dateTime={incident.publishedAtIso} className="text-xs tabular-nums text-ink-muted">
-                          {incident.publishedAtIso.slice(0, 10)} UTC
-                        </time>
                       </div>
                       <h3 className="text-sm font-bold text-ink [overflow-wrap:anywhere]">{incident.title}</h3>
                       <p className="max-w-[65ch] text-pretty text-xs leading-5 text-ink-muted [overflow-wrap:anywhere]">{incident.summary}</p>
@@ -208,6 +209,12 @@ export function WwwStatusPage({
                   </li>
                 ))}
               </ul>
+              {/* 同一份文案即 DPA 子处理方条款，状态页不另维护一份会过期的清单 */}
+              <div className="mt-4 space-y-2 text-sm text-ink-muted">
+                {dpaClause?.body.map((paragraph) => (
+                  <p key={paragraph}>{paragraph}</p>
+                ))}
+              </div>
             </section>
 
             <section
