@@ -1,4 +1,4 @@
-// 1249 / D2-03: the inquiry of a quote moves to WON when the buyer accepts or the money is received, never for a pending link.
+// 1219 / D2-03: the inquiry of a quote moves to WON when the buyer accepts or the money is received, never for a pending link.
 import type { Db } from '@platform/db'
 import { createTestDb, type TestDb } from '@platform/db/testing'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
