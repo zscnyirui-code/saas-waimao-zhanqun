@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy-b2-opsapp",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "OPS-APPEALS-NOTICES-OFFBOARD-LIVE",
+      "title": "Redirect Ops /offboarding to /tenant-offboard and wire Ops /appeals adjudication and /notices announcements to PostgreSQL",
+      "priority": "P0",
+      "type": "fix"
+    },
+    {
+      "op": "task_note",
+      "id": "OPS-APPEALS-NOTICES-OFFBOARD-LIVE",
+      "text": "Actor=gemini:agy-b2-opsapp (consulted mwg: forms). Fixed three Track-3 Ops launch stubs: (1) redirected /offboarding to live PostgreSQL /tenant-offboard matching /dsar and /chargebacks; (2) scoped /appeals (ops-appeals.ts + appeals/page.tsx + POST /api/ops/appeals) by session.qaTenantIds, redacted all raw 36-char UUIDs to ENF-/TNT- short codes, enforced independent-reviewer adjudication (I2-06 decided_by <> appeal_reviewed_by) for authorized non-QA PLATFORM_ADMIN/OPERATIONS staff, and recorded APPEAL_DECISION staff_action audit trails; (3) wired /notices (ops-notices.ts + notices/page.tsx + POST /api/ops/announcements) with requireOpsSession, signed-in OpsShell header, PostgreSQL announcement DRAFT->PUBLISHED persistence, raw-UUID leak guard, and ANNOUNCEMENT_PUBLISH staff_action audit logging."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-25",
+      "task": "OPS-APPEALS-NOTICES-OFFBOARD-LIVE",
+      "title": "Wire Ops /appeals adjudication, /notices announcements, and /offboarding redirect to PostgreSQL",
+      "summary": "Redirected Ops /offboarding to /tenant-offboard, wired Ops /appeals to QA-isolated PostgreSQL enforcement_action adjudication with independent-reviewer enforcement and staff_action audit logging, and wired Ops /notices to live PostgreSQL announcement listing and publishing."
+    }
+  ]
+}
