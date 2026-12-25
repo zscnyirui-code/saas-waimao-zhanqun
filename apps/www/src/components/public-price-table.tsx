@@ -31,7 +31,8 @@ export function formatUsdMicros(micros: string): string {
 export function PublicPriceSection({ locale, prices }: { locale: 'en' | 'zh-CN'; prices: PublicPrices | null }) {
   const copy = getWwwCopy(locale).pages.prices
   const list = prices?.list ?? null
-  const effective = list ? new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeStyle: 'short', timeZone: 'UTC' }).format(new Date(list.effectiveFrom)) : ''
+  // Fixed format: this also renders inside a client component, where server and browser Intl output may differ.
+  const effective = list?.effectiveFrom.slice(0, 16).replace('T', ' ')
 
   const priceLines = (item: PublicPriceItem): readonly string[] => {
     if (item.unit !== 'TOKEN') {

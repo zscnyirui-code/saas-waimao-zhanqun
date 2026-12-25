@@ -2,14 +2,7 @@ import { createHash, createHmac, randomBytes } from 'node:crypto'
 import { publicUrl } from '@platform/access-gate'
 import type { Tx } from '@platform/db'
 import { NextResponse } from 'next/server'
-import {
-  API_KEY_RECEIPT_COOKIE,
-  API_KEY_RECEIPT_TTL_SEC,
-  API_KEY_REPEAT_WINDOW_SEC,
-  newApiKey,
-  openApiKeyReceipt,
-  sealApiKeyReceipt,
-} from '@/server/api-key-receipt'
+import { API_KEY_REPEAT_WINDOW_SEC, newApiKey, ONCE_RECEIPT_COOKIE, ONCE_RECEIPT_TTL_SEC, openApiKeyReceipt, sealApiKeyReceipt } from '@/server/api-key-receipt'
 import { getDb } from '@/server/db'
 import {
   ALLOWED_EXPORT_DATASETS,
@@ -365,8 +358,8 @@ async function showApiKeyReceipt(request: Request, url: URL): Promise<Response> 
   const raw = (request.headers.get('cookie') ?? '')
     .split(';')
     .map((part) => part.trim())
-    .find((part) => part.startsWith(`${API_KEY_RECEIPT_COOKIE}=`))
-    ?.slice(API_KEY_RECEIPT_COOKIE.length + 1)
+    .find((part) => part.startsWith(`${ONCE_RECEIPT_COOKIE}=`))
+    ?.slice(ONCE_RECEIPT_COOKIE.length + 1)
   const receipt = openApiKeyReceipt(raw, session)
   const title = receipt ? 'Open API Key Issued (One-Time Receipt)' : 'API key already shown'
   const body = receipt
@@ -374,7 +367,7 @@ async function showApiKeyReceipt(request: Request, url: URL): Promise<Response> 
     : '<p>密钥只显示一次，现在无法再次查看。没有复制到的话，请吊销它并重新签发。</p><p lang="en">The key is shown only once and cannot be shown again. If you did not copy it, revoke it and issue a new one.</p>'
   const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title></head><body style="font-family:system-ui,sans-serif;max-width:680px;margin:40px auto;padding:24px;line-height:1.5"><h1>${title}</h1>${body}<p><a href="/settings/data-api" style="display:inline-block;padding:12px 0">返回数据与开放接口工作台 / Back to data &amp; API →</a></p></body></html>`
   const response = new NextResponse(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'private, no-store' } })
-  response.cookies.set(API_KEY_RECEIPT_COOKIE, '', { ...receiptCookieOptions(url), maxAge: 0 })
+  response.cookies.set(ONCE_RECEIPT_COOKIE, '', { ...receiptCookieOptions(url), maxAge: 0 })
   return response
 }
 
@@ -1457,9 +1450,9 @@ export async function POST(request: Request): Promise<Response> {
       if (issued) {
         const redirect = NextResponse.redirect(new URL('/api/r3r4/growth?receipt=api_key', url.origin), 303)
         redirect.headers.set('Cache-Control', 'private, no-store')
-        redirect.cookies.set(API_KEY_RECEIPT_COOKIE, sealApiKeyReceipt({ tenantId: session.tenantId, userId: session.userId, ...issued }), {
+        redirect.cookies.set(ONCE_RECEIPT_COOKIE, sealApiKeyReceipt({ tenantId: session.tenantId, userId: session.userId, ...issued }), {
           ...receiptCookieOptions(url),
-          maxAge: API_KEY_RECEIPT_TTL_SEC,
+          maxAge: ONCE_RECEIPT_TTL_SEC,
         })
         return redirect
       }

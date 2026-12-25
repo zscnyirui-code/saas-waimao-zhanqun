@@ -4,8 +4,8 @@
  */
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes } from 'node:crypto'
 
-export const API_KEY_RECEIPT_COOKIE = 'tp_key_receipt_once'
-export const API_KEY_RECEIPT_TTL_SEC = 90
+export const ONCE_RECEIPT_COOKIE = 'tp_key_receipt_once'
+export const ONCE_RECEIPT_TTL_SEC = 90
 /** A second post of the same form within this window is a double click and gets the same receipt. Later ones get none. */
 export const API_KEY_REPEAT_WINDOW_SEC = 10
 
@@ -39,7 +39,7 @@ export interface ApiKeyReceipt {
 export function sealApiKeyReceipt(receipt: ApiKeyReceipt): string {
   const iv = randomBytes(12)
   const cipher = createCipheriv('aes-256-gcm', secret('api-key-receipt'), iv)
-  const body = Buffer.concat([cipher.update(JSON.stringify({ ...receipt, exp: Date.now() + API_KEY_RECEIPT_TTL_SEC * 1000 }), 'utf8'), cipher.final()])
+  const body = Buffer.concat([cipher.update(JSON.stringify({ ...receipt, exp: Date.now() + ONCE_RECEIPT_TTL_SEC * 1000 }), 'utf8'), cipher.final()])
   return Buffer.concat([iv, cipher.getAuthTag(), body]).toString('base64url')
 }
 

@@ -1,9 +1,8 @@
-import { PublicPriceSection, type PublicPrices } from './public-price-table'
-
-;('use client')
+'use client'
 
 import { type KeyboardEvent, type ReactNode, useRef, useState } from 'react'
 import { buildJoinWizardHref, MARKETING_BILLING_CYCLES, MARKETING_PLAN_IDS, type MarketingBillingCycle, type MarketingPlanId } from './join-handoff'
+import { PublicPriceSection, type PublicPrices } from './public-price-table'
 import { getWwwCopy, WwwShell } from './www-shell'
 
 /**
