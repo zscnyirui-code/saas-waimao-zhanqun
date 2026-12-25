@@ -8,6 +8,8 @@ import { z } from 'zod'
 import { getDefaultStorefrontPublishBundle } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
 import { readSourceFile } from '@/server/source-read'
+import { recordScan } from '@/server/asset-upload'
+import { screenUpload } from '@/server/virus-scan'
 
 // base64 of this stays under the 10 MB request limit of the smallest deployed nginx server block
 export const MAX_SOURCE_BYTES = 7 * 1024 * 1024
@@ -56,6 +58,7 @@ export interface ImportSourceRecord {
   readonly attempt: number
   readonly readCode: string | null
   readonly factsProposed: number
+  readonly virusScanned: boolean
 }
 
 async function assertMaterialAccess(tx: Queryable, { tenantId, userId }: AdminSession, mode: 'read' | 'write'): Promise<void> {
@@ -73,14 +76,14 @@ const SELECT_SOURCES = `
   SELECT * FROM (
     SELECT s.id, s.created_at,
            CASE s.kind WHEN 'OLD_WEBSITE' THEN 'website_url' WHEN 'SOCIAL_MEDIA' THEN 'social_export' ELSE 'marketplace_link' END AS kind,
-           f.file_name, s.url, f.size_bytes, coalesce(f.parse_status, j.status, 'PENDING') AS status, p.id AS parse_job_id, p.attempt, p.error_code, p.facts_proposed
+           f.file_name, s.url, f.size_bytes, coalesce(f.parse_status, j.status, 'PENDING') AS status, p.id AS parse_job_id, p.attempt, p.error_code, p.facts_proposed, f.scan_status
       FROM import_source s
       LEFT JOIN source_file f ON f.tenant_id = s.tenant_id AND f.id = s.source_file_id
       LEFT JOIN LATERAL (SELECT status FROM import_job WHERE tenant_id = s.tenant_id AND import_source_id = s.id ORDER BY created_at DESC LIMIT 1) j ON true
       LEFT JOIN LATERAL (SELECT id, attempt, error_code, facts_proposed FROM parse_job WHERE tenant_id = f.tenant_id AND source_file_id = f.id ORDER BY attempt DESC LIMIT 1) p ON true
      WHERE s.tenant_id = $1
     UNION ALL
-    SELECT f.id, f.created_at, 'file', f.file_name, NULL, f.size_bytes, f.parse_status, p.id, p.attempt, p.error_code, p.facts_proposed
+    SELECT f.id, f.created_at, 'file', f.file_name, NULL, f.size_bytes, f.parse_status, p.id, p.attempt, p.error_code, p.facts_proposed, f.scan_status
       FROM source_file f
       LEFT JOIN LATERAL (SELECT id, attempt, error_code, facts_proposed FROM parse_job WHERE tenant_id = f.tenant_id AND source_file_id = f.id ORDER BY attempt DESC LIMIT 1) p ON true
      WHERE f.tenant_id = $1 AND f.parent_source_file_id IS NULL AND f.import_job_id IS NULL AND f.kind <> 'WEBPAGE'
@@ -98,6 +101,7 @@ type Row = {
   attempt: number | null
   error_code: string | null
   facts_proposed: number | null
+  scan_status: string | null
 }
 
 const toRecord = (r: Row): ImportSourceRecord => ({
@@ -111,6 +115,7 @@ const toRecord = (r: Row): ImportSourceRecord => ({
   attempt: r.attempt ?? 1,
   readCode: r.error_code,
   factsProposed: r.facts_proposed ?? 0,
+  virusScanned: r.scan_status === 'CLEAN',
 })
 
 export async function listImportSources(db: Db, session: AdminSession): Promise<readonly ImportSourceRecord[]> {
@@ -121,7 +126,12 @@ export async function listImportSources(db: Db, session: AdminSession): Promise<
   })
 }
 
-async function storeFile(tx: Queryable, session: AdminSession, input: Extract<CreateSourceInput, { fileName: string }>): Promise<string> {
+async function storeFile(
+  tx: Queryable,
+  session: AdminSession,
+  input: Extract<CreateSourceInput, { fileName: string }>,
+  scan: 'CLEAN' | 'PENDING',
+): Promise<string> {
   const bytes = Buffer.from(input.contentBase64, 'base64')
   const ext = input.fileName.split('.').pop()?.toLowerCase() ?? ''
   const fileKind = FILE_KINDS[ext]
@@ -129,7 +139,10 @@ async function storeFile(tx: Queryable, session: AdminSession, input: Extract<Cr
   if (bytes.byteLength > MAX_SOURCE_BYTES) throw new AppError('invalid_input', 'file too large')
   const sha256 = createHash('sha256').update(bytes).digest('hex')
   const existing = await tx.query<{ id: string }>('SELECT id FROM source_file WHERE tenant_id = $1 AND sha256 = $2', [session.tenantId, sha256])
-  if (existing.rows[0]) return existing.rows[0].id
+  if (existing.rows[0]) {
+    await recordScan(tx, sha256, scan)
+    return existing.rows[0].id
+  }
   const bundle = getDefaultStorefrontPublishBundle()
   if (!bundle?.staticRootDir) throw new AppError('external_unavailable', 'file storage is not configured')
   const key = `intake/${session.tenantId}/${sha256}.${ext}`
@@ -139,6 +152,7 @@ async function storeFile(tx: Queryable, session: AdminSession, input: Extract<Cr
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
     [session.tenantId, fileKind, input.fileName, input.mimeType, bytes.byteLength, sha256, key, session.userId],
   )
+  await recordScan(tx, sha256, scan)
   return String(res.rows[0]?.id)
 }
 
@@ -180,11 +194,17 @@ async function completeMaterialsStep(tx: Queryable, session: AdminSession): Prom
 export async function createImportSource(db: Db, session: AdminSession, input: CreateSourceInput): Promise<ImportSourceRecord> {
   const ctx = { tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' as const }
   let fileId: string | null = null
+  // scanned outside the write transaction, after the same access check, so a slow scanner holds no database work
+  let scan: 'CLEAN' | 'PENDING' = 'PENDING'
+  if ('fileName' in input) {
+    await db.asTenant(ctx, (tx) => assertMaterialAccess(tx, session, 'write'))
+    scan = await screenUpload(Buffer.from(input.contentBase64, 'base64'), input.fileName)
+  }
   const id = await db.asTenant(ctx, async (tx) => {
     await assertMaterialAccess(tx, session, 'write')
     let sourceId: string
     if ('fileName' in input) {
-      sourceId = await storeFile(tx, session, input)
+      sourceId = await storeFile(tx, session, input, scan)
       if (input.kind === 'social_export') sourceId = await declareSource(tx, session, 'SOCIAL_MEDIA', null, sourceId)
       else fileId = sourceId
     } else {

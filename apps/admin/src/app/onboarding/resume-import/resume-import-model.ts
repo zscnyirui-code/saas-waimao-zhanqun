@@ -270,6 +270,7 @@ export interface ImportSourceQueueItem {
   readonly persistenceMode: SourcePersistenceMode
   readonly readCode?: ReadCode | null
   readonly factsProposed?: number
+  readonly virusScanned?: boolean
 }
 
 const READ_CODES = ['UNREADABLE', 'NO_TEXT', 'MACRO', 'WRONG_FORMAT', 'NO_MODEL_COLUMN', 'NOTHING_RECOGNISED'] as const
@@ -288,6 +289,7 @@ const rawServerSourceItemSchema = z.object({
   anomalyCode: z.string().nullable().optional(),
   readCode: z.string().nullable().optional(),
   factsProposed: z.number().int().nonnegative().optional(),
+  virusScanned: z.boolean().optional(),
 })
 
 function normalizeSourceStatus(rawStatus: string): ImportSourceStatus {
@@ -322,6 +324,7 @@ function toQueueItemFromRaw(raw: z.infer<typeof rawServerSourceItemSchema>, ordi
     persistenceMode: 'server_persisted',
     ...(READ_CODES.includes(raw.readCode as ReadCode) ? { readCode: raw.readCode as ReadCode } : {}),
     ...(raw.factsProposed ? { factsProposed: raw.factsProposed } : {}),
+    ...(raw.virusScanned ? { virusScanned: true } : {}),
   }
 }
 

@@ -39,6 +39,7 @@ export {
   resolveHmacKeyMaterial,
   resolvePackageSigningKey,
 } from './guards.ts'
+export { scanForViruses, type VirusScanResult } from './clamav-scan.ts'
 export { type ResendMessage, sendResendMail } from './mail-resend-live.ts'
 export { createProvisionOrchestrator } from './orchestrator.ts'
 export {
