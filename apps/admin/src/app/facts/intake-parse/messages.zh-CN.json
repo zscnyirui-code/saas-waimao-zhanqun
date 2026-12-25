@@ -1,6 +1,6 @@
 {
   "pageTitle": "资料进件解析与候选事实复核",
-  "pageSubtitle": "预览表格进件列映射与行级校验结果，按同来源批量复核候选事实，并在唯一证据缺失或失效时核对站点页面与报价单引用影响。",
+  "pageSubtitle": "按来源复核候选事实，批量确认或填写原因驳回，并重试解析失败的文件。",
   "nav": {
     "factsLedger": "返回事实台账",
     "dntGlossary": "禁译词与术语库",
@@ -27,7 +27,7 @@
     "sectionTitle": "进件解析通道状态",
     "spreadsheetTitle": "结构化表格列解析（CSV / XLSX）",
     "spreadsheetReadyBadge": "已启用",
-    "spreadsheetDesc": "支持表头字段映射、行级格式校验与失败行单独修正重提。",
+    "spreadsheetDesc": "上传的 CSV / XLSX 文件会读成候选事实，列在下方等待复核。",
     "pdfTitle": "智能文档抽取（PDF 扫描件与证书）",
     "pdfReadyBadge": "已启用",
     "pdfReadyDesc": "外部文档智能解析通道已就绪，抽取条目将进入下方候选事实复核区。",
@@ -124,6 +124,7 @@
     "colSource": "进件来源与证据状态",
     "colStatus": "当前状态",
     "colReview": "复核与驳回处置",
+    "manualSource": "手工录入",
     "soleEvidenceBadge": "唯一证据支撑",
     "multiEvidenceUnit": "共 {count} 份证据",
     "evidenceMissingBadge": "证据缺失或失效",

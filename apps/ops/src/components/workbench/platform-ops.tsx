@@ -301,7 +301,13 @@ export function ComplianceWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: Op
 
   const liveTableRows = filteredLiveDsarRows?.map((row) => ({
     id: row.id,
-    cells: [row.ticketLabel, row.jurisdiction ?? 'GDPR', row.subjectLabel, row.statusCode ?? 'RECEIVED', row.dueIso ?? row.oldestIso],
+    cells: [
+      row.ticketLabel,
+      row.jurisdiction ?? wb.common.emptyDash,
+      row.subjectLabel,
+      row.statusCode ?? 'RECEIVED',
+      row.dueIso ? formatOpsMalaysiaDateTime(row.dueIso) : wb.common.emptyDash,
+    ],
   }))
 
   const dsarEmptyMessage =
@@ -593,6 +599,7 @@ export function KnowledgeWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: Ops
             </select>
           </div>
           <div className="flex items-end">
+            {/* 本页没有写入知识库的接口：连接真库时不放一个存不下东西的入口。 */}
             <button
               type="button"
               data-ops-drawer-trigger="knowledge-new-entry"
@@ -601,7 +608,11 @@ export function KnowledgeWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: Ops
                 setSubmitNotice('')
                 setDrawerOpen(true)
               }}
-              className="ui-interactive ui-press-primary inline-flex min-h-10 w-full items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong"
+              className={
+                isLive
+                  ? 'hidden'
+                  : 'ui-interactive ui-press-primary inline-flex min-h-10 w-full items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong'
+              }
             >
               {kb.newEntryButton}
             </button>

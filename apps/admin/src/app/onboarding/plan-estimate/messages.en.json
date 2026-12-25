@@ -174,5 +174,6 @@
     "referenceCode": "Reference code",
     "reload": "Reload page",
     "backHome": "Back to Dashboard"
-  }
+  },
+  "themeSaveFailed": "The theme choice could not be saved. Choose it again."
 }

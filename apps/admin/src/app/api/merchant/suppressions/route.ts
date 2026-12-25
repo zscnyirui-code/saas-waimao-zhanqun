@@ -15,12 +15,13 @@ function maskEmail(email: string): string {
   return `${local.slice(0, keep)}***@${domain}`
 }
 
-function mapDbReasonToUiReason(reason: string): 'HARD_BOUNCE' | 'SPAM_COMPLAINT' | 'BUYER_UNSUBSCRIBE' | 'GDPR_ERASURE_TOMBSTONE' {
+function mapDbReasonToUiReason(reason: string): 'HARD_BOUNCE' | 'SPAM_COMPLAINT' | 'BUYER_UNSUBSCRIBE' | 'GDPR_ERASURE_TOMBSTONE' | 'MANUAL' {
   switch (reason.toUpperCase()) {
     case 'COMPLAINT':
     case 'SPAM_COMPLAINT':
-    case 'MANUAL':
       return 'SPAM_COMPLAINT'
+    case 'MANUAL':
+      return 'MANUAL'
     case 'UNSUBSCRIBE':
     case 'BUYER_UNSUBSCRIBE':
       return 'BUYER_UNSUBSCRIBE'
@@ -71,6 +72,8 @@ export async function GET(request: Request): Promise<Response> {
         recipientEmailSha256: createHash('sha256').update(row.email.trim().toLowerCase(), 'utf8').digest('hex'),
         maskedHint: maskEmail(row.email),
         reason: mapDbReasonToUiReason(row.reason),
+        // row level security lets a member delete manual entries only
+        removable: row.reason === 'MANUAL',
         createdAtIso: new Date(row.created_at).toISOString(),
       }))
     })
