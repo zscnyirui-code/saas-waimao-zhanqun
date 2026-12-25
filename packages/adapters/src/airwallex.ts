@@ -12,7 +12,7 @@
 // Inside the platform amounts stay integers in minor units.
 // Card data never passes through here: the buyer types it on Airwallex's hosted page.
 import { createHmac, timingSafeEqual } from 'node:crypto'
-import { type CurrencyCode, currencyExponent } from '@platform/core'
+import { currencyExponent } from '@platform/core'
 
 export const AIRWALLEX_HOSTS = { prod: 'https://api.airwallex.com', sandbox: 'https://api.sandbox.airwallex.com' } as const
 export type AirwallexEnv = keyof typeof AIRWALLEX_HOSTS
@@ -47,7 +47,7 @@ export class AirwallexError extends Error {
   }
 }
 
-const exponent = (currency: string) => currencyExponent(currency as CurrencyCode)
+const exponent = (currency: string) => currencyExponent(currency)
 
 export function toMajorAmount(minor: bigint, currency: string): number {
   return Number(minor) / 10 ** exponent(currency)
