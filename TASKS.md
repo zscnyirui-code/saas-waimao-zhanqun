@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2026 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2027 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 1 |
-| 就绪（ready） | 224 |
+| 就绪（ready） | 225 |
 | 进行中（in_progress） | 2 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -24,7 +24,7 @@
 | TRACK4-MARKETING-EVIDENCE-GATES | Track 4: marketing publish, lead capture and activation need confirmed facts and the live release | fix | P0 |  | F6 | claude.zvjfn2 |  |  |
 | TRACK5-GROWTH-BLOCKED-FIXES | Track 5: growth eligibility, search provenance, API key scope and capture retry fixes | fix | P0 |  | D6 | claude.track5 |  |  |
 
-## 就绪（ready）· 224
+## 就绪（ready）· 225
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -63,6 +63,7 @@
 | ADM-GRANTS-NO-INVENTED-ADVICE | The authorization workbench shows no invented recommendation | feature | P0 |  | H6 |  |  |  |
 | ADM-HELP-TICKET-SUBJECT | The help page names stored tickets correctly after a reload | feature | P0 |  | A2 |  |  |  |
 | ADM-HOME-QUOTES-SENT-REAL | The home summary counts quotes sent in the last 7 days | feature | P0 |  | G1 |  |  |  |
+| ADM-INQUIRY-BUYER-INSIGHT | Inquiry inbox shows buyer website, country, language and quality level | feature | P0 |  | D1 |  |  |  |
 | ADM-INQUIRY-FOLLOW-UPS | Follow-up reminders for unanswered replies and a daily send limit | feature | P0 |  | D3 |  |  |  |
 | ADM-INQUIRY-INBOX-STATUS-SAVE | Inbox status changes are saved and lead to the secure export | feature | P0 |  | D2 |  |  |  |
 | ADM-INQUIRY-MAIL-SEND-REAL | Inquiry replies and resends are really sent | feature | P0 |  | D3 |  |  |  |
