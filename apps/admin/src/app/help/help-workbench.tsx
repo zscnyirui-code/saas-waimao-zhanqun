@@ -450,6 +450,11 @@ export function HelpChangelogSupportWorkbench({ locale, summaries }: HelpChangel
             </Link>
           </Button>
           <Button asChild variant="outline" className="min-h-11">
+            <Link href="/help/diagnostics" className="min-h-11">
+              {copy.nav.openSelfCheck}
+            </Link>
+          </Button>
+          <Button asChild variant="outline" className="min-h-11">
             <Link href="/settings" className="min-h-11">
               {copy.nav.backToSettings}
             </Link>

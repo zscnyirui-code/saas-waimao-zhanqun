@@ -51,6 +51,8 @@ export interface UploadQueueItem {
   sizeBytes: number
   mimeType: string
   group: LiveAssetGroup
+  // 首次上传时选中的文件夹；重试沿用它
+  folderName?: string
   fingerprint: string
   status: UploadQueueStatus
   progress: number
