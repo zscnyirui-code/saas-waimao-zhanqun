@@ -539,7 +539,8 @@ export async function offboardMemberInDb(
     typeof expectedVersion !== 'number' ||
     !Number.isInteger(expectedVersion) ||
     expectedVersion < 1 ||
-    !SIX_DIGIT_CODE_RE.test(verificationCode) ||
+    // Empty only for an account without two-factor; the route has already checked the code of one that has it.
+    (verificationCode !== '' && !SIX_DIGIT_CODE_RE.test(verificationCode)) ||
     preserveDeadline !== true
   ) {
     return { ok: false, status: 400, code: 'invalid_input' }
