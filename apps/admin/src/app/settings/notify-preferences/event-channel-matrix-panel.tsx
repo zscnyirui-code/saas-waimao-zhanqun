@@ -340,7 +340,7 @@ export function EventChannelMatrixPanel({ copy, pushChannelConnected, refreshTok
                           data-channel={channel}
                           aria-checked={checked}
                           aria-label={`${eventCopy.title} · ${channelLabel}`}
-                          disabled={saving}
+                          disabled={saving || channel === 'IN_APP'}
                           onClick={() => handleToggleChannel(row.eventType, channel)}
                           className="ui-interactive inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-control)] px-1 disabled:cursor-not-allowed disabled:opacity-50"
                         >
