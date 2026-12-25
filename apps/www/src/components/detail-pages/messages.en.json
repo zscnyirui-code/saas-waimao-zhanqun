@@ -232,8 +232,8 @@
       "categoryBadge": "Direct Funds",
       "badgeTone": "ok",
       "readingTimeLabel": "4 min read",
-      "title": "Direct PSP Connection & Proforma Invoice Anti-Fraud Verification Guide",
-      "summary": "How to connect your own Airwallex or PayPal account using least-privilege credentials and enable scan-to-verify proforma invoice protection against email-spoofing bank account fraud. Non-custodial architecture: 0% platform trade commission.",
+      "title": "Direct PSP Connection & Payment Fraud Prevention Guide",
+      "summary": "How to connect your own Airwallex or PayPal account using least-privilege credentials and protect buyers against email-spoofing bank account fraud. Non-custodial architecture: 0% platform trade commission.",
       "guardrailNotice": "Non-custodial boundary: buyer trade payments settle directly into your own licensed payment provider or corporate bank account. The platform never holds merchant funds in escrow and never requests payout or withdrawal API scopes.",
       "sections": [
         {
@@ -261,12 +261,12 @@
         {
           "anchorId": "step-invoice-account-verify",
           "stepNumber": "Step 03",
-          "heading": "Lock beneficiary bank details and enable proforma invoice anti-fraud verification",
-          "body": "To counter business-email-compromise (BEC) scams where attackers intercept emails and swap PDF bank numbers, locking your verified beneficiary account in Merchant Admin attaches an online verification route to every proforma invoice so overseas buyers can confirm your official account digits before wiring funds.",
+          "heading": "Protect buyers against altered bank details",
+          "body": "In business-email-compromise scams an attacker intercepts mail and swaps the bank number in a PDF. The proforma invoice PDF downloaded from Merchant Admin has no verification link or QR code, so agree with each buyer how to confirm the receiving account before money is sent.",
           "checklist": [
-            "Updating locked corporate bank details requires owner step-up authentication and writes an immutable audit log entry.",
-            "Remind buyers in quotation emails to verify beneficiary account digits via the official verification link before sending wire transfers.",
-            "If a buyer reports a suspicious altered PDF, revoke the old quote link immediately in Merchant Admin and alert your buyer."
+            "Give buyers the receiving account through more than one channel you both already use.",
+            "Ask buyers to confirm with a known contact before paying, and again whenever account details appear to change.",
+            "If a buyer reports an altered PDF, tell them not to pay and contact your bank."
           ]
         }
       ]
@@ -275,8 +275,8 @@
       "categoryBadge": "Channel Setup",
       "badgeTone": "info",
       "readingTimeLabel": "3 min read",
-      "title": "Authorized Social Channels & Mobile Home-Screen Push Setup Guide",
-      "summary": "Configure Instagram Professional account linking, review TikTok per-post human approval rules, and install Merchant Admin to your iPhone or Android Home Screen for instant buyer inquiry push alerts.",
+      "title": "Authorized Social Channels & New-Inquiry Notices Guide",
+      "summary": "Configure Instagram Professional account linking, review TikTok per-post human approval rules, and see how you are told about new buyer inquiries.",
       "guardrailNotice": "Controlled automation boundary: scheduled social posts run strictly under written merchant authorization and seven safety gates. TikTok public publishing always requires per-post human confirmation, and a one-click global pause switch is available at all times.",
       "sections": [
         {
@@ -304,12 +304,12 @@
         {
           "anchorId": "step-mobile-home-screen-push",
           "stepNumber": "Step 03",
-          "heading": "Add Merchant Admin to your phone Home Screen for real-time inquiry push alerts",
-          "body": "No app-store binary is needed: sales reps can add Merchant Admin to their mobile Home Screen (PWA Web Push) to receive instant notifications for new buyer inquiries and urgent follow-ups, backed up automatically by work email and in-app inbox alerts.",
+          "heading": "Know how new buyer inquiries reach your team",
+          "body": "New inquiries appear in the Merchant Admin notification panel and are emailed to owner, admin and sales members. Phone push notifications are not available yet. You can add Merchant Admin to your Home Screen to open it quickly.",
           "checklist": [
-            "iPhone / iPad (iOS 16.4+): Open Merchant Admin in Safari -> tap Share -> tap 'Add to Home Screen' -> launch from the Home Screen icon and allow notifications.",
-            "Android devices: Open Merchant Admin in Chrome -> tap the browser menu 'Install app / Add to Home Screen' and allow notifications when prompted.",
-            "Push banners display redacted inquiry summaries only; full buyer contact details require an authenticated session inside Merchant Admin."
+            "iPhone / iPad: open Merchant Admin in Safari, tap Share, then Add to Home Screen.",
+            "Android: open Merchant Admin in Chrome, open the browser menu, then Add to Home Screen.",
+            "Check your work email and the notification panel for new inquiries; adding the icon does not send alerts."
           ]
         }
       ]
