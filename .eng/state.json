@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "44429fd3d1923837b47e87837f3d997ceafc9392add7d31a48a0125edd0f3d32",
+  "head": "98952e8423ff1849efe57db42e98b52629fe0c27f90d8f30401ac5e7c5cd40bb",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12773,
+  "seq": 12783,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -79412,6 +79412,28 @@
       "title": "平台运营台拒付专案三项举证清单、截止时间阻断、重复回调幂等归并、双人收款限制复核与沙箱回执工作台",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "OPS-CHARGEBACK-RBAC-ISOLATION-REAL": {
+      "accept": "OPS:/chargeback-cases and GET/POST /api/ops/chargeback-cases enforce FINANCE_OPS/OPERATIONS/PLATFORM_ADMIN write RBAC, scope qaTenantIds sessions, resolve CBK-XXXXXXXX short refs, and leak zero 36-char raw UUIDs in SSR HTML or JSON",
+      "attempts": 0,
+      "created_at": "2026-12-25T00:15:07.275Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-CHARGEBACK-RBAC-ISOLATION-REAL",
+      "kind": "fix",
+      "module": "I2",
+      "notes": [
+        {
+          "actor": "carbon",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-25T00:15:07.619Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Chargeback cases enforces RBAC, QA tenant isolation, short case refs, and zero raw UUIDs in SSR HTML",
+      "updated_at": "2026-12-25T00:15:07.619Z"
+    },
     "OPS-COMMISSIONS-DEV-STATUS": {
       "accept": "Agency shares are listed from stored rows, a staff review is stored once and audited, and system status is measured",
       "attempts": 0,
@@ -79455,6 +79477,28 @@
       "status": "ready",
       "title": "The compliance map shows stored records only",
       "updated_at": "2026-12-24T17:54:36.231Z"
+    },
+    "OPS-COMPLIANCE-NOTICE-REAL": {
+      "accept": "OPS:/compliance-registry returns persisted subprocessors, retention policies, policy versions, and COMPLIANCE_CONFIG_CHANGE audit history with idempotent POST replay and QA session isolation; OPS:/notice-authority isolates QA sessions, applies server-side snapshot filters, records and reads requested authority scopes, masks staff refs, and populates dual-reviewer and merchant-safe audit fields",
+      "attempts": 0,
+      "created_at": "2026-12-25T00:15:10.672Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-COMPLIANCE-NOTICE-REAL",
+      "kind": "fix",
+      "module": "I5",
+      "notes": [
+        {
+          "actor": "carbon",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-25T00:15:10.922Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Compliance registry and notice authority routes load persisted PostgreSQL records, enforce QA isolation, and preserve idempotent writes",
+      "updated_at": "2026-12-25T00:15:10.922Z"
     },
     "OPS-COMPLIANCE-REGISTRY": {
       "accept": "交付 /compliance-registry 专页与工作台，覆盖五维合规数据地图语义化表格与辖区筛选、子处理方不足30天公告阻断（subprocessor_notice_window_short）与草稿保留、税务配置未经 FINANCE_OPS 核定禁启用（finance_approval_required）、条款同意草案诚实降级、三角色公开合规联系方式独立校验及 COMPLIANCE_CONFIG_CHANGE 统一审计留痕。",
@@ -79811,6 +79855,28 @@
       "status_reason": "主线已合入交付（commit 7ad347201）",
       "title": "运营台四级渐进违规处置台与企业验证乐观锁 409 版本冲突消解器闭环（UI-OP-06 + UI-OP-03 / P1）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "OPS-ENFORCEMENT-REMOVE-UNUSED-ROUTES": {
+      "accept": "The five extra enforcement routes answer 404 and the enforcement page still saves stored actions",
+      "attempts": 0,
+      "created_at": "2026-12-25T00:20:59.642Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-ENFORCEMENT-REMOVE-UNUSED-ROUTES",
+      "kind": "feature",
+      "module": "I2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T00:21:00.053Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Remove the unused second enforcement write path (reverts PR 2075)",
+      "updated_at": "2026-12-25T00:21:00.053Z"
     },
     "OPS-ENFORCEMENT-SNAPSHOT-ENDPOINTS-REAL": {
       "accept": "GET /api/ops/enforcement returns schema-aligned queueItems, activeActions, pendingReviews, canWrite, qaTenantIds isolation, and category/keyword filtering, and POST /api/ops/enforcement/{triage,actions,reviews,reviews/revoke,closures} persist to PostgreSQL with RBAC and audit_log",
@@ -80554,6 +80620,28 @@
       "status_reason": "主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档",
       "title": "运营台五队列计数、马来西亚工作时 SLA 倒计时、工单乐观锁并发领取与结案闭环（UI-OP-05 / P0）",
       "updated_at": "2026-12-21T19:42:16.554Z"
+    },
+    "OPS-SECTION-ALL-LIVE-PG-REAL": {
+      "accept": "When connected to PostgreSQL, all 11 core and 5 extended /[section] routes (including knowledge, kyb, appeals, dsar, offboarding, notices, and chargebacks) query real PostgreSQL tables, scope QA tenant sessions without cross-tenant leaks, and render zero pending connection placeholders in both en and zh-CN",
+      "attempts": 0,
+      "created_at": "2026-12-25T00:22:30.993Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-SECTION-ALL-LIVE-PG-REAL",
+      "kind": "fix",
+      "module": "I1",
+      "notes": [
+        {
+          "actor": "carbon",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-25T00:22:31.414Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "All /[section] core and extended modules load stored PostgreSQL records with QA tenant scoping and zero pending placeholders",
+      "updated_at": "2026-12-25T00:22:31.414Z"
     },
     "OPS-SECTION-REAL-FIGURES": {
       "accept": "No fixed Verified/OK/90 of 90 values; figures match stored rows",
@@ -83090,6 +83178,28 @@
       "status": "ready",
       "title": "The public storefront home is a labelled sample with a sign-up link",
       "updated_at": "2026-12-24T19:39:11.563Z"
+    },
+    "STOREFRONT-TURNSTILE-INQUIRY-PERSIST-PG": {
+      "accept": "Published /inquiry pages render and lazy-load Cloudflare Turnstile when turnstileSiteKey is configured, refresh tokens on retry without rotating idempotencyKey, and startStorefrontServer resolves site_id and canonical hostname from PostgreSQL edge_route/site_release while rejecting frozen or cross-tenant routes",
+      "attempts": 0,
+      "created_at": "2026-12-25T00:14:10.959Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "STOREFRONT-TURNSTILE-INQUIRY-PERSIST-PG",
+      "kind": "fix",
+      "module": "D1",
+      "notes": [
+        {
+          "actor": "carbon",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-25T00:14:11.225Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Storefront three-step inquiry flow mounts Turnstile and edge server persists resolved site_id",
+      "updated_at": "2026-12-25T00:14:11.225Z"
     },
     "TENANT-SITE-HTTPS": {
       "accept": "apps/admin/tests/tenant-site-https.test.ts passes; live retest after deploy-init, deploy and publishing a tenant site",
