@@ -11,8 +11,8 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
 DECLARE
   v_seg text := substring(NEW.page_path FROM '^(?:/[A-Za-z-]+)?/products/([a-z0-9-]+)$');
 BEGIN
-  INSERT INTO analytics_event (tenant_id, event_type, visitor_hash, channel, referrer_host, utm, page_path, locale, country, product_id)
-  SELECT NEW.tenant_id, 'PRODUCT_VIEW', NEW.visitor_hash, NEW.channel, NEW.referrer_host, NEW.utm, NEW.page_path, NEW.locale, NEW.country, p.id
+  INSERT INTO analytics_event (tenant_id, occurred_at, event_type, visitor_hash, channel, referrer_host, utm, page_path, locale, country, product_id)
+  SELECT NEW.tenant_id, NEW.occurred_at, 'PRODUCT_VIEW', NEW.visitor_hash, NEW.channel, NEW.referrer_host, NEW.utm, NEW.page_path, NEW.locale, NEW.country, p.id
     FROM product p
    WHERE p.tenant_id = NEW.tenant_id AND v_seg IN (p.slug, p.slug || '-' || left(p.id::text, 6))
    ORDER BY (p.slug = v_seg) DESC
