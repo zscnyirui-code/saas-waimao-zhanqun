@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "G6-PUBLISH-WEBHOOK-EVERY-PATH",
+      "title": "Every real publish sends the site.published webhook",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "G6",
+      "deps": [],
+      "accept": "Campaign, article, trade-show and brand publishes and release rollbacks each record one signed site.published delivery for the publishing workspace only; a failed publish sends none"
+    },
+    {
+      "op": "task_note",
+      "id": "G6-PUBLISH-WEBHOOK-EVERY-PATH",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "G6-PUBLISH-WEBHOOK-EVERY-PATH",
+      "title": "Every real publish sends the site.published webhook",
+      "summary": "The site.published webhook fires from every publish path, not only the editor"
+    }
+  ]
+}

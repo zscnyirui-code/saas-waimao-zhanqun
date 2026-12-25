@@ -146,6 +146,8 @@ export function PaymentRequestDetailWorkbench({
   const [activeState, setActiveState] = useState<PaymentRequestActionState>('confirm')
   const [actionErrorText, setActionErrorText] = useState<string>('')
   const [actionReceipt, setActionReceipt] = useState<ActionReceiptState | null>(null)
+  // An edit supersedes the request: the revision lives under a new id, and this page's request is expired.
+  const revisedIdRef = useRef<string | null>(null)
   const [livePoliteAnnouncement, setLivePoliteAnnouncement] = useState<string>('')
 
   // 动作表单输入与门禁错误状态（跨 error -> retry 完整保留输入）
@@ -528,6 +530,10 @@ export function PaymentRequestDetailWorkbench({
 
       const receiptShortRef = toShortEntityRef(body.receiptId ?? `${action}-${pr.rawId}-${nowIso}`, 'RCP')
       const serverPr = body.paymentRequest
+      if (action === 'edit') {
+        const nextId = (serverPr as { readonly id?: string } | undefined)?.id
+        revisedIdRef.current = nextId && nextId !== pr.rawId ? nextId : null
+      }
 
       setSnapshot((prev) => {
         if (!prev.paymentRequest) return prev
@@ -622,6 +628,12 @@ export function PaymentRequestDetailWorkbench({
       setActionErrorText(copy.actions.items[action].errorDefault)
       setActiveState('error')
     }
+  }
+
+  const closeDialog = () => {
+    setActiveAction(null)
+    const revisedId = revisedIdRef.current
+    if (revisedId) window.location.assign(`/quotes/payments/${encodeURIComponent(revisedId)}`)
   }
 
   const handleConfirmSubmit = async () => {
@@ -1142,7 +1154,7 @@ export function PaymentRequestDetailWorkbench({
         open={activeAction !== null}
         onOpenChange={(nextOpen) => {
           if (!nextOpen && activeState !== 'loading') {
-            setActiveAction(null)
+            closeDialog()
           }
         }}
         action={activeAction}
@@ -1177,7 +1189,7 @@ export function PaymentRequestDetailWorkbench({
                 </Button>
               </>
             ) : (
-              <Button type="button" variant="default" onClick={() => setActiveAction(null)} className="min-h-11">
+              <Button type="button" variant="default" onClick={closeDialog} className="min-h-11">
                 {copy.actions.doneButton}
               </Button>
             )
