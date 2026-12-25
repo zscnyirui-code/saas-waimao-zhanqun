@@ -67,6 +67,11 @@ beforeAll(async () => {
       )
     }
   })
+  // 产品浏览由库里的触发器按产品页地址认出产品（迁移 1216）。
+  await fx.admin.transaction(async (tx) => {
+    await tx.query('SET LOCAL ROLE app_platform')
+    await tx.query("INSERT INTO product(id,tenant_id,name_zh,slug) VALUES ($1,$2,'灯','lamp')", [PRODUCT, id('1', 1)])
+  })
   const runtime = createPlatformBackendRuntime()
   // 人机验证走外部服务，这里固定放行。
   Object.assign(runtime.adapters.turnstile, { verifyToken: async () => ({ verified: true }) })
@@ -82,7 +87,7 @@ beforeAll(async () => {
       trustLevel: 'T2',
       files: {
         'index.html': html('en'),
-        'products/lamp/index.html': html('en', `<meta name="platform-page-id" content="${PRODUCT}">`),
+        'products/lamp/index.html': html('en'),
         'zh-CN/index.html': html('zh-CN'),
       },
     })
@@ -129,7 +134,7 @@ describe('buyer site events', () => {
     ])
   })
 
-  it('records a product view and a language switch, and adds the click script to pages', async () => {
+  it('records one product view and a language switch, and adds the click script to pages', async () => {
     const page = await call(1, '/products/lamp')
     expect(page.status).toBe(200)
     expect(page.body).toContain('<script src="/_api/events.js" defer></script>')
@@ -138,7 +143,7 @@ describe('buyer site events', () => {
     await call(1, '/', { referer: 'https://elsewhere.example/zh-CN' })
     expect((await stored(1)).filter((e) => e.event_type !== 'FORM_SUBMIT')).toEqual([
       { event_type: 'LOCALE_SWITCH', page_path: '/zh-CN', locale: 'zh-CN', product_id: null },
-      { event_type: 'PRODUCT_VIEW', page_path: '/products/lamp', locale: 'en', product_id: PRODUCT },
+      { event_type: 'PRODUCT_VIEW', page_path: '/products/lamp', locale: null, product_id: PRODUCT },
     ])
     expect(await stored(2)).toEqual([])
   })

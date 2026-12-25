@@ -4,6 +4,7 @@ import { AppShell } from '@/components/app-shell'
 import { LocalDemoNotice } from '@/components/local-demo-notice'
 import { readBuyerActions, readDailyPageviews, readInquiryBreakdowns, readResponseTimes } from '@/server/analytics-measurements'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
+import { readViewedProductNames } from '@/server/product-names'
 import { requireSession } from '@/server/session'
 import { BuyerActionsSection } from './buyer-actions-section'
 import { InquiryBreakdownSection } from './inquiry-breakdown-section'
@@ -29,6 +30,8 @@ export default async function AnalyticsPerformancePage(props?: { searchParams?: 
   const stored = !unprovisionedDemo && process.env.DATABASE_URL?.trim() ? await readDailyPageviews(session).catch(() => null) : null
 
   const responseTimes = !unprovisionedDemo && process.env.DATABASE_URL?.trim() ? await readResponseTimes(session).catch(() => null) : null
+
+  const productNames = unprovisionedDemo ? {} : await readViewedProductNames(session)
 
   const breakdowns = !unprovisionedDemo && process.env.DATABASE_URL?.trim() ? await readInquiryBreakdowns(session).catch(() => null) : null
 
@@ -63,6 +66,7 @@ export default async function AnalyticsPerformancePage(props?: { searchParams?: 
         </div>
       ) : (
         <PerformanceAnalyticsWorkbench
+          productNames={productNames}
           key={locale}
           locale={locale}
           initialPeriod={initialPeriod}

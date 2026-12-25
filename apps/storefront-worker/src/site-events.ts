@@ -64,15 +64,12 @@ export function downloadedFileId(pathname: string): string | null {
   return id && UUID_RE.test(id) ? id : null
 }
 
-/** 一次页面响应里可认出的事件：产品详情页的浏览，以及从本站另一种语言的页面过来的语言切换。 */
+/** 页面响应里可认出的事件：从本站另一种语言的页面过来的语言切换。产品浏览由库里的 PAGE_VIEW 触发器记（迁移 1216）。 */
 export function pageEvents(input: { html: string; pathname: string; host: string; referrer: string | null }): {
   locale: string | null
-  productId: string | null
   localeSwitched: boolean
 } {
   const locale = /<html[^>]*\blang="([^"]+)"/i.exec(input.html)?.[1] ?? null
-  const isProductPage = /(^|\/)products\/[^/]+\/?$/.test(input.pathname)
-  const pageId = isProductPage ? /<meta name="platform-page-id" content="([^"]+)">/.exec(input.html)?.[1] : undefined
   let localeSwitched = false
   try {
     const from = input.referrer ? new URL(input.referrer) : null
@@ -80,5 +77,5 @@ export function pageEvents(input: { html: string; pathname: string; host: string
   } catch {
     localeSwitched = false
   }
-  return { locale, productId: pageId && UUID_RE.test(pageId) ? pageId : null, localeSwitched }
+  return { locale, localeSwitched }
 }

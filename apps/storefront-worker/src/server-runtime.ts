@@ -542,7 +542,10 @@ export async function startStorefrontServer(opts?: StartStorefrontServerOptions)
   }
 
   const adminControlPlaneDomain = (opts?.adminControlPlaneDomain ?? env.ADMIN_CONTROL_PLANE_DOMAIN ?? '').trim() || 'admin.neutral-host.test'
-  const platformSiteRootDomain = (opts?.platformSiteRootDomain ?? env.PLATFORM_SITE_ROOT_DOMAIN ?? '').trim() || 'sites.neutral-host.test'
+  // the deployed entry connects to the real database and only the merchant app gets PLATFORM_SITE_ROOT_DOMAIN: use the same default as that app
+  const platformSiteRootDomain =
+    (opts?.platformSiteRootDomain ?? env.PLATFORM_SITE_ROOT_DOMAIN ?? '').trim() ||
+    (opts?.connectEdgeDbFromEnv ? 'residential-agent.com' : 'sites.neutral-host.test')
   const webhookApiDomain = (opts?.webhookApiDomain ?? env.WEBHOOK_API_DOMAIN ?? '').trim() || undefined
   const maxBodyBytes =
     typeof opts?.maxBodyBytes === 'number' && Number.isFinite(opts.maxBodyBytes) && opts.maxBodyBytes > 0
@@ -593,6 +596,7 @@ export async function startStorefrontServer(opts?: StartStorefrontServerOptions)
   const worker = createStorefrontWorker({
     runtime,
     pgEdge: pgEdge && { ...pgEdge, onInquiryStored },
+    platformSiteRootDomain,
     adminControlPlaneDomain,
     webhookApiDomain,
     maxJsonBodyBytes: maxBodyBytes,
@@ -743,10 +747,9 @@ export async function startStorefrontServer(opts?: StartStorefrontServerOptions)
             const html = await response.text()
             const pathname = new URL(liveReq.url).pathname
             const found = pageEvents({ html, pathname, host, referrer: liveReq.headers.get('referer') })
-            const seed = dailyVisitorSeed(req)
-            const base = { pagePath: pathname, locale: found.locale }
-            if (found.productId) void recordSiteEvent(liveReq, seed, { ...base, eventType: 'PRODUCT_VIEW', productId: found.productId })
-            if (found.localeSwitched && found.locale) void recordSiteEvent(liveReq, seed, { ...base, eventType: 'LOCALE_SWITCH' })
+            if (found.localeSwitched && found.locale) {
+              void recordSiteEvent(liveReq, dailyVisitorSeed(req), { eventType: 'LOCALE_SWITCH', pagePath: pathname, locale: found.locale })
+            }
             const headers = new Headers(response.headers)
             headers.delete('content-length')
             return writeNodeResponse(res, new Response(withEventsScript(html), { status: 200, headers }))

@@ -131,7 +131,7 @@
   },
   "actions": {
     "title": "Buyer actions",
-    "scope": "Last 90 days. Only visitors who allowed analytics on your site are counted.",
+    "scope": "Last 90 days. Product views are counted from page visits. The other actions are counted only for visitors who allowed analytics on your site.",
     "actionColumn": "Action",
     "countColumn": "Times",
     "fileColumn": "Downloaded file",
