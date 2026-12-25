@@ -278,6 +278,8 @@ export async function completeSelfServiceSignupInPg(input: {
   readonly userAgent?: string | null
   readonly referralCode?: string | null
   readonly preferredLocale?: string
+  /** industry picked on the website's /join */
+  readonly industryPack?: 'lighting' | 'small_appliance'
 }): Promise<CompleteSignupResult> {
   const email = input.email.trim().toLowerCase()
   const slugRes = validateWorkspaceSlug(input.workspaceSlug)
@@ -347,7 +349,7 @@ export async function completeSelfServiceSignupInPg(input: {
         email,
         input.workspaceName.trim(),
         slugRes.slug,
-        'lighting',
+        input.industryPack ?? 'lighting',
         input.preferredLocale === 'en' ? 'en' : 'zh-CN',
         normalizedReferral,
       ])
