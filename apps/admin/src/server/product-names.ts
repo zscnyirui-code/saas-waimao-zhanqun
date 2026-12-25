@@ -3,6 +3,7 @@ import { getDb } from './db'
 import type { AdminSession } from './session'
 
 export async function readViewedProductNames(session: AdminSession): Promise<Record<string, string>> {
+  if (!process.env.DATABASE_URL?.trim()) return {}
   const db = await getDb()
   const { rows } = await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, (tx) =>
     tx.query<{ id: string; name: string }>(

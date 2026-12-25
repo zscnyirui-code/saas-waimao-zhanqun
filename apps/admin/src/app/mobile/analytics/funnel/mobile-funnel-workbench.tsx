@@ -593,7 +593,7 @@ export function MobileFunnelWorkbench({ locale, initialPeriod, initialChannel, r
                       {row.rankBadge}
                     </td>
                     <th scope="row" className="py-2.5 pr-2 text-left font-medium text-ink [overflow-wrap:anywhere]">
-                      {(tpLoaded && productNames?.[tpState.products[row.rank - 1]?.productId ?? '']) || row.displayLabel}
+                      {(tpLoaded && productNames?.[tpState.products?.[row.rank - 1]?.productId ?? '']) || row.displayLabel}
                     </th>
                     <td data-col="views" className="py-2.5 pr-2 text-right font-mono font-medium text-ink tabular-nums [overflow-wrap:anywhere]">
                       {row.views ?? copy.metrics.unknown}
