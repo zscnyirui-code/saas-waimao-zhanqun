@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { getDb } from '@/server/db'
+import { readSavedDraft } from '@/server/onboarding-generate'
 import { listImportSources } from '@/server/onboarding-sources'
 import { type AdminSession, requireSession } from '@/server/session'
 import { IndustryDirectory } from './industry-directory'
@@ -20,9 +21,9 @@ async function readSavedState(session: AdminSession) {
       tx.query<{ industry: string | null }>('SELECT industry_pack AS industry FROM tenant WHERE id = app_tenant_id()'),
     )
     const files = (await listImportSources(db, session)).flatMap((s) => (s.kind === 'file' ? [{ id: s.id, name: String(s.fileName) }] : []))
-    return { industry: tenant.rows[0]?.industry ?? null, files }
+    return { industry: tenant.rows[0]?.industry ?? null, files, draft: await readSavedDraft(db, session) }
   } catch {
-    return { industry: null, files: [] }
+    return { industry: null, files: [], draft: null }
   }
 }
 
@@ -39,6 +40,7 @@ export default async function OnboardingPage() {
         locale={locale}
         savedIndustry={saved.industry}
         savedFiles={saved.files}
+        savedDraft={saved.draft}
         progress={<OnboardingProgress key={randomUUID()} locale={language} />}
         directory={<IndustryDirectory key={randomUUID()} locale={language} />}
       />

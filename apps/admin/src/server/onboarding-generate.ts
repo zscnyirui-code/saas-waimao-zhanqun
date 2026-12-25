@@ -141,12 +141,19 @@ export async function generateOnboardingDraft(db: Db, session: AdminSession, inp
         [tenantId],
       )
     ).rows
-    const existing = await tx.query<{ id: string; page_type: PageType; route: string }>(
-      'SELECT id, page_type, route FROM page WHERE tenant_id = $1 AND site_id = $2',
+    const existing = await tx.query<{ id: string; page_type: PageType; route: string; locales: string[] }>(
+      `SELECT id, page_type, route, ARRAY(SELECT jsonb_object_keys(draft_data -> 'locales')) AS locales FROM page WHERE tenant_id = $1 AND site_id = $2`,
       [tenantId, site.id],
     )
     const pageIds = new Map<PageType, string>(existing.rows.map((r) => [r.page_type, r.id]))
     const takenRoutes = new Set(existing.rows.map((r) => r.route))
+    // a page that exists (signup's home page, say) only gets the site languages it has no draft for yet
+    for (const row of existing.rows) {
+      if (!PAGES.some((p) => p.type === row.page_type)) continue
+      for (const locale of site.locales.filter((l) => !row.locales.includes(l))) {
+        await replaceSitePageDraftInTx(tx, session, { pageId: row.id, locale, page: skeletonPage(row.page_type, locale, company, facts) })
+      }
+    }
     for (const { type, route } of PAGES) {
       if (pageIds.has(type) || takenRoutes.has(route)) continue
       const docs = site.locales.map((locale) => ({ locale, page: skeletonPage(type, locale, company, facts) }))
@@ -206,6 +213,22 @@ export async function generateOnboardingDraft(db: Db, session: AdminSession, inp
         .filter(([, type]) => pageIds.has(type))
         .map(([key]) => key),
     }
+  })
+}
+
+/** The stored draft, so a reload shows the chosen style and whether every page has a draft in every site language. */
+export async function readSavedDraft(db: Db, session: AdminSession): Promise<{ themeId: string; complete: boolean } | null> {
+  return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
+    const res = await tx.query<{ themeId: string | null; complete: boolean }>(
+      `SELECT s.settings -> 'theme' ->> 'id' AS "themeId",
+              (SELECT count(DISTINCT p.page_type) FROM page p
+                WHERE p.tenant_id = s.tenant_id AND p.site_id = s.id AND p.page_type = ANY ($2::text[])
+                  AND p.draft_data -> 'locales' ?& s.locales) = cardinality($2::text[]) AS complete
+         FROM site s WHERE s.tenant_id = $1 ORDER BY s.created_at LIMIT 1`,
+      [session.tenantId, PAGES.map((p) => p.type)],
+    )
+    const row = res.rows[0]
+    return row?.themeId ? { themeId: row.themeId, complete: row.complete } : null
   })
 }
 

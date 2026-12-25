@@ -28,11 +28,15 @@ async function enforcePreflightSession(): Promise<AdminSession> {
   }
 }
 
-/** Agreements stored for the workspace (signup, re-signing). A read failure counts as not accepted. */
-async function hasStoredLegalAcceptance(session: AdminSession): Promise<boolean> {
+/**
+ * The stored acceptance of the current agreement versions decides; a read failure counts as not accepted.
+ * The browser cookie only counts where nothing is stored to check: no database, or no versions configured.
+ */
+async function hasAcceptedAgreements(session: AdminSession, cookie: string | null): Promise<boolean> {
+  if (!process.env.DATABASE_URL) return hasValidLegalConsentStamp(cookie)
   try {
     const gate = await evaluateTenantLegalPublishGate(await getDb(), session)
-    return gate.allowed && gate.hasConfiguredVersions
+    return gate.hasConfiguredVersions ? gate.allowed : hasValidLegalConsentStamp(cookie)
   } catch {
     return false
   }
@@ -44,7 +48,7 @@ export default async function OnboardingPreflightPage() {
   const uiLocale: 'zh-CN' | 'en' = rawLocale === 'en' ? 'en' : 'zh-CN'
   const copy = uiLocale === 'en' ? en : zhCN
   const legalConsentStamp = cookieStore.get(LEGAL_RECONSENT_COOKIE)?.value ?? null
-  const legalConsentActive = hasValidLegalConsentStamp(legalConsentStamp) || (await hasStoredLegalAcceptance(session))
+  const legalConsentActive = await hasAcceptedAgreements(session, legalConsentStamp)
 
   return (
     <AppShell current="/onboarding" title={copy.pageTitle}>

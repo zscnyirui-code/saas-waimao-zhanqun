@@ -380,6 +380,73 @@ describe('ADM-ONBOARDING-FIRST-RUN-REAL first run of a new signup', () => {
     expect(await rows('SELECT 1 FROM page WHERE tenant_id = $1', [tenantId])).toHaveLength(1) // signup's starter home page only
   })
 
+  it('keeps industry and markets open after a draft was generated without them', async () => {
+    const tenantId = await signUp()
+    const sessionId = await startSetup()
+    await open(OnboardingPage)
+    await goTo('generate')
+    await press('[data-onboarding-action="start-draft"]')
+    await until(() => expect(get('[data-onboarding-status="draft-ready"]').dataset.onboardingDraftState).toBe('stored'))
+
+    const industry = await post('/api/onboarding/industry', { sessionId, industryCode: 'furniture', businessType: 'oem' })
+    expect([industry.status, await industry.json()]).toEqual([200, { changed: true }])
+    const markets = await post('/api/onboarding/markets', { sessionId, targetMarkets: ['DE'], siteLocales: ['en'], defaultLocale: 'en' })
+    expect(markets.status).toBe(200)
+    expect(await pins(tenantId)).toEqual({ tenant: 'furniture', version: '1.0', wizard: 'furniture' })
+    expect(await rows('SELECT completed_steps FROM onboarding_session WHERE tenant_id = $1', [tenantId])).toEqual([
+      { completed_steps: ['INDUSTRY', 'STYLE', 'PREVIEW', 'MARKETS'] },
+    ])
+  })
+
+  it('adds the missing language drafts without rewriting existing ones, and restores theme and checklist after a reload', async () => {
+    const tenantId = await signUp()
+    const sessionId = await startSetup()
+    await post('/api/onboarding/industry', { sessionId, industryCode: 'lighting', businessType: 'oem' })
+    await post('/api/onboarding/markets', { sessionId, targetMarkets: ['DE'], siteLocales: ['en', 'zh-CN'], defaultLocale: 'en' })
+    const home = async () =>
+      (
+        await rows<{ en: unknown; zh: unknown }>(
+          `SELECT draft_data -> 'locales' -> 'en' AS en, draft_data -> 'locales' -> 'zh-CN' AS zh FROM page WHERE tenant_id = $1 AND route = '/'`,
+          [tenantId],
+        )
+      )[0]
+    const before = await home()
+    expect(before?.zh).toBeNull()
+
+    await open(OnboardingPage)
+    await goTo('generate')
+    expect(readyTags()).toBe(0) // the signup home page alone is not a generated draft
+    await open(OnboardingPage)
+    await goTo('theme')
+    await press('[data-onboarding-theme="architectural"]')
+    await goTo('generate')
+    await press('[data-onboarding-action="start-draft"]')
+    await until(() => expect(get('[data-onboarding-status="draft-ready"]').dataset.onboardingDraftState).toBe('stored'))
+    expect(await rows(`SELECT route FROM page WHERE tenant_id = $1 AND NOT (draft_data -> 'locales' ?& ARRAY['en','zh-CN'])`, [tenantId])).toEqual([])
+    expect((await home())?.en).toEqual(before?.en)
+
+    await open(OnboardingPage)
+    await goTo('theme')
+    expect(get('[data-onboarding-theme="architectural"]').getAttribute('aria-pressed')).toBe('true')
+    await goTo('generate')
+    expect(readyTags()).toBe(5)
+    await press('[data-onboarding-action="start-draft"]')
+    await until(() => expect(get('[data-onboarding-status="draft-ready"]').dataset.onboardingDraftState).toBe('stored'))
+    expect(await rows("SELECT settings -> 'theme' ->> 'id' AS theme FROM site WHERE tenant_id = $1", [tenantId])).toEqual([{ theme: 'lighting-architectural' }])
+  })
+
+  it('does not present unsaved choices as saved', async () => {
+    await signUp()
+    await open(OnboardingPage)
+    expect(host.textContent).toContain(en.l09.unsavedNotice)
+    await goTo('capture')
+    await press('[data-onboarding-field="evidence-attached"]')
+    await press('[data-onboarding-action="confirm-fact"]')
+    const status = get('[data-onboarding-status="fact-confirmed"]')
+    expect(status.textContent).toContain('not saved')
+    expect(status.className).not.toContain('text-ok')
+  })
+
   // Last: publishes a newer agreement version for every workspace.
   it('counts agreements accepted at signup on the publish checklist until a newer version takes effect', async () => {
     await signUp()
@@ -391,6 +458,10 @@ describe('ADM-ONBOARDING-FIRST-RUN-REAL first run of a new signup', () => {
     await rows(
       "INSERT INTO legal_document_version (doc_type, version, effective_at) VALUES ('TERMS', '2026-12-20', now() - interval '1 minute') RETURNING 1 AS ok",
     )
+    await open(OnboardingPreflightPage)
+    expect(pillar()).toBe('blocked')
+    // a cookie from an earlier re-signing does not stand in for the newer version
+    ctx.jar.set('admin_legal_reconsent_v', 'TERMS:v2.0,DPA:v2.0,PRIVACY:v2.0')
     await open(OnboardingPreflightPage)
     expect(pillar()).toBe('blocked')
   })

@@ -68,6 +68,7 @@
       "hybrid": "Factory + Export Trading",
       "brand": "Direct-to-Market Brand"
     },
+    "unsavedNotice": "The choices in this upper part are not saved. Save your industry, markets and languages in the two panels below.",
     "localesLabel": "Initial Site Locales (select at least 1)",
     "locales": {
       "en": "English (EN)",
@@ -151,7 +152,7 @@
     "evidenceCheckbox": "I have attached and verified the original supporting document (unlocks Confirm)",
     "skipAction": "Skip / Defer",
     "confirmAction": "Confirm Fact",
-    "confirmedStatus": "Local confirmation recorded under evidence gate (pending backend sync).",
+    "confirmedStatus": "Marked on this screen only; not saved to your facts. Confirm facts in Fact review.",
     "skippedStatus": "Candidate fact skipped and excluded from published pages."
   },
   "l10": {

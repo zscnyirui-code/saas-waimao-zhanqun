@@ -68,6 +68,7 @@
       "hybrid": "工贸一体",
       "brand": "品牌出海"
     },
+    "unsavedNotice": "本页上半部分的选项不会保存。请在下方两个面板中保存行业、目标市场与语言。",
     "localesLabel": "首期站点语言（至少选 1 项）",
     "locales": {
       "en": "英文 (EN)",
@@ -151,7 +152,7 @@
     "evidenceCheckbox": "我已上传并核对对应证明文件原件（勾选后解锁确认按钮）",
     "skipAction": "跳过 / 暂不确认",
     "confirmAction": "确认该条事实",
-    "confirmedStatus": "已按证据锁规则记录本地确认态（待服务端事实库同步）。",
+    "confirmedStatus": "仅在本页标记，未保存到事实库。请到事实审核页确认事实。",
     "skippedStatus": "已跳过该条候选事实，不会写入已发布页面。"
   },
   "l10": {

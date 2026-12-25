@@ -54,8 +54,10 @@ export async function confirmOnboardingIndustry(tx: Tx, input: IndustrySelection
 
   const progress = (
     await tx.query<Binding & { initial: boolean; replay: boolean }>(
+      // 未确认行业也可以先生成草稿（STYLE/PREVIEW），这不算锁定行业；站点发布后除外。
       `SELECT industry_pack, industry_pack_version,
-            status = 'IN_PROGRESS' AND current_step = 'INDUSTRY' AND cardinality(completed_steps) = 0
+            status = 'IN_PROGRESS' AND current_step = 'INDUSTRY' AND completed_steps <@ ARRAY['STYLE','PREVIEW']
+              AND NOT EXISTS (SELECT 1 FROM site WHERE tenant_id = app_tenant_id() AND current_release_id IS NOT NULL)
               AND (NOT step_data ? 'INDUSTRY' OR jsonb_typeof(step_data->'INDUSTRY') = 'object') AS initial,
             current_step <> 'INDUSTRY' AND 'INDUSTRY' = ANY(completed_steps)
               AND step_data #> '{INDUSTRY,businessType}' = to_jsonb($2::text) AS replay
@@ -101,7 +103,7 @@ export async function confirmOnboardingIndustry(tx: Tx, input: IndustrySelection
           SET industry_pack = t.industry_pack, industry_pack_version = t.industry_pack_version,
               step_data = jsonb_set(s.step_data, '{INDUSTRY}', coalesce(s.step_data->'INDUSTRY','{}'::jsonb)
                 || jsonb_build_object('businessType', $2::text)),
-              current_step = 'MARKETS', completed_steps = ARRAY['INDUSTRY'], last_activity_at = statement_timestamp()
+              current_step = 'MARKETS', completed_steps = ARRAY['INDUSTRY'] || s.completed_steps, last_activity_at = statement_timestamp()
          FROM pinned t WHERE s.tenant_id = t.id AND s.id = $3
        RETURNING s.tenant_id, s.id
      )

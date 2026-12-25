@@ -63,12 +63,14 @@ export function OnboardingWizard({
   progress,
   savedIndustry,
   savedFiles,
+  savedDraft,
 }: {
   locale: string
   directory?: ReactNode
   progress?: ReactNode
   savedIndustry?: string | null
   savedFiles?: ReadonlyArray<{ id: string; name: string }>
+  savedDraft?: { themeId: string; complete: boolean } | null
 }) {
   const copy = locale === 'en' ? en : zhCN
   const uiLanguage: 'en' | 'zh-CN' = locale === 'en' ? 'en' : 'zh-CN'
@@ -119,11 +121,15 @@ export function OnboardingWizard({
   const [factDecision, setFactDecision] = useState<'none' | 'confirmed' | 'skipped'>('none')
 
   // L10 state
-  const [selectedTheme, setSelectedTheme] = useState<ThemeKey>('technical')
+  const [selectedTheme, setSelectedTheme] = useState<ThemeKey>(
+    () =>
+      [savedIndustry, 'lighting'].flatMap((code) => resolveStyleSchemeProfiles(code)).find((p) => p.builtinThemeId === savedDraft?.themeId)?.themeSlug ??
+      'technical',
+  )
 
   // L05 state
   const [industryCode, setIndustryCode] = useState(savedIndustry ?? null)
-  const [draft, setDraft] = useState<{ state: SaveState; failure?: SaveFailure } | null>(null)
+  const [draft, setDraft] = useState<{ state: SaveState; failure?: SaveFailure } | null>(savedDraft?.complete ? { state: 'stored' } : null)
   const draftGenerated = draft?.state === 'stored'
 
   // L11 state
@@ -318,7 +324,7 @@ export function OnboardingWizard({
             />
           </div>
           <div className="hidden md:block">
-            <Stepper aria-label={copy.stepperLabel}>
+            <Stepper aria-label={copy.stepperLabel} className="[&>ol]:flex-wrap">
               {STEP_ORDER.map((key, idx) => (
                 <StepperItem key={key} step={idx + 1} label={copy.steps[key]} state={stepState(idx)} />
               ))}
@@ -337,6 +343,9 @@ export function OnboardingWizard({
               {copy.l09.title}
             </h2>
             {progress}
+            <p data-onboarding-unsaved-notice="" className="text-xs text-ink-muted">
+              {copy.l09.unsavedNotice}
+            </p>
 
             <div className="space-y-2">
               <p className="text-sm font-medium text-ink">{copy.l09.industryLabel}</p>
@@ -646,7 +655,11 @@ export function OnboardingWizard({
               </div>
 
               {factDecision === 'confirmed' ? (
-                <p data-onboarding-status="fact-confirmed" role="status" className="rounded-[var(--radius-control)] bg-ok-soft px-3 py-2 text-xs text-ok">
+                <p
+                  data-onboarding-status="fact-confirmed"
+                  role="status"
+                  className="rounded-[var(--radius-control)] bg-surface-muted px-3 py-2 text-xs text-ink-muted"
+                >
                   {copy.l12.confirmedStatus}
                 </p>
               ) : null}
