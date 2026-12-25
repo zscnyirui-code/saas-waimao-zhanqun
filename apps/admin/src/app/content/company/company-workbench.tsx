@@ -528,6 +528,8 @@ export function CompanyStoryTradeTermsWorkbench({ locale }: CompanyStoryTradeTer
         { key: 'moq' as const, attributeKey: 'moq', n: moq, unit },
         { key: 'leadTimeDays' as const, attributeKey: 'lead_time_days', n: leadTimeDays, unit: 'days' },
       ]
+      // An emptied field writes nothing, so say that the stored value stays.
+      const keptTerms = wanted.filter((item) => item.n === null && termFactsRef.current[item.key]).map((item) => item.key)
       for (const item of wanted) {
         const known = termFactsRef.current[item.key]
         if (item.n === null || (known?.n === item.n && known.unit === item.unit)) continue
@@ -551,7 +553,7 @@ export function CompanyStoryTradeTermsWorkbench({ locale }: CompanyStoryTradeTer
       }
 
       if (!mountedRef.current) return
-      setTradeSaveState({ status: 'saved', incotermsSynced, draftFacts })
+      setTradeSaveState({ status: 'saved', incotermsSynced, draftFacts, keptTerms })
     } catch {
       if (mountedRef.current) {
         setTradeSaveState({ status: 'failed', errorKind: 'external_unavailable' })

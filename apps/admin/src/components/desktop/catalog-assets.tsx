@@ -236,6 +236,8 @@ export function AssetsDesktopWorkbench({
       if (incoming.length === 0) return
 
       const workingAssets = [...assetsRef.current]
+      // 整批文件归入选文件时的文件夹
+      const folderName = createdFolderRef.current ?? undefined
 
       for (const file of incoming) {
         seqRef.current += 1
@@ -291,7 +293,7 @@ export function AssetsDesktopWorkbench({
             updatedAt: new Date().toISOString(),
             origin: 'UPLOADED',
             fingerprint,
-            folderName: createdFolderRef.current,
+            folderName: folderName ?? null,
             persistedToCloud: false,
           }
           workingAssets.push(stagedAsset)
@@ -319,6 +321,7 @@ export function AssetsDesktopWorkbench({
           sizeBytes: file.size,
           mimeType: preflight.normalizedMime,
           group,
+          folderName,
           fingerprint,
           status: 'uploading',
           progress: 40,
@@ -327,7 +330,7 @@ export function AssetsDesktopWorkbench({
         setUploadQueue((prev) => [...prev, uploadingItem])
 
         try {
-          const result = await onUploadFile(file, { fingerprint, group, ...(createdFolderRef.current ? { folderName: createdFolderRef.current } : {}) })
+          const result = await onUploadFile(file, { fingerprint, group, ...(folderName ? { folderName } : {}) })
           if (result.storageUnconnected) {
             const stagedAsset: LiveWorkbenchAssetItem = {
               id: `staged-${seqRef.current}`,
@@ -338,7 +341,7 @@ export function AssetsDesktopWorkbench({
               updatedAt: new Date().toISOString(),
               origin: 'UPLOADED',
               fingerprint,
-              folderName: createdFolderRef.current,
+              folderName: folderName ?? null,
               persistedToCloud: false,
             }
             workingAssets.push(stagedAsset)
@@ -356,7 +359,7 @@ export function AssetsDesktopWorkbench({
               updatedAt: new Date().toISOString(),
               origin: 'UPLOADED',
               fingerprint,
-              folderName: createdFolderRef.current,
+              folderName: folderName ?? null,
               persistedToCloud: true,
             }
             workingAssets.push(persistedAsset)
@@ -388,7 +391,11 @@ export function AssetsDesktopWorkbench({
           prev.map((q) => (q.queueId === item.queueId ? { ...q, status: 'uploading', progress: 40, message: lt.uploadInProgressNotice } : q)),
         )
         try {
-          const result = await onUploadFile(item.file, { fingerprint: item.fingerprint, group: item.group })
+          const result = await onUploadFile(item.file, {
+            fingerprint: item.fingerprint,
+            group: item.group,
+            ...(item.folderName ? { folderName: item.folderName } : {}),
+          })
           if (result.storageUnconnected) {
             seqRef.current += 1
             const stagedAsset: LiveWorkbenchAssetItem = {
@@ -400,7 +407,7 @@ export function AssetsDesktopWorkbench({
               updatedAt: new Date().toISOString(),
               origin: 'UPLOADED',
               fingerprint: item.fingerprint,
-              folderName: createdFolderRef.current,
+              folderName: item.folderName ?? null,
               persistedToCloud: false,
             }
             setAssets((prev) => [...prev, stagedAsset])
@@ -418,7 +425,7 @@ export function AssetsDesktopWorkbench({
               updatedAt: new Date().toISOString(),
               origin: 'UPLOADED',
               fingerprint: item.fingerprint,
-              folderName: createdFolderRef.current,
+              folderName: item.folderName ?? null,
               persistedToCloud: true,
             }
             setAssets((prev) => [...prev, persistedAsset])

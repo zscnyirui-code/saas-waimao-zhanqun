@@ -140,6 +140,7 @@
     "notChosen": "Nothing chosen",
     "noModels": "The platform offers no model for this task, so there is nothing to choose.",
     "save": "Save",
+    "useStandard": "Use the platform standard",
     "saving": "Saving",
     "saved": "Saved.",
     "sources": {
