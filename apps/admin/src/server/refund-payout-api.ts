@@ -79,7 +79,8 @@ export async function loadRefundPayoutOverview(db: Db, session: AdminSession) {
     }>(
       `SELECT pr.id, pr.quote_id, q.number AS quote_number, coalesce(inq.buyer_name, ct.name) AS buyer_name, pr.method, pr.provider,
               pr.currency, pr.amount_minor::text AS amount_minor,
-              coalesce(r.refunded, 0)::text AS refunded_minor, coalesce(r.pending, 0)::text AS pending_minor,
+              (coalesce(r.refunded, 0) + (SELECT coalesce(sum(b.amount_minor), 0) FROM bank_return b
+                 WHERE b.tenant_id = pr.tenant_id AND b.payment_request_id = pr.id))::text AS refunded_minor, coalesce(r.pending, 0)::text AS pending_minor,
               coalesce(pr.paid_at, pr.status_changed_at) AS settled_at
          FROM payment_request pr
          JOIN quote q ON q.tenant_id = pr.tenant_id AND q.id = pr.quote_id
