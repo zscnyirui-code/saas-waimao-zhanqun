@@ -252,9 +252,7 @@ export default async function ContentHubPage(props?: { readonly searchParams?: S
                     <li key={a.id} className="space-y-3 py-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-medium text-brand-strong">
-                            {kindLabel} ({a.contentKind})
-                          </span>
+                          <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-medium text-brand-strong">{kindLabel}</span>
                           <span
                             className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
                               a.status === 'PUBLISHED' && a.factVerified ? 'bg-ok-soft text-ok' : 'bg-warning-soft text-warning'
@@ -401,14 +399,16 @@ export default async function ContentHubPage(props?: { readonly searchParams?: S
                       {a.socialPosts.length > 0 ? (
                         <div className="space-y-2 rounded-[var(--radius-control)] border border-line bg-canvas p-3">
                           <p className="text-xs font-semibold text-ink">
-                            {isEn ? 'Repurposed B2B Social Post Drafts (F6-06)' : '长文复用：已拆解的多平台社媒帖子草稿'}
+                            {isEn ? 'Repurposed B2B Social Post Drafts' : '长文复用：已拆解的多平台社媒帖子草稿'}
                           </p>
                           <div className="grid gap-2 sm:grid-cols-3">
                             {a.socialPosts.map((sp) => (
                               <div key={sp.id} className="rounded-[var(--radius-control)] border border-line bg-surface p-2.5 text-xs">
                                 <div className="flex items-center justify-between gap-1 font-semibold text-brand-strong">
                                   <span>{sp.platform}</span>
-                                  <span className="text-[11px] font-normal text-ink-muted">{sp.status}</span>
+                                  <span className="text-[11px] font-normal text-ink-muted">
+                                    {sp.status === 'QUEUED' ? (isEn ? 'Queued' : '待发布') : isEn ? 'Draft' : '草稿'}
+                                  </span>
                                 </div>
                                 <p className="mt-1.5 whitespace-pre-line wrap-anywhere text-ink-muted">{sp.postCopy}</p>
                               </div>
@@ -485,7 +485,8 @@ export default async function ContentHubPage(props?: { readonly searchParams?: S
                                     </span>
                                     <span className="block text-ink-muted">{kb.claimText}</span>
                                     <span className="block text-[11px] text-brand-strong">
-                                      出处: {kb.sourceOrg} · {kb.standardCode} ({kb.sourceUrlOrRef})
+                                      {isEn ? 'Source: ' : '出处：'}
+                                      {kb.sourceOrg} · {kb.standardCode} ({kb.sourceUrlOrRef})
                                     </span>
                                   </span>
                                 </label>
@@ -526,7 +527,7 @@ export default async function ContentHubPage(props?: { readonly searchParams?: S
               <input type="hidden" name="returnTo" value="/marketing/content-hub" />
               <div>
                 <label htmlFor="f6-content-kind" className="block text-xs font-medium text-ink">
-                  {isEn ? 'Article Type (F6-01)' : '文章类型（F6-01）'}
+                  {isEn ? 'Article Type' : '文章类型'}
                 </label>
                 <select
                   id="f6-content-kind"
@@ -534,11 +535,11 @@ export default async function ContentHubPage(props?: { readonly searchParams?: S
                   defaultValue="APPLICATION_GUIDE"
                   className="mt-1 block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
                 >
-                  <option value="APPLICATION_GUIDE">{isEn ? 'Application Guide (应用指南)' : '应用指南（工程场景与安装方案）'}</option>
-                  <option value="SELECTION_GUIDE">{isEn ? 'Selection Guide (选型知识)' : '选型知识（买家采购参数对比）'}</option>
-                  <option value="CERTIFICATION_GUIDE">{isEn ? 'Certification Guide (认证解读)' : '认证解读（目标市场标准与法规）'}</option>
-                  <option value="FACTORY_NEWS">{isEn ? 'Factory News (工厂动态)' : '工厂动态（产线升级与出货实况）'}</option>
-                  <option value="TRADE_SHOW_PREVIEW">{isEn ? 'Trade Show Preview (展会预告)' : '展会预告（展位号与样品预约）'}</option>
+                  <option value="APPLICATION_GUIDE">{isEn ? 'Application Guide' : '应用指南（工程场景与安装方案）'}</option>
+                  <option value="SELECTION_GUIDE">{isEn ? 'Selection Guide' : '选型知识（买家采购参数对比）'}</option>
+                  <option value="CERTIFICATION_GUIDE">{isEn ? 'Certification Guide' : '认证解读（目标市场标准与法规）'}</option>
+                  <option value="FACTORY_NEWS">{isEn ? 'Factory News' : '工厂动态（产线升级与出货实况）'}</option>
+                  <option value="TRADE_SHOW_PREVIEW">{isEn ? 'Trade Show Preview' : '展会预告（展位号与样品预约）'}</option>
                   <optgroup label={isEn ? 'Additional Formats' : '更多留资与专题体裁'}>
                     <option value="TECHNICAL_ARTICLE">{isEn ? 'Technical Deep-Dive Article' : '技术深度文章'}</option>
                     <option value="APPLICATION_NOTE">{isEn ? 'Engineering Application Note' : '行业应用简报'}</option>
