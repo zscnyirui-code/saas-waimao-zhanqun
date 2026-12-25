@@ -2,7 +2,6 @@
 import { randomBytes, randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
-import { loadMigrations } from '../../../packages/db/src/migrations.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing.ts'
 import { GET, POST } from '../src/app/api/ops/help-articles/route'
 import { OPS_SESSION_COOKIE, signOpsSession } from '../src/server/staff-session'
@@ -53,7 +52,7 @@ const merchantSees = () =>
 
 beforeAll(async () => {
   vi.stubEnv('OPS_SESSION_SECRET', signingHex)
-  tdb = await createTestDb(await loadMigrations())
+  tdb = await createTestDb()
   dbMock.mockResolvedValue(createEntryDb(tdb.appDriver, 'ops'))
   await platform(`INSERT INTO tenant (id, slug, legal_name, display_name_zh, country) VALUES ('${TENANT}', 'help-co', 'Help Co', '帮助公司', 'MY')`)
   await platform(`INSERT INTO user_account (id, email, display_name, email_verified_at) VALUES ('${USER}', 'owner@help.example.test', 'Owner', now())`)
