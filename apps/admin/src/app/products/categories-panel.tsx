@@ -10,12 +10,12 @@ type Notice = { ok: boolean; text: string } | null
 const control = 'ui-interactive mt-1 block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-2.5 text-base text-ink'
 
 /** Depth-first: each category followed by its subcategories, in the order the server sent them. */
-function inTreeOrder(all: readonly Category[], parentId: string | null = null, above = ''): { category: Category; path: string; depth: number }[] {
+function inTreeOrder(all: readonly Category[], parentId: string | null = null, above = '', depth = 1): { category: Category; path: string; depth: number }[] {
   return all
     .filter((c) => c.parentId === parentId)
     .flatMap((category) => {
       const path = above ? `${above} / ${category.nameZh}` : category.nameZh
-      return [{ category, path, depth: above ? above.split(' / ').length + 1 : 1 }, ...inTreeOrder(all, category.id, path)]
+      return [{ category, path, depth }, ...inTreeOrder(all, category.id, path, depth + 1)]
     })
 }
 
