@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "76a3f88cdddca246bd39334aaff4132e8c3b9ee87133f484764e4539c3e3180c",
+  "head": "308dfd42666c3323119587592777074b8366effeb49b715224f565598c191708",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12961,
+  "seq": 12981,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -24850,6 +24850,28 @@
       "title": "锁定企业核验升级后重发站点的收录指令切换",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "A5-AI-CREDITS-REAL-USE": {
+      "accept": "An AI action charges the reported use once; a failed action without use releases the hold.",
+      "attempts": 0,
+      "created_at": "2026-12-25T12:06:57.111Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "A5-AI-CREDITS-REAL-USE",
+      "kind": "feature",
+      "module": "A5",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T12:06:57.549Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Credits are reserved, charged for actual use and released on failure",
+      "updated_at": "2026-12-25T12:06:57.549Z"
+    },
     "A5-ASSET-UNLINK-USAGE-PG-DOT5": {
       "accept": "两合成商品在全迁移本地 PGlite 共用一图；夹具逐个解除关联，实际商品素材 GET 与用量工作台经真实 GET 核素材、派生和总字节。关联归零不减用量，只有夹具清理该图后扣除图和级联派生，另存图仍计入。不声称有删除接口、物理存储操作、实际文件上传或计费。",
       "attempts": 0,
@@ -26832,6 +26854,28 @@
       "status_reason": "主线源码、锁定验收测试与独立交叉评审均已合入落盘，静默窗口总控终局平账核销",
       "title": "A7-03 平台子域的默认诊断与点名诊断均以本租户已挂接路由为准",
       "updated_at": "2026-12-22T04:03:07.938Z"
+    },
+    "A7-PUBLIC-HELP-ARTICLES": {
+      "accept": "An article published in Ops appears on /help in its language, a withdrawn one answers 404 at once, and built-in guides keep working without the database.",
+      "attempts": 0,
+      "created_at": "2026-12-25T12:07:01.128Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "A7-PUBLIC-HELP-ARTICLES",
+      "kind": "fix",
+      "module": "A7-01",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T12:07:01.454Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "Show published Ops help articles in the public help center",
+      "updated_at": "2026-12-25T12:07:01.454Z"
     },
     "A7-RELEASE-FACT-GUIDE-DOT5": {
       "accept": "全迁移隔离 PGlite 合成店主引用待确认事实，读真实质检报告并按报告代码查询双语帮助；经正常确认后显式重发，新报告通过、唯一 LIVE，原失败报告保留。帮助为合成夹具，调用方显式串接，无自动跳转或实际发布。",
@@ -40401,6 +40445,28 @@
       "title": "商户后台：钱包总分项预算、超额停顿二次确认续跑、任务前八态估价与自动充值工作台（P1）",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "ADM-WALLET-DISPUTE-OUTCOME": {
+      "accept": "A resolved dispute shows its outcome and reply after a reload; older adjustments can be paged.",
+      "attempts": 0,
+      "created_at": "2026-12-25T12:07:05.020Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-WALLET-DISPUTE-OUTCOME",
+      "kind": "feature",
+      "module": "A5",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T12:07:05.324Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "The merchant sees how a charge dispute ended and the support reply",
+      "updated_at": "2026-12-25T12:07:05.324Z"
+    },
     "ADM-WALLET-DISPUTE-SLIP-PERSIST": {
       "accept": "#134 disputed charge shows Under Dispute Review after reload; #137 submitted slip stays listed; second tenant sees neither",
       "attempts": 0,
@@ -43234,6 +43300,28 @@
       "status_reason": "主线已合入交付（commit 06d994a72）",
       "title": "企业标志不接受视频或普通文件（PR #243 补登）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "B3-BRAND-SITES-FOLLOW-RELEASES": {
+      "accept": "Publishing or rolling back from the release console also updates the online brand sites.",
+      "attempts": 0,
+      "created_at": "2026-12-25T12:07:09.009Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "B3-BRAND-SITES-FOLLOW-RELEASES",
+      "kind": "fix",
+      "module": "B3-09",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T12:07:09.330Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "Update brand sites when a release is published or rolled back",
+      "updated_at": "2026-12-25T12:07:09.330Z"
     },
     "B3-BRAND-VOICE-PG": {
       "attempts": 1,
@@ -50076,6 +50164,28 @@
       "status_reason": "主线已合入交付（commit 61ecda71e）",
       "title": "统一挂载编辑器生命周期套件（2 秒自动保存、编辑锁、版本差异回滚与多页切换）到可视化画布外壳",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "C3-EDITOR-OPENS-SITE-LANGUAGE": {
+      "accept": "Text typed for an English-default site is published in English on the front page under a Chinese console.",
+      "attempts": 0,
+      "created_at": "2026-12-25T12:07:12.926Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "C3-EDITOR-OPENS-SITE-LANGUAGE",
+      "kind": "feature",
+      "module": "C3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T12:07:13.227Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "The editor opens the site's default language, and a quote can be created from an inquiry",
+      "updated_at": "2026-12-25T12:07:13.227Z"
     },
     "C3-FORM-SETTINGS-INTAKE-DOT5": {
       "accept": "C3-12、D1-12：本地合成商户保留固定必填，显式配置采购数量、双语标签和回执提示，核对编辑器回读、预览、原版及显式本地重发后的 Worker 表单结构。确有断点只加分片登记对应工位修复，不实际提交询盘、不发送或改业务源码。",
@@ -61248,6 +61358,28 @@
       "title": "D4 按商机编号只读本人负责商机的当前阶段（含已成交和已流失）",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "D4-QUOTE-FROM-CUSTOMER": {
+      "accept": "A quote started from a customer keeps that customer after a reload; the source filter lists stored sources.",
+      "attempts": 0,
+      "created_at": "2026-12-25T12:07:17.172Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "D4-QUOTE-FROM-CUSTOMER",
+      "kind": "feature",
+      "module": "D4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T12:07:17.492Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Start a quote from a customer, stored sources and country names on import",
+      "updated_at": "2026-12-25T12:07:17.492Z"
+    },
     "D4-REOPEN-DUE-HANDOFF-DOT5": {
       "accept": "D4-02：合成销售两笔商机分别成交与流失，阶段仓储读到关闭状态，到期清单与编辑基线均不再列出。按原日期分别重开后回到清单，原金额保持；改期及重放仅记一次，按新截止日回读。阶段变化以明确本地 MEMBER 事务布置，不声称有阶段写 API。",
       "attempts": 0,
@@ -64001,6 +64133,28 @@
       "status": "ready",
       "title": "Buyers can open the merchant's stored payment link, and quotes move their inquiry to Quoted",
       "updated_at": "2026-12-25T01:34:56.863Z"
+    },
+    "E3-DEPOSIT-BALANCE-AND-ORDER-CANCEL": {
+      "accept": "A quote can be collected as deposit plus balance that add up to the total, an order in production can be cancelled with a reason, and the export page names the merchant's tax duty.",
+      "attempts": 0,
+      "created_at": "2026-12-25T12:07:21.167Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "E3-DEPOSIT-BALANCE-AND-ORDER-CANCEL",
+      "kind": "fix",
+      "module": "E3-01",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T12:07:21.499Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "Request a deposit and balance, cancel an order, show the tax note",
+      "updated_at": "2026-12-25T12:07:21.499Z"
     },
     "E3-PAYMENT-RECEIVED-NOTICE-AND-LINKS": {
       "accept": "Recording money notifies owner, finance and the quote author, the buyer gets a receipt, the same bank reference counts once, and a missing or foreign request says not found",
@@ -85877,6 +86031,72 @@
       "status": "ready",
       "title": "Date picker and direct upload use maintained libraries",
       "updated_at": "2026-12-25T08:01:38.872Z"
+    },
+    "UI-DATE-PICKER-IN-DRAWER": {
+      "accept": "Date picker in the quote drawer: arrow keys, Enter and Escape work and focus returns to the field.",
+      "attempts": 0,
+      "created_at": "2026-12-25T12:07:25.197Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "UI-DATE-PICKER-IN-DRAWER",
+      "kind": "feature",
+      "module": "E1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T12:07:25.624Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Arrow keys work when the date picker opens in a drawer",
+      "updated_at": "2026-12-25T12:07:25.624Z"
+    },
+    "UI-RECENT-VISITS-PER-WORKSPACE": {
+      "accept": "Ctrl+K lists the pages visited in this workspace only.",
+      "attempts": 0,
+      "created_at": "2026-12-25T12:07:29.273Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "UI-RECENT-VISITS-PER-WORKSPACE",
+      "kind": "feature",
+      "module": "C1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T12:07:29.591Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Recent visits in the command menu and pickers on Radix Popover",
+      "updated_at": "2026-12-25T12:07:29.591Z"
+    },
+    "UI-TABLES-SORTING": {
+      "accept": "Lists sort by column and keep the order on the next page.",
+      "attempts": 0,
+      "created_at": "2026-12-25T12:07:33.226Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "UI-TABLES-SORTING",
+      "kind": "feature",
+      "module": "C1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T12:07:33.539Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Table sorting on TanStack Table",
+      "updated_at": "2026-12-25T12:07:33.539Z"
     },
     "UI-TOAST-AND-COMMAND-LIBRARIES": {
       "accept": "Two notices stack, pause on hover and can be closed by keyboard; Ctrl+K finds and opens a page with the highlight always visible; no hand-rolled copy remains",
