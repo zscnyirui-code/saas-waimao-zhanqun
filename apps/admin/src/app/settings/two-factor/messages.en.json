@@ -101,8 +101,8 @@
     "closeAriaLabel": "Close identity verification dialog",
     "cancelButton": "Cancel",
     "processingButton": "Verifying & applying…",
-    "codeLabel": "Current 6-digit authenticator code",
-    "codeHint": "Sensitive security changes require re-verifying your current 6-digit authenticator code. No request is sent if you cancel.",
+    "codeLabel": "Authenticator code or recovery code",
+    "codeHint": "Enter the current 6-digit code from your authenticator app. If you no longer have your phone, enter an unused recovery code (like XXXX-XXXX). Nothing changes if you cancel.",
     "codePlaceholder": "000000",
     "regenerate": {
       "title": "Re-verify Identity to Regenerate Recovery Codes",
@@ -115,8 +115,8 @@
       "confirmButton": "Verify & Disable Two-Factor Auth"
     },
     "errors": {
-      "required": "Enter your 6-digit numeric authenticator code to continue.",
-      "invalidFormat": "Invalid format. Enter an exact 6-digit numeric code.",
+      "required": "Enter your 6-digit authenticator code or an unused recovery code to continue.",
+      "invalidFormat": "Invalid format. Enter a 6-digit code or a recovery code like XXXX-XXXX.",
       "verifyFailed": "Verification code rejected. No changes were applied ({remaining} attempts left).",
       "locked": "Too many attempts. Please try again later.",
       "serverError": "Service temporarily unavailable. Your existing two-factor protection remains unchanged."

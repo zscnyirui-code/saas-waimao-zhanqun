@@ -63,7 +63,7 @@ export const DESKTOP_NAV: NavItem[] = [
   { key: 'automation', icon: 'automation', href: '/automation' },
   { key: 'analytics', icon: 'analytics', href: '/analytics' },
   { key: 'wallet', icon: 'wallet', href: '/wallet' },
-  { key: 'settings', icon: 'settings', href: '/settings' },
+  { key: 'settings', icon: 'settings', href: '/settings', children: [{ key: 'helpCenter', href: '/help' }] },
 ]
 
 /** 手机端底部五个入口：首页、询盘、网站、营销、更多 */

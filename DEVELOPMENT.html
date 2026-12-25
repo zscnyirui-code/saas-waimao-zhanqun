@@ -10,6 +10,98 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-25">2026-12-25</time> · claude：Tags typed in SEO fields no longer block publishing（SITE-SEO-TAGS-PUBLISH）</h3>
+      <p>Tags in SEO fields are shown as text instead of blocking every publish.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-25">2026-12-25</time> · claude：Staff audit export: a reused key with another reason or filter is refused（OPS-QUEUES-EXPORT-REAL）</h3>
+      <p>Every staff audit export has its own audit entry.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-25">2026-12-25</time> · claude：Let a revoked agency invite again and align the Ops commission figures（I8-AGENCY-REINVITE-AFTER-REVOKE）</h3>
+      <p>A revoked agency can invite again with terms the merchant approves, and Ops shows the same commission as the commission page.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-25">2026-12-25</time> · claude：Show the automation stop switch only to roles that can use it（H6-STOP-SWITCH-BY-ROLE）</h3>
+      <p>Owners and admins can pause and resume, other roles see who can, and a platform pause shows its reason without a resume button.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-25">2026-12-25</time> · claude：Let a merchant go back to the platform&#39;s standard model（H1-12-MODEL-RESET）</h3>
+      <p>On /settings/model/routing a saved model choice can be reset to the platform standard with one audit row, and a model that is no longer offered no longer blocks saving.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-25">2026-12-25</time> · claude：Match rule keywords with Chinese separators and withdraw undelivered auto-replies（F5-RULE-KEYWORDS-AND-REVOKED-REPLIES）</h3>
+      <p>Rules with Chinese separators match, withdrawing the authorization returns undelivered auto-replies to draft, and only members who may decide see the buttons.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-25">2026-12-25</time> · claude：Keep the post being written when another draft is withdrawn and show default frequencies（F2-DRAFT-FORM-KEPT-AND-DEFAULTS）</h3>
+      <p>Withdrawing another draft leaves the open form as it is, and the weekly plan shows the default frequencies.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-25">2026-12-25</time> · claude：Fill product and certificate blocks and keep hidden company figures off published sites（C1-BLOCKS-FILLED-AND-HIDDEN-FIGURES）</h3>
+      <p>Product grids and certificate blocks are published with their content, and company figures set to private are not published in tables.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-25">2026-12-25</time> · claude：Keep the folder on upload retry and show libraries over 200 files（B5-ASSET-RETRY-FOLDER-AND-FULL-LIST）</h3>
+      <p>A retried upload keeps its chosen folder, and libraries with more than 200 files are listed and searched completely.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-25">2026-12-25</time> · claude：Keep fact value types and skipped facts in the fact ledger（B2-FACT-TYPES-AND-SKIPPED-FACTS）</h3>
+      <p>Editing a fact keeps its value type, a skipped fact stays pending, and the page names the file types that are really read.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-25">2026-12-25</time> · claude：Product photos and edits stay after a reload（ADM-PRODUCT-PHOTOS-AND-EDIT）</h3>
+      <p>Product photos, order and edits are stored for the product, and a failed save no longer looks like a success.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-25">2026-12-25</time> · claude：Onboarding steps show what is stored and missing, and the first step no longer locks（ADM-ONBOARDING-STEPS-REAL）</h3>
+      <p>The first onboarding step no longer locks before a business type is chosen; missing materials, links and done states come from stored data.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-25">2026-12-25</time> · claude：Make the help center and self-check reachable and show guide pictures（A7-HELP-CENTER-REACHABLE）</h3>
+      <p>Settings leads to the help center and stays highlighted there, the help center leads to the self-check, and pictures in guides are shown.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-25">2026-12-25</time> · claude：Open the style preview with the saved style and correct template claims（A3-PREVIEW-SAVED-STYLE）</h3>
+      <p>The style preview opens with the merchant&#39;s saved style; the lighting template page states the real field count and makes no IES/LDT claim.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-25">2026-12-25</time> · claude：Let owners and admins change an existing member&#39;s role（A2-MEMBER-ROLE-CHANGE）</h3>
+      <p>All assignable roles can be set on /settings/members, only after Save, and a save based on an outdated role is refused.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-25">2026-12-25</time> · claude：Carry the company name through website sign-up and explain changed agreements（A1-SIGNUP-INDUSTRY-AND-AGREEMENTS）</h3>
+      <p>The company name typed on the website is filled in at sign-up, a changed agreement must be ticked again, and one device creates at most 3 workspaces in 24 hours.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-25">2026-12-25</time> · claude：Recovery codes replace a lost authenticator, and sign-in tells the real reason（A1-RECOVERY-AND-SIGNIN-CLARITY）</h3>
+      <p>A recovery code confirms disabling or regenerating two-factor, daily users stay signed in within the 14/60 day limits, and a correct email code never reads as wrong.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Date picker and direct upload use maintained libraries（UI-DATE-PICKER-AND-DROP-AREA）</h3>
+      <p>react-day-picker and react-dropzone behind the existing components</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：An imported outreach list is stored as not opted in unless the merchant says otherwise（F7-IMPORT-NO-ASSUMED-CONSENT）</h3>
+      <p>Default value of the import form</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Rejecting a fact shows where it is used, and the reason stays after reload（B2-INTAKE-IMPACT-AND-REASON）</h3>
+      <p>Reads stored references and the audit record</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Archived products cannot be added to new quotes（B2-ARCHIVED-PRODUCT-NOT-IN-QUOTES）</h3>
+      <p>One shared check on every path that writes a quote line</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-25">2026-12-25</time> · claude：Outreach and trade show records are stored and stay after a reload（ADM-OUTREACH-SHOWS-REAL）</h3>
+      <p>Outreach drafts, trade show follow-ups and growth records are stored and shown again after a reload.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-25">2026-12-25</time> · claude：Company terms say what a cleared field keeps, phone product page claims no consent（ADM-CONTENT-PAGES-REAL-DATA）</h3>
+      <p>Clearing a stored company term is answered truthfully; the phone product page no longer shows a consent card without a stored result.</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-24">2026-12-24</time> · claude：A quick link never reports an action that did not happen（WWW-QUICK-ACTION-NO-FALSE-SUCCESS）</h3>
       <p>Quick link no longer claims a false success</p>
     </article>
