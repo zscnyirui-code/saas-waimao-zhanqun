@@ -148,6 +148,12 @@ function formatMinorMoney(currency: string, minorText: string): string {
   return `${cleanCurrency} ${(num / 100).toFixed(2)}`.trim()
 }
 
+/** 归档产品被拒时返回产品名 */
+async function archivedNames(res: Response): Promise<string | null> {
+  const body = (await res.json?.().catch(() => null)) as { code?: string; products?: string[] } | null | undefined
+  return body?.code === 'product_archived' ? (body.products ?? []).join(', ') : null
+}
+
 function computeLineSubtotalMinor(quantityText: string, unitPriceMinorText: string): string | null {
   const qtyMatch = /^(\d+)(?:\.(\d{1,3}))?$/.exec(quantityText.trim())
   const priceMatch = /^(0|[1-9]\d{0,14})$/.exec(unitPriceMinorText.trim())
@@ -190,6 +196,7 @@ const LIVE_QUOTES_COPY = {
     withdrawBody: '买家链接立即失效，单据与编号保留。',
     deleteTitle: '删除这份草稿？',
     deleteBody: '草稿和它的明细行会被永久删除。',
+    archivedProduct: '已归档的产品不能加入新的报价行：',
     actionFailed: '操作没有完成：单据状态可能已经变化，或当前账号没有权限。请同步后再试。',
     loadCompanyTerms: '读取企业贸易条款',
     loadingCompanyTerms: '正在读取企业条款…',
@@ -303,6 +310,7 @@ const LIVE_QUOTES_COPY = {
     withdrawBody: 'The buyer link stops working immediately. The document and its number are kept.',
     deleteTitle: 'Delete this draft?',
     deleteBody: 'The draft and its lines are permanently deleted.',
+    archivedProduct: 'Archived products cannot be added to a quote: ',
     actionFailed: 'That did not complete: the quote may have changed, or you lack permission. Sync and try again.',
     loadCompanyTerms: 'Load company trade terms',
     loadingCompanyTerms: 'Loading company terms…',
@@ -699,7 +707,10 @@ export function SalesQuotesDesktop({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({}),
       })
-      if (!res.ok) setListError(lt.actionFailed)
+      if (!res.ok) {
+        const refused = await archivedNames(res)
+        setListError(refused ? lt.archivedProduct + refused : lt.actionFailed)
+      }
       const list = await fetch('/api/merchant/quotes', { method: 'GET', mode: 'same-origin', cache: 'no-store' })
       if (list.ok) setSnapshot((await list.json()) as MerchantQuotesSnapshotView)
       if (res.ok && action === 'duplicate') clearFilters()
@@ -822,8 +833,9 @@ export function SalesQuotesDesktop({
         return
       }
       if (!res.ok) {
+        const refused = await archivedNames(res)
         setGuardState('save_failed')
-        setLiveError(lt.saveFailedNotice)
+        setLiveError(refused ? lt.archivedProduct + refused : lt.saveFailedNotice)
         return
       }
       const saved = (await res.json()) as { quote: MerchantQuoteSummaryView }
