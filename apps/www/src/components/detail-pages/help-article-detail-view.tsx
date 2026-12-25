@@ -205,8 +205,8 @@ export function PublishedHelpArticleView({
         >
           {ui.breadcrumbHelp}
         </a>
-        <h1 className="break-words text-[26px] font-bold leading-[34px] text-ink md:text-[38px] md:leading-[46px]">{article.title}</h1>
-        <div className="whitespace-pre-wrap break-words rounded-[var(--radius-card)] border border-line bg-surface p-6 text-sm leading-7 text-ink shadow-[var(--shadow-card)]">
+        <h1 className="[overflow-wrap:anywhere] text-[26px] font-bold leading-[34px] text-ink md:text-[38px] md:leading-[46px]">{article.title}</h1>
+        <div className="whitespace-pre-wrap [overflow-wrap:anywhere] rounded-[var(--radius-card)] border border-line bg-surface p-6 text-sm leading-7 text-ink shadow-[var(--shadow-card)]">
           {article.body}
         </div>
       </article>
