@@ -162,7 +162,8 @@ export async function readRoutingPrefs(db: Db, session: AdminSession) {
 
 export async function readRoutingBudgets(db: Db, session: AdminSession) {
   return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
-    await memberRole(tx, session)
+    // Caps and spend are wallet figures, which editors (agencies included) may not see (spec 7.2)
+    if ((await memberRole(tx, session)) === 'EDITOR') throw new AppError('forbidden', 'editors cannot see wallet budgets')
     return readBudgets(tx)
   })
 }

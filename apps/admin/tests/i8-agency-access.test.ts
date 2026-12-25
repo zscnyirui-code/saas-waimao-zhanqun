@@ -17,6 +17,7 @@ vi.mock('@/components/app-shell', () => ({ AppShell: ({ children }: { children: 
 import AgencyPage from '@/app/agency/page'
 import { POST as agencyPost } from '@/app/api/agency/route'
 import { GET as statementGet } from '@/app/api/agency/statement/route'
+import { GET as aiBudgets } from '@/app/api/merchant/ai/budgets/route'
 import { POST as partnersPost } from '@/app/api/r4/partners/route'
 import { POST as sandboxCharge } from '@/app/api/wallet/sandbox-charges/route'
 import { POST as confirmTopup } from '@/app/api/wallet/sandbox-payments/[paymentId]/confirm/route'
@@ -123,13 +124,20 @@ describe('I8 agency access', () => {
     const get = (handler: (r: Request) => Promise<Response>, path: string) => handler(new Request(`${ORIGIN}${path}`))
     const walletPage = async () => renderToStaticMarkup(createElement('div', null, await WalletLayout({ children: 'WALLET-PAGE' })))
     mocks.session.mockResolvedValue({ tenantId: merchant.tenantId, userId: agency.userId })
+    vi.stubEnv('DATABASE_URL', 'postgres://unused')
     expect((await get(walletSummary, '/api/wallet/summary')).status).toBe(403)
     expect((await get(listTopups, '/api/wallet/topups')).status).toBe(403)
+    expect((await get(aiBudgets, '/api/merchant/ai/budgets')).status).toBe(403)
     expect(await walletPage()).toContain('data-wallet-no-access')
     expect(await walletPage()).not.toContain('WALLET-PAGE')
     as(merchant)
     expect((await get(walletSummary, '/api/wallet/summary')).status).toBe(200)
     expect(await walletPage()).toBe('<div>WALLET-PAGE</div>')
+    expect((await get(aiBudgets, '/api/merchant/ai/budgets')).status).toBe(200)
+    // The local demo workspace has no database row and no uuid ids: the layout must not query for it
+    mocks.session.mockResolvedValue({ tenantId: 'demo-tenant', userId: 'demo-user' })
+    expect(await walletPage()).toBe('<div>WALLET-PAGE</div>')
+    vi.unstubAllEnvs()
   })
 
   it('the statement is the agreed share of the granted client’s real usage charges, and nobody else’s', async () => {
