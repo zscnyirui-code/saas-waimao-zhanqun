@@ -29,6 +29,7 @@ export function OpsShell({
   children?: ReactNode
 }) {
   const copy = locale === 'en' ? en : zhCN
+  const liveSearchPlaceholder = locale === 'en' ? 'Search tenant directory by slug or legal name…' : '检索租户目录（标识或主体名称）…'
 
   return (
     <div className="min-h-dvh bg-canvas md:grid md:grid-cols-[248px_1fr]">
@@ -72,14 +73,26 @@ export function OpsShell({
       <div className="flex min-h-dvh min-w-0 flex-col">
         <header className="flex h-[65px] items-center justify-between gap-3 border-b border-line bg-surface px-4 md:px-8">
           <search aria-label={copy.searchLabel} className="min-w-0 flex-1 max-w-md">
-            <input
-              type="search"
-              name="q"
-              disabled
-              aria-label={copy.searchLabel}
-              placeholder={copy.searchPlaceholder}
-              className="w-full cursor-not-allowed rounded-[var(--radius-control)] border border-line bg-surface-muted px-3 py-2 text-sm text-ink-muted opacity-75 placeholder:text-ink-subtle"
-            />
+            {staffStatusLabel ? (
+              <form action="/tenant-directory" method="get" className="w-full">
+                <input
+                  type="search"
+                  name="q"
+                  aria-label={copy.searchLabel}
+                  placeholder={liveSearchPlaceholder}
+                  className="ui-interactive w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-subtle"
+                />
+              </form>
+            ) : (
+              <input
+                type="search"
+                name="q"
+                disabled
+                aria-label={copy.searchLabel}
+                placeholder={copy.searchPlaceholder}
+                className="w-full cursor-not-allowed rounded-[var(--radius-control)] border border-line bg-surface-muted px-3 py-2 text-sm text-ink-muted opacity-75 placeholder:text-ink-subtle"
+              />
+            )}
           </search>
           <div className="flex shrink-0 items-center gap-3">
             <span className="hidden rounded-full bg-surface-muted px-2.5 py-1 text-xs text-ink-muted lg:inline-flex">

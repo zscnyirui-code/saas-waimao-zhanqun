@@ -43,6 +43,7 @@ export async function listLibraryAssets(db: Db, session: AdminSession) {
     sizeBytes: Number(row.size_bytes),
     origin: row.origin,
     group: row.tags.find((tag) => ['product', 'factory', 'certificate', 'general'].includes(tag)) ?? null,
+    folderName: row.tags.find((tag) => tag.startsWith('folder:'))?.slice(7) ?? null,
     sha256: row.sha256,
     usedCount: row.used,
     createdAtIso: new Date(row.created_at).toISOString(),

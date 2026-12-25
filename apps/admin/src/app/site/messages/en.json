@@ -66,6 +66,7 @@
     "subtitle": "These six examples are for reference only. This list does not show your actual pages, languages or publication status. Open the editor to choose a page.",
     "openEditor": "Open Visual Editor",
     "openSeo": "Open SEO Workbench",
+    "openLive": "See your actual pages",
     "openFacts": "Review Fact Ledger",
     "tableCaption": "Examples of storefront page names and paths",
     "cols": { "page": "Page name", "route": "Example path" },

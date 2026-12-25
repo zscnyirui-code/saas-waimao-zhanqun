@@ -914,35 +914,53 @@ export function EditorClient({
           className="mt-3 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]"
         >
           {(() => {
-            const firstBlock = data.content[0]
-            const blockId = typeof firstBlock?.props?.id === 'string' ? firstBlock.props.id : 'hero-primary'
-            const blockType = typeof firstBlock?.type === 'string' ? firstBlock.type : 'Hero'
+            // The panel edits the same draft as the canvas: the page's hero block, in the language being edited.
+            const hero = data.content.find((block) => block.type === 'Hero')
+            if (!hero) {
+              return (
+                <p className="text-sm text-ink-muted">
+                  {zh ? '此页面没有主视觉区块。请在画布上点击区块进行编辑。' : 'This page has no hero block. Click a block on the canvas to edit it.'}
+                </p>
+              )
+            }
+            const stored = {
+              headline: typeof hero.props.headline === 'string' ? hero.props.headline : '',
+              subheadline: typeof hero.props.subheadline === 'string' ? hero.props.subheadline : '',
+            }
             const schema: EditorBlockSchema = {
-              blockId,
-              blockType,
-              title: { 'zh-CN': `${blockType} 区块属性`, en: `${blockType} block properties` },
+              blockId: String(hero.props.id),
+              blockType: hero.type,
+              title: { 'zh-CN': `${hero.type} 区块属性`, en: `${hero.type} block properties` },
               fields: [
                 {
                   key: 'headline',
                   kind: 'localized-text',
                   label: { 'zh-CN': '主标题', en: 'Headline' },
                   required: true,
-                  maxLength: 120,
+                  maxLength: 90,
                 },
                 {
                   key: 'subheadline',
                   kind: 'localized-text',
                   label: { 'zh-CN': '副标题 / 卖点摘要', en: 'Subheadline' },
                   multiline: true,
-                  maxLength: 280,
+                  maxLength: 220,
                 },
               ],
             }
-            const rawHeadline = typeof firstBlock?.props?.headline === 'string' ? firstBlock.props.headline : currentRoute
-            const rawSub = typeof firstBlock?.props?.subheadline === 'string' ? firstBlock.props.subheadline : ''
-            const initialValueByLocale: LocalizedBlockPropsMap = {
-              en: { headline: rawHeadline, subheadline: rawSub },
-              'zh-CN': { headline: rawHeadline, subheadline: rawSub },
+            const writeHero = (next: LocalizedBlockPropsMap): void => {
+              const values = next[locale] ?? {}
+              const changed = Object.fromEntries(
+                (['headline', 'subheadline'] as const).flatMap((key) => {
+                  const value = values[key]
+                  return typeof value === 'string' && value !== stored[key] ? [[key, value]] : []
+                }),
+              )
+              if (Object.keys(changed).length === 0) return
+              replaceData({
+                ...data,
+                content: data.content.map((block) => (block === hero ? { ...block, props: { ...block.props, ...changed } } : block)),
+              })
             }
             const ledgerFacts: EditorFactLedgerEntry[] = Object.entries(factValues ?? {}).map(([key, val]) => ({
               id: `fact-${key}`,
@@ -954,10 +972,14 @@ export function EditorClient({
             }))
             return (
               <EditorBlockPropsWorkbench
+                key={`${locale}:${schema.blockId}`}
                 locale={zh ? 'zh-CN' : 'en'}
                 schema={schema}
-                siteLocales={['en', 'zh-CN']}
-                initialValueByLocale={initialValueByLocale}
+                siteLocales={[locale]}
+                initialValueByLocale={{}}
+                valueByLocale={{ [locale]: stored }}
+                onChangeValueByLocale={writeHero}
+                onSaveBlockProps={persisted ? () => void doSave(data) : undefined}
                 facts={ledgerFacts}
                 utcToday={new Date().toISOString().slice(0, 10)}
               />

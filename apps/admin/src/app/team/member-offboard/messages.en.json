@@ -70,6 +70,7 @@
     "slaCommitmentTitle": "First-Response Deadline Non-Reset Protection",
     "slaCommitmentBody": "Transferring to the new assignee strictly preserves each original first-response deadline without resetting the timer; buyer context and quote drafts carry over intact.",
     "sessionRevokeNotice": "Once verified with a 6-digit authenticator code and submitted, all active login sessions and device tokens for this member are revoked immediately.",
+    "sessionRevokeNoticeNoCode": "All active login sessions and device tokens for this member are revoked as soon as you confirm.",
     "openWorkHeading": "Unfinished inquiries and follow-up items ({count} total)",
     "emptyOpenWorkTitle": "No unfinished inquiries or pending follow-ups under this member",
     "emptyOpenWorkBody": "Select an eligible active colleague in the same workspace to receive any subsequent buyer replies, then verify with your 6-digit code to revoke active sessions.",
@@ -91,6 +92,7 @@
     "assigneeRequiredError": "Select an eligible active colleague in this workspace before proceeding to verification.",
     "cancelButton": "Cancel offboarding",
     "submitButton": "Continue to 6-digit verification",
+    "submitButtonNoCode": "Continue to confirmation",
     "submittingButton": "Submitting handoff and revoking sessions…"
   },
   "stale": {
@@ -164,6 +166,8 @@
     "codeHint": "Enter the current 6-digit numeric code (including leading zeros) from your authenticator app to authorize this offboarding handoff.",
     "codePlaceholder": "Enter 6-digit numeric code",
     "codeInvalidError": "Enter a valid 6-digit numeric verification code before submitting.",
+    "noCodeHint": "Two-factor authentication is off for your account, so no code is asked. You can turn it on under Settings.",
+    "codeRejectedError": "That code was not accepted. Enter the current code from your authenticator app; after several wrong codes, wait before trying again.",
     "cancelButton": "Cancel and keep active",
     "confirmButton": "Verify code and offboard now",
     "processingButton": "Verifying and revoking sessions…"
