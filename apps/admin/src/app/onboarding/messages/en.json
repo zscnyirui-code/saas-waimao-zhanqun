@@ -188,7 +188,7 @@
   "l11": {
     "badge": "Step 6 · First Publish & Post-Launch Checklist",
     "title": "Preview Tier Status & 6 Guided Next Steps",
-    "t0Notice": "Current tier is T0: preview on platform subdomain with automatic noindex. Reach T1 business verification for custom domains; online checkout requires T2 payment approval.",
+    "t0Notice": "Current tier is T0: preview on platform subdomain with automatic noindex. Reach T1 business verification for custom domains; online checkout through a payment provider is not connected yet.",
     "tasksTitle": "Six Post-Launch Tasks",
     "tasks": {
       "kyb": {
@@ -210,10 +210,10 @@
         "href": "/marketing"
       },
       "payment": {
-        "title": "4. Enable Online Payments (T2)",
-        "desc": "Online payment links activate only after payment provider approval.",
+        "title": "4. Add How Buyers Pay You",
+        "desc": "Add your bank account in Settings > Payments, or a payment link on a payment request. No payment provider is connected: you record receipts by hand.",
         "tag": "Todo",
-        "href": "/wallet"
+        "href": "/settings/payments"
       },
       "products": {
         "title": "5. Add More Products",
