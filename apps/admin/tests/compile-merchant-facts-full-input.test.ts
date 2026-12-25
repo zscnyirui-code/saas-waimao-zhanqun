@@ -45,6 +45,9 @@ describe('COMPILE-MERCHANT-FACTS-FULL-INPUT — 真库分类、已确认未过�
   let areaFactAId = ''
   let linesFactAId = ''
   let moqFactA1Id = ''
+  let oldMoqFactId = ''
+  // 被替代的旧 MOQ 取长特征值：短数字会偶然出现在随机 ID 或哈希里，造成假泄露。
+  const SUPERSEDED_MOQ = 777700007777
 
   async function markEvidencePassed(tenantId: string, factId: string, certificateId: string): Promise<void> {
     await fixture.admin.transaction(async (tx) => {
@@ -261,7 +264,7 @@ describe('COMPILE-MERCHANT-FACTS-FULL-INPUT — 真库分类、已确认未过�
       ])
     })
 
-    // 商品级事实：先确认旧 MOQ 7777（随后被新 MOQ 50 替代为 SUPERSEDED），以及功率 200W 与公开阶梯价事实
+    // 商品级事实：先确认旧 MOQ（随后被新 MOQ 50 替代为 SUPERSEDED），以及功率 200W 与公开阶梯价事实
     const oldMoqDraft = await repos.createDraftFactInDb({
       tenantId: TENANT_A,
       userId: OWNER_A,
@@ -269,9 +272,9 @@ describe('COMPILE-MERCHANT-FACTS-FULL-INPUT — 真库分类、已确认未过�
       subjectId: prodA1Id,
       attributeKey: 'moq',
       origin: 'OWNER_INPUT',
-      value: { t: 'number', n: 7777, unit: 'pcs' },
+      value: { t: 'number', n: SUPERSEDED_MOQ, unit: 'pcs' },
     })
-    await repos.confirmFactInDb({ tenantId: TENANT_A, actor: { type: 'USER', id: OWNER_A }, factId: oldMoqDraft.id })
+    oldMoqFactId = (await repos.confirmFactInDb({ tenantId: TENANT_A, actor: { type: 'USER', id: OWNER_A }, factId: oldMoqDraft.id })).confirmed.id
 
     const newMoqDraft = await repos.createDraftFactInDb({
       tenantId: TENANT_A,
@@ -972,11 +975,20 @@ describe('COMPILE-MERCHANT-FACTS-FULL-INPUT — 真库分类、已确认未过�
     expect(factoryHtml).toContain('18500')
     expect(downloadsHtml).toContain('"@type":"FAQPage"')
 
+    // 库里确有带该特征值的 SUPERSEDED 旧事实，下面的零泄露断言才不会空过；他租户读不到它
+    const readOldMoq = (tenantId: string, userId: string) =>
+      db.asTenant({ tenantId, userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
+        const res = await tx.query<{ status: string; n: string }>(`SELECT status, value->>'n' AS n FROM fact WHERE id = $1::uuid`, [oldMoqFactId])
+        return res.rows
+      })
+    expect(await readOldMoq(TENANT_A, OWNER_A)).toEqual([{ status: 'SUPERSEDED', n: String(SUPERSEDED_MOQ) }])
+    expect(await readOldMoq(TENANT_B, OWNER_B)).toEqual([])
+
     const forbiddenMarkers = [
       'LEAK_DRAFT_CAPACITY_999999',
       'LEAK_REJECTED_PATENT_777',
       'LEAK_EXPIRED_TODAY_LEAD_111',
-      '7777',
+      String(SUPERSEDED_MOQ),
       'LEAK-PSE-DRAFT-444',
       'LEAK-ROHS-TODAY-222',
       'LEAK-FCC-PAST-333',
