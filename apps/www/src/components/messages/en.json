@@ -139,6 +139,7 @@
     "precheckReady": "Details look good. Continue below to create your workspace or sign in. No account has been created yet.",
     "handoffTitle": "Next step: continue in Merchant Console",
     "handoffBody": "No account has been created and no email sent yet. The buttons below carry your referral code (if any) and campaign attribution to Merchant Console; your email is never added to the URL.",
+    "handoffSignupNote": "Your company name is filled in on the sign-up page. Enter your email again there.",
     "handoffContinue": "Continue to Merchant Console",
     "handoffUnsafeNotice": "Merchant Console destination is currently unavailable. Please retry later or return home.",
     "prefillHeading": "Prefilled onboarding summary",
