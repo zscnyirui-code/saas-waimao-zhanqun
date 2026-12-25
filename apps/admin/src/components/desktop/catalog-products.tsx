@@ -228,6 +228,12 @@ const LIVE_PRODUCT_COPY = {
     statusStepFailedNotice: '产品资料与英文文案已保存，但最后一步未完成，上架状态未更改。',
     statusUnchangedNotice: '上架状态未更改。',
     confirmedSpecsLabel: '已确认有效参数',
+    photoLabel: '产品主图',
+    photoHint: '从素材库中已上传的实拍图片里选择，保存后生效。',
+    photoNone: '尚未设置主图。',
+    photoEmpty: '素材库里还没有可选的实拍图片。',
+    photoRemove: '移除主图',
+    photoInUseNotice: '这张图片已在本产品中另作他用（如证书图），不能设为主图。请另选一张。',
     specSummaryHeading: '已确认产品规格摘要',
     specProductField: '产品名称',
     specSlugField: '产品路径',
@@ -274,6 +280,12 @@ const LIVE_PRODUCT_COPY = {
     statusStepFailedNotice: 'The product details and English copy were saved, but the last step did not complete: the listing status was not changed.',
     statusUnchangedNotice: 'The listing status was not changed.',
     confirmedSpecsLabel: 'Confirmed valid specs',
+    photoLabel: 'Main photo',
+    photoHint: 'Pick from the uploaded photos in your asset library. It applies when you save.',
+    photoNone: 'No main photo yet.',
+    photoEmpty: 'There are no uploaded photos in the asset library yet.',
+    photoRemove: 'Remove photo',
+    photoInUseNotice: 'This picture is already used on this product for something else (such as a certificate). Pick another one.',
     specSummaryHeading: 'Confirmed Product Specification Summary',
     specProductField: 'Product',
     specSlugField: 'Catalog Slug',
@@ -328,6 +340,8 @@ function buildConfirmedProductSpecSummary(product: MerchantProductRowView, local
   return lines.join('\n')
 }
 
+const assetContentSrc = (assetId: string) => `/api/merchant/assets/${assetId.replaceAll('-', '')}/content`
+
 interface StoredCopy {
   readonly locale: 'en'
   readonly title: string
@@ -378,6 +392,8 @@ export function ProductsCatalogWorkbench({
   const [formSku, setFormSku] = useState('')
   const [formModelNo, setFormModelNo] = useState('')
   const [formStatus, setFormStatus] = useState<'DRAFT' | 'ACTIVE' | 'DISCONTINUED'>('DRAFT')
+  const [formPhotoId, setFormPhotoId] = useState<string | null>(null)
+  const photoInUseRef = useRef(false)
   const [formCopyTitleEn, setFormCopyTitleEn] = useState('')
   const [formCopyDescEn, setFormCopyDescEn] = useState('')
   // 打开编辑时读到的文案，是保存时的比较基线；null 表示尚无文案（或未读取）
@@ -478,6 +494,7 @@ export function ProductsCatalogWorkbench({
       setFormSku('')
       setFormModelNo('')
       setFormStatus('DRAFT')
+      setFormPhotoId(null)
       setFormCopyTitleEn('')
       setFormCopyDescEn('')
       setCopyBaseline(null)
@@ -495,6 +512,7 @@ export function ProductsCatalogWorkbench({
     setFormSlug(row.slug)
     setFormSku(row.sku ?? '')
     setFormModelNo(row.modelNo ?? '')
+    setFormPhotoId(row.mainAssetId)
     setFormStatus(row.status === 'ACTIVE' || row.status === 'DISCONTINUED' ? row.status : 'DRAFT')
     setFormCopyTitleEn('')
     setFormCopyDescEn('')
@@ -612,7 +630,10 @@ export function ProductsCatalogWorkbench({
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     })
-    if (!res.ok) return null
+    if (!res.ok) {
+      if (res.status === 412) photoInUseRef.current = true
+      return null
+    }
     const { product } = (await res.json()) as { product: MerchantProductRowView }
     applySavedRow(product)
     return product
@@ -652,6 +673,9 @@ export function ProductsCatalogWorkbench({
     // 只存下一部分时，若所选新状态未写入，需在提示里说明
     let statusNote = ''
     const before = activeEditingProduct
+    // 主图只在改过时才发送，保存其他字段不动它
+    const photo = formPhotoId !== (before?.mainAssetId ?? null) ? { mainAssetId: formPhotoId } : {}
+    photoInUseRef.current = false
     const detailsChanged =
       !before ||
       fields.nameZh !== before.nameZh ||
@@ -678,7 +702,7 @@ export function ProductsCatalogWorkbench({
         const previous = before?.status ?? null
         // 请求发出前就记下原状态：响应丢失时服务端可能已经改成草稿
         if (previous !== 'DRAFT') restoreStatus = previous
-        if (!(await patchProduct(targetId, { ...fields, status: 'DRAFT' }))) return
+        if (!(await patchProduct(targetId, { ...fields, ...photo, status: 'DRAFT' }))) return
       }
 
       if (nextCopy) {
@@ -703,8 +727,8 @@ export function ProductsCatalogWorkbench({
         statusNote = ''
       }
 
-      if (editingId !== null || formStatus !== 'DRAFT' || nextCopy) {
-        latestRow = await patchProduct(targetId, { ...fields, status: formStatus })
+      if (editingId !== null || formStatus !== 'DRAFT' || nextCopy || formPhotoId !== null) {
+        latestRow = await patchProduct(targetId, { ...fields, ...photo, status: formStatus })
         if (!latestRow) return
       }
 
@@ -718,6 +742,7 @@ export function ProductsCatalogWorkbench({
       // 网络中断与服务端拒绝走同一处理
     } finally {
       if (errorText) {
+        if (photoInUseRef.current) errorText = lt.photoInUseNotice
         if (restoreStatus && targetId && !(await patchProduct(targetId, { status: restoreStatus }).catch(() => null))) {
           errorText = lt.statusNotRestoredNotice
           statusNote = ''
@@ -857,7 +882,21 @@ export function ProductsCatalogWorkbench({
                 ) : (
                   visibleProducts.map((row) => (
                     <tr key={row.id} id={`product-${row.id.replaceAll('-', '')}`} className="scroll-mt-24 target:bg-brand-soft hover:bg-surface-hover">
-                      <td className="px-3 py-3 text-sm font-medium text-ink">{row.nameZh}</td>
+                      <td className="px-3 py-3 text-sm font-medium text-ink">
+                        <span className="flex items-center gap-2">
+                          {row.mainAssetId ? (
+                            <img
+                              src={assetContentSrc(row.mainAssetId)}
+                              alt=""
+                              width={40}
+                              height={40}
+                              loading="lazy"
+                              className="size-10 shrink-0 rounded-[var(--radius-control)] border border-line object-cover"
+                            />
+                          ) : null}
+                          {row.nameZh}
+                        </span>
+                      </td>
                       <td className="px-3 py-3 text-sm text-ink-muted">{row.sku ?? row.modelNo ?? '—'}</td>
                       <td className="px-3 py-3 text-sm text-ink-muted">{row.categoryNameZh ?? '—'}</td>
                       <td className="px-3 py-3 text-sm tabular-nums text-ink-muted">
@@ -1224,6 +1263,66 @@ export function ProductsCatalogWorkbench({
                       </select>
                     </label>
                   </div>
+
+                  <fieldset disabled={liveBusy} className="space-y-2 rounded-[var(--radius-control)] border border-line p-3">
+                    <legend className="px-1 text-xs font-medium text-ink">{lt.photoLabel}</legend>
+                    <p className="text-xs text-ink-muted">{lt.photoHint}</p>
+                    <div data-product-photo="current" className="flex flex-wrap items-center gap-3">
+                      {formPhotoId ? (
+                        <>
+                          <img
+                            src={assetContentSrc(formPhotoId)}
+                            alt={lt.photoLabel}
+                            width={96}
+                            height={96}
+                            className="size-24 rounded-[var(--radius-control)] border border-line object-cover"
+                          />
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="min-h-11"
+                            data-product-live-action="remove-photo"
+                            onClick={() => setFormPhotoId(null)}
+                          >
+                            {lt.photoRemove}
+                          </Button>
+                        </>
+                      ) : (
+                        <p className="text-xs text-ink-muted">{lt.photoNone}</p>
+                      )}
+                    </div>
+                    {snapshot?.uploadedImageAssets.length ? (
+                      <div className="flex max-h-48 flex-wrap gap-2 overflow-y-auto p-1">
+                        {snapshot.uploadedImageAssets.map((asset) => (
+                          <label
+                            key={asset.id}
+                            className="relative cursor-pointer rounded-[var(--radius-control)] border-2 border-transparent has-checked:border-brand has-focus-visible:outline-2 has-focus-visible:outline-brand"
+                          >
+                            <input
+                              type="radio"
+                              name="product-photo"
+                              className="absolute inset-0 cursor-pointer opacity-0"
+                              aria-label={asset.storageKey.split('/').at(-1)}
+                              data-product-photo-option={asset.id}
+                              checked={formPhotoId === asset.id}
+                              onChange={() => setFormPhotoId(asset.id)}
+                            />
+                            <img
+                              src={assetContentSrc(asset.id)}
+                              alt=""
+                              width={64}
+                              height={64}
+                              loading="lazy"
+                              className="pointer-events-none size-16 rounded-[var(--radius-control)] object-cover"
+                            />
+                          </label>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-xs text-ink-muted">{lt.photoEmpty}</p>
+                    )}
+                  </fieldset>
 
                   <label className="flex flex-col gap-1 text-xs font-medium text-ink">
                     <span>{lt.copyDescEnLabel}</span>

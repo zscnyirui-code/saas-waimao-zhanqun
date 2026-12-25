@@ -275,11 +275,17 @@ export async function updateMerchantProductBasic(
           [input.mainAssetId],
         )
         if (!assetCheck.rows.length) throw new AppError('invalid_input', 'main asset must be an uploaded image')
-        await tx.query(
-          `INSERT INTO product_asset (product_id, asset_id, role, variant_id, confirmed_by, confirmed_at)
-           VALUES ($1::uuid, $2::uuid, 'MAIN', NULL, app_user_id(), now())`,
+        // 一个产品与一张图只有一行：图集里的图直接升为主图；另作他用（证书图等）的不改写
+        const linked = await tx.query(
+          `INSERT INTO product_asset (tenant_id, product_id, asset_id, role, confirmed_by, confirmed_at)
+           VALUES (app_tenant_id(), $1::uuid, $2::uuid, 'MAIN', app_user_id(), now())
+           ON CONFLICT (product_id, asset_id) DO UPDATE
+              SET role = 'MAIN', confirmed_by = EXCLUDED.confirmed_by, confirmed_at = EXCLUDED.confirmed_at
+            WHERE product_asset.role = 'GALLERY' AND product_asset.variant_id IS NULL
+           RETURNING asset_id`,
           [productId, input.mainAssetId],
         )
+        if (!linked.rows.length) throw new AppError('precondition_failed', 'asset is already linked to this product in another role')
       }
     }
 
