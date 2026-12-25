@@ -1,6 +1,8 @@
 // A4-05 / #115：所有者提交（或补件）企业验证资料，进入人工审核队列。
 // 登记证明文件加密后落盘（A4-11），库里只有对象键；不调用任何外部核验，所以不扣验证费，也不写筛查结果。
-import { createCipheriv, createHash, randomBytes } from 'node:crypto'
+import { createCipheriv, createHash, randomBytes, randomUUID } from 'node:crypto'
+import { rm } from 'node:fs/promises'
+import path from 'node:path'
 import { AppError } from '@platform/core'
 import type { Db } from '@platform/db'
 import { writeStorefrontObjectToDisk } from './merchant-site-compile'
@@ -26,8 +28,7 @@ export interface KybSubmission {
 /** version | iv | tag | ciphertext, bound to the workspace */
 function encryptFile(bytes: Buffer, tenantId: string): Buffer {
   const key = Buffer.from(process.env.FIELD_ENCRYPTION_KEY?.trim() ?? '', 'base64')
-  const root = key.length === 32
-  if (!root) throw new AppError('external_unavailable', 'file encryption is not configured')
+  if (key.length !== 32) throw new AppError('external_unavailable', 'encryption_not_configured')
   const iv = randomBytes(12)
   const cipher = createCipheriv('aes-256-gcm', key, iv)
   cipher.setAAD(Buffer.from(`kyb_document:${tenantId}`))
@@ -35,12 +36,21 @@ function encryptFile(bytes: Buffer, tenantId: string): Buffer {
   return Buffer.concat([Buffer.from([1]), iv, cipher.getAuthTag(), body])
 }
 
-export function submitKybDossier(db: Db, session: AdminSession, input: KybSubmission) {
+export async function submitKybDossier(db: Db, session: AdminSession, input: KybSubmission) {
   // 受益人（持股 25% 以上）和实际控制人才入库（A4-05）
   const owners = input.ubos.filter((o) => o.ownershipBasisPoints >= 2500 || o.isController)
   if (owners.length === 0) throw new AppError('invalid_input', 'controller_required')
 
-  return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
+  const root = process.env.STOREFRONT_STATIC_ROOT?.trim() || '.data/storefront'
+  const sha256 = createHash('sha256').update(input.file.bytes).digest('hex')
+  // 每次提交用新对象名：事务没提交时删掉它，不会碰到以前已入库的文件
+  const objectPath = `kyb/${session.tenantId}/${sha256}-${randomUUID()}.enc`
+  const discard = async () => {
+    const file = path.resolve(root, 'objects', ...objectPath.split('/'))
+    await Promise.all([file, `${file}.__meta__.json`].map((f) => rm(f, { force: true })))
+  }
+
+  const submit = db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
     const allowed = await tx.query<{ ok: boolean }>(`SELECT app_member_can($1, 'kyb.manage') AS ok`, [session.tenantId])
     if (!allowed.rows[0]?.ok) throw new AppError('forbidden', '只有所有者能提交企业验证')
 
@@ -52,11 +62,9 @@ export function submitKybDossier(db: Db, session: AdminSession, input: KybSubmis
     const paid = await tx.query(`SELECT 1 FROM topup WHERE tenant_id = $1 AND status = 'CREDITED' LIMIT 1`, [session.tenantId])
     if (paid.rows.length === 0) throw new AppError('conflict', 'topup_required') // R-063
 
-    const sha256 = createHash('sha256').update(input.file.bytes).digest('hex')
-    const path = `kyb/${session.tenantId}/${sha256}.enc`
-    await writeStorefrontObjectToDisk(process.env.STOREFRONT_STATIC_ROOT?.trim() || '.data/storefront', {
+    await writeStorefrontObjectToDisk(root, {
       tenantId: session.tenantId,
-      path,
+      path: objectPath,
       body: encryptFile(input.file.bytes, session.tenantId),
       contentType: 'application/octet-stream',
     })
@@ -83,11 +91,11 @@ export function submitKybDossier(db: Db, session: AdminSession, input: KybSubmis
         ],
       )
     }
-    await tx.query(
+    const inserted = await tx.query(
       `INSERT INTO kyb_document (tenant_id, case_id, doc_type, storage_key, file_name, mime_type, size_bytes, sha256, uploaded_by)
        VALUES ($1, $2, 'REGISTRATION_CERT', $3, $4, $5, $6, $7, $8)
-       ON CONFLICT (tenant_id, case_id, sha256) DO NOTHING`,
-      [session.tenantId, kybCase.id, path, input.file.name, input.file.type, input.file.bytes.byteLength, sha256, session.userId],
+       ON CONFLICT (tenant_id, case_id, sha256) DO NOTHING RETURNING id`,
+      [session.tenantId, kybCase.id, objectPath, input.file.name, input.file.type, input.file.bytes.byteLength, sha256, session.userId],
     )
     const done = await tx.query<{ submitted_at: Date }>(`UPDATE kyb_case SET status = 'IN_REVIEW' WHERE tenant_id = $1 AND id = $2 RETURNING submitted_at`, [
       session.tenantId,
@@ -113,6 +121,13 @@ export function submitKybDossier(db: Db, session: AdminSession, input: KybSubmis
       [session.tenantId, session.userId, kybCase.id],
     )
     const submittedAt = done.rows[0]?.submitted_at
-    return { submissionId: kybCase.id, submittedAt: submittedAt?.toISOString(), reviewMode: 'MANUAL_QUEUE' }
+    return { submissionId: kybCase.id, submittedAt: submittedAt?.toISOString(), reviewMode: 'MANUAL_QUEUE', reused: inserted.rows.length === 0 }
   })
+  const { reused, ...receipt } = await submit.catch(async (error) => {
+    await discard()
+    throw error
+  })
+  // 同一份文件以前已入库（补件时原样再传）：沿用原对象
+  if (reused) await discard()
+  return receipt
 }

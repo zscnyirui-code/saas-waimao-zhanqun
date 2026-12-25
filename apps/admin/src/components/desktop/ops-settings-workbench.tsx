@@ -752,7 +752,7 @@ export function OpsSettingsWorkbench({ locale, title, changelogSlot, logoPreflig
           ) : null}
 
           {/* 仅重建 D19：取消旧视图的查询，不改变其他设置分区及更新日志的挂载。 */}
-          {section === 'verification' ? <VerificationPanel key={`${verificationScope}:${locale}`} locale={locale} /> : null}
+          {section === 'verification' ? <VerificationPanel key={`${verificationScope}:${locale}`} locale={locale} filed={overview?.kyb ?? null} /> : null}
 
           {/* D28 通知 */}
           {section === 'notifications' && overview ? (
@@ -1108,7 +1108,7 @@ const currentStep: Partial<Record<VerificationState, string>> = {
   APPROVED: 'verified',
 }
 
-function VerificationPanel({ locale }: { locale: EnabledAdminLocale }) {
+function VerificationPanel({ locale, filed }: { locale: EnabledAdminLocale; filed: SettingsOverview['kyb'] }) {
   const t = COPY[locale]
   const [status, setStatus] = useState<VerificationState>('loading')
   const feedback = useRef<HTMLParagraphElement>(null)
@@ -1173,9 +1173,9 @@ function VerificationPanel({ locale }: { locale: EnabledAdminLocale }) {
       <section className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
         <h2 className="type-h3 text-ink">{t.verificationMaterialsTitle}</h2>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <DataRow label={t.matCompany} value={t.matUnknown} />
-          <DataRow label={t.matLicense} value={t.matUnknown} />
-          <DataRow label={t.matCreditCode} value={t.matUnknown} />
+          <DataRow label={t.matCompany} value={filed?.legalName || t.matUnknown} />
+          <DataRow label={t.matLicense} value={filed?.licenseFileName || t.matUnknown} />
+          <DataRow label={t.matCreditCode} value={filed?.registrationNumber || t.matUnknown} />
           <DataRow
             label={t.matLegalId}
             value={t.matUnknown}

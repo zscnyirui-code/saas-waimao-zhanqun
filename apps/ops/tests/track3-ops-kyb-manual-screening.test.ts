@@ -39,6 +39,9 @@ vi.mock('next/navigation', () => ({
 vi.mock('next-intl/server', () => ({ getLocale: async () => 'en', getTranslations: async () => () => 'Skip to content' }))
 vi.mock('@/components/language-switcher', () => ({ LanguageSwitcher: () => null }))
 
+// binary content: a text round trip anywhere would corrupt it
+const upload = (slug: string) => Buffer.concat([Buffer.from(`%PDF-1.4 ${slug} `), Buffer.from(Array.from({ length: 256 }, (_, i) => i))])
+
 let tdb: TestDb
 let ownerA = ''
 let root = ''
@@ -152,7 +155,7 @@ beforeAll(async () => {
       registrationNumber: '201801012345',
       legalRepresentative: 'Synthetic Rep',
       registeredAddress: '1 Test Road',
-      file: { name: 'reg.pdf', type: 'application/pdf', bytes: Buffer.from(`%PDF-1.4 ${slug}`) },
+      file: { name: 'reg.pdf', type: 'application/pdf', bytes: upload(slug) },
       ubos: [{ fullName: `Synthetic Person ${slug}`, nationality: 'MY', residenceCountry: 'MY', ownershipBasisPoints: 8000, isController: true }],
       supplementRemark: '',
     })
@@ -223,10 +226,16 @@ describe('OPS KYB approval with screening by hand', () => {
 
     const res = await open()
     expect(res.status).toBe(200)
-    expect(Buffer.from(await res.arrayBuffer()).toString()).toBe('%PDF-1.4 synthetic-a')
+    expect(Buffer.from(await res.arrayBuffer()).equals(upload('synthetic-a'))).toBe(true)
     expect(res.headers.get('content-type')).toBe('application/octet-stream')
     expect(res.headers.get('content-disposition')).toBe('attachment; filename="kyb-document.pdf"')
     expect(res.headers.get('cache-control')).toContain('no-store')
+    expect(await opened()).toBe(1)
+
+    // the other workspace's document cannot be opened through this case
+    const [foreign] = await rows<{ id: string }>(`SELECT id::text AS id FROM kyb_case WHERE id = '${CASE_B}'`)
+    const crossed = await openDocument(new Request(`${ORIGIN}/x`), { params: Promise.resolve({ caseId: foreign?.id ?? '', documentId }) })
+    expect(crossed.status).toBe(412)
     expect(await opened()).toBe(1)
 
     await signIn(SUPPORT, 'SUPPORT')

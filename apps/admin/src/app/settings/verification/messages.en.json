@@ -323,6 +323,7 @@
       "submitFailedTitle": "Unable to submit verification dossier",
       "submitFailedDesc": "The submission request could not be completed right now. Your entered form values have been preserved; try again shortly.",
       "topupRequired": "Submission needs one credited wallet top-up first. Top up your wallet, then submit again; your entries are kept while you stay on this page.",
+      "encryptionNotConfigured": "File encryption is not set up on this server, so nothing was submitted or saved. Contact support; your entries are kept while you stay on this page.",
       "controllerRequired": "No owner holds 25% or more. Mark the person who actually controls the company as controller.",
       "goWallet": "Go to wallet"
     }

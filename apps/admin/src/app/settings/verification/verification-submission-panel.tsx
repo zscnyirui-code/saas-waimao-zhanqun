@@ -34,6 +34,7 @@ type SubmissionFeedbackState =
   | { readonly kind: 'submit_failed' }
   | { readonly kind: 'topup_required' }
   | { readonly kind: 'controller_required' }
+  | { readonly kind: 'encryption_not_configured' }
   | { readonly kind: 'manual_queue'; readonly submissionRef: string; readonly submittedAt: string }
 
 function createEmptyUboRow(seq: number): UboShareholderInput {
@@ -243,7 +244,9 @@ export function VerificationSubmissionPanel({ copy, mode }: VerificationSubmissi
 
       if (!res.ok) {
         const reason = ((await res.json().catch(() => null)) as { reason?: unknown } | null)?.reason
-        setFeedback({ kind: reason === 'topup_required' || reason === 'controller_required' ? reason : 'submit_failed' })
+        setFeedback({
+          kind: reason === 'topup_required' || reason === 'controller_required' || reason === 'encryption_not_configured' ? reason : 'submit_failed',
+        })
         return
       }
 
@@ -328,6 +331,13 @@ export function VerificationSubmissionPanel({ copy, mode }: VerificationSubmissi
               {copy.receipts.goWallet}
             </Link>
           ) : null}
+        </div>
+      ) : null}
+
+      {feedback.kind === 'encryption_not_configured' ? (
+        <div role="alert" className="space-y-1.5 rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft p-4">
+          <p className="type-body-strong text-danger [overflow-wrap:anywhere]">{copy.receipts.submitFailedTitle}</p>
+          <p className="type-body text-ink [overflow-wrap:anywhere]">{copy.receipts.encryptionNotConfigured}</p>
         </div>
       ) : null}
 
