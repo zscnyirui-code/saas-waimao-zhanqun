@@ -89,12 +89,31 @@ export async function POST(request: Request): Promise<Response> {
       }
       // Commit never returns existing buyers. The tenant/email uniqueness constraint covers concurrent imports.
       const inserted = await tx.query<{ email: string }>(
-        `INSERT INTO contact(tenant_id,created_by,source,data_source,email,name)
-         SELECT $1::uuid,$2::uuid,'IMPORT',$3::text,c.email,c.name
-         FROM jsonb_to_recordset($4::jsonb) AS c(email text,name text)
+        `INSERT INTO contact(tenant_id,created_by,source,data_source,email,name,country,phone)
+         SELECT $1::uuid,$2::uuid,'IMPORT',$3::text,c.email,c.name,c.country,c.phone
+         FROM jsonb_to_recordset($4::jsonb) AS c(email text,name text,country text,phone text)
          ORDER BY c.email ON CONFLICT (tenant_id,email) DO NOTHING RETURNING email`,
         [session.tenantId, session.userId, batch.dataSource, JSON.stringify(batch.contacts)],
       )
+      const fresh = new Set(inserted.rows.map((row) => row.email))
+      // Companies are created and linked only for contacts that were actually added, matched by name.
+      const named = batch.contacts.filter((contact) => contact.company && fresh.has(contact.email))
+      if (named.length) {
+        const rows = JSON.stringify(named)
+        await tx.query(
+          `INSERT INTO company(tenant_id,name,source,data_source,created_by)
+           SELECT DISTINCT ON (lower(c.company)) $1::uuid,c.company,'IMPORT',$3::text,$2::uuid
+           FROM jsonb_to_recordset($4::jsonb) AS c(company text)
+           WHERE NOT EXISTS (SELECT 1 FROM company k WHERE k.tenant_id=$1::uuid AND lower(k.name)=lower(c.company))`,
+          [session.tenantId, session.userId, batch.dataSource, rows],
+        )
+        await tx.query(
+          `UPDATE contact p SET company_id=(SELECT k.id FROM company k WHERE k.tenant_id=$1::uuid AND lower(k.name)=lower(c.company) ORDER BY k.created_at,k.id LIMIT 1)
+           FROM jsonb_to_recordset($2::jsonb) AS c(email text,company text)
+           WHERE p.tenant_id=$1::uuid AND p.email=c.email`,
+          [session.tenantId, rows],
+        )
+      }
       const counts = { imported: inserted.rowCount, skipped: batch.total - inserted.rowCount }
       if (counts.imported > 0) {
         await tx.query(
@@ -104,7 +123,6 @@ export async function POST(request: Request): Promise<Response> {
         )
       }
       // Skipped rows: an email already in the workspace, or a later repeat within the file.
-      const fresh = new Set(inserted.rows.map((row) => row.email))
       await recordImportFailures(
         tx,
         session,

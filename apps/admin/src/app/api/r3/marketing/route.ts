@@ -37,6 +37,7 @@ import {
 } from '@/server/marketing-evidence'
 import { CAMPAIGN_ROWS_SQL } from '@/server/r3-marketing-store'
 import { currentSession } from '@/server/session'
+import { fireAndForgetTenantWebhookEvent } from '@/server/tenant-webhooks'
 
 export const dynamic = 'force-dynamic'
 
@@ -1408,6 +1409,9 @@ export async function POST(request: Request): Promise<Response> {
         publishResult: pub,
       })
     }
+
+    // G6-03: this publish goes live without the editor's publish action, so it pushes the event itself
+    fireAndForgetTenantWebhookEvent({ db, session, eventType: 'site.published', payload: { releaseId: pub.releaseId, versionNumber: pub.version } })
 
     await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
       if (job.kind === 'article') {

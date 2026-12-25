@@ -26,6 +26,7 @@ import {
   type StorefrontPublishTarget,
 } from '@/server/merchant-site-compile'
 import { type AdminSession, requireSession } from '@/server/session'
+import { fireAndForgetTenantWebhookEvent } from '@/server/tenant-webhooks'
 
 function requireBundle() {
   const bundle = getDefaultStorefrontPublishBundle()
@@ -200,6 +201,7 @@ export async function publishBrandSite(db: Db, session: AdminSession, brandId: s
       brandId,
     ]),
   )
+  fireAndForgetTenantWebhookEvent({ db, session, eventType: 'site.published', payload: { brandId, hostname: host } })
   return host
 }
 
