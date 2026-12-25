@@ -11,7 +11,7 @@ import { deriveInquiryInsight, type InquiryInsight } from '@platform/crm-inquiri
 import type { Db } from '@platform/db'
 import { extractUnboundContactFormQuantity, type OwnInquiryFormQuantity } from '@platform/db-repositories/own-inquiry-message'
 import { z } from 'zod'
-import { likeTerm } from '@/components/list-cap'
+import { LIST_PAGE_SIZE, likeTerm } from '@/components/list-cap'
 import { isValidUuid } from '@/server/api-http'
 import { type MerchantInquiryNoteSummary, readInquiryNotesInTx } from '@/server/merchant-inquiry-patch-events'
 import { dispatchQueuedReply, replySenderInTx } from '@/server/reply-dispatch'
@@ -183,8 +183,6 @@ function insightOf(row: InsightRow, ctx: { readonly targetMarkets: readonly stri
   return { ...insight, companyWebsite: null, reasons: insight.reasons.map((r) => (r.code === 'business_email' ? { code: r.code } : r)) }
 }
 
-export const INQUIRY_LIST_CAP = 500
-
 /** The inbox tabs, applied in the database when the list holds only the newest inquiries */
 export const INQUIRY_GROUPS = {
   new: ['NEW'],
@@ -204,15 +202,18 @@ const INQUIRY_MATCHES = `($2::text IS NULL OR buyer_name ILIKE $2 OR buyer_compa
 
 export interface InquiryInboxTotals {
   readonly total: number
+  /** Matches in the requested status group (all matches without one): what the pages run through */
+  readonly matched: number
   readonly statusCounts: Readonly<Record<'NEW' | 'QUOTED' | 'NEGOTIATING' | 'WON' | 'SPAM', number>>
 }
 
-/** The newest inquiries first; `search` looks through all of them. The counts cover every match, not only the listed ones. */
+/** One page, newest first; `search` looks through all of them. The counts cover every match, not only the listed ones. */
 export async function listMerchantInboxInquiries(
   db: Db,
   session: AdminSession,
   search?: string,
   group?: string,
+  page = 1,
 ): Promise<{ readonly items: readonly MerchantInquiryListItem[] } & InquiryInboxTotals> {
   return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const ctx = await resolveInquiryViewerContext(tx)
@@ -260,13 +261,14 @@ export async function listMerchantInboxInquiries(
           AND ${INQUIRY_MATCHES}
           AND ($4::text[] IS NULL OR status = ANY($4))
         ORDER BY received_at DESC, id DESC
-        LIMIT $5`,
-      [ctx.ownOnly, ...matching, groupStatuses, INQUIRY_LIST_CAP],
+        LIMIT $5 OFFSET $6`,
+      [ctx.ownOnly, ...matching, groupStatuses, LIST_PAGE_SIZE, (page - 1) * LIST_PAGE_SIZE],
     )
 
     // Counted apart from the listed rows, so the figures cover every match
-    const countRes = await tx.query<{ total: number; NEW: number; QUOTED: number; NEGOTIATING: number; WON: number; SPAM: number }>(
+    const countRes = await tx.query<{ total: number; matched: number; NEW: number; QUOTED: number; NEGOTIATING: number; WON: number; SPAM: number }>(
       `SELECT count(*)::int AS total,
+              (count(*) FILTER (WHERE $4::text[] IS NULL OR status = ANY($4)))::int AS matched,
               (count(*) FILTER (WHERE status = 'NEW'))::int AS "NEW",
               (count(*) FILTER (WHERE status = 'QUOTED'))::int AS "QUOTED",
               (count(*) FILTER (WHERE status = 'NEGOTIATING'))::int AS "NEGOTIATING",
@@ -275,12 +277,13 @@ export async function listMerchantInboxInquiries(
          FROM inquiry
         WHERE tenant_id = app_tenant_id() AND is_test = false AND ($1::boolean = false OR assignee_id = app_user_id())
           AND ${INQUIRY_MATCHES}`,
-      [ctx.ownOnly, ...matching],
+      [ctx.ownOnly, ...matching, groupStatuses],
     )
-    const { total = 0, ...statusCounts } = countRes.rows[0] ?? {}
+    const { total = 0, matched = 0, ...statusCounts } = countRes.rows[0] ?? {}
 
     return {
       total,
+      matched,
       statusCounts: statusCounts as InquiryInboxTotals['statusCounts'],
       items: rowsRes.rows.map((r) => ({
         id: r.id,

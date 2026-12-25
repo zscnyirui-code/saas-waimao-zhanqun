@@ -13,6 +13,7 @@ import type { readMessageAction } from '@/app/inquiries/message-action'
 import { Icon } from '@/components/icons'
 import { InboxSearch, type InboxTotals, inboxUrl } from '@/components/inbox-search'
 import { InquiryInsightPanel } from '@/components/inquiry-insight/inquiry-insight-panel'
+import { LIST_PAGE_SIZE } from '@/components/list-cap'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
@@ -301,6 +302,7 @@ export function SalesInquiriesDesktop({
   const baseItems = liveItems ?? items
   const [inboxTotals, setInboxTotals] = useState<InboxTotals | null>(null)
   const [inboxQuery, setInboxQuery] = useState('')
+  const [inboxPage, setInboxPage] = useState(1)
 
   useEffect(() => {
     if (!items) {
@@ -385,21 +387,24 @@ export function SalesInquiriesDesktop({
     setQuoteHandoff(null)
   }
 
-  // When the list holds only the newest inquiries, a tab is filtered in the database, so it reaches older ones too
+  // With more than one page, a tab is filtered in the database, so it reaches older inquiries too
   function handleStatusFilter(next: InquiryStatusFilter) {
     setStatusFilter(next)
-    if (liveItems && inboxTotals && inboxTotals.total > liveItems.length) void handleLoadInbox(inboxQuery, next === 'all' ? '' : next)
+    if (liveItems && inboxTotals && inboxTotals.total > LIST_PAGE_SIZE) void handleLoadInbox(inboxQuery, next === 'all' ? '' : next)
   }
 
-  async function handleLoadInbox(query = inboxQuery, status = '') {
+  async function handleLoadInbox(query = inboxQuery, status: string = statusFilter === 'all' ? '' : statusFilter, page = 1) {
     if (!liveEnabled || studioBusy) return
     setStudioBusy(true)
     try {
-      const res = await fetch(inboxUrl(query, status), { method: 'GET', mode: 'same-origin', cache: 'no-store' })
+      const res = await fetch(inboxUrl(query, status, page), { method: 'GET', mode: 'same-origin', cache: 'no-store' })
       if (!res.ok) return
       const data = (await res.json()) as { items: LiveInquiryListItem[] } & Partial<InboxTotals>
       setInboxQuery(query)
-      setInboxTotals(data.statusCounts && data.total !== undefined ? { total: data.total, statusCounts: data.statusCounts } : null)
+      setInboxPage(page)
+      setInboxTotals(
+        data.statusCounts && data.total !== undefined ? { total: data.total, matched: data.matched ?? data.total, statusCounts: data.statusCounts } : null,
+      )
       const mapped = data.items.map((row) => toDesktopRow(row, locale))
       setStatusOverrides({})
       setLiveItems(mapped)
@@ -742,7 +747,7 @@ export function SalesInquiriesDesktop({
               disabled={studioBusy || !!assigned.view}
               onClick={() => {
                 setStatusFilter('all')
-                void handleLoadInbox('')
+                void handleLoadInbox('', '')
               }}
             >
               {lt.loadInbox}
@@ -834,10 +839,13 @@ export function SalesInquiriesDesktop({
           locale={locale}
           shown={liveItems.length}
           total={inboxTotals?.total ?? liveItems.length}
+          matched={inboxTotals?.matched ?? liveItems.length}
+          page={inboxPage}
+          onPage={(next) => void handleLoadInbox(inboxQuery, statusFilter === 'all' ? '' : statusFilter, next)}
           query={inboxQuery}
           onSearch={(next) => {
             setStatusFilter('all')
-            void handleLoadInbox(next)
+            void handleLoadInbox(next, '')
           }}
         />
       ) : null}

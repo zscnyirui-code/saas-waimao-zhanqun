@@ -1,34 +1,43 @@
 'use client'
 
 import { useState } from 'react'
+import { LIST_PAGE_SIZE } from '@/components/list-cap'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 
 export interface InboxTotals {
   readonly total: number
+  readonly matched: number
   readonly statusCounts: Readonly<Record<'NEW' | 'QUOTED' | 'NEGOTIATING' | 'WON' | 'SPAM', number>>
 }
 
-export function inboxUrl(query: string, status = ''): string {
+export function inboxUrl(query: string, status = '', page = 1): string {
   const params = new URLSearchParams()
   if (query) params.set('q', query)
   if (status) params.set('status', status)
+  if (page > 1) params.set('page', String(page))
   return params.size ? `/api/merchant/inquiries?${params}` : '/api/merchant/inquiries'
 }
 
-/** Search over every inquiry on the server, and the notice that the inbox holds only the newest ones */
+/** Search over every inquiry on the server, and paging when there is more than one page of them */
 export function InboxSearch({
   locale,
   shown,
   total,
+  matched,
   query,
+  page,
   onSearch,
+  onPage,
 }: {
   readonly locale: string
   readonly shown: number
   readonly total: number
+  readonly matched: number
   readonly query: string
+  readonly page: number
   readonly onSearch: (query: string) => void
+  readonly onPage: (page: number) => void
 }) {
   const en = locale === 'en'
   const [term, setTerm] = useState(query)
@@ -55,16 +64,34 @@ export function InboxSearch({
           {en ? 'Search all' : '搜索全部'}
         </Button>
       </form>
-      {query || total > shown ? (
+      {query || page > 1 || total > LIST_PAGE_SIZE ? (
         <p className="text-sm text-ink-muted" role="status">
           {query
             ? en
-              ? `${count(total)} inquiries match "${query}". Showing ${count(shown)}.`
-              : `“${query}”匹配 ${count(total)} 条询盘，显示 ${count(shown)} 条。`
+              ? `${count(total)} inquiries match "${query}".`
+              : `“${query}”匹配 ${count(total)} 条询盘。`
             : en
-              ? `Showing the newest ${count(shown)} of ${count(total)}. Search to find older inquiries.`
-              : `仅显示最新的 ${count(shown)} 条，共 ${count(total)} 条。更早的询盘请用搜索查找。`}
+              ? `${count(total)} inquiries in all.`
+              : `共 ${count(total)} 条询盘。`}{' '}
+          {shown ? (en ? `Page ${count(page)}, newest first.` : `第 ${count(page)} 页，从新到旧。`) : en ? 'Nothing on this page.' : '本页没有记录。'}
         </p>
+      ) : null}
+      {page > 1 || matched > LIST_PAGE_SIZE ? (
+        <div className="flex gap-2">
+          <Button type="button" variant="outline" className="min-h-11" disabled={page <= 1} onClick={() => onPage(page - 1)} data-action="inbox-newer">
+            {en ? 'Newer' : '较新的询盘'}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-11"
+            disabled={!shown || page * LIST_PAGE_SIZE >= matched}
+            onClick={() => onPage(page + 1)}
+            data-action="inbox-older"
+          >
+            {en ? 'Older' : '更早的询盘'}
+          </Button>
+        </div>
       ) : null}
     </search>
   )

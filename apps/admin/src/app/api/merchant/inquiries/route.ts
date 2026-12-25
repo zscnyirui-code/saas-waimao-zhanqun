@@ -1,3 +1,4 @@
+import { pageNumber } from '@/components/list-cap'
 import { hasConfiguredDatabaseUrl, jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { listQuarantine } from '@/server/inquiry-actions'
@@ -16,7 +17,8 @@ export async function GET(request: Request): Promise<Response> {
       return jsonOk(await listQuarantine(await getDb(), session))
     }
     const params = new URL(request.url).searchParams
-    const result = await listMerchantInboxInquiries(await getDb(), session, params.get('q') ?? undefined, params.get('status') ?? undefined)
+    const [q, status] = [params.get('q') ?? undefined, params.get('status') ?? undefined]
+    const result = await listMerchantInboxInquiries(await getDb(), session, q, status, pageNumber(params.get('page')))
     return jsonOk(result)
   } catch (error) {
     return mapRouteError(error)

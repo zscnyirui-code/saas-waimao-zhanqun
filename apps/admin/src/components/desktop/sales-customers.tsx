@@ -124,8 +124,6 @@ export interface SalesCustomersDesktopProps {
   openDealsLabel?: string
   rescheduleDealsLabel?: string
   items?: readonly DesktopCustomerRow[]
-  /** Stage figures over all customers, set when `items` holds only the most recent ones */
-  stageTotals?: Partial<Record<CustomerStageFilter, number>> & { readonly all?: number }
   liveCrm?: boolean
   routeEntryGuard?: boolean
   throughOn?: string
@@ -145,7 +143,6 @@ export function SalesCustomersDesktop({
   openDealsLabel,
   rescheduleDealsLabel,
   items = [],
-  stageTotals,
   liveCrm = false,
   routeEntryGuard = false,
   throughOn,
@@ -347,9 +344,8 @@ export function SalesCustomersDesktop({
     for (const row of effectiveRows) {
       map[row.stage] += 1
     }
-    // Set when the table holds only the most recent customers: the figures then come from the database
-    return stageTotals ? { ...map, ...stageTotals } : map
-  }, [effectiveRows, stageTotals])
+    return map
+  }, [effectiveRows])
 
   const visibleRows = useMemo(() => sortCustomerRows(filterCustomerRows(effectiveRows, stage), sort), [effectiveRows, stage, sort])
 

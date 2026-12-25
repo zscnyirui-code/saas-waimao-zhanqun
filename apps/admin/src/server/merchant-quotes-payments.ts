@@ -10,7 +10,7 @@ import { AppError, canTransition, inquiryMachine, isCurrencyCode } from '@platfo
 import type { Db } from '@platform/db'
 import { z } from 'zod'
 import type { MerchantPaymentRequestSummaryView, MerchantQuoteSummaryView, MerchantQuotesSnapshotView } from '@/components/desktop/sales-quotes'
-import { likeTerm } from '@/components/list-cap'
+import { LIST_PAGE_SIZE, likeTerm } from '@/components/list-cap'
 import { isValidUuid } from '@/server/api-http'
 import { buildMerchantBuyerQuoteLinks, hasPublishedQuoteLocale } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
@@ -231,10 +231,8 @@ const PAYMENT_REQUEST_SUMMARY_QUERY = `
     LEFT JOIN quote q ON q.tenant_id = pr.tenant_id AND q.id = pr.quote_id
 `
 
-export const QUOTE_LIST_CAP = 1000
-
-/** The newest quotes first; `search` looks through all of them by number, buyer or line text */
-export async function listMerchantQuotesAndPayments(db: Db, session: AdminSession, search?: string): Promise<MerchantQuotesSnapshotView> {
+/** One page of quotes, newest first; `search` looks through all of them by number, buyer or line text */
+export async function listMerchantQuotesAndPayments(db: Db, session: AdminSession, search?: string, page = 1): Promise<MerchantQuotesSnapshotView> {
   return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const perm = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'quote.create', 'read') AS allowed`)
     if (!perm.rows[0]?.allowed) throw new AppError('forbidden', 'insufficient permission to view quotes')
@@ -243,9 +241,9 @@ export async function listMerchantQuotesAndPayments(db: Db, session: AdminSessio
       `${QUOTE_SUMMARY_QUERY}
        WHERE q.tenant_id = app_tenant_id()
          AND ${QUOTE_MATCHES}
-       ORDER BY q.updated_at DESC, q.created_at DESC
-       LIMIT $2`,
-      [likeTerm(search), QUOTE_LIST_CAP],
+       ORDER BY q.updated_at DESC, q.created_at DESC, q.id
+       LIMIT $2 OFFSET $3`,
+      [likeTerm(search), LIST_PAGE_SIZE, (page - 1) * LIST_PAGE_SIZE],
     )
 
     // Counted in the database, so the figures stay true when the list holds only the newest quotes

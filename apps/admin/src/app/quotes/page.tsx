@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { type MerchantQuotesSnapshotView, SalesQuotesDesktop } from '@/components/desktop/sales-quotes'
-import { ListCap } from '@/components/list-cap'
+import { ListCap, pageNumber } from '@/components/list-cap'
 import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
 import { readIncoterms } from '@/server/company-incoterms'
 import { getDb } from '@/server/db'
@@ -16,9 +16,11 @@ import zhCN from './messages/zh-CN.json'
 export const dynamic = 'force-dynamic'
 
 /** 报价与收款主页面：直接承载完整交互桌面工作台，并在下方原样挂载既有 DisputeEvidence 只读争议举证队列 */
-export default async function QuotesPage({ searchParams }: { searchParams?: Promise<{ q?: string | string[] }> }) {
+export default async function QuotesPage({ searchParams }: { searchParams?: Promise<{ q?: string | string[]; page?: string }> }) {
   const session = await requireSession()
-  const rawQuery = (await searchParams)?.q
+  const params = await searchParams
+  const rawQuery = params?.q
+  const page = pageNumber(params?.page)
   const query = typeof rawQuery === 'string' ? rawQuery.trim() : ''
   const [locale, t] = await Promise.all([getLocale(), getTranslations()])
   const title = t('nav.quotes')
@@ -27,7 +29,7 @@ export default async function QuotesPage({ searchParams }: { searchParams?: Prom
   let workspaceIncoterms: string[] = []
   if (hasConfiguredDatabaseUrl() && isValidUuid(session.tenantId) && isValidUuid(session.userId)) {
     try {
-      initialSnapshot = await listMerchantQuotesAndPaymentsWithCustomers(await getDb(), session, query)
+      initialSnapshot = await listMerchantQuotesAndPaymentsWithCustomers(await getDb(), session, query, page)
     } catch {
       initialSnapshot = null
     }
@@ -52,13 +54,14 @@ export default async function QuotesPage({ searchParams }: { searchParams?: Prom
               locale={locale}
               shown={initialSnapshot.quotes.length}
               total={initialSnapshot.quoteTotal ?? initialSnapshot.quotes.length}
+              page={page}
               query={query}
               action="/quotes"
             />
           </div>
         ) : null}
         <SalesQuotesDesktop
-          key={query}
+          key={`${page}:${query}`}
           locale={locale}
           title={title}
           showBreadcrumb={false}

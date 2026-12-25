@@ -3,7 +3,7 @@ import { AppError, formatMoney, money } from '@platform/core'
 import Link from 'next/link'
 import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
-import { ListCap } from '@/components/list-cap'
+import { ListCap, pageNumber } from '@/components/list-cap'
 import { getDb } from '@/server/db'
 import { listOrders } from '@/server/order-tracking'
 import { requireSession } from '@/server/session'
@@ -13,13 +13,15 @@ import { OrderList } from './order-list'
 
 export const dynamic = 'force-dynamic'
 
-export default async function OrdersPage({ searchParams }: { searchParams?: Promise<{ q?: string | string[] }> }) {
-  const rawQuery = (await searchParams)?.q
+export default async function OrdersPage({ searchParams }: { searchParams?: Promise<{ q?: string | string[]; page?: string }> }) {
+  const params = await searchParams
+  const rawQuery = params?.q
+  const page = pageNumber(params?.page)
   const query = typeof rawQuery === 'string' ? rawQuery.trim() : ''
   const session = await requireSession()
   const locale = (await getLocale()) === 'en' ? 'en' : 'zh-CN'
   const copy = locale === 'en' ? en : zhCN
-  const data = await listOrders(await getDb(), session, query).catch((error) => {
+  const data = await listOrders(await getDb(), session, query, page).catch((error) => {
     if (error instanceof AppError && error.code === 'forbidden') return null
     throw error
   })
@@ -35,7 +37,7 @@ export default async function OrdersPage({ searchParams }: { searchParams?: Prom
             {copy.back}
           </Link>
         </header>
-        {data ? <ListCap locale={locale} shown={data.orders.length} total={data.total} query={query} action="/quotes/orders" /> : null}
+        {data ? <ListCap locale={locale} shown={data.orders.length} total={data.total} page={page} query={query} action="/quotes/orders" /> : null}
         {data ? (
           <OrderList
             copy={copy}

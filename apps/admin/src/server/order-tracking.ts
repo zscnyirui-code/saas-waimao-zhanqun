@@ -3,7 +3,7 @@
 import { AppError } from '@platform/core'
 import type { Db, Queryable } from '@platform/db'
 import { z } from 'zod'
-import { likeTerm } from '@/components/list-cap'
+import { LIST_PAGE_SIZE, likeTerm } from '@/components/list-cap'
 import { isValidUuid } from '@/server/api-http'
 import type { AdminSession } from '@/server/session'
 
@@ -50,10 +50,8 @@ const outstanding = (totalMinor: string, paidMinor: string) => {
   return rest > 0n ? rest.toString() : '0'
 }
 
-export const ORDER_LIST_CAP = 1000
-
-/** The newest orders first; `search` looks through all of them by quote number or buyer */
-export async function listOrders(db: Db, session: AdminSession, search?: string): Promise<{ orders: OrderRow[]; canWrite: boolean; total: number }> {
+/** One page of orders, newest first; `search` looks through all of them by quote number or buyer */
+export async function listOrders(db: Db, session: AdminSession, search?: string, page = 1): Promise<{ orders: OrderRow[]; canWrite: boolean; total: number }> {
   return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
     await requirePermission(tx, 'read')
     const write = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'quote.create', 'write') AS allowed`)
@@ -82,9 +80,9 @@ export async function listOrders(db: Db, session: AdminSession, search?: string)
         WHERE q.tenant_id = app_tenant_id() AND (q.status = 'ACCEPTED' OR o.id IS NOT NULL)
           AND ($1::text IS NULL OR q.number ILIKE $1 OR co.name ILIKE $1 OR c.name ILIKE $1 OR c.email ILIKE $1
                OR i.buyer_company ILIKE $1 OR i.buyer_name ILIKE $1 OR o.tracking_number ILIKE $1)
-        ORDER BY coalesce(o.updated_at, q.updated_at) DESC
-        LIMIT $2`,
-      [likeTerm(search), ORDER_LIST_CAP],
+        ORDER BY coalesce(o.updated_at, q.updated_at) DESC, q.id
+        LIMIT $2 OFFSET $3`,
+      [likeTerm(search), LIST_PAGE_SIZE, (page - 1) * LIST_PAGE_SIZE],
     )
     return {
       canWrite: Boolean(write.rows[0]?.allowed),
