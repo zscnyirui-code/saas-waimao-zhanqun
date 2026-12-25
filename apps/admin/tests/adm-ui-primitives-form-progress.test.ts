@@ -182,12 +182,20 @@ describe('ADM-UI-PRIMITIVES · Input / Select / Checkbox / Switch / Tabs / Progr
     expect(tabs[0]?.className).toContain('border-b-2')
     expect(host.textContent).toContain('规格内容')
 
+    let focusAfterKey: Element | null = null
     await act(async () => {
       tabs[0]?.focus()
       tabs[0]?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
+      focusAfterKey = document.activeElement
     })
+    // Focus must already be on the target tab when the key event returns; a later timer would make this depend on machine load.
+    expect(focusAfterKey).toBe(tabs[1])
+    expect(document.activeElement).toBe(tabs[1])
     expect(tabs[1]?.getAttribute('aria-selected')).toBe('true')
+    expect(tabs[0]?.getAttribute('aria-selected')).toBe('false')
+    expect(document.activeElement).not.toBe(tabs[0])
     expect(host.textContent).toContain('价格内容')
+    expect(host.textContent).not.toContain('规格内容')
   })
 
   it('Progress（radix-ui）完整覆盖 active / complete / unavailable / indicator 四态且与既有 DataRow 兼容', async () => {
