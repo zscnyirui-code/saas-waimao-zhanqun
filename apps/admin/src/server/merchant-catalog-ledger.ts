@@ -35,6 +35,12 @@ export const patchProductBasicSchema = z.strictObject({
   status: z.enum(['DRAFT', 'ACTIVE', 'DISCONTINUED']).optional(),
   priceDisplay: z.enum(['AUTO', 'INQUIRY']).optional(),
   mainAssetId: z.string().refine(isValidUuid).nullable().optional(),
+  /** 产品页上的照片，按显示顺序；第一张是主图（Hero 轮播最多 6 张） */
+  photoAssetIds: z
+    .array(z.string().refine(isValidUuid))
+    .max(6)
+    .refine((ids) => new Set(ids.map((id) => id.toLowerCase())).size === ids.length)
+    .optional(),
   draftNote: z.string().max(500).optional(),
 })
 
@@ -276,18 +282,25 @@ export async function updateMerchantProductBasic(
       throw err
     }
 
-    if (input.mainAssetId !== undefined) {
-      await tx.query(`DELETE FROM product_asset WHERE product_id = $1::uuid AND variant_id IS NULL AND role = 'MAIN'`, [productId])
-      if (input.mainAssetId !== null) {
+    const photos = input.photoAssetIds ?? (input.mainAssetId ? [input.mainAssetId] : [])
+    if (input.photoAssetIds !== undefined || input.mainAssetId !== undefined) {
+      // 整组保存时替换主图和已确认的图集；只改主图时保留图集里的其余照片
+      await tx.query(
+        `DELETE FROM product_asset
+          WHERE product_id = $1::uuid AND variant_id IS NULL
+            AND (role = 'MAIN' OR (role = 'GALLERY' AND (asset_id = ANY($2::uuid[]) OR ($3::boolean AND confirmed_at IS NOT NULL))))`,
+        [productId, photos, input.photoAssetIds !== undefined],
+      )
+      for (const [index, assetId] of photos.entries()) {
         const assetCheck = await tx.query(
           `SELECT 1 FROM asset WHERE tenant_id = app_tenant_id() AND id = $1::uuid AND origin = 'UPLOADED' AND kind = 'IMAGE'`,
-          [input.mainAssetId],
+          [assetId],
         )
         if (!assetCheck.rows.length) throw new AppError('invalid_input', 'main asset must be an uploaded image')
         await tx.query(
-          `INSERT INTO product_asset (tenant_id, product_id, asset_id, role, variant_id, confirmed_by, confirmed_at)
-           VALUES (app_tenant_id(), $1::uuid, $2::uuid, 'MAIN', NULL, app_user_id(), now())`,
-          [productId, input.mainAssetId],
+          `INSERT INTO product_asset (tenant_id, product_id, asset_id, role, sort_order, variant_id, confirmed_by, confirmed_at)
+           VALUES (app_tenant_id(), $1::uuid, $2::uuid, $3, $4, NULL, app_user_id(), now())`,
+          [productId, assetId, index === 0 ? 'MAIN' : 'GALLERY', index],
         )
       }
     }
