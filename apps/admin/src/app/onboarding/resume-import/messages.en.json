@@ -109,7 +109,8 @@
     "submitError": {
       "login": "Your session expired before this source could be submitted. Sign in again to continue.",
       "forbidden": "Your account does not have permission to submit onboarding materials.",
-      "failed": "The server could not create this import job right now. Nothing was stored; please retry later."
+      "failed": "The server could not create this import job right now. Nothing was stored; please retry later.",
+      "virus": "This file was refused: the virus scanner found malware in it. Nothing was stored."
     },
     "queue": {
       "heading": "Material Import Task Queue",
@@ -135,6 +136,7 @@
         "failed": "Parse retry service is currently unavailable (nothing persisted, state unchanged). Try again later."
       },
       "factsProposed": "{count} candidate facts from this file are waiting for your review. The file has not been virus-scanned.",
+      "factsProposedScanned": "{count} candidate facts from this file are waiting for your review. The file passed the virus scan.",
       "reviewFactsLink": "Review facts",
       "readCodes": {
         "UNREADABLE": "This file could not be read: it is damaged, password protected or uses an unsupported layout. Upload a corrected copy.",
