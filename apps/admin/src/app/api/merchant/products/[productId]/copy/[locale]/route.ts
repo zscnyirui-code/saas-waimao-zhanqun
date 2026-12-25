@@ -44,7 +44,7 @@ const snapshot = z.strictObject({
   sellingPoints: z.array(text),
   applications: z.array(text),
 })
-const edit = z.strictObject({ expected: snapshot.nullable(), next: snapshot })
+const edit = z.strictObject({ expected: snapshot.nullable(), next: snapshot, keepListed: z.literal(true).optional() })
 const firstSaveLimit = 65_536
 
 function invalidBody(status: 413 | 415) {
@@ -98,12 +98,12 @@ export async function PUT(request: Request, { params }: { params: Promise<{ prod
 
     const body = await readEdit(request)
     if (body instanceof Response) return body
-    const { expected, next } = body
+    const { expected, next, keepListed } = body
     const { productId, locale } = path.data
     if (next.locale !== locale || (expected !== null && expected.locale !== locale)) return failure('invalid_input')
 
     // 不在路由中先读后写；由仓储在同一事务内核权、锁定草稿并比较基线。
-    const changed = await saveMerchantDraftProductCopy(await getDb(), session, productId, expected, next)
+    const changed = await saveMerchantDraftProductCopy(await getDb(), session, productId, expected, next, ...(keepListed ? [{ keepListed }] : []))
     return Response.json({ changed }, { headers })
   } catch (e) {
     if (isAppError(e)) {
