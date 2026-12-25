@@ -60,6 +60,7 @@ export interface ResolvedPublicProductCard {
   readonly summary: string
   readonly image: { readonly assetId: string; readonly alt: string } | null
   readonly detailHref: string
+  readonly categoryIds?: readonly string[]
 }
 
 const EMPTY_PUBLIC_PRODUCTS: ReadonlyMap<string, ResolvedPublicProductCard> = new Map()
@@ -1271,7 +1272,7 @@ function extractPlainTextFromBlocks(blocks: readonly unknown[], ctx: CompileCont
         }
       }
       if (block.type === 'ProductGrid') {
-        for (const item of resolveManualProductGridItems(props, ctx)) {
+        for (const item of resolveProductGridItems(props, ctx)) {
           parts.push(item.name)
           if (item.summary) parts.push(item.summary)
         }
@@ -2389,13 +2390,21 @@ function resolveReachableProductInquiryHref(ctx: CompileContext): string | null 
   return resolveReachableSiteInquiryHrefForLocale(ctx.settings, ctx.locale, ctx.pagesById)
 }
 
-function resolveManualProductGridItems(props: Record<string, unknown>, ctx: CompileContext): readonly ResolvedPublicProductCard[] {
+/** The product ids a grid asks for, before the limit: hand-picked, every public product, or one category with its sub-categories. */
+function productGridSourceIds(source: Record<string, unknown>, ctx: CompileContext): readonly unknown[] {
+  if (source.kind === 'manual') return asArray(source.productIds)
+  if (source.kind === 'all') return [...ctx.publicProductsById.keys()]
+  if (source.kind !== 'category') return []
+  const categoryId = asString(source.categoryId).trim()
+  return [...ctx.publicProductsById.values()].filter((p) => p.categoryIds?.includes(categoryId)).map((p) => p.id)
+}
+
+function resolveProductGridItems(props: Record<string, unknown>, ctx: CompileContext): readonly ResolvedPublicProductCard[] {
   const source = asRecord(props.source)
-  if (source.kind !== 'manual') return []
   const rawLimit = typeof props.limit === 'number' && Number.isFinite(props.limit) ? Math.max(1, Math.trunc(props.limit)) : 12
   const seen = new Set<string>()
   const out: ResolvedPublicProductCard[] = []
-  for (const rawId of asArray(source.productIds)) {
+  for (const rawId of productGridSourceIds(source, ctx)) {
     const id = asString(rawId).trim()
     if (!id || seen.has(id)) continue
     seen.add(id)
@@ -2415,8 +2424,8 @@ function renderProductGrid(props: Record<string, unknown>, idAttr: string, ctx: 
   const source = asRecord(props.source)
 
   let itemsHtml = ''
-  if (source.kind === 'manual') {
-    const selected = resolveManualProductGridItems(props, ctx)
+  const selected = resolveProductGridItems(props, ctx)
+  if (source.kind === 'manual' || selected.length > 0) {
     const detailLabel = PRODUCT_DETAIL_LINK_LABEL[ctx.locale]
     const configuredHeaderInq = ctx.settings.header.inquiryButton.label[ctx.locale]?.trim()
     const inquiryLabel = configuredHeaderInq || PRODUCT_INQUIRY_LINK_LABEL[ctx.locale]
@@ -2602,7 +2611,7 @@ function buildPublicProductsByLocale(
       }
       if (!name) continue
       const summary = [asString(p.powerLabel).trim(), asString(p.moqLabel).trim()].filter(Boolean).join(' · ')
-      byId.set(id, { id, sku: asString(p.sku).trim(), name, summary, image: null, detailHref })
+      byId.set(id, { id, sku: asString(p.sku).trim(), name, summary, image: null, detailHref, categoryIds: p.categoryIds })
     }
 
     for (const page of input.site.pages) {
@@ -2991,6 +3000,8 @@ export function buildProductGridDependencySnapshot(input: CompileInput, plan: Pr
     return {
       locale,
       inquiryTarget: resolveReachableSiteInquiryHrefForLocale(plan.validatedSettings, locale, plan.pagesById),
+      // An "all" or category grid lists products in this order, so a reorder alone must count as a change.
+      order: [...byId.keys()],
       entries,
     }
   })
