@@ -638,6 +638,10 @@ export interface AssembledMerchantSitePayload {
   readonly redirectMap?: Readonly<Record<string, string>>
   /** Saved in the form designer; absent when the merchant never configured the form */
   readonly inquiryForm?: ReturnType<typeof savedInquiryForm>
+  /** Usable certificate facts: an "all certificates" wall lists them without referencing any of them. */
+  readonly certificateFacts?: ReadonlyMap<string, FactRecord>
+  /** Facts for company figures the merchant set to "not on the website". */
+  readonly hiddenFactIds?: ReadonlySet<string>
 }
 
 export interface MerchantBuyerPagesCategorySource {
@@ -1046,6 +1050,16 @@ export function buildMerchantBuyerPagesInput(source: MerchantBuyerPagesSource): 
   }
 
   const allProductCertFilterSet = new Set<string>()
+  const resolveCategoryIds = (categoryId: string | null | undefined): readonly string[] => {
+    const ids: string[] = []
+    let curId = categoryId
+    while (curId && categoryById.has(curId) && !ids.includes(curId)) {
+      ids.push(curId)
+      curId = categoryById.get(curId)?.parentId
+    }
+    return ids
+  }
+
   const catalogProducts = activeProducts.map((p) => {
     const pFacts = productFactsByProduct.get(p.id) ?? []
     const moqFact = showMoq ? pFacts.find((f) => f.attributeKey === 'moq' || f.attributeKey === 'min_order_qty') : undefined
@@ -1070,6 +1084,7 @@ export function buildMerchantBuyerPagesInput(source: MerchantBuyerPagesSource): 
       sku: p.sku,
       name: p.name,
       categoryPath: resolveCategoryPath(p.categoryId),
+      categoryIds: resolveCategoryIds(p.categoryId),
       ...(powerLabel ? { powerLabel } : {}),
       certifications: [...prodCertSet],
       moqLabel,
@@ -2096,7 +2111,8 @@ export async function assembleMerchantSiteSpecFromDb(params: {
   const productTitleFor = (product: ProductRow, locale: SiteLocale): string => {
     const direct = copyByKey.get(`${product.id}:${locale}`) ?? copyByKey.get(`${product.id}:${defaultLocale}`)
     if (direct?.title) return sanitizePlainText(direct.title, 90)
-    const combined = [product.model_no, product.name_zh].filter(Boolean).join(' ')
+    // A merchant who types the model number as the name gets it once, not twice.
+    const combined = [...new Set([product.model_no, product.name_zh].filter(Boolean))].join(' ')
     return sanitizePlainText(combined || product.sku || product.slug, 90)
   }
 
@@ -2749,6 +2765,27 @@ export async function assembleMerchantSiteSpecFromDb(params: {
   const tenantPriceDisplay = snapshot.productSetting?.price_display
   const showMoq = snapshot.productSetting?.show_moq !== false
 
+  const hiddenFacts =
+    hidden.numericFacts === 'private' ? snapshot.confirmedFacts.filter((f) => (NUMERIC_FACT_KEYS as readonly string[]).includes(f.attribute_key)) : []
+  const hiddenFactIds = new Set(hiddenFacts.map((f) => f.id))
+  const certificateFacts = new Map(
+    snapshot.confirmedFacts
+      .filter((f) => f.subject_type === 'CERTIFICATE' && f.has_passed_evidence)
+      .map((f): [string, FactRecord] => [
+        f.id,
+        {
+          id: f.id,
+          subjectType: 'CERTIFICATE',
+          subjectId: f.subject_id,
+          attributeKey: f.attribute_key,
+          value: f.value as FactRecord['value'],
+          status: f.status as FactRecord['status'],
+          riskLevel: f.risk_level as FactRecord['riskLevel'],
+          validUntil: f.valid_until,
+        },
+      ]),
+  )
+
   const buyerPages = buildMerchantBuyerPagesInput({
     brandName: brandEn,
     // 法律页面必须写明登记主体名称，不受展示开关影响
@@ -2782,22 +2819,21 @@ export async function assembleMerchantSiteSpecFromDb(params: {
         detailHref: detailRouteByProduct.get(product.id) ?? `/products/${sanitizeSlugSegment(product.slug, product.id)}`,
       }
     }),
-    facts: (hidden.numericFacts === 'private'
-      ? snapshot.confirmedFacts.filter((f) => !(NUMERIC_FACT_KEYS as readonly string[]).includes(f.attribute_key))
-      : snapshot.confirmedFacts
-    ).map((f) => ({
-      id: f.id,
-      subjectType: f.subject_type,
-      subjectId: f.subject_id,
-      attributeKey: f.attribute_key,
-      label: f.custom_names ? resolveLocalizedName(f.custom_names, defaultLocale, humanizeAttributeKey(f.attribute_key), 80) : null,
-      value: f.value,
-      status: f.status,
-      confirmedBy: f.confirmed_by,
-      validUntil: f.valid_until,
-      riskLevel: f.risk_level,
-      hasPassedEvidence: f.has_passed_evidence,
-    })),
+    facts: snapshot.confirmedFacts
+      .filter((f) => !hiddenFactIds.has(f.id))
+      .map((f) => ({
+        id: f.id,
+        subjectType: f.subject_type,
+        subjectId: f.subject_id,
+        attributeKey: f.attribute_key,
+        label: f.custom_names ? resolveLocalizedName(f.custom_names, defaultLocale, humanizeAttributeKey(f.attribute_key), 80) : null,
+        value: f.value,
+        status: f.status,
+        confirmedBy: f.confirmed_by,
+        validUntil: f.valid_until,
+        riskLevel: f.risk_level,
+        hasPassedEvidence: f.has_passed_evidence,
+      })),
     factEvidences: snapshot.passedFactEvidences.map((e) => ({
       factId: e.fact_id,
       kind: e.kind,
@@ -2837,7 +2873,30 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     buyerPages,
     redirectMap: Object.fromEntries(snapshot.redirects.map((r) => [r.from_path, r.to_path])),
     inquiryForm: savedInquiryForm(snapshot.site?.settings),
+    certificateFacts,
+    hiddenFactIds,
   }
+}
+
+/** Drops table rows and stat cards bound to a hidden figure, and the block itself when nothing is left. */
+function withoutHiddenFigures<T>(node: T, hiddenFactIds: ReadonlySet<string>): T {
+  const shown = (entry: unknown) => !scanFactRefs(entry).refs.some((ref) => hiddenFactIds.has(ref.factId))
+  const visit = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(visit).filter((v) => v !== undefined)
+    if (!value || typeof value !== 'object') return value
+    const next = Object.fromEntries(Object.entries(value).map(([k, v]) => [k, visit(v)]))
+    const props = next.props as { items?: unknown; source?: { rows?: unknown } } | undefined
+    if (next.type === 'SpecTable' && Array.isArray(props?.source?.rows)) {
+      const rows = props.source.rows.filter(shown)
+      if (rows.length < props.source.rows.length) return rows.length ? { ...next, props: { ...props, source: { ...props.source, rows } } } : undefined
+    }
+    if (next.type === 'FactoryStats' && Array.isArray(props?.items)) {
+      const items = props.items.filter(shown)
+      if (items.length < props.items.length) return items.length ? { ...next, props: { ...props, items } } : undefined
+    }
+    return next
+  }
+  return visit(node) as T
 }
 
 export async function loadConfirmedFactsForSiteSpec(params: {
@@ -2870,13 +2929,10 @@ export async function compileAndCutoverStorefrontRelease(params: {
   const subLabel = check.allowed ? assembled.tenantSlug : `merchant-${session.tenantId.slice(0, 8)}`
   const hostname = target.siteEngine.allocatePlatformSubdomain(session.tenantId, subLabel)
 
-  const confirmedFacts =
-    params.confirmedFacts ??
-    (await loadConfirmedFactsForSiteSpec({
-      repos,
-      session,
-      siteSpec: assembled.siteSpec,
-    }))
+  // Applied here, not at assembly: publishing puts the saved home page back into the assembled spec afterwards.
+  const site = assembled.hiddenFactIds?.size ? withoutHiddenFigures(assembled.siteSpec, assembled.hiddenFactIds) : assembled.siteSpec
+  const referencedFacts = params.confirmedFacts ?? (await loadConfirmedFactsForSiteSpec({ repos, session, siteSpec: site }))
+  const confirmedFacts = new Map([...(assembled.certificateFacts ?? []), ...referencedFacts])
 
   const artifact = compileStaticSiteRelease(
     {
@@ -2886,7 +2942,7 @@ export async function compileAndCutoverStorefrontRelease(params: {
       trustLevel: assembled.trustLevel,
       servingState: assembled.servingState,
       today,
-      site: assembled.siteSpec,
+      site,
       theme: assembled.theme,
       confirmedFacts,
       assets: assembled.assets,
