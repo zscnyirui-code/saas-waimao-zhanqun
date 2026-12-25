@@ -1,5 +1,6 @@
 'use client'
 
+import type { SiteLocale } from '@platform/core'
 import Link from 'next/link'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
@@ -37,6 +38,8 @@ export interface FormDesignerWorkbenchProps {
   readonly siteSummary: FormDesignerSiteSummary
   readonly initialReadOnly?: boolean
   readonly autoFetch?: boolean
+  /** A language the site has enabled; the read route refuses any other. Defaults to the UI language. */
+  readonly contentLocale?: SiteLocale
 }
 
 type SaveUiState = 'idle' | 'saving' | 'saved' | 'validation_error' | 'save_error' | 'unconnected_save' | 'forbidden'
@@ -63,7 +66,7 @@ function findIssueForFieldLocale(
   return issues.find((issue) => issue.fieldKey === fieldKey && issue.locale === locale)
 }
 
-export function FormDesignerWorkbench({ locale, siteId, siteSummary, initialReadOnly = false, autoFetch = true }: FormDesignerWorkbenchProps) {
+export function FormDesignerWorkbench({ locale, siteId, siteSummary, initialReadOnly = false, autoFetch = true, contentLocale }: FormDesignerWorkbenchProps) {
   const copy = locale === 'en' ? enMessages : zhMessages
   const designerHeadingId = useId()
   const previewHeadingId = useId()
@@ -94,7 +97,7 @@ export function FormDesignerWorkbench({ locale, siteId, siteSummary, initialRead
     const controller = new AbortController()
     setLoadStatus('loading')
 
-    const endpoint = FORM_DESIGNER_API_ENDPOINTS.getInquiryFormFields(siteId, locale === 'en' ? 'en' : 'zh-CN')
+    const endpoint = FORM_DESIGNER_API_ENDPOINTS.getInquiryFormFields(siteId, contentLocale ?? (locale === 'en' ? 'en' : 'zh-CN'))
     void (async () => {
       try {
         const res = await fetch(endpoint, {
@@ -128,7 +131,7 @@ export function FormDesignerWorkbench({ locale, siteId, siteSummary, initialRead
     return () => {
       controller.abort()
     }
-  }, [autoFetch, canConnectSite, initialReadOnly, locale, reloadNonce, siteId])
+  }, [autoFetch, canConnectSite, contentLocale, initialReadOnly, locale, reloadNonce, siteId])
 
   const isReadOnly = initialReadOnly || !canEdit || loadStatus === 'forbidden' || saveState === 'forbidden'
   const validation = validateInquiryFormDesignerDraft(draftFields)

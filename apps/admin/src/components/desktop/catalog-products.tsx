@@ -194,6 +194,8 @@ export interface MerchantProductRowView {
   readonly expiredFactCount: number
   readonly mainAssetId: string | null
   readonly localesWithCopy: readonly string[]
+  /** 已保存的英文文案：编辑抽屉的回填值与保存基线 */
+  readonly enCopy?: EnCopySnapshot | null
   readonly revisionCount: number
   readonly updatedAtIso: string
   readonly confirmedSpecs?: readonly ConfirmedProductSpecItemView[]
@@ -208,6 +210,8 @@ export interface MerchantProductsSnapshotView {
 const LIVE_PRODUCT_COPY = {
   'zh-CN': {
     loadProducts: '同步产品库',
+    batchImportBody: '批量导入在新建 SKU 页进行：粘贴表格文本，逐行预检后发布合格条目。',
+    openBatchImportCta: '打开批量预检与导入',
     editRow: '编辑',
     nameZhLabel: '产品中文名称',
     slugLabel: '网址标识 (slug)',
@@ -244,6 +248,8 @@ const LIVE_PRODUCT_COPY = {
   },
   en: {
     loadProducts: 'Sync catalog',
+    batchImportBody: 'Batch import runs on the New SKU page: paste spreadsheet rows, preflight each one, then publish the qualified entries.',
+    openBatchImportCta: 'Open batch preflight & import',
     editRow: 'Edit',
     nameZhLabel: 'Product Internal Name',
     slugLabel: 'URL Slug',
@@ -309,6 +315,14 @@ function buildConfirmedProductSpecSummary(product: MerchantProductRowView, local
   }
   lines.push(lt.specGuardFooter)
   return lines.join('\n')
+}
+
+interface EnCopySnapshot {
+  readonly locale: 'en'
+  readonly title: string
+  readonly description: string | null
+  readonly sellingPoints: readonly string[]
+  readonly applications: readonly string[]
 }
 
 interface SpecShareFeedback {
@@ -453,8 +467,8 @@ export function ProductsCatalogWorkbench({
     setFormSku(row.sku ?? '')
     setFormModelNo(row.modelNo ?? '')
     setFormStatus(row.status === 'ACTIVE' || row.status === 'DISCONTINUED' ? row.status : 'DRAFT')
-    setFormCopyTitleEn('')
-    setFormCopyDescEn('')
+    setFormCopyTitleEn(row.enCopy?.title ?? '')
+    setFormCopyDescEn(row.enCopy?.description ?? '')
     setLiveFeedback(null)
     resetDrawerPanels()
     detailFocus.openFrom(event)
@@ -567,9 +581,13 @@ export function ProductsCatalogWorkbench({
         latestRow = created.product
       }
 
-      // 若填写了英文文案，确保在 DRAFT 状态保存文案后再切换目标上架状态
-      if (formCopyTitleEn.trim() && targetId) {
-        if (editingId && formStatus !== 'DRAFT') {
+      // 文案只能在草稿状态保存：内容有变化时先转草稿，保存后无论成败都由下面的 PATCH 恢复目标上架状态
+      const baseline = editingId ? (activeEditingProduct?.enCopy ?? null) : null
+      const title = formCopyTitleEn.trim()
+      const description = formCopyDescEn.trim() || null
+      let copyFailed = false
+      if (title && targetId && (title !== baseline?.title || description !== baseline.description)) {
+        if (editingId && activeEditingProduct?.status !== 'DRAFT') {
           await fetch(`/api/merchant/products/${targetId}/basic`, {
             method: 'PATCH',
             mode: 'same-origin',
@@ -578,26 +596,21 @@ export function ProductsCatalogWorkbench({
             body: JSON.stringify({ status: 'DRAFT' }),
           })
         }
+        const next: EnCopySnapshot = {
+          locale: 'en',
+          title,
+          description,
+          sellingPoints: baseline?.sellingPoints ?? [],
+          applications: baseline?.applications ?? [],
+        }
         const copyRes = await fetch(`/api/merchant/products/${targetId}/copy/en`, {
           method: 'PUT',
           mode: 'same-origin',
           cache: 'no-store',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            expected: null,
-            next: {
-              locale: 'en',
-              title: formCopyTitleEn.trim(),
-              description: formCopyDescEn.trim() || null,
-              sellingPoints: [],
-              applications: [],
-            },
-          }),
+          body: JSON.stringify({ expected: baseline, next }),
         })
-        if (!copyRes.ok) {
-          setLiveFeedback({ kind: 'err', text: lt.errorNotice })
-          return
-        }
+        copyFailed = !copyRes.ok
       }
 
       if (targetId && (editingId !== null || formStatus !== 'DRAFT' || formCopyTitleEn.trim())) {
@@ -633,7 +646,7 @@ export function ProductsCatalogWorkbench({
             products: exists ? base.products.map((x) => (x.id === savedRow.id ? savedRow : x)) : [savedRow, ...base.products],
           }
         })
-        setLiveFeedback({ kind: 'ok', text: lt.savedNotice })
+        setLiveFeedback(copyFailed ? { kind: 'err', text: lt.errorNotice } : { kind: 'ok', text: lt.savedNotice })
       }
     } catch {
       setLiveFeedback({ kind: 'err', text: lt.errorNotice })
@@ -1053,7 +1066,8 @@ export function ProductsCatalogWorkbench({
             ) : null}
           </SheetHeader>
 
-          <div className="overflow-x-auto pb-1">
+          {/* 分段与右栏只属于未接数据的画框；实时表单没有分区内容可切换 */}
+          <div hidden={liveEnabled} className="overflow-x-auto pb-1">
             <SegmentedControl value={detailTab} onValueChange={(next) => setDetailTab(next as ProductDetailTabKey)} aria-label={p.detail.tabsLabel}>
               {PRODUCT_DETAIL_TAB_KEYS.map((tabKey) => (
                 <SegmentedControlItem key={tabKey} value={tabKey} className="whitespace-nowrap">
@@ -1063,7 +1077,7 @@ export function ProductsCatalogWorkbench({
             </SegmentedControl>
           </div>
 
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+          <div className={liveEnabled ? 'grid gap-4' : 'grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]'}>
             <section aria-live="polite" aria-atomic="true" className="space-y-3 rounded-[var(--radius-card)] border border-line bg-canvas p-5">
               {liveEnabled ? (
                 <div data-product-live-form="" className="space-y-3">
@@ -1175,7 +1189,7 @@ export function ProductsCatalogWorkbench({
               )}
             </section>
 
-            <aside className="space-y-4">
+            <aside hidden={liveEnabled} className="space-y-4">
               <section className="space-y-3 rounded-[var(--radius-card)] border border-line bg-canvas p-4">
                 <h3 className="type-h3 text-ink">{p.detail.completenessTitle}</h3>
                 <Stepper aria-label={p.detail.completenessTitle}>
@@ -1202,10 +1216,20 @@ export function ProductsCatalogWorkbench({
         <SheetContent side="right" closeLabel={copy.common.close} onCloseAutoFocus={importFocus.restoreFocus} className="w-full max-w-lg gap-4 p-6">
           <SheetHeader>
             <SheetTitle className="type-h2 text-ink">{p.importSheet.title}</SheetTitle>
-            <SheetDescription className="type-body text-ink-muted">{p.importSheet.description}</SheetDescription>
+            <SheetDescription className="type-body text-ink-muted">{liveEnabled ? lt.batchImportBody : p.importSheet.description}</SheetDescription>
           </SheetHeader>
-          {importOpen ? <ImportSelection copy={p.importSheet} /> : null}
-          <DataRow label={p.importSheet.formatLabel} value={p.importSheet.formatValue} />
+          {liveEnabled ? (
+            <Button asChild variant="default" className="min-h-11 whitespace-normal">
+              <Link href="/products/new-sku?tab=batch" data-product-batch-link="">
+                {lt.openBatchImportCta}
+              </Link>
+            </Button>
+          ) : (
+            <>
+              {importOpen ? <ImportSelection copy={p.importSheet} /> : null}
+              <DataRow label={p.importSheet.formatLabel} value={p.importSheet.formatValue} />
+            </>
+          )}
         </SheetContent>
       </Sheet>
     </div>
