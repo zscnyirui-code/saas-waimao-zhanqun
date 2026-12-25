@@ -3,6 +3,7 @@
 import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
 import { AppError } from '@platform/core'
 import type { InquirySubmissionInput } from '@platform/crm-inquiries'
+import { STOREFRONT_CHAT_REPLIES } from '@platform/crm-inquiries/storefront-chat'
 import type { PlatformBackendRuntime } from '@platform/orchestration'
 import { renderBuyerReportFormHtml } from '@platform/renderer/buyer-report-entry'
 import { acceptFooterReportInDb } from '../../../packages/db-repositories/src/footer-report-intake.ts'
@@ -982,6 +983,16 @@ async function handleInquiry(
           { noindex: true },
         )
       }
+      const keyHash = chatKeyHash(sessionId)
+      if (pgEdge && keyHash) {
+        const allowed = await pgEdge.edgeDb.asPublic({ tenantId }, async (tx) => {
+          const res = await tx.query<{ allowed: boolean }>('SELECT d5_chat_lead_allowed($1) AS allowed', [keyHash])
+          return res.rows[0]?.allowed === true
+        })
+        if (!allowed) return jsonResponse(429, { code: 'rate_limited', message: 'Too many inquiries from this chat' }, { noindex: true })
+      }
+      // Our own signature is the proof here. Cloudflare's siteverify would reject it: it only knows its own tokens.
+      if (runtime.adapters?.turnstile?.sandbox === false) return null
       return verifyServerTurnstileToken(runtime, tenantId, handoffProof, 'chat_lead_handoff')
     }
     return null
@@ -1069,6 +1080,10 @@ async function handleInquiry(
     const receipt = await acceptPublicInquiryInDb(pgEdge.edgeDb, { tenantId: resolvedSite.tenantId, siteId: resolvedSite.siteId }, submission, () => {
       stored = true
     })
+    const chatKey = entryKind === 'AI_CHAT_HANDOFF' ? chatKeyHash(optionalStringField(body, 'sessionId')) : null
+    if (chatKey) {
+      await pgEdge.edgeDb.asPublic({ tenantId: resolvedSite.tenantId }, (tx) => tx.query('SELECT d5_chat_link_inquiry($1, $2)', [chatKey, idempotencyKey]))
+    }
     void sendInquiryReceipt(pgEdge.edgeDb, resolvedSite.tenantId, idempotencyKey, attribution.safeLandingPath, request.headers.get('accept-language'))
     if (stored) {
       void dispatchTenantWebhooksForEvent({
@@ -1640,6 +1655,60 @@ async function handlePageview(
   )
 }
 
+const sha256Hex = (value: string) => createHash('sha256').update(value, 'utf8').digest('hex')
+
+/** The visitor's random key from the widget; only its hash is stored. */
+const chatKeyHash = (sessionId: string | undefined) => (sessionId && sessionId.length >= 16 && sessionId.length <= 200 ? sha256Hex(sessionId) : null)
+
+const CHAT_IP_WINDOW_MS = 10 * 60 * 1000
+const CHAT_IP_MAX_MESSAGES = 30
+const chatIpWindows = new WeakMap<PlatformBackendRuntime, Map<string, number[]>>()
+
+/** D5-05: the same kind of per-address window the inquiry intake keeps. */
+function chatRateLimited(runtime: PlatformBackendRuntime, key: string, nowMs: number): boolean {
+  let windows = chatIpWindows.get(runtime)
+  if (!windows) {
+    windows = new Map()
+    chatIpWindows.set(runtime, windows)
+  }
+  const recent = (windows.get(key) ?? []).filter((at) => at > nowMs - CHAT_IP_WINDOW_MS)
+  recent.push(nowMs)
+  windows.set(key, recent)
+  return recent.length > CHAT_IP_MAX_MESSAGES
+}
+
+/**
+ * Facts the automatic answer may quote, read from the published page the buyer is on. The browser's own copy is not
+ * trusted once the exchange is stored: the merchant reads it as what their site said.
+ */
+async function publishedPageFacts(runtime: PlatformBackendRuntime, hostname: string, pagePath: string): Promise<readonly string[]> {
+  const pointer = await runtime.adapters.edgeKv.resolveHost(normalizeHostname(hostname))
+  if (!pointer?.storagePrefix) return []
+  const prefix = pointer.storagePrefix.replace(/\/+$/, '')
+  const dir = /^\/(?:[A-Za-z0-9_-]+\/)*$/.test(pagePath) ? pagePath : '/'
+  const page = await runtime.adapters.storage.getObject({ tenantId: pointer.tenantId, path: `${prefix}${dir}index.html` })
+  if (!page) return []
+  const attr = /data-published-facts="([^"]*)"/.exec(Buffer.from(page.body).toString('utf8'))?.[1]
+  if (!attr) return []
+  const json = attr
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&')
+  const parsed: unknown = JSON.parse(json)
+  return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === 'string') : []
+}
+
+async function readChatHistory(pgEdge: StorefrontPgEdgeConfig, tenantId: string, keyHash: string) {
+  return pgEdge.edgeDb.asPublic({ tenantId }, async (tx) => {
+    const res = await tx.query<{ id: string; sender_type: string; body: string }>('SELECT id::text AS id, sender_type, body FROM d5_chat_visitor_history($1)', [
+      keyHash,
+    ])
+    return res.rows.map((row) => ({ id: row.id, from: row.sender_type === 'BUYER' ? 'visitor' : row.sender_type === 'AI' ? 'ai' : 'team', text: row.body }))
+  })
+}
+
 async function handleChat(
   request: Request,
   url: URL,
@@ -1647,8 +1716,10 @@ async function handleChat(
   runtime: PlatformBackendRuntime,
   maxJsonBodyBytes: number,
   nowMs: number,
+  pgEdge?: StorefrontPgEdgeConfig,
 ): Promise<Response> {
-  const tenantId = await resolveTenantIdByHost(runtime, hostname)
+  const site = pgEdge ? await resolvePublishedSiteByHost(runtime, hostname, pgEdge) : null
+  const tenantId = site ? site.tenantId : await resolveTenantIdByHost(runtime, hostname)
   if (!verifySameOriginRequest(request, url, hostname)) {
     return jsonResponse(
       403,
@@ -1662,6 +1733,14 @@ async function handleChat(
   const body = await parseJsonObjectBody(request, maxJsonBodyBytes)
 
   const sessionId = requireStringField(body, 'sessionId')
+  const keyHash = chatKeyHash(sessionId)
+
+  // The widget asks for new messages (the team's replies) with the same key it chats with
+  if (body.action === 'history') {
+    const messages = pgEdge && keyHash ? await readChatHistory(pgEdge, tenantId, keyHash) : []
+    return jsonResponse(200, { messages }, { noindex: true })
+  }
+
   const visitorMessage = requireStringField(body, 'visitorMessage')
 
   let publishedFactsSummary: readonly string[] = []
@@ -1676,25 +1755,57 @@ async function handleChat(
     throw new AppError('invalid_input', 'dailyChatBudgetExhausted must be a boolean')
   }
 
+  const pagePath = optionalStringField(body, 'pagePath') ?? '/'
+  if (pgEdge) {
+    if (chatRateLimited(runtime, `${tenantId}:${extractClientIpForRateLimit(request)}`, nowMs)) {
+      return jsonResponse(429, { code: 'rate_limited', message: 'Too many chat messages, try again later' }, { noindex: true })
+    }
+    publishedFactsSummary = await publishedPageFacts(runtime, hostname, pagePath)
+  }
+
+  const lang = /^\/zh-(cn|tw)\//i.test(pagePath) || /^zh-(cn|tw)$/i.test(optionalStringField(body, 'locale') ?? '') ? 'zh' : 'en'
+
   const reply = await runtime.crmInquiries.handleStorefrontChatTurn({
     tenantId,
     sessionId,
     visitorMessage,
     publishedFactsSummary,
     dailyChatBudgetExhausted: body.dailyChatBudgetExhausted,
+    locale: lang,
   })
 
-  if (reply.mode === 'LEAD_CAPTURE_PROMPT' || reply.mode === 'BUDGET_DEGRADED_LEAVE_MESSAGE') {
+  let answer: Record<string, unknown> = { ...reply }
+  if (pgEdge && keyHash) {
+    const outcome = await pgEdge.edgeDb.asPublic({ tenantId }, async (tx) => {
+      const res = await tx.query<{ outcome: string }>('SELECT d5_chat_visitor_say($1::uuid, $2, $3, $4, $5, $6) AS outcome', [
+        site?.siteId ?? null,
+        keyHash,
+        visitorMessage,
+        reply.replyText,
+        STOREFRONT_CHAT_REPLIES[lang].disclosure,
+        lang,
+      ])
+      return res.rows[0]?.outcome
+    })
+    if (outcome === 'LIMIT') {
+      return jsonResponse(429, { code: 'rate_limited', message: 'Too many chat messages, try again later' }, { noindex: true })
+    }
+    // A person has taken the conversation over: stored, and no automatic answer
+    if (outcome === 'HUMAN') answer = { ...reply, mode: 'HANDOFF_TO_COLLEAGUE', replyText: '' }
+    if (outcome !== 'OFF') answer.stored = true
+  }
+
+  if (answer.mode === 'LEAD_CAPTURE_PROMPT' || answer.mode === 'BUDGET_DEGRADED_LEAVE_MESSAGE') {
     const handoffProof = issueChatLeadHandoffToken(runtime, {
       tenantId,
       hostname,
       sessionId,
       nowMs,
     })
-    return jsonResponse(200, { ...reply, leadHandoffToken: handoffProof }, { noindex: true })
+    return jsonResponse(200, { ...answer, leadHandoffToken: handoffProof }, { noindex: true })
   }
 
-  return jsonResponse(200, reply, { noindex: true })
+  return jsonResponse(200, answer, { noindex: true })
 }
 
 async function resolveQuoteSite(hostname: string, runtime: PlatformBackendRuntime, pgEdge: StorefrontPgEdgeConfig) {
@@ -1905,7 +2016,7 @@ export async function handleApiRequest(ctx: {
     if (method !== 'POST') {
       return jsonResponse(405, { code: 'invalid_input', message: 'Method not allowed' }, { noindex: true })
     }
-    return handleChat(request, url, hostname, runtime, maxJsonBodyBytes, currentNowMs)
+    return handleChat(request, url, hostname, runtime, maxJsonBodyBytes, currentNowMs, pgEdge)
   }
 
   if (pathname.startsWith('/_api/quote/')) {

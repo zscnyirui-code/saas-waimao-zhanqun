@@ -638,6 +638,8 @@ export interface AssembledMerchantSitePayload {
   readonly redirectMap?: Readonly<Record<string, string>>
   /** Saved in the form designer; absent when the merchant never configured the form */
   readonly inquiryForm?: ReturnType<typeof savedInquiryForm>
+  /** D5-01 the merchant turned website chat on (/live-chat) */
+  readonly enableStorefrontChat?: boolean
 }
 
 export interface MerchantBuyerPagesCategorySource {
@@ -1553,6 +1555,9 @@ export async function assembleMerchantSiteSpecFromDb(params: {
        ORDER BY created_at ASC, id ASC`,
       [session.tenantId, siteId],
     )
+    const chatRes = await tx.query(`SELECT 1 FROM channel_account WHERE tenant_id = $1::uuid AND channel = 'WEB_CHAT' AND status = 'ACTIVE'`, [
+      session.tenantId,
+    ])
     const brandLogoRes = await tx.query<{ id: string; storage_key: string }>(
       `SELECT a.id, a.storage_key FROM brand b JOIN asset a ON a.tenant_id = b.tenant_id AND a.id = b.logo_asset_id
        WHERE b.tenant_id = $1::uuid AND a.kind = 'IMAGE'`,
@@ -1911,6 +1916,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       publicSourceFiles,
       assets: assetRows,
       brandLogo: brandLogoRes.rows[0],
+      webChatEnabled: chatRes.rows.length > 0,
     }
   })
 
@@ -2836,6 +2842,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     binaryFiles,
     buyerPages,
     redirectMap: Object.fromEntries(snapshot.redirects.map((r) => [r.from_path, r.to_path])),
+    enableStorefrontChat: snapshot.webChatEnabled,
     inquiryForm: savedInquiryForm(snapshot.site?.settings),
   }
 }
@@ -2892,6 +2899,7 @@ export async function compileAndCutoverStorefrontRelease(params: {
       assets: assembled.assets,
       buyerPages: assembled.buyerPages,
       inquiryForm: assembled.inquiryForm,
+      enableStorefrontChat: assembled.enableStorefrontChat,
       turnstileSiteKey: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() || process.env.TURNSTILE_SITE_KEY?.trim() || undefined,
     },
     FULL_BLOCK_REGISTRY,
