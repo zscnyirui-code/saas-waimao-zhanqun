@@ -30,5 +30,10 @@ it('opens the editor and sends nothing while the reply body is empty', async () 
   await act(async () => host.querySelector<HTMLButtonElement>('button[data-studio-action="approve-send"]')?.click())
   expect(fetchMock).not.toHaveBeenCalled()
   expect(host.querySelector('textarea[data-draft-body="true"]')?.getAttribute('aria-invalid')).toBe('true')
+
+  // Quote drafts need the inquiry to be the member's own: say so instead of a generic failure.
+  fetchMock.mockResolvedValue(new Response('{"code":"forbidden"}', { status: 403 }))
+  await act(async () => host.querySelector<HTMLButtonElement>('button[data-studio-action="create-quote"]')?.click())
+  expect(host.textContent).toContain('Assign this inquiry to yourself')
   await act(async () => root.unmount())
 })
