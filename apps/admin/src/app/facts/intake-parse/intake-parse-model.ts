@@ -451,6 +451,7 @@ export function mapSnapshotItemsToCandidates(rawPayload: unknown): IntakeCandida
       evidenceCount,
       evidenceMissing,
       evidenceDocumentRef: evidenceDoc,
+      rejectionReason: typeof rec.rejectionReason === 'string' ? rec.rejectionReason : null,
       updatedAtIso: typeof rec.updatedAtIso === 'string' ? rec.updatedAtIso : '',
     })
   }

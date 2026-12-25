@@ -4,6 +4,7 @@ import type { Db, Queryable } from '@platform/db'
 import type { MerchantQuotesSnapshotView } from '@/components/desktop/sales-quotes'
 import { listMerchantQuotesAndPayments } from '@/server/merchant-quotes-payments'
 import type { AdminSession } from '@/server/session'
+import { refuseArchivedProducts } from './quote-archived-products'
 
 export async function listMerchantQuotesAndPaymentsWithCustomers(db: Db, session: AdminSession): Promise<MerchantQuotesSnapshotView> {
   const snapshot = await listMerchantQuotesAndPayments(db, session)
@@ -67,6 +68,13 @@ export async function duplicateMerchantQuote(db: Db, session: AdminSession, quot
   return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
     await requirePermission(tx, 'quote.create')
     await lockQuote(tx, quoteId)
+    const lines = await tx.query<{ product_id: string | null }>(`SELECT product_id FROM quote_line WHERE tenant_id = app_tenant_id() AND quote_id = $1::uuid`, [
+      quoteId,
+    ])
+    await refuseArchivedProducts(
+      tx,
+      lines.rows.map((l) => l.product_id),
+    )
     const inserted = await tx.query<{ id: string }>(
       `INSERT INTO quote (tenant_id, kind, locale, currency, inquiry_id, contact_id, incoterm, incoterm_place, payment_terms,
                           lead_time, packaging, container_loading, notes, terms, prefill_sources, created_by)

@@ -28,11 +28,11 @@
   },
   "templates": {
     "lighting": {
-      "sampleCode": "DL-12 · 68 项光学与电气字典",
+      "sampleCode": "DL-12 · 24 项光学与电气字典",
       "industryCategory": "工程灯具与商业照明",
       "disclaimerBadge": "示例场景 · 非真实客户背书",
       "title": "工程灯饰买家站模板（DL-12）",
-      "summary": "面向欧洲与中东工程照明采购的技术目录布局：将 IES/LDT 配光参数、光效色温矩阵、有效期内认证溯源与结构化项目询盘贯通在同一静态产品页。",
+      "summary": "面向欧洲与中东工程照明采购的技术目录布局：将配光参数、光效色温矩阵、有效期内认证溯源与结构化项目询盘贯通在同一静态产品页。",
       "layoutSections": [
         {
           "id": "lighting-hero-filter",
@@ -43,8 +43,8 @@
         {
           "id": "lighting-spec-ledger",
           "badge": "区块 02",
-          "title": "68 项配光与电气规格溯源矩阵",
-          "detail": "集中展示光通量、显色指数 CRI、防眩光 UGR 与驱动调光协议（0-10V / DALI-2），每行参数保留原始画册页码或 IES/LDT 文件核验标记。"
+          "title": "24 项配光与电气规格溯源矩阵",
+          "detail": "集中展示光通量、显色指数 CRI、防眩光 UGR 与驱动调光协议（0-10V / DALI-2），每行参数保留原始画册页码或来源表格文件核验标记。"
         },
         {
           "id": "lighting-cert-guard",
@@ -277,7 +277,7 @@
       "readingTimeLabel": "预计阅读 3 分钟",
       "title": "受控社媒渠道授权与新询盘提醒指南",
       "summary": "指导商户完成 Instagram 专业账号绑定、核对 TikTok 逐条确认发布边界，并了解新询盘如何通知到团队。",
-      "guardrailNotice": "受控自动化边界：所有社媒排期均须在商户书面授权且通过七道合规安全闸门后执行；TikTok 公开发布始终强制要求逐条人工确认，且后台随时提供一键全局急停开关。",
+      "guardrailNotice": "向社媒平台自动发布尚未接通。排期内容仍须商户书面授权并通过安全检查；TikTok 公开发布须逐条人工确认；后台提供一键全局急停。",
       "sections": [
         {
           "anchorId": "step-instagram-pro-account",
@@ -293,8 +293,8 @@
         {
           "anchorId": "step-tiktok-per-post-confirm",
           "stepNumber": "步骤 02",
-          "heading": "区分 TikTok 草稿箱投递与公开发布逐条人工确认规则",
-          "body": "遵循平台合规要求与 TikTok 开发者规范，系统支持将生成好的短视频与文案推送至您的 TikTok 账号草稿箱，或选择公开发布模式。凡涉及对外公开发布，必须由商户人员逐条核对画面披露标记、隐私可见范围与互动开关后手动确认。",
+          "heading": "TikTok：发布尚未接通",
+          "body": "目前还不能从商户后台向 TikTok 发送视频与文案。接通后，每条 TikTok 公开发布都须由商户人员逐条确认披露标记、可见范围与互动开关。",
           "checklist": [
             "AI 辅助剪辑或生成的视觉素材自动携带合规来源标记，发布前请核对产品参数与事实账本一致。",
             "X（原 Twitter）渠道默认遵循防限流规范不发布外链帖子，避免账号权重受损。",

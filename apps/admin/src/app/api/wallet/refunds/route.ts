@@ -4,7 +4,9 @@ import { AppError, money, toMajorString } from '@platform/core'
 import { z } from 'zod'
 import { jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
+import { hasTwoFactor } from '@/server/members-audit-pg'
 import { refusedStepUp } from '@/server/step-up-if-enrolled'
+import { readWalletOwnRequestsInTx } from '../_requests'
 import {
   canWriteWalletFinance,
   microsPerMinorUnit,
@@ -13,6 +15,7 @@ import {
   toBigIntSafe,
   toIsoString,
   toShortWalletCode,
+  USAGE_CHARGE_STATE_SQL,
 } from '../_shared'
 
 export const dynamic = 'force-dynamic'
@@ -40,11 +43,9 @@ export async function GET(): Promise<Response> {
       const canManageWallet = canWriteWalletFinance(await requireActiveWalletMemberRole(tx, session))
       const snapshot = await readWalletFinancialSnapshotInTx(tx, session.tenantId)
       const { currency, refundableMicros, nonRefundableGrantMicros } = snapshot
-      const usage = await tx.query<{ id: string; task_key: string; currency: string; amount_micros: string; occurred_at: Date | string; disputed: boolean }>(
+      const usage = await tx.query<{ id: string; task_key: string; currency: string; amount_micros: string; occurred_at: Date | string; state: string }>(
         `SELECT u.id, u.task_key, u.currency, u.amount_micros::text AS amount_micros, u.occurred_at,
-                EXISTS (SELECT 1 FROM ticket k
-                         WHERE k.tenant_id = u.tenant_id AND k.category = 'BILLING_DISPUTE'
-                           AND k.context->>'usageChargeId' = u.id::text) AS disputed
+                ${USAGE_CHARGE_STATE_SQL} AS state
            FROM usage_charge u
           WHERE u.tenant_id = $1::uuid
           ORDER BY u.occurred_at DESC, u.id
@@ -60,6 +61,7 @@ export async function GET(): Promise<Response> {
         [session.tenantId],
       )
       return {
+        requests: await readWalletOwnRequestsInTx(tx, session.tenantId),
         canManageWallet,
         refundQuote:
           currency && refundableMicros !== null
@@ -78,7 +80,7 @@ export async function GET(): Promise<Response> {
           title: row.task_key,
           occurredAt: toIsoString(row.occurred_at),
           billedAmountDisplay: display(toBigIntSafe(row.amount_micros), row.currency),
-          status: row.disputed ? 'disputed' : 'settled',
+          status: row.state.toLowerCase(),
         })),
         issuedSamples: invoices.rows.map((row) => ({
           id: row.id,
@@ -90,7 +92,8 @@ export async function GET(): Promise<Response> {
       }
     })
 
-    return jsonOk(payload)
+    // 开了两步验证的账号，页面提交退款前要先收验证码
+    return jsonOk({ ...payload, stepUpRequired: await hasTwoFactor(db, session) })
   } catch (error) {
     return mapRouteError(error)
   }

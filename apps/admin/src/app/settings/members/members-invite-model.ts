@@ -23,6 +23,7 @@ export interface WorkspaceMemberRecord {
   readonly status: MemberStatus
   readonly lastLoginAt: string | null
   readonly isCurrentUser: boolean
+  readonly version?: number
 }
 
 export interface PendingInviteRecord {
@@ -289,6 +290,7 @@ export function normalizeMembersDirectoryPayload(
       status: parseMemberStatus(item.status),
       lastLoginAt: rawLastLogin && !containsRawUuid(rawLastLogin) ? rawLastLogin : null,
       isCurrentUser: item.isCurrentUser === true || item.isSelf === true,
+      ...(typeof item.version === 'number' ? { version: item.version } : {}),
     })
   }
 

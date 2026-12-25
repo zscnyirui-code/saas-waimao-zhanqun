@@ -2,7 +2,8 @@
 
 import type { EnabledAdminLocale } from '@platform/i18n'
 import Image from 'next/image'
-import { type ChangeEvent, type DragEvent, type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { type ChangeEvent, type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useDropzone } from 'react-dropzone'
 import { Icon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { SkeletonCard } from '@/components/ui/skeleton'
@@ -33,6 +34,14 @@ import {
 } from './asset-direct-upload-model'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
+import { fetchSlotProducts, SaveMainPhoto, type SlotProduct } from './slot-save'
+
+const DIRECT_UPLOAD_ACCEPT = {
+  'image/jpeg': ['.jpg', '.jpeg'],
+  'image/png': ['.png'],
+  'image/webp': ['.webp'],
+  'application/pdf': ['.pdf'],
+}
 
 export interface AssetDirectUploadWorkbenchProps {
   readonly locale: EnabledAdminLocale
@@ -70,6 +79,7 @@ type SlotGuardBannerState =
     }
   | {
       readonly kind: 'bound'
+      readonly assetId: string
       readonly assetFileName: string
       readonly assetShortRef: string
       readonly targetSlot: TargetBindingSlot
@@ -152,13 +162,23 @@ export function AssetDirectUploadWorkbench({
   // 上传选项与队列状态
   const [selectedGroup, setSelectedGroup] = useState<DirectAssetGroup>('product')
   const [selectedOrigin, setSelectedOrigin] = useState<DirectAssetOriginKind>('uploaded')
-  const [dragActive, setDragActive] = useState(false)
   const [queue, setQueue] = useState<readonly DirectUploadQueueItem[]>([])
   const [uploadServiceUnconnected, setUploadServiceUnconnected] = useState(false)
 
   // 实拍槽位绑定守卫状态
   const [targetSlot, setTargetSlot] = useState<TargetBindingSlot>('product_main_photo')
   const [slotGuardBanner, setSlotGuardBanner] = useState<SlotGuardBannerState>({ kind: 'none' })
+
+  // 产品列表：选主图保存到哪个产品，目录卡片上显示谁在用
+  const [products, setProducts] = useState<readonly SlotProduct[]>([])
+  const loadProducts = useCallback(() => {
+    void fetchSlotProducts()
+      .then(setProducts)
+      .catch(() => setProducts([]))
+  }, [])
+  useEffect(() => {
+    if (shouldAutoFetch) loadProducts()
+  }, [shouldAutoFetch, loadProducts])
 
   // 目录筛选状态
   const [groupFilter, setGroupFilter] = useState<'all' | DirectAssetGroup>('all')
@@ -448,13 +468,20 @@ export function AssetDirectUploadWorkbench({
     void enqueueAndUploadFiles(selected)
   }
 
-  const handleDrop = (event: DragEvent<HTMLLabelElement>) => {
-    event.preventDefault()
-    setDragActive(false)
-    if (!access.canUploadAssets) return
-    const dropped = Array.from(event.dataTransfer?.files ?? [])
-    void enqueueAndUploadFiles(dropped)
-  }
+  // 拖放与粘贴交给 react-dropzone；拖入时按类型预告拒收，落下的文件仍全部走下面的客户端预检和既有拒收说明。
+  const {
+    getRootProps,
+    isDragActive: dragActive,
+    isDragReject: dragRejected,
+  } = useDropzone({
+    accept: DIRECT_UPLOAD_ACCEPT,
+    noClick: true,
+    noKeyboard: true,
+    disabled: !access.canUploadAssets,
+    onDrop: (accepted, rejected) => {
+      void enqueueAndUploadFiles([...accepted, ...rejected.map((entry) => entry.file)])
+    },
+  })
 
   const handleBindAssetToSlot = (asset: NormalizedDirectCatalogAsset) => {
     if (!access.canBindSlots) return
@@ -477,6 +504,7 @@ export function AssetDirectUploadWorkbench({
 
     setSlotGuardBanner({
       kind: 'bound',
+      assetId: asset.id,
       assetFileName: asset.fileName,
       assetShortRef: decision.assetShortRef,
       targetSlot,
@@ -605,16 +633,12 @@ export function AssetDirectUploadWorkbench({
               </div>
 
               <label
+                {...getRootProps()}
                 htmlFor={fileInputId}
-                onDragOver={(event) => {
-                  event.preventDefault()
-                  setDragActive(true)
-                }}
-                onDragLeave={() => setDragActive(false)}
-                onDrop={handleDrop}
+                data-drag-state={dragRejected ? 'reject' : dragActive ? 'accept' : 'idle'}
                 className={cn(
                   'flex min-h-11 cursor-pointer flex-col items-center justify-center gap-3 rounded-[var(--radius-card)] border border-dashed p-6 text-center motion-reduce:transition-none',
-                  dragActive ? 'border-brand bg-brand-soft' : 'border-line-strong bg-canvas',
+                  dragRejected ? 'border-danger bg-danger-soft' : dragActive ? 'border-brand bg-brand-soft' : 'border-line-strong bg-canvas',
                 )}
               >
                 <span className="sr-only">{copy.uploader.fileInputLabel}</span>
@@ -643,7 +667,7 @@ export function AssetDirectUploadWorkbench({
                 </Button>
 
                 <span className="text-sm font-medium text-ink [overflow-wrap:anywhere]">
-                  {dragActive ? copy.uploader.dropzoneActive : copy.uploader.dropzoneIdle}
+                  {dragRejected ? copy.uploader.dropzoneRejected : dragActive ? copy.uploader.dropzoneActive : copy.uploader.dropzoneIdle}
                 </span>
                 <span id={fileHintId} className="text-xs text-ink-muted [overflow-wrap:anywhere]">
                   {formatTemplate(copy.uploader.fileInputHint, { maxSize: maxFormatted })}
@@ -832,7 +856,7 @@ export function AssetDirectUploadWorkbench({
                 }}
                 className="min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-sm text-ink"
               >
-                {TARGET_BINDING_SLOTS.map((slot) => (
+                {TARGET_BINDING_SLOTS.filter((slot) => slot !== 'ambient_banner_scene').map((slot) => (
                   <option key={slot} value={slot}>
                     {copy.slotGuard.slots[slot]}
                   </option>
@@ -881,6 +905,18 @@ export function AssetDirectUploadWorkbench({
                     slotName: copy.slotGuard.slots[slotGuardBanner.targetSlot],
                   })}
                 </p>
+                {slotGuardBanner.targetSlot === 'product_main_photo' ? (
+                  <SaveMainPhoto
+                    key={slotGuardBanner.assetId}
+                    copy={copy}
+                    assetId={slotGuardBanner.assetId}
+                    fileName={slotGuardBanner.assetFileName}
+                    products={products}
+                    onSaved={loadProducts}
+                  />
+                ) : (
+                  <p className="text-ink-muted">{copy.slotGuard.notStored}</p>
+                )}
               </div>
             ) : null}
           </section>
@@ -1075,6 +1111,17 @@ export function AssetDirectUploadWorkbench({
                       </p>
                     ) : null}
 
+                    {products.some((product) => product.mainAssetId === asset.id) ? (
+                      <p data-main-photo-of="" className="text-xs font-medium text-ink [overflow-wrap:anywhere]">
+                        {formatTemplate(copy.catalog.mainPhotoOf, {
+                          names: products
+                            .filter((product) => product.mainAssetId === asset.id)
+                            .map((product) => product.name)
+                            .join(', '),
+                        })}
+                      </p>
+                    ) : null}
+
                     <p className="text-xs text-ink-muted">
                       {asset.altLocalesFilled.length > 0
                         ? `${copy.catalog.altCoveragePrefix}${asset.altLocalesFilled.join(', ')}`
@@ -1085,6 +1132,11 @@ export function AssetDirectUploadWorkbench({
 
                 {!access.isReadOnly ? (
                   <div className="flex flex-wrap items-center gap-2 border-t border-line bg-surface p-3">
+                    {asset.widthPx ? (
+                      <Button asChild variant="outline" className="ui-press-outline min-h-11 flex-1">
+                        <a href={`/assets/photo/${asset.id.replaceAll('-', '')}`}>{copy.catalog.publicUseAction}</a>
+                      </Button>
+                    ) : null}
                     {access.canEditAlt ? (
                       <Button
                         type="button"

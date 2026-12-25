@@ -7,7 +7,7 @@ import { CommandPalette } from '@/components/ui/command-palette'
 import { NotificationDrawer } from '@/components/ui/notification-drawer'
 import { QuickShareDialog } from '@/components/ui/quick-share-dialog'
 import { isLocalProfile } from '@/server/profile'
-import { loadSwitcherWorkspaces } from '@/server/switcher-workspaces'
+import { loadRecentScope, loadSwitcherWorkspaces } from '@/server/switcher-workspaces'
 import { DesktopNavList } from './desktop-nav'
 import { Icon } from './icons'
 import { LanguageSwitcher } from './language-switcher'
@@ -20,6 +20,7 @@ import { WorkspaceSwitcher } from './workspace-switcher'
 export async function AppShell({ current, title, children }: { current: string; title: string; children: ReactNode }) {
   const t = await getTranslations()
   const workspaces = await loadSwitcherWorkspaces()
+  const recentScope = await loadRecentScope()
   // 外部系统都走内置或沙盒实现时（本机档位），页头挂“沙盒”标识，免得把假实现当成真的（共用规范：沙盒不写成真实集成）
   const sandbox = isLocalProfile()
   const isCurrent = (href: string): boolean => isCurrentPath(current, href)
@@ -49,7 +50,7 @@ export async function AppShell({ current, title, children }: { current: string; 
           {/* 手机端顶栏显示当前页标题（与 Figma M01 一致）；桌面端标题在正文里 */}
           <div className="min-w-0 truncate text-base font-semibold max-md:basis-full md:hidden">{title}</div>
           <div className="hidden md:block" />
-          <div className="flex shrink-0 items-center gap-1.5 max-md:ml-auto max-md:max-w-full max-md:flex-wrap max-md:justify-end md:gap-2.5">
+          <div className="flex shrink-0 items-center gap-1.5 max-md:gap-1 max-md:ml-auto max-md:max-w-full max-md:flex-wrap max-md:justify-end md:gap-2.5">
             {sandbox ? (
               <span
                 title={t('common.sandboxNotice')}
@@ -59,7 +60,7 @@ export async function AppShell({ current, title, children }: { current: string; 
                 {t('common.sandboxBadge')}
               </span>
             ) : null}
-            <CommandPalette items={DESKTOP_NAV} current={current} />
+            <CommandPalette items={DESKTOP_NAV} current={current} recentScope={recentScope} />
             <QuickShareDialog current={current} pageTitle={title} />
             <NotificationDrawer />
             <Link

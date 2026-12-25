@@ -146,6 +146,8 @@
     "subtitle": "This fact relies on a single evidence record. Verify referencing site pages and buyer quotes before modifying or downgrading its verification state.",
     "pagesTitle": "Referencing Site Pages",
     "quotesTitle": "Referencing Buyer Quotes",
+    "livePage": "Published site",
+    "draftPage": "Page draft",
     "versionPrefix": "Draft ",
     "emptyHonest": "Verified zero downstream references: no site pages or buyer quotes currently reference this fact.",
     "missingAlertTitle": "The sole supporting evidence file is missing or invalid. Choose one explicit resolution path:",
