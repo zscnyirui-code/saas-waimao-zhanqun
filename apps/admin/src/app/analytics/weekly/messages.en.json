@@ -43,7 +43,7 @@
     "manageProducts": "Manage products",
     "tableCaption": "Top products by recorded views",
     "colRank": "Rank",
-    "colProductId": "Product identifier",
+    "colProductId": "Product",
     "colViews": "Recorded views",
     "empty": "No product view events were recorded across the preceding 30 complete UTC days."
   },

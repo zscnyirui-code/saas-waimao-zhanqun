@@ -51,6 +51,8 @@ export interface DesktopCustomerRow {
 }
 
 export interface DesktopQuoteRow {
+  /** The payment request this row opens, when it has one. */
+  paymentRequestId?: string | undefined
   id: string
   code: string
   buyer: string

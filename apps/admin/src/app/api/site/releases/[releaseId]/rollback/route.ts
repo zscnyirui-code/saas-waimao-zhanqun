@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { getSiteApiRuntimeDeps } from '@/app/api/site/runtime-config'
 import { isValidUuid, jsonFailure, jsonOk, mapRouteError, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
+import { fireAndForgetTenantWebhookEvent } from '@/server/tenant-webhooks'
 
 export const dynamic = 'force-dynamic'
 
@@ -35,6 +36,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ rel
     if (!outcome.ok) {
       return jsonOk(outcome, 422)
     }
+    fireAndForgetTenantWebhookEvent({
+      session: auth.session,
+      eventType: 'site.published',
+      payload: { releaseId: outcome.newReleaseId, versionNumber: outcome.version, rollbackOfReleaseId: releaseId },
+    })
     return jsonOk(outcome)
   } catch (error) {
     return mapRouteError(error)
