@@ -334,6 +334,13 @@ describe('the published site follows the saved redirects, title template and con
     expect(descriptionOf(home)).toBe('Brass valves .')
   })
 
+  it('a company name typed between angle brackets does not block publishing', async () => {
+    const shop = await openShop('seo-brackets', 'Acme Valves')
+    signIn(shop)
+    await saveSeo({ locale: 'en', titleTemplate: '{{pageTitle}} <{{siteName}}>' })
+    expect(titleOf((await publish(shop)).get('index.html'))).toBe(PAGE_TITLE)
+  })
+
   it('a title template that grows past 80 characters with the company name is shortened, not ignored', async () => {
     const shop = await openShop('seo-long', 'Extraordinarily Long Industrial Valve Manufacturing GmbH')
     signIn(shop)
