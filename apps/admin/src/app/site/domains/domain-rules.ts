@@ -40,6 +40,7 @@ export interface CustomDomainItem {
   readonly sslStatus?: SiteDomainSslStatus | null
   readonly failureReason?: SiteDomainFailureReason | null
   readonly activatedAt?: string | null
+  readonly certificateNotAfter?: string | null
   readonly identityConfirmed: boolean
   readonly createdAt: string
 }
@@ -69,6 +70,7 @@ export interface ApiSiteDomainPayload {
   } | null
   readonly ownershipVerifiedAt?: string | null
   readonly activatedAt?: string | null
+  readonly certificateNotAfter?: string | null
   readonly removedAt?: string | null
   readonly createdAt?: string
   readonly updatedAt?: string
@@ -161,6 +163,13 @@ export function mapApiStatusToLegacyStatus(status: SiteDomainApiStatus, failureR
   return 'pending_txt'
 }
 
+/** The server renews about 30 days ahead, so this few days left means renewal keeps failing */
+export const CERTIFICATE_WARNING_DAYS = 21
+
+export function certificateDaysLeft(notAfter: string, now: Date): number {
+  return Math.floor((Date.parse(notAfter) - now.getTime()) / 86_400_000)
+}
+
 export function hydrateCustomDomainItem(record: ApiSiteDomainPayload, verificationStateOverride?: SiteDomainVerificationState): CustomDomainItem | null {
   if (record.status === 'REMOVED') return null
   const normalizedHost = normalizeCandidateHostname(record.hostname)
@@ -170,6 +179,7 @@ export function hydrateCustomDomainItem(record: ApiSiteDomainPayload, verificati
   const defaultCname = fallback.ok ? fallback.cnameTarget : CNAME_TARGET
 
   const apiStatus: Exclude<SiteDomainApiStatus, 'REMOVED'> = record.status
+  const expired = Boolean(record.certificateNotAfter) && certificateDaysLeft(record.certificateNotAfter as string, new Date()) < 0
   const effectiveVerificationState: SiteDomainVerificationState =
     verificationStateOverride ??
     (apiStatus === 'ACTIVE' ? 'ACTIVE' : apiStatus === 'FAILED' ? 'FAILED' : apiStatus === 'VERIFYING' ? 'VERIFYING' : 'PENDING_DNS')
@@ -184,7 +194,8 @@ export function hydrateCustomDomainItem(record: ApiSiteDomainPayload, verificati
     status: mapApiStatusToLegacyStatus(apiStatus, record.failureReason),
     apiStatus,
     verificationState: effectiveVerificationState,
-    sslStatus: record.sslStatus ?? (apiStatus === 'ACTIVE' ? 'ACTIVE' : 'PENDING'),
+    sslStatus: expired ? 'EXPIRED' : (record.sslStatus ?? (apiStatus === 'ACTIVE' ? 'ACTIVE' : 'PENDING')),
+    certificateNotAfter: record.certificateNotAfter ?? null,
     failureReason: record.failureReason ?? null,
     activatedAt: record.activatedAt ?? null,
     identityConfirmed: true,

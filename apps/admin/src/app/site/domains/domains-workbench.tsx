@@ -10,6 +10,8 @@ import { DataRow } from '@/components/ui/data-row'
 import {
   type ApiDomainCheckPayload,
   type ApiSiteDomainPayload,
+  CERTIFICATE_WARNING_DAYS,
+  certificateDaysLeft,
   type CustomDomainItem,
   type DetachedDomainReceipt,
   formatUtcTimestamp,
@@ -78,6 +80,25 @@ export interface SiteDomainsWorkbenchProps {
   readonly mode?: 'live' | 'offline'
   readonly initialDomains?: readonly CustomDomainItem[]
   readonly initialKybStatus?: KybCaseStatusCode | null
+}
+
+function CertificateExpiry({ c, notAfter }: { c: DomainsCopy; notAfter: string }) {
+  const days = certificateDaysLeft(notAfter, new Date())
+  const text = days < 0 ? c.list.certExpiredOn : days <= CERTIFICATE_WARNING_DAYS ? c.list.certExpiring : c.list.certValidUntil
+  const message = text.replace('{date}', notAfter.slice(0, 10)).replace('{days}', String(days))
+  return days > CERTIFICATE_WARNING_DAYS ? (
+    <p data-certificate-expiry="ok" className="text-xs leading-relaxed text-ink-muted">
+      {message}
+    </p>
+  ) : (
+    <p
+      role="alert"
+      data-certificate-expiry={days < 0 ? 'expired' : 'soon'}
+      className="rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft px-3 py-2 text-xs leading-relaxed text-danger"
+    >
+      {message}
+    </p>
+  )
 }
 
 function resolveCopy(locale: string): DomainsCopy {
@@ -1005,6 +1026,8 @@ export function SiteDomainsWorkbench({ locale, mode = 'live', initialDomains = [
                       {describeFailureReason(c, item.failureReason)}
                     </p>
                   ) : null}
+
+                  {item.certificateNotAfter ? <CertificateExpiry c={c} notAfter={item.certificateNotAfter} /> : null}
 
                   {apiStatus !== 'ACTIVE' && sslStatus !== 'ISSUING' ? (
                     <p data-certificate-missing="true" className="text-xs leading-relaxed text-ink-muted">

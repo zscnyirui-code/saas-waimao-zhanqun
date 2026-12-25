@@ -1,5 +1,7 @@
 // C8-02 / C8-06 / C8-08 证书任务：真实路由绑定与检查 → 平台角色任务 → 根脚本（假 nginx、假 certbot、临时目录，不发任何外部请求）。
 
+import { execFileSync } from 'node:child_process'
+import { X509Certificate } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
@@ -20,6 +22,7 @@ import { GET as listSiteDomainRoute, POST as bindSiteDomainRoute } from '../src/
 import { configureSiteApiRuntimeDeps } from '../src/app/api/site/runtime-config'
 import { resetDefaultStorefrontPublishBundle, runPublishRelease } from '../src/server/editor-publish'
 import { createHomeDraft } from '../src/server/pages'
+import { certificateDaysLeft, hydrateCustomDomainItem } from '../src/app/site/domains/domain-rules'
 import type { AdminSession } from '../src/server/session'
 
 const { sessionRef, getDbMock } = vi.hoisted(() => ({
@@ -125,6 +128,7 @@ describe('C8 certificate job', () => {
         now,
       }),
     )
+  let validTo = ''
   const commands = async () => (await readFile(dirs.log, 'utf8').catch(() => '')).trim().split('\n').filter(Boolean)
   const conf = (host: string) => path.join(dirs.conf, `waimao-cert-${host}.conf`)
 
@@ -132,6 +136,9 @@ describe('C8 certificate job', () => {
     root = await mkdtemp(path.join(os.tmpdir(), 'c8-cert-'))
     const at = (name: string) => path.join(root, name)
     for (const name of ['conf', 'live', 'static', 'webroot']) await mkdir(at(name))
+    // A throwaway self-signed certificate with 10 days left, so the helper reports a real expiry date
+    execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '10', '-subj', '/CN=test', '-keyout', at('key.pem'), '-out', at('cert.pem')], { stdio: 'ignore' })
+    validTo = new Date(new X509Certificate(await readFile(at('cert.pem'), 'utf8')).validTo).toISOString()
     // Fake nginx and certbot: they only read the control file, write into the temporary directories and log
     await writeFile(
       at('fake.cjs'),
@@ -145,7 +152,7 @@ if (tool === 'certbot' && args[0] === 'certonly') {
   if (mode === 'challenge-fails') { console.error('Some challenges have failed.'); process.exit(1) }
   const dir = path.join(${JSON.stringify(at('live'))}, args[args.indexOf('--cert-name') + 1])
   fs.mkdirSync(dir, { recursive: true })
-  fs.writeFileSync(path.join(dir, 'fullchain.pem'), 'test certificate')
+  fs.copyFileSync(${JSON.stringify(at('cert.pem'))}, path.join(dir, 'fullchain.pem'))
 }
 if (tool === 'certbot' && args[0] === 'delete') fs.rmSync(path.join(${JSON.stringify(at('live'))}, args[args.indexOf('--cert-name') + 1]), { recursive: true, force: true })
 `,
@@ -264,6 +271,22 @@ console.log(JSON.stringify(run(process.argv.slice(2), ${JSON.stringify(config)})
     // Nothing more to do until the daily renewal check
     expect(await runJob('ok')).toEqual([])
     expect(await runJob('ok', undefined, () => new Date(Date.now() + 25 * 3600_000))).toEqual([{ hostname: A.host, outcome: 'renewed' }])
+  })
+
+  it('returns the certificate expiry to its own workspace only, and the page treats a passed date as expired', async () => {
+    as(A)
+    const issued = await reload(A)
+    expect(issued).toMatchObject({ status: 'ACTIVE', certificateNotAfter: validTo })
+    expect(certificateDaysLeft(validTo, new Date())).toBeLessThanOrEqual(10)
+
+    as(B)
+    const other = (await (await listSiteDomainRoute(request('GET', '/api/site/domains'))).json()) as { domains: Array<{ hostname: string }>; recentChecks: unknown[] }
+    expect(JSON.stringify(other)).not.toContain(validTo)
+
+    as(A)
+    const item = issued as unknown as Parameters<typeof hydrateCustomDomainItem>[0]
+    expect(hydrateCustomDomainItem(item)).toMatchObject({ sslStatus: 'ACTIVE', certificateNotAfter: validTo })
+    expect(hydrateCustomDomainItem({ ...item, certificateNotAfter: '2000-01-01T00:00:00.000Z' })).toMatchObject({ sslStatus: 'EXPIRED' })
   })
 
   it('records a failed certificate with its reason, restores nginx, and waits before asking again', async () => {

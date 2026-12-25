@@ -159,6 +159,7 @@ export async function runSiteDomainCertificates(input: RunSiteDomainCertificates
     const issued = await helper.issue(row.hostname)
     if (issued.ok) {
       await persist({ ...seen, certificateStatus: 'ACTIVE' })
+      if (issued.notAfter) await addCheck(row, 'PASS', null, { hostname: row.hostname, notAfter: issued.notAfter })
       results.push({ hostname: row.hostname, outcome: 'issued' })
     } else if (issued.reason === 'CERTIFICATE_FAILED' || issued.reason === 'CAA_RESTRICTED') {
       // The check row written here also starts the retry pause

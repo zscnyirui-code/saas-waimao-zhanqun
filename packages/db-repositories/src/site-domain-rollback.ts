@@ -50,6 +50,8 @@ export interface PersistedSiteDomainRecord {
   readonly updatedAt: string
   readonly latestTxtCheck: PersistedDomainCheckRecord | null
   readonly latestCnameCheck: PersistedDomainCheckRecord | null
+  /** expiry of the installed certificate as last reported by the server's certificate run */
+  readonly certificateNotAfter: string | null
 }
 
 export interface CustomDomainHostnameValidationOptions {
@@ -466,6 +468,7 @@ function mapSiteDomainRow(
   row: SqlSiteDomainFullRow,
   checksByDomainId: ReadonlyMap<string, readonly PersistedDomainCheckRecord[]>,
   cnameTargetOverride?: string,
+  certificateNotAfter: string | null = null,
 ): PersistedSiteDomainRecord {
   const domainChecks = checksByDomainId.get(row.id) ?? []
   const latestTxtCheck = domainChecks.find((c) => c.kind === 'OWNERSHIP_TXT') ?? null
@@ -487,7 +490,19 @@ function mapSiteDomainRow(
     updatedAt: toIsoTimestamp(row.updated_at) ?? new Date(0).toISOString(),
     latestTxtCheck,
     latestCnameCheck,
+    certificateNotAfter,
   }
+}
+
+/** Latest reported expiry per domain; a separate query because the recent check list is capped */
+async function readCertificateExpiriesInTx(tx: Tx): Promise<ReadonlyMap<string, string>> {
+  const res = await tx.query<{ domain_id: string; not_after: string }>(
+    `SELECT DISTINCT ON (domain_id) domain_id, observed->>'notAfter' AS not_after
+       FROM domain_check
+      WHERE tenant_id = app_tenant_id() AND kind = 'CERTIFICATE' AND observed->>'notAfter' IS NOT NULL
+      ORDER BY domain_id, checked_at DESC, id DESC`,
+  )
+  return new Map(res.rows.map((r) => [r.domain_id, r.not_after]))
 }
 
 const SITE_DOMAIN_SELECT_SQL = `
@@ -534,7 +549,8 @@ async function readHydratedDomainInTx(tx: Tx, domainId: string, cnameTarget?: st
     [domainId],
   )
   const mappedChecks = chkRes.rows.map(mapDomainCheckRow)
-  return mapSiteDomainRow(domRow, new Map([[domainId, mappedChecks]]), cnameTarget)
+  const expiries = await readCertificateExpiriesInTx(tx)
+  return mapSiteDomainRow(domRow, new Map([[domainId, mappedChecks]]), cnameTarget, expiries.get(domainId) ?? null)
 }
 
 async function assertExistingNonSymlinkStaticRoot(staticRootRaw: string): Promise<string> {
@@ -1074,6 +1090,7 @@ export async function listSiteCustomDomainsFromDb(db: Db, input: ListSiteCustomD
       }
     }
 
+    const expiries = await readCertificateExpiriesInTx(tx)
     const platformRes = await tx.query<{ slug: string; live_version: number | null }>(
       `SELECT t.slug, v.version::int AS live_version
          FROM tenant t
@@ -1090,7 +1107,7 @@ export async function listSiteCustomDomainsFromDb(db: Db, input: ListSiteCustomD
       platformSite: platformRow
         ? { hostname: defaultPlatformSubdomainForTenant(platformRow.slug, tenantId, resolvePlatformRootDomain()), liveVersion: platformRow.live_version }
         : null,
-      domains: domainsRes.rows.map((row) => mapSiteDomainRow(row, checksByDomainId, input.cnameTarget)),
+      domains: domainsRes.rows.map((row) => mapSiteDomainRow(row, checksByDomainId, input.cnameTarget, expiries.get(row.id) ?? null)),
       recentChecks,
     }
   })
