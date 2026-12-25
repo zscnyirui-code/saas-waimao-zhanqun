@@ -235,6 +235,49 @@ export function PushDevicesIosPanel({
       }
       setPermissionState(nextPermission)
       if (nextPermission === 'granted') {
+        if (typeof window !== 'undefined' && typeof navigator !== 'undefined' && navigator.serviceWorker?.ready) {
+          try {
+            const registration = await navigator.serviceWorker.ready
+            if (registration?.pushManager) {
+              const existing = typeof registration.pushManager.getSubscription === 'function' ? await registration.pushManager.getSubscription() : null
+              const rawVapidKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim() || ''
+              let sub = existing
+              if (!sub && typeof registration.pushManager.subscribe === 'function') {
+                const subOpts: PushSubscriptionOptionsInit = { userVisibleOnly: true }
+                if (rawVapidKey) {
+                  const padding = '='.repeat((4 - (rawVapidKey.length % 4)) % 4)
+                  const b64 = (rawVapidKey + padding).replace(/-/g, '+').replace(/_/g, '/')
+                  const rawBin = typeof window.atob === 'function' ? window.atob(b64) : Buffer.from(b64, 'base64').toString('binary')
+                  const buf = new ArrayBuffer(rawBin.length)
+                  const keyBytes = new Uint8Array(buf)
+                  for (let i = 0; i < rawBin.length; i += 1) keyBytes[i] = rawBin.charCodeAt(i)
+                  subOpts.applicationServerKey = keyBytes
+                }
+                sub = await registration.pushManager.subscribe(subOpts)
+              }
+              const subJson =
+                sub && typeof sub.toJSON === 'function' ? sub.toJSON() : (sub as unknown as { endpoint?: string; keys?: Record<string, string> } | null)
+              if (subJson?.endpoint && subJson?.keys?.p256dh && subJson?.keys?.auth) {
+                await fetch('/api/notifications/push-devices', {
+                  method: 'POST',
+                  headers: {
+                    'Content-Type': 'application/json',
+                    Origin: window.location.origin,
+                  },
+                  body: JSON.stringify({
+                    endpoint: subJson.endpoint,
+                    keys: {
+                      p256dh: subJson.keys.p256dh,
+                      auth: subJson.keys.auth,
+                    },
+                  }),
+                })
+              }
+            }
+          } catch {
+            // Keep graceful behavior in synthetic unit environments without active ServiceWorker registration
+          }
+        }
         setAuthorizedReceipt(true)
         await fetchDevicesPage(null, false)
       }

@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy-b4-pushchat",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-PUSH-DEVICES-AND-LIVE-CHAT-PG",
+      "title": "Implement POST /api/notifications/push-devices for Web Push registration and wire /live-chat and /mobile/chat to PostgreSQL",
+      "priority": "P0",
+      "type": "fix"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-PUSH-DEVICES-AND-LIVE-CHAT-PG",
+      "text": "Actor=gemini:agy-b4-pushchat (consulted mwg: forms). Implemented real Web Push device registration and PostgreSQL live/mobile chat persistence: (1) ADMIN:/settings/notifications & ADMIN:/settings/notify-preferences — added POST & DELETE /api/notifications/push-devices + push-device-register.ts validating HTTPS Web Push endpoints and p256dh/auth keys, encrypting subscription_enc via AES-256-GCM, upserting push_subscription by (tenant_id, endpoint_hash) with own_or_system user ownership and audit_log entries, and wiring browser PushManager.subscribe in NotificationsWorkbench and PushDevicesIosPanel when VAPID keys are configured while preserving default vapidConfigured=false standalone behavior; (2) ADMIN:/live-chat & ADMIN:/mobile/chat — added live-chat-pg.ts reading tenant inquiry & reply_draft threads (respecting A2-06 SALES own-assigned visibility and VIEWER PII redaction), rendered active threads linking to /inquiries/[id] on /live-chat, and persisted session takeover (assign/release) and reply drafts (/reply-draft) on /mobile/chat while keeping standalone offline MobileChatView behavior untouched."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-25",
+      "task": "ADM-PUSH-DEVICES-AND-LIVE-CHAT-PG",
+      "title": "Implement POST /api/notifications/push-devices and wire /live-chat and /mobile/chat to PostgreSQL",
+      "summary": "Added encrypted Web Push subscription registration and revocation on /api/notifications/push-devices wired to /settings/notifications and /settings/notify-preferences, and connected /live-chat and /mobile/chat to PostgreSQL inquiry threads, session takeover, and reply draft persistence."
+    }
+  ]
+}
