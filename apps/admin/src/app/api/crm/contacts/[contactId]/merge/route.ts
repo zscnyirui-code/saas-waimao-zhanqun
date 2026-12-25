@@ -26,6 +26,7 @@ export async function POST(request: Request, context: { readonly params: Promise
     if (result.outcome === 'privacy_pending' || result.outcome === 'too_many_tags') return jsonFailure('conflict', 409)
     return jsonOk(result)
   } catch (error) {
+    console.error(error)
     return mapRouteError(error)
   }
 }
