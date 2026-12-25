@@ -4,7 +4,7 @@ import { AppError } from '@platform/core'
 import type { Db } from '@platform/db'
 import { formatMinorMoney } from '@/app/quotes/editor/[quoteId]/quote-editor-model'
 import { readMerchantQuoteDetail, SELLER_LEGAL_NAME_SQL } from '@/server/merchant-quotes-payments'
-import { trimQuantity } from '@/server/quote-editor-server'
+import { quoteShownStatusSql, trimQuantity } from '@/server/quote-editor-server'
 import type { AdminSession } from '@/server/session'
 
 export type QuotePdfKind = 'quote' | 'pi'
@@ -18,6 +18,9 @@ const LABELS = {
     draft: 'DRAFT - not issued, not valid for payment',
     expired: 'EXPIRED',
     revised: 'SUPERSEDED BY A NEWER VERSION',
+    withdrawn: 'WITHDRAWN',
+    dutiesSeller: 'Import duties and taxes: borne by the seller',
+    dutiesBuyer: 'Import duties and taxes: borne by the buyer',
     version: 'Version',
     date: 'Date',
     validUntil: 'Valid until',
@@ -42,6 +45,9 @@ const LABELS = {
     draft: '草稿：尚未签发，不可据此付款',
     expired: '已过期',
     revised: '已被新版本替代',
+    withdrawn: '已撤回',
+    dutiesSeller: '进口关税及税费：由卖方承担',
+    dutiesBuyer: '进口关税及税费：由买方承担',
     version: '版本',
     date: '日期',
     validUntil: '有效期至',
@@ -173,8 +179,9 @@ export async function renderMerchantQuotePdf(
       issued_at: Date | null
       created_at: Date
       seller: string
+      shown_status: string
     }>(
-      `SELECT q.locale, q.revision, q.notes, q.terms, q.sent_at AS issued_at, q.created_at,
+      `SELECT ${quoteShownStatusSql('q')} AS shown_status, q.locale, q.revision, q.notes, q.terms, q.sent_at AS issued_at, q.created_at,
               coalesce((SELECT v.document->>'sellerLegalName' FROM quote_version v WHERE v.tenant_id = q.tenant_id AND v.quote_id = q.id), ${SELLER_LEGAL_NAME_SQL}) AS seller
          FROM quote q
          JOIN tenant t ON t.id = q.tenant_id
@@ -213,13 +220,15 @@ export async function renderMerchantQuotePdf(
   text(kind === 'pi' ? t.PROFORMA : t[quote.kind as 'QUOTE' | 'PROFORMA' | 'SAMPLE'], 18)
   y -= 4
   if (quote.status === 'DRAFT') text(t.draft, 11)
-  else if (quote.status === 'EXPIRED') text(t.expired, 11)
+  else if (extra.shown_status === 'WITHDRAWN') text(t.withdrawn, 11)
+  else if (extra.shown_status === 'EXPIRED') text(t.expired, 11)
   else if (quote.status === 'REVISED') text(t.revised, 11)
   text(`${t.seller}: ${extra.seller}`)
   if (quote.number) text(`${t.number}: ${quote.number}    ${t.version}: ${extra.revision}`)
   text(`${t.date}: ${(extra.issued_at ?? extra.created_at).toISOString().slice(0, 10)}`)
   if (quote.validUntilIso) text(`${t.validUntil}: ${quote.validUntilIso.slice(0, 10)}`)
   if (quote.incoterm) text(`${t.incoterm}: ${[quote.incoterm, quote.incotermPlace].filter(Boolean).join(' ')}`)
+  if (quote.incoterm) text(quote.incoterm === 'DDP' ? t.dutiesSeller : t.dutiesBuyer)
   y -= 8
 
   const header = () => {
