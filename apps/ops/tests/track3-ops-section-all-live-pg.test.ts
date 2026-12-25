@@ -5,6 +5,7 @@ import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { loadMigrations } from '../../../packages/db/src/migrations.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing.ts'
 import OpsSectionPage from '../src/app/[section]/page'
+import { toShortKybRef } from '../src/app/kyb/kyb-review-model'
 import { OPS_SESSION_COOKIE, resolveOpsSessionSecret, signOpsSession } from '../src/server/staff-session'
 
 const { jar, dbMock, localeRef } = vi.hoisted(() => ({
@@ -265,7 +266,26 @@ describe('OPS:/[section] & OPS-ALL-PAGES-LIVE-PG · complete live PostgreSQL cov
     // 处置结论、申诉、DSAR、下线、公告页走各自的静态路由，不经 [section]，不在本测试范围。
     expect(kybHtml).toContain(`href="/kyb/${KYB_ALPHA_ID}"`)
     expect(kybHtml).toContain('href="/chargeback-cases"')
+    expect(kybHtml).toContain(`>${toShortKybRef(KYB_ALPHA_ID)}</a>`)
     expect(kybHtml).toContain('>Submitted<')
     expect(kybHtml).not.toContain('SLA Remaining')
+  })
+})
+
+describe('OPS:/[section] · no control that cannot work on a connected database', () => {
+  it('offers no unsaved knowledge form or read-only request, sends audit export to the real export page and shows short refs', async () => {
+    localeRef.value = 'en'
+    await signStaffCookie()
+    const page = async (section: string) => renderToStaticMarkup(await OpsSectionPage({ params: Promise.resolve({ section }) }))
+
+    expect(await page('knowledge')).toMatch(/data-ops-drawer-trigger="knowledge-new-entry" class="hidden"/)
+    expect(await page('tenants')).not.toContain('Request Controlled Read-Only</button>')
+    const audit = await page('audit')
+    expect(audit).toMatch(/<a [^>]*href="\/staff-audit"/)
+    expect(audit).toMatch(/STF-[0-9A-F]{8}/)
+    expect(audit.replace(/ (href|value|id|title)="[^"]*"/g, '')).not.toMatch(new RegExp(`>${ADMIN_ID}<`))
+    const compliance = await page('compliance')
+    expect(compliance).toContain('UTC+8')
+    expect(compliance).not.toMatch(/T\d\d:\d\d:\d\d\.\d{3}Z/)
   })
 })
