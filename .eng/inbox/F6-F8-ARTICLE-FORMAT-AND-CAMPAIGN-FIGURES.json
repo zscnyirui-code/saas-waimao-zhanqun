@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "F6-F8-ARTICLE-FORMAT-AND-CAMPAIGN-FIGURES",
+      "title": "Publish formatted articles and count each campaign on its own",
+      "kind": "fix",
+      "priority": "P2",
+      "module": "F6-01",
+      "deps": [],
+      "accept": "Article formatting appears on the published page, a claim in bold still needs a confirmed fact, campaigns with a shared tracking code keep their own figures, and the landing page fits the campaign type."
+    },
+    {
+      "op": "task_note",
+      "id": "F6-F8-ARTICLE-FORMAT-AND-CAMPAIGN-FIGURES",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-25",
+      "task": "F6-F8-ARTICLE-FORMAT-AND-CAMPAIGN-FIGURES",
+      "title": "Publish formatted articles and count each campaign on its own",
+      "summary": "Article formatting appears on the published page, a claim in bold still needs a confirmed fact, campaigns with a shared tracking code keep their own figures, and the landing page fits the campaign type."
+    }
+  ]
+}

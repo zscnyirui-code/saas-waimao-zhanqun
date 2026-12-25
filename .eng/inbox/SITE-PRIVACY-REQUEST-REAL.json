@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "SITE-PRIVACY-REQUEST-REAL",
+      "title": "Buyer privacy requests, cookie choice, basket and OEM forms reach the merchant",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "C6",
+      "deps": [],
+      "accept": "On a published site send a privacy request, a basket inquiry and an OEM request; each is stored once for that merchant only and the buyer sees the stored result"
+    },
+    {
+      "op": "task_note",
+      "id": "SITE-PRIVACY-REQUEST-REAL",
+      "text": "Merged through train 14. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-25",
+      "task": "SITE-PRIVACY-REQUEST-REAL",
+      "title": "Buyer privacy requests, cookie choice, basket and OEM forms reach the merchant",
+      "summary": "Privacy requests are no longer refused with 422, the cookie choice is kept, and basket and OEM forms pass the human check and are stored."
+    }
+  ]
+}
