@@ -2409,8 +2409,8 @@ export async function assembleMerchantSiteSpecFromDb(params: {
   const savedSeo = snapshot.site?.settings?.seo as { titleTemplate?: Record<string, string>; defaultDescription?: Record<string, string> } | undefined
   const brandFor = (l: SiteLocale): string => (l.startsWith('zh') ? brandZh : brandEn)
   const titleTemplateFor = (l: SiteLocale): string => {
-    const saved = stripTags(savedSeo?.titleTemplate?.[l] ?? '')
-    const template = saved.replaceAll('{{siteName}}', brandFor(l)).replaceAll('{{pageTitle}}', '%s')
+    const saved = savedSeo?.titleTemplate?.[l] ?? ''
+    const template = stripTags(saved.replaceAll('{{siteName}}', brandFor(l)).replaceAll('{{pageTitle}}', '%s'))
     return template.includes('%s') ? sanitizePlainText(template, 80) : `%s · ${brandFor(l)}`
   }
   // The logo saved on /site/theme (brand.logo_asset_id); without a readable file the header keeps the text link.
