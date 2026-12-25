@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { buildJoinWizardHref } from './join-handoff'
+import { PublicPriceSection, type PublicPrices } from './public-price-table'
 import { getWwwCopy, WwwShell } from './www-shell'
 
 /**
@@ -13,11 +14,14 @@ export function WwwRatesPage({
   adminUrl,
   skipToContentLabel,
   languageSwitcher,
+  prices = null,
 }: {
   locale: string
   adminUrl: string
   skipToContentLabel: string
   languageSwitcher: ReactNode
+  /** A5-04 prices in force; null when they could not be loaded */
+  prices?: PublicPrices | null
 }) {
   const normalizedLocale = locale === 'en' ? 'en' : 'zh-CN'
   const copy = getWwwCopy(normalizedLocale).pages.rates
@@ -72,6 +76,8 @@ export function WwwRatesPage({
           </div>
         </div>
       </section>
+
+      <PublicPriceSection locale={normalizedLocale} prices={prices} />
 
       <section id="psp-boundary" data-psp-disclosure="true" aria-labelledby="rates-psp-heading" className="border-b border-line bg-canvas px-4 py-12 md:px-8">
         <div className="mx-auto max-w-6xl">

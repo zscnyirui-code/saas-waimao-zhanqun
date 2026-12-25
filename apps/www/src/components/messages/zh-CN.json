@@ -194,6 +194,34 @@
       "ctaJoin": "免费注册",
       "ctaHome": "返回首页"
     },
+    "prices": {
+      "heading": "现行价目",
+      "version": "价目版本",
+      "effectiveFrom": "生效时间",
+      "currency": "金额以美元计",
+      "colItem": "项目",
+      "colSupplier": "供应商与数据所在地",
+      "colPrice": "商户价",
+      "thirdParty": "第三方按次服务",
+      "input": "输入",
+      "output": "输出",
+      "cached": "缓存",
+      "perMillionTokens": "/ 百万 token",
+      "perImage": "/ 张",
+      "perVideoSecond": "/ 秒视频",
+      "perUse": "/ 次",
+      "ratesHeading": "现行参考汇率",
+      "noRates": "尚未公布参考汇率，目前只能按美元扣费。",
+      "none": "目前还没有生效的价目表，所以这里不展示任何价格；价目表公布前，不会发生按量扣费。",
+      "unavailable": "现行价目暂时读取不到。这里不展示旧价格，请稍后刷新。",
+      "fees": {
+        "X_POST": "X 发帖",
+        "AGGREGATOR_POST": "聚合发布",
+        "KYB_CHECK": "企业验证",
+        "SMS": "短信",
+        "WHATSAPP_MESSAGE": "WhatsApp 通知"
+      }
+    },
     "pricing": {
       "eyebrow": "透明按量计费",
       "title": "按量付费，用多少付多少",

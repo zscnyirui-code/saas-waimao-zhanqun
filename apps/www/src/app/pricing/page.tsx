@@ -5,8 +5,12 @@ import { WwwPricingPage } from '@/components/www-pricing-page'
 import { getWwwCopy } from '@/components/www-shell'
 
 import { resolveWwwAdminUrl } from '@/server/admin-url'
+import { loadPublicPrices } from '@/server/public-prices'
 
 const ADMIN_URL = resolveWwwAdminUrl()
+
+// Prices are read from the database on every request; a build-time copy would go stale.
+export const dynamic = 'force-dynamic'
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale()
@@ -15,6 +19,14 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function PricingRoute() {
-  const [locale, t] = await Promise.all([getLocale(), getTranslations()])
-  return <WwwPricingPage locale={locale} adminUrl={ADMIN_URL} skipToContentLabel={t('common.skipToContent')} languageSwitcher={<LanguageSwitcher />} />
+  const [locale, t, prices] = await Promise.all([getLocale(), getTranslations(), loadPublicPrices()])
+  return (
+    <WwwPricingPage
+      locale={locale}
+      adminUrl={ADMIN_URL}
+      skipToContentLabel={t('common.skipToContent')}
+      languageSwitcher={<LanguageSwitcher />}
+      prices={prices}
+    />
+  )
 }

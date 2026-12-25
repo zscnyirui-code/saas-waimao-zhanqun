@@ -1,4 +1,6 @@
-'use client'
+import { PublicPriceSection, type PublicPrices } from './public-price-table'
+
+;('use client')
 
 import { type KeyboardEvent, type ReactNode, useRef, useState } from 'react'
 import { buildJoinWizardHref, MARKETING_BILLING_CYCLES, MARKETING_PLAN_IDS, type MarketingBillingCycle, type MarketingPlanId } from './join-handoff'
@@ -15,11 +17,14 @@ export function WwwPricingPage({
   adminUrl,
   skipToContentLabel,
   languageSwitcher,
+  prices = null,
 }: {
   locale: string
   adminUrl: string
   skipToContentLabel: string
   languageSwitcher: ReactNode
+  /** A5-04 prices in force; null when they could not be loaded */
+  prices?: PublicPrices | null
 }) {
   const normalizedLocale = locale === 'en' ? 'en' : 'zh-CN'
   const copy = getWwwCopy(normalizedLocale).pages.pricing
@@ -146,6 +151,8 @@ export function WwwPricingPage({
           <p className="type-body mt-4 max-w-3xl text-ink-muted md:text-base">{copy.subtitle}</p>
         </div>
       </section>
+
+      <PublicPriceSection locale={normalizedLocale} prices={prices} />
 
       <section data-pricing-plans="true" aria-labelledby="pricing-plans-heading" className="border-b border-line bg-canvas px-4 py-12 md:px-8">
         <div className="mx-auto max-w-6xl">

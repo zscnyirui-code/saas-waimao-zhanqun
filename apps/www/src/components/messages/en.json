@@ -194,6 +194,34 @@
       "ctaJoin": "Sign up free",
       "ctaHome": "Back to home"
     },
+    "prices": {
+      "heading": "Prices in force",
+      "version": "Price list version",
+      "effectiveFrom": "in force since",
+      "currency": "amounts in US dollars",
+      "colItem": "Item",
+      "colSupplier": "Provider and data region",
+      "colPrice": "Merchant price",
+      "thirdParty": "Third-party per-use service",
+      "input": "Input",
+      "output": "Output",
+      "cached": "Cached",
+      "perMillionTokens": "per 1M tokens",
+      "perImage": "per image",
+      "perVideoSecond": "per video second",
+      "perUse": "per use",
+      "ratesHeading": "Current reference exchange rates",
+      "noRates": "No reference exchange rate is published yet, so usage can only be charged in US dollars.",
+      "none": "No price list is in force yet, so no prices are shown here. Nothing is charged by usage until a list is published.",
+      "unavailable": "The current prices cannot be loaded right now. We do not show old figures here; please reload later.",
+      "fees": {
+        "X_POST": "X post",
+        "AGGREGATOR_POST": "Aggregator publishing",
+        "KYB_CHECK": "Business verification",
+        "SMS": "SMS",
+        "WHATSAPP_MESSAGE": "WhatsApp notification"
+      }
+    },
     "pricing": {
       "eyebrow": "Transparent Usage Billing",
       "title": "Pay as you go, with zero subscriptions",
