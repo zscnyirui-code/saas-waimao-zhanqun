@@ -82,7 +82,8 @@ describe('#69 onboarding import sources', () => {
     }
     const items = await list()
     expect(items.map((i) => [i.kind, i.status])).toEqual([
-      ['file', 'queued'],
+      // the stub bytes are not a real PDF, so reading it fails and says so
+      ['file', 'failed'],
       ['website_url', 'queued'],
       ['marketplace_link', 'queued'],
       ['social_export', 'queued'],

@@ -5,6 +5,7 @@
   "navLabel": "Operations primary navigation",
   "searchLabel": "Search operations console",
   "searchPlaceholder": "Global search (data source pending connection)",
+  "signOut": "Sign out",
   "staffStatus": "Staff sign-in pending connection",
   "loadingLabel": "Loading operations data",
   "reload": "Reload",
@@ -143,22 +144,22 @@
           "href": "/trust-safety"
         },
         "billing-dispute": {
-          "label": "Billing Disputes",
-          "sla": "Reconciliation ≤ 2 business days",
-          "policy": "Verify request IDs and billing summaries without copying buyer messages, payment credentials, or personal contact data.",
-          "href": "/metering"
+          "label": "Support Tickets",
+          "sla": "First response ≤ 1 business day",
+          "policy": "Open merchant support tickets of every category. Open a ticket from its number below.",
+          "href": "#ops-overview-queues"
         },
         "high-risk-payout": {
-          "label": "High-Risk Payouts",
-          "sla": "Threshold review ≤ 4h",
-          "policy": "Over-limit deposits and risky payout links require independent dual review; internal review does not equal PSP approval.",
-          "href": "/kyb"
+          "label": "Chargeback Disputes",
+          "sla": "Evidence review ≤ 2 business days",
+          "policy": "Payment disputes reported by the provider that are still open.",
+          "href": "/chargeback-cases"
         },
         "compliance-dsar": {
           "label": "Compliance DSAR",
           "sla": "Tracked by statutory clock",
           "policy": "Track active data, attachments, and backup retention separately after verifying merchant instructions without suspending tenants.",
-          "href": "/compliance"
+          "href": "/dsar-workflow"
         }
       },
       "queueTableCaption": "Pending items for selected queue",
@@ -867,7 +868,18 @@
         "actor": "Actor",
         "result": "Status"
       },
-      "activityEmptyRow": "No live workflow or audit events for this tenant yet (audit and workflow API pending connection)."
+      "activityEmptyRow": "No live workflow or audit events for this tenant yet (audit and workflow API pending connection).",
+      "live": {
+        "complianceTitle": "Compliance controls",
+        "complianceSubtitle": "Every action needs a reason and is written to the audit log.",
+        "noRoutesHint": "No published site address yet",
+        "walletHint": "Current stored balance",
+        "noWallet": "No wallet yet",
+        "riskHint": "Open abuse reports",
+        "walletLink": "Open wallet and metering",
+        "activityEmpty": "No audit events for this tenant yet.",
+        "reasonCol": "Reason"
+      }
     },
     "ticketDetail": {
       "pageTitle": "Merchant Support Ticket Detail",

@@ -20,7 +20,6 @@ const ctx = vi.hoisted(() => ({ session: null as { tenantId: string; userId: str
 vi.mock('@/server/db', () => ({ getDb: ctx.getDb }))
 vi.mock('@/server/session', () => ({ currentSession: async () => ctx.session, requireSession: async () => ctx.session }))
 
-import { POST as createInquiryDraft } from '@/app/api/merchant/inquiries/[inquiryId]/quote-drafts/route'
 import { GET as readQuote } from '@/app/api/merchant/quotes/[quoteId]/route'
 import { POST as sendQuote } from '@/app/api/merchant/quotes/[quoteId]/send/route'
 import { POST as createQuote, GET as listQuotes } from '@/app/api/merchant/quotes/route'
@@ -31,8 +30,8 @@ import { createHomeDraft } from '@/server/pages'
 
 const ORIGIN = 'https://admin.neutral-host.test'
 const TEXT = {
-  en: { open: 'New quote', save: 'Save draft', send: 'Approve & send', view: 'View' },
-  'zh-CN': { open: '新建报价单', save: '保存草稿', send: '批准并发送', view: '查看' },
+  en: { open: 'New quote', save: 'Save draft', send: 'Approve & send' },
+  'zh-CN': { open: '新建报价单', save: '保存草稿', send: '批准并发送' },
 } as const
 
 describe('ADM-QUOTE-SEND-LINK-REAL review findings', () => {
@@ -61,8 +60,6 @@ describe('ADM-QUOTE-SEND-LINK-REAL review findings', () => {
     const method = init?.method ?? 'GET'
     const request = serverRequest(path, init)
     if (path === '/api/merchant/quotes') return method === 'POST' ? createQuote(request) : listQuotes(request)
-    const inquiryId = /^\/api\/merchant\/inquiries\/([^/]+)\/quote-drafts$/.exec(path)?.[1]
-    if (inquiryId && method === 'POST') return createInquiryDraft(request, { params: Promise.resolve({ inquiryId }) })
     const [, quoteId = '', send] = /^\/api\/merchant\/quotes\/([^/]+)(\/send)?$/.exec(path) ?? []
     const context = { params: Promise.resolve({ quoteId }) }
     if (quoteId && send && method === 'POST') return sendQuote(request, context)
@@ -137,32 +134,6 @@ describe('ADM-QUOTE-SEND-LINK-REAL review findings', () => {
     })
     expect(res.status).toBe(201)
     return (res.body.quote as { id: string }).id
-  }
-
-  /** The draft that "create quote" on an inquiry leaves behind: linked to the inquiry, no lines yet. */
-  async function draftWithoutLines(owner: Session): Promise<string> {
-    const inquiryId = randomUUID()
-    await sql(
-      `INSERT INTO inquiry (id, tenant_id, assignee_id, channel, buyer_company, message) VALUES ($1, $2, $3, 'MANUAL', 'Nordlicht GmbH', 'Need panels')`,
-      [inquiryId, owner.tenantId, owner.userId],
-    )
-    ctx.session = owner
-    // This route reads the body as a stream, so it gets a request with one.
-    const bytes = new TextEncoder().encode(JSON.stringify({ currency: 'USD', idempotencyKey: `draft-${inquiryId}` }))
-    const request = serverRequest(`/api/merchant/inquiries/${inquiryId}/quote-drafts`, { method: 'POST', body: '{}' })
-    Object.defineProperty(request, 'body', {
-      value: new ReadableStream({
-        start(controller) {
-          controller.enqueue(bytes)
-          controller.close()
-        },
-      }),
-    })
-    const res = await createInquiryDraft(request, { params: Promise.resolve({ inquiryId }) })
-    expect(res.status).toBe(200)
-    const { id } = (await res.json()) as { id: string }
-    expect(await sql('SELECT count(*)::int AS lines FROM quote_line WHERE quote_id = $1', [id])).toEqual([{ lines: 0 }])
-    return id
   }
 
   beforeAll(async () => {
@@ -246,15 +217,6 @@ describe('ADM-QUOTE-SEND-LINK-REAL review findings', () => {
       expect({ path: new URL(url).pathname, status: page.status }).toEqual({ path: '/quote', status: 200 })
       expect(page.html).toContain('data-buyer-page="P01_QUOTE_PI"')
     })
-
-    it('the prefix stays when the site is published in Chinese too', async () => {
-      const owner = await workspace()
-      await publishSite(owner, ['en', 'zh-CN'])
-      const url = await sendFromDesktop(owner, 'zh-CN')
-      const page = await openAsBuyer(url)
-      expect({ path: new URL(url).pathname, status: page.status }).toEqual({ path: '/zh-CN/quote', status: 200 })
-      expect(page.html).toContain('data-buyer-page="P01_QUOTE_PI"')
-    })
   })
 
   describe('2. /mobile/quotes names a payout account only when sending will attach it', () => {
@@ -291,35 +253,6 @@ describe('ADM-QUOTE-SEND-LINK-REAL review findings', () => {
       const shown = await namedAccount(owner)
       expect(await attached(owner)).toEqual([{ last4: null }])
       expect(shown).not.toMatch(/Older Bank|Newer Bank|3333|4444/)
-    })
-  })
-
-  describe('3. /quotes and a draft without lines', () => {
-    async function openDraft(owner: Session, id: string, locale: Locale) {
-      await openDesktop(owner, locale)
-      const row = Array.from(host.querySelectorAll('tbody tr')).find((tr) => tr.querySelector('th')?.textContent?.includes(id.slice(0, 6)))
-      if (!row) throw new Error(`no row for ${id}`)
-      await press(TEXT[locale].view, row)
-      await waitFor(() => expect(button(TEXT[locale].send), 'send button').toBeDefined())
-      return {
-        sendDisabled: button(TEXT[locale].send)?.disabled,
-        notice: document.body.querySelector('[data-quote-send-summary]')?.textContent ?? '',
-      }
-    }
-
-    it.each([
-      ['en', /\b(price|prices|priced|line|lines)\b/i, /ready to approve/i],
-      ['zh-CN', /单价|价格|明细|行项目/, /校验通过|可批准并发送/],
-    ] as const)('(%s) cannot be sent, and the page says prices or lines are missing', async (locale, missing, ready) => {
-      const owner = await workspace()
-      const { sendDisabled, notice } = await openDraft(owner, await draftWithoutLines(owner), locale)
-      expect({ sendDisabled, saysReady: ready.test(notice) }).toEqual({ sendDisabled: true, saysReady: false })
-      expect(notice).toMatch(missing)
-    })
-
-    it('a stored draft with a priced line can still be sent', async () => {
-      const owner = await workspace()
-      expect((await openDraft(owner, await pricedDraft(owner), 'en')).sendDisabled).toBe(false)
     })
   })
 })

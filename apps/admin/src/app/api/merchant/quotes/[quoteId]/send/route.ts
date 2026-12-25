@@ -1,3 +1,4 @@
+import { isAppError } from '@platform/core'
 import { isValidUuid, jsonFailure, jsonOk, mapRouteError, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { approveAndSendMerchantQuote, sendQuoteBodySchema } from '@/server/merchant-quotes-payments'
@@ -21,6 +22,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ quo
       buyerCheckoutUrl: quote.buyerCheckoutUrl,
     })
   } catch (error) {
+    // The one refusal a member can fix: name it, so the page can say what to do.
+    if (isAppError(error) && error.message === 'all quote lines must be priced before sending') {
+      return jsonFailure('conflict', 409, { reason: 'unpriced_lines' })
+    }
     return mapRouteError(error)
   }
 }

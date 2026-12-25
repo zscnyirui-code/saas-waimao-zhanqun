@@ -79,7 +79,10 @@ export function PushDevicesIosPanel({
   const triggerBtnRefs = useRef<Map<number, HTMLButtonElement | null>>(new Map())
   const activeTriggerRef = useRef<HTMLElement | null>(null)
 
-  const [permissionState, setPermissionState] = useState<PushPermissionState>(() => readBrowserPushPermission(permissionOverride))
+  // The server cannot see the browser, so the first render must not either; the browser is read after mount.
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => setMounted(true), [])
+  const [permissionState, setPermissionState] = useState<PushPermissionState>(permissionOverride ?? 'unsupported')
   const [devices, setDevices] = useState<readonly PushDeviceRecord[]>([])
   const [nextCursor, setNextCursor] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -89,12 +92,12 @@ export function PushDevicesIosPanel({
   const iosEnv = useMemo(
     () =>
       detectIosWebPushEnvironment({
-        userAgent: readUserAgent(userAgentOverride),
-        maxTouchPoints: typeof navigator !== 'undefined' ? navigator.maxTouchPoints : 0,
-        standalone: readStandaloneMode(standaloneOverride),
+        userAgent: userAgentOverride ?? (mounted ? readUserAgent() : ''),
+        maxTouchPoints: mounted ? navigator.maxTouchPoints : 0,
+        standalone: standaloneOverride ?? (mounted && readStandaloneMode()),
         permission: permissionState,
       }),
-    [permissionState, standaloneOverride, userAgentOverride],
+    [mounted, permissionState, standaloneOverride, userAgentOverride],
   )
 
   const [iosGuideOpen, setIosGuideOpen] = useState<boolean>(() => iosEnv.isIosDevice)

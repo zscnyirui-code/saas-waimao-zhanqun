@@ -23,7 +23,7 @@ export default async function JoinPage({ searchParams }: { searchParams?: Promis
   ])
   const attributionParams = pickAttributionParams(query)
   const marketingHandoff = parseMarketingJoinHandoff(query)
-  const initialReferralCode = parseJoinReferralParam(query) ?? undefined
+  const initialReferralCode = parseJoinReferralParam(query) ?? (typeof query.invite === 'string' ? query.invite : undefined)
 
   return (
     <WwwShell locale={locale} activePath="/join" adminUrl={ADMIN_URL} skipToContentLabel={t('common.skipToContent')} languageSwitcher={<LanguageSwitcher />}>

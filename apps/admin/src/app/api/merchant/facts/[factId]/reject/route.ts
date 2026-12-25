@@ -10,7 +10,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ fac
     if (auth instanceof Response) return auth
     const { factId } = await params
     if (!isValidUuid(factId)) return jsonFailure('not_found')
-    const reason = String((auth.body as { reason?: unknown } | null)?.reason ?? '').slice(0, 80)
+    const reason = String((auth.body as { reason?: unknown } | null)?.reason ?? '').slice(0, 500)
     await rejectMerchantDraftFact(await getDb(), auth.session, factId, reason)
     return jsonOk({ ok: true })
   } catch (error) {

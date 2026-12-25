@@ -124,6 +124,8 @@
     "requestFailedNotice": "Submission did not succeed. Verify your inputs or retry shortly."
   },
   "batch": {
+    "receiptFactsLink": "Open Facts",
+    "receiptFactsNotice": "Specifications, MOQ, origin and packaging were saved as draft facts. Confirm them in Facts before they appear on the storefront.",
     "heading": "Batch Import Preflight & Anomaly Isolation",
     "description": "Validate imported rows one by one, automatically isolating malformed fields and below-threshold entries so only qualified SKUs enter the publish batch.",
     "inputLabel": "Batch Import Source Text (Tab-Separated TSV or JSON Lines)",

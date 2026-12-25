@@ -46,7 +46,7 @@ Generate a private key 下载 .pem，再 Install App → Only select repositorie
 - Restrict deletions、Block force pushes：打开。
 - Require a pull request before merging：打开。
   - Required approvals：1。
-  - Require review from Code Owners：打开（改 `.github/`、`tools/`、`.eng/`、依赖清单、测试与构建配置的 PR 要你批）。
+  - Require review from Code Owners：打开（改 `tools/`、`.github/` 里工作流以外的文件、`.eng/`、依赖清单、测试与构建配置的 PR 要你批）。
   - Dismiss stale pull request approvals when new commits are pushed、Require approval of the most recent reviewable push：打开。
 - Require status checks to pass：打开，加 `agents-policy` 和 `agents-ci`，来源都选 GitHub Actions。
 - 谁能合并：试点期每个 PR 都要你批准（CODEOWNERS 第一行），批准后你点合并；跑顺之后可以给流水线的 PR 开自动合并（仍要你批准）。
@@ -54,7 +54,7 @@ Generate a private key 下载 .pem，再 Install App → Only select repositorie
 **标签规则集（可选，建议）**：目标 `cp/*`，Restrict creations、updates、deletions；放行名单只放 Repository admin 和 Deploy keys（都选 Always：Mac 上的自动推送用部署密钥推检查点标签），免得检查点标签被伪造。
 
 **推送规则集**：个人账号用不了（GitHub 只给 Team 及以上的组织）。“在分支里改 workflow 冒充检查”靠三处挡：开 PR 的机器人令牌没有 `workflow` 权限；
-`agents-policy` 用 `pull_request_target` 跑 main 上的版本（分支里改不了它），流水线的 PR 只要动了 `.github/` 就不通过；CODEOWNERS 让改 `.github/` 的 PR 必须你批。
+`agents-policy` 用 `pull_request_target` 跑 main 上的版本（分支里改不了它），流水线的 PR 只要动了 `.github/` 就不通过；CODEOWNERS 让改 `.github/` 的 PR 必须你批，`.github/workflows/` 除外（所有者 2026-12-24 起不再要本人批准，必需检查照旧）。
 
 ## 四、还要你决定或核实的
 

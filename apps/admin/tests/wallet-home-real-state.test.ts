@@ -19,6 +19,7 @@ import { GET as getSummary } from '@/app/api/wallet/summary/route'
 import { parseWalletSummaryApiResponse } from '@/app/wallet/topup/wallet-topup-model'
 import { OpsWalletWorkbench } from '@/components/desktop/ops-wallet-workbench'
 import { loadWalletOverview } from '@/server/wallet-overview'
+import { publishTestPriceList } from './publish-test-price-list'
 
 const STAFF = '00000000-0000-4000-8000-000000000000'
 const id = (n: number) => `${String(n).repeat(8)}-0000-4000-8000-000000000000`
@@ -121,11 +122,8 @@ describe('wallet pages with real data and no payment provider', () => {
     expect(before.html).toContain('No published price yet')
     expect(before.html).not.toContain('data-action="execute-metered-task"')
 
-    // The database function publishes the standard tariff the first time it is asked; nothing is charged here (empty wallet)
-    state.session = A
-    await (state.db as TestDb['db']).asTenant({ ...A, actor: 'MEMBER' }, (tx) =>
-      tx.query("SELECT a5_execute_metered_usage_charge('social.aggregator_publish', 'price-seed', 1)"),
-    )
+    // Staff publish the price list; nothing is charged here
+    await publishTestPriceList(tdb)
     const after = await view()
     expect(after.overview?.taskPriceMicros).toMatchObject({ 'inquiry.ai_reply_draft': '10400', 'social.aggregator_publish': '130000' })
     expect(after.overview?.entries).toEqual([])

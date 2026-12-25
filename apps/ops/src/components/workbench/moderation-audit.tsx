@@ -1,6 +1,8 @@
 'use client'
 
+import Link from 'next/link'
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
+import { formatOpsMalaysiaDateTime } from '@/server/staff-session'
 import { AbuseEnforcementPanel } from '../enforcement/abuse-enforcement-panel'
 import type { KybCaseVersionSnapshot } from '../enforcement/enforcement-kyb-model'
 import { KybConflictResolverPanel } from '../enforcement/kyb-conflict-resolver-panel'
@@ -8,6 +10,8 @@ import { type OpsAbuseReportRecord, OpsClientApiError, type OpsLiveSectionData, 
 import { KpiCard, OpsDrawerDialog, OpsModalDialog, type OpsWorkbenchCopy, PolicyNotice, ResponsiveTable, StatusBadge } from './primitives'
 
 const FALLBACK_OPS_STAFF_ID = 'e1000000-0000-4000-8000-000000000001'
+const CJK_RE = /[\u4e00-\u9fff]/
+const shortRef = (id: string | null | undefined, prefix: string) => (id ? `${prefix}-${id.replace(/-/g, '').slice(0, 8).toUpperCase()}` : null)
 
 export function TrustSafetyWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: OpsWorkbenchCopy; locale?: string; liveData?: OpsLiveSectionData }) {
   const ts = wb.trustSafety
@@ -79,6 +83,8 @@ export function TrustSafetyWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: O
     ? filteredReports.map((item) => {
         const isSelected = selectedReport?.id === item.id
         const statusTone = item.status === 'ACTIONED' ? 'danger' : item.status === 'DISMISSED' ? 'neutral' : item.status === 'IN_REVIEW' ? 'warn' : 'info'
+        const displayTenant =
+          item.tenantLegalName && !(isEn && CJK_RE.test(item.tenantLegalName)) ? item.tenantLegalName : (item.tenantSlug ?? wb.common.emptyDash)
         return {
           id: item.id,
           cells: [
@@ -96,7 +102,7 @@ export function TrustSafetyWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: O
               {item.source}
             </StatusBadge>,
             <div key={`target-${item.id}`} className="space-y-0.5">
-              <p className="font-medium text-ink">{item.tenantLegalName ?? wb.common.emptyDash}</p>
+              <p className="font-medium text-ink">{displayTenant}</p>
               <p className="break-all text-xs text-ink-muted">{item.targetUrl}</p>
             </div>,
             <StatusBadge key={`st-${item.id}`} tone={statusTone}>
@@ -457,6 +463,8 @@ export function KybWorkbench({
 }) {
   const kyb = wb.kyb
   const resolvedLocale = locale ?? (wb.common.pendingBadge === 'Pending connection' ? 'en' : 'zh-CN')
+  const isEn = resolvedLocale === 'en'
+  const isLive = Boolean(liveData?.connected)
   const [queueFilter, setQueueFilter] = useState('all')
   const [screeningFilter, setScreeningFilter] = useState('all')
   const [checklistOpen, setChecklistOpen] = useState(false)
@@ -464,25 +472,56 @@ export function KybWorkbench({
   const queueId = useId()
   const screeningId = useId()
 
+  const kybFigures = liveData?.figures?.kyb
+  const filteredKybRows = kybFigures?.rows.filter((row) => {
+    if (queueFilter !== 'all' && row.queueKind !== queueFilter) return false
+    if (screeningFilter !== 'all' && row.screeningKind !== screeningFilter) return false
+    return true
+  })
+
+  const liveTableRows = filteredKybRows?.map((row) => {
+    const safeEntity = isEn && CJK_RE.test(row.entityName) ? row.tenantSlug : row.entityName
+    const statusTone = row.statusCode === 'NEEDS_INFO' ? 'warn' : row.queueKind === 'high-risk-payout' ? 'danger' : 'info'
+    return {
+      id: row.ticketCode,
+      cells: [
+        <Link
+          key="case"
+          href={row.queueKind === 'high-risk-payout' ? '/chargeback-cases' : `/kyb/${row.id.slice(4)}`}
+          className="font-medium text-accent underline"
+        >
+          {row.ticketCode}
+        </Link>,
+        safeEntity,
+        isEn ? row.triggerLabelEn : row.triggerLabelZh,
+        row.screeningLabel,
+        formatOpsMalaysiaDateTime(row.openedAtIso),
+        <StatusBadge key={row.ticketCode} tone={statusTone}>
+          {row.statusCode}
+        </StatusBadge>,
+      ],
+    }
+  })
+
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <KpiCard
           label={kyb.kpis.pendingKyb.label}
-          value={liveData?.connected ? String(liveData.overviewMetrics?.queueCounts.kyb ?? 0) : wb.common.emptyDash}
-          badge={liveData?.connected ? (resolvedLocale === 'en' ? 'Live DB' : '真库已连接') : wb.common.pendingBadge}
+          value={isLive ? String(liveData?.overviewMetrics?.queueCounts.kyb ?? 0) : wb.common.emptyDash}
+          badge={isLive ? (isEn ? 'Live DB' : '真库已连接') : wb.common.pendingBadge}
           hint={kyb.kpis.pendingKyb.hint}
         />
         <KpiCard
           label={kyb.kpis.highRiskPayout.label}
-          value={liveData?.connected ? String(liveData.overviewMetrics?.queueCounts['high-risk-payout'] ?? 0) : wb.common.emptyDash}
-          badge={liveData?.connected ? (resolvedLocale === 'en' ? 'Live DB' : '真库已连接') : wb.common.pendingBadge}
+          value={isLive ? String(liveData?.overviewMetrics?.queueCounts['high-risk-payout'] ?? 0) : wb.common.emptyDash}
+          badge={isLive ? (isEn ? 'Live DB' : '真库已连接') : wb.common.pendingBadge}
           hint={kyb.kpis.highRiskPayout.hint}
         />
         <KpiCard
           label={kyb.kpis.supplementHeld.label}
-          value={liveData?.connected ? '0' : wb.common.emptyDash}
-          badge={liveData?.connected ? (resolvedLocale === 'en' ? 'Live DB' : '真库已连接') : wb.common.pendingBadge}
+          value={isLive ? String(kybFigures?.supplementHeldCount ?? 0) : wb.common.emptyDash}
+          badge={isLive ? (isEn ? 'Live DB' : '真库已连接') : wb.common.pendingBadge}
           hint={kyb.kpis.supplementHeld.hint}
         />
       </div>
@@ -553,6 +592,7 @@ export function KybWorkbench({
         caption={kyb.tableCaption}
         columns={[kyb.cols.ticket, kyb.cols.entity, kyb.cols.trigger, kyb.cols.screening, kyb.cols.sla, kyb.cols.status]}
         emptyMessage={kyb.emptyRow}
+        rows={liveTableRows}
       />
 
       <KybConflictResolverPanel
@@ -562,7 +602,7 @@ export function KybWorkbench({
         initialCase={initialKybCase}
         serverCase={serverKybCase}
         screeningProviderConnected={screeningProviderConnected}
-        isLiveConnected={Boolean(liveData?.connected)}
+        isLiveConnected={isLive}
       />
 
       <OpsDrawerDialog
@@ -607,9 +647,16 @@ export function AuditWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: OpsWork
 
   const filteredLogs = isLive
     ? (liveData?.auditLogs ?? []).filter((row) => {
+        if (timeRange === '24h' || timeRange === '7d' || timeRange === '30d') {
+          const windowMs = timeRange === '24h' ? 24 * 3600_000 : timeRange === '7d' ? 7 * 24 * 3600_000 : 30 * 24 * 3600_000
+          const createdMs = Date.parse(row.createdAt)
+          if (Number.isFinite(createdMs) && Date.now() - createdMs > windowMs) {
+            return false
+          }
+        }
         const actorQuery = actor.trim().toLowerCase()
         if (actorQuery) {
-          const hay = `${row.staffId ?? ''} ${row.actorId ?? ''} ${row.actorType}`.toLowerCase()
+          const hay = `${row.staffId ?? ''} ${row.actorId ?? ''} ${shortRef(row.staffId ?? row.actorId, 'STF') ?? ''} ${row.actorType}`.toLowerCase()
           if (!hay.includes(actorQuery)) return false
         }
         if (eventType !== 'all' && !row.action.toLowerCase().includes(eventType.toLowerCase())) {
@@ -628,9 +675,14 @@ export function AuditWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: OpsWork
     ? filteredLogs.map((row) => ({
         id: row.id,
         cells: [
-          row.createdAt,
-          row.staffId ?? row.actorId ?? row.actorType,
-          row.tenantId ?? wb.common.emptyDash,
+          formatOpsMalaysiaDateTime(row.createdAt),
+          // 显示短号；完整编号留在提示里，便于核对与检索。
+          <span key="actor" title={row.staffId ?? row.actorId ?? undefined}>
+            {shortRef(row.staffId ?? row.actorId, 'STF') ?? row.actorType}
+          </span>,
+          <span key="tenant" title={row.tenantId ?? undefined}>
+            {shortRef(row.tenantId, 'TNT') ?? wb.common.emptyDash}
+          </span>,
           row.action,
           [row.targetType, row.accessReason].filter(Boolean).join(' · ') || wb.common.emptyDash,
           row.requestId ?? wb.common.emptyDash,
@@ -711,27 +763,26 @@ export function AuditWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: OpsWork
 
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              data-ops-action="export-audit"
-              aria-disabled={isLive && filteredLogs.length > 0 ? undefined : 'true'}
-              onClick={() =>
-                setExportNotice(
-                  isLive && filteredLogs.length > 0
-                    ? isEn
-                      ? `Prepared ${filteredLogs.length} immutable audit rows.`
-                      : `已校验 ${filteredLogs.length} 条不可篡改审计记录。`
-                    : au.exportEmptyNotice,
-                )
-              }
-              className={
-                isLive && filteredLogs.length > 0
-                  ? 'ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover'
-                  : 'inline-flex min-h-11 cursor-not-allowed items-center justify-center rounded-[var(--radius-control)] border border-line bg-surface-muted px-4 text-sm font-medium text-ink-muted'
-              }
-            >
-              {au.exportButton}
-            </button>
+            {isLive ? (
+              // 导出在员工审计页完成（记录理由、生成脱敏 CSV）。
+              <Link
+                href="/staff-audit"
+                data-ops-action="export-audit"
+                className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
+              >
+                {au.exportButton}
+              </Link>
+            ) : (
+              <button
+                type="button"
+                data-ops-action="export-audit"
+                aria-disabled="true"
+                onClick={() => setExportNotice(au.exportEmptyNotice)}
+                className="inline-flex min-h-11 cursor-not-allowed items-center justify-center rounded-[var(--radius-control)] border border-line bg-surface-muted px-4 text-sm font-medium text-ink-muted"
+              >
+                {au.exportButton}
+              </button>
+            )}
             <button
               type="button"
               data-ops-drawer-trigger="audit-export-scope"

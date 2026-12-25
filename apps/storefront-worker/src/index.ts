@@ -1,14 +1,35 @@
 // @platform/storefront-worker：C7 边缘静态托管、域隔离与 Cookie 剥离 + D1/D5/G1/E1 同域 /_api/* 网关 + E3 Webhook 验签入口。
 
 import { AppError } from '@platform/core'
+import { readPublicPreferredHostname } from '../../../packages/db-repositories/src/public-inquiry-target-read.ts'
 import { handleApiRequest } from './api.ts'
+import { handleFormSelfTest } from './form-selftest.ts'
 import { buildSafeResponseHeaders, DEFAULT_MAX_JSON_BODY_BYTES, errorResponse, extractRequestHostname, jsonResponse, normalizeHostname } from './http.ts'
 import type { StorefrontWorkerApp, StorefrontWorkerConfig } from './types.ts'
 import { handlePaymentWebhookRequest } from './webhook.ts'
+import { handleWhatsappClick, WHATSAPP_CLICK_PATH, WHATSAPP_SCRIPT_PATH, withWhatsappClickScript } from './whatsapp-click.ts'
 
 export { computeDurableInquiryReceiptRef } from './api.ts'
 export * from './buyer-pageview-beacon.ts'
+export { signFormSelfTest } from './form-selftest.ts'
 export * from './types.ts'
+
+/** The preferred hostname to redirect to, or null. A failed lookup serves the page: the static site does not depend on the database. */
+async function preferredHostname(config: StorefrontWorkerConfig, hostname: string): Promise<string | null> {
+  const edgeDb = config.pgEdge?.edgeDb
+  if (!edgeDb) return null
+  const { edgeKv } = config.runtime.adapters
+  const tenantId = (await edgeKv.resolveHost(hostname))?.tenantId
+  if (!tenantId) return null
+  try {
+    const preferred = await readPublicPreferredHostname(edgeDb, { tenantId, hostname, platformSiteRootDomain: config.platformSiteRootDomain })
+    // only redirect to a host this storefront can actually serve for the same tenant
+    return preferred && (await edgeKv.resolveHost(preferred))?.tenantId === tenantId ? preferred : null
+  } catch (err) {
+    console.error('[storefront-worker] preferred domain lookup failed:', err instanceof Error ? err.message : err)
+    return null
+  }
+}
 
 export function createStorefrontWorker(config: StorefrontWorkerConfig): StorefrontWorkerApp {
   const webhookApiDomain = normalizeHostname(config.webhookApiDomain)
@@ -52,6 +73,16 @@ export function createStorefrontWorker(config: StorefrontWorkerConfig): Storefro
             runtime: config.runtime,
             maxJsonBodyBytes,
           })
+        }
+
+        // D1-11：WhatsApp 点击记录与它的页面脚本
+        if (url.pathname === WHATSAPP_SCRIPT_PATH || url.pathname === WHATSAPP_CLICK_PATH) {
+          return await handleWhatsappClick(request, hostname, config.runtime, config.pgEdge)
+        }
+
+        // A7-03：商户后台签名发起的表单投递自检
+        if (url.pathname === '/_api/form-selftest') {
+          return await handleFormSelfTest(request, hostname, config, nowMs())
         }
 
         // D1/D5/G1/E1/I2：买家端同域 /_api/* REST 接口
@@ -125,11 +156,23 @@ export function createStorefrontWorker(config: StorefrontWorkerConfig): Storefro
           }
         }
 
+        // C8-07: other hostnames of a site 301 to its preferred domain (never previews, frozen or offline pages)
+        if (config.pgEdge && query.preview === undefined && [200, 301, 404].includes(edgeRes.status)) {
+          const preferred = await preferredHostname(config, hostname)
+          if (preferred) {
+            edgeRes = {
+              status: 301,
+              headers: { ...edgeRes.headers, location: `https://${preferred}${url.pathname}${url.search}`, 'cache-control': 'public, max-age=60' },
+              body: '',
+            }
+          }
+        }
+
         const headers = buildSafeResponseHeaders(edgeRes.headers)
         const emptyBody =
           method === 'HEAD' || edgeRes.status === 204 || edgeRes.status === 304 || (edgeRes.status >= 300 && edgeRes.status < 400 && !edgeRes.body)
         const responseBody = emptyBody ? null : edgeRes.rawBody ? new Uint8Array(edgeRes.rawBody) : edgeRes.body
-        return new Response(responseBody, {
+        return new Response(withWhatsappClickScript(responseBody, headers.get('content-type')), {
           status: edgeRes.status,
           headers,
         })

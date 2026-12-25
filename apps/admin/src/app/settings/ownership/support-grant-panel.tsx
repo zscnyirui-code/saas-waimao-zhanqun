@@ -2,7 +2,7 @@
 
 import type { EnabledAdminLocale } from '@platform/i18n'
 import Link from 'next/link'
-import { type FormEvent, useId, useState } from 'react'
+import { type FormEvent, useEffect, useId, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import {
   type ActiveSupportGrant,
@@ -12,6 +12,7 @@ import {
   redactRawUuid,
   SUPPORT_ACCESS_SCOPE,
   SUPPORT_DURATION_PRESETS,
+  type SupportAccessDesk,
   type SupportGrantLifecycleState,
   validateSupportGrantInitiation,
 } from './ownership-support-model'
@@ -31,6 +32,9 @@ export interface SupportGrantPanelProps {
   readonly onGrantAccess: (input: { durationMinutes: number; accessMode: 'READ_ONLY'; ticketRef: string | null }) => Promise<void>
   readonly onRevokeAccess: (grant: ActiveSupportGrant) => Promise<void>
   readonly onPrepareNewGrant: () => void
+  readonly desk?: SupportAccessDesk | undefined
+  readonly forbidden?: boolean
+  readonly onRefuseRequest?: (grantId: string) => Promise<void>
 }
 
 export function SupportGrantPanel({
@@ -48,6 +52,9 @@ export function SupportGrantPanel({
   onGrantAccess,
   onRevokeAccess,
   onPrepareNewGrant,
+  desk,
+  forbidden = false,
+  onRefuseRequest,
 }: SupportGrantPanelProps) {
   const t = copy.support
   const abuse = copy.abuseGuide
@@ -61,6 +68,13 @@ export function SupportGrantPanel({
   const [validationError, setValidationError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [revokingInline, setRevokingInline] = useState(false)
+  const request = desk?.request
+  const requestId = request?.id
+  const requestedMinutes = request?.requestedMinutes
+
+  useEffect(() => {
+    if (requestId && requestedMinutes) setDurationText(String(requestedMinutes))
+  }, [requestId, requestedMinutes])
 
   const resolvePresetLabel = (minutes: number): string => {
     if (minutes === 30) return t.preset30Label
@@ -211,11 +225,13 @@ export function SupportGrantPanel({
               </p>
             ) : null}
             <p className="text-xs text-ink-muted">{t.noAccessAuditHint}</p>
-            <div className="pt-1">
-              <Button type="button" variant="outline" data-action="prepare-new-support-grant" onClick={onPrepareNewGrant} className="min-h-11">
-                {t.prepareNewGrantButton}
-              </Button>
-            </div>
+            {desk === undefined ? (
+              <div className="pt-1">
+                <Button type="button" variant="outline" data-action="prepare-new-support-grant" onClick={onPrepareNewGrant} className="min-h-11">
+                  {t.prepareNewGrantButton}
+                </Button>
+              </div>
+            ) : null}
           </div>
         ) : null}
 
@@ -242,7 +258,40 @@ export function SupportGrantPanel({
           </div>
         ) : null}
 
-        {lifecycle === 'IDLE' ? (
+        {forbidden ? (
+          <p data-slot="support-owner-only" className="text-sm text-ink">
+            {t.ownerOnly}
+          </p>
+        ) : null}
+
+        {!forbidden && lifecycle === 'IDLE' && request === null ? (
+          <div data-slot="support-no-request" className="rounded-[var(--radius-control)] border border-line bg-canvas p-4">
+            <p className="text-sm font-semibold text-ink">{t.noRequestTitle}</p>
+            <p className="mt-1 text-xs leading-5 text-ink-muted">{t.noRequestBody}</p>
+          </div>
+        ) : null}
+
+        {!forbidden && lifecycle === 'IDLE' && request ? (
+          <dl data-slot="support-request" className="space-y-2 rounded-[var(--radius-control)] border border-warn/30 bg-canvas p-4 text-sm text-ink">
+            <p className="font-semibold">{t.requestTitle}</p>
+            {(
+              [
+                [t.requestStaffLabel, request.staffName],
+                [t.requestReasonLabel, request.reason],
+                [t.requestTicketLabel, request.ticketSubject ?? '-'],
+                [t.requestMinutesLabel, String(request.requestedMinutes)],
+                [t.requestAtLabel, formatUtcTimestamp(request.requestedAt, locale, request.requestedAt)],
+              ] as const
+            ).map(([label, value]) => (
+              <div key={label} className="grid gap-1 sm:grid-cols-[12rem_1fr]">
+                <dt className="text-xs font-medium text-ink-muted">{label}</dt>
+                <dd className="whitespace-pre-wrap [overflow-wrap:anywhere]">{redactRawUuid(value, 'REF')}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : null}
+
+        {!forbidden && lifecycle === 'IDLE' && request !== null ? (
           <form
             data-slot="support-grant-form"
             aria-labelledby="support-grant-heading"
@@ -314,7 +363,7 @@ export function SupportGrantPanel({
                 </p>
               </div>
 
-              <div className="space-y-1.5">
+              <div className={request ? 'hidden' : 'space-y-1.5'}>
                 <label htmlFor={ticketInputId} className="block text-sm font-medium text-ink">
                   {t.ticketRefLabel}
                 </label>
@@ -344,6 +393,18 @@ export function SupportGrantPanel({
             </div>
 
             <div className="flex flex-wrap items-center justify-end gap-2">
+              {request && onRefuseRequest ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  data-action="refuse-support-request"
+                  disabled={submitting || loading}
+                  onClick={() => void onRefuseRequest(request.id)}
+                  className="min-h-11"
+                >
+                  {t.refuseButton}
+                </Button>
+              ) : null}
               <Button
                 type="submit"
                 data-action="grant-support-access"
@@ -355,6 +416,26 @@ export function SupportGrantPanel({
               </Button>
             </div>
           </form>
+        ) : null}
+
+        {desk && desk.history.length > 0 ? (
+          <div data-slot="support-history" className="space-y-2">
+            <p className="text-sm font-semibold text-ink">{t.historyTitle}</p>
+            <ul className="space-y-2">
+              {desk.history.map((entry) => (
+                <li
+                  key={entry.id}
+                  data-access-status={entry.status}
+                  className="rounded-[var(--radius-control)] border border-line bg-canvas p-3 text-xs text-ink"
+                >
+                  <p className="font-medium">
+                    {t.statuses[entry.status]} · {redactRawUuid(entry.staffName, 'STF')} · {formatUtcTimestamp(entry.requestedAt, locale, entry.requestedAt)}
+                  </p>
+                  <p className="mt-1 whitespace-pre-wrap text-ink-muted [overflow-wrap:anywhere]">{redactRawUuid(entry.reason, 'REF')}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
         ) : null}
       </section>
 

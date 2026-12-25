@@ -3,6 +3,7 @@
 //   - staging / production 或 live 模式下严禁回退内置演示站点；未提供 STOREFRONT_STATIC_ROOT（或显式 runtime）与合规签名密钥时直接失败关闭；
 //   - 按请求真实 Host 头（剥离端口，拒绝伪造转发头与非法 Host）经 site-engine 动态读取磁盘路由指针与静态版本产物，热发版无需重启进程。
 
+import { createHash, randomBytes } from 'node:crypto'
 import { lstat, readFile } from 'node:fs/promises'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
@@ -25,6 +26,7 @@ import { connectFromEnv } from '../../../packages/db/src/connect.ts'
 import { recordPublicStorefrontPageviewInDb } from '../../../packages/db-repositories/src/tenant-webhook-dispatch.ts'
 import { coreRegistry } from '../../../packages/sitespec/src/index.ts'
 import { runStorefrontBootGuard } from './boot-guard.ts'
+import { BOT_USER_AGENT_PATTERN } from './buyer-pageview-beacon.ts'
 import { DEFAULT_MAX_JSON_BODY_BYTES, jsonResponse, normalizeHostname, SECURITY_HEADERS } from './http.ts'
 import { createStorefrontWorker } from './index.ts'
 import type { StorefrontPgEdgeConfig, StorefrontWorkerApp } from './types.ts'
@@ -32,6 +34,7 @@ import { registerRuntimePgEdge } from './webhook.ts'
 
 const PROBE_TENANT_UUID = '00000000-0000-4000-8000-000000000000'
 const VALID_HOST_HEADER_RE = /^(?:\[[0-9a-fA-F:]+\]|[a-zA-Z0-9.-]+)(?::\d{1,5})?$/
+const UUID_VALUE_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export interface StaticRootStorefrontRuntimeOptions {
   readonly staticRootDir: string
@@ -65,6 +68,137 @@ export interface RunningStorefrontServer {
   readonly profile: string
   readonly worker: StorefrontWorkerApp
   close(): Promise<void>
+}
+
+function createDefaultPgEdgeSiteTargetResolver(
+  edgeDb: StorefrontPgEdgeConfig['edgeDb'],
+  platformSiteRootDomain: string,
+): NonNullable<StorefrontPgEdgeConfig['resolveSiteTarget']> {
+  const normalizedRootDomain = platformSiteRootDomain
+    .trim()
+    .toLowerCase()
+    .replace(/^\.+|\.+$/g, '')
+
+  return async ({ hostname, pointer }) => {
+    const normalizedHost = normalizeHostname(hostname)
+    if (!normalizedHost || !pointer?.tenantId || !pointer.releaseId) {
+      return null
+    }
+    const fallbackTarget = {
+      tenantId: pointer.tenantId,
+      siteId: null,
+      releaseId: pointer.releaseId,
+      canonicalSiteUrl: `https://${normalizedHost}/`,
+    }
+    if (!UUID_VALUE_RE.test(pointer.tenantId)) {
+      return fallbackTarget
+    }
+    if (!Array.isArray(edgeDb.roles) || edgeDb.roles.length !== 1 || edgeDb.roles[0] !== 'app_public') {
+      return fallbackTarget
+    }
+
+    const pointerTenantId = pointer.tenantId.toLowerCase()
+    const pointerReleaseIsUuid = UUID_VALUE_RE.test(pointer.releaseId)
+    const pointerReleaseId = pointerReleaseIsUuid ? pointer.releaseId.toLowerCase() : pointer.releaseId
+
+    return edgeDb.asPublic({ tenantId: pointerTenantId }, async (tx) => {
+      await tx.query('SET TRANSACTION READ ONLY')
+
+      const routeRes = await tx.query<{
+        hostname?: unknown
+        tenant_id?: unknown
+        site_id?: unknown
+        release_id?: unknown
+        site_status?: unknown
+        canonical_hostname?: unknown
+      }>(
+        `SELECT hostname, tenant_id, site_id, release_id, site_status, canonical_hostname
+           FROM public.edge_route
+          WHERE hostname = $1`,
+        [normalizedHost],
+      )
+      const routeRow = routeRes.rows?.[0]
+      if (routeRow && typeof routeRow.tenant_id === 'string' && typeof routeRow.site_id === 'string') {
+        if (routeRow.tenant_id.toLowerCase() !== pointerTenantId) {
+          return null
+        }
+        if (routeRow.site_status !== 'NORMAL' && routeRow.site_status !== 'SUBDOMAIN_ONLY') {
+          return null
+        }
+        if (routeRow.site_status === 'SUBDOMAIN_ONLY' && normalizedRootDomain && !normalizedHost.endsWith(`.${normalizedRootDomain}`)) {
+          return null
+        }
+        const routeReleaseId = typeof routeRow.release_id === 'string' && routeRow.release_id.length > 0 ? routeRow.release_id.toLowerCase() : null
+        if (routeReleaseId !== null && (!pointerReleaseIsUuid || routeReleaseId !== pointerReleaseId)) {
+          return null
+        }
+        const routeSiteId = routeRow.site_id.toLowerCase()
+        if (routeReleaseId !== null && pointerReleaseIsUuid) {
+          const relCheck = await tx.query<{ id?: unknown; status?: unknown }>(
+            `SELECT id, status
+               FROM public.site_release
+              WHERE tenant_id = $1::uuid
+                AND id = $2::uuid
+                AND site_id = $3::uuid
+                AND status = 'LIVE'`,
+            [pointerTenantId, pointerReleaseId, routeSiteId],
+          )
+          const relRow = relCheck.rows?.[0]
+          if (relRow?.status !== 'LIVE') {
+            return null
+          }
+        }
+        const canonicalHost = (typeof routeRow.canonical_hostname === 'string' ? normalizeHostname(routeRow.canonical_hostname) : '') || normalizedHost
+        return {
+          tenantId: pointerTenantId,
+          siteId: routeSiteId,
+          releaseId: pointer.releaseId,
+          canonicalSiteUrl: `https://${canonicalHost}/`,
+        }
+      }
+
+      if (pointerReleaseIsUuid) {
+        const relRes = await tx.query<{ id?: unknown; site_id?: unknown; status?: unknown }>(
+          `SELECT id, site_id, status
+             FROM public.site_release
+            WHERE tenant_id = $1::uuid
+              AND id = $2::uuid
+              AND status = 'LIVE'`,
+          [pointerTenantId, pointerReleaseId],
+        )
+        const relRow = relRes.rows?.[0]
+        if (relRow && typeof relRow.site_id === 'string' && relRow.status === 'LIVE') {
+          return {
+            tenantId: pointerTenantId,
+            siteId: relRow.site_id.toLowerCase(),
+            releaseId: pointer.releaseId,
+            canonicalSiteUrl: `https://${normalizedHost}/`,
+          }
+        }
+      }
+
+      const anyLiveRes = await tx.query<{ site_id?: unknown }>(
+        `SELECT site_id
+           FROM public.site_release
+          WHERE tenant_id = $1::uuid
+            AND status = 'LIVE'
+          ORDER BY published_at DESC NULLS LAST
+          LIMIT 1`,
+        [pointerTenantId],
+      )
+      const anyLiveRow = anyLiveRes.rows?.[0]
+      if (anyLiveRow && typeof anyLiveRow.site_id === 'string') {
+        return {
+          tenantId: pointerTenantId,
+          siteId: anyLiveRow.site_id.toLowerCase(),
+          releaseId: pointer.releaseId,
+          canonicalSiteUrl: `https://${normalizedHost}/`,
+        }
+      }
+
+      return fallbackTarget
+    })
+  }
 }
 
 async function assertExistingNonSymlinkStaticRoot(staticRootDir: string): Promise<string> {
@@ -309,6 +443,12 @@ async function toLiveFetchRequest(req: IncomingMessage, maxBodyBytes: number): P
     }
   }
   headers.set('host', hostHeader)
+  // D1-09: behind the local nginx the country Cloudflare derived from the source address arrives in this header; only the
+  // two-letter code is kept. A direct connection's own header is not believed.
+  const country = req.headers['cf-ipcountry']
+  if (typeof country === 'string' && /^(::1|(::ffff:)?127\.)/.test(req.socket.remoteAddress ?? '')) {
+    headers.set('cf-ipcountry', country)
+  }
   if (req.socket.remoteAddress) {
     headers.set('cf-connecting-ip', req.socket.remoteAddress)
   }
@@ -328,6 +468,21 @@ async function toLiveFetchRequest(req: IncomingMessage, maxBodyBytes: number): P
     headers,
     ...(body ? { body } : {}),
   })
+}
+
+// G1-02：访客种子 = SHA-256(当日随机盐 + 来源地址 + 浏览器标识)。盐只在内存里、按 UTC 日更换；地址与标识不落盘、不写日志。
+let visitorSalt = { day: '', value: Buffer.alloc(0) }
+
+function dailyVisitorSeed(req: IncomingMessage): string {
+  const day = new Date().toISOString().slice(0, 10)
+  if (visitorSalt.day !== day) visitorSalt = { day, value: randomBytes(32) }
+  const remote = req.socket.remoteAddress ?? ''
+  // 经本机 nginx 转发时真实地址在 X-Real-IP；直连请求自带的这个头不采信。
+  const forwarded = /^(::1|(::ffff:)?127\.)/.test(remote) ? req.headers['x-real-ip'] : undefined
+  return createHash('sha256')
+    .update(visitorSalt.value)
+    .update(`${typeof forwarded === 'string' ? forwarded : remote}\n${req.headers['user-agent'] ?? ''}`)
+    .digest('hex')
 }
 
 async function writeNodeResponse(res: ServerResponse, response: Response): Promise<void> {
@@ -408,6 +563,12 @@ export async function startStorefrontServer(opts?: StartStorefrontServerOptions)
     ownedEdgeDb = await connectFromEnv({ entry: 'edge', env: env as NodeJS.ProcessEnv })
     pgEdge = { edgeDb: ownedEdgeDb }
   }
+  if (pgEdge && !pgEdge.resolveSiteTarget) {
+    pgEdge = {
+      ...pgEdge,
+      resolveSiteTarget: createDefaultPgEdgeSiteTargetResolver(pgEdge.edgeDb, platformSiteRootDomain),
+    }
+  }
   if (pgEdge) {
     registerRuntimePgEdge(runtime, pgEdge)
   }
@@ -416,6 +577,7 @@ export async function startStorefrontServer(opts?: StartStorefrontServerOptions)
   const worker = createStorefrontWorker({
     runtime,
     pgEdge,
+    platformSiteRootDomain,
     adminControlPlaneDomain,
     webhookApiDomain,
     maxJsonBodyBytes: maxBodyBytes,
@@ -476,9 +638,12 @@ export async function startStorefrontServer(opts?: StartStorefrontServerOptions)
           liveReq &&
           liveReq.method.toUpperCase() === 'GET' &&
           response.status === 200 &&
+          // G1-04：爬虫、脚本（含不带 User-Agent 的请求）不计入浏览量
+          !BOT_USER_AGENT_PATTERN.test(liveReq.headers.get('user-agent') || 'bot') &&
           (response.headers.get('content-type') ?? '').toLowerCase().includes('text/html')
         ) {
           const capturedReq = liveReq
+          const visitorSeed = dailyVisitorSeed(req)
           const edgeRef = pgEdge
           const reqUrl = new URL(capturedReq.url)
           const pathname = reqUrl.pathname
@@ -495,14 +660,19 @@ export async function startStorefrontServer(opts?: StartStorefrontServerOptions)
             if (reqHost && reqHost !== normalizeHostname(adminControlPlaneDomain)) {
               void runtime.adapters.edgeKv
                 .resolveHost(reqHost)
-                .then((pointer) => {
+                .then(async (pointer) => {
                   if (!pointer?.tenantId) return false
+                  const resolved = edgeRef.resolveSiteTarget
+                    ? await Promise.resolve(edgeRef.resolveSiteTarget({ hostname: reqHost, pointer })).catch(() => null)
+                    : null
+                  if (edgeRef.resolveSiteTarget && !resolved) return false
                   return recordPublicStorefrontPageviewInDb(edgeRef.edgeDb, {
-                    tenantId: pointer.tenantId,
-                    siteId: null,
+                    tenantId: resolved?.tenantId ?? pointer.tenantId,
+                    siteId: resolved?.siteId ?? null,
                     pagePath: pathname,
                     referrer: capturedReq.headers.get('referer'),
                     searchParams: reqUrl.searchParams,
+                    visitorSeed,
                   })
                 })
                 .catch(() => {})

@@ -165,7 +165,8 @@ export function deriveRowDraftFromEffective(eventType: MatrixEventKey, effective
   const normalized = new Set(effective.channels.map((ch) => ch.trim().toUpperCase()))
   return {
     eventType,
-    inApp: normalized.has('IN_APP'),
+    // In-app notifications cannot be turned off and are not stored as a channel choice.
+    inApp: true,
     email: normalized.has('EMAIL'),
     webPush: normalized.has('WEB_PUSH'),
     digest: effective.digest ?? false,

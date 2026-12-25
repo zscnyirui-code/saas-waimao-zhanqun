@@ -111,6 +111,7 @@ const rawFactItemSchema = z.object({
   evidenceRegion: z.string().nullable().optional(),
   photoStatus: z.enum(['present', 'missing', 'not_applicable']).nullable().optional(),
   mainAssetId: z.string().nullable().optional(),
+  editableText: z.string().nullable().optional(),
 })
 
 const rawLayoutParseSchema = z
@@ -163,6 +164,8 @@ export interface FactSwipeCardViewModel {
   readonly attributeKey: string
   readonly fallbackAttributeLabel: string
   readonly valueText: string
+  /** null: this draft cannot be edited */
+  readonly editableText: string | null
   readonly unitText: string | null
   readonly riskTier: FactRiskTier
   readonly confidencePercent: number | null
@@ -272,6 +275,7 @@ export function buildFactSwipeDeckViewModel(snapshot: RawMerchantFactsSwipeSnaps
       attributeKey: safeAttrKey,
       fallbackAttributeLabel: formatFallbackAttributeLabel(safeAttrKey),
       valueText,
+      editableText: item.editableText === undefined ? valueText : item.editableText,
       unitText,
       riskTier,
       confidencePercent: normalizeConfidencePercent(item.confidence),

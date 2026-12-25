@@ -73,7 +73,10 @@
       "submittingAction": "Saving…",
       "closeLabel": "Close return sheet",
       "cancelLabel": "Cancel"
-    }
+    },
+    "unpricedError": "Not issued: the quote needs at least one line item, and every line needs a price. Open it under Desktop Quotes to add them.",
+    "forbiddenError": "Not issued: your role cannot approve quotes. Ask an owner or admin.",
+    "changedError": "Not issued: this quote is no longer a draft or was changed by someone else. Refresh the list."
   },
   "facts": {
     "sectionTitle": "Pending Publish Facts",
@@ -155,7 +158,13 @@
       "pausedReceipt": "Safety pause confirmation active on workbench (backend global pause persistence API is pending; verify critical rules in Automation).",
       "openAutomationLink": "Open Automation settings",
       "closeLabel": "Close automation confirmation",
-      "cancelLabel": "Keep automation running"
-    }
-  }
+      "cancelLabel": "Keep automation running",
+      "storedDescription": "Pausing stores a stop switch for this workspace. These outbound tasks stop until someone resumes:",
+      "storedReceipt": "Automation is paused for this workspace. The pause is saved and applies to every member."
+    },
+    "automationStoppedBadge": "Automation paused",
+    "automationReadOnly": "Your role cannot pause or resume automation.",
+    "automationError": "Not saved. The automation switch could not be read or changed. Reload and try again."
+  },
+  "forbiddenNotice": "Your role cannot view this section. Ask the workspace owner for access."
 }

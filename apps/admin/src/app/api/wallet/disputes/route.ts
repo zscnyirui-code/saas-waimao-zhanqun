@@ -12,7 +12,8 @@ const disputeBodySchema = z.strictObject({
   amountMinor: z.union([z.number().int().nonnegative(), z.string().regex(/^\d{1,16}$/)]),
   currency: z.enum(WALLET_CURRENCIES),
   category: z.string().trim().min(2).max(64),
-  detail: z.string().trim().min(10).max(4000),
+  // 与页面校验一致（至少 8 个字符）
+  detail: z.string().trim().min(8).max(4000),
 })
 
 export async function POST(request: Request): Promise<Response> {
@@ -31,8 +32,18 @@ export async function POST(request: Request): Promise<Response> {
         throw new AppError('forbidden', 'Viewer role cannot submit billing disputes')
       }
 
+      // 短码对得上本租户的扣费时记下它的编号：各钱包页按这个编号认“已在争议中”
+      const charge = await tx.query<{ id: string }>(
+        `SELECT id::text AS id FROM usage_charge
+          WHERE tenant_id = $1::uuid
+            AND 'USG-' || upper(left(replace(id::text, '-', ''), 4) || right(id::text, 4)) = upper($2)
+          LIMIT 1`,
+        [session.tenantId, parsed.data.chargeRef],
+      )
+
       const subject = `Billing dispute · ${parsed.data.chargeRef}`
       const ticketContext = {
+        usageChargeId: charge.rows[0]?.id,
         chargeRef: parsed.data.chargeRef,
         amountMinor: String(parsed.data.amountMinor),
         currency: parsed.data.currency,

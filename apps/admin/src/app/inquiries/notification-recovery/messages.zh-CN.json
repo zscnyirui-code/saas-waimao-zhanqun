@@ -28,6 +28,9 @@
     "readonlyBadge": "权限受限",
     "readonlyTitle": "当前账号为只读角色",
     "readonlyDescription": "只读角色仅可查阅通知投递状态，无权触发邮件重发或更改备用收件邮箱；如需处理请联系团队管理员。",
+    "sentReceiptTitle": "已交给邮件服务商",
+    "sentReceipt": "发给 {email} 的邮件已被邮件服务商接收。",
+    "sendRefused": "邮件服务商拒收了该邮件。下方已标记为失败，可以重新发送。",
     "queuedReceiptTitle": "已重新加入发送队列",
     "queuedReceiptOriginal": "记录 {deliveryRef} 已按原收件邮箱 {email} 重新加入发送队列（队列单号 {queueRef}），正在等待邮件服务异步投递回执。",
     "queuedReceiptFallback": "记录 {deliveryRef} 已切换至备用收件邮箱 {email} 并重新加入发送队列（队列单号 {queueRef}），正在等待邮件服务异步投递回执。",
@@ -40,6 +43,7 @@
       "fallback_unsupported": "团队提醒不能改发到其他地址，请重发给原收件人。",
       "channel_unsupported": "此处只能重新排队邮件提醒，未排入任何消息。",
       "already_resent": "该投递已重发过，且那一次也失败了。请刷新后重发较新的记录。",
+      "quarantined": "该询盘已标记为垃圾，没有发送任何邮件。",
       "sending_paused": "本工作区的平台代发已暂停，未排入任何邮件。",
       "gone": "你已无法访问该投递记录。请刷新列表。"
     },

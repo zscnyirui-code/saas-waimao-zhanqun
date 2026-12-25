@@ -5,13 +5,14 @@
 //   - 基于已签发报价生成里程碑付款计划与收款请求（PSP / BANK_TRANSFER / PAYMENT_LINK），
 //     如实暴露 livemode 与结算环境（PSP_SANDBOX 测试模式 / PSP_LIVE 正式模式 / OFFLINE_MANUAL 线下人工核销）。
 import { createHash, randomBytes } from 'node:crypto'
-import { AppError, isCurrencyCode } from '@platform/core'
+import { AppError, canTransition, inquiryMachine, isCurrencyCode } from '@platform/core'
 import type { Db } from '@platform/db'
 import { z } from 'zod'
 import type { MerchantPaymentRequestSummaryView, MerchantQuoteSummaryView, MerchantQuotesSnapshotView } from '@/components/desktop/sales-quotes'
 import { isValidUuid } from '@/server/api-http'
-import { buildMerchantBuyerQuoteLinks } from '@/server/merchant-site-compile'
+import { buildMerchantBuyerQuoteLinks, hasPublishedQuoteLocale } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
+import { quoteLinePriceSource, storedLinePriceSources } from './quote-price-link'
 
 export interface MerchantIssuedQuoteSummaryView extends MerchantQuoteSummaryView {
   readonly buyerViewToken: string
@@ -35,6 +36,8 @@ export const quoteLineInputSchema = z.strictObject({
     .refine((v) => Number(v) > 0),
   unit: z.string().trim().min(1).max(30).nullable().optional(),
   unitPriceMinor: z.string().regex(NON_NEG_INT_TEXT_RE).nullable().optional(),
+  /** 单价取自哪一档产品公开价（手填的不带） */
+  priceTierId: z.string().refine(isValidUuid).nullable().optional(),
 })
 
 export const createQuoteDraftSchema = z.strictObject({
@@ -115,9 +118,7 @@ interface QuoteSqlRow {
   valid_until: Date | null
   line_count: number
   has_issued_version: boolean
-  has_pending_price: boolean
-  buyer_name: string | null
-  buyer_company: string | null
+  milestone_count: number
 }
 
 function toQuoteSummaryView(row: QuoteSqlRow): MerchantQuoteSummaryView {
@@ -135,9 +136,7 @@ function toQuoteSummaryView(row: QuoteSqlRow): MerchantQuoteSummaryView {
     validUntilIso: row.valid_until ? row.valid_until.toISOString() : null,
     lineCount: Number(row.line_count ?? 0),
     hasIssuedVersion: Boolean(row.has_issued_version),
-    hasPendingPrice: Boolean(row.has_pending_price),
-    buyerName: row.buyer_name,
-    buyerCompany: row.buyer_company,
+    milestoneCount: Number(row.milestone_count ?? 1),
   }
 }
 
@@ -197,11 +196,9 @@ const QUOTE_SUMMARY_QUERY = `
          q.valid_until,
          coalesce((SELECT count(*)::int FROM quote_line l WHERE l.tenant_id = q.tenant_id AND l.quote_id = q.id), 0) AS line_count,
          EXISTS (SELECT 1 FROM quote_version v WHERE v.tenant_id = q.tenant_id AND v.quote_id = q.id) AS has_issued_version,
-         EXISTS (SELECT 1 FROM quote_line l WHERE l.tenant_id = q.tenant_id AND l.quote_id = q.id AND l.unit_price_minor IS NULL) AS has_pending_price,
-         i.buyer_name,
-         i.buyer_company
+         coalesce((SELECT jsonb_array_length(p.milestones) FROM payment_plan p
+                    WHERE p.tenant_id = q.tenant_id AND p.quote_id = q.id AND p.status = 'ACTIVE'), 1) AS milestone_count
     FROM quote q
-    LEFT JOIN inquiry i ON i.tenant_id = q.tenant_id AND i.id = q.inquiry_id
 `
 
 const PAYMENT_REQUEST_SUMMARY_QUERY = `
@@ -403,13 +400,15 @@ export async function createMerchantQuoteDraft(
       const kind = line.kind ?? 'ITEM'
       const productId = kind === 'SHIPPING' ? null : (line.productId ?? null)
       const unitPrice = line.unitPriceMinor ?? null
+      const source = await quoteLinePriceSource(tx, line, productId, input.currency)
       await tx.query(
         `INSERT INTO quote_line (
-           tenant_id, quote_id, position, kind, product_id, description, quantity, unit, unit_price_minor, price_source
+           tenant_id, quote_id, position, kind, product_id, description, quantity, unit, unit_price_minor, price_source,
+           price_tier_id, source_refs
          ) VALUES (
-           app_tenant_id(), $1::uuid, $2::smallint, $3, $4::uuid, $5, $6::numeric, $7, $8::bigint, $9
+           app_tenant_id(), $1::uuid, $2::smallint, $3, $4::uuid, $5, $6::numeric, $7, $8::bigint, $9, $10::uuid, $11::jsonb
          )`,
-        [quoteId, idx, kind, productId, line.description, line.quantity, line.unit ?? 'pcs', unitPrice, unitPrice !== null ? 'MANUAL' : null],
+        [quoteId, idx, kind, productId, line.description, line.quantity, line.unit ?? 'pcs', unitPrice, ...source],
       )
     }
 
@@ -446,8 +445,9 @@ export async function updateMerchantQuoteDraft(
       valid_until: Date | null
       notes: string | null
       updated_at: Date
+      currency: string
     }>(
-      `SELECT id, status, incoterm, incoterm_place, payment_terms, lead_time, valid_until, notes, updated_at
+      `SELECT id, status, currency, incoterm, incoterm_place, payment_terms, lead_time, valid_until, notes, updated_at
          FROM quote
         WHERE tenant_id = app_tenant_id() AND id = $1::uuid
         FOR UPDATE`,
@@ -467,6 +467,8 @@ export async function updateMerchantQuoteDraft(
     }
 
     if (input.lines) {
+      // 重存时保留没改过价的行原来的价格出处
+      const kept = await storedLinePriceSources(tx, quoteId)
       await tx.query(`DELETE FROM quote_line WHERE tenant_id = app_tenant_id() AND quote_id = $1::uuid`, [quoteId])
       for (let idx = 0; idx < input.lines.length; idx++) {
         const line = input.lines[idx]
@@ -474,13 +476,15 @@ export async function updateMerchantQuoteDraft(
         const kind = line.kind ?? 'ITEM'
         const productId = kind === 'SHIPPING' ? null : (line.productId ?? null)
         const unitPrice = line.unitPriceMinor ?? null
+        const source = await quoteLinePriceSource(tx, line, productId, cur.currency, kept)
         await tx.query(
           `INSERT INTO quote_line (
-             tenant_id, quote_id, position, kind, product_id, description, quantity, unit, unit_price_minor, price_source
+             tenant_id, quote_id, position, kind, product_id, description, quantity, unit, unit_price_minor, price_source,
+             price_tier_id, source_refs
            ) VALUES (
-             app_tenant_id(), $1::uuid, $2::smallint, $3, $4::uuid, $5, $6::numeric, $7, $8::bigint, $9
+             app_tenant_id(), $1::uuid, $2::smallint, $3, $4::uuid, $5, $6::numeric, $7, $8::bigint, $9, $10::uuid, $11::jsonb
            )`,
-          [quoteId, idx, kind, productId, line.description, line.quantity, line.unit ?? 'pcs', unitPrice, unitPrice !== null ? 'MANUAL' : null],
+          [quoteId, idx, kind, productId, line.description, line.quantity, line.unit ?? 'pcs', unitPrice, ...source],
         )
       }
     }
@@ -587,7 +591,10 @@ export async function approveAndSendMerchantQuote(
               approved_by = app_user_id(),
               -- E1-08: a bank transfer can only be requested into the account on the quote, which is frozen from now on.
               -- Attach it only when the quote currency has exactly one active account; never pick among several.
-              payout_account_id = coalesce(payout_account_id, (
+              -- A draft that still names an account that is no longer active takes the current one.
+              payout_account_id = coalesce((
+                SELECT p.id FROM payout_account p
+                 WHERE p.tenant_id = app_tenant_id() AND p.id = quote.payout_account_id AND p.status = 'ACTIVE'), (
                 SELECT CASE WHEN count(*) = 1 THEN min(p.id::text)::uuid END
                   FROM payout_account p
                  WHERE p.tenant_id = app_tenant_id() AND p.status = 'ACTIVE' AND p.currency = quote.currency)),
@@ -633,21 +640,44 @@ export async function approveAndSendMerchantQuote(
         [quoteId, issued.number],
       )
 
-      const siteMetaRes = await tx.query<{ default_locale: string | null; locales: string[] | null; active_hostname: string | null }>(
+      // D2-03: issuing a quote moves its inquiry to 已报价; only along the edges inquiryMachine allows (e.g. not from WON).
+      const inq = (
+        await tx.query<{ id: string; status: (typeof inquiryMachine.states)[number] }>(
+          `SELECT i.id, i.status FROM quote q JOIN inquiry i ON i.tenant_id = q.tenant_id AND i.id = q.inquiry_id
+            WHERE q.tenant_id = app_tenant_id() AND q.id = $1::uuid FOR UPDATE OF i`,
+          [quoteId],
+        )
+      ).rows[0]
+      if (inq && canTransition(inquiryMachine, inq.status, 'QUOTED', 'human')) {
+        await tx.query(`UPDATE inquiry SET status = 'QUOTED' WHERE tenant_id = app_tenant_id() AND id = $1::uuid`, [inq.id])
+        await tx.query(
+          `INSERT INTO inquiry_event (tenant_id, inquiry_id, actor_type, actor_id, type, payload)
+           VALUES (app_tenant_id(), $1::uuid, 'USER', app_user_id(), 'STATUS_CHANGE', jsonb_build_object('from', $2::text, 'to', 'QUOTED'))`,
+          [inq.id, inq.status],
+        )
+      }
+
+      const siteMetaRes = await tx.query<{ default_locale: string | null; active_hostname: string | null }>(
         `SELECT (SELECT s.default_locale FROM site s WHERE s.tenant_id = app_tenant_id() ORDER BY s.created_at ASC LIMIT 1) AS default_locale,
-              (SELECT s.locales FROM site s WHERE s.tenant_id = app_tenant_id() ORDER BY s.created_at ASC LIMIT 1) AS locales,
               (SELECT d.hostname FROM site_domain d WHERE d.tenant_id = app_tenant_id() AND d.status = 'ACTIVE' ORDER BY d.is_primary DESC, d.created_at ASC LIMIT 1) AS active_hostname`,
       )
       const siteMeta = siteMetaRes.rows[0]
-      const links = buildMerchantBuyerQuoteLinks({
+      const linkParams = {
         tenantId: session.tenantId,
         tenantSlug: cur.tenant_slug,
         buyerToken: rawBuyerToken,
         activePrimaryHostname: siteMeta?.active_hostname ?? null,
-        // A language prefix the site does not publish is a 404: fall back to the default pages.
-        locale: siteMeta?.locales?.includes(cur.locale) ? cur.locale : null,
         defaultLocale: siteMeta?.default_locale ?? 'en',
+      }
+      // 报价语种只有在线上站点真的发布了它时才进链接，否则买家会打开 404
+      const plain = buildMerchantBuyerQuoteLinks(linkParams)
+      const platform = buildMerchantBuyerQuoteLinks({ ...linkParams, activePrimaryHostname: null })
+      const published = await hasPublishedQuoteLocale({
+        tenantId: session.tenantId,
+        hostnames: [new URL(plain.storefrontBaseUrl).hostname, new URL(platform.storefrontBaseUrl).hostname],
+        locale: cur.locale,
       })
+      const links = published ? buildMerchantBuyerQuoteLinks({ ...linkParams, locale: cur.locale }) : plain
 
       const readback = await tx.query<QuoteSqlRow>(`${QUOTE_SUMMARY_QUERY} WHERE q.tenant_id = app_tenant_id() AND q.id = $1::uuid`, [quoteId])
       const row = readback.rows[0]
@@ -765,6 +795,12 @@ export async function createMerchantPaymentRequest(
     }
 
     const milestoneSeq = input.milestoneSeq ?? 1
+    const inPlan = await tx.query<{ n: number }>(
+      `SELECT jsonb_array_length(milestones) AS n FROM payment_plan WHERE tenant_id = app_tenant_id() AND id = $1::uuid`,
+      [planId],
+    )
+    // 里程碑按 1..N 编号；超出时在这里报 400，连同刚建的计划一起回滚
+    if (milestoneSeq > Number(inPlan.rows[0]?.n ?? 0)) throw new AppError('invalid_input', `the payment plan has no milestone ${milestoneSeq}`)
 
     let pspConnectionId: string | null = null
     let provider: string | null = null

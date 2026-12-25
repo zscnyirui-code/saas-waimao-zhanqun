@@ -368,7 +368,7 @@ describe('ADM-QUOTE-SEND-LINK-REAL', () => {
       await openDesktop(owner)
       expect(buyerCell(draftCode(company))).toContain('Nordlicht GmbH')
       expect(buyerCell(draftCode(person))).toContain('Anna Berg')
-      expect(buyerCell(draftCode(nobody))).toBe('—')
+      expect(buyerCell(draftCode(nobody))).toBe('No customer linked')
       const table = host.querySelector('table')?.textContent
       for (const wrong of ['Export Buyer', 'FOB Shenzhen', 'Foreign Buyer Ltd']) expect(table).not.toContain(wrong)
     })

@@ -10,6 +10,7 @@ import {
   normalizeAuditExportReceipt,
 } from '@/app/settings/audit/audit-log-model'
 import { hasConfiguredDatabaseUrl, jsonFailure, mapRouteError, requireJsonMutationSession } from '@/server/api-http'
+import { selectAuditEvents } from '@/server/audit-events'
 import { totpEnv } from '@/server/auth'
 import { getDb } from '@/server/db'
 
@@ -18,21 +19,6 @@ export const dynamic = 'force-dynamic'
 const MAX_EXPORT_ROWS = 2000
 const TOTP_CODE_RE = /^\d{6}$/
 const FORMULA_PREFIX_RE = /^[=+\-@\t\r]/
-
-interface AuditExportRow {
-  id: string
-  actor_type: string
-  actor_id: string | null
-  actor_name: string | null
-  actor_email: string | null
-  actor_role: string | null
-  action: string
-  target_type: string
-  target_id: string | null
-  ip: string | null
-  metadata: Record<string, unknown> | null
-  created_at: Date | string
-}
 
 const exportRequestSchema = z.strictObject({
   format: z.literal('csv'),
@@ -46,12 +32,6 @@ const exportRequestSchema = z.strictObject({
     })
     .optional(),
 })
-
-function toIso(value: Date | string): string {
-  if (value instanceof Date) return value.toISOString()
-  const parsed = new Date(value)
-  return Number.isNaN(parsed.getTime()) ? String(value) : parsed.toISOString()
-}
 
 function escapeCsvCell(raw: string): string {
   const safe = FORMULA_PREFIX_RE.test(raw) ? `'${raw}` : raw
@@ -144,61 +124,13 @@ export async function POST(request: Request): Promise<Response> {
       const role = active.rows[0]?.role?.toUpperCase() ?? ''
       if (role !== 'OWNER' && role !== 'ADMIN') return null
 
-      const params: unknown[] = [session.tenantId]
-      const whereParts: string[] = ['a.tenant_id = $1::uuid']
-      if (fromDate) {
-        params.push(fromDate)
-        whereParts.push(`a.created_at >= ($${params.length}::date AT TIME ZONE 'UTC')`)
-      }
-      if (toDate) {
-        params.push(toDate)
-        whereParts.push(`a.created_at < (($${params.length}::date + 1) AT TIME ZONE 'UTC')`)
-      }
-      params.push(MAX_EXPORT_ROWS)
-
-      const res = await tx.query<AuditExportRow>(
-        `SELECT a.id::text AS id,
-                a.actor_type,
-                a.actor_id::text AS actor_id,
-                u.display_name AS actor_name,
-                u.email AS actor_email,
-                m.role AS actor_role,
-                a.action,
-                a.target_type,
-                a.target_id::text AS target_id,
-                host(a.ip) AS ip,
-                a.metadata,
-                a.created_at
-           FROM audit_log a
-           LEFT JOIN user_account u ON u.id = a.actor_id
-           LEFT JOIN membership m ON m.tenant_id = a.tenant_id AND m.user_id = a.actor_id AND m.status = 'ACTIVE'
-          WHERE ${whereParts.join(' AND ')}
-          ORDER BY a.created_at DESC, a.id DESC
-          LIMIT $${params.length}`,
-        params,
-      )
-
-      const mapped = res.rows.map((row) => ({
-        id: row.id,
-        actorType: row.actor_type,
-        actorId: row.actor_id,
-        actorName: row.actor_name ?? row.actor_email ?? row.actor_type,
-        actorEmail: row.actor_email,
-        actorRole: row.actor_role ?? row.actor_type.toLowerCase(),
-        action: row.action,
-        actionSummary:
-          row.metadata && typeof row.metadata.summary === 'string' && row.metadata.summary.trim().length > 0
-            ? row.metadata.summary.trim()
-            : `${row.action} (${row.target_type})`,
-        targetType: row.target_type,
-        targetId: row.target_id ?? '',
-        targetLabel:
-          row.metadata && typeof row.metadata.targetLabel === 'string' && row.metadata.targetLabel.trim().length > 0
-            ? row.metadata.targetLabel.trim()
-            : row.target_type,
-        ipAddress: row.ip,
-        occurredAt: toIso(row.created_at),
-      }))
+      const mapped = await selectAuditEvents(tx, session.tenantId, {
+        from: fromDate,
+        to: toDate,
+        actor: filterState.actor,
+        category: filterState.category,
+        limit: MAX_EXPORT_ROWS,
+      })
 
       const normalized = normalizeAuditEventsPayload({ events: mapped }, 'IP unavailable')
       const filtered = normalized.ok ? filterAuditEvents(normalized.events, filterState) : []

@@ -6,7 +6,23 @@ import { currentSession } from '@/server/session'
 export const dynamic = 'force-dynamic'
 
 const headers = { 'Cache-Control': 'private, no-store' }
-type InboxRow = { id: string; event_type: string | null; created_at: Date; read_at: Date | null }
+type InboxRow = {
+  id: string
+  event_type: string | null
+  created_at: Date
+  read_at: Date | null
+  payload: {
+    inquiryId?: string
+    country?: string
+    product?: string
+    quantity?: number
+    kind?: string
+    event?: string
+    bankName?: string
+    accountLast4?: string
+    currency?: string
+  } | null
+}
 
 function failure(code: 'unauthenticated' | 'forbidden' | 'external_unavailable'): Response {
   return Response.json({ code }, { status: ERROR_CODES[code], headers })
@@ -20,7 +36,7 @@ export async function GET(): Promise<Response> {
     const db = await getDb()
     const { rows } = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, (tx) =>
       tx.query<InboxRow>(
-        `SELECT id, event_type, created_at, read_at
+        `SELECT id, event_type, created_at, read_at, payload
            FROM notification
           WHERE tenant_id = $1::uuid AND user_id = $2::uuid AND channel = 'IN_APP'
           ORDER BY created_at DESC, id DESC
@@ -33,6 +49,28 @@ export async function GET(): Promise<Response> {
       eventType: row.event_type,
       createdAt: row.created_at.toISOString(),
       readAt: row.read_at?.toISOString() ?? null,
+      // E2-08: a receiving bank account was added or turned on; masked tail only.
+      ...(row.payload?.kind === 'payout_account' && row.payload.accountLast4 && row.payload.currency
+        ? {
+            bankAccount: {
+              event: row.payload.event === 'activated' ? 'activated' : 'added',
+              bankName: row.payload.bankName ?? '',
+              accountLast4: row.payload.accountLast4,
+              currency: row.payload.currency,
+            },
+          }
+        : {}),
+      // A6-07: only the new-inquiry facts leave the payload; the drawer words the title and links to the inquiry.
+      ...(row.event_type === 'inquiry.received' && row.payload?.inquiryId
+        ? {
+            inquiry: {
+              id: row.payload.inquiryId,
+              country: row.payload.country ?? null,
+              product: row.payload.product ?? null,
+              quantity: row.payload.quantity ?? null,
+            },
+          }
+        : {}),
     }))
     return Response.json({ items }, { headers })
   } catch (error) {

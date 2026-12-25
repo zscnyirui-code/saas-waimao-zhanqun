@@ -2,19 +2,13 @@
 
 import Link from 'next/link'
 import { useState } from 'react'
+import type { OverviewFigures, OverviewRange } from '@/server/analytics-measurements'
 import en from './overview-messages/en.json'
 import zhCN from './overview-messages/zh-CN.json'
 
-type OverviewRange = '7d' | '30d' | '90d'
 const RANGES: readonly OverviewRange[] = ['7d', '30d', '90d']
 
-export interface AnalyticsOverviewLiveMetrics {
-  readonly visitors: string
-  readonly inquiries: string
-  readonly conversion: string
-  readonly quotes: string
-  readonly hint: string
-}
+export type AnalyticsOverviewLiveMetrics = Record<OverviewRange, OverviewFigures>
 
 export function AnalyticsOverviewPanel({ locale, liveMetrics }: { locale: string; liveMetrics?: AnalyticsOverviewLiveMetrics | null }) {
   const copy = locale === 'en' ? en : zhCN
@@ -22,32 +16,23 @@ export function AnalyticsOverviewPanel({ locale, liveMetrics }: { locale: string
   const range: OverviewRange = rangeByLocale[locale] ?? '30d'
   const setRange = (next: OverviewRange) => setRangeByLocale((prev) => ({ ...prev, [locale]: next }))
 
-  const cards = [
-    {
-      key: 'visitors',
-      label: copy.metrics.visitors.label,
-      value: liveMetrics ? liveMetrics.visitors : copy.metrics.visitors.value,
-      hint: liveMetrics ? liveMetrics.hint : copy.metrics.visitors.hint,
-    },
-    {
-      key: 'inquiries',
-      label: copy.metrics.inquiries.label,
-      value: liveMetrics ? liveMetrics.inquiries : copy.metrics.inquiries.value,
-      hint: liveMetrics ? liveMetrics.hint : copy.metrics.inquiries.hint,
-    },
-    {
-      key: 'conversion',
-      label: copy.metrics.conversion.label,
-      value: liveMetrics ? liveMetrics.conversion : copy.metrics.conversion.value,
-      hint: liveMetrics ? liveMetrics.hint : copy.metrics.conversion.hint,
-    },
-    {
-      key: 'quotes',
-      label: copy.metrics.quotes.label,
-      value: liveMetrics ? liveMetrics.quotes : copy.metrics.quotes.value,
-      hint: liveMetrics ? liveMetrics.hint : copy.metrics.quotes.hint,
-    },
-  ]
+  const figures = liveMetrics?.[range]
+  const keys = ['visitors', 'inquiries', 'conversion', 'quotes'] as const
+  const cards: { key: string; label: string; value: string; hint: string }[] = keys.map((key) => ({ key, ...copy.metrics[key] }))
+  if (figures) {
+    const values = [
+      String(figures.visits),
+      String(figures.inquiries),
+      figures.visits > 0 ? `${((figures.inquiries / figures.visits) * 100).toFixed(1)}%` : '—',
+      String(figures.quotes),
+    ]
+    for (const [index, card] of cards.entries()) {
+      card.value = values[index] ?? '—'
+      card.hint = copy.live.hints[keys[index] ?? 'visitors']
+    }
+    if (figures.visits === 0 && cards[2]) cards[2].hint = copy.live.noVisits
+    cards.push({ key: 'deals', label: copy.live.dealsLabel, value: String(figures.deals), hint: `${copy.live.wonPrefix}${figures.wonDeals}` })
+  }
 
   return (
     <section aria-labelledby="analytics-overview-heading" className="mt-4 max-w-5xl space-y-4 md:mt-6">
@@ -56,7 +41,7 @@ export function AnalyticsOverviewPanel({ locale, liveMetrics }: { locale: string
           <h2 id="analytics-overview-heading" className="type-h3 text-ink">
             {copy.sectionTitle}
           </h2>
-          <p className="type-caption text-ink-muted">{copy.scopeHint}</p>
+          <p className="type-caption text-ink-muted">{figures ? copy.live.scopeHint : copy.scopeHint}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {/* biome-ignore lint/a11y/useSemanticElements: 分段切换按钮组使用 role="group" + aria-pressed，避免引入 form/select 控件 */}
@@ -91,7 +76,7 @@ export function AnalyticsOverviewPanel({ locale, liveMetrics }: { locale: string
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:has-[>:nth-child(5)]:grid-cols-5">
         {cards.map((card) => (
           <article
             key={card.key}

@@ -11,7 +11,8 @@
     "refreshButton": "Refresh log",
     "refreshingButton": "Refreshing…",
     "exportButton": "Export audit log",
-    "exportingButton": "Requesting export…"
+    "exportingButton": "Requesting export…",
+    "loadOlderButton": "Load older entries"
   },
   "filters": {
     "landmarkLabel": "Audit log filter controls",
@@ -91,6 +92,8 @@
     "pendingBody": "Step-up verification succeeded, but the server-side export generation endpoint (/api/audit/exports) is not connected yet. No local export file was generated.",
     "pendingToastWarn": "Export service is not connected yet; no file was generated.",
     "errorForbidden": "The server declined this export request: step-up code verification failed or your role lacks export permission.",
-    "errorGeneral": "Could not complete the audit log export request. Re-verify and try again shortly."
+    "errorGeneral": "Could not complete the audit log export request. Re-verify and try again shortly.",
+    "needsTwoFactor": "Exporting needs a second verification step. Set up two-factor authentication for your account first, then export again.",
+    "setUpTwoFactor": "Set up two-factor"
   }
 }
