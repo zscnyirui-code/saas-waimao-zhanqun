@@ -191,10 +191,12 @@ export function AiPanel({ data, locale, onReplace }: { data: Data; locale: Edito
 
           {proposal.mode === 'gateway' && proposal.endpointKey ? (
             <p className="text-xs text-ink-muted">
-              {t('aiCostCaption', {
-                endpoint: proposal.endpointKey,
-                costUsd: ((proposal.costMicrosUsd ?? 0) / 1_000_000).toFixed(6),
-              })}
+              {proposal.charge
+                ? t('aiCostCaption', {
+                    endpoint: proposal.endpointKey,
+                    amount: `${proposal.charge.currency} ${(proposal.charge.amountMicros / 1_000_000).toFixed(6)}`,
+                  })
+                : t('aiNoChargeCaption', { endpoint: proposal.endpointKey })}
             </p>
           ) : null}
 

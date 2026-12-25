@@ -69,15 +69,21 @@ export async function refuseModelCall(
   return worst && credits < BigInt(worst.amount) ? 'insufficient_balance' : null
 }
 
-/** One usage_charge per call; its trigger writes the wallet ledger entry */
+/** What the wallet was debited for one call */
+export interface ModelCharge {
+  readonly amountMicros: number
+  readonly currency: string
+}
+
+/** One usage_charge per call; its trigger writes the wallet ledger entry. Null when no price is published: the call is free. */
 export async function chargeModelCall(
   tx: Tx,
   session: PageSession,
   call: Tokens & { endpointKey: string; idempotencyKey: string; modelCallId: string | null },
-): Promise<void> {
+): Promise<ModelCharge | null> {
   await tx.query('SELECT 1 FROM balance_gate WHERE tenant_id = $1::uuid FOR UPDATE', [session.tenantId])
   const q = await quote(tx, session.tenantId, call.endpointKey, call)
-  if (!q) return
+  if (!q) return null
   await tx.query(
     `INSERT INTO usage_charge (tenant_id, currency, idempotency_key, charge_kind, task_key, user_id, model_call_id, price_list_id,
                                price_item_id, input_tokens, output_tokens, cached_tokens, cost_micros, markup_bps, price_micros,
@@ -104,4 +110,5 @@ export async function chargeModelCall(
       q.amount,
     ],
   )
+  return { amountMicros: Number(q.amount), currency: q.currency }
 }

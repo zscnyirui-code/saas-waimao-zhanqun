@@ -8,7 +8,7 @@ import type { Db } from '@platform/db'
 import { type EnabledAdminLocale, MESSAGES } from '@platform/i18n'
 import type { PageData } from '@platform/sitespec'
 import { type AiLocale, type AiProposal, createGatewayAiProposer, createSandboxProposer, detectPromptInjection, validateInstruction } from '@/editor/ai-edit'
-import { chargeModelCall, refuseModelCall } from './ai-credits.ts'
+import { chargeModelCall, type ModelCharge, refuseModelCall } from './ai-credits.ts'
 import type { PageSession } from './pages.ts'
 import { type CallableModel, type ResolvedModels, resolveModels } from './platform-model-routing.ts'
 
@@ -26,6 +26,8 @@ export type ProposeEditorAiResult =
       usedFallback: boolean
       /** model_call row of this call, for the "not satisfied" feedback; null when it could not be recorded */
       modelCallId: string | null
+      /** What the wallet was actually debited; null when nothing was charged */
+      charge: ModelCharge | null
     }
   | {
       ok: true
@@ -141,7 +143,7 @@ async function recordTenantAiCall(
     callId: string
   },
   bill: boolean,
-): Promise<string | null> {
+): Promise<{ modelCallId: string | null; charge: ModelCharge | null }> {
   return db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
     const ep = await tx.query<{ id: string }>(`SELECT id FROM model_endpoint WHERE key = $1 LIMIT 1`, [info.endpointKey])
     const endpointId = ep.rows[0]?.id
@@ -169,7 +171,7 @@ async function recordTenantAiCall(
       )
       modelCallId = call.rows[0]?.id ?? null
     }
-    if (bill) await chargeModelCall(tx, session, { ...info, modelCallId })
+    const charge = bill ? await chargeModelCall(tx, session, { ...info, modelCallId }) : null
     await tx.query(
       `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
        VALUES ($1, 'USER', $2, 'editor.ai_patch_proposed', 'site_page', $1, $3::jsonb)`,
@@ -185,7 +187,7 @@ async function recordTenantAiCall(
         }),
       ],
     )
-    return modelCallId
+    return { modelCallId, charge }
   })
 }
 
@@ -262,9 +264,9 @@ export async function proposeEditorAiEdit(input: ProposeEditorAiInput): Promise<
       callId: randomUUID(),
       usedFallback: false,
     }
-    let modelCallId: string | null = null
+    let recorded: { modelCallId: string | null; charge: ModelCharge | null } = { modelCallId: null, charge: null }
     if (input.db) {
-      modelCallId = await recordTenantAiCall(
+      recorded = await recordTenantAiCall(
         input.db,
         input.session,
         {
@@ -287,7 +289,8 @@ export async function proposeEditorAiEdit(input: ProposeEditorAiInput): Promise<
       usage: m.usage,
       callId: m.callId,
       usedFallback: m.usedFallback,
-      modelCallId,
+      modelCallId: recorded.modelCallId,
+      charge: recorded.charge,
     }
   } catch (err) {
     const appErr = err instanceof AppError ? err : null
