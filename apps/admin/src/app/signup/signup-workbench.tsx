@@ -329,6 +329,7 @@ function SignupWorkbenchInner({
           ...(handoff?.handoffToken ? { handoffToken: handoff.handoffToken } : {}),
           ...(handoff?.inviteCode ? { inviteCode: handoff.inviteCode } : {}),
           ...(normalizedReferralCode ? { referralCode: normalizedReferralCode } : {}),
+          ...(handoff?.industry ? { industry: handoff.industry } : {}),
         }),
       })
 
