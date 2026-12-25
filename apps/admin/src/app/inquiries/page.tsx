@@ -29,7 +29,8 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
   const title = t('nav.inquiries')
   // undefined: nothing to show (no database, or a role that cannot reply)
   let followUps: FollowUpSnapshot | null | undefined
-  if (hasConfiguredDatabaseUrl() && isValidUuid(session.tenantId) && isValidUuid(session.userId)) {
+  const hasWorkspaceData = hasConfiguredDatabaseUrl() && isValidUuid(session.tenantId) && isValidUuid(session.userId)
+  if (hasWorkspaceData) {
     try {
       followUps = await syncFollowUps(await getDb(), session)
     } catch (error) {
@@ -60,7 +61,7 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
           escalationHref="/inquiries/escalation"
           escalationLabel={escalationLabel}
           liveEnabled={true}
-          autoLoad={params.state === undefined}
+          autoLoad={hasWorkspaceData && params.state === undefined}
         />
       </div>
 
