@@ -1,4 +1,4 @@
--- 1342_i8_agency_reinvite_after_revoke.sql · I8-01 / I8-04
+-- 1221_i8_agency_reinvite_after_revoke.sql · I8-01 / I8-04
 -- 与 1162 相同，只改最后的条件：APPROVED 的邀请只在它给出的访问权还在时才算定局。
 -- 商户撤销之后，新邀请重新打开，要商户在 /partners 再次同意；这里不建任何授权，旧的授权记录与审计日志原样保留。
 -- 函数属于 app_platform，由它自己替换，原来的属主与授权不变；替换需要的 CREATE 权限只在本事务里临时给。
