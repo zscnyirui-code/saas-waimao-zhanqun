@@ -10,6 +10,54 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：The public sample site shows its company name in the header（C1-SAMPLE-HEADER-COMPANY-NAME）</h3>
+      <p>The sample and demo header had no company name, so the brand link fell back to Home</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Translations show as out of date when the original text changes（ADM-SITE-TRANSLATION-OUT-OF-DATE）</h3>
+      <p>Saving a translation records the source version; a later source edit marks it out of date; the pages overview links to the real page list</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Rejecting a candidate fact is stored and evidence counts are real（ADM-FACT-INTAKE-REVIEW-STORED）</h3>
+      <p>Reject calls the real route, evidence counts come from the database, unknown impact is no longer shown as fact, and the table is readable on a phone</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Compliance registry form names the accepted data categories（OPS-COMPLIANCE-CATEGORY-NAMES）</h3>
+      <p>The form lists PUBLIC, INTERNAL, PERSONAL and RESTRICTED and accepts them in any letter case; before, a normal save failed with no reason</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：VND budgets, caps and auto top-up amounts are stored as typed（ADM-WALLET-VND-WHOLE-AMOUNTS）</h3>
+      <p>Wallet amount inputs respect that VND has no minor unit, so caps are no longer stored 100 times too high</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Product edits keep the product live and restores, imports and messages do what they say（ADM-PRODUCT-EDITS-PERSIST）</h3>
+      <p>Product drawer prefills and saves copy without unpublishing; import links to the working batch tab; restore persists; the price toggle says what it does</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Onboarding keeps the chosen style and languages and reads stored agreements（ADM-ONBOARDING-SAVED-CHOICES）</h3>
+      <p>Theme and languages are saved; the preflight reads stored agreements and links to the pages that clear each blocker</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Only roles that may edit pages can create or save the home draft; form designer reads the site language（ADM-EDITOR-ROLE-DESIGNER-LOCALE）</h3>
+      <p>Home create and save check page.edit in the database; the form designer reads fields in the site default language</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Ops ticket and tenant pages show short codes instead of full ids（OPS-SHORT-CODES-NO-UUID）</h3>
+      <p>Ops ticket titles and freeze records no longer show full internal ids</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Buyers can open the merchant&#39;s stored payment link, and quotes move their inquiry to Quoted（E3-BUYER-OPENS-STORED-PAYMENT-LINK）</h3>
+      <p>A buyer can open the payment link the merchant registered; the product no longer makes up a link address</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：A charge dispute and a transfer slip are still shown after reload（ADM-WALLET-DISPUTE-SLIP-PERSIST）</h3>
+      <p>Disputed charges and submitted transfer slips stay visible after the page is reloaded</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Replace three chance-failing locked tests with stronger versions (owner exception)（FIX-CHANCE-FAILING-LOCKED-TESTS）</h3>
+      <p>Three locked tests no longer depend on random ids or timers</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Let agents-policy accept the three owner-approved locked test replacements（POLICY-THREE-LOCKED-TESTS）</h3>
       <p>The policy check accepts one exact, owner-approved replacement of three locked tests</p>
     </article>

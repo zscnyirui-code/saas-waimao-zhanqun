@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2046 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2058 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 1 |
-| 就绪（ready） | 244 |
+| 就绪（ready） | 256 |
 | 进行中（in_progress） | 2 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -24,7 +24,7 @@
 | TRACK4-MARKETING-EVIDENCE-GATES | Track 4: marketing publish, lead capture and activation need confirmed facts and the live release | fix | P0 |  | F6 | claude.zvjfn2 |  |  |
 | TRACK5-GROWTH-BLOCKED-FIXES | Track 5: growth eligibility, search provenance, API key scope and capture retry fixes | fix | P0 |  | D6 | claude.track5 |  |  |
 
-## 就绪（ready）· 244
+## 就绪（ready）· 256
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -57,8 +57,10 @@
 | ADM-DEAL-CREATE-REAL | Merchants can add deals, so open deals and follow-ups have records | feature | P0 |  | D4 |  |  |  |
 | ADM-DEVICES-SESSIONS-REAL | Device pages use real sessions and real passkeys | feature | P0 |  | A1 |  |  |  |
 | ADM-DIALOGS-SENDER-BLOCK-REAL | Blocked senders and domains go straight to Spam in that workspace | feature | P0 |  | D2 |  |  |  |
+| ADM-EDITOR-ROLE-DESIGNER-LOCALE | Only roles that may edit pages can create or save the home draft; form designer reads the site language | feature | P0 |  | C3 |  |  |  |
 | ADM-FACT-CHOICE-TERMS-REAL | Fact choices are stored and quotes offer the workspace's trade terms | feature | P0 |  | B3 |  |  |  |
 | ADM-FACT-EDIT-REJECT-REAL | Owners can edit and reject extracted facts and see their source | feature | P0 |  | B3 |  |  |  |
+| ADM-FACT-INTAKE-REVIEW-STORED | Rejecting a candidate fact is stored and evidence counts are real | feature | P0 |  | B1 |  |  |  |
 | ADM-FACT-REJECT-REAL | Rejecting an extraction on the comparison page is stored | feature | P0 |  | B3 |  |  |  |
 | ADM-FINANCE-DISPUTES-REAL | Disputes, refunds and bank slips work on stored records | feature | P0 |  | E3 |  |  |  |
 | ADM-FIRST-FUND-CURRENCY-LOCK-REAL | Confirming the first top-up currency is stored | feature | P0 |  | A5 |  |  |  |
@@ -100,12 +102,14 @@
 | ADM-NO-INVENTED-PRICE-LIST | Never charge from an invented price list; staff record exchange rates | feature | P0 |  | A5 |  |  |  |
 | ADM-NOTIFY-PREFS-HONEST | Fix the notification settings page error and saved message | feature | P0 |  | A6 |  |  |  |
 | ADM-ONBOARDING-PERSIST-REAL | Save every onboarding step and estimate from published prices | feature | P0 |  | A5 |  |  |  |
+| ADM-ONBOARDING-SAVED-CHOICES | Onboarding keeps the chosen style and languages and reads stored agreements | feature | P0 |  | A3 |  |  |  |
 | ADM-ORDER-TRACKING | Track accepted quotes as orders with unpaid balance check before shipping | feature | P0 |  | E3 |  |  |  |
 | ADM-OUTREACH-BATCH-ONCE | Outreach batches never repeat a recipient and keep the daily send limit | feature | P0 |  | F7 |  |  |  |
 | ADM-PARTNER-GRANT-READABLE-ERRORS | Agency access form shows a readable message when a grant is refused | feature | P0 |  | I8 |  |  |  |
 | ADM-PAYMENT-REQUEST-DETAIL-REAL | The payment request page shows the stored request | feature | P0 |  | E3 |  |  |  |
 | ADM-PREFLIGHT-CHANNELS-REAL | Inquiry alert choices on the onboarding check page are saved | feature | P0 |  | H1 |  |  |  |
 | ADM-PRIVACY-SUPPORT-REPLY | Members can read support's answer to their privacy request | feature | P0 |  | H1 |  |  |  |
+| ADM-PRODUCT-EDITS-PERSIST | Product edits keep the product live and restores, imports and messages do what they say | feature | P0 |  | B4 |  |  |  |
 | ADM-PRODUCT-PAGES-REAL-DATA | Product list, content states and new SKU pages use the workspace's own products | feature | P0 |  | B2 |  |  |  |
 | ADM-PRODUCT-PRICING-UPLOAD-REAL | Product prices and direct uploads are stored | feature | P0 |  | B4 |  |  |  |
 | ADM-PSP-CONNECT-REAL | Payment provider connection is stored encrypted and shown honestly | feature | P0 |  | E2 |  |  |  |
@@ -136,6 +140,7 @@
 | ADM-SITE-PREVIEW-LINK-REAL | Merchants can share a temporary preview of their site | feature | P0 |  | C4 |  |  |  |
 | ADM-SITE-STYLE-SEO-REAL | Merchants set site colours, fonts and logo; the SEO home shows real pages | feature | P0 |  | C4 |  |  |  |
 | ADM-SITE-TEMPLATE-SWITCH-REAL | Template switch saves, shows in the editor and publishes | feature | P0 |  | C3 |  |  |  |
+| ADM-SITE-TRANSLATION-OUT-OF-DATE | Translations show as out of date when the original text changes | feature | P0 |  | C5 |  |  |  |
 | ADM-SOCIAL-INBOX-LABELS | Social interaction inbox shows Chinese labels and keeps approved items approved | feature | P0 |  | F5 |  |  |  |
 | ADM-SOCIAL-POST-RESULTS | Track visits and inquiries per social post and label missing platform metrics | feature | P0 |  | G3 |  |  |  |
 | ADM-SOURCE-READ-REAL | Uploaded price lists and catalogues are read into facts to confirm | feature | P0 |  | B1 |  |  |  |
@@ -148,22 +153,27 @@
 | ADM-TWO-FACTOR-REAL | Two-factor authentication can be turned on, is required at sign-in and can be turned off | feature | P0 |  | A1 |  |  |  |
 | ADM-VARIANT-WRITE-REAL | Merchants can add, edit and delete product variants | feature | P0 |  | B2 |  |  |  |
 | ADM-WALLET-BILLING-REAL | Wallet billing shows the real ledger and budget pages stay honest | feature | P0 |  | G4 |  |  |  |
+| ADM-WALLET-DISPUTE-SLIP-PERSIST | A charge dispute and a transfer slip are still shown after reload | feature | P0 |  | A5 |  |  |  |
 | ADM-WALLET-HOME-REAL-STATE | Wallet and top-up pages show the real state to every role | feature | P0 |  | A5 |  |  |  |
 | ADM-WALLET-PRICES-REAL | Wallet pages charge nothing by themselves and show real prices | feature | P0 |  | A5 |  |  |  |
 | ADM-WALLET-REFUND-SLIP-REAL | Refund, invoice and transfer slip pages use stored wallet data | feature | P0 |  | G4 |  |  |  |
 | ADM-WALLET-SANDBOX-ROLE-CONTROLS | Wallet sandbox controls match what each role may do | feature | P0 |  | G4 |  |  |  |
 | ADM-WALLET-TAX-PROFILE-CURRENCY | Billing page saves the tax profile and wallet pages use the wallet currency | feature | P0 |  | H1 |  |  |  |
+| ADM-WALLET-VND-WHOLE-AMOUNTS | VND budgets, caps and auto top-up amounts are stored as typed | feature | P0 |  | A5 |  |  |  |
 | ADM-WEB-INQUIRY-CONTACT | Website inquiries create the customer contact | feature | P0 |  | D4 |  |  |  |
 | ADM-WEEKLY-RECIPIENT-REMOVE-REAL | Weekly report recipients can be removed | feature | P0 |  | G4 |  |  |  |
 | ADM-WEEKLY-SUGGESTIONS | Weekly report gives up to three suggestions with the data behind them | feature | P0 |  | G4 |  |  |  |
 | ADM-WORKSPACE-SEARCH-REAL | Workspace search finds the merchant's own records | feature | P0 |  | A1 |  |  |  |
+| C1-SAMPLE-HEADER-COMPANY-NAME | The public sample site shows its company name in the header | feature | P0 |  | C1 |  |  |  |
 | CI-SELF-HOSTED-RUNNER-INSTALL | Install script for CI runners on the test server | feature | P0 |  | J4 |  |  |  |
 | CI-WORKFLOW-APPROVAL-DROP | Workflow changes no longer need the owner's personal approval | feature | P0 |  | J2 |  |  |  |
 | D4-07-GOOGLE-VISION-OCR | Wire Google Cloud Vision DOCUMENT_TEXT_DETECTION for D4-07 business-card scan with strict CARD_OCR vs MANUAL provenance | feature | P0 |  | D4 |  |  |  |
 | DEPLOY-STACK-NO-APPS | A deploy to the test server cannot take the merchant console's port | feature | P0 |  | J4 |  |  |  |
+| E3-BUYER-OPENS-STORED-PAYMENT-LINK | Buyers can open the merchant's stored payment link, and quotes move their inquiry to Quoted | feature | P0 |  | E3 |  |  |  |
 | F5-DRAFT-AND-LEAD-REAL | Reply suggestions use real product facts and converted leads keep company, contact and owner | feature | P0 |  | F5 |  |  |  |
 | F6-CONTENT-HUB-SOURCES | Content hub keeps the sources the merchant ticked and publishes them | feature | P0 |  | F6 |  |  |  |
 | FACT-EXPIRY-USAGE-TRACKING | Show where facts are used and remind before they expire | feature | P0 |  | B2 |  |  |  |
+| FIX-CHANCE-FAILING-LOCKED-TESTS | Replace three chance-failing locked tests with stronger versions (owner exception) | feature | P0 |  | J2 |  |  |  |
 | FIX-CI-LOCKED-ONCE | Run each locked test once per commit and fail the final CI gate when a needed job did not succeed | feature | P0 |  | J2 |  |  |  |
 | FIX-RECONCILIATION-UNPAID-SHOWN-SETTLED | Unpaid payment requests are no longer shown as settled or refundable | feature | P0 |  | E4 |  |  |  |
 | FIX-SCHEDULED-REPORT-TIMERS | Run the daily analytics rollup and the Monday report on a schedule | feature | P0 |  | G4 |  |  |  |
@@ -186,6 +196,7 @@
 | OPS-BANK-TOPUP-CONFIRM-REAL | Ops staff can confirm a merchant's bank-transfer top-up | feature | P0 |  | I1 |  |  |  |
 | OPS-CHARGEBACK-RBAC-ISOLATION-REAL | Chargeback cases enforces RBAC, QA tenant isolation, short case refs, and zero raw UUIDs in SSR HTML | fix | P0 |  | I2 |  |  |  |
 | OPS-COMMISSIONS-DEV-STATUS | Operations commissions and system status show real data | feature | P0 |  | I8 |  |  |  |
+| OPS-COMPLIANCE-CATEGORY-NAMES | Compliance registry form names the accepted data categories | feature | P0 |  | I5 |  |  |  |
 | OPS-COMPLIANCE-MAP-REAL | The compliance map shows stored records only | feature | P0 |  | I2 |  |  |  |
 | OPS-COMPLIANCE-NOTICE-REAL | Compliance registry and notice authority routes load persisted PostgreSQL records, enforce QA isolation, and preserve idempotent writes | fix | P0 |  | I5 |  |  |  |
 | OPS-DEV-STATUS-AUTH-HEADER-REAL | Engineering status page displays signed-in staff identity and Malaysia UTC+8 timestamp | fix | P0 |  | I1 |  |  |  |
@@ -204,6 +215,7 @@
 | OPS-SECTION-HONEST-CONTROLS | Ops pages show no control that saves nothing and use one case code | feature | P0 |  | I1 |  |  |  |
 | OPS-SECTION-REAL-FIGURES | Operations sections show stored figures or say none is recorded | feature | P0 |  | I5 |  |  |  |
 | OPS-SECTION-ZERO-PENDING-REAL | Operations sections display stored model routes, purpose costs, and signed-in extended headers without pending badges | fix | P0 |  | I1 |  |  |  |
+| OPS-SHORT-CODES-NO-UUID | Ops ticket and tenant pages show short codes instead of full ids | feature | P0 |  | J2 |  |  |  |
 | OPS-SHORTREF-SHARED-CODE | Do not act on a merchant short code shared by two merchants | feature | P0 |  | I4 |  |  |  |
 | OPS-STAFF-AUDIT-ACTIONS-EXPORT-REAL | Staff audit maps stored governance actions, paginates full CSV exports, and redacts QA tenant filters | fix | P0 |  | I3 |  |  |  |
 | OPS-STAFF-AUTHENTICATOR-ENROL | Server script to enrol a staff authenticator for Ops sign-in | feature | P0 |  | I1 |  |  |  |
