@@ -1,6 +1,7 @@
 import { isValidUuid, jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { updateMerchantQuoteDraft, updateQuoteDraftSchema } from '@/server/merchant-quotes-payments'
+import { archivedProductResponse } from '@/server/quote-archived-products'
 import { readMerchantQuoteEditorSnapshot } from '@/server/quote-editor-server'
 
 export const dynamic = 'force-dynamic'
@@ -31,6 +32,6 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ qu
     const { quote } = await readMerchantQuoteEditorSnapshot(db, auth.session, quoteId)
     return jsonOk({ quote })
   } catch (error) {
-    return mapRouteError(error)
+    return archivedProductResponse(error) ?? mapRouteError(error)
   }
 }
