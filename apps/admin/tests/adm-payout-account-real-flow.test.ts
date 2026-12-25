@@ -27,6 +27,7 @@ import { POST as confirmTotp } from '@/app/api/account/2fa/totp/confirm/route'
 import { POST as enrollTotp } from '@/app/api/account/2fa/totp/enroll/route'
 import { POST as changeRoute } from '@/app/api/merchant/payout-accounts/[accountId]/route'
 import { POST as addRoute, GET as listRoute } from '@/app/api/merchant/payout-accounts/route'
+import { GET as listNotifications } from '@/app/api/notifications/route'
 import { requestCode, verifyCode } from '@/app/login/actions'
 import { normalizeTotpEnrollment } from '@/app/settings/two-factor/two-factor-model'
 import { configureAdminAuthBackend } from '@/server/auth'
@@ -132,6 +133,7 @@ describe('payout account for bank transfers', () => {
       }
       for (const [slug, email, role] of [
         ['acme', 'owner@acme.test', 'OWNER'],
+        ['acme', 'admin@acme.test', 'ADMIN'],
         ['acme', 'finance@acme.test', 'FINANCE'],
         ['acme', 'sales@acme.test', 'SALES'],
         ['other', 'owner@other.test', 'OWNER'],
@@ -195,6 +197,54 @@ describe('payout account for bank transfers', () => {
     expect((await list(owner)).body.accounts).toMatchObject([{ id, status: 'ACTIVE' }])
   })
 
+  /** What each member's bell shows, and the delivery rows behind it, read back from Postgres */
+  const notices = () =>
+    stored<{ email: string; slug: string; event: string; payload: unknown; whole: string; delivery: string | null; provider: string | null }>(
+      `SELECT u.email, t.slug, split_part(split_part(n.dedupe_key, ':', 1), '.', 2) AS event, n.payload, to_jsonb(n)::text AS whole, d.status AS delivery, d.provider
+         FROM notification n
+         JOIN tenant t ON t.id = n.tenant_id
+         JOIN user_account u ON u.id = n.user_id
+         LEFT JOIN notification_delivery d ON d.tenant_id = n.tenant_id AND d.notification_id = n.id AND d.channel = 'EMAIL'
+        WHERE n.dedupe_key LIKE 'payout_account.%'
+        ORDER BY n.created_at, n.dedupe_key, u.email`,
+    )
+
+  it('tells every owner and admin when an account is added and turned on, and queues the e-mails', async () => {
+    const rows = await notices()
+    expect(rows.map((r) => [r.event, r.email, r.slug, r.delivery, r.provider])).toEqual([
+      ['added', 'admin@acme.test', 'acme', 'QUEUED', null],
+      ['added', 'owner@acme.test', 'acme', 'QUEUED', null],
+      ['activated', 'admin@acme.test', 'acme', 'QUEUED', null],
+      ['activated', 'owner@acme.test', 'acme', 'QUEUED', null],
+    ])
+    for (const row of rows) {
+      expect(row.payload).toEqual({ kind: 'payout_account', event: row.event, bankName: 'Example Bank', accountLast4: '9911', currency: 'USD' })
+      expect(row.whole).not.toContain(NUMBER)
+    }
+    const bell = async (person: Person) => {
+      browser.jar = person.jar
+      const res = await listNotifications()
+      return ((await res.json()) as { items: { eventType: string; bankAccount?: unknown }[] }).items.filter((item) => item.bankAccount)
+    }
+    expect(await bell(owner)).toMatchObject([
+      { eventType: 'security.alert', bankAccount: { event: 'activated', bankName: 'Example Bank', accountLast4: '9911', currency: 'USD' } },
+      { eventType: 'security.alert', bankAccount: { event: 'added', accountLast4: '9911' } },
+    ])
+    expect(await bell(sales)).toEqual([])
+    expect(await bell(finance)).toEqual([])
+    expect(await bell(outsider)).toEqual([])
+  })
+
+  it('does not store an account whose notice cannot be written', async () => {
+    const count = async () => (await stored('SELECT id FROM payout_account')).length
+    const before = await count()
+    await tdb.admin.execInTransaction(`ALTER TABLE notification ADD CONSTRAINT test_no_notice CHECK (false) NOT VALID;`)
+    const refused = await add(owner, { ...ACCOUNT, currency: 'EUR', accountNumber: 'SYNTH1234' }, nextCode(owner))
+    await tdb.admin.execInTransaction('ALTER TABLE notification DROP CONSTRAINT test_no_notice;')
+    expect(refused.status).toBeGreaterThanOrEqual(400)
+    expect(await count()).toBe(before)
+  })
+
   it('shows the account only to the buyer of a quote with an unpaid bank transfer request into it', async () => {
     browser.jar = owner.jar
     const session = await currentSession()
@@ -252,7 +302,22 @@ describe('payout account for bank transfers', () => {
     await expect(edge.asPublic({ tenantId: session.tenantId }, (tx) => tx.query('SELECT fingerprint FROM payout_account'))).rejects.toThrow()
 
     // A replaced account is not paid into any more, even by an earlier request
+    const fakeValue = 'x'.repeat(8)
+    vi.stubEnv('RESEND_API_KEY', fakeValue)
+    const sent: { to: string[]; text: string }[] = []
+    vi.stubGlobal('fetch', async (_url: string, init: { body: string }) => {
+      sent.push(JSON.parse(init.body))
+      return Response.json({ id: `stub-${sent.length}` })
+    })
     const next = await add(owner, { ...ACCOUNT, accountNumber: 'SYNTH9999' }, nextCode(owner))
+    vi.unstubAllGlobals()
+    vi.stubEnv('RESEND_API_KEY', '')
+    expect(sent.map((mail) => mail.to[0]).sort()).toEqual(['admin@acme.test', 'owner@acme.test'])
+    for (const mail of sent) {
+      expect(mail.text).toContain('9999')
+      expect(mail.text).not.toContain('SYNTH9999')
+    }
+    expect((await notices()).map((r) => r.delivery)).toEqual(['QUEUED', 'QUEUED', 'QUEUED', 'QUEUED', 'SENT', 'SENT'])
     expect(next.body.accounts?.find((a) => a.status === 'PENDING')).toMatchObject({ replaces: true })
     expect(await readable(session.tenantId, wire.buyerViewToken)).toBe(1)
     await endCoolingPeriod()

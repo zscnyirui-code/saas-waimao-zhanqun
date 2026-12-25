@@ -1,13 +1,14 @@
 // The merchant's own bank account for bank transfer payments (E2-05, E2-08). Owner only. A new account needs a fresh
 // two-factor code and waits 24 hours before it can be turned on (both also enforced by the 0600 trigger). The account
 // number is stored encrypted and never returned here: the page only shows the last four characters.
-import type { Tx } from '@platform/db'
+import type { Db, Tx } from '@platform/db'
 import { encryptPayoutDetails, fieldKey, payoutFingerprint } from '@platform/db-repositories/payout-details'
 import { z } from 'zod'
 import { hasConfiguredDatabaseUrl, isValidUuid, jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from './api-http'
 import { getDb } from './db'
 import { refuseStepUp } from './psp-connection'
 import type { AdminSession } from './session'
+import { resendConfig, sendMailWithReceipt } from './verification-mail'
 
 const compact = (value: string) => value.replace(/[\s-]/g, '').toUpperCase()
 
@@ -82,6 +83,47 @@ const audit = (tx: Tx, session: AdminSession, action: string, id: string) =>
     [session.tenantId, session.userId, action, id],
   )
 
+interface AccountNotice {
+  readonly accountId: string
+  readonly event: 'added' | 'activated'
+  readonly bankName: string
+  readonly currency: string
+  readonly tail: string
+}
+
+/** The notice e-mails the database queued (1216), sent once. Without a mail provider they stay queued. */
+async function sendAccountNotices(db: Db, session: AdminSession, notice: AccountNotice): Promise<void> {
+  if (!resendConfig()) return
+  const memberCtx = { ...session, actor: 'MEMBER' } as const
+  const queued = await db.asTenant(
+    memberCtx,
+    async (tx) =>
+      (
+        await tx.query<{ delivery_id: string; to_email: string; locale: string | null }>("SELECT * FROM e2_claim_payout_mails($1::uuid, $2, 'resend')", [
+          notice.accountId,
+          notice.event,
+        ])
+      ).rows,
+  )
+  const account = `${notice.bankName} · ${notice.currency} · •••• ${notice.tail}`
+  const added = notice.event === 'added'
+  for (const mail of queued) {
+    const receipt = await sendMailWithReceipt({
+      email: mail.to_email,
+      ...(mail.locale?.startsWith('zh')
+        ? {
+            subject: added ? '新增了收款银行账户' : '收款银行账户已启用',
+            text: `${added ? '您的工作区新增了收款银行账户，24 小时冷静期后才能启用' : '您工作区的收款银行账户已启用'}：${account}。如非本人操作，请立即让所有者在“设置 > 收款”中处理。`,
+          }
+        : {
+            subject: added ? 'A receiving bank account was added' : 'A receiving bank account is now in use',
+            text: `${added ? 'A receiving bank account was added to your workspace and can be turned on after a 24-hour cooling period' : 'A receiving bank account of your workspace is now in use'}: ${account}. If this was not expected, have the owner act under Settings > Payments at once.`,
+          }),
+    })
+    await db.asTenant(memberCtx, (tx) => tx.query('SELECT e2_record_payout_mail($1::uuid, $2, $3)', [mail.delivery_id, receipt.messageId, receipt.failure]))
+  }
+}
+
 export async function listPayoutAccounts(): Promise<Response> {
   try {
     const session = await requireApiSession()
@@ -114,7 +156,8 @@ export async function addPayoutAccount(request: Request): Promise<Response> {
     const input = parsed.data
     const sealed = encryptPayoutDetails({ accountNumber: input.accountNumber, bankAddress: input.bankAddress || null }, key, session.tenantId)
     const fingerprint = payoutFingerprint(input.accountNumber, input.swiftBic || input.bankCountry, key)
-    return await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
+    let notice: AccountNotice | undefined
+    const response = await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
       // One account per currency: two requests at once must not both become "the" account
       await tx.query(`SELECT pg_advisory_xact_lock(hashtextextended('payout_account:' || $1, 0))`, [session.tenantId])
       const sameCurrency = (await listAccounts(tx)).filter((row) => row.currency === input.currency)
@@ -141,8 +184,12 @@ export async function addPayoutAccount(request: Request): Promise<Response> {
       const id = inserted.rows[0]?.id
       if (!id) return jsonFailure('external_unavailable', 503)
       await audit(tx, session, 'payout_account.added', id)
+      notice = { accountId: id, event: 'added', bankName: input.bankName, currency: input.currency, tail: input.accountNumber.slice(-4) }
       return jsonOk({ accounts: await listAccounts(tx) }, 201)
     })
+    // After the commit: a mail problem must not undo or hide a stored account
+    if (notice) await sendAccountNotices(db, session, notice).catch(() => undefined)
+    return response
   } catch (error) {
     return mapRouteError(error)
   }
@@ -158,7 +205,8 @@ export async function changePayoutAccount(request: Request, id: string): Promise
     if (!hasConfiguredDatabaseUrl()) return jsonFailure('external_unavailable', 503)
     const { session, body } = gated
     const db = await getDb()
-    return await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
+    let notice: AccountNotice | undefined
+    const response = await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
       if (!(await isOwner(tx, session))) return jsonFailure('forbidden')
       const parsed = actionSchema.safeParse(body)
       if (!parsed.success) return jsonFailure('invalid_input')
@@ -169,8 +217,11 @@ export async function changePayoutAccount(request: Request, id: string): Promise
       if (activate && !row.canActivate) return jsonFailure('precondition_failed', undefined, { reason: 'cooling_off' })
       await tx.query('UPDATE payout_account SET status = $2 WHERE id = $1::uuid', [id, activate ? 'ACTIVE' : 'CANCELLED'])
       await audit(tx, session, activate ? 'payout_account.activated' : 'payout_account.cancelled', id)
+      if (activate) notice = { accountId: id, event: 'activated', bankName: row.bankName, currency: row.currency, tail: row.accountLast4 }
       return jsonOk({ accounts: await listAccounts(tx) })
     })
+    if (notice) await sendAccountNotices(db, session, notice).catch(() => undefined)
+    return response
   } catch (error) {
     return mapRouteError(error)
   }
