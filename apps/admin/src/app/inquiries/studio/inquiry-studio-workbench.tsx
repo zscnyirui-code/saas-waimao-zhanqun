@@ -191,6 +191,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
   const [savingDraft, setSavingDraft] = useState(false)
   const [sendingReply, setSendingReply] = useState(false)
   const [creatingQuote, setCreatingQuote] = useState(false)
+  const spentDraftIds = useRef(new Set<string>())
   const [savingNote, setSavingNote] = useState(false)
   const [patchingStatus, setPatchingStatus] = useState(false)
   const [retryingDeliveryId, setRetryingDeliveryId] = useState<string | null>(null)
@@ -465,11 +466,13 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
     const seq = attemptSeqRef.current
 
     try {
-      let effectiveDraftId = selectedInquiry.draft?.id ?? ''
+      // A draft whose send failed cannot be sent again; 'draft-1' is the placeholder for no id.
+      const knownDraftId = selectedInquiry.draft?.id ?? ''
+      let effectiveDraftId = knownDraftId === 'draft-1' || spentDraftIds.current.has(knownDraftId) ? '' : knownDraftId
       if (!effectiveDraftId) {
         const draftValidation = validateReplyDraftInput({
           subject: draftSubject || `Re: ${selectedInquiry.buyerCompany}`,
-          body: draftBody || selectedInquiry.message,
+          body: draftBody,
           translation: draftTranslation,
           tone: draftTone,
           language: 'en',
@@ -485,6 +488,11 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
           const saveJson = await safeReadJsonObject(saveRes)
           const savedDraftObj = saveJson?.draft as { id?: string } | undefined
           effectiveDraftId = String(savedDraftObj?.id ?? '')
+        } else {
+          setIsEditingDraft(true)
+          setDraftValidationCode(draftValidation.code)
+          setFocusDraftBodyTick((n) => n + 1)
+          return
         }
       }
       if (!effectiveDraftId) {
@@ -531,6 +539,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
       }
 
       const outboundObj = payload?.outboundMessage as { deliveryEnvironment?: string; status?: string; failureReason?: string | null } | undefined
+      if (outboundObj?.status === 'FAILED') spentDraftIds.current.add(effectiveDraftId)
       if (!res.ok || statusUpper === 'FAILED' || outboundObj?.status === 'FAILED') {
         const rawFail = String(outboundObj?.failureReason ?? payload?.failureReason ?? payload?.error ?? copy.feedback.actionError)
         updateInquiryById(selectedInquiry.id, (prev) => ({
@@ -609,7 +618,9 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
       })
       const payload = await safeReadJsonObject(res)
       if (!res.ok) {
-        setFeedback({ kind: 'error', message: copy.feedback.actionError })
+        // The quote draft route only takes inquiries assigned to the current member.
+        const unassigned = res.status === 403 && !selectedInquiry.isMine
+        setFeedback({ kind: 'error', message: unassigned ? copy.feedback.quoteNeedsAssignee : copy.feedback.actionError })
         return
       }
       const createdQuoteId = String(payload?.id ?? payload?.quoteId ?? '').trim()

@@ -223,6 +223,7 @@
     "markedQuarantine": "Placed inquiry into security quarantine.",
     "restoredNormal": "Restored inquiry to active follow-up.",
     "handedOffToHuman": "Escalated inquiry to manual supervisor review.",
+    "quoteNeedsAssignee": "Assign this inquiry to yourself in the inbox before creating a quote.",
     "quoteCreated": "Created linked quote draft {quoteRef}. Opening Quote Workbench.",
     "deliveryRetryQueued": "Submitted channel delivery retry request.",
     "deliveryRetrySent": "The email provider accepted the message.",
