@@ -10,6 +10,122 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · carbon：Ops referrals and wallet-metering PostgreSQL RBAC, merchant filter, referrer payout FX versions, and live top-up sync（OPS-WALLET-REFERRALS-REAL）</h3>
+      <p>Verify PostgreSQL staff roles and QA isolation on /referrals with merchant filter, per-referrer pending/wallet totals, and payout FX rate versions; fix /wallet-metering staffRole propagation, URL filter hydration, locale-aware bank top-up merchant names, and live balance reload</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · carbon：Ops DSAR workflow persists storefront buyer forwarding and closure, redacts raw UUIDs, and removes sample fallback（OPS-DSAR-WORKFLOW-PERSIST-NO-SAMPLE）</h3>
+      <p>Eliminated sample fallback on unconfigured /dsar-workflow, mapped QA tenant-scoped sessions to forbidden state, redacted raw UUIDs in live DSAR SSR/DOM via CSR short refs, and persisted storefront BUYER_SITE data_subject_request forwarding, audit steps, and closure in PostgreSQL</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Record refunds of bank transfers and keep settlement exports after a reload（ADM-BANK-TRANSFER-REFUND-RECORD）</h3>
+      <p>Bank transfer refunds recorded in bank_return (migration 1213); stored settlement exports</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Store team notes, mentions and tags on an inquiry（ADM-INQUIRY-TEAM-NOTES）</h3>
+      <p>Notes, mentions and tags persist, notify the colleague and stay inside the workspace</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Published header and footer use saved navigation, company name and public contacts only（SITE-HEADER-FOOTER-REAL）</h3>
+      <p>Live header and footer come from stored settings, no invented e-mail</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Track visits and inquiries per social post and label missing platform metrics（ADM-SOCIAL-POST-RESULTS）</h3>
+      <p>Tracked links per post with stored visit and inquiry counts, tenant isolated</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Quote editor shows the inquiry&#39;s buyer and keeps the sent version（ADM-QUOTE-EDITOR-BUYER）</h3>
+      <p>Buyer comes from the stored inquiry; the page no longer changes the version itself</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Notify the team when a new inquiry arrives（ADM-NEW-INQUIRY-NOTIFICATION）</h3>
+      <p>A real inquiry creates an in-app notification and queued e-mail for active members, tenant isolated</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Audit log filters, pages and exports all stored entries（ADM-AUDIT-LOG-ALL-ENTRIES）</h3>
+      <p>Filtering and paging in SQL shared by list and export</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · carbon：DSAR cases snapshot aligns canWrite with DSAR_WRITE_ROLES and blocks QA-scoped cross-tenant reads（OPS-DSAR-RBAC-ISOLATION-REAL）</h3>
+      <p>Align DSAR snapshot canWrite with DSAR_WRITE_ROLES and isolate QA sessions</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Publishing from the releases page needs a writable site and switches back on failure（ADM-RELEASE-PUBLISH-SAFE-SWITCH）</h3>
+      <p>Safe release switch (#122, #123)</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Track accepted quotes as orders with unpaid balance check before shipping（ADM-ORDER-TRACKING）</h3>
+      <p>Order tracking (E3-10)</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Customer timeline shows replies, payments and notes, with groups and tags（ADM-CUSTOMER-TIMELINE-GROUPS）</h3>
+      <p>Customer timeline and groups (D4-03, D4-05)</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Not satisfied button with a reason on every AI proposal（ADM-AI-RESULT-FEEDBACK）</h3>
+      <p>AI result feedback (A7-07)</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · carbon：Staff audit maps stored governance actions, paginates full CSV exports, and redacts QA tenant filters（OPS-STAFF-AUDIT-ACTIONS-EXPORT-REAL）</h3>
+      <p>Map real PostgreSQL audit_log action names to canonical staff-audit types, remove 100-row CSV export truncation and resolve TNT-XXXXXX tenant scope on DATA_EXPORT, and enforce short-ref redaction for QA sessions on /staff-audit</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · carbon：Wallet metering snapshot returns stored monthly third-party fee recovery, QA tenant isolation, and filters（OPS-WALLET-METERING-FEES-FILTER-REAL）</h3>
+      <p>Replaced hardcoded empty monthlyFeeLedger on GET /api/ops/wallet-metering with PostgreSQL THIRD_PARTY usage_charge aggregation and added qaTenantIds isolation plus periodMonth/keyword filtering</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · carbon：Ops tenant detail page resolves short codes, enforces QA tenant scope, and redacts raw UUIDs in HTML（OPS-TENANT-DETAIL-REDACT-SHORTREF-REAL）</h3>
+      <p>Redact raw UUIDs in /tenants/[tenantId], resolve TNT- short codes, and enforce qaTenantIds scope</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · carbon：Operations home queues paginate beyond the 20-row cap across SSR, API, and workbench tables（OPS-QUEUES-PAGINATION-REAL）</h3>
+      <p>Add GET /api/ops/queues PostgreSQL pagination (page/pageSize and cursor) plus SSR and interactive pagination controls on OPS:/ OverviewWorkbench and FiveQueuesPanel</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · carbon：Enforcement snapshot aligns with parser schema and persists triage, action, review, and closure endpoints（OPS-ENFORCEMENT-SNAPSHOT-ENDPOINTS-REAL）</h3>
+      <p>Fixed GET /api/ops/enforcement parser schema mismatch and hardcoded empty pendingReviews, and implemented real PostgreSQL triage, actions, dual-review approve/revoke, and dual-linked closure endpoints</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Unpaid payment requests are no longer shown as settled or refundable（FIX-RECONCILIATION-UNPAID-SHOWN-SETTLED）</h3>
+      <p>Reconciliation shows unpaid requests honestly (#85)</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Weekly report gives up to three suggestions with the data behind them（ADM-WEEKLY-SUGGESTIONS）</h3>
+      <p>Weekly suggestions (G4-03)</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Marketing overview and post drafts work on stored data（ADM-MARKETING-POST-DRAFTS）</h3>
+      <p>Marketing overview and post drafts (#51, #53)</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Follow-up reminders for unanswered replies and a daily send limit（ADM-INQUIRY-FOLLOW-UPS）</h3>
+      <p>Follow-up reminders and daily send limit (D3-09, part of D3-10)</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · carbon：Automation control snapshot and resume endpoints enforce stored slot counts, eligibility blocks, and uncapped resume queue（OPS-AUTOMATION-QUEUE-SLOTS-REAL）</h3>
+      <p>Real social_post slot counts, uncapped delayed-resume queue query, and enforcement_action / autopilot_grant / social_account pre-resume eligibility guards on /automation-control</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Run each locked test once per commit and fail the final CI gate when a needed job did not succeed（FIX-CI-LOCKED-ONCE）</h3>
+      <p>Shorter accept-core without losing coverage</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Existing members are sent to sign in, and the site page shows real status（ADM-SIGNUP-MEMBER-SITE-HOME）</h3>
+      <p>Second sign-up refused with a sign-in link; real site status on /site</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Reply templates, buyer confirmation email, one webhook per stored inquiry（ADM-REPLY-TEMPLATES-RECEIPT）</h3>
+      <p>Reply templates and buyer confirmation email (D3-07, D1-08, D1-06)</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Rolling back a release changes the public site, and console publishing keeps redirects（ADM-RELEASE-ROLLBACK-REAL）</h3>
+      <p>Rollback writes the storefront; console publish writes the manifest</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Never charge from an invented price list; staff record exchange rates（ADM-NO-INVENTED-PRICE-LIST）</h3>
+      <p>No invented prices, dated exchange rates (A5-03, A5-04, A5-21)</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-24">2026-12-24</time> · carbon：KYB review routes resolve short case keys and apply queueStatus and keyword filters（OPS-KYB-SHORTKEY-FILTER-REAL）</h3>
       <p>Resolve kyb-xxxxxx / KYB-XXXXXX short identifiers and support queueStatus/keyword filtering in KYB endpoints</p>
     </article>

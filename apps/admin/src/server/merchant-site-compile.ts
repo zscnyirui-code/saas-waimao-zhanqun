@@ -15,6 +15,7 @@ import type { BuyerPagesCompileInput, RenderAssetMeta, SiteSpec } from '@platfor
 import { ALL_BUILTIN_THEMES, getBuiltinThemeById } from '@platform/renderer/builtin-themes'
 import { compileStaticSiteRelease, siteChrome } from '@platform/renderer/compiler'
 import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
+import type { StaticReleaseDiskManifest } from '@platform/renderer/release-writer'
 import {
   isValidRoute,
   type Link,
@@ -26,6 +27,7 @@ import {
   SITESPEC_SCHEMA_VERSION,
   type SitePageInput,
   type SiteSettings,
+  siteSettingsSchema,
   type Theme,
   type ThemeOverrides,
   themeOverridesSchema,
@@ -230,6 +232,7 @@ function createLocalPublishTargetSiteEngine(params: {
   readonly storage: ObjectStorageAdapter
   readonly edgeKv: EdgeKvAdapter
   readonly rootDomain: string
+  readonly staticRootDir: string | null
 }): StorefrontPublishTarget['siteEngine'] {
   const trimmedRoot = params.rootDomain.trim().toLowerCase()
   const normalizedRoot = trimmedRoot.replace(/^\.+|\.+$/g, '') || 'sites.neutral-host.test'
@@ -283,6 +286,28 @@ function createLocalPublishTargetSiteEngine(params: {
           contentType: file.contentType,
         })
       }
+      // the storefront server takes redirects, trust level and serving state from this file, so it is there before the route switches
+      if (params.staticRootDir) {
+        const manifest: StaticReleaseDiskManifest = {
+          schemaVersion: 1,
+          tenantId: input.tenantId,
+          releaseId: input.releaseId,
+          hostname: [...(subdomainsByTenant.get(input.tenantId) ?? [])].at(-1) ?? `${input.tenantId.slice(0, 8)}.${normalizedRoot}`,
+          storagePrefix,
+          trustLevel: input.trustLevel,
+          servingState: input.servingState ?? 'NORMAL',
+          redirectMap: { ...input.redirectMap },
+          filePaths: Object.keys(input.files)
+            .map((f) => f.replace(/^\/+/, ''))
+            .sort(),
+          writtenAtIso: new Date().toISOString(),
+        }
+        await writeAtomicDiskFile(
+          params.staticRootDir,
+          path.resolve(params.staticRootDir, 'releases', input.tenantId, `${input.releaseId}.manifest.json`),
+          JSON.stringify(manifest),
+        )
+      }
       for (const hostname of subdomainsByTenant.get(input.tenantId) ?? []) {
         await params.edgeKv.putRoute({
           hostname,
@@ -330,7 +355,7 @@ export function getDefaultStorefrontPublishBundle(): DefaultStorefrontPublishBun
   const suite = createAdapterSuite({ profile: 'local' })
   const storage = staticRootDir ? createDiskMirroredStorage(suite.storage, staticRootDir) : suite.storage
   const edgeKv = staticRootDir ? createDiskMirroredEdgeKv(suite.edgeKv, staticRootDir) : suite.edgeKv
-  const siteEngine = createLocalPublishTargetSiteEngine({ storage, edgeKv, rootDomain })
+  const siteEngine = createLocalPublishTargetSiteEngine({ storage, edgeKv, rootDomain, staticRootDir })
 
   const bundle: DefaultStorefrontPublishBundle = {
     cacheKey,
@@ -2341,13 +2366,25 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     throw new Error('failed to assemble required compliance pages')
   }
 
+  const aboutPage = pages.find((p) => p.type === 'ABOUT')
+  const pageLink = (pageId: string) => ({ kind: 'page' as const, pageId })
   const defaultNav: SiteSettings['header']['nav'] = [
     { label: buildLocalizedMap(locales, (l) => siteChrome(l).home), link: { kind: 'page', pageId: homePage.id } },
     ...(catalogPageId && isLinkValid({ kind: 'page', pageId: catalogPageId }, validPageIds)
       ? [{ label: buildLocalizedMap(locales, (l) => siteChrome(l).products), link: { kind: 'page' as const, pageId: catalogPageId } }]
       : []),
+    ...(aboutPage ? [{ label: buildLocalizedMap(locales, (l) => (l.startsWith('zh') ? '公司介绍' : 'Company')), link: pageLink(aboutPage.id) }] : []),
     { label: buildLocalizedMap(locales, (l) => siteChrome(l).contact), link: { kind: 'page', pageId: contactPage.id } },
   ]
+  // The saved navigation wins, minus links to pages that are gone; the product list built at publish time is added to it
+  const savedNav = siteSettingsSchema.shape.header.shape.nav.safeParse(
+    (snapshot.site?.settings as { header?: { nav?: unknown } } | null | undefined)?.header?.nav,
+  )
+  const nav = (savedNav.success ? savedNav.data : []).filter((item) => !item.link || isLinkValid(item.link, validPageIds))
+  const linksTo = (pageId: string) => nav.some((item) => item.link?.kind === 'page' && item.link.pageId === pageId)
+  if (catalogPageId && validPageIds.has(catalogPageId) && nav.length > 0 && nav.length < 8 && !linksTo(catalogPageId)) {
+    nav.splice(1, 0, { label: buildLocalizedMap(locales, (l) => siteChrome(l).products), link: pageLink(catalogPageId) })
+  }
 
   // /content/brand 的「是否在网站展示」：未公开的字段不进买家站
   const hidden = snapshot.profile?.fieldVisibility ?? {}
@@ -2355,12 +2392,8 @@ export async function assembleMerchantSiteSpecFromDb(params: {
   const shownName = hidden.companyName !== 'private'
   const brandEn = sanitizePlainText((shownName && snapshot.tenant?.legal_name) || 'Official Storefront', 60)
   const brandZh = sanitizePlainText((shownName && (snapshot.tenant?.display_name_zh || snapshot.tenant?.legal_name)) || '官方站点', 60)
-  // 还没填过邮箱时沿用占位地址；填了但设为不公开时不放任何邮箱
-  const contactEmail = contacts.email
-    ? contacts.email.public
-      ? contacts.email.value
-      : undefined
-    : `export@${(snapshot.tenant?.slug || 'merchant').replace(/[^a-z0-9-]/gi, '').toLowerCase() || 'merchant'}.example`
+  // 只放商户确认公开的邮箱；没有就不放，绝不编一个地址
+  const contactEmail = contacts.email?.public ? contacts.email.value : undefined
 
   // /seo title template and fallback description, per language; empty ones keep the built-in wording
   const savedSeo = snapshot.site?.settings?.seo as { titleTemplate?: Record<string, string>; defaultDescription?: Record<string, string> } | undefined
@@ -2384,8 +2417,9 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     defaultLocale,
     locales,
     header: {
+      name: buildLocalizedMap(locales, (l) => (l.startsWith('zh') ? brandZh : brandEn)),
       logo: snapshot.brandLogo && logoImage ? { assetId: snapshot.brandLogo.id, alt: brandEn } : null,
-      nav: defaultNav,
+      nav: nav.length > 0 ? nav : defaultNav,
       languageSwitcher: locales.length > 1,
       inquiryButton: {
         enabled: true,

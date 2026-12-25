@@ -132,5 +132,12 @@
       "counterparty": "Batch & Counterparty Summary",
       "clearingSource": "Clearing Source"
     }
+  },
+  "history": {
+    "heading": "Past exports",
+    "description": "The 20 latest exports generated in this workspace.",
+    "empty": "No export has been generated yet.",
+    "rows": "{count} rows",
+    "noFile": "The file was not kept for this export. Generate a new one."
   }
 }

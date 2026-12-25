@@ -5,6 +5,8 @@ export interface ResendMessage {
   readonly replyTo?: string | null
   readonly subject: string
   readonly text: string
+  /** ISO time: the provider holds the message and sends it then. */
+  readonly scheduledAt?: string
   readonly idempotencyKey: string
 }
 
@@ -19,6 +21,7 @@ export async function sendResendMail(apiKey: string, message: ResendMessage): Pr
         subject: message.subject,
         text: message.text,
         ...(message.replyTo ? { reply_to: message.replyTo } : {}),
+        ...(message.scheduledAt ? { scheduled_at: message.scheduledAt } : {}),
       }),
       signal: AbortSignal.timeout(8000),
     })

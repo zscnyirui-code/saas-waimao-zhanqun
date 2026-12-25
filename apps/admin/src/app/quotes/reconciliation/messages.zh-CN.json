@@ -58,7 +58,7 @@
     "filterEmptyDescription": "可切换至“全部”或其他核销状态查看其余入账记录。",
     "columns": {
       "dateAndRef": "入账时间 / 流水编号",
-      "amount": "入账金额",
+      "amount": "金额",
       "payer": "付款方脱敏摘要",
       "channel": "渠道来源",
       "matchStatus": "匹配状态",
@@ -82,6 +82,7 @@
     "matchedReceiptPrefix": "核销回执",
     "matchedSerialPrefix": "水单号",
     "quoteRefPrefix": "关联单据",
+    "awaitingPayment": "待付款，尚未到账",
     "refundableLabel": "可退余额",
     "actions": {
       "matchSlipBtn": "核销水单",
@@ -243,5 +244,13 @@
       "failed": "异常阻断"
     },
     "failureReasonLabel": "机构异常原因"
+  },
+  "bankReturns": {
+    "title": "银行转账退回（您的记录）",
+    "notice": "您从自己的银行退回并在此登记的款项。平台没有转移任何资金，也没有支付机构参与。",
+    "empty": "还没有登记过银行转账退款。",
+    "referenceLabel": "银行流水号",
+    "openPayment": "打开收款单",
+    "recordLink": "登记银行退款"
   }
 }
