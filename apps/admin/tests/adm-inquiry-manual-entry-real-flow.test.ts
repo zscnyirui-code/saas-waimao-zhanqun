@@ -103,6 +103,15 @@ describe('manual inquiry entry and colleague transfer', () => {
     expect(await assignee(body.id ?? '')).toBe(sales.userId)
   })
 
+  it('applies region rules to a manual entry as it does to a website inquiry', async () => {
+    await sql(`UPDATE inquiry_setting SET assignment_mode = 'RULES' WHERE tenant_id = $1`, [owner.tenantId])
+    await sql(`UPDATE inquiry_assignment_rule SET match_country = 'EU' WHERE tenant_id = $1`, [owner.tenantId])
+    const german = await add(owner, { idempotencyKey: randomUUID(), buyerName: 'Greta', buyerCountry: 'DE', message: 'fair' })
+    const american = await add(owner, { idempotencyKey: randomUUID(), buyerName: 'Amy', buyerCountry: 'US', message: 'fair' })
+    expect(await assignee(german.body.id ?? '')).toBe(sales.userId)
+    expect(await assignee(american.body.id ?? '')).toBeNull()
+  })
+
   it('refuses a viewer and a missing name', async () => {
     expect((await add(viewer, { idempotencyKey: randomUUID(), buyerName: 'x', message: 'y' })).status).toBe(403)
     expect((await add(owner, { idempotencyKey: randomUUID(), message: 'y' })).status).toBe(400)
@@ -115,6 +124,11 @@ describe('manual inquiry entry and colleague transfer', () => {
     expect(list.members.map((m) => m.userId)).toContain(sales.userId)
     expect(await transfer(sales, id, owner.userId)).toBe(403)
     expect(await transfer(outsider, id, outsider.userId)).toBe(404)
+    for (const role of ['EDITOR', 'FINANCE']) {
+      const cannotAnswer = await member(owner.tenantId, `${role.toLowerCase()}@manual-a.test`, role)
+      expect(await transfer(owner, id, cannotAnswer.userId)).toBe(404)
+    }
+    expect(await transfer(owner, id, viewer.userId)).toBe(404)
     expect(await transfer(owner, id, sales.userId)).toBe(200)
     expect(await assignee(id)).toBe(sales.userId)
   })

@@ -26,6 +26,7 @@ const COPY = {
 interface Member {
   readonly userId: string
   readonly displayName: string
+  readonly role: string
 }
 
 export function AssignColleague({
@@ -50,7 +51,12 @@ export function AssignColleague({
       if (!res.ok) return setNote({ text: t.failed, failed: true })
       const data = (await res.json()) as { role?: string; members?: Member[] }
       setNote(null)
-      setMembers(data.role === 'owner' || data.role === 'admin' ? (data.members ?? []) : 'denied')
+      // only colleagues who can answer an inquiry are offered; the server refuses the rest
+      setMembers(
+        data.role === 'owner' || data.role === 'admin'
+          ? (data.members ?? []).filter((m) => ['OWNER', 'ADMIN', 'SALES'].includes(m.role.toUpperCase()))
+          : 'denied',
+      )
     } catch {
       setNote({ text: t.failed, failed: true })
     }

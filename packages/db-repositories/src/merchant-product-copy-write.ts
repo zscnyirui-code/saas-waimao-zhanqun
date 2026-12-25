@@ -68,15 +68,19 @@ const appendRevisionSql = `
       ), '[]'::jsonb)
     ), 'USER', $3
   FROM product p
-  WHERE p.tenant_id = $1 AND p.id = $2 AND p.status = 'DRAFT'`
+  WHERE p.tenant_id = $1 AND p.id = $2`
 
-/** B4-07：按该语言的已读内容保存草稿文案。null 表示首次创建；相同内容重放不改作者和审计。 */
+/**
+ * B4-07：按该语言的已读内容保存文案。null 表示首次创建；相同内容重放不改作者和审计。
+ * 默认只写草稿商品；keepListed 在同一事务里直接写已上架/停售商品，上架状态不动。
+ */
 export async function saveMerchantDraftProductCopy(
   db: Db,
   member: { readonly tenantId: string; readonly userId: string },
   productId: string,
   expected: MerchantProductCopy | null,
   next: MerchantProductCopy,
+  { keepListed = false }: { readonly keepListed?: boolean } = {},
 ): Promise<boolean> {
   const tenantId = assertUuidInput(member?.tenantId, 'tenantId')
   const userId = assertUuidInput(member?.userId, 'userId')
@@ -98,10 +102,10 @@ export async function saveMerchantDraftProductCopy(
       const permission = await tx.query<{ allowed: boolean }>("SELECT app_member_can($1, 'product.manage', 'write') AS allowed", [tenantId])
       if (!permission.rows[0]?.allowed) throw new AppError('forbidden', '不能编辑产品文案')
 
-      // 锁住商品，令首次创建也有共同锁点，且保存中途不能切为上架状态。
+      // 锁住商品，令首次创建也有共同锁点，且保存中途上架状态不会被别人改掉。
       const products = await tx.query<{ status: string }>('SELECT status FROM product WHERE tenant_id=$1 AND id=$2 FOR UPDATE', [tenantId, product])
       if (!products.rows.length) throw new AppError('not_found', '产品不存在')
-      if (products.rows[0]?.status !== 'DRAFT') throw new AppError('invalid_state', '只能编辑草稿产品文案')
+      if (!keepListed && products.rows[0]?.status !== 'DRAFT') throw new AppError('invalid_state', '只能编辑草稿产品文案')
 
       const key = [tenantId, product, desired.locale]
       const copies = await tx.query<MerchantProductCopy>(

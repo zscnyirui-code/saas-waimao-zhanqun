@@ -3,6 +3,22 @@ import { accessOf, type Member } from '@platform/core'
 import type { Db, Tx } from '@platform/db'
 import { assertUuidInput, insertAuditLog } from './helpers.ts'
 
+// Region groups of the assignment rules page, the same lists as migration 1202 uses for website inquiries.
+const REGION_GROUPS: Readonly<Record<string, string>> = {
+  EU: 'AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE',
+  NA: 'US CA MX',
+  XS: 'BN KH ID LA MY MM PH SG TH TL VN',
+  XM: 'AE BH IL IQ IR JO KW LB OM PS QA SA SY TR YE DZ AO BJ BW BF BI CV CM CF TD KM CG CD CI DJ EG GQ ER SZ ET GA GM GH GN GW KE LS LR LY MG MW ML MR MU MA MZ NA NE NG RW ST SN SC SL SO ZA SS SD TZ TG TN UG ZM ZW',
+  XL: 'AR BO BR CL CO CR CU DO EC SV GT HT HN MX NI PA PY PE PR UY VE',
+}
+
+/** Every rule code that covers a buyer country. NA as a rule means North America, never Namibia. */
+function ruleCodesFor(country: string | null): string[] {
+  if (!country) return []
+  const groups = Object.keys(REGION_GROUPS).filter((code) => REGION_GROUPS[code]!.split(' ').includes(country))
+  return country === 'NA' ? groups : [country, ...groups]
+}
+
 /** Trusted tenant worker only. Run after the inquiry and its product items have committed.
  * Returns the newly assigned user ID, or null when there is no eligible transition.
  */
@@ -55,7 +71,7 @@ export async function autoAssignInquiryInTx(
      JOIN membership m ON m.tenant_id = r.tenant_id AND m.id = r.membership_id AND m.status = 'ACTIVE'
      WHERE r.tenant_id = $1 AND r.enabled AND (
        ($3 = 'ROUND_ROBIN' AND r.match_country IS NULL AND r.match_category_id IS NULL) OR
-       ($3 = 'RULES' AND (r.match_country IS NULL OR r.match_country = $4)
+       ($3 = 'RULES' AND (r.match_country IS NULL OR r.match_country = ANY ($4::text[]))
          AND (r.match_category_id IS NULL OR EXISTS (
            SELECT 1 FROM inquiry_item it
            JOIN product p ON p.tenant_id = it.tenant_id AND p.id = it.product_id
@@ -64,7 +80,7 @@ export async function autoAssignInquiryInTx(
      ) ORDER BY CASE WHEN $3 = 'ROUND_ROBIN' THEN r.last_assigned_at END ASC NULLS FIRST,
                 r.position, r.id
      FOR SHARE OF r, m`,
-    [tenant, id, mode, inquiry.buyer_country],
+    [tenant, id, mode, ruleCodesFor(inquiry.buyer_country)],
   )
   const rule = rules.rows.find((member) => accessOf({ role: member.role, grants: member.grants }, 'inquiry.reply').level === 'write')
   if (!rule) return null

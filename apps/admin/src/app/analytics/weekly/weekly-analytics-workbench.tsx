@@ -29,6 +29,7 @@ type TopProductsState = 'loading' | LoadFailure | { products: TopProductItem[] }
 type RecipientsState = 'loading' | LoadFailure | { items: RecipientItem[]; nextCursor: string | null }
 
 export interface WeeklyAnalyticsWorkbenchProps {
+  productNames?: Readonly<Record<string, string>>
   locale: string
   initialPeriod?: WeeklyPeriod
   referenceUtcDay?: string
@@ -77,7 +78,7 @@ async function fetchRecipientsPage(after?: string | null, signal?: AbortSignal):
   return parsed.success ? { items: parsed.data.items, nextCursor: parsed.data.nextCursor } : 'failed'
 }
 
-export function WeeklyAnalyticsWorkbench({ locale, initialPeriod, referenceUtcDay }: WeeklyAnalyticsWorkbenchProps) {
+export function WeeklyAnalyticsWorkbench({ locale, initialPeriod, referenceUtcDay, productNames }: WeeklyAnalyticsWorkbenchProps) {
   const copy = locale === 'en' ? en : zhCN
   const [period, setPeriod] = useState<WeeklyPeriod>(() => normalizeWeeklyPeriod(initialPeriod))
 
@@ -529,8 +530,8 @@ export function WeeklyAnalyticsWorkbench({ locale, initialPeriod, referenceUtcDa
                   {tpState.products.map((product, idx) => (
                     <tr key={product.productId} className="border-b border-line last:border-b-0">
                       <td className="py-3 pr-2 font-mono text-xs text-ink-muted tabular-nums">{idx + 1}</td>
-                      <th scope="row" className="py-3 pr-3 text-left font-mono font-normal text-ink [overflow-wrap:anywhere]">
-                        {product.productId}
+                      <th scope="row" className="py-3 pr-3 text-left font-normal text-ink [overflow-wrap:anywhere]">
+                        {productNames?.[product.productId] ?? product.productId}
                       </th>
                       <td data-col="views" className="py-3 text-right font-medium text-ink tabular-nums [overflow-wrap:anywhere]">
                         {product.views}

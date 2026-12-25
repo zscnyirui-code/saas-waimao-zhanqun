@@ -19,7 +19,15 @@ export interface DomainHealthEvent {
   readonly at: string
 }
 
+export interface DnsProviderInfo {
+  /** null: nameservers found, but not a provider we have steps for */
+  readonly id: 'cloudflare' | 'godaddy' | 'namecheap' | 'alidns' | 'dnspod' | 'route53' | 'squarespace' | null
+  readonly nameserver: string
+}
+
 export interface CustomDomainItem {
+  /** undefined: not looked up; null: no NS record could be read */
+  readonly dnsProvider?: DnsProviderInfo | null
   readonly id?: string
   readonly hostname: string
   readonly isPrimary?: boolean
@@ -46,6 +54,7 @@ export interface ApiDomainCheckPayload {
 }
 
 export interface ApiSiteDomainPayload {
+  readonly dnsProvider?: DnsProviderInfo | null
   readonly id: string
   readonly siteId?: string
   readonly hostname: string
@@ -179,6 +188,7 @@ export function hydrateCustomDomainItem(record: ApiSiteDomainPayload, verificati
     failureReason: record.failureReason ?? null,
     activatedAt: record.activatedAt ?? null,
     identityConfirmed: true,
+    dnsProvider: record.dnsProvider,
     createdAt: (record.createdAt ?? new Date().toISOString()).slice(0, 10),
   }
 }
