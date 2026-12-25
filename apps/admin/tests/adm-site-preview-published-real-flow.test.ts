@@ -130,8 +130,12 @@ describe('published preview link', () => {
     expect(await publishReleaseAction(a.home, 'en', { siteId: a.siteId, pageId: a.pageId, expectedDraftVersion: 1 })).toMatchObject({ ok: true })
     expect(await save(a, { primary: '#7a1f5c' })).toBe('?saved=1')
 
-    // releases published before #2091 recorded a folder that does not exist
-    await sql("UPDATE site_release SET storage_prefix = 'releases/elsewhere/' WHERE tenant_id = $1", [a.tenantId])
+    // releases published before #2091 recorded a folder that does not exist (live releases are immutable, so past the guard)
+    await tdb.admin.transaction(async (tx) => {
+      await tx.query('ALTER TABLE site_release DISABLE TRIGGER USER')
+      await tx.query("UPDATE site_release SET storage_prefix = 'releases/elsewhere/' WHERE tenant_id = $1", [a.tenantId])
+      await tx.query('ALTER TABLE site_release ENABLE TRIGGER USER')
+    })
     const published = await visit(await linkFor(a, 'published'))
     expect(published).toContain('Published headline')
     expect(published).toContain('data-preview-watermark')
