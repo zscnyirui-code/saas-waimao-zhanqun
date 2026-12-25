@@ -1,0 +1,10 @@
+[Unit]
+Description=waimao: publish the sites whose scheduled time has come
+ConditionPathExists=@ROOT@/.data/secrets.json
+
+[Service]
+Type=oneshot
+WorkingDirectory=@ROOT@
+Environment=LC_ALL=C.UTF-8 TZ=UTC APP_PROFILE=local
+ExecStart=/usr/bin/env node apps/admin/scripts/run-scheduled-publishes.ts
+TimeoutStartSec=600
