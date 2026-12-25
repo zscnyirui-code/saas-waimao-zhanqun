@@ -82,6 +82,8 @@ export interface CompileInput {
   readonly enableStorefrontChat?: boolean
   readonly inquiryForm?: CompileInquiryFormSettings
   readonly turnstileSiteKey?: string
+  /** `assets` lists every file the release carries: an image outside it is left out */
+  readonly releasedImagesOnly?: boolean
 }
 
 interface CompileContext {
@@ -101,6 +103,7 @@ interface CompileContext {
   inquiryAnchorAssigned: boolean
   readonly inquiryForm?: CompileInquiryFormSettings
   readonly turnstileSiteKey?: string
+  readonly releasedImagesOnly?: boolean
   lcpAssigned: boolean
   // Per-page/locale, and absent unless this is an indexable FAQ page.
   readonly annotatedFaqQuestions?: Set<string>
@@ -231,7 +234,8 @@ function renderResolvedImage(
   const assetId = asString(imgObj.assetId)
   if (!assetId) return ''
   const asset = ctx.assets.get(assetId)
-  if (!asset && opts.requireAsset) return ''
+  // A release whose assets are all it carries leaves any other image out; only the header logo may still point at /media
+  if (!asset && (opts.requireAsset || (ctx.releasedImagesOnly && !opts.isLogo))) return ''
   const src = asset ? asset.publicPath : `/media/${assetId}.webp`
   const width = asset ? Math.max(1, Math.trunc(asset.width)) : 800
   const height = asset ? Math.max(1, Math.trunc(asset.height)) : 600
@@ -3058,6 +3062,7 @@ export function compileSinglePageForLocale(
     hasPageInquiryForm: blocksHaveInquiryForm(asArray(resolvedPage.content)),
     inquiryAnchorAssigned: false,
     inquiryForm: input.inquiryForm,
+    releasedImagesOnly: input.releasedImagesOnly,
     turnstileSiteKey: input.turnstileSiteKey?.trim() || undefined,
     lcpAssigned: false,
     annotatedFaqQuestions: page.type === 'FAQ' && !plan.siteNoindex && resolvedPage.root.props.noindex !== true ? new Set() : undefined,
@@ -3237,6 +3242,7 @@ export function renderSiteShellDocument(options: SiteShellDocumentOptions): stri
     hasPageInquiryForm: shellHasInquiryAnchor,
     inquiryAnchorAssigned: shellHasInquiryAnchor,
     inquiryForm: input.inquiryForm,
+    releasedImagesOnly: input.releasedImagesOnly,
     lcpAssigned: false,
   }
 

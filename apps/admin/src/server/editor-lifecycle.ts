@@ -358,6 +358,16 @@ export async function listSitePages(db: Db, session: PageSession): Promise<SiteP
 
 type CreateSitePageInput = { route: string; pageType: PageType; locale: SiteLocale; title: string; templatePage?: PageData }
 
+/** A page now lives at this address again: an old route-change 301 leading away from it would hide that page. */
+async function freeRouteFromRedirects(tx: Tx, tenantId: string, siteId: string, route: string): Promise<void> {
+  await tx.query(
+    `DELETE FROM redirect
+      WHERE tenant_id = $1 AND site_id = $2 AND source = 'ROUTE_CHANGE'
+        AND from_path IN (SELECT '/' || loc || $3::text FROM site s, unnest(s.locales) AS loc WHERE s.id = $2 AND s.tenant_id = $1)`,
+    [tenantId, siteId, route],
+  )
+}
+
 /** 在调用方的成员事务里新建页面：给需要把页面与自己的记录一起提交的模块用 */
 export async function createSitePageInTx(
   tx: Tx,
@@ -389,6 +399,7 @@ export async function createSitePageInTx(
     [session.tenantId, siteRow.id, input.route, input.pageType, JSON.stringify(doc)],
   )
   const pageId = (inserted.rows[0] as { id: string }).id
+  await freeRouteFromRedirects(tx, session.tenantId, siteRow.id, input.route)
   await tx.query(
     `INSERT INTO page_version (tenant_id, page_id, version, data, author_type, author_id)
      VALUES ($1, $2, 1, $3::jsonb, 'USER', $4)`,
@@ -465,6 +476,7 @@ export async function duplicateSitePage(
         [session.tenantId, row.site_id, input.newRoute, JSON.stringify(doc)],
       )
       const pageId = (inserted.rows[0] as { id: string }).id
+      await freeRouteFromRedirects(tx, session.tenantId, row.site_id, input.newRoute)
       await tx.query(
         `INSERT INTO page_version (tenant_id, page_id, version, data, author_type, author_id)
          VALUES ($1, $2, 1, $3::jsonb, 'USER', $4)`,
@@ -517,6 +529,7 @@ export async function renameSitePageRoute(
       const siteLocales = site.rows[0]?.locales ?? ['en']
 
       await tx.query(`UPDATE page SET route = $1, updated_at = now() WHERE id = $2 AND tenant_id = $3`, [input.newRoute, input.pageId, session.tenantId])
+      await freeRouteFromRedirects(tx, session.tenantId, row.site_id, input.newRoute)
 
       const redirectsCreated: string[] = []
       for (const loc of siteLocales) {

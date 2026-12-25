@@ -43,6 +43,7 @@ import {
 } from './lifecycle-actions'
 import { LifecyclePanel, type VersionEntry } from './lifecycle-panel'
 import { LocaleCoverage } from './locale-coverage'
+import { listEditorMediaAction } from './media-actions'
 import { type PublishArtifactMode, publishReleaseAction } from './publish-action'
 import publishEn from './publish-messages/en.json'
 import publishZhCN from './publish-messages/zh-CN.json'
@@ -145,7 +146,7 @@ export function EditorClient({
   initialPages,
   factValues,
   baseThemeId,
-  mediaAssets,
+  mediaAssets: givenMediaAssets,
   onNavigatePage,
   onVersionRestored,
   onLeaveEditor,
@@ -401,6 +402,25 @@ export function EditorClient({
       }
     }
   }, [persistedPageId, loadPages, loadVersions])
+
+  // The merchant's own photos; a failed or refused load leaves the picker empty and the editor usable
+  const [library, setLibrary] = useState<readonly EditorMediaAsset[]>()
+  const loadLibrary = !givenMediaAssets && persisted !== undefined
+  useEffect(() => {
+    if (!loadLibrary) return
+    let current = true
+    void (async () => listEditorMediaAction())()
+      .then((assets) => {
+        if (current) setLibrary(assets)
+      })
+      .catch(() => {})
+    return () => {
+      current = false
+    }
+  }, [loadLibrary])
+  const mediaAssets = givenMediaAssets ?? library
+  const usedContent = JSON.stringify(data.content)
+  const unseenPhotos = mediaAssets?.filter((asset) => asset.onSite === false && usedContent.includes(asset.assetId)) ?? []
 
   const treeMetrics = useMemo(() => measurePageTree(data, { requiredBlockIds }), [data, requiredBlockIds])
 
@@ -1080,6 +1100,14 @@ export function EditorClient({
         />
       ) : null}
       {persisted ? <LocaleCoverage key={`${locale}:${version}`} persisted={persisted} locale={uiLocale} /> : null}
+
+      {unseenPhotos.length > 0 ? (
+        <p role="status" data-photo-not-published="true" className="mt-3 rounded-[var(--radius-control)] bg-warn-soft px-3 py-2 text-sm text-warn">
+          {zh
+            ? `这些图片暂时不会出现在已发布的网站上：${unseenPhotos.map((asset) => asset.label).join('、')}。目前只显示在售产品的已确认公开主图和您的标志。`
+            : `These photos will not appear on your published website yet: ${unseenPhotos.map((asset) => asset.label).join(', ')}. Only your logo and confirmed public main photos of products on sale are shown.`}
+        </p>
+      ) : null}
 
       {mode === 'visual' ? (
         <div

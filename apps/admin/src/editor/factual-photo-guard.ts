@@ -13,6 +13,8 @@ export interface EditorMediaAsset {
   readonly origin: AssetOriginKind
   readonly isFactualDepiction?: boolean
   readonly skuCode?: string
+  /** False when a release would not carry this file, so buyers would not see it */
+  readonly onSite?: boolean
 }
 
 export interface FactualPhotoGuardCopy {

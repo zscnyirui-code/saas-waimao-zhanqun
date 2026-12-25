@@ -639,6 +639,7 @@ export interface AssembledMerchantSitePayload {
   readonly redirectMap?: Readonly<Record<string, string>>
   /** Saved in the form designer; absent when the merchant never configured the form */
   readonly inquiryForm?: ReturnType<typeof savedInquiryForm>
+  readonly siteSettings?: unknown
   /** Usable certificate facts: an "all certificates" wall lists them without referencing any of them. */
   readonly certificateFacts?: ReadonlyMap<string, FactRecord>
   /** Facts for company figures the merchant set to "not on the website". */
@@ -2489,6 +2490,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
   }
 
   const assets = new Map<string, RenderAssetMeta>()
+  // Only files the release carries: any other reference renders no image, and its private storage key stays out of the pages
   for (const a of snapshot.assets) {
     const stagedPhoto = stagedPhotoByAssetId.get(a.id)
     if (stagedPhoto) {
@@ -2501,16 +2503,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
         altText: sanitizePlainText(fallbackAlt, 200),
         contentSha256: stagedPhoto.actualSha256,
       })
-      continue
     }
-    assets.set(a.id, {
-      id: a.id,
-      publicPath: a.storage_key.startsWith('/') ? a.storage_key : `/${a.storage_key}`,
-      width: 1200,
-      height: 900,
-      altText: brandEn,
-      contentSha256: a.sha256,
-    })
   }
 
   if (snapshot.brandLogo && logoImage) {
@@ -2892,6 +2885,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     buyerPages,
     redirectMap: Object.fromEntries(snapshot.redirects.map((r) => [r.from_path, r.to_path])),
     inquiryForm: savedInquiryForm(snapshot.site?.settings),
+    siteSettings: snapshot.site?.settings,
     certificateFacts,
     hiddenFactIds,
   }
@@ -2949,7 +2943,8 @@ export async function compileAndCutoverStorefrontRelease(params: {
   const hostname = target.siteEngine.allocatePlatformSubdomain(session.tenantId, subLabel)
 
   // Applied here, not at assembly: publishing puts the saved home page back into the assembled spec afterwards.
-  const site = assembled.hiddenFactIds?.size ? withoutHiddenFigures(assembled.siteSpec, assembled.hiddenFactIds) : assembled.siteSpec
+  const spec = withoutHiddenFields(assembled.siteSpec, assembled.siteSettings)
+  const site = assembled.hiddenFactIds?.size ? withoutHiddenFigures(spec, assembled.hiddenFactIds) : spec
   const referencedFacts = params.confirmedFacts ?? (await loadConfirmedFactsForSiteSpec({ repos, session, siteSpec: site }))
   const confirmedFacts = new Map([...(assembled.certificateFacts ?? []), ...referencedFacts])
 
@@ -2967,6 +2962,7 @@ export async function compileAndCutoverStorefrontRelease(params: {
       assets: assembled.assets,
       buyerPages: assembled.buyerPages,
       inquiryForm: assembled.inquiryForm,
+      releasedImagesOnly: true,
       turnstileSiteKey: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() || process.env.TURNSTILE_SITE_KEY?.trim() || undefined,
     },
     FULL_BLOCK_REGISTRY,
