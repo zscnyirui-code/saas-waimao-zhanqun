@@ -5,10 +5,10 @@
 
 import type { EnabledAdminLocale } from '@platform/i18n'
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { AutomationKillSwitchCard } from '@/app/automation/automation-kill-switch'
 import { useLiveGrants } from '@/components/desktop/ops-live-grants'
-import { PlanOverview, PostsOverview, useStoredAccounts } from '@/components/desktop/ops-marketing-live'
+import { PlanOverview, PostsOverview, useMayStopAutomation, useStoredAccounts } from '@/components/desktop/ops-marketing-live'
 import {
   AUTONOMY_LEVELS,
   getColumnSort,
@@ -131,6 +131,10 @@ export function OpsMarketingWorkbench({ locale, defaultTab = 'accounts', live = 
   const [automationPaused, setAutomationPaused] = useState(false)
   const grants = useLiveGrants(locale, live && tab === 'grants')
   const accounts = useStoredAccounts(live && tab === 'accounts')
+  // Offer only what the server allows this role: stopping automation, and editing the plan and posts.
+  const mayStop = useMayStopAutomation(live)
+  const [contentRefused, setContentRefused] = useState(false)
+  const refuseContent = useCallback(() => setContentRefused(true), [])
   const grantRows = sortByAccessor(grants.rows, grantSort.direction, (row) => {
     if (grantSort.key === 'channel') return row.channels.join(', ')
     if (grantSort.key === 'status') return row.statusText
@@ -244,13 +248,15 @@ export function OpsMarketingWorkbench({ locale, defaultTab = 'accounts', live = 
               <p className="type-body text-ink-muted">{t.plansSubtitle}</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <Button asChild>
-                <Link href="/marketing/plans">{t.openPlans}</Link>
-              </Button>
+              {contentRefused ? null : (
+                <Button asChild>
+                  <Link href="/marketing/plans">{t.openPlans}</Link>
+                </Button>
+              )}
             </div>
           </header>
 
-          <PlanOverview locale={locale} live={live} />
+          <PlanOverview locale={locale} live={live} onRefused={refuseContent} />
         </div>
       ) : null}
 
@@ -263,16 +269,20 @@ export function OpsMarketingWorkbench({ locale, defaultTab = 'accounts', live = 
               <p className="type-body text-ink-muted">{t.postsSubtitle}</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <Button type="button" variant="outline" onClick={() => setStopOpen(true)}>
-                {t.pauseAutoPublish}
-              </Button>
-              <Button asChild>
-                <Link href="/marketing/posts">{t.openPosts}</Link>
-              </Button>
+              {mayStop ? (
+                <Button type="button" variant="outline" onClick={() => setStopOpen(true)}>
+                  {t.pauseAutoPublish}
+                </Button>
+              ) : null}
+              {contentRefused ? null : (
+                <Button asChild>
+                  <Link href="/marketing/posts">{t.openPosts}</Link>
+                </Button>
+              )}
             </div>
           </header>
 
-          <PostsOverview locale={locale} live={live} />
+          <PostsOverview locale={locale} live={live} onRefused={refuseContent} />
 
           <section className="space-y-3 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
             <h2 className="type-h3 text-ink">{t.gatesHeading}</h2>
@@ -303,9 +313,11 @@ export function OpsMarketingWorkbench({ locale, defaultTab = 'accounts', live = 
               <p className="type-body text-ink-muted">{t.grantsSubtitle}</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <Button type="button" variant="danger" onClick={() => setStopOpen(true)}>
-                {t.stopAllAuto}
-              </Button>
+              {mayStop ? (
+                <Button type="button" variant="danger" onClick={() => setStopOpen(true)}>
+                  {t.stopAllAuto}
+                </Button>
+              ) : null}
               {grants.signButton}
             </div>
           </header>

@@ -5,6 +5,7 @@ import { AppShell } from '@/components/app-shell'
 import { LocalDemoNotice } from '@/components/local-demo-notice'
 import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
+import { readIntakeImpact } from '@/server/fact-impact'
 import { type AdminSession, requireSession } from '@/server/session'
 import {
   buildSafeScopeKey,
@@ -88,6 +89,13 @@ export default async function FactsIntakeParsePage() {
   const copy = locale === 'en' ? en : zhCN
 
   const { jobs, readOnlyMember } = unprovisionedDemo ? { jobs: [], readOnlyMember: false } : await loadInitialIntakeParseJobs(session)
+  // 读不到（无权限或库暂不可用）时不展示影响清单，绝不当作“零引用”。
+  const impact =
+    unprovisionedDemo || !process.env.DATABASE_URL?.trim()
+      ? undefined
+      : await getDb()
+          .then((db) => readIntakeImpact(db, session, { live: copy.soleImpact.livePage, draft: copy.soleImpact.draftPage }))
+          .catch(() => undefined)
   const documentParserConfigured = isDocumentParserConfigured()
   const scopeKey = buildSafeScopeKey(session.tenantId, session.userId, locale)
 
@@ -130,6 +138,7 @@ export default async function FactsIntakeParsePage() {
             documentParserConfigured={documentParserConfigured}
             readOnlyMember={readOnlyMember}
             initialJobs={jobs}
+            initialImpactByFactId={impact}
           />
         )}
       </div>

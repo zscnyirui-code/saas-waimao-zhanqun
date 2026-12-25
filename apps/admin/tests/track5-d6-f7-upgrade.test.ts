@@ -837,6 +837,8 @@ describe('Track 5 D6 (Trade Shows & Offline) + F7 (Compliant Outbound Outreach) 
       // SSR verification of CompliantOutreachPage: zero [1-Click Unsubscribe] placeholders, zero min-h-9 buttons
       mocks.session.mockResolvedValue({ tenantId: tenantGated.tenantId, userId: tenantGated.ownerId })
       const f7Html = renderToStaticMarkup(createElement('div', null, await CompliantOutreachPage()))
+      // importing a list must not record consent unless the merchant picks it
+      expect(f7Html).toContain('<option value="false" selected="">')
       expect(f7Html).toContain('/api/public/unsubscribe/u1.')
       expect(f7Html).not.toContain('[1-Click Unsubscribe]')
       expect(f7Html).toContain('Auto-Paused by Sender Protection')
