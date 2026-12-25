@@ -6,7 +6,7 @@ import { isOpsPublicPath, OPS_SESSION_COOKIE, resolveOpsSessionSecret, sanitizeO
 /**
  * I1-08 运营台请求边界鉴权代理（Next.js 16 proxy）：
  * - 除 /login、/api/health 与静态资源外，所有路由均强制要求带 mfaVerified=true 的签名 ops_session Cookie；
- * - 未登录页面请求 307 跳转 /login?next=<safePath>；未登录 API 请求返回 401 JSON。
+ * - 未登录页面请求按浏览器所见公开源（publicUrl）307 跳转 /login?next=<safePath>，避免反代后跳向本机 127.0.0.1 死链；未登录 API 请求返回 401 JSON。
  * - 测试服配置 ACCESS_GATE_PASSWORD 时，先过共用访问密码网页（@platform/access-gate）。
  */
 export async function proxy(request: NextRequest): Promise<Response> {
@@ -15,13 +15,16 @@ export async function proxy(request: NextRequest): Promise<Response> {
   if (gated) return gated
 
   const { pathname, search } = request.nextUrl
+  const browserUrl = publicUrl(request)
   const secret = resolveOpsSessionSecret()
   const rawToken = request.cookies.get(OPS_SESSION_COOKIE)?.value
   const session = await verifyOpsSession(rawToken, secret)
 
+  const isLoginPageRead = (request.method === 'GET' || request.method === 'HEAD') && pathname === '/login'
   if (
     session?.qaTenantIds &&
-    (publicUrl(request).origin !== OPS_QA_ORIGIN || !isOpsQaSessionAllowed(session) || !isOpsQaRequestAllowed(pathname, request.method))
+    !isLoginPageRead &&
+    (browserUrl.origin !== OPS_QA_ORIGIN || !isOpsQaSessionAllowed(session) || !isOpsQaRequestAllowed(pathname, request.method))
   ) {
     return NextResponse.json({ code: 'forbidden', message: 'QA session is restricted to approved test reads' }, { status: 403 })
   }
@@ -41,7 +44,7 @@ export async function proxy(request: NextRequest): Promise<Response> {
     }
 
     const safeNext = sanitizeOpsRedirectPath(`${pathname}${search}`)
-    const loginUrl = new URL('/login', request.url)
+    const loginUrl = new URL('/login', browserUrl)
     loginUrl.searchParams.set('next', safeNext)
     return NextResponse.redirect(loginUrl, 307)
   }
