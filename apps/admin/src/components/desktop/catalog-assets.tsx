@@ -396,6 +396,8 @@ export function AssetsDesktopWorkbench({
             group: item.group,
             ...(item.folderName ? { folderName: item.folderName } : {}),
           })
+          // 重试成功的文件若不在按下的文件夹里，回到全部，避免它看不见
+          if ((result.ok || result.storageUnconnected) && createdFolderRef.current && createdFolderRef.current !== item.folderName) setCreatedFolder(null)
           if (result.storageUnconnected) {
             seqRef.current += 1
             const stagedAsset: LiveWorkbenchAssetItem = {
@@ -695,15 +697,19 @@ export function AssetsDesktopWorkbench({
           <span>{lt.foldersLabel}</span>
           {savedFolders.map((name) => (
             // 按下的文件夹只列出它的文件并接收接下来上传的文件，再按一次回到全部
-            <button
-              key={name}
-              type="button"
-              aria-pressed={createdFolder === name}
-              onClick={() => setCreatedFolder((current) => (current === name ? null : name))}
-              className="ui-interactive mr-1.5 inline-flex min-h-11 items-center rounded-[var(--radius-pill)] border border-line px-3 text-ink aria-pressed:bg-ink aria-pressed:text-on-brand"
-            >
-              {name} ({assets.filter((asset) => asset.folderName === name).length})
-            </button>
+            <span key={name} className="mr-3 inline-flex items-center gap-1">
+              <button
+                type="button"
+                aria-pressed={createdFolder === name}
+                onClick={() => setCreatedFolder((current) => (current === name ? null : name))}
+                className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-pill)] border border-line px-3 text-ink aria-pressed:bg-ink aria-pressed:text-on-brand"
+              >
+                {name}
+              </button>
+              <span data-folder-count="" className="tabular-nums">
+                ({assets.filter((asset) => asset.folderName === name).length})
+              </span>
+            </span>
           ))}
         </div>
       ) : null}
