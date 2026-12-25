@@ -67,6 +67,8 @@ describe('#65 confirm lock currency', () => {
     expect((await read('acme')).currency).toBe('MYR')
     expect((await read('other')).currencyLocked).toBe(false)
     expect((await lock('sales', 'MYR')).status).toBe(403)
-    expect((await read('sales')).currencyLocked).toBe(false)
+    // Sales has no wallet: it reads nothing and nothing was locked for that workspace
+    browser.session = sessions.sales ?? null
+    expect((await GET()).status).toBe(403)
   })
 })

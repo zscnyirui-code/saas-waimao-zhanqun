@@ -106,7 +106,7 @@ export async function POST(request: Request): Promise<Response> {
     const db = await getDb()
 
     // Roles without the wallet still do charged work; they are told the outcome, never the figures
-    let seesWallet = false
+    let seesWallet = false as boolean
     const outcome = await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
       const role = await requireActiveMemberRole(tx, session)
       seesWallet = WALLET_READ_ROLES.has(role)

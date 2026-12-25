@@ -11,6 +11,7 @@ vi.mock('@/server/db', () => ({ getDb: mocks.getDb }))
 import { GET as aiBudgets } from '@/app/api/merchant/ai/budgets/route'
 import { PUT as aiRoutesSave } from '@/app/api/merchant/ai/routes/route'
 import { GET as merchantWallet } from '@/app/api/merchant/wallet/route'
+import { GET as merchantUsage } from '@/app/api/merchant/wallet/usage/route'
 import { GET as budgetGet, PUT as budgetPut } from '@/app/api/wallet/budget/route'
 import { GET as budgetInvoiceGet } from '@/app/api/wallet/budget-invoice/route'
 import { GET as budgetsGet } from '@/app/api/wallet/budgets/route'
@@ -19,7 +20,7 @@ import { GET as invoicesGet } from '@/app/api/wallet/invoices/route'
 import { GET as refundsGet, POST as refundsPost } from '@/app/api/wallet/refunds/route'
 import { GET as summaryGet } from '@/app/api/wallet/summary/route'
 import { GET as topupsGet, POST as topupsPost } from '@/app/api/wallet/topups/route'
-import { POST as usageCharge } from '@/app/api/wallet/usage/charge/route'
+import { POST as usageCharge, GET as usageOverview } from '@/app/api/wallet/usage/charge/route'
 import { isWalletHidden } from '@/server/wallet-access'
 
 const ORIGIN = 'https://admin.neutral-host.test'
@@ -55,6 +56,8 @@ describe('wallet access by role', () => {
     ['/api/wallet/budget-invoice', budgetInvoiceGet],
     ['/api/wallet/refunds', refundsGet],
     ['/api/merchant/wallet', merchantWallet],
+    ['/api/merchant/wallet/usage', merchantUsage],
+    ['/api/wallet/usage/charge', usageOverview],
     ['/api/merchant/ai/budgets', aiBudgets],
   ] as const
   const writes = [
