@@ -173,7 +173,7 @@ export async function requirePublicInquirySiteTargetInDb(db: Db, input: ReadPubl
   return resolved
 }
 
-/** C8-07: the current tenant's preferred hostname, or null when `hostname` serves itself (buyer role, function from 1219). */
+/** C8-07: the current tenant's preferred hostname, or null when `hostname` serves itself (buyer role, function from 1215). */
 export async function readPublicPreferredHostname(
   db: Db,
   input: { readonly tenantId: string; readonly hostname: string; readonly platformSiteRootDomain?: string },
