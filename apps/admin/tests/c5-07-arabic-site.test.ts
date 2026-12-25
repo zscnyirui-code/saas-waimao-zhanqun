@@ -132,12 +132,20 @@ describe('C5-07 Arabic site', () => {
     const after = await loadSiteTranslation(db, owner)
     expect(after?.pages.flatMap((p) => p.strings.filter((s) => s.target === ''))).toEqual([])
 
+    // 语言加上之前就存过的导航只有英文；内置名称要跟着出阿拉伯语
+    const [page] = await sql<{ id: string }>("SELECT id FROM page WHERE site_id = $1 AND page_type = 'HOME'", [siteId])
+    await sql(`UPDATE site SET settings = coalesce(settings, '{}'::jsonb) || jsonb_build_object('header', $2::jsonb) WHERE id = $1`, [
+      siteId,
+      JSON.stringify({ nav: [{ label: { en: 'Home' }, link: { kind: 'page', pageId: page?.id } }] }),
+    ])
+
     expect(await url(publishLanguagesAction())).toContain('done=published')
     const files = await liveFiles()
     for (const file of ['ar/index.html', 'ar/contact/index.html', 'ar/privacy/index.html', 'ar/terms/index.html']) {
       const html = files.get(file) ?? ''
       expect(html, file).toContain('<html lang="ar" dir="rtl">')
       expect(html, file).toContain(AR)
+      expect(html.match(/<nav[\s\S]*?<\/nav>/)?.[0], file).toContain('الرئيسية')
     }
     const arHome = files.get('ar/index.html') ?? ''
     expect(arHome).toContain('الرئيسية')
