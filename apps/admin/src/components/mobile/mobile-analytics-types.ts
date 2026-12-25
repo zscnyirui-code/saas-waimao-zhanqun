@@ -10,3 +10,8 @@ export interface MobileAnalyticsWindow {
 }
 
 export type MobileAnalyticsMetrics = Readonly<Record<'day' | 'week' | 'month', MobileAnalyticsWindow>>
+
+export interface MobileSlices {
+  readonly channel: readonly { readonly key: string; readonly views: number }[]
+  readonly product: readonly { readonly name: string; readonly views: number }[]
+}
