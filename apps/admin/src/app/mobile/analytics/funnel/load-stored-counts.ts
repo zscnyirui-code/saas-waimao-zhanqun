@@ -27,10 +27,20 @@ export async function loadFunnelStoredCounts(session: AdminSession): Promise<Fun
               count(*) FILTER (WHERE occurred_at >= now() - interval '90 days')::int AS "90d"
          FROM analytics_event WHERE tenant_id = app_tenant_id() AND event_type = 'PRODUCT_VIEW'`,
     )
-    return { days, until, productViews: products[0] ?? { '7d': 0, '30d': 0, '90d': 0 } }
+    const { rows: replies } = await tx.query<{ window: number; minutes: number | null }>(
+      `SELECT w AS window, (SELECT round((percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM first_replied_at - received_at)) / 60)::numeric)::int
+                             FROM inquiry WHERE tenant_id = app_tenant_id() AND NOT is_test AND status <> 'SPAM' AND first_replied_at IS NOT NULL
+                              AND received_at >= now() - make_interval(days => w)) AS minutes
+         FROM unnest(ARRAY[7, 30, 90]) AS w`,
+    )
+    return { days, until, productViews: products[0] ?? { '7d': 0, '30d': 0, '90d': 0 }, replies }
   })
   if (!own) return null
   const figures = await readOverviewFigures(session)
-  const windowOf = (period: FunnelPeriod) => ({ ...figures[period], productViews: own.productViews[period] })
+  const windowOf = (period: FunnelPeriod) => ({
+    ...figures[period],
+    productViews: own.productViews[period],
+    firstResponseMinutes: own.replies.find((r) => `${r.window}d` === period)?.minutes ?? null,
+  })
   return { days: own.days, until: own.until, windows: { '7d': windowOf('7d'), '30d': windowOf('30d'), '90d': windowOf('90d') } }
 }

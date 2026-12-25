@@ -36,6 +36,8 @@
     "openConfirmBtn": "核对并申请退回未用余额",
     "unavailableNotice": "当前无可退充值余额或通道暂不支持自助发起原路退款。",
     "submitFailedError": "退款申请提交未成功，您的备注草稿已保留，请核对网络后重试。",
+    "wrongCodeError": "验证码不正确，退款申请未提交。请换一个新的验证码再试。",
+    "codeLockedError": "验证码错误次数过多，退款申请未提交。请稍等几分钟再试。",
     "pendingTitle": "退款受理处理中",
     "pendingSubtitle": "您的未用余额退款申请已记入账务受理队列，款项将按服务端核定实退净额原路退回原付款账户。",
     "applicationNoLabel": "退款申请单号",
@@ -147,5 +149,26 @@
     "blockedReasonLabel": "安全拦截原因",
     "blockedReasonSignature": "附件签名或安全扫描标记为不可信，已强制阻断下载。",
     "blockedReasonOrigin": "附件地址未通过受信 HTTPS 存储域名白名单校验，已强制阻断下载。"
+  },
+  "requests": {
+    "sectionTitle": "我提交过的申请",
+    "empty": "还没有提交过退款、争议或开票申请。",
+    "kinds": {
+      "REFUND": "退款申请",
+      "DISPUTE": "扣费争议",
+      "INVOICE": "开票申请"
+    },
+    "statuses": {
+      "REQUESTED": "待审核",
+      "APPROVED": "已批准",
+      "REJECTED": "已驳回",
+      "CANCELLED": "已取消",
+      "PAID": "已退款",
+      "FAILED": "打款失败",
+      "OPEN": "等待平台回复",
+      "WAITING_CUSTOMER": "等待您回复",
+      "RESOLVED": "已解决",
+      "CLOSED": "已关闭"
+    }
   }
 }
