@@ -12,6 +12,8 @@ import { listLibraryAssets } from '@/server/merchant-assets'
 import { requireSession } from '@/server/session'
 import { AssetsDesktopLive } from './assets-desktop-live'
 import { DEFAULT_DIRECT_UPLOAD_MAX_BYTES } from './direct-upload/asset-direct-upload-model'
+import originalsEn from './originals/messages.en.json'
+import originalsZhCN from './originals/messages.zh-CN.json'
 import en from './usage/en.json'
 import zhCN from './usage/zh-CN.json'
 
@@ -35,6 +37,9 @@ export default async function AssetsPage({ searchParams }: { searchParams: Promi
 
   return (
     <AppShell current="/assets" title={title}>
+      <Link href="/assets/originals" className="mb-3 inline-flex min-h-11 items-center text-sm font-medium text-brand underline">
+        {(locale === 'en' ? originalsEn : originalsZhCN).title}
+      </Link>
       <div className="md:hidden">
         {stored.length > 0 ? (
           <Button asChild className="mb-3 min-h-11 w-full">
