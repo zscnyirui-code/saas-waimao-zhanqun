@@ -1,18 +1,26 @@
-// C8-06 没有证书服务商时：记录对上了也不许记成“签发中”。
+// C8-06 没有证书服务商时：记录对上了也不许记成“签发中”。C8-05：按 NS 记录识别域名商。
 
 import type { Db } from '@platform/db'
 import { createTestDb, type TestDb } from '@platform/db/testing'
 import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { POST as verifyRoute } from '../src/app/api/site/domains/[domainId]/verify/route'
-import { POST as bindRoute } from '../src/app/api/site/domains/route'
+import { POST as bindRoute, GET as listRoute } from '../src/app/api/site/domains/route'
 import { configureSiteApiRuntimeDeps } from '../src/app/api/site/runtime-config'
 
 const dns = vi.hoisted(() => ({ txt: '', cname: '' }))
+// Only the zone itself has NS records, as in real DNS
+const zones: Record<string, string> = { 'cert-co.example': 'ada.ns.cloudflare.com', 'other-co.example': 'ns1.unknown-host.example' }
 vi.mock('node:dns/promises', async (actual) => ({
   ...(await actual<typeof import('node:dns/promises')>()),
   resolveTxt: async () => [[dns.txt]],
   resolveCname: async () => [dns.cname],
+  Resolver: class {
+    async resolveNs(name: string) {
+      if (zones[name]) return [zones[name]]
+      throw Object.assign(new Error('no data'), { code: 'ENODATA' })
+    }
+  },
 }))
 
 const TENANT = 'c8060000-0000-4000-8000-000000000001'
@@ -73,4 +81,13 @@ it('matching records without a certificate provider are never recorded as issuin
     return (await tx.query('SELECT status, ssl_status, ownership_verified_at IS NOT NULL AS owned FROM site_domain WHERE id = $1', [bound.domain.id])).rows[0]
   })
   expect(row).toEqual({ status: 'VERIFYING', ssl_status: 'PENDING', owned: true })
+})
+
+it('names the DNS provider from the NS records of the zone', async () => {
+  await bindRoute(post('/api/site/domains', { hostname: 'shop.other-co.example' }))
+  const listed = await (await listRoute(new Request('https://admin.neutral-host.test/api/site/domains'))).json()
+  expect(Object.fromEntries(listed.domains.map((d: { hostname: string; dnsProvider: unknown }) => [d.hostname, d.dnsProvider]))).toEqual({
+    'www.cert-co.example': { id: 'cloudflare', nameserver: 'ada.ns.cloudflare.com' },
+    'shop.other-co.example': { id: null, nameserver: 'ns1.unknown-host.example' },
+  })
 })

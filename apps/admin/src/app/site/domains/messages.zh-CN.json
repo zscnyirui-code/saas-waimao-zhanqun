@@ -139,5 +139,31 @@
     "checkCertFail": "TLS 证书或 CAA 检查未通过。",
     "checkGenericError": "DNS 解析探测返回查询异常，等待重试。",
     "verifyNotVerified": "已查询 DNS，域名尚未验证。"
+  },
+  "provider": {
+    "names": {
+      "cloudflare": "域名解析在 Cloudflare",
+      "godaddy": "域名解析在 GoDaddy",
+      "namecheap": "域名解析在 Namecheap",
+      "alidns": "域名解析在阿里云（万网）",
+      "dnspod": "域名解析在腾讯云 DNSPod",
+      "route53": "域名解析在 Amazon Route 53",
+      "squarespace": "域名解析在 Squarespace Domains"
+    },
+    "other": "这个域名服务器暂无对应步骤",
+    "notFound": "暂时查不到这个域名的 NS 记录。请确认域名已注册，然后刷新页面。",
+    "open": {
+      "cloudflare": "登录 Cloudflare，选择域名，进入 DNS > Records，点 Add record。CNAME 记录请设为 DNS only。",
+      "godaddy": "登录 GoDaddy，打开域名列表，选择域名，进入 DNS，点 Add New Record。",
+      "namecheap": "登录 Namecheap，打开 Domain List，点域名旁的 Manage，进入 Advanced DNS，点 Add New Record。",
+      "alidns": "登录阿里云控制台，打开云解析 DNS，选择域名，进入解析设置，添加记录。",
+      "dnspod": "登录 DNSPod 控制台，打开“我的域名”，选择域名，添加记录。",
+      "route53": "登录 AWS 控制台，打开 Route 53 > Hosted zones，选择区域，点 Create record。",
+      "squarespace": "登录 Squarespace，打开 Domains，选择域名，进入 DNS，添加自定义记录。"
+    },
+    "openOther": "登录管理该域名服务器的控制台，打开这个域名的解析记录。",
+    "addTxt": "按下方的主机记录和记录值添加一条 TXT 记录。控制台会自动补全域名时，只填域名之前的部分。",
+    "addCname": "为这个主机名添加一条 CNAME 记录，指向下方的目标。",
+    "keepMail": "原有的 MX 等邮件记录保持不动。"
   }
 }

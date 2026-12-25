@@ -139,5 +139,31 @@
     "checkCertFail": "TLS certificate or CAA policy check failed.",
     "checkGenericError": "DNS lookup returned an error during probing; retry when DNS propagates.",
     "verifyNotVerified": "DNS checked; the domain is not verified yet."
+  },
+  "provider": {
+    "names": {
+      "cloudflare": "Your DNS is managed at Cloudflare",
+      "godaddy": "Your DNS is managed at GoDaddy",
+      "namecheap": "Your DNS is managed at Namecheap",
+      "alidns": "Your DNS is managed at Alibaba Cloud (HiChina)",
+      "dnspod": "Your DNS is managed at Tencent Cloud DNSPod",
+      "route53": "Your DNS is managed at Amazon Route 53",
+      "squarespace": "Your DNS is managed at Squarespace Domains"
+    },
+    "other": "Your nameserver is not one we have steps for",
+    "notFound": "No nameserver could be read for this domain yet. Check that the domain is registered, then reload.",
+    "open": {
+      "cloudflare": "Sign in to Cloudflare, choose the domain, then open DNS > Records and select Add record. Set the CNAME to DNS only.",
+      "godaddy": "Sign in to GoDaddy, open your domain list, choose the domain, then open DNS and select Add New Record.",
+      "namecheap": "Sign in to Namecheap, open Domain List, select Manage next to the domain, then open Advanced DNS and select Add New Record.",
+      "alidns": "Sign in to the Alibaba Cloud console, open Alibaba Cloud DNS, choose the domain, then open DNS settings and add a record.",
+      "dnspod": "Sign in to the DNSPod console, open your domain list, choose the domain, then add a record.",
+      "route53": "Sign in to the AWS console, open Route 53 > Hosted zones, choose the zone, then select Create record.",
+      "squarespace": "Sign in to Squarespace, open Domains, choose the domain, then open DNS and add a custom record."
+    },
+    "openOther": "Sign in to the control panel that manages this nameserver and open the DNS records of the domain.",
+    "addTxt": "Add a TXT record with the host and value shown below. If the panel adds your domain automatically, enter only the part before it.",
+    "addCname": "Add a CNAME record for this hostname that points to the target shown below.",
+    "keepMail": "Leave existing MX and other mail records as they are."
   }
 }

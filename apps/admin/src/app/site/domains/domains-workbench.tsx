@@ -482,7 +482,9 @@ export function SiteDomainsWorkbench({ locale, mode = 'live', initialDomains = [
       if (body.domain) {
         const updated = hydrateCustomDomainItem(body.domain, nextState)
         if (updated) {
-          setDomains((prev) => prev.map((d) => (d.id === item.id || d.hostname === item.hostname ? updated : d)))
+          // The check does not look the provider up again; keep what the list already read
+          const next = { ...updated, dnsProvider: updated.dnsProvider ?? item.dnsProvider }
+          setDomains((prev) => prev.map((d) => (d.id === item.id || d.hostname === item.hostname ? next : d)))
         }
       } else {
         setDomains((prev) => prev.map((d) => (d.id === item.id || d.hostname === item.hostname ? { ...d, verificationState: nextState } : d)))
@@ -1008,6 +1010,26 @@ export function SiteDomainsWorkbench({ locale, mode = 'live', initialDomains = [
                     <p data-certificate-missing="true" className="text-xs leading-relaxed text-ink-muted">
                       {c.list.certMissing}
                     </p>
+                  ) : null}
+
+                  {apiStatus !== 'ACTIVE' && item.dnsProvider !== undefined ? (
+                    <div data-dns-provider={item.dnsProvider?.id ?? 'unknown'} className="space-y-1 text-xs leading-relaxed text-ink">
+                      {item.dnsProvider === null ? (
+                        <p className="text-ink-muted">{c.provider.notFound}</p>
+                      ) : (
+                        <>
+                          <p className="font-semibold [overflow-wrap:anywhere]">
+                            {item.dnsProvider.id ? c.provider.names[item.dnsProvider.id] : c.provider.other} ({item.dnsProvider.nameserver})
+                          </p>
+                          <ol className="list-decimal space-y-0.5 pl-5">
+                            <li>{item.dnsProvider.id ? c.provider.open[item.dnsProvider.id] : c.provider.openOther}</li>
+                            <li>{c.provider.addTxt}</li>
+                            <li>{c.provider.addCname}</li>
+                            <li>{c.provider.keepMail}</li>
+                          </ol>
+                        </>
+                      )}
+                    </div>
                   ) : null}
 
                   <dl className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-3">
