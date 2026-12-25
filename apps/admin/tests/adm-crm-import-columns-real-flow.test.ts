@@ -11,6 +11,7 @@ vi.mock('@/server/session', () => ({ currentSession: async () => browser.session
 import { POST as importContacts } from '@/app/api/crm/contacts/import/route'
 import { loadCustomerRows } from '@/app/customers/customer-rows'
 import { buildCanonicalImportCsv, isNotImported } from '@/app/customers/import/preview/import-preview-model'
+import { storableCountry } from '@/server/buyer-contact-csv'
 
 const ORIGIN = 'https://admin.neutral-host.test'
 
@@ -70,7 +71,7 @@ describe('#21 mapped import columns', () => {
 
   it('saves company, country and phone, reuses a company by name and keeps them in one workspace', async () => {
     const row = (email: string, company: string, country: string, phone: string) => ({ fields: { email, name: 'Buyer', company, country, phone } })
-    const csv = buildCanonicalImportCsv([row('ann@roy.test', 'Roy, Ltd', 'de', '+49 (30) 901-820'), row('bo@roy.test', 'roy, ltd', 'Germany', '030 901820')])
+    const csv = buildCanonicalImportCsv([row('ann@roy.test', 'Roy, Ltd', 'de', '+49 (30) 901-820'), row('bo@roy.test', 'roy, ltd', 'Atlantis', '030 901820')])
     const res = await add(a, csv)
     expect(await res.json()).toEqual({ imported: 2, skipped: 0 })
     expect(await contacts(a)).toEqual([
@@ -88,8 +89,10 @@ describe('#21 mapped import columns', () => {
     expect((await contacts(a))[0]).toMatchObject({ company: 'Roy, Ltd' })
 
     // A value the record cannot hold is refused rather than dropped, and the preview marks it beforehand
-    expect((await add(a, 'email,name,company,country,phone\ncy@roy.test,Cy,,Germany,')).status).toBe(400)
-    expect(isNotImported('country', 'Germany')).toBe(true)
+    expect((await add(a, 'email,name,company,country,phone\ncy@roy.test,Cy,,Atlantis,')).status).toBe(400)
+    expect(isNotImported('country', 'Atlantis')).toBe(true)
+    const named = ['Germany', '德国', 'china', 'UK', 'DD', 'United States', 'USA', 'European Union']
+    expect(named.map(storableCountry)).toEqual(['DE', 'DE', 'CN', 'GB', 'DE', 'US', null, null])
     expect(isNotImported('phone', '030 901820')).toBe(true)
     expect(isNotImported('sourceNote', 'Booth A1')).toBe(true)
     expect(isNotImported('phone', '+49 30 901820')).toBe(false)

@@ -2,6 +2,7 @@
 
 // Figma 7mr9fvY1SlHWP3QUu2ndvK [2:2]：D04 报价与收款完整交互工作台（6:578）+ D23 报价单编辑抽屉（11:1849）+ 三态（2288:113076/113342/113595）。
 // 严格保持既有锁测边界：首次挂载零 fetch、主视图零 <article>、零常驻 [role="status"]、按钮文案避开敏感词，1-click 批准发送零退化。
+
 import Link from 'next/link'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
@@ -15,6 +16,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { SkeletonCard, SkeletonTable } from '@/components/ui/skeleton'
 import { SortableHeader, type SortDirection } from '@/components/ui/sortable-header'
 import { InfoPopover } from '@/components/ui/tooltip'
+import type { QuoteBuyer } from '@/server/quote-buyer'
 import type { StoredQuotePrice } from '@/server/quote-price-link'
 import {
   CURRENCY_OPTIONS,
@@ -117,6 +119,8 @@ export interface SalesQuotesDesktopProps {
   initialSnapshot?: MerchantQuotesSnapshotView | null
   /** The workspace's stored trade terms; a new quote offers these, or the full list when none are stored. */
   workspaceIncoterms?: readonly string[]
+  /** Set when the quote is started from a customer: the saved draft stays linked to this contact. */
+  buyer?: QuoteBuyer | null
 }
 
 function getCurrencyMinorScale(currency: string): { readonly digits: 0 | 2; readonly divisor: number } {
@@ -236,6 +240,7 @@ const LIVE_QUOTES_COPY = {
     addPaymentLink: '到收款请求页添加收款链接',
     errorGeneric: '报价或收款操作未完成，请核对明细单价、有效期或权限。',
     handoffBannerPrefix: '来自询盘交接：',
+    buyerPrefix: '报价对象：',
     pdfPreviewTitleQuote: '商业报价单结构化打印 / PDF 预览',
     pdfPreviewTitleProforma: '形式发票（PI）结构化打印 / PDF 预览',
     pdfPreviewSubtitle: '核对商户与买家信息、单据编号、贸易条款、最小货币单位换算明细与价格来源守卫后，可调用浏览器打印或另存为 PDF。',
@@ -348,6 +353,7 @@ const LIVE_QUOTES_COPY = {
     addPaymentLink: 'Add a payment link on Payment requests',
     errorGeneric: 'Could not complete quote or payment operation. Check line pricing and permissions.',
     handoffBannerPrefix: 'Inquiry handoff context:',
+    buyerPrefix: 'Quote for:',
     pdfPreviewTitleQuote: 'Commercial Quotation Print / PDF Preview',
     pdfPreviewTitleProforma: 'Proforma Invoice (PI) Print / PDF Preview',
     pdfPreviewSubtitle:
@@ -419,6 +425,7 @@ export function SalesQuotesDesktop({
   liveEnabled = false,
   initialSnapshot = null,
   workspaceIncoterms = [],
+  buyer = null,
 }: SalesQuotesDesktopProps) {
   const copy = getSalesDesktopCopy(locale)
   const t = copy.quotes
@@ -439,7 +446,9 @@ export function SalesQuotesDesktop({
   const [pendingWithdraw, setPendingWithdraw] = useState<MerchantQuoteSummaryView | null>(null)
   const [listError, setListError] = useState<string | null>(null)
   const [sort, setSort] = useState<SortState<QuoteSortKey>>({ key: 'code', direction: 'none' })
-  const [editorOpen, setEditorOpen] = useState(false)
+  // Arriving from a customer opens the new quote straight away
+  const [editorOpen, setEditorOpen] = useState(buyer !== null)
+  const buyerParts = [buyer?.company, buyer?.name, buyer?.email, buyer?.country].filter((x): x is string => Boolean(x))
   const [providerOpen, setProviderOpen] = useState(false)
   const [pdfPreviewOpen, setPdfPreviewOpen] = useState(false)
   const [printReceipt, setPrintReceipt] = useState<string | null>(null)
@@ -802,6 +811,7 @@ export function SalesQuotesDesktop({
                 kind: 'QUOTE',
                 ...(validation.currency ? { currency: validation.currency } : {}),
                 ...(linkedInquiryId ? { inquiryId: linkedInquiryId } : {}),
+                ...(buyer ? { contactId: buyer.id } : {}),
                 locale: lang,
                 incoterm: validation.incoterm,
                 incotermPlace: validation.incotermPlace,
@@ -1013,7 +1023,10 @@ export function SalesQuotesDesktop({
     (draftValidUntil || (activeQuote?.validUntilIso ? activeQuote.validUntilIso.slice(0, 10) : '') || selectedTableRow?.validUntil || '').trim() ||
     lt.pdfNotSpecified
   const previewNumberDisplay = activeQuote?.number ?? selectedTableRow?.code ?? lt.pdfDraftNumberUnassigned
-  const previewBuyerParts = [handoffContext?.buyerName, handoffContext?.company].filter((x): x is string => Boolean(x && x.length > 0))
+  const quotingBuyer = buyer !== null && selectedTableRow === null
+  const previewBuyerParts = quotingBuyer
+    ? [buyer.name, buyer.company].filter((x): x is string => Boolean(x))
+    : [handoffContext?.buyerName, handoffContext?.company].filter((x): x is string => Boolean(x && x.length > 0))
   const previewBuyerDisplay =
     previewBuyerParts.length > 0 ? previewBuyerParts.join(' · ') : selectedTableRow?.buyer ? selectedTableRow.buyer : lt.pdfBuyerUnassigned
 
@@ -1338,6 +1351,11 @@ export function SalesQuotesDesktop({
               <div>
                 <SheetTitle className="type-h2 text-ink">{activeQuote?.number ? `${t.editor.title} · ${activeQuote.number}` : t.editor.title}</SheetTitle>
                 <SheetDescription className="type-body mt-1 text-ink-muted">{t.editor.subtitle}</SheetDescription>
+                {quotingBuyer && (
+                  <p data-quote-buyer className="type-body mt-1 text-ink [overflow-wrap:anywhere]">
+                    {lt.buyerPrefix} {buyerParts.join(' · ')}
+                  </p>
+                )}
               </div>
               <div className="flex flex-wrap gap-2">
                 <Button
