@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "B2-ARCHIVED-PRODUCT-NOT-IN-QUOTES",
+      "title": "Archived products cannot be added to new quotes",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "E1",
+      "deps": [],
+      "accept": "Creating, editing or duplicating a quote with an archived product is refused with its name and stores nothing; existing quotes keep working"
+    },
+    {
+      "op": "task_note",
+      "id": "B2-ARCHIVED-PRODUCT-NOT-IN-QUOTES",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "B2-ARCHIVED-PRODUCT-NOT-IN-QUOTES",
+      "title": "Archived products cannot be added to new quotes",
+      "summary": "One shared check on every path that writes a quote line"
+    }
+  ]
+}

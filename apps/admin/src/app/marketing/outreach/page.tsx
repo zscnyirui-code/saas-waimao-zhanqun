@@ -52,7 +52,7 @@ function describeOutreachBanner(
         : '本次未发送：当前预热档位的单日额度已用完，请在 24 小时后发送下一批。',
     }
   }
-  if (errorCode) {
+  if (errorCode && errorCode !== 'no_valid_declared_contacts') {
     return {
       tone: 'warn',
       text: isEn
@@ -76,6 +76,9 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
   const errorParam = typeof resolvedParams?.error === 'string' ? resolvedParams.error : null
   const sentParam = typeof resolvedParams?.sent === 'string' ? resolvedParams.sent : null
   const banner = describeOutreachBanner(noticeParam, errorParam, sentParam, isEn)
+  const rowCount = (value: string | string[] | undefined) => (typeof value === 'string' && /^\d{1,7}$/.test(value) ? Number(value) : null)
+  const importedRows = rowCount(resolvedParams?.outreachImported)
+  const rejectedRows = rowCount(resolvedParams?.outreachRejected)
 
   return (
     <AppShell current="/marketing" title={isEn ? 'Compliant Outbound Sequences' : '合规主动开发与老客激活'}>
@@ -102,6 +105,27 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
             }`}
           >
             {banner.text}
+          </div>
+        ) : null}
+
+        {importedRows !== null && rejectedRows !== null ? (
+          <div
+            role={rejectedRows > 0 ? 'alert' : 'status'}
+            className={`rounded-[var(--radius-control)] border border-line px-4 py-3 text-sm ${rejectedRows > 0 ? 'bg-warn-soft text-warn' : 'bg-ok-soft text-ok'}`}
+          >
+            <p>
+              {isEn ? 'Rows imported: ' : '已导入行数：'}
+              <span data-outreach-imported>{importedRows}</span>
+              {isEn ? ' · Rows rejected: ' : ' · 未导入行数：'}
+              <span data-outreach-rejected>{rejectedRows}</span>
+            </p>
+            {rejectedRows > 0 ? (
+              <p>
+                {isEn
+                  ? 'A row needs a valid e-mail address and a two-letter country code (for example DE, not Germany). Correct the rejected rows and import them again.'
+                  : '每行需要有效的邮箱地址和两位国家代码（例如 DE，而不是 Germany）。请修改未导入的行后重新导入。'}
+              </p>
+            ) : null}
           </div>
         ) : null}
 
@@ -441,8 +465,10 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                 </label>
                 <label className="block space-y-1 text-xs font-medium text-ink">
                   <span>{isEn ? 'Consent Level Recorded on List' : '名单授权级别确认'}</span>
+                  {/* consent is never preselected: a list counts as opted in only when the merchant says so */}
                   <select
                     name="explicitOptIn"
+                    defaultValue="false"
                     className="block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm font-normal text-ink"
                   >
                     <option value="true">

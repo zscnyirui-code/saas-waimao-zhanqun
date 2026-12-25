@@ -1,6 +1,7 @@
 import { jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { createMerchantQuoteDraft, createQuoteDraftSchema } from '@/server/merchant-quotes-payments'
+import { archivedProductResponse } from '@/server/quote-archived-products'
 import { listMerchantQuotesAndPaymentsWithCustomers } from '@/server/quote-list'
 
 export const dynamic = 'force-dynamic'
@@ -25,6 +26,6 @@ export async function POST(request: Request): Promise<Response> {
     const quote = await createMerchantQuoteDraft(await getDb(), auth.session, parsed.data)
     return jsonOk({ quote }, 201)
   } catch (error) {
-    return mapRouteError(error)
+    return archivedProductResponse(error) ?? mapRouteError(error)
   }
 }
