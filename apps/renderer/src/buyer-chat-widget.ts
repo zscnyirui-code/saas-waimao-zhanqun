@@ -33,6 +33,8 @@ interface ChatWidgetCopy {
   readonly leadSubmitButton: string
   readonly leadValidationError: string
   readonly leadSuccessPrefix: string
+  readonly leadTurnstileRequired: string
+  readonly leadTurnstileFailed: string
   readonly leadSubmitError: string
   readonly leadNetworkError: string
 }
@@ -58,6 +60,8 @@ const EN_COPY: ChatWidgetCopy = {
   leadSubmitButton: 'Submit inquiry',
   leadValidationError: 'Please fill in your name, business email, message, and check the consent box.',
   leadSuccessPrefix: 'Inquiry submitted. Reference: ',
+  leadTurnstileRequired: 'Please complete the human verification check before submitting.',
+  leadTurnstileFailed: 'The human verification expired or was not accepted. Please complete it again and resubmit.',
   leadSubmitError: 'Unable to submit your inquiry right now. Please verify your entries and try again.',
   leadNetworkError: 'Network error while submitting your inquiry. Please try again.',
 }
@@ -83,6 +87,8 @@ const ZH_CN_COPY: ChatWidgetCopy = {
   leadSubmitButton: '提交留言',
   leadValidationError: '请填写姓名、商务邮箱、需求说明，并勾选明确同意项。',
   leadSuccessPrefix: '留言已提交，回执编号：',
+  leadTurnstileRequired: '请先完成人机验证后再提交。',
+  leadTurnstileFailed: '人机验证已过期或未通过，请重新验证后再提交。',
   leadSubmitError: '留言提交失败，请检查填写信息后重试。',
   leadNetworkError: '网络异常，留言未能发送，请重试。',
 }
@@ -108,6 +114,8 @@ const ZH_TW_COPY: ChatWidgetCopy = {
   leadSubmitButton: '送出留言',
   leadValidationError: '請填寫姓名、商務信箱、需求說明，並勾選明確同意項。',
   leadSuccessPrefix: '留言已送出，回執編號：',
+  leadTurnstileRequired: '請先完成人機驗證後再提交。',
+  leadTurnstileFailed: '人機驗證已過期或未通過，請重新驗證後再提交。',
   leadSubmitError: '留言送出失敗，請檢查填寫資訊後重試。',
   leadNetworkError: '網路異常，留言未能送出，請重試。',
 }
@@ -196,6 +204,21 @@ const BUYER_CHAT_WIDGET_JS = [
   '    var leadStatus = dialog.querySelector("[data-lead-status]");',
   '    var lastVisitorMessage = "";',
   '    var leadHandoffToken = "";',
+  '    var tsBox = leadForm ? leadForm.querySelector("[data-turnstile-container][data-sitekey]") : null;',
+  // 与询盘表单同样按需加载；页面上已有脚本就不再加
+  '    function loadTurnstile() {',
+  '      if (!tsBox || document.querySelector(\'script[src*="challenges.cloudflare.com/turnstile/"]\')) return;',
+  '      var s = document.createElement("script");',
+  '      s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js";',
+  '      s.async = true;',
+  '      s.defer = true;',
+  '      s.setAttribute("data-turnstile-sdk", "true");',
+  '      document.head.appendChild(s);',
+  '    }',
+  // 令牌只能用一次：每次提交后都换一个新的
+  '    function resetTurnstile() {',
+  '      if (tsBox && window.turnstile && typeof window.turnstile.reset === "function") window.turnstile.reset(tsBox);',
+  '    }',
   '    var currentLeadIdemKey = "";',
   '    function openDialog() {',
   '      if (!dialog.open && typeof dialog.showModal === "function") dialog.showModal();',
@@ -258,6 +281,7 @@ const BUYER_CHAT_WIDGET_JS = [
   '    function revealLeadForm(mode) {',
   '      if (!leadSection) return;',
   '      leadSection.hidden = false;',
+  '      loadTurnstile();',
   '      leadSection.setAttribute("data-lead-mode", String(mode));',
   '      if (leadForm) {',
   '        var msgField = leadForm.querySelector("[name=\\"message\\"]");',
@@ -344,6 +368,13 @@ const BUYER_CHAT_WIDGET_JS = [
   '          if (leadStatus) leadStatus.textContent = root.getAttribute("data-msg-lead-invalid") || "Required fields and consent are missing.";',
   '          return;',
   '        }',
+  '        var tsEl = tsBox ? leadForm.querySelector("[name=\\"cf-turnstile-response\\"]") : null;',
+  '        var tsToken = tsEl ? String(tsEl.value || "").trim() : "";',
+  '        if (tsBox && !tsToken) {',
+  '          loadTurnstile();',
+  '          if (leadStatus) leadStatus.textContent = root.getAttribute("data-msg-turnstile-required") || "";',
+  '          return;',
+  '        }',
   '        if (submitBtn) submitBtn.disabled = true;',
   '        if (!currentLeadIdemKey) {',
   '          currentLeadIdemKey = "chat-" + sessionId + "-" + Date.now();',
@@ -360,6 +391,7 @@ const BUYER_CHAT_WIDGET_JS = [
   '          consent: true,',
   '          landingPath: (typeof window !== "undefined" && window.location && window.location.pathname) ? window.location.pathname : "/"',
   '        };',
+  '        if (tsToken) payload["cf-turnstile-response"] = tsToken;',
   '        fetch(leadForm.getAttribute("action") || "/_api/inquiry", {',
   '          method: "POST",',
   '          headers: { "content-type": "application/json", accept: "application/json", "x-inquiry-receipt-mode": "durable-ref" },',
@@ -373,6 +405,7 @@ const BUYER_CHAT_WIDGET_JS = [
   '          })',
   '          .then(function (result) {',
   '            if (submitBtn) submitBtn.disabled = false;',
+  '            resetTurnstile();',
   '            var validStatus = result.status === 200 || result.status === 201;',
   '            var rawRef = (result.parsedOk && result.data && typeof result.data === "object" && result.data.error === undefined && result.data.code === undefined)',
   '              ? (result.data.inquiryId || (result.data.data && result.data.data.inquiryId) || "")',
@@ -385,7 +418,7 @@ const BUYER_CHAT_WIDGET_JS = [
   '            }',
   '            if (!result.ok || !validStatus || !refId) {',
   '              if (leadStatus) {',
-  '                leadStatus.textContent = root.getAttribute("data-msg-lead-error") || "Error";',
+  '                leadStatus.textContent = root.getAttribute(tsBox && result.status === 403 ? "data-msg-turnstile-failed" : "data-msg-lead-error") || "Error";',
   '                if (typeof leadStatus.removeAttribute === "function") leadStatus.removeAttribute("data-inquiry-id");',
   '              }',
   '              return;',
@@ -398,6 +431,7 @@ const BUYER_CHAT_WIDGET_JS = [
   '          })',
   '          .catch(function () {',
   '            if (submitBtn) submitBtn.disabled = false;',
+  '            resetTurnstile();',
   '            if (leadStatus) {',
   '              leadStatus.textContent = root.getAttribute("data-msg-lead-network") || "Network error";',
   '              if (typeof leadStatus.removeAttribute === "function") leadStatus.removeAttribute("data-inquiry-id");',
@@ -428,6 +462,7 @@ export interface RenderBuyerChatWidgetParams {
   readonly launcherLabel?: string
   readonly welcomeMessage?: string
   readonly publishedFactsSummary?: readonly string[]
+  readonly turnstileSiteKey?: string
 }
 
 export function renderBuyerChatWidgetHtml(params: RenderBuyerChatWidgetParams): string {
@@ -437,7 +472,7 @@ export function renderBuyerChatWidgetHtml(params: RenderBuyerChatWidgetParams): 
   const factsJson = JSON.stringify((params.publishedFactsSummary ?? []).slice(0, 20))
 
   return [
-    `<div class="buyer-chat-root" data-buyer-chat-widget="true" data-locale="${escapeHtml(params.locale)}" data-published-facts="${escapeHtml(factsJson)}" data-msg-sending="${escapeHtml(copy.sendingStatus)}" data-msg-network="${escapeHtml(copy.networkError)}" data-msg-lead-invalid="${escapeHtml(copy.leadValidationError)}" data-msg-lead-success="${escapeHtml(copy.leadSuccessPrefix)}" data-msg-lead-error="${escapeHtml(copy.leadSubmitError)}" data-msg-lead-network="${escapeHtml(copy.leadNetworkError)}">`,
+    `<div class="buyer-chat-root" data-buyer-chat-widget="true" data-locale="${escapeHtml(params.locale)}" data-published-facts="${escapeHtml(factsJson)}" data-msg-sending="${escapeHtml(copy.sendingStatus)}" data-msg-network="${escapeHtml(copy.networkError)}" data-msg-lead-invalid="${escapeHtml(copy.leadValidationError)}" data-msg-lead-success="${escapeHtml(copy.leadSuccessPrefix)}" data-msg-lead-error="${escapeHtml(copy.leadSubmitError)}" data-msg-lead-network="${escapeHtml(copy.leadNetworkError)}" data-msg-turnstile-required="${escapeHtml(copy.leadTurnstileRequired)}" data-msg-turnstile-failed="${escapeHtml(copy.leadTurnstileFailed)}">`,
     `<button type="button" class="buyer-chat-fab" data-chat-open="true" command="show-modal" commandfor="buyer-chat-dialog">${escapeHtml(launcherText)}</button>`,
     `<dialog id="buyer-chat-dialog" class="buyer-chat-dialog" aria-labelledby="buyer-chat-title" closedby="any">`,
     `<div class="buyer-chat-header">`,
@@ -458,6 +493,10 @@ export function renderBuyerChatWidgetHtml(params: RenderBuyerChatWidgetParams): 
     `<div class="buyer-chat-lead-field"><label for="buyer-chat-lead-company">${escapeHtml(copy.leadCompanyLabel)}</label><input id="buyer-chat-lead-company" name="companyName" type="text" autocomplete="organization"></div>`,
     `<div class="buyer-chat-lead-field"><label for="buyer-chat-lead-message">${escapeHtml(copy.leadMessageLabel)} <span aria-hidden="true">*</span></label><textarea id="buyer-chat-lead-message" name="message" rows="3" required></textarea></div>`,
     `<label class="buyer-chat-consent" for="buyer-chat-lead-consent"><input id="buyer-chat-lead-consent" name="consent" type="checkbox" required><span>${escapeHtml(copy.leadConsentLabel)}</span></label>`,
+    // 与站内询盘表单同一个站点密钥；没配密钥就不放组件
+    params.turnstileSiteKey
+      ? `<div class="cf-turnstile" data-sitekey="${escapeHtml(params.turnstileSiteKey)}" data-turnstile-container="true" data-size="flexible"></div>`
+      : '',
     `<button type="submit" class="btn btn-primary" data-lead-submit="true">${escapeHtml(copy.leadSubmitButton)}</button>`,
     `<p class="buyer-chat-status" data-lead-status="true" role="status" aria-live="polite"></p>`,
     `</form>`,

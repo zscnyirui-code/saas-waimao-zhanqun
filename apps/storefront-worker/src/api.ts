@@ -953,9 +953,6 @@ async function handleInquiry(
   const subject = optionalStringField(body, 'subject')
 
   const verifyChatHandoffOrTurnstile = async (): Promise<Response | null> => {
-    if (hasCfTurnstileField || hasTurnstileTokenField) {
-      return verifyServerTurnstileToken(runtime, tenantId, turnstileChallenge)
-    }
     if (body.leadHandoffToken !== undefined) {
       if (entryKind !== 'AI_CHAT_HANDOFF') {
         return jsonResponse(
@@ -983,17 +980,25 @@ async function handleInquiry(
           { noindex: true },
         )
       }
-      const keyHash = chatKeyHash(sessionId)
-      if (pgEdge && keyHash) {
-        const allowed = await pgEdge.edgeDb.asPublic({ tenantId }, async (tx) => {
-          const res = await tx.query<{ allowed: boolean }>('SELECT d5_chat_lead_allowed($1) AS allowed', [keyHash])
-          return res.rows[0]?.allowed === true
-        })
-        if (!allowed) return jsonResponse(429, { code: 'rate_limited', message: 'Too many inquiries from this chat' }, { noindex: true })
+      if (pgEdge) {
+        const keyHash = chatKeyHash(sessionId)
+        const allowed =
+          keyHash !== null &&
+          (await pgEdge.edgeDb.asPublic({ tenantId }, async (tx) => {
+            const res = await tx.query<{ allowed: boolean }>('SELECT d5_chat_lead_allowed($1) AS allowed', [keyHash])
+            return res.rows[0]?.allowed === true
+          }))
+        if (!allowed) return jsonResponse(429, { code: 'rate_limited', message: 'This chat cannot send another inquiry now' }, { noindex: true })
       }
-      // Our own signature is the proof here. Cloudflare's siteverify would reject it: it only knows its own tokens.
-      if (runtime.adapters?.turnstile?.sandbox === false) return null
+      // The hand-off token only says that someone sent a chat message, so it is no bot check: outside sandbox
+      // Cloudflare must pass the form's own Turnstile token as well.
+      if (runtime.adapters?.turnstile?.sandbox !== true || hasCfTurnstileField || hasTurnstileTokenField) {
+        return verifyServerTurnstileToken(runtime, tenantId, turnstileChallenge)
+      }
       return verifyServerTurnstileToken(runtime, tenantId, handoffProof, 'chat_lead_handoff')
+    }
+    if (hasCfTurnstileField || hasTurnstileTokenField) {
+      return verifyServerTurnstileToken(runtime, tenantId, turnstileChallenge)
     }
     return null
   }
@@ -1795,7 +1800,8 @@ async function handleChat(
     if (outcome !== 'OFF') answer.stored = true
   }
 
-  if (answer.mode === 'LEAD_CAPTURE_PROMPT' || answer.mode === 'BUDGET_DEGRADED_LEAVE_MESSAGE') {
+  // No stored conversation (chat switched off), no hand-off token
+  if ((!pgEdge || answer.stored === true) && (answer.mode === 'LEAD_CAPTURE_PROMPT' || answer.mode === 'BUDGET_DEGRADED_LEAVE_MESSAGE')) {
     const handoffProof = issueChatLeadHandoffToken(runtime, {
       tenantId,
       hostname,

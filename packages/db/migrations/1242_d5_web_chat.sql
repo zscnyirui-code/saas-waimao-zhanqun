@@ -60,7 +60,8 @@ $$;
 -- D5-02 聊天里留资生成的询盘指回这次聊天；一个会话一小时最多 3 条（留资交接不再过人机验证）
 CREATE FUNCTION d5_chat_lead_allowed(p_key text) RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
-  SELECT (SELECT count(*) FROM conversation c JOIN inquiry i ON i.tenant_id = c.tenant_id AND i.conversation_id = c.id
+  SELECT EXISTS (SELECT 1 FROM conversation c WHERE c.tenant_id = app_tenant_id() AND c.visitor_key_hash = p_key)
+     AND (SELECT count(*) FROM conversation c JOIN inquiry i ON i.tenant_id = c.tenant_id AND i.conversation_id = c.id
            WHERE c.tenant_id = app_tenant_id() AND c.visitor_key_hash = p_key AND i.created_at > now() - interval '1 hour') < 3
 $$;
 

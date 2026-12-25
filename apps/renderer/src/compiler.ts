@@ -1641,6 +1641,7 @@ function buildInteractiveJs(flags: InteractiveNeeds): string {
       '  function ensureTurnstileScript() {',
       '    if (turnstileLoaded || !document.querySelector("[data-turnstile-container][data-sitekey]")) return;',
       '    turnstileLoaded = true;',
+      '    if (document.querySelector(\'script[src*="challenges.cloudflare.com/turnstile/"]\')) return;',
       '    var s = document.createElement("script");',
       '    s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js";',
       '    s.async = true;',
@@ -1665,7 +1666,7 @@ function buildInteractiveJs(flags: InteractiveNeeds): string {
       '          return;',
       '        }',
       '      }',
-      '      function freshCheck() { if (tsBox && window.turnstile) window.turnstile.reset(); }',
+      '      function freshCheck() { if (tsBox && window.turnstile) window.turnstile.reset(tsBox); }',
       '      postPlainForm(form, body)',
       '        .then(function (res) {',
       '          var id = res.ok ? extractPlainVerifiedInquiryId(res.status, res.parsedOk, res.data) : "";',
@@ -3121,6 +3122,7 @@ export function compileSinglePageForLocale(
       launcherLabel: typeof chatBlockProps?.buttonLabel === 'string' ? chatBlockProps.buttonLabel : undefined,
       welcomeMessage: typeof chatBlockProps?.welcomeMessage === 'string' ? chatBlockProps.welcomeMessage : undefined,
       publishedFactsSummary: collectPublishedFactsSummary(input, locale, blockFacts),
+      turnstileSiteKey: ctx.turnstileSiteKey,
     })
     chatScriptTag = `\n<script src="/${escapeHtml(plan.chatAssets.jsPath)}" defer></script>`
   }
