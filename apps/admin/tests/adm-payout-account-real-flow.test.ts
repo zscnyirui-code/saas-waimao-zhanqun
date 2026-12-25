@@ -324,4 +324,13 @@ describe('payout account for bank transfers', () => {
     await change(owner, next.body.accounts?.find((a) => a.status === 'PENDING')?.id as string, 'activate')
     expect((await view(wire.buyerViewToken)).paymentRequests[0]?.bankAccount).toBeNull()
   })
+
+  it('accepts one multi-currency account number once per currency and turns both on', async () => {
+    const saved = await add(owner, { ...ACCOUNT, currency: 'EUR', accountNumber: 'SYNTH9999' }, nextCode(owner))
+    expect(saved.status).toBe(201)
+    await endCoolingPeriod()
+    const id = saved.body.accounts?.find((a) => a.status === 'PENDING')?.id as string
+    const on = await change(owner, id, 'activate')
+    expect([on.status, on.body.accounts?.filter((a) => a.status === 'ACTIVE').length]).toEqual([200, 2])
+  })
 })

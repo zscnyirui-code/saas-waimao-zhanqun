@@ -155,7 +155,7 @@ export async function addPayoutAccount(request: Request): Promise<Response> {
 
     const input = parsed.data
     const sealed = encryptPayoutDetails({ accountNumber: input.accountNumber, bankAddress: input.bankAddress || null }, key, session.tenantId)
-    const fingerprint = payoutFingerprint(input.accountNumber, input.swiftBic || input.bankCountry, key)
+    const fingerprint = payoutFingerprint(input.accountNumber, input.swiftBic || input.bankCountry, input.currency, key)
     let notice: AccountNotice | undefined
     const response = await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
       // One account per currency: two requests at once must not both become "the" account

@@ -33,7 +33,8 @@ export function decryptPayoutDetails(sealed: Uint8Array, key: Buffer, tenantId: 
   return JSON.parse(Buffer.concat([decipher.update(data.subarray(29)), decipher.final()]).toString('utf8')) as PayoutDetails
 }
 
-/** Same account number at the same bank gives the same 32 bytes, without being a plain hash of the number */
-export function payoutFingerprint(accountNumber: string, bank: string, key: Buffer): Buffer {
-  return createHmac('sha256', key).update(`${accountNumber}|${bank}`).digest()
+/** Same account number at the same bank in the same currency gives the same 32 bytes, without being a plain hash of the number.
+ * The currency is part of it because one multi-currency account number is saved once per currency. */
+export function payoutFingerprint(accountNumber: string, bank: string, currency: string, key: Buffer): Buffer {
+  return createHmac('sha256', key).update(`${accountNumber}|${bank}|${currency}`).digest()
 }
