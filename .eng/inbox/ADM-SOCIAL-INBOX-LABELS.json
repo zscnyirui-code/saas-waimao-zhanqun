@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-SOCIAL-INBOX-LABELS",
+      "title": "Social interaction inbox shows Chinese labels and keeps approved items approved",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "F5",
+      "deps": [],
+      "accept": "In zh-CN the interaction inbox shows no raw codes, and converting an approved reply to an inquiry keeps it approved after reload."
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-SOCIAL-INBOX-LABELS",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-SOCIAL-INBOX-LABELS",
+      "title": "Social interaction inbox shows Chinese labels and keeps approved items approved",
+      "summary": "The social inbox now shows Chinese labels and keeps approved replies approved after conversion."
+    }
+  ]
+}
