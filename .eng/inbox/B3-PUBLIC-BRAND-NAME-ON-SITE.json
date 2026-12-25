@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "B3-PUBLIC-BRAND-NAME-ON-SITE",
+      "title": "Show the public brand name on the published site",
+      "kind": "fix",
+      "priority": "P1",
+      "module": "B3-01",
+      "deps": [],
+      "accept": "The saved public brand name appears in the header, footer and titles, while legal pages keep the registered name."
+    },
+    {
+      "op": "task_note",
+      "id": "B3-PUBLIC-BRAND-NAME-ON-SITE",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-25",
+      "task": "B3-PUBLIC-BRAND-NAME-ON-SITE",
+      "title": "Show the public brand name on the published site",
+      "summary": "The saved public brand name appears in the header, footer and titles, while legal pages keep the registered name."
+    }
+  ]
+}
