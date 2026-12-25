@@ -7,6 +7,7 @@ import { Icon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
 import { cn } from '@/lib/utils'
+import { BANK_SLIPS_CHANGED } from './bank-slip-panel'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
 import {
@@ -159,6 +160,8 @@ export function PaymentRequestDetailWorkbench({
   const [offlineBankRef, setOfflineBankRef] = useState<string>('')
   const [offlineAmountMajor, setOfflineAmountMajor] = useState<string>('')
   const [offlineNote, setOfflineNote] = useState<string>('')
+  const [overDue, setOverDue] = useState(false)
+  const [overConfirmed, setOverConfirmed] = useState(false)
   const [cancelReason, setCancelReason] = useState<string>('')
   const [doubleConfirmed, setDoubleConfirmed] = useState<boolean>(false)
   const [totpCode, setTotpCode] = useState<string>('')
@@ -423,6 +426,8 @@ export function PaymentRequestDetailWorkbench({
       const defaultRemaining = pr.remainingMinor > 0n ? pr.remainingMinor : pr.amountMinor
       setOfflineAmountMajor(formatMinorToPlainMajor(defaultRemaining, pr.currency))
       setOfflineNote('')
+      setOverDue(false)
+      setOverConfirmed(false)
     } else if (action === 'cancel') {
       setCancelReason('')
     } else if (action === 'remind') {
@@ -503,6 +508,7 @@ export function PaymentRequestDetailWorkbench({
           receivedAmountMinor: targetMinor.toString(),
           currency: pr.currency,
           note: offlineNote.trim(),
+          ...(overConfirmed ? { confirmOverpayment: true } : {}),
         }
       } else if (action === 'cancel') {
         endpoint = `/api/payment-requests/${encodedId}/cancel`
@@ -517,6 +523,13 @@ export function PaymentRequestDetailWorkbench({
       })
 
       if (!res.ok) {
+        const refusal = (await res.json().catch(() => null)) as { readonly reason?: string } | null
+        if (action === 'offline' && refusal?.reason === 'over_due') {
+          // Back to the form with everything typed: the member either corrects the amount or says it is really more.
+          setOverDue(true)
+          setActiveState('confirm')
+          return
+        }
         setActionErrorText(action === 'offline' && res.status === 409 ? copy.actions.items.offline.errorConflict : copy.actions.items[action].errorDefault)
         setActiveState('error')
         return
@@ -629,6 +642,7 @@ export function PaymentRequestDetailWorkbench({
       })
       setLivePoliteAnnouncement(copy.actions.items[action].receiptTitle)
       setActiveState('receipt')
+      if (action === 'offline') window.dispatchEvent(new Event(BANK_SLIPS_CHANGED))
     } catch {
       setActionErrorText(copy.actions.items[action].errorDefault)
       setActiveState('error')
@@ -1365,6 +1379,8 @@ export function PaymentRequestDetailWorkbench({
                       value={offlineAmountMajor}
                       onChange={(e) => {
                         setOfflineAmountMajor(e.target.value)
+                        setOverDue(false)
+                        setOverConfirmed(false)
                         if (formError) setFormError(null)
                       }}
                       className="min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 font-mono text-sm text-ink focus:border-brand focus:outline-none"
@@ -1388,6 +1404,24 @@ export function PaymentRequestDetailWorkbench({
                       className="min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
                     />
                   </div>
+
+                  {overDue ? (
+                    <div className="space-y-2 rounded-[var(--radius-control)] border border-line bg-canvas p-3 text-xs text-ink">
+                      <p role="alert" data-pr-over-due="">
+                        {copy.actions.items.offline.errorOverDue}
+                      </p>
+                      <label className="flex min-h-11 cursor-pointer items-start gap-2.5">
+                        <input
+                          type="checkbox"
+                          data-pr-over-confirm=""
+                          checked={overConfirmed}
+                          onChange={(e) => setOverConfirmed(e.target.checked)}
+                          className="mt-0.5 size-4"
+                        />
+                        <span>{copy.actions.items.offline.overConfirm}</span>
+                      </label>
+                    </div>
+                  ) : null}
 
                   <label className="flex min-h-11 cursor-pointer items-start gap-2.5 rounded-[var(--radius-control)] border border-line bg-canvas p-3 text-xs text-ink">
                     <input

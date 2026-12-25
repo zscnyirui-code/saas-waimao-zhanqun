@@ -64,6 +64,7 @@
     "inquiry.received": "New inquiry",
     "inquiry.unattended": "Unattended inquiry",
     "quote.accepted": "Quote accepted",
+    "payment.slip_uploaded": "Buyer sent a bank slip",
     "payment.succeeded": "Payment received",
     "payment.balance_due": "Balance due before shipping",
     "payment.failed": "Payment failed",

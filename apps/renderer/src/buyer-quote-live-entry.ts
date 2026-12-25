@@ -8,6 +8,7 @@
 import type { SiteLocale } from '@platform/core'
 import { type BuyerPageShellOptions, type RenderedBuyerPageArtifact, renderBuyerShellDocument } from './buyer-pages-templates.ts'
 import { buildBankAccountBlockScript } from './buyer-quote-bank-account.ts'
+import { buildSlipUploadScript } from './buyer-quote-slip-upload.ts'
 
 export interface BuyerQuoteCheckoutEntryConfig {
   readonly enabled?: boolean
@@ -430,6 +431,7 @@ dialog.bt-leave-dialog::backdrop {
 function buildLiveQuoteEntryScript(locale: SiteLocale): string {
   return `(function () {
   ${buildBankAccountBlockScript(locale)}
+  ${buildSlipUploadScript(locale)}
   const root = document.querySelector('[data-live-quote-entry]');
   if (!root) return;
   const mode = root.getAttribute('data-entry-mode') || 'quote';
@@ -665,6 +667,9 @@ function buildLiveQuoteEntryScript(locale: SiteLocale): string {
               const refP = document.createElement('p');
               refP.textContent = (root.getAttribute('data-lbl-transferref') || 'Ref') + ': ' + String(pr.transferReference);
               card.appendChild(refP);
+            }
+            if (pr.method === 'BANK_TRANSFER' && pr.status === 'PENDING') {
+              btSlipUpload(card, pr, quoteCode, (root.getAttribute('data-wire-slip-action') || '/_api/payments/wire-slip') + '/file');
             }
             if (mode === 'checkout' && typeof pr.checkoutUrl === 'string' && pr.checkoutUrl.indexOf('https://') === 0) {
               const btn = document.createElement('button');

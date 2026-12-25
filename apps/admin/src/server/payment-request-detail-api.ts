@@ -187,6 +187,8 @@ export const markOfflinePaymentSchema = z.strictObject({
     .optional(),
   note: z.string().trim().min(1).max(1000),
   slipId: z.string().refine(isValidUuid).optional(),
+  /** The member has seen that the typed amount is above what is still due */
+  confirmOverpayment: z.boolean().optional(),
   /** Set by server code only (a JSON body cannot carry a function): runs in the transaction before anything is written. */
   serialCheck: z.custom<(tx: Tx, bankReference: string, slipId: string | undefined) => Promise<void>>((v) => typeof v === 'function').optional(),
 })
@@ -1402,6 +1404,15 @@ export async function markMerchantPaymentRequestOffline(
         [pr.id, bankRef],
       )
       if (counted.rows.length > 0) throw new AppError('conflict', 'serial_recorded')
+      if (!options?.requireFullPayment && !input.confirmOverpayment) {
+        const accepted = await tx.query<{ accepted_minor: string }>(
+          `SELECT coalesce(sum(amount_minor), 0)::text AS accepted_minor FROM bank_transfer_claim
+            WHERE tenant_id = app_tenant_id() AND payment_request_id = $1::uuid AND status = 'ACCEPTED'`,
+          [pr.id],
+        )
+        const due = BigInt(pr.amount_minor) - BigInt(accepted.rows[0]?.accepted_minor ?? '0')
+        if (BigInt(input.receivedAmountMinor) > due) throw new AppError('conflict', 'over_due')
+      }
       const storageKey = `slips/${pr.id}/offline-${randomUUID()}.pdf`
       const sha256Hex = createHash('sha256').update(`${pr.id}:${bankRef}:${input.receivedAmountMinor}:${storageKey}`, 'utf8').digest('hex')
       const ins = await tx.query<{ id: string }>(
@@ -1960,4 +1971,19 @@ export async function remindMerchantPaymentRequest(db: Db, session: AdminSession
       expiresAt: pr.expires_at.toISOString(),
     },
   }
+}
+
+/** The file a buyer uploaded with a claim; only for members who may see payments */
+export async function readMerchantBankSlipFile(db: Db, session: AdminSession, requestId: string, slipId: string) {
+  return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
+    await assertTenantPermission(tx, 'payment_request.create', 'read')
+    const res = await tx.query<{ mime_type: string; content: Uint8Array }>(
+      `SELECT mime_type, content FROM bank_transfer_slip_file
+        WHERE tenant_id = app_tenant_id() AND payment_request_id = $1::uuid AND claim_id = $2::uuid`,
+      [requestId, slipId],
+    )
+    const file = res.rows[0]
+    if (!file) throw new AppError('not_found', 'bank slip file not found')
+    return { mimeType: file.mime_type, content: Buffer.from(file.content) }
+  })
 }

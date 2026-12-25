@@ -29,6 +29,7 @@
     "inquiry.unattended": "Unattended inquiry",
     "inquiry.mentioned": "A colleague mentioned you on an inquiry",
     "quote.accepted": "Quote accepted",
+    "payment.slip_uploaded": "Buyer sent a bank slip",
     "payment.succeeded": "Payment received",
     "payment.failed": "Payment failed",
     "payment.disputed": "Payment disputed",

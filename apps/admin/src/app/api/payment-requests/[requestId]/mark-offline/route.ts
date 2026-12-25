@@ -1,3 +1,4 @@
+import { isAppError } from '@platform/core'
 import { isValidUuid, jsonFailure, jsonOk, mapRouteError, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { markMerchantPaymentRequestOffline, markOfflinePaymentSchema } from '@/server/payment-request-detail-api'
@@ -30,6 +31,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ req
     })
     return jsonOk(result)
   } catch (error) {
+    // The form explains these two in words.
+    if (isAppError(error) && (error.message === 'over_due' || error.message === 'serial_recorded')) {
+      return jsonFailure('conflict', 409, { reason: error.message })
+    }
     return mapRouteError(error)
   }
 }
