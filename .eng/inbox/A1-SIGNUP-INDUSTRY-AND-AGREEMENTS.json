@@ -5,12 +5,12 @@
     {
       "op": "task_add",
       "id": "A1-SIGNUP-INDUSTRY-AND-AGREEMENTS",
-      "title": "Carry the industry through website sign-up and explain changed agreements",
+      "title": "Carry the company name through website sign-up and explain changed agreements",
       "kind": "fix",
       "priority": "P1",
       "module": "A1-03",
       "deps": [],
-      "accept": "The industry chosen on the website reaches the new workspace, and a changed agreement is shown and must be ticked again."
+      "accept": "The company name typed on the website is filled in at sign-up, a changed agreement must be ticked again, and one device creates at most 3 workspaces in 24 hours."
     },
     {
       "op": "task_note",
@@ -21,8 +21,8 @@
       "op": "changelog",
       "date": "2026-12-25",
       "task": "A1-SIGNUP-INDUSTRY-AND-AGREEMENTS",
-      "title": "Carry the industry through website sign-up and explain changed agreements",
-      "summary": "The industry chosen on the website reaches the new workspace, and a changed agreement is shown and must be ticked again."
+      "title": "Carry the company name through website sign-up and explain changed agreements",
+      "summary": "The company name typed on the website is filled in at sign-up, a changed agreement must be ticked again, and one device creates at most 3 workspaces in 24 hours."
     }
   ]
 }
