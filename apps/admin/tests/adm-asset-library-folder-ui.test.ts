@@ -74,14 +74,15 @@ it('sends the chosen folder with the upload and shows stored folders and use cou
   const names = () => [...host.querySelectorAll('[data-asset-id]')].map((card) => card.textContent ?? '').join('|')
   expect(names()).toContain('loose.png')
   // the pressed folder lists only its own file, together with the type filter
-  await click('Catalog 2025 (1)')
+  expect(host.textContent).toContain('Catalog 2025(1)')
+  await click('Catalog 2025')
   expect(names()).toContain('lamp.png')
   expect(names()).not.toContain('loose.png')
   await act(async () => host.querySelector<HTMLButtonElement>('[data-asset-filter="factory"]')?.click())
   expect(names()).toBe('')
   await act(async () => host.querySelector<HTMLButtonElement>('[data-asset-filter="all"]')?.click())
   expect(await uploadedFolder('old-folder.png')).toBe('Catalog 2025')
-  expect(button('Catalog 2025 (2)')).toBeDefined()
+  expect(host.textContent).toContain('Catalog 2025(2)')
 
   await click('New folder')
   const name = document.querySelector<HTMLInputElement>('[role="dialog"] input[type="text"]')
