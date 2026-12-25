@@ -4,8 +4,8 @@ import type { Db, Queryable } from '@platform/db'
 import type { MerchantQuotesSnapshotView } from '@/components/desktop/sales-quotes'
 import { listMerchantQuotesAndPayments } from '@/server/merchant-quotes-payments'
 import type { AdminSession } from '@/server/session'
-import { refuseArchivedProducts } from './quote-archived-products'
 import { withdrawQuoteApproval } from './quote-approval'
+import { refuseArchivedProducts } from './quote-archived-products'
 
 export async function listMerchantQuotesAndPaymentsWithCustomers(db: Db, session: AdminSession): Promise<MerchantQuotesSnapshotView> {
   const snapshot = await listMerchantQuotesAndPayments(db, session)
