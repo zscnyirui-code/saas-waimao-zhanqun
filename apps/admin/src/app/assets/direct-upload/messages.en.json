@@ -107,6 +107,7 @@
     "updatedAtPrefix": "Updated: ",
     "altCoveragePrefix": "Alt locales saved: ",
     "altCoverageNone": "Alt text not added yet",
+    "publicUseAction": "Use on website",
     "editAltAction": "Edit alt text",
     "bindSlotAction": "Bind to selected slot"
   },

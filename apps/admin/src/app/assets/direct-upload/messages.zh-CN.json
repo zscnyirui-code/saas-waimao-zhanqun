@@ -107,6 +107,7 @@
     "updatedAtPrefix": "入库更新：",
     "altCoveragePrefix": "已填替代文本：",
     "altCoverageNone": "待补充替代文本",
+    "publicUseAction": "在网站上使用",
     "editAltAction": "编辑替代文本",
     "bindSlotAction": "绑定至所选槽位"
   },
