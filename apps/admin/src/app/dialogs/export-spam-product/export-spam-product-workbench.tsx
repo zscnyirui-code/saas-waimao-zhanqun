@@ -138,7 +138,7 @@ export function ExportSpamProductWorkbench({
   const [stepUpState, setStepUpState] = useState<'PENDING' | 'REJECTED'>('PENDING')
   const [totpCode, setTotpCode] = useState('')
   const [stepUpProblem, setStepUpProblem] = useState<'notEnrolled' | 'locked' | 'tooLarge' | 'failed' | null>(null)
-  const [spamProblem, setSpamProblem] = useState<'domainUnavailable' | 'noAddress' | 'gone' | 'failed' | 'undoFailed' | null>(null)
+  const [spamProblem, setSpamProblem] = useState<'noAddress' | 'gone' | 'failed' | 'undoFailed' | null>(null)
   const [stepUpSubmitting, setStepUpSubmitting] = useState(false)
 
   // OT08 垃圾询盘标记与来源拉黑确认弹窗状态
@@ -374,14 +374,6 @@ export function ExportSpamProductWorkbench({
         }),
       })
 
-      if (res.status === 501) {
-        const reason = ((await res.json().catch(() => null)) as { reason?: string } | null)?.reason
-        if (reason === 'domain_block_unavailable') {
-          setSpamProblem('domainUnavailable')
-          return
-        }
-      }
-
       if (res.status === 404 || res.status === 501 || res.status === 503) {
         setSpamTarget(null)
         setSpamReceipt(null)
@@ -551,7 +543,8 @@ export function ExportSpamProductWorkbench({
           method: 'DELETE',
           headers: { Accept: 'application/json' },
         })
-        if (res.status === 404 || res.status === 501 || res.status === 503) {
+        // 405: the product route has no delete handler, so retrying can never succeed.
+        if (res.status === 404 || res.status === 405 || res.status === 501 || res.status === 503) {
           setLifecycleTarget(null)
           setProductDeleteUnconnected(true)
           setSnapshot((prev) => ({ ...prev, productDeleteConnected: false }))

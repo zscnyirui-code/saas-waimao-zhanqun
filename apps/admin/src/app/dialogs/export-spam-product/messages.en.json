@@ -1,6 +1,6 @@
 {
   "pageTitle": "Data Export Privacy, Spam Quarantine & Product Lifecycle Confirmations",
-  "pageSubtitle": "Govern PII-redacted customer and inquiry exports, spam archiving and a do-not-send list for senders, plus new product creation and high-risk lifecycle transitions.",
+  "pageSubtitle": "Govern PII-redacted customer and inquiry exports, spam archiving and sender blocking, plus new product creation and high-risk lifecycle transitions.",
   "nav": {
     "openInquiries": "Inquiries Inbox",
     "openCustomers": "Customer Directory",
@@ -95,12 +95,12 @@
   },
   "spamSection": {
     "badge": "Inbox Anti-Spam Shield",
-    "title": "Spam Inquiry Marking & Do-Not-Send List",
-    "subtitle": "Archive unsolicited or fraudulent inquiries as spam, and optionally stop the platform from emailing the sender. New messages from the sender still arrive.",
+    "title": "Spam Inquiry Marking & Sender Blocking",
+    "subtitle": "Archive unsolicited or fraudulent inquiries as spam, and optionally block the sender. Releasing a sender's inquiry from quarantine unblocks them.",
     "emptyHonest": "No candidate inquiries are currently waiting in the inbox.",
     "unconnectedBadge": "Spam Enforcement Unconnected",
-    "unconnectedTitle": "Spam marking and do-not-send list endpoint is not connected yet",
-    "unconnectedDescription": "The backend anti-spam endpoint returned an unconnected status. The inquiry remains unchanged and no address was listed.",
+    "unconnectedTitle": "Spam marking endpoint is not connected yet",
+    "unconnectedDescription": "The backend anti-spam endpoint returned an unconnected status. The inquiry remains unchanged and nothing was blocked.",
     "columns": {
       "inquiryRef": "Inquiry Ref",
       "sender": "Sender & Origin",
@@ -110,19 +110,19 @@
     },
     "statusNormal": "Active Inbox",
     "statusSpamArchived": "Archived in Spam",
-    "statusSpamBlocked": "Archived & on Do-Not-Send List",
+    "statusSpamBlocked": "Archived, Sender Blocked",
     "openSpamBtn": "Mark as Spam",
     "receiptTitle": "Spam disposition applied",
     "receiptRefLabel": "Disposition Receipt",
     "receiptModeLabel": "Applied Policy",
-    "receiptTargetLabel": "Do-Not-Send Address",
-    "receiptTargetNone": "No address listed (archived inquiry only)",
+    "receiptTargetLabel": "Blocked Sender",
+    "receiptTargetNone": "Not blocked (archived inquiry only)",
     "undoBtn": "Undo & Restore Inquiry",
     "restoredNotice": "Spam mark undone and inquiry restored to the active inbox."
   },
   "spamDialog": {
     "title": "Confirm Spam Marking",
-    "description": "Choose between archiving only this inquiry, or also adding the sender address to the do-not-send list. Neither stops new messages from arriving.",
+    "description": "Archive only this inquiry, or also block the sender so later inquiries go straight to Spam.",
     "closeLabel": "Close spam confirmation dialog",
     "targetInquiryLabel": "Target Inquiry",
     "senderEmailLabel": "Sender Email",
@@ -135,12 +135,12 @@
         "description": "Moves only this single inquiry out of the active queue. Replies to the address stay possible. Reversible anytime."
       },
       "BLOCK_SENDER_EMAIL": {
-        "title": "Archive & Stop Emailing This Address",
-        "description": "Moves this inquiry to spam and adds this exact address to the do-not-send list, so the platform sends it no email. New forms or emails from this sender still arrive."
+        "title": "Block This Address",
+        "description": "Moves this inquiry to spam, sends this address no more email, and puts its later inquiries straight into Spam."
       },
       "BLOCK_SENDER_DOMAIN": {
-        "title": "Archive & List Entire Sender Domain (not available yet)",
-        "description": "The do-not-send list holds single addresses only, so a whole domain cannot be listed. Choosing this changes nothing."
+        "title": "Block the Entire Sender Domain",
+        "description": "Moves this inquiry to spam and puts later inquiries from any address at this domain straight into Spam."
       }
     },
     "reasonLabel": "Spam Classification Reason",
@@ -152,20 +152,19 @@
     },
     "noteLabel": "Audit Note (Optional)",
     "notePlaceholder": "Add verification context for team audit review",
-    "permanentWarningTitle": "Do-Not-Send Double Confirmation",
-    "permanentAckLabel": "I verified this sender is not a genuine buyer and confirm that the platform should stop emailing it",
+    "permanentWarningTitle": "Block Double Confirmation",
+    "permanentAckLabel": "I verified this sender is not a genuine buyer and confirm the block",
     "errors": {
       "INQUIRY_REQUIRED": "No target inquiry selected.",
       "SENDER_MISSING_FOR_BLOCK": "This inquiry has no valid email or domain; only Archive to Spam Folder Only is available.",
-      "PERMANENT_BLOCK_ACK_REQUIRED": "You must check the double-confirmation box before adding an address to the do-not-send list."
+      "PERMANENT_BLOCK_ACK_REQUIRED": "You must check the double-confirmation box before blocking a sender."
     },
     "cancelBtn": "Cancel",
     "confirmArchiveBtn": "Archive to Spam Only",
-    "confirmBlockBtn": "Archive & Stop Emailing",
+    "confirmBlockBtn": "Archive & Block",
     "submittingBtn": "Submitting...",
     "problems": {
-      "domainUnavailable": "Listing a whole domain is not available yet. Nothing was changed. Choose to stop emailing the sender address or only archive.",
-      "noAddress": "This inquiry has no sender address to list. Nothing was changed.",
+      "noAddress": "This inquiry has no sender address to block. Nothing was changed.",
       "gone": "You are not allowed to change inquiries. Nothing was changed.",
       "failed": "The inquiry could not be updated. Please reload and try again.",
       "undoFailed": "The spam mark could not be undone. Reload to see the current state."

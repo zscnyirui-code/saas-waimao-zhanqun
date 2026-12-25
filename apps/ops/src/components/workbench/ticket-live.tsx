@@ -126,16 +126,40 @@ export function TicketLive({
             </div>
           ))}
         </dl>
-        {canWrite && !ticket.assigneeId && ticket.status !== 'CLOSED' ? (
-          <button
-            type="button"
-            data-ops-action="claim-ticket"
-            disabled={busy}
-            onClick={() => void send({ action: 'claim' })}
-            className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-sm font-medium text-ink hover:bg-surface-hover"
-          >
-            {c.claim}
-          </button>
+        {canWrite && ticket.status !== 'CLOSED' ? (
+          <div className="flex flex-wrap items-center gap-2">
+            {!ticket.assigneeId ? (
+              <button
+                type="button"
+                data-ops-action="claim-ticket"
+                disabled={busy}
+                onClick={() => void send({ action: 'claim' })}
+                className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-sm font-medium text-ink hover:bg-surface-hover"
+              >
+                {c.claim}
+              </button>
+            ) : null}
+            {ticket.status !== 'RESOLVED' ? (
+              <button
+                type="button"
+                data-ops-action="resolve-ticket"
+                disabled={busy}
+                onClick={() => void send({ action: 'resolve' })}
+                className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-sm font-medium text-ink hover:bg-surface-hover"
+              >
+                {c.resolve}
+              </button>
+            ) : null}
+            <button
+              type="button"
+              data-ops-action="close-ticket"
+              disabled={busy}
+              onClick={() => void send({ action: 'close' })}
+              className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-sm font-medium text-ink hover:bg-surface-hover"
+            >
+              {c.close}
+            </button>
+          </div>
         ) : null}
       </section>
 

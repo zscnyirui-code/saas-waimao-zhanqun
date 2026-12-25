@@ -51,13 +51,18 @@ export async function loadLivePages(db: Db, session: AdminSession) {
     return res.rows[0]
   })
   if (!row || !Array.isArray(row.spec.pages)) throw new BrandFailure('main_site_unpublished')
+  return { siteId: row.site_id, ...pagesOfSpec(row.spec, row.home_id) }
+}
+
+/** The page documents a stored release specification was published with. */
+export function pagesOfSpec(spec: { locale?: unknown; pages?: unknown }, homeId: string | null) {
   const docs = new Map<string, Partial<Record<SiteLocale, PageData>>>()
-  for (const entry of row.spec.pages as { id?: string | null; route?: string; locale?: unknown; document?: PageData }[]) {
-    const pageId = entry.id ?? (entry.route === '/' ? row.home_id : null)
+  for (const entry of (Array.isArray(spec.pages) ? spec.pages : []) as { id?: string | null; route?: string; locale?: unknown; document?: PageData }[]) {
+    const pageId = entry.id ?? (entry.route === '/' ? homeId : null)
     if (!pageId || !isSiteLocale(entry.locale) || !entry.document) continue
     docs.set(pageId, { ...docs.get(pageId), [entry.locale]: entry.document })
   }
-  return { siteId: row.site_id, locale: isSiteLocale(row.spec.locale) ? row.spec.locale : ('en' as const), docs }
+  return { locale: isSiteLocale(spec.locale) ? spec.locale : ('en' as const), docs }
 }
 
 const onColour = (hex: string): string => {

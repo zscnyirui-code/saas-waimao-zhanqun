@@ -67,7 +67,7 @@ export default async function OpsKybCaseReviewPage({
 
   // 读不到时页面其余部分照常显示；受限测试会话不看
   const pending =
-    hasConfiguredOpsDatabase() && !session.qaTenantIds && containsRawUuid(decodedCaseId)
+    hasConfiguredOpsDatabase() && !session.qaTenantIds && decodedCaseId.trim().length > 0
       ? await getOpsDb()
           .then((db) => readPendingOpsKybReview(db, { staffId: session.staffId, caseId: decodedCaseId }))
           .catch(() => null)

@@ -15,6 +15,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { SkeletonCard, SkeletonTable } from '@/components/ui/skeleton'
 import { SortableHeader, type SortDirection } from '@/components/ui/sortable-header'
 import { InfoPopover } from '@/components/ui/tooltip'
+import type { StoredQuotePrice } from '@/server/quote-price-link'
 import {
   CURRENCY_OPTIONS,
   evaluateQuoteSendReadiness,
@@ -26,6 +27,7 @@ import {
   resolveLineUnitPriceMinor,
   validateQuoteDraftSubmission,
 } from './quote-price-guard'
+import { QuotePricePicker } from './quote-price-picker'
 import { getSalesDesktopCopy } from './sales-messages'
 import {
   type DesktopQuoteRow,
@@ -55,6 +57,7 @@ export interface MerchantQuoteSummaryView {
   readonly validUntilIso: string | null
   readonly lineCount: number
   readonly hasIssuedVersion: boolean
+  readonly milestoneCount?: number
   /** 只有列表读取才带：关联询盘或联系人的买家 */
   readonly customerName?: string | null
   /** 只有列表读取才带：已修订、已撤回、已过有效期也算进状态 */
@@ -229,7 +232,8 @@ const LIVE_QUOTES_COPY = {
     sandboxEnvBadge: 'TEST 沙盒模式（未发生真实资金结算）',
     liveEnvBadge: 'LIVE 正式通道',
     offlineEnvBadge: '线下收款（待财务人工核销水单）',
-    noChannelHint: '当前租户尚未配置激活的支付机构或白名单收款链接。',
+    noChannelHint: '尚未登记任何收款链接，也没有启用的支付机构。',
+    addPaymentLink: '到收款请求页添加收款链接',
     errorGeneric: '报价或收款操作未完成，请核对明细单价、有效期或权限。',
     handoffBannerPrefix: '来自询盘交接：',
     pdfPreviewTitleQuote: '商业报价单结构化打印 / PDF 预览',
@@ -340,7 +344,8 @@ const LIVE_QUOTES_COPY = {
     sandboxEnvBadge: 'TEST Sandbox Mode (no real funds settled)',
     liveEnvBadge: 'LIVE PSP Mode',
     offlineEnvBadge: 'Offline Settlement (manual finance reconciliation)',
-    noChannelHint: 'No active PSP connection or allowlisted payment link configured yet.',
+    noChannelHint: 'No payment link is registered and no payment provider is connected.',
+    addPaymentLink: 'Add a payment link on Payment requests',
     errorGeneric: 'Could not complete quote or payment operation. Check line pricing and permissions.',
     handoffBannerPrefix: 'Inquiry handoff context:',
     pdfPreviewTitleQuote: 'Commercial Quotation Print / PDF Preview',
@@ -397,6 +402,14 @@ interface InquiryHandoffContext {
   readonly company: string
 }
 
+/** Only a channel the workspace has stored may be sent to the buyer; a link address is never made up. */
+export function storedPaymentChannel(channels: MerchantQuotesSnapshotView['channels'] | undefined) {
+  const psp = channels?.pspConnections[0]
+  if (psp) return { method: 'PSP', pspConnectionId: psp.id } as const
+  const link = channels?.paymentLinks[0]
+  return link ? ({ method: 'PAYMENT_LINK', paymentLinkId: link.id } as const) : null
+}
+
 export function SalesQuotesDesktop({
   locale,
   title,
@@ -438,6 +451,7 @@ export function SalesQuotesDesktop({
   const [lineDescription, setLineDescription] = useState('')
   const [lineQty, setLineQty] = useState('')
   const [lineUnitPriceMinor, setLineUnitPriceMinor] = useState('')
+  const [storedPrice, setStoredPrice] = useState<StoredQuotePrice | null>(null)
   const [priceSourceMode, setPriceSourceMode] = useState<QuotePriceSourceMode>('approved_catalog')
   const [savedHasPendingPrice, setSavedHasPendingPrice] = useState(false)
   const [draftDirty, setDraftDirty] = useState(false)
@@ -611,6 +625,7 @@ export function SalesQuotesDesktop({
     setLineDescription('')
     setLineQty('')
     setLineUnitPriceMinor('')
+    setStoredPrice(null)
     setPriceSourceMode('approved_catalog')
     setSavedHasPendingPrice(false)
     setDraftDirty(false)
@@ -756,6 +771,10 @@ export function SalesQuotesDesktop({
     setLiveError(null)
     setFieldError(null)
     try {
+      // 服务端核对单价与价格档一致才记为取自公开价
+      const lines = storedPrice
+        ? validation.lines.map((line) => ({ ...line, productId: storedPrice.productId, priceTierId: storedPrice.priceTierId }))
+        : validation.lines
       const validUntilIso = draftValidUntil ? `${draftValidUntil}T23:59:59.000Z` : null
       const linkedInquiryId = handoffContext?.inquiryId && UUID_RE.test(handoffContext.inquiryId) ? handoffContext.inquiryId : undefined
       const res =
@@ -771,7 +790,7 @@ export function SalesQuotesDesktop({
                 paymentTerms: validation.paymentTerms,
                 leadTime: validation.leadTime,
                 validUntil: validUntilIso,
-                lines: validation.lines,
+                lines,
               }),
             })
           : await fetch('/api/merchant/quotes', {
@@ -789,7 +808,7 @@ export function SalesQuotesDesktop({
                 paymentTerms: validation.paymentTerms,
                 leadTime: validation.leadTime,
                 validUntil: validUntilIso,
-                lines: validation.lines,
+                lines,
               }),
             })
 
@@ -871,10 +890,8 @@ export function SalesQuotesDesktop({
 
   async function handleCreatePaymentRequest() {
     if (!liveEnabled || !activeQuote || activeQuote.status === 'DRAFT' || liveBusy) return
-    const psp = snapshot?.channels.pspConnections[0]
-    const link = snapshot?.channels.paymentLinks[0]
-    const domain = snapshot?.channels.enabledLinkDomains[0]
-    if (!psp && !link && !domain) {
+    const channel = storedPaymentChannel(snapshot?.channels)
+    if (!channel) {
       setLiveError(lt.noChannelHint)
       return
     }
@@ -882,30 +899,7 @@ export function SalesQuotesDesktop({
     setLiveError(null)
     try {
       const expiresAt = new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString()
-      const payload = psp
-        ? {
-            quoteId: activeQuote.id,
-            method: 'PSP',
-            pspConnectionId: psp.id,
-            expiresAt,
-            idempotencyKey: `ui-pr-${activeQuote.id.slice(0, 18)}`,
-          }
-        : link
-          ? {
-              quoteId: activeQuote.id,
-              method: 'PAYMENT_LINK',
-              paymentLinkId: link.id,
-              expiresAt,
-              idempotencyKey: `ui-pr-${activeQuote.id.slice(0, 18)}`,
-            }
-          : {
-              quoteId: activeQuote.id,
-              method: 'PAYMENT_LINK',
-              paymentLinkLabel: 'Corporate Payment Link',
-              paymentLinkUrl: `https://${domain}/invoice_${activeQuote.id.slice(0, 8)}`,
-              expiresAt,
-              idempotencyKey: `ui-pr-${activeQuote.id.slice(0, 18)}`,
-            }
+      const payload = { quoteId: activeQuote.id, ...channel, expiresAt, idempotencyKey: `ui-pr-${activeQuote.id.slice(0, 18)}` }
 
       const res = await fetch('/api/payment-requests', {
         method: 'POST',
@@ -1629,6 +1623,21 @@ export function SalesQuotesDesktop({
                       <p className="text-xs text-ink-muted">{priceSourceMode === 'blank_draft' ? lt.priceBlankHint : lt.priceNullHint}</p>
                     </fieldset>
 
+                    <QuotePricePicker
+                      locale={lang}
+                      value={storedPrice?.priceTierId ?? ''}
+                      onPick={(price) => {
+                        setStoredPrice(price)
+                        if (!price) return
+                        setPriceSourceMode('approved_catalog')
+                        setLineDescription(price.productName)
+                        setLineQty(price.minQty)
+                        setLineUnitPriceMinor(price.unitPriceMinor)
+                        setDraftCurrency(price.currency)
+                        setDraftDirty(true)
+                        setFieldError(null)
+                      }}
+                    />
                     <label className="flex flex-col gap-1 text-xs font-medium text-ink">
                       <span>{lt.lineDescLabel}</span>
                       <input
@@ -1766,6 +1775,11 @@ export function SalesQuotesDesktop({
                     className="rounded-[var(--radius-control)] border border-danger bg-danger-soft px-3 py-2 text-xs text-danger"
                   >
                     {liveError}
+                    {liveError === lt.noChannelHint ? (
+                      <Link href="/payments" className="ml-1 inline-flex min-h-11 items-center font-medium underline">
+                        {lt.addPaymentLink}
+                      </Link>
+                    ) : null}
                   </p>
                 ) : null}
               </section>

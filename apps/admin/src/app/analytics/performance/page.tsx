@@ -2,13 +2,14 @@ import Link from 'next/link'
 import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { LocalDemoNotice } from '@/components/local-demo-notice'
-import { readDailyPageviews } from '@/server/analytics-measurements'
+import { readDailyPageviews, readResponseTimes } from '@/server/analytics-measurements'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
 import { requireSession } from '@/server/session'
 import en from './messages.en.json'
 import zhCN from './messages.zh-CN.json'
 import { addUtcDays, normalizePerformancePeriod } from './performance-analytics-model'
 import { PerformanceAnalyticsWorkbench } from './performance-analytics-workbench'
+import { ResponseTimeSection } from './response-time-section'
 
 export const dynamic = 'force-dynamic'
 
@@ -24,6 +25,8 @@ export default async function AnalyticsPerformancePage(props?: { searchParams?: 
 
   // 读库失败或非店主时不给数据，由面板走接口并显示相应状态。
   const stored = !unprovisionedDemo && process.env.DATABASE_URL?.trim() ? await readDailyPageviews(session).catch(() => null) : null
+
+  const responseTimes = !unprovisionedDemo && process.env.DATABASE_URL?.trim() ? await readResponseTimes(session).catch(() => null) : null
 
   return (
     <AppShell current="/analytics/performance" title={copy.pageTitle}>
@@ -60,6 +63,7 @@ export default async function AnalyticsPerformancePage(props?: { searchParams?: 
           {...(stored ? { storedPageviews: stored, referenceUtcDay: addUtcDays(new Date().toISOString().slice(0, 10), 1) } : {})}
         />
       )}
+      {responseTimes && <ResponseTimeSection locale={locale} rows={responseTimes} />}
     </AppShell>
   )
 }

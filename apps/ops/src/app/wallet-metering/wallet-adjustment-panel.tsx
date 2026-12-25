@@ -311,7 +311,12 @@ export function WalletAdjustmentPanel({
       serverBacked
         ? {
             ...checkResult.receipt,
-            updatedBalanceDisplay: result.balanceAfterMinor === null ? '' : formatMinorCurrency(BigInt(result.balanceAfterMinor), activeReviewItem.currency),
+            updatedBalanceDisplay:
+              result.balanceAfterMinor !== null
+                ? formatMinorCurrency(BigInt(result.balanceAfterMinor), activeReviewItem.currency)
+                : activeReviewItem.actionType === 'FREE_QUOTA_CAP_ADJUST'
+                  ? checkResult.receipt.updatedBalanceDisplay
+                  : '',
           }
         : checkResult.receipt,
     )

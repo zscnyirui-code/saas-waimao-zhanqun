@@ -31,6 +31,7 @@ export function QuietHoursEditorPanel({ copy, effectivePreference, onDirtyChange
   const [urgentBypass, setUrgentBypass] = useState<boolean>(true)
   const [dirty, setDirty] = useState(false)
   const [metaEdited, setMetaEdited] = useState(false)
+  const [bypassEdited, setBypassEdited] = useState(false)
   const [invalidField, setInvalidField] = useState<'endHour' | 'timeZone' | null>(null)
   const [submitting, setSubmitting] = useState<'idle' | 'saving' | 'clearing'>('idle')
   const [receiptState, setReceiptState] = useState<{ kind: 'saved' | 'cleared' | 'degraded'; message: string } | null>(null)
@@ -139,9 +140,11 @@ export function QuietHoursEditorPanel({ copy, effectivePreference, onDirtyChange
       await onQuietHoursMutated()
       setDirty(false)
       setMetaEdited(false)
+      setBypassEdited(false)
       setReceiptState({
         kind: 'saved',
-        message: partialMetaDegraded ? t.savedPartialReceipt : t.savedReceipt,
+        // The preferences route accepts urgentBypass but has nowhere to keep it, so never report that choice as saved.
+        message: partialMetaDegraded ? t.savedPartialReceipt : bypassEdited ? t.savedBypassNotStoredReceipt : t.savedReceipt,
       })
     } catch {
       setErrorState({ message: copy.errorUnavailable })
@@ -365,6 +368,7 @@ export function QuietHoursEditorPanel({ copy, effectivePreference, onDirtyChange
             disabled={submitting !== 'idle'}
             onClick={() => {
               setUrgentBypass((prev) => !prev)
+              setBypassEdited(true)
               setDirty(true)
               setMetaEdited(true)
               setReceiptState(null)

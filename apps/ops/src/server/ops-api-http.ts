@@ -59,13 +59,14 @@ export async function currentOpsCookieSession(): Promise<OpsStaffSession | null>
   const rawToken = store.get(OPS_SESSION_COOKIE)?.value
   const session = await verifyOpsSession(rawToken, secret)
   if (!session || !isOpsQaSessionAllowed(session)) return null
-  if (session.qaTenantIds) {
+  // 带服务端会话号的 Cookie 以 session 表为准：退出登录吊销后，旧 Cookie 立即失效
+  if (session.sessionId) {
     try {
       await verifyOpsPlatformStaffInDb(await getOpsDb(), {
         staffId: session.staffId,
         email: session.email,
         sessionId: session.sessionId,
-        allowedRoles: ['REVIEWER', 'SUPPORT'],
+        ...(session.qaTenantIds ? { allowedRoles: ['REVIEWER', 'SUPPORT'] as const } : {}),
       })
     } catch {
       return null

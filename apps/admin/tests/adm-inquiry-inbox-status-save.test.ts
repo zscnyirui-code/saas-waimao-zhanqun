@@ -58,6 +58,7 @@ describe('inquiry inbox status and export', () => {
   it.each([
     ['spam', 'SPAM'],
     ['quoted', 'QUOTED'],
+    ['negotiating', 'NEGOTIATING'],
     ['won', 'WON'],
   ])('saves %s through PATCH', async (key, stored) => {
     const { patches } = await mount(200)
@@ -68,12 +69,27 @@ describe('inquiry inbox status and export', () => {
     expect(document.querySelector('[data-inquiry-followup-receipt="persisted"]')).not.toBeNull()
   })
 
-  it('keeps the old status and says so when the save is refused', async () => {
+  it.each(['won', 'negotiating'])('keeps the old status and says so when saving %s is refused', async (key) => {
     await mount(409)
     await click('[data-action="open-inquiry-studio"]')
-    await click('[data-inquiry-followup-action="status-won"]')
+    await click(`[data-inquiry-followup-action="status-${key}"]`)
     expect(current()).toBe('processing')
     expect(document.querySelector('[data-inquiry-followup-error]')?.textContent).toMatch(/Not saved/)
+  })
+
+  it('says negotiating is not saved when the server cannot be reached', async () => {
+    await mount(200)
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        if (init?.method === 'PATCH') throw new Error('offline')
+        return new Response('{}', { status: 404 })
+      }),
+    )
+    await click('[data-action="open-inquiry-studio"]')
+    await click('[data-inquiry-followup-action="status-negotiating"]')
+    expect(document.querySelector('[data-inquiry-followup-receipt="persisted"]')).toBeNull()
+    expect(document.querySelector('[data-inquiry-followup-receipt="local"]')?.textContent).toMatch(/not confirmed as saved/)
   })
 
   it('Export CSV links to the permissioned export page', async () => {

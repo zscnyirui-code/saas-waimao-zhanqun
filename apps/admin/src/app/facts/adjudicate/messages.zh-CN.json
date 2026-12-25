@@ -136,6 +136,7 @@
     "adoptAConsistent": "已采用来源 A 并通过台账回读一致性核验（已生效）。",
     "adoptBConsistent": "已保留来源 B 既有基线并通过台账回读一致性核验。",
     "keepBothConsistent": "已确认来源 A 与来源 B 分域并存，台账回读状态一致。",
+    "rejectedStored": "已保存拒绝决定：该草稿已从账本中排除，并记入审计日志。",
     "rejectedLocal": "已记录拒绝抽取核查备注（该草稿未确认入账；服务端草稿驳回写库接口接入后将同步状态）。",
     "deferredLocal": "已将该冲突项移入「稍后核实」队列，未改动线上生效台账。",
     "evidenceTag": "关联单证号",

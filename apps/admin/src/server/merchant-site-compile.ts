@@ -15,6 +15,7 @@ import type { BuyerPagesCompileInput, RenderAssetMeta, SiteSpec } from '@platfor
 import { ALL_BUILTIN_THEMES, getBuiltinThemeById } from '@platform/renderer/builtin-themes'
 import { compileStaticSiteRelease, siteChrome } from '@platform/renderer/compiler'
 import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
+import type { StaticReleaseDiskManifest } from '@platform/renderer/release-writer'
 import {
   isValidRoute,
   type Link,
@@ -26,12 +27,14 @@ import {
   SITESPEC_SCHEMA_VERSION,
   type SitePageInput,
   type SiteSettings,
+  siteSettingsSchema,
   type Theme,
   type ThemeOverrides,
   themeOverridesSchema,
 } from '@platform/sitespec'
 import { savedInquiryForm, withoutHiddenFields } from '@/server/inquiry-form-compile'
 import type { AdminSession } from '@/server/session'
+import { NUMERIC_FACT_KEYS } from '../app/content/brand/brand-visibility-model.ts'
 import { readLogoImage } from './brand-store.ts'
 
 export interface StorefrontPublishTarget {
@@ -229,6 +232,7 @@ function createLocalPublishTargetSiteEngine(params: {
   readonly storage: ObjectStorageAdapter
   readonly edgeKv: EdgeKvAdapter
   readonly rootDomain: string
+  readonly staticRootDir: string | null
 }): StorefrontPublishTarget['siteEngine'] {
   const trimmedRoot = params.rootDomain.trim().toLowerCase()
   const normalizedRoot = trimmedRoot.replace(/^\.+|\.+$/g, '') || 'sites.neutral-host.test'
@@ -282,6 +286,28 @@ function createLocalPublishTargetSiteEngine(params: {
           contentType: file.contentType,
         })
       }
+      // the storefront server takes redirects, trust level and serving state from this file, so it is there before the route switches
+      if (params.staticRootDir) {
+        const manifest: StaticReleaseDiskManifest = {
+          schemaVersion: 1,
+          tenantId: input.tenantId,
+          releaseId: input.releaseId,
+          hostname: [...(subdomainsByTenant.get(input.tenantId) ?? [])].at(-1) ?? `${input.tenantId.slice(0, 8)}.${normalizedRoot}`,
+          storagePrefix,
+          trustLevel: input.trustLevel,
+          servingState: input.servingState ?? 'NORMAL',
+          redirectMap: { ...input.redirectMap },
+          filePaths: Object.keys(input.files)
+            .map((f) => f.replace(/^\/+/, ''))
+            .sort(),
+          writtenAtIso: new Date().toISOString(),
+        }
+        await writeAtomicDiskFile(
+          params.staticRootDir,
+          path.resolve(params.staticRootDir, 'releases', input.tenantId, `${input.releaseId}.manifest.json`),
+          JSON.stringify(manifest),
+        )
+      }
       for (const hostname of subdomainsByTenant.get(input.tenantId) ?? []) {
         await params.edgeKv.putRoute({
           hostname,
@@ -329,7 +355,7 @@ export function getDefaultStorefrontPublishBundle(): DefaultStorefrontPublishBun
   const suite = createAdapterSuite({ profile: 'local' })
   const storage = staticRootDir ? createDiskMirroredStorage(suite.storage, staticRootDir) : suite.storage
   const edgeKv = staticRootDir ? createDiskMirroredEdgeKv(suite.edgeKv, staticRootDir) : suite.edgeKv
-  const siteEngine = createLocalPublishTargetSiteEngine({ storage, edgeKv, rootDomain })
+  const siteEngine = createLocalPublishTargetSiteEngine({ storage, edgeKv, rootDomain, staticRootDir })
 
   const bundle: DefaultStorefrontPublishBundle = {
     cacheKey,
@@ -451,6 +477,11 @@ interface TenantRow {
   industry_pack: string
   trust_level: string | null
   site_status: string | null
+}
+
+interface CompanyProfileRow {
+  readonly contacts: Partial<Record<'phone' | 'email' | 'address', { readonly value: string; readonly public: boolean }>> | null
+  readonly fieldVisibility: Partial<Record<'companyName' | 'numericFacts' | 'brandIdentity', 'public' | 'private'>> | null
 }
 
 interface SiteRow {
@@ -603,6 +634,8 @@ export interface AssembledMerchantSitePayload {
   readonly assets: ReadonlyMap<string, RenderAssetMeta>
   readonly binaryFiles?: Readonly<Record<string, { readonly content: Uint8Array; readonly contentType: string }>>
   readonly buyerPages: BuyerPagesCompileInput
+  /** /seo/redirects rules, compiled into the release for the edge to answer with 301 */
+  readonly redirectMap?: Readonly<Record<string, string>>
   /** Saved in the form designer; absent when the merchant never configured the form */
   readonly inquiryForm?: ReturnType<typeof savedInquiryForm>
 }
@@ -1505,6 +1538,10 @@ export async function assembleMerchantSiteSpecFromDb(params: {
        FROM tenant WHERE id = $1::uuid`,
       [session.tenantId],
     )
+    const profileRes = await tx.query<CompanyProfileRow>(
+      `SELECT contacts, field_visibility AS "fieldVisibility" FROM company_profile WHERE tenant_id = $1::uuid`,
+      [session.tenantId],
+    )
     const siteRes = await tx.query<SiteRow>(`SELECT default_locale, locales, settings FROM site WHERE id = $1::uuid AND tenant_id = $2::uuid`, [
       siteId,
       session.tenantId,
@@ -1845,6 +1882,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       utcToday,
       tenant: tenantRes.rows[0] ?? null,
       site: siteRes.rows[0] ?? null,
+      profile: profileRes.rows[0] ?? null,
       productSetting: productSettingRes.rows[0] ?? null,
       pages: (params.publishedDocs
         ? pageRes.rows.flatMap((row) => {
@@ -1853,6 +1891,12 @@ export async function assembleMerchantSiteSpecFromDb(params: {
           })
         : pageRes.rows
       ).map((row) => ({ ...row, draft_data: normalizeStoredDocument(row.draft_data) })),
+      redirects: (
+        await tx.query<{ from_path: string; to_path: string }>(`SELECT from_path, to_path FROM redirect WHERE tenant_id = $1::uuid AND site_id = $2::uuid`, [
+          session.tenantId,
+          siteId,
+        ])
+      ).rows,
       categories: categoryRes.rows,
       products: productRes.rows,
       variants: variantRows,
@@ -2322,19 +2366,46 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     throw new Error('failed to assemble required compliance pages')
   }
 
+  const aboutPage = pages.find((p) => p.type === 'ABOUT')
+  const pageLink = (pageId: string) => ({ kind: 'page' as const, pageId })
   const defaultNav: SiteSettings['header']['nav'] = [
     { label: buildLocalizedMap(locales, (l) => siteChrome(l).home), link: { kind: 'page', pageId: homePage.id } },
     ...(catalogPageId && isLinkValid({ kind: 'page', pageId: catalogPageId }, validPageIds)
       ? [{ label: buildLocalizedMap(locales, (l) => siteChrome(l).products), link: { kind: 'page' as const, pageId: catalogPageId } }]
       : []),
+    ...(aboutPage ? [{ label: buildLocalizedMap(locales, (l) => (l.startsWith('zh') ? '公司介绍' : 'Company')), link: pageLink(aboutPage.id) }] : []),
     { label: buildLocalizedMap(locales, (l) => siteChrome(l).contact), link: { kind: 'page', pageId: contactPage.id } },
   ]
+  // The saved navigation wins, minus links to pages that are gone; the product list built at publish time is added to it
+  const savedNav = siteSettingsSchema.shape.header.shape.nav.safeParse(
+    (snapshot.site?.settings as { header?: { nav?: unknown } } | null | undefined)?.header?.nav,
+  )
+  const nav = (savedNav.success ? savedNav.data : []).filter((item) => !item.link || isLinkValid(item.link, validPageIds))
+  const linksTo = (pageId: string) => nav.some((item) => item.link?.kind === 'page' && item.link.pageId === pageId)
+  if (catalogPageId && validPageIds.has(catalogPageId) && nav.length > 0 && nav.length < 8 && !linksTo(catalogPageId)) {
+    nav.splice(1, 0, { label: buildLocalizedMap(locales, (l) => siteChrome(l).products), link: pageLink(catalogPageId) })
+  }
 
-  const brandEn = sanitizePlainText(snapshot.tenant?.legal_name || 'Official Storefront', 60)
-  const brandZh = sanitizePlainText(snapshot.tenant?.display_name_zh || snapshot.tenant?.legal_name || '官方站点', 60)
+  // /content/brand 的「是否在网站展示」：未公开的字段不进买家站
+  const hidden = snapshot.profile?.fieldVisibility ?? {}
+  const contacts = snapshot.profile?.contacts ?? {}
+  const shownName = hidden.companyName !== 'private'
+  const brandEn = sanitizePlainText((shownName && snapshot.tenant?.legal_name) || 'Official Storefront', 60)
+  const brandZh = sanitizePlainText((shownName && (snapshot.tenant?.display_name_zh || snapshot.tenant?.legal_name)) || '官方站点', 60)
+  // 只放商户确认公开的邮箱；没有就不放，绝不编一个地址
+  const contactEmail = contacts.email?.public ? contacts.email.value : undefined
 
+  // /seo title template and fallback description, per language; empty ones keep the built-in wording
+  const savedSeo = snapshot.site?.settings?.seo as { titleTemplate?: Record<string, string>; defaultDescription?: Record<string, string> } | undefined
+  const brandFor = (l: SiteLocale): string => (l.startsWith('zh') ? brandZh : brandEn)
+  const titleTemplateFor = (l: SiteLocale): string => {
+    const saved = savedSeo?.titleTemplate?.[l]?.trim()
+    const template = saved?.replaceAll('{{siteName}}', brandFor(l)).replaceAll('{{pageTitle}}', '%s')
+    return template?.includes('%s') ? sanitizePlainText(template, 80) : `%s · ${brandFor(l)}`
+  }
   // The logo saved on /site/theme (brand.logo_asset_id); without a readable file the header keeps the text link.
-  const logoObject = snapshot.brandLogo ? await readRenditionObject(snapshot.brandLogo.storage_key).catch(() => null) : null
+  const logoObject =
+    snapshot.brandLogo && hidden.brandIdentity !== 'private' ? await readRenditionObject(snapshot.brandLogo.storage_key).catch(() => null) : null
   const logoImage = logoObject ? readLogoImage(logoObject.body) : null
 
   const settings: SiteSettings = {
@@ -2346,8 +2417,9 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     defaultLocale,
     locales,
     header: {
+      name: buildLocalizedMap(locales, (l) => (l.startsWith('zh') ? brandZh : brandEn)),
       logo: snapshot.brandLogo && logoImage ? { assetId: snapshot.brandLogo.id, alt: brandEn } : null,
-      nav: defaultNav,
+      nav: nav.length > 0 ? nav : defaultNav,
       languageSwitcher: locales.length > 1,
       inquiryButton: {
         enabled: true,
@@ -2365,12 +2437,17 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       aiNotice: false,
     },
     contact: {
-      email: `export@${(snapshot.tenant?.slug || 'merchant').replace(/[^a-z0-9-]/gi, '').toLowerCase() || 'merchant'}.example`,
+      ...(contactEmail ? { email: contactEmail } : {}),
+      ...(contacts.phone?.public ? { phone: contacts.phone.value } : {}),
+      ...(contacts.address?.public ? { address: contacts.address.value } : {}),
     },
     seo: {
-      titleTemplate: buildLocalizedMap(locales, (l) => `%s · ${l.startsWith('zh') ? brandZh : brandEn}`),
-      defaultDescription: buildLocalizedMap(locales, (l) =>
-        l.startsWith('zh') ? `${brandZh}${siteChrome(l).storefront}` : `${brandEn} ${siteChrome(l).storefront}`,
+      titleTemplate: buildLocalizedMap(locales, titleTemplateFor),
+      defaultDescription: buildLocalizedMap(
+        locales,
+        (l) =>
+          savedSeo?.defaultDescription?.[l]?.trim() ||
+          (l.startsWith('zh') ? `${brandZh}${siteChrome(l).storefront}` : `${brandEn} ${siteChrome(l).storefront}`),
       ),
     },
     analytics: {},
@@ -2674,7 +2751,8 @@ export async function assembleMerchantSiteSpecFromDb(params: {
 
   const buyerPages = buildMerchantBuyerPagesInput({
     brandName: brandEn,
-    legalEntityName: brandEn,
+    // 法律页面必须写明登记主体名称，不受展示开关影响
+    legalEntityName: sanitizePlainText(snapshot.tenant?.legal_name || brandEn, 60),
     contactEmail: typeof settings.contact.email === 'string' ? settings.contact.email : '',
     defaultLocale,
     utcToday: snapshot.utcToday,
@@ -2704,7 +2782,10 @@ export async function assembleMerchantSiteSpecFromDb(params: {
         detailHref: detailRouteByProduct.get(product.id) ?? `/products/${sanitizeSlugSegment(product.slug, product.id)}`,
       }
     }),
-    facts: snapshot.confirmedFacts.map((f) => ({
+    facts: (hidden.numericFacts === 'private'
+      ? snapshot.confirmedFacts.filter((f) => !(NUMERIC_FACT_KEYS as readonly string[]).includes(f.attribute_key))
+      : snapshot.confirmedFacts
+    ).map((f) => ({
       id: f.id,
       subjectType: f.subject_type,
       subjectId: f.subject_id,
@@ -2754,6 +2835,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     assets,
     binaryFiles,
     buyerPages,
+    redirectMap: Object.fromEntries(snapshot.redirects.map((r) => [r.from_path, r.to_path])),
     inquiryForm: savedInquiryForm(snapshot.site?.settings),
   }
 }
@@ -2827,7 +2909,7 @@ export async function compileAndCutoverStorefrontRelease(params: {
     releaseId,
     trustLevel: assembled.trustLevel,
     servingState: assembled.servingState,
-    redirectMap: {},
+    redirectMap: assembled.redirectMap ?? {},
     files: releaseFiles,
   })
 

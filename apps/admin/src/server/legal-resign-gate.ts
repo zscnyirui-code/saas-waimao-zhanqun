@@ -625,6 +625,8 @@ export async function resolveLegalHoldPageDocs(params: {
   readonly requiredDocs: readonly LegalDocKind[]
   readonly docCatalog: Readonly<Record<LegalDocKind, LegalDocDescriptor>>
   readonly backedByDb: boolean
+  /** Set when every agreement in force is already accepted: nothing is left to sign and publishing is not paused. */
+  readonly clearedReceipts?: readonly PersistedLegalAcceptanceReceipt[]
 }> {
   const { db, session, rawDocsQuery } = params
   const hasExplicitDocs = hasExplicitLegalHoldDocsInput(rawDocsQuery)
@@ -657,13 +659,18 @@ export async function resolveLegalHoldPageDocs(params: {
       }
     }
 
+    if (gate.allowed) {
+      const clearedReceipts = gate.effectiveVersions.flatMap((eff) =>
+        gate.acceptedReceipts.filter((r) => r.kind === eff.kind && r.docVersion === eff.version).slice(0, 1),
+      )
+      return { requiredDocs: [], docCatalog: mergedCatalog, backedByDb: true, clearedReceipts }
+    }
+
     let requiredDocs: readonly LegalDocKind[]
     if (hasExplicitDocs) {
       requiredDocs = explicitDocs
-    } else if (!gate.allowed && gate.pendingDocs.length > 0) {
-      requiredDocs = gate.pendingDocs.map((item) => item.kind)
     } else {
-      requiredDocs = gate.effectiveVersions.map((item) => item.kind)
+      requiredDocs = gate.pendingDocs.map((item) => item.kind)
     }
 
     return {

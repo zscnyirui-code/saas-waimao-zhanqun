@@ -30,9 +30,31 @@ type BindFieldErrorKey = 'empty' | 'ip_not_allowed' | 'reserved_suffix' | 'inval
 type MutationErrorCode = 'conflict' | 'forbidden' | 'precondition_failed' | 'unauthenticated' | 'external_unavailable'
 type VerifyNoticeKind = 'BIND_CREATED' | 'BIND_UPDATED' | 'PENDING_PROBE' | 'PENDING_DNS' | 'ACTIVE'
 
+interface DnsFindings {
+  readonly txtFound: boolean
+  readonly txtMatched: boolean
+  readonly cnameFound: boolean
+  readonly cnameMatched: boolean
+  readonly lookupFailed: boolean
+}
+
+interface PlatformSite {
+  readonly hostname: string
+  readonly liveVersion: number | null
+}
+
+function describeDnsFindings(c: DomainsCopy, f: DnsFindings): string {
+  if (f.lookupFailed) return c.verify.lookupFailed
+  if (f.txtMatched && f.cnameMatched) return c.verify.recordsFound
+  const txt = f.txtMatched ? c.verify.txtOk : f.txtFound ? c.verify.txtWrong : c.verify.txtMissing
+  const cname = f.cnameMatched ? c.verify.cnameOk : f.cnameFound ? c.verify.cnameWrong : c.verify.cnameMissing
+  return `${txt} ${cname} ${c.verify.stillUnverified}`
+}
+
 type EventTemplateKey =
   | 'bindCreated'
   | 'verifyPendingProbe'
+  | 'verifyNotVerified'
   | 'verifyActive'
   | 'verifyFailed'
   | 'unbindCompleted'
@@ -133,6 +155,8 @@ export function SiteDomainsWorkbench({ locale, mode = 'live', initialDomains = [
 
   const [domains, setDomains] = useState<CustomDomainItem[]>(() => [...initialDomains])
   const [events, setEvents] = useState<LocalizedHealthEvent[]>([])
+  const [platformSite, setPlatformSite] = useState<PlatformSite | null>(null)
+  const [dnsFindings, setDnsFindings] = useState<DnsFindings | null>(null)
 
   const [hostInput, setHostInput] = useState('')
   const [isPrimary, setIsPrimary] = useState(false)
@@ -211,6 +235,7 @@ export function SiteDomainsWorkbench({ locale, mode = 'live', initialDomains = [
     let domainsBody: {
       domains?: readonly ApiSiteDomainPayload[]
       recentChecks?: readonly ApiDomainCheckPayload[]
+      platformSite?: PlatformSite | null
     } = {}
     try {
       domainsBody = (await domainsRes.json()) as typeof domainsBody
@@ -233,6 +258,7 @@ export function SiteDomainsWorkbench({ locale, mode = 'live', initialDomains = [
       }
     }
     setDomains(hydratedDomains)
+    setPlatformSite(domainsBody.platformSite ?? null)
 
     const initialCheckEvents: LocalizedHealthEvent[] = (domainsBody.recentChecks ?? []).slice(0, 15).map((chk) => ({
       id: `chk-${chk.id}`,
@@ -449,7 +475,9 @@ export function SiteDomainsWorkbench({ locale, mode = 'live', initialDomains = [
         probeExecuted?: boolean
         verificationState?: SiteDomainVerificationState
         domain?: ApiSiteDomainPayload
+        dnsFindings?: DnsFindings
       }
+      setDnsFindings(body.dnsFindings ?? null)
       const nextState: SiteDomainVerificationState = body.verificationState ?? 'PENDING_PROBE'
       if (body.domain) {
         const updated = hydrateCustomDomainItem(body.domain, nextState)
@@ -470,7 +498,7 @@ export function SiteDomainsWorkbench({ locale, mode = 'live', initialDomains = [
         appendEvent(item.hostname, 'verifyFailed', body.domain?.updatedAt)
       } else {
         setVerifyNotice('PENDING_DNS')
-        appendEvent(item.hostname, 'verifyPendingProbe', body.domain?.updatedAt)
+        appendEvent(item.hostname, body.dnsFindings ? 'verifyNotVerified' : 'verifyPendingProbe', body.dnsFindings ? undefined : body.domain?.updatedAt)
       }
     } catch {
       setVerifyErrorActive(true)
@@ -599,7 +627,7 @@ export function SiteDomainsWorkbench({ locale, mode = 'live', initialDomains = [
         BIND_CREATED: c.bind.createdNotice,
         BIND_UPDATED: c.bind.updatedNotice,
         PENDING_PROBE: c.verify.pendingProbeNotice,
-        PENDING_DNS: c.verify.pendingDnsNotice,
+        PENDING_DNS: dnsFindings ? describeDnsFindings(c, dnsFindings) : c.verify.pendingDnsNotice,
         ACTIVE: c.verify.activeNotice,
       }[verifyNotice]
     : null
@@ -691,6 +719,14 @@ export function SiteDomainsWorkbench({ locale, mode = 'live', initialDomains = [
           </Button>
         </div>
 
+        {platformSite ? (
+          <DataRow
+            label={c.overview.platformLabel}
+            value={`${platformSite.hostname} · ${
+              platformSite.liveVersion === null ? c.overview.platformUnpublished : `${c.overview.platformPublished} v${platformSite.liveVersion}`
+            }`}
+          />
+        ) : null}
         <DataRow label={c.overview.statusLabel} value={overviewDomainValue} />
         <DataRow label={c.overview.httpsLabel} value={overviewHttpsValue} />
 

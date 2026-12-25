@@ -5,6 +5,7 @@
 // 严格保持主页面 /customers/import 与 /customers/follow-ups 在主区 DOM 中各唯一出现 1 次（100% 兼容既有 adm-crm-* 与 adm-desk-sales 锁测）。
 import Link from 'next/link'
 import { type FormEvent, type MouseEvent, type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { AddCustomerForm } from '@/app/customers/add-customer'
 import {
   buildCrmLiveSnapshot,
   buildPrivacyEraseAuditReceipt,
@@ -513,7 +514,7 @@ export function SalesCustomersDesktop({
               </Link>
             </Button>
           )}
-          <Button type="button" variant="default" className="hidden min-h-11 md:inline-flex" onClick={addFocus.openFrom(() => setAddOpen(true))}>
+          <Button type="button" variant="default" className="min-h-11" onClick={addFocus.openFrom(() => setAddOpen(true))}>
             {t.actions.addCustomer}
           </Button>
         </div>
@@ -1157,6 +1158,7 @@ export function SalesCustomersDesktop({
             <SheetTitle className="type-h2 text-ink">{t.addSheet.title}</SheetTitle>
             <SheetDescription className="type-body text-ink-muted">{t.addSheet.body}</SheetDescription>
           </SheetHeader>
+          <AddCustomerForm locale={locale} />
           <div className="mt-2 flex justify-end">
             <Button type="button" variant="outline" className="min-h-11" onClick={() => setAddOpen(false)}>
               {copy.common.close}

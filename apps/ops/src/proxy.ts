@@ -26,13 +26,8 @@ export async function proxy(request: NextRequest): Promise<Response> {
     return NextResponse.json({ code: 'forbidden', message: 'QA session is restricted to approved test reads' }, { status: 403 })
   }
 
-  if (isOpsPublicPath(pathname)) {
-    if (pathname === '/login' && session) {
-      const target = sanitizeOpsRedirectPath(request.nextUrl.searchParams.get('next'))
-      return NextResponse.redirect(new URL(target, request.url), 307)
-    }
-    return NextResponse.next()
-  }
+  // 已登录者离开 /login 由登录页按服务端会话判断：这里只看 Cookie 签名，会话被吊销时会来回跳转
+  if (isOpsPublicPath(pathname)) return NextResponse.next()
 
   if (!session) {
     if (pathname.startsWith('/api/')) {

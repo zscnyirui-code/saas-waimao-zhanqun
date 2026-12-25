@@ -8,6 +8,7 @@ import { parseMobileViewState } from '@/components/mobile/view-state'
 import { requireSession } from '@/server/session'
 import cardEn from './card-scan/en.json'
 import cardZhCN from './card-scan/zh-CN.json'
+import { loadCustomerRows } from './customer-rows'
 import followEn from './follow-ups/en.json'
 import followZhCN from './follow-ups/zh-CN.json'
 import en from './import/en.json'
@@ -21,7 +22,7 @@ export const dynamic = 'force-dynamic'
 
 /** 客户页面：移动端保留 M10，桌面与响应式工作台直连 CRM 随访与商机基线，并提供详情抽屉与隐私导出/删除确认闭环 */
 export default async function CustomersPage({ searchParams }: { searchParams: Promise<{ state?: string | string[]; throughOn?: string | string[] }> }) {
-  await requireSession()
+  const customers = await loadCustomerRows(await requireSession())
   const [locale, t, params] = await Promise.all([getLocale(), getTranslations(), searchParams])
   const title = t('nav.customers')
   const importLabel = (locale === 'en' ? en : zhCN).title
@@ -30,9 +31,12 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
 
   return (
     <AppShell current="/customers" title={title}>
-      <div className="md:hidden">
-        <MobileCollectionView kind="customers" locale={locale} initialState={parseMobileViewState(params.state)} />
-      </div>
+      {/* The mobile block only says there are no customers yet */}
+      {!customers?.rows.length && (
+        <div className="md:hidden">
+          <MobileCollectionView kind="customers" locale={locale} initialState={parseMobileViewState(params.state)} />
+        </div>
+      )}
 
       <nav className="mb-3 flex flex-wrap gap-2">
         {[
@@ -48,7 +52,15 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
           </Link>
         ))}
       </nav>
+      {customers?.truncated && (
+        <p className="mb-3 text-sm text-ink-muted">
+          {locale === 'en'
+            ? 'Showing the 500 most recently active customers. Search all of them under Contacts.'
+            : '仅显示最近有往来的 500 位客户，全部客户请到“联系人”中查找。'}
+        </p>
+      )}
       <SalesCustomersDesktop
+        items={customers?.rows}
         locale={locale}
         initialState={parseDesktopViewState(params.state)}
         importHref="/customers/import"

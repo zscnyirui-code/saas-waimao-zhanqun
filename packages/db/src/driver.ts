@@ -309,6 +309,7 @@ export const SESSION_SETTINGS_SQL = `(SELECT coalesce(string_agg(name || '=' || 
  * tests/session-residue.test.ts 扫描 migrations 里所有 current_setting('app.…')，既不在这份清单里、也不在“只在事务内使用”的清单里就失败。
  * 那份事务内清单测试里自己抄了一份（TX_ONLY_KEYS），并不引用下面的 TRANSACTION_ONLY_APP_KEYS：两处内容要保持一致，加键时一起加。
  *   app.tenant_id、app.user_id、app.staff_id、app.access_reason  带上下文的事务开头由 client.ts 设置
+ *   app.visitor_seed 访客去重种子：业务代码在事务里 set_config('app.visitor_seed', 种子, true)，1203 的浏览量函数读它
  *   app.buyer_token  买家凭链接查看报价：业务代码在事务里 set_config('app.buyer_token', 令牌, true)，0610 的策略按它的哈希放行
  */
 export const APP_KEYS = [
@@ -325,6 +326,7 @@ export const APP_KEYS = [
   'app.request_id',
   'app.session_id',
   'app.staff_action_id',
+  'app.visitor_seed',
 ] as const
 /**
  * 只在事务内使用、事务结束即失效、不经过带上下文的事务的 app.* 键：残留检查管不到它们，也不需要管。

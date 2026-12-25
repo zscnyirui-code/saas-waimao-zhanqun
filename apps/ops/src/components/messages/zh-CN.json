@@ -5,6 +5,7 @@
   "navLabel": "运营台主导航",
   "searchLabel": "搜索运营台",
   "searchPlaceholder": "全局搜索（数据源待接入）",
+  "signOut": "退出登录",
   "staffStatus": "员工独立登录待接入",
   "loadingLabel": "正在加载运营数据",
   "reload": "重新加载",
@@ -143,22 +144,22 @@
           "href": "/trust-safety"
         },
         "billing-dispute": {
-          "label": "账单争议",
-          "sla": "核账响应 ≤ 2 个工作日",
-          "policy": "核对请求编号与账单摘要，绝不复制买家原文、支付凭证或个人联系信息。",
-          "href": "/metering"
+          "label": "商户支持工单",
+          "sla": "首次响应 ≤ 1 个工作日",
+          "policy": "全部分类的未结商户工单；点下面的单号打开工单。",
+          "href": "#ops-overview-queues"
         },
         "high-risk-payout": {
-          "label": "高风险收款",
-          "sla": "超限单笔复核 ≤ 4 小时",
-          "policy": "新户单笔超额或异常收款链接须双人独立复核，内部通过不等同于支付机构通过。",
-          "href": "/kyb"
+          "label": "拒付争议",
+          "sla": "举证核对 ≤ 2 个工作日",
+          "policy": "支付机构回报、尚未结束的付款争议。",
+          "href": "/chargeback-cases"
         },
         "compliance-dsar": {
           "label": "合规 DSAR",
           "sla": "分辖区法定时限追踪",
           "policy": "活动数据、附件与备份留存分开追踪，先核验商户指令与主体范围，不停用租户。",
-          "href": "/compliance"
+          "href": "/dsar-workflow"
         }
       },
       "queueTableCaption": "当前选定队列的待处理记录",

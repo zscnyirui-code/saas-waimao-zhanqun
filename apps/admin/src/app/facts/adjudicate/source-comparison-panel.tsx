@@ -274,7 +274,7 @@ export function SourceComparisonPanel({
             type="button"
             variant="outline"
             data-adjudicate-action="reject"
-            disabled={submitting || !group.sourceA}
+            disabled={submitting || !group.sourceA || Boolean(group.sourceA.origin && group.sourceA.status.toUpperCase() !== 'DRAFT')}
             onClick={onRequestReject}
             className="min-h-11"
           >

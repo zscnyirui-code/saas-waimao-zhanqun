@@ -32,6 +32,8 @@
     "retryLoadAction": "重新加载页面清单",
     "emptyInventoryTitle": "当前站点暂无可配置页面",
     "emptyInventoryBody": "站点页面清单为空，请先在站点页面管理中创建页面或同步产品目录后再配置搜索元数据。",
+    "forbiddenTitle": "当前角色无权查看搜索元数据",
+    "forbiddenBody": "如需查看或修改页面标题与描述，请联系工作区所有者或管理员。",
     "readonlyTitle": "当前账号为只读成员权限",
     "readonlyBody": "只读角色仅可查看各语种搜索标题、描述草稿与编译预览，无法修改或保存搜索元数据。如需调整请联系工作区管理员或编辑成员。"
   },

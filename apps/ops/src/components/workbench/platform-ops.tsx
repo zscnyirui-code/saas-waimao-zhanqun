@@ -9,6 +9,7 @@ import { KpiCard, OpsDrawerDialog, type OpsWorkbenchCopy, PolicyNotice, Responsi
 
 const usd = (micros: number) => `$${(micros / 1_000_000).toFixed(2)}`
 const notRecorded = (locale: string) => (locale === 'en' ? 'Not recorded' : '无记录')
+const CJK_RE = /[\u4e00-\u9fff]/
 const drillText = (drill: { atIso: string; passed: boolean } | null, locale: string) =>
   drill
     ? `${formatOpsMalaysiaDateTime(drill.atIso)} · ${locale === 'en' ? (drill.passed ? 'Passed' : 'Failed') : drill.passed ? '通过' : '未通过'}`
@@ -43,7 +44,7 @@ export function ModelGatewayWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: 
         <KpiCard
           label={mg.kpis.attackRegression.label}
           value={figures ? (figures.regression ? `${figures.regression.passed}/${figures.regression.total}` : notRecorded(locale)) : wb.common.emptyDash}
-          badge={figures?.regression ? liveBadge : wb.common.pendingBadge}
+          badge={figures ? (figures.regression ? liveBadge : notRecorded(locale)) : wb.common.pendingBadge}
           hint={locale === 'en' ? 'Latest finished injection regression run' : '最近一次完成的注入回归评测'}
         />
       </div>
@@ -80,7 +81,21 @@ export function ModelGatewayWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: 
           <ResponsiveTable
             caption={mg.tableCaption}
             columns={[mg.cols.model, mg.cols.purpose, mg.cols.dataLevel, mg.cols.eligibility, mg.cols.callsToday, mg.cols.costToday, mg.cols.status]}
-            emptyMessage={mg.emptyRow}
+            emptyMessage={figures ? (locale === 'en' ? 'No model routing policy is stored.' : '库里没有模型路由策略记录。') : mg.emptyRow}
+            rows={figures?.routes?.map((r) => ({
+              id: r.id,
+              cells: [
+                r.model,
+                r.taskKey,
+                r.dataLevel,
+                `${r.dataRegion} · ${r.allowsPersonalData ? (locale === 'en' ? 'Personal data allowed' : '允许个人数据') : locale === 'en' ? 'Non-personal only' : '仅非个人数据'}`,
+                String(r.callsToday),
+                usd(r.costMicrosToday),
+                <StatusBadge key={r.id} tone={r.enabled ? 'ok' : 'neutral'}>
+                  {r.enabled ? (locale === 'en' ? 'Active' : '启用') : locale === 'en' ? 'Disabled' : '停用'}
+                </StatusBadge>,
+              ],
+            }))}
           />
         </div>
       ) : activeTab === 'onboarding' ? (
@@ -99,25 +114,50 @@ export function ModelGatewayWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: 
           <ResponsiveTable
             caption={mg.tableCaption}
             columns={[mg.cols.model, mg.cols.dataLevel, mg.cols.eligibility, mg.cols.status]}
-            emptyMessage={mg.emptyRow}
+            emptyMessage={figures ? (locale === 'en' ? 'No model endpoint is stored.' : '库里没有已登记的模型端点。') : mg.emptyRow}
+            rows={figures?.endpoints?.map((ep) => ({
+              id: ep.id,
+              cells: [
+                `${ep.key} (${ep.provider}/${ep.model})`,
+                ep.allowsPersonalData ? 'PUBLIC / INTERNAL / PERSONAL' : 'PUBLIC / INTERNAL',
+                ep.dataRegion,
+                <StatusBadge key={ep.id} tone={ep.enabled ? 'ok' : 'neutral'}>
+                  {ep.enabled ? (locale === 'en' ? 'Enabled' : '已启用') : locale === 'en' ? 'Disabled' : '已停用'}
+                </StatusBadge>,
+              ],
+            }))}
           />
         </section>
       ) : (
         <ResponsiveTable
           caption={mg.featureCostCaption}
           columns={[mg.cols.purpose, mg.cols.callsToday, mg.cols.costToday, mg.cols.status]}
-          emptyMessage={mg.emptyRow}
-          rows={Object.entries(mg.featureBuckets).map(([bucketId, label]) => ({
-            id: bucketId,
-            cells: [
-              label,
-              wb.common.emptyDash,
-              wb.common.emptyDash,
-              <StatusBadge key={bucketId} tone="pending">
-                {wb.common.pendingBadge}
-              </StatusBadge>,
-            ],
-          }))}
+          emptyMessage={figures ? (locale === 'en' ? 'No model calls recorded today.' : '今天还没有模型调用记录。') : mg.emptyRow}
+          rows={
+            figures
+              ? figures.purposeStats?.map((p) => ({
+                  id: p.taskKey,
+                  cells: [
+                    p.taskKey,
+                    String(p.callsToday),
+                    usd(p.costMicrosToday),
+                    <StatusBadge key={p.taskKey} tone="ok">
+                      {liveBadge}
+                    </StatusBadge>,
+                  ],
+                }))
+              : Object.entries(mg.featureBuckets).map(([bucketId, label]) => ({
+                  id: bucketId,
+                  cells: [
+                    label,
+                    wb.common.emptyDash,
+                    wb.common.emptyDash,
+                    <StatusBadge key={bucketId} tone={liveData?.connected ? 'ok' : 'pending'}>
+                      {liveData?.connected ? liveBadge : wb.common.pendingBadge}
+                    </StatusBadge>,
+                  ],
+                }))
+          }
         />
       )}
 
@@ -157,7 +197,7 @@ export function MeteringWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: OpsW
         <KpiCard
           label={mt.kpis.varianceRate.label}
           value={figures ? notRecorded(locale) : wb.common.emptyDash}
-          badge={wb.common.pendingBadge}
+          badge={figures ? notRecorded(locale) : wb.common.pendingBadge}
           hint={en ? 'No provider bill is imported, so no variance is calculated' : '尚未导入供应商账单，无法计算偏差'}
         />
         <KpiCard
@@ -175,7 +215,7 @@ export function MeteringWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: OpsW
         <KpiCard
           label={mt.kpis.dailyAnomaly.label}
           value={figures ? notRecorded(locale) : wb.common.emptyDash}
-          badge={wb.common.pendingBadge}
+          badge={figures ? notRecorded(locale) : wb.common.pendingBadge}
           hint={en ? 'Throttle events are not recorded yet' : '暂未记录限流事件'}
         />
       </div>
@@ -199,7 +239,7 @@ export function MeteringWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: OpsW
           id: r.id,
           cells: [
             `${r.taskKey} · ${r.thirdParty ? (en ? 'third-party' : '第三方') : en ? 'model' : '模型'}`,
-            r.tenant,
+            en && CJK_RE.test(r.tenant) ? (r.tenantSlug ?? 'tenant') : r.tenant,
             `${r.calls} · ${usd(r.costMicros)}`,
             notRecorded(locale),
             notRecorded(locale),
@@ -261,7 +301,13 @@ export function ComplianceWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: Op
 
   const liveTableRows = filteredLiveDsarRows?.map((row) => ({
     id: row.id,
-    cells: [row.ticketLabel, row.jurisdiction ?? 'GDPR', row.subjectLabel, row.statusCode ?? 'RECEIVED', row.dueIso ?? row.oldestIso],
+    cells: [
+      row.ticketLabel,
+      row.jurisdiction ?? wb.common.emptyDash,
+      row.subjectLabel,
+      row.statusCode ?? 'RECEIVED',
+      row.dueIso ? formatOpsMalaysiaDateTime(row.dueIso) : wb.common.emptyDash,
+    ],
   }))
 
   const dsarEmptyMessage =
@@ -400,7 +446,10 @@ export function ComplianceWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: Op
   )
 }
 
-export function KnowledgeWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
+export function KnowledgeWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: OpsWorkbenchCopy; locale?: string; liveData?: OpsLiveSectionData }) {
+  const isLive = Boolean(liveData?.connected)
+  const isEn = locale === 'en'
+  const liveBadge = isEn ? 'Live DB' : '真库已连接'
   const kb = wb.knowledge
   const [query, setQuery] = useState('')
   const [reviewStatus, setReviewStatus] = useState('all')
@@ -424,6 +473,58 @@ export function KnowledgeWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
   const sourceInputRef = useRef<HTMLInputElement>(null)
   const entryInvalid = validationError && entryName.trim() === ''
   const sourceInvalid = validationError && sourceRef.trim() === ''
+
+  const knowledgeEntries = liveData?.figures?.knowledge?.entries
+  const filteredEntries = knowledgeEntries?.filter((entry) => {
+    if (reviewStatus !== 'all' && entry.reviewState !== reviewStatus) {
+      return false
+    }
+    if (domain !== 'all') {
+      if (domain === 'regulatory' && entry.kind !== 'CERT_RULE') return false
+      if (domain === 'social-ads' && entry.kind !== 'SOCIAL_POLICY') return false
+      if (domain === 'packaging' && entry.kind !== 'HELP_DOC') return false
+    }
+    const q = query.trim().toLowerCase()
+    if (q) {
+      const hay = `${entry.entryKey} ${entry.title} ${entry.sourceRef} ${entry.kind}`.toLowerCase()
+      if (!hay.includes(q)) return false
+    }
+    return true
+  })
+
+  const liveRows = filteredEntries?.map((entry) => {
+    const safeTitle = isEn && CJK_RE.test(entry.title) ? entry.entryKey : entry.title
+    const safeSource = isEn && CJK_RE.test(entry.sourceRef) ? entry.shortCode : entry.sourceRef
+    const domainBadge =
+      entry.kind === 'CERT_RULE'
+        ? isEn
+          ? 'Compliance Ops'
+          : '合规运营'
+        : entry.kind === 'SOCIAL_POLICY'
+          ? isEn
+            ? 'Policy Ops'
+            : '政策运营'
+          : isEn
+            ? 'Platform Docs'
+            : '平台知识组'
+    const statusLabel =
+      entry.reviewState === 'overdue' ? kb.statusOptions.overdue : entry.reviewState === 'due-soon' ? kb.statusOptions['due-soon'] : kb.statusOptions.valid
+    const statusTone = entry.reviewState === 'overdue' ? 'danger' : entry.reviewState === 'due-soon' ? 'warn' : 'ok'
+
+    return {
+      id: entry.id,
+      cells: [
+        `${safeTitle} (${entry.entryKey})`,
+        safeSource,
+        entry.sourceUpdatedOn,
+        entry.reviewDueOn,
+        domainBadge,
+        <StatusBadge key={entry.id} tone={statusTone}>
+          {statusLabel}
+        </StatusBadge>,
+      ],
+    }
+  })
 
   function clearStaleFeedback(nextName: string, nextSource: string) {
     if (nextName === entryName && nextSource === sourceRef) return
@@ -498,6 +599,7 @@ export function KnowledgeWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
             </select>
           </div>
           <div className="flex items-end">
+            {/* 本页没有写入知识库的接口：连接真库时不放一个存不下东西的入口。 */}
             <button
               type="button"
               data-ops-drawer-trigger="knowledge-new-entry"
@@ -506,14 +608,25 @@ export function KnowledgeWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
                 setSubmitNotice('')
                 setDrawerOpen(true)
               }}
-              className="ui-interactive ui-press-primary inline-flex min-h-10 w-full items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong"
+              className={
+                isLive
+                  ? 'hidden'
+                  : 'ui-interactive ui-press-primary inline-flex min-h-10 w-full items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong'
+              }
             >
               {kb.newEntryButton}
             </button>
           </div>
         </div>
-        <div className="mt-3 flex items-center justify-end">
-          <StatusBadge tone="pending">{wb.common.pendingBadge}</StatusBadge>
+        <div className="mt-3 flex items-center justify-between gap-2 text-xs text-ink-muted">
+          <span>
+            {knowledgeEntries
+              ? isEn
+                ? `${filteredEntries?.length ?? 0} stored knowledge entries matched`
+                : `已从 platform_knowledge 真库加载 ${filteredEntries?.length ?? 0} 条规则条目`
+              : ''}
+          </span>
+          <StatusBadge tone={isLive ? 'ok' : 'pending'}>{isLive ? liveBadge : wb.common.pendingBadge}</StatusBadge>
         </div>
       </section>
 
@@ -521,6 +634,7 @@ export function KnowledgeWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
         caption={kb.tableCaption}
         columns={[kb.cols.entry, kb.cols.source, kb.cols.lastChecked, kb.cols.nextReview, kb.cols.owner, kb.cols.status]}
         emptyMessage={kb.emptyRow}
+        rows={liveRows}
       />
 
       <OpsDrawerDialog
@@ -621,6 +735,7 @@ export function KnowledgeWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
 }
 
 export function ObservabilityWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: OpsWorkbenchCopy; locale?: string; liveData?: OpsLiveSectionData }) {
+  const isLive = Boolean(liveData?.connected)
   const liveBadge = locale === 'en' ? 'Live DB' : '真库已连接'
   const unknownHealth = locale === 'en' ? 'Unknown' : '未知'
   const availabilityMeasured = liveData?.overviewMetrics?.kpiReadStates?.siteAvailability === 'verified'
@@ -672,7 +787,7 @@ export function ObservabilityWorkbench({ wb, locale = 'zh-CN', liveData }: { wb:
               className="flex items-center justify-between gap-3 rounded-[var(--radius-control)] border border-line bg-canvas px-3.5 py-2.5 text-sm text-ink"
             >
               <span className="min-w-0 flex-1">{text}</span>
-              <StatusBadge tone="pending">{wb.common.pendingBadge}</StatusBadge>
+              <StatusBadge tone={isLive ? 'neutral' : 'pending'}>{isLive ? notRecorded(locale) : wb.common.pendingBadge}</StatusBadge>
             </li>
           ))}
         </ul>
@@ -697,8 +812,8 @@ export function ObservabilityWorkbench({ wb, locale = 'zh-CN', liveData }: { wb:
             comp,
             ob.ossImagePolicyValue,
             ob.ossEgressValue,
-            <StatusBadge key={comp} tone="pending">
-              {wb.common.pendingBadge}
+            <StatusBadge key={comp} tone={isLive ? 'neutral' : 'pending'}>
+              {isLive ? unknownHealth : wb.common.pendingBadge}
             </StatusBadge>,
           ],
         }))}
@@ -727,6 +842,8 @@ export function FeatureFlagsWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: 
 
   const searchId = useId()
   const en = locale === 'en'
+  const isLive = Boolean(liveData?.connected)
+  const liveBadge = en ? 'Live DB' : '真库已连接'
   const figures = liveData?.figures?.featureFlags
   const matches = (...values: string[]) => values.join(' ').toLowerCase().includes(query.trim().toLowerCase())
   const packRows = figures?.packs
@@ -791,7 +908,7 @@ export function FeatureFlagsWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: 
         </div>
         {figures ? null : (
           <div className="mt-3 flex justify-end">
-            <StatusBadge tone="pending">{wb.common.pendingBadge}</StatusBadge>
+            <StatusBadge tone={isLive ? 'ok' : 'pending'}>{isLive ? liveBadge : wb.common.pendingBadge}</StatusBadge>
           </div>
         )}
       </section>

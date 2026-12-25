@@ -20,6 +20,7 @@ const invoiceApplicationBodySchema = z.strictObject({
     .string()
     .transform((v) => v.trim())
     .refine((v) => v.length >= 4 && v.length <= 500),
+  contactEmail: z.string().trim().max(254).optional(),
 })
 
 export async function GET(request: Request): Promise<Response> {
@@ -83,7 +84,7 @@ export async function POST(request: Request): Promise<Response> {
     if (!parsed.success) return jsonFailure('invalid_input')
 
     const { session } = gated
-    const { taxId, invoiceTitle, amountRangeNote } = parsed.data
+    const { taxId, invoiceTitle, amountRangeNote, contactEmail } = parsed.data
 
     const db = await getDb()
     const receipt = await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
@@ -95,6 +96,7 @@ export async function POST(request: Request): Promise<Response> {
         taxId,
         invoiceTitle,
         amountRangeNote,
+        ...(contactEmail ? { contactEmail } : {}),
       }
 
       const ticketIns = await tx.query<{ id: string; created_at: Date | string }>(
@@ -108,7 +110,7 @@ export async function POST(request: Request): Promise<Response> {
         throw new AppError('external_unavailable', 'Failed to register invoice application')
       }
 
-      const messageBody = `Invoice Title: ${invoiceTitle}\nTax ID: ${taxId}\nScope: ${amountRangeNote}`
+      const messageBody = `Invoice Title: ${invoiceTitle}\nTax ID: ${taxId}\nScope: ${amountRangeNote}${contactEmail ? `\nContact: ${contactEmail}` : ''}`
       await tx.query(
         `INSERT INTO ticket_message (tenant_id, ticket_id, author_type, author_id, body, attachments)
          VALUES ($1::uuid, $2::uuid, 'USER', $3::uuid, $4, '[]'::jsonb)`,

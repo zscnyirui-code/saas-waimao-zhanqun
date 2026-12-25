@@ -38,8 +38,8 @@ interface OnboardingStep1ContextValue {
 
 const OnboardingStep1Context = createContext<OnboardingStep1ContextValue | null>(null)
 
-export function OnboardingStep1Provider({ children }: { readonly children: ReactNode }) {
-  const [session, setSession] = useState<OnboardingSessionSnapshot | null>(null)
+export function OnboardingStep1Provider({ children, initial = null }: { readonly children: ReactNode; readonly initial?: OnboardingSessionSnapshot | null }) {
+  const [session, setSession] = useState<OnboardingSessionSnapshot | null>(initial)
   const value = useMemo(() => ({ session, setSession }), [session])
   return <OnboardingStep1Context.Provider value={value}>{children}</OnboardingStep1Context.Provider>
 }

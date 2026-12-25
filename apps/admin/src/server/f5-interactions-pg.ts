@@ -629,7 +629,7 @@ function mapInteractionRow(r: Record<string, unknown>): F5SocialInteractionItem 
   }
 }
 
-async function canOperateInbox(tx: Tx, tenantId: string): Promise<boolean> {
+export async function canOperateInbox(tx: Tx, tenantId: string): Promise<boolean> {
   const res = await tx.query<{ allowed: boolean }>(
     `SELECT (app_member_can($1::uuid, 'inquiry.reply', 'write') OR app_member_can($1::uuid, 'content_plan.manage', 'write')) AS allowed`,
     [tenantId],

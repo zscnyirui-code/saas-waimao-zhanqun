@@ -2,7 +2,7 @@
 import { jsonFailure, jsonOk, mapRouteError, requireApiSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { paymentSandboxAllowed } from '@/server/payment-sandbox'
-import { canWriteWalletFinance, readWalletFinancialSnapshotInTx, requireActiveWalletMemberRole } from '../_shared'
+import { canWriteWalletFinance, microsPerMinorUnit, readWalletFinancialSnapshotInTx, requireActiveWalletMemberRole } from '../_shared'
 
 export const dynamic = 'force-dynamic'
 
@@ -41,7 +41,12 @@ export async function GET(request: Request): Promise<Response> {
       })
     }
 
+    const perMinor = microsPerMinorUnit(snapshot.currency ?? 'USD')
     return jsonOk({
+      // 水单页按最小货币单位读这三项
+      availableMinor: String((snapshot.availableMicros ?? 0n) / perMinor),
+      frozenMinor: String((snapshot.heldMicros ?? 0n) / perMinor),
+      monthlyUsedMinor: String((snapshot.monthlySpendMicros ?? 0n) / perMinor),
       walletOpened: true,
       ...((snapshot.sandboxMicros ?? 0n) > 0n ? { sandboxMicros: String(snapshot.sandboxMicros) } : {}),
       currency: snapshot.currency,

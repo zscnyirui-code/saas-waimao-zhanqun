@@ -31,15 +31,21 @@ describe('#055 mobile analytics', () => {
         await tx.query('INSERT INTO user_account(id,email,display_name) VALUES($1,$2,$3)', [s.userId, `${slug}@example.test`, slug])
         await tx.query("INSERT INTO membership(tenant_id,user_id,role,status) VALUES($1,$2,$3,'ACTIVE')", [s.tenantId, s.userId, role])
       }
-      await tx.query(`INSERT INTO analytics_daily(tenant_id,day,metric,value) VALUES($1,(now() AT TIME ZONE 'UTC')::date - 1,'PAGEVIEWS',7)`, [owner.tenantId])
+      // Stored page views: two today and one three days ago for the first tenant
+      for (const ago of [0, 0, 3]) {
+        await tx.query(
+          "INSERT INTO analytics_event(tenant_id,occurred_at,event_type,visitor_hash,page_path) VALUES($1,now() - make_interval(days => $2),'PAGE_VIEW',repeat('a',64),'/')",
+          [owner.tenantId, ago],
+        )
+      }
     })
   }, 180_000)
   afterAll(() => fx?.close())
 
   it('owner reads stored page views, sales is refused, another tenant sees none of them', async () => {
     const own = await loadMobileAnalytics(owner)
-    expect(own).toMatchObject({ day: { pageviews: 7, inquiries: 0, quotesSent: 0, firstReplyMinutes: null }, month: { pageviews: 7 } })
+    expect(own).toMatchObject({ day: { pageviews: 2, inquiries: 0, quotesSent: 0, firstReplyMinutes: null }, week: { pageviews: 3 }, month: { pageviews: 3 } })
     expect(await loadMobileAnalytics(sales)).toBe('forbidden')
-    expect(await loadMobileAnalytics(otherOwner)).toMatchObject({ month: { pageviews: null } })
+    expect(await loadMobileAnalytics(otherOwner)).toMatchObject({ month: { pageviews: 0 } })
   })
 })
