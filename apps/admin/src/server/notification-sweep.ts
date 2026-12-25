@@ -47,7 +47,11 @@ export async function sweepNotifications(db: Db): Promise<{ sent: number; failed
   })
 
   // one mail per digest member and workspace, one mail per other delivery
-  const mails = Map.groupBy(due, (row) => (row.digest ? `digest:${row.tenant_id}:${row.user_id}` : row.id))
+  const mails = new Map<string, Due[]>()
+  for (const row of due) {
+    const key = row.digest ? `digest:${row.tenant_id}:${row.user_id}` : row.id
+    mails.set(key, [...(mails.get(key) ?? []), row])
+  }
   const total = { sent: 0, failed: 0, mail: true }
   for (const rows of mails.values()) {
     const first = rows[0] as Due
