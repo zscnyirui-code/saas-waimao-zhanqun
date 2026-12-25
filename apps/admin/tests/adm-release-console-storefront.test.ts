@@ -16,6 +16,7 @@ vi.mock('next-intl/server', () => ({ getLocale: async () => 'en', getTranslation
 
 import { POST as postRollback } from '@/app/api/releases/[releaseId]/rollback/route'
 import { POST as postRelease } from '@/app/api/releases/route'
+import { POST as postSiteRollback } from '@/app/api/site/releases/[releaseId]/rollback/route'
 import { resetDefaultStorefrontPublishBundle } from '@/server/editor-publish'
 import { createHomeDraft } from '@/server/pages'
 
@@ -197,5 +198,76 @@ describe('console publish and rollback reach the public site', () => {
     resetDefaultStorefrontPublishBundle()
     await rm(blocked, { force: true })
     expect(await served(a)).toContain('First Version')
+  }, 180_000)
+
+  const releases = async (shop: Shop) =>
+    (await sql<{ n: number }>('SELECT count(*)::int AS n FROM site_release WHERE tenant_id = $1::uuid', [shop.tenantId]))[0]?.n
+
+  it('without a storefront to write to, neither publish nor rollback records a live release', async () => {
+    const c = await openShop('rel-no-target')
+    signIn(c)
+    const v1 = await released(await publish())
+    await retitle(c, 'Second Version')
+    const v2 = await released(await publish())
+    const before = await releases(c)
+    vi.stubEnv('STOREFRONT_PUBLISH_TARGET_DISABLED', '1')
+    resetDefaultStorefrontPublishBundle()
+    try {
+      expect((await publish()).ok).toBe(false)
+      expect((await rollback(v1.id)).ok).toBe(false)
+    } finally {
+      vi.stubEnv('STOREFRONT_PUBLISH_TARGET_DISABLED', '')
+      resetDefaultStorefrontPublishBundle()
+    }
+    expect(await liveId(c)).toBe(v2.id)
+    expect(await releases(c)).toBe(before)
+  }, 180_000)
+
+  it('a commit that fails after the route switched puts the public site back', async () => {
+    const d = await openShop('rel-commit')
+    signIn(d)
+    const v1 = await released(await publish())
+    await retitle(d, 'Second Version')
+    const v2 = await released(await publish())
+    await retitle(d, 'Never Committed')
+    await tdb.admin.transaction(async (tx) => {
+      await tx.query("CREATE FUNCTION test_refuse_commit() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'commit refused'; END $$")
+      await tx.query(
+        'CREATE CONSTRAINT TRIGGER test_refuse_commit AFTER UPDATE ON site DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION test_refuse_commit()',
+      )
+    })
+    try {
+      expect((await publish()).ok).toBe(false)
+      expect(await served(d)).toContain('Second Version')
+      expect((await rollback(v1.id)).ok).toBe(false)
+      expect(await served(d)).toContain('Second Version')
+      expect(await liveId(d)).toBe(v2.id)
+    } finally {
+      await tdb.admin.transaction(async (tx) => {
+        await tx.query('DROP TRIGGER test_refuse_commit ON site')
+        await tx.query('DROP FUNCTION test_refuse_commit()')
+      })
+    }
+  }, 180_000)
+
+  it('a console release records where its files are, so the site rollback endpoint works on it', async () => {
+    const e = await openShop('rel-prefix')
+    signIn(e)
+    const v1 = await released(await publish())
+    await retitle(e, 'Second Version')
+    await released(await publish())
+    const stored = await sql<{ storage_prefix: string }>('SELECT storage_prefix FROM site_release WHERE id = $1::uuid', [v1.id])
+    expect(stored[0]?.storage_prefix).toBe(`releases/${e.tenantId}/${v1.id}/`)
+    const siteRollback = () => postSiteRollback(post(`/api/site/releases/${v1.id}/rollback`, {}), { params: Promise.resolve({ releaseId: v1.id }) })
+    const sales = await insert('INSERT INTO user_account (email, display_name) VALUES ($1, $2)', ['sales@rel-prefix.test', 'Sales'])
+    await sql("INSERT INTO membership (tenant_id, user_id, role, status) VALUES ($1::uuid, $2::uuid, 'SALES', 'ACTIVE')", [e.tenantId, sales])
+    mocks.session.mockResolvedValue({ tenantId: e.tenantId, userId: sales })
+    expect((await siteRollback()).status).toBe(403)
+    const other = await openShop('rel-prefix-other')
+    signIn(other)
+    expect((await siteRollback()).status).toBe(404)
+    signIn(e)
+    expect((await siteRollback()).status).toBe(200)
+    expect(await served(e)).toContain('First Version')
   }, 180_000)
 })
