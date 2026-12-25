@@ -4,6 +4,7 @@
 // 诚实展示未接入（—），全部交互按钮 min-h-11（>=44px），390x844 零横向溢出。
 import Link from 'next/link'
 import { useState } from 'react'
+import type { MobileSlices } from '@/components/mobile/mobile-analytics-types'
 import { Button } from '@/components/ui/button'
 import en from './messages/en.json'
 import zhCN from './messages/zh-CN.json'
@@ -11,10 +12,16 @@ import zhCN from './messages/zh-CN.json'
 type SliceKey = 'channel' | 'country' | 'product'
 const SLICES: readonly SliceKey[] = ['channel', 'country', 'product']
 
-export function MobileAnalyticsDetailPanel({ locale }: { locale: string }) {
+export function MobileAnalyticsDetailPanel({ locale, slices }: { locale: string; slices?: MobileSlices | null }) {
   const copy = locale === 'en' ? en : zhCN
   const [slice, setSlice] = useState<SliceKey>('channel')
   const activeRow = copy.rows[slice]
+  const parts =
+    slice === 'channel'
+      ? slices?.channel.map((c) => `${copy.channels[c.key as keyof typeof copy.channels] ?? c.key} ${c.views}`)
+      : slice === 'product'
+        ? slices?.product.map((p) => `${p.name} ${p.views}`)
+        : undefined
 
   return (
     <div className="mx-auto mt-4 w-full max-w-2xl space-y-4">
@@ -45,7 +52,9 @@ export function MobileAnalyticsDetailPanel({ locale }: { locale: string }) {
 
         <article className="rounded-[var(--radius-control)] border border-line bg-canvas p-3.5">
           <p className="text-xs text-ink-muted">{activeRow.label}</p>
-          <p className="type-metric mt-1.5 text-ink">{activeRow.value}</p>
+          <p data-mobile-analytics-value="" className="type-h3 mt-1.5 text-ink [overflow-wrap:anywhere]">
+            {parts?.length ? parts.join(' · ') : activeRow.value}
+          </p>
           <p className="mt-1 text-xs text-ink-subtle">{activeRow.note}</p>
         </article>
       </section>

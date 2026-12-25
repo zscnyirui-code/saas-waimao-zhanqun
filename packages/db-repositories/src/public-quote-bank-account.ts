@@ -1,5 +1,6 @@
 // The bank account a buyer pays into, per bank transfer request of the quote. Runs inside the buyer's transaction
-// (app_public with the quote token): RLS (1217) returns only ACTIVE accounts of unpaid requests that this token sees.
+// (app_public with the quote token): the function (1217) returns only ACTIVE accounts of unpaid requests of the quote this
+// token opens; the buyer role cannot read the account table itself.
 import type { Tx } from '@platform/db'
 import { decryptPayoutDetails, fieldKey } from './payout-details.ts'
 
@@ -23,13 +24,7 @@ export async function readQuoteBankAccountsInTx(tx: Tx, tenantId: string, quoteI
       swift_bic: string | null
       currency: string
       details_enc: Uint8Array
-    }>(
-      `SELECT r.id AS request_id, a.holder_name, a.bank_name, a.bank_country, a.swift_bic, a.currency, a.details_enc
-         FROM public.payment_request r
-         JOIN public.payout_account a ON a.tenant_id = r.tenant_id AND a.id = r.payout_account_id
-        WHERE r.tenant_id = $1::uuid AND r.quote_id = $2::uuid AND r.method = 'BANK_TRANSFER' AND r.status IN ('PENDING', 'PROCESSING')`,
-      [tenantId, quoteId],
-    )
+    }>(`SELECT request_id, holder_name, bank_name, bank_country, swift_bic, currency, details_enc FROM public.e2_buyer_bank_accounts($1::uuid)`, [quoteId])
   ).rows
   const found = new Map<string, PublicBankAccountView>()
   const key = fieldKey()

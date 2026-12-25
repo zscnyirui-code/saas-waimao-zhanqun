@@ -277,10 +277,10 @@ describe('payout account for bank transfers', () => {
     await request(link.id, 'PAYMENT_LINK')
 
     const view = (token: string) => readPublicQuoteByTokenInDb(edge, { tenantId: session.tenantId }, token)
-    const readable = (tenantId: string, token: string) =>
+    const readable = (tenantId: string, token: string, quoteId: string = wire.id) =>
       edge.asPublic({ tenantId }, async (tx) => {
         await tx.query("SELECT set_config('app.buyer_token', $1, true)", [token])
-        return (await tx.query('SELECT id FROM payout_account')).rows.length
+        return (await tx.query('SELECT request_id FROM e2_buyer_bank_accounts($1::uuid)', [quoteId])).rows.length
       })
 
     expect((await view(wire.buyerViewToken)).paymentRequests[0]?.bankAccount).toEqual({
@@ -295,13 +295,17 @@ describe('payout account for bank transfers', () => {
     expect(await readable(session.tenantId, wire.buyerViewToken)).toBe(1)
     // The same account is on every one of these quotes; only the one that asks for a bank transfer opens it
     expect((await view(link.buyerViewToken)).paymentRequests[0]?.bankAccount).toBeNull()
+    expect(await readable(session.tenantId, link.buyerViewToken, link.id)).toBe(0)
+    expect(await readable(session.tenantId, unrequested.buyerViewToken, unrequested.id)).toBe(0)
+    // A token opens its own quote only, even when it asks for the quote that has the account
     expect(await readable(session.tenantId, link.buyerViewToken)).toBe(0)
-    expect(await readable(session.tenantId, unrequested.buyerViewToken)).toBe(0)
     expect(await readable(session.tenantId, 'not-a-real-buyer-token-000000')).toBe(0)
     const [other] = await stored<{ id: string }>("SELECT id FROM tenant WHERE slug = 'other'")
     expect(await readable(other?.id as string, wire.buyerViewToken)).toBe(0)
-    // Columns the page does not show stay closed to the buyer
-    await expect(edge.asPublic({ tenantId: session.tenantId }, (tx) => tx.query('SELECT fingerprint FROM payout_account'))).rejects.toThrow()
+    // The account table itself, and the request's link to it, stay closed to the buyer
+    for (const sql of ['SELECT id FROM payout_account', 'SELECT payout_account_id FROM payment_request']) {
+      await expect(edge.asPublic({ tenantId: session.tenantId }, (tx) => tx.query(sql))).rejects.toThrow(/permission denied/)
+    }
 
     // A replaced account is not paid into any more, even by an earlier request
     const fakeValue = 'x'.repeat(8)

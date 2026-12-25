@@ -535,7 +535,10 @@ export async function startStorefrontServer(opts?: StartStorefrontServerOptions)
   }
 
   const adminControlPlaneDomain = (opts?.adminControlPlaneDomain ?? env.ADMIN_CONTROL_PLANE_DOMAIN ?? '').trim() || 'admin.neutral-host.test'
-  const platformSiteRootDomain = (opts?.platformSiteRootDomain ?? env.PLATFORM_SITE_ROOT_DOMAIN ?? '').trim() || 'sites.neutral-host.test'
+  // the deployed entry connects to the real database and only the merchant app gets PLATFORM_SITE_ROOT_DOMAIN: use the same default as that app
+  const platformSiteRootDomain =
+    (opts?.platformSiteRootDomain ?? env.PLATFORM_SITE_ROOT_DOMAIN ?? '').trim() ||
+    (opts?.connectEdgeDbFromEnv ? 'residential-agent.com' : 'sites.neutral-host.test')
   const webhookApiDomain = (opts?.webhookApiDomain ?? env.WEBHOOK_API_DOMAIN ?? '').trim() || undefined
   const maxBodyBytes =
     typeof opts?.maxBodyBytes === 'number' && Number.isFinite(opts.maxBodyBytes) && opts.maxBodyBytes > 0
@@ -580,6 +583,7 @@ export async function startStorefrontServer(opts?: StartStorefrontServerOptions)
   const worker = createStorefrontWorker({
     runtime,
     pgEdge,
+    platformSiteRootDomain,
     adminControlPlaneDomain,
     webhookApiDomain,
     maxJsonBodyBytes: maxBodyBytes,
