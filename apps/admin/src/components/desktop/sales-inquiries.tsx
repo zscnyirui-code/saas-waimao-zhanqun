@@ -1,5 +1,6 @@
 'use client'
 
+import type { InquiryInsight } from '@platform/crm-inquiries/inquiry-insight'
 // Figma 7mr9fvY1SlHWP3QUu2ndvK [2:2]：D02 询盘收件箱（6:113）+ D33 询盘详情与双语回复工作台（46:4288）+ 三态（2288:111476/111736/111985）。
 // 复用 SegmentedControl、DataRow、SkeletonCard、Breadcrumb、Sheet、Textarea、Button 共用原语，全部走 Tokens v2 与 7 档字号。
 // 严格兼容既有的 ReplyTemplates 与 D33 抽屉焦点锁测边界：
@@ -10,6 +11,7 @@ import { type MouseEvent, useEffect, useMemo, useRef, useState } from 'react'
 import type { readAssignedAction } from '@/app/inquiries/assigned-action'
 import type { readMessageAction } from '@/app/inquiries/message-action'
 import { Icon } from '@/components/icons'
+import { InquiryInsightPanel } from '@/components/inquiry-insight/inquiry-insight-panel'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
@@ -117,6 +119,7 @@ interface LiveInquiryListItem {
   readonly messagePreview: string
   readonly receivedAtIso: string
   readonly piiRedacted: boolean
+  readonly insight?: InquiryInsight
 }
 
 function mapDbStatusToFilter(dbStatus: string): ConcreteInquiryStatus {
@@ -146,6 +149,7 @@ function toDesktopRow(item: LiveInquiryListItem, locale: string): DesktopInquiry
     summary: item.messagePreview,
     status: mapDbStatusToFilter(item.status),
     mine: item.isMine,
+    insight: item.insight,
   }
 }
 
@@ -202,8 +206,7 @@ const LIVE_INQ_COPY = {
     quoteDraftCreated: '已为当前询盘创建关联私有报价草稿（状态：DRAFT），可前往报价工作台补齐已确认单价。',
     quoteContextReady: '已准备买家与询盘上下文交接参数，点击下方链接前往报价工作台建单。',
     quoteDraftFailed: '未能自动创建关联报价草稿（需先认领该询盘并具备报价权限）；你仍可直接跳转报价工作台手动建单。',
-    recordNoteAction: '暂存内部协作备注',
-    recordNoteSaved: '已在当前会话记录内部备注（未连接远端发信接口，不会向买家外发）。',
+    teamNotesLink: '打开团队备注与标签',
   },
   en: {
     loadInbox: 'Load inbox',
@@ -241,8 +244,7 @@ const LIVE_INQ_COPY = {
     quoteDraftCreated: 'Created a private linked quote draft (Status: DRAFT). Continue in Quote Workbench to fill approved pricing.',
     quoteContextReady: 'Prepared inquiry and buyer handoff context. Open Quote Workbench via the link below.',
     quoteDraftFailed: 'Could not create linked quote draft (claim the inquiry first and verify quote permissions). Direct handoff link remains available.',
-    recordNoteAction: 'Keep internal note in session',
-    recordNoteSaved: 'Internal collaboration note kept in current session (offline mode; nothing sent to buyer).',
+    teamNotesLink: 'Open team notes and tags',
   },
 } as const
 
@@ -334,7 +336,6 @@ export function SalesInquiriesDesktop({
   const [followupReceipt, setFollowupReceipt] = useState<{ readonly kind: 'persisted' | 'local'; readonly text: string } | null>(null)
   const [followupError, setFollowupError] = useState<string | null>(null)
   const [quoteHandoff, setQuoteHandoff] = useState<{ readonly mode: string; readonly text: string; readonly quoteDraftId: string | null } | null>(null)
-  const [localNoteReceipt, setLocalNoteReceipt] = useState<string | null>(null)
   const [recoveryOpen, setRecoveryOpen] = useState(false)
   const [recoveryState, setRecoveryState] = useState<InquiryNotificationState>('email_failed')
   const [recoveryFeedback, setRecoveryFeedback] = useState<string | null>(null)
@@ -371,7 +372,6 @@ export function SalesInquiriesDesktop({
     setFollowupReceipt(null)
     setFollowupError(null)
     setQuoteHandoff(null)
-    setLocalNoteReceipt(null)
   }
 
   async function handleLoadInbox() {
@@ -910,6 +910,7 @@ export function SalesInquiriesDesktop({
                   </p>
                   <p className="type-body mt-2 text-ink">{selected.summary}</p>
                 </div>
+                {selected.insight ? <InquiryInsightPanel insight={selected.insight} locale={locale} /> : null}
                 <div className="rounded-[var(--radius-control)] border border-line bg-surface-muted p-4">
                   <p className="type-body-strong text-ink">{t.studio.draftHeading}</p>
                   <p className="type-caption mt-1 text-warn">{t.studio.draftNotice}</p>
@@ -1042,15 +1043,21 @@ export function SalesInquiriesDesktop({
             <section className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-line bg-canvas p-4">
               <h3 className="type-h3 text-ink">{t.studio.threadHeading}</h3>
               <p className="type-body text-ink-muted">{t.studio.threadEmpty}</p>
-              <Textarea
-                id="d33-internal-note"
-                label={t.studio.internalNoteLabel}
-                placeholder={t.studio.internalNotePlaceholder}
-                hint={t.panes.internalNoteHint}
-                value={internalNote}
-                onChange={(e) => setInternalNote(e.target.value)}
-                rows={3}
-              />
+              {liveEnabled && selected ? (
+                <Button asChild variant="outline" size="sm" className="min-h-11 w-fit">
+                  <Link href={`/inquiries/${selected.id}`}>{lt.teamNotesLink}</Link>
+                </Button>
+              ) : (
+                <Textarea
+                  id="d33-internal-note"
+                  label={t.studio.internalNoteLabel}
+                  placeholder={t.studio.internalNotePlaceholder}
+                  hint={t.panes.internalNoteHint}
+                  value={internalNote}
+                  onChange={(e) => setInternalNote(e.target.value)}
+                  rows={3}
+                />
+              )}
             </section>
 
             {/* 右：受控双语回复起草器 */}
@@ -1151,27 +1158,6 @@ export function SalesInquiriesDesktop({
               ) : selected ? (
                 <div className="flex flex-1 flex-col gap-3">
                   <p className="type-body text-ink-muted">{t.studio.draftEmpty}</p>
-                  <div className="mt-auto flex flex-wrap gap-2 pt-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      className="min-h-11"
-                      data-inquiry-studio-action="record-local-note"
-                      onClick={() => setLocalNoteReceipt(lt.recordNoteSaved)}
-                    >
-                      {lt.recordNoteAction}
-                    </Button>
-                  </div>
-                  {localNoteReceipt ? (
-                    <p
-                      role="status"
-                      aria-live="polite"
-                      className="rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-xs text-ink-muted"
-                    >
-                      {localNoteReceipt}
-                    </p>
-                  ) : null}
                 </div>
               ) : (
                 <p className="type-body text-ink-muted">{t.studio.draftEmpty}</p>

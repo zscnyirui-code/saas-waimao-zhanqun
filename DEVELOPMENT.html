@@ -10,6 +10,54 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · carbon：All /[section] core and extended modules load stored PostgreSQL records with QA tenant scoping and zero pending placeholders（OPS-SECTION-ALL-LIVE-PG-REAL）</h3>
+      <p>Wire platform_knowledge, kyb_case/sanction_screening/dispute, enforcement_action appeals, data_subject_request, closed-tenant offboarding, and announcement tables into /[section] with zero pending connection placeholders</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Remove the unused second enforcement write path (reverts PR 2075)（OPS-ENFORCEMENT-REMOVE-UNUSED-ROUTES）</h3>
+      <p>Reverted the application code of PR 2075</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · carbon：Compliance registry and notice authority routes load persisted PostgreSQL records, enforce QA isolation, and preserve idempotent writes（OPS-COMPLIANCE-NOTICE-REAL）</h3>
+      <p>Wire persisted compliance registry sections, retention policy selection, idempotent POST replay, and notice-authority QA isolation, server filters, requested scopes, and dual-reviewer audit attribution</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · carbon：Chargeback cases enforces RBAC, QA tenant isolation, short case refs, and zero raw UUIDs in SSR HTML（OPS-CHARGEBACK-RBAC-ISOLATION-REAL）</h3>
+      <p>Fix chargeback RBAC role mapping, qaTenantIds scoping, raw 36-char UUID leak in ChargebackLive SSR HTML and GET API, and CBK short-ref resolution on POST</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · carbon：Storefront three-step inquiry flow mounts Turnstile and edge server persists resolved site_id（STOREFRONT-TURNSTILE-INQUIRY-PERSIST-PG）</h3>
+      <p>Mount Cloudflare Turnstile on compiled /inquiry pages, rebuild on turnstileSiteKey updates, and resolve site_id from PostgreSQL edge_route and LIVE site_release in startStorefrontServer</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · carbon：Ops referrals and wallet-metering PostgreSQL RBAC, merchant filter, referrer payout FX versions, and live top-up sync（OPS-WALLET-REFERRALS-REAL）</h3>
+      <p>Verify PostgreSQL staff roles and QA isolation on /referrals with merchant filter, per-referrer pending/wallet totals, and payout FX rate versions; fix /wallet-metering staffRole propagation, URL filter hydration, locale-aware bank top-up merchant names, and live balance reload</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · carbon：Ops DSAR workflow persists storefront buyer forwarding and closure, redacts raw UUIDs, and removes sample fallback（OPS-DSAR-WORKFLOW-PERSIST-NO-SAMPLE）</h3>
+      <p>Eliminated sample fallback on unconfigured /dsar-workflow, mapped QA tenant-scoped sessions to forbidden state, redacted raw UUIDs in live DSAR SSR/DOM via CSR short refs, and persisted storefront BUYER_SITE data_subject_request forwarding, audit steps, and closure in PostgreSQL</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Record refunds of bank transfers and keep settlement exports after a reload（ADM-BANK-TRANSFER-REFUND-RECORD）</h3>
+      <p>Bank transfer refunds recorded in bank_return (migration 1213); stored settlement exports</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Store team notes, mentions and tags on an inquiry（ADM-INQUIRY-TEAM-NOTES）</h3>
+      <p>Notes, mentions and tags persist, notify the colleague and stay inside the workspace</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Published header and footer use saved navigation, company name and public contacts only（SITE-HEADER-FOOTER-REAL）</h3>
+      <p>Live header and footer come from stored settings, no invented e-mail</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Track visits and inquiries per social post and label missing platform metrics（ADM-SOCIAL-POST-RESULTS）</h3>
+      <p>Tracked links per post with stored visit and inquiry counts, tenant isolated</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Quote editor shows the inquiry&#39;s buyer and keeps the sent version（ADM-QUOTE-EDITOR-BUYER）</h3>
+      <p>Buyer comes from the stored inquiry; the page no longer changes the version itself</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Notify the team when a new inquiry arrives（ADM-NEW-INQUIRY-NOTIFICATION）</h3>
       <p>A real inquiry creates an in-app notification and queued e-mail for active members, tenant isolated</p>
     </article>
