@@ -41,7 +41,7 @@ export async function makeRenditions(url: string, crop: Crop, focalX: number, fo
     let blob = await encode(canvas, 'image/webp')
     // 不会导出 WebP 的浏览器给回的是 PNG：改用 JPEG，透明处铺白
     if (blob.type !== 'image/webp') {
-      context.fillStyle = '#fff'
+      context.fillStyle = 'white'
       context.fillRect(0, 0, canvas.width, canvas.height)
       draw()
       blob = await encode(canvas, 'image/jpeg')
