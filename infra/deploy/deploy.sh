@@ -173,6 +173,12 @@ if [ -f "$ROOT/infra/deploy/install-timers.sh" ]; then
   bash "$ROOT/infra/deploy/install-timers.sh" || echo "警告：定时任务没有装上，周报与每日汇总不会按时运行" >&2
 fi
 
+if [ -f "$ROOT/infra/deploy/install-clamav.sh" ]; then
+  say "安装上传病毒扫描（ClamAV，deploy 用户级服务；幂等）"
+  # 装不上只告警：没有扫描器时上传照常，文件保持“未经病毒扫描”
+  timeout 900 bash "$ROOT/infra/deploy/install-clamav.sh" || echo "警告：病毒扫描没有装上，上传文件保持未扫描状态" >&2
+fi
+
 # 标记表示最后一次通过全部探测的提交，不表示工作区已回滚。临时文件与标记同目录。
 COMMIT_TMP="$(mktemp "$ROOT/.deployed-commit.XXXXXXXX")"
 printf '%s\n' "$TARGET_SHA" > "$COMMIT_TMP"

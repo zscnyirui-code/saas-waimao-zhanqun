@@ -97,3 +97,12 @@ cat /srv/waimao/app/.deployed-commit                                    # 最近
 ## 发布法律文本版本
 
 法律文本和版本号都在 `apps/www/src/components/messages/{en,zh-CN}.json` 的 `pages.legal.docs`。部署完成后在服务器上以 `deploy` 用户运行一次 `cd /srv/waimao/app && node infra/deploy/publish-legal-versions.mjs`，把四份文档（条款、隐私、DPA、AUP）的版本登记进数据库；没登记前注册返回 `legal_versions_unavailable`。可重复运行；改了文本要同时改版本号再运行。
+
+## Upload virus scan (ClamAV)
+
+`deploy.sh` runs `install-clamav.sh` as the `deploy` user (no root: deploy has no apt rights). It unpacks the official ClamAV package into `.tools/clamav` and runs `waimao-clamd` and `waimao-freshclam` as user units; clamd listens only on a unix socket. It is skipped with a warning (the deploy still succeeds) below 3.5 GB of memory. While no scanner answers, uploads are accepted and stay "not virus-scanned". Check on the server:
+
+```bash
+systemctl --user status waimao-clamd waimao-freshclam
+journalctl --user -u waimao-clamd -u waimao-freshclam -n 50 --no-pager
+```
