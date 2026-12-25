@@ -20,6 +20,7 @@
     "fileInputHint": "Allowed formats: JPEG / PNG / WebP / PDF · Max per file {maxSize} · Files are stored as they are: remove camera location metadata before uploading",
     "selectFilesAction": "Choose files & upload",
     "dropzoneActive": "Release to run client preflight and start presigned upload",
+    "dropzoneRejected": "Some of these files are not JPG, PNG, WebP or PDF and will be refused",
     "dropzoneIdle": "Use the button above or drop compliant images and PDF certificates here",
     "preflightAlertTitle": "Some files were blocked by client preflight (zero network requests sent)",
     "uploadServiceUnconnected": "The presigned upload gateway is not connected yet; new files cannot be written to object storage.",
