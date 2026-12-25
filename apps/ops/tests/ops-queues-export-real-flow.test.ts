@@ -400,6 +400,20 @@ describe('/staff-audit "Record Audit & Export CSV"', () => {
     expect(large.reply).toMatchObject({ rowCount: 5006 })
   }, 400_000)
 
+  it('keeps both rows when two entry ids share one 32-bit hash', async () => {
+    // These two ids have the same FNV-1a hash, which used to be the whole row key.
+    for (const id of ['69c8d2fc-e798-4e21-b570-e656a95d70f6', '47dd4542-fae0-4250-9f51-8f3ab7eaa84f']) {
+      await sql(
+        `INSERT INTO audit_log(id,actor_type,actor_id,action,target_type,access_reason,request_id,metadata)
+         VALUES ($1,'STAFF',$2,'TENANT_UNFREEZE','ticket','Colliding row',$3,'{}'::jsonb)`,
+        [id, ADMIN, `req_${id.slice(0, 8)}`],
+      )
+    }
+    const view = await mount(StaffAuditPage({ searchParams: Promise.resolve({ actionType: 'TENANT_UNFREEZE' }) }))
+    await exportWith(view, 'Export with colliding keys')
+    expect(view.files[0]?.text.match(/Colliding row/g)).toHaveLength(2)
+  }, 120_000)
+
   it('refuses a read-only role: 403, nothing stored, no file, and the dialog says so', async () => {
     const reason = 'Export by a read-only account'
     const view = await mount(StaffAuditPage({}))
