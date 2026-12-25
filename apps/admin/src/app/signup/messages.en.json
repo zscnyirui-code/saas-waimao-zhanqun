@@ -54,6 +54,7 @@
     "slugPreviewLabel": "Reserved preview host:",
     "slugEmptyError": "Enter a workspace subdomain identifier.",
     "slugReservedError": "This identifier is a reserved platform name (such as admin, api, www, or ops). Choose a different slug.",
+    "slugBrandError": "This identifier is the same as, or looks like, a well-known brand. Choose a different slug.",
     "slugDoubleHyphenError": "Consecutive double hyphens (--) are not allowed in a subdomain identifier.",
     "slugFormatError": "Use 3 to 32 lowercase letters, digits, or single hyphens, starting and ending with a lowercase letter or digit.",
     "slugConflictError": "This workspace subdomain identifier is already taken. Choose another unique slug."
