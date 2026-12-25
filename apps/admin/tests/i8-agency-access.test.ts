@@ -10,7 +10,7 @@ import { createMerchantSessionInDb, readMerchantSessionInDb } from '../../../pac
 const mocks = vi.hoisted(() => ({ session: vi.fn(), getDb: vi.fn(), token: { value: '' } }))
 vi.mock('@/server/session', () => ({ currentSession: mocks.session, requireSession: mocks.session }))
 vi.mock('@/server/db', () => ({ getDb: mocks.getDb }))
-vi.mock('next-intl/server', () => ({ getLocale: async () => 'en' }))
+vi.mock('next-intl/server', () => ({ getLocale: async () => 'en', getTranslations: async () => () => 'Wallet' }))
 vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => ({ value: mocks.token.value }) }), headers: async () => new Headers() }))
 vi.mock('@/components/app-shell', () => ({ AppShell: ({ children }: { children: ReactNode }) => children }))
 
@@ -20,9 +20,11 @@ import { GET as statementGet } from '@/app/api/agency/statement/route'
 import { POST as partnersPost } from '@/app/api/r4/partners/route'
 import { POST as sandboxCharge } from '@/app/api/wallet/sandbox-charges/route'
 import { POST as confirmTopup } from '@/app/api/wallet/sandbox-payments/[paymentId]/confirm/route'
-import { POST as createTopup } from '@/app/api/wallet/topups/route'
+import { GET as walletSummary } from '@/app/api/wallet/summary/route'
+import { POST as createTopup, GET as listTopups } from '@/app/api/wallet/topups/route'
 import { POST as usageCharge } from '@/app/api/wallet/usage/charge/route'
 import PartnersPage from '@/app/partners/page'
+import WalletLayout from '@/app/wallet/layout'
 
 const ORIGIN = 'https://admin.neutral-host.test'
 
@@ -116,6 +118,18 @@ describe('I8 agency access', () => {
     expect((await agencySession())?.tenantId).toBe(merchant.tenantId)
     expect(await can(agency, merchant.tenantId, 'page.edit')).toBe(true)
     for (const p of ['site.publish', 'member.manage', 'wallet.manage', 'psp.manage']) expect(await can(agency, merchant.tenantId, p), p).toBe(false)
+
+    // "No wallet" is true of the wallet APIs and pages too, not only of the permission function
+    const get = (handler: (r: Request) => Promise<Response>, path: string) => handler(new Request(`${ORIGIN}${path}`))
+    const walletPage = async () => renderToStaticMarkup(createElement('div', null, await WalletLayout({ children: 'WALLET-PAGE' })))
+    mocks.session.mockResolvedValue({ tenantId: merchant.tenantId, userId: agency.userId })
+    expect((await get(walletSummary, '/api/wallet/summary')).status).toBe(403)
+    expect((await get(listTopups, '/api/wallet/topups')).status).toBe(403)
+    expect(await walletPage()).toContain('data-wallet-no-access')
+    expect(await walletPage()).not.toContain('WALLET-PAGE')
+    as(merchant)
+    expect((await get(walletSummary, '/api/wallet/summary')).status).toBe(200)
+    expect(await walletPage()).toBe('<div>WALLET-PAGE</div>')
   })
 
   it('the statement is the agreed share of the granted client’s real usage charges, and nobody else’s', async () => {
@@ -222,7 +236,7 @@ describe('I8 agency access', () => {
   })
 
   it('batch invitations are emailed; the client approves in one click and only then is there access', async () => {
-    vi.stubEnv('RESEND_API_KEY', 'test-key')
+    vi.stubEnv('RESEND_API_KEY', 'x'.repeat(8))
     const mail = vi.fn(async (_url: string, _init: RequestInit) => new Response('{}', { status: 200 }))
     vi.stubGlobal('fetch', mail)
     as(agency)
