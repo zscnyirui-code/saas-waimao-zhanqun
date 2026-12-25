@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "A5-AI-CREDITS-REAL-USE",
+      "title": "Credits are reserved, charged for actual use and released on failure",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "A5",
+      "deps": [],
+      "accept": "An AI action charges the reported use once; a failed action without use releases the hold."
+    },
+    {
+      "op": "task_note",
+      "id": "A5-AI-CREDITS-REAL-USE",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-25",
+      "task": "A5-AI-CREDITS-REAL-USE",
+      "title": "Credits are reserved, charged for actual use and released on failure",
+      "summary": "AI actions reserve credits and settle by reported use."
+    }
+  ]
+}

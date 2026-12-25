@@ -5,6 +5,8 @@ import { SalesCustomersDesktop } from '@/components/desktop/sales-customers'
 import { parseDesktopViewState } from '@/components/desktop/sales-view-state'
 import { MobileCollectionView } from '@/components/mobile/mobile-list-shell'
 import { parseMobileViewState } from '@/components/mobile/view-state'
+import { getDb } from '@/server/db'
+import { canCreateQuote } from '@/server/quote-buyer'
 import { requireSession } from '@/server/session'
 import cardEn from './card-scan/en.json'
 import cardZhCN from './card-scan/zh-CN.json'
@@ -24,6 +26,8 @@ export const dynamic = 'force-dynamic'
 export default async function CustomersPage({ searchParams }: { searchParams: Promise<{ state?: string | string[]; throughOn?: string | string[] }> }) {
   const session = await requireSession()
   const customers = await loadCustomerRows(session)
+  // Saved contacts only come back from a working database, so the permission read is safe then
+  const canQuote = customers ? await canCreateQuote(await getDb(), session) : false
   const [locale, t, params] = await Promise.all([getLocale(), getTranslations(), searchParams])
   const title = t('nav.customers')
   const importLabel = (locale === 'en' ? en : zhCN).title
@@ -74,6 +78,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
         routeEntryGuard={true}
         throughOn={throughOn}
         privacyTenantId={session.tenantId}
+        canQuote={canQuote}
       />
     </AppShell>
   )

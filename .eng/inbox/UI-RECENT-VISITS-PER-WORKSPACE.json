@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "UI-RECENT-VISITS-PER-WORKSPACE",
+      "title": "Recent visits in the command menu and pickers on Radix Popover",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "C1",
+      "deps": [],
+      "accept": "Ctrl+K lists the pages visited in this workspace only."
+    },
+    {
+      "op": "task_note",
+      "id": "UI-RECENT-VISITS-PER-WORKSPACE",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-25",
+      "task": "UI-RECENT-VISITS-PER-WORKSPACE",
+      "title": "Recent visits in the command menu and pickers on Radix Popover",
+      "summary": "The command menu lists recent visits per member and workspace."
+    }
+  ]
+}

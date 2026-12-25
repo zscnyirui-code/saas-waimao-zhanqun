@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "E3-DEPOSIT-BALANCE-AND-ORDER-CANCEL",
+      "title": "Request a deposit and balance, cancel an order, show the tax note",
+      "kind": "fix",
+      "priority": "P1",
+      "module": "E3-01",
+      "deps": [],
+      "accept": "A quote can be collected as deposit plus balance that add up to the total, an order in production can be cancelled with a reason, and the export page names the merchant's tax duty."
+    },
+    {
+      "op": "task_note",
+      "id": "E3-DEPOSIT-BALANCE-AND-ORDER-CANCEL",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-25",
+      "task": "E3-DEPOSIT-BALANCE-AND-ORDER-CANCEL",
+      "title": "Request a deposit and balance, cancel an order, show the tax note",
+      "summary": "A quote can be collected as deposit plus balance that add up to the total, an order in production can be cancelled with a reason, and the export page names the merchant's tax duty."
+    }
+  ]
+}

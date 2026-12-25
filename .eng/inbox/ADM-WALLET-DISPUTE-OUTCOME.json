@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-WALLET-DISPUTE-OUTCOME",
+      "title": "The merchant sees how a charge dispute ended and the support reply",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "A5",
+      "deps": [],
+      "accept": "A resolved dispute shows its outcome and reply after a reload; older adjustments can be paged."
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-WALLET-DISPUTE-OUTCOME",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-25",
+      "task": "ADM-WALLET-DISPUTE-OUTCOME",
+      "title": "The merchant sees how a charge dispute ended and the support reply",
+      "summary": "Dispute outcome and support reply are shown to the merchant."
+    }
+  ]
+}
