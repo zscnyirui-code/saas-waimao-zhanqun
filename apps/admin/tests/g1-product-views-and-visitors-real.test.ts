@@ -35,6 +35,7 @@ beforeAll(async () => {
       await tx.query("INSERT INTO membership(tenant_id,user_id,role) VALUES ($1,$2,'OWNER')", [id('1', n), id('2', n)])
       await tx.query("INSERT INTO product(id,tenant_id,name_zh,slug) VALUES ($1,$2,$3,'led-panel')", [id('3', n), id('1', n), `面板灯${n}`])
     }
+    await tx.query("INSERT INTO product(id,tenant_id,name_zh,slug) VALUES ($1,$2,'他人产品','only-theirs')", [id('4', 2), id('1', 2)])
     await tx.query(
       `INSERT INTO inquiry(tenant_id,channel,message,received_at,first_replied_at)
        VALUES ($1,'WEB_FORM','hi', now() - interval '2 hours', now() - interval '90 minutes')`,
@@ -52,14 +53,32 @@ afterAll(async () => {
 })
 
 describe('figures from the published site', () => {
+  it('stores the page view but no product view when no product of this workspace matches', async () => {
+    await view(1, '/products/only-theirs', 'a')
+    await view(1, '/products/no-such-product', 'a')
+    const rows = await fx.admin.transaction(async (tx) => {
+      await tx.query('SET LOCAL ROLE app_platform')
+      return (
+        await tx.query<{ path: string; type: string; tenant: string }>(
+          `SELECT page_path AS path, event_type AS type, tenant_id AS tenant FROM analytics_event
+            WHERE page_path IN ('/products/only-theirs', '/products/no-such-product') ORDER BY 1, 2`,
+        )
+      ).rows
+    })
+    expect(rows).toEqual([
+      { path: '/products/no-such-product', type: 'PAGE_VIEW', tenant: id('1', 1) },
+      { path: '/products/only-theirs', type: 'PAGE_VIEW', tenant: id('1', 1) },
+    ])
+  })
+
   it('records product views, names them and counts visitors per workspace', async () => {
     const funnel = await loadFunnelStoredCounts(session(1))
-    expect(funnel?.windows['7d']).toMatchObject({ visits: 4, productViews: 2, firstResponseMinutes: 30 })
+    expect(funnel?.windows['7d']).toMatchObject({ visits: 6, productViews: 2, firstResponseMinutes: 30 })
     expect(await readViewedProductNames(session(1))).toEqual({ [id('3', 1)]: '面板灯1' })
-    expect((await loadMobileAnalytics(session(1))) as unknown).toMatchObject({ week: { visitors: 2, pageviews: 4 } })
+    expect((await loadMobileAnalytics(session(1))) as unknown).toMatchObject({ week: { visitors: 2, pageviews: 6 } })
     expect(await loadMobileSlices(session(1))).toEqual({
       channel: [
-        { key: 'DIRECT', views: 3 },
+        { key: 'DIRECT', views: 5 },
         { key: 'ORGANIC_SEARCH', views: 1 },
       ],
       product: [{ name: '面板灯1', views: 2 }],
