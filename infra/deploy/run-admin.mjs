@@ -8,7 +8,7 @@ import { randomUUID } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { buildAppEnv } from '../../tools/dev/app-env.mjs'
+import { applyTurnstileKeys, buildAppEnv } from '../../tools/dev/app-env.mjs'
 
 // B-017：此入口始终运行生产构建。读密钥前先校验原始档位，不能让开发工具的 local 默认值掩盖漏配或错配。
 const profile = process.env.APP_PROFILE
@@ -55,7 +55,8 @@ if (!built.ok) {
 // missing file never shows codes to the public. The password is never printed.
 built.env.ACCESS_GATE_PASSWORD = randomUUID()
 if (!built.env.RESEND_API_KEY && secrets.resend_api_key) built.env.RESEND_API_KEY = secrets.resend_api_key
-if (!built.env.TURNSTILE_SITE_KEY && secrets.turnstile_site_key) built.env.TURNSTILE_SITE_KEY = secrets.turnstile_site_key
+// Published pages carry the site key; only the storefront process verifies tokens, so no secret key here
+console.log(applyTurnstileKeys(built.env, secrets, { secret: false }))
 if (!built.env.GOOGLE_VISION_API_KEY && secrets.google_vision_api_key) built.env.GOOGLE_VISION_API_KEY = secrets.google_vision_api_key
 const SITE_PASSWORD_FILE = process.env.SITE_PASSWORD_FILE || '/srv/waimao/site-password.txt'
 try {
