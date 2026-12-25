@@ -119,6 +119,10 @@ function readFirstObjectProp(obj: Record<string, unknown>, candidates: readonly 
   return ''
 }
 
+/** Stored as the query text of rows that name a page only. Page figures and indexing reasons come in separate exports. */
+const PAGE_INDEXING_LABEL = '(page indexing)'
+const PAGE_TOTAL_LABEL = '(page total)'
+
 function parseSearchImportPayload(
   rawText: string,
 ):
@@ -192,7 +196,7 @@ function parseSearchImportPayload(
       const urlOnly = !rawQuery && Boolean(rawPage)
       out.push({
         lineNumber: idx + 1,
-        rawQuery: urlOnly ? '(page indexing)' : rawQuery,
+        rawQuery: !urlOnly ? rawQuery : !rawIndexingStatus && (rawImpressions || rawClicks) ? PAGE_TOTAL_LABEL : PAGE_INDEXING_LABEL,
         rawPage,
         rawImpressions: rawImpressions === '' && urlOnly ? '0' : rawImpressions,
         rawClicks: rawClicks === '' && urlOnly ? '0' : rawClicks,
@@ -257,7 +261,8 @@ function parseSearchImportPayload(
       const urlOnly = colIdx.query < 0 || (!rawQuery && Boolean(rawPage))
       out.push({
         lineNumber: lineNo,
-        rawQuery: urlOnly && !rawQuery ? '(page indexing)' : rawQuery,
+        rawQuery:
+          urlOnly && !rawQuery ? (!rawIndexingStatus && (colIdx.impressions >= 0 || colIdx.clicks >= 0) ? PAGE_TOTAL_LABEL : PAGE_INDEXING_LABEL) : rawQuery,
         rawPage,
         rawImpressions: rawImpressions === '' && (colIdx.impressions < 0 || urlOnly) ? '0' : rawImpressions,
         rawClicks: rawClicks === '' && (colIdx.clicks < 0 || urlOnly) ? '0' : rawClicks,
@@ -270,7 +275,7 @@ function parseSearchImportPayload(
       if (cols.length === 2 && ((cols[0] ?? '').startsWith('/') || /^https?:\/\//i.test(cols[0] ?? ''))) {
         out.push({
           lineNumber: lineNo,
-          rawQuery: '(page indexing)',
+          rawQuery: PAGE_INDEXING_LABEL,
           rawPage: cols[0] ?? '',
           rawImpressions: '0',
           rawClicks: '0',
@@ -420,6 +425,40 @@ export async function GET(request: Request): Promise<Response> {
 async function canEditPages(tx: Pick<Tx, 'query'>, tenantId: string): Promise<boolean> {
   const res = await tx.query<{ allowed: boolean }>(`SELECT app_member_can($1::uuid, 'page.edit', 'write') AS allowed`, [tenantId])
   return res.rows[0]?.allowed === true
+}
+
+/**
+ * The newest import wins per engine, query and page. Called once for a whole file, before its rows are written, so rows that
+ * one export lists apart stay apart. The lock keeps the same file sent twice at the same moment from being stored twice.
+ *
+ * Page figures and indexing reasons of one page do not replace each other. Page figures were once stored under the indexing
+ * label: an old row under it that is indexed and has impressions counts as page figures. A row that states both replaces both.
+ */
+async function dropSupersededSearchRows(
+  tx: Pick<Tx, 'query'>,
+  tenantId: string,
+  searchEngine: string,
+  rows: readonly { readonly queryText: string; readonly normalizedPath: string; readonly impressions: number }[],
+): Promise<void> {
+  await tx.query('SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))', [tenantId, 'g5_search_import'])
+  await tx.query(
+    `DELETE FROM search_query_metric m
+      USING unnest($3::text[], $4::text[], $5::boolean[]) AS n(query_text, page_path, has_figures)
+      WHERE m.tenant_id = $1::uuid AND m.search_engine = $2 AND m.page_path = n.page_path
+        AND ((m.query_text = n.query_text
+              AND (n.query_text <> $6 OR n.has_figures OR NOT (m.indexing_status = 'INDEXED' AND m.impressions > 0)))
+          OR (n.query_text = $7 AND m.query_text = $6 AND m.indexing_status = 'INDEXED' AND m.impressions > 0)
+          OR (n.query_text = $6 AND n.has_figures AND m.query_text = $7))`,
+    [
+      tenantId,
+      searchEngine,
+      rows.map((r) => r.queryText),
+      rows.map((r) => r.normalizedPath),
+      rows.map((r) => r.impressions > 0),
+      PAGE_INDEXING_LABEL,
+      PAGE_TOTAL_LABEL,
+    ],
+  )
 }
 
 export async function POST(request: Request): Promise<Response> {
@@ -770,7 +809,7 @@ export async function POST(request: Request): Promise<Response> {
       }
 
       const normalizedPath = normalizeG5PagePathInput(rawPageInput)
-      const queryText = rawQueryText === '' && indexingStatus !== 'INDEXED' ? '(page indexing)' : rawQueryText
+      const queryText = rawQueryText === '' && indexingStatus !== 'INDEXED' ? PAGE_INDEXING_LABEL : rawQueryText
 
       if (queryText.length < 2 || queryText.length > 240 || !normalizedPath) {
         errorResp = { status: 400, body: { code: 'invalid_search_query_input' } }
@@ -828,6 +867,7 @@ export async function POST(request: Request): Promise<Response> {
         true,
       )
 
+      await dropSupersededSearchRows(tx, session.tenantId, searchEngine, [{ queryText, normalizedPath, impressions }])
       await tx.query(
         `INSERT INTO search_query_metric (
            tenant_id, search_engine, query_text, page_path, bound_page_id,
@@ -972,6 +1012,7 @@ export async function POST(request: Request): Promise<Response> {
         })
       }
 
+      await dropSupersededSearchRows(tx, session.tenantId, searchEngine, validatedRows)
       for (const item of validatedRows) {
         await tx.query(
           `INSERT INTO search_query_metric (
