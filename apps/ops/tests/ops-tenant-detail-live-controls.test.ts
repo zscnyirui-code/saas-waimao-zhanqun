@@ -76,4 +76,11 @@ describe('ops tenant page, connected to the database', () => {
     expect(html).toContain('data-ops-action="freeze-toggle"')
     expect(html).toContain('data-ops-action="emergency-offline-toggle"')
   })
+
+  it('names the staff member behind a freeze request by short code, never the raw UUID', () => {
+    const request = { ...takedown(), actionType: 'TENANT_FREEZE' }
+    const html = renderLive('en', [request])
+    expect(html).toContain('STF-')
+    expect(html).not.toContain(request.staffId)
+  })
 })

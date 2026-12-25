@@ -41,11 +41,15 @@ export async function GET(): Promise<Response> {
         currency: SupportedWalletCurrency
         amount_micros: string
         created_at: Date | string
+        disputed: boolean
       }>(
-        `SELECT id, task_key, budget_scope, currency, amount_micros::text AS amount_micros, created_at
-           FROM usage_charge
-          WHERE tenant_id = $1::uuid
-          ORDER BY created_at DESC
+        `SELECT u.id, u.task_key, u.budget_scope, u.currency, u.amount_micros::text AS amount_micros, u.created_at,
+                EXISTS (SELECT 1 FROM ticket k
+                         WHERE k.tenant_id = u.tenant_id AND k.category = 'BILLING_DISPUTE'
+                           AND k.context->>'usageChargeId' = u.id::text) AS disputed
+           FROM usage_charge u
+          WHERE u.tenant_id = $1::uuid
+          ORDER BY u.created_at DESC
           LIMIT 50`,
         [session.tenantId],
       )
@@ -88,7 +92,7 @@ export async function GET(): Promise<Response> {
             settledAt: toIsoString(c.created_at),
             amountMinor: (toBigIntSafe(c.amount_micros) / cDiv).toString(),
             currency: c.currency,
-            status: 'SETTLED' as const,
+            status: c.disputed ? ('DISPUTED' as const) : ('SETTLED' as const),
           }
         }),
         overageHolds: holdsRes.rows.map((h) => {
