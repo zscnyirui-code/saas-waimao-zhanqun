@@ -30,6 +30,8 @@ describe.each([
 
   it('the home social card and the social help article say the same', () => {
     expect(messages.outcomes.socialBody).toMatch(notConnected)
+    // the Chinese title is pinned by the locked www-ui-hero-funnel test
+    if (locale === 'en') expect(messages.outcomes.socialTitle).not.toMatch(/autopilot|auto-?posting/i)
     expect(JSON.stringify(getHelpArticleBySlug('social-push', locale))).toMatch(notConnected)
   })
 })
