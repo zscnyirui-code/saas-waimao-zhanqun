@@ -206,6 +206,7 @@
     "copySavedReceipt": "Saved localized copy draft for locale: ",
     "copySaveDegraded": "Localized copy persistence endpoint is unavailable (404/501); all manual edits remain intact in the editor.",
     "copyConflictNotice": "Remote copy baseline changed (409). Reload the product copy to reconcile before saving.",
+    "copyDraftOnlyNotice": "Copy can only be edited while the product is a draft. In Products, edit it, set the listing status to DRAFT, save the copy here, then list it again. Your text is still in the editor.",
     "copyLoadError": "Could not read stored copy for this locale; manual local editing remains available.",
     "assetsHeading": "Linked Product Media & Engineering Files",
     "assetsSubtitle": "Inspect confirmed primary images, gallery assets, and technical datasheets linked to this product.",

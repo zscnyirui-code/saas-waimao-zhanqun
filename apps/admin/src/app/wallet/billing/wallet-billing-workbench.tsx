@@ -48,6 +48,8 @@ export interface WalletBillingWorkbenchProps {
   readonly adjustments?: readonly BillingAdjustmentEntryInput[]
   readonly initialTaxProfile?: BillingTaxProfileInput | null
   readonly onSaveTaxProfile?: (profile: ValidatedBillingTaxProfile) => void | Promise<void>
+  /** The profile is stored on the server: the address is required and there is no bank field */
+  readonly serverProfile?: boolean
   readonly onSubmitDispute?: (payload: {
     readonly targetShortRef: string
     readonly period: string
@@ -72,6 +74,7 @@ export function WalletBillingWorkbench({
   adjustments = [],
   initialTaxProfile = null,
   onSaveTaxProfile,
+  serverProfile = false,
   onSubmitDispute,
 }: WalletBillingWorkbenchProps) {
   const copy = locale === 'en' ? enMessages : zhMessages
@@ -301,6 +304,7 @@ export function WalletBillingWorkbench({
         adjustments={normalizedAdjustments}
         initialTaxProfile={initialTaxProfile}
         onSaveTaxProfile={onSaveTaxProfile}
+        serverProfile={serverProfile}
       />
 
       {/* 账单核查原生模态 <dialog> */}
