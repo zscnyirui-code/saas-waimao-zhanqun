@@ -1,32 +1,13 @@
 // G1-01: a buyer's first typing in an inquiry form is recorded as FORM_START and an accepted inquiry as FORM_SUBMIT.
-// Started-but-not-sent forms are the drop-offs. No cookie, no field content; only the page path and the daily visitor hash.
+// The site's own script bundle reports the first typing. Started-but-not-sent forms are the drop-offs. No cookie, no field content; only the page path and the daily visitor hash.
 import type { PlatformBackendRuntime } from '@platform/orchestration'
 import { BOT_USER_AGENT_PATTERN } from './buyer-pageview-beacon.ts'
 import { jsonResponse, normalizeHostname, readBoundedBytes } from './http.ts'
 import type { StorefrontPgEdgeConfig } from './types.ts'
 
-export const FORM_SCRIPT_PATH = '/_api/form.js'
 export const FORM_START_PATH = '/_api/form-start'
 /** Set by the server from the same daily seed the page view uses; a client's own header is overwritten there. */
 export const VISITOR_SEED_HEADER = 'x-visitor-seed'
-
-const SCRIPT = `(function () {
-  var sent = false
-  document.addEventListener('input', function (event) {
-    var form = event.target && event.target.form
-    if (sent || !form || !/\\/_api\\/inquiry$/.test(form.getAttribute('action') || '') || !navigator.sendBeacon) return
-    sent = navigator.sendBeacon('${FORM_START_PATH}', location.pathname)
-  }, true)
-})()
-`
-
-/** Adds the script to a served page that has an inquiry form; any other page is returned unchanged. */
-export function withInquiryFormScript<T extends Uint8Array | string | null | undefined>(body: T, contentType: string | null): T | string {
-  if (!body || !contentType?.toLowerCase().includes('text/html')) return body
-  const html = typeof body === 'string' ? body : new TextDecoder().decode(body)
-  if (!html.includes('action="/_api/inquiry"') || !html.includes('</body>')) return body
-  return html.replace('</body>', `<script src="${FORM_SCRIPT_PATH}" defer></script></body>`)
-}
 
 export async function recordInquiryFormEvent(
   type: 'FORM_START' | 'FORM_SUBMIT',
@@ -57,11 +38,6 @@ export async function handleInquiryFormBeacon(
   runtime: PlatformBackendRuntime,
   pgEdge: StorefrontPgEdgeConfig | undefined,
 ): Promise<Response> {
-  if (new URL(request.url).pathname === FORM_SCRIPT_PATH) {
-    return new Response(SCRIPT, {
-      headers: { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'public, max-age=300', 'x-content-type-options': 'nosniff' },
-    })
-  }
   if (request.method !== 'POST') return jsonResponse(405, { code: 'invalid_input', message: 'Method not allowed' }, { noindex: true })
   const origin = request.headers.get('origin')
   const site = request.headers.get('sec-fetch-site')

@@ -4,7 +4,7 @@ import { AppError } from '@platform/core'
 import { handleApiRequest } from './api.ts'
 import { handleFormSelfTest } from './form-selftest.ts'
 import { buildSafeResponseHeaders, DEFAULT_MAX_JSON_BODY_BYTES, errorResponse, extractRequestHostname, jsonResponse, normalizeHostname } from './http.ts'
-import { FORM_SCRIPT_PATH, FORM_START_PATH, handleInquiryFormBeacon, recordInquiryFormEvent, withInquiryFormScript } from './inquiry-form-events.ts'
+import { FORM_START_PATH, handleInquiryFormBeacon, recordInquiryFormEvent } from './inquiry-form-events.ts'
 import type { StorefrontWorkerApp, StorefrontWorkerConfig } from './types.ts'
 import { handlePaymentWebhookRequest } from './webhook.ts'
 import { handleWhatsappClick, WHATSAPP_CLICK_PATH, WHATSAPP_SCRIPT_PATH, withWhatsappClickScript } from './whatsapp-click.ts'
@@ -58,8 +58,8 @@ export function createStorefrontWorker(config: StorefrontWorkerConfig): Storefro
           })
         }
 
-        // G1-01：询价表单开始填写的记录与它的页面脚本
-        if (url.pathname === FORM_SCRIPT_PATH || url.pathname === FORM_START_PATH) {
+        // G1-01：询价表单开始填写的记录
+        if (url.pathname === FORM_START_PATH) {
           return await handleInquiryFormBeacon(request, hostname, config.runtime, config.pgEdge)
         }
         // D1-11：WhatsApp 点击记录与它的页面脚本
@@ -153,8 +153,7 @@ export function createStorefrontWorker(config: StorefrontWorkerConfig): Storefro
         const emptyBody =
           method === 'HEAD' || edgeRes.status === 204 || edgeRes.status === 304 || (edgeRes.status >= 300 && edgeRes.status < 400 && !edgeRes.body)
         const responseBody = emptyBody ? null : edgeRes.rawBody ? new Uint8Array(edgeRes.rawBody) : edgeRes.body
-        const page = withWhatsappClickScript(responseBody, headers.get('content-type'))
-        return new Response(withInquiryFormScript(page, headers.get('content-type')), {
+        return new Response(withWhatsappClickScript(responseBody, headers.get('content-type')), {
           status: edgeRes.status,
           headers,
         })
