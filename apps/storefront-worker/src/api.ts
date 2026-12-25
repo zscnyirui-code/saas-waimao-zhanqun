@@ -1,7 +1,7 @@
 // 同域 /_api/* 买家侧 REST 接口（健康检查、询盘提交、页脚举报、DSAR、邮件订阅、水单凭证、无 Cookie 统计、AI 客服对话、报价只读查看、形式发票验真）。
 
 import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
-import { AppError } from '@platform/core'
+import { AppError, isSiteLocale } from '@platform/core'
 import type { InquirySubmissionInput } from '@platform/crm-inquiries'
 import type { PlatformBackendRuntime } from '@platform/orchestration'
 import { renderBuyerReportFormHtml } from '@platform/renderer/buyer-report-entry'
@@ -408,6 +408,12 @@ async function resolvePublishedSiteByHost(
   }
 }
 
+/** C5: the buyer's language is the language prefix of the page they wrote from (/zh-TW/contact); default-language pages have none. */
+function pageLanguage(landingPath: string | undefined): string | null {
+  const prefix = landingPath?.split(/[/?]/)[1]
+  return isSiteLocale(prefix) ? prefix : null
+}
+
 function buildLandingUrl(canonicalSiteUrl: string, landingPath?: string): string | undefined {
   if (!landingPath) return undefined
   if (landingPath.startsWith('/') && !landingPath.startsWith('//')) {
@@ -775,6 +781,7 @@ async function handleFormInquiry(
       buyerCompany: companyName ?? null,
       buyerCountry,
       subject: subject ?? null,
+      language: pageLanguage(attribution.safeLandingPath),
       landingUrl: attribution.landingUrl,
       utm: attribution.utm,
       ...(resolvedViewedProductIds ? { viewedProductIds: resolvedViewedProductIds } : {}),
@@ -1055,6 +1062,7 @@ async function handleInquiry(
       buyerCompany: companyName ?? null,
       buyerCountry,
       subject: subject ?? null,
+      language: pageLanguage(attribution.safeLandingPath),
       landingUrl: attribution.landingUrl,
       utm: attribution.utm,
       viewedProductIds: effectiveProductIds,
