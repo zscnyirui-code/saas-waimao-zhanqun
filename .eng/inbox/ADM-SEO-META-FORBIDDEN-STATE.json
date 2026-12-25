@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-SEO-META-FORBIDDEN-STATE",
+      "title": "Search metadata page says when the role has no access",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "G5",
+      "deps": [],
+      "accept": "#88 /seo/meta-persist: SALES sees a no-permission state in both languages; OWNER save persists after reload"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-SEO-META-FORBIDDEN-STATE",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-SEO-META-FORBIDDEN-STATE",
+      "title": "Search metadata page says when the role has no access",
+      "summary": "The search metadata page no longer claims the site has no pages when the role is refused"
+    }
+  ]
+}
