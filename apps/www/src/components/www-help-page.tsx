@@ -82,7 +82,7 @@ export function WwwHelpPage({
                 {guide.badge ? (
                   <span className={`inline-flex w-fit rounded-[var(--radius-pill)] px-2.5 py-0.5 text-xs font-medium ${guide.badgeTone}`}>{guide.badge}</span>
                 ) : null}
-                <h2 className="mt-3 break-words text-lg font-bold text-ink">{guide.title}</h2>
+                <h2 className="mt-3 [overflow-wrap:anywhere] text-lg font-bold text-ink">{guide.title}</h2>
                 {guide.excerpt === null ? (
                   <ul className="mt-4 flex-1 space-y-3 text-sm leading-6 text-ink-muted">
                     {guide.steps.map((step) => (
@@ -90,7 +90,7 @@ export function WwwHelpPage({
                     ))}
                   </ul>
                 ) : (
-                  <p className="mt-4 line-clamp-4 flex-1 break-words text-sm leading-6 text-ink-muted">{guide.excerpt}</p>
+                  <p className="mt-4 line-clamp-4 flex-1 [overflow-wrap:anywhere] text-sm leading-6 text-ink-muted">{guide.excerpt}</p>
                 )}
                 <a
                   href={`/help/${guide.id}`}

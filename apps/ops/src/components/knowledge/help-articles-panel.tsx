@@ -7,7 +7,7 @@ const COPY = {
   en: {
     title: 'Help centre articles',
     intro:
-      'A published article is shown in merchants’ help page and in the public help centre on the website, where any visitor can read it. Saving a published article changes what they read.',
+      'A published article is shown in merchants’ help page and in the public help centre on the website, where any visitor can read it. Saving a published article changes what they read. An article named payments, domain-email or social-push replaces the website’s built-in guide of that name.',
     none: 'No help article has been written yet.',
     newArticle: 'New article',
     editArticle: 'Edit article',
@@ -41,7 +41,8 @@ const COPY = {
   },
   'zh-CN': {
     title: '帮助中心文章',
-    intro: '文章只有在“已发布”时才会出现在官网公开帮助中心和商户的帮助页面，任何访客都能读到。保存已发布的文章会立即改变他们看到的内容。',
+    intro:
+      '文章只有在“已发布”时才会出现在官网公开帮助中心和商户的帮助页面，任何访客都能读到。保存已发布的文章会立即改变他们看到的内容。短名称为 payments、domain-email 或 social-push 的文章会替换官网自带的同名指南。',
     none: '还没有任何帮助文章。',
     newArticle: '新建文章',
     editArticle: '修改文章',

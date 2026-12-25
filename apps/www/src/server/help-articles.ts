@@ -7,22 +7,35 @@ export interface PublicHelpArticle {
   readonly body: string
 }
 
-/** An unreachable database gives an empty list: the articles built into the site keep working. */
+const READ_LIMIT_MS = 2000
+
+/** An unreachable or stuck database gives an empty list: the articles built into the site keep working. */
 export async function readPublicHelpArticles(locale: string, slug: string | null = null): Promise<readonly PublicHelpArticle[]> {
   if (!hasConfiguredWwwDatabase()) return []
+  let timer: ReturnType<typeof setTimeout> | undefined
   try {
-    const db = await getWwwDb()
-    return await db.asAuth({}, async (tx) => {
-      const res = await tx.query<PublicHelpArticle>('SELECT slug, title, body_md AS body FROM a7_public_help_articles($1, $2)', [
-        locale === 'en' ? 'en' : 'zh-CN',
-        slug,
-      ])
-      return res.rows
+    const read = readFromDb(locale, slug)
+    const limit = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error('timed out')), READ_LIMIT_MS)
     })
+    return await Promise.race([read, limit])
   } catch (error) {
     console.error('help articles could not be read', error)
     return []
+  } finally {
+    clearTimeout(timer)
   }
+}
+
+async function readFromDb(locale: string, slug: string | null): Promise<readonly PublicHelpArticle[]> {
+  const db = await getWwwDb()
+  return db.asAuth({}, async (tx) => {
+    const res = await tx.query<PublicHelpArticle>('SELECT slug, title, body_md AS body FROM a7_public_help_articles($1, $2)', [
+      locale === 'en' ? 'en' : 'zh-CN',
+      slug,
+    ])
+    return res.rows
+  })
 }
 
 export function helpExcerpt(body: string): string {
