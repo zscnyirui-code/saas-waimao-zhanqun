@@ -1077,7 +1077,7 @@ export function IntakeParseWorkbench({
           <p className="rounded-[var(--radius-control)] border border-line bg-surface-muted p-4 text-sm text-ink-muted">{copy.candidates.empty}</p>
         ) : (
           <div className="w-full min-w-0 overflow-x-auto rounded-[var(--radius-control)] border border-line">
-            <table className="w-full min-w-0 border-collapse text-left text-sm">
+            <table className="w-full min-w-[44rem] border-collapse text-left text-sm">
               <thead className="border-b border-line bg-surface-muted text-xs font-medium text-ink-muted">
                 <tr>
                   <th scope="col" className="px-3 py-2.5">
