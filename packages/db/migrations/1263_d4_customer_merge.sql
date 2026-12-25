@@ -135,10 +135,14 @@ BEGIN
          pii_purge_after = greatest(keep.pii_purge_after, gone.pii_purge_after)
    WHERE tenant_id = t AND id = p_survivor;
 
+  -- the audit guard asks a platform-role write for a staff account and a reason; same pattern as 1202
+  PERFORM set_config('app.staff_id', '00000000-0000-4000-8000-000000000000', true),
+          set_config('app.access_reason', 'system:contact-merge:' || p_survivor, true);
   INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
   VALUES (t, 'USER', u, 'contact.merge', 'contact', p_survivor,
           jsonb_build_object('mergedContactId', p_merged, 'inquiries', n_inquiry, 'conversations', n_conversation,
                              'deals', n_deal, 'tasks', n_task, 'activities', n_activity, 'quotes', n_quote));
+  PERFORM set_config('app.staff_id', '', true), set_config('app.access_reason', '', true);
   RETURN jsonb_build_object('outcome', 'merged', 'inquiries', n_inquiry, 'quotes', n_quote, 'activities', n_activity);
 END $$;
 

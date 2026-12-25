@@ -6,6 +6,7 @@ import { type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useStat
 import { Icon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { ContactHandoffDialog } from './contact-handoff-dialog'
+import { ContactMerge } from './contact-merge'
 import { ContactPrivacyDialog } from './contact-privacy-dialog'
 import { ContactRecordForms } from './contact-record-forms'
 import {
@@ -1203,6 +1204,19 @@ export function ContactsDirectoryWorkbench({
                   setReloadNonce((n) => n + 1)
                 }}
                 onNoteAdded={() => openContactDetail(selectedContact)}
+              />
+            ) : null}
+
+            {access.canHandoff ? (
+              <ContactMerge
+                key={`merge-${selectedContact.id}`}
+                contact={selectedContact}
+                locale={locale}
+                copy={copy.merge}
+                onMerged={() => {
+                  setReloadNonce((n) => n + 1)
+                  openContactDetail(selectedContact)
+                }}
               />
             ) : null}
 

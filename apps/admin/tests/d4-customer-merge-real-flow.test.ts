@@ -105,10 +105,11 @@ describe('D4-01 customer merge', () => {
            VALUES ($1, $2, 'EMAIL', 'Ann', 'ann@roy.test', 'Panels', $3) RETURNING id`,
           [t, c, `idem-merge-inquiry-${i}`],
         )
-        await tx.query(
-          "INSERT INTO activity (tenant_id, kind, contact_id, note, actor_type, actor_id) VALUES ($1, 'NOTE', $2, 'Called', 'USER', $3)",
-          [t, c, owner.userId],
-        )
+        await tx.query("INSERT INTO activity (tenant_id, kind, contact_id, note, actor_type, actor_id) VALUES ($1, 'NOTE', $2, 'Called', 'USER', $3)", [
+          t,
+          c,
+          owner.userId,
+        ])
         await tx.query("INSERT INTO activity (tenant_id, kind, contact_id, inquiry_id, actor_type) VALUES ($1, 'INQUIRY', $2, $3, 'SYSTEM')", [t, c, inquiry])
         await tx.query("INSERT INTO deal (tenant_id, title, contact_id) VALUES ($1, 'Panels', $2)", [t, c])
         await tx.query("INSERT INTO task (tenant_id, title, contact_id) VALUES ($1, 'Ring back', $2)", [t, c])
