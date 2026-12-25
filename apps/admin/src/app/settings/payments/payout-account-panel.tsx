@@ -5,6 +5,7 @@ import type { EnabledAdminLocale } from '@platform/i18n'
 import Link from 'next/link'
 import { type FormEvent, useCallback, useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { OneTimeCodeInput } from '@/components/ui/one-time-code-input'
 import en from './payout-messages.en.json'
 import zh from './payout-messages.zh-CN.json'
 
@@ -201,9 +202,9 @@ export function PayoutAccountPanel({ locale }: { locale: EnabledAdminLocale }) {
                   ))}
                 </select>
               </label>
-              <label className="block min-w-0 space-y-1.5 type-body-strong text-ink">
+              <label htmlFor="payout-account-code" className="block min-w-0 space-y-1.5 type-body-strong text-ink">
                 <span className="block">{copy.code}</span>
-                <input name="code" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} className={input} />
+                <OneTimeCodeInput id="payout-account-code" name="code" autoComplete="one-time-code" />
               </label>
             </div>
             <Button type="submit" className="min-h-11" disabled={busy}>

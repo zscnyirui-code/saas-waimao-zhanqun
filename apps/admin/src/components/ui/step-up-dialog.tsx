@@ -2,6 +2,7 @@
 
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
 import { Button } from './button'
+import { OneTimeCodeInput } from './one-time-code-input'
 import { validateStepUpTotpCode } from './toast-store'
 
 const COPY = {
@@ -99,19 +100,7 @@ export function StepUpDialog({
           <label htmlFor={codeId} className="block text-sm font-medium text-ink">
             {c.codeLabel}
           </label>
-          <input
-            id={codeId}
-            name="totpCode"
-            type="text"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            pattern="[0-9]{6}"
-            maxLength={6}
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            aria-describedby={hintId}
-            className="w-full min-h-11 rounded-[var(--radius-control)] border border-line bg-canvas px-3 font-mono text-sm tracking-widest text-ink"
-          />
+          <OneTimeCodeInput id={codeId} name="totpCode" autoComplete="one-time-code" minLength={6} value={code} onChange={setCode} aria-describedby={hintId} />
           <p id={hintId} className="text-xs text-ink-muted">
             {c.codeHint}
           </p>

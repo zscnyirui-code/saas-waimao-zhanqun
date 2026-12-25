@@ -6,6 +6,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
+import { OneTimeCodeInput } from '@/components/ui/one-time-code-input'
 import { cn } from '@/lib/utils'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
@@ -1308,19 +1309,15 @@ export function PaymentRefundPayoutWorkbench({
               <label htmlFor={stepUpCodeInputId} className="block type-body-strong text-ink">
                 {copy.stepUpGate.codeLabel}
               </label>
-              <input
+              <OneTimeCodeInput
                 id={stepUpCodeInputId}
                 name="totpCode"
-                type="text"
-                inputMode="numeric"
                 autoComplete="one-time-code"
-                maxLength={6}
                 placeholder={copy.stepUpGate.codePlaceholder}
                 value={totpCode}
                 aria-invalid={stepUpState === 'RM44' ? 'true' : 'false'}
                 aria-describedby={stepUpCodeHintId}
-                onChange={(e) => setTotpCode(e.target.value)}
-                className="min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 font-mono type-body tracking-widest text-ink"
+                onChange={setTotpCode}
               />
               <p id={stepUpCodeHintId} className="type-caption text-ink-muted">
                 {copy.stepUpGate.codeHint}
