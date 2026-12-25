@@ -23,7 +23,6 @@ import {
   computeLiveAllocatedTotalCents,
   createDefaultAutoTopupSnapshot,
   createDefaultBudgetsSnapshot,
-  formatCentsViaCny,
   formatHoldMinorAmount,
   normalizeAutoTopupResponse,
   normalizeBudgetsResponse,
@@ -89,6 +88,10 @@ export function WalletBudgetOverrunWorkbench({
   const budgetSaveInFlightRef = useRef<boolean>(false)
 
   const [confirmedBudgets, setConfirmedBudgets] = useState<WalletBudgetsSnapshot>(() => initialBudgets ?? createDefaultBudgetsSnapshot())
+  // Amounts are stored in the wallet's currency; CNY is only the fallback before it is known
+  const [currency, setCurrency] = useState<string | null>(null)
+  const inCurrency = (label: string): string =>
+    currency === null || currency === 'CNY' ? label : label.replace('(CNY)', `(${currency})`).replace('（元）', `（${currency}）`)
   const [budgetForm, setBudgetForm] = useState<WalletBudgetDraftForm>(
     () => initialRestoredDraft ?? budgetsSnapshotToDraftForm(initialBudgets ?? createDefaultBudgetsSnapshot()),
   )
@@ -147,6 +150,7 @@ export function WalletBudgetOverrunWorkbench({
               if (cancelled) return
               const normalized = normalizeBudgetsResponse(data)
               setConfirmedBudgets(normalized)
+              setCurrency((data as { currency?: string | null }).currency ?? null)
               if (!hasUnsavedBudgetDraftRef.current) {
                 setBudgetForm(budgetsSnapshotToDraftForm(normalized))
               }
@@ -474,14 +478,14 @@ export function WalletBudgetOverrunWorkbench({
             <div className="min-w-0 rounded-[var(--radius-control)] border border-line bg-surface p-3">
               <p className="type-caption text-ink-muted">{copy.budgets.metrics.confirmedMonthlyTotal}</p>
               <p data-budget-confirmed="monthlyTotal" className="mt-1 text-base font-semibold text-ink tabular-nums">
-                {formatCentsViaCny(confirmedBudgets.monthlyTotalCents)}
+                {formatHoldMinorAmount(confirmedBudgets.monthlyTotalCents, currency)}
               </p>
             </div>
             {BUDGET_CATEGORY_KEYS.map((catKey) => (
               <div key={catKey} className="min-w-0 rounded-[var(--radius-control)] border border-line bg-surface p-3">
-                <p className="type-caption text-ink-muted">{copy.budgets.categories[catKey].label}</p>
+                <p className="type-caption text-ink-muted">{inCurrency(copy.budgets.categories[catKey].label)}</p>
                 <p data-budget-confirmed={catKey} className="mt-1 text-base font-semibold text-ink tabular-nums">
-                  {formatCentsViaCny(confirmedBudgets.categories[catKey])}
+                  {formatHoldMinorAmount(confirmedBudgets.categories[catKey], currency)}
                 </p>
               </div>
             ))}
@@ -491,7 +495,7 @@ export function WalletBudgetOverrunWorkbench({
         <form onSubmit={handleBudgetFormSubmit} noValidate className="min-w-0 space-y-4">
           <div className="min-w-0 space-y-1.5">
             <label htmlFor={monthlyTotalInputId} className="type-body-strong block text-ink">
-              {copy.budgets.monthlyTotalLabel}
+              {inCurrency(copy.budgets.monthlyTotalLabel)}
             </label>
             <p id={monthlyTotalHintId} className="type-caption text-ink-muted [overflow-wrap:anywhere]">
               {copy.budgets.monthlyTotalHint}
@@ -526,7 +530,7 @@ export function WalletBudgetOverrunWorkbench({
               return (
                 <div key={catKey} className="min-w-0 space-y-1.5">
                   <label htmlFor={inputId} className="type-body-strong block text-ink">
-                    {copy.budgets.categories[catKey].label}
+                    {inCurrency(copy.budgets.categories[catKey].label)}
                   </label>
                   <p id={hintId} className="type-caption text-ink-muted [overflow-wrap:anywhere]">
                     {copy.budgets.categories[catKey].hint}
@@ -557,7 +561,7 @@ export function WalletBudgetOverrunWorkbench({
             <div className="flex flex-wrap items-center gap-2 text-sm text-ink">
               <span className="text-ink-muted">{copy.budgets.metrics.allocatedTotal}:</span>
               <span data-budget-metric="allocatedTotal" className="font-semibold tabular-nums">
-                {formatCentsViaCny(liveAllocatedTotalCents)}
+                {formatHoldMinorAmount(liveAllocatedTotalCents, currency)}
               </span>
             </div>
             <Button type="submit" data-action="save-budgets" disabled={budgetSaving} aria-busy={budgetSaving ? 'true' : undefined} className="min-h-11">
@@ -836,7 +840,7 @@ export function WalletBudgetOverrunWorkbench({
               <p className="type-caption text-ink [overflow-wrap:anywhere]">
                 {copy.autoTopup.capReachedBody}
                 <span className="font-semibold tabular-nums">
-                  {formatCentsViaCny(autoTopupSnapshot.monthlyUsedCents)} / {formatCentsViaCny(autoTopupSnapshot.monthlyCapCents)}
+                  {formatHoldMinorAmount(autoTopupSnapshot.monthlyUsedCents, currency)} / {formatHoldMinorAmount(autoTopupSnapshot.monthlyCapCents, currency)}
                 </span>
               </p>
             </div>
@@ -868,7 +872,7 @@ export function WalletBudgetOverrunWorkbench({
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div className="min-w-0 space-y-1.5">
                 <label htmlFor={triggerInputId} className="type-body-strong block text-ink">
-                  {copy.autoTopup.fields.triggerThresholdLabel}
+                  {inCurrency(copy.autoTopup.fields.triggerThresholdLabel)}
                 </label>
                 <p id={triggerHintId} className="type-caption text-ink-muted [overflow-wrap:anywhere]">
                   {copy.autoTopup.fields.triggerThresholdHint}
@@ -894,7 +898,7 @@ export function WalletBudgetOverrunWorkbench({
 
               <div className="min-w-0 space-y-1.5">
                 <label htmlFor={singleInputId} className="type-body-strong block text-ink">
-                  {copy.autoTopup.fields.singleTopupLabel}
+                  {inCurrency(copy.autoTopup.fields.singleTopupLabel)}
                 </label>
                 <p id={singleHintId} className="type-caption text-ink-muted [overflow-wrap:anywhere]">
                   {copy.autoTopup.fields.singleTopupHint}
@@ -920,7 +924,7 @@ export function WalletBudgetOverrunWorkbench({
 
               <div className="min-w-0 space-y-1.5">
                 <label htmlFor={monthlyCapInputId} className="type-body-strong block text-ink">
-                  {copy.autoTopup.fields.monthlyCapLabel}
+                  {inCurrency(copy.autoTopup.fields.monthlyCapLabel)}
                 </label>
                 <p id={monthlyCapHintId} className="type-caption text-ink-muted [overflow-wrap:anywhere]">
                   {copy.autoTopup.fields.monthlyCapHint}

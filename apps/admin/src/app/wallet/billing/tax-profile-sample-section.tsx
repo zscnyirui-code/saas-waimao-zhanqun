@@ -29,6 +29,7 @@ export interface TaxProfileSampleSectionProps {
   readonly usageItems: readonly UsageLineItem[]
   readonly adjustments: readonly BillingAdjustmentEntry[]
   readonly initialTaxProfile?: BillingTaxProfileInput | null
+  readonly serverProfile?: boolean
   readonly onSaveTaxProfile?: (profile: ValidatedBillingTaxProfile) => void | Promise<void>
 }
 
@@ -49,6 +50,7 @@ export function TaxProfileSampleSection({
   adjustments,
   initialTaxProfile = null,
   onSaveTaxProfile,
+  serverProfile = false,
 }: TaxProfileSampleSectionProps) {
   const baseId = useId()
   const taxSectionHeadingId = `${baseId}-tax-profile-heading`
@@ -63,6 +65,7 @@ export function TaxProfileSampleSection({
   const [addressPhone, setAddressPhone] = useState(initialTaxProfile?.addressPhone ?? '')
   const [bankAccountMasked, setBankAccountMasked] = useState(initialTaxProfile?.bankAccountMasked ?? '')
 
+  const [addressMissing, setAddressMissing] = useState(false)
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<'legalTitle' | 'taxId' | 'billingEmail', TaxProfileErrorCode>>>({})
   const [saveError, setSaveError] = useState<string | null>(null)
   const [savedNotice, setSavedNotice] = useState<string | null>(null)
@@ -100,6 +103,14 @@ export function TaxProfileSampleSection({
       bankAccountMasked,
     })
 
+    const noAddress = serverProfile && addressPhone.trim().length === 0
+    setAddressMissing(noAddress)
+    if (validation.ok && noAddress) {
+      setSaveError(null)
+      setSavedNotice(null)
+      return
+    }
+
     if (!validation.ok) {
       setFieldErrors(validation.errors)
       setSaveError(null)
@@ -118,7 +129,7 @@ export function TaxProfileSampleSection({
       setSavedTaxProfile(validation.profile)
       setTaxId(validation.profile.taxId)
       setBillingEmail(validation.profile.billingEmail)
-      setSavedNotice(copy.taxProfile.savedFeedback)
+      setSavedNotice(serverProfile ? copy.taxProfile.serverSavedFeedback : copy.taxProfile.savedFeedback)
     } catch {
       setSaveError(copy.taxProfile.saveFailedError)
     } finally {
@@ -252,24 +263,31 @@ export function TaxProfileSampleSection({
             name="addressPhone"
             type="text"
             autoComplete="street-address"
-            label={copy.taxProfile.addressPhoneLabel}
+            label={serverProfile ? copy.taxProfile.addressRequiredLabel : copy.taxProfile.addressPhoneLabel}
             placeholder={copy.taxProfile.addressPhonePlaceholder}
+            error={addressMissing ? copy.taxProfile.addressMissingError : undefined}
             value={addressPhone}
-            onChange={(e) => setAddressPhone(e.target.value)}
+            required={serverProfile}
+            onChange={(e) => {
+              setAddressPhone(e.target.value)
+              setAddressMissing(false)
+            }}
           />
 
-          <Input
-            name="bankAccountMasked"
-            type="text"
-            autoComplete="off"
-            label={copy.taxProfile.bankAccountLabel}
-            placeholder={copy.taxProfile.bankAccountPlaceholder}
-            value={bankAccountMasked}
-            onChange={(e) => setBankAccountMasked(e.target.value)}
-          />
+          {serverProfile ? null : (
+            <Input
+              name="bankAccountMasked"
+              type="text"
+              autoComplete="off"
+              label={copy.taxProfile.bankAccountLabel}
+              placeholder={copy.taxProfile.bankAccountPlaceholder}
+              value={bankAccountMasked}
+              onChange={(e) => setBankAccountMasked(e.target.value)}
+            />
+          )}
 
           <Button type="submit" disabled={savingProfile} className="min-h-11 w-full sm:w-auto">
-            {savingProfile ? copy.taxProfile.savingBtn : copy.taxProfile.saveBtn}
+            {savingProfile ? copy.taxProfile.savingBtn : serverProfile ? copy.taxProfile.serverSaveBtn : copy.taxProfile.saveBtn}
           </Button>
         </form>
 
@@ -286,7 +304,9 @@ export function TaxProfileSampleSection({
             <DataRow label={copy.taxProfile.legalTitleLabel} value={savedTaxProfile ? savedTaxProfile.legalTitle : copy.taxProfile.previewUnconfigured} />
             <DataRow label={copy.taxProfile.taxIdLabel} value={savedTaxProfile ? savedTaxProfile.taxId : copy.taxProfile.previewUnconfigured} />
             <DataRow label={copy.taxProfile.billingEmailLabel} value={savedTaxProfile ? savedTaxProfile.billingEmail : copy.taxProfile.previewUnconfigured} />
-            {savedTaxProfile?.addressPhone ? <DataRow label={copy.taxProfile.addressPhoneLabel} value={savedTaxProfile.addressPhone} /> : null}
+            {savedTaxProfile?.addressPhone ? (
+              <DataRow label={serverProfile ? copy.taxProfile.addressRequiredLabel : copy.taxProfile.addressPhoneLabel} value={savedTaxProfile.addressPhone} />
+            ) : null}
             {savedTaxProfile?.bankAccountMasked ? <DataRow label={copy.taxProfile.bankAccountLabel} value={savedTaxProfile.bankAccountMasked} /> : null}
             <DataRow label={copy.taxProfile.previewTaxPolicyLabel} value={copy.taxProfile.previewTaxPolicyValue} />
           </div>

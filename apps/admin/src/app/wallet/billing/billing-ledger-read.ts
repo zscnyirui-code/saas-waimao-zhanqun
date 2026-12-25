@@ -60,7 +60,17 @@ export async function readBillingLedger(session: AdminSession) {
       })
     }
 
+    const profile = (
+      await tx.query<{ legal_name: string; tax_id: string; registered_address: string; billing_email: string }>(
+        'SELECT legal_name, tax_id, registered_address, billing_email FROM invoice_profile WHERE tenant_id = $1::uuid LIMIT 1',
+        [session.tenantId],
+      )
+    ).rows[0]
+
     return {
+      taxProfile: profile
+        ? { legalTitle: profile.legal_name, taxId: profile.tax_id, billingEmail: profile.billing_email, addressPhone: profile.registered_address }
+        : null,
       currency: snapshot.currency,
       balanceCents: snapshot.walletOpened ? toCents(snapshot.availableMicros ?? 0n) : null,
       sandboxCents: toCents(snapshot.sandboxMicros ?? 0n),
