@@ -62,3 +62,59 @@ export async function POST(request: Request): Promise<Response> {
     return mapOpsRouteError(error)
   }
 }
+
+// H1-12: which registered models the merchant presets "Standard" and "High quality" use, one task category at a time.
+const PRESET_CATEGORIES = [
+  'SITE_WRITING',
+  'SITE_EDIT_ASSISTANT',
+  'REPLY_DRAFT',
+  'SITE_CHAT',
+  'IMAGE',
+  'VIDEO',
+  'CHECK_CLAIM_SCAN',
+  'CHECK_GATE',
+  'CHECK_SPAM_FILTER',
+]
+const isKey = (value: unknown): value is string => typeof value === 'string' && value.length > 0 && value.length <= 200
+
+export async function PUT(request: Request): Promise<Response> {
+  try {
+    const auth = await requireOpsJsonMutation(request, { reason: '设置模型预设' })
+    if (auth instanceof Response) return auth
+    if (auth.staff.staffRole !== 'PLATFORM_ADMIN') return opsJsonFailure('forbidden')
+    const { preset, category, primaryKey, fallbackKey = null } = auth.body
+    if (
+      (preset !== 'STANDARD' && preset !== 'HIGH_QUALITY') ||
+      !PRESET_CATEGORIES.includes(category as string) ||
+      !isKey(primaryKey) ||
+      (fallbackKey !== null && !isKey(fallbackKey)) ||
+      primaryKey === fallbackKey
+    ) {
+      return opsJsonFailure('invalid_input')
+    }
+    const saved = await auth.db.asPlatform({ staffId: auth.staff.staffId, reason: '设置模型预设' }, async (tx) => {
+      const res = await tx.query<{ id: string }>(
+        `INSERT INTO model_preset (preset_key, task_category, primary_endpoint_id, fallback_endpoint_id, updated_by)
+         SELECT $1, $2, p.id, f.id, app_staff_id() FROM model_endpoint p LEFT JOIN model_endpoint f ON f.key = $4
+          WHERE p.key = $3 AND ($4::text IS NULL OR f.id IS NOT NULL)
+         ON CONFLICT (preset_key, task_category) DO UPDATE SET primary_endpoint_id = EXCLUDED.primary_endpoint_id,
+           fallback_endpoint_id = EXCLUDED.fallback_endpoint_id, updated_by = EXCLUDED.updated_by
+         RETURNING id`,
+        [preset, category, primaryKey, fallbackKey],
+      )
+      const id = res.rows[0]?.id
+      if (id) {
+        await tx.query(
+          `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
+           VALUES (NULL, 'STAFF', app_staff_id(), 'model_preset.save', 'MODEL_PRESET', $1::uuid,
+                   jsonb_build_object('preset', $2::text, 'category', $3::text, 'primary', $4::text, 'fallback', $5::text))`,
+          [id, preset, category, primaryKey, fallbackKey],
+        )
+      }
+      return Boolean(id)
+    })
+    return saved ? opsJsonOk({ preset, category }) : opsJsonFailure('not_found')
+  } catch (error) {
+    return mapOpsRouteError(error)
+  }
+}

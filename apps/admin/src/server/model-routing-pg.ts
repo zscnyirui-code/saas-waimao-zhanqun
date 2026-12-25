@@ -17,7 +17,7 @@ export const ROUTE_TASKS: Record<RoutingTaskKey, { categories: readonly string[]
   check: { categories: ['CHECK_CLAIM_SCAN', 'CHECK_GATE', 'CHECK_SPAM_FILTER'], modality: 'TEXT', dataLevel: 'INTERNAL' },
 }
 
-export type RouteRefusal = 'consent_required' | 'eligibility_required' | 'endpoint_unavailable'
+export type RouteRefusal = 'consent_required' | 'eligibility_required' | 'endpoint_unavailable' | 'preset_unavailable'
 
 export class RouteRefusedError extends Error {
   constructor(readonly reason: RouteRefusal) {
