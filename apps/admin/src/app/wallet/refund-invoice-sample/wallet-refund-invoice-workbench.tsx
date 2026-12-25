@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input'
 import { StepUpDialog } from '@/components/ui/step-up-dialog'
 import { Textarea } from '@/components/ui/textarea'
 import { WalletIssuedSamplePanel } from './wallet-issued-sample-panel'
+import { WalletOwnRequestsPanel } from './wallet-own-requests-panel'
 import { WalletRefundConfirmDialog } from './wallet-refund-confirm-dialog'
 import {
   DISPUTE_CATEGORIES,
@@ -93,6 +94,8 @@ export function WalletRefundInvoiceWorkbench({ locale, scopeKey = 'default', aut
       initialNormalized ?? {
         serviceConnected: false,
         readOnlyRole: false,
+        stepUpRequired: false,
+        requests: null,
         refundQuote: null,
         usageItems: [],
         issuedSamples: [],
@@ -155,6 +158,8 @@ export function WalletRefundInvoiceWorkbench({ locale, scopeKey = 'default', aut
       nextNormalized ?? {
         serviceConnected: false,
         readOnlyRole: false,
+        stepUpRequired: false,
+        requests: null,
         refundQuote: null,
         usageItems: [],
         issuedSamples: [],
@@ -297,12 +302,26 @@ export function WalletRefundInvoiceWorkbench({ locale, scopeKey = 'default', aut
       const receipt = normalizeRefundReceipt(raw, snapshot.refundQuote)
       setRefundReceipt(receipt)
       setConfirmDialogOpen(false)
+      void refreshOwnRequests()
     } catch {
       persistCurrentDraft()
       setRefundSubmitError(copy.refund.submitFailedError)
     } finally {
       refundInFlightRef.current = false
       setRefundSubmitting(false)
+    }
+  }
+
+  // 提交成功后只刷新“我的申请”列表，不重置页面上的回执与草稿
+  const refreshOwnRequests = async () => {
+    if (!snapshot.requests) return
+    try {
+      const res = await fetch('/api/wallet/refunds', { method: 'GET', headers: { accept: 'application/json' } })
+      if (!res.ok) return
+      const { requests } = normalizeWorkbenchSnapshot(await res.json())
+      setSnapshot((prev) => ({ ...prev, requests }))
+    } catch {
+      // 列表下次打开页面时再读
     }
   }
 
@@ -355,6 +374,7 @@ export function WalletRefundInvoiceWorkbench({ locale, scopeKey = 'default', aut
       const receipt = normalizeDisputeTicketReceipt(raw, selectedUsage, validation.category, validation.normalizedReason)
       setDisputeReceipt(receipt)
       setTicketCopyStatus(null)
+      void refreshOwnRequests()
       setSnapshot((prev) => ({
         ...prev,
         usageItems: prev.usageItems.map((u) => (u.shortRef === selectedUsage.shortRef ? { ...u, status: 'disputed', canDispute: false } : u)),
@@ -426,6 +446,7 @@ export function WalletRefundInvoiceWorkbench({ locale, scopeKey = 'default', aut
       const raw = (await res.json()) as Record<string, unknown>
       const receipt = normalizeInvoicePendingReceipt(raw, validation.sanitizedDraft)
       setInvoiceReceipt(receipt)
+      void refreshOwnRequests()
     } catch {
       persistCurrentDraft()
       setInvoiceSubmitError(copy.invoice.submitFailedError)
@@ -1056,6 +1077,8 @@ export function WalletRefundInvoiceWorkbench({ locale, scopeKey = 'default', aut
           onInspectSample={(sample) => void handleInspectSample(sample)}
         />
       </div>
+
+      {snapshot.requests ? <WalletOwnRequestsPanel copy={copy} locale={locale} requests={snapshot.requests} /> : null}
 
       {/* 原生 <dialog> 未用余额退款二次确认模态框 */}
       <WalletRefundConfirmDialog

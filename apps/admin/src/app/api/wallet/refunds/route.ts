@@ -6,6 +6,7 @@ import { jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutat
 import { getDb } from '@/server/db'
 import { hasTwoFactor } from '@/server/members-audit-pg'
 import { refusedStepUp } from '@/server/step-up-if-enrolled'
+import { readWalletOwnRequestsInTx } from '../_requests'
 import {
   canWriteWalletFinance,
   microsPerMinorUnit,
@@ -61,6 +62,7 @@ export async function GET(): Promise<Response> {
         [session.tenantId],
       )
       return {
+        requests: await readWalletOwnRequestsInTx(tx, session.tenantId),
         canManageWallet,
         refundQuote:
           currency && refundableMicros !== null

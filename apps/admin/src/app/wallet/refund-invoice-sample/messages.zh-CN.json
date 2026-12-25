@@ -149,5 +149,26 @@
     "blockedReasonLabel": "安全拦截原因",
     "blockedReasonSignature": "附件签名或安全扫描标记为不可信，已强制阻断下载。",
     "blockedReasonOrigin": "附件地址未通过受信 HTTPS 存储域名白名单校验，已强制阻断下载。"
+  },
+  "requests": {
+    "sectionTitle": "我提交过的申请",
+    "empty": "还没有提交过退款、争议或开票申请。",
+    "kinds": {
+      "REFUND": "退款申请",
+      "DISPUTE": "扣费争议",
+      "INVOICE": "开票申请"
+    },
+    "statuses": {
+      "REQUESTED": "待审核",
+      "APPROVED": "已批准",
+      "REJECTED": "已驳回",
+      "CANCELLED": "已取消",
+      "PAID": "已退款",
+      "FAILED": "打款失败",
+      "OPEN": "等待平台回复",
+      "WAITING_CUSTOMER": "等待您回复",
+      "RESOLVED": "已解决",
+      "CLOSED": "已关闭"
+    }
   }
 }

@@ -126,6 +126,13 @@ describe('refund request on /wallet/refund-invoice-sample with two-factor', () =
     await sendWithCode(computeMerchantTotpCodeAt(secret, Date.now()))
     await vi.waitFor(async () => expect(posted.map((p) => p.status)).toEqual([401, 201]), 15_000)
     expect(await refunds()).toEqual([{ tenant_id: A.tenantId, requested_micros: '100000000' }])
+    // the page lists it without a reload, and again after one
+    expect((await found('[data-own-request-status="REQUESTED"]')).textContent).toBe('Waiting for review')
+    act(() => root.unmount())
+    root = createRoot(host)
+    await act(async () => root.render(createElement(WalletRefundInvoiceWorkbench, { locale: 'en' })))
+    const row = await found('[data-own-request^="RFD-"]')
+    expect(row.textContent).toContain('USD 100.00')
 
     currentSession.mockResolvedValue(B)
     const other = (await (await GET()).json()) as { stepUpRequired: boolean; refundQuote: { canSubmitRefund: boolean } }

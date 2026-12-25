@@ -149,5 +149,26 @@
     "blockedReasonLabel": "Interception Reason",
     "blockedReasonSignature": "Attachment signature check or malware scan marked this file untrusted; download suppressed.",
     "blockedReasonOrigin": "Attachment URL failed trusted HTTPS storage allowlist verification; download suppressed."
+  },
+  "requests": {
+    "sectionTitle": "Requests you have sent",
+    "empty": "No refund, dispute or invoice request has been sent yet.",
+    "kinds": {
+      "REFUND": "Refund request",
+      "DISPUTE": "Charge dispute",
+      "INVOICE": "Invoice application"
+    },
+    "statuses": {
+      "REQUESTED": "Waiting for review",
+      "APPROVED": "Approved",
+      "REJECTED": "Rejected",
+      "CANCELLED": "Cancelled",
+      "PAID": "Paid back",
+      "FAILED": "Payment failed",
+      "OPEN": "Waiting for our reply",
+      "WAITING_CUSTOMER": "Waiting for your reply",
+      "RESOLVED": "Resolved",
+      "CLOSED": "Closed"
+    }
   }
 }
