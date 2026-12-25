@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "B6-B7-ATTRIBUTE-NAMES-AND-STANDARD-TERMS",
+      "title": "Publish attribute names and manage standard translations",
+      "kind": "fix",
+      "priority": "P2",
+      "module": "B6-07",
+      "deps": [],
+      "accept": "A merchant's own attribute appears on the site under its given name, and members with the right role can add and change standard translations."
+    },
+    {
+      "op": "task_note",
+      "id": "B6-B7-ATTRIBUTE-NAMES-AND-STANDARD-TERMS",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-25",
+      "task": "B6-B7-ATTRIBUTE-NAMES-AND-STANDARD-TERMS",
+      "title": "Publish attribute names and manage standard translations",
+      "summary": "A merchant's own attribute appears on the site under its given name, and members with the right role can add and change standard translations."
+    }
+  ]
+}
