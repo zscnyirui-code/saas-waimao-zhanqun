@@ -50,7 +50,7 @@ export async function listCustomersInDb(
               c.email, c.country, coalesce(c.data_source, c.source) AS source,
               u.display_name AS owner,
               i.n AS inquiries,
-              CASE WHEN d.won THEN 'won'
+              CASE WHEN d.won OR i.won THEN 'won'
                    WHEN greatest(c.updated_at, i.latest, d.latest) < now() - interval '90 days' THEN 'dormant'
                    WHEN i.n > 0 OR d.open THEN 'active'
                    ELSE 'newLead' END AS stage,
@@ -58,7 +58,7 @@ export async function listCustomersInDb(
          FROM contact c
          LEFT JOIN company co ON co.tenant_id = c.tenant_id AND co.id = c.company_id
          LEFT JOIN user_account u ON u.id = c.created_by
-        CROSS JOIN LATERAL (SELECT count(*)::int AS n, max(received_at) AS latest FROM inquiry
+        CROSS JOIN LATERAL (SELECT count(*)::int AS n, max(received_at) AS latest, bool_or(status = 'WON') AS won FROM inquiry
                              WHERE tenant_id = c.tenant_id AND contact_id = c.id AND NOT is_test) i
         CROSS JOIN LATERAL (SELECT bool_or(stage = 'WON') AS won, bool_or(stage NOT IN ('WON', 'LOST')) AS open, max(updated_at) AS latest
                               FROM deal WHERE tenant_id = c.tenant_id AND contact_id = c.id) d
