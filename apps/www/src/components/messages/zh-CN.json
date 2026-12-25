@@ -164,7 +164,7 @@
     "prefillLangLabel": "工作台首选语言",
     "prefillLangZh": "简体中文",
     "prefillLangEn": "英语",
-    "prefsSectionHeading": "可选：行业与工作台语言（行业在注册后不可更改）"
+    "prefsSectionHeading": "可选：行业与工作台语言（在添加产品、确认事实或发布网站之前，所有者可以在开通向导里更改行业）"
   },
   "pages": {
     "features": {
