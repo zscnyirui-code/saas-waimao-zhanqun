@@ -1148,7 +1148,13 @@ export function TeamRolesInviteWorkbench({ locale, initialSnapshot, autoFetch, v
                           name={`role-${member.shortRef}`}
                           data-member-role-select={member.shortRef}
                           value={member.role}
-                          disabled={soleOwnerLocked || adminBlockedOnOwner || isRowMutating || cooldownSeconds > 0}
+                          disabled={
+                            soleOwnerLocked ||
+                            adminBlockedOnOwner ||
+                            (member.isCurrentUser && access.actorRole !== 'owner') ||
+                            isRowMutating ||
+                            cooldownSeconds > 0
+                          }
                           onChange={(e) => handleMemberRoleSelectChange(member, e)}
                           className="ui-interactive min-h-11 rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-sm text-ink focus-visible:border-brand disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-ink-muted"
                         >

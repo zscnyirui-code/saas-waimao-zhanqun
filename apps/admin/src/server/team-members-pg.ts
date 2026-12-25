@@ -1079,6 +1079,11 @@ export async function updateTeamMemberRoleInDb(
       return { ok: false, status: 403, code: 'forbidden' }
     }
 
+    // Members cannot change their own role.
+    if (caller.role !== 'OWNER' && target.member_id === caller.member_id) {
+      return { ok: false, status: 403, code: 'forbidden' }
+    }
+
     // Ownership moves only through /settings/ownership (consent, 2FA, waiting period), never by a role change.
     if (nextDbRole === 'OWNER' && target.role !== 'OWNER') {
       return { ok: false, status: 409, code: 'OWNERSHIP_TRANSFER_REQUIRED', currentVersion: target.version }
