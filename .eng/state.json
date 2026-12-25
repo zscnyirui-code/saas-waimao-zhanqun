@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "0b22bdf6da52a458efe5d35b2305e77fb962747e18556e246b7c49e2d47b7714",
+  "head": "f88e1c40a1e4d2ea42173be3b1e355a7e2c52bcfb1c15c7739e8050f69867676",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12785,
+  "seq": 12799,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -28680,6 +28680,28 @@
       "title": "The content overview shows real counts",
       "updated_at": "2026-12-24T19:37:43.243Z"
     },
+    "ADM-CONTENT-HUB-LINKS": {
+      "accept": "From /content a merchant opens the brand, company story and glossary pages by clicking, in English and Chinese, at desktop and phone width.",
+      "attempts": 0,
+      "created_at": "2026-12-25T00:51:45.773Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-CONTENT-HUB-LINKS",
+      "kind": "feature",
+      "module": "B3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T00:51:46.046Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Content hub links to the brand, company story and glossary pages",
+      "updated_at": "2026-12-25T00:51:46.046Z"
+    },
     "ADM-COST-CAP-DIALOG": {
       "accept": "独占路径 apps/admin/src/app/wallet/cost-cap/**；实现 BigInt 整数分 1.5x 成本上限熔断与原生 <dialog> 二次确认（OX10/OXCAP）、一键暂停与拒绝中止释放冻结额为 0（OXSTOP）、确认后恢复放行与 B-005/B-007 诚实回执（OXRES）、中英双语零混排、Tokens v2 与 min-h-11 闭环及 J2-03 锁测。",
       "attempts": 0,
@@ -33182,6 +33204,28 @@
       "title": "Mark negotiating saves to the inquiry",
       "updated_at": "2026-12-24T21:11:53.782Z"
     },
+    "ADM-INQUIRY-NOTES-TEST-ALERTS": {
+      "accept": "D2-06",
+      "attempts": 0,
+      "created_at": "2026-12-25T00:51:49.916Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-INQUIRY-NOTES-TEST-ALERTS",
+      "kind": "feature",
+      "module": "D2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T00:51:50.170Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Team-notes test accounts for the new-inquiry alert",
+      "updated_at": "2026-12-25T00:51:50.170Z"
+    },
     "ADM-INQUIRY-RULES-APPLY-REAL": {
       "accept": "A saved country rule assigns a new website inquiry; manual do-not-send entries can be removed",
       "attempts": 0,
@@ -34208,6 +34252,28 @@
       "status_reason": "主线已合入交付（commit 960520472）",
       "title": "手机报价审批、OS02 发送确认弹层、无权角色原因与版本修订草稿闭环（UI-MB-04 / P1）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "ADM-MOBILE-REAL-CONTROLS": {
+      "accept": "Admin 56 59 60 61 63",
+      "attempts": 0,
+      "created_at": "2026-12-25T00:51:53.771Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-MOBILE-REAL-CONTROLS",
+      "kind": "feature",
+      "module": "A2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T00:51:54.037Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Mobile pages store the automation pause and show real identity and permissions",
+      "updated_at": "2026-12-25T00:51:54.037Z"
     },
     "ADM-MOBILE-SAMPLE-PREVIEW": {
       "accept": "仅 M09 原有本地草稿反馈：手动预览后实际修改样品说明、样品费、快递费或币种即撤下旧预览；改回不自动恢复，下次显式生成才显示新摘要。保留原实时合计、校验、提示、双语和触控尺寸，不改变金额规则、不涉及付款、审批、授权、发送、联网、持久化、真实业务或旧锁；仅合成组件验收。",
@@ -64973,6 +65039,28 @@
       "title": "Content hub keeps the sources the merchant ticked and publishes them",
       "updated_at": "2026-12-24T13:04:28.792Z"
     },
+    "FACT-EXPIRY-USAGE-TRACKING": {
+      "accept": "B2-10 B2-11",
+      "attempts": 0,
+      "created_at": "2026-12-25T00:51:57.611Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "FACT-EXPIRY-USAGE-TRACKING",
+      "kind": "feature",
+      "module": "B2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T00:51:57.867Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Show where facts are used and remind before they expire",
+      "updated_at": "2026-12-25T00:51:57.867Z"
+    },
     "FIX-A6-CHANNEL-FALLBACK": {
       "attempts": 1,
       "checkpoint": "CP-000388",
@@ -80709,6 +80797,28 @@
       "title": "Operations sections display stored model routes, purpose costs, and signed-in extended headers without pending badges",
       "updated_at": "2026-12-24T22:30:26.403Z"
     },
+    "OPS-SHORTREF-SHARED-CODE": {
+      "accept": "Ops tenant detail",
+      "attempts": 0,
+      "created_at": "2026-12-25T00:52:01.433Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-SHORTREF-SHARED-CODE",
+      "kind": "feature",
+      "module": "I4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T00:52:01.702Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Do not act on a merchant short code shared by two merchants",
+      "updated_at": "2026-12-25T00:52:01.702Z"
+    },
     "OPS-STAFF-ACTION-AUDIT-PG": {
       "accept": "submitStaffAction 强制 4-2000 字原因校验（缺原因报 reason_required）、幂等键防重、高危动作自动标记 HIGH 并联动落不可篡改审计；/staff-audit 支持多维游标检索、Asia/Kuala_Lumpur 时间、36 位 UUID 脱敏、带 DATA_EXPORT 留痕与防公式注入的 CSV 导出及完整四态闭环",
       "attempts": 0,
@@ -80843,6 +80953,28 @@
       "status_reason": "主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档",
       "title": "运营员工 TOTP 因子复用 0105 auth_factor 并补员工因子 PG 仓储（M1）",
       "updated_at": "2026-12-21T19:42:16.554Z"
+    },
+    "OPS-STAFF-AUTHENTICATOR-ENROL": {
+      "accept": "Ops sign-in",
+      "attempts": 0,
+      "created_at": "2026-12-25T00:52:05.282Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-STAFF-AUTHENTICATOR-ENROL",
+      "kind": "feature",
+      "module": "I1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T00:52:05.529Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Server script to enrol a staff authenticator for Ops sign-in",
+      "updated_at": "2026-12-25T00:52:05.529Z"
     },
     "OPS-STAFF-IDENTITY-PG": {
       "accept": "按 DISPATCH-2026-12-15 §1：会话 staffId 为 user_account.id；角色映射 STAFF_ROLES 替换 OPS_*；TOTP 用员工本人因子，5 次失败锁定 15 分钟；生产档位可用；O14 员工目录与三种无权状态。",
@@ -83014,6 +83146,28 @@
       "status": "ready",
       "title": "Signup page links the published agreements from the start",
       "updated_at": "2026-12-24T00:01:23.793Z"
+    },
+    "SIGNUP-NAME-RULES": {
+      "accept": "C8-01",
+      "attempts": 0,
+      "created_at": "2026-12-25T00:52:09.143Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "SIGNUP-NAME-RULES",
+      "kind": "feature",
+      "module": "C8",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T00:52:09.418Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Refuse reserved, brand and look-alike workspace names at sign-up",
+      "updated_at": "2026-12-25T00:52:09.418Z"
     },
     "SITE-BUYER-QUOTE-RESPOND-REAL": {
       "accept": "Buyer opens and accepts a quote link; merchant list shows viewed and accepted after reload",
