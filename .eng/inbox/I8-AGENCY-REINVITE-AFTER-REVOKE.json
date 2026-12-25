@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "I8-AGENCY-REINVITE-AFTER-REVOKE",
+      "title": "Let a revoked agency invite again and align the Ops commission figures",
+      "kind": "fix",
+      "priority": "P1",
+      "module": "I8-04",
+      "deps": [],
+      "accept": "A revoked agency can invite again with terms the merchant approves, and Ops shows the same commission as the commission page."
+    },
+    {
+      "op": "task_note",
+      "id": "I8-AGENCY-REINVITE-AFTER-REVOKE",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-25",
+      "task": "I8-AGENCY-REINVITE-AFTER-REVOKE",
+      "title": "Let a revoked agency invite again and align the Ops commission figures",
+      "summary": "A revoked agency can invite again with terms the merchant approves, and Ops shows the same commission as the commission page."
+    }
+  ]
+}
