@@ -165,7 +165,7 @@
     "prefillLangLabel": "Preferred console language",
     "prefillLangZh": "Simplified Chinese",
     "prefillLangEn": "English",
-    "prefsSectionHeading": "Optional: industry and console language (the industry cannot be changed after sign-up)"
+    "prefsSectionHeading": "Optional: industry and console language (the owner can change the industry during setup, before any product, confirmed fact or published site exists)"
   },
   "pages": {
     "features": {
