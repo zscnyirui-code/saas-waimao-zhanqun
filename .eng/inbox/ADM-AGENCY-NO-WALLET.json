@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-AGENCY-NO-WALLET",
+      "title": "An agency or editor cannot see the client's wallet anywhere",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "I8",
+      "deps": [],
+      "accept": "A member with the editor role, agencies included, gets a no-access message on every wallet page and a refusal from the wallet and AI budget interfaces, while the owner still sees balance and budgets"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-AGENCY-NO-WALLET",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-AGENCY-NO-WALLET",
+      "title": "An agency or editor cannot see the client's wallet anywhere",
+      "summary": "Wallet pages, wallet APIs and AI budget figures are closed to the editor role"
+    }
+  ]
+}
