@@ -132,7 +132,7 @@
 | ADM-APPROVALS-GRANTS-MEMBERS-REAL | P0 | Approvals, automation grants and members audit work on stored records | Drafted replies can be approved or rejected once, a standing grant can be revoked and stops automation, and members, invitations and audit events are real; each survives reload and stays inside the workspace |
 | ADM-ASSET-FOLDER-UPLOAD-REAL | P0 | Upload into asset folders and keep the folder | An owner uploads into a folder and the file is still there after a reload; another workspace does not see it. |
 | ADM-ASSET-LIBRARY-REAL | P0 | The asset library lists, previews and keeps uploaded files | /assets lists the workspace's stored files with previews and keeps an upload after reload; alt text saved on /assets/direct-upload is still there after reload; another workspace sees neither |
-| ADM-AUDIT-EXPORT-OWNERSHIP-REAL | P0 | Audit export downloads and ownership can be transferred | Exporting the audit log downloads a CSV and only roles with audit access can read events; an owner with two-factor starts a transfer, the recipient accepts, either side can cancel, and roles change after the 24-hour wait |
+| ADM-ASSET-SEARCH | P0 | Search assets by name, type, tag and product, and save a product's main photo | A merchant finds an asset by name, type, tag or product, tags survive a reload, and a product main photo is saved. |
 
 ### 恢复指令
 
