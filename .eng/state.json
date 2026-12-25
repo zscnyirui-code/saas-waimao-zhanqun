@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "98952e8423ff1849efe57db42e98b52629fe0c27f90d8f30401ac5e7c5cd40bb",
+  "head": "0b22bdf6da52a458efe5d35b2305e77fb962747e18556e246b7c49e2d47b7714",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12783,
+  "seq": 12785,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -32903,6 +32903,28 @@
       "status_reason": "主线已合入交付（commit af19f8486）",
       "title": "桌面询盘总列表尚未读取时不再把筛选、收件箱或导出误报为空",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "ADM-INQUIRY-BUYER-INSIGHT": {
+      "accept": "A website inquiry shows the buyer's website, country, language and a quality level with reasons; other tenants and read-only members see no more than allowed",
+      "attempts": 0,
+      "created_at": "2026-12-25T00:34:37.033Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-INQUIRY-BUYER-INSIGHT",
+      "kind": "feature",
+      "module": "D1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T00:34:37.302Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Inquiry inbox shows buyer website, country, language and quality level",
+      "updated_at": "2026-12-25T00:34:37.302Z"
     },
     "ADM-INQUIRY-CATALOG-ACTIONS-WIRE": {
       "accept": "【赛道 Track-2 · 独占路径边界：apps/admin/src/components/sales/sales-inquiries.tsx、apps/admin/src/components/catalog/catalog-products.tsx、apps/admin/src/components/sales/sales-quotes.tsx】消除禁用无响应按钮，接通询盘状态流转/转报价、产品规格复制分享与跳转站点同步、报价单结构化打印/PDF 预览视图，含 J2-03 锁测。",
