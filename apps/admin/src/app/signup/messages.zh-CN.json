@@ -54,6 +54,7 @@
     "slugPreviewLabel": "站点预览子域：",
     "slugEmptyError": "请填写工作区专属子域标识。",
     "slugReservedError": "该标识属于平台系统保留词（如 admin、api、www、ops 等），请更换其他子域标识。",
+    "slugBrandError": "该标识与知名品牌相同或形近（含用相似字符的写法），请更换其他子域标识。",
     "slugDoubleHyphenError": "子域标识不允许包含连续双连字符（--），请改用单个连字符连接。",
     "slugFormatError": "子域标识须为 3 至 32 位小写字母、数字或连字符，且必须以小写字母或数字开头和结尾。",
     "slugConflictError": "该工作区子域标识已被占用，请更换一个尚未注册的专属标识。"

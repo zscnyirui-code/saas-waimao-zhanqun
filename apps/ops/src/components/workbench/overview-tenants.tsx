@@ -634,18 +634,21 @@ export function TenantsWorkbench({
           </div>
 
           <div className="flex flex-wrap items-end gap-2">
-            <button
-              type="button"
-              data-ops-drawer-trigger="jit-readonly"
-              onClick={() => {
-                setReasonError(false)
-                setSubmitMessage('')
-                setDrawerOpen(true)
-              }}
-              className="ui-interactive ui-press-primary inline-flex min-h-11 flex-1 items-center justify-center rounded-[var(--radius-control)] bg-brand px-3.5 text-sm font-medium text-on-brand hover:bg-brand-strong"
-            >
-              {tn.requestJitButton}
-            </button>
+            {/* 临时只读申请接口未接通：连接真库时不显示这个按钮。 */}
+            {isLive ? null : (
+              <button
+                type="button"
+                data-ops-drawer-trigger="jit-readonly"
+                onClick={() => {
+                  setReasonError(false)
+                  setSubmitMessage('')
+                  setDrawerOpen(true)
+                }}
+                className="ui-interactive ui-press-primary inline-flex min-h-11 flex-1 items-center justify-center rounded-[var(--radius-control)] bg-brand px-3.5 text-sm font-medium text-on-brand hover:bg-brand-strong"
+              >
+                {tn.requestJitButton}
+              </button>
+            )}
             {hasFilter ? (
               <button
                 type="button"
