@@ -199,6 +199,7 @@
     },
     "reasons": {
       "HARD_BOUNCE": "硬退信（邮箱不存在或永久拒收）",
+      "MANUAL": "团队手动屏蔽",
       "SPAM_COMPLAINT": "收件方垃圾邮件投诉",
       "BUYER_UNSUBSCRIBE": "买家主动退订拒收",
       "GDPR_ERASURE_TOMBSTONE": "隐私删除权永久拒收墓碑"

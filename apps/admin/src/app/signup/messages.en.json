@@ -13,7 +13,7 @@
     "sanitizedBody": "An invalid handoff parameter in the URL was stripped for security. You can still verify your work email below to register."
   },
   "sessionNotice": {
-    "body": "An active browser session was detected. Completing this form provisions a separate workspace tenant with owner access.",
+    "body": "You are already signed in. To open a new workspace, sign up with an email that does not belong to one yet.",
     "backToWorkspaceButton": "Return to Current Workbench"
   },
   "emailStep": {
@@ -54,6 +54,7 @@
     "slugPreviewLabel": "Reserved preview host:",
     "slugEmptyError": "Enter a workspace subdomain identifier.",
     "slugReservedError": "This identifier is a reserved platform name (such as admin, api, www, or ops). Choose a different slug.",
+    "slugBrandError": "This identifier is the same as, or looks like, a well-known brand. Choose a different slug.",
     "slugDoubleHyphenError": "Consecutive double hyphens (--) are not allowed in a subdomain identifier.",
     "slugFormatError": "Use 3 to 32 lowercase letters, digits, or single hyphens, starting and ending with a lowercase letter or digit.",
     "slugConflictError": "This workspace subdomain identifier is already taken. Choose another unique slug."
@@ -109,6 +110,11 @@
     "workspaceRefLabel": "Workspace Reference",
     "continueButton": "Continue to Onboarding Wizard",
     "backHomeButton": "Open Merchant Workbench"
+  },
+  "alreadyMember": {
+    "title": "You already have a workspace",
+    "body": "{email} already belongs to a workspace, so no new one was created. Sign in with this email to open it.",
+    "signInButton": "Sign in"
   },
   "riskRejected": {
     "badge": "Manual Compliance Review Required",

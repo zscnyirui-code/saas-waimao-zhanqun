@@ -30,23 +30,13 @@
   },
   "devStatus": {
     "title": "Engineering Acceptance Status",
-    "localOnlyNotice": "Visible only in APP_PROFILE=local. Non-local environments return 404 for this route.",
-    "summaryTotal": "Registered routes",
-    "summaryLive": "Live endpoints",
-    "summaryLocalAuth": "Local auth only",
-    "summaryPlaceholder": "Read-only / placeholder",
-    "tableCaption": "Honest integration status across all ops console routes and endpoints",
+    "localOnlyNotice": "Available only on local and test-server installs. Everything below is read when the page loads.",
+    "tableCaption": "Operations console routes",
     "colCode": "Design Code",
     "colSlug": "Module Slug",
     "colRoute": "Route",
-    "colStatus": "Integration Status",
     "colAction": "Action",
     "openLink": "Open route",
-    "statusLabels": {
-      "LIVE_ENDPOINT": "Live endpoint",
-      "LOCAL_AUTH_ONLY": "Local profile auth only",
-      "READONLY_PLACEHOLDER": "Read-only placeholder · Pending live API",
-      "PLACEHOLDER_ROUTE": "Empty placeholder route · Pending API"
-    }
+    "openFromList": "Open from its list"
   }
 }

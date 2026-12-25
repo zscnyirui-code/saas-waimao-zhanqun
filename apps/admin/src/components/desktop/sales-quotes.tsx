@@ -7,6 +7,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { DataRow } from '@/components/ui/data-row'
 import { DatePicker } from '@/components/ui/date-picker'
 import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmented-control'
@@ -14,6 +15,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { SkeletonCard, SkeletonTable } from '@/components/ui/skeleton'
 import { SortableHeader, type SortDirection } from '@/components/ui/sortable-header'
 import { InfoPopover } from '@/components/ui/tooltip'
+import type { StoredQuotePrice } from '@/server/quote-price-link'
 import {
   CURRENCY_OPTIONS,
   evaluateQuoteSendReadiness,
@@ -25,6 +27,7 @@ import {
   resolveLineUnitPriceMinor,
   validateQuoteDraftSubmission,
 } from './quote-price-guard'
+import { QuotePricePicker } from './quote-price-picker'
 import { getSalesDesktopCopy } from './sales-messages'
 import {
   type DesktopQuoteRow,
@@ -54,6 +57,11 @@ export interface MerchantQuoteSummaryView {
   readonly validUntilIso: string | null
   readonly lineCount: number
   readonly hasIssuedVersion: boolean
+  readonly milestoneCount?: number
+  /** 只有列表读取才带：关联询盘或联系人的买家 */
+  readonly customerName?: string | null
+  /** 只有列表读取才带：已修订、已撤回、已过有效期也算进状态 */
+  readonly displayStatus?: string
 }
 
 export interface MerchantPaymentRequestSummaryView {
@@ -107,6 +115,8 @@ export interface SalesQuotesDesktopProps {
   items?: readonly DesktopQuoteRow[]
   liveEnabled?: boolean
   initialSnapshot?: MerchantQuotesSnapshotView | null
+  /** The workspace's stored trade terms; a new quote offers these, or the full list when none are stored. */
+  workspaceIncoterms?: readonly string[]
 }
 
 function getCurrencyMinorScale(currency: string): { readonly digits: 0 | 2; readonly divisor: number } {
@@ -165,6 +175,22 @@ const LIVE_QUOTES_COPY = {
   'zh-CN': {
     // 避开 刷新/重新加载/重试 等锁测敏感字面量
     syncQuotes: '同步报价账本',
+    searchLabel: '搜索编号、客户或金额',
+    statusFilterLabel: '状态',
+    statusAll: '全部状态',
+    statusNames: { draft: '草稿', sent: '已发送', viewed: '已查看', accepted: '已接受', expired: '已过期', superseded: '已被新版替代', withdrawn: '已撤回' },
+    noCustomer: '未关联客户',
+    noMatchTitle: '没有符合条件的报价单',
+    noMatchBody: '换一个关键词、状态或日期再试。',
+    clearFilters: '清除筛选',
+    duplicate: '复制',
+    withdraw: '撤回',
+    deleteDraft: '删除草稿',
+    withdrawTitle: '撤回这份报价单？',
+    withdrawBody: '买家链接立即失效，单据与编号保留。',
+    deleteTitle: '删除这份草稿？',
+    deleteBody: '草稿和它的明细行会被永久删除。',
+    actionFailed: '操作没有完成：单据状态可能已经变化，或当前账号没有权限。请同步后再试。',
     loadCompanyTerms: '读取企业贸易条款',
     loadingCompanyTerms: '正在读取企业条款…',
     archiveLoadedNotice: '已从企业贸易条款档案填入默认值，可按本单调整。',
@@ -206,7 +232,9 @@ const LIVE_QUOTES_COPY = {
     sandboxEnvBadge: 'TEST 沙盒模式（未发生真实资金结算）',
     liveEnvBadge: 'LIVE 正式通道',
     offlineEnvBadge: '线下收款（待财务人工核销水单）',
-    noChannelHint: '当前租户尚未配置激活的支付机构或白名单收款链接。',
+    noChannelHint: '尚未登记任何收款链接，也没有启用的支付机构。',
+    addPaymentLink: '到收款请求页添加收款链接',
+    openPaymentRequest: '打开收款单',
     errorGeneric: '报价或收款操作未完成，请核对明细单价、有效期或权限。',
     handoffBannerPrefix: '来自询盘交接：',
     pdfPreviewTitleQuote: '商业报价单结构化打印 / PDF 预览',
@@ -252,6 +280,30 @@ const LIVE_QUOTES_COPY = {
   },
   en: {
     syncQuotes: 'Sync quote ledger',
+    searchLabel: 'Search number, customer or amount',
+    statusFilterLabel: 'Status',
+    statusAll: 'All statuses',
+    statusNames: {
+      draft: 'Draft',
+      sent: 'Sent',
+      viewed: 'Viewed',
+      accepted: 'Accepted',
+      expired: 'Expired',
+      superseded: 'Superseded',
+      withdrawn: 'Withdrawn',
+    },
+    noCustomer: 'No customer linked',
+    noMatchTitle: 'No matching quotes',
+    noMatchBody: 'Try another keyword, status or date.',
+    clearFilters: 'Clear filters',
+    duplicate: 'Duplicate',
+    withdraw: 'Withdraw',
+    deleteDraft: 'Delete draft',
+    withdrawTitle: 'Withdraw this quote?',
+    withdrawBody: 'The buyer link stops working immediately. The document and its number are kept.',
+    deleteTitle: 'Delete this draft?',
+    deleteBody: 'The draft and its lines are permanently deleted.',
+    actionFailed: 'That did not complete: the quote may have changed, or you lack permission. Sync and try again.',
     loadCompanyTerms: 'Load company trade terms',
     loadingCompanyTerms: 'Loading company terms…',
     archiveLoadedNotice: 'Loaded defaults from your company trade terms archive. Adjust for this quote as needed.',
@@ -293,7 +345,9 @@ const LIVE_QUOTES_COPY = {
     sandboxEnvBadge: 'TEST Sandbox Mode (no real funds settled)',
     liveEnvBadge: 'LIVE PSP Mode',
     offlineEnvBadge: 'Offline Settlement (manual finance reconciliation)',
-    noChannelHint: 'No active PSP connection or allowlisted payment link configured yet.',
+    noChannelHint: 'No payment link is registered and no payment provider is connected.',
+    addPaymentLink: 'Add a payment link on Payment requests',
+    openPaymentRequest: 'Open payment request',
     errorGeneric: 'Could not complete quote or payment operation. Check line pricing and permissions.',
     handoffBannerPrefix: 'Inquiry handoff context:',
     pdfPreviewTitleQuote: 'Commercial Quotation Print / PDF Preview',
@@ -350,6 +404,14 @@ interface InquiryHandoffContext {
   readonly company: string
 }
 
+/** Only a channel the workspace has stored may be sent to the buyer; a link address is never made up. */
+export function storedPaymentChannel(channels: MerchantQuotesSnapshotView['channels'] | undefined) {
+  const psp = channels?.pspConnections[0]
+  if (psp) return { method: 'PSP', pspConnectionId: psp.id } as const
+  const link = channels?.paymentLinks[0]
+  return link ? ({ method: 'PAYMENT_LINK', paymentLinkId: link.id } as const) : null
+}
+
 export function SalesQuotesDesktop({
   locale,
   title,
@@ -358,6 +420,7 @@ export function SalesQuotesDesktop({
   items = [],
   liveEnabled = false,
   initialSnapshot = null,
+  workspaceIncoterms = [],
 }: SalesQuotesDesktopProps) {
   const copy = getSalesDesktopCopy(locale)
   const t = copy.quotes
@@ -373,6 +436,10 @@ export function SalesQuotesDesktop({
   const [draftIncotermPlace, setDraftIncotermPlace] = useState<string>('')
   const [draftPaymentTerms, setDraftPaymentTerms] = useState<string>('')
   const [draftLeadTime, setDraftLeadTime] = useState<string>('')
+  const [search, setSearch] = useState('')
+  const [statusFilter, setStatusFilter] = useState('')
+  const [pendingWithdraw, setPendingWithdraw] = useState<MerchantQuoteSummaryView | null>(null)
+  const [listError, setListError] = useState<string | null>(null)
   const [sort, setSort] = useState<SortState<QuoteSortKey>>({ key: 'code', direction: 'none' })
   const [editorOpen, setEditorOpen] = useState(false)
   const [providerOpen, setProviderOpen] = useState(false)
@@ -386,6 +453,7 @@ export function SalesQuotesDesktop({
   const [lineDescription, setLineDescription] = useState('')
   const [lineQty, setLineQty] = useState('')
   const [lineUnitPriceMinor, setLineUnitPriceMinor] = useState('')
+  const [storedPrice, setStoredPrice] = useState<StoredQuotePrice | null>(null)
   const [priceSourceMode, setPriceSourceMode] = useState<QuotePriceSourceMode>('approved_catalog')
   const [savedHasPendingPrice, setSavedHasPendingPrice] = useState(false)
   const [draftDirty, setDraftDirty] = useState(false)
@@ -479,12 +547,13 @@ export function SalesQuotesDesktop({
         id: q.id,
         tab,
         code: q.number ?? `DRAFT-${q.id.slice(0, 6)}`,
-        buyer: q.incoterm ? `${q.incoterm}${q.incotermPlace ? ` ${q.incotermPlace}` : ''}` : 'Export Buyer',
+        buyer: q.customerName ?? lt.noCustomer,
         amountValue: Number(q.totalMinor) || 0,
         amountDisplay: formatMinorMoney(q.currency, q.totalMinor),
         validUntil: q.validUntilIso ? q.validUntilIso.slice(0, 10) : '—',
-        status: mapQuoteStatus(q.status),
+        status: (q.displayStatus as DesktopQuoteRow['status'] | undefined) ?? mapQuoteStatus(q.status),
         paymentStatus: paymentLabel,
+        paymentRequestId: pr?.id,
       }
     })
     const paymentRows: DesktopQuoteRow[] = snapshot.paymentRequests.map((pr) => ({
@@ -497,17 +566,27 @@ export function SalesQuotesDesktop({
       validUntil: pr.expiresAtIso.slice(0, 10),
       status: pr.status === 'SUCCEEDED' ? 'accepted' : 'sent',
       paymentStatus: `${pr.status} (${pr.settlementEnvironment})`,
+      paymentRequestId: pr.id,
     }))
     return [...quoteRows, ...paymentRows]
-  }, [snapshot, items])
+  }, [snapshot, items, lt])
 
   const filtered = useMemo(() => {
     return mergedRows.filter((row) => {
       if (row.tab !== activeTab) return false
       if (validFilterDate && row.validUntil < validFilterDate) return false
-      return true
+      if (statusFilter && row.status !== statusFilter) return false
+      const needle = search.trim().toLowerCase()
+      return !needle || `${row.code} ${row.buyer} ${row.amountDisplay}`.toLowerCase().includes(needle)
     })
-  }, [mergedRows, activeTab, validFilterDate])
+  }, [mergedRows, activeTab, validFilterDate, statusFilter, search])
+  const hiddenByFilters = filtered.length === 0 && mergedRows.some((row) => row.tab === activeTab)
+
+  function clearFilters() {
+    setSearch('')
+    setStatusFilter('')
+    setValidFilterDate('')
+  }
 
   const sortedRows = useMemo(() => sortQuoteRows(filtered, sort), [filtered, sort])
 
@@ -550,6 +629,7 @@ export function SalesQuotesDesktop({
     setLineDescription('')
     setLineQty('')
     setLineUnitPriceMinor('')
+    setStoredPrice(null)
     setPriceSourceMode('approved_catalog')
     setSavedHasPendingPrice(false)
     setDraftDirty(false)
@@ -602,6 +682,29 @@ export function SalesQuotesDesktop({
       if (!res.ok) return
       const data = (await res.json()) as MerchantQuotesSnapshotView
       setSnapshot(data)
+    } finally {
+      setLiveBusy(false)
+    }
+  }
+
+  async function runListAction(quoteId: string, action: 'duplicate' | 'withdraw') {
+    if (liveBusy) return
+    setLiveBusy(true)
+    setListError(null)
+    try {
+      const res = await fetch(`/api/merchant/quotes/${quoteId}/${action}`, {
+        method: 'POST',
+        mode: 'same-origin',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      })
+      if (!res.ok) setListError(lt.actionFailed)
+      const list = await fetch('/api/merchant/quotes', { method: 'GET', mode: 'same-origin', cache: 'no-store' })
+      if (list.ok) setSnapshot((await list.json()) as MerchantQuotesSnapshotView)
+      if (res.ok && action === 'duplicate') clearFilters()
+    } catch {
+      setListError(lt.actionFailed)
     } finally {
       setLiveBusy(false)
     }
@@ -672,6 +775,10 @@ export function SalesQuotesDesktop({
     setLiveError(null)
     setFieldError(null)
     try {
+      // 服务端核对单价与价格档一致才记为取自公开价
+      const lines = storedPrice
+        ? validation.lines.map((line) => ({ ...line, productId: storedPrice.productId, priceTierId: storedPrice.priceTierId }))
+        : validation.lines
       const validUntilIso = draftValidUntil ? `${draftValidUntil}T23:59:59.000Z` : null
       const linkedInquiryId = handoffContext?.inquiryId && UUID_RE.test(handoffContext.inquiryId) ? handoffContext.inquiryId : undefined
       const res =
@@ -687,7 +794,7 @@ export function SalesQuotesDesktop({
                 paymentTerms: validation.paymentTerms,
                 leadTime: validation.leadTime,
                 validUntil: validUntilIso,
-                lines: validation.lines,
+                lines,
               }),
             })
           : await fetch('/api/merchant/quotes', {
@@ -705,7 +812,7 @@ export function SalesQuotesDesktop({
                 paymentTerms: validation.paymentTerms,
                 leadTime: validation.leadTime,
                 validUntil: validUntilIso,
-                lines: validation.lines,
+                lines,
               }),
             })
 
@@ -787,10 +894,8 @@ export function SalesQuotesDesktop({
 
   async function handleCreatePaymentRequest() {
     if (!liveEnabled || !activeQuote || activeQuote.status === 'DRAFT' || liveBusy) return
-    const psp = snapshot?.channels.pspConnections[0]
-    const link = snapshot?.channels.paymentLinks[0]
-    const domain = snapshot?.channels.enabledLinkDomains[0]
-    if (!psp && !link && !domain) {
+    const channel = storedPaymentChannel(snapshot?.channels)
+    if (!channel) {
       setLiveError(lt.noChannelHint)
       return
     }
@@ -798,30 +903,7 @@ export function SalesQuotesDesktop({
     setLiveError(null)
     try {
       const expiresAt = new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString()
-      const payload = psp
-        ? {
-            quoteId: activeQuote.id,
-            method: 'PSP',
-            pspConnectionId: psp.id,
-            expiresAt,
-            idempotencyKey: `ui-pr-${activeQuote.id.slice(0, 18)}`,
-          }
-        : link
-          ? {
-              quoteId: activeQuote.id,
-              method: 'PAYMENT_LINK',
-              paymentLinkId: link.id,
-              expiresAt,
-              idempotencyKey: `ui-pr-${activeQuote.id.slice(0, 18)}`,
-            }
-          : {
-              quoteId: activeQuote.id,
-              method: 'PAYMENT_LINK',
-              paymentLinkLabel: 'Corporate Payment Link',
-              paymentLinkUrl: `https://${domain}/invoice_${activeQuote.id.slice(0, 8)}`,
-              expiresAt,
-              idempotencyKey: `ui-pr-${activeQuote.id.slice(0, 18)}`,
-            }
+      const payload = { quoteId: activeQuote.id, ...channel, expiresAt, idempotencyKey: `ui-pr-${activeQuote.id.slice(0, 18)}` }
 
       const res = await fetch('/api/payment-requests', {
         method: 'POST',
@@ -849,6 +931,69 @@ export function SalesQuotesDesktop({
     } finally {
       setLiveBusy(false)
     }
+  }
+
+  function renderRowActions(row: DesktopQuoteRow) {
+    if (row.tab === 'payments' && liveEnabled && row.paymentRequestId) {
+      return (
+        <Button asChild variant="ghost" size="sm" className="min-h-11">
+          <Link href={`/quotes/payments/${row.paymentRequestId}`}>{lt.openPaymentRequest}</Link>
+        </Button>
+      )
+    }
+    const quote = snapshot?.quotes.find((q) => q.id === row.id)
+    // 已存草稿只走完整编辑器：抽屉只带一行空白明细，保存会覆盖原有行
+    const view =
+      quote?.status === 'DRAFT' ? null : (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="min-h-11"
+          onClick={() => {
+            hydrateDraftFormFromQuote(quote ?? null, row)
+            setEditorOpen(true)
+          }}
+        >
+          {copy.common.view}
+        </Button>
+      )
+    if (!quote) return view
+    const canWithdraw = row.status === 'draft' || quote.status === 'SENT' || quote.status === 'VIEWED'
+    return (
+      <>
+        {view}
+        <Button asChild variant="ghost" size="sm" className="min-h-11">
+          <Link href={`/quotes/editor/${row.id}`}>{locale === 'en' ? 'Open editor' : '打开编辑器'}</Link>
+        </Button>
+        {liveEnabled ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="min-h-11"
+            data-quote-row-action="duplicate"
+            disabled={liveBusy}
+            onClick={() => void runListAction(row.id, 'duplicate')}
+          >
+            {lt.duplicate}
+          </Button>
+        ) : null}
+        {liveEnabled && canWithdraw && row.status !== 'withdrawn' ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="min-h-11 text-danger"
+            data-quote-row-action="withdraw"
+            disabled={liveBusy}
+            onClick={() => setPendingWithdraw(quote)}
+          >
+            {quote.status === 'DRAFT' ? lt.deleteDraft : lt.withdraw}
+          </Button>
+        ) : null}
+      </>
+    )
   }
 
   const sortAnnouncement =
@@ -1003,7 +1148,7 @@ export function SalesQuotesDesktop({
               className="max-w-full overflow-x-auto"
             >
               {TAB_KEYS.map((key) => (
-                <SegmentedControlItem key={key} value={key} className="whitespace-nowrap">
+                <SegmentedControlItem key={key} value={key} className="shrink-0 whitespace-nowrap">
                   {t.tabs[key]}
                 </SegmentedControlItem>
               ))}
@@ -1020,6 +1165,43 @@ export function SalesQuotesDesktop({
               />
             </div>
           </div>
+
+          {liveEnabled ? (
+            <div className="flex flex-wrap items-end gap-3">
+              <label className="flex min-w-0 flex-1 basis-60 flex-col gap-1 text-xs font-medium text-ink">
+                <span>{lt.searchLabel}</span>
+                <input
+                  type="search"
+                  data-quote-filter="search"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  className="min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 text-base text-ink sm:text-sm"
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-xs font-medium text-ink">
+                <span>{lt.statusFilterLabel}</span>
+                <select
+                  data-quote-filter="status"
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                  className="min-h-11 rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm text-ink"
+                >
+                  <option value="">{lt.statusAll}</option>
+                  {Object.entries(lt.statusNames).map(([key, name]) => (
+                    <option key={key} value={key}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          ) : null}
+
+          {listError ? (
+            <p role="alert" className="rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft px-3 py-2 text-sm text-danger">
+              {listError}
+            </p>
+          ) : null}
 
           <div role={sortAnnouncement ? 'status' : undefined} aria-live="polite" aria-atomic="true" className="sr-only">
             {sortAnnouncement}
@@ -1076,8 +1258,13 @@ export function SalesQuotesDesktop({
                       <tr>
                         <td colSpan={7} className="px-6 py-14 text-center">
                           <div className="mx-auto flex max-w-md flex-col items-center gap-2">
-                            <h2 className="type-h3 text-ink">{t.emptyTitle}</h2>
-                            <p className="type-body text-ink-muted">{t.emptyBody}</p>
+                            <h2 className="type-h3 text-ink">{hiddenByFilters ? lt.noMatchTitle : t.emptyTitle}</h2>
+                            <p className="type-body text-ink-muted">{hiddenByFilters ? lt.noMatchBody : t.emptyBody}</p>
+                            {hiddenByFilters ? (
+                              <Button type="button" variant="outline" className="min-h-11" onClick={clearFilters}>
+                                {lt.clearFilters}
+                              </Button>
+                            ) : null}
                             <Button
                               type="button"
                               variant="default"
@@ -1104,29 +1291,19 @@ export function SalesQuotesDesktop({
                           <td className="type-body px-3 py-3 tabular-nums text-ink-muted">{row.validUntil}</td>
                           <td className="px-3 py-3">
                             <span className="type-caption inline-flex rounded-[var(--radius-pill)] bg-surface-muted px-2.5 py-0.5 text-ink-muted">
-                              {row.status}
+                              {lt.statusNames[row.status]}
                             </span>
                           </td>
-                          <td className="type-body px-3 py-3 text-ink-muted">{row.paymentStatus || copy.common.dash}</td>
-                          <td className="px-3 py-3 text-right">
-                            {snapshot?.quotes.some((q) => q.id === row.id) ? (
-                              <Button asChild variant="ghost" size="sm">
-                                <Link href={`/quotes/editor/${row.id}`}>{locale === 'en' ? 'Open editor' : '打开编辑器'}</Link>
-                              </Button>
-                            ) : null}
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => {
-                                const found = snapshot?.quotes.find((q) => q.id === row.id) ?? null
-                                hydrateDraftFormFromQuote(found, row)
-                                setEditorOpen(true)
-                              }}
-                            >
-                              {copy.common.view}
-                            </Button>
+                          <td className="type-body px-3 py-3 text-ink-muted">
+                            {liveEnabled && row.tab !== 'payments' && row.paymentRequestId ? (
+                              <Link href={`/quotes/payments/${row.paymentRequestId}`} className="inline-flex min-h-11 items-center underline">
+                                {row.paymentStatus}
+                              </Link>
+                            ) : (
+                              row.paymentStatus || copy.common.dash
+                            )}
                           </td>
+                          <td className="whitespace-nowrap px-3 py-3 text-right">{renderRowActions(row)}</td>
                         </tr>
                       ))
                     )}
@@ -1136,6 +1313,21 @@ export function SalesQuotesDesktop({
             </section>
           )}
         </>
+      ) : null}
+
+      {pendingWithdraw ? (
+        <ConfirmDialog
+          open
+          locale={locale}
+          tone="danger"
+          title={pendingWithdraw.status === 'DRAFT' ? lt.deleteTitle : lt.withdrawTitle}
+          description={pendingWithdraw.status === 'DRAFT' ? lt.deleteBody : lt.withdrawBody}
+          confirmLabel={pendingWithdraw.status === 'DRAFT' ? lt.deleteDraft : lt.withdraw}
+          onOpenChange={(open) => {
+            if (!open) setPendingWithdraw(null)
+          }}
+          onConfirm={() => runListAction(pendingWithdraw.id, 'withdraw')}
+        />
       ) : null}
 
       {/* D23 报价单编辑抽屉（11:1849） */}
@@ -1312,7 +1504,10 @@ export function SalesQuotesDesktop({
                           className="min-h-11 rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm text-ink aria-invalid:border-danger"
                         >
                           <option value="">{lt.incotermUnset}</option>
-                          {INCOTERM_OPTIONS.map((term) => (
+                          {(workspaceIncoterms.length
+                            ? [...new Set([...workspaceIncoterms, ...(draftIncoterm ? [draftIncoterm] : [])])]
+                            : INCOTERM_OPTIONS
+                          ).map((term) => (
                             <option key={term} value={term}>
                               {term}
                             </option>
@@ -1447,6 +1642,21 @@ export function SalesQuotesDesktop({
                       <p className="text-xs text-ink-muted">{priceSourceMode === 'blank_draft' ? lt.priceBlankHint : lt.priceNullHint}</p>
                     </fieldset>
 
+                    <QuotePricePicker
+                      locale={lang}
+                      value={storedPrice?.priceTierId ?? ''}
+                      onPick={(price) => {
+                        setStoredPrice(price)
+                        if (!price) return
+                        setPriceSourceMode('approved_catalog')
+                        setLineDescription(price.productName)
+                        setLineQty(price.minQty)
+                        setLineUnitPriceMinor(price.unitPriceMinor)
+                        setDraftCurrency(price.currency)
+                        setDraftDirty(true)
+                        setFieldError(null)
+                      }}
+                    />
                     <label className="flex flex-col gap-1 text-xs font-medium text-ink">
                       <span>{lt.lineDescLabel}</span>
                       <input
@@ -1570,7 +1780,10 @@ export function SalesQuotesDesktop({
                           ? lt.sandboxEnvBadge
                           : createdPaymentReq.settlementEnvironment === 'PSP_LIVE'
                             ? lt.liveEnvBadge
-                            : lt.offlineEnvBadge}
+                            : lt.offlineEnvBadge}{' '}
+                        <Link href={`/quotes/payments/${createdPaymentReq.id}`} className="inline-flex min-h-11 items-center underline">
+                          {lt.openPaymentRequest}
+                        </Link>
                       </p>
                     ) : null}
                   </div>
@@ -1584,6 +1797,11 @@ export function SalesQuotesDesktop({
                     className="rounded-[var(--radius-control)] border border-danger bg-danger-soft px-3 py-2 text-xs text-danger"
                   >
                     {liveError}
+                    {liveError === lt.noChannelHint ? (
+                      <Link href="/payments" className="ml-1 inline-flex min-h-11 items-center font-medium underline">
+                        {lt.addPaymentLink}
+                      </Link>
+                    ) : null}
                   </p>
                 ) : null}
               </section>

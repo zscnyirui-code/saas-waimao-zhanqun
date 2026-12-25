@@ -20,6 +20,7 @@ import {
   type OwnershipSupportSnapshot,
   redactRawUuid,
   SUPPORT_ACCESS_SCOPE,
+  type SupportAccessDesk,
   type TransferCandidateMember,
 } from './ownership-support-model'
 import { OwnershipTransferPanel } from './ownership-transfer-panel'
@@ -53,6 +54,9 @@ export function OwnershipSupportWorkbench({ locale, initialSnapshot, autoFetch =
   const [supportActionError, setSupportActionError] = useState<string | null>(null)
   const [supportActionPending, setSupportActionPending] = useState<string | null>(null)
   const [revokingTopBanner, setRevokingTopBanner] = useState(false)
+  // undefined：还没读到服务端的申请列表
+  const [desk, setDesk] = useState<SupportAccessDesk | undefined>(undefined)
+  const [supportForbidden, setSupportForbidden] = useState(false)
 
   const ownershipReqSeqRef = useRef(0)
   const membersReqSeqRef = useRef(0)
@@ -181,6 +185,12 @@ export function OwnershipSupportWorkbench({ locale, initialSnapshot, autoFetch =
       const res = await runtimeFetch('/api/support-grants', { method: 'GET', cache: 'no-store' })
       if (seq !== supportReqSeqRef.current) return
 
+      if (res.status === 403) {
+        setSupportForbidden(true)
+        setSnapshot((prev) => ({ ...prev, supportBackendConnected: true }))
+        return
+      }
+
       if (res.status === 404 || res.status === 501) {
         setSnapshot((prev) => ({
           ...prev,
@@ -196,13 +206,16 @@ export function OwnershipSupportWorkbench({ locale, initialSnapshot, autoFetch =
       }
 
       const currentNow = Date.now()
-      const parsed = normalizeSupportGrantsPayload(await res.json(), currentNow)
+      const body = await res.json()
+      const parsed = normalizeSupportGrantsPayload(body, currentNow)
       if (seq !== supportReqSeqRef.current) return
       if (!parsed.ok) {
         setSupportLoadError(true)
         return
       }
 
+      const incomingDesk = body as Partial<SupportAccessDesk>
+      setDesk(incomingDesk.request === undefined ? undefined : { request: incomingDesk.request, history: incomingDesk.history ?? [] })
       setNowMs(currentNow)
       setSnapshot((prev) => ({
         ...prev,
@@ -349,6 +362,7 @@ export function OwnershipSupportWorkbench({ locale, initialSnapshot, autoFetch =
           headers:
             typeof window !== 'undefined' ? { 'Content-Type': 'application/json', Origin: window.location.origin } : { 'Content-Type': 'application/json' },
           body: JSON.stringify({
+            ...(desk?.request ? { grantId: desk.request.id } : {}),
             durationMinutes: input.durationMinutes,
             accessMode: SUPPORT_ACCESS_SCOPE,
             consentVia: 'ADMIN_CONSOLE',
@@ -384,11 +398,12 @@ export function OwnershipSupportWorkbench({ locale, initialSnapshot, autoFetch =
           endedGrant: parsed.endedGrant,
         }))
         pushToast({ tone: 'info', message: copy.support.grantedToast })
+        if (desk) void loadSupportGrants()
       } catch {
         setSupportActionError(copy.support.errorActionFailed)
       }
     },
-    [copy.support.actionPendingNotice, copy.support.errorActionFailed, copy.support.grantedToast, pushToast],
+    [copy.support.actionPendingNotice, copy.support.errorActionFailed, copy.support.grantedToast, desk, loadSupportGrants, pushToast],
   )
 
   const handleRevokeSupportGrant = useCallback(
@@ -428,11 +443,12 @@ export function OwnershipSupportWorkbench({ locale, initialSnapshot, autoFetch =
           },
         }))
         pushToast({ tone: 'success', message: copy.support.revokedToast })
+        if (desk) void loadSupportGrants()
       } catch {
         setSupportActionError(copy.support.errorActionFailed)
       }
     },
-    [copy.support.actionPendingNotice, copy.support.errorActionFailed, copy.support.revokedToast, pushToast],
+    [copy.support.actionPendingNotice, copy.support.errorActionFailed, copy.support.revokedToast, desk, loadSupportGrants, pushToast],
   )
 
   const handleTopBannerRevoke = async () => {
@@ -443,6 +459,18 @@ export function OwnershipSupportWorkbench({ locale, initialSnapshot, autoFetch =
     } finally {
       setRevokingTopBanner(false)
     }
+  }
+
+  const handleRefuseRequest = async (grantId: string) => {
+    setSupportActionError(null)
+    const res = await fetch('/api/support-grants', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json', Origin: window.location.origin },
+      body: JSON.stringify({ grantId }),
+      cache: 'no-store',
+    }).catch(() => null)
+    if (!res?.ok) setSupportActionError(copy.support.errorActionFailed)
+    await loadSupportGrants()
   }
 
   const handlePrepareNewSupportGrant = useCallback(() => {
@@ -575,6 +603,9 @@ export function OwnershipSupportWorkbench({ locale, initialSnapshot, autoFetch =
         onGrantAccess={handleGrantSupportAccess}
         onRevokeAccess={handleRevokeSupportGrant}
         onPrepareNewGrant={handlePrepareNewSupportGrant}
+        desk={desk}
+        forbidden={supportForbidden}
+        onRefuseRequest={handleRefuseRequest}
       />
     </div>
   )

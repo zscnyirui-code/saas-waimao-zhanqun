@@ -29,6 +29,8 @@ export interface VariantPriceValidityPanelProps {
   readonly priceConfig: VariantPriceConfig
   readonly saveFeedback: PriceSaveFeedbackState
   readonly canEdit?: boolean
+  /** 样例用的买家投影核对卡；后台真实商品不显示（它按并不存储的型号来源推算） */
+  readonly showProjection?: boolean
   readonly onSavePriceConfig: (nextConfig: VariantPriceConfig) => Promise<void>
 }
 
@@ -66,6 +68,7 @@ export function VariantPriceValidityPanel({
   priceConfig,
   saveFeedback,
   canEdit = true,
+  showProjection = true,
   onSavePriceConfig,
 }: VariantPriceValidityPanelProps) {
   const baseId = useId()
@@ -628,49 +631,50 @@ export function VariantPriceValidityPanel({
         </form>
       </section>
 
-      {/* 买家端编译产物实时核验卡片（绝不输出过期价格、绝不伪造零值、绝不泄漏内部成本/底价） */}
-      <section
-        data-buyer-price-projection=""
-        data-projection-mode={projection.buyerPriceMode}
-        aria-labelledby={`${baseId}-projection-heading`}
-        className="min-w-0 space-y-3 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)] sm:p-5"
-      >
-        <h3 id={`${baseId}-projection-heading`} className="type-body-strong text-ink [overflow-wrap:anywhere]">
-          {copy.pricing.projection.heading} ({projection.sku})
-        </h3>
+      {showProjection ? (
+        <section
+          data-buyer-price-projection=""
+          data-projection-mode={projection.buyerPriceMode}
+          aria-labelledby={`${baseId}-projection-heading`}
+          className="min-w-0 space-y-3 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)] sm:p-5"
+        >
+          <h3 id={`${baseId}-projection-heading`} className="type-body-strong text-ink [overflow-wrap:anywhere]">
+            {copy.pricing.projection.heading} ({projection.sku})
+          </h3>
 
-        <dl className="min-w-0 divide-y divide-line text-sm">
-          <div className="flex flex-wrap items-baseline justify-between gap-2 py-2.5">
-            <dt className="text-ink-muted">{copy.pricing.projection.variantVisibilityLabel}</dt>
-            <dd className="font-medium text-ink [overflow-wrap:anywhere]">
-              {projection.variantPublicVisible ? copy.pricing.projection.visibleValue : copy.pricing.projection.hiddenValue}
-            </dd>
-          </div>
+          <dl className="min-w-0 divide-y divide-line text-sm">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 py-2.5">
+              <dt className="text-ink-muted">{copy.pricing.projection.variantVisibilityLabel}</dt>
+              <dd className="font-medium text-ink [overflow-wrap:anywhere]">
+                {projection.variantPublicVisible ? copy.pricing.projection.visibleValue : copy.pricing.projection.hiddenValue}
+              </dd>
+            </div>
 
-          <div className="flex flex-wrap items-baseline justify-between gap-2 py-2.5">
-            <dt className="text-ink-muted">{copy.pricing.projection.buyerPriceLabel}</dt>
-            <dd className="font-mono font-semibold tabular-nums text-ink [overflow-wrap:anywhere]">
-              {projection.buyerPriceMode === 'PUBLIC_PRICE' && projection.emittedPriceText !== null
-                ? projection.emittedPriceText
-                : projection.buyerPriceMode === 'RFQ'
-                  ? copy.pricing.projection.rfqDisplayValue
-                  : copy.pricing.projection.hiddenDisplayValue}
-            </dd>
-          </div>
+            <div className="flex flex-wrap items-baseline justify-between gap-2 py-2.5">
+              <dt className="text-ink-muted">{copy.pricing.projection.buyerPriceLabel}</dt>
+              <dd className="font-mono font-semibold tabular-nums text-ink [overflow-wrap:anywhere]">
+                {projection.buyerPriceMode === 'PUBLIC_PRICE' && projection.emittedPriceText !== null
+                  ? projection.emittedPriceText
+                  : projection.buyerPriceMode === 'RFQ'
+                    ? copy.pricing.projection.rfqDisplayValue
+                    : copy.pricing.projection.hiddenDisplayValue}
+              </dd>
+            </div>
 
-          <div className="flex flex-wrap items-baseline justify-between gap-2 py-2.5">
-            <dt className="text-ink-muted">{copy.pricing.projection.jsonLdLabel}</dt>
-            <dd className="font-medium text-ink [overflow-wrap:anywhere]">
-              {projection.emittedJsonLdOffer ? copy.pricing.projection.jsonLdEmitted : copy.pricing.projection.jsonLdOmitted}
-            </dd>
-          </div>
+            <div className="flex flex-wrap items-baseline justify-between gap-2 py-2.5">
+              <dt className="text-ink-muted">{copy.pricing.projection.jsonLdLabel}</dt>
+              <dd className="font-medium text-ink [overflow-wrap:anywhere]">
+                {projection.emittedJsonLdOffer ? copy.pricing.projection.jsonLdEmitted : copy.pricing.projection.jsonLdOmitted}
+              </dd>
+            </div>
 
-          <div className="flex flex-wrap items-baseline justify-between gap-2 pt-2.5">
-            <dt className="text-ink-muted">{copy.pricing.projection.costGuardLabel}</dt>
-            <dd className="font-medium text-success [overflow-wrap:anywhere]">{copy.pricing.projection.costGuardValue}</dd>
-          </div>
-        </dl>
-      </section>
+            <div className="flex flex-wrap items-baseline justify-between gap-2 pt-2.5">
+              <dt className="text-ink-muted">{copy.pricing.projection.costGuardLabel}</dt>
+              <dd className="font-medium text-success [overflow-wrap:anywhere]">{copy.pricing.projection.costGuardValue}</dd>
+            </div>
+          </dl>
+        </section>
+      ) : null}
     </div>
   )
 }

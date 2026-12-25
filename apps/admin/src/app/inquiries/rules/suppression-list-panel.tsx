@@ -264,21 +264,23 @@ export function SuppressionListPanel({
                         </td>
                         <td className="whitespace-nowrap px-3.5 py-3 align-top font-mono text-xs text-ink-muted">{item.createdAtDisplay}</td>
                         <td className="px-3.5 py-3 align-top">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            data-suppressions-action="open-remove-dialog"
-                            data-suppression-key={item.safeKey}
-                            disabled={readOnly}
-                            onClick={() => {
-                              setDeleteNotice(null)
-                              setRemoveTarget(item)
-                            }}
-                            className="min-h-11 text-danger"
-                          >
-                            {copy.table.removeBtn}
-                          </Button>
+                          {item.removable === false ? null : (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              data-suppressions-action="open-remove-dialog"
+                              data-suppression-key={item.safeKey}
+                              disabled={readOnly}
+                              onClick={() => {
+                                setDeleteNotice(null)
+                                setRemoveTarget(item)
+                              }}
+                              className="min-h-11 text-danger"
+                            >
+                              {copy.table.removeBtn}
+                            </Button>
+                          )}
                         </td>
                       </tr>
                     ))}
@@ -306,20 +308,22 @@ export function SuppressionListPanel({
                       <p className="font-mono text-xs text-ink-subtle">{item.createdAtDisplay}</p>
                     </div>
 
-                    <Button
-                      type="button"
-                      variant="outline"
-                      data-suppressions-action="open-remove-dialog"
-                      data-suppression-key={item.safeKey}
-                      disabled={readOnly}
-                      onClick={() => {
-                        setDeleteNotice(null)
-                        setRemoveTarget(item)
-                      }}
-                      className="min-h-11 w-full text-danger"
-                    >
-                      {copy.table.removeBtn}
-                    </Button>
+                    {item.removable === false ? null : (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        data-suppressions-action="open-remove-dialog"
+                        data-suppression-key={item.safeKey}
+                        disabled={readOnly}
+                        onClick={() => {
+                          setDeleteNotice(null)
+                          setRemoveTarget(item)
+                        }}
+                        className="min-h-11 w-full text-danger"
+                      >
+                        {copy.table.removeBtn}
+                      </Button>
+                    )}
                   </article>
                 ))}
               </div>

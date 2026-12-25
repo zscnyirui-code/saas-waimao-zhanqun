@@ -124,6 +124,8 @@
     "requestFailedNotice": "提交请求未成功，请检查输入或稍后重试。"
   },
   "batch": {
+    "receiptFactsLink": "打开资料与事实",
+    "receiptFactsNotice": "参数、起订量、原产地与包装已存为待确认事实。请到“资料与事实”确认后，它们才会出现在买家站。",
     "heading": "批量导入建档预检与异常隔离",
     "description": "逐行校验导入数据，自动拦截字段格式异常与完整度未达标条目，确保发布批次仅包含合格 SKU。",
     "inputLabel": "批量导入源文本（制表符 TSV 或 JSON 行）",

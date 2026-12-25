@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import type { TextPrice } from '@/server/onboarding-text-price'
 import { type FactConfirmErrorState, FactRiskReviewPanel } from './fact-risk-review-panel'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
@@ -32,6 +33,7 @@ import { WizardSummaryStrip } from './wizard-summary-strip'
 export interface OnboardingPlanEstimateWorkbenchProps {
   readonly locale: 'zh-CN' | 'en'
   readonly initialTheme: OnboardingThemeKey
+  readonly price?: TextPrice | null
 }
 
 interface SummaryState {
@@ -50,12 +52,13 @@ interface FactsState {
   readonly items: readonly RawMerchantFactItem[]
 }
 
-export function OnboardingPlanEstimateWorkbench({ locale, initialTheme }: OnboardingPlanEstimateWorkbenchProps) {
+export function OnboardingPlanEstimateWorkbench({ locale, initialTheme, price }: OnboardingPlanEstimateWorkbenchProps) {
   const copy = locale === 'en' ? enMessages : zhMessages
   const router = useRouter()
   const gateStatusId = useId()
 
   const [selectedTheme, setSelectedTheme] = useState<OnboardingThemeKey>(initialTheme)
+  const [themeSaveFailed, setThemeSaveFailed] = useState(false)
   const [summaryState, setSummaryState] = useState<SummaryState>({ phase: 'loading', session: null, marketsSession: null })
   const [estimatorState, setEstimatorState] = useState<EstimatorState>({ phase: 'loading', packs: [] })
   const [factsState, setFactsState] = useState<FactsState>({ phase: 'loading', items: [] })
@@ -294,8 +297,9 @@ export function OnboardingPlanEstimateWorkbench({ locale, initialTheme }: Onboar
         localeCount: summaryViewModel?.siteLocales.length ?? 1,
         confirmedFactCount: groupedFacts.confirmedCount,
         pendingFactCount: groupedFacts.pendingHighRiskCount + groupedFacts.pendingStandardRiskCount,
+        price,
       }),
-    [summaryViewModel?.siteLocales.length, groupedFacts],
+    [summaryViewModel?.siteLocales.length, groupedFacts, price],
   )
 
   const canProceed = canProceedPastFactGate({
@@ -310,6 +314,18 @@ export function OnboardingPlanEstimateWorkbench({ locale, initialTheme }: Onboar
       nextUrl.searchParams.set('theme', nextTheme)
       window.history.replaceState(null, '', `${nextUrl.pathname}${nextUrl.search}`)
     }
+    void saveTheme(nextTheme)
+  }
+
+  async function saveTheme(theme: OnboardingThemeKey) {
+    setThemeSaveFailed(false)
+    const res = await fetch('/api/onboarding/wizard', {
+      method: 'POST',
+      mode: 'same-origin',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ theme }),
+    }).catch(() => null)
+    if (!res?.ok) setThemeSaveFailed(true)
   }
 
   function handleProceed() {
@@ -337,7 +353,19 @@ export function OnboardingPlanEstimateWorkbench({ locale, initialTheme }: Onboar
         onRetry={() => void loadSummary()}
       />
 
-      <SitePlanEstimatorCard copy={copy} phase={estimatorState.phase} estimate={estimateSummary} onRetry={() => void loadEstimatorPacks()} />
+      {themeSaveFailed ? (
+        <p role="alert" className="rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger">
+          {copy.themeSaveFailed}
+        </p>
+      ) : null}
+
+      <SitePlanEstimatorCard
+        copy={copy}
+        phase={estimatorState.phase}
+        estimate={estimateSummary}
+        priceVersion={price?.version ?? null}
+        onRetry={() => void loadEstimatorPacks()}
+      />
 
       <FactRiskReviewPanel
         copy={copy}

@@ -12,6 +12,7 @@ import {
   FUNNEL_PERIODS,
   type FunnelChannelFilter,
   type FunnelPeriod,
+  type FunnelStoredCounts,
   filterTrafficSources,
   hasActiveFunnelFilter,
   type LoadFailure,
@@ -31,10 +32,12 @@ type TrafficSourcesState = 'loading' | LoadFailure | TrafficSourcesParsed
 type TopProductsState = 'loading' | LoadFailure | TopProductsParsed
 
 export interface MobileFunnelWorkbenchProps {
+  productNames?: Readonly<Record<string, string>>
   locale: string
   initialPeriod?: FunnelPeriod
   initialChannel?: FunnelChannelFilter
   referenceUtcDay?: string
+  stored?: FunnelStoredCounts | null
 }
 
 async function fetchPageviews(signal: AbortSignal): Promise<Exclude<PageviewsState, 'loading'>> {
@@ -93,7 +96,7 @@ function syncUrlSearch(nextPeriod: FunnelPeriod, nextChannel: FunnelChannelFilte
   window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`)
 }
 
-export function MobileFunnelWorkbench({ locale, initialPeriod, initialChannel, referenceUtcDay }: MobileFunnelWorkbenchProps) {
+export function MobileFunnelWorkbench({ locale, initialPeriod, initialChannel, referenceUtcDay, stored, productNames }: MobileFunnelWorkbenchProps) {
   const copy = locale === 'en' ? en : zhCN
   const [period, setPeriod] = useState<FunnelPeriod>(() => normalizeFunnelPeriod(initialPeriod))
   const [channel, setChannel] = useState<FunnelChannelFilter>(() => normalizeChannelFilter(initialChannel))
@@ -172,11 +175,13 @@ export function MobileFunnelWorkbench({ locale, initialPeriod, initialChannel, r
   const tsLoaded = typeof tsState === 'object'
   const tpLoaded = typeof tpState === 'object'
 
-  const pvWindow = pvLoaded ? summarizeFunnelPageviews(pvState.items, period, referenceUtcDay) : null
+  const pvWindow = pvLoaded ? summarizeFunnelPageviews(stored?.days ?? pvState.items, period, stored?.until ?? referenceUtcDay) : null
   const filteredTraffic = tsLoaded ? filterTrafficSources(tsState.sources, channel) : { rows: [], totalKnownViews: null }
   const rankedProducts = tpLoaded
     ? buildRankedFunnelProducts(tpState.products, copy.topProducts.itemPrefix, tpState.totalProductViews)
     : { rows: [], totalTopViews: null }
+
+  const storedWindow = stored?.windows[period]
 
   const activeFilter = hasActiveFunnelFilter(period, channel)
   const channelFilteredEmpty = channel !== 'ALL' && tsLoaded && filteredTraffic.rows.length === 0
@@ -186,14 +191,31 @@ export function MobileFunnelWorkbench({ locale, initialPeriod, initialChannel, r
   const stagePageviewsText =
     pvState === 'loading' ? copy.common.loading : typeof pvState === 'string' ? copy.metrics.loadFailed : (pvWindow?.observedSum ?? copy.metrics.unknown)
 
-  const stageProductViewsText =
-    tpState === 'loading' ? copy.common.loading : typeof tpState === 'string' ? copy.metrics.loadFailed : (rankedProducts.totalTopViews ?? copy.metrics.unknown)
+  const stageVisitsText = storedWindow ? String(storedWindow.visits) : stagePageviewsText
 
-  const stageInquiriesText =
-    pvState === 'loading' ? copy.common.loading : pvLoaded ? (pvState.inquiryConversions ?? copy.metrics.unknown) : copy.metrics.unknown
+  const stageProductViewsText = storedWindow
+    ? String(storedWindow.productViews)
+    : tpState === 'loading'
+      ? copy.common.loading
+      : typeof tpState === 'string'
+        ? copy.metrics.loadFailed
+        : (rankedProducts.totalTopViews ?? copy.metrics.unknown)
 
-  const firstResponseText =
-    pvState === 'loading' ? copy.common.loading : pvLoaded ? (pvState.firstResponseMinutes ?? copy.metrics.unknown) : copy.metrics.unknown
+  const stageInquiriesText = storedWindow
+    ? String(storedWindow.inquiries)
+    : pvState === 'loading'
+      ? copy.common.loading
+      : pvLoaded
+        ? (pvState.inquiryConversions ?? copy.metrics.unknown)
+        : copy.metrics.unknown
+
+  const firstResponseText = storedWindow
+    ? (storedWindow.firstResponseMinutes ?? copy.metrics.unknown)
+    : pvState === 'loading'
+      ? copy.common.loading
+      : pvLoaded
+        ? (pvState.firstResponseMinutes ?? copy.metrics.unknown)
+        : copy.metrics.unknown
 
   const formDropOffText = pvState === 'loading' ? copy.common.loading : pvLoaded ? (pvState.formDropOffCount ?? copy.metrics.unknown) : copy.metrics.unknown
 
@@ -322,7 +344,7 @@ export function MobileFunnelWorkbench({ locale, initialPeriod, initialChannel, r
           data-funnel-attribution-note
           className="rounded-[var(--radius-control)] border border-info/25 bg-info-soft px-3 py-2.5 text-xs leading-relaxed text-ink [overflow-wrap:anywhere]"
         >
-          {copy.funnel.attributionNote}
+          {stored ? copy.stored.note : copy.funnel.attributionNote}
         </div>
 
         <ol className="space-y-2.5">
@@ -330,11 +352,11 @@ export function MobileFunnelWorkbench({ locale, initialPeriod, initialChannel, r
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <p className="type-caption font-medium text-ink-muted">{copy.funnel.stages.pageviews.step}</p>
               <span data-funnel-value="stage-pageviews" className="font-mono text-lg font-bold text-ink tabular-nums [overflow-wrap:anywhere]">
-                {stagePageviewsText}
+                {stageVisitsText}
               </span>
             </div>
             <p className="mt-1 text-sm font-medium text-ink">{copy.funnel.stages.pageviews.title}</p>
-            <p className="type-caption mt-1 text-ink-subtle [overflow-wrap:anywhere]">{copy.funnel.stages.pageviews.hint}</p>
+            <p className="type-caption mt-1 text-ink-subtle [overflow-wrap:anywhere]">{stored ? copy.stored.visitsHint : copy.funnel.stages.pageviews.hint}</p>
             <div className="mt-2.5">
               <Link
                 href="/mobile/analytics"
@@ -353,7 +375,9 @@ export function MobileFunnelWorkbench({ locale, initialPeriod, initialChannel, r
               </span>
             </div>
             <p className="mt-1 text-sm font-medium text-ink">{copy.funnel.stages.productViews.title}</p>
-            <p className="type-caption mt-1 text-ink-subtle [overflow-wrap:anywhere]">{copy.funnel.stages.productViews.hint}</p>
+            <p className="type-caption mt-1 text-ink-subtle [overflow-wrap:anywhere]">
+              {stored ? copy.stored.productViewsHint : copy.funnel.stages.productViews.hint}
+            </p>
             <div className="mt-2.5">
               <Link
                 href="/mobile/products"
@@ -371,8 +395,10 @@ export function MobileFunnelWorkbench({ locale, initialPeriod, initialChannel, r
                 {stageInquiriesText}
               </span>
             </div>
-            <p className="mt-1 text-sm font-medium text-ink">{copy.funnel.stages.inquiries.title}</p>
-            <p className="type-caption mt-1 text-ink-subtle [overflow-wrap:anywhere]">{copy.funnel.stages.inquiries.hint}</p>
+            <p className="mt-1 text-sm font-medium text-ink">{stored ? copy.stored.inquiriesTitle : copy.funnel.stages.inquiries.title}</p>
+            <p className="type-caption mt-1 text-ink-subtle [overflow-wrap:anywhere]">
+              {stored ? copy.stored.inquiriesHint : copy.funnel.stages.inquiries.hint}
+            </p>
             <div className="mt-2.5 flex flex-wrap gap-2">
               <Link
                 href="/inquiries"
@@ -388,6 +414,21 @@ export function MobileFunnelWorkbench({ locale, initialPeriod, initialChannel, r
               </Link>
             </div>
           </li>
+
+          {storedWindow
+            ? (['quotes', 'deals'] as const).map((key) => (
+                <li key={key} data-funnel-stage={key} className="min-w-0 rounded-[var(--radius-control)] border border-line bg-canvas p-3.5">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <p className="type-caption font-medium text-ink-muted">{copy.stored[key].step}</p>
+                    <span data-funnel-value={`stage-${key}`} className="font-mono text-lg font-bold text-ink tabular-nums [overflow-wrap:anywhere]">
+                      {storedWindow[key]}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-sm font-medium text-ink">{copy.stored[key].title}</p>
+                  <p className="type-caption mt-1 text-ink-subtle [overflow-wrap:anywhere]">{copy.stored[key].hint}</p>
+                </li>
+              ))
+            : null}
         </ol>
       </section>
 
@@ -552,7 +593,7 @@ export function MobileFunnelWorkbench({ locale, initialPeriod, initialChannel, r
                       {row.rankBadge}
                     </td>
                     <th scope="row" className="py-2.5 pr-2 text-left font-medium text-ink [overflow-wrap:anywhere]">
-                      {row.displayLabel}
+                      {(tpLoaded && productNames?.[tpState.products?.[row.rank - 1]?.productId ?? '']) || row.displayLabel}
                     </th>
                     <td data-col="views" className="py-2.5 pr-2 text-right font-mono font-medium text-ink tabular-nums [overflow-wrap:anywhere]">
                       {row.views ?? copy.metrics.unknown}

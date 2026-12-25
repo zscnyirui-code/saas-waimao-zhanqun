@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Icon } from '@/components/icons'
 import { isCurrentPath, type NavIconKey } from '@/components/nav'
 import { NavIcon } from '@/components/nav-icons'
@@ -27,16 +27,22 @@ export function MoreGroupedCards({
   current,
   signOutAction,
   onNavigate,
+  identity,
 }: {
   locale: string
   current: string
   signOutAction?: () => void | Promise<void>
   onNavigate?: () => void
+  identity?: { readonly name: string; readonly role: string; readonly workspace: string } | null
 }) {
   const copy = (locale === 'en' ? en : zhCN).m06
   const [shareSheetOpen, setShareSheetOpen] = useState(false)
 
-  const origin = typeof window !== 'undefined' && /^https?:\/\//i.test(window.location.origin) ? window.location.origin : 'https://admin.workspace.local'
+  // Set after mount: reading window during render makes the server and browser HTML differ.
+  const [origin, setOrigin] = useState('https://admin.workspace.local')
+  useEffect(() => {
+    if (/^https?:\/\//i.test(window.location.origin)) setOrigin(window.location.origin)
+  }, [])
   const normalizedPath = current.startsWith('/') ? current : `/${current}`
   const shareUrl = `${origin}${normalizedPath}`
 
@@ -60,7 +66,7 @@ export function MoreGroupedCards({
   const accountItems: GroupLinkItem[] = [
     { key: 'wallet', label: copy.wallet, href: '/wallet', icon: 'wallet' },
     { key: 'settings', label: copy.settings, href: '/settings', icon: 'settings' },
-    { key: 'help', label: copy.help, href: '/settings', icon: 'more' },
+    { key: 'help', label: copy.help, href: '/help', icon: 'more' },
   ]
 
   const rowClass =
@@ -76,13 +82,15 @@ export function MoreGroupedCards({
           aria-hidden="true"
           className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-soft text-sm font-semibold text-brand"
         >
-          {locale === 'en' ? 'M' : '商'}
+          {identity ? identity.name.slice(0, 1).toUpperCase() : locale === 'en' ? 'M' : '商'}
         </span>
         <div className="min-w-0">
           <p className="truncate text-sm font-medium text-ink">
-            {copy.identityName} · {copy.identityRole}
+            {identity
+              ? `${identity.name} · ${copy.roles[identity.role as keyof typeof copy.roles] ?? identity.role}`
+              : `${copy.identityName} · ${copy.identityRole}`}
           </p>
-          <p className="mt-0.5 truncate text-xs text-ink-muted">{copy.identityOrg}</p>
+          <p className="mt-0.5 truncate text-xs text-ink-muted">{identity?.workspace || copy.identityOrg}</p>
         </div>
       </section>
 
@@ -122,12 +130,7 @@ export function MoreGroupedCards({
         <ul className="divide-y divide-line">
           {accountItems.map((item) => (
             <li key={item.key}>
-              <Link
-                href={item.href}
-                onClick={onNavigate}
-                aria-current={item.key !== 'help' && isCurrentPath(current, item.href) ? 'page' : undefined}
-                className={rowClass}
-              >
+              <Link href={item.href} onClick={onNavigate} aria-current={isCurrentPath(current, item.href) ? 'page' : undefined} className={rowClass}>
                 <span className="flex min-w-0 items-center gap-3">
                   <NavIcon name={item.icon} className="size-4 shrink-0 text-ink-muted" />
                   <span className="truncate">{item.label}</span>

@@ -35,8 +35,8 @@ import zhCN from './messages/brand.zh-CN.json'
 
 export type BrandWorkbenchLocale = 'zh-CN' | 'en'
 
-// The only visibility choices that have a stored flag (company_profile.contacts).
-const SAVED_VISIBILITY: readonly BrandProfileFieldKey[] = ['contactPhone', 'contactEmail', 'factoryAddress']
+// Choices are all stored; the published site does not print the company story yet, whatever the choice.
+const NOT_ON_SITE_YET: readonly BrandProfileFieldKey[] = ['companyStory']
 
 export interface BrandProfileWorkbenchProps {
   readonly locale: BrandWorkbenchLocale
@@ -439,7 +439,7 @@ export function BrandProfileWorkbench({ locale, initialDraft, initialVisibility,
         className="min-w-0 rounded-[var(--radius-control)] border border-line bg-surface-muted/60 p-3"
       >
         <legend className="px-1 text-xs font-medium text-ink-muted">{copy.visibility.legends[fieldKey]}</legend>
-        {SAVED_VISIBILITY.includes(fieldKey) ? null : <p className="px-1 text-xs text-ink-muted">{copy.visibility.previewOnly}</p>}
+        {NOT_ON_SITE_YET.includes(fieldKey) ? <p className="px-1 text-xs text-ink-muted">{copy.visibility.previewOnly}</p> : null}
         <div className="mt-1 grid grid-cols-1 gap-2 sm:grid-cols-2">
           {(['public', 'private'] as const).map((mode) => {
             const radioId = mode === 'public' ? publicRadioId : privateRadioId

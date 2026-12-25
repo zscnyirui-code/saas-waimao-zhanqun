@@ -1,5 +1,6 @@
 import { createHash, createHmac, randomBytes } from 'node:crypto'
 import { publicUrl } from '@platform/access-gate'
+import type { Tx } from '@platform/db'
 import { NextResponse } from 'next/server'
 import { getDb } from '@/server/db'
 import {
@@ -413,6 +414,12 @@ export async function GET(request: Request): Promise<Response> {
   return formatDatasetResponse(dataset, result.rows, format)
 }
 
+/** Search data is kept against the site's pages, so writing it needs the same right as editing them. */
+async function canEditPages(tx: Pick<Tx, 'query'>, tenantId: string): Promise<boolean> {
+  const res = await tx.query<{ allowed: boolean }>(`SELECT app_member_can($1::uuid, 'page.edit', 'write') AS allowed`, [tenantId])
+  return res.rows[0]?.allowed === true
+}
+
 export async function POST(request: Request): Promise<Response> {
   const url = publicUrl(request)
   const origin = request.headers.get('origin')
@@ -737,6 +744,10 @@ export async function POST(request: Request): Promise<Response> {
         )
       }
     } else if (action === 'seed_search_queries') {
+      if (!(await canEditPages(tx, session.tenantId))) {
+        errorResp = { status: 403, body: { code: 'forbidden_search_role' } }
+        return
+      }
       const rawQueryText = String(form.get('queryText') ?? '').trim()
       const rawPageInput = String(form.get('pagePath') ?? '').trim()
       const searchEngine = String(form.get('searchEngine') ?? 'GOOGLE')
@@ -836,6 +847,10 @@ export async function POST(request: Request): Promise<Response> {
         ],
       )
     } else if (action === 'import_search_csv' || action === 'import_search_data') {
+      if (!(await canEditPages(tx, session.tenantId))) {
+        errorResp = { status: 403, body: { code: 'forbidden_search_role' } }
+        return
+      }
       const searchEngine = String(form.get('searchEngine') ?? 'GOOGLE')
         .trim()
         .toUpperCase()
