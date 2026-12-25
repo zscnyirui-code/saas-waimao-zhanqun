@@ -18,6 +18,7 @@ const demo = buildDemoCompileInput()
 const release = createStaticSiteRenderer().compileStaticSiteRelease({
   ...demo,
   buyerPages: { ...demo.buyerPages, quoteCheckoutEntry: { enabled: true } },
+  site: { ...demo.site, settings: { ...demo.site.settings, locales: [...demo.site.settings.locales, 'ar'] } },
 })
 
 interface Call {
@@ -100,6 +101,13 @@ async function openPage(options: { file?: string; read?: Reply; view?: Reply; ac
 const shown = (el: HTMLElement) => el.closest('[hidden]') === null
 
 describe('buyer quote page: view and accept', () => {
+  it('shows the quote status in the buyer language, not the stored code', async () => {
+    const page = await openPage({ file: 'ar/quote/index.html' })
+    const text = page.one('#bt-live-meta-grid').textContent ?? ''
+    expect(text).toContain('تمت المشاهدة')
+    expect(text).not.toContain('VIEWED')
+  })
+
   it('reports the view with one POST after the quote is shown', async () => {
     const page = await openPage()
     expect(page.posts('view')).toHaveLength(1)

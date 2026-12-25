@@ -41,6 +41,8 @@ interface LiveEntryCopy {
   readonly sellerLabel: string
   readonly revisionLabel: string
   readonly statusLabel: string
+  /** 状态代码对应的买家语言说法；没有的照原样显示代码 */
+  readonly statusNames?: Readonly<Record<string, string>>
   readonly validUntilLabel: string
   readonly incotermLabel: string
   readonly paymentTermsLabel: string
@@ -146,6 +148,7 @@ const LIVE_ENTRY_COPY: Readonly<Record<EntryLang, LiveEntryCopy>> = {
     sellerLabel: '卖方法定主体',
     revisionLabel: '版本',
     statusLabel: '状态',
+    statusNames: { SENT: '已发送', VIEWED: '已查看', ACCEPTED: '已接受', EXPIRED: '已过期', REVISED: '已有新版本' },
     validUntilLabel: '有效期至',
     incotermLabel: '贸易术语',
     paymentTermsLabel: '付款条款',
@@ -197,6 +200,7 @@ const LIVE_ENTRY_COPY: Readonly<Record<EntryLang, LiveEntryCopy>> = {
     sellerLabel: '賣方法定主體',
     revisionLabel: '版本',
     statusLabel: '狀態',
+    statusNames: { SENT: '已發送', VIEWED: '已查看', ACCEPTED: '已接受', EXPIRED: '已過期', REVISED: '已有新版本' },
     validUntilLabel: '有效期至',
     incotermLabel: '貿易術語',
     paymentTermsLabel: '付款條款',
@@ -248,6 +252,7 @@ const LIVE_ENTRY_COPY: Readonly<Record<EntryLang, LiveEntryCopy>> = {
     sellerLabel: 'الكيان القانوني للبائع',
     revisionLabel: 'الإصدار',
     statusLabel: 'الحالة',
+    statusNames: { SENT: 'تم الإرسال', VIEWED: 'تمت المشاهدة', ACCEPTED: 'مقبول', EXPIRED: 'منتهي الصلاحية', REVISED: 'صدرت نسخة أحدث' },
     validUntilLabel: 'صالح حتى',
     incotermLabel: 'شروط التجارة الدولية',
     paymentTermsLabel: 'شروط الدفع',
@@ -520,8 +525,13 @@ function buildLiveQuoteEntryScript(): string {
     });
   }
 
+  function statusName(status) {
+    const names = JSON.parse(root.getAttribute('data-status-names') || '{}');
+    return names[status] || status;
+  }
+
   function showStatus(status) {
-    if (statusEl) statusEl.textContent = status;
+    if (statusEl) statusEl.textContent = statusName(status);
     if (acceptForm) acceptForm.hidden = status === 'ACCEPTED';
     if (acceptedBox) acceptedBox.hidden = status !== 'ACCEPTED';
   }
@@ -588,7 +598,7 @@ function buildLiveQuoteEntryScript(): string {
       if (metaGrid) {
         metaGrid.textContent = '';
         addMetaItem(metaGrid, root.getAttribute('data-lbl-seller') || 'Seller', data.sellerLegalName || '');
-        statusEl = addMetaItem(metaGrid, root.getAttribute('data-lbl-status') || 'Status', data.status || '');
+        statusEl = addMetaItem(metaGrid, root.getAttribute('data-lbl-status') || 'Status', statusName(data.status || ''));
         addMetaItem(metaGrid, root.getAttribute('data-lbl-total') || 'Total', formatMinor(data.currency, data.totalMinor));
         if (data.validUntilIso) {
           addMetaItem(metaGrid, root.getAttribute('data-lbl-valid') || 'Valid Until', String(data.validUntilIso).slice(0, 10));
@@ -766,7 +776,7 @@ export function renderBuyerLiveQuoteEntryPage(input: RenderBuyerLiveQuoteEntryPa
       ].join('\n')
 
   const mainHtml = [
-    `<section class="bt-live-quote-wrap" data-live-quote-entry="${escapeHtml(input.mode)}" data-entry-mode="${escapeHtml(input.mode)}" data-api-quote-base="${escapeHtml(apiQuoteBasePath)}" data-wire-slip-action="${escapeHtml(wireSlipAction)}" data-quote-href="${escapeHtml(input.quoteRouteHref)}" data-checkout-href="${escapeHtml(input.checkoutRouteHref)}" data-lbl-seller="${escapeHtml(copy.sellerLabel)}" data-lbl-status="${escapeHtml(copy.statusLabel)}" data-lbl-total="${escapeHtml(copy.totalLabel)}" data-lbl-valid="${escapeHtml(copy.validUntilLabel)}" data-lbl-incoterm="${escapeHtml(copy.incotermLabel)}" data-lbl-payterms="${escapeHtml(copy.paymentTermsLabel)}" data-lbl-leadtime="${escapeHtml(copy.leadTimeLabel)}" data-lbl-sku="${escapeHtml(copy.colSku)}" data-lbl-qty="${escapeHtml(copy.colQty)}" data-lbl-unitprice="${escapeHtml(copy.colUnitPrice)}" data-lbl-subtotal="${escapeHtml(copy.colSubtotal)}" data-lbl-nomilestones="${escapeHtml(copy.noMilestonesBody)}" data-lbl-payhosted="${escapeHtml(copy.payHostedCta)}" data-lbl-transferref="${escapeHtml(copy.transferRefLabel)}">`,
+    `<section class="bt-live-quote-wrap" data-live-quote-entry="${escapeHtml(input.mode)}" data-entry-mode="${escapeHtml(input.mode)}" data-api-quote-base="${escapeHtml(apiQuoteBasePath)}" data-wire-slip-action="${escapeHtml(wireSlipAction)}" data-quote-href="${escapeHtml(input.quoteRouteHref)}" data-checkout-href="${escapeHtml(input.checkoutRouteHref)}" data-lbl-seller="${escapeHtml(copy.sellerLabel)}" data-lbl-status="${escapeHtml(copy.statusLabel)}" data-status-names="${escapeHtml(JSON.stringify(copy.statusNames ?? {}))}" data-lbl-total="${escapeHtml(copy.totalLabel)}" data-lbl-valid="${escapeHtml(copy.validUntilLabel)}" data-lbl-incoterm="${escapeHtml(copy.incotermLabel)}" data-lbl-payterms="${escapeHtml(copy.paymentTermsLabel)}" data-lbl-leadtime="${escapeHtml(copy.leadTimeLabel)}" data-lbl-sku="${escapeHtml(copy.colSku)}" data-lbl-qty="${escapeHtml(copy.colQty)}" data-lbl-unitprice="${escapeHtml(copy.colUnitPrice)}" data-lbl-subtotal="${escapeHtml(copy.colSubtotal)}" data-lbl-nomilestones="${escapeHtml(copy.noMilestonesBody)}" data-lbl-payhosted="${escapeHtml(copy.payHostedCta)}" data-lbl-transferref="${escapeHtml(copy.transferRefLabel)}">`,
     `<header>`,
     `<p class="bt-eyebrow">${escapeHtml(isCheckout ? copy.eyebrowCheckout : copy.eyebrowQuote)}</p>`,
     `<h1>${escapeHtml(isCheckout ? copy.checkoutTitle : copy.quoteTitle)}</h1>`,
