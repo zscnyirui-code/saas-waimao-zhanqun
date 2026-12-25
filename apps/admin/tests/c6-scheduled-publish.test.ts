@@ -3,13 +3,14 @@
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { createEntryDb, createTestDb, type TestDb } from '@platform/db/testing'
+import { createTestDb, type TestDb } from '@platform/db/testing'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { configureStorefrontPublishTarget, resetDefaultStorefrontPublishBundle } from '@/server/editor-publish'
 import { changeScheduledPublish, readScheduledPublishes } from '@/server/scheduled-publish'
 import { executeScheduledPublish } from '@/server/scheduled-publish-execute'
 import { recordRunnerHeartbeat, runDueScheduledPublishes, type ScheduledPublishJob } from '@/server/scheduled-publish-runner'
 import type { AdminSession } from '@/server/session'
+import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { loadMigrations } from '../../../packages/db/src/migrations.ts'
 
 vi.mock('@/server/session', () => ({ currentSession: vi.fn(), requireSession: vi.fn() }))
@@ -35,7 +36,7 @@ let worker: ReturnType<typeof createEntryDb>
 let root: string
 
 async function sql<T = Record<string, unknown>>(text: string, params: unknown[] = []): Promise<T[]> {
-  return fixture.driver.transaction(async (q) => {
+  return fixture.admin.transaction(async (q) => {
     await q.query('SET LOCAL ROLE app_platform')
     return (await q.query(text, params)).rows as T[]
   })
@@ -64,12 +65,14 @@ beforeAll(async () => {
   fixture = await createTestDb({ engine: 'pglite', files: loadMigrations(), cache: true })
   admin = createEntryDb(fixture.appDriver, 'admin')
   worker = createEntryDb(fixture.appDriver, 'worker')
+  await sql(`INSERT INTO industry_pack (code, name_zh, name_en) VALUES ('lighting','照明','Lighting') ON CONFLICT DO NOTHING`)
+  await sql(`INSERT INTO pack_version (pack_code, version, spec) VALUES ('lighting','1','{}'::jsonb) ON CONFLICT DO NOTHING`)
   for (const [tenant, owner, slug, n] of [
     [T1, OWNER, 'sched-one', 1],
     [T2, OWNER2, 'sched-two', 2],
   ] as const) {
     await sql(
-      `INSERT INTO tenant (id, slug, legal_name, display_name_zh, industry_pack, status, time_zone) VALUES ($1,$2,$2,$2,'lighting','ACTIVE','Asia/Shanghai')`,
+      `INSERT INTO tenant (id, slug, legal_name, display_name_zh, country, industry_pack, industry_pack_version, status, time_zone) VALUES ($1,$2,$2,$2,'CN','lighting','1','ACTIVE','Asia/Shanghai')`,
       [tenant, slug],
     )
     await sql(`INSERT INTO user_account (id, email) VALUES ($1,$2)`, [owner, `${slug}@example.test`])
