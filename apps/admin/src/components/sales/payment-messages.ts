@@ -15,6 +15,7 @@ export interface PaymentCopy {
     readonly retryLoad: string
     readonly resetFilters: string
     readonly viewDetails: string
+    readonly openRecord: string
     readonly verifyLiveStatus: string
     readonly verifyingLiveStatus: string
     readonly closeDrawer: string
@@ -194,6 +195,7 @@ export const PAYMENT_MESSAGES: Record<PaymentLocale, PaymentCopy> = {
       retryLoad: '重新读取收款列表',
       resetFilters: '重置筛选条件',
       viewDetails: '查看详情',
+      openRecord: '打开收款单',
       verifyLiveStatus: '核验实时单据状态',
       verifyingLiveStatus: '正在核验…',
       closeDrawer: '关闭抽屉',
@@ -371,6 +373,7 @@ export const PAYMENT_MESSAGES: Record<PaymentLocale, PaymentCopy> = {
       retryLoad: 'Reload payment requests',
       resetFilters: 'Reset filters',
       viewDetails: 'View details',
+      openRecord: 'Open record',
       verifyLiveStatus: 'Verify live status',
       verifyingLiveStatus: 'Verifying…',
       closeDrawer: 'Close drawer',

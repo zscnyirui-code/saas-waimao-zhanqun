@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "UI-TOAST-AND-COMMAND-LIBRARIES",
+      "title": "Use sonner for notices and cmdk for the command menu",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "A6",
+      "deps": [],
+      "accept": "Two notices stack, pause on hover and can be closed by keyboard; Ctrl+K finds and opens a page with the highlight always visible; no hand-rolled copy remains"
+    },
+    {
+      "op": "task_note",
+      "id": "UI-TOAST-AND-COMMAND-LIBRARIES",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "UI-TOAST-AND-COMMAND-LIBRARIES",
+      "title": "Use sonner for notices and cmdk for the command menu",
+      "summary": "sonner and cmdk in the admin"
+    }
+  ]
+}

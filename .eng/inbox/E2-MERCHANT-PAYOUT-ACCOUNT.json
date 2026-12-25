@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "E2-MERCHANT-PAYOUT-ACCOUNT",
+      "title": "Merchant bank account for bank transfer payments",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "E2",
+      "deps": [],
+      "accept": "Owner adds a bank account with a fresh two-factor code, it can be turned on after 24 hours, owners and admins are notified, the buyer sees it on an unpaid bank transfer request only; sales and other workspaces cannot"
+    },
+    {
+      "op": "task_note",
+      "id": "E2-MERCHANT-PAYOUT-ACCOUNT",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "E2-MERCHANT-PAYOUT-ACCOUNT",
+      "title": "Merchant bank account for bank transfer payments",
+      "summary": "Receiving bank account for bank transfers"
+    }
+  ]
+}

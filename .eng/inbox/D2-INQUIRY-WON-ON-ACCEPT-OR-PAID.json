@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "D2-INQUIRY-WON-ON-ACCEPT-OR-PAID",
+      "title": "An inquiry becomes Won when the buyer accepts the quote or the money arrives",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "D2",
+      "deps": [],
+      "accept": "After the buyer accepts, inbox and customer lists show Won once; a pending link or a test payment does not count; a second workspace is unchanged"
+    },
+    {
+      "op": "task_note",
+      "id": "D2-INQUIRY-WON-ON-ACCEPT-OR-PAID",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "D2-INQUIRY-WON-ON-ACCEPT-OR-PAID",
+      "title": "An inquiry becomes Won when the buyer accepts the quote or the money arrives",
+      "summary": "Inquiry moves to Won"
+    }
+  ]
+}

@@ -385,21 +385,23 @@ export async function readMerchantInquiryDetail(db: Db, session: AdminSession, i
         ...(formQuantity ? { formQuantity } : {}),
         insight: insightOf(inq, ctx),
       },
-      draft: d
-        ? {
-            id: d.id,
-            status: d.status,
-            tone: d.tone,
-            language: d.language,
-            subject: d.subject,
-            body: d.body,
-            translation: d.translation,
-            translationLocale: d.translation_locale,
-            pendingFields: parsedPending?.success ? parsedPending.data : [],
-            sentVia: d.sent_via,
-            sentAtIso: d.sent_at ? d.sent_at.toISOString() : null,
-          }
-        : null,
+      // Reply text can carry the buyer's contact details, so roles that see those redacted get no draft.
+      draft:
+        d && !ctx.piiRedacted
+          ? {
+              id: d.id,
+              status: d.status,
+              tone: d.tone,
+              language: d.language,
+              subject: d.subject,
+              body: d.body,
+              translation: d.translation,
+              translationLocale: d.translation_locale,
+              pendingFields: parsedPending?.success ? parsedPending.data : [],
+              sentVia: d.sent_via,
+              sentAtIso: d.sent_at ? d.sent_at.toISOString() : null,
+            }
+          : null,
       outboundMessages: outRes.rows.map((o) => ({
         id: o.id,
         kind: o.kind,
@@ -610,6 +612,12 @@ export async function approveAndSendMerchantInquiryReply(
     const safeSlug = ctx.tenantSlug.replace(/[^a-z0-9-]/gi, '').toLowerCase() || 'merchant'
     const sender = await replySenderInTx(tx, `inquiries@${safeSlug}.platform-mail.example`)
     const subject = draft.subject?.trim() || 'Inquiry Reply'
+    // the buyer keeps seeing the sender name of the confirmation they got (D1-08), e.g. the legal name for an English buyer
+    const receipt = await tx.query<{ from_name: string | null }>(
+      `SELECT from_name FROM outbound_message WHERE tenant_id = app_tenant_id() AND inquiry_id = $1::uuid AND kind = 'RECEIPT'`,
+      [inquiryId],
+    )
+    const fromName = receipt.rows[0]?.from_name ?? ctx.tenantName
 
     // 注意：0540 对 app_user 的 outbound_message 仅授予指定列 INSERT（不含 status），由数据库 DEFAULT 'QUEUED' 与触发器盖章
     let outboundId = ''
@@ -622,7 +630,7 @@ export async function approveAndSendMerchantInquiryReply(
            app_tenant_id(), $1::uuid, $2::uuid, 'REPLY', $3, $4, $5,
            $6, $7, $8, app_user_id(), now(), $9
          ) RETURNING id`,
-        [inquiryId, draft.id, sender.fromEmail, ctx.tenantName.slice(0, 120), buyerEmail, subject, draft.body, input.idempotencyKey, sender.replyToEmail],
+        [inquiryId, draft.id, sender.fromEmail, fromName.slice(0, 120), buyerEmail, subject, draft.body, input.idempotencyKey, sender.replyToEmail],
       )
       outboundId = outIns.rows[0]?.id ?? ''
     } catch (err) {
