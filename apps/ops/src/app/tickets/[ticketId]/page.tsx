@@ -12,13 +12,19 @@ import { TicketLive } from '@/components/workbench/ticket-live'
 import { getOpsDb, hasConfiguredOpsDatabase } from '@/server/db'
 import { currentOpsCookieSession } from '@/server/ops-api-http'
 import { OPS_TICKET_WRITE_ROLES, readOpsTicketFromDb } from '@/server/ops-ticket'
+import { isValidOpsUuid } from '../../../../../../packages/db-repositories/src/ops-platform-wiring.ts'
 
 export const dynamic = 'force-dynamic'
+
+/** 页面标题用与总览队列一致的工单短号，不露出完整 UUID */
+function ticketLabel(id: string): string {
+  return isValidOpsUuid(id) ? `TKT-${id.slice(0, 8)}` : id
+}
 
 export async function generateMetadata({ params }: { params: Promise<{ ticketId: string }> }): Promise<Metadata> {
   const [{ ticketId }, locale] = await Promise.all([params, getLocale()])
   const copy = locale === 'en' ? en : zhCN
-  return { title: `${copy.workbench.ticketDetail.pageTitle} · ${decodeURIComponent(ticketId)}` }
+  return { title: `${copy.workbench.ticketDetail.pageTitle} · ${ticketLabel(decodeURIComponent(ticketId))}` }
 }
 
 /** 已登录且连库时读真实工单；连库但未登录时跳转登录页，绝不回退到示意内容 */
@@ -63,7 +69,7 @@ export default async function OpsTicketDetailPage({
     <OpsShell
       current="/"
       locale={locale}
-      title={`${copy.workbench.ticketDetail.pageTitle} · ${decodedTicketId}`}
+      title={`${copy.workbench.ticketDetail.pageTitle} · ${ticketLabel(decodedTicketId)}`}
       skipToContentLabel={t('common.skipToContent')}
       languageSwitcher={<LanguageSwitcher />}
       staffStatusLabel={live?.staffStatusLabel}
