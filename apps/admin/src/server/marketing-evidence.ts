@@ -660,9 +660,9 @@ export function buildCampaignLandingPage(params: {
           props: {
             id: 'lp-hero',
             _v: 1,
-            eyebrow: 'Trade Show Exhibition & On-Site Engineering Desk',
+            eyebrow: 'Trade Show',
             headline,
-            subheadline: 'Reserve a booth walkthrough, inspect sample assemblies in person, and review your project BOM with our engineers.',
+            subheadline: 'Tell us when you plan to visit and which products you want to discuss.',
             media: { kind: 'none' },
             primaryAction: { label: 'Book Booth Meeting', link: { kind: 'inquiry' } },
             align: 'start',
@@ -674,9 +674,9 @@ export function buildCampaignLandingPage(params: {
             id: 'lp-features',
             _v: 1,
             items: [
-              { icon: 'calendar', title: 'Scheduled Booth Walkthrough', text: 'Pre-booked meeting slot with export engineering leads.' },
-              { icon: 'package', title: 'Live Sample Kit Review', text: 'Hands-on mechanical, optical, and finish evaluation at the booth.' },
-              { icon: 'handshake', title: 'Tailored RFQ Follow-Up', text: 'Structured bill-of-materials quotation after your visit.' },
+              { icon: 'calendar', title: 'Your Visit Date', text: 'Tell us when you plan to attend.' },
+              { icon: 'package', title: 'Products of Interest', text: 'List the items you want to discuss.' },
+              { icon: 'handshake', title: 'Your Requirements', text: 'Add quantities and destination so a reply can address them.' },
             ],
           },
         },
@@ -686,7 +686,7 @@ export function buildCampaignLandingPage(params: {
             id: 'lp-cta',
             _v: 1,
             headline: clampText(params.offerCta || 'Reserve Your Trade Show Meeting Slot', 90),
-            text: 'Leave your visiting schedule and product interests below so we prepare matching samples.',
+            text: 'Leave your visiting schedule and product interests below.',
             action: { label: 'Reserve Slot', link: { kind: 'inquiry' } },
           },
         },
@@ -698,7 +698,7 @@ export function buildCampaignLandingPage(params: {
             title: 'Book Trade Show Booth Appointment',
             extraFields: ['company', 'country', 'phone'],
             submitLabel: 'Confirm Booth Request',
-            successMessage: 'Thank you. Our exhibition team will confirm your meeting slot shortly.',
+            successMessage: 'Thank you. Your request has been received.',
             consentText: 'By submitting this form you agree that we process your contact details to coordinate your booth appointment.',
           },
         },
@@ -715,9 +715,9 @@ export function buildCampaignLandingPage(params: {
           props: {
             id: 'lp-hero',
             _v: 1,
-            eyebrow: 'Scheduled Production Window & Volume Allocation',
+            eyebrow: 'Promotion',
             headline,
-            subheadline: 'Lock priority production scheduling and consolidated container dispatch for upcoming procurement cycles.',
+            subheadline: 'Send your product list and estimated volume to request a quotation.',
             media: { kind: 'none' },
             primaryAction: { label: 'Request Promo Quote', link: { kind: 'inquiry' } },
             align: 'start',
@@ -729,9 +729,9 @@ export function buildCampaignLandingPage(params: {
             id: 'lp-features',
             _v: 1,
             items: [
-              { icon: 'clock', title: 'Priority Production Window', text: 'Reserved line scheduling during peak export season.' },
-              { icon: 'ship', title: 'Consolidated Export Dispatch', text: 'Flexible FOB and CIF container loading coordination.' },
-              { icon: 'shield-check', title: 'Pre-Shipment QC Protocol', text: 'Documented batch inspection prior to warehouse release.' },
+              { icon: 'clock', title: 'Your Timing', text: 'Tell us when you need the goods.' },
+              { icon: 'ship', title: 'Destination', text: 'Name the destination port or country.' },
+              { icon: 'shield-check', title: 'Documents and Checks', text: 'List the documents or inspections you need.' },
             ],
           },
         },
@@ -740,16 +740,16 @@ export function buildCampaignLandingPage(params: {
           props: {
             id: 'lp-faq',
             _v: 1,
-            title: 'Promotion & Order Allocation FAQ',
+            title: 'Promotion FAQ',
             items: [
               {
-                question: 'How do we lock pricing within the promotional window?',
+                question: 'How do I request a quotation for this promotion?',
                 answer: {
                   blocks: [
                     {
                       type: 'p',
                       children: [
-                        { text: 'Submit your target SKU list and estimated volume before the campaign end date to receive a formal validity-bound quotation.' },
+                        { text: 'Send your product list and estimated volume with the form before the campaign end date.' },
                       ],
                     },
                   ],
@@ -766,7 +766,7 @@ export function buildCampaignLandingPage(params: {
             title: 'Request Promotional Quotation',
             extraFields: ['company', 'country', 'quantity'],
             submitLabel: 'Request Promo Pricing',
-            successMessage: 'Thank you. Our sales team will send your promotional quotation shortly.',
+            successMessage: 'Thank you. Your request has been received.',
             consentText: 'By submitting this form you agree that we process your contact details to prepare your quotation.',
           },
         },
@@ -782,9 +782,9 @@ export function buildCampaignLandingPage(params: {
         props: {
           id: 'lp-hero',
           _v: 1,
-          eyebrow: 'New Product Series Launch',
+          eyebrow: 'New Product',
           headline,
-          subheadline: 'Explore architectural specifications, photometric and engineering documentation, and request evaluation samples.',
+          subheadline: 'Ask about specifications, documentation and samples.',
           media: { kind: 'none' },
           primaryAction: { label: 'Request Datasheet & Sample', link: { kind: 'inquiry' } },
           align: 'start',
@@ -796,9 +796,9 @@ export function buildCampaignLandingPage(params: {
           id: 'lp-features',
           _v: 1,
           items: [
-            { icon: 'sparkles', title: 'Next-Gen Series Architecture', text: 'Engineered for commercial and industrial project specifications.' },
-            { icon: 'ruler', title: 'Complete Technical Package', text: 'Dimensional drawings, wiring diagrams, and test files ready.' },
-            { icon: 'cog', title: 'OEM & Project Customization', text: 'Configurable finishes, optics, and packaging options.' },
+            { icon: 'sparkles', title: 'Product of Interest', text: 'Tell us which product you are asking about.' },
+            { icon: 'ruler', title: 'Specifications You Need', text: 'List the drawings, data or test reports you need.' },
+            { icon: 'cog', title: 'Customization', text: 'Describe any finish, packaging or OEM requirements.' },
           ],
         },
       },
@@ -810,12 +810,12 @@ export function buildCampaignLandingPage(params: {
           width: 'normal',
           content: {
             blocks: [
-              { type: 'h', level: 2, children: [{ text: 'Built for Commercial Project Procurement' }] },
+              { type: 'h', level: 2, children: [{ text: 'Tell Us About Your Project' }] },
               {
                 type: 'p',
                 children: [
                   {
-                    text: `${params.campaignName}: ${params.offerCta || 'Request engineering datasheets, sample kits, and formal FOB quotation.'}`,
+                    text: `${params.campaignName}: ${params.offerCta || 'Request a Quotation'}`,
                   },
                 ],
               },
@@ -831,7 +831,7 @@ export function buildCampaignLandingPage(params: {
           title: 'Request New Product Sample & Datasheet',
           extraFields: ['company', 'country', 'quantity'],
           submitLabel: 'Send Sample Inquiry',
-          successMessage: 'Thank you. Our engineering team will share the datasheet and sample quotation shortly.',
+          successMessage: 'Thank you. Your inquiry has been received.',
           consentText: 'By submitting this form you agree that we process your contact details to respond to your inquiry.',
         },
       },
