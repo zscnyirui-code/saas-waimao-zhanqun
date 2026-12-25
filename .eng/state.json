@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "eae09d56b29f4463f7dab0e2b0b16c8d1845ca9b1d263ead0a6b74610d5280a8",
+  "head": "7e10cec0f64be29649c385f7eba3a609861b528e9b3968bb3da834618bdc727d",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12823,
+  "seq": 12825,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -65634,6 +65634,28 @@
       "status_reason": "主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档",
       "title": "修复商户发布落库快照混入编译期兜底 404 页导致 i3 发布回执锁测失败",
       "updated_at": "2026-12-21T19:42:16.554Z"
+    },
+    "FIX-CHANCE-FAILING-LOCKED-TESTS": {
+      "accept": "Equal or stronger assertions, fail on the old broken behaviour",
+      "attempts": 0,
+      "created_at": "2026-12-25T01:27:49.538Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-CHANCE-FAILING-LOCKED-TESTS",
+      "kind": "feature",
+      "module": "J2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T01:27:49.947Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Replace three chance-failing locked tests with stronger versions (owner exception)",
+      "updated_at": "2026-12-25T01:27:49.947Z"
     },
     "FIX-CI-LOCKED-ONCE": {
       "accept": "accept-core skips only the files the locked shards run; agents-ci fails on any needed job that is not success",
