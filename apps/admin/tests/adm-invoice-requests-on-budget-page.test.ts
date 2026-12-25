@@ -77,4 +77,17 @@ describe('the budget and invoice page shows the stored invoice requests', () => 
     expect(editor).not.toContain(registrationNo)
     expect(editor).not.toContain('data-section="own-requests"')
   })
+
+  it('shows the status staff last set on the next reload', async () => {
+    // the write Ops resolve makes on the ticket
+    await tdb.admin.exec(`
+      BEGIN;
+      SET LOCAL ROLE app_platform;
+      UPDATE ticket SET status = 'RESOLVED' WHERE tenant_id = '${A.tenantId}' AND context->>'requestKind' = 'WALLET_INVOICE_APPLICATION';
+      COMMIT;
+    `)
+    const html = await render(A)
+    expect(html).toContain('data-own-request-status="RESOLVED"')
+    expect(html).not.toContain('data-own-request-status="OPEN"')
+  })
 })
