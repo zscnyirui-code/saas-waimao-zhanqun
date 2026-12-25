@@ -1,5 +1,6 @@
-// C10-01: which company name a published site states. In order: the company profile form, the workspace name unless it is
-// the label made at sign-up, the public short name, then neutral wording.
+// C10-01: which company name a published site states. Legal pages, in order: the company profile form, the workspace name
+// unless it is the label made at sign-up, the public short name, then neutral wording. Header and titles: the public short
+// name comes first (B3-01).
 import type { Tx } from '@platform/db'
 
 type Names = Readonly<Record<string, string>>
@@ -66,9 +67,12 @@ export function companyNames({ workspace, legalNames, shortNames, shown, signUpL
 
   const registered = formName(legalNames)
   const shortName = shown ? formName(shortNames) : undefined
+  // A Chinese-only short name is not used in the header of pages in other languages
+  const readable = (name: string) => Boolean(name) && (zh || /[A-Za-z]/.test(name) || !/\p{Script=Han}/u.test(name))
+  const headerName = (zh ? [shortNames['zh-CN'], shortNames.en] : [shortNames.en, shortNames['zh-CN'], shortNames.vi]).map(cleanName).find(readable)
   /** Legal pages: the company to name, whatever the display switch says; undefined = neutral wording. */
   const legal = registered ?? workspaceName ?? shortName
   /** Header, titles and descriptions; respects the display switch. */
-  const brand = (shown && (workspaceName ?? shortName ?? registered)) || (zh ? '官方站点' : 'Official Storefront')
+  const brand = (shown && (headerName ?? workspaceName ?? shortName ?? registered)) || (zh ? '官方站点' : 'Official Storefront')
   return { legal, brand, footer: (shown && registered) || brand }
 }
