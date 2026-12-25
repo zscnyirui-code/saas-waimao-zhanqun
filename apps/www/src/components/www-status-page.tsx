@@ -36,7 +36,7 @@ function formatProbeNote(probe: LiveServiceProbe, isZh: boolean): string {
 
 function getProbeBadgeClass(status: LiveServiceProbe['status']): string {
   if (status === 'ok') return 'bg-ok-soft text-ok'
-  if (status === 'degraded' || status === 'unknown') return 'bg-warning-soft text-warning'
+  if (status === 'degraded' || status === 'unknown') return 'bg-warn-soft text-warn'
   return 'bg-danger-soft text-danger'
 }
 
@@ -100,7 +100,7 @@ export function WwwStatusPage({
       ? 'bg-ok-soft text-ok'
       : liveStatus.overall === 'outage'
         ? 'bg-danger-soft text-danger'
-        : 'bg-warning-soft text-warning'
+        : 'bg-warn-soft text-warn'
     : 'bg-info-soft text-info'
 
   return (

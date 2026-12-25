@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "A5-PUBLIC-PRICE-LIST-AND-TRUE-CLAIMS",
+      "title": "Show the published price list on /rates and correct product claims",
+      "kind": "fix",
+      "priority": "P1",
+      "module": "A5-04",
+      "deps": [],
+      "accept": "The public rates page lists every model and fee of the price list in effect, and the website states only what the product has."
+    },
+    {
+      "op": "task_note",
+      "id": "A5-PUBLIC-PRICE-LIST-AND-TRUE-CLAIMS",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-25",
+      "task": "A5-PUBLIC-PRICE-LIST-AND-TRUE-CLAIMS",
+      "title": "Show the published price list on /rates and correct product claims",
+      "summary": "The public rates page lists every model and fee of the price list in effect, and the website states only what the product has."
+    }
+  ]
+}
