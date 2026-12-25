@@ -87,5 +87,37 @@
       "domains": "Domains not yet working",
       "balance": "Wallet balance is below your alert level"
     }
+  },
+  "suggestions": {
+    "title": "Suggestions",
+    "none": "No suggestions this week: your stored records are either too few to judge or show nothing that stands out. We do not make one up.",
+    "fewer": "Only these are supported by your stored records, so no others are added.",
+    "items": {
+      "slowReplies": {
+        "advice": "Reply to new inquiries within 24 hours.",
+        "basis": "Based on first response time, last 30 days (inquiries at least 24 hours old): {value} of {total} waited more than 24 hours or have no reply.",
+        "action": "Open inquiries"
+      },
+      "visitsNoInquiry": {
+        "advice": "Check that buyers can easily send an inquiry from your pages.",
+        "basis": "Based on page views and inquiries, last 30 days: {total} page views and {value} inquiries.",
+        "action": "Check site pages"
+      },
+      "quotesWaiting": {
+        "advice": "Follow up on quotes that are waiting for an answer.",
+        "basis": "Based on quotes still valid and not accepted, as of now: {value} of {total} were sent more than 7 days ago.",
+        "action": "Open quotes"
+      },
+      "productsNoImage": {
+        "advice": "Add a main image to published products.",
+        "basis": "Based on published products, as of now: {value} of {total} have no confirmed main image.",
+        "action": "Open products"
+      },
+      "productsNoPrice": {
+        "advice": "Add a public price, or set the product to price on request.",
+        "basis": "Based on published products that may show a price, as of now: {value} of {total} have no unexpired public price.",
+        "action": "Set prices"
+      }
+    }
   }
 }

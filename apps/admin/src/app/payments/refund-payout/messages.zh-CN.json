@@ -79,6 +79,7 @@
     "switchedLiveNotice": "已切换至正式清算模式。"
   },
   "payments": {
+    "recordBankReturn": "登记银行退款",
     "sectionTitle": "已入账收款流水与原路退款",
     "sectionSubtitle": "严格按整数最小货币单位核算剩余可退上限，单笔或累计退款绝不超过已收净额。",
     "emptyHonest": "当前筛选范围内暂无已登记的收款流水记录。",

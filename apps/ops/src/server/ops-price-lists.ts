@@ -6,6 +6,8 @@ import { mapOpsRouteError, opsJsonFailure, opsJsonOk, requireOpsApiStaff } from 
 import { appendOpsAudit, OPS_WRITE_ROLES, type OpsWriteContext, OpsWriteError, textField, uuidField } from './ops-finance-write'
 
 const REASON = '运营台价目表维护'
+// The wallet currencies besides the pricing currency (A5-05)
+const RATE_CURRENCIES = new Set(['MYR', 'SGD', 'VND', 'CNY'])
 const FEE_TYPES = new Set(['X_POST', 'AGGREGATOR_POST', 'KYB_CHECK', 'SMS', 'WHATSAPP_MESSAGE'])
 
 interface ListRow {
@@ -64,11 +66,17 @@ export async function readPriceLists(): Promise<Response> {
       const models = await tx.query<{ id: string; key: string; model: string; provider: string; data_region: string }>(
         'SELECT id::text AS id, key, model, provider, data_region FROM model_endpoint WHERE enabled ORDER BY key',
       )
-      return { lists: lists.rows, items: items.rows, models: models.rows }
+      const rates = await tx.query<{ currency: string; date: string; rate: string; source: string }>(
+        `SELECT DISTINCT ON (quote_currency) quote_currency AS currency, to_char(effective_date, 'YYYY-MM-DD') AS date,
+                trim_scale(rate)::text AS rate, source
+           FROM fx_rate WHERE effective_date <= current_date ORDER BY quote_currency, effective_date DESC`,
+      )
+      return { lists: lists.rows, items: items.rows, models: models.rows, rates: rates.rows }
     })
     const iso = (v: Date | string | null) => (v ? new Date(v).toISOString() : null)
     return opsJsonOk({
       canWrite: OPS_WRITE_ROLES.has(auth.staff.staffRole),
+      rates: data.rates,
       models: data.models.map((m) => ({ id: m.id, key: m.key, model: m.model, provider: m.provider, dataRegion: m.data_region })),
       lists: data.lists.map((l) => ({
         id: l.id,
@@ -145,6 +153,33 @@ export async function writePriceList({ db, staff, body }: OpsWriteContext) {
         const row = created.rows[0] as { id: string; version: number }
         await audit('created', row.id, note, { version: row.version, markupBps: markup })
         return { status: 201, body: { id: row.id, version: row.version } }
+      }
+
+      // A5-21: one reference rate per day and currency; the table is append-only
+      if (action === 'record_rate') {
+        const currency = typeof body.currency === 'string' && RATE_CURRENCIES.has(body.currency) ? body.currency : null
+        const date = typeof body.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(body.date) ? body.date : null
+        const rate = typeof body.rate === 'string' && /^\d{1,12}(\.\d{1,8})?$/.test(body.rate.trim()) ? body.rate.trim() : null
+        if (!currency || !date || Number.isNaN(Date.parse(date))) throw new OpsWriteError('invalid_input')
+        if (!rate || Number(rate) <= 0) throw new OpsWriteError('invalid_input', 'INVALID_RATE')
+        const source = textField(body.source)
+        const added = await tx.query<{ id: string }>(
+          `INSERT INTO fx_rate (effective_date, quote_currency, rate, source) VALUES ($1::date, $2, $3::numeric, $4)
+           ON CONFLICT (effective_date, quote_currency) DO NOTHING RETURNING id::text AS id`,
+          [date, currency, rate, source],
+        )
+        const rateId = added.rows[0]?.id
+        if (!rateId) throw new OpsWriteError('conflict', 'DUPLICATE_RATE')
+        await appendOpsAudit(tx, {
+          tenantId: null,
+          staffId: staff.staffId,
+          action: 'billing.fx_rate_recorded',
+          targetType: 'fx_rate',
+          targetId: rateId,
+          reason: source,
+          metadata: { currency, date, rate },
+        })
+        return { status: 201, body: { id: rateId } }
       }
 
       const listId = uuidField(body.priceListId)

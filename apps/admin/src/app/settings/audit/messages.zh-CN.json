@@ -11,7 +11,8 @@
     "refreshButton": "刷新记录",
     "refreshingButton": "刷新中…",
     "exportButton": "导出审计日志",
-    "exportingButton": "正在请求导出…"
+    "exportingButton": "正在请求导出…",
+    "loadOlderButton": "加载更早的记录"
   },
   "filters": {
     "landmarkLabel": "审计日志筛选栏",
@@ -91,6 +92,8 @@
     "pendingBody": "已完成本次二次身份验证，但服务端导出生成接口（/api/audit/exports）尚未接通，系统未生成任何本地文件。",
     "pendingToastWarn": "导出服务尚未接通，未生成导出文件。",
     "errorForbidden": "服务端拒绝本次导出请求：二次验证码未通过核验或当前角色缺少导出权限。",
-    "errorGeneral": "审计日志导出请求未能完成，请稍后重新进行二次验证并重试。"
+    "errorGeneral": "审计日志导出请求未能完成，请稍后重新进行二次验证并重试。",
+    "needsTwoFactor": "导出需要二次验证。请先为你的账号开启两步验证，再回来导出。",
+    "setUpTwoFactor": "去开启两步验证"
   }
 }

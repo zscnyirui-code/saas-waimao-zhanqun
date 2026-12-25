@@ -1,5 +1,6 @@
 // D4：联系人名录（客户目录页与手机端联系人列表读这里，附带同租户活跃成员列表、当前负责人、商机阶段与跟进移交过滤）。
 import { isValidUuid, jsonFailure, jsonOk, mapRouteError, requireApiSession } from '@/server/api-http'
+import { splitContactTags } from '@/server/contact-groups'
 import { IMPORT_FAILURES_ACTION } from '@/server/contact-import-failures'
 import { getDb } from '@/server/db'
 
@@ -36,6 +37,11 @@ export async function GET(request: Request): Promise<Response> {
         .replace(/[\\%_]/g, '\\$&') || null
     const rawHandoffFrom = query.get('handoffFrom')?.trim() || null
     const handoffFromFilter = rawHandoffFrom && isValidUuid(rawHandoffFrom) ? rawHandoffFrom : rawHandoffFrom ? '__invalid__' : null
+
+    const exact = (key: string) => query.get(key)?.trim().slice(0, 40) || null
+    const category = exact('category')
+    const level = exact('level')
+    const tagFilters = [category && `category:${category}`, level && `level:${level}`, exact('tag')].filter((tag): tag is string => Boolean(tag))
 
     const db = await getDb()
     return await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
@@ -80,6 +86,7 @@ export async function GET(request: Request): Promise<Response> {
           actorRole: me.role.toLowerCase(),
           readOnly: !me.can_write || me.role === 'VIEWER',
           teamMembers,
+          groups: { countries: [], categories: [], levels: [] },
         })
       }
 
@@ -97,6 +104,7 @@ export async function GET(request: Request): Promise<Response> {
                 c.email,
                 c.phone,
                 c.country,
+                c.tags,
                 coalesce(c.data_source, c.source) AS source,
                 coalesce(h.to_user_id, d.owner_user_id, inq_owner.assignee_id, c.created_by)::text AS "ownerId",
                 coalesce(u_owner.display_name, '') AS "ownerName",
@@ -151,13 +159,47 @@ export async function GET(request: Request): Promise<Response> {
             AND ($5::text IS NULL OR c.country ILIKE $5)
             AND ($6::text IS NULL OR coalesce(c.data_source, c.source) ILIKE '%'||$6||'%')
             AND ($7::uuid IS NULL OR h.from_user_id = $7::uuid)
+            AND c.tags @> $10::text[]
           ORDER BY c.created_at DESC, c.id
           LIMIT $8 OFFSET $9`,
-        [session.tenantId, me.own_only, session.userId, like('company'), like('country'), like('source'), handoffFromFilter, pageSize, (page - 1) * pageSize],
+        [
+          session.tenantId,
+          me.own_only,
+          session.userId,
+          like('company'),
+          like('country'),
+          like('source'),
+          handoffFromFilter,
+          pageSize,
+          (page - 1) * pageSize,
+          tagFilters,
+        ],
       )
 
-      const items = rows.map(({ total: _, updatedAtIso, deal_stage, next_follow_up_on, ...row }) => ({
+      // D4-05: how many customers fall in each country, category and level, over everyone this member can see.
+      const grouped = await tx.query<{ kind: string; value: string; count: number }>(
+        `WITH visible AS (
+           SELECT c.country, c.tags FROM contact c
+            WHERE c.tenant_id = $1::uuid
+              AND (NOT $2::boolean
+                   OR c.created_by = $3::uuid
+                   OR EXISTS (SELECT 1 FROM inquiry i WHERE i.tenant_id = c.tenant_id AND i.contact_id = c.id AND i.assignee_id = $3::uuid))
+         )
+         SELECT kind, value, count(*)::int AS count FROM (
+           SELECT 'countries' AS kind, country::text AS value FROM visible WHERE country IS NOT NULL
+           UNION ALL
+           SELECT CASE WHEN tag LIKE 'category:%' THEN 'categories' ELSE 'levels' END, substr(tag, strpos(tag, ':') + 1)
+             FROM visible, unnest(tags) AS tag WHERE tag LIKE 'category:%' OR tag LIKE 'level:%'
+         ) g
+         GROUP BY kind, value
+         ORDER BY kind, value`,
+        [session.tenantId, me.own_only, session.userId],
+      )
+      const groupOf = (kind: string) => grouped.rows.filter((g) => g.kind === kind).map(({ value, count }) => ({ value, count }))
+
+      const items = rows.map(({ total: _, updatedAtIso, deal_stage, next_follow_up_on, tags, ...row }) => ({
         ...row,
+        ...splitContactTags(tags as string[]),
         stage: mapDealStageToDirectoryStage(deal_stage),
         nextFollowUpOn: next_follow_up_on,
         updatedAtIso: new Date(updatedAtIso as string).toISOString(),
@@ -178,6 +220,7 @@ export async function GET(request: Request): Promise<Response> {
 
       return jsonOk({
         activeImportJobId: job?.rows[0]?.id ?? null,
+        groups: { countries: groupOf('countries'), categories: groupOf('categories'), levels: groupOf('levels') },
         items,
         page,
         pageSize,

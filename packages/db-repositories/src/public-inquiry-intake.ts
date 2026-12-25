@@ -120,7 +120,12 @@ function assertViewedProductIds(value: unknown): string[] {
  * Returns an opaque acknowledgement `{ accepted: true }` for both first and idempotent duplicate submissions.
  * Never queries or returns inquiry IDs, historical rows, contact details, or duplicate status.
  */
-export async function acceptPublicInquiryInDb(db: Db, target: PublicInquiryTarget, input: PublicInquirySubmission): Promise<{ readonly accepted: true }> {
+export async function acceptPublicInquiryInDb(
+  db: Db,
+  target: PublicInquiryTarget,
+  input: PublicInquirySubmission,
+  onStored?: () => void,
+): Promise<{ readonly accepted: true }> {
   if (db.roles.length !== 1 || db.roles[0] !== 'app_public') {
     throw new AppError('forbidden', 'Edge entry required')
   }
@@ -163,11 +168,12 @@ export async function acceptPublicInquiryInDb(db: Db, target: PublicInquiryTarge
   }
   const isTest = input.isTest ?? false
 
+  let stored = false
   try {
     await db.asPublic({ tenantId }, async (tx) => {
       // 0500_d1_inquiry_intake.sql: app_public has column-level INSERT only (no SELECT).
       // Use ON CONFLICT DO NOTHING without naming conflict columns and without RETURNING.
-      await tx.query(
+      const result = await tx.query(
         `INSERT INTO public.inquiry (
            tenant_id, site_id, channel, idempotency_key,
            buyer_name, buyer_email, buyer_phone, buyer_company,
@@ -206,10 +212,94 @@ export async function acceptPublicInquiryInDb(db: Db, target: PublicInquiryTarge
           isTest,
         ],
       )
+      stored = result.rowCount > 0
     })
   } catch (err) {
     throw toAppError(err)
   }
 
+  // D1-06: a repeat of the same submission stores nothing, so the caller must not announce it again.
+  if (stored) onStored?.()
   return { accepted: true }
+}
+
+export interface InquiryReceiptMail {
+  readonly id: string
+  readonly from_name: string | null
+  readonly from_email: string
+  readonly to_email: string
+  readonly reply_to_email: string | null
+  readonly subject: string
+  readonly body_text: string
+}
+
+/**
+ * D1-08: queue the one confirmation mail of a website inquiry. Returns it only the first time and only when it may be sent
+ * (not test, not spam, not on the do-not-send list, sending not paused). `provider` null means no mail is configured.
+ */
+export async function queueInquiryReceiptInDb(
+  db: Db,
+  tenantId: string,
+  input: {
+    readonly idempotencyKey: string
+    readonly fromEmail: string
+    readonly subject: string
+    readonly body: string
+    readonly chinese: boolean
+    readonly provider: string | null
+  },
+): Promise<InquiryReceiptMail | null> {
+  const tenant = assertUuidInput(tenantId, 'tenantId')
+  return db.asPublic({ tenantId: tenant }, async (tx) => {
+    const { rows } = await tx.query<InquiryReceiptMail & { status: string }>('SELECT * FROM d1_queue_inquiry_receipt($1, $2, $3, $4, $5, $6)', [
+      input.idempotencyKey,
+      input.fromEmail,
+      input.subject,
+      input.body,
+      input.chinese,
+      input.provider,
+    ])
+    const row = rows[0]
+    return row && row.status === 'QUEUED' ? row : null
+  })
+}
+
+export async function recordInquiryReceiptInDb(db: Db, tenantId: string, id: string, result: { messageId: string } | { failure: string }): Promise<void> {
+  const tenant = assertUuidInput(tenantId, 'tenantId')
+  await db.asPublic({ tenantId: tenant }, (tx) =>
+    tx.query('SELECT d1_record_inquiry_receipt($1::uuid, $2, $3)', [
+      id,
+      'messageId' in result ? result.messageId : null,
+      'failure' in result ? result.failure : null,
+    ]),
+  )
+}
+
+export interface InquiryAlertMail {
+  readonly delivery_id: string
+  readonly to_email: string
+  readonly locale: string
+  readonly payload: { readonly country?: string; readonly product?: string; readonly quantity?: number }
+  /** Set when the member is in quiet hours: the time they end. */
+  readonly send_at: Date | null
+}
+
+/** A6-06: the merchant e-mails about this website inquiry that nobody has handled yet; each is returned once. */
+export async function claimInquiryAlertMailsInDb(db: Db, tenantId: string, idempotencyKey: string, provider: string): Promise<InquiryAlertMail[]> {
+  const tenant = assertUuidInput(tenantId, 'tenantId')
+  return db.asPublic({ tenantId: tenant }, async (tx) => {
+    const { rows } = await tx.query<InquiryAlertMail>('SELECT * FROM a6_claim_inquiry_mails($1, $2)', [idempotencyKey, provider])
+    return rows
+  })
+}
+
+export async function recordInquiryAlertMailInDb(db: Db, tenantId: string, id: string, result: { messageId: string } | { failure: string }): Promise<void> {
+  const tenant = assertUuidInput(tenantId, 'tenantId')
+  await db.asPublic({ tenantId: tenant }, (tx) =>
+    tx.query('SELECT a6_record_inquiry_mail($1::uuid, $2, $3)', [
+      id,
+      'messageId' in result ? result.messageId : null,
+      'failure' in result ? result.failure : null,
+    ]),
+  )
 }

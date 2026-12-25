@@ -18,12 +18,19 @@ export async function readMerchantQuoteEditorSnapshot(db: Db, session: AdminSess
         revision: number
         notes: string | null
         updated_at: Date
+        buyer: string | null
+        buyer_email: string | null
       }>(
         `SELECT app_member_role(app_tenant_id(), app_user_id()) AS role,
                 app_member_can(app_tenant_id(), 'quote.send', 'write') AS can_send,
-                revision, notes, updated_at
-           FROM quote
-          WHERE tenant_id = app_tenant_id() AND id = $1::uuid`,
+                q.revision, q.notes, q.updated_at,
+                nullif(concat_ws(' · ', coalesce(co.name, i.buyer_company), coalesce(c.name, i.buyer_name)), '') AS buyer,
+                coalesce(c.email, i.buyer_email) AS buyer_email
+           FROM quote q
+           LEFT JOIN inquiry i ON i.tenant_id = q.tenant_id AND i.id = q.inquiry_id
+           LEFT JOIN contact c ON c.tenant_id = q.tenant_id AND c.id = q.contact_id
+           LEFT JOIN company co ON co.tenant_id = c.tenant_id AND co.id = c.company_id
+          WHERE q.tenant_id = app_tenant_id() AND q.id = $1::uuid`,
         [quoteId],
       )
     ).rows[0]
@@ -62,6 +69,8 @@ export async function readMerchantQuoteEditorSnapshot(db: Db, session: AdminSess
       emailConfigured: false,
       quote: {
         ...detail.quote,
+        buyerCompany: meta.buyer,
+        buyerEmail: meta.buyer_email,
         version: meta.revision,
         updatedAtIso: meta.updated_at.toISOString(),
         notes: meta.notes,

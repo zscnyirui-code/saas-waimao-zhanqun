@@ -1,6 +1,7 @@
 'use client'
 
 import { type FormEvent, useCallback, useEffect, useId, useRef, useState } from 'react'
+import { WALLET_METERING_RELOAD_EVENT } from './bank-topup-panel'
 import enCopy from './messages.en.json'
 import zhCopy from './messages.zh-CN.json'
 import { MeteringReconciliationPanel } from './metering-reconciliation-panel'
@@ -86,6 +87,8 @@ export function WalletMeteringWorkbench({
   const prefillSeqRef = useRef(0)
   const initialMountFetchedRef = useRef(false)
   const initialFiltersRef = useRef(activeFilters)
+  const activeFiltersRef = useRef(activeFilters)
+  activeFiltersRef.current = activeFilters
 
   const loadSnapshotFromApi = useCallback(
     async (filtersToFetch: WalletMeteringFilterParams, background = false) => {
@@ -126,6 +129,17 @@ export function WalletMeteringWorkbench({
     initialMountFetchedRef.current = true
     void loadSnapshotFromApi(initialFiltersRef.current, liveData)
   }, [serverBacked, liveData, viewState, initialSnapshot, loadSnapshotFromApi])
+
+  useEffect(() => {
+    if (!serverBacked || typeof window === 'undefined') return
+    const onExternalReload = () => {
+      void loadSnapshotFromApi(activeFiltersRef.current, true)
+    }
+    window.addEventListener(WALLET_METERING_RELOAD_EVENT, onExternalReload)
+    return () => {
+      window.removeEventListener(WALLET_METERING_RELOAD_EVENT, onExternalReload)
+    }
+  }, [serverBacked, loadSnapshotFromApi])
 
   const onReload = serverBacked ? () => loadSnapshotFromApi(activeFilters, true) : undefined
   const effectiveState = viewState ?? runtimeState
@@ -272,7 +286,11 @@ export function WalletMeteringWorkbench({
   }
 
   const availablePeriods = Array.from(
-    new Set([...snapshot.reconciliationItems.map((i) => i.periodMonth), ...snapshot.monthlyFeeLedger.map((r) => r.periodMonth)]),
+    new Set([
+      ...(activeFilters.periodMonth !== 'ALL' ? [activeFilters.periodMonth] : []),
+      ...snapshot.reconciliationItems.map((i) => i.periodMonth),
+      ...snapshot.monthlyFeeLedger.map((r) => r.periodMonth),
+    ]),
   ).sort((a, b) => b.localeCompare(a))
 
   return (
