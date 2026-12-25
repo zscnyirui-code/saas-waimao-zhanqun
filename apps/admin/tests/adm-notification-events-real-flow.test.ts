@@ -48,6 +48,8 @@ describe('notification events', () => {
   beforeAll(async () => {
     vi.stubEnv('DATABASE_URL', 'postgres://configured')
     tdb = await createTestDb()
+    // the migrations ran a moment ago; pretend the rules were switched on a day ago
+    await tdb.admin.query(`CREATE OR REPLACE FUNCTION a6_activated_at() RETURNS timestamptz LANGUAGE sql AS 'SELECT now() - interval ''1 day'''`)
     state.getDb.mockResolvedValue(createEntryDb(tdb.appDriver, 'admin'))
     for (const [id, slug] of [
       [A, 'a6e-a'],
@@ -128,6 +130,44 @@ describe('notification events', () => {
     expect(await rows('certificate.expiring')).toMatchObject([{ status: 'SENT' }])
     expect(await sweepNotifications(db)).toMatchObject({ sent: 0 })
     expect(await rows('inquiry.unattended')).toHaveLength(1)
+  })
+
+  it('does not announce what happened before the rules were switched on', async () => {
+    const old = uid(41)
+    await sql(`INSERT INTO inquiry (id, tenant_id, channel, message, received_at) VALUES ($1, $2, 'MANUAL', 'Old', now() - interval '30 hours')`, [old, B])
+    const [note] = await sql<{ id: string }>(
+      `INSERT INTO notification (tenant_id, user_id, template_key, payload, status, dedupe_key, event_type, created_at)
+       VALUES ($1, $2, 'payment.balance_due', '{}', 'DELIVERED', 'old-balance', 'payment.balance_due', now() - interval '30 hours') RETURNING id`,
+      [B, OTHER],
+    )
+    await sweepNotifications(createEntryDb(tdb.appDriver, 'worker'))
+    expect(await sql(`SELECT 1 AS x FROM notification WHERE dedupe_key = $1`, [`inquiry.unattended:${old}`])).toEqual([])
+    expect(await sql(`SELECT 1 AS x FROM notification_delivery WHERE notification_id = $1`, [note!.id])).toEqual([])
+    await sql('UPDATE notification SET read_at = now() WHERE id = $1', [note!.id])
+  })
+
+  it('announces failed posts, this week\'s waiting posts, failed auto top-ups and security changes to the right members', async () => {
+    const who = async (event: string) =>
+      (await sql<{ user_id: string }>('SELECT user_id FROM notification WHERE event_type = $1 AND tenant_id = $2 ORDER BY user_id', [event, A])).map((r) => r.user_id)
+
+    const own = <T extends Record<string, unknown>>(text: string) =>
+      createEntryDb(tdb.appDriver, 'admin').asAuth({ userId: SALES }, (tx) => tx.query<T>(text))
+    // the member's own session, as passkey registration and removal do it
+    await own(`INSERT INTO auth_factor (user_id, kind, label, credential_id, public_key, verified_at) VALUES ('${SALES}', 'PASSKEY', 'key', '\\x01', '\\x02', now())`)
+    expect(await who('security.alert')).toEqual([SALES])
+    await own(`DELETE FROM auth_factor WHERE user_id = '${SALES}'`)
+    expect(await who('security.alert')).toEqual([SALES, SALES])
+
+    await sql(`INSERT INTO ownership_transfer (tenant_id, kind, from_user_id, to_user_id) VALUES ($1, 'TRANSFER', $2, $3)`, [A, OWNER, SALES])
+    expect(await who('security.alert')).toEqual([OWNER, SALES, SALES, SALES])
+
+    await sql(`UPDATE notification_pref SET quiet_start_minute = NULL, quiet_end_minute = NULL WHERE tenant_id = $1`, [A])
+    await sql(`INSERT INTO wallet (tenant_id, currency) VALUES ($1, 'USD') ON CONFLICT (tenant_id) DO NOTHING`, [A])
+    await sql(`INSERT INTO topup (tenant_id, currency, method, amount_minor, provider, is_auto) VALUES ($1, 'USD', 'ONLINE', 1000, 'test_pay', true)`, [A])
+    await sql(`UPDATE topup SET status = 'FAILED' WHERE tenant_id = $1 AND is_auto`, [A])
+    expect(await who('wallet.auto_topup_failed')).toEqual([OWNER, FINANCE])
+    expect(await who('post.failed')).toEqual([])
+    expect(await count(B, OTHER)).toBe(0)
   })
 
   it('announces a wallet running low and empty to owner and finance only, in quiet hours later', async () => {

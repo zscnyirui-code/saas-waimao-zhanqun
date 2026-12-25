@@ -6,7 +6,17 @@ import { Button } from '@/components/ui/button'
 import en from '@/components/ui/notification-drawer-messages.en.json'
 import zh from '@/components/ui/notification-drawer-messages.zh-CN.json'
 
-const EVENTS = ['payment.succeeded', 'kyb.decided', 'certificate.expiring', 'domain.status_changed', 'wallet.empty', 'budget.reached'] as const
+const EVENTS = [
+  'payment.succeeded',
+  'post.failed',
+  'content_plan.upcoming',
+  'kyb.decided',
+  'certificate.expiring',
+  'domain.status_changed',
+  'wallet.empty',
+  'wallet.auto_topup_failed',
+  'budget.reached',
+] as const
 
 const COPY = {
   'zh-CN': {
