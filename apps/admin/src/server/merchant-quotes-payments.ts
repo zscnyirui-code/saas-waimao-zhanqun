@@ -6,12 +6,13 @@
 //     如实暴露 livemode 与结算环境（PSP_SANDBOX 测试模式 / PSP_LIVE 正式模式 / OFFLINE_MANUAL 线下人工核销）。
 import { createHash, randomBytes } from 'node:crypto'
 import { AppError, canTransition, inquiryMachine, isCurrencyCode } from '@platform/core'
-import type { Db } from '@platform/db'
+import type { Db, Tx } from '@platform/db'
 import { z } from 'zod'
 import type { MerchantPaymentRequestSummaryView, MerchantQuoteSummaryView, MerchantQuotesSnapshotView } from '@/components/desktop/sales-quotes'
 import { isValidUuid } from '@/server/api-http'
 import { buildMerchantBuyerQuoteLinks, hasPublishedQuoteLocale } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
+import { withdrawQuoteApproval } from './quote-approval'
 import { quoteLinePriceSource, storedLinePriceSources } from './quote-price-link'
 
 export interface MerchantIssuedQuoteSummaryView extends MerchantQuoteSummaryView {
@@ -508,6 +509,7 @@ export async function updateMerchantQuoteDraft(
         input.notes !== undefined ? input.notes : cur.notes,
       ],
     )
+    await withdrawQuoteApproval(tx, quoteId)
 
     const readback = await tx.query<QuoteSqlRow>(`${QUOTE_SUMMARY_QUERY} WHERE q.tenant_id = app_tenant_id() AND q.id = $1::uuid`, [quoteId])
     const row = readback.rows[0]
@@ -521,6 +523,8 @@ export async function approveAndSendMerchantQuote(
   session: AdminSession,
   quoteId: string,
   input?: z.infer<typeof sendQuoteBodySchema>,
+  /** Runs in the issuing transaction once the draft is locked and unchanged; throwing stops the issue. */
+  beforeIssue?: (tx: Tx) => Promise<void>,
 ): Promise<MerchantIssuedQuoteSummaryView> {
   return db
     .asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
@@ -557,6 +561,8 @@ export async function approveAndSendMerchantQuote(
       if (input?.expectedUpdatedAt && input.expectedUpdatedAt !== cur.updated_at.toISOString()) {
         throw new AppError('conflict', 'quote was changed by someone else')
       }
+      await beforeIssue?.(tx)
+      await withdrawQuoteApproval(tx, quoteId)
 
       const linesRes = await tx.query<{
         position: number

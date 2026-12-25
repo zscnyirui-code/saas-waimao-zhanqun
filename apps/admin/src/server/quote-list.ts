@@ -4,6 +4,7 @@ import type { Db, Queryable } from '@platform/db'
 import type { MerchantQuotesSnapshotView } from '@/components/desktop/sales-quotes'
 import { listMerchantQuotesAndPayments } from '@/server/merchant-quotes-payments'
 import type { AdminSession } from '@/server/session'
+import { withdrawQuoteApproval } from './quote-approval'
 
 export async function listMerchantQuotesAndPaymentsWithCustomers(db: Db, session: AdminSession): Promise<MerchantQuotesSnapshotView> {
   const snapshot = await listMerchantQuotesAndPayments(db, session)
@@ -99,6 +100,7 @@ export async function withdrawMerchantQuote(db: Db, session: AdminSession, quote
     const quote = await lockQuote(tx, quoteId)
     if (quote.status === 'DRAFT') {
       await requirePermission(tx, 'quote.create')
+      await withdrawQuoteApproval(tx, quoteId)
       await tx.query(`DELETE FROM quote WHERE tenant_id = app_tenant_id() AND id = $1::uuid`, [quoteId])
       await audit(tx, 'quote.delete_draft', quoteId)
       return { deleted: true }

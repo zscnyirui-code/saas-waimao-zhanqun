@@ -3,6 +3,7 @@
 import { AppError } from '@platform/core'
 import type { Db } from '@platform/db'
 import { readMerchantQuoteDetail } from '@/server/merchant-quotes-payments'
+import { readQuoteApproval } from '@/server/quote-approval'
 import type { AdminSession } from '@/server/session'
 
 /** `100.000` -> `100` */
@@ -62,6 +63,7 @@ export async function readMerchantQuoteEditorSnapshot(db: Db, session: AdminSess
 
     return {
       ...detail,
+      approval: await readQuoteApproval(tx, quoteId),
       actorRole: meta.role,
       canDirectSend: meta.can_send,
       storedQuote: true,
