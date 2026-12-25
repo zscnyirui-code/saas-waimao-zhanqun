@@ -10,13 +10,15 @@ vi.mock('@/server/db', () => ({ getDb: mocks.getDb }))
 
 import { GET as aiBudgets } from '@/app/api/merchant/ai/budgets/route'
 import { PUT as aiRoutesSave } from '@/app/api/merchant/ai/routes/route'
+import { POST as billingDisputePost } from '@/app/api/merchant/billing/disputes/route'
 import { GET as merchantWallet } from '@/app/api/merchant/wallet/route'
 import { GET as merchantUsage } from '@/app/api/merchant/wallet/usage/route'
 import { GET as budgetGet, PUT as budgetPut } from '@/app/api/wallet/budget/route'
 import { GET as budgetInvoiceGet } from '@/app/api/wallet/budget-invoice/route'
 import { GET as budgetsGet } from '@/app/api/wallet/budgets/route'
+import { POST as disputePost } from '@/app/api/wallet/disputes/route'
 import { PUT as profilePut } from '@/app/api/wallet/invoices/profile/route'
-import { GET as invoicesGet } from '@/app/api/wallet/invoices/route'
+import { GET as invoicesGet, POST as invoicesPost } from '@/app/api/wallet/invoices/route'
 import { GET as refundsGet, POST as refundsPost } from '@/app/api/wallet/refunds/route'
 import { GET as summaryGet } from '@/app/api/wallet/summary/route'
 import { GET as topupsGet, POST as topupsPost } from '@/app/api/wallet/topups/route'
@@ -68,11 +70,35 @@ describe('wallet access by role', () => {
       () => send(profilePut, 'PUT', '/api/wallet/invoices/profile', { legalName: 'X', taxId: 'T1', registeredAddress: 'A', billingEmail: 'a@b.test' }),
     ],
     ['refund', () => send(refundsPost, 'POST', '/api/wallet/refunds', { note: 'close' })],
+    [
+      'dispute',
+      () =>
+        send(disputePost, 'POST', '/api/wallet/disputes', {
+          chargeRef: 'USG-00000000',
+          amountMinor: 1,
+          currency: 'USD',
+          category: 'OTHER',
+          detail: 'charged twice',
+        }),
+    ],
+    [
+      'usage row dispute',
+      () =>
+        send((r) => billingDisputePost(r), 'POST', '/api/merchant/billing/disputes', {
+          usageRef: 'USG-00000000',
+          reasonCode: 'DUPLICATE_DEDUCTION',
+          detail: 'charged twice',
+        }),
+    ],
+    [
+      'invoice application',
+      () => send(invoicesPost, 'POST', '/api/wallet/invoices', { invoiceTitle: 'Acme', taxId: 'T123456', amountRangeNote: 'all of May' }),
+    ],
     ['AI budget cap', () => send(aiRoutesSave, 'PUT', '/api/merchant/ai/routes', { routes: [{ taskKey: 'weekly_report', monthlyCapFen: '700' }] })],
   ] as const
   const stored = () =>
     sql(`SELECT (SELECT count(*) FROM topup) AS topups, (SELECT count(*) FROM budget) AS budgets,
-                (SELECT count(*) FROM invoice_profile) AS profiles, (SELECT count(*) FROM refund_request) AS refunds`)
+                (SELECT count(*) FROM invoice_profile) AS profiles, (SELECT count(*) FROM refund_request) AS refunds, (SELECT count(*) FROM ticket) AS tickets`)
 
   beforeAll(async () => {
     tdb = await createTestDb()
