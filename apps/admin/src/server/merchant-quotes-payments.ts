@@ -598,7 +598,10 @@ export async function approveAndSendMerchantQuote(
               approved_by = app_user_id(),
               -- E1-08: a bank transfer can only be requested into the account on the quote, which is frozen from now on.
               -- Attach it only when the quote currency has exactly one active account; never pick among several.
-              payout_account_id = coalesce(payout_account_id, (
+              -- A draft that still names an account that is no longer active takes the current one.
+              payout_account_id = coalesce((
+                SELECT p.id FROM payout_account p
+                 WHERE p.tenant_id = app_tenant_id() AND p.id = quote.payout_account_id AND p.status = 'ACTIVE'), (
                 SELECT CASE WHEN count(*) = 1 THEN min(p.id::text)::uuid END
                   FROM payout_account p
                  WHERE p.tenant_id = app_tenant_id() AND p.status = 'ACTIVE' AND p.currency = quote.currency)),

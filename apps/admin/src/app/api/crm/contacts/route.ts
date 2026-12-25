@@ -110,7 +110,8 @@ export async function GET(request: Request): Promise<Response> {
                 coalesce(u_owner.display_name, '') AS "ownerName",
                 h.from_user_id::text AS "handoffFrom",
                 h.from_user_name AS "handoffFromName",
-                d.stage AS deal_stage,
+                coalesce(d.stage, CASE WHEN EXISTS (SELECT 1 FROM inquiry i WHERE i.tenant_id = c.tenant_id AND i.contact_id = c.id
+                                                       AND i.status = 'WON' AND NOT i.is_test) THEN 'WON' END) AS deal_stage,
                 to_char(d.next_follow_up_on, 'YYYY-MM-DD') AS next_follow_up_on,
                 c.updated_at AS "updatedAtIso",
                 EXISTS (SELECT 1 FROM ticket tk

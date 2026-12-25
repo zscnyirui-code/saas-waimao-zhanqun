@@ -5,6 +5,7 @@
 // - 商户收款限制处置双人异体复核（发起人自审拒绝报 self_review_forbidden）与 REVIEWER 审计角色只读硬保护；
 // - 全链路无损 BigInt 整数最小货币单位核算、马来西亚时区（Asia/Kuala_Lumpur UTC+8）格式化与 36 位内部 UUID 全量脱敏。
 
+import { currencyExponent } from '@platform/core'
 import type zhMessages from './messages.zh-CN.json'
 
 export type ChargebackMessages = typeof zhMessages
@@ -235,14 +236,14 @@ export function parseMajorToMinorBigInt(rawMajor: string): bigint | null {
   return BigInt(wholePart) * 100n + BigInt(fracPart)
 }
 
-export function formatMinorCurrencyAmount(amountMinor: bigint, currency: ChargebackCurrency): string {
+export function formatMinorCurrencyAmount(amountMinor: bigint, currency: string): string {
+  const exponent = currencyExponent(currency)
   const isNegative = amountMinor < 0n
   const absVal = isNegative ? -amountMinor : amountMinor
-  const whole = absVal / 100n
-  const cents = absVal % 100n
-  const formattedWhole = addThousandCommas(whole.toString())
-  const formattedCents = cents.toString().padStart(2, '0')
-  return `${isNegative ? '-' : ''}${currency} ${formattedWhole}.${formattedCents}`
+  const scale = 10n ** BigInt(exponent)
+  const formattedWhole = addThousandCommas((absVal / scale).toString())
+  const fraction = exponent === 0 ? '' : `.${(absVal % scale).toString().padStart(exponent, '0')}`
+  return `${isNegative ? '-' : ''}${currency} ${formattedWhole}${fraction}`
 }
 
 export function canRoleMutateChargebackCases(role: string): boolean {
