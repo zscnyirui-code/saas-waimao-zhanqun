@@ -44,6 +44,8 @@ interface LiveEntryCopy {
   readonly statusLabel: string
   /** 状态代码对应的买家语言说法；没有的照原样显示代码 */
   readonly statusNames?: Readonly<Record<string, string>>
+  /** Payment method and payment request status codes, same fallback */
+  readonly paymentNames?: Readonly<Record<string, string>>
   readonly validUntilLabel: string
   readonly incotermLabel: string
   readonly paymentTermsLabel: string
@@ -150,6 +152,18 @@ const LIVE_ENTRY_COPY: Readonly<Record<EntryLang, LiveEntryCopy>> = {
     revisionLabel: '版本',
     statusLabel: '状态',
     statusNames: { SENT: '已发送', VIEWED: '已查看', ACCEPTED: '已接受', EXPIRED: '已过期', REVISED: '已有新版本' },
+    paymentNames: {
+      PSP: '在线支付',
+      BANK_TRANSFER: '银行转账',
+      PAYMENT_LINK: '付款链接',
+      PENDING: '待付款',
+      PROCESSING: '处理中',
+      SUCCEEDED: '已付款',
+      FAILED: '付款失败',
+      EXPIRED: '已过期',
+      REFUNDED: '已退款',
+      DISPUTED: '争议中',
+    },
     validUntilLabel: '有效期至',
     incotermLabel: '贸易术语',
     paymentTermsLabel: '付款条款',
@@ -202,6 +216,18 @@ const LIVE_ENTRY_COPY: Readonly<Record<EntryLang, LiveEntryCopy>> = {
     revisionLabel: '版本',
     statusLabel: '狀態',
     statusNames: { SENT: '已發送', VIEWED: '已查看', ACCEPTED: '已接受', EXPIRED: '已過期', REVISED: '已有新版本' },
+    paymentNames: {
+      PSP: '線上支付',
+      BANK_TRANSFER: '銀行匯款',
+      PAYMENT_LINK: '付款連結',
+      PENDING: '待付款',
+      PROCESSING: '處理中',
+      SUCCEEDED: '已付款',
+      FAILED: '付款失敗',
+      EXPIRED: '已過期',
+      REFUNDED: '已退款',
+      DISPUTED: '爭議中',
+    },
     validUntilLabel: '有效期至',
     incotermLabel: '貿易術語',
     paymentTermsLabel: '付款條款',
@@ -254,6 +280,18 @@ const LIVE_ENTRY_COPY: Readonly<Record<EntryLang, LiveEntryCopy>> = {
     revisionLabel: 'الإصدار',
     statusLabel: 'الحالة',
     statusNames: { SENT: 'تم الإرسال', VIEWED: 'تمت المشاهدة', ACCEPTED: 'مقبول', EXPIRED: 'منتهي الصلاحية', REVISED: 'صدرت نسخة أحدث' },
+    paymentNames: {
+      PSP: 'دفع إلكتروني',
+      BANK_TRANSFER: 'تحويل بنكي',
+      PAYMENT_LINK: 'رابط دفع',
+      PENDING: 'بانتظار الدفع',
+      PROCESSING: 'قيد المعالجة',
+      SUCCEEDED: 'تم الدفع',
+      FAILED: 'فشل الدفع',
+      EXPIRED: 'منتهي الصلاحية',
+      REFUNDED: 'تم رد المبلغ',
+      DISPUTED: 'قيد النزاع',
+    },
     validUntilLabel: 'صالح حتى',
     incotermLabel: 'شروط التجارة الدولية',
     paymentTermsLabel: 'شروط الدفع',
@@ -473,6 +511,13 @@ function buildLiveQuoteEntryScript(locale: SiteLocale): string {
     }
   }
 
+  // Merchant text, references and amounts keep their own direction, so English is not reordered in a right-to-left page.
+  function isolate(parent, value) {
+    const part = document.createElement('bdi');
+    part.textContent = value;
+    parent.appendChild(part);
+  }
+
   function addMetaItem(grid, label, value) {
     if (!grid || !value) return null;
     const box = document.createElement('div');
@@ -482,7 +527,7 @@ function buildLiveQuoteEntryScript(locale: SiteLocale): string {
     dt.textContent = label;
     const dd = document.createElement('div');
     dd.style.fontWeight = '600';
-    dd.textContent = value;
+    isolate(dd, value);
     box.appendChild(dt);
     box.appendChild(dd);
     grid.appendChild(box);
@@ -628,13 +673,13 @@ function buildLiveQuoteEntryScript(locale: SiteLocale): string {
           const tr = document.createElement('tr');
           const th = document.createElement('th');
           th.scope = 'row';
-          th.textContent = String(line.description || '');
+          isolate(th, String(line.description || ''));
           const tdSku = document.createElement('td');
           tdSku.setAttribute('data-col-label', lblSku);
-          tdSku.textContent = String(line.sku || '—');
+          isolate(tdSku, String(line.sku || '—'));
           const tdQty = document.createElement('td');
           tdQty.setAttribute('data-col-label', lblQty);
-          tdQty.textContent = line.unit ? String(line.quantity) + ' ' + String(line.unit) : String(line.quantity || '');
+          isolate(tdQty, line.unit ? String(line.quantity) + ' ' + String(line.unit) : String(line.quantity || ''));
           const tdPrice = document.createElement('td');
           tdPrice.setAttribute('data-col-label', lblUnit);
           tdPrice.textContent = formatMinor(data.currency, line.unitPriceMinor);
@@ -665,15 +710,19 @@ function buildLiveQuoteEntryScript(locale: SiteLocale): string {
             const card = document.createElement('div');
             card.className = 'bt-card';
             const title = document.createElement('h3');
-            title.textContent = '#' + String(pr.milestoneSeq) + ' ' + String(pr.label || pr.milestoneKind) + ' · ' + formatMinor(pr.currency, pr.amountMinor);
+            isolate(title, '#' + String(pr.milestoneSeq) + ' ' + String(pr.label || pr.milestoneKind));
+            title.appendChild(document.createTextNode(' · '));
+            isolate(title, formatMinor(pr.currency, pr.amountMinor));
             card.appendChild(title);
             const meta = document.createElement('p');
-            meta.textContent = String(pr.method) + ' · ' + String(pr.status);
+            const names = JSON.parse(root.getAttribute('data-payment-names') || '{}');
+            meta.textContent = (names[pr.method] || String(pr.method)) + ' · ' + (names[pr.status] || String(pr.status));
             card.appendChild(meta);
             if (pr.bankAccount) btBankAccount(card, pr.bankAccount);
             if (pr.transferReference) {
               const refP = document.createElement('p');
-              refP.textContent = (root.getAttribute('data-lbl-transferref') || 'Ref') + ': ' + String(pr.transferReference);
+              refP.textContent = (root.getAttribute('data-lbl-transferref') || 'Ref') + ': ';
+              isolate(refP, String(pr.transferReference));
               card.appendChild(refP);
             }
             if (mode === 'checkout' && typeof pr.checkoutUrl === 'string' && pr.checkoutUrl.indexOf('https://') === 0) {
@@ -772,14 +821,14 @@ export function renderBuyerLiveQuoteEntryPage(input: RenderBuyerLiveQuoteEntryPa
         `<form class="bt-card bt-live-accept" data-quote-accept-form data-msg-name="${escapeHtml(copy.acceptNameMissing)}" data-msg-gone="${escapeHtml(copy.acceptGone)}" data-msg-changed="${escapeHtml(copy.acceptChanged)}" data-msg-failed="${escapeHtml(copy.acceptFailed)}">`,
         `<h2>${escapeHtml(copy.acceptHeading)}</h2>`,
         `<label for="bt-live-accept-name">${escapeHtml(copy.acceptNameLabel)}</label>`,
-        `<input id="bt-live-accept-name" name="acceptedByName" type="text" autocomplete="name" maxlength="120" required>`,
+        `<input id="bt-live-accept-name" name="acceptedByName" type="text" dir="auto" autocomplete="name" maxlength="120" required>`,
         `<p data-quote-accept-error role="alert" hidden></p>`,
         `<button type="submit" class="bt-btn bt-btn-primary">${escapeHtml(copy.acceptCta)}</button>`,
         `</form>`,
       ].join('\n')
 
   const mainHtml = [
-    `<section class="bt-live-quote-wrap" data-live-quote-entry="${escapeHtml(input.mode)}" data-entry-mode="${escapeHtml(input.mode)}" data-api-quote-base="${escapeHtml(apiQuoteBasePath)}" data-wire-slip-action="${escapeHtml(wireSlipAction)}" data-quote-href="${escapeHtml(input.quoteRouteHref)}" data-checkout-href="${escapeHtml(input.checkoutRouteHref)}" data-lbl-seller="${escapeHtml(copy.sellerLabel)}" data-lbl-status="${escapeHtml(copy.statusLabel)}" data-status-names="${escapeHtml(JSON.stringify(copy.statusNames ?? {}))}" data-lbl-total="${escapeHtml(copy.totalLabel)}" data-lbl-valid="${escapeHtml(copy.validUntilLabel)}" data-lbl-incoterm="${escapeHtml(copy.incotermLabel)}" data-lbl-payterms="${escapeHtml(copy.paymentTermsLabel)}" data-lbl-leadtime="${escapeHtml(copy.leadTimeLabel)}" data-lbl-sku="${escapeHtml(copy.colSku)}" data-lbl-qty="${escapeHtml(copy.colQty)}" data-lbl-unitprice="${escapeHtml(copy.colUnitPrice)}" data-lbl-subtotal="${escapeHtml(copy.colSubtotal)}" data-lbl-nomilestones="${escapeHtml(copy.noMilestonesBody)}" data-lbl-payhosted="${escapeHtml(copy.payHostedCta)}" data-lbl-transferref="${escapeHtml(copy.transferRefLabel)}">`,
+    `<section class="bt-live-quote-wrap" data-live-quote-entry="${escapeHtml(input.mode)}" data-entry-mode="${escapeHtml(input.mode)}" data-api-quote-base="${escapeHtml(apiQuoteBasePath)}" data-wire-slip-action="${escapeHtml(wireSlipAction)}" data-quote-href="${escapeHtml(input.quoteRouteHref)}" data-checkout-href="${escapeHtml(input.checkoutRouteHref)}" data-lbl-seller="${escapeHtml(copy.sellerLabel)}" data-lbl-status="${escapeHtml(copy.statusLabel)}" data-status-names="${escapeHtml(JSON.stringify(copy.statusNames ?? {}))}" data-payment-names="${escapeHtml(JSON.stringify(copy.paymentNames ?? {}))}" data-lbl-total="${escapeHtml(copy.totalLabel)}" data-lbl-valid="${escapeHtml(copy.validUntilLabel)}" data-lbl-incoterm="${escapeHtml(copy.incotermLabel)}" data-lbl-payterms="${escapeHtml(copy.paymentTermsLabel)}" data-lbl-leadtime="${escapeHtml(copy.leadTimeLabel)}" data-lbl-sku="${escapeHtml(copy.colSku)}" data-lbl-qty="${escapeHtml(copy.colQty)}" data-lbl-unitprice="${escapeHtml(copy.colUnitPrice)}" data-lbl-subtotal="${escapeHtml(copy.colSubtotal)}" data-lbl-nomilestones="${escapeHtml(copy.noMilestonesBody)}" data-lbl-payhosted="${escapeHtml(copy.payHostedCta)}" data-lbl-transferref="${escapeHtml(copy.transferRefLabel)}">`,
     `<header>`,
     `<p class="bt-eyebrow">${escapeHtml(isCheckout ? copy.eyebrowCheckout : copy.eyebrowQuote)}</p>`,
     `<h1>${escapeHtml(isCheckout ? copy.checkoutTitle : copy.quoteTitle)}</h1>`,
