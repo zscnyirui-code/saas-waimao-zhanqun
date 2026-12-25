@@ -22,7 +22,8 @@ export const dynamic = 'force-dynamic'
 
 /** 客户页面：移动端保留 M10，桌面与响应式工作台直连 CRM 随访与商机基线，并提供详情抽屉与隐私导出/删除确认闭环 */
 export default async function CustomersPage({ searchParams }: { searchParams: Promise<{ state?: string | string[]; throughOn?: string | string[] }> }) {
-  const customers = await loadCustomerRows(await requireSession())
+  const session = await requireSession()
+  const customers = await loadCustomerRows(session)
   const [locale, t, params] = await Promise.all([getLocale(), getTranslations(), searchParams])
   const title = t('nav.customers')
   const importLabel = (locale === 'en' ? en : zhCN).title
@@ -72,6 +73,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
         liveCrm={true}
         routeEntryGuard={true}
         throughOn={throughOn}
+        privacyTenantId={session.tenantId}
       />
     </AppShell>
   )

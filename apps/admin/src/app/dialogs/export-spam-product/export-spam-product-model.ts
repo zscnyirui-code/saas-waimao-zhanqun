@@ -33,7 +33,7 @@ export type SpamValidationErrorCode = 'INQUIRY_REQUIRED' | 'SENDER_MISSING_FOR_B
 
 export type CreateProductErrorCode = 'NAME_REQUIRED' | 'SLUG_INVALID' | 'MODEL_REQUIRED' | 'SUBMIT_FAILED'
 
-export type LifecycleConfirmErrorCode = 'PRODUCT_REQUIRED' | 'INVALID_TRANSITION' | 'PHRASE_MISMATCH' | 'IMPACT_ACK_REQUIRED' | 'SUBMIT_FAILED'
+export type LifecycleConfirmErrorCode = 'PRODUCT_REQUIRED' | 'INVALID_TRANSITION' | 'PHRASE_MISMATCH' | 'IMPACT_ACK_REQUIRED' | 'SUBMIT_FAILED' | 'FORBIDDEN'
 
 export interface ExportDatasetSummaryInput {
   readonly scope: ExportDatasetScope

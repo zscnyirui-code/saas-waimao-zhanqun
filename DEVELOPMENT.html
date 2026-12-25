@@ -10,6 +10,46 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Ops signs sessions with a key derived from the server secret（OPS-SESSION-KEY-DERIVED）</h3>
+      <p>Ops session signing key is derived per server</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · carbon：Ops login proxy uses public origin behind nginx, disables production fallback TOTP, and handles QA sessions cleanly（OPS-LOGIN-PROXY-TOTP-REAL）</h3>
+      <p>Redirect unauthenticated Ops requests via publicUrl(request), disable local-dev fallback TOTP when NODE_ENV=production, harden redirect path sanitization, and clamp QA session /login redirects</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Ops shows dispute amounts in the currency&#39;s own scale（OPS-DISPUTE-AMOUNT-CURRENCY-SCALE）</h3>
+      <p>Zero-decimal dispute amounts are no longer shown 100 times too small or labelled USD</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Archive dialog shows real linked quotes and inquiries, and draft replies stay hidden from read-only members（ADM-PRODUCT-ARCHIVE-IMPACT-REAL）</h3>
+      <p>Product archive impact is real; draft reply text is withheld from redacted roles</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Only the workspace owner can sign new agreements for the organization（ADM-LEGAL-HOLD-OWNER-SIGNS）</h3>
+      <p>Agreements are signed by the owner only</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Help and status pages describe only what the product does today（WWW-HELP-CLAIMS-TRUE）</h3>
+      <p>Public help, template and status text matches the product</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Every real publish sends the site.published webhook（G6-PUBLISH-WEBHOOK-EVERY-PATH）</h3>
+      <p>The site.published webhook fires from every publish path, not only the editor</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Payment reminders are really e-mailed and an edited request opens（E3-PAYMENT-REMINDER-REALLY-SENT）</h3>
+      <p>Payment reminder is e-mailed to the buyer; editing a request opens its revision</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Customer drawer export and erasure are recorded, and imports keep company, country and phone（ADM-CUSTOMER-DRAWER-AND-IMPORT-REAL）</h3>
+      <p>Drawer privacy actions use the real contact privacy request; contact import stores company, country and phone</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-24">2026-12-24</time> · claude：An agency or editor cannot see the client&#39;s wallet anywhere（ADM-AGENCY-NO-WALLET）</h3>
+      <p>Wallet pages, wallet APIs and AI budget figures are closed to the editor role</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-24">2026-12-24</time> · claude：Saved inquiry replies come back after a reload and an empty reply is never sent（D2-SAVED-REPLY-SURVIVES-RELOAD）</h3>
       <p>Inquiry studio loads saved drafts from the database, refuses empty replies, allows retry after failure, and labels manual blocks correctly</p>
     </article>
