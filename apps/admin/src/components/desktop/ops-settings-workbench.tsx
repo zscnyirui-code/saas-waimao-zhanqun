@@ -25,6 +25,7 @@ import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage, BreadcrumbS
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
 import { DatePicker } from '@/components/ui/date-picker'
+import { OneTimeCodeInput } from '@/components/ui/one-time-code-input'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { SortableHeader } from '@/components/ui/sortable-header'
 import { Stepper, StepperItem } from '@/components/ui/stepper'
@@ -1021,28 +1022,24 @@ export function OpsSettingsWorkbench({ locale, title, changelogSlot, logoPreflig
                       <p id={totpHintId} className="type-caption text-ink-muted">
                         {t.totpInputHint}
                       </p>
-                      <input
+                      <OneTimeCodeInput
                         ref={totpInputRef}
                         id={totpInputId}
                         name="totpCode"
-                        type="text"
-                        inputMode="numeric"
                         autoComplete="one-time-code"
-                        pattern="\d{6}"
-                        maxLength={6}
+                        minLength={6}
                         required
                         value={totpCode}
                         placeholder={t.totpInputPlaceholder}
                         aria-invalid={totpInvalid ? 'true' : 'false'}
                         aria-describedby={totpDescribedBy}
-                        onChange={(event) => {
-                          setTotpCode(event.target.value)
+                        onChange={(next) => {
+                          setTotpCode(next)
                           if (totpPendingNotice) setTotpPendingNotice(false)
                         }}
                         onBlur={() => {
                           if (totpCode.length > 0) setTotpTouched(true)
                         }}
-                        className="ui-interactive min-h-12 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 font-mono text-base tracking-[0.3em] text-ink placeholder:tracking-normal placeholder:text-ink-subtle hover:border-line-strong focus-visible:border-brand aria-invalid:border-danger"
                       />
                       {totpInvalid ? (
                         <p id={totpErrorId} role="alert" className="type-caption text-danger">

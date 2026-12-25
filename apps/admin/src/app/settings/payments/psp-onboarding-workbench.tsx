@@ -6,6 +6,7 @@ import { type FormEvent, useCallback, useEffect, useId, useRef, useState } from 
 import { Icon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
+import { OneTimeCodeInput } from '@/components/ui/one-time-code-input'
 import { cn } from '@/lib/utils'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
@@ -993,21 +994,16 @@ export function PspOnboardingWorkbench({ locale, autoFetch, nowIso, viewportMode
               <label htmlFor={saveCodeInputId} className="block type-body-strong text-ink">
                 {copy.stepUpDialog.totpFieldLabel}
               </label>
-              <input
+              <OneTimeCodeInput
                 ref={saveCodeRef}
                 id={saveCodeInputId}
                 name="saveStepUpCode"
-                type="text"
-                inputMode="numeric"
                 autoComplete="one-time-code"
-                spellCheck={false}
-                maxLength={6}
                 data-input="save-totp"
                 value={saveCode}
                 aria-invalid={stepUp === 'failed' ? 'true' : 'false'}
                 aria-describedby={saveCodeHintId}
-                onChange={(e) => setSaveCode(e.target.value)}
-                className="min-h-11 w-full max-w-56 rounded-[var(--radius-control)] border border-line bg-canvas px-3 font-mono type-body tracking-widest text-ink"
+                onChange={setSaveCode}
               />
               <p
                 id={saveCodeHintId}
@@ -1425,21 +1421,17 @@ export function PspOnboardingWorkbench({ locale, autoFetch, nowIso, viewportMode
             <label htmlFor={ox01InputId} className="block type-body-strong text-ink">
               {copy.stepUpDialog.totpFieldLabel}
             </label>
-            <input
+            <OneTimeCodeInput
               id={ox01InputId}
               name="totpCode"
-              type="text"
-              inputMode="numeric"
               autoComplete="one-time-code"
-              spellCheck={false}
-              maxLength={6}
               data-input="ox01-totp"
               placeholder={copy.stepUpDialog.totpFieldPlaceholder}
               value={totpCode}
               aria-invalid={ox01Failed ? 'true' : 'false'}
               aria-describedby={ox01Failed ? `${ox01HintId} ${ox01ErrorId}` : ox01HintId}
-              onChange={(e) => {
-                setTotpCode(e.target.value)
+              onChange={(next) => {
+                setTotpCode(next)
                 if (ox01Failed) setOx01Failed(false)
               }}
               onKeyDown={(e) => {
@@ -1448,7 +1440,6 @@ export function PspOnboardingWorkbench({ locale, autoFetch, nowIso, viewportMode
                   void handleConfirmGoLiveStepUp()
                 }
               }}
-              className="min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 font-mono type-body tracking-widest text-ink"
             />
             <p id={ox01HintId} className="type-caption text-ink-muted [overflow-wrap:anywhere]">
               {copy.stepUpDialog.totpFieldHint}
