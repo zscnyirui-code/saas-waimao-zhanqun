@@ -8,10 +8,12 @@ import { AppError } from '@platform/core'
 import type { Db, Tx } from '@platform/db'
 import { verifyMerchantTotpFactorInDb } from '@platform/db-repositories/merchant-auth-pg'
 import { z } from 'zod'
+import { formatLocalizedMinorAmount } from '@/app/quotes/payments/[requestId]/payment-request-detail-model'
 import { isValidUuid } from '@/server/api-http'
 import { totpEnv } from '@/server/auth'
 import { isLocalProfile } from '@/server/profile'
 import type { AdminSession } from '@/server/session'
+import { resendConfig, sendMail } from '@/server/verification-mail'
 
 const POSITIVE_MINOR_RE = /^[1-9][0-9]{0,18}$/
 const CURRENCY_CODE_RE = /^[A-Z]{3}$/
@@ -245,7 +247,8 @@ export function hasExternalPspGatewayCredentials(provider?: string | null): bool
 }
 
 function hasExternalOutboundEmailCredentials(): boolean {
-  return Boolean(process.env.RESEND_API_KEY?.trim() || process.env.SMTP_HOST?.trim() || process.env.POSTMARK_SERVER_TOKEN?.trim())
+  // Resend is the only sender implemented.
+  return resendConfig() !== null
 }
 
 function classifySettlementEnvironment(
@@ -1833,7 +1836,7 @@ export async function shareMerchantPaymentRequest(db: Db, session: AdminSession,
 }
 
 export async function remindMerchantPaymentRequest(db: Db, session: AdminSession, requestId: string, input: z.infer<typeof remindPaymentRequestSchema>) {
-  return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
+  const due = await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
     await assertTenantPermission(tx, 'payment_request.create', 'write')
     const pr = await loadCorePaymentRequestOrThrow(tx, requestId)
     if (pr.status !== 'PENDING') {
@@ -1846,21 +1849,52 @@ export async function remindMerchantPaymentRequest(db: Db, session: AdminSession
     if (!pr.buyer_email) {
       throw new AppError('precondition_failed', 'no buyer email associated with quote inquiry')
     }
-
-    const receiptId = await appendAuditLog(tx, 'payment_request.remind', 'PAYMENT_REQUEST', pr.id, {
-      hasNote: Boolean(input.note?.trim()),
-    })
-
-    return {
-      receiptId,
-      b008Connected: true,
-      unconnectedFields: honesty.unconnectedFields,
-      paymentRequest: {
-        id: pr.id,
-        status: pr.status,
-        amountMinor: pr.amount_minor,
-        expiresAt: pr.expires_at.toISOString(),
-      },
+    const suppressed = await tx.query(`SELECT 1 FROM suppression_list WHERE tenant_id = app_tenant_id() AND lower(email) = lower($1)`, [pr.buyer_email])
+    if (suppressed.rows.length > 0) {
+      throw new AppError('precondition_failed', 'the buyer is on the do-not-send list')
     }
+    const seller = await tx.query<{ name: string }>(
+      `SELECT coalesce((SELECT v.document->>'sellerLegalName' FROM quote_version v WHERE v.tenant_id = t.id AND v.quote_id = $1::uuid
+                         ORDER BY v.revision DESC LIMIT 1), t.legal_name) AS name
+         FROM tenant t WHERE t.id = app_tenant_id()`,
+      [pr.quote_id],
+    )
+    const { remainingMinor } = summarizeReconciliationAndPaid(pr, await queryBankSlipsForRequest(tx, pr.id))
+    return { pr, honesty, email: pr.buyer_email, seller: seller.rows[0]?.name ?? '', remainingMinor }
   })
+
+  const { pr, honesty } = due
+  const reference = pr.quote_number ?? 'your quote'
+  const note = input.note?.trim()
+  const sent = await sendMail({
+    email: due.email,
+    subject: `Payment reminder: ${reference} from ${due.seller}`,
+    text: [
+      `This is a reminder from ${due.seller} about ${reference} (${pr.label}).`,
+      `Amount due: ${formatLocalizedMinorAmount(due.remainingMinor, pr.currency, 'en')}`,
+      `Due by: ${pr.expires_at.toISOString().slice(0, 10)}`,
+      honesty.effectiveCheckoutUrl ? `Payment link: ${honesty.effectiveCheckoutUrl}` : '',
+      pr.transfer_reference ? `Bank transfer reference: ${pr.transfer_reference}` : '',
+      note ? `\n${note}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n'),
+  })
+  if (!sent) throw new AppError('external_unavailable', 'the reminder email was not accepted by the mail provider')
+
+  const receiptId = await db.asTenant({ ...session, actor: 'MEMBER' }, (tx) =>
+    appendAuditLog(tx, 'payment_request.remind', 'PAYMENT_REQUEST', pr.id, { hasNote: Boolean(note) }),
+  )
+
+  return {
+    receiptId,
+    b008Connected: true,
+    unconnectedFields: honesty.unconnectedFields,
+    paymentRequest: {
+      id: pr.id,
+      status: pr.status,
+      amountMinor: pr.amount_minor,
+      expiresAt: pr.expires_at.toISOString(),
+    },
+  }
 }
