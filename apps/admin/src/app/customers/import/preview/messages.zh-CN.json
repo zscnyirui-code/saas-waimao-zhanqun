@@ -92,7 +92,9 @@
       "action": "操作"
     },
     "emptyCell": "—",
-    "rowLabel": "第 {row} 行"
+    "rowLabel": "第 {row} 行",
+    "notImported": "不会导入",
+    "storageNote": "公司会保存；国家/地区只保存两位字母代码，电话只保存带 + 国际区号的号码；来源备注不会导入。"
   },
   "statuses": {
     "valid": "预检通过",

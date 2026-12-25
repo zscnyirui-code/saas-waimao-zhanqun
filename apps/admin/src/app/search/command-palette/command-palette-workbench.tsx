@@ -2,8 +2,8 @@
 
 import { type KeyboardEvent as ReactKeyboardEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
+import { useVisibleNav } from '@/components/nav-access'
 import { Button } from '@/components/ui/button'
-import { useVisibleNav } from '@/components/wallet-access'
 import { cn } from '@/lib/utils'
 import {
   buildMerchantSearchUrl,
@@ -81,8 +81,8 @@ export function CommandPaletteWorkbench({
   const [blockedNotice, setBlockedNotice] = useState(false)
 
   const localCatalog = useMemo(() => getLocalCommandCatalog(locale), [locale])
-  const walletCatalog = useVisibleNav(localCatalog)
-  const roleScopedCatalog = useMemo(() => filterCommandsByRole(walletCatalog, role), [walletCatalog, role])
+  const visibleCatalog = useVisibleNav(localCatalog)
+  const roleScopedCatalog = useMemo(() => filterCommandsByRole(visibleCatalog, role), [visibleCatalog, role])
   const directoryGroups = useMemo(() => {
     const filtered = filterCommandCatalog(roleScopedCatalog, '', selectedGroup)
     return groupCommandItems(filtered)

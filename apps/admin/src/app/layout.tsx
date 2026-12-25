@@ -2,11 +2,11 @@ import type { Metadata, Viewport } from 'next'
 import { NextIntlClientProvider } from 'next-intl'
 import { getLocale, getTranslations } from 'next-intl/server'
 import type { ReactNode } from 'react'
+import { NavAccessProvider } from '@/components/nav-access'
 import { MotionProvider } from '@/components/providers'
 import { ToastProvider } from '@/components/ui/toast-viewport'
-import { WalletAccessProvider } from '@/components/wallet-access'
+import { hiddenNavHrefs } from '@/server/nav-access'
 import { currentSession } from '@/server/session'
-import { isWalletHidden } from '@/server/wallet-access'
 import './globals.css'
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -22,17 +22,17 @@ export const viewport: Viewport = { width: 'device-width', initialScale: 1, them
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const locale = await getLocale()
-  // Navigation only: the wallet APIs and pages check the role themselves, so a failed read here just leaves the link
-  const walletHidden = await currentSession()
-    .then((session) => (session ? isWalletHidden(session) : false))
-    .catch(() => false)
+  // Navigation only: pages and APIs check the role themselves, so a failed read here just leaves every entry
+  const hiddenNav = await currentSession()
+    .then((session) => (session ? hiddenNavHrefs(session) : []))
+    .catch(() => [])
   return (
     <html lang={locale}>
       <body>
         <NextIntlClientProvider>
           <MotionProvider>
             <ToastProvider locale={locale}>
-              <WalletAccessProvider hidden={walletHidden}>{children}</WalletAccessProvider>
+              <NavAccessProvider hidden={hiddenNav}>{children}</NavAccessProvider>
             </ToastProvider>
           </MotionProvider>
         </NextIntlClientProvider>

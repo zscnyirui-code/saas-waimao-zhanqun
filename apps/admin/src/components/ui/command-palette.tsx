@@ -5,7 +5,7 @@ import { useLocale } from 'next-intl'
 import { type KeyboardEvent as ReactKeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
 import { isCurrentPath, type NavItem } from '@/components/nav'
-import { useVisibleNav } from '@/components/wallet-access'
+import { useVisibleNav } from '@/components/nav-access'
 import enCopy from './overlays-messages.en.json'
 import zhCopy from './overlays-messages.zh-CN.json'
 
