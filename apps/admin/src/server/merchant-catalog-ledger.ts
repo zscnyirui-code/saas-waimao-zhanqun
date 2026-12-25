@@ -332,9 +332,10 @@ interface FactSqlRow {
   source_page?: number | null
   source_quote?: string | null
   has_passed_evidence?: boolean
+  evidence_count: number
 }
 
-function classifyFactRow(row: FactSqlRow): MerchantFactRowView {
+function classifyFactRow(row: FactSqlRow): MerchantFactRowView & { readonly evidenceCount: number } {
   const effectiveExpired = row.status === 'EXPIRED' || (row.status === 'CONFIRMED' && row.valid_until !== null && row.valid_until <= row.utc_today)
   let effectiveStatus: MerchantFactRowView['effectiveStatus'] = 'pending'
   if (row.status === 'DRAFT') effectiveStatus = 'pending'
@@ -355,6 +356,7 @@ function classifyFactRow(row: FactSqlRow): MerchantFactRowView {
     effectiveStatus,
     effectiveExpired,
     validUntil: row.valid_until,
+    evidenceCount: row.evidence_count,
     updatedAtIso: row.updated_at.toISOString(),
     ...(row.status === 'DRAFT' ? { editableText: editableText(row.value as Record<string, unknown>) } : {}),
     ...(row.source_file_name
@@ -387,7 +389,11 @@ const FACT_ROW_QUERY = `
          sf.file_name AS source_file_name,
          f.source_page,
          f.source_quote,
-         EXISTS (SELECT 1 FROM fact_evidence e WHERE e.tenant_id = f.tenant_id AND e.fact_id = f.id AND e.check_status = 'PASSED') AS has_passed_evidence
+         EXISTS (SELECT 1 FROM fact_evidence e WHERE e.tenant_id = f.tenant_id AND e.fact_id = f.id AND e.check_status = 'PASSED') AS has_passed_evidence,
+         (SELECT count(*)::int FROM (
+            SELECT f.source_file_id AS ref WHERE f.source_file_id IS NOT NULL
+            UNION SELECT COALESCE(e.source_file_id, e.certificate_id, e.id) FROM fact_evidence e WHERE e.tenant_id = f.tenant_id AND e.fact_id = f.id
+          ) refs) AS evidence_count
     FROM fact f
     LEFT JOIN source_file sf ON sf.tenant_id = f.tenant_id AND sf.id = f.source_file_id
     LEFT JOIN product p ON f.subject_type = 'PRODUCT' AND p.tenant_id = f.tenant_id AND p.id = f.subject_id

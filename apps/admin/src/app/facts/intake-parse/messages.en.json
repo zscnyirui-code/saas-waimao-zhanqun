@@ -1,6 +1,6 @@
 {
   "pageTitle": "Intake Parse Preview & Candidate Fact Review",
-  "pageSubtitle": "Preview spreadsheet column mappings and row validation results, batch-review candidate facts by source, and verify downstream page and quote impacts for sole-evidence records.",
+  "pageSubtitle": "Review candidate facts by source, confirm them in batches or reject them with a reason, and retry failed parse jobs.",
   "nav": {
     "factsLedger": "Back to Fact Ledger",
     "dntGlossary": "Do-Not-Translate Glossary",
@@ -27,7 +27,7 @@
     "sectionTitle": "Intake Parsing Channel Availability",
     "spreadsheetTitle": "Structured Spreadsheet Column Parsing (CSV / XLSX)",
     "spreadsheetReadyBadge": "Active",
-    "spreadsheetDesc": "Supports column-to-field mapping, row-level format checks, and isolated inline resubmission for failed rows.",
+    "spreadsheetDesc": "Uploaded CSV / XLSX files are read into candidate facts, listed below for review.",
     "pdfTitle": "Intelligent Document Extraction (PDF Scans & Certificates)",
     "pdfReadyBadge": "Active",
     "pdfReadyDesc": "Intelligent document extraction is configured; extracted entries flow into the candidate review queue below.",
@@ -124,6 +124,7 @@
     "colSource": "Intake Source & Evidence",
     "colStatus": "Status",
     "colReview": "Review & Rejection",
+    "manualSource": "Entered by hand",
     "soleEvidenceBadge": "Sole Evidence",
     "multiEvidenceUnit": "{count} Evidence Files",
     "evidenceMissingBadge": "Evidence Missing or Invalid",

@@ -24,7 +24,6 @@ import {
   isSoleEvidenceFact,
   mapParseJobDisplayStatus,
   mapSnapshotItemsToCandidates,
-  normalizeSoleEvidenceImpactResponse,
   type ParseJobBackendStatus,
   partitionMappedPreviewRows,
   REQUIRED_MAPPING_FIELDS,
@@ -181,47 +180,11 @@ export function IntakeParseWorkbench({
     void loadCandidatesSnapshot()
   }, [autoFetch, initialCandidates, loadCandidatesSnapshot])
 
-  const soleEvidenceFacts = useMemo(() => candidates.filter((item) => isSoleEvidenceFact(item)), [candidates])
-
-  useEffect(() => {
-    if (!autoFetch) return
-    const missingFactIds = soleEvidenceFacts.filter((item) => impactByFactId[item.id] === undefined).map((item) => item.id)
-    if (missingFactIds.length === 0) return
-
-    let cancelled = false
-    void (async () => {
-      try {
-        const [pagesRes, quotesRes] = await Promise.all([
-          fetch('/api/company/pending-sync-pages', { method: 'GET', cache: 'no-store', mode: 'same-origin' }),
-          fetch('/api/merchant/quotes', { method: 'GET', cache: 'no-store', mode: 'same-origin' }),
-        ])
-        if (cancelled) return
-        const pagesJson = pagesRes.ok ? ((await pagesRes.json()) as unknown) : { pages: [] }
-        const quotesJson = quotesRes.ok ? ((await quotesRes.json()) as unknown) : { quotes: [] }
-        if (cancelled) return
-        setImpactByFactId((prev) => {
-          const next = { ...prev }
-          for (const fid of missingFactIds) {
-            next[fid] = normalizeSoleEvidenceImpactResponse(fid, pagesJson, quotesJson)
-          }
-          return next
-        })
-      } catch {
-        if (cancelled) return
-        setImpactByFactId((prev) => {
-          const next = { ...prev }
-          for (const fid of missingFactIds) {
-            if (!next[fid]) next[fid] = { factId: fid, pages: [], quotes: [] }
-          }
-          return next
-        })
-      }
-    })()
-
-    return () => {
-      cancelled = true
-    }
-  }, [autoFetch, impactByFactId, soleEvidenceFacts])
+  // 只列影响范围确实已知的事实：待同步页面与报价单接口不按事实区分，不能拿来当某一条事实的引用清单。
+  const soleEvidenceFacts = useMemo(
+    () => candidates.filter((item) => isSoleEvidenceFact(item) && impactByFactId[item.id] !== undefined),
+    [candidates, impactByFactId],
+  )
 
   function handleChangeColumnMapping(columnId: string, nextField: StandardFactFieldKey) {
     if (readOnlyLocked) return
@@ -416,6 +379,8 @@ export function IntakeParseWorkbench({
     }
     return Array.from(map.entries()).map(([sourceKey, sourceLabel]) => ({ sourceKey, sourceLabel }))
   }, [candidates])
+  // 'ledger-intake' 是没有来源文件时的内部占位，界面上写成人话。
+  const sourceName = (label: string) => (label === 'ledger-intake' ? copy.candidates.manualSource : scrubUuidText(label))
 
   const selectedSet = useMemo(() => new Set(selectedFactIds), [selectedFactIds])
 
@@ -473,7 +438,7 @@ export function IntakeParseWorkbench({
     }
   }
 
-  function handleRejectCandidate(factId: string) {
+  async function handleRejectCandidate(factId: string) {
     if (readOnlyLocked || inFlightRef.current) return
     const rawReason = rejectDraftByFactId[factId] ?? ''
     if (!validateRejectionReason(rawReason)) {
@@ -482,6 +447,30 @@ export function IntakeParseWorkbench({
     }
     const cleanReason = scrubUuidText(rawReason.trim())
     setRejectErrorByFactId((prev) => ({ ...prev, [factId]: false }))
+    inFlightRef.current = true
+    setBusy(true)
+    setWorkbenchError(null)
+    try {
+      const res = await fetch(`/api/merchant/facts/${encodeURIComponent(factId)}/reject`, {
+        method: 'POST',
+        mode: 'same-origin',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason: cleanReason }),
+      })
+      if (!res.ok) {
+        const errKind = classifyHttpFailure(res.status)
+        if (errKind === '403') setForbiddenLocked(true)
+        setWorkbenchError(errKind)
+        return
+      }
+    } catch {
+      setWorkbenchError('network')
+      return
+    } finally {
+      inFlightRef.current = false
+      setBusy(false)
+    }
     setCandidates((prev) =>
       prev.map((item) =>
         item.id === factId
@@ -786,15 +775,13 @@ export function IntakeParseWorkbench({
       </section>
 
       {/* 3. 表格解析结果预览与源表格列 -> 事实标准字段映射 */}
-      <section className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
-        <div className="space-y-1">
-          <h2 className="type-h2 text-ink">{copy.mapping.heading}</h2>
-          <p className="type-body text-ink-muted">{copy.mapping.subtitle}</p>
-        </div>
+      {sheetPreview ? (
+        <section className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
+          <div className="space-y-1">
+            <h2 className="type-h2 text-ink">{copy.mapping.heading}</h2>
+            <p className="type-body text-ink-muted">{copy.mapping.subtitle}</p>
+          </div>
 
-        {!sheetPreview ? (
-          <p className="rounded-[var(--radius-control)] border border-line bg-surface-muted p-4 text-sm text-ink-muted">{copy.mapping.empty}</p>
-        ) : (
           <div data-sheet-preview="active" className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-control)] border border-line bg-surface-muted p-3.5">
               <div className="min-w-0 text-sm [overflow-wrap:anywhere]">
@@ -901,8 +888,8 @@ export function IntakeParseWorkbench({
               </Button>
             </div>
           </div>
-        )}
-      </section>
+        </section>
+      ) : null}
 
       {/* 4. 行级校验失败行内修正与单独重提 */}
       {failedRows.length > 0 ? (
@@ -1068,7 +1055,7 @@ export function IntakeParseWorkbench({
                 className="h-auto min-h-11 max-w-full whitespace-normal text-left [overflow-wrap:anywhere]"
               >
                 {copy.candidates.selectSameSourcePrefix}
-                {sourceLabel}
+                {sourceName(sourceLabel)}
               </Button>
             ))}
             {selectedFactIds.length > 0 ? (
@@ -1145,13 +1132,13 @@ export function IntakeParseWorkbench({
                       </td>
 
                       <td className="px-3.5 py-3 align-top [overflow-wrap:anywhere]">
-                        <p className="text-xs font-medium text-ink">{scrubUuidText(fact.sourceLabel)}</p>
+                        <p className="text-xs font-medium text-ink">{sourceName(fact.sourceLabel)}</p>
                         <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                           {isSoleEvidenceFact(fact) ? (
                             <span className="inline-flex items-center rounded-full bg-info-soft px-2 py-0.5 text-xs font-medium text-info">
                               {copy.candidates.soleEvidenceBadge}
                             </span>
-                          ) : (
+                          ) : fact.evidenceCount === 0 ? null : (
                             <span className="inline-flex items-center rounded-full bg-surface-muted px-2 py-0.5 text-xs text-ink-muted">
                               {copy.candidates.multiEvidenceUnit.replace('{count}', String(fact.evidenceCount))}
                             </span>
@@ -1214,7 +1201,7 @@ export function IntakeParseWorkbench({
                                 data-action="reject-candidate"
                                 data-fact-ref={factRef}
                                 disabled={readOnlyLocked || busy}
-                                onClick={() => handleRejectCandidate(fact.id)}
+                                onClick={() => void handleRejectCandidate(fact.id)}
                                 className="min-h-11"
                               >
                                 {copy.candidates.rejectButton}
