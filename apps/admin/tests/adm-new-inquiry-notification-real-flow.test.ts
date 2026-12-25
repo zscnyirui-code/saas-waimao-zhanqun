@@ -13,6 +13,7 @@ vi.mock('@/server/session', () => ({ currentSession: state.session }))
 import { GET as inbox } from '@/app/api/notifications/route'
 import messages from '@/components/ui/notification-drawer-messages.zh-CN.json'
 import { parseNotificationsPayload, toNotificationViewItems } from '@/components/ui/notification-drawer-model'
+import { sweepNotifications } from '@/server/notification-sweep'
 
 const uid = (n: number) => `a6000000-1212-4000-8000-${String(n).padStart(12, '0')}`
 const [A, B, OWNER, SALES, EDITOR, OTHER, PRODUCT] = [1, 2, 11, 12, 13, 14, 21].map(uid) as [string, string, string, string, string, string, string]
@@ -111,7 +112,7 @@ describe('new-inquiry notification', () => {
           WHERE n.dedupe_key = 'inquiry.received:' || (SELECT id FROM inquiry WHERE idempotency_key = $1) ORDER BY n.user_id`,
         [`a6-notify-${key}`.padEnd(16, '0')],
       )
-    const sent: Array<{ to: string[]; subject: string; scheduled_at?: string }> = []
+    const sent: Array<{ to: string[]; subject: string }> = []
     vi.stubGlobal('fetch', async (_url: string, init: { body: string }) => {
       sent.push(JSON.parse(init.body))
       return Response.json({ id: `mail-${sent.length}` })
@@ -141,13 +142,17 @@ describe('new-inquiry notification', () => {
     const fakeValue = 'x'.repeat(8)
     vi.stubEnv('RESEND_API_KEY', fakeValue)
     await submit(key)
-    await deliver()
-    expect(await emails()).toMatchObject([{ user_id: OWNER, status: 'QUEUED', held: true }])
+    await sendInquiryReceipt(edge, A, `a6-notify-${key}`.padEnd(16, '0'), '/en/contact', 'en')
+    await vi.waitFor(() => expect(sent.some((mail) => mail.to[0] === 'buyer@example.invalid')).toBe(true))
+    // held: the storefront leaves it for the hourly job, which sends it once the quiet hours are over
+    expect(await emails()).toMatchObject([{ user_id: OWNER, status: 'QUEUED', held: true, provider_message_id: null }])
+    expect(sent.some((mail) => mail.to[0] === `${OWNER}@example.invalid`)).toBe(false)
+    expect(await seenBy(A, SALES)).toHaveLength(3)
+    await sql('UPDATE notification_delivery SET not_before = now() WHERE tenant_id = $1 AND status = $2 AND not_before > now()', [A, 'QUEUED'])
+    await sweepNotifications(createEntryDb(tdb.appDriver, 'worker'))
+    expect(await emails()).toMatchObject([{ user_id: OWNER, status: 'SENT' }])
     const alert = sent.find((mail) => mail.to[0] === `${OWNER}@example.invalid`)!
     expect(alert.subject).toBe('New inquiry: Germany, LED 面板灯, 500 pcs')
-    expect(new Date(alert.scheduled_at!).getTime()).toBeGreaterThan(Date.now())
-    expect(sent.some((mail) => mail.to[0] === `${SALES}@example.invalid`)).toBe(false)
-    expect(await seenBy(A, SALES)).toHaveLength(3)
 
     await sql('DELETE FROM notification_pref WHERE tenant_id = $1', [A])
     key = 'awake'

@@ -75,7 +75,6 @@ async function sendInquiryAlerts(db: Db, tenantId: string, idempotencyKey: strin
           ? `${title}\n\n请登录商户后台，在通知或询盘中查看并回复。`
           : `${title}\n\nSign in to your dashboard and open Notifications or Inquiries to read and reply.`,
         idempotencyKey: mail.delivery_id,
-        ...(mail.send_at ? { scheduledAt: mail.send_at.toISOString() } : {}),
       })
       await recordInquiryAlertMailInDb(db, tenantId, mail.delivery_id, result)
     }

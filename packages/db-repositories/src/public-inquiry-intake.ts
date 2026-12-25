@@ -280,11 +280,9 @@ export interface InquiryAlertMail {
   readonly to_email: string
   readonly locale: string
   readonly payload: { readonly country?: string; readonly product?: string; readonly quantity?: number }
-  /** Set when the member is in quiet hours: the time they end. */
-  readonly send_at: Date | null
 }
 
-/** A6-06: the merchant e-mails about this website inquiry that nobody has handled yet; each is returned once. */
+/** A6-06: the merchant e-mails about this website inquiry that are due now; each is returned once. */
 export async function claimInquiryAlertMailsInDb(db: Db, tenantId: string, idempotencyKey: string, provider: string): Promise<InquiryAlertMail[]> {
   const tenant = assertUuidInput(tenantId, 'tenantId')
   return db.asPublic({ tenantId: tenant }, async (tx) => {

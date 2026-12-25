@@ -7,6 +7,7 @@ import { CommandPalette } from '@/components/ui/command-palette'
 import { NotificationDrawer } from '@/components/ui/notification-drawer'
 import { QuickShareDialog } from '@/components/ui/quick-share-dialog'
 import { isLocalProfile } from '@/server/profile'
+import { unreadNotificationCount } from '@/server/unread-count'
 import { DesktopNavList } from './desktop-nav'
 import { Icon } from './icons'
 import { LanguageSwitcher } from './language-switcher'
@@ -17,6 +18,7 @@ import { NavIcon } from './nav-icons'
 /** 后台的外壳：桌面端深色左侧导航（与 Figma AppSidebar 一致），手机端底部五个入口（与 Figma TabBar 一致）；语言切换在页头。 */
 export async function AppShell({ current, title, children }: { current: string; title: string; children: ReactNode }) {
   const t = await getTranslations()
+  const unread = await unreadNotificationCount()
   // 外部系统都走内置或沙盒实现时（本机档位），页头挂“沙盒”标识，免得把假实现当成真的（共用规范：沙盒不写成真实集成）
   const sandbox = isLocalProfile()
   const isCurrent = (href: string): boolean => isCurrentPath(current, href)
@@ -58,7 +60,7 @@ export async function AppShell({ current, title, children }: { current: string; 
             ) : null}
             <CommandPalette items={DESKTOP_NAV} current={current} />
             <QuickShareDialog current={current} pageTitle={title} />
-            <NotificationDrawer />
+            <NotificationDrawer initialUnreadCount={unread} />
             <Link
               href="/content"
               data-nav-content-entry="true"

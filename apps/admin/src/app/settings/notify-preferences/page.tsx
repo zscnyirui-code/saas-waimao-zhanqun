@@ -9,6 +9,7 @@ import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
 import { requireSession } from '@/server/session'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
+import { MoreEventsPanel } from './more-events-panel'
 import { buildNotifyPrefsContext } from './notify-prefs-model'
 import { NotifyPrefsWorkbench } from './notify-prefs-workbench'
 
@@ -46,6 +47,7 @@ export default async function SettingsNotifyPreferencesPage() {
         </header>
 
         {unprovisionedDemo ? <LocalDemoNotice locale={locale} /> : <NotifyPrefsWorkbench key={randomUUID()} locale={locale} initialContext={initialContext} />}
+        {unprovisionedDemo ? null : <MoreEventsPanel key={locale} locale={locale} />}
       </div>
     </AppShell>
   )
