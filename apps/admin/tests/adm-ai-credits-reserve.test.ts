@@ -14,8 +14,9 @@ import { aiProposeAction } from '@/app/editor/actions'
 import { demoHomePage } from '@/app/editor/demo-page'
 import { readBillingLedger } from '@/app/wallet/billing/billing-ledger-read'
 import { toPuckData } from '@/editor/puck-data'
-import { chargeModelCall, releaseModelCall, reserveModelCall } from '@/server/ai-credits'
+import { chargeModelCall, releaseAbandonedModelCalls, releaseModelCall, reserveModelCall } from '@/server/ai-credits'
 import { proposeEditorAiEdit } from '@/server/ai-proposer'
+import { saveCallableChoice } from '@/server/platform-model-routing'
 import { loadWalletOverview } from '@/server/wallet-overview'
 
 const answer = () =>
@@ -30,7 +31,7 @@ describe('the editor AI and the wallet', () => {
   let staffId = ''
   let calls = 0
   // what the stubbed provider does with the next call
-  let provider: (signal: AbortSignal | null | undefined) => Promise<Response>
+  let provider: (signal: AbortSignal | null | undefined, model: string) => Promise<Response>
   const sql = <R = Record<string, unknown>>(text: string, values: unknown[] = []) =>
     tdb.admin.transaction(async (tx) => {
       await tx.query('SET LOCAL ROLE app_platform')
@@ -67,7 +68,7 @@ describe('the editor AI and the wallet', () => {
     vi.stubEnv('AI_GATEWAY_DATA_REGION', 'SG')
     vi.stubGlobal('fetch', async (_url: unknown, init?: RequestInit) => {
       calls++
-      return provider(init?.signal)
+      return provider(init?.signal, (JSON.parse(String(init?.body)) as { model: string }).model)
     })
     tdb = await createTestDb()
     who.getDb.mockResolvedValue(createEntryDb(tdb.appDriver, 'admin'))
@@ -77,6 +78,7 @@ describe('the editor AI and the wallet', () => {
     for (const [name, slug, role] of [
       ['boss', 'acme', 'OWNER'],
       ['other', 'other', 'OWNER'],
+      ['seller', 'acme', 'SALES'],
     ] as const) {
       await sql(
         `INSERT INTO tenant (slug, legal_name, display_name_zh, country, industry_pack, industry_pack_version, status)
@@ -102,6 +104,23 @@ describe('the editor AI and the wallet', () => {
          1000000, 2000000, 200000, 1300000, 2600000, 260000)`,
       [list, endpoint],
     )
+    // a second priced model, and one that has no price
+    for (const key of ['neutral-backup', 'neutral-unpriced']) {
+      const extra = await id(
+        `INSERT INTO model_endpoint (key, provider, model, base_url, hosting, data_region, allows_personal_data, enabled)
+         VALUES ($1, 'neutral', $1, 'https://models.neutral-host.test/v1', 'VENDOR', 'SG', false, true)`,
+        [key],
+      )
+      if (key === 'neutral-backup')
+        await sql(
+          `INSERT INTO price_item (price_list_id, markup_bps, kind, code, unit, model_endpoint_id, provider, model, data_region,
+             input_cost_per_mtok_micros, output_cost_per_mtok_micros, cached_cost_per_mtok_micros,
+             input_price_per_mtok_micros, output_price_per_mtok_micros, cached_price_per_mtok_micros)
+           VALUES ($1::uuid, 3000, 'MODEL', 'neutral-backup', 'TOKEN', $2::uuid, 'neutral', 'neutral-backup', 'SG',
+             1000000, 2000000, 200000, 1300000, 2600000, 260000)`,
+          [list, extra],
+        )
+    }
     await sql("UPDATE price_list SET status = 'PUBLISHED', published_by = $2::uuid, effective_from = now() WHERE id = $1::uuid", [list, staffId])
     await grant('boss', 1_000_000, 'g-1')
   }, 120_000)
@@ -323,15 +342,12 @@ describe('the editor AI and the wallet', () => {
     const charges = () => sql<{ n: number }>("SELECT count(*)::int AS n FROM usage_charge WHERE idempotency_key = 'cross-charge'")
     await db
       .asTenant(as(other), (tx: never) =>
-        chargeModelCall(tx, other as never, {
-          endpointKey: 'neutral-text',
-          inputTokens: 10,
-          outputTokens: 10,
-          cachedTokens: 0,
-          idempotencyKey: 'cross-charge',
-          modelCallId: null,
+        chargeModelCall(
+          tx,
+          other as never,
+          [{ endpointKey: 'neutral-text', inputTokens: 10, outputTokens: 10, cachedTokens: 0, idempotencyKey: 'cross-charge', modelCallId: null }],
           holdId,
-        }),
+        ),
       )
       .catch(() => {})
     expect((await charges())[0]?.n).toBe(0)
@@ -339,5 +355,97 @@ describe('the editor AI and the wallet', () => {
     await db.asTenant(as(boss), (tx: never) => releaseModelCall(tx, boss.tenantId, holdId))
     expect(await gate('boss')).toEqual(before)
     expect((await statement('other')).items).toEqual([])
+  })
+
+  const lastHold = async () =>
+    (
+      await sql<{ status: string; amount: string; settled: string | null; ceiling: string }>(
+        'SELECT status, amount_micros::text AS amount, settled_micros::text AS settled, ceiling_micros::text AS ceiling FROM hold ORDER BY created_at DESC LIMIT 1',
+      )
+    )[0]
+  const unusable = (usage?: object) => async () => Response.json({ choices: [{ message: { content: '{"ops": [' } }], ...(usage ? { usage } : {}) })
+  // The merchant's own choice of a primary and a backup model, as the model settings page saves it
+  const withModels = async <T>(primary: string, fallback: string | null, run: () => Promise<T>) => {
+    vi.stubEnv('AI_GATEWAY_MODEL', [primary, fallback].filter(Boolean).join(','))
+    try {
+      const db = await who.getDb()
+      await saveCallableChoice(db, people.boss as never, 'assistant', primary, fallback)
+      return await run()
+    } finally {
+      await sql('DELETE FROM model_choice')
+      vi.stubEnv('AI_GATEWAY_MODEL', 'neutral-text')
+    }
+  }
+
+  it('charges the reported usage of an answer it cannot use', async () => {
+    const before = await balance('boss')
+    provider = unusable({ prompt_tokens: 1000, completion_tokens: 500 })
+    expect(await ask('boss')).toEqual({ mode: 'sandbox', reason: 'output_rejected', called: 1 })
+    expect((await lastHold())?.status).toBe('SETTLED')
+    expect(await balance('boss')).toBe(before - 2600)
+    provider = unusable()
+    expect((await ask('boss')).reason).toBe('gateway_error')
+    expect((await lastHold())?.status).toBe('RELEASED')
+    expect(await balance('boss')).toBe(before - 2600)
+  })
+
+  it('reserves for every candidate and charges a rejected first model as well as the backup', async () => {
+    await ask('boss')
+    const single = Number((await lastHold())?.amount)
+    const before = await balance('boss')
+    provider = async (_signal, model) => (model === 'neutral-text' ? unusable({ prompt_tokens: 1000, completion_tokens: 500 })() : answer())
+    expect(await withModels('neutral-text', 'neutral-backup', () => ask('boss'))).toMatchObject({ mode: 'gateway', called: 2 })
+    expect(Number((await lastHold())?.amount)).toBe(2 * single)
+    expect((await lastHold())?.settled).toBe('5200')
+    expect(await balance('boss')).toBe(before - 5200)
+  })
+
+  it('never calls a model that has no price', async () => {
+    const asked: string[] = []
+    provider = async (_signal, model) => {
+      asked.push(model)
+      return answer()
+    }
+    await withModels('neutral-unpriced', 'neutral-text', () => ask('boss'))
+    expect(asked).toEqual(['neutral-text'])
+    expect(await withModels('neutral-unpriced', null, () => ask('boss'))).toEqual({ mode: 'sandbox', reason: 'price_unavailable', called: 0 })
+  })
+
+  it('does not let a role without page editing spend credits', async () => {
+    const before = await balance('boss')
+    expect(await ask('seller')).toEqual({ mode: 'sandbox', reason: 'read_only', called: 0 })
+    expect(await balance('boss')).toBe(before)
+  })
+
+  it('locks the balance before it releases abandoned holds', async () => {
+    const queries: string[] = []
+    const tx = {
+      query: async (text: string) => {
+        queries.push(text)
+        return { rows: [] }
+      },
+    }
+    await releaseAbandonedModelCalls(tx as never, people.boss?.tenantId ?? '')
+    expect(queries[0]).toContain('balance_gate')
+    expect(queries[0]).toContain('FOR UPDATE')
+    expect(queries.at(-1)).toContain('UPDATE hold')
+  })
+
+  it('charges up to the hold ceiling when the provider reports more, and says so', async () => {
+    const before = await balance('boss')
+    provider = async () =>
+      Response.json({
+        choices: [{ message: { content: JSON.stringify({ ops: [{ op: 'replace', path: '/root/props/title', value: 'LED' }], summary: 's' }) } }],
+        usage: { prompt_tokens: 100_000, completion_tokens: 500 },
+      })
+    who.session = people.boss ?? null
+    const res = await aiProposeAction(toPuckData(demoHomePage('en')), 'Change the headline to LED', 'en')
+    expect(res).toMatchObject({ ok: true, mode: 'gateway', chargeCapped: true })
+    const hold = await lastHold()
+    expect(hold?.status).toBe('SETTLED')
+    // within the rounding of one markup step of the ceiling, never above it
+    expect(Number(hold?.settled)).toBeGreaterThanOrEqual(Number(hold?.ceiling) - 2)
+    expect(Number(hold?.settled)).toBeLessThanOrEqual(Number(hold?.ceiling))
+    expect(await balance('boss')).toBe(before - Number(hold?.settled))
   })
 })

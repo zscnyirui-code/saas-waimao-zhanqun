@@ -69,17 +69,19 @@ export function AiPanel({ data, locale, onReplace }: { data: Data; locale: Edito
     proposal?.mode === 'sandbox'
       ? proposal.fallbackReason === 'insufficient_balance'
         ? t('aiFallbackInsufficientBalance')
-        : proposal.fallbackReason === 'price_unavailable'
-          ? t('aiFallbackPriceUnavailable')
-          : proposal.fallbackReason === 'duplicate_request'
-            ? t('aiFallbackDuplicate')
-            : proposal.fallbackReason === 'gateway_error'
-              ? t('aiFallbackGatewayError')
-              : proposal.fallbackReason === 'model_not_allowed'
-                ? t('aiFallbackModelNotAllowed')
-                : proposal.fallbackReason === 'read_only'
-                  ? t('aiFallbackReadOnly')
-                  : t('aiFallbackMissingKeyMode')
+        : proposal.fallbackReason === 'output_rejected'
+          ? t('aiFallbackOutputRejected')
+          : proposal.fallbackReason === 'price_unavailable'
+            ? t('aiFallbackPriceUnavailable')
+            : proposal.fallbackReason === 'duplicate_request'
+              ? t('aiFallbackDuplicate')
+              : proposal.fallbackReason === 'gateway_error'
+                ? t('aiFallbackGatewayError')
+                : proposal.fallbackReason === 'model_not_allowed'
+                  ? t('aiFallbackModelNotAllowed')
+                  : proposal.fallbackReason === 'read_only'
+                    ? t('aiFallbackReadOnly')
+                    : t('aiFallbackMissingKeyMode')
       : null
 
   const planSteps: { key: string; text: string }[] = proposal
@@ -193,6 +195,7 @@ export function AiPanel({ data, locale, onReplace }: { data: Data; locale: Edito
             </p>
           ) : null}
 
+          {proposal.mode === 'gateway' && proposal.chargeCapped ? <p className="text-xs text-ink-muted">{t('aiChargeCapped')}</p> : null}
           {proposal.mode === 'gateway' && proposal.endpointKey ? (
             <p className="text-xs text-ink-muted">
               {t('aiCostCaption', {
