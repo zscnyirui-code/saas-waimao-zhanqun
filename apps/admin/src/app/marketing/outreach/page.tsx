@@ -441,8 +441,10 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                 </label>
                 <label className="block space-y-1 text-xs font-medium text-ink">
                   <span>{isEn ? 'Consent Level Recorded on List' : '名单授权级别确认'}</span>
+                  {/* consent is never preselected: a list counts as opted in only when the merchant says so */}
                   <select
                     name="explicitOptIn"
+                    defaultValue="false"
                     className="block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm font-normal text-ink"
                   >
                     <option value="true">
