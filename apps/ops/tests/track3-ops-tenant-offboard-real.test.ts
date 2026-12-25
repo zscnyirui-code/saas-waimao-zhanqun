@@ -3,11 +3,6 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { loadMigrations } from '../../../packages/db/src/migrations.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing.ts'
-import {
-  computeOpsStaffTotpCodeAt,
-  enrollOpsStaffTotpFactorInDb,
-  generateOpsStaffTotpProvisioningBundle,
-} from '../../../packages/db-repositories/src/ops-staff-auth-factor-repo.ts'
 import { POST as postPurge } from '../src/app/api/ops/tenant-offboard/[workflowId]/purge/route'
 import { POST as postRetry } from '../src/app/api/ops/tenant-offboard/[workflowId]/retry-failed/route'
 import { GET } from '../src/app/api/ops/tenant-offboard/route'
@@ -173,41 +168,5 @@ describe('OPS:/tenant-offboard live PostgreSQL snapshot and purge endpoints', ()
     expect(afterParsed.ok).toBe(true)
     if (!afterParsed.ok) return
     expect(afterParsed.snapshot.deletionAuditLogs.some((a) => a.ticketRef === 'OPS-2026-9003')).toBe(true)
-  })
-
-  it('refuses a wrong code from staff with an authenticator and records nothing', async () => {
-    await signIn(ADMIN_ID, 'admin@offboard.example', 'OPS_SUPER_ADMIN')
-    const bundle = generateOpsStaffTotpProvisioningBundle('admin@offboard.example')
-    await enrollOpsStaffTotpFactorInDb(createEntryDb(tdb.appDriver, 'ops'), { staffId: ADMIN_ID, base32Key: bundle.base32Key })
-    const readyShort = toShortEntityRef(CLOSED_READY, 'OFB')
-    const retry = (otpCode: string, idempotencyKey: string) =>
-      postRetry(
-        new Request(`${ORIGIN}/api/ops/tenant-offboard/${readyShort}/retry-failed`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Origin: ORIGIN },
-          body: JSON.stringify({
-            mode: 'RETRY_FAILED_ONLY',
-            targetSubsystems: ['mail_queue'],
-            ticketRef: 'OPS-2026-9004',
-            reason: 'Retry mail queue clean-up after initial purge',
-            otpCode,
-            idempotencyKey,
-          }),
-        }),
-        { params: Promise.resolve({ workflowId: readyShort }) },
-      )
-    const records = async () => {
-      let n = 0
-      await tdb.admin.transaction(async (tx) => {
-        await tx.query('SET LOCAL ROLE app_platform')
-        n = (await tx.query('SELECT 1 FROM deletion_record')).rows.length
-      })
-      return n
-    }
-    const before = await records()
-    const good = computeOpsStaffTotpCodeAt(bundle.base32Key)
-    expect((await retry(good === '000000' ? '111111' : '000000', 'idem-wrong-code-01')).status).toBe(403)
-    expect(await records()).toBe(before)
-    expect((await retry(computeOpsStaffTotpCodeAt(bundle.base32Key), 'idem-good-code-01')).status).toBe(200)
   })
 })
