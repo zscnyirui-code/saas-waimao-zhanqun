@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "0b472c8b6aa603d1a6204d5d81edd4f4ea5238ea0fccbc7941402f54e57f8d8e",
+  "head": "bf2ee05f2692f64fd0aa98649cc531ea17ca23d08d5177d4ea1d21c5b770bfd5",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12759,
+  "seq": 12779,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -28332,6 +28332,28 @@
       "title": "Stop switch, marketing grants and fact rejection work on stored records",
       "updated_at": "2026-12-24T16:11:02.407Z"
     },
+    "ADM-BANK-TRANSFER-REFUND-RECORD": {
+      "accept": "Owner or finance records a refund of a received bank transfer; it persists, is capped at the amount received, and appears in reconciliation and exports; exports stay listed after reload",
+      "attempts": 0,
+      "created_at": "2026-12-25T00:11:31.503Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-BANK-TRANSFER-REFUND-RECORD",
+      "kind": "feature",
+      "module": "E4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T00:11:31.904Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Record refunds of bank transfers and keep settlement exports after a reload",
+      "updated_at": "2026-12-25T00:11:31.904Z"
+    },
     "ADM-BANK-TRANSFER-REQUEST-REAL": {
       "accept": "Sending a quote attaches the only active payout account in its currency; a bank transfer request then succeeds with that account; with none or several nothing is chosen and the request is refused; another workspace's account is never used",
       "attempts": 0,
@@ -33182,6 +33204,28 @@
       "title": "Inquiry quarantine, spam, resend and export work on stored records",
       "updated_at": "2026-12-24T14:59:15.654Z"
     },
+    "ADM-INQUIRY-TEAM-NOTES": {
+      "accept": "D2-06",
+      "attempts": 0,
+      "created_at": "2026-12-25T00:09:40.936Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-INQUIRY-TEAM-NOTES",
+      "kind": "feature",
+      "module": "D2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T00:09:41.348Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Store team notes, mentions and tags on an inquiry",
+      "updated_at": "2026-12-25T00:09:41.348Z"
+    },
     "ADM-INVITE-JOIN-LEGAL-CLEARED": {
       "accept": "#42 and #43: a never-used invited email lands in the inviting workspace only; /legal-hold shows an accepted state after acceptance",
       "attempts": 0,
@@ -36722,6 +36766,28 @@
       "title": "商户报价与收款：中英文只读核对已记录的争议举证清单及截止时间",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "ADM-QUOTE-EDITOR-BUYER": {
+      "accept": "Quote editor page: buyer shown, version unchanged after sending",
+      "attempts": 0,
+      "created_at": "2026-12-25T00:05:36.931Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-QUOTE-EDITOR-BUYER",
+      "kind": "feature",
+      "module": "E1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T00:05:37.184Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Quote editor shows the inquiry's buyer and keeps the sent version",
+      "updated_at": "2026-12-25T00:05:37.184Z"
+    },
     "ADM-QUOTE-EDITOR-REAL": {
       "accept": "A draft quote edited on /quotes/editor survives reload, sales without permission cannot send, an owner sends it and gets a buyer link, both PDFs download, another workspace gets nothing",
       "attempts": 0,
@@ -38585,6 +38651,28 @@
       "status": "ready",
       "title": "Template switch saves, shows in the editor and publishes",
       "updated_at": "2026-12-24T13:09:26.617Z"
+    },
+    "ADM-SOCIAL-POST-RESULTS": {
+      "accept": "G3-02, G3-05",
+      "attempts": 0,
+      "created_at": "2026-12-25T00:05:41.065Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-SOCIAL-POST-RESULTS",
+      "kind": "feature",
+      "module": "G3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T00:05:41.323Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Track visits and inquiries per social post and label missing platform metrics",
+      "updated_at": "2026-12-25T00:05:41.323Z"
     },
     "ADM-SOURCE-READ-REAL": {
       "accept": "A CSV, XLSX or text PDF uploaded during onboarding yields draft facts with file and position; unreadable files say why; another workspace sees none",
@@ -79324,6 +79412,28 @@
       "title": "平台运营台拒付专案三项举证清单、截止时间阻断、重复回调幂等归并、双人收款限制复核与沙箱回执工作台",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "OPS-CHARGEBACK-RBAC-ISOLATION-REAL": {
+      "accept": "OPS:/chargeback-cases and GET/POST /api/ops/chargeback-cases enforce FINANCE_OPS/OPERATIONS/PLATFORM_ADMIN write RBAC, scope qaTenantIds sessions, resolve CBK-XXXXXXXX short refs, and leak zero 36-char raw UUIDs in SSR HTML or JSON",
+      "attempts": 0,
+      "created_at": "2026-12-25T00:15:07.275Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-CHARGEBACK-RBAC-ISOLATION-REAL",
+      "kind": "fix",
+      "module": "I2",
+      "notes": [
+        {
+          "actor": "carbon",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-25T00:15:07.619Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Chargeback cases enforces RBAC, QA tenant isolation, short case refs, and zero raw UUIDs in SSR HTML",
+      "updated_at": "2026-12-25T00:15:07.619Z"
+    },
     "OPS-COMMISSIONS-DEV-STATUS": {
       "accept": "Agency shares are listed from stored rows, a staff review is stored once and audited, and system status is measured",
       "attempts": 0,
@@ -79367,6 +79477,28 @@
       "status": "ready",
       "title": "The compliance map shows stored records only",
       "updated_at": "2026-12-24T17:54:36.231Z"
+    },
+    "OPS-COMPLIANCE-NOTICE-REAL": {
+      "accept": "OPS:/compliance-registry returns persisted subprocessors, retention policies, policy versions, and COMPLIANCE_CONFIG_CHANGE audit history with idempotent POST replay and QA session isolation; OPS:/notice-authority isolates QA sessions, applies server-side snapshot filters, records and reads requested authority scopes, masks staff refs, and populates dual-reviewer and merchant-safe audit fields",
+      "attempts": 0,
+      "created_at": "2026-12-25T00:15:10.672Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-COMPLIANCE-NOTICE-REAL",
+      "kind": "fix",
+      "module": "I5",
+      "notes": [
+        {
+          "actor": "carbon",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-25T00:15:10.922Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Compliance registry and notice authority routes load persisted PostgreSQL records, enforce QA isolation, and preserve idempotent writes",
+      "updated_at": "2026-12-25T00:15:10.922Z"
     },
     "OPS-COMPLIANCE-REGISTRY": {
       "accept": "交付 /compliance-registry 专页与工作台，覆盖五维合规数据地图语义化表格与辖区筛选、子处理方不足30天公告阻断（subprocessor_notice_window_short）与草稿保留、税务配置未经 FINANCE_OPS 核定禁启用（finance_approval_required）、条款同意草案诚实降级、三角色公开合规联系方式独立校验及 COMPLIANCE_CONFIG_CHANGE 统一审计留痕。",
@@ -79590,6 +79722,28 @@
       "status": "ready",
       "title": "Ops data requests work on what members actually file",
       "updated_at": "2026-12-24T14:59:35.823Z"
+    },
+    "OPS-DSAR-WORKFLOW-PERSIST-NO-SAMPLE": {
+      "accept": "Unconfigured /dsar-workflow renders not_connected without sample fallback and QA-scoped sessions render forbidden; live /dsar-workflow redacts raw UUIDs via CSR short refs and persists storefront BUYER_SITE data_subject_request forwarding, step notes, and closure with audit_log and merchant RLS visibility",
+      "attempts": 0,
+      "created_at": "2026-12-25T00:12:26.635Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-DSAR-WORKFLOW-PERSIST-NO-SAMPLE",
+      "kind": "fix",
+      "module": "I5",
+      "notes": [
+        {
+          "actor": "carbon",
+          "text": "Consulted modern-web-guidance: forms. No migration. Zero locked tests edited. Nothing is marked as passed here.",
+          "ts": "2026-12-25T00:12:27.076Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Ops DSAR workflow persists storefront buyer forwarding and closure, redacts raw UUIDs, and removes sample fallback",
+      "updated_at": "2026-12-25T00:12:27.076Z"
     },
     "OPS-DUAL-REVIEW-GATE": {
       "accept": "提供通用 <ReviewGate> 组件与纯状态机模型（apps/ops/src/components/review-gate/*）：强制拦截高危无复核（high_risk_review_required）、单人值守延时非未来时刻（effective_at_must_be_future）、发起人自审（self_review_forbidden）、非 6 位纯数字 TOTP（invalid_totp_code）与短于 4 字理由（reason_too_short）；支持待复核/延时期间展示“站点目前仍在线，复核生效后才变更状态”提示、延时倒计时到点转入待事后复查（POST_REVIEW_REQUIRED）、排程撤销终态（REVOKED）、原生 <dialog> 6 位 TOTP 二次验证弹层及吉隆坡时区（UTC+8）执行回执卡片；无缝挂载至 TenantDetailWorkbench 并与真库治理提交通道兼容；Tokens v2 零硬编码 hex 色值、全交互控件 min-h-11（>=44px）、中英双语零混排且无内部编号泄漏；J2-03 测试先行一次锁定与全套门禁通过。",
@@ -81067,6 +81221,28 @@
       "status": "ready",
       "title": "Wallet adjustments and notices in ops work on stored records",
       "updated_at": "2026-12-24T15:53:57.573Z"
+    },
+    "OPS-WALLET-REFERRALS-REAL": {
+      "accept": "OPS:/referrals verifies staff_account role in PostgreSQL, blocks QA tenant sessions, filters by merchant, and renders per-referrer accrued/paid/pending USD micros and wallet currency plus payout FX rate versions; OPS:/wallet-metering passes authoritative staffRole and URL filters, localizes bank top-up merchant names without CJK leakage in English, and refreshes live workbench balances after top-up confirmation",
+      "attempts": 0,
+      "created_at": "2026-12-25T00:12:31.360Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-WALLET-REFERRALS-REAL",
+      "kind": "fix",
+      "module": "I1",
+      "notes": [
+        {
+          "actor": "carbon",
+          "text": "Upgrades Track 3 items OPS:/wallet-metering and OPS:/referrals. No migration and zero locked-test edits.",
+          "ts": "2026-12-25T00:12:31.703Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Ops referrals and wallet-metering enforce PostgreSQL staff roles, merchant filtering, referrer payout FX versions, and live top-up sync",
+      "updated_at": "2026-12-25T00:12:31.703Z"
     },
     "PKG-01": {
       "attempts": 1,
@@ -82871,6 +83047,28 @@
       "title": "站点自定义域名绑定校验与历史版本一键原子静态路由回滚（P1）",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "SITE-HEADER-FOOTER-REAL": {
+      "accept": "C1-01, C1-06, B3-03",
+      "attempts": 0,
+      "created_at": "2026-12-25T00:05:44.803Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "SITE-HEADER-FOOTER-REAL",
+      "kind": "feature",
+      "module": "C1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T00:05:45.048Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Published header and footer use saved navigation, company name and public contacts only",
+      "updated_at": "2026-12-25T00:05:45.048Z"
+    },
     "SITE-INQUIRY-RECEIPT-REAL": {
       "accept": "a stored inquiry shows success and a receipt number; a refusal or unconfirmed answer never does",
       "attempts": 0,
@@ -82936,6 +83134,28 @@
       "status": "ready",
       "title": "The public storefront home is a labelled sample with a sign-up link",
       "updated_at": "2026-12-24T19:39:11.563Z"
+    },
+    "STOREFRONT-TURNSTILE-INQUIRY-PERSIST-PG": {
+      "accept": "Published /inquiry pages render and lazy-load Cloudflare Turnstile when turnstileSiteKey is configured, refresh tokens on retry without rotating idempotencyKey, and startStorefrontServer resolves site_id and canonical hostname from PostgreSQL edge_route/site_release while rejecting frozen or cross-tenant routes",
+      "attempts": 0,
+      "created_at": "2026-12-25T00:14:10.959Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "STOREFRONT-TURNSTILE-INQUIRY-PERSIST-PG",
+      "kind": "fix",
+      "module": "D1",
+      "notes": [
+        {
+          "actor": "carbon",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-25T00:14:11.225Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Storefront three-step inquiry flow mounts Turnstile and edge server persists resolved site_id",
+      "updated_at": "2026-12-25T00:14:11.225Z"
     },
     "TENANT-SITE-HTTPS": {
       "accept": "apps/admin/tests/tenant-site-https.test.ts passes; live retest after deploy-init, deploy and publishing a tenant site",
