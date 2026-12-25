@@ -463,7 +463,8 @@ export function MobileInquiryDetail({ inquiryId, locale }: MobileInquiryDetailPr
         return
       }
       if (!res.ok) {
-        setReplyError(copy.errorReplyGeneric)
+        // 412: there is no buyer email address to send to, so a retry cannot help
+        setReplyError(res.status === 412 ? copy.errorReplyNoEmail : copy.errorReplyGeneric)
         return
       }
       const sent = (await res.json()) as {

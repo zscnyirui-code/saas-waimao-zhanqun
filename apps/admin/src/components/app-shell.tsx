@@ -45,11 +45,11 @@ export async function AppShell({ current, title, children }: { current: string; 
       </aside>
 
       <div className="flex min-h-dvh min-w-0 flex-col">
-        <header className="flex items-center justify-between gap-2 max-md:flex-wrap border-b border-line bg-surface px-3 py-3 md:gap-3 md:px-8">
+        <header className="flex items-center justify-between gap-2 max-lg:flex-wrap border-b border-line bg-surface px-3 py-3 md:gap-3 md:px-8">
           {/* 手机端顶栏显示当前页标题（与 Figma M01 一致）；桌面端标题在正文里 */}
           <div className="min-w-0 truncate text-base font-semibold max-md:basis-full md:hidden">{title}</div>
           <div className="hidden md:block" />
-          <div className="flex shrink-0 items-center gap-1.5 max-md:gap-1 max-md:ml-auto max-md:max-w-full max-md:flex-wrap max-md:justify-end md:gap-2.5">
+          <div className="flex shrink-0 items-center gap-1.5 max-md:gap-1 max-lg:ml-auto max-lg:max-w-full max-lg:flex-wrap max-lg:justify-end md:gap-2.5">
             {sandbox ? (
               <span
                 title={t('common.sandboxNotice')}

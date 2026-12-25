@@ -1,5 +1,5 @@
 // D3: the conversation on one inquiry, oldest first: what the buyer wrote and every mail that went back.
-// Inbound buyer mail (D3-11) adds its rows here as further 'buyer' entries; the list component already renders its fields.
+// Inbound buyer mail (D3-11) is read here as further 'buyer' entries.
 import type { Db } from '@platform/db'
 
 type Tx = Parameters<Parameters<Db['asTenant']>[1]>[0]
@@ -47,6 +47,25 @@ export async function readInquiryThreadInTx(
       ORDER BY o.created_at, o.id`,
     [inquiry.id],
   )
+  const answers = await tx.query<{
+    id: string
+    from_email: string
+    subject: string
+    body_text: string
+    attachment_names: string[]
+    automatic: boolean
+    sender_unverified: boolean
+    copy_status: string | null
+    received_at: Date
+  }>(
+    `SELECT m.id, m.from_email, m.subject, m.body_text, m.attachment_names, m.automatic, m.sender_unverified, m.received_at,
+            o.status AS copy_status
+       FROM inbound_message m
+       LEFT JOIN outbound_message o ON o.tenant_id = m.tenant_id AND o.id = m.copy_message_id
+      WHERE m.tenant_id = app_tenant_id() AND m.inquiry_id = $1::uuid
+      ORDER BY m.received_at, m.id`,
+    [inquiry.id],
+  )
   const entries: InquiryThreadEntry[] = [
     { id: inquiry.id, kind: 'buyer', atIso: inquiry.receivedAt.toISOString(), body: inquiry.message },
     ...sent.rows.map(
@@ -61,6 +80,20 @@ export async function readInquiryThreadInTx(
         toEmail: redacted ? '***' : o.to_email,
         status: o.status,
         deliveryEnvironment: o.provider ? 'LIVE' : 'SANDBOX_QUEUE',
+      }),
+    ),
+    ...answers.rows.map(
+      (m): InquiryThreadEntry => ({
+        id: m.id,
+        kind: 'buyer',
+        atIso: m.received_at.toISOString(),
+        body: redacted ? null : m.body_text,
+        ...(redacted ? {} : { subject: m.subject, attachmentNames: m.attachment_names }),
+        fromEmail: redacted ? '***' : m.from_email,
+        automatic: m.automatic,
+        senderUnverified: m.sender_unverified,
+        // no copy was queued (no mailbox on file, or the merchant wrote it): nothing to report
+        ...(m.copy_status === null ? {} : { copySent: m.copy_status === 'SENT' || m.copy_status === 'DELIVERED' }),
       }),
     ),
   ]

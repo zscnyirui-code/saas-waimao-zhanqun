@@ -19,7 +19,9 @@ import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmente
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { SkeletonCard } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
+import type { InquiryThreadEntry } from '@/server/inquiry-thread'
 import { AssignColleague } from '../inquiries/assign-colleague'
+import { InquiryThread } from '../inquiries/inquiry-thread'
 import { LiveInquiryThread } from '../inquiries/live-inquiry-thread'
 import { AssignedInquiries, useAssignedInquiries } from './assigned-inquiries'
 import { getInquiryNotificationCopy, INQUIRY_NOTIFICATION_STATES, type InquiryNotificationState } from './inquiries-notification-messages'
@@ -186,6 +188,7 @@ const LIVE_INQ_COPY = {
     clearPendingAction: '我已核实并填清全部价格与交期承诺',
     saveDraftAction: '保存回复草稿',
     approveQueueAction: '批准并排入平台代发队列',
+    noBuyerEmail: '未发送：这条询盘没有可用的买家邮箱。',
     sandboxReceipt: '已排入平台代发队列（状态：QUEUED · 沙盒队列，未连接外部真实邮件通道，不虚报已送达）。',
     sentReceipt: '邮件服务已接收，回复已发给买家。',
     failedReceipt: '回复没有发出：邮件服务未接收，可到通知恢复页重发。',
@@ -224,6 +227,7 @@ const LIVE_INQ_COPY = {
     clearPendingAction: 'Mark commercial fields verified & completed',
     saveDraftAction: 'Save reply draft',
     approveQueueAction: 'Approve & queue reply',
+    noBuyerEmail: 'Not sent: this inquiry has no buyer email address.',
     sandboxReceipt: 'Queued in platform outbound queue (Status: QUEUED · Sandbox queue; external mail transport not connected).',
     sentReceipt: 'The mail service accepted your reply to the buyer.',
     failedReceipt: 'The reply was not sent: the mail service did not accept it. Resend it from notification recovery.',
@@ -333,6 +337,7 @@ export function SalesInquiriesDesktop({
   const [studioBusy, setStudioBusy] = useState(false)
   const [followupBusy, setFollowupBusy] = useState(false)
   const [fullMessage, setFullMessage] = useState<string | null>(null)
+  const [studioThread, setStudioThread] = useState<{ id: string; entries: readonly InquiryThreadEntry[] } | null>(null)
   const [draftId, setDraftId] = useState<string | null>(null)
   const [draftSubject, setDraftSubject] = useState('')
   const [draftBody, setDraftBody] = useState('')
@@ -461,8 +466,10 @@ export function SalesInquiriesDesktop({
           pendingFields: LivePendingField[]
         } | null
         outboundMessages: Array<{ deliveryEnvironment: string; status?: string }>
+        thread?: readonly InquiryThreadEntry[]
       }
       setFullMessage(data.inquiry.message)
+      setStudioThread(data.thread ? { id: inquiryId, entries: data.thread } : null)
       if (data.draft) {
         setDraftId(data.draft.id)
         setDraftSubject(data.draft.subject ?? '')
@@ -547,7 +554,8 @@ export function SalesInquiriesDesktop({
         }),
       })
       if (!res.ok) {
-        setStudioError(lt.errorGeneric)
+        // 412: there is no buyer email address to send to
+        setStudioError(res.status === 412 ? lt.noBuyerEmail : lt.errorGeneric)
         return
       }
       const sent = (await res.json()) as { outboundMessage: { deliveryEnvironment: string; status?: string } }
@@ -775,7 +783,7 @@ export function SalesInquiriesDesktop({
             className="max-w-full overflow-x-auto"
           >
             {STATUS_KEYS.map((key) => (
-              <SegmentedControlItem key={key} value={key} className="gap-1.5 whitespace-nowrap">
+              <SegmentedControlItem key={key} value={key} className="flex-none gap-1.5 whitespace-nowrap">
                 <span>{t.filters[key]}</span>
                 <span aria-hidden={!counts} className="type-caption rounded-[var(--radius-pill)] bg-canvas px-1.5 py-0.5 tabular-nums text-ink-muted">
                   {counts?.[key] ?? copy.common.dash}
@@ -1077,7 +1085,11 @@ export function SalesInquiriesDesktop({
             {/* 中：邮件回流与内部协作 */}
             <section className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-line bg-canvas p-4">
               <h3 className="type-h3 text-ink">{t.studio.threadHeading}</h3>
-              <p className="type-body text-ink-muted">{t.studio.threadEmpty}</p>
+              {selected && studioThread?.id === selected.id ? (
+                <InquiryThread entries={studioThread.entries} locale={locale} />
+              ) : (
+                <p className="type-body text-ink-muted">{t.studio.threadEmpty}</p>
+              )}
               {liveEnabled && selected ? (
                 <Button asChild variant="outline" size="sm" className="min-h-11 w-fit">
                   <Link href={`/inquiries/${selected.id}`}>{lt.teamNotesLink}</Link>

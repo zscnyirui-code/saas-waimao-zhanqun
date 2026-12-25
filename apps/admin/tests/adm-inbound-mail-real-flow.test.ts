@@ -151,7 +151,15 @@ describe('inbound buyer mail', () => {
     expect(await messages(id)).toMatchObject([
       { from_email: BUYER, body_text: 'We take 500 pcs.', attachment_names: ['spec.pdf'], automatic: false, sender_unverified: false, copy_sent: true },
     ])
-    expect((await readMerchantInquiryDetail(db, owner(), id)).outboundMessages.map((m) => m.kind).sort()).toEqual(['RECEIPT', 'REPLY'])
+    const detail = await readMerchantInquiryDetail(db, owner(), id)
+    expect(detail.outboundMessages.map((m) => m.kind).sort()).toEqual(['RECEIPT', 'REPLY'])
+    // the whole conversation, oldest first: the question, the confirmation, the reply and the mailed answer
+    expect(detail.thread.map((entry) => [entry.kind, entry.body])).toMatchObject([
+      ['buyer', 'Price please'],
+      ['receipt', expect.any(String)],
+      ['reply', 'Hello'],
+      ['buyer', 'We take 500 pcs.'],
+    ])
     expect(sent).toHaveLength(1)
     expect(sent[0]).toMatchObject({ to: ['owner@in-a.test'], reply_to: BUYER, attachments: [{ filename: 'spec.pdf', path: 'https://files.test/spec' }] })
     expect(sent[0]?.text).toContain('We take 500 pcs.')
