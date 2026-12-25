@@ -6,6 +6,7 @@ import { handleFormSelfTest } from './form-selftest.ts'
 import { buildSafeResponseHeaders, DEFAULT_MAX_JSON_BODY_BYTES, errorResponse, extractRequestHostname, jsonResponse, normalizeHostname } from './http.ts'
 import type { StorefrontWorkerApp, StorefrontWorkerConfig } from './types.ts'
 import { handlePaymentWebhookRequest } from './webhook.ts'
+import { handleWhatsappClick, WHATSAPP_CLICK_PATH, WHATSAPP_SCRIPT_PATH, withWhatsappClickScript } from './whatsapp-click.ts'
 
 export { computeDurableInquiryReceiptRef } from './api.ts'
 export * from './buyer-pageview-beacon.ts'
@@ -54,6 +55,11 @@ export function createStorefrontWorker(config: StorefrontWorkerConfig): Storefro
             runtime: config.runtime,
             maxJsonBodyBytes,
           })
+        }
+
+        // D1-11：WhatsApp 点击记录与它的页面脚本
+        if (url.pathname === WHATSAPP_SCRIPT_PATH || url.pathname === WHATSAPP_CLICK_PATH) {
+          return await handleWhatsappClick(request, hostname, config.runtime, config.pgEdge)
         }
 
         // A7-03：商户后台签名发起的表单投递自检
@@ -136,7 +142,7 @@ export function createStorefrontWorker(config: StorefrontWorkerConfig): Storefro
         const emptyBody =
           method === 'HEAD' || edgeRes.status === 204 || edgeRes.status === 304 || (edgeRes.status >= 300 && edgeRes.status < 400 && !edgeRes.body)
         const responseBody = emptyBody ? null : edgeRes.rawBody ? new Uint8Array(edgeRes.rawBody) : edgeRes.body
-        return new Response(responseBody, {
+        return new Response(withWhatsappClickScript(responseBody, headers.get('content-type')), {
           status: edgeRes.status,
           headers,
         })
