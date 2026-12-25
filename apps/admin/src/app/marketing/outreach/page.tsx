@@ -10,7 +10,7 @@ function describeOutreachBanner(
   errorCode: string | null,
   sentParam: string | null,
   isEn: boolean,
-): { readonly tone: 'ok' | 'warn'; readonly text: string } | null {
+): { readonly tone: 'ok' | 'warn'; readonly text: string; readonly link?: { readonly href: string; readonly label: string } } | null {
   if (notice === 'outreach_dispatched') {
     const count = Number(sentParam ?? '0')
     return {
@@ -34,6 +34,15 @@ function describeOutreachBanner(
       text: isEn
         ? 'Upstream email provider rejected or timed out on the dispatch batch (0 delivered). Please verify sender domain configuration.'
         : '上游发信服务商拒绝或请求超时（实际送达 0 封），请核对发信域授权配置后重试。',
+    }
+  }
+  if (errorCode === 'sender_postal_address_required') {
+    return {
+      tone: 'warn',
+      text: isEn
+        ? 'Nothing was sent: the recipient country rules require your company postal address, and none is saved yet.'
+        : '本次未发送：收件人所在国的规则要求邮件带上贵公司的通信地址，目前尚未填写。',
+      link: { href: '/settings/profile-brand', label: isEn ? 'Add the company address' : '填写公司地址' },
     }
   }
   if (errorCode === 'all_recipients_already_sent') {
@@ -105,6 +114,11 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
             }`}
           >
             {banner.text}
+            {banner.link ? (
+              <a href={banner.link.href} className="ml-2 inline-flex min-h-11 items-center font-medium underline">
+                {banner.link.label}
+              </a>
+            ) : null}
           </div>
         ) : null}
 

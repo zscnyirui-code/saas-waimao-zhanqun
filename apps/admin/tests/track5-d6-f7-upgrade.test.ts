@@ -666,6 +666,48 @@ describe('Track 5 D6 (Trade Shows & Offline) + F7 (Compliant Outbound Outreach) 
         ).status,
       ).toBe(200)
 
+      // F7-02: no confirmed sender postal address -> refused before anything is queued or mailed.
+      vi.stubEnv('RESEND_API_KEY', ['test', 'resend', 'stub'].join('-'))
+      const noAddressFetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response(JSON.stringify({ id: 're_none' }), { status: 200 }))
+      const activate = (f: FormData) => {
+        f.set('action', 'toggle_sequence')
+        f.set('sequenceId', seqId)
+        f.set('status', 'ACTIVE')
+      }
+      const noAddress = await postJson({ tenantId: tenantGated.tenantId, userId: tenantGated.ownerId }, activate)
+      expect(noAddress.status).toBe(422)
+      expect(noAddress.body).toMatchObject({ code: 'sender_postal_address_required', addressPath: '/settings/profile-brand' })
+      expect(noAddressFetch).not.toHaveBeenCalled()
+      expect(await sql('SELECT id FROM audit_log WHERE tenant_id = $1::uuid AND action = $2', [tenantGated.tenantId, 'outreach.batch_reserved'])).toHaveLength(
+        0,
+      )
+      expect(await sql('SELECT status, queued_dispatch_count, sent_count FROM outreach_sequence WHERE id = $1::uuid', [seqId])).toEqual([
+        { status: 'DRAFT', queued_dispatch_count: 0, sent_count: 0 },
+      ])
+      const noAddressHtml = await postHtmlForm({ tenantId: tenantGated.tenantId, userId: tenantGated.ownerId }, (f) => {
+        activate(f)
+        f.set('returnTo', '/marketing/outreach')
+      })
+      expect(noAddressHtml.headers.get('location')).toContain('error=sender_postal_address_required')
+      const blockedPage = renderToStaticMarkup(
+        createElement('div', null, await CompliantOutreachPage({ searchParams: Promise.resolve({ error: 'sender_postal_address_required' }) })),
+      )
+      expect(blockedPage).toContain('href="/settings/profile-brand"')
+      expect(blockedPage).not.toContain('Registered Jurisdiction')
+      noAddressFetch.mockRestore()
+
+      const repos = createPgDatabaseRepositories(db)
+      const address = await repos.createDraftFactInDb({
+        tenantId: tenantGated.tenantId,
+        userId: tenantGated.ownerId,
+        subjectType: 'COMPANY',
+        subjectId: null,
+        attributeKey: 'registered_address',
+        origin: 'OWNER_INPUT',
+        value: { t: 'text', text: 'Industriestrasse 42, 30159 Hannover' },
+      } as Parameters<typeof repos.createDraftFactInDb>[0])
+      await repos.confirmFactInDb({ tenantId: tenantGated.tenantId, actor: { type: 'USER', id: tenantGated.ownerId }, factId: address.id })
+
       // RESEND_API_KEY unconfigured -> fail honestly with 503 & queued_dispatch_count = 0 (no fake sends!)
       delete process.env.RESEND_API_KEY
       const noMailRes = await postJson({ tenantId: tenantGated.tenantId, userId: tenantGated.ownerId }, (f) => {
@@ -716,6 +758,7 @@ describe('Track 5 D6 (Trade Shows & Offline) + F7 (Compliant Outbound Outreach) 
       expect(frMail?.text).not.toContain('[1-Click Unsubscribe]')
       expect(usMail?.text).toContain('15 U.S.C. § 7704')
       expect(usMail?.headers['List-Unsubscribe-Post']).toBe('List-Unsubscribe=One-Click')
+      expect(usMail?.text).toContain('Physical Postal Address: Industriestrasse 42, 30159 Hannover (DE)')
 
       // 5. Public UNAUTHENTICATED 1-click unsubscribe route (GET + RFC 8058 POST) with currentSession = null!
       mocks.session.mockResolvedValue(null)
