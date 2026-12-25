@@ -1,6 +1,6 @@
 // C5-07：给站点加第二语言、逐页录入译文。没有机器翻译：每一处文字由商户自己填，填全了才保存整页。
 // 可选语言以渲染器里整套固定文案都有译文的语言为准（SITE_CHROME）。
-import { AppError, isSiteLocale, type SiteLocale } from '@platform/core'
+import { AppError, isSiteLocale, OPEN_SITE_LOCALES, type SiteLocale } from '@platform/core'
 import type { Db, Tx } from '@platform/db'
 import { SITE_CHROME, type TranslatedSiteLocale } from '@platform/renderer/compiler'
 import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
@@ -27,6 +27,8 @@ export type TranslationPage = {
   strings: (TranslatableString & { target: string })[]
   /** 这门语言已经有整页内容（可能比原文旧） */
   hasTarget: boolean
+  /** C5-05：存过译文之后原文又改了 */
+  stale: boolean
 }
 export type SiteTranslation = {
   siteId: string
@@ -189,6 +191,13 @@ export async function loadSiteTranslation(db: Db, session: PageSession): Promise
     const { site, pages } = found
     const second = site.locales.find((l): l is SiteLocale => l !== site.default_locale && isSiteLocale(l)) ?? null
     const hasHome = pages.some((p) => p.page_type === 'HOME' && p.draft_data?.locales?.[site.default_locale])
+    const staleRows = second
+      ? await tx.query<{ page_id: string }>(`SELECT page_id FROM translation_status WHERE tenant_id = $1 AND locale = $2 AND status = 'STALE'`, [
+          session.tenantId,
+          second,
+        ])
+      : null
+    const stale = new Set(staleRows?.rows.map((r) => r.page_id))
     return {
       siteId: site.id,
       defaultLocale: site.default_locale,
@@ -204,7 +213,7 @@ export async function loadSiteTranslation(db: Db, session: PageSession): Promise
               visitPageText(structuredClone(source), (k, v, _set, maxLength) =>
                 strings.push({ key: k, source: v, target: done.get(k) ?? '', ...(maxLength ? { maxLength } : {}) }),
               )
-              return { key, type, route, strings, hasTarget: target !== null }
+              return { key, type, route, strings, hasTarget: target !== null, stale: stale.has(key) }
             })
           : [],
     }
@@ -278,6 +287,16 @@ export async function savePageTranslation(
     )
     if (updated.rows.length === 0) throw new AppError('conflict', 'the page changed while saving')
     await insertVersion(tx, session, row.id, next, doc)
+    // C5-05 / C5-09：记下这份译文依据的版本。原文之后改了，编辑器保存会把它标为过期。
+    if (OPEN_SITE_LOCALES.some((l) => l === second)) {
+      await tx.query(
+        `INSERT INTO translation_status (tenant_id, page_id, locale, source_locale, status, source_version_id)
+         SELECT $1::uuid, $2::uuid, $3, $4, 'UP_TO_DATE', id FROM page_version WHERE tenant_id = $1::uuid AND page_id = $2::uuid AND version = $5
+         ON CONFLICT (page_id, locale) DO UPDATE
+           SET source_locale = EXCLUDED.source_locale, status = 'UP_TO_DATE', source_version_id = EXCLUDED.source_version_id`,
+        [session.tenantId, row.id, second, found.site.default_locale, next],
+      )
+    }
     return { ok: true }
   })
 }

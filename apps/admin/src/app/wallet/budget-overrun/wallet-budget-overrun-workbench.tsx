@@ -100,7 +100,7 @@ export function WalletBudgetOverrunWorkbench({
   const [budgetSaving, setBudgetSaving] = useState<boolean>(false)
   const [budgetSaveStatus, setBudgetSaveStatus] = useState<'idle' | 'saved' | 'failed'>('idle')
 
-  const liveAllocatedTotalCents = useMemo(() => computeLiveAllocatedTotalCents(budgetForm), [budgetForm])
+  const liveAllocatedTotalCents = useMemo(() => computeLiveAllocatedTotalCents(budgetForm, currency), [budgetForm, currency])
 
   // ---------- 2. 1.5 倍超额停顿卡与二次确认续跑决断 ----------
   const [holds, setHolds] = useState<readonly OverrunHoldItem[]>(() => initialHolds ?? [])
@@ -152,7 +152,7 @@ export function WalletBudgetOverrunWorkbench({
               setConfirmedBudgets(normalized)
               setCurrency((data as { currency?: string | null }).currency ?? null)
               if (!hasUnsavedBudgetDraftRef.current) {
-                setBudgetForm(budgetsSnapshotToDraftForm(normalized))
+                setBudgetForm(budgetsSnapshotToDraftForm(normalized, (data as { currency?: string | null }).currency))
               }
             })
             .catch(() => {
@@ -187,7 +187,7 @@ export function WalletBudgetOverrunWorkbench({
               if (cancelled) return
               const normalized = normalizeAutoTopupResponse(data)
               setAutoTopupSnapshot(normalized)
-              setAutoTopupForm(autoTopupSnapshotToForm(normalized))
+              setAutoTopupForm(autoTopupSnapshotToForm(normalized, (data as { currency?: string | null }).currency))
             })
             .catch(() => {
               // 保持诚实默认态
@@ -220,7 +220,7 @@ export function WalletBudgetOverrunWorkbench({
   const submitBudgetSettings = useCallback(async () => {
     if (budgetSaveInFlightRef.current) return
 
-    const validation = validateBudgetDraftForm(budgetForm)
+    const validation = validateBudgetDraftForm(budgetForm, currency)
     if (!validation.ok) {
       setBudgetErrors(validation.errors)
       return
@@ -265,7 +265,7 @@ export function WalletBudgetOverrunWorkbench({
       hasUnsavedBudgetDraftRef.current = false
       clearBudgetDraftFromSession(getSafeSessionStorage(), effectiveScopeKey)
       setConfirmedBudgets(effectiveConfirmed)
-      setBudgetForm(budgetsSnapshotToDraftForm(effectiveConfirmed))
+      setBudgetForm(budgetsSnapshotToDraftForm(effectiveConfirmed, currency))
       setBudgetDraftRestored(false)
       setBudgetSaveStatus('saved')
     } catch {
@@ -276,7 +276,7 @@ export function WalletBudgetOverrunWorkbench({
       budgetSaveInFlightRef.current = false
       setBudgetSaving(false)
     }
-  }, [budgetForm, effectiveScopeKey])
+  }, [budgetForm, effectiveScopeKey, currency])
 
   const handleBudgetFormSubmit = useCallback(
     (event: FormEvent<HTMLFormElement>) => {
@@ -367,7 +367,7 @@ export function WalletBudgetOverrunWorkbench({
       event.preventDefault()
       if (autoTopupSaveInFlightRef.current) return
 
-      const validation = validateAutoTopupForm(autoTopupForm)
+      const validation = validateAutoTopupForm(autoTopupForm, currency)
       if (!validation.ok) {
         setAutoTopupErrors(validation.errors)
         setAutoTopupSaveStatus('idle')
@@ -409,7 +409,7 @@ export function WalletBudgetOverrunWorkbench({
           monthlyUsedCents: Number(autoTopupSnapshot.monthlyUsedCents),
         })
         setAutoTopupSnapshot(nextSnapshot)
-        setAutoTopupForm(autoTopupSnapshotToForm(nextSnapshot))
+        setAutoTopupForm(autoTopupSnapshotToForm(nextSnapshot, currency))
         setAutoTopupSaveStatus('saved')
       } catch {
         setAutoTopupSaveStatus('failed')
@@ -418,7 +418,7 @@ export function WalletBudgetOverrunWorkbench({
         setAutoTopupSaving(false)
       }
     },
-    [autoTopupForm, autoTopupSnapshot.monthlyUsedCents],
+    [autoTopupForm, autoTopupSnapshot.monthlyUsedCents, currency],
   )
 
   const monthlyTotalInputId = `${baseId}-monthly-total`

@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "7eb88c673bcf462d22daf451b9faef14db4f38f6eee60a5927c4d2e93e3f3e03",
+  "head": "0d8625b4bd3d830a3c8ef3c0031b8a3d1587fb0f7cd215a663a6bcc999115a87",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12831,
+  "seq": 12847,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -30663,6 +30663,28 @@
       "title": "编辑器改路由保留失败输入并按实际回执显示 301 结果",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "ADM-EDITOR-ROLE-DESIGNER-LOCALE": {
+      "accept": "SALES and VIEWER are refused on home create and save with no new page_version row, OWNER can do both; the form designer loads on an English-only site under a Chinese console",
+      "attempts": 0,
+      "created_at": "2026-12-25T01:50:38.027Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-EDITOR-ROLE-DESIGNER-LOCALE",
+      "kind": "feature",
+      "module": "C3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T01:50:38.410Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Only roles that may edit pages can create or save the home draft; form designer reads the site language",
+      "updated_at": "2026-12-25T01:50:38.410Z"
+    },
     "ADM-EDITOR-SAVE-FEEDBACK": {
       "accept": "仅修正编辑器手动保存的成功反馈：成功后再编辑或请求期间编辑不误报新内容已保存；保留当前内容与已成功返回的版本基线、错误和冲突，下一次手动保存仍须显式触发。独立合成场景先复现，不改保存服务、自动保存、主题或发布。",
       "attempts": 0,
@@ -31389,6 +31411,28 @@
       "status_reason": "主线已合入交付（commit 0c9de180d）",
       "title": "商户后台：查看和按选择顺序调整企业档案中的常用贸易术语",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "ADM-FACT-INTAKE-REVIEW-STORED": {
+      "accept": "Reject with a reason reads REJECTED in Postgres after reload; batch confirm reads CONFIRMED; SALES gets 403; a second workspace sees only its own facts",
+      "attempts": 0,
+      "created_at": "2026-12-25T02:05:44.078Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-FACT-INTAKE-REVIEW-STORED",
+      "kind": "feature",
+      "module": "B1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T02:05:44.358Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Rejecting a candidate fact is stored and evidence counts are real",
+      "updated_at": "2026-12-25T02:05:44.358Z"
     },
     "ADM-FACT-INTAKE-SELECTION": {
       "accept": "仅 /facts 的现有资料进件抽屉，中英文如实显示当次本地选择数，不声称已加入进件队列、会解析或记出处。重选及拖入更新、空事件或取消不误报，关闭后两入口重开均回初始态。保留 #705/#836 主区与共享上传原语，独立合成验收，不改旧锁；不读取文件名称、路径、内容，不上传、解析、接接口或改业务流程。",
@@ -35380,6 +35424,28 @@
       "title": "开通向导断点续办、来源导入失败恢复与语种选择（UI-AU-14）",
       "updated_at": "2026-12-21T19:42:16.554Z"
     },
+    "ADM-ONBOARDING-SAVED-CHOICES": {
+      "accept": "Theme and site languages survive a reload and read back from Postgres; preflight legal check follows stored acceptances on any device; SALES cannot save and another workspace is unaffected",
+      "attempts": 0,
+      "created_at": "2026-12-25T01:50:41.619Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-ONBOARDING-SAVED-CHOICES",
+      "kind": "feature",
+      "module": "A3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T01:50:41.892Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Onboarding keeps the chosen style and languages and reads stored agreements",
+      "updated_at": "2026-12-25T01:50:41.892Z"
+    },
     "ADM-ONBOARDING-STEP-FOCUS": {
       "accept": "限 /onboarding 既有六步本地交互。只有明确上一步或下一步确实切步时，定位新步已有标题，后续 Tab 能到该步内容；首屏、重渲染及步内操作不抢焦点，校验受阻保 #865 错误字段定位。保持中英标题、输入、步序、真实行业目录及既有 #807/#905 锁不变；不接 API 或业务数据，不触发上传、审批、草稿生成或发布，不改权限、共享原语或其它行为。仅在合成隔离界面验证。",
       "attempts": 0,
@@ -36724,6 +36790,28 @@
       "status_reason": "主线已合入交付（commit a1a80c54e）",
       "title": "商户后台商品内容来源核验、包装规格、有效期到期、不公开隔离与版本对比专页",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "ADM-PRODUCT-EDITS-PERSIST": {
+      "accept": "Editing an ACTIVE product with English copy saves and stays ACTIVE after reload; batch import opens the real import; Restore then Save brings back name and ACTIVE; SALES gets 403 and another tenant 404",
+      "attempts": 0,
+      "created_at": "2026-12-25T01:50:45.076Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-PRODUCT-EDITS-PERSIST",
+      "kind": "feature",
+      "module": "B4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T01:50:45.361Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Product edits keep the product live and restores, imports and messages do what they say",
+      "updated_at": "2026-12-25T01:50:45.361Z"
     },
     "ADM-PRODUCT-PAGES-REAL-DATA": {
       "accept": "Tab counts match the rows; content states shows and saves the workspace's own products; values typed for a new SKU are kept as draft facts; read-only roles cannot save",
@@ -38872,6 +38960,28 @@
       "title": "Template switch saves, shows in the editor and publishes",
       "updated_at": "2026-12-24T13:09:26.617Z"
     },
+    "ADM-SITE-TRANSLATION-OUT-OF-DATE": {
+      "accept": "After the source page is edited, Site languages shows Out of date until the translation is saved again; the status reads back from Postgres; another tenant is unaffected",
+      "attempts": 0,
+      "created_at": "2026-12-25T02:05:48.175Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-SITE-TRANSLATION-OUT-OF-DATE",
+      "kind": "feature",
+      "module": "C5",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T02:05:48.447Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Translations show as out of date when the original text changes",
+      "updated_at": "2026-12-25T02:05:48.447Z"
+    },
     "ADM-SOCIAL-INBOX-LABELS": {
       "accept": "In zh-CN the interaction inbox shows no raw codes, and converting an approved reply to an inquiry keeps it approved after reload.",
       "attempts": 0,
@@ -40273,6 +40383,28 @@
       "status_reason": "主线已合入交付（commit 042af325c）",
       "title": "商户后台：钱包概览未连接诚实展示、对公转账凭证三态回执与版本化价目表专页（P1）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "ADM-WALLET-VND-WHOLE-AMOUNTS": {
+      "accept": "On a VND wallet the saved monthly total, auto top-up and transfer cap read back from Postgres exactly as typed; decimals are rejected; USD amounts unchanged; another tenant is unaffected",
+      "attempts": 0,
+      "created_at": "2026-12-25T01:50:48.607Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-WALLET-VND-WHOLE-AMOUNTS",
+      "kind": "feature",
+      "module": "A5",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T01:50:48.922Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "VND budgets, caps and auto top-up amounts are stored as typed",
+      "updated_at": "2026-12-25T01:50:48.922Z"
     },
     "ADM-WEB-INQUIRY-CONTACT": {
       "accept": "D4-01: a website inquiry with an email creates one contact per email in that tenant and links it",
@@ -48006,6 +48138,28 @@
       "status_reason": "主线已合入交付（commit 70b3c8653）",
       "title": "验收买家在同页快览两款样品时，起订量与选项互不串用",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "C1-SAMPLE-HEADER-COMPANY-NAME": {
+      "accept": "On the sample home the brand link reads Northlight Lighting and Home appears once in the menu, in both languages",
+      "attempts": 0,
+      "created_at": "2026-12-25T02:05:52.064Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "C1-SAMPLE-HEADER-COMPANY-NAME",
+      "kind": "feature",
+      "module": "C1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T02:05:52.336Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "The public sample site shows its company name in the header",
+      "updated_at": "2026-12-25T02:05:52.336Z"
     },
     "C1-SITE-ROW-DEFAULT-PG": {
       "accept": "只修既有 ensureSiteRowInDb 的初始写入，依赖数据库默认 DRAFT 状态，兼容初始及完整迁移；保留默认与指定语言、幂等返回原站点、既有状态不改和租户隔离。只在隔离测试库验证；不改变授权、表结构、域名绑定、发布和外部服务。",
@@ -79829,6 +79983,28 @@
       "status": "ready",
       "title": "Operations commissions and system status show real data",
       "updated_at": "2026-12-24T20:34:11.200Z"
+    },
+    "OPS-COMPLIANCE-CATEGORY-NAMES": {
+      "accept": "Staff can save a registry entry from the form as labelled; the row reads back from Postgres; an unknown category is still refused by the server",
+      "attempts": 0,
+      "created_at": "2026-12-25T01:50:52.128Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-COMPLIANCE-CATEGORY-NAMES",
+      "kind": "feature",
+      "module": "I5",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T01:50:52.431Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Compliance registry form names the accepted data categories",
+      "updated_at": "2026-12-25T01:50:52.431Z"
     },
     "OPS-COMPLIANCE-MAP-REAL": {
       "accept": "/compliance-map shows no invented cases: stored complaints and registered processing activities, or an honest empty state; without a staff session it reports a read failure",
