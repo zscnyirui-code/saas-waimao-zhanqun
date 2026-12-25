@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "3b9d1a3d13d3e9d2b4235664f1d8cf92d50e9e8b9b20ba0b047c64dcabdfd3a9",
+  "head": "bb047671de50d716276a6105b0fd1928a33eb4c2cdbbb9dc2a0fdeb4db82ea78",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12871,
+  "seq": 12881,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -33613,6 +33613,28 @@
       "title": "商户后台企业验证 KYB 专页、T0/T1 进度清单与材料提交补件闭环（UI-AU-11 / P1）",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "ADM-LEGAL-HOLD-OWNER-SIGNS": {
+      "accept": "A new agreement version holds the workspace; admin, editor, sales, finance and viewer are refused and see a notice; the owner signs and publishing works again",
+      "attempts": 0,
+      "created_at": "2026-12-25T05:36:09.077Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-LEGAL-HOLD-OWNER-SIGNS",
+      "kind": "feature",
+      "module": "I5",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T05:36:09.488Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Only the workspace owner can sign new agreements for the organization",
+      "updated_at": "2026-12-25T05:36:09.488Z"
+    },
     "ADM-LOGIN-FACTOR-RECOVERY": {
       "accept": "在独占路径 apps/admin/src/app/login/recover/** 与独立锁定测试 apps/admin/tests/adm-login-factor-recovery.test.ts 内交付 UI-AU-03 登录第二因素核验与恢复申诉公开工作台（零修改既有 login/{actions.ts,state.ts,login-form.tsx,page.tsx}）：1) /login/recover 公开路由（未完成完整会话可访问，使用 <main id=\"main\" className=\"... bg-canvas ...\">，对 URL next 查询参数与服务端 redirectTo 执行严格站内白名单净化拦截 //evil 开放重定向）及统一 loading.tsx / 'use client' error.tsx 边界；2) 6 位动态码（TOTP）核验模式：仅过邮箱码未过第二因素前严格保持会话未完成，输入框具备 inputMode=\"numeric\" 与 autocomplete=\"one-time-code\"，核验通过后安全跳回净化后的站内路径；3) 一次性恢复码（xxxx-xxxx）核验模式：同页一键切换、严格校验 xxxx-xxxx 格式、单次消耗并在核验成功后清晰展示当前剩余可用恢复码数量（<=3 时提示及时前往安全设置重新生成），重复使用已消耗恢复码明确报错拦截；4) 无恢复码 72 小时冷静期人工申诉：四字段（工作区标识、注册邮箱、企业验证文件编号、备用联系方式）完整必填与格式校验，提交 POST /api/account/recovery/appeals 后展示 72 小时倒计时、“已通知工作区全部管理员”（邮件通道未接通时诚实注明已通过站内安全通知送达管理员）与脱敏工单号，且存在/不存在邮箱保持 100% 统一中性防枚举回执；5) 覆盖连错 5 次后第 6 次进入 limited 限次锁定态、404/501 未接入诚实态与 500 保留输入可重试态，全量脱敏 36 位 UUID，满足 Tokens v2、min-h-11（>=44px）、390 单栏零溢出与 zh-CN/en 双语 100% 递归对称及三端文案卫生守卫。",
       "attempts": 0,
@@ -36880,6 +36902,28 @@
       "status_reason": "主线已合入交付（commit bb058c0a9）",
       "title": "商户商品规格与素材关联的独立分页联验",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "ADM-PRODUCT-ARCHIVE-IMPACT-REAL": {
+      "accept": "Counts come from the database for this workspace only; a read-only member gets no reply draft from the inquiry API",
+      "attempts": 0,
+      "created_at": "2026-12-25T05:36:14.592Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-PRODUCT-ARCHIVE-IMPACT-REAL",
+      "kind": "feature",
+      "module": "B4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T05:36:14.981Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Archive dialog shows real linked quotes and inquiries, and draft replies stay hidden from read-only members",
+      "updated_at": "2026-12-25T05:36:14.981Z"
     },
     "ADM-PRODUCT-CONTENT-STATES": {
       "accept": "在 /products/content-states 交付五维商品内容状态检视专页（参数来源核验与敏感声明阻断公开、包装与物流规格缺失诚实显示待补充不填 0、有效期 <=14 天临期与已过期一键延期/下架草稿、不公开内部可见隔离与门禁、草稿 vs 线上版本逐字段差异对比及原生 dialog 确认恢复），覆盖 403 只读、500 保稿重试与防连点，通过 J2-03 TDD 锁测、Biome、Tokens v2 与双语卫生门禁。",
@@ -80351,6 +80395,28 @@
       "title": "Engineering status page displays signed-in staff identity and Malaysia UTC+8 timestamp",
       "updated_at": "2026-12-24T22:30:21.274Z"
     },
+    "OPS-DISPUTE-AMOUNT-CURRENCY-SCALE": {
+      "accept": "A stored VND 2500000 dispute reads VND 2,500,000 on /chargeback-cases and in the home queue; a USD dispute is unchanged",
+      "attempts": 0,
+      "created_at": "2026-12-25T05:36:20.206Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-DISPUTE-AMOUNT-CURRENCY-SCALE",
+      "kind": "feature",
+      "module": "E3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T05:36:20.589Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Ops shows dispute amounts in the currency's own scale",
+      "updated_at": "2026-12-25T05:36:20.589Z"
+    },
     "OPS-DISPUTE-EVIDENCE-PG": {
       "accept": "按 DISPATCH-2026-12-15 §2-M3：复用 dispute.evidence_checklist 与 evidence_due_at 及 e_evidence_checklist_ok 校验，确有需要才新增表；不扩展 staff_action 动作枚举（所有者 2026-12-15 裁定暂不做）。",
       "attempts": 0,
@@ -81035,6 +81101,28 @@
       "title": "运营台知识产权下架与官方来函受限证据流及五维合规数据地图登记册专页闭环（UI-OP-10 + UI-OP-12a / P1）",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "OPS-LOGIN-PROXY-TOTP-REAL": {
+      "accept": "Unauthenticated Ops requests behind nginx redirect to publicUrl /login instead of upstream localhost, production builds with APP_PROFILE=local suppress and reject fallback TOTP 246810, and signed-in or revoked QA sessions resolve GET /login safely",
+      "attempts": 0,
+      "created_at": "2026-12-25T05:36:25.765Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-LOGIN-PROXY-TOTP-REAL",
+      "kind": "fix",
+      "module": "I1",
+      "notes": [
+        {
+          "actor": "carbon",
+          "text": "No migration. Nothing is marked as passed here.",
+          "ts": "2026-12-25T05:36:26.143Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Ops login proxy uses public origin behind nginx, disables production fallback TOTP, and handles QA sessions cleanly",
+      "updated_at": "2026-12-25T05:36:26.143Z"
+    },
     "OPS-MIG-KYB-CASE-VERSION": {
       "accept": "按 DISPATCH-2026-12-15 §2-M4：新增迁移加 version 列（默认 1），更新时按版本比对，冲突返回可识别错误供 #1306 冲突消解界面使用；PG 集成测试覆盖并发更新。",
       "attempts": 0,
@@ -81500,6 +81588,28 @@
       "status": "ready",
       "title": "Operations sections display stored model routes, purpose costs, and signed-in extended headers without pending badges",
       "updated_at": "2026-12-24T22:30:26.403Z"
+    },
+    "OPS-SESSION-KEY-DERIVED": {
+      "accept": "The deployed Ops console refuses to start without a usable key, and staff enrolment uses the same key as the running console",
+      "attempts": 0,
+      "created_at": "2026-12-25T05:36:31.248Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-SESSION-KEY-DERIVED",
+      "kind": "feature",
+      "module": "I6",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T05:36:31.637Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Ops signs sessions with a key derived from the server secret",
+      "updated_at": "2026-12-25T05:36:31.637Z"
     },
     "OPS-SHORT-CODES-NO-UUID": {
       "accept": "OPS:/tickets/[ticketId] title reads TKT-xxxxxxxx; OPS:/tenants/[tenantId] freeze record shows STF short code",
