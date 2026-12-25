@@ -5076,12 +5076,36 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000397": {
+      "commit_requested": false,
+      "id": "CP-000397",
+      "note": "回合结束自动保存",
+      "saved_at": "2026-12-25T06:46:08.645Z",
+      "seq": 12882,
+      "sha256": "60da9b99415368f8243c18505e44dd827cb894cbd8b9ee26d23a91b60ae6fabe",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000398": {
+      "commit_requested": false,
+      "id": "CP-000398",
+      "note": "回合结束自动保存",
+      "saved_at": "2026-12-25T07:48:25.164Z",
+      "seq": 12884,
+      "sha256": "c872a2dcdd980f951c88785688cae6183952b28fde861b9856fbc902e6b9bc75",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 25,
     "BK": 7,
-    "CP": 396,
+    "CP": 398,
     "TR": 1925
   },
   "db": {
@@ -7931,7 +7955,7 @@
       }
     }
   },
-  "head": "bb047671de50d716276a6105b0fd1928a33eb4c2cdbbb9dc2a0fdeb4db82ea78",
+  "head": "601eee90f627fda052cc367b1efc215e35d43334a5ea7e3ed7882be288e90e8f",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22773,7 @@
     }
   },
   "schema": 1,
-  "seq": 12881,
+  "seq": 12884,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -71146,6 +71170,21 @@
       "status": "ready",
       "title": "Webhook flow test waits for every delivery before checking them",
       "updated_at": "2026-12-25T01:20:28.899Z"
+    },
+    "H1-12-MODEL-RESET": {
+      "attempts": 0,
+      "created_at": "2026-12-25T07:42:01.987Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "H1-12-MODEL-RESET",
+      "kind": "fix",
+      "module": "H1-12",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "Let a merchant go back to the platform's standard model",
+      "updated_at": "2026-12-25T07:42:01.987Z"
     },
     "H1-POLICY-ROUTE-KEY": {
       "accept": "Dot2，H1-13：按 0200 起任务、数据级别、同意书和资格四列唯一键登记。全迁移库公开配置可新增、同键更新不换号，重读值与审计一致，保留其他路由、旧基线兼容及全部约束。",

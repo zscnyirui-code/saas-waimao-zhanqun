@@ -1,0 +1,463 @@
+{
+  "actor": "session:8349e42a",
+  "architecture_version": "A1",
+  "baseline_version": "V4.4",
+  "blockers_open": [
+    "B-002",
+    "B-003",
+    "B-005",
+    "B-006",
+    "B-007",
+    "B-008",
+    "B-009",
+    "B-010",
+    "B-011",
+    "B-012",
+    "B-013",
+    "B-014",
+    "B-016",
+    "B-017",
+    "B-025"
+  ],
+  "db": {
+    "migrated_at": "2026-12-02T07:19:54.738Z",
+    "migration_version": "0970_events_and_audit.sql",
+    "updated_at": "2026-12-02T07:19:54.803Z"
+  },
+  "done_since_last": [],
+  "env": {
+    "arch": "arm64",
+    "cpus": 8,
+    "local_tools": {
+      "micromamba": "2.10.0",
+      "postgres": "18.7"
+    },
+    "mem_gb": 16,
+    "platform": "darwin",
+    "taken_at": "2026-11-25T18:37:14.093Z",
+    "tools": {
+      "git": "2.54.0",
+      "node": "22.23.2",
+      "npm": "10.9.8",
+      "pnpm": "11.21.0",
+      "python3": "3.9.6",
+      "sqlite3": "3.54.0"
+    }
+  },
+  "git": {
+    "available": true,
+    "base_head": "7142d9262551892c4505aba9031b48ec29e389be",
+    "branch": "claude/practical-hypatia-q9hyj5",
+    "changed_files": [
+      {
+        "path": ".eng/events.jsonl",
+        "status": "M"
+      },
+      {
+        "path": ".eng/state.json",
+        "status": "M"
+      },
+      {
+        "path": ".eng/checkpoints/CP-000397.json",
+        "status": "??"
+      }
+    ],
+    "commit_requested": false,
+    "dirty": true,
+    "excluded_secrets": [],
+    "in_progress_op": null,
+    "tag": null,
+    "wip_ref": null,
+    "wip_requested": false,
+    "worktree": "/home/user/saas-waimao-zhanqun",
+    "worktrees": [
+      {
+        "branch": "claude/practical-hypatia-q9hyj5",
+        "head": "7142d9262551892c4505aba9031b48ec29e389be",
+        "path": "/home/user/saas-waimao-zhanqun"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-a11y-statement",
+        "head": "d8dc28102fd9eb5e6c2f5ff79452670340122166",
+        "path": "/home/user/lanes/a11y-statement"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-adm-help",
+        "head": "d8dc28102fd9eb5e6c2f5ff79452670340122166",
+        "path": "/home/user/lanes/adm-help"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-adm-login",
+        "head": "b061c98aa82fa905db8308a1a948d69a8a354e55",
+        "path": "/home/user/lanes/adm-login"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-adm-members",
+        "head": "d8dc28102fd9eb5e6c2f5ff79452670340122166",
+        "path": "/home/user/lanes/adm-members"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-adm-notify",
+        "head": "d8dc28102fd9eb5e6c2f5ff79452670340122166",
+        "path": "/home/user/lanes/adm-notify"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-agency-fees",
+        "head": "d8dc28102fd9eb5e6c2f5ff79452670340122166",
+        "path": "/home/user/lanes/agency-fees"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-ai-privacy",
+        "head": "d8dc28102fd9eb5e6c2f5ff79452670340122166",
+        "path": "/home/user/lanes/ai-privacy"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-analytics",
+        "head": "d8dc28102fd9eb5e6c2f5ff79452670340122166",
+        "path": "/home/user/lanes/analytics"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-assets",
+        "head": "3d7afc7dfb69bbe7223063083a3ef8f460a4cc00",
+        "path": "/home/user/lanes/assets"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-assistant",
+        "head": "d8dc28102fd9eb5e6c2f5ff79452670340122166",
+        "path": "/home/user/lanes/assistant"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-audit-metering",
+        "head": "d8dc28102fd9eb5e6c2f5ff79452670340122166",
+        "path": "/home/user/lanes/audit-metering"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-brand-company",
+        "head": "d8dc28102fd9eb5e6c2f5ff79452670340122166",
+        "path": "/home/user/lanes/brand-company"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-buyer-legal",
+        "head": "d8dc28102fd9eb5e6c2f5ff79452670340122166",
+        "path": "/home/user/lanes/buyer-legal"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-compliance-ops",
+        "head": "d8dc28102fd9eb5e6c2f5ff79452670340122166",
+        "path": "/home/user/lanes/compliance-ops"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-content-articles",
+        "head": "d8dc28102fd9eb5e6c2f5ff79452670340122166",
+        "path": "/home/user/lanes/content-articles"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-content-plan",
+        "head": "d8dc28102fd9eb5e6c2f5ff79452670340122166",
+        "path": "/home/user/lanes/content-plan"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-deferred-r34",
+        "head": "815a830feeec15e77ccac7ac41e36397db415bc9",
+        "path": "/home/user/lanes/deferred-r34"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-fact-ledger",
+        "head": "d8dc28102fd9eb5e6c2f5ff79452670340122166",
+        "path": "/home/user/lanes/fact-ledger"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-growth-data",
+        "head": "d8dc28102fd9eb5e6c2f5ff79452670340122166",
+        "path": "/home/user/lanes/growth-data"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-guardrails",
+        "head": "d8dc28102fd9eb5e6c2f5ff79452670340122166",
+        "path": "/home/user/lanes/guardrails"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-inbox",
+        "head": "d8dc28102fd9eb5e6c2f5ff79452670340122166",
+        "path": "/home/user/lanes/inbox"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-login-lockout",
+        "head": "d8dc28102fd9eb5e6c2f5ff79452670340122166",
+        "path": "/home/user/lanes/login-lockout"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-mail-bounce",
+        "head": "d8dc28102fd9eb5e6c2f5ff79452670340122166",
+        "path": "/home/user/lanes/mail-bounce"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-mkt-walk",
+        "head": "d8dc28102fd9eb5e6c2f5ff79452670340122166",
+        "path": "/home/user/lanes/mkt-walk"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-mobile",
+        "head": "d8dc28102fd9eb5e6c2f5ff79452670340122166",
+        "path": "/home/user/lanes/mobile"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-model-gateway",
+        "head": "1eae32e1880403fcd2527aa475cff007d456f111",
+        "path": "/home/user/lanes/model-gateway"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-ops-support",
+        "head": "d8dc28102fd9eb5e6c2f5ff79452670340122166",
+        "path": "/home/user/lanes/ops-support"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-orders-disputes",
+        "head": "d8dc28102fd9eb5e6c2f5ff79452670340122166",
+        "path": "/home/user/lanes/orders-disputes"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-packs-glossary",
+        "head": "d8dc28102fd9eb5e6c2f5ff79452670340122166",
+        "path": "/home/user/lanes/packs-glossary"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-site-ai-edit",
+        "head": "d8dc28102fd9eb5e6c2f5ff79452670340122166",
+        "path": "/home/user/lanes/site-ai-edit"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-site-blocks",
+        "head": "d8dc28102fd9eb5e6c2f5ff79452670340122166",
+        "path": "/home/user/lanes/site-blocks"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-site-editor",
+        "head": "d8dc28102fd9eb5e6c2f5ff79452670340122166",
+        "path": "/home/user/lanes/site-editor"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-site-locales",
+        "head": "d8dc28102fd9eb5e6c2f5ff79452670340122166",
+        "path": "/home/user/lanes/site-locales"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-social-gates",
+        "head": "d8dc28102fd9eb5e6c2f5ff79452670340122166",
+        "path": "/home/user/lanes/social-gates"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-src-intake",
+        "head": "d8dc28102fd9eb5e6c2f5ff79452670340122166",
+        "path": "/home/user/lanes/src-intake"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-www-help",
+        "head": "bdf5d1d9ed3b6b6c5a49b4b93c5e076138f8251a",
+        "path": "/home/user/lanes/www-help"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-www-join",
+        "head": "d8dc28102fd9eb5e6c2f5ff79452670340122166",
+        "path": "/home/user/lanes/www-join"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-www-pages",
+        "head": "d8dc28102fd9eb5e6c2f5ff79452670340122166",
+        "path": "/home/user/lanes/www-pages"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-www-templates",
+        "head": "f70de5261a586958933a18fde051ebbafe5754f2",
+        "path": "/home/user/lanes/www-templates"
+      }
+    ],
+    "write_error": null
+  },
+  "id": "CP-000398",
+  "note": "回合结束自动保存",
+  "pending_ops": [],
+  "phase": "foundation",
+  "resume": {
+    "instructions": "node tools/eng/cli.mjs recover",
+    "preconditions": [
+      "工作区有未提交改动：先确认归属，不要丢弃",
+      "开发服务栈没有心跳：需要时按 environment-recovery 技能启动"
+    ],
+    "recommended_next": [
+      "ADM-ACCOUNT-RECOVERY-REAL",
+      "ADM-AGENCY-NO-WALLET",
+      "ADM-AI-CONSENT-MOBILE-REAL",
+      "ADM-AI-CREDITS-REAL",
+      "ADM-AI-PREFS-SUMMARY-REAL",
+      "ADM-AI-RESULT-FEEDBACK",
+      "ADM-ANALYTICS-FIGURES-REAL",
+      "ADM-APPROVALS-GRANTS-MEMBERS-REAL",
+      "ADM-ASSET-FOLDER-UPLOAD-REAL",
+      "ADM-ASSET-FOLDERS-STORED"
+    ]
+  },
+  "saved_at": "2026-12-25T07:48:25.164Z",
+  "schema": 1,
+  "services": {
+    "status": "unknown"
+  },
+  "session": "8349e42a-0657-5f5d-88f7-5dc24fd4f8f6",
+  "sha256": "c872a2dcdd980f951c88785688cae6183952b28fde861b9856fbc902e6b9bc75",
+  "task": null,
+  "tasks": {
+    "blocked": [],
+    "counts": {
+      "completed": 1799,
+      "in_progress": 2,
+      "pending": 1,
+      "ready": 274
+    },
+    "in_progress": [
+      {
+        "claimed_by": "claude.zvjfn2",
+        "id": "TRACK4-MARKETING-EVIDENCE-GATES",
+        "title": "Track 4: marketing publish, lead capture and activation need confirmed facts and the live release"
+      },
+      {
+        "claimed_by": "claude.track5",
+        "id": "TRACK5-GROWTH-BLOCKED-FIXES",
+        "title": "Track 5: growth eligibility, search provenance, API key scope and capture retry fixes"
+      }
+    ],
+    "interrupted": [],
+    "next": [
+      "ADM-ACCOUNT-RECOVERY-REAL",
+      "ADM-AGENCY-NO-WALLET",
+      "ADM-AI-CONSENT-MOBILE-REAL",
+      "ADM-AI-CREDITS-REAL",
+      "ADM-AI-PREFS-SUMMARY-REAL",
+      "ADM-AI-RESULT-FEEDBACK",
+      "ADM-ANALYTICS-FIGURES-REAL",
+      "ADM-APPROVALS-GRANTS-MEMBERS-REAL",
+      "ADM-ASSET-FOLDER-UPLOAD-REAL",
+      "ADM-ASSET-FOLDERS-STORED"
+    ]
+  },
+  "tests": {
+    "failing": [
+      {
+        "id": "TR-000279",
+        "result": "fail",
+        "suite": "warranty-after-sales-baseline",
+        "task": "B3-COMPANY-WARRANTY-AFTER-SALES-PG"
+      },
+      {
+        "id": "TR-000241",
+        "result": "fail",
+        "suite": "adm-ui",
+        "task": "ADM-UI"
+      },
+      {
+        "id": "TR-000238",
+        "result": "fail",
+        "suite": "fu-eng-17-docs",
+        "task": "FU-ENG-17-DOCS"
+      },
+      {
+        "id": "TR-000214",
+        "result": "fail",
+        "suite": "fix-m-i6-e",
+        "task": "FIX-M-I6-E"
+      },
+      {
+        "id": "TR-000213",
+        "result": "fail",
+        "suite": "fix-m-j5-f",
+        "task": "FIX-M-J5-F"
+      },
+      {
+        "id": "TR-000127",
+        "result": "fail",
+        "suite": "accept(跳过受 FRZ-04 半成品影响的 test:db、test:migration-auditor、test:core)",
+        "task": "ENG-12"
+      },
+      {
+        "id": "TR-000117",
+        "result": "fail",
+        "suite": "drill-backup",
+        "task": "ENG-06"
+      },
+      {
+        "id": "TR-000073",
+        "result": "fail",
+        "suite": "orchestration",
+        "task": "PKG-13"
+      },
+      {
+        "id": "TR-000052",
+        "result": "error",
+        "suite": "j2:collab-spec",
+        "task": "M-J2"
+      }
+    ],
+    "last": [
+      {
+        "id": "TR-001925",
+        "result": "pass",
+        "suite": "reconcile-main-audit",
+        "task": "XR-WWW-LAUNCH-POLISH"
+      },
+      {
+        "id": "TR-001924",
+        "result": "pass",
+        "suite": "reconcile-main-audit",
+        "task": "XR-SITE-DELIVERY-SCHEDULE-UI"
+      },
+      {
+        "id": "TR-001923",
+        "result": "pass",
+        "suite": "reconcile-main-audit",
+        "task": "XR-OPS-LAUNCH-POLISH"
+      },
+      {
+        "id": "TR-001922",
+        "result": "pass",
+        "suite": "reconcile-main-audit",
+        "task": "XR-J4-ENV-KEY-DIAGNOSTIC"
+      },
+      {
+        "id": "TR-001921",
+        "result": "pass",
+        "suite": "reconcile-main-audit",
+        "task": "XR-I7-WWW-SIGNUP-HANDOFF"
+      },
+      {
+        "id": "TR-001920",
+        "result": "pass",
+        "suite": "reconcile-main-audit",
+        "task": "XR-ADM-ROUTE-STATE-BOUNDARIES"
+      },
+      {
+        "id": "TR-001919",
+        "result": "pass",
+        "suite": "reconcile-main-audit",
+        "task": "XR-ADM-FACT-REVIEW-QUEUE-UI"
+      },
+      {
+        "id": "TR-001918",
+        "result": "pass",
+        "suite": "reconcile-main-audit",
+        "task": "XR-OPS-NAV-FIGMA-ALIGN"
+      },
+      {
+        "id": "TR-001917",
+        "result": "pass",
+        "suite": "reconcile-main-audit",
+        "task": "XR-ADM-PARSE-JOB-PROGRESS-UI"
+      },
+      {
+        "id": "TR-001916",
+        "result": "pass",
+        "suite": "reconcile-main-audit",
+        "task": "XR-ADM-GLOBAL-OVERLAYS-CMDK"
+      }
+    ]
+  },
+  "trigger": "turn_end"
+}
