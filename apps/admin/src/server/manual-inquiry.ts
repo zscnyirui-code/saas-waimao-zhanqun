@@ -48,10 +48,10 @@ export async function createManualInquiry(
   session: AdminSession,
   input: z.infer<typeof manualInquirySchema>,
 ): Promise<{ readonly id: string; readonly created: boolean }> {
-  const member = { tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' } as const
+  const memberCtx = { tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' } as const
   const key = `manual:${input.idempotencyKey}`
 
-  return db.asTenant(member, async (tx) => {
+  return db.asTenant(memberCtx, async (tx) => {
     const can = await tx.query<{ ok: boolean; own_only: boolean }>(
       `SELECT app_member_can(app_tenant_id(), 'inquiry.reply', 'write') AS ok,
               m.role = 'SALES' AND t.sales_sees_own_inquiries_only AS own_only

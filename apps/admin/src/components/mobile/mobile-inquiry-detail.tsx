@@ -191,7 +191,6 @@ export function MobileInquiryDetail({ inquiryId, locale }: MobileInquiryDetailPr
   }, [loadDetail, locale])
 
   function openSheet() {
-    void loadColleagues()
     const dialog = dialogRef.current
     if (!dialog) return
     if (typeof dialog.showModal === 'function') {
@@ -212,8 +211,8 @@ export function MobileInquiryDetail({ inquiryId, locale }: MobileInquiryDetailPr
     sheetTriggerRef.current?.focus()
   }
 
-  // 只有老板和管理员能把询盘转给同事；名单复用分配规则页的接口
-  const [colleagues, setColleagues] = useState<readonly { userId: string; displayName: string }[] | null>(null)
+  // 只有老板和管理员能把询盘转给同事；名单复用分配规则页的接口，点了才取。null 未取，'denied' 无权
+  const [colleagues, setColleagues] = useState<readonly { userId: string; displayName: string }[] | 'denied' | null>(null)
   const [colleagueId, setColleagueId] = useState('')
   const colleagueSelectId = useId()
 
@@ -222,7 +221,7 @@ export function MobileInquiryDetail({ inquiryId, locale }: MobileInquiryDetailPr
       const res = await fetch('/api/merchant/inquiry-rules', { mode: 'same-origin', cache: 'no-store' })
       if (!res.ok) return
       const data = (await res.json()) as { role?: string; members?: { userId: string; displayName: string }[] }
-      setColleagues(data.role === 'owner' || data.role === 'admin' ? (data.members ?? []) : null)
+      setColleagues(data.role === 'owner' || data.role === 'admin' ? (data.members ?? []) : 'denied')
     } catch {
       setColleagues(null)
     }
@@ -266,7 +265,7 @@ export function MobileInquiryDetail({ inquiryId, locale }: MobileInquiryDetailPr
             }
           : prev,
       )
-      const colleague = colleagues?.find((m) => m.userId === assigneeId)
+      const colleague = Array.isArray(colleagues) ? colleagues.find((m) => m.userId === assigneeId) : undefined
       setStatusMessage(colleague ? `${copy.assignColleagueSuccess} ${colleague.displayName}` : copy.assignSelfSuccess)
       closeSheet()
     } catch {
@@ -912,7 +911,7 @@ export function MobileInquiryDetail({ inquiryId, locale }: MobileInquiryDetailPr
                   </button>
                 ) : null}
 
-                {canMutate && colleagues ? (
+                {canMutate && Array.isArray(colleagues) ? (
                   <div className="space-y-1.5">
                     <label htmlFor={colleagueSelectId} className="block text-sm font-medium text-ink">
                       {copy.assignColleagueLabel}
@@ -942,6 +941,15 @@ export function MobileInquiryDetail({ inquiryId, locale }: MobileInquiryDetailPr
                       </button>
                     </div>
                   </div>
+                ) : canMutate && colleagues === null ? (
+                  <button
+                    type="button"
+                    data-action="show-colleagues"
+                    onClick={() => void loadColleagues()}
+                    className="ui-interactive ui-press-outline inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
+                  >
+                    {copy.assignColleagueLabel}
+                  </button>
                 ) : (
                   <p className="rounded-[var(--radius-control)] bg-surface-muted px-3 py-2 text-xs text-ink-muted">{copy.transferColleagueNote}</p>
                 )}
