@@ -280,10 +280,10 @@ describe('/kyb review queue', () => {
     expect(host.textContent).not.toContain('pending connection')
   })
 
-  it('says how many cases there are when only the oldest 20 are listed', async () => {
+  it('lists every waiting case, also beyond 20', async () => {
     for (let i = 0; i < 19; i += 1) await addSubmittedCase(randomUUID(), `Queue Extra ${i}`, `queue-extra-${i}`)
     const { host } = await mount(SectionPage({ params: Promise.resolve({ section: 'kyb' }) }))
-    expect(host.textContent).toContain('20 of 21')
+    for (let i = 0; i < 19; i += 1) expect(host.textContent).toContain(`Queue Extra ${i}`)
   }, 60_000)
 })
 
@@ -365,7 +365,7 @@ describe('/staff-audit "Record Audit & Export CSV"', () => {
     expect([...new Uint8Array(await blob.arrayBuffer()).slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf])
   })
 
-  it('exports every matching row beyond the first 100, and says when the 5,000 limit cuts it off', async () => {
+  it('exports every matching row beyond the first 100 and beyond 5,000', async () => {
     const addRows = (from: number, to: number) =>
       sql(
         `INSERT INTO audit_log(actor_type,actor_id,action,target_type,access_reason,request_id,metadata,created_at)
@@ -392,14 +392,12 @@ describe('/staff-audit "Record Audit & Export CSV"', () => {
     await addRows(1, 250)
     const all = await exportUnfreezes('Export of more than one page')
     expect(all.rows).toBe(251)
-    expect(all.receipt).not.toContain('5,000')
-    expect(all.reply).toMatchObject({ rowCount: 251, truncated: false })
+    expect(all.reply).toMatchObject({ rowCount: 251 })
 
     await addRows(251, 5005)
-    const cut = await exportUnfreezes('Export beyond the limit')
-    expect(cut.rows).toBe(5000)
-    expect(cut.receipt).toContain('5,000')
-    expect(cut.reply).toMatchObject({ rowCount: 5000, truncated: true })
+    const large = await exportUnfreezes('Export of a large archive')
+    expect(large.rows).toBe(5006)
+    expect(large.reply).toMatchObject({ rowCount: 5006 })
   }, 400_000)
 
   it('refuses a read-only role: 403, nothing stored, no file, and the dialog says so', async () => {
@@ -417,28 +415,10 @@ describe('/staff-audit "Record Audit & Export CSV"', () => {
 
 // ---------- 3. Compliance registry ----------
 
-const DATA_LEVELS = ['PUBLIC', 'INTERNAL', 'PERSONAL', 'RESTRICTED']
-
 describe('/compliance-registry', () => {
-  /** Works for a (multiple) select or for checkboxes named dataCategories. */
-  async function chooseCategories(host: HTMLElement, wanted: readonly string[]) {
-    const select = host.querySelector<HTMLSelectElement>('select[name="dataCategories"]')
-    const boxes = [...host.querySelectorAll<HTMLInputElement>('input[type="checkbox"][name="dataCategories"]')]
-    const offered = (select ? [...select.options].map((o) => o.value) : boxes.map((b) => b.value)).filter(Boolean)
-    expect(offered, 'data categories must be offered as choices').toEqual(DATA_LEVELS)
-    if (select) {
-      await act(async () => {
-        for (const option of select.options) option.selected = wanted.includes(option.value)
-        select.dispatchEvent(new Event('change', { bubbles: true }))
-      })
-      return
-    }
-    for (const box of boxes) if (box.checked !== wanted.includes(box.value)) await act(async () => box.click())
-  }
-
   async function fillAndSave(view: Awaited<ReturnType<typeof mount>>, values: Record<string, string>, categories: readonly string[]) {
     const form = must<HTMLFormElement>(view.host, 'form:has([name="effectiveFromIso"])')
-    await chooseCategories(view.host, categories)
+    await act(async () => type(must<HTMLInputElement>(form, 'input[name="dataCategories"]'), categories.join(', ')))
     const basis = [...form.querySelectorAll('select')].find((s) => [...s.options].some((o) => o.value === 'LEGAL_OBLIGATION'))
     if (!basis) throw new Error('legal basis select missing')
     await act(async () => type(basis, 'CONTRACT'))
@@ -459,8 +439,9 @@ describe('/compliance-registry', () => {
     reason: 'Registry flow acceptance',
   }
 
-  it('stores a new activity with the categories chosen from the allowed list', async () => {
+  it('stores a new activity with the categories typed from the names on the form', async () => {
     const view = await mount(ComplianceRegistryPage({}))
+    expect(view.host.textContent).toContain('PUBLIC, INTERNAL, PERSONAL, RESTRICTED')
     await fillAndSave(view, { ...base, code: 'flow_new' }, ['PERSONAL', 'RESTRICTED'])
     const stored = await versions('flow_new')
     expect(stored).toHaveLength(1)
