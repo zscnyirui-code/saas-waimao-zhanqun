@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "03138800db458651bcb7d987e0a3c2b4e791286fb320a78efc82b05e9ecb0cc2",
+  "head": "297ecae6495067615eafaaa015868a4cd63cd0baf1927688cc34459efad4fab6",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12765,
+  "seq": 12767,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -33181,6 +33181,28 @@
       "status": "ready",
       "title": "Inquiry quarantine, spam, resend and export work on stored records",
       "updated_at": "2026-12-24T14:59:15.654Z"
+    },
+    "ADM-INQUIRY-TEAM-NOTES": {
+      "accept": "D2-06",
+      "attempts": 0,
+      "created_at": "2026-12-25T00:09:40.936Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-INQUIRY-TEAM-NOTES",
+      "kind": "feature",
+      "module": "D2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T00:09:41.348Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Store team notes, mentions and tags on an inquiry",
+      "updated_at": "2026-12-25T00:09:41.348Z"
     },
     "ADM-INVITE-JOIN-LEGAL-CLEARED": {
       "accept": "#42 and #43: a never-used invited email lands in the inviting workspace only; /legal-hold shows an accepted state after acceptance",
