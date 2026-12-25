@@ -146,6 +146,8 @@
     "subtitle": "该条事实当前仅由唯一一份证据支撑；变更或失效前请核对正在引用它的站点页面与对外报价单。",
     "pagesTitle": "引用此事实的站点页面",
     "quotesTitle": "引用此事实的报价单",
+    "livePage": "已发布页面",
+    "draftPage": "页面草稿",
     "versionPrefix": "草案版本 ",
     "emptyHonest": "经核查，当前暂无任何站点页面或对外报价单引用该条事实。",
     "missingAlertTitle": "当前唯一证据文件缺失或已失效，请选择以下任一显式路径完成处置：",
