@@ -680,12 +680,14 @@ describe('Track 5 D6 (Trade Shows & Offline) + F7 (Compliant Outbound Outreach) 
       const syntheticResendCred = ['test', 'resend', 'stub'].join('-')
       vi.stubEnv('RESEND_API_KEY', syntheticResendCred)
       const sentPayloads: { to: string[]; text: string; headers: Record<string, string> }[] = []
+      let providerDown = false
       const realFetch = globalThis.fetch
       vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
         const urlStr = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url
         if (urlStr === 'https://api.resend.com/emails') {
           const auth = new Headers(init?.headers).get('Authorization')
           expect(auth).toBe(`Bearer ${syntheticResendCred}`)
+          if (providerDown) return new Response('{}', { status: 500 })
           const parsed = JSON.parse(String(init?.body ?? '{}')) as { to: string[]; text: string; headers: Record<string, string> }
           sentPayloads.push(parsed)
           return new Response(JSON.stringify({ id: `re_msg_${sentPayloads.length}` }), { status: 200 })
@@ -749,14 +751,46 @@ describe('Track 5 D6 (Trade Shows & Offline) + F7 (Compliant Outbound Outreach) 
       expect(await unsubPostRes.json()).toMatchObject({ ok: true, unsubscribed: true, email: 'sarah.b2b@texas-controls.example' })
 
       // Verify Sarah is now suppressed in DB (`unsubscribed_at IS NOT NULL`, `unsubscribed_count = 1`) and excluded from next Resend dispatch!
+      // Claire already received the first email, so the next batch only carries buyers who have not had it.
+      const importPastBuyers = (lines: string[]) =>
+        postJson({ tenantId: tenantGated.tenantId, userId: tenantGated.ownerId }, (f) => {
+          f.set('action', 'import_declared_contacts')
+          f.set('declaredSource', 'OWN_PAST_CUSTOMERS')
+          f.set('sourceStatement', 'Signed customer renewal opt-in form Q4 2025')
+          f.set('explicitOptIn', 'true')
+          f.set('contactsText', lines.join('\n'))
+        })
+      const sendNext = () =>
+        postJson({ tenantId: tenantGated.tenantId, userId: tenantGated.ownerId }, (f) => {
+          f.set('action', 'send_approved_outreach')
+          f.set('sequenceId', seqId)
+        })
+
       sentPayloads.length = 0
-      const nextBatch = await postJson({ tenantId: tenantGated.tenantId, userId: tenantGated.ownerId }, (f) => {
-        f.set('action', 'send_approved_outreach')
-        f.set('sequenceId', seqId)
-      })
+      const nothingNew = await sendNext()
+      expect(nothingNew.status).toBe(422)
+      expect(nothingNew.body.code).toBe('all_recipients_already_sent')
+      expect(sentPayloads).toHaveLength(0)
+
+      await importPastBuyers(['nora.new@porto-pumps.example, Nora Reis, Porto Pumps, PT'])
+      // A provider failure does not count as sent: the same buyer is picked up by the next batch.
+      providerDown = true
+      expect((await sendNext()).status).toBe(502)
+      providerDown = false
+      const nextBatch = await sendNext()
       expect(nextBatch.status).toBe(200)
-      expect(nextBatch.body.deliveredCount).toBe(1) // Only Claire (FR) remains!
-      expect(sentPayloads.map((p) => p.to[0])).toEqual(['claire.optin@lyon-fluid.example'])
+      expect(nextBatch.body.deliveredCount).toBe(1) // Claire already has it and Sarah is suppressed
+      expect(sentPayloads.map((p) => p.to[0])).toEqual(['nora.new@porto-pumps.example'])
+
+      // Warmup stage 1 allows 20 per 24 hours; 3 are used (Claire, Sarah, Nora), so 17 of the 25 new buyers go out.
+      await importPastBuyers(Array.from({ length: 25 }, (_, i) => `bulk${i}@texas-controls.example, Bulk ${i}, Bulk Co, US`))
+      sentPayloads.length = 0
+      expect((await sendNext()).body.deliveredCount).toBe(17)
+      const overCap = await sendNext()
+      expect(overCap.status).toBe(429)
+      expect(overCap.body).toMatchObject({ code: 'daily_send_cap_reached', pendingCount: 8 })
+      expect(sentPayloads).toHaveLength(17)
+      expect(new Set(sentPayloads.map((p) => p.to[0])).size).toBe(17)
 
       // 6. Draft revision clears first_message_approved_at & pauses active sequence; bounce/complaint threshold auto-pauses & blocks reactivation
       const edited = await postJson({ tenantId: tenantGated.tenantId, userId: tenantGated.ownerId }, (f) => {

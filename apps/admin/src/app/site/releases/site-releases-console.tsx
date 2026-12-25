@@ -397,7 +397,7 @@ export function SiteReleasesConsole({
         <h2 id="release-history-heading" className="type-h2 text-ink">
           {t.historyHeading}
         </h2>
-        <div className="overflow-x-auto rounded-[var(--radius-control)] border border-line">
+        <div className="relative overflow-x-auto rounded-[var(--radius-control)] border border-line">
           <table className="w-full min-w-[580px] border-collapse text-left text-sm">
             <thead>
               <tr className="border-b border-line bg-surface-muted text-xs font-medium text-ink-muted">

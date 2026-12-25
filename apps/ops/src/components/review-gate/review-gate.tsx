@@ -1,6 +1,7 @@
 'use client'
 
 import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react'
+import { containsRawUuid, toShortEntityRef } from '@/app/tenant-directory/tenant-directory-model'
 import { type BadgeTone, PolicyNotice, StatusBadge } from '../workbench/primitives'
 import enCopy from './messages.en.json'
 import zhCopy from './messages.zh-CN.json'
@@ -298,9 +299,9 @@ export function ReviewGate({
   }
 
   const formatLocalizedStaff = (displayName: string | null, staffId: string): string => {
-    if (!displayName) return staffId
-    if (isEn && CJK_CHAR_RE.test(displayName)) return staffId
-    return displayName
+    if (displayName && !(isEn && CJK_CHAR_RE.test(displayName))) return displayName
+    // 没有可显示的姓名时用员工短号，不露出完整 UUID
+    return containsRawUuid(staffId) ? toShortEntityRef(staffId.toLowerCase(), 'STF') : staffId
   }
 
   const resolveErrorText = (code: ReviewGateErrorCode): string => {

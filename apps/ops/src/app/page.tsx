@@ -9,6 +9,7 @@ import { OpsShell } from '@/components/ops-shell'
 import { OpsRoutePanel } from '@/components/ops-tristate'
 import { parseExplicitOpsViewState } from '@/components/ops-view-state'
 import { OpsConsoleWorkbench } from '@/components/ops-workbench'
+import { applyOpsHomeQueuePaginationIfRequested } from '@/server/ops-queues-pagination'
 import { loadOpsLiveSectionData } from '@/server/ops-workbench-loader'
 
 export const dynamic = 'force-dynamic'
@@ -19,16 +20,23 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: copy.sections.overview.title }
 }
 
-export default async function OpsHome({ searchParams }: { searchParams?: Promise<{ state?: string | string[]; access?: string | string[] }> }) {
-  const [locale, t, params] = await Promise.all([
-    getLocale(),
-    getTranslations(),
-    searchParams ?? Promise.resolve<{ state?: string | string[]; access?: string | string[] }>({}),
-  ])
+type OpsHomeSearchParams = {
+  state?: string | string[]
+  access?: string | string[]
+  queue?: string | string[]
+  page?: string | string[]
+  pageSize?: string | string[]
+  limit?: string | string[]
+  cursor?: string | string[]
+}
+
+export default async function OpsHome({ searchParams }: { searchParams?: Promise<OpsHomeSearchParams> }) {
+  const [locale, t, params] = await Promise.all([getLocale(), getTranslations(), searchParams ?? Promise.resolve<OpsHomeSearchParams>({})])
   const copy = locale === 'en' ? en : zhCN
   const unauthorizedState = parseOpsUnauthorizedState(params.access)
   const explicitState = parseExplicitOpsViewState(params.state)
-  const liveData = explicitState ? undefined : await loadOpsLiveSectionData('overview')
+  const baseLiveData = explicitState ? undefined : await loadOpsLiveSectionData('overview')
+  const liveData = explicitState ? undefined : await applyOpsHomeQueuePaginationIfRequested(baseLiveData, params)
   const staffStatusLabel =
     liveData?.connected && liveData.staff ? `${liveData.staff.email ?? liveData.staff.displayName} · ${liveData.staff.staffRole}` : undefined
 

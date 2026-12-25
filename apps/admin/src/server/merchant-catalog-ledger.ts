@@ -60,6 +60,7 @@ interface ProductSqlRow {
   expired_fact_count: number
   main_asset_id: string | null
   locales_with_copy: string[] | null
+  en_copy: MerchantProductRowView['enCopy']
   revision_count: number
   updated_at: Date
 }
@@ -79,6 +80,7 @@ function toProductRowView(row: ProductSqlRow): MerchantProductRowView {
     expiredFactCount: Number(row.expired_fact_count ?? 0),
     mainAssetId: row.main_asset_id,
     localesWithCopy: row.locales_with_copy ?? [],
+    enCopy: row.en_copy ?? null,
     revisionCount: Number(row.revision_count ?? 0),
     updatedAtIso: row.updated_at.toISOString(),
   }
@@ -119,6 +121,12 @@ const PRODUCT_ROW_QUERY = `
            SELECT array_agg(pc.locale ORDER BY pc.locale) FROM product_copy pc
            WHERE pc.tenant_id = p.tenant_id AND pc.product_id = p.id
          ), '{}'::text[]) AS locales_with_copy,
+         (
+           SELECT jsonb_build_object('locale', pc.locale, 'title', pc.title, 'description', pc.description,
+                    'sellingPoints', pc.selling_points, 'applications', pc.applications)
+             FROM product_copy pc
+            WHERE pc.tenant_id = p.tenant_id AND pc.product_id = p.id AND pc.locale = 'en'
+         ) AS en_copy,
          coalesce((
            SELECT count(*)::int FROM product_revision pr
            WHERE pr.tenant_id = p.tenant_id AND pr.product_id = p.id
@@ -277,8 +285,8 @@ export async function updateMerchantProductBasic(
         )
         if (!assetCheck.rows.length) throw new AppError('invalid_input', 'main asset must be an uploaded image')
         await tx.query(
-          `INSERT INTO product_asset (product_id, asset_id, role, variant_id, confirmed_by, confirmed_at)
-           VALUES ($1::uuid, $2::uuid, 'MAIN', NULL, app_user_id(), now())`,
+          `INSERT INTO product_asset (tenant_id, product_id, asset_id, role, variant_id, confirmed_by, confirmed_at)
+           VALUES (app_tenant_id(), $1::uuid, $2::uuid, 'MAIN', NULL, app_user_id(), now())`,
           [productId, input.mainAssetId],
         )
       }

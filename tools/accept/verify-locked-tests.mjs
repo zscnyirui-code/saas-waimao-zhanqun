@@ -21,7 +21,7 @@ function resolveConcurrency(override) {
   return Math.min(MAX_CONCURRENCY, Math.floor(n))
 }
 
-function collectLockedTestPaths(root, lockFiles) {
+export function collectLockedTestPaths(root, lockFiles) {
   const manifests = Array.isArray(lockFiles)
     ? lockFiles
     : (() => {

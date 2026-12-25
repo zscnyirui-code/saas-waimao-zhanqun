@@ -2,17 +2,20 @@
 // 读取站点草稿页摘要与发布历史（含质检状态与回滚溯源）、显式触发受控发布（含未确认/UTC 到期事实阻断报告保留）
 // 以及按指定历史版本新建回滚候选并经 c6_member_publish_release 受控质检切回 LIVE。
 import { randomUUID } from 'node:crypto'
+import type { EdgeKvAdapter } from '@platform/adapters'
 import { AppError, isAppError } from '@platform/core'
 import type { Db } from '@platform/db'
 import { createPgDatabaseRepositories } from '@platform/db-repositories'
 import { z } from 'zod'
 import { demoHomePage, type EditorLocale } from '@/app/editor/demo-page'
 import type { SiteReleaseRowView, SiteReleasesSnapshotView } from '@/app/site/releases/site-releases-console'
+import { pagesOfSpec } from '@/server/brand-publish'
 import {
   assembleMerchantSiteSpecFromDb,
   compileAndCutoverStorefrontRelease,
   loadConfirmedFactsForSiteSpec,
   resolveEffectiveStorefrontPublishTarget,
+  type StorefrontPublishTarget,
 } from '@/server/merchant-site-compile'
 import { loadHomeDraft } from '@/server/pages'
 import { readReleaseQaReport } from '@/server/release-qa-report'
@@ -136,6 +139,40 @@ export type ExplicitPublishOutcome =
       }>
     }
 
+/**
+ * Compiles the release, writes its files and switches the public route. Returns the way back, for when the database
+ * transaction this runs in does not commit: the route then points where it did before.
+ */
+async function writePublicFiles(input: Parameters<typeof compileAndCutoverStorefrontRelease>[0]): Promise<() => Promise<void>> {
+  const { edgeKv } = input.target
+  let previous: Awaited<ReturnType<NonNullable<NonNullable<typeof edgeKv>['resolveHost']>>> = null
+  let hostname = ''
+  const target: StorefrontPublishTarget = {
+    ...input.target,
+    siteEngine: {
+      ...input.target.siteEngine,
+      allocatePlatformSubdomain(tenantId, label) {
+        hostname = input.target.siteEngine.allocatePlatformSubdomain(tenantId, label)
+        return hostname
+      },
+      async publishStaticRelease(release) {
+        // read before anything is written: the default engine switches the route while it publishes
+        previous = (await edgeKv?.resolveHost?.(hostname)) ?? null
+        return input.target.siteEngine.publishStaticRelease(release)
+      },
+    },
+  }
+  await compileAndCutoverStorefrontRelease({ ...input, target })
+  return async () => {
+    if (previous) await edgeKv?.putRoute(previous)
+    else if (edgeKv && 'deleteRoute' in edgeKv) await (edgeKv as unknown as EdgeKvAdapter).deleteRoute(hostname, input.session.tenantId)
+  }
+}
+
+async function restoreRoute(undo: (() => Promise<void>) | null): Promise<void> {
+  await undo?.().catch((err: unknown) => console.error('[releases] route restore failed:', err instanceof Error ? err.message : err))
+}
+
 export async function triggerExplicitSitePublish(db: Db, session: AdminSession, localeInput?: EditorLocale): Promise<ExplicitPublishOutcome> {
   const activeLocale: EditorLocale = localeInput === 'zh-CN' ? 'zh-CN' : 'en'
 
@@ -165,7 +202,12 @@ export async function triggerExplicitSitePublish(db: Db, session: AdminSession, 
     activeHomeRoute: homeRoute,
   })
 
-  const storagePrefix = `releases/${session.tenantId}/console-${randomUUID()}/`
+  const storefrontTarget = resolveEffectiveStorefrontPublishTarget()
+  if (!storefrontTarget) throw new AppError('precondition_failed', 'storefront publish target is not configured; the release was not published')
+
+  // the files are written under the release id, so the release records that same directory
+  const releaseId = randomUUID()
+  const storagePrefix = `releases/${session.tenantId}/${releaseId}/`
   const specJson: Record<string, unknown> = {
     schemaVersion: '1.0',
     locale: activeLocale,
@@ -175,13 +217,13 @@ export async function triggerExplicitSitePublish(db: Db, session: AdminSession, 
     ...(assembled.generatedCatalogPages.length > 0 ? { catalogPages: assembled.generatedCatalogPages } : {}),
   }
 
-  const storefrontTarget = resolveEffectiveStorefrontPublishTarget()
-  const checkedAtIso = (storefrontTarget?.now ? storefrontTarget.now() : new Date()).toISOString()
+  const checkedAtIso = (storefrontTarget.now ? storefrontTarget.now() : new Date()).toISOString()
   const repos = createPgDatabaseRepositories(db)
 
+  let undoRoute: (() => Promise<void>) | null = null
   try {
     // loaded before the publish transaction so compiling inside it opens no second connection
-    const confirmedFacts = storefrontTarget ? await loadConfirmedFactsForSiteSpec({ repos, session, siteSpec: assembled.siteSpec }) : undefined
+    const confirmedFacts = await loadConfirmedFactsForSiteSpec({ repos, session, siteSpec: assembled.siteSpec })
     const summary = await repos.publishSiteReleaseInDb({
       tenantId: session.tenantId,
       userId: session.userId,
@@ -190,22 +232,21 @@ export async function triggerExplicitSitePublish(db: Db, session: AdminSession, 
       specJson,
       factCheckJson: { ok: true, checkedAt: checkedAtIso, locale: activeLocale },
       storagePrefix,
+      releaseId,
       // writes the public files before the release is marked live; a failure leaves the previous release in place
-      ...(storefrontTarget
-        ? {
-            beforeCommitLive: async (candidate: { releaseId: string }) => {
-              await compileAndCutoverStorefrontRelease({
-                target: storefrontTarget,
-                repos,
-                session,
-                releaseId: candidate.releaseId,
-                assembled,
-                confirmedFacts,
-              })
-            },
-          }
-        : {}),
+      beforeCommitLive: async (candidate: { releaseId: string }) => {
+        undoRoute = await writePublicFiles({
+          target: storefrontTarget,
+          repos,
+          session,
+          releaseId: candidate.releaseId,
+          assembled,
+          confirmedFacts,
+        })
+      },
     })
+    // committed: nothing to take back
+    undoRoute = null
 
     const row = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
       const res = await tx.query<ReleaseSqlRow>(`${RELEASE_ROW_QUERY} WHERE r.tenant_id = app_tenant_id() AND r.id = $1::uuid`, [summary.releaseId])
@@ -214,6 +255,7 @@ export async function triggerExplicitSitePublish(db: Db, session: AdminSession, 
     if (!row) throw new AppError('not_found', 'published release not found')
     return { ok: true, release: toReleaseRowView(row) }
   } catch (err) {
+    await restoreRoute(undoRoute)
     if (isAppError(err) && err.code === 'validation_failed') {
       const details = (err.details ?? {}) as { releaseId?: unknown; qaReportId?: unknown }
       const releaseId = typeof details.releaseId === 'string' ? details.releaseId : ''
@@ -239,8 +281,47 @@ export async function triggerExplicitSitePublish(db: Db, session: AdminSession, 
   }
 }
 
+/** The earlier release's pages, assembled for the storefront before the rollback transaction opens. */
+async function prepareRollbackFiles(db: Db, session: AdminSession, targetReleaseId: string) {
+  const target = resolveEffectiveStorefrontPublishTarget()
+  if (!target) throw new AppError('precondition_failed', 'storefront publish target is not configured; the live site was not changed')
+  const row = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
+    const res = await tx.query<{ site_id: string; home_id: string | null; spec: { locale?: unknown; pages?: unknown } }>(
+      `SELECT r.site_id,
+              (SELECT p.id FROM page p WHERE p.tenant_id = r.tenant_id AND p.site_id = r.site_id AND p.page_type = 'HOME' ORDER BY p.created_at, p.id LIMIT 1) AS home_id,
+              v.spec
+         FROM site_release r
+         JOIN site_spec_version v ON v.tenant_id = r.tenant_id AND v.id = r.spec_version_id
+        WHERE r.tenant_id = app_tenant_id() AND r.id = $1::uuid`,
+      [targetReleaseId],
+    )
+    return res.rows[0]
+  })
+  // unknown or never-published targets are refused by the checks in the rollback transaction
+  if (!row) return null
+  const { locale, docs } = pagesOfSpec(row.spec, row.home_id)
+  const assembled = await assembleMerchantSiteSpecFromDb({
+    db,
+    session,
+    siteId: row.site_id,
+    activeLocale: locale,
+    storefrontTarget: target,
+    publishedDocs: docs,
+  })
+  const repos = createPgDatabaseRepositories(db)
+  const confirmedFacts = await loadConfirmedFactsForSiteSpec({ repos, session, siteSpec: assembled.siteSpec })
+  return { target, repos, assembled, confirmedFacts }
+}
+
 export async function rollbackSiteRelease(db: Db, session: AdminSession, targetReleaseId: string): Promise<ExplicitPublishOutcome> {
-  const txOutcome = await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
+  const allowed = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, (tx) =>
+    tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'site.publish', 'write') AS allowed`),
+  )
+  if (!allowed.rows[0]?.allowed) throw new AppError('forbidden', 'insufficient permission to roll back site release')
+  const files = await prepareRollbackFiles(db, session, targetReleaseId)
+
+  let undoRoute: (() => Promise<void>) | null = null
+  const transaction = db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
     const perm = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'site.publish', 'write') AS allowed`)
     if (!perm.rows[0]?.allowed) throw new AppError('forbidden', 'insufficient permission to roll back site release')
 
@@ -290,12 +371,13 @@ export async function rollbackSiteRelease(db: Db, session: AdminSession, targetR
     const newSpecId = newSpecRes.rows[0]?.id
     if (!newSpecId) throw new AppError('conflict', 'failed to create rollback spec version')
 
-    const storagePrefix = `releases/${session.tenantId}/rollback-${randomUUID()}/`
+    const candidateId = randomUUID()
+    const storagePrefix = `releases/${session.tenantId}/${candidateId}/`
     const newRelRes = await tx.query<{ id: string }>(
-      `INSERT INTO site_release (tenant_id, site_id, spec_version_id, status, storage_prefix, rollback_of_id, published_by)
-       VALUES (app_tenant_id(), $1::uuid, $2::uuid, 'BUILDING', $3, $4::uuid, app_user_id())
+      `INSERT INTO site_release (id, tenant_id, site_id, spec_version_id, status, storage_prefix, rollback_of_id, published_by)
+       VALUES ($5::uuid, app_tenant_id(), $1::uuid, $2::uuid, 'BUILDING', $3, $4::uuid, app_user_id())
        RETURNING id`,
-      [target.site_id, newSpecId, storagePrefix, target.id],
+      [target.site_id, newSpecId, storagePrefix, target.id, candidateId],
     )
     const newReleaseId = newRelRes.rows[0]?.id
     if (!newReleaseId) throw new AppError('conflict', 'failed to create rollback release candidate')
@@ -333,7 +415,14 @@ export async function rollbackSiteRelease(db: Db, session: AdminSession, targetR
     const rowRes = await tx.query<ReleaseSqlRow>(`${RELEASE_ROW_QUERY} WHERE r.tenant_id = app_tenant_id() AND r.id = $1::uuid`, [newReleaseId])
     const row = rowRes.rows[0]
     if (!row) throw new AppError('not_found', 'rolled back release not found')
+    // last step of the transaction: if the files or the route cannot be written, the rollback is not recorded
+    if (!files) throw new AppError('not_found', 'target release specification not found')
+    undoRoute = await writePublicFiles({ ...files, session, releaseId: newReleaseId })
     return { ok: true as const, release: toReleaseRowView(row) }
+  })
+  const txOutcome = await transaction.catch(async (err: unknown) => {
+    await restoreRoute(undoRoute)
+    throw err
   })
 
   if (!txOutcome.ok) {

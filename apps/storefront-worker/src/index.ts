@@ -3,12 +3,14 @@
 import { AppError } from '@platform/core'
 import { readPublicPreferredHostname } from '../../../packages/db-repositories/src/public-inquiry-target-read.ts'
 import { handleApiRequest } from './api.ts'
+import { handleFormSelfTest } from './form-selftest.ts'
 import { buildSafeResponseHeaders, DEFAULT_MAX_JSON_BODY_BYTES, errorResponse, extractRequestHostname, jsonResponse, normalizeHostname } from './http.ts'
 import type { StorefrontWorkerApp, StorefrontWorkerConfig } from './types.ts'
 import { handlePaymentWebhookRequest } from './webhook.ts'
 
 export { computeDurableInquiryReceiptRef } from './api.ts'
 export * from './buyer-pageview-beacon.ts'
+export { signFormSelfTest } from './form-selftest.ts'
 export * from './types.ts'
 
 /** The preferred hostname to redirect to, or null. A failed lookup serves the page: the static site does not depend on the database. */
@@ -70,6 +72,11 @@ export function createStorefrontWorker(config: StorefrontWorkerConfig): Storefro
             runtime: config.runtime,
             maxJsonBodyBytes,
           })
+        }
+
+        // A7-03：商户后台签名发起的表单投递自检
+        if (url.pathname === '/_api/form-selftest') {
+          return await handleFormSelfTest(request, hostname, config, nowMs())
         }
 
         // D1/D5/G1/E1/I2：买家端同域 /_api/* REST 接口

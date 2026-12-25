@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { type MerchantQuotesSnapshotView, SalesQuotesDesktop } from '@/components/desktop/sales-quotes'
@@ -37,6 +38,11 @@ export default async function QuotesPage() {
   return (
     <AppShell current="/quotes" title={title}>
       <div className="space-y-6">
+        <div className="mx-auto flex max-w-[1128px] justify-end">
+          <Link href="/quotes/orders" className="inline-flex min-h-11 items-center font-medium text-brand underline">
+            {locale === 'en' ? 'Order tracking' : '订单跟踪'}
+          </Link>
+        </div>
         <SalesQuotesDesktop
           locale={locale}
           title={title}

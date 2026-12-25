@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
 import { readPublishedTextPrice, type TextPrice } from '@/server/onboarding-text-price'
+import { readSavedWizardTheme } from '@/server/onboarding-wizard'
 import { type AdminSession, requireSession } from '@/server/session'
 import en from './messages.en.json'
 import zhCN from './messages.zh-CN.json'
@@ -35,6 +36,14 @@ async function publishedPrice(session: AdminSession): Promise<TextPrice | null> 
   }
 }
 
+async function savedTheme(session: AdminSession): Promise<string | null> {
+  try {
+    return await readSavedWizardTheme(await getDb(), session)
+  } catch {
+    return null
+  }
+}
+
 export default async function OnboardingPlanEstimatePage(props?: { searchParams?: Promise<{ theme?: string }> }) {
   const session = await enforcePlanEstimateSession()
   const [rawLocale, unprovisionedDemo, resolvedSearch] = await Promise.all([
@@ -44,7 +53,7 @@ export default async function OnboardingPlanEstimatePage(props?: { searchParams?
   ])
   const uiLocale: 'zh-CN' | 'en' = rawLocale === 'en' ? 'en' : 'zh-CN'
   const copy = uiLocale === 'en' ? en : zhCN
-  const initialTheme = normalizeSelectedTheme(resolvedSearch?.theme)
+  const initialTheme = normalizeSelectedTheme(resolvedSearch?.theme ?? (unprovisionedDemo ? null : await savedTheme(session)))
   const price = unprovisionedDemo ? null : await publishedPrice(session)
 
   return (

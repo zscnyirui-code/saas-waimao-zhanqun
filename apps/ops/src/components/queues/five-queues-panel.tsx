@@ -1,7 +1,15 @@
 'use client'
 
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
-import type { OpsAbuseReportRecord, OpsLiveReadState, OpsOverviewLiveMetrics } from '../workbench/ops-live-client'
+import {
+  fetchOpsQueuePageClientRequest,
+  type OpsAbuseReportRecord,
+  OpsClientApiError,
+  type OpsLiveReadState,
+  type OpsOverviewLiveMetrics,
+  type OpsOverviewQueueRow,
+  type OpsQueuePagePayload,
+} from '../workbench/ops-live-client'
 import { type BadgeTone, ResponsiveTable, StatusBadge } from '../workbench/primitives'
 import enCopy from './messages.en.json'
 import zhCopy from './messages.zh-CN.json'
@@ -47,6 +55,7 @@ const LIFECYCLE_STATUS_TONE: Record<OpsTicketLifecycleStatus, BadgeTone> = {
 type DispositionMode = 'reply' | 'transfer' | 'waiting_merchant' | 'resolve'
 
 const DISPOSITION_MODES: readonly DispositionMode[] = ['reply', 'transfer', 'waiting_merchant', 'resolve']
+const DEFAULT_FIVE_QUEUE_PAGE_SIZE = 20
 
 const CJK_RE = /[\u4e00-\u9fff]/
 
@@ -89,7 +98,9 @@ export interface FiveQueuesPanelProps {
   readonly liveReports?: readonly OpsAbuseReportRecord[]
   readonly liveOverviewMetrics?: OpsOverviewLiveMetrics
   readonly defaultQueue?: OpsFiveQueueKey
+  readonly pageSize?: number
   readonly nowMs?: number
+  readonly queuePageFetcher?: typeof fetch
 }
 
 const FIVE_QUEUE_TO_OVERVIEW_ID = {
@@ -100,6 +111,21 @@ const FIVE_QUEUE_TO_OVERVIEW_ID = {
   privacy_compliance: 'compliance-dsar',
 } as const
 
+function mapOverviewRowsToTickets(qKey: OpsFiveQueueKey, rows: readonly OpsOverviewQueueRow[]): readonly OpsTicketRecord[] {
+  return rows.map((row) =>
+    createOpsTicketRecord({
+      ticketId: row.ticketLabel,
+      tenantId: 'tenant-lookup',
+      queue: qKey,
+      subject: row.subjectLabel,
+      createdAt: row.oldestIso,
+      status: row.ownerLabel ? 'in_progress' : 'unassigned',
+      assigneeStaffId: row.ownerLabel,
+      assigneeDisplayName: row.ownerLabel,
+    }),
+  )
+}
+
 export function FiveQueuesPanel({
   locale,
   isLiveConnected = false,
@@ -107,13 +133,29 @@ export function FiveQueuesPanel({
   liveReports,
   liveOverviewMetrics,
   defaultQueue = 'kyb_verification',
+  pageSize = DEFAULT_FIVE_QUEUE_PAGE_SIZE,
   nowMs,
+  queuePageFetcher,
 }: FiveQueuesPanelProps) {
   const isEn = locale === 'en'
   const copy = isEn ? enCopy : zhCopy
   const fq = copy.fiveQueues
   const queryFailedBadge = isEn ? 'Query failed' : '查询失败'
-  const [activeQueue, setActiveQueue] = useState<OpsFiveQueueKey>(defaultQueue)
+  const initialPagination = liveOverviewMetrics?.queuePagination
+  const [activeQueue, setActiveQueue] = useState<OpsFiveQueueKey>(() => initialPagination?.panelQueue ?? defaultQueue)
+  const [livePages, setLivePages] = useState<Partial<Record<OpsFiveQueueKey, OpsQueuePagePayload>>>(() =>
+    initialPagination ? { [initialPagination.panelQueue]: initialPagination } : {},
+  )
+  const [localPages, setLocalPages] = useState<Partial<Record<OpsFiveQueueKey, number>>>({})
+  const [pagingQueue, setPagingQueue] = useState<OpsFiveQueueKey | null>(null)
+  const [paginationError, setPaginationError] = useState<string>('')
+
+  useEffect(() => {
+    if (initialPagination) {
+      setActiveQueue(initialPagination.panelQueue)
+      setLivePages((prev) => ({ ...prev, [initialPagination.panelQueue]: initialPagination }))
+    }
+  }, [initialPagination])
 
   const hasExplicitItems = items !== undefined
   const openReports = (liveReports ?? []).filter((report) => report.status === 'NEW' || report.status === 'IN_REVIEW')
@@ -125,18 +167,9 @@ export function FiveQueuesPanel({
             const ovId = FIVE_QUEUE_TO_OVERVIEW_ID[qKey]
             const readState = liveOverviewMetrics.queueReadStates?.[ovId] ?? 'verified'
             if (readState !== 'verified') return []
-            return liveOverviewMetrics.queueRows[ovId].map((row) =>
-              createOpsTicketRecord({
-                ticketId: row.ticketLabel,
-                tenantId: 'tenant-lookup',
-                queue: qKey,
-                subject: row.subjectLabel,
-                createdAt: row.oldestIso,
-                status: row.ownerLabel ? 'in_progress' : 'unassigned',
-                assigneeStaffId: row.ownerLabel,
-                assigneeDisplayName: row.ownerLabel,
-              }),
-            )
+            const paged = livePages[qKey]
+            const sourceRows = paged ? paged.items : liveOverviewMetrics.queueRows[ovId]
+            return mapOverviewRowsToTickets(qKey, sourceRows)
           })
         : openReports.map((report) =>
             createOpsTicketRecord({
@@ -152,8 +185,11 @@ export function FiveQueuesPanel({
           )
       : []
 
-  // 队列里显示的是短单号；支持工单要用真实编号才打得开
-  const liveHrefs = new Map(Object.values(liveOverviewMetrics?.queueRows ?? {}).flatMap((rows) => rows.map((row) => [row.ticketLabel, row.href] as const)))
+  // 队列里显示的是短单号；支持工单与审核条目用真实链接打开对应页面
+  const liveHrefs = new Map<string, string | undefined>([
+    ...Object.values(liveOverviewMetrics?.queueRows ?? {}).flatMap((rows) => rows.map((row) => [row.ticketLabel, row.href] as const)),
+    ...Object.values(livePages).flatMap((p) => (p ? p.items.map((row) => [row.ticketLabel, row.href] as const) : [])),
+  ])
 
   const effectiveItems = hasExplicitItems ? items : derivedLiveTickets
   const effectiveConnected = hasExplicitItems || isLiveConnected
@@ -187,7 +223,8 @@ export function FiveQueuesPanel({
             const ovId = FIVE_QUEUE_TO_OVERVIEW_ID[qKey]
             const readState = resolveFiveQueueReadState(qKey)
             if (readState === 'verified') {
-              const uncapped = liveOverviewMetrics.queueCounts[ovId]
+              const paged = livePages[qKey]
+              const uncapped = paged ? paged.totalCount : liveOverviewMetrics.queueCounts[ovId]
               return [qKey, { connected: true, count: uncapped, badgeText: String(uncapped) }]
             }
             return [qKey, { connected: false, count: null, badgeText: '—' }]
@@ -199,10 +236,56 @@ export function FiveQueuesPanel({
   const activeTabCopy = fq.tabs[activeQueue]
   const activeQueueCountInfo = queueCounts[activeQueue]
   const activeQueueReadState = resolveFiveQueueReadState(activeQueue)
-  const activeItems = effectiveItems.filter((item) => item.queue === activeQueue && item.status !== 'resolved')
+  const allActiveItems = effectiveItems.filter((item) => item.queue === activeQueue && item.status !== 'resolved')
+
+  const isLiveOverviewMode = !hasExplicitItems && isLiveConnected && Boolean(liveOverviewMetrics)
+  const activeLivePage = livePages[activeQueue]
+  const safePageSize = Math.max(1, Math.trunc(pageSize))
+  const effectivePageSize = isLiveOverviewMode ? (activeLivePage?.pageSize ?? safePageSize) : safePageSize
+  const activeTotalCount = activeQueueCountInfo.count ?? 0
+  const rawLocalPage = localPages[activeQueue] ?? 1
+  const totalPages = isLiveOverviewMode
+    ? (activeLivePage?.totalPages ?? Math.max(1, Math.ceil(activeTotalCount / effectivePageSize)))
+    : Math.max(1, Math.ceil(allActiveItems.length / effectivePageSize))
+  const currentPage = isLiveOverviewMode ? (activeLivePage?.page ?? 1) : Math.min(rawLocalPage, totalPages)
+
+  const visibleActiveItems = isLiveOverviewMode ? allActiveItems : allActiveItems.slice((currentPage - 1) * effectivePageSize, currentPage * effectivePageSize)
+
+  const hasPrevious = isLiveOverviewMode ? (activeLivePage ? activeLivePage.hasPrevious : currentPage > 1) : currentPage > 1
+  const hasMore = isLiveOverviewMode ? (activeLivePage ? activeLivePage.hasMore : activeTotalCount > visibleActiveItems.length) : currentPage < totalPages
+  const showFiveQueuePagination = activeQueueCountInfo.connected && (activeTotalCount > effectivePageSize || currentPage > 1)
+  const rangeStart = activeTotalCount === 0 || visibleActiveItems.length === 0 ? 0 : (currentPage - 1) * effectivePageSize + 1
+  const rangeEnd = visibleActiveItems.length === 0 ? 0 : rangeStart + visibleActiveItems.length - 1
+
+  const handleFiveQueuePageChange = async (targetQueue: OpsFiveQueueKey, targetPage: number) => {
+    if (targetPage < 1) return
+    if (!isLiveOverviewMode) {
+      setLocalPages((prev) => ({ ...prev, [targetQueue]: targetPage }))
+      return
+    }
+    if (pagingQueue !== null) return
+    setPagingQueue(targetQueue)
+    setPaginationError('')
+    try {
+      const payload = await fetchOpsQueuePageClientRequest(
+        {
+          queue: targetQueue,
+          page: targetPage,
+          pageSize: effectivePageSize,
+        },
+        queuePageFetcher,
+      )
+      setLivePages((prev) => ({ ...prev, [targetQueue]: payload }))
+    } catch (error) {
+      const code = error instanceof OpsClientApiError ? error.code : 'request_failed'
+      setPaginationError(isEn ? `Failed to load queue page (${code}).` : `队列分页加载失败（${code}）。`)
+    } finally {
+      setPagingQueue(null)
+    }
+  }
 
   const tableRows = activeQueueCountInfo.connected
-    ? activeItems.map((item) => {
+    ? visibleActiveItems.map((item) => {
         const sla = computeMalaysiaSlaStatus({
           dueAt: item.slaDueAt,
           nowMs: effectiveNowMs,
@@ -265,7 +348,10 @@ export function FiveQueuesPanel({
               type="button"
               data-five-queue-tab={queueKey}
               aria-pressed={selected}
-              onClick={() => setActiveQueue(queueKey)}
+              onClick={() => {
+                setPaginationError('')
+                setActiveQueue(queueKey)
+              }}
               className={`ui-interactive flex min-h-11 min-w-0 flex-col items-start gap-2 rounded-[var(--radius-card)] border p-3.5 text-left shadow-[var(--shadow-card)] ${
                 selected ? 'border-brand bg-brand-soft/60 text-ink' : 'border-line bg-canvas text-ink hover:bg-surface-hover'
               }`}
@@ -322,6 +408,51 @@ export function FiveQueuesPanel({
           }
           rows={tableRows}
         />
+
+        {showFiveQueuePagination ? (
+          <div
+            data-five-queue-pagination={activeQueue}
+            data-five-queue-page={String(currentPage)}
+            data-five-queue-total={String(activeTotalCount)}
+            className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3"
+          >
+            <p className="text-xs text-ink-muted">
+              {isEn
+                ? `Showing ${rangeStart}-${rangeEnd} of ${activeTotalCount} · Page ${currentPage} of ${totalPages}`
+                : `显示第 ${rangeStart}-${rangeEnd} 条 / 共 ${activeTotalCount} 条 · 第 ${currentPage} / ${totalPages} 页`}
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                data-five-queue-page-action="prev"
+                disabled={!hasPrevious || pagingQueue === activeQueue}
+                onClick={() => {
+                  void handleFiveQueuePageChange(activeQueue, currentPage - 1)
+                }}
+                className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-xs font-medium text-ink hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {isEn ? 'Previous page' : '上一页'}
+              </button>
+              <button
+                type="button"
+                data-five-queue-page-action="next"
+                disabled={!hasMore || pagingQueue === activeQueue}
+                onClick={() => {
+                  void handleFiveQueuePageChange(activeQueue, currentPage + 1)
+                }}
+                className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-xs font-medium text-ink hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {isEn ? 'Next page' : '下一页'}
+              </button>
+            </div>
+          </div>
+        ) : null}
+
+        {paginationError ? (
+          <p role="alert" className="rounded-[var(--radius-control)] bg-danger-soft px-3 py-2 text-xs text-danger">
+            {paginationError}
+          </p>
+        ) : null}
       </div>
     </section>
   )

@@ -3,11 +3,17 @@ import { getLocale, getTranslations } from 'next-intl/server'
 import { LanguageSwitcher } from '@/components/language-switcher'
 import { OpsShell } from '@/components/ops-shell'
 import { hasConfiguredOpsDatabase } from '@/server/db'
-import { queryStaffAuditLogs } from '@/server/staff-actions'
+import { queryStaffAuditLogs, resolveQaAllowedTenantUuid } from '@/server/staff-actions'
 import enCopy from './messages.en.json'
 import zhCopy from './messages.zh-CN.json'
 import { requireStaffAuditOpsSession } from './ops-route-session'
-import { createEmptyAuditFilterState, parseExplicitStaffAuditViewState, type StaffAuditCursorPage, toShortEntityRef } from './staff-audit-model'
+import {
+  containsRawUuid,
+  createEmptyAuditFilterState,
+  parseExplicitStaffAuditViewState,
+  type StaffAuditCursorPage,
+  toShortEntityRef,
+} from './staff-audit-model'
 import { StaffAuditWorkbench } from './staff-audit-workbench'
 
 export const dynamic = 'force-dynamic'
@@ -56,13 +62,39 @@ export default async function OpsStaffAuditPage({
 
   const copy = locale === 'en' ? enCopy : zhCopy
   let explicitState = parseExplicitStaffAuditViewState(params.state)
+  const rawTenantParam = firstParam(params.tenantId)
+
+  let queryTenantFilter: string | undefined = rawTenantParam
+  let displayTenantFilter: string | undefined =
+    rawTenantParam && containsRawUuid(rawTenantParam) ? toShortEntityRef(rawTenantParam.toLowerCase(), 'TNT') : rawTenantParam
+
+  if (session.qaTenantIds) {
+    if (rawTenantParam && rawTenantParam.trim() !== '') {
+      const allowedQaUuid = resolveQaAllowedTenantUuid(rawTenantParam, session.qaTenantIds)
+      if (!allowedQaUuid) {
+        explicitState = 'forbidden'
+        queryTenantFilter = undefined
+        displayTenantFilter = ''
+      } else {
+        queryTenantFilter = allowedQaUuid
+        displayTenantFilter = toShortEntityRef(allowedQaUuid, 'TNT')
+      }
+    } else {
+      const defaultQaUuid = session.qaTenantIds[0]
+      if (!defaultQaUuid) {
+        explicitState = 'forbidden'
+        queryTenantFilter = undefined
+        displayTenantFilter = ''
+      } else {
+        queryTenantFilter = defaultQaUuid.toLowerCase()
+        displayTenantFilter = toShortEntityRef(defaultQaUuid.toLowerCase(), 'TNT')
+      }
+    }
+  }
+
   const initialFilters = createEmptyAuditFilterState({
     operatorQuery: firstParam(params.operatorQuery),
-    tenantId: session.qaTenantIds
-      ? session.qaTenantIds.includes(firstParam(params.tenantId)?.toLowerCase() ?? '')
-        ? firstParam(params.tenantId)
-        : session.qaTenantIds[0]
-      : firstParam(params.tenantId),
+    tenantId: displayTenantFilter,
     actionType: firstParam(params.actionType),
     startTime: firstParam(params.startTime),
     endTime: firstParam(params.endTime),
@@ -75,6 +107,7 @@ export default async function OpsStaffAuditPage({
       initialPage = await queryStaffAuditLogs(undefined, {
         staffId: session.staffId,
         ...initialFilters,
+        tenantId: queryTenantFilter ?? initialFilters.tenantId,
         cursor: firstParam(params.cursor) ?? null,
         limit: 20,
       })

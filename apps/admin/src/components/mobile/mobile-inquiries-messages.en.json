@@ -93,7 +93,7 @@
     "validationSubjectRequired": "Please enter a reply email subject first.",
     "validationBodyRequired": "Please enter reply body text first.",
     "errorReplyForbidden": "You do not have permission to reply or send on this inquiry. Your draft has been preserved.",
-    "errorReplyBlocked": "Send blocked: unresolved commercial fields, duplicate submission, or recipient suppression list. Your draft has been preserved.",
+    "errorReplyBlocked": "Send blocked: unresolved commercial fields, duplicate submission, recipient suppression list, or the daily sending limit. Your draft has been preserved.",
     "errorReplyGeneric": "Could not complete reply action. Please retry. Your draft text has been preserved.",
     "errorAssignGeneric": "Could not assign inquiry. Check permissions and retry.",
     "sheetTitle": "Inquiry Actions & Assignment",
