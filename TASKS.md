@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2027 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2034 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 1 |
-| 就绪（ready） | 225 |
+| 就绪（ready） | 232 |
 | 进行中（in_progress） | 2 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -24,7 +24,7 @@
 | TRACK4-MARKETING-EVIDENCE-GATES | Track 4: marketing publish, lead capture and activation need confirmed facts and the live release | fix | P0 |  | F6 | claude.zvjfn2 |  |  |
 | TRACK5-GROWTH-BLOCKED-FIXES | Track 5: growth eligibility, search provenance, API key scope and capture retry fixes | fix | P0 |  | D6 | claude.track5 |  |  |
 
-## 就绪（ready）· 225
+## 就绪（ready）· 232
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -48,6 +48,7 @@
 | ADM-COMPANY-TERMS-REAL | Company minimum order and lead time are stored; report recipients are picked by name | feature | P0 |  | B3 |  |  |  |
 | ADM-CONTENT-BRAND-PERSIST-REAL | Brand profile and brand archive saves persist | feature | P0 |  | B3 |  |  |  |
 | ADM-CONTENT-HUB-COUNTS-REAL | The content overview shows real counts | feature | P0 |  | B2 |  |  |  |
+| ADM-CONTENT-HUB-LINKS | Content hub links to the brand, company story and glossary pages | feature | P0 |  | B3 |  |  |  |
 | ADM-CRM-HANDOVER-PRIVACY-REAL | Customer handover, privacy requests and import failures are stored | feature | P0 |  | D4 |  |  |  |
 | ADM-CUSTOMER-LIST-REAL | The customers page lists saved contacts and adds new ones | feature | P0 |  | D4 |  |  |  |
 | ADM-CUSTOMER-TIMELINE-GROUPS | Customer timeline shows replies, payments and notes, with groups and tags | feature | P0 |  | D4 |  |  |  |
@@ -68,6 +69,7 @@
 | ADM-INQUIRY-INBOX-STATUS-SAVE | Inbox status changes are saved and lead to the secure export | feature | P0 |  | D2 |  |  |  |
 | ADM-INQUIRY-MAIL-SEND-REAL | Inquiry replies and resends are really sent | feature | P0 |  | D3 |  |  |  |
 | ADM-INQUIRY-NEGOTIATING-STORED | Mark negotiating saves to the inquiry | feature | P0 |  | D2 |  |  |  |
+| ADM-INQUIRY-NOTES-TEST-ALERTS | Team-notes test accounts for the new-inquiry alert | feature | P0 |  | D2 |  |  |  |
 | ADM-INQUIRY-RULES-APPLY-REAL | Saved routing rules assign new website inquiries | feature | P0 |  | D2 |  |  |  |
 | ADM-INQUIRY-SPAM-DELIVERY-REAL | Inquiry quarantine, spam, resend and export work on stored records | feature | P0 |  | D1 |  |  |  |
 | ADM-INQUIRY-TEAM-NOTES | Store team notes, mentions and tags on an inquiry | feature | P0 |  | D2 |  |  |  |
@@ -84,6 +86,7 @@
 | ADM-MOBILE-PAGE-VIEWS-REAL | Count stored page views on mobile analytics | feature | P0 |  | G1 |  |  |  |
 | ADM-MOBILE-QA-ARCHIVE-ACCESS | The mobile QA archive tells members without access so | feature | P0 |  | C4 |  |  |  |
 | ADM-MOBILE-QUOTE-REFUSAL-REAL | Quote approval says why a quote cannot be issued | feature | P0 |  | H2 |  |  |  |
+| ADM-MOBILE-REAL-CONTROLS | Mobile pages store the automation pause and show real identity and permissions | feature | P0 |  | A2 |  |  |  |
 | ADM-MODEL-CHOICE-USED | The merchant's model choice decides which AI model is used | feature | P0 |  | H1 |  |  |  |
 | ADM-MODEL-CONSENT-REAL | Owners can sign and withdraw the domestic data-processing consent | feature | P0 |  | H1 |  |  |  |
 | ADM-MODEL-OVERVIEW-CONSENT-REAL | Model overview shows the real consent status | feature | P0 |  | H1 |  |  |  |
@@ -152,6 +155,7 @@
 | DEPLOY-STACK-NO-APPS | A deploy to the test server cannot take the merchant console's port | feature | P0 |  | J4 |  |  |  |
 | F5-DRAFT-AND-LEAD-REAL | Reply suggestions use real product facts and converted leads keep company, contact and owner | feature | P0 |  | F5 |  |  |  |
 | F6-CONTENT-HUB-SOURCES | Content hub keeps the sources the merchant ticked and publishes them | feature | P0 |  | F6 |  |  |  |
+| FACT-EXPIRY-USAGE-TRACKING | Show where facts are used and remind before they expire | feature | P0 |  | B2 |  |  |  |
 | FIX-CI-LOCKED-ONCE | Run each locked test once per commit and fail the final CI gate when a needed job did not succeed | feature | P0 |  | J2 |  |  |  |
 | FIX-RECONCILIATION-UNPAID-SHOWN-SETTLED | Unpaid payment requests are no longer shown as settled or refundable | feature | P0 |  | E4 |  |  |  |
 | FIX-SCHEDULED-REPORT-TIMERS | Run the daily analytics rollup and the Monday report on a schedule | feature | P0 |  | G4 |  |  |  |
@@ -190,7 +194,9 @@
 | OPS-SECTION-ALL-LIVE-PG-REAL | All /[section] core and extended modules load stored PostgreSQL records with QA tenant scoping and zero pending placeholders | fix | P0 |  | I1 |  |  |  |
 | OPS-SECTION-REAL-FIGURES | Operations sections show stored figures or say none is recorded | feature | P0 |  | I5 |  |  |  |
 | OPS-SECTION-ZERO-PENDING-REAL | Operations sections display stored model routes, purpose costs, and signed-in extended headers without pending badges | fix | P0 |  | I1 |  |  |  |
+| OPS-SHORTREF-SHARED-CODE | Do not act on a merchant short code shared by two merchants | feature | P0 |  | I4 |  |  |  |
 | OPS-STAFF-AUDIT-ACTIONS-EXPORT-REAL | Staff audit maps stored governance actions, paginates full CSV exports, and redacts QA tenant filters | fix | P0 |  | I3 |  |  |  |
+| OPS-STAFF-AUTHENTICATOR-ENROL | Server script to enrol a staff authenticator for Ops sign-in | feature | P0 |  | I1 |  |  |  |
 | OPS-TENANT-DETAIL-REDACT-SHORTREF-REAL | Ops tenant detail page resolves short codes, enforces QA tenant scope, and redacts raw UUIDs in HTML | fix | P0 |  | I1 |  |  |  |
 | OPS-TENANT-DETAIL-STORED-REAL | Ops tenant page and staff audit export use only stored actions | feature | P0 |  | I1 |  |  |  |
 | OPS-TENANT-DIRECTORY-360-REAL | Tenant directory and 360 inspection resolve short codes and return stored model eligibility | fix | P0 |  | I1 |  |  |  |
@@ -203,6 +209,7 @@
 | OPS-WALLET-REFERRALS-REAL | Ops referrals and wallet-metering enforce PostgreSQL staff roles, merchant filtering, referrer payout FX versions, and live top-up sync | fix | P0 |  | I1 |  |  |  |
 | QA-SYNTHETIC-TENANTS-SANDBOX | Prepare two synthetic QA workspaces through the real signup | feature | P0 |  | A5 |  |  |  |
 | SIGNUP-LEGAL-LINKS | Signup page links the published agreements from the start | fix | P0 |  | A1 |  |  |  |
+| SIGNUP-NAME-RULES | Refuse reserved, brand and look-alike workspace names at sign-up | feature | P0 |  | C8 |  |  |  |
 | SITE-BUYER-QUOTE-RESPOND-REAL | Buyers can view and accept a quote, and the merchant sees it | feature | P0 |  | E1 |  |  |  |
 | SITE-HEADER-FOOTER-REAL | Published header and footer use saved navigation, company name and public contacts only | feature | P0 |  | C1 |  |  |  |
 | SITE-INQUIRY-RECEIPT-REAL | Buyers see a receipt after sending the site's inquiry form | feature | P0 |  | D1 |  |  |  |
