@@ -12,7 +12,7 @@ export const MAX_INVOICE_MINOR_UNITS = 100_000_000_000n
 export const DISPUTE_REASON_CODES = ['TOKEN_COUNT_MISMATCH', 'DUPLICATE_DEDUCTION', 'FAILED_TASK_CHARGED', 'UNIT_PRICE_DISCREPANCY'] as const
 export type DisputeReasonCode = (typeof DISPUTE_REASON_CODES)[number]
 
-export type UsageLedgerStatus = 'SETTLED' | 'DISPUTED' | 'ADJUSTED'
+export type UsageLedgerStatus = 'SETTLED' | 'DISPUTED' | 'DECLINED' | 'ADJUSTED'
 export type WalletEntityPrefix = 'USG' | 'TSK' | 'INV' | 'DSP' | 'ADJ' | 'SCP' | 'REF'
 
 export type InvoiceTaxIdErrorCode = 'TAX_ID_EMPTY' | 'TAX_ID_INVALID_CHARS' | 'TAX_ID_INVALID_LENGTH' | 'TAX_ID_INVALID_FORMAT'
@@ -68,6 +68,9 @@ export interface NormalizedMerchantWalletOverview {
   readonly invoiceableBalanceMinor: bigint | null
   readonly isZeroBalance: boolean
   readonly adjustments: readonly NormalizedBillingAdjustmentRecord[]
+  /** Set only when the adjustment entries do not fit on one page */
+  readonly adjustmentsPage?: number
+  readonly adjustmentsTotalPages?: number
 }
 
 export interface NormalizedUsageLedgerItem {
@@ -422,6 +425,9 @@ export function normalizeMerchantWalletOverview(raw: unknown): NormalizedMerchan
     monthlyBudgetCapMinor,
     invoiceableBalanceMinor,
     isZeroBalance: (availableBalanceMicros ?? availableBalanceMinor) === 0n,
+    ...(typeof raw.adjustmentsTotalPages === 'number' && raw.adjustmentsTotalPages > 1
+      ? { adjustmentsPage: typeof raw.adjustmentsPage === 'number' ? raw.adjustmentsPage : 1, adjustmentsTotalPages: raw.adjustmentsTotalPages }
+      : {}),
     adjustments: rawAdjustments.map((entry) => normalizeBillingAdjustmentRecord(entry, currency)),
   })
 }
@@ -454,7 +460,7 @@ export function normalizeUsageLedgerItem(raw: unknown, fallbackCurrency: WalletC
   const deductedMinor = toNonNegativeMinor(obj.deductedMinor)
   const balanceAfterMinor = toOptionalMinor(obj.balanceAfterMinor)
   const taskShortRef = toShortWalletRef(typeof obj.taskId === 'string' ? obj.taskId : '', 'TSK')
-  const status: UsageLedgerStatus = obj.status === 'DISPUTED' || obj.status === 'ADJUSTED' ? obj.status : 'SETTLED'
+  const status: UsageLedgerStatus = obj.status === 'DISPUTED' || obj.status === 'DECLINED' || obj.status === 'ADJUSTED' ? obj.status : 'SETTLED'
 
   return attachSafeBigIntToJson({
     shortId,

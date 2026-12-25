@@ -7,16 +7,13 @@ import type { EnabledAdminLocale } from '@platform/i18n'
 import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react'
 import { z } from 'zod'
 import {
-  getColumnSort,
   NOTIFICATION_EVENTS,
-  nextSortState,
   type PermissionCell,
   pickText,
   RBAC_MATRIX,
   RBAC_ROLES,
   SETTINGS_NAV_SECTIONS,
   type SettingsSection,
-  type SortState,
   VERIFICATION_STEPS,
 } from '@/components/desktop/ops-model'
 import { LIVE_COPY, LiveAudit, LiveLink, LiveMembers } from '@/components/desktop/settings-live-sections'
@@ -29,10 +26,11 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { SortableHeader } from '@/components/ui/sortable-header'
 import { Stepper, StepperItem } from '@/components/ui/stepper'
 import { InfoPopover } from '@/components/ui/tooltip'
+import { useTableSort } from '@/components/ui/use-table-sort'
 import type { SettingsOverview } from '@/server/settings-overview'
 
-type MemberSortKey = 'name' | 'mail' | 'role' | 'twoFactor' | 'lastLogin'
-type AuditSortKey = 'time' | 'actor' | 'action' | 'target' | 'ip'
+const MEMBER_SORT_KEYS = ['name', 'mail', 'role', 'twoFactor', 'lastLogin'] as const
+const AUDIT_SORT_KEYS = ['time', 'actor', 'action', 'target', 'ip'] as const
 type SettingsDrawerKind = 'company' | 'export' | 'deleteAccount' | 'invite' | 'quietHours' | 'twoFactorSetup' | 'recoveryCodes' | null
 
 const COPY = {
@@ -433,8 +431,8 @@ export function OpsSettingsWorkbench({ locale, title, changelogSlot, logoPreflig
   const twoFactor = overview?.twoFactor
   const stored = (value: string | undefined) => (company ? value || live.notSet : '—')
   const [section, setSection] = useState<SettingsSection>('company')
-  const [memberSort, setMemberSort] = useState<SortState<MemberSortKey>>({ key: null, direction: 'none' })
-  const [auditSort, setAuditSort] = useState<SortState<AuditSortKey>>({ key: null, direction: 'none' })
+  const memberSort = useTableSort({ columns: MEMBER_SORT_KEYS })
+  const auditSort = useTableSort({ columns: AUDIT_SORT_KEYS })
   const [auditDate, setAuditDate] = useState<string>('')
   const [drawer, setDrawer] = useState<SettingsDrawerKind>(null)
   const [totpCode, setTotpCode] = useState<string>('')
@@ -468,8 +466,6 @@ export function OpsSettingsWorkbench({ locale, title, changelogSlot, logoPreflig
   }
 
   const currentNav = SETTINGS_NAV_SECTIONS.find((item) => item.id === section) ?? SETTINGS_NAV_SECTIONS[0]
-  const toggleMemberSort = (key: MemberSortKey) => setMemberSort((prev) => nextSortState(prev, key))
-  const toggleAuditSort = (key: AuditSortKey) => setAuditSort((prev) => nextSortState(prev, key))
 
   const renderPermissionCell = (cell: PermissionCell) => {
     switch (cell) {
@@ -670,19 +666,19 @@ export function OpsSettingsWorkbench({ locale, title, changelogSlot, logoPreflig
                       <caption className="sr-only">{t.membersCaption}</caption>
                       <thead>
                         <tr className="border-b border-line">
-                          <SortableHeader sort={getColumnSort(memberSort, 'name')} onSort={() => toggleMemberSort('name')}>
+                          <SortableHeader sort={memberSort.dirFor('name')} onSort={() => memberSort.toggle('name')}>
                             {t.colMember}
                           </SortableHeader>
-                          <SortableHeader sort={getColumnSort(memberSort, 'mail')} onSort={() => toggleMemberSort('mail')}>
+                          <SortableHeader sort={memberSort.dirFor('mail')} onSort={() => memberSort.toggle('mail')}>
                             {t.colMail}
                           </SortableHeader>
-                          <SortableHeader sort={getColumnSort(memberSort, 'role')} onSort={() => toggleMemberSort('role')}>
+                          <SortableHeader sort={memberSort.dirFor('role')} onSort={() => memberSort.toggle('role')}>
                             {t.colRole}
                           </SortableHeader>
-                          <SortableHeader sort={getColumnSort(memberSort, 'twoFactor')} onSort={() => toggleMemberSort('twoFactor')}>
+                          <SortableHeader sort={memberSort.dirFor('twoFactor')} onSort={() => memberSort.toggle('twoFactor')}>
                             {t.colTwoFactor}
                           </SortableHeader>
-                          <SortableHeader sort={getColumnSort(memberSort, 'lastLogin')} onSort={() => toggleMemberSort('lastLogin')}>
+                          <SortableHeader sort={memberSort.dirFor('lastLogin')} onSort={() => memberSort.toggle('lastLogin')}>
                             {t.colLastLogin}
                           </SortableHeader>
                           <th scope="col" className="bg-surface-muted px-3 py-2 type-body-strong text-ink-muted">
@@ -882,19 +878,19 @@ export function OpsSettingsWorkbench({ locale, title, changelogSlot, logoPreflig
                   <caption className="sr-only">{t.auditCaption}</caption>
                   <thead>
                     <tr className="border-b border-line">
-                      <SortableHeader sort={getColumnSort(auditSort, 'time')} onSort={() => toggleAuditSort('time')}>
+                      <SortableHeader sort={auditSort.dirFor('time')} onSort={() => auditSort.toggle('time')}>
                         {t.colTime}
                       </SortableHeader>
-                      <SortableHeader sort={getColumnSort(auditSort, 'actor')} onSort={() => toggleAuditSort('actor')}>
+                      <SortableHeader sort={auditSort.dirFor('actor')} onSort={() => auditSort.toggle('actor')}>
                         {t.colActor}
                       </SortableHeader>
-                      <SortableHeader sort={getColumnSort(auditSort, 'action')} onSort={() => toggleAuditSort('action')}>
+                      <SortableHeader sort={auditSort.dirFor('action')} onSort={() => auditSort.toggle('action')}>
                         {t.colAuditAction}
                       </SortableHeader>
-                      <SortableHeader sort={getColumnSort(auditSort, 'target')} onSort={() => toggleAuditSort('target')}>
+                      <SortableHeader sort={auditSort.dirFor('target')} onSort={() => auditSort.toggle('target')}>
                         {t.colTarget}
                       </SortableHeader>
-                      <SortableHeader sort={getColumnSort(auditSort, 'ip')} onSort={() => toggleAuditSort('ip')}>
+                      <SortableHeader sort={auditSort.dirFor('ip')} onSort={() => auditSort.toggle('ip')}>
                         {t.colIp}
                       </SortableHeader>
                     </tr>
