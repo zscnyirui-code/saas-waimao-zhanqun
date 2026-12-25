@@ -544,8 +544,8 @@ export function OnboardingWizard({
                   </p>
                 ) : null}
                 <p data-onboarding-saved-facts="" className="text-sm text-ink">
-                  {copy.saved.facts}: <strong className="tabular-nums">{saved.confirmedFacts}</strong> · {copy.saved.pending}:{' '}
-                  <strong className="tabular-nums">{saved.pendingFacts}</strong>
+                  {copy.saved.facts}: <strong className="tabular-nums">{store.facts.confirmed}</strong> · {copy.saved.pending}:{' '}
+                  <strong className="tabular-nums">{store.facts.pending}</strong>
                 </p>
               </>
             ) : (
