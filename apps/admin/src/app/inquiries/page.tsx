@@ -60,6 +60,7 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
           escalationHref="/inquiries/escalation"
           escalationLabel={escalationLabel}
           liveEnabled={true}
+          autoLoad={params.state === undefined}
         />
       </div>
 

@@ -19,6 +19,7 @@ import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmente
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { SkeletonCard } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
+import { AssignColleague } from '../inquiries/assign-colleague'
 import { LiveInquiryThread } from '../inquiries/live-inquiry-thread'
 import { AssignedInquiries, useAssignedInquiries } from './assigned-inquiries'
 import { getInquiryNotificationCopy, INQUIRY_NOTIFICATION_STATES, type InquiryNotificationState } from './inquiries-notification-messages'
@@ -265,6 +266,8 @@ export interface SalesInquiriesDesktopProps {
   readAssignedAction?: typeof readAssignedAction
   readMessageAction?: typeof readMessageAction
   liveEnabled?: boolean
+  /** Read the inbox as soon as the page opens. */
+  readonly autoLoad?: boolean
   onInquiryStatusChange?: (payload: { inquiryId: string; status: ConcreteInquiryStatus; source: 'api_assign' | 'api_patch' | 'local_stage' }) => void
   onConvertToQuote?: (payload: { inquiryId: string; buyerName: string; company: string; email: string; quoteDraftId: string | null; href: string }) => void
 }
@@ -278,6 +281,7 @@ export function SalesInquiriesDesktop({
   readAssignedAction,
   readMessageAction,
   liveEnabled = false,
+  autoLoad = false,
   onInquiryStatusChange,
   onConvertToQuote,
 }: SalesInquiriesDesktopProps) {
@@ -375,6 +379,18 @@ export function SalesInquiriesDesktop({
     setFollowupError(null)
     setQuoteHandoff(null)
   }
+
+  /** Reads the list again and keeps the same inquiry selected. */
+  async function refreshInbox(keepId: string) {
+    await handleLoadInbox()
+    setSelectedId(keepId)
+  }
+
+  // the real page reads the inbox on arrival; phones use the mobile list instead
+  const loadOnArrival = useRef(handleLoadInbox)
+  useEffect(() => {
+    if (autoLoad && window.matchMedia?.('(min-width: 768px)').matches !== false) void loadOnArrival.current()
+  }, [autoLoad])
 
   async function handleLoadInbox() {
     if (!liveEnabled || studioBusy) return
@@ -692,6 +708,9 @@ export function SalesInquiriesDesktop({
         <DataRow label={t.panes.buyerFields.history} value={selected?.history ?? copy.common.dash} />
         <DataRow label={t.panes.buyerFields.owner} value={selected?.owner ?? copy.common.dash} />
       </div>
+      {liveItems && selected ? (
+        <AssignColleague key={selected.id} inquiryId={selected.id} locale={locale} onAssigned={() => void refreshInbox(selected.id)} />
+      ) : null}
       <div className="mt-auto rounded-[var(--radius-control)] border border-line bg-canvas p-3.5">
         <p className="type-body-strong text-ink">{t.panes.internalNoteTitle}</p>
         <p className="type-caption mt-1 text-ink-muted">{t.panes.internalNoteHint}</p>
