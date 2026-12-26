@@ -219,7 +219,11 @@ export interface MobileApprovalWorkbenchProps {
   readonly autoLoad?: boolean
   /** The pages pass this: pause and resume write the stored stop switch. Without it the card is a preview that stores nothing. */
   readonly persistAutomation?: boolean
+  /** What the member's role reaches: a section it cannot read is neither loaded nor shown */
+  readonly may?: { readonly quotes: boolean; readonly sendQuote: boolean; readonly facts: boolean; readonly site: boolean }
 }
+
+const MAY_ALL = { quotes: true, sendQuote: true, facts: true, site: true } as const
 
 export function MobileApprovalWorkbench({
   locale,
@@ -227,6 +231,7 @@ export function MobileApprovalWorkbench({
   initialTab = 'all',
   autoLoad = false,
   persistAutomation = false,
+  may = MAY_ALL,
 }: MobileApprovalWorkbenchProps) {
   const copy = locale === 'en' ? enCopy : zhCopy
   const rejectNoteInputId = useId()
@@ -305,7 +310,7 @@ export function MobileApprovalWorkbench({
   }, [])
 
   const loadQuotes = useCallback(async () => {
-    if (!acquireLock('load:quotes')) return
+    if (!may.quotes || !acquireLock('load:quotes')) return
     setQuotesState((prev) => (prev.status === 'ready' ? prev : { status: 'loading' }))
     try {
       const res = await fetch('/api/merchant/quotes', { method: 'GET', mode: 'same-origin', cache: 'no-store' })
@@ -329,10 +334,10 @@ export function MobileApprovalWorkbench({
     } finally {
       releaseLock('load:quotes')
     }
-  }, [acquireLock, markSessionExpired, releaseLock])
+  }, [may.quotes, acquireLock, markSessionExpired, releaseLock])
 
   const loadFacts = useCallback(async () => {
-    if (!acquireLock('load:facts')) return
+    if (!may.facts || !acquireLock('load:facts')) return
     setFactsState((prev) => (prev.status === 'ready' ? prev : { status: 'loading' }))
     try {
       const res = await fetch('/api/merchant/facts', { method: 'GET', mode: 'same-origin', cache: 'no-store' })
@@ -356,10 +361,10 @@ export function MobileApprovalWorkbench({
     } finally {
       releaseLock('load:facts')
     }
-  }, [acquireLock, markSessionExpired, releaseLock])
+  }, [may.facts, acquireLock, markSessionExpired, releaseLock])
 
   const loadSite = useCallback(async () => {
-    if (!acquireLock('load:site')) return
+    if (!may.site || !acquireLock('load:site')) return
     setSiteState((prev) => (prev.status === 'ready' ? prev : { status: 'loading' }))
     try {
       const res = await fetch('/api/releases', { method: 'GET', mode: 'same-origin', cache: 'no-store' })
@@ -383,7 +388,7 @@ export function MobileApprovalWorkbench({
     } finally {
       releaseLock('load:site')
     }
-  }, [acquireLock, markSessionExpired, releaseLock])
+  }, [may.site, acquireLock, markSessionExpired, releaseLock])
 
   const applyAutomation = useCallback(async (res: Response) => {
     const body = (await res.json()) as AutomationSwitch & { tenantPaused?: boolean }
@@ -752,9 +757,9 @@ export function MobileApprovalWorkbench({
     ['site', copy.tabs.site],
   ]
 
-  const showQuotes = activeTab === 'all' || activeTab === 'quotes'
-  const showFacts = activeTab === 'all' || activeTab === 'facts'
-  const showSite = activeTab === 'all' || activeTab === 'site'
+  const showQuotes = may.quotes && (activeTab === 'all' || activeTab === 'quotes')
+  const showFacts = may.facts && (activeTab === 'all' || activeTab === 'facts')
+  const showSite = may.site && (activeTab === 'all' || activeTab === 'site')
 
   const siteData = siteState.status === 'ready' ? siteState.data : null
   const liveRelease =
@@ -812,24 +817,26 @@ export function MobileApprovalWorkbench({
         aria-label={copy.tabsLabel}
         className="grid grid-cols-2 gap-1.5 rounded-[var(--radius-card)] border border-line bg-surface p-1.5 sm:grid-cols-4"
       >
-        {tabs.map(([tabKey, label]) => {
-          const selected = activeTab === tabKey
-          return (
-            <button
-              key={tabKey}
-              type="button"
-              role="tab"
-              data-approval-tab={tabKey}
-              aria-selected={selected}
-              onClick={() => setActiveTab(tabKey)}
-              className={`ui-interactive inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] px-3 text-xs font-medium ${
-                selected ? 'bg-brand text-on-brand' : 'bg-canvas text-ink-muted hover:bg-surface-hover hover:text-ink'
-              }`}
-            >
-              {label}
-            </button>
-          )
-        })}
+        {tabs
+          .filter(([tabKey]) => tabKey === 'all' || may[tabKey])
+          .map(([tabKey, label]) => {
+            const selected = activeTab === tabKey
+            return (
+              <button
+                key={tabKey}
+                type="button"
+                role="tab"
+                data-approval-tab={tabKey}
+                aria-selected={selected}
+                onClick={() => setActiveTab(tabKey)}
+                className={`ui-interactive inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] px-3 text-xs font-medium ${
+                  selected ? 'bg-brand text-on-brand' : 'bg-canvas text-ink-muted hover:bg-surface-hover hover:text-ink'
+                }`}
+              >
+                {label}
+              </button>
+            )
+          })}
       </div>
 
       {/* 模块一：待审批报价与形式发票 */}
@@ -1008,17 +1015,19 @@ export function MobileApprovalWorkbench({
                       >
                         {copy.quotes.rejectAction}
                       </Button>
-                      <Button
-                        type="button"
-                        data-quote-action="approve"
-                        data-quote-id={quote.id}
-                        disabled={approving || hasUnpricedLine}
-                        aria-busy={approving ? 'true' : undefined}
-                        onClick={() => void handleApproveQuote(quote)}
-                        className="min-h-11 w-full"
-                      >
-                        {approving ? copy.quotes.approvingAction : copy.quotes.approveAction}
-                      </Button>
+                      {may.sendQuote ? (
+                        <Button
+                          type="button"
+                          data-quote-action="approve"
+                          data-quote-id={quote.id}
+                          disabled={approving || hasUnpricedLine}
+                          aria-busy={approving ? 'true' : undefined}
+                          onClick={() => void handleApproveQuote(quote)}
+                          className="min-h-11 w-full"
+                        >
+                          {approving ? copy.quotes.approvingAction : copy.quotes.approveAction}
+                        </Button>
+                      ) : null}
                     </div>
                   </article>
                 )

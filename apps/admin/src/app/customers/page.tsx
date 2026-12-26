@@ -83,6 +83,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
         privacyTenantId={session.tenantId}
         canQuote={canQuote}
         canAdd={canAdd}
+        canFollowUp={mayAddOne}
       />
     </AppShell>
   )

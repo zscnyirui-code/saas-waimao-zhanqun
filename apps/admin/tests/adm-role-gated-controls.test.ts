@@ -44,6 +44,10 @@ const open = (html: string) => !html.includes('data-role-gate')
 const action = (html: string, name: string) => html.includes(`"value":"${name}"`)
 
 const domains = () => import('@/app/site/domains/page')
+const quotes = () => import('@/app/quotes/page')
+const analytics = () => import('@/app/analytics/page')
+const mobileApprovals = () => import('@/app/mobile/approvals/page')
+const marketing = () => import('@/app/marketing/page')
 const adjudicate = () => import('@/app/facts/adjudicate/page')
 const incoterms = () => import('@/app/facts/incoterms/page')
 const cardScan = () => import('@/app/customers/card-scan/page')
@@ -270,7 +274,10 @@ const MATRIX: readonly Row[] = [
   {
     name: 'save the company profile in settings',
     offered: async () => /"canEditCompany":true/.test(await tree(profileBrand)),
-    call: async () => (await import('@/app/api/company/profile/route')).PUT(json('/api/company/profile', { companyName: 'a', registeredAddress: 'a', employeeCount: 1, foundedYear: 2000 }, 'PUT')),
+    call: async () =>
+      (await import('@/app/api/company/profile/route')).PUT(
+        json('/api/company/profile', { companyName: 'a', registeredAddress: 'a', employeeCount: 1, foundedYear: 2000 }, 'PUT'),
+      ),
   },
   {
     name: 'save the brand archive in settings',
@@ -284,6 +291,41 @@ const MATRIX: readonly Row[] = [
           uploadedFonts: [],
         }),
       ),
+  },
+  {
+    name: 'dispute evidence on the quotes page',
+    offered: async () => (await tree(quotes)).includes('data-dispute-evidence-section'),
+    call: async () => (await import('@/app/api/merchant/disputes/evidence-queue/route')).GET(get('/api/merchant/disputes/evidence-queue')),
+  },
+  {
+    name: 'traffic sources on the analytics page',
+    offered: async () => !(await tree(analytics)).includes('data-role-note'),
+    call: async () => (await import('@/app/api/analytics/traffic-sources/route')).GET(get('/api/analytics/traffic-sources')),
+  },
+  {
+    name: 'follow-up baselines on the customers page',
+    offered: async () => /"canFollowUp":true/.test(await tree(customers)),
+    call: async () => (await import('@/app/api/crm/deals/edit-baselines/route')).GET(get('/api/crm/deals/edit-baselines')),
+  },
+  {
+    name: 'quotes on mobile approvals',
+    offered: async () => /"quotes":true/.test(await tree(mobileApprovals)),
+    call: async () => (await import('@/app/api/merchant/quotes/route')).GET(get('/api/merchant/quotes')),
+  },
+  {
+    name: 'releases on mobile approvals',
+    offered: async () => /"site":true/.test(await tree(mobileApprovals)),
+    call: async () => (await import('@/app/api/releases/route')).GET(get('/api/releases')),
+  },
+  {
+    name: 'facts on mobile approvals',
+    offered: async () => /"facts":true/.test(await tree(mobileApprovals)),
+    call: async () => (await import('@/app/api/merchant/facts/route')).GET(get('/api/merchant/facts')),
+  },
+  {
+    name: 'social accounts on the marketing page',
+    offered: async () => /"canViewAccounts":true/.test(await tree(marketing)),
+    call: async () => (await import('@/app/api/merchant/social-accounts/route')).GET(get('/api/merchant/social-accounts')),
   },
 ]
 

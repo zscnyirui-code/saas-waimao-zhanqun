@@ -93,6 +93,8 @@ export interface SalesCustomersDesktopProps {
   canQuote?: boolean
   /** 没有导入权限的成员不给“新增客户”和导入入口 */
   canAdd?: boolean
+  /** 跟进与商机基线接口要有回复询盘的权限 */
+  canFollowUp?: boolean
   onPrivacyExport?: (pkg: CustomerPrivacyExportPackage) => void | Promise<void>
   onPrivacyErase?: (req: { customerId: string; company: string; confirmPhrase: string }) => void | Promise<void>
 }
@@ -113,6 +115,7 @@ export function SalesCustomersDesktop({
   privacyTenantId,
   canQuote,
   canAdd = true,
+  canFollowUp = true,
   onPrivacyExport,
   onPrivacyErase,
 }: SalesCustomersDesktopProps) {
@@ -180,7 +183,7 @@ export function SalesCustomersDesktop({
   }, [initialState])
 
   const loadLiveCrm = useCallback(async () => {
-    if (!liveCrm) return
+    if (!liveCrm || !canFollowUp) return
     abortRef.current?.abort()
     const controller = new AbortController()
     abortRef.current = controller
@@ -246,7 +249,7 @@ export function SalesCustomersDesktop({
       setCrmStatus('error')
       setViewState('error')
     }
-  }, [liveCrm, effectiveThroughOn])
+  }, [liveCrm, canFollowUp, effectiveThroughOn])
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: locale 切换时主动刷新实时随访与商机基线快照
   useEffect(() => {
@@ -494,7 +497,7 @@ export function SalesCustomersDesktop({
 
       {/* 工作台主区：离线默认维持 md:block，实时模式支持 390px/1440px 全端无溢出展示 */}
       <div className={liveCrm ? 'min-w-0 space-y-5' : 'hidden space-y-5 md:block'}>
-        {liveCrm && (crmSnapshot || crmStatus === 'idle') ? (
+        {liveCrm && canFollowUp && (crmSnapshot || crmStatus === 'idle') ? (
           <section
             data-crm-live-summary={crmSnapshot ? '' : undefined}
             data-due-count={crmSnapshot ? String(crmSnapshot.dueCount) : undefined}
