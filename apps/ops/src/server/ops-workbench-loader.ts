@@ -110,8 +110,8 @@ function extractUncappedQueue(
   }
 }
 
-// 首页“今日”按页面标注的吉隆坡时间起算
-const KL_DAY_START = "date_trunc('day', now() AT TIME ZONE 'Asia/Kuala_Lumpur') AT TIME ZONE 'Asia/Kuala_Lumpur'"
+// 首页与租户目录的“今日”按页面标注的吉隆坡时间起算
+export const KL_DAY_START = "date_trunc('day', now() AT TIME ZONE 'Asia/Kuala_Lumpur') AT TIME ZONE 'Asia/Kuala_Lumpur'"
 
 async function queryOpsOverviewMetricsFromDb(db: OpsDb, actorStaffId: string): Promise<OpsOverviewLiveMetrics> {
   return db.asPlatform({ staffId: actorStaffId, reason: '运营台首页全局指标与五队列无截断聚合查询' }, async (tx) => {
