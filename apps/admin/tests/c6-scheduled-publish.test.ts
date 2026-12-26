@@ -4,9 +4,12 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createTestDb, type TestDb } from '@platform/db/testing'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { POST as runnerPost } from '@/app/api/internal/scheduled-publish/route'
 import { POST as schedulePost } from '@/app/api/releases/schedule/route'
+import { ScheduledPublishPanel } from '@/app/site/releases/scheduled-publish-panel'
 import { getDb } from '@/server/db'
 import { configureStorefrontPublishTarget, resetDefaultStorefrontPublishBundle } from '@/server/editor-publish'
 import { changeScheduledPublish, readScheduledPublishes } from '@/server/scheduled-publish'
@@ -225,6 +228,13 @@ describe('C6-10 scheduled publish', () => {
     expect(fail).toHaveBeenCalledTimes(1)
     const shown = (await readScheduledPublishes(admin, one, NOW)).items.filter((i) => i.status === 'FAILED')
     expect(shown.map((i) => i.reasonCode).sort()).toEqual(['interrupted', 'unknown'])
+    const view = await readScheduledPublishes(admin, one, NOW)
+    for (const [lang, text] of [
+      ['en', 'The run was interrupted; check the release history'],
+      ['zh-CN', '执行中断，请查看发布历史'],
+    ] as const) {
+      expect(renderToStaticMarkup(createElement(ScheduledPublishPanel, { lang, initialView: view }))).toContain(text)
+    }
   }, 120_000)
 
   it('refuses a sales member and a foreign origin on the route, and a runner call without the token or for another workspace', async () => {
