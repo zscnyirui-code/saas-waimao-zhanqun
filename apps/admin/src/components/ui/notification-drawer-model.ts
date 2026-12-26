@@ -183,7 +183,8 @@ export function toNotificationViewItems(rawItems: readonly RawNotificationItem[]
   const eventMap = new Map(Object.entries(copy.events))
   return rawItems.map((raw) => {
     const { category, targetHref } = resolveEventRouteAndCategory(raw.eventType)
-    const localizedTitle = (raw.eventType !== null ? eventMap.get(raw.eventType) : undefined) ?? copy.fallbackEventTitle
+    const eventTitle = (raw.eventType !== null ? eventMap.get(raw.eventType) : undefined) ?? copy.fallbackEventTitle
+    const localizedTitle = raw.quoteApproval?.reason ? `${eventTitle}: ${raw.quoteApproval.reason}` : eventTitle
     // Those who decide go to the queue; the author goes back to the quote.
     const decides = raw.eventType === 'quote.approval_requested' || raw.eventType === 'quote.approval_reminder'
     const approval = raw.quoteApproval
@@ -198,9 +199,7 @@ export function toNotificationViewItems(rawItems: readonly RawNotificationItem[]
               .replace('{bank}', raw.bankAccount.bankName)
               .replace('{tail}', raw.bankAccount.accountLast4)
               .replace('{currency}', raw.bankAccount.currency)
-          : approval?.reason
-            ? `${localizedTitle}: ${approval.reason}`
-            : localizedTitle,
+          : localizedTitle,
       createdAt: raw.createdAt,
       formattedTime: `${raw.createdAt.slice(0, 19).replace('T', ' ')} UTC`,
       read: raw.readAt !== null,
