@@ -86,4 +86,31 @@ systemctl --user enable waimao-freshclam.service waimao-clamd.service
 # clamd keeps restarting until freshclam has fetched the first signatures; a running one is left alone
 systemctl --user restart waimao-freshclam.service
 systemctl --user start waimao-clamd.service
+# files stored before the scanner existed, or while it was down, are scanned by this hourly job
+cat >"$UNITS/waimao-virus-rescan.service" <<UNIT
+[Unit]
+Description=waimao: virus scan of files that are still not scanned
+ConditionPathExists=$ROOT/.data/secrets.json
+
+[Service]
+Type=oneshot
+WorkingDirectory=$ROOT
+Environment=LC_ALL=C.UTF-8 TZ=UTC APP_PROFILE=local STOREFRONT_STATIC_ROOT=${STOREFRONT_STATIC_ROOT:-/srv/waimao/storefront-static}
+ExecStart=/usr/bin/env node apps/admin/scripts/rescan-uploads.ts
+TimeoutStartSec=3600
+UNIT
+cat >"$UNITS/waimao-virus-rescan.timer" <<UNIT
+[Unit]
+Description=waimao: hourly virus scan of files that are still not scanned
+
+[Timer]
+OnActiveSec=10min
+OnCalendar=hourly
+
+[Install]
+WantedBy=timers.target
+UNIT
+systemctl --user daemon-reload
+systemctl --user enable waimao-virus-rescan.timer
+systemctl --user restart waimao-virus-rescan.timer
 echo "ClamAV $VERSION installed; socket $BASE/run/clamd.sock"
