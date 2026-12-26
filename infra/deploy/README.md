@@ -28,6 +28,19 @@ PR 合并到 `main` 后，GitHub Actions 经 SSH 把代码同步到所有者的�
 
 `parser` 目前没有独立常驻入口，等有了再加。代码在 `/srv/waimao/app`，静态发布产物在 `/srv/waimao/storefront-static`，数据库与密钥在 `/srv/waimao/app/.data`（同步代码时不动它）。
 
+## 商户自有域名的证书（所有者在服务器上做一次）
+
+没做以下步骤时部署照常通过，定时任务不启用，后台如实显示域名还没有签发证书。
+
+1. 在 DNS 服务商处为 `edge.residential-agent.com` 建一条 `A` 记录指向本服务器公网 IP，并设为 **DNS only**（Cloudflare 灰色云朵）。商户的 `CNAME` 指向它；走代理会被拒绝，HTTP-01 验证也过不了。
+2. 放行服务器 80 和 443 端口。
+3. 从审过的代码检出运行一次：`sudo bash infra/deploy/install-certificates.sh`（装 certbot、`/usr/local/sbin/waimao-cert`，并写入唯一一行 sudoers `/etc/sudoers.d/waimao-cert`：`deploy ALL=(root) NOPASSWD: /usr/local/sbin/waimao-cert`）。`infra/deploy/waimao-cert.cjs` 以后改了要重新运行。
+4. 本机还没有 Let's Encrypt 账号时注册一次：`sudo certbot register --agree-tos -m <邮箱>`。
+5. 以 `deploy` 用户启用定时任务（或再部署一次，`install-timers.sh` 会启用）：`bash /srv/waimao/app/infra/deploy/install-timers.sh`。
+6. 核对：`systemctl --user start waimao-site-certificates.service && journalctl --user -u waimao-site-certificates -n 20`；续期由 certbot 自带的定时器完成，`sudo certbot renew --dry-run` 可试跑。
+
+停用：`systemctl --user disable --now waimao-site-certificates.timer`，再删除 `/etc/sudoers.d/waimao-cert` 与 `/usr/local/sbin/waimao-cert`。已签发域名的 nginx 配置是 `/etc/nginx/conf.d/waimao-cert-<域名>.conf`。
+
 ## 流程
 
 - `deploy-init`（`.github/workflows/deploy-init.yml`，绑定 `test-server-init` Environment 与独立 `DEPLOY_INIT_SSH_KEY`）：所有者手动运行一次，输入 `init`。执行 `server-init.sh`：装 Node 22、nginx、rsync，建目录（含 `/srv/waimao/storefront-static`）、systemd 服务（`waimao-stack`、`waimao-admin`、`waimao-www`、`waimao-ops`、`waimao-storefront`）、三段式 nginx 域名分流与 `residential-agent.com` 多端反代、最小权限 `/etc/sudoers.d/waimao-deploy`（仅允许 `systemctl restart waimao-*` 与 `journalctl -u waimao-* *`），生成后台访问密码。可重复运行。
