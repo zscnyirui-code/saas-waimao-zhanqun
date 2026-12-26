@@ -17,8 +17,9 @@ export async function GET(request: Request): Promise<Response> {
       return jsonOk(await listQuarantine(await getDb(), session))
     }
     const params = new URL(request.url).searchParams
-    const [q, status] = [params.get('q') ?? undefined, params.get('status') ?? undefined]
-    const result = await listMerchantInboxInquiries(await getDb(), session, q, status, pageNumber(params.get('page')))
+    const [q, status, page] = [params.get('q') ?? undefined, params.get('status') ?? undefined, pageNumber(params.get('page'))]
+    const asked: [string?, string?, number?] = q || status || page > 1 ? [q, status, page] : []
+    const result = await listMerchantInboxInquiries(await getDb(), session, ...asked)
     return jsonOk(result)
   } catch (error) {
     return mapRouteError(error)

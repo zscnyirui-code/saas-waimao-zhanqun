@@ -13,7 +13,7 @@ import { OrderList } from './order-list'
 
 export const dynamic = 'force-dynamic'
 
-export default async function OrdersPage({ searchParams }: { searchParams?: Promise<{ q?: string | string[]; page?: string }> }) {
+export default async function OrdersPage({ searchParams }: { searchParams?: Promise<{ q?: string | string[]; page?: string }> } = {}) {
   const params = await searchParams
   const rawQuery = params?.q
   const page = pageNumber(params?.page)
