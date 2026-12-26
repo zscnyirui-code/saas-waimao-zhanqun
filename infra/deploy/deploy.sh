@@ -30,30 +30,17 @@ bash tools/dev/setup.sh --with-pg
 [ -x .tools/pg/bin/postgres ] || { echo "错误：.tools/pg 没装上" >&2; exit 1; }
 
 say "构建商户后台、平台官网与运营台"
-# next build 一开始就清掉 .next，而旧进程正从里面读文件：构建或迁移失败时放回上一版，旧进程照常服务、重启也起得来
-APPS_BUILT=(admin www ops)
-restore_builds() {
-  local app dir
-  for app in "${APPS_BUILT[@]}"; do
-    dir="$ROOT/apps/$app"
-    [ -d "$dir/.next.previous" ] || continue
-    rm -rf "$dir/.next"
-    mv "$dir/.next.previous" "$dir/.next"
-    echo "部署失败：apps/$app 已放回上一版构建产物"
-  done
-}
-for app in "${APPS_BUILT[@]}"; do
-  dir="$ROOT/apps/$app"
-  rm -rf "$dir/.next.previous" "$dir/.next.previous.partial"
-  [ -f "$dir/.next/BUILD_ID" ] || continue
-  mkdir "$dir/.next.previous.partial"
-  tar -C "$dir/.next" --exclude=./cache -cf - . | tar -C "$dir/.next.previous.partial" -xf -
-  mv "$dir/.next.previous.partial" "$dir/.next.previous"
-done
-trap restore_builds EXIT
+# 旧进程正从 .next 里读文件，next build 一开始就清掉输出目录：新版建在旁边的 .next.build，迁移过了、重启前再换上
+drop_new_builds() { rm -rf "$ROOT"/apps/{admin,www,ops}/.next.build; }
+drop_new_builds
+trap drop_new_builds EXIT
+# tsconfig 收着 .next/types：上一版的路由类型会和新代码一起被类型检查（运行时用不到）
+rm -rf "$ROOT"/apps/{admin,www,ops}/.next/types
+export NEXT_DIST_DIR=.next.build
 pnpm --filter @platform/admin run build
 pnpm --filter @platform/www run build
 pnpm --filter @platform/ops run build
+unset NEXT_DIST_DIR
 
 MIGRATIONS_DIR="$ROOT/packages/db/migrations"
 EXPECTED_TOTAL=""
@@ -136,9 +123,16 @@ if [ -f "$ROOT/infra/deploy/rollup-analytics-daily.mjs" ] && [ -f "$ROOT/.data/s
   node "$ROOT/infra/deploy/rollup-analytics-daily.mjs"
 fi
 
-# 迁移过了，从这里起上线新构建
+# 迁移过了，换上新构建（服务器上原来的 .next 就是普通目录，第一次按本办法部署也一样换）
+for app in admin www ops; do
+  dir="$ROOT/apps/$app"
+  [ -d "$dir/.next.build" ] || continue
+  rm -rf "$dir/.next.old"
+  [ ! -d "$dir/.next" ] || mv "$dir/.next" "$dir/.next.old"
+  mv "$dir/.next.build" "$dir/.next"
+  rm -rf "$dir/.next.old"
+done
 trap - EXIT
-rm -rf "$ROOT"/apps/{admin,www,ops}/.next.previous
 
 say "重启后台（经 systemd PartOf 同步级联重启官网与运营台）并强校验健康检查（仅 200 且 ok:true、db:ok 算成功，503 一律判部署失败）"
 sudo -n /usr/bin/systemctl restart waimao-admin.service

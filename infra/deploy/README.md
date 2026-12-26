@@ -31,7 +31,7 @@ PR 合并到 `main` 后，GitHub Actions 经 SSH 把代码同步到所有者的�
 ## 流程
 
 - `deploy-init`（`.github/workflows/deploy-init.yml`，绑定 `test-server-init` Environment 与独立 `DEPLOY_INIT_SSH_KEY`）：所有者手动运行一次，输入 `init`。执行 `server-init.sh`：装 Node 22、nginx、rsync，建目录（含 `/srv/waimao/storefront-static`）、systemd 服务（`waimao-stack`、`waimao-admin`、`waimao-www`、`waimao-ops`、`waimao-storefront`）、三段式 nginx 域名分流与 `residential-agent.com` 多端反代、最小权限 `/etc/sudoers.d/waimao-deploy`（仅允许 `systemctl restart waimao-*` 与 `journalctl -u waimao-* *`），生成后台访问密码。可重复运行。
-- `deploy`（`.github/workflows/deploy.yml`，绑定只允许 `main` 分支的 `test-server` Environment 与 `DEPLOY_SSH_KEY`）：每次推送到 `main` 自动运行，也可手动运行。同步代码与 `.release-commit` 后执行 `deploy.sh`（构建后台/官网/运营台、跑迁移、重启 `waimao-admin` 并经 `PartOf` 级联重启 `waimao-www`/`waimao-ops`/`waimao-storefront`、校验后台 `/api/health` 与后台匿名 `401`），随后执行 `verify-storefront.sh`（经 nginx 实测测试买家域免后台登录访问 `/_api/health` 与同版页面 SHA-256、从页面响应实际提取进程启动时写入的运行版本 `commit:<sha>` 与 `$GITHUB_SHA` 核对一致、确认后台域匿名仍为 `401`、未知域在边缘返回 `421`）。注意：rsync 会覆盖工作区；构建或迁移失败时 `deploy.sh` 把三个应用的上一版 `.next` 放回（构建进行中旧进程的静态文件仍可能取不到），修复后重新合并部署。
+- `deploy`（`.github/workflows/deploy.yml`，绑定只允许 `main` 分支的 `test-server` Environment 与 `DEPLOY_SSH_KEY`）：每次推送到 `main` 自动运行，也可手动运行。同步代码与 `.release-commit` 后执行 `deploy.sh`（构建后台/官网/运营台、跑迁移、重启 `waimao-admin` 并经 `PartOf` 级联重启 `waimao-www`/`waimao-ops`/`waimao-storefront`、校验后台 `/api/health` 与后台匿名 `401`），随后执行 `verify-storefront.sh`（经 nginx 实测测试买家域免后台登录访问 `/_api/health` 与同版页面 SHA-256、从页面响应实际提取进程启动时写入的运行版本 `commit:<sha>` 与 `$GITHUB_SHA` 核对一致、确认后台域匿名仍为 `401`、未知域在边缘返回 `421`）。注意：rsync 会覆盖工作区；`deploy.sh` 把三个应用建到各自的 `.next.build`，迁移通过后、重启前换成 `.next`；构建或迁移失败时旧版照常运行，修复后重新合并部署。
 - 非主线的手动触发、未配密钥、服务器未初始化或初始化版本不符时，`deploy` 明确报“未部署”并失败，不发布新标记。失败后也会执行密钥清理。
 
 ## `INIT_VERSION` 提升（5 → 6）的自动部署暂停窗口、恢复与回滚
@@ -85,7 +85,7 @@ node infra/deploy/check-deploy-run.mjs --sha <完整的40位小写提交SHA> [--
 
 - 测试买家域默认走 HTTP（模拟公开买家访问），`residential-agent.com` 三端启用 Certbot HTTPS；测试环境严禁存放真实商户数据。
 - 每次部署都会跑迁移。已应用文件缺失、改写或补入低号迁移都会阻断前滚。应先核对保留库迁移清单和哈希，不能用空库安装证明升级成功。
-- 没有代码与数据库回滚（只放回上一版构建产物）：部署失败时修好后再合并一次。
+- 没有代码与数据库回滚（构建或迁移失败时保留上一版构建产物）：部署失败时修好后再合并一次。
 - 健康检查严格要求后台 `/api/health` 与买家站 `/_api/health` 均返回 `200` 且 JSON 为 `ok:true`、`db:ok`，同时从买家域页面实测读回运行版本；返回 `503` 或版本不符一律判部署失败。
 - GitHub 的机器出口地址不固定，服务器 22 端口要对公网开放；建议关闭 root 登录和密码登录，只留密钥。
 - `.data/secrets.json` 不在任何备份里（见 `docs/SECURITY.md` 第 3 节）。
