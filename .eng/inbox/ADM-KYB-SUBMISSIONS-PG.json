@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-KYB-SUBMISSIONS-PG",
+      "title": "Implement POST /api/merchant/kyb/submissions and wire /settings/kyb and /settings verification to PostgreSQL",
+      "kind": "fix",
+      "priority": "P0",
+      "module": "A4",
+      "fps": ["A4-05", "A4-11"],
+      "deps": [],
+      "accept": "apps/admin/tests/adm-kyb-submissions-real-flow.test.ts and locked KYB/settings tests pass 100%"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-KYB-SUBMISSIONS-PG",
+      "text": "现代 Web 指南：forms（检索并阅读 forms 指南全文：保持表单提交期间防连点锁定与 aria-busy 反馈，零硬编码色值，所有交互按钮与链接满足 min-h-11 >= 44px 触控高度，设置页抽屉与企业验证卡片提供直达 /settings/verification、/settings/kyb 与 /settings/profile-brand 的真实导航入口）。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-25",
+      "task": "ADM-KYB-SUBMISSIONS-PG",
+      "title": "Implement POST /api/merchant/kyb/submissions and wire /settings/kyb and /settings verification to PostgreSQL",
+      "summary": "Implemented POST /api/merchant/kyb/submissions persisting kyb_case, kyb_document, beneficial_owner, and audit_log in PostgreSQL under db.asTenant, wired /settings/kyb via KybSubmitClient so submissions write to PostgreSQL instead of localStorage-only degraded mode, and hydrated /settings company & verification sections with live PostgreSQL summaries and direct links to /settings/verification, /settings/kyb, and /settings/profile-brand."
+    }
+  ]
+}

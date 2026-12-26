@@ -4,7 +4,7 @@ import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { Button } from '@/components/ui/button'
 import { requireSession } from '@/server/session'
-import { KybWorkbench } from './kyb-workbench'
+import { KybSubmitClient } from './kyb-submit-client'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
 
@@ -35,7 +35,7 @@ export default async function SettingsKybPage() {
           </div>
         </header>
 
-        <KybWorkbench key={scopeKey} locale={locale} />
+        <KybSubmitClient key={scopeKey} locale={locale} />
       </div>
     </AppShell>
   )

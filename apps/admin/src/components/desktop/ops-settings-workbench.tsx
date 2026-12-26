@@ -27,6 +27,7 @@ import { SortableHeader } from '@/components/ui/sortable-header'
 import { Stepper, StepperItem } from '@/components/ui/stepper'
 import { InfoPopover } from '@/components/ui/tooltip'
 import { useTableSort } from '@/components/ui/use-table-sort'
+import type { LiveSettingsHydrationSummary } from '@/server/kyb-submission'
 import type { SettingsOverview } from '@/server/settings-overview'
 
 const MEMBER_SORT_KEYS = ['name', 'mail', 'role', 'twoFactor', 'lastLogin'] as const
@@ -132,6 +133,8 @@ const COPY = {
     matUnknown: '未提供单项进度',
     resubmitBtn: '提交审核材料',
     saveDraftBtn: '保存草稿',
+    openVerificationBtn: '打开企业验证工作台',
+    openKybBtn: '打开企业资质专页',
     // D28 通知
     notifyHeading: '通知设置',
     notifySubtitle: '选择每类事件用什么渠道提醒你。免打扰时段内只有“紧急”类会打扰你。',
@@ -320,6 +323,8 @@ const COPY = {
     matUnknown: 'Individual status unavailable',
     resubmitBtn: 'Submit Documents',
     saveDraftBtn: 'Save Draft',
+    openVerificationBtn: 'Open Verification Workspace',
+    openKybBtn: 'Open KYB Portal',
     notifyHeading: 'Notification Settings',
     notifySubtitle: 'Choose which channels alert you for each event. During quiet hours, only urgent alerts break through.',
     notifyMatrixTitle: 'Events & Channels',
@@ -422,12 +427,43 @@ export interface OpsSettingsWorkbenchProps {
   verificationScope: string
   /** Stored values read on the server. Without them each tab keeps its empty view. */
   overview?: SettingsOverview
+  /** Optional server-hydrated tenant / company_profile / kyb_case summary when PostgreSQL is configured. */
+  liveHydration?: LiveSettingsHydrationSummary | null
 }
 
-export function OpsSettingsWorkbench({ locale, title, changelogSlot, logoPreflightSlot, verificationScope, overview }: OpsSettingsWorkbenchProps) {
+export function OpsSettingsWorkbench({
+  locale,
+  title,
+  changelogSlot,
+  logoPreflightSlot,
+  verificationScope,
+  overview,
+  liveHydration,
+}: OpsSettingsWorkbenchProps) {
   const t = locale === 'en' ? COPY.en : COPY['zh-CN']
   const live = LIVE_COPY[locale]
+  const companyFallback = liveHydration?.companyFallback
   const company = overview?.company
+    ? {
+        ...overview.company,
+        nameZh: overview.company.nameZh || companyFallback?.nameZh || '',
+        nameEn: overview.company.nameEn || companyFallback?.nameEn || liveHydration?.kyb?.legalName || '',
+        address: overview.company.address || companyFallback?.address || '',
+        timeZone: overview.company.timeZone || companyFallback?.timeZone || 'UTC',
+      }
+    : companyFallback
+      ? {
+          nameZh: companyFallback.nameZh,
+          nameEn: companyFallback.nameEn || liveHydration?.kyb?.legalName || '',
+          address: companyFallback.address,
+          email: '',
+          phone: '',
+          founded: '',
+          timeZone: companyFallback.timeZone,
+          products: '',
+          markets: [] as string[],
+        }
+      : null
   const twoFactor = overview?.twoFactor
   const stored = (value: string | undefined) => (company ? value || live.notSet : '—')
   const [section, setSection] = useState<SettingsSection>('company')
@@ -557,7 +593,7 @@ export function OpsSettingsWorkbench({ locale, title, changelogSlot, logoPreflig
                   <h2 className="type-h2 text-ink">{t.companyHeading}</h2>
                   <p className="type-body text-ink-muted">{t.companySubtitle}</p>
                 </div>
-                {company ? (
+                {company || overview ? (
                   <LiveLink href="/settings/profile-brand" variant="default">
                     {live.open.company}
                   </LiveLink>
@@ -631,9 +667,14 @@ export function OpsSettingsWorkbench({ locale, title, changelogSlot, logoPreflig
           {/* 品牌分区 */}
           {section === 'brand' ? (
             <section className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
-              <div className="space-y-1">
-                <h2 className="type-h2 text-ink">{t.brandHeading}</h2>
-                <p className="type-body text-ink-muted">{t.brandSubtitle}</p>
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="space-y-1">
+                  <h2 className="type-h2 text-ink">{t.brandHeading}</h2>
+                  <p className="type-body text-ink-muted">{t.brandSubtitle}</p>
+                </div>
+                <LiveLink href="/settings/profile-brand" variant="outline">
+                  {live.open.company}
+                </LiveLink>
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <DataRow label={t.brandThemeLabel} value={t.brandThemeValue} />
@@ -754,7 +795,9 @@ export function OpsSettingsWorkbench({ locale, title, changelogSlot, logoPreflig
           ) : null}
 
           {/* 仅重建 D19：取消旧视图的查询，不改变其他设置分区及更新日志的挂载。 */}
-          {section === 'verification' ? <VerificationPanel key={`${verificationScope}:${locale}`} locale={locale} /> : null}
+          {section === 'verification' ? (
+            <VerificationPanel key={`${verificationScope}:${locale}`} locale={locale} liveKyb={liveHydration?.kyb ?? null} />
+          ) : null}
 
           {/* D28 通知 */}
           {section === 'notifications' && overview ? (
@@ -1073,6 +1116,11 @@ export function OpsSettingsWorkbench({ locale, title, changelogSlot, logoPreflig
               ) : (
                 <div className="mt-2 space-y-3">
                   <DataRow label={t.drawerFieldStatus} value={t.drawerFieldStatusVal} />
+                  {drawer === 'company' ? (
+                    <LiveLink href="/settings/profile-brand" variant="default">
+                      {live.open.company}
+                    </LiveLink>
+                  ) : null}
                 </div>
               )}
             </>
@@ -1110,7 +1158,7 @@ const currentStep: Partial<Record<VerificationState, string>> = {
   APPROVED: 'verified',
 }
 
-function VerificationPanel({ locale }: { locale: EnabledAdminLocale }) {
+function VerificationPanel({ locale, liveKyb = null }: { locale: EnabledAdminLocale; liveKyb?: LiveSettingsHydrationSummary['kyb'] }) {
   const t = COPY[locale]
   const [status, setStatus] = useState<VerificationState>('loading')
   const [showInfo, setShowInfo] = useState(false)
@@ -1145,7 +1193,17 @@ function VerificationPanel({ locale }: { locale: EnabledAdminLocale }) {
   return (
     <div className="space-y-4">
       <section className="@container space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
-        <h2 className="type-h3 text-ink">{t.verificationStatusTitle}</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="type-h3 text-ink">{t.verificationStatusTitle}</h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <LiveLink href="/settings/verification" variant="default">
+              {t.openVerificationBtn}
+            </LiveLink>
+            <LiveLink href="/settings/kyb" variant="outline">
+              {t.openKybBtn}
+            </LiveLink>
+          </div>
+        </div>
         <Stepper
           aria-label={t.verificationStepperAria}
           className="@max-3xl:[&>ol]:grid @md:[&>ol]:grid-cols-2 @max-3xl:[&_[data-slot=stepper-connector]]:hidden"
@@ -1176,21 +1234,21 @@ function VerificationPanel({ locale }: { locale: EnabledAdminLocale }) {
       <section className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
         <h2 className="type-h3 text-ink">{t.verificationMaterialsTitle}</h2>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <DataRow label={t.matCompany} value={t.matUnknown} />
-          <DataRow label={t.matLicense} value={t.matUnknown} />
-          <DataRow label={t.matCreditCode} value={t.matUnknown} />
+          <DataRow label={t.matCompany} value={liveKyb?.legalName || t.matUnknown} />
+          <DataRow label={t.matLicense} value={liveKyb?.licenseFileName || t.matUnknown} />
+          <DataRow label={t.matCreditCode} value={liveKyb?.registrationNumber || t.matUnknown} />
           <DataRow
             label={t.matLegalId}
-            value={t.matUnknown}
+            value={liveKyb?.legalRepresentative || t.matUnknown}
             trailing={<InfoPopover triggerLabel={t.matLegalId} title={t.matLegalId} body={t.matLegalIdNote} />}
           />
         </div>
         {showMaterialActions && (
           <div className="flex flex-wrap items-center gap-2">
-            <Button type="button" onClick={() => setShowInfo(true)}>
+            <LiveLink href="/settings/verification" variant="default">
               {t.resubmitBtn}
-            </Button>
-            <Button type="button" variant="outline" onClick={() => setShowInfo(true)}>
+            </LiveLink>
+            <Button type="button" variant="outline" className="min-h-11" onClick={() => setShowInfo(true)}>
               {t.saveDraftBtn}
             </Button>
           </div>
@@ -1203,7 +1261,15 @@ function VerificationPanel({ locale }: { locale: EnabledAdminLocale }) {
             <SheetDescription>{t.drawerVerifyDesc}</SheetDescription>
           </SheetHeader>
           <div className="mt-2 space-y-3">
-            <DataRow label={t.drawerFieldStatus} value={t.drawerFieldStatusVal} />
+            <DataRow label={t.drawerFieldStatus} value={t.verificationState[status]} />
+            <div className="flex flex-col gap-2 pt-2">
+              <LiveLink href="/settings/verification" variant="default">
+                {t.openVerificationBtn}
+              </LiveLink>
+              <LiveLink href="/settings/kyb" variant="outline">
+                {t.openKybBtn}
+              </LiveLink>
+            </div>
           </div>
         </SheetContent>
       </Sheet>
