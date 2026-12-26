@@ -40,6 +40,8 @@ export interface DsarRequestRecord {
   readonly dueAtIso: string | null
   readonly downloadUrl: string | null
   readonly downloadExpiresAtIso: string | null
+  /** 本人数据文件已备好（凭动态码下载） */
+  readonly fileReady: boolean
   readonly exportFormat: DsarExportFormat | null
   readonly completedCategories: readonly string[]
   readonly excludedCategories: readonly DsarExcludedCategory[]
@@ -406,7 +408,8 @@ export function normalizeDsarRecord(raw: unknown, indexHint = 0): DsarRequestRec
     statutoryDays,
     dueAtIso: sanitizeIsoTimestamp(raw.dueAt ?? raw.dueAtIso ?? raw.statutoryDueAt),
     downloadUrl: sanitizeDownloadUrl(raw.downloadUrl ?? raw.signedDownloadUrl),
-    downloadExpiresAtIso: sanitizeIsoTimestamp(raw.downloadExpiresAt ?? raw.downloadExpiresAtIso ?? raw.expiresAt),
+    downloadExpiresAtIso: sanitizeIsoTimestamp(raw.downloadExpiresAt ?? raw.downloadExpiresAtIso ?? raw.expiresAt ?? raw.exportFileUntil),
+    fileReady: sanitizeIsoTimestamp(raw.exportFileUntil) !== null,
     exportFormat: normalizeExportFormat(raw.exportFormat ?? raw.format),
     completedCategories: normalizeStringList(raw.completedCategories ?? raw.includedCategories),
     excludedCategories: normalizeExcludedCategories(raw.excludedCategories ?? raw.omittedCategories),

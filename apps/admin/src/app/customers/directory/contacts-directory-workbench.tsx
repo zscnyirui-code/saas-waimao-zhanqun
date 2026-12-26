@@ -3,6 +3,9 @@
 import type { EnabledAdminLocale } from '@platform/i18n'
 import Link from 'next/link'
 import { type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { ExportFileDownload } from '@/app/settings/privacy-dsar/export-file-download'
+import dsarEn from '@/app/settings/privacy-dsar/messages.en.json'
+import dsarZh from '@/app/settings/privacy-dsar/messages.zh-CN.json'
 import { Icon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { ContactHandoffDialog } from './contact-handoff-dialog'
@@ -83,6 +86,7 @@ export function ContactsDirectoryWorkbench({
   onCsvDownload,
 }: ContactsDirectoryWorkbenchProps) {
   const copy = locale === 'en' ? enMessages : zhMessages
+  const dsarCopy = locale === 'en' ? dsarEn : dsarZh
   const baseId = useId()
 
   const [loadedTenantId, setLoadedTenantId] = useState<string>(activeTenantId)
@@ -1237,6 +1241,19 @@ export function ContactsDirectoryWorkbench({
                       <span className="font-mono">
                         {request.status} · {request.requestedAtIso}
                       </span>
+                      {request.replies.map((reply) => (
+                        <p key={reply} className="mt-1 whitespace-pre-wrap text-ink">
+                          {reply}
+                        </p>
+                      ))}
+                      {request.downloadRequestId ? (
+                        <div className="mt-1 space-y-1">
+                          <p>
+                            {dsarCopy.detail.ready.expiresAtLabel}: <time dateTime={request.exportFileUntil ?? ''}>{request.exportFileUntil}</time>
+                          </p>
+                          <ExportFileDownload requestId={request.downloadRequestId} fieldKey={request.receiptShortRef} copy={dsarCopy.detail.ready.file} />
+                        </div>
+                      ) : null}
                     </li>
                   ))}
                 </ul>

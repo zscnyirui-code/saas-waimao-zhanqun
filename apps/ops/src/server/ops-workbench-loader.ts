@@ -1,5 +1,6 @@
 import { money, toMajorString } from '@platform/core'
 import { formatWalletMinorBalance, parseMinorUnitsBigInt, toShortEntityRef as toTenantShortRef } from '@/app/tenant-directory/tenant-directory-model'
+import { OPEN_DSAR_SQL } from './open-dsar-sql'
 
 const SYSTEM_STAFF_ID = '00000000-0000-4000-8000-000000000000'
 type OpsDb = Awaited<ReturnType<typeof getOpsDb>>
@@ -114,7 +115,7 @@ function extractUncappedQueue(
 // 首页“今日”按页面标注的吉隆坡时间起算
 const KL_DAY_START = "date_trunc('day', now() AT TIME ZONE 'Asia/Kuala_Lumpur') AT TIME ZONE 'Asia/Kuala_Lumpur'"
 
-async function queryOpsOverviewMetricsFromDb(db: OpsDb, actorStaffId: string, tenantIds?: readonly string[]): Promise<OpsOverviewLiveMetrics> {
+export async function queryOpsOverviewMetricsFromDb(db: OpsDb, actorStaffId: string, tenantIds?: readonly string[]): Promise<OpsOverviewLiveMetrics> {
   return db.asPlatform({ staffId: actorStaffId, reason: '运营台首页全局指标与五队列无截断聚合查询' }, async (tx) => {
     // 受限测试会话只看自己的商户；null 表示不限
     const scope = [tenantIds ?? null]
@@ -258,8 +259,8 @@ async function queryOpsOverviewMetricsFromDb(db: OpsDb, actorStaffId: string, te
       tx,
       `WITH matched AS (
          SELECT id, request_type, jurisdiction, status, received_at, due_at
-           FROM data_subject_request
-          WHERE status NOT IN ('COMPLETED', 'REJECTED') AND ($1::uuid[] IS NULL OR tenant_id = ANY($1::uuid[]))
+           FROM (${OPEN_DSAR_SQL}) open_dsar
+          WHERE ($1::uuid[] IS NULL OR tenant_id = ANY($1::uuid[]))
        )
        SELECT (SELECT count(*)::int FROM matched) AS total_count,
               p.id, p.request_type, p.jurisdiction, p.status, p.received_at, p.due_at
