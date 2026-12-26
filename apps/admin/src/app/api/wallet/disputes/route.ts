@@ -27,10 +27,8 @@ export async function POST(request: Request): Promise<Response> {
     const { session } = gated
     const db = await getDb()
     const receipt = await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
-      const role = await requireActiveWalletMemberRole(tx, session)
-      if (role === 'VIEWER') {
-        throw new AppError('forbidden', 'Viewer role cannot submit billing disputes')
-      }
+      // Spec 00, 5.2: only roles with wallet rights file a dispute; sales and viewers have none.
+      await requireActiveWalletMemberRole(tx, session, { requireFinanceWrite: true })
 
       // 短码对得上本租户的扣费时记下它的编号：各钱包页按这个编号认“已在争议中”
       const charge = await tx.query<{ id: string }>(
