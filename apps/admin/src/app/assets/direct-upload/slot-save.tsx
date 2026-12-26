@@ -80,7 +80,14 @@ export function SaveMainPhoto(props: {
       ) : null}
       {state === 'failed' ? <p className="text-danger">{copy.slotGuard.saveFailed}</p> : null}
       {chosen ? (
-        <PhotoOrder key={`${chosen.id}:${chosen.mainAssetId}`} copy={copy} productId={chosen.id} assetId={props.assetId} onSaved={props.onSaved} />
+        <PhotoOrder
+          key={chosen.id}
+          text={copy.slotGuard.photos}
+          productId={chosen.id}
+          addIds={[props.assetId]}
+          mainId={chosen.mainAssetId}
+          onSaved={props.onSaved}
+        />
       ) : null}
     </div>
   )

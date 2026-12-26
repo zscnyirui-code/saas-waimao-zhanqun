@@ -159,11 +159,19 @@ export async function listMerchantProductsSnapshot(db: Db, session: AdminSession
         WHERE tenant_id = app_tenant_id() AND origin = 'UPLOADED' AND kind = 'IMAGE'
         ORDER BY created_at DESC LIMIT 50`,
     )
+    const write = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'product.manage', 'write') AS allowed`)
+    // 未过病毒扫描的照片发布时不会上站（与 merchant-site-compile 的条件一致）
+    const unscanned = await tx.query<{ id: string }>(
+      `SELECT a.id FROM asset a LEFT JOIN source_file s ON s.tenant_id = a.tenant_id AND s.id = a.source_file_id
+        WHERE a.tenant_id = app_tenant_id() AND a.kind = 'IMAGE' AND s.scan_status IS DISTINCT FROM 'CLEAN'`,
+    )
 
     return {
       products: prods.rows.map(toProductRowView),
       categories: cats.rows.map((r) => ({ id: r.id, nameZh: r.name_zh, slug: r.slug })),
       uploadedImageAssets: assets.rows.map((r) => ({ id: r.id, storageKey: r.storage_key })),
+      canWrite: write.rows[0]?.allowed === true,
+      unscannedAssetIds: unscanned.rows.map((r) => r.id),
     }
   })
 }

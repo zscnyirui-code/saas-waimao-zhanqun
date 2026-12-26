@@ -98,6 +98,9 @@
       "downLabel": "Move photo {n} down",
       "removeLabel": "Remove photo {n} from this product",
       "add": "Add this photo after them",
+      "pending": "Appears on the site after the virus check.",
+      "addMore": "Add another photo",
+      "addNumbered": "Add library photo {n}",
       "saved": "Photo order saved. Publish the site to update the product page.",
       "failed": "Could not load or save the product photos."
     }
