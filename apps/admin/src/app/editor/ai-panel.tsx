@@ -172,9 +172,9 @@ export function AiPanel({ data, locale, onReplace }: { data: Data; locale: Edito
 
       {appliedCount !== null ? (
         <section data-ai-applied="true" className="mt-3 rounded-[var(--radius-card)] border border-ok/25 bg-ok-soft p-3 text-sm">
-          <h3 className="font-semibold text-ink">{locale !== 'en' ? '已应用到草稿' : 'Applied to draft'}</h3>
+          <h3 className="font-semibold text-ink">{uiLocale !== 'en' ? '已应用到草稿' : 'Applied to draft'}</h3>
           <p className="mt-1 text-ink-muted">
-            {locale !== 'en'
+            {uiLocale !== 'en'
               ? `已应用所示 ${appliedCount} 处修改`
               : appliedCount === 1
                 ? 'Applied the 1 change shown'
@@ -227,7 +227,7 @@ export function AiPanel({ data, locale, onReplace }: { data: Data; locale: Edito
 
             {stale ? (
               <p role="status" className="mt-3 rounded-[var(--radius-control)] bg-warn-soft px-3 py-2 text-xs text-warn">
-                {locale === 'zh-CN' ? '草稿已更改，请重新生成提议。' : 'The draft has changed. Request a new proposal.'}
+                {uiLocale === 'zh-CN' ? '草稿已更改，请重新生成提议。' : 'The draft has changed. Request a new proposal.'}
               </p>
             ) : (
               <p className="mt-3 rounded-[var(--radius-control)] bg-ok-soft px-3 py-2 text-xs text-ok">{t('aiValidationClean')}</p>

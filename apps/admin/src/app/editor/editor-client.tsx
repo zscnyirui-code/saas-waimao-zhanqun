@@ -72,10 +72,15 @@ type Props = {
   onVersionRestored?: (info: { pageId: string; draftVersion: number; restoredFrom: number }) => void
   /** 离开编辑器导航回调（缺省走浏览器跳转，如 /site/pages） */
   onLeaveEditor?: (targetPath: string) => void
+  /** 界面语言；缺省与内容语言 locale 相同。内容语言只决定编辑、保存和发布哪一份内容 */
+  uiLocale?: EditorLocale
+  /** 正在编辑的不是网站默认语言、默认语言又从未发布时传入：发布前必须由商户明确选择 */
+  publishGuard?: PublishGuard
   /** False for roles without page.edit: every write control is shown read-only. */
   canEdit?: boolean
 }
 const READ_ONLY_PERMISSIONS = { delete: false, drag: false, duplicate: false, edit: false, insert: false }
+export type PublishGuard = { language: string; defaultLanguage: string; switchHref: string | null }
 type SaveNote = { kind: 'ok'; text: string; edit: number } | { kind: 'conflict' | 'error'; text: string } | null
 type PreviewRequest = {
   kind: 'previewRequest'
@@ -125,7 +130,8 @@ type Comparison = {
 
 function navigateToEditorPage(pageId: string): void {
   try {
-    window.location.assign(`/editor?pageId=${encodeURIComponent(pageId)}`)
+    const asked = new URLSearchParams(window.location.search).get('locale')
+    window.location.assign(`/editor?pageId=${encodeURIComponent(pageId)}${asked === 'en' || asked === 'zh-CN' ? `&locale=${asked}` : ''}`)
   } catch {
     // 非浏览器导航环境忽略
   }
@@ -134,8 +140,10 @@ function navigateToEditorPage(pageId: string): void {
 export function EditorClient({
   initialPage,
   locale,
+  uiLocale: uiLocaleProp,
   requiredBlockIds,
   persisted,
+  publishGuard,
   currentRoute = '/',
   initialPages,
   factValues,
@@ -147,7 +155,9 @@ export function EditorClient({
   canEdit = true,
 }: Props) {
   const t = useTranslations('editor')
-  const zh = locale !== 'en'
+  const uiLocale = uiLocaleProp ?? locale
+  const zh = uiLocale !== 'en'
+  const [confirmPublish, setConfirmPublish] = useState<Data | null>(null)
   const publishCopy = zh ? publishZhCN : publishEn
   const pageSelectId = useId()
   const [mode, setMode] = useState<'visual' | 'simple' | null>(null)
@@ -404,7 +414,7 @@ export function EditorClient({
   const config = useMemo(
     () =>
       buildPuckConfig(coreRegistry, {
-        locale,
+        locale: uiLocale,
         requiredBlockIds,
         factValues,
         baseTheme,
@@ -412,18 +422,18 @@ export function EditorClient({
         depthByBlockId: treeMetrics.depthByBlockId,
         mediaAssets,
       }),
-    [locale, requiredBlockIds, factValues, baseTheme, overrides, treeMetrics.depthByBlockId, mediaAssets],
+    [uiLocale, requiredBlockIds, factValues, baseTheme, overrides, treeMetrics.depthByBlockId, mediaAssets],
   )
 
   const editorOverrides = useMemo(
     () =>
       createEditorOverrides({
-        locale,
+        locale: uiLocale,
         requiredBlockIds,
         registry: coreRegistry,
         depthByBlockId: treeMetrics.depthByBlockId,
       }),
-    [locale, requiredBlockIds, treeMetrics.depthByBlockId],
+    [uiLocale, requiredBlockIds, treeMetrics.depthByBlockId],
   )
 
   const viewports = useMemo(
@@ -809,7 +819,13 @@ export function EditorClient({
       <Button type="button" variant="outline" className="min-h-10" disabled={busy} onClick={() => void doPreview(d)}>
         {t('preview')}
       </Button>
-      <Button type="button" variant="default" className="min-h-10" disabled={busy || isReadOnly} onClick={() => void doPublish(d)}>
+      <Button
+        type="button"
+        variant="default"
+        className="min-h-10"
+        disabled={busy || isReadOnly}
+        onClick={() => (publishGuard ? setConfirmPublish(d) : void doPublish(d))}
+      >
         {t('publish')}
       </Button>
     </>
@@ -1036,7 +1052,7 @@ export function EditorClient({
 
         {persisted && conflict ? (
           <EditConflictCard
-            locale={locale}
+            locale={uiLocale}
             baseVersion={conflict.base}
             currentVersion={conflict.current}
             versions={versions}
@@ -1054,7 +1070,7 @@ export function EditorClient({
       {canEdit ? <AiPanel data={data} locale={locale} onReplace={replaceData} /> : null}
       {persisted ? (
         <LifecyclePanel
-          locale={locale}
+          locale={uiLocale}
           currentPageId={persisted.pageId}
           autosave={autosaveState}
           lock={lock}
@@ -1081,7 +1097,7 @@ export function EditorClient({
           onOpenVersions={() => void loadVersions(persisted.pageId)}
         />
       ) : null}
-      {persisted ? <LocaleCoverage key={`${locale}:${version}`} persisted={persisted} locale={locale} /> : null}
+      {persisted ? <LocaleCoverage key={`${locale}:${version}`} persisted={persisted} locale={uiLocale} /> : null}
 
       {mode === 'visual' ? (
         <div
@@ -1094,7 +1110,7 @@ export function EditorClient({
             config={config}
             overrides={editorOverrides}
             permissions={canEdit ? undefined : READ_ONLY_PERMISSIONS}
-            dictionary={locale === 'zh-CN' ? PUCK_DICTIONARY_ZH : undefined}
+            dictionary={uiLocale === 'zh-CN' ? PUCK_DICTIONARY_ZH : undefined}
             data={data}
             viewports={viewports}
             dnd={{ enableDragHandle: true, behavior: 'auto' }}
@@ -1109,7 +1125,7 @@ export function EditorClient({
         <fieldset disabled={!canEdit} className="min-w-0">
           <SimpleMode
             page={data as unknown as PageData}
-            locale={locale}
+            locale={uiLocale}
             requiredBlockIds={requiredBlockIds}
             saveStatus={mobileSaveStatus}
             mediaAssets={mediaAssets}
@@ -1245,12 +1261,50 @@ export function EditorClient({
         </div>
       </dialog>
 
+      {publishGuard ? (
+        <ConfirmDialog
+          open={confirmPublish !== null}
+          onOpenChange={(open) => {
+            if (!open) setConfirmPublish(null)
+          }}
+          locale={uiLocale}
+          tone="default"
+          title={zh ? `${publishGuard.defaultLanguage} 版本还没有发布过` : `The ${publishGuard.defaultLanguage} version has not been published yet`}
+          description={
+            publishGuard.switchHref
+              ? zh
+                ? `首页 / 是给默认语言（${publishGuard.defaultLanguage}）访客看的。请切换到 ${publishGuard.defaultLanguage} 版本发布；${publishGuard.language} 版本之后可以单独发布。`
+                : `The home page / is what ${publishGuard.defaultLanguage} visitors see. Switch to the ${publishGuard.defaultLanguage} version and publish it; publish ${publishGuard.language} afterwards.`
+              : zh
+                ? `网站还没有 ${publishGuard.defaultLanguage} 内容。现在发布，首页 / 会显示 ${publishGuard.language} 内容。`
+                : `The site has no ${publishGuard.defaultLanguage} content yet. If you publish now, the home page / will show ${publishGuard.language} content.`
+          }
+          cancelLabel={zh ? '先不发布' : 'Do not publish'}
+          confirmLabel={
+            publishGuard.switchHref
+              ? zh
+                ? `切换到 ${publishGuard.defaultLanguage} 版本`
+                : `Switch to ${publishGuard.defaultLanguage}`
+              : zh
+                ? `仍然让 / 显示 ${publishGuard.language}`
+                : `Show ${publishGuard.language} on /`
+          }
+          onCancel={() => setConfirmPublish(null)}
+          onConfirm={() => {
+            const d = confirmPublish
+            setConfirmPublish(null)
+            if (publishGuard.switchHref) window.location.assign(publishGuard.switchHref)
+            else if (d) void doPublish(d)
+          }}
+        />
+      ) : null}
+
       <ConfirmDialog
         open={leaveGuard.leaveDialogOpen}
         onOpenChange={(nextOpen) => {
           if (!nextOpen) leaveGuard.cancelLeave()
         }}
-        locale={locale}
+        locale={uiLocale}
         tone="danger"
         title={zh ? '放弃未保存的修改并离开？' : 'Discard unsaved edits and leave?'}
         description={

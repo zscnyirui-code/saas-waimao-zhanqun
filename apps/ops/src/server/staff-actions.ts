@@ -1054,6 +1054,13 @@ export async function exportStaffAuditCsv(deps: StaffActionAuditDeps | undefined
     }
   }
 
+  // Binds the idempotency key to this reason and these filters. Digits become letters so the audit scrubber never reads them as a phone number.
+  const requestDigest = createHash('sha256')
+    .update(JSON.stringify([reasonCheck.reason, normalizedFilters]))
+    .digest('hex')
+    .slice(0, 32)
+    .replace(/\d/g, (digit) => 'ghijklmnop'.charAt(Number(digit)))
+
   const submitResult = await submitStaffAction(deps, {
     staffId: input.staffId,
     actionType: 'DATA_EXPORT',
@@ -1065,11 +1072,16 @@ export async function exportStaffAuditCsv(deps: StaffActionAuditDeps | undefined
       hasOperatorFilter: Boolean(normalizedFilters.operatorQuery),
       hasTenantFilter: Boolean(normalizedFilters.tenantId),
       hasTimeWindow: Boolean(normalizedFilters.startTime || normalizedFilters.endTime),
+      requestDigest,
     },
     reason: reasonCheck.reason,
     idempotencyKey: input.idempotencyKey,
     requestId: input.requestId,
   })
+
+  if (submitResult.staffAction.paramsSummary.requestDigest !== requestDigest) {
+    throw new StaffActionError('conflict', 'idempotencyKey was already used with another reason or other filters')
+  }
 
   const exportedRows: SanitizedStaffAuditItem[] = []
   const seenKeys = new Set<string>()
