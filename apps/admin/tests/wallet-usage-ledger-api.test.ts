@@ -136,7 +136,15 @@ describe('usage ledger page data', () => {
     const ref = target?.shortId ?? ''
 
     currentSession.mockResolvedValue(VIEWER)
-    expect((await wallet()).canWrite).toBe(false)
+    // Spec 00 "钱包、充值与预算": a read-only member sees nothing, not even the balance or the usage rows
+    for (const [get, path] of [
+      [getWallet, '/api/merchant/wallet'],
+      [getUsage, '/api/merchant/wallet/usage'],
+    ] as const) {
+      const refused = await get(new Request(`${ORIGIN}${path}`))
+      expect(refused.status).toBe(403)
+      expect(await refused.text()).not.toMatch(/Micros|Minor|balance|items/i)
+    }
     expect((await send(ref)).status).toBe(403)
     currentSession.mockResolvedValue(B)
     expect((await send(ref)).status).toBe(404)
@@ -164,8 +172,9 @@ describe('usage ledger page data', () => {
     expect(older).toMatchObject({ adjustmentsPage: 2, adjustmentsTotalPages: 2 })
     expect(older.adjustments.map((a) => [a.reason, a.deltaMinor])).toEqual([['Service credit', 10000n]])
 
+    // Spec 00 "钱包、充值与预算": a read-only member has no wallet, older pages included
     currentSession.mockResolvedValue(VIEWER)
-    expect((await read('?adjustmentsPage=2')).adjustments).toHaveLength(1)
+    expect((await getWallet(new Request(`${ORIGIN}/api/merchant/wallet?adjustmentsPage=2`))).status).toBe(403)
     currentSession.mockResolvedValue(B)
     expect((await read('?adjustmentsPage=2')).adjustments).toEqual([])
     expect((await read()).adjustments.map((a) => a.deltaMinor)).toEqual([5000n])

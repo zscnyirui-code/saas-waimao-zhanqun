@@ -2,13 +2,12 @@
 import { AppError } from '@platform/core'
 import type { Tx } from '@platform/db'
 import type { AdminSession } from '@/server/session'
+import { WALLET_READ_ROLES, WALLET_WRITE_ROLES } from '@/server/wallet-roles'
 
 export const WALLET_CURRENCIES = ['USD', 'MYR', 'SGD', 'VND', 'CNY'] as const
 export type SupportedWalletCurrency = (typeof WALLET_CURRENCIES)[number]
 
-const FINANCE_WRITE_ROLES = new Set(['OWNER', 'ADMIN', 'FINANCE'])
-
-export const canWriteWalletFinance = (role: string): boolean => FINANCE_WRITE_ROLES.has(role)
+export const canWriteWalletFinance = (role: string): boolean => WALLET_WRITE_ROLES.has(role)
 
 export function toShortWalletCode(rawUuid: string, prefix: string): string {
   const cleanPrefix = prefix.trim().toUpperCase()
@@ -37,7 +36,8 @@ export function toIsoString(val: Date | string | null | undefined): string {
   return new Date().toISOString()
 }
 
-export async function requireActiveWalletMemberRole(tx: Tx, session: AdminSession, options?: { readonly requireFinanceWrite?: boolean }): Promise<string> {
+/** Any active member: for metered work (an AI draft, a publish) that a role without the wallet still does and is charged for */
+export async function requireActiveMemberRole(tx: Tx, session: AdminSession): Promise<string> {
   const res = await tx.query<{ role: string }>(
     `SELECT m.role
        FROM membership m
@@ -52,12 +52,17 @@ export async function requireActiveWalletMemberRole(tx: Tx, session: AdminSessio
   if (!role) {
     throw new AppError('forbidden', 'Active tenant membership required')
   }
-  // The wallet is invisible to editors (spec 7.2), which includes an agency let in by a grant that says "no wallet"
-  if (role === 'EDITOR') {
-    throw new AppError('forbidden', 'Editors have no wallet access')
+  return role
+}
+
+export async function requireActiveWalletMemberRole(tx: Tx, session: AdminSession, options?: { readonly requireFinanceWrite?: boolean }): Promise<string> {
+  const role = await requireActiveMemberRole(tx, session)
+  // Editor (an agency's role too), sales and viewer have no wallet; admin reads it but changes nothing
+  if (!WALLET_READ_ROLES.has(role)) {
+    throw new AppError('forbidden', 'This role has no wallet access')
   }
-  if (options?.requireFinanceWrite && !FINANCE_WRITE_ROLES.has(role)) {
-    throw new AppError('forbidden', 'Finance, Admin, or Owner role required')
+  if (options?.requireFinanceWrite && !WALLET_WRITE_ROLES.has(role)) {
+    throw new AppError('forbidden', 'Finance or Owner role required')
   }
   return role
 }
