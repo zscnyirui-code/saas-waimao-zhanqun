@@ -23,6 +23,9 @@
   "acknowledge": "Ship although the balance has not been received",
   "ship": "Mark as shipped",
   "complete": "Mark as completed",
+  "cancel": "Cancel order",
+  "cancelReason": "Reason for cancelling",
+  "cancelledNote": "Cancelling does not refund money already received or withdraw payment requests. Handle those under payments.",
   "saving": "Saving…",
   "failed": "Not saved. Reload the page to see the current state, then try again."
 }
