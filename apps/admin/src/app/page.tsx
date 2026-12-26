@@ -9,6 +9,7 @@ import type { NavIconKey } from '@/components/nav'
 import { NavIcon } from '@/components/nav-icons'
 import { getDb } from '@/server/db'
 import { canQueryAdminTenantBusinessData, loadAdminHomeLiveSnapshot } from '@/server/home-dashboard-pg'
+import { loadMaterialGaps } from '@/server/material-gaps'
 import { requireSession } from '@/server/session'
 
 export const dynamic = 'force-dynamic'
@@ -148,6 +149,8 @@ export default async function HomePage() {
   const liveSnapshot =
     status.ok && status.db && canQueryAdminTenantBusinessData(session, status.roles) ? await loadAdminHomeLiveSnapshot(status.db, session) : null
 
+  const materialGaps = status.db && canQueryAdminTenantBusinessData(session, status.roles) ? await loadMaterialGaps(status.db, session) : []
+
   const statDisplay = (key: (typeof STATS)[number]['key']): { value: string; sub: string } | null => {
     if (!liveSnapshot) return null
     switch (key) {
@@ -274,13 +277,13 @@ export default async function HomePage() {
               )
             })}
           </ul>
-          {liveSnapshot && liveSnapshot.materialGaps.length > 0 ? (
+          {materialGaps.length > 0 ? (
             <div className="mt-3 border-t border-line pt-3">
               <h3 id="material-gaps-title" className="text-sm font-semibold text-ink">
                 {isEn ? 'Material still missing' : '待补充的资料'}
               </h3>
               <ul aria-labelledby="material-gaps-title">
-                {liveSnapshot.materialGaps.map((gap) => (
+                {materialGaps.map((gap) => (
                   <li key={gap}>
                     <Link
                       href={MATERIAL_GAPS[gap].href}

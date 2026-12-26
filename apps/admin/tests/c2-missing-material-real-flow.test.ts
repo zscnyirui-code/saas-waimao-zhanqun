@@ -13,8 +13,8 @@ vi.mock('@/server/session', () => ({ currentSession: async () => env.session, re
 vi.mock('next-intl/server', () => ({ getLocale: async () => 'en' }))
 
 import { requiredBlockIdsOf } from '@/app/editor/demo-page'
-import { loadAdminHomeLiveSnapshot } from '@/server/home-dashboard-pg'
 import { runPublishRelease } from '@/server/editor-publish'
+import { loadMaterialGaps } from '@/server/material-gaps'
 import type { StorefrontPublishTarget } from '@/server/merchant-site-compile'
 import { generateOnboardingDraft } from '@/server/onboarding-generate'
 import { loadHomeDraft, saveDraft } from '@/server/pages'
@@ -111,7 +111,7 @@ describe('missing material', () => {
     ]
     // the company page, as a site template stores it (the home editor does not offer all of these blocks)
     await asPlatform(
-      `UPDATE page SET draft_data = jsonb_set(draft_data, '{locales,en,content}', $2::jsonb || (draft_data #> '{locales,en,content}'))
+      `UPDATE page SET draft_version = draft_version + 1, draft_data = jsonb_set(draft_data, '{locales,en,content}', $2::jsonb || (draft_data #> '{locales,en,content}'))
         WHERE tenant_id = $1 AND route = '/company'`,
       [shop.tenantId, JSON.stringify(blocks)],
     )
@@ -124,15 +124,13 @@ describe('missing material', () => {
   it('lists the missing material on the to-do card of its own workspace, and drops each line once supplied', async () => {
     const shop = await openShop('gaps-shop')
     const other = await openShop('gaps-other')
-    const gaps = async (who: Shop) => (await loadAdminHomeLiveSnapshot(db, who))?.materialGaps
+    const gaps = async (who: Shop) => loadMaterialGaps(db, who)
 
     expect(await gaps(shop)).toEqual(['factoryPhotos', 'certificates'])
 
-    await asOwner(
-      shop,
-      `INSERT INTO product (tenant_id, sku, model_no, name_zh, slug, status) VALUES ($1, 'p1', 'P1', 'Panel', 'panel', 'ACTIVE')`,
-      [shop.tenantId],
-    )
+    await asOwner(shop, `INSERT INTO product (tenant_id, sku, model_no, name_zh, slug, status) VALUES ($1, 'p1', 'P1', 'Panel', 'panel', 'ACTIVE')`, [
+      shop.tenantId,
+    ])
     expect(await gaps(shop)).toEqual(['productPhotos', 'factoryPhotos', 'certificates'])
 
     await asOwner(
@@ -145,6 +143,6 @@ describe('missing material', () => {
     // another workspace's product and certificate change nothing here
     expect(await gaps(other)).toEqual(['factoryPhotos', 'certificates'])
     // someone who is not a member of the workspace is told nothing
-    expect(await loadAdminHomeLiveSnapshot(db, { ...shop, userId: other.userId })).toBeNull()
+    expect(await loadMaterialGaps(db, { ...shop, userId: other.userId })).toEqual([])
   }, 60_000)
 })
