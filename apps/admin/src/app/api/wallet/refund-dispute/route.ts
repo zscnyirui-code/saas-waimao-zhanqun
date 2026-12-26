@@ -57,13 +57,20 @@ export async function GET(): Promise<Response> {
 
       const holdsRes = await tx.query<{
         id: string
-        budget_scope: string
+        task_key: string
+        budget_scope: string | null
         amount_micros: string
+        ceiling_micros: string
         settled_micros: string | null
         status: string
         currency: SupportedWalletCurrency
+        authorized: boolean
       }>(
-        `SELECT id, budget_scope, amount_micros::text AS amount_micros, settled_micros::text AS settled_micros, status, currency
+        `SELECT id, task_key, budget_scope, amount_micros::text AS amount_micros, ceiling_micros::text AS ceiling_micros,
+                settled_micros::text AS settled_micros, status, currency,
+                EXISTS (SELECT 1 FROM audit_log a
+                         WHERE a.tenant_id = hold.tenant_id AND a.target_type = 'hold' AND a.target_id = hold.id
+                           AND a.action = 'wallet.hold_overage_authorized') AS authorized
            FROM hold
           WHERE tenant_id = $1::uuid
           ORDER BY created_at DESC
@@ -100,12 +107,19 @@ export async function GET(): Promise<Response> {
         overageHolds: holdsRes.rows.map((h) => {
           const hDiv = microsPerMinorUnit(h.currency)
           const settledMinor = h.settled_micros === null ? null : (toBigIntSafe(h.settled_micros) / hDiv).toString()
+          const amountMinor = (toBigIntSafe(h.amount_micros) / hDiv).toString()
+          const ceilingMinor = (toBigIntSafe(h.ceiling_micros) / hDiv).toString()
+          const status = h.status === 'RELEASED' ? 'REJECTED_ABORTED' : h.status === 'SETTLED' || h.authorized ? 'AUTHORIZED' : 'PENDING_AUTH'
           return {
             id: toShortWalletCode(h.id, 'HLD'),
-            taskTitle: h.budget_scope,
-            scopeLabel: h.budget_scope,
-            approvedBudgetMinor: (toBigIntSafe(h.amount_micros) / hDiv).toString(),
-            reservedMinor: (toBigIntSafe(h.amount_micros) / hDiv).toString(),
+            taskTitle: h.task_key,
+            scopeLabel: h.budget_scope ?? h.task_key,
+            approvedBudgetMinor: amountMinor,
+            reservedMinor: amountMinor,
+            requestedTotalMinor: ceilingMinor,
+            frozenHoldMinor: h.status === 'ACTIVE' ? amountMinor : '0',
+            authorizedCeilingMinor: status === 'AUTHORIZED' ? ceilingMinor : null,
+            status,
             settledMinor,
             rawStatus: h.status,
             currency: h.currency,

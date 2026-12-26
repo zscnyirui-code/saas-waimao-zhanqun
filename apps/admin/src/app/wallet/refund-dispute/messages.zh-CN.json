@@ -170,6 +170,7 @@
     "riskCheckboxDesc": "若不同意调高预算，请点击“拒绝并释放冻结额”立即终止超额执行。",
     "honestyNotice": "支付机构未接入（仅支持账本核对与人工工单）",
     "submitFailedError": "超额授权提交失败，请稍后重试。",
+    "holdRunningError": "这笔冻结上的 AI 任务还在运行，现在不能停止。请等任务结束后再试（最多 15 分钟）。",
     "cancelBtn": "暂不处理",
     "rejectReleaseBtn": "拒绝并释放冻结额",
     "confirmAuthorizeBtn": "确认超额授权",
