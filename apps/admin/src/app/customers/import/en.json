@@ -1,7 +1,7 @@
 {
   "title": "Import contacts",
   "back": "Back to customers",
-  "instructions": "Use a UTF-8 CSV with up to 100 contacts. Include an email column and, optionally, a name column. Use the headers “email” and “name”.",
+  "instructions": "Use a UTF-8 CSV with up to 100 contacts. The header “email” is required. “name” is optional, and with it you can add “company”, “country” and “phone”. Write country as two letters, such as DE, and phone with + and the country code.",
   "policy": "Only import contacts you’re authorized to use. Duplicate email addresses are skipped. No messages will be sent.",
   "choose": "Choose CSV file",
   "drop": "Choose a CSV file or drop it here",
@@ -21,5 +21,24 @@
   "unknown": "Import result unknown. Contacts may have been saved. Check first to avoid submitting the same file again.",
   "imported": "Imported",
   "separator": ", ",
-  "skipped": "skipped"
+  "skipped": "skipped",
+  "rowFailure": "Row {row}: {field}. {reason}",
+  "fields": {
+    "email": "Email",
+    "name": "Name",
+    "company": "Company",
+    "country": "Country or region",
+    "phone": "Phone",
+    "row": "Whole row"
+  },
+  "reasons": {
+    "invalid_email": "Not a valid email address",
+    "name_too_long": "Name is longer than 200 characters",
+    "company_too_long": "Company name is longer than 200 characters",
+    "invalid_country": "Not a two-letter ISO country code",
+    "invalid_phone": "Not a phone number with + and country code",
+    "column_count": "Number of columns differs from the header",
+    "unsupported_characters": "Contains unsupported characters"
+  },
+  "rowsNote": "Nothing was imported. Rows are counted after the header."
 }

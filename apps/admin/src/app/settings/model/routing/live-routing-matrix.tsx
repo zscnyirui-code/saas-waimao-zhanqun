@@ -48,8 +48,10 @@ export function LiveRoutingMatrix({
 function RouteForm({ copy, route, canEdit }: { readonly copy: Copy; readonly route: TaskRoute; readonly canEdit: boolean }) {
   const router = useRouter()
   const saved = route.source === 'choice'
-  const initialPrimary = saved ? (route.primary?.key ?? '') : ''
-  const initialFallback = saved ? (route.fallback?.key ?? '') : ''
+  // A saved model the platform no longer offers starts empty: the select cannot show it, and sending it is refused
+  const offered = (key: string | undefined) => (saved && route.options.some((option) => option.key === key) ? (key ?? '') : '')
+  const initialPrimary = offered(route.primary?.key)
+  const initialFallback = offered(route.fallback?.key)
   const [primary, setPrimary] = useState(initialPrimary)
   const [fallback, setFallback] = useState(initialFallback)
   const [saving, setSaving] = useState(false)
@@ -58,18 +60,21 @@ function RouteForm({ copy, route, canEdit }: { readonly copy: Copy; readonly rou
   const changed = primary !== initialPrimary || fallback !== initialFallback
   const current = route.primary ? `${route.primary.label}${route.fallback ? `; ${copy.live.backup}: ${route.fallback.label}` : ''}` : copy.live.notChosen
 
-  async function save(event: React.FormEvent) {
-    event.preventDefault()
+  async function send(method: 'PUT' | 'DELETE', body: object, confirmed: (payload: { confirmedEndpointKey?: string } | null) => boolean) {
     setSaving(true)
     setResult(null)
     try {
       const response = await fetch(`/api/model-routing/tasks/${route.task}`, {
-        method: 'PUT',
+        method,
         headers: { 'content-type': 'application/json', accept: 'application/json' },
-        body: JSON.stringify({ primaryEndpointKey: primary, fallbackEndpointKey: fallback || null }),
+        body: JSON.stringify(body),
       })
       const payload = (await response.json().catch(() => null)) as { confirmedEndpointKey?: string; reason?: string; code?: string } | null
-      if (response.ok && payload?.confirmedEndpointKey === primary) {
+      if (response.ok && confirmed(payload)) {
+        if (method === 'DELETE') {
+          setPrimary('')
+          setFallback('')
+        }
         setResult({ kind: 'saved' })
         router.refresh()
       } else {
@@ -81,6 +86,11 @@ function RouteForm({ copy, route, canEdit }: { readonly copy: Copy; readonly rou
     } finally {
       setSaving(false)
     }
+  }
+
+  function save(event: React.FormEvent) {
+    event.preventDefault()
+    void send('PUT', { primaryEndpointKey: primary, fallbackEndpointKey: fallback || null }, (payload) => payload?.confirmedEndpointKey === primary)
   }
 
   const options = route.options.map((option) => (
@@ -140,13 +150,18 @@ function RouteForm({ copy, route, canEdit }: { readonly copy: Copy; readonly rou
               {saving ? copy.live.saving : copy.live.save}
             </Button>
           ) : null}
-          {result?.kind === 'error' ? (
-            <p role="alert" className="type-body text-danger [overflow-wrap:anywhere]">
-              {result.message}
-            </p>
-          ) : null}
         </form>
       )}
+      {canEdit && saved ? (
+        <Button type="button" variant="outline" className="ui-press-outline min-h-11" disabled={saving} onClick={() => send('DELETE', {}, () => true)}>
+          {copy.live.useStandard}
+        </Button>
+      ) : null}
+      {result?.kind === 'error' ? (
+        <p role="alert" className="type-body text-danger [overflow-wrap:anywhere]">
+          {result.message}
+        </p>
+      ) : null}
       <p role="status" className="type-body text-success">
         {result?.kind === 'saved' ? copy.live.saved : null}
       </p>
