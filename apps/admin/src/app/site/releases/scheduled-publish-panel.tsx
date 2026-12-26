@@ -3,8 +3,8 @@
 // C6-10: the real schedule. The server stores it; the runner publishes it (see server/scheduled-publish*.ts).
 import { type FormEvent, useId, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import type { ScheduledPublishItem, ScheduledPublishView } from '@/server/scheduled-publish'
 import { formatScheduledDisplay } from './release-schedule'
+import type { ScheduledPublishItem, ScheduledPublishView } from './scheduled-publish-view'
 
 const COPY = {
   'zh-CN': {

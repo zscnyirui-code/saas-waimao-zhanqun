@@ -202,18 +202,24 @@ describe('G6 webhook signing secret', () => {
     expect(JSON.stringify(rows)).not.toContain(String(issued.body.apiKeyOnce))
   })
 
-  it('gives an editor the lists without any control, and the owner the controls', async () => {
+  // Keys and webhooks have no row in the matrix of spec 00 5.2; ruling R-041 then picks the fewer people: owner and admin
+  it('shows an editor no key, endpoint or control, only who can manage them, and the owner all of them', async () => {
     await create(owner)
     await post(owner, { action: 'create_api_key', keyLabel: 'Shop sync', scopes: 'products:read' })
-    const controls = async (who: Actor) => {
+    const page = async (who: Actor) => {
       mocks.session.mockResolvedValue(who)
       const html = renderToStaticMarkup(await DataApiPage())
-      expect(html).toContain('Shop sync')
-      expect(html).toContain('erp.example.com')
-      return [...html.matchAll(/name="action" value="([a-z_]+)"/g)].map((m) => m[1])
+      return { html, controls: [...html.matchAll(/name="action" value="([a-z_]+)"/g)].map((m) => m[1]) }
     }
-    expect(await controls(editor)).toEqual([])
-    expect(await controls(owner)).toEqual(expect.arrayContaining(['create_api_key', 'revoke_api_key', 'create_webhook', 'rotate_webhook_secret']))
+    const asEditor = await page(editor)
+    expect(asEditor.controls).toEqual([])
+    expect(asEditor.html).not.toContain('Shop sync')
+    expect(asEditor.html).not.toContain('erp.example.com')
+    expect(asEditor.html).toContain('data-role-note')
+    const asOwner = await page(owner)
+    expect(asOwner.html).toContain('Shop sync')
+    expect(asOwner.html).toContain('erp.example.com')
+    expect(asOwner.controls).toEqual(expect.arrayContaining(['create_api_key', 'revoke_api_key', 'create_webhook', 'rotate_webhook_secret']))
   })
 
   it('removes the one-time receipt cookie on the page load that shows it, leaving the request able to read it', async () => {

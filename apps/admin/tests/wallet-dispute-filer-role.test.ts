@@ -95,7 +95,9 @@ describe('who may dispute a usage charge', () => {
       }),
     )
     expect(general.status).toBe(403)
-    expect(await offered()).toEqual([false])
+    // Spec 00, 5.2: an admin reads the wallet and is offered no dispute; sales has no wallet page at all
+    if (who === SALES) expect((await refundDispute()).status).toBe(403)
+    else expect(await offered()).toEqual([false])
     expect(await tickets()).toBe(0)
   })
 

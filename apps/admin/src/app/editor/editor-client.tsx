@@ -57,7 +57,7 @@ type Props = {
   locale: EditorLocale
   requiredBlockIds: readonly string[]
   /** 入库模式：所属站点号、页面号与当前草稿版本；缺省为离线草稿（不保存） */
-  persisted?: { siteId?: string; pageId: string; draftVersion: number }
+  persisted?: { siteId?: string; pageId: string; draftVersion: number; openedById?: boolean }
   /** 当前页面路由（用于顶栏页选占位展示） */
   currentRoute?: string
   /** 服务端预加载的站点页面摘要（可选，挂载后仍会通过 listPagesAction 刷新） */
@@ -488,6 +488,8 @@ export function EditorClient({
   // Asks the server: another editor may have taken the lock since the last heartbeat.
   const lockHolderNow = async (): Promise<string | null> => {
     if (!persistedPageId) return null
+    // A tab that holds no lock cannot lose one unnoticed: the lock it last read is the answer
+    if (!heldByMeRef.current) return lock.locked && !lock.heldByMe ? lock.holderName : null
     const st = await lockStatusAction(persistedPageId)
     if (!st.ok) throw new Error('lock status unavailable')
     if (!st.status.locked || st.status.heldByMe) return null
@@ -1080,7 +1082,16 @@ export function EditorClient({
       </div>
 
       <ThemePanel overrides={overrides} onChange={setOverrides} />
-      {canEdit ? <AiPanel data={data} locale={locale} onReplace={replaceData} pageId={persistedPageId} lockHolderNow={lockHolderNow} /> : null}
+      {canEdit ? (
+        // the server reads the home draft by itself; only a page opened by its id is named to the AI action
+        <AiPanel
+          data={data}
+          locale={locale}
+          onReplace={replaceData}
+          pageId={persisted?.openedById ? persistedPageId : undefined}
+          lockHolderNow={lockHolderNow}
+        />
+      ) : null}
       {persisted ? (
         <LifecyclePanel
           locale={uiLocale}

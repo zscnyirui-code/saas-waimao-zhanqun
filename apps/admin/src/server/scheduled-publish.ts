@@ -3,6 +3,7 @@ import { AppError } from '@platform/core'
 import type { Db, Tx } from '@platform/db'
 import { z } from 'zod'
 import { type ScheduleValidationReason, validateScheduledWindow } from '@/app/site/releases/release-schedule'
+import type { ScheduledPublishItem, ScheduledPublishView } from '@/app/site/releases/scheduled-publish-view'
 import type { AdminSession } from '@/server/session'
 
 /** The runner beats once a minute; older than this and no new schedule is accepted. */
@@ -20,24 +21,7 @@ export const scheduledPublishBodySchema = z.discriminatedUnion('action', [
 
 export type ScheduledPublishInput = z.infer<typeof scheduledPublishBodySchema>
 
-export interface ScheduledPublishItem {
-  readonly id: string
-  readonly scheduledAt: string
-  readonly status: 'PENDING' | 'RUNNING' | 'PUBLISHED' | 'CANCELLED' | 'BLOCKED' | 'FAILED' | 'MISSED'
-  readonly reasonCode: string | null
-  readonly reasonDetail: string | null
-  readonly note: string | null
-  readonly versionNumber: number | null
-  readonly scheduledBy: string
-}
-
-export interface ScheduledPublishView {
-  readonly timeZone: string
-  readonly runnerAlive: boolean
-  readonly runnerLastRunAt: string | null
-  readonly canManage: boolean
-  readonly items: readonly ScheduledPublishItem[]
-}
+export type { ScheduledPublishItem, ScheduledPublishView }
 
 export type ScheduledPublishOutcome =
   | { readonly ok: true; readonly view: ScheduledPublishView }
