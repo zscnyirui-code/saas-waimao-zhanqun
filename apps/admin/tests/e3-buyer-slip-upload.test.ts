@@ -10,13 +10,13 @@ vi.mock('@/server/tenant-webhooks', () => ({ fireAndForgetTenantWebhookEvent: ct
 vi.mock('@/server/db', () => ({ getDb: ctx.getDb }))
 vi.mock('@/server/session', () => ({ requireSession: async () => ctx.session, currentSession: async () => ctx.session }))
 
+import { POST as ledgerMatch } from '@/app/api/merchant/ledger/matches/route'
 import { GET as inbox } from '@/app/api/notifications/route'
 import { GET as download } from '@/app/api/payment-requests/[requestId]/bank-slips/[slipId]/file/route'
-import { POST as ledgerMatch } from '@/app/api/merchant/ledger/matches/route'
-import { POST as deskReconcile } from '@/app/api/payments/bank-slips/[id]/reconcile/route'
 import { PATCH as review } from '@/app/api/payment-requests/[requestId]/bank-slips/[slipId]/route'
 import { POST as recordSlip } from '@/app/api/payment-requests/[requestId]/bank-slips/route'
 import { POST as markOffline } from '@/app/api/payment-requests/[requestId]/mark-offline/route'
+import { POST as deskReconcile } from '@/app/api/payments/bank-slips/[id]/reconcile/route'
 import { handleWireSlipUpload } from '../../storefront-worker/src/wire-slip-upload.ts'
 
 const A = { tenantId: '3a000000-0000-4000-8000-000000000001', userId: '3a000000-0000-4000-8000-000000000011' }
@@ -27,7 +27,7 @@ const WIRE_C = '3a000000-0000-4000-8000-000000000063'
 const TOKEN_C = 'tok-acme-quote-0000000002'
 const WIRE_D = '3a000000-0000-4000-8000-000000000064'
 const TOKEN_D = 'tok-acme-quote-0000000003'
-const DESK = [0, 1, 2, 3].map((i) => ({ id: `3a000000-0000-4000-8000-00000000007${i}`, token: `tok-acme-quote-000000000${4 + i}` }))
+const DESK = [0, 1, 2, 3, 4, 5, 6].map((i) => ({ id: `3a000000-0000-4000-8000-00000000007${i}`, token: `tok-acme-quote-000000000${4 + i}` }))
 const LINK_B = '3b000000-0000-4000-8000-000000000061'
 const WIRE_REFERENCE = 'BT-7Q4M9XK2'
 const URL_A = 'https://buy.stripe.com/acme-link-1'
@@ -175,6 +175,24 @@ describe('E3-09 buyer bank slip upload', () => {
           '[{"seq":1,"kind":"DEPOSIT","label":"Desk wire 3","amount_minor":100000}]', '${A.userId}');
       INSERT INTO payment_request (id, tenant_id, plan_id, quote_id, milestone_seq, milestone_kind, label, method, payout_account_id, transfer_reference, currency, amount_minor, expires_at, idempotency_key, created_by)
         VALUES ('${DESK[3]?.id}', '${A.tenantId}', '3a000000-0000-4000-8000-000000000058', '3a000000-0000-4000-8000-000000000048', 1, 'DEPOSIT', 'Desk wire 3', 'BANK_TRANSFER', '${PAYOUT_A}', 'BT-DESK0003X', 'USD', 100000, now() + interval '14 days', 'idem-real-desk-000003', '${A.userId}');
+      ${quote(A, '3a000000-0000-4000-8000-000000000084', 'tok-acme-quote-0000000008', 100000, ', payout_account_id', `, '${PAYOUT_A}'`)}
+      INSERT INTO payment_plan (id, tenant_id, quote_id, currency, total_minor, milestones, created_by)
+        VALUES ('3a000000-0000-4000-8000-000000000094', '${A.tenantId}', '3a000000-0000-4000-8000-000000000084', 'USD', 100000,
+          '[{"seq":1,"kind":"DEPOSIT","label":"Desk wire 4","amount_minor":100000}]', '${A.userId}');
+      INSERT INTO payment_request (id, tenant_id, plan_id, quote_id, milestone_seq, milestone_kind, label, method, payout_account_id, transfer_reference, currency, amount_minor, expires_at, idempotency_key, created_by)
+        VALUES ('${DESK[4]?.id}', '${A.tenantId}', '3a000000-0000-4000-8000-000000000094', '3a000000-0000-4000-8000-000000000084', 1, 'DEPOSIT', 'Desk wire 4', 'BANK_TRANSFER', '${PAYOUT_A}', 'BT-DESK0004X', 'USD', 100000, now() + interval '14 days', 'idem-real-desk-000004', '${A.userId}');
+      ${quote(A, '3a000000-0000-4000-8000-000000000085', 'tok-acme-quote-0000000009', 100000, ', payout_account_id', `, '${PAYOUT_A}'`)}
+      INSERT INTO payment_plan (id, tenant_id, quote_id, currency, total_minor, milestones, created_by)
+        VALUES ('3a000000-0000-4000-8000-000000000095', '${A.tenantId}', '3a000000-0000-4000-8000-000000000085', 'USD', 100000,
+          '[{"seq":1,"kind":"DEPOSIT","label":"Desk wire 5","amount_minor":100000}]', '${A.userId}');
+      INSERT INTO payment_request (id, tenant_id, plan_id, quote_id, milestone_seq, milestone_kind, label, method, payout_account_id, transfer_reference, currency, amount_minor, expires_at, idempotency_key, created_by)
+        VALUES ('${DESK[5]?.id}', '${A.tenantId}', '3a000000-0000-4000-8000-000000000095', '3a000000-0000-4000-8000-000000000085', 1, 'DEPOSIT', 'Desk wire 5', 'BANK_TRANSFER', '${PAYOUT_A}', 'BT-DESK0005X', 'USD', 100000, now() + interval '14 days', 'idem-real-desk-000005', '${A.userId}');
+      ${quote(A, '3a000000-0000-4000-8000-000000000086', 'tok-acme-quote-00000000010', 100000, ', payout_account_id', `, '${PAYOUT_A}'`)}
+      INSERT INTO payment_plan (id, tenant_id, quote_id, currency, total_minor, milestones, created_by)
+        VALUES ('3a000000-0000-4000-8000-000000000096', '${A.tenantId}', '3a000000-0000-4000-8000-000000000086', 'USD', 100000,
+          '[{"seq":1,"kind":"DEPOSIT","label":"Desk wire 6","amount_minor":100000}]', '${A.userId}');
+      INSERT INTO payment_request (id, tenant_id, plan_id, quote_id, milestone_seq, milestone_kind, label, method, payout_account_id, transfer_reference, currency, amount_minor, expires_at, idempotency_key, created_by)
+        VALUES ('${DESK[6]?.id}', '${A.tenantId}', '3a000000-0000-4000-8000-000000000096', '3a000000-0000-4000-8000-000000000086', 1, 'DEPOSIT', 'Desk wire 6', 'BANK_TRANSFER', '${PAYOUT_A}', 'BT-DESK0006X', 'USD', 100000, now() + interval '14 days', 'idem-real-desk-000006', '${A.userId}');
 
       SET app.tenant_id = '${B.tenantId}';
       SET app.user_id = '${B.userId}';
@@ -551,5 +569,52 @@ describe('E3-09 buyer bank slip upload', () => {
     expect(both.map((one) => one.status).sort()).toEqual([200, 409])
     expect(both.find((one) => one.status === 409)?.body.reason).toBe('possible_duplicate')
     expect(await stored(slips.id)).toMatchObject({ status: 'PENDING', accepted: '50000' })
+  })
+
+  /** Per booked slip: what the audit entry says about an overridden duplicate warning */
+  const overridden = async (requestId: string, action: string) => {
+    const rows = await readAdmin<{ slip: string; confirmed: string | null }>(
+      `SELECT metadata ->> 'slipId' AS slip, metadata ->> 'confirmDuplicate' AS confirmed FROM audit_log WHERE target_id = '${requestId}' AND action = '${action}'`,
+    )
+    return Object.fromEntries(rows.map((row) => [row.slip, row.confirmed]))
+  }
+
+  it('warns on every desk when the second file for a transfer arrives the next day, and records the answer', async () => {
+    const slips = await twoSlips(4, 41)
+    expect((await decide(A, slips.first, { status: 'ACCEPTED' }, slips.id)).status).toBe(200)
+    await tdb.admin.transaction(async (tx) => {
+      await tx.query('ALTER TABLE bank_transfer_claim DISABLE TRIGGER USER')
+      await tx.query(`UPDATE bank_transfer_claim SET created_at = created_at - interval '1 day' WHERE id = '${slips.first}'`)
+      await tx.query('ALTER TABLE bank_transfer_claim ENABLE TRIGGER USER')
+    })
+    expect(await decide(A, slips.second, { status: 'ACCEPTED' }, slips.id)).toMatchObject(duplicate)
+    expect(await desk(slips.second, 'DAY-0001')).toMatchObject(duplicate)
+    expect(await ledger(slips.id, 'DAY-0002', slips.second)).toMatchObject(duplicate)
+    expect(await stored(slips.id)).toMatchObject({ status: 'PENDING', accepted: '50000' })
+    expect((await ledger(slips.id, 'DAY-0002', slips.second, { confirmDuplicate: true })).status).toBe(201)
+    expect(await overridden(slips.id, 'payment_request.mark_offline')).toEqual({ [slips.second]: 'true' })
+  })
+
+  it('records an overridden warning on a review, and nothing when there was none to override', async () => {
+    const slips = await twoSlips(5, 43)
+    expect((await decide(A, slips.first, { status: 'ACCEPTED', confirmDuplicate: true }, slips.id)).status).toBe(200)
+    expect((await decide(A, slips.second, { status: 'ACCEPTED', confirmDuplicate: true }, slips.id)).status).toBe(200)
+    expect(await overridden(slips.id, 'bank_slip.review')).toEqual({ [slips.first]: null, [slips.second]: 'true' })
+  })
+
+  it('records an overridden warning on a one-step reconcile', async () => {
+    const at = DESK[6] as (typeof DESK)[number]
+    const record = async (payerReference: string) => {
+      ctx.session = A
+      const body = { amountMinor: '50000', payerReference, reconcile: true, reconcileNote: 'on the statement', confirmDuplicate: true }
+      const res = await recordSlip(jsonPost(`http://localhost/api/payment-requests/${at.id}/bank-slips`, body), {
+        params: Promise.resolve({ requestId: at.id }),
+      })
+      expect(res.status).toBeLessThan(300)
+      return ((await res.json()) as { bankSlip: { id: string } }).bankSlip.id
+    }
+    const first = await record('ONE-STEP-1')
+    const second = await record('ONE-STEP-2')
+    expect(await overridden(at.id, 'bank_slip.reconcile')).toEqual({ [first]: null, [second]: 'true' })
   })
 })

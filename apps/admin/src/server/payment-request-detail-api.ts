@@ -1149,9 +1149,10 @@ export async function submitOrReconcileBankSlip(db: Db, session: AdminSession, r
     const slipId = insRes.rows[0]?.id ?? ''
 
     let settledNow = false
+    let overrode = false
     if (shouldReconcile) {
       if (!input.confirmOverpayment && BigInt(input.amountMinor) > (await stillDueMinor(tx, pr))) throw new AppError('conflict', 'over_due')
-      if (!input.confirmDuplicate) await assertNotAlreadyBooked(tx, pr.id, slipId)
+      overrode = overrodeDuplicate(await looksBooked(tx, pr.id, slipId), input.confirmDuplicate)
       const note = input.reconcileNote?.trim() ?? 'Bank slip verified'
       await tx.query(
         `UPDATE bank_transfer_claim
@@ -1194,6 +1195,7 @@ export async function submitOrReconcileBankSlip(db: Db, session: AdminSession, r
       amountMinor: input.amountMinor,
       currency: pr.currency,
       reconciled: shouldReconcile,
+      ...(overrode ? { confirmDuplicate: true } : {}),
     })
 
     const updatedPr = await loadCorePaymentRequestOrThrow(tx, pr.id)
@@ -1226,23 +1228,25 @@ export async function submitOrReconcileBankSlip(db: Db, session: AdminSession, r
 }
 
 /**
- * Refuses a slip that looks like a transfer already counted on this request: the same reference, or the same amount on
- * the same day (the payment date where one is recorded, else the day it was recorded).
+ * Whether a slip looks like a transfer already counted on this request: the same reference, or the same amount. A buyer's
+ * file carries no transfer date, and the day it was uploaded or recorded says nothing about the day of the transfer.
  */
-async function assertNotAlreadyBooked(tx: Tx, requestId: string, slipId: string): Promise<void> {
+async function looksBooked(tx: Tx, requestId: string, slipId: string): Promise<boolean> {
   const booked = await tx.query(
     `SELECT 1 FROM bank_transfer_claim s
        JOIN bank_transfer_claim b ON b.tenant_id = s.tenant_id AND b.payment_request_id = s.payment_request_id AND b.id <> s.id
       WHERE s.tenant_id = app_tenant_id() AND s.payment_request_id = $1::uuid AND s.id = $2::uuid AND b.status = 'ACCEPTED'
-        AND (upper(btrim(b.payer_reference)) = upper(btrim(s.payer_reference))
-             -- An amount a member typed carries no transfer date of its own, so the amount alone is enough.
-             OR (b.amount_minor = s.amount_minor AND b.source = 'MERCHANT')
-             OR (b.amount_minor = s.amount_minor
-                 AND coalesce(b.paid_on, (b.created_at AT TIME ZONE 'UTC')::date) = coalesce(s.paid_on, (s.created_at AT TIME ZONE 'UTC')::date)))
+        AND (upper(btrim(b.payer_reference)) = upper(btrim(s.payer_reference)) OR b.amount_minor = s.amount_minor)
       LIMIT 1`,
     [requestId, slipId],
   )
-  if (booked.rows.length > 0) throw new AppError('conflict', 'possible_duplicate')
+  return booked.rows.length > 0
+}
+
+/** True when the member's confirmDuplicate overrode a warning, which the audit entry then records; refuses without it. */
+function overrodeDuplicate(booked: boolean, confirmed: boolean | undefined): boolean {
+  if (booked && !confirmed) throw new AppError('conflict', 'possible_duplicate')
+  return booked
 }
 
 /** Accepted money still missing on a request */
@@ -1308,7 +1312,7 @@ export async function reviewMerchantBankSlip(
     if (input.status === 'ACCEPTED' && !input.confirmOverpayment && (pr.status !== 'PENDING' || BigInt(claim.amount_minor) > (await stillDueMinor(tx, pr)))) {
       throw new AppError('conflict', 'over_due')
     }
-    if (input.status === 'ACCEPTED' && pr.status === 'PENDING' && !input.confirmDuplicate) await assertNotAlreadyBooked(tx, pr.id, slipId)
+    const overrode = input.status === 'ACCEPTED' && pr.status === 'PENDING' && overrodeDuplicate(await looksBooked(tx, pr.id, slipId), input.confirmDuplicate)
 
     await tx.query(
       `UPDATE bank_transfer_claim
@@ -1354,6 +1358,7 @@ export async function reviewMerchantBankSlip(
     const receiptId = await appendAuditLog(tx, 'bank_slip.review', 'PAYMENT_REQUEST', pr.id, {
       slipId,
       decision: input.status,
+      ...(overrode ? { confirmDuplicate: true } : {}),
     })
 
     const updatedPr = await loadCorePaymentRequestOrThrow(tx, pr.id)
@@ -1475,18 +1480,17 @@ export async function markMerchantPaymentRequestOffline(
       if (recorded.rows.length > 0) throw new AppError('conflict', 'serial_recorded')
     }
     // One transfer must not be booked twice: by a second file for it, or typed again after its slip.
-    if (!input.confirmDuplicate) {
-      if (input.slipId) await assertNotAlreadyBooked(tx, pr.id, input.slipId)
-      else {
-        const sameAmount = await tx.query(
-          `SELECT 1 FROM bank_transfer_claim
-            WHERE tenant_id = app_tenant_id() AND payment_request_id = $1::uuid AND status = 'ACCEPTED' AND amount_minor = $2::bigint
-            LIMIT 1`,
-          [pr.id, input.receivedAmountMinor],
-        )
-        if (sameAmount.rows.length > 0) throw new AppError('conflict', 'possible_duplicate')
-      }
-    }
+    const booked = input.slipId
+      ? await looksBooked(tx, pr.id, input.slipId)
+      : (
+          await tx.query(
+            `SELECT 1 FROM bank_transfer_claim
+              WHERE tenant_id = app_tenant_id() AND payment_request_id = $1::uuid AND status = 'ACCEPTED' AND amount_minor = $2::bigint
+              LIMIT 1`,
+            [pr.id, input.receivedAmountMinor],
+          )
+        ).rows.length > 0
+    const overrode = overrodeDuplicate(booked, input.confirmDuplicate)
     if (!input.slipId) {
       const storageKey = `slips/${pr.id}/offline-${randomUUID()}.pdf`
       const sha256Hex = createHash('sha256').update(`${pr.id}:${bankRef}:${input.receivedAmountMinor}:${storageKey}`, 'utf8').digest('hex')
@@ -1543,6 +1547,7 @@ export async function markMerchantPaymentRequestOffline(
       slipId,
       bankReference: bankRef,
       receivedAmountMinor: input.receivedAmountMinor,
+      ...(overrode ? { confirmDuplicate: true } : {}),
     })
 
     const updatedPr = await loadCorePaymentRequestOrThrow(tx, pr.id)
