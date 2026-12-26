@@ -190,11 +190,11 @@ describe('C8-06 /site/domains texts and the domain target', () => {
     expect(page.innerHTML).not.toContain('edge.trade-platform.example')
   })
 
-  it.each(['OWNER', 'ADMIN'] as const)('asks for the verification status only as the owner (%s)', async (role) => {
-    const userId = role === 'OWNER' ? owner.userId : id(12)
-    if (role === 'ADMIN') {
-      await rows(`INSERT INTO user_account (id, email, display_name) VALUES ($1, 'admin@texts-a.test', 'Admin A')`, [userId])
-      await rows(`INSERT INTO membership (tenant_id, user_id, role, status) VALUES ($1, $2, 'ADMIN', 'ACTIVE')`, [owner.tenantId, userId])
+  it.each(['OWNER', 'ADMIN', 'VIEWER'] as const)('asks for the verification status only as the owner (%s)', async (role) => {
+    const userId = role === 'OWNER' ? owner.userId : id(role === 'ADMIN' ? 12 : 13)
+    if (role !== 'OWNER') {
+      await rows(`INSERT INTO user_account (id, email, display_name) VALUES ($1, $2, 'Member A')`, [userId, `${role.toLowerCase()}@texts-a.test`])
+      await rows(`INSERT INTO membership (tenant_id, user_id, role, status) VALUES ($1, $2, $3, 'ACTIVE')`, [owner.tenantId, userId, role])
     }
     ctx.locale = 'en'
     ctx.session = { tenantId: owner.tenantId, userId }
@@ -211,7 +211,12 @@ describe('C8-06 /site/domains texts and the domain target', () => {
     })
     expect(asked).toContain('/api/site/domains')
     expect(asked.includes('/api/merchant/kyb/status')).toBe(role === 'OWNER')
-    expect(page.textContent?.includes('The workspace owner sees the verification status')).toBe(role === 'ADMIN')
-    if (role === 'ADMIN') expect(page.querySelector('[data-kyb-gate]')).toBeNull()
+    expect(page.textContent?.includes('The workspace owner sees the verification status')).toBe(role !== 'OWNER')
+    expect(page.querySelector('[data-kyb-gate]')).toBeNull()
+    // The button matches what the server would do: it accepts an owner or an admin, and refuses a viewer
+    expect(page.querySelector<HTMLButtonElement>('[data-action="bind-domain"]')?.disabled).toBe(role === 'VIEWER')
+    expect(page.textContent?.includes('You cannot add a domain here')).toBe(role === 'VIEWER')
+    const res = await bindDomain(incoming('/api/site/domains', { hostname: `www.texts-${role.toLowerCase()}.com` }))
+    expect(res.status).toBe(role === 'VIEWER' ? 403 : 201)
   })
 })

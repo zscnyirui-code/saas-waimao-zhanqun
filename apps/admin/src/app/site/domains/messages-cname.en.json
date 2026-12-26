@@ -4,5 +4,6 @@
   "guideCnameTitle": "1. CNAME record: not available yet",
   "guideCnameDesc": "The CNAME target is not set up yet. Do not add or change a www record until a target is shown on this page.",
   "bindCreatedTxtOnly": "Custom domain binding submitted; awaiting the TXT record at your DNS provider.",
-  "ownerSeesVerification": "The workspace owner sees the verification status. Domains are added by the owner."
+  "ownerSeesVerification": "The workspace owner sees the verification status.",
+  "cannotAddHere": "You cannot add a domain here. Ask the workspace owner."
 }

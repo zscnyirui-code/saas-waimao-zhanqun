@@ -50,25 +50,27 @@ async function readInitialSiteDomains(session: AdminSession): Promise<{
 }
 
 /** On any doubt: the owner's view, where the server still refuses what the role may not read */
-async function readViewerIsOwner(session: AdminSession): Promise<boolean> {
-  if (!isValidUuid(session.tenantId) || !isValidUuid(session.userId)) return true
+async function readViewer(session: AdminSession): Promise<{ readonly viewerIsOwner: boolean; readonly viewerCanBind: boolean }> {
+  const fallback = { viewerIsOwner: true, viewerCanBind: false }
+  if (!isValidUuid(session.tenantId) || !isValidUuid(session.userId)) return fallback
   try {
     const db = await getDb()
-    const role = await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, (tx) => memberRole(tx, session))
-    return role === 'OWNER'
+    return await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
+      const viewerIsOwner = (await memberRole(tx, session)) === 'OWNER'
+      // The same two conditions the server applies when a domain is added
+      const res = await tx.query<{ can: boolean }>(
+        `SELECT app_member_can(app_tenant_id(), 'domain.manage', 'write') AND trust_level <> 'T0' AS can FROM tenant WHERE id = app_tenant_id()`,
+      )
+      return { viewerIsOwner, viewerCanBind: res.rows[0]?.can === true }
+    })
   } catch {
-    return true
+    return fallback
   }
 }
 
 export default async function SiteDomainsPage() {
   const session = await requireSession()
-  const [locale, navT, initialLoaded, viewerIsOwner] = await Promise.all([
-    getLocale(),
-    getTranslations('nav'),
-    readInitialSiteDomains(session),
-    readViewerIsOwner(session),
-  ])
+  const [locale, navT, initialLoaded, viewer] = await Promise.all([getLocale(), getTranslations('nav'), readInitialSiteDomains(session), readViewer(session)])
   const copy = (locale === 'en' ? en : zhCN).domains
   const title = navT('siteDomains')
   const cname = locale === 'en' ? cnameEn : cnameZh
@@ -94,7 +96,7 @@ export default async function SiteDomainsPage() {
 
         <SiteDomainsWorkbench
           locale={locale}
-          viewerIsOwner={viewerIsOwner}
+          {...viewer}
           {...(initialLoaded ? { initialDomains: initialLoaded.initialDomains, initialPlatformSite: initialLoaded.initialPlatformSite } : {})}
         />
 
