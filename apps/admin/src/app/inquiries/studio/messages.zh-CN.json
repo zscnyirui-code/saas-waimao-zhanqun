@@ -207,7 +207,8 @@
       "queued": "队列等待中",
       "failed": "投递失败",
       "retrying": "正在重试",
-      "unconfigured": "通道未配置"
+      "unconfigured": "通道未配置",
+      "complained": "收件人已投诉"
     },
     "attemptsLabel": "尝试 {count} 次",
     "retryDeliveryAction": "重试该渠道投递",
