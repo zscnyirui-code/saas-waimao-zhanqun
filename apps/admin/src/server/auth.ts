@@ -260,7 +260,13 @@ export async function startEmailLogin(email: string): Promise<{ challengeId: str
 export async function completeEmailLogin(
   challengeId: string,
   code: string,
-  client: { readonly userAgent?: string | null; readonly ip?: string | null; readonly invite?: string | null } = {},
+  client: {
+    readonly userAgent?: string | null
+    readonly ip?: string | null
+    readonly invite?: string | null
+    /** Told why a CORRECT code still signs nobody in. Never called for a wrong or spent code. */
+    readonly onRefused?: (refusal: { reason: 'noAccount' } | { reason: 'locked'; lockedUntil: string | null }) => void
+  } = {},
 ): Promise<{ token: string; tenantId: string; userId: string; email: string; requiresMfa?: boolean } | null> {
   assertAvailable()
   const trimmedCode = typeof code === 'string' ? code.trim() : ''
@@ -327,6 +333,7 @@ export async function completeEmailLogin(
         method: 'EMAIL_CODE',
         failureReason: 'account_not_found',
       })
+      client.onRefused?.({ reason: 'noAccount' })
       return null
     }
 
@@ -342,6 +349,7 @@ export async function completeEmailLogin(
         method: 'EMAIL_CODE',
         failureReason: 'locked_15m',
       })
+      client.onRefused?.({ reason: 'locked', lockedUntil: lockStatus.lockedUntil })
       return null
     }
 

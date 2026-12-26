@@ -1,7 +1,7 @@
 {
   "title": "导入联系人",
   "back": "返回客户",
-  "instructions": "每次最多导入 100 位联系人。请使用 UTF-8 编码的 CSV 文件，表头中 email 为必填列，name 为选填列。",
+  "instructions": "每次最多导入 100 位联系人。请使用 UTF-8 编码的 CSV 文件，表头中 email 为必填列，name 为选填列；有 name 列时还可添加 company、country 和 phone。country 填两位国家代码（如 DE），phone 以 + 和国家区号开头。",
   "policy": "请仅导入你有权使用的联系人。重复邮箱会跳过，不会向联系人发送消息。",
   "choose": "选择 CSV 文件",
   "drop": "选择 CSV 文件，或将文件拖到这里",
@@ -21,5 +21,24 @@
   "unknown": "无法确认导入结果，联系人可能已保存。请先核实，勿重复提交。",
   "imported": "已导入",
   "separator": "，",
-  "skipped": "已跳过"
+  "skipped": "已跳过",
+  "rowFailure": "第 {row} 行：{field}。{reason}",
+  "fields": {
+    "email": "邮箱",
+    "name": "姓名",
+    "company": "公司",
+    "country": "国家或地区",
+    "phone": "电话",
+    "row": "整行"
+  },
+  "reasons": {
+    "invalid_email": "邮箱格式不正确",
+    "name_too_long": "姓名超过 200 个字符",
+    "company_too_long": "公司名称超过 200 个字符",
+    "invalid_country": "不是两位 ISO 国家代码",
+    "invalid_phone": "电话缺少 + 和国家区号，或格式不对",
+    "column_count": "列数与表头不一致",
+    "unsupported_characters": "含有不支持的字符"
+  },
+  "rowsNote": "本次没有导入任何联系人。行号从表头下一行起算。"
 }
