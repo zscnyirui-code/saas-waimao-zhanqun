@@ -10,9 +10,30 @@ type Auth = Exclude<Awaited<ReturnType<typeof requireOpsApiStaff>>, Response>
 
 async function snapshot(auth: Auth) {
   const config = parsePlatformModels(process.env)
-  const rows = await auth.db.asPlatform({ staffId: auth.staff.staffId, reason: '读取平台模型端点登记' }, (tx) =>
-    tx.query<{ key: string; model: string; base_url: string }>('SELECT key, model, base_url FROM model_endpoint'),
-  )
+  const read = await auth.db.asPlatform({ staffId: auth.staff.staffId, reason: '读取平台模型端点与预设' }, async (tx) => ({
+    endpoints: (
+      await tx.query<{ key: string; model: string; base_url: string; provider: string; data_region: string; modalities: string[]; restricted: boolean }>(
+        `SELECT key, model, base_url, provider, data_region, modalities, restriction_class = 'RESTRICTED_VENDOR' AS restricted
+           FROM model_endpoint WHERE enabled ORDER BY key`,
+      )
+    ).rows,
+    presets: (
+      await tx.query<{ preset: string; category: string; primaryKey: string; fallbackKey: string | null }>(
+        `SELECT s.preset_key AS preset, s.task_category AS category, p.key AS "primaryKey", f.key AS "fallbackKey"
+           FROM model_preset s JOIN model_endpoint p ON p.id = s.primary_endpoint_id
+           LEFT JOIN model_endpoint f ON f.id = s.fallback_endpoint_id
+          ORDER BY s.preset_key, s.task_category`,
+      )
+    ).rows,
+    presetAudit: (
+      await tx.query<{ id: string; at: Date; actor: string | null; preset: string; category: string; primaryKey: string; fallbackKey: string | null }>(
+        `SELECT a.id::text AS id, a.created_at AS at, u.display_name AS actor, a.metadata->>'preset' AS preset,
+                a.metadata->>'category' AS category, a.metadata->>'primary' AS "primaryKey", a.metadata->>'fallback' AS "fallbackKey"
+           FROM audit_log a LEFT JOIN user_account u ON u.id = a.actor_id
+          WHERE a.action = 'model_preset.save' ORDER BY a.created_at DESC LIMIT 5`,
+      )
+    ).rows,
+  }))
   return {
     canRegister: auth.staff.staffRole === 'PLATFORM_ADMIN',
     provider: config?.provider ?? null,
@@ -20,8 +41,11 @@ async function snapshot(auth: Auth) {
     models: (config?.models ?? []).map(({ key, model }) => ({
       key,
       model,
-      registered: rows.rows.some((r) => r.key === key && r.model === model && r.base_url === config?.baseUrl),
+      registered: read.endpoints.some((r) => r.key === key && r.model === model && r.base_url === config?.baseUrl),
     })),
+    endpoints: read.endpoints.map(({ base_url: _, data_region: dataRegion, ...endpoint }) => ({ ...endpoint, dataRegion })),
+    presets: read.presets,
+    presetAudit: read.presetAudit,
   }
 }
 
@@ -97,10 +121,12 @@ export async function PUT(request: Request): Promise<Response> {
         `INSERT INTO model_preset (preset_key, task_category, primary_endpoint_id, fallback_endpoint_id, updated_by)
          SELECT $1, $2, p.id, f.id, app_staff_id() FROM model_endpoint p LEFT JOIN model_endpoint f ON f.key = $4
           WHERE p.key = $3 AND ($4::text IS NULL OR f.id IS NOT NULL)
+            AND p.enabled AND p.modalities @> ARRAY[$5::text] AND (f.id IS NULL OR (f.enabled AND f.modalities @> ARRAY[$5::text]))
+            AND ($1 <> 'STANDARD' OR (p.restriction_class <> 'RESTRICTED_VENDOR' AND coalesce(f.restriction_class, '') <> 'RESTRICTED_VENDOR'))
          ON CONFLICT (preset_key, task_category) DO UPDATE SET primary_endpoint_id = EXCLUDED.primary_endpoint_id,
            fallback_endpoint_id = EXCLUDED.fallback_endpoint_id, updated_by = EXCLUDED.updated_by
          RETURNING id`,
-        [preset, category, primaryKey, fallbackKey],
+        [preset, category, primaryKey, fallbackKey, category === 'IMAGE' || category === 'VIDEO' ? category : 'TEXT'],
       )
       const id = res.rows[0]?.id
       if (id) {
