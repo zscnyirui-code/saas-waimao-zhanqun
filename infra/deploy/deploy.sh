@@ -21,6 +21,12 @@ kb() { local d t=0; for d in "$@"; do [ ! -d "$d" ] || t=$((t + $(du -sk "$d" | 
 free_kb=$(($(df -Pk "$ROOT" | awk 'NR==2 {print $4}') + $(kb "$ROOT"/apps/{admin,www,ops}/.next.build)))
 need_kb=$(($(kb "$ROOT"/apps/{admin,www,ops}/.next) * 3 / 2 + 1048576))
 [ "$need_kb" -ge 2097152 ] || need_kb=2097152
+# 病毒扫描第一次装要解开约 1.5 GB（这一版装过就不用了；内存不到 3.5 GB 的机器 install-clamav.sh 本来就不装）
+if [ -f "$ROOT/infra/deploy/install-clamav.sh" ] &&
+  [ ! -x "$ROOT/.tools/clamav/$(sed -n 's/^VERSION=//p' "$ROOT/infra/deploy/install-clamav.sh")/usr/local/sbin/clamd" ] &&
+  [ "$(awk '/^MemTotal:/ {print int($2 / 1024)}' /proc/meminfo)" -ge 3500 ]; then
+  need_kb=$((need_kb + 1572864))
+fi
 if [ "$free_kb" -lt "$need_kb" ]; then
   echo "错误：磁盘空间不够，什么都没有改动：可用 $((free_kb / 1024)) MB，本次部署需要 $((need_kb / 1024)) MB。清理后重新部署" >&2
   exit 1
@@ -213,6 +219,12 @@ fi
 if [ -f "$ROOT/infra/deploy/install-backup-timer.sh" ]; then
   say "安装每日备份定时任务（幂等）"
   bash "$ROOT/infra/deploy/install-backup-timer.sh" || echo "警告：备份定时任务没有装上，不会自动备份" >&2
+fi
+
+if [ -f "$ROOT/infra/deploy/install-clamav.sh" ]; then
+  say "安装上传病毒扫描（ClamAV，deploy 用户级服务；幂等）"
+  # 装不上只告警：没有扫描器时上传照常，文件保持“未经病毒扫描”
+  timeout -k 30 900 bash "$ROOT/infra/deploy/install-clamav.sh" || echo "警告：病毒扫描没有装上，上传文件保持未扫描状态" >&2
 fi
 
 # 标记表示最后一次通过全部探测的提交，不表示工作区已回滚。临时文件与标记同目录。

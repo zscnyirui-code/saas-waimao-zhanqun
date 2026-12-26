@@ -82,6 +82,16 @@ describe('a deploy beside the running build', () => {
     for (const app of ['admin', 'www', 'ops']) expect(fs.readdirSync(path.join(box, 'apps', app, '.next')).sort()).toEqual(['BUILD_ID', 'cache'])
   })
 
+  it('counts the 1.5 GB of a scanner that is not installed yet', () => {
+    server('none')
+    // 3 000 000 KB free: enough for the builds (2 GB), not for the builds and the first ClamAV install
+    write('bin/df', '#!/bin/sh\necho h; echo "d 100 99 3000000 99% /"\n', 0o700)
+    write('infra/deploy/install-clamav.sh', 'VERSION=1.0.0\n')
+    expect(run().stderr).toContain('磁盘空间不够')
+    write('.tools/clamav/1.0.0/usr/local/sbin/clamd', '', 0o700)
+    expect(run().stderr).not.toContain('磁盘空间不够')
+  })
+
   it('after the migrations the new builds replace the old ones and nothing else is left on disk', () => {
     server('none')
     const result = run()

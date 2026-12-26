@@ -13,6 +13,7 @@ import { ASSET_FOLDER_NAME_MAX_LENGTH, ASSET_PROVENANCE_TAGS } from '@/app/asset
 import { readLogoImage } from '@/server/brand-store'
 import { getDefaultStorefrontPublishBundle, writeStorefrontObjectToDisk } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
+import { screenUpload } from '@/server/virus-scan'
 
 export const MAX_UPLOAD_BYTES = DEFAULT_DIRECT_UPLOAD_MAX_BYTES
 
@@ -85,6 +86,12 @@ async function markAsAiGenerated(tx: Queryable, sha256: string): Promise<boolean
   }
 }
 
+/** A file stored while the scanner was away becomes CLEAN when the same bytes are uploaded again and pass. */
+export async function recordScan(tx: Queryable, sha256: string, scan: 'CLEAN' | 'PENDING'): Promise<void> {
+  if (scan !== 'CLEAN') return
+  await tx.query(`UPDATE source_file SET scan_status = 'CLEAN' WHERE tenant_id = app_tenant_id() AND sha256 = $1 AND scan_status = 'PENDING'`, [sha256])
+}
+
 /** Stores the file once per workspace and content. Returns null when the bytes are not the declared type. */
 export async function storeUpload(
   db: Db,
@@ -95,6 +102,7 @@ export async function storeUpload(
 ): Promise<{ duplicate: boolean; markedAi?: boolean } | null> {
   const file = inspect(bytes, meta.mimeType)
   if (!file) return null
+  const scan = await screenUpload(bytes, meta.fileName)
   const sha256 = createHash('sha256').update(bytes).digest('hex')
   const key = `assets/${session.tenantId}/${sha256}.${file.ext}`
   // 直接落盘：适配器的 putObject 会把每个对象永久留在进程内存里
@@ -110,7 +118,10 @@ export async function storeUpload(
     const found = existing.rows[0]
     // 只会把“实拍/授权”改成 AI 生成，绝不反向
     const markedAi = found && meta.originKind === 'ai_generated' ? await markAsAiGenerated(tx, sha256) : false
-    if (found?.source_file_id) return { duplicate: true, markedAi }
+    if (found?.source_file_id) {
+      await recordScan(tx, sha256, scan)
+      return { duplicate: true, markedAi }
+    }
 
     await tx.query(
       `INSERT INTO source_file (tenant_id, kind, file_name, mime_type, size_bytes, sha256, storage_key, uploaded_by)
@@ -119,6 +130,7 @@ export async function storeUpload(
     )
     const source = await tx.query<{ id: string }>(`SELECT id FROM source_file WHERE tenant_id = app_tenant_id() AND sha256 = $1`, [sha256])
     const sourceId = source.rows[0]?.id
+    await recordScan(tx, sha256, scan)
     if (found) {
       await tx.query(`UPDATE asset SET source_file_id = $2::uuid WHERE tenant_id = app_tenant_id() AND id = $1::uuid`, [found.id, sourceId])
       return { duplicate: true, markedAi }

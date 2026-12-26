@@ -73,6 +73,8 @@ try {
 if (secrets.payment_sandbox_enabled === true) built.env.PAYMENT_SANDBOX_ENABLED = '1'
 else delete built.env.PAYMENT_SANDBOX_ENABLED
 built.env.PAYMENT_SANDBOX_WORKSPACES = Array.isArray(secrets.payment_sandbox_workspaces) ? secrets.payment_sandbox_workspaces.join(',') : ''
+// Upload virus scan: the user-level clamd of install-clamav.sh. Nothing listening there means "not virus-scanned".
+built.env.CLAMD_ADDRESS = process.env.CLAMD_ADDRESS || path.join(ROOT, '.tools/clamav/run/clamd.sock')
 const cwd = path.join(ROOT, 'apps/admin')
 if (!fs.existsSync(path.join(cwd, '.next', 'BUILD_ID'))) {
   console.error('apps/admin 还没有构建产物（.next）：先运行 infra/deploy/deploy.sh。')
