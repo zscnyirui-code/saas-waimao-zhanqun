@@ -447,6 +447,21 @@ async function canEditPages(tx: Pick<Tx, 'query'>, tenantId: string): Promise<bo
   return res.rows[0]?.allowed === true
 }
 
+/** The key itself and its hash never go into the record */
+async function auditOpenApiKey(
+  tx: Pick<Tx, 'query'>,
+  session: { readonly tenantId: string; readonly userId: string },
+  action: 'open_api_key.created' | 'open_api_key.revoked',
+  keyId: string,
+  metadata: Readonly<Record<string, unknown>>,
+): Promise<void> {
+  await tx.query(
+    `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
+     VALUES ($1::uuid, 'USER', $2::uuid, $3, 'tenant_open_api_key', $4::uuid, $5::jsonb)`,
+    [session.tenantId, session.userId, action, keyId, JSON.stringify(metadata)],
+  )
+}
+
 export async function POST(request: Request): Promise<Response> {
   const url = publicUrl(request)
   const origin = request.headers.get('origin')
@@ -1059,6 +1074,8 @@ export async function POST(request: Request): Promise<Response> {
           return
         }
       }
+      // a repeat of the same form created nothing, so it adds no audit entry
+      if (inserted.rows[0]) await auditOpenApiKey(tx, session, 'open_api_key.created', keyId, { label: keyLabel, scopes })
       apiKeyIssued = { label: keyLabel, apiKey: issuedValue }
       directReceipt = {
         status: 201,
@@ -1085,13 +1102,19 @@ export async function POST(request: Request): Promise<Response> {
         errorResp = { status: 400, body: { code: 'invalid_key_id' } }
         return
       }
-      const updated = await tx.query<{ id: string }>(
-        'UPDATE tenant_open_api_key SET revoked_at = COALESCE(revoked_at, now()) WHERE tenant_id = $1::uuid AND id = $2::uuid RETURNING id',
+      const revoked = await tx.query<{ key_label: string }>(
+        'UPDATE tenant_open_api_key SET revoked_at = now() WHERE tenant_id = $1::uuid AND id = $2::uuid AND revoked_at IS NULL RETURNING key_label',
         [session.tenantId, keyId],
       )
-      if (updated.rows.length === 0) {
-        errorResp = { status: 404, body: { code: 'api_key_not_found' } }
-        return
+      if (revoked.rows[0]) {
+        await auditOpenApiKey(tx, session, 'open_api_key.revoked', keyId, { label: revoked.rows[0].key_label })
+      } else {
+        // Revoking a revoked key again changes nothing and is not recorded
+        const known = await tx.query('SELECT 1 FROM tenant_open_api_key WHERE tenant_id = $1::uuid AND id = $2::uuid', [session.tenantId, keyId])
+        if (known.rows.length === 0) {
+          errorResp = { status: 404, body: { code: 'api_key_not_found' } }
+          return
+        }
       }
     } else if (action === 'create_webhook') {
       if (member.role !== 'OWNER' && member.role !== 'ADMIN') {

@@ -6,6 +6,7 @@ import { memberRole } from '@/server/member-may'
 import { DATASET_ALLOWED_ROLES, loadG6OpenApiWorkspace } from '@/server/r3r4-growth-store'
 import { requireSession } from '@/server/session'
 import { decodeOneTimeWebhookReceiptCookie, ONE_TIME_WEBHOOK_RECEIPT_COOKIE } from '@/server/tenant-webhooks'
+import { ShownOnce } from './shown-once'
 
 export const dynamic = 'force-dynamic'
 
@@ -40,10 +41,6 @@ function describeDataApiError(code: string, isEn: boolean): string {
   switch (code) {
     case 'invalid_key_scopes':
       return isEn ? 'Select at least one read-only dataset scope before issuing a key.' : '签发密钥前请至少勾选一项只读数据集作用域。'
-    case 'api_key_form_already_used':
-      return isEn
-        ? 'This form already issued its key, which is shown only once. Check the list below; submit again if you need another key.'
-        : '这张表单已经签发过密钥，密钥只显示一次。请查看下面的列表；需要另一把密钥请重新提交。'
     case 'invalid_key_label':
       return isEn ? 'Enter a descriptive key label between 2 and 120 characters.' : '请输入 2–120 个字符的密钥用途名称。'
     case 'invalid_or_private_webhook_url':
@@ -62,6 +59,10 @@ function describeDataApiError(code: string, isEn: boolean): string {
       return isEn
         ? 'The signing secret cannot be stored or read right now because encryption is not set up on the server. Nothing was changed; contact support.'
         : '服务器未配置加密密钥，暂时无法保存或读取签名密钥。本次未做任何改动，请联系客服。'
+    case 'api_key_form_already_used':
+      return isEn
+        ? 'This form already issued its key, which is shown only once. Check the list below; submit again if you need another key.'
+        : '这张表单已经签发过密钥，密钥只显示一次。请查看下面的列表；需要另一把密钥请重新提交。'
     case 'forbidden_api_key_role':
     case 'forbidden_webhook_role':
       return isEn ? 'Only OWNER and ADMIN members can manage API keys and webhooks.' : '仅所有者（OWNER）与管理员（ADMIN）可管理开放密钥与 Webhook。'
@@ -112,20 +113,28 @@ export default async function DataExportAndOpenApiPage(props?: { readonly search
         ) : null}
 
         {oneTimeWebhookReceipt ? (
-          <div role="status" className="rounded-[var(--radius-card)] border border-brand bg-brand-soft/40 p-4 text-sm text-ink shadow-[var(--shadow-card)]">
-            <p className="font-semibold text-brand-strong">
-              {isEn ? 'Webhook Signing Secret Issued (Copy Now — Shown Once)' : 'Webhook 签名密钥已生成（仅本次显示，请立即复制保存）'}
-            </p>
-            <p className="mt-1 text-xs text-ink-muted">
-              {isEn
-                ? `Endpoint: ${oneTimeWebhookReceipt.targetUrl} · Verify incoming POST requests with X-Webhook-Timestamp and X-Webhook-Signature: sha256=HMAC_SHA256(secret, timestamp + "." + rawBody).`
-                : `目标端点：${oneTimeWebhookReceipt.targetUrl} · 请使用 X-Webhook-Timestamp 与 X-Webhook-Signature: sha256=HMAC_SHA256(secret, timestamp + "." + rawBody) 验签。`}
-            </p>
-            <pre className="mt-2 overflow-x-auto rounded-[var(--radius-control)] bg-surface p-3 font-mono text-xs text-ink">
-              {oneTimeWebhookReceipt.issuedCredential}
-            </pre>
-          </div>
+          <ShownOnce key={oneTimeWebhookReceipt.issuedCredential} receipt={oneTimeWebhookReceipt.issuedCredential}>
+            <div role="status" className="rounded-[var(--radius-card)] border border-brand bg-brand-soft/40 p-4 text-sm text-ink shadow-[var(--shadow-card)]">
+              <p className="font-semibold text-brand-strong">
+                {isEn ? 'Webhook Signing Secret Issued (Copy Now — Shown Once)' : 'Webhook 签名密钥已生成（仅本次显示，请立即复制保存）'}
+              </p>
+              <p className="mt-1 text-xs text-ink-muted">
+                {isEn
+                  ? `Endpoint: ${oneTimeWebhookReceipt.targetUrl} · Verify incoming POST requests with X-Webhook-Timestamp and X-Webhook-Signature: sha256=HMAC_SHA256(secret, timestamp + "." + rawBody).`
+                  : `目标端点：${oneTimeWebhookReceipt.targetUrl} · 请使用 X-Webhook-Timestamp 与 X-Webhook-Signature: sha256=HMAC_SHA256(secret, timestamp + "." + rawBody) 验签。`}
+              </p>
+              <pre className="mt-2 overflow-x-auto rounded-[var(--radius-control)] bg-surface p-3 font-mono text-xs text-ink">
+                {oneTimeWebhookReceipt.issuedCredential}
+              </pre>
+            </div>
+          </ShownOnce>
         ) : null}
+
+        {apiData.canManage ? null : (
+          <p className="rounded-[var(--radius-control)] border border-line bg-canvas px-4 py-3 text-sm text-ink">
+            {isEn ? 'Only owners and admins can manage API keys and webhooks.' : '仅所有者与管理员可管理开放密钥与 Webhook。'}
+          </p>
+        )}
 
         <section className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -175,46 +184,48 @@ export default async function DataExportAndOpenApiPage(props?: { readonly search
 # /api/open/v1/{facts,products,inquiries,customers,ledger,quotes,trade-show-leads}`}
               </pre>
 
-              <form method="POST" action="/api/r3r4/growth" aria-labelledby="g6-open-api-heading" className="mt-4 space-y-3">
-                <input type="hidden" name="action" value="create_api_key" />
-                <input type="hidden" name="formToken" value={randomUUID()} />
-                <input type="hidden" name="returnTo" value="/settings/data-api" />
-                <fieldset className="flex w-full flex-wrap gap-x-4">
-                  <legend className="text-xs text-ink-muted">
-                    {isEn ? 'Read-only dataset scopes (select at least one)' : '这把只读密钥可读取的数据集作用域（至少选一项）'}
-                  </legend>
-                  {KEY_SCOPE_OPTIONS.map(([scope, en, zh]) => {
-                    const checkboxId = `scope-${scope.replace(/[^a-z0-9]/gi, '-')}`
-                    return (
-                      <div key={scope} className="flex min-h-11 items-center gap-2 text-xs text-ink">
-                        <input id={checkboxId} type="checkbox" name="scopes" value={scope} className="size-4" />
-                        <label htmlFor={checkboxId}>{isEn ? en : zh}</label>
-                      </div>
-                    )
-                  })}
-                </fieldset>
-                <div className="flex flex-wrap items-end gap-2">
-                  <div className="min-w-[200px] flex-1">
-                    <label htmlFor="g6-key-label" className="block text-xs font-medium text-ink">
-                      {isEn ? 'Key Label' : '密钥用途名称'}
-                    </label>
-                    <input
-                      id="g6-key-label"
-                      name="keyLabel"
-                      required
-                      aria-invalid="false"
-                      placeholder={isEn ? 'e.g. ERP Read-Only Sync' : '如：ERP 只读同步'}
-                      className="mt-1 block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
-                    />
+              {apiData.canManage ? (
+                <form method="POST" action="/api/r3r4/growth" aria-labelledby="g6-open-api-heading" className="mt-4 space-y-3">
+                  <input type="hidden" name="action" value="create_api_key" />
+                  <input type="hidden" name="formToken" value={randomUUID()} />
+                  <input type="hidden" name="returnTo" value="/settings/data-api" />
+                  <fieldset className="flex w-full flex-wrap gap-x-4">
+                    <legend className="text-xs text-ink-muted">
+                      {isEn ? 'Read-only dataset scopes (select at least one)' : '这把只读密钥可读取的数据集作用域（至少选一项）'}
+                    </legend>
+                    {KEY_SCOPE_OPTIONS.map(([scope, en, zh]) => {
+                      const checkboxId = `scope-${scope.replace(/[^a-z0-9]/gi, '-')}`
+                      return (
+                        <div key={scope} className="flex min-h-11 items-center gap-2 text-xs text-ink">
+                          <input id={checkboxId} type="checkbox" name="scopes" value={scope} className="size-4" />
+                          <label htmlFor={checkboxId}>{isEn ? en : zh}</label>
+                        </div>
+                      )
+                    })}
+                  </fieldset>
+                  <div className="flex flex-wrap items-end gap-2">
+                    <div className="min-w-[200px] flex-1">
+                      <label htmlFor="g6-key-label" className="block text-xs font-medium text-ink">
+                        {isEn ? 'Key Label' : '密钥用途名称'}
+                      </label>
+                      <input
+                        id="g6-key-label"
+                        name="keyLabel"
+                        required
+                        aria-invalid="false"
+                        placeholder={isEn ? 'e.g. ERP Read-Only Sync' : '如：ERP 只读同步'}
+                        className="mt-1 block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      className="ui-interactive inline-flex min-h-11 shrink-0 items-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong"
+                    >
+                      {isEn ? 'Issue One-Time Key' : '签发一次性密钥'}
+                    </button>
                   </div>
-                  <button
-                    type="submit"
-                    className="ui-interactive inline-flex min-h-11 shrink-0 items-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong"
-                  >
-                    {isEn ? 'Issue One-Time Key' : '签发一次性密钥'}
-                  </button>
-                </div>
-              </form>
+                </form>
+              ) : null}
 
               {apiData.keys.length > 0 ? (
                 <ul className="mt-4 divide-y divide-line text-sm">
@@ -228,7 +239,7 @@ export default async function DataExportAndOpenApiPage(props?: { readonly search
                           {k.keyPrefix}•••••••• · {k.scopes.join(', ')}
                         </p>
                       </div>
-                      {k.active ? (
+                      {k.active && apiData.canManage ? (
                         <form method="POST" action="/api/r3r4/growth">
                           <input type="hidden" name="action" value="revoke_api_key" />
                           <input type="hidden" name="keyId" value={k.id} />
@@ -261,47 +272,49 @@ export default async function DataExportAndOpenApiPage(props?: { readonly search
                 <code>X-Webhook-Signature = &quot;sha256=&quot; + HMAC_SHA256(secret, X-Webhook-Timestamp + &quot;.&quot; + rawBody)</code>
               </p>
 
-              <form method="POST" action="/api/r3r4/growth" aria-labelledby="g6-webhooks-heading" className="mt-4 space-y-3">
-                <input type="hidden" name="action" value="create_webhook" />
-                <input type="hidden" name="returnTo" value="/settings/data-api" />
-                <fieldset className="flex flex-wrap gap-x-4">
-                  <legend className="text-xs text-ink-muted">{isEn ? 'Subscribed merchant events' : '要推送到商户系统的订阅事件'}</legend>
-                  {WEBHOOK_EVENT_OPTIONS.map(([ev, en, zh, checkedByDefault]) => {
-                    const checkboxId = `wh-event-${ev.replace(/[^a-z0-9]/gi, '-')}`
-                    return (
-                      <div key={ev} className="flex min-h-11 items-center gap-2 text-xs text-ink">
-                        <input id={checkboxId} type="checkbox" name="subscribedEvents" value={ev} defaultChecked={checkedByDefault} className="size-4" />
-                        <label htmlFor={checkboxId}>{isEn ? en : zh}</label>
-                      </div>
-                    )
-                  })}
-                </fieldset>
-                <div className="flex flex-wrap items-end gap-2">
-                  <div className="min-w-[220px] flex-1">
-                    <label htmlFor="g6-webhook-target-url" className="block text-xs font-medium text-ink">
-                      {isEn ? 'Merchant HTTPS Endpoint URL' : '商户接收 HTTPS 地址'}
-                    </label>
-                    <input
-                      id="g6-webhook-target-url"
-                      name="targetUrl"
-                      type="url"
-                      required
-                      autoCorrect="off"
-                      autoCapitalize="none"
-                      spellCheck={false}
-                      aria-invalid="false"
-                      placeholder="https://erp.example.com/webhooks/trade-platform"
-                      className="mt-1 block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
-                    />
+              {apiData.canManage ? (
+                <form method="POST" action="/api/r3r4/growth" aria-labelledby="g6-webhooks-heading" className="mt-4 space-y-3">
+                  <input type="hidden" name="action" value="create_webhook" />
+                  <input type="hidden" name="returnTo" value="/settings/data-api" />
+                  <fieldset className="flex flex-wrap gap-x-4">
+                    <legend className="text-xs text-ink-muted">{isEn ? 'Subscribed merchant events' : '要推送到商户系统的订阅事件'}</legend>
+                    {WEBHOOK_EVENT_OPTIONS.map(([ev, en, zh, checkedByDefault]) => {
+                      const checkboxId = `wh-event-${ev.replace(/[^a-z0-9]/gi, '-')}`
+                      return (
+                        <div key={ev} className="flex min-h-11 items-center gap-2 text-xs text-ink">
+                          <input id={checkboxId} type="checkbox" name="subscribedEvents" value={ev} defaultChecked={checkedByDefault} className="size-4" />
+                          <label htmlFor={checkboxId}>{isEn ? en : zh}</label>
+                        </div>
+                      )
+                    })}
+                  </fieldset>
+                  <div className="flex flex-wrap items-end gap-2">
+                    <div className="min-w-[220px] flex-1">
+                      <label htmlFor="g6-webhook-target-url" className="block text-xs font-medium text-ink">
+                        {isEn ? 'Merchant HTTPS Endpoint URL' : '商户接收 HTTPS 地址'}
+                      </label>
+                      <input
+                        id="g6-webhook-target-url"
+                        name="targetUrl"
+                        type="url"
+                        required
+                        autoCorrect="off"
+                        autoCapitalize="none"
+                        spellCheck={false}
+                        aria-invalid="false"
+                        placeholder="https://erp.example.com/webhooks/trade-platform"
+                        className="mt-1 block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      className="ui-interactive inline-flex min-h-11 shrink-0 items-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong"
+                    >
+                      {isEn ? 'Register Endpoint' : '登记事件订阅'}
+                    </button>
                   </div>
-                  <button
-                    type="submit"
-                    className="ui-interactive inline-flex min-h-11 shrink-0 items-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong"
-                  >
-                    {isEn ? 'Register Endpoint' : '登记事件订阅'}
-                  </button>
-                </div>
-              </form>
+                </form>
+              ) : null}
 
               {apiData.webhooks.length > 0 ? (
                 <>
@@ -326,67 +339,69 @@ export default async function DataExportAndOpenApiPage(props?: { readonly search
                                     : '待首次触发投递'}
                             </p>
                           </div>
-                          <div className="flex flex-wrap items-center gap-2">
-                            {w.active ? (
+                          {apiData.canManage ? (
+                            <div className="flex flex-wrap items-center gap-2">
+                              {w.active ? (
+                                <form method="POST" action="/api/r3r4/growth">
+                                  <input type="hidden" name="action" value="test_webhook" />
+                                  <input type="hidden" name="webhookId" value={w.id} />
+                                  <input type="hidden" name="returnTo" value="/settings/data-api" />
+                                  <button
+                                    type="submit"
+                                    className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-hover"
+                                  >
+                                    {isEn ? 'Send Live Test' : '发送实时测试'}
+                                  </button>
+                                </form>
+                              ) : null}
                               <form method="POST" action="/api/r3r4/growth">
-                                <input type="hidden" name="action" value="test_webhook" />
+                                <input type="hidden" name="action" value="toggle_webhook" />
                                 <input type="hidden" name="webhookId" value={w.id} />
+                                <input type="hidden" name="active" value={w.active ? 'false' : 'true'} />
                                 <input type="hidden" name="returnTo" value="/settings/data-api" />
                                 <button
                                   type="submit"
                                   className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-hover"
                                 >
-                                  {isEn ? 'Send Live Test' : '发送实时测试'}
+                                  {w.active ? (isEn ? 'Disable' : '停用') : isEn ? 'Enable' : '启用'}
                                 </button>
                               </form>
-                            ) : null}
-                            <form method="POST" action="/api/r3r4/growth">
-                              <input type="hidden" name="action" value="toggle_webhook" />
-                              <input type="hidden" name="webhookId" value={w.id} />
-                              <input type="hidden" name="active" value={w.active ? 'false' : 'true'} />
-                              <input type="hidden" name="returnTo" value="/settings/data-api" />
-                              <button
-                                type="submit"
-                                className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-hover"
-                              >
-                                {w.active ? (isEn ? 'Disable' : '停用') : isEn ? 'Enable' : '启用'}
-                              </button>
-                            </form>
-                            {(
-                              [
+                              {(
                                 [
-                                  'rotate_webhook_secret',
-                                  isEn ? 'New secret' : '更换密钥',
-                                  isEn ? 'The current secret stops working at once.' : '现在的签名密钥会立即失效。',
-                                  isEn ? 'Replace secret' : '确认更换',
-                                ],
-                                [
-                                  'delete_webhook',
-                                  isEn ? 'Delete' : '删除',
-                                  isEn ? 'This also removes its delivery records.' : '它的推送记录会一并删除。',
-                                  isEn ? 'Delete endpoint' : '确认删除',
-                                ],
-                              ] as const
-                            ).map(([action, label, warning, confirm]) => (
-                              <details key={action} className="text-xs text-ink">
-                                <summary className="ui-interactive inline-flex min-h-11 cursor-pointer items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 font-medium hover:bg-surface-hover">
-                                  {label}
-                                </summary>
-                                <form method="POST" action="/api/r3r4/growth" className="mt-1 space-y-1">
-                                  <input type="hidden" name="action" value={action} />
-                                  <input type="hidden" name="webhookId" value={w.id} />
-                                  <input type="hidden" name="returnTo" value="/settings/data-api" />
-                                  <p className="text-ink-muted">{warning}</p>
-                                  <button
-                                    type="submit"
-                                    className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-hover"
-                                  >
-                                    {confirm}
-                                  </button>
-                                </form>
-                              </details>
-                            ))}
-                          </div>
+                                  [
+                                    'rotate_webhook_secret',
+                                    isEn ? 'New secret' : '更换密钥',
+                                    isEn ? 'The current secret stops working at once.' : '现在的签名密钥会立即失效。',
+                                    isEn ? 'Replace secret' : '确认更换',
+                                  ],
+                                  [
+                                    'delete_webhook',
+                                    isEn ? 'Delete' : '删除',
+                                    isEn ? 'This also removes its delivery records.' : '它的推送记录会一并删除。',
+                                    isEn ? 'Delete endpoint' : '确认删除',
+                                  ],
+                                ] as const
+                              ).map(([action, label, warning, confirm]) => (
+                                <details key={action} className="text-xs text-ink">
+                                  <summary className="ui-interactive inline-flex min-h-11 cursor-pointer items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 font-medium hover:bg-surface-hover">
+                                    {label}
+                                  </summary>
+                                  <form method="POST" action="/api/r3r4/growth" className="mt-1 space-y-1">
+                                    <input type="hidden" name="action" value={action} />
+                                    <input type="hidden" name="webhookId" value={w.id} />
+                                    <input type="hidden" name="returnTo" value="/settings/data-api" />
+                                    <p className="text-ink-muted">{warning}</p>
+                                    <button
+                                      type="submit"
+                                      className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-hover"
+                                    >
+                                      {confirm}
+                                    </button>
+                                  </form>
+                                </details>
+                              ))}
+                            </div>
+                          ) : null}
                         </div>
                         {w.lastDryRunSignature ? (
                           <p className="truncate rounded bg-canvas px-2 py-1 font-mono text-[11px] text-ink-muted">
@@ -397,48 +412,50 @@ export default async function DataExportAndOpenApiPage(props?: { readonly search
                     ))}
                   </ul>
 
-                  <form method="POST" action="/api/r3r4/growth" className="mt-4 rounded-[var(--radius-control)] border border-line bg-canvas p-3">
-                    <input type="hidden" name="action" value="enqueue_webhook_event" />
-                    <input type="hidden" name="returnTo" value="/settings/data-api" />
-                    <p className="text-xs font-medium text-ink">{isEn ? 'Dispatch Signed HTTPS Domain Event' : '触发签名领域事件实时 HTTPS 推送'}</p>
-                    <div className="mt-2 flex flex-wrap items-end gap-2">
-                      <div>
-                        <label htmlFor="g6-dispatch-event-type" className="block text-[11px] text-ink-muted">
-                          {isEn ? 'Event Type' : '事件类型'}
-                        </label>
-                        <select
-                          id="g6-dispatch-event-type"
-                          name="eventType"
-                          defaultValue="inquiry.created"
-                          aria-invalid="false"
-                          className="mt-1 block min-h-11 rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs text-ink"
+                  {apiData.canManage ? (
+                    <form method="POST" action="/api/r3r4/growth" className="mt-4 rounded-[var(--radius-control)] border border-line bg-canvas p-3">
+                      <input type="hidden" name="action" value="enqueue_webhook_event" />
+                      <input type="hidden" name="returnTo" value="/settings/data-api" />
+                      <p className="text-xs font-medium text-ink">{isEn ? 'Dispatch Signed HTTPS Domain Event' : '触发签名领域事件实时 HTTPS 推送'}</p>
+                      <div className="mt-2 flex flex-wrap items-end gap-2">
+                        <div>
+                          <label htmlFor="g6-dispatch-event-type" className="block text-[11px] text-ink-muted">
+                            {isEn ? 'Event Type' : '事件类型'}
+                          </label>
+                          <select
+                            id="g6-dispatch-event-type"
+                            name="eventType"
+                            defaultValue="inquiry.created"
+                            aria-invalid="false"
+                            className="mt-1 block min-h-11 rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs text-ink"
+                          >
+                            {WEBHOOK_EVENT_OPTIONS.map(([ev, en, zh]) => (
+                              <option key={ev} value={ev}>
+                                {isEn ? en : zh}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div className="min-w-[180px] flex-1">
+                          <label htmlFor="g6-dispatch-summary" className="block text-[11px] text-ink-muted">
+                            {isEn ? 'Payload Note' : '事件备注'}
+                          </label>
+                          <input
+                            id="g6-dispatch-summary"
+                            name="eventSummary"
+                            placeholder={isEn ? 'e.g. Integration verification ping' : '如：ERP 联调签名校验'}
+                            className="mt-1 block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs text-ink"
+                          />
+                        </div>
+                        <button
+                          type="submit"
+                          className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-hover"
                         >
-                          {WEBHOOK_EVENT_OPTIONS.map(([ev, en, zh]) => (
-                            <option key={ev} value={ev}>
-                              {isEn ? en : zh}
-                            </option>
-                          ))}
-                        </select>
+                          {isEn ? 'Send Signed Webhook' : '立即推送签名事件'}
+                        </button>
                       </div>
-                      <div className="min-w-[180px] flex-1">
-                        <label htmlFor="g6-dispatch-summary" className="block text-[11px] text-ink-muted">
-                          {isEn ? 'Payload Note' : '事件备注'}
-                        </label>
-                        <input
-                          id="g6-dispatch-summary"
-                          name="eventSummary"
-                          placeholder={isEn ? 'e.g. Integration verification ping' : '如：ERP 联调签名校验'}
-                          className="mt-1 block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs text-ink"
-                        />
-                      </div>
-                      <button
-                        type="submit"
-                        className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-hover"
-                      >
-                        {isEn ? 'Send Signed Webhook' : '立即推送签名事件'}
-                      </button>
-                    </div>
-                  </form>
+                    </form>
+                  ) : null}
                 </>
               ) : null}
 
@@ -465,7 +482,7 @@ export default async function DataExportAndOpenApiPage(props?: { readonly search
                           {d.responseExcerpt ? ` · ${d.responseExcerpt}` : ''}
                         </p>
                         <p className="truncate font-mono text-[11px] text-ink-muted">{d.signatureHeader}</p>
-                        {d.deliveryStatus === 'FAILED' ? (
+                        {d.deliveryStatus === 'FAILED' && apiData.canManage ? (
                           <form method="POST" action="/api/r3r4/growth">
                             <input type="hidden" name="action" value="retry_webhook_delivery" />
                             <input type="hidden" name="deliveryId" value={d.id} />
