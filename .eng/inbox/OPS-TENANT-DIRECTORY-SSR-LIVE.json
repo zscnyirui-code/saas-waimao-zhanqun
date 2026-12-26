@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "OPS-TENANT-DIRECTORY-SSR-LIVE",
+      "title": "Hydrate Ops /tenant-directory SSR overview and tenant rows from PostgreSQL instead of placeholder state",
+      "kind": "fix",
+      "priority": "P2",
+      "module": "I2",
+      "accept": "Ops /tenant-directory renders real PostgreSQL tenants and overview counts on SSR matching /api/ops/tenants without placeholder state"
+    },
+    {
+      "op": "task_note",
+      "id": "OPS-TENANT-DIRECTORY-SSR-LIVE",
+      "text": "Consulted modern-web-guidance (node tools/dev/mwg.mjs search \"data table server rendering\" and retrieve responsive-table; guide IDs: responsive-table, sortable-table, prerendering-custom-elements) prior to editing TSX. Reproduced SSR placeholder bug in apps/ops/tests/ops-tenant-directory-ssr-live.test.ts where GET /tenant-directory rendered data-tenant-directory-state=\"loading\" and 4 Not connected KPI cards while GET /api/ops/tenants and GET /api/ops/tenants/overview returned live tenants. Added shared server PostgreSQL loader apps/ops/src/server/ops-tenant-directory-loader.ts (staff verification, QA role & qaTenantIds scoping, TNT- short-ref resolution, FROZEN siteStatus mapping, lossless BigInt wallet balance hydration, PII scrubbing) wired into OpsTenantDirectoryPage SSR and API routes, and added qaTenantIds scoping + real wallet balance loading to loadOpsLiveSectionData('tenants') / TenantsWorkbench."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-26",
+      "task": "OPS-TENANT-DIRECTORY-SSR-LIVE",
+      "title": "Hydrate Ops /tenant-directory SSR overview KPIs and tenant rows from PostgreSQL",
+      "summary": "Ops /tenant-directory now loads live overview KPIs and tenant directory rows (including wallet balances and search/status/tier filters) from PostgreSQL during SSR with full QA session tenant isolation, eliminating the initial loading skeleton and Not connected KPI placeholders when real tenants exist."
+    }
+  ]
+}
