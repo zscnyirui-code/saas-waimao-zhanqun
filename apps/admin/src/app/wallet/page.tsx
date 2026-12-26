@@ -2,6 +2,8 @@ import { getLocale, getTranslations } from 'next-intl/server'
 import { canWriteWalletFinance } from '@/app/api/wallet/_shared'
 import { AppShell } from '@/components/app-shell'
 import { OpsWalletWorkbench } from '@/components/desktop/ops-wallet-workbench'
+import { airwallexSettings, checkPendingTopups } from '@/server/airwallex'
+import { getDb } from '@/server/db'
 import { loadWalletRole } from '@/server/payment-sandbox'
 import { requireSession } from '@/server/session'
 import { loadPaymentSandbox, loadWalletOverview } from '@/server/wallet-overview'
@@ -14,6 +16,7 @@ export const dynamic = 'force-dynamic'
 
 export default async function WalletPage() {
   const session = await requireSession()
+  if (airwallexSettings()) await checkPendingTopups(await getDb(), session)
   const title = (await getTranslations('nav'))('wallet')
   const locale = (await getLocale()) === 'en' ? 'en' : 'zh-CN'
   const sandbox = (locale === 'en' ? topupEn : topupZh).sandbox
