@@ -19,6 +19,7 @@ const ERRORS: Readonly<Record<BrandError, readonly [en: string, zh: string]>> = 
   invalid_tagline: ['The tagline can have up to 160 characters, without < or >.', '标语最多 160 个字符，且不能含尖括号。'],
   invalid_colour: ['Choose a valid colour.', '请选择有效的颜色。'],
   invalid_logo: ['The logo must be a PNG, JPEG or WebP image of at most 1 MB.', '标志需为不超过 1 MB 的 PNG、JPEG 或 WebP 图片。'],
+  virus_found: ['The logo was refused: the virus scanner found malware in it. Nothing was saved.', '标志已拒收：病毒扫描发现恶意内容，未保存。'],
   storage_unavailable: ['Site file storage is not configured on this server.', '本服务器尚未配置站点文件存储。'],
   logo_required: ['Add a logo (with a readable image file) before publishing.', '发布前请先添加可读取的标志图片。'],
   address_required: ['Set a site address first.', '请先填写站点地址。'],
