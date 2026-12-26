@@ -1038,7 +1038,7 @@ export async function POST(request: Request): Promise<Response> {
         errorResp = { status: 400, body: { code: 'invalid_headline' } }
         return
       }
-      const offerCta = String(form.get('offerCta') ?? '').trim() || 'Request Engineering Quote & Photometric Files'
+      const offerCta = String(form.get('offerCta') ?? '').trim() || 'Request a Quotation'
       const utmSource =
         String(form.get('utmSource') ?? 'google')
           .trim()
