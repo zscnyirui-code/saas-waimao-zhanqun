@@ -51,7 +51,10 @@ export function ContactMerge({
       body: JSON.stringify({ mergeContactId: chosen.id, confirmIrreversible: true }),
     }).catch(() => null)
     // the dialog shows the thrown text
-    if (!response?.ok) throw new Error(response?.status === 409 ? copy.conflict : copy.failed)
+    if (!response?.ok) {
+      const reason = response?.status === 409 ? ((await response.json().catch(() => null)) as { reason?: string } | null)?.reason : null
+      throw new Error(reason === 'privacy_pending' ? copy.privacyPending : reason === 'too_many_tags' ? copy.tooManyTags : copy.failed)
+    }
     setFound(null)
     setQuery('')
     setStatus('merged')

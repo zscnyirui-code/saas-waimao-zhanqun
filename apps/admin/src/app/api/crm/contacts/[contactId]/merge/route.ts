@@ -23,7 +23,7 @@ export async function POST(request: Request, context: { readonly params: Promise
     if (result.outcome === 'forbidden') return jsonFailure('forbidden')
     if (result.outcome === 'not_found') return jsonFailure('not_found')
     if (result.outcome === 'invalid') return jsonFailure('invalid_input')
-    if (result.outcome === 'privacy_pending' || result.outcome === 'too_many_tags') return jsonFailure('conflict', 409)
+    if (result.outcome === 'privacy_pending' || result.outcome === 'too_many_tags') return jsonFailure('conflict', 409, { reason: result.outcome })
     return jsonOk(result)
   } catch (error) {
     return mapRouteError(error)
