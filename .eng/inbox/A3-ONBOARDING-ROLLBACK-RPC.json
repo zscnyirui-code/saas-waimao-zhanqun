@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "actor": "codex:dot2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "A3-ONBOARDING-ROLLBACK-RPC",
+      "title": "A3-02 商户从后台 RPC 回退开通向导到已完成步骤",
+      "kind": "feature",
+      "priority": "P2",
+      "deps": [
+        "FRZ-05",
+        "PKG-03",
+        "PKG-04",
+        "PKG-08",
+        "PKG-12",
+        "PKG-13",
+        "PKG-15"
+      ],
+      "module": "A3",
+      "parent": "M-A3",
+      "fps": [
+        "A3-02"
+      ],
+      "accept": "商户通过 onboarding.rollbackStep 指定已完成的 targetStep，沿用已认证会话、fact.manage/write 和 page.edit/write。拒绝未知步骤、未开始和跳向未来，当前步骤重试不重复回退。保留已确认事实、耗时和原审计；真实回退记审计。仅对既有进程内向导，不改持久层、UI、发送或费用。"
+    },
+    {
+      "op": "task_note",
+      "id": "A3-ONBOARDING-ROLLBACK-RPC",
+      "text": "交接 dot4：POST /api/rpc/onboarding.rollbackStep，输入 targetStep。仅限已完成前序步骤；当前步骤重放不变，未知 400，未启动/未完成/前跳 412。沿用会话、fact.manage 与 page.edit 写权限，只退进度，保留已确认事实、耗时和审计。S2 先锁 4 红转全绿，#374 原锁 1/1，原向导及 API 定向 3/3，两锁执行、类型及格式通过；S5 预审无阻断。零端口商户集群双会话并发回退只记一次审计，续做耗时 675+25=700ms。仅进程内，不是数据库持久化或已发布站点回滚。"
+    },
+    {
+      "op": "changelog",
+      "task": "A3-ONBOARDING-ROLLBACK-RPC",
+      "title": "商户开通向导支持从后台接口回退至已完成步骤",
+      "summary": "进程内向导允许通过已认证的 onboarding.rollbackStep 回退，保留既有步骤耗时、已确认的事实及审计历史。拒绝跳向未来及未完成的步骤；当前步骤重试不重复记审计。"
+    }
+  ]
+}

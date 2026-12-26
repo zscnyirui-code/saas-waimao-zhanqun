@@ -200,6 +200,19 @@ export function createOnboardingHandlers(deps: OnboardingDeps): OnboardingHandle
         throw new AppError('invalid_input', `未知的回退目标步骤: ${String(targetStep)}`)
       }
 
+      // 在更新会话活跃时间前校验；拒绝的请求不能代为开启向导或改变断点。
+      const existing = sessions.get(ctx.tenantId)
+      if (!existing) {
+        throw new AppError('precondition_failed', '请先启动开通向导')
+      }
+      if (targetStep === existing.currentStep) {
+        return cloneSession(existing)
+      }
+      if (targetIdx > existing.currentStepIndex || !existing.completedSteps.includes(targetStep)) {
+        throw new AppError('precondition_failed', '只能回退到已完成的前序步骤')
+      }
+
+      const fromStep = existing.currentStep
       const session = getOrCreateSession(ctx.tenantId)
       session.currentStepIndex = targetIdx
       session.currentStep = targetStep
@@ -210,7 +223,15 @@ export function createOnboardingHandlers(deps: OnboardingDeps): OnboardingHandle
           session.completedSteps.splice(i, 1)
         }
       }
-      session.lastActiveAtIso = deps.now().toISOString()
+
+      void deps.audit.record({
+        tenantId: ctx.tenantId,
+        actor: { type: 'USER', id: ctx.userId },
+        action: 'onboarding.step_rolled_back',
+        targetType: 'onboarding_session',
+        targetId: ctx.tenantId,
+        metadata: { fromStep, targetStep },
+      })
 
       return cloneSession(session)
     },
