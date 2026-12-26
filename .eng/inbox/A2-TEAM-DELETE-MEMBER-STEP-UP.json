@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "A2-TEAM-DELETE-MEMBER-STEP-UP",
+      "title": "Require TOTP step-up verification on DELETE /api/team/members/[memberId] and reject wrong or missing codes",
+      "kind": "fix",
+      "priority": "P0",
+      "module": "A2",
+      "deps": [],
+      "accept": "DELETE /api/team/members/{id} rejects wrong, reused, expired, and missing step-up codes without touching the member or revoking their session, and succeeds with a valid TOTP code"
+    },
+    {
+      "op": "task_note",
+      "id": "A2-TEAM-DELETE-MEMBER-STEP-UP",
+      "text": "Fixed P0 delete-member step-up bypass in apps/admin/src/app/api/team/members/[memberId]/route.ts (also covering /api/members/[memberId]): enforces refusedStepUp against verified TOTP factor when 2FA is enrolled and rejects bogus non-empty step-up codes when unenrolled without triggering sign-in lockout. Added real-PGlite test apps/admin/tests/adm-team-delete-member-step-up-pg.test.ts."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-25",
+      "task": "A2-TEAM-DELETE-MEMBER-STEP-UP",
+      "title": "Enforce step-up TOTP verification on DELETE /api/team/members/[memberId]",
+      "summary": "DELETE /api/team/members/[memberId] (and /api/members/[memberId]) now verifies the caller's six-digit TOTP step-up code via refusedStepUp before suspending a member, rejecting missing, wrong, reused, or expired codes while leaving membership status and active sessions untouched."
+    }
+  ]
+}
