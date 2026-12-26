@@ -197,6 +197,8 @@ export const markOfflinePaymentSchema = z.strictObject({
   slipId: z.string().refine(isValidUuid).optional(),
   /** The member has seen that the typed amount is above what is still due */
   confirmOverpayment: z.boolean().optional(),
+  /** The member has seen that this amount may already be booked and says it is a second transfer */
+  confirmDuplicate: z.boolean().optional(),
   /** Set by server code only (a JSON body cannot carry a function): runs in the transaction before anything is written. */
   serialCheck: z.custom<(tx: Tx, bankReference: string, slipId: string | undefined) => Promise<void>>((v) => typeof v === 'function').optional(),
 })
@@ -1233,6 +1235,8 @@ async function assertNotAlreadyBooked(tx: Tx, requestId: string, slipId: string)
        JOIN bank_transfer_claim b ON b.tenant_id = s.tenant_id AND b.payment_request_id = s.payment_request_id AND b.id <> s.id
       WHERE s.tenant_id = app_tenant_id() AND s.payment_request_id = $1::uuid AND s.id = $2::uuid AND b.status = 'ACCEPTED'
         AND (upper(btrim(b.payer_reference)) = upper(btrim(s.payer_reference))
+             -- An amount a member typed carries no transfer date of its own, so the amount alone is enough.
+             OR (b.amount_minor = s.amount_minor AND b.source = 'MERCHANT')
              OR (b.amount_minor = s.amount_minor
                  AND coalesce(b.paid_on, (b.created_at AT TIME ZONE 'UTC')::date) = coalesce(s.paid_on, (s.created_at AT TIME ZONE 'UTC')::date)))
       LIMIT 1`,
@@ -1469,6 +1473,19 @@ export async function markMerchantPaymentRequestOffline(
         [bankRef, input.slipId ?? null],
       )
       if (recorded.rows.length > 0) throw new AppError('conflict', 'serial_recorded')
+    }
+    // One transfer must not be booked twice: by a second file for it, or typed again after its slip.
+    if (!input.confirmDuplicate) {
+      if (input.slipId) await assertNotAlreadyBooked(tx, pr.id, input.slipId)
+      else {
+        const sameAmount = await tx.query(
+          `SELECT 1 FROM bank_transfer_claim
+            WHERE tenant_id = app_tenant_id() AND payment_request_id = $1::uuid AND status = 'ACCEPTED' AND amount_minor = $2::bigint
+            LIMIT 1`,
+          [pr.id, input.receivedAmountMinor],
+        )
+        if (sameAmount.rows.length > 0) throw new AppError('conflict', 'possible_duplicate')
+      }
     }
     if (!input.slipId) {
       const storageKey = `slips/${pr.id}/offline-${randomUUID()}.pdf`

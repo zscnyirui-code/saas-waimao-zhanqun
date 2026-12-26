@@ -12,6 +12,8 @@ vi.mock('@/server/session', () => ({ requireSession: async () => ctx.session, cu
 
 import { GET as inbox } from '@/app/api/notifications/route'
 import { GET as download } from '@/app/api/payment-requests/[requestId]/bank-slips/[slipId]/file/route'
+import { POST as ledgerMatch } from '@/app/api/merchant/ledger/matches/route'
+import { POST as deskReconcile } from '@/app/api/payments/bank-slips/[id]/reconcile/route'
 import { PATCH as review } from '@/app/api/payment-requests/[requestId]/bank-slips/[slipId]/route'
 import { POST as recordSlip } from '@/app/api/payment-requests/[requestId]/bank-slips/route'
 import { POST as markOffline } from '@/app/api/payment-requests/[requestId]/mark-offline/route'
@@ -25,6 +27,7 @@ const WIRE_C = '3a000000-0000-4000-8000-000000000063'
 const TOKEN_C = 'tok-acme-quote-0000000002'
 const WIRE_D = '3a000000-0000-4000-8000-000000000064'
 const TOKEN_D = 'tok-acme-quote-0000000003'
+const DESK = [0, 1, 2, 3].map((i) => ({ id: `3a000000-0000-4000-8000-00000000007${i}`, token: `tok-acme-quote-000000000${4 + i}` }))
 const LINK_B = '3b000000-0000-4000-8000-000000000061'
 const WIRE_REFERENCE = 'BT-7Q4M9XK2'
 const URL_A = 'https://buy.stripe.com/acme-link-1'
@@ -147,6 +150,31 @@ describe('E3-09 buyer bank slip upload', () => {
           '[{"seq":1,"kind":"DEPOSIT","label":"Third wire","amount_minor":100000}]', '${A.userId}');
       INSERT INTO payment_request (id, tenant_id, plan_id, quote_id, milestone_seq, milestone_kind, label, method, payout_account_id, transfer_reference, currency, amount_minor, expires_at, idempotency_key, created_by)
         VALUES ('${WIRE_D}', '${A.tenantId}', '3a000000-0000-4000-8000-000000000054', '3a000000-0000-4000-8000-000000000044', 1, 'DEPOSIT', 'Third wire', 'BANK_TRANSFER', '${PAYOUT_A}', 'BT-9R4M6TX3', 'USD', 100000, now() + interval '14 days', 'idem-real-wire-000004', '${A.userId}');
+
+      ${quote(A, '3a000000-0000-4000-8000-000000000045', 'tok-acme-quote-0000000004', 100000, ', payout_account_id', `, '${PAYOUT_A}'`)}
+      INSERT INTO payment_plan (id, tenant_id, quote_id, currency, total_minor, milestones, created_by)
+        VALUES ('3a000000-0000-4000-8000-000000000055', '${A.tenantId}', '3a000000-0000-4000-8000-000000000045', 'USD', 100000,
+          '[{"seq":1,"kind":"DEPOSIT","label":"Desk wire 0","amount_minor":100000}]', '${A.userId}');
+      INSERT INTO payment_request (id, tenant_id, plan_id, quote_id, milestone_seq, milestone_kind, label, method, payout_account_id, transfer_reference, currency, amount_minor, expires_at, idempotency_key, created_by)
+        VALUES ('${DESK[0]?.id}', '${A.tenantId}', '3a000000-0000-4000-8000-000000000055', '3a000000-0000-4000-8000-000000000045', 1, 'DEPOSIT', 'Desk wire 0', 'BANK_TRANSFER', '${PAYOUT_A}', 'BT-DESK0000X', 'USD', 100000, now() + interval '14 days', 'idem-real-desk-000000', '${A.userId}');
+      ${quote(A, '3a000000-0000-4000-8000-000000000046', 'tok-acme-quote-0000000005', 100000, ', payout_account_id', `, '${PAYOUT_A}'`)}
+      INSERT INTO payment_plan (id, tenant_id, quote_id, currency, total_minor, milestones, created_by)
+        VALUES ('3a000000-0000-4000-8000-000000000056', '${A.tenantId}', '3a000000-0000-4000-8000-000000000046', 'USD', 100000,
+          '[{"seq":1,"kind":"DEPOSIT","label":"Desk wire 1","amount_minor":100000}]', '${A.userId}');
+      INSERT INTO payment_request (id, tenant_id, plan_id, quote_id, milestone_seq, milestone_kind, label, method, payout_account_id, transfer_reference, currency, amount_minor, expires_at, idempotency_key, created_by)
+        VALUES ('${DESK[1]?.id}', '${A.tenantId}', '3a000000-0000-4000-8000-000000000056', '3a000000-0000-4000-8000-000000000046', 1, 'DEPOSIT', 'Desk wire 1', 'BANK_TRANSFER', '${PAYOUT_A}', 'BT-DESK0001X', 'USD', 100000, now() + interval '14 days', 'idem-real-desk-000001', '${A.userId}');
+      ${quote(A, '3a000000-0000-4000-8000-000000000047', 'tok-acme-quote-0000000006', 100000, ', payout_account_id', `, '${PAYOUT_A}'`)}
+      INSERT INTO payment_plan (id, tenant_id, quote_id, currency, total_minor, milestones, created_by)
+        VALUES ('3a000000-0000-4000-8000-000000000057', '${A.tenantId}', '3a000000-0000-4000-8000-000000000047', 'USD', 100000,
+          '[{"seq":1,"kind":"DEPOSIT","label":"Desk wire 2","amount_minor":100000}]', '${A.userId}');
+      INSERT INTO payment_request (id, tenant_id, plan_id, quote_id, milestone_seq, milestone_kind, label, method, payout_account_id, transfer_reference, currency, amount_minor, expires_at, idempotency_key, created_by)
+        VALUES ('${DESK[2]?.id}', '${A.tenantId}', '3a000000-0000-4000-8000-000000000057', '3a000000-0000-4000-8000-000000000047', 1, 'DEPOSIT', 'Desk wire 2', 'BANK_TRANSFER', '${PAYOUT_A}', 'BT-DESK0002X', 'USD', 100000, now() + interval '14 days', 'idem-real-desk-000002', '${A.userId}');
+      ${quote(A, '3a000000-0000-4000-8000-000000000048', 'tok-acme-quote-0000000007', 100000, ', payout_account_id', `, '${PAYOUT_A}'`)}
+      INSERT INTO payment_plan (id, tenant_id, quote_id, currency, total_minor, milestones, created_by)
+        VALUES ('3a000000-0000-4000-8000-000000000058', '${A.tenantId}', '3a000000-0000-4000-8000-000000000048', 'USD', 100000,
+          '[{"seq":1,"kind":"DEPOSIT","label":"Desk wire 3","amount_minor":100000}]', '${A.userId}');
+      INSERT INTO payment_request (id, tenant_id, plan_id, quote_id, milestone_seq, milestone_kind, label, method, payout_account_id, transfer_reference, currency, amount_minor, expires_at, idempotency_key, created_by)
+        VALUES ('${DESK[3]?.id}', '${A.tenantId}', '3a000000-0000-4000-8000-000000000058', '3a000000-0000-4000-8000-000000000048', 1, 'DEPOSIT', 'Desk wire 3', 'BANK_TRANSFER', '${PAYOUT_A}', 'BT-DESK0003X', 'USD', 100000, now() + interval '14 days', 'idem-real-desk-000003', '${A.userId}');
 
       SET app.tenant_id = '${B.tenantId}';
       SET app.user_id = '${B.userId}';
@@ -444,5 +472,84 @@ describe('E3-09 buyer bank slip upload', () => {
       `SELECT count(*)::int AS count FROM bank_transfer_claim WHERE payment_request_id = '${WIRE_D}' AND status = 'ACCEPTED'`,
     )
     expect(booked?.count).toBe(2)
+  })
+
+  const answer = async (res: Response) => ({ status: res.status, body: (await res.json()) as { reason?: string } })
+  const jsonPost = (url: string, body: unknown) =>
+    new Request(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin: 'http://localhost', host: 'localhost' },
+      body: JSON.stringify(body),
+    })
+  /** Two files for one 500.00 transfer */
+  const twoSlips = async (desk: number, seed: number, payerReference?: string) => {
+    const at = DESK[desk] as (typeof DESK)[number]
+    const ids: string[] = []
+    for (const n of [seed, seed + 1]) {
+      const over = { buyerToken: at.token, paymentRequestId: at.id, amountMinor: '50000', ...(payerReference ? { payerReference } : {}) }
+      expect((await upload(png(n), over)).status).toBe(202)
+      const [row] = await readAdmin<{ id: string }>(
+        `SELECT id FROM bank_transfer_claim WHERE payment_request_id = '${at.id}' AND status = 'SUBMITTED' AND id <> ALL('{${ids.join(',')}}'::uuid[])`,
+      )
+      ids.push(row?.id ?? '')
+    }
+    return { id: at.id, first: ids[0] ?? '', second: ids[1] ?? '' }
+  }
+  const desk = async (slipId: string, bankSerialNumber: string, extra: Record<string, unknown> = {}) => {
+    ctx.session = A
+    const body = { bankSerialNumber, receivedCurrency: 'USD', receivedMinor: '50000', voucherVerified: true, ...extra }
+    return answer(await deskReconcile(jsonPost('http://localhost/api/payments/bank-slips/x/reconcile', body), { params: Promise.resolve({ id: slipId }) }))
+  }
+  const ledger = async (requestId: string, voucherSerial: string, slipId: string | null, extra: Record<string, unknown> = {}) => {
+    ctx.session = A
+    const body = { transactionId: requestId, paymentRequestId: requestId, slipId, voucherSerial, voucherFileName: 'advice.pdf', ...extra }
+    return answer(await ledgerMatch(jsonPost('http://localhost/api/merchant/ledger/matches', body)))
+  }
+  const typed = async (requestId: string, bankReference: string, extra: Record<string, unknown> = {}) => {
+    ctx.session = A
+    const body = { bankReference, receivedAmountMinor: '50000', note: 'seen', ...extra }
+    return answer(
+      await markOffline(jsonPost(`http://localhost/api/payment-requests/${requestId}/mark-offline`, body), { params: Promise.resolve({ requestId }) }),
+    )
+  }
+  const duplicate = { status: 409, body: { reason: 'possible_duplicate' } }
+
+  it('warns on the refund desk and the ledger desk before a second slip books the same transfer', async () => {
+    const slips = await twoSlips(0, 31)
+    expect((await decide(A, slips.first, { status: 'ACCEPTED' }, slips.id)).status).toBe(200)
+    expect(await desk(slips.second, 'DESK-0001')).toMatchObject(duplicate)
+    expect(await ledger(slips.id, 'DESK-0002', slips.second)).toMatchObject(duplicate)
+    expect(await stored(slips.id)).toMatchObject({ status: 'PENDING', accepted: '50000' })
+    // A genuine second instalment of the same amount still books, once the member says so.
+    expect((await ledger(slips.id, 'DESK-0002', slips.second, { confirmDuplicate: true })).status).toBe(201)
+    expect(await stored(slips.id)).toMatchObject({ status: 'SUCCEEDED', accepted: '100000' })
+  })
+
+  it('warns when both slips carry the serial as their note, on the desk that books them', async () => {
+    const slips = await twoSlips(1, 33, 'FT440001')
+    expect((await desk(slips.first, 'FT440001')).status).toBe(200)
+    expect(await desk(slips.second, 'FT440001')).toMatchObject(duplicate)
+    expect(await ledger(slips.id, 'FT440001', slips.second)).toMatchObject(duplicate)
+    expect(await stored(slips.id)).toMatchObject({ status: 'PENDING', accepted: '50000' })
+    expect((await desk(slips.second, 'FT440001', { confirmDuplicate: true })).status).toBe(200)
+    expect(await stored(slips.id)).toMatchObject({ status: 'SUCCEEDED', accepted: '100000' })
+  })
+
+  it('warns before a typed amount repeats a slip confirmed the same day, from the request page or the ledger desk', async () => {
+    const slips = await twoSlips(2, 35)
+    expect((await decide(A, slips.first, { status: 'ACCEPTED' }, slips.id)).status).toBe(200)
+    expect(await typed(slips.id, 'FT550001')).toMatchObject(duplicate)
+    expect(await ledger(slips.id, 'FT550002', null)).toMatchObject(duplicate)
+    expect(await stored(slips.id)).toMatchObject({ status: 'PENDING', accepted: '50000' })
+    expect((await typed(slips.id, 'FT550001', { confirmDuplicate: true })).status).toBe(200)
+    expect(await stored(slips.id)).toMatchObject({ status: 'SUCCEEDED', accepted: '100000' })
+  })
+
+  it('books one transfer once when two desks confirm its two slips at the same time', async () => {
+    const slips = await twoSlips(3, 37)
+    const both = await Promise.all([desk(slips.first, 'DESK-0031'), decide(A, slips.second, { status: 'ACCEPTED' }, slips.id)])
+    expect(both.map((one) => one.status).sort()).toEqual([200, 409])
+    expect(both.find((one) => one.status === 409)?.body.reason).toBe('possible_duplicate')
+    expect(await stored(slips.id)).toMatchObject({ status: 'PENDING', accepted: '50000' })
   })
 })
