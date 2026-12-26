@@ -57,6 +57,8 @@ export function TenantDetailWorkbench({
   const directory = isEn ? directoryEn : directoryZh
   const accountStatus = (code: string) => (directory.accountStatuses as Record<string, string>)[code] ?? code
   const siteStatus = (code: string) => (directory.siteStatuses as Record<string, string>)[code] ?? code
+  // The audit log and the takedown actions name the code, so the main badge shows the word and the code
+  const siteStatusWithCode = (code: string) => (siteStatus(code) === code ? code : `${siteStatus(code)} (${code})`)
   const isLive = Boolean(liveDetail?.connected && liveDetail.detail)
   const liveBadge = isEn ? 'Live DB' : '真库已连接'
 
@@ -361,7 +363,7 @@ export function TenantDetailWorkbench({
           <KpiCard
             label={td.cards.trustTier.title}
             value={isLive && detail ? detail.tenant.trustLevel : wb.common.emptyDash}
-            badge={isLive && detail ? siteStatus(detail.tenant.siteStatus) : wb.common.pendingBadge}
+            badge={isLive && detail ? siteStatusWithCode(detail.tenant.siteStatus) : wb.common.pendingBadge}
             hint={
               isLive && detail && detail.edgeRoutes.length > 0
                 ? detail.edgeRoutes.map((route) => `${route.hostname} (${siteStatus(route.siteStatus)})`).join(', ')
