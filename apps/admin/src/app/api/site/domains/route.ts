@@ -28,6 +28,7 @@ export async function GET(_request: Request): Promise<Response> {
     const snapshot = await listSiteCustomDomainsFromDb(await getDb(), {
       tenantId: session.tenantId,
       userId: session.userId,
+      platformSiteRootDomain: deps?.platformSiteRootDomain,
       cnameTarget: deps?.cnameTarget,
     })
     return jsonOk({ ...snapshot, domains: await Promise.all(snapshot.domains.map(withDnsProvider)) })
