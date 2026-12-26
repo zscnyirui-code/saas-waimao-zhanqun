@@ -36,6 +36,12 @@ const TODOS: readonly {
   { key: 'expiring', href: '/settings', icon: 'clock' },
 ]
 
+const MATERIAL_GAPS = {
+  productPhotos: { href: '/assets', en: 'Add photos for products that have none', zh: '为没有图片的产品补充照片' },
+  factoryPhotos: { href: '/assets', en: 'Upload factory photos (no factory gallery until then)', zh: '上传工厂实拍（在此之前网站不放工厂图集）' },
+  certificates: { href: '/facts', en: 'Add your certificates (no certificate wall until then)', zh: '补充证书（在此之前网站不放证书区块）' },
+} as const
+
 const STATS: readonly { key: 'statInquiries' | 'statConversion' | 'statQuoted' | 'statVisitors'; icon: NavIconKey }[] = [
   { key: 'statInquiries', icon: 'inquiries' },
   { key: 'statConversion', icon: 'analytics' },
@@ -268,6 +274,26 @@ export default async function HomePage() {
               )
             })}
           </ul>
+          {liveSnapshot && liveSnapshot.materialGaps.length > 0 ? (
+            <div className="mt-3 border-t border-line pt-3">
+              <h3 id="material-gaps-title" className="text-sm font-semibold text-ink">
+                {isEn ? 'Material still missing' : '待补充的资料'}
+              </h3>
+              <ul aria-labelledby="material-gaps-title">
+                {liveSnapshot.materialGaps.map((gap) => (
+                  <li key={gap}>
+                    <Link
+                      href={MATERIAL_GAPS[gap].href}
+                      className="ui-interactive -mx-2 flex min-h-11 items-center gap-3 rounded-[var(--radius-control)] px-2 py-2 text-sm text-ink hover:bg-surface-hover"
+                    >
+                      <span className="min-w-0 flex-1">{isEn ? MATERIAL_GAPS[gap].en : MATERIAL_GAPS[gap].zh}</span>
+                      <Icon name="chevronRight" className="shrink-0 text-ink-subtle" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
           <p className="mt-3 text-sm text-ink-muted">{t('home.todoEmptyHint')}</p>
         </Card>
 
