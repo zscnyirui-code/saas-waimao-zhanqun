@@ -25,7 +25,7 @@ import {
   getDefaultStorefrontPublishBundle,
   type StorefrontPublishTarget,
 } from '@/server/merchant-site-compile'
-import { type AdminSession, requireSession } from '@/server/session'
+import type { AdminSession } from '@/server/session'
 import { fireAndForgetTenantWebhookEvent } from '@/server/tenant-webhooks'
 
 function requireBundle() {
@@ -220,17 +220,25 @@ export async function unpublishBrandSite(db: Db, session: AdminSession, brandId:
   )
 }
 
-/** After the main site goes live, rebuild the brand sites that are online. One failing brand does not stop the others. */
-export async function refreshPublishedBrandSites(): Promise<void> {
-  const session = await requireSession()
+/**
+ * After the main site goes live, rebuild the brand sites that are online, for the session the release was checked with.
+ * One failing brand does not stop the others; the names of the ones that could not be updated are returned.
+ */
+export async function refreshPublishedBrandSites(session: AdminSession): Promise<string[]> {
   const db = await getDb()
   const published = await asMember(db, session, async (tx) => {
-    const res = await tx.query<{ id: string }>(`SELECT id FROM tenant_brand_profile WHERE tenant_id = $1::uuid AND published_at IS NOT NULL`, [
-      session.tenantId,
-    ])
+    const res = await tx.query<{ id: string; brand_name: string }>(
+      `SELECT id, brand_name FROM tenant_brand_profile WHERE tenant_id = $1::uuid AND published_at IS NOT NULL`,
+      [session.tenantId],
+    )
     return res.rows
   })
-  for (const { id } of published) {
-    await compileBrandSite(db, session, id).catch((err: unknown) => console.error('[brand-sites] refresh failed:', err instanceof Error ? err.message : err))
+  const failed: string[] = []
+  for (const { id, brand_name } of published) {
+    await compileBrandSite(db, session, id).catch((err: unknown) => {
+      console.error('[brand-sites] refresh failed:', err instanceof Error ? err.message : err)
+      failed.push(brand_name)
+    })
   }
+  return failed
 }
