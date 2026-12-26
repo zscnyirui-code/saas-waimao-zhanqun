@@ -22,6 +22,7 @@ vi.mock('next/headers', () => ({
   }),
 }))
 
+import { GET as firstFund } from '@/app/api/wallet/first-fund/route'
 import { GET as summary } from '@/app/api/wallet/summary/route'
 import { GET as listTopups, POST as startTopup } from '@/app/api/wallet/topups/route'
 import { POST as webhook } from '@/app/api/webhooks/airwallex/route'
@@ -273,6 +274,12 @@ describe('online top-up through the provider (stub)', () => {
     // Another workspace's order page and list show nothing of this one
     browser.jar = jars['owner@other.test'] as Map<string, string>
     expect(await (await listTopups(new Request(`${ORIGIN}/api/wallet/topups`))).json()).toEqual({ items: [] })
+    // Onboarding says whether online payment is connected, as the wallet pages do
+    const connected = async () => ((await (await firstFund()).json()) as { onlineGatewayConnected: boolean }).onlineGatewayConnected
+    expect(await connected()).toBe(true)
+    configure(false)
+    expect(await connected()).toBe(false)
+    configure(true)
   })
 
   it('with sandbox keys: only the test workspace, labelled, not spendable and not the first top-up', async () => {
