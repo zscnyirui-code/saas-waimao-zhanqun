@@ -622,6 +622,7 @@ export function FactsDesktopWorkbench({
           locale={normLocale}
           snapshot={snapshot}
           liveEnabled={liveEnabled}
+          canWrite={canWrite}
           busy={liveBusy}
           onLoadLedger={handleLoadLedger}
           onConfirmFact={handleConfirmFact}
@@ -722,6 +723,7 @@ export function FactsDesktopWorkbench({
               locale={normLocale}
               snapshot={snapshot}
               liveEnabled={liveEnabled}
+              canWrite={canWrite}
               busy={liveBusy}
               onLoadLedger={handleLoadLedger}
               onConfirmFact={handleConfirmFact}

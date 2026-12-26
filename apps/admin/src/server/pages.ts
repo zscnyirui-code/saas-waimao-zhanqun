@@ -158,6 +158,25 @@ export async function loadHomeDraft(db: Db, session: PageSession, locale: SiteLo
   })
 }
 
+/** The saved draft of one page of the member's own workspace, as the baseline of a check on that page; null when the member cannot see it. */
+export async function loadPageDraft(
+  db: Db,
+  session: PageSession,
+  pageId: string,
+  locale: SiteLocale,
+): Promise<{ page: PageData | null; factBindings: FactBinding[]; canEdit: boolean } | null> {
+  return db.asTenant({ ...ctxOf(session), readOnly: true }, async (tx) => {
+    const res = await tx.query<{ draft_data: PageDoc; can_edit: boolean }>(
+      `SELECT draft_data, app_member_can(tenant_id, 'page.edit', 'write') AS can_edit FROM page WHERE id = $1 AND tenant_id = $2`,
+      [pageId, session.tenantId],
+    )
+    const row = res.rows[0]
+    if (!row) return null
+    const page = normalizeStoredPage(row.draft_data?.locales?.[locale]) ?? null
+    return { page, factBindings: bindingsOf(page), canEdit: row.can_edit !== false }
+  })
+}
+
 export async function insertVersion(tx: Tx, session: PageSession, pageId: string, version: number, doc: PageDoc): Promise<void> {
   const saved = await tx.query<{ id: string }>(
     `INSERT INTO page_version (tenant_id, page_id, version, data, author_type, author_id) VALUES ($1, $2, $3, $4::jsonb, 'USER', $5) RETURNING id`,

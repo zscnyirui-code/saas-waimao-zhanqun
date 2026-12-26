@@ -42,10 +42,22 @@ export interface MobileQuotesViewProps {
   readonly initialState?: MobileViewState
   readonly autoLoad?: boolean
   readonly canSendQuote?: boolean
+  /** false hides revising and the sample order form (quote.create); the server refuses the same */
+  readonly canCreate?: boolean
+  /** false hides approve-and-send (quote.send) */
+  readonly canApprove?: boolean
   readonly roleLabel?: string
 }
 
-export function MobileQuotesView({ locale, initialState = 'empty', autoLoad = false, canSendQuote = true, roleLabel }: MobileQuotesViewProps) {
+export function MobileQuotesView({
+  locale,
+  initialState = 'empty',
+  autoLoad = false,
+  canSendQuote = true,
+  canCreate = true,
+  canApprove = true,
+  roleLabel,
+}: MobileQuotesViewProps) {
   const copy = locale === 'en' ? en : zhCN
   const [viewState, setViewState] = useState<MobileViewState>(initialState)
 
@@ -700,155 +712,161 @@ export function MobileQuotesView({ locale, initialState = 'empty', autoLoad = fa
             )}
 
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              <Button
-                type="button"
-                variant="outline"
-                data-quotes-action="reject"
-                disabled={!guards.canSaveRevision || sending || savingRevision}
-                className="min-h-11 w-full"
-                onClick={handleOpenRevisionDialog}
-              >
-                {copy.rejectAction}
-              </Button>
-              <Button
-                type="button"
-                data-quotes-action="approve"
-                disabled={!guards.canSend || sending || savingRevision}
-                className="min-h-11 w-full"
-                onClick={handleOpenSendConfirm}
-              >
-                {copy.approveAction}
-              </Button>
+              {canCreate ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  data-quotes-action="reject"
+                  disabled={!guards.canSaveRevision || sending || savingRevision}
+                  className="min-h-11 w-full"
+                  onClick={handleOpenRevisionDialog}
+                >
+                  {copy.rejectAction}
+                </Button>
+              ) : null}
+              {canApprove ? (
+                <Button
+                  type="button"
+                  data-quotes-action="approve"
+                  disabled={!guards.canSend || sending || savingRevision}
+                  className="min-h-11 w-full"
+                  onClick={handleOpenSendConfirm}
+                >
+                  {copy.approveAction}
+                </Button>
+              ) : null}
             </div>
           </section>
 
           {/* Card 2: 简化样品单极速开单（100% 保留既有锁测计算与预览撤回语义） */}
-          <form
-            data-quotes-form="sample"
-            noValidate
-            onSubmit={handleSampleSubmit}
-            className="min-w-0 space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]"
-          >
-            <div className="space-y-1">
-              <h2 className="type-h3 text-ink">{copy.sampleTitle}</h2>
-              <p className="text-xs text-ink-muted [overflow-wrap:anywhere]">{copy.sampleSubtitle}</p>
-            </div>
+          {canCreate ? (
+            <form
+              data-quotes-form="sample"
+              noValidate
+              onSubmit={handleSampleSubmit}
+              className="min-w-0 space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]"
+            >
+              <div className="space-y-1">
+                <h2 className="type-h3 text-ink">{copy.sampleTitle}</h2>
+                <p className="text-xs text-ink-muted [overflow-wrap:anywhere]">{copy.sampleSubtitle}</p>
+              </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-medium text-ink">{copy.currencyLabel}</span>
-              <SegmentedControl
-                aria-label={copy.currencyLabel}
-                value={currency}
-                onValueChange={(v) => {
-                  if (v !== currency) setDraftSummary(null)
-                  setCurrency(v as SampleCurrency)
-                }}
-              >
-                <SegmentedControlItem value="USD" className="min-h-11">
-                  USD
-                </SegmentedControlItem>
-                <SegmentedControlItem value="EUR" className="min-h-11">
-                  EUR
-                </SegmentedControlItem>
-                <SegmentedControlItem value="MYR" className="min-h-11">
-                  MYR
-                </SegmentedControlItem>
-              </SegmentedControl>
-            </div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-medium text-ink">{copy.currencyLabel}</span>
+                <SegmentedControl
+                  aria-label={copy.currencyLabel}
+                  value={currency}
+                  onValueChange={(v) => {
+                    if (v !== currency) setDraftSummary(null)
+                    setCurrency(v as SampleCurrency)
+                  }}
+                >
+                  <SegmentedControlItem value="USD" className="min-h-11">
+                    USD
+                  </SegmentedControlItem>
+                  <SegmentedControlItem value="EUR" className="min-h-11">
+                    EUR
+                  </SegmentedControlItem>
+                  <SegmentedControlItem value="MYR" className="min-h-11">
+                    MYR
+                  </SegmentedControlItem>
+                </SegmentedControl>
+              </div>
 
-            <div className="space-y-1.5">
-              <label htmlFor="mobile-sample-item" className="block text-xs font-medium text-ink">
-                {copy.itemLabel}
-              </label>
-              <input
-                id="mobile-sample-item"
-                data-quotes-field="sample-item"
-                type="text"
-                required
-                placeholder={copy.itemPlaceholder}
-                value={sampleItem}
-                onChange={(e) => {
-                  if (e.target.value !== sampleItem) setDraftSummary(null)
-                  setSampleItem(e.target.value)
-                  if (itemError) setItemError(null)
-                }}
-                aria-invalid={itemError ? 'true' : 'false'}
-                aria-describedby={itemError ? 'mobile-sample-item-error' : undefined}
-                className="ui-interactive min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm text-ink aria-invalid:border-danger"
-              />
-              {itemError ? (
-                <p id="mobile-sample-item-error" data-quotes-error="sample-item" role="alert" className="text-xs text-danger">
-                  {itemError}
+              <div className="space-y-1.5">
+                <label htmlFor="mobile-sample-item" className="block text-xs font-medium text-ink">
+                  {copy.itemLabel}
+                </label>
+                <input
+                  id="mobile-sample-item"
+                  data-quotes-field="sample-item"
+                  type="text"
+                  required
+                  placeholder={copy.itemPlaceholder}
+                  value={sampleItem}
+                  onChange={(e) => {
+                    if (e.target.value !== sampleItem) setDraftSummary(null)
+                    setSampleItem(e.target.value)
+                    if (itemError) setItemError(null)
+                  }}
+                  aria-invalid={itemError ? 'true' : 'false'}
+                  aria-describedby={itemError ? 'mobile-sample-item-error' : undefined}
+                  className="ui-interactive min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm text-ink aria-invalid:border-danger"
+                />
+                {itemError ? (
+                  <p id="mobile-sample-item-error" data-quotes-error="sample-item" role="alert" className="text-xs text-danger">
+                    {itemError}
+                  </p>
+                ) : null}
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="min-w-0 space-y-1.5">
+                  <label htmlFor="mobile-sample-fee" className="block text-xs font-medium text-ink">
+                    {copy.sampleFeeLabel} ({currency})
+                  </label>
+                  <input
+                    id="mobile-sample-fee"
+                    data-quotes-field="sample-fee"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={sampleFee}
+                    onChange={(e) => {
+                      if (e.target.value !== sampleFee) setDraftSummary(null)
+                      setSampleFee(e.target.value)
+                      if (feeError) setFeeError(null)
+                    }}
+                    aria-invalid={feeError ? 'true' : 'false'}
+                    className="ui-interactive min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm tabular-nums text-ink"
+                  />
+                </div>
+                <div className="min-w-0 space-y-1.5">
+                  <label htmlFor="mobile-courier-fee" className="block text-xs font-medium text-ink">
+                    {copy.courierFeeLabel} ({currency})
+                  </label>
+                  <input
+                    id="mobile-courier-fee"
+                    data-quotes-field="courier-fee"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={courierFee}
+                    onChange={(e) => {
+                      if (e.target.value !== courierFee) setDraftSummary(null)
+                      setCourierFee(e.target.value)
+                      if (feeError) setFeeError(null)
+                    }}
+                    aria-invalid={feeError ? 'true' : 'false'}
+                    className="ui-interactive min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm tabular-nums text-ink"
+                  />
+                </div>
+              </div>
+
+              {feeError ? (
+                <p role="alert" className="text-xs text-danger">
+                  {feeError}
                 </p>
               ) : null}
-            </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div className="min-w-0 space-y-1.5">
-                <label htmlFor="mobile-sample-fee" className="block text-xs font-medium text-ink">
-                  {copy.sampleFeeLabel} ({currency})
-                </label>
-                <input
-                  id="mobile-sample-fee"
-                  data-quotes-field="sample-fee"
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  value={sampleFee}
-                  onChange={(e) => {
-                    if (e.target.value !== sampleFee) setDraftSummary(null)
-                    setSampleFee(e.target.value)
-                    if (feeError) setFeeError(null)
-                  }}
-                  aria-invalid={feeError ? 'true' : 'false'}
-                  className="ui-interactive min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm tabular-nums text-ink"
-                />
+              <div data-quotes-total="" className="flex items-center justify-between rounded-[var(--radius-control)] bg-canvas px-3.5 py-2.5 text-sm">
+                <span className="text-ink-muted">{copy.totalLabel}</span>
+                <span className="font-semibold tabular-nums text-ink">
+                  {currency} {formattedTotal}
+                </span>
               </div>
-              <div className="min-w-0 space-y-1.5">
-                <label htmlFor="mobile-courier-fee" className="block text-xs font-medium text-ink">
-                  {copy.courierFeeLabel} ({currency})
-                </label>
-                <input
-                  id="mobile-courier-fee"
-                  data-quotes-field="courier-fee"
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  value={courierFee}
-                  onChange={(e) => {
-                    if (e.target.value !== courierFee) setDraftSummary(null)
-                    setCourierFee(e.target.value)
-                    if (feeError) setFeeError(null)
-                  }}
-                  aria-invalid={feeError ? 'true' : 'false'}
-                  className="ui-interactive min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm tabular-nums text-ink"
-                />
-              </div>
-            </div>
 
-            {feeError ? (
-              <p role="alert" className="text-xs text-danger">
-                {feeError}
-              </p>
-            ) : null}
+              <Button type="submit" className="min-h-11 w-full">
+                {copy.generateAction}
+              </Button>
 
-            <div data-quotes-total="" className="flex items-center justify-between rounded-[var(--radius-control)] bg-canvas px-3.5 py-2.5 text-sm">
-              <span className="text-ink-muted">{copy.totalLabel}</span>
-              <span className="font-semibold tabular-nums text-ink">
-                {currency} {formattedTotal}
-              </span>
-            </div>
-
-            <Button type="submit" className="min-h-11 w-full">
-              {copy.generateAction}
-            </Button>
-
-            {draftSummary ? (
-              <p data-quotes-status="sample-draft" role="status" className="rounded-[var(--radius-control)] bg-ok-soft px-3 py-2 text-xs text-ok">
-                {copy.draftStatus} ({draftSummary.item} · {draftSummary.total})
-              </p>
-            ) : null}
-          </form>
+              {draftSummary ? (
+                <p data-quotes-status="sample-draft" role="status" className="rounded-[var(--radius-control)] bg-ok-soft px-3 py-2 text-xs text-ok">
+                  {copy.draftStatus} ({draftSummary.item} · {draftSummary.total})
+                </p>
+              ) : null}
+            </form>
+          ) : null}
         </div>
       ) : null}
 

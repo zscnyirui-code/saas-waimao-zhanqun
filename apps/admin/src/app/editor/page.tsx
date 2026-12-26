@@ -145,7 +145,8 @@ export default async function EditorPage(props?: EditorPageProps) {
     note = (uiLocale === 'en' ? en : zhCN).missing
     body = null
   } else if (loaded?.status === 'ok' && loaded.page) {
-    note = t('dbMode')
+    // 只有首页沿用“首页草稿”的说法；其他页面按路径点名
+    note = loaded.route === '/' ? t('dbMode') : (uiLocale === 'en' ? en : zhCN).editingPage.replace('{route}', () => loaded.route)
     body = (
       <EditorClient
         initialPage={loaded.page}

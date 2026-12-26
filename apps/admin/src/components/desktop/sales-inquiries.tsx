@@ -273,6 +273,8 @@ interface FollowupOverride {
 export interface SalesInquiriesDesktopProps {
   /** false hides the matching buttons; the server refuses the same */
   readonly canReply?: boolean
+  /** false hides "create quote", which needs quote.create besides canReply */
+  readonly canCreateQuote?: boolean
   readonly canExport?: boolean
   locale: string
   initialState?: DesktopViewState
@@ -302,6 +304,7 @@ export function SalesInquiriesDesktop({
   onConvertToQuote,
   canReply = true,
   canExport = true,
+  canCreateQuote = true,
 }: SalesInquiriesDesktopProps) {
   const copy = getSalesDesktopCopy(locale)
   const t = copy.inquiries
@@ -500,7 +503,7 @@ export function SalesInquiriesDesktop({
           translation: string | null
           pendingFields: LivePendingField[]
         } | null
-        outboundMessages: Array<{ deliveryEnvironment: string; status?: string }>
+        outboundMessages: Array<{ kind?: string; deliveryEnvironment: string; status?: string }>
         thread?: readonly InquiryThreadEntry[]
       }
       setFullMessage(data.inquiry.message)
@@ -518,9 +521,11 @@ export function SalesInquiriesDesktop({
         setDraftTranslation(lt.defaultTranslation)
         setPendingFields([{ key: 'unit_price', kind: 'PRICE', label: 'Unit Price' }])
       }
-      if (data.outboundMessages[0]) {
-        setDeliveryEnv(data.outboundMessages[0].deliveryEnvironment)
-        setDeliveryStatus(data.outboundMessages[0].status ?? null)
+      // the automatic receipt mail is not a reply from the merchant
+      const reply = data.outboundMessages.find((mail) => mail.kind !== 'RECEIPT')
+      if (reply) {
+        setDeliveryEnv(reply.deliveryEnvironment)
+        setDeliveryStatus(reply.status ?? null)
       }
     } finally {
       setStudioBusy(false)
@@ -857,7 +862,7 @@ export function SalesInquiriesDesktop({
             <span className="type-body">{t.mineOnly}</span>
           </button>
 
-          {liveEnabled && selected && !readOnlyRole ? (
+          {canReply && liveEnabled && selected && !readOnlyRole ? (
             <Button
               type="button"
               variant="outline"
@@ -1182,6 +1187,7 @@ export function SalesInquiriesDesktop({
                       type="text"
                       data-inquiry-draft-field="subject"
                       value={draftSubject}
+                      readOnly={!canReply}
                       onChange={(e) => setDraftSubject(e.target.value)}
                       className="min-h-9 rounded-[var(--radius-control)] border border-line bg-surface px-2.5 text-xs text-ink"
                     />
@@ -1192,6 +1198,7 @@ export function SalesInquiriesDesktop({
                       rows={3}
                       data-inquiry-draft-field="body"
                       value={draftBody}
+                      readOnly={!canReply}
                       onChange={(e) => setDraftBody(e.target.value)}
                       className="rounded-[var(--radius-control)] border border-line bg-surface p-2.5 text-xs text-ink"
                     />
@@ -1202,6 +1209,7 @@ export function SalesInquiriesDesktop({
                       rows={2}
                       data-inquiry-draft-field="translation"
                       value={draftTranslation}
+                      readOnly={!canReply}
                       onChange={(e) => setDraftTranslation(e.target.value)}
                       className="rounded-[var(--radius-control)] border border-line bg-surface p-2.5 text-xs text-ink"
                     />
@@ -1217,9 +1225,18 @@ export function SalesInquiriesDesktop({
                           </li>
                         ))}
                       </ul>
-                      <Button type="button" variant="outline" size="sm" data-inquiry-studio-action="clear-pending-fields" onClick={() => setPendingFields([])}>
-                        {lt.clearPendingAction}
-                      </Button>
+                      {canReply ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="h-auto max-w-full shrink whitespace-normal"
+                          data-inquiry-studio-action="clear-pending-fields"
+                          onClick={() => setPendingFields([])}
+                        >
+                          {lt.clearPendingAction}
+                        </Button>
+                      ) : null}
                     </div>
                   ) : null}
 
@@ -1239,28 +1256,30 @@ export function SalesInquiriesDesktop({
                     </p>
                   ) : null}
 
-                  <div className="mt-auto flex flex-wrap gap-2 pt-1">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      data-inquiry-studio-action="save-draft"
-                      disabled={studioBusy}
-                      onClick={() => void handleSaveStudioDraft()}
-                    >
-                      {lt.saveDraftAction}
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="default"
-                      size="sm"
-                      data-inquiry-studio-action="approve-send"
-                      disabled={studioBusy || !draftId || pendingFields.length > 0}
-                      onClick={() => void handleApproveAndQueueReply()}
-                    >
-                      {lt.approveQueueAction}
-                    </Button>
-                  </div>
+                  {canReply ? (
+                    <div className="mt-auto flex flex-wrap gap-2 pt-1">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        data-inquiry-studio-action="save-draft"
+                        disabled={studioBusy}
+                        onClick={() => void handleSaveStudioDraft()}
+                      >
+                        {lt.saveDraftAction}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="default"
+                        size="sm"
+                        data-inquiry-studio-action="approve-send"
+                        disabled={studioBusy || !draftId || pendingFields.length > 0}
+                        onClick={() => void handleApproveAndQueueReply()}
+                      >
+                        {lt.approveQueueAction}
+                      </Button>
+                    </div>
+                  ) : null}
                 </div>
               ) : selected ? (
                 <div className="flex flex-1 flex-col gap-3">
@@ -1289,72 +1308,78 @@ export function SalesInquiriesDesktop({
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  type="button"
-                  variant={selected.status === 'processing' ? 'default' : 'outline'}
-                  size="sm"
-                  className="min-h-11"
-                  aria-pressed={selected.status === 'processing'}
-                  data-inquiry-followup-action="status-processing"
-                  onClick={() => void handleFollowupStatusTransition('processing')}
-                >
-                  {lt.markProcessing}
-                </Button>
-                <Button
-                  type="button"
-                  variant={selected.status === 'negotiating' ? 'default' : 'outline'}
-                  size="sm"
-                  className="min-h-11"
-                  aria-pressed={selected.status === 'negotiating'}
-                  data-inquiry-followup-action="status-negotiating"
-                  onClick={() => void handleFollowupStatusTransition('negotiating')}
-                >
-                  {lt.markNegotiating}
-                </Button>
-                <Button
-                  type="button"
-                  variant={selected.status === 'quoted' ? 'default' : 'outline'}
-                  size="sm"
-                  className="min-h-11"
-                  aria-pressed={selected.status === 'quoted'}
-                  data-inquiry-followup-action="status-quoted"
-                  onClick={() => void handleFollowupStatusTransition('quoted')}
-                >
-                  {lt.markQuoted}
-                </Button>
-                <Button
-                  type="button"
-                  variant={selected.status === 'won' ? 'default' : 'outline'}
-                  size="sm"
-                  className="min-h-11"
-                  aria-pressed={selected.status === 'won'}
-                  data-inquiry-followup-action="status-won"
-                  onClick={() => void handleFollowupStatusTransition('won')}
-                >
-                  {lt.markWon}
-                </Button>
-                <Button
-                  type="button"
-                  variant={selected.status === 'spam' ? 'default' : 'outline'}
-                  size="sm"
-                  className="min-h-11"
-                  aria-pressed={selected.status === 'spam'}
-                  data-inquiry-followup-action="status-spam"
-                  onClick={() => void handleFollowupStatusTransition('spam')}
-                >
-                  {lt.markSpam}
-                </Button>
+                {canReply ? (
+                  <>
+                    <Button
+                      type="button"
+                      variant={selected.status === 'processing' ? 'default' : 'outline'}
+                      size="sm"
+                      className="min-h-11"
+                      aria-pressed={selected.status === 'processing'}
+                      data-inquiry-followup-action="status-processing"
+                      onClick={() => void handleFollowupStatusTransition('processing')}
+                    >
+                      {lt.markProcessing}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant={selected.status === 'negotiating' ? 'default' : 'outline'}
+                      size="sm"
+                      className="min-h-11"
+                      aria-pressed={selected.status === 'negotiating'}
+                      data-inquiry-followup-action="status-negotiating"
+                      onClick={() => void handleFollowupStatusTransition('negotiating')}
+                    >
+                      {lt.markNegotiating}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant={selected.status === 'quoted' ? 'default' : 'outline'}
+                      size="sm"
+                      className="min-h-11"
+                      aria-pressed={selected.status === 'quoted'}
+                      data-inquiry-followup-action="status-quoted"
+                      onClick={() => void handleFollowupStatusTransition('quoted')}
+                    >
+                      {lt.markQuoted}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant={selected.status === 'won' ? 'default' : 'outline'}
+                      size="sm"
+                      className="min-h-11"
+                      aria-pressed={selected.status === 'won'}
+                      data-inquiry-followup-action="status-won"
+                      onClick={() => void handleFollowupStatusTransition('won')}
+                    >
+                      {lt.markWon}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant={selected.status === 'spam' ? 'default' : 'outline'}
+                      size="sm"
+                      className="min-h-11"
+                      aria-pressed={selected.status === 'spam'}
+                      data-inquiry-followup-action="status-spam"
+                      onClick={() => void handleFollowupStatusTransition('spam')}
+                    >
+                      {lt.markSpam}
+                    </Button>
+                  </>
+                ) : null}
 
-                <Button
-                  type="button"
-                  variant="default"
-                  size="sm"
-                  className="min-h-11"
-                  data-inquiry-followup-action="create-quote"
-                  onClick={() => void handleConvertToQuote()}
-                >
-                  {t.studio.generateQuote}
-                </Button>
+                {canReply && canCreateQuote ? (
+                  <Button
+                    type="button"
+                    variant="default"
+                    size="sm"
+                    className="min-h-11"
+                    data-inquiry-followup-action="create-quote"
+                    onClick={() => void handleConvertToQuote()}
+                  >
+                    {t.studio.generateQuote}
+                  </Button>
+                ) : null}
 
                 <Link
                   href={buildQuoteHandoffHref(selected, quoteHandoff?.quoteDraftId ?? null)}

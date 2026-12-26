@@ -21,7 +21,7 @@ import { getDb } from '@/server/db'
 import { getEditLockStatus } from '@/server/editor-lifecycle'
 import { preflightEditorPublish } from '@/server/editor-publish'
 import { savedInquiryForm, withoutHiddenFields } from '@/server/inquiry-form-compile'
-import { createHomeDraft, loadHomeDraft, type SaveDraftResult, saveDraft } from '@/server/pages'
+import { createHomeDraft, loadHomeDraft, loadPageDraft, type SaveDraftResult, saveDraft } from '@/server/pages'
 import { requireSession } from '@/server/session'
 import { loadSiteTheme, saveThemeOverrides } from '@/server/site-theme'
 import { DEMO_HOME_ID, demoHomePage, type EditorLocale, requiredBlockIdsOf } from './demo-page'
@@ -357,15 +357,27 @@ export async function aiProposeAction(data: unknown, instructionInput: unknown, 
       db = null
     }
     if (db) {
-      const r = await loadHomeDraft(db, session, locale)
-      if (r.status !== 'no_site') {
-        if (r.status !== 'ok' || !r.page) return { ok: false, issues: ['page not found'] }
-        baseline = r.page
-        bindings = r.factBindings
+      // The baseline is the page being edited: the one the editor names, otherwise the home page.
+      const named = pageIdInput === undefined || pageIdInput === null || pageIdInput === '' ? null : pageIdInput
+      let target: { pageId: string; page: PageData | null; factBindings: FactBinding[]; canEdit: boolean } | null = null
+      if (named === null) {
+        const r = await loadHomeDraft(db, session, locale)
+        if (r.status !== 'no_site') {
+          if (r.status !== 'ok' || !r.page) return { ok: false, issues: ['page not found'] }
+          target = { pageId: r.pageId, page: r.page, factBindings: r.factBindings, canEdit: r.canEdit !== false }
+        }
+      } else {
+        const id = z.guid().safeParse(named)
+        const found = id.success ? await loadPageDraft(db, session, id.data, locale) : null
+        if (!id.success || !found?.page) return { ok: false, issues: ['page not found'] }
+        target = { pageId: id.data, ...found }
+      }
+      if (target?.page) {
+        baseline = target.page
+        bindings = target.factBindings
         // Another editor's lock refuses before any hold or model call. A role that cannot edit is refused by the hold itself.
-        const pageId = typeof pageIdInput === 'string' && pageIdInput ? pageIdInput : r.pageId
-        if (r.canEdit !== false && pageId) {
-          const lock = await getEditLockStatus(db, session, pageId)
+        if (target.canEdit) {
+          const lock = await getEditLockStatus(db, session, target.pageId)
           if (lock.locked && !lock.heldByMe) {
             const message =
               (await uiLocaleOf()) === 'en'

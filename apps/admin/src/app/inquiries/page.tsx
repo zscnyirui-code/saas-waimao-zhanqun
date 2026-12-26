@@ -38,13 +38,14 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
       followUps = isAppError(error) && error.code === 'forbidden' ? undefined : null
     }
   }
+  const canReply = !hasWorkspaceData || (await memberMay(session, 'inquiry.reply'))
   const escalationLabel = (locale === 'en' ? en : zhCN).title
 
   return (
     <AppShell current="/inquiries" title={title}>
       {followUps === undefined ? null : <FollowUpPanel locale={locale} data={followUps} />}
       <div className="md:hidden">
-        <MobileInquiriesLive locale={locale} initialState={parseMobileViewState(params.state)} />
+        <MobileInquiriesLive locale={locale} initialState={parseMobileViewState(params.state)} canReply={canReply} />
         <div className="mx-auto mt-4 max-w-2xl">
           <Button asChild variant="outline" className="min-h-11 w-full sm:w-auto">
             <Link href="/inquiries/escalation">{escalationLabel}</Link>
@@ -61,7 +62,8 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
           initialState={parseDesktopViewState(params.state)}
           escalationHref="/inquiries/escalation"
           escalationLabel={escalationLabel}
-          canReply={!hasWorkspaceData || (await memberMay(session, 'inquiry.reply'))}
+          canReply={canReply}
+          canCreateQuote={!hasWorkspaceData || (await memberMay(session, 'quote.create'))}
           canExport={!hasWorkspaceData || (await memberMay(session, 'inquiry.export'))}
           liveEnabled={true}
           autoLoad={hasWorkspaceData && params.state === undefined}

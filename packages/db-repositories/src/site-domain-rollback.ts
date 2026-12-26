@@ -333,7 +333,7 @@ function resolveAdminControlPlaneDomain(explicit?: string): string {
   return normalizeZoneOption(explicit ?? process.env.ADMIN_CONTROL_PLANE_DOMAIN, DEFAULT_ADMIN_CONTROL_PLANE_DOMAIN)
 }
 
-function resolveCnameTarget(explicit?: string): string {
+export function resolveCnameTarget(explicit?: string): string {
   // With a real platform domain configured the CNAME target must be a host under it, not the reserved `.example` placeholder
   const root = (process.env.PLATFORM_SITE_ROOT_DOMAIN ?? '').trim()
   return normalizeZoneOption(

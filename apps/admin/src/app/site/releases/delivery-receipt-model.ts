@@ -33,6 +33,8 @@ export interface DeliveryReleaseRowInput {
 
 export interface DeliverySnapshotInput {
   readonly publicHost?: string
+  /** null: no target is set up; undefined: not told */
+  readonly cnameTarget?: string | null
   readonly site: {
     readonly id: string
     readonly defaultLocale: string
@@ -46,7 +48,8 @@ export interface DeliverySnapshotInput {
 export interface TlsDeliverySummary {
   readonly state: TlsCertificateState
   readonly previewHost: string | null
-  readonly cnameTarget: string
+  /** null: not set up, nothing to enter at the DNS provider yet */
+  readonly cnameTarget: string | null
   readonly customHostname: string | null
   readonly isThirdPartyCertIssued: boolean
   readonly noindexPreview: boolean
@@ -129,7 +132,12 @@ function buildPreviewHost(siteId: string | null | undefined): string | null {
   return `site-${prefix}.preview.trade-platform.example`
 }
 
-function deriveTlsSummary(siteId: string | null | undefined, customDomain?: CustomDomainDeliveryInput | null, publicHost?: string): TlsDeliverySummary {
+function deriveTlsSummary(
+  siteId: string | null | undefined,
+  customDomain?: CustomDomainDeliveryInput | null,
+  publicHost?: string,
+  cnameTarget: string | null = EDGE_CNAME_TARGET,
+): TlsDeliverySummary {
   const previewHost = publicHost ?? buildPreviewHost(siteId)
   if (customDomain?.hostname) {
     const cleanHost = customDomain.hostname.trim().toLowerCase()
@@ -143,7 +151,7 @@ function deriveTlsSummary(siteId: string | null | undefined, customDomain?: Cust
     return {
       state: stateMap[customDomain.status],
       previewHost,
-      cnameTarget: EDGE_CNAME_TARGET,
+      cnameTarget,
       customHostname: cleanHost,
       isThirdPartyCertIssued: active,
       noindexPreview: !active,
@@ -154,7 +162,7 @@ function deriveTlsSummary(siteId: string | null | undefined, customDomain?: Cust
     return {
       state: 'platform_subdomain_preview',
       previewHost,
-      cnameTarget: EDGE_CNAME_TARGET,
+      cnameTarget,
       customHostname: null,
       isThirdPartyCertIssued: false,
       noindexPreview: true,
@@ -164,7 +172,7 @@ function deriveTlsSummary(siteId: string | null | undefined, customDomain?: Cust
   return {
     state: 'unconfigured',
     previewHost: null,
-    cnameTarget: EDGE_CNAME_TARGET,
+    cnameTarget,
     customHostname: null,
     isThirdPartyCertIssued: false,
     noindexPreview: true,
@@ -216,7 +224,7 @@ export function deriveDeliveryReceipt(
   const syncedLocales = enabledLocales.filter((loc) => syncedSet.has(loc))
   const pendingLocales = enabledLocales.filter((loc) => !syncedSet.has(loc))
 
-  const tls = deriveTlsSummary(site?.id, options?.customDomain, snapshot?.publicHost)
+  const tls = deriveTlsSummary(site?.id, options?.customDomain, snapshot?.publicHost, snapshot ? snapshot.cnameTarget : null)
   const localeSummary: LocaleDeliverySummary = {
     defaultLocale: site?.defaultLocale ?? null,
     enabledLocales,
