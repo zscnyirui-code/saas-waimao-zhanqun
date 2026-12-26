@@ -8,6 +8,9 @@ export type SupportedWalletCurrency = (typeof WALLET_CURRENCIES)[number]
 
 const FINANCE_WRITE_ROLES = new Set(['OWNER', 'ADMIN', 'FINANCE'])
 
+/** Filing a charge dispute is acting on the wallet: owner and finance only (spec 00, 5.2). */
+export const canDisputeCharge = (role: string): boolean => role === 'OWNER' || role === 'FINANCE'
+
 export const canWriteWalletFinance = (role: string): boolean => FINANCE_WRITE_ROLES.has(role)
 
 export function toShortWalletCode(rawUuid: string, prefix: string): string {

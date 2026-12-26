@@ -3,7 +3,7 @@ import { AppError } from '@platform/core'
 import { z } from 'zod'
 import { jsonFailure, jsonOk, mapRouteError, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
-import { requireActiveWalletMemberRole, toIsoString, toShortWalletCode, WALLET_CURRENCIES } from '../_shared'
+import { canDisputeCharge, requireActiveWalletMemberRole, toIsoString, toShortWalletCode, WALLET_CURRENCIES } from '../_shared'
 
 export const dynamic = 'force-dynamic'
 
@@ -27,8 +27,9 @@ export async function POST(request: Request): Promise<Response> {
     const { session } = gated
     const db = await getDb()
     const receipt = await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
-      // Spec 00, 5.2: only roles with wallet rights file a dispute; sales and viewers have none.
-      await requireActiveWalletMemberRole(tx, session, { requireFinanceWrite: true })
+      if (!canDisputeCharge(await requireActiveWalletMemberRole(tx, session))) {
+        throw new AppError('forbidden', 'Only the owner or finance can dispute a charge')
+      }
 
       // 短码对得上本租户的扣费时记下它的编号：各钱包页按这个编号认“已在争议中”
       const charge = await tx.query<{ id: string }>(

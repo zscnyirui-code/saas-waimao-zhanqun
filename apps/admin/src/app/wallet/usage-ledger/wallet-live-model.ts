@@ -57,6 +57,8 @@ export interface NormalizedMerchantWalletOverview {
   /** false：工作区还没有钱包，也就没有结算币种 */
   readonly walletOpened?: false
   readonly canWrite: boolean
+  /** owner or finance: may file a charge dispute */
+  readonly canDispute?: boolean
   readonly pspConfigured: boolean
   readonly currency: WalletCurrency | null
   readonly availableBalanceMicros: bigint | null
@@ -425,6 +427,7 @@ export function normalizeMerchantWalletOverview(raw: unknown): NormalizedMerchan
     connected: true,
     ...(unopened ? { walletOpened: false as const } : {}),
     canWrite,
+    canDispute: canWrite && raw.canDispute !== false,
     pspConfigured,
     currency,
     availableBalanceMicros,
