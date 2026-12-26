@@ -73,6 +73,9 @@ function chargeStatusBadgeClass(status: UsageChargeStatus): string {
   }
 }
 
+/** The dialog scrolls on a phone: an error below the fold would look like nothing happened */
+const reveal = (node: HTMLElement | null) => node?.scrollIntoView?.({ block: 'nearest' })
+
 function overageStatusBadgeClass(status: OverageHoldStatus): string {
   switch (status) {
     case 'PENDING_AUTH':
@@ -1297,6 +1300,7 @@ export function WalletRefundDisputeWorkbench(props: WalletRefundDisputeWorkbench
             {overageSubmitError ? (
               <div
                 data-overage-submit-error=""
+                ref={reveal}
                 role="alert"
                 className="rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft p-3 type-caption text-danger"
               >
