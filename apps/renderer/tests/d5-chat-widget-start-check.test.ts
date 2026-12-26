@@ -39,7 +39,7 @@ it('asks for the check before the first message and keeps the chat key out of th
   set('buyerEmail', 'lena@buyer.example')
   set('message', '500 pcs')
   ;(lead.querySelector('[name="consent"]') as unknown as HTMLInputElement).checked = true
-  lead.querySelector('[data-turnstile-container]')!.innerHTML = '<input type="hidden" name="cf-turnstile-response" value="cf-2">'
+  ;(lead.querySelector('[data-turnstile-container]') as unknown as HTMLElement).innerHTML = '<input type="hidden" name="cf-turnstile-response" value="cf-2">'
   lead.dispatchEvent(new Event('submit', { cancelable: true }) as never)
   const inquiry = sent.find((s) => s.url.endsWith('/_api/inquiry'))?.body
   expect(String(inquiry?.idempotencyKey)).toMatch(/^[A-Za-z0-9_.:-]{16,128}$/)

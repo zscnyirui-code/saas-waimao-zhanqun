@@ -144,7 +144,7 @@ export function LiveChatConsole({ locale }: { locale: string }) {
                     <Button type="button" variant="outline" className="min-h-11 md:hidden" onClick={() => open(null)}>
                       ‹ {copy.back}
                     </Button>
-                    <h2 className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">{name(current)}</h2>
+                    <h2 className="min-w-32 flex-1 truncate text-sm font-semibold text-ink">{name(current)}</h2>
                     {current.inquiryId ? (
                       <Button asChild variant="outline" className="min-h-11">
                         <Link href={`/inquiries/${current.inquiryId}`}>{copy.openInquiry}</Link>

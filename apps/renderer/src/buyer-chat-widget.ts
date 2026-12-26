@@ -164,6 +164,7 @@ const BUYER_CHAT_WIDGET_CSS = [
   '.buyer-chat-footer { padding: 0.75rem 1rem; border-top: 1px solid var(--color-border); background: var(--color-surface); }',
   '.buyer-chat-form { display: flex; gap: 0.5rem; align-items: center; }',
   '.buyer-chat-form input { flex: 1 1 auto; min-width: 0; min-block-size: 44px; padding: 0.55rem 0.75rem; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-bg); color: var(--color-text); font: inherit; }',
+  '.buyer-chat-form button { flex: none; white-space: nowrap; }',
   '.buyer-chat-status { margin: 0.4rem 0 0; min-height: 1.2em; font-size: 0.82rem; color: var(--color-text-muted); }',
   '.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }',
 ].join('\n')
