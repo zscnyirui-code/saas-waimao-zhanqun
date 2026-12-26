@@ -584,7 +584,11 @@ describe('E3-09 buyer bank slip upload', () => {
     expect((await decide(A, slips.first, { status: 'ACCEPTED' }, slips.id)).status).toBe(200)
     await tdb.admin.transaction(async (tx) => {
       await tx.query('ALTER TABLE bank_transfer_claim DISABLE TRIGGER USER')
-      await tx.query(`UPDATE bank_transfer_claim SET created_at = created_at - interval '1 day' WHERE id = '${slips.first}'`)
+      // Row security is forced on this table: without the platform role the UPDATE matches no row.
+      await tx.query('SET LOCAL ROLE app_platform')
+      const aged = await tx.query(`UPDATE bank_transfer_claim SET created_at = created_at - interval '1 day' WHERE id = '${slips.first}' RETURNING id`)
+      expect(aged.rows).toHaveLength(1)
+      await tx.query('RESET ROLE')
       await tx.query('ALTER TABLE bank_transfer_claim ENABLE TRIGGER USER')
     })
     expect(await decide(A, slips.second, { status: 'ACCEPTED' }, slips.id)).toMatchObject(duplicate)
