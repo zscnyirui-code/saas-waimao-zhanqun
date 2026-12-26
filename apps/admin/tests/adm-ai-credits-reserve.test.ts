@@ -380,7 +380,9 @@ describe('the editor AI and the wallet', () => {
   it('charges the reported usage of an answer it cannot use', async () => {
     const before = await balance('boss')
     provider = unusable({ prompt_tokens: 1000, completion_tokens: 500 })
-    expect(await ask('boss')).toEqual({ mode: 'sandbox', reason: 'output_rejected', called: 1 })
+    who.session = people.boss ?? null
+    const rejected = await aiProposeAction(toPuckData(demoHomePage('en')), 'Change the headline to LED', 'en')
+    expect(rejected).toMatchObject({ mode: 'sandbox', fallbackReason: 'output_rejected', charge: { amountMicros: 2600, currency: 'USD' } })
     expect((await lastHold())?.status).toBe('SETTLED')
     expect(await balance('boss')).toBe(before - 2600)
     provider = unusable()

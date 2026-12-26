@@ -15,6 +15,7 @@ import { inlineAssets } from '@/editor/inline-assets'
 import { type FactBinding, fromPuckData, toPuckData } from '@/editor/puck-data'
 import { applyThemeEdit, themePreview } from '@/editor/theme-edit'
 import { walkAll } from '@/editor/tree'
+import type { ModelCharge } from '@/server/ai-credits'
 import { type AiFallbackReason, proposeEditorAiEdit } from '@/server/ai-proposer'
 import { getDb } from '@/server/db'
 import { preflightEditorPublish } from '@/server/editor-publish'
@@ -327,6 +328,7 @@ export type AiProposeResult =
       endpointKey?: string
       chargeCapped?: boolean
       costMicrosUsd?: number
+      charge?: ModelCharge | null
       modelCallId?: string | null
       data: Data
       summary: string
@@ -395,6 +397,7 @@ export async function aiProposeAction(data: unknown, instructionInput: unknown, 
         sandbox: false,
         endpointKey: proposed.endpointKey,
         costMicrosUsd: proposed.costMicrosUsd,
+        charge: proposed.charge,
         modelCallId: proposed.modelCallId,
         chargeCapped: proposed.chargeCapped,
         data: toPuckData(reviewed.preview),
@@ -409,6 +412,7 @@ export async function aiProposeAction(data: unknown, instructionInput: unknown, 
       mode: 'sandbox',
       sandbox: true,
       fallbackReason: proposed.fallbackReason,
+      charge: proposed.charge,
       data: toPuckData(reviewed.preview),
       summary: reviewed.summary,
       changed,

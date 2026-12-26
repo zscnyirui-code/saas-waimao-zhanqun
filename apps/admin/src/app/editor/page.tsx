@@ -55,9 +55,11 @@ async function loadPageDraftById(
       draft_version: number
       draft_data: PageDoc
       site_settings?: unknown
+      can_edit?: boolean
       site_default_locale?: EditorLocale
     }>(
       `SELECT id, site_id, route, draft_version, draft_data,
+              app_member_can(tenant_id, 'page.edit', 'write') AS can_edit,
               (SELECT s.settings FROM site s WHERE s.id = page.site_id AND s.tenant_id = page.tenant_id) AS site_settings,
               (SELECT s.default_locale FROM site s WHERE s.id = page.site_id AND s.tenant_id = page.tenant_id) AS site_default_locale
          FROM page
@@ -88,6 +90,7 @@ async function loadPageDraftById(
       page,
       factBindings: [],
       factValues,
+      ...(row.can_edit === false ? { canEdit: false as const } : {}),
       ...(main ? { defaultLocale: main } : {}),
     }
     recordLoadedPageSiteSettings(out, row.site_id, row.site_settings)
@@ -146,6 +149,8 @@ export default async function EditorPage(props?: EditorPageProps) {
     loaded = null
   }
 
+  const canEdit = !(loaded && 'canEdit' in loaded && loaded.canEdit === false)
+
   let body: React.ReactNode
   let note: string
   if (loaded?.status === 'missing') {
@@ -173,11 +178,16 @@ export default async function EditorPage(props?: EditorPageProps) {
         initialPages={initialPages}
         factValues={loaded.factValues}
         {...(initialBaseThemeId ? { baseThemeId: initialBaseThemeId } : {})}
+        canEdit={canEdit}
       />
     )
   } else if (loaded?.status === 'no_page') {
     note = t('dbMode')
-    body = <CreateHome siteId={loaded.siteId} locale={locale} />
+    body = canEdit ? (
+      <CreateHome siteId={loaded.siteId} locale={locale} />
+    ) : (
+      <p className="mt-6 text-sm">{locale === 'en' ? 'Your role cannot edit pages.' : '当前角色没有编辑页面的权限。'}</p>
+    )
   } else if (loaded?.status === 'ok') {
     // 首页存在但还没有这门语言：不凭空造内容，提示去别的语言或联系支持
     note = t('dbMode')

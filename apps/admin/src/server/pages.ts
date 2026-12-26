@@ -12,7 +12,8 @@ export type PageSession = { tenantId: string; userId: string }
 export type LoadHomeResult =
   | { status: 'no_site' }
   /** fallbackLocale: the site's default language, set only when the requested language is not enabled on the site */
-  | { status: 'no_page'; siteId: string; fallbackLocale?: SiteLocale }
+  /** canEdit is present only as false, for a member without page.edit */
+  | { status: 'no_page'; siteId: string; fallbackLocale?: SiteLocale; canEdit?: false }
   | {
       status: 'ok'
       pageId: string
@@ -23,6 +24,7 @@ export type LoadHomeResult =
       factBindings: FactBinding[]
       factValues: Record<string, string>
       fallbackLocale?: SiteLocale
+      canEdit?: false
       defaultLocale?: SiteLocale
     }
 
@@ -104,8 +106,10 @@ export function displayFactValue(value: unknown): string {
 
 export async function loadHomeDraft(db: Db, session: PageSession, locale: SiteLocale): Promise<LoadHomeResult> {
   return db.asTenant(ctxOf(session), async (tx) => {
-    const site = await tx.query<{ id: string; settings?: unknown; locales?: string[]; default_locale?: SiteLocale }>(
-      `SELECT id, settings, locales, default_locale FROM site WHERE tenant_id = $1 ORDER BY created_at LIMIT 1`,
+    const site = await tx.query<{ id: string; settings?: unknown; locales?: string[]; default_locale?: SiteLocale; can_edit?: boolean }>(
+      // The same page.edit check the writes use, so read-only roles see disabled controls.
+      `SELECT id, settings, locales, default_locale, app_member_can(tenant_id, 'page.edit', 'write') AS can_edit
+         FROM site WHERE tenant_id = $1 ORDER BY created_at LIMIT 1`,
       [session.tenantId],
     )
     const siteRow = site.rows[0]
@@ -119,7 +123,8 @@ export async function loadHomeDraft(db: Db, session: PageSession, locale: SiteLo
       [session.tenantId, siteId],
     )
     const row = pg.rows[0]
-    if (!row) return { status: 'no_page' as const, siteId, ...fallback }
+    const readOnly = siteRow.can_edit === false ? { canEdit: false as const } : {}
+    if (!row) return { status: 'no_page' as const, siteId, ...fallback, ...readOnly }
     const page = normalizeStoredPage(row.draft_data?.locales?.[locale]) ?? null
     const factBindings = bindingsOf(page)
     const factValues: Record<string, string> = {}
@@ -141,6 +146,7 @@ export async function loadHomeDraft(db: Db, session: PageSession, locale: SiteLo
       factBindings,
       factValues,
       ...fallback,
+      ...readOnly,
       ...known,
     }
     recordLoadedPageSiteSettings(out, siteId, siteRow.settings)
