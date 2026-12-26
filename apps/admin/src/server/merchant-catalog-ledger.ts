@@ -10,7 +10,6 @@ import type { MerchantProductRowView, MerchantProductsSnapshotView } from '@/com
 import { isValidUuid } from '@/server/api-http'
 import { editableText } from '@/server/merchant-fact-review'
 import { displayFactValue } from '@/server/pages'
-import { publishMainPhoto } from '@/server/product-photo'
 import type { AdminSession } from '@/server/session'
 
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
@@ -36,8 +35,6 @@ export const patchProductBasicSchema = z.strictObject({
   status: z.enum(['DRAFT', 'ACTIVE', 'DISCONTINUED']).optional(),
   priceDisplay: z.enum(['AUTO', 'INQUIRY']).optional(),
   mainAssetId: z.string().refine(isValidUuid).nullable().optional(),
-  // B1-11: the merchant's explicit "show this photo on my public website"; without it the file stays internal
-  mainPhotoPublic: z.boolean().optional(),
   draftNote: z.string().max(500).optional(),
 })
 
@@ -292,7 +289,6 @@ export async function updateMerchantProductBasic(
            VALUES (app_tenant_id(), $1::uuid, $2::uuid, 'MAIN', NULL, app_user_id(), now())`,
           [productId, input.mainAssetId],
         )
-        if (input.mainPhotoPublic) await publishMainPhoto(tx, session, input.mainAssetId)
       }
     }
 
