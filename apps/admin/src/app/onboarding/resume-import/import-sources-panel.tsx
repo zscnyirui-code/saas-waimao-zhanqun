@@ -48,6 +48,7 @@ const STATUS_BADGE_CLASS: Readonly<Record<ImportSourceStatus, string>> = {
   queued: 'bg-surface-muted text-ink-muted',
   parsing: 'bg-brand-soft text-brand',
   succeeded: 'bg-ok-soft text-ok',
+  partial: 'bg-warn-soft text-warn',
   failed: 'bg-danger-soft text-danger',
 }
 
