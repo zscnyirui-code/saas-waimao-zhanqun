@@ -271,6 +271,9 @@ interface FollowupOverride {
 }
 
 export interface SalesInquiriesDesktopProps {
+  /** false hides the matching buttons; the server refuses the same */
+  readonly canReply?: boolean
+  readonly canExport?: boolean
   locale: string
   initialState?: DesktopViewState
   escalationHref: string
@@ -297,6 +300,8 @@ export function SalesInquiriesDesktop({
   autoLoad = false,
   onInquiryStatusChange,
   onConvertToQuote,
+  canReply = true,
+  canExport = true,
 }: SalesInquiriesDesktopProps) {
   const copy = getSalesDesktopCopy(locale)
   const t = copy.inquiries
@@ -794,15 +799,21 @@ export function SalesInquiriesDesktop({
           <Button asChild variant="outline">
             <Link href={escalationHref}>{escalationLabel}</Link>
           </Button>
-          <Button type="button" variant="outline" disabled={!!assigned.view} onClick={infoFocus.openFrom(() => setInfoMode('export'))}>
-            {t.actions.exportCsv}
-          </Button>
-          <Button type="button" variant="default" onClick={infoFocus.openFrom(() => setInfoMode('manual'))}>
-            {t.actions.manualEntry}
-          </Button>
-          <Button type="button" variant="default" onClick={infoFocus.openFrom(() => setInfoMode('sources'))}>
-            {t.actions.connectSources}
-          </Button>
+          {canExport ? (
+            <Button type="button" variant="outline" disabled={!!assigned.view} onClick={infoFocus.openFrom(() => setInfoMode('export'))}>
+              {t.actions.exportCsv}
+            </Button>
+          ) : null}
+          {canReply ? (
+            <Button type="button" variant="default" onClick={infoFocus.openFrom(() => setInfoMode('manual'))}>
+              {t.actions.manualEntry}
+            </Button>
+          ) : null}
+          {canReply ? (
+            <Button type="button" variant="default" onClick={infoFocus.openFrom(() => setInfoMode('sources'))}>
+              {t.actions.connectSources}
+            </Button>
+          ) : null}
         </div>
       </header>
 

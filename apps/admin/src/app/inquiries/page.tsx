@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { type FollowUpSnapshot, syncFollowUps } from '@/server/inquiry-follow-ups'
+import { memberMay } from '@/server/member-may'
 import { requireSession } from '@/server/session'
 import { readAssignedAction } from './assigned-action'
 import en from './escalation/en.json'
@@ -60,6 +61,8 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
           initialState={parseDesktopViewState(params.state)}
           escalationHref="/inquiries/escalation"
           escalationLabel={escalationLabel}
+          canReply={await memberMay(session, 'inquiry.reply')}
+          canExport={await memberMay(session, 'inquiry.export')}
           liveEnabled={true}
           autoLoad={hasWorkspaceData && params.state === undefined}
         />

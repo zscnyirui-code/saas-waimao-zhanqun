@@ -8,6 +8,7 @@ import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
 import { listBankReturns } from '@/server/bank-return-api'
 import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
+import { memberMay } from '@/server/member-may'
 import { readMerchantPaymentRequestDetail } from '@/server/payment-request-detail-api'
 import { requireSession } from '@/server/session'
 import { BankReturnPanel, type BankReturnSnapshot } from './bank-return-panel'
@@ -70,7 +71,7 @@ export default async function PaymentRequestDetailPage({ params }: { params: Pro
         ) : (
           <>
             <PaymentRequestDetailWorkbench key={scopeKey} requestId={requestId} locale={locale} initialSnapshot={initialSnapshot} />
-            <BankSlipPanel key={`slips-${scopeKey}`} requestId={requestId} locale={locale} />
+            <BankSlipPanel key={`slips-${scopeKey}`} requestId={requestId} locale={locale} canReview={await memberMay(session, 'payment.reconcile')} />
             {bankReturns?.method === 'BANK_TRANSFER' && BigInt(bankReturns.receivedMinor) > 0n ? (
               <BankReturnPanel key={`bank-${scopeKey}`} requestId={requestId} locale={locale} initial={bankReturns} />
             ) : null}

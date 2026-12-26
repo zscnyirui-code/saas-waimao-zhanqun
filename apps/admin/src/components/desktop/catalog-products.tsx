@@ -370,7 +370,10 @@ export function ProductsCatalogWorkbench({
   showBreadcrumb = true,
   liveEnabled = false,
   initialSnapshot = null,
+  canWrite = true,
 }: {
+  /** false hides adding and importing; the server refuses the same */
+  canWrite?: boolean
   locale: string
   attributeEntry?: { source: 'products' | 'catalog'; label: string }
   initialState?: CatalogViewState
@@ -727,12 +730,16 @@ export function ProductsCatalogWorkbench({
               {lt.loadProducts}
             </Button>
           ) : null}
-          <Button type="button" variant="outline" className="ui-press-outline" onClick={importFocus.openFrom}>
-            {p.batchImport}
-          </Button>
-          <Button type="button" variant="default" className="ui-press-primary" disabled={liveBusy} onClick={handleOpenCreate}>
-            {p.createProduct}
-          </Button>
+          {canWrite ? (
+            <>
+              <Button type="button" variant="outline" className="ui-press-outline" onClick={importFocus.openFrom}>
+                {p.batchImport}
+              </Button>
+              <Button type="button" variant="default" className="ui-press-primary" disabled={liveBusy} onClick={handleOpenCreate}>
+                {p.createProduct}
+              </Button>
+            </>
+          ) : null}
         </div>
       </header>
 

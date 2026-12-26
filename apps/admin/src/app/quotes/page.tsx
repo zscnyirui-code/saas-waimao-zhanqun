@@ -71,6 +71,8 @@ export default async function QuotesPage({ searchParams }: { searchParams?: Prom
           showBreadcrumb={false}
           liveEnabled={true}
           initialSnapshot={initialSnapshot}
+          canCreate={await memberMay(session, 'quote.create')}
+          canManagePayments={await memberMay(session, 'psp.manage')}
           workspaceIncoterms={workspaceIncoterms}
         />
         {showDisputes ? (

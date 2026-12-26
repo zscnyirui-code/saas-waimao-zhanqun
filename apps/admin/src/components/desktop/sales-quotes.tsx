@@ -119,6 +119,9 @@ export interface MerchantQuotesSnapshotView {
 }
 
 export interface SalesQuotesDesktopProps {
+  /** false hides the matching buttons; the server refuses the same */
+  readonly canCreate?: boolean
+  readonly canManagePayments?: boolean
   locale: string
   title?: string
   showBreadcrumb?: boolean
@@ -445,6 +448,8 @@ export function SalesQuotesDesktop({
   initialSnapshot = null,
   workspaceIncoterms = [],
   buyer = null,
+  canCreate = true,
+  canManagePayments = true,
 }: SalesQuotesDesktopProps) {
   const copy = getSalesDesktopCopy(locale)
   const t = copy.quotes
@@ -1112,21 +1117,25 @@ export function SalesQuotesDesktop({
               {lt.syncQuotes}
             </Button>
           ) : null}
-          <Button type="button" variant="outline" onClick={() => setProviderOpen(true)}>
-            {t.actions.connectProvider}
-          </Button>
-          <Button
-            type="button"
-            variant="default"
-            data-action="open-quote-editor"
-            onClick={() => {
-              if (liveEnabled) resetDraftFormForNewQuote()
-              else setSelectedTableRow(null)
-              setEditorOpen(true)
-            }}
-          >
-            {t.actions.newQuote}
-          </Button>
+          {canManagePayments ? (
+            <Button type="button" variant="outline" onClick={() => setProviderOpen(true)}>
+              {t.actions.connectProvider}
+            </Button>
+          ) : null}
+          {canCreate ? (
+            <Button
+              type="button"
+              variant="default"
+              data-action="open-quote-editor"
+              onClick={() => {
+                if (liveEnabled) resetDraftFormForNewQuote()
+                else setSelectedTableRow(null)
+                setEditorOpen(true)
+              }}
+            >
+              {t.actions.newQuote}
+            </Button>
+          ) : null}
         </div>
       </header>
 

@@ -7,6 +7,7 @@ import { ListCap, listArgs, pageNumber } from '@/components/list-cap'
 import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
 import { readIncoterms } from '@/server/company-incoterms'
 import { getDb } from '@/server/db'
+import { memberMay } from '@/server/member-may'
 import { canCreateQuote, type QuoteBuyer, readQuoteBuyer } from '@/server/quote-buyer'
 import { listMerchantQuotesAndPaymentsWithCustomers } from '@/server/quote-list'
 import { requireSession } from '@/server/session'
@@ -61,6 +62,8 @@ export default async function QuotesEditorPage({
       initialState={parseDesktopViewState(params.state)}
       liveEnabled={true}
       initialSnapshot={initialSnapshot}
+      canCreate={await memberMay(session, 'quote.create')}
+      canManagePayments={await memberMay(session, 'psp.manage')}
       workspaceIncoterms={workspaceIncoterms}
       buyer={buyer}
     />

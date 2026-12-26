@@ -29,7 +29,8 @@ interface Snapshot {
 }
 
 /** What the buyer sent and what was recorded for this request, including money above the requested amount */
-export function BankSlipPanel({ requestId, locale }: { requestId: string; locale: EnabledAdminLocale }) {
+export function BankSlipPanel({ requestId, locale, canReview = true }: { requestId: string; locale: EnabledAdminLocale; canReview?: boolean }) {
+  // canReview only hides the decision controls; the server refuses the same roles
   const copy = (locale === 'en' ? enMessages : zhMessages).bankSlips
   const id = useId()
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null)
@@ -151,7 +152,7 @@ export function BankSlipPanel({ requestId, locale }: { requestId: string; locale
             {slip.status === 'REJECTED' && slip.reviewNote ? (
               <p className="type-caption w-full text-ink-muted [overflow-wrap:anywhere]">{copy.rejectedReason.replace('{reason}', slip.reviewNote)}</p>
             ) : null}
-            {slip.status === 'SUBMITTED' && rejectingId !== slip.id ? (
+            {canReview && slip.status === 'SUBMITTED' && rejectingId !== slip.id ? (
               <div className="flex w-full flex-wrap gap-2">
                 <Button type="button" className="min-h-11" data-slip-confirm="" onClick={() => setConfirming(slip)}>
                   {copy.confirm}
@@ -205,7 +206,9 @@ export function BankSlipPanel({ requestId, locale }: { requestId: string; locale
           </li>
         ))}
       </ul>
-      {slips.some((slip) => slip.status === 'SUBMITTED') ? <p className="type-caption text-ink-muted [text-wrap:pretty]">{copy.reviewHint}</p> : null}
+      {canReview && slips.some((slip) => slip.status === 'SUBMITTED') ? (
+        <p className="type-caption text-ink-muted [text-wrap:pretty]">{copy.reviewHint}</p>
+      ) : null}
       <ConfirmDialog
         open={confirming !== null}
         onOpenChange={(open) => {

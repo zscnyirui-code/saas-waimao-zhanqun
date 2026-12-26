@@ -103,3 +103,26 @@ it('says "not available" where no list price is stored', () => {
   expect(page).toContain('Not available')
   expect(page).not.toContain('US$0.00 ')
 })
+
+it('leaves out a price per business verification, which is free', async () => {
+  const list = await id(
+    "INSERT INTO price_list (version, markup_bps, effective_from, change_note) VALUES (3, 3000, now(), 'With a check fee') RETURNING id::text AS id",
+  )
+  for (const [code, fee] of [
+    ['x_post', 'X_POST'],
+    ['kyb_check', 'KYB_CHECK'],
+  ]) {
+    await id(
+      `INSERT INTO price_item (price_list_id, markup_bps, kind, code, unit, fee_type, unit_cost_micros, unit_price_micros)
+       VALUES ($1::uuid, 3000, 'THIRD_PARTY', $2, 'COUNT', $3, 3000, 3900) RETURNING id::text AS id`,
+      [list, code, fee],
+    )
+  }
+  await id("UPDATE price_list SET status = 'PUBLISHED', published_by = $2::uuid, effective_from = now() WHERE id = $1::uuid RETURNING id::text AS id", [
+    list,
+    staffId,
+  ])
+  const prices = (await loadPublicPrices()) as PublicPrices
+  expect(prices.list?.items.map((item) => item.feeType)).toEqual(['X_POST'])
+  expect(html(prices)).not.toContain('Business verification')
+})

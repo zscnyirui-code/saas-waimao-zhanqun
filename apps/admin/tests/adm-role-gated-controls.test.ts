@@ -27,11 +27,11 @@ const get = (path: string) => new Request(`${ORIGIN}${path}`)
 const ID = '00000000-0000-4000-8000-000000000001'
 
 /** 渲染页面函数，返回元素树的文本；客户端组件的 props 也在里面。 */
-async function tree(load: () => Promise<{ default: unknown }>): Promise<string> {
+async function tree(load: () => Promise<{ default: unknown }>, params: Record<string, string> = {}): Promise<string> {
   const Page = (await load()).default as (props: unknown) => Promise<unknown>
   const seen = new WeakSet<object>()
   // 文案表这类模块对象带自引用，只展开一次
-  return JSON.stringify(await Page({ searchParams: Promise.resolve({}), params: Promise.resolve({}) }), (_key, value) => {
+  return JSON.stringify(await Page({ searchParams: Promise.resolve({}), params: Promise.resolve(params) }), (_key, value) => {
     if (typeof value !== 'object' || value === null) return value
     // 只读成员的表单换成了渲染为空的组件（见 outreach 页），它的内容不算提供
     if (typeof value.type === 'function' && String(value.type).endsWith('=> null')) return undefined
@@ -44,6 +44,9 @@ const open = (html: string) => !html.includes('data-role-gate')
 const action = (html: string, name: string) => html.includes(`"value":"${name}"`)
 
 const domains = () => import('@/app/site/domains/page')
+const facts = () => import('@/app/facts/page')
+const catalog = () => import('@/app/products/catalog/page')
+const inbound = () => import('@/app/inquiries/page')
 const quotes = () => import('@/app/quotes/page')
 const analytics = () => import('@/app/analytics/page')
 const mobileApprovals = () => import('@/app/mobile/approvals/page')
@@ -327,6 +330,44 @@ const MATRIX: readonly Row[] = [
     name: 'social accounts on the marketing page',
     offered: async () => /"canViewAccounts":true/.test(await tree(marketing)),
     call: async () => (await import('@/app/api/merchant/social-accounts/route')).GET(get('/api/merchant/social-accounts')),
+  },
+  {
+    name: 'confirm or reject a bank slip on a payment request',
+    offered: async () => {
+      return /"canReview":true/.test(await tree(() => import('@/app/quotes/payments/[requestId]/page'), { requestId: ID }))
+    },
+    call: async () =>
+      (await import('@/app/api/payment-requests/[requestId]/bank-slips/[slipId]/route')).PATCH(
+        json(`/api/payment-requests/${ID}/bank-slips/${ID}`, { status: 'ACCEPTED' }, 'PATCH'),
+        { params: Promise.resolve({ requestId: ID, slipId: ID }) },
+      ),
+  },
+  {
+    name: 'add a fact on the facts page',
+    offered: async () => /"canWrite":true/.test(await tree(facts)),
+    call: async () =>
+      (await import('@/app/api/merchant/facts/route')).POST(
+        json('/api/merchant/facts', { subjectType: 'COMPANY', subjectId: null, attributeKey: 'gate_new', value: { t: 'text', text: 'a' } }),
+      ),
+  },
+  {
+    name: 'add a product in the catalog',
+    offered: async () => /"canWrite":true/.test(await tree(catalog)),
+    call: async () => (await import('@/app/api/merchant/products/route')).POST(json('/api/merchant/products', { nameZh: 'a', slug: 'gate-product' })),
+  },
+  {
+    name: 'record an inquiry by hand',
+    offered: async () => /"canReply":true/.test(await tree(inbound)),
+    call: async () =>
+      (await import('@/app/api/merchant/inquiries/route')).POST(json('/api/merchant/inquiries', { idempotencyKey: ID, buyerName: 'a', message: 'a' })),
+  },
+  {
+    name: 'start a new quote',
+    offered: async () => /"canCreate":true/.test(await tree(quotes)),
+    call: async () =>
+      (await import('@/app/api/merchant/quotes/route')).POST(
+        json('/api/merchant/quotes', { currency: 'USD', lines: [{ description: 'a', quantity: '1', unit: 'pcs', unitPriceMinor: '100' }] }),
+      ),
   },
 ]
 

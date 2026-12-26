@@ -4,7 +4,7 @@ import { type FormEvent, type ReactNode, useCallback, useEffect, useState } from
 import { postOpsJson } from '@/components/ops-post'
 
 const URL_PATH = '/api/ops/wallet-metering/price-lists'
-const FEE_TYPES = ['X_POST', 'AGGREGATOR_POST', 'KYB_CHECK', 'SMS', 'WHATSAPP_MESSAGE'] as const
+const FEE_TYPES = ['X_POST', 'AGGREGATOR_POST', 'SMS', 'WHATSAPP_MESSAGE'] as const
 
 const COPY = {
   en: {
@@ -39,7 +39,7 @@ const COPY = {
     cached: 'Cached input, USD per 1M tokens (optional)',
     addFee: 'Add a per-use fee',
     feeType: 'Fee type',
-    feeCode: 'Price code (e.g. aggregator_post, kyb_check, sms:my)',
+    feeCode: 'Price code (e.g. aggregator_post, sms:my)',
     unitCost: 'Supplier price per use, USD',
     add: 'Add price',
     remove: 'Remove',
@@ -99,7 +99,7 @@ const COPY = {
     cached: '缓存输入，美元 / 百万 token（可不填）',
     addFee: '添加按次费用',
     feeType: '费用类型',
-    feeCode: '价目代码（如 aggregator_post、kyb_check、sms:my）',
+    feeCode: '价目代码（如 aggregator_post、sms:my）',
     unitCost: '供应商每次价格（美元）',
     add: '添加价目',
     remove: '删除',
