@@ -41,7 +41,7 @@ export async function GET(): Promise<Response> {
            FROM asset a
            LEFT JOIN source_file s ON s.tenant_id = a.tenant_id AND s.id = a.source_file_id
           WHERE a.tenant_id = app_tenant_id()
-          ORDER BY a.created_at DESC, a.id LIMIT 200`,
+          ORDER BY a.created_at DESC, a.id`,
       )
       const assets = res.rows.map((r) => {
         const createdAtIso = new Date(r.created_at).toISOString()

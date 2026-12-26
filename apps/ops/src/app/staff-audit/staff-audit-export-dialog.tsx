@@ -241,6 +241,8 @@ export function StaffAuditExportDialog({
               aria-describedby={activeErrorMessage ? `${reasonHintId} ${reasonErrorId}` : reasonHintId}
               onChange={(e) => {
                 setReasonDraft(e.target.value)
+                // The server binds a key to its reason, so an edited reason is a new request
+                setIdempotencyKey(createStaffActionIdempotencyKey('audit-export'))
                 if (localErrorCode && e.target.value.trim().length >= 4 && e.target.value.trim().length <= 2000) {
                   setLocalErrorCode(null)
                 }

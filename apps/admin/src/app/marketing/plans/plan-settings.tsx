@@ -8,15 +8,16 @@ import { DatePicker } from '@/components/ui/date-picker'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 
+// third column: F2-02 default posts per week, shown while the field is blank (the spec gives none for Threads)
 const PLATFORMS = [
-  ['FACEBOOK', 'Facebook'],
-  ['INSTAGRAM', 'Instagram'],
-  ['LINKEDIN', 'LinkedIn'],
-  ['PINTEREST', 'Pinterest'],
-  ['YOUTUBE', 'YouTube'],
-  ['TIKTOK', 'TikTok'],
-  ['X', 'X'],
-  ['THREADS', 'Threads'],
+  ['FACEBOOK', 'Facebook', '3'],
+  ['INSTAGRAM', 'Instagram', '3'],
+  ['LINKEDIN', 'LinkedIn', '2'],
+  ['PINTEREST', 'Pinterest', '5'],
+  ['YOUTUBE', 'YouTube', '1–2'],
+  ['TIKTOK', 'TikTok', '1–2'],
+  ['X', 'X', '3'],
+  ['THREADS', 'Threads', undefined],
 ] as const
 
 const COPY = {
@@ -161,7 +162,7 @@ export function PlanSettings({ locale }: { locale: EnabledAdminLocale }) {
         <fieldset className="space-y-3">
           <legend className="type-body-strong text-ink">{t.frequency}</legend>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {PLATFORMS.map(([key, name]) => (
+            {PLATFORMS.map(([key, name, defaultPerWeek]) => (
               <div key={key} className="space-y-1">
                 <label htmlFor={`plan-${key}`} className="type-caption text-ink-muted">
                   {name}
@@ -174,6 +175,7 @@ export function PlanSettings({ locale }: { locale: EnabledAdminLocale }) {
                   min={0}
                   max={21}
                   step={1}
+                  placeholder={defaultPerWeek}
                   disabled={!editable}
                   value={frequency[key] ?? ''}
                   onChange={(e) => setFrequency((prev) => ({ ...prev, [key]: e.target.value }))}
