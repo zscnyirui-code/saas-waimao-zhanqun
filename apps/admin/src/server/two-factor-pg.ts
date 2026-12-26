@@ -9,6 +9,7 @@ import {
   regenerateMerchantRecoveryCodesInDb,
   verifyMerchantTotpFactorInDb,
 } from '@platform/db-repositories/merchant-auth-pg'
+import { recordSignInProtectionChange } from './audit-events'
 import { totpEnv } from './auth'
 import type { AdminSession } from './session'
 
@@ -54,6 +55,7 @@ export async function confirmTwoFactorSetup(db: Db, session: AdminSession, token
       createHash('sha256').update(token).digest(),
     ]),
   )
+  await recordSignInProtectionChange(db, session, 'auth.two_factor_enabled')
   return { boundAt: done.verifiedAt, recoveryCodes: done.recoveryCodesPlainOnce, recoveryCodesRemaining: done.recoveryCodesPlainOnce.length }
 }
 
@@ -80,6 +82,8 @@ export async function replaceRecoveryCodes(db: Db, session: AdminSession, code: 
 
 export async function turnOffTwoFactor(db: Db, session: AdminSession, code: string): Promise<StepUpResult> {
   const step = await stepUp(db, session, code)
-  if (step === 'ok') await disableMerchantTotpFactorInDb(db, { userId: session.userId })
+  if (step === 'ok' && (await disableMerchantTotpFactorInDb(db, { userId: session.userId })).disabled) {
+    await recordSignInProtectionChange(db, session, 'auth.two_factor_disabled')
+  }
   return step
 }

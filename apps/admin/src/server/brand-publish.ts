@@ -190,17 +190,31 @@ async function compileBrandSite(db: Db, session: AdminSession, brandId: string):
   return host
 }
 
+/** I3-01: written in the same transaction as the change of published_at. */
+const recordBrandSiteAudit = (
+  tx: Parameters<Parameters<typeof asMember>[2]>[0],
+  session: AdminSession,
+  action: 'site.brand_published' | 'site.brand_unpublished',
+  brandId: string,
+) =>
+  tx.query(
+    `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id)
+     VALUES ($1::uuid, 'USER', $2::uuid, $3, 'brand', $4::uuid)`,
+    [session.tenantId, session.userId, action, brandId],
+  )
+
 export async function publishBrandSite(db: Db, session: AdminSession, brandId: string, uiLocale: 'en' | 'zh-CN'): Promise<string> {
   const gate = await checkPublishPermissionAndLegalGate(db, session, { uiLocale, returnPath: '/brands' })
   if (gate.kind === 'forbidden') throw new BrandFailure('forbidden')
   if (gate.kind === 'legal_blocked') throw new BrandFailure('legal_required')
   const host = await compileBrandSite(db, session, brandId)
-  await asMember(db, session, (tx) =>
-    tx.query(`UPDATE tenant_brand_profile SET published_at = now(), updated_at = now() WHERE tenant_id = $1::uuid AND id = $2::uuid`, [
-      session.tenantId,
-      brandId,
-    ]),
-  )
+  await asMember(db, session, async (tx) => {
+    const res = await tx.query(
+      `UPDATE tenant_brand_profile SET published_at = now(), updated_at = now() WHERE tenant_id = $1::uuid AND id = $2::uuid RETURNING id`,
+      [session.tenantId, brandId],
+    )
+    if (res.rows.length > 0) await recordBrandSiteAudit(tx, session, 'site.brand_published', brandId)
+  })
   fireAndForgetTenantWebhookEvent({ db, session, eventType: 'site.published', payload: { brandId, hostname: host } })
   return host
 }
@@ -212,12 +226,15 @@ export async function unpublishBrandSite(db: Db, session: AdminSession, brandId:
   })
   // deleteRoute only removes a pointer that belongs to this tenant
   if (brand.siteSlug && brand.publishedAt) await requireBundle().edgeKv.deleteRoute(brandSiteHost(brand.siteSlug), session.tenantId)
-  await asMember(db, session, (tx) =>
-    tx.query(`UPDATE tenant_brand_profile SET published_at = NULL, updated_at = now() WHERE tenant_id = $1::uuid AND id = $2::uuid`, [
-      session.tenantId,
-      brandId,
-    ]),
-  )
+  await asMember(db, session, async (tx) => {
+    // Only a site that is online is taken offline, so a repeated click records nothing
+    const res = await tx.query(
+      `UPDATE tenant_brand_profile SET published_at = NULL, updated_at = now()
+        WHERE tenant_id = $1::uuid AND id = $2::uuid AND published_at IS NOT NULL RETURNING id`,
+      [session.tenantId, brandId],
+    )
+    if (res.rows.length > 0) await recordBrandSiteAudit(tx, session, 'site.brand_unpublished', brandId)
+  })
 }
 
 /**
