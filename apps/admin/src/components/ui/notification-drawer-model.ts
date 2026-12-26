@@ -37,7 +37,13 @@ export interface NotificationViewItem {
   formattedTime: string
   read: boolean
   readAt: string | null
-  targetHref: NotificationDestinationHref | `/inquiries/${string}` | `/quotes/payments/${string}` | '/settings/payments' | '/automation/approvals' | `/quotes/editor/${string}`
+  targetHref:
+    | NotificationDestinationHref
+    | `/inquiries/${string}`
+    | `/quotes/payments/${string}`
+    | '/settings/payments'
+    | '/automation/approvals'
+    | `/quotes/editor/${string}`
   destinationLabel: string
 }
 
