@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-PLATFORM-NAMES-WALLET-CURRENCY",
+      "title": "Platform names and wallet currency are shown correctly",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "A5",
+      "deps": [],
+      "accept": "The wallet shows its own currency and platforms their real names"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-PLATFORM-NAMES-WALLET-CURRENCY",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-26",
+      "task": "ADM-PLATFORM-NAMES-WALLET-CURRENCY",
+      "title": "Platform names and wallet currency are shown correctly",
+      "summary": "Platform names and wallet currency are shown correctly"
+    }
+  ]
+}

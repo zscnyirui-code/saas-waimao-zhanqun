@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "WWW-TRUE-SITE-CLAIMS",
+      "title": "Public website claims match what the product does",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "I7",
+      "deps": [],
+      "accept": "No page claims a feature or verification that does not exist"
+    },
+    {
+      "op": "task_note",
+      "id": "WWW-TRUE-SITE-CLAIMS",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-26",
+      "task": "WWW-TRUE-SITE-CLAIMS",
+      "title": "Public website claims match what the product does",
+      "summary": "Public website claims match what the product does"
+    }
+  ]
+}

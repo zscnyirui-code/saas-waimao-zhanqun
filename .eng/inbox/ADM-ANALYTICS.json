@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-ANALYTICS",
+      "title": "Analytics count form drop-offs, visitor countries and conversion series",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "G1",
+      "deps": [],
+      "accept": "Counts match the stored visits and inquiries of the workspace"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-ANALYTICS",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-26",
+      "task": "ADM-ANALYTICS",
+      "title": "Analytics count form drop-offs, visitor countries and conversion series",
+      "summary": "Analytics count form drop-offs, visitor countries and conversion series"
+    }
+  ]
+}
