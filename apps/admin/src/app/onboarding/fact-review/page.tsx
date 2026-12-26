@@ -51,7 +51,7 @@ export default async function OnboardingFactReviewPage() {
           <LocalDemoNotice locale={uiLocale} />
         </div>
       ) : (
-        <OnboardingFactSwipeWorkbench key={uiLocale} locale={uiLocale} />
+        <OnboardingFactSwipeWorkbench key={uiLocale} locale={uiLocale} workspaceId={session.tenantId} />
       )}
     </AppShell>
   )
