@@ -88,7 +88,6 @@ describe('missing material', () => {
     return files
   }
 
-
   beforeAll(async () => {
     tdb = await createTestDb()
     db = createEntryDb(tdb.appDriver, 'admin')
