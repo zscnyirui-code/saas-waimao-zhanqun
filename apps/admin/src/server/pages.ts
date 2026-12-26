@@ -23,6 +23,7 @@ export type LoadHomeResult =
       factBindings: FactBinding[]
       factValues: Record<string, string>
       fallbackLocale?: SiteLocale
+      defaultLocale?: SiteLocale
     }
 
 export type SaveDraftInput = {
@@ -110,7 +111,9 @@ export async function loadHomeDraft(db: Db, session: PageSession, locale: SiteLo
     const siteRow = site.rows[0]
     const siteId = siteRow?.id
     if (!siteId) return { status: 'no_site' as const }
-    const fallback = siteRow.default_locale && siteRow.locales && !siteRow.locales.includes(locale) ? { fallbackLocale: siteRow.default_locale } : {}
+    const main = siteRow.default_locale
+    const known = main ? { defaultLocale: main } : {}
+    const fallback = main && siteRow.locales && !siteRow.locales.includes(locale) ? { fallbackLocale: main } : {}
     const pg = await tx.query<{ id: string; route: string; draft_version: number; draft_data: PageDoc }>(
       `SELECT id, route, draft_version, draft_data FROM page WHERE tenant_id = $1 AND site_id = $2 AND page_type = 'HOME'`,
       [session.tenantId, siteId],
@@ -138,6 +141,7 @@ export async function loadHomeDraft(db: Db, session: PageSession, locale: SiteLo
       factBindings,
       factValues,
       ...fallback,
+      ...known,
     }
     recordLoadedPageSiteSettings(out, siteId, siteRow.settings)
     return out

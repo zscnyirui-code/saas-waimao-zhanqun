@@ -9,6 +9,7 @@ import type { GlossaryWorkbenchLocale, ParseFileScanStatus, ParseJobBackendStatu
 import { GlossaryParseJobsWorkbench } from './glossary-workbench'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
+import { StandardTermsSection } from './standard-terms-section'
 
 export const dynamic = 'force-dynamic'
 
@@ -89,6 +90,7 @@ export default async function ContentGlossaryParseJobsPage() {
   return (
     <AppShell current="/content" title={copy.pageTitle}>
       <GlossaryParseJobsWorkbench key={scopeKey} locale={uiLocale} initialParseJobs={initialParseJobs} parserConfigured={parserConfigured} />
+      <StandardTermsSection key={`terms:${scopeKey}`} copy={copy} />
     </AppShell>
   )
 }
