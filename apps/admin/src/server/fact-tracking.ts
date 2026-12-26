@@ -38,7 +38,7 @@ async function can(tx: Tx, resource: string, level: 'read' | 'write'): Promise<b
 }
 
 /** 现用事实：沿 supersedes_id 往后找到仍可用的那一条 */
-async function replacements(tx: Tx, ids: readonly string[]) {
+async function replacements(tx: Tx, ids: readonly string[], locale: string) {
   const r = await tx.query<{ root: string; id: string; value: unknown }>(
     `WITH RECURSIVE chain(root, id) AS (
        SELECT id, id FROM fact WHERE tenant_id = app_tenant_id() AND id = ANY($1::uuid[])
@@ -47,7 +47,7 @@ async function replacements(tx: Tx, ids: readonly string[]) {
       WHERE c.id <> c.root AND ${usable('f')}`,
     [ids],
   )
-  return new Map(r.rows.map((x) => [x.root, { factId: x.id, value: displayFactValue(x.value) }]))
+  return new Map(r.rows.map((x) => [x.root, { factId: x.id, value: displayFactValue(x.value, locale) }]))
 }
 
 type PageRow = { id: string; route: string; draft_version: number; draft_data: { schemaVersion: number; locales: Record<string, never> } }
@@ -77,7 +77,7 @@ async function publishedRefs(tx: Tx): Promise<{ factId: string; route: string }[
   )
 }
 
-export async function readFactTracking(db: Db, session: AdminSession): Promise<FactTracking> {
+export async function readFactTracking(db: Db, session: AdminSession, locale = 'en'): Promise<FactTracking> {
   return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
     if (!(await can(tx, 'fact.manage', 'read'))) throw new AppError('forbidden', 'insufficient permission to read fact ledger')
 
@@ -142,12 +142,12 @@ export async function readFactTracking(db: Db, session: AdminSession): Promise<F
         ORDER BY f.valid_until NULLS LAST, f.attribute_key, f.id`,
       [[...uses.keys()]],
     )
-    const next = await replacements(tx, [...uses.keys()])
+    const next = await replacements(tx, [...uses.keys()], locale)
 
     const expiring: FactTracking['expiring'][number][] = []
     const used: FactTracking['used'][number][] = []
     for (const f of facts.rows) {
-      const base = { factId: f.id, attributeKey: f.attribute_key, subject: f.subject, value: displayFactValue(f.value), validUntil: f.valid_until }
+      const base = { factId: f.id, attributeKey: f.attribute_key, subject: f.subject, value: displayFactValue(f.value, locale), validUntil: f.valid_until }
       const expired = f.status === 'EXPIRED' || (f.status === 'CONFIRMED' && f.days_left !== null && f.days_left <= 0)
       const list = [...(uses.get(f.id)?.values() ?? [])]
       if ((f.status === 'CONFIRMED' || f.status === 'EXPIRED') && f.days_left !== null && f.days_left <= 30) {

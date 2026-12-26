@@ -344,7 +344,7 @@ interface FactSqlRow {
   rejection_reason?: string | null
 }
 
-function classifyFactRow(row: FactSqlRow): MerchantFactRowView & { readonly evidenceCount: number; readonly rejectionReason?: string } {
+function classifyFactRow(row: FactSqlRow, locale: string): MerchantFactRowView & { readonly evidenceCount: number; readonly rejectionReason?: string } {
   const effectiveExpired = row.status === 'EXPIRED' || (row.status === 'CONFIRMED' && row.valid_until !== null && row.valid_until <= row.utc_today)
   let effectiveStatus: MerchantFactRowView['effectiveStatus'] = 'pending'
   if (row.status === 'DRAFT') effectiveStatus = 'pending'
@@ -359,7 +359,7 @@ function classifyFactRow(row: FactSqlRow): MerchantFactRowView & { readonly evid
     subjectId: row.subject_id,
     subjectLabel: row.subject_label,
     attributeKey: row.attribute_key,
-    valueDisplay: displayFactValue(row.value),
+    valueDisplay: displayFactValue(row.value, locale),
     riskLevel: row.risk_level,
     status: row.status,
     effectiveStatus,
@@ -368,7 +368,7 @@ function classifyFactRow(row: FactSqlRow): MerchantFactRowView & { readonly evid
     evidenceCount: row.evidence_count,
     ...(row.rejection_reason ? { rejectionReason: row.rejection_reason } : {}),
     updatedAtIso: row.updated_at.toISOString(),
-    ...(row.status === 'DRAFT' ? { editableText: editableText(row.value as Record<string, unknown>) } : {}),
+    ...(row.status === 'DRAFT' ? { editableText: editableText(row.value as Record<string, unknown>, locale) } : {}),
     ...(row.source_file_name
       ? {
           sourceFileName: row.source_file_name,
@@ -417,6 +417,7 @@ export async function listMerchantFactsSnapshot(
   db: Db,
   session: AdminSession,
   filter?: { readonly subjectType?: string; readonly subjectId?: string },
+  locale = 'en',
 ): Promise<MerchantFactsSnapshotView> {
   return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const perm = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'fact.manage', 'read') AS allowed`)
@@ -443,7 +444,7 @@ export async function listMerchantFactsSnapshot(
       params,
     )
 
-    const items = res.rows.map(classifyFactRow)
+    const items = res.rows.map((row) => classifyFactRow(row, locale))
     const counts = { pending: 0, confirmed: 0, expired: 0, rejected: 0 }
     for (const item of items) {
       if (item.effectiveStatus === 'pending') counts.pending += 1
@@ -456,7 +457,12 @@ export async function listMerchantFactsSnapshot(
   })
 }
 
-export async function createMerchantDraftFact(db: Db, session: AdminSession, input: z.infer<typeof createFactDraftSchema>): Promise<MerchantFactRowView> {
+export async function createMerchantDraftFact(
+  db: Db,
+  session: AdminSession,
+  input: z.infer<typeof createFactDraftSchema>,
+  locale = 'en',
+): Promise<MerchantFactRowView> {
   if ((input.subjectType === 'COMPANY') !== (input.subjectId === null)) {
     throw new AppError('invalid_input', 'COMPANY facts require subjectId=null; entity facts require subjectId')
   }
@@ -483,7 +489,7 @@ export async function createMerchantDraftFact(db: Db, session: AdminSession, inp
     const res = await tx.query<FactSqlRow>(`${FACT_ROW_QUERY} WHERE f.tenant_id = app_tenant_id() AND f.id = $1::uuid`, [created.id])
     const row = res.rows[0]
     if (!row) throw new AppError('not_found', 'created fact not found')
-    return classifyFactRow(row)
+    return classifyFactRow(row, locale)
   })
 }
 
@@ -505,7 +511,7 @@ export async function rejectMerchantDraftFact(db: Db, session: AdminSession, fac
   }
 }
 
-export async function confirmMerchantDraftFact(db: Db, session: AdminSession, factId: string): Promise<MerchantFactRowView> {
+export async function confirmMerchantDraftFact(db: Db, session: AdminSession, factId: string, locale = 'en'): Promise<MerchantFactRowView> {
   const repos = createPgDatabaseRepositories(db)
   try {
     await repos.confirmFactInDb({
@@ -529,6 +535,6 @@ export async function confirmMerchantDraftFact(db: Db, session: AdminSession, fa
     const res = await tx.query<FactSqlRow>(`${FACT_ROW_QUERY} WHERE f.tenant_id = app_tenant_id() AND f.id = $1::uuid`, [factId])
     const row = res.rows[0]
     if (!row) throw new AppError('not_found', 'confirmed fact not found')
-    return classifyFactRow(row)
+    return classifyFactRow(row, locale)
   })
 }
