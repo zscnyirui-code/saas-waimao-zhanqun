@@ -75,6 +75,7 @@ const COPY = {
     emptyTitle: '暂无发布版本记录',
     emptyBody: '点击上方“立即发布新版本”将当前草稿与已上架商品提交数据库受控质检。',
     errorGeneric: '发布操作暂未完成，请核对站点初始化状态与权限后重试。',
+    brandSitesFailed: '新版本已上线，但以下品牌站未能更新，仍显示之前的内容：{names}。请到品牌页检查后再发布一次。',
     schedule: {
       heading: '定时发布排期',
       badge: '本地排期预览 · 待接调度接口',
@@ -128,6 +129,8 @@ const COPY = {
     emptyTitle: 'No release history yet',
     emptyBody: 'Select “Publish new release” above to run database QA checks and promote your storefront.',
     errorGeneric: 'Could not complete release action. Verify site setup and publish permissions.',
+    brandSitesFailed:
+      'The release is live, but these brand sites could not be updated and still show their earlier content: {names}. Check them on the Brands page, then publish again.',
     schedule: {
       heading: 'Scheduled Publish Window',
       badge: 'Local preview · scheduler pending',
@@ -179,6 +182,7 @@ export function SiteReleasesConsole({
   const [qaBlockers, setQaBlockers] = useState<readonly QaBlockerFinding[]>([])
   const [drawerTarget, setDrawerTarget] = useState<QaReportDrawerTarget | null>(null)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
+  const [failedBrandSites, setFailedBrandSites] = useState<readonly string[]>([])
   const qaTriggerRef = useRef<HTMLElement | null>(null)
 
   const releases = snapshot?.releases ?? []
@@ -257,6 +261,7 @@ export function SiteReleasesConsole({
     setBusy(true)
     setErrorMsg(null)
     setQaBlockers([])
+    setFailedBrandSites([])
     try {
       const res = await fetch('/api/releases', {
         method: 'POST',
@@ -266,7 +271,7 @@ export function SiteReleasesConsole({
         body: JSON.stringify({ locale: lang }),
       })
       const payload = (await res.json().catch(() => null)) as
-        | { ok: true; release: SiteReleaseRowView }
+        | { ok: true; release: SiteReleaseRowView; failedBrandSites?: string[] }
         | { ok: false; code?: string; findings?: QaBlockerFinding[] }
         | null
 
@@ -279,6 +284,7 @@ export function SiteReleasesConsole({
         return
       }
       applyPromotedRelease(payload.release)
+      setFailedBrandSites(payload.failedBrandSites ?? [])
     } catch {
       setErrorMsg(t.errorGeneric)
     } finally {
@@ -291,6 +297,7 @@ export function SiteReleasesConsole({
     setBusy(true)
     setErrorMsg(null)
     setQaBlockers([])
+    setFailedBrandSites([])
     try {
       const res = await fetch(`/api/releases/${releaseId}/rollback`, {
         method: 'POST',
@@ -299,7 +306,10 @@ export function SiteReleasesConsole({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({}),
       })
-      const payload = (await res.json().catch(() => null)) as { ok: true; release: SiteReleaseRowView } | { ok: false; findings?: QaBlockerFinding[] } | null
+      const payload = (await res.json().catch(() => null)) as
+        | { ok: true; release: SiteReleaseRowView; failedBrandSites?: string[] }
+        | { ok: false; findings?: QaBlockerFinding[] }
+        | null
       if (res.status === 422 && payload && payload.ok === false) {
         setQaBlockers(payload.findings ?? [])
         return
@@ -309,6 +319,7 @@ export function SiteReleasesConsole({
         return
       }
       applyPromotedRelease(payload.release)
+      setFailedBrandSites(payload.failedBrandSites ?? [])
     } catch {
       setErrorMsg(t.errorGeneric)
     } finally {
@@ -371,6 +382,12 @@ export function SiteReleasesConsole({
               </Link>
             </div>
           </div>
+        ) : null}
+
+        {failedBrandSites.length > 0 ? (
+          <p role="alert" className="rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft px-3 py-2 text-xs text-warn [overflow-wrap:anywhere]">
+            {t.brandSitesFailed.replace('{names}', () => failedBrandSites.join(lang === 'en' ? ', ' : '、'))}
+          </p>
         ) : null}
 
         {errorMsg ? (

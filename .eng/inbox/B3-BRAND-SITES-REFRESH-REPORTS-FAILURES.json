@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "B3-BRAND-SITES-REFRESH-REPORTS-FAILURES",
+      "title": "Refresh brand sites in the workspace of the release and name failures",
+      "kind": "fix",
+      "priority": "P1",
+      "module": "B3-09",
+      "deps": [],
+      "accept": "After a release the brand sites of that workspace are refreshed, also when the member switches the workspace, and failed ones are named."
+    },
+    {
+      "op": "task_note",
+      "id": "B3-BRAND-SITES-REFRESH-REPORTS-FAILURES",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-25",
+      "task": "B3-BRAND-SITES-REFRESH-REPORTS-FAILURES",
+      "title": "Refresh brand sites in the workspace of the release and name failures",
+      "summary": "After a release the brand sites of that workspace are refreshed, also when the member switches the workspace, and failed ones are named."
+    }
+  ]
+}

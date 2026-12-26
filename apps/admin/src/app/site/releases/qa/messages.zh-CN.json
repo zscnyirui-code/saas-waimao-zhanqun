@@ -122,6 +122,7 @@
     }
   },
   "rollback": {
+    "brandSitesFailed": "回滚版本已上线，但以下品牌站未能更新，仍显示之前的内容：{names}。请到品牌页检查后，在发布控制台重新发布一次。",
     "preflightHeading": "安全回滚预检与执行",
     "preflightSubtitle": "回滚将以所选历史上线快照为基准生成新候选版本，并重新通过数据库事实与到期质检门禁后切换至线上。",
     "targetLabel": "所选目标快照",
