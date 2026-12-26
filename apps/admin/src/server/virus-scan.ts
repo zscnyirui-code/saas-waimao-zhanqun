@@ -5,8 +5,10 @@ import { scanForViruses } from '@platform/adapters/clamav-scan'
 /** The scanner found malware: the upload is refused and nothing is stored. */
 export class InfectedUpload extends Error {
   readonly code = 'virus_found'
-  constructor(readonly signature: string) {
+  readonly signature: string
+  constructor(signature: string) {
     super('virus_found')
+    this.signature = signature
   }
 }
 
