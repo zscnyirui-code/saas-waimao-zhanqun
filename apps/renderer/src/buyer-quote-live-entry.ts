@@ -8,6 +8,7 @@
 import type { SiteLocale } from '@platform/core'
 import { type BuyerPageShellOptions, type RenderedBuyerPageArtifact, renderBuyerShellDocument } from './buyer-pages-templates.ts'
 import { buildBankAccountBlockScript } from './buyer-quote-bank-account.ts'
+import { buildSlipUploadScript, CURRENCY_DIGITS } from './buyer-quote-slip-upload.ts'
 
 export interface BuyerQuoteCheckoutEntryConfig {
   readonly enabled?: boolean
@@ -481,6 +482,7 @@ dialog.bt-leave-dialog::backdrop {
 function buildLiveQuoteEntryScript(locale: SiteLocale): string {
   return `(function () {
   ${buildBankAccountBlockScript(locale)}
+  ${buildSlipUploadScript(locale)}
   const root = document.querySelector('[data-live-quote-entry]');
   if (!root) return;
   const mode = root.getAttribute('data-entry-mode') || 'quote';
@@ -502,8 +504,8 @@ function buildLiveQuoteEntryScript(locale: SiteLocale): string {
 
   function formatMinor(currency, minorStr) {
     const upper = String(currency || 'USD').toUpperCase();
-    // ISO 4217 minor units, as in packages/core money.ts; every other currency has two
-    const digits = 'BHD IQD JOD KWD LYD OMR TND'.indexOf(upper) >= 0 ? 3 : 'BIF CLP DJF GNF ISK JPY KMF KRW PYG RWF UGX VND VUV XAF XOF XPF'.indexOf(upper) >= 0 ? 0 : 2;
+    const exponents = ${JSON.stringify(CURRENCY_DIGITS)};
+    const digits = Object.prototype.hasOwnProperty.call(exponents, upper) ? exponents[upper] : 2;
     const raw = Number(minorStr || '0');
     if (!Number.isFinite(raw)) return upper + ' 0';
     const val = (raw / Math.pow(10, digits)).toFixed(digits);
@@ -739,6 +741,9 @@ function buildLiveQuoteEntryScript(locale: SiteLocale): string {
               refP.textContent = (root.getAttribute('data-lbl-transferref') || 'Ref') + ': ';
               isolate(refP, String(pr.transferReference));
               card.appendChild(refP);
+            }
+            if (pr.method === 'BANK_TRANSFER' && pr.status === 'PENDING') {
+              btSlipUpload(card, pr, quoteCode, (root.getAttribute('data-wire-slip-action') || '/_api/payments/wire-slip') + '/file');
             }
             if (mode === 'checkout' && typeof pr.checkoutUrl === 'string' && pr.checkoutUrl.indexOf('https://') === 0) {
               const btn = document.createElement('button');

@@ -11,6 +11,7 @@ import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
 import { readMerchantPaymentRequestDetail } from '@/server/payment-request-detail-api'
 import { requireSession } from '@/server/session'
 import { BankReturnPanel, type BankReturnSnapshot } from './bank-return-panel'
+import { BankSlipPanel } from './bank-slip-panel'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
 import { buildScopeHashKey, type PaymentRequestDetailSnapshotInput } from './payment-request-detail-model'
@@ -69,6 +70,7 @@ export default async function PaymentRequestDetailPage({ params }: { params: Pro
         ) : (
           <>
             <PaymentRequestDetailWorkbench key={scopeKey} requestId={requestId} locale={locale} initialSnapshot={initialSnapshot} />
+            <BankSlipPanel key={`slips-${scopeKey}`} requestId={requestId} locale={locale} />
             {bankReturns?.method === 'BANK_TRANSFER' && BigInt(bankReturns.receivedMinor) > 0n ? (
               <BankReturnPanel key={`bank-${scopeKey}`} requestId={requestId} locale={locale} initial={bankReturns} />
             ) : null}

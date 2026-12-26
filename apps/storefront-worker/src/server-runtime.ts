@@ -41,6 +41,7 @@ import {
 } from './site-events.ts'
 import type { StorefrontPgEdgeConfig, StorefrontWorkerApp } from './types.ts'
 import { registerRuntimePgEdge } from './webhook.ts'
+import { MAX_SLIP_FORM_BYTES, WIRE_SLIP_FILE_PATH } from './wire-slip-upload.ts'
 
 const PROBE_TENANT_UUID = '00000000-0000-4000-8000-000000000000'
 const VALID_HOST_HEADER_RE = /^(?:\[[0-9a-fA-F:]+\]|[a-zA-Z0-9.-]+)(?::\d{1,5})?$/
@@ -515,8 +516,10 @@ async function toLiveFetchRequest(req: IncomingMessage, maxBodyBytes: number): P
     headers.set('cf-ipcountry', country)
   }
   headers.set('cf-connecting-ip', resolveTrustedClientIpFromIncomingRequest(req))
-  const body = await readBoundedIncomingBody(req, maxBodyBytes)
   const rawUrl = req.url ?? '/'
+  // The buyer's bank slip file is the one larger body the gateway takes.
+  const cap = rawUrl.split('?')[0] === WIRE_SLIP_FILE_PATH ? Math.max(maxBodyBytes, MAX_SLIP_FORM_BYTES) : maxBodyBytes
+  const body = await readBoundedIncomingBody(req, cap)
   if (!rawUrl.startsWith('/') || rawUrl.startsWith('//')) {
     throw Object.assign(new Error('Request target must be origin-form path'), { status: 400 })
   }

@@ -17,6 +17,7 @@ const matchSchema = z
     voucherSerial: markOfflinePaymentSchema.shape.bankReference,
     voucherFileName: z.string().trim().min(1).max(255),
     note: z.string().trim().max(500).optional(),
+    confirmDuplicate: z.boolean().optional(),
   })
   .refine((v) => v.transactionId === v.paymentRequestId)
 
@@ -38,6 +39,7 @@ export async function POST(request: Request): Promise<Response> {
         receivedAmountMinor: await readMatchAmount(db, gated.session, paymentRequestId, slipId),
         note: [voucherFileName, note].filter(Boolean).join(' · '),
         ...(slipId ? { slipId } : {}),
+        ...(parsed.data.confirmDuplicate ? { confirmDuplicate: true } : {}),
       },
       { requireFullPayment: true },
     )
@@ -56,8 +58,8 @@ export async function POST(request: Request): Promise<Response> {
     })
     return jsonOk({ matchId: result.receiptId, matchedAtIso: result.paymentRequest.paidAtIso ?? result.paymentRequest.statusChangedAt }, 201)
   } catch (error) {
-    // The two refusals the dialog explains in words.
-    if (isAppError(error) && (error.message === 'slip_partial' || error.message === 'serial_recorded')) {
+    // The refusals the dialog can tell apart.
+    if (isAppError(error) && (error.message === 'slip_partial' || error.message === 'serial_recorded' || error.message === 'over_due' || error.message === 'possible_duplicate')) {
       return jsonFailure('conflict', 409, { reason: error.message })
     }
     return mapRouteError(error)

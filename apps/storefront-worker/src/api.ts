@@ -20,6 +20,7 @@ import { FIRST_PARTY_PAGEVIEW_BEACON_PATH, type FirstPartyPageviewBeaconConfig, 
 import { buildSafeResponseHeaders, jsonResponse, normalizeHostname, parseJsonObjectBody, readBoundedBytes } from './http.ts'
 import { sendInquiryReceipt } from './inquiry-receipt.ts'
 import type { ResolvedPublishedSiteTarget, StorefrontPgEdgeConfig } from './types.ts'
+import { handleWireSlipUpload, WIRE_SLIP_FILE_PATH } from './wire-slip-upload.ts'
 
 const CHAT_LEAD_TOKEN_TTL_MS = 30 * 60 * 1000
 const runtimeHmacKeys = new WeakMap<PlatformBackendRuntime, Buffer>()
@@ -1715,6 +1716,9 @@ async function handleWireSlipSubmission(
     if (pgCode === '23505') {
       return jsonResponse(202, { accepted: true }, { noindex: true })
     }
+    if (pgCode === 'E3003') {
+      return jsonResponse(409, { code: 'slip_limit', message: 'Three slips are already waiting for the seller to check' }, { noindex: true })
+    }
     if (pgCode === '42501') {
       return jsonResponse(
         403,
@@ -2120,6 +2124,15 @@ export async function handleApiRequest(ctx: {
       return jsonResponse(405, { code: 'invalid_input', message: 'Method not allowed' }, { noindex: true })
     }
     return handleSubscribe(request, hostname, runtime, maxJsonBodyBytes, pgEdge)
+  }
+
+  if (pathname === WIRE_SLIP_FILE_PATH) {
+    if (method !== 'POST') {
+      return jsonResponse(405, { code: 'invalid_input', message: 'Method not allowed' }, { noindex: true })
+    }
+    if (!pgEdge) return jsonResponse(503, { code: 'service_unavailable' }, { noindex: true })
+    const site = await resolvePublishedSiteByHost(runtime, hostname, pgEdge)
+    return handleWireSlipUpload(request, pgEdge.edgeDb, site.tenantId)
   }
 
   if (pathname === '/_api/payments/wire-slip') {

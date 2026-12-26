@@ -236,7 +236,11 @@
         "receiptNote": "收款状态时间线与财务审计事件已同步更新。",
         "errorTitle": "登记线下收款失败",
         "errorConflict": "未记录：这个银行流水号在本收款单上已经计过一次，或收款单已不是待付款状态。请刷新查看已存记录。",
-        "errorDefault": "线下核销接口未接入或响应异常，未修改原收款状态，请稍后重试。"
+        "errorDefault": "线下核销接口未接入或响应异常，未修改原收款状态，请稍后重试。",
+        "errorOverDue": "这个金额超过了待收金额。请核对后勾选下面的选项再记录。",
+        "overConfirm": "实收确实多于待收金额，按全额记录。",
+        "errorDuplicate": "这笔请求上已经记过相同的金额。请核对银行流水：同一笔转账只能记一次。",
+        "duplicateConfirm": "这是另一笔转账，一并记录。"
       },
       "cancel": {
         "trigger": "取消",
@@ -289,5 +293,43 @@
       "FORBIDDEN": "只有工作区所有者或财务可以登记退款。",
       "GENERIC": "未保存，请检查填写内容后重试。"
     }
+  },
+  "bankSlips": {
+    "title": "转账凭证与到账记录",
+    "loadFailed": "凭证没有加载出来。",
+    "retry": "重试",
+    "download": "下载买家上传的文件",
+    "overpaid": "实收比应收多 {amount}。",
+    "reviewHint": "待核对的凭证不算已付款；请与银行账户核对后，在这里确认。",
+    "status": {
+      "SUBMITTED": "待您核对",
+      "ACCEPTED": "已确认",
+      "REJECTED": "已驳回"
+    },
+    "source": {
+      "BUYER": "买家提交",
+      "MERCHANT": "团队登记"
+    },
+    "confirm": "确认到账",
+    "reject": "驳回",
+    "confirmTitle": "确认这笔钱已到账？",
+    "confirmBody": "请先核对银行账户。确认后下面的金额会记到这笔收款上，且不能撤销。",
+    "amountLabel": "金额",
+    "extraWarning": "这笔收款已不再待付。只有确实是另外又收到一笔钱时才确认。",
+    "partHint": "金额少于还应收的数额，收款单会继续等待余款。",
+    "reasonLabel": "驳回原因",
+    "reasonRequired": "请先填写原因再驳回。",
+    "rejectSubmit": "驳回凭证",
+    "rejecting": "正在驳回…",
+    "close": "继续待核对",
+    "forbidden": "只有所有者或财务可以确认或驳回凭证。",
+    "overDue": "这笔收款已经付清。请刷新页面核对后再确认。",
+    "reviewFailed": "没有保存成功。请刷新页面后重试。",
+    "possibleDuplicate": "这笔看起来和已记过账的一笔转账相同（附言/流水号相同，或同一天同一金额）。尚未保存。",
+    "duplicateWarning": "请对照银行流水。只有银行确实显示两笔转账时才确认。",
+    "confirmSecond": "确认是第二笔转账",
+    "overWarning": "比还应收的金额多 {amount}。金额是买家自己填写的，请对照银行流水后再确认。",
+    "confirmOver": "确认超出的金额",
+    "rejectedReason": "原因：{reason}"
   }
 }

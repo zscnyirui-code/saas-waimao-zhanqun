@@ -19,6 +19,7 @@ export interface RawNotificationItem {
   id: string
   eventType: string | null
   createdAt: string
+  paymentRequestId?: string
   readAt: string | null
   inquiry?: { id: string; country: string | null; product: string | null; quantity: number | null }
   bankAccount?: { event: 'added' | 'activated'; bankName: string; accountLast4: string; currency: string }
@@ -34,7 +35,7 @@ export interface NotificationViewItem {
   formattedTime: string
   read: boolean
   readAt: string | null
-  targetHref: NotificationDestinationHref | `/inquiries/${string}` | '/settings/payments'
+  targetHref: NotificationDestinationHref | `/inquiries/${string}` | `/quotes/payments/${string}` | '/settings/payments'
   destinationLabel: string
 }
 
@@ -91,6 +92,7 @@ const isoTimestampSchema = z.iso.datetime()
 
 const rawNotificationItemSchema = z.object({
   id: z.guid(),
+  paymentRequestId: z.guid().optional(),
   eventType: z.string().nullable(),
   createdAt: isoTimestampSchema,
   readAt: isoTimestampSchema.nullable(),
@@ -216,7 +218,13 @@ export function toNotificationViewItems(rawItems: readonly RawNotificationItem[]
       formattedTime: `${raw.createdAt.slice(0, 19).replace('T', ' ')} UTC`,
       read: raw.readAt !== null,
       readAt: raw.readAt,
-      targetHref: raw.inquiry ? (`/inquiries/${raw.inquiry.id}` as const) : raw.bankAccount ? '/settings/payments' : targetHref,
+      targetHref: raw.inquiry
+        ? (`/inquiries/${raw.inquiry.id}` as const)
+        : raw.bankAccount
+          ? '/settings/payments'
+          : raw.paymentRequestId
+            ? (`/quotes/payments/${raw.paymentRequestId}` as const)
+            : targetHref,
       destinationLabel: copy.destinations[targetHref],
     }
   })
