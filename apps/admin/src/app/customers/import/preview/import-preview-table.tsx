@@ -13,6 +13,7 @@ import {
   isNotImported,
   type MappedContactFields,
   type RowFieldErrorCode,
+  savedCountryCode,
 } from './import-preview-model'
 
 function StatusPill({
@@ -97,7 +98,9 @@ export interface PreviewStructuredTableProps {
 }
 
 function NotImported({ copy, field, value }: { copy: ImportPreviewMessages; field: ActiveTargetField; value: string }) {
-  return isNotImported(field, value) ? <span className="block type-caption text-warn">{copy.preview.notImported}</span> : null
+  if (isNotImported(field, value)) return <span className="block type-caption text-warn">{copy.preview.notImported}</span>
+  const code = field === 'country' ? savedCountryCode(value) : null
+  return code ? <span className="block type-caption text-ink-muted">{formatTemplate(copy.preview.savedAs, { code })}</span> : null
 }
 
 export function PreviewStructuredTable({

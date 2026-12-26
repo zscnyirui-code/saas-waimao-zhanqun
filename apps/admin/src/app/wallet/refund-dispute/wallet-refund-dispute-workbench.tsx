@@ -67,6 +67,7 @@ function chargeStatusBadgeClass(status: UsageChargeStatus): string {
       return 'border-warn/30 bg-warn-soft text-warn'
     case 'DISPUTED':
       return 'border-info/30 bg-info-soft text-info'
+    case 'DECLINED':
     case 'REFUNDED':
       return 'border-line bg-surface-muted text-ink-muted'
   }
@@ -805,6 +806,11 @@ export function WalletRefundDisputeWorkbench(props: WalletRefundDisputeWorkbench
                       <td className="px-3 py-3">
                         <p className="font-medium text-ink [overflow-wrap:anywhere]">{charge.title}</p>
                         {charge.moduleLabel ? <p className="text-xs text-ink-subtle">{charge.moduleLabel}</p> : null}
+                        {charge.staffReply ? (
+                          <p data-staff-reply="" className="mt-1 max-w-sm text-xs text-ink-muted [overflow-wrap:anywhere]">
+                            {copy.disputeSection.staffReplyLabel}: {charge.staffReply}
+                          </p>
+                        ) : null}
                       </td>
                       <td className="px-3 py-3 text-xs text-ink-muted">{charge.settledAt}</td>
                       <td className="px-3 py-3 tabular-nums font-medium text-ink">{formatMinorAmount(charge.amountMinor, locale, charge.currency)}</td>
@@ -849,6 +855,11 @@ export function WalletRefundDisputeWorkbench(props: WalletRefundDisputeWorkbench
                       <p className="font-mono text-xs text-ink-muted">{charge.shortRef}</p>
                       <h3 className="type-body-strong text-ink [overflow-wrap:anywhere]">{charge.title}</h3>
                       {charge.moduleLabel ? <p className="type-caption text-ink-subtle">{charge.moduleLabel}</p> : null}
+                      {charge.staffReply ? (
+                        <p data-staff-reply="" className="type-caption text-ink-muted [overflow-wrap:anywhere]">
+                          {copy.disputeSection.staffReplyLabel}: {charge.staffReply}
+                        </p>
+                      ) : null}
                     </div>
                     <span className={`inline-flex shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-medium ${chargeStatusBadgeClass(charge.status)}`}>
                       {copy.disputeSection.statusLabels[charge.status]}
