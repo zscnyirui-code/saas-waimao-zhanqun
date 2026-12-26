@@ -51,6 +51,7 @@ export interface OpsAppealRow {
   readonly tenant: string
   readonly submittedAtIso: string
   readonly outcome: 'UPHELD' | 'OVERTURNED' | null
+  readonly appealText: string
 }
 
 export interface OpsAppealCaseItem {
@@ -189,20 +190,33 @@ export async function readOpsAppealsSnapshot(
   }
 }
 
-/** 兼容既有只读摘要调用（已接入 qaTenantIds 隔离与短编号脱敏）；读不到返回 null */
+/** 服务端摘要读取（按内部编号，不向页面或接口输出）；受限会话只看自己的商户；读不到返回 null */
 export async function loadOpsAppeals(): Promise<readonly OpsAppealRow[] | null> {
   try {
-    const auth = await requireOpsApiStaff('运营台读取申诉记录')
+    const reason = '运营台读取申诉记录'
+    const auth = await requireOpsApiStaff(reason)
     if (auth instanceof Response) return null
-    const snapshot = await readOpsAppealsSnapshot(auth.db, {
-      staff: auth.staff,
-      qaTenantIds: auth.qaTenantIds,
-    })
-    return snapshot.appeals.map((a) => ({
-      id: a.actionRef,
-      tenant: a.tenantName,
-      submittedAtIso: a.submittedAtIso,
-      outcome: a.outcome,
+    const res = await auth.db.asPlatform({ staffId: auth.staff.staffId, reason }, (tx) =>
+      tx.query<{
+        id: string
+        tenant: string
+        appeal_submitted_at: Date | string
+        appeal_outcome: 'UPHELD' | 'OVERTURNED' | null
+        appeal_text: string | null
+      }>(
+        `SELECT e.id::text AS id, t.legal_name AS tenant, e.appeal_submitted_at, e.appeal_outcome, e.appeal_text
+           FROM enforcement_action e JOIN tenant t ON t.id = e.tenant_id
+          WHERE e.appeal_submitted_at IS NOT NULL AND ($1::uuid[] IS NULL OR e.tenant_id = ANY($1::uuid[]))
+          ORDER BY e.appeal_submitted_at DESC LIMIT 100`,
+        [auth.qaTenantIds ? [...auth.qaTenantIds] : null],
+      ),
+    )
+    return res.rows.map((r) => ({
+      id: r.id,
+      tenant: redactAppealRawUuids(r.tenant),
+      submittedAtIso: toIso(r.appeal_submitted_at),
+      outcome: r.appeal_outcome,
+      appealText: redactAppealRawUuids(r.appeal_text ?? ''),
     }))
   } catch {
     return null
