@@ -19,6 +19,7 @@ export const advanceOrderSchema = z.discriminatedUnion('action', [
     acknowledgeUnpaid: z.boolean().optional(),
   }),
   z.strictObject({ action: z.literal('complete') }),
+  z.strictObject({ action: z.literal('cancel'), reason: z.string().trim().min(1).max(1000) }),
 ])
 
 export interface OrderRow {
@@ -162,11 +163,18 @@ export async function advanceOrder(db: Db, session: AdminSession, orderId: strin
         input.carrier ?? null,
         input.trackingNumber,
       ])
+    } else if (input.action === 'cancel') {
+      if (order.status !== 'IN_PRODUCTION') throw new AppError('conflict', 'only an order in production can be cancelled')
+      // 只改订单状态：已收的钱不在这里退
+      await tx.query(`UPDATE order_lite SET status = 'CANCELLED', cancel_reason = $2 WHERE tenant_id = app_tenant_id() AND id = $1::uuid`, [
+        orderId,
+        input.reason,
+      ])
     } else {
       if (order.status !== 'SHIPPED') throw new AppError('conflict', 'only a shipped order can be completed')
       await tx.query(`UPDATE order_lite SET status = 'COMPLETED' WHERE tenant_id = app_tenant_id() AND id = $1::uuid`, [orderId])
     }
     await audit(tx, `order.${input.action}`, orderId)
-    return { status: input.action === 'ship' ? 'SHIPPED' : 'COMPLETED' }
+    return { status: { ship: 'SHIPPED', complete: 'COMPLETED', cancel: 'CANCELLED' }[input.action] }
   })
 }

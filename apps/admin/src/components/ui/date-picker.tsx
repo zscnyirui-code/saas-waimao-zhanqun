@@ -145,8 +145,14 @@ export function DatePicker({
           data-slot="date-picker-calendar"
           align="start"
           sideOffset={6}
-          // 焦点交给日历：落在已选日或今天上，方向键即可移动。
-          onOpenAutoFocus={(event) => event.preventDefault()}
+          // 焦点落在已选日或今天上，方向键即可移动。必须等浮层的焦点范围登记后再移：
+          // 放在模态抽屉里时，更早的 focus() 会被抽屉的焦点范围拉回触发按钮。
+          onOpenAutoFocus={(event) => {
+            const day = (event.currentTarget as HTMLElement | null)?.querySelector<HTMLElement>('button[data-date][tabindex="0"]')
+            if (!day) return
+            event.preventDefault()
+            day.focus()
+          }}
           className="z-50 w-[336px] max-w-[calc(100vw-1.5rem)] rounded-[var(--radius-card)] border border-line bg-surface p-3 text-ink shadow-[var(--shadow-floating)] motion-safe:data-[state=open]:animate-[adm-fade-in_var(--motion-overlay-enter)_var(--motion-ease-enter)]"
         >
           <DayPicker

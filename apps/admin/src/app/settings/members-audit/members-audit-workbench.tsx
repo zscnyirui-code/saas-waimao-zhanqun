@@ -400,7 +400,11 @@ export function MembersAuditWorkbench({
         return
       }
       if (!res.ok) {
-        setMemberActionError(copy.members.roleUpdateFailed)
+        const refusal = res.status === 409 ? ((await res.json().catch(() => null)) as { code?: string } | null) : null
+        if (refusal?.code === 'OWNERSHIP_TRANSFER_REQUIRED') {
+          setRoleDrafts(({ [memberId]: _refused, ...rest }) => rest)
+          setMemberActionError(copy.members.ownershipTransferRequired)
+        } else setMemberActionError(copy.members.roleUpdateFailed)
         return
       }
 

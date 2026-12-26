@@ -180,7 +180,7 @@ export async function GET(request: Request): Promise<Response> {
       // D4-05: how many customers fall in each country, category and level, over everyone this member can see.
       const grouped = await tx.query<{ kind: string; value: string; count: number }>(
         `WITH visible AS (
-           SELECT c.country, c.tags FROM contact c
+           SELECT c.country, c.tags, coalesce(c.data_source, c.source) AS source FROM contact c
             WHERE c.tenant_id = $1::uuid
               AND (NOT $2::boolean
                    OR c.created_by = $3::uuid
@@ -188,6 +188,8 @@ export async function GET(request: Request): Promise<Response> {
          )
          SELECT kind, value, count(*)::int AS count FROM (
            SELECT 'countries' AS kind, country::text AS value FROM visible WHERE country IS NOT NULL
+           UNION ALL
+           SELECT 'sources', source FROM visible
            UNION ALL
            SELECT CASE WHEN tag LIKE 'category:%' THEN 'categories' ELSE 'levels' END, substr(tag, strpos(tag, ':') + 1)
              FROM visible, unnest(tags) AS tag WHERE tag LIKE 'category:%' OR tag LIKE 'level:%'
@@ -222,6 +224,8 @@ export async function GET(request: Request): Promise<Response> {
       return jsonOk({
         activeImportJobId: job?.rows[0]?.id ?? null,
         groups: { countries: groupOf('countries'), categories: groupOf('categories'), levels: groupOf('levels') },
+        // What the source filter offers: the values actually stored
+        sources: groupOf('sources'),
         items,
         page,
         pageSize,
