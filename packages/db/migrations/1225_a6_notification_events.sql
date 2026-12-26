@@ -1,6 +1,7 @@
 -- A6-03 / A6-04: the other catalogue events whose cause exists, and one place that applies each member's choices:
 -- channel (in-app is always written), quiet hours (the e-mail waits) and daily digest (the e-mail waits for 08:00 local).
--- Held e-mails are sent by the hourly job (apps/admin/src/server/notification-sweep.ts), which then records the outcome.
+-- E-mails nobody has handed to the provider yet are sent by the hourly job (apps/admin/src/server/notification-sweep.ts)
+-- once due; it records the outcome.
 -- The moment this migration ran. The hourly job only looks at what happened after it, so switching it on does not
 -- announce old inquiries or decisions, nor mail notifications that were written before.
 DO $$ BEGIN
@@ -247,7 +248,8 @@ BEGIN
   RETURN NULL;
 END $$;
 
--- the storefront sends only what is due now; held and digest e-mails stay for the job
+-- as in 1211 (a held e-mail is handed to the provider with its later send time), except that an e-mail collected for the
+-- daily digest is left for the hourly job
 CREATE OR REPLACE FUNCTION a6_claim_inquiry_mails(p_idempotency_key text, p_provider text)
 RETURNS TABLE (delivery_id uuid, to_email text, locale text, payload jsonb, send_at timestamptz)
 LANGUAGE sql SECURITY DEFINER SET search_path = public, pg_temp AS $$
@@ -257,10 +259,10 @@ LANGUAGE sql SECURITY DEFINER SET search_path = public, pg_temp AS $$
       JOIN notification n ON n.tenant_id = i.tenant_id AND n.dedupe_key = 'inquiry.received:' || i.id
      WHERE i.tenant_id = app_tenant_id() AND i.channel = 'WEB_FORM' AND i.idempotency_key = p_idempotency_key
        AND d.tenant_id = n.tenant_id AND d.notification_id = n.id AND d.channel = 'EMAIL' AND d.status = 'QUEUED' AND d.provider IS NULL
-       AND NOT d.digest AND d.not_before <= now()
-    RETURNING d.id, n.user_id, n.payload
+       AND NOT d.digest
+    RETURNING d.id, n.user_id, n.payload, d.not_before
   )
-  SELECT c.id, u.email::text, u.preferred_locale, c.payload, NULL::timestamptz
+  SELECT c.id, u.email::text, u.preferred_locale, c.payload, CASE WHEN c.not_before > now() THEN c.not_before END
     FROM claimed c JOIN user_account u ON u.id = c.user_id
 $$;
 
