@@ -6,10 +6,10 @@ import { request as httpRequest } from 'node:http'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { loadLiveChat, loadLiveChatMessages, replyLiveChat } from '../../admin/src/server/web-chat-pg.ts'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { loadMigrations } from '../../../packages/db/src/migrations.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing.ts'
+import { loadLiveChat, loadLiveChatMessages, replyLiveChat } from '../../admin/src/server/web-chat-pg.ts'
 import { type RunningStorefrontServer, startStorefrontServer } from '../src/server-runtime.ts'
 
 const uid = (n: number) => `a3100000-2026-4000-8000-${String(n).padStart(12, '0')}`
@@ -248,31 +248,35 @@ describe('chat lead bot check outside sandbox', () => {
     ['both keys', {}],
     ['the secret key', { TURNSTILE_SITE_KEY: 'site-key-stand-in' }],
     ['the site key', { TURNSTILE_SECRET_KEY: 'secret-stand-in' }],
-  ])('stays closed while %s is missing', async (_label, keys) => {
-    const count = () => asPlatform<{ n: number }>('SELECT count(*)::int AS n FROM message')
-    const before = await count()
-    const open = server
-    server = await startStorefrontServer({
-      port: 0,
-      host: '127.0.0.1',
-      staticRootDir: staticRoot,
-      platformSiteRootDomain: ROOT_DOMAIN,
-      env: { ...baseEnv(), ...keys },
-      pgEdge: { edgeDb: createEntryDb(fx.appDriver, 'edge') },
-    })
-    try {
-      const chat = await ask(HOST_A_CANONICAL, 'buyer-session-keys01')
-      expect(chat.status).toBe(503)
-      expect(chat.body.leadHandoffToken).toBeUndefined()
-      expect((await lead(HOST_A_CANONICAL, 'buyer-session-keys01', 'any.token', 'closed-lead', 'cf-closed')).status).not.toBe(202)
-      expect((await lead(HOST_A_CANONICAL, 'buyer-session-keys01', undefined, 'closed-lead-2', 'cf-closed-2')).status).not.toBe(202)
-      expect(await count()).toEqual(before)
-      expect(await inquiries(TENANT_A)).toEqual([])
-    } finally {
-      await server.close()
-      server = open
-    }
-  }, 60_000)
+  ])(
+    'stays closed while %s is missing',
+    async (_label, keys) => {
+      const count = () => asPlatform<{ n: number }>('SELECT count(*)::int AS n FROM message')
+      const before = await count()
+      const open = server
+      server = await startStorefrontServer({
+        port: 0,
+        host: '127.0.0.1',
+        staticRootDir: staticRoot,
+        platformSiteRootDomain: ROOT_DOMAIN,
+        env: { ...baseEnv(), ...keys },
+        pgEdge: { edgeDb: createEntryDb(fx.appDriver, 'edge') },
+      })
+      try {
+        const chat = await ask(HOST_A_CANONICAL, 'buyer-session-keys01')
+        expect(chat.status).toBe(503)
+        expect(chat.body.leadHandoffToken).toBeUndefined()
+        expect((await lead(HOST_A_CANONICAL, 'buyer-session-keys01', 'any.token', 'closed-lead', 'cf-closed')).status).not.toBe(202)
+        expect((await lead(HOST_A_CANONICAL, 'buyer-session-keys01', undefined, 'closed-lead-2', 'cf-closed-2')).status).not.toBe(202)
+        expect(await count()).toEqual(before)
+        expect(await inquiries(TENANT_A)).toEqual([])
+      } finally {
+        await server.close()
+        server = open
+      }
+    },
+    60_000,
+  )
 
   it('needs both tokens, stays within its tenant, caps at 3 per hour and issues nothing when chat is off', async () => {
     const session = 'buyer-session-0001'
