@@ -15,5 +15,26 @@ for unit in "$ROOT"/infra/deploy/systemd-user/waimao-*; do
   sed "s|@ROOT@|$ROOT|g" "$unit" >"$DEST/$(basename "$unit")"
 done
 systemctl --user daemon-reload
-systemctl --user enable waimao-weekly-report.timer waimao-analytics-rollup.timer
-systemctl --user restart waimao-weekly-report.timer waimao-analytics-rollup.timer
+# A timer whose unit files are not in this checkout is left out; a unit whose script is not there is
+# skipped by systemd (ConditionPathExists). Neither may fail the deploy.
+# 定时发布每分钟一次；单元是 oneshot，上一次没结束不会再起
+TIMERS=()
+for name in weekly-report analytics-rollup scheduled-publish kyb-retention; do
+  if [ -f "$ROOT/infra/deploy/systemd-user/waimao-$name.service" ] && [ -f "$ROOT/infra/deploy/systemd-user/waimao-$name.timer" ]; then
+    TIMERS+=("waimao-$name.timer")
+  fi
+done
+if [ "${#TIMERS[@]}" -gt 0 ]; then
+  systemctl --user enable "${TIMERS[@]}"
+  systemctl --user restart "${TIMERS[@]}"
+fi
+# 商户域名证书：只有所有者装过 root 脚本（install-certificates.sh）才启用，没装不影响部署
+# WAIMAO_CERT_HELPER exists for tests.
+if [ -x "${WAIMAO_CERT_HELPER:-/usr/local/sbin/waimao-cert}" ] && [ -f "$ROOT/infra/deploy/certificates/waimao-site-certificates.timer" ]; then
+  for unit in "$ROOT"/infra/deploy/certificates/waimao-*; do
+    sed "s|@ROOT@|$ROOT|g" "$unit" >"$DEST/$(basename "$unit")"
+  done
+  systemctl --user daemon-reload
+  systemctl --user enable waimao-site-certificates.timer
+  systemctl --user restart waimao-site-certificates.timer
+fi

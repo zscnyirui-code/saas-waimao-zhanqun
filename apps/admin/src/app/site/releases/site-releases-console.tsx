@@ -15,6 +15,8 @@ import {
   type ScheduleValidationReason,
   validateScheduledWindow,
 } from './release-schedule'
+import { ScheduledPublishPanel } from './scheduled-publish-panel'
+import type { ScheduledPublishView } from './scheduled-publish-view'
 
 export interface SiteReleaseRowView {
   readonly id: string
@@ -32,6 +34,8 @@ export interface SiteReleaseRowView {
 
 export interface SiteReleasesSnapshotView {
   readonly publicHost?: string
+  /** null: no target is set up */
+  readonly cnameTarget?: string | null
   readonly site: {
     readonly id: string
     readonly defaultLocale: string
@@ -162,9 +166,14 @@ const COPY = {
 export function SiteReleasesConsole({
   locale,
   initialSnapshot = null,
+  canPublish = true,
+  initialSchedule = null,
 }: {
   readonly locale: string
+  readonly canPublish?: boolean
   readonly initialSnapshot?: SiteReleasesSnapshotView | null
+  /** null: no database behind this page, so only the clearly labelled local preview is offered */
+  readonly initialSchedule?: ScheduledPublishView | null
 }) {
   const lang: 'en' | 'zh-CN' = locale === 'en' ? 'en' : 'zh-CN'
   const t = COPY[lang]
@@ -203,6 +212,7 @@ export function SiteReleasesConsole({
             },
         releases: updated,
         ...(prev?.publicHost ? { publicHost: prev.publicHost } : {}),
+        ...(prev?.cnameTarget !== undefined ? { cnameTarget: prev.cnameTarget } : {}),
       }
     })
   }
@@ -328,11 +338,20 @@ export function SiteReleasesConsole({
             <Button type="button" variant="outline" data-release-action="refresh" className="min-h-11" disabled={busy} onClick={() => void handleRefresh()}>
               {t.loadAction}
             </Button>
-            <Button type="button" data-release-action="publish" className="min-h-11" disabled={busy} onClick={() => void handlePublish()}>
-              {busy ? t.publishing : t.publishAction}
-            </Button>
+            {canPublish ? (
+              <Button type="button" data-release-action="publish" className="min-h-11" disabled={busy} onClick={() => void handlePublish()}>
+                {busy ? t.publishing : t.publishAction}
+              </Button>
+            ) : null}
           </div>
         </div>
+        {canPublish ? null : (
+          <p data-publish-role-note="" className="text-sm text-ink-muted">
+            {lang === 'en'
+              ? 'Only a workspace owner, an admin, or an editor granted publishing can publish or roll back.'
+              : '只有工作区所有者、管理员，或获得发布授权的编辑可以发布和回滚。'}
+          </p>
+        )}
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div className="rounded-[var(--radius-control)] border border-line bg-canvas p-3.5">
@@ -388,7 +407,7 @@ export function SiteReleasesConsole({
         onReconcile={() => void handleReconcileLive()}
       />
 
-      <ScheduledPublishSection lang={lang} />
+      {initialSchedule ? <ScheduledPublishPanel lang={lang} initialView={initialSchedule} /> : <ScheduledPublishSection lang={lang} />}
 
       <section
         aria-labelledby="release-history-heading"
@@ -474,7 +493,7 @@ export function SiteReleasesConsole({
                             {t.inspectQa}
                             <span className="sr-only"> v{rel.version}</span>
                           </Button>
-                          {canRollback ? (
+                          {canPublish && canRollback ? (
                             <Button
                               type="button"
                               variant="outline"
@@ -577,7 +596,8 @@ function DeliveryReceiptSection({
           ? r.phases.idle.summary
           : null
 
-  const previewTargetValue = receipt.tls.previewHost ? `https://${receipt.tls.previewHost}` : `https://${receipt.tls.cnameTarget}`
+  const { cnameTarget } = receipt.tls
+  const previewTargetValue = receipt.tls.previewHost ? `https://${receipt.tls.previewHost}` : null
 
   return (
     <section
@@ -682,30 +702,34 @@ function DeliveryReceiptSection({
             </div>
             <div className="min-w-0">
               <dt className="text-ink-muted">{r.copy.cnameTargetLabel}</dt>
-              <dd className="font-mono text-ink [overflow-wrap:anywhere]">{receipt.tls.cnameTarget}</dd>
+              <dd className="font-mono text-ink [overflow-wrap:anywhere]">{receipt.tls.cnameTarget ?? r.copy.cnameNotSetUp}</dd>
             </div>
           </dl>
           <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              data-delivery-action="copy-preview"
-              className="min-h-11"
-              onClick={() => void handleCopy('preview_url', previewTargetValue)}
-            >
-              {r.copy.copyPreviewBtn}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              data-delivery-action="copy-dns"
-              className="min-h-11"
-              onClick={() => void handleCopy('dns_cname', receipt.tls.cnameTarget)}
-            >
-              {r.copy.copyDnsBtn}
-            </Button>
+            {previewTargetValue ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                data-delivery-action="copy-preview"
+                className="min-h-11"
+                onClick={() => void handleCopy('preview_url', previewTargetValue)}
+              >
+                {r.copy.copyPreviewBtn}
+              </Button>
+            ) : null}
+            {cnameTarget ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                data-delivery-action="copy-dns"
+                className="min-h-11"
+                onClick={() => void handleCopy('dns_cname', cnameTarget)}
+              >
+                {r.copy.copyDnsBtn}
+              </Button>
+            ) : null}
           </div>
           {copyReceipt ? (
             <p

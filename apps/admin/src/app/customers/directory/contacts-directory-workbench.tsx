@@ -3,9 +3,13 @@
 import type { EnabledAdminLocale } from '@platform/i18n'
 import Link from 'next/link'
 import { type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { ExportFileDownload } from '@/app/settings/privacy-dsar/export-file-download'
+import dsarEn from '@/app/settings/privacy-dsar/messages.en.json'
+import dsarZh from '@/app/settings/privacy-dsar/messages.zh-CN.json'
 import { Icon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { ContactHandoffDialog } from './contact-handoff-dialog'
+import { ContactMerge } from './contact-merge'
 import { ContactPrivacyDialog } from './contact-privacy-dialog'
 import { ContactRecordForms } from './contact-record-forms'
 import {
@@ -82,6 +86,7 @@ export function ContactsDirectoryWorkbench({
   onCsvDownload,
 }: ContactsDirectoryWorkbenchProps) {
   const copy = locale === 'en' ? enMessages : zhMessages
+  const dsarCopy = locale === 'en' ? dsarEn : dsarZh
   const baseId = useId()
 
   const [loadedTenantId, setLoadedTenantId] = useState<string>(activeTenantId)
@@ -1212,6 +1217,19 @@ export function ContactsDirectoryWorkbench({
               />
             ) : null}
 
+            {access.canHandoff ? (
+              <ContactMerge
+                key={`merge-${selectedContact.id}`}
+                contact={selectedContact}
+                locale={locale}
+                copy={copy.merge}
+                onMerged={() => {
+                  setReloadNonce((n) => n + 1)
+                  openContactDetail(selectedContact)
+                }}
+              />
+            ) : null}
+
             {filedPrivacy?.contactId === selectedContact.id && filedPrivacy.requests.length > 0 ? (
               <div data-section="filed-privacy-requests" className="min-w-0 space-y-1.5 text-xs">
                 <h3 className="font-semibold text-ink">{copy.privacyDialog.filedHeading}</h3>
@@ -1223,6 +1241,19 @@ export function ContactsDirectoryWorkbench({
                       <span className="font-mono">
                         {request.status} · {request.requestedAtIso}
                       </span>
+                      {request.replies.map((reply) => (
+                        <p key={reply} className="mt-1 whitespace-pre-wrap text-ink">
+                          {reply}
+                        </p>
+                      ))}
+                      {request.downloadRequestId ? (
+                        <div className="mt-1 space-y-1">
+                          <p>
+                            {dsarCopy.detail.ready.expiresAtLabel}: <time dateTime={request.exportFileUntil ?? ''}>{request.exportFileUntil}</time>
+                          </p>
+                          <ExportFileDownload requestId={request.downloadRequestId} fieldKey={request.receiptShortRef} copy={dsarCopy.detail.ready.file} />
+                        </div>
+                      ) : null}
                     </li>
                   ))}
                 </ul>
@@ -1258,7 +1289,7 @@ export function ContactsDirectoryWorkbench({
                         <p className="text-ink-muted">{(copy.drawer.timelineStatuses as Record<string, string>)[item.status] ?? item.status}</p>
                       ) : null}
                       {item.kind === 'note' && item.subtitle ? <p className="text-ink-subtle">{item.subtitle}</p> : null}
-                      {item.summary ? <p className="text-ink-muted [overflow-wrap:anywhere]">{item.summary}</p> : null}
+                      {item.summary ? <p className="whitespace-pre-line text-ink-muted [overflow-wrap:anywhere]">{item.summary}</p> : null}
                     </li>
                   ))}
                 </ol>

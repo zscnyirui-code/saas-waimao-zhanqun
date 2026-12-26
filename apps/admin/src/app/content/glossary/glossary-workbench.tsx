@@ -8,6 +8,7 @@ import zhMessages from './messages.zh-CN.json'
 import { ParseJobsSection } from './parse-jobs-section'
 
 export interface GlossaryParseJobsWorkbenchProps {
+  readonly canWrite?: boolean
   readonly locale: GlossaryWorkbenchLocale
   readonly initialParseJobs?: readonly ParseJobRecord[]
   readonly parserConfigured?: boolean
@@ -17,6 +18,7 @@ export interface GlossaryParseJobsWorkbenchProps {
 
 export function GlossaryParseJobsWorkbench({
   locale,
+  canWrite = true,
   initialParseJobs = [],
   parserConfigured = false,
   defaultSourceLocale = 'zh-CN',
@@ -55,9 +57,9 @@ export function GlossaryParseJobsWorkbench({
       </header>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
-        <DntGlossarySection copy={copy} defaultSourceLocale={defaultSourceLocale} defaultTargetLocale={defaultTargetLocale} />
+        <DntGlossarySection canWrite={canWrite} copy={copy} defaultSourceLocale={defaultSourceLocale} defaultTargetLocale={defaultTargetLocale} />
 
-        <ParseJobsSection copy={copy} initialJobs={initialParseJobs} parserConfigured={parserConfigured} />
+        <ParseJobsSection canWrite={canWrite} copy={copy} initialJobs={initialParseJobs} parserConfigured={parserConfigured} />
       </div>
     </div>
   )

@@ -114,7 +114,11 @@ export function ReconciliationWorkbench({ locale, autoFetch, viewportMode = 'aut
   const [voucherFileNameInput, setVoucherFileNameInput] = useState('')
   const [voucherSerialInput, setVoucherSerialInput] = useState('')
   const [matchNoteInput, setMatchNoteInput] = useState('')
-  const [matchErrorCode, setMatchErrorCode] = useState<SlipMatchValidationErrorCode | 'SUBMIT_FAILED' | 'PARTIAL_SLIP' | 'SERIAL_RECORDED' | null>(null)
+  const [matchErrorCode, setMatchErrorCode] = useState<
+    SlipMatchValidationErrorCode | 'SUBMIT_FAILED' | 'PARTIAL_SLIP' | 'SERIAL_RECORDED' | 'OVER_DUE' | 'POSSIBLE_DUPLICATE' | null
+  >(null)
+  const [duplicateWarned, setDuplicateWarned] = useState(false)
+  const [duplicateConfirmed, setDuplicateConfirmed] = useState(false)
   const [matchSubmitting, setMatchSubmitting] = useState(false)
   const [matchReceipt, setMatchReceipt] = useState<CompletedSlipMatchReceipt | null>(null)
 
@@ -420,6 +424,8 @@ export function ReconciliationWorkbench({ locale, autoFetch, viewportMode = 'aut
   const handleOpenMatchDialog = (tx: NormalizedLedgerTransaction) => {
     if (tx.matchStatus !== 'UNMATCHED' || !tx.manualMatchAllowed) return
     setMatchTargetRawId(tx.rawId)
+    setDuplicateWarned(false)
+    setDuplicateConfirmed(false)
     setSelectedCandidateSlipId('')
     setVoucherFileNameInput('')
     setVoucherSerialInput('')
@@ -429,6 +435,8 @@ export function ReconciliationWorkbench({ locale, autoFetch, viewportMode = 'aut
   }
 
   const handleCandidateSlipChange = (slipRawId: string) => {
+    setDuplicateWarned(false)
+    setDuplicateConfirmed(false)
     setSelectedCandidateSlipId(slipRawId)
     setMatchErrorCode(null)
     if (!slipRawId) return
@@ -466,11 +474,19 @@ export function ReconciliationWorkbench({ locale, autoFetch, viewportMode = 'aut
           voucherSerial: check.cleanSerial,
           voucherFileName: check.cleanFileName,
           note: redactRawUuids(matchNoteInput.trim().slice(0, 240), 'REF'),
+          ...(duplicateConfirmed ? { confirmDuplicate: true } : {}),
         }),
       })
       if (!res.ok) {
         const refusal = (await res.json().catch(() => null)) as { reason?: string } | null
-        setMatchErrorCode(refusal?.reason === 'slip_partial' ? 'PARTIAL_SLIP' : refusal?.reason === 'serial_recorded' ? 'SERIAL_RECORDED' : 'SUBMIT_FAILED')
+        if (refusal?.reason === 'possible_duplicate') setDuplicateWarned(true)
+        const codes = {
+          slip_partial: 'PARTIAL_SLIP',
+          serial_recorded: 'SERIAL_RECORDED',
+          over_due: 'OVER_DUE',
+          possible_duplicate: 'POSSIBLE_DUPLICATE',
+        } as const
+        setMatchErrorCode(codes[refusal?.reason as keyof typeof codes] ?? 'SUBMIT_FAILED')
         return
       }
       const body = (await res.json()) as {
@@ -1425,6 +1441,19 @@ export function ReconciliationWorkbench({ locale, autoFetch, viewportMode = 'aut
             </div>
           ) : null}
 
+          {duplicateWarned ? (
+            <label className="flex min-h-11 cursor-pointer items-start gap-2.5 rounded-[var(--radius-control)] border border-line bg-canvas p-3 type-caption text-ink">
+              <input
+                type="checkbox"
+                data-match-duplicate-confirm=""
+                checked={duplicateConfirmed}
+                onChange={(e) => setDuplicateConfirmed(e.target.checked)}
+                className="mt-0.5 size-4 shrink-0"
+              />
+              <span>{copy.matchDialog.duplicateConfirm}</span>
+            </label>
+          ) : null}
+
           {matchTargetTxn ? (
             <div className="space-y-2 rounded-[var(--radius-control)] border border-line bg-canvas p-3.5">
               <DataRow label={copy.matchDialog.txnRefLabel} value={`${matchTargetTxn.shortRef} · ${matchTargetTxn.quoteNumber}`} />
@@ -1504,6 +1533,8 @@ export function ReconciliationWorkbench({ locale, autoFetch, viewportMode = 'aut
               aria-invalid={matchErrorCode === 'VOUCHER_SERIAL_INVALID' ? 'true' : 'false'}
               aria-describedby={matchErrorCode === 'VOUCHER_SERIAL_INVALID' ? `${matchVoucherSerialHintId} ${matchErrorAlertId}` : matchVoucherSerialHintId}
               onChange={(e) => {
+                setDuplicateWarned(false)
+                setDuplicateConfirmed(false)
                 setVoucherSerialInput(e.target.value)
                 if (matchErrorCode) setMatchErrorCode(null)
               }}

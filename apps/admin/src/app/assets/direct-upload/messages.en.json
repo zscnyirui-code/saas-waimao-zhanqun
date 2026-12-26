@@ -86,7 +86,25 @@
     "savedMain": "Saved: {fileName} is the main photo of {product}.",
     "saveFailed": "Could not save. The product main photo was not changed.",
     "noProducts": "No products yet. Create one on the Products page first.",
-    "notStored": "The platform does not store a factory workshop position, so nothing was changed."
+    "notStored": "The platform does not store a factory workshop position, so nothing was changed.",
+    "photos": {
+      "title": "Photos on the product page",
+      "hint": "Shown in this order, up to 6. The first one is the main photo. A photo appears only after it is approved for public use and has passed the file scan.",
+      "photoAlt": "Product photo {n}",
+      "main": "Main",
+      "up": "Move up",
+      "down": "Move down",
+      "remove": "Remove",
+      "upLabel": "Move photo {n} up",
+      "downLabel": "Move photo {n} down",
+      "removeLabel": "Remove photo {n} from this product",
+      "add": "Add this photo after them",
+      "pending": "Appears on the site after the virus check.",
+      "addMore": "Add another photo",
+      "addNumbered": "Add library photo {n}",
+      "saved": "Photo order saved. Publish the site to update the product page.",
+      "failed": "Could not load or save the product photos."
+    }
   },
   "catalog": {
     "sectionTitle": "Persisted Ingested Asset Catalog",

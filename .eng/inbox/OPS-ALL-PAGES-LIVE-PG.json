@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "OPS-ALL-PAGES-LIVE-PG",
+      "title": "All Ops pages read live data",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "J4",
+      "deps": [],
+      "accept": "Ops pages show rows from the database, not samples"
+    },
+    {
+      "op": "task_note",
+      "id": "OPS-ALL-PAGES-LIVE-PG",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-26",
+      "task": "OPS-ALL-PAGES-LIVE-PG",
+      "title": "All Ops pages read live data",
+      "summary": "All Ops pages read live data"
+    }
+  ]
+}

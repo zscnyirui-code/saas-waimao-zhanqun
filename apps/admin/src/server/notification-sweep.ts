@@ -1,0 +1,97 @@
+// A6-03/04: the hourly job. Adds the time-based events and sends every notification e-mail that has become due (held by
+// quiet hours, or collected for the daily digest). Without a mail service nothing is claimed: rows stay QUEUED (not sent).
+// Relative and package imports only: the script runs under plain node.
+import { sendResendMail } from '@platform/adapters'
+import { inquiryAlertTitle } from '@platform/core/inquiry-alert-title'
+import type { Db } from '@platform/db'
+import en from '../components/ui/notification-drawer-messages.en.json' with { type: 'json' }
+import zh from '../components/ui/notification-drawer-messages.zh-CN.json' with { type: 'json' }
+import { resendConfig } from './verification-mail.ts'
+
+const CTX = { workflowKey: 'a6.notification_sweep', runId: 'sweep' }
+
+interface Due {
+  readonly id: string
+  readonly tenant_id: string
+  readonly user_id: string
+  readonly digest: boolean
+  readonly email: string
+  readonly locale: string
+  readonly event_type: string
+  readonly payload: { inquiryId?: string; country?: string; product?: string; quantity?: number; kind?: string; reason?: string }
+}
+
+function title(mail: Due): string {
+  if (mail.event_type === 'inquiry.received') return inquiryAlertTitle(mail.locale, mail.payload)
+  const copy = mail.locale.startsWith('zh') ? zh : en
+  if (mail.payload.kind === 'scheduled_publish') {
+    const why = copy.publishFailed as Record<string, string>
+    return why[mail.payload.reason ?? 'unknown'] ?? (why.unknown as string)
+  }
+  return (copy.events as Record<string, string>)[mail.event_type] ?? copy.fallbackEventTitle
+}
+
+export async function sweepNotifications(db: Db): Promise<{ sent: number; failed: number; mail: boolean }> {
+  await db.asSystem(CTX, (tx) => tx.query('SELECT a6_scan()'))
+  await db.asSystem(CTX, (tx) => tx.query('SELECT h2_scan_quote_approvals()'))
+  const config = resendConfig()
+  if (!config) return { sent: 0, failed: 0, mail: false }
+
+  // claiming first means two overlapping runs cannot mail the same row
+  const due = await db.asSystem(CTX, async (tx) => {
+    const res = await tx.query<Due & Record<string, unknown>>(
+      `UPDATE notification_delivery d SET provider = 'resend', attempts = 1
+         FROM notification n, user_account u
+        WHERE d.channel = 'EMAIL' AND d.status = 'QUEUED' AND d.provider IS NULL
+          AND d.not_before <= now() AND d.not_before > now() - interval '2 days'
+          AND n.tenant_id = d.tenant_id AND n.id = d.notification_id AND u.id = n.user_id
+          AND n.created_at > a6_activated_at()
+          AND NOT EXISTS (SELECT 1 FROM suppression_list s WHERE s.tenant_id = n.tenant_id AND s.email = lower(u.email))
+          AND EXISTS (SELECT 1 FROM membership m WHERE m.tenant_id = n.tenant_id AND m.user_id = n.user_id AND m.status = 'ACTIVE')
+      RETURNING d.id, d.tenant_id, n.user_id, d.digest, u.email, u.preferred_locale AS locale, n.event_type, n.payload`,
+    )
+    return res.rows
+  })
+
+  // one mail per digest member and workspace, one mail per other delivery
+  const mails = new Map<string, Due[]>()
+  for (const row of due) {
+    const key = row.digest ? `digest:${row.tenant_id}:${row.user_id}` : row.id
+    mails.set(key, [...(mails.get(key) ?? []), row])
+  }
+  const total = { sent: 0, failed: 0, mail: true }
+  for (const rows of mails.values()) {
+    const first = rows[0] as Due
+    const zhCN = first.locale.startsWith('zh')
+    const subject = first.digest ? (zhCN ? `今日通知摘要（${rows.length} 条）` : `Daily summary: ${rows.length} notifications`) : title(first)
+    const lines = rows.map(title).join('\n')
+    const result = await sendResendMail(config.apiKey, {
+      from: config.from,
+      to: first.email,
+      subject,
+      text: `${lines}\n\n${zhCN ? '请登录商户后台，在通知中心查看。' : 'Sign in to your dashboard and open Notifications.'}`,
+      idempotencyKey: first.id,
+    })
+    const ok = 'messageId' in result
+    await db.asSystem(CTX, async (tx) => {
+      for (const [index, row] of rows.entries()) {
+        await tx.query(
+          `UPDATE notification_delivery SET status = $3, provider_message_id = $4, error_code = $5, error = $6
+            WHERE tenant_id = $1 AND id = $2`,
+          [
+            row.tenant_id,
+            row.id,
+            ok ? 'SENT' : 'FAILED',
+            // the provider's id is unique per message, so a digest keeps it on its first row
+            ok && index === 0 ? result.messageId : null,
+            ok ? null : 'send_failed',
+            ok ? null : result.failure.slice(0, 500),
+          ],
+        )
+      }
+    })
+    if (ok) total.sent += 1
+    else total.failed += 1
+  }
+  return total
+}

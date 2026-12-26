@@ -207,13 +207,18 @@
   "l11": {
     "badge": "步骤 6 · 首次发布与后续引导任务中心",
     "title": "发布状态与 6 项后续引导任务",
-    "t0Notice": "当前为 T0 阶段：平台子域仅供预览，页面自动标注 noindex。达到 T1 企业验证后可绑定自有域名；在线收款需经支付机构审核达 T2。",
+    "t0Notice": "当前为 T0 阶段：平台子域仅供预览，页面自动标注 noindex。达到 T1 企业验证后可绑定自有域名；通过支付机构的在线收款尚未接通。",
     "tasksTitle": "发布后六项引导任务",
     "tasks": {
       "kyb": { "title": "1. 完成企业验证（T1）", "desc": "企业验证与在线收款资格分开；不保证搜索引擎收录。", "tag": "必做", "href": "/settings/kyb" },
       "domain": { "title": "2. 绑定自有域名", "desc": "当前 T0；先查看 DNS 条件，不会改动原有邮箱 MX 记录。", "tag": "待办", "href": "/site/domains" },
       "social": { "title": "3. 连接社媒账号", "desc": "先核对 T1 资格、渠道与授权范围；不会未经确认自动发布。", "tag": "待办", "href": "/marketing" },
-      "payment": { "title": "4. 连接在线收款（T2）", "desc": "支付机构审核通过后才开放在线收款链接。", "tag": "待办", "href": "/settings/payments" },
+      "payment": {
+        "title": "4. 添加买家付款方式",
+        "desc": "在“设置 > 收款”添加银行账户，或在收款单上添加收款链接。目前没有接通支付机构，到账由你手工登记。",
+        "tag": "待办",
+        "href": "/settings/payments"
+      },
       "products": { "title": "5. 补充更多产品资料", "desc": "参数与证书均需可追溯来源，先存草稿后发布。", "tag": "待办", "href": "/products" },
       "team": { "title": "6. 邀请同事协作", "desc": "按角色分配权限；邀请不会自动授予所有者权限。", "tag": "待办", "href": "/settings/members" }
     },

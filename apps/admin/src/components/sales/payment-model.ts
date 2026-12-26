@@ -71,6 +71,9 @@ export interface PaymentChannelsSnapshot {
 export interface PaymentWorkbenchSnapshot {
   readonly quotes?: readonly PaymentQuoteSummaryItem[]
   readonly paymentRequests: readonly PaymentRequestViewItem[]
+  /** Over every request matching the search; `paymentRequests` is one page of them */
+  readonly paymentRequestTotal?: number
+  readonly paymentStatusCounts?: Readonly<Record<string, number>>
   readonly channels: PaymentChannelsSnapshot
 }
 

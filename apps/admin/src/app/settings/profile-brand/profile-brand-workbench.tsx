@@ -17,16 +17,13 @@ import {
   isValidIanaTimeZone,
   type NotifyMatrixRowDraft,
   PROFILE_BRAND_ENDPOINTS,
-  PROFILE_BRAND_FONT_FAMILIES,
   PROFILE_NOTIFY_EVENTS,
   type ProfileBrandAccessMode,
-  type ProfileBrandFontFamily,
   type ProfileBrandWorkspaceSummary,
   parseEffectivePreferencePayload,
   type QuietHoursDraft,
   redactRawUuids,
   type StoredBrandContrastPair,
-  toShortProfileRef,
 } from './profile-brand-model'
 
 export interface ProfileBrandWorkbenchProps {
@@ -38,6 +35,8 @@ export interface ProfileBrandWorkbenchProps {
   readonly initialNotifyRows?: readonly NotifyMatrixRowDraft[]
   readonly initialQuietHours?: Partial<QuietHoursDraft>
   readonly initialBrandDraft?: Partial<BrandArchiveDraft>
+  readonly canEditCompany?: boolean
+  readonly canEditBrand?: boolean
 }
 
 export function ProfileBrandWorkbench({
@@ -49,8 +48,11 @@ export function ProfileBrandWorkbench({
   initialNotifyRows,
   initialQuietHours,
   initialBrandDraft,
+  canEditCompany = true,
+  canEditBrand = true,
 }: ProfileBrandWorkbenchProps) {
   const copy = locale === 'en' ? enMessages : zhMessages
+  const hasStoredColors = Boolean(initialBrandDraft?.primaryColor || initialBrandDraft?.textColor || initialBrandDraft?.backgroundColor)
 
   const safeWorkspaceRef = redactRawUuids(workspaceSummary.workspaceShortRef, 'ORG')
   const safeMemberRef = redactRawUuids(workspaceSummary.memberShortRef, 'MBR')
@@ -125,11 +127,13 @@ export function ProfileBrandWorkbench({
 
     const bootstrap = async () => {
       try {
-        const [profileRes, factsRes, contrastRes, fontsRes, ...effectiveResList] = await Promise.all([
-          fetch(PROFILE_BRAND_ENDPOINTS.companyProfile, { method: 'GET', cache: 'no-store', signal }).catch(() => null),
-          fetch(PROFILE_BRAND_ENDPOINTS.numericFacts, { method: 'GET', cache: 'no-store', signal }).catch(() => null),
-          fetch(PROFILE_BRAND_ENDPOINTS.brandColorContrast, { method: 'GET', cache: 'no-store', signal }).catch(() => null),
-          fetch(PROFILE_BRAND_ENDPOINTS.brandFonts, { method: 'GET', cache: 'no-store', signal }).catch(() => null),
+        const [profileRes, factsRes, contrastRes, ...effectiveResList] = await Promise.all([
+          // 只读成员看不到的表单不去取数；还没有存过品牌色时对比度接口只会回 404
+          canEditCompany ? fetch(PROFILE_BRAND_ENDPOINTS.companyProfile, { method: 'GET', cache: 'no-store', signal }).catch(() => null) : null,
+          canEditCompany ? fetch(PROFILE_BRAND_ENDPOINTS.numericFacts, { method: 'GET', cache: 'no-store', signal }).catch(() => null) : null,
+          canEditBrand && hasStoredColors
+            ? fetch(PROFILE_BRAND_ENDPOINTS.brandColorContrast, { method: 'GET', cache: 'no-store', signal }).catch(() => null)
+            : null,
           ...PROFILE_NOTIFY_EVENTS.map((ev) =>
             fetch(`${PROFILE_BRAND_ENDPOINTS.notificationEffective}?eventType=${encodeURIComponent(ev)}`, {
               method: 'GET',
@@ -141,7 +145,7 @@ export function ProfileBrandWorkbench({
 
         if (signal.aborted) return
 
-        const allResponses = [profileRes, factsRes, contrastRes, fontsRes, ...effectiveResList].filter((item): item is Response => item !== null)
+        const allResponses = [profileRes, factsRes, contrastRes, ...effectiveResList].filter((item): item is Response => item !== null)
         if (allResponses.some((res) => res.status === 403)) {
           setAccessMode('forbidden')
           return
@@ -196,39 +200,6 @@ export function ProfileBrandWorkbench({
           }
         }
 
-        if (fontsRes?.ok && !userEditedBrandRef.current) {
-          const body: unknown = await fontsRes.json().catch(() => null)
-          if (body && typeof body === 'object') {
-            const rec = body as Record<string, unknown>
-            const fontsObj = rec.fonts && typeof rec.fonts === 'object' ? (rec.fonts as Record<string, unknown>) : null
-            const headingCandidate = typeof fontsObj?.heading === 'string' ? fontsObj.heading : null
-            const bodyCandidate = typeof fontsObj?.body === 'string' ? fontsObj.body : null
-            const validHeading =
-              headingCandidate && (PROFILE_BRAND_FONT_FAMILIES as readonly string[]).includes(headingCandidate)
-                ? (headingCandidate as ProfileBrandFontFamily)
-                : null
-            const validBody =
-              bodyCandidate && (PROFILE_BRAND_FONT_FAMILIES as readonly string[]).includes(bodyCandidate) ? (bodyCandidate as ProfileBrandFontFamily) : null
-            const rawUploaded = Array.isArray(rec.uploadedFonts) ? rec.uploadedFonts : []
-            const parsedUploaded = rawUploaded
-              .filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === 'object')
-              .filter((item) => typeof item.fileName === 'string' && /\.woff2$/i.test(item.fileName))
-              .map((item) => ({
-                shortRef: toShortProfileRef(typeof item.id === 'string' ? item.id : String(item.fileName), 'FNT'),
-                fileName: redactRawUuids(String(item.fileName), 'FNT'),
-                format: 'woff2' as const,
-                byteLength: typeof item.byteLength === 'number' && item.byteLength > 0 ? item.byteLength : 1024,
-              }))
-
-            setBrandDraft((prev) => ({
-              ...prev,
-              headingFont: validHeading ?? prev.headingFont,
-              bodyFont: validBody ?? prev.bodyFont,
-              uploadedFonts: parsedUploaded.length > 0 ? parsedUploaded : prev.uploadedFonts,
-            }))
-          }
-        }
-
         if (!userEditedNotifyRef.current) {
           const nextRows: NotifyMatrixRowDraft[] = []
           let primaryQuietStart: number | null = null
@@ -273,7 +244,7 @@ export function ProfileBrandWorkbench({
 
     void bootstrap()
     return () => controller.abort()
-  }, [autoFetch, initialAccessMode])
+  }, [autoFetch, initialAccessMode, canEditCompany, canEditBrand, hasStoredColors])
 
   return (
     <div data-workbench="settings-profile-brand" data-access-state={accessMode} className="w-full min-w-0 space-y-6">
@@ -312,17 +283,23 @@ export function ProfileBrandWorkbench({
         </section>
       ) : (
         <>
-          <CompanyProfileCard
-            copy={copy}
-            draft={companyDraft}
-            onDraftChange={(next) => {
-              userEditedCompanyRef.current = true
-              setHasUnsavedEdits(true)
-              setCompanyDraft(next)
-            }}
-            onForbiddenDetected={handleForbiddenDetected}
-            onAnnounce={announce}
-          />
+          {canEditCompany ? (
+            <CompanyProfileCard
+              copy={copy}
+              draft={companyDraft}
+              onDraftChange={(next) => {
+                userEditedCompanyRef.current = true
+                setHasUnsavedEdits(true)
+                setCompanyDraft(next)
+              }}
+              onForbiddenDetected={handleForbiddenDetected}
+              onAnnounce={announce}
+            />
+          ) : (
+            <p data-role-note="" className="type-body text-ink-muted [overflow-wrap:anywhere]">
+              {locale === 'en' ? 'Only a workspace owner, admin or editor can edit the company profile.' : '只有工作区所有者、管理员或编辑可以修改公司资料。'}
+            </p>
+          )}
 
           <NotificationPrefsCard
             copy={copy}
@@ -342,19 +319,27 @@ export function ProfileBrandWorkbench({
             onAnnounce={announce}
           />
 
-          <BrandArchiveCard
-            copy={copy}
-            draft={brandDraft}
-            storedContrastPairs={storedContrastPairs}
-            onDraftChange={(next) => {
-              userEditedBrandRef.current = true
-              setHasUnsavedEdits(true)
-              setBrandDraft(next)
-            }}
-            onStoredContrastPairsChange={setStoredContrastPairs}
-            onForbiddenDetected={handleForbiddenDetected}
-            onAnnounce={announce}
-          />
+          {canEditBrand ? (
+            <BrandArchiveCard
+              copy={copy}
+              draft={brandDraft}
+              storedContrastPairs={storedContrastPairs}
+              onDraftChange={(next) => {
+                userEditedBrandRef.current = true
+                setHasUnsavedEdits(true)
+                setBrandDraft(next)
+              }}
+              onStoredContrastPairsChange={setStoredContrastPairs}
+              onForbiddenDetected={handleForbiddenDetected}
+              onAnnounce={announce}
+            />
+          ) : (
+            <p data-role-note="" className="type-body text-ink-muted [overflow-wrap:anywhere]">
+              {locale === 'en'
+                ? 'Only a workspace owner, admin or editor can edit the brand colors, fonts and voice.'
+                : '只有工作区所有者、管理员或编辑可以修改品牌颜色、字体和用语。'}
+            </p>
+          )}
         </>
       )}
     </div>

@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { type FollowUpSnapshot, syncFollowUps } from '@/server/inquiry-follow-ups'
+import { memberMay } from '@/server/member-may'
 import { requireSession } from '@/server/session'
 import { readAssignedAction } from './assigned-action'
 import en from './escalation/en.json'
@@ -29,20 +30,22 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
   const title = t('nav.inquiries')
   // undefined: nothing to show (no database, or a role that cannot reply)
   let followUps: FollowUpSnapshot | null | undefined
-  if (hasConfiguredDatabaseUrl() && isValidUuid(session.tenantId) && isValidUuid(session.userId)) {
+  const hasWorkspaceData = hasConfiguredDatabaseUrl() && isValidUuid(session.tenantId) && isValidUuid(session.userId)
+  if (hasWorkspaceData) {
     try {
       followUps = await syncFollowUps(await getDb(), session)
     } catch (error) {
       followUps = isAppError(error) && error.code === 'forbidden' ? undefined : null
     }
   }
+  const canReply = !hasWorkspaceData || (await memberMay(session, 'inquiry.reply'))
   const escalationLabel = (locale === 'en' ? en : zhCN).title
 
   return (
     <AppShell current="/inquiries" title={title}>
       {followUps === undefined ? null : <FollowUpPanel locale={locale} data={followUps} />}
       <div className="md:hidden">
-        <MobileInquiriesLive locale={locale} initialState={parseMobileViewState(params.state)} />
+        <MobileInquiriesLive locale={locale} initialState={parseMobileViewState(params.state)} canReply={canReply} />
         <div className="mx-auto mt-4 max-w-2xl">
           <Button asChild variant="outline" className="min-h-11 w-full sm:w-auto">
             <Link href="/inquiries/escalation">{escalationLabel}</Link>
@@ -59,7 +62,11 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
           initialState={parseDesktopViewState(params.state)}
           escalationHref="/inquiries/escalation"
           escalationLabel={escalationLabel}
+          canReply={canReply}
+          canCreateQuote={!hasWorkspaceData || (await memberMay(session, 'quote.create'))}
+          canExport={!hasWorkspaceData || (await memberMay(session, 'inquiry.export'))}
           liveEnabled={true}
+          autoLoad={hasWorkspaceData && params.state === undefined}
         />
       </div>
 

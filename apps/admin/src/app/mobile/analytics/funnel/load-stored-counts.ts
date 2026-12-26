@@ -27,8 +27,12 @@ export async function loadFunnelStoredCounts(session: AdminSession): Promise<Fun
               count(*) FILTER (WHERE occurred_at >= now() - interval '90 days')::int AS "90d"
          FROM analytics_event WHERE tenant_id = app_tenant_id() AND event_type = 'PRODUCT_VIEW'`,
     )
-    const { rows: replies } = await tx.query<{ window: number; minutes: number | null }>(
-      `SELECT w AS window, (SELECT round((percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM first_replied_at - received_at)) / 60)::numeric)::int
+    const { rows: replies } = await tx.query<{ window: number; minutes: number | null; dropped: number | null }>(
+      `SELECT w AS window, (SELECT CASE WHEN EXISTS (SELECT 1 FROM analytics_event x WHERE x.tenant_id = app_tenant_id() AND x.event_type = 'FORM_START')
+                             THEN count(DISTINCT s.visitor_hash)::int END FROM analytics_event s
+                             WHERE s.tenant_id = app_tenant_id() AND s.event_type = 'FORM_START' AND s.occurred_at >= now() - make_interval(days => w)
+                               AND NOT EXISTS (SELECT 1 FROM analytics_event f WHERE f.tenant_id = s.tenant_id AND f.event_type = 'FORM_SUBMIT'
+                                                  AND f.occurred_at >= s.occurred_at - interval '1 day' AND f.visitor_hash = s.visitor_hash)) AS dropped, (SELECT round((percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM first_replied_at - received_at)) / 60)::numeric)::int
                              FROM inquiry WHERE tenant_id = app_tenant_id() AND NOT is_test AND status <> 'SPAM' AND first_replied_at IS NOT NULL
                               AND received_at >= now() - make_interval(days => w)) AS minutes
          FROM unnest(ARRAY[7, 30, 90]) AS w`,
@@ -37,9 +41,14 @@ export async function loadFunnelStoredCounts(session: AdminSession): Promise<Fun
   })
   if (!own) return null
   const figures = await readOverviewFigures(session)
+  // only the owner gets here, and the owner may view every figure: none of these is null
   const windowOf = (period: FunnelPeriod) => ({
     ...figures[period],
+    inquiries: figures[period].inquiries ?? 0,
+    quotes: figures[period].quotes ?? 0,
+    deals: figures[period].deals ?? 0,
     productViews: own.productViews[period],
+    formDropOffs: own.replies.find((r) => `${r.window}d` === period)?.dropped ?? undefined,
     firstResponseMinutes: own.replies.find((r) => `${r.window}d` === period)?.minutes ?? null,
   })
   return { days: own.days, until: own.until, windows: { '7d': windowOf('7d'), '30d': windowOf('30d'), '90d': windowOf('90d') } }

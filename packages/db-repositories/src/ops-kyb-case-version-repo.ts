@@ -170,6 +170,24 @@ function assertDecisionReason(raw: unknown, fieldName = 'reason'): string {
   return trimmed
 }
 
+/** What "request more information" asks of the merchant (A4-12): item codes plus a note written for the merchant */
+function assertMerchantRequest(raw: unknown): { items: string[]; note: string } | null {
+  if (raw === undefined || raw === null) return null
+  const { items = [], note = '' } = raw as { items?: unknown; note?: unknown }
+  if (!Array.isArray(items) || items.length > 10 || !items.every((item) => typeof item === 'string' && /^[A-Z_]{3,60}$/.test(item))) {
+    throw new AppError('invalid_input', 'merchantRequest.items must be a list of item codes')
+  }
+  if (typeof note !== 'string' || note.length > 2000) throw new AppError('invalid_input', 'merchantRequest.note must be at most 2000 characters')
+  return { items: items as string[], note: note.trim() }
+}
+
+/** what this decision tells the merchant: items only with a request for information, a note also with a rejection */
+function merchantMessageFor(decision: string, raw: unknown) {
+  if (decision !== 'NEEDS_INFO' && decision !== 'REJECTED') return null
+  const message = assertMerchantRequest(raw)
+  return message && decision === 'REJECTED' ? { items: [], note: message.note } : message
+}
+
 function assertIdempotencyKey(raw: unknown): string {
   if (typeof raw !== 'string' || !IDEMPOTENCY_KEY_RE.test(raw.trim())) {
     throw new AppError('invalid_input', 'idempotencyKey must be 16-128 characters matching [A-Za-z0-9_.:-]')
@@ -267,6 +285,8 @@ export async function decideKybCaseInDb(
     readonly decision: OpsKybDecisionStatus
     readonly reason: string
     readonly idempotencyKey: string
+    /** shown to the merchant with NEEDS_INFO or REJECTED; ignored for other decisions */
+    readonly merchantRequest?: unknown
     readonly riskLevel?: OpsKybRiskLevel | null
     readonly riskScore?: number | null
     readonly ruleVersion?: string | null
@@ -282,6 +302,7 @@ export async function decideKybCaseInDb(
   const decision = assertDecisionStatus(input.decision)
   const reason = assertDecisionReason(input.reason, 'reason')
   const idempotencyKey = assertIdempotencyKey(input.idempotencyKey)
+  const merchantRequest = merchantMessageFor(decision, input.merchantRequest)
   const riskLevel = assertOptionalRiskLevel(input.riskLevel)
   const riskScore = assertOptionalRiskScore(input.riskScore)
   const ruleVersion = input.ruleVersion?.trim() || null
@@ -329,6 +350,7 @@ export async function decideKybCaseInDb(
         riskScore,
         ruleVersion,
         nextReviewAtIso,
+        merchantRequest,
       }
       const pendingRes = await tx.query<{ id: string }>(
         `INSERT INTO staff_action (
@@ -376,10 +398,22 @@ export async function decideKybCaseInDb(
               next_review_at = COALESCE(
                 $9::timestamptz,
                 CASE WHEN $3 = 'APPROVED' THEN COALESCE(next_review_at, now() + interval '12 months') ELSE next_review_at END
-              )
+              ),
+              merchant_request = $10::jsonb
         WHERE id = $1::uuid AND version = $2
         RETURNING ${KYB_CASE_SELECT_COLUMNS}`,
-      [caseId, expectedVersion, decision, verified.staffId, reason, riskLevel, riskScore, ruleVersion, nextReviewAtIso],
+      [
+        caseId,
+        expectedVersion,
+        decision,
+        verified.staffId,
+        reason,
+        riskLevel,
+        riskScore,
+        ruleVersion,
+        nextReviewAtIso,
+        merchantRequest && JSON.stringify(merchantRequest),
+      ],
     )
     const updatedRow = updatedRes.rows[0]
     if (!updatedRow) {
@@ -506,6 +540,7 @@ export async function finalizeHighRiskKybDecisionInDb(
     const riskLevel = assertOptionalRiskLevel(params.riskLevel)
     const riskScore = assertOptionalRiskScore(params.riskScore)
     const ruleVersion = typeof params.ruleVersion === 'string' && params.ruleVersion.trim() ? params.ruleVersion.trim() : null
+    const merchantRequest = merchantMessageFor(decision, params.merchantRequest)
     const nextReviewAtIso = typeof params.nextReviewAtIso === 'string' && params.nextReviewAtIso.trim() ? params.nextReviewAtIso.trim() : null
 
     await tx.query(
@@ -528,10 +563,22 @@ export async function finalizeHighRiskKybDecisionInDb(
               next_review_at = COALESCE(
                 $9::timestamptz,
                 CASE WHEN $3 = 'APPROVED' THEN COALESCE(next_review_at, now() + interval '12 months') ELSE next_review_at END
-              )
+              ),
+              merchant_request = $10::jsonb
         WHERE id = $1::uuid AND version = $2
         RETURNING ${KYB_CASE_SELECT_COLUMNS}`,
-      [caseId, expectedVersion, decision, verifiedReviewer.staffId, actionRow.reason, riskLevel, riskScore, ruleVersion, nextReviewAtIso],
+      [
+        caseId,
+        expectedVersion,
+        decision,
+        verifiedReviewer.staffId,
+        actionRow.reason,
+        riskLevel,
+        riskScore,
+        ruleVersion,
+        nextReviewAtIso,
+        merchantRequest && JSON.stringify(merchantRequest),
+      ],
     )
     const updatedRow = updatedRes.rows[0]
     if (!updatedRow) {

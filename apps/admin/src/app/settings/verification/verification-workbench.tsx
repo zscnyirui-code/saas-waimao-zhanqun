@@ -33,6 +33,8 @@ export interface VerificationWorkbenchProps {
   readonly locale: EnabledAdminLocale
   readonly initialContext?: VerificationWorkspaceContext
   readonly nowMs?: number
+  /** What the reviewer asked for, read on the server for the owner; the progress endpoint does not carry review text. */
+  readonly merchantRequest?: { readonly items: readonly string[]; readonly note: string | null } | null
 }
 
 type LoadState =
@@ -86,7 +88,7 @@ function buildKeyedStrings(items: readonly string[]): ReadonlyArray<{ readonly k
   return out
 }
 
-export function VerificationWorkbench({ locale, initialContext, nowMs }: VerificationWorkbenchProps) {
+export function VerificationWorkbench({ locale, initialContext, nowMs, merchantRequest = null }: VerificationWorkbenchProps) {
   const copy: VerificationMessages = locale === 'en' ? enMessages : zhMessages
   const context = initialContext ?? buildDefaultVerificationContext()
   const rawId = useId()
@@ -107,6 +109,8 @@ export function VerificationWorkbench({ locale, initialContext, nowMs }: Verific
   const [appealSubmitting, setAppealSubmitting] = useState(false)
   const [appealFeedback, setAppealFeedback] = useState<AppealSubmitFeedback>({ kind: 'idle' })
   const [appealReceiptCode, setAppealReceiptCode] = useState<string | null>(null)
+  // the form that just filed stays on screen with its receipt while the status above moves on
+  const [filedAs, setFiledAs] = useState<'initial' | 'supplement' | 'recheck' | null>(null)
 
   const abortRef = useRef<AbortController | null>(null)
   const appealLockRef = useRef(false)
@@ -291,13 +295,23 @@ export function VerificationWorkbench({ locale, initialContext, nowMs }: Verific
   }
 
   const caseData = loadState.data
+  const itemLabels: Readonly<Record<string, string>> = copy.branches.kybmore.items
+  const requestedItems = (merchantRequest?.items ?? []).flatMap((code) => (Object.hasOwn(itemLabels, code) ? [itemLabels[code] as string] : []))
+  // only the text written for the merchant; without one, a neutral sentence
+  const writtenNote = merchantRequest?.note ? redactRawUuid(merchantRequest.note, 'KYB') : null
+  const supplementNote = caseData.supplementNote ?? writtenNote
+  const rejectionNote = caseData.rejectionNote ?? writtenNote
   const stepIdx = activeStepperIndex(caseData.branch)
   const stepItems = [copy.overview.steps.prepare, copy.overview.steps.review, copy.overview.steps.supplement, copy.overview.steps.verified] as const
 
-  const showSubmissionPanel = caseData.branch === 'kyb' || caseData.branch === 'kybmore' || (caseData.branch === 'recheck' && recheckFormOpen)
+  const showSubmissionPanel =
+    filedAs !== null || caseData.branch === 'kyb' || caseData.branch === 'kybmore' || (caseData.branch === 'recheck' && recheckFormOpen)
 
   const keyedPrerequisites = buildKeyedPrerequisites(caseData.missingPrerequisites, copy.prerequisites)
-  const keyedSupplements = buildKeyedStrings(caseData.supplementItems.length > 0 ? caseData.supplementItems : [copy.branches.kybmore.defaultItem])
+  const supplementItems = caseData.supplementItems.length > 0 ? caseData.supplementItems : requestedItems
+  const keyedSupplements = buildKeyedStrings(supplementItems.length > 0 ? supplementItems : [copy.branches.kybmore.defaultItem])
+
+  const panelMode = caseData.branch === 'kybmore' ? 'supplement' : caseData.branch === 'recheck' ? 'recheck' : 'initial'
 
   const appealHeadingId = `${idPrefix}-appeal-heading`
   const appealReasonId = `${idPrefix}-appeal-reason`
@@ -454,12 +468,14 @@ export function VerificationWorkbench({ locale, initialContext, nowMs }: Verific
               <h2 className="type-h2 text-ink [overflow-wrap:anywhere]">{copy.branches.kybmore.title}</h2>
               <p className="type-body text-ink-muted [overflow-wrap:anywhere]">{copy.branches.kybmore.desc}</p>
             </div>
-            {caseData.supplementNote ? (
+            {supplementNote ? (
               <div className="min-w-0 space-y-1 rounded-[var(--radius-control)] border border-warn/40 bg-warn-soft/50 p-3.5">
                 <p className="type-caption font-semibold text-warn">{copy.branches.kybmore.reviewerNoteLabel}</p>
-                <p className="type-body text-ink [overflow-wrap:anywhere]">{caseData.supplementNote}</p>
+                <p className="type-body text-ink [overflow-wrap:anywhere]">{supplementNote}</p>
               </div>
-            ) : null}
+            ) : (
+              <p className="type-body text-ink [overflow-wrap:anywhere]">{copy.branches.kybmore.noNote}</p>
+            )}
             <div className="min-w-0 space-y-2">
               <h3 className="type-body-strong text-ink">{copy.branches.kybmore.itemsHeading}</h3>
               <ul className="space-y-2">
@@ -492,12 +508,14 @@ export function VerificationWorkbench({ locale, initialContext, nowMs }: Verific
               <p data-slot="rejection-category-text" className="type-body-strong text-ink [overflow-wrap:anywhere]">
                 {copy.branches.kybdeny.categories[caseData.rejectionCategory]}
               </p>
-              {caseData.rejectionNote ? (
+              {rejectionNote ? (
                 <div className="border-t border-line pt-2">
                   <p className="type-caption text-ink-muted">{copy.branches.kybdeny.reasonNoteLabel}</p>
-                  <p className="type-body text-ink [overflow-wrap:anywhere]">{caseData.rejectionNote}</p>
+                  <p className="type-body text-ink [overflow-wrap:anywhere]">{rejectionNote}</p>
                 </div>
-              ) : null}
+              ) : (
+                <p className="border-t border-line pt-2 type-body text-ink [overflow-wrap:anywhere]">{copy.branches.kybdeny.noNote}</p>
+              )}
             </div>
 
             {caseData.canSubmitAppeal ? (
@@ -794,7 +812,14 @@ export function VerificationWorkbench({ locale, initialContext, nowMs }: Verific
       {showSubmissionPanel ? (
         <VerificationSubmissionPanel
           copy={copy.submission}
-          mode={caseData.branch === 'kybmore' ? 'supplement' : caseData.branch === 'recheck' ? 'recheck' : 'initial'}
+          mode={filedAs ?? panelMode}
+          onFiled={() => {
+            setFiledAs(panelMode)
+            setLoadState({
+              kind: 'ready',
+              data: { ...caseData, hasCaseRecord: true, rawStatus: 'IN_REVIEW', branch: 'kybpending', reviewRound: caseData.reviewRound ?? 1 },
+            })
+          }}
         />
       ) : null}
     </div>

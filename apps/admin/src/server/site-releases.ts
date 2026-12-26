@@ -6,7 +6,10 @@ import type { EdgeKvAdapter } from '@platform/adapters'
 import { AppError, isAppError } from '@platform/core'
 import type { Db } from '@platform/db'
 import { createPgDatabaseRepositories } from '@platform/db-repositories'
+import { resolveCnameTarget } from '@platform/db-repositories/site-domain-rollback'
 import { z } from 'zod'
+import { hasCnameTarget } from '@/app/api/site/domains/public-domain'
+import { getSiteApiRuntimeDeps } from '@/app/api/site/runtime-config'
 import { demoHomePage, type EditorLocale } from '@/app/editor/demo-page'
 import type { SiteReleaseRowView, SiteReleasesSnapshotView } from '@/app/site/releases/site-releases-console'
 import { pagesOfSpec } from '@/server/brand-publish'
@@ -73,6 +76,12 @@ const RELEASE_ROW_QUERY = `
     LEFT JOIN site_spec_version rv ON rv.tenant_id = rb.tenant_id AND rv.id = rb.spec_version_id
 `
 
+/** The same target the domains page tells a merchant to enter; null while none is set up. */
+function siteCnameTarget(): string | null {
+  const explicit = getSiteApiRuntimeDeps()?.cnameTarget
+  return hasCnameTarget(explicit) ? resolveCnameTarget(explicit) : null
+}
+
 export async function listSiteReleasesSnapshot(db: Db, session: AdminSession): Promise<SiteReleasesSnapshotView> {
   return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const perm = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'page.edit', 'read') AS allowed`)
@@ -95,7 +104,7 @@ export async function listSiteReleasesSnapshot(db: Db, session: AdminSession): P
     )
     const siteRow = siteRes.rows[0]
     if (!siteRow) {
-      return { site: null, releases: [] }
+      return { cnameTarget: siteCnameTarget(), site: null, releases: [] }
     }
 
     const relRes = await tx.query<ReleaseSqlRow>(
@@ -111,6 +120,7 @@ export async function listSiteReleasesSnapshot(db: Db, session: AdminSession): P
     return {
       // the address publishing routes this workspace's site to
       publicHost: `${tenantRes.rows[0]?.slug}.${process.env.PLATFORM_SITE_ROOT_DOMAIN || 'residential-agent.com'}`,
+      cnameTarget: siteCnameTarget(),
       site: {
         id: siteRow.id,
         defaultLocale: siteRow.default_locale,

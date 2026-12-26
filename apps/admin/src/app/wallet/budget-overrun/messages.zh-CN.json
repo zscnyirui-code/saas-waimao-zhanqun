@@ -72,6 +72,7 @@
     "approveBtn": "批准续跑同一任务",
     "stopBtn": "停止剩余处理",
     "submittingBtn": "正在提交决断…",
+    "ownerOrFinance": "仅所有者或财务可以决定。",
     "errorNotice": "决断提交未成功，请稍后重试。",
     "dialog": {
       "title": "确认放行新上限并续跑同一任务",

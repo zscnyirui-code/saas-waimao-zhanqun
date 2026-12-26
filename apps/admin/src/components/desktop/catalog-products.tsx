@@ -7,6 +7,9 @@
 // 当 liveEnabled=true（真实 /products 与 /products/catalog 页面）时接入真实 PostgreSQL 商品、已确认规格复制分享与站点同步入口。
 import Link from 'next/link'
 import { type MouseEvent, useEffect, useMemo, useRef, useState } from 'react'
+import photoEn from '@/app/assets/direct-upload/messages.en.json'
+import photoZh from '@/app/assets/direct-upload/messages.zh-CN.json'
+import { PhotoOrder } from '@/app/assets/direct-upload/photo-order'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
@@ -205,6 +208,8 @@ export interface MerchantProductsSnapshotView {
   readonly products: readonly MerchantProductRowView[]
   readonly categories: ReadonlyArray<{ readonly id: string; readonly nameZh: string; readonly slug: string }>
   readonly uploadedImageAssets: ReadonlyArray<{ readonly id: string; readonly storageKey: string }>
+  readonly canWrite?: boolean
+  readonly unscannedAssetIds?: readonly string[]
 }
 
 const LIVE_PRODUCT_COPY = {
@@ -213,6 +218,7 @@ const LIVE_PRODUCT_COPY = {
     batchImportBody: '批量导入在新建 SKU 页进行：粘贴表格文本，逐行预检后发布合格条目。',
     openBatchImportCta: '打开批量预检与导入',
     editRow: '编辑',
+    viewRow: '查看',
     nameZhLabel: '产品中文名称',
     slugLabel: '网址标识 (slug)',
     skuLabel: 'SKU 编码',
@@ -258,6 +264,7 @@ const LIVE_PRODUCT_COPY = {
     batchImportBody: 'Batch import runs on the New SKU page: paste spreadsheet rows, preflight each one, then publish the qualified entries.',
     openBatchImportCta: 'Open batch preflight & import',
     editRow: 'Edit',
+    viewRow: 'View',
     nameZhLabel: 'Product Internal Name',
     slugLabel: 'URL Slug',
     skuLabel: 'SKU Code',
@@ -365,7 +372,10 @@ export function ProductsCatalogWorkbench({
   showBreadcrumb = true,
   liveEnabled = false,
   initialSnapshot = null,
+  canWrite = true,
 }: {
+  /** false hides adding and importing; the server refuses the same */
+  canWrite?: boolean
   locale: string
   attributeEntry?: { source: 'products' | 'catalog'; label: string }
   initialState?: CatalogViewState
@@ -722,12 +732,16 @@ export function ProductsCatalogWorkbench({
               {lt.loadProducts}
             </Button>
           ) : null}
-          <Button type="button" variant="outline" className="ui-press-outline" onClick={importFocus.openFrom}>
-            {p.batchImport}
-          </Button>
-          <Button type="button" variant="default" className="ui-press-primary" disabled={liveBusy} onClick={handleOpenCreate}>
-            {p.createProduct}
-          </Button>
+          {canWrite ? (
+            <>
+              <Button type="button" variant="outline" className="ui-press-outline" onClick={importFocus.openFrom}>
+                {p.batchImport}
+              </Button>
+              <Button type="button" variant="default" className="ui-press-primary" disabled={liveBusy} onClick={handleOpenCreate}>
+                {p.createProduct}
+              </Button>
+            </>
+          ) : null}
         </div>
       </header>
 
@@ -791,11 +805,13 @@ export function ProductsCatalogWorkbench({
                       <div className="mx-auto max-w-md space-y-2">
                         <p className="type-body-strong text-ink">{p.emptyTitle}</p>
                         <p className="type-body text-ink-muted">{p.emptyBody}</p>
-                        <div className="pt-2">
-                          <Button type="button" variant="outline" className="ui-press-outline" disabled={liveBusy} onClick={handleOpenCreate}>
-                            {p.createProduct}
-                          </Button>
-                        </div>
+                        {canWrite ? (
+                          <div className="pt-2">
+                            <Button type="button" variant="outline" className="ui-press-outline" disabled={liveBusy} onClick={handleOpenCreate}>
+                              {p.createProduct}
+                            </Button>
+                          </div>
+                        ) : null}
                       </div>
                     </td>
                   </tr>
@@ -843,7 +859,7 @@ export function ProductsCatalogWorkbench({
                           disabled={liveBusy}
                           onClick={(e) => handleOpenEdit(row, e)}
                         >
-                          {lt.editRow}
+                          {canWrite ? lt.editRow : lt.viewRow}
                         </Button>
                       </td>
                     </tr>
@@ -979,28 +995,32 @@ export function ProductsCatalogWorkbench({
                   >
                     {p.detail.shareSpec}
                   </Button>
-                  <Button
-                    type="button"
-                    variant={syncPanelOpen ? 'default' : 'outline'}
-                    size="sm"
-                    className="min-h-11"
-                    aria-pressed={syncPanelOpen}
-                    data-product-live-action="sync-site"
-                    onClick={() => setSyncPanelOpen((v) => !v)}
-                  >
-                    {p.detail.syncSite}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="default"
-                    size="sm"
-                    className="min-h-11"
-                    data-product-live-action="save"
-                    disabled={liveBusy}
-                    onClick={() => void handleSaveLiveProduct()}
-                  >
-                    {liveBusy ? lt.savingAction : lt.saveAction}
-                  </Button>
+                  {canWrite ? (
+                    <>
+                      <Button
+                        type="button"
+                        variant={syncPanelOpen ? 'default' : 'outline'}
+                        size="sm"
+                        className="min-h-11"
+                        aria-pressed={syncPanelOpen}
+                        data-product-live-action="sync-site"
+                        onClick={() => setSyncPanelOpen((v) => !v)}
+                      >
+                        {p.detail.syncSite}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="default"
+                        size="sm"
+                        className="min-h-11"
+                        data-product-live-action="save"
+                        disabled={liveBusy}
+                        onClick={() => void handleSaveLiveProduct()}
+                      >
+                        {liveBusy ? lt.savingAction : lt.saveAction}
+                      </Button>
+                    </>
+                  ) : null}
                 </>
               ) : (
                 <>
@@ -1113,7 +1133,7 @@ export function ProductsCatalogWorkbench({
           <div className={liveEnabled ? 'grid gap-4' : 'grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]'}>
             <section aria-live="polite" aria-atomic="true" className="space-y-3 rounded-[var(--radius-card)] border border-line bg-canvas p-5">
               {liveEnabled ? (
-                <div data-product-live-form="" className="space-y-3">
+                <fieldset data-product-live-form="" disabled={!canWrite} className="min-w-0 space-y-3">
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <label className="flex flex-col gap-1 text-xs font-medium text-ink">
                       <span>{lt.nameZhLabel}</span>
@@ -1196,16 +1216,18 @@ export function ProductsCatalogWorkbench({
                             height={96}
                             className="size-24 rounded-[var(--radius-control)] border border-line object-cover"
                           />
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            className="min-h-11"
-                            data-product-live-action="remove-photo"
-                            onClick={() => setFormPhotoId(null)}
-                          >
-                            {lt.photoRemove}
-                          </Button>
+                          {canWrite ? (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              className="min-h-11"
+                              data-product-live-action="remove-photo"
+                              onClick={() => setFormPhotoId(null)}
+                            >
+                              {lt.photoRemove}
+                            </Button>
+                          ) : null}
                         </>
                       ) : (
                         <p className="text-xs text-ink-muted">{lt.photoNone}</p>
@@ -1241,6 +1263,29 @@ export function ProductsCatalogWorkbench({
                     ) : (
                       <p className="text-xs text-ink-muted">{lt.photoEmpty}</p>
                     )}
+                    {/* 素材库空且没有主图时没有可排的照片，不发请求 */}
+                    {activeEditingProduct && (activeEditingProduct.mainAssetId || snapshot?.uploadedImageAssets.length) ? (
+                      <PhotoOrder
+                        key={activeEditingProduct.id}
+                        text={(locale === 'en' ? photoEn : photoZh).slotGuard.photos}
+                        productId={activeEditingProduct.id}
+                        addIds={snapshot?.uploadedImageAssets.map((a) => a.id) ?? []}
+                        mainId={activeEditingProduct.mainAssetId}
+                        unscannedIds={snapshot?.unscannedAssetIds}
+                        readOnly={snapshot?.canWrite === false}
+                        onSaved={(ids) => {
+                          const mainAssetId = ids[0] ?? null
+                          setFormPhotoId(mainAssetId)
+                          setSnapshot(
+                            (prev) =>
+                              prev && {
+                                ...prev,
+                                products: prev.products.map((row) => (row.id === activeEditingProduct.id ? { ...row, mainAssetId } : row)),
+                              },
+                          )
+                        }}
+                      />
+                    ) : null}
                   </fieldset>
 
                   <label className="flex flex-col gap-1 text-xs font-medium text-ink">
@@ -1264,7 +1309,7 @@ export function ProductsCatalogWorkbench({
                       {liveFeedback.text}
                     </p>
                   ) : null}
-                </div>
+                </fieldset>
               ) : detailTab === 'specs' ? (
                 <>
                   <div className="flex items-center justify-between gap-2">

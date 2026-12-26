@@ -5,6 +5,7 @@ import { AppShell } from '@/components/app-shell'
 import { type MerchantProductsSnapshotView, ProductsCatalogWorkbench } from '@/components/desktop/catalog-products'
 import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
 import { getDb } from '@/server/db'
+import { memberMay } from '@/server/member-may'
 import { listMerchantProductsSnapshot } from '@/server/merchant-catalog-ledger'
 import { loadProductSettings } from '@/server/product-category-setting'
 import { requireSession } from '@/server/session'
@@ -51,6 +52,7 @@ export default async function ProductsPage() {
           showBreadcrumb={false}
           liveEnabled={true}
           initialSnapshot={initialSnapshot}
+          canWrite={await memberMay(session, 'product.manage')}
         />
         {settings === 'unavailable' && <p className="text-sm text-ink-muted">{categoriesCopy.unavailable}</p>}
         {settings && settings !== 'unavailable' && (

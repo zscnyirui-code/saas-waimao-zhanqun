@@ -1,5 +1,6 @@
 'use client'
 
+import { currencyExponent } from '@platform/core'
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
 import directoryEn from '@/app/tenant-directory/messages.en.json'
 import directoryZh from '@/app/tenant-directory/messages.zh-CN.json'
@@ -34,6 +35,12 @@ const JIT_BADGE_TONE: Record<JitReadOnlyState, BadgeTone> = {
   unrequested: 'neutral',
   pending_approval: 'warn',
   authorized: 'ok',
+}
+
+/** The ops API sends hundredths for every currency; the currency decides how many decimals are shown */
+function storedBalance({ currency, balanceMinor }: { readonly currency: string; readonly balanceMinor: string }): string {
+  const decimals = currencyExponent(currency)
+  return `${currency} ${(Number(balanceMinor) / 100).toFixed(decimals)}`
 }
 
 export function TenantDetailWorkbench({
@@ -374,9 +381,7 @@ export function TenantDetailWorkbench({
           />
           <KpiCard
             label={td.cards.wallet.title}
-            value={
-              isLive && detail ? (wallet ? `${wallet.currency} ${(Number(wallet.balanceMinor) / 100).toFixed(2)}` : td.live.noWallet) : wb.common.emptyDash
-            }
+            value={isLive && detail ? (wallet ? storedBalance(wallet) : td.live.noWallet) : wb.common.emptyDash}
             badge={isLive && detail ? liveBadge : wb.common.pendingBadge}
             hint={isLive ? td.live.walletHint : td.cards.wallet.hint}
           />

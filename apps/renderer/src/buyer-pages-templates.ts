@@ -6,6 +6,7 @@
 
 import { gzipSync } from 'node:zlib'
 import { isRtl, type SiteLocale } from '@platform/core'
+import { type BasketCatalogEntry, basketAddLinkHtml, basketCatalogHtml, basketItemHtml, basketItemsSlot } from './buyer-basket-add.ts'
 import { BUYER_AFTER_AC_STATES, type BuyerAfterAcPageInput, type BuyerAfterAcState, renderBuyerAfterAcPage } from './buyer-quote-ac-after.ts'
 import {
   type BuyerBankVerifyAcPageInput,
@@ -76,6 +77,8 @@ export interface InquiryBasketAttachmentInput {
 }
 
 export interface InquiryBasketPageInput extends BuyerPageShellOptions {
+  /** the products that may be added by address; absent: any (a preview without a product list) */
+  readonly catalog?: readonly BasketCatalogEntry[]
   readonly items: readonly InquiryBasketItemInput[]
   readonly attachments?: readonly InquiryBasketAttachmentInput[]
   readonly mode?: 'basket' | 'invalid' | 'review' | 'sent' | 'receipt'
@@ -91,6 +94,8 @@ export interface CatalogCategoryNode {
 }
 
 export interface CatalogProductItem {
+  /** the product has no SKU or model number of its own: it cannot be put in the basket */
+  readonly noBasket?: boolean
   readonly id: string
   readonly sku: string
   readonly name: string
@@ -1207,7 +1212,9 @@ function renderDocument(params: {
   const dir: 'ltr' | 'rtl' = isRtl(shell.locale) ? 'rtl' : 'ltr'
   const includeSticky = shell.includeStickyMobileBar ?? true
   const baseCss = buildBuyerThemeCss(shell.themePreset, { includeStickyMobileBar: includeSticky })
-  const css = params.extraCss ? `${baseCss}\n${params.extraCss.trim()}` : baseCss
+  // On right-to-left pages Latin names and typed text keep their own direction ("Co., Ltd." keeps its full stop at the end)
+  const rtlCss = dir === 'rtl' ? '\n[dir="rtl"] :is(.bt-brand, .bt-footer-inner p, input, textarea) { unicode-bidi: plaintext; }' : ''
+  const css = (params.extraCss ? `${baseCss}\n${params.extraCss.trim()}` : baseCss) + rtlCss
   const js = params.inlineJs?.trim() ?? ''
 
   const navItems: readonly { key: BuyerPageShellOptions['activeNav']; label: string; href: string }[] = [
@@ -1376,6 +1383,12 @@ const QUICK_INQUIRY_JS = [
   '});})();',
 ].join('')
 
+/** The basket words merchant sites reuse on their own pages. */
+export function basketCopy(locale: SiteLocale): { readonly add: string; readonly nav: string } {
+  const copy = getCopy(locale)
+  return { add: copy.catalogAddBasket, nav: copy.navBasket }
+}
+
 // 隐私中心：Cookie 选择写入 sp_buyer_consent（格式同 buyer-cookie-consent-panel.ts）；数据请求按 JSON 提交。
 const PRIVACY_CENTER_JS = [
   '(()=>{const st=document.getElementById("cookie-status");const box=document.getElementById("cookies");',
@@ -1434,24 +1447,7 @@ export function renderInquiryBasketPage(input: InquiryBasketPageInput): Rendered
   const itemsHtml =
     input.items.length === 0
       ? `<div class="bt-card"><p>${escapeHtml(copy.basketEmpty)}</p><a class="bt-btn bt-btn-primary" href="/products">${escapeHtml(copy.browseCatalog)}</a></div>`
-      : input.items
-          .map(
-            (item, idx) =>
-              `<article class="bt-card bt-card-elevated" data-basket-item="${escapeHtml(item.sku)}" style="margin-block-end:0.75rem">
-                <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:0.5rem;align-items:center">
-                  <div>
-                    <span class="bt-badge bt-mono">${escapeHtml(item.sku)}</span>
-                    <h3 style="margin-block:0.35rem 0.2rem">${escapeHtml(item.name)}</h3>
-                    <p class="bt-field-hint">${escapeHtml(item.specSummary)} · MOQ ${Math.max(1, Math.trunc(item.moq))}</p>
-                  </div>
-                  <div class="bt-field" style="margin-block-end:0;inline-size:min(100%, 8.5rem)">
-                    <label for="qty-${idx}">${escapeHtml(copy.qtyLabel)} (${escapeHtml(item.unitLabel ?? 'pcs')})</label>
-                    <input id="qty-${idx}" name="items[${idx}][quantity]" type="number" min="${Math.max(1, Math.trunc(item.moq))}" value="${Math.max(1, Math.trunc(item.quantity))}" data-qty-input>
-                  </div>
-                </div>
-              </article>`,
-          )
-          .join('\n')
+      : input.items.map((item, idx) => basketItemHtml(item, idx, copy.qtyLabel)).join('\n')
 
   const attachmentsHtml = (input.attachments ?? []).length
     ? `<ul style="list-style:none;margin:0.75rem 0 0;padding:0">${(input.attachments ?? [])
@@ -1476,8 +1472,9 @@ export function renderInquiryBasketPage(input: InquiryBasketPageInput): Rendered
     `<div class="bt-layout-2col">`,
     `<section aria-label="${escapeHtml(copy.navBasket)}">`,
     `<div data-basket-list data-basket-site-key="${escapeHtml(input.brandName)}" data-basket-empty-text="${escapeHtml(copy.basketEmpty)}" data-basket-browse-label="${escapeHtml(copy.browseCatalog)}" data-basket-browse-href="/products" data-basket-qty-label="${escapeHtml(copy.qtyLabel)}" data-basket-unit-default="pcs" data-basket-nav-label="${escapeHtml(copy.navBasket)}" data-basket-sticky-label="${escapeHtml(copy.sendInquiry)}" data-basket-submit-label="${escapeHtml(copy.submitRfq)}">`,
-    itemsHtml,
+    basketItemsSlot(itemsHtml),
     `</div>`,
+    input.catalog ? basketCatalogHtml(input.catalog, copy.qtyLabel) : '',
     `<div class="bt-card" style="margin-block-start:1rem">`,
     `<h2>${escapeHtml(copy.basketAttachmentsTitle)}</h2>`,
     `<p class="bt-field-hint">${escapeHtml(copy.basketAttachmentsHint)}</p>`,
@@ -1527,7 +1524,9 @@ export function renderInquiryBasketPage(input: InquiryBasketPageInput): Rendered
     'if(addRaw&&addRaw.length<=120){',
     'const lk=addRaw.toLowerCase();',
     'const exists=items.some(it=>it.sku.toLowerCase()===lk);',
-    'if(!exists){const m=metaMap&&typeof metaMap==="object"?(metaMap[lk]||metaMap[addRaw]):null;const moq=parseIntPos(m?.moq,1);items.push({sku:String(m?.sku||addRaw),name:String(m?.name||addRaw),specSummary:String(m?.specSummary||""),moq,unitLabel:String(m?.unitLabel||defaultUnit),quantity:moq});dirty=true;}',
+    'const offered=document.querySelector("[data-basket-catalog]");',
+    'const row=offered?[...offered.querySelectorAll("[data-basket-product]")].find(e=>e.getAttribute("data-basket-product")===lk):null;',
+    'if(!exists&&(!offered||row)){const m=row?{sku:row.getAttribute("data-sku"),name:row.getAttribute("data-name"),moq:row.getAttribute("data-moq")}:metaMap&&typeof metaMap==="object"?(metaMap[lk]||metaMap[addRaw]):null;const moq=parseIntPos(m?.moq,1);items.push({sku:String(m?.sku||addRaw),name:String(m?.name||addRaw),specSummary:String(m?.specSummary||""),moq,unitLabel:String(m?.unitLabel||defaultUnit),quantity:moq});dirty=true;}',
     'params.delete("add");',
     'try{if(typeof history==="object"&&history&&typeof history.replaceState==="function"){const qs=params.toString();const nextUrl=(loc.pathname||"")+(qs?"?"+qs:"")+(loc.hash||"");history.replaceState(null,"",nextUrl);}}catch{}',
     '}',
@@ -1623,7 +1622,7 @@ export function renderProductCatalogSearchPage(input: CatalogSearchPageInput): R
               <p style="font-weight:600;margin-block:0.5rem">${escapeHtml(p.moqLabel)}</p>
               <div class="bt-actions">
                 <a class="bt-btn bt-btn-primary" href="${escapeHtml(sanitizeHref(p.detailHref, '/products'))}">${escapeHtml(copy.catalogViewDetails)}</a>
-                <a class="bt-btn bt-btn-secondary" href="/inquiry-basket?add=${encodeURIComponent(p.sku)}">${escapeHtml(copy.catalogAddBasket)}</a>
+                ${p.noBasket ? '' : basketAddLinkHtml(p.sku, copy.catalogAddBasket, 'bt-btn bt-btn-secondary')}
               </div>
             </article>`
           })

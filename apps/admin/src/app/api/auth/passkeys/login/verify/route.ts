@@ -3,7 +3,7 @@ import { cookies } from 'next/headers'
 import { hasConfiguredDatabaseUrl, jsonFailure, jsonOk, mapRouteError } from '@/server/api-http'
 import { SESSION_COOKIE, SESSION_TTL_SEC } from '@/server/auth'
 import { getDb } from '@/server/db'
-import { finishPasskeySignIn, WEBAUTHN_CHALLENGE_COOKIE, relyingParty } from '@/server/passkeys-pg'
+import { finishPasskeySignIn, relyingParty, WEBAUTHN_CHALLENGE_COOKIE } from '@/server/passkeys-pg'
 import { cookieSecure } from '@/server/profile'
 import { readOptionalJsonObject } from '@/server/team-members-pg'
 

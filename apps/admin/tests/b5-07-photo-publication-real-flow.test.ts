@@ -11,6 +11,7 @@ import { loadMigrations } from '../../../packages/db/src/migrations.ts'
 import { createPlatformBackendRuntime } from '../../../packages/orchestration/src/index.ts'
 import { createStorefrontWorker } from '../../storefront-worker/src/index.ts'
 import { DELETE, POST } from '../src/app/api/merchant/assets/[assetId]/publication/route'
+import { PATCH } from '../src/app/api/merchant/products/[productId]/basic/route'
 import { publishReleaseAction } from '../src/app/editor/actions'
 import { storeUpload } from '../src/server/asset-upload'
 import { configureStorefrontPublishTarget, getConfiguredStorefrontPublishTarget } from '../src/server/editor-publish'
@@ -221,6 +222,69 @@ it('records who approved a photo, checks the sizes, and shows it with its alt te
     const src = /src="([^"]+)"/.exec(img ?? '')?.[1] ?? ''
     const served = await worker.fetch(new Request(`https://${host}${src}`))
     expect(Buffer.from(await served.arrayBuffer())).toEqual(webp(960, 720))
+
+    // 第二张照片：同样上传、确认、扫描；商户排序后产品页按此顺序显示
+    await storeUpload(
+      db,
+      session as never,
+      root,
+      { fileName: 'side.png', mimeType: 'image/png', sizeBytes: 40, group: 'product', originKind: 'uploaded' },
+      png(800, 600),
+    )
+    const [side] = await platform<{ id: string; source_file_id: string }>('SELECT id, source_file_id FROM asset WHERE tenant_id = $1 AND id <> $2', [
+      tenantId,
+      asset.id,
+    ])
+    if (!side) throw new Error('second upload missing')
+    await saveAssetAlt(db, session as never, side.id, 'en', 'Panel light seen from the side')
+    const approvedSide = await POST(
+      new Request(`${ORIGIN}/api/merchant/assets/${side.id}/publication`, {
+        method: 'POST',
+        headers: { origin: ORIGIN, 'content-type': 'application/json' },
+        body: JSON.stringify(body({ renditions: [webp(640, 480).toString('base64')] })),
+      }),
+      { params: Promise.resolve({ assetId: side.id }) },
+    )
+    expect(approvedSide.status).toBe(201)
+    await platform("UPDATE source_file SET scan_status = 'CLEAN' WHERE id = $1", [side.source_file_id])
+
+    const order = (photoAssetIds: string[]) =>
+      PATCH(
+        new Request(`${ORIGIN}/api/merchant/products/${product.id}/basic`, {
+          method: 'PATCH',
+          headers: { origin: ORIGIN, 'content-type': 'application/json' },
+          body: JSON.stringify({ photoAssetIds }),
+        }),
+        { params: Promise.resolve({ productId: product.id }) },
+      )
+    const stored = () =>
+      platform('SELECT asset_id, role, sort_order FROM product_asset WHERE tenant_id = $1 AND product_id = $2 ORDER BY sort_order', [tenantId, product.id])
+    const alts = async () => {
+      await publish()
+      const html = await (await worker.fetch(new Request(`https://${host}/products/panel`))).text()
+      return [...html.matchAll(/<img\b[^>]*alt="Panel light seen from the (\w+)"/g)].map((m) => m[1])
+    }
+
+    expect((await order([asset.id, asset.id])).status).toBe(400)
+    currentSession.mockResolvedValue({ tenantId, userId: sales })
+    expect((await order([side.id])).status).toBe(403)
+    currentSession.mockResolvedValue({ tenantId: otherTenant, userId: otherOwner })
+    expect((await order([side.id])).status).toBe(404)
+    currentSession.mockResolvedValue(session)
+    expect((await order([randomUUID()])).status).toBe(400)
+    expect(await stored()).toEqual([{ asset_id: asset.id, role: 'MAIN', sort_order: 0 }])
+
+    expect((await order([asset.id, side.id])).status).toBe(200)
+    expect(await alts()).toEqual(['front', 'side'])
+    expect((await order([side.id, asset.id])).status).toBe(200)
+    expect(await stored()).toEqual([
+      { asset_id: side.id, role: 'MAIN', sort_order: 0 },
+      { asset_id: asset.id, role: 'GALLERY', sort_order: 1 },
+    ])
+    expect(await alts()).toEqual(['side', 'front'])
+    // 图集里的照片可以直接改设为主图
+    await updateMerchantProductBasic(db, session as never, product.id, { mainAssetId: asset.id })
+    expect(await stored()).toEqual([{ asset_id: asset.id, role: 'MAIN', sort_order: 0 }])
 
     const withdrawn = await DELETE(new Request(`${ORIGIN}/api/merchant/assets/${asset.id}/publication`, { method: 'DELETE', headers: { origin: ORIGIN } }), {
       params: Promise.resolve({ assetId: asset.id }),

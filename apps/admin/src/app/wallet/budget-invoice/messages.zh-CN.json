@@ -119,6 +119,7 @@
     "emptyBody": "当前账本尚未下发按量计费价目表记录，产生任何计费项前将在此提前公示完整版本与单价明细。",
     "statusActive": "当前生效版本",
     "statusUpcoming": "即将生效版本",
+    "statusPast": "历史版本",
     "effectiveFromPrefix": "生效日期：",
     "announcedAtPrefix": "公示日期：",
     "upcomingNoticeBadge": "提前至少 30 天调价通知",

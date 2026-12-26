@@ -2,6 +2,9 @@
 
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { ManualInquiryForm } from '@/components/desktop/manual-inquiry-form'
+import { InboxSearch, inboxUrl, rememberedInbox, rememberInbox } from '@/components/inbox-search'
+import { LIST_PAGE_SIZE } from '@/components/list-cap'
 import en from './mobile-inquiries-messages.en.json'
 import zhCN from './mobile-inquiries-messages.zh-CN.json'
 import type { MobileViewState } from './view-state'
@@ -17,6 +20,7 @@ export interface MobileInquiryListItem {
   readonly buyerPhone: string | null
   readonly channel: string
   readonly status: string
+  readonly newBuyerMessage?: boolean
   readonly assigneeId: string | null
   readonly isMine: boolean
   readonly messagePreview: string
@@ -25,6 +29,8 @@ export interface MobileInquiryListItem {
 }
 
 export interface MobileInquiriesLiveProps {
+  /** false hides manual entry; the server refuses it too */
+  canReply?: boolean
   locale: string
   initialState?: MobileViewState
   pageSize?: number
@@ -50,19 +56,24 @@ function isListItem(raw: unknown): raw is MobileInquiryListItem {
   return typeof r.id === 'string' && typeof r.status === 'string' && typeof r.channel === 'string' && typeof r.receivedAtIso === 'string'
 }
 
+const addButton =
+  'ui-interactive ui-press-outline inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover'
+
 /**
  * 手机端 M02 真实询盘列表（UI-MB-02）：
  * - 默认 autoLoad=false 以兼容既有 /inquiries 零预读锁测，点击「读取询盘 / 刷新」调用真实 GET /api/merchant/inquiries
  * - 保留四类筛选 Tab、加载/空/出错三态与分页，失败或 403 绝不伪造 0 条
  * - 每条询盘卡片跳转 /inquiries/[id]，全部控件 >= 44px 触控目标且走 Tokens v2
  */
-export function MobileInquiriesLive({ locale, initialState = 'empty', pageSize = 10, autoLoad = false }: MobileInquiriesLiveProps) {
+export function MobileInquiriesLive({ locale, initialState = 'empty', pageSize = 10, autoLoad = false, canReply = true }: MobileInquiriesLiveProps) {
   const copy = (locale === 'en' ? en : zhCN).list
   const [activeTab, setActiveTab] = useState<MobileInquiryTab>('all')
   const [viewState, setViewState] = useState<MobileViewState | 'loaded'>(initialState)
   const [items, setItems] = useState<readonly MobileInquiryListItem[] | null>(null)
   const [errorKind, setErrorKind] = useState<'generic' | 'forbidden'>('generic')
   const [page, setPage] = useState(1)
+  const [search, setSearch] = useState({ query: '', total: 0, matched: 0, page: 1 })
+  const [adding, setAdding] = useState(false)
   const reqSeqRef = useRef(0)
   const abortRef = useRef<AbortController | null>(null)
 
@@ -70,7 +81,7 @@ export function MobileInquiriesLive({ locale, initialState = 'empty', pageSize =
     setViewState(initialState)
   }, [initialState])
 
-  const loadInquiries = useCallback(async () => {
+  const loadInquiries = useCallback(async (query = '', status = '', serverPage = 1) => {
     reqSeqRef.current += 1
     const seq = reqSeqRef.current
     abortRef.current?.abort()
@@ -81,7 +92,7 @@ export function MobileInquiriesLive({ locale, initialState = 'empty', pageSize =
     setErrorKind('generic')
 
     try {
-      const res = await fetch('/api/merchant/inquiries', {
+      const res = await fetch(inboxUrl(query, status, serverPage), {
         method: 'GET',
         mode: 'same-origin',
         cache: 'no-store',
@@ -100,7 +111,7 @@ export function MobileInquiriesLive({ locale, initialState = 'empty', pageSize =
         setViewState('error')
         return
       }
-      const data = (await res.json()) as { items?: unknown }
+      const data = (await res.json()) as { items?: unknown; total?: number; matched?: number }
       if (seq !== reqSeqRef.current) return
       if (!Array.isArray(data?.items)) {
         setItems(null)
@@ -110,6 +121,8 @@ export function MobileInquiriesLive({ locale, initialState = 'empty', pageSize =
       }
       const valid = data.items.filter(isListItem)
       setItems(valid)
+      rememberInbox(query, serverPage)
+      setSearch({ query, total: data.total ?? valid.length, matched: data.matched ?? data.total ?? valid.length, page: serverPage })
       setPage(1)
       setViewState(valid.length > 0 ? 'loaded' : 'empty')
     } catch {
@@ -121,8 +134,9 @@ export function MobileInquiriesLive({ locale, initialState = 'empty', pageSize =
   }, [])
 
   useEffect(() => {
-    if (autoLoad) {
-      void loadInquiries()
+    const last = rememberedInbox()
+    if (autoLoad || last) {
+      void loadInquiries(last?.query, '', last?.page)
     }
     return () => {
       abortRef.current?.abort()
@@ -140,9 +154,13 @@ export function MobileInquiriesLive({ locale, initialState = 'empty', pageSize =
 
   const statusMap = copy.status as Record<string, string>
 
+  const serverGroup = (tab: MobileInquiryTab) => (tab === 'new' ? 'new' : tab === 'active' ? 'open' : '')
+
   function handleSelectTab(nextTab: MobileInquiryTab) {
     setActiveTab(nextTab)
     setPage(1)
+    // With more than one page, a tab is filtered in the database ("mine" has no server filter and stays local)
+    if (items && search.total > LIST_PAGE_SIZE) void loadInquiries(search.query, serverGroup(nextTab), 1)
   }
 
   return (
@@ -153,12 +171,45 @@ export function MobileInquiriesLive({ locale, initialState = 'empty', pageSize =
           type="button"
           data-action="mobile-load-inquiries"
           disabled={viewState === 'loading'}
-          onClick={() => void loadInquiries()}
+          onClick={() => void loadInquiries(search.query, serverGroup(activeTab), search.page)}
           className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover disabled:opacity-60"
         >
           {items !== null ? copy.refreshAction : copy.loadAction}
         </button>
       </div>
+
+      {!canReply ? null : adding ? (
+        <div>
+          <button type="button" data-action="mobile-manual-inquiry-close" onClick={() => setAdding(false)} className={addButton}>
+            {locale === 'en' ? 'Cancel' : '取消'}
+          </button>
+          <ManualInquiryForm
+            locale={locale}
+            onSaved={() => {
+              setAdding(false)
+              void loadInquiries()
+            }}
+          />
+        </div>
+      ) : (
+        <button type="button" data-action="mobile-manual-inquiry" onClick={() => setAdding(true)} className={addButton}>
+          {locale === 'en' ? 'Manual entry' : '手动录入'}
+        </button>
+      )}
+
+      {items !== null ? (
+        <InboxSearch
+          key={search.query}
+          locale={locale}
+          shown={items.length}
+          total={search.total}
+          matched={search.matched}
+          page={search.page}
+          onPage={(next) => void loadInquiries(search.query, serverGroup(activeTab), next)}
+          query={search.query}
+          onSearch={(next) => void loadInquiries(next, serverGroup(activeTab))}
+        />
+      ) : null}
 
       <div role="tablist" aria-label={copy.tabsLabel} className="flex gap-1 overflow-x-auto border-b border-line pb-px">
         {TAB_KEYS.map((tabKey) => {
@@ -209,7 +260,7 @@ export function MobileInquiriesLive({ locale, initialState = 'empty', pageSize =
           <button
             type="button"
             data-action="retry"
-            onClick={() => void loadInquiries()}
+            onClick={() => void loadInquiries(search.query, serverGroup(activeTab), search.page)}
             className="ui-interactive ui-press-outline mt-4 inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
           >
             {copy.reloadAction}
@@ -264,6 +315,11 @@ export function MobileInquiriesLive({ locale, initialState = 'empty', pageSize =
                     <p className="mt-2 line-clamp-2 break-words text-sm text-ink">{item.messagePreview}</p>
                     <div className="mt-3 flex flex-wrap items-center gap-2">
                       <span className="inline-flex rounded-[var(--radius-pill)] bg-brand-soft px-2.5 py-0.5 text-xs font-medium text-brand">{statusLabel}</span>
+                      {item.newBuyerMessage ? (
+                        <span className="inline-flex rounded-[var(--radius-pill)] bg-danger-soft px-2.5 py-0.5 text-xs font-medium text-danger">
+                          {copy.buyerNewBadge}
+                        </span>
+                      ) : null}
                       <span className="inline-flex rounded-[var(--radius-pill)] bg-surface-muted px-2.5 py-0.5 text-xs text-ink-muted">{ownerLabel}</span>
                       {item.piiRedacted ? (
                         <span className="inline-flex rounded-[var(--radius-pill)] bg-surface-muted px-2.5 py-0.5 text-xs text-ink-muted">

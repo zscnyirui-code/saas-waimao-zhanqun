@@ -426,6 +426,8 @@ export interface WebhookDeliveryItem {
 }
 
 export interface OpenApiWorkspaceData {
+  /** Keys and webhooks are changed by owners and admins only; the route refuses everyone else */
+  readonly canManage: boolean
   readonly outboundDispatchEnabled: boolean
   readonly keys: readonly {
     readonly id: string
@@ -1020,6 +1022,10 @@ export async function loadG6OpenApiWorkspace(session: AdminSession): Promise<Ope
   try {
     const db = await getDb()
     return await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
+      const member = await tx.query<{ role: string }>(
+        `SELECT role FROM membership WHERE tenant_id = $1::uuid AND user_id = $2::uuid AND status = 'ACTIVE' LIMIT 1`,
+        [session.tenantId, session.userId],
+      )
       const keys = await tx.query<Record<string, unknown>>(
         `SELECT id, key_label, key_prefix, scopes, revoked_at, last_used_at
          FROM tenant_open_api_key
@@ -1053,6 +1059,7 @@ export async function loadG6OpenApiWorkspace(session: AdminSession): Promise<Ope
         [session.tenantId],
       )
       return {
+        canManage: member.rows[0]?.role === 'OWNER' || member.rows[0]?.role === 'ADMIN',
         outboundDispatchEnabled: outboundEnabled,
         keys: keys.rows.map((r) => ({
           id: String(r.id),
@@ -1106,6 +1113,6 @@ export async function loadG6OpenApiWorkspace(session: AdminSession): Promise<Ope
       }
     })
   } catch {
-    return { outboundDispatchEnabled: outboundEnabled, keys: [], webhooks: [], deliveries: [] }
+    return { canManage: false, outboundDispatchEnabled: outboundEnabled, keys: [], webhooks: [], deliveries: [] }
   }
 }

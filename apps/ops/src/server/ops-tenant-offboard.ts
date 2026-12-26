@@ -57,7 +57,7 @@ interface TenantLegalHoldInfo {
   readonly reason: string | null
 }
 
-async function loadLegalHoldsByTenant(tx: OpsTx, tenantIds: readonly string[]): Promise<ReadonlyMap<string, TenantLegalHoldInfo>> {
+export async function loadLegalHoldsByTenant(tx: OpsTx, tenantIds: readonly string[]): Promise<ReadonlyMap<string, TenantLegalHoldInfo>> {
   const result = new Map<string, TenantLegalHoldInfo>()
   if (tenantIds.length === 0) return result
 

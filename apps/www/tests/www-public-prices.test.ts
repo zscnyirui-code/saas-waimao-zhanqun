@@ -38,7 +38,7 @@ it('a fresh database has no price in force: the page says so and shows no figure
   expect(html(prices)).not.toContain('US$1.')
 })
 
-it('shows only the published list in force, merchant prices only, with its date and the exchange rates', async () => {
+it('shows only the published list in force, with its date and the exchange rates', async () => {
   const staffId = await id("INSERT INTO user_account (email, display_name) VALUES ('staff@example.test', 'Staff') RETURNING id::text AS id")
   await sql("INSERT INTO staff_account (user_id, role) VALUES ($1::uuid, 'PLATFORM_ADMIN')", [staffId])
   const list = async (version: number, cost: number) => {
@@ -62,7 +62,9 @@ it('shows only the published list in force, merchant prices only, with its date 
   expect(prices.list?.version).toBe(1)
   expect(prices.list?.items).toHaveLength(1)
   expect(prices.list?.items[0]?.unitPrice).toBe('5200')
-  expect(JSON.stringify(prices)).not.toMatch(/cost|markup|internal note|4000|7000000|9100000/i)
+  // A5-04 makes the provider list price public; the markup rate, the change note and drafts stay private.
+  expect(prices.list?.items[0]?.unitListPrice).toBe('4000')
+  expect(JSON.stringify(prices)).not.toMatch(/cost|markup|internal note|7000000|9100000/i)
   const page = html(prices)
   expect(page).toContain('US$0.0052 per use')
   expect(page).toContain('in force since')

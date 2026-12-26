@@ -96,8 +96,10 @@ describe('E3-10 order tracking', () => {
     expect(res.status).toBe(200)
     orderId = ((await res.json()) as { id: string }).id
     expect(await asPlatform(`SELECT status FROM order_lite WHERE quote_id = $1`, [quoteId])).toEqual([{ status: 'IN_PRODUCTION' }])
-    expect(await asPlatform(`SELECT user_id, event_type FROM notification WHERE tenant_id = $1`, [owner.tenantId])).toEqual([
+    // the balance reminder of this step, and the notice the buyer's acceptance wrote before it
+    expect(await asPlatform(`SELECT user_id, event_type FROM notification WHERE tenant_id = $1 ORDER BY event_type`, [owner.tenantId])).toEqual([
       { user_id: owner.userId, event_type: 'payment.balance_due' },
+      { user_id: owner.userId, event_type: 'quote.accepted' },
     ])
   })
 

@@ -95,6 +95,8 @@ export interface WalletTopupSummaryInput {
   readonly pspConnected?: boolean
   /** Online topup runs as a SANDBOX test payment: nothing is collected */
   readonly paymentSandbox?: boolean
+  /** Online payment runs on the provider's sandbox: no real money */
+  readonly providerSandbox?: boolean
   readonly role?: WalletActorRole | string
   readonly currency?: WalletCurrency
   readonly availableBalanceMinor?: bigint | number | string
@@ -113,6 +115,8 @@ export interface NormalizedWalletTopupSnapshot {
   readonly apiConnected: boolean
   readonly pspConnected: boolean
   readonly paymentSandbox?: boolean
+  /** Online payment runs on the provider's sandbox: no real money */
+  readonly providerSandbox?: boolean
   readonly role: WalletActorRole
   readonly canSubmitTopup: boolean
   readonly balances: ComputedWalletTopupBalances | null
@@ -547,6 +551,7 @@ export function normalizeWalletTopupSnapshot(input?: WalletTopupSummaryInput): N
     apiConnected,
     pspConnected,
     ...(input.paymentSandbox ? { paymentSandbox: true } : {}),
+    ...(input.providerSandbox ? { providerSandbox: true } : {}),
     ...(input.sandboxMinor ? { sandboxMinor: input.sandboxMinor } : {}),
     role,
     canSubmitTopup,
@@ -615,6 +620,7 @@ export function parseWalletSummaryApiResponse(raw: unknown): NormalizedWalletTop
     apiConnected,
     pspConnected,
     ...(paymentSandbox ? { paymentSandbox } : {}),
+    ...(raw.providerSandbox === true ? { providerSandbox: true } : {}),
     ...(sandboxMinor ? { sandboxMinor } : {}),
     role,
     currency,

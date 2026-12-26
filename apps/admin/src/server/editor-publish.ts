@@ -18,7 +18,7 @@ import { createPgDatabaseRepositories, type PgSiteReleaseSummary } from '@platfo
 import { readMemberTenantState } from '@platform/db-repositories/member-tenant-state'
 import { isEnabledAdminLocale } from '@platform/i18n'
 import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
-import { coreRegistry, isValidRoute, normalizeStoredPage, PAGE_TYPES, type PageData, type PageType, SITESPEC_SCHEMA_VERSION } from '@platform/sitespec'
+import { isValidRoute, normalizeStoredPage, PAGE_TYPES, type PageData, type PageType, SITESPEC_SCHEMA_VERSION } from '@platform/sitespec'
 import { getLocale } from 'next-intl/server'
 import { demoHomePage, type EditorLocale, requiredBlockIdsOf } from '@/app/editor/demo-page'
 import { assertFactBindingsUnchanged, assertRequiredBlocksKept, type FactBinding, fromPuckData } from '@/editor/puck-data'
@@ -480,7 +480,7 @@ async function runPreflightCheck(
   locale: EditorLocale,
   opts: { readonly checkFactsInMemory: boolean },
 ): Promise<PreflightOutcome> {
-  const parsed = fromPuckData(data, coreRegistry)
+  const parsed = fromPuckData(data, FULL_BLOCK_REGISTRY)
   if (!parsed.ok) return { ok: false, issues: parsed.issues }
 
   let before = demoHomePage(locale)
@@ -548,7 +548,7 @@ async function prepareGuardedEditorPublish(params: {
 }): Promise<GuardedPreparationOutcome> {
   const { session, data, locale, targetInput, ui, asOf } = params
 
-  const parsed = fromPuckData(data, coreRegistry)
+  const parsed = fromPuckData(data, FULL_BLOCK_REGISTRY)
   if (!parsed.ok) {
     return { ok: false, result: { ok: false, code: 'validation_failed', issues: parsed.issues } }
   }
@@ -739,7 +739,7 @@ async function prepareGuardedEditorPublish(params: {
         }
       }
 
-      const savedParsed = fromPuckData(savedLocaleRaw, coreRegistry)
+      const savedParsed = fromPuckData(savedLocaleRaw, FULL_BLOCK_REGISTRY)
       if (!savedParsed.ok) {
         return {
           ok: false,

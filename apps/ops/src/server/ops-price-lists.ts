@@ -8,7 +8,8 @@ import { appendOpsAudit, OPS_WRITE_ROLES, type OpsWriteContext, OpsWriteError, t
 const REASON = '运营台价目表维护'
 // The wallet currencies besides the pricing currency (A5-05)
 const RATE_CURRENCIES = new Set(['MYR', 'SGD', 'VND', 'CNY'])
-const FEE_TYPES = new Set(['X_POST', 'AGGREGATOR_POST', 'KYB_CHECK', 'SMS', 'WHATSAPP_MESSAGE'])
+// No KYB_CHECK: nothing charges a business verification and the public site says it is free
+const FEE_TYPES = new Set(['X_POST', 'AGGREGATOR_POST', 'SMS', 'WHATSAPP_MESSAGE'])
 
 interface ListRow {
   id: string
@@ -194,7 +195,8 @@ export async function writePriceList({ db, staff, body }: OpsWriteContext) {
 
       if (action === 'add_item') {
         const code = typeof body.code === 'string' ? body.code.trim() : ''
-        if (!/^[a-z0-9][a-z0-9._:/-]{0,99}$/.test(code)) throw new OpsWriteError('invalid_input', 'INVALID_CODE')
+        // kyb_check is the code a verification charge would be priced by
+        if (!/^[a-z0-9][a-z0-9._:/-]{0,99}$/.test(code) || code === 'kyb_check') throw new OpsWriteError('invalid_input', 'INVALID_CODE')
         const price = (column: string) => `(${column} * (10000 + l.markup_bps) + 9999) / 10000`
         let added: { rows: { id: string }[] }
         if (body.kind === 'MODEL') {

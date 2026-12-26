@@ -18,9 +18,10 @@ import { walkAll } from '@/editor/tree'
 import type { ModelCharge } from '@/server/ai-credits'
 import { type AiFallbackReason, proposeEditorAiEdit } from '@/server/ai-proposer'
 import { getDb } from '@/server/db'
+import { getEditLockStatus } from '@/server/editor-lifecycle'
 import { preflightEditorPublish } from '@/server/editor-publish'
 import { savedInquiryForm, withoutHiddenFields } from '@/server/inquiry-form-compile'
-import { createHomeDraft, loadHomeDraft, type SaveDraftResult, saveDraft } from '@/server/pages'
+import { createHomeDraft, loadHomeDraft, loadPageDraft, type SaveDraftResult, saveDraft } from '@/server/pages'
 import { requireSession } from '@/server/session'
 import { loadSiteTheme, saveThemeOverrides } from '@/server/site-theme'
 import { DEMO_HOME_ID, demoHomePage, type EditorLocale, requiredBlockIdsOf } from './demo-page'
@@ -150,7 +151,7 @@ export async function previewAction(data: unknown, localeInput: unknown, overrid
   const session = await requireSession()
   const locale = asLocale(localeInput)
   try {
-    const parsed = fromPuckData(data, coreRegistry)
+    const parsed = fromPuckData(data, FULL_BLOCK_REGISTRY)
     if (!parsed.ok) return { ok: false, message: parsed.issues.join('; ') }
     const [dbTheme, siteLocales] = await Promise.all([resolveTenantTheme(session), resolveTenantSiteLocales(session, locale)])
     const siteSettings = siteLocales?.settings
@@ -339,13 +340,13 @@ export type AiProposeResult =
   | { ok: false; issues: string[] }
 
 /** AI 一句话修改：提示注入防护、ai-gateway 结构化输出与计量（无凭据或故障优雅降级沙盒）、程序审查全部在服务端完成 */
-export async function aiProposeAction(data: unknown, instructionInput: unknown, localeInput: unknown): Promise<AiProposeResult> {
+export async function aiProposeAction(data: unknown, instructionInput: unknown, localeInput: unknown, pageIdInput?: unknown): Promise<AiProposeResult> {
   const session = await requireSession()
   const locale = asLocale(localeInput)
   const instruction = validateInstruction(instructionInput)
   if (!instruction.ok) return instruction
   try {
-    const parsed = fromPuckData(data, coreRegistry)
+    const parsed = fromPuckData(data, FULL_BLOCK_REGISTRY)
     if (!parsed.ok) return { ok: false, issues: parsed.issues }
     let baseline = demoHomePage(locale)
     let bindings: FactBinding[] = []
@@ -356,11 +357,35 @@ export async function aiProposeAction(data: unknown, instructionInput: unknown, 
       db = null
     }
     if (db) {
-      const r = await loadHomeDraft(db, session, locale)
-      if (r.status !== 'no_site') {
-        if (r.status !== 'ok' || !r.page) return { ok: false, issues: ['page not found'] }
-        baseline = r.page
-        bindings = r.factBindings
+      // The baseline is the page being edited: the one the editor names, otherwise the home page.
+      const named = pageIdInput === undefined || pageIdInput === null || pageIdInput === '' ? null : pageIdInput
+      let target: { pageId: string; page: PageData | null; factBindings: FactBinding[]; canEdit: boolean } | null = null
+      if (named === null) {
+        const r = await loadHomeDraft(db, session, locale)
+        if (r.status !== 'no_site') {
+          if (r.status !== 'ok' || !r.page) return { ok: false, issues: ['page not found'] }
+          target = { pageId: r.pageId, page: r.page, factBindings: r.factBindings, canEdit: r.canEdit !== false }
+        }
+      } else {
+        const id = z.guid().safeParse(named)
+        const found = id.success ? await loadPageDraft(db, session, id.data, locale) : null
+        if (!id.success || !found?.page) return { ok: false, issues: ['page not found'] }
+        target = { pageId: id.data, ...found }
+      }
+      if (target?.page) {
+        baseline = target.page
+        bindings = target.factBindings
+        // Another editor's lock refuses before any hold or model call. A role that cannot edit is refused by the hold itself.
+        if (target.canEdit) {
+          const lock = await getEditLockStatus(db, session, target.pageId)
+          if (lock.locked && !lock.heldByMe) {
+            const message =
+              (await uiLocaleOf()) === 'en'
+                ? `Currently being edited by ${lock.holderName}. No model was called and nothing was charged.`
+                : `当前页面正在由 ${lock.holderName} 编辑。未调用模型，也未扣费。`
+            return { ok: false, issues: [message] }
+          }
+        }
       }
     }
     const proposed = await proposeEditorAiEdit({
@@ -374,21 +399,29 @@ export async function aiProposeAction(data: unknown, instructionInput: unknown, 
     })
     if (!proposed.ok) return proposed
 
-    const reviewed = reviewAiProposal(parsed.page, proposed.proposal, coreRegistry, {
+    const reviewed = reviewAiProposal(parsed.page, proposed.proposal, FULL_BLOCK_REGISTRY, {
       requiredBlockIds: requiredBlockIdsOf(baseline),
       factBindings: bindings,
     })
     if (!reviewed.ok) return reviewed
+    // C2-06: the assistant writes text, so it may not add a block that needs the merchant's own proof or material
+    const had = new Set<unknown>()
+    walkAll(parsed.page.content as unknown[], (b) => had.add(b.props.id))
+    const unproven: string[] = []
+    walkAll(reviewed.preview.content as unknown[], (b) => {
+      if (!had.has(b.props.id) && !coreRegistry.has(b.type)) unproven.push(b.type)
+    })
+    if (unproven.length > 0) return { ok: false, issues: unproven.map((type) => `block type ${type} cannot be added by AI`) }
     const changed: { id: string; type: string; label: string }[] = []
     walkAll(reviewed.preview.content as unknown[], (b) => {
       const id = b.props.id
       if (typeof id === 'string' && reviewed.changedBlockIds.includes(id))
-        changed.push({ id, type: b.type, label: coreRegistry.get(b.type)?.label[locale] ?? b.type })
+        changed.push({ id, type: b.type, label: FULL_BLOCK_REGISTRY.get(b.type)?.label[locale] ?? b.type })
     })
     const removed: { id: string; label: string }[] = []
     walkAll(parsed.page.content as unknown[], (b) => {
       const id = b.props.id
-      if (typeof id === 'string' && reviewed.removedBlockIds.includes(id)) removed.push({ id, label: coreRegistry.get(b.type)?.label[locale] ?? b.type })
+      if (typeof id === 'string' && reviewed.removedBlockIds.includes(id)) removed.push({ id, label: FULL_BLOCK_REGISTRY.get(b.type)?.label[locale] ?? b.type })
     })
     if (proposed.mode === 'gateway') {
       return {

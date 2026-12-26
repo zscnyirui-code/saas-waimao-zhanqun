@@ -180,7 +180,10 @@ export function FactsDesktopWorkbench({
   liveEnabled = false,
   initialSnapshot = null,
   reviewDetails,
+  canWrite = true,
 }: {
+  /** false hides adding, confirming, uploading and auditing; the server refuses the same */
+  canWrite?: boolean
   locale: string
   incotermsTitle: string
   initialState?: CatalogViewState
@@ -393,30 +396,36 @@ export function FactsDesktopWorkbench({
               >
                 {lt.loadLedger}
               </Button>
-              <Button
-                type="button"
-                variant="outline"
-                data-fact-live-action="open-create"
-                className="ui-press-outline"
-                disabled={liveBusy}
-                onClick={createFocus.openFrom}
-              >
-                {lt.openCreate}
+              {canWrite ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  data-fact-live-action="open-create"
+                  className="ui-press-outline"
+                  disabled={liveBusy}
+                  onClick={createFocus.openFrom}
+                >
+                  {lt.openCreate}
+                </Button>
+              ) : null}
+            </>
+          ) : null}
+          {canWrite ? (
+            <>
+              {snapshot ? (
+                <Button asChild variant="outline" className="ui-press-outline">
+                  <Link href={UPLOAD_PAGE}>{f.uploadAction}</Link>
+                </Button>
+              ) : (
+                <Button type="button" variant="outline" className="ui-press-outline" onClick={uploadFocus.openFrom}>
+                  {f.uploadAction}
+                </Button>
+              )}
+              <Button type="button" variant="default" className="ui-press-primary" onClick={auditFocus.openFrom}>
+                {f.batchAuditAction}
               </Button>
             </>
           ) : null}
-          {snapshot ? (
-            <Button asChild variant="outline" className="ui-press-outline">
-              <Link href={UPLOAD_PAGE}>{f.uploadAction}</Link>
-            </Button>
-          ) : (
-            <Button type="button" variant="outline" className="ui-press-outline" onClick={uploadFocus.openFrom}>
-              {f.uploadAction}
-            </Button>
-          )}
-          <Button type="button" variant="default" className="ui-press-primary" onClick={auditFocus.openFrom}>
-            {f.batchAuditAction}
-          </Button>
         </div>
       </header>
 
@@ -559,7 +568,7 @@ export function FactsDesktopWorkbench({
                           </span>
                         </td>
                         <td className="px-3 py-3 text-right">
-                          {row.status === 'DRAFT' ? (
+                          {canWrite && row.status === 'DRAFT' ? (
                             <Button
                               type="button"
                               variant="outline"
@@ -613,6 +622,7 @@ export function FactsDesktopWorkbench({
           locale={normLocale}
           snapshot={snapshot}
           liveEnabled={liveEnabled}
+          canWrite={canWrite}
           busy={liveBusy}
           onLoadLedger={handleLoadLedger}
           onConfirmFact={handleConfirmFact}
@@ -713,6 +723,7 @@ export function FactsDesktopWorkbench({
               locale={normLocale}
               snapshot={snapshot}
               liveEnabled={liveEnabled}
+              canWrite={canWrite}
               busy={liveBusy}
               onLoadLedger={handleLoadLedger}
               onConfirmFact={handleConfirmFact}

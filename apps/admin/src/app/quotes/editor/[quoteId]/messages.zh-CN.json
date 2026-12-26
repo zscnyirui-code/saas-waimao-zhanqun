@@ -35,7 +35,7 @@
     "approvalRequiredTitle": "当前账号不能直接签发此报价",
     "approvalAmountReason": "报价总额超出当前角色单笔自助签发限额，请保存草稿后请有权限的成员发送。",
     "approvalDiscountReason": "折扣比例超出当前角色自助折让阈值，请保存草稿后请有权限的成员发送。",
-    "approvalRoleReason": "当前账号没有发送报价的权限。请先保存草稿，再请所有者或管理员打开本报价核对后发送。本系统没有在线审批队列。",
+    "approvalRoleReason": "当前账号没有发送报价的权限。请保存草稿后提交审批。",
     "approverLabel": "指定审批角色"
   },
   "header": {
@@ -113,7 +113,12 @@
     "shareLinkLabel": "站内安全分享链接",
     "approvalUnavailableNotice": "尚未提交任何审批：本系统没有在线审批队列。请保存草稿后通知所有者或管理员发送。",
     "saveBeforeSend": "有未保存的修改。发送和 PDF 使用已保存的内容，请先保存草稿。",
-    "sendFailedNotice": "发送失败，报价未签发。请检查每行单价和有效期（须晚于今天）后重试。"
+    "sendFailedNotice": "发送失败，报价未签发。请检查每行单价和有效期（须晚于今天）后重试。",
+    "approvalHint": "提交已保存的草稿，由有发送权限的成员批准或驳回。",
+    "approvalPending": "等待审批中。保存任何修改都会撤回本次申请。",
+    "approvalRejected": "已驳回：",
+    "approvalSaveFirst": "请先保存草稿再提交。",
+    "approvalSubmitFailed": "没有提交成功。请确认每一行都已定价后重试。"
   },
   "pdf": {
     "sectionTitle": "双类 PDF 单据预览与下载",

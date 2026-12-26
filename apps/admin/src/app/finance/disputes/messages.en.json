@@ -132,7 +132,8 @@
       "reconciledAmountLabel": "Reconciled Amount",
       "reconciledAtLabel": "Reconciled At",
       "noteLabel": "Verification Note"
-    }
+    },
+    "overDue": "This slip is more than is still due, so it was not written off. Check your bank statement and record it on the payment request page."
   },
   "refunds": {
     "heading": "Refund Amount & Authorization Check",

@@ -8,7 +8,10 @@ export async function loadPublicPrices(): Promise<PublicPrices | null> {
   try {
     const db = await getWwwDb()
     const result = await db.asAuth({}, (tx) => tx.query<{ doc: PublicPrices }>('SELECT a5_public_price_list() AS doc'))
-    return result.rows[0]?.doc ?? null
+    const doc = result.rows[0]?.doc ?? null
+    if (!doc?.list) return doc
+    // Verification is free: a price row for it is never shown next to that statement
+    return { ...doc, list: { ...doc.list, items: doc.list.items.filter((item) => item.feeType !== 'KYB_CHECK') } }
   } catch (error) {
     console.error('public price list could not be loaded', error instanceof Error ? error.name : 'unknown')
     return null

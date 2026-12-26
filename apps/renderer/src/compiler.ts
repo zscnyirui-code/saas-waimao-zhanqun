@@ -28,8 +28,10 @@ import {
   validateSite,
 } from '@platform/sitespec'
 import { type BreadcrumbScope, type BreadcrumbScopes, canAnnotateBreadcrumb, publishedBreadcrumbScopes } from './breadcrumb.ts'
+import { type BasketCatalogEntry, basketAddLinkHtml } from './buyer-basket-add.ts'
 import { type BuyerChatWidgetAssets, getBuyerChatWidgetAssets, getBuyerChatWidgetCopy, renderBuyerChatWidgetHtml } from './buyer-chat-widget.ts'
 import { getBuyerInquiryFlowAssets, renderBuyerInquiryFlowMainHtml } from './buyer-inquiry-flow.ts'
+import { basketCopy } from './buyer-pages-templates.ts'
 import { appendBuyerTemplatePages, type BuyerPagesCompileInput } from './buyer-site-pages.ts'
 import { ALL_BLOCKS } from './extended-blocks.ts'
 import {
@@ -61,6 +63,8 @@ export interface ResolvedPublicProductCard {
   readonly image: { readonly assetId: string; readonly alt: string } | null
   readonly detailHref: string
   readonly categoryIds?: readonly string[]
+  /** set when a buyer may put this product in the inquiry basket */
+  readonly basket?: BasketCatalogEntry
 }
 
 const EMPTY_PUBLIC_PRODUCTS: ReadonlyMap<string, ResolvedPublicProductCard> = new Map()
@@ -625,7 +629,7 @@ export function resolveProductSpecRowsForLocale(params: {
 
     const label = (localizeText(def.labels, params.locale, params.defaultLocale) || humanizeSpecAttributeKey(attrKey)).trim()
     const enumMap = def.enumLabels?.[params.locale] ?? def.enumLabels?.[params.defaultLocale]
-    const value = formatFactValue(fact.value, params.locale, enumMap ? { enumLabels: enumMap } : undefined).trim()
+    const value = formatFactValue(fact.value, params.locale, { attributeKey: fact.attributeKey, ...(enumMap ? { enumLabels: enumMap } : {}) }).trim()
     if (label && value) {
       rows.push({ label, value })
     }
@@ -636,7 +640,7 @@ export function resolveProductSpecRowsForLocale(params: {
     for (const [attrKey, fact] of remaining) {
       if (!isFactExplicitlyMarkedPublic(fact)) continue
       const label = humanizeSpecAttributeKey(attrKey).trim()
-      const value = formatFactValue(fact.value, params.locale).trim()
+      const value = formatFactValue(fact.value, params.locale, { attributeKey: fact.attributeKey }).trim()
       if (label && value) {
         rows.push({ label, value })
       }
@@ -797,6 +801,7 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
           .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
         certItems = validCerts.map((f) => `<li>${escapeHtml(formatFactValue(f.value, ctx.locale))}</li>`)
       }
+      if (certItems.length === 0) return ''
       return `<section${idAttr} class="block-certificate-wall"><div class="container">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<ul class="cert-list">${certItems.join('')}</ul></div></section>`
     }
     case 'RichText': {
@@ -1070,6 +1075,8 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
           return `<figure>${renderResolvedImage(item.image, ctx, { className: 'gallery-img' })}${cap ? `<figcaption>${escapeHtml(cap)}</figcaption>` : ''}</figure>`
         })
         .join('')
+      // C2-06: nothing to show, so no section (a heading over an empty grid reads as a promise)
+      if (!imgs.replace(/<figure><\/figure>/g, '')) return ''
       return `<section${idAttr} class="block-gallery container">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<div class="gallery-grid">${imgs}</div></section>`
     }
     case 'ComparisonTable':
@@ -1160,6 +1167,7 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
     default: {
       const rendered = renderRound2OrExtendedBlock(block, idAttr, {
         viewDetailsLabel: siteChrome(ctx.locale).viewDetails,
+        basketLink: (itemId) => basketLink(itemId, ctx),
         escapeHtml,
         sanitizeHref,
         resolveVariant: (type, p) => resolveVariant(type, p, ctx),
@@ -1414,6 +1422,9 @@ function buildThemeCss(theme: Theme, settings: SiteSettings): string {
     `.site-footer { background: var(--color-surface); border-top: 1px solid var(--color-border); padding-block: 2.5rem; margin-top: 2rem; color: var(--color-text-muted); }`,
     `.footer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1.5rem; }`,
     `.site-footer a { color: var(--color-text); }`,
+    // Right-to-left pages: Latin names and typed text keep their own direction; addresses and numbers stay left to right
+    `[dir="rtl"] :is(.brand-link span, input, textarea) { unicode-bidi: plaintext; }`,
+    `[dir="rtl"] :is(input[type="email"], input[type="tel"]) { direction: ltr; text-align: end; }`,
     `.cookie-consent-bar { position: fixed; inset-inline: 0; bottom: 0; z-index: 20; background: var(--color-surface); border-top: 1px solid var(--color-border); padding-block: 0.65rem; box-shadow: var(--shadow-card); }`,
     `.cookie-consent-bar[hidden] { display: none; }`,
     `.consent-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }`,
@@ -1624,12 +1635,14 @@ function buildInteractiveJs(flags: InteractiveNeeds): string {
       '    var l = (rootEl && typeof rootEl.getAttribute === "function" ? rootEl.getAttribute("lang") || "en" : "en").toLowerCase();',
       '    if (l.indexOf("zh-tw") === 0 || l.indexOf("zh-hk") === 0 || l.indexOf("zh-hant") === 0) return "zh-TW";',
       '    if (l.indexOf("zh") === 0) return "zh-CN";',
+      '    if (l.indexOf("ar") === 0) return "ar";',
       '    return "en";',
       '  })();',
       '  var formMessages = {',
       '    en: { submitted: "Submitted", reference: "Reference: {id}", unconfirmed: "Acceptance could not be confirmed. Your entries are preserved.", subscribed: "Subscribed", turnstileRequired: "Please complete the human verification check before submitting.", forbidden: "Human verification failed. Please retry.", rateLimited: "Too many submissions. Please try again later.", unavailable: "Verification service is temporarily unavailable. Please try again shortly.", failed: "Submission failed. Please check your input and try again.", network: "Network error. Please check your connection and try again." },',
       '    "zh-CN": { submitted: "已提交", reference: "回执编号：{id}", unconfirmed: "未能确认受理回执，您填写的内容已保留。", subscribed: "已订阅", turnstileRequired: "请先完成人机验证后再提交。", forbidden: "人机验证未通过，请重试。", rateLimited: "提交过于频繁，请稍后再试。", unavailable: "验证服务暂不可用，请稍后再试。", failed: "提交失败，请检查填写内容后重试。", network: "网络异常，请检查网络连接后重试。" },',
-      '    "zh-TW": { submitted: "已提交", reference: "回執編號：{id}", unconfirmed: "未能確認受理回執，您填寫的內容已保留。", subscribed: "已訂閱", turnstileRequired: "請先完成人機驗證後再提交。", forbidden: "人機驗證未通過，請重試。", rateLimited: "提交過於頻繁，請稍後再試。", unavailable: "驗證服務暫不可用，請稍後再試。", failed: "提交失敗，請檢查填寫內容後重試。", network: "網路異常，請檢查網路連線後重試。" }',
+      '    "zh-TW": { submitted: "已提交", reference: "回執編號：{id}", unconfirmed: "未能確認受理回執，您填寫的內容已保留。", subscribed: "已訂閱", turnstileRequired: "請先完成人機驗證後再提交。", forbidden: "人機驗證未通過，請重試。", rateLimited: "提交過於頻繁，請稍後再試。", unavailable: "驗證服務暫不可用，請稍後再試。", failed: "提交失敗，請檢查填寫內容後重試。", network: "網路異常，請檢查網路連線後重試。" },',
+      '    ar: { submitted: "تم الإرسال", reference: "المرجع: {id}", unconfirmed: "تعذّر تأكيد استلام الطلب. تم الاحتفاظ بما أدخلته.", subscribed: "تم الاشتراك", turnstileRequired: "يرجى إكمال التحقق من أنك إنسان قبل الإرسال.", forbidden: "فشل التحقق. يرجى المحاولة مرة أخرى.", rateLimited: "محاولات كثيرة جداً. يرجى المحاولة لاحقاً.", unavailable: "خدمة التحقق غير متاحة مؤقتاً. يرجى المحاولة بعد قليل.", failed: "تعذّر الإرسال. يرجى التحقق من المدخلات والمحاولة مرة أخرى.", network: "خطأ في الشبكة. يرجى التحقق من اتصالك والمحاولة مرة أخرى." }',
       '  };',
       '  var fm = formMessages[formLocale] || formMessages.en;',
       '  function statusForError(code) {',
@@ -1642,6 +1655,7 @@ function buildInteractiveJs(flags: InteractiveNeeds): string {
       '  function ensureTurnstileScript() {',
       '    if (turnstileLoaded || !document.querySelector("[data-turnstile-container][data-sitekey]")) return;',
       '    turnstileLoaded = true;',
+      '    if (document.querySelector(\'script[src*="challenges.cloudflare.com/turnstile/"]\')) return;',
       '    var s = document.createElement("script");',
       '    s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js";',
       '    s.async = true;',
@@ -1666,7 +1680,7 @@ function buildInteractiveJs(flags: InteractiveNeeds): string {
       '          return;',
       '        }',
       '      }',
-      '      function freshCheck() { if (tsBox && window.turnstile) window.turnstile.reset(); }',
+      '      function freshCheck() { if (tsBox && window.turnstile) window.turnstile.reset(tsBox); }',
       '      postPlainForm(form, body)',
       '        .then(function (res) {',
       '          var id = res.ok ? extractPlainVerifiedInquiryId(res.status, res.parsedOk, res.data) : "";',
@@ -1693,6 +1707,16 @@ function buildInteractiveJs(flags: InteractiveNeeds): string {
       '        unconfirmed: "未能確認受理回執（未取得有效回執編號），您填寫的內容已保留。",',
       '        network: "連線異常，受理狀態未確認，您填寫的內容已保留。",',
       '        rejected: "本次送出未被受理，您填寫的內容已保留，請檢查後重試。"',
+      '      };',
+      '    }',
+      '    if (low.indexOf("ar") === 0) {',
+      '      return {',
+      '        sending: "جارٍ الإرسال…",',
+      '        accepted: "تم قبول طلبك (المرجع: {id}).",',
+      '        reference: "المرجع: {id}",',
+      '        unconfirmed: "تعذّر تأكيد استلام الطلب. تم الاحتفاظ بما أدخلته.",',
+      '        network: "انقطع الاتصال ولم يتم تأكيد القبول. تم الاحتفاظ بما أدخلته.",',
+      '        rejected: "لم يُقبل الإرسال. تم الاحتفاظ بما أدخلته، يرجى التحقق والمحاولة مرة أخرى."',
       '      };',
       '    }',
       '    if (low.indexOf("zh") === 0) {',
@@ -2009,16 +2033,20 @@ function buildInteractiveJs(flags: InteractiveNeeds): string {
     }
     parts.push(
       '  }',
+      // 把买家的选择写进一方 Cookie，买家站服务只在统计项为开时记事件。
+      '  function rememberConsent(on) { document.cookie = "sp_buyer_consent=" + encodeURIComponent(JSON.stringify({ v: 1, n: 1, a: on ? 1 : 0 })) + "; Path=/; Max-Age=15552000; SameSite=Lax"; }',
       '  document.querySelectorAll("[data-cookie-consent-banner]").forEach(function (banner) {',
       '    var rejectBtn = banner.querySelector("[data-consent-reject]");',
       '    var acceptBtn = banner.querySelector("[data-consent-accept]");',
       '    if (rejectBtn) {',
       '      rejectBtn.addEventListener("click", function () {',
+      '        rememberConsent(false);',
       '        banner.setAttribute("hidden", "");',
       '      });',
       '    }',
       '    if (acceptBtn) {',
       '      acceptBtn.addEventListener("click", function () {',
+      '        rememberConsent(true);',
       '        banner.setAttribute("hidden", "");',
       '        loadConsentedAnalytics();',
       '      });',
@@ -2435,7 +2463,7 @@ function renderProductGrid(props: Record<string, unknown>, idAttr: string, ctx: 
         const inquiryLinkHtml = inquiryHref
           ? `<a class="btn btn-primary" data-product-inquiry-link="true" href="${escapeHtml(inquiryHref)}" aria-label="${escapeHtml(`${inquiryLabel}: ${item.name}`)}">${escapeHtml(inquiryLabel)}</a>`
           : ''
-        return `<article class="card" data-product-id="${escapeHtml(item.id)}">${imgHtml}<div class="card-body"><h3>${escapeHtml(item.name)}</h3>${summaryHtml}<div class="card-actions">${detailLinkHtml}${inquiryLinkHtml}</div></div></article>`
+        return `<article class="card" data-product-id="${escapeHtml(item.id)}">${imgHtml}<div class="card-body"><h3>${escapeHtml(item.name)}</h3>${summaryHtml}<div class="card-actions">${detailLinkHtml}${inquiryLinkHtml}${inquiryHref ? basketLink(item.id, ctx) : ''}</div></div></article>`
       })
       .join('')
   } else if (Array.isArray(props.items) && props.items.length > 0) {
@@ -2449,6 +2477,15 @@ function renderProductGrid(props: Record<string, unknown>, idAttr: string, ctx: 
   }
 
   return `<section${idAttr} class="block-productgrid container${variantClass}">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<div class="card-grid cols-${cols}">${itemsHtml}</div></section>`
+}
+
+function basketPageHref(ctx: CompileContext): string {
+  return localizedRoute('/inquiry-basket', ctx.locale, ctx.settings.defaultLocale)
+}
+
+function basketLink(productId: string, ctx: CompileContext, className = 'btn btn-secondary'): string {
+  const entry = ctx.publicProductsById.get(productId)?.basket
+  return entry ? basketAddLinkHtml(entry.sku, basketCopy(ctx.locale).add, className, basketPageHref(ctx)) : ''
 }
 
 function normalizeCatalogRoutePath(rawPath: string): string {
@@ -2646,6 +2683,15 @@ function buildPublicProductsByLocale(
       }
     }
 
+    // The basket takes the products on sale that have a SKU and a published page
+    for (const p of input.buyerPages?.catalog?.products ?? []) {
+      const card = byId.get(asString(p.id).trim())
+      const sku = asString(p.sku).trim()
+      if (!card || !sku || p.noBasket) continue
+      const moq = Number(/\d+/.exec(asString(p.moqLabel))?.[0] ?? 1)
+      byId.set(card.id, { ...card, basket: { sku, name: card.name, moq: Math.max(1, moq) } })
+    }
+
     out.set(locale, byId)
   }
 
@@ -2687,7 +2733,11 @@ function renderHeader(ctx: CompileContext, currentRoute: string): string {
     ? `<a class="btn btn-primary" href="${escapeHtml(inquiryHref)}">${escapeHtml(localizeText(settings.header.inquiryButton.label, locale, defLoc, 'Get a Quote'))}</a>`
     : ''
 
-  return `<header class="site-header" data-layout="${escapeHtml(theme.layout.header)}"><div class="container header-inner"><a class="brand-link" href="${escapeHtml(homeHref)}"${homeName}>${logoHtml}</a><nav aria-label="Primary navigation"><ul class="nav-list">${navHtml}</ul></nav>${langHtml}${inquiryBtnHtml}</div></header>`
+  const basketBtnHtml = [...ctx.publicProductsById.values()].some((p) => p.basket)
+    ? `<a class="btn btn-secondary" href="${escapeHtml(basketPageHref(ctx))}">${escapeHtml(basketCopy(locale).nav)}</a>`
+    : ''
+
+  return `<header class="site-header" data-layout="${escapeHtml(theme.layout.header)}"><div class="container header-inner"><a class="brand-link" href="${escapeHtml(homeHref)}"${homeName}>${logoHtml}</a><nav aria-label="Primary navigation"><ul class="nav-list">${navHtml}</ul></nav>${langHtml}${basketBtnHtml}${inquiryBtnHtml}</div></header>`
 }
 
 interface FooterLegalCopy {
@@ -2809,6 +2859,13 @@ const FOOTER_LEGAL_COPY: Readonly<Record<SiteLocale, FooterLegalCopy>> = {
   },
 }
 
+/** On a right-to-left page the company name before the rights sentence keeps its own direction, so "Co., Ltd." stays whole. */
+function copyrightHtml(copyright: string, locale: SiteLocale): string {
+  const rights = isRtl(locale) && locale in SITE_CHROME ? SITE_CHROME[locale as TranslatedSiteLocale].rights : ''
+  if (!rights || !copyright.endsWith(rights)) return escapeHtml(copyright)
+  return `<bdi>${escapeHtml(copyright.slice(0, -rights.length).trim())}</bdi> ${escapeHtml(rights)}`
+}
+
 function renderFooter(ctx: CompileContext): string {
   const { settings, locale, theme } = ctx
   const defLoc = settings.defaultLocale
@@ -2846,7 +2903,7 @@ function renderFooter(ctx: CompileContext): string {
   const copyright = localizeText(settings.footer.copyright, locale, defLoc)
   const aiNote = settings.footer.aiNotice ? `<p class="ai-notice">${escapeHtml(legalCopy.aiNotice)}</p>` : ''
 
-  return `<footer class="site-footer" data-layout="${escapeHtml(theme.layout.footer)}"><div class="container footer-grid">${colsHtml}<div class="footer-legal"><h2>${escapeHtml(legalCopy.heading)}</h2><ul><li><a href="${escapeHtml(privacyHref)}">${escapeHtml(legalCopy.privacy)}</a></li><li><a href="${escapeHtml(termsHref)}">${escapeHtml(legalCopy.terms)}</a></li><li><a href="${BUYER_REPORT_FORM_HREF}" rel="nofollow">${escapeHtml(legalCopy.report)}</a></li></ul>${contactItems.length > 0 ? `<div class="footer-contact">${contactItems.join(' | ')}</div>` : ''}</div></div><div class="container footer-bottom"><p>${escapeHtml(copyright)}</p>${aiNote}</div></footer>`
+  return `<footer class="site-footer" data-layout="${escapeHtml(theme.layout.footer)}"><div class="container footer-grid">${colsHtml}<div class="footer-legal"><h2>${escapeHtml(legalCopy.heading)}</h2><ul><li><a href="${escapeHtml(privacyHref)}">${escapeHtml(legalCopy.privacy)}</a></li><li><a href="${escapeHtml(termsHref)}">${escapeHtml(legalCopy.terms)}</a></li><li><a href="${BUYER_REPORT_FORM_HREF}" rel="nofollow">${escapeHtml(legalCopy.report)}</a></li></ul>${contactItems.length > 0 ? `<div class="footer-contact">${contactItems.join(' | ')}</div>` : ''}</div></div><div class="container footer-bottom"><p>${copyrightHtml(copyright, locale)}</p>${aiNote}</div></footer>`
 }
 
 function findChatLauncherBlockProps(blocks: readonly unknown[]): Record<string, unknown> | null {
@@ -2887,7 +2944,7 @@ function collectPublishedFactsSummary(input: CompileInput, locale: SiteLocale, b
     .filter((f) => isFactUsable({ status: f.status, valid_until: f.validUntil }, input.today))
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
     .slice(0, 12)
-  return usable.map((f) => formatFactValue(f.value, locale)).filter((v) => v.trim().length > 0)
+  return usable.map((f) => formatFactValue(f.value, locale, { attributeKey: f.attributeKey })).filter((v) => v.trim().length > 0)
 }
 
 export interface PreparedCompilePlan {
@@ -2929,6 +2986,7 @@ export function prepareCompilePlan(input: CompileInput, registry: BlockRegistry)
       status: fact.status,
       valid_until: fact.validUntil,
       value: fact.value,
+      attributeKey: fact.attributeKey,
     })
   }
 
@@ -3112,7 +3170,15 @@ export function compileSinglePageForLocale(
   }
 
   const headerHtml = renderHeader(ctx, page.route)
-  const mainHtml = renderBlockList(resolvedPage.content, ctx)
+  // A product page offers its own product for the basket, under the first block
+  const ownProduct = [...ctx.publicProductsById.values()].find((p) => p.basket && normalizeCatalogRoutePath(p.detailHref) === normalizeCatalogRoutePath(route))
+  const mainHtml = ownProduct
+    ? [
+        renderBlockList(resolvedPage.content.slice(0, 1), ctx),
+        `<div class="container card-actions">${basketLink(ownProduct.id, ctx, 'btn btn-primary')}</div>`,
+        renderBlockList(resolvedPage.content.slice(1), ctx),
+      ].join('\n')
+    : renderBlockList(resolvedPage.content, ctx)
   const consentHtml = renderConsentBanner(locale, plan.hasConsentBanner)
   const footerHtml = renderFooter(ctx)
   const scriptTag = plan.hashedInteractiveJsPath ? `\n<script src="/${escapeHtml(plan.hashedInteractiveJsPath)}" defer></script>` : ''
@@ -3132,6 +3198,7 @@ export function compileSinglePageForLocale(
       launcherLabel: typeof chatBlockProps?.buttonLabel === 'string' ? chatBlockProps.buttonLabel : undefined,
       welcomeMessage: typeof chatBlockProps?.welcomeMessage === 'string' ? chatBlockProps.welcomeMessage : undefined,
       publishedFactsSummary: collectPublishedFactsSummary(input, locale, blockFacts),
+      turnstileSiteKey: ctx.turnstileSiteKey,
     })
     chatScriptTag = `\n<script src="/${escapeHtml(plan.chatAssets.jsPath)}" defer></script>`
   }
@@ -3326,6 +3393,7 @@ export function appendBuyerPagesToRelease(
 
   appendBuyerTemplatePages({
     buyerPages: input.buyerPages,
+    basketProducts: new Map([...plan.publicProductsByLocale].map(([loc, byId]) => [loc, [...byId.values()].flatMap((p) => (p.basket ? [p.basket] : []))])),
     assets: input.assets,
     settings: plan.validatedSettings,
     theme: input.theme,

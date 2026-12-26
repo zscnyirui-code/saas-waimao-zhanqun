@@ -2,8 +2,9 @@
 // 编辑器统一外壳：桌面（≥1024px）用 Puck 三栏所见即所得画布，窄屏默认手机简易模式；
 // 对齐 Figma E1 [116:254]/[116:256] 顶栏与 Tokens v2，挂载自动保存（C3-06）、编辑锁（C3-07）、
 // 版本差异与回滚（C3-08）、多页管理与 301 重定向（C3-10）、整站样式（ThemePanel）与 AI 一句话修改（AiPanel）。
+import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
 import '@puckeditor/core/no-external.css'
-import { coreRegistry, type PageData, type ThemeOverrides } from '@platform/sitespec'
+import type { PageData, ThemeOverrides } from '@platform/sitespec'
 import { type Data, Puck } from '@puckeditor/core'
 import { useTranslations } from 'next-intl'
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -56,7 +57,7 @@ type Props = {
   locale: EditorLocale
   requiredBlockIds: readonly string[]
   /** 入库模式：所属站点号、页面号与当前草稿版本；缺省为离线草稿（不保存） */
-  persisted?: { siteId?: string; pageId: string; draftVersion: number }
+  persisted?: { siteId?: string; pageId: string; draftVersion: number; openedById?: boolean }
   /** 当前页面路由（用于顶栏页选占位展示） */
   currentRoute?: string
   /** 服务端预加载的站点页面摘要（可选，挂载后仍会通过 listPagesAction 刷新） */
@@ -413,7 +414,7 @@ export function EditorClient({
 
   const config = useMemo(
     () =>
-      buildPuckConfig(coreRegistry, {
+      buildPuckConfig(FULL_BLOCK_REGISTRY, {
         locale: uiLocale,
         requiredBlockIds,
         factValues,
@@ -430,7 +431,7 @@ export function EditorClient({
       createEditorOverrides({
         locale: uiLocale,
         requiredBlockIds,
-        registry: coreRegistry,
+        registry: FULL_BLOCK_REGISTRY,
         depthByBlockId: treeMetrics.depthByBlockId,
       }),
     [uiLocale, requiredBlockIds, treeMetrics.depthByBlockId],
@@ -474,13 +475,27 @@ export function EditorClient({
     autosaveRef.current?.schedule(next)
   }
 
-  const replaceData = (next: Data): void => {
+  const replaceData = (next: Data): boolean => {
     if (isReadOnlyRef.current) {
       blockReadOnlyEdit()
-      return
+      return false
     }
     acceptData(next)
     setPuckKey((k) => k + 1)
+    return true
+  }
+
+  // Asks the server: another editor may have taken the lock since the last heartbeat.
+  const lockHolderNow = async (): Promise<string | null> => {
+    if (!persistedPageId) return null
+    // A tab that holds no lock cannot lose one unnoticed: the lock it last read is the answer
+    if (!heldByMeRef.current) return lock.locked && !lock.heldByMe ? lock.holderName : null
+    const st = await lockStatusAction(persistedPageId)
+    if (!st.ok) throw new Error('lock status unavailable')
+    if (!st.status.locked || st.status.heldByMe) return null
+    heldByMeRef.current = false
+    setLock(st.status)
+    return st.status.holderName
   }
 
   const handleCanvasChange = (next: Data): void => {
@@ -490,7 +505,7 @@ export function EditorClient({
       blockReadOnlyEdit()
       return
     }
-    const check = validateCanvasTransition(lastValidDataRef.current as unknown as PageData, next, coreRegistry, { requiredBlockIds })
+    const check = validateCanvasTransition(lastValidDataRef.current as unknown as PageData, next, FULL_BLOCK_REGISTRY, { requiredBlockIds })
     if (!check.ok && (check.reason === 'max_depth' || check.reason === 'max_blocks' || check.reason === 'required_block')) {
       const msg =
         check.reason === 'max_depth'
@@ -1067,7 +1082,16 @@ export function EditorClient({
       </div>
 
       <ThemePanel overrides={overrides} onChange={setOverrides} />
-      {canEdit ? <AiPanel data={data} locale={locale} onReplace={replaceData} /> : null}
+      {canEdit ? (
+        // the server reads the home draft by itself; only a page opened by its id is named to the AI action
+        <AiPanel
+          data={data}
+          locale={locale}
+          onReplace={replaceData}
+          pageId={persisted?.openedById ? persistedPageId : undefined}
+          lockHolderNow={lockHolderNow}
+        />
+      ) : null}
       {persisted ? (
         <LifecyclePanel
           locale={uiLocale}

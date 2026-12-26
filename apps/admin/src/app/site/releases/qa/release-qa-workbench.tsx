@@ -20,6 +20,7 @@ import {
 import { RollbackConfirmDialog, type RollbackServerErrorState } from './rollback-confirm-dialog'
 
 export interface ReleaseQaWorkbenchProps {
+  readonly canPublish?: boolean
   readonly locale: 'zh-CN' | 'en'
   readonly initialSnapshot?: SiteReleasesQaSnapshot | null
   readonly checkedDimensions?: readonly QaDimensionKey[]
@@ -45,7 +46,7 @@ function findPreferredSlotIndex(snapshot: SiteReleasesQaSnapshot | null, preferr
   return 0
 }
 
-export function ReleaseQaWorkbench({ locale, initialSnapshot = null, checkedDimensions }: ReleaseQaWorkbenchProps) {
+export function ReleaseQaWorkbench({ locale, initialSnapshot = null, checkedDimensions, canPublish = true }: ReleaseQaWorkbenchProps) {
   const copy = locale === 'en' ? en : zhCN
   // memoised: a new object on every render restarts the report request forever
   const normalizedInitial = useMemo(() => (initialSnapshot ? parseReleasesSnapshotPayload(initialSnapshot) : null), [initialSnapshot])
@@ -323,24 +324,32 @@ export function ReleaseQaWorkbench({ locale, initialSnapshot = null, checkedDime
             }}
           />
 
-          <RollbackConfirmDialog
-            locale={locale}
-            selectedRelease={selectedRelease}
-            preflight={preflight}
-            open={rollbackDialogOpen}
-            submitting={rollbackSubmitting}
-            serverError={rollbackError}
-            onOpenChange={(nextOpen) => {
-              if (!nextOpen) setRollbackError(null)
-              setRollbackDialogOpen(nextOpen)
-            }}
-            onExecuteRollback={handleExecuteRollback}
-            onRefreshSnapshots={() => {
-              setRollbackError(null)
-              setRollbackDialogOpen(false)
-              void loadReleasesSnapshot({ isRefresh: true })
-            }}
-          />
+          {canPublish ? (
+            <RollbackConfirmDialog
+              locale={locale}
+              selectedRelease={selectedRelease}
+              preflight={preflight}
+              open={rollbackDialogOpen}
+              submitting={rollbackSubmitting}
+              serverError={rollbackError}
+              onOpenChange={(nextOpen) => {
+                if (!nextOpen) setRollbackError(null)
+                setRollbackDialogOpen(nextOpen)
+              }}
+              onExecuteRollback={handleExecuteRollback}
+              onRefreshSnapshots={() => {
+                setRollbackError(null)
+                setRollbackDialogOpen(false)
+                void loadReleasesSnapshot({ isRefresh: true })
+              }}
+            />
+          ) : (
+            <p data-publish-role-note="" className="type-body text-ink-muted">
+              {locale === 'en'
+                ? 'Only a workspace owner, an admin, or an editor granted publishing can publish or roll back.'
+                : '只有工作区所有者、管理员，或获得发布授权的编辑可以发布和回滚。'}
+            </p>
+          )}
         </div>
       </div>
     </div>

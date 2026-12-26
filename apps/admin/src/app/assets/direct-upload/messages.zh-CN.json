@@ -86,7 +86,25 @@
     "savedMain": "已保存：{fileName} 是 {product} 的主图。",
     "saveFailed": "保存失败，产品主图未改动。",
     "noProducts": "还没有产品，先到“产品”页建一个。",
-    "notStored": "平台目前不保存工厂车间实拍位，什么都没有改动。"
+    "notStored": "平台目前不保存工厂车间实拍位，什么都没有改动。",
+    "photos": {
+      "title": "产品页上的照片",
+      "hint": "按此顺序显示，最多 6 张，第一张是主图。照片经确认公开并通过文件扫描后才会出现。",
+      "photoAlt": "产品照片 {n}",
+      "main": "主图",
+      "up": "上移",
+      "down": "下移",
+      "remove": "移除",
+      "upLabel": "上移第 {n} 张照片",
+      "downLabel": "下移第 {n} 张照片",
+      "removeLabel": "从该产品移除第 {n} 张照片",
+      "add": "把这张照片加在后面",
+      "pending": "病毒扫描通过后才会在网站上显示。",
+      "addMore": "添加更多照片",
+      "addNumbered": "添加素材库照片 {n}",
+      "saved": "照片顺序已保存。发布网站后产品页更新。",
+      "failed": "产品照片读取或保存失败。"
+    }
   },
   "catalog": {
     "sectionTitle": "已入库持久化素材目录",

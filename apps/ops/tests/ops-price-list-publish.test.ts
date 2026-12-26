@@ -94,7 +94,10 @@ describe('ops price lists', () => {
     expect((await post({ ...item, inputCost: '-1' })).body.detailCode).toBe('INVALID_PRICE')
     expect((await post(item)).status).toBe(201)
     expect((await post(item)).body.detailCode).toBe('DUPLICATE_CODE')
-    const fee = { action: 'add_item', priceListId: listId, kind: 'THIRD_PARTY', feeType: 'KYB_CHECK', code: 'kyb_check', unitCost: '0.5' }
+    const fee = { action: 'add_item', priceListId: listId, kind: 'THIRD_PARTY', feeType: 'SMS', code: 'sms:my', unitCost: '0.5' }
+    // Nothing charges a business verification: it cannot be priced, by type or by code
+    expect((await post({ ...fee, feeType: 'KYB_CHECK', code: 'verification' })).status).toBe(400)
+    expect((await post({ ...fee, code: 'kyb_check' })).body.detailCode).toBe('INVALID_CODE')
     expect((await post(fee)).status).toBe(201)
 
     // The merchant sees nothing while it is a draft
@@ -113,8 +116,8 @@ describe('ops price lists', () => {
            FROM price_item WHERE price_list_id = a5_price_list_in_effect(now()) ORDER BY code`,
       ),
     ).toEqual([
-      { code: 'kyb_check', input: null, output: null, unit: '650000' },
       { code: 'platform-text-v1', input: '1300000', output: '3250000', unit: null },
+      { code: 'sms:my', input: null, output: null, unit: '650000' },
     ])
     const published = seen.lists[0]?.items[0]?.id
     expect((await post({ action: 'remove_item', priceListId: listId, itemId: published })).body.detailCode).toBe('ALREADY_PUBLISHED')

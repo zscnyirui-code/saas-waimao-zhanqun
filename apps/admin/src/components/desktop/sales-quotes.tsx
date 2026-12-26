@@ -6,6 +6,7 @@
 import Link from 'next/link'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
+import { listQuery } from '@/components/list-cap'
 import { BuyerLinkReceipt } from '@/components/sales/buyer-link-receipt'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
@@ -87,6 +88,12 @@ export interface MerchantPaymentRequestSummaryView {
 
 export interface MerchantQuotesSnapshotView {
   readonly quotes: readonly MerchantQuoteSummaryView[]
+  /** All quotes matching the list's search (all of them without one); `quotes` holds the newest of them */
+  readonly quoteTotal?: number
+  readonly awaitingTotal?: number
+  readonly paymentRequestTotal?: number
+  readonly paymentStatusCounts?: Readonly<Record<string, number>>
+  readonly pendingPaymentTotal?: number
   readonly paymentRequests: readonly MerchantPaymentRequestSummaryView[]
   readonly channels: {
     readonly pspConnections: ReadonlyArray<{
@@ -112,6 +119,9 @@ export interface MerchantQuotesSnapshotView {
 }
 
 export interface SalesQuotesDesktopProps {
+  /** false hides the matching buttons; the server refuses the same */
+  readonly canCreate?: boolean
+  readonly canManagePayments?: boolean
   locale: string
   title?: string
   showBreadcrumb?: boolean
@@ -438,6 +448,8 @@ export function SalesQuotesDesktop({
   initialSnapshot = null,
   workspaceIncoterms = [],
   buyer = null,
+  canCreate = true,
+  canManagePayments = true,
 }: SalesQuotesDesktopProps) {
   const copy = getSalesDesktopCopy(locale)
   const t = copy.quotes
@@ -697,7 +709,7 @@ export function SalesQuotesDesktop({
     setLiveBusy(true)
     setLiveError(null)
     try {
-      const res = await fetch('/api/merchant/quotes', { method: 'GET', mode: 'same-origin', cache: 'no-store' })
+      const res = await fetch(`/api/merchant/quotes${listQuery()}`, { method: 'GET', mode: 'same-origin', cache: 'no-store' })
       if (!res.ok) return
       const data = (await res.json()) as MerchantQuotesSnapshotView
       setSnapshot(data)
@@ -722,7 +734,7 @@ export function SalesQuotesDesktop({
         const refused = await archivedNames(res)
         setListError(refused ? lt.archivedProduct + refused : lt.actionFailed)
       }
-      const list = await fetch('/api/merchant/quotes', { method: 'GET', mode: 'same-origin', cache: 'no-store' })
+      const list = await fetch(`/api/merchant/quotes${listQuery()}`, { method: 'GET', mode: 'same-origin', cache: 'no-store' })
       if (list.ok) setSnapshot((await list.json()) as MerchantQuotesSnapshotView)
       if (res.ok && action === 'duplicate') clearFilters()
     } catch {
@@ -734,7 +746,7 @@ export function SalesQuotesDesktop({
 
   // Save and send replies carry no buyer name; only the list does. A failed re-read keeps the rows already shown.
   async function refreshList() {
-    const list = await fetch('/api/merchant/quotes', { method: 'GET', mode: 'same-origin', cache: 'no-store' }).catch(() => null)
+    const list = await fetch(`/api/merchant/quotes${listQuery()}`, { method: 'GET', mode: 'same-origin', cache: 'no-store' }).catch(() => null)
     const data = list?.ok ? ((await list.json().catch(() => null)) as MerchantQuotesSnapshotView | null) : null
     if (data?.quotes) setSnapshot(data)
   }
@@ -1001,7 +1013,7 @@ export function SalesQuotesDesktop({
         <Button asChild variant="ghost" size="sm" className="min-h-11">
           <Link href={`/quotes/editor/${row.id}`}>{locale === 'en' ? 'Open editor' : '打开编辑器'}</Link>
         </Button>
-        {liveEnabled ? (
+        {canCreate && liveEnabled ? (
           <Button
             type="button"
             variant="ghost"
@@ -1014,7 +1026,7 @@ export function SalesQuotesDesktop({
             {lt.duplicate}
           </Button>
         ) : null}
-        {liveEnabled && canWithdraw && row.status !== 'withdrawn' ? (
+        {canCreate && liveEnabled && canWithdraw && row.status !== 'withdrawn' ? (
           <Button
             type="button"
             variant="ghost"
@@ -1105,21 +1117,25 @@ export function SalesQuotesDesktop({
               {lt.syncQuotes}
             </Button>
           ) : null}
-          <Button type="button" variant="outline" onClick={() => setProviderOpen(true)}>
-            {t.actions.connectProvider}
-          </Button>
-          <Button
-            type="button"
-            variant="default"
-            data-action="open-quote-editor"
-            onClick={() => {
-              if (liveEnabled) resetDraftFormForNewQuote()
-              else setSelectedTableRow(null)
-              setEditorOpen(true)
-            }}
-          >
-            {t.actions.newQuote}
-          </Button>
+          {canManagePayments ? (
+            <Button type="button" variant="outline" onClick={() => setProviderOpen(true)}>
+              {t.actions.connectProvider}
+            </Button>
+          ) : null}
+          {canCreate ? (
+            <Button
+              type="button"
+              variant="default"
+              data-action="open-quote-editor"
+              onClick={() => {
+                if (liveEnabled) resetDraftFormForNewQuote()
+                else setSelectedTableRow(null)
+                setEditorOpen(true)
+              }}
+            >
+              {t.actions.newQuote}
+            </Button>
+          ) : null}
         </div>
       </header>
 
@@ -1145,7 +1161,7 @@ export function SalesQuotesDesktop({
             >
               <span className="type-body text-ink-muted">{t.kpi.pendingView}</span>
               <span className="type-metric text-ink">
-                {String(mergedRows.filter((r) => r.tab === 'quotes' && (r.status === 'sent' || r.status === 'viewed')).length)}
+                {String(snapshot?.awaitingTotal ?? mergedRows.filter((r) => r.tab === 'quotes' && (r.status === 'sent' || r.status === 'viewed')).length)}
               </span>
               <span className="type-caption text-ink-muted">{t.kpi.pendingViewSub}</span>
             </div>
@@ -1155,7 +1171,7 @@ export function SalesQuotesDesktop({
             >
               <span className="type-body text-ink-muted">{t.kpi.pendingPay}</span>
               <span className="type-metric text-ink">
-                {snapshot ? String(snapshot.paymentRequests.filter((p) => p.status === 'PENDING').length) : copy.common.dash}
+                {snapshot ? String(snapshot.pendingPaymentTotal ?? snapshot.paymentRequests.filter((p) => p.status === 'PENDING').length) : copy.common.dash}
               </span>
               <span className="type-caption text-ink-muted">{t.kpi.pendingPaySub}</span>
             </div>
@@ -1303,18 +1319,20 @@ export function SalesQuotesDesktop({
                                 {lt.clearFilters}
                               </Button>
                             ) : null}
-                            <Button
-                              type="button"
-                              variant="default"
-                              className="mt-2"
-                              onClick={() => {
-                                if (liveEnabled) resetDraftFormForNewQuote()
-                                else setSelectedTableRow(null)
-                                setEditorOpen(true)
-                              }}
-                            >
-                              {t.actions.newQuote}
-                            </Button>
+                            {canCreate ? (
+                              <Button
+                                type="button"
+                                variant="default"
+                                className="mt-2"
+                                onClick={() => {
+                                  if (liveEnabled) resetDraftFormForNewQuote()
+                                  else setSelectedTableRow(null)
+                                  setEditorOpen(true)
+                                }}
+                              >
+                                {t.actions.newQuote}
+                              </Button>
+                            ) : null}
                           </div>
                         </td>
                       </tr>
@@ -1416,7 +1434,7 @@ export function SalesQuotesDesktop({
                 >
                   {t.editor.previewPdf}
                 </Button>
-                {liveEnabled ? (
+                {!canCreate ? null : liveEnabled ? (
                   <>
                     <Button
                       type="button"
@@ -1562,7 +1580,10 @@ export function SalesQuotesDesktop({
                         </select>
                       </label>
 
-                      <div data-slot="date-picker" className="flex flex-col gap-1 rounded-[var(--radius-control)] border border-line bg-surface px-3.5 py-2">
+                      <div
+                        data-slot="date-picker"
+                        className="flex min-w-0 flex-col gap-1 rounded-[var(--radius-control)] border border-line bg-surface px-3.5 py-2"
+                      >
                         <span className="type-caption text-ink-muted">{t.editor.validUntilLabel}</span>
                         <DatePicker
                           value={draftValidUntil || undefined}
@@ -1572,6 +1593,7 @@ export function SalesQuotesDesktop({
                           }}
                           placeholder={t.datePlaceholder}
                           aria-label={t.editor.validUntilLabel}
+                          className="w-full min-w-0"
                         />
                       </div>
                     </div>
@@ -1625,13 +1647,17 @@ export function SalesQuotesDesktop({
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                     <DataRow label={t.editor.incotermLabel} value={t.editor.incotermValue} />
                     <DataRow label={t.editor.currencyLabel} value={t.editor.currencyValue} />
-                    <div data-slot="date-picker" className="flex flex-col gap-1 rounded-[var(--radius-control)] border border-line bg-surface px-3.5 py-2">
+                    <div
+                      data-slot="date-picker"
+                      className="flex min-w-0 flex-col gap-1 rounded-[var(--radius-control)] border border-line bg-surface px-3.5 py-2"
+                    >
                       <span className="type-caption text-ink-muted">{t.editor.validUntilLabel}</span>
                       <DatePicker
                         value={draftValidUntil || undefined}
                         onChange={setDraftValidUntil}
                         placeholder={t.datePlaceholder}
                         aria-label={t.editor.validUntilLabel}
+                        className="w-full min-w-0"
                       />
                     </div>
                   </div>

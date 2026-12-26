@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-ROLE-GATED-CONTROLS",
+      "title": "Each role sees only the controls it may use",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "A2",
+      "deps": [],
+      "accept": "Controls follow the permission matrix and the server refuses the same actions"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-ROLE-GATED-CONTROLS",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-26",
+      "task": "ADM-ROLE-GATED-CONTROLS",
+      "title": "Each role sees only the controls it may use",
+      "summary": "Each role sees only the controls it may use"
+    }
+  ]
+}

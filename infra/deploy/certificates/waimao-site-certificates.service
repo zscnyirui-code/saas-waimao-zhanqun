@@ -1,0 +1,12 @@
+[Unit]
+Description=waimao: issue and renew merchant domain certificates
+ConditionPathExists=@ROOT@/.data/secrets.json
+ConditionPathExists=/usr/local/sbin/waimao-cert
+ConditionPathExists=@ROOT@/packages/db-repositories/src/site-domain-certificates.ts
+
+[Service]
+Type=oneshot
+WorkingDirectory=@ROOT@
+Environment=LC_ALL=C.UTF-8 TZ=UTC APP_PROFILE=local PLATFORM_SITE_ROOT_DOMAIN=residential-agent.com
+ExecStart=/usr/bin/env node infra/deploy/issue-site-certificates.mjs
+TimeoutStartSec=1800

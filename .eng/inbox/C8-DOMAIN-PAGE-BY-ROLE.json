@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C8-DOMAIN-PAGE-BY-ROLE",
+      "title": "Domains page follows the role of the member",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "C8-06",
+      "deps": [],
+      "accept": "Owners and admins add and change domains, a viewer reads the list only and the server refuses changes, no placeholder DNS target is shown"
+    },
+    {
+      "op": "task_note",
+      "id": "C8-DOMAIN-PAGE-BY-ROLE",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-26",
+      "task": "C8-DOMAIN-PAGE-BY-ROLE",
+      "title": "Domains page follows the role of the member",
+      "summary": "The domains page offers only what the server accepts for each role and never asks for a record that points to a placeholder."
+    }
+  ]
+}

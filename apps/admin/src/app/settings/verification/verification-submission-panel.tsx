@@ -26,6 +26,8 @@ import {
 export interface VerificationSubmissionPanelProps {
   readonly copy: VerificationMessages['submission']
   readonly mode: 'initial' | 'supplement' | 'recheck'
+  /** called when the server answers that the case is now under review */
+  readonly onFiled?: () => void
 }
 
 type SubmissionFeedbackState =
@@ -55,7 +57,7 @@ async function readBase64(file: File): Promise<string> {
   return btoa(binary)
 }
 
-export function VerificationSubmissionPanel({ copy, mode }: VerificationSubmissionPanelProps) {
+export function VerificationSubmissionPanel({ copy, mode, onFiled }: VerificationSubmissionPanelProps) {
   const rawId = useId()
   const idPrefix = `kyb-sub-${rawId.replace(/[^a-zA-Z0-9_-]/g, '') || 'f'}`
   const headingId = `${idPrefix}-heading`
@@ -268,6 +270,7 @@ export function VerificationSubmissionPanel({ copy, mode }: VerificationSubmissi
       const rawSubmittedAt = typeof rec.submittedAt === 'string' && rec.submittedAt.trim() ? rec.submittedAt.trim() : nowIso
       const submissionRef = rawSubId ? redactRawUuid(rawSubId, 'SUB') : makeShortCode(rawSubmittedAt, 'SUB')
 
+      if (rec.status === 'IN_REVIEW') onFiled?.()
       setFeedback({
         kind: 'manual_queue',
         submissionRef,

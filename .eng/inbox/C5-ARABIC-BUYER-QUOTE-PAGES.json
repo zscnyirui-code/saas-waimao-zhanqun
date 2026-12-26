@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C5-ARABIC-BUYER-QUOTE-PAGES",
+      "title": "Right-to-left buyer quote pages and currency decimals",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "C5-07",
+      "deps": [],
+      "accept": "The Arabic quote page keeps names, typed text and bank details in their own direction and shows each currency with its own decimals"
+    },
+    {
+      "op": "task_note",
+      "id": "C5-ARABIC-BUYER-QUOTE-PAGES",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-26",
+      "task": "C5-ARABIC-BUYER-QUOTE-PAGES",
+      "title": "Right-to-left buyer quote pages and currency decimals",
+      "summary": "Buyer quote pages read correctly from right to left and show three-decimal and zero-decimal currencies correctly."
+    }
+  ]
+}

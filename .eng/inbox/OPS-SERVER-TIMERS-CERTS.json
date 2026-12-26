@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "OPS-SERVER-TIMERS-CERTS",
+      "title": "Server timers for scheduled publishing, verification file retention and merchant domain certificates",
+      "kind": "feature",
+      "priority": "P1",
+      "module": "J4",
+      "deps": [],
+      "accept": "The timers installer runs twice without error, and a missing script or unit never fails a deploy."
+    },
+    {
+      "op": "task_note",
+      "id": "OPS-SERVER-TIMERS-CERTS",
+      "text": "Goes live only after batches 17, 18 and 19. Nothing is marked as passed here. Not proven on a real server."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-26",
+      "task": "OPS-SERVER-TIMERS-CERTS",
+      "title": "Server timers for scheduled publishing, verification file retention and merchant domain certificates",
+      "summary": "The timers installer runs twice without error, and a missing script or unit never fails a deploy."
+    }
+  ]
+}
