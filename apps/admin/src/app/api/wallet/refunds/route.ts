@@ -52,6 +52,14 @@ export async function GET(): Promise<Response> {
           LIMIT 50`,
         [session.tenantId],
       )
+      // The same rows the non-refundable total adds up.
+      const grants = await tx.query<{ id: string; reason: string; currency: string; amount_micros: string; created_at: Date | string }>(
+        `SELECT id, reason, currency, amount_micros::text AS amount_micros, created_at
+           FROM credit_grant
+          WHERE tenant_id = $1::uuid
+          ORDER BY created_at DESC, id`,
+        [session.tenantId],
+      )
       const invoices = await tx.query<{ id: string; number: string; currency: string; total_minor: string; issued_at: Date | string }>(
         `SELECT id, number, currency, total_minor::text AS total_minor, issued_at
            FROM invoice_ref
@@ -73,6 +81,12 @@ export async function GET(): Promise<Response> {
                 estimatedNetRefundDisplay: display(refundableMicros, currency),
                 originalChannelDisplay: '—',
                 canSubmitRefund: canManageWallet && refundableMicros > 0n,
+                nonRefundableItems: grants.rows.map((row) => ({
+                  id: row.id,
+                  label: row.reason,
+                  amountDisplay: display(toBigIntSafe(row.amount_micros), row.currency),
+                  reason: toIsoString(row.created_at).slice(0, 10),
+                })),
               }
             : null,
         usageItems: usage.rows.map((row) => ({
