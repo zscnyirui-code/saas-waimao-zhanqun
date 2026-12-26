@@ -9,6 +9,7 @@ const [TENANT, OTHER, OWNER, COLLEAGUE, OTHER_OWNER, STAFF] = [id(1), id(2), id(
 const [CONTACT, OTHER_CONTACT, QUOTED, PLAIN, OTHER_INQ, QUOTE, SENT_MAIL] = [id(31), id(32), id(41), id(42), id(43), id(51), id(61)] as const
 const SENT_QUOTE = id(52)
 const [CHAT, HOLD] = [id(81), id(82)] as const
+const [PAYLINK, PLAN, PAYMENT, CLAIM] = [id(91), id(92), id(93), id(94)] as const
 const [EXPORT_TICKET, ERASE_TICKET] = [id(71), id(72)] as const
 const EMAIL = 'ana@buyer.test'
 const staff = { staffId: STAFF, email: 'admin@erase.test' }
@@ -38,6 +39,7 @@ const TABLES = [
   'quote_comment',
   'message',
   'inbound_message',
+  'bank_transfer_claim',
 ] as const
 const [TOKEN, MSG, SITE_CHAT, ACCOUNT] = ['a'.repeat(32), id(83), id(84), id(85)] as const
 /** 聊天附件：100 个长对象键，加一个只有网址（网址里带买家姓名）的 */
@@ -160,6 +162,7 @@ beforeAll(async () => {
       [TOKEN, EMAIL],
     )
     for (const tenant of [TENANT, OTHER]) await tx.query(`INSERT INTO suppression_list(tenant_id, email, reason) VALUES ($1,$2,'UNSUBSCRIBE')`, [tenant, EMAIL])
+    await tx.query(`INSERT INTO payment_link_domain(host, provider_label) VALUES ('buy.stripe.com','Stripe') ON CONFLICT DO NOTHING`)
   })
   await admin.asTenant(member(OWNER), async (tx) => {
     await tx.query(
@@ -186,6 +189,36 @@ beforeAll(async () => {
     for (const body of ['Quote v1 accepted by: Ana Buyer', 'Ana Buyer: call me on +60123456789']) {
       await tx.query(`INSERT INTO quote_comment(tenant_id, quote_id, body) VALUES ($1,$2,$3)`, [TENANT, SENT_QUOTE, body])
     }
+    // 买家的转账水单：付款记录，按法定期限保留
+    await tx.query(`INSERT INTO payment_link(id, tenant_id, kind, label, url, created_by) VALUES ($1,$2,'URL','Link','https://buy.stripe.com/test_ana',$3)`, [
+      PAYLINK,
+      TENANT,
+      OWNER,
+    ])
+    await tx.query(
+      `INSERT INTO payment_plan(id, tenant_id, quote_id, currency, total_minor, milestones, created_by)
+       VALUES ($1,$2,$3,'USD',100,'[{"seq":1,"kind":"DEPOSIT","label":"Deposit","amount_minor":100}]',$4)`,
+      [PLAN, TENANT, SENT_QUOTE, OWNER],
+    )
+    await tx.query(
+      `INSERT INTO payment_request(id, tenant_id, plan_id, quote_id, milestone_seq, milestone_kind, label, method, payment_link_id, currency, amount_minor, expires_at, idempotency_key, created_by)
+       VALUES ($1,$2,$3,$4,1,'DEPOSIT','Deposit','PAYMENT_LINK',$5,'USD',100, now() + interval '14 days','erase-pay-000000000001',$6)`,
+      [PAYMENT, TENANT, PLAN, SENT_QUOTE, PAYLINK, OWNER],
+    )
+  })
+  await tdb.admin.transaction(async (tx) => {
+    await tx.query('SET LOCAL ROLE app_platform')
+    await tx.query(
+      `INSERT INTO bank_transfer_claim(id, tenant_id, payment_request_id, currency, amount_minor, payer_reference, slip_storage_key, slip_sha256, slip_mime_type, slip_size_bytes)
+       VALUES ($1,$2,$3,'USD',100,'from Ana Buyer','db/slip-0001',repeat('c',64),'application/pdf',4)`,
+      [CLAIM, TENANT, PAYMENT],
+    )
+    await tx.query(
+      `INSERT INTO bank_transfer_slip_file(claim_id, tenant_id, payment_request_id, mime_type, content) VALUES ($1,$2,$3,'application/pdf','\\x25504446')`,
+      [CLAIM, TENANT, PAYMENT],
+    )
+  })
+  await admin.asTenant(member(OWNER), async (tx) => {
     for (const [ticket, action] of [
       [EXPORT_TICKET, 'export'],
       [ERASE_TICKET, 'erase'],
@@ -216,6 +249,7 @@ describe('buyer data request filed by the merchant', () => {
     expect(data.emailsSentToYou).toHaveLength(1)
     expect(data.quoteComments).toHaveLength(2)
     expect(data.chatMessages).toHaveLength(2)
+    expect(data.bankTransferSlips).toMatchObject([{ payer_reference: 'from Ana Buyer', status: 'SUBMITTED', file_base64: 'JVBERg==' }])
     expect(data.emailsYouSent).toMatchObject([{ from_email: EMAIL, subject: 'Re: lamps', attachment_names: ['Ana Buyer cv.pdf'] }])
     expect(await files(COLLEAGUE)).toEqual([])
     expect(await files(OTHER_OWNER, OTHER)).toEqual([])
@@ -253,7 +287,7 @@ describe('buyer data request filed by the merchant', () => {
     await act(ERASE_TICKET, erase)
 
     const after = await traces(TENANT)
-    expect(after).toEqual(Object.fromEntries(TABLES.map((t) => [t, t === 'suppression_list' || t === 'quote_comment' ? 1 : 0])))
+    expect(after).toEqual(Object.fromEntries(TABLES.map((t) => [t, t === 'suppression_list' || t === 'quote_comment' || t === 'bank_transfer_claim' ? 1 : 0])))
     expect(await traces(OTHER)).toEqual(otherBefore)
 
     const read = await platform(async (tx) => ({
@@ -272,6 +306,7 @@ describe('buyer data request filed by the merchant', () => {
     expect(read.inquiries).toEqual([{ id: QUOTED, message: '[erased]', buyer_email: null }])
     expect(read.reply).toMatch(/issued quotes[^;]*QT-\d{4}-0001/)
     expect(read.reply).toContain('acceptance note')
+    expect(read.reply).toContain('bank transfer slips: 1')
     expect(read.reply).toContain('data files: 1')
     // 办结导出时给成员的那份买家数据文件也删掉
     expect((await platform((tx) => tx.query(`SELECT 1 FROM dsar_export_file WHERE tenant_id = $1::uuid`, [TENANT]))).rows).toEqual([])

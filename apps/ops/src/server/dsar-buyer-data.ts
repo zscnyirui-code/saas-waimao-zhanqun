@@ -9,6 +9,8 @@ type OpsTx = Parameters<Parameters<OpsDb['asPlatform']>[1]>[0]
 type Row = Record<string, unknown>
 
 const ERASED = '[erased]'
+/** 导出文件里水单原件的总量上限（导出文件本身有长度限制） */
+const SLIP_EXPORT_BYTES = 45_000_000
 /** 买家接受报价时系统记下的留言（public-quote-respond）；买家的其他留言删除 */
 const ACCEPTANCE_NOTE = '^Quote v[0-9]+ accepted by: '
 
@@ -121,6 +123,17 @@ export async function buildBuyerExport(tx: OpsTx, input: { tenantId: string; con
       `SELECT quote_id, body, created_at FROM quote_comment WHERE tenant_id = $1::uuid AND quote_id = ANY($2::uuid[]) ORDER BY created_at`,
       [quoteIds],
     ),
+    // 买家的转账水单（付款记录）。文件按总量放进来，超过导出文件上限的只列明细
+    bankTransferSlips: await q(
+      `SELECT c.payment_request_id, c.source, c.currency, c.amount_minor, c.payer_reference, c.paid_on, c.status, c.slip_mime_type, c.created_at,
+              CASE WHEN sum(octet_length(f.content)) OVER (ORDER BY c.created_at, c.id) <= ${SLIP_EXPORT_BYTES}
+                   THEN translate(encode(f.content, 'base64'), E'\n', '') END AS file_base64
+         FROM bank_transfer_claim c
+         JOIN payment_request r ON r.tenant_id = c.tenant_id AND r.id = c.payment_request_id
+         LEFT JOIN bank_transfer_slip_file f ON f.tenant_id = c.tenant_id AND f.claim_id = c.id
+        WHERE c.tenant_id = $1::uuid AND r.quote_id = ANY($2::uuid[]) ORDER BY c.created_at, c.id`,
+      [quoteIds],
+    ),
     orders: await q(
       `SELECT quote_id, status, carrier, tracking_number, shipped_at, completed_at FROM order_lite WHERE tenant_id = $1::uuid AND quote_id = ANY($2::uuid[])`,
       [quoteIds],
@@ -167,6 +180,8 @@ export interface BuyerErasure {
   readonly deleted: Readonly<Record<string, number>>
   readonly retainedQuotes: readonly string[]
   readonly retainedPayments: number
+  /** 买家的转账水单是付款记录，连同文件按法定期限保留 */
+  readonly retainedSlips: number
   readonly suppressed: number
   readonly blockedRules: number
   /** 接受报价时记下的那条留言，随保留的报价一起留下 */
@@ -288,6 +303,11 @@ export async function eraseBuyer(tx: OpsTx, tenantId: string, contactId: string)
     deleted,
     retainedQuotes: s.issuedQuotes.map((q) => q.number),
     retainedPayments: await count(`payment_request WHERE tenant_id = $1::uuid AND quote_id = ANY($2::uuid[])`, [issuedIds]),
+    retainedSlips: await count(
+      `bank_transfer_claim c JOIN payment_request r ON r.tenant_id = c.tenant_id AND r.id = c.payment_request_id
+        WHERE c.tenant_id = $1::uuid AND r.quote_id = ANY($2::uuid[])`,
+      [issuedIds],
+    ),
     suppressed: await count(`suppression_list WHERE tenant_id = $1::uuid AND email = ANY($2::text[])`, [s.emails]),
     blockedRules: await count(`inquiry_sender_block WHERE tenant_id = $1::uuid AND value = ANY($2::text[])`, [s.emails]),
     acceptanceNotes: await count(`quote_comment WHERE tenant_id = $1::uuid AND quote_id = ANY($2::uuid[])`, [issuedIds]),
@@ -340,6 +360,10 @@ export function erasureReceipt(result: BuyerErasure, retention: readonly string[
   if (result.acceptanceNotes)
     kept.push(en ? 'the acceptance note on the accepted quote, with the name typed when accepting it' : '已接受报价上的接受记录（含接受时填写的姓名）')
   if (result.retainedPayments) kept.push(en ? `payment records: ${result.retainedPayments}` : `收款记录：${result.retainedPayments}`)
+  if (result.retainedSlips)
+    kept.push(
+      en ? `bank transfer slips: ${result.retainedSlips}, with their files, as payment records` : `转账水单: ${result.retainedSlips}（连同文件，作为收款记录）`,
+    )
   if (result.suppressed) kept.push(en ? 'the do-not-email entry for this address, so it is never mailed again' : '“不再发送”名单里的这个邮箱，避免再次发信')
   if (result.blockedRules) kept.push(en ? 'the blocked-sender rule for this address' : '针对这个邮箱的屏蔽规则')
   kept.push(en ? 'this request, its replies and the audit log' : '本次请求、回复和审计日志')

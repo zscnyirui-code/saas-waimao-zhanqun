@@ -8,7 +8,7 @@ CREATE TABLE dsar_export_file (
   tenant_id  uuid NOT NULL REFERENCES tenant(id) ON DELETE CASCADE,
   ticket_id  uuid NOT NULL,
   user_id    uuid NOT NULL REFERENCES user_account(id),
-  content    text NOT NULL CHECK (length(content) BETWEEN 2 AND 20000000),
+  content    text NOT NULL CHECK (length(content) BETWEEN 2 AND 80000000),
   expires_at timestamptz NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (tenant_id, id),
