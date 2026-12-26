@@ -9,7 +9,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { loadMigrations } from '../../../packages/db/src/migrations.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing.ts'
-import { type RunningStorefrontServer, startStorefrontServer } from '../src/serve.ts'
+import { startStorefrontServer } from '../src/serve.ts'
+import type { RunningStorefrontServer } from '../src/server-runtime.ts'
 
 const uid = (n: number) => `e3f00000-0000-4000-8000-${String(n).padStart(12, '0')}`
 const TENANT = uid(1)
