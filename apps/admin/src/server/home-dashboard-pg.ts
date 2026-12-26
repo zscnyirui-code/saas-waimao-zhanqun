@@ -43,7 +43,11 @@ export interface AdminHomeLiveSnapshot {
     readonly productCount: number
   }
   readonly recentInquiries: readonly HomeRecentInquiryItem[]
+  /** C2-06: material the site leaves out until the merchant supplies it */
+  readonly materialGaps: readonly MaterialGap[]
 }
+
+export type MaterialGap = 'productPhotos' | 'factoryPhotos' | 'certificates'
 
 let spSeq = 0
 async function safeQuery<T>(tx: Tx, sql: string, params: unknown[], fallback: T, mapRows: (rows: Record<string, unknown>[]) => T): Promise<T> {
@@ -189,6 +193,20 @@ export async function loadAdminHomeLiveSnapshot(db: Db, session: AdminSession): 
               },
       )
 
+      // a failed count claims no gap
+      const materialGaps = await safeQuery<readonly MaterialGap[]>(
+        tx,
+        `SELECT
+           EXISTS (SELECT 1 FROM product p WHERE p.tenant_id = $1 AND p.status = 'ACTIVE'
+                     AND NOT EXISTS (SELECT 1 FROM product_asset pa WHERE pa.tenant_id = p.tenant_id AND pa.product_id = p.id)) AS "productPhotos",
+           NOT EXISTS (SELECT 1 FROM asset a JOIN source_file sf ON sf.tenant_id = a.tenant_id AND sf.id = a.source_file_id
+                        WHERE a.tenant_id = $1 AND a.origin = 'UPLOADED' AND sf.category = 'FACTORY_PHOTO') AS "factoryPhotos",
+           NOT EXISTS (SELECT 1 FROM certificate c WHERE c.tenant_id = $1) AS "certificates"`,
+        [session.tenantId],
+        [],
+        (rows) => (['productPhotos', 'factoryPhotos', 'certificates'] as const).filter((gap) => rows[0]?.[gap] === true),
+      )
+
       const recentInquiries = await safeQuery<readonly HomeRecentInquiryItem[]>(
         tx,
         `SELECT id, buyer_name, buyer_company, buyer_country, subject, message, channel, created_at
@@ -240,6 +258,7 @@ export async function loadAdminHomeLiveSnapshot(db: Db, session: AdminSession): 
         },
         site: siteInfo,
         recentInquiries,
+        materialGaps,
       }
     })
   } catch {

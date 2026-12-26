@@ -797,6 +797,7 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
           .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
         certItems = validCerts.map((f) => `<li>${escapeHtml(formatFactValue(f.value, ctx.locale))}</li>`)
       }
+      if (certItems.length === 0) return ''
       return `<section${idAttr} class="block-certificate-wall"><div class="container">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<ul class="cert-list">${certItems.join('')}</ul></div></section>`
     }
     case 'RichText': {
@@ -1070,6 +1071,8 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
           return `<figure>${renderResolvedImage(item.image, ctx, { className: 'gallery-img' })}${cap ? `<figcaption>${escapeHtml(cap)}</figcaption>` : ''}</figure>`
         })
         .join('')
+      // C2-06: nothing to show, so no section (a heading over an empty grid reads as a promise)
+      if (!imgs.replace(/<figure><\/figure>/g, '')) return ''
       return `<section${idAttr} class="block-gallery container">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<div class="gallery-grid">${imgs}</div></section>`
     }
     case 'ComparisonTable':

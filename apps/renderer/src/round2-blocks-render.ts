@@ -561,6 +561,7 @@ export function renderRound2OrExtendedBlock(block: ComponentData, idAttr: string
           return `<li class="partner-logo-item">${img}<span>${h.escapeHtml(asString(it.partnerName))}</span></li>`
         })
         .join('')
+      if (!items) return ''
       return `<section${idAttr} class="block-customer-logos"><div class="container">${title ? `<h2>${h.escapeHtml(title)}</h2>` : ''}<ul class="partner-logos-grid">${items}</ul></div></section>`
     }
     case 'Testimonials': {
@@ -571,6 +572,7 @@ export function renderRound2OrExtendedBlock(block: ComponentData, idAttr: string
           return `<article class="card testimonial-card"><blockquote>${h.escapeHtml(asString(t.quote))}</blockquote><p class="testimonial-author"><strong>${h.escapeHtml(asString(t.authorName))}</strong> · ${h.escapeHtml(asString(t.company))}${t.country ? ` (${h.escapeHtml(asString(t.country))})` : ''}</p></article>`
         })
         .join('')
+      if (!items) return ''
       return `<section${idAttr} class="block-testimonials"><div class="container">${title ? `<h2>${h.escapeHtml(title)}</h2>` : ''}<div class="card-grid">${items}</div></div></section>`
     }
     case 'TradeShows': {
