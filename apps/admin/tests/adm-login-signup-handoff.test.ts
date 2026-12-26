@@ -7,6 +7,7 @@
 // 3. Disables fake client-only SMS OTP (smsChannelMode="b008-disabled") when APP_PROFILE=production or staging without SMS_PROVIDER_MODE.
 
 import { MESSAGES } from '@platform/i18n'
+import { NextRequest } from 'next/server'
 import { createTranslator, NextIntlClientProvider } from 'next-intl'
 import { act, createElement as h, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -45,6 +46,7 @@ vi.mock('@/app/login/passkey-sign-in', () => ({
 }))
 
 import LoginPage from '@/app/login/page'
+import { proxy } from '../src/proxy'
 
 const ORIGIN = 'https://admin.example.test'
 const CJK_RE = /[\u4e00-\u9fff]/
@@ -188,5 +190,28 @@ describe('ADM-LOGIN-SIGNUP-HANDOFF · /login English zero-CJK, signup handoff fo
 
     expect(host.querySelector('[data-sms-b008-degraded="true"]')).toBeNull()
     expect(host.querySelector('input[name="phone"]')).not.toBeNull()
+  })
+})
+
+describe('ADM-LOGIN-SIGNUP-HANDOFF · /login?locale= from the website', () => {
+  const visit = (path: string, init?: { method?: string; cookie?: string }) =>
+    proxy(new NextRequest(`${ORIGIN}${path}`, { method: init?.method ?? 'GET', headers: init?.cookie ? { cookie: init.cookie } : {} }))
+
+  it.each([
+    ['en', 'locale=zh-CN'],
+    ['zh-CN', 'locale=en'],
+  ])('switches to %s, keeps the other parameters and leaves the language out of the address', async (locale, cookie) => {
+    const res = await visit(`/login?locale=${locale}&invite=INV-2026-ACME&next=%2Fsite`, { cookie })
+
+    expect(res.status).toBe(307)
+    expect(res.headers.get('location')).toBe(`${ORIGIN}/login?invite=INV-2026-ACME&next=%2Fsite`)
+    expect(res.headers.get('set-cookie')).toContain(`locale=${locale};`)
+  })
+
+  it('ignores an unknown language, and does not undo the language switcher, which posts to the same address', async () => {
+    for (const res of [await visit('/login?locale=fr'), await visit('/login?locale=en', { method: 'POST' })]) {
+      expect(res.headers.get('location')).toBeNull()
+      expect(res.headers.get('set-cookie')).toBeNull()
+    }
   })
 })
