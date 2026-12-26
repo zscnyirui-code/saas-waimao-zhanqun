@@ -30,6 +30,12 @@ const FILE_KINDS: Readonly<Record<string, string>> = {
   json: 'OTHER',
 }
 
+/** Macro workbooks are refused by name before anything is scanned or stored. */
+export class MacroWorkbook extends Error {
+  readonly code = 'macro_workbook'
+}
+const MACRO_WORKBOOK = /\.(xlsm|xltm|xlam)$/i
+
 const url = z
   .string()
   .max(2000)
@@ -217,6 +223,7 @@ export async function createImportSource(db: Db, session: AdminSession, input: C
   let scan: 'CLEAN' | 'PENDING' = 'PENDING'
   if ('fileName' in input) {
     await db.asTenant(ctx, (tx) => assertMaterialAccess(tx, session, 'write'))
+    if (MACRO_WORKBOOK.test(input.fileName)) throw new MacroWorkbook('macro_workbook')
     scan = await screenUpload(Buffer.from(input.contentBase64, 'base64'), input.fileName)
   }
   const id = await db.asTenant(ctx, async (tx) => {

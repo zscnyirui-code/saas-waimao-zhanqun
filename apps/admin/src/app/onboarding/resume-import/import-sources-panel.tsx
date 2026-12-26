@@ -28,7 +28,7 @@ import {
 type ResumeImportCopy = typeof enMessages
 
 export type RetryErrorReason = 'unwired' | 'login' | 'forbidden' | 'notFound' | 'conflict' | 'failed'
-export type SubmitErrorReason = 'login' | 'forbidden' | 'failed' | 'virus'
+export type SubmitErrorReason = 'login' | 'forbidden' | 'failed' | 'virus' | 'macro'
 
 export interface ImportSourcesPanelProps {
   readonly copy: ResumeImportCopy
@@ -152,8 +152,20 @@ export function ImportSourcesPanel({
         setSubmitApiError('virus')
         return
       }
+      if (res.status === 422 && (payload as { reason?: unknown } | null)?.reason === 'macro_workbook') {
+        setSubmitApiError('macro')
+        return
+      }
       const created = parseCreateImportSourceResponse(payload, nextOrdinal)
       if (created && (res.ok || res.status === 422 || res.status === 409)) {
+        // the server answers with the record it already holds when the same bytes come back under another name
+        const stored = queueItems.find((item) => item.sourceId && item.sourceId === created.sourceId)
+        if (stored) {
+          onUpdateItem(stored.displayRef, () => ({ ...created, displayRef: stored.displayRef }))
+          setStatusNotice(null)
+          setDedupeNotice(t.sameFileNotice.replace('{name}', params.displayLabel).replace('{ref}', stored.displayRef))
+          return
+        }
         const withConsistentDedupe: ImportSourceQueueItem = {
           ...created,
           dedupeKey: params.dedupeKey,

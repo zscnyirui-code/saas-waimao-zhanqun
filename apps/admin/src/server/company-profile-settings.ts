@@ -269,6 +269,18 @@ export async function readStoredBrandFonts(db: Db, session: AdminSession) {
   })
 }
 
+export const INVALID_WOFF2_FILE = 'invalid_woff2_file'
+
+/** sfnt flavors a WOFF2 can wrap: TrueType (two spellings), CFF, collection */
+const WOFF2_FLAVORS = new Set([0x00010000, 0x74727565, 0x4f54544f, 0x74746366])
+
+/** The 48-byte WOFF2 header has to agree with the file itself; table data is not parsed. */
+function isWoff2File(bytes: Buffer): boolean {
+  if (bytes.byteLength < 48 || bytes.toString('latin1', 0, 4) !== 'wOF2') return false
+  const numTables = bytes.readUInt16BE(12)
+  return WOFF2_FLAVORS.has(bytes.readUInt32BE(4)) && bytes.readUInt32BE(8) === bytes.byteLength && numTables > 0 && numTables <= 512
+}
+
 export async function uploadSelfHostedBrandWoff2(db: Db, session: AdminSession, input: z.infer<typeof uploadBrandWoff2Schema>) {
   const cleanFileName = sanitizeWoff2FileName(input.fileName)
   const normalizedB64 = input.contentBase64.replace(/\s+/g, '')
@@ -282,10 +294,7 @@ export async function uploadSelfHostedBrandWoff2(db: Db, session: AdminSession, 
   if (input.byteLength !== undefined && bytes.byteLength !== input.byteLength) {
     throw new AppError('invalid_input', 'woff2 byte length mismatch')
   }
-  // WOFF2 magic header: 'wOF2' (0x77, 0x4F, 0x46, 0x32)
-  if (bytes.byteLength < 4 || bytes[0] !== 0x77 || bytes[1] !== 0x4f || bytes[2] !== 0x46 || bytes[3] !== 0x32) {
-    throw new AppError('invalid_input', 'invalid_woff2_signature')
-  }
+  if (!isWoff2File(bytes)) throw new AppError('invalid_input', INVALID_WOFF2_FILE)
 
   const sha256 = createHash('sha256').update(bytes).digest('hex')
   const storageKey = `brand-fonts/${session.tenantId}/${sha256}/${cleanFileName}`

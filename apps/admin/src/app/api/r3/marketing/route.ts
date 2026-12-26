@@ -36,12 +36,15 @@ import {
   toCitedKbSnapshot,
   unsupportedClaims,
 } from '@/server/marketing-evidence'
-import { unprovenClaimPhrases } from '@/server/public-claim-scan'
+import { findUnsafeSchemeLinks, unprovenClaimPhrases } from '@/server/public-claim-scan'
 import { CAMPAIGN_ROWS_SQL } from '@/server/r3-marketing-store'
 import { currentSession } from '@/server/session'
 import { fireAndForgetTenantWebhookEvent } from '@/server/tenant-webhooks'
 
 export const dynamic = 'force-dynamic'
+
+/** H5-04: links in an article whose scheme is not http, https, mailto or tel. Full-auto leaves such an article to a person. */
+const unsafeArticleLinks = (article: ArticleContent): string[] => findUnsafeSchemeLinks([article.title, article.summary, article.bodyMarkdown].join('\n'))
 
 /** certificates and numbers, plus efficacy claims and attacks on competitors (H5-05), that the chosen evidence does not back */
 function blockedClaims(article: ArticleContent, facts: Parameters<typeof unsupportedClaims>[1], kbCitations: readonly CitedKbSnapshot[]): string[] {
@@ -631,7 +634,9 @@ export async function POST(request: Request): Promise<Response> {
         } else {
           const facts = await loadUsableFacts(tx, session.tenantId, rawFactIds)
           const site = await readTenantSite(tx, session.tenantId)
-          if (blockedClaims(article, facts, pickedKb.map(toCitedKbSnapshot)).length > 0) {
+          if (unsafeArticleLinks(article).length > 0) {
+            blockedReason = 'unsafe_link'
+          } else if (blockedClaims(article, facts, pickedKb.map(toCitedKbSnapshot)).length > 0) {
             blockedReason = 'unsupported_claims'
           } else if (!site?.locales.includes(locale)) {
             blockedReason = 'site_required'

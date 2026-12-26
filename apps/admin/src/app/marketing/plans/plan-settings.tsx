@@ -232,7 +232,7 @@ export function PlanSettings({ locale }: { locale: EnabledAdminLocale }) {
                         setFocus((prev) => (on ? [...prev, p.id] : prev.filter((id) => id !== p.id)))
                       }}
                     />
-                    <span className="min-w-0 break-words">{p.nameZh}</span>
+                    <span className="min-w-0 wrap-anywhere">{p.nameZh}</span>
                   </label>
                 </li>
               ))}

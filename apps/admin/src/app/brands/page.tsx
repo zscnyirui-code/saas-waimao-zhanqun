@@ -2,6 +2,7 @@ import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { BRAND_TONES, type BrandError, type BrandRecord, brandSiteHost, listBrands, TONE_PRESETS } from '@/server/brand-store'
 import { getDb } from '@/server/db'
+import { memberMay } from '@/server/member-may'
 import { requireSession } from '@/server/session'
 
 export const dynamic = 'force-dynamic'
@@ -42,7 +43,7 @@ const secondary =
   'ui-interactive inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover'
 const card = 'rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]'
 
-function BrandForm({ brand, imageIds, isEn }: { brand: BrandRecord | null; imageIds: readonly string[]; isEn: boolean }) {
+function BrandForm({ brand, imageIds, isEn, canSave = true }: { brand: BrandRecord | null; imageIds: readonly string[]; isEn: boolean; canSave?: boolean }) {
   const t = (en: string, zh: string) => (isEn ? en : zh)
   return (
     <form method="POST" action="/api/brands" encType="multipart/form-data" className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -117,9 +118,13 @@ function BrandForm({ brand, imageIds, isEn }: { brand: BrandRecord | null; image
           {t('Use a brand colour', '使用品牌色')}
         </label>
         <input type="color" name="accentColor" aria-label={t('Brand colour', '品牌色')} defaultValue={brand?.accentColor ?? '#1d4ed8'} className="h-11 w-16" />
-        <button type="submit" className={`${primary} ml-auto`}>
-          {brand ? t('Save', '保存') : t('Add brand', '新增品牌')}
-        </button>
+        {canSave ? (
+          <button type="submit" className={`${primary} ml-auto`}>
+            {brand ? t('Save', '保存') : t('Add brand', '新增品牌')}
+          </button>
+        ) : (
+          <p className="ml-auto text-xs text-ink-muted">{t('Your role cannot save changes to this brand.', '当前角色不能保存对该品牌的修改。')}</p>
+        )}
       </div>
     </form>
   )
@@ -131,6 +136,8 @@ export default async function BrandsPage({ searchParams }: { searchParams: Promi
   const isEn = locale === 'en'
   const t = (en: string, zh: string) => (isEn ? en : zh)
   const { brands, imageIds } = await listBrands(await getDb(), session)
+  // 与 /api/brands 的守卫一致：保存要 page.edit；发布、下线以及改动已上线的品牌站还要 site.publish
+  const [mayEdit, mayPublish] = await Promise.all([memberMay(session, 'page.edit'), memberMay(session, 'site.publish')])
   const error = query.error ? ERRORS[query.error as BrandError] : undefined
   const done = query.done ? DONE[query.done] : undefined
 
@@ -173,7 +180,7 @@ export default async function BrandsPage({ searchParams }: { searchParams: Promi
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
-                {(brand.publishedAt ? ['publish', 'unpublish'] : ['publish']).map((action) => (
+                {(!mayPublish ? [] : brand.publishedAt ? ['publish', 'unpublish'] : ['publish']).map((action) => (
                   <form key={action} method="POST" action="/api/brands">
                     <input type="hidden" name="action" value={action} />
                     <input type="hidden" name="brandId" value={brand.id} />
@@ -184,14 +191,18 @@ export default async function BrandsPage({ searchParams }: { searchParams: Promi
                 ))}
               </div>
             </div>
-            <BrandForm brand={brand} imageIds={imageIds} isEn={isEn} />
+            <BrandForm brand={brand} imageIds={imageIds} isEn={isEn} canSave={mayEdit && (!brand.publishedAt || mayPublish)} />
           </section>
         ))}
 
-        <section className={card}>
-          <h2 className="text-base font-semibold text-ink">{t('Add a brand', '新增品牌')}</h2>
-          <BrandForm brand={null} imageIds={imageIds} isEn={isEn} />
-        </section>
+        {mayEdit ? (
+          <section className={card}>
+            <h2 className="text-base font-semibold text-ink">{t('Add a brand', '新增品牌')}</h2>
+            <BrandForm brand={null} imageIds={imageIds} isEn={isEn} />
+          </section>
+        ) : brands.length === 0 ? (
+          <p className="text-sm text-ink-muted">{t('Your role cannot add a brand.', '当前角色不能新增品牌。')}</p>
+        ) : null}
       </div>
     </AppShell>
   )

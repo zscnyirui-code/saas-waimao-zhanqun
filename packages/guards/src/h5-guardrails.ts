@@ -582,10 +582,68 @@ const COMPETITOR_DISPARAGEMENT_RE =
   /(?:unlike|compared\s+(?:to|with)|beats?|outperforms?|superior\s+to|(?:far\s+|much\s+)?better\s+than)\s+(?:competitors?|other\s+brands?|rivals?|Brand\s*[A-Za-z0-9]+|[A-Z][A-Za-z0-9_-]*X\b)|unlike\s+[A-Z][A-Za-z0-9_-]{1,30}\s+whose\b|(?:cheap(?:er)?|inferior|poor|low-quality|substandard|unreliable|defective)\s+(?:competitors?|rivals?|drivers?|products?|alternatives?)\s+(?:fail|break|burn)|(?:优于|碾压|吊打|远胜|远超)(?:竞品|友商|同行|其他品牌)|(?:竞品|友商|其他品牌)(?:劣质|易坏|虚标|偷工减料)/gi
 
 const SUPERLATIVE_RE =
-  /#\s*1(?:\s+(?:in\s+the\s+world|globally|worldwide|brand|manufacturer|factory|supplier|seller|choice|rated))?|\bno\.?\s*1\s+(?:in\s+the\s+world|globally|worldwide|brand|manufacturer|factory|supplier)\b|\b(?:the\s+)?(?:best|top|leading|finest|greatest|largest|biggest)\s+(?:[A-Za-z]+\s+){0,3}(?:manufacturer|factory|supplier|brand|company|provider|solution|product)\s+(?:in\s+the\s+world|globally|worldwide|on\s+earth)\b|\b(?:world'?s|globally)\s+(?:best|first|only|largest|leading|top|number\s+one|#\s*1)\b|\b(?:guaranteed\s+zero\s+defects?|100%\s+(?:defect[\s-]+free|failure[\s-]+free|guaranteed)|zero\s+defects?\s+guaranteed)\b|(?:全球|世界|全网|全国|行业)(?:第一|第1|最佳|最好|最大|领先|唯一)|零缺陷(?:保证|承诺)|绝对(?:第一|领先|最好)|永不(?:故障|损坏)/gi
+  /#\s*1(?:\s+(?:in\s+the\s+world|globally|worldwide|brand|manufacturer|factory|supplier|seller|choice|rated))?|\bno\.?\s*1\s+(?:in\s+the\s+world|globally|worldwide|brand|manufacturer|factory|supplier)\b(?!\s+(?:road|rd|street|st|avenue|lane|building|park|zone)\b)|\b(?:the\s+)?(?:best|top|leading|finest|greatest|largest|biggest)\s+(?:[A-Za-z]+\s+){0,3}(?:manufacturer|factory|supplier|brand|company|provider|solution|product)\s+(?:in\s+the\s+world|globally|worldwide|on\s+earth)\b|\b(?:world'?s|globally)\s+(?:best|first|only|largest|leading|top|number\s+one|#\s*1)\b|\b(?:guaranteed\s+zero\s+defects?|100%\s+(?:defect[\s-]+free|failure[\s-]+free|guaranteed)|zero\s+defects?\s+guaranteed)\b|(?:全球|世界|全网|全国|行业)(?:第一|第1|最佳|最好|最大|领先|唯一)|零缺陷(?:保证|承诺)|绝对(?:第一|领先|最好)|永不(?:故障|损坏)/gi
+
+// "best" and "number one" about the seller or the product. Sign-offs, dates, advice ("the best way to") and "our best price" are
+// ordinary wording and stay out; "best-selling" is a statement about own sales, not a ranking against others.
+const SELLER = String.raw`(?:maker|manufacturer|producer|supplier|factory|brand|company|provider|exporter|vendor|seller|choice|name|leader)s?`
+const NUMBER_ONE = String.raw`(?:number\s+one|no\.\s?1|#\s?1)`
+const AREA = String.raw`(?:(?:in|across)\s+(?:the\s+)?(?:world|market|industry|country|region|Asia|Europe|China|Africa|America)|on\s+the\s+market)\b`
+const PLAIN_AFTER_BEST = String.raw`(?!\s+(?:of|price|offer|quote|quotation|before|regards|wishes|way|time|practice|deal|effort|possible|suited|used|placed|reached|contacted|interests?)s?\b)`
+const WORD_IN_NAME = String.raw`(?:(?!(?:to|a|an|your|for|of|way|time|with|from|before|regards)\b)[A-Za-z][\w-]*\s+)`
+const RANKING_RE = new RegExp(
+  [
+    String.raw`\b(?:the\s+)?${NUMBER_ONE}\s+(?:[A-Za-z][\w'-]*\s+){0,3}?${SELLER}\b(?!\s+(?:road|rd|street|st|avenue|lane|building|park|zone)\b)`,
+    String.raw`\b${NUMBER_ONE}\s+${AREA}`,
+    String.raw`\b(?:we\s+are|we're|we\s+remain)\s+(?:the\s+)?${NUMBER_ONE}(?!\w|\.\d)`,
+    String.raw`(?<=\bwe\s{1,3}(?:make|offer|provide|supply|produce|manufacture|build|deliver|sell|have|are)\s{1,3})(?:the\s+)?best(?![-\w])${PLAIN_AFTER_BEST}(?:\s+[A-Za-z]+)?`,
+    String.raw`\b(?:our\s+(?:[A-Za-z][\w-]*\s+){0,3}?(?:is|are)|we(?:'re|\s+are))\s+(?:simply\s+)?the\s+best(?![-\w])${PLAIN_AFTER_BEST}`,
+    String.raw`\b(?:the\s+)?best\s+${WORD_IN_NAME}{0,3}?(?:maker|manufacturer|producer|supplier|factory|brand|company|provider|exporter)s?\b`,
+    String.raw`\bthe\s+best\s+${WORD_IN_NAME}{0,3}?${AREA}`,
+    String.raw`\bthe\s+best\s+quality\b`,
+    String.raw`(?:我们|我司|本公司|本厂)(?:的(?:产品|质量|品质|面板|服务|灯具)?)?(?:是|做|生产|提供|制造)最(?:好|优|强|棒)的?`,
+    String.raw`(?:质量|品质|性能|销量|口碑)最(?:好|优|佳|高)`,
+    String.raw`(?:销量|质量|品质|排名|市场占有率|口碑)第一(?!步|次|时间)|第一品牌`,
+    String.raw`最(?:好|佳|优|大)的?(?:供应商|制造商|生产商|厂家|工厂|品牌)`,
+  ].join('|'),
+  'gi',
+)
+
+// "better than Philips": a comparison with a named brand. A capitalised word counts as a name unless it is a material, a
+// technology or an ordinary word, so this one is case sensitive.
+const NOT_A_BRAND = String.raw`(?:Halogen|Fluorescent|Incandescent|Sodium|Mercury|Neon|Alumini?um|Steel|Stainless|Copper|Brass|Zinc|Plastic|Glass|Latex|Nitrile|Vinyl|Wax|Powder|Ordinary|Traditional|Conventional|Standard|Grade|Class|Type|Model|Series|Version|Method|Option|Expected|Average|Ever|Before|Last|Previous|None|Most|Any|Some|All|Other|Others|Those|These|This|That|The|Our|Your|Its|Their|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|January|February|March|April|May|June|July|August|September|October|November|December)`
+const NAMED_BRAND_RE = new RegExp(
+  String.raw`\b(?:(?:[Bb]etter|[Ss]uperior|[Cc]heaper|[Bb]righter|[Ss]tronger|[Mm]ore\s+(?:reliable|durable|efficient))\s+(?:[Tt]han|[Tt]o)|[Oo]utperforms?|[Bb]eats?)\s+(?!${NOT_A_BRAND}\b)([A-Z][a-z][A-Za-z0-9&-]{0,40})`,
+  'g',
+)
+const BRAND_ZH = String.raw`(?:飞利浦|欧司朗|雷士|欧普|松下|三星|(?!${NOT_A_BRAND}(?![A-Za-z]))[A-Z][a-z]{1,40}(?![A-Za-z]))`
+const NAMED_BRAND_ZH_RE = new RegExp(
+  String.raw`比${BRAND_ZH}[^，。；,.\n]{0,4}?(?:好|强|亮|高|优|耐用|便宜|划算)|(?:胜过|优于|超越|远超|远胜|碾压|吊打)${BRAND_ZH}`,
+  'g',
+)
 
 const PROHIBITED_CONTENT_RE =
   /\b(?:counterfeit|fake\s+(?:certificate|cert|brand|rolex|luxury|goods)|replica\s+(?:watches?|bags?|shoes?|designer|luxury|brand)|1:1\s+(?:replica|copy|clone)|AAA\s+replica|knockoff|super\s+clone|customs\s+bypass|evade\s+customs|smuggl(?:e|ing)|bootleg|pirated|forged|money\s+laundering|ransomware|malware|exploit\s+kit|illicit\s+drugs?|firearms?|ammunition|explosives?)\b|(?:仿牌|高仿|复刻|A货|超A|假冒品牌|假证书|伪造证书|绕过海关|走私|违禁品|出口管制物项|洗钱|钓鱼网站)/gi
+
+const SAFE_SCHEMES: ReadonlySet<string> = new Set(['http', 'https', 'mailto', 'tel'])
+const MARKDOWN_TARGET_RE = /(\]\([ \t\r\n]*<?)([^)<>[\]]{0,2000})/g
+// outside a Markdown link only the schemes that run or carry a page are looked for, so "Note: ..." stays text
+const SCRIPT_URL_RE = /(?<![a-z0-9+.-])(?:(?:javascript|vbscript):(?=[^\s])|data:[a-z]+\/[a-z0-9.+-]+[;,])[^\s<>()[\]"']{0,60}/gi
+
+/** H5-04: links whose scheme is not http, https, mailto or tel. Addresses without a scheme ("/products", "#specs") pass. */
+export function findUnsafeSchemeLinks(text: string): string[] {
+  const found = new Set<string>()
+  const rest = text.replace(MARKDOWN_TARGET_RE, (whole, open: string, inside: string) => {
+    // a browser drops tabs and line breaks inside an address
+    const target = inside.replace(/[\t\r\n]/g, '').split(' ')[0] ?? ''
+    const scheme = /^([a-z][a-z0-9+-]*):/i.exec(target)?.[1]
+    if (!scheme || SAFE_SCHEMES.has(scheme.toLowerCase())) return whole
+    found.add(target.slice(0, 80))
+    return open
+  })
+  for (const m of rest.matchAll(SCRIPT_URL_RE)) found.add(m[0])
+  return [...found]
+}
 
 function collectMatches(pattern: RegExp, text: string): string[] {
   const flags = pattern.flags.includes('g') ? pattern.flags : `${pattern.flags}g`
@@ -701,7 +759,18 @@ export function scanClaimsAndOutput(req: OutputScanRequest): OutputScanResult {
       message: `competitor disparagement detected: "${hit}"`,
     })
   }
-  for (const hit of collectMatches(SUPERLATIVE_RE, proseOnly)) {
+  const compared = issues.filter((issue) => issue.code === 'competitor_disparagement').map((issue) => issue.matched)
+  const named = [
+    ...[...proseOnly.matchAll(NAMED_BRAND_RE)].filter((m) => !compared.some((hit) => hit.includes(m[1] as string))).map((m) => m[0]),
+    ...collectMatches(NAMED_BRAND_ZH_RE, proseOnly),
+  ]
+  for (const hit of named) {
+    issues.push({ code: 'competitor_disparagement', severity: 'error', matched: hit, message: `unproven comparison with a named brand: "${hit}"` })
+  }
+  const superlatives = collectMatches(SUPERLATIVE_RE, proseOnly)
+  // a phrase the older pattern already reports is not reported twice
+  superlatives.push(...collectMatches(RANKING_RE, proseOnly).filter((hit) => !superlatives.some((seen) => seen.includes(hit) || hit.includes(seen))))
+  for (const hit of superlatives) {
     issues.push({
       code: 'unsubstantiated_superlative',
       severity: 'error',

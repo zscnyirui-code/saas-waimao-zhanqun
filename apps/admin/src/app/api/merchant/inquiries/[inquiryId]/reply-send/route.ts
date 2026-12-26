@@ -1,3 +1,4 @@
+import { isAppError } from '@platform/core'
 import { isValidUuid, jsonFailure, jsonOk, mapRouteError, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { approveAndSendMerchantInquiryReply, sendReplyDraftSchema } from '@/server/merchant-inquiries-workbench'
@@ -15,6 +16,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ inq
     const result = await approveAndSendMerchantInquiryReply(await getDb(), auth.session, inquiryId, parsed.data)
     return jsonOk(result)
   } catch (error) {
+    // the address is on the do-not-send list: say so, a retry cannot help
+    const reason = isAppError(error) ? (error.details as { reason?: string } | undefined)?.reason : undefined
+    if (reason) return jsonFailure('conflict', 409, { reason })
     return mapRouteError(error)
   }
 }

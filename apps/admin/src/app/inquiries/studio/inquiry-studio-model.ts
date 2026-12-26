@@ -322,6 +322,20 @@ function normalizeDeliveryStatus(raw: string | null | undefined): InquiryDeliver
   return 'queued'
 }
 
+export type InquiryMailRefusal = 'bounced' | 'complained' | 'blocked'
+
+/** Why a mail cannot go to this address again (stored failure reason of migrations 0540 and 1400); null: a retry can help. */
+export function inquiryMailRefusal(reason: string | null | undefined): InquiryMailRefusal | null {
+  if (reason === 'bounce:permanent' || reason === 'suppressed:hard_bounce') return 'bounced'
+  if (reason === 'complaint' || reason === 'suppressed:complaint') return 'complained'
+  return reason?.startsWith('suppressed:') ? 'blocked' : null
+}
+
+/** A failure reason fit to print: the stored delivery codes are not. */
+export function inquiryFailureText(reason: string | null | undefined): string | null {
+  return !reason || inquiryMailRefusal(reason) || reason.startsWith('bounce:') ? null : reason
+}
+
 export function normalizeInquiryAttachment(input: InquiryAttachmentInput, index = 0): NormalizedInquiryAttachment {
   const rawId = String(input.id ?? '').trim() || `att-${index + 1}`
   const scanNorm = String(input.scanStatus ?? 'clean')

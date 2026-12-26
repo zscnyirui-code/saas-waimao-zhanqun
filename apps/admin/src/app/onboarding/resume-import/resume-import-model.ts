@@ -260,6 +260,8 @@ export function mapBackendParseJobStatus(rawStatus: string): ImportSourceStatus 
 
 export interface ImportSourceQueueItem {
   readonly displayRef: string
+  /** server record id, used to recognise the same record again; never rendered */
+  readonly sourceId?: string
   readonly dedupeKey: string
   readonly kind: ImportSourceKind
   readonly displayLabel: string
@@ -313,6 +315,7 @@ function toQueueItemFromRaw(raw: z.infer<typeof rawServerSourceItemSchema>, ordi
 
   return {
     displayRef: formatOrdinalRef('SRC', ordinalOneBased),
+    sourceId: raw.id,
     dedupeKey,
     kind: raw.kind,
     displayLabel: safeLabel,

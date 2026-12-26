@@ -738,8 +738,11 @@ export async function approveAndSendMerchantInquiryReply(
       outboundId = outIns.rows[0]?.id ?? ''
     } catch (err) {
       const msg = (err as { message?: string } | null)?.message ?? ''
-      if ((err as { code?: string } | null)?.code === '23505' || msg.includes('不再发送名单') || msg.includes('代发已暂停')) {
-        throw new AppError('conflict', msg || 'reply already queued or blocked by suppression list')
+      // the trigger of migration 1400 names the list entry: 收件人在不再发送名单里（HARD_BOUNCE）
+      const listed = msg.match(/不再发送名单里（(\w+)）/)?.[1]
+      if ((err as { code?: string } | null)?.code === '23505' || listed || msg.includes('代发已暂停')) {
+        const details = listed ? { reason: `suppressed:${listed.toLowerCase()}` } : undefined
+        throw new AppError('conflict', msg || 'reply already queued or blocked by suppression list', details)
       }
       throw err
     }

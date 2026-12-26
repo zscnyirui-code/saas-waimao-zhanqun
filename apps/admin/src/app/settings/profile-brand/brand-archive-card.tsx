@@ -258,8 +258,10 @@ export function BrandArchiveCard({
         return
       }
       if (!res.ok) {
-        setFontUploadError(t.fonts.errors.uploadFailed)
-        onAnnounce(t.fonts.errors.uploadFailed)
+        const refusedFile = bodyJson && typeof bodyJson === 'object' && 'reason' in bodyJson && bodyJson.reason === 'invalid_woff2_file'
+        const msg = refusedFile ? t.fonts.errors.invalidFile : t.fonts.errors.uploadFailed
+        setFontUploadError(msg)
+        onAnnounce(msg)
         return
       }
 

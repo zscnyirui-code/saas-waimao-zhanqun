@@ -32,6 +32,10 @@ const CONTENT_ERROR_MESSAGES: Readonly<Record<string, { readonly zh: string; rea
     zh: '文章里有些说法没有所选事实支撑（认证、数值、除菌或净化等功效、“第一”“最好”之类的说法，或拿其他品牌作比较）。请改掉这些话，或先确认一条写明同样内容的事实并勾选它。',
     en: 'The article has certification or numeric claims, germ-killing or purification claims, “best” or “number one” wording, or comparisons with other brands that the selected facts do not back. Change the wording, or first confirm a fact that says the same thing and select it.',
   },
+  unsafe_link: {
+    zh: '文章里有不允许的链接（只能用 http、https、mailto、tel 或本站的相对路径），因此没有自动发布。买家页面上这个链接只会显示为普通文字。',
+    en: 'The article has a link that is not allowed (only http, https, mailto, tel or a path on your own site), so it was not published automatically. The buyer page shows that link as plain text only.',
+  },
   cross_site_uniqueness_failed: {
     zh: '独特性检查未通过（与平台内其他站点或本站已发布文章相似度 ≥ 70%），请补充独有工程细节后再发布，只换关键词的页面不会上线。',
     en: 'Uniqueness check blocked publishing (similarity >= 70% with another site or one of your published articles). Add distinct engineering details; keyword-swapped copies are not published.',

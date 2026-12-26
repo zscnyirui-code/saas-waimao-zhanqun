@@ -69,6 +69,13 @@ function makeRequest(method: 'GET' | 'POST', body?: unknown, origin = ORIGIN): R
   return req
 }
 
+/** A bare 48-byte WOFF2 header that agrees with its own length: TrueType flavor, one table. */
+function woff2File(): Uint8Array<ArrayBuffer> {
+  const bytes = new Uint8Array(48)
+  bytes.set([0x77, 0x4f, 0x46, 0x32, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 48, 0x00, 0x01])
+  return bytes
+}
+
 function selectFileOnInput(el: HTMLInputElement, file: File) {
   Object.defineProperty(el, 'files', {
     configurable: true,
@@ -138,7 +145,7 @@ describe('ADM-WOFF2-BRAND-FONT-UPLOAD-REAL · self-hosted .woff2 brand font uplo
   })
 
   it('rejects disguised non-WOFF2 bytes with 400, blocks SALES with 403, keeps bare metadata-only upload_woff2 at 501, and enforces 401/origin guards', async () => {
-    const validWoff2B64 = Buffer.from([0x77, 0x4f, 0x46, 0x32, 0x00, 0x01, 0x00, 0x00, 0x10, 0x20]).toString('base64')
+    const validWoff2B64 = Buffer.from(woff2File()).toString('base64')
     const disguisedPngB64 = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).toString('base64')
 
     // 1. Unauthenticated -> 401
@@ -150,7 +157,7 @@ describe('ADM-WOFF2-BRAND-FONT-UPLOAD-REAL · self-hosted .woff2 brand font uplo
           makeRequest('POST', {
             action: 'upload_woff2',
             fileName: 'brand.woff2',
-            byteLength: 10,
+            byteLength: 48,
             format: 'woff2',
             selfHostedOnly: true,
             contentBase64: validWoff2B64,
@@ -169,7 +176,7 @@ describe('ADM-WOFF2-BRAND-FONT-UPLOAD-REAL · self-hosted .woff2 brand font uplo
             {
               action: 'upload_woff2',
               fileName: 'brand.woff2',
-              byteLength: 10,
+              byteLength: 48,
               format: 'woff2',
               selfHostedOnly: true,
               contentBase64: validWoff2B64,
@@ -201,7 +208,7 @@ describe('ADM-WOFF2-BRAND-FONT-UPLOAD-REAL · self-hosted .woff2 brand font uplo
       makeRequest('POST', {
         action: 'upload_woff2',
         fileName: 'https://fonts.googleapis.com/brand.woff2',
-        byteLength: 10,
+        byteLength: 48,
         format: 'woff2',
         selfHostedOnly: true,
         contentBase64: validWoff2B64,
@@ -215,7 +222,7 @@ describe('ADM-WOFF2-BRAND-FONT-UPLOAD-REAL · self-hosted .woff2 brand font uplo
       makeRequest('POST', {
         action: 'upload_woff2',
         fileName: 'brand.woff2',
-        byteLength: 10,
+        byteLength: 48,
         format: 'woff2',
         selfHostedOnly: true,
         contentBase64: validWoff2B64,
@@ -276,7 +283,7 @@ describe('ADM-WOFF2-BRAND-FONT-UPLOAD-REAL · self-hosted .woff2 brand font uplo
     const saveBrandBtn = host.querySelector<HTMLButtonElement>('[data-section="brand-archive"] button[type="submit"]')
     expect(fileInput && uploadBtn && saveBrandBtn).toBeTruthy()
 
-    const woff2Bytes = new Uint8Array([0x77, 0x4f, 0x46, 0x32, 0x00, 0x01, 0x00, 0x00, 0x00, 0x10, 0xaa, 0xbb, 0xcc, 0xdd, 0xee, 0xff])
+    const woff2Bytes = woff2File()
     const realFontFile = new File([woff2Bytes], 'horizon-sans.woff2', { type: 'font/woff2' })
 
     await act(async () => {
@@ -309,7 +316,7 @@ describe('ADM-WOFF2-BRAND-FONT-UPLOAD-REAL · self-hosted .woff2 brand font uplo
       {
         kind: 'DOCUMENT',
         mime_type: 'font/woff2',
-        size_bytes: '16',
+        size_bytes: '48',
         tags: ['brand-font', 'woff2'],
       },
     ])
@@ -334,7 +341,7 @@ describe('ADM-WOFF2-BRAND-FONT-UPLOAD-REAL · self-hosted .woff2 brand font uplo
       expect.objectContaining({
         fileName: 'horizon-sans.woff2',
         format: 'woff2',
-        byteLength: 16,
+        byteLength: 48,
       }),
     ])
     expect(getJson.uploadedFonts[0]?.shortRef).toMatch(/^FNT-[A-F0-9]{8}$/)
@@ -344,7 +351,7 @@ describe('ADM-WOFF2-BRAND-FONT-UPLOAD-REAL · self-hosted .woff2 brand font uplo
       expect.objectContaining({
         fileName: 'horizon-sans.woff2',
         format: 'woff2',
-        byteLength: 16,
+        byteLength: 48,
       }),
     ])
 

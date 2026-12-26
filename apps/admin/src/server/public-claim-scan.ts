@@ -2,7 +2,7 @@
 // this workspace has not proven and which links leave its own sites.
 import type { Tx } from '@platform/db'
 import { isClaimConfirmedByFacts } from '@/app/seo/meta-persist/seo-claim-guard'
-import { scanClaimsAndOutput } from '../../../../packages/guards/src/h5-guardrails.ts'
+import { findUnsafeSchemeLinks, scanClaimsAndOutput } from '../../../../packages/guards/src/h5-guardrails.ts'
 import { factText, type UsableFact, unsupportedClaims } from './marketing-evidence'
 
 const CLAIM_CODES: ReadonlySet<string> = new Set(['unverified_efficacy_claim', 'competitor_disparagement', 'unsubstantiated_superlative'])
@@ -28,8 +28,10 @@ export function unprovenClaimPhrases(text: string, factTexts: readonly string[])
   return [...new Set(phrases)]
 }
 
-/** What keeps an automatic reply from going out: unproven claim phrases, figures and certificates, and links that are not to this workspace's own sites. */
-export async function findReplyProblems(tx: Tx, tenantId: string, text: string): Promise<{ claims: string[]; links: string[] }> {
+export { findUnsafeSchemeLinks }
+
+/** What keeps an automatic reply from going out: unproven claim phrases, figures and certificates, links that are not to this workspace's own sites, and links with a scheme that is not allowed. */
+export async function findReplyProblems(tx: Tx, tenantId: string, text: string): Promise<{ claims: string[]; links: string[]; unsafe: string[] }> {
   const facts = await tx.query<UsableFact>(
     `SELECT id::text AS id, attribute_key AS "attributeKey", value, unit, confirmed_at::text AS "confirmedAt" FROM fact
       WHERE tenant_id = $1::uuid AND status = 'CONFIRMED'
@@ -61,5 +63,5 @@ export async function findReplyProblems(tx: Tx, tenantId: string, text: string):
   const hours = (text.match(/\d+\s*小时(?!内)/g) ?? []).filter((claim) => !isClaimConfirmedByFacts(claim, texts))
   const figures = unsupportedClaims(reply, facts.rows).filter((claim) => !texts.some((fact) => saysWord(fact, claim)))
   const claims = [...unprovenClaimPhrases(text, texts), ...figures, ...hours]
-  return { claims: [...new Set(claims)], links: [...new Set(links)] }
+  return { claims: [...new Set(claims)], links: [...new Set(links)], unsafe: findUnsafeSchemeLinks(text) }
 }

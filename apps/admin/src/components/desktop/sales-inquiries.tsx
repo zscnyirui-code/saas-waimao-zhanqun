@@ -22,6 +22,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { SkeletonCard } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import type { InquiryThreadEntry } from '@/lib/inquiry-thread-entry'
+import { refusedSendText } from '@/lib/refused-send-text'
 import { AssignColleague } from '../inquiries/assign-colleague'
 import { InquiryThread } from '../inquiries/inquiry-thread'
 import { LiveInquiryThread } from '../inquiries/live-inquiry-thread'
@@ -595,7 +596,7 @@ export function SalesInquiriesDesktop({
       })
       if (!res.ok) {
         // 412: there is no buyer email address to send to
-        setStudioError(res.status === 412 ? lt.noBuyerEmail : lt.errorGeneric)
+        setStudioError(res.status === 412 ? lt.noBuyerEmail : ((await refusedSendText(res, locale)) ?? lt.errorGeneric))
         return
       }
       const sent = (await res.json()) as { outboundMessage: { deliveryEnvironment: string; status?: string } }

@@ -8,6 +8,7 @@ import {
   type F5InboxFilter,
   HELD_CLAIM_NOTE_PREFIX,
   HELD_LINK_NOTE_PREFIX,
+  HELD_SCHEME_NOTE_PREFIX,
   HELD_UNCHECKED_NOTE,
   KILL_SWITCH_PAUSED_NOTE,
   loadF5InteractionsWorkspace,
@@ -69,7 +70,7 @@ const LABELS: Readonly<Record<string, readonly [en: string, zh: string]>> = {
 }
 
 function label(value: string, isEn: boolean): string {
-  if (value.startsWith(HELD_CLAIM_NOTE_PREFIX) || value.startsWith(HELD_LINK_NOTE_PREFIX)) return heldReplyText(value, isEn)
+  if ([HELD_CLAIM_NOTE_PREFIX, HELD_LINK_NOTE_PREFIX, HELD_SCHEME_NOTE_PREFIX].some((prefix) => value.startsWith(prefix))) return heldReplyText(value, isEn)
   if (value === HELD_UNCHECKED_NOTE)
     return isEn
       ? 'Not sent automatically. We could not check this reply against your confirmed facts. Please read it before you send it.'
@@ -88,6 +89,12 @@ function heldReplyText(note: string, isEn: boolean): string {
         return isEn
           ? `Not sent automatically. This link goes to a website that is not yours: ${links}. Remove it, or use a page on your own site.`
           : `没有自动回复。这个链接指向的不是你自己的网站：${links}。请删掉它，或改用你自己网站上的页面。`
+      }
+      if (line.startsWith(HELD_SCHEME_NOTE_PREFIX)) {
+        const links = line.slice(HELD_SCHEME_NOTE_PREFIX.length)
+        return isEn
+          ? `Not sent automatically. This link is not allowed: ${links}. Only http, https, mailto and tel links can be sent.`
+          : `没有自动回复。这个链接不允许发送：${links}。只能使用 http、https、mailto 和 tel 链接。`
       }
       const words = line.slice(HELD_CLAIM_NOTE_PREFIX.length)
       return isEn

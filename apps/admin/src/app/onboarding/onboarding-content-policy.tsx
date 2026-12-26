@@ -26,7 +26,25 @@ export interface OnboardingContentPolicyCopy {
   readonly saveError: string
 }
 
-export function OnboardingContentPolicyCard({ copy }: { readonly copy: OnboardingContentPolicyCopy }) {
+export interface StoredContentPolicy {
+  readonly publishMode: OnboardingContentPublishMode
+  readonly monthlyCap: number
+  readonly standingGrantActive: boolean
+}
+
+export function OnboardingContentPolicyCard({
+  copy,
+  stored,
+  canWrite = true,
+  onSaved,
+}: {
+  readonly copy: OnboardingContentPolicyCopy
+  /** what the server holds; the defaults apply only without it */
+  readonly stored?: StoredContentPolicy | null | undefined
+  /** false for a role the API refuses */
+  readonly canWrite?: boolean
+  readonly onSaved?: (policy: StoredContentPolicy) => void
+}) {
   const baseId = useId()
   const headingId = `${baseId}-content-policy-heading`
   const capInputId = `${baseId}-monthly-cap`
@@ -35,9 +53,9 @@ export function OnboardingContentPolicyCard({ copy }: { readonly copy: Onboardin
   const radioName = `${baseId}-publish-mode`
 
   // Pre-selected default per Decision 53: One-Click Confirm + 4 articles/month; zero automatic fetch on mount.
-  const [publishMode, setPublishMode] = useState<OnboardingContentPublishMode>('ONE_CLICK_CONFIRM')
-  const [monthlyCapInput, setMonthlyCapInput] = useState('4')
-  const [standingGrantActive, setStandingGrantActive] = useState(false)
+  const [publishMode, setPublishMode] = useState<OnboardingContentPublishMode>(stored?.publishMode ?? 'ONE_CLICK_CONFIRM')
+  const [monthlyCapInput, setMonthlyCapInput] = useState(String(stored?.monthlyCap ?? 4))
+  const [standingGrantActive, setStandingGrantActive] = useState(stored?.standingGrantActive ?? false)
   const [capInvalid, setCapInvalid] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [savedReceipt, setSavedReceipt] = useState<{
@@ -59,7 +77,7 @@ export function OnboardingContentPolicyCard({ copy }: { readonly copy: Onboardin
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (submitting) return
+    if (submitting || !canWrite) return
 
     const parsedCap = parseCap(monthlyCapInput)
     if (parsedCap === null) {
@@ -118,11 +136,9 @@ export function OnboardingContentPolicyCard({ copy }: { readonly copy: Onboardin
       setPublishMode(nextMode)
       setMonthlyCapInput(String(nextCap))
       setStandingGrantActive(nextGrant)
-      setSavedReceipt({
-        publishMode: nextMode,
-        monthlyCap: nextCap,
-        standingGrantActive: nextGrant,
-      })
+      const saved = { publishMode: nextMode, monthlyCap: nextCap, standingGrantActive: nextGrant }
+      setSavedReceipt(saved)
+      onSaved?.(saved)
     } catch {
       setSavedReceipt(null)
       setServerError('failed')
@@ -153,6 +169,7 @@ export function OnboardingContentPolicyCard({ copy }: { readonly copy: Onboardin
                 type="radio"
                 name={radioName}
                 value="ONE_CLICK_CONFIRM"
+                disabled={!canWrite}
                 data-onboarding-policy-mode="ONE_CLICK_CONFIRM"
                 checked={publishMode === 'ONE_CLICK_CONFIRM'}
                 onChange={() => {
@@ -177,6 +194,7 @@ export function OnboardingContentPolicyCard({ copy }: { readonly copy: Onboardin
                 type="radio"
                 name={radioName}
                 value="FULL_AUTO"
+                disabled={!canWrite}
                 data-onboarding-policy-mode="FULL_AUTO"
                 checked={publishMode === 'FULL_AUTO'}
                 onChange={() => {
@@ -200,6 +218,7 @@ export function OnboardingContentPolicyCard({ copy }: { readonly copy: Onboardin
               type="checkbox"
               name="standingGrantActive"
               data-onboarding-policy-field="standing-grant"
+              disabled={!canWrite}
               checked={standingGrantActive}
               onChange={(e) => {
                 setStandingGrantActive(e.target.checked)
@@ -231,6 +250,7 @@ export function OnboardingContentPolicyCard({ copy }: { readonly copy: Onboardin
               max={20}
               step={1}
               required
+              disabled={!canWrite}
               value={monthlyCapInput}
               aria-invalid={capInvalid ? 'true' : 'false'}
               aria-describedby={capInvalid ? `${capHintId} ${capErrorId}` : capHintId}
@@ -244,15 +264,19 @@ export function OnboardingContentPolicyCard({ copy }: { readonly copy: Onboardin
               }}
               className="ui-interactive min-h-11 w-28 rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm tabular-nums text-ink aria-invalid:border-danger"
             />
-            <Button
-              type="submit"
-              data-onboarding-action="save-content-policy"
-              disabled={submitting}
-              aria-busy={submitting ? 'true' : undefined}
-              className="min-h-11"
-            >
-              {submitting ? copy.savingAction : copy.saveAction}
-            </Button>
+            {canWrite ? (
+              <Button
+                type="submit"
+                data-onboarding-action="save-content-policy"
+                disabled={submitting}
+                aria-busy={submitting ? 'true' : undefined}
+                className="min-h-11"
+              >
+                {submitting ? copy.savingAction : copy.saveAction}
+              </Button>
+            ) : (
+              <p className="text-xs text-ink-muted">{copy.forbiddenError}</p>
+            )}
           </div>
           {capInvalid ? (
             <p id={capErrorId} data-onboarding-policy-error="monthly-cap" role="alert" className="text-xs text-danger">

@@ -1,11 +1,12 @@
 // B3-05: save the two merchant brand font choices and self-hosted .woff2 font uploads without replacing unrelated tokens.
 import { publicUrl } from '@platform/access-gate'
-import { ERROR_CODES } from '@platform/core'
+import { ERROR_CODES, isAppError } from '@platform/core'
 import { FONT_FAMILIES } from '@platform/sitespec'
 import { z } from 'zod'
 import { jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
 import {
   brandArchiveSchema,
+  INVALID_WOFF2_FILE,
   readStoredBrandFonts,
   saveBrandArchive,
   uploadBrandWoff2Schema,
@@ -131,7 +132,12 @@ export async function POST(request: Request): Promise<Response> {
       }
       const parsedUpload = uploadBrandWoff2Schema.safeParse(gated.body)
       if (!parsedUpload.success) return jsonFailure('invalid_input')
-      return jsonOk(await uploadSelfHostedBrandWoff2(await getDb(), gated.session, parsedUpload.data), 201)
+      try {
+        return jsonOk(await uploadSelfHostedBrandWoff2(await getDb(), gated.session, parsedUpload.data), 201)
+      } catch (error) {
+        if (isAppError(error) && error.message === INVALID_WOFF2_FILE) return jsonFailure('invalid_input', undefined, { reason: INVALID_WOFF2_FILE })
+        throw error
+      }
     }
     const parsed = brandArchiveSchema.safeParse(gated.body)
     if (!parsed.success) return jsonFailure('invalid_input')
