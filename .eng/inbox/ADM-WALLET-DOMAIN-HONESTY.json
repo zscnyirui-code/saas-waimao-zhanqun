@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-WALLET-DOMAIN-HONESTY",
+      "title": "Fix wallet budget/transfer/unopened currency honesty (#131/#137/#138/#139) and show platform subdomain on /site/domains (#117)",
+      "kind": "fix",
+      "priority": "P1",
+      "module": "A5",
+      "accept": "#131 shows real 0/unset budget; #137 hydrates real wallet balance; #138/#139 return null currency when walletOpened=false; #117 displays platform subdomain"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-WALLET-DOMAIN-HONESTY",
+      "text": "MWG guide consulted before TSX edits: forms (tools/dev/mwg.mjs search \"forms data display\" -> retrieve forms). Reproduced all 4 FAIL items against real PGlite first in apps/admin/tests/lane2-wallet-domain-honesty-pg.test.ts: (1) #131 zeroed fabricated 500,000-cent (5,000 CNY) default snapshot in wallet-budget-overrun-model.ts, hydrated real DB budget & currency on SSR in /wallet/budget-overrun/page.tsx, and returned explicit 0 budget in /api/wallet/budget-invoice when unset; (2) #137 hydrated real opened wallet summary & slips on SSR in /wallet/transfer-slip/page.tsx and added VND 0-decimal support to transfer-slip-model.ts & messages; (3) #138/#139 returned currency: null whenever walletOpened=false across /api/merchant/wallet, /api/wallet/first-fund, /api/wallet/budget-invoice, /wallet/usage-ledger, and /wallet/transfer; (4) #117 hydrated initialPlatformSite & initialDomains on SSR in /site/domains/page.tsx + domains-workbench.tsx and honored platformSiteRootDomain + LIVE release fallback in listSiteCustomDomainsFromDb."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-25",
+      "task": "ADM-WALLET-DOMAIN-HONESTY",
+      "title": "Fix wallet budget/transfer/currency honesty (#131/#137/#138/#139) and /site/domains platform subdomain (#117)",
+      "summary": "Eliminated fabricated 5,000 CNY default budget on /wallet/budget-overrun (#131), hydrated real PostgreSQL wallet balance & VND currency on /wallet/transfer-slip (#137), returned null currency whenever walletOpened=false across wallet APIs and SSR pages (#138/#139), and rendered the tenant platform subdomain and live release state on /site/domains (#117)."
+    }
+  ]
+}

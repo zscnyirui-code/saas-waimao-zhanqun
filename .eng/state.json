@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "7d63d3609a5f102293539b38d3d257d25da7a9b7300919388aaace90c25a7cb8",
+  "head": "a38c7348b1863e44b5dfe27f3d63ed05dd09202710b494b8e8ec43cf6b6671d3",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12995,
+  "seq": 12997,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -23452,6 +23452,28 @@
       "status_reason": "主线已合入交付（commit 5c90ae908）",
       "title": "锁定入驻团队多语故事确认后换成员回读与审计归属",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "A2-TEAM-DELETE-MEMBER-STEP-UP": {
+      "accept": "DELETE /api/team/members/{id} rejects wrong, reused, expired, and missing step-up codes without touching the member or revoking their session, and succeeds with a valid TOTP code",
+      "attempts": 0,
+      "created_at": "2026-12-26T03:18:37.719Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "A2-TEAM-DELETE-MEMBER-STEP-UP",
+      "kind": "fix",
+      "module": "A2",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "Fixed P0 delete-member step-up bypass in apps/admin/src/app/api/team/members/[memberId]/route.ts (also covering /api/members/[memberId]): enforces refusedStepUp against verified TOTP factor when 2FA is enrolled and rejects bogus non-empty step-up codes when unenrolled without triggering sign-in lockout. Added real-PGlite test apps/admin/tests/adm-team-delete-member-step-up-pg.test.ts.",
+          "ts": "2026-12-26T03:18:38.142Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Require TOTP step-up verification on DELETE /api/team/members/[memberId] and reject wrong or missing codes",
+      "updated_at": "2026-12-26T03:18:38.142Z"
     },
     "A2-TERMS-DRAFT-HANDOFF-DOT5": {
       "accept": "全迁移本地合成商户两位在册成员从实际 /facts/incoterms 同版起步。编辑勾选只作预览，业主先显式保存；编辑旧稿遇冲突不覆盖或重放，主动重新读取后按新顺序调整并保存。重开核对顺序、相邻条款及两次审计归属，不涉及真实账户、交易或发布。",
