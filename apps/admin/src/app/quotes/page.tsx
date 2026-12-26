@@ -16,7 +16,7 @@ import zhCN from './messages/zh-CN.json'
 export const dynamic = 'force-dynamic'
 
 /** 报价与收款主页面：直接承载完整交互桌面工作台，并在下方原样挂载既有 DisputeEvidence 只读争议举证队列 */
-export default async function QuotesPage({ searchParams }: { searchParams?: Promise<{ q?: string | string[]; page?: string }> }) {
+export default async function QuotesPage({ searchParams }: { searchParams?: Promise<{ q?: string | string[]; page?: string }> } = {}) {
   const session = await requireSession()
   const params = await searchParams
   const rawQuery = params?.q
@@ -29,7 +29,7 @@ export default async function QuotesPage({ searchParams }: { searchParams?: Prom
   let workspaceIncoterms: string[] = []
   if (hasConfiguredDatabaseUrl() && isValidUuid(session.tenantId) && isValidUuid(session.userId)) {
     try {
-      initialSnapshot = await listMerchantQuotesAndPaymentsWithCustomers(await getDb(), session, query, page)
+      initialSnapshot = await listMerchantQuotesAndPaymentsWithCustomers(await getDb(), session, ...(query || page > 1 ? ([query, page] as const) : []))
     } catch {
       initialSnapshot = null
     }
