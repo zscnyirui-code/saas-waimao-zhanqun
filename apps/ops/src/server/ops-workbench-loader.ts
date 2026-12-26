@@ -1,5 +1,5 @@
 import { money, toMajorString } from '@platform/core'
-import { toShortEntityRef as toTenantShortRef } from '@/app/tenant-directory/tenant-directory-model'
+import { formatWalletMinorBalance, parseMinorUnitsBigInt, toShortEntityRef as toTenantShortRef } from '@/app/tenant-directory/tenant-directory-model'
 
 const SYSTEM_STAFF_ID = '00000000-0000-4000-8000-000000000000'
 type OpsDb = Awaited<ReturnType<typeof getOpsDb>>
@@ -17,6 +17,7 @@ import type {
 import { getOpsDb, hasConfiguredOpsDatabase } from '@/server/db'
 import { currentOpsCookieSession } from '@/server/ops-api-http'
 import { readOpsSectionFigures } from '@/server/ops-section-figures'
+import { loadOpsTenantWallets } from '@/server/ops-tenant-wallets'
 import {
   getOpsTenantDetailFromDb,
   isValidOpsUuid,
@@ -577,6 +578,9 @@ export async function loadOpsLiveSectionData(section: OpsSectionSlug): Promise<O
       email: cookieSession.email,
       reason: `运营台页面加载:${section}`,
     })
+    if (cookieSession.qaTenantIds && staff.staffRole !== 'REVIEWER' && staff.staffRole !== 'SUPPORT') {
+      return { connected: false }
+    }
 
     if (section === 'overview') {
       const [tenants, reports, overviewMetrics] = await Promise.all([
@@ -588,8 +592,28 @@ export async function loadOpsLiveSectionData(section: OpsSectionSlug): Promise<O
     }
 
     if (section === 'tenants') {
-      const tenants = await listOpsTenantsFromDb(db, { staffId: staff.staffId, limit: 100 })
-      return { connected: true, staff, tenants }
+      const tenants = await listOpsTenantsFromDb(db, {
+        staffId: staff.staffId,
+        limit: 100,
+        tenantIds: cookieSession.qaTenantIds,
+      })
+      const walletsMap =
+        tenants.length > 0
+          ? await db.asPlatform({ staffId: staff.staffId, reason: '运营台租户列表读取钱包余额' }, (tx) =>
+              loadOpsTenantWallets(
+                tx,
+                tenants.map((t) => t.tenantId),
+              ),
+            )
+          : new Map()
+      const tenantWallets: Record<string, string> = {}
+      for (const [tenantId, wallet] of walletsMap.entries()) {
+        const minor = parseMinorUnitsBigInt(wallet.balanceMinor)
+        if (minor !== null) {
+          tenantWallets[tenantId] = formatWalletMinorBalance(minor, wallet.currency)
+        }
+      }
+      return { connected: true, staff, tenants, tenantWallets }
     }
 
     if (section === 'trust-safety') {
