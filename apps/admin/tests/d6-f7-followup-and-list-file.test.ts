@@ -141,6 +141,38 @@ describe('zh-CN pages show no raw codes, and checkbox rows are tall enough to ta
   }, 60_000)
 })
 
+describe('zh-CN pages show country rules and follow-up notes in words', () => {
+  it('labels every country rule in both languages and words a stored note in the reader’s language', async () => {
+    const a = await owner()
+    const b = await owner()
+    await showWithTask(a)
+    await importList(a, ['de@list.example, D, D Co, DE', 'us@list.example, U, U Co, US', 'br@list.example, B, B Co, BR'].join('\n'))
+    const note = async () => String((await sql('SELECT reminder_note AS v FROM trade_show_followup_task WHERE tenant_id = $1::uuid', [a.tenantId]))[0]?.v)
+    const before = await note()
+
+    for (const locale of ['en', 'zh-CN'] as const) {
+      mocks.locale = locale
+      const outreach = textOf(await render(CompliantOutreachPage, a))
+      expect(outreach).not.toMatch(/STRICT_PRIOR_OPT_IN|B2B_OPT_OUT_CAN_SPAM|DEFAULT_PRIOR_OPT_IN|UNVERIFIED_COUNTRY/)
+      for (const label of locale === 'en'
+        ? ['Prior opt-in required', 'Opt-out allowed (CAN-SPAM)', 'Prior opt-in required by platform policy', 'Country not verified']
+        : ['须事前同意', '允许退订制（CAN-SPAM）', '按平台规则须事前同意', '国家未核实'])
+        expect(outreach).toContain(label)
+    }
+    const zhOutreach = textOf(await render(CompliantOutreachPage, a))
+    expect(zhOutreach).not.toMatch(/Unknown ·|Blocked until recipient/)
+
+    const zh = textOf(await render(TradeShowsPage, a))
+    expect(zh).not.toMatch(/Follow up with|RFQ inbox reply only|Booth note/)
+    expect(zh).toContain('跟进 Lena（Lena GmbH）：仅在收件箱一对一回复询盘（未同意接收营销邮件）。')
+    mocks.locale = 'en'
+    expect(textOf(await render(TradeShowsPage, a))).toContain('Follow up with Lena (Lena GmbH)')
+    mocks.locale = 'zh-CN'
+    expect(textOf(await render(TradeShowsPage, b))).not.toContain('Lena')
+    expect(await note()).toBe(before)
+  }, 60_000)
+})
+
 describe('F7-01: an own-list file', () => {
   it.each([
     ['semicolons', 'Email;Name;Company;Country\nann@a.example;Ann;"Acme; Lights";DE'],

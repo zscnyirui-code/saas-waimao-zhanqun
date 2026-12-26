@@ -51,6 +51,15 @@ function describeTradeShowNotice(
   return null
 }
 
+/** The note is stored as the generator writes it (in English); recognised notes are worded in Chinese, anything else is shown as stored. */
+function zhReminderNote(note: string): string {
+  const m = /^(\[.*?\]) Follow up with (.*) \((.*?)\) — (Consented post-show|1:1 RFQ inbox reply only)[^.]*\.(?: Booth note: ([\s\S]*))?$/.exec(note)
+  if (!m) return note
+  const [, show, name, company, rule, boothNote] = m
+  const channel = rule === 'Consented post-show' ? '已同意接收，可走展后跟进序列或一对一回复询盘' : '仅在收件箱一对一回复询盘（未同意接收营销邮件）'
+  return `${show} 跟进 ${name}（${company}）：${channel}。${boothNote ? `展位备注：${boothNote}` : ''}`
+}
+
 export default async function TradeShowsPage(props?: { readonly searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
   const session = await requireSession()
   const [locale, data, resolvedParams] = await Promise.all([
@@ -489,7 +498,7 @@ export default async function TradeShowsPage(props?: { readonly searchParams?: P
                                 : '待跟进'}
                       </span>
                     </div>
-                    <p className="text-xs text-ink-muted">{t.reminderNote}</p>
+                    <p className="text-xs text-ink-muted">{isEn ? t.reminderNote : zhReminderNote(t.reminderNote)}</p>
                     {t.status === 'PENDING' ? (
                       <form method="POST" action="/api/r3r4/d6-f7">
                         <input type="hidden" name="action" value="complete_followup_task" />

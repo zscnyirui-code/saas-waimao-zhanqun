@@ -81,6 +81,14 @@ function describeOutreachBanner(
   return null
 }
 
+/** The four country rules a recipient can fall under. */
+const REGIME_LABELS: Record<string, readonly [en: string, zh: string]> = {
+  STRICT_PRIOR_OPT_IN: ['Prior opt-in required', '须事前同意'],
+  B2B_OPT_OUT_CAN_SPAM: ['Opt-out allowed (CAN-SPAM)', '允许退订制（CAN-SPAM）'],
+  DEFAULT_PRIOR_OPT_IN: ['Prior opt-in required by platform policy', '按平台规则须事前同意'],
+  UNVERIFIED_COUNTRY: ['Country not verified', '国家未核实'],
+}
+
 /** Stored codes as a Chinese reader sees them. */
 const ZH_CODES: Record<string, string> = {
   TRADE_SHOW_OPTIN: '自有展会线索',
@@ -449,7 +457,7 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                     <li key={row.country} className="space-y-1 py-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-semibold text-ink">
-                          {row.country} · {row.regime}
+                          {!isEn && row.country === 'Unknown' ? '未知' : row.country} · {REGIME_LABELS[row.regime]?.[isEn ? 0 : 1] ?? row.regime}
                         </span>
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="rounded-full bg-ok-soft px-2.5 py-0.5 font-medium text-ok">
@@ -463,7 +471,9 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                           </span>
                         </div>
                       </div>
-                      <p className="text-ink-muted">{row.requiredDeclaration}</p>
+                      <p className="text-ink-muted">
+                        {!isEn && row.regime === 'UNVERIFIED_COUNTRY' ? '从原始记录核实收件人的两位国家代码之前，不会发送。' : row.requiredDeclaration}
+                      </p>
                     </li>
                   ))}
                 </ul>
