@@ -208,7 +208,8 @@ export async function chargeModelCall(
   const short = await capShortfall(tx, session.tenantId, total, holdId)
   const grantId = short > 0n ? await coveringGrant(tx, session.tenantId, short) : undefined
   let lastChargeId: string | undefined
-  let charge: ModelCharge | null = null
+  let chargedMicros = 0
+  let chargedCurrency = ''
   for (const { call, q } of due) {
     const charged = await tx.query<{ id: string }>(
       `INSERT INTO usage_charge (tenant_id, currency, idempotency_key, charge_kind, task_key, user_id, model_call_id, price_list_id,
@@ -239,8 +240,10 @@ export async function chargeModelCall(
     )
     if (!charged.rows[0]) continue
     lastChargeId = charged.rows[0].id
-    charge = { amountMicros: (charge?.amountMicros ?? 0) + Number(q.amount), currency: q.currency }
+    chargedMicros += Number(q.amount)
+    chargedCurrency = q.currency
   }
+  const charge: ModelCharge | null = lastChargeId ? { amountMicros: chargedMicros, currency: chargedCurrency } : null
   // One permission covers one call
   if (grantId && lastChargeId) {
     await tx.query(
