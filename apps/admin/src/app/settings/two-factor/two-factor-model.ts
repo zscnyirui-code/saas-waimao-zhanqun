@@ -257,6 +257,12 @@ export function validateSixDigitTotpCode(raw: string): TotpCodeValidationResult 
   return { ok: true, code: trimmed }
 }
 
+/** Confirming a security change also takes an unused recovery code (xxxx-xxxx), for when the phone is gone. */
+export function validateStepUpCode(raw: string): TotpCodeValidationResult {
+  const trimmed = String(raw ?? '').trim()
+  return /^[A-Za-z0-9]{4}-[A-Za-z0-9]{4}$/.test(trimmed) ? { ok: true, code: trimmed } : validateSixDigitTotpCode(trimmed)
+}
+
 export function evaluateAttemptLockout(failedAttempts: number, httpStatus?: number): { readonly locked: boolean; readonly remainingAttempts: number } {
   const safeCount = Math.max(0, Math.trunc(failedAttempts))
   const remainingAttempts = Math.max(0, MAX_TOTP_ATTEMPTS - safeCount)

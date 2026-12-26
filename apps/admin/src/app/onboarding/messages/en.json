@@ -124,7 +124,7 @@
     "dropTitle": "Drop files here or click to choose",
     "dropHint": "PDF · Excel · Word · JPG/PNG · Max 200 MB each",
     "urlLabel": "Or paste existing public website URL (optional)",
-    "urlHint": "Must start with https:// or http://; leave blank to skip.",
+    "urlHint": "Must start with https:// or http://; leave blank to skip. By saving an address you declare that your company owns that website or store.",
     "urlPlaceholder": "https://example.com",
     "urlError": "Enter a valid https:// or http:// URL, or leave blank to continue.",
     "queueTitle": "Files Queued for Parsing",
@@ -195,7 +195,7 @@
         "title": "1. Complete Business Verification (T1)",
         "desc": "Separate from payment eligibility; does not guarantee search indexing.",
         "tag": "Required",
-        "href": "/settings"
+        "href": "/settings/kyb"
       },
       "domain": {
         "title": "2. Connect Custom Domain",
@@ -221,7 +221,12 @@
         "tag": "Todo",
         "href": "/products"
       },
-      "team": { "title": "6. Invite Teammates", "desc": "Assign scoped roles; invites never auto-grant owner privileges.", "tag": "Todo", "href": "/settings" }
+      "team": {
+        "title": "6. Invite Teammates",
+        "desc": "Assign scoped roles; invites never auto-grant owner privileges.",
+        "tag": "Todo",
+        "href": "/settings/members"
+      }
     },
     "notifyOptional": "Optional: Receive new inquiry notifications on mobile (delivery times not guaranteed)"
   },
@@ -266,6 +271,10 @@
     "pages": "Draft pages",
     "openEditor": "Open in the editor",
     "preview": "Compare styles",
-    "generateError": "The draft could not be generated. Try again."
+    "generateError": "The draft could not be generated. Try again.",
+    "taskDone": "Done",
+    "missingTitle": "Still needed before your site is complete:",
+    "missingProducts": "At least 3 products, each with a real photo. Now:",
+    "missingContact": "A public contact email or phone"
   }
 }
