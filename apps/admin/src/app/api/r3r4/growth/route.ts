@@ -1,7 +1,8 @@
-import { createHash, createHmac, randomBytes } from 'node:crypto'
+import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto'
 import { publicUrl } from '@platform/access-gate'
 import type { Tx } from '@platform/db'
 import { openWebhookSecret, sealWebhookSecret } from '@platform/db-repositories/webhook-secret'
+import { negotiateAdminLocale } from '@platform/i18n'
 import { NextResponse } from 'next/server'
 import { getDb } from '@/server/db'
 import {
@@ -423,6 +424,15 @@ async function canEditPages(tx: Pick<Tx, 'query'>, tenantId: string): Promise<bo
   return res.rows[0]?.allowed === true
 }
 
+/** Random without a request id; with one, the same uuid for the same workspace, request and key asked for */
+function newOpenApiKeyId(tenantId: string, requestId: string, label: string, scopes: readonly string[]): string {
+  if (!UUID_RE.test(requestId)) return randomUUID()
+  const h = createHash('sha256')
+    .update(JSON.stringify([tenantId, requestId.toLowerCase(), label, [...scopes].sort()]))
+    .digest('hex')
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-8${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`
+}
+
 /** The key itself and its hash never go into the record */
 async function auditOpenApiKey(
   tx: Pick<Tx, 'query'>,
@@ -437,6 +447,10 @@ async function auditOpenApiKey(
     [session.tenantId, session.userId, action, keyId, JSON.stringify(metadata)],
   )
 }
+
+/** The language the admin shows this reader, as in i18n/request */
+const readerLocale = (request: Request) =>
+  negotiateAdminLocale(/(?:^|;\s*)locale=([^;]+)/.exec(request.headers.get('cookie') ?? '')?.[1], request.headers.get('accept-language'))
 
 export async function POST(request: Request): Promise<Response> {
   const url = publicUrl(request)
@@ -471,6 +485,7 @@ export async function POST(request: Request): Promise<Response> {
   let directReceipt: {
     readonly status: number
     readonly jsonBody: Record<string, unknown>
+    readonly htmlLang?: string
     readonly htmlTitle?: string
     readonly htmlSecretLabel?: string
     readonly htmlSecretValue?: string
@@ -1028,13 +1043,20 @@ export async function POST(request: Request): Promise<Response> {
       const issuedValue = ['tp', 'live', randomBytes(18).toString('hex')].join('_')
       const keyPrefix = issuedValue.slice(0, 14)
       const hash = createHash('sha256').update(issuedValue, 'utf8').digest('hex')
-      const inserted = await tx.query<{ id: string }>(
-        `INSERT INTO tenant_open_api_key (tenant_id, key_label, key_prefix, key_sha256, scopes)
-         VALUES ($1::uuid, $2, $3, $4, $5::text[])
-         RETURNING id::text AS id`,
-        [session.tenantId, keyLabel, keyPrefix, hash, scopes],
+      // Reloading the receipt submits the form again. The id comes from the form's request id and what was asked for, so the
+      // repeat meets the row of the first time and issues nothing; the key itself is not kept anywhere to show it twice
+      const keyId = newOpenApiKeyId(session.tenantId, String(form.get('requestId') ?? ''), keyLabel, scopes)
+      const inserted = await tx.query(
+        `INSERT INTO tenant_open_api_key (id, tenant_id, key_label, key_prefix, key_sha256, scopes)
+         VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6::text[])
+         ON CONFLICT (id) DO NOTHING
+         RETURNING id`,
+        [keyId, session.tenantId, keyLabel, keyPrefix, hash, scopes],
       )
-      const keyId = inserted.rows[0]?.id ?? ''
+      if (inserted.rows.length === 0) {
+        errorResp = { status: 409, body: { code: 'api_key_already_issued' } }
+        return
+      }
       await auditOpenApiKey(tx, session, 'open_api_key.created', keyId, { label: keyLabel, scopes })
       directReceipt = {
         status: 201,
@@ -1047,7 +1069,8 @@ export async function POST(request: Request): Promise<Response> {
           apiKeyOnce: issuedValue,
           note: 'Copy this credential now. Only the SHA-256 hash is stored in PostgreSQL; plaintext cannot be retrieved again.',
         },
-        htmlTitle: 'Open API Key Issued (One-Time Receipt)',
+        htmlLang: readerLocale(request),
+        htmlTitle: readerLocale(request) === 'en' ? 'Open API Key Issued (One-Time Receipt)' : '开放接口密钥已签发（一次性回执）',
         htmlSecretLabel: keyLabel,
         htmlSecretValue: issuedValue,
       }
@@ -1460,13 +1483,14 @@ export async function POST(request: Request): Promise<Response> {
     const receipt: {
       readonly status: number
       readonly jsonBody: Record<string, unknown>
+      readonly htmlLang?: string
       readonly htmlTitle?: string
       readonly htmlSecretLabel?: string
       readonly htmlSecretValue?: string
       readonly htmlNote?: string
     } = directReceipt
     if (accept.includes('text/html') && !wantsJson) {
-      const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(receipt.htmlTitle ?? 'Receipt')}</title></head><body style="font-family:system-ui,sans-serif;max-width:680px;margin:40px auto;padding:24px;line-height:1.5"><h1>${escapeHtml(receipt.htmlTitle ?? 'Receipt')}</h1><p><strong>${escapeHtml(receipt.htmlSecretLabel ?? '')}</strong></p><pre style="background:#f4f4f5;padding:16px;border-radius:8px;overflow-x:auto;font-size:14px">${escapeHtml(receipt.htmlSecretValue ?? '')}</pre><p>${escapeHtml(receipt.htmlNote ?? '此一次性明文回执不会存入数据库（库内仅保存 SHA-256 摘要）。请立即复制保存。')}</p>${receipt.htmlNote ? '' : '<p lang="en">This key is shown only once; we keep just its SHA-256 hash. Copy it now.</p>'}<p><a href="${escapeHtml(safeReturn)}">返回数据与开放接口工作台 / Back to data &amp; API →</a></p></body></html>`
+      const html = `<!doctype html><html lang="${receipt.htmlLang ?? 'zh-CN'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(receipt.htmlTitle ?? 'Receipt')}</title></head><body style="font-family:system-ui,sans-serif;max-width:680px;margin:40px auto;padding:24px;line-height:1.5"><h1>${escapeHtml(receipt.htmlTitle ?? 'Receipt')}</h1><p><strong>${escapeHtml(receipt.htmlSecretLabel ?? '')}</strong></p><pre style="background:#f4f4f5;padding:16px;border-radius:8px;overflow-x:auto;font-size:14px">${escapeHtml(receipt.htmlSecretValue ?? '')}</pre><p>${escapeHtml(receipt.htmlNote ?? '此一次性明文回执不会存入数据库（库内仅保存 SHA-256 摘要）。请立即复制保存。')}</p>${receipt.htmlNote ? '' : '<p lang="en">This key is shown only once; we keep just its SHA-256 hash. Copy it now.</p>'}<p><a href="${escapeHtml(safeReturn)}">返回数据与开放接口工作台 / Back to data &amp; API →</a></p></body></html>`
       return new Response(html, {
         status: receipt.status,
         headers: {

@@ -216,6 +216,59 @@ describe('G6 webhook signing secret', () => {
     expect(await controls(owner)).toEqual(expect.arrayContaining(['create_api_key', 'revoke_api_key', 'create_webhook', 'rotate_webhook_secret']))
   })
 
+  /** The key form as the page renders it, submitted the way the browser does it (no script, no JSON) */
+  async function submitKeyForm(fields: Record<string, string>, cookie = '') {
+    mocks.session.mockResolvedValue(owner)
+    return postGrowth(
+      new Request(`${ORIGIN}/api/r3r4/growth`, {
+        method: 'POST',
+        headers: {
+          origin: ORIGIN,
+          host: 'admin.residential-agent.com',
+          accept: 'text/html',
+          cookie,
+          'content-type': 'application/x-www-form-urlencoded',
+        },
+        body: new URLSearchParams({ action: 'create_api_key', scopes: 'products:read', returnTo: '/settings/data-api', ...fields }).toString(),
+      }),
+    )
+  }
+  const keyCount = () => one('SELECT count(*)::text AS v FROM tenant_open_api_key WHERE tenant_id = $1::uuid', [owner.tenantId])
+  const createdAudits = () => one(`SELECT count(*)::text AS v FROM audit_log WHERE tenant_id = $1::uuid AND action = 'open_api_key.created'`, [owner.tenantId])
+
+  it('issues one key when the same key form is submitted again, as a reload of the receipt does', async () => {
+    mocks.session.mockResolvedValue(owner)
+    const requestId = /name="requestId" value="([0-9a-f-]{36})"/.exec(renderToStaticMarkup(await DataApiPage()))?.[1] ?? ''
+    expect(requestId).not.toBe('')
+    const before = Number(await keyCount())
+    const audited = Number(await createdAudits())
+
+    const first = await submitKeyForm({ requestId, keyLabel: 'Once' })
+    expect(first.status).toBe(201)
+    const key = /tp_live_[0-9a-f]{36}/.exec(await first.text())?.[0] ?? ''
+    expect(key).not.toBe('')
+    const again = await submitKeyForm({ requestId, keyLabel: 'Once' })
+    expect(again.status).toBe(303)
+    expect(again.headers.get('location')).toBe(`${ORIGIN}/settings/data-api?error=api_key_already_issued`)
+    expect(await keyCount()).toBe(String(before + 1))
+    expect(await createdAudits()).toBe(String(audited + 1))
+    // Nothing that could give the key back is stored
+    expect(await one(`SELECT row_to_json(k)::text AS v FROM tenant_open_api_key k WHERE key_label = 'Once'`)).not.toContain(key)
+
+    // A different key from the same form, as after Back, is still issued
+    expect((await submitKeyForm({ requestId, keyLabel: 'Another' })).status).toBe(201)
+    expect(await keyCount()).toBe(String(before + 2))
+  })
+
+  it('heads the key receipt in the language of the reader', async () => {
+    const heading = async (cookie: string) => {
+      const html = await (await submitKeyForm({ keyLabel: 'Heading' }, cookie)).text()
+      return { lang: /<html lang="([^"]+)"/.exec(html)?.[1], h1: /<h1>([^<]+)</.exec(html)?.[1] }
+    }
+    expect(await heading('locale=zh-CN')).toEqual({ lang: 'zh-CN', h1: '开放接口密钥已签发（一次性回执）' })
+    expect(await heading('admin_session=x; locale=en')).toEqual({ lang: 'en', h1: 'Open API Key Issued (One-Time Receipt)' })
+  })
+
   it('removes the one-time receipt cookie on the page load that shows it, leaving the request able to read it', async () => {
     const load = async (path: string, extra: Record<string, string> = {}) => {
       const request = new NextRequest(`${ORIGIN}${path}`, { headers: { cookie: `admin_session=x; ${ONE_TIME_WEBHOOK_RECEIPT_COOKIE}=receipt`, ...extra } })

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { cookies } from 'next/headers'
 import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
@@ -39,6 +40,10 @@ function describeDataApiError(code: string, isEn: boolean): string {
   switch (code) {
     case 'invalid_key_scopes':
       return isEn ? 'Select at least one read-only dataset scope before issuing a key.' : '签发密钥前请至少勾选一项只读数据集作用域。'
+    case 'api_key_already_issued':
+      return isEn
+        ? 'That key was already issued, so no second one was created. It is not shown again: if you did not copy it, revoke it and issue a new one.'
+        : '该密钥已经签发过，本次没有重复创建。密钥不会再次显示：如未复制保存，请吊销后重新签发。'
     case 'invalid_key_label':
       return isEn ? 'Enter a descriptive key label between 2 and 120 characters.' : '请输入 2–120 个字符的密钥用途名称。'
     case 'invalid_or_private_webhook_url':
@@ -177,6 +182,7 @@ export default async function DataExportAndOpenApiPage(props?: { readonly search
             {apiData.canManage ? (
               <form method="POST" action="/api/r3r4/growth" aria-labelledby="g6-open-api-heading" className="mt-4 space-y-3">
                 <input type="hidden" name="action" value="create_api_key" />
+                <input type="hidden" name="requestId" value={randomUUID()} />
                 <input type="hidden" name="returnTo" value="/settings/data-api" />
                 <fieldset className="flex w-full flex-wrap gap-x-4">
                   <legend className="text-xs text-ink-muted">
