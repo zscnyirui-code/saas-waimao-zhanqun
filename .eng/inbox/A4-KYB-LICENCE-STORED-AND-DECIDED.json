@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "A4-KYB-LICENCE-STORED-AND-DECIDED",
+      "title": "Business licence stored encrypted and decided by two staff members in Ops (items 96, 115)",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "A4",
+      "deps": [],
+      "accept": "Real API plus database read-back on the deployed SHA; wrong role and other workspace refused"
+    },
+    {
+      "op": "task_note",
+      "id": "A4-KYB-LICENCE-STORED-AND-DECIDED",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-26",
+      "task": "A4-KYB-LICENCE-STORED-AND-DECIDED",
+      "title": "Business licence stored encrypted and decided by two staff members in Ops (items 96, 115)",
+      "summary": "Business licence stored encrypted and decided by two staff members in Ops (items 96, 115)"
+    }
+  ]
+}

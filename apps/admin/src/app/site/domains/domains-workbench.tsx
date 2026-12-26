@@ -79,6 +79,7 @@ export interface SiteDomainsWorkbenchProps {
   readonly locale: string
   readonly mode?: 'live' | 'offline'
   readonly initialDomains?: readonly CustomDomainItem[]
+  readonly initialPlatformSite?: PlatformSite | null
   readonly initialKybStatus?: KybCaseStatusCode | null
 }
 
@@ -145,7 +146,13 @@ function describeKybCaseProgress(c: DomainsCopy, status: KybCaseStatusCode | nul
   }
 }
 
-export function SiteDomainsWorkbench({ locale, mode = 'live', initialDomains = [], initialKybStatus = 'APPROVED' }: SiteDomainsWorkbenchProps) {
+export function SiteDomainsWorkbench({
+  locale,
+  mode = 'live',
+  initialDomains = [],
+  initialPlatformSite = null,
+  initialKybStatus = 'APPROVED',
+}: SiteDomainsWorkbenchProps) {
   const c = resolveCopy(locale)
   const isOfflineMode = mode === 'offline' || typeof globalThis.fetch !== 'function'
 
@@ -157,7 +164,7 @@ export function SiteDomainsWorkbench({ locale, mode = 'live', initialDomains = [
 
   const [domains, setDomains] = useState<CustomDomainItem[]>(() => [...initialDomains])
   const [events, setEvents] = useState<LocalizedHealthEvent[]>([])
-  const [platformSite, setPlatformSite] = useState<PlatformSite | null>(null)
+  const [platformSite, setPlatformSite] = useState<PlatformSite | null>(() => initialPlatformSite ?? null)
   const [dnsFindings, setDnsFindings] = useState<DnsFindings | null>(null)
 
   const [hostInput, setHostInput] = useState('')
@@ -261,7 +268,9 @@ export function SiteDomainsWorkbench({ locale, mode = 'live', initialDomains = [
       }
     }
     setDomains(hydratedDomains)
-    setPlatformSite(domainsBody.platformSite ?? null)
+    if (domainsBody.platformSite !== undefined) {
+      setPlatformSite(domainsBody.platformSite ?? null)
+    }
 
     const initialCheckEvents: LocalizedHealthEvent[] = (domainsBody.recentChecks ?? []).slice(0, 15).map((chk) => ({
       id: `chk-${chk.id}`,

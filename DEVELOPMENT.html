@@ -10,6 +10,34 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-26">2026-12-26</time> · claude：Let agents-policy accept the owner-approved locked test replacement of PR 1920（POLICY-HOME-FIGURES-LOCKED-TEST）</h3>
+      <p>Replaces the used exception for PR 2101 by one for PR 1920, pinned to exact content</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-26">2026-12-26</time> · gemini：Hydrate Ops /tenant-directory SSR overview KPIs and tenant rows from PostgreSQL（OPS-TENANT-DIRECTORY-SSR-LIVE）</h3>
+      <p>Ops /tenant-directory now loads live overview KPIs and tenant directory rows (including wallet balances and search/status/tier filters) from PostgreSQL during SSR with full QA session tenant isolation, eliminating the initial loading skeleton and Not connected KPI placeholders when real tenants exist.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-26">2026-12-26</time> · gemini：Live PostgreSQL Ops Appeals, Announcements &amp; Offboarding SSR（OPS-LIVE-APPEALS-NOTICES-OFFBOARDING）</h3>
+      <p>Replaced OpsStatementPage placeholders on /appeals, /notices, and /offboarding with live PostgreSQL-backed workbenches, APIs (/api/ops/appeals, /api/ops/announcements, /api/ops/notices), and /tenant-offboard SSR hydration with qaTenantIds isolation, short entity refs, and staff_action audit trails.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-25">2026-12-25</time> · gemini：D1 PG 询盘入口代理感知防伪造 IP 限流与 G1-02 独立访客接口当日实时事件对齐（D1-PG-INQUIRY-RATELIMIT-G1-UV）</h3>
+      <p>修复买家站 PG 询盘路径（JSON 与表单）缺失按来源 IP 429 限流及转发头伪造绕过问题，并对齐 GET /api/analytics/unique-visitors 对实时 analytics_event PAGE_VIEW（含当日 UTC）与历史日汇总的访客计数。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-25">2026-12-25</time> · gemini：Fix wallet budget/transfer/currency honesty (#131/#137/#138/#139) and /site/domains platform subdomain (#117)（ADM-WALLET-DOMAIN-HONESTY）</h3>
+      <p>Eliminated fabricated 5,000 CNY default budget on /wallet/budget-overrun (#131), hydrated real PostgreSQL wallet balance &amp; VND currency on /wallet/transfer-slip (#137), returned null currency whenever walletOpened=false across wallet APIs and SSR pages (#138/#139), and rendered the tenant platform subdomain and live release state on /site/domains (#117).</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-26">2026-12-26</time> · gemini：A6/D1 inquiry.first_notified_at trigger maintenance and historical backfill（A6-INQUIRY-FIRST-NOTIFIED-AT-PG）</h3>
+      <p>Maintain inquiry.first_notified_at from the earliest external notification_delivery reaching SENT or DELIVERED across web inquiry alerts and member queued/fallback alert dispatches, and backfill historical SENT/DELIVERED inquiry deliveries in migration 1352_a6_inquiry_first_notified_at.sql while preserving tenant isolation and excluding self-test probes.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-25">2026-12-25</time> · gemini：Enforce step-up TOTP verification on DELETE /api/team/members/[memberId]（A2-TEAM-DELETE-MEMBER-STEP-UP）</h3>
+      <p>DELETE /api/team/members/[memberId] (and /api/members/[memberId]) now verifies the caller&#39;s six-digit TOTP step-up code via refusedStepUp before suspending a member, rejecting missing, wrong, reused, or expired codes while leaving membership status and active sessions untouched.</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-25">2026-12-25</time> · claude：Buyer privacy requests, cookie choice, basket and OEM forms reach the merchant（SITE-PRIVACY-REQUEST-REAL）</h3>
       <p>Privacy requests are no longer refused with 422, the cookie choice is kept, and basket and OEM forms pass the human check and are stored.</p>
     </article>
