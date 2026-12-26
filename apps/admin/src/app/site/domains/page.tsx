@@ -1,12 +1,16 @@
+import { listSiteCustomDomainsFromDb } from '@platform/db-repositories/site-domain-rollback'
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { hasCnameTarget } from '@/app/api/site/domains/public-domain'
 import { getSiteApiRuntimeDeps } from '@/app/api/site/runtime-config'
 import { AppShell } from '@/components/app-shell'
 import { Button } from '@/components/ui/button'
-import { requireSession } from '@/server/session'
+import { isValidUuid } from '@/server/api-http'
+import { getDb } from '@/server/db'
+import { type AdminSession, requireSession } from '@/server/session'
 import en from '../messages/en.json'
 import zhCN from '../messages/zh-CN.json'
+import { type CustomDomainItem, hydrateCustomDomainItem } from './domain-rules'
 import { SiteDomainsWorkbench } from './domains-workbench'
 import cnameEn from './messages-cname.en.json'
 import cnameZh from './messages-cname.zh-CN.json'
@@ -15,9 +19,38 @@ export const dynamic = 'force-dynamic'
 
 const STEP_KEYS = ['cname', 'txt', 'mx'] as const
 
+async function readInitialSiteDomains(session: AdminSession): Promise<{
+  readonly initialDomains: readonly CustomDomainItem[]
+  readonly initialPlatformSite: { readonly hostname: string; readonly liveVersion: number | null } | null
+} | null> {
+  if (!isValidUuid(session.tenantId) || !isValidUuid(session.userId)) {
+    return null
+  }
+  try {
+    const deps = getSiteApiRuntimeDeps()
+    const snapshot = await listSiteCustomDomainsFromDb(await getDb(), {
+      tenantId: session.tenantId,
+      userId: session.userId,
+      platformSiteRootDomain: deps?.platformSiteRootDomain,
+      cnameTarget: deps?.cnameTarget,
+    })
+    const initialDomains: CustomDomainItem[] = []
+    for (const raw of snapshot.domains) {
+      const item = hydrateCustomDomainItem(raw)
+      if (item) initialDomains.push(item)
+    }
+    return {
+      initialDomains,
+      initialPlatformSite: snapshot.platformSite,
+    }
+  } catch {
+    return null
+  }
+}
+
 export default async function SiteDomainsPage() {
-  await requireSession()
-  const [locale, navT] = await Promise.all([getLocale(), getTranslations('nav')])
+  const session = await requireSession()
+  const [locale, navT, initialLoaded] = await Promise.all([getLocale(), getTranslations('nav'), readInitialSiteDomains(session)])
   const copy = (locale === 'en' ? en : zhCN).domains
   const title = navT('siteDomains')
   const cname = locale === 'en' ? cnameEn : cnameZh
@@ -41,7 +74,10 @@ export default async function SiteDomainsPage() {
           </div>
         </header>
 
-        <SiteDomainsWorkbench locale={locale} />
+        <SiteDomainsWorkbench
+          locale={locale}
+          {...(initialLoaded ? { initialDomains: initialLoaded.initialDomains, initialPlatformSite: initialLoaded.initialPlatformSite } : {})}
+        />
 
         <section
           aria-labelledby="dns-guide-heading"

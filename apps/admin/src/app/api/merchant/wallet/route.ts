@@ -46,7 +46,7 @@ export async function GET(request: Request): Promise<Response> {
         walletOpened: wallet.walletOpened,
         canWrite: ['OWNER', 'ADMIN', 'FINANCE'].includes(role),
         pspConfigured: false, // no payment company is connected yet
-        currency: wallet.currency ?? 'CNY',
+        currency: wallet.walletOpened ? wallet.currency : null,
         availableBalanceMicros: String(wallet.availableMicros ?? 0n),
         monthlyUsageMicros: String(wallet.monthlySpendMicros ?? 0n),
         monthlyBudgetCapMicros: limit ?? null,
