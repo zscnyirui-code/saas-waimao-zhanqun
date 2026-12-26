@@ -15,7 +15,7 @@ const reply = (status: number, body: Record<string, unknown>) => jsonResponse(st
 
 const bareAddress = (value: string): string => (value.match(/<([^<>]+)>/)?.[1] ?? value).trim().toLowerCase()
 
-function htmlToText(html: string): string {
+export function htmlToText(html: string): string {
   const entity: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", nbsp: ' ' }
   return html
     .replace(/<(style|script|head)\b[\s\S]*?<\/\1>/gi, '')

@@ -13,6 +13,7 @@ import { createTestDb, type TestDb } from '../../../packages/db/src/testing'
 import { acceptPublicInquiryInDb, queueInquiryReceiptInDb } from '../../../packages/db-repositories/src/public-inquiry-intake.ts'
 
 const WORKER = new URL('../../storefront-worker/src/index.ts', import.meta.url).pathname
+const INBOUND = new URL('../../storefront-worker/src/inbound-mail.ts', import.meta.url).pathname
 const APP_ENV = new URL('../../../tools/dev/app-env.mjs', import.meta.url).pathname
 const uid = (n: number) => `d3110000-0000-4000-8000-${String(n).padStart(12, '0')}`
 const [TENANT_A, TENANT_B, OWNER_A, OWNER_B] = [uid(1), uid(2), uid(3), uid(4)]
@@ -225,6 +226,38 @@ describe('inbound buyer mail', () => {
     expect((await post('retry-1', replyTo)).status).toBe(200)
     expect(sent).toHaveLength(2)
     expect(await messages(id)).toMatchObject([{ copy_sent: true }])
+  })
+
+  // one Node process serves every merchant's site, so converting one mail must not grow with the square of its size
+  it.each(['<', '<head ', '<style>', '<br '])('converts a mail of repeated %s in time that grows with its size only', async (piece) => {
+    const { htmlToText } = await import(/* @vite-ignore */ INBOUND)
+    const time = (size: number) => {
+      const html = piece.repeat(Math.ceil(size / piece.length)).slice(0, size)
+      const start = performance.now()
+      htmlToText(html)
+      return performance.now() - start
+    }
+    const small = time(25_000)
+    // eight times the input: about eight times the work when linear, sixty-four times when quadratic
+    expect(time(200_000)).toBeLessThan(small * 24 + 200)
+  })
+
+  it('keeps the text of an ordinary HTML mail', async () => {
+    const { htmlToText } = await import(/* @vite-ignore */ INBOUND)
+    const html = '<html><HEAD><title>no</title></head><body><style>p{}</STYLE><div>Hi &amp; bye</div><header>Top</header><p>500<br/>pcs</p>a < b'
+    expect(htmlToText(html)).toBe('Hi & bye\nTop500\npcs\na < b')
+  })
+
+  it('stores a mail whose attachment name and body are cut in the middle of an emoji', async () => {
+    const { id, replyTo } = await inquiry(TENANT_A, 'inbound-intake-emoji', DOMAIN)
+    files = [{ filename: `${'a'.repeat(199)}\u{1F600}.pdf`, size: 10, download_url: 'https://files.test/e' }]
+    received = { ...received, subject: 'Re \ud83d', text: `${'b'.repeat(39_999)}\u{1F600} end` }
+    expect((await post('emoji-1', replyTo)).status).toBe(200)
+    const [stored] = await messages(id)
+    expect(stored).toMatchObject({ attachment_names: [`${'a'.repeat(199)}\uFFFD`] })
+    const db = createEntryDb(tdb.appDriver, 'admin')
+    const thread = (await readMerchantInquiryDetail(db, owner(), id)).thread
+    expect(thread.at(-1)).toMatchObject({ kind: 'buyer', subject: 'Re \uFFFD', attachmentNames: [`${'a'.repeat(199)}\uFFFD`] })
   })
 
   it('gives the two settings only to the processes that need them', () => {
