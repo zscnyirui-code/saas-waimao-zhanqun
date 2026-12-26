@@ -10,10 +10,10 @@ export interface RawNotificationItem {
   id: string
   eventType: string | null
   createdAt: string
+  paymentRequestId?: string
   readAt: string | null
   inquiry?: { id: string; country: string | null; product: string | null; quantity: number | null }
   bankAccount?: { event: 'added' | 'activated'; bankName: string; accountLast4: string; currency: string }
-  paymentRequestId?: string
 }
 
 export interface NotificationViewItem {
@@ -81,6 +81,7 @@ const isoTimestampSchema = z.iso.datetime()
 
 const rawNotificationItemSchema = z.object({
   id: z.guid(),
+  paymentRequestId: z.guid().optional(),
   eventType: z.string().nullable(),
   createdAt: isoTimestampSchema,
   readAt: isoTimestampSchema.nullable(),
@@ -88,7 +89,6 @@ const rawNotificationItemSchema = z.object({
   bankAccount: z
     .object({ event: z.enum(['added', 'activated']), bankName: z.string(), accountLast4: z.string().length(4), currency: z.string().length(3) })
     .optional(),
-  paymentRequestId: z.guid().optional(),
 })
 
 const notificationsResponseSchema = z.object({

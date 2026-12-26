@@ -12,6 +12,7 @@ type InboxRow = {
   created_at: Date
   read_at: Date | null
   payload: {
+    payment_request_id?: string
     inquiryId?: string
     country?: string
     product?: string
@@ -21,7 +22,6 @@ type InboxRow = {
     bankName?: string
     accountLast4?: string
     currency?: string
-    payment_request_id?: string
   } | null
 }
 
