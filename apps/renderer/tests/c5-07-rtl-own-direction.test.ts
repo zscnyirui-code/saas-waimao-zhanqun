@@ -1,7 +1,7 @@
 // C5-07: on a right-to-left page, Latin names, e-mail addresses and what the buyer types keep their own direction.
 import { describe, expect, it } from 'vitest'
-import { buildDemoCompileInput } from '../src/demo-site.ts'
 import { siteChrome } from '../src/compiler.ts'
+import { buildDemoCompileInput } from '../src/demo-site.ts'
 import { createStaticSiteRenderer } from '../src/index.ts'
 
 const demo = buildDemoCompileInput()
