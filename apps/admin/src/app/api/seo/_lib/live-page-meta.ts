@@ -3,7 +3,7 @@ import type { Db, Tx } from '@platform/db'
 import { normalizeStoredDocument, pageDocumentSchema, pageRootSchema, plainText } from '@platform/sitespec'
 import { z } from 'zod'
 import { redactRawUuids } from '@/app/site/pages/live/site-pages-live-model'
-import { insertVersion } from '@/server/pages'
+import { insertVersion, TRACKED_TRANSLATION_LOCALES } from '@/server/pages'
 import type { AdminSession } from '@/server/session'
 import { resolveMemberAccess } from './service'
 
@@ -97,7 +97,7 @@ export async function updateLivePageMeta(db: Db, session: AdminSession, pageId: 
     if (OPEN_SITE_LOCALES.some((code) => code === locale)) {
       await tx.query(
         `UPDATE translation_status SET status='STALE' WHERE tenant_id=$1 AND page_id=$2 AND source_locale=$3 AND locale=ANY($4::text[]) AND status='UP_TO_DATE' AND $5::jsonb IS DISTINCT FROM $6::jsonb`,
-        [session.tenantId, pageId, locale, OPEN_SITE_LOCALES, JSON.stringify(old), JSON.stringify(nextLocale)],
+        [session.tenantId, pageId, locale, TRACKED_TRANSLATION_LOCALES, JSON.stringify(old), JSON.stringify(nextLocale)],
       )
     }
     const revision = await tx.query<{ id: string }>('SELECT id::text AS id FROM page_version WHERE tenant_id=$1 AND page_id=$2 AND version=$3', [

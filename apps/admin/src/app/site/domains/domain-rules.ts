@@ -67,6 +67,7 @@ export interface ApiSiteDomainPayload {
     readonly txtRecordName?: string
     readonly txtRecordValue?: string
     readonly cnameTarget?: string
+    readonly cnameTargetConfigured?: boolean
   } | null
   readonly ownershipVerifiedAt?: string | null
   readonly activatedAt?: string | null
@@ -190,7 +191,8 @@ export function hydrateCustomDomainItem(record: ApiSiteDomainPayload, verificati
     isPrimary: Boolean(record.isPrimary),
     txtRecordName: record.verification?.txtRecordName || defaultTxtName,
     txtRecordValue: record.verification?.txtRecordValue || defaultTxtValue,
-    cnameTarget: record.verification?.cnameTarget || defaultCname,
+    // empty: the server has no CNAME target to offer
+    cnameTarget: record.verification?.cnameTargetConfigured === false ? '' : record.verification?.cnameTarget || defaultCname,
     status: mapApiStatusToLegacyStatus(apiStatus, record.failureReason),
     apiStatus,
     verificationState: effectiveVerificationState,

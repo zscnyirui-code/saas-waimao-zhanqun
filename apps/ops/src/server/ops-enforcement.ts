@@ -2,6 +2,7 @@
 
 import { AppError, type StaffRole } from '@platform/core'
 import type { getOpsDb } from '@/server/db'
+import { notifyMerchantMembers } from '@/server/ops-notify'
 import { isValidOpsUuid, verifyOpsPlatformStaffInDb } from '../../../../packages/db-repositories/src/ops-platform-wiring.ts'
 
 type OpsDb = Awaited<ReturnType<typeof getOpsDb>>
@@ -128,6 +129,17 @@ function uuid(value: unknown): string {
   return value.toLowerCase()
 }
 
+// 商户所有者与管理员收到站内消息，才能看到处置并申诉
+function notifyIssued(tx: OpsTx, tenantId: string, actionId: string) {
+  return notifyMerchantMembers(tx, {
+    tenantIds: [tenantId],
+    roles: ['OWNER', 'ADMIN'],
+    eventType: 'enforcement.issued',
+    payload: { enforcementId: actionId },
+    dedupeKey: `enforcement.issued:${actionId}`,
+  })
+}
+
 async function audit(tx: OpsTx, tenantId: string, staffId: string, action: string, targetId: string, reason: string) {
   await tx.query(
     `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, access_reason)
@@ -195,6 +207,7 @@ export async function mutateOpsEnforcementInDb(db: OpsDb, staffId: string, body:
         [tenantId, policyCode, reportId, staffActionId, merchantNotice, actor],
       )
       await audit(tx, tenantId, actor, 'enforcement.warning_issued', action.rows[0]?.id as string, reason)
+      await notifyIssued(tx, tenantId, action.rows[0]?.id as string)
     })
     return
   }
@@ -230,6 +243,7 @@ export async function mutateOpsEnforcementInDb(db: OpsDb, staffId: string, body:
         [pending.tenant_id, pending.params.policyCode, pending.params.reportId, staffActionId, pending.params.merchantNotice, pending.staff_id],
       )
       await audit(tx, pending.tenant_id, actor, 'enforcement.site_frozen', action.rows[0]?.id as string, reason)
+      await notifyIssued(tx, pending.tenant_id, action.rows[0]?.id as string)
     })
     return
   }

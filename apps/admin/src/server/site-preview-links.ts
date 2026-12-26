@@ -3,8 +3,12 @@ import { createHash, createHmac, randomUUID } from 'node:crypto'
 import { AppError } from '@platform/core'
 import type { Db, Tx } from '@platform/db'
 import { createPgDatabaseRepositories } from '@platform/db-repositories'
-import { loadLivePages } from '@/server/brand-publish'
-import { assembleMerchantSiteSpecFromDb, compileAndCutoverStorefrontRelease, type StorefrontPublishTarget } from '@/server/merchant-site-compile'
+import {
+  assembleMerchantSiteSpecFromDb,
+  compileAndCutoverStorefrontRelease,
+  getDefaultStorefrontPublishBundle,
+  type StorefrontPublishTarget,
+} from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
 
 export type PreviewScope = 'draft' | 'published'
@@ -112,11 +116,12 @@ export interface PreviewFile {
   readonly content: string | Uint8Array
   readonly contentType: string
 }
+type PreviewLookup = (name: string) => Promise<PreviewFile | undefined>
 
 // A page load asks for the same compiled site several times. The link itself is checked on every request.
 const compiled = new Map<string, { at: number; files: Promise<Readonly<Record<string, PreviewFile>>> }>()
 
-async function compileFiles(db: Db, session: AdminSession, siteId: string, scope: PreviewScope) {
+async function compileDraftFiles(db: Db, session: AdminSession, siteId: string) {
   let files: Readonly<Record<string, PreviewFile>> = {}
   // Same assembly and compiler as publishing; the target only keeps the files, nothing goes online.
   const target: StorefrontPublishTarget = {
@@ -130,14 +135,12 @@ async function compileFiles(db: Db, session: AdminSession, siteId: string, scope
       },
     },
   }
-  const live = scope === 'published' ? await loadLivePages(db, session) : null
   const assembled = await assembleMerchantSiteSpecFromDb({
     db,
     session,
     siteId,
-    activeLocale: live?.locale ?? (await defaultLocaleOf(db, session, siteId)),
+    activeLocale: await defaultLocaleOf(db, session, siteId),
     storefrontTarget: target,
-    publishedDocs: live?.docs,
   })
   await compileAndCutoverStorefrontRelease({ target, repos: createPgDatabaseRepositories(db), session, releaseId: randomUUID(), assembled })
   return files
@@ -148,6 +151,25 @@ async function defaultLocaleOf(db: Db, session: AdminSession, siteId: string) {
     const res = await tx.query<{ default_locale: string }>(`SELECT default_locale FROM site WHERE tenant_id = app_tenant_id() AND id = $1::uuid`, [siteId])
     return (res.rows[0]?.default_locale ?? 'en') as 'en'
   })
+}
+
+/** The published link reads the files of the live release as they were stored: later edits stay out until the next publish. */
+async function liveReleaseFiles(db: Db, session: AdminSession): Promise<PreviewLookup> {
+  // as live-site-pages: files are written under the release id; storage_prefix of older releases names another folder
+  const releaseId = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
+    const res = await tx.query<{ id: string }>(
+      `SELECT r.id FROM site s JOIN site_release r ON r.tenant_id = s.tenant_id AND r.id = s.current_release_id AND r.status = 'LIVE'
+        WHERE s.tenant_id = app_tenant_id()`,
+    )
+    return res.rows[0]?.id
+  })
+  const storage = getDefaultStorefrontPublishBundle()?.storage
+  if (!releaseId || !storage) throw new AppError('external_unavailable', 'published site files are not available')
+  return async (name) => {
+    if (name.split('/').some((part) => part === '.' || part === '..')) return undefined
+    const stored = await storage.getObject({ tenantId: session.tenantId, path: `releases/${session.tenantId}/${releaseId}/${name}` })
+    return stored ? { content: stored.body, contentType: stored.meta.contentType } : undefined
+  }
 }
 
 /** The compiled files behind a live token, or null when it is unknown, expired, revoked or its author lost the right. */
@@ -166,14 +188,17 @@ export async function openPreview(db: Db, token: string) {
   } catch {
     return null
   }
+  if (found.target_scope === 'published') return { file: await liveReleaseFiles(db, session) }
   let entry = compiled.get(found.link_id)
   if (!entry || Date.now() - entry.at > 15_000) {
-    entry = { at: Date.now(), files: compileFiles(db, session, found.site_id, found.target_scope) }
+    entry = { at: Date.now(), files: compileDraftFiles(db, session, found.site_id) }
     if (compiled.size >= 20) compiled.clear()
     compiled.set(found.link_id, entry)
     entry.files.catch(() => compiled.delete(found.link_id))
   }
-  return { files: await entry.files }
+  const files = await entry.files
+  const file: PreviewLookup = async (name) => (Object.hasOwn(files, name) ? files[name] : undefined)
+  return { file }
 }
 
 const WATERMARK =

@@ -291,6 +291,12 @@ function isConsentTaskKey(val: string): val is ConsentTaskKey {
   return (CONSENT_TASK_KEYS as readonly string[]).includes(val)
 }
 
+/** When the server lists the registered models, only those are named; an empty code means there is none */
+function namedByServer(tasks: readonly NormalizedAffectedTaskItem[], rawModels: unknown): readonly NormalizedAffectedTaskItem[] {
+  if (!isRecord(rawModels)) return tasks
+  return tasks.map((task) => ({ ...task, domesticEndpointCode: sanitizeTextArray(rawModels[task.taskKey]).join(', ') }))
+}
+
 function normalizeAffectedTasks(rawTasks: unknown, domesticOptionAvailable: boolean): readonly NormalizedAffectedTaskItem[] {
   if (Array.isArray(rawTasks) && rawTasks.length > 0) {
     const parsed: NormalizedAffectedTaskItem[] = []
@@ -378,7 +384,7 @@ export function normalizeModelConsentSnapshot(payload: unknown): NormalizedModel
     revokedAtIso,
     documentClauses: sanitizeTextArray(record.clauses ?? record.documentClauses),
     versionChangeSummary: sanitizeTextArray(record.versionChangeSummary ?? record.changeSummary),
-    affectedTasks: normalizeAffectedTasks(record.affectedTasks, domesticOptionAvailable),
+    affectedTasks: namedByServer(normalizeAffectedTasks(record.affectedTasks, domesticOptionAvailable), record.domesticModels),
     access: {
       actorRole,
       isOwner,

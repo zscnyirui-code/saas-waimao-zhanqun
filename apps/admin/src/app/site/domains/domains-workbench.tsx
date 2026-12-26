@@ -25,6 +25,8 @@ import {
 } from './domain-rules'
 import en from './messages.en.json'
 import zhCN from './messages.zh-CN.json'
+import cnameEn from './messages-cname.en.json'
+import cnameZh from './messages-cname.zh-CN.json'
 
 type DomainsCopy = typeof zhCN
 type LoadErrorCode = 'unauthenticated' | 'forbidden' | 'external_unavailable'
@@ -188,6 +190,7 @@ export function SiteDomainsWorkbench({ locale, mode = 'live', initialDomains = [
   const [verifyErrorActive, setVerifyErrorActive] = useState(false)
   const [verifyNotice, setVerifyNotice] = useState<VerifyNoticeKind | null>(null)
   const [bindBusy, setBindBusy] = useState(false)
+  const [createdWithoutTarget, setCreatedWithoutTarget] = useState(false)
   const [verifyingDomainKey, setVerifyingDomainKey] = useState<string | null>(null)
 
   const [unbindTarget, setUnbindTarget] = useState<CustomDomainItem | null>(null)
@@ -451,6 +454,7 @@ export function SiteDomainsWorkbench({ locale, mode = 'live', initialDomains = [
           return [hydrated, ...others]
         })
       }
+      setCreatedWithoutTarget(!hydrated?.cnameTarget)
       setVerifyNotice(body.created === false ? 'BIND_UPDATED' : 'BIND_CREATED')
       appendEvent(result.hostname, 'bindCreated', body.domain.createdAt)
       setHostInput('')
@@ -647,7 +651,7 @@ export function SiteDomainsWorkbench({ locale, mode = 'live', initialDomains = [
 
   const verifyNoticeMessage = verifyNotice
     ? {
-        BIND_CREATED: c.bind.createdNotice,
+        BIND_CREATED: createdWithoutTarget ? (locale === 'en' ? cnameEn : cnameZh).createdTxtOnlyNotice : c.bind.createdNotice,
         BIND_UPDATED: c.bind.updatedNotice,
         PENDING_PROBE: c.verify.pendingProbeNotice,
         PENDING_DNS: dnsFindings ? describeDnsFindings(c, dnsFindings) : c.verify.pendingDnsNotice,
@@ -1047,7 +1051,7 @@ export function SiteDomainsWorkbench({ locale, mode = 'live', initialDomains = [
                           <ol className="list-decimal space-y-0.5 pl-5">
                             <li>{item.dnsProvider.id ? c.provider.open[item.dnsProvider.id] : c.provider.openOther}</li>
                             <li>{c.provider.addTxt}</li>
-                            <li>{c.provider.addCname}</li>
+                            {item.cnameTarget ? <li>{c.provider.addCname}</li> : null}
                             <li>{c.provider.keepMail}</li>
                           </ol>
                         </>
@@ -1066,7 +1070,11 @@ export function SiteDomainsWorkbench({ locale, mode = 'live', initialDomains = [
                     </div>
                     <div className="min-w-0 rounded-[var(--radius-control)] border border-line bg-surface p-2.5">
                       <dt className="text-ink-muted">{c.list.cnameLabel}</dt>
-                      <dd className="mt-1 break-all font-mono text-ink">{item.cnameTarget}</dd>
+                      {item.cnameTarget ? (
+                        <dd className="mt-1 break-all font-mono text-ink">{item.cnameTarget}</dd>
+                      ) : (
+                        <dd className="mt-1 text-ink [overflow-wrap:anywhere]">{(locale === 'en' ? cnameEn : cnameZh).cnameNotSetUp}</dd>
+                      )}
                     </div>
                   </dl>
 

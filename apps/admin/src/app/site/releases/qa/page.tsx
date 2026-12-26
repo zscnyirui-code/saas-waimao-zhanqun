@@ -11,10 +11,13 @@ import { requireSession } from '@/server/session'
 import { listSiteReleasesSnapshot } from '@/server/site-releases'
 import en from './messages.en.json'
 import zhCN from './messages.zh-CN.json'
-import type { SiteReleasesQaSnapshot } from './release-qa-rollback-model'
+import type { QaDimensionKey, SiteReleasesQaSnapshot } from './release-qa-rollback-model'
 import { ReleaseQaWorkbench } from './release-qa-workbench'
 
 export const dynamic = 'force-dynamic'
+
+// publishing and rolling back run the database fact check (c6-db-fact-check) and nothing else
+const CHECKED: readonly QaDimensionKey[] = ['facts']
 
 export default async function SiteReleaseQaRollbackPage() {
   const session = await requireSession()
@@ -63,7 +66,11 @@ export default async function SiteReleaseQaRollbackPage() {
           </div>
         </header>
 
-        {unprovisionedDemo ? <LocalDemoNotice locale={locale} /> : <ReleaseQaWorkbench locale={locale} initialSnapshot={initialSnapshot} />}
+        {unprovisionedDemo ? (
+          <LocalDemoNotice locale={locale} />
+        ) : (
+          <ReleaseQaWorkbench locale={locale} initialSnapshot={initialSnapshot} checkedDimensions={CHECKED} />
+        )}
       </div>
     </AppShell>
   )

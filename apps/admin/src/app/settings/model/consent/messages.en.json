@@ -139,11 +139,12 @@
   },
   "affectedTasks": {
     "sectionTitle": "Linked AI Tasks & Domestic Model Availability Ledger",
-    "sectionSubtitle": "Shows real-time gate enforcement across all seven non-public AI task categories that have registered domestic candidate endpoints.",
+    "sectionSubtitle": "Shows real-time gate enforcement across all seven non-public AI task categories.",
     "revokedTitle": "Authorization Withdrawn: Domestic model options are automatically disabled for these affected tasks",
     "revokedDescription": "All tasks depending on domestic processing consent now have mainland China direct model options disabled and are locked to compliant cross-border hosted endpoints. Open the Model Routing Overview to verify each assignment.",
     "verifyRoutingCta": "Verify Affected Tasks in Model Routing Overview",
     "providerLabel": "Domestic Candidate Endpoint",
+    "noModel": "None available",
     "scopeBadges": {
       "INTERNAL": "Internal Business Data",
       "PERSONAL": "Redacted Buyer Inquiry"
