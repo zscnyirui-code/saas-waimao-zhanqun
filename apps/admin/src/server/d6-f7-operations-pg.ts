@@ -1560,7 +1560,7 @@ export function buildRecipientCompliantOutreachEmail(input: {
     '',
     '---',
     `Commercial Sender Legal Entity: ${input.tenantLegalName}`,
-    `Physical Postal Address / Jurisdiction: ${input.tenantAddressOrCountry}`,
+    `Physical Postal Address: ${input.tenantAddressOrCountry}`,
     `Mandatory Country Statutory Disclosure (${verdict.countryIso}): ${statutoryDisclosure}`,
     `Unsubscribe Instantly (1-Click Opt-Out): ${cleanUrl}`,
   ].join('\n')
@@ -1718,7 +1718,7 @@ export async function countUnifiedEligibleContactsInTx(tx: Pick<Tx, 'query'>, te
 export async function loadTenantSenderIdentityInTx(
   tx: Pick<Tx, 'query'>,
   tenantId: string,
-): Promise<{ readonly legalName: string; readonly country: string; readonly addressOrCountry: string }> {
+): Promise<{ readonly legalName: string; readonly country: string; readonly postalAddress: string | null }> {
   const tenantRes = await tx.query<{ legal_name: string; country: string }>('SELECT legal_name, country FROM tenant WHERE id = $1::uuid', [tenantId])
   const legalName = tenantRes.rows[0]?.legal_name ?? 'Merchant Exporter'
   const country = (tenantRes.rows[0]?.country ?? 'SG').trim()
@@ -1734,9 +1734,10 @@ export async function loadTenantSenderIdentityInTx(
       LIMIT 1`,
     [tenantId],
   )
-  const confirmedAddr = (addrFactRes.rows[0]?.addr ?? '').trim()
-  const addressOrCountry = confirmedAddr ? `${confirmedAddr} (${country})` : `${legalName}, Registered Jurisdiction: ${country}`
-  return { legalName, country, addressOrCountry }
+  // The confirmed address fact wins; otherwise the registered address saved on the company profile. No address is never filled in.
+  const profileRes = await tx.query<{ addr: string | null }>('SELECT registered_address AS addr FROM company_profile WHERE tenant_id = $1::uuid', [tenantId])
+  const address = (addrFactRes.rows[0]?.addr ?? '').trim() || (profileRes.rows[0]?.addr ?? '').trim()
+  return { legalName, country, postalAddress: address ? `${address} (${country})` : null }
 }
 
 /** 发信台账只记收件人邮箱的摘要：audit_log 只增不改，不在里面留买家邮箱。 */
@@ -2380,7 +2381,7 @@ export async function loadF7CompliantOutreachWorkspace(session: AdminSession, pu
           hasExplicitOptIn: previewHasOptIn,
           countryVerified: true,
           tenantLegalName: senderIdentity.legalName,
-          tenantAddressOrCountry: senderIdentity.addressOrCountry,
+          tenantAddressOrCountry: senderIdentity.postalAddress ?? 'Not added yet. Sending is refused until a company address is saved.',
           unsubscribeUrl: previewUnsubUrl,
           draftText: draft ?? '',
         })

@@ -2,7 +2,8 @@
 import { createHash } from 'node:crypto'
 import { AppError, type StaffRole } from '@platform/core'
 import type { getOpsDb } from '@/server/db'
-import { isValidOpsUuid, type OpsVerifiedStaff } from '../../../../packages/db-repositories/src/ops-platform-wiring.ts'
+import { notifyMerchantMembers } from '@/server/ops-notify'
+import { isValidOpsUuid, type OpsVerifiedStaff, verifyOpsPlatformStaffInDb } from '../../../../packages/db-repositories/src/ops-platform-wiring.ts'
 
 type OpsDb = Awaited<ReturnType<typeof getOpsDb>>
 
@@ -440,6 +441,37 @@ export async function mutateOpsAnnouncementInDb(
   const titleJson: OpsAnnouncementLocaleText = { 'zh-CN': titleZh, en: titleEn }
   const bodyJson: OpsAnnouncementLocaleText = { 'zh-CN': bodyZh, en: bodyEn }
 
+  return publishAnnouncement(db, {
+    staff: input.staff,
+    title: titleJson,
+    body: bodyJson,
+    audience,
+    targetIndustries,
+    targetCountries,
+    targetTenantIds: [],
+    reason,
+    idempotencyKey,
+  })
+}
+
+/** Stores and publishes one announcement and delivers it to the members of every targeted merchant, in one transaction. */
+async function publishAnnouncement(
+  db: OpsDb,
+  input: {
+    readonly staff: Pick<OpsVerifiedStaff, 'staffId' | 'displayName'>
+    readonly title: OpsAnnouncementLocaleText
+    readonly body: OpsAnnouncementLocaleText
+    readonly audience: 'ALL' | 'SEGMENT' | 'TENANTS'
+    readonly targetIndustries: readonly string[]
+    readonly targetCountries: readonly string[]
+    readonly targetTenantIds: readonly string[]
+    readonly reason: string
+    readonly idempotencyKey: string
+  },
+): Promise<MutateOpsAnnouncementResult & { readonly delivered: number }> {
+  const { title: titleJson, body: bodyJson, audience, targetIndustries, targetCountries, targetTenantIds, reason, idempotencyKey } = input
+  const actor = input.staff.staffId.toLowerCase()
+
   return db.asPlatform({ staffId: actor, reason }, async (tx) => {
     const existingAction = await tx.query<{ id: string; target_ref: string }>(
       `SELECT id::text AS id, target_ref
@@ -466,6 +498,7 @@ export async function mutateOpsAnnouncementInDb(
       if (prev) {
         return {
           ok: true,
+          delivered: 0,
           statusCode: 200,
           auditRef: toShortNoticeAuditRef(existingAction.rows[0].id),
           announcement: {
@@ -490,10 +523,10 @@ export async function mutateOpsAnnouncementInDb(
       `INSERT INTO announcement (
          title, body, audience, target_industries, target_countries, target_tenant_ids, status, created_by
        ) VALUES (
-         $1::jsonb, $2::jsonb, $3, $4::text[], $5::text[], '{}'::uuid[], 'DRAFT', $6::uuid
+         $1::jsonb, $2::jsonb, $3, $4::text[], $5::text[], $7::uuid[], 'DRAFT', $6::uuid
        )
        RETURNING id::text AS id`,
-      [JSON.stringify(titleJson), JSON.stringify(bodyJson), audience, [...targetIndustries], [...targetCountries], actor],
+      [JSON.stringify(titleJson), JSON.stringify(bodyJson), audience, [...targetIndustries], [...targetCountries], actor, [...targetTenantIds]],
     )
     const announcementId = draftRes.rows[0]?.id
     if (!announcementId) {
@@ -550,8 +583,27 @@ export async function mutateOpsAnnouncementInDb(
       throw new AppError('conflict', 'staff_action_insert_failed')
     }
 
+    let tenantIds: readonly string[] | null = audience === 'TENANTS' ? targetTenantIds : null
+    if (audience === 'SEGMENT') {
+      const segment = await tx.query<{ id: string }>(
+        `SELECT id::text AS id FROM tenant
+          WHERE (cardinality($1::text[]) = 0 OR industry_pack = ANY($1::text[]))
+            AND (cardinality($2::text[]) = 0 OR country = ANY($2::text[]))`,
+        [[...targetIndustries], [...targetCountries]],
+      )
+      tenantIds = segment.rows.map((r) => r.id)
+    }
+    const delivered = await notifyMerchantMembers(tx, {
+      tenantIds,
+      roles: null,
+      eventType: 'announcement.published',
+      payload: { title: titleJson, body: bodyJson },
+      dedupeKey: `announcement:${announcementId}`,
+    })
+
     return {
       ok: true,
+      delivered,
       statusCode: 201,
       auditRef: toShortNoticeAuditRef(saId),
       announcement: {
@@ -561,7 +613,7 @@ export async function mutateOpsAnnouncementInDb(
         audience,
         targetIndustries,
         targetCountries,
-        targetTenantCount: 0,
+        targetTenantCount: targetTenantIds.length,
         status: 'PUBLISHED',
         publishedByRef: toShortNoticeStaffRef(actor),
         publishedByName: redactNoticeRawUuids(input.staff.displayName),
@@ -570,4 +622,62 @@ export async function mutateOpsAnnouncementInDb(
       },
     }
   })
+}
+
+/**
+ * One merchant or all of them, in whichever languages were written; returns how many members were told.
+ * The role is read from the database. Sending the same key again tells nobody twice.
+ */
+export async function publishOpsAnnouncement(db: OpsDb, staffId: string, body: Readonly<Record<string, unknown>>): Promise<{ recipients: number }> {
+  const text = (zh: unknown, en: unknown, max: number): Partial<OpsAnnouncementLocaleText> => ({
+    ...(typeof zh === 'string' && zh.trim() ? { 'zh-CN': parseValidatedText(zh, max, false) } : {}),
+    ...(typeof en === 'string' && en.trim() ? { en: parseValidatedText(en, max, true) } : {}),
+  })
+  const title = text(body.titleZh, body.titleEn, 200)
+  const content = text(body.bodyZh, body.bodyEn, 5000)
+  // at least one language, and title and body in the same ones
+  const languages = Object.keys(title)
+  if (languages.length === 0 || languages.join() !== Object.keys(content).join()) throw new AppError('invalid_input', 'Title and body required')
+  const tenantId = typeof body.tenantId === 'string' && body.tenantId ? body.tenantId.toLowerCase() : null
+  if (tenantId && !isValidOpsUuid(tenantId)) throw new AppError('invalid_input', 'Invalid merchant')
+  const reason = typeof body.reason === 'string' ? body.reason.trim() : ''
+  const idempotencyKey = typeof body.idempotencyKey === 'string' ? body.idempotencyKey.trim() : ''
+  if (reason.length < 4 || reason.length > 2000 || !IDEMPOTENCY_KEY_RE.test(idempotencyKey)) throw new AppError('invalid_input', 'Reason required')
+  const staff = await verifyOpsPlatformStaffInDb(db, { staffId, reason, allowedRoles: ANNOUNCEMENT_WRITE_ROLES })
+
+  const published = await publishAnnouncement(db, {
+    staff,
+    title: title as OpsAnnouncementLocaleText,
+    body: content as OpsAnnouncementLocaleText,
+    audience: tenantId ? 'TENANTS' : 'ALL',
+    targetIndustries: [],
+    targetCountries: [],
+    targetTenantIds: tenantId ? [tenantId] : [],
+    reason,
+    idempotencyKey,
+  })
+  return { recipients: published.delivered }
+}
+
+/** The published notices with how many members received and read each one. */
+export async function readOpsAnnouncements(db: OpsDb, input: { readonly staffId: string; readonly email: string }) {
+  const reason = '运营台读取平台公告'
+  const staff = await verifyOpsPlatformStaffInDb(db, { ...input, reason })
+  const snapshot = await readOpsAnnouncementsSnapshot(db, { staff })
+  const counts = await db.asPlatform({ staffId: staff.staffId, reason }, (tx) =>
+    tx.query<{ id: string; recipients: number; read: number }>(
+      `SELECT a.id::text AS id, count(n.id)::int AS recipients, count(n.read_at)::int AS read
+         FROM announcement a
+         LEFT JOIN notification n ON n.event_type = 'announcement.published' AND n.dedupe_key = 'announcement:' || a.id
+        WHERE a.status = 'PUBLISHED'
+        GROUP BY a.id`,
+    ),
+  )
+  const byRef = new Map(counts.rows.map((r) => [toShortAnnouncementRef(r.id), r]))
+  return {
+    canPublish: snapshot.canPublish,
+    items: snapshot.announcements
+      .filter((a) => a.status === 'PUBLISHED')
+      .map((a) => ({ ...a, recipients: byRef.get(a.announcementRef)?.recipients ?? 0, read: byRef.get(a.announcementRef)?.read ?? 0 })),
+  }
 }

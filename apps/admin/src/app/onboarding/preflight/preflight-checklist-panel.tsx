@@ -14,7 +14,7 @@ import {
 
 type PreflightCopy = typeof enMessages
 
-export type PublishErrorKind = 'validation_failed' | 'server_failed'
+export type PublishErrorKind = 'validation_failed' | 'server_failed' | 'forbidden'
 
 export interface PreflightChecklistPanelProps {
   readonly copy: PreflightCopy
@@ -65,6 +65,9 @@ const CLEARING_PAGES: Readonly<Record<string, RemediationHref>> = {
   LEGAL_AGREEMENT_PENDING: '/legal-hold?next=/onboarding/preflight',
   CONTACT_INQUIRY_UNCONFIGURED: '/editor/form-designer',
 }
+
+// The form designer offers the way back only when it was opened from here
+const withReturn = (href: RemediationHref): string => (href === '/editor/form-designer' ? `${href}?next=/onboarding/preflight` : href)
 
 function resolveFixLabel(copy: PreflightCopy, href: RemediationHref): string {
   switch (href) {
@@ -131,7 +134,7 @@ export function PreflightChecklistPanel({ copy, evaluation, isRechecking, isPubl
         {PREFLIGHT_PILLAR_KEYS.map((pillarKey) => {
           const pillar = evaluation.pillars[pillarKey]
           const pillarCopy = copy.checklist.pillars[pillarKey]
-          const detailText = resolvePillarDetail(copy, pillarKey, pillar.status, pillar.activeCustomDomainHostname)
+          const detailText = pillar.note ?? resolvePillarDetail(copy, pillarKey, pillar.status, pillar.activeCustomDomainHostname)
 
           return (
             <article
@@ -154,7 +157,7 @@ export function PreflightChecklistPanel({ copy, evaluation, isRechecking, isPubl
 
               <div>
                 <Link
-                  href={pillar.manageHref}
+                  href={withReturn(pillar.manageHref)}
                   className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line bg-surface px-3.5 py-2 text-xs font-medium text-ink hover:bg-surface-hover"
                 >
                   {pillarCopy.manageLabel}
@@ -201,14 +204,14 @@ export function PreflightChecklistPanel({ copy, evaluation, isRechecking, isPubl
                   <div className="shrink-0">
                     {clearingHref ? (
                       <Link
-                        href={clearingHref}
+                        href={withReturn(clearingHref)}
                         className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 py-2 text-xs font-semibold text-brand hover:bg-surface-hover"
                       >
                         <span>{resolveFixLabel(copy, clearingHref)}</span>
                       </Link>
                     ) : null}
                     <Link
-                      href={blocker.fixHref}
+                      href={withReturn(blocker.fixHref)}
                       data-qahold-fix-link={blocker.fixHref}
                       className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 py-2 text-xs font-semibold text-brand hover:bg-surface-hover"
                     >
@@ -235,7 +238,7 @@ export function PreflightChecklistPanel({ copy, evaluation, isRechecking, isPubl
                   {warn.message}
                 </span>
                 <Link
-                  href={warn.fixHref}
+                  href={withReturn(warn.fixHref)}
                   className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink hover:bg-surface-hover"
                 >
                   {resolveFixLabel(copy, warn.fixHref)}
@@ -253,7 +256,11 @@ export function PreflightChecklistPanel({ copy, evaluation, isRechecking, isPubl
           role="alert"
           className="rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft p-4 text-sm font-medium text-danger"
         >
-          {publishError === 'validation_failed' ? copy.checklist.publishValidationFailedAlert : copy.checklist.publishServerFailedAlert}
+          {publishError === 'validation_failed'
+            ? copy.checklist.publishValidationFailedAlert
+            : publishError === 'forbidden'
+              ? copy.checklist.publishForbiddenAlert
+              : copy.checklist.publishServerFailedAlert}
         </div>
       ) : null}
 

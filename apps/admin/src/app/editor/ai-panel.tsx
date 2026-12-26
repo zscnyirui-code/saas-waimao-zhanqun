@@ -65,12 +65,14 @@ export function AiPanel({ data, locale, onReplace }: { data: Data; locale: Edito
   const stale = hasChange && !matchesDraft()
   const isGateway = proposal?.mode === 'gateway'
 
+  const money = (charge: { amountMicros: number; currency: string }) => `${charge.currency} ${(charge.amountMicros / 1_000_000).toFixed(6)}`
+
   const fallbackBanner =
     proposal?.mode === 'sandbox'
       ? proposal.fallbackReason === 'insufficient_balance'
         ? t('aiFallbackInsufficientBalance')
         : proposal.fallbackReason === 'output_rejected'
-          ? t('aiFallbackOutputRejected')
+          ? t('aiFallbackOutputRejected', { amount: proposal.charge ? money(proposal.charge) : '' })
           : proposal.fallbackReason === 'price_unavailable'
             ? t('aiFallbackPriceUnavailable')
             : proposal.fallbackReason === 'duplicate_request'
@@ -198,10 +200,12 @@ export function AiPanel({ data, locale, onReplace }: { data: Data; locale: Edito
           {proposal.mode === 'gateway' && proposal.chargeCapped ? <p className="text-xs text-ink-muted">{t('aiChargeCapped')}</p> : null}
           {proposal.mode === 'gateway' && proposal.endpointKey ? (
             <p className="text-xs text-ink-muted">
-              {t('aiCostCaption', {
-                endpoint: proposal.endpointKey,
-                costUsd: ((proposal.costMicrosUsd ?? 0) / 1_000_000).toFixed(6),
-              })}
+              {proposal.charge
+                ? t('aiCostCaption', {
+                    endpoint: proposal.endpointKey,
+                    amount: money(proposal.charge),
+                  })
+                : t('aiNoChargeCaption', { endpoint: proposal.endpointKey })}
             </p>
           ) : null}
 

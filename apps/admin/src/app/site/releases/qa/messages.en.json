@@ -1,6 +1,6 @@
 {
   "pageTitle": "Release QA & Safe Rollback",
-  "pageSubtitle": "Inspect four-dimension pre-publish checks across confirmed facts, multilingual SEO, export compliance pages, and mobile performance budgets, or roll back safely to a previously live snapshot.",
+  "pageSubtitle": "See the confirmed-fact check recorded for each release, or roll back safely to a previously live snapshot.",
   "backToReleases": "Back to Release Console",
   "openFactsLedger": "Open Fact Ledger",
   "openSeoRules": "Check SEO Rules",
@@ -77,6 +77,9 @@
     "unrecordedBody": "This snapshot does not have an attached four-dimension QA report, and no blocker or warning items are listed.",
     "passedCleanTitle": "All four quality dimensions passed",
     "passedCleanBody": "No unconfirmed facts, expired certificates, missing compliance routes, or performance budget violations were detected.",
+    "partialCleanTitle": "Fact check passed",
+    "partialCleanBody": "No unconfirmed or expired facts were found. Search, compliance pages and speed were not checked.",
+    "notCheckedDesc": "The release check does not cover this area.",
     "filteredEmptyTitle": "No findings match the active filter",
     "filteredEmptyBody": "Switch severity or quality dimension filters above to view all recorded checks.",
     "resetFilters": "Show all findings",
@@ -94,7 +97,8 @@
       "passState": "Pass",
       "warningState": "Warning",
       "blockerState": "Blocker",
-      "pendingState": "Pending"
+      "pendingState": "Pending",
+      "notCheckedState": "Not checked"
     },
     "dimensions": {
       "facts": {

@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-AI-CREDITS",
+      "title": "Billing totals sum every AI charge of a held amount",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "A5",
+      "deps": [],
+      "accept": "Real API plus database read-back on the deployed SHA; wrong role and other workspace refused"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-AI-CREDITS",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-26",
+      "task": "ADM-AI-CREDITS",
+      "title": "Billing totals sum every AI charge of a held amount",
+      "summary": "Billing totals sum every AI charge of a held amount"
+    }
+  ]
+}

@@ -1,6 +1,8 @@
 import { AppError } from '@platform/core'
 import { CONSENT_DATA_SCOPES, DEFAULT_COVERED_DOMESTIC_PROVIDERS, DEFAULT_REQUIRED_CONSENT_VERSION } from '@/app/settings/model/consent/model-consent-model'
 import type { getDb } from './db'
+import { labelOf, ROUTE_TASKS, readEndpoints } from './model-routing-pg'
+import { callableKeys } from './platform-model-routing'
 import type { AdminSession } from './session'
 
 type Db = Awaited<ReturnType<typeof getDb>>
@@ -41,15 +43,26 @@ async function readLatest(tx: Tx, session: AdminSession): Promise<ConsentRow> {
   return row
 }
 
-function toPayload(row: ConsentRow) {
+/** Per task, the registered and callable mainland China models the consent would cover */
+async function domesticModels(tx: Tx, providers: readonly string[]): Promise<Record<string, string[]>> {
+  const callable = await callableKeys(tx)
+  const covered = (await readEndpoints(tx)).filter(
+    (e) => e.enabled && e.restriction_class === 'CN_HOSTED' && callable.has(e.key) && providers.includes(e.provider),
+  )
+  return Object.fromEntries(Object.entries(ROUTE_TASKS).map(([task, t]) => [task, covered.filter((e) => e.modalities.includes(t.modality)).map(labelOf)]))
+}
+
+async function toPayload(tx: Tx, row: ConsentRow) {
   const role = row.role.toLowerCase()
+  const providers = row.providers ?? DEFAULT_COVERED_DOMESTIC_PROVIDERS
   return {
     id: row.id,
     state: row.id === null ? 'unsigned' : row.revoked_at === null ? 'signed' : 'revoked',
     requiredVersion: DEFAULT_REQUIRED_CONSENT_VERSION,
     signedVersion: row.doc_version,
     dataLevels: row.data_levels ?? CONSENT_DATA_SCOPES,
-    providers: row.providers ?? DEFAULT_COVERED_DOMESTIC_PROVIDERS,
+    providers,
+    domesticModels: await domesticModels(tx, providers),
     signedByName: row.signed_by_name,
     signedAt: iso(row.signed_at),
     revokedByName: row.revoked_by_name,
@@ -77,7 +90,7 @@ async function revoke(tx: Tx, consentId: string, version: string): Promise<void>
 }
 
 export async function readModelConsent(db: Db, session: AdminSession) {
-  return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => toPayload(await readLatest(tx, session)))
+  return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => toPayload(tx, await readLatest(tx, session)))
 }
 
 /** Owner only. Always records the version, data and providers the page shows, never values taken from the request. */
@@ -87,7 +100,7 @@ export async function signModelConsent(db: Db, session: AdminSession, version: s
     const current = await readLatest(tx, session)
     if (current.role !== 'OWNER') throw new AppError('forbidden', 'only the owner can sign')
     if (current.id !== null && current.doc_version !== null && current.revoked_at === null) {
-      if (current.doc_version === version) return toPayload(current)
+      if (current.doc_version === version) return toPayload(tx, current)
       await revoke(tx, current.id, current.doc_version)
     }
     const res = await tx.query<{ id: string }>(
@@ -96,7 +109,7 @@ export async function signModelConsent(db: Db, session: AdminSession, version: s
       [version, [...CONSENT_DATA_SCOPES], [...DEFAULT_COVERED_DOMESTIC_PROVIDERS]],
     )
     await audit(tx, 'model.consent.sign', res.rows[0]?.id ?? '', version)
-    return toPayload(await readLatest(tx, session))
+    return toPayload(tx, await readLatest(tx, session))
   })
 }
 
@@ -106,9 +119,9 @@ export async function withdrawModelConsent(db: Db, session: AdminSession, versio
     const current = await readLatest(tx, session)
     if (current.role !== 'OWNER') throw new AppError('forbidden', 'only the owner can withdraw')
     if (current.id === null || current.doc_version === null) throw new AppError('conflict', 'nothing to withdraw')
-    if (current.revoked_at !== null) return toPayload(current)
+    if (current.revoked_at !== null) return toPayload(tx, current)
     if (current.doc_version !== version) throw new AppError('conflict', 'consent changed')
     await revoke(tx, current.id, version)
-    return toPayload(await readLatest(tx, session))
+    return toPayload(tx, await readLatest(tx, session))
   })
 }

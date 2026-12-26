@@ -552,6 +552,8 @@ export function NotificationDrawer({ locale: explicitLocale, initialUnreadCount 
                       </span>
                     </div>
 
+                    {item.body ? <p className="mt-1.5 whitespace-pre-line text-sm text-ink-muted">{item.body}</p> : null}
+
                     <div className="mt-1.5">
                       <time dateTime={item.createdAt} className="font-mono text-xs text-ink-muted tabular-nums">
                         {item.formattedTime}

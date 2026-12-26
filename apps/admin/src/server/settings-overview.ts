@@ -75,13 +75,39 @@ async function loadAudit(db: Db, session: AdminSession) {
   })
 }
 
+/** What this workspace filed for verification. RLS shows these rows to the owner only; everyone else gets null. */
+async function loadKyb(db: Db, session: AdminSession) {
+  return db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
+    const res = await tx.query<{
+      legal_name: string | null
+      registration_no: string | null
+      license_file_name: string | null
+    }>(
+      `SELECT k.legal_name, k.registration_no,
+              (SELECT d.file_name FROM kyb_document d
+                WHERE d.tenant_id = k.tenant_id AND d.case_id = k.id AND d.doc_type = 'REGISTRATION_CERT' AND d.purged_at IS NULL
+                ORDER BY d.created_at DESC LIMIT 1) AS license_file_name
+         FROM kyb_case k WHERE k.tenant_id = $1::uuid`,
+      [session.tenantId],
+    )
+    const row = res.rows[0]
+    return row
+      ? {
+          legalName: row.legal_name,
+          registrationNumber: row.registration_no,
+          licenseFileName: row.license_file_name,
+        }
+      : null
+  })
+}
+
 export async function loadSettingsOverview(db: Db, session: AdminSession) {
   const part = <T>(read: Promise<T>): Promise<T | null> =>
     read.catch((error) => {
       console.error('settings overview part failed', error)
       return null
     })
-  const [company, members, audit, twoFactor, timeZone] = await Promise.all([
+  const [company, members, audit, twoFactor, timeZone, kyb] = await Promise.all([
     part(loadCompany(db, session)),
     part(loadMembers(db, session)),
     part(loadAudit(db, session)),
@@ -92,9 +118,11 @@ export async function loadSettingsOverview(db: Db, session: AdminSession) {
         return res.rows[0]?.time_zone ?? 'UTC'
       }),
     ),
+    part(loadKyb(db, session)),
   ])
   return {
     company,
+    kyb,
     members,
     audit,
     timeZone: timeZone ?? 'UTC',

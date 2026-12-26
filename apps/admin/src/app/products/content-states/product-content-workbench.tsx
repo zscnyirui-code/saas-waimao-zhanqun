@@ -20,6 +20,7 @@ import {
   isSensitiveClaimCategory,
   type ProductContentSkuRecord,
   type ProductContentWorkspaceContext,
+  type ProductHistory,
   type PublicSwitchBlockReason,
   restoreDraftFromPublished,
   type SpecSourceStatus,
@@ -27,6 +28,7 @@ import {
   sanitizeSkuRecordForDisplay,
 } from './product-content-model'
 import { ProductContentRestoreDialog } from './product-content-restore-dialog'
+import { ProductVersionHistory } from './product-version-history'
 
 export interface ProductContentWorkbenchProps {
   readonly locale: EnabledAdminLocale
@@ -36,6 +38,8 @@ export interface ProductContentWorkbenchProps {
   readonly initialReadOnly?: boolean
   /** 数据来自本租户的产品：只提交能落库的字段，任何失败都按失败显示 */
   readonly live?: boolean
+  /** 实时页每个产品的较早版本（按 apiTargetId） */
+  readonly histories?: Readonly<Record<string, ProductHistory>>
   readonly enableLiveFetch?: boolean
 }
 
@@ -84,6 +88,7 @@ export function ProductContentWorkbench({
   initialReadOnly = false,
   enableLiveFetch = false,
   live = false,
+  histories,
 }: ProductContentWorkbenchProps) {
   const reactId = useId()
   const draftNoteInputId = `draft-note-${reactId}`
@@ -895,6 +900,17 @@ export function ProductContentWorkbench({
           </Button>
         </div>
       </section>
+
+      {histories?.[activeSku.apiTargetId] ? (
+        <ProductVersionHistory
+          key={activeSku.apiTargetId}
+          locale={locale}
+          productId={activeSku.apiTargetId}
+          history={histories[activeSku.apiTargetId] as ProductHistory}
+          readOnly={isReadOnly}
+          copy={copy.history}
+        />
+      ) : null}
 
       <ProductContentRestoreDialog
         open={restoreDialogOpen}
