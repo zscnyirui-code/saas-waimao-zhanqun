@@ -4,6 +4,7 @@
 import { publicUrl } from '@platform/access-gate'
 import { ERROR_CODES, type ErrorCode, isAppError } from '@platform/core'
 import { type AdminSession, currentSession } from '@/server/session'
+import { InfectedUpload } from '@/server/virus-scan'
 
 export const NO_STORE_HEADERS = { 'Cache-Control': 'private, no-store' } as const
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -47,6 +48,7 @@ function isHandledCode(code: ErrorCode): code is ApiFailureCode {
 }
 
 export function mapRouteError(error: unknown): Response {
+  if (error instanceof InfectedUpload) return jsonFailure('validation_failed', 422, { reason: error.code })
   if (isAppError(error) && isHandledCode(error.code)) {
     return jsonFailure(error.code)
   }

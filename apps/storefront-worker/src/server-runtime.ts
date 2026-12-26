@@ -394,7 +394,12 @@ export async function createStaticRootStorefrontRuntime(opts: StaticRootStorefro
       ...baseRuntime.adapters,
       storage: diskStorage,
       edgeKv: diskEdgeKv,
-      ...(turnstileSecret ? { turnstile: createCloudLiveTurnstileAdapter(turnstileSecret) } : {}),
+      // A site key without its secret must not fall back to the sandbox adapter, which accepts any token
+      ...(turnstileSecret
+        ? { turnstile: createCloudLiveTurnstileAdapter(turnstileSecret) }
+        : env.TURNSTILE_SITE_KEY?.trim()
+          ? { turnstile: { ...baseRuntime.adapters.turnstile, verifyToken: () => Promise.reject(new Error('TURNSTILE_SECRET_KEY is not set')) } }
+          : {}),
     },
     siteEngine,
   }
@@ -523,7 +528,8 @@ async function toLiveFetchRequest(req: IncomingMessage, maxBodyBytes: number): P
   return new Request(`https://${hostHeader}${target.pathname}${target.search}`, {
     method: req.method ?? 'GET',
     headers,
-    ...(body ? { body } : {}),
+    // The admin type check reads this file with DOM types, which want a buffer backed by a plain ArrayBuffer
+    ...(body ? { body: body as Uint8Array<ArrayBuffer> } : {}),
   })
 }
 

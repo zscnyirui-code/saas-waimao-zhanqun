@@ -15,6 +15,23 @@ ROOT="$(pwd)"
 export NEXT_TELEMETRY_DISABLED=1 TURBO_TELEMETRY_DISABLED=1 DO_NOT_TRACK=1 CI=1
 say() { printf '\n== %s\n' "$*"; }
 
+# 盘不够就在动任何东西之前停下：新版连同构建缓存要和正在运行的旧版并排放，写满盘会连数据库一起拖垮。
+# 需要的量按现有三个 .next 的一倍半再加 1 GB，最少 2 GB；上次失败留下的 .next.build 马上会清掉，算作可用
+kb() { local d t=0; for d in "$@"; do [ ! -d "$d" ] || t=$((t + $(du -sk "$d" | cut -f1))); done; echo "$t"; }
+free_kb=$(($(df -Pk "$ROOT" | awk 'NR==2 {print $4}') + $(kb "$ROOT"/apps/{admin,www,ops}/.next.build)))
+need_kb=$(($(kb "$ROOT"/apps/{admin,www,ops}/.next) * 3 / 2 + 1048576))
+[ "$need_kb" -ge 2097152 ] || need_kb=2097152
+# 病毒扫描第一次装要解开约 1.5 GB（这一版装过就不用了；内存不到 3.5 GB 的机器 install-clamav.sh 本来就不装）
+if [ -f "$ROOT/infra/deploy/install-clamav.sh" ] &&
+  [ ! -x "$ROOT/.tools/clamav/$(sed -n 's/^VERSION=//p' "$ROOT/infra/deploy/install-clamav.sh")/usr/local/sbin/clamd" ] &&
+  [ "$(awk '/^MemTotal:/ {print int($2 / 1024)}' /proc/meminfo)" -ge 3500 ]; then
+  need_kb=$((need_kb + 1572864))
+fi
+if [ "$free_kb" -lt "$need_kb" ]; then
+  echo "错误：磁盘空间不够，什么都没有改动：可用 $((free_kb / 1024)) MB，本次部署需要 $((need_kb / 1024)) MB。清理后重新部署" >&2
+  exit 1
+fi
+
 say "pnpm（核对预装版本与 package.json 的 packageManager 一致，严禁以 root 运行 npm）"
 WANT="$(node -p 'require("./package.json").packageManager.split("@")[1]')"
 case "$WANT" in ''|*[!0-9.]*) echo "错误：package.json 的 packageManager 版本不是纯数字版本号：$WANT" >&2; exit 1;; esac
@@ -30,9 +47,24 @@ bash tools/dev/setup.sh --with-pg
 [ -x .tools/pg/bin/postgres ] || { echo "错误：.tools/pg 没装上" >&2; exit 1; }
 
 say "构建商户后台、平台官网与运营台"
+# 旧进程正从 .next 里读文件，next build 一开始就清掉输出目录：新版建在旁边的 .next.build，迁移过了、重启前再换上
+drop_new_builds() { rm -rf "$ROOT"/apps/{admin,www,ops}/.next.build; }
+drop_new_builds
+trap drop_new_builds EXIT
+# tsconfig 收着 .next/types：上一版的路由类型会和新代码一起被类型检查（运行时用不到）
+rm -rf "$ROOT"/apps/{admin,www,ops}/.next/types
+# 带上构建缓存（复制，旧版还在用原目录）；复制不成就当没有缓存来建
+for app in admin www ops; do
+  dir="$ROOT/apps/$app"
+  [ -d "$dir/.next/cache" ] || continue
+  mkdir -p "$dir/.next.build"
+  cp -a "$dir/.next/cache" "$dir/.next.build/cache" || { echo "警告：$app 的构建缓存没有复制成，本次不用缓存" >&2; rm -rf "$dir/.next.build/cache"; }
+done
+export NEXT_DIST_DIR=.next.build
 pnpm --filter @platform/admin run build
 pnpm --filter @platform/www run build
 pnpm --filter @platform/ops run build
+unset NEXT_DIST_DIR
 
 MIGRATIONS_DIR="$ROOT/packages/db/migrations"
 EXPECTED_TOTAL=""
@@ -115,8 +147,21 @@ if [ -f "$ROOT/infra/deploy/rollup-analytics-daily.mjs" ] && [ -f "$ROOT/.data/s
   node "$ROOT/infra/deploy/rollup-analytics-daily.mjs"
 fi
 
+# 上一次没删完的旧目录先清掉
+rm -rf "$ROOT"/apps/{admin,www,ops}/.next.old
+# 迁移过了，换上新构建（服务器上原来的 .next 就是普通目录，第一次按本办法部署也一样换）
+for app in admin www ops; do
+  dir="$ROOT/apps/$app"
+  [ -d "$dir/.next.build" ] || continue
+  [ ! -d "$dir/.next" ] || mv "$dir/.next" "$dir/.next.old"
+  mv "$dir/.next.build" "$dir/.next"
+done
+trap - EXIT
+
 say "重启后台（经 systemd PartOf 同步级联重启官网与运营台）并强校验健康检查（仅 200 且 ok:true、db:ok 算成功，503 一律判部署失败）"
 sudo -n /usr/bin/systemctl restart waimao-admin.service
+# 换和重启之间只改名不删东西：删一份旧构建要十几秒，这段时间旧进程找不到自己的文件
+rm -rf "$ROOT"/apps/{admin,www,ops}/.next.old
 HEALTH_TMP="$(mktemp)"
 COMMIT_TMP=''
 trap 'rm -f "$HEALTH_TMP"; if [[ -n "$COMMIT_TMP" ]]; then rm -f "$COMMIT_TMP"; fi' EXIT
@@ -171,6 +216,17 @@ if [ -f "$ROOT/infra/deploy/install-timers.sh" ]; then
   say "安装定时任务（周一经营周报、每日访问数据汇总；幂等）"
   # 应用此时已通过全部探测；定时器装不上只告警，不让提交标记停在旧版本
   bash "$ROOT/infra/deploy/install-timers.sh" || echo "警告：定时任务没有装上，周报与每日汇总不会按时运行" >&2
+fi
+
+if [ -f "$ROOT/infra/deploy/install-backup-timer.sh" ]; then
+  say "安装每日备份定时任务（幂等）"
+  bash "$ROOT/infra/deploy/install-backup-timer.sh" || echo "警告：备份定时任务没有装上，不会自动备份" >&2
+fi
+
+if [ -f "$ROOT/infra/deploy/install-clamav.sh" ]; then
+  say "安装上传病毒扫描（ClamAV，deploy 用户级服务；幂等）"
+  # 装不上只告警：没有扫描器时上传照常，文件保持“未经病毒扫描”
+  timeout -k 30 900 bash "$ROOT/infra/deploy/install-clamav.sh" || echo "警告：病毒扫描没有装上，上传文件保持未扫描状态" >&2
 fi
 
 # 标记表示最后一次通过全部探测的提交，不表示工作区已回滚。临时文件与标记同目录。

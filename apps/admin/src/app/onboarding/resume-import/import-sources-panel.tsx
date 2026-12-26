@@ -28,7 +28,7 @@ import {
 type ResumeImportCopy = typeof enMessages
 
 export type RetryErrorReason = 'unwired' | 'login' | 'forbidden' | 'notFound' | 'conflict' | 'failed'
-export type SubmitErrorReason = 'login' | 'forbidden' | 'failed'
+export type SubmitErrorReason = 'login' | 'forbidden' | 'failed' | 'virus'
 
 export interface ImportSourcesPanelProps {
   readonly copy: ResumeImportCopy
@@ -147,6 +147,10 @@ export function ImportSourcesPanel({
       }
 
       const payload = await res.json().catch(() => null)
+      if (res.status === 422 && (payload as { reason?: unknown } | null)?.reason === 'virus_found') {
+        setSubmitApiError('virus')
+        return
+      }
       const created = parseCreateImportSourceResponse(payload, nextOrdinal)
       if (created && (res.ok || res.status === 422 || res.status === 409)) {
         const withConsistentDedupe: ImportSourceQueueItem = {
@@ -740,7 +744,7 @@ export function ImportSourcesPanel({
                       <p className="text-sm font-medium text-ink [overflow-wrap:anywhere]">{item.displayLabel}</p>
                       {item.factsProposed ? (
                         <p data-source-facts={item.factsProposed} className="text-sm text-ink-muted">
-                          {t.queue.factsProposed.replace('{count}', String(item.factsProposed))}{' '}
+                          {(item.virusScanned ? t.queue.factsProposedScanned : t.queue.factsProposed).replace('{count}', String(item.factsProposed))}{' '}
                           <Link href="/onboarding/fact-review" className="ui-interactive inline-flex min-h-11 items-center font-medium text-brand underline">
                             {t.queue.reviewFactsLink}
                           </Link>

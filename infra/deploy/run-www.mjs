@@ -5,7 +5,7 @@ import { spawn } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { buildAppEnv } from '../../tools/dev/app-env.mjs'
+import { applyTurnstileKeys, buildAppEnv } from '../../tools/dev/app-env.mjs'
 
 const profile = process.env.APP_PROFILE
 if (profile !== 'local') {
@@ -46,6 +46,8 @@ if (!built.ok) {
   console.error(built.message)
   process.exit(3)
 }
+// The invite-code check on the sign-up page shows the widget and verifies the token
+console.log(applyTurnstileKeys(built.env, secrets))
 const cwd = path.join(ROOT, 'apps/www')
 if (!fs.existsSync(path.join(cwd, '.next', 'BUILD_ID'))) {
   console.error('apps/www 还没有构建产物（.next）：先运行 infra/deploy/deploy.sh。')

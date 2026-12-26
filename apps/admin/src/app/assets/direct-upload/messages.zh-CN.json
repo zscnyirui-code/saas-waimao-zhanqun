@@ -55,6 +55,7 @@
     "progressAriaLabel": "{fileName} 直传进度",
     "ingestedMeta": "已完成签名直传并登记入库 · 编号 {shortRef}",
     "failedReason": "签名直传或入库登记失败，文件已保留在队列中，可单独点击重试。",
+    "virusFound": "文件已拒收：病毒扫描发现恶意内容，未保存。",
     "states": {
       "queued": "排队候传",
       "uploading": "签名直传中",
