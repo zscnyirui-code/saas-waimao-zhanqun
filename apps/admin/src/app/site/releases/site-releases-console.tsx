@@ -162,8 +162,10 @@ const COPY = {
 export function SiteReleasesConsole({
   locale,
   initialSnapshot = null,
+  canPublish = true,
 }: {
   readonly locale: string
+  readonly canPublish?: boolean
   readonly initialSnapshot?: SiteReleasesSnapshotView | null
 }) {
   const lang: 'en' | 'zh-CN' = locale === 'en' ? 'en' : 'zh-CN'
@@ -328,11 +330,20 @@ export function SiteReleasesConsole({
             <Button type="button" variant="outline" data-release-action="refresh" className="min-h-11" disabled={busy} onClick={() => void handleRefresh()}>
               {t.loadAction}
             </Button>
-            <Button type="button" data-release-action="publish" className="min-h-11" disabled={busy} onClick={() => void handlePublish()}>
-              {busy ? t.publishing : t.publishAction}
-            </Button>
+            {canPublish ? (
+              <Button type="button" data-release-action="publish" className="min-h-11" disabled={busy} onClick={() => void handlePublish()}>
+                {busy ? t.publishing : t.publishAction}
+              </Button>
+            ) : null}
           </div>
         </div>
+        {canPublish ? null : (
+          <p data-publish-role-note="" className="text-sm text-ink-muted">
+            {lang === 'en'
+              ? 'Only a workspace owner, an admin, or an editor granted publishing can publish or roll back.'
+              : '只有工作区所有者、管理员，或获得发布授权的编辑可以发布和回滚。'}
+          </p>
+        )}
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div className="rounded-[var(--radius-control)] border border-line bg-canvas p-3.5">
@@ -474,7 +485,7 @@ export function SiteReleasesConsole({
                             {t.inspectQa}
                             <span className="sr-only"> v{rel.version}</span>
                           </Button>
-                          {canRollback ? (
+                          {canPublish && canRollback ? (
                             <Button
                               type="button"
                               variant="outline"

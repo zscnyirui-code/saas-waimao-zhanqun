@@ -5,10 +5,11 @@ import { AppShell } from '@/components/app-shell'
 import { LocalDemoNotice } from '@/components/local-demo-notice'
 import { Button } from '@/components/ui/button'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
+import { memberRole } from '@/server/member-may'
 import { requireSession } from '@/server/session'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
-import { buildDsarAccountSummary, LEGAL_HOLD_ROUTE } from './privacy-dsar-model'
+import { buildDsarAccountSummary, type DsarActorRole, LEGAL_HOLD_ROUTE } from './privacy-dsar-model'
 import { PrivacyDsarWorkbench } from './privacy-dsar-workbench'
 
 export const dynamic = 'force-dynamic'
@@ -24,6 +25,7 @@ export default async function SettingsPrivacyDsarPage() {
     rawTenantId: session.tenantId,
     rawUserId: session.userId,
     locale,
+    actorRole: ((await memberRole(session))?.toLowerCase() ?? undefined) as DsarActorRole | undefined,
   })
 
   return await AppShell({

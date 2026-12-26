@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
+import { roleGate } from '@/components/role-gate'
 import { Button } from '@/components/ui/button'
 import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
 import { getDb } from '@/server/db'
@@ -13,6 +14,8 @@ export const dynamic = 'force-dynamic'
 
 export default async function SiteOverviewPage() {
   const session = await requireSession()
+  const blocked = await roleGate(session, 'website', '/site')
+  if (blocked) return blocked
   const [locale, navT] = await Promise.all([getLocale(), getTranslations('nav')])
   const copy = (locale === 'en' ? en : zhCN).overview
   const title = navT('site')

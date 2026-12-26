@@ -3,10 +3,12 @@ import Link from 'next/link'
 import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { LocalDemoNotice } from '@/components/local-demo-notice'
+import { roleGate } from '@/components/role-gate'
 import { Button } from '@/components/ui/button'
 import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
+import { memberMay } from '@/server/member-may'
 import { requireSession } from '@/server/session'
 import { listSiteReleasesSnapshot } from '@/server/site-releases'
 import en from './messages.en.json'
@@ -21,6 +23,8 @@ const CHECKED: readonly QaDimensionKey[] = ['facts']
 
 export default async function SiteReleaseQaRollbackPage() {
   const session = await requireSession()
+  const blocked = await roleGate(session, 'website', '/site/releases')
+  if (blocked) return blocked
   const [rawLocale, unprovisionedDemo] = await Promise.all([getLocale(), isUnprovisionedLocalDemoSession(session)])
   const locale: EnabledAdminLocale = rawLocale === 'en' ? 'en' : 'zh-CN'
   const copy = locale === 'en' ? en : zhCN
@@ -69,7 +73,12 @@ export default async function SiteReleaseQaRollbackPage() {
         {unprovisionedDemo ? (
           <LocalDemoNotice locale={locale} />
         ) : (
-          <ReleaseQaWorkbench locale={locale} initialSnapshot={initialSnapshot} checkedDimensions={CHECKED} />
+          <ReleaseQaWorkbench
+            locale={locale}
+            initialSnapshot={initialSnapshot}
+            checkedDimensions={CHECKED}
+            canPublish={await memberMay(session, 'site.publish')}
+          />
         )}
       </div>
     </AppShell>

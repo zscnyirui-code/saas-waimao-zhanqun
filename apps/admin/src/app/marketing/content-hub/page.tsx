@@ -1,7 +1,9 @@
 import Link from 'next/link'
 import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
+import { roleGate } from '@/components/role-gate'
 import { CROSS_SITE_SIMILARITY_LIMIT } from '@/server/marketing-evidence'
+import { memberMay } from '@/server/member-may'
 import { loadF6ContentHubWorkspace } from '@/server/r3-marketing-store'
 import { requireSession } from '@/server/session'
 
@@ -83,6 +85,9 @@ type SearchParamsInput = Promise<Record<string, string | string[] | undefined>>
 
 export default async function ContentHubPage(props?: { readonly searchParams?: SearchParamsInput }) {
   const session = await requireSession()
+  const blocked = await roleGate(session, 'content', '/marketing')
+  if (blocked) return blocked
+  const canPublish = await memberMay(session, 'site.publish')
   const locale = await getLocale()
   const [workspace, resolvedSearch] = await Promise.all([
     loadF6ContentHubWorkspace(session, locale),
@@ -166,73 +171,79 @@ export default async function ContentHubPage(props?: { readonly searchParams?: S
             </span>
           </div>
 
-          <form
-            method="POST"
-            action="/api/r3/marketing"
-            aria-labelledby="f6-policy-heading"
-            className="mt-4 grid gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto]"
-          >
-            <input type="hidden" name="action" value="update_content_policy" />
-            <input type="hidden" name="returnTo" value="/marketing/content-hub" />
-            <fieldset className="space-y-2 rounded-[var(--radius-control)] border border-line p-3">
-              <legend className="px-1 text-xs font-medium text-ink">{isEn ? 'Choose Publish Workflow' : '选择文章发布方式'}</legend>
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
-                <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs text-ink">
-                  <input
-                    type="radio"
-                    name="publishMode"
-                    value="ONE_CLICK_CONFIRM"
-                    defaultChecked={policy.publishMode === 'ONE_CLICK_CONFIRM'}
-                    className="size-4"
-                  />
+          {canPublish ? (
+            <form
+              method="POST"
+              action="/api/r3/marketing"
+              aria-labelledby="f6-policy-heading"
+              className="mt-4 grid gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto]"
+            >
+              <input type="hidden" name="action" value="update_content_policy" />
+              <input type="hidden" name="returnTo" value="/marketing/content-hub" />
+              <fieldset className="space-y-2 rounded-[var(--radius-control)] border border-line p-3">
+                <legend className="px-1 text-xs font-medium text-ink">{isEn ? 'Choose Publish Workflow' : '选择文章发布方式'}</legend>
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+                  <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs text-ink">
+                    <input
+                      type="radio"
+                      name="publishMode"
+                      value="ONE_CLICK_CONFIRM"
+                      defaultChecked={policy.publishMode === 'ONE_CLICK_CONFIRM'}
+                      className="size-4"
+                    />
+                    <span>
+                      <strong>{isEn ? 'One-Click Confirm (Recommended)' : '一键确认（默认预选）'}</strong>
+                      {isEn ? ' — Draft first, publish live in 1 click' : ' — 生成草稿后人工看过点一键发布'}
+                    </span>
+                  </label>
+                  <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs text-ink">
+                    <input type="radio" name="publishMode" value="FULL_AUTO" defaultChecked={policy.publishMode === 'FULL_AUTO'} className="size-4" />
+                    <span>
+                      <strong>{isEn ? 'Full-Auto' : '全自动'}</strong>
+                      {isEn ? ' — Auto-publishes after 4 confirmed + standing grant' : ' — 前 4 篇确认后按授权自动发，查重不过不发'}
+                    </span>
+                  </label>
+                </div>
+                <label className="flex min-h-11 items-center gap-2 border-t border-line pt-2 text-xs text-ink">
+                  <input type="checkbox" name="standingGrantActive" value="true" defaultChecked={policy.standingGrantActive} className="size-4" />
                   <span>
-                    <strong>{isEn ? 'One-Click Confirm (Recommended)' : '一键确认（默认预选）'}</strong>
-                    {isEn ? ' — Draft first, publish live in 1 click' : ' — 生成草稿后人工看过点一键发布'}
+                    {isEn
+                      ? 'Authorize standing grant for Full-Auto publishing once 4 articles are manually confirmed'
+                      : '授予全自动常设发布授权（满 4 篇人工确认且跨站独特性检查通过时自动上线）'}
                   </span>
                 </label>
-                <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs text-ink">
-                  <input type="radio" name="publishMode" value="FULL_AUTO" defaultChecked={policy.publishMode === 'FULL_AUTO'} className="size-4" />
-                  <span>
-                    <strong>{isEn ? 'Full-Auto' : '全自动'}</strong>
-                    {isEn ? ' — Auto-publishes after 4 confirmed + standing grant' : ' — 前 4 篇确认后按授权自动发，查重不过不发'}
-                  </span>
+              </fieldset>
+
+              <div className="flex flex-col justify-center rounded-[var(--radius-control)] border border-line p-3">
+                <label htmlFor="f6-monthly-cap" className="block text-xs font-medium text-ink">
+                  {isEn ? 'Monthly Publish Cap (1–20)' : '每月发布上限（1–20 篇，默认 4）'}
                 </label>
+                <input
+                  id="f6-monthly-cap"
+                  name="monthlyCap"
+                  type="number"
+                  min={1}
+                  max={20}
+                  required
+                  defaultValue={policy.monthlyCap}
+                  className="mt-1.5 block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
+                />
               </div>
-              <label className="flex min-h-11 items-center gap-2 border-t border-line pt-2 text-xs text-ink">
-                <input type="checkbox" name="standingGrantActive" value="true" defaultChecked={policy.standingGrantActive} className="size-4" />
-                <span>
-                  {isEn
-                    ? 'Authorize standing grant for Full-Auto publishing once 4 articles are manually confirmed'
-                    : '授予全自动常设发布授权（满 4 篇人工确认且跨站独特性检查通过时自动上线）'}
-                </span>
-              </label>
-            </fieldset>
 
-            <div className="flex flex-col justify-center rounded-[var(--radius-control)] border border-line p-3">
-              <label htmlFor="f6-monthly-cap" className="block text-xs font-medium text-ink">
-                {isEn ? 'Monthly Publish Cap (1–20)' : '每月发布上限（1–20 篇，默认 4）'}
-              </label>
-              <input
-                id="f6-monthly-cap"
-                name="monthlyCap"
-                type="number"
-                min={1}
-                max={20}
-                required
-                defaultValue={policy.monthlyCap}
-                className="mt-1.5 block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
-              />
-            </div>
-
-            <div className="flex items-end">
-              <button
-                type="submit"
-                className="ui-interactive inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-xs font-medium text-ink hover:bg-surface-hover md:w-auto"
-              >
-                {isEn ? 'Save Policy' : '保存发布策略'}
-              </button>
-            </div>
-          </form>
+              <div className="flex items-end">
+                <button
+                  type="submit"
+                  className="ui-interactive inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-xs font-medium text-ink hover:bg-surface-hover md:w-auto"
+                >
+                  {isEn ? 'Save Policy' : '保存发布策略'}
+                </button>
+              </div>
+            </form>
+          ) : (
+            <p data-role-note="" className="text-xs text-ink-muted">
+              {isEn ? 'Only an owner, an admin or an editor with publishing permission can do this.' : '只有所有者、管理员或获得发布授权的编辑可以执行此操作。'}
+            </p>
+          )}
         </section>
 
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
@@ -339,39 +350,55 @@ export default async function ContentHubPage(props?: { readonly searchParams?: S
                       <div className="flex flex-wrap items-center gap-2 pt-1">
                         {a.status !== 'PUBLISHED' && (a.factVerified || hasExistingCitations) ? (
                           <>
-                            <form method="POST" action="/api/r3/marketing">
-                              <input type="hidden" name="action" value="one_click_publish_article" />
-                              <input type="hidden" name="articleId" value={a.id} />
-                              <input type="hidden" name="returnTo" value="/marketing/content-hub" />
-                              {a.factVerified ? null : (
-                                <>
-                                  {a.citedFacts.map((f) => (
-                                    <input key={f.factId} type="hidden" name="factIds" value={f.factId} />
-                                  ))}
-                                  {a.citedKbEntries.map((kb) => (
-                                    <input key={kb.kbEntryId} type="hidden" name="kbEntryIds" value={kb.kbEntryId} />
-                                  ))}
-                                </>
-                              )}
-                              <button
-                                type="submit"
-                                className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] bg-brand px-3.5 text-xs font-medium text-on-brand hover:bg-brand-strong"
-                              >
-                                {isEn ? 'One-Click Confirm & Publish Live' : '一键确认并发布上线'}
-                              </button>
-                            </form>
-                            {!a.factVerified ? null : a.inLiveRelease ? (
+                            {canPublish ? (
                               <form method="POST" action="/api/r3/marketing">
-                                <input type="hidden" name="action" value="review_publish_article" />
+                                <input type="hidden" name="action" value="one_click_publish_article" />
                                 <input type="hidden" name="articleId" value={a.id} />
                                 <input type="hidden" name="returnTo" value="/marketing/content-hub" />
+                                {a.factVerified ? null : (
+                                  <>
+                                    {a.citedFacts.map((f) => (
+                                      <input key={f.factId} type="hidden" name="factIds" value={f.factId} />
+                                    ))}
+                                    {a.citedKbEntries.map((kb) => (
+                                      <input key={kb.kbEntryId} type="hidden" name="kbEntryIds" value={kb.kbEntryId} />
+                                    ))}
+                                  </>
+                                )}
                                 <button
                                   type="submit"
-                                  className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-xs font-medium text-ink hover:bg-surface-hover"
+                                  className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] bg-brand px-3.5 text-xs font-medium text-on-brand hover:bg-brand-strong"
                                 >
-                                  {isEn ? 'Mark as Published' : '标为已发布'}
+                                  {isEn ? 'One-Click Confirm & Publish Live' : '一键确认并发布上线'}
                                 </button>
                               </form>
+                            ) : (
+                              <p data-role-note="" className="text-xs text-ink-muted">
+                                {isEn
+                                  ? 'Only an owner, an admin or an editor with publishing permission can do this.'
+                                  : '只有所有者、管理员或获得发布授权的编辑可以执行此操作。'}
+                              </p>
+                            )}
+                            {!a.factVerified ? null : a.inLiveRelease ? (
+                              canPublish ? (
+                                <form method="POST" action="/api/r3/marketing">
+                                  <input type="hidden" name="action" value="review_publish_article" />
+                                  <input type="hidden" name="articleId" value={a.id} />
+                                  <input type="hidden" name="returnTo" value="/marketing/content-hub" />
+                                  <button
+                                    type="submit"
+                                    className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-xs font-medium text-ink hover:bg-surface-hover"
+                                  >
+                                    {isEn ? 'Mark as Published' : '标为已发布'}
+                                  </button>
+                                </form>
+                              ) : (
+                                <p data-role-note="" className="text-xs text-ink-muted">
+                                  {isEn
+                                    ? 'Only an owner, an admin or an editor with publishing permission can do this.'
+                                    : '只有所有者、管理员或获得发布授权的编辑可以执行此操作。'}
+                                </p>
+                              )
                             ) : (
                               <Link
                                 href={a.sitePageId ? `/editor?pageId=${a.sitePageId}&locale=${a.locale}` : '/editor'}
