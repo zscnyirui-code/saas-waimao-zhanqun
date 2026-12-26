@@ -5,6 +5,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
+import { OneTimeCodeInput } from '@/components/ui/one-time-code-input'
 import { SkeletonCard, SkeletonTable } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import {
@@ -1196,21 +1197,17 @@ export function ExportSpamProductWorkbench({
             <label htmlFor={`${baseId}-totp-code`} className="block text-sm font-medium text-ink">
               {copy.stepUpDialog.codeLabel}
             </label>
-            <input
+            <OneTimeCodeInput
               id={`${baseId}-totp-code`}
               name="totpCode"
-              type="text"
-              inputMode="numeric"
               autoComplete="one-time-code"
-              maxLength={6}
               aria-invalid={stepUpState === 'REJECTED' ? 'true' : 'false'}
               placeholder={copy.stepUpDialog.codePlaceholder}
               value={totpCode}
-              onChange={(e) => {
-                setTotpCode(e.target.value)
+              onChange={(next) => {
+                setTotpCode(next)
                 if (stepUpState === 'REJECTED') setStepUpState('PENDING')
               }}
-              className="min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-2 font-mono text-base tracking-widest text-ink"
             />
           </div>
 

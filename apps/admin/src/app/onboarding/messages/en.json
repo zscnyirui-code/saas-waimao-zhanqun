@@ -16,6 +16,25 @@
     "finish": "Back to Dashboard"
   },
   "l09": {
+    "packChoice": {
+      "legend": "Your industry",
+      "changeable": "The owner can change this while the workspace has no product, no confirmed fact and no published site. Changing it switches the categories, product fields, style and suggested wording to the new industry. Uploaded files and unconfirmed facts stay.",
+      "ownerOnly": "Only the workspace owner can change the industry.",
+      "fixed": "The industry can no longer be changed: this workspace already has {reasons}, which rest on this industry's categories and fields.",
+      "reasons": {
+        "product": "a product",
+        "fact": "a confirmed fact",
+        "site": "a published site"
+      },
+      "noFit": "Lighting and small appliances are the only two industry catalogues today. If neither fits your products, your workspace still uses the one selected here, so its category suggestions, product fields and templates are written for that industry. You can edit all page text yourself.",
+      "save": "Change industry",
+      "saving": "Changing…",
+      "errors": {
+        "fixed": "Not changed: the workspace now has content that rests on the current industry. Reload the page.",
+        "forbidden": "Not changed: only the workspace owner can change the industry.",
+        "failed": "Not changed. Please try again."
+      }
+    },
     "badge": "Step 1 · Free Upload & Layout Parsing",
     "title": "Choose Industry Pack & Target Markets",
     "resume": {

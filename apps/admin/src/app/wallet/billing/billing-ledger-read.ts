@@ -27,7 +27,9 @@ export async function readBillingLedger(session: AdminSession) {
               to_char(l.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS occurred,
               u.charge_kind, u.task_key, u.input_tokens::text AS input_tokens, u.output_tokens::text AS output_tokens, l.reason
          FROM wallet_ledger l
-         LEFT JOIN LATERAL (SELECT * FROM usage_charge x WHERE x.tenant_id = l.tenant_id AND (x.id = l.usage_charge_id OR x.hold_id = l.hold_id) LIMIT 1) u ON true
+         LEFT JOIN LATERAL (SELECT min(x.charge_kind) AS charge_kind, min(x.task_key) AS task_key,
+                                  sum(x.input_tokens) AS input_tokens, sum(x.output_tokens) AS output_tokens
+                             FROM usage_charge x WHERE x.tenant_id = l.tenant_id AND (x.id = l.usage_charge_id OR x.hold_id = l.hold_id)) u ON true
         WHERE l.tenant_id = $1::uuid
           AND l.kind IN ('USAGE', 'ADJUSTMENT', 'COMPENSATION')
           AND l.reverses_entry_id IS NULL

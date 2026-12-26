@@ -819,7 +819,7 @@ export function ModelConsentWorkbench({ locale, accountSummary, initialSnapshot 
                   <span>{copy.affectedTasks.scopeBadges[task.dataScope]}</span>
                   <span aria-hidden="true">·</span>
                   <span>
-                    {copy.affectedTasks.providerLabel}: <span className="font-mono text-ink">{task.domesticEndpointCode}</span>
+                    {copy.affectedTasks.providerLabel}: <span className="font-mono text-ink">{task.domesticEndpointCode || copy.affectedTasks.noModel}</span>
                   </span>
                 </div>
               </li>

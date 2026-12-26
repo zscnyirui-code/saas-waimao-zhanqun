@@ -4,6 +4,7 @@ import type { EnabledAdminLocale } from '@platform/i18n'
 import { type FormEvent, useId, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog, type ConfirmSummaryItem } from '@/components/ui/confirm-dialog'
+import { OneTimeCodeInput } from '@/components/ui/one-time-code-input'
 import {
   canDirectlyRevokeSession,
   type DeviceFormFactor,
@@ -516,18 +517,15 @@ export function SessionsPasskeysSection({
         ) : null}
 
         {codeRequired && webauthnBackendConnected ? (
-          <label className="flex flex-col gap-1 text-sm font-medium text-ink">
+          <label htmlFor="security-passkey-code" className="flex flex-col gap-1 text-sm font-medium text-ink">
             {tWebauthn.codeLabel}
-            <input
+            <OneTimeCodeInput
+              id="security-passkey-code"
               data-field="passkey-code"
-              type="text"
-              inputMode="numeric"
               autoComplete="one-time-code"
-              maxLength={6}
               disabled={readOnly}
               value={code}
-              onChange={(event) => onCodeChange(event.target.value.trim())}
-              className="ui-interactive block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-2 text-sm font-normal text-ink disabled:opacity-55"
+              onChange={onCodeChange}
             />
           </label>
         ) : null}

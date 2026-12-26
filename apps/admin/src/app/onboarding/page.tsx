@@ -2,9 +2,11 @@ import { randomUUID } from 'node:crypto'
 import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { getDb } from '@/server/db'
+import { readIndustryPackChoice } from '@/server/industry-pack-choice'
 import { readWizardState, type SavedWizardState } from '@/server/onboarding-wizard'
 import { type AdminSession, requireSession } from '@/server/session'
 import { IndustryDirectory } from './industry-directory'
+import { IndustryPackChoice } from './industry-pack-choice'
 import en from './messages/en.json'
 import zhCN from './messages/zh-CN.json'
 import { OnboardingProgress } from './onboarding-progress'
@@ -21,10 +23,20 @@ async function savedState(session: AdminSession): Promise<SavedWizardState | und
   }
 }
 
+async function industryChoice(session: AdminSession) {
+  try {
+    return await readIndustryPackChoice(await getDb(), session)
+  } catch {
+    // no database: the browsing directory stands in
+    return null
+  }
+}
+
 /** 商户后台自助开通向导 /onboarding（Figma 2:4 · L04–L05 / L09–L12） */
 export default async function OnboardingPage(props?: { searchParams?: Promise<{ step?: string }> }) {
   const session = await requireSession()
   const saved = await savedState(session)
+  const choice = await industryChoice(session)
   const query = await props?.searchParams
   const locale = await getLocale()
   const language = locale === 'en' ? 'en' : 'zh-CN'
@@ -37,7 +49,7 @@ export default async function OnboardingPage(props?: { searchParams?: Promise<{ 
         saved={saved}
         step={query?.step}
         progress={<OnboardingProgress key={randomUUID()} locale={language} />}
-        directory={<IndustryDirectory key={randomUUID()} locale={language} />}
+        directory={choice ? <IndustryPackChoice locale={language} choice={choice} /> : <IndustryDirectory key={randomUUID()} locale={language} />}
       />
     </AppShell>
   )

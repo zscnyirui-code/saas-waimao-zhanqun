@@ -1,0 +1,23 @@
+{
+  "statement": "Send a notice to every merchant or to one merchant. Each active member gets it in the notification inbox.",
+  "compose": "New notice",
+  "audience": "Recipients",
+  "all": "All merchants",
+  "titleEn": "Title (English)",
+  "bodyEn": "Text (English)",
+  "titleZh": "Title (Chinese)",
+  "bodyZh": "Text (Chinese)",
+  "languageHint": "Fill in at least one language, title and text together.",
+  "reason": "Reason (kept in the audit log)",
+  "send": "Send notice",
+  "sending": "Sending…",
+  "sent": "Notice sent.",
+  "invalid": "Not sent. Give a title and a text in the same language, and a reason of at least 4 characters.",
+  "forbidden": "Not sent. Your role cannot publish notices.",
+  "failed": "Not sent. Try again.",
+  "readOnly": "Your role can read notices but cannot send them.",
+  "history": "Sent notices",
+  "empty": "No notice has been sent.",
+  "delivered": "{recipients} recipients · {read} read",
+  "loadFailed": "The notices could not be read."
+}

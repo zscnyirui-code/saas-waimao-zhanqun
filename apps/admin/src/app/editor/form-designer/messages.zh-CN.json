@@ -2,6 +2,7 @@
   "pageTitle": "询价表单字段设计器",
   "pageSubtitle": "配置买家站询价表单的字段可见度与英、简、繁三语标签，并在右侧 390 像素移动买家视口中实时核对。",
   "nav": {
+    "backToPreflight": "返回发布前检查",
     "backToEditor": "返回可视化编辑器",
     "openReleases": "前往站点发布"
   },

@@ -46,10 +46,13 @@ export function useWizardStore(saved: SavedWizardState | undefined) {
   const [uploadFailed, setUploadFailed] = useState(false)
   const [saveFailed, setSaveFailed] = useState(false)
 
+  const [facts, setFacts] = useState({ confirmed: saved?.confirmedFacts ?? 0, pending: saved?.pendingFacts ?? 0 })
+
   async function addSource(body: unknown): Promise<boolean> {
     const res = await post('/api/onboarding/sources', body)
     if (!res) return false
-    const { source } = (await res.json()) as { source: Source }
+    const { source, facts: counts } = (await res.json()) as { source: Source; facts?: { confirmed: number; pending: number } }
+    if (counts) setFacts(counts)
     setSources((prev) => [...prev.filter((s) => s.id !== source.id), source])
     return true
   }
@@ -58,15 +61,16 @@ export function useWizardStore(saved: SavedWizardState | undefined) {
   const done: Record<StepKey, boolean> = {
     industry: completed.includes('INDUSTRY') && completed.includes('MARKETS'),
     upload: sources.length > 0,
-    capture: (saved?.confirmedFacts ?? 0) > 0,
+    capture: facts.confirmed > 0,
     theme: theme !== null,
     generate: generated,
-    launch: completed.includes('PUBLISH'),
+    launch: saved?.published === true || completed.includes('PUBLISH'),
   }
 
   // a new visit continues at the first step that still has nothing stored
   function initialStep(): number {
     if (!saved || saved.session?.status === 'COMPLETED') return 0
+    if (saved.published) return STEP_ORDER.indexOf('launch')
     return Math.max(
       0,
       STEP_ORDER.findIndex((step) => !done[step]),
@@ -74,6 +78,7 @@ export function useWizardStore(saved: SavedWizardState | undefined) {
   }
 
   return {
+    facts,
     initialSession: (saved?.session ?? null) as OnboardingSessionSnapshot | null,
     sources,
     pages,
@@ -273,8 +278,8 @@ export function SavedDraft({
       locale,
     })
     if (!res) return setState('error')
-    const { pages: made } = (await res.json()) as { pages: readonly string[] }
-    onGenerated(made.map((key) => (key === 'home' ? '/' : `/${key}`)))
+    const { routes } = (await res.json()) as { routes: readonly string[] }
+    onGenerated(routes)
     setState('idle')
   }
 

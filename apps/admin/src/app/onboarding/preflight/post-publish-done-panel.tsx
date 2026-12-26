@@ -11,7 +11,7 @@ type PreflightCopy = typeof enMessages
 export interface PostPublishDonePanelProps {
   readonly copy: PreflightCopy
   readonly release: ReleaseRowView
-  readonly activeCustomDomainHostname: string | null
+  readonly liveHostname: string | null
   readonly todos: readonly PostPublishTodoItem[]
   readonly isRefreshingTodos: boolean
   readonly onRefreshTodos: () => void
@@ -37,15 +37,7 @@ function todoBadgeClasses(status: PostPublishTodoStatus): string {
   }
 }
 
-export function PostPublishDonePanel({
-  copy,
-  release,
-  activeCustomDomainHostname,
-  todos,
-  isRefreshingTodos,
-  onRefreshTodos,
-  onBackToChecklist,
-}: PostPublishDonePanelProps) {
+export function PostPublishDonePanel({ copy, release, liveHostname, todos, isRefreshingTodos, onRefreshTodos, onBackToChecklist }: PostPublishDonePanelProps) {
   const headingId = useId()
   const todosHeadingId = useId()
   const releaseShortRef = toShortRef(release.id, 'REL')
@@ -94,14 +86,14 @@ export function PostPublishDonePanel({
           <div className="rounded-[var(--radius-control)] border border-line bg-surface p-3 [overflow-wrap:anywhere]">
             <dt className="text-xs text-ink-muted">{copy.done.routingLabel}</dt>
             <dd data-done-receipt="domain" className="mt-1 text-xs font-medium text-ink">
-              {activeCustomDomainHostname ? (
+              {liveHostname ? (
                 <a
-                  href={`https://${activeCustomDomainHostname}`}
+                  href={`https://${liveHostname}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="ui-interactive inline-flex min-h-11 items-center font-semibold text-brand underline"
                 >
-                  {copy.done.visitLiveDomain} ({activeCustomDomainHostname})
+                  {copy.done.visitLiveDomain} ({liveHostname})
                 </a>
               ) : (
                 copy.done.platformSubdomainActive

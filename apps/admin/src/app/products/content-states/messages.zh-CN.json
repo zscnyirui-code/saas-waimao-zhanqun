@@ -161,5 +161,29 @@
   "empty": {
     "body": "还没有产品。",
     "action": "新建产品"
+  },
+  "history": {
+    "title": "版本历史",
+    "description": "恢复是把较早版本的产品名称、型号和文案写成一个新版本，不删除任何记录。价格、上架状态、图片和已确认事实保持不变。",
+    "empty": "还没有更早的版本。",
+    "version": "版本",
+    "restoredFrom": "恢复自版本",
+    "same": "内容与现在相同",
+    "restore": "恢复这一版",
+    "dialogTitle": "确认恢复这一版？",
+    "confirm": "确认恢复",
+    "cancel": "取消",
+    "conflict": "页面打开后产品又有改动，请刷新后重试。",
+    "forbidden": "当前角色不能恢复产品版本。",
+    "failed": "恢复失败，内容没有改变，请重试。",
+    "fields": {
+      "nameZh": "中文名",
+      "modelNo": "型号",
+      "title": "标题",
+      "description": "描述",
+      "sellingPoints": "卖点",
+      "applications": "应用场景"
+    },
+    "blank": "（空）"
   }
 }
