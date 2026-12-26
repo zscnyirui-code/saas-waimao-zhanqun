@@ -40,9 +40,9 @@ LANGUAGE sql SECURITY DEFINER SET search_path = public, pg_temp AS $$
   ON CONFLICT (tenant_id, idempotency_key) DO NOTHING
 $$;
 
--- One event for the given members (or, without ids, the active members holding one of the roles): one notification each,
--- once per dedupe key. A failure here never fails the action that caused the event.
-CREATE FUNCTION a6_emit(p_tenant uuid, p_event text, p_dedupe text, p_payload jsonb, p_roles text[], p_also uuid DEFAULT NULL) RETURNS void
+-- One event for the active members who may act on the permission (app_permission_marks, so the role matrix stays in one
+-- place) plus p_also; without a permission only p_also. One notification each, once per dedupe key. A failure here never fails the action that caused the event.
+CREATE FUNCTION a6_emit(p_tenant uuid, p_event text, p_dedupe text, p_payload jsonb, p_perm text, p_also uuid DEFAULT NULL) RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
 DECLARE
   v_id uuid;
@@ -51,7 +51,7 @@ BEGIN
     INSERT INTO notification (tenant_id, user_id, template_key, payload, status, dedupe_key, event_type)
     SELECT m.tenant_id, m.user_id, p_event, p_payload, 'DELIVERED', p_dedupe, p_event
       FROM membership m
-     WHERE m.tenant_id = p_tenant AND m.status = 'ACTIVE' AND (m.role = ANY (p_roles) OR m.user_id = p_also)
+     WHERE m.tenant_id = p_tenant AND m.status = 'ACTIVE' AND (CASE WHEN p_perm IS NULL THEN false ELSE app_permission_marks(p_perm) ->> m.role = 'W' END OR m.user_id = p_also)
     ON CONFLICT (tenant_id, user_id, dedupe_key) DO NOTHING
     RETURNING id
   LOOP
@@ -65,7 +65,7 @@ END $$;
 CREATE FUNCTION a6_on_payment() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
 BEGIN
   PERFORM a6_emit(NEW.tenant_id, CASE NEW.status WHEN 'SUCCEEDED' THEN 'payment.succeeded' ELSE 'payment.failed' END,
-                  lower(NEW.status) || ':' || NEW.id, jsonb_build_object('payment_request_id', NEW.id), ARRAY['OWNER', 'FINANCE']);
+                  lower(NEW.status) || ':' || NEW.id, jsonb_build_object('payment_request_id', NEW.id), 'payment.reconcile');
   RETURN NULL;
 END $$;
 CREATE TRIGGER payment_request_notify AFTER UPDATE OF status ON payment_request
@@ -75,7 +75,7 @@ CREATE TRIGGER payment_request_notify AFTER UPDATE OF status ON payment_request
 CREATE FUNCTION a6_on_quote_accepted() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
 BEGIN
   PERFORM a6_emit(NEW.tenant_id, 'quote.accepted', 'quote.accepted:' || NEW.id, jsonb_build_object('quote_id', NEW.id),
-                  ARRAY['OWNER', 'ADMIN'], NEW.created_by);
+                  'member.manage', NEW.created_by);
   RETURN NULL;
 END $$;
 CREATE TRIGGER quote_notify_accepted AFTER UPDATE OF status ON quote
@@ -84,7 +84,7 @@ CREATE TRIGGER quote_notify_accepted AFTER UPDATE OF status ON quote
 CREATE FUNCTION a6_on_site_live() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
 BEGIN
   PERFORM a6_emit(NEW.tenant_id, 'site.published', 'site.published:' || NEW.id || ':' || extract(epoch FROM now())::bigint,
-                  jsonb_build_object('release_id', NEW.id), ARRAY['OWNER', 'ADMIN']);
+                  jsonb_build_object('release_id', NEW.id), 'site.publish');
   RETURN NULL;
 END $$;
 CREATE TRIGGER site_release_notify_live AFTER UPDATE OF status ON site_release
@@ -93,7 +93,7 @@ CREATE TRIGGER site_release_notify_live AFTER UPDATE OF status ON site_release
 CREATE FUNCTION a6_on_domain_fault() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
 BEGIN
   PERFORM a6_emit(NEW.tenant_id, 'domain.status_changed', 'domain.fault:' || NEW.id || ':' || current_date,
-                  jsonb_build_object('domain_id', NEW.id), ARRAY['OWNER', 'ADMIN']);
+                  jsonb_build_object('domain_id', NEW.id), 'domain.manage');
   RETURN NULL;
 END $$;
 CREATE TRIGGER site_domain_notify_fault AFTER UPDATE OF status, ssl_status ON site_domain
@@ -109,9 +109,9 @@ DECLARE
 BEGIN
   SELECT low_balance_threshold_micros INTO v_low FROM wallet WHERE tenant_id = NEW.tenant_id AND currency = NEW.currency;
   IF v_before > 0 AND NEW.balance_after_micros <= 0 THEN
-    PERFORM a6_emit(NEW.tenant_id, 'wallet.empty', 'wallet.empty:' || NEW.id, jsonb_build_object('currency', NEW.currency), ARRAY['OWNER', 'FINANCE']);
+    PERFORM a6_emit(NEW.tenant_id, 'wallet.empty', 'wallet.empty:' || NEW.id, jsonb_build_object('currency', NEW.currency), 'wallet.manage');
   ELSIF v_low > 0 AND v_before > v_low AND NEW.balance_after_micros <= v_low THEN
-    PERFORM a6_emit(NEW.tenant_id, 'wallet.low_balance', 'wallet.low:' || NEW.id, jsonb_build_object('currency', NEW.currency), ARRAY['OWNER', 'FINANCE']);
+    PERFORM a6_emit(NEW.tenant_id, 'wallet.low_balance', 'wallet.low:' || NEW.id, jsonb_build_object('currency', NEW.currency), 'wallet.manage');
   END IF;
   RETURN NULL;
 END $$;
@@ -122,7 +122,7 @@ CREATE TRIGGER wallet_ledger_notify AFTER INSERT ON wallet_ledger
 CREATE FUNCTION a6_on_post_failed() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
 BEGIN
   PERFORM a6_emit(NEW.tenant_id, 'post.failed', 'post.failed:' || NEW.id || ':' || NEW.content_revision,
-                  jsonb_build_object('post_id', NEW.id, 'platform', NEW.platform), ARRAY['OWNER', 'ADMIN', 'EDITOR']);
+                  jsonb_build_object('post_id', NEW.id, 'platform', NEW.platform), 'content_plan.manage');
   RETURN NULL;
 END $$;
 CREATE TRIGGER social_post_notify_failed AFTER UPDATE OF status ON social_post
@@ -132,7 +132,7 @@ CREATE TRIGGER social_post_notify_failed AFTER UPDATE OF status ON social_post
 CREATE FUNCTION a6_on_auto_topup_failed() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
 BEGIN
   PERFORM a6_emit(NEW.tenant_id, 'wallet.auto_topup_failed', 'wallet.auto_topup_failed:' || NEW.id,
-                  jsonb_build_object('topup_id', NEW.id), ARRAY['OWNER', 'FINANCE']);
+                  jsonb_build_object('topup_id', NEW.id), 'wallet.manage');
   RETURN NULL;
 END $$;
 CREATE TRIGGER topup_notify_auto_failed AFTER UPDATE OF status ON topup
@@ -142,7 +142,7 @@ CREATE TRIGGER topup_notify_auto_failed AFTER UPDATE OF status ON topup
 CREATE FUNCTION a6_on_ownership_transfer() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
 BEGIN
   PERFORM a6_emit(NEW.tenant_id, 'security.alert', 'ownership_transfer:' || NEW.id || ':' || NEW.status,
-                  jsonb_build_object('kind', 'ownership_transfer', 'event', NEW.status), ARRAY['OWNER', 'ADMIN'], NEW.to_user_id);
+                  jsonb_build_object('kind', 'ownership_transfer', 'event', NEW.status), 'member.manage', NEW.to_user_id);
   RETURN NULL;
 END $$;
 CREATE TRIGGER ownership_transfer_notify AFTER INSERT OR UPDATE OF status ON ownership_transfer
@@ -158,7 +158,7 @@ BEGIN
     RETURN NULL;
   END IF;
   PERFORM a6_emit(m.tenant_id, 'security.alert', 'sign_in_method.' || v_event || ':' || v_row.id,
-                  jsonb_build_object('kind', 'sign_in_method', 'event', v_event), ARRAY[]::text[], m.user_id)
+                  jsonb_build_object('kind', 'sign_in_method', 'event', v_event), NULL, m.user_id)
      FROM membership m WHERE m.user_id = v_row.user_id AND m.status = 'ACTIVE';
   RETURN NULL;
 END $$;
@@ -169,31 +169,31 @@ CREATE TRIGGER auth_factor_notify AFTER INSERT OR DELETE OR UPDATE OF verified_a
 CREATE FUNCTION a6_scan() RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
 BEGIN
   -- inquiry still NEW after the workspace's escalation time (default 30 minutes): tell the admins
-  PERFORM a6_emit(i.tenant_id, 'inquiry.unattended', 'inquiry.unattended:' || i.id, jsonb_build_object('inquiryId', i.id), ARRAY['OWNER', 'ADMIN'])
+  PERFORM a6_emit(i.tenant_id, 'inquiry.unattended', 'inquiry.unattended:' || i.id, jsonb_build_object('inquiryId', i.id), 'member.manage')
      FROM inquiry i
      LEFT JOIN notification_pref p ON p.tenant_id = i.tenant_id AND p.user_id IS NULL AND p.event_type = '*'
     WHERE i.status = 'NEW' AND NOT i.is_test AND i.intake_signals ->> 'entryKind' IS DISTINCT FROM 'SUBSCRIBE'
       AND i.received_at <= now() - make_interval(mins => coalesce(p.inquiry_escalate_minutes, 30))
       AND i.received_at > greatest(now() - interval '2 days', a6_activated_at());
   PERFORM a6_emit(k.tenant_id, 'kyb.decided', 'kyb.decided:' || k.id || ':' || k.review_round || ':' || k.status,
-                  jsonb_build_object('case_id', k.id, 'result', k.status), ARRAY['OWNER', 'ADMIN'])
+                  jsonb_build_object('case_id', k.id, 'result', k.status), 'member.manage')
      FROM kyb_case k
     WHERE k.status IN ('APPROVED', 'NEEDS_INFO', 'REJECTED') AND k.decided_at > greatest(now() - interval '2 days', a6_activated_at());
   -- certificate expiry: once at 30 days and once at 7
   PERFORM a6_emit(c.tenant_id, 'certificate.expiring',
                   'certificate.expiring:' || c.id || ':' || CASE WHEN c.valid_until - current_date <= 7 THEN 7 ELSE 30 END,
-                  jsonb_build_object('certificate_id', c.id, 'days_left', c.valid_until - current_date), ARRAY['OWNER', 'ADMIN'])
+                  jsonb_build_object('certificate_id', c.id, 'days_left', c.valid_until - current_date), 'member.manage')
      FROM certificate c
     WHERE c.valid_until BETWEEN current_date AND current_date + 30;
   -- this week's posts that are still waiting to go out: announced once a week
   PERFORM a6_emit(s.tenant_id, 'content_plan.upcoming', 'content_plan.upcoming:' || to_char(now(), 'IYYY-IW'),
-                  jsonb_build_object('posts', count(*)), ARRAY['OWNER', 'ADMIN', 'EDITOR'])
+                  jsonb_build_object('posts', count(*)), 'content_plan.manage')
      FROM social_post s
     WHERE s.status = 'SCHEDULED' AND s.publish_at >= now() AND s.publish_at < date_trunc('week', now()) + interval '7 days'
     GROUP BY s.tenant_id;
   -- monthly total budget used up, counted the way the charge function counts it
   PERFORM a6_emit(b.tenant_id, 'budget.reached', 'budget.reached:TOTAL:' || to_char(now(), 'YYYY-MM'),
-                  jsonb_build_object('scope', b.scope), ARRAY['OWNER', 'FINANCE'])
+                  jsonb_build_object('scope', b.scope), 'wallet.manage')
      FROM budget b
     WHERE b.scope = 'TOTAL' AND b.period = 'MONTHLY' AND b.limit_micros > 0 AND b.limit_micros <= (
           SELECT coalesce(sum(u.amount_micros), 0) FROM usage_charge u
@@ -206,13 +206,13 @@ BEGIN
     WHERE n.event_type IN ('payment.balance_due', 'security.alert') AND n.created_at > greatest(now() - interval '2 days', a6_activated_at());
 END $$;
 
-REVOKE ALL ON FUNCTION a6_queue_mail(uuid), a6_emit(uuid, text, text, jsonb, text[], uuid), a6_on_payment(), a6_on_quote_accepted(),
+REVOKE ALL ON FUNCTION a6_queue_mail(uuid), a6_emit(uuid, text, text, jsonb, text, uuid), a6_on_payment(), a6_on_quote_accepted(),
   a6_on_site_live(), a6_on_domain_fault(), a6_on_wallet_spend(), a6_on_post_failed(), a6_on_auto_topup_failed(),
   a6_on_ownership_transfer(), a6_on_sign_in_method(), a6_scan(), a6_activated_at() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION a6_scan(), a6_activated_at() TO app_platform;
 GRANT CREATE ON SCHEMA public TO app_platform;
 ALTER FUNCTION a6_queue_mail(uuid) OWNER TO app_platform;
-ALTER FUNCTION a6_emit(uuid, text, text, jsonb, text[], uuid) OWNER TO app_platform;
+ALTER FUNCTION a6_emit(uuid, text, text, jsonb, text, uuid) OWNER TO app_platform;
 ALTER FUNCTION a6_on_payment() OWNER TO app_platform;
 ALTER FUNCTION a6_on_quote_accepted() OWNER TO app_platform;
 ALTER FUNCTION a6_on_site_live() OWNER TO app_platform;
@@ -241,7 +241,7 @@ BEGIN
       INTO v_payload, v_assignee, v_own_only
       FROM inquiry i JOIN tenant t ON t.id = i.tenant_id WHERE i.tenant_id = NEW.tenant_id AND i.id = NEW.id;
     PERFORM a6_emit(NEW.tenant_id, 'inquiry.received', 'inquiry.received:' || NEW.id, v_payload,
-                    CASE WHEN v_own_only THEN ARRAY['OWNER', 'ADMIN'] ELSE ARRAY['OWNER', 'ADMIN', 'SALES'] END, v_assignee);
+                    CASE WHEN v_own_only THEN 'member.manage' ELSE 'inquiry.reply' END, v_assignee);
   EXCEPTION WHEN OTHERS THEN
     RAISE WARNING 'new-inquiry notification failed for inquiry %: %', NEW.id, SQLERRM;
   END;
