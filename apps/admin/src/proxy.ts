@@ -50,6 +50,17 @@ export async function proxy(request: NextRequest): Promise<Response> {
     }
   }
 
+  // The website also sends a language to /login. Store it and take it out of the address, so a reload after using the language
+  // switcher does not undo the choice. GET only: the switcher posts to the address it is on.
+  const asked = pathname === '/login' && request.method === 'GET' ? request.nextUrl.searchParams.get('locale') : null
+  if (asked === 'en' || asked === 'zh-CN') {
+    const target = new URL(request.url)
+    target.searchParams.delete('locale')
+    const redirect = NextResponse.redirect(target, 307)
+    redirect.cookies.set('locale', asked, { path: '/', maxAge: 60 * 60 * 24 * 365, sameSite: 'lax' })
+    return renewSessionCookie(request, redirect)
+  }
+
   // The website's /join hands over the visitor's language and industry; keep them for signup and the workspace that follows
   const signup = pathname === '/signup' ? request.nextUrl.searchParams : null
   const locale = signup?.get('locale')
