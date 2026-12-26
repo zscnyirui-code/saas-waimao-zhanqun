@@ -6,8 +6,12 @@ import { listMerchantQuotesAndPayments } from '@/server/merchant-quotes-payments
 import type { AdminSession } from '@/server/session'
 import { refuseArchivedProducts } from './quote-archived-products'
 
-export async function listMerchantQuotesAndPaymentsWithCustomers(db: Db, session: AdminSession): Promise<MerchantQuotesSnapshotView> {
-  const snapshot = await listMerchantQuotesAndPayments(db, session)
+export async function listMerchantQuotesAndPaymentsWithCustomers(
+  db: Db,
+  session: AdminSession,
+  ...paging: [search?: string, page?: number]
+): Promise<MerchantQuotesSnapshotView> {
+  const snapshot = await listMerchantQuotesAndPayments(db, session, ...paging)
   const extra = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const res = await tx.query<{ id: string; customer: string | null; display_status: string }>(
       `SELECT q.id,

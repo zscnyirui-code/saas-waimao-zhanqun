@@ -2,6 +2,8 @@
 
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { InboxSearch, inboxUrl } from '@/components/inbox-search'
+import { LIST_PAGE_SIZE } from '@/components/list-cap'
 import en from './mobile-inquiries-messages.en.json'
 import zhCN from './mobile-inquiries-messages.zh-CN.json'
 import type { MobileViewState } from './view-state'
@@ -63,6 +65,7 @@ export function MobileInquiriesLive({ locale, initialState = 'empty', pageSize =
   const [items, setItems] = useState<readonly MobileInquiryListItem[] | null>(null)
   const [errorKind, setErrorKind] = useState<'generic' | 'forbidden'>('generic')
   const [page, setPage] = useState(1)
+  const [search, setSearch] = useState({ query: '', total: 0, matched: 0, page: 1 })
   const reqSeqRef = useRef(0)
   const abortRef = useRef<AbortController | null>(null)
 
@@ -70,7 +73,7 @@ export function MobileInquiriesLive({ locale, initialState = 'empty', pageSize =
     setViewState(initialState)
   }, [initialState])
 
-  const loadInquiries = useCallback(async () => {
+  const loadInquiries = useCallback(async (query = '', status = '', serverPage = 1) => {
     reqSeqRef.current += 1
     const seq = reqSeqRef.current
     abortRef.current?.abort()
@@ -81,7 +84,7 @@ export function MobileInquiriesLive({ locale, initialState = 'empty', pageSize =
     setErrorKind('generic')
 
     try {
-      const res = await fetch('/api/merchant/inquiries', {
+      const res = await fetch(inboxUrl(query, status, serverPage), {
         method: 'GET',
         mode: 'same-origin',
         cache: 'no-store',
@@ -100,7 +103,7 @@ export function MobileInquiriesLive({ locale, initialState = 'empty', pageSize =
         setViewState('error')
         return
       }
-      const data = (await res.json()) as { items?: unknown }
+      const data = (await res.json()) as { items?: unknown; total?: number; matched?: number }
       if (seq !== reqSeqRef.current) return
       if (!Array.isArray(data?.items)) {
         setItems(null)
@@ -110,6 +113,7 @@ export function MobileInquiriesLive({ locale, initialState = 'empty', pageSize =
       }
       const valid = data.items.filter(isListItem)
       setItems(valid)
+      setSearch({ query, total: data.total ?? valid.length, matched: data.matched ?? data.total ?? valid.length, page: serverPage })
       setPage(1)
       setViewState(valid.length > 0 ? 'loaded' : 'empty')
     } catch {
@@ -140,9 +144,13 @@ export function MobileInquiriesLive({ locale, initialState = 'empty', pageSize =
 
   const statusMap = copy.status as Record<string, string>
 
+  const serverGroup = (tab: MobileInquiryTab) => (tab === 'new' ? 'new' : tab === 'active' ? 'open' : '')
+
   function handleSelectTab(nextTab: MobileInquiryTab) {
     setActiveTab(nextTab)
     setPage(1)
+    // With more than one page, a tab is filtered in the database ("mine" has no server filter and stays local)
+    if (items && search.total > LIST_PAGE_SIZE) void loadInquiries(search.query, serverGroup(nextTab))
   }
 
   return (
@@ -159,6 +167,20 @@ export function MobileInquiriesLive({ locale, initialState = 'empty', pageSize =
           {items !== null ? copy.refreshAction : copy.loadAction}
         </button>
       </div>
+
+      {items !== null ? (
+        <InboxSearch
+          key={search.query}
+          locale={locale}
+          shown={items.length}
+          total={search.total}
+          matched={search.matched}
+          page={search.page}
+          onPage={(next) => void loadInquiries(search.query, serverGroup(activeTab), next)}
+          query={search.query}
+          onSearch={(next) => void loadInquiries(next, serverGroup(activeTab))}
+        />
+      ) : null}
 
       <div role="tablist" aria-label={copy.tabsLabel} className="flex gap-1 overflow-x-auto border-b border-line pb-px">
         {TAB_KEYS.map((tabKey) => {
