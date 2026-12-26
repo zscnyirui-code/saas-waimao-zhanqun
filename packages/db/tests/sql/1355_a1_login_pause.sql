@@ -1,5 +1,5 @@
 -- =====================================================================
--- 1345_a1_login_pause.sql 的断言：a1_login_paused_until(uuid, timestamptz)
+-- 1355_a1_login_pause.sql 的断言：a1_login_paused_until(uuid, timestamptz)
 -- app_auth 只能问“这个人的登录暂停到什么时候”（没暂停为 NULL），仍然读不到 login_event；其他角色不能调用。
 -- 任何一条不满足都会以 SQLSTATE T0001 报错退出。
 -- =====================================================================
