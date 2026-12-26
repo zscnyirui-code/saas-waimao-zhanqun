@@ -100,8 +100,10 @@ export function BankSlipPanel({ requestId, locale }: { requestId: string; locale
   const received = slips.reduce((sum, slip) => (slip.status === 'ACCEPTED' ? sum + BigInt(slip.amountMinor) : sum), 0n)
   const over = snapshot ? received - BigInt(snapshot.paymentRequest.amountMinor) : 0n
   const notPending = snapshot !== null && snapshot.paymentRequest.status !== 'PENDING'
-  const looksBooked = confirming !== null && confirming.id === duplicateId
   const stillDue = snapshot ? BigInt(snapshot.paymentRequest.amountMinor) - received : 0n
+  const looksBooked = confirming !== null && confirming.id === duplicateId
+  const overDue = confirming !== null && BigInt(confirming.amountMinor) > stillDue
+  const needsOver = notPending || overDue
   const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' })
 
   return (
@@ -216,14 +218,20 @@ export function BankSlipPanel({ requestId, locale }: { requestId: string; locale
         consequences={
           notPending
             ? [copy.extraWarning]
-            : [...(looksBooked ? [copy.duplicateWarning] : []), ...(confirming && BigInt(confirming.amountMinor) < stillDue ? [copy.partHint] : [])]
+            : [
+                ...(looksBooked ? [copy.duplicateWarning] : []),
+                ...(overDue && confirming && snapshot
+                  ? [copy.overWarning.replace('{amount}', formatLocalizedMinorAmount(BigInt(confirming.amountMinor) - stillDue, confirming.currency, locale))]
+                  : []),
+                ...(confirming && BigInt(confirming.amountMinor) < stillDue ? [copy.partHint] : []),
+              ]
         }
-        confirmLabel={looksBooked ? copy.confirmSecond : copy.confirm}
+        confirmLabel={looksBooked ? copy.confirmSecond : overDue && !notPending ? copy.confirmOver : copy.confirm}
         onConfirm={async () => {
           if (!confirming) return
           const problem = await review(confirming.id, {
             status: 'ACCEPTED',
-            ...(notPending ? { confirmOverpayment: true } : {}),
+            ...(needsOver ? { confirmOverpayment: true } : {}),
             ...(looksBooked ? { confirmDuplicate: true } : {}),
           })
           if (problem) throw new Error(problem)

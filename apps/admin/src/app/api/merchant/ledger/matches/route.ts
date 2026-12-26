@@ -56,8 +56,8 @@ export async function POST(request: Request): Promise<Response> {
     })
     return jsonOk({ matchId: result.receiptId, matchedAtIso: result.paymentRequest.paidAtIso ?? result.paymentRequest.statusChangedAt }, 201)
   } catch (error) {
-    // The two refusals the dialog explains in words.
-    if (isAppError(error) && (error.message === 'slip_partial' || error.message === 'serial_recorded')) {
+    // The refusals the dialog can tell apart.
+    if (isAppError(error) && (error.message === 'slip_partial' || error.message === 'serial_recorded' || error.message === 'over_due')) {
       return jsonFailure('conflict', 409, { reason: error.message })
     }
     return mapRouteError(error)

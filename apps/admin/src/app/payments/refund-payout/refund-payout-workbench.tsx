@@ -323,9 +323,17 @@ export function PaymentRefundPayoutWorkbench({
         const refusal = (await res.json().catch(() => null)) as { reason?: string } | null
         const serialRecorded = refusal?.reason === 'serial_recorded'
         setReconcileErrors({
-          slip: serialRecorded ? 'SERIAL_RECORDED' : res.status === 409 ? 'SLIP_ALREADY_RECONCILED' : res.status === 400 ? 'DETAILS_REJECTED' : 'SUBMIT_FAILED',
+          slip: serialRecorded
+            ? 'SERIAL_RECORDED'
+            : refusal?.reason === 'over_due'
+              ? 'OVER_DUE'
+              : res.status === 409
+                ? 'SLIP_ALREADY_RECONCILED'
+                : res.status === 400
+                  ? 'DETAILS_REJECTED'
+                  : 'SUBMIT_FAILED',
         })
-        if (res.status === 409 && !serialRecorded && shouldAutoFetch) void loadOverview(true)
+        if (res.status === 409 && !refusal?.reason && shouldAutoFetch) void loadOverview(true)
         return
       }
       const payload = (await res.json().catch(() => ({}))) as {

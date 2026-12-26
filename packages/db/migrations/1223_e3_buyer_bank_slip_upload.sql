@@ -31,8 +31,22 @@ CREATE POLICY buyer_upload ON bank_transfer_slip_file FOR INSERT TO app_public
                            WHERE r.tenant_id = bank_transfer_slip_file.tenant_id AND r.id = bank_transfer_slip_file.payment_request_id
                              AND r.method = 'BANK_TRANSFER' AND r.status = 'PENDING'));
 
--- At most three files wait for review per payment request, and the same file waits only once. The lock makes
--- simultaneous uploads count each other.
+-- At most three buyer claims wait for review per payment request, whether a file came with them or only its location
+-- (/_api/payments/wire-slip). The lock makes simultaneous submissions count each other.
+CREATE FUNCTION trg_bank_transfer_claim_waiting_limit() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+BEGIN
+  -- After the insert, so the row policy has already refused anyone whose quote token does not see the request.
+  PERFORM pg_advisory_xact_lock(hashtextextended('bank_slip:' || NEW.payment_request_id::text, 0));
+  IF (SELECT count(*) FROM bank_transfer_claim c
+       WHERE c.tenant_id = NEW.tenant_id AND c.payment_request_id = NEW.payment_request_id AND c.source = 'BUYER' AND c.status = 'SUBMITTED') > 3 THEN
+    RAISE EXCEPTION 'three slips are already waiting for review' USING ERRCODE = 'E3003';
+  END IF;
+  RETURN NULL;
+END $$;
+CREATE TRIGGER bank_transfer_claim_waiting_limit AFTER INSERT ON bank_transfer_claim
+  FOR EACH ROW WHEN (NEW.source = 'BUYER') EXECUTE FUNCTION trg_bank_transfer_claim_waiting_limit();
+
+-- The same file waits only once.
 CREATE FUNCTION trg_bank_transfer_slip_file_limit() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
 BEGIN
   PERFORM pg_advisory_xact_lock(hashtextextended('bank_slip:' || NEW.payment_request_id::text, 0));
@@ -45,10 +59,6 @@ BEGIN
               WHERE f.tenant_id = NEW.tenant_id AND f.payment_request_id = NEW.payment_request_id AND c.status = 'SUBMITTED'
                 AND sha256(f.content) = sha256(NEW.content)) THEN
     RAISE EXCEPTION 'this file is already waiting for review' USING ERRCODE = '23505';
-  END IF;
-  IF (SELECT count(*) FROM bank_transfer_slip_file f JOIN bank_transfer_claim c ON c.tenant_id = f.tenant_id AND c.id = f.claim_id
-       WHERE f.tenant_id = NEW.tenant_id AND f.payment_request_id = NEW.payment_request_id AND c.status = 'SUBMITTED') >= 3 THEN
-    RAISE EXCEPTION 'three files are already waiting for review' USING ERRCODE = 'E3003';
   END IF;
   NEW.created_at := now();
   RETURN NEW;
@@ -77,9 +87,10 @@ END $$;
 CREATE TRIGGER bank_transfer_claim_notify_buyer_slip AFTER INSERT ON bank_transfer_claim
   FOR EACH ROW WHEN (NEW.source = 'BUYER') EXECUTE FUNCTION e3_notify_buyer_slip();
 
-REVOKE ALL ON FUNCTION trg_bank_transfer_slip_file_limit(), e3_notify_buyer_slip() FROM PUBLIC;
+REVOKE ALL ON FUNCTION trg_bank_transfer_claim_waiting_limit(), trg_bank_transfer_slip_file_limit(), e3_notify_buyer_slip() FROM PUBLIC;
 GRANT CREATE ON SCHEMA public TO app_platform;
 ALTER FUNCTION trg_bank_transfer_slip_file_limit() OWNER TO app_platform;
+ALTER FUNCTION trg_bank_transfer_claim_waiting_limit() OWNER TO app_platform;
 ALTER FUNCTION e3_notify_buyer_slip() OWNER TO app_platform;
 REVOKE CREATE ON SCHEMA public FROM app_platform;
 

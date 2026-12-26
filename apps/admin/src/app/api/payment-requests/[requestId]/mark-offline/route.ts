@@ -32,7 +32,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ req
     return jsonOk(result)
   } catch (error) {
     // The form explains these two in words.
-    if (isAppError(error) && (error.message === 'over_due' || error.message === 'serial_recorded')) {
+    if (isAppError(error) && (error.message === 'over_due' || error.message === 'serial_recorded' || error.message === 'amount_mismatch')) {
       return jsonFailure('conflict', 409, { reason: error.message })
     }
     return mapRouteError(error)

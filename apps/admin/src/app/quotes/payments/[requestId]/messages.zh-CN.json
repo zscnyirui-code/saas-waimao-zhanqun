@@ -326,6 +326,8 @@
     "possibleDuplicate": "这笔看起来和已记过账的一笔转账相同（附言/流水号相同，或同一天同一金额）。尚未保存。",
     "duplicateWarning": "请对照银行流水。只有银行确实显示两笔转账时才确认。",
     "confirmSecond": "确认是第二笔转账",
+    "overWarning": "比还应收的金额多 {amount}。金额是买家自己填写的，请对照银行流水后再确认。",
+    "confirmOver": "确认超出的金额",
     "rejectedReason": "原因：{reason}"
   }
 }

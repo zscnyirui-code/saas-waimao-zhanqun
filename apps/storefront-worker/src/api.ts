@@ -1568,6 +1568,9 @@ async function handleWireSlipSubmission(
     if (pgCode === '23505') {
       return jsonResponse(202, { accepted: true }, { noindex: true })
     }
+    if (pgCode === 'E3003') {
+      return jsonResponse(409, { code: 'slip_limit', message: 'Three slips are already waiting for the seller to check' }, { noindex: true })
+    }
     if (pgCode === '42501') {
       return jsonResponse(
         403,

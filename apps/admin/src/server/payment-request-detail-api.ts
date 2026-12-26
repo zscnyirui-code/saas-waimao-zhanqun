@@ -1299,8 +1299,11 @@ export async function reviewMerchantBankSlip(
       throw new AppError('conflict', 'bank slip has already been reviewed')
     }
     check?.(pr, claim)
-    // A slip still waiting on a request that is no longer due is often the transfer that was already recorded.
-    if (input.status === 'ACCEPTED' && pr.status !== 'PENDING' && !input.confirmOverpayment) throw new AppError('conflict', 'over_due')
+    // Money above what is still due needs the member's say in every state: the amount on a slip is what the buyer typed, and
+    // on a request that is no longer due the slip is often the transfer that was already recorded.
+    if (input.status === 'ACCEPTED' && !input.confirmOverpayment && (pr.status !== 'PENDING' || BigInt(claim.amount_minor) > (await stillDueMinor(tx, pr)))) {
+      throw new AppError('conflict', 'over_due')
+    }
     if (input.status === 'ACCEPTED' && pr.status === 'PENDING' && !input.confirmDuplicate) await assertNotAlreadyBooked(tx, pr.id, slipId)
 
     await tx.query(
@@ -1406,9 +1409,30 @@ export async function markMerchantPaymentRequestOffline(
     const cleanNote = input.note.trim()
     let slipId = ''
 
+    // The same transfer typed twice must not count twice. A booked slip keeps the buyer's note, so the serial typed for it
+    // is on record in the audit entry only. The reconciliation desks bring their own serial check with a chosen slip
+    // (above), which lets two slips quoting one order number both count; a request body cannot supply one.
+    const counted =
+      input.slipId && (input.serialCheck || options?.requireFullPayment)
+        ? { rows: [] }
+        : await tx.query(
+            `SELECT 1 FROM bank_transfer_claim
+        WHERE tenant_id = app_tenant_id() AND payment_request_id = $1::uuid AND status = 'ACCEPTED' AND upper(btrim(payer_reference)) = $2
+          AND id IS DISTINCT FROM $3::uuid
+       UNION ALL
+       SELECT 1 FROM audit_log
+        WHERE tenant_id = app_tenant_id() AND action = 'payment_request.mark_offline' AND target_id = $1::uuid AND metadata ->> 'bankReference' = $2`,
+            [pr.id, bankRef, input.slipId ?? null],
+          )
+    if (counted.rows.length > 0) throw new AppError('conflict', 'serial_recorded')
+    // The desk without a chosen slip refuses a part amount itself and records a full one as typed.
+    if ((input.slipId || !options?.requireFullPayment) && !input.confirmOverpayment) {
+      if (BigInt(input.receivedAmountMinor) > (await stillDueMinor(tx, pr))) throw new AppError('conflict', 'over_due')
+    }
+
     if (input.slipId) {
-      const existingRes = await tx.query<{ id: string; status: string }>(
-        `SELECT id, status FROM bank_transfer_claim
+      const existingRes = await tx.query<{ id: string; status: string; amount_minor: string }>(
+        `SELECT id, status, amount_minor::text AS amount_minor FROM bank_transfer_claim
           WHERE tenant_id = app_tenant_id() AND payment_request_id = $1::uuid AND id = $2::uuid
           FOR UPDATE`,
         [pr.id, input.slipId],
@@ -1416,6 +1440,8 @@ export async function markMerchantPaymentRequestOffline(
       const existing = existingRes.rows[0]
       if (!existing) throw new AppError('not_found', 'bank slip not found')
       if (existing.status !== 'SUBMITTED') throw new AppError('conflict', 'bank slip already reviewed')
+      // The slip is what gets counted, so another typed amount would be silently ignored.
+      if (BigInt(input.receivedAmountMinor) !== BigInt(existing.amount_minor)) throw new AppError('conflict', 'amount_mismatch')
       await tx.query(
         `UPDATE bank_transfer_claim
             SET status = 'ACCEPTED',
@@ -1445,16 +1471,6 @@ export async function markMerchantPaymentRequestOffline(
       if (recorded.rows.length > 0) throw new AppError('conflict', 'serial_recorded')
     }
     if (!input.slipId) {
-      // The same transfer typed twice must not count twice.
-      const counted = await tx.query(
-        `SELECT 1 FROM bank_transfer_claim
-          WHERE tenant_id = app_tenant_id() AND payment_request_id = $1::uuid AND status = 'ACCEPTED' AND upper(btrim(payer_reference)) = $2`,
-        [pr.id, bankRef],
-      )
-      if (counted.rows.length > 0) throw new AppError('conflict', 'serial_recorded')
-      if (!options?.requireFullPayment && !input.confirmOverpayment) {
-        if (BigInt(input.receivedAmountMinor) > (await stillDueMinor(tx, pr))) throw new AppError('conflict', 'over_due')
-      }
       const storageKey = `slips/${pr.id}/offline-${randomUUID()}.pdf`
       const sha256Hex = createHash('sha256').update(`${pr.id}:${bankRef}:${input.receivedAmountMinor}:${storageKey}`, 'utf8').digest('hex')
       const ins = await tx.query<{ id: string }>(

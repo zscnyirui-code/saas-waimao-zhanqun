@@ -23,6 +23,8 @@ const WIRE_A = '3a000000-0000-4000-8000-000000000061'
 const LINK_A = '3a000000-0000-4000-8000-000000000062'
 const WIRE_C = '3a000000-0000-4000-8000-000000000063'
 const TOKEN_C = 'tok-acme-quote-0000000002'
+const WIRE_D = '3a000000-0000-4000-8000-000000000064'
+const TOKEN_D = 'tok-acme-quote-0000000003'
 const LINK_B = '3b000000-0000-4000-8000-000000000061'
 const WIRE_REFERENCE = 'BT-7Q4M9XK2'
 const URL_A = 'https://buy.stripe.com/acme-link-1'
@@ -138,6 +140,13 @@ describe('E3-09 buyer bank slip upload', () => {
           '[{"seq":1,"kind":"DEPOSIT","label":"Second wire","amount_minor":100000}]', '${A.userId}');
       INSERT INTO payment_request (id, tenant_id, plan_id, quote_id, milestone_seq, milestone_kind, label, method, payout_account_id, transfer_reference, currency, amount_minor, expires_at, idempotency_key, created_by)
         VALUES ('${WIRE_C}', '${A.tenantId}', '3a000000-0000-4000-8000-000000000053', '3a000000-0000-4000-8000-000000000043', 1, 'DEPOSIT', 'Second wire', 'BANK_TRANSFER', '${PAYOUT_A}', 'BT-3N8P2QW7', 'USD', 100000, now() + interval '14 days', 'idem-real-wire-000003', '${A.userId}');
+
+      ${quote(A, '3a000000-0000-4000-8000-000000000044', TOKEN_D, 100000, ', payout_account_id', `, '${PAYOUT_A}'`)}
+      INSERT INTO payment_plan (id, tenant_id, quote_id, currency, total_minor, milestones, created_by)
+        VALUES ('3a000000-0000-4000-8000-000000000054', '${A.tenantId}', '3a000000-0000-4000-8000-000000000044', 'USD', 100000,
+          '[{"seq":1,"kind":"DEPOSIT","label":"Third wire","amount_minor":100000}]', '${A.userId}');
+      INSERT INTO payment_request (id, tenant_id, plan_id, quote_id, milestone_seq, milestone_kind, label, method, payout_account_id, transfer_reference, currency, amount_minor, expires_at, idempotency_key, created_by)
+        VALUES ('${WIRE_D}', '${A.tenantId}', '3a000000-0000-4000-8000-000000000054', '3a000000-0000-4000-8000-000000000044', 1, 'DEPOSIT', 'Third wire', 'BANK_TRANSFER', '${PAYOUT_A}', 'BT-9R4M6TX3', 'USD', 100000, now() + interval '14 days', 'idem-real-wire-000004', '${A.userId}');
 
       SET app.tenant_id = '${B.tenantId}';
       SET app.user_id = '${B.userId}';
@@ -316,7 +325,8 @@ describe('E3-09 buyer bank slip upload', () => {
 
   it('books money on a request that is already paid only when the member says it is extra money', async () => {
     const [second, third] = await waiting()
-    expect((await decide(A, second?.id ?? '', { status: 'ACCEPTED' })).status).toBe(200)
+    expect(await decide(A, second?.id ?? '', { status: 'ACCEPTED' })).toMatchObject({ status: 409, body: { reason: 'over_due' } })
+    expect((await decide(A, second?.id ?? '', { status: 'ACCEPTED', confirmOverpayment: true })).status).toBe(200)
     expect(await stored(WIRE_A)).toMatchObject({ status: 'SUCCEEDED', accepted: '130000' })
     expect(ctx.webhook).toHaveBeenCalledTimes(1)
     expect(ctx.webhook.mock.calls[0]?.[0]).toMatchObject({
@@ -377,5 +387,62 @@ describe('E3-09 buyer bank slip upload', () => {
     expect(await stored(WIRE_C)).toMatchObject({ status: 'SUCCEEDED', accepted: '110000' })
     expect(ctx.webhook).toHaveBeenCalledTimes(1)
     expect(ctx.webhook.mock.calls[0]?.[0]).toMatchObject({ eventType: 'payment.received', payload: { paymentRequestId: WIRE_C, status: 'SUCCEEDED' } })
+  })
+
+  const slipOnD = async (amountMinor: string, seed: number, payerReference?: string) => {
+    const over = { buyerToken: TOKEN_D, paymentRequestId: WIRE_D, amountMinor, ...(payerReference ? { payerReference } : {}) }
+    expect((await upload(png(seed), over)).status).toBe(202)
+    const [row] = await readAdmin<{ id: string }>(
+      `SELECT id FROM bank_transfer_claim WHERE payment_request_id = '${WIRE_D}' AND status = 'SUBMITTED' ORDER BY created_at DESC LIMIT 1`,
+    )
+    return row?.id ?? ''
+  }
+  const offlineSlip = async (slipId: string, bankReference: string, receivedAmountMinor: string) => {
+    ctx.session = A
+    const res = await markOffline(
+      new Request(`http://localhost/api/payment-requests/${WIRE_D}/mark-offline`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', origin: 'http://localhost', host: 'localhost' },
+        body: JSON.stringify({ bankReference, receivedAmountMinor, note: 'seen on the statement', slipId }),
+      }),
+      { params: Promise.resolve({ requestId: WIRE_D }) },
+    )
+    return { status: res.status, body: (await res.json()) as { reason?: string } }
+  }
+
+  it('holds mark-offline with a chosen slip to the reference, the typed amount and what is still due', async () => {
+    const first = await slipOnD('20000', 21)
+    const second = await slipOnD('20000', 22)
+    // Both at once: one bank transfer counts once.
+    const both = await Promise.all([offlineSlip(first, 'FT0001', '20000'), offlineSlip(second, 'ft0001 ', '20000')])
+    expect(both.map((answer) => answer.status).sort()).toEqual([200, 409])
+    expect(both.find((answer) => answer.status === 409)?.body.reason).toBe('serial_recorded')
+    expect(await stored(WIRE_D)).toMatchObject({ status: 'PENDING', accepted: '20000' })
+    const [open] = await readAdmin<{ id: string }>(`SELECT id FROM bank_transfer_claim WHERE payment_request_id = '${WIRE_D}' AND status = 'SUBMITTED'`)
+    expect(await offlineSlip(open?.id ?? '', 'FT0002', '30000')).toMatchObject({ status: 409, body: { reason: 'amount_mismatch' } })
+    const large = await slipOnD('99999999', 23)
+    expect(await offlineSlip(large, 'FT0003', '99999999')).toMatchObject({ status: 409, body: { reason: 'over_due' } })
+    expect(await stored(WIRE_D)).toMatchObject({ status: 'PENDING', accepted: '20000' })
+    expect((await decide(A, open?.id ?? '', { status: 'REJECTED', reviewNote: 'same transfer' }, WIRE_D)).status).toBe(200)
+  })
+
+  it('asks before accepting any slip above what is still due, also while the request is waiting', async () => {
+    const [large] = await readAdmin<{ id: string }>(`SELECT id FROM bank_transfer_claim WHERE payment_request_id = '${WIRE_D}' AND status = 'SUBMITTED'`)
+    expect(await decide(A, large?.id ?? '', { status: 'ACCEPTED' }, WIRE_D)).toMatchObject({ status: 409, body: { reason: 'over_due' } })
+    expect(await stored(WIRE_D)).toMatchObject({ status: 'PENDING', accepted: '20000' })
+  })
+
+  it('books one of two slips with the same reference confirmed at the same time', async () => {
+    const [large] = await readAdmin<{ id: string }>(`SELECT id FROM bank_transfer_claim WHERE payment_request_id = '${WIRE_D}' AND status = 'SUBMITTED'`)
+    expect((await decide(A, large?.id ?? '', { status: 'REJECTED', reviewNote: 'wrong amount' }, WIRE_D)).status).toBe(200)
+    const left = await slipOnD('15000', 24, 'SAME-REF')
+    const right = await slipOnD('16000', 25, 'same-ref')
+    const both = await Promise.all([left, right].map((id) => decide(A, id, { status: 'ACCEPTED' }, WIRE_D)))
+    expect(both.map((answer) => answer.status).sort()).toEqual([200, 409])
+    expect(both.find((answer) => answer.status === 409)?.body.reason).toBe('possible_duplicate')
+    const [booked] = await readAdmin<{ count: number }>(
+      `SELECT count(*)::int AS count FROM bank_transfer_claim WHERE payment_request_id = '${WIRE_D}' AND status = 'ACCEPTED'`,
+    )
+    expect(booked?.count).toBe(2)
   })
 })

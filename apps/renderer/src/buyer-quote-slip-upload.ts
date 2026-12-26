@@ -1,6 +1,6 @@
 // E3-09: the slip upload on a bank transfer request of the live quote page. It posts the file itself; the server checks
 // type and size again and the seller reviews the claim before anything counts as paid.
-import type { SiteLocale } from '@platform/core'
+import { currencyExponent, type SiteLocale } from '@platform/core'
 
 const LABELS = {
   en: {
@@ -61,12 +61,20 @@ const LABELS = {
   },
 } as const
 
+/** Decimals of the currencies that do not have two, from the core money rules, for the page script */
+export const CURRENCY_DIGITS: Readonly<Record<string, number>> = Object.fromEntries(
+  Intl.supportedValuesOf('currency')
+    .map((code) => [code, currencyExponent(code)] as const)
+    .filter(([, digits]) => digits !== 2),
+)
+
 /** Declares `btSlipUpload(card, request, token, action)` for the live quote page script */
 export function buildSlipUploadScript(locale: SiteLocale): string {
   const labels = LABELS[locale === 'zh-CN' || locale === 'zh-TW' || locale === 'ar' ? locale : 'en']
   return `function btSlipUpload(card, pr, token, action) {
   const t = ${JSON.stringify(labels)};
-  const digits = ['JPY', 'KRW', 'VND'].indexOf(String(pr.currency)) >= 0 ? 0 : 2;
+  const exponents = ${JSON.stringify(CURRENCY_DIGITS)};
+  const digits = Object.prototype.hasOwnProperty.call(exponents, pr.currency) ? exponents[pr.currency] : 2;
   const form = document.createElement('form');
   form.className = 'bt-live-accept';
   form.noValidate = true;
@@ -116,7 +124,7 @@ export function buildSlipUploadScript(locale: SiteLocale): string {
     const picked = file.files && file.files[0];
     if (!picked) { say(t.type); file.focus(); return; }
     if (picked.size > 5 * 1024 * 1024) { say(t.size); file.focus(); return; }
-    const match = amount.value.trim().match(digits ? /^(\\d{1,12})(?:\\.(\\d{1,2}))?$/ : /^(\\d{1,12})$/);
+    const match = amount.value.trim().match(new RegExp(digits ? '^(\\\\d{1,12})(?:\\\\.(\\\\d{1,' + digits + '}))?$' : '^(\\\\d{1,12})$'));
     const minor = match ? (match[1] + (digits ? (match[2] || '').padEnd(digits, '0') : '')).replace(/^0+(?=\\d)/, '') : '';
     if (!minor || minor === '0') { say(t.amountError); amount.focus(); return; }
     const body = new FormData();

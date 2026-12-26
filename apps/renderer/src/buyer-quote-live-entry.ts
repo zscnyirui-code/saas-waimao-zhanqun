@@ -8,7 +8,7 @@
 import type { SiteLocale } from '@platform/core'
 import { type BuyerPageShellOptions, type RenderedBuyerPageArtifact, renderBuyerShellDocument } from './buyer-pages-templates.ts'
 import { buildBankAccountBlockScript } from './buyer-quote-bank-account.ts'
-import { buildSlipUploadScript } from './buyer-quote-slip-upload.ts'
+import { buildSlipUploadScript, CURRENCY_DIGITS } from './buyer-quote-slip-upload.ts'
 
 export interface BuyerQuoteCheckoutEntryConfig {
   readonly enabled?: boolean
@@ -496,10 +496,11 @@ function buildLiveQuoteEntryScript(locale: SiteLocale): string {
 
   function formatMinor(currency, minorStr) {
     const upper = String(currency || 'USD').toUpperCase();
-    const zeroDec = upper === 'JPY' || upper === 'KRW' || upper === 'VND';
+    const exponents = ${JSON.stringify(CURRENCY_DIGITS)};
+    const digits = Object.prototype.hasOwnProperty.call(exponents, upper) ? exponents[upper] : 2;
     const raw = Number(minorStr || '0');
     if (!Number.isFinite(raw)) return upper + ' 0';
-    const val = zeroDec ? raw.toFixed(0) : (raw / 100).toFixed(2);
+    const val = (raw / Math.pow(10, digits)).toFixed(digits);
     return upper + ' ' + val;
   }
 

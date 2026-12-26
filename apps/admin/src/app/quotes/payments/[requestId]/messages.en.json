@@ -326,6 +326,8 @@
     "possibleDuplicate": "This looks like a transfer you already counted (same reference, or same amount on the same day). Nothing was saved.",
     "duplicateWarning": "Compare with your bank statement. Confirm only if the bank shows two separate transfers.",
     "confirmSecond": "Confirm as a second transfer",
+    "overWarning": "This is {amount} more than is still due. The amount is what the buyer typed: check it on your bank statement before you confirm.",
+    "confirmOver": "Confirm the larger amount",
     "rejectedReason": "Reason: {reason}"
   }
 }
