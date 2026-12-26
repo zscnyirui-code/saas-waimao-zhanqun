@@ -26,7 +26,6 @@ import {
   upsertTradeShowCrmContactInTx,
 } from '@/server/d6-f7-operations-pg'
 import { getDb } from '@/server/db'
-import { parseDeclaredContactLines } from '@/server/declared-contact-lines'
 import { currentSession } from '@/server/session'
 
 export const dynamic = 'force-dynamic'
@@ -43,6 +42,51 @@ function parseTruthyFlag(raw: FormDataEntryValue | null): boolean {
     .trim()
     .toLowerCase()
   return val === 'true' || val === '1' || val === 'on'
+}
+
+interface DeclaredContactRowInput {
+  readonly email: string
+  readonly name: string
+  readonly company: string | null
+  readonly country: string
+}
+
+function parseDeclaredContactLines(rawText: string): {
+  readonly valid: readonly DeclaredContactRowInput[]
+  readonly invalidLines: number
+} {
+  const lines = rawText
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean)
+  const valid: DeclaredContactRowInput[] = []
+  let invalidLines = 0
+
+  for (let idx = 0; idx < lines.length; idx++) {
+    const line = lines[idx] ?? ''
+    const parts = line.split(',').map((p) => p.trim())
+    if (idx === 0 && !parts.some((p) => SIMPLE_EMAIL_RE.test(p)) && /email|country|name/i.test(line)) {
+      continue
+    }
+    const emailIdx = parts.findIndex((p) => SIMPLE_EMAIL_RE.test(p.toLowerCase()))
+    const countryIdx = parts.findIndex((p, i) => i !== emailIdx && /^[A-Za-z]{2}$/.test(p))
+    if (emailIdx < 0 || countryIdx < 0) {
+      invalidLines++
+      continue
+    }
+    const email = (parts[emailIdx] ?? '').toLowerCase()
+    const country = (parts[countryIdx] ?? '').toUpperCase()
+    if (email.length > 320) {
+      invalidLines++
+      continue
+    }
+    const remaining = parts.filter((_, i) => i !== emailIdx && i !== countryIdx && Boolean(parts[i]))
+    const name = (remaining[0] || email.split('@')[0] || 'Contact').slice(0, 200)
+    const company = remaining[1] ? remaining[1].slice(0, 300) : null
+    valid.push({ email, name, company, country })
+  }
+
+  return { valid, invalidLines }
 }
 
 export async function GET(request: Request): Promise<Response> {
