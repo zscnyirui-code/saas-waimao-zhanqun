@@ -208,6 +208,8 @@ const WATERMARK =
 export function previewHtml(html: string, base: string): string {
   return (
     html
+      // a preview visit is no buyer visit: the site events script is left out
+      .replace(/<script src="\/_api\/events\.js" defer><\/script>\n?/g, '')
       // buyer endpoints belong to the live storefront; in a preview those links go nowhere
       .replace(/\b(href|action)="\/_api\/[^"]*"/g, '$1="#"')
       .replace(/<meta[^>]+name="robots"[^>]*>/gi, '')

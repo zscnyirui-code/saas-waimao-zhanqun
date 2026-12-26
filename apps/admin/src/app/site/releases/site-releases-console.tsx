@@ -3,7 +3,6 @@
 import Link from 'next/link'
 import { type FormEvent, useId, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import type { ScheduledPublishView } from '@/server/scheduled-publish'
 import receiptEn from './delivery-receipt-messages.en.json'
 import receiptZhCN from './delivery-receipt-messages.zh-CN.json'
 import { type DeliveryReceiptView, deriveDeliveryReceipt, reconcileLiveVersionAfterReadback } from './delivery-receipt-model'
@@ -17,6 +16,7 @@ import {
   validateScheduledWindow,
 } from './release-schedule'
 import { ScheduledPublishPanel } from './scheduled-publish-panel'
+import type { ScheduledPublishView } from './scheduled-publish-view'
 
 export interface SiteReleaseRowView {
   readonly id: string

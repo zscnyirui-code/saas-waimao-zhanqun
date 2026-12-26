@@ -35,10 +35,11 @@ describe('#54 mobile funnel stored counts', () => {
       }
       const [acme] = sessions
       for (const age of [2, 20, 60])
-        await tx.query(`INSERT INTO inquiry (tenant_id, channel, message, created_at) VALUES ($1, 'WEB_FORM', 'hi', now() - make_interval(days => $2))`, [
-          acme?.tenantId,
-          age,
-        ])
+        await tx.query(
+          `INSERT INTO inquiry (tenant_id, channel, message, created_at, received_at)
+           VALUES ($1, 'WEB_FORM', 'hi', now() - make_interval(days => $2), now() - make_interval(days => $2))`,
+          [acme?.tenantId, age],
+        )
       for (const age of [1, 50])
         await tx.query(`INSERT INTO deal (tenant_id, title, created_at) VALUES ($1, 'd', now() - make_interval(days => $2))`, [acme?.tenantId, age])
       // 2 page views today, 1 ten days ago, 3 twenty days ago (event partitions start at the current month, so none older)
