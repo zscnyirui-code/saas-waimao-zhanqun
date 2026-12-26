@@ -1,5 +1,6 @@
 import { AppError } from '@platform/core'
 import type { Tx } from '@platform/db'
+import { returnUndeliveredFaqReplies } from './automation-inbox-pg'
 import { getDb } from './db'
 import { factLabel, factText } from './marketing-evidence'
 import type { AdminSession } from './session'
@@ -783,6 +784,7 @@ export async function executeF5InteractionAction(session: AdminSession, fields: 
           JSON.stringify({ standingGrantActive: active, faqOnly: true }),
         ],
       )
+      if (!active) await returnUndeliveredFaqReplies(tx, session.tenantId)
       okData = { action, standingGrantActive: active, grantId }
       return
     }
@@ -891,7 +893,7 @@ export async function executeF5InteractionAction(session: AdminSession, fields: 
       const lowerBody = bodyText.toLowerCase()
       for (const rule of rulesRes.rows) {
         const keywords = rule.keyword_pattern
-          .split(',')
+          .split(/[,，、；\r\n]/)
           .map((k) => k.trim().toLowerCase())
           .filter((k) => k.length > 0)
         if (!keywords.some((kw) => lowerBody.includes(kw))) continue
