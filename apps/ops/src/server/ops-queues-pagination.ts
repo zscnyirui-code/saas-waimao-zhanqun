@@ -4,7 +4,6 @@ import type { OpsLiveSectionData, OpsOverviewQueueId, OpsOverviewQueueRow, OpsQu
 import { getOpsDb, hasConfiguredOpsDatabase } from '@/server/db'
 import { currentOpsCookieSession } from '@/server/ops-api-http'
 import { isValidOpsUuid, verifyOpsPlatformStaffInDb } from '../../../../packages/db-repositories/src/ops-platform-wiring.ts'
-import { toShortKybRef } from '../app/kyb/kyb-review-model'
 
 type OpsDb = Awaited<ReturnType<typeof getOpsDb>>
 
@@ -226,7 +225,7 @@ export async function queryOpsQueuePageFromDb(
         const id = String(r.id)
         return {
           id,
-          ticketLabel: toShortKybRef(id),
+          ticketLabel: `KYB-${id.slice(0, 8)}`,
           href: `/kyb/${id}`,
           subjectLabel: `${String(r.subj)} · ${String(r.status)}`,
           oldestIso: toIso(r.ts),

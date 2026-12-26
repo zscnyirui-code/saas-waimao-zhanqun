@@ -26,7 +26,6 @@ import {
   verifyOpsPlatformStaffInDb,
 } from '../../../../packages/db-repositories/src/ops-platform-wiring.ts'
 import { listOpsStaffDirectoryInDb } from '../../../../packages/db-repositories/src/ops-staff-auth-factor-repo.ts'
-import { toShortKybRef } from '../app/kyb/kyb-review-model'
 
 interface TrackedQueryResult<T> {
   readonly state: OpsLiveReadState
@@ -154,8 +153,7 @@ async function queryOpsOverviewMetricsFromDb(db: OpsDb, actorStaffId: string): P
       (rows) =>
         extractUncappedQueue(rows, (r) => ({
           id: String(r.id),
-          ticketLabel: toShortKybRef(String(r.id)),
-          href: `/kyb/${String(r.id)}`,
+          ticketLabel: `KYB-${String(r.id).slice(0, 8)}`,
           subjectLabel: `${String(r.subj)} · ${String(r.status)}`,
           oldestIso: toIso(r.ts),
           ownerLabel: null,
@@ -182,7 +180,6 @@ async function queryOpsOverviewMetricsFromDb(db: OpsDb, actorStaffId: string): P
         extractUncappedQueue(rows, (r) => ({
           id: String(r.id),
           ticketLabel: `${String(r.id).slice(0, 8)} · ${String(r.source ?? 'REPORT')}`,
-          href: '/enforcement',
           subjectLabel: `${String(r.category ?? 'OTHER')} · ${String(r.target_url ?? '')}`,
           oldestIso: toIso(r.received_at),
           ownerLabel: typeof r.assignee_id === 'string' ? r.assignee_id.slice(0, 8) : null,
@@ -236,7 +233,6 @@ async function queryOpsOverviewMetricsFromDb(db: OpsDb, actorStaffId: string): P
         extractUncappedQueue(rows, (r) => ({
           id: String(r.id),
           ticketLabel: `DSP-${String(r.id).slice(0, 8)}`,
-          href: '/chargeback-cases',
           subjectLabel: `${String(r.provider ?? 'PSP')} · ${String(r.currency ?? 'USD')} ${toMajorString(money(String(r.amount_minor ?? 0), String(r.currency ?? 'USD')))} (${String(r.reason_code ?? 'DISPUTE')})`,
           oldestIso: toIso(r.opened_at),
           ownerLabel: null,
@@ -262,7 +258,6 @@ async function queryOpsOverviewMetricsFromDb(db: OpsDb, actorStaffId: string): P
         extractUncappedQueue(rows, (r) => ({
           id: String(r.id),
           ticketLabel: `DSAR-${String(r.id).slice(0, 8)}`,
-          href: '/dsar-workflow',
           subjectLabel: `${String(r.request_type ?? 'PRIVACY')} · ${String(r.status ?? 'RECEIVED')}`,
           oldestIso: toIso(r.received_at),
           ownerLabel: null,
