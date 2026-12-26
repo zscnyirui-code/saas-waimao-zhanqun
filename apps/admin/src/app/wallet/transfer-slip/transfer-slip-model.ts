@@ -1,6 +1,7 @@
 // 商户钱包概览、对公转账凭证三态回执与版本化价目表纯同构领域模型（无客户端指令，供 RSC 与客户端组件共享）。
 // 全链路采用 BigInt 最小货币单位整数运算与字符串分组格式化，彻底杜绝 IEEE-754 浮点误差，并对 36 位原始 UUID 全量脱敏。
 
+import { currencyExponent } from '@platform/core'
 import type { EnabledAdminLocale } from '@platform/i18n'
 
 export const WALLET_TRANSFER_SLIP_ENDPOINTS = {
@@ -9,7 +10,7 @@ export const WALLET_TRANSFER_SLIP_ENDPOINTS = {
   transferSlips: '/api/wallet/transfer-slips',
 } as const
 
-export const SUPPORTED_WALLET_CURRENCIES = ['CNY', 'USD', 'MYR', 'SGD'] as const
+export const SUPPORTED_WALLET_CURRENCIES = ['CNY', 'USD', 'MYR', 'SGD', 'VND'] as const
 export type WalletCurrency = (typeof SUPPORTED_WALLET_CURRENCIES)[number]
 
 export type WalletActorRole = 'owner' | 'finance' | 'admin' | 'editor' | 'sales' | 'viewer'
@@ -192,7 +193,7 @@ export function redactRawUuids(value: string, prefix: WalletRefPrefix = 'REF'): 
 export function parseWalletCurrency(raw: unknown, fallback: WalletCurrency = 'CNY'): WalletCurrency {
   if (typeof raw !== 'string') return fallback
   const upper = raw.trim().toUpperCase()
-  if (upper === 'CNY' || upper === 'USD' || upper === 'MYR' || upper === 'SGD') return upper
+  if (upper === 'CNY' || upper === 'USD' || upper === 'MYR' || upper === 'SGD' || upper === 'VND') return upper
   return fallback
 }
 
@@ -247,19 +248,20 @@ function groupBigIntDigits(nonNegativeWhole: bigint): string {
 }
 
 export function formatScaledMinorBigInt(minor: bigint, currency: WalletCurrency, locale: EnabledAdminLocale, scale: 2 | 4 = 2): string {
-  const divisor = scale === 4 ? 10000n : 100n
-  const fracDigits = scale === 4 ? 4 : 2
+  // scale 4 carries two digits beyond the currency's own minor unit (VND has none)
+  const fracDigits = currencyExponent(currency) + scale - 2
+  const divisor = 10n ** BigInt(fracDigits)
   const isNegative = minor < 0n
   const absMinor = isNegative ? -minor : minor
   const whole = absMinor / divisor
-  const frac = (absMinor % divisor).toString().padStart(fracDigits, '0')
+  const frac = fracDigits === 0 ? '' : `.${(absMinor % divisor).toString().padStart(fracDigits, '0')}`
   const grouped = groupBigIntDigits(whole)
   const sign = isNegative ? '-' : ''
 
   if (currency === 'CNY') {
-    return locale === 'zh-CN' ? `${sign}¥${grouped}.${frac}` : `${sign}CNY ${grouped}.${frac}`
+    return locale === 'zh-CN' ? `${sign}¥${grouped}${frac}` : `${sign}CNY ${grouped}${frac}`
   }
-  return `${sign}${currency} ${grouped}.${frac}`
+  return `${sign}${currency} ${grouped}${frac}`
 }
 
 export function formatMinorUnitsBigInt(minor: bigint, currency: WalletCurrency, locale: EnabledAdminLocale): string {
@@ -268,6 +270,7 @@ export function formatMinorUnitsBigInt(minor: bigint, currency: WalletCurrency, 
 
 export function parseMajorAmountToMinorBigInt(
   rawInput: string,
+  currency: WalletCurrency = 'CNY',
 ):
   | { readonly ok: true; readonly minor: bigint; readonly normalizedMajor: string }
   | { readonly ok: false; readonly errorCode: 'REQUIRED' | 'INVALID_FORMAT' | 'TOO_MANY_DECIMALS' | 'NON_POSITIVE' } {
@@ -284,19 +287,20 @@ export function parseMajorAmountToMinorBigInt(
   const parts = trimmed.split('.')
   const wholeRaw = parts[0] ?? '0'
   const fracRaw = parts[1] ?? ''
-  if (fracRaw.length > 2) {
+  const exp = currencyExponent(currency)
+  if (fracRaw.length > exp) {
     return { ok: false, errorCode: 'TOO_MANY_DECIMALS' }
   }
   const normalizedWhole = BigInt(wholeRaw)
-  const paddedFrac = fracRaw.padEnd(2, '0')
-  const minor = normalizedWhole * 100n + BigInt(paddedFrac)
+  const paddedFrac = fracRaw.padEnd(exp, '0')
+  const minor = normalizedWhole * 10n ** BigInt(exp) + BigInt(paddedFrac || '0')
   if (minor <= 0n) {
     return { ok: false, errorCode: 'NON_POSITIVE' }
   }
   return {
     ok: true,
     minor,
-    normalizedMajor: `${normalizedWhole.toString()}.${paddedFrac}`,
+    normalizedMajor: exp === 0 ? normalizedWhole.toString() : `${normalizedWhole.toString()}.${paddedFrac}`,
   }
 }
 
@@ -348,7 +352,7 @@ export function validateTransferSlipDraft(
   | { readonly ok: false; readonly fieldErrors: Partial<Record<TransferSlipFieldKey, string>> } {
   const fieldErrors: Partial<Record<TransferSlipFieldKey, string>> = {}
 
-  const parsedAmount = parseMajorAmountToMinorBigInt(input.amountMajor)
+  const parsedAmount = parseMajorAmountToMinorBigInt(input.amountMajor, parseWalletCurrency(input.currency, 'CNY'))
   if (!parsedAmount.ok) {
     fieldErrors.amountMajor = `AMOUNT_${parsedAmount.errorCode}`
   }
