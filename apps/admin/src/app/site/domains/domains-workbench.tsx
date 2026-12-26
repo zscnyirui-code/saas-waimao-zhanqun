@@ -86,6 +86,8 @@ export interface SiteDomainsWorkbenchProps {
   readonly initialKybStatus?: KybCaseStatusCode | null
   /** only the owner may read the verification status, so nobody else asks for it */
   readonly viewerIsOwner?: boolean
+  /** for everyone else: whether the server would accept a new domain from them */
+  readonly viewerCanBind?: boolean
 }
 
 function CertificateExpiry({ c, notAfter }: { c: DomainsCopy; notAfter: string }) {
@@ -177,6 +179,7 @@ export function SiteDomainsWorkbench({
   initialPlatformSite = null,
   initialKybStatus = 'APPROVED',
   viewerIsOwner = true,
+  viewerCanBind = false,
 }: SiteDomainsWorkbenchProps) {
   const c = resolveCopy(locale)
   const isOfflineMode = mode === 'offline' || typeof globalThis.fetch !== 'function'
@@ -323,7 +326,7 @@ export function SiteDomainsWorkbench({
 
     const kybRes = kybOutcome.value
     if (!kybRes) {
-      setKybTier('unknown')
+      setKybTier(viewerCanBind ? 'T1' : 'unknown')
       setLoading(false)
       return
     }
@@ -353,7 +356,7 @@ export function SiteDomainsWorkbench({
     } finally {
       setLoading(false)
     }
-  }, [isOfflineMode, viewerIsOwner])
+  }, [isOfflineMode, viewerIsOwner, viewerCanBind])
 
   useEffect(() => {
     void loadWorkspaceState()
@@ -765,6 +768,8 @@ export function SiteDomainsWorkbench({
             {loading ? c.overview.refreshingBtn : c.overview.refreshBtn}
           </Button>
         </div>
+
+        {!viewerIsOwner && !viewerCanBind ? <p className="text-xs text-ink">{(locale === 'en' ? cnameEn : cnameZh).cannotAddHere}</p> : null}
 
         {platformSite ? (
           <DataRow
