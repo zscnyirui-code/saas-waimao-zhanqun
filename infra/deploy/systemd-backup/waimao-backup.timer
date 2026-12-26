@@ -1,0 +1,9 @@
+[Unit]
+Description=waimao: daily backup
+
+[Timer]
+OnCalendar=*-*-* 18:47:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

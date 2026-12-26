@@ -26,6 +26,7 @@ export {
   runAdaptersBootGuard,
 } from './boot-guard.ts'
 export { OSS_COMPONENT_CATALOG } from './catalog.ts'
+export { scanForViruses, type VirusScanResult } from './clamav-scan.ts'
 export {
   createSandboxMessagingAdapter,
   createSandboxTurnstileAdapter,

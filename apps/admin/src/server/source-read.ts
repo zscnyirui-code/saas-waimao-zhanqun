@@ -244,7 +244,7 @@ export async function readSourceFile(db: Db, session: AdminSession, fileId: stri
   if (!stored) return
   const bytes = Buffer.from(stored.body)
 
-  // There is no virus scanner, so a file is never marked CLEAN (CLEAN files may be offered to buyers); only refused
+  // Virus scanning and CLEAN are decided at upload (virus-scan.ts); reading can only refuse
   let rejected = !signatureOk(bytes, file.name)
   let result: ReadResult | null = null
   let failure: { code: string; detail: string } | null = null
