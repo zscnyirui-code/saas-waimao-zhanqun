@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { type FormEvent, useId, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import type { ScheduledPublishView } from '@/server/scheduled-publish'
 import receiptEn from './delivery-receipt-messages.en.json'
 import receiptZhCN from './delivery-receipt-messages.zh-CN.json'
 import { type DeliveryReceiptView, deriveDeliveryReceipt, reconcileLiveVersionAfterReadback } from './delivery-receipt-model'
@@ -15,6 +16,7 @@ import {
   type ScheduleValidationReason,
   validateScheduledWindow,
 } from './release-schedule'
+import { ScheduledPublishPanel } from './scheduled-publish-panel'
 
 export interface SiteReleaseRowView {
   readonly id: string
@@ -163,10 +165,13 @@ export function SiteReleasesConsole({
   locale,
   initialSnapshot = null,
   canPublish = true,
+  initialSchedule = null,
 }: {
   readonly locale: string
   readonly canPublish?: boolean
   readonly initialSnapshot?: SiteReleasesSnapshotView | null
+  /** null: no database behind this page, so only the clearly labelled local preview is offered */
+  readonly initialSchedule?: ScheduledPublishView | null
 }) {
   const lang: 'en' | 'zh-CN' = locale === 'en' ? 'en' : 'zh-CN'
   const t = COPY[lang]
@@ -399,7 +404,7 @@ export function SiteReleasesConsole({
         onReconcile={() => void handleReconcileLive()}
       />
 
-      <ScheduledPublishSection lang={lang} />
+      {initialSchedule ? <ScheduledPublishPanel lang={lang} initialView={initialSchedule} /> : <ScheduledPublishSection lang={lang} />}
 
       <section
         aria-labelledby="release-history-heading"
