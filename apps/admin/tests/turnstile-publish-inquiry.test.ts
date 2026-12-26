@@ -28,8 +28,8 @@ vi.mock('@/server/session', () => ({
 vi.mock('next-intl/server', () => ({ getLocale: async () => 'en' }))
 
 const SITE_KEY = '1x00000000000000000000AA'
-const PASS_SECRET = '1x0000000000000000000000000000000AA'
-const FAIL_SECRET = '2x0000000000000000000000000000000AA'
+const ALWAYS_OK_KEY = '1x0000000000000000000000000000000AA'
+const ALWAYS_NO_KEY = '2x0000000000000000000000000000000AA'
 const TOKEN = 'XXXX.DUMMY.TOKEN.XXXX'
 const ROOT_DOMAIN = 'sites.neutral-host.test'
 const uid = (n: number) => `b7a50000-0000-4000-8000-${String(n).padStart(12, '0')}`
@@ -64,13 +64,13 @@ describe('Turnstile: publish, then a buyer inquiry through the storefront server
     vi.stubEnv('PLATFORM_SITE_ROOT_DOMAIN', ROOT_DOMAIN)
     // what run-admin.mjs does for the process that compiles pages
     const adminEnv: Record<string, string> = {}
-    applyTurnstileKeys(adminEnv, { TURNSTILE_SITE_KEY: SITE_KEY, TURNSTILE_SECRET_KEY: PASS_SECRET }, { secret: false })
+    applyTurnstileKeys(adminEnv, { TURNSTILE_SITE_KEY: SITE_KEY, TURNSTILE_SECRET_KEY: ALWAYS_OK_KEY }, { secret: false })
     vi.stubEnv('TURNSTILE_SITE_KEY', adminEnv.TURNSTILE_SITE_KEY ?? '')
     if (!process.env.TURNSTILE_LIVE_PROOF) {
       vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
         expect(url).toBe('https://challenges.cloudflare.com/turnstile/v0/siteverify')
         const form = init.body as URLSearchParams
-        return Response.json({ success: form.get('secret') === PASS_SECRET && form.get('response') === TOKEN })
+        return Response.json({ success: form.get('secret') === ALWAYS_OK_KEY && form.get('response') === TOKEN })
       })
     }
 
@@ -116,7 +116,7 @@ describe('Turnstile: publish, then a buyer inquiry through the storefront server
       expect(published).toMatchObject({ ok: true })
     }
 
-    for (const secret of [PASS_SECRET, FAIL_SECRET]) {
+    for (const secret of [ALWAYS_OK_KEY, ALWAYS_NO_KEY]) {
       // what run-storefront.mjs does with an upper-case secrets.json
       const env: Record<string, string> = { APP_PROFILE: 'local', STOREFRONT_STATIC_ROOT: staticRoot }
       applyTurnstileKeys(env, { TURNSTILE_SITE_KEY: SITE_KEY, TURNSTILE_SECRET_KEY: secret })
@@ -165,7 +165,7 @@ describe('Turnstile: publish, then a buyer inquiry through the storefront server
     expect(page.body).toContain(`data-sitekey="${SITE_KEY}"`)
     expect(page.body).toContain('data-turnstile-container="true"')
     expect(page.csp).toContain('https://challenges.cloudflare.com')
-    expect(page.body).not.toContain(PASS_SECRET)
+    expect(page.body).not.toContain(ALWAYS_OK_KEY)
   })
 
   it('refuses without a token, with a rejected token and from another tenant host, storing nothing', async () => {
