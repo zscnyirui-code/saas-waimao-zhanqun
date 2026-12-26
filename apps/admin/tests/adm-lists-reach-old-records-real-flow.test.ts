@@ -28,8 +28,11 @@ import { GET as paymentsRoute } from '@/app/api/payment-requests/route'
 import { MobileQuotesView } from '@/app/mobile/quotes/mobile-quotes-view'
 import PaymentsPage from '@/app/payments/page'
 import QuotesEditorPage from '@/app/quotes/editor/page'
+import { SalesInquiriesDesktop } from '@/components/desktop/sales-inquiries'
 import { SalesQuotesDesktop } from '@/components/desktop/sales-quotes'
 import { parseInquiriesCount } from '@/components/mobile/mobile-home-worklist'
+import { MobileInquiriesLive } from '@/components/mobile/mobile-inquiries-live'
+import { PaymentRequestsWorkbench } from '@/components/sales/payment-requests-workbench'
 import { listMerchantProductsSnapshot } from '@/server/merchant-catalog-ledger'
 import { listMerchantQuotesAndPayments } from '@/server/merchant-quotes-payments'
 import { listOrders } from '@/server/order-tracking'
@@ -40,6 +43,7 @@ const USER = 'c1000000-0000-4000-8000-000000000011'
 const OTHER_USER = 'c1000000-0000-4000-8000-000000000012'
 const SALES = 'c1000000-0000-4000-8000-000000000013'
 const EDITOR = 'c1000000-0000-4000-8000-000000000014'
+const VIEWER = 'c1000000-0000-4000-8000-000000000015'
 type Session = Parameters<typeof listOrders>[1]
 const me = { tenantId: TENANT, userId: USER } as Session
 const them = { tenantId: OTHER, userId: OTHER_USER } as Session
@@ -79,6 +83,7 @@ describe('lists of a workspace with a lot of data', () => {
         [TENANT, USER, 'OWNER'],
         [TENANT, SALES, 'SALES'],
         [TENANT, EDITOR, 'EDITOR'],
+        [TENANT, VIEWER, 'VIEWER'],
         [OTHER, OTHER_USER, 'OWNER'],
       ] as const) {
         await tx.query('INSERT INTO user_account (id, email, display_name) VALUES ($1, $2, $2)', [user, `${user}@example.test`])
@@ -253,11 +258,14 @@ describe('lists of a workspace with a lot of data', () => {
     expect((await quotesRoute(new Request('http://admin.test/api?q=QT'))).status).toBe(403)
   }, 60_000)
 
-  async function render(address: string, element: ReactNode) {
+  async function render(address: string, element: ReactNode, as: Session = me) {
     ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
     window.history.replaceState(null, '', address)
-    mocks.session.mockResolvedValue(me)
-    vi.stubGlobal('fetch', async (input: string) => quotesRoute(new Request(`http://admin.test${input}`)))
+    mocks.session.mockResolvedValue(as)
+    vi.stubGlobal('fetch', async (input: string) => {
+      const route = input.startsWith('/api/merchant/inquiries') ? inquiriesRoute : input.startsWith('/api/payment-requests') ? paymentsRoute : quotesRoute
+      return route(new Request(`http://admin.test${input}`))
+    })
     const host = document.body.appendChild(document.createElement('div'))
     const root = createRoot(host)
     await act(async () => root.render(element))
@@ -304,5 +312,44 @@ describe('lists of a workspace with a lot of data', () => {
     const older = await render('/mobile/quotes?page=2', createElement(MobileQuotesView, { locale: 'en', autoLoad: true }))
     expect(older.host.querySelector(`[data-quotes-detail="${draft}"]`)).not.toBeNull()
     await older.done()
+  }, 60_000)
+
+  it('offers a viewer no claim button and no new payment request', async () => {
+    const viewer = { tenantId: TENANT, userId: VIEWER } as Session
+    const inbox = await render(
+      '/inquiries',
+      createElement(SalesInquiriesDesktop, { locale: 'en', liveEnabled: true, escalationHref: '/inquiries/escalation', escalationLabel: 'Escalation' }),
+      viewer,
+    )
+    await act(async () => inbox.host.querySelector<HTMLButtonElement>('[data-action="load-inquiry-inbox"]')?.click())
+    await inbox.settle()
+    expect(inbox.host.textContent).toContain('Buyer 300')
+    expect(inbox.host.querySelector('[data-action="claim-inquiry"]')).toBeNull()
+    await inbox.done()
+    const payments = await render('/payments', createElement(PaymentRequestsWorkbench, { locale: 'en' }), viewer)
+    expect(payments.host.querySelector('[data-payments-state="error"]')).not.toBeNull()
+    expect(payments.host.querySelector('[data-payments-action="open-create"]')).toBeNull()
+    await payments.done()
+  }, 60_000)
+
+  it('keeps the inbox on its page when it reloads', async () => {
+    const view = await render('/inquiries', createElement(MobileInquiriesLive, { locale: 'en', autoLoad: true, pageSize: 200 }))
+    const click = async (selector: string) => {
+      await act(async () => view.host.querySelector<HTMLButtonElement>(selector)?.click())
+      await view.settle()
+    }
+    // The first 200 are Buyer 300 down to Buyer 101; page two holds the rest
+    expect(view.host.textContent).not.toContain('Buyer 100')
+    await click('[data-action="inbox-older"]')
+    expect(view.host.textContent).toContain('Buyer 100')
+    await click('[data-action="mobile-load-inquiries"]')
+    expect(view.host.textContent).toContain('Buyer 100')
+    expect(view.host.textContent).not.toContain('Buyer 300')
+    await view.done()
+    // A browser reload keeps the address, and the inbox returns to that page by itself
+    expect(window.location.search).toBe('?page=2')
+    const reloaded = await render('/inquiries?page=2', createElement(MobileInquiriesLive, { locale: 'en', pageSize: 200 }))
+    expect(reloaded.host.textContent).toContain('Buyer 100')
+    await reloaded.done()
   }, 60_000)
 })

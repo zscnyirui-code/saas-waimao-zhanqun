@@ -11,7 +11,7 @@ import { type MouseEvent, useEffect, useMemo, useRef, useState } from 'react'
 import type { readAssignedAction } from '@/app/inquiries/assigned-action'
 import type { readMessageAction } from '@/app/inquiries/message-action'
 import { Icon } from '@/components/icons'
-import { InboxSearch, type InboxTotals, inboxUrl } from '@/components/inbox-search'
+import { InboxSearch, type InboxTotals, inboxUrl, rememberedInbox, rememberInbox } from '@/components/inbox-search'
 import { InquiryInsightPanel } from '@/components/inquiry-insight/inquiry-insight-panel'
 import { LIST_PAGE_SIZE } from '@/components/list-cap'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
@@ -303,6 +303,8 @@ export function SalesInquiriesDesktop({
   const [inboxTotals, setInboxTotals] = useState<InboxTotals | null>(null)
   const [inboxQuery, setInboxQuery] = useState('')
   const [inboxPage, setInboxPage] = useState(1)
+  // Contact details are hidden only from the read-only role, which also gets no claim button
+  const [readOnlyRole, setReadOnlyRole] = useState(false)
 
   useEffect(() => {
     if (!items) {
@@ -387,6 +389,13 @@ export function SalesInquiriesDesktop({
     setQuoteHandoff(null)
   }
 
+  // After a browser reload or back, the inbox returns to the search and page in the address
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once, on arrival
+  useEffect(() => {
+    const last = rememberedInbox()
+    if (last) void handleLoadInbox(last.query, '', last.page)
+  }, [])
+
   // With more than one page, a tab is filtered in the database, so it reaches older inquiries too
   function handleStatusFilter(next: InquiryStatusFilter) {
     setStatusFilter(next)
@@ -402,6 +411,8 @@ export function SalesInquiriesDesktop({
       const data = (await res.json()) as { items: LiveInquiryListItem[] } & Partial<InboxTotals>
       setInboxQuery(query)
       setInboxPage(page)
+      setReadOnlyRole(data.items.some((item) => item.piiRedacted))
+      rememberInbox(query, page)
       setInboxTotals(
         data.statusCounts && data.total !== undefined ? { total: data.total, matched: data.matched ?? data.total, statusCounts: data.statusCounts } : null,
       )
@@ -808,7 +819,7 @@ export function SalesInquiriesDesktop({
             <span className="type-body">{t.mineOnly}</span>
           </button>
 
-          {liveEnabled && selected ? (
+          {liveEnabled && selected && !readOnlyRole ? (
             <Button
               type="button"
               variant="outline"

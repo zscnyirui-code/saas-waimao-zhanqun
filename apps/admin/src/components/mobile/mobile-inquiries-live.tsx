@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { InboxSearch, inboxUrl } from '@/components/inbox-search'
+import { InboxSearch, inboxUrl, rememberedInbox, rememberInbox } from '@/components/inbox-search'
 import { LIST_PAGE_SIZE } from '@/components/list-cap'
 import en from './mobile-inquiries-messages.en.json'
 import zhCN from './mobile-inquiries-messages.zh-CN.json'
@@ -113,6 +113,7 @@ export function MobileInquiriesLive({ locale, initialState = 'empty', pageSize =
       }
       const valid = data.items.filter(isListItem)
       setItems(valid)
+      rememberInbox(query, serverPage)
       setSearch({ query, total: data.total ?? valid.length, matched: data.matched ?? data.total ?? valid.length, page: serverPage })
       setPage(1)
       setViewState(valid.length > 0 ? 'loaded' : 'empty')
@@ -125,8 +126,9 @@ export function MobileInquiriesLive({ locale, initialState = 'empty', pageSize =
   }, [])
 
   useEffect(() => {
-    if (autoLoad) {
-      void loadInquiries()
+    const last = rememberedInbox()
+    if (autoLoad || last) {
+      void loadInquiries(last?.query, '', last?.page)
     }
     return () => {
       abortRef.current?.abort()

@@ -214,16 +214,18 @@ export function PaymentRequestsWorkbench({ locale, initialSnapshot, status, serv
           <Button asChild variant="outline" className="ui-press-outline min-h-11">
             <Link href="/quotes">{copy.actions.goToQuotes}</Link>
           </Button>
-          <Button
-            ref={createTriggerRef}
-            type="button"
-            variant="default"
-            data-payments-action="open-create"
-            onClick={() => setCreateOpen(true)}
-            className="ui-press-primary min-h-11"
-          >
-            {copy.actions.createRequest}
-          </Button>
+          {phase === 'error' && errorKind === 'forbidden' ? null : (
+            <Button
+              ref={createTriggerRef}
+              type="button"
+              variant="default"
+              data-payments-action="open-create"
+              onClick={() => setCreateOpen(true)}
+              className="ui-press-primary min-h-11"
+            >
+              {copy.actions.createRequest}
+            </Button>
+          )}
         </div>
       </header>
 

@@ -7,7 +7,7 @@ export function pageNumber(raw: unknown): number {
 }
 
 /** What the address asks a list to show, as the trailing arguments of its loader; empty for the plain first page */
-export function listArgs(q: unknown, page: unknown): [] | [string, number] {
+export function listArgs(q: unknown, page: unknown): [search?: string, page?: number] {
   const query = typeof q === 'string' ? q.trim() : ''
   const at = pageNumber(page)
   return query || at > 1 ? [query, at] : []
