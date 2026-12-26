@@ -124,12 +124,21 @@ export interface QuoteEditorSnapshotInput {
   readonly pdfServiceConnected?: boolean
   /** 快照来自数据库里的报价：隐藏库里没有的字段（SKU、税率、折扣），币种不可改 */
   readonly storedQuote?: boolean
+  /** 成员没有发送权限时的提交审批状态（只有真库快照带这一项） */
+  readonly approval?: QuoteApprovalState | null
   readonly quote?: QuoteDetailRecordInput | null
   readonly lines?: readonly QuoteLineItemInput[]
   readonly revisions?: readonly QuoteRevisionRecordInput[]
 }
 
+export interface QuoteApprovalState {
+  readonly canSubmit: boolean
+  readonly state: 'PENDING' | 'REJECTED' | null
+  readonly reason: string | null
+}
+
 export interface NormalizedQuoteSnapshot {
+  readonly approval: QuoteApprovalState | null
   readonly actorRole: QuoteActorRole
   readonly canDirectSend: boolean
   readonly salesLimitMinor: bigint | null
@@ -701,6 +710,7 @@ export function normalizeQuoteSnapshot(raw: QuoteEditorSnapshotInput, fallbackQu
   const shareUrlRaw = (quoteObj?.shareUrl ?? '').trim()
 
   return {
+    approval: raw.approval ?? null,
     actorRole: normalizeActorRole(raw.actorRole),
     canDirectSend: raw.canDirectSend !== false,
     salesLimitMinor,

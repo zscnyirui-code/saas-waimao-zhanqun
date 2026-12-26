@@ -6,6 +6,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
+import { OneTimeCodeInput } from '@/components/ui/one-time-code-input'
 import { cn } from '@/lib/utils'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
@@ -156,6 +157,8 @@ export function PaymentRefundPayoutWorkbench({
   const [receivedAmountMajor, setReceivedAmountMajor] = useState('')
   const [voucherVerified, setVoucherVerified] = useState(false)
   const [finalReconcileConfirm, setFinalReconcileConfirm] = useState(false)
+  const [duplicateWarned, setDuplicateWarned] = useState(false)
+  const [duplicateConfirmed, setDuplicateConfirmed] = useState(false)
   const [reconcileErrors, setReconcileErrors] = useState<
     Partial<Record<'slip' | 'voucher' | 'bankSerial' | 'currency' | 'amount' | 'finalConfirm', ReconcileValidationErrorCode>>
   >({})
@@ -269,6 +272,8 @@ export function PaymentRefundPayoutWorkbench({
     setReceivedAmountMajor(formatMinorToPlainMajor(slip.expectedAmountMinor, slip.expectedCurrency))
     setVoucherVerified(false)
     setFinalReconcileConfirm(false)
+    setDuplicateWarned(false)
+    setDuplicateConfirmed(false)
     setReconcileErrors({})
   }
 
@@ -287,6 +292,8 @@ export function PaymentRefundPayoutWorkbench({
     }
     setReconcileErrors({})
     setFinalReconcileConfirm(false)
+    setDuplicateWarned(false)
+    setDuplicateConfirmed(false)
     setReconcileStep(2)
   }
 
@@ -317,15 +324,27 @@ export function PaymentRefundPayoutWorkbench({
           receivedCurrency: check.currency,
           receivedMinor: check.receivedMinor.toString(),
           voucherVerified: true,
+          ...(duplicateConfirmed ? { confirmDuplicate: true } : {}),
         }),
       })
       if (!res.ok) {
         const refusal = (await res.json().catch(() => null)) as { reason?: string } | null
         const serialRecorded = refusal?.reason === 'serial_recorded'
+        if (refusal?.reason === 'possible_duplicate') setDuplicateWarned(true)
         setReconcileErrors({
-          slip: serialRecorded ? 'SERIAL_RECORDED' : res.status === 409 ? 'SLIP_ALREADY_RECONCILED' : res.status === 400 ? 'DETAILS_REJECTED' : 'SUBMIT_FAILED',
+          slip: serialRecorded
+            ? 'SERIAL_RECORDED'
+            : refusal?.reason === 'possible_duplicate'
+              ? 'POSSIBLE_DUPLICATE'
+              : refusal?.reason === 'over_due'
+                ? 'OVER_DUE'
+                : res.status === 409
+                  ? 'SLIP_ALREADY_RECONCILED'
+                  : res.status === 400
+                    ? 'DETAILS_REJECTED'
+                    : 'SUBMIT_FAILED',
         })
-        if (res.status === 409 && !serialRecorded && shouldAutoFetch) void loadOverview(true)
+        if (res.status === 409 && !refusal?.reason && shouldAutoFetch) void loadOverview(true)
         return
       }
       const payload = (await res.json().catch(() => ({}))) as {
@@ -1308,19 +1327,15 @@ export function PaymentRefundPayoutWorkbench({
               <label htmlFor={stepUpCodeInputId} className="block type-body-strong text-ink">
                 {copy.stepUpGate.codeLabel}
               </label>
-              <input
+              <OneTimeCodeInput
                 id={stepUpCodeInputId}
                 name="totpCode"
-                type="text"
-                inputMode="numeric"
                 autoComplete="one-time-code"
-                maxLength={6}
                 placeholder={copy.stepUpGate.codePlaceholder}
                 value={totpCode}
                 aria-invalid={stepUpState === 'RM44' ? 'true' : 'false'}
                 aria-describedby={stepUpCodeHintId}
-                onChange={(e) => setTotpCode(e.target.value)}
-                className="min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 font-mono type-body tracking-widest text-ink"
+                onChange={setTotpCode}
               />
               <p id={stepUpCodeHintId} className="type-caption text-ink-muted">
                 {copy.stepUpGate.codeHint}
@@ -1541,6 +1556,19 @@ export function PaymentRefundPayoutWorkbench({
                   <p role="alert" className="type-caption font-medium text-danger">
                     {copy.reconcileDialog.errors[reconcileErrors.slip]}
                   </p>
+                ) : null}
+
+                {duplicateWarned ? (
+                  <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-[var(--radius-control)] border border-line bg-surface-muted p-3.5">
+                    <input
+                      type="checkbox"
+                      data-slip-duplicate-confirm=""
+                      checked={duplicateConfirmed}
+                      onChange={(e) => setDuplicateConfirmed(e.target.checked)}
+                      className="mt-0.5 size-5 shrink-0 cursor-pointer"
+                    />
+                    <span className="min-w-0 flex-1 type-body text-ink [overflow-wrap:anywhere]">{copy.reconcileDialog.duplicateConfirm}</span>
+                  </label>
                 ) : null}
               </div>
             )}

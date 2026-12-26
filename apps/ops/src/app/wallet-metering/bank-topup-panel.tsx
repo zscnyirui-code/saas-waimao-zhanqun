@@ -32,6 +32,10 @@ const COPY = {
     invalid: 'Enter the bank reference, the amount received and a note of at least 4 characters.',
     duplicate: 'This bank reference has already been used.',
     failed: 'The transfer was not credited. Reload the page and check its state.',
+    alertsTitle: 'Online payment alerts',
+    alertsSubtitle: 'Refunds, disputes and payments that were not credited (last 90 days). Nothing here changes a balance by itself.',
+    sandbox: 'SANDBOX',
+    kinds: { REFUND: 'Refund', DISPUTE: 'Dispute', MISMATCH: 'Payment does not match the order', LATE_PAYMENT: 'Paid after the order closed' },
   },
   'zh-CN': {
     title: '待核对的银行转账充值',
@@ -50,6 +54,10 @@ const COPY = {
     invalid: '请填写银行流水号、到账金额，以及不少于 4 字的核对说明。',
     duplicate: '这个银行流水号已经用过。',
     failed: '没有入账。请刷新页面查看这笔充值的状态。',
+    alertsTitle: '在线支付告警',
+    alertsSubtitle: '退款、争议和未能入账的付款（近 90 天）。这里的内容不会自动改动任何余额。',
+    sandbox: '沙盒',
+    kinds: { REFUND: '退款', DISPUTE: '争议', MISMATCH: '付款与订单不一致', LATE_PAYMENT: '订单关闭后到款' },
   },
 } as const
 
@@ -62,6 +70,17 @@ interface PendingTopup {
   readonly amountMinor: string
   readonly note: string | null
   readonly remittanceCode: string
+  readonly createdAt: string
+}
+
+interface PaymentAlert {
+  readonly kind: 'REFUND' | 'DISPUTE' | 'MISMATCH' | 'LATE_PAYMENT'
+  readonly sandbox: boolean
+  readonly eventName: string | null
+  readonly tenantName: string
+  readonly currency: WalletCurrency
+  readonly amountMinor: string | null
+  readonly topupRef: string
   readonly createdAt: string
 }
 
@@ -185,7 +204,7 @@ function TopupForm({
 
 export function BankTopupPanel({ locale }: { readonly locale: string }) {
   const copy = locale === 'en' ? COPY.en : COPY['zh-CN']
-  const [data, setData] = useState<{ canWrite: boolean; topups: PendingTopup[] } | 'loading' | 'error'>('loading')
+  const [data, setData] = useState<{ canWrite: boolean; topups: PendingTopup[]; alerts?: PaymentAlert[] } | 'loading' | 'error'>('loading')
 
   const load = useCallback(async () => {
     setData('loading')
@@ -234,6 +253,23 @@ export function BankTopupPanel({ locale }: { readonly locale: string }) {
             <TopupForm key={item.topupRef} locale={locale} copy={copy} item={item} canWrite={data.canWrite} onConfirmed={handleConfirmed} />
           ))
         : null}
+      {typeof data === 'object' && data.alerts?.length ? (
+        <div data-payment-alerts="" role="status" className="min-w-0 space-y-2 rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft p-4">
+          <h3 className="type-h3 text-ink">{copy.alertsTitle}</h3>
+          <p className="text-xs text-ink">{copy.alertsSubtitle}</p>
+          <ul className="space-y-2">
+            {data.alerts.map((alert) => (
+              <li key={`${alert.topupRef}-${alert.kind}-${alert.eventName}-${alert.createdAt}`} className="text-xs text-ink [overflow-wrap:anywhere]">
+                <span className="font-medium">{`${alert.sandbox ? `[${copy.sandbox}] ` : ''}${copy.kinds[alert.kind]}`}</span>
+                {` · ${scrubRawUuids(alert.tenantName, 'TNT')} · ${alert.topupRef}`}
+                {alert.amountMinor ? ` · ${formatMinorCurrency(BigInt(alert.amountMinor), alert.currency)}` : ''}
+                {alert.eventName ? ` · ${alert.eventName}` : ''}
+                {` · ${alert.createdAt.slice(0, 16).replace('T', ' ')} UTC`}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
     </section>
   )
 }

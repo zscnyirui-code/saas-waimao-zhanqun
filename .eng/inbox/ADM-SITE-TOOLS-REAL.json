@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-SITE-TOOLS-REAL",
+      "title": "Honest release checks and a true published preview link",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "C6",
+      "deps": [],
+      "accept": "After publishing, change the theme without publishing: the published preview link keeps the old colour, and /site/releases/qa shows only the fact check as passed."
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-SITE-TOOLS-REAL",
+      "text": "Merged through train 15. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-25",
+      "task": "ADM-SITE-TOOLS-REAL",
+      "title": "Honest release checks and a true published preview link",
+      "summary": "Areas that no release check covers now read Not checked, and the published preview link shows the live release instead of unpublished settings."
+    }
+  ]
+}

@@ -1,0 +1,139 @@
+// A4-05 / #115：所有者提交（或补件）企业验证资料，进入人工审核队列。
+// 登记证明文件加密后落盘（A4-11），库里只有对象键；不调用任何外部核验，所以不扣验证费，也不写筛查结果。
+import { createCipheriv, createHash, randomBytes, randomUUID } from 'node:crypto'
+import { rm } from 'node:fs/promises'
+import path from 'node:path'
+import { AppError } from '@platform/core'
+import type { Db } from '@platform/db'
+import type { AdminSession } from './session'
+import { writeStorefrontObjectToDisk } from './storefront-object-disk'
+
+export interface KybSubmission {
+  readonly legalName: string
+  readonly countryRegion: string
+  readonly registrationNumber: string
+  readonly legalRepresentative: string
+  readonly registeredAddress: string
+  readonly file: { readonly name: string; readonly type: string; readonly bytes: Buffer }
+  readonly ubos: readonly {
+    fullName: string
+    nationality: string
+    residenceCountry: string
+    ownershipBasisPoints: number
+    isController: boolean
+  }[]
+  readonly supplementRemark: string
+}
+
+/** version | iv | tag | ciphertext, bound to the workspace */
+function encryptFile(bytes: Buffer, tenantId: string): Buffer {
+  const key = Buffer.from(process.env.FIELD_ENCRYPTION_KEY?.trim() ?? '', 'base64')
+  if (key.length !== 32) throw new AppError('external_unavailable', 'encryption_not_configured')
+  const iv = randomBytes(12)
+  const cipher = createCipheriv('aes-256-gcm', key, iv)
+  cipher.setAAD(Buffer.from(`kyb_document:${tenantId}`))
+  const body = Buffer.concat([cipher.update(bytes), cipher.final()])
+  return Buffer.concat([Buffer.from([1]), iv, cipher.getAuthTag(), body])
+}
+
+export async function submitKybDossier(db: Db, session: AdminSession, input: KybSubmission) {
+  // 受益人（持股 25% 以上）和实际控制人才入库（A4-05）
+  const owners = input.ubos.filter((o) => o.ownershipBasisPoints >= 2500 || o.isController)
+  if (owners.length === 0) throw new AppError('invalid_input', 'controller_required')
+
+  const root = process.env.STOREFRONT_STATIC_ROOT?.trim() || '.data/storefront'
+  const sha256 = createHash('sha256').update(input.file.bytes).digest('hex')
+  // 每次提交用新对象名：事务没提交时删掉它，不会碰到以前已入库的文件
+  const objectPath = `kyb/${session.tenantId}/${sha256}-${randomUUID()}.enc`
+  const discard = async () => {
+    const file = path.resolve(root, 'objects', ...objectPath.split('/'))
+    await Promise.all([file, `${file}.__meta__.json`].map((f) => rm(f, { force: true })))
+  }
+
+  const submit = db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
+    const allowed = await tx.query<{ ok: boolean }>(`SELECT app_member_can($1, 'kyb.manage') AS ok`, [session.tenantId])
+    if (!allowed.rows[0]?.ok) throw new AppError('forbidden', '只有所有者能提交企业验证')
+
+    await tx.query(`INSERT INTO kyb_case (tenant_id) VALUES ($1) ON CONFLICT (tenant_id) DO NOTHING`, [session.tenantId])
+    const found = await tx.query<{ id: string; status: string }>('SELECT id, status FROM kyb_case WHERE tenant_id = $1 FOR UPDATE', [session.tenantId])
+    const kybCase = found.rows[0]
+    // 审核中、已通过时资料锁定；未通过走申诉
+    if (!kybCase || (kybCase.status !== 'NOT_SUBMITTED' && kybCase.status !== 'NEEDS_INFO')) throw new AppError('conflict', 'not_submittable')
+    const paid = await tx.query(`SELECT 1 FROM topup WHERE tenant_id = $1 AND status = 'CREDITED' LIMIT 1`, [session.tenantId])
+    if (paid.rows.length === 0) throw new AppError('conflict', 'topup_required') // R-063
+
+    await writeStorefrontObjectToDisk(root, {
+      tenantId: session.tenantId,
+      path: objectPath,
+      body: encryptFile(input.file.bytes, session.tenantId),
+      contentType: 'application/octet-stream',
+    })
+
+    await tx.query(
+      `UPDATE kyb_case SET registration_country = $3, registration_no = $4, legal_name = $5, legal_representative = $6, registered_address = $7
+        WHERE tenant_id = $1 AND id = $2`,
+      [session.tenantId, kybCase.id, input.countryRegion, input.registrationNumber, input.legalName, input.legalRepresentative, input.registeredAddress],
+    )
+    await tx.query('DELETE FROM beneficial_owner WHERE tenant_id = $1 AND case_id = $2', [session.tenantId, kybCase.id])
+    for (const owner of owners) {
+      await tx.query(
+        `INSERT INTO beneficial_owner (tenant_id, case_id, full_name, is_ubo, is_controller, ownership_pct, nationality, residence_country)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+        [
+          session.tenantId,
+          kybCase.id,
+          owner.fullName,
+          owner.ownershipBasisPoints >= 2500,
+          owner.isController,
+          owner.ownershipBasisPoints / 100,
+          owner.nationality,
+          owner.residenceCountry,
+        ],
+      )
+    }
+    const inserted = await tx.query(
+      `INSERT INTO kyb_document (tenant_id, case_id, doc_type, storage_key, file_name, mime_type, size_bytes, sha256, uploaded_by)
+       VALUES ($1, $2, 'REGISTRATION_CERT', $3, $4, $5, $6, $7, $8)
+       ON CONFLICT (tenant_id, case_id, sha256) DO NOTHING RETURNING id`,
+      [session.tenantId, kybCase.id, objectPath, input.file.name, input.file.type, input.file.bytes.byteLength, sha256, session.userId],
+    )
+    const done = await tx.query<{ submitted_at: Date }>(`UPDATE kyb_case SET status = 'IN_REVIEW' WHERE tenant_id = $1 AND id = $2 RETURNING submitted_at`, [
+      session.tenantId,
+      kybCase.id,
+    ])
+    // 补充说明交给审核人员：与申诉一样记成一张企业验证工单
+    if (input.supplementRemark) {
+      const ticket = await tx.query<{ id: string }>(
+        `INSERT INTO ticket (tenant_id, category, priority, subject, source, opened_by, context)
+         VALUES ($1, 'KYB', 'NORMAL', 'KYB submission note', 'ADMIN', $2, $3::jsonb) RETURNING id`,
+        [session.tenantId, session.userId, JSON.stringify({ kybCaseId: kybCase.id })],
+      )
+      await tx.query(`INSERT INTO ticket_message (tenant_id, ticket_id, author_type, author_id, body) VALUES ($1, $2, 'USER', $3, $4)`, [
+        session.tenantId,
+        ticket.rows[0]?.id,
+        session.userId,
+        input.supplementRemark,
+      ])
+    }
+    await tx.query(
+      `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
+       VALUES ($1, 'USER', $2, 'kyb.submit', 'kyb_case', $3, '{}'::jsonb)`,
+      [session.tenantId, session.userId, kybCase.id],
+    )
+    const submittedAt = done.rows[0]?.submitted_at
+    return {
+      submissionId: kybCase.id,
+      submittedAt: submittedAt?.toISOString(),
+      reviewMode: 'MANUAL_QUEUE',
+      status: 'IN_REVIEW',
+      reused: inserted.rows.length === 0,
+    }
+  })
+  const { reused, ...receipt } = await submit.catch(async (error) => {
+    await discard()
+    throw error
+  })
+  // 同一份文件以前已入库（补件时原样再传）：沿用原对象
+  if (reused) await discard()
+  return receipt
+}

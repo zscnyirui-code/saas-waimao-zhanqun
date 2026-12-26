@@ -1,7 +1,9 @@
 import { createHash, createHmac, randomBytes } from 'node:crypto'
 import { publicUrl } from '@platform/access-gate'
 import type { Tx } from '@platform/db'
+import { openWebhookSecret, sealWebhookSecret } from '@platform/db-repositories/webhook-secret'
 import { NextResponse } from 'next/server'
+import { API_KEY_REPEAT_WINDOW_SEC, newApiKey, ONCE_RECEIPT_COOKIE, ONCE_RECEIPT_TTL_SEC, openApiKeyReceipt, sealApiKeyReceipt } from '@/server/api-key-receipt'
 import { getDb } from '@/server/db'
 import {
   ALLOWED_EXPORT_DATASETS,
@@ -350,8 +352,31 @@ function formatDatasetResponse(dataset: ExportDataset, rows: readonly Record<str
   })
 }
 
+const receiptCookieOptions = (url: URL) => ({ httpOnly: true, sameSite: 'lax', secure: url.protocol === 'https:', path: '/api/r3r4/growth' }) as const
+
+/** Shows the just issued key once: the response that carries it also removes the cookie, so a reload finds nothing. */
+async function showApiKeyReceipt(request: Request, url: URL): Promise<Response> {
+  const session = await currentSession()
+  if (!session) return NextResponse.redirect(new URL('/login', url.origin), 303)
+  const raw = (request.headers.get('cookie') ?? '')
+    .split(';')
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(`${ONCE_RECEIPT_COOKIE}=`))
+    ?.slice(ONCE_RECEIPT_COOKIE.length + 1)
+  const receipt = openApiKeyReceipt(raw, session)
+  const title = receipt ? 'Open API Key Issued (One-Time Receipt)' : 'API key already shown'
+  const body = receipt
+    ? `<p><strong>${escapeHtml(receipt.label)}</strong></p><pre style="background:#f4f4f5;padding:16px;border-radius:8px;overflow-x:auto;font-size:14px">${escapeHtml(receipt.apiKey)}</pre><p>此一次性明文回执不会存入数据库（库内仅保存 SHA-256 摘要）。请立即复制保存。</p><p lang="en">This key is shown only once; we keep just its SHA-256 hash. Copy it now.</p>`
+    : '<p>密钥只显示一次，现在无法再次查看。没有复制到的话，请吊销它并重新签发。</p><p lang="en">The key is shown only once and cannot be shown again. If you did not copy it, revoke it and issue a new one.</p>'
+  const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title></head><body style="font-family:system-ui,sans-serif;max-width:680px;margin:40px auto;padding:24px;line-height:1.5"><h1>${title}</h1>${body}<p><a href="/settings/data-api" style="display:inline-block;padding:12px 0">返回数据与开放接口工作台 / Back to data &amp; API →</a></p></body></html>`
+  const response = new NextResponse(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'private, no-store' } })
+  response.cookies.set(ONCE_RECEIPT_COOKIE, '', { ...receiptCookieOptions(url), maxAge: 0 })
+  return response
+}
+
 export async function GET(request: Request): Promise<Response> {
   const url = new URL(request.url)
+  if (url.searchParams.get('receipt') === 'api_key') return showApiKeyReceipt(request, url)
   const exportValues = url.searchParams.getAll('export')
   if (exportValues.length > 1) {
     return NextResponse.json({ code: 'duplicate_export_selector' }, { status: 400, headers: { 'Cache-Control': 'private, no-store' } })
@@ -422,6 +447,21 @@ async function canEditPages(tx: Pick<Tx, 'query'>, tenantId: string): Promise<bo
   return res.rows[0]?.allowed === true
 }
 
+/** The key itself and its hash never go into the record */
+async function auditOpenApiKey(
+  tx: Pick<Tx, 'query'>,
+  session: { readonly tenantId: string; readonly userId: string },
+  action: 'open_api_key.created' | 'open_api_key.revoked',
+  keyId: string,
+  metadata: Readonly<Record<string, unknown>>,
+): Promise<void> {
+  await tx.query(
+    `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
+     VALUES ($1::uuid, 'USER', $2::uuid, $3, 'tenant_open_api_key', $4::uuid, $5::jsonb)`,
+    [session.tenantId, session.userId, action, keyId, JSON.stringify(metadata)],
+  )
+}
+
 export async function POST(request: Request): Promise<Response> {
   const url = publicUrl(request)
   const origin = request.headers.get('origin')
@@ -461,6 +501,7 @@ export async function POST(request: Request): Promise<Response> {
     readonly htmlNote?: string
   } | null = null
   let pendingWebhookReceiptCookie: string | null = null
+  let apiKeyIssued: { readonly label: string; readonly apiKey: string } | null = null
   let createdWebhookJson: Record<string, unknown> | null = null
   let pendingLiveWebhookDispatch: {
     readonly eventType: WebhookEventType
@@ -1009,16 +1050,33 @@ export async function POST(request: Request): Promise<Response> {
         return
       }
 
-      const issuedValue = ['tp', 'live', randomBytes(18).toString('hex')].join('_')
+      const issuedValue = newApiKey(String(form.get('formToken') ?? ''), session)
       const keyPrefix = issuedValue.slice(0, 14)
       const hash = createHash('sha256').update(issuedValue, 'utf8').digest('hex')
       const inserted = await tx.query<{ id: string }>(
         `INSERT INTO tenant_open_api_key (tenant_id, key_label, key_prefix, key_sha256, scopes)
          VALUES ($1::uuid, $2, $3, $4, $5::text[])
+         ON CONFLICT (key_sha256) DO NOTHING
          RETURNING id::text AS id`,
         [session.tenantId, keyLabel, keyPrefix, hash, scopes],
       )
-      const keyId = inserted.rows[0]?.id ?? ''
+      let keyId = inserted.rows[0]?.id
+      if (!keyId) {
+        // The same form again: a double click gets the same receipt, anything later gets nothing back.
+        const repeat = await tx.query<{ id: string }>(
+          `SELECT id::text AS id FROM tenant_open_api_key
+            WHERE tenant_id = $1::uuid AND key_sha256 = $2 AND revoked_at IS NULL AND created_at > now() - make_interval(secs => $3::int)`,
+          [session.tenantId, hash, API_KEY_REPEAT_WINDOW_SEC],
+        )
+        keyId = repeat.rows[0]?.id
+        if (!keyId) {
+          errorResp = { status: 409, body: { code: 'api_key_form_already_used' } }
+          return
+        }
+      }
+      // a repeat of the same form created nothing, so it adds no audit entry
+      if (inserted.rows[0]) await auditOpenApiKey(tx, session, 'open_api_key.created', keyId, { label: keyLabel, scopes })
+      apiKeyIssued = { label: keyLabel, apiKey: issuedValue }
       directReceipt = {
         status: 201,
         jsonBody: {
@@ -1044,13 +1102,19 @@ export async function POST(request: Request): Promise<Response> {
         errorResp = { status: 400, body: { code: 'invalid_key_id' } }
         return
       }
-      const updated = await tx.query<{ id: string }>(
-        'UPDATE tenant_open_api_key SET revoked_at = COALESCE(revoked_at, now()) WHERE tenant_id = $1::uuid AND id = $2::uuid RETURNING id',
+      const revoked = await tx.query<{ key_label: string }>(
+        'UPDATE tenant_open_api_key SET revoked_at = now() WHERE tenant_id = $1::uuid AND id = $2::uuid AND revoked_at IS NULL RETURNING key_label',
         [session.tenantId, keyId],
       )
-      if (updated.rows.length === 0) {
-        errorResp = { status: 404, body: { code: 'api_key_not_found' } }
-        return
+      if (revoked.rows[0]) {
+        await auditOpenApiKey(tx, session, 'open_api_key.revoked', keyId, { label: revoked.rows[0].key_label })
+      } else {
+        // Revoking a revoked key again changes nothing and is not recorded
+        const known = await tx.query('SELECT 1 FROM tenant_open_api_key WHERE tenant_id = $1::uuid AND id = $2::uuid', [session.tenantId, keyId])
+        if (known.rows.length === 0) {
+          errorResp = { status: 404, body: { code: 'api_key_not_found' } }
+          return
+        }
       }
     } else if (action === 'create_webhook') {
       if (member.role !== 'OWNER' && member.role !== 'ADMIN') {
@@ -1078,11 +1142,16 @@ export async function POST(request: Request): Promise<Response> {
       const subscribedEvents = requestedEvents.length > 0 ? requestedEvents : [...DEFAULT_WEBHOOK_EVENTS]
 
       const sigRef = ['tphook', randomBytes(16).toString('hex')].join('_')
+      const sealed = sealWebhookSecret(sigRef, session.tenantId)
+      if (!sealed) {
+        errorResp = { status: 503, body: { code: 'webhook_secret_key_unavailable' } }
+        return
+      }
       const insertedHook = await tx.query<{ id: string }>(
         `INSERT INTO tenant_webhook_endpoint (tenant_id, target_url, subscribed_events, signing_secret_ref, delivery_verified)
          VALUES ($1::uuid, $2, $3::text[], $4, false)
          RETURNING id::text AS id`,
-        [session.tenantId, targetUrl, subscribedEvents, sigRef],
+        [session.tenantId, targetUrl, subscribedEvents, sealed],
       )
       const webhookId = insertedHook.rows[0]?.id ?? ''
 
@@ -1130,17 +1199,35 @@ export async function POST(request: Request): Promise<Response> {
         return
       }
       const sigRef = ['tphook', randomBytes(16).toString('hex')].join('_')
+      // Deleting needs no key; a replacement secret cannot be stored without one, and the old one then stays
+      const sealed = action === 'rotate_webhook_secret' ? sealWebhookSecret(sigRef, session.tenantId) : null
+      if (action === 'rotate_webhook_secret' && !sealed) {
+        errorResp = { status: 503, body: { code: 'webhook_secret_key_unavailable' } }
+        return
+      }
       const changed = await tx.query<{ target_url: string; subscribed_events: string[] }>(
         action === 'delete_webhook'
           ? 'DELETE FROM tenant_webhook_endpoint WHERE tenant_id = $1::uuid AND id = $2::uuid RETURNING target_url, subscribed_events'
           : 'UPDATE tenant_webhook_endpoint SET signing_secret_ref = $3 WHERE tenant_id = $1::uuid AND id = $2::uuid RETURNING target_url, subscribed_events',
-        action === 'delete_webhook' ? [session.tenantId, webhookId] : [session.tenantId, webhookId, sigRef],
+        action === 'delete_webhook' ? [session.tenantId, webhookId] : [session.tenantId, webhookId, sealed],
       )
       const hook = changed.rows[0]
       if (!hook) {
         errorResp = { status: 404, body: { code: 'webhook_not_found' } }
         return
       }
+      // Host only: a path or query of the merchant's endpoint may carry a token of theirs
+      await tx.query(
+        `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
+         VALUES ($1::uuid, 'USER', $2::uuid, $3, 'tenant_webhook_endpoint', $4::uuid, $5::jsonb)`,
+        [
+          session.tenantId,
+          session.userId,
+          action === 'delete_webhook' ? 'webhook.deleted' : 'webhook.secret_rotated',
+          webhookId,
+          JSON.stringify({ host: new URL(hook.target_url).host }),
+        ],
+      )
       if (action === 'rotate_webhook_secret') {
         pendingWebhookReceiptCookie = encodeOneTimeWebhookReceiptCookie({
           tenantId: session.tenantId,
@@ -1207,6 +1294,11 @@ export async function POST(request: Request): Promise<Response> {
         eventType = ((ALLOWED_WEBHOOK_EVENTS as readonly string[]).includes(candidate) ? candidate : 'inquiry.created') as WebhookEventType
       }
 
+      const secret = openWebhookSecret(hook.signing_secret_ref, session.tenantId)
+      if (secret === null) {
+        errorResp = { status: 503, body: { code: 'webhook_secret_key_unavailable' } }
+        return
+      }
       const timestampSec = Math.floor(Date.now() / 1000)
       const { payload, serialized } = buildCanonicalDryRunEnvelope({
         event: eventType,
@@ -1215,7 +1307,7 @@ export async function POST(request: Request): Promise<Response> {
         timestamp: timestampSec,
         webhookId: hook.id,
       })
-      const hmac = createHmac('sha256', hook.signing_secret_ref).update(`${timestampSec}.${serialized}`, 'utf8').digest('hex')
+      const hmac = createHmac('sha256', secret).update(`${timestampSec}.${serialized}`, 'utf8').digest('hex')
       const sigHeader = `t=${timestampSec},v1=${hmac}`
 
       await tx.query(
@@ -1415,6 +1507,16 @@ export async function POST(request: Request): Promise<Response> {
       readonly htmlNote?: string
     } = directReceipt
     if (accept.includes('text/html') && !wantsJson) {
+      const issued = apiKeyIssued as { readonly label: string; readonly apiKey: string } | null
+      if (issued) {
+        const redirect = NextResponse.redirect(new URL('/api/r3r4/growth?receipt=api_key', url.origin), 303)
+        redirect.headers.set('Cache-Control', 'private, no-store')
+        redirect.cookies.set(ONCE_RECEIPT_COOKIE, sealApiKeyReceipt({ tenantId: session.tenantId, userId: session.userId, ...issued }), {
+          ...receiptCookieOptions(url),
+          maxAge: ONCE_RECEIPT_TTL_SEC,
+        })
+        return redirect
+      }
       const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(receipt.htmlTitle ?? 'Receipt')}</title></head><body style="font-family:system-ui,sans-serif;max-width:680px;margin:40px auto;padding:24px;line-height:1.5"><h1>${escapeHtml(receipt.htmlTitle ?? 'Receipt')}</h1><p><strong>${escapeHtml(receipt.htmlSecretLabel ?? '')}</strong></p><pre style="background:#f4f4f5;padding:16px;border-radius:8px;overflow-x:auto;font-size:14px">${escapeHtml(receipt.htmlSecretValue ?? '')}</pre><p>${escapeHtml(receipt.htmlNote ?? '此一次性明文回执不会存入数据库（库内仅保存 SHA-256 摘要）。请立即复制保存。')}</p>${receipt.htmlNote ? '' : '<p lang="en">This key is shown only once; we keep just its SHA-256 hash. Copy it now.</p>'}<p><a href="${escapeHtml(safeReturn)}">返回数据与开放接口工作台 / Back to data &amp; API →</a></p></body></html>`
       return new Response(html, {
         status: receipt.status,

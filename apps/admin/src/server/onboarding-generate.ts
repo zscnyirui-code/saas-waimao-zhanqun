@@ -25,6 +25,8 @@ export interface GeneratedDraft {
   readonly aiRewritten: false
   readonly draftId: string
   readonly pages: readonly ('home' | 'company' | 'contact')[]
+  /** Addresses of every skeleton page the site now has. */
+  readonly routes: readonly string[]
 }
 
 const PAGES: readonly { type: PageType; route: string }[] = [
@@ -216,6 +218,7 @@ export async function generateOnboardingDraft(db: Db, session: AdminSession, inp
     }
 
     const home = pageIds.get('HOME')
+    const routeOf = new Map(existing.rows.map((r) => [r.page_type, r.route]))
     return {
       mode: 'template_fallback',
       aiRewritten: false,
@@ -229,6 +232,7 @@ export async function generateOnboardingDraft(db: Db, session: AdminSession, inp
       )
         .filter(([, type]) => pageIds.has(type))
         .map(([key]) => key),
+      routes: PAGES.filter((p) => pageIds.has(p.type)).map((p) => routeOf.get(p.type) ?? p.route),
     }
   })
 }

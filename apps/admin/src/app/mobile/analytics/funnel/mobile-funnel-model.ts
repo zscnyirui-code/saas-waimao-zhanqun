@@ -27,7 +27,7 @@ export interface FunnelStoredCounts {
   until: string
   windows: Record<
     FunnelPeriod,
-    { visits: number; productViews: number; inquiries: number; quotes: number; deals: number; firstResponseMinutes?: number | null }
+    { visits: number; productViews: number; inquiries: number; quotes: number; deals: number; firstResponseMinutes?: number | null; formDropOffs?: number }
   >
 }
 

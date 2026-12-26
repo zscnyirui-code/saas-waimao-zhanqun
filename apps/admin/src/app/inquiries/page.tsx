@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { type FollowUpSnapshot, syncFollowUps } from '@/server/inquiry-follow-ups'
+import { memberMay } from '@/server/member-may'
 import { requireSession } from '@/server/session'
 import { readAssignedAction } from './assigned-action'
 import en from './escalation/en.json'
@@ -29,7 +30,8 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
   const title = t('nav.inquiries')
   // undefined: nothing to show (no database, or a role that cannot reply)
   let followUps: FollowUpSnapshot | null | undefined
-  if (hasConfiguredDatabaseUrl() && isValidUuid(session.tenantId) && isValidUuid(session.userId)) {
+  const hasWorkspaceData = hasConfiguredDatabaseUrl() && isValidUuid(session.tenantId) && isValidUuid(session.userId)
+  if (hasWorkspaceData) {
     try {
       followUps = await syncFollowUps(await getDb(), session)
     } catch (error) {
@@ -59,7 +61,10 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
           initialState={parseDesktopViewState(params.state)}
           escalationHref="/inquiries/escalation"
           escalationLabel={escalationLabel}
+          canReply={!hasWorkspaceData || (await memberMay(session, 'inquiry.reply'))}
+          canExport={!hasWorkspaceData || (await memberMay(session, 'inquiry.export'))}
           liveEnabled={true}
+          autoLoad={hasWorkspaceData && params.state === undefined}
         />
       </div>
 

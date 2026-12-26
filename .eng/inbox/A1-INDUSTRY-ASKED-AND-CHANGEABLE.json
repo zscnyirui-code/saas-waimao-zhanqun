@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "A1-INDUSTRY-ASKED-AND-CHANGEABLE",
+      "title": "Owner can change the industry while nothing is built on it",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "A1",
+      "deps": [],
+      "accept": "As owner of a new workspace with no product, confirmed fact or published site, change the industry on /onboarding step 1 and see tenant.industry_pack updated with an audit row; after adding a product the choice is fixed."
+    },
+    {
+      "op": "task_note",
+      "id": "A1-INDUSTRY-ASKED-AND-CHANGEABLE",
+      "text": "Merged through train 15. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-25",
+      "task": "A1-INDUSTRY-ASKED-AND-CHANGEABLE",
+      "title": "Owner can change the industry while nothing is built on it",
+      "summary": "The owner can correct the industry picked at sign-up during setup, and the website and plan texts say when this is possible."
+    }
+  ]
+}

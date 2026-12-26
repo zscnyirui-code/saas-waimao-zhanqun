@@ -1,4 +1,6 @@
+import { isAppError } from '@platform/core'
 import { isValidUuid, jsonFailure, jsonOk, mapRouteError, requireJsonMutationSession } from '@/server/api-http'
+import { announceSlipPayment } from '@/server/bank-slip-webhook'
 import { getDb } from '@/server/db'
 import { reviewBankSlipSchema, reviewMerchantBankSlip } from '@/server/payment-request-detail-api'
 
@@ -13,9 +15,13 @@ async function handleReview(request: Request, params: Promise<{ requestId: strin
     const parsed = reviewBankSlipSchema.safeParse(auth.body)
     if (!parsed.success) return jsonFailure('invalid_input')
     if (parsed.data.slipId && parsed.data.slipId !== slipId) return jsonFailure('invalid_input')
-    const result = await reviewMerchantBankSlip(await getDb(), auth.session, requestId, slipId, parsed.data)
+    const db = await getDb()
+    const result = await reviewMerchantBankSlip(db, auth.session, requestId, slipId, parsed.data)
+    if (result.settledNow) announceSlipPayment(db, auth.session, result.paymentRequest)
     return jsonOk(result)
   } catch (error) {
+    if (isAppError(error) && (error.message === 'over_due' || error.message === 'possible_duplicate'))
+      return jsonFailure('conflict', 409, { reason: error.message })
     return mapRouteError(error)
   }
 }

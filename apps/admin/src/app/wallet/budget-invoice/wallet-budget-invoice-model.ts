@@ -19,7 +19,7 @@ export const WALLET_ACTOR_ROLES = ['owner', 'admin', 'finance', 'editor', 'viewe
 export type WalletActorRole = (typeof WALLET_ACTOR_ROLES)[number]
 
 export type EntityRefPrefix = 'BDG' | 'ATP' | 'INV' | 'RAT' | 'MSG' | 'SCP' | 'REF' | 'VER'
-export type RateVersionStatus = 'active' | 'upcoming'
+export type RateVersionStatus = 'active' | 'upcoming' | 'past'
 export type RateItemCategory = 'model' | 'third_party'
 export type RateChangeKind = 'unchanged' | 'increase_30d_notice' | 'decrease_immediate'
 export type WalletAlertLevel = 'none' | 'zero_balance' | 'low_balance' | 'budget_reached' | 'budget_warning'
@@ -680,7 +680,7 @@ export function normalizeRateScheduleVersion(
 ): NormalizedWalletRateScheduleVersion {
   const shortRef = toShortEntityRef(input.id, 'RAT')
   const version = redactRawUuids(input.version.trim() || 'v2026.11', 'VER')
-  const status: RateVersionStatus = input.status === 'upcoming' ? 'upcoming' : 'active'
+  const status: RateVersionStatus = input.status === 'upcoming' || input.status === 'past' ? input.status : 'active'
   const effectiveFrom = redactRawUuids(input.effectiveFrom.trim() || '2026-11-01', 'DAT')
   const announcedAt = redactRawUuids((input.announcedAt ?? '2026-10-01').trim(), 'DAT')
   const computedDays = computeNoticeDaysBetweenDates(announcedAt, effectiveFrom)
@@ -1084,7 +1084,7 @@ export function parseWalletBudgetInvoiceApiResponse(raw: unknown): NormalizedWal
     ? raw.rateVersions.filter(isRecord).map((ver, vIdx) => ({
         id: typeof ver.id === 'string' ? ver.id : `ver-${String(vIdx + 1)}`,
         version: typeof ver.version === 'string' ? ver.version : `v2026.${String(vIdx + 1)}`,
-        status: ver.status === 'upcoming' ? 'upcoming' : 'active',
+        status: ver.status === 'upcoming' || ver.status === 'past' ? ver.status : 'active',
         effectiveFrom: typeof ver.effectiveFrom === 'string' ? ver.effectiveFrom : '2026-11-01',
         announcedAt: typeof ver.announcedAt === 'string' ? ver.announcedAt : '2026-09-28',
         summaryZh: typeof ver.summaryZh === 'string' ? ver.summaryZh : undefined,

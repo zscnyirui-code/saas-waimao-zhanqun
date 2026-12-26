@@ -67,6 +67,7 @@ describe('merchant webhook endpoint', () => {
   }
 
   beforeAll(async () => {
+    process.env.FIELD_ENCRYPTION_KEY = Buffer.alloc(32, 7).toString('base64') // webhook signing secrets are stored encrypted
     fixture = await createTestDb({ engine: 'pglite', files: loadMigrations(), cache: true })
     staticRoot = await mkdtemp(path.join(os.tmpdir(), 'g6-hook-'))
     getDbMock.mockResolvedValue(createEntryDb(fixture.appDriver, 'admin'))

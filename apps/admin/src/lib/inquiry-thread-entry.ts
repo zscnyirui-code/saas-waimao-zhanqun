@@ -1,0 +1,19 @@
+// One entry of the conversation on an inquiry. Kept apart from the server reader so that client components can use it.
+export interface InquiryThreadEntry {
+  readonly id: string
+  readonly kind: 'buyer' | 'reply' | 'receipt'
+  readonly atIso: string
+  /** null = this role does not see message text. */
+  readonly body: string | null
+  readonly subject?: string
+  /** The member who sent a reply. */
+  readonly author?: string | null
+  readonly toEmail?: string
+  readonly status?: string
+  readonly deliveryEnvironment?: 'LIVE' | 'SANDBOX_QUEUE'
+  readonly fromEmail?: string
+  readonly attachmentNames?: readonly string[]
+  readonly automatic?: boolean
+  readonly senderUnverified?: boolean
+  readonly copySent?: boolean
+}

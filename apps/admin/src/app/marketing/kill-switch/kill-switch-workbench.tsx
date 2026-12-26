@@ -26,6 +26,7 @@ import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
 
 export interface KillSwitchWorkbenchProps {
+  readonly mayPause?: boolean
   readonly locale: EnabledAdminLocale
   readonly accountSummary: KillSwitchAccountSummary
   readonly initialSnapshot?: KillSwitchStatusSnapshot
@@ -54,7 +55,14 @@ function makeDefaultSnapshot(accountSummary: KillSwitchAccountSummary): KillSwit
   }
 }
 
-export function KillSwitchWorkbench({ locale, accountSummary, initialSnapshot, autoFetch = true, viewportMode = 'auto' }: KillSwitchWorkbenchProps) {
+export function KillSwitchWorkbench({
+  locale,
+  accountSummary,
+  initialSnapshot,
+  autoFetch = true,
+  viewportMode = 'auto',
+  mayPause = true,
+}: KillSwitchWorkbenchProps) {
   const copy = locale === 'en' ? enMessages : zhMessages
   const scopeSectionHeadingId = useId()
   const previewSectionHeadingId = useId()
@@ -73,7 +81,7 @@ export function KillSwitchWorkbench({ locale, accountSummary, initialSnapshot, a
   const requestSeqRef = useRef(0)
 
   const effectiveRole = snapshot.status === 'forbidden' || accountSummary.actorRole === 'viewer' ? 'viewer' : snapshot.actorRole
-  const canManage = snapshot.status !== 'forbidden' && canManageKillSwitch(effectiveRole)
+  const canManage = mayPause && snapshot.status !== 'forbidden' && canManageKillSwitch(effectiveRole)
   const isAuthoritativelyPaused = snapshot.paused === true && snapshot.activeScope !== null
 
   const loadStatus = useCallback(async () => {

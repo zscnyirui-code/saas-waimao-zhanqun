@@ -22,6 +22,7 @@ import { SourceComparisonPanel } from './source-comparison-panel'
 export interface FactAdjudicateWorkbenchProps {
   locale: string
   initialSnapshot?: AdjudicableFactsSnapshot | null
+  canWrite?: boolean
 }
 
 type QueueFilter = 'all' | 'high-risk' | 'deferred'
@@ -58,7 +59,7 @@ function mapHttpStatusToErrorCode(status: number): ErrorCode {
   return 'network'
 }
 
-export function FactAdjudicateWorkbench({ locale, initialSnapshot }: FactAdjudicateWorkbenchProps) {
+export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = true }: FactAdjudicateWorkbenchProps) {
   const copy = locale === 'en' ? en : zhCN
 
   const [snapshot, setSnapshot] = useState<AdjudicableFactsSnapshot | null>(initialSnapshot ?? null)
@@ -570,6 +571,7 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot }: FactAdjudic
 
         <div className="xl:col-span-8">
           <SourceComparisonPanel
+            canWrite={canWrite}
             group={activeGroup}
             evidenceRef={activeEvidence}
             evidenceError={activeEvidenceError}

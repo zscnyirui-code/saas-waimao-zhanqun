@@ -25,6 +25,7 @@ async function sql(text: string, params: unknown[] = []) {
 }
 
 beforeAll(async () => {
+  process.env.FIELD_ENCRYPTION_KEY = Buffer.alloc(32, 7).toString('base64') // webhook signing secrets are stored encrypted
   tdb = await createTestDb()
   mocks.getDb.mockResolvedValue(createEntryDb(tdb.appDriver, 'admin'))
   vi.stubGlobal(

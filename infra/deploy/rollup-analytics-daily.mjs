@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // Idempotently rolls up completed UTC days (past 7 days: [today-7, today-1]) of real PAGE_VIEW events
 // and real non-test/non-spam inquiries into analytics_daily (dimension='TOTAL', dimension_value='')
-// for active tenants that recorded real events or inquiries on those days. Never fabricates rows.
+// for active tenants that recorded real events or inquiries on those days.
+// From a tenant's first recorded page view on, every completed day also gets VISITORS and INQUIRIES, zero included:
+// collection was running, so a day without visits is a measured zero. Days before that stay absent.
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -53,6 +55,31 @@ inquiry_counts AS (
 INSERT INTO public.analytics_daily AS dest (tenant_id, day, metric, dimension, dimension_value, value)
 SELECT tenant_id, day, 'VALID_INQUIRIES', 'TOTAL', '', total
   FROM inquiry_counts
+ON CONFLICT (tenant_id, day, metric, dimension, dimension_value)
+DO UPDATE SET value = EXCLUDED.value
+ WHERE dest.value IS DISTINCT FROM EXCLUDED.value;
+
+WITH measured AS (
+  SELECT t.id AS tenant_id, b.today - n AS day,
+         ((b.today - n)::timestamp AT TIME ZONE 'UTC') AS since,
+         ((b.today - n + 1)::timestamp AT TIME ZONE 'UTC') AS until
+    FROM public.tenant t
+    CROSS JOIN (SELECT (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')::date AS today) b
+    CROSS JOIN generate_series(1, 7) AS n
+   WHERE t.status = 'ACTIVE'
+     AND EXISTS (SELECT 1 FROM public.analytics_event e
+                  WHERE e.tenant_id = t.id AND e.event_type = 'PAGE_VIEW'
+                    AND e.occurred_at < ((b.today - n + 1)::timestamp AT TIME ZONE 'UTC'))
+)
+INSERT INTO public.analytics_daily AS dest (tenant_id, day, metric, dimension, dimension_value, value)
+SELECT m.tenant_id, m.day, v.metric, 'TOTAL', '', v.total
+  FROM measured m
+ CROSS JOIN LATERAL (VALUES
+   ('VISITORS', (SELECT count(DISTINCT e.visitor_hash) FROM public.analytics_event e
+                  WHERE e.tenant_id = m.tenant_id AND e.event_type = 'PAGE_VIEW' AND e.occurred_at >= m.since AND e.occurred_at < m.until)),
+   ('INQUIRIES', (SELECT count(*) FROM public.inquiry i
+                   WHERE i.tenant_id = m.tenant_id AND NOT i.is_test AND i.status <> 'SPAM' AND i.received_at >= m.since AND i.received_at < m.until))
+ ) AS v(metric, total)
 ON CONFLICT (tenant_id, day, metric, dimension, dimension_value)
 DO UPDATE SET value = EXCLUDED.value
  WHERE dest.value IS DISTINCT FROM EXCLUDED.value;

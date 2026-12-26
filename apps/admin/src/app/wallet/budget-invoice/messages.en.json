@@ -2,6 +2,7 @@
   "pageTitle": "Monthly Budget, Auto Top-Up, Tax Invoice Profile & Rate Schedule",
   "pageSubtitle": "Configure monthly metered spend caps, zero-balance alerts, auto top-up thresholds, and tax invoice profiles, and review versioned pay-as-you-go rate schedules with 30-day advance price notices.",
   "nav": {
+    "requestInvoice": "Request an invoice",
     "backToWallet": "Back to Wallet Overview",
     "openTopup": "Top-Up & Bank Transfer",
     "openBilling": "Statements & Invoices",
@@ -118,6 +119,7 @@
     "emptyBody": "No versioned metered rate schedules have been published for this ledger yet. Full rate versions and unit prices will be posted here prior to any metered billing.",
     "statusActive": "Active Rate Version",
     "statusUpcoming": "Upcoming Rate Version",
+    "statusPast": "Past Rate Version",
     "effectiveFromPrefix": "Effective Date: ",
     "announcedAtPrefix": "Announced Date: ",
     "upcomingNoticeBadge": "At Least 30-Day Advance Notice",
@@ -276,5 +278,9 @@
       "EMAIL_REQUIRED": "Enter a billing recipient email address.",
       "EMAIL_INVALID": "Enter a valid email address (for example, finance@example.com)."
     }
+  },
+  "invoiceRequests": {
+    "sectionTitle": "Invoice requests",
+    "empty": "No invoice request has been sent yet. Send one with Request an invoice above."
   }
 }

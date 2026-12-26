@@ -272,7 +272,10 @@ function normalizeRepurposedPostCopy(rawCopy: string, siteBaseUrl: string, defau
   )
 }
 
-export async function loadF6ContentHubWorkspace(session: AdminSession): Promise<{
+export async function loadF6ContentHubWorkspace(
+  session: AdminSession,
+  locale = 'en',
+): Promise<{
   readonly articles: readonly ContentHubArticleItem[]
   readonly facts: readonly CitableFact[]
   readonly kbCatalog: readonly IndustryKbEntry[]
@@ -349,7 +352,7 @@ export async function loadF6ContentHubWorkspace(session: AdminSession): Promise<
       const factsByArticle = new Map<string, CitedArticleFactItem[]>()
       for (const row of citedFactsRes.rows) {
         const list = factsByArticle.get(row.article_id) ?? []
-        const rawText = displayFactValue(row.value_snapshot)
+        const rawText = displayFactValue(row.value_snapshot, locale)
         const text = row.unit && !rawText.endsWith(row.unit) ? `${rawText} ${row.unit}` : rawText
         list.push({ factId: row.fact_id, label: factLabel(row.attribute_key), text })
         factsByArticle.set(row.article_id, list)

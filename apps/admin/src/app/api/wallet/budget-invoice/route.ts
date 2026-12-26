@@ -1,8 +1,10 @@
 // A5-13 / A5-19：预算、自动充值与开票工作台聚合只读接口 GET /api/wallet/budget-invoice（直连 wallet/budget/invoice_profile 与钱包自动充值设置）。
 import { jsonOk, mapRouteError, requireApiSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
+import { readPublishedRateVersions } from '@/server/wallet-rates'
 import { readAutoTopupState } from '../_auto-topup-state'
 import {
+  canWriteWalletFinance,
   microsPerMinorUnit,
   readWalletFinancialSnapshotInTx,
   requireActiveWalletMemberRole,
@@ -58,7 +60,8 @@ export async function GET(): Promise<Response> {
         walletOpened: snapshot.walletOpened,
         pspConnected: false,
         providerUnavailable: false,
-        role: role.toLowerCase(),
+        // The page offers its write buttons by role: admin reads only
+        role: canWriteWalletFinance(role) ? role.toLowerCase() : 'viewer',
         currency,
         availableBalanceMinor: (snapshot.walletOpened ? toBigIntSafe(snapshot.availableMicros) / divisor : 0n).toString(),
         monthUsedMinor: (snapshot.walletOpened ? toBigIntSafe(snapshot.monthlySpendMicros) / divisor : 0n).toString(),
@@ -79,7 +82,7 @@ export async function GET(): Promise<Response> {
               updatedAt: toIsoString(invoiceRow.updated_at),
             }
           : undefined,
-        rateVersions: [],
+        rateVersions: await readPublishedRateVersions(tx),
         inAppMessages: [],
       }
     })

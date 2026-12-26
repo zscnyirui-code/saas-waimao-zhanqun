@@ -48,7 +48,7 @@
   "actions": {
     "sectionTitle": "Start Wallet Top-up or Submit Bank Transfer Slip",
     "sectionSubtitle": "Choose preset amount tiers or enter an exact minor-unit amount. Corporate bank transfers enter the pending manual verification queue before settlement.",
-    "openOnlineTopupBtn": "Online QR / Express Top-up",
+    "openOnlineTopupBtn": "Online top-up",
     "openBankTransferBtn": "Submit Corporate Bank Transfer"
   },
   "records": {
@@ -67,11 +67,11 @@
     "colDetail": "Voucher & Reference Summary",
     "colTime": "Submitted At",
     "methodLabels": {
-      "online_qr": "Online QR / Express Pay",
+      "online_qr": "Online payment",
       "bank_transfer": "Corporate Bank Transfer"
     },
     "statusLabels": {
-      "scanning": "Awaiting QR Scan",
+      "scanning": "Awaiting payment",
       "succeeded": "Credited to Available Balance",
       "failed": "Payment Incomplete",
       "pending_settlement": "Pending Manual Verification"
@@ -85,8 +85,8 @@
     "description": "Select a payment method and exact amount. Pending corporate bank transfers are never added to available balance before manual verification.",
     "closeLabel": "Close wallet top-up dialog",
     "methodLegend": "Select Payment Method",
-    "methodOnlineLabel": "Online QR / Express Pay",
-    "methodOnlineDesc": "Generate a live payment QR code and credit available balance upon provider confirmation",
+    "methodOnlineLabel": "Online payment",
+    "methodOnlineDesc": "Pay on the payment provider's page; the balance is added after the provider confirms it",
     "methodTransferLabel": "Corporate Bank Transfer",
     "methodTransferDesc": "Submit your bank reference for manual finance verification; the slip file is not uploaded",
     "pspUnconnectedReason": "Payment institution not connected. Only corporate bank transfer voucher submission is currently available.",
@@ -94,7 +94,7 @@
     "amountLabel": "Top-up Amount",
     "amountHint": "Enter an exact positive amount within the currency minor-unit decimal precision.",
     "amountPlaceholder": "e.g. 1000.00",
-    "onlineSubmitBtn": "Generate Payment QR Code",
+    "onlineSubmitBtn": "Continue to payment",
     "onlineSubmittingBtn": "Creating Payment Order…",
     "cancelBtn": "Cancel",
     "apiUnconnectedTitle": "Top-up or transfer submission endpoint not connected",
@@ -181,6 +181,7 @@
     }
   },
   "sandbox": {
+    "providerNotice": "SANDBOX: online payment runs on Airwallex's sandbox. No real money is collected and the test balance has no cash value.",
     "balanceIncludes": "Includes sandbox test credit (no cash value): ",
     "noticeTitle": "SANDBOX: test payments only",
     "noticeBody": "Online top-ups on this page are simulated. No real money is collected, and the test balance has no cash value.",

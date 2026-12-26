@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
+import { roleGate } from '@/components/role-gate'
 import { Button } from '@/components/ui/button'
 import { requireSession } from '@/server/session'
 import en from '../messages/en.json'
@@ -11,7 +12,8 @@ export const dynamic = 'force-dynamic'
 const PAGE_KEYS = ['home', 'products', 'factory', 'quality', 'about', 'contact'] as const
 
 export default async function SitePagesOverviewPage() {
-  await requireSession()
+  const blocked = await roleGate(await requireSession(), 'website', '/site/pages')
+  if (blocked) return blocked
   const [locale, navT] = await Promise.all([getLocale(), getTranslations('nav')])
   const copy = (locale === 'en' ? en : zhCN).pages
   const title = navT('sitePages')

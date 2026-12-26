@@ -136,6 +136,8 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
   const [savingDraft, setSavingDraft] = useState(false)
   const [saveFeedback, setSaveFeedback] = useState<'none' | 'saved' | 'failed'>('none')
   const [approvalRequested, setApprovalRequested] = useState(false)
+  const [approval, setApproval] = useState(() => initialNormalized?.approval ?? null)
+  const [submitPhase, setSubmitPhase] = useState<'idle' | 'sending' | 'failed'>('idle')
   const [updatedAtIso, setUpdatedAtIso] = useState<string | null>(() => initialNormalized?.updatedAtIso ?? null)
   const [dirty, setDirty] = useState(false)
   const [sendFailed, setSendFailed] = useState(false)
@@ -162,6 +164,8 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
 
   const hydrateFromNormalized = useCallback((norm: NormalizedQuoteSnapshot) => {
     setSnapshotMeta(norm)
+    setApproval(norm.approval)
+    setSubmitPhase('idle')
     setUpdatedAtIso(norm.updatedAtIso)
     setDirty(false)
     setSendFailed(false)
@@ -430,6 +434,8 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
       const data = ((await response.json().catch(() => ({}))) ?? {}) as { quote?: { version?: number; revision?: number; updatedAtIso?: string } }
       setUpdatedAtIso(data.quote?.updatedAtIso ?? null)
       setDirty(false)
+      // 保存即撤回待审请求
+      setApproval((prev) => (prev ? { ...prev, state: null, reason: null } : prev))
       const nextVer = data.quote?.version ?? data.quote?.revision ?? version + 1
       setVersion(Number.isInteger(nextVer) && nextVer > 0 ? nextVer : version + 1)
       setSaveFeedback('saved')
@@ -437,6 +443,26 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
       setSaveFeedback('failed')
     } finally {
       setSavingDraft(false)
+    }
+  }
+
+  const handleSubmitApproval = async () => {
+    setSubmitPhase('sending')
+    try {
+      const response = await fetch(`/api/merchant/quotes/${encodeURIComponent(quoteId)}/submit-approval`, {
+        method: 'POST',
+        mode: 'same-origin',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: '{}',
+      })
+      if (!response.ok) {
+        setSubmitPhase('failed')
+        return
+      }
+      setApproval((prev) => (prev ? { ...prev, state: 'PENDING', reason: null } : prev))
+      setSubmitPhase('idle')
+    } catch {
+      setSubmitPhase('failed')
     }
   }
 
@@ -1288,7 +1314,18 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
                 {savingDraft ? copy.summary.savingDraft : copy.summary.saveDraft}
               </Button>
 
-              {permissions.requiresApproval && permissions.approvalReason !== 'ROLE_REQUIRES_APPROVAL' ? (
+              {approval?.canSubmit && status === 'DRAFT' ? (
+                <Button
+                  type="button"
+                  variant="default"
+                  data-quote-action="submit-approval"
+                  disabled={dirty || submitPhase === 'sending' || approval.state === 'PENDING' || totals.hasInvalidLines || lines.length === 0}
+                  onClick={() => void handleSubmitApproval()}
+                  className="min-h-11"
+                >
+                  {copy.summary.submitApproval}
+                </Button>
+              ) : permissions.requiresApproval && permissions.approvalReason !== 'ROLE_REQUIRES_APPROVAL' ? (
                 <Button
                   type="button"
                   variant="default"
@@ -1331,6 +1368,20 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
           ) : saveFeedback === 'failed' ? (
             <p role="alert" className="type-caption text-danger [overflow-wrap:anywhere]">
               {copy.summary.saveFailedNotice}
+            </p>
+          ) : null}
+
+          {approval?.canSubmit && status === 'DRAFT' ? (
+            <p role="status" data-approval-state={approval.state ?? 'NONE'} className="type-caption text-ink-muted [overflow-wrap:anywhere]">
+              {submitPhase === 'failed'
+                ? copy.summary.approvalSubmitFailed
+                : dirty
+                  ? copy.summary.approvalSaveFirst
+                  : approval.state === 'PENDING'
+                    ? copy.summary.approvalPending
+                    : approval.state === 'REJECTED'
+                      ? `${copy.summary.approvalRejected}${approval.reason ?? ''}`
+                      : copy.summary.approvalHint}
             </p>
           ) : null}
 

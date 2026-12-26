@@ -1,6 +1,9 @@
 import Link from 'next/link'
 import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
+import { roleGate } from '@/components/role-gate'
+import { platformName } from '@/lib/platform-names'
+import { memberMay } from '@/server/member-may'
 import { loadF8CampaignsWorkspace } from '@/server/r3-marketing-store'
 import { requireSession } from '@/server/session'
 
@@ -66,6 +69,9 @@ type SearchParamsInput = Promise<Record<string, string | string[] | undefined>>
 
 export default async function MarketingCampaignsPage(props?: { readonly searchParams?: SearchParamsInput }) {
   const session = await requireSession()
+  const blocked = await roleGate(session, 'content', '/marketing')
+  if (blocked) return blocked
+  const canPublish = await memberMay(session, 'site.publish')
   const [locale, campaigns, resolvedSearch] = await Promise.all([
     getLocale(),
     loadF8CampaignsWorkspace(session),
@@ -229,17 +235,25 @@ export default async function MarketingCampaignsPage(props?: { readonly searchPa
                             <td className="py-3 pl-3 text-xs">
                               <div className="flex flex-col items-start gap-1.5">
                                 {c.status !== 'ACTIVE' ? (
-                                  <form method="POST" action="/api/r3/marketing">
-                                    <input type="hidden" name="action" value="publish_and_activate_campaign" />
-                                    <input type="hidden" name="campaignId" value={c.id} />
-                                    <input type="hidden" name="returnTo" value="/marketing/campaigns" />
-                                    <button
-                                      type="submit"
-                                      className="ui-interactive inline-flex min-h-11 items-center whitespace-nowrap rounded-[var(--radius-control)] bg-brand px-3 text-xs font-medium text-on-brand hover:bg-brand-strong"
-                                    >
-                                      {isEn ? 'Publish Landing Page & Activate' : '一键发布落地页并开始投放'}
-                                    </button>
-                                  </form>
+                                  canPublish ? (
+                                    <form method="POST" action="/api/r3/marketing">
+                                      <input type="hidden" name="action" value="publish_and_activate_campaign" />
+                                      <input type="hidden" name="campaignId" value={c.id} />
+                                      <input type="hidden" name="returnTo" value="/marketing/campaigns" />
+                                      <button
+                                        type="submit"
+                                        className="ui-interactive inline-flex min-h-11 items-center whitespace-nowrap rounded-[var(--radius-control)] bg-brand px-3 text-xs font-medium text-on-brand hover:bg-brand-strong"
+                                      >
+                                        {isEn ? 'Publish Landing Page & Activate' : '一键发布落地页并开始投放'}
+                                      </button>
+                                    </form>
+                                  ) : (
+                                    <p data-role-note="" className="text-xs text-ink-muted">
+                                      {isEn
+                                        ? 'Only an owner, an admin or an editor with publishing permission can do this.'
+                                        : '只有所有者、管理员或获得发布授权的编辑可以执行此操作。'}
+                                    </p>
+                                  )
                                 ) : (
                                   <form method="POST" action="/api/r3/marketing">
                                     <input type="hidden" name="action" value="update_campaign_status" />
@@ -296,7 +310,7 @@ export default async function MarketingCampaignsPage(props?: { readonly searchPa
                         <div className="mt-3 grid gap-2 sm:grid-cols-3">
                           {c.socialBundle.map((post) => (
                             <div key={`${c.id}-${post.platform}`} className="rounded-[var(--radius-control)] border border-line bg-surface p-2.5">
-                              <p className="font-semibold text-brand-strong">{post.platform}</p>
+                              <p className="font-semibold text-brand-strong">{platformName(post.platform)}</p>
                               <p className="mt-1 whitespace-pre-line wrap-anywhere text-ink-muted">{post.copy}</p>
                             </div>
                           ))}

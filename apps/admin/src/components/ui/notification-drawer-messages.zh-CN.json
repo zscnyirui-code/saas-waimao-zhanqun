@@ -1,4 +1,16 @@
 {
+  "publishFailed": {
+    "legal": "定时发布未执行：请先确认最新协议，再重新发布",
+    "quality": "定时发布未执行：质检未通过，请处理问题后重新发布",
+    "forbidden": "定时发布未执行：排期人已没有发布权限，请由所有者或管理员重新排期",
+    "precondition": "定时发布未执行：网站尚不具备发布条件，请完成设置后重新发布",
+    "frozen": "定时发布未执行：站点已被平台冻结，请联系客服",
+    "paused": "定时发布未执行：发布已被停止开关暂停，请恢复后重新发布",
+    "workspace_unavailable": "定时发布未执行：工作区当前不可用，请联系客服",
+    "missed": "定时发布未执行：服务器在预定时间后 24 小时内未能执行，请重新发布",
+    "interrupted": "定时发布未执行：执行中断，请先查看发布历史再决定是否重新发布",
+    "unknown": "定时发布未执行：执行失败，请先查看发布历史再决定是否重新发布"
+  },
   "bellAriaUnloaded": "通知中心",
   "bellAriaWithUnread": "通知中心（{count} 条未读）",
   "drawerTitle": "通知中心",
@@ -12,6 +24,7 @@
   "readBadge": "已读",
   "unreadBadge": "未读",
   "fallbackEventTitle": "系统通知",
+  "approvalsDestinationLabel": "打开审批",
   "bankAccountAddedTitle": "新增收款账户，冷静期 24 小时：{bank} {currency} •••• {tail}",
   "bankAccountActivatedTitle": "收款账户已启用：{bank} {currency} •••• {tail}",
   "loading": "正在加载站内通知…",
@@ -44,7 +57,8 @@
     "/facts": "前往企业事实",
     "/marketing": "前往营销工作台",
     "/wallet": "前往钱包与账单",
-    "/settings": "前往系统设置"
+    "/settings": "前往系统设置",
+    "/settings/enforcement": "查看处置与申诉"
   },
   "events": {
     "security.alert": "安全提醒",
@@ -62,8 +76,15 @@
     "domain.status_changed": "域名或证书状态变更",
     "fact.pending": "有待确认的企业事实",
     "inquiry.received": "新询盘",
+    "inquiry.buyer_replied": "买家回复了",
     "inquiry.unattended": "询盘超时未处理",
+    "quote.approval_requested": "有报价等待你审批",
+    "quote.approval_reminder": "报价审批请求即将超时",
+    "quote.approval_approved": "你的报价已批准并签发",
+    "quote.approval_rejected": "你的报价被驳回",
+    "quote.approval_expired": "超时无人处理：报价没有发送",
     "quote.accepted": "买家已接受报价",
+    "payment.slip_uploaded": "买家上传了转账凭证",
     "payment.succeeded": "收款到账",
     "payment.balance_due": "发货前尾款未到账",
     "payment.failed": "收款失败",
@@ -73,6 +94,9 @@
     "content_plan.upcoming": "本周待发预告",
     "post.failed": "帖子发布失败",
     "ticket.replied": "工单有新回复",
-    "support_access.requested": "平台员工申请访问后台"
+    "support_access.requested": "平台员工申请访问后台",
+    "enforcement.issued": "平台对本工作区做出了处置",
+    "appeal.decided": "申诉已有裁决结果",
+    "announcement.published": "平台公告"
   }
 }

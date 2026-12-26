@@ -83,7 +83,7 @@
         "unconnectedHint": "Real sent counts appear once quotation rollup connects"
       },
       "uniqueVisitors": {
-        "title": "Unique visitors",
+        "title": "Daily visitors, added up",
         "readyHint": "Daily visitors on your site, added up over the last seven days",
         "unconnectedHint": "Real visitor counts appear once deduplication connects"
       }

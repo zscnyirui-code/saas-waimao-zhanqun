@@ -2,8 +2,9 @@
 // 编辑器统一外壳：桌面（≥1024px）用 Puck 三栏所见即所得画布，窄屏默认手机简易模式；
 // 对齐 Figma E1 [116:254]/[116:256] 顶栏与 Tokens v2，挂载自动保存（C3-06）、编辑锁（C3-07）、
 // 版本差异与回滚（C3-08）、多页管理与 301 重定向（C3-10）、整站样式（ThemePanel）与 AI 一句话修改（AiPanel）。
+import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
 import '@puckeditor/core/no-external.css'
-import { coreRegistry, type PageData, type ThemeOverrides } from '@platform/sitespec'
+import type { PageData, ThemeOverrides } from '@platform/sitespec'
 import { type Data, Puck } from '@puckeditor/core'
 import { useTranslations } from 'next-intl'
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -56,7 +57,7 @@ type Props = {
   locale: EditorLocale
   requiredBlockIds: readonly string[]
   /** 入库模式：所属站点号、页面号与当前草稿版本；缺省为离线草稿（不保存） */
-  persisted?: { siteId?: string; pageId: string; draftVersion: number }
+  persisted?: { siteId?: string; pageId: string; draftVersion: number; openedById?: boolean }
   /** 当前页面路由（用于顶栏页选占位展示） */
   currentRoute?: string
   /** 服务端预加载的站点页面摘要（可选，挂载后仍会通过 listPagesAction 刷新） */
@@ -76,8 +77,11 @@ type Props = {
   uiLocale?: EditorLocale
   /** 正在编辑的不是网站默认语言、默认语言又从未发布时传入：发布前必须由商户明确选择 */
   publishGuard?: PublishGuard
+  /** False for roles without page.edit: every write control is shown read-only. */
+  canEdit?: boolean
 }
 export type PublishGuard = { language: string; defaultLanguage: string; switchHref: string | null }
+const READ_ONLY_PERMISSIONS = { delete: false, drag: false, duplicate: false, edit: false, insert: false }
 type SaveNote = { kind: 'ok'; text: string; edit: number } | { kind: 'conflict' | 'error'; text: string } | null
 type PreviewRequest = {
   kind: 'previewRequest'
@@ -149,6 +153,7 @@ export function EditorClient({
   onNavigatePage,
   onVersionRestored,
   onLeaveEditor,
+  canEdit = true,
 }: Props) {
   const t = useTranslations('editor')
   const uiLocale = uiLocaleProp ?? locale
@@ -198,8 +203,9 @@ export function EditorClient({
   editRef.current = edit
   const heldByMeRef = useRef(false)
   const isReadOnlyByLock = lock.locked && !lock.heldByMe
-  const isReadOnlyByLockRef = useRef(isReadOnlyByLock)
-  isReadOnlyByLockRef.current = isReadOnlyByLock
+  const isReadOnly = !canEdit || isReadOnlyByLock
+  const isReadOnlyRef = useRef(isReadOnly)
+  isReadOnlyRef.current = isReadOnly
   const persistedPageId = persisted?.pageId
   const initialDraftVersion = persisted?.draftVersion ?? 0
 
@@ -316,7 +322,7 @@ export function EditorClient({
       initialVersion: initialDraftVersion,
       debounceMs: AUTOSAVE_DEBOUNCE_MS,
       save: async (payload, baseVersion) => {
-        if (isReadOnlyByLockRef.current) {
+        if (isReadOnlyRef.current) {
           return {
             ok: false,
             issues: [zh ? '当前页面正在由他人编辑，已暂停自动保存' : 'Page is locked by another editor'],
@@ -343,7 +349,7 @@ export function EditorClient({
     setAutosaveState(ctrl.getState())
 
     const onOnline = (): void => {
-      if (ctrl.getState().kind === 'error' && !isReadOnlyByLockRef.current) {
+      if (ctrl.getState().kind === 'error' && !isReadOnlyRef.current) {
         void ctrl.flush()
       }
     }
@@ -408,7 +414,7 @@ export function EditorClient({
 
   const config = useMemo(
     () =>
-      buildPuckConfig(coreRegistry, {
+      buildPuckConfig(FULL_BLOCK_REGISTRY, {
         locale: uiLocale,
         requiredBlockIds,
         factValues,
@@ -425,7 +431,7 @@ export function EditorClient({
       createEditorOverrides({
         locale: uiLocale,
         requiredBlockIds,
-        registry: coreRegistry,
+        registry: FULL_BLOCK_REGISTRY,
         depthByBlockId: treeMetrics.depthByBlockId,
       }),
     [uiLocale, requiredBlockIds, treeMetrics.depthByBlockId],
@@ -458,7 +464,7 @@ export function EditorClient({
   }
 
   const acceptData = (next: Data): void => {
-    if (isReadOnlyByLockRef.current) {
+    if (isReadOnlyRef.current) {
       blockReadOnlyEdit()
       return
     }
@@ -469,21 +475,37 @@ export function EditorClient({
     autosaveRef.current?.schedule(next)
   }
 
-  const replaceData = (next: Data): void => {
-    if (isReadOnlyByLockRef.current) {
+  const replaceData = (next: Data): boolean => {
+    if (isReadOnlyRef.current) {
       blockReadOnlyEdit()
-      return
+      return false
     }
     acceptData(next)
     setPuckKey((k) => k + 1)
+    return true
+  }
+
+  // Asks the server: another editor may have taken the lock since the last heartbeat.
+  const lockHolderNow = async (): Promise<string | null> => {
+    if (!persistedPageId) return null
+    // A tab that holds no lock cannot lose one unnoticed: the lock it last read is the answer
+    if (!heldByMeRef.current) return lock.locked && !lock.heldByMe ? lock.holderName : null
+    const st = await lockStatusAction(persistedPageId)
+    if (!st.ok) throw new Error('lock status unavailable')
+    if (!st.status.locked || st.status.heldByMe) return null
+    heldByMeRef.current = false
+    setLock(st.status)
+    return st.status.holderName
   }
 
   const handleCanvasChange = (next: Data): void => {
-    if (isReadOnlyByLockRef.current) {
+    // Puck may report a change while mounting; a role that cannot edit keeps the stored draft without a lock warning.
+    if (!canEdit) return
+    if (isReadOnlyRef.current) {
       blockReadOnlyEdit()
       return
     }
-    const check = validateCanvasTransition(lastValidDataRef.current as unknown as PageData, next, coreRegistry, { requiredBlockIds })
+    const check = validateCanvasTransition(lastValidDataRef.current as unknown as PageData, next, FULL_BLOCK_REGISTRY, { requiredBlockIds })
     if (!check.ok && (check.reason === 'max_depth' || check.reason === 'max_blocks' || check.reason === 'required_block')) {
       const msg =
         check.reason === 'max_depth'
@@ -506,7 +528,7 @@ export function EditorClient({
   }
 
   const doPublish = async (d: Data): Promise<void> => {
-    if (isReadOnlyByLockRef.current) return
+    if (isReadOnlyRef.current) return
     const editAtPublishStart = editRef.current
     setBusyKind('publish')
     setBusy(true)
@@ -552,7 +574,7 @@ export function EditorClient({
   }
 
   const doSave = async (d: Data): Promise<void> => {
-    if (!persisted || isReadOnlyByLockRef.current) return
+    if (!persisted || isReadOnlyRef.current) return
     const editAtStart = editRef.current
     // 清除防抖计时器，避免手动保存与自动保存并发竞争同一版本号
     autosaveRef.current?.resetVersion(version)
@@ -613,7 +635,7 @@ export function EditorClient({
 
   const handleCreatePage = async (input: { route: string; title: string }): Promise<boolean> => {
     const scope = createScope.current
-    if (!scope || scope.pageId !== persistedPageId || scope.locale !== locale || isReadOnlyByLockRef.current) return false
+    if (!scope || scope.pageId !== persistedPageId || scope.locale !== locale || isReadOnlyRef.current) return false
     let res: Awaited<ReturnType<typeof createPageAction>>
     try {
       res = await createPageAction({ route: input.route, pageType: 'CUSTOM', locale, title: input.title })
@@ -639,7 +661,7 @@ export function EditorClient({
 
   const handleDuplicatePage = async (sourcePageId: string, newRoute: string): Promise<void> => {
     const scope = duplicateScope.current
-    if (!scope || scope.pending || isReadOnlyByLockRef.current) return
+    if (!scope || scope.pending || isReadOnlyRef.current) return
     scope.pending = true
     setDuplicating(true)
     setLifecycleNotice(null)
@@ -685,7 +707,7 @@ export function EditorClient({
   }
 
   const handleRenameRoute = async (pageId: string, newRoute: string): Promise<LifecycleNotice> => {
-    if (!persistedPageId || pageId !== persistedPageId || isReadOnlyByLockRef.current) return null
+    if (!persistedPageId || pageId !== persistedPageId || isReadOnlyRef.current) return null
     const res = await renamePageRouteAction(pageId, newRoute, version, locale)
     if (res?.ok === false) {
       if ('conflict' in res) return { kind: 'error', text: t('saveConflict', { version: res.currentVersion }) }
@@ -705,7 +727,7 @@ export function EditorClient({
   }
 
   const handleDeletePage = async (pageId: string): Promise<void> => {
-    if (!persistedPageId || isReadOnlyByLockRef.current) return
+    if (!persistedPageId || isReadOnlyRef.current) return
     const res = await deletePageAction(pageId).catch((e: unknown) => ({ ok: false as const, message: String(e) }))
     if (res.ok) {
       setLifecycleNotice({ kind: 'ok', text: zh ? '已删除页面' : 'Page deleted' })
@@ -736,7 +758,7 @@ export function EditorClient({
   }
 
   const handleRestoreVersion = async (targetVersion: number): Promise<void> => {
-    if (!persistedPageId || isReadOnlyByLockRef.current) return
+    if (!persistedPageId || isReadOnlyRef.current) return
     const res = await restoreVersionAction(persistedPageId, targetVersion, version, locale).catch((e: unknown) => ({
       ok: false as const,
       issues: [String(e)],
@@ -805,7 +827,7 @@ export function EditorClient({
   const actions = (d: Data) => (
     <>
       {persisted ? (
-        <Button type="button" variant="outline" className="min-h-10" disabled={busy || isReadOnlyByLock} onClick={() => void doSave(d)}>
+        <Button type="button" variant="outline" className="min-h-10" disabled={busy || isReadOnly} onClick={() => void doSave(d)}>
           {t('saveDraft')}
         </Button>
       ) : null}
@@ -816,7 +838,7 @@ export function EditorClient({
         type="button"
         variant="default"
         className="min-h-10"
-        disabled={busy || isReadOnlyByLock}
+        disabled={busy || isReadOnly}
         onClick={() => (publishGuard ? setConfirmPublish(d) : void doPublish(d))}
       >
         {t('publish')}
@@ -922,83 +944,94 @@ export function EditorClient({
           aria-label={zh ? '区块属性与多语种双视口预览' : 'Block properties and multi-locale viewport preview'}
           className="mt-3 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]"
         >
-          {(() => {
-            // The panel edits the same draft as the canvas: the page's hero block, in the language being edited.
-            const hero = data.content.find((block) => block.type === 'Hero')
-            if (!hero) {
+          <fieldset disabled={!canEdit} className="min-w-0">
+            {(() => {
+              // The panel edits the same draft as the canvas: the page's hero block, in the language being edited.
+              const hero = data.content.find((block) => block.type === 'Hero')
+              if (!hero) {
+                return (
+                  <p className="text-sm text-ink-muted">
+                    {zh ? '此页面没有主视觉区块。请在画布上点击区块进行编辑。' : 'This page has no hero block. Click a block on the canvas to edit it.'}
+                  </p>
+                )
+              }
+              const stored = {
+                headline: typeof hero.props.headline === 'string' ? hero.props.headline : '',
+                subheadline: typeof hero.props.subheadline === 'string' ? hero.props.subheadline : '',
+              }
+              const schema: EditorBlockSchema = {
+                blockId: String(hero.props.id),
+                blockType: hero.type,
+                title: { 'zh-CN': `${hero.type} 区块属性`, en: `${hero.type} block properties` },
+                fields: [
+                  {
+                    key: 'headline',
+                    kind: 'localized-text',
+                    label: { 'zh-CN': '主标题', en: 'Headline' },
+                    required: true,
+                    maxLength: 90,
+                  },
+                  {
+                    key: 'subheadline',
+                    kind: 'localized-text',
+                    label: { 'zh-CN': '副标题 / 卖点摘要', en: 'Subheadline' },
+                    multiline: true,
+                    maxLength: 220,
+                  },
+                ],
+              }
+              const writeHero = (next: LocalizedBlockPropsMap): void => {
+                const values = next[locale] ?? {}
+                const changed = Object.fromEntries(
+                  (['headline', 'subheadline'] as const).flatMap((key) => {
+                    const value = values[key]
+                    return typeof value === 'string' && value !== stored[key] ? [[key, value]] : []
+                  }),
+                )
+                if (Object.keys(changed).length === 0) return
+                replaceData({
+                  ...data,
+                  content: data.content.map((block) => (block === hero ? { ...block, props: { ...block.props, ...changed } } : block)),
+                })
+              }
+              const ledgerFacts: EditorFactLedgerEntry[] = Object.entries(factValues ?? {}).map(([key, val]) => ({
+                id: `fact-${key}`,
+                attributeKey: key,
+                category: /cert|iso|ce|ul|rohs/i.test(key) ? 'certificate' : 'metric',
+                label: { 'zh-CN': key, en: key },
+                status: 'CONFIRMED',
+                localizedValues: { en: val, 'zh-CN': val },
+              }))
               return (
-                <p className="text-sm text-ink-muted">
-                  {zh ? '此页面没有主视觉区块。请在画布上点击区块进行编辑。' : 'This page has no hero block. Click a block on the canvas to edit it.'}
-                </p>
+                <EditorBlockPropsWorkbench
+                  key={`${locale}:${schema.blockId}`}
+                  locale={zh ? 'zh-CN' : 'en'}
+                  schema={schema}
+                  siteLocales={[locale]}
+                  initialValueByLocale={{}}
+                  valueByLocale={{ [locale]: stored }}
+                  onChangeValueByLocale={writeHero}
+                  onSaveBlockProps={persisted ? () => void doSave(data) : undefined}
+                  facts={ledgerFacts}
+                  utcToday={new Date().toISOString().slice(0, 10)}
+                />
               )
-            }
-            const stored = {
-              headline: typeof hero.props.headline === 'string' ? hero.props.headline : '',
-              subheadline: typeof hero.props.subheadline === 'string' ? hero.props.subheadline : '',
-            }
-            const schema: EditorBlockSchema = {
-              blockId: String(hero.props.id),
-              blockType: hero.type,
-              title: { 'zh-CN': `${hero.type} 区块属性`, en: `${hero.type} block properties` },
-              fields: [
-                {
-                  key: 'headline',
-                  kind: 'localized-text',
-                  label: { 'zh-CN': '主标题', en: 'Headline' },
-                  required: true,
-                  maxLength: 90,
-                },
-                {
-                  key: 'subheadline',
-                  kind: 'localized-text',
-                  label: { 'zh-CN': '副标题 / 卖点摘要', en: 'Subheadline' },
-                  multiline: true,
-                  maxLength: 220,
-                },
-              ],
-            }
-            const writeHero = (next: LocalizedBlockPropsMap): void => {
-              const values = next[locale] ?? {}
-              const changed = Object.fromEntries(
-                (['headline', 'subheadline'] as const).flatMap((key) => {
-                  const value = values[key]
-                  return typeof value === 'string' && value !== stored[key] ? [[key, value]] : []
-                }),
-              )
-              if (Object.keys(changed).length === 0) return
-              replaceData({
-                ...data,
-                content: data.content.map((block) => (block === hero ? { ...block, props: { ...block.props, ...changed } } : block)),
-              })
-            }
-            const ledgerFacts: EditorFactLedgerEntry[] = Object.entries(factValues ?? {}).map(([key, val]) => ({
-              id: `fact-${key}`,
-              attributeKey: key,
-              category: /cert|iso|ce|ul|rohs/i.test(key) ? 'certificate' : 'metric',
-              label: { 'zh-CN': key, en: key },
-              status: 'CONFIRMED',
-              localizedValues: { en: val, 'zh-CN': val },
-            }))
-            return (
-              <EditorBlockPropsWorkbench
-                key={`${locale}:${schema.blockId}`}
-                locale={zh ? 'zh-CN' : 'en'}
-                schema={schema}
-                siteLocales={[locale]}
-                initialValueByLocale={{}}
-                valueByLocale={{ [locale]: stored }}
-                onChangeValueByLocale={writeHero}
-                onSaveBlockProps={persisted ? () => void doSave(data) : undefined}
-                facts={ledgerFacts}
-                utcToday={new Date().toISOString().slice(0, 10)}
-              />
-            )
-          })()}
+            })()}
+          </fieldset>
         </section>
       ) : null}
 
       {/* 独立 Live Regions（位于 toolbar 之外，避免被工具栏焦点/语义干扰） */}
       <div className="mt-2 space-y-2">
+        {!canEdit ? (
+          <p
+            role="status"
+            data-editor-role-readonly="true"
+            className="rounded-[var(--radius-control)] border border-warn/25 bg-warn-soft px-3 py-2 text-xs text-warn"
+          >
+            {zh ? '当前角色只能查看此页面，不能编辑或发布。' : 'Your role can view this page but cannot edit or publish it.'}
+          </p>
+        ) : null}
         {isReadOnlyByLock ? (
           <div
             role="alert"
@@ -1049,7 +1082,16 @@ export function EditorClient({
       </div>
 
       <ThemePanel overrides={overrides} onChange={setOverrides} />
-      <AiPanel data={data} locale={locale} onReplace={replaceData} />
+      {canEdit ? (
+        // the server reads the home draft by itself; only a page opened by its id is named to the AI action
+        <AiPanel
+          data={data}
+          locale={locale}
+          onReplace={replaceData}
+          pageId={persisted?.openedById ? persistedPageId : undefined}
+          lockHolderNow={lockHolderNow}
+        />
+      ) : null}
       {persisted ? (
         <LifecyclePanel
           locale={uiLocale}
@@ -1066,13 +1108,13 @@ export function EditorClient({
           hideStatusBar
           hideLockBanner
           onSelectPage={handleSelectPage}
-          onCreatePage={handleCreatePage}
+          onCreatePage={canEdit ? handleCreatePage : undefined}
           duplicating={duplicating}
-          onDuplicatePage={(sourceId, route) => void handleDuplicatePage(sourceId, route)}
-          onRenameRoute={handleRenameRoute}
-          onDeletePage={(pageId) => void handleDeletePage(pageId)}
+          onDuplicatePage={canEdit ? (sourceId, route) => void handleDuplicatePage(sourceId, route) : undefined}
+          onRenameRoute={canEdit ? handleRenameRoute : undefined}
+          onDeletePage={canEdit ? (pageId) => void handleDeletePage(pageId) : undefined}
           onCompareVersion={(fromV, toV) => void handleCompareVersion(fromV, toV)}
-          onRestoreVersion={(targetV) => void handleRestoreVersion(targetV)}
+          onRestoreVersion={canEdit ? (targetV) => void handleRestoreVersion(targetV) : undefined}
           onRetryAutosave={() => void autosaveRef.current?.flush()}
           onTakeoverLock={() => void handleTakeoverLock()}
           onOpenPages={() => void loadPages()}
@@ -1083,7 +1125,7 @@ export function EditorClient({
 
       {mode === 'visual' ? (
         <div
-          data-readonly-lock={isReadOnlyByLock ? 'true' : undefined}
+          data-readonly-lock={isReadOnly ? 'true' : undefined}
           className="mt-3 overflow-hidden rounded-[var(--radius-card)] border border-line"
           style={{ height: 'calc(100dvh - 12rem)', minHeight: 520 }}
         >
@@ -1091,6 +1133,7 @@ export function EditorClient({
             key={puckKey}
             config={config}
             overrides={editorOverrides}
+            permissions={canEdit ? undefined : READ_ONLY_PERMISSIONS}
             dictionary={uiLocale === 'zh-CN' ? PUCK_DICTIONARY_ZH : undefined}
             data={data}
             viewports={viewports}
@@ -1102,14 +1145,17 @@ export function EditorClient({
           />
         </div>
       ) : (
-        <SimpleMode
-          page={data as unknown as PageData}
-          locale={uiLocale}
-          requiredBlockIds={requiredBlockIds}
-          saveStatus={mobileSaveStatus}
-          mediaAssets={mediaAssets}
-          onChange={(p) => replaceData(toPuckData(p))}
-        />
+        // A disabled fieldset turns off every control of the simple editor at once.
+        <fieldset disabled={!canEdit} className="min-w-0">
+          <SimpleMode
+            page={data as unknown as PageData}
+            locale={uiLocale}
+            requiredBlockIds={requiredBlockIds}
+            saveStatus={mobileSaveStatus}
+            mediaAssets={mediaAssets}
+            onChange={(p) => replaceData(toPuckData(p))}
+          />
+        </fieldset>
       )}
 
       <dialog

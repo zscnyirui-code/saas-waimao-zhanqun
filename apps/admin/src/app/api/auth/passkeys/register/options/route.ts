@@ -1,7 +1,7 @@
 import { cookies } from 'next/headers'
 import { hasConfiguredDatabaseUrl, jsonFailure, jsonOk, mapRouteError, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
-import { challengeCookie, WEBAUTHN_CHALLENGE_COOKIE, relyingParty, startPasskeyRegistration } from '@/server/passkeys-pg'
+import { challengeCookie, relyingParty, startPasskeyRegistration, WEBAUTHN_CHALLENGE_COOKIE } from '@/server/passkeys-pg'
 import { stepUpFailure } from '@/server/two-factor-http'
 
 export const dynamic = 'force-dynamic'

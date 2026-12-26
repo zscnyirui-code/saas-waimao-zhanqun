@@ -40,6 +40,7 @@ export {
   resolveHmacKeyMaterial,
   resolvePackageSigningKey,
 } from './guards.ts'
+export { fetchReceivedAttachments, fetchReceivedMail, type ReceivedAttachment, type ReceivedMail, verifyResendWebhook } from './mail-resend-inbound.ts'
 export { type ResendMessage, sendResendMail } from './mail-resend-live.ts'
 export { createProvisionOrchestrator } from './orchestrator.ts'
 export {

@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "B2-YESNO-FACT-LANGUAGE",
+      "title": "Yes and no facts appear in the reader's language",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "B2",
+      "deps": [],
+      "accept": "A yes/no fact shows a translated yes or no in the dashboard and on the site"
+    },
+    {
+      "op": "task_note",
+      "id": "B2-YESNO-FACT-LANGUAGE",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-26",
+      "task": "B2-YESNO-FACT-LANGUAGE",
+      "title": "Yes and no facts appear in the reader's language",
+      "summary": "Yes and no facts appear in the reader's language"
+    }
+  ]
+}

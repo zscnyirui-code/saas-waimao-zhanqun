@@ -3,6 +3,7 @@ import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { LocalDemoNotice } from '@/components/local-demo-notice'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
+import { memberMay } from '@/server/member-may'
 import { requireSession } from '@/server/session'
 import { FactAdjudicateWorkbench } from './fact-adjudicate-workbench'
 import en from './messages.en.json'
@@ -43,7 +44,7 @@ export default async function FactsAdjudicatePage() {
           <LocalDemoNotice locale={locale} />
         </div>
       ) : (
-        <FactAdjudicateWorkbench key={locale} locale={locale} />
+        <FactAdjudicateWorkbench key={locale} locale={locale} canWrite={await memberMay(session, 'fact.manage')} />
       )}
     </AppShell>
   )

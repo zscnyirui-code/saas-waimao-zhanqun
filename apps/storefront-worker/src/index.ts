@@ -5,6 +5,7 @@ import { readPublicPreferredHostname } from '../../../packages/db-repositories/s
 import { handleApiRequest } from './api.ts'
 import { handleFormSelfTest } from './form-selftest.ts'
 import { buildSafeResponseHeaders, DEFAULT_MAX_JSON_BODY_BYTES, errorResponse, extractRequestHostname, jsonResponse, normalizeHostname } from './http.ts'
+import { handleInboundMail, INBOUND_MAIL_PATH } from './inbound-mail.ts'
 import type { StorefrontWorkerApp, StorefrontWorkerConfig } from './types.ts'
 import { handlePaymentWebhookRequest } from './webhook.ts'
 import { handleWhatsappClick, WHATSAPP_CLICK_PATH, WHATSAPP_SCRIPT_PATH, withWhatsappClickScript } from './whatsapp-click.ts'
@@ -73,6 +74,11 @@ export function createStorefrontWorker(config: StorefrontWorkerConfig): Storefro
             runtime: config.runtime,
             maxJsonBodyBytes,
           })
+        }
+
+        // D3-11: buyer replies arriving through the mail provider's signed webhook
+        if (url.pathname === INBOUND_MAIL_PATH) {
+          return await handleInboundMail(request, config.pgEdge, nowMs())
         }
 
         // D1-11：WhatsApp 点击记录与它的页面脚本

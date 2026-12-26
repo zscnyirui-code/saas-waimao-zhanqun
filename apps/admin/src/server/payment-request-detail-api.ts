@@ -165,6 +165,10 @@ export const createBankSlipSchema = z.strictObject({
   slipSizeBytes: z.union([z.string().regex(/^[1-9][0-9]{0,9}$/), z.number().int().min(1).max(10_485_760)]).optional(),
   reconcile: z.boolean().optional(),
   reconcileNote: z.string().trim().min(1).max(1000).optional(),
+  /** With reconcile: the member has seen that the amount is above what is still due */
+  confirmOverpayment: z.boolean().optional(),
+  /** With reconcile: the member has seen that a matching transfer already counted */
+  confirmDuplicate: z.boolean().optional(),
 })
 
 export const reviewBankSlipSchema = z.strictObject({
@@ -172,6 +176,10 @@ export const reviewBankSlipSchema = z.strictObject({
   status: z.enum(['ACCEPTED', 'REJECTED']),
   reviewNote: z.string().trim().min(1).max(1000).nullable().optional(),
   reconcilePayment: z.boolean().optional(),
+  /** The member has seen that this request is already paid and the slip is additional money */
+  confirmOverpayment: z.boolean().optional(),
+  /** The member has seen that a matching transfer already counted and this is a second one */
+  confirmDuplicate: z.boolean().optional(),
 })
 
 export const markOfflinePaymentSchema = z.strictObject({
@@ -187,6 +195,10 @@ export const markOfflinePaymentSchema = z.strictObject({
     .optional(),
   note: z.string().trim().min(1).max(1000),
   slipId: z.string().refine(isValidUuid).optional(),
+  /** The member has seen that the typed amount is above what is still due */
+  confirmOverpayment: z.boolean().optional(),
+  /** The member has seen that this amount may already be booked and says it is a second transfer */
+  confirmDuplicate: z.boolean().optional(),
   /** Set by server code only (a JSON body cannot carry a function): runs in the transaction before anything is written. */
   serialCheck: z.custom<(tx: Tx, bankReference: string, slipId: string | undefined) => Promise<void>>((v) => typeof v === 'function').optional(),
 })
@@ -1136,7 +1148,11 @@ export async function submitOrReconcileBankSlip(db: Db, session: AdminSession, r
     )
     const slipId = insRes.rows[0]?.id ?? ''
 
+    let settledNow = false
+    let overrode = false
     if (shouldReconcile) {
+      if (!input.confirmOverpayment && BigInt(input.amountMinor) > (await stillDueMinor(tx, pr))) throw new AppError('conflict', 'over_due')
+      overrode = overrodeDuplicate(await looksBooked(tx, pr.id, slipId), input.confirmDuplicate)
       const note = input.reconcileNote?.trim() ?? 'Bank slip verified'
       await tx.query(
         `UPDATE bank_transfer_claim
@@ -1168,6 +1184,7 @@ export async function submitOrReconcileBankSlip(db: Db, session: AdminSession, r
               AND id = $1::uuid`,
           [pr.id, note],
         )
+        settledNow = true
       }
     }
 
@@ -1178,6 +1195,7 @@ export async function submitOrReconcileBankSlip(db: Db, session: AdminSession, r
       amountMinor: input.amountMinor,
       currency: pr.currency,
       reconciled: shouldReconcile,
+      ...(overrode ? { confirmDuplicate: true } : {}),
     })
 
     const updatedPr = await loadCorePaymentRequestOrThrow(tx, pr.id)
@@ -1187,6 +1205,7 @@ export async function submitOrReconcileBankSlip(db: Db, session: AdminSession, r
     const bankSlip = bankSlips.find((s) => s.id === slipId) ?? null
 
     return {
+      settledNow,
       receiptId,
       objectStorageVerified: Boolean(input.slipStorageKey && input.slipSha256),
       bankSlip,
@@ -1206,6 +1225,38 @@ export async function submitOrReconcileBankSlip(db: Db, session: AdminSession, r
   })
   if (input.reconcile === true && result.bankSlip) await mailBuyerReceipt(db, session, requestId, result.bankSlip.id)
   return result
+}
+
+/**
+ * Whether a slip looks like a transfer already counted on this request: the same reference, or the same amount. A buyer's
+ * file carries no transfer date, and the day it was uploaded or recorded says nothing about the day of the transfer.
+ */
+async function looksBooked(tx: Tx, requestId: string, slipId: string): Promise<boolean> {
+  const booked = await tx.query(
+    `SELECT 1 FROM bank_transfer_claim s
+       JOIN bank_transfer_claim b ON b.tenant_id = s.tenant_id AND b.payment_request_id = s.payment_request_id AND b.id <> s.id
+      WHERE s.tenant_id = app_tenant_id() AND s.payment_request_id = $1::uuid AND s.id = $2::uuid AND b.status = 'ACCEPTED'
+        AND (upper(btrim(b.payer_reference)) = upper(btrim(s.payer_reference)) OR b.amount_minor = s.amount_minor)
+      LIMIT 1`,
+    [requestId, slipId],
+  )
+  return booked.rows.length > 0
+}
+
+/** True when the member's confirmDuplicate overrode a warning, which the audit entry then records; refuses without it. */
+function overrodeDuplicate(booked: boolean, confirmed: boolean | undefined): boolean {
+  if (booked && !confirmed) throw new AppError('conflict', 'possible_duplicate')
+  return booked
+}
+
+/** Accepted money still missing on a request */
+async function stillDueMinor(tx: Tx, pr: CorePaymentRequestSqlRow): Promise<bigint> {
+  const accepted = await tx.query<{ accepted_minor: string }>(
+    `SELECT coalesce(sum(amount_minor), 0)::text AS accepted_minor FROM bank_transfer_claim
+      WHERE tenant_id = app_tenant_id() AND payment_request_id = $1::uuid AND status = 'ACCEPTED'`,
+    [pr.id],
+  )
+  return BigInt(pr.amount_minor) - BigInt(accepted.rows[0]?.accepted_minor ?? '0')
 }
 
 /** A caller's extra conditions, checked under the row locks before anything is written; it throws to refuse. */
@@ -1256,6 +1307,12 @@ export async function reviewMerchantBankSlip(
       throw new AppError('conflict', 'bank slip has already been reviewed')
     }
     check?.(pr, claim)
+    // Money above what is still due needs the member's say in every state: the amount on a slip is what the buyer typed, and
+    // on a request that is no longer due the slip is often the transfer that was already recorded.
+    if (input.status === 'ACCEPTED' && !input.confirmOverpayment && (pr.status !== 'PENDING' || BigInt(claim.amount_minor) > (await stillDueMinor(tx, pr)))) {
+      throw new AppError('conflict', 'over_due')
+    }
+    const overrode = input.status === 'ACCEPTED' && pr.status === 'PENDING' && overrodeDuplicate(await looksBooked(tx, pr.id, slipId), input.confirmDuplicate)
 
     await tx.query(
       `UPDATE bank_transfer_claim
@@ -1268,6 +1325,7 @@ export async function reviewMerchantBankSlip(
       [pr.id, slipId, input.status, cleanNote],
     )
 
+    let settledNow = false
     if (input.status === 'ACCEPTED' && input.reconcilePayment !== false && pr.status === 'PENDING') {
       if (pr.method !== 'BANK_TRANSFER' && pr.method !== 'PAYMENT_LINK') {
         throw new AppError('conflict', 'PSP payment requests cannot be reconciled manually via bank slip')
@@ -1291,6 +1349,7 @@ export async function reviewMerchantBankSlip(
               AND id = $1::uuid`,
           [pr.id, cleanNote ?? 'Bank slip verified and reconciled'],
         )
+        settledNow = true
       }
     }
 
@@ -1299,6 +1358,7 @@ export async function reviewMerchantBankSlip(
     const receiptId = await appendAuditLog(tx, 'bank_slip.review', 'PAYMENT_REQUEST', pr.id, {
       slipId,
       decision: input.status,
+      ...(overrode ? { confirmDuplicate: true } : {}),
     })
 
     const updatedPr = await loadCorePaymentRequestOrThrow(tx, pr.id)
@@ -1308,6 +1368,8 @@ export async function reviewMerchantBankSlip(
     const bankSlip = bankSlips.find((s) => s.id === slipId) ?? null
 
     return {
+      /** True only for the review that completed the amount */
+      settledNow,
       receiptId,
       bankSlip,
       paymentRequest: {
@@ -1356,9 +1418,30 @@ export async function markMerchantPaymentRequestOffline(
     const cleanNote = input.note.trim()
     let slipId = ''
 
+    // The same transfer typed twice must not count twice. A booked slip keeps the buyer's note, so the serial typed for it
+    // is on record in the audit entry only. The reconciliation desks bring their own serial check with a chosen slip
+    // (above), which lets two slips quoting one order number both count; a request body cannot supply one.
+    const counted =
+      input.slipId && (input.serialCheck || options?.requireFullPayment)
+        ? { rows: [] }
+        : await tx.query(
+            `SELECT 1 FROM bank_transfer_claim
+        WHERE tenant_id = app_tenant_id() AND payment_request_id = $1::uuid AND status = 'ACCEPTED' AND upper(btrim(payer_reference)) = $2
+          AND id IS DISTINCT FROM $3::uuid
+       UNION ALL
+       SELECT 1 FROM audit_log
+        WHERE tenant_id = app_tenant_id() AND action = 'payment_request.mark_offline' AND target_id = $1::uuid AND metadata ->> 'bankReference' = $2`,
+            [pr.id, bankRef, input.slipId ?? null],
+          )
+    if (counted.rows.length > 0) throw new AppError('conflict', 'serial_recorded')
+    // The desk without a chosen slip refuses a part amount itself and records a full one as typed.
+    if ((input.slipId || !options?.requireFullPayment) && !input.confirmOverpayment) {
+      if (BigInt(input.receivedAmountMinor) > (await stillDueMinor(tx, pr))) throw new AppError('conflict', 'over_due')
+    }
+
     if (input.slipId) {
-      const existingRes = await tx.query<{ id: string; status: string }>(
-        `SELECT id, status FROM bank_transfer_claim
+      const existingRes = await tx.query<{ id: string; status: string; amount_minor: string }>(
+        `SELECT id, status, amount_minor::text AS amount_minor FROM bank_transfer_claim
           WHERE tenant_id = app_tenant_id() AND payment_request_id = $1::uuid AND id = $2::uuid
           FOR UPDATE`,
         [pr.id, input.slipId],
@@ -1366,6 +1449,8 @@ export async function markMerchantPaymentRequestOffline(
       const existing = existingRes.rows[0]
       if (!existing) throw new AppError('not_found', 'bank slip not found')
       if (existing.status !== 'SUBMITTED') throw new AppError('conflict', 'bank slip already reviewed')
+      // The slip is what gets counted, so another typed amount would be silently ignored.
+      if (BigInt(input.receivedAmountMinor) !== BigInt(existing.amount_minor)) throw new AppError('conflict', 'amount_mismatch')
       await tx.query(
         `UPDATE bank_transfer_claim
             SET status = 'ACCEPTED',
@@ -1394,14 +1479,19 @@ export async function markMerchantPaymentRequestOffline(
       )
       if (recorded.rows.length > 0) throw new AppError('conflict', 'serial_recorded')
     }
+    // One transfer must not be booked twice: by a second file for it, or typed again after its slip.
+    const booked = input.slipId
+      ? await looksBooked(tx, pr.id, input.slipId)
+      : (
+          await tx.query(
+            `SELECT 1 FROM bank_transfer_claim
+              WHERE tenant_id = app_tenant_id() AND payment_request_id = $1::uuid AND status = 'ACCEPTED' AND amount_minor = $2::bigint
+              LIMIT 1`,
+            [pr.id, input.receivedAmountMinor],
+          )
+        ).rows.length > 0
+    const overrode = overrodeDuplicate(booked, input.confirmDuplicate)
     if (!input.slipId) {
-      // The same transfer typed twice must not count twice.
-      const counted = await tx.query(
-        `SELECT 1 FROM bank_transfer_claim
-          WHERE tenant_id = app_tenant_id() AND payment_request_id = $1::uuid AND status = 'ACCEPTED' AND upper(btrim(payer_reference)) = $2`,
-        [pr.id, bankRef],
-      )
-      if (counted.rows.length > 0) throw new AppError('conflict', 'serial_recorded')
       const storageKey = `slips/${pr.id}/offline-${randomUUID()}.pdf`
       const sha256Hex = createHash('sha256').update(`${pr.id}:${bankRef}:${input.receivedAmountMinor}:${storageKey}`, 'utf8').digest('hex')
       const ins = await tx.query<{ id: string }>(
@@ -1457,6 +1547,7 @@ export async function markMerchantPaymentRequestOffline(
       slipId,
       bankReference: bankRef,
       receivedAmountMinor: input.receivedAmountMinor,
+      ...(overrode ? { confirmDuplicate: true } : {}),
     })
 
     const updatedPr = await loadCorePaymentRequestOrThrow(tx, pr.id)
@@ -1960,4 +2051,19 @@ export async function remindMerchantPaymentRequest(db: Db, session: AdminSession
       expiresAt: pr.expires_at.toISOString(),
     },
   }
+}
+
+/** The file a buyer uploaded with a claim; only for members who may see payments */
+export async function readMerchantBankSlipFile(db: Db, session: AdminSession, requestId: string, slipId: string) {
+  return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
+    await assertTenantPermission(tx, 'payment_request.create', 'read')
+    const res = await tx.query<{ mime_type: string; content: Uint8Array }>(
+      `SELECT mime_type, content FROM bank_transfer_slip_file
+        WHERE tenant_id = app_tenant_id() AND payment_request_id = $1::uuid AND claim_id = $2::uuid`,
+      [requestId, slipId],
+    )
+    const file = res.rows[0]
+    if (!file) throw new AppError('not_found', 'bank slip file not found')
+    return { mimeType: file.mime_type, content: Buffer.from(file.content) }
+  })
 }

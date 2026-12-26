@@ -16,10 +16,13 @@ import zhMessages from './messages.zh-CN.json'
 
 export const dynamic = 'force-dynamic'
 
+// The only page that may ask to be returned to; anything else in `next` is ignored
+const PREFLIGHT_PATH = '/onboarding/preflight'
+
 const UUID_EXACT_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 interface EditorFormDesignerPageProps {
-  readonly searchParams?: Promise<{ readonly siteId?: string | string[] }>
+  readonly searchParams?: Promise<{ readonly siteId?: string | string[]; readonly next?: string | string[] }>
 }
 
 async function resolveTargetSiteId(
@@ -47,14 +50,18 @@ async function resolveTargetSiteId(
   }
 }
 
-async function readSiteDefaultLocale(session: { readonly tenantId: string; readonly userId: string }, siteId: string) {
+async function readSiteAccess(session: { readonly tenantId: string; readonly userId: string }, siteId: string) {
   try {
     const db = await getDb()
     return await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
-      const res = await tx.query<{ default_locale: SiteLocale }>(`SELECT default_locale FROM site WHERE tenant_id = $1 AND id = $2`, [session.tenantId, siteId])
-      return res.rows[0]?.default_locale
+      const res = await tx.query<{ default_locale: SiteLocale; can_edit: boolean }>(
+        `SELECT default_locale, app_member_can(tenant_id, 'page.edit', 'write') AS can_edit FROM site WHERE tenant_id = $1 AND id = $2`,
+        [session.tenantId, siteId],
+      )
+      return res.rows[0]
     })
   } catch {
+    // Unknown access keeps the defaults; the save checks permission again on the server.
     return undefined
   }
 }
@@ -68,10 +75,12 @@ export default async function EditorFormDesignerPage(props?: EditorFormDesignerP
   const resolvedParams = props?.searchParams ? await props.searchParams : undefined
   const rawSiteParam = typeof resolvedParams?.siteId === 'string' ? resolvedParams.siteId.trim() : undefined
 
+  const returnHref = resolvedParams?.next === PREFLIGHT_PATH ? PREFLIGHT_PATH : undefined
+
   const resolvedSiteId = unprovisionedDemo ? null : await resolveTargetSiteId(session, locale, rawSiteParam)
 
   // 读取接口只接受站点启用的语言；中文后台配英文站时按站点默认语言读取。
-  const contentLocale = resolvedSiteId ? await readSiteDefaultLocale(session, resolvedSiteId) : undefined
+  const access = resolvedSiteId ? await readSiteAccess(session, resolvedSiteId) : undefined
 
   // 绝不向 DOM 渲染原始 36 位租户、用户或站点 UUID。
   const siteSummary = buildFormDesignerSiteSummary({
@@ -91,6 +100,13 @@ export default async function EditorFormDesignerPage(props?: EditorFormDesignerP
             <p className="type-body text-ink-muted [overflow-wrap:anywhere]">{copy.pageSubtitle}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            {returnHref ? (
+              <Button asChild className="min-h-11">
+                <Link href={returnHref} className="min-h-11">
+                  {copy.nav.backToPreflight}
+                </Link>
+              </Button>
+            ) : null}
             <Button asChild variant="outline" className="ui-press-outline min-h-11">
               <Link href="/site/releases" className="min-h-11">
                 {copy.nav.openReleases}
@@ -112,7 +128,9 @@ export default async function EditorFormDesignerPage(props?: EditorFormDesignerP
             locale={locale}
             siteId={resolvedSiteId}
             siteSummary={siteSummary}
-            contentLocale={contentLocale}
+            contentLocale={access?.default_locale}
+            initialReadOnly={access?.can_edit === false}
+            returnHref={returnHref}
             autoFetch
           />
         )}

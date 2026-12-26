@@ -8,6 +8,7 @@ import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
 import { type FactTracking, readFactTracking } from '@/server/fact-tracking'
+import { memberMay } from '@/server/member-may'
 import { listMerchantFactsSnapshot } from '@/server/merchant-catalog-ledger'
 import { type FactReviewDetails, readFactReviewDetails } from '@/server/merchant-fact-review'
 import { requireSession } from '@/server/session'
@@ -36,12 +37,12 @@ export default async function FactsPage(props?: { searchParams?: Promise<{ state
   let tracking: FactTracking | undefined
   if (!unprovisionedDemo && hasConfiguredDatabaseUrl() && isValidUuid(session.tenantId) && isValidUuid(session.userId)) {
     try {
-      initialSnapshot = await listMerchantFactsSnapshot(await getDb(), session)
+      initialSnapshot = await listMerchantFactsSnapshot(await getDb(), session, undefined, locale)
     } catch {
       initialSnapshot = null
     }
-    reviewDetails = await readFactReviewDetails(await getDb(), session).catch(() => undefined)
-    tracking = await readFactTracking(await getDb(), session).catch(() => undefined)
+    reviewDetails = await readFactReviewDetails(await getDb(), session, locale).catch(() => undefined)
+    tracking = await readFactTracking(await getDb(), session, locale).catch(() => undefined)
   }
 
   const trackingLocale = locale === 'en' ? 'en' : 'zh-CN'
@@ -57,6 +58,7 @@ export default async function FactsPage(props?: { searchParams?: Promise<{ state
           liveEnabled={!unprovisionedDemo}
           initialSnapshot={initialSnapshot}
           reviewDetails={reviewDetails}
+          canWrite={await memberMay(session, 'fact.manage')}
         />
         {tracking && <FactUsageList locale={trackingLocale} items={tracking.used} canSync={tracking.canSync} />}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">

@@ -188,10 +188,21 @@ describe('ADM-WALLET-REFUND-INVOICE-API · 钱包概览、转账水单、退款�
     expect(b.usageItems.map((u) => u.apiId)).toEqual([CHARGE_B_ID])
     expect(b.issuedSamples.map((s) => s.apiId)).toEqual([INV_B_ACTIVE_ID])
 
+    // Spec 00 "钱包、充值与预算": sales and viewer see nothing; admin reads and cannot submit
+    for (const userId of [SALES_A, VIEWER_A]) {
+      currentSession.mockResolvedValue({ tenantId: TENANT_A, userId })
+      const refused = await loadRefundPage()
+      expect(refused.status).toBe(403)
+      expect(await refused.text()).not.toMatch(/Micros|Minor|USD|balance/i)
+    }
+    await fx.admin.transaction(async (tx) => {
+      await tx.query('SET LOCAL ROLE app_platform')
+      await tx.query("UPDATE membership SET role = 'ADMIN' WHERE user_id = $1", [SALES_A])
+    })
     currentSession.mockResolvedValue({ tenantId: TENANT_A, userId: SALES_A })
-    const sales = await load()
-    expect(sales.readOnlyRole).toBe(true)
-    expect(sales.refundQuote?.canSubmitRefund).toBe(false)
+    const admin = await load()
+    expect(admin.readOnlyRole).toBe(true)
+    expect(admin.refundQuote?.canSubmitRefund).toBe(false)
   })
 
   it('页面发送的开票申请和退款申请都能落库', async () => {

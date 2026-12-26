@@ -7,6 +7,9 @@
 // 当 liveEnabled=true（真实 /products 与 /products/catalog 页面）时接入真实 PostgreSQL 商品、已确认规格复制分享与站点同步入口。
 import Link from 'next/link'
 import { type MouseEvent, useEffect, useMemo, useRef, useState } from 'react'
+import photoEn from '@/app/assets/direct-upload/messages.en.json'
+import photoZh from '@/app/assets/direct-upload/messages.zh-CN.json'
+import { PhotoOrder } from '@/app/assets/direct-upload/photo-order'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
@@ -205,6 +208,8 @@ export interface MerchantProductsSnapshotView {
   readonly products: readonly MerchantProductRowView[]
   readonly categories: ReadonlyArray<{ readonly id: string; readonly nameZh: string; readonly slug: string }>
   readonly uploadedImageAssets: ReadonlyArray<{ readonly id: string; readonly storageKey: string }>
+  readonly canWrite?: boolean
+  readonly unscannedAssetIds?: readonly string[]
 }
 
 const LIVE_PRODUCT_COPY = {
@@ -365,7 +370,10 @@ export function ProductsCatalogWorkbench({
   showBreadcrumb = true,
   liveEnabled = false,
   initialSnapshot = null,
+  canWrite = true,
 }: {
+  /** false hides adding and importing; the server refuses the same */
+  canWrite?: boolean
   locale: string
   attributeEntry?: { source: 'products' | 'catalog'; label: string }
   initialState?: CatalogViewState
@@ -722,12 +730,16 @@ export function ProductsCatalogWorkbench({
               {lt.loadProducts}
             </Button>
           ) : null}
-          <Button type="button" variant="outline" className="ui-press-outline" onClick={importFocus.openFrom}>
-            {p.batchImport}
-          </Button>
-          <Button type="button" variant="default" className="ui-press-primary" disabled={liveBusy} onClick={handleOpenCreate}>
-            {p.createProduct}
-          </Button>
+          {canWrite ? (
+            <>
+              <Button type="button" variant="outline" className="ui-press-outline" onClick={importFocus.openFrom}>
+                {p.batchImport}
+              </Button>
+              <Button type="button" variant="default" className="ui-press-primary" disabled={liveBusy} onClick={handleOpenCreate}>
+                {p.createProduct}
+              </Button>
+            </>
+          ) : null}
         </div>
       </header>
 
@@ -1241,6 +1253,29 @@ export function ProductsCatalogWorkbench({
                     ) : (
                       <p className="text-xs text-ink-muted">{lt.photoEmpty}</p>
                     )}
+                    {/* 素材库空且没有主图时没有可排的照片，不发请求 */}
+                    {activeEditingProduct && (activeEditingProduct.mainAssetId || snapshot?.uploadedImageAssets.length) ? (
+                      <PhotoOrder
+                        key={activeEditingProduct.id}
+                        text={(locale === 'en' ? photoEn : photoZh).slotGuard.photos}
+                        productId={activeEditingProduct.id}
+                        addIds={snapshot?.uploadedImageAssets.map((a) => a.id) ?? []}
+                        mainId={activeEditingProduct.mainAssetId}
+                        unscannedIds={snapshot?.unscannedAssetIds}
+                        readOnly={snapshot?.canWrite === false}
+                        onSaved={(ids) => {
+                          const mainAssetId = ids[0] ?? null
+                          setFormPhotoId(mainAssetId)
+                          setSnapshot(
+                            (prev) =>
+                              prev && {
+                                ...prev,
+                                products: prev.products.map((row) => (row.id === activeEditingProduct.id ? { ...row, mainAssetId } : row)),
+                              },
+                          )
+                        }}
+                      />
+                    ) : null}
                   </fieldset>
 
                   <label className="flex flex-col gap-1 text-xs font-medium text-ink">

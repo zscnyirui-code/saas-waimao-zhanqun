@@ -20,17 +20,28 @@ import {
 } from '@platform/adapters'
 import { AppError } from '@platform/core'
 import { createPlatformBackendRuntime, type PlatformBackendRuntime } from '@platform/orchestration'
+import { applyBasketAdd } from '@platform/renderer/buyer-basket-add'
 import { assertSafeStaticRootPath, type StaticReleaseDiskManifest } from '@platform/renderer/release-writer'
 import { createSiteEngine } from '@platform/site-engine'
 import { connectFromEnv } from '../../../packages/db/src/connect.ts'
-import { recordPublicStorefrontPageviewInDb } from '../../../packages/db-repositories/src/tenant-webhook-dispatch.ts'
+import { recordPublicStorefrontEventInDb, recordPublicStorefrontPageviewInDb } from '../../../packages/db-repositories/src/tenant-webhook-dispatch.ts'
 import { coreRegistry } from '../../../packages/sitespec/src/index.ts'
 import { runStorefrontBootGuard } from './boot-guard.ts'
 import { BOT_USER_AGENT_PATTERN } from './buyer-pageview-beacon.ts'
 import { DEFAULT_MAX_JSON_BODY_BYTES, jsonResponse, normalizeHostname, SECURITY_HEADERS } from './http.ts'
 import { createStorefrontWorker } from './index.ts'
+import {
+  analyticsOptedIn,
+  downloadedFileId,
+  pageEvents,
+  parseClientEvent,
+  SITE_EVENTS_PATH,
+  SITE_EVENTS_SCRIPT,
+  SITE_EVENTS_SCRIPT_PATH,
+} from './site-events.ts'
 import type { StorefrontPgEdgeConfig, StorefrontWorkerApp } from './types.ts'
 import { registerRuntimePgEdge } from './webhook.ts'
+import { MAX_SLIP_FORM_BYTES, WIRE_SLIP_FILE_PATH } from './wire-slip-upload.ts'
 
 const PROBE_TENANT_UUID = '00000000-0000-4000-8000-000000000000'
 const VALID_HOST_HEADER_RE = /^(?:\[[0-9a-fA-F:]+\]|[a-zA-Z0-9.-]+)(?::\d{1,5})?$/
@@ -505,8 +516,10 @@ async function toLiveFetchRequest(req: IncomingMessage, maxBodyBytes: number): P
     headers.set('cf-ipcountry', country)
   }
   headers.set('cf-connecting-ip', resolveTrustedClientIpFromIncomingRequest(req))
-  const body = await readBoundedIncomingBody(req, maxBodyBytes)
   const rawUrl = req.url ?? '/'
+  // The buyer's bank slip file is the one larger body the gateway takes.
+  const cap = rawUrl.split('?')[0] === WIRE_SLIP_FILE_PATH ? Math.max(maxBodyBytes, MAX_SLIP_FORM_BYTES) : maxBodyBytes
+  const body = await readBoundedIncomingBody(req, cap)
   if (!rawUrl.startsWith('/') || rawUrl.startsWith('//')) {
     throw Object.assign(new Error('Request target must be origin-form path'), { status: 400 })
   }
@@ -561,6 +574,18 @@ function addHumanCheck(html: string, siteKey: string): string {
   })
   if (!added || out.includes('https://challenges.cloudflare.com/turnstile/v0/api.js')) return out
   return out.replace('</body>', '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script></body>')
+}
+
+/** /inquiry-basket?add=SKU shows the product before any script runs; a SKU the site does not offer changes nothing. */
+export async function withBasketAdd(request: Request, response: Response): Promise<Response> {
+  const url = new URL(request.url)
+  const sku = url.searchParams.get('add')
+  if (!sku || request.method !== 'GET' || response.status !== 200 || !/\/inquiry-basket\/?$/.test(url.pathname)) return response
+  if (!response.headers.get('content-type')?.toLowerCase().includes('text/html')) return response
+  const headers = new Headers(response.headers)
+  headers.delete('content-length')
+  headers.delete('etag')
+  return new Response(applyBasketAdd(await response.text(), sku), { status: response.status, headers })
 }
 
 async function withHumanCheck(request: Request, response: Response, siteKey: string | undefined): Promise<Response> {
@@ -649,14 +674,24 @@ export async function startStorefrontServer(opts?: StartStorefrontServerOptions)
       resolveSiteTarget: createDefaultPgEdgeSiteTargetResolver(pgEdge.edgeDb, platformSiteRootDomain),
     }
   }
+  const turnstileSiteKey = env.TURNSTILE_SITE_KEY?.trim() || env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim()
+  if (pgEdge && turnstileSiteKey && !pgEdge.turnstileSiteKey) {
+    pgEdge = { ...pgEdge, turnstileSiteKey }
+  }
   if (pgEdge) {
     registerRuntimePgEdge(runtime, pgEdge)
   }
 
   const nowFn = opts?.now
+  // G1-01: 新询盘入库时记一次表单提交；访客种子按请求暂存。
+  const visitorSeeds = new WeakMap<Request, string>()
+  const onInquiryStored = (request: Request): void => {
+    const from = URL.parse(request.headers.get('referer') ?? '')
+    void recordSiteEvent(request, visitorSeeds.get(request) ?? '', { eventType: 'FORM_SUBMIT', pagePath: from?.pathname || '/inquiry' })
+  }
   const worker = createStorefrontWorker({
     runtime,
-    pgEdge,
+    pgEdge: pgEdge && { ...pgEdge, onInquiryStored },
     platformSiteRootDomain,
     adminControlPlaneDomain,
     webhookApiDomain,
@@ -684,12 +719,48 @@ export async function startStorefrontServer(opts?: StartStorefrontServerOptions)
     return method === 'HEAD' ? new Response(null, { status: healthyStatic.status, headers: healthyStatic.headers }) : healthyStatic
   }
 
+  // G1-01 浏览以外的事件。爬虫、脚本与拒绝统计的买家不记；写库失败不影响页面。
+  const recordSiteEvent = async (
+    request: Request,
+    visitorSeed: string,
+    event: Omit<Parameters<typeof recordPublicStorefrontEventInDb>[1], 'tenantId' | 'visitorSeed'>,
+  ): Promise<void> => {
+    if (!pgEdge || BOT_USER_AGENT_PATTERN.test(request.headers.get('user-agent') || 'bot') || !analyticsOptedIn(request.headers.get('cookie'))) return
+    const reqHost = normalizeHostname(request.headers.get('host'))
+    if (!reqHost || reqHost === normalizeHostname(adminControlPlaneDomain)) return
+    try {
+      const pointer = await runtime.adapters.edgeKv.resolveHost(reqHost)
+      if (pointer?.tenantId) await recordPublicStorefrontEventInDb(pgEdge.edgeDb, { ...event, tenantId: pointer.tenantId, visitorSeed })
+    } catch (err) {
+      console.error('[storefront-worker] site event not recorded:', err instanceof Error ? err.message : err)
+    }
+  }
+
+  const handleSiteEvents = async (request: Request, visitorSeed: string): Promise<Response> => {
+    const pathname = new URL(request.url).pathname
+    if (pathname === SITE_EVENTS_SCRIPT_PATH) {
+      return new Response(SITE_EVENTS_SCRIPT, {
+        headers: { ...SECURITY_HEADERS, 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'public, max-age=3600' },
+      })
+    }
+    const origin = request.headers.get('origin')
+    if (request.method !== 'POST' || (origin !== null && origin.replace(/^https?:\/\//, '') !== request.headers.get('host'))) {
+      return jsonResponse(403, { ok: false }, { noindex: true })
+    }
+    const event = parseClientEvent((await request.text()).slice(0, 2048))
+    if (event) await recordSiteEvent(request, visitorSeed, event)
+    return new Response(null, { status: 204 })
+  }
+
   const server = createServer((req, res) => {
     let liveReq: Request | null = null
     toLiveFetchRequest(req, maxBodyBytes)
       .then((request) => {
         liveReq = request
         const pathname = new URL(request.url).pathname
+        if (pgEdge && (pathname === SITE_EVENTS_PATH || pathname === SITE_EVENTS_SCRIPT_PATH)) {
+          return handleSiteEvents(request, dailyVisitorSeed(req))
+        }
         if (pathname === '/_api/health') {
           const reqHost = normalizeHostname(request.headers.get('host'))
           if (reqHost && reqHost === normalizeHostname(adminControlPlaneDomain)) {
@@ -710,9 +781,10 @@ export async function startStorefrontServer(opts?: StartStorefrontServerOptions)
             { noindex: true },
           )
         }
+        if (pgEdge && request.method === 'POST') visitorSeeds.set(request, dailyVisitorSeed(req))
         return worker.fetch(request)
       })
-      .then((response) => {
+      .then(async (response) => {
         if (
           pgEdge &&
           liveReq &&
@@ -753,14 +825,35 @@ export async function startStorefrontServer(opts?: StartStorefrontServerOptions)
                     referrer: capturedReq.headers.get('referer'),
                     searchParams: reqUrl.searchParams,
                     visitorSeed,
+                    visitorCountry: capturedReq.headers.get('cf-ipcountry'),
                   })
                 })
                 .catch(() => {})
             }
           }
         }
+        if (pgEdge && liveReq && liveReq.method === 'GET' && response.status === 200) {
+          const fileId = downloadedFileId(new URL(liveReq.url).pathname)
+          if (fileId) {
+            const path = new URL(liveReq.url).pathname
+            void recordSiteEvent(liveReq, dailyVisitorSeed(req), { eventType: 'FILE_DOWNLOAD', pagePath: path, assetId: fileId })
+          }
+          const contentType = (response.headers.get('content-type') ?? '').toLowerCase()
+          const host = liveReq.headers.get('host') ?? ''
+          if (contentType.includes('text/html') && normalizeHostname(host) !== normalizeHostname(adminControlPlaneDomain)) {
+            // 读副本：页面原样送出（点击脚本在发布时就写进页面了）。
+            const html = await response.clone().text()
+            const pathname = new URL(liveReq.url).pathname
+            const found = pageEvents({ html, pathname, host, referrer: liveReq.headers.get('referer') })
+            if (found.localeSwitched && found.locale) {
+              void recordSiteEvent(liveReq, dailyVisitorSeed(req), { eventType: 'LOCALE_SWITCH', pagePath: pathname, locale: found.locale })
+            }
+          }
+        }
         const siteKey = env.TURNSTILE_SITE_KEY?.trim()
-        return withHumanCheck(liveReq as Request, response, siteKey).then((out) => writeNodeResponse(res, out))
+        return withBasketAdd(liveReq as Request, response)
+          .then((page) => withHumanCheck(liveReq as Request, page, siteKey))
+          .then((out) => writeNodeResponse(res, out))
       })
       .catch((err: unknown) => {
         const status = typeof err === 'object' && err !== null && 'status' in err && (err.status === 400 || err.status === 413) ? (err.status as number) : 500

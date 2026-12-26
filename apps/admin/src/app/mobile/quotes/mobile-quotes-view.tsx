@@ -6,6 +6,7 @@
 // 零假业务数据，所有交互控件 min-h-11（>=44px），390×844 min-w-0 + [overflow-wrap:anywhere] 零横向溢出。
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { ListCap, listQuery, pageNumber } from '@/components/list-cap'
 import type { MobileViewState } from '@/components/mobile/view-state'
 import { BuyerLinkReceipt } from '@/components/sales/buyer-link-receipt'
 import { Button } from '@/components/ui/button'
@@ -50,6 +51,7 @@ export function MobileQuotesView({ locale, initialState = 'empty', autoLoad = fa
 
   // 真实待审报价队列与明细状态
   const [pendingQuotes, setPendingQuotes] = useState<readonly MobileQuoteSummaryItem[]>([])
+  const [listInfo, setListInfo] = useState({ shown: 0, total: 0, page: 1, query: '' })
   const [payoutAccounts, setPayoutAccounts] = useState<readonly MobilePayoutAccountItem[]>([])
   const [selectedQuoteId, setSelectedQuoteId] = useState<string | null>(null)
   const [detailsById, setDetailsById] = useState<Readonly<Record<string, QuoteDetailState>>>({})
@@ -162,7 +164,8 @@ export function MobileQuotesView({ locale, initialState = 'empty', autoLoad = fa
     }
 
     try {
-      const res = await fetch('/api/merchant/quotes', {
+      const asked = listQuery()
+      const res = await fetch(`/api/merchant/quotes${asked}`, {
         method: 'GET',
         mode: 'same-origin',
         cache: 'no-store',
@@ -184,7 +187,8 @@ export function MobileQuotesView({ locale, initialState = 'empty', autoLoad = fa
         setViewState('error')
         return
       }
-      const snapshot = parseMobileQuotesSnapshot(await res.json())
+      const payload: unknown = await res.json()
+      const snapshot = parseMobileQuotesSnapshot(payload)
       if (seq !== listReqSeqRef.current) return
       if (!snapshot) {
         hasLoadedQueueRef.current = false
@@ -197,6 +201,14 @@ export function MobileQuotesView({ locale, initialState = 'empty', autoLoad = fa
       hasLoadedQueueRef.current = true
       setPendingQuotes(snapshot.pendingQuotes)
       setPayoutAccounts(snapshot.payoutAccounts)
+      const list = payload as { quotes: unknown[]; quoteTotal?: number }
+      const address = new URLSearchParams(asked)
+      setListInfo({
+        shown: list.quotes.length,
+        total: list.quoteTotal ?? list.quotes.length,
+        page: pageNumber(address.get('page')),
+        query: address.get('q') ?? '',
+      })
       setDetailsById({})
       setViewState('empty')
 
@@ -466,6 +478,7 @@ export function MobileQuotesView({ locale, initialState = 'empty', autoLoad = fa
 
       {viewState === 'empty' ? (
         <div data-view-state="empty" className="space-y-4">
+          <ListCap locale={locale} {...listInfo} action="/mobile/quotes" />
           {/* Card 1: 报价发送人工审批 */}
           <section className="min-w-0 space-y-3 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
             <div className="flex flex-wrap items-center justify-between gap-2">

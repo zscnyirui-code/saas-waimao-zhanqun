@@ -1,6 +1,6 @@
 'use client'
 
-import type { InquiryInsight } from '@platform/crm-inquiries/inquiry-insight'
+import { detectMessageLanguage, type InquiryInsight } from '@platform/crm-inquiries/inquiry-insight'
 // Figma 7mr9fvY1SlHWP3QUu2ndvK [2:2]：D02 询盘收件箱（6:113）+ D33 询盘详情与双语回复工作台（46:4288）+ 三态（2288:111476/111736/111985）。
 // 复用 SegmentedControl、DataRow、SkeletonCard、Breadcrumb、Sheet、Textarea、Button 共用原语，全部走 Tokens v2 与 7 档字号。
 // 严格兼容既有的 ReplyTemplates 与 D33 抽屉焦点锁测边界：
@@ -11,7 +11,9 @@ import { type MouseEvent, useEffect, useMemo, useRef, useState } from 'react'
 import type { readAssignedAction } from '@/app/inquiries/assigned-action'
 import type { readMessageAction } from '@/app/inquiries/message-action'
 import { Icon } from '@/components/icons'
+import { InboxSearch, type InboxTotals, inboxUrl, rememberedInbox, rememberInbox } from '@/components/inbox-search'
 import { InquiryInsightPanel } from '@/components/inquiry-insight/inquiry-insight-panel'
+import { LIST_PAGE_SIZE } from '@/components/list-cap'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
@@ -19,6 +21,10 @@ import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmente
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { SkeletonCard } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
+import type { InquiryThreadEntry } from '@/lib/inquiry-thread-entry'
+import { AssignColleague } from '../inquiries/assign-colleague'
+import { InquiryThread } from '../inquiries/inquiry-thread'
+import { LiveInquiryThread } from '../inquiries/live-inquiry-thread'
 import { AssignedInquiries, useAssignedInquiries } from './assigned-inquiries'
 import { getInquiryNotificationCopy, INQUIRY_NOTIFICATION_STATES, type InquiryNotificationState } from './inquiries-notification-messages'
 import { type InquiryNotificationRecoveryData, InquiryNotificationRecoveryPanel } from './inquiries-notification-recovery'
@@ -121,6 +127,7 @@ interface LiveInquiryListItem {
   readonly receivedAtIso: string
   readonly piiRedacted: boolean
   readonly insight?: InquiryInsight
+  readonly newBuyerMessage?: boolean
 }
 
 function mapDbStatusToFilter(dbStatus: string): ConcreteInquiryStatus {
@@ -130,6 +137,11 @@ function mapDbStatusToFilter(dbStatus: string): ConcreteInquiryStatus {
   if (dbStatus === 'WON') return 'won'
   if (dbStatus === 'SPAM') return 'spam'
   return 'processing'
+}
+
+function inboxCounts({ total, statusCounts }: InboxTotals): Record<InquiryStatusFilter, number> {
+  const { NEW, QUOTED, NEGOTIATING, WON, SPAM } = statusCounts
+  return { all: total, new: NEW, processing: total - NEW - QUOTED - NEGOTIATING - WON - SPAM, quoted: QUOTED, negotiating: NEGOTIATING, won: WON, spam: SPAM }
 }
 
 function toDesktopRow(item: LiveInquiryListItem, locale: string): DesktopInquiryRow {
@@ -151,6 +163,7 @@ function toDesktopRow(item: LiveInquiryListItem, locale: string): DesktopInquiry
     status: mapDbStatusToFilter(item.status),
     mine: item.isMine,
     insight: item.insight,
+    newBuyerMessage: item.newBuyerMessage,
   }
 }
 
@@ -182,6 +195,7 @@ const LIVE_INQ_COPY = {
     clearPendingAction: '我已核实并填清全部价格与交期承诺',
     saveDraftAction: '保存回复草稿',
     approveQueueAction: '批准并排入平台代发队列',
+    noBuyerEmail: '未发送：这条询盘没有可用的买家邮箱。',
     sandboxReceipt: '已排入平台代发队列（状态：QUEUED · 沙盒队列，未连接外部真实邮件通道，不虚报已送达）。',
     sentReceipt: '邮件服务已接收，回复已发给买家。',
     failedReceipt: '回复没有发出：邮件服务未接收，可到通知恢复页重发。',
@@ -220,6 +234,7 @@ const LIVE_INQ_COPY = {
     clearPendingAction: 'Mark commercial fields verified & completed',
     saveDraftAction: 'Save reply draft',
     approveQueueAction: 'Approve & queue reply',
+    noBuyerEmail: 'Not sent: this inquiry has no buyer email address.',
     sandboxReceipt: 'Queued in platform outbound queue (Status: QUEUED · Sandbox queue; external mail transport not connected).',
     sentReceipt: 'The mail service accepted your reply to the buyer.',
     failedReceipt: 'The reply was not sent: the mail service did not accept it. Resend it from notification recovery.',
@@ -256,6 +271,9 @@ interface FollowupOverride {
 }
 
 export interface SalesInquiriesDesktopProps {
+  /** false hides the matching buttons; the server refuses the same */
+  readonly canReply?: boolean
+  readonly canExport?: boolean
   locale: string
   initialState?: DesktopViewState
   escalationHref: string
@@ -264,6 +282,8 @@ export interface SalesInquiriesDesktopProps {
   readAssignedAction?: typeof readAssignedAction
   readMessageAction?: typeof readMessageAction
   liveEnabled?: boolean
+  /** Read the inbox as soon as the page opens. */
+  readonly autoLoad?: boolean
   onInquiryStatusChange?: (payload: { inquiryId: string; status: ConcreteInquiryStatus; source: 'api_assign' | 'api_patch' | 'local_stage' }) => void
   onConvertToQuote?: (payload: { inquiryId: string; buyerName: string; company: string; email: string; quoteDraftId: string | null; href: string }) => void
 }
@@ -277,8 +297,11 @@ export function SalesInquiriesDesktop({
   readAssignedAction,
   readMessageAction,
   liveEnabled = false,
+  autoLoad = false,
   onInquiryStatusChange,
   onConvertToQuote,
+  canReply = true,
+  canExport = true,
 }: SalesInquiriesDesktopProps) {
   const copy = getSalesDesktopCopy(locale)
   const t = copy.inquiries
@@ -293,6 +316,11 @@ export function SalesInquiriesDesktop({
   const [liveItems, setLiveItems] = useState<readonly DesktopInquiryRow[] | null>(null)
   const [statusOverrides, setStatusOverrides] = useState<Record<string, FollowupOverride>>({})
   const baseItems = liveItems ?? items
+  const [inboxTotals, setInboxTotals] = useState<InboxTotals | null>(null)
+  const [inboxQuery, setInboxQuery] = useState('')
+  const [inboxPage, setInboxPage] = useState(1)
+  // Contact details are hidden only from the read-only role, which also gets no claim button
+  const [readOnlyRole, setReadOnlyRole] = useState(false)
 
   useEffect(() => {
     if (!items) {
@@ -326,6 +354,7 @@ export function SalesInquiriesDesktop({
   const [studioBusy, setStudioBusy] = useState(false)
   const [followupBusy, setFollowupBusy] = useState(false)
   const [fullMessage, setFullMessage] = useState<string | null>(null)
+  const [studioThread, setStudioThread] = useState<{ id: string; entries: readonly InquiryThreadEntry[] } | null>(null)
   const [draftId, setDraftId] = useState<string | null>(null)
   const [draftSubject, setDraftSubject] = useState('')
   const [draftBody, setDraftBody] = useState('')
@@ -349,6 +378,8 @@ export function SalesInquiriesDesktop({
 
   const counts = useMemo(() => {
     if (!effectiveItems) return null
+    // When the list holds only the newest inquiries, the figures come from the database
+    if (inboxTotals && inboxTotals.total > effectiveItems.length) return inboxCounts(inboxTotals)
     const map: Record<InquiryStatusFilter, number> = {
       all: effectiveItems.length,
       new: 0,
@@ -362,7 +393,7 @@ export function SalesInquiriesDesktop({
       map[item.status] += 1
     }
     return map
-  }, [effectiveItems])
+  }, [effectiveItems, inboxTotals])
 
   const filtered = useMemo(() => filterInquiryRows(effectiveItems ?? [], statusFilter, mineOnly), [effectiveItems, statusFilter, mineOnly])
   const selected = assigned.view
@@ -375,13 +406,41 @@ export function SalesInquiriesDesktop({
     setQuoteHandoff(null)
   }
 
-  async function handleLoadInbox() {
+  // With more than one page, a tab is filtered in the database, so it reaches older inquiries too
+  function handleStatusFilter(next: InquiryStatusFilter) {
+    setStatusFilter(next)
+    if (liveItems && inboxTotals && inboxTotals.total > LIST_PAGE_SIZE) void handleLoadInbox(inboxQuery, next === 'all' ? '' : next, 1)
+  }
+
+  /** Reads the list again and keeps the same inquiry selected. */
+  async function refreshInbox(keepId: string) {
+    await handleLoadInbox(inboxQuery, statusFilter === 'all' ? '' : statusFilter, inboxPage)
+    setSelectedId(keepId)
+  }
+
+  // One read on arrival: after a reload or back, the search and page in the address; otherwise the real page
+  // reads the first page (phones use the mobile list instead)
+  const loadOnArrival = useRef(handleLoadInbox)
+  useEffect(() => {
+    const last = rememberedInbox()
+    if (last) void loadOnArrival.current(last.query, '', last.page)
+    else if (autoLoad && window.matchMedia?.('(min-width: 768px)').matches !== false) void loadOnArrival.current()
+  }, [autoLoad])
+
+  async function handleLoadInbox(query = inboxQuery, status: string = statusFilter === 'all' ? '' : statusFilter, page = inboxPage) {
     if (!liveEnabled || studioBusy) return
     setStudioBusy(true)
     try {
-      const res = await fetch('/api/merchant/inquiries', { method: 'GET', mode: 'same-origin', cache: 'no-store' })
+      const res = await fetch(inboxUrl(query, status, page), { method: 'GET', mode: 'same-origin', cache: 'no-store' })
       if (!res.ok) return
-      const data = (await res.json()) as { items: LiveInquiryListItem[] }
+      const data = (await res.json()) as { items: LiveInquiryListItem[] } & Partial<InboxTotals>
+      setInboxQuery(query)
+      setInboxPage(page)
+      setReadOnlyRole(data.items.some((item) => item.piiRedacted))
+      rememberInbox(query, page)
+      setInboxTotals(
+        data.statusCounts && data.total !== undefined ? { total: data.total, matched: data.matched ?? data.total, statusCounts: data.statusCounts } : null,
+      )
       const mapped = data.items.map((row) => toDesktopRow(row, locale))
       setStatusOverrides({})
       setLiveItems(mapped)
@@ -442,8 +501,10 @@ export function SalesInquiriesDesktop({
           pendingFields: LivePendingField[]
         } | null
         outboundMessages: Array<{ deliveryEnvironment: string; status?: string }>
+        thread?: readonly InquiryThreadEntry[]
       }
       setFullMessage(data.inquiry.message)
+      setStudioThread(data.thread ? { id: inquiryId, entries: data.thread } : null)
       if (data.draft) {
         setDraftId(data.draft.id)
         setDraftSubject(data.draft.subject ?? '')
@@ -488,7 +549,8 @@ export function SalesInquiriesDesktop({
         cache: 'no-store',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          language: 'en',
+          // the language of what was typed, not of the dashboard
+          language: (detectMessageLanguage(draftBody) ?? 'en').replace(/^zh$/, 'zh-CN'),
           tone: 'DETAILED',
           subject: draftSubject.trim() || 'Re: Export Inquiry',
           body: draftBody.trim() || 'Thank you for your inquiry.',
@@ -527,7 +589,8 @@ export function SalesInquiriesDesktop({
         }),
       })
       if (!res.ok) {
-        setStudioError(lt.errorGeneric)
+        // 412: there is no buyer email address to send to
+        setStudioError(res.status === 412 ? lt.noBuyerEmail : lt.errorGeneric)
         return
       }
       const sent = (await res.json()) as { outboundMessage: { deliveryEnvironment: string; status?: string } }
@@ -691,6 +754,9 @@ export function SalesInquiriesDesktop({
         <DataRow label={t.panes.buyerFields.history} value={selected?.history ?? copy.common.dash} />
         <DataRow label={t.panes.buyerFields.owner} value={selected?.owner ?? copy.common.dash} />
       </div>
+      {liveItems && selected ? (
+        <AssignColleague key={selected.id} inquiryId={selected.id} locale={locale} onAssigned={() => void refreshInbox(selected.id)} />
+      ) : null}
       <div className="mt-auto rounded-[var(--radius-control)] border border-line bg-canvas p-3.5">
         <p className="type-body-strong text-ink">{t.panes.internalNoteTitle}</p>
         <p className="type-caption mt-1 text-ink-muted">{t.panes.internalNoteHint}</p>
@@ -722,7 +788,10 @@ export function SalesInquiriesDesktop({
               variant="outline"
               data-action="load-inquiry-inbox"
               disabled={studioBusy || !!assigned.view}
-              onClick={() => void handleLoadInbox()}
+              onClick={() => {
+                setStatusFilter('all')
+                void handleLoadInbox('', '', 1)
+              }}
             >
               {lt.loadInbox}
             </Button>
@@ -730,15 +799,21 @@ export function SalesInquiriesDesktop({
           <Button asChild variant="outline">
             <Link href={escalationHref}>{escalationLabel}</Link>
           </Button>
-          <Button type="button" variant="outline" disabled={!!assigned.view} onClick={infoFocus.openFrom(() => setInfoMode('export'))}>
-            {t.actions.exportCsv}
-          </Button>
-          <Button type="button" variant="default" onClick={infoFocus.openFrom(() => setInfoMode('manual'))}>
-            {t.actions.manualEntry}
-          </Button>
-          <Button type="button" variant="default" onClick={infoFocus.openFrom(() => setInfoMode('sources'))}>
-            {t.actions.connectSources}
-          </Button>
+          {canExport ? (
+            <Button type="button" variant="outline" disabled={!!assigned.view} onClick={infoFocus.openFrom(() => setInfoMode('export'))}>
+              {t.actions.exportCsv}
+            </Button>
+          ) : null}
+          {canReply ? (
+            <Button type="button" variant="default" onClick={infoFocus.openFrom(() => setInfoMode('manual'))}>
+              {t.actions.manualEntry}
+            </Button>
+          ) : null}
+          {canReply ? (
+            <Button type="button" variant="default" onClick={infoFocus.openFrom(() => setInfoMode('sources'))}>
+              {t.actions.connectSources}
+            </Button>
+          ) : null}
         </div>
       </header>
 
@@ -748,11 +823,11 @@ export function SalesInquiriesDesktop({
           <SegmentedControl
             aria-label={t.filtersLabel}
             value={statusFilter}
-            onValueChange={(next) => setStatusFilter(next as InquiryStatusFilter)}
+            onValueChange={(next) => handleStatusFilter(next as InquiryStatusFilter)}
             className="max-w-full overflow-x-auto"
           >
             {STATUS_KEYS.map((key) => (
-              <SegmentedControlItem key={key} value={key} className="gap-1.5 whitespace-nowrap">
+              <SegmentedControlItem key={key} value={key} className="flex-none gap-1.5 whitespace-nowrap">
                 <span>{t.filters[key]}</span>
                 <span aria-hidden={!counts} className="type-caption rounded-[var(--radius-pill)] bg-canvas px-1.5 py-0.5 tabular-nums text-ink-muted">
                   {counts?.[key] ?? copy.common.dash}
@@ -782,7 +857,7 @@ export function SalesInquiriesDesktop({
             <span className="type-body">{t.mineOnly}</span>
           </button>
 
-          {liveEnabled && selected ? (
+          {liveEnabled && selected && !readOnlyRole ? (
             <Button
               type="button"
               variant="outline"
@@ -807,6 +882,22 @@ export function SalesInquiriesDesktop({
           </Button>
         </div>
       </div>
+
+      {liveItems && !assigned.view ? (
+        <InboxSearch
+          locale={locale}
+          shown={liveItems.length}
+          total={inboxTotals?.total ?? liveItems.length}
+          matched={inboxTotals?.matched ?? liveItems.length}
+          page={inboxPage}
+          onPage={(next) => void handleLoadInbox(inboxQuery, statusFilter === 'all' ? '' : statusFilter, next)}
+          query={inboxQuery}
+          onSearch={(next) => {
+            setStatusFilter('all')
+            void handleLoadInbox(next, '', 1)
+          }}
+        />
+      ) : null}
 
       {/* 三态渲染：Loading / Error / Empty-or-Data */}
       {assigned.view ? (
@@ -888,6 +979,11 @@ export function SalesInquiriesDesktop({
                         <span className="type-caption mt-1 inline-flex w-fit rounded-[var(--radius-pill)] bg-surface-muted px-2 py-0.5 text-ink-muted">
                           {t.filters[row.status]}
                         </span>
+                        {row.newBuyerMessage ? (
+                          <span className="type-caption inline-flex w-fit rounded-[var(--radius-pill)] bg-danger-soft px-2 py-0.5 text-danger">
+                            {locale === 'en' ? 'New buyer message' : '买家有新来信'}
+                          </span>
+                        ) : null}
                       </button>
                     </li>
                   )
@@ -905,12 +1001,18 @@ export function SalesInquiriesDesktop({
 
             {selected ? (
               <div className="space-y-4">
-                <div className="rounded-[var(--radius-control)] border border-line bg-canvas p-4">
-                  <p className="type-caption text-ink-muted">
-                    {selected.buyerName} · {selected.receivedLabel} · {selected.channel}
-                  </p>
-                  <p className="type-body mt-2 text-ink">{selected.summary}</p>
-                </div>
+                {(() => {
+                  const card = (
+                    <div className="rounded-[var(--radius-control)] border border-line bg-canvas p-4">
+                      <p className="type-caption text-ink-muted">
+                        {selected.buyerName} · {selected.receivedLabel} · {selected.channel}
+                      </p>
+                      <p className="type-body mt-2 text-ink">{selected.summary}</p>
+                    </div>
+                  )
+                  // only rows read from the server have a thread
+                  return liveItems ? <LiveInquiryThread inquiryId={selected.id} locale={locale} editorOpen={studioOpen} fallback={card} /> : card
+                })()}
                 {selected.insight ? <InquiryInsightPanel insight={selected.insight} locale={locale} /> : null}
                 <div className="rounded-[var(--radius-control)] border border-line bg-surface-muted p-4">
                   <p className="type-body-strong text-ink">{t.studio.draftHeading}</p>
@@ -1043,7 +1145,11 @@ export function SalesInquiriesDesktop({
             {/* 中：邮件回流与内部协作 */}
             <section className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-line bg-canvas p-4">
               <h3 className="type-h3 text-ink">{t.studio.threadHeading}</h3>
-              <p className="type-body text-ink-muted">{t.studio.threadEmpty}</p>
+              {selected && studioThread?.id === selected.id ? (
+                <InquiryThread entries={studioThread.entries} locale={locale} />
+              ) : (
+                <p className="type-body text-ink-muted">{t.studio.threadEmpty}</p>
+              )}
               {liveEnabled && selected ? (
                 <Button asChild variant="outline" size="sm" className="min-h-11 w-fit">
                   <Link href={`/inquiries/${selected.id}`}>{lt.teamNotesLink}</Link>

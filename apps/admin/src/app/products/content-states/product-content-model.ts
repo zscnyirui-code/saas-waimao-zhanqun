@@ -41,6 +41,22 @@ export interface ProductPackagingSpecs {
   readonly container40hqUnits: number | null
 }
 
+export interface ProductHistoryChange {
+  readonly field: 'nameZh' | 'modelNo' | 'title' | 'description' | 'sellingPoints' | 'applications'
+  readonly locale: string | null
+  readonly value: string
+}
+
+export interface ProductHistory {
+  readonly latest: number
+  readonly earlier: readonly {
+    readonly revision: number
+    readonly savedAtIso: string
+    readonly restoredFrom: number | null
+    readonly changes: readonly ProductHistoryChange[]
+  }[]
+}
+
 export interface ProductVersionFieldRecord {
   readonly fieldKey: string
   readonly labelZh: string

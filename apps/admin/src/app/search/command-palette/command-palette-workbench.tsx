@@ -3,6 +3,7 @@
 import { Command } from 'cmdk'
 import { type KeyboardEvent as ReactKeyboardEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
+import { useVisibleNav } from '@/components/nav-access'
 import { Button } from '@/components/ui/button'
 import { PaletteInput } from '@/components/ui/palette-input'
 import { readRecentVisits, writeRecentVisits } from '@/lib/recent-visits'
@@ -80,7 +81,8 @@ export function CommandPaletteWorkbench({
   const [blockedNotice, setBlockedNotice] = useState(false)
 
   const localCatalog = useMemo(() => getLocalCommandCatalog(locale), [locale])
-  const roleScopedCatalog = useMemo(() => filterCommandsByRole(localCatalog, role), [localCatalog, role])
+  const visibleCatalog = useVisibleNav(localCatalog)
+  const roleScopedCatalog = useMemo(() => filterCommandsByRole(visibleCatalog, role), [visibleCatalog, role])
   const directoryGroups = useMemo(() => {
     const filtered = filterCommandCatalog(roleScopedCatalog, '', selectedGroup)
     return groupCommandItems(filtered)

@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-SETTINGS-AI-REAL",
+      "title": "Name only registered models on the data processing consent page",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "H1",
+      "deps": [],
+      "accept": "On /settings/model/consent each task names only a registered, callable mainland China model, or says none is available."
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-SETTINGS-AI-REAL",
+      "text": "Merged through train 15. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-25",
+      "task": "ADM-SETTINGS-AI-REAL",
+      "title": "Name only registered models on the data processing consent page",
+      "summary": "The consent page no longer shows made-up model names; it lists the models actually available or says there are none."
+    }
+  ]
+}

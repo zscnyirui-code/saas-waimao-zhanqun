@@ -11,6 +11,7 @@ import { type CostCapApprovalErrorCode, formatMinorCents, formatMinorCentsToPlai
 export interface CostCapConfirmDialogProps {
   readonly locale: EnabledAdminLocale
   readonly copy: typeof zhMessages
+  readonly currency?: string
   readonly targetJob: NormalizedCostCapJob | null
   readonly externalBillingConnected: boolean
   readonly adjustedCapYuan: string
@@ -34,6 +35,7 @@ export interface CostCapConfirmDialogProps {
 export function CostCapConfirmDialog({
   locale,
   copy,
+  currency = 'CNY',
   targetJob,
   externalBillingConnected,
   adjustedCapYuan,
@@ -92,14 +94,14 @@ export function CostCapConfirmDialog({
         <div className="min-w-0 space-y-4">
           <div className="grid grid-cols-1 gap-2 rounded-[var(--radius-control)] border border-line bg-canvas p-3.5 sm:grid-cols-2">
             <DataRow label={copy.dialog.jobLabel} value={`${targetJob.shortRef} · ${targetJob.title}`} className="sm:col-span-2" />
-            <DataRow label={copy.dialog.originalBudgetLabel} value={formatMinorCents(targetJob.originalBudgetCents, locale)} />
-            <DataRow label={copy.dialog.cap150Label} value={formatMinorCents(targetJob.cap150Cents, locale)} />
+            <DataRow label={copy.dialog.originalBudgetLabel} value={formatMinorCents(targetJob.originalBudgetCents, locale, currency)} />
+            <DataRow label={copy.dialog.cap150Label} value={formatMinorCents(targetJob.cap150Cents, locale, currency)} />
             <DataRow
               label={copy.dialog.estimatedCostLabel}
-              value={`${formatMinorCents(targetJob.estimatedCostCents, locale)} (${targetJob.multiplierLabel})`}
+              value={`${formatMinorCents(targetJob.estimatedCostCents, locale, currency)} (${targetJob.multiplierLabel})`}
             />
-            <DataRow label={copy.dialog.overCapDeltaLabel} value={formatMinorCents(targetJob.overCap150Cents, locale)} />
-            <DataRow label={copy.dialog.currentFrozenLabel} value={formatMinorCents(targetJob.frozenHoldCents, locale)} className="sm:col-span-2" />
+            <DataRow label={copy.dialog.overCapDeltaLabel} value={formatMinorCents(targetJob.overCap150Cents, locale, currency)} />
+            <DataRow label={copy.dialog.currentFrozenLabel} value={formatMinorCents(targetJob.frozenHoldCents, locale, currency)} className="sm:col-span-2" />
           </div>
 
           {!externalBillingConnected ? (
@@ -147,7 +149,7 @@ export function CostCapConfirmDialog({
                 onClick={() => onChangeAdjustedCapYuan(formatMinorCentsToPlainYuan(targetJob.estimatedCostCents))}
                 className="min-h-11"
               >
-                {copy.dialog.presetMatchEstimate} ({formatMinorCents(targetJob.estimatedCostCents, locale)})
+                {copy.dialog.presetMatchEstimate} ({formatMinorCents(targetJob.estimatedCostCents, locale, currency)})
               </Button>
               {recommendedDoubleCents > targetJob.estimatedCostCents ? (
                 <Button
@@ -158,7 +160,7 @@ export function CostCapConfirmDialog({
                   onClick={() => onChangeAdjustedCapYuan(formatMinorCentsToPlainYuan(recommendedDoubleCents))}
                   className="min-h-11"
                 >
-                  {copy.dialog.presetDoubleOriginal} ({formatMinorCents(recommendedDoubleCents, locale)})
+                  {copy.dialog.presetDoubleOriginal} ({formatMinorCents(recommendedDoubleCents, locale, currency)})
                 </Button>
               ) : null}
             </div>

@@ -2,7 +2,9 @@ import { randomUUID } from 'node:crypto'
 import Link from 'next/link'
 import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
+import { roleGate } from '@/components/role-gate'
 import { Button } from '@/components/ui/button'
+import { mayImportContacts } from '@/server/member-may'
 import { requireSession } from '@/server/session'
 import { ContactImport } from './contact-import'
 import en from './en.json'
@@ -11,7 +13,9 @@ import zhCN from './zh-CN.json'
 export const dynamic = 'force-dynamic'
 
 export default async function ContactImportPage() {
-  await requireSession()
+  const session = await requireSession()
+  const blocked = await roleGate(session, 'contacts', '/customers', await mayImportContacts(session))
+  if (blocked) return blocked
   const t = (await getLocale()) === 'en' ? en : zhCN
   return (
     <AppShell current="/customers/import" title={t.title}>

@@ -61,6 +61,7 @@ function Case({
   const taken = item.status === 'IN_PROGRESS'
   const forwarded = item.status === 'FORWARDED'
   const member = item.source === 'MEMBER'
+  const buyerFiled = item.source === 'BUYER_FILED'
   const wantsFile = item.kind === 'ACCESS' || item.kind === 'PORTABILITY'
   const overdue = !closed && Date.parse(item.dueAt) < Date.now()
 
@@ -80,8 +81,19 @@ function Case({
         body: JSON.stringify(verb === 'export' ? { reason: values.reason } : { ...values, action: verb, outcome }),
       })
       if (!res.ok) {
+        const held = res.status === 409 && ((await res.json().catch(() => null)) as { reason?: string } | null)?.reason === 'legal_hold'
         setNotice(
-          res.status === 409 ? c.conflict : res.status === 403 ? c.forbidden : res.status === 412 ? c.precondition : res.status === 400 ? c.invalid : c.failed,
+          held
+            ? c.legalHold
+            : res.status === 409
+              ? c.conflict
+              : res.status === 403
+                ? c.forbidden
+                : res.status === 412
+                  ? c.precondition
+                  : res.status === 400
+                    ? c.invalid
+                    : c.failed,
         )
         return
       }
@@ -125,7 +137,7 @@ function Case({
         {fact(c.received, formatOpsMalaysiaDateTime(item.receivedAt))}
         {fact(c.due, `${formatOpsMalaysiaDateTime(item.dueAt)}${overdue ? ` · ${c.overdue}` : ''}`)}
         {fact(c.handler, item.handlerName ?? '—')}
-        {member ? fact(c.verified, item.identityVerifiedAt ? formatOpsMalaysiaDateTime(item.identityVerifiedAt) : c.notVerified) : null}
+        {member || buyerFiled ? fact(c.verified, item.identityVerifiedAt ? formatOpsMalaysiaDateTime(item.identityVerifiedAt) : c.notVerified) : null}
         {item.buyer ? fact(c.buyerConcerned, item.buyer) : null}
         {item.note ? fact(c.note, item.note) : null}
         {item.exportFormat ? fact(c.format, item.exportFormat.toUpperCase()) : null}
@@ -156,7 +168,7 @@ function Case({
           <div className="flex flex-wrap gap-2">
             {buyerSite ? (forwarded ? null : button('forward', c.forward)) : taken ? null : button('take', c.take)}
             {buyerSite ? button('note', c.addNote) : null}
-            {!buyerSite && taken && member && !item.identityVerifiedAt ? button('verify', c.verify) : null}
+            {!buyerSite && taken && !item.identityVerifiedAt ? button('verify', c.verify) : null}
             {!buyerSite && taken ? button('note', c.addNote) : null}
             {!buyerSite && taken && member && wantsFile && item.identityVerifiedAt ? button('export', c.download) : null}
           </div>
@@ -164,9 +176,10 @@ function Case({
             <>
               {member && wantsFile ? <p className="text-ink-muted">{c.downloadHint}</p> : null}
               {item.kind === 'RECTIFICATION' ? <p className="text-ink-muted">{c.rectifyHint}</p> : null}
+              {buyerFiled ? <p className="text-ink-muted">{item.kind === 'ERASURE' ? c.buyerEraseHint : c.buyerExportHint}</p> : null}
               {item.kind === 'ERASURE' ? (
                 <div className="text-ink-muted">
-                  <p>{c.eraseHint}</p>
+                  <p>{buyerFiled ? c.buyerEraseKept : c.eraseHint}</p>
                   <ul className="list-disc pl-5">
                     {retention.map((r) => (
                       <li key={r.category}>
@@ -184,6 +197,8 @@ function Case({
               </label>
               <div className="flex flex-wrap gap-2">
                 {member && item.kind !== 'ERASURE' && item.identityVerifiedAt && (!wantsFile || item.exportedAt) ? button('close:COMPLETED', c.complete) : null}
+                {buyerFiled && item.identityVerifiedAt && item.kind === 'ERASURE' ? button('erase', c.eraseNow) : null}
+                {buyerFiled && item.identityVerifiedAt && item.kind !== 'ERASURE' ? button('close:COMPLETED', c.complete) : null}
                 {button('close:REJECTED', c.reject)}
               </div>
             </>

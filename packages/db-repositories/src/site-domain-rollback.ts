@@ -50,6 +50,8 @@ export interface PersistedSiteDomainRecord {
   readonly updatedAt: string
   readonly latestTxtCheck: PersistedDomainCheckRecord | null
   readonly latestCnameCheck: PersistedDomainCheckRecord | null
+  /** expiry of the installed certificate as last reported by the server's certificate run */
+  readonly certificateNotAfter: string | null
 }
 
 export interface CustomDomainHostnameValidationOptions {
@@ -467,6 +469,7 @@ function mapSiteDomainRow(
   row: SqlSiteDomainFullRow,
   checksByDomainId: ReadonlyMap<string, readonly PersistedDomainCheckRecord[]>,
   cnameTargetOverride?: string,
+  certificateNotAfter: string | null = null,
 ): PersistedSiteDomainRecord {
   const domainChecks = checksByDomainId.get(row.id) ?? []
   const latestTxtCheck = domainChecks.find((c) => c.kind === 'OWNERSHIP_TXT') ?? null
@@ -488,7 +491,19 @@ function mapSiteDomainRow(
     updatedAt: toIsoTimestamp(row.updated_at) ?? new Date(0).toISOString(),
     latestTxtCheck,
     latestCnameCheck,
+    certificateNotAfter,
   }
+}
+
+/** Latest reported expiry per domain; a separate query because the recent check list is capped */
+async function readCertificateExpiriesInTx(tx: Tx): Promise<ReadonlyMap<string, string>> {
+  const res = await tx.query<{ domain_id: string; not_after: string }>(
+    `SELECT DISTINCT ON (domain_id) domain_id, observed->>'notAfter' AS not_after
+       FROM domain_check
+      WHERE tenant_id = app_tenant_id() AND kind = 'CERTIFICATE' AND observed->>'notAfter' IS NOT NULL
+      ORDER BY domain_id, checked_at DESC, id DESC`,
+  )
+  return new Map(res.rows.map((r) => [r.domain_id, r.not_after]))
 }
 
 const SITE_DOMAIN_SELECT_SQL = `
@@ -535,7 +550,8 @@ async function readHydratedDomainInTx(tx: Tx, domainId: string, cnameTarget?: st
     [domainId],
   )
   const mappedChecks = chkRes.rows.map(mapDomainCheckRow)
-  return mapSiteDomainRow(domRow, new Map([[domainId, mappedChecks]]), cnameTarget)
+  const expiries = await readCertificateExpiriesInTx(tx)
+  return mapSiteDomainRow(domRow, new Map([[domainId, mappedChecks]]), cnameTarget, expiries.get(domainId) ?? null)
 }
 
 async function assertExistingNonSymlinkStaticRoot(staticRootRaw: string): Promise<string> {
@@ -1075,6 +1091,7 @@ export async function listSiteCustomDomainsFromDb(db: Db, input: ListSiteCustomD
       }
     }
 
+    const expiries = await readCertificateExpiriesInTx(tx)
     const platformRes = await tx.query<{ slug: string; live_version: number | null }>(
       `SELECT t.slug,
               COALESCE(
@@ -1107,89 +1124,32 @@ export async function listSiteCustomDomainsFromDb(db: Db, input: ListSiteCustomD
             liveVersion: platformRow.live_version,
           }
         : null,
-      domains: domainsRes.rows.map((row) => mapSiteDomainRow(row, checksByDomainId, input.cnameTarget)),
+      domains: domainsRes.rows.map((row) => mapSiteDomainRow(row, checksByDomainId, input.cnameTarget, expiries.get(row.id) ?? null)),
       recentChecks,
     }
   })
 }
 
-export async function verifySiteCustomDomainDnsInDb(db: Db, input: VerifySiteCustomDomainDnsInput): Promise<VerifySiteCustomDomainDnsResult> {
-  const tenantId = assertUuidInput(input.tenantId, 'tenantId')
-  const userId = assertUuidInput(input.userId, 'userId')
-  const domainId = assertUuidInput(input.domainId, 'domainId')
-  const effectiveSystemDb = resolveSystemDb(db, input.systemDb)
-  const rawStaticRoot = (input.staticRootDir ?? process.env.STOREFRONT_STATIC_ROOT ?? '').trim()
-
-  const preflight = await db.asTenant({ tenantId, userId, actor: 'MEMBER' }, async (tx) => {
-    const perm = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'domain.manage', 'write') AS allowed`)
-    if (!perm.rows[0]?.allowed) {
-      throw new AppError('forbidden', 'insufficient permission to verify custom domains')
-    }
-
-    const domRes = await tx.query<SqlSiteDomainFullRow>(`${SITE_DOMAIN_SELECT_SQL} WHERE tenant_id = app_tenant_id() AND id = $1::uuid FOR UPDATE`, [domainId])
-    const domRow = domRes.rows[0]
-    if (!domRow) {
-      throw new AppError('not_found', 'custom domain not found')
-    }
-    if (domRow.status === 'REMOVED') {
-      throw new AppError('conflict', 'cannot verify a removed custom domain')
-    }
-
-    return {
-      siteId: domRow.site_id,
-      hostname: domRow.hostname,
-      status: domRow.status,
-      expected: parseStoredVerificationRecords(domRow, input.cnameTarget),
-    }
-  })
-
-  let observation: SiteDomainDnsObservation = { probeAvailable: false }
-  if (typeof input.resolver === 'function') {
-    observation = await input.resolver({
-      tenantId,
-      siteId: preflight.siteId,
-      domainId,
-      hostname: preflight.hostname,
-      expected: preflight.expected,
-    })
-  }
-
-  if (!effectiveSystemDb || !observation.probeAvailable) {
-    const dnsFindings = observation.probeAvailable ? summarizeDnsObservation(observation, preflight.expected) : undefined
-    await db.asTenant({ tenantId, userId, actor: 'MEMBER' }, async (tx) => {
-      if (preflight.status === 'FAILED') {
-        await tx.query(`UPDATE site_domain SET status = 'VERIFYING' WHERE tenant_id = app_tenant_id() AND id = $1::uuid AND status = 'FAILED'`, [domainId])
-      }
-      await insertAuditLog(tx, {
-        tenantId,
-        actor: { type: 'USER', id: userId },
-        action: 'domain.verify_requested',
-        targetType: 'SITE_DOMAIN',
-        targetId: domainId,
-        metadata: {
-          hostname: preflight.hostname,
-          probeExecuted: observation.probeAvailable,
-          ...dnsFindings,
-        },
-      })
-    })
-
-    const domain = await db.asTenant({ tenantId, userId, actor: 'MEMBER', readOnly: true }, (tx) => readHydratedDomainInTx(tx, domainId, input.cnameTarget))
-    return {
-      ok: true,
-      probeExecuted: observation.probeAvailable,
-      verificationState: observation.probeAvailable ? 'PENDING_DNS' : 'PENDING_PROBE',
-      ...(dnsFindings ? { dnsFindings } : {}),
-      domain,
-      checksRecorded: [],
-      staticRouteSynced: false,
-    }
-  }
-
+/** Writes one observation with the platform role: checks, domain status, edge route and static route file. */
+export async function persistSiteDomainDnsObservation(
+  systemDb: Db,
+  input: {
+    readonly tenantId: string
+    readonly domainId: string
+    readonly hostname: string
+    readonly observation: SiteDomainDnsObservation
+    readonly actor: { readonly type: 'USER' | 'SYSTEM'; readonly id: string | null }
+    readonly staticRootDir: string
+    readonly cnameTarget?: string
+    readonly now?: () => Date
+  },
+) {
+  const { tenantId, domainId, observation } = input
+  const rawStaticRoot = input.staticRootDir
   const nowDate = input.now ? input.now() : new Date()
   const nowIso = nowDate.toISOString()
 
-  const persisted = await effectiveSystemDb.asSystem({ tenantId, workflowKey: 'site.domain.verify_dns', runId: randomUUID() }, async (tx) => {
+  const persisted = await systemDb.asSystem({ tenantId, workflowKey: 'site.domain.verify_dns', runId: randomUUID() }, async (tx) => {
     const domRes = await tx.query<SqlSiteDomainFullRow>(`${SITE_DOMAIN_SELECT_SQL} WHERE tenant_id = $1::uuid AND id = $2::uuid FOR UPDATE`, [
       tenantId,
       domainId,
@@ -1430,7 +1390,7 @@ export async function verifySiteCustomDomainDnsInDb(db: Db, input: VerifySiteCus
 
     await insertAuditLog(tx, {
       tenantId,
-      actor: { type: 'USER', id: userId },
+      actor: input.actor,
       action: 'domain.verify',
       targetType: 'SITE_DOMAIN',
       targetId: domainId,
@@ -1451,7 +1411,7 @@ export async function verifySiteCustomDomainDnsInDb(db: Db, input: VerifySiteCus
   if (persisted.verificationState === 'FAILED' && rawStaticRoot) {
     try {
       const resolvedRoot = await assertExistingNonSymlinkStaticRoot(rawStaticRoot)
-      const routeFilePath = path.resolve(resolvedRoot, 'routes', `${encodeURIComponent(preflight.hostname)}.json`)
+      const routeFilePath = path.resolve(resolvedRoot, 'routes', `${encodeURIComponent(input.hostname)}.json`)
       const existingBytes = await readOptionalStaticFileBackup(resolvedRoot, routeFilePath)
       if (existingBytes) {
         const parsed = JSON.parse(existingBytes.toString('utf8')) as { tenantId?: unknown }
@@ -1463,6 +1423,107 @@ export async function verifySiteCustomDomainDnsInDb(db: Db, input: VerifySiteCus
       // 静态根目录未就绪时忽略失败态清理
     }
   }
+
+  return persisted
+}
+
+export async function verifySiteCustomDomainDnsInDb(db: Db, input: VerifySiteCustomDomainDnsInput): Promise<VerifySiteCustomDomainDnsResult> {
+  const tenantId = assertUuidInput(input.tenantId, 'tenantId')
+  const userId = assertUuidInput(input.userId, 'userId')
+  const domainId = assertUuidInput(input.domainId, 'domainId')
+  const effectiveSystemDb = resolveSystemDb(db, input.systemDb)
+  const rawStaticRoot = (input.staticRootDir ?? process.env.STOREFRONT_STATIC_ROOT ?? '').trim()
+
+  const preflight = await db.asTenant({ tenantId, userId, actor: 'MEMBER' }, async (tx) => {
+    const perm = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'domain.manage', 'write') AS allowed`)
+    if (!perm.rows[0]?.allowed) {
+      throw new AppError('forbidden', 'insufficient permission to verify custom domains')
+    }
+
+    const domRes = await tx.query<SqlSiteDomainFullRow>(`${SITE_DOMAIN_SELECT_SQL} WHERE tenant_id = app_tenant_id() AND id = $1::uuid FOR UPDATE`, [domainId])
+    const domRow = domRes.rows[0]
+    if (!domRow) {
+      throw new AppError('not_found', 'custom domain not found')
+    }
+    if (domRow.status === 'REMOVED') {
+      throw new AppError('conflict', 'cannot verify a removed custom domain')
+    }
+
+    return {
+      siteId: domRow.site_id,
+      hostname: domRow.hostname,
+      status: domRow.status,
+      expected: parseStoredVerificationRecords(domRow, input.cnameTarget),
+    }
+  })
+
+  let observation: SiteDomainDnsObservation = { probeAvailable: false }
+  if (typeof input.resolver === 'function') {
+    observation = await input.resolver({
+      tenantId,
+      siteId: preflight.siteId,
+      domainId,
+      hostname: preflight.hostname,
+      expected: preflight.expected,
+    })
+  }
+
+  if (!effectiveSystemDb || !observation.probeAvailable) {
+    const dnsFindings = observation.probeAvailable ? summarizeDnsObservation(observation, preflight.expected) : undefined
+    // Records that exist but are wrong are a failure worth keeping; no records yet is just waiting
+    const failureReason: SiteDomainFailureReason | null =
+      !dnsFindings || dnsFindings.lookupFailed
+        ? null
+        : (dnsFindings.txtFound || dnsFindings.cnameFound) && !(dnsFindings.txtMatched && dnsFindings.cnameMatched)
+          ? 'DNS_RECORD_MISMATCH'
+          : observation.caaRestricted === true
+            ? 'CAA_RESTRICTED'
+            : null
+    let failureRecorded = false
+    await db.asTenant({ tenantId, userId, actor: 'MEMBER' }, async (tx) => {
+      if (preflight.status === 'FAILED') {
+        await tx.query(`UPDATE site_domain SET status = 'VERIFYING' WHERE tenant_id = app_tenant_id() AND id = $1::uuid AND status = 'FAILED'`, [domainId])
+      }
+      if (failureReason) {
+        const res = await tx.query<{ recorded: boolean }>(`SELECT c8_record_domain_failure($1::uuid, $2) AS recorded`, [domainId, failureReason])
+        failureRecorded = res.rows[0]?.recorded === true
+      }
+      await insertAuditLog(tx, {
+        tenantId,
+        actor: { type: 'USER', id: userId },
+        action: 'domain.verify_requested',
+        targetType: 'SITE_DOMAIN',
+        targetId: domainId,
+        metadata: {
+          hostname: preflight.hostname,
+          probeExecuted: observation.probeAvailable,
+          ...dnsFindings,
+        },
+      })
+    })
+
+    const domain = await db.asTenant({ tenantId, userId, actor: 'MEMBER', readOnly: true }, (tx) => readHydratedDomainInTx(tx, domainId, input.cnameTarget))
+    return {
+      ok: true,
+      probeExecuted: observation.probeAvailable,
+      verificationState: failureRecorded ? 'FAILED' : observation.probeAvailable ? 'PENDING_DNS' : 'PENDING_PROBE',
+      ...(dnsFindings ? { dnsFindings } : {}),
+      domain,
+      checksRecorded: [],
+      staticRouteSynced: false,
+    }
+  }
+
+  const persisted = await persistSiteDomainDnsObservation(effectiveSystemDb, {
+    tenantId,
+    domainId,
+    hostname: preflight.hostname,
+    observation,
+    actor: { type: 'USER', id: userId },
+    staticRootDir: rawStaticRoot,
+    cnameTarget: input.cnameTarget,
+    now: input.now,
+  })
 
   const domain = await db.asTenant({ tenantId, userId, actor: 'MEMBER', readOnly: true }, (tx) => readHydratedDomainInTx(tx, domainId, input.cnameTarget))
   return {

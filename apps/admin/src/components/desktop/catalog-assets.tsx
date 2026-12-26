@@ -75,6 +75,7 @@ export function AssetsDesktopWorkbench({
   maxFileSizeBytes = DEFAULT_ASSET_MAX_FILE_BYTES,
   initialAssets,
   onUploadFile,
+  canUpload = true,
 }: {
   locale: string
   usageTitle: string
@@ -84,6 +85,8 @@ export function AssetsDesktopWorkbench({
   maxFileSizeBytes?: number
   initialAssets?: readonly LiveWorkbenchAssetItem[]
   onUploadFile?: (file: File, meta: { fingerprint: string; group: LiveAssetGroup; folderName?: string }) => Promise<AssetsUploadResult>
+  /** 没有写权限的成员不给上传和建文件夹 */
+  canUpload?: boolean
 }) {
   const normLocale = normalizeCatalogLocale(locale)
   const copy = CATALOG_COPY[normLocale]
@@ -374,6 +377,8 @@ export function AssetsDesktopWorkbench({
             group: item.group,
             ...(item.folderName ? { folderName: item.folderName } : {}),
           })
+          // 重试成功的文件若不在按下的文件夹里，回到全部，避免它看不见
+          if ((result.ok || result.storageUnconnected) && createdFolderRef.current && createdFolderRef.current !== item.folderName) setCreatedFolder(null)
           if (result.storageUnconnected) {
             seqRef.current += 1
             const stagedAsset: LiveWorkbenchAssetItem = {
@@ -433,14 +438,15 @@ export function AssetsDesktopWorkbench({
       if (liveGroupFilter !== 'all' && liveGroupFilter !== target.group) {
         setLiveGroupFilter('all')
       }
+      if (createdFolderRef.current && createdFolderRef.current !== target.folderName) setCreatedFolder(null)
       setHighlightedAssetId(target.id)
     },
     [liveGroupFilter],
   )
 
   const visibleLiveAssets = useMemo(
-    () => filterAndSortLiveAssets(assets, liveGroupFilter, liveSortField, liveSortDir),
-    [assets, liveGroupFilter, liveSortField, liveSortDir],
+    () => filterAndSortLiveAssets(assets, liveGroupFilter, liveSortField, liveSortDir).filter((asset) => !createdFolder || asset.folderName === createdFolder),
+    [assets, liveGroupFilter, liveSortField, liveSortDir, createdFolder],
   )
 
   const hasFailedUploads = uploadQueue.some((item) => item.status === 'failed')
@@ -467,12 +473,16 @@ export function AssetsDesktopWorkbench({
           <Button asChild variant="outline" className="ui-press-outline min-h-11">
             <Link href="/assets/usage">{usageTitle}</Link>
           </Button>
-          <Button type="button" variant="outline" className="ui-press-outline min-h-11" onClick={() => setFolderOpen(true)}>
-            {a.newFolder}
-          </Button>
-          <Button type="button" variant="default" className="ui-press-primary min-h-11" onClick={() => pickerRef.current?.click()}>
-            {a.uploadAsset}
-          </Button>
+          {canUpload ? (
+            <>
+              <Button type="button" variant="outline" className="ui-press-outline min-h-11" onClick={() => setFolderOpen(true)}>
+                {a.newFolder}
+              </Button>
+              <Button type="button" variant="default" className="ui-press-primary min-h-11" onClick={() => pickerRef.current?.click()}>
+                {a.uploadAsset}
+              </Button>
+            </>
+          ) : null}
         </div>
       </header>
 
@@ -544,28 +554,33 @@ export function AssetsDesktopWorkbench({
       ) : null}
 
       {/* 上传投放区 — 复用 UploadDropzone 原语 */}
-      <fieldset
-        aria-label={a.uploadAsset}
-        onDragEnter={showFileDrag}
-        onDragOver={showFileDrag}
-        onDragLeave={({ currentTarget, relatedTarget }) => {
-          if (relatedTarget instanceof Node && currentTarget.contains(relatedTarget)) return
-          setDraggingFiles(false)
-        }}
-        onDrop={() => setDraggingFiles(false)}
-      >
-        <UploadDropzone
-          inputRef={pickerRef}
-          state={draggingFiles ? 'dragover' : selectedFiles > 0 ? 'done' : 'default'}
-          title={a.dropTitle}
-          hint={selectedFiles > 0 ? `${a.selectedHint} (${selectedFiles})` : a.dropHint}
-          accept="image/*,video/*,.pdf"
-          multiple
-          onFilesSelected={(files) => {
-            void handleFilesSelected(files)
+      {canUpload ? (
+        <fieldset
+          aria-label={a.uploadAsset}
+          onDragEnter={showFileDrag}
+          onDragOver={showFileDrag}
+          onDragLeave={({ currentTarget, relatedTarget }) => {
+            if (relatedTarget instanceof Node && currentTarget.contains(relatedTarget)) return
+            setDraggingFiles(false)
           }}
-        />
-      </fieldset>
+          onDrop={() => setDraggingFiles(false)}
+        >
+          <UploadDropzone
+            inputRef={pickerRef}
+            state={draggingFiles ? 'dragover' : selectedFiles > 0 ? 'done' : 'default'}
+            title={a.dropTitle}
+            hint={selectedFiles > 0 ? `${a.selectedHint} (${selectedFiles})` : a.dropHint}
+            accept="image/*,video/*,.pdf"
+            multiple
+            onFilesSelected={(files) => {
+              void handleFilesSelected(files)
+            }}
+          />
+          <p data-upload-limits="" className="mt-1.5 type-caption text-ink-muted">
+            {lt.limitsHint.replace('{max}', formatStorageBytes(maxFileSizeBytes))}
+          </p>
+        </fieldset>
+      ) : null}
 
       {/* 实时模式上传预检、去重、单条进度、失败重试与对象存储未接入诚实提示队列 */}
       {liveStorage && uploadQueue.length > 0 ? (
@@ -668,16 +683,20 @@ export function AssetsDesktopWorkbench({
         <div className="rounded-[var(--radius-control)] border border-line bg-surface px-3.5 py-2.5 type-caption text-ink-muted">
           <span>{lt.foldersLabel}</span>
           {savedFolders.map((name) => (
-            // 按下的文件夹接收接下来上传的文件，再按一次回到不分组
-            <button
-              key={name}
-              type="button"
-              aria-pressed={createdFolder === name}
-              onClick={() => setCreatedFolder((current) => (current === name ? null : name))}
-              className="ui-interactive mr-1.5 inline-flex min-h-11 items-center rounded-[var(--radius-pill)] border border-line px-3 text-ink aria-pressed:bg-ink aria-pressed:text-on-brand"
-            >
-              {name}
-            </button>
+            // 按下的文件夹只列出它的文件并接收接下来上传的文件，再按一次回到全部
+            <span key={name} className="mr-3 inline-flex items-center gap-1">
+              <button
+                type="button"
+                aria-pressed={createdFolder === name}
+                onClick={() => setCreatedFolder((current) => (current === name ? null : name))}
+                className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-pill)] border border-line px-3 text-ink aria-pressed:bg-ink aria-pressed:text-on-brand"
+              >
+                {name}
+              </button>
+              <span data-folder-count="" className="tabular-nums">
+                ({assets.filter((asset) => asset.folderName === name).length})
+              </span>
+            </span>
           ))}
         </div>
       ) : null}

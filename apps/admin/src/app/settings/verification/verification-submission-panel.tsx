@@ -1,10 +1,12 @@
 'use client'
 
+import Link from 'next/link'
 import { type FormEvent, useId, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import {
   formatFileSize,
   formatUtcDateTime,
+  KYB_MAX_LICENSE_FILE_BYTES,
   type LicenseFileCandidate,
   makeShortCode,
   parsePercentageToBasisPoints,
@@ -24,12 +26,17 @@ import {
 export interface VerificationSubmissionPanelProps {
   readonly copy: VerificationMessages['submission']
   readonly mode: 'initial' | 'supplement' | 'recheck'
+  /** called when the server answers that the case is now under review */
+  readonly onFiled?: () => void
 }
 
 type SubmissionFeedbackState =
   | { readonly kind: 'idle' }
   | { readonly kind: 'endpoint_unready' }
   | { readonly kind: 'submit_failed' }
+  | { readonly kind: 'topup_required' }
+  | { readonly kind: 'controller_required' }
+  | { readonly kind: 'encryption_not_configured' }
   | { readonly kind: 'manual_queue'; readonly submissionRef: string; readonly submittedAt: string }
 
 function createEmptyUboRow(seq: number): UboShareholderInput {
@@ -43,7 +50,14 @@ function createEmptyUboRow(seq: number): UboShareholderInput {
   }
 }
 
-export function VerificationSubmissionPanel({ copy, mode }: VerificationSubmissionPanelProps) {
+async function readBase64(file: File): Promise<string> {
+  const bytes = new Uint8Array(await file.arrayBuffer())
+  let binary = ''
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+  return btoa(binary)
+}
+
+export function VerificationSubmissionPanel({ copy, mode, onFiled }: VerificationSubmissionPanelProps) {
   const rawId = useId()
   const idPrefix = `kyb-sub-${rawId.replace(/[^a-zA-Z0-9_-]/g, '') || 'f'}`
   const headingId = `${idPrefix}-heading`
@@ -52,6 +66,7 @@ export function VerificationSubmissionPanel({ copy, mode }: VerificationSubmissi
   const submitLockRef = useRef(false)
   const errorSummaryRef = useRef<HTMLDivElement | null>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
+  const licenseContentRef = useRef<Promise<string> | null>(null)
 
   const [values, setValues] = useState<SubmissionFormValues>(() => ({
     legalName: '',
@@ -179,6 +194,7 @@ export function VerificationSubmissionPanel({ copy, mode }: VerificationSubmissi
     setFeedback({ kind: 'idle' })
 
     try {
+      const contentBase64 = await licenseContentRef.current
       const uboPayload = values.uboRows.map((row) => {
         const parsed = parsePercentageToBasisPoints(row.sharePct)
         const bps = parsed.ok ? parsed.basisPoints : 0
@@ -212,6 +228,7 @@ export function VerificationSubmissionPanel({ copy, mode }: VerificationSubmissi
             name: values.licenseFile.name,
             size: values.licenseFile.size,
             type: values.licenseFile.type,
+            contentBase64,
           },
           ubos: uboPayload,
           totalBasisPoints: TOTAL_UBO_BASIS_POINTS,
@@ -228,7 +245,10 @@ export function VerificationSubmissionPanel({ copy, mode }: VerificationSubmissi
       }
 
       if (!res.ok) {
-        setFeedback({ kind: 'submit_failed' })
+        const reason = ((await res.json().catch(() => null)) as { reason?: unknown } | null)?.reason
+        setFeedback({
+          kind: reason === 'topup_required' || reason === 'controller_required' || reason === 'encryption_not_configured' ? reason : 'submit_failed',
+        })
         return
       }
 
@@ -250,6 +270,7 @@ export function VerificationSubmissionPanel({ copy, mode }: VerificationSubmissi
       const rawSubmittedAt = typeof rec.submittedAt === 'string' && rec.submittedAt.trim() ? rec.submittedAt.trim() : nowIso
       const submissionRef = rawSubId ? redactRawUuid(rawSubId, 'SUB') : makeShortCode(rawSubmittedAt, 'SUB')
 
+      if (rec.status === 'IN_REVIEW') onFiled?.()
       setFeedback({
         kind: 'manual_queue',
         submissionRef,
@@ -299,6 +320,27 @@ export function VerificationSubmissionPanel({ copy, mode }: VerificationSubmissi
         <div data-slot="kyb-endpoint-unready" role="alert" className="space-y-1.5 rounded-[var(--radius-control)] border border-warn/40 bg-warn-soft p-4">
           <p className="type-body-strong text-warn [overflow-wrap:anywhere]">{copy.receipts.endpointUnreadyTitle}</p>
           <p className="type-body text-ink [overflow-wrap:anywhere]">{copy.receipts.endpointUnreadyDesc}</p>
+        </div>
+      ) : null}
+
+      {feedback.kind === 'topup_required' || feedback.kind === 'controller_required' ? (
+        <div role="alert" className="space-y-1.5 rounded-[var(--radius-control)] border border-warn/40 bg-warn-soft p-4">
+          <p className="type-body-strong text-warn [overflow-wrap:anywhere]">{copy.receipts.submitFailedTitle}</p>
+          <p className="type-body text-ink [overflow-wrap:anywhere]">
+            {feedback.kind === 'topup_required' ? copy.receipts.topupRequired : copy.receipts.controllerRequired}
+          </p>
+          {feedback.kind === 'topup_required' ? (
+            <Link href="/wallet" className="inline-flex min-h-11 items-center underline">
+              {copy.receipts.goWallet}
+            </Link>
+          ) : null}
+        </div>
+      ) : null}
+
+      {feedback.kind === 'encryption_not_configured' ? (
+        <div role="alert" className="space-y-1.5 rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft p-4">
+          <p className="type-body-strong text-danger [overflow-wrap:anywhere]">{copy.receipts.submitFailedTitle}</p>
+          <p className="type-body text-ink [overflow-wrap:anywhere]">{copy.receipts.encryptionNotConfigured}</p>
         </div>
       ) : null}
 
@@ -504,6 +546,8 @@ export function VerificationSubmissionPanel({ copy, mode }: VerificationSubmissi
             aria-describedby={describedBy('licenseFile', true, Boolean(errors.licenseFile))}
             onChange={(e) => {
               const selected = e.target.files?.[0] ?? null
+              // 超限的文件过不了下面的校验，不用读
+              licenseContentRef.current = selected && selected.size <= KYB_MAX_LICENSE_FILE_BYTES ? readBase64(selected) : null
               const candidate: LicenseFileCandidate | null = selected ? { name: selected.name, size: selected.size, type: selected.type } : null
               setTouched((prev) => ({ ...prev, licenseFile: true }))
               updateField('licenseFile', candidate, 'licenseFile')

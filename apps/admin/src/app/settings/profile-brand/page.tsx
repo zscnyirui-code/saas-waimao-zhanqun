@@ -8,6 +8,7 @@ import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
 import { loadCompanyProfileForms } from '@/server/company-profile-settings'
 import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
+import { memberMay } from '@/server/member-may'
 import { requireSession } from '@/server/session'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
@@ -33,6 +34,8 @@ export default async function SettingsProfileBrandPage() {
     rawUserId: session.userId,
     locale,
   })
+
+  const [canEditCompany, canEditBrand] = await Promise.all([memberMay(session, 'fact.manage'), memberMay(session, 'product.manage')])
 
   return await AppShell({
     current: '/settings/profile-brand',
@@ -72,6 +75,8 @@ export default async function SettingsProfileBrandPage() {
             workspaceSummary={workspaceSummary}
             initialBrandDraft={stored?.archive}
             autoFetch
+            canEditCompany={canEditCompany}
+            canEditBrand={canEditBrand}
           />
         )}
       </div>

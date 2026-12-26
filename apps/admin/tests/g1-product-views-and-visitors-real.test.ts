@@ -82,6 +82,7 @@ describe('figures from the published site', () => {
         { key: 'ORGANIC_SEARCH', views: 1 },
       ],
       product: [{ name: '面板灯1', views: 2 }],
+      country: [],
     })
     expect(await countRecentVisitors(db, session(1))).toBe(2)
 

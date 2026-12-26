@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-NARROW-HEADINGS-AND-VARIANT-AUDIT",
+      "title": "Page headings fit a phone and variant changes are audited",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "B4",
+      "deps": [],
+      "accept": "Real API plus database read-back on the deployed SHA; wrong role and other workspace refused"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-NARROW-HEADINGS-AND-VARIANT-AUDIT",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-26",
+      "task": "ADM-NARROW-HEADINGS-AND-VARIANT-AUDIT",
+      "title": "Page headings fit a phone and variant changes are audited",
+      "summary": "Page headings fit a phone and variant changes are audited"
+    }
+  ]
+}

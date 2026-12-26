@@ -1,7 +1,8 @@
 'use client'
-// 手机简易模式（C3-02）：区块列表 + 上移/下移/隐藏 + 改文字；全是按钮，不提供拖拽。
 import { AppError } from '@platform/core'
-import { coreRegistry, type PageData } from '@platform/sitespec'
+// 手机简易模式（C3-02）：区块列表 + 上移/下移/隐藏 + 改文字；全是按钮，不提供拖拽。
+import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
+import type { PageData } from '@platform/sitespec'
 import { useTranslations } from 'next-intl'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { type EditorMediaAsset, evaluateFactualPhotoSelection, getFactualPhotoGuardCopy, isAiOrigin } from '@/editor/factual-photo-guard'
@@ -58,7 +59,7 @@ export function SimpleMode({ page, locale, requiredBlockIds, onChange, saveStatu
   const [announce, setAnnounce] = useState('')
   const [pendingMove, setPendingMove] = useState<{ id: string; dir: 'up' | 'down'; target: number } | null>(null)
   const listRef = useRef<HTMLOListElement>(null)
-  const rows = listBlocks(page, coreRegistry, locale, requiredBlockIds)
+  const rows = listBlocks(page, FULL_BLOCK_REGISTRY, locale, requiredBlockIds)
   const saveView = saveStatus && saveStatus.kind !== 'idle' ? describeMobileSaveState(saveStatus, locale) : null
   const mobGuardCopy = getFactualPhotoGuardCopy(locale, 'mobile')
 
@@ -165,7 +166,7 @@ export function SimpleMode({ page, locale, requiredBlockIds, onChange, saveStatu
       <ol ref={listRef} className="mt-3 space-y-2">
         {rows.map((row, index) => {
           const block = (page.content as unknown as { type: string; props: Record<string, unknown> }[])[index]
-          const def = coreRegistry.get(row.type)
+          const def = FULL_BLOCK_REGISTRY.get(row.type)
           const textKeys =
             block && def
               ? Object.entries(fieldsForBlock(def, locale)).filter(

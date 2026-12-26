@@ -163,6 +163,7 @@ function shownCount(html: string, attribute: string): number | null {
 }
 
 beforeAll(async () => {
+  process.env.FIELD_ENCRYPTION_KEY = Buffer.alloc(32, 7).toString('base64') // webhook signing secrets are stored encrypted
   tdb = await createTestDb()
   db = createEntryDb(tdb.appDriver, 'admin')
   mocks.getDb.mockResolvedValue(db)
@@ -228,6 +229,11 @@ describe('F7-03: Send Next Capped Batch', () => {
   /** A workspace with three past customers in the US and an approved sequence with a cap of 2 a day. */
   async function readySequence(slug: string): Promise<{ session: Session; sequenceId: string }> {
     const session = await seedWorkspace(slug)
+    await sql(
+      `INSERT INTO company_profile (tenant_id, legal_names, registered_address) VALUES ($1::uuid, '{}'::jsonb, 'Industriestrasse 42, Hannover')
+       ON CONFLICT (tenant_id) DO UPDATE SET registered_address = EXCLUDED.registered_address`,
+      [session.tenantId],
+    )
     const imported = await postJson(postOperations, session, {
       action: 'import_declared_contacts',
       declaredSource: 'OWN_PAST_CUSTOMERS',

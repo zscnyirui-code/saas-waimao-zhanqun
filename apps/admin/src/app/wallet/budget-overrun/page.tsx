@@ -9,6 +9,7 @@ import { isValidUuid } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
 import { type AdminSession, requireSession } from '@/server/session'
+import { canDecideWallet } from '@/server/wallet-access'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
 import { buildScopeHashKey, createBudgetsSnapshotFromCents, type WalletBudgetsSnapshot } from './wallet-budget-overrun-model'
@@ -80,6 +81,7 @@ export default async function WalletBudgetOverrunPage() {
   const [rawLocale, unprovisionedDemo] = await Promise.all([getLocale(), isUnprovisionedLocalDemoSession(session)])
   const locale: EnabledAdminLocale = rawLocale === 'en' ? 'en' : 'zh-CN'
   const copy = locale === 'en' ? enMessages : zhMessages
+  const canDecide = unprovisionedDemo || (await canDecideWallet(session))
   const scopeKey = session ? buildScopeHashKey(session.tenantId, session.userId, locale) : locale
   const initialLoaded = !unprovisionedDemo && session ? await readInitialBudgets(session) : null
 
@@ -119,6 +121,7 @@ export default async function WalletBudgetOverrunPage() {
             locale={locale}
             scopeKey={scopeKey}
             showEstimatePreview={false}
+            canDecide={canDecide}
             {...(initialLoaded ? { initialBudgets: initialLoaded.budgets, initialCurrency: initialLoaded.currency } : {})}
           />
         )}

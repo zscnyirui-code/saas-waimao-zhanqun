@@ -7,13 +7,15 @@
 
 import { createHash, randomBytes } from 'node:crypto'
 import { AppError, canTransition, inquiryMachine, isCurrencyCode } from '@platform/core'
-import type { Db } from '@platform/db'
+import type { Db, Tx } from '@platform/db'
 import { z } from 'zod'
 import type { MerchantPaymentRequestSummaryView, MerchantQuoteSummaryView, MerchantQuotesSnapshotView } from '@/components/desktop/sales-quotes'
+import { LIST_PAGE_SIZE, likeTerm } from '@/components/list-cap'
 import { isValidUuid } from '@/server/api-http'
 import { contactPrivacyAccess } from '@/server/contact-privacy'
 import { buildMerchantBuyerQuoteLinks, hasPublishedQuoteLocale } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
+import { withdrawQuoteApproval } from './quote-approval'
 import { refuseArchivedProducts } from './quote-archived-products'
 import { quoteLinePriceSource, storedLinePriceSources } from './quote-price-link'
 
@@ -208,6 +210,16 @@ const QUOTE_SUMMARY_QUERY = `
     FROM quote q
 `
 
+/** `$1` is the search term of the quote list, null for all quotes */
+const QUOTE_MATCHES = `
+  ($1::text IS NULL OR q.number ILIKE $1
+              OR EXISTS (SELECT 1 FROM contact c LEFT JOIN company co ON co.tenant_id = c.tenant_id AND co.id = c.company_id
+                          WHERE c.tenant_id = q.tenant_id AND c.id = q.contact_id AND (c.name ILIKE $1 OR c.email ILIKE $1 OR co.name ILIKE $1))
+              OR EXISTS (SELECT 1 FROM inquiry i WHERE i.tenant_id = q.tenant_id AND i.id = q.inquiry_id
+                                                  AND (i.buyer_name ILIKE $1 OR i.buyer_company ILIKE $1))
+              OR EXISTS (SELECT 1 FROM quote_line l WHERE l.tenant_id = q.tenant_id AND l.quote_id = q.id AND l.description ILIKE $1))
+`
+
 const PAYMENT_REQUEST_SUMMARY_QUERY = `
   SELECT pr.id,
          pr.quote_id,
@@ -226,7 +238,14 @@ const PAYMENT_REQUEST_SUMMARY_QUERY = `
     LEFT JOIN quote q ON q.tenant_id = pr.tenant_id AND q.id = pr.quote_id
 `
 
-export async function listMerchantQuotesAndPayments(db: Db, session: AdminSession): Promise<MerchantQuotesSnapshotView> {
+/** One page of quotes, newest first; `search` looks through all of them by number, buyer or line text */
+export async function listMerchantQuotesAndPayments(
+  db: Db,
+  session: AdminSession,
+  search?: string,
+  page = 1,
+  paymentStatus?: string,
+): Promise<MerchantQuotesSnapshotView> {
   return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const perm = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'quote.create', 'read') AS allowed`)
     if (!perm.rows[0]?.allowed) throw new AppError('forbidden', 'insufficient permission to view quotes')
@@ -234,15 +253,36 @@ export async function listMerchantQuotesAndPayments(db: Db, session: AdminSessio
     const quotesRes = await tx.query<QuoteSqlRow>(
       `${QUOTE_SUMMARY_QUERY}
        WHERE q.tenant_id = app_tenant_id()
-       ORDER BY q.updated_at DESC, q.created_at DESC
-       LIMIT 100`,
+         AND ${QUOTE_MATCHES}
+       ORDER BY q.updated_at DESC, q.created_at DESC, q.id
+       LIMIT $2 OFFSET $3`,
+      [likeTerm(search), LIST_PAGE_SIZE, (page - 1) * LIST_PAGE_SIZE],
+    )
+
+    // Counted in the database, so the figures stay true when the list holds only the newest quotes
+    const totalsRes = await tx.query<{ total: number; awaiting: number }>(
+      `SELECT (count(*) FILTER (WHERE ${QUOTE_MATCHES}))::int AS total,
+              (count(*) FILTER (WHERE q.status IN ('SENT', 'VIEWED') AND q.public_token_hash IS NOT NULL AND q.valid_until > now()))::int AS awaiting
+         FROM quote q WHERE q.tenant_id = app_tenant_id()`,
+      [likeTerm(search)],
     )
 
     const prsRes = await tx.query<PaymentRequestSqlRow>(
       `${PAYMENT_REQUEST_SUMMARY_QUERY}
        WHERE pr.tenant_id = app_tenant_id()
-       ORDER BY pr.created_at DESC
-       LIMIT 100`,
+         AND (${QUOTE_MATCHES} OR pr.label ILIKE $1)
+         AND ($4::text IS NULL OR pr.status = $4)
+       ORDER BY pr.created_at DESC, pr.id
+       LIMIT $2 OFFSET $3`,
+      [likeTerm(search), LIST_PAGE_SIZE, (page - 1) * LIST_PAGE_SIZE, paymentStatus ?? null],
+    )
+    // Per status over every request: `n` follows the search, `all_n` does not
+    const prCounts = await tx.query<{ status: string; n: number; all_n: number }>(
+      `SELECT pr.status, (count(*) FILTER (WHERE ${QUOTE_MATCHES} OR pr.label ILIKE $1))::int AS n, count(*)::int AS all_n
+         FROM payment_request pr LEFT JOIN quote q ON q.tenant_id = pr.tenant_id AND q.id = pr.quote_id
+        WHERE pr.tenant_id = app_tenant_id()
+        GROUP BY pr.status`,
+      [likeTerm(search)],
     )
 
     const pspRes = await tx.query<{
@@ -286,7 +326,12 @@ export async function listMerchantQuotesAndPayments(db: Db, session: AdminSessio
 
     return {
       quotes: quotesRes.rows.map(toQuoteSummaryView),
+      quoteTotal: totalsRes.rows[0]?.total ?? 0,
+      awaitingTotal: totalsRes.rows[0]?.awaiting ?? 0,
       paymentRequests: prsRes.rows.map(toPaymentRequestSummaryView),
+      paymentRequestTotal: prCounts.rows.reduce((sum, r) => sum + r.n, 0),
+      paymentStatusCounts: Object.fromEntries(prCounts.rows.map((r) => [r.status, r.n])),
+      pendingPaymentTotal: prCounts.rows.find((r) => r.status === 'PENDING')?.all_n ?? 0,
       channels: {
         pspConnections: pspRes.rows.map((r) => ({
           id: r.id,
@@ -373,9 +418,13 @@ export async function createMerchantQuoteDraft(
     const perm = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'quote.create', 'write') AS allowed`)
     if (!perm.rows[0]?.allowed) throw new AppError('forbidden', 'insufficient permission to create quote')
 
+    let buyerLanguage: string | null = null
     if (input.inquiryId) {
-      const inq = await tx.query(`SELECT 1 FROM inquiry WHERE tenant_id = app_tenant_id() AND id = $1::uuid`, [input.inquiryId])
+      const inq = await tx.query<{ language: string | null }>(`SELECT language FROM inquiry WHERE tenant_id = app_tenant_id() AND id = $1::uuid`, [
+        input.inquiryId,
+      ])
       if (!inq.rows.length) throw new AppError('not_found', 'linked inquiry not found')
+      buyerLanguage = inq.rows[0]?.language ?? null
     }
     if (input.contactId && (await contactPrivacyAccess(tx, session, input.contactId)) !== 'ok') {
       throw new AppError('not_found', 'linked contact not found')
@@ -396,7 +445,7 @@ export async function createMerchantQuoteDraft(
        ) RETURNING id`,
       [
         input.kind ?? 'QUOTE',
-        input.locale ?? 'en',
+        input.locale ?? buyerLanguage ?? 'en',
         input.currency,
         input.inquiryId ?? null,
         input.incoterm ?? null,
@@ -529,6 +578,7 @@ export async function updateMerchantQuoteDraft(
         input.notes !== undefined ? input.notes : cur.notes,
       ],
     )
+    await withdrawQuoteApproval(tx, quoteId)
 
     const readback = await tx.query<QuoteSqlRow>(`${QUOTE_SUMMARY_QUERY} WHERE q.tenant_id = app_tenant_id() AND q.id = $1::uuid`, [quoteId])
     const row = readback.rows[0]
@@ -550,6 +600,8 @@ export async function approveAndSendMerchantQuote(
   session: AdminSession,
   quoteId: string,
   input?: z.infer<typeof sendQuoteBodySchema>,
+  /** Runs in the issuing transaction once the draft is locked and unchanged; throwing stops the issue. */
+  beforeIssue?: (tx: Tx) => Promise<void>,
 ): Promise<MerchantIssuedQuoteSummaryView> {
   return db
     .asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
@@ -586,6 +638,8 @@ export async function approveAndSendMerchantQuote(
       if (input?.expectedUpdatedAt && input.expectedUpdatedAt !== cur.updated_at.toISOString()) {
         throw new AppError('conflict', 'quote was changed by someone else')
       }
+      await beforeIssue?.(tx)
+      await withdrawQuoteApproval(tx, quoteId)
 
       const linesRes = await tx.query<{
         position: number

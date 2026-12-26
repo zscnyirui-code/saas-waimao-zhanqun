@@ -4,11 +4,11 @@
 // 经确认公开的技术下载附件（product_asset / PUBLIC CLEAN source_file）及已确认 FAQ，
 // 组装完整的 SiteSpec 与 BuyerPagesCompileInput 供数据库受控发布质检（1012/1013 c6_member_publish_release）与静态站点编译器使用；
 // 未确认（DRAFT / PENDING / REJECTED / SUPERSEDED）或已到期（valid_until <= UTC today）事实与证书严禁外发。
-import { createHash, randomUUID } from 'node:crypto'
-import { lstat, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
+import { readFile, rm } from 'node:fs/promises'
 import path from 'node:path'
 import { createAdapterSuite, type EdgeKvAdapter, type EdgeRoutePointer, type ObjectStorageAdapter, type StoredObjectMeta } from '@platform/adapters'
-import { AppError, type FactRecord, isFactUsable, isSiteLocale, type SiteLocale, scanFactRefs, type TrustLevel } from '@platform/core'
+import { AppError, type FactRecord, formatFactValue, isFactUsable, isSiteLocale, type SiteLocale, scanFactRefs, type TrustLevel } from '@platform/core'
 import type { Db } from '@platform/db'
 import type { PgDatabaseRepositories } from '@platform/db-repositories'
 import type { BuyerPagesCompileInput, RenderAssetMeta, SiteSpec } from '@platform/renderer'
@@ -36,6 +36,9 @@ import { savedInquiryForm, withoutHiddenFields } from '@/server/inquiry-form-com
 import type { AdminSession } from '@/server/session'
 import { NUMERIC_FACT_KEYS } from '../app/content/brand/brand-visibility-model.ts'
 import { readLogoImage } from './brand-store.ts'
+import { assertSafeDiskTarget, writeAtomicDiskFile, writeStorefrontObjectToDisk } from './storefront-object-disk.ts'
+
+export { writeStorefrontObjectToDisk }
 
 export interface StorefrontPublishTarget {
   readonly siteEngine: {
@@ -80,61 +83,6 @@ export function getConfiguredStorefrontPublishTarget(): StorefrontPublishTarget 
 
 export function resetDefaultStorefrontPublishBundle(): void {
   globalForStorefront.__platformDefaultStorefrontBundle = null
-}
-
-async function assertSafeDiskTarget(rootDir: string, candidatePath: string): Promise<void> {
-  const resolvedRoot = path.resolve(rootDir)
-  const resolvedCandidate = path.resolve(candidatePath)
-  if (resolvedCandidate !== resolvedRoot && !resolvedCandidate.startsWith(`${resolvedRoot}${path.sep}`)) {
-    throw new AppError('invalid_input', 'refusing to access storefront artifact outside STOREFRONT_STATIC_ROOT')
-  }
-  try {
-    const st = await lstat(resolvedRoot)
-    if (st.isSymbolicLink()) {
-      throw new AppError('invalid_input', 'STOREFRONT_STATIC_ROOT must not be a symlink')
-    }
-  } catch (err) {
-    if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err
-  }
-  const relParts = path.relative(resolvedRoot, resolvedCandidate).split(path.sep).filter(Boolean)
-  let current = resolvedRoot
-  for (const part of relParts) {
-    current = path.join(current, part)
-    try {
-      const st = await lstat(current)
-      if (st.isSymbolicLink()) {
-        throw new AppError('invalid_input', 'refusing to traverse symlink inside STOREFRONT_STATIC_ROOT')
-      }
-    } catch (err) {
-      if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err
-    }
-  }
-}
-
-async function writeAtomicDiskFile(rootDir: string, targetFile: string, body: Uint8Array | string): Promise<void> {
-  await assertSafeDiskTarget(rootDir, targetFile)
-  await mkdir(path.dirname(targetFile), { recursive: true })
-  const tmpFile = `${targetFile}.tmp-${randomUUID()}`
-  await writeFile(tmpFile, body)
-  await rename(tmpFile, targetFile)
-}
-
-/** 只落盘、不在进程内存里留副本的写入；路径与元数据同下面的镜像存储，读取走它的磁盘回落。 */
-export async function writeStorefrontObjectToDisk(
-  staticRootDir: string,
-  input: { readonly tenantId: string; readonly path: string; readonly body: Uint8Array; readonly contentType: string },
-): Promise<void> {
-  const root = path.resolve(staticRootDir)
-  const objFile = path.resolve(root, 'objects', ...input.path.split('/').filter(Boolean))
-  const meta: StoredObjectMeta = {
-    key: `${input.tenantId}/${input.path}`,
-    tenantId: input.tenantId,
-    sizeBytes: input.body.byteLength,
-    sha256: createHash('sha256').update(input.body).digest('hex'),
-    contentType: input.contentType,
-  }
-  await writeAtomicDiskFile(root, objFile, input.body)
-  await writeAtomicDiskFile(root, `${objFile}.__meta__.json`, JSON.stringify(meta))
 }
 
 function createDiskMirroredStorage(base: ObjectStorageAdapter, staticRootDir: string): ObjectStorageAdapter {
@@ -480,6 +428,7 @@ interface TenantRow {
 }
 
 interface CompanyProfileRow {
+  readonly shortNames: Partial<Record<string, string>> | null
   readonly contacts: Partial<Record<'phone' | 'email' | 'address', { readonly value: string; readonly public: boolean }>> | null
   readonly fieldVisibility: Partial<Record<'companyName' | 'numericFacts' | 'brandIdentity', 'public' | 'private'>> | null
 }
@@ -576,6 +525,9 @@ interface ActiveCertificateRow {
   claim_scope: string
   valid_until: string | null
   display_asset_storage_key: string | null
+  display_asset_id?: string | null
+  display_asset_mime_type?: string | null
+  display_asset_public?: boolean
 }
 
 interface ConfirmedProductAssetDownloadRow {
@@ -590,6 +542,7 @@ interface ConfirmedProductAssetDownloadRow {
   alt_text: Record<string, string> | null
   source_file_name: string | null
   source_scan_status: string | null
+  public_approved?: boolean
 }
 
 interface PublicSourceFileDownloadRow {
@@ -639,6 +592,8 @@ export interface AssembledMerchantSitePayload {
   readonly redirectMap?: Readonly<Record<string, string>>
   /** Saved in the form designer; absent when the merchant never configured the form */
   readonly inquiryForm?: ReturnType<typeof savedInquiryForm>
+  /** D5-01 the merchant turned website chat on (/live-chat) */
+  readonly enableStorefrontChat?: boolean
   /** Usable certificate facts: an "all certificates" wall lists them without referencing any of them. */
   readonly certificateFacts?: ReadonlyMap<string, FactRecord>
   /** Facts for company figures the merchant set to "not on the website". */
@@ -722,6 +677,8 @@ export interface MerchantBuyerPagesSource {
   readonly showMoq?: boolean
   readonly products: readonly {
     readonly id: string
+    /** the sku above is an id stand-in: the product has none of its own */
+    readonly noBasket?: boolean
     readonly sku: string
     readonly modelNo?: string | null
     readonly variantModels?: readonly string[]
@@ -756,7 +713,7 @@ function hasControlOrWhitespace(value: string): boolean {
 }
 const URI_SCHEME_RE = /^[a-zA-Z][a-zA-Z0-9+.-]*:/
 
-function formatBuyerFactValue(value: unknown): string {
+function formatBuyerFactValue(value: unknown, locale: string): string {
   if (value === null || value === undefined) return ''
   if (typeof value === 'string') return value.trim()
   if (typeof value === 'number' || typeof value === 'boolean') return String(value)
@@ -775,7 +732,7 @@ function formatBuyerFactValue(value: unknown): string {
   }
   if (typeof v.code === 'string') return v.code.trim()
   if (typeof v.date === 'string') return v.date.trim()
-  if (typeof v.b === 'boolean') return v.b ? 'Yes' : 'No'
+  if (typeof v.b === 'boolean') return formatFactValue({ t: 'boolean', b: v.b }, locale)
   if (Array.isArray(v.items)) {
     return v.items
       .map((item) => (typeof item === 'string' || typeof item === 'number' ? String(item).trim() : ''))
@@ -1064,11 +1021,11 @@ export function buildMerchantBuyerPagesInput(source: MerchantBuyerPagesSource): 
   const catalogProducts = activeProducts.map((p) => {
     const pFacts = productFactsByProduct.get(p.id) ?? []
     const moqFact = showMoq ? pFacts.find((f) => f.attributeKey === 'moq' || f.attributeKey === 'min_order_qty') : undefined
-    const moqDisplay = moqFact ? formatBuyerFactValue(moqFact.value) : ''
+    const moqDisplay = moqFact ? formatBuyerFactValue(moqFact.value, locale) : ''
     const moqLabel = moqDisplay ? sanitizePlainText(moqDisplay.toUpperCase().startsWith('MOQ') ? moqDisplay : `MOQ ${moqDisplay}`, 60) : ''
 
     const powerFact = pFacts.find((f) => f.attributeKey === 'wattage' || f.attributeKey === 'rated_power' || f.attributeKey === 'power')
-    const powerDisplay = powerFact ? formatBuyerFactValue(powerFact.value) : ''
+    const powerDisplay = powerFact ? formatBuyerFactValue(powerFact.value, locale) : ''
     const powerLabel = powerDisplay ? sanitizePlainText(powerDisplay, 40) : undefined
 
     const prodCertSet = new Set<string>()
@@ -1083,6 +1040,7 @@ export function buildMerchantBuyerPagesInput(source: MerchantBuyerPagesSource): 
     return {
       id: p.id,
       sku: p.sku,
+      ...(p.noBasket ? { noBasket: true } : {}),
       name: p.name,
       categoryPath: resolveCategoryPath(p.categoryId),
       categoryIds: resolveCategoryIds(p.categoryId),
@@ -1104,7 +1062,7 @@ export function buildMerchantBuyerPagesInput(source: MerchantBuyerPagesSource): 
   for (const f of usableFacts) {
     if (f.subjectType !== 'COMPANY' && f.subjectType !== 'FACTORY') continue
     if (FAQ_ATTRIBUTE_KEY_RE.test(f.attributeKey) || PRIVATE_CONTACT_KEY_RE.test(f.attributeKey)) continue
-    const formattedValue = formatBuyerFactValue(f.value)
+    const formattedValue = formatBuyerFactValue(f.value, locale)
     if (!formattedValue) continue
     confirmedMetrics.push({
       label: f.label && f.label.trim().length > 0 ? sanitizePlainText(f.label, 80) : humanizeAttributeKey(f.attributeKey),
@@ -1318,6 +1276,15 @@ function stripTags(raw: string): string {
     text = text.replace(/<\/?[a-z!][^>]*>/gi, '')
   }
   return text.trim()
+}
+
+/** A name typed or pasted by a person, without what the site schema refuses: angle brackets, control and direction marks. */
+function cleanName(raw: string | null | undefined): string {
+  return (raw ?? '')
+    .replace(/[\p{Cc}\u202A-\u202E\u2066-\u2069]+/gu, ' ')
+    .replace(/[<>]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
 }
 
 function sanitizeSlugSegment(rawSlug: string, fallbackId: string): string {
@@ -1571,7 +1538,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       [session.tenantId],
     )
     const profileRes = await tx.query<CompanyProfileRow>(
-      `SELECT contacts, field_visibility AS "fieldVisibility" FROM company_profile WHERE tenant_id = $1::uuid`,
+      `SELECT contacts, field_visibility AS "fieldVisibility", short_names AS "shortNames" FROM company_profile WHERE tenant_id = $1::uuid`,
       [session.tenantId],
     )
     const siteRes = await tx.query<SiteRow>(`SELECT default_locale, locales, settings FROM site WHERE id = $1::uuid AND tenant_id = $2::uuid`, [
@@ -1585,6 +1552,9 @@ export async function assembleMerchantSiteSpecFromDb(params: {
        ORDER BY created_at ASC, id ASC`,
       [session.tenantId, siteId],
     )
+    const chatRes = await tx.query(`SELECT 1 FROM channel_account WHERE tenant_id = $1::uuid AND channel = 'WEB_CHAT' AND status = 'ACTIVE'`, [
+      session.tenantId,
+    ])
     const brandLogoRes = await tx.query<{ id: string; storage_key: string }>(
       `SELECT a.id, a.storage_key FROM brand b JOIN asset a ON a.tenant_id = b.tenant_id AND a.id = b.logo_asset_id
        WHERE b.tenant_id = $1::uuid AND a.kind = 'IMAGE'`,
@@ -1675,7 +1645,8 @@ export async function assembleMerchantSiteSpecFromDb(params: {
                   a.size_bytes::text AS size_bytes,
                   a.alt_text,
                   sf.file_name AS source_file_name,
-                  sf.scan_status AS source_scan_status
+                  sf.scan_status AS source_scan_status,
+                  COALESCE(sf.data_level = 'PUBLIC' AND sf.data_level_confirmed_by IS NOT NULL AND sf.data_level_confirmed_at IS NOT NULL AND sf.scan_status = 'CLEAN', false) AS public_approved
            FROM product_asset pa
            JOIN product p ON p.tenant_id = pa.tenant_id AND p.id = pa.product_id
            JOIN asset a ON a.tenant_id = pa.tenant_id AND a.id = pa.asset_id
@@ -1703,7 +1674,11 @@ export async function assembleMerchantSiteSpecFromDb(params: {
              AND (
                sf.id IS NULL
                OR (
-                 sf.scan_status = 'CLEAN'
+                 -- 来源文件没有被商户确认为公开的，连文件名也不列出
+                 sf.data_level = 'PUBLIC'
+                 AND sf.data_level_confirmed_by IS NOT NULL
+                 AND sf.data_level_confirmed_at IS NOT NULL
+                 AND sf.scan_status = 'CLEAN'
                  AND (sf.category IS NULL OR sf.category NOT IN ('PRICE_LIST', 'COST_SHEET', 'CUSTOMER_LIST', 'CONTRACT'))
                )
              )
@@ -1713,7 +1688,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       ).rows
       productMainPhotoRows = (
         await tx.query<QualifiedProductMainPhotoRow>(
-          `SELECT DISTINCT ON (pa.product_id)
+          `SELECT DISTINCT ON (pa.product_id, pa.role <> 'MAIN', pa.sort_order, pa.asset_id)
                   pa.product_id,
                   pa.asset_id,
                   a.storage_key AS asset_storage_key,
@@ -1733,7 +1708,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
               AND pa.product_id = ANY($2::uuid[])
               AND p.status = 'ACTIVE'
               AND pa.variant_id IS NULL
-              AND pa.role = 'MAIN'
+              AND pa.role IN ('MAIN', 'GALLERY')
               AND pa.confirmed_by IS NOT NULL
               AND pa.confirmed_at IS NOT NULL
               AND a.kind = 'IMAGE'
@@ -1784,6 +1759,9 @@ export async function assembleMerchantSiteSpecFromDb(params: {
               AND r.storage_key <> a.storage_key
               AND r.storage_key <> sf.storage_key
             ORDER BY pa.product_id ASC,
+                     pa.role <> 'MAIN',
+                     pa.sort_order ASC,
+                     pa.asset_id ASC,
                      CASE r.format
                        WHEN 'WEBP' THEN 1
                        WHEN 'AVIF' THEN 2
@@ -1855,7 +1833,10 @@ export async function assembleMerchantSiteSpecFromDb(params: {
                 c.holder_is_self,
                 c.claim_scope,
                 to_char(c.valid_until, 'YYYY-MM-DD') AS valid_until,
-                da.storage_key AS display_asset_storage_key
+                da.storage_key AS display_asset_storage_key,
+                da.id AS display_asset_id,
+                da.mime_type AS display_asset_mime_type,
+                COALESCE(dsf.data_level = 'PUBLIC' AND dsf.data_level_confirmed_by IS NOT NULL AND dsf.data_level_confirmed_at IS NOT NULL AND dsf.scan_status = 'CLEAN', false) AS display_asset_public
          FROM certificate c
          LEFT JOIN asset da
            ON da.tenant_id = c.tenant_id
@@ -1874,6 +1855,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
               )
             )
           )
+         LEFT JOIN source_file dsf ON dsf.tenant_id = da.tenant_id AND dsf.id = da.source_file_id
          WHERE c.tenant_id = $1::uuid
            AND (c.valid_until IS NULL OR c.valid_until > (now() AT TIME ZONE 'UTC')::date)
          ORDER BY c.scheme_code ASC, c.cert_number ASC, c.id ASC`,
@@ -1945,6 +1927,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       publicSourceFiles,
       assets: assetRows,
       brandLogo: brandLogoRes.rows[0],
+      webChatEnabled: chatRes.rows.length > 0,
     }
   })
 
@@ -2173,7 +2156,8 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     JPEG: { ext: 'jpg', mime: 'image/jpeg' },
   }
 
-  const qualifiedPhotoByProduct = new Map<string, StagedQualifiedMainPhoto>()
+  /** 每个产品可公开的照片，按商户顺序；第一张用于目录卡片与分享图 */
+  const qualifiedPhotosByProduct = new Map<string, StagedQualifiedMainPhoto[]>()
   const stagedPhotoByAssetId = new Map<string, StagedQualifiedMainPhoto>()
   const binaryFiles: Record<string, { readonly content: Uint8Array; readonly contentType: string }> = {}
 
@@ -2206,7 +2190,8 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       height,
       altTextMap: row.alt_text,
     }
-    qualifiedPhotoByProduct.set(row.product_id, staged)
+    const ofProduct = qualifiedPhotosByProduct.get(row.product_id) ?? []
+    if (ofProduct.length < 6) qualifiedPhotosByProduct.set(row.product_id, [...ofProduct, staged])
     stagedPhotoByAssetId.set(row.asset_id, staged)
   }
 
@@ -2242,7 +2227,8 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       detailRouteByProduct.set(product.id, detailRoute)
 
       const productFacts = (factsByProduct.get(product.id) ?? []).slice(0, 60)
-      const mainPhoto = qualifiedPhotoByProduct.get(product.id)
+      const photos = qualifiedPhotosByProduct.get(product.id) ?? []
+      const mainPhoto = photos[0]
       const detailLocales: Partial<Record<SiteLocale, PageData>> = {}
 
       for (const loc of locales) {
@@ -2258,15 +2244,12 @@ export async function assembleMerchantSiteSpecFromDb(params: {
               _v: 1,
               headline: title,
               ...(desc ? { subheadline: desc } : {}),
-              media: mainPhoto
-                ? {
-                    kind: 'image',
-                    image: {
-                      assetId: mainPhoto.assetId,
-                      alt: mainPhotoAlt,
-                    },
-                  }
-                : { kind: 'none' },
+              media:
+                photos.length > 1
+                  ? { kind: 'carousel', images: photos.map((p) => ({ assetId: p.assetId, alt: productPhotoAltFor(p, product, loc) })) }
+                  : mainPhoto
+                    ? { kind: 'image', image: { assetId: mainPhoto.assetId, alt: mainPhotoAlt } }
+                    : { kind: 'none' },
               align: 'start',
             },
           },
@@ -2338,7 +2321,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
           const primaryFact = productFacts[0]
           const desc = productDescFor(product, loc)
           const targetPageId = detailPageIdByProduct.get(product.id) ?? product.id
-          const mainPhoto = qualifiedPhotoByProduct.get(product.id)
+          const mainPhoto = qualifiedPhotosByProduct.get(product.id)?.[0]
           return {
             id: product.id,
             name: productTitleFor(product, loc),
@@ -2415,7 +2398,14 @@ export async function assembleMerchantSiteSpecFromDb(params: {
   const savedNav = siteSettingsSchema.shape.header.shape.nav.safeParse(
     (snapshot.site?.settings as { header?: { nav?: unknown } } | null | undefined)?.header?.nav,
   )
-  const nav = (savedNav.success ? savedNav.data : []).filter((item) => !item.link || isLinkValid(item.link, validPageIds))
+  const nav = (savedNav.success ? savedNav.data : [])
+    .filter((item) => !item.link || isLinkValid(item.link, validPageIds))
+    .map((item) => {
+      // A language added after the menu was saved has no label yet. A built-in label the merchant kept is translated with it.
+      const builtin = defaultNav.find((d) => d.link?.kind === 'page' && item.link?.kind === 'page' && d.link.pageId === item.link.pageId)
+      const kept = builtin && item.label.en?.toLowerCase() === builtin.label.en?.toLowerCase()
+      return kept ? { ...item, label: { ...builtin.label, ...item.label } } : item
+    })
   const linksTo = (pageId: string) => nav.some((item) => item.link?.kind === 'page' && item.link.pageId === pageId)
   if (catalogPageId && validPageIds.has(catalogPageId) && nav.length > 0 && nav.length < 8 && !linksTo(catalogPageId)) {
     nav.splice(1, 0, { label: buildLocalizedMap(locales, (l) => siteChrome(l).products), link: pageLink(catalogPageId) })
@@ -2425,8 +2415,12 @@ export async function assembleMerchantSiteSpecFromDb(params: {
   const hidden = snapshot.profile?.fieldVisibility ?? {}
   const contacts = snapshot.profile?.contacts ?? {}
   const shownName = hidden.companyName !== 'private'
-  const brandEn = sanitizePlainText((shownName && snapshot.tenant?.legal_name) || 'Official Storefront', 60)
-  const brandZh = sanitizePlainText((shownName && (snapshot.tenant?.display_name_zh || snapshot.tenant?.legal_name)) || '官方站点', 60)
+  // The display name saved on /content/brand comes first; a Chinese-only one is not used on non-Chinese pages
+  const names = Object.fromEntries(Object.entries(snapshot.profile?.shortNames ?? {}).map(([k, v]) => [k, cleanName(v)]))
+  const legalName = cleanName(snapshot.tenant?.legal_name)
+  const latinName = [names.en, names['zh-CN'], names.vi].find((n) => n && (/[A-Za-z]/.test(n) || !/\p{Script=Han}/u.test(n)))
+  const brandEn = sanitizePlainText((shownName && (latinName || legalName)) || 'Official Storefront', 60)
+  const brandZh = sanitizePlainText((shownName && (names['zh-CN'] || names.en || cleanName(snapshot.tenant?.display_name_zh) || legalName)) || '官方站点', 60)
   // 只放商户确认公开的邮箱；没有就不放，绝不编一个地址
   const contactEmail = contacts.email?.public ? contacts.email.value : undefined
 
@@ -2467,7 +2461,9 @@ export async function assembleMerchantSiteSpecFromDb(params: {
         privacyPageId: privacyPage.id,
         termsPageId: termsPage.id,
       },
-      copyright: buildLocalizedMap(locales, (l) => (l.startsWith('zh') ? `${brandZh}。${siteChrome(l).rights}` : `${brandEn}. ${siteChrome(l).rights}`)),
+      copyright: buildLocalizedMap(locales, (l) =>
+        l.startsWith('zh') ? `${brandZh}。${siteChrome(l).rights}` : `${brandEn.replace(/\.$/, '')}. ${siteChrome(l).rights}`,
+      ),
       social: [],
       aiNotice: false,
     },
@@ -2556,7 +2552,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
         } else if (typeof rec.$fact === 'string') {
           const matched = confirmedFactMap.get(rec.$fact.toLowerCase())
           if (!matched) return null
-          acc += formatBuyerFactValue(matched.value)
+          acc += formatBuyerFactValue(matched.value, defaultLocale)
         }
       }
       return acc
@@ -2711,7 +2707,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
 
   for (const cf of snapshot.confirmedFacts) {
     if (!FAQ_ATTRIBUTE_KEY_RE.test(cf.attribute_key)) continue
-    const answer = formatBuyerFactValue(cf.value)
+    const answer = formatBuyerFactValue(cf.value, defaultLocale)
     if (!answer) continue
     const fallbackQuestion = `${humanizeAttributeKey(cf.attribute_key.replace(FAQ_ATTRIBUTE_KEY_RE, ''))}?`
     const question = resolveLocalizedName(cf.custom_names, defaultLocale, fallbackQuestion, 240)
@@ -2745,6 +2741,36 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     OTHER: 'Technical',
   }
 
+  // G1-01: 下载文件随版本发布在 /assets/downloads/<文件编号>/ 下；边缘只能送出版本内的文件，记下载时靠这个编号。
+  // 只复制来源文件数据级别为公开（商户本人确认过）且扫描通过的文件；其余、以及读不到内容时保持原链接。
+  const releaseFileHref = new Map<string, string>()
+  const stageDownload = async (id: string, storageKey: string, fileName: string, mimeType: string): Promise<void> => {
+    if (releaseFileHref.has(storageKey)) return
+    const stored = await readRenditionObject(storageKey).catch(() => null)
+    if (!stored?.body?.byteLength) return
+    const ext = /\.[a-z0-9]{1,8}$/i.exec(fileName)?.[0].toLowerCase() ?? ''
+    const stem = fileName
+      .slice(0, fileName.length - ext.length)
+      .replace(/[^A-Za-z0-9_-]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 80)
+    const relPath = `assets/downloads/${id}/${stem || 'file'}${ext}`
+    binaryFiles[relPath] = { content: new Uint8Array(stored.body), contentType: mimeType || 'application/octet-stream' }
+    releaseFileHref.set(storageKey, `/${relPath}`)
+  }
+  for (const row of snapshot.productAssetDownloads) {
+    if (!row.public_approved) continue
+    await stageDownload(row.asset_id, row.storage_key, row.source_file_name ?? path.posix.basename(row.storage_key), row.mime_type)
+  }
+  for (const sf of snapshot.publicSourceFiles) await stageDownload(sf.id, sf.storage_key, sf.file_name, sf.mime_type)
+  for (const c of snapshot.activeCertificates) {
+    if (c.display_asset_id && c.display_asset_storage_key && c.display_asset_public) {
+      const key = c.display_asset_storage_key
+      await stageDownload(c.display_asset_id, key, path.posix.basename(key), c.display_asset_mime_type ?? '')
+    }
+  }
+  const downloadHrefFor = (storageKey: string): string => releaseFileHref.get(storageKey) ?? normalizePublicHref(storageKey)
+
   const dbDownloads: MerchantBuyerPagesDownloadSource[] = [
     ...snapshot.productAssetDownloads.map((row) => {
       const prod = productById.get(row.product_id)
@@ -2761,7 +2787,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
         }),
         sizeLabel: formatByteSizeLabel(row.size_bytes),
         category: roleCategoryLabel[row.role],
-        href: normalizePublicHref(row.storage_key),
+        href: downloadHrefFor(row.storage_key),
         confirmed: true,
         productStatus: row.product_status,
         rightsClean: true,
@@ -2773,7 +2799,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       format: inferDownloadFormat({ mimeType: sf.mime_type, fileNameOrKey: sf.file_name || sf.storage_key }),
       sizeLabel: formatByteSizeLabel(sf.size_bytes),
       category: sourceFileCategoryLabel[sf.category ?? 'OTHER'] ?? 'Technical',
-      href: normalizePublicHref(sf.storage_key),
+      href: downloadHrefFor(sf.storage_key),
       confirmed: true,
       rightsClean: true,
     })),
@@ -2827,6 +2853,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       return {
         id: product.id,
         sku: sanitizePlainText(product.sku || product.model_no || product.id.slice(0, 8), 40),
+        ...(product.sku || product.model_no ? {} : { noBasket: true }),
         modelNo: product.model_no,
         variantModels: pVariants.flatMap((v) => [v.model_no, ...(v.sku ? [v.sku] : [])]),
         variantIds: pVariants.map((v) => v.id),
@@ -2871,7 +2898,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       holderIsSelf: c.holder_is_self,
       claimScope: c.claim_scope,
       validUntil: c.valid_until,
-      downloadHref: c.display_asset_storage_key ? normalizePublicHref(c.display_asset_storage_key) : null,
+      downloadHref: c.display_asset_storage_key ? downloadHrefFor(c.display_asset_storage_key) : null,
     })),
     downloads: dbDownloads,
     faqs: extractedFaqs,
@@ -2891,6 +2918,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     binaryFiles,
     buyerPages,
     redirectMap: Object.fromEntries(snapshot.redirects.map((r) => [r.from_path, r.to_path])),
+    enableStorefrontChat: snapshot.webChatEnabled,
     inquiryForm: savedInquiryForm(snapshot.site?.settings),
     certificateFacts,
     hiddenFactIds,
@@ -2932,6 +2960,20 @@ export async function loadConfirmedFactsForSiteSpec(params: {
   return repos.factReaderForTenant(session.tenantId, session.userId).getMany(uniqueFactIds)
 }
 
+// G1-01: 发布时给每个页面带上点击事件脚本（买家站服务在 /_api/events.js 提供）；出站时不改页面。
+function withSiteEventsScript<F extends { readonly content: string | Uint8Array; readonly contentType: string }>(
+  files: Readonly<Record<string, F>>,
+): Record<string, F> {
+  return Object.fromEntries(
+    Object.entries(files).map(([filePath, file]) => [
+      filePath,
+      filePath.endsWith('.html') && typeof file.content === 'string'
+        ? { ...file, content: file.content.replace('</body>', '<script src="/_api/events.js" defer></script>\n</body>') }
+        : file,
+    ]),
+  )
+}
+
 export async function compileAndCutoverStorefrontRelease(params: {
   readonly target: StorefrontPublishTarget
   readonly repos: PgDatabaseRepositories
@@ -2967,6 +3009,7 @@ export async function compileAndCutoverStorefrontRelease(params: {
       assets: assembled.assets,
       buyerPages: assembled.buyerPages,
       inquiryForm: assembled.inquiryForm,
+      enableStorefrontChat: assembled.enableStorefrontChat,
       turnstileSiteKey: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() || process.env.TURNSTILE_SITE_KEY?.trim() || undefined,
     },
     FULL_BLOCK_REGISTRY,
@@ -2975,7 +3018,7 @@ export async function compileAndCutoverStorefrontRelease(params: {
   const previousRoute = target.edgeKv?.resolveHost ? await target.edgeKv.resolveHost(hostname).catch(() => null) : null
 
   const releaseFiles: Record<string, { readonly content: string | Uint8Array; readonly contentType: string }> = {
-    ...artifact.files,
+    ...withSiteEventsScript(artifact.files),
     ...(assembled.binaryFiles ?? {}),
   }
 

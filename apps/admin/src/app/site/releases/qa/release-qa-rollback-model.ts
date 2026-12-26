@@ -10,7 +10,7 @@ export type QaDimensionKey = (typeof QA_DIMENSIONS)[number]
 export type QaFindingSeverity = 'BLOCKER' | 'WARNING'
 export type QaSeverityFilter = 'ALL' | QaFindingSeverity
 export type QaDimensionFilter = 'ALL' | QaDimensionKey
-export type QaDimensionState = 'PASS' | 'WARNING' | 'BLOCKER' | 'PENDING'
+export type QaDimensionState = 'PASS' | 'WARNING' | 'BLOCKER' | 'PENDING' | 'NOT_CHECKED'
 export type QaRemediationKey = 'facts' | 'seo' | 'compliance' | 'editor'
 export type QaRemediationHref = '/facts' | '/seo' | '/site/pages' | '/editor'
 
@@ -344,10 +344,12 @@ function summarizeDimensionBucket(
   dimension: QaDimensionKey,
   items: readonly EnrichedQaFinding[],
   reportStatus: 'RUNNING' | 'PASSED' | 'FAILED',
+  checked: boolean,
 ): QaDimensionSummary {
   const blockerCount = items.filter((f) => f.severity === 'BLOCKER').length
   const warningCount = items.filter((f) => f.severity === 'WARNING').length
-  const state: QaDimensionState = blockerCount > 0 ? 'BLOCKER' : warningCount > 0 ? 'WARNING' : reportStatus === 'RUNNING' ? 'PENDING' : 'PASS'
+  const clean: QaDimensionState = !checked ? 'NOT_CHECKED' : reportStatus === 'RUNNING' ? 'PENDING' : 'PASS'
+  const state: QaDimensionState = blockerCount > 0 ? 'BLOCKER' : warningCount > 0 ? 'WARNING' : clean
   return {
     dimension,
     state,
@@ -357,7 +359,9 @@ function summarizeDimensionBucket(
   }
 }
 
-export function buildFourDimensionQaMatrix(report: NormalizedQaReportBody | null): FourDimensionQaMatrix {
+export function buildFourDimensionQaMatrix(report: NormalizedQaReportBody | null, checked: readonly QaDimensionKey[] = QA_DIMENSIONS): FourDimensionQaMatrix {
+  const pending = (dimension: QaDimensionKey): QaDimensionSummary =>
+    checked.includes(dimension) ? createPendingDimensionSummary(dimension) : { ...createPendingDimensionSummary(dimension), state: 'NOT_CHECKED' }
   if (!report) {
     return {
       status: 'UNRECORDED',
@@ -366,10 +370,10 @@ export function buildFourDimensionQaMatrix(report: NormalizedQaReportBody | null
       warningCount: 0,
       hasMore: false,
       dimensions: {
-        facts: createPendingDimensionSummary('facts'),
-        seo: createPendingDimensionSummary('seo'),
-        compliance: createPendingDimensionSummary('compliance'),
-        performance: createPendingDimensionSummary('performance'),
+        facts: pending('facts'),
+        seo: pending('seo'),
+        compliance: pending('compliance'),
+        performance: pending('performance'),
       },
       allFindings: [],
     }
@@ -408,10 +412,10 @@ export function buildFourDimensionQaMatrix(report: NormalizedQaReportBody | null
     warningCount: report.warningCount,
     hasMore: report.hasMore,
     dimensions: {
-      facts: summarizeDimensionBucket('facts', buckets.facts, report.status),
-      seo: summarizeDimensionBucket('seo', buckets.seo, report.status),
-      compliance: summarizeDimensionBucket('compliance', buckets.compliance, report.status),
-      performance: summarizeDimensionBucket('performance', buckets.performance, report.status),
+      facts: summarizeDimensionBucket('facts', buckets.facts, report.status, checked.includes('facts')),
+      seo: summarizeDimensionBucket('seo', buckets.seo, report.status, checked.includes('seo')),
+      compliance: summarizeDimensionBucket('compliance', buckets.compliance, report.status, checked.includes('compliance')),
+      performance: summarizeDimensionBucket('performance', buckets.performance, report.status, checked.includes('performance')),
     },
     allFindings,
   }

@@ -4,6 +4,7 @@ import { getLocale } from 'next-intl/server'
 import { listSeoPagesMeta } from '@/app/api/seo/_lib/service'
 import { AppShell } from '@/components/app-shell'
 import { LocalDemoNotice } from '@/components/local-demo-notice'
+import { roleGate } from '@/components/role-gate'
 import { Button } from '@/components/ui/button'
 import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
 import { getDb } from '@/server/db'
@@ -28,6 +29,8 @@ async function loadPageChoices(session: AdminSession) {
 
 export default async function SiteMaintenancePage() {
   const session = await requireSession()
+  const blocked = await roleGate(session, 'website', '/site/maintenance')
+  if (blocked) return blocked
   const [rawLocale, unprovisionedDemo] = await Promise.all([getLocale(), isUnprovisionedLocalDemoSession(session)])
   const locale: EnabledAdminLocale = rawLocale === 'en' ? 'en' : 'zh-CN'
   const copy = locale === 'en' ? en : zhCN
