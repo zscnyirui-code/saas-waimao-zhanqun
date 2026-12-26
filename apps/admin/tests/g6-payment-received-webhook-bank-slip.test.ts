@@ -196,16 +196,23 @@ async function expectOneEventAfterBothParts(stage: Stage, confirm: (part: PartSl
   ])
 }
 
-it(
-  'sends payment.received only once the second slip completes the amount (/payments/refund-payout)',
-  () =>
-    expectOneEventAfterBothParts(IN_PARTS, ({ slip, minor, serial }) =>
-      confirmOnRefundPayout(post({ bankSerialNumber: serial, receivedCurrency: 'USD', receivedMinor: minor, voucherVerified: true }), {
+it('sends payment.received only once the second slip completes the amount (/payments/refund-payout)', async () => {
+  let asked = 0
+  await expectOneEventAfterBothParts(IN_PARTS, async ({ slip, minor, serial }) => {
+    const confirm = (over: Record<string, unknown> = {}) =>
+      confirmOnRefundPayout(post({ bankSerialNumber: serial, receivedCurrency: 'USD', receivedMinor: minor, voucherVerified: true, ...over }), {
         params: Promise.resolve({ id: slip }),
-      }),
-    ),
-  30_000,
-)
+      })
+    const answer = await confirm()
+    // Both transfers quote the same memo, so the desk asks before booking the second; asking settles and announces nothing.
+    if (answer.status !== 409 || ((await answer.clone().json()) as { reason?: string }).reason !== 'possible_duplicate') return answer
+    expect(await statusOf(IN_PARTS.request)).toBe('PENDING')
+    expect(eventsFor(IN_PARTS.request)).toEqual([])
+    asked += 1
+    return confirm({ confirmDuplicate: true })
+  })
+  expect(asked).toBe(1)
+}, 30_000)
 
 it(
   'sends payment.received only once the second transfer completes the amount (marked by hand)',
