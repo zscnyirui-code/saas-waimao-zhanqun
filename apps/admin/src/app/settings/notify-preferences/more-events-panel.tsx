@@ -1,22 +1,12 @@
 'use client'
 
-// A6-04: the catalogue events that the matrix above does not list, each with the same two choices (e-mail, daily digest).
+// A6-04: the catalogue events the product raises and the matrix above does not list, each with the same two choices (e-mail, daily digest).
 import { type FormEvent, useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import en from '@/components/ui/notification-drawer-messages.en.json'
 import zh from '@/components/ui/notification-drawer-messages.zh-CN.json'
 
-const EVENTS = [
-  'payment.succeeded',
-  'post.failed',
-  'content_plan.upcoming',
-  'kyb.decided',
-  'certificate.expiring',
-  'domain.status_changed',
-  'wallet.empty',
-  'wallet.auto_topup_failed',
-  'budget.reached',
-] as const
+export const MORE_EVENTS = ['payment.succeeded', 'kyb.decided', 'certificate.expiring', 'domain.status_changed', 'wallet.empty', 'budget.reached'] as const
 
 const COPY = {
   'zh-CN': {
@@ -42,7 +32,7 @@ const COPY = {
 }
 
 interface Row {
-  eventType: (typeof EVENTS)[number]
+  eventType: (typeof MORE_EVENTS)[number]
   email: boolean
   digest: boolean
   webPush: boolean
@@ -61,7 +51,7 @@ export function MoreEventsPanel({ locale }: { locale: 'en' | 'zh-CN' }) {
         if (!res.ok) throw new Error('unavailable')
         const { preferences } = (await res.json()) as { preferences: Record<string, { channels: string[] | null; digest: boolean | null }> }
         setRows(
-          EVENTS.map((eventType) => {
+          MORE_EVENTS.map((eventType) => {
             const channels = preferences[eventType]?.channels
             return {
               eventType,

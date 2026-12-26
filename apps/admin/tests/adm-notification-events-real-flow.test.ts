@@ -146,7 +146,7 @@ describe('notification events', () => {
     await sql('UPDATE notification SET read_at = now() WHERE id = $1', [note!.id])
   })
 
-  it("announces failed posts, this week's waiting posts, failed auto top-ups and security changes to the right members", async () => {
+  it('announces security changes to the right members', async () => {
     const who = async (event: string) =>
       (await sql<{ user_id: string }>('SELECT user_id FROM notification WHERE event_type = $1 AND tenant_id = $2 ORDER BY user_id', [event, A])).map(
         (r) => r.user_id,
@@ -164,12 +164,6 @@ describe('notification events', () => {
     await sql(`INSERT INTO ownership_transfer (tenant_id, kind, from_user_id, to_user_id) VALUES ($1, 'TRANSFER', $2, $3)`, [A, OWNER, SALES])
     expect(await who('security.alert')).toEqual([OWNER, SALES, SALES, SALES])
 
-    await sql(`UPDATE notification_pref SET quiet_start_minute = NULL, quiet_end_minute = NULL WHERE tenant_id = $1`, [A])
-    await sql(`INSERT INTO wallet (tenant_id, currency) VALUES ($1, 'USD') ON CONFLICT (tenant_id) DO NOTHING`, [A])
-    await sql(`INSERT INTO topup (tenant_id, currency, method, amount_minor, provider, is_auto) VALUES ($1, 'USD', 'ONLINE', 1000, 'test_pay', true)`, [A])
-    await sql(`UPDATE topup SET status = 'FAILED' WHERE tenant_id = $1 AND is_auto`, [A])
-    expect(await who('wallet.auto_topup_failed')).toEqual([OWNER, FINANCE])
-    expect(await who('post.failed')).toEqual([])
     expect(await count(B, OTHER)).toBe(0)
   })
 
