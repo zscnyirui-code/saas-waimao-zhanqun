@@ -1424,7 +1424,7 @@ function buildThemeCss(theme: Theme, settings: SiteSettings): string {
     `.site-footer a { color: var(--color-text); }`,
     // Right-to-left pages: Latin names and typed text keep their own direction; addresses and numbers stay left to right
     `[dir="rtl"] :is(.brand-link span, input, textarea) { unicode-bidi: plaintext; }`,
-    `[dir="rtl"] :is(input[type="email"], input[type="tel"]) { direction: ltr; text-align: right; }`,
+    `[dir="rtl"] :is(input[type="email"], input[type="tel"]) { direction: ltr; text-align: end; }`,
     `.cookie-consent-bar { position: fixed; inset-inline: 0; bottom: 0; z-index: 20; background: var(--color-surface); border-top: 1px solid var(--color-border); padding-block: 0.65rem; box-shadow: var(--shadow-card); }`,
     `.cookie-consent-bar[hidden] { display: none; }`,
     `.consent-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }`,
@@ -2463,7 +2463,7 @@ function renderProductGrid(props: Record<string, unknown>, idAttr: string, ctx: 
         const inquiryLinkHtml = inquiryHref
           ? `<a class="btn btn-primary" data-product-inquiry-link="true" href="${escapeHtml(inquiryHref)}" aria-label="${escapeHtml(`${inquiryLabel}: ${item.name}`)}">${escapeHtml(inquiryLabel)}</a>`
           : ''
-        return `<article class="card" data-product-id="${escapeHtml(item.id)}">${imgHtml}<div class="card-body"><h3>${escapeHtml(item.name)}</h3>${summaryHtml}<div class="card-actions">${detailLinkHtml}${inquiryLinkHtml}${basketLink(item.id, ctx)}</div></div></article>`
+        return `<article class="card" data-product-id="${escapeHtml(item.id)}">${imgHtml}<div class="card-body"><h3>${escapeHtml(item.name)}</h3>${summaryHtml}<div class="card-actions">${detailLinkHtml}${inquiryLinkHtml}${inquiryHref ? basketLink(item.id, ctx) : ''}</div></div></article>`
       })
       .join('')
   } else if (Array.isArray(props.items) && props.items.length > 0) {
