@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "D6-04-F7-01-C9-08-REAL-FLOWS",
+      "title": "Include booth QR inquiries & followup_sent in D6-04, support RFC-4180/header CSV in F7-01, and link C9-08 extension to search performance",
+      "kind": "fix",
+      "priority": "P0",
+      "module": "D6",
+      "deps": [],
+      "accept": "D6-04 materializes booth QR inquiries and updates followup_sent; F7-01 parses RFC-4180 quoted/header CSV preserving opt-in rules; C9-08 links to /analytics/search-performance"
+    },
+    {
+      "op": "task_note",
+      "id": "D6-04-F7-01-C9-08-REAL-FLOWS",
+      "text": "现代 Web 指南：forms（表单校验与勾选控件 min-h-11 规范）；D6-04 generate_show_followups 自动将展位签到询盘补录进 trade_show_lead 并在完成跟进时同步 followup_sent=true；F7-01 支持 RFC-4180 引号 CSV、UTF-8 BOM、多分隔符与中英表头列序映射及批次去重；C9-08 扩展配置链接 /analytics/search-performance。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-25",
+      "task": "D6-04-F7-01-C9-08-REAL-FLOWS",
+      "title": "Materialize booth QR inquiries & followup_sent in D6-04, parse RFC-4180 CSV headers in F7-01, and link C9-08 extension",
+      "summary": "D6-04 now materializes web booth QR inquiries into trade_show_lead during follow-up generation and marks followup_sent on task completion; F7-01 parses RFC-4180 quoted CSVs with English/Chinese header column mapping, surname protection, and batch deduplication; C9_08_GSC_SYNC links directly to /analytics/search-performance."
+    }
+  ]
+}
