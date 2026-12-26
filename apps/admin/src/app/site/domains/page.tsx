@@ -1,7 +1,7 @@
 import { listSiteCustomDomainsFromDb } from '@platform/db-repositories/site-domain-rollback'
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
-import { hasCnameTarget } from '@/app/api/site/domains/public-domain'
+import { hasCnameTarget, publicDomain } from '@/app/api/site/domains/public-domain'
 import { getSiteApiRuntimeDeps } from '@/app/api/site/runtime-config'
 import { AppShell } from '@/components/app-shell'
 import { Button } from '@/components/ui/button'
@@ -36,7 +36,7 @@ async function readInitialSiteDomains(session: AdminSession): Promise<{
     })
     const initialDomains: CustomDomainItem[] = []
     for (const raw of snapshot.domains) {
-      const item = hydrateCustomDomainItem(raw)
+      const item = hydrateCustomDomainItem(publicDomain(raw))
       if (item) initialDomains.push(item)
     }
     return {
