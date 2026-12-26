@@ -848,7 +848,15 @@ export function FeatureFlagsWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: 
   const matches = (...values: string[]) => values.join(' ').toLowerCase().includes(query.trim().toLowerCase())
   const packRows = figures?.packs
     .filter((p) => matches(p.code, p.nameZh, p.nameEn))
-    .map((p) => ({ id: p.code, cells: [p.code, en ? p.nameEn : p.nameZh, p.enabled ? (en ? 'Enabled' : '已启用') : en ? 'Disabled' : '已停用'] }))
+    .map((p) => ({
+      id: p.code,
+      cells: [
+        p.code,
+        en ? p.nameEn : p.nameZh,
+        p.version ?? (en ? 'No published version' : '没有已发布的版本'),
+        !p.enabled ? (en ? 'Disabled' : '已停用') : p.version ? (en ? 'Enabled' : '已启用') : en ? 'Not selectable' : '不可选用',
+      ],
+    }))
   const flagRows = figures?.flags
     .filter((f) => matches(f.key, f.description))
     .map((f) => ({
@@ -916,7 +924,7 @@ export function FeatureFlagsWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: 
       {tab === 'packs' ? (
         <ResponsiveTable
           caption={ff.packsTableCaption}
-          columns={[ff.packCols.packId, en ? 'Name' : '名称', en ? 'Status' : '状态']}
+          columns={[ff.packCols.packId, en ? 'Name' : '名称', en ? 'Published version' : '已发布版本', en ? 'Status' : '状态']}
           emptyMessage={figures ? (en ? 'No industry pack matches.' : '没有匹配的行业包。') : ff.packsEmptyRow}
           rows={packRows}
         />
