@@ -20,7 +20,8 @@ async function handleReview(request: Request, params: Promise<{ requestId: strin
     if (result.settledNow) announceSlipPayment(db, auth.session, result.paymentRequest)
     return jsonOk(result)
   } catch (error) {
-    if (isAppError(error) && error.message === 'over_due') return jsonFailure('conflict', 409, { reason: error.message })
+    if (isAppError(error) && (error.message === 'over_due' || error.message === 'possible_duplicate'))
+      return jsonFailure('conflict', 409, { reason: error.message })
     return mapRouteError(error)
   }
 }

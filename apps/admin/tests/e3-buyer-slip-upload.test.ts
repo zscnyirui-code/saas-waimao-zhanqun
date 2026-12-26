@@ -13,6 +13,7 @@ vi.mock('@/server/session', () => ({ requireSession: async () => ctx.session, cu
 import { GET as inbox } from '@/app/api/notifications/route'
 import { GET as download } from '@/app/api/payment-requests/[requestId]/bank-slips/[slipId]/file/route'
 import { PATCH as review } from '@/app/api/payment-requests/[requestId]/bank-slips/[slipId]/route'
+import { POST as recordSlip } from '@/app/api/payment-requests/[requestId]/bank-slips/route'
 import { POST as markOffline } from '@/app/api/payment-requests/[requestId]/mark-offline/route'
 import { handleWireSlipUpload } from '../../storefront-worker/src/wire-slip-upload.ts'
 
@@ -20,6 +21,8 @@ const A = { tenantId: '3a000000-0000-4000-8000-000000000001', userId: '3a000000-
 const B = { tenantId: '3b000000-0000-4000-8000-000000000001', userId: '3b000000-0000-4000-8000-000000000011' }
 const WIRE_A = '3a000000-0000-4000-8000-000000000061'
 const LINK_A = '3a000000-0000-4000-8000-000000000062'
+const WIRE_C = '3a000000-0000-4000-8000-000000000063'
+const TOKEN_C = 'tok-acme-quote-0000000002'
 const LINK_B = '3b000000-0000-4000-8000-000000000061'
 const WIRE_REFERENCE = 'BT-7Q4M9XK2'
 const URL_A = 'https://buy.stripe.com/acme-link-1'
@@ -128,6 +131,13 @@ describe('E3-09 buyer bank slip upload', () => {
         VALUES ('${WIRE_A}', '${A.tenantId}', '${PLAN_A}', '${QUOTE_A}', 1, 'DEPOSIT', 'Wire deposit', 'BANK_TRANSFER', '${PAYOUT_A}', '${WIRE_REFERENCE}', 'USD', 100000, now() + interval '14 days', 'idem-real-wire-000001', '${A.userId}');
       INSERT INTO payment_request (id, tenant_id, plan_id, quote_id, milestone_seq, milestone_kind, label, method, payment_link_id, currency, amount_minor, expires_at, idempotency_key, created_by)
         VALUES ('${LINK_A}', '${A.tenantId}', '${PLAN_A}', '${QUOTE_A}', 2, 'BALANCE', 'Link balance', 'PAYMENT_LINK', '${PAYLINK_A}', 'USD', 50000, now() + interval '14 days', 'idem-real-link-000001', '${A.userId}');
+
+      ${quote(A, '3a000000-0000-4000-8000-000000000043', TOKEN_C, 100000, ', payout_account_id', `, '${PAYOUT_A}'`)}
+      INSERT INTO payment_plan (id, tenant_id, quote_id, currency, total_minor, milestones, created_by)
+        VALUES ('3a000000-0000-4000-8000-000000000053', '${A.tenantId}', '3a000000-0000-4000-8000-000000000043', 'USD', 100000,
+          '[{"seq":1,"kind":"DEPOSIT","label":"Second wire","amount_minor":100000}]', '${A.userId}');
+      INSERT INTO payment_request (id, tenant_id, plan_id, quote_id, milestone_seq, milestone_kind, label, method, payout_account_id, transfer_reference, currency, amount_minor, expires_at, idempotency_key, created_by)
+        VALUES ('${WIRE_C}', '${A.tenantId}', '3a000000-0000-4000-8000-000000000053', '3a000000-0000-4000-8000-000000000043', 1, 'DEPOSIT', 'Second wire', 'BANK_TRANSFER', '${PAYOUT_A}', 'BT-3N8P2QW7', 'USD', 100000, now() + interval '14 days', 'idem-real-wire-000003', '${A.userId}');
 
       SET app.tenant_id = '${B.tenantId}';
       SET app.user_id = '${B.userId}';
@@ -266,15 +276,15 @@ describe('E3-09 buyer bank slip upload', () => {
     expect(await readAdmin(`SELECT id FROM notification WHERE event_type = 'payment.slip_uploaded'`)).toHaveLength(before)
   })
 
-  const decide = async (session: typeof A, slipId: string, body: Record<string, unknown>) => {
+  const decide = async (session: typeof A, slipId: string, body: Record<string, unknown>, requestId = WIRE_A) => {
     ctx.session = session
     const res = await review(
-      new Request(`http://localhost/api/payment-requests/${WIRE_A}/bank-slips/${slipId}`, {
+      new Request(`http://localhost/api/payment-requests/${requestId}/bank-slips/${slipId}`, {
         method: 'PATCH',
         headers: { 'content-type': 'application/json', origin: 'http://localhost', host: 'localhost' },
         body: JSON.stringify(body),
       }),
-      { params: Promise.resolve({ requestId: WIRE_A, slipId }) },
+      { params: Promise.resolve({ requestId, slipId }) },
     )
     return { status: res.status, body: (await res.json()) as { reason?: string } }
   }
@@ -319,5 +329,53 @@ describe('E3-09 buyer bank slip upload', () => {
     expect((await decide(A, third?.id ?? '', { status: 'ACCEPTED', confirmOverpayment: true })).status).toBe(200)
     expect(await stored(WIRE_A)).toMatchObject({ status: 'SUCCEEDED', accepted: '230000' })
     expect(ctx.webhook).toHaveBeenCalledTimes(1)
+  })
+
+  it('warns before a slip books a transfer that already counted as part payment', async () => {
+    expect((await post(A, WIRE_C, 'SERIAL-1', '40000')).status).toBe(200)
+    // Only the events of the slip reviews below are under test.
+    ctx.webhook.mockClear()
+    const send = async (amountMinor: string, seed: number, payerReference?: string) => {
+      const over = { buyerToken: TOKEN_C, paymentRequestId: WIRE_C, amountMinor, ...(payerReference ? { payerReference } : {}) }
+      expect((await upload(png(seed), over)).status).toBe(202)
+      const [row] = await readAdmin<{ id: string }>(
+        `SELECT id FROM bank_transfer_claim WHERE payment_request_id = '${WIRE_C}' AND status = 'SUBMITTED' ORDER BY created_at DESC LIMIT 1`,
+      )
+      return row?.id ?? ''
+    }
+    // Same amount on the same day as the transfer the member typed.
+    const sameAmount = await send('40000', 11)
+    expect(await decide(A, sameAmount, { status: 'ACCEPTED' }, WIRE_C)).toMatchObject({ status: 409, body: { reason: 'possible_duplicate' } })
+    expect(await stored(WIRE_C)).toMatchObject({ status: 'PENDING', accepted: '40000' })
+    expect((await decide(A, sameAmount, { status: 'REJECTED', reviewNote: 'same transfer' }, WIRE_C)).status).toBe(200)
+    // Another amount with the same bank reference, written differently.
+    const sameReference = await send('10000', 12, ' serial-1 ')
+    expect(await decide(A, sameReference, { status: 'ACCEPTED' }, WIRE_C)).toMatchObject({ status: 409, body: { reason: 'possible_duplicate' } })
+    expect((await decide(A, sameReference, { status: 'ACCEPTED', confirmDuplicate: true }, WIRE_C)).status).toBe(200)
+    expect(await stored(WIRE_C)).toMatchObject({ status: 'PENDING', accepted: '50000' })
+    expect(ctx.webhook).not.toHaveBeenCalled()
+  })
+
+  it('holds a one-step record to the same checks and sends the payment event once it settles', async () => {
+    const record = async (body: Record<string, unknown>) => {
+      ctx.session = A
+      const res = await recordSlip(
+        new Request(`http://localhost/api/payment-requests/${WIRE_C}/bank-slips`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', origin: 'http://localhost', host: 'localhost' },
+          body: JSON.stringify({ reconcile: true, reconcileNote: 'on the statement', ...body }),
+        }),
+        { params: Promise.resolve({ requestId: WIRE_C }) },
+      )
+      return { status: res.status, body: (await res.json()) as { reason?: string } }
+    }
+    expect(await record({ amountMinor: '40000', payerReference: 'NEW-1' })).toMatchObject({ status: 409, body: { reason: 'possible_duplicate' } })
+    expect(await record({ amountMinor: '60000' })).toMatchObject({ status: 409, body: { reason: 'over_due' } })
+    expect(await stored(WIRE_C)).toMatchObject({ status: 'PENDING', accepted: '50000' })
+    expect(ctx.webhook).not.toHaveBeenCalled()
+    expect((await record({ amountMinor: '60000', confirmOverpayment: true })).status).toBe(201)
+    expect(await stored(WIRE_C)).toMatchObject({ status: 'SUCCEEDED', accepted: '110000' })
+    expect(ctx.webhook).toHaveBeenCalledTimes(1)
+    expect(ctx.webhook.mock.calls[0]?.[0]).toMatchObject({ eventType: 'payment.received', payload: { paymentRequestId: WIRE_C, status: 'SUCCEEDED' } })
   })
 })

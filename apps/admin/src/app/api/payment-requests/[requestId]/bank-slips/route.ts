@@ -33,9 +33,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ req
     if (!isValidUuid(requestId)) return jsonFailure('not_found')
     const parsed = createBankSlipSchema.safeParse(auth.body)
     if (!parsed.success) return jsonFailure('invalid_input')
-    const result = await submitOrReconcileBankSlip(await getDb(), auth.session, requestId, parsed.data)
+    const db = await getDb()
+    const result = await submitOrReconcileBankSlip(db, auth.session, requestId, parsed.data)
+    if (result.settledNow) announceSlipPayment(db, auth.session, result.paymentRequest)
     return jsonOk(result, 201)
   } catch (error) {
+    if (isAppError(error) && (error.message === 'over_due' || error.message === 'possible_duplicate'))
+      return jsonFailure('conflict', 409, { reason: error.message })
     return mapRouteError(error)
   }
 }
@@ -53,7 +57,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ re
     if (result.settledNow) announceSlipPayment(db, auth.session, result.paymentRequest)
     return jsonOk(result)
   } catch (error) {
-    if (isAppError(error) && error.message === 'over_due') return jsonFailure('conflict', 409, { reason: error.message })
+    if (isAppError(error) && (error.message === 'over_due' || error.message === 'possible_duplicate'))
+      return jsonFailure('conflict', 409, { reason: error.message })
     return mapRouteError(error)
   }
 }
