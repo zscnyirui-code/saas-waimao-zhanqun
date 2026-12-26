@@ -210,7 +210,9 @@
     "heroPoint1": "Upload your catalog; AI extracts the specs and nothing goes live until you confirm",
     "heroPoint2": "Inquiries, quotes and payments in one place",
     "heroPoint3": "Social posts go out under your authorization, and you can stop them any time",
-    "legalNotice": "By signing in you agree to the Terms of Service and the Privacy Policy."
+    "legalNotice": "By signing in you agree to the Terms of Service and the Privacy Policy.",
+    "signupPrompt": "Don't have a workspace yet?",
+    "signupCta": "Sign up free and launch now →"
   },
   "www": {
     "title": "Trade Site & Growth Platform",
