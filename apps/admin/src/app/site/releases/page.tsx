@@ -4,6 +4,7 @@ import { AppShell } from '@/components/app-shell'
 import { Button } from '@/components/ui/button'
 import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
 import { getDb } from '@/server/db'
+import { readScheduledPublishes, type ScheduledPublishView } from '@/server/scheduled-publish'
 import { requireSession } from '@/server/session'
 import { listSiteReleasesSnapshot } from '@/server/site-releases'
 import en from '../messages/en.json'
@@ -21,11 +22,17 @@ export default async function SiteReleasesPage() {
   const title = navT('siteReleases')
 
   let initialSnapshot: SiteReleasesSnapshotView | null = null
+  let initialSchedule: ScheduledPublishView | null = null
   if (hasConfiguredDatabaseUrl() && isValidUuid(session.tenantId) && isValidUuid(session.userId)) {
     try {
       initialSnapshot = await listSiteReleasesSnapshot(await getDb(), session)
     } catch {
       initialSnapshot = null
+    }
+    try {
+      initialSchedule = await readScheduledPublishes(await getDb(), session)
+    } catch {
+      initialSchedule = null
     }
   }
 
@@ -67,7 +74,7 @@ export default async function SiteReleasesPage() {
           </div>
         </section>
 
-        <SiteReleasesConsole locale={locale} initialSnapshot={initialSnapshot} />
+        <SiteReleasesConsole locale={locale} initialSnapshot={initialSnapshot} initialSchedule={initialSchedule} />
       </div>
     </AppShell>
   )
