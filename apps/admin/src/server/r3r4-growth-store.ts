@@ -1024,8 +1024,9 @@ export async function loadG6OpenApiWorkspace(session: AdminSession): Promise<Ope
         `SELECT id, key_label, key_prefix, scopes, revoked_at, last_used_at
          FROM tenant_open_api_key
          WHERE tenant_id = $1::uuid
-         ORDER BY created_at DESC
-         LIMIT 20`,
+           AND (revoked_at IS NULL OR id IN (SELECT id FROM tenant_open_api_key
+                 WHERE tenant_id = $1::uuid AND revoked_at IS NOT NULL ORDER BY created_at DESC LIMIT 20))
+         ORDER BY created_at DESC`,
         [session.tenantId],
       )
       const hooks = await tx.query<Record<string, unknown>>(
