@@ -152,7 +152,7 @@ describe('buyer request receipt and data file', () => {
     expect(listed.requests[0]).toMatchObject({ replies: ['Receipt: ready.'], exportFileUntil: null })
   })
 
-  it('deletes the bytes of an expired file from the drawer and from the hourly job, without anyone downloading', async () => {
+  it('deletes the bytes of an expired file from the hourly job; no merchant role may run the cleanup', async () => {
     const left = () => platform(async (tx) => (await tx.query('SELECT 1 FROM dsar_export_file')).rows.length)
     const expired = () =>
       platform(async (tx) => {
@@ -163,10 +163,12 @@ describe('buyer request receipt and data file', () => {
         )
       })
     await expired()
-    as(COLLEAGUE)
-    expect((await drawer()).status).toBe(200)
-    expect(await left()).toBe(0)
-    await expired()
+    // the database baseline (0960 retention channel): cleanup functions are for platform jobs only
+    await expect(
+      createEntryDb(tdb.appDriver, 'admin').asTenant({ tenantId: A, userId: COLLEAGUE, actor: 'MEMBER' }, (tx) =>
+        tx.query('SELECT app_purge_dsar_export_files()'),
+      ),
+    ).rejects.toThrow()
     await sendDueWeeklyReports(createEntryDb(tdb.appDriver, 'worker'))
     expect(await left()).toBe(0)
   })

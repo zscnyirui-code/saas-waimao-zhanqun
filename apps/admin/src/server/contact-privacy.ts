@@ -2,7 +2,6 @@
 // 所以记成 DATA_SUBJECT_REQUEST 工单由平台处理；这里不导出也不删除任何数据。
 // 工单 context 不用 kind 键：成员本人的数据主体请求页按它认自己的请求。
 import type { Db, Queryable } from '@platform/db'
-import { purgeExpiredFiles } from './privacy-requests'
 import type { AdminSession } from './session'
 
 export type PrivacyAction = 'export' | 'erase'
@@ -47,7 +46,6 @@ export async function contactPrivacyAccess(tx: Queryable, { tenantId, userId }: 
 }
 
 export async function listContactPrivacyRequests(db: Db, session: AdminSession, contactId: string) {
-  await purgeExpiredFiles(db, session)
   return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const access = await contactPrivacyAccess(tx, session, contactId)
     if (access !== 'ok') return access

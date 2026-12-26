@@ -22,7 +22,7 @@ SELECT app_secure_tenant_table('dsar_export_file', 'SELECT');
 CREATE POLICY own_live_file ON dsar_export_file AS RESTRICTIVE FOR SELECT TO app_user
   USING (user_id = app_user_id() AND expires_at > now());
 
--- 只删过期的行，所以两个角色都可以调。强制行级安全下函数属主要有自己的策略才删得到（同 R-054 的做法）
+-- 清理函数只给平台角色（0960 基线断言）；每小时的任务和运营台调用它，商户看过期行本来就读不到。强制行级安全下函数属主要有自己的策略才删得到（同 R-054 的做法）
 GRANT SELECT, DELETE ON dsar_export_file TO app_retention;
 CREATE POLICY expired_select ON dsar_export_file FOR SELECT TO app_retention USING (expires_at <= now());
 CREATE POLICY expired_delete ON dsar_export_file FOR DELETE TO app_retention USING (expires_at <= now());
@@ -36,7 +36,7 @@ ALTER FUNCTION app_purge_dsar_export_files() OWNER TO app_retention;
 REVOKE CREATE ON SCHEMA public FROM app_retention;
 SET LOCAL ROLE app_retention;
 REVOKE ALL ON FUNCTION app_purge_dsar_export_files() FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION app_purge_dsar_export_files() TO app_user, app_platform;
+GRANT EXECUTE ON FUNCTION app_purge_dsar_export_files() TO app_platform;
 RESET ROLE;
 
 INSERT INTO table_registry (table_name, kind, module, append_only, public_read, note) VALUES

@@ -63,12 +63,7 @@ export async function verifyRequesterCode(db: Db, { userId, tenantId }: AdminSes
   return res.verified ? 'ok' : res.reason
 }
 
-/** 过期的数据文件在读请求列表前删掉 */
-export const purgeExpiredFiles = (db: Db, session: AdminSession) =>
-  db.asTenant({ ...session, actor: 'MEMBER' }, (tx) => tx.query('SELECT app_purge_dsar_export_files()'))
-
 export async function listPrivacyRequests(db: Db, session: AdminSession) {
-  await purgeExpiredFiles(db, session)
   return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const role = await memberRole(tx, session)
     const { rows } = await tx.query<Row>(`${SELECT} ORDER BY created_at DESC, id DESC LIMIT 50`, [session.tenantId, session.userId])

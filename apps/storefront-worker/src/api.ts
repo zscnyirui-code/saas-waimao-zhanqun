@@ -1890,8 +1890,8 @@ async function handleChat(
     if (!chatBotCheckReady(runtime, pgEdge)) return jsonResponse(503, CHAT_CLOSED, { noindex: true })
     // A new conversation takes a bot check: otherwise made-up visitor keys fill the workspace's hourly allowance
     if (keyHash && (await readChatHistory(pgEdge, tenantId, keyHash)).length === 0) {
-      const token = optionalStringField(body, 'cf-turnstile-response')
-      const failure = await verifyServerTurnstileToken(runtime, tenantId, token, 'chat_start')
+      const answer = optionalStringField(body, 'cf-turnstile-response')
+      const failure = await verifyServerTurnstileToken(runtime, tenantId, answer, 'chat_start')
       if (failure) return failure
     }
     publishedFactsSummary = await publishedPageFacts(runtime, hostname, pagePath)
