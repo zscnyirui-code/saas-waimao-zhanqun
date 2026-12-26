@@ -56,12 +56,13 @@ export default async function WalletBillingPage() {
             key={scopeKey}
             locale={locale}
             ledgerConnected
-            availablePeriods={recentBillingPeriods()}
+            availablePeriods={ledger.availablePeriods ?? recentBillingPeriods()}
             initialBalanceCents={ledger.balanceCents}
             // No wallet yet means nothing was ever charged: zeros, and a plain note instead of a balance
             currency={ledger.currency ?? 'USD'}
             walletNotOpened={ledger.currency === null}
             sandboxCents={ledger.sandboxCents}
+            statements={ledger.statements}
             usageItems={ledger.usageItems}
             adjustments={ledger.adjustments}
             initialTaxProfile={ledger.taxProfile}
