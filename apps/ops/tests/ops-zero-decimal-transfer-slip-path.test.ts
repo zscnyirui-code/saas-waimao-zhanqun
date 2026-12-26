@@ -7,6 +7,10 @@ import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing.ts'
 import { GET as summary } from '../../admin/src/app/api/wallet/summary/route'
 import { POST as submitSlip } from '../../admin/src/app/api/wallet/transfer-slips/route'
+import { readBillingLedger } from '../../admin/src/app/wallet/billing/billing-ledger-read'
+import { formatBillingCents } from '../../admin/src/app/wallet/billing/wallet-billing-model'
+import { formatHoldMinorAmount } from '../../admin/src/app/wallet/budget-overrun/wallet-budget-overrun-model'
+import { readCostCapBalance } from '../../admin/src/app/wallet/cost-cap/cost-cap-balance-read'
 import {
   formatMinorUnitsBigInt,
   resolveWalletSummaryFromHttp,
@@ -154,6 +158,13 @@ describe('zero-decimal bank transfer, slip to ledger', () => {
       const wallet = await walletOf(c.who)
       expect(wallet).toMatchObject({ currency: c.currency, availableMinor: BigInt(c.minor) })
       expect(formatMinorUnitsBigInt(wallet.availableMinor, wallet.currency, 'en')).toBe(c.shown)
+      // The billing and cost-cap pages read the same money their own way
+      const member = { ...c.who, role: 'owner' as const, email: 'owner@shop.test' }
+      const billing = await readBillingLedger(member)
+      expect(formatBillingCents(billing.balanceCents ?? -1, 'en', billing.currency ?? '')).toBe(c.currency === 'VND' ? 'VND 500,000.00' : c.shown)
+      const cap = await readCostCapBalance(member)
+      expect(cap?.minor).toBe(BigInt(c.minor))
+      if (c.currency === 'VND') expect(formatHoldMinorAmount(cap?.minor ?? 0n, cap?.currency)).toBe(c.shown)
     }
   })
 })
