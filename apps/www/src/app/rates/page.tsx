@@ -5,6 +5,7 @@ import { WwwRatesPage } from '@/components/www-rates-page'
 import { getWwwCopy } from '@/components/www-shell'
 
 import { resolveWwwAdminUrl } from '@/server/admin-url'
+import { loadPublicPriceList } from '@/server/public-price-list'
 
 const ADMIN_URL = resolveWwwAdminUrl()
 
@@ -15,6 +16,14 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function RatesRoute() {
-  const [locale, t] = await Promise.all([getLocale(), getTranslations()])
-  return <WwwRatesPage locale={locale} adminUrl={ADMIN_URL} skipToContentLabel={t('common.skipToContent')} languageSwitcher={<LanguageSwitcher />} />
+  const [locale, t, priceList] = await Promise.all([getLocale(), getTranslations(), loadPublicPriceList()])
+  return (
+    <WwwRatesPage
+      locale={locale}
+      adminUrl={ADMIN_URL}
+      skipToContentLabel={t('common.skipToContent')}
+      languageSwitcher={<LanguageSwitcher />}
+      priceList={priceList}
+    />
+  )
 }

@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
+import type { PublicPriceList } from '@/server/public-price-list'
 import { buildJoinWizardHref } from './join-handoff'
+import { followPublishedMarkup, WwwPriceList } from './www-price-list'
 import { getWwwCopy, WwwShell } from './www-shell'
 
 /**
@@ -13,14 +15,16 @@ export function WwwRatesPage({
   adminUrl,
   skipToContentLabel,
   languageSwitcher,
+  priceList,
 }: {
   locale: string
   adminUrl: string
   skipToContentLabel: string
   languageSwitcher: ReactNode
+  priceList?: PublicPriceList
 }) {
   const normalizedLocale = locale === 'en' ? 'en' : 'zh-CN'
-  const copy = getWwwCopy(normalizedLocale).pages.rates
+  const copy = followPublishedMarkup(getWwwCopy(normalizedLocale).pages.rates, priceList)
 
   const pspCards = [
     { title: copy.pspCard1Title, badge: copy.pspCard1Badge, body: copy.pspCard1Body },
@@ -72,6 +76,8 @@ export function WwwRatesPage({
           </div>
         </div>
       </section>
+
+      {priceList ? <WwwPriceList locale={normalizedLocale} priceList={priceList} /> : null}
 
       <section id="psp-boundary" data-psp-disclosure="true" aria-labelledby="rates-psp-heading" className="border-b border-line bg-canvas px-4 py-12 md:px-8">
         <div className="mx-auto max-w-6xl">
