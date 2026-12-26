@@ -6,6 +6,7 @@ import { AppShell } from '@/components/app-shell'
 import { LocalDemoNotice } from '@/components/local-demo-notice'
 import { Button } from '@/components/ui/button'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
+import { resolveConfiguredVapidPublicKey } from '@/server/push-device-register'
 import { requireSession } from '@/server/session'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
@@ -20,7 +21,8 @@ export default async function SettingsNotifyPreferencesPage() {
   const locale: EnabledAdminLocale = rawLocale === 'en' ? 'en' : 'zh-CN'
   const copy = locale === 'en' ? enMessages : zhMessages
 
-  const pushChannelConnected = Boolean(process.env.WEB_PUSH_VAPID_PUBLIC_KEY?.trim() || process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim())
+  const vapidPublicKey = resolveConfiguredVapidPublicKey()
+  const pushChannelConnected = Boolean(vapidPublicKey)
   const initialContext = buildNotifyPrefsContext({
     rawTenantId: session.tenantId,
     rawUserId: session.userId,

@@ -12,11 +12,74 @@ import { QuietHoursPanel } from './quiet-hours-panel'
 export interface NotificationsWorkbenchProps {
   readonly locale: EnabledAdminLocale
   readonly vapidConfigured?: boolean
+  readonly vapidPublicKey?: string
   readonly permissionOverride?: PushPermissionState
   readonly onRegisterPushDevice?: () => Promise<{ ok: boolean; message?: string }>
 }
 
-export function NotificationsWorkbench({ locale, vapidConfigured = false, permissionOverride, onRegisterPushDevice }: NotificationsWorkbenchProps) {
+function base64UrlToUint8Array(base64Url: string): Uint8Array<ArrayBuffer> {
+  const padding = '='.repeat((4 - (base64Url.length % 4)) % 4)
+  const base64 = (base64Url + padding).replace(/-/g, '+').replace(/_/g, '/')
+  const raw = typeof window !== 'undefined' && typeof window.atob === 'function' ? window.atob(base64) : Buffer.from(base64, 'base64').toString('binary')
+  const buffer = new ArrayBuffer(raw.length)
+  const output = new Uint8Array(buffer)
+  for (let i = 0; i < raw.length; i += 1) {
+    output[i] = raw.charCodeAt(i)
+  }
+  return output
+}
+
+async function subscribeBrowserAndRegisterDevice(vapidPublicKey: string): Promise<{ ok: boolean; message?: string }> {
+  if (typeof window === 'undefined' || !('Notification' in window) || !('serviceWorker' in navigator)) {
+    return { ok: false }
+  }
+  const permission =
+    window.Notification.permission === 'granted'
+      ? 'granted'
+      : typeof window.Notification.requestPermission === 'function'
+        ? await window.Notification.requestPermission()
+        : 'default'
+  if (permission !== 'granted') {
+    return { ok: false }
+  }
+
+  const registration = await navigator.serviceWorker.ready
+  const existing = await registration.pushManager.getSubscription()
+  const sub =
+    existing ??
+    (await registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: base64UrlToUint8Array(vapidPublicKey),
+    }))
+  const json = typeof sub.toJSON === 'function' ? sub.toJSON() : (sub as unknown as { endpoint?: string; keys?: Record<string, string> })
+  if (!json?.endpoint || !json?.keys?.p256dh || !json?.keys?.auth) {
+    return { ok: false }
+  }
+
+  const res = await fetch('/api/notifications/push-devices', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Origin: window.location.origin,
+    },
+    body: JSON.stringify({
+      endpoint: json.endpoint,
+      keys: {
+        p256dh: json.keys.p256dh,
+        auth: json.keys.auth,
+      },
+    }),
+  })
+  return { ok: res.ok }
+}
+
+export function NotificationsWorkbench({
+  locale,
+  vapidConfigured = false,
+  vapidPublicKey,
+  permissionOverride,
+  onRegisterPushDevice,
+}: NotificationsWorkbenchProps) {
   const copy = locale === 'en' ? enMessages : zhMessages
 
   const [escalationDirty, setEscalationDirty] = useState(false)
@@ -40,6 +103,13 @@ export function NotificationsWorkbench({ locale, vapidConfigured = false, permis
     setEffectiveRefreshToken((prev) => prev + 1)
   }, [])
 
+  const defaultRegisterHandler = useCallback(async () => {
+    if (!vapidConfigured || !vapidPublicKey) return { ok: false }
+    return subscribeBrowserAndRegisterDevice(vapidPublicKey)
+  }, [vapidConfigured, vapidPublicKey])
+
+  const resolvedRegisterHandler = onRegisterPushDevice ?? (vapidConfigured && vapidPublicKey ? defaultRegisterHandler : undefined)
+
   return (
     <div className="space-y-6">
       {anyDirty ? (
@@ -53,7 +123,7 @@ export function NotificationsWorkbench({ locale, vapidConfigured = false, permis
         copy={copy}
         vapidConfigured={vapidConfigured}
         permissionOverride={permissionOverride}
-        onRegisterPushDevice={onRegisterPushDevice}
+        onRegisterPushDevice={resolvedRegisterHandler}
       />
 
       <EscalationRoutingPanel

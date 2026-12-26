@@ -6,6 +6,7 @@ import { AppShell } from '@/components/app-shell'
 import { LocalDemoNotice } from '@/components/local-demo-notice'
 import { Button } from '@/components/ui/button'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
+import { resolveConfiguredVapidPublicKey } from '@/server/push-device-register'
 import { requireSession } from '@/server/session'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
@@ -18,6 +19,7 @@ export default async function SettingsNotificationsPage() {
   const [rawLocale, unprovisionedDemo] = await Promise.all([getLocale(), isUnprovisionedLocalDemoSession(session)])
   const locale: EnabledAdminLocale = rawLocale === 'en' ? 'en' : 'zh-CN'
   const copy = locale === 'en' ? enMessages : zhMessages
+  const vapidPublicKey = resolveConfiguredVapidPublicKey()
 
   return (
     <AppShell current="/settings/notifications" title={copy.pageTitle}>
@@ -37,7 +39,11 @@ export default async function SettingsNotificationsPage() {
           </div>
         </header>
 
-        {unprovisionedDemo ? <LocalDemoNotice locale={locale} /> : <NotificationsWorkbench key={randomUUID()} locale={locale} />}
+        {unprovisionedDemo ? (
+          <LocalDemoNotice locale={locale} />
+        ) : (
+          <NotificationsWorkbench key={randomUUID()} locale={locale} vapidConfigured={Boolean(vapidPublicKey)} vapidPublicKey={vapidPublicKey ?? undefined} />
+        )}
       </div>
     </AppShell>
   )
