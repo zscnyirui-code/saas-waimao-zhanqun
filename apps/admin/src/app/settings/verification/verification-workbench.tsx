@@ -33,6 +33,8 @@ export interface VerificationWorkbenchProps {
   readonly locale: EnabledAdminLocale
   readonly initialContext?: VerificationWorkspaceContext
   readonly nowMs?: number
+  /** The reviewer's reason, read on the server for the owner; the progress endpoint does not carry review text. */
+  readonly reviewReason?: string | null
 }
 
 type LoadState =
@@ -86,7 +88,7 @@ function buildKeyedStrings(items: readonly string[]): ReadonlyArray<{ readonly k
   return out
 }
 
-export function VerificationWorkbench({ locale, initialContext, nowMs }: VerificationWorkbenchProps) {
+export function VerificationWorkbench({ locale, initialContext, nowMs, reviewReason = null }: VerificationWorkbenchProps) {
   const copy: VerificationMessages = locale === 'en' ? enMessages : zhMessages
   const context = initialContext ?? buildDefaultVerificationContext()
   const rawId = useId()
@@ -291,6 +293,9 @@ export function VerificationWorkbench({ locale, initialContext, nowMs }: Verific
   }
 
   const caseData = loadState.data
+  const reason = reviewReason ? redactRawUuid(reviewReason, 'KYB') : null
+  const supplementNote = caseData.supplementNote ?? reason
+  const rejectionNote = caseData.rejectionNote ?? reason
   const stepIdx = activeStepperIndex(caseData.branch)
   const stepItems = [copy.overview.steps.prepare, copy.overview.steps.review, copy.overview.steps.supplement, copy.overview.steps.verified] as const
 
@@ -454,10 +459,10 @@ export function VerificationWorkbench({ locale, initialContext, nowMs }: Verific
               <h2 className="type-h2 text-ink [overflow-wrap:anywhere]">{copy.branches.kybmore.title}</h2>
               <p className="type-body text-ink-muted [overflow-wrap:anywhere]">{copy.branches.kybmore.desc}</p>
             </div>
-            {caseData.supplementNote ? (
+            {supplementNote ? (
               <div className="min-w-0 space-y-1 rounded-[var(--radius-control)] border border-warn/40 bg-warn-soft/50 p-3.5">
                 <p className="type-caption font-semibold text-warn">{copy.branches.kybmore.reviewerNoteLabel}</p>
-                <p className="type-body text-ink [overflow-wrap:anywhere]">{caseData.supplementNote}</p>
+                <p className="type-body text-ink [overflow-wrap:anywhere]">{supplementNote}</p>
               </div>
             ) : null}
             <div className="min-w-0 space-y-2">
@@ -492,10 +497,10 @@ export function VerificationWorkbench({ locale, initialContext, nowMs }: Verific
               <p data-slot="rejection-category-text" className="type-body-strong text-ink [overflow-wrap:anywhere]">
                 {copy.branches.kybdeny.categories[caseData.rejectionCategory]}
               </p>
-              {caseData.rejectionNote ? (
+              {rejectionNote ? (
                 <div className="border-t border-line pt-2">
                   <p className="type-caption text-ink-muted">{copy.branches.kybdeny.reasonNoteLabel}</p>
-                  <p className="type-body text-ink [overflow-wrap:anywhere]">{caseData.rejectionNote}</p>
+                  <p className="type-body text-ink [overflow-wrap:anywhere]">{rejectionNote}</p>
                 </div>
               ) : null}
             </div>

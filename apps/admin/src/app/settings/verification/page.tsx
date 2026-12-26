@@ -5,7 +5,10 @@ import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { LocalDemoNotice } from '@/components/local-demo-notice'
 import { Button } from '@/components/ui/button'
+import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
+import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
+import { readKybReviewReason } from '@/server/kyb-review-reason'
 import { requireSession } from '@/server/session'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
@@ -26,6 +29,11 @@ export default async function SettingsVerificationPage() {
     rawUserId: session.userId,
   })
 
+  const reviewReason =
+    !unprovisionedDemo && hasConfiguredDatabaseUrl() && isValidUuid(session.tenantId) && isValidUuid(session.userId)
+      ? await readKybReviewReason(await getDb(), session).catch(() => null)
+      : null
+
   return (
     <AppShell current="/settings/verification" title={copy.pageTitle}>
       <div className="mx-auto w-full min-w-0 max-w-5xl space-y-6">
@@ -44,7 +52,11 @@ export default async function SettingsVerificationPage() {
           </div>
         </header>
 
-        {unprovisionedDemo ? <LocalDemoNotice locale={locale} /> : <VerificationWorkbench key={randomUUID()} locale={locale} initialContext={initialContext} />}
+        {unprovisionedDemo ? (
+          <LocalDemoNotice locale={locale} />
+        ) : (
+          <VerificationWorkbench key={randomUUID()} locale={locale} initialContext={initialContext} reviewReason={reviewReason} />
+        )}
       </div>
     </AppShell>
   )
