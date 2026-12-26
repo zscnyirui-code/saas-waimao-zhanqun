@@ -7,8 +7,39 @@ const input = z.strictObject({ csv: z.string(), dataSource: z.string() })
 
 const optionalColumns = ['name', 'company', 'country', 'phone']
 
-/** A country as the contact record holds it (two letters), or null when the text cannot be stored. */
-export const storableCountry = (value: string) => (/^[A-Za-z]{2}$/.test(value.trim()) ? value.trim().toUpperCase() : null)
+// Unions, pseudo-locales and "unknown region" have names but are not countries
+const notCountries = ['EU', 'EZ', 'UN', 'QO', 'XA', 'XB', 'ZZ']
+const currentCode = (code: string) => new Intl.Locale(`und-${code}`).region ?? code
+let countryNames: Map<string, string | null> | undefined
+
+/** English and Chinese names of every region the runtime knows; a name shared by two codes maps to null. */
+function codesByName() {
+  const names = new Map<string, string | null>()
+  const lists = ['en', 'zh-CN'].flatMap((locale) =>
+    (['long', 'short'] as const).map((style) => new Intl.DisplayNames(locale, { type: 'region', style, fallback: 'none' })),
+  )
+  const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+  for (const first of letters) {
+    for (const second of letters) {
+      const code = first + second
+      // Retired codes (DD for Germany) would make their successor's name look ambiguous
+      if (notCountries.includes(code) || currentCode(code) !== code) continue
+      for (const list of lists) {
+        const name = list.of(code)?.toLowerCase()
+        if (name) names.set(name, names.has(name) && names.get(name) !== code ? null : code)
+      }
+    }
+  }
+  return names
+}
+
+/** The two-letter code to save for a code or an English or Chinese country name, or null when the text is unknown or ambiguous. */
+export function storableCountry(value: string) {
+  const text = value.trim()
+  if (/^[A-Za-z]{2}$/.test(text)) return currentCode(text.toUpperCase())
+  countryNames ??= codesByName()
+  return countryNames.get(text.toLowerCase()) ?? null
+}
 
 /** A phone number in the stored +digits form, or null when the text has no country code or cannot be stored. */
 export function storablePhone(value: string) {

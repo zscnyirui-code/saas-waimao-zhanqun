@@ -28,11 +28,11 @@
   },
   "templates": {
     "lighting": {
-      "sampleCode": "DL-12 · 68-field optical & electrical schema",
+      "sampleCode": "DL-12 · 24-field optical & electrical schema",
       "industryCategory": "Lighting · Project Fixtures & Commercial Luminaires",
       "disclaimerBadge": "Sample template · Not real customer endorsements",
       "title": "Architectural Lighting Buyer Storefront Template (DL-12)",
-      "summary": "A technical procurement layout built for European and Middle Eastern project lighting buyers, connecting IES/LDT photometrics, efficacy/CCT matrices, verified certificate provenance, and structured project RFQs on one static page.",
+      "summary": "A technical procurement layout built for European and Middle Eastern project lighting buyers, connecting photometric specifications, efficacy/CCT matrices, verified certificate provenance, and structured project RFQs on one static page.",
       "layoutSections": [
         {
           "id": "lighting-hero-filter",
@@ -43,8 +43,8 @@
         {
           "id": "lighting-spec-ledger",
           "badge": "Section 02",
-          "title": "68-Field Optical & Electrical Traceability Matrix",
-          "detail": "Presents lumen output, CRI color rendering, UGR glare ratings, and driver dimming protocols (0-10V / DALI-2), linking every row back to its confirmed catalog page or IES/LDT source file."
+          "title": "24-Field Optical & Electrical Traceability Matrix",
+          "detail": "Presents lumen output, CRI color rendering, UGR glare ratings, and driver dimming protocols (0-10V / DALI-2), linking every row back to its confirmed catalog page or source spreadsheet."
         },
         {
           "id": "lighting-cert-guard",

@@ -32,18 +32,17 @@ import { DataRow } from '@/components/ui/data-row'
 import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmented-control'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { SkeletonCard, SkeletonTable } from '@/components/ui/skeleton'
-import { SortableHeader, type SortDirection } from '@/components/ui/sortable-header'
+import { SortableHeader } from '@/components/ui/sortable-header'
 import { UploadDropzone } from '@/components/ui/upload-dropzone'
+import { useTableSort } from '@/components/ui/use-table-sort'
 import {
   ASSET_FILTER_KEYS,
   ASSET_SORT_KEYS,
   ASSET_VIEW_MODES,
   type AssetFilterKey,
-  type AssetSortKey,
   type AssetViewMode,
   CATALOG_COPY,
   type CatalogViewState,
-  cycleSortDirection,
   formatStorageBytes,
   normalizeCatalogLocale,
 } from './catalog-data'
@@ -101,11 +100,10 @@ export function AssetsDesktopWorkbench({
   const [activeFilter, setActiveFilter] = useState<AssetFilterKey>('all')
   const [liveGroupFilter, setLiveGroupFilter] = useState<LiveAssetGroupFilterKey>('all')
   const [viewMode, setViewMode] = useState<AssetViewMode>('grid')
-  const [sortColumn, setSortColumn] = useState<AssetSortKey | null>(null)
-  const [sortDir, setSortDir] = useState<SortDirection>('none')
-
-  const [liveSortField, setLiveSortField] = useState<LiveAssetSortField>('default')
-  const [liveSortDir, setLiveSortDir] = useState<'asc' | 'desc'>('asc')
+  const demoSort = useTableSort({ columns: ASSET_SORT_KEYS, removable: true })
+  const liveSort = useTableSort({ columns: LIVE_ASSET_SORT_FIELDS })
+  const liveSortField: LiveAssetSortField = liveSort.sortKey ?? 'default'
+  const liveSortDir: 'asc' | 'desc' = liveSort.direction === 'desc' ? 'desc' : 'asc'
   const [preferredUploadGroup, setPreferredUploadGroup] = useState<LiveAssetGroup>('product')
 
   const [liveStorageState, setLiveStorageState] = useState<LiveStorageViewState>({ kind: 'loading' })
@@ -201,26 +199,6 @@ export function AssetsDesktopWorkbench({
     if (event.dataTransfer?.types?.includes('Files')) setDraggingFiles(true)
   }
 
-  const handleSort = (column: AssetSortKey) => {
-    if (sortColumn !== column) {
-      setSortColumn(column)
-      setSortDir('asc')
-      return
-    }
-    const next = cycleSortDirection(sortDir)
-    setSortDir(next)
-    if (next === 'none') setSortColumn(null)
-  }
-
-  const handleLiveColumnSort = (field: Exclude<LiveAssetSortField, 'default'>) => {
-    if (liveSortField !== field) {
-      setLiveSortField(field)
-      setLiveSortDir('asc')
-      return
-    }
-    setLiveSortDir((prev) => (prev === 'asc' ? 'desc' : 'asc'))
-  }
-
   const handleFilesSelected = useCallback(
     async (fileList: FileList) => {
       setSelectedFiles(fileList.length)
@@ -236,6 +214,8 @@ export function AssetsDesktopWorkbench({
       if (incoming.length === 0) return
 
       const workingAssets = [...assetsRef.current]
+      // 整批文件归入选文件时的文件夹
+      const folderName = createdFolderRef.current ?? undefined
 
       for (const file of incoming) {
         seqRef.current += 1
@@ -291,7 +271,7 @@ export function AssetsDesktopWorkbench({
             updatedAt: new Date().toISOString(),
             origin: 'UPLOADED',
             fingerprint,
-            folderName: createdFolderRef.current,
+            folderName: folderName ?? null,
             persistedToCloud: false,
           }
           workingAssets.push(stagedAsset)
@@ -319,6 +299,7 @@ export function AssetsDesktopWorkbench({
           sizeBytes: file.size,
           mimeType: preflight.normalizedMime,
           group,
+          folderName,
           fingerprint,
           status: 'uploading',
           progress: 40,
@@ -327,7 +308,7 @@ export function AssetsDesktopWorkbench({
         setUploadQueue((prev) => [...prev, uploadingItem])
 
         try {
-          const result = await onUploadFile(file, { fingerprint, group, ...(createdFolderRef.current ? { folderName: createdFolderRef.current } : {}) })
+          const result = await onUploadFile(file, { fingerprint, group, ...(folderName ? { folderName } : {}) })
           if (result.storageUnconnected) {
             const stagedAsset: LiveWorkbenchAssetItem = {
               id: `staged-${seqRef.current}`,
@@ -338,7 +319,7 @@ export function AssetsDesktopWorkbench({
               updatedAt: new Date().toISOString(),
               origin: 'UPLOADED',
               fingerprint,
-              folderName: createdFolderRef.current,
+              folderName: folderName ?? null,
               persistedToCloud: false,
             }
             workingAssets.push(stagedAsset)
@@ -356,7 +337,7 @@ export function AssetsDesktopWorkbench({
               updatedAt: new Date().toISOString(),
               origin: 'UPLOADED',
               fingerprint,
-              folderName: createdFolderRef.current,
+              folderName: folderName ?? null,
               persistedToCloud: true,
             }
             workingAssets.push(persistedAsset)
@@ -388,7 +369,11 @@ export function AssetsDesktopWorkbench({
           prev.map((q) => (q.queueId === item.queueId ? { ...q, status: 'uploading', progress: 40, message: lt.uploadInProgressNotice } : q)),
         )
         try {
-          const result = await onUploadFile(item.file, { fingerprint: item.fingerprint, group: item.group })
+          const result = await onUploadFile(item.file, {
+            fingerprint: item.fingerprint,
+            group: item.group,
+            ...(item.folderName ? { folderName: item.folderName } : {}),
+          })
           if (result.storageUnconnected) {
             seqRef.current += 1
             const stagedAsset: LiveWorkbenchAssetItem = {
@@ -400,7 +385,7 @@ export function AssetsDesktopWorkbench({
               updatedAt: new Date().toISOString(),
               origin: 'UPLOADED',
               fingerprint: item.fingerprint,
-              folderName: createdFolderRef.current,
+              folderName: item.folderName ?? null,
               persistedToCloud: false,
             }
             setAssets((prev) => [...prev, stagedAsset])
@@ -418,7 +403,7 @@ export function AssetsDesktopWorkbench({
               updatedAt: new Date().toISOString(),
               origin: 'UPLOADED',
               fingerprint: item.fingerprint,
-              folderName: createdFolderRef.current,
+              folderName: item.folderName ?? null,
               persistedToCloud: true,
             }
             setAssets((prev) => [...prev, persistedAsset])
@@ -774,8 +759,7 @@ export function AssetsDesktopWorkbench({
                   value={liveSortField}
                   onChange={(e) => {
                     const nextField = e.target.value as LiveAssetSortField
-                    setLiveSortField(nextField)
-                    setLiveSortDir('asc')
+                    liveSort.setSort(nextField)
                   }}
                   className="min-h-11 rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-sm text-ink"
                 >
@@ -790,7 +774,7 @@ export function AssetsDesktopWorkbench({
                   variant="outline"
                   data-asset-sort-dir={liveSortDir}
                   className="ui-press-outline min-h-11"
-                  onClick={() => setLiveSortDir((prev) => (prev === 'asc' ? 'desc' : 'asc'))}
+                  onClick={() => liveSort.setSort(liveSortField, liveSortDir === 'asc' ? 'desc' : 'asc')}
                 >
                   {liveSortDir === 'asc' ? lt.sortAsc : lt.sortDesc}
                 </Button>
@@ -917,7 +901,7 @@ export function AssetsDesktopWorkbench({
                   <tr className="border-b border-line bg-surface-muted">
                     <SortableHeader
                       sort={liveSortField === 'name' ? liveSortDir : 'none'}
-                      onSort={() => handleLiveColumnSort('name')}
+                      onSort={() => liveSort.toggle('name')}
                       className="[&_button]:min-h-11"
                     >
                       {lt.listColumns.name}
@@ -930,14 +914,14 @@ export function AssetsDesktopWorkbench({
                     </th>
                     <SortableHeader
                       sort={liveSortField === 'size' ? liveSortDir : 'none'}
-                      onSort={() => handleLiveColumnSort('size')}
+                      onSort={() => liveSort.toggle('size')}
                       className="[&_button]:min-h-11"
                     >
                       {lt.listColumns.size}
                     </SortableHeader>
                     <SortableHeader
                       sort={liveSortField === 'updatedAt' ? liveSortDir : 'none'}
-                      onSort={() => handleLiveColumnSort('updatedAt')}
+                      onSort={() => liveSort.toggle('updatedAt')}
                       className="[&_button]:min-h-11"
                     >
                       {lt.listColumns.updatedAt}
@@ -1031,12 +1015,7 @@ export function AssetsDesktopWorkbench({
               <thead>
                 <tr className="border-b border-line bg-surface-muted">
                   {ASSET_SORT_KEYS.map((colKey) => (
-                    <SortableHeader
-                      key={colKey}
-                      sort={sortColumn === colKey ? sortDir : 'none'}
-                      onSort={() => handleSort(colKey)}
-                      className="[&_button]:min-h-11"
-                    >
+                    <SortableHeader key={colKey} sort={demoSort.dirFor(colKey)} onSort={() => demoSort.toggle(colKey)} className="[&_button]:min-h-11">
                       {a.columns[colKey]}
                     </SortableHeader>
                   ))}

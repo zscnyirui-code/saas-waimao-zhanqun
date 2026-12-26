@@ -34,7 +34,7 @@ export async function listLibraryAssets(db: Db, session: AdminSession) {
   const rows = await asMember(
     db,
     session,
-    async (tx) => (await tx.query<AssetRow>(`${SELECT_ASSET} ORDER BY a.created_at DESC, a.id LIMIT 200`, [session.tenantId])).rows,
+    async (tx) => (await tx.query<AssetRow>(`${SELECT_ASSET} ORDER BY a.created_at DESC, a.id`, [session.tenantId])).rows,
   )
   return rows.map((row) => ({
     id: row.id,
