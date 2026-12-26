@@ -9,6 +9,7 @@ APP_USER="${APP_USER:-deploy}"
 
 apt-get install -y -qq certbot >/dev/null
 install -d -o root -g root -m 0755 /var/www/waimao-acme
+bash "$DIR/nginx-hash-bucket.sh"
 install -o root -g root -m 0755 "$DIR/waimao-cert.cjs" /usr/local/sbin/waimao-cert
 
 TMP="$(mktemp)"

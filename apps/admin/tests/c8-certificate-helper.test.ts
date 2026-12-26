@@ -6,7 +6,7 @@ import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promis
 import { createRequire } from 'node:module'
 import os from 'node:os'
 import path from 'node:path'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { createTlsCertificateHelper, type TlsCertificateHelper } from '../../../packages/adapters/src/tls-certificate-helper.ts'
 
 const SCRIPT = new URL('../../../infra/deploy/waimao-cert.cjs', import.meta.url).pathname
@@ -133,5 +133,68 @@ console.log(JSON.stringify(run(process.argv.slice(2), ${JSON.stringify(config)})
     await writeFile(path.join(root, 'lock'), String(process.pid))
     expect(helperScript.run(['issue', 'www.shop.com'], config)).toEqual({ ok: false, reason: 'BUSY' })
     await rm(path.join(root, 'lock'))
+  })
+})
+
+describe('C8 installer: nginx server name bucket size', () => {
+  const HASH = new URL('../../../infra/deploy/nginx-hash-bucket.sh', import.meta.url).pathname
+  let dir = ''
+  const file = (name: string) => path.join(dir, name)
+  const run = () =>
+    execFileSync('bash', [HASH], {
+      env: { ...process.env, NGINX_ETC: dir, NGINX_TEST: `${process.execPath} ${file('nginx.cjs')}`, NGINX_RELOAD: `touch ${file('reloaded')}` },
+      stdio: 'pipe',
+    })
+  /** every active directive, as nginx would see it from nginx.conf and conf.d */
+  const sizes = async () => {
+    const names = [file('nginx.conf'), ...(await readdir(file('conf.d'))).map((n) => path.join(file('conf.d'), n))]
+    const text = (await Promise.all(names.map((n) => readFile(n, 'utf8')))).join('\n')
+    return [...text.matchAll(/^[ \t]*server_names_hash_bucket_size[ \t]+(\d+);/gm)].map((m) => Number(m[1]))
+  }
+  const setUp = async (main: string) => {
+    dir = await mkdtemp(path.join(os.tmpdir(), 'c8-bucket-'))
+    await mkdir(file('conf.d'))
+    await writeFile(file('nginx.conf'), main)
+    // Fake "nginx -t": fails when told to, and on a duplicate directive like the real one
+    await writeFile(
+      file('nginx.cjs'),
+      `const fs = require('node:fs'), path = require('node:path')
+const dir = ${JSON.stringify(dir)}
+const files = ['nginx.conf', ...fs.readdirSync(path.join(dir, 'conf.d')).map((n) => 'conf.d/' + n)]
+const found = files.map((n) => fs.readFileSync(path.join(dir, n), 'utf8')).join('\\n').match(/^[ \\t]*server_names_hash_bucket_size/gm) || []
+if (found.length > 1 || fs.existsSync(path.join(dir, 'broken'))) process.exit(1)
+`,
+    )
+  }
+
+  afterEach(async () => {
+    if (dir) await rm(dir, { recursive: true, force: true })
+  })
+
+  it('adds 256 once in the http block and can run again', async () => {
+    await setUp('http {\n    # server_names_hash_bucket_size 64;\n    include conf.d/*.conf;\n}\n')
+    run()
+    run()
+    expect(await sizes()).toEqual([256])
+    expect(existsSync(file('reloaded'))).toBe(true)
+  })
+
+  it('raises an existing smaller value in place and keeps a larger one', async () => {
+    await setUp('http {\n    server_names_hash_bucket_size 64;\n}\n')
+    run()
+    expect(await sizes()).toEqual([256])
+    await writeFile(file('nginx.conf'), 'http {\n    server_names_hash_bucket_size 512;\n}\n')
+    run()
+    expect(await sizes()).toEqual([512])
+  })
+
+  it('puts the files back and does not reload when nginx -t fails', async () => {
+    const main = 'http {\n    server_names_hash_bucket_size 64;\n}\n'
+    await setUp(main)
+    await writeFile(file('broken'), '')
+    expect(run).toThrow()
+    expect(await readFile(file('nginx.conf'), 'utf8')).toBe(main)
+    expect(await readdir(file('conf.d'))).toEqual([])
+    expect(existsSync(file('reloaded'))).toBe(false)
   })
 })
