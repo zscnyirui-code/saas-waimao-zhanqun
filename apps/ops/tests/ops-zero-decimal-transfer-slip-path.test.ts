@@ -1,22 +1,11 @@
 // A VND bank transfer from the merchant slip page to the ledger, with CNY as control, on real migrations:
 // the merchant route stores what was typed, ops confirms it once, and another workspace gets nothing.
+import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { OPS_SESSION_COOKIE, type OpsStaffSession, resolveOpsSessionSecret, signOpsSession } from '@/server/staff-session'
 import type { Db } from '../../../packages/db/src/client.ts'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing.ts'
-import { GET as summary } from '../../admin/src/app/api/wallet/summary/route'
-import { POST as submitSlip } from '../../admin/src/app/api/wallet/transfer-slips/route'
-import { readBillingLedger } from '../../admin/src/app/wallet/billing/billing-ledger-read'
-import { formatBillingCents } from '../../admin/src/app/wallet/billing/wallet-billing-model'
-import { formatHoldMinorAmount } from '../../admin/src/app/wallet/budget-overrun/wallet-budget-overrun-model'
-import { readCostCapBalance } from '../../admin/src/app/wallet/cost-cap/cost-cap-balance-read'
-import {
-  formatMinorUnitsBigInt,
-  resolveWalletSummaryFromHttp,
-  validateTransferSlipDraft,
-  type WalletCurrency,
-} from '../../admin/src/app/wallet/transfer-slip/transfer-slip-model'
 import { POST as confirmRoute } from '../src/app/api/ops/wallet-metering/topups/[topupRef]/confirm/route'
 import { GET as pending } from '../src/app/api/ops/wallet-metering/topups/route'
 import { formatWalletMinorBalance } from '../src/app/tenant-directory/tenant-directory-model'
@@ -27,6 +16,38 @@ import {
   parseMajorDecimalToMinorBigInt,
 } from '../src/app/wallet-metering/wallet-metering-model'
 import { loadOpsTenantWallets } from '../src/server/ops-tenant-wallets'
+
+// Admin modules are loaded at run time: a static import would make the ops type check compile admin's '@/...' paths
+type Route = (request: Request) => Promise<Response>
+type Member = { tenantId: string; userId: string; role: 'owner'; email: string }
+type WalletCurrency = 'CNY' | 'VND'
+type SlipModel = {
+  validateTransferSlipDraft: (
+    input: Record<string, unknown>,
+  ) =>
+    | { ok: true; payload: { amountMinorString: string; currency: string; payerAccountName: string; slipReferenceNo: string } }
+    | { ok: false; fieldErrors: Record<string, string> }
+  resolveWalletSummaryFromHttp: (status: number, payload: unknown) => { status: string; currency: WalletCurrency; availableMinor: bigint }
+  formatMinorUnitsBigInt: (minor: bigint, currency: WalletCurrency, locale: 'en') => string
+}
+const admin = async <T>(file: string) => (await import(/* @vite-ignore */ fileURLToPath(new URL(`../../admin/src/app/${file}`, import.meta.url)))) as T
+const { GET: summary } = await admin<{ GET: Route }>('api/wallet/summary/route.ts')
+const { POST: submitSlip } = await admin<{ POST: Route }>('api/wallet/transfer-slips/route.ts')
+const { formatMinorUnitsBigInt, resolveWalletSummaryFromHttp, validateTransferSlipDraft } = await admin<SlipModel>(
+  'wallet/transfer-slip/transfer-slip-model.ts',
+)
+const { readBillingLedger } = await admin<{ readBillingLedger: (who: Member) => Promise<{ balanceCents: number | null; currency: string | null }> }>(
+  'wallet/billing/billing-ledger-read.ts',
+)
+const { formatBillingCents } = await admin<{ formatBillingCents: (cents: number, locale: 'en', currency: string) => string }>(
+  'wallet/billing/wallet-billing-model.ts',
+)
+const { readCostCapBalance } = await admin<{ readCostCapBalance: (who: Member) => Promise<{ currency: string; minor: bigint } | null> }>(
+  'wallet/cost-cap/cost-cap-balance-read.ts',
+)
+const { formatHoldMinorAmount } = await admin<{ formatHoldMinorAmount: (minor: bigint, currency?: string | null) => string }>(
+  'wallet/budget-overrun/wallet-budget-overrun-model.ts',
+)
 
 const state = vi.hoisted(() => ({ cookie: undefined as string | undefined, session: null as unknown, db: null as unknown }))
 vi.mock('next/headers', () => ({
@@ -167,10 +188,9 @@ describe('zero-decimal bank transfer, slip to ledger', () => {
       const cap = await readCostCapBalance(member)
       expect(cap?.minor).toBe(BigInt(c.minor))
       // The ops tenant pages are fed hundredths of the unit for every currency, VND included
-      const wallets = await tdb.admin.transaction(async (tx) => {
-        await tx.query('SET LOCAL ROLE app_platform')
-        return loadOpsTenantWallets(tx, [c.who.tenantId])
-      })
+      const ops = await globalForOpsDb.__platformOpsDb
+      if (!ops) throw new Error('no ops db')
+      const wallets = await ops.asPlatform({ staffId: OPS, reason: 'read tenant wallets' }, (tx) => loadOpsTenantWallets(tx, [c.who.tenantId]))
       const listed = wallets.get(c.who.tenantId)
       expect(formatWalletMinorBalance(BigInt(listed?.balanceMinor ?? '-1'), c.currency)).toBe(c.currency === 'VND' ? 'VND 500,000.00' : c.shown)
       if (c.currency === 'VND') expect(formatHoldMinorAmount(cap?.minor ?? 0n, cap?.currency)).toBe(c.shown)
