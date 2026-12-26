@@ -123,16 +123,16 @@
 
 | ID | 优先级 | 标题 | 验收条件 |
 |---|---|---|---|
+| A1-INDUSTRY-ASKED-AND-CHANGEABLE | P0 | Owner can change the industry while nothing is built on it | As owner of a new workspace with no product, confirmed fact or published site, change the industry on /onboarding step 1 and see tenant.industry_pack updated with an audit row; after adding a product the choice is fixed. |
 | A1-JOIN-INDUSTRY-CARRIED | P0 | The industry chosen on the website sets up the new workspace | WWW /join and /signup: choosing small appliances creates a workspace with that catalogue, no choice creates lighting and says so, an old choice does not carry over; plan and budget are stated as not applied |
 | A1-RECOVERY-AND-SIGNIN-CLARITY | P0 | Recovery codes replace a lost authenticator, and sign-in tells the real reason | A recovery code confirms disabling or regenerating two-factor, daily users stay signed in within the 14/60 day limits, and a correct email code never reads as wrong. |
 | A2-LAST-SIGNIN-OWN-MEMBERSHIP | P0 | Last Sign-in counts only sign-ins during this membership | ADMIN members page: a person who worked elsewhere before joining does not show an earlier sign-in here; the phone header fits 390 px |
 | A2-TEAM-DELETE-MEMBER-STEP-UP | P0 | Require TOTP step-up verification on DELETE /api/team/members/[memberId] and reject wrong or missing codes | DELETE /api/team/members/{id} rejects wrong, reused, expired, and missing step-up codes without touching the member or revoking their session, and succeeds with a valid TOTP code |
+| A4-KYB-LICENCE-STORED-AND-DECIDED | P0 | Business licence stored encrypted and decided by two staff members in Ops (items 96, 115) | Real API plus database read-back on the deployed SHA; wrong role and other workspace refused |
 | A5-AI-CREDITS-REAL-USE | P0 | Credits are reserved, charged for actual use and released on failure | An AI action charges the reported use once; a failed action without use releases the hold. |
+| A5-PUBLISHED-PRICE-LIST | P0 | Published prices are the ones charged and shown on the public site | Real API plus database read-back on the deployed SHA; wrong role and other workspace refused |
 | ADM-ACCOUNT-RECOVERY-REAL | P0 | Account recovery request reaches support and alerts the workspace | A signed-out member who lost both factors files a request; one ticket opens in their workspace, its owners and admins are alerted, and unknown accounts get the same receipt with nothing recorded |
 | ADM-AGENCY-NO-WALLET | P0 | An agency or editor cannot see the client's wallet anywhere | A member with the editor role, agencies included, gets a no-access message on every wallet page and a refusal from the wallet and AI budget interfaces, while the owner still sees balance and budgets |
-| ADM-AI-CONSENT-MOBILE-REAL | P0 | The AI consent page is readable on a phone | At 390 px the consent page subtitle reads as normal paragraphs; sign and withdraw survive a reload |
-| ADM-AI-CREDITS-REAL | P0 | The editor AI needs wallet credits and charges them | A5-03, A5-08, A5-11, A5-14: no call without credits; each call charged at the published price and shown in the ledger |
-| ADM-AI-PREFS-SUMMARY-REAL | P0 | AI preferences are stored and the summary counts real posts | AI preferences and task budgets persist and respect roles, the summary counts posts waiting for confirmation, and all notifications can be marked read |
 
 ### 恢复指令
 
