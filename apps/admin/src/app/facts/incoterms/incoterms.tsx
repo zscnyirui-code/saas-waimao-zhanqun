@@ -46,7 +46,7 @@ async function exchange(signal: AbortSignal, change?: Change): Promise<State> {
   return { phase: 'view', data, saved: Boolean(change) }
 }
 
-export function Incoterms({ t }: { t: typeof en }) {
+export function Incoterms({ t, canWrite = true }: { t: typeof en; canWrite?: boolean }) {
   const [state, setState] = useState<State>({ phase: 'loading' })
   const pending = useRef<AbortController | null>(null)
   const feedback = useRef<HTMLDivElement>(null)
@@ -169,16 +169,18 @@ export function Incoterms({ t }: { t: typeof en }) {
       )}
       {state.phase === 'view' && (
         <div className="flex flex-wrap gap-3">
-          <Button
-            type="button"
-            className="min-h-11"
-            onClick={() => {
-              feedback.current?.focus()
-              setState({ phase: 'edit', data: state.data, draft: state.data.incoterms })
-            }}
-          >
-            {t.edit}
-          </Button>
+          {canWrite ? (
+            <Button
+              type="button"
+              className="min-h-11"
+              onClick={() => {
+                feedback.current?.focus()
+                setState({ phase: 'edit', data: state.data, draft: state.data.incoterms })
+              }}
+            >
+              {t.edit}
+            </Button>
+          ) : null}
           <Button type="button" variant="outline" className="min-h-11" onClick={read}>
             {t.refresh}
           </Button>

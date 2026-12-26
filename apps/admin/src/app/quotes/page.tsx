@@ -7,6 +7,7 @@ import { ListCap, pageNumber } from '@/components/list-cap'
 import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
 import { readIncoterms } from '@/server/company-incoterms'
 import { getDb } from '@/server/db'
+import { memberMay } from '@/server/member-may'
 import { listMerchantQuotesAndPaymentsWithCustomers } from '@/server/quote-list'
 import { requireSession } from '@/server/session'
 import { DisputeEvidence } from './dispute-evidence'
@@ -44,6 +45,9 @@ export default async function QuotesPage({ searchParams }: { searchParams?: Prom
     }
   }
 
+  // 争议举证队列只给能看退款的成员（所有者、财务）
+  const showDisputes = await memberMay(session, 'refund.create', 'read')
+
   return (
     <AppShell current="/quotes" title={title}>
       <div className="space-y-6">
@@ -73,12 +77,14 @@ export default async function QuotesPage({ searchParams }: { searchParams?: Prom
           initialSnapshot={initialSnapshot}
           workspaceIncoterms={workspaceIncoterms}
         />
-        <section
-          data-dispute-evidence-section=""
-          className="mx-auto max-w-[1128px] rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]"
-        >
-          <DisputeEvidence key={randomUUID()} locale={locale} copy={locale === 'en' ? en : zhCN} />
-        </section>
+        {showDisputes ? (
+          <section
+            data-dispute-evidence-section=""
+            className="mx-auto max-w-[1128px] rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]"
+          >
+            <DisputeEvidence key={randomUUID()} locale={locale} copy={locale === 'en' ? en : zhCN} />
+          </section>
+        ) : null}
       </div>
     </AppShell>
   )

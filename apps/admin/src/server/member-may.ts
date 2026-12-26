@@ -1,5 +1,6 @@
 import type { Permission } from '@platform/core'
 import { isValidUuid } from './api-http'
+import { canImportContacts } from './contact-import-failures'
 import { getDb } from './db'
 import type { AdminSession } from './session'
 
@@ -36,5 +37,16 @@ export async function memberRole(session: AdminSession): Promise<'OWNER' | 'ADMI
     return res.rows[0]?.role ?? null
   } catch {
     return null
+  }
+}
+
+/** 导入联系人和“新增客户”走同一个接口：它还要求业务员能看全部客户。读不出来按原样显示。 */
+export async function mayImportContacts(session: AdminSession): Promise<boolean> {
+  if (!isValidUuid(session.tenantId) || !isValidUuid(session.userId)) return true
+  try {
+    const db = await getDb()
+    return await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, (tx) => canImportContacts(tx, session))
+  } catch {
+    return true
   }
 }

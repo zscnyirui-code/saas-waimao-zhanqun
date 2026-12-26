@@ -126,6 +126,7 @@ export function SourceComparisonPanel({
   onRequestConfirm,
   onRequestReject,
   onDefer,
+  canWrite = true,
 }: {
   group: AdjudicationConflictGroup | null
   evidenceRef: string
@@ -137,6 +138,7 @@ export function SourceComparisonPanel({
   onRequestConfirm: (outcome: ConfirmableOutcome) => void
   onRequestReject: () => void
   onDefer: () => void
+  canWrite?: boolean
 }) {
   const evidenceInputId = useId()
   const evidenceErrorId = useId()
@@ -194,99 +196,110 @@ export function SourceComparisonPanel({
         />
       </div>
 
-      <div
-        data-high-risk-guard={group.requiresEvidence ? 'required' : 'optional'}
-        data-high-risk-category={group.highRiskCategory}
-        className={`space-y-2.5 rounded-[var(--radius-control)] border p-4 ${
-          group.requiresEvidence ? 'border-warning/40 bg-warning/5' : 'border-line bg-surface-muted/40'
-        }`}
-      >
-        {group.requiresEvidence ? (
-          <div className="space-y-1">
-            <p className="text-xs font-semibold text-ink">{copy.evidence.guardTitle}</p>
-            <p className="text-xs text-ink-muted">{evidenceHint}</p>
+      {canWrite ? (
+        <>
+          <div
+            data-high-risk-guard={group.requiresEvidence ? 'required' : 'optional'}
+            data-high-risk-category={group.highRiskCategory}
+            className={`space-y-2.5 rounded-[var(--radius-control)] border p-4 ${
+              group.requiresEvidence ? 'border-warning/40 bg-warning/5' : 'border-line bg-surface-muted/40'
+            }`}
+          >
+            {group.requiresEvidence ? (
+              <div className="space-y-1">
+                <p className="text-xs font-semibold text-ink">{copy.evidence.guardTitle}</p>
+                <p className="text-xs text-ink-muted">{evidenceHint}</p>
+              </div>
+            ) : null}
+
+            <div className="space-y-1.5">
+              <label htmlFor={evidenceInputId} className="block text-xs font-medium text-ink">
+                {group.requiresEvidence ? copy.evidence.inputLabel : copy.evidence.optionalInputLabel}
+              </label>
+              <input
+                ref={evidenceInputRef}
+                id={evidenceInputId}
+                type="text"
+                data-evidence-input=""
+                value={evidenceRef}
+                disabled={submitting}
+                aria-required={group.requiresEvidence ? 'true' : undefined}
+                aria-invalid={evidenceError ? 'true' : undefined}
+                aria-describedby={evidenceError ? evidenceErrorId : undefined}
+                placeholder={copy.evidence.placeholder}
+                onChange={(e) => onEvidenceChange(e.target.value)}
+                className="min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3.5 text-sm text-ink placeholder:text-ink-subtle focus:border-brand focus:outline-none"
+              />
+              {evidenceError ? (
+                <p id={evidenceErrorId} role="alert" data-evidence-error="true" className="text-xs font-medium text-danger">
+                  {copy.evidence.errorMissing}
+                </p>
+              ) : null}
+            </div>
           </div>
-        ) : null}
 
-        <div className="space-y-1.5">
-          <label htmlFor={evidenceInputId} className="block text-xs font-medium text-ink">
-            {group.requiresEvidence ? copy.evidence.inputLabel : copy.evidence.optionalInputLabel}
-          </label>
-          <input
-            ref={evidenceInputRef}
-            id={evidenceInputId}
-            type="text"
-            data-evidence-input=""
-            value={evidenceRef}
-            disabled={submitting}
-            aria-required={group.requiresEvidence ? 'true' : undefined}
-            aria-invalid={evidenceError ? 'true' : undefined}
-            aria-describedby={evidenceError ? evidenceErrorId : undefined}
-            placeholder={copy.evidence.placeholder}
-            onChange={(e) => onEvidenceChange(e.target.value)}
-            className="min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3.5 text-sm text-ink placeholder:text-ink-subtle focus:border-brand focus:outline-none"
-          />
-          {evidenceError ? (
-            <p id={evidenceErrorId} role="alert" data-evidence-error="true" className="text-xs font-medium text-danger">
-              {copy.evidence.errorMissing}
-            </p>
-          ) : null}
-        </div>
-      </div>
+          <div className="space-y-2 border-t border-line pt-4">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Button
+                type="button"
+                variant="default"
+                data-adjudicate-action="adopt-a"
+                disabled={submitting || !group.sourceA}
+                onClick={() => onRequestConfirm('adopt-a')}
+                className="ui-press-primary min-h-11"
+              >
+                {copy.actions.adoptA}
+              </Button>
 
-      <div className="space-y-2 border-t border-line pt-4">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Button
-            type="button"
-            variant="default"
-            data-adjudicate-action="adopt-a"
-            disabled={submitting || !group.sourceA}
-            onClick={() => onRequestConfirm('adopt-a')}
-            className="ui-press-primary min-h-11"
-          >
-            {copy.actions.adoptA}
-          </Button>
+              <Button
+                type="button"
+                variant="outline"
+                data-adjudicate-action="adopt-b"
+                disabled={submitting || !group.sourceB}
+                onClick={() => onRequestConfirm('adopt-b')}
+                className="min-h-11"
+              >
+                {copy.actions.adoptB}
+              </Button>
 
-          <Button
-            type="button"
-            variant="outline"
-            data-adjudicate-action="adopt-b"
-            disabled={submitting || !group.sourceB}
-            onClick={() => onRequestConfirm('adopt-b')}
-            className="min-h-11"
-          >
-            {copy.actions.adoptB}
-          </Button>
+              <Button
+                type="button"
+                variant="outline"
+                data-adjudicate-action="keep-both"
+                disabled={submitting || !group.canKeepBoth}
+                title={!group.canKeepBoth ? copy.actions.keepBothDisabledHint : undefined}
+                onClick={() => onRequestConfirm('keep-both')}
+                className="min-h-11"
+              >
+                {copy.actions.keepBoth}
+              </Button>
 
-          <Button
-            type="button"
-            variant="outline"
-            data-adjudicate-action="keep-both"
-            disabled={submitting || !group.canKeepBoth}
-            title={!group.canKeepBoth ? copy.actions.keepBothDisabledHint : undefined}
-            onClick={() => onRequestConfirm('keep-both')}
-            className="min-h-11"
-          >
-            {copy.actions.keepBoth}
-          </Button>
+              <Button
+                type="button"
+                variant="outline"
+                data-adjudicate-action="reject"
+                disabled={submitting || !group.sourceA || Boolean(group.sourceA.origin && group.sourceA.status.toUpperCase() !== 'DRAFT')}
+                onClick={onRequestReject}
+                className="min-h-11"
+              >
+                {copy.actions.reject}
+              </Button>
 
-          <Button
-            type="button"
-            variant="outline"
-            data-adjudicate-action="reject"
-            disabled={submitting || !group.sourceA || Boolean(group.sourceA.origin && group.sourceA.status.toUpperCase() !== 'DRAFT')}
-            onClick={onRequestReject}
-            className="min-h-11"
-          >
-            {copy.actions.reject}
-          </Button>
-
-          <Button type="button" variant="ghost" data-adjudicate-action="defer" disabled={submitting} onClick={onDefer} className="min-h-11 border border-line">
-            {copy.actions.defer}
-          </Button>
-        </div>
-        {!group.canKeepBoth ? <p className="type-caption text-ink-subtle">{copy.actions.keepBothDisabledHint}</p> : null}
-      </div>
+              <Button
+                type="button"
+                variant="ghost"
+                data-adjudicate-action="defer"
+                disabled={submitting}
+                onClick={onDefer}
+                className="min-h-11 border border-line"
+              >
+                {copy.actions.defer}
+              </Button>
+            </div>
+            {!group.canKeepBoth ? <p className="type-caption text-ink-subtle">{copy.actions.keepBothDisabledHint}</p> : null}
+          </div>
+        </>
+      ) : null}
     </section>
   )
 }

@@ -6,6 +6,8 @@ import { createTestDb, type TestDb } from '../../../packages/db/src/testing'
 const mocks = vi.hoisted(() => ({ session: vi.fn(), getDb: vi.fn() }))
 vi.mock('@/server/session', () => ({ currentSession: mocks.session, requireSession: mocks.session }))
 vi.mock('@/server/db', () => ({ getDb: mocks.getDb }))
+// 删除请求先验动态码再看角色；这里只验角色
+vi.mock('@/server/privacy-requests', async (original) => ({ ...(await original<object>()), verifyRequesterCode: async () => 'ok' }))
 vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => undefined }), headers: async () => new Headers() }))
 vi.mock('next-intl/server', () => ({
   getLocale: async () => 'en',
@@ -31,6 +33,8 @@ async function tree(load: () => Promise<{ default: unknown }>): Promise<string> 
   // 文案表这类模块对象带自引用，只展开一次
   return JSON.stringify(await Page({ searchParams: Promise.resolve({}), params: Promise.resolve({}) }), (_key, value) => {
     if (typeof value !== 'object' || value === null) return value
+    // 只读成员的表单换成了渲染为空的组件（见 outreach 页），它的内容不算提供
+    if (typeof value.type === 'function' && String(value.type).endsWith('=> null')) return undefined
     if (seen.has(value)) return undefined
     seen.add(value)
     return value
@@ -40,6 +44,24 @@ const open = (html: string) => !html.includes('data-role-gate')
 const action = (html: string, name: string) => html.includes(`"value":"${name}"`)
 
 const domains = () => import('@/app/site/domains/page')
+const quotes = () => import('@/app/quotes/page')
+const analytics = () => import('@/app/analytics/page')
+const mobileApprovals = () => import('@/app/mobile/approvals/page')
+const marketing = () => import('@/app/marketing/page')
+const adjudicate = () => import('@/app/facts/adjudicate/page')
+const incoterms = () => import('@/app/facts/incoterms/page')
+const cardScan = () => import('@/app/customers/card-scan/page')
+const contactImport = () => import('@/app/customers/import/page')
+const customers = () => import('@/app/customers/page')
+const attribute = () => import('@/app/products/custom-attributes/new/page')
+const assets = () => import('@/app/assets/page')
+const assetUpload = () => import('@/app/assets/upload/page')
+const outreach = () => import('@/app/marketing/outreach/page')
+const killSwitch = () => import('@/app/marketing/kill-switch/page')
+const privacy = () => import('@/app/settings/privacy-dsar/page')
+const profileBrand = () => import('@/app/settings/profile-brand/page')
+const importContacts = async () =>
+  (await import('@/app/api/crm/contacts/import/route')).POST(json('/api/crm/contacts/import?dryRun=1', { dataSource: 'fair', csv: 'email\na@example.com\n' }))
 const releases = () => import('@/app/site/releases/page')
 const sharePreview = () => import('@/app/site/share-preview/page')
 const brand = () => import('@/app/content/brand/page')
@@ -62,6 +84,8 @@ interface Row {
   /** 同一操作打到接口；校验通不过没关系，只看是不是 403 */
   readonly call: () => Promise<Response>
 }
+
+let draftFact: () => Promise<string>
 
 const MATRIX: readonly Row[] = [
   {
@@ -178,6 +202,131 @@ const MATRIX: readonly Row[] = [
     offered: async () => action(await tree(interactions), 'update_autoreply_grant'),
     call: () => inbox({ action: 'update_autoreply_grant', interactionId: ID }),
   },
+  {
+    name: 'confirm or reject a fact on the adjudication page',
+    offered: async () => /"canWrite":true/.test(await tree(adjudicate)),
+    call: async () => {
+      const factId = await draftFact()
+      return (await import('@/app/api/merchant/facts/[factId]/confirm/route')).POST(json(`/api/merchant/facts/${factId}/confirm`, {}), {
+        params: Promise.resolve({ factId }),
+      })
+    },
+  },
+  {
+    name: 'edit Incoterms',
+    offered: async () => /"canWrite":true/.test(await tree(incoterms)),
+    call: async () =>
+      (await import('@/app/api/merchant/company/trade-terms/incoterms/route')).PUT(
+        json('/api/merchant/company/trade-terms/incoterms', { expectedRevision: '0'.repeat(64), incoterms: ['FOB'] }, 'PUT'),
+      ),
+  },
+  {
+    name: 'save a scanned business card',
+    offered: async () => open(await tree(cardScan)),
+    call: async () => (await import('@/app/api/customers/card-scan/save/route')).POST(json('/api/customers/card-scan/save', {})),
+  },
+  { name: 'import a contact file', offered: async () => open(await tree(contactImport)), call: importContacts },
+  { name: 'add a customer from the list', offered: async () => /"canAdd":true/.test(await tree(customers)), call: importContacts },
+  {
+    name: 'define a custom attribute',
+    offered: async () => open(await tree(attribute)),
+    call: async () =>
+      (await import('@/app/api/catalog/custom-attributes/route')).POST(
+        json('/api/catalog/custom-attributes', {
+          key: 'x_gate',
+          names: { en: 'a', 'zh-CN': 'a' },
+          valueType: 'text',
+        }),
+      ),
+  },
+  ...(
+    [
+      ['upload from the asset library', async () => /"canUpload":true/.test(await tree(assets))],
+      ['open the upload page', async () => open(await tree(assetUpload))],
+    ] as const
+  ).map(([name, offered]) => ({
+    name,
+    offered,
+    call: async () =>
+      (await import('@/app/api/merchant/assets/uploads/route')).POST(
+        json('/api/merchant/assets/uploads', { fileName: 'a.png', mimeType: 'image/png', sizeBytes: 8, group: 'product', originKind: 'uploaded' }),
+      ),
+  })),
+  {
+    name: 'start an outreach sequence',
+    offered: async () => action(await tree(outreach), 'create_sequence'),
+    call: async () => (await import('@/app/api/r3r4/d6-f7/route')).POST(form('/api/r3r4/d6-f7', { action: 'create_sequence' })),
+  },
+  {
+    name: 'pause automation from the kill switch page',
+    offered: async () => /"mayPause":true/.test(await tree(killSwitch)),
+    call: async () => (await import('@/app/api/automation/pause/route')).POST(json('/api/automation/pause', {})),
+  },
+  {
+    // 页面把角色交给组件，组件只给所有者发起删除（canInitiateErasure）
+    name: 'request account erasure',
+    offered: async () => /"actorRole":"owner"/.test(await tree(privacy)),
+    call: async () =>
+      (await import('@/app/api/privacy/requests/route')).POST(
+        json('/api/privacy/requests', { kind: 'erasure', reason: 'a', recoveryWindowDays: 30, stepUpCode: '000000' }),
+      ),
+  },
+  {
+    name: 'save the company profile in settings',
+    offered: async () => /"canEditCompany":true/.test(await tree(profileBrand)),
+    call: async () =>
+      (await import('@/app/api/company/profile/route')).PUT(
+        json('/api/company/profile', { companyName: 'a', registeredAddress: 'a', employeeCount: 1, foundedYear: 2000 }, 'PUT'),
+      ),
+  },
+  {
+    name: 'save the brand archive in settings',
+    offered: async () => /"canEditBrand":true/.test(await tree(profileBrand)),
+    call: async () =>
+      (await import('@/app/api/company/brand/fonts/route')).POST(
+        json('/api/company/brand/fonts', {
+          colors: { primaryColor: '#000000', onPrimaryColor: '#ffffff', backgroundColor: '#ffffff', textColor: '#000000' },
+          bannedTerms: [],
+          fonts: { heading: 'inter', body: 'inter' },
+          uploadedFonts: [],
+        }),
+      ),
+  },
+  {
+    name: 'dispute evidence on the quotes page',
+    offered: async () => (await tree(quotes)).includes('data-dispute-evidence-section'),
+    call: async () => (await import('@/app/api/merchant/disputes/evidence-queue/route')).GET(get('/api/merchant/disputes/evidence-queue')),
+  },
+  {
+    name: 'traffic sources on the analytics page',
+    offered: async () => !(await tree(analytics)).includes('data-role-note'),
+    call: async () => (await import('@/app/api/analytics/traffic-sources/route')).GET(get('/api/analytics/traffic-sources')),
+  },
+  {
+    name: 'follow-up baselines on the customers page',
+    offered: async () => /"canFollowUp":true/.test(await tree(customers)),
+    call: async () => (await import('@/app/api/crm/deals/edit-baselines/route')).GET(get('/api/crm/deals/edit-baselines')),
+  },
+  {
+    name: 'quotes on mobile approvals',
+    offered: async () => /"quotes":true/.test(await tree(mobileApprovals)),
+    call: async () => (await import('@/app/api/merchant/quotes/route')).GET(get('/api/merchant/quotes')),
+  },
+  {
+    name: 'releases on mobile approvals',
+    offered: async () => /"site":true/.test(await tree(mobileApprovals)),
+    call: async () => (await import('@/app/api/releases/route')).GET(get('/api/releases')),
+  },
+  {
+    name: 'facts on mobile approvals',
+    offered: async () => /"facts":true/.test(await tree(mobileApprovals)),
+    call: async () => (await import('@/app/api/merchant/facts/route')).GET(get('/api/merchant/facts')),
+  },
+  {
+    name: 'social accounts on the marketing page',
+    offered: async () => /"canViewAccounts":true/.test(await tree(marketing)),
+    call: async () => (await import('@/app/api/merchant/social-accounts/route')).GET(get('/api/merchant/social-accounts')),
+  },
 ]
 
 describe('controls a role may not use are not offered to it', () => {
@@ -208,23 +357,35 @@ describe('controls a role may not use are not offered to it', () => {
       await one("INSERT INTO membership (tenant_id, user_id, role, status) VALUES ($1, $2, $3, 'ACTIVE') RETURNING id", [tenantId, userId, role])
       who[role] = { tenantId, userId }
     }
+    let n = 0
+    draftFact = () =>
+      one(
+        `INSERT INTO fact (tenant_id, subject_type, attribute_key, value, origin, status)
+         VALUES ($1, 'COMPANY', $2, '{"t":"text","text":"a"}', 'OWNER_INPUT', 'DRAFT') RETURNING id`,
+        [tenantId, `gate_${++n}`],
+      )
+    // 公司资料接口没有数据库地址时先回 503
+    vi.stubEnv('DATABASE_URL', 'postgres://gate.invalid/gate')
   }, 180_000)
-  afterAll(async () => tdb?.close())
+  afterAll(async () => {
+    vi.unstubAllEnvs()
+    await tdb?.close()
+  })
 
-  it('offers a control exactly when the server does not answer 403 for that role', async () => {
+  // 一行一个用例：某一行不符时直接看得到是哪一行
+  it.each(MATRIX.map((row) => [row.name, row] as const))('%s is offered exactly when the server does not answer 403', async (_name, row) => {
     const wrong: string[] = []
-    for (const row of MATRIX) {
-      let refused = 0
-      for (const role of ROLES) {
-        mocks.session.mockResolvedValue(who[role])
-        const status = (await row.call()).status
-        const offered = await row.offered()
-        if (status === 403) refused++
-        if (offered === (status === 403)) wrong.push(`${row.name} / ${role}: offered=${offered} status=${status}`)
-      }
-      // 一行里没有任何角色被拒，说明请求没走到权限判断，这一行就什么也没证明
-      if (refused === 0 || refused === ROLES.length) wrong.push(`${row.name}: refused ${refused} of ${ROLES.length} roles`)
+    let refused = 0
+    for (const role of ROLES) {
+      mocks.session.mockResolvedValue(who[role])
+      const status = (await row.call()).status
+      const offered = await row.offered()
+      if (status === 403) refused++
+      if (offered === (status === 403)) wrong.push(`${role}: offered=${offered} status=${status}`)
     }
+    // 没有任何角色被拒，说明请求没走到权限判断，这一行就什么也没证明
+    expect(refused).toBeGreaterThan(0)
+    expect(refused).toBeLessThan(ROLES.length)
     expect(wrong).toEqual([])
   })
 })
