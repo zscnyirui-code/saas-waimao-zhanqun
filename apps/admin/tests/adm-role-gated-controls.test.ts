@@ -90,7 +90,8 @@ let draftFact: () => Promise<string>
 const MATRIX: readonly Row[] = [
   {
     name: 'bind a custom domain',
-    offered: async () => open(await tree(domains)),
+    // the page itself is readable by whoever may read the list; what is offered or not is adding
+    offered: async () => /"viewerCanBind":true/.test(await tree(domains)),
     call: async () => (await import('@/app/api/site/domains/route')).POST(json('/api/site/domains', { hostname: 'shop.gate-example.com' })),
   },
   {

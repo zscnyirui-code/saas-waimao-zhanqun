@@ -88,6 +88,8 @@ export interface SiteDomainsWorkbenchProps {
   readonly viewerIsOwner?: boolean
   /** for everyone else: whether the server would accept a new domain from them */
   readonly viewerCanBind?: boolean
+  /** May verify and unbind (OWNER and ADMIN); others see the list only */
+  readonly viewerCanManage?: boolean
 }
 
 function CertificateExpiry({ c, notAfter }: { c: DomainsCopy; notAfter: string }) {
@@ -180,6 +182,7 @@ export function SiteDomainsWorkbench({
   initialKybStatus = 'APPROVED',
   viewerIsOwner = true,
   viewerCanBind = false,
+  viewerCanManage = true,
 }: SiteDomainsWorkbenchProps) {
   const c = resolveCopy(locale)
   const isOfflineMode = mode === 'offline' || typeof globalThis.fetch !== 'function'
@@ -1019,31 +1022,33 @@ export function SiteDomainsWorkbench({
                       {renderSslStatusBadge(item)}
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        data-action="verify-domain"
-                        disabled={isVerifyingRow}
-                        aria-label={`${c.list.verifyBtn} ${item.hostname}`}
-                        className="min-h-11"
-                        onClick={() => {
-                          void handleVerifyDomain(item)
-                        }}
-                      >
-                        {isVerifyingRow ? c.list.verifyingBtn : c.list.verifyBtn}
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        data-action="open-unbind"
-                        aria-label={`${c.list.unbindBtn} ${item.hostname}`}
-                        className="min-h-11 border-danger/40 text-danger hover:bg-danger-soft"
-                        onClick={(e) => openUnbindDialog(item, e.currentTarget)}
-                      >
-                        {c.list.unbindBtn}
-                      </Button>
-                    </div>
+                    {viewerCanManage ? (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          data-action="verify-domain"
+                          disabled={isVerifyingRow}
+                          aria-label={`${c.list.verifyBtn} ${item.hostname}`}
+                          className="min-h-11"
+                          onClick={() => {
+                            void handleVerifyDomain(item)
+                          }}
+                        >
+                          {isVerifyingRow ? c.list.verifyingBtn : c.list.verifyBtn}
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          data-action="open-unbind"
+                          aria-label={`${c.list.unbindBtn} ${item.hostname}`}
+                          className="min-h-11 border-danger/40 text-danger hover:bg-danger-soft"
+                          onClick={(e) => openUnbindDialog(item, e.currentTarget)}
+                        >
+                          {c.list.unbindBtn}
+                        </Button>
+                      </div>
+                    ) : null}
                   </div>
 
                   {apiStatus === 'FAILED' ? (

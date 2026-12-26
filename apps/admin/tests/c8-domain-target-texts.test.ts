@@ -213,6 +213,10 @@ describe('C8-06 /site/domains texts and the domain target', () => {
     expect(asked.includes('/api/merchant/kyb/status')).toBe(role === 'OWNER')
     expect(page.textContent?.includes('The workspace owner sees the verification status')).toBe(role !== 'OWNER')
     expect(page.querySelector('[data-kyb-gate]')).toBeNull()
+    // Read-only for a viewer: the list is there, with nothing to verify or unbind
+    expect(page.querySelector('[data-domain-row]')).not.toBeNull()
+    expect(page.querySelector('[data-action="verify-domain"]') === null).toBe(role === 'VIEWER')
+    expect(page.querySelector('[data-action="open-unbind"]') === null).toBe(role === 'VIEWER')
     // The button matches what the server would do: it accepts an owner or an admin, and refuses a viewer
     expect(page.querySelector<HTMLButtonElement>('[data-action="bind-domain"]')?.disabled).toBe(role === 'VIEWER')
     expect(page.textContent?.includes('You cannot add a domain here')).toBe(role === 'VIEWER')
