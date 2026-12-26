@@ -267,7 +267,7 @@
     "releasesError": "Could not load live site releases from server right now."
   },
   "saved": {
-    "chooseModel": "Your industry pack is already set. Choose your business type to save this step:",
+    "chooseModel": "Your industry pack was set at sign-up. Choose your business type to save this step:",
     "savedTitle": "Saved for this workspace",
     "savedNone": "Nothing saved yet. Start setup above, then save your industry and markets below.",
     "industry": "Industry pack",
