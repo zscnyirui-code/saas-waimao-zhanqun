@@ -147,6 +147,13 @@
     "emptyDescription": "Until an owner or admin signs a standing authorization, every outbound post and auto-receipt remains under manual human sign-off."
   },
   "firstReplySection": {
+    "immediate": {
+      "title": "Automatic receipt to buyers",
+      "subtitle": "A buyer who sends a website inquiry gets one automatic receipt at once. There is no waiting window, so it cannot be withdrawn. Every other reply is sent only when a person presses send.",
+      "policyDisabledBadge": "Sent at once, no withdrawal",
+      "emptyTitle": "Nothing waits to be sent",
+      "emptyDescription": "No receipt goes out for spam or test inquiries, to addresses on the do-not-send list, or while platform sending is paused for this workspace. Each inquiry's delivery records show what happened."
+    },
     "title": "Buyer Inquiry First Auto-Reply Undo Window",
     "subtitle": "Automated first replies to new buyer inquiries pause inside a buffer window before external delivery so operators can inspect and withdraw them in one click.",
     "policyEnabledBadge": "Undo Buffer Active · {minutes} min",

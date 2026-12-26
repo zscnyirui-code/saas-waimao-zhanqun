@@ -747,8 +747,10 @@ export async function approveAndSendMerchantInquiryReply(
       const msg = (err as { message?: string } | null)?.message ?? ''
       // the trigger of migration 1400 names the list entry: 收件人在不再发送名单里（HARD_BOUNCE）
       const listed = msg.match(/不再发送名单里（(\w+)）/)?.[1]
-      if ((err as { code?: string } | null)?.code === '23505' || listed || msg.includes('代发已暂停')) {
-        const details = listed ? { reason: `suppressed:${listed.toLowerCase()}` } : undefined
+      // the same trigger refuses while platform sending is paused for this workspace
+      const paused = msg.includes('代发已暂停')
+      if ((err as { code?: string } | null)?.code === '23505' || listed || paused) {
+        const details = listed ? { reason: `suppressed:${listed.toLowerCase()}` } : paused ? { reason: 'sending_paused' } : undefined
         throw new AppError('conflict', msg || 'reply already queued or blocked by suppression list', details)
       }
       throw err

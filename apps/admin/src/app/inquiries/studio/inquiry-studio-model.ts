@@ -322,12 +322,13 @@ function normalizeDeliveryStatus(raw: string | null | undefined): InquiryDeliver
   return 'queued'
 }
 
-export type InquiryMailRefusal = 'bounced' | 'complained' | 'blocked'
+export type InquiryMailRefusal = 'bounced' | 'complained' | 'blocked' | 'paused'
 
-/** Why a mail cannot go to this address again (stored failure reason of migrations 0540 and 1400); null: a retry can help. */
+/** Why the platform refuses this mail (stored reason of migrations 0540 and 1400, or a paused workspace); null: a retry can help. */
 export function inquiryMailRefusal(reason: string | null | undefined): InquiryMailRefusal | null {
   if (reason === 'bounce:permanent' || reason === 'suppressed:hard_bounce') return 'bounced'
   if (reason === 'complaint' || reason === 'suppressed:complaint') return 'complained'
+  if (reason === 'sending_paused') return 'paused'
   return reason?.startsWith('suppressed:') ? 'blocked' : null
 }
 

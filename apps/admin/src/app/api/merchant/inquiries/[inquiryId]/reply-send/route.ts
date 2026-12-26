@@ -16,7 +16,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ inq
     const result = await approveAndSendMerchantInquiryReply(await getDb(), auth.session, inquiryId, parsed.data)
     return jsonOk(result)
   } catch (error) {
-    // the address is on the do-not-send list: say so, a retry cannot help
+    // the address is on the do-not-send list, or sending is paused: say which
     const reason = isAppError(error) ? (error.details as { reason?: string } | undefined)?.reason : undefined
     if (reason) return jsonFailure('conflict', 409, { reason })
     return mapRouteError(error)

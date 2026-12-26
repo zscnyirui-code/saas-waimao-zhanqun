@@ -167,6 +167,11 @@
       "title": "The buyer reported this mail as spam",
       "description": "It cannot be sent to this address again."
     },
+    "paused": {
+      "label": "Not sent",
+      "title": "Sending is paused",
+      "description": "Platform e-mail sending is paused for this workspace after too many bounces or spam reports. Your draft is kept. Ask platform support to resume sending, or send the text from your own mail app."
+    },
     "blocked": {
       "label": "Not sent",
       "title": "Not sent: address is blocked",

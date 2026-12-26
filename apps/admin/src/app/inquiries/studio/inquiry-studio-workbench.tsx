@@ -1411,7 +1411,8 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                     </p>
                     {draftFailureText ? <p className="type-caption text-danger [overflow-wrap:anywhere]">{draftFailureText}</p> : null}
                   </div>
-                  {draftRefusal ? null : (
+                  {/* a pause can be lifted, so it keeps the retry */}
+                  {draftRefusal && draftRefusal !== 'paused' ? null : (
                     <Button
                       type="button"
                       variant="default"
