@@ -63,11 +63,10 @@ async function finish(db: Db, row: Row, outcome: Outcome, now: Date): Promise<bo
     )
     if (!done.rows[0]) return null
     await tx.query(
-      `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, diff)
-       VALUES ($1, 'SYSTEM', $2, $3, 'scheduled_publish', $4, $5::jsonb)`,
+      `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
+       VALUES ($1, 'SYSTEM', NULL, $2, 'scheduled_publish', $3, $4::jsonb)`,
       [
         row.tenantId,
-        row.userId,
         `site.scheduled_publish.${outcome.status.toLowerCase()}`,
         row.id,
         JSON.stringify({ scheduledBy: row.userId, scheduledAt: row.scheduledAt, reason: outcome.code, version: outcome.versionNumber }),
@@ -81,7 +80,7 @@ async function finish(db: Db, row: Row, outcome: Outcome, now: Date): Promise<bo
       `INSERT INTO notification (tenant_id, user_id, channel, template_key, payload, dedupe_key, status, event_type)
        SELECT $1, m.user_id, 'IN_APP', 'site.scheduled_publish', jsonb_build_object('scheduleId', $3::text, 'reason', $4::text),
               'scheduled_publish:' || $3::text || ':' || m.user_id::text, 'DELIVERED', 'site.scheduled_publish' ${who}
-       ON CONFLICT (tenant_id, dedupe_key) DO NOTHING`,
+       ON CONFLICT (tenant_id, user_id, dedupe_key) DO NOTHING`,
       [row.tenantId, row.userId, row.id, outcome.code],
     )
     const mails = await tx.query<{ email: string; locale: string }>(`SELECT u.email, u.preferred_locale AS locale ${who} AND u.email IS NOT NULL`, [
