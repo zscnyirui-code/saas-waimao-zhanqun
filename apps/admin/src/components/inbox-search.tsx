@@ -53,6 +53,19 @@ export function rememberedStatus(): string {
   return value && isStoredStatus(value) ? value : ''
 }
 
+// Kept while the app stays loaded, so a page opened directly has none.
+let openedFrom = ''
+
+/** Called when an inquiry is opened from the list, before the address changes */
+export function rememberInboxAddress(): void {
+  openedFrom = window.location.pathname === '/inquiries' ? `/inquiries${window.location.search}` : ''
+}
+
+/** Where "back to inquiries" goes: the list the inquiry was opened from, else the plain list */
+export function inboxReturnHref(): string {
+  return openedFrom || '/inquiries'
+}
+
 /** Search over every inquiry on the server, and paging when there is more than one page of them */
 export function InboxSearch({
   locale,

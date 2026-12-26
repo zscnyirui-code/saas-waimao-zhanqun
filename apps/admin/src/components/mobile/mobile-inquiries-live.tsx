@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ManualInquiryForm } from '@/components/desktop/manual-inquiry-form'
-import { InboxSearch, inboxUrl, rememberedInbox, rememberedStatus, rememberInbox } from '@/components/inbox-search'
+import { InboxSearch, inboxUrl, rememberedInbox, rememberedStatus, rememberInbox, rememberInboxAddress } from '@/components/inbox-search'
 import { LIST_PAGE_SIZE } from '@/components/list-cap'
 import en from './mobile-inquiries-messages.en.json'
 import zhCN from './mobile-inquiries-messages.zh-CN.json'
@@ -364,6 +364,7 @@ export function MobileInquiriesLive({
                 <li key={item.id}>
                   <Link
                     href={`/inquiries/${item.id}`}
+                    onClick={rememberInboxAddress}
                     className="ui-interactive block min-h-11 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)] hover:border-brand/40 hover:bg-surface-hover"
                   >
                     <div className="flex items-start justify-between gap-2">

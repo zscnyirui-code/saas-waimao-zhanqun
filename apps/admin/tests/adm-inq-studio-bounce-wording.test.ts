@@ -63,6 +63,17 @@ describe('reply studio wording for a refused mail', () => {
     if (TEMPORARY[locale]) expect(html).not.toContain(TEMPORARY[locale])
   })
 
+  it.each([
+    ['bounce:permanent', 'Bounced'],
+    ['suppressed:hard_bounce', 'Bounced'],
+    ['complaint', 'Reported as spam'],
+    ['bounce:transient', 'Send Failed · Retry'],
+  ])('the queue card of a %s reply reads "%s"', (reason, label) => {
+    const card = /data-inquiry-select=.*?<\/button>/s.exec(studio('en', reason, 'failed'))?.[0] ?? ''
+    expect(card).toContain(label)
+    if (label !== 'Send Failed · Retry') expect(card).not.toContain('Retry')
+  })
+
   it('a temporary bounce keeps the present text and Retry, without the raw code', () => {
     const html = studio('en', 'bounce:transient', 'bounced')
     expect(html).toContain(TEMPORARY.en)

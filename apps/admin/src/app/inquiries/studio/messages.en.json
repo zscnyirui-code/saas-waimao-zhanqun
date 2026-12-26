@@ -165,7 +165,7 @@
     "complained": {
       "label": "Reported as spam",
       "title": "The buyer reported this mail as spam",
-      "description": "The buyer reported this mail as spam, so it cannot be sent to this address again."
+      "description": "It cannot be sent to this address again."
     },
     "blocked": {
       "label": "Not sent",

@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import type { InquiryThreadEntry } from '@/lib/inquiry-thread-entry'
 import { refusedSendText } from '@/lib/refused-send-text'
+import { inboxReturnHref } from '../inbox-search'
 import { AssignColleague } from '../inquiries/assign-colleague'
 import { InquiryThread } from '../inquiries/inquiry-thread'
 import { InquiryInsightPanel } from '../inquiry-insight/inquiry-insight-panel'
@@ -531,7 +532,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
     <div data-mobile-inquiry-detail="" className="mx-auto max-w-2xl space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
-          href="/inquiries"
+          href={inboxReturnHref()}
           className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line bg-surface px-3.5 text-sm font-medium text-ink hover:bg-surface-hover"
         >
           ‹ {copy.backToList}

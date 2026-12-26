@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 // /brands offers only what POST /api/brands will do for the member's role: page.edit to save, site.publish to publish or take offline.
 import { randomUUID } from 'node:crypto'
 import { createElement, type ReactNode } from 'react'
@@ -65,5 +66,26 @@ describe('/brands controls follow the permissions the API checks', () => {
 
   it('offers a viewer no action', async () => {
     expect(await buttons('VIEWER')).toEqual([])
+  })
+
+  it('leaves the fields editable only where saving is offered, and the values readable', async () => {
+    const forms = async (role: keyof typeof sessions) => {
+      mocks.session.mockResolvedValue(sessions[role])
+      const host = document.createElement('div')
+      host.innerHTML = renderToStaticMarkup(createElement('div', null, await BrandsPage({ searchParams: Promise.resolve({}) })))
+      return Object.fromEntries(
+        [...host.querySelectorAll('form')]
+          .filter((form) => form.querySelector('input[name="brandName"]'))
+          .map((form) => {
+            const fields = [...form.querySelectorAll('input:not([type="hidden"]), select')]
+            const locked = fields.filter((field) => field.closest('fieldset:disabled') || field.hasAttribute('disabled'))
+            const name = form.querySelector('input[name="brandName"]')?.getAttribute('value') ?? 'new'
+            return [name, locked.length === 0 ? 'editable' : locked.length === fields.length ? 'locked' : 'partly']
+          }),
+      )
+    }
+    expect(await forms('OWNER')).toEqual({ 'Live Brand': 'editable', 'Draft Brand': 'editable', new: 'editable' })
+    expect(await forms('EDITOR')).toEqual({ 'Live Brand': 'locked', 'Draft Brand': 'editable', new: 'editable' })
+    expect(await forms('VIEWER')).toEqual({ 'Live Brand': 'locked', 'Draft Brand': 'locked' })
   })
 })

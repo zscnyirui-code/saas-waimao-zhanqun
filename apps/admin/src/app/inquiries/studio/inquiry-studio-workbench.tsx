@@ -1092,6 +1092,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                   actorRole,
                   forbidden403,
                 })
+                const refusal = itemState === 'send_failed_retry' ? inquiryMailRefusal(item.draft?.failureReason) : null
                 return (
                   <li key={item.shortRef} className="min-w-0">
                     <button
@@ -1109,7 +1110,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                         <span
                           className={cn('inline-flex items-center rounded-[var(--radius-pill)] border px-2 py-0.5 type-caption', substateBadgeStyle(itemState))}
                         >
-                          {copy.substates.badges[itemState]}
+                          {refusal ? copy.refusals[refusal].label : copy.substates.badges[itemState]}
                         </span>
                       </div>
                       <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">
@@ -1180,7 +1181,8 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
             >
               {/* 顶部买家身份与协作工具条 */}
               <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
-                <div className="min-w-0 flex-1 space-y-1">
+                {/* basis-56: the tool buttons wrap to their own line before the buyer name gets too narrow to read */}
+                <div className="min-w-0 flex-1 basis-56 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="type-h2 text-ink [overflow-wrap:anywhere]">{selectedInquiry.buyerName}</h2>
                     <span

@@ -102,7 +102,10 @@ describe('what each send button says', () => {
     )
     await click('[data-action="open-inquiry-studio"]')
     await click('[data-inquiry-studio-action="approve-send"]')
-    expect(document.querySelector('[role="alert"]')?.textContent).toMatch(words)
+    const alert = document.querySelector('[role="alert"]')?.textContent ?? ''
+    expect(alert).toMatch(words)
+    // the sentence is not said twice
+    expect(alert.match(new RegExp(words, 'gi'))).toHaveLength(1)
     expect(bodyField()).toBe(true)
   })
 

@@ -165,7 +165,7 @@
     "complained": {
       "label": "被投诉为垃圾邮件",
       "title": "买家将这封邮件投诉为垃圾邮件",
-      "description": "买家将这封邮件投诉为垃圾邮件，不能再向该地址发送。"
+      "description": "不能再向该地址发送。"
     },
     "blocked": {
       "label": "未发送",
