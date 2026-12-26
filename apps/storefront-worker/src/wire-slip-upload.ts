@@ -1,6 +1,6 @@
 // E3-09: the buyer's own bank slip file. Size, type and hash come from the received bytes, never from the caller.
 import { createHash, randomUUID } from 'node:crypto'
-import type { Db } from '@platform/db'
+import type { Db } from '../../../packages/db/src/client.ts'
 import { jsonResponse, readBoundedBytes } from './http.ts'
 
 export const WIRE_SLIP_FILE_PATH = '/_api/payments/wire-slip/file'
