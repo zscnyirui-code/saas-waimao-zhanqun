@@ -54,6 +54,8 @@ export async function GET(): Promise<Response> {
       ...(row.payload?.kind === 'quote_approval' && row.payload.quoteId
         ? { quoteApproval: { quoteId: row.payload.quoteId, reason: row.payload.reason ?? null } }
         : {}),
+      // C6-10: why a scheduled publish did not go out.
+      ...(row.payload?.kind === 'scheduled_publish' ? { publishFailure: { reason: row.payload.reason ?? 'unknown' } } : {}),
       readAt: row.read_at?.toISOString() ?? null,
       // E2-08: a receiving bank account was added or turned on; masked tail only.
       ...(row.payload?.kind === 'payout_account' && row.payload.accountLast4 && row.payload.currency

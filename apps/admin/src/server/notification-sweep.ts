@@ -18,12 +18,16 @@ interface Due {
   readonly email: string
   readonly locale: string
   readonly event_type: string
-  readonly payload: { inquiryId?: string; country?: string; product?: string; quantity?: number }
+  readonly payload: { inquiryId?: string; country?: string; product?: string; quantity?: number; kind?: string; reason?: string }
 }
 
 function title(mail: Due): string {
   if (mail.event_type === 'inquiry.received') return inquiryAlertTitle(mail.locale, mail.payload)
   const copy = mail.locale.startsWith('zh') ? zh : en
+  if (mail.payload.kind === 'scheduled_publish') {
+    const why = copy.publishFailed as Record<string, string>
+    return why[mail.payload.reason ?? 'unknown'] ?? (why.unknown as string)
+  }
   return (copy.events as Record<string, string>)[mail.event_type] ?? copy.fallbackEventTitle
 }
 

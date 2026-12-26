@@ -1,4 +1,16 @@
 {
+  "publishFailed": {
+    "legal": "定时发布未执行：请先确认最新协议，再重新发布",
+    "quality": "定时发布未执行：质检未通过，请处理问题后重新发布",
+    "forbidden": "定时发布未执行：排期人已没有发布权限，请由所有者或管理员重新排期",
+    "precondition": "定时发布未执行：网站尚不具备发布条件，请完成设置后重新发布",
+    "frozen": "定时发布未执行：站点已被平台冻结，请联系客服",
+    "paused": "定时发布未执行：发布已被停止开关暂停，请恢复后重新发布",
+    "workspace_unavailable": "定时发布未执行：工作区当前不可用，请联系客服",
+    "missed": "定时发布未执行：服务器在预定时间后 24 小时内未能执行，请重新发布",
+    "interrupted": "定时发布未执行：执行中断，请先查看发布历史再决定是否重新发布",
+    "unknown": "定时发布未执行：执行失败，请先查看发布历史再决定是否重新发布"
+  },
   "bellAriaUnloaded": "通知中心",
   "bellAriaWithUnread": "通知中心（{count} 条未读）",
   "drawerTitle": "通知中心",
@@ -59,7 +71,6 @@
     "certificate.expiring": "证书即将到期",
     "site.published": "网站已发布",
     "site.publish_failed": "网站发布失败",
-    "site.scheduled_publish": "定时发布未执行",
     "site.suspended": "网站已下线",
     "domain.status_changed": "域名或证书状态变更",
     "fact.pending": "有待确认的企业事实",

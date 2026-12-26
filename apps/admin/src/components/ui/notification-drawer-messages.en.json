@@ -1,4 +1,16 @@
 {
+  "publishFailed": {
+    "legal": "Scheduled publish did not go out: accept the current agreements, then publish again",
+    "quality": "Scheduled publish did not go out: the quality checks did not pass; fix the findings, then publish again",
+    "forbidden": "Scheduled publish did not go out: the person who scheduled it may no longer publish; an owner or admin has to schedule it again",
+    "precondition": "Scheduled publish did not go out: the site is not ready to publish; complete the setup, then publish again",
+    "frozen": "Scheduled publish did not go out: the site is frozen by the platform; contact support",
+    "paused": "Scheduled publish did not go out: publishing is paused by the stop switch; resume it, then publish again",
+    "workspace_unavailable": "Scheduled publish did not go out: the workspace is not active; contact support",
+    "missed": "Scheduled publish did not go out: the server could not run it within 24 hours of the chosen time; publish it again",
+    "interrupted": "Scheduled publish did not go out: the run was interrupted; check the release history before publishing again",
+    "unknown": "Scheduled publish did not go out: the run failed; check the release history before publishing again"
+  },
   "bellAriaUnloaded": "Notifications",
   "bellAriaWithUnread": "Notifications ({count} unread)",
   "drawerTitle": "Notifications",
@@ -59,7 +71,6 @@
     "certificate.expiring": "Certificate expires soon",
     "site.published": "Site published",
     "site.publish_failed": "Site publishing failed",
-    "site.scheduled_publish": "Scheduled publish did not go out",
     "site.suspended": "Site taken offline",
     "domain.status_changed": "Domain or certificate status changed",
     "fact.pending": "Company facts pending confirmation",

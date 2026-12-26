@@ -9,6 +9,7 @@ export type NotificationDestinationHref = '/inquiries' | '/quotes' | '/site/rele
 export interface RawNotificationItem {
   id: string
   quoteApproval?: { quoteId: string; reason: string | null }
+  publishFailure?: { reason: string }
   eventType: string | null
   createdAt: string
   readAt: string | null
@@ -29,6 +30,7 @@ export interface NotificationViewItem {
 }
 
 export interface NotificationDrawerMessages {
+  publishFailed: Record<string, string>
   bellAriaUnloaded: string
   bellAriaWithUnread: string
   drawerTitle: string
@@ -83,6 +85,7 @@ const isoTimestampSchema = z.iso.datetime()
 const rawNotificationItemSchema = z.object({
   id: z.guid(),
   quoteApproval: z.object({ quoteId: z.guid(), reason: z.string().nullable() }).optional(),
+  publishFailure: z.object({ reason: z.string() }).optional(),
   eventType: z.string().nullable(),
   createdAt: isoTimestampSchema,
   readAt: isoTimestampSchema.nullable(),
@@ -184,7 +187,8 @@ export function toNotificationViewItems(rawItems: readonly RawNotificationItem[]
   return rawItems.map((raw) => {
     const { category, targetHref } = resolveEventRouteAndCategory(raw.eventType)
     const eventTitle = (raw.eventType !== null ? eventMap.get(raw.eventType) : undefined) ?? copy.fallbackEventTitle
-    const localizedTitle = raw.quoteApproval?.reason ? `${eventTitle}: ${raw.quoteApproval.reason}` : eventTitle
+    const failureTitle = raw.publishFailure ? (copy.publishFailed[raw.publishFailure.reason] ?? copy.publishFailed.unknown) : undefined
+    const localizedTitle = failureTitle ?? (raw.quoteApproval?.reason ? `${eventTitle}: ${raw.quoteApproval.reason}` : eventTitle)
     // Those who decide go to the queue; the author goes back to the quote.
     const decides = raw.eventType === 'quote.approval_requested' || raw.eventType === 'quote.approval_reminder'
     const approval = raw.quoteApproval
