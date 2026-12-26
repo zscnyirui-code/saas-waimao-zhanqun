@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "POLICY-HOME-FIGURES-LOCKED-TEST",
+      "title": "Let agents-policy accept the owner-approved locked test replacement of PR 1920",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "J4",
+      "deps": [],
+      "accept": "agents-policy accepts exactly the two pinned files in PR 1920 and rejects any other locked change"
+    },
+    {
+      "op": "task_note",
+      "id": "POLICY-HOME-FIGURES-LOCKED-TEST",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-26",
+      "task": "POLICY-HOME-FIGURES-LOCKED-TEST",
+      "title": "Let agents-policy accept the owner-approved locked test replacement of PR 1920",
+      "summary": "Replaces the used exception for PR 2101 by one for PR 1920, pinned to exact content"
+    }
+  ]
+}
