@@ -18,7 +18,16 @@ export interface MobileProductItem {
   status: string
 }
 
-export function MobileProductsList({ locale, products }: { locale: string; products: MobileProductItem[] | 'forbidden' }) {
+export function MobileProductsList({
+  locale,
+  products,
+  canWrite = true,
+}: {
+  locale: string
+  products: MobileProductItem[] | 'forbidden'
+  /** false hides edit; the server refuses the same */
+  canWrite?: boolean
+}) {
   const copy = (locale === 'en' ? en : zhCN).list
   const [items, setItems] = useState(products === 'forbidden' ? [] : products)
   const [query, setQuery] = useState('')
@@ -122,18 +131,20 @@ export function MobileProductsList({ locale, products }: { locale: string; produ
                       <p className="text-sm font-medium text-ink">{p.nameZh}</p>
                       <p className="text-xs text-ink-muted">{[p.modelNo, p.sku, statusLabel(p.status)].filter(Boolean).join(' · ')}</p>
                     </div>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      aria-expanded={editing === p.id}
-                      onClick={() => {
-                        setEditing(editing === p.id ? null : p.id)
-                        setNotice(null)
-                      }}
-                    >
-                      {editing === p.id ? copy.cancel : copy.edit}
-                    </Button>
+                    {canWrite ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        aria-expanded={editing === p.id}
+                        onClick={() => {
+                          setEditing(editing === p.id ? null : p.id)
+                          setNotice(null)
+                        }}
+                      >
+                        {editing === p.id ? copy.cancel : copy.edit}
+                      </Button>
+                    ) : null}
                   </div>
                   {editing === p.id ? (
                     <form onSubmit={(e) => save(e, p.id)} className="mt-3 space-y-2">

@@ -29,6 +29,8 @@ export interface MobileInquiryListItem {
 }
 
 export interface MobileInquiriesLiveProps {
+  /** false hides manual entry; the server refuses it too */
+  canReply?: boolean
   locale: string
   initialState?: MobileViewState
   pageSize?: number
@@ -63,7 +65,7 @@ const addButton =
  * - 保留四类筛选 Tab、加载/空/出错三态与分页，失败或 403 绝不伪造 0 条
  * - 每条询盘卡片跳转 /inquiries/[id]，全部控件 >= 44px 触控目标且走 Tokens v2
  */
-export function MobileInquiriesLive({ locale, initialState = 'empty', pageSize = 10, autoLoad = false }: MobileInquiriesLiveProps) {
+export function MobileInquiriesLive({ locale, initialState = 'empty', pageSize = 10, autoLoad = false, canReply = true }: MobileInquiriesLiveProps) {
   const copy = (locale === 'en' ? en : zhCN).list
   const [activeTab, setActiveTab] = useState<MobileInquiryTab>('all')
   const [viewState, setViewState] = useState<MobileViewState | 'loaded'>(initialState)
@@ -176,7 +178,7 @@ export function MobileInquiriesLive({ locale, initialState = 'empty', pageSize =
         </button>
       </div>
 
-      {adding ? (
+      {!canReply ? null : adding ? (
         <div>
           <button type="button" data-action="mobile-manual-inquiry-close" onClick={() => setAdding(false)} className={addButton}>
             {locale === 'en' ? 'Cancel' : '取消'}

@@ -1013,7 +1013,7 @@ export function SalesQuotesDesktop({
         <Button asChild variant="ghost" size="sm" className="min-h-11">
           <Link href={`/quotes/editor/${row.id}`}>{locale === 'en' ? 'Open editor' : '打开编辑器'}</Link>
         </Button>
-        {liveEnabled ? (
+        {canCreate && liveEnabled ? (
           <Button
             type="button"
             variant="ghost"
@@ -1026,7 +1026,7 @@ export function SalesQuotesDesktop({
             {lt.duplicate}
           </Button>
         ) : null}
-        {liveEnabled && canWithdraw && row.status !== 'withdrawn' ? (
+        {canCreate && liveEnabled && canWithdraw && row.status !== 'withdrawn' ? (
           <Button
             type="button"
             variant="ghost"
@@ -1319,18 +1319,20 @@ export function SalesQuotesDesktop({
                                 {lt.clearFilters}
                               </Button>
                             ) : null}
-                            <Button
-                              type="button"
-                              variant="default"
-                              className="mt-2"
-                              onClick={() => {
-                                if (liveEnabled) resetDraftFormForNewQuote()
-                                else setSelectedTableRow(null)
-                                setEditorOpen(true)
-                              }}
-                            >
-                              {t.actions.newQuote}
-                            </Button>
+                            {canCreate ? (
+                              <Button
+                                type="button"
+                                variant="default"
+                                className="mt-2"
+                                onClick={() => {
+                                  if (liveEnabled) resetDraftFormForNewQuote()
+                                  else setSelectedTableRow(null)
+                                  setEditorOpen(true)
+                                }}
+                              >
+                                {t.actions.newQuote}
+                              </Button>
+                            ) : null}
                           </div>
                         </td>
                       </tr>
@@ -1432,7 +1434,7 @@ export function SalesQuotesDesktop({
                 >
                   {t.editor.previewPdf}
                 </Button>
-                {liveEnabled ? (
+                {!canCreate ? null : liveEnabled ? (
                   <>
                     <Button
                       type="button"
@@ -1578,7 +1580,10 @@ export function SalesQuotesDesktop({
                         </select>
                       </label>
 
-                      <div data-slot="date-picker" className="flex flex-col gap-1 rounded-[var(--radius-control)] border border-line bg-surface px-3.5 py-2">
+                      <div
+                        data-slot="date-picker"
+                        className="flex min-w-0 flex-col gap-1 rounded-[var(--radius-control)] border border-line bg-surface px-3.5 py-2"
+                      >
                         <span className="type-caption text-ink-muted">{t.editor.validUntilLabel}</span>
                         <DatePicker
                           value={draftValidUntil || undefined}
@@ -1588,6 +1593,7 @@ export function SalesQuotesDesktop({
                           }}
                           placeholder={t.datePlaceholder}
                           aria-label={t.editor.validUntilLabel}
+                          className="w-full min-w-0"
                         />
                       </div>
                     </div>
@@ -1641,13 +1647,17 @@ export function SalesQuotesDesktop({
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                     <DataRow label={t.editor.incotermLabel} value={t.editor.incotermValue} />
                     <DataRow label={t.editor.currencyLabel} value={t.editor.currencyValue} />
-                    <div data-slot="date-picker" className="flex flex-col gap-1 rounded-[var(--radius-control)] border border-line bg-surface px-3.5 py-2">
+                    <div
+                      data-slot="date-picker"
+                      className="flex min-w-0 flex-col gap-1 rounded-[var(--radius-control)] border border-line bg-surface px-3.5 py-2"
+                    >
                       <span className="type-caption text-ink-muted">{t.editor.validUntilLabel}</span>
                       <DatePicker
                         value={draftValidUntil || undefined}
                         onChange={setDraftValidUntil}
                         placeholder={t.datePlaceholder}
                         aria-label={t.editor.validUntilLabel}
+                        className="w-full min-w-0"
                       />
                     </div>
                   </div>
