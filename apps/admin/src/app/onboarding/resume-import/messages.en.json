@@ -122,7 +122,8 @@
         "queued": "Queued",
         "parsing": "Parsing",
         "succeeded": "Succeeded",
-        "failed": "Import failed (sourcefail)"
+        "failed": "Import failed (sourcefail)",
+        "partial": "Partially failed"
       },
       "retryAction": "Retry parse job",
       "retryingAction": "Submitting retry...",
@@ -141,10 +142,12 @@
       "readCodes": {
         "UNREADABLE": "This file could not be read: it is damaged, password protected or uses an unsupported layout. Upload a corrected copy.",
         "NO_TEXT": "This PDF has no selectable text (a scan or pictures only), so nothing was read. Upload a copy with selectable text.",
-        "MACRO": "This spreadsheet contains macros and was refused. Upload a copy without macros.",
+        "MACRO": "This file contains macros and was refused. Upload a copy without macros.",
         "WRONG_FORMAT": "The content does not match the file extension. Upload the original file.",
         "NO_MODEL_COLUMN": "No model or SKU column was recognised, so no rows could be attributed to a product. Upload a corrected copy.",
-        "NOTHING_RECOGNISED": "No column name or \"label: value\" line could be matched with certainty. Add these facts by hand. Upload a corrected copy."
+        "NOTHING_RECOGNISED": "No column name or \"label: value\" line could be matched with certainty. Add these facts by hand. Upload a corrected copy.",
+        "TOO_MANY_FACTS": "Only part of this table was stored: one file can store at most 500 values. Split the table and upload the rest.",
+        "NOT_UTF8": "This CSV file is not saved as UTF-8. In your spreadsheet program choose \"Save as\" and \"CSV UTF-8\", then upload it again."
       }
     },
     "anomalies": {

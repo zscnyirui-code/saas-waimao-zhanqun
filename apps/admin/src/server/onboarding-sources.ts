@@ -8,7 +8,7 @@ import { z } from 'zod'
 import { recordScan } from '@/server/asset-upload'
 import { getDefaultStorefrontPublishBundle } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
-import { readSourceFile } from '@/server/source-read'
+import { contentRefusal, readSourceFile } from '@/server/source-read'
 import { screenUpload } from '@/server/virus-scan'
 
 // base64 of this stays under the 10 MB request limit of the smallest deployed nginx server block
@@ -126,6 +126,22 @@ export async function listImportSources(db: Db, session: AdminSession): Promise<
   })
 }
 
+/** A file refused only for its name takes the new name and gets a new parse attempt. */
+async function reopenRefused(tx: Queryable, session: AdminSession, id: string, input: { fileName: string; mimeType: string }, fileKind: string): Promise<void> {
+  const res = await tx.query(
+    `UPDATE source_file SET file_name = $3, mime_type = $4, kind = $5, scan_status = 'PENDING', scan_reason = NULL, parse_status = 'PENDING', parse_error = NULL
+      WHERE tenant_id = $1 AND id = $2 AND scan_status = 'REJECTED' AND parse_error = 'WRONG_FORMAT' RETURNING id`,
+    [session.tenantId, id, input.fileName, input.mimeType, fileKind],
+  )
+  if (!res.rows[0]) return
+  await tx.query(
+    `INSERT INTO parse_job (tenant_id, source_file_id, attempt, pipeline_version)
+     SELECT tenant_id, source_file_id, max(attempt) + 1, max(pipeline_version) FROM parse_job
+      WHERE tenant_id = $1 AND source_file_id = $2 GROUP BY tenant_id, source_file_id`,
+    [session.tenantId, id],
+  )
+}
+
 async function storeFile(
   tx: Queryable,
   session: AdminSession,
@@ -140,8 +156,11 @@ async function storeFile(
   const sha256 = createHash('sha256').update(bytes).digest('hex')
   const existing = await tx.query<{ id: string }>('SELECT id FROM source_file WHERE tenant_id = $1 AND sha256 = $2', [session.tenantId, sha256])
   if (existing.rows[0]) {
+    const { id } = existing.rows[0]
+    // the same bytes back under a name that fits them: check the file again (macros are then refused as such)
+    if (input.kind === 'file' && contentRefusal(bytes, input.fileName)?.readCode !== 'WRONG_FORMAT') await reopenRefused(tx, session, id, input, fileKind)
     await recordScan(tx, sha256, scan)
-    return existing.rows[0].id
+    return id
   }
   const bundle = getDefaultStorefrontPublishBundle()
   if (!bundle?.staticRootDir) throw new AppError('external_unavailable', 'file storage is not configured')
