@@ -2,7 +2,7 @@
 
 import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
 import { isIP } from 'node:net'
-import { AppError } from '@platform/core'
+import { AppError, isSiteLocale } from '@platform/core'
 import type { InquirySubmissionInput } from '@platform/crm-inquiries'
 import { STOREFRONT_CHAT_REPLIES } from '@platform/crm-inquiries/storefront-chat'
 import type { PlatformBackendRuntime } from '@platform/orchestration'
@@ -517,6 +517,12 @@ async function resolvePublishedSiteByHost(
   }
 }
 
+/** C5: the buyer's language is the language prefix of the page they wrote from (/zh-TW/contact); default-language pages have none. */
+function pageLanguage(landingPath: string | undefined): string | null {
+  const prefix = landingPath?.split(/[/?]/)[1]
+  return isSiteLocale(prefix) ? prefix : null
+}
+
 function buildLandingUrl(canonicalSiteUrl: string, landingPath?: string): string | undefined {
   if (!landingPath) return undefined
   if (landingPath.startsWith('/') && !landingPath.startsWith('//')) {
@@ -889,6 +895,7 @@ async function handleFormInquiry(
       buyerCompany: companyName ?? null,
       buyerCountry,
       subject: subject ?? null,
+      language: pageLanguage(attribution.safeLandingPath),
       landingUrl: attribution.landingUrl,
       utm: attribution.utm,
       ...(resolvedViewedProductIds ? { viewedProductIds: resolvedViewedProductIds } : {}),
@@ -1198,6 +1205,7 @@ async function handleInquiry(
       buyerCompany: companyName ?? null,
       buyerCountry,
       subject: subject ?? null,
+      language: pageLanguage(attribution.safeLandingPath),
       landingUrl: attribution.landingUrl,
       utm: attribution.utm,
       viewedProductIds: effectiveProductIds,

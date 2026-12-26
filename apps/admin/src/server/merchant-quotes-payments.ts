@@ -418,9 +418,13 @@ export async function createMerchantQuoteDraft(
     const perm = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'quote.create', 'write') AS allowed`)
     if (!perm.rows[0]?.allowed) throw new AppError('forbidden', 'insufficient permission to create quote')
 
+    let buyerLanguage: string | null = null
     if (input.inquiryId) {
-      const inq = await tx.query(`SELECT 1 FROM inquiry WHERE tenant_id = app_tenant_id() AND id = $1::uuid`, [input.inquiryId])
+      const inq = await tx.query<{ language: string | null }>(`SELECT language FROM inquiry WHERE tenant_id = app_tenant_id() AND id = $1::uuid`, [
+        input.inquiryId,
+      ])
       if (!inq.rows.length) throw new AppError('not_found', 'linked inquiry not found')
+      buyerLanguage = inq.rows[0]?.language ?? null
     }
     if (input.contactId && (await contactPrivacyAccess(tx, session, input.contactId)) !== 'ok') {
       throw new AppError('not_found', 'linked contact not found')
@@ -441,7 +445,7 @@ export async function createMerchantQuoteDraft(
        ) RETURNING id`,
       [
         input.kind ?? 'QUOTE',
-        input.locale ?? 'en',
+        input.locale ?? buyerLanguage ?? 'en',
         input.currency,
         input.inquiryId ?? null,
         input.incoterm ?? null,

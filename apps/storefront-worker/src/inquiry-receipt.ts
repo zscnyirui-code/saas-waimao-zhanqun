@@ -16,6 +16,10 @@ const WORDING = {
     'Hello,\n\nThank you for contacting {{company}}. We have received your inquiry and will reply to you.\n\nThis is an automatic confirmation.\n\n{{company}}',
   ],
   zh: ['我们已收到您的询盘 - {{company}}', '您好，\n\n感谢联系 {{company}}。我们已收到您的询盘，会尽快回复您。\n\n本邮件为系统自动发送的确认。\n\n{{company}}'],
+  'zh-TW': [
+    '我們已收到您的詢價 - {{company}}',
+    '您好，\n\n感謝聯絡 {{company}}。我們已收到您的詢價，會盡快回覆您。\n\n本郵件為系統自動發送的確認。\n\n{{company}}',
+  ],
   es: [
     'Hemos recibido su consulta - {{company}}',
     'Hola:\n\nGracias por contactar con {{company}}. Hemos recibido su consulta y le responderemos.\n\nEste es un mensaje automático de confirmación.\n\n{{company}}',
@@ -50,8 +54,10 @@ type Language = keyof typeof WORDING
 
 /** The language of the page the buyer wrote from, else of their browser, else English. */
 export function receiptLanguage(landingPath: string | null | undefined, acceptLanguage: string | null): Language {
-  const fromPath = landingPath?.match(/^\/([a-z]{2})(?:-[A-Za-z]{2})?(?:\/|\?|$)/)?.[1]
-  const fromBrowser = acceptLanguage?.trim().slice(0, 2).toLowerCase()
+  // Traditional Chinese has its own wording; every other tag is looked up by its two-letter language
+  const code = (tag: string | undefined) => (tag && /^zh-(tw|hk|mo|hant)/i.test(tag) ? 'zh-TW' : tag?.slice(0, 2).toLowerCase())
+  const fromPath = code(landingPath?.match(/^\/([a-z]{2}(?:-[A-Za-z]{2})?)(?:\/|\?|$)/)?.[1])
+  const fromBrowser = code(acceptLanguage?.trim())
   const known = (code: string | undefined): code is Language => code !== undefined && code in WORDING
   return known(fromPath) ? fromPath : known(fromBrowser) ? fromBrowser : 'en'
 }
@@ -103,7 +109,7 @@ export async function sendInquiryReceipt(
       fromEmail: (sender.match(/<([^>]+)>/)?.[1] ?? sender).toLowerCase(),
       subject,
       body,
-      chinese: language === 'zh',
+      chinese: language.startsWith('zh'),
       provider: apiKey ? 'resend' : null,
       inboundDomain: apiKey ? process.env.INBOUND_MAIL_DOMAIN?.trim() : null,
     })

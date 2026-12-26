@@ -2395,7 +2395,14 @@ export async function assembleMerchantSiteSpecFromDb(params: {
   const savedNav = siteSettingsSchema.shape.header.shape.nav.safeParse(
     (snapshot.site?.settings as { header?: { nav?: unknown } } | null | undefined)?.header?.nav,
   )
-  const nav = (savedNav.success ? savedNav.data : []).filter((item) => !item.link || isLinkValid(item.link, validPageIds))
+  const nav = (savedNav.success ? savedNav.data : [])
+    .filter((item) => !item.link || isLinkValid(item.link, validPageIds))
+    .map((item) => {
+      // A language added after the menu was saved has no label yet. A built-in label the merchant kept is translated with it.
+      const builtin = defaultNav.find((d) => d.link?.kind === 'page' && item.link?.kind === 'page' && d.link.pageId === item.link.pageId)
+      const kept = builtin && item.label.en?.toLowerCase() === builtin.label.en?.toLowerCase()
+      return kept ? { ...item, label: { ...builtin.label, ...item.label } } : item
+    })
   const linksTo = (pageId: string) => nav.some((item) => item.link?.kind === 'page' && item.link.pageId === pageId)
   if (catalogPageId && validPageIds.has(catalogPageId) && nav.length > 0 && nav.length < 8 && !linksTo(catalogPageId)) {
     nav.splice(1, 0, { label: buildLocalizedMap(locales, (l) => siteChrome(l).products), link: pageLink(catalogPageId) })
@@ -2451,7 +2458,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
         privacyPageId: privacyPage.id,
         termsPageId: termsPage.id,
       },
-      copyright: buildLocalizedMap(locales, (l) => (l.startsWith('zh') ? `${brandZh}。${siteChrome(l).rights}` : `${brandEn}. ${siteChrome(l).rights}`)),
+      copyright: buildLocalizedMap(locales, (l) => (l.startsWith('zh') ? `${brandZh}。${siteChrome(l).rights}` : `${brandEn.replace(/\.$/, '')}. ${siteChrome(l).rights}`)),
       social: [],
       aiNotice: false,
     },

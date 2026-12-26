@@ -1417,6 +1417,9 @@ function buildThemeCss(theme: Theme, settings: SiteSettings): string {
     `.site-footer { background: var(--color-surface); border-top: 1px solid var(--color-border); padding-block: 2.5rem; margin-top: 2rem; color: var(--color-text-muted); }`,
     `.footer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1.5rem; }`,
     `.site-footer a { color: var(--color-text); }`,
+    // Right-to-left pages: Latin names and typed text keep their own direction; addresses and numbers stay left to right
+    `[dir="rtl"] :is(.brand-link span, input, textarea) { unicode-bidi: plaintext; }`,
+    `[dir="rtl"] :is(input[type="email"], input[type="tel"]) { direction: ltr; text-align: right; }`,
     `.cookie-consent-bar { position: fixed; inset-inline: 0; bottom: 0; z-index: 20; background: var(--color-surface); border-top: 1px solid var(--color-border); padding-block: 0.65rem; box-shadow: var(--shadow-card); }`,
     `.cookie-consent-bar[hidden] { display: none; }`,
     `.consent-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }`,
@@ -1627,12 +1630,14 @@ function buildInteractiveJs(flags: InteractiveNeeds): string {
       '    var l = (rootEl && typeof rootEl.getAttribute === "function" ? rootEl.getAttribute("lang") || "en" : "en").toLowerCase();',
       '    if (l.indexOf("zh-tw") === 0 || l.indexOf("zh-hk") === 0 || l.indexOf("zh-hant") === 0) return "zh-TW";',
       '    if (l.indexOf("zh") === 0) return "zh-CN";',
+      '    if (l.indexOf("ar") === 0) return "ar";',
       '    return "en";',
       '  })();',
       '  var formMessages = {',
       '    en: { submitted: "Submitted", reference: "Reference: {id}", unconfirmed: "Acceptance could not be confirmed. Your entries are preserved.", subscribed: "Subscribed", turnstileRequired: "Please complete the human verification check before submitting.", forbidden: "Human verification failed. Please retry.", rateLimited: "Too many submissions. Please try again later.", unavailable: "Verification service is temporarily unavailable. Please try again shortly.", failed: "Submission failed. Please check your input and try again.", network: "Network error. Please check your connection and try again." },',
       '    "zh-CN": { submitted: "已提交", reference: "回执编号：{id}", unconfirmed: "未能确认受理回执，您填写的内容已保留。", subscribed: "已订阅", turnstileRequired: "请先完成人机验证后再提交。", forbidden: "人机验证未通过，请重试。", rateLimited: "提交过于频繁，请稍后再试。", unavailable: "验证服务暂不可用，请稍后再试。", failed: "提交失败，请检查填写内容后重试。", network: "网络异常，请检查网络连接后重试。" },',
-      '    "zh-TW": { submitted: "已提交", reference: "回執編號：{id}", unconfirmed: "未能確認受理回執，您填寫的內容已保留。", subscribed: "已訂閱", turnstileRequired: "請先完成人機驗證後再提交。", forbidden: "人機驗證未通過，請重試。", rateLimited: "提交過於頻繁，請稍後再試。", unavailable: "驗證服務暫不可用，請稍後再試。", failed: "提交失敗，請檢查填寫內容後重試。", network: "網路異常，請檢查網路連線後重試。" }',
+      '    "zh-TW": { submitted: "已提交", reference: "回執編號：{id}", unconfirmed: "未能確認受理回執，您填寫的內容已保留。", subscribed: "已訂閱", turnstileRequired: "請先完成人機驗證後再提交。", forbidden: "人機驗證未通過，請重試。", rateLimited: "提交過於頻繁，請稍後再試。", unavailable: "驗證服務暫不可用，請稍後再試。", failed: "提交失敗，請檢查填寫內容後重試。", network: "網路異常，請檢查網路連線後重試。" },',
+      '    ar: { submitted: "تم الإرسال", reference: "المرجع: {id}", unconfirmed: "تعذّر تأكيد استلام الطلب. تم الاحتفاظ بما أدخلته.", subscribed: "تم الاشتراك", turnstileRequired: "يرجى إكمال التحقق من أنك إنسان قبل الإرسال.", forbidden: "فشل التحقق. يرجى المحاولة مرة أخرى.", rateLimited: "محاولات كثيرة جداً. يرجى المحاولة لاحقاً.", unavailable: "خدمة التحقق غير متاحة مؤقتاً. يرجى المحاولة بعد قليل.", failed: "تعذّر الإرسال. يرجى التحقق من المدخلات والمحاولة مرة أخرى.", network: "خطأ في الشبكة. يرجى التحقق من اتصالك والمحاولة مرة أخرى." }',
       '  };',
       '  var fm = formMessages[formLocale] || formMessages.en;',
       '  function statusForError(code) {',
@@ -1697,6 +1702,16 @@ function buildInteractiveJs(flags: InteractiveNeeds): string {
       '        unconfirmed: "未能確認受理回執（未取得有效回執編號），您填寫的內容已保留。",',
       '        network: "連線異常，受理狀態未確認，您填寫的內容已保留。",',
       '        rejected: "本次送出未被受理，您填寫的內容已保留，請檢查後重試。"',
+      '      };',
+      '    }',
+      '    if (low.indexOf("ar") === 0) {',
+      '      return {',
+      '        sending: "جارٍ الإرسال…",',
+      '        accepted: "تم قبول طلبك (المرجع: {id}).",',
+      '        reference: "المرجع: {id}",',
+      '        unconfirmed: "تعذّر تأكيد استلام الطلب. تم الاحتفاظ بما أدخلته.",',
+      '        network: "انقطع الاتصال ولم يتم تأكيد القبول. تم الاحتفاظ بما أدخلته.",',
+      '        rejected: "لم يُقبل الإرسال. تم الاحتفاظ بما أدخلته، يرجى التحقق والمحاولة مرة أخرى."',
       '      };',
       '    }',
       '    if (low.indexOf("zh") === 0) {',
@@ -2817,6 +2832,13 @@ const FOOTER_LEGAL_COPY: Readonly<Record<SiteLocale, FooterLegalCopy>> = {
   },
 }
 
+/** On a right-to-left page the company name before the rights sentence keeps its own direction, so "Co., Ltd." stays whole. */
+function copyrightHtml(copyright: string, locale: SiteLocale): string {
+  const rights = isRtl(locale) && locale in SITE_CHROME ? SITE_CHROME[locale as TranslatedSiteLocale].rights : ''
+  if (!rights || !copyright.endsWith(rights)) return escapeHtml(copyright)
+  return `<bdi>${escapeHtml(copyright.slice(0, -rights.length).trim())}</bdi> ${escapeHtml(rights)}`
+}
+
 function renderFooter(ctx: CompileContext): string {
   const { settings, locale, theme } = ctx
   const defLoc = settings.defaultLocale
@@ -2854,7 +2876,7 @@ function renderFooter(ctx: CompileContext): string {
   const copyright = localizeText(settings.footer.copyright, locale, defLoc)
   const aiNote = settings.footer.aiNotice ? `<p class="ai-notice">${escapeHtml(legalCopy.aiNotice)}</p>` : ''
 
-  return `<footer class="site-footer" data-layout="${escapeHtml(theme.layout.footer)}"><div class="container footer-grid">${colsHtml}<div class="footer-legal"><h2>${escapeHtml(legalCopy.heading)}</h2><ul><li><a href="${escapeHtml(privacyHref)}">${escapeHtml(legalCopy.privacy)}</a></li><li><a href="${escapeHtml(termsHref)}">${escapeHtml(legalCopy.terms)}</a></li><li><a href="${BUYER_REPORT_FORM_HREF}" rel="nofollow">${escapeHtml(legalCopy.report)}</a></li></ul>${contactItems.length > 0 ? `<div class="footer-contact">${contactItems.join(' | ')}</div>` : ''}</div></div><div class="container footer-bottom"><p>${escapeHtml(copyright)}</p>${aiNote}</div></footer>`
+  return `<footer class="site-footer" data-layout="${escapeHtml(theme.layout.footer)}"><div class="container footer-grid">${colsHtml}<div class="footer-legal"><h2>${escapeHtml(legalCopy.heading)}</h2><ul><li><a href="${escapeHtml(privacyHref)}">${escapeHtml(legalCopy.privacy)}</a></li><li><a href="${escapeHtml(termsHref)}">${escapeHtml(legalCopy.terms)}</a></li><li><a href="${BUYER_REPORT_FORM_HREF}" rel="nofollow">${escapeHtml(legalCopy.report)}</a></li></ul>${contactItems.length > 0 ? `<div class="footer-contact">${contactItems.join(' | ')}</div>` : ''}</div></div><div class="container footer-bottom"><p>${copyrightHtml(copyright, locale)}</p>${aiNote}</div></footer>`
 }
 
 function findChatLauncherBlockProps(blocks: readonly unknown[]): Record<string, unknown> | null {
