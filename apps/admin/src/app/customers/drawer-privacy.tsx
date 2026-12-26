@@ -55,6 +55,7 @@ export function DrawerPrivacy({ locale, tenantId, action, customer, buildFile, o
     company: customer.company,
     contactName: customer.contact,
     email: customer.email ?? '—',
+    phone: '',
     country: '—',
     source: '—',
     ownerId: null,

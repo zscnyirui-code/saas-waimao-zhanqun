@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "76a3f88cdddca246bd39334aaff4132e8c3b9ee87133f484764e4539c3e3180c",
+  "head": "7d63d3609a5f102293539b38d3d257d25da7a9b7300919388aaace90c25a7cb8",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12961,
+  "seq": 12995,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -24850,6 +24850,28 @@
       "title": "锁定企业核验升级后重发站点的收录指令切换",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "A5-AI-CREDITS-REAL-USE": {
+      "accept": "An AI action charges the reported use once; a failed action without use releases the hold.",
+      "attempts": 0,
+      "created_at": "2026-12-25T12:06:57.111Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "A5-AI-CREDITS-REAL-USE",
+      "kind": "feature",
+      "module": "A5",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T12:06:57.549Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Credits are reserved, charged for actual use and released on failure",
+      "updated_at": "2026-12-25T12:06:57.549Z"
+    },
     "A5-ASSET-UNLINK-USAGE-PG-DOT5": {
       "accept": "两合成商品在全迁移本地 PGlite 共用一图；夹具逐个解除关联，实际商品素材 GET 与用量工作台经真实 GET 核素材、派生和总字节。关联归零不减用量，只有夹具清理该图后扣除图和级联派生，另存图仍计入。不声称有删除接口、物理存储操作、实际文件上传或计费。",
       "attempts": 0,
@@ -26833,6 +26855,28 @@
       "title": "A7-03 平台子域的默认诊断与点名诊断均以本租户已挂接路由为准",
       "updated_at": "2026-12-22T04:03:07.938Z"
     },
+    "A7-PUBLIC-HELP-ARTICLES": {
+      "accept": "An article published in Ops appears on /help in its language, a withdrawn one answers 404 at once, and built-in guides keep working without the database.",
+      "attempts": 0,
+      "created_at": "2026-12-25T12:07:01.128Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "A7-PUBLIC-HELP-ARTICLES",
+      "kind": "fix",
+      "module": "A7-01",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T12:07:01.454Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "Show published Ops help articles in the public help center",
+      "updated_at": "2026-12-25T12:07:01.454Z"
+    },
     "A7-RELEASE-FACT-GUIDE-DOT5": {
       "accept": "全迁移隔离 PGlite 合成店主引用待确认事实，读真实质检报告并按报告代码查询双语帮助；经正常确认后显式重发，新报告通过、唯一 LIVE，原失败报告保留。帮助为合成夹具，调用方显式串接，无自动跳转或实际发布。",
       "attempts": 0,
@@ -28781,6 +28825,28 @@
       "status": "ready",
       "title": "Company minimum order and lead time are stored; report recipients are picked by name",
       "updated_at": "2026-12-24T19:37:37.429Z"
+    },
+    "ADM-CONTACT-IMPORT-COLUMNS-REAL": {
+      "accept": "Every column reported as imported is stored and visible; a refused file names row and field.",
+      "attempts": 0,
+      "created_at": "2026-12-25T12:48:05.134Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-CONTACT-IMPORT-COLUMNS-REAL",
+      "kind": "feature",
+      "module": "D4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Merged through train 14. Nothing is marked as passed here.",
+          "ts": "2026-12-25T12:48:05.478Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Contact import shows phone and names bad rows",
+      "updated_at": "2026-12-25T12:48:05.478Z"
     },
     "ADM-CONTENT-BRAND-PERSIST-REAL": {
       "accept": "Brand fields, contact visibility, colors, fonts, banned terms and quiet-hours time zone survive reload; SALES cannot save; tenant B sees nothing",
@@ -37664,6 +37730,28 @@
       "title": "报价草稿价格来源守卫（F04）与移除硬编码贸易条款（UI-DX-13）",
       "updated_at": "2026-12-21T19:42:16.554Z"
     },
+    "ADM-QUOTE-SEND-LINK-REAL": {
+      "accept": "Send a quote from /quotes, /mobile/quotes or /mobile/approvals: the buyer link is shown once and opens the quote on the published site",
+      "attempts": 0,
+      "created_at": "2026-12-25T12:48:08.530Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-QUOTE-SEND-LINK-REAL",
+      "kind": "feature",
+      "module": "E1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Merged through train 14. Nothing is marked as passed here.",
+          "ts": "2026-12-25T12:48:08.774Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Sent quotes hand over the buyer link and show their true status",
+      "updated_at": "2026-12-25T12:48:08.774Z"
+    },
     "ADM-RECON-REFUNDS": {
       "accept": "在独占路径 apps/admin/src/app/quotes/reconciliation/** 与独立锁测 apps/admin/tests/adm-recon-refunds.test.ts 内交付 /quotes/reconciliation 对账流水、水单核销与原路退款工作台（UI-DK-05 / D40 / RD13 / RD14 / RD15 / RD27 / RD28 / RD43 / RD44 / B-007 / OX01）：1) 对接 GET /api/merchant/ledger/transactions 展示入账流水表（入账时间、无损 BigInt 整数最小货币单位金额、付款方脱敏摘要、渠道来源、匹配状态），支持“全部 / 未匹配 / 已匹配 / 不可手工核销”四档筛选，完整覆盖加载骨架屏、真实空态、500 错误可重试态及 404/501 后端接口未接入诚实态（绝不把 404/501 伪装为空表）；2) 水单核销三态：RD13 选择未匹配流水并关联水单凭证调用 POST /api/merchant/ledger/matches 核销，RD14 自动入账或锁定流水禁用核销并通过 aria-describedby 关联展示不可手工核销原因，RD15 核销成功后立即变更为“已匹配”并展示脱敏核销回执；3) RD27 原路退款采用无损 BigInt 最小货币单位校验（<= 0 或超出可退余额时展示内联报错并禁用提交按钮）并执行财务角色授权检查（非店主/财务角色拦截），B-007 无 PSP 连接时诚实提示“支付机构未连接”；4) RD43/RD44 提交前弹出原生 <dialog> 强制 6 位数字 TOTP 二次验证（未通过或取消时严格 0 次 POST /api/payment-requests/[id]/refunds 请求），提交后及 GET /api/payment-requests/[id]/refunds 展示 RD28 等待机构退款回执状态时间线（已提交 → 机构处理中 → 原路退回完成/异常）；5) 遵循 Tokens v2 零硬编码色值、min-h-11 触控高度、1440 桌面表格 + 390 移动卡片双形态零横向溢出、36 位 UUID 全局脱敏与 zh-CN/en 双语 100% 递归对称。",
       "attempts": 0,
@@ -39829,6 +39917,28 @@
       "title": "Invitations from the team roles page reach the invitee",
       "updated_at": "2026-12-24T14:59:25.769Z"
     },
+    "ADM-TEAM-OWNER-GUARD-REAL": {
+      "accept": "Choose Owner for a member on /team/roles-invite and /settings/members: 409, roles unchanged, the page explains the transfer step",
+      "attempts": 0,
+      "created_at": "2026-12-25T12:48:11.616Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-TEAM-OWNER-GUARD-REAL",
+      "kind": "feature",
+      "module": "A2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Merged through train 14. Nothing is marked as passed here.",
+          "ts": "2026-12-25T12:48:11.857Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Choosing Owner for a member never hands over ownership at once",
+      "updated_at": "2026-12-25T12:48:11.857Z"
+    },
     "ADM-TEAM-ROLES-INVITE": {
       "accept": "在独占路径 apps/admin/src/app/team/roles-invite/** 与独立锁测 apps/admin/tests/adm-team-roles-invite.test.ts 内交付 UI-DK-10 团队成员角色权限矩阵与邮箱邀请工作台（零改动既有路由与全局 messages/*.json）：1) 清晰展示 owner/admin/member/viewer 四类角色在站点编辑发布、询盘报价审批、钱包充值开票、团队成员管理四大业务域的能力边界单一真源矩阵，支持 <search> 地标下按角色筛选与关键词搜索，修改成员角色调用 PATCH /api/team/members/:memberId/role（携带 expectedVersion 乐观锁并在 409 并发冲突时保持原状态、弹出告警与刷新名录入口）；2) 最后一位所有者防锁定硬保护（Last-Owner Lockout Guard）：当组织仅剩 1 位活跃 owner 时，前端与模型层双重禁止将其降权或移除（禁用对应控件、0 写请求并清晰解释组织至少需保留一位所有者请先委任其他成员为所有者），移除成员或委任/降权 owner 前弹出原生 <dialog>（showModal()、aria-labelledby，零冗余 role/aria-modal）二次确认，member/viewer（及 403）访问自动切换只读权限视图且 0 写操作入口；3) 邀请新成员提交 POST /api/team/invitations，提交前拦截非法邮箱格式、已存在成员与待接受重复邀请（0 写请求），展示待接受邀请队列（目标邮箱、预设角色、过期倒计时、重发与撤销），emailConfigured === false 时诚实展示系统发信未接入并生成一次性邀请链接供手动复制发送，闭环 409/404·501/429 冷却/500 保留输入重试；4) 满足 loading/empty/500/404·501 四态守卫、Tokens v2 零硬编码色值、min-h-11（>=44px）、1440/390 双视口零溢出、36 位 UUID 全量脱敏及 zh-CN/en 双语 100% 递归对称（零内部研发编号泄露）。",
       "attempts": 0,
@@ -40400,6 +40510,28 @@
       "status_reason": "主线已合入交付（commit d6fca2a16）",
       "title": "商户后台：钱包总分项预算、超额停顿二次确认续跑、任务前八态估价与自动充值工作台（P1）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "ADM-WALLET-DISPUTE-OUTCOME": {
+      "accept": "A resolved dispute shows its outcome and reply after a reload; older adjustments can be paged.",
+      "attempts": 0,
+      "created_at": "2026-12-25T12:07:05.020Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-WALLET-DISPUTE-OUTCOME",
+      "kind": "feature",
+      "module": "A5",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T12:07:05.324Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "The merchant sees how a charge dispute ended and the support reply",
+      "updated_at": "2026-12-25T12:07:05.324Z"
     },
     "ADM-WALLET-DISPUTE-SLIP-PERSIST": {
       "accept": "#134 disputed charge shows Under Dispute Review after reload; #137 submitted slip stays listed; second tenant sees neither",
@@ -43234,6 +43366,28 @@
       "status_reason": "主线已合入交付（commit 06d994a72）",
       "title": "企业标志不接受视频或普通文件（PR #243 补登）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "B3-BRAND-SITES-FOLLOW-RELEASES": {
+      "accept": "Publishing or rolling back from the release console also updates the online brand sites.",
+      "attempts": 0,
+      "created_at": "2026-12-25T12:07:09.009Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "B3-BRAND-SITES-FOLLOW-RELEASES",
+      "kind": "fix",
+      "module": "B3-09",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T12:07:09.330Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "Update brand sites when a release is published or rolled back",
+      "updated_at": "2026-12-25T12:07:09.330Z"
     },
     "B3-BRAND-VOICE-PG": {
       "attempts": 1,
@@ -46599,6 +46753,28 @@
       "status_reason": "主线已合入交付（commit 70ca7b038）",
       "title": "按家电行业包识别容量表头并双向换算升与毫升",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "B6-B7-ATTRIBUTE-NAMES-AND-STANDARD-TERMS": {
+      "accept": "A merchant's own attribute appears on the site under its given name, and members with the right role can add and change standard translations.",
+      "attempts": 0,
+      "created_at": "2026-12-25T12:48:14.733Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "B6-B7-ATTRIBUTE-NAMES-AND-STANDARD-TERMS",
+      "kind": "fix",
+      "module": "B6-07",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T12:48:14.972Z"
+        }
+      ],
+      "priority": "P2",
+      "status": "ready",
+      "title": "Publish attribute names and manage standard translations",
+      "updated_at": "2026-12-25T12:48:14.972Z"
     },
     "B6-CUSTOM-ATTRIBUTE-CREATE-PG": {
       "accept": "只创建本租户自定义属性定义，不修改行业包或提交声明",
@@ -50076,6 +50252,28 @@
       "status_reason": "主线已合入交付（commit 61ecda71e）",
       "title": "统一挂载编辑器生命周期套件（2 秒自动保存、编辑锁、版本差异回滚与多页切换）到可视化画布外壳",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "C3-EDITOR-OPENS-SITE-LANGUAGE": {
+      "accept": "Text typed for an English-default site is published in English on the front page under a Chinese console.",
+      "attempts": 0,
+      "created_at": "2026-12-25T12:07:12.926Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "C3-EDITOR-OPENS-SITE-LANGUAGE",
+      "kind": "feature",
+      "module": "C3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T12:07:13.227Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "The editor opens the site's default language, and a quote can be created from an inquiry",
+      "updated_at": "2026-12-25T12:07:13.227Z"
     },
     "C3-FORM-SETTINGS-INTAKE-DOT5": {
       "accept": "C3-12、D1-12：本地合成商户保留固定必填，显式配置采购数量、双语标签和回执提示，核对编辑器回读、预览、原版及显式本地重发后的 Worker 表单结构。确有断点只加分片登记对应工位修复，不实际提交询盘、不发送或改业务源码。",
@@ -61248,6 +61446,28 @@
       "title": "D4 按商机编号只读本人负责商机的当前阶段（含已成交和已流失）",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "D4-QUOTE-FROM-CUSTOMER": {
+      "accept": "A quote started from a customer keeps that customer after a reload; the source filter lists stored sources.",
+      "attempts": 0,
+      "created_at": "2026-12-25T12:07:17.172Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "D4-QUOTE-FROM-CUSTOMER",
+      "kind": "feature",
+      "module": "D4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T12:07:17.492Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Start a quote from a customer, stored sources and country names on import",
+      "updated_at": "2026-12-25T12:07:17.492Z"
+    },
     "D4-REOPEN-DUE-HANDOFF-DOT5": {
       "accept": "D4-02：合成销售两笔商机分别成交与流失，阶段仓储读到关闭状态，到期清单与编辑基线均不再列出。按原日期分别重开后回到清单，原金额保持；改期及重放仅记一次，按新截止日回读。阶段变化以明确本地 MEMBER 事务布置，不声称有阶段写 API。",
       "attempts": 0,
@@ -63481,6 +63701,28 @@
       "title": "E1 报价草稿支持企业档案中的其余六个贸易术语并提供双语进口责任提示",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "E1-QUOTE-LEGAL-SELLER-NAME": {
+      "accept": "Save a company name, send a quote: the buyer page and PDF show that name, not the workspace name.",
+      "attempts": 0,
+      "created_at": "2026-12-25T12:48:17.810Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "E1-QUOTE-LEGAL-SELLER-NAME",
+      "kind": "feature",
+      "module": "E1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Merged through train 14. Nothing is marked as passed here.",
+          "ts": "2026-12-25T12:48:18.054Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Quotes show the saved company legal name as seller",
+      "updated_at": "2026-12-25T12:48:18.054Z"
+    },
     "E1-QUOTE-LINE-BOUNDS": {
       "accept": "仅修正 packages/trade-payments/src/payout-and-quotes.ts 既有创建及修订共用的行校验。按 0610 quote_line 上限，延用 trim 后描述最多 2000 个 Unicode 码点，正整数数量最大 99,999,999,999（numeric(14,3) 的 11 位整数部分）。保留 BigInt 金额、最小货币单位、权限与原有整数约定；越界 validation_failed。独立合成锁测核对 quotes.createDraft / createQuoteDraft 及 reviseQuote 的 2000/2001 码点、零单价隔离数量上界、后行无效不得耗号或记成功审计、修订失败旧版不变且合法重试可成功。不改迁移、冻结接口、HTTP/UI；不发送报价、不收付款，不声称已完成数据库或生产接入。",
       "attempts": 0,
@@ -64001,6 +64243,28 @@
       "status": "ready",
       "title": "Buyers can open the merchant's stored payment link, and quotes move their inquiry to Quoted",
       "updated_at": "2026-12-25T01:34:56.863Z"
+    },
+    "E3-DEPOSIT-BALANCE-AND-ORDER-CANCEL": {
+      "accept": "A quote can be collected as deposit plus balance that add up to the total, an order in production can be cancelled with a reason, and the export page names the merchant's tax duty.",
+      "attempts": 0,
+      "created_at": "2026-12-25T12:07:21.167Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "E3-DEPOSIT-BALANCE-AND-ORDER-CANCEL",
+      "kind": "fix",
+      "module": "E3-01",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T12:07:21.499Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "Request a deposit and balance, cancel an order, show the tax note",
+      "updated_at": "2026-12-25T12:07:21.499Z"
     },
     "E3-PAYMENT-RECEIVED-NOTICE-AND-LINKS": {
       "accept": "Recording money notifies owner, finance and the quote author, the buyer gets a receipt, the same bank reference counts once, and a missing or foreign request says not found",
@@ -66270,6 +66534,28 @@
       "status": "ready",
       "title": "Content hub keeps the sources the merchant ticked and publishes them",
       "updated_at": "2026-12-24T13:04:28.792Z"
+    },
+    "F6-F8-ARTICLE-FORMAT-AND-CAMPAIGN-FIGURES": {
+      "accept": "Article formatting appears on the published page, a claim in bold still needs a confirmed fact, campaigns with a shared tracking code keep their own figures, and the landing page fits the campaign type.",
+      "attempts": 0,
+      "created_at": "2026-12-25T12:48:21.126Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "F6-F8-ARTICLE-FORMAT-AND-CAMPAIGN-FIGURES",
+      "kind": "fix",
+      "module": "F6-01",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T12:48:21.541Z"
+        }
+      ],
+      "priority": "P2",
+      "status": "ready",
+      "title": "Publish formatted articles and count each campaign on its own",
+      "updated_at": "2026-12-25T12:48:21.541Z"
     },
     "F7-IMPORT-NO-ASSUMED-CONSENT": {
       "accept": "Importing without choosing a consent basis stores no opt-in; choosing opt-in stores it",
@@ -84939,6 +85225,28 @@
       "title": "Buyers see a receipt after sending the site's inquiry form",
       "updated_at": "2026-12-24T17:54:45.149Z"
     },
+    "SITE-PRIVACY-REQUEST-REAL": {
+      "accept": "On a published site send a privacy request, a basket inquiry and an OEM request; each is stored once for that merchant only and the buyer sees the stored result",
+      "attempts": 0,
+      "created_at": "2026-12-25T12:48:24.455Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "SITE-PRIVACY-REQUEST-REAL",
+      "kind": "feature",
+      "module": "C6",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Merged through train 14. Nothing is marked as passed here.",
+          "ts": "2026-12-25T12:48:24.703Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Buyer privacy requests, cookie choice, basket and OEM forms reach the merchant",
+      "updated_at": "2026-12-25T12:48:24.703Z"
+    },
     "SITE-SEO-TAGS-PUBLISH": {
       "accept": "Save an SEO title with angle brackets, publish, and see the escaped text on the published page",
       "attempts": 0,
@@ -85877,6 +86185,72 @@
       "status": "ready",
       "title": "Date picker and direct upload use maintained libraries",
       "updated_at": "2026-12-25T08:01:38.872Z"
+    },
+    "UI-DATE-PICKER-IN-DRAWER": {
+      "accept": "Date picker in the quote drawer: arrow keys, Enter and Escape work and focus returns to the field.",
+      "attempts": 0,
+      "created_at": "2026-12-25T12:07:25.197Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "UI-DATE-PICKER-IN-DRAWER",
+      "kind": "feature",
+      "module": "E1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T12:07:25.624Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Arrow keys work when the date picker opens in a drawer",
+      "updated_at": "2026-12-25T12:07:25.624Z"
+    },
+    "UI-RECENT-VISITS-PER-WORKSPACE": {
+      "accept": "Ctrl+K lists the pages visited in this workspace only.",
+      "attempts": 0,
+      "created_at": "2026-12-25T12:07:29.273Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "UI-RECENT-VISITS-PER-WORKSPACE",
+      "kind": "feature",
+      "module": "C1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T12:07:29.591Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Recent visits in the command menu and pickers on Radix Popover",
+      "updated_at": "2026-12-25T12:07:29.591Z"
+    },
+    "UI-TABLES-SORTING": {
+      "accept": "Lists sort by column and keep the order on the next page.",
+      "attempts": 0,
+      "created_at": "2026-12-25T12:07:33.226Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "UI-TABLES-SORTING",
+      "kind": "feature",
+      "module": "C1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-25T12:07:33.539Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Table sorting on TanStack Table",
+      "updated_at": "2026-12-25T12:07:33.539Z"
     },
     "UI-TOAST-AND-COMMAND-LIBRARIES": {
       "accept": "Two notices stack, pause on hover and can be closed by keyboard; Ctrl+K finds and opens a page with the highlight always visible; no hand-rolled copy remains",
