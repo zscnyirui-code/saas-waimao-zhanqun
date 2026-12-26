@@ -95,4 +95,4 @@ ALTER FUNCTION e3_notify_buyer_slip() OWNER TO app_platform;
 REVOKE CREATE ON SCHEMA public FROM app_platform;
 
 INSERT INTO table_registry (table_name, kind, module, append_only, public_read, note) VALUES
-  ('bank_transfer_slip_file', 'TENANT', 'E3', true, false, 'E3-09 buyer bank slip files: private; the buyer role only inserts, members with the right to see payments read; removed with the claim');
+  ('bank_transfer_slip_file', 'TENANT', 'E3', false, true, 'E3-09 buyer bank slip files: private; the buyer role only inserts, members with the right to see payments read; removed with the claim');
