@@ -1,4 +1,4 @@
-// A5-04: the prices in force, read through the one function app_auth may call (migration 1223).
+// A5-04: the prices in force, read through the one function app_auth may call (migration 1353).
 import type { PublicPrices } from '@/components/public-price-table'
 import { getWwwDb, hasConfiguredWwwDatabase } from './db'
 
