@@ -15,19 +15,22 @@ export async function POST(request: Request, { params }: { params: Promise<{ req
     if (!parsed.success) return jsonFailure('invalid_input')
     const db = await getDb()
     const result = await markMerchantPaymentRequestOffline(db, auth.session, requestId, parsed.data)
-    fireAndForgetTenantWebhookEvent({
-      db,
-      session: auth.session,
-      eventType: 'payment.received',
-      payload: {
-        source: 'OFFLINE_RECONCILED',
-        paymentRequestId: requestId,
-        bankReference: parsed.data.bankReference,
-        currency: result.paymentRequest.currency,
-        amountMinor: result.paymentRequest.amountMinor,
-        status: result.paymentRequest.status,
-      },
-    })
+    // A part payment is not "payment received"; the transfer that completes the amount is.
+    if (result.paymentRequest.status === 'SUCCEEDED') {
+      fireAndForgetTenantWebhookEvent({
+        db,
+        session: auth.session,
+        eventType: 'payment.received',
+        payload: {
+          source: 'OFFLINE_RECONCILED',
+          paymentRequestId: requestId,
+          bankReference: parsed.data.bankReference,
+          currency: result.paymentRequest.currency,
+          amountMinor: result.paymentRequest.amountMinor,
+          status: result.paymentRequest.status,
+        },
+      })
+    }
     return jsonOk(result)
   } catch (error) {
     return mapRouteError(error)

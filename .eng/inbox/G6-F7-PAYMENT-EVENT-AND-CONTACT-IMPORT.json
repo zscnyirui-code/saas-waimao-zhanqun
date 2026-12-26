@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "G6-F7-PAYMENT-EVENT-AND-CONTACT-IMPORT",
+      "title": "Send the payment event for bank slips and read import files by their titles",
+      "kind": "fix",
+      "priority": "P1",
+      "module": "G6",
+      "deps": [],
+      "accept": "A confirmed full payment sends payment.received once, a repeated search import replaces its rows, and the contact import reads the right country or none."
+    },
+    {
+      "op": "task_note",
+      "id": "G6-F7-PAYMENT-EVENT-AND-CONTACT-IMPORT",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-25",
+      "task": "G6-F7-PAYMENT-EVENT-AND-CONTACT-IMPORT",
+      "title": "Send the payment event for bank slips and read import files by their titles",
+      "summary": "A confirmed full payment sends payment.received once, a repeated search import replaces its rows, and the contact import reads the right country or none."
+    }
+  ]
+}
