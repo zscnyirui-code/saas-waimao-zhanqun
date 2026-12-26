@@ -189,4 +189,29 @@ describe('C8-06 /site/domains texts and the domain target', () => {
     expect(page.querySelector('[data-domain-row="www.texts-ssr.com"]')?.textContent).toContain('Not set up yet')
     expect(page.innerHTML).not.toContain('edge.trade-platform.example')
   })
+
+  it.each(['OWNER', 'ADMIN'] as const)('asks for the verification status only as the owner (%s)', async (role) => {
+    const userId = role === 'OWNER' ? owner.userId : id(12)
+    if (role === 'ADMIN') {
+      await rows(`INSERT INTO user_account (id, email, display_name) VALUES ($1, 'admin@texts-a.test', 'Admin A')`, [userId])
+      await rows(`INSERT INTO membership (tenant_id, user_id, role, status) VALUES ($1, $2, 'ADMIN', 'ACTIVE')`, [owner.tenantId, userId])
+    }
+    ctx.locale = 'en'
+    ctx.session = { tenantId: owner.tenantId, userId }
+    const asked: string[] = []
+    const real = globalThis.fetch
+    vi.stubGlobal('fetch', (input: string, init?: RequestInit) => {
+      asked.push(input)
+      return real(input, init)
+    })
+    const page = await openDomains()
+    await vi.waitFor(async () => {
+      await settle()
+      expect(page.querySelector('[data-action="refresh-domains"]')?.hasAttribute('disabled')).toBe(false)
+    })
+    expect(asked).toContain('/api/site/domains')
+    expect(asked.includes('/api/merchant/kyb/status')).toBe(role === 'OWNER')
+    expect(page.textContent?.includes('The workspace owner sees the verification status')).toBe(role === 'ADMIN')
+    if (role === 'ADMIN') expect(page.querySelector('[data-kyb-gate]')).toBeNull()
+  })
 })

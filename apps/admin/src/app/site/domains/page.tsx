@@ -7,6 +7,7 @@ import { AppShell } from '@/components/app-shell'
 import { Button } from '@/components/ui/button'
 import { isValidUuid } from '@/server/api-http'
 import { getDb } from '@/server/db'
+import { memberRole } from '@/server/model-routing-pg'
 import { type AdminSession, requireSession } from '@/server/session'
 import en from '../messages/en.json'
 import zhCN from '../messages/zh-CN.json'
@@ -48,9 +49,26 @@ async function readInitialSiteDomains(session: AdminSession): Promise<{
   }
 }
 
+/** On any doubt: the owner's view, where the server still refuses what the role may not read */
+async function readViewerIsOwner(session: AdminSession): Promise<boolean> {
+  if (!isValidUuid(session.tenantId) || !isValidUuid(session.userId)) return true
+  try {
+    const db = await getDb()
+    const role = await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, (tx) => memberRole(tx, session))
+    return role === 'OWNER'
+  } catch {
+    return true
+  }
+}
+
 export default async function SiteDomainsPage() {
   const session = await requireSession()
-  const [locale, navT, initialLoaded] = await Promise.all([getLocale(), getTranslations('nav'), readInitialSiteDomains(session)])
+  const [locale, navT, initialLoaded, viewerIsOwner] = await Promise.all([
+    getLocale(),
+    getTranslations('nav'),
+    readInitialSiteDomains(session),
+    readViewerIsOwner(session),
+  ])
   const copy = (locale === 'en' ? en : zhCN).domains
   const title = navT('siteDomains')
   const cname = locale === 'en' ? cnameEn : cnameZh
@@ -76,6 +94,7 @@ export default async function SiteDomainsPage() {
 
         <SiteDomainsWorkbench
           locale={locale}
+          viewerIsOwner={viewerIsOwner}
           {...(initialLoaded ? { initialDomains: initialLoaded.initialDomains, initialPlatformSite: initialLoaded.initialPlatformSite } : {})}
         />
 
