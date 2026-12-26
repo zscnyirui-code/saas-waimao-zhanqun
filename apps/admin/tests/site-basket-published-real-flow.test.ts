@@ -161,7 +161,7 @@ describe('basket on a published merchant site', () => {
       ['name', 'Buyer'],
       ['email', 'buyer@example.test'],
       ['message', 'Please quote'],
-    ]) {
+    ] as const) {
       doc.querySelector(`form[data-basket-form] [name="${name}"]`).value = value
     }
     doc.querySelector('form[data-basket-form] [name="consent"]').checked = true

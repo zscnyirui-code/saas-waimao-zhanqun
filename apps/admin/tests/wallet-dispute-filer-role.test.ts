@@ -69,7 +69,7 @@ describe('who may dispute a usage charge', () => {
   afterAll(() => fx?.close())
 
   const offered = async () => {
-    const res = await refundDispute(new Request(`${ORIGIN}/api/wallet/refund-dispute`))
+    const res = await refundDispute()
     return normalizeWalletRefundDisputeSnapshot((await res.json()) as object).usageCharges.map((c) => c.canDispute)
   }
   const tickets = async () =>
