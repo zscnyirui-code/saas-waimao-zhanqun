@@ -48,7 +48,7 @@ export interface PgSiteDomainRow {
 export interface PgWorkflowRunRow {
   readonly id: string
   readonly tenantId: string
-  readonly workflowKey: 'W1_INTAKE' | 'W2_SITE_BUILD' | 'W3_SITE_EDIT' | 'W4_INQUIRY' | 'W5_WEEKLY_BRIEF'
+  readonly workflowKey: 'W1_INTAKE' | 'W2_SITE_BUILD' | 'W3_SITE_EDIT' | 'W4_INQUIRY' | 'W5_WEEKLY_BRIEF' | 'E1_QUOTE_APPROVAL'
   readonly status: 'QUEUED' | 'RUNNING' | 'WAITING_APPROVAL' | 'SUCCEEDED' | 'FAILED' | 'CANCELLED'
   readonly costMicros: number
   readonly budgetMicros: number

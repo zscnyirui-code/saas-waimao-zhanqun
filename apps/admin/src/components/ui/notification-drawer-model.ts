@@ -8,6 +8,7 @@ export type NotificationDestinationHref = '/inquiries' | '/quotes' | '/site/rele
 
 export interface RawNotificationItem {
   id: string
+  quoteApproval?: { quoteId: string; reason: string | null }
   eventType: string | null
   createdAt: string
   readAt: string | null
@@ -23,7 +24,7 @@ export interface NotificationViewItem {
   formattedTime: string
   read: boolean
   readAt: string | null
-  targetHref: NotificationDestinationHref | `/inquiries/${string}` | '/settings/payments'
+  targetHref: NotificationDestinationHref | `/inquiries/${string}` | '/settings/payments' | '/automation/approvals' | `/quotes/editor/${string}`
   destinationLabel: string
 }
 
@@ -41,6 +42,7 @@ export interface NotificationDrawerMessages {
   readBadge: string
   unreadBadge: string
   fallbackEventTitle: string
+  approvalsDestinationLabel: string
   bankAccountAddedTitle: string
   bankAccountActivatedTitle: string
   loading: string
@@ -80,6 +82,7 @@ const isoTimestampSchema = z.iso.datetime()
 
 const rawNotificationItemSchema = z.object({
   id: z.guid(),
+  quoteApproval: z.object({ quoteId: z.guid(), reason: z.string().nullable() }).optional(),
   eventType: z.string().nullable(),
   createdAt: isoTimestampSchema,
   readAt: isoTimestampSchema.nullable(),
@@ -180,7 +183,12 @@ export function toNotificationViewItems(rawItems: readonly RawNotificationItem[]
   const eventMap = new Map(Object.entries(copy.events))
   return rawItems.map((raw) => {
     const { category, targetHref } = resolveEventRouteAndCategory(raw.eventType)
-    const localizedTitle = (raw.eventType !== null ? eventMap.get(raw.eventType) : undefined) ?? copy.fallbackEventTitle
+    const eventTitle = (raw.eventType !== null ? eventMap.get(raw.eventType) : undefined) ?? copy.fallbackEventTitle
+    const localizedTitle = raw.quoteApproval?.reason ? `${eventTitle}: ${raw.quoteApproval.reason}` : eventTitle
+    // Those who decide go to the queue; the author goes back to the quote.
+    const decides = raw.eventType === 'quote.approval_requested' || raw.eventType === 'quote.approval_reminder'
+    const approval = raw.quoteApproval
+    const approvalHref = approval ? (decides ? ('/automation/approvals' as const) : (`/quotes/editor/${approval.quoteId}` as const)) : null
     return {
       id: raw.id,
       category,
@@ -196,8 +204,8 @@ export function toNotificationViewItems(rawItems: readonly RawNotificationItem[]
       formattedTime: `${raw.createdAt.slice(0, 19).replace('T', ' ')} UTC`,
       read: raw.readAt !== null,
       readAt: raw.readAt,
-      targetHref: raw.inquiry ? (`/inquiries/${raw.inquiry.id}` as const) : raw.bankAccount ? '/settings/payments' : targetHref,
-      destinationLabel: copy.destinations[targetHref],
+      targetHref: approvalHref ?? (raw.inquiry ? (`/inquiries/${raw.inquiry.id}` as const) : raw.bankAccount ? '/settings/payments' : targetHref),
+      destinationLabel: approval && decides ? copy.approvalsDestinationLabel : copy.destinations[targetHref],
     }
   })
 }

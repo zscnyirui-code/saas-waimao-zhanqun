@@ -1,0 +1,202 @@
+// E1-04 / H2-06: a member who may not send a quote submits it; a member who may approves (issues it) or rejects.
+// State lives in approval_request + workflow_run; trigger_info records who asked and which version of the draft they asked about.
+import { AppError } from '@platform/core'
+import type { Db, Tx } from '@platform/db'
+import { createExtendedPgRepositories } from '@platform/db-repositories'
+import { approveAndSendMerchantQuote } from './merchant-quotes-payments'
+import type { AdminSession } from './session'
+
+const EXPIRES_MS = 7 * 24 * 3600 * 1000
+const memberCtx = ({ tenantId, userId }: AdminSession) => ({ tenantId, userId, actor: 'MEMBER' as const })
+
+async function allowed(tx: Tx, permission: 'quote.create' | 'quote.send'): Promise<boolean> {
+  const res = await tx.query<{ ok: boolean }>(`SELECT app_member_can(app_tenant_id(), $1, 'write') AS ok`, [permission])
+  return res.rows[0]?.ok === true
+}
+
+async function audit(tx: Tx, action: string, approvalId: string, quoteId: string): Promise<string> {
+  const res = await tx.query<{ id: string }>(
+    `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
+     VALUES (app_tenant_id(), 'USER', app_user_id(), $1, 'approval_request', $2::uuid, jsonb_build_object('quoteId', $3::text))
+     RETURNING id::text AS id`,
+    [action, approvalId, quoteId],
+  )
+  return res.rows[0]?.id ?? approvalId
+}
+
+/** Closes the step and run behind a decided or withdrawn request. */
+async function finishRun(tx: Tx, runId: string | null, stepId: string | null, approved: boolean): Promise<void> {
+  await tx.query(`UPDATE workflow_step SET status = $2, finished_at = now() WHERE tenant_id = app_tenant_id() AND id = $1::uuid`, [
+    stepId,
+    approved ? 'SUCCEEDED' : 'SKIPPED',
+  ])
+  await tx.query(`UPDATE workflow_run SET status = $2, finished_at = now() WHERE tenant_id = app_tenant_id() AND id = $1::uuid`, [
+    runId,
+    approved ? 'SUCCEEDED' : 'CANCELLED',
+  ])
+}
+
+/** The draft changed, was sent or was deleted: the pending request no longer describes it. */
+export async function withdrawQuoteApproval(tx: Tx, quoteId: string): Promise<void> {
+  const res = await tx.query<{ run_id: string | null; step_id: string | null }>(
+    `UPDATE approval_request SET status = 'EXPIRED', decided_at = now(), decision_note = 'WITHDRAWN'
+      WHERE tenant_id = app_tenant_id() AND subject_type = 'QUOTE' AND subject_id = $1::uuid AND status = 'PENDING'
+      RETURNING run_id::text AS run_id, step_id::text AS step_id`,
+    [quoteId],
+  )
+  for (const row of res.rows) await finishRun(tx, row.run_id, row.step_id, false)
+}
+
+export interface QuoteApprovalView {
+  /** The member may ask for approval: they can draft quotes and cannot send them. */
+  readonly canSubmit: boolean
+  readonly state: 'PENDING' | 'REJECTED' | null
+  readonly reason: string | null
+}
+
+export async function readQuoteApproval(tx: Tx, quoteId: string): Promise<QuoteApprovalView> {
+  const canSubmit = !(await allowed(tx, 'quote.send')) && (await allowed(tx, 'quote.create'))
+  const latest = (
+    await tx.query<{ status: string; live: boolean; decision_note: string | null }>(
+      `SELECT status, expires_at > now() AS live, decision_note FROM approval_request
+        WHERE tenant_id = app_tenant_id() AND subject_type = 'QUOTE' AND subject_id = $1::uuid
+        ORDER BY created_at DESC, id DESC LIMIT 1`,
+      [quoteId],
+    )
+  ).rows[0]
+  if (latest?.status === 'PENDING' && latest.live) return { canSubmit, state: 'PENDING', reason: null }
+  if (latest?.status === 'REJECTED') return { canSubmit, state: 'REJECTED', reason: latest.decision_note }
+  return { canSubmit, state: null, reason: null }
+}
+
+export async function submitQuoteForApproval(db: Db, session: AdminSession, quoteId: string): Promise<{ approvalId: string }> {
+  return db.asTenant(memberCtx(session), async (tx) => {
+    if (!(await allowed(tx, 'quote.create'))) throw new AppError('forbidden', 'insufficient permission to submit a quote')
+    // The row lock serialises a double submit and a concurrent edit.
+    const quote = (
+      await tx.query<{ status: string; updated_at: Date; currency: string; total_minor: string | null; unpriced: number; lines: number }>(
+        `SELECT q.status, q.updated_at, q.currency, q.total_minor::text AS total_minor,
+                (SELECT count(*)::int FROM quote_line l WHERE l.tenant_id = q.tenant_id AND l.quote_id = q.id AND l.unit_price_minor IS NULL) AS unpriced,
+                (SELECT count(*)::int FROM quote_line l WHERE l.tenant_id = q.tenant_id AND l.quote_id = q.id) AS lines
+           FROM quote q WHERE q.tenant_id = app_tenant_id() AND q.id = $1::uuid FOR UPDATE OF q`,
+        [quoteId],
+      )
+    ).rows[0]
+    if (!quote) throw new AppError('not_found', 'quote not found')
+    if (await allowed(tx, 'quote.send')) throw new AppError('conflict', 'this account can send the quote itself')
+    if (quote.status !== 'DRAFT') throw new AppError('conflict', 'only DRAFT quotes can be submitted')
+    if (quote.lines === 0 || quote.unpriced > 0) throw new AppError('conflict', 'all quote lines must be priced before sending')
+
+    const prior = (
+      await tx.query<{ id: string; status: string; live: boolean }>(
+        `SELECT id::text AS id, status, expires_at > now() AS live FROM approval_request
+          WHERE tenant_id = app_tenant_id() AND subject_type = 'QUOTE' AND subject_id = $1::uuid ORDER BY created_at DESC, id DESC`,
+        [quoteId],
+      )
+    ).rows
+    const pending = prior.find((r) => r.status === 'PENDING' && r.live)
+    if (pending) return { approvalId: pending.id }
+
+    const owner = (
+      await tx.query<{ user_id: string }>(
+        `SELECT user_id::text AS user_id FROM membership
+          WHERE tenant_id = app_tenant_id() AND role = 'OWNER' AND status = 'ACTIVE' ORDER BY created_at LIMIT 1`,
+      )
+    ).rows[0]
+    if (!owner) throw new AppError('conflict', 'this workspace has no owner to approve the quote')
+
+    // The H2 repository functions, run inside this transaction so the run and its request appear together.
+    const h2 = createExtendedPgRepositories({ ...db, asTenant: (_ctx, work) => work(tx) } as Db)
+    const { run } = await h2.startWorkflowRunInDb({
+      tenantId: session.tenantId,
+      workflowKey: 'E1_QUOTE_APPROVAL',
+      workflowVersion: '1',
+      budgetMicros: 1,
+      idempotencyKey: `quote-approval:${quoteId}:${prior.length}`,
+      triggerInfo: { quoteId, quoteUpdatedAt: quote.updated_at.toISOString(), requestedBy: session.userId },
+    })
+    const amount = (Number(quote.total_minor ?? 0) / 100).toFixed(2)
+    const { approvalId } = await h2.recordWorkflowStepAndApprovalInDb({
+      tenantId: session.tenantId,
+      runId: run.id,
+      stepKey: 'approve',
+      kind: 'HUMAN',
+      stepStatus: 'PENDING',
+      approval: {
+        subjectType: 'QUOTE',
+        subjectId: quoteId,
+        requestedFromUserId: owner.user_id,
+        channel: 'IN_APP',
+        summaryZh: `报价审批：${quote.currency} ${amount}`,
+        expiresAtIso: new Date(Date.now() + EXPIRES_MS).toISOString(),
+      },
+    })
+    if (!approvalId) throw new AppError('internal', 'approval request was not created')
+    await audit(tx, 'quote.submit_for_approval', approvalId, quoteId)
+    return { approvalId }
+  })
+}
+
+interface RequestRow {
+  subject_id: string
+  status: string
+  live: boolean
+  run_id: string | null
+  step_id: string | null
+  requested_by: string | null
+  quote_updated_at: string | null
+}
+
+export async function decideQuoteApproval(
+  db: Db,
+  session: AdminSession,
+  approvalId: string,
+  decision: 'APPROVE' | 'REJECT',
+  reason: string | null,
+): Promise<{ outcome: 'ok' | 'forbidden' | 'not_found' | 'conflict'; receiptId?: string; buyerViewUrl?: string }> {
+  const read = async (tx: Tx) => {
+    const row = (
+      await tx.query<RequestRow>(
+        `SELECT a.subject_id::text AS subject_id, a.status, a.expires_at > now() AS live, a.run_id::text AS run_id, a.step_id::text AS step_id,
+                r.trigger_info->>'requestedBy' AS requested_by, r.trigger_info->>'quoteUpdatedAt' AS quote_updated_at
+           FROM approval_request a LEFT JOIN workflow_run r ON r.tenant_id = a.tenant_id AND r.id = a.run_id
+          WHERE a.tenant_id = app_tenant_id() AND a.id = $1::uuid AND a.subject_type = 'QUOTE'`,
+        [approvalId],
+      )
+    ).rows[0]
+    if (!row) return { outcome: 'not_found' as const }
+    if (row.requested_by === session.userId || !(await allowed(tx, 'quote.send'))) return { outcome: 'forbidden' as const }
+    if (row.status !== 'PENDING' || !row.live) return { outcome: 'conflict' as const }
+    return { outcome: 'ok' as const, row }
+  }
+  /** Only one decision ever wins: the status test and the change are one statement. */
+  const claim = async (tx: Tx, row: RequestRow): Promise<string> => {
+    const approve = decision === 'APPROVE'
+    const claimed = await tx.query(
+      `UPDATE approval_request SET status = $2, decided_at = now(), decided_by = app_user_id(), decision_note = $3
+        WHERE tenant_id = app_tenant_id() AND id = $1::uuid AND status = 'PENDING' AND expires_at > now() RETURNING id`,
+      [approvalId, approve ? 'APPROVED' : 'REJECTED', reason],
+    )
+    if (!claimed.rows.length) throw new AppError('conflict', 'this request was already decided or withdrawn')
+    await finishRun(tx, row.run_id, row.step_id, approve)
+    return audit(tx, approve ? 'approval.approved' : 'approval.rejected', approvalId, row.subject_id)
+  }
+
+  const found = await db.asTenant({ ...memberCtx(session), readOnly: true }, read)
+  if (found.outcome !== 'ok') return found
+  const { row } = found
+
+  if (decision === 'REJECT') {
+    const receiptId = await db.asTenant(memberCtx(session), async (tx) => {
+      await tx.query('SELECT 1 FROM quote WHERE tenant_id = app_tenant_id() AND id = $1::uuid FOR UPDATE', [row.subject_id])
+      return claim(tx, row)
+    })
+    return { outcome: 'ok', receiptId }
+  }
+
+  let receiptId = ''
+  const issued = await approveAndSendMerchantQuote(db, session, row.subject_id, { expectedUpdatedAt: row.quote_updated_at ?? undefined }, async (tx) => {
+    receiptId = await claim(tx, row)
+  })
+  return { outcome: 'ok', receiptId, buyerViewUrl: issued.buyerViewUrl }
+}
