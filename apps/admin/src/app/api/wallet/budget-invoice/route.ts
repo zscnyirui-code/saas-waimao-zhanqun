@@ -1,6 +1,7 @@
 // A5-13 / A5-19：预算、自动充值与开票工作台聚合只读接口 GET /api/wallet/budget-invoice（直连 wallet/budget/invoice_profile 与钱包自动充值设置）。
 import { jsonOk, mapRouteError, requireApiSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
+import { readPublishedRateVersions } from '@/server/wallet-rates'
 import { readAutoTopupState } from '../_auto-topup-state'
 import {
   microsPerMinorUnit,
@@ -79,7 +80,7 @@ export async function GET(): Promise<Response> {
               updatedAt: toIsoString(invoiceRow.updated_at),
             }
           : undefined,
-        rateVersions: [],
+        rateVersions: await readPublishedRateVersions(tx),
         inAppMessages: [],
       }
     })
