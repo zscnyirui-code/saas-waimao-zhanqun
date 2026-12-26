@@ -61,8 +61,8 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
           initialState={parseDesktopViewState(params.state)}
           escalationHref="/inquiries/escalation"
           escalationLabel={escalationLabel}
-          canReply={await memberMay(session, 'inquiry.reply')}
-          canExport={await memberMay(session, 'inquiry.export')}
+          canReply={!hasWorkspaceData || (await memberMay(session, 'inquiry.reply'))}
+          canExport={!hasWorkspaceData || (await memberMay(session, 'inquiry.export'))}
           liveEnabled={true}
           autoLoad={hasWorkspaceData && params.state === undefined}
         />
