@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-25">2026-12-25</time> · gemini：Enforce step-up TOTP verification on DELETE /api/team/members/[memberId]（A2-TEAM-DELETE-MEMBER-STEP-UP）</h3>
+      <p>DELETE /api/team/members/[memberId] (and /api/members/[memberId]) now verifies the caller&#39;s six-digit TOTP step-up code via refusedStepUp before suspending a member, rejecting missing, wrong, reused, or expired codes while leaving membership status and active sessions untouched.</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-25">2026-12-25</time> · claude：Buyer privacy requests, cookie choice, basket and OEM forms reach the merchant（SITE-PRIVACY-REQUEST-REAL）</h3>
       <p>Privacy requests are no longer refused with 422, the cookie choice is kept, and basket and OEM forms pass the human check and are stored.</p>
     </article>

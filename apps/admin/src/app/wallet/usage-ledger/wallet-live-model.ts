@@ -58,7 +58,7 @@ export interface NormalizedMerchantWalletOverview {
   readonly walletOpened?: false
   readonly canWrite: boolean
   readonly pspConfigured: boolean
-  readonly currency: WalletCurrency
+  readonly currency: WalletCurrency | null
   readonly availableBalanceMicros: bigint | null
   readonly monthlyUsageMicros: bigint | null
   readonly monthlyBudgetCapMicros: bigint | null
@@ -108,7 +108,7 @@ export interface InvoiceApplicationInput {
   readonly taxId: string
   readonly amountMajor: string
   readonly recipientEmail: string
-  readonly currency?: WalletCurrency
+  readonly currency?: WalletCurrency | null
   readonly maxInvoiceableMinor?: bigint | null
 }
 
@@ -300,8 +300,12 @@ const enGroupingFormatter = new Intl.NumberFormat('en-US', {
   useGrouping: true,
 })
 
-export function formatWalletMinorAmount(minor: bigint | null | undefined, locale: EnabledAdminLocale = 'zh-CN', currency: WalletCurrency = 'CNY'): string {
-  if (minor === null || minor === undefined) {
+export function formatWalletMinorAmount(
+  minor: bigint | null | undefined,
+  locale: EnabledAdminLocale = 'zh-CN',
+  currency: WalletCurrency | null = 'CNY',
+): string {
+  if (minor === null || minor === undefined || currency === null) {
     return '—'
   }
   const negative = minor < 0n
@@ -326,8 +330,9 @@ export function formatWalletLedgerAmount(
   micros: bigint | null | undefined,
   legacyMinor: bigint | null | undefined,
   locale: EnabledAdminLocale = 'zh-CN',
-  currency: WalletCurrency = 'CNY',
+  currency: WalletCurrency | null = 'CNY',
 ): string {
+  if (currency === null) return '—'
   if (micros === null || micros === undefined) return formatWalletMinorAmount(legacyMinor, locale, currency)
   const negative = micros < 0n
   const abs = negative ? -micros : micros
@@ -350,9 +355,9 @@ export function formatTokenCount(count: number | bigint | null | undefined, loca
   return (locale === 'en' ? enGroupingFormatter : zhGroupingFormatter).format(safe)
 }
 
-export function normalizeBillingAdjustmentRecord(raw: unknown, fallbackCurrency: WalletCurrency = 'CNY'): NormalizedBillingAdjustmentRecord {
+export function normalizeBillingAdjustmentRecord(raw: unknown, fallbackCurrency: WalletCurrency | null = 'CNY'): NormalizedBillingAdjustmentRecord {
   const obj = isRecord(raw) ? raw : {}
-  const currency = normalizeWalletCurrency(typeof obj.currency === 'string' ? obj.currency : fallbackCurrency)
+  const currency = normalizeWalletCurrency(typeof obj.currency === 'string' ? obj.currency : (fallbackCurrency ?? 'CNY'))
   const shortId = toShortWalletRef(typeof obj.id === 'string' ? obj.id : '', 'ADJ')
   const recordedAt = redactRawUuids(typeof obj.recordedAt === 'string' && obj.recordedAt.trim() ? obj.recordedAt.trim() : '2026-12-17 00:00 UTC', 'TIM')
   const direction: 'CREDIT' | 'DEBIT' = obj.direction === 'DEBIT' ? 'DEBIT' : 'CREDIT'
@@ -378,7 +383,7 @@ export function createUnconnectedWalletOverview(): NormalizedMerchantWalletOverv
     connected: false,
     canWrite: true,
     pspConfigured: false,
-    currency: 'CNY',
+    currency: null,
     availableBalanceMicros: null,
     monthlyUsageMicros: null,
     monthlyBudgetCapMicros: null,
@@ -395,7 +400,12 @@ export function normalizeMerchantWalletOverview(raw: unknown): NormalizedMerchan
   if (!isRecord(raw) || raw.connected === false) {
     return createUnconnectedWalletOverview()
   }
-  const currency = normalizeWalletCurrency(typeof raw.currency === 'string' ? raw.currency : 'CNY')
+  const unopened = raw.walletOpened === false
+  const currency: WalletCurrency | null = unopened
+    ? typeof raw.currency === 'string' && isWalletCurrency(raw.currency.trim().toUpperCase())
+      ? normalizeWalletCurrency(raw.currency)
+      : null
+    : normalizeWalletCurrency(typeof raw.currency === 'string' ? raw.currency : 'CNY')
   const hasBalance = raw.availableBalanceMinor !== undefined && raw.availableBalanceMinor !== null
   const availableBalanceMicros = toOptionalMicros(raw.availableBalanceMicros)
   const connected = raw.connected === true || hasBalance || availableBalanceMicros !== null
@@ -413,7 +423,7 @@ export function normalizeMerchantWalletOverview(raw: unknown): NormalizedMerchan
 
   return attachSafeBigIntToJson({
     connected: true,
-    ...(raw.walletOpened === false ? { walletOpened: false as const } : {}),
+    ...(unopened ? { walletOpened: false as const } : {}),
     canWrite,
     pspConfigured,
     currency,
@@ -424,7 +434,7 @@ export function normalizeMerchantWalletOverview(raw: unknown): NormalizedMerchan
     monthlyUsageMinor,
     monthlyBudgetCapMinor,
     invoiceableBalanceMinor,
-    isZeroBalance: (availableBalanceMicros ?? availableBalanceMinor) === 0n,
+    isZeroBalance: !unopened && (availableBalanceMicros ?? availableBalanceMinor) === 0n,
     ...(typeof raw.adjustmentsTotalPages === 'number' && raw.adjustmentsTotalPages > 1
       ? { adjustmentsPage: typeof raw.adjustmentsPage === 'number' ? raw.adjustmentsPage : 1, adjustmentsTotalPages: raw.adjustmentsTotalPages }
       : {}),
@@ -446,9 +456,9 @@ export function createEmptyUsageLedgerPage(pageSize = 10): NormalizedUsageLedger
   }
 }
 
-export function normalizeUsageLedgerItem(raw: unknown, fallbackCurrency: WalletCurrency = 'CNY'): NormalizedUsageLedgerItem {
+export function normalizeUsageLedgerItem(raw: unknown, fallbackCurrency: WalletCurrency | null = 'CNY'): NormalizedUsageLedgerItem {
   const obj = isRecord(raw) ? raw : {}
-  const currency = normalizeWalletCurrency(typeof obj.currency === 'string' ? obj.currency : fallbackCurrency)
+  const currency = normalizeWalletCurrency(typeof obj.currency === 'string' ? obj.currency : (fallbackCurrency ?? 'CNY'))
   const shortId = toShortWalletRef(typeof obj.id === 'string' ? obj.id : '', 'USG')
   const occurredAt = redactRawUuids(typeof obj.occurredAt === 'string' ? obj.occurredAt.trim() : '', 'TIM')
   const summary = redactRawUuids(typeof obj.summary === 'string' ? obj.summary.trim() : '', 'REF')
@@ -482,7 +492,7 @@ export function normalizeUsageLedgerItem(raw: unknown, fallbackCurrency: WalletC
   })
 }
 
-export function normalizeUsageLedgerPage(raw: unknown, fallbackCurrency: WalletCurrency = 'CNY'): NormalizedUsageLedgerPage {
+export function normalizeUsageLedgerPage(raw: unknown, fallbackCurrency: WalletCurrency | null = 'CNY'): NormalizedUsageLedgerPage {
   if (!isRecord(raw) || raw.connected === false) {
     return createEmptyUsageLedgerPage(isRecord(raw) && typeof raw.pageSize === 'number' ? raw.pageSize : 10)
   }
