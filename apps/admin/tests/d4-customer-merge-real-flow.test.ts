@@ -256,6 +256,98 @@ describe('D4-01 customer merge', () => {
     ])
   })
 
+  it('waits for an open buyer request about either address, whatever the letter case', async () => {
+    const t = owner.tenantId
+    const add = async (email: string) =>
+      (await asPlatform((q) => q("INSERT INTO contact (tenant_id, name, email) VALUES ($1, 'Jo', $2) RETURNING id", [t, email])))[0]?.id as string
+    const kept = await add('jo@work.test')
+    const removed = await add('jo@home.test')
+    for (const email of ['Jo@Home.test', 'JO@work.test']) {
+      const [request] = await asPlatform((q) =>
+        q("INSERT INTO data_subject_request (tenant_id, request_type, subject_kind, requester_email) VALUES ($1, 'ERASURE', 'BUYER', $2) RETURNING id", [
+          t,
+          email,
+        ]),
+      )
+      expect((await merge(owner, kept, removed)).status).toBe(409)
+      await asPlatform((q) =>
+        q("UPDATE data_subject_request SET status = 'REJECTED', due_at = now() + interval '30 days', outcome_note = 'closed', handled_by = $2 WHERE id = $1", [
+          request?.id,
+          owner.userId,
+        ]),
+      )
+    }
+    expect((await merge(owner, kept, removed)).status).toBe(200)
+  })
+
+  // What a merge does with each column of contact. A new column fails this test until the merge handles it.
+  const FILLED_OR_NOTED = ['company_id', 'country', 'data_source', 'email', 'job_title', 'language', 'name', 'phone', 'time_zone']
+  const COMBINED = ['pii_purge_after', 'tags']
+  const NOTED_ONLY = ['source'] // never empty on the record that stays
+  const NOT_KEPT = {
+    id: 'the removed record is gone; the audit entry and the note name it',
+    tenant_id: 'both records are in the same workspace',
+    created_by: 'the record that stays keeps who owns it',
+    created_at: 'the record that stays keeps its own age',
+    updated_at: 'stamped by the database on the merge',
+  }
+
+  it('fills or notes every column of the removed record', async () => {
+    const columns = await asPlatform((q) => q("SELECT column_name FROM information_schema.columns WHERE table_name = 'contact'"))
+    expect(columns.map((c) => c.column_name).sort()).toEqual([...FILLED_OR_NOTED, ...COMBINED, ...NOTED_ONLY, ...Object.keys(NOT_KEPT)].sort())
+
+    const t = owner.tenantId
+    const company = async (name: string) =>
+      (await asPlatform((q) => q('INSERT INTO company (tenant_id, name) VALUES ($1, $2) RETURNING id', [t, name])))[0]?.id as string
+    const add = async (values: Record<string, string>) => {
+      const names = ['tenant_id', ...Object.keys(values)]
+      const marks = names.map((_, i) => `$${i + 1}`).join(', ')
+      return (await asPlatform((q) => q(`INSERT INTO contact (${names.join(', ')}) VALUES (${marks}) RETURNING id`, [t, ...Object.values(values)])))[0]
+        ?.id as string
+    }
+    const full = async (tag: string, country: string, language: string, zone: string, phone: string) => ({
+      name: `Name ${tag}`,
+      email: `${tag}@cols.test`,
+      phone,
+      country,
+      language,
+      time_zone: zone,
+      job_title: `Job ${tag}`,
+      data_source: `List ${tag}`,
+      company_id: await company(`Company ${tag}`),
+    })
+    const read = async (id: string) => (await asPlatform((q) => q(`SELECT ${[...FILLED_OR_NOTED, 'source'].join(', ')} FROM contact WHERE id = $1`, [id])))[0]
+    const note = async (id: string) =>
+      (await asPlatform((q) => q("SELECT note FROM activity WHERE contact_id = $1 AND kind = 'NOTE'", [id]))).map((r) => String(r.note))
+
+    // both records hold everything: the one that stays is unchanged and every other value is written down
+    const kept = await add(await full('a', 'DE', 'de', 'Europe/Berlin', '+4930111111'))
+    const removed = await add({ ...(await full('b', 'FR', 'fr', 'Europe/Paris', '+3310222222')), source: 'INQUIRY' })
+    const before = await read(kept)
+    expect((await merge(owner, kept, removed)).status).toBe(200)
+    expect(await read(kept)).toEqual(before)
+    expect((await note(kept))[0]?.split('\n').slice(1)).toEqual([
+      'Name / 姓名: Name b',
+      'Email / 邮箱: b@cols.test',
+      'Phone / 电话: +3310222222',
+      'Country / 国家: FR',
+      'Company / 公司: Company b',
+      'Job title / 职位: Job b',
+      'Language / 语言: fr',
+      'Time zone / 时区: Europe/Paris',
+      'Data source / 数据来源: List b',
+      'Source / 录入方式: INQUIRY',
+    ])
+
+    // empty fields are all filled, and nothing is left to note
+    const bare = await add({ name: 'Name c' })
+    const donor = await add({ ...(await full('c', 'IT', 'it', 'Europe/Rome', '+3906333333')), name: 'Name c' })
+    const given = await read(donor)
+    expect((await merge(owner, bare, donor)).status).toBe(200)
+    expect(await read(bare)).toEqual(given)
+    expect(await note(bare)).toEqual([])
+  })
+
   it('handles every table that points at a customer', async () => {
     const rows = await asPlatform((q) =>
       q("SELECT DISTINCT conrelid::regclass::text AS t FROM pg_constraint WHERE contype = 'f' AND confrelid = 'contact'::regclass ORDER BY 1"),

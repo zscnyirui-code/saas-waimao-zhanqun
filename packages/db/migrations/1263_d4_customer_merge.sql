@@ -91,7 +91,11 @@ BEGIN
   -- an open export or erasure request names one record; settle it before the records are combined
   IF EXISTS (SELECT 1 FROM ticket k
               WHERE k.tenant_id = t AND k.category = 'DATA_SUBJECT_REQUEST' AND k.status NOT IN ('RESOLVED', 'CLOSED')
-                AND k.context->>'privacyContactId' IN (p_survivor::text, p_merged::text)) THEN
+                AND k.context->>'privacyContactId' IN (p_survivor::text, p_merged::text))
+     -- requests the buyer filed on the storefront name an address, not a record
+     OR EXISTS (SELECT 1 FROM data_subject_request d
+                 WHERE d.tenant_id = t AND d.subject_kind = 'BUYER' AND d.status NOT IN ('COMPLETED', 'REJECTED')
+                   AND lower(d.requester_email) IN (lower(keep.email), lower(gone.email))) THEN
     RETURN jsonb_build_object('outcome', 'privacy_pending');
   END IF;
 
@@ -138,7 +142,14 @@ BEGIN
     'Name / 姓名: ' || CASE WHEN gone.name <> keep.name THEN gone.name END,
     'Email / 邮箱: ' || CASE WHEN gone.email <> keep.email THEN gone.email END,
     'Phone / 电话: ' || CASE WHEN gone.phone <> keep.phone THEN gone.phone END,
-    'Country / 国家: ' || CASE WHEN gone.country <> keep.country THEN gone.country END);
+    'Country / 国家: ' || CASE WHEN gone.country <> keep.country THEN gone.country END,
+    'Company / 公司: ' || CASE WHEN gone.company_id <> keep.company_id THEN
+      (SELECT o.name FROM company o WHERE o.tenant_id = t AND o.id = gone.company_id) END,
+    'Job title / 职位: ' || CASE WHEN gone.job_title <> keep.job_title THEN gone.job_title END,
+    'Language / 语言: ' || CASE WHEN gone.language <> keep.language THEN gone.language END,
+    'Time zone / 时区: ' || CASE WHEN gone.time_zone <> keep.time_zone THEN gone.time_zone END,
+    'Data source / 数据来源: ' || CASE WHEN gone.data_source <> keep.data_source THEN gone.data_source END,
+    'Source / 录入方式: ' || CASE WHEN gone.source <> keep.source THEN gone.source END);
   IF not_kept <> '' THEN
     -- the first line carries no contact details: read-only members see only that line
     INSERT INTO activity (tenant_id, kind, contact_id, note, actor_type, actor_id)
@@ -155,6 +166,8 @@ BEGIN
          language = coalesce(keep.language, gone.language),
          time_zone = coalesce(keep.time_zone, gone.time_zone),
          company_id = coalesce(keep.company_id, gone.company_id),
+         job_title = coalesce(keep.job_title, gone.job_title),
+         data_source = coalesce(keep.data_source, gone.data_source),
          tags = merged_tags,
          pii_purge_after = greatest(keep.pii_purge_after, gone.pii_purge_after)
    WHERE tenant_id = t AND id = p_survivor;
@@ -169,6 +182,28 @@ BEGIN
   PERFORM set_config('app.staff_id', '', true), set_config('app.access_reason', '', true);
   RETURN jsonb_build_object('outcome', 'merged', 'inquiries', n_inquiry, 'quotes', n_quote, 'activities', n_activity);
 END $$;
+
+-- ---------- 4. web intake: a merge may delete the record found by address before the inquiry is linked to it ----------
+-- Same as 1206, but the record is locked before linking: the lock waits for a merge, and a record deleted meanwhile is
+-- looked up again (the address has moved to the surviving record, or gets a new one). The buyer's inquiry is never lost.
+GRANT CREATE ON SCHEMA public TO app_platform;
+SET LOCAL ROLE app_platform;
+CREATE OR REPLACE FUNCTION d4_contact_on_web_inquiry() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+DECLARE
+  found_id uuid;
+BEGIN
+  LOOP
+    INSERT INTO contact (tenant_id, name, email, country, source)
+    VALUES (NEW.tenant_id, nullif(btrim(NEW.buyer_name), ''), lower(NEW.buyer_email), NEW.buyer_country, 'INQUIRY')
+    ON CONFLICT (tenant_id, email) DO NOTHING;
+    SELECT c.id INTO found_id FROM contact c WHERE c.tenant_id = NEW.tenant_id AND c.email = lower(NEW.buyer_email) FOR KEY SHARE;
+    EXIT WHEN found_id IS NOT NULL;
+  END LOOP;
+  UPDATE inquiry SET contact_id = found_id WHERE tenant_id = NEW.tenant_id AND id = NEW.id;
+  RETURN NULL;
+END $$;
+RESET ROLE;
+REVOKE CREATE ON SCHEMA public FROM app_platform;
 
 REVOKE ALL ON FUNCTION d4_merge_contacts(uuid, uuid) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION d4_merge_contacts(uuid, uuid) TO app_user;
