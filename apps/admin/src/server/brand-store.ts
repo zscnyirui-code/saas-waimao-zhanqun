@@ -4,6 +4,7 @@ import type { Db, Queryable } from '@platform/db'
 import { RESERVED_WORKSPACE_SLUGS } from '@/app/signup/signup-model'
 import { getDefaultStorefrontPublishBundle } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
+import { InfectedUpload, screenUpload } from '@/server/virus-scan'
 
 export const BRAND_TONES = ['TECHNICAL', 'INDUSTRIAL', 'PREMIUM', 'FRIENDLY'] as const
 export type BrandTone = (typeof BRAND_TONES)[number]
@@ -57,6 +58,7 @@ export type BrandError =
   | 'invalid_tagline'
   | 'invalid_colour'
   | 'invalid_logo'
+  | 'virus_found'
   | 'storage_unavailable'
   | 'logo_required'
   | 'address_required'
@@ -181,6 +183,9 @@ export async function readAssetImage(db: Db, session: AdminSession, assetId: str
 export async function storeLogo(tx: Queryable, session: AdminSession, file: Uint8Array): Promise<string> {
   const image = file.byteLength <= MAX_LOGO_BYTES ? readLogoImage(file) : null
   if (!image) throw new BrandFailure('invalid_logo')
+  await screenUpload(file, `logo.${image.ext}`).catch((error: unknown) => {
+    throw error instanceof InfectedUpload ? new BrandFailure('virus_found') : error
+  })
   const bundle = getDefaultStorefrontPublishBundle()
   if (!bundle?.staticRootDir) throw new BrandFailure('storage_unavailable')
   const sha256 = createHash('sha256').update(file).digest('hex')
