@@ -129,3 +129,7 @@ cat /srv/waimao/app/.deployed-commit                                    # 最近
 systemctl --user status waimao-clamd waimao-freshclam
 journalctl --user -u waimao-clamd -u waimao-freshclam -n 50 --no-pager
 ```
+
+## Timers that wait for their application code
+
+`install-timers.sh` also installs `waimao-scheduled-publish.timer` (every minute), `waimao-kyb-retention.timer` (daily deletion of expired business verification files; periods come from `kyb_file_retention_days` in `.data/secrets.json`, for example `{"default": 1825}`) and, once the certificate helper is installed, `waimao-site-certificates.timer`. A unit whose script is not in the checkout is skipped by systemd.

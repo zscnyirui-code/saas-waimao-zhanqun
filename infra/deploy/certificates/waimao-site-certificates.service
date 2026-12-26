@@ -2,6 +2,7 @@
 Description=waimao: issue and renew merchant domain certificates
 ConditionPathExists=@ROOT@/.data/secrets.json
 ConditionPathExists=/usr/local/sbin/waimao-cert
+ConditionPathExists=@ROOT@/packages/db-repositories/src/site-domain-certificates.ts
 
 [Service]
 Type=oneshot

@@ -24,9 +24,22 @@ const DEFAULTS = {
 
 const HOSTNAME_RE = /^(?=.{4,200}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/
 const RESERVED = [
-  'residential-agent.com', 'neutral-host.test', 'trade-platform.example',
-  'local', 'localhost', 'internal', 'invalid', 'onion', 'arpa', 'test', 'example',
-  'pages.dev', 'workers.dev', 'nip.io', 'sslip.io', 'xip.io',
+  'residential-agent.com',
+  'neutral-host.test',
+  'trade-platform.example',
+  'local',
+  'localhost',
+  'internal',
+  'invalid',
+  'onion',
+  'arpa',
+  'test',
+  'example',
+  'pages.dev',
+  'workers.dev',
+  'nip.io',
+  'sslip.io',
+  'xip.io',
 ]
 
 function allowedHostname(value) {
@@ -144,7 +157,8 @@ function failureReason(err) {
   const text = `${err.stderr || ''}\n${err.stdout || ''}`
   if (/too many|rate.?limit/i.test(text)) return 'RATE_LIMITED'
   if (/\bCAA\b/.test(text)) return 'CAA_RESTRICTED'
-  if (/challenges? (have )?failed|unauthorized|DNS problem|during secondary validation|timeout during connect|rejectedIdentifier/i.test(text)) return 'CERTIFICATE_FAILED'
+  if (/challenges? (have )?failed|unauthorized|DNS problem|during secondary validation|timeout during connect|rejectedIdentifier/i.test(text))
+    return 'CERTIFICATE_FAILED'
   return 'SERVER_CONFIG'
 }
 
@@ -164,10 +178,19 @@ function run(argv, config = DEFAULTS) {
     fs.mkdirSync(config.webroot, { recursive: true, mode: 0o755 })
     apply(config, file, site(config, hostname, installed(config, hostname)))
     exec(config.certbot, [
-      'certonly', '--non-interactive', '--agree-tos', '--keep-until-expiring',
-      '--webroot', '--webroot-path', config.webroot,
-      '--cert-name', certName(hostname), '-d', hostname,
-      '--deploy-hook', 'systemctl reload nginx',
+      'certonly',
+      '--non-interactive',
+      '--agree-tos',
+      '--keep-until-expiring',
+      '--webroot',
+      '--webroot-path',
+      config.webroot,
+      '--cert-name',
+      certName(hostname),
+      '-d',
+      hostname,
+      '--deploy-hook',
+      'systemctl reload nginx',
     ])
     apply(config, file, site(config, hostname, true))
     return { ok: true, notAfter: notAfter(config, hostname) }
