@@ -157,7 +157,7 @@ describe('D4-01 customer merge', () => {
         [owner.tenantId, owner.userId, gone],
       ),
     )
-    expect((await merge(owner, keep, gone)).status).toBe(409)
+    expect(await merge(owner, keep, gone)).toMatchObject({ status: 409, body: { reason: 'privacy_pending' } })
     await asPlatform((q) => q("UPDATE ticket SET status = 'RESOLVED', resolved_at = now() WHERE id = $1", [ticket[0]?.id]))
     expect(await owned(gone)).toEqual(before)
   })

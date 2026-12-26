@@ -250,7 +250,8 @@
     "noUndo": "This cannot be undone.",
     "confirm": "Merge",
     "merged": "Merged.",
-    "conflict": "Not merged: one of the records has an open privacy request, or together they have too many tags.",
+    "privacyPending": "Not merged: one of these customers has an open privacy request. Finish that request first.",
+    "tooManyTags": "Not merged: together the two records have too many tags. Remove some first.",
     "failed": "That did not work. Nothing was changed; try again."
   }
 }
