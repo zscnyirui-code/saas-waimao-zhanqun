@@ -161,5 +161,29 @@
   "empty": {
     "body": "You have no products yet.",
     "action": "Add a product"
+  },
+  "history": {
+    "title": "Version history",
+    "description": "Restoring copies an earlier product name, model number and listing text into a new version. Nothing is deleted. Price, listing status, photos and confirmed facts stay as they are.",
+    "empty": "No earlier versions yet.",
+    "version": "Version",
+    "restoredFrom": "restored from version",
+    "same": "Same content as now",
+    "restore": "Restore this version",
+    "dialogTitle": "Restore this version?",
+    "confirm": "Restore",
+    "cancel": "Cancel",
+    "conflict": "This product changed since the page was opened. Reload and try again.",
+    "forbidden": "Your role cannot restore product versions.",
+    "failed": "Restore failed. Nothing was changed. Try again.",
+    "fields": {
+      "nameZh": "Chinese name",
+      "modelNo": "Model number",
+      "title": "Title",
+      "description": "Description",
+      "sellingPoints": "Selling points",
+      "applications": "Applications"
+    },
+    "blank": "(empty)"
   }
 }

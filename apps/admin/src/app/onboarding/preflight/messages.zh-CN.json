@@ -71,7 +71,8 @@
         "blockedDetail": "候选版本存在未通过的阻断项或尚未生成有效候选版本，请先修复后再发布。",
         "errorDetail": "无法读取最新候选版本或质检报告，已按安全规则暂停发布。",
         "loadingDetail": "正在读取候选版本与质检结果...",
-        "manageLabel": "前往编辑器检查"
+        "manageLabel": "前往编辑器检查",
+        "noReleaseDetail": "还没有发布版本。点击发布时会先运行质检，任何一项不通过都不会上线。"
       },
       "legal_agreement": {
         "title": "服务协议与数据处理授权",
@@ -124,7 +125,8 @@
     "publishValidationFailedAlert": "服务端发布前复核发现新增质检阻断项，本次未切换线上版本，请按下方清单修复后重试。",
     "publishServerFailedAlert": "发布请求暂时未能完成，线上版本保持不变，请稍后重试。",
     "signAgreements": "签署协议",
-    "setUpForm": "设置询盘表单"
+    "setUpForm": "设置询盘表单",
+    "publishForbiddenAlert": "您的角色没有发布权限，请由负责人或管理员发布。"
   },
   "done": {
     "stepBadge": "上线完成 · 发布回执与后续待办",

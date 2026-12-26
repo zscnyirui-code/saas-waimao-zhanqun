@@ -9,10 +9,14 @@ import { recordLoadedPageSiteSettings } from './site-theme.ts'
 
 export type PageSession = { tenantId: string; userId: string }
 
+/** C5-05：记翻译状态的译文语言。阿拉伯语能在“站点语言”页录译文，所以也要能标过期。 */
+export const TRACKED_TRANSLATION_LOCALES: readonly SiteLocale[] = [...OPEN_SITE_LOCALES, 'ar']
+
 export type LoadHomeResult =
   | { status: 'no_site' }
   /** fallbackLocale: the site's default language, set only when the requested language is not enabled on the site */
-  | { status: 'no_page'; siteId: string; fallbackLocale?: SiteLocale }
+  /** canEdit is present only as false, for a member without page.edit */
+  | { status: 'no_page'; siteId: string; fallbackLocale?: SiteLocale; canEdit?: false }
   | {
       status: 'ok'
       pageId: string
@@ -24,6 +28,7 @@ export type LoadHomeResult =
       factValues: Record<string, string>
       fallbackLocale?: SiteLocale
       defaultLocale?: SiteLocale
+      canEdit?: false
     }
 
 export type SaveDraftInput = {
@@ -104,8 +109,10 @@ export function displayFactValue(value: unknown): string {
 
 export async function loadHomeDraft(db: Db, session: PageSession, locale: SiteLocale): Promise<LoadHomeResult> {
   return db.asTenant(ctxOf(session), async (tx) => {
-    const site = await tx.query<{ id: string; settings?: unknown; locales?: string[]; default_locale?: SiteLocale }>(
-      `SELECT id, settings, locales, default_locale FROM site WHERE tenant_id = $1 ORDER BY created_at LIMIT 1`,
+    const site = await tx.query<{ id: string; settings?: unknown; locales?: string[]; default_locale?: SiteLocale; can_edit?: boolean }>(
+      // The same page.edit check the writes use, so read-only roles see disabled controls.
+      `SELECT id, settings, locales, default_locale, app_member_can(tenant_id, 'page.edit', 'write') AS can_edit
+         FROM site WHERE tenant_id = $1 ORDER BY created_at LIMIT 1`,
       [session.tenantId],
     )
     const siteRow = site.rows[0]
@@ -119,7 +126,8 @@ export async function loadHomeDraft(db: Db, session: PageSession, locale: SiteLo
       [session.tenantId, siteId],
     )
     const row = pg.rows[0]
-    if (!row) return { status: 'no_page' as const, siteId, ...fallback }
+    const readOnly = siteRow.can_edit === false ? { canEdit: false as const } : {}
+    if (!row) return { status: 'no_page' as const, siteId, ...fallback, ...readOnly }
     const page = normalizeStoredPage(row.draft_data?.locales?.[locale]) ?? null
     const factBindings = bindingsOf(page)
     const factValues: Record<string, string> = {}
@@ -142,6 +150,7 @@ export async function loadHomeDraft(db: Db, session: PageSession, locale: SiteLo
       factValues,
       ...fallback,
       ...known,
+      ...readOnly,
     }
     recordLoadedPageSiteSettings(out, siteId, siteRow.settings)
     return out
@@ -316,7 +325,7 @@ export async function saveDraft(db: Db, session: PageSession, input: SaveDraftIn
         session.tenantId,
       ])
       await insertVersion(tx, session, input.pageId, next, doc)
-      // C5-09: only invalidate existing, current R1 translations directly based on this source.
+      // C5-09: only invalidate existing, current translations directly based on this source.
       // The version they were translated from remains their provenance; the target content stays intact.
       if (OPEN_SITE_LOCALES.some((locale) => locale === input.locale)) {
         await tx.query(
@@ -324,7 +333,7 @@ export async function saveDraft(db: Db, session: PageSession, input: SaveDraftIn
            WHERE tenant_id = $1 AND page_id = $2 AND source_locale = $3
              AND locale = ANY($4::text[]) AND status = 'UP_TO_DATE'
              AND $5::jsonb IS DISTINCT FROM $6::jsonb`,
-          [session.tenantId, input.pageId, input.locale, OPEN_SITE_LOCALES, old === null ? null : JSON.stringify(old), JSON.stringify(parsed.page)],
+          [session.tenantId, input.pageId, input.locale, TRACKED_TRANSLATION_LOCALES, old === null ? null : JSON.stringify(old), JSON.stringify(parsed.page)],
         )
       }
       return { ok: true, draftVersion: next }

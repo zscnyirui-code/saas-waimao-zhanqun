@@ -1,0 +1,20 @@
+{
+  "title": "平台处置与申诉",
+  "intro": "平台对本工作区做出的处置。每条可申诉一次，由另一位平台复核员裁决。",
+  "empty": "本工作区没有任何处置记录。",
+  "kinds": { "WARNING": "警告", "PAGE_TAKEDOWN": "下线页面", "SITE_FREEZE": "冻结站点", "SERVICE_TERMINATION": "终止服务" },
+  "status": { "ACTIVE": "生效中", "LIFTED": "已解除", "OVERTURNED": "申诉成立，已撤销" },
+  "loadFailed": "本工作区的平台处置记录读取失败，请刷新页面。",
+  "since": "生效日期",
+  "view": "查看并申诉",
+  "viewAppeal": "查看申诉进度",
+  "yourAppeal": "你的申诉",
+  "pending": "申诉已提交，等待裁决。",
+  "upheld": "裁决结果：维持处置。",
+  "overturned": "裁决结果：撤销处置。",
+  "label": "为什么应当撤销这项处置？（至少 10 个字符）",
+  "submit": "提交申诉",
+  "submitting": "正在提交…",
+  "ownerOnly": "只有工作区所有者或管理员可以查看处置并申诉。",
+  "failed": "未提交，请刷新后重试。"
+}

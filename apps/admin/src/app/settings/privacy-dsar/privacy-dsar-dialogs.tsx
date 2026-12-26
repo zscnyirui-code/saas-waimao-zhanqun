@@ -3,6 +3,7 @@
 import { type FormEvent, useEffect, useId, useRef } from 'react'
 import { Icon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
+import { OneTimeCodeInput } from '@/components/ui/one-time-code-input'
 import { cn } from '@/lib/utils'
 
 export type DsarStepUpIntent = 'portability' | 'erasure'
@@ -415,29 +416,19 @@ export function DsarStepUpDialog({
               <p id={hintId} className="type-caption text-ink-muted [overflow-wrap:anywhere]">
                 {codeHint}
               </p>
-              <input
+              <OneTimeCodeInput
                 ref={inputRef}
                 id={inputId}
                 name="stepUpCode"
-                type="text"
-                inputMode="numeric"
                 autoComplete="one-time-code"
-                autoCorrect="off"
-                autoCapitalize="none"
-                spellCheck={false}
-                pattern="\d{6}"
-                maxLength={6}
+                minLength={6}
                 required
                 disabled={busy || locked}
                 placeholder={codePlaceholder}
                 value={codeValue}
                 aria-invalid={hasError ? 'true' : 'false'}
                 aria-describedby={hasError ? `${hintId} ${errorId}` : hintId}
-                onChange={(e) => onCodeChange(e.target.value)}
-                className={cn(
-                  'min-h-11 w-full rounded-[var(--radius-control)] border bg-surface px-3.5 py-2 font-mono text-base tracking-[0.28em] text-ink placeholder:text-ink-subtle disabled:cursor-not-allowed disabled:bg-surface-muted disabled:opacity-60',
-                  hasError ? 'border-danger' : 'border-line-strong',
-                )}
+                onChange={onCodeChange}
               />
             </div>
 

@@ -1,6 +1,7 @@
 'use client'
 
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
+import { OneTimeCodeInput } from '@/components/one-time-code-input'
 import { type OpsPostResult, postOpsJson } from '@/components/ops-post'
 import { WalletMeteringDialog } from './wallet-metering-dialog'
 import {
@@ -903,28 +904,21 @@ export function WalletAdjustmentPanel({
             <label htmlFor={totpInputId} className="block text-xs font-medium text-ink">
               {copy.wallet.totpDialog.totpLabel}
             </label>
-            <input
+            <OneTimeCodeInput
               ref={totpInputRef}
               id={totpInputId}
               name="totpCode"
-              type="text"
               required
-              inputMode="numeric"
               autoComplete="one-time-code"
-              autoCorrect="off"
-              autoCapitalize="none"
-              spellCheck={false}
-              pattern="\d{6}"
-              maxLength={6}
+              minLength={6}
               value={totpCode}
               placeholder={copy.wallet.totpDialog.totpPlaceholder}
               aria-invalid={totpError?.field === 'totp' ? 'true' : 'false'}
               aria-describedby={totpError?.field === 'totp' ? totpErrorId : undefined}
-              onChange={(e) => {
-                setTotpCode(e.target.value)
+              onChange={(next) => {
+                setTotpCode(next)
                 if (totpError?.field === 'totp') setTotpError(null)
               }}
-              className="ui-interactive min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-sm tabular-nums text-ink"
             />
           </div>
 

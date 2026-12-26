@@ -32,10 +32,14 @@ export interface QaGapInspectorProps {
   readonly onSeverityFilterChange: (next: QaSeverityFilter) => void
   readonly onDimensionFilterChange: (next: QaDimensionFilter) => void
   readonly onRetryReport: () => void
+  /** The areas the release check really runs; the others are shown as not checked. */
+  readonly checkedDimensions?: readonly QaDimensionKey[]
 }
 
-function dimensionStateMessageKey(state: QaDimensionState): 'passState' | 'warningState' | 'blockerState' | 'pendingState' {
+function dimensionStateMessageKey(state: QaDimensionState): 'passState' | 'warningState' | 'blockerState' | 'pendingState' | 'notCheckedState' {
   switch (state) {
+    case 'NOT_CHECKED':
+      return 'notCheckedState'
     case 'PASS':
       return 'passState'
     case 'WARNING':
@@ -83,12 +87,14 @@ export function QaGapInspector({
   onSeverityFilterChange,
   onDimensionFilterChange,
   onRetryReport,
+  checkedDimensions = QA_DIMENSIONS,
 }: QaGapInspectorProps) {
   const copy = locale === 'en' ? en : zhCN
   const iCopy = copy.inspector
   const hCopy = copy.history
 
-  const matrix = reportState.kind === 'loaded' ? buildFourDimensionQaMatrix(reportState.report) : null
+  const matrix = reportState.kind === 'loaded' ? buildFourDimensionQaMatrix(reportState.report, checkedDimensions) : null
+  const partial = QA_DIMENSIONS.some((dimension) => !checkedDimensions.includes(dimension))
   const filteredFindings = matrix ? filterEnrichedFindings(matrix.allFindings, severityFilter, dimensionFilter) : []
 
   return (
@@ -218,7 +224,7 @@ export function QaGapInspector({
                         {iCopy.dimensionStates[dimensionStateMessageKey(summary.state)]}
                       </span>
                     </div>
-                    <p className="text-xs leading-relaxed text-ink-muted">{dimCopy.desc}</p>
+                    <p className="text-xs leading-relaxed text-ink-muted">{summary.state === 'NOT_CHECKED' ? iCopy.notCheckedDesc : dimCopy.desc}</p>
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2.5 text-xs tabular-nums text-ink-muted">
@@ -294,8 +300,8 @@ export function QaGapInspector({
             </div>
           ) : matrix.allFindings.length === 0 ? (
             <div data-qa-passed-clean="" className="space-y-1 rounded-[var(--radius-control)] border border-ok/30 bg-ok-soft p-4">
-              <p className="type-body-strong text-ok">{iCopy.passedCleanTitle}</p>
-              <p className="type-caption text-ink">{iCopy.passedCleanBody}</p>
+              <p className="type-body-strong text-ok">{partial ? iCopy.partialCleanTitle : iCopy.passedCleanTitle}</p>
+              <p className="type-caption text-ink">{partial ? iCopy.partialCleanBody : iCopy.passedCleanBody}</p>
             </div>
           ) : filteredFindings.length === 0 ? (
             <div data-qa-filtered-empty="" className="space-y-3 rounded-[var(--radius-control)] border border-line bg-canvas p-4">

@@ -6,6 +6,7 @@ import { type FormEvent, useCallback, useEffect, useId, useRef, useState } from 
 import { Icon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
+import { OneTimeCodeInput } from '@/components/ui/one-time-code-input'
 import { SkeletonCard, SkeletonLine, SkeletonTable } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import enMessages from './messages.en.json'
@@ -1609,21 +1610,17 @@ export function ReconciliationWorkbench({ locale, autoFetch, viewportMode = 'aut
             <label htmlFor={ox01InputId} className="block type-body-strong text-ink">
               {copy.stepUpDialog.totpFieldLabel}
             </label>
-            <input
+            <OneTimeCodeInput
               id={ox01InputId}
               name="totpCode"
-              type="text"
-              inputMode="numeric"
               autoComplete="one-time-code"
-              spellCheck={false}
-              maxLength={6}
               data-input="ox01-totp"
               placeholder={copy.stepUpDialog.totpFieldPlaceholder}
               value={totpCodeInput}
               aria-invalid={ox01Failed ? 'true' : 'false'}
               aria-describedby={ox01Failed ? `${ox01HintId} ${ox01ErrorId}` : ox01HintId}
-              onChange={(e) => {
-                setTotpCodeInput(e.target.value)
+              onChange={(next) => {
+                setTotpCodeInput(next)
                 if (ox01Failed) setOx01Failed(false)
               }}
               onKeyDown={(e) => {
@@ -1632,7 +1629,6 @@ export function ReconciliationWorkbench({ locale, autoFetch, viewportMode = 'aut
                   void handleConfirmOx01Refund()
                 }
               }}
-              className="min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 font-mono type-body tracking-widest text-ink"
             />
             <p id={ox01HintId} className="type-caption text-ink-muted [overflow-wrap:anywhere]">
               {copy.stepUpDialog.totpFieldHint}

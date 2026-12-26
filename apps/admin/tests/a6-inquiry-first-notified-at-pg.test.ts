@@ -248,7 +248,7 @@ describe('A6: inquiry.first_notified_at maintenance and historical backfill', ()
 
   it('backfills pre-existing inquiries with historical SENT/DELIVERED deliveries during migration while leaving FAILED/QUEUED/test/cross-tenant untouched', async () => {
     const allMigrations = loadMigrations()
-    const pre1352 = allMigrations.filter((f) => !f.name.startsWith('1352_'))
+    const pre1352 = allMigrations.filter((f) => f.name < '1352_')
     const { driver, close } = await createEmptyPglite()
     try {
       await migrateUp(driver, { files: pre1352 })

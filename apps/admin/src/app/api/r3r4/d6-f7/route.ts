@@ -975,6 +975,16 @@ export async function POST(request: Request): Promise<Response> {
           return
         }
 
+        // F7-02: every sendable country rule (evaluateCountryOutreachRule) requires the sender's postal address.
+        const senderIdentity = await loadTenantSenderIdentityInTx(tx, session.tenantId)
+        if (!senderIdentity.postalAddress) {
+          errorResp = {
+            status: 422,
+            body: { code: 'sender_postal_address_required', addressPath: '/settings/profile-brand', status: seq.status, queuedDispatchCount: 0 },
+          }
+          return
+        }
+
         if (!isOutreachResendConfigured()) {
           await tx.query(
             `UPDATE outreach_sequence
@@ -1020,7 +1030,6 @@ export async function POST(request: Request): Promise<Response> {
           emails: plan.batch.map((r) => r.email),
         })
 
-        const senderIdentity = await loadTenantSenderIdentityInTx(tx, session.tenantId)
         pendingOutreachDispatch = {
           sequenceId,
           sequenceName: seq.sequence_name,
@@ -1030,7 +1039,7 @@ export async function POST(request: Request): Promise<Response> {
           eligibleCount: eligibleContacts,
           prevSentCount: Number(seq.sent_count ?? 0),
           tenantLegalName: senderIdentity.legalName,
-          tenantAddressOrCountry: senderIdentity.addressOrCountry,
+          tenantAddressOrCountry: senderIdentity.postalAddress,
         }
       } else {
         await tx.query(
