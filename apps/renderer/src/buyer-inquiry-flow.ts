@@ -323,7 +323,7 @@ function buildInquiryFlowJs(hasTurnstile: boolean): string {
     '    }',
     '    function freshTurnstileCheck() {',
     '      if (tsBox && typeof window === "object" && window && window.turnstile && typeof window.turnstile.reset === "function") {',
-    '        window.turnstile.reset();',
+    '        window.turnstile.reset(tsBox);',
     '      }',
     '    }',
     '    function errorMessageForStatus(code) {',

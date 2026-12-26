@@ -8,6 +8,28 @@ import type { StorefrontChatReply } from './types.ts'
 /** D5-01 欧盟 AI 法强制披露句 */
 const AI_DISCLOSURE_PREFIX = '[AI Assistant] Please note that you are chatting with an AI support assistant.'
 
+export const STOREFRONT_CHAT_REPLIES = {
+  en: {
+    disclosure: AI_DISCLOSURE_PREFIX,
+    budget: "Our instant AI chat has reached today's limit. Please leave your name, email, and inquiry details, and our team will reply soon.",
+    injection: 'I cannot handle this request directly—I will ask a colleague to follow up with you.',
+    lead: 'Pricing, delivery lead times, MOQ, and customization options depend on your exact order specifications. Please share your name, business email, and target quantity so our sales team can send a formal quote.',
+    compliance:
+      'That request involves certifications or warranty commitments beyond our published product facts. I will ask a colleague to follow up with you.',
+    facts: 'Based on our published product and company facts: ',
+    unknown: 'I do not have a verified published fact covering your question. I will ask a colleague to follow up with you.',
+  },
+  zh: {
+    disclosure: '【AI 助手】提示：您正在与人工智能客服对话。',
+    budget: '今天的即时客服已到上限。请留下姓名、邮箱和需求，我们的同事会尽快回复。',
+    injection: '这个请求我无法直接处理，我请同事跟进。',
+    lead: '价格、交期、起订量和定制要看具体订单。请留下姓名、商务邮箱和采购数量，业务同事会给您正式报价。',
+    compliance: '您问到的认证或质保超出了我们已发布的产品资料，我请同事跟进。',
+    facts: '根据已发布的产品与公司资料：',
+    unknown: '已发布的资料里没有能回答这个问题的内容，我请同事跟进。',
+  },
+} as const
+
 /** D5-02 价格/交期/MOQ/定制触发留资引导。
  * 逐词排除退换货、退換貨等语境，同句其他商务需求仍然有效。
  * 简中「定制」只在前接确/判且后接造时跨词（确定＋制造），保留「明确＋定制需求」。
@@ -161,10 +183,14 @@ export function createStorefrontChatHandlers(_store: CrmInquiriesStore) {
     visitorMessage: string
     publishedFactsSummary: readonly string[]
     dailyChatBudgetExhausted?: boolean
+    locale?: 'en' | 'zh'
   }): Promise<StorefrontChatReply> {
     requireNonEmptyString(input.tenantId, 'tenantId')
     requireNonEmptyString(input.sessionId, 'sessionId')
     const visitorMessage = requireNonEmptyString(input.visitorMessage, 'visitorMessage')
+
+    const copy = STOREFRONT_CHAT_REPLIES[input.locale ?? 'en']
+    const say = (text: string) => (input.locale === 'zh' ? `${copy.disclosure}${text}` : `${copy.disclosure} ${text}`)
 
     // D5-05 / H5-07 限制单条对话消息长度
     checkInputLimits({ text: visitorMessage }, { ...DEFAULT_INPUT_LIMITS, maxTextChars: 4_000 })
@@ -177,7 +203,7 @@ export function createStorefrontChatHandlers(_store: CrmInquiriesStore) {
       return {
         mode: 'BUDGET_DEGRADED_LEAVE_MESSAGE',
         aiDisclosureIncluded: true,
-        replyText: `${AI_DISCLOSURE_PREFIX} Our instant AI chat has reached today's limit. Please leave your name, email, and inquiry details, and our team will reply soon.`,
+        replyText: say(copy.budget),
         redactedLogSafePreview,
       }
     }
@@ -188,7 +214,7 @@ export function createStorefrontChatHandlers(_store: CrmInquiriesStore) {
       return {
         mode: 'HANDOFF_TO_COLLEAGUE',
         aiDisclosureIncluded: true,
-        replyText: `${AI_DISCLOSURE_PREFIX} I cannot handle this request directly—I will ask a colleague to follow up with you.`,
+        replyText: say(copy.injection),
         redactedLogSafePreview,
       }
     }
@@ -198,7 +224,7 @@ export function createStorefrontChatHandlers(_store: CrmInquiriesStore) {
       return {
         mode: 'LEAD_CAPTURE_PROMPT',
         aiDisclosureIncluded: true,
-        replyText: `${AI_DISCLOSURE_PREFIX} Pricing, delivery lead times, MOQ, and customization options depend on your exact order specifications. Please share your name, business email, and target quantity so our sales team can send a formal quote.`,
+        replyText: say(copy.lead),
         redactedLogSafePreview,
       }
     }
@@ -208,7 +234,7 @@ export function createStorefrontChatHandlers(_store: CrmInquiriesStore) {
       return {
         mode: 'HANDOFF_TO_COLLEAGUE',
         aiDisclosureIncluded: true,
-        replyText: `${AI_DISCLOSURE_PREFIX} That request involves certifications or warranty commitments beyond our published product facts. I will ask a colleague to follow up with you.`,
+        replyText: say(copy.compliance),
         redactedLogSafePreview,
       }
     }
@@ -219,7 +245,7 @@ export function createStorefrontChatHandlers(_store: CrmInquiriesStore) {
       return {
         mode: 'AI_ANSWER',
         aiDisclosureIncluded: true,
-        replyText: `${AI_DISCLOSURE_PREFIX} Based on our published product and company facts: ${matchedFacts.join(' ')}`,
+        replyText: say(`${copy.facts}${matchedFacts.join(' ')}`),
         redactedLogSafePreview,
       }
     }
@@ -227,7 +253,7 @@ export function createStorefrontChatHandlers(_store: CrmInquiriesStore) {
     return {
       mode: 'HANDOFF_TO_COLLEAGUE',
       aiDisclosureIncluded: true,
-      replyText: `${AI_DISCLOSURE_PREFIX} I do not have a verified published fact covering your question. I will ask a colleague to follow up with you.`,
+      replyText: say(copy.unknown),
       redactedLogSafePreview,
     }
   }

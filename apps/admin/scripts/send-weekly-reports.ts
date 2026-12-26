@@ -6,6 +6,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { connectFromEnv } from '@platform/db'
+import { purgeExpiredChats } from '../src/server/web-chat-pg.ts'
 import { sendDueWeeklyReports } from '../src/server/weekly-report-send.ts'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
@@ -15,6 +16,9 @@ process.env.DATABASE_URL ||= `postgres://app_login_worker:${encodeURIComponent(s
 
 const db = await connectFromEnv({ entry: 'worker', env: process.env })
 try {
+  // the hourly job also applies website chat retention
+  const purged = await purgeExpiredChats(db)
+  if (purged) console.log(`chat retention: ${purged} expired website chats deleted`)
   const result = await sendDueWeeklyReports(db)
   console.log(
     result.mail
