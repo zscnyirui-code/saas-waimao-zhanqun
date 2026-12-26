@@ -15,14 +15,44 @@ const reply = (status: number, body: Record<string, unknown>) => jsonResponse(st
 
 const bareAddress = (value: string): string => (value.match(/<([^<>]+)>/)?.[1] ?? value).trim().toLowerCase()
 
-function htmlToText(html: string): string {
+/** HTML beyond this is not converted: the stored text is at most 40 000 characters. */
+const MAX_HTML_CHARS = 200_000
+const LINE_BREAK_TAGS = new Set(['br', '/p', '/div', '/tr', '/li', '/h1', '/h2', '/h3', '/h4', '/h5', '/h6'])
+const DROPPED_BLOCKS = new Set(['style', 'script', 'head'])
+
+/** A cut can halve an emoji, and the database refuses half a character. */
+const wellFormed = (value: string): string => value.replace(/[\uD800-\uDFFF]/gu, '\uFFFD')
+
+/**
+ * One forward pass: any sender chooses this text and one process serves every site, so no step may rescan it.
+ * Exported for its timing test.
+ */
+export function htmlToText(html: string): string {
+  const source = html.slice(0, MAX_HTML_CHARS)
+  const lower = source.replace(/[A-Z]+/g, (run) => run.toLowerCase())
+  const unclosed = new Set<string>()
+  let text = ''
+  let at = 0
+  while (at < source.length) {
+    const open = source.indexOf('<', at)
+    const close = open === -1 ? -1 : source.indexOf('>', open + 1)
+    if (close === -1) {
+      text += source.slice(at)
+      break
+    }
+    text += source.slice(at, open)
+    at = close + 1
+    const name = /^\/?\w+/.exec(lower.slice(open + 1, close))?.[0] ?? ''
+    if (LINE_BREAK_TAGS.has(name)) text += '\n'
+    else if (DROPPED_BLOCKS.has(name) && !unclosed.has(name)) {
+      const end = lower.indexOf(`</${name}>`, at)
+      // searched once per name: a block that never closes would otherwise be searched for at every opening tag
+      if (end === -1) unclosed.add(name)
+      else at = end + name.length + 3
+    }
+  }
   const entity: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", nbsp: ' ' }
-  return html
-    .replace(/<(style|script|head)\b[\s\S]*?<\/\1>/gi, '')
-    .replace(/<(br|\/p|\/div|\/tr|\/li|\/h[1-6])\b[^>]*>/gi, '\n')
-    .replace(/<[^>]*>/g, '')
-    .replace(/&(amp|lt|gt|quot|#39|nbsp);/g, (_, name: string) => entity[name] ?? '')
-    .replace(/\n{3,}/g, '\n\n')
+  return text.replace(/&(amp|lt|gt|quot|#39|nbsp);/g, (_, key: string) => entity[key] ?? '').replace(/\n{3,}/g, '\n\n')
 }
 
 /** Out-of-office answers and bounces: kept in the thread, but they do not count as the buyer writing. */
@@ -77,7 +107,7 @@ export async function handleInboundMail(request: Request, pgEdge: StorefrontPgEd
     const mail = await fetchReceivedMail(apiKey, emailId)
     const files = mail && (await fetchReceivedAttachments(apiKey, emailId))
     if (!mail || !files) return reply(503, { code: 'external_unavailable' })
-    const from = bareAddress(mail.from)
+    const from = wellFormed(bareAddress(mail.from))
     const platform = process.env.RESEND_FROM_EMAIL?.trim() || process.env.MAIL_FROM?.trim() || 'no-reply@residential-agent.com'
     // our own mail coming back would go round for ever
     if (from.endsWith(`@${domain}`) || from === bareAddress(platform)) {
@@ -86,13 +116,15 @@ export async function handleInboundMail(request: Request, pgEdge: StorefrontPgEd
     }
 
     const text = (mail.text?.trim() || htmlToText(mail.html ?? '').trim()).replaceAll('\u0000', '')
-    const body = text.length > 40_000 ? `${text.slice(0, 40_000)}\n[...]` : text
+    const body = wellFormed(text.length > 40_000 ? `${text.slice(0, 40_000)}\n[...]` : text)
     const names = files.slice(0, 20).map((file) =>
-      String(file.filename ?? 'attachment')
-        .replaceAll('\u0000', '')
-        .slice(0, 200),
+      wellFormed(
+        String(file.filename ?? 'attachment')
+          .replaceAll('\u0000', '')
+          .slice(0, 200),
+      ),
     )
-    const subject = String(mail.subject ?? '').replaceAll('\u0000', '')
+    const subject = wellFormed(String(mail.subject ?? '').replaceAll('\u0000', ''))
     const unverified = mail.authentication?.dmarc === 'fail'
     const size = files.reduce((sum, file) => sum + (file.size ?? 0), 0)
     const attach = size <= MAX_COPY_ATTACHMENT_BYTES
