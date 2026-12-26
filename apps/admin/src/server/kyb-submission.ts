@@ -5,8 +5,8 @@ import { rm } from 'node:fs/promises'
 import path from 'node:path'
 import { AppError } from '@platform/core'
 import type { Db } from '@platform/db'
-import { writeStorefrontObjectToDisk } from './merchant-site-compile'
 import type { AdminSession } from './session'
+import { writeStorefrontObjectToDisk } from './storefront-object-disk'
 
 export interface KybSubmission {
   readonly legalName: string
