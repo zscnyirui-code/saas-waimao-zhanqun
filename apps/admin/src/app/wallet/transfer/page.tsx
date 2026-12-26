@@ -13,7 +13,7 @@ import {
 } from '@/app/api/wallet/_shared'
 import { AppShell } from '@/components/app-shell'
 import { Button } from '@/components/ui/button'
-import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
+import { isValidUuid } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { buildManualTransferReceipt, type PendingManualTransferRow } from '@/server/manual-transfer-receipt'
 import { requireSession } from '@/server/session'
@@ -37,12 +37,12 @@ export default async function WalletTransferPage() {
   let initialWarning80Enabled = true
   let initialFreeze100Enabled = true
   let initialOverrunGrant: SingleOverrunGrant | null = null
-  let walletCurrency: SupportedWalletCurrency | null = 'CNY'
+  let walletCurrency: SupportedWalletCurrency | null = null
   let initialSlipRecords: readonly TransferSlipReceipt[] = []
   let liveApiEnabled = false
   let readOnly = false
 
-  if (session && hasConfiguredDatabaseUrl() && isValidUuid(session.tenantId) && isValidUuid(session.userId)) {
+  if (session && isValidUuid(session.tenantId) && isValidUuid(session.userId)) {
     try {
       const db = await getDb()
       const loaded = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
@@ -130,6 +130,7 @@ export default async function WalletTransferPage() {
       liveApiEnabled = true
       readOnly = loaded.readOnly
     } catch {
+      walletCurrency = null
       liveApiEnabled = true
     }
   }
