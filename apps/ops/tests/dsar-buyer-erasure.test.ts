@@ -136,11 +136,16 @@ beforeAll(async () => {
       [MSG, TENANT, CHAT, JSON.stringify([...KEYS.map((storage_key) => ({ storage_key })), { url: 'https://files.test/Ana-Buyer-id.jpg' }])],
     )
     // 网站聊天：访客留资后会话没挂上联系人，只经询盘找得到
-    await tx.query(`INSERT INTO channel_account(id, tenant_id, channel, label, connected_by) VALUES ($1,$2,'WEB_CHAT','Website chat',$3)`, [ACCOUNT, TENANT, OWNER])
-    await tx.query(
-      `INSERT INTO conversation(id, tenant_id, channel, channel_account_id, visitor_key_hash) VALUES ($1,$2,'WEB_CHAT',$3,repeat('b',64))`,
-      [SITE_CHAT, TENANT, ACCOUNT],
-    )
+    await tx.query(`INSERT INTO channel_account(id, tenant_id, channel, label, connected_by) VALUES ($1,$2,'WEB_CHAT','Website chat',$3)`, [
+      ACCOUNT,
+      TENANT,
+      OWNER,
+    ])
+    await tx.query(`INSERT INTO conversation(id, tenant_id, channel, channel_account_id, visitor_key_hash) VALUES ($1,$2,'WEB_CHAT',$3,repeat('b',64))`, [
+      SITE_CHAT,
+      TENANT,
+      ACCOUNT,
+    ])
     await tx.query(
       `INSERT INTO message(tenant_id, conversation_id, sender_type, channel, body, idempotency_key)
        VALUES ($1,$2,'BUYER','WEB_CHAT','It is Ana Buyer, on the chat','chat:walk-000000000000001')`,

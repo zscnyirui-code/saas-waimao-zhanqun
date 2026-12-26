@@ -162,7 +162,13 @@ describe('buyer quote page: view and accept', () => {
   })
 
   it('keeps bank details aligned with their labels and in their own direction', async () => {
-    const bankAccount = { holderName: 'Lumen Co., Ltd.', bankName: 'Bank of China', bankCountry: 'CN', accountNumber: 'GB29NWBK60161331927890', currency: 'USD' }
+    const bankAccount = {
+      holderName: 'Lumen Co., Ltd.',
+      bankName: 'Bank of China',
+      bankCountry: 'CN',
+      accountNumber: 'GB29NWBK60161331927890',
+      currency: 'USD',
+    }
     const paymentRequests = [{ milestoneSeq: 1, label: 'Deposit', method: 'BANK_TRANSFER', status: 'PENDING', currency: 'USD', amountMinor: '1', bankAccount }]
     const page = await openPage({ file: 'ar/quote/index.html', read: { status: 200, body: { ...quote('SENT'), paymentRequests } } })
     const values = [...page.doc.querySelectorAll<HTMLElement>('[data-bank-account] dd')]
