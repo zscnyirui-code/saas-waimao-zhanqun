@@ -3,7 +3,7 @@
 import type { InquiryInsight } from '@platform/crm-inquiries/inquiry-insight'
 import Link from 'next/link'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
-import type { InquiryThreadEntry } from '@/server/inquiry-thread'
+import type { InquiryThreadEntry } from '@/lib/inquiry-thread-entry'
 import { AssignColleague } from '../inquiries/assign-colleague'
 import { InquiryThread } from '../inquiries/inquiry-thread'
 import { InquiryInsightPanel } from '../inquiry-insight/inquiry-insight-panel'

@@ -1,7 +1,7 @@
 'use client'
 
 // 询盘往来记录（手机详情页与桌面收件箱共用）：按时间顺序，纯文本。
-import type { InquiryThreadEntry } from '@/server/inquiry-thread'
+import type { InquiryThreadEntry } from '@/lib/inquiry-thread-entry'
 
 const COPY = {
   en: {

@@ -1,27 +1,9 @@
 // D3: the conversation on one inquiry, oldest first: what the buyer wrote and every mail that went back.
 // Inbound buyer mail (D3-11) is read here as further 'buyer' entries.
 import type { Db } from '@platform/db'
+import type { InquiryThreadEntry } from '@/lib/inquiry-thread-entry'
 
 type Tx = Parameters<Parameters<Db['asTenant']>[1]>[0]
-
-export interface InquiryThreadEntry {
-  readonly id: string
-  readonly kind: 'buyer' | 'reply' | 'receipt'
-  readonly atIso: string
-  /** null = this role does not see message text. */
-  readonly body: string | null
-  readonly subject?: string
-  /** The member who sent a reply. */
-  readonly author?: string | null
-  readonly toEmail?: string
-  readonly status?: string
-  readonly deliveryEnvironment?: 'LIVE' | 'SANDBOX_QUEUE'
-  readonly fromEmail?: string
-  readonly attachmentNames?: readonly string[]
-  readonly automatic?: boolean
-  readonly senderUnverified?: boolean
-  readonly copySent?: boolean
-}
 
 export async function readInquiryThreadInTx(
   tx: Tx,

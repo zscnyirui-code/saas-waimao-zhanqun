@@ -21,7 +21,7 @@ import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmente
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { SkeletonCard } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
-import type { InquiryThreadEntry } from '@/server/inquiry-thread'
+import type { InquiryThreadEntry } from '@/lib/inquiry-thread-entry'
 import { AssignColleague } from '../inquiries/assign-colleague'
 import { InquiryThread } from '../inquiries/inquiry-thread'
 import { LiveInquiryThread } from '../inquiries/live-inquiry-thread'

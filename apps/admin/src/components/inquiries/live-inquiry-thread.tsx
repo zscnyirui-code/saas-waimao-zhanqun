@@ -1,7 +1,7 @@
 'use client'
 
 import { type ReactNode, useEffect, useState } from 'react'
-import type { InquiryThreadEntry } from '@/server/inquiry-thread'
+import type { InquiryThreadEntry } from '@/lib/inquiry-thread-entry'
 import { InquiryThread } from './inquiry-thread'
 
 /** The thread of the inquiry selected in the desktop inbox; `fallback` shows until it is read. */
