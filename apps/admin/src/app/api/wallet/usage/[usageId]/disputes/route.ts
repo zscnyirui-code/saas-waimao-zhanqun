@@ -31,7 +31,7 @@ export async function POST(request: Request, context: { params: Promise<{ usageI
 
     const db = await getDb()
     const receipt = await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
-      // A dispute is a wallet write: owner and finance only
+      // Spec 00, 5.2: only roles with wallet rights file a dispute; sales and viewers have none.
       await requireActiveWalletMemberRole(tx, session, { requireFinanceWrite: true })
 
       const usageRes = await tx.query<{
