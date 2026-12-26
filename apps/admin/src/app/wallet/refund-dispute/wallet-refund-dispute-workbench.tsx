@@ -442,7 +442,8 @@ export function WalletRefundDisputeWorkbench(props: WalletRefundDisputeWorkbench
       if (res.status === 404 || res.status === 501 || res.status === 503) {
         serverActedAt = '2026-12-16T10:30:00Z'
       } else if (!res.ok) {
-        setOverageSubmitError(copy.overageOverlay.submitFailedError)
+        const running = res.status === 409 && ((await res.json().catch(() => null)) as { code?: string } | null)?.code === 'hold_running'
+        setOverageSubmitError(running ? copy.overageOverlay.holdRunningError : copy.overageOverlay.submitFailedError)
         return
       } else {
         const rawJson = (await res.json().catch(() => null)) as Record<string, unknown> | null
