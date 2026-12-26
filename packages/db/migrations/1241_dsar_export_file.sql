@@ -22,13 +22,22 @@ SELECT app_secure_tenant_table('dsar_export_file', 'SELECT');
 CREATE POLICY own_live_file ON dsar_export_file AS RESTRICTIVE FOR SELECT TO app_user
   USING (user_id = app_user_id() AND expires_at > now());
 
--- 只删过期的行，所以两个角色都可以调
+-- 只删过期的行，所以两个角色都可以调。强制行级安全下函数属主要有自己的策略才删得到（同 R-054 的做法）
+GRANT SELECT, DELETE ON dsar_export_file TO app_retention;
+CREATE POLICY expired_select ON dsar_export_file FOR SELECT TO app_retention USING (expires_at <= now());
+CREATE POLICY expired_delete ON dsar_export_file FOR DELETE TO app_retention USING (expires_at <= now());
+
 CREATE FUNCTION app_purge_dsar_export_files() RETURNS void
 LANGUAGE sql SECURITY DEFINER SET search_path = public, pg_temp AS $$
   DELETE FROM dsar_export_file WHERE expires_at <= now();
 $$;
+GRANT CREATE ON SCHEMA public TO app_retention;
+ALTER FUNCTION app_purge_dsar_export_files() OWNER TO app_retention;
+REVOKE CREATE ON SCHEMA public FROM app_retention;
+SET LOCAL ROLE app_retention;
 REVOKE ALL ON FUNCTION app_purge_dsar_export_files() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION app_purge_dsar_export_files() TO app_user, app_platform;
+RESET ROLE;
 
 INSERT INTO table_registry (table_name, kind, module, append_only, public_read, note) VALUES
   ('dsar_export_file', 'TENANT', 'I5', false, false, 'I5-04 成员本人的数据文件：平台员工办结时写，本人限时下载，过期删除');
