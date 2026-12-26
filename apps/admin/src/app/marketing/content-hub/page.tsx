@@ -26,8 +26,8 @@ const CONTENT_ERROR_MESSAGES: Readonly<Record<string, { readonly zh: string; rea
     en: 'Select at least one confirmed merchant fact or Industry Knowledge Base entry before reviewing or publishing.',
   },
   unsupported_claims: {
-    zh: '文章包含尚未被所选商户事实或知识库支撑的认证或数值声明，请补充对应已确认事实或调整措辞。',
-    en: 'The article contains certification or numeric claims not backed by the selected merchant facts or Industry KB entries.',
+    zh: '文章里有些说法没有所选事实支撑（认证、数值、除菌或净化等功效、“第一”“最好”之类的说法，或拿其他品牌作比较）。请改掉这些话，或先确认一条写明同样内容的事实并勾选它。',
+    en: 'The article has certification or numeric claims, germ-killing or purification claims, “best” or “number one” wording, or comparisons with other brands that the selected facts do not back. Change the wording, or first confirm a fact that says the same thing and select it.',
   },
   cross_site_uniqueness_failed: {
     zh: '独特性检查未通过（与平台内其他站点或本站已发布文章相似度 ≥ 70%），请补充独有工程细节后再发布，只换关键词的页面不会上线。',
@@ -99,6 +99,12 @@ export default async function ContentHubPage(props?: { readonly searchParams?: S
         en: `Action could not be completed (code: ${errorCode}). Check your inputs or site settings and try again.`,
       })
     : null
+  // the wording that stopped the article, passed on by the route that refused it
+  const rawClaims = errorCode === 'unsupported_claims' ? (resolvedSearch?.claim ?? []) : []
+  const refusedPhrases = [rawClaims]
+    .flat()
+    .slice(0, 8)
+    .map((phrase) => phrase.slice(0, 120))
   const defaultContentLocale: 'en' | 'zh-CN' =
     siteDefaultLocale === 'zh-CN' && enabledContentLocales.includes('zh-CN') ? 'zh-CN' : (enabledContentLocales[0] ?? 'en')
 
@@ -136,6 +142,12 @@ export default async function ContentHubPage(props?: { readonly searchParams?: S
         {errorBanner ? (
           <div role="alert" className="rounded-[var(--radius-card)] border border-danger bg-danger-soft px-4 py-3 text-sm text-danger">
             {isEn ? errorBanner.en : errorBanner.zh}
+            {refusedPhrases.length > 0 ? (
+              <p className="mt-1 font-semibold wrap-anywhere">
+                {isEn ? 'Wording to fix: ' : '需要处理的说法：'}
+                {refusedPhrases.map((phrase) => `“${phrase}”`).join(isEn ? ', ' : '、')}
+              </p>
+            ) : null}
           </div>
         ) : null}
 
@@ -307,8 +319,8 @@ export default async function ContentHubPage(props?: { readonly searchParams?: S
                       {a.autoPublishBlockedReason ? (
                         <p className="rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-xs text-warning">
                           {isEn
-                            ? `Full-Auto held as DRAFT: ${CONTENT_ERROR_MESSAGES[a.autoPublishBlockedReason]?.en ?? a.autoPublishBlockedReason} (Warmup ${warmupProgress}/4 confirmed)`
-                            : `全自动模式暂留草稿（原因：${CONTENT_ERROR_MESSAGES[a.autoPublishBlockedReason]?.zh ?? a.autoPublishBlockedReason} · 当前人工确认预热 ${warmupProgress}/4 篇）`}
+                            ? `Full-Auto held as DRAFT: ${CONTENT_ERROR_MESSAGES[a.autoPublishBlockedReason]?.en ?? a.autoPublishBlockedReason} ${a.autoPublishBlockedReason === 'unsupported_claims' ? ' Press “One-Click Confirm & Publish Live” to see the exact wording.' : ''} (Warmup ${warmupProgress}/4 confirmed)`
+                            : `全自动模式暂留草稿（原因：${CONTENT_ERROR_MESSAGES[a.autoPublishBlockedReason]?.zh ?? a.autoPublishBlockedReason} · 当前人工确认预热 ${warmupProgress}/4 篇）${a.autoPublishBlockedReason === 'unsupported_claims' ? '点“一键确认并发布上线”可看到具体是哪句话。' : ''}`}
                         </p>
                       ) : null}
 
