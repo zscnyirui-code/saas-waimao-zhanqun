@@ -7,6 +7,7 @@
   "cmdResultsLabel": "匹配页面列表",
   "cmdEmpty": "未找到匹配的页面，请尝试更换关键词。",
   "cmdSwitchWorkspace": "切换工作区",
+  "cmdRecentHeading": "最近访问",
   "cmdCurrentBadge": "当前页",
   "cmdHintNavigate": "上下键选择",
   "cmdHintConfirm": "回车跳转",

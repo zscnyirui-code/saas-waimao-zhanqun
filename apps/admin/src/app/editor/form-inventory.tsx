@@ -61,8 +61,8 @@ async function read({ siteId, pageId, locale }: Scope, after: string | null, sig
   }
 }
 
-export function FormInventory({ pageId, siteId, locale }: Scope) {
-  const t = locale === 'en' ? en : zhCN
+export function FormInventory({ pageId, siteId, locale, uiLocale = locale }: Scope & { uiLocale?: EditorLocale }) {
+  const t = uiLocale === 'en' ? en : zhCN
   const toggle = useRef<HTMLButtonElement>(null)
   const panelId = useId()
   const [query, setQuery] = useState<Query | null>(null)
@@ -132,7 +132,7 @@ export function FormInventory({ pageId, siteId, locale }: Scope) {
                       <dt className="font-medium">
                         {t.form} {number}
                       </dt>
-                      <dd>{fields.length ? fields.map((field) => t.fields[field]).join(locale === 'en' ? ', ' : '、') : t.noExtras}</dd>
+                      <dd>{fields.length ? fields.map((field) => t.fields[field]).join(uiLocale === 'en' ? ', ' : '、') : t.noExtras}</dd>
                     </div>
                   ))}
                 </dl>

@@ -1,3 +1,4 @@
+import { notFound } from 'next/navigation'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { type MerchantQuotesSnapshotView, SalesQuotesDesktop } from '@/components/desktop/sales-quotes'
@@ -5,15 +6,20 @@ import { parseDesktopViewState } from '@/components/desktop/sales-view-state'
 import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
 import { readIncoterms } from '@/server/company-incoterms'
 import { getDb } from '@/server/db'
+import { type QuoteBuyer, readQuoteBuyer } from '@/server/quote-buyer'
 import { listMerchantQuotesAndPaymentsWithCustomers } from '@/server/quote-list'
 import { requireSession } from '@/server/session'
 
 export const dynamic = 'force-dynamic'
 
 /** 报价与收款完整交互工作台（Figma 2:2 · D04 6:578 + D23 11:1849） */
-export default async function QuotesEditorPage({ searchParams }: { searchParams?: Promise<{ state?: string | string[] }> }) {
+export default async function QuotesEditorPage({ searchParams }: { searchParams?: Promise<{ state?: string | string[]; contact?: string | string[] }> }) {
   const session = await requireSession()
-  const [locale, t, params] = await Promise.all([getLocale(), getTranslations(), searchParams ?? Promise.resolve<{ state?: string | string[] }>({})])
+  const [locale, t, params] = await Promise.all([
+    getLocale(),
+    getTranslations(),
+    searchParams ?? Promise.resolve<{ state?: string | string[]; contact?: string | string[] }>({}),
+  ])
   const title = t('nav.quotes')
 
   let initialSnapshot: MerchantQuotesSnapshotView | null = null
@@ -31,6 +37,15 @@ export default async function QuotesEditorPage({ searchParams }: { searchParams?
     }
   }
 
+  // Started from a customer: the buyer comes from the contact record, never from the address bar.
+  let buyer: QuoteBuyer | null = null
+  if (params.contact !== undefined) {
+    if (hasConfiguredDatabaseUrl() && typeof params.contact === 'string' && isValidUuid(params.contact)) {
+      buyer = await readQuoteBuyer(await getDb(), session, params.contact)
+    }
+    if (!buyer) notFound()
+  }
+
   return (
     <AppShell current="/quotes" title={title}>
       <SalesQuotesDesktop
@@ -39,6 +54,7 @@ export default async function QuotesEditorPage({ searchParams }: { searchParams?
         liveEnabled={true}
         initialSnapshot={initialSnapshot}
         workspaceIncoterms={workspaceIncoterms}
+        buyer={buyer}
       />
     </AppShell>
   )

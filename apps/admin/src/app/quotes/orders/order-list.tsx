@@ -38,6 +38,12 @@ export function OrderList({ orders, canWrite, copy }: { orders: Row[]; canWrite:
     })
   }
 
+  function cancel(event: FormEvent<HTMLFormElement>, order: Row) {
+    event.preventDefault()
+    const reason = String(new FormData(event.currentTarget).get('cancelReason') ?? '').trim()
+    if (reason) void post(order.quoteId, `/api/merchant/orders/${order.orderId}`, { action: 'cancel', reason })
+  }
+
   if (orders.length === 0) return <p className="type-body text-ink-muted">{copy.empty}</p>
 
   return (
@@ -67,7 +73,9 @@ export function OrderList({ orders, canWrite, copy }: { orders: Row[]; canWrite:
                 {order.carrier ? ` · ${order.carrier}` : ''}
               </p>
             ) : null}
-            {order.outstanding ? (
+            {order.status === 'CANCELLED' ? (
+              <p className="type-body text-ink-muted">{copy.cancelledNote}</p>
+            ) : order.outstanding ? (
               <p data-balance-due className="type-body font-medium text-ink">
                 {(beforeShipping ? copy.balanceDue : copy.balanceDueAfter).replace('{amount}', order.outstanding)}{' '}
                 <Link href="/quotes" className="text-brand underline">
@@ -111,6 +119,21 @@ export function OrderList({ orders, canWrite, copy }: { orders: Row[]; canWrite:
                   {busy === order.quoteId ? copy.saving : copy.ship}
                 </Button>
               </form>
+            ) : null}
+            {canWrite && order.status === 'IN_PRODUCTION' ? (
+              <details>
+                <summary className="min-h-11 cursor-pointer py-2.5 type-body text-ink underline">{copy.cancel}</summary>
+                <form className="space-y-3" onSubmit={(event) => cancel(event, order)}>
+                  <p className="type-body text-ink-muted">{copy.cancelledNote}</p>
+                  <label className="block space-y-1 type-body text-ink">
+                    <span>{copy.cancelReason}</span>
+                    <textarea className={`${inputClass} py-2`} name="cancelReason" rows={2} required maxLength={1000} />
+                  </label>
+                  <Button type="submit" variant="outline" className="min-h-11" disabled={pending}>
+                    {busy === order.quoteId ? copy.saving : copy.cancel}
+                  </Button>
+                </form>
+              </details>
             ) : null}
             {canWrite && order.status === 'SHIPPED' ? (
               <Button
