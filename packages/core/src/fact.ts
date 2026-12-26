@@ -209,7 +209,11 @@ const baseOf = (locale: string): string => locale.split('-')[0]?.toLowerCase() ?
 export interface FormatFactOptions {
   /** 枚举值的显示文字：代码 → 这门语言下的叫法（来自行业包）。没有就原样显示代码。 */
   enumLabels?: Readonly<Record<string, string>>
+  /** 事实的属性名。用来认出年份（founded_year 等）：年份不是数量，不加千分位。 */
+  attributeKey?: string
 }
+
+const CALENDAR_YEAR_KEY = /(^|_)(founded|established|founding|incorporated|registered)_year$/
 
 /**
  * 把数写成不带指数的十进制字符串，位数与 String(n) 相同（能还原成同一个数的最短写法）：5e-7 → "0.0000005"。
@@ -241,7 +245,7 @@ export function formatFactValue(value: FactValue, locale: string, opts: FormatFa
     if (fraction.length > 100) throw new AppError('invalid_input', 'number has more than 100 decimal places and cannot be shown without rounding', { value: plain.slice(0, 40) })
     if (!fmt) {
       try {
-        fmt = new Intl.NumberFormat(locale, { maximumFractionDigits: 100 })
+        fmt = new Intl.NumberFormat(locale, { maximumFractionDigits: 100, useGrouping: !CALENDAR_YEAR_KEY.test(opts.attributeKey ?? '') })
       } catch {
         throw new AppError('invalid_input', `invalid locale: ${locale}`)
       }
@@ -281,6 +285,7 @@ export function formatFactValue(value: FactValue, locale: string, opts: FormatFa
 
 export interface ResolvableFact extends FactState {
   value: FactValue
+  attributeKey?: string
 }
 
 export interface ResolveOptions extends FormatFactOptions {
@@ -307,7 +312,7 @@ export function resolveFactRefs<T>(content: T, facts: ReadonlyMap<string, Resolv
     if (isFactRef(node)) {
       const id = node.$fact.toLowerCase()
       const fact = facts.get(id) as ResolvableFact
-      return opts.replace ? opts.replace(fact, { pointer, factId: id }) : formatFactValue(fact.value, opts.locale, opts)
+      return opts.replace ? opts.replace(fact, { pointer, factId: id }) : formatFactValue(fact.value, opts.locale, { ...opts, ...(fact.attributeKey ? { attributeKey: fact.attributeKey } : {}) })
     }
     const out: Record<string, unknown> = {}
     for (const [k, v] of Object.entries(node)) {

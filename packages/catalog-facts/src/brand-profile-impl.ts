@@ -693,7 +693,7 @@ export function createBrandProfileHandlers(
     const zhLabels = input.locale === 'zh-TW' ? STORY_FACT_LABELS_ZH_TW : STORY_FACT_LABELS_ZH_CN
 
     const formattedSnippets = usableFacts.map((fact) => {
-      const valStr = formatFactValue(fact.value, input.locale)
+      const valStr = formatFactValue(fact.value, input.locale, { attributeKey: fact.attributeKey })
       if (isZh) {
         const label = zhLabels[fact.attributeKey] ?? `${fact.attributeKey}：`
         return `${label}${valStr}`
