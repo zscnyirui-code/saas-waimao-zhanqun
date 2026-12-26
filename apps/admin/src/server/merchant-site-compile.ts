@@ -539,6 +539,7 @@ interface ProductFactRow {
   id: string
   subject_id: string
   attribute_key: string
+  custom_names: Record<string, string> | null
 }
 
 interface ConfirmedTenantFactRow {
@@ -1304,7 +1305,13 @@ function sanitizePlainText(raw: string, maxLen: number): string {
     .replace(/\s+/g, ' ')
     .trim()
   if (!collapsed) return 'Item'
-  return collapsed.length > maxLen ? collapsed.slice(0, maxLen).trim() : collapsed
+  return collapsed.length > maxLen
+    ? // 不留半个字符（孤立代理项写不进 jsonb，会让整次发布失败）
+      collapsed
+        .slice(0, maxLen)
+        .replace(/[\uD800-\uDBFF]$/, '')
+        .trim()
+    : collapsed
 }
 
 // The published site refuses markup, so tags typed into the /seo fields are dropped here instead of failing every publish
@@ -1636,8 +1643,10 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       ).rows
       productFactRows = (
         await tx.query<ProductFactRow>(
-          `SELECT f.id, f.subject_id, f.attribute_key
+          `SELECT f.id, f.subject_id, f.attribute_key, cad.names AS custom_names
            FROM fact f
+           LEFT JOIN custom_attribute_def cad
+             ON cad.tenant_id = f.tenant_id AND cad.key = f.attribute_key
            WHERE f.tenant_id = $1::uuid
              AND f.subject_type = 'PRODUCT'
              AND f.subject_id = ANY($2::uuid[])
@@ -2286,7 +2295,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
               source: {
                 kind: 'rows',
                 rows: productFacts.map((f) => ({
-                  label: humanizeAttributeKey(f.attribute_key),
+                  label: resolveLocalizedName(f.custom_names, loc, humanizeAttributeKey(f.attribute_key), 80),
                   value: { $fact: f.id },
                 })),
               },
@@ -2966,6 +2975,20 @@ export async function loadConfirmedFactsForSiteSpec(params: {
   return repos.factReaderForTenant(session.tenantId, session.userId).getMany(uniqueFactIds)
 }
 
+// G1-01: 发布时给每个页面带上点击事件脚本（买家站服务在 /_api/events.js 提供）；出站时不改页面。
+function withSiteEventsScript<F extends { readonly content: string | Uint8Array; readonly contentType: string }>(
+  files: Readonly<Record<string, F>>,
+): Record<string, F> {
+  return Object.fromEntries(
+    Object.entries(files).map(([filePath, file]) => [
+      filePath,
+      filePath.endsWith('.html') && typeof file.content === 'string'
+        ? { ...file, content: file.content.replace('</body>', '<script src="/_api/events.js" defer></script>\n</body>') }
+        : file,
+    ]),
+  )
+}
+
 export async function compileAndCutoverStorefrontRelease(params: {
   readonly target: StorefrontPublishTarget
   readonly repos: PgDatabaseRepositories
@@ -3009,7 +3032,7 @@ export async function compileAndCutoverStorefrontRelease(params: {
   const previousRoute = target.edgeKv?.resolveHost ? await target.edgeKv.resolveHost(hostname).catch(() => null) : null
 
   const releaseFiles: Record<string, { readonly content: string | Uint8Array; readonly contentType: string }> = {
-    ...artifact.files,
+    ...withSiteEventsScript(artifact.files),
     ...(assembled.binaryFiles ?? {}),
   }
 

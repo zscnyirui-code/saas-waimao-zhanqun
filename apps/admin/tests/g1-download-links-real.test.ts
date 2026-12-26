@@ -169,6 +169,8 @@ describe('buyer file downloads', () => {
     const href = /href="(\/assets\/downloads\/[^"]+)"/.exec(page.body)?.[1] ?? ''
     expect(href).toBe(`/assets/downloads/${id('5', 1)}/lamp-spec.pdf`)
     expect(page.body).not.toContain('internal-manual')
+    // 发布时页面就带上了点击事件脚本，买家站原样送出。
+    expect(page.body).toContain('<script src="/_api/events.js" defer></script>')
     expect(await downloads(1)).toEqual([])
 
     // 没选过统计：文件照常下载，不记。

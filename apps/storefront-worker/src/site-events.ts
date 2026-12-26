@@ -5,7 +5,6 @@ import { SITE_LOCALES } from '@platform/core'
 
 export const SITE_EVENTS_PATH = '/_api/events'
 export const SITE_EVENTS_SCRIPT_PATH = '/_api/events.js'
-const SCRIPT_TAG = `<script src="${SITE_EVENTS_SCRIPT_PATH}" defer></script>`
 
 export const SITE_EVENTS_SCRIPT = `(function(){
 var allowed=function(){var m=/(?:^|;)\\s*sp_buyer_consent=([^;]*)/.exec(document.cookie);try{var c=m&&JSON.parse(decodeURIComponent(m[1]));return !!c&&c.v===1&&c.n===1&&c.a===1}catch(_){return false}};
@@ -26,11 +25,6 @@ if(!allowed())return;started.add(f);send('FORM_START')},true);
 const CLIENT_EVENT_TYPES = ['FORM_START', 'WHATSAPP_CLICK', 'EMAIL_CLICK', 'PHONE_CLICK'] as const
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const PATH_RE = /^\/[^?#\s]{0,1023}$/
-
-export function withEventsScript(html: string): string {
-  const at = html.lastIndexOf('</body>')
-  return at < 0 ? html : `${html.slice(0, at)}${SCRIPT_TAG}\n${html.slice(at)}`
-}
 
 /** 同意条或隐私中心写的一方 Cookie 里统计项为开（结构见 renderer 的 buyer-cookie-consent-panel）。没选过、拒绝、损坏一律为否。 */
 export function analyticsOptedIn(cookieHeader: string | null): boolean {

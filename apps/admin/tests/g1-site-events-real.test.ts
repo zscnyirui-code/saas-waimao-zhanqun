@@ -134,10 +134,9 @@ describe('buyer site events', () => {
     ])
   })
 
-  it('records one product view and a language switch, and adds the click script to pages', async () => {
+  it('records one product view and a language switch, and serves the click script', async () => {
     const page = await call(1, '/products/lamp')
     expect(page.status).toBe(200)
-    expect(page.body).toContain('<script src="/_api/events.js" defer></script>')
     expect((await call(1, '/_api/events.js')).body).toContain('sendBeacon')
     await call(1, '/zh-CN', { referer: `https://${hosts[0]}/` })
     await call(1, '/', { referer: 'https://elsewhere.example/zh-CN' })
