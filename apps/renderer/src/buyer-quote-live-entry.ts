@@ -494,10 +494,11 @@ function buildLiveQuoteEntryScript(locale: SiteLocale): string {
 
   function formatMinor(currency, minorStr) {
     const upper = String(currency || 'USD').toUpperCase();
-    const zeroDec = upper === 'JPY' || upper === 'KRW' || upper === 'VND';
+    // ISO 4217 minor units, as in packages/core money.ts; every other currency has two
+    const digits = 'BHD IQD JOD KWD LYD OMR TND'.indexOf(upper) >= 0 ? 3 : 'BIF CLP DJF GNF ISK JPY KMF KRW PYG RWF UGX VND VUV XAF XOF XPF'.indexOf(upper) >= 0 ? 0 : 2;
     const raw = Number(minorStr || '0');
     if (!Number.isFinite(raw)) return upper + ' 0';
-    const val = zeroDec ? raw.toFixed(0) : (raw / 100).toFixed(2);
+    const val = (raw / Math.pow(10, digits)).toFixed(digits);
     return upper + ' ' + val;
   }
 

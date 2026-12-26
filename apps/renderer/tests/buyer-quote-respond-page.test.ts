@@ -142,6 +142,17 @@ describe('buyer quote page: view and accept', () => {
     expect(page.one('#bt-live-meta-grid').textContent).toContain(accepted)
   })
 
+  it.each([
+    ['KWD', '760000', 'KWD 760.000'],
+    ['BHD', '1234', 'BHD 1.234'],
+    ['OMR', '5', 'OMR 0.005'],
+    ['JPY', '7600', 'JPY 7600'],
+    ['USD', '760000', 'USD 7600.00'],
+  ])('shows %s amounts with the decimals of the currency', async (currency, totalMinor, shownAs) => {
+    const page = await openPage({ read: { status: 200, body: { ...quote('SENT'), currency, totalMinor } } })
+    expect(page.one('#bt-live-meta-grid').textContent).toContain(shownAs)
+  })
+
   it('reports the view with one POST after the quote is shown', async () => {
     const page = await openPage()
     expect(page.posts('view')).toHaveLength(1)
