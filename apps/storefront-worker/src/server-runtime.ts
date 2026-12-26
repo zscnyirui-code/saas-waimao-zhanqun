@@ -572,6 +572,10 @@ export async function startStorefrontServer(opts?: StartStorefrontServerOptions)
       resolveSiteTarget: createDefaultPgEdgeSiteTargetResolver(pgEdge.edgeDb, platformSiteRootDomain),
     }
   }
+  const turnstileSiteKey = env.TURNSTILE_SITE_KEY?.trim() || env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim()
+  if (pgEdge && turnstileSiteKey && !pgEdge.turnstileSiteKey) {
+    pgEdge = { ...pgEdge, turnstileSiteKey }
+  }
   if (pgEdge) {
     registerRuntimePgEdge(runtime, pgEdge)
   }

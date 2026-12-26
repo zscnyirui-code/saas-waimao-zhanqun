@@ -1,6 +1,6 @@
 import { jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
-import { loadLiveChat, setWebChatEnabled } from '@/server/live-chat-pg'
+import { loadLiveChat, setWebChatEnabled } from '@/server/web-chat-pg'
 
 export const dynamic = 'force-dynamic'
 

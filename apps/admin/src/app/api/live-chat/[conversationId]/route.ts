@@ -1,6 +1,6 @@
 import { isValidUuid, jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
-import { loadLiveChatMessages, replyLiveChat, updateLiveChat } from '@/server/live-chat-pg'
+import { loadLiveChatMessages, replyLiveChat, updateLiveChat } from '@/server/web-chat-pg'
 
 export const dynamic = 'force-dynamic'
 

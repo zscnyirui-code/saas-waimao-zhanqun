@@ -7,7 +7,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
-import type { LiveChatConversation, LiveChatMessage } from '@/server/live-chat-pg'
+import type { LiveChatConversation, LiveChatMessage } from '@/server/web-chat-pg'
 import en from './live-chat-console.en.json'
 import zhCN from './live-chat-console.zh-CN.json'
 

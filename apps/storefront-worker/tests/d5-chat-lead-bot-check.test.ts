@@ -1,10 +1,12 @@
-// D5-03 / D1-04: outside sandbox a chat lead needs our hand-off token AND Cloudflare's own Turnstile token.
+// D5-03 / D1-04: the stored chat is closed unless both Turnstile keys are set; a chat lead needs our hand-off token
+// (so a stored conversation) AND Cloudflare's own Turnstile token.
 import { randomUUID } from 'node:crypto'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { request as httpRequest } from 'node:http'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { loadLiveChat, loadLiveChatMessages, replyLiveChat } from '../../admin/src/server/web-chat-pg.ts'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { loadMigrations } from '../../../packages/db/src/migrations.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing.ts'
@@ -149,6 +151,20 @@ describe('chat lead bot check outside sandbox', () => {
       await tx.query(`UPDATE edge_route SET site_status = 'FROZEN' WHERE hostname = $1`, [HOST_A_FROZEN])
     })
 
+    // What the publish step leaves on the storefront's disk: the host pointer and the released page
+    const write = (file: string, text: string) => {
+      mkdirSync(path.dirname(path.join(staticRoot, file)), { recursive: true })
+      writeFileSync(path.join(staticRoot, file), text)
+    }
+    for (const [hostname, tenantId, releaseId] of [
+      [HOST_A_CANONICAL, TENANT_A, RELEASE_A],
+      [HOST_B, TENANT_B, RELEASE_B],
+    ] as const) {
+      const storagePrefix = `releases/${tenantId}/rel-db-v1/`
+      write(`routes/${hostname}.json`, JSON.stringify({ hostname, tenantId, releaseId, storagePrefix }))
+      write(`objects/${storagePrefix}index.html`, '<!doctype html><title>store</title>')
+      write(`objects/${storagePrefix}index.html.__meta__.json`, JSON.stringify({ tenantId, contentType: 'text/html' }))
+    }
     for (const tenant of [TENANT_A, TENANT_B]) {
       const id = randomUUID()
       await asPlatform(`INSERT INTO channel_account (id, tenant_id, channel, label) VALUES ($1, $2, 'WEB_CHAT', 'Website chat')`, [id, tenant])
@@ -159,10 +175,12 @@ describe('chat lead bot check outside sandbox', () => {
       host: '127.0.0.1',
       staticRootDir: staticRoot,
       platformSiteRootDomain: ROOT_DOMAIN,
-      env: { APP_PROFILE: 'local', STOREFRONT_STATIC_ROOT: staticRoot, TURNSTILE_SECRET_KEY: randomUUID() },
+      env: { ...baseEnv(), TURNSTILE_SITE_KEY: 'site-key-stand-in', TURNSTILE_SECRET_KEY: randomUUID() },
       pgEdge: { edgeDb: createEntryDb(fx.appDriver, 'edge') },
     })
   }, 180_000)
+
+  const baseEnv = () => ({ APP_PROFILE: 'local', STOREFRONT_STATIC_ROOT: staticRoot })
 
   afterAll(async () => {
     vi.unstubAllGlobals()
@@ -185,7 +203,7 @@ describe('chat lead bot check outside sandbox', () => {
   const ask = (host: string, sessionId: string) => post(host, '/_api/chat', { sessionId, visitorMessage: 'What is your MOQ and price?' })
   const lead = (host: string, sessionId: string, token: unknown, key: string, turnstile?: string) =>
     post(host, '/_api/inquiry', {
-      idempotencyKey: key,
+      idempotencyKey: `d5-chat-lead-key-${key}`,
       entryKind: 'AI_CHAT_HANDOFF',
       sessionId,
       leadHandoffToken: token,
@@ -197,6 +215,64 @@ describe('chat lead bot check outside sandbox', () => {
     })
   const inquiries = (tenant: string) =>
     asPlatform<{ linked: boolean }>('SELECT conversation_id IS NOT NULL AS linked FROM inquiry WHERE tenant_id = $1', [tenant])
+
+  it('answers from the inbox: only that visitor sees it, and only on that tenant', async () => {
+    const mine = 'buyer-session-aaaa0001'
+    const theirs = 'buyer-session-bbbb0002'
+    await ask(HOST_B, mine)
+    await ask(HOST_B, theirs)
+    const db = createEntryDb(fx.appDriver, 'admin')
+    const ownerB = { tenantId: TENANT_B, userId: OWNER_B } as Parameters<typeof loadLiveChat>[1]
+    const ownerA = { tenantId: TENANT_A, userId: OWNER_A } as Parameters<typeof loadLiveChat>[1]
+    const listed = (await loadLiveChat(db, ownerB))?.conversations ?? []
+    expect(listed).toHaveLength(2)
+    const target = listed.at(-1)?.id as string
+    expect(await replyLiveChat(db, ownerA, target, 'wrong tenant')).toBe('not_found')
+    expect(await loadLiveChatMessages(db, ownerA, target)).toBe('not_found')
+    expect(await replyLiveChat(db, ownerB, target, 'Hello from the team')).toBe('ok')
+    const history = async (host: string, sessionId: string) =>
+      ((await post(host, '/_api/chat', { sessionId, action: 'history' })).body.messages as { from: string; text: string }[]).map((m) => `${m.from}:${m.text}`)
+    expect(await history(HOST_B, mine)).toContain('team:Hello from the team')
+    expect((await history(HOST_B, theirs)).join()).not.toContain('Hello from the team')
+    expect(await history(HOST_B, theirs)).toHaveLength(2)
+    expect(await history(HOST_A_CANONICAL, mine)).toEqual([])
+    expect(await history(HOST_B, 'buyer-session-cccc0003')).toEqual([])
+  }, 60_000)
+
+  it('takes no chat lead without a stored conversation, even with a good Turnstile token', async () => {
+    expect((await lead(HOST_A_CANONICAL, 'never-chatted-000001', undefined, 'no-chat-lead', 'cf-nochat')).status).toBe(403)
+    expect(await inquiries(TENANT_A)).toEqual([])
+  }, 60_000)
+
+  it.each([
+    ['both keys', {}],
+    ['the secret key', { TURNSTILE_SITE_KEY: 'site-key-stand-in' }],
+    ['the site key', { TURNSTILE_SECRET_KEY: 'secret-stand-in' }],
+  ])('stays closed while %s is missing', async (_label, keys) => {
+    const count = () => asPlatform<{ n: number }>('SELECT count(*)::int AS n FROM message')
+    const before = await count()
+    const open = server
+    server = await startStorefrontServer({
+      port: 0,
+      host: '127.0.0.1',
+      staticRootDir: staticRoot,
+      platformSiteRootDomain: ROOT_DOMAIN,
+      env: { ...baseEnv(), ...keys },
+      pgEdge: { edgeDb: createEntryDb(fx.appDriver, 'edge') },
+    })
+    try {
+      const chat = await ask(HOST_A_CANONICAL, 'buyer-session-keys01')
+      expect(chat.status).toBe(503)
+      expect(chat.body.leadHandoffToken).toBeUndefined()
+      expect((await lead(HOST_A_CANONICAL, 'buyer-session-keys01', 'any.token', 'closed-lead', 'cf-closed')).status).not.toBe(202)
+      expect((await lead(HOST_A_CANONICAL, 'buyer-session-keys01', undefined, 'closed-lead-2', 'cf-closed-2')).status).not.toBe(202)
+      expect(await count()).toEqual(before)
+      expect(await inquiries(TENANT_A)).toEqual([])
+    } finally {
+      await server.close()
+      server = open
+    }
+  }, 60_000)
 
   it('needs both tokens, stays within its tenant, caps at 3 per hour and issues nothing when chat is off', async () => {
     const session = 'buyer-session-0001'
