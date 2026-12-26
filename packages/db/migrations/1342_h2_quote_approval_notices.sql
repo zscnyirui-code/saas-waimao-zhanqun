@@ -6,7 +6,7 @@
 CREATE FUNCTION h2_tell_quote_deciders(p_tenant uuid, p_event text, p_approval uuid, p_quote uuid, p_requester text) RETURNS void
 LANGUAGE sql SECURITY DEFINER SET search_path = public, pg_temp AS $$
   SELECT a6_emit(p_tenant, p_event, p_event || ':' || p_approval,
-                 jsonb_build_object('kind', 'quote_approval', 'quoteId', p_quote), ARRAY[]::text[], m.user_id)
+                 jsonb_build_object('kind', 'quote_approval', 'quoteId', p_quote), NULL, m.user_id)
     FROM membership m
    WHERE m.tenant_id = p_tenant AND m.status = 'ACTIVE' AND m.user_id::text IS DISTINCT FROM p_requester
      AND (app_permission_marks('quote.send') ->> m.role = 'W'
@@ -19,7 +19,7 @@ CREATE FUNCTION h2_tell_quote_author(p_tenant uuid, p_run uuid, p_approval uuid,
 LANGUAGE sql SECURITY DEFINER SET search_path = public, pg_temp AS $$
   SELECT a6_emit(p_tenant, 'quote.approval_' || p_outcome, 'quote.approval_' || p_outcome || ':' || p_approval,
                  jsonb_strip_nulls(jsonb_build_object('kind', 'quote_approval', 'quoteId', p_quote, 'reason', p_reason)),
-                 ARRAY[]::text[], (r.trigger_info ->> 'requestedBy')::uuid)
+                 NULL, (r.trigger_info ->> 'requestedBy')::uuid)
     FROM workflow_run r WHERE r.tenant_id = p_tenant AND r.id = p_run
 $$;
 

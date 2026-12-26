@@ -12,6 +12,8 @@ type InboxRow = {
   created_at: Date
   read_at: Date | null
   payload: {
+    quoteId?: string
+    reason?: string
     inquiryId?: string
     country?: string
     product?: string
@@ -21,8 +23,6 @@ type InboxRow = {
     bankName?: string
     accountLast4?: string
     currency?: string
-    quoteId?: string
-    reason?: string
   } | null
 }
 
@@ -50,6 +50,10 @@ export async function GET(): Promise<Response> {
       id: row.id,
       eventType: row.event_type,
       createdAt: row.created_at.toISOString(),
+      // H2-06: which quote is waiting or decided, and why it was rejected. No amount is stored.
+      ...(row.payload?.kind === 'quote_approval' && row.payload.quoteId
+        ? { quoteApproval: { quoteId: row.payload.quoteId, reason: row.payload.reason ?? null } }
+        : {}),
       readAt: row.read_at?.toISOString() ?? null,
       // E2-08: a receiving bank account was added or turned on; masked tail only.
       ...(row.payload?.kind === 'payout_account' && row.payload.accountLast4 && row.payload.currency
@@ -61,10 +65,6 @@ export async function GET(): Promise<Response> {
               currency: row.payload.currency,
             },
           }
-        : {}),
-      // H2-06: which quote is waiting or decided, and why it was rejected. No amount is stored.
-      ...(row.payload?.kind === 'quote_approval' && row.payload.quoteId
-        ? { quoteApproval: { quoteId: row.payload.quoteId, reason: row.payload.reason ?? null } }
         : {}),
       // A6-07: only the new-inquiry facts leave the payload; the drawer words the title and links to the inquiry.
       ...(row.event_type === 'inquiry.received' && row.payload?.inquiryId

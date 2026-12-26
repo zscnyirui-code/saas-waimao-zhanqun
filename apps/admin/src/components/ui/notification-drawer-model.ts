@@ -8,12 +8,12 @@ export type NotificationDestinationHref = '/inquiries' | '/quotes' | '/site/rele
 
 export interface RawNotificationItem {
   id: string
+  quoteApproval?: { quoteId: string; reason: string | null }
   eventType: string | null
   createdAt: string
   readAt: string | null
   inquiry?: { id: string; country: string | null; product: string | null; quantity: number | null }
   bankAccount?: { event: 'added' | 'activated'; bankName: string; accountLast4: string; currency: string }
-  quoteApproval?: { quoteId: string; reason: string | null }
 }
 
 export interface NotificationViewItem {
@@ -82,10 +82,10 @@ const isoTimestampSchema = z.iso.datetime()
 
 const rawNotificationItemSchema = z.object({
   id: z.guid(),
+  quoteApproval: z.object({ quoteId: z.guid(), reason: z.string().nullable() }).optional(),
   eventType: z.string().nullable(),
   createdAt: isoTimestampSchema,
   readAt: isoTimestampSchema.nullable(),
-  quoteApproval: z.object({ quoteId: z.guid(), reason: z.string().nullable() }).optional(),
   inquiry: z.object({ id: z.guid(), country: z.string().length(2).nullable(), product: z.string().nullable(), quantity: z.number().nullable() }).optional(),
   bankAccount: z
     .object({ event: z.enum(['added', 'activated']), bankName: z.string(), accountLast4: z.string().length(4), currency: z.string().length(3) })
