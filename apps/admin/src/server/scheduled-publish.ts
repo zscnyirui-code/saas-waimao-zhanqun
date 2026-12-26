@@ -83,8 +83,8 @@ export async function readScheduledPublishes(db: Db, session: AdminSession, now 
 
 async function audit(tx: Tx, userId: string, action: string, id: string, diff: Record<string, unknown>): Promise<void> {
   await tx.query(
-    `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, diff)
-     VALUES (app_tenant_id(), 'MEMBER', $1, $2, 'scheduled_publish', $3, $4::jsonb)`,
+    `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
+     VALUES (app_tenant_id(), 'USER', $1, $2, 'scheduled_publish', $3, $4::jsonb)`,
     [userId, action, id, JSON.stringify(diff)],
   )
 }
