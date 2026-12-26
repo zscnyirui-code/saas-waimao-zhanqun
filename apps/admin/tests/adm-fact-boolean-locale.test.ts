@@ -95,6 +95,7 @@ describe('yes/no fact values in the reader language', () => {
       id: '00000000-0000-4000-8000-000000000001',
       attributeKey: 'sample_available',
       subjectType: 'COMPANY' as const,
+      subjectId: null,
       value: { t: 'boolean', b: true },
       status: 'CONFIRMED' as const,
       validUntil: null,

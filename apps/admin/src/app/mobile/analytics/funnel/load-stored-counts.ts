@@ -41,8 +41,12 @@ export async function loadFunnelStoredCounts(session: AdminSession): Promise<Fun
   })
   if (!own) return null
   const figures = await readOverviewFigures(session)
+  // only the owner gets here, and the owner may view every figure: none of these is null
   const windowOf = (period: FunnelPeriod) => ({
     ...figures[period],
+    inquiries: figures[period].inquiries ?? 0,
+    quotes: figures[period].quotes ?? 0,
+    deals: figures[period].deals ?? 0,
     productViews: own.productViews[period],
     formDropOffs: own.replies.find((r) => `${r.window}d` === period)?.dropped ?? undefined,
     firstResponseMinutes: own.replies.find((r) => `${r.window}d` === period)?.minutes ?? null,

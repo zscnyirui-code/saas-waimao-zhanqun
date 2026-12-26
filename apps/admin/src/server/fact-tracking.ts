@@ -171,7 +171,7 @@ export async function syncFactPages(db: Db, session: AdminSession, factId: strin
       if (!(await can(tx, 'fact.manage', 'read')) || !(await can(tx, 'page.edit', 'write'))) {
         throw new AppError('forbidden', 'insufficient permission to update pages')
       }
-      const target = (await replacements(tx, [factId])).get(factId)
+      const target = (await replacements(tx, [factId], 'en')).get(factId)
       if (!target) throw new AppError('conflict', 'no confirmed replacement for this fact')
       const old = factId.toLowerCase()
       let pages = 0

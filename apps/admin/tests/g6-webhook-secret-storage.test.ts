@@ -159,7 +159,7 @@ describe('G6 webhook signing secret', () => {
       const res = await post(other, { action: 'test_webhook', webhookId: hook.id })
       expect(res.body.outcomes).toMatchObject([{ deliveryStatus: 'FAILED', responseExcerpt: 'signing_secret_unavailable', signatureHeader: '' }])
       expect(sent).toHaveLength(0)
-      for (const fields of [
+      for (const fields of <Record<string, string>[]>[
         { action: 'rotate_webhook_secret', webhookId: hook.id },
         { action: 'create_webhook', targetUrl: 'https://erp.example.com/second' },
         { action: 'dry_run_webhook_signature', webhookId: hook.id },
