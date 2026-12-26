@@ -49,10 +49,10 @@ const statusOf = async (scheduleId: string) =>
 
 async function book(who: AdminSession, time: string, now = NOW, date = '2026-12-25') {
   await recordRunnerHeartbeat(worker, now)
+  const before = new Set((await readScheduledPublishes(admin, who, now)).items.map((i) => i.id))
   const outcome = await changeScheduledPublish(admin, who, { action: 'create', date, time, locale: 'en' }, now)
   if (!outcome.ok) throw new Error(`not booked: ${outcome.code}`)
-  const pending = outcome.view.items.filter((i) => i.status === 'PENDING')
-  return pending[pending.length - 1]?.id as string
+  return outcome.view.items.find((i) => !before.has(i.id))?.id as string
 }
 
 beforeAll(async () => {
@@ -160,7 +160,7 @@ describe('C6-10 scheduled publish', () => {
     await sql(`UPDATE tenant SET site_status = 'FROZEN' WHERE id = $1`, [T1])
     await runDueScheduledPublishes(worker, spy, at('2026-12-29T04:01:00.000Z'))
     expect(await statusOf(frozen)).toMatchObject({ status: 'BLOCKED', reason_code: 'frozen' })
-    await sql(`UPDATE tenant SET site_status = 'NORMAL' WHERE id = $1`, [T1])
+    await sql(`UPDATE tenant SET site_status = 'SUBDOMAIN_ONLY' WHERE id = $1`, [T1])
     const paused = await book(one, '12:00', NOW, '2026-12-30')
     await admin.asTenant({ tenantId: T1, userId: OWNER, actor: 'MEMBER' }, (tx) =>
       tx.query(`INSERT INTO automation_switch (tenant_id, scope, paused_by_type, paused_by, reason) VALUES ($1,'ALL','TENANT',$2,'holiday')`, [T1, OWNER]),
