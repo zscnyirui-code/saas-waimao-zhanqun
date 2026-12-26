@@ -169,7 +169,7 @@
     "secondaryHelpCta": "Back to all help guides",
     "notFoundEyebrow": "404 · Help Article Not Found",
     "notFoundTitle": "We could not find that help article",
-    "notFoundBody": "This documentation slug does not exist or may have moved. Return to the public Help Center to browse domain & business email protection, direct PSP verification, or social push guides.",
+    "notFoundBody": "This documentation slug does not exist or may have moved. Return to the public Help Center to browse domain & business email protection, buyer payments, or social push guides.",
     "notFoundBackCta": "Back to Help Center",
     "notFoundJoinCta": "Sign up free"
   },
@@ -232,30 +232,28 @@
       "categoryBadge": "Direct Funds",
       "badgeTone": "ok",
       "readingTimeLabel": "4 min read",
-      "title": "Direct PSP Connection & Payment Fraud Prevention Guide",
-      "summary": "How to connect your own Airwallex or PayPal account using least-privilege credentials and protect buyers against email-spoofing bank account fraud. Non-custodial architecture: 0% platform trade commission.",
-      "guardrailNotice": "Non-custodial boundary: buyer trade payments settle directly into your own licensed payment provider or corporate bank account. The platform never holds merchant funds in escrow and never requests payout or withdrawal API scopes.",
+      "title": "Getting Paid by Buyers & Payment Fraud Prevention",
+      "summary": "How to give buyers your bank account or your own Airwallex or PayPal payment link, record what arrives, and protect buyers against altered bank details. No payment provider is connected to the platform; 0% trade commission.",
+      "guardrailNotice": "Non-custodial boundary: buyers pay your own bank account or your own payment link. The platform never holds merchant funds and does not read your bank or provider account, so a paid status never updates on its own.",
       "sections": [
         {
-          "anchorId": "step-airwallex-scoped-key",
+          "anchorId": "step-bank-account",
           "stepNumber": "Step 01",
-          "heading": "Create a collection-only restricted API key in Airwallex",
-          "body": "Sign in to your own Airwallex merchant dashboard and generate a dedicated restricted API key scoped strictly to payment collection and reconciliation readback. Leave payout, FX transfer, and withdrawal permissions unchecked so credentials can never move funds out of your account.",
+          "heading": "Add your receiving bank account",
+          "body": "The workspace owner adds the company's receiving bank account under Settings > Payments. Without one, a quote cannot be paid by bank transfer. Only the owner can see or change it.",
           "checklist": [
-            "Confirm your Airwallex business entity is verified and enabled for your target settlement currencies.",
-            "Grant collection and webhook read scopes only—never enable Payout or Transfer permissions.",
-            "Configure the webhook signing secret in Merchant Admin so paid statuses reconcile automatically against invoices."
+            "Enter the account in your company's own name and check every digit before saving.",
+            "Save it before you send a quote that a buyer should pay by bank transfer."
           ]
         },
         {
-          "anchorId": "step-paypal-sandbox-to-live",
+          "anchorId": "step-payment-link",
           "stepNumber": "Step 02",
-          "heading": "Connect PayPal Business credentials and verify in sandbox before going live",
-          "body": "For sample orders and express buyer payments, create an app under your verified PayPal Business account in the PayPal Developer portal. Validate order callbacks and currency minor units in sandbox mode first, then switch to Live credentials for direct settlement.",
+          "heading": "Or use your own payment link",
+          "body": "If you collect through Airwallex, PayPal or another provider, create the link in your own provider account and add it to the payment request. The link must be on a payment domain the platform has approved. Your provider charges its fees under your own contract.",
           "checklist": [
-            "Use a verified corporate PayPal Business account rather than a personal account.",
-            "Verify currency codes and webhook receipt matching in sandbox; processing fees settle directly under your PayPal merchant agreement.",
-            "Store Client Secrets securely in Merchant Admin and never share raw credentials over chat apps."
+            "Create the link in your company's own provider account, not a personal one.",
+            "When the money arrives in your bank or provider account, record the payment by hand in Merchant Admin."
           ]
         },
         {
