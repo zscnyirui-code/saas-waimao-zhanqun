@@ -78,7 +78,7 @@ export async function findAssets(db: Db, session: AdminSession, search: AssetSea
           AND ($3::text IS NULL OR $3 = ANY(a.tags))
           AND ($4::text IS NULL OR $4 = ANY(a.tags))
           AND ($5::uuid IS NULL OR EXISTS (SELECT 1 FROM product_asset pa WHERE pa.tenant_id = a.tenant_id AND pa.asset_id = a.id AND pa.product_id = $5))
-        ORDER BY a.created_at DESC, a.id LIMIT 200`,
+        ORDER BY a.created_at DESC, a.id`,
       [search.q?.trim() ?? '', kind, category, search.tag ? `tag:${search.tag}` : null, product],
     )
     const tags = await tx.query<{ tag: string }>(

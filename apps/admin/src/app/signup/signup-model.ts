@@ -549,7 +549,7 @@ export function normalizeSignupCompleteResponse(
     return { kind: 'already_member' }
   }
 
-  if (httpStatus === 409 || errCode === 'slug_taken' || errCode === 'conflict' || errCode === 'slug_conflict') {
+  if ((httpStatus === 409 && errCode !== 'legal_version_changed') || errCode === 'slug_taken' || errCode === 'conflict' || errCode === 'slug_conflict') {
     return { kind: 'slug_conflict' }
   }
 
