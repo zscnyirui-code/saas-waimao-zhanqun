@@ -86,8 +86,6 @@ describe('editor blocks', () => {
     return files
   }
 
-  const section = (html: string | undefined, id: string) => new RegExp(`<section id="${id}"[\\s\\S]*?</section>`).exec(html ?? '')?.[0] ?? ''
-
   beforeAll(async () => {
     tdb = await createTestDb()
     db = createEntryDb(tdb.appDriver, 'admin')
@@ -100,7 +98,13 @@ describe('editor blocks', () => {
   const blocks = [
     {
       type: 'FactoryGallery',
-      props: { id: 'gallery', _v: 1, title: 'Our factory', layout: 'grid', items: [{ image: { assetId: randomUUID(), alt: 'Workshop' }, caption: 'Line one' }] },
+      props: {
+        id: 'gallery',
+        _v: 1,
+        title: 'Our factory',
+        layout: 'grid',
+        items: [{ image: { assetId: randomUUID(), alt: 'Workshop' }, caption: 'Line one' }],
+      },
     },
     {
       type: 'Testimonials',
@@ -108,7 +112,12 @@ describe('editor blocks', () => {
     },
     {
       type: 'CustomerLogos',
-      props: { id: 'logos', _v: 1, title: 'Clients', items: [{ partnerName: 'Luz SA', logo: { assetId: randomUUID(), alt: 'Workshop' }, consentRef: 'consent-7' }] },
+      props: {
+        id: 'logos',
+        _v: 1,
+        title: 'Clients',
+        items: [{ partnerName: 'Luz SA', logo: { assetId: randomUUID(), alt: 'Workshop' }, consentRef: 'consent-7' }],
+      },
     },
   ] as unknown as Block[]
 
