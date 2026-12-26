@@ -1,11 +1,12 @@
 // /dsar-workflow 专页：商户成员在后台提交的个人数据请求（DATA_SUBJECT_REQUEST 工单）与买家端提交的计时台账 data_subject_request。
-// 员工接手、转交商户（BUYER_SITE）、核验身份、记录处理步骤、导出成员本人数据、办结；每一步都写 audit_log，且支持 CSR 短码解析。本页不删除、不更正任何业务数据。
+// 员工接手、转交商户（BUYER_SITE）、核验身份、记录处理步骤、导出成员本人数据、办结；每一步都写 audit_log，且支持 CSR 短码解析。本页不更正业务数据；只有商户就其买家提交的删除请求会删除数据。
 
 import { createHash, randomUUID } from 'node:crypto'
 import { AppError, type StaffRole } from '@platform/core'
 import { scrubDsarRawUuids, toDsarShortRef } from '@/app/dsar-workflow/dsar-workflow-model'
 import type { getOpsDb } from '@/server/db'
 import { buildBuyerExport, eraseBuyer, erasureReceipt } from '@/server/dsar-buyer-data'
+import { loadLegalHoldsByTenant } from '@/server/ops-tenant-offboard'
 import { isValidOpsUuid, verifyOpsPlatformStaffInDb } from '../../../../packages/db-repositories/src/ops-platform-wiring.ts'
 
 type OpsDb = Awaited<ReturnType<typeof getOpsDb>>
@@ -395,6 +396,12 @@ async function handleBuyerFiled(tx: OpsTx, found: OpenTicketCase, staffId: strin
   const { tenantId, openedBy } = found
   const { action: wanted, privacyContactId: contactId = '' } = found.context
   if (found.ticketStatus === 'RESOLVED' || found.ticketStatus === 'CLOSED') throw new AppError('conflict', 'request already closed')
+  // 商户重新打开办结过的工单，也不能再导出或删除一次
+  const completed = await tx.query(
+    `SELECT 1 FROM audit_log WHERE target_id = $1::uuid AND action = 'privacy.request.close' AND metadata->>'outcome' = 'COMPLETED' LIMIT 1`,
+    [ticketId],
+  )
+  if (completed.rows[0]) throw new AppError('conflict', 'request already completed; the buyer request has to be filed again')
   if (body.action === 'take') {
     await tx.query(`UPDATE ticket SET assignee_id = $2::uuid WHERE id = $1::uuid`, [ticketId, staffId])
     return audit(tx, tenantId, staffId, 'take', 'ticket', ticketId, reason)
@@ -424,6 +431,8 @@ async function handleBuyerFiled(tx: OpsTx, found: OpenTicketCase, staffId: strin
     if (wanted !== 'erase') throw new AppError('precondition_failed', 'this is not an erasure request')
     await requireVerified()
     const reply = text(body.reply, 8, 1000)
+    const hold = (await loadLegalHoldsByTenant(tx, [tenantId])).get(tenantId)
+    if (hold?.active) throw new AppError('conflict', `erasure is blocked by a legal hold: ${hold.caseRef}`)
     const result = await eraseBuyer(tx, tenantId, contactId)
     const locale = (await tx.query<{ preferred_locale: string }>(`SELECT preferred_locale FROM user_account WHERE id = $1::uuid`, [openedBy])).rows[0]
     const en = !locale?.preferred_locale.startsWith('zh')

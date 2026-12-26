@@ -8,6 +8,7 @@ const id = (n: number) => `12420000-0000-4000-8000-${String(n).padStart(12, '0')
 const [TENANT, OTHER, OWNER, COLLEAGUE, OTHER_OWNER, STAFF] = [id(1), id(2), id(11), id(12), id(13), id(21)] as const
 const [CONTACT, OTHER_CONTACT, QUOTED, PLAIN, OTHER_INQ, QUOTE, SENT_MAIL] = [id(31), id(32), id(41), id(42), id(43), id(51), id(61)] as const
 const SENT_QUOTE = id(52)
+const [CHAT, HOLD] = [id(81), id(82)] as const
 const [EXPORT_TICKET, ERASE_TICKET] = [id(71), id(72)] as const
 const EMAIL = 'ana@buyer.test'
 const staff = { staffId: STAFF, email: 'admin@erase.test' }
@@ -34,6 +35,8 @@ const TABLES = [
   'outreach_declared_contact',
   'suppression_list',
   'quote',
+  'quote_comment',
+  'message',
 ] as const
 /** 这个租户里每张表里还带着买家个人数据的行数 */
 async function traces(tenantId: string) {
@@ -91,7 +94,7 @@ beforeAll(async () => {
       await tx.query(
         `INSERT INTO trade_show_event(id, tenant_id, show_name, city_country, booth_no, checkin_slug, starts_on, ends_on)
          VALUES ($1,$2,'Fair','Kuala Lumpur, MY','A1',$3,'2026-10-01','2026-10-03')`,
-        [contact, tenant, `fair-${tenant.slice(-2)}`],
+        [contact, tenant, `fair-${contact}`],
       )
       await tx.query(
         `INSERT INTO trade_show_lead(tenant_id, show_id, buyer_name, buyer_company, buyer_email, buyer_country, source_method, interest_note) VALUES ($1,$2,'Ana Buyer','Ana Co',$3,'MY','BOOTH_QR','lamps')`,
@@ -117,6 +120,17 @@ beforeAll(async () => {
        VALUES ($1,$2,$3,'RECEIPT','sales@erase.test',$4,'Re','Dear Ana Buyer','erase-mail-0000000001')`,
       [SENT_MAIL, TENANT, PLAIN, EMAIL],
     )
+    await tx.query(
+      `INSERT INTO inquiry_attachment(tenant_id, inquiry_id, file_name, mime_type, size_bytes, sha256, storage_key)
+       VALUES ($1,$2,'Ana Buyer passport.pdf','application/pdf',10,repeat('a',64),'private/att-0001')`,
+      [TENANT, PLAIN],
+    )
+    await tx.query(`INSERT INTO conversation(id, tenant_id, channel, contact_id) VALUES ($1,$2,'WEB_FORM',$3)`, [CHAT, TENANT, CONTACT])
+    await tx.query(
+      `INSERT INTO message(tenant_id, conversation_id, sender_type, channel, body, attachments, external_message_id)
+       VALUES ($1,$2,'BUYER','EMAIL','Ana Buyer here', $3::jsonb, 'wamid-0001')`,
+      [TENANT, CHAT, JSON.stringify([{ name: 'Ana Buyer id.jpg', storage_key: 'hub/msg-0001' }])],
+    )
     for (const tenant of [TENANT, OTHER]) await tx.query(`INSERT INTO suppression_list(tenant_id, email, reason) VALUES ($1,$2,'UNSUBSCRIBE')`, [tenant, EMAIL])
   })
   await admin.asTenant(member(OWNER), async (tx) => {
@@ -141,6 +155,9 @@ beforeAll(async () => {
       [SENT_QUOTE, OWNER],
     )
     await tx.query(`INSERT INTO quote_version(tenant_id, quote_id, document) VALUES ($1,$2,'{}')`, [TENANT, SENT_QUOTE])
+    for (const body of ['Quote v1 accepted by: Ana Buyer', 'Ana Buyer: call me on +60123456789']) {
+      await tx.query(`INSERT INTO quote_comment(tenant_id, quote_id, body) VALUES ($1,$2,$3)`, [TENANT, SENT_QUOTE, body])
+    }
     for (const [ticket, action] of [
       [EXPORT_TICKET, 'export'],
       [ERASE_TICKET, 'erase'],
@@ -169,11 +186,16 @@ describe('buyer data request filed by the merchant', () => {
     expect(data.contact).toMatchObject([{ email: EMAIL }])
     expect(data.inquiries).toHaveLength(2)
     expect(data.emailsSentToYou).toHaveLength(1)
+    expect(data.quoteComments).toHaveLength(2)
     expect(await files(COLLEAGUE)).toEqual([])
     expect(await files(OTHER_OWNER, OTHER)).toEqual([])
     const view = (await readOpsDsarFromDb(db, staff)).view.cases.find((c) => c.id === EXPORT_TICKET)
     expect(view?.status).toBe('COMPLETED')
     expect(view?.identityVerifiedAt).not.toBeNull()
+
+    // 商户重新打开已办结的导出请求后再办结：回“冲突”，不是数据库报错
+    await platform((tx) => tx.query(`UPDATE ticket SET status = 'OPEN' WHERE id = $1::uuid`, [EXPORT_TICKET]))
+    await expect(act(EXPORT_TICKET, close)).rejects.toMatchObject({ code: 'conflict' })
   })
 
   it('erases the buyer in this tenant, keeps and names what stays, and leaves the other tenant alone', async () => {
@@ -185,10 +207,23 @@ describe('buyer data request filed by the merchant', () => {
     await expect(act(ERASE_TICKET, erase)).rejects.toMatchObject({ code: 'precondition_failed' })
     expect(await traces(TENANT)).toEqual(before)
     await act(ERASE_TICKET, { action: 'verify' })
+    await platform((tx) =>
+      tx.query(
+        `INSERT INTO official_request(id, tenant_id, authority, jurisdiction, request_type, reference_no, received_via, summary)
+         VALUES ($1,$2,'Police','MY','DATA_PRESERVATION','PDRM-1','EMAIL','keep everything')`,
+        [HOLD, TENANT],
+      ),
+    )
+    const withChat = await traces(TENANT)
+    await expect(act(ERASE_TICKET, erase)).rejects.toMatchObject({ code: 'conflict', message: expect.stringContaining('PDRM-1') })
+    expect(await traces(TENANT)).toEqual(withChat)
+    await platform((tx) =>
+      tx.query(`UPDATE official_request SET status = 'DECLINED', response_summary = 'withdrawn', handled_by = $2 WHERE id = $1::uuid`, [HOLD, STAFF]),
+    )
     await act(ERASE_TICKET, erase)
 
     const after = await traces(TENANT)
-    expect(after).toEqual(Object.fromEntries(TABLES.map((t) => [t, t === 'suppression_list' ? 1 : 0])))
+    expect(after).toEqual(Object.fromEntries(TABLES.map((t) => [t, t === 'suppression_list' || t === 'quote_comment' ? 1 : 0])))
     expect(await traces(OTHER)).toEqual(otherBefore)
 
     const read = await platform(async (tx) => ({
@@ -202,10 +237,24 @@ describe('buyer data request filed by the merchant', () => {
     expect(read.reply).toContain('Erasure receipt')
     expect(read.reply).toContain('do-not-email')
     expect(read.reply).toContain('payment records at least 7 years')
-    expect(read.record).toEqual([{ basis: 'MERCHANT_REQUEST', data_category: 'INQUIRY_AND_CONTACT', outcome: 'SUCCEEDED' }])
+    expect(read.record).toEqual([{ basis: 'MERCHANT_REQUEST', data_category: 'INQUIRY_AND_CONTACT', outcome: 'PARTIAL' }])
     expect(read.quotes).toEqual([{ id: SENT_QUOTE, status: 'SENT' }])
     expect(read.inquiries).toEqual([{ id: QUOTED, message: '[erased]', buyer_email: null }])
-    expect(read.reply).toMatch(/issued quotes[^;]*QUOTE-\d{4}-1 rev\.1/)
+    expect(read.reply).toMatch(/issued quotes[^;]*QT-\d{4}-0001/)
+    expect(read.reply).toContain('acceptance note')
+    expect(read.reply).toContain('data files: 1')
+    // 办结导出时给成员的那份买家数据文件也删掉
+    expect((await platform((tx) => tx.query(`SELECT 1 FROM dsar_export_file WHERE tenant_id = $1::uuid`, [TENANT]))).rows).toEqual([])
+    const [logged] = (
+      await platform((tx) =>
+        tx.query<{ metadata: { objectKeys: string[] } }>(`SELECT metadata FROM audit_log WHERE action = 'privacy.request.erase' AND target_id = $1::uuid`, [
+          ERASE_TICKET,
+        ]),
+      )
+    ).rows
+    expect(logged?.metadata.objectKeys.sort()).toEqual(['hub/msg-0001', 'private/att-0001'])
+    expect(JSON.stringify(logged)).not.toContain('passport')
+    expect(read.reply).toContain('2 attachment file(s)')
     await expect(act(ERASE_TICKET, erase)).rejects.toMatchObject({ code: 'conflict' })
   })
 })

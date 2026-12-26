@@ -9,6 +9,8 @@ type OpsTx = Parameters<Parameters<OpsDb['asPlatform']>[1]>[0]
 type Row = Record<string, unknown>
 
 const ERASED = '[erased]'
+/** 买家接受报价时系统记下的留言（public-quote-respond）；买家的其他留言删除 */
+const ACCEPTANCE_NOTE = '^Quote v[0-9]+ accepted by: '
 
 interface Subject {
   readonly tenantId: string
@@ -41,7 +43,7 @@ async function findSubject(tx: OpsTx, tenantId: string, contactId: string): Prom
   ).rows.map((r) => r.id)
   const quotes = (
     await tx.query<{ id: string; status: string; label: string }>(
-      `SELECT id::text AS id, status, concat_ws('-', kind, number_year, number_seq) || ' rev.' || revision AS label
+      `SELECT id::text AS id, status, number || CASE WHEN revision > 1 THEN ' rev.' || revision ELSE '' END AS label
          FROM quote WHERE tenant_id = $1::uuid AND (contact_id = $2::uuid OR inquiry_id = ANY($3::uuid[]))`,
       [tenantId, contactId, inquiryIds],
     )
@@ -102,6 +104,10 @@ export async function buildBuyerExport(tx: OpsTx, input: { tenantId: string; con
       `SELECT quote_id, description, quantity, unit, unit_price_minor, amount_minor FROM quote_line WHERE tenant_id = $1::uuid AND quote_id = ANY($2::uuid[])`,
       [quoteIds],
     ),
+    quoteComments: await q(
+      `SELECT quote_id, body, created_at FROM quote_comment WHERE tenant_id = $1::uuid AND quote_id = ANY($2::uuid[]) ORDER BY created_at`,
+      [quoteIds],
+    ),
     orders: await q(
       `SELECT quote_id, status, carrier, tracking_number, shipped_at, completed_at FROM order_lite WHERE tenant_id = $1::uuid AND quote_id = ANY($2::uuid[])`,
       [quoteIds],
@@ -150,8 +156,12 @@ export interface BuyerErasure {
   readonly retainedPayments: number
   readonly suppressed: number
   readonly blockedRules: number
+  /** 接受报价时记下的那条留言，随保留的报价一起留下 */
+  readonly acceptanceNotes: number
   /** 附件的文件本体这里删不了（只删了登记行） */
   readonly filesLeft: number
+  /** 这些文件在对象存储里的键，记进审计日志，供之后删除 */
+  readonly objectKeys: readonly string[]
   readonly rowsAffected: number
 }
 
@@ -176,7 +186,31 @@ export async function eraseBuyer(tx: OpsTx, tenantId: string, contactId: string)
     )
   ).rows.map((r) => r.id)
   const inq = s.inquiryIds
-  const filesLeft = await count(`inquiry_attachment WHERE tenant_id = $1::uuid AND inquiry_id = ANY($2::uuid[])`, [inq])
+  // 删行之前先记下文件本体的位置。只记键，不记文件名
+  const files = (
+    await tx.query<{ key: string | null }>(
+      `SELECT storage_key AS key FROM inquiry_attachment WHERE tenant_id = $1::uuid AND inquiry_id = ANY($2::uuid[])
+       UNION ALL
+       SELECT coalesce(a->>'storage_key', a->>'key', a->>'url') FROM message m
+         JOIN conversation c ON c.tenant_id = m.tenant_id AND c.id = m.conversation_id, jsonb_array_elements(m.attachments) a
+        WHERE m.tenant_id = $1::uuid AND c.contact_id = $3::uuid
+       UNION ALL
+       SELECT coalesce(a->>'storage_key', a->>'key', a->>'url') FROM inquiry i, jsonb_array_elements(i.attachments) a
+        WHERE i.tenant_id = $1::uuid AND i.id = ANY($2::uuid[])`,
+      [tenantId, inq, contactId],
+    )
+  ).rows
+
+  // 之前办结导出时生成的买家数据文件，也是这位买家的数据
+  await run(
+    'dataFiles',
+    `DELETE FROM dsar_export_file WHERE tenant_id = $1::uuid
+       AND ticket_id IN (SELECT id FROM ticket WHERE tenant_id = $1::uuid AND context->>'privacyContactId' = $2)`,
+    [contactId],
+  )
+  await run('quoteComments', `DELETE FROM quote_comment WHERE tenant_id = $1::uuid AND quote_id = ANY($2::uuid[]) AND body !~ '${ACCEPTANCE_NOTE}'`, [
+    issuedIds,
+  ])
 
   await run('draftQuotes', `DELETE FROM quote WHERE tenant_id = $1::uuid AND id = ANY($2::uuid[])`, [s.draftQuoteIds])
   await run('emails', `DELETE FROM outbound_message WHERE tenant_id = $1::uuid AND (lower(to_email) = ANY($2::text[]) OR inquiry_id = ANY($3::uuid[]))`, [
@@ -234,13 +268,17 @@ export async function eraseBuyer(tx: OpsTx, tenantId: string, contactId: string)
     retainedPayments: await count(`payment_request WHERE tenant_id = $1::uuid AND quote_id = ANY($2::uuid[])`, [issuedIds]),
     suppressed: await count(`suppression_list WHERE tenant_id = $1::uuid AND email = ANY($2::text[])`, [s.emails]),
     blockedRules: await count(`inquiry_sender_block WHERE tenant_id = $1::uuid AND value = ANY($2::text[])`, [s.emails]),
-    filesLeft,
+    acceptanceNotes: await count(`quote_comment WHERE tenant_id = $1::uuid AND quote_id = ANY($2::uuid[])`, [issuedIds]),
+    filesLeft: files.length,
+    objectKeys: [...new Set(files.flatMap((f) => (f.key ? [f.key] : [])))],
     rowsAffected: Object.values(deleted).reduce((sum, n) => sum + n, 0),
   }
 }
 
 const LABELS: Record<string, readonly [string, string]> = {
   draftQuotes: ['draft quotes', '报价草稿'],
+  dataFiles: ['data files', '数据文件'],
+  quoteComments: ['buyer comments on quotes', '买家的报价留言'],
   emails: ['e-mails', '邮件'],
   chats: ['chat conversations', '聊天会话'],
   notes: ['timeline notes', '跟进记录'],
@@ -275,6 +313,8 @@ export function erasureReceipt(result: BuyerErasure, retention: readonly string[
         ? `issued quotes / proforma invoices with their lines and orders, as transaction records (${result.retainedQuotes.join(', ')})`
         : `已发出的报价单／形式发票及其明细和订单，作为交易记录（${result.retainedQuotes.join('、')}）`,
     )
+  if (result.acceptanceNotes)
+    kept.push(en ? 'the acceptance note on the accepted quote, with the name typed when accepting it' : '已接受报价上的接受记录（含接受时填写的姓名）')
   if (result.retainedPayments) kept.push(en ? `payment records: ${result.retainedPayments}` : `收款记录：${result.retainedPayments}`)
   if (result.suppressed) kept.push(en ? 'the do-not-email entry for this address, so it is never mailed again' : '“不再发送”名单里的这个邮箱，避免再次发信')
   if (result.blockedRules) kept.push(en ? 'the blocked-sender rule for this address' : '针对这个邮箱的屏蔽规则')

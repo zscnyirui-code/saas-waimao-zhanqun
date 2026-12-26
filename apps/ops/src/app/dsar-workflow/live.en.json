@@ -71,5 +71,6 @@
   "buyerEraseHint": "Erasing removes this buyer's data in this workspace only, at once and for good, and sends the merchant a receipt. Write your reply first.",
   "buyerExportHint": "Closing as completed creates the data file. The member who filed the request can download it from the customer record for 7 days with a new authenticator code.",
   "buyerEraseKept": "Issued quotes, payment records, the do-not-email entry and the audit log are kept and named in the receipt. Legal minimum retention:",
-  "eraseNow": "Erase buyer data and close"
+  "eraseNow": "Erase buyer data and close",
+  "legalHold": "Nothing was erased. This workspace is under a legal hold (an open official request or payment dispute). Erase after the hold ends, or close the request without action and say why."
 }

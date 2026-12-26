@@ -81,8 +81,19 @@ function Case({
         body: JSON.stringify(verb === 'export' ? { reason: values.reason } : { ...values, action: verb, outcome }),
       })
       if (!res.ok) {
+        const held = res.status === 409 && ((await res.json().catch(() => null)) as { reason?: string } | null)?.reason === 'legal_hold'
         setNotice(
-          res.status === 409 ? c.conflict : res.status === 403 ? c.forbidden : res.status === 412 ? c.precondition : res.status === 400 ? c.invalid : c.failed,
+          held
+            ? c.legalHold
+            : res.status === 409
+              ? c.conflict
+              : res.status === 403
+                ? c.forbidden
+                : res.status === 412
+                  ? c.precondition
+                  : res.status === 400
+                    ? c.invalid
+                    : c.failed,
         )
         return
       }

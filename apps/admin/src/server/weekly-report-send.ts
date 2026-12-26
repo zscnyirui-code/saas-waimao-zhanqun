@@ -99,6 +99,8 @@ async function sendOne(db: Db, due: Due, mail: boolean): Promise<{ sent: number;
 
 /** Sends every enabled workspace the report for last week, once. Safe to run as often as you like. */
 export async function sendDueWeeklyReports(db: Db, now = new Date()): Promise<{ sent: number; failed: number; mail: boolean }> {
+  // I5-04：过期的个人数据文件也由这个每小时任务删掉，不依赖有人打开页面
+  await db.asSystem({ workflowKey: 'dsar.export_purge', runId: 'hourly' }, (tx) => tx.query('SELECT app_purge_dsar_export_files()'))
   const mail = isVerificationMailConfigured()
   const due = await db.asSystem({ workflowKey: WORKFLOW, runId: 'scan' }, async (tx) => {
     const res = await tx.query<Due & Record<string, unknown>>(
