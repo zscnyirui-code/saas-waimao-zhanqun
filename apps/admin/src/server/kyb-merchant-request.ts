@@ -11,7 +11,7 @@ export interface KybMerchantRequest {
 export function readKybMerchantRequest(db: Db, session: AdminSession): Promise<KybMerchantRequest | null> {
   return db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const { rows } = await tx.query<{ merchant_request: { items?: unknown; note?: unknown } | null }>(
-      `SELECT merchant_request FROM kyb_case WHERE tenant_id = $1::uuid AND status = 'NEEDS_INFO'`,
+      `SELECT merchant_request FROM kyb_case WHERE tenant_id = $1::uuid AND status IN ('NEEDS_INFO', 'REJECTED')`,
       [session.tenantId],
     )
     const request = rows[0]?.merchant_request

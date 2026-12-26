@@ -92,6 +92,8 @@
       "AUTHORIZED_SIGNATORY_LETTER": "法定代表人或授权签署人授权委托书"
     },
     "merchantGuidanceLabel": "给商户的补件指引说明（选填，供商户端回读展示）",
+    "merchantRejectionLabel": "给商户看的拒绝理由（选填）",
+    "merchantVisibleHint": "商户只能看到这个框里勾选的项目和说明。下面的内部复核依据不会给商户看。",
     "merchantGuidancePlaceholder": "请用清晰业务语言说明需补交文件的页码、签章或有效期要求",
     "reasonLabel": "内部复核依据与审计原因（4–2000 字必填）",
     "reasonPlaceholder": "请记录注册摘要、受益人股权比例与制裁筛查核对依据",

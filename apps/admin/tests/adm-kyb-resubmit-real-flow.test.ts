@@ -33,9 +33,10 @@ const uid = (n: number) => `a4120000-0000-4000-8000-${String(n).padStart(12, '0'
 const [A, B, OWNER, ADMIN, OUTSIDER, FIRST_STAFF, SECOND_STAFF] = [uid(1), uid(2), uid(11), uid(12), uid(13), uid(21), uid(22)]
 const licence = (label: string) => Buffer.concat([Buffer.from(`%PDF-1.4 ${label} `), Buffer.from(Array.from({ length: 256 }, (_, i) => i))])
 const [OLD, NEW] = [licence('first scan'), licence('clearer scan')]
-const WHY = 'Internal: registry mismatch, possible forged seal.'
+const WHY = 'Internal: registry mismatch, possible forged seal. Possible OFAC match on director ... do not tell merchant'
 const NOTE = 'Please upload page 2 with the company seal clearly visible.'
 const ITEMS = ['BUSINESS_REGISTRATION_PROOF']
+const STAFF_ONLY = 'Possible OFAC match on director ... do not tell merchant'
 
 describe('A4 resubmission after a request for more information', () => {
   let tdb: TestDb
@@ -118,26 +119,38 @@ describe('A4 resubmission after a request for more information', () => {
     const type = async (selector: string, value: string) => {
       const el = field(selector)
       await act(async () => {
-        Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value')?.set?.call(el, value)
+        const proto = Object.getPrototypeOf(el)
+        const setter = Object.getOwnPropertyDescriptor(proto, 'value')?.set
+        if (setter) setter.call(el, value)
+        else (el as unknown as HTMLInputElement).value = value
         el.dispatchEvent(new Event('input', { bubbles: true }))
         el.dispatchEvent(new Event('change', { bubbles: true }))
       })
+      expect((el as unknown as HTMLInputElement).value).toBe(value)
     }
-    await type('[id$="-legalName"]', 'Acme Lighting Sdn Bhd')
-    await type('[id$="-countryRegion"]', 'MY')
-    await type('[id$="-registrationNumber"]', '202601000001')
-    await type('[id$="-legalRepresentative"]', 'Lee')
-    await type('[id$="-registeredAddress"]', 'Street 1')
+    await type(':is(input, select, textarea)[id$="-legalName"]', 'Acme Lighting Sdn Bhd')
+    await type(':is(input, select, textarea)[id$="-countryRegion"]', 'MY')
+    await type(':is(input, select, textarea)[id$="-registrationNumber"]', '202601000001')
+    await type(':is(input, select, textarea)[id$="-legalRepresentative"]', 'Lee')
+    await type(':is(input, select, textarea)[id$="-registeredAddress"]', 'Street 1')
     await type('[data-ubo-field="fullName"]', 'Lee')
     await type('[data-ubo-field="sharePct"]', '100')
-    const licenceInput = field('[id$="-licenseFile"]')
+    const licenceInput = field(':is(input, select, textarea)[id$="-licenseFile"]')
     Object.defineProperty(licenceInput, 'files', { value: [new File([new Uint8Array(file)], name, { type: 'application/pdf' })] })
     await act(async () => {
       licenceInput.dispatchEvent(new Event('change', { bubbles: true }))
     })
     await act(async () => field('input[name="uboDeclaration"]').click())
-    await act(async () => field('[data-slot="kyb-submit-btn"]').click())
-    await until(() => expect(host.querySelector('[data-slot="kyb-manual-queue-receipt"]')).not.toBeNull())
+    // happy-dom's own `required` check does not see the file set above, so send the form's submit event
+    await act(async () => {
+      field('[data-slot="kyb-submit-btn"]').closest('form')?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    })
+    await until(() =>
+      expect(
+        host.querySelector('[data-slot="kyb-manual-queue-receipt"]'),
+        [...host.querySelectorAll('[aria-invalid="true"], [role="alert"]')].map((e) => `${e.id} ${e.textContent}`).join(' | '),
+      ).not.toBeNull(),
+    )
     expect(branch()).toBe('kybpending')
     await act(async () => view.unmount())
     host.remove()
@@ -227,6 +240,11 @@ describe('A4 resubmission after a request for more information', () => {
     expect(await review()).toEqual([OLD])
     await askForMore()
 
+    // nor does any answer the merchant's API gives
+    ctx.session = { tenantId: A, userId: OWNER }
+    const answer = await (await status(new Request(`${ORIGIN}/api/merchant/kyb/status`))).text()
+    expect(answer).toContain('NEEDS_INFO')
+    expect(answer).not.toContain('forged')
     for (const [locale, item] of [
       ['en', 'Certified business registration extract'],
       ['zh-CN', '最新企业注册登记证明核验件'],
@@ -256,4 +274,37 @@ describe('A4 resubmission after a request for more information', () => {
     expect(await platform("SELECT count(*)::int AS n FROM staff_action WHERE action_type = 'KYB_DECISION'")).toEqual([{ n: 2 }])
     expect(await platform('SELECT DISTINCT tenant_id FROM kyb_case')).toEqual([{ tenant_id: A }])
   }, 120_000)
+
+  it('shows the owner only what was written for the merchant, and a neutral sentence when nothing was', async () => {
+    const decide = async (decision: 'NEEDS_INFO' | 'REJECTED', merchantRequest?: { note: string }) => {
+      const [row] = await platform<{ version: number }>('SELECT version FROM kyb_case WHERE id = $1', [caseId])
+      decisions += 1
+      const done = await decideKybCaseInDb(ops(), {
+        staffId: FIRST_STAFF,
+        caseId,
+        expectedVersion: Number(row?.version),
+        decision,
+        reason: STAFF_ONLY,
+        merchantRequest,
+        idempotencyKey: `kyb-resubmit-test-${decisions}-000000`,
+      })
+      expect(done.ok).toBe(true)
+    }
+    const staffOnlyNowhere = async () => {
+      ctx.session = { tenantId: A, userId: OWNER }
+      expect(await (await status(new Request(`${ORIGIN}/api/merchant/kyb/status`))).text()).not.toContain('OFAC match')
+      const seen = await pageText(OWNER)
+      expect(seen).not.toContain('OFAC match')
+      return seen
+    }
+    const NEUTRAL = 'The reviewers have not written a message for you.'
+    // a decision without a merchant text, as on rows from before this column
+    await decide('NEEDS_INFO')
+    expect(await staffOnlyNowhere()).toContain(NEUTRAL)
+    expect(await send(OWNER, NEW, 'new.pdf')).toBe(201)
+    await decide('REJECTED', { note: 'The registration has expired.' })
+    expect(await staffOnlyNowhere()).toContain('The registration has expired.')
+    await platform('UPDATE kyb_case SET merchant_request = NULL WHERE id = $1', [caseId])
+    expect(await staffOnlyNowhere()).toContain(NEUTRAL)
+  })
 })

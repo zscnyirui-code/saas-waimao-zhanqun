@@ -66,6 +66,7 @@
       "nextReviewFallback": "Awaiting queue slot assignment"
     },
     "kybmore": {
+      "noNote": "The reviewers have not written a message for you. Please submit your documents again or contact support.",
       "badge": "Additional Information Required",
       "title": "Provide supplemental verification materials requested by reviewers",
       "desc": "Compliance reviewers requested updates on the following items. Reconcile each item and resubmit below:",
@@ -80,6 +81,7 @@
       "reviewerNoteLabel": "Reviewer instructions"
     },
     "kybdeny": {
+      "noNote": "The reviewers have not written a message for you. Contact support if you need more detail.",
       "badge": "Verification Not Approved",
       "title": "Your business verification application was not approved",
       "desc": "Review the decision reason category below. Each review round allows one supplemental appeal for manual re-evaluation.",

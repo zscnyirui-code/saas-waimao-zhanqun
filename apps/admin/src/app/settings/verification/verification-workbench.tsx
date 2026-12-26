@@ -297,7 +297,10 @@ export function VerificationWorkbench({ locale, initialContext, nowMs, merchantR
   const caseData = loadState.data
   const itemLabels: Readonly<Record<string, string>> = copy.branches.kybmore.items
   const requestedItems = (merchantRequest?.items ?? []).flatMap((code) => (Object.hasOwn(itemLabels, code) ? [itemLabels[code] as string] : []))
-  const supplementNote = caseData.supplementNote ?? (merchantRequest?.note ? redactRawUuid(merchantRequest.note, 'KYB') : null)
+  // only the text written for the merchant; without one, a neutral sentence
+  const writtenNote = merchantRequest?.note ? redactRawUuid(merchantRequest.note, 'KYB') : null
+  const supplementNote = caseData.supplementNote ?? writtenNote
+  const rejectionNote = caseData.rejectionNote ?? writtenNote
   const stepIdx = activeStepperIndex(caseData.branch)
   const stepItems = [copy.overview.steps.prepare, copy.overview.steps.review, copy.overview.steps.supplement, copy.overview.steps.verified] as const
 
@@ -470,7 +473,9 @@ export function VerificationWorkbench({ locale, initialContext, nowMs, merchantR
                 <p className="type-caption font-semibold text-warn">{copy.branches.kybmore.reviewerNoteLabel}</p>
                 <p className="type-body text-ink [overflow-wrap:anywhere]">{supplementNote}</p>
               </div>
-            ) : null}
+            ) : (
+              <p className="type-body text-ink [overflow-wrap:anywhere]">{copy.branches.kybmore.noNote}</p>
+            )}
             <div className="min-w-0 space-y-2">
               <h3 className="type-body-strong text-ink">{copy.branches.kybmore.itemsHeading}</h3>
               <ul className="space-y-2">
@@ -503,12 +508,14 @@ export function VerificationWorkbench({ locale, initialContext, nowMs, merchantR
               <p data-slot="rejection-category-text" className="type-body-strong text-ink [overflow-wrap:anywhere]">
                 {copy.branches.kybdeny.categories[caseData.rejectionCategory]}
               </p>
-              {caseData.rejectionNote ? (
+              {rejectionNote ? (
                 <div className="border-t border-line pt-2">
                   <p className="type-caption text-ink-muted">{copy.branches.kybdeny.reasonNoteLabel}</p>
-                  <p className="type-body text-ink [overflow-wrap:anywhere]">{caseData.rejectionNote}</p>
+                  <p className="type-body text-ink [overflow-wrap:anywhere]">{rejectionNote}</p>
                 </div>
-              ) : null}
+              ) : (
+                <p className="border-t border-line pt-2 type-body text-ink [overflow-wrap:anywhere]">{copy.branches.kybdeny.noNote}</p>
+              )}
             </div>
 
             {caseData.canSubmitAppeal ? (

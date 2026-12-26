@@ -12,6 +12,8 @@ import { createTestDb, type TestDb } from '../../../packages/db/src/testing'
 const uid = (n: number) => `a4110000-0000-4000-8000-${String(n).padStart(12, '0')}`
 // closed long ago (MY), closed but kept longer (VN), active, active with a date set by the platform
 const [OLD, KEPT, ACTIVE, DATED] = [uid(1), uid(2), uid(3), uid(4)]
+// all closed long ago: an authority's request, a payment dispute, reopened since, a hold that arrives mid-run, purged mid-run
+const [ORDERED, DISPUTED, REOPENED, LATE, RACED] = [uid(5), uid(6), uid(7), uid(8), uid(9)]
 
 describe('A4-11 verification file retention', () => {
   let tdb: TestDb
@@ -33,8 +35,8 @@ describe('A4-11 verification file retention', () => {
     vi.stubEnv('STOREFRONT_STATIC_ROOT', root)
     vi.stubEnv('FIELD_ENCRYPTION_KEY', Buffer.alloc(32, 5).toString('base64'))
     tdb = await createTestDb()
-    for (const [i, tenantId] of [OLD, KEPT, ACTIVE, DATED].entries()) {
-      const userId = uid(11 + i)
+    for (const [i, tenantId] of [OLD, KEPT, ACTIVE, DATED, ORDERED, DISPUTED, REOPENED, LATE, RACED].entries()) {
+      const userId = uid(21 + i)
       const country = tenantId === KEPT ? 'VN' : 'MY'
       await platform(
         `INSERT INTO tenant (id, slug, legal_name, display_name_zh, country, industry_pack, industry_pack_version, status)
@@ -90,5 +92,63 @@ describe('A4-11 verification file retention', () => {
     )
     expect(records.map((r) => r.tenant_id)).toEqual([OLD, DATED])
     expect(() => parseKybRetentionDays({ default: 0 })).toThrow()
+  })
+
+  const official = (tenantId: string) =>
+    platform(
+      `INSERT INTO official_request (tenant_id, authority, jurisdiction, request_type, received_via, summary)
+       VALUES ($1, 'Neutral authority', 'MY', 'DATA_PRESERVATION', 'EMAIL', 'keep everything')`,
+      [tenantId],
+    )
+  const close = (...ids: string[]) => platform("UPDATE tenant SET status = 'CLOSED', closed_at = now() - interval '100 days' WHERE id = ANY($1::uuid[])", [ids])
+  // runs `between` after the list of due files is read and before the first one is deleted
+  const purgeWith = (between: () => Promise<unknown>) => {
+    const worker = createEntryDb(tdb.appDriver, 'worker')
+    let calls = 0
+    const db = {
+      ...worker,
+      asSystem: async <T>(...args: Parameters<typeof worker.asSystem<T>>) => {
+        calls += 1
+        if (calls === 2) await between()
+        return worker.asSystem<T>(...args)
+      },
+    } as typeof worker
+    return purgeExpiredKybFiles(db, { staticRoot: root, days: { default: 90 } })
+  }
+
+  it('keeps files under a legal hold or of a reopened workspace, and a hold that arrives mid-run', async () => {
+    await close(ORDERED, DISPUTED, REOPENED)
+    await platform("UPDATE tenant SET status = 'ACTIVE' WHERE id = $1", [REOPENED])
+    expect((await platform<{ closed_at: unknown }>('SELECT closed_at FROM tenant WHERE id = $1', [REOPENED]))[0]?.closed_at).toBeNull()
+    await official(ORDERED)
+    // a dispute needs a whole quote and payment behind it; only its tenant and status matter here
+    await tdb.admin.query('ALTER TABLE dispute DROP CONSTRAINT IF EXISTS dispute_tenant_id_payment_request_id_provider_currency_fkey')
+    await platform(
+      `INSERT INTO dispute (tenant_id, payment_request_id, provider, provider_dispute_id, currency, amount_minor, opened_at)
+       VALUES ($1, gen_random_uuid(), 'PAYPAL', 'held-1', 'USD', 1, now())`,
+      [DISPUTED],
+    )
+    // KEPT stays under its own longer period
+    expect(await purgeExpiredKybFiles(createEntryDb(tdb.appDriver, 'worker'), { staticRoot: root, days: { default: 90, VN: 3650 } })).toEqual({
+      purged: 0,
+      failed: 0,
+    })
+    expect([ORDERED, DISPUTED, REOPENED].map(files)).toEqual([2, 2, 2])
+
+    await platform("UPDATE tenant SET status = 'ACTIVE' WHERE id = $1", [KEPT])
+    await close(LATE)
+    expect(await purgeWith(() => official(LATE))).toEqual({ purged: 0, failed: 0 })
+    expect(files(LATE)).toBe(2)
+  })
+
+  it('writes no deletion record for a file another run already marked', async () => {
+    await close(RACED)
+    const result = await purgeWith(() =>
+      createEntryDb(tdb.appDriver, 'worker').asSystem({ workflowKey: 'test.race', runId: '2' }, (tx) =>
+        tx.query('UPDATE kyb_document SET storage_key = NULL, file_name = NULL, doc_number_enc = NULL, ocr_fields_enc = NULL, purged_at = now() WHERE tenant_id = $1', [RACED]),
+      ),
+    )
+    expect(result).toEqual({ purged: 0, failed: 0 })
+    expect(await platform("SELECT 1 FROM audit_log WHERE action = 'kyb.document.purge' AND tenant_id = $1", [RACED])).toEqual([])
   })
 })

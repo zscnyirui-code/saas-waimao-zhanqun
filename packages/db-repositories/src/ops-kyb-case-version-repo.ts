@@ -173,12 +173,19 @@ function assertDecisionReason(raw: unknown, fieldName = 'reason'): string {
 /** What "request more information" asks of the merchant (A4-12): item codes plus a note written for the merchant */
 function assertMerchantRequest(raw: unknown): { items: string[]; note: string } | null {
   if (raw === undefined || raw === null) return null
-  const { items, note = '' } = raw as { items?: unknown; note?: unknown }
+  const { items = [], note = '' } = raw as { items?: unknown; note?: unknown }
   if (!Array.isArray(items) || items.length > 10 || !items.every((item) => typeof item === 'string' && /^[A-Z_]{3,60}$/.test(item))) {
     throw new AppError('invalid_input', 'merchantRequest.items must be a list of item codes')
   }
   if (typeof note !== 'string' || note.length > 2000) throw new AppError('invalid_input', 'merchantRequest.note must be at most 2000 characters')
   return { items: items as string[], note: note.trim() }
+}
+
+/** what this decision tells the merchant: items only with a request for information, a note also with a rejection */
+function merchantMessageFor(decision: string, raw: unknown) {
+  if (decision !== 'NEEDS_INFO' && decision !== 'REJECTED') return null
+  const message = assertMerchantRequest(raw)
+  return message && decision === 'REJECTED' ? { items: [], note: message.note } : message
 }
 
 function assertIdempotencyKey(raw: unknown): string {
@@ -278,7 +285,7 @@ export async function decideKybCaseInDb(
     readonly decision: OpsKybDecisionStatus
     readonly reason: string
     readonly idempotencyKey: string
-    /** shown to the merchant with NEEDS_INFO; ignored for other decisions */
+    /** shown to the merchant with NEEDS_INFO or REJECTED; ignored for other decisions */
     readonly merchantRequest?: unknown
     readonly riskLevel?: OpsKybRiskLevel | null
     readonly riskScore?: number | null
@@ -295,7 +302,7 @@ export async function decideKybCaseInDb(
   const decision = assertDecisionStatus(input.decision)
   const reason = assertDecisionReason(input.reason, 'reason')
   const idempotencyKey = assertIdempotencyKey(input.idempotencyKey)
-  const merchantRequest = decision === 'NEEDS_INFO' ? assertMerchantRequest(input.merchantRequest) : null
+  const merchantRequest = merchantMessageFor(decision, input.merchantRequest)
   const riskLevel = assertOptionalRiskLevel(input.riskLevel)
   const riskScore = assertOptionalRiskScore(input.riskScore)
   const ruleVersion = input.ruleVersion?.trim() || null
@@ -533,7 +540,7 @@ export async function finalizeHighRiskKybDecisionInDb(
     const riskLevel = assertOptionalRiskLevel(params.riskLevel)
     const riskScore = assertOptionalRiskScore(params.riskScore)
     const ruleVersion = typeof params.ruleVersion === 'string' && params.ruleVersion.trim() ? params.ruleVersion.trim() : null
-    const merchantRequest = decision === 'NEEDS_INFO' ? assertMerchantRequest(params.merchantRequest) : null
+    const merchantRequest = merchantMessageFor(decision, params.merchantRequest)
     const nextReviewAtIso = typeof params.nextReviewAtIso === 'string' && params.nextReviewAtIso.trim() ? params.nextReviewAtIso.trim() : null
 
     await tx.query(
