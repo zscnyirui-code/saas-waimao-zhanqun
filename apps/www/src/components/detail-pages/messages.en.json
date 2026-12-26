@@ -37,8 +37,8 @@
         {
           "id": "lighting-hero-filter",
           "badge": "Section 01",
-          "title": "Application Hero & Photometric Filter Strip",
-          "detail": "Organizes fixtures across architectural downlights, linear office luminaires, and outdoor floodlights so buyers filter models by wattage, efficacy (lm/W), CCT, and IP/IK protection ratings."
+          "title": "Application Hero & Category Overview",
+          "detail": "Organizes fixtures into architectural downlights, linear office luminaires and outdoor floodlights, with wattage, efficacy (lm/W), CCT and IP/IK ratings listed in each product's specification table."
         },
         {
           "id": "lighting-spec-ledger",
@@ -55,8 +55,8 @@
         {
           "id": "lighting-project-rfq",
           "badge": "Section 04",
-          "title": "Structured Project RFQ Intake Form",
-          "detail": "Guides project contractors to submit lighting area, mounting height, target lux, dimming protocol, and destination market upfront, cutting repetitive follow-up emails."
+          "title": "Project Inquiry Form",
+          "detail": "Buyers send name, email and message, with optional company, country, quantity and attachment fields; they describe lighting area, mounting height, dimming needs and destination market in the message."
         }
       ],
       "multilingualRtl": {
@@ -79,8 +79,8 @@
         },
         {
           "id": "lighting-preview-provenance",
-          "title": "Source Document Provenance Drawer",
-          "detail": "Lets buyers inspect which merchant-confirmed spec sheet or photometric test summary backs each optical parameter directly on the SKU page."
+          "title": "Source Record Behind Each Value",
+          "detail": "Published values trace to the spec sheet or test report recorded in your Fact Ledger. That record stays in your workspace and is not shown to buyers."
         },
         {
           "id": "lighting-preview-sticky-rfq",
@@ -99,14 +99,14 @@
         {
           "id": "appliances-category-tree",
           "badge": "Section 01",
-          "title": "Three-Tier Category Tree & Regional Voltage Filter",
-          "detail": "Covers kitchen prep, beverage brewing, and home environment appliances with instant buyer filtering by 110-120V / 220-240V rated voltage and regional plug types."
+          "title": "Three-Tier Category Tree & Voltage Specifications",
+          "detail": "Covers kitchen prep, beverage brewing and home environment appliances, with 110-120V / 220-240V rated voltage and regional plug types listed in the specification tables."
         },
         {
           "id": "appliances-plug-carton-matrix",
           "badge": "Section 02",
           "title": "UK / EU / US Plug & Master Carton Loading Table",
-          "detail": "Aligns rated wattage, gift-box dimensions, master carton gross/net weight, and 20GP / 40GP / 40HQ container loading counts strictly traced to confirmed packing sheets."
+          "detail": "Aligns rated wattage, gift-box dimensions, master carton gross/net weight and your 20GP / 40HQ container loading counts, traced to confirmed packing sheets."
         },
         {
           "id": "appliances-compliance-guard",
@@ -117,8 +117,8 @@
         {
           "id": "appliances-bulk-rfq",
           "badge": "Section 04",
-          "title": "Multi-SKU Container Inquiry Cart & OEM Brief Entry",
-          "detail": "Allows wholesale buyers to bundle multiple SKUs into a single RFQ specifying target plug standards, private-label packaging notes, container size, and destination port."
+          "title": "Bulk Inquiry & OEM Brief Entry",
+          "detail": "Wholesale buyers send one inquiry and describe the models, plug standards, private-label packaging, container size and destination port in the message."
         }
       ],
       "multilingualRtl": {
@@ -136,13 +136,13 @@
       "livePreviewFeatures": [
         {
           "id": "appliances-preview-plug-badges",
-          "title": "At-a-Glance Regional Voltage & Plug Readiness Chips",
-          "detail": "Surfaces verified EU, UK, US, or AU plug availability on both catalog cards and SKU headers to prevent mismatched regional orders."
+          "title": "Voltage & Plug in the Specification Table",
+          "detail": "Confirmed voltage and plug options are listed on each product page, to help avoid mismatched regional orders."
         },
         {
           "id": "appliances-preview-container-calc",
-          "title": "Master Carton & Container Loading Reference Panel",
-          "detail": "Presents standard 20GP and 40HQ loading figures derived from confirmed master carton dimensions to speed up bulk order planning."
+          "title": "Carton & Container Loading Reference",
+          "detail": "Shows carton dimensions and the 20GP and 40HQ loading figures you entered; the platform does not calculate them."
         },
         {
           "id": "appliances-preview-compliance",
@@ -169,7 +169,7 @@
     "secondaryHelpCta": "Back to all help guides",
     "notFoundEyebrow": "404 · Help Article Not Found",
     "notFoundTitle": "We could not find that help article",
-    "notFoundBody": "This documentation slug does not exist or may have moved. Return to the public Help Center to browse domain & business email protection, direct PSP verification, or social push guides.",
+    "notFoundBody": "This documentation slug does not exist or may have moved. Return to the public Help Center to browse domain & business email protection, buyer payments, or social push guides.",
     "notFoundBackCta": "Back to Help Center",
     "notFoundJoinCta": "Sign up free"
   },
@@ -232,30 +232,28 @@
       "categoryBadge": "Direct Funds",
       "badgeTone": "ok",
       "readingTimeLabel": "4 min read",
-      "title": "Direct PSP Connection & Payment Fraud Prevention Guide",
-      "summary": "How to connect your own Airwallex or PayPal account using least-privilege credentials and protect buyers against email-spoofing bank account fraud. Non-custodial architecture: 0% platform trade commission.",
-      "guardrailNotice": "Non-custodial boundary: buyer trade payments settle directly into your own licensed payment provider or corporate bank account. The platform never holds merchant funds in escrow and never requests payout or withdrawal API scopes.",
+      "title": "Getting Paid by Buyers & Payment Fraud Prevention",
+      "summary": "How to give buyers your bank account or your own Airwallex or PayPal payment link, record what arrives, and protect buyers against altered bank details. No payment provider is connected to the platform; 0% trade commission.",
+      "guardrailNotice": "Non-custodial boundary: buyers pay your own bank account or your own payment link. The platform never holds merchant funds and does not read your bank or provider account, so a paid status never updates on its own.",
       "sections": [
         {
-          "anchorId": "step-airwallex-scoped-key",
+          "anchorId": "step-bank-account",
           "stepNumber": "Step 01",
-          "heading": "Create a collection-only restricted API key in Airwallex",
-          "body": "Sign in to your own Airwallex merchant dashboard and generate a dedicated restricted API key scoped strictly to payment collection and reconciliation readback. Leave payout, FX transfer, and withdrawal permissions unchecked so credentials can never move funds out of your account.",
+          "heading": "Add your receiving bank account",
+          "body": "The workspace owner adds the company's receiving bank account under Settings > Payments. Without one, a quote cannot be paid by bank transfer. Only the owner can see or change it.",
           "checklist": [
-            "Confirm your Airwallex business entity is verified and enabled for your target settlement currencies.",
-            "Grant collection and webhook read scopes only—never enable Payout or Transfer permissions.",
-            "Configure the webhook signing secret in Merchant Admin so paid statuses reconcile automatically against invoices."
+            "Enter the account in your company's own name and check every digit before saving.",
+            "Save it before you send a quote that a buyer should pay by bank transfer."
           ]
         },
         {
-          "anchorId": "step-paypal-sandbox-to-live",
+          "anchorId": "step-payment-link",
           "stepNumber": "Step 02",
-          "heading": "Connect PayPal Business credentials and verify in sandbox before going live",
-          "body": "For sample orders and express buyer payments, create an app under your verified PayPal Business account in the PayPal Developer portal. Validate order callbacks and currency minor units in sandbox mode first, then switch to Live credentials for direct settlement.",
+          "heading": "Or use your own payment link",
+          "body": "If you collect through Airwallex, PayPal or another provider, create the link in your own provider account and add it to the payment request. The link must be on a payment domain the platform has approved. Your provider charges its fees under your own contract.",
           "checklist": [
-            "Use a verified corporate PayPal Business account rather than a personal account.",
-            "Verify currency codes and webhook receipt matching in sandbox; processing fees settle directly under your PayPal merchant agreement.",
-            "Store Client Secrets securely in Merchant Admin and never share raw credentials over chat apps."
+            "Create the link in your company's own provider account, not a personal one.",
+            "When the money arrives in your bank or provider account, record the payment by hand in Merchant Admin."
           ]
         },
         {
