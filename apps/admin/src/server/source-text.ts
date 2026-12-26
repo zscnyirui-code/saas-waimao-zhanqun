@@ -1,5 +1,6 @@
 // #30 / B1-06, B1-09: turn an uploaded XLSX or text PDF into rows / lines. No third-party reader is in
 // the lockfile, so only what these formats state plainly is read; anything else is reported as unreadable.
+import { runInNewContext } from 'node:vm'
 import { inflateRawSync, inflateSync } from 'node:zlib'
 import { AppError } from '@platform/core'
 
@@ -11,6 +12,16 @@ export class UnreadableSource extends AppError {
     message: string,
   ) {
     super('invalid_input', message)
+  }
+}
+
+/** Reads with a time limit: after `ms` the file is given up as unreadable. */
+export function withinTime<T>(ms: number, read: () => T): T {
+  try {
+    return runInNewContext('read()', { read }, { timeout: ms }) as T
+  } catch (error) {
+    if ((error as { code?: unknown }).code !== 'ERR_SCRIPT_EXECUTION_TIMEOUT') throw error
+    throw new UnreadableSource('UNREADABLE', 'the file takes too long to read; split it into smaller files')
   }
 }
 
@@ -58,7 +69,44 @@ const unescapeXml = (s: string) =>
   s.replace(/&(#x?[0-9a-f]+|\w+);/gi, (all, name: string) =>
     name.startsWith('#') ? String.fromCodePoint(Number(name[1] === 'x' ? `0${name.slice(1)}` : name.slice(1))) : (ENTITIES[name] ?? all),
   )
-const xmlText = (xml: string) => unescapeXml([...xml.replace(/<rPh[\s\S]*?<\/rPh>/g, '').matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)].map((m) => m[1]).join(''))
+
+/** Each <tag> in order, up to the first one that is not closed. One pass over the text. */
+function elements(xml: string, tag: string): { readonly attrs: string; readonly inner: string; readonly from: number; readonly to: number }[] {
+  const found = []
+  const open = `<${tag}`
+  const close = `</${tag}>`
+  for (let from = xml.indexOf(open); from >= 0; ) {
+    const name = from + open.length
+    if (!/[\s/>]/.test(xml[name] ?? '')) {
+      from = xml.indexOf(open, name)
+      continue
+    }
+    const gt = xml.indexOf('>', name)
+    if (gt < 0) break
+    const empty = xml[gt - 1] === '/'
+    const end = empty ? gt + 1 : xml.indexOf(close, gt)
+    if (end < 0) break
+    const to = empty ? end : end + close.length
+    found.push({ attrs: xml.slice(name, empty ? gt - 1 : gt), inner: empty ? '' : xml.slice(gt + 1, end), from, to })
+    from = xml.indexOf(open, to)
+  }
+  return found
+}
+
+function xmlText(xml: string): string {
+  let text = ''
+  let at = 0
+  // rPh holds the pronunciation of the text, not text of its own
+  for (const { from, to } of elements(xml, 'rPh')) {
+    text += xml.slice(at, from)
+    at = to
+  }
+  return unescapeXml(
+    elements(text + xml.slice(at), 't')
+      .map((t) => t.inner)
+      .join(''),
+  )
+}
 
 export interface SheetRows {
   readonly sheet: string
@@ -68,15 +116,15 @@ export interface SheetRows {
 
 function sheetRows(sheet: string, xml: string, shared: readonly string[]): SheetRows | null {
   const table: { line: number; cells: string[] }[] = []
-  for (const rowMatch of xml.matchAll(/<row\b([^>]*?)(?:\/>|>([\s\S]*?)<\/row>)/g)) {
-    const line = Number(/\br="(\d+)"/.exec(rowMatch[1] ?? '')?.[1] ?? table.length + 1)
+  for (const row of elements(xml, 'row')) {
+    const line = Number(/\br="(\d+)"/.exec(row.attrs)?.[1] ?? table.length + 1)
     const cells: string[] = []
-    for (const [, attrs = '', inner = ''] of (rowMatch[2] ?? '').matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
+    for (const { attrs, inner } of elements(row.inner, 'c')) {
       const letters = /\br="([A-Z]+)\d+"/.exec(attrs)?.[1]
       const column = letters ? [...letters].reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0) - 1 : cells.length
       if (column > 200) continue
       const type = /\bt="(\w+)"/.exec(attrs)?.[1]
-      const value = /<v>([\s\S]*?)<\/v>/.exec(inner)?.[1] ?? ''
+      const value = elements(inner, 'v')[0]?.inner ?? ''
       let text = unescapeXml(value)
       if (type === 's') text = shared[Number(value)] ?? ''
       else if (type === 'inlineStr') text = xmlText(inner)
@@ -100,7 +148,7 @@ export function readXlsx(bytes: Buffer): SheetRows[] {
   if ([...zip.keys()].some((name) => name.toLowerCase().endsWith('vbaproject.bin'))) throw new UnreadableSource('MACRO', 'the spreadsheet contains macros')
   const workbook = zip.get('xl/workbook.xml')?.()
   if (!workbook) throw broken('spreadsheet')
-  const shared = [...(zip.get('xl/sharedStrings.xml')?.() ?? '').matchAll(/<si>([\s\S]*?)<\/si>/g)].map((m) => xmlText(m[1] ?? ''))
+  const shared = elements(zip.get('xl/sharedStrings.xml')?.() ?? '', 'si').map((si) => xmlText(si.inner))
   const targets = new Map(
     [...(zip.get('xl/_rels/workbook.xml.rels')?.() ?? '').matchAll(/<Relationship\b[^>]*>/g)].map((m) => [
       /\bId="([^"]+)"/.exec(m[0])?.[1],
