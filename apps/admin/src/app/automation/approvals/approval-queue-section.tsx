@@ -307,28 +307,30 @@ export function ApprovalQueueSection({
                       ) : null}
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        data-approval-action="open-reject"
-                        data-target-ref={item.refCode}
-                        className="ui-press-outline min-h-11"
-                        onClick={() => onOpenReject(item)}
-                      >
-                        {copy.queue.actions.reject}
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="default"
-                        data-approval-action="open-approve"
-                        data-target-ref={item.refCode}
-                        className="ui-press-primary min-h-11"
-                        onClick={() => onOpenApprove(item)}
-                      >
-                        {copy.queue.actions.approve}
-                      </Button>
-                    </div>
+                    {item.canDecide === false ? null : (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          data-approval-action="open-reject"
+                          data-target-ref={item.refCode}
+                          className="ui-press-outline min-h-11"
+                          onClick={() => onOpenReject(item)}
+                        >
+                          {copy.queue.actions.reject}
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="default"
+                          data-approval-action="open-approve"
+                          data-target-ref={item.refCode}
+                          className="ui-press-primary min-h-11"
+                          onClick={() => onOpenApprove(item)}
+                        >
+                          {copy.queue.actions.approve}
+                        </Button>
+                      </div>
+                    )}
                   </div>
                 </article>
               )

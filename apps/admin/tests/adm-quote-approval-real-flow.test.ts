@@ -69,6 +69,11 @@ const listed = async (as: Member) => {
   who.session = as
   return ((await (await queue()).json()) as { approvals: Array<{ id: string }> }).approvals.map((a) => a.id)
 }
+const offered = async (as: Member, approvalId: string) => {
+  who.session = as
+  const body = (await (await queue()).json()) as { approvals: Array<{ id: string; canDecide: boolean }> }
+  return body.approvals.find((a) => a.id === approvalId)?.canDecide
+}
 const newQuote = async (as: Member = sales): Promise<string> => {
   const res = await createQuote(
     post(as, '/api/merchant/quotes', {
@@ -118,6 +123,7 @@ describe('quote approval', () => {
     expect(await truth(quoteId)).toEqual({ quote: 'DRAFT', versions: 0, requests: ['PENDING'], runs: ['WAITING_APPROVAL'] })
     expect((await view(sales, quoteId)).approval.state).toBe('PENDING')
     expect(await listed(owner)).toContain(first.approvalId)
+    expect(await offered(owner, first.approvalId)).toBe(true)
     expect(await listed(sales)).not.toContain(first.approvalId)
     expect(await listed(other)).not.toContain(first.approvalId)
 
@@ -181,6 +187,7 @@ describe('quote approval', () => {
         [author.tenantId, author.userId, owner.userId],
       )
     })
+    expect(await offered(author, first.approvalId)).toBe(false)
     expect((await decideAs(author, first.approvalId, 'APPROVE')).status).toBe(403)
     expect((await decideAs(author, first.approvalId, 'REJECT', 'mine')).status).toBe(403)
     expect(await truth(quoteId)).toMatchObject({ quote: 'DRAFT', versions: 0, requests: ['PENDING'] })

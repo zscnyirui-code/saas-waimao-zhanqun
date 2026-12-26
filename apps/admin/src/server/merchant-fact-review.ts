@@ -24,13 +24,15 @@ export interface FactReviewDetails {
 
 type StoredValue = Record<string, unknown>
 
-/** The stored value as a person types it (no unit). Booleans and codes are not edited here. */
+/** The stored value as a person types it (no unit). */
 export function editableText(v: StoredValue): string | null {
   if (v.t === 'text') return String(v.text)
   if (v.t === 'number') return String(v.n)
   if (v.t === 'date') return String(v.date)
   if (v.t === 'range') return `${v.min ?? ''}–${v.max ?? ''}`
   if (v.t === 'list') return (v.items as unknown[]).join(', ')
+  if (v.t === 'boolean') return v.b ? 'Yes' : 'No'
+  if (v.t === 'enum') return String(v.code)
   return null
 }
 
@@ -51,6 +53,13 @@ function retype(current: StoredValue, text: string): unknown {
     return { ...current, items: (current.items as unknown[]).every((x) => typeof x === 'number') ? items.map(toNumber) : items }
   }
   if (current.t === 'date') return { ...current, date: text }
+  // only a clear yes or no: any other word must not turn into "no"
+  if (current.t === 'boolean') {
+    const word = text.toLowerCase()
+    if (['yes', 'true', '是'].includes(word)) return { ...current, b: true }
+    return ['no', 'false', '否'].includes(word) ? { ...current, b: false } : null
+  }
+  if (current.t === 'enum') return { ...current, code: text.toLowerCase() }
   return { ...current, text }
 }
 
