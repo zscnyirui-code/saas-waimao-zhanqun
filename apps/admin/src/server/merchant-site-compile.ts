@@ -1680,7 +1680,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       ).rows
       productMainPhotoRows = (
         await tx.query<QualifiedProductMainPhotoRow>(
-          `SELECT DISTINCT ON (pa.product_id)
+          `SELECT DISTINCT ON (pa.product_id, pa.role <> 'MAIN', pa.sort_order, pa.asset_id)
                   pa.product_id,
                   pa.asset_id,
                   a.storage_key AS asset_storage_key,
@@ -1700,7 +1700,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
               AND pa.product_id = ANY($2::uuid[])
               AND p.status = 'ACTIVE'
               AND pa.variant_id IS NULL
-              AND pa.role = 'MAIN'
+              AND pa.role IN ('MAIN', 'GALLERY')
               AND pa.confirmed_by IS NOT NULL
               AND pa.confirmed_at IS NOT NULL
               AND a.kind = 'IMAGE'
@@ -1751,6 +1751,9 @@ export async function assembleMerchantSiteSpecFromDb(params: {
               AND r.storage_key <> a.storage_key
               AND r.storage_key <> sf.storage_key
             ORDER BY pa.product_id ASC,
+                     pa.role <> 'MAIN',
+                     pa.sort_order ASC,
+                     pa.asset_id ASC,
                      CASE r.format
                        WHEN 'WEBP' THEN 1
                        WHEN 'AVIF' THEN 2
@@ -2144,7 +2147,8 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     JPEG: { ext: 'jpg', mime: 'image/jpeg' },
   }
 
-  const qualifiedPhotoByProduct = new Map<string, StagedQualifiedMainPhoto>()
+  /** 每个产品可公开的照片，按商户顺序；第一张用于目录卡片与分享图 */
+  const qualifiedPhotosByProduct = new Map<string, StagedQualifiedMainPhoto[]>()
   const stagedPhotoByAssetId = new Map<string, StagedQualifiedMainPhoto>()
   const binaryFiles: Record<string, { readonly content: Uint8Array; readonly contentType: string }> = {}
 
@@ -2177,7 +2181,8 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       height,
       altTextMap: row.alt_text,
     }
-    qualifiedPhotoByProduct.set(row.product_id, staged)
+    const ofProduct = qualifiedPhotosByProduct.get(row.product_id) ?? []
+    if (ofProduct.length < 6) qualifiedPhotosByProduct.set(row.product_id, [...ofProduct, staged])
     stagedPhotoByAssetId.set(row.asset_id, staged)
   }
 
@@ -2213,7 +2218,8 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       detailRouteByProduct.set(product.id, detailRoute)
 
       const productFacts = (factsByProduct.get(product.id) ?? []).slice(0, 60)
-      const mainPhoto = qualifiedPhotoByProduct.get(product.id)
+      const photos = qualifiedPhotosByProduct.get(product.id) ?? []
+      const mainPhoto = photos[0]
       const detailLocales: Partial<Record<SiteLocale, PageData>> = {}
 
       for (const loc of locales) {
@@ -2229,15 +2235,12 @@ export async function assembleMerchantSiteSpecFromDb(params: {
               _v: 1,
               headline: title,
               ...(desc ? { subheadline: desc } : {}),
-              media: mainPhoto
-                ? {
-                    kind: 'image',
-                    image: {
-                      assetId: mainPhoto.assetId,
-                      alt: mainPhotoAlt,
-                    },
-                  }
-                : { kind: 'none' },
+              media:
+                photos.length > 1
+                  ? { kind: 'carousel', images: photos.map((p) => ({ assetId: p.assetId, alt: productPhotoAltFor(p, product, loc) })) }
+                  : mainPhoto
+                    ? { kind: 'image', image: { assetId: mainPhoto.assetId, alt: mainPhotoAlt } }
+                    : { kind: 'none' },
               align: 'start',
             },
           },
@@ -2309,7 +2312,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
           const primaryFact = productFacts[0]
           const desc = productDescFor(product, loc)
           const targetPageId = detailPageIdByProduct.get(product.id) ?? product.id
-          const mainPhoto = qualifiedPhotoByProduct.get(product.id)
+          const mainPhoto = qualifiedPhotosByProduct.get(product.id)?.[0]
           return {
             id: product.id,
             name: productTitleFor(product, loc),
