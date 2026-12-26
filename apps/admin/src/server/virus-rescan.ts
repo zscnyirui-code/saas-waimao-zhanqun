@@ -31,12 +31,26 @@ export async function rescanPendingUploads(
     for (const file of page) {
       after = file.id
       // the key must lie in the owning workspace's own folder
-      const bytes = file.key.split('/').includes(file.tenant_id) ? await readObject(file.key).catch(() => null) : null
+      const read = async (key: string) => (key.split('/').includes(file.tenant_id) ? readObject(key).catch(() => null) : null)
+      const bytes = await read(file.key)
+      // website sizes approved while the scanner was away go public with this file, so they are scanned with it
+      const sizes = await db.asSystem({ workflowKey: WORKFLOW, runId: file.id, tenantId: file.tenant_id }, async (tx) => {
+        const res = await tx.query<{ key: string }>(
+          `SELECT r.storage_key AS key FROM asset a JOIN asset_rendition r ON r.tenant_id = a.tenant_id AND r.asset_id = a.id
+            WHERE a.tenant_id = $1::uuid AND a.source_file_id = $2::uuid`,
+          [file.tenant_id, file.id],
+        )
+        return res.rows
+      })
       let verdict: 'CLEAN' | 'PENDING' | 'REJECTED' = 'PENDING'
       let reason: string | null = null
       if (bytes && createHash('sha256').update(bytes).digest('hex') === file.sha256.trim()) {
         try {
           verdict = await screenUpload(bytes, file.name)
+          for (const size of sizes) {
+            const copy = await read(size.key)
+            if (!copy || (await screenUpload(copy, size.key)) !== 'CLEAN') verdict = 'PENDING'
+          }
         } catch (error) {
           if (!(error instanceof InfectedUpload)) throw error
           verdict = 'REJECTED'
