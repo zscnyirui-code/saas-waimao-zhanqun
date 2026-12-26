@@ -79,7 +79,7 @@ node infra/deploy/check-deploy-run.mjs --sha <完整的40位小写提交SHA> [--
 
 ## 第一位平台员工
 
-空库上在服务器仓库根目录跑一次：`APP_PROFILE=local node infra/deploy/create-first-staff.ts <邮箱> <姓名>`，把打印的 `otpauth://` 行加进验证器应用（只显示一次）。库里已有员工时拒绝。
+空库上在服务器仓库根目录跑一次：`APP_PROFILE=local node infra/deploy/create-first-staff.ts <邮箱> <姓名>`，把打印的 `otpauth://` 行加进验证器应用（只显示一次）。库里已有员工时拒绝。验证器密钥用从 `secrets.json` 的 `session_secret` 派生的钥匙加密：请保留 `.data/secrets.json` 的离线副本，不要单独更换 `session_secret`；文件丢失或该值改变后，员工登录会被告知“未绑定验证器”，本脚本也不会重新绑定。
 
 ## 已知限制
 

@@ -147,19 +147,21 @@ if [ -f "$ROOT/infra/deploy/rollup-analytics-daily.mjs" ] && [ -f "$ROOT/.data/s
   node "$ROOT/infra/deploy/rollup-analytics-daily.mjs"
 fi
 
+# 上一次没删完的旧目录先清掉
+rm -rf "$ROOT"/apps/{admin,www,ops}/.next.old
 # 迁移过了，换上新构建（服务器上原来的 .next 就是普通目录，第一次按本办法部署也一样换）
 for app in admin www ops; do
   dir="$ROOT/apps/$app"
   [ -d "$dir/.next.build" ] || continue
-  rm -rf "$dir/.next.old"
   [ ! -d "$dir/.next" ] || mv "$dir/.next" "$dir/.next.old"
   mv "$dir/.next.build" "$dir/.next"
-  rm -rf "$dir/.next.old"
 done
 trap - EXIT
 
 say "重启后台（经 systemd PartOf 同步级联重启官网与运营台）并强校验健康检查（仅 200 且 ok:true、db:ok 算成功，503 一律判部署失败）"
 sudo -n /usr/bin/systemctl restart waimao-admin.service
+# 换和重启之间只改名不删东西：删一份旧构建要十几秒，这段时间旧进程找不到自己的文件
+rm -rf "$ROOT"/apps/{admin,www,ops}/.next.old
 HEALTH_TMP="$(mktemp)"
 COMMIT_TMP=''
 trap 'rm -f "$HEALTH_TMP"; if [[ -n "$COMMIT_TMP" ]]; then rm -f "$COMMIT_TMP"; fi' EXIT

@@ -35,7 +35,9 @@ const server = (failingApp: string) => {
     write(`apps/${app}/.next/cache/kept`, app)
   }
   write('bin/id', '#!/bin/sh\necho 1000\n', 0o700)
-  write('bin/sudo', '#!/bin/sh\n', 0o700)
+  // at the application restart, note what the swap has left behind: deleting a build takes long enough for the old
+  // process to answer errors, so nothing may be deleted before it
+  write('bin/sudo', '#!/bin/sh\ncase "$*" in *waimao-admin*) ls -d apps/*/.next* >at-restart;; esac\n', 0o700)
   write('bin/sleep', '#!/bin/sh\n', 0o700)
   // the database service is ready; every application health check fails, so the run ends after the swap
   const stack = '{"services":[{"name":"postgres","status":"running"},{"name":"migrate","status":"done","detail":"没有待应用的迁移，最新 0001_a.sql"}]}'
@@ -99,6 +101,7 @@ describe('a deploy beside the running build', () => {
     expect(read('served-during-build').split(/\n+/)).toEqual(['old-admin', 'old-www', 'old-ops'])
     expect(read('built-with-cache').split(/\n+/)).toEqual(['admin', 'www', 'ops'])
     for (const app of ['admin', 'www', 'ops']) {
+      expect(read('at-restart').split('\n')).toContain(`apps/${app}/.next.old`)
       expect(read(`apps/${app}/.next/BUILD_ID`)).toBe(`new-${app}`)
       expect(fs.readdirSync(path.join(box, 'apps', app))).toEqual(['.next'])
       expect(read(`apps/${app}/.next/cache/kept`)).toBe(app)
