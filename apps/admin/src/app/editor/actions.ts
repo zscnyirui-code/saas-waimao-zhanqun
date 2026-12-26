@@ -325,6 +325,7 @@ export type AiProposeResult =
       sandbox: boolean
       fallbackReason?: AiFallbackReason
       endpointKey?: string
+      chargeCapped?: boolean
       costMicrosUsd?: number
       modelCallId?: string | null
       data: Data
@@ -395,6 +396,7 @@ export async function aiProposeAction(data: unknown, instructionInput: unknown, 
         endpointKey: proposed.endpointKey,
         costMicrosUsd: proposed.costMicrosUsd,
         modelCallId: proposed.modelCallId,
+        chargeCapped: proposed.chargeCapped,
         data: toPuckData(reviewed.preview),
         summary: reviewed.summary,
         changed,
