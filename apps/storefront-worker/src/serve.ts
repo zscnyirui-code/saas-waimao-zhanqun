@@ -74,7 +74,17 @@ async function toFetchRequest(req: IncomingMessage, hostname: string): Promise<R
   for (const [key, value] of Object.entries(req.headers)) {
     const lower = key.toLowerCase()
     // 来源地址类的头只认本机连接的真实地址（线上由 Cloudflare 覆盖），客户端自带的一律丢掉
-    if (value === undefined || lower === 'host' || lower.startsWith('cf-') || lower.startsWith('x-forwarded-') || lower === 'x-real-ip') continue
+    if (
+      value === undefined ||
+      lower === 'host' ||
+      lower.startsWith('cf-') ||
+      lower.startsWith('x-forwarded-') ||
+      lower === 'x-real-ip' ||
+      lower === 'forwarded' ||
+      lower === 'true-client-ip' ||
+      lower === 'x-client-ip'
+    )
+      continue
     for (const v of Array.isArray(value) ? value : [value]) headers.append(key, v)
   }
   headers.set('host', hostname)

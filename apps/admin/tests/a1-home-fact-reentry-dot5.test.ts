@@ -181,7 +181,7 @@ it('商户确认档案替代后重登，从首页待办翻过无命中首批，�
           await render(home.props.children)
           expect(host.querySelector('[data-testid=db-status]')?.textContent).toBe(messages.status.database + ' · ' + messages.status.ok)
           const link = host.querySelector('[aria-labelledby=todo-title] a[href="/facts"]')
-          expect(link?.textContent).toBe(messages.home.factsToConfirm + messages.home.countPending)
+          expect(link?.textContent).toBe(messages.home.factsToConfirm + (changed ? '0' : '1'))
           const facts = await FactsPage()
           expect(facts.props.current).toBe(link?.getAttribute('href'))
           await render(facts.props.children)

@@ -179,4 +179,14 @@ describe('C8-06 /site/domains texts and the domain target', () => {
     await addOnPage(page, locale === 'en' ? 'www.texts-set-en.com' : 'www.texts-set-zh.com')
     expect(page.textContent).toContain(TEXTS[locale].both)
   })
+
+  it('shows no placeholder target in the rows the server renders before the list request answers', async () => {
+    ctx.locale = 'en'
+    const res = await bindDomain(incoming('/api/site/domains', { hostname: 'www.texts-ssr.com' }))
+    expect(res.status).toBe(201)
+    vi.stubGlobal('fetch', () => new Promise<Response>(() => {}))
+    const page = await openDomains()
+    expect(page.querySelector('[data-domain-row="www.texts-ssr.com"]')?.textContent).toContain('Not set up yet')
+    expect(page.innerHTML).not.toContain('edge.trade-platform.example')
+  })
 })
