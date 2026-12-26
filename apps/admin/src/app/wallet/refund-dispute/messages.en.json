@@ -147,6 +147,7 @@
     "overageDeltaLabel": "Overage Delta",
     "frozenHoldLabel": "Current Frozen Hold",
     "authorizedCeilingLabel": "Authorized Ceiling",
+    "ownerOrFinance": "Only the owner or finance can decide this.",
     "reviewOverageBtn": "Review Overage",
     "statusLabels": {
       "PENDING_AUTH": "Pending Authorization",

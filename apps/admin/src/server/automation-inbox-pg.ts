@@ -1,5 +1,6 @@
 // Approval queue and standing grants read/written from the stored work items:
 // approval_request (H2), social_interaction drafts (F5), autopilot_grant (H6), social_autoreply_grant (F5-05).
+import { money, toMajorString } from '@platform/core'
 import type { Db, Tx } from '@platform/db'
 import { decideQuoteApproval } from './quote-approval'
 import type { AdminSession } from './session'
@@ -158,7 +159,7 @@ export async function loadAutomationQueue(db: Db, session: AdminSession, locale:
         const quote =
           r.subject_type === 'QUOTE'
             ? {
-                title: t.quoteTitle(`${r.currency} ${(Number(r.total_minor ?? 0) / 100).toFixed(2)}`),
+                title: t.quoteTitle(`${r.currency} ${toMajorString(money(String(r.total_minor ?? 0), String(r.currency)))}`),
                 category: 'QUOTE_FOLLOW_UP',
                 impact: t.quoteImpact,
                 reason: t.quoteReason,
