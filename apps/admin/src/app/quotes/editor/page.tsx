@@ -6,7 +6,7 @@ import { parseDesktopViewState } from '@/components/desktop/sales-view-state'
 import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
 import { readIncoterms } from '@/server/company-incoterms'
 import { getDb } from '@/server/db'
-import { type QuoteBuyer, readQuoteBuyer } from '@/server/quote-buyer'
+import { canCreateQuote, type QuoteBuyer, readQuoteBuyer } from '@/server/quote-buyer'
 import { listMerchantQuotesAndPaymentsWithCustomers } from '@/server/quote-list'
 import { requireSession } from '@/server/session'
 
@@ -41,7 +41,9 @@ export default async function QuotesEditorPage({ searchParams }: { searchParams?
   let buyer: QuoteBuyer | null = null
   if (params.contact !== undefined) {
     if (hasConfiguredDatabaseUrl() && typeof params.contact === 'string' && isValidUuid(params.contact)) {
-      buyer = await readQuoteBuyer(await getDb(), session, params.contact)
+      const db = await getDb()
+      // A member who may not create quotes gets no filled form, whatever contact the link names.
+      if (await canCreateQuote(db, session)) buyer = await readQuoteBuyer(db, session, params.contact)
     }
     if (!buyer) notFound()
   }
