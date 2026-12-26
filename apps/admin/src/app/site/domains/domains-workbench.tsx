@@ -84,6 +84,8 @@ export interface SiteDomainsWorkbenchProps {
   readonly initialDomains?: readonly CustomDomainItem[]
   readonly initialPlatformSite?: PlatformSite | null
   readonly initialKybStatus?: KybCaseStatusCode | null
+  /** only the owner may read the verification status, so nobody else asks for it */
+  readonly viewerIsOwner?: boolean
 }
 
 function CertificateExpiry({ c, notAfter }: { c: DomainsCopy; notAfter: string }) {
@@ -174,6 +176,7 @@ export function SiteDomainsWorkbench({
   initialDomains = [],
   initialPlatformSite = null,
   initialKybStatus = 'APPROVED',
+  viewerIsOwner = true,
 }: SiteDomainsWorkbenchProps) {
   const c = resolveCopy(locale)
   const isOfflineMode = mode === 'offline' || typeof globalThis.fetch !== 'function'
@@ -246,7 +249,7 @@ export function SiteDomainsWorkbench({
 
     const [domainsOutcome, kybOutcome] = await Promise.allSettled([
       fetch('/api/site/domains', { method: 'GET', cache: 'no-store' }),
-      fetch('/api/merchant/kyb/status', { method: 'GET', cache: 'no-store' }),
+      viewerIsOwner ? fetch('/api/merchant/kyb/status', { method: 'GET', cache: 'no-store' }) : Promise.resolve(null),
     ])
 
     if (domainsOutcome.status === 'rejected') {
@@ -319,6 +322,11 @@ export function SiteDomainsWorkbench({
     }
 
     const kybRes = kybOutcome.value
+    if (!kybRes) {
+      setKybTier('unknown')
+      setLoading(false)
+      return
+    }
     if (!kybRes.ok) {
       if (kybRes.status === 403) {
         setKybForbidden(true)
@@ -345,7 +353,7 @@ export function SiteDomainsWorkbench({
     } finally {
       setLoading(false)
     }
-  }, [isOfflineMode])
+  }, [isOfflineMode, viewerIsOwner])
 
   useEffect(() => {
     void loadWorkspaceState()
@@ -734,7 +742,9 @@ export function SiteDomainsWorkbench({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-medium text-ink-muted">{c.overview.tierLabel}</span>
-            {kybTier === 'T1' ? (
+            {!viewerIsOwner ? (
+              <span className="text-xs text-ink">{(locale === 'en' ? cnameEn : cnameZh).ownerSeesVerification}</span>
+            ) : kybTier === 'T1' ? (
               <span className="rounded-full bg-ok-soft px-2.5 py-0.5 text-xs font-medium text-ok">{c.overview.tierT1Badge}</span>
             ) : kybTier === 'T0' ? (
               <span className="rounded-full bg-warn-soft px-2.5 py-0.5 text-xs font-medium text-warn">{c.overview.tierT0Badge}</span>
