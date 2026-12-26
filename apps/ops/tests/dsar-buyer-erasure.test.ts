@@ -39,7 +39,7 @@ const TABLES = [
   'message',
   'inbound_message',
 ] as const
-const [TOKEN, MSG] = ['a'.repeat(32), id(83)] as const
+const [TOKEN, MSG, SITE_CHAT, ACCOUNT] = ['a'.repeat(32), id(83), id(84), id(85)] as const
 /** 聊天附件：100 个长对象键，加一个只有网址（网址里带买家姓名）的 */
 const KEYS = Array.from({ length: 100 }, (_, i) => `hub/${String(i).padStart(3, '0')}-${'k'.repeat(120)}`)
 /** 这个租户里每张表里还带着买家个人数据的行数 */
@@ -135,6 +135,18 @@ beforeAll(async () => {
        VALUES ($1,$2,$3,'BUYER','EMAIL','Ana Buyer here', $4::jsonb, 'wamid-0001')`,
       [MSG, TENANT, CHAT, JSON.stringify([...KEYS.map((storage_key) => ({ storage_key })), { url: 'https://files.test/Ana-Buyer-id.jpg' }])],
     )
+    // 网站聊天：访客留资后会话没挂上联系人，只经询盘找得到
+    await tx.query(`INSERT INTO channel_account(id, tenant_id, channel, label, connected_by) VALUES ($1,$2,'WEB_CHAT','Website chat',$3)`, [ACCOUNT, TENANT, OWNER])
+    await tx.query(
+      `INSERT INTO conversation(id, tenant_id, channel, channel_account_id, visitor_key_hash) VALUES ($1,$2,'WEB_CHAT',$3,repeat('b',64))`,
+      [SITE_CHAT, TENANT, ACCOUNT],
+    )
+    await tx.query(
+      `INSERT INTO message(tenant_id, conversation_id, sender_type, channel, body, idempotency_key)
+       VALUES ($1,$2,'BUYER','WEB_CHAT','It is Ana Buyer, on the chat','chat:walk-000000000000001')`,
+      [TENANT, SITE_CHAT],
+    )
+    await tx.query(`UPDATE inquiry SET conversation_id = $2 WHERE id = $1`, [QUOTED, SITE_CHAT])
     // 买家回信走真实的入库函数：来信、转给商户的副本、站内通知
     await tx.query(`INSERT INTO inquiry_reply_address(tenant_id, inquiry_id, token) VALUES ($1,$2,$3)`, [TENANT, QUOTED, TOKEN])
     await tx.query(
@@ -198,6 +210,7 @@ describe('buyer data request filed by the merchant', () => {
     expect(data.inquiries).toHaveLength(2)
     expect(data.emailsSentToYou).toHaveLength(1)
     expect(data.quoteComments).toHaveLength(2)
+    expect(data.chatMessages).toHaveLength(2)
     expect(data.emailsYouSent).toMatchObject([{ from_email: EMAIL, subject: 'Re: lamps', attachment_names: ['Ana Buyer cv.pdf'] }])
     expect(await files(COLLEAGUE)).toEqual([])
     expect(await files(OTHER_OWNER, OTHER)).toEqual([])

@@ -41,6 +41,14 @@ async function findSubject(tx: OpsTx, tenantId: string, contactId: string): Prom
       [tenantId, contactId, emails],
     )
   ).rows.map((r) => r.id)
+  // 网站聊天留资后会话可能没挂上联系人，只经询盘指回；已挂在别人名下的会话不算这位买家的
+  const conversationIds = (
+    await tx.query<{ id: string }>(
+      `SELECT id::text AS id FROM conversation c WHERE c.tenant_id = $1::uuid AND (c.contact_id = $2::uuid OR (c.contact_id IS NULL
+         AND EXISTS (SELECT 1 FROM inquiry i WHERE i.tenant_id = c.tenant_id AND i.conversation_id = c.id AND i.id = ANY($3::uuid[]))))`,
+      [tenantId, contactId, inquiryIds],
+    )
+  ).rows.map((r) => r.id)
   const quotes = (
     await tx.query<{ id: string; status: string; label: string }>(
       `SELECT id::text AS id, status, number || CASE WHEN revision > 1 THEN ' rev.' || revision ELSE '' END AS label
@@ -53,6 +61,7 @@ async function findSubject(tx: OpsTx, tenantId: string, contactId: string): Prom
     contactId,
     emails,
     inquiryIds,
+    conversationIds,
     issuedQuotes: quotes.filter((q) => q.status !== 'DRAFT').map((q) => ({ id: q.id, number: q.label })),
     draftQuoteIds: quotes.filter((q) => q.status === 'DRAFT').map((q) => q.id),
   }
@@ -84,10 +93,8 @@ export async function buildBuyerExport(tx: OpsTx, input: { tenantId: string; con
       [s.inquiryIds],
     ),
     chatMessages: await q(
-      `SELECT m.channel, m.sender_type, m.body, m.sent_at FROM message m
-         JOIN conversation c ON c.tenant_id = m.tenant_id AND c.id = m.conversation_id
-        WHERE m.tenant_id = $1::uuid AND c.contact_id = $2::uuid ORDER BY m.sent_at`,
-      [s.contactId],
+      `SELECT channel, sender_type, body, sent_at FROM message WHERE tenant_id = $1::uuid AND conversation_id = ANY($2::uuid[]) ORDER BY sent_at`,
+      [s.conversationIds],
     ),
     emailsSentToYou: await q(
       `SELECT to_email, subject, body_text, status, created_at, sent_at FROM outbound_message
@@ -196,13 +203,12 @@ export async function eraseBuyer(tx: OpsTx, tenantId: string, contactId: string)
     await tx.query<{ key: string }>(
       `SELECT storage_key AS key FROM inquiry_attachment WHERE tenant_id = $1::uuid AND inquiry_id = ANY($2::uuid[])
        UNION ALL
-       SELECT coalesce(a->>'storage_key', a->>'key', 'message:' || m.id) FROM message m
-         JOIN conversation c ON c.tenant_id = m.tenant_id AND c.id = m.conversation_id, jsonb_array_elements(m.attachments) a
-        WHERE m.tenant_id = $1::uuid AND c.contact_id = $3::uuid
+       SELECT coalesce(a->>'storage_key', a->>'key', 'message:' || m.id) FROM message m, jsonb_array_elements(m.attachments) a
+        WHERE m.tenant_id = $1::uuid AND m.conversation_id = ANY($3::uuid[])
        UNION ALL
        SELECT coalesce(a->>'storage_key', a->>'key', 'inquiry:' || i.id) FROM inquiry i, jsonb_array_elements(i.attachments) a
         WHERE i.tenant_id = $1::uuid AND i.id = ANY($2::uuid[])`,
-      [tenantId, inq, contactId],
+      [tenantId, inq, s.conversationIds],
     )
   ).rows
 
@@ -232,7 +238,7 @@ export async function eraseBuyer(tx: OpsTx, tenantId: string, contactId: string)
     [inq, s.emails],
   )
   await run('replyAddresses', `DELETE FROM inquiry_reply_address WHERE tenant_id = $1::uuid AND inquiry_id = ANY($2::uuid[])`, [inq])
-  await run('chats', `DELETE FROM conversation WHERE tenant_id = $1::uuid AND contact_id = $2::uuid`, [contactId])
+  await run('chats', `DELETE FROM conversation WHERE tenant_id = $1::uuid AND id = ANY($2::uuid[])`, [s.conversationIds])
   await run('notes', `DELETE FROM activity WHERE tenant_id = $1::uuid AND (contact_id = $2::uuid OR inquiry_id = ANY($3::uuid[]))`, [contactId, inq])
   await run('tasks', `DELETE FROM task WHERE tenant_id = $1::uuid AND (contact_id = $2::uuid OR inquiry_id = ANY($3::uuid[]))`, [contactId, inq])
   await run(
