@@ -217,7 +217,13 @@ export function MobileFunnelWorkbench({ locale, initialPeriod, initialChannel, r
         ? (pvState.firstResponseMinutes ?? copy.metrics.unknown)
         : copy.metrics.unknown
 
-  const formDropOffText = pvState === 'loading' ? copy.common.loading : pvLoaded ? (pvState.formDropOffCount ?? copy.metrics.unknown) : copy.metrics.unknown
+  const formDropOffText = storedWindow
+    ? (storedWindow.formDropOffs ?? copy.metrics.unknown)
+    : pvState === 'loading'
+      ? copy.common.loading
+      : pvLoaded
+        ? (pvState.formDropOffCount ?? copy.metrics.unknown)
+        : copy.metrics.unknown
 
   const observedSumText =
     pvState === 'loading' ? copy.common.loading : typeof pvState === 'string' ? copy.metrics.loadFailed : (pvWindow?.observedSum ?? copy.metrics.unknown)

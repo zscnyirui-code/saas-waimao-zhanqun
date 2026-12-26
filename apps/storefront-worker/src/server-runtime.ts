@@ -753,6 +753,7 @@ export async function startStorefrontServer(opts?: StartStorefrontServerOptions)
                     referrer: capturedReq.headers.get('referer'),
                     searchParams: reqUrl.searchParams,
                     visitorSeed,
+                    visitorCountry: capturedReq.headers.get('cf-ipcountry'),
                   })
                 })
                 .catch(() => {})

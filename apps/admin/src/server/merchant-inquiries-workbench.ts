@@ -181,7 +181,10 @@ function insightOf(row: InsightRow, ctx: { readonly targetMarkets: readonly stri
   return { ...insight, companyWebsite: null, reasons: insight.reasons.map((r) => (r.code === 'business_email' ? { code: r.code } : r)) }
 }
 
-export async function listMerchantInboxInquiries(db: Db, session: AdminSession): Promise<{ readonly items: readonly MerchantInquiryListItem[] }> {
+export async function listMerchantInboxInquiries(
+  db: Db,
+  session: AdminSession,
+): Promise<{ readonly items: readonly MerchantInquiryListItem[]; readonly counts?: { readonly unreplied: number; readonly last7Days: number } }> {
   return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const ctx = await resolveInquiryViewerContext(tx)
 
@@ -227,8 +230,17 @@ export async function listMerchantInboxInquiries(db: Db, session: AdminSession):
         LIMIT 100`,
       [ctx.ownOnly],
     )
+    // #24：首页数字数整张表，不受上面列表 100 条的限制，垃圾询盘不算。
+    const counted = await tx.query<{ unreplied: number; last7Days: number }>(
+      `SELECT count(*) FILTER (WHERE status = 'NEW')::int AS unreplied,
+              count(*) FILTER (WHERE status <> 'SPAM' AND received_at >= now() - interval '7 days')::int AS "last7Days"
+         FROM inquiry
+        WHERE tenant_id = app_tenant_id() AND is_test = false AND ($1::boolean = false OR assignee_id = app_user_id())`,
+      [ctx.ownOnly],
+    )
 
     return {
+      ...(counted.rows[0] ? { counts: counted.rows[0] } : {}),
       items: rowsRes.rows.map((r) => ({
         id: r.id,
         buyerName: r.buyer_name,

@@ -88,7 +88,7 @@
     "responseHint": "所选时间窗内收到的询盘，从收到到首次回复的中位分钟数。",
     "dropOffLabel": "询价表单流失次数",
     "dropOffUnit": "次",
-    "dropOffHint": "买家打开表单未提交的流失计数在埋点接通后实时展示。",
+    "dropOffHint": "所选时间窗内开始填写询价表单但没有提交的访客。",
     "inquiriesAction": "跟进待回复询盘",
     "slaSettingsAction": "配置升级提醒时限"
   },

@@ -8,10 +8,11 @@ export type OverviewRange = '7d' | '30d' | '90d'
 
 export interface OverviewFigures {
   readonly visits: number
-  readonly inquiries: number
-  readonly quotes: number
-  readonly deals: number
-  readonly wonDeals: number
+  /** null：该成员没有查看权 */
+  readonly inquiries: number | null
+  readonly quotes: number | null
+  readonly deals: number | null
+  readonly wonDeals: number | null
 }
 
 export async function readOverviewFigures(session: AdminSession): Promise<Record<OverviewRange, OverviewFigures>> {
@@ -21,12 +22,16 @@ export async function readOverviewFigures(session: AdminSession): Promise<Record
       `SELECT p.days,
               (SELECT count(*)::int FROM analytics_event e
                 WHERE e.tenant_id = $1::uuid AND e.event_type = 'PAGE_VIEW' AND e.occurred_at >= p.since) AS visits,
+              CASE WHEN app_member_can($1::uuid, 'inquiry.view', 'read') THEN
               (SELECT count(*)::int FROM inquiry i
-                WHERE i.tenant_id = $1::uuid AND i.created_at >= p.since AND NOT i.is_test AND i.status <> 'SPAM'
-                  AND ${visibleInquirySql('i')}) AS inquiries,
-              (SELECT count(*)::int FROM quote q WHERE q.tenant_id = $1::uuid AND q.created_at >= p.since) AS quotes,
-              (SELECT count(*)::int FROM deal d WHERE d.tenant_id = $1::uuid AND d.created_at >= p.since) AS deals,
-              (SELECT count(*)::int FROM deal d WHERE d.tenant_id = $1::uuid AND d.stage = 'WON' AND d.closed_at >= p.since) AS "wonDeals"
+                WHERE i.tenant_id = $1::uuid AND i.received_at >= p.since AND NOT i.is_test AND i.status <> 'SPAM'
+                  AND ${visibleInquirySql('i')}) END AS inquiries,
+              CASE WHEN app_member_can($1::uuid, 'quote.create', 'read') THEN
+              (SELECT count(*)::int FROM quote q WHERE q.tenant_id = $1::uuid AND q.created_at >= p.since) END AS quotes,
+              CASE WHEN app_member_can($1::uuid, 'inquiry.view', 'read') THEN
+              (SELECT count(*)::int FROM deal d WHERE d.tenant_id = $1::uuid AND d.created_at >= p.since) END AS deals,
+              CASE WHEN app_member_can($1::uuid, 'inquiry.view', 'read') THEN
+              (SELECT count(*)::int FROM deal d WHERE d.tenant_id = $1::uuid AND d.stage = 'WON' AND d.closed_at >= p.since) END AS "wonDeals"
          FROM (SELECT days, now() - make_interval(days => days) AS since FROM unnest(ARRAY[7, 30, 90]) AS days) p`,
       [session.tenantId],
     ),

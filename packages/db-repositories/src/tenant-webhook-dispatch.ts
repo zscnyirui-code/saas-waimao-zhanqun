@@ -342,10 +342,14 @@ export async function recordPublicStorefrontPageviewInDb(
     readonly searchParams?: URLSearchParams | Readonly<Record<string, string | undefined>> | null
     /** G1-02 当日访客种子（已是哈希）；不给时数据库按页面与来源域名计。 */
     readonly visitorSeed?: string | null
+    /** G1-03 CDN 按来源地址给出的两位国家代码；XX、T1 等不是国家的不记。 */
+    readonly visitorCountry?: string | null
   },
 ): Promise<boolean> {
   const utm = extractUtmFromSearchParams(params.searchParams)
+  const country = params.visitorCountry?.trim().toUpperCase() ?? ''
   return edgeDb.asPublic({ tenantId: params.tenantId }, async (tx) => {
+    if (/^[A-Z]{2}$/.test(country) && country !== 'XX') await tx.query("SELECT set_config('app.visitor_country', $1, true)", [country])
     if (params.visitorSeed) await tx.query("SELECT set_config('app.visitor_seed', $1, true)", [params.visitorSeed])
     const res = await tx.query<{ ok: boolean }>('SELECT edge_record_public_pageview($1::uuid, $2, $3, $4::jsonb) AS ok', [
       params.siteId ?? null,
