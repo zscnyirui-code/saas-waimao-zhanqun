@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "B4-CONTENT-VERSION-RESTORE",
+      "title": "Restore an earlier version of product content (B4-13)",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "B4",
+      "deps": [],
+      "accept": "Real API plus database read-back on the deployed SHA; wrong role and other workspace refused"
+    },
+    {
+      "op": "task_note",
+      "id": "B4-CONTENT-VERSION-RESTORE",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-26",
+      "task": "B4-CONTENT-VERSION-RESTORE",
+      "title": "Restore an earlier version of product content (B4-13)",
+      "summary": "Restore an earlier version of product content (B4-13)"
+    }
+  ]
+}
