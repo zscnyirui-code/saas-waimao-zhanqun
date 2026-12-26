@@ -129,10 +129,10 @@
 | A2-LAST-SIGNIN-OWN-MEMBERSHIP | P0 | Last Sign-in counts only sign-ins during this membership | ADMIN members page: a person who worked elsewhere before joining does not show an earlier sign-in here; the phone header fits 390 px |
 | A2-TEAM-DELETE-MEMBER-STEP-UP | P0 | Require TOTP step-up verification on DELETE /api/team/members/[memberId] and reject wrong or missing codes | DELETE /api/team/members/{id} rejects wrong, reused, expired, and missing step-up codes without touching the member or revoking their session, and succeeds with a valid TOTP code |
 | A4-KYB-LICENCE-STORED-AND-DECIDED | P0 | Business licence stored encrypted and decided by two staff members in Ops (items 96, 115) | Real API plus database read-back on the deployed SHA; wrong role and other workspace refused |
+| A4-KYB-RESUBMIT-AND-REOPEN | P0 | Business verification can be sent again and reopened | A rejected merchant can send the request again; the second approver reads the merchant message before confirming; legal hold keeps the files |
 | A5-AI-CREDITS-REAL-USE | P0 | Credits are reserved, charged for actual use and released on failure | An AI action charges the reported use once; a failed action without use releases the hold. |
 | A5-PUBLISHED-PRICE-LIST | P0 | Published prices are the ones charged and shown on the public site | Real API plus database read-back on the deployed SHA; wrong role and other workspace refused |
-| ADM-ACCOUNT-RECOVERY-REAL | P0 | Account recovery request reaches support and alerts the workspace | A signed-out member who lost both factors files a request; one ticket opens in their workspace, its owners and admins are alerted, and unknown accounts get the same receipt with nothing recorded |
-| ADM-AGENCY-NO-WALLET | P0 | An agency or editor cannot see the client's wallet anywhere | A member with the editor role, agencies included, gets a no-access message on every wallet page and a refusal from the wallet and AI budget interfaces, while the owner still sees balance and budgets |
+| A6-CATALOGUE-EVENT-NOTICES | P0 | Notices for the remaining catalogue events | Each event with a source writes an in-app notice and follows the member choices for mail, quiet hours and daily digest; a scheduled publish that did not go out is announced once |
 
 ### 恢复指令
 
