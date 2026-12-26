@@ -35,6 +35,8 @@ export function BankSlipPanel({ requestId, locale }: { requestId: string; locale
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null)
   const [failed, setFailed] = useState(false)
   const [confirming, setConfirming] = useState<Claim | null>(null)
+  /** The slip the server says looks like money already counted */
+  const [duplicateId, setDuplicateId] = useState<string | null>(null)
   const [rejectingId, setRejectingId] = useState<string | null>(null)
   const [reason, setReason] = useState('')
   const [reasonError, setReasonError] = useState<string | null>(null)
@@ -73,6 +75,10 @@ export function BankSlipPanel({ requestId, locale }: { requestId: string; locale
         void load()
         return copy.overDue
       }
+      if (refusal?.reason === 'possible_duplicate') {
+        setDuplicateId(slipId)
+        return copy.possibleDuplicate
+      }
       return copy.reviewFailed
     } catch {
       return copy.reviewFailed
@@ -94,6 +100,7 @@ export function BankSlipPanel({ requestId, locale }: { requestId: string; locale
   const received = slips.reduce((sum, slip) => (slip.status === 'ACCEPTED' ? sum + BigInt(slip.amountMinor) : sum), 0n)
   const over = snapshot ? received - BigInt(snapshot.paymentRequest.amountMinor) : 0n
   const notPending = snapshot !== null && snapshot.paymentRequest.status !== 'PENDING'
+  const looksBooked = confirming !== null && confirming.id === duplicateId
   const stillDue = snapshot ? BigInt(snapshot.paymentRequest.amountMinor) - received : 0n
   const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' })
 
@@ -206,11 +213,19 @@ export function BankSlipPanel({ requestId, locale }: { requestId: string; locale
         title={copy.confirmTitle}
         description={copy.confirmBody}
         summaryItems={confirming ? [{ label: copy.amountLabel, value: formatLocalizedMinorAmount(confirming.amountMinor, confirming.currency, locale) }] : []}
-        consequences={notPending ? [copy.extraWarning] : confirming && BigInt(confirming.amountMinor) < stillDue ? [copy.partHint] : []}
-        confirmLabel={copy.confirm}
+        consequences={
+          notPending
+            ? [copy.extraWarning]
+            : [...(looksBooked ? [copy.duplicateWarning] : []), ...(confirming && BigInt(confirming.amountMinor) < stillDue ? [copy.partHint] : [])]
+        }
+        confirmLabel={looksBooked ? copy.confirmSecond : copy.confirm}
         onConfirm={async () => {
           if (!confirming) return
-          const problem = await review(confirming.id, { status: 'ACCEPTED', ...(notPending ? { confirmOverpayment: true } : {}) })
+          const problem = await review(confirming.id, {
+            status: 'ACCEPTED',
+            ...(notPending ? { confirmOverpayment: true } : {}),
+            ...(looksBooked ? { confirmDuplicate: true } : {}),
+          })
           if (problem) throw new Error(problem)
         }}
       />

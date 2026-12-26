@@ -323,6 +323,9 @@
     "forbidden": "Only the owner or finance can confirm or reject a slip.",
     "overDue": "This request is already paid. Reload the page and check before you confirm.",
     "reviewFailed": "It was not saved. Reload the page and try again.",
+    "possibleDuplicate": "This looks like a transfer you already counted (same reference, or same amount on the same day). Nothing was saved.",
+    "duplicateWarning": "Compare with your bank statement. Confirm only if the bank shows two separate transfers.",
+    "confirmSecond": "Confirm as a second transfer",
     "rejectedReason": "Reason: {reason}"
   }
 }

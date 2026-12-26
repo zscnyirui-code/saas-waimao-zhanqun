@@ -323,6 +323,9 @@
     "forbidden": "只有所有者或财务可以确认或驳回凭证。",
     "overDue": "这笔收款已经付清。请刷新页面核对后再确认。",
     "reviewFailed": "没有保存成功。请刷新页面后重试。",
+    "possibleDuplicate": "这笔看起来和已记过账的一笔转账相同（附言/流水号相同，或同一天同一金额）。尚未保存。",
+    "duplicateWarning": "请对照银行流水。只有银行确实显示两笔转账时才确认。",
+    "confirmSecond": "确认是第二笔转账",
     "rejectedReason": "原因：{reason}"
   }
 }
