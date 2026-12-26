@@ -5,11 +5,16 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createTestDb, type TestDb } from '@platform/db/testing'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { POST as runnerPost } from '@/app/api/internal/scheduled-publish/route'
+import { POST as schedulePost } from '@/app/api/releases/schedule/route'
+import { getDb } from '@/server/db'
 import { configureStorefrontPublishTarget, resetDefaultStorefrontPublishBundle } from '@/server/editor-publish'
 import { changeScheduledPublish, readScheduledPublishes } from '@/server/scheduled-publish'
 import { executeScheduledPublish } from '@/server/scheduled-publish-execute'
 import { recordRunnerHeartbeat, runDueScheduledPublishes, type ScheduledPublishJob } from '@/server/scheduled-publish-runner'
+import { RUNNER_TOKEN_HEADER, scheduledPublishRunnerToken } from '@/server/scheduled-publish-token'
 import type { AdminSession } from '@/server/session'
+import { currentSession } from '@/server/session'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { loadMigrations } from '../../../packages/db/src/migrations.ts'
 
@@ -179,5 +184,81 @@ describe('C6-10 scheduled publish', () => {
     await sql(`UPDATE automation_switch SET resumed_at = now(), resumed_by = $2 WHERE tenant_id = $1`, [T1, OWNER])
     await runDueScheduledPublishes(worker, publish, at('2026-12-31T04:01:00.000Z'))
     expect(await statusOf(booked)).toMatchObject({ status: 'BLOCKED', reason_code: 'forbidden' })
+  }, 120_000)
+
+  // the tests above leave the stop switch resumed and the T1 owner demoted; put the owner back for the rest
+  const restoreOwner = () => sql(`UPDATE membership SET role = 'OWNER' WHERE tenant_id = $1 AND user_id = $2`, [T1, OWNER])
+
+  it('reads the chosen time in the workspace time zone, on both sides of a daylight saving change', async () => {
+    await sql(`UPDATE tenant SET time_zone = 'America/New_York' WHERE id = $1`, [T2])
+    const summer = new Date('2026-10-20T00:00:00.000Z')
+    await recordRunnerHeartbeat(worker, summer)
+    const stored = async (date: string) => {
+      const out = await changeScheduledPublish(admin, two, { action: 'create', date, time: '12:00', locale: 'en' }, summer)
+      if (!out.ok) throw new Error(out.code)
+      return out.view.items.filter((i) => i.status === 'PENDING').map((i) => i.scheduledAt)
+    }
+    await stored('2026-10-31')
+    expect((await stored('2026-11-02')).sort()).toEqual(['2026-10-31T16:00:00.000Z', '2026-11-02T17:00:00.000Z'])
+    await sql(`UPDATE scheduled_publish SET status = 'CANCELLED' WHERE tenant_id = $1 AND status = 'PENDING'`, [T2])
+    await sql(`UPDATE tenant SET time_zone = 'Asia/Shanghai' WHERE id = $1`, [T2])
+  })
+
+  it('shows a failed or interrupted run with its reason and never runs it again', async () => {
+    await restoreOwner()
+    const thrown = await book(one, '12:00', NOW, '2027-01-02')
+    const fail = vi.fn(async () => {
+      throw new Error('boom')
+    })
+    await runDueScheduledPublishes(worker, fail, at('2027-01-02T04:01:00.000Z'))
+    expect(await statusOf(thrown)).toMatchObject({ status: 'FAILED', reason_code: 'unknown' })
+    const stuck = await book(one, '12:00', NOW, '2027-01-03')
+    await sql(`UPDATE scheduled_publish SET status = 'RUNNING', started_at = '2027-01-03T04:00:00Z' WHERE id = $1`, [stuck])
+    await runDueScheduledPublishes(worker, fail, at('2027-01-03T04:20:00.000Z'))
+    expect(await statusOf(stuck)).toMatchObject({ status: 'FAILED', reason_code: 'interrupted' })
+    expect(fail).toHaveBeenCalledTimes(1)
+    const shown = (await readScheduledPublishes(admin, one, NOW)).items.filter((i) => i.status === 'FAILED')
+    expect(shown.map((i) => i.reasonCode).sort()).toEqual(['interrupted', 'unknown'])
+  }, 120_000)
+
+  it('refuses a sales member and a foreign origin on the route, and a runner call without the token or for another workspace', async () => {
+    await restoreOwner()
+    vi.stubEnv('SESSION_SECRET', 'test-session-secret-for-runner-token')
+    vi.mocked(getDb).mockResolvedValue(admin)
+    const url = 'http://localhost/api/releases/schedule'
+    const post = (origin: string) =>
+      schedulePost(
+        new Request(url, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', origin },
+          body: JSON.stringify({ action: 'create', date: '2027-01-05', time: '12:00', locale: 'en' }),
+        }),
+      )
+    vi.mocked(currentSession).mockResolvedValue(session(T1, SALES))
+    expect((await post('http://localhost')).status).toBe(403)
+    vi.mocked(currentSession).mockResolvedValue(one)
+    expect((await post('http://elsewhere.example')).status).toBe(403)
+
+    const booked = await book(one, '12:00', NOW, '2027-01-06')
+    await sql(`UPDATE scheduled_publish SET status = 'RUNNING', started_at = now() WHERE id = $1`, [booked])
+    const before = await releases(T1)
+    const call = (token: string, body: object) =>
+      runnerPost(
+        new Request('http://127.0.0.1/api/internal/scheduled-publish', {
+          method: 'POST',
+          headers: { [RUNNER_TOKEN_HEADER]: token },
+          body: JSON.stringify(body),
+        }),
+      )
+    const good = scheduledPublishRunnerToken('test-session-secret-for-runner-token')
+    expect((await call('', { ping: true })).status).toBe(401)
+    expect((await call('wrong', { tenantId: T1, userId: OWNER, scheduleId: booked })).status).toBe(401)
+    expect((await call(good, { ping: true })).status).toBe(200)
+    expect((await call(good, { tenantId: T2, userId: OWNER2, scheduleId: booked })).status).toBe(503)
+    expect(await releases(T1)).toBe(before)
+    const sent = await call(good, { tenantId: T1, userId: OWNER, scheduleId: booked })
+    expect(await sent.json()).toMatchObject({ kind: 'published' })
+    expect((await call(good, { tenantId: T1, userId: OWNER, scheduleId: booked })).status).toBe(503)
+    expect(await releases(T1)).toBe((before ?? 0) + 1)
   }, 120_000)
 })

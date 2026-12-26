@@ -58,6 +58,7 @@
     "certificate.expiring": "Certificate expires soon",
     "site.published": "Site published",
     "site.publish_failed": "Site publishing failed",
+    "site.scheduled_publish": "Scheduled publish did not go out",
     "site.suspended": "Site taken offline",
     "domain.status_changed": "Domain or certificate status changed",
     "fact.pending": "Company facts pending confirmation",

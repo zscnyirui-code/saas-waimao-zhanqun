@@ -58,6 +58,7 @@
     "certificate.expiring": "证书即将到期",
     "site.published": "网站已发布",
     "site.publish_failed": "网站发布失败",
+    "site.scheduled_publish": "定时发布未执行",
     "site.suspended": "网站已下线",
     "domain.status_changed": "域名或证书状态变更",
     "fact.pending": "有待确认的企业事实",
