@@ -10,6 +10,7 @@ vi.mock('@/server/session', () => ({ currentSession: async () => ctx.session, re
 vi.mock('@/components/app-shell', () => ({ AppShell: (props: { children: ReactNode }) => props.children }))
 vi.mock('next-intl/server', () => ({ getLocale: async () => 'en', getTranslations: async () => (key: string) => key }))
 
+import InquiryDetailPage from '@/app/inquiries/[inquiryId]/page'
 import InquiriesPage from '@/app/inquiries/page'
 import MobileProductsPage from '@/app/mobile/products/page'
 import MobileQuotesPage from '@/app/mobile/quotes/page'
@@ -67,6 +68,8 @@ describe('pages hand the permissions on', () => {
     // the phone list and the desktop workbench
     expect(props(tree, 'canReply')).toEqual([reply, reply])
     expect(props(tree, 'canCreateQuote')).toEqual([quote])
+    const detail = await InquiryDetailPage({ params: Promise.resolve({ inquiryId: '00000000-0000-4000-8000-000000000001' }) })
+    expect(props(detail, 'canReply')).toEqual([reply])
   })
 
   it.each([

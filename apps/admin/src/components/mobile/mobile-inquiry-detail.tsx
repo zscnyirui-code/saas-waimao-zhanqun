@@ -65,6 +65,8 @@ interface InquiryDetailPayload {
 export interface MobileInquiryDetailProps {
   inquiryId: string
   locale: string
+  /** false: the member may read the inquiry but not reply to it */
+  canReply?: boolean
 }
 
 const TONE_KEYS: readonly ReplyTone[] = ['SHORT', 'DETAILED', 'FOLLOW_UP']
@@ -92,7 +94,7 @@ function normalizeTone(raw: string | null | undefined): ReplyTone {
  * - 待确认商业承诺项（pendingFields）未清零时禁用发送并展示 RM24 拦截提示
  * - 发送失败（409/500/断网）完整保留草稿并通过 role="alert" 诚实提示
  */
-export function MobileInquiryDetail({ inquiryId, locale }: MobileInquiryDetailProps) {
+export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: MobileInquiryDetailProps) {
   const allCopy = locale === 'en' ? en : zhCN
   const copy = allCopy.detail
   const statusMap = allCopy.list.status as Record<string, string>
@@ -520,7 +522,7 @@ export function MobileInquiryDetail({ inquiryId, locale }: MobileInquiryDetailPr
   }
 
   const isReadOnly = detail?.inquiry.piiRedacted === true
-  const canMutate = Boolean(detail && !isReadOnly && !replyForbidden)
+  const canMutate = Boolean(detail && canReply && !isReadOnly && !replyForbidden)
   const buyerTitle = detail?.inquiry.buyerName ?? copy.buyerFallback
   const statusLabel = detail ? (statusMap[detail.inquiry.status] ?? detail.inquiry.status) : ''
 
@@ -626,6 +628,11 @@ export function MobileInquiryDetail({ inquiryId, locale }: MobileInquiryDetailPr
             </section>
           ) : null}
 
+          {!canReply && !isReadOnly ? (
+            <section data-readonly-notice="true" className="rounded-[var(--radius-card)] border border-line bg-surface-muted p-4">
+              <p className="text-sm text-ink-muted">{copy.noReplyNotice}</p>
+            </section>
+          ) : null}
           {isReadOnly ? (
             <section data-readonly-notice="true" className="rounded-[var(--radius-card)] border border-line bg-surface-muted p-4">
               <p className="text-sm text-ink-muted">{copy.readonlyNotice}</p>
@@ -675,7 +682,7 @@ export function MobileInquiryDetail({ inquiryId, locale }: MobileInquiryDetailPr
           </section>
 
           {/* 双语回复草稿与批准发送区 */}
-          {!isReadOnly ? (
+          {canReply && !isReadOnly ? (
             <section className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-base font-semibold text-ink">{copy.replySectionTitle}</h2>
@@ -935,6 +942,7 @@ export function MobileInquiryDetail({ inquiryId, locale }: MobileInquiryDetailPr
             </div>
           </dialog>
           <MobileInquiryMoreSheet
+            canReply={canReply}
             open={moreSheetOpen}
             onOpenChange={setMoreSheetOpen}
             locale={locale}

@@ -65,6 +65,7 @@
     "unassignedValue": "Unassigned",
     "escalationNotice": "This inquiry is unassigned and still new. Claim it promptly or review escalation timing settings.",
     "timelineTitle": "Conversation & Outbound History",
+    "noReplyNotice": "Your role can read this inquiry but cannot claim it, draft or send a reply.",
     "readonlyNotice": "Your account has read-only access (contact details redacted). Claiming, drafting, and sending are disabled.",
     "replySectionTitle": "Bilingual Reply Draft & Approval",
     "toneLabel": "Reply tone",
