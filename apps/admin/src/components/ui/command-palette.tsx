@@ -8,6 +8,7 @@ import { Icon } from '@/components/icons'
 import { isCurrentPath, type NavItem } from '@/components/nav'
 import { useVisibleNav } from '@/components/nav-access'
 import { PaletteInput } from '@/components/ui/palette-input'
+import { type RecentScope, readRecentVisits, writeRecentVisits } from '@/lib/recent-visits'
 import enCopy from './overlays-messages.en.json'
 import zhCopy from './overlays-messages.zh-CN.json'
 
@@ -82,22 +83,30 @@ function isEditableElement(target: EventTarget | null): boolean {
   return target.closest('[contenteditable="true"]') !== null
 }
 
+const MAX_RECENT_PAGES = 5
+
+/** Pages visited since the last full page load; the tab's storage is only written when the page is left */
+const visitedHere = new Map<string, readonly unknown[]>()
+
 /**
  * 商户后台全局快捷命令面板（原生 `<dialog>` + `showModal()`，遵循 mwg: dialog / accessibility）：
  * - 顶栏按钮（>=44px 触控目标）或全局 `Cmd+K` / `Ctrl+K` 呼出（输入法组合与文本输入框内不劫持）；
  * - 实时过滤后台真实路由；方向键与 Home/End 选择（选中项自动滚入可视区）、输入法安全的 Enter 由 cmdk 处理；
- * - Esc 或遮罩点击关闭并归焦触发按钮；零网络请求、零本地存储。
+ * - Esc 或遮罩点击关闭并归焦触发按钮；零网络请求；打开页面不写浏览器存储；只有传入 recentScope 时，才在离开页面那一刻把最近访问的路由记进本标签页。
  */
 export function CommandPalette({
   items,
   current,
   locale: explicitLocale,
   onNavigate,
+  recentScope,
 }: {
   items: readonly NavItem[]
   current: string
   locale?: string
   onNavigate?: (href: string) => void
+  /** Member and workspace the recent pages belong to; without it nothing is stored or listed */
+  recentScope?: RecentScope
 }) {
   const contextLocale = useLocale()
   const locale = explicitLocale ?? contextLocale
@@ -116,6 +125,28 @@ export function CommandPalette({
   const visible = useVisibleNav(items)
   const allEntries = useMemo(() => [...flattenNavCommands(visible, locale), switchWorkspaceCommand(locale)], [visible, locale])
   const filteredEntries = useMemo(() => filterNavCommands(allEntries, query), [allEntries, query])
+
+  // Only routes are stored, never titles: the labels come from the navigation of the workspace on screen
+  const [recentHrefs, setRecentHrefs] = useState<readonly unknown[]>([])
+  const memberRef = recentScope?.memberShortRef
+  const workspaceRef = recentScope?.workspaceShortRef
+  useEffect(() => {
+    if (!memberRef || !workspaceRef) return
+    const scope = { memberShortRef: memberRef, workspaceShortRef: workspaceRef }
+    const key = `${memberRef}:${workspaceRef}`
+    const before = (visitedHere.get(key) ?? readRecentVisits(scope, 'pages')).filter((href) => href !== current)
+    const visited = [current, ...before].slice(0, MAX_RECENT_PAGES + 1)
+    visitedHere.set(key, visited)
+    setRecentHrefs(before)
+    const keep = () => writeRecentVisits(scope, 'pages', visited)
+    window.addEventListener('pagehide', keep)
+    return () => window.removeEventListener('pagehide', keep)
+  }, [current, memberRef, workspaceRef])
+
+  const recentEntries = useMemo(
+    () => (query.trim() ? [] : recentHrefs.flatMap((href) => allEntries.find((entry) => entry.href === href) ?? []).slice(0, MAX_RECENT_PAGES)),
+    [allEntries, query, recentHrefs],
+  )
 
   const openPalette = useCallback(() => {
     const dialog = dialogRef.current
@@ -206,6 +237,51 @@ export function CommandPalette({
     return () => window.removeEventListener('keydown', onGlobalKeyDown)
   }, [openPalette])
 
+  const renderEntry = (entry: CommandRouteEntry, prefix: '' | 'recent:') => {
+    const activeRoute = isCurrentPath(current, entry.href)
+    return (
+      <Command.Item
+        key={`${prefix}${entry.key}`}
+        asChild
+        value={`${prefix}${entry.key}`}
+        onSelect={() => {
+          // 带修饰键的点击交给浏览器在新标签页打开
+          if (newTabClickRef.current) {
+            newTabClickRef.current = false
+            closePalette()
+            return
+          }
+          navigateTo(entry.href)
+        }}
+      >
+        <a
+          data-recent-item={prefix ? entry.href : undefined}
+          href={entry.href}
+          tabIndex={-1}
+          aria-current={activeRoute ? 'page' : undefined}
+          onClick={(event) => {
+            newTabClickRef.current = event.metaKey || event.ctrlKey || event.shiftKey
+            if (!newTabClickRef.current) event.preventDefault()
+          }}
+          className="ui-interactive flex min-h-11 items-center justify-between gap-3 rounded-[var(--radius-control)] px-3 py-2 text-sm text-ink data-[selected=true]:bg-brand-soft data-[selected=true]:text-brand-strong"
+        >
+          <span className="flex min-w-0 items-center gap-2">
+            <span className="truncate font-medium">{entry.label}</span>
+            {entry.groupLabel ? (
+              <span className="shrink-0 rounded-[var(--radius-pill)] bg-surface-muted px-2 py-0.5 text-[11px] text-ink-muted">{entry.groupLabel}</span>
+            ) : null}
+            {activeRoute ? (
+              <span className="shrink-0 rounded-[var(--radius-pill)] bg-brand-soft px-2 py-0.5 text-[11px] font-medium text-brand-strong">
+                {copy.cmdCurrentBadge}
+              </span>
+            ) : null}
+          </span>
+          <span className="shrink-0 font-mono text-xs text-ink-muted">{entry.href}</span>
+        </a>
+      </Command.Item>
+    )
+  }
+
   return (
     <>
       <button
@@ -268,51 +344,12 @@ export function CommandPalette({
                 </p>
               ) : null}
               <Command.List label={copy.cmdResultsLabel} className="[&>[cmdk-list-sizer]]:space-y-1">
-                {filteredEntries.map((entry) => {
-                  const activeRoute = isCurrentPath(current, entry.href)
-                  return (
-                    <Command.Item
-                      key={entry.key}
-                      asChild
-                      value={entry.key}
-                      onSelect={() => {
-                        // 带修饰键的点击交给浏览器在新标签页打开
-                        if (newTabClickRef.current) {
-                          newTabClickRef.current = false
-                          closePalette()
-                          return
-                        }
-                        navigateTo(entry.href)
-                      }}
-                    >
-                      <a
-                        href={entry.href}
-                        tabIndex={-1}
-                        aria-current={activeRoute ? 'page' : undefined}
-                        onClick={(event) => {
-                          newTabClickRef.current = event.metaKey || event.ctrlKey || event.shiftKey
-                          if (!newTabClickRef.current) event.preventDefault()
-                        }}
-                        className="ui-interactive flex min-h-11 items-center justify-between gap-3 rounded-[var(--radius-control)] px-3 py-2 text-sm text-ink data-[selected=true]:bg-brand-soft data-[selected=true]:text-brand-strong"
-                      >
-                        <span className="flex min-w-0 items-center gap-2">
-                          <span className="truncate font-medium">{entry.label}</span>
-                          {entry.groupLabel ? (
-                            <span className="shrink-0 rounded-[var(--radius-pill)] bg-surface-muted px-2 py-0.5 text-[11px] text-ink-muted">
-                              {entry.groupLabel}
-                            </span>
-                          ) : null}
-                          {activeRoute ? (
-                            <span className="shrink-0 rounded-[var(--radius-pill)] bg-brand-soft px-2 py-0.5 text-[11px] font-medium text-brand-strong">
-                              {copy.cmdCurrentBadge}
-                            </span>
-                          ) : null}
-                        </span>
-                        <span className="shrink-0 font-mono text-xs text-ink-muted">{entry.href}</span>
-                      </a>
-                    </Command.Item>
-                  )
-                })}
+                {recentEntries.length > 0 ? (
+                  <Command.Group heading={<span className="block px-3 py-1 text-xs font-medium text-ink-muted">{copy.cmdRecentHeading}</span>}>
+                    {recentEntries.map((entry) => renderEntry(entry, 'recent:'))}
+                  </Command.Group>
+                ) : null}
+                {filteredEntries.map((entry) => renderEntry(entry, ''))}
               </Command.List>
             </div>
           </Command>

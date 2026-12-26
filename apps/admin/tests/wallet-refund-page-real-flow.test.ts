@@ -6,6 +6,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { loadMigrations } from '../../../packages/db/src/migrations.ts'
+import { GET as loadUsagePage } from '../src/app/api/merchant/wallet/usage/route'
 import { POST as submitDispute } from '../src/app/api/wallet/disputes/route'
 import { POST as requestInvoice } from '../src/app/api/wallet/invoices/route'
 import { GET as loadDisputePage } from '../src/app/api/wallet/refund-dispute/route'
@@ -326,5 +327,30 @@ describe('ADM-WALLET-REFUND-INVOICE-API · 钱包概览、转账水单、退款�
 
     currentSession.mockResolvedValue({ tenantId: TENANT_B, userId: OWNER_B })
     expect((await statuses()).map((c) => c.status)).toEqual(['SETTLED'])
+  })
+
+  it('争议结案后商户看到结果和回复；扣费被冲正后显示已退回且流水里有等额一笔；别的租户不变', async () => {
+    type Charge = { status: string; staffReply: string | null }
+    const charge = async () => ((await (await loadDisputePage()).json()) as { usageCharges: Charge[] }).usageCharges[0]
+    const elsewhere = async () => [
+      ((await (await loadRefundPage()).json()) as { usageItems: { status: string }[] }).usageItems[0]?.status,
+      ((await (await loadUsagePage(new Request(`${ORIGIN}/api/merchant/wallet/usage`))).json()) as { items: { status: string }[] }).items[0]?.status,
+    ]
+    const asPlatform = (sql: string) => fx.admin.exec(`BEGIN; SET LOCAL ROLE app_platform; ${sql}; COMMIT;`)
+
+    await asPlatform(`INSERT INTO ticket_message (tenant_id, ticket_id, author_type, author_id, body)
+      SELECT tenant_id, id, 'STAFF', '${STAFF_ADMIN}', 'The task completed, the charge stands.' FROM ticket WHERE context->>'usageChargeId' = '${CHARGE_A_ID}';
+      UPDATE ticket SET status = 'RESOLVED' WHERE context->>'usageChargeId' = '${CHARGE_A_ID}'`)
+    expect(await charge()).toMatchObject({ status: 'DECLINED', staffReply: 'The task completed, the charge stands.' })
+    expect(await elsewhere()).toEqual(['declined', 'DECLINED'])
+
+    await asPlatform(`INSERT INTO wallet_ledger (tenant_id, currency, kind, amount_micros, reverses_entry_id, reason, staff_id, idempotency_key)
+      SELECT tenant_id, currency, 'ADJUSTMENT', -amount_micros, id, 'Refunded after review', '${STAFF_ADMIN}', 'idem-reversal-w4-0001'
+        FROM wallet_ledger WHERE tenant_id = '${TENANT_A}' AND usage_charge_id = '${CHARGE_A_ID}'`)
+    expect((await charge())?.status).toBe('REFUNDED')
+    expect(await elsewhere()).toEqual(['refunded', 'ADJUSTED'])
+
+    currentSession.mockResolvedValue({ tenantId: TENANT_B, userId: OWNER_B })
+    expect(await charge()).toMatchObject({ status: 'SETTLED', staffReply: null })
   })
 })

@@ -156,6 +156,33 @@ describe('usage ledger page data', () => {
     expect((await usage()).items.map((i) => i.status)).toEqual(['SETTLED', 'DISPUTED'])
   })
 
+  it('pages back to adjustment entries older than the newest 50, for the own workspace only', async () => {
+    await fx.admin.exec(`BEGIN; SET LOCAL ROLE app_platform;
+      INSERT INTO credit_grant (tenant_id, currency, amount_micros, reason, granted_by, idempotency_key)
+      SELECT '${A.tenantId}', 'USD', 10000, 'Later credit ' || n, '${STAFF}', 'grant-later-' || n FROM generate_series(1, 50) n;
+      COMMIT;`)
+    const read = async (query = '') => normalizeMerchantWalletOverview(await (await getWallet(new Request(`${ORIGIN}/api/merchant/wallet${query}`))).json())
+
+    const first = await read()
+    expect(first).toMatchObject({ adjustmentsPage: 1, adjustmentsTotalPages: 2 })
+    expect(first.adjustments).toHaveLength(50)
+    expect(first.adjustments.map((a) => a.reason)).not.toContain('Service credit')
+
+    const older = await read('?adjustmentsPage=2')
+    expect(older).toMatchObject({ adjustmentsPage: 2, adjustmentsTotalPages: 2 })
+    expect(older.adjustments.map((a) => [a.reason, a.deltaMinor])).toEqual([['Service credit', 10000n]])
+
+    currentSession.mockResolvedValue(VIEWER)
+    expect((await read('?adjustmentsPage=2')).adjustments).toHaveLength(1)
+    currentSession.mockResolvedValue(B)
+    expect((await read('?adjustmentsPage=2')).adjustments).toEqual([])
+    expect((await read()).adjustments.map((a) => a.deltaMinor)).toEqual([5000n])
+
+    for (const query of ['?adjustmentsPage=0', `?tenantId=${A.tenantId}`]) {
+      expect((await getWallet(new Request(`${ORIGIN}/api/merchant/wallet${query}`))).status).toBe(400)
+    }
+  })
+
   it('files an invoice request with the amount and recipient', async () => {
     const res = await invoice(
       post('/api/merchant/invoices', {

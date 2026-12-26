@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { hasConfiguredDatabaseUrl } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
-import { listSettlementExports } from '@/server/reconciliation'
+import { listSettlementExports, readTenantCountry } from '@/server/reconciliation'
 import { requireSession } from '@/server/session'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
@@ -38,6 +38,9 @@ export default async function FinanceReconciliationExportsPage() {
             throw error
           })
 
+  // E4-06：电子发票门槛只提示马来西亚商户
+  const country = unprovisionedDemo || !hasConfiguredDatabaseUrl() ? null : await readTenantCountry(await getDb(), session)
+
   return (
     <AppShell current="/finance/reconciliation-exports" title={copy.pageTitle}>
       <div className="mx-auto w-full min-w-0 max-w-6xl space-y-6">
@@ -64,6 +67,11 @@ export default async function FinanceReconciliationExportsPage() {
             </Button>
           </div>
         </header>
+
+        <div data-tax-notice role="note" className="space-y-1 rounded-[var(--radius-card)] border border-line bg-surface p-4">
+          <p className="type-body text-ink">{copy.taxNotice.own}</p>
+          {country === 'MY' ? <p className="type-body text-ink">{copy.taxNotice.malaysia}</p> : null}
+        </div>
 
         {unprovisionedDemo ? (
           <LocalDemoNotice locale={locale} />

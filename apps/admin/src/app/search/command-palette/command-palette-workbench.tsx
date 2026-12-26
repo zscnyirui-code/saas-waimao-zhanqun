@@ -6,6 +6,7 @@ import { Icon } from '@/components/icons'
 import { useVisibleNav } from '@/components/nav-access'
 import { Button } from '@/components/ui/button'
 import { PaletteInput } from '@/components/ui/palette-input'
+import { readRecentVisits, writeRecentVisits } from '@/lib/recent-visits'
 import { cn } from '@/lib/utils'
 import {
   buildMerchantSearchUrl,
@@ -87,7 +88,22 @@ export function CommandPaletteWorkbench({
     return groupCommandItems(filtered)
   }, [roleScopedCatalog, selectedGroup])
 
-  const visibleRecentItems = useMemo(() => filterCommandsByRole(recentItems, role), [recentItems, role])
+  // A local page is shown with today's wording; only remote records keep the title they were opened with
+  const visibleRecentItems = useMemo(
+    () =>
+      filterCommandsByRole(
+        recentItems.map((item) => localCatalog.find((local) => local.id === item.id) ?? item),
+        role,
+      ),
+    [localCatalog, recentItems, role],
+  )
+
+  // Opening a result loads a new page, so the list is read back from the tab's storage
+  useEffect(() => {
+    const stored = readRecentVisits(workspaceSummary, 'results') as CommandCatalogItem[]
+    if (stored.length === 0) return
+    setRecentItems(stored.filter((item) => typeof item?.href === 'string' && sanitizeInternalHref(item.href) !== null).slice(0, MAX_RECENT_VISITS))
+  }, [workspaceSummary])
 
   const trimmedQuery = query.trim()
   const dialogItems = useMemo(() => {
@@ -206,7 +222,9 @@ export function CommandPaletteWorkbench({
         return
       }
       setBlockedNotice(false)
-      setRecentItems((prev) => recordRecentVisit(prev, { ...item, href: safeHref }, MAX_RECENT_VISITS))
+      const nextRecent = recordRecentVisit(recentItems, { ...item, href: safeHref }, MAX_RECENT_VISITS)
+      setRecentItems(nextRecent)
+      writeRecentVisits(workspaceSummary, 'results', nextRecent)
 
       const dialog = dialogRef.current
       if (dialog?.open) {
@@ -220,7 +238,7 @@ export function CommandPaletteWorkbench({
         window.location.assign(safeHref)
       }
     },
-    [onNavigate],
+    [onNavigate, recentItems, workspaceSummary],
   )
 
   useEffect(() => {
@@ -306,6 +324,7 @@ export function CommandPaletteWorkbench({
 
   const handleClearRecent = () => {
     setRecentItems([])
+    writeRecentVisits(workspaceSummary, 'results', [])
   }
 
   const handleResetQuery = () => {
