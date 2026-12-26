@@ -1,7 +1,9 @@
+import { negotiateAdminLocale } from '@platform/i18n'
 import { type NextRequest, NextResponse } from 'next/server'
 import { STATIC_HELP_ARTICLE_SLUGS, STATIC_TEMPLATE_SLUGS } from '@/components/detail-pages/detail-pages-model'
 import { resolveLegalDoc } from '@/lib/legal-docs'
 import { isKnownStatusIncidentId } from '@/lib/status-incidents'
+import { readPublicHelpArticles } from '@/server/help-articles'
 import { resolveApprovedLegalEdition } from '@/server/legal-edition'
 
 /**
@@ -85,6 +87,8 @@ function isUnknownLegalRequest(pathname: string, version: string | null): boolea
   return resolution.status === 'unavailable' || resolveApprovedLegalEdition(resolution.slug, version ?? undefined).status === 'not_found'
 }
 
+const PUBLISHED_SLUG_RE = /^\/help\/([a-z0-9]+(?:-[a-z0-9]+)*)$/
+
 export function proxy(request: NextRequest): NextResponse {
   const { pathname } = request.nextUrl
 
@@ -100,16 +104,28 @@ export function proxy(request: NextRequest): NextResponse {
 
   const unknownLegal = isUnknownLegalRequest(pathname, request.nextUrl.searchParams.get('version'))
 
+  // A help slug that is not built in exists only while Ops has it published. Next awaits a returned promise; the cast keeps
+  // every other route synchronous for callers. The language is the one the page itself will use (i18n/request.ts).
+  const slug = helpDecision === 'not-found' ? PUBLISHED_SLUG_RE.exec(pathname)?.[1] : undefined
+  if (slug && process.env.DATABASE_URL?.trim()) {
+    const locale = negotiateAdminLocale(request.cookies.get('www_locale')?.value, request.headers.get('accept-language'))
+    return readPublicHelpArticles(locale, slug).then((found) => (found.length ? NextResponse.next() : notFoundRewrite(request))) as unknown as NextResponse
+  }
+
   if (incidentDecision.action === 'not-found' || templateDecision === 'not-found' || helpDecision === 'not-found' || unknownLegal) {
-    // 重写目标必须与服务器自己拼出的请求地址同源（配合 next.config 的 skipProxyUrlNormalize）：nextUrl 会把 127.0.0.1 改写成
-    // localhost，经 nginx（X-Forwarded-Proto: https）时 next start 会把它当外部地址、用 https 回连明文端口而返回 500。
-    const rewriteUrl = new URL(INTERNAL_STATUS_INCIDENT_NOT_FOUND_PATH, request.url)
-    const res = NextResponse.rewrite(rewriteUrl)
-    res.headers.set('X-Robots-Tag', 'noindex')
-    return res
+    return notFoundRewrite(request)
   }
 
   return NextResponse.next()
+}
+
+function notFoundRewrite(request: NextRequest): NextResponse {
+  // 重写目标必须与服务器自己拼出的请求地址同源（配合 next.config 的 skipProxyUrlNormalize）：nextUrl 会把 127.0.0.1 改写成
+  // localhost，经 nginx（X-Forwarded-Proto: https）时 next start 会把它当外部地址、用 https 回连明文端口而返回 500。
+  const rewriteUrl = new URL(INTERNAL_STATUS_INCIDENT_NOT_FOUND_PATH, request.url)
+  const res = NextResponse.rewrite(rewriteUrl)
+  res.headers.set('X-Robots-Tag', 'noindex')
+  return res
 }
 
 export const config = {

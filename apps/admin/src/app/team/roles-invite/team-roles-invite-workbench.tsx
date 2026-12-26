@@ -50,6 +50,7 @@ type ActionFeedbackState =
   | { readonly kind: 'email-unconfigured'; readonly message: string }
   | { readonly kind: 'conflict-409'; readonly message: string; readonly showReload: boolean }
   | { readonly kind: 'unconnected'; readonly message: string }
+  | { readonly kind: 'ownership-transfer'; readonly message: string }
   | { readonly kind: 'error-500'; readonly message: string; readonly canRetry: boolean }
 
 interface PendingRoleConfirmState {
@@ -286,6 +287,13 @@ export function TeamRolesInviteWorkbench({ locale, initialSnapshot, autoFetch, v
           }),
         })
         const payload = await safeReadJsonObject(res)
+
+        if (res.status === 409 && payload?.code === 'OWNERSHIP_TRANSFER_REQUIRED') {
+          if (selectEl) selectEl.value = member.role
+          setOwnerRoleDialog({ open: false, member: null, nextRole: 'admin' })
+          setFeedback({ kind: 'ownership-transfer', message: copy.feedback.ownershipTransferRequired })
+          return
+        }
 
         if (res.status === 409) {
           if (selectEl) selectEl.value = member.role
@@ -880,18 +888,23 @@ export function TeamRolesInviteWorkbench({ locale, initialSnapshot, autoFetch, v
       {feedback.kind !== 'none' ? (
         <div
           data-action-feedback={feedback.kind}
-          role={feedback.kind === 'conflict-409' || feedback.kind === 'error-500' ? 'alert' : 'status'}
+          role={['conflict-409', 'error-500', 'ownership-transfer'].includes(feedback.kind) ? 'alert' : 'status'}
           className={cn(
             'space-y-3 rounded-[var(--radius-card)] border p-4 shadow-[var(--shadow-card)]',
             feedback.kind === 'conflict-409' || feedback.kind === 'error-500'
               ? 'border-danger/30 bg-danger-soft text-ink'
-              : feedback.kind === 'email-unconfigured' || feedback.kind === 'unconnected'
+              : ['email-unconfigured', 'unconnected', 'ownership-transfer'].includes(feedback.kind)
                 ? 'border-warn/30 bg-warn-soft text-ink'
                 : 'border-ok/30 bg-ok-soft text-ink',
           )}
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="min-w-0 flex-1 type-body-strong [overflow-wrap:anywhere]">{redactRawUuids(feedback.message)}</p>
+            {feedback.kind === 'ownership-transfer' ? (
+              <a href="/settings/ownership" className="inline-flex min-h-11 items-center type-body-strong underline">
+                {copy.feedback.openOwnershipPage}
+              </a>
+            ) : null}
             {feedback.kind === 'conflict-409' && feedback.showReload ? (
               <Button
                 type="button"
@@ -1135,7 +1148,13 @@ export function TeamRolesInviteWorkbench({ locale, initialSnapshot, autoFetch, v
                           name={`role-${member.shortRef}`}
                           data-member-role-select={member.shortRef}
                           value={member.role}
-                          disabled={soleOwnerLocked || adminBlockedOnOwner || isRowMutating || cooldownSeconds > 0}
+                          disabled={
+                            soleOwnerLocked ||
+                            adminBlockedOnOwner ||
+                            (member.isCurrentUser && access.actorRole !== 'owner') ||
+                            isRowMutating ||
+                            cooldownSeconds > 0
+                          }
                           onChange={(e) => handleMemberRoleSelectChange(member, e)}
                           className="ui-interactive min-h-11 rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-sm text-ink focus-visible:border-brand disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-ink-muted"
                         >
