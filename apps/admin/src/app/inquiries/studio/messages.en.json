@@ -207,7 +207,8 @@
       "queued": "Queued",
       "failed": "Failed",
       "retrying": "Retrying",
-      "unconfigured": "Channel Not Configured"
+      "unconfigured": "Channel Not Configured",
+      "complained": "Complaint received"
     },
     "attemptsLabel": "{count} attempts",
     "retryDeliveryAction": "Retry Channel Delivery",
