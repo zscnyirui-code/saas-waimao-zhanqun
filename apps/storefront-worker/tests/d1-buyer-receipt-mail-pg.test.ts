@@ -8,6 +8,7 @@ import type { Db } from '../../../packages/db/src/client.ts'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { loadMigrations } from '../../../packages/db/src/migrations.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing.ts'
+import { createOwnInquiryQuoteDraftInDb } from '../../../packages/db-repositories/src/own-inquiry-quote-draft.ts'
 import { acceptPublicInquiryInDb } from '../../../packages/db-repositories/src/public-inquiry-intake.ts'
 import { createStorefrontWorker } from '../src/index.ts'
 import { sendInquiryReceipt } from '../src/inquiry-receipt.ts'
@@ -234,6 +235,53 @@ describe('D1-08 buyer confirmation mail', () => {
     expect(sent[0]?.subject).toBe('Wir haben Ihre Anfrage erhalten - Synthetic Alpha Lighting Ltd')
     expect(sent[0]?.text).not.toMatch(/250|Clara|\{\{/)
     expect((await rows()).map((r) => r.tenant_id)).toEqual([TENANT_A])
+  }, 60_000)
+
+  it('stores the language of the page the buyer wrote from and starts the quote in it', async () => {
+    const env = await setupPgStorefrontWorker()
+    const response = await env.worker.fetch(
+      new Request(`${env.baseUrlA}/_api/inquiry`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/x-www-form-urlencoded', 'cf-connecting-ip': '198.51.100.62' },
+        body: new URLSearchParams({
+          idempotencyKey: 'p0-rcpt-lang-0000000001',
+          name: 'Lin Buyer',
+          email: 'lin@buyer.example.invalid',
+          message: 'Need 100 units.',
+          consent: 'on',
+          landingPath: '/zh-TW/contact',
+          'cf-turnstile-response': 'test-turnstile-pass',
+        }).toString(),
+      }),
+    )
+    expect(response.status).toBe(202)
+    const asPlatform = <T extends Record<string, unknown>>(sql: string, params: unknown[] = []) =>
+      fx.admin.transaction(async (tx) => {
+        await tx.query('SET LOCAL ROLE app_platform')
+        return (await tx.query<T>(sql, params)).rows
+      })
+    const [row] = await asPlatform<{ id: string; language: string }>(
+      `UPDATE inquiry SET assignee_id = $1 WHERE buyer_email = 'lin@buyer.example.invalid' RETURNING id::text AS id, language`,
+      [OWNER_A],
+    )
+    expect(row?.language).toBe('zh-TW')
+    const admin = createEntryDb(fx.appDriver, 'admin')
+    const input = { inquiryId: row?.id ?? '', currency: 'USD', idempotencyKey: 'p0-rcpt-quote-000000001' }
+    await expect(createOwnInquiryQuoteDraftInDb(admin, TENANT_B, OWNER_B, input)).rejects.toMatchObject({ code: 'forbidden' })
+    const draft = await createOwnInquiryQuoteDraftInDb(admin, TENANT_A, OWNER_A, input)
+    expect(await asPlatform('SELECT locale FROM quote WHERE id = $1', [draft.id])).toEqual([{ locale: 'zh-TW' }])
+  }, 60_000)
+
+  it('confirms in Traditional Chinese for a /zh-TW/ page, never for another workspace', async () => {
+    vi.stubEnv('RESEND_API_KEY', 'x'.repeat(8))
+    const sent = provider()
+    await inquiry('p0-rcpt-hant-00000000001', 'hant@buyer.example.invalid')
+    const before = (await rows()).length
+    await sendInquiryReceipt(edgeDb, TENANT_B, 'p0-rcpt-hant-00000000001', '/zh-TW/contact', null)
+    expect((await rows()).length).toBe(before)
+    await sendInquiryReceipt(edgeDb, TENANT_A, 'p0-rcpt-hant-00000000001', '/zh-TW/contact', 'en-US')
+    expect(sent[0]?.subject).toBe('我們已收到您的詢價 - 合成甲照明')
+    expect(sent[0]?.text).toContain('感謝聯絡')
   }, 60_000)
 
   it('sends nothing for test, suppressed or paused inquiries, stays queued without a key, and records a refusal', async () => {

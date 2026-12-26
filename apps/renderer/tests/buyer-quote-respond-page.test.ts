@@ -18,6 +18,7 @@ const demo = buildDemoCompileInput()
 const release = createStaticSiteRenderer().compileStaticSiteRelease({
   ...demo,
   buyerPages: { ...demo.buyerPages, quoteCheckoutEntry: { enabled: true } },
+  site: { ...demo.site, settings: { ...demo.site.settings, locales: [...new Set([...demo.site.settings.locales, 'zh-TW' as const, 'ar' as const])] } },
 })
 
 interface Call {
@@ -100,6 +101,47 @@ async function openPage(options: { file?: string; read?: Reply; view?: Reply; ac
 const shown = (el: HTMLElement) => el.closest('[hidden]') === null
 
 describe('buyer quote page: view and accept', () => {
+  it('shows the quote status in the buyer language, not the stored code', async () => {
+    const page = await openPage({ file: 'ar/quote/index.html' })
+    const text = page.one('#bt-live-meta-grid').textContent ?? ''
+    expect(text).toContain('تمت المشاهدة')
+    expect(text).not.toContain('VIEWED')
+  })
+
+  it.each([
+    ['zh-TW', '銀行匯款', '待付款', '已接受'],
+    ['ar', 'تحويل بنكي', 'بانتظار الدفع', 'مقبول'],
+  ])('%s: payment request without stored codes, merchant text isolated, accept works', async (locale, method, pending, accepted) => {
+    const body = {
+      ...quote('SENT'),
+      paymentTerms: '30% deposit, balance before shipment.',
+      lines: [{ description: 'LED panel (IP65).', sku: 'P-60', quantity: '100', unit: 'pcs', unitPriceMinor: '7600', amountMinor: '760000' }],
+      paymentRequests: [
+        { milestoneSeq: 1, milestoneKind: 'DEPOSIT', label: '30% deposit', method: 'BANK_TRANSFER', status: 'PENDING', currency: 'USD', amountMinor: '228000' },
+      ],
+    }
+    const page = await openPage({ file: `${locale}/quote/index.html`, read: { status: 200, body } })
+    expect(page.doc.documentElement.getAttribute('dir')).toBe(locale === 'ar' ? 'rtl' : 'ltr')
+
+    const card = page.one('#bt-live-milestones').textContent ?? ''
+    expect(card).toContain(`${method} · ${pending}`)
+    expect(card).not.toMatch(/BANK_TRANSFER|PENDING/)
+    expect(card).toContain('#1 30% deposit · USD 2280.00')
+
+    // Left-to-right merchant text must keep its own direction inside a right-to-left page
+    const isolated = [...page.doc.querySelectorAll('#bt-live-quote-content bdi')].map((el) => el.textContent)
+    expect(isolated).toEqual(
+      expect.arrayContaining(['Respond Export Ltd.', '30% deposit, balance before shipment.', 'LED panel (IP65).', '100 pcs', '#1 30% deposit', 'USD 2280.00']),
+    )
+    expect(page.one('input[name="acceptedByName"]').getAttribute('dir')).toBe('auto')
+
+    page.submit('Clara Hoffmann')
+    await settle()
+    expect(page.posts('accept')).toHaveLength(1)
+    expect(shown(page.one('[data-quote-accepted]'))).toBe(true)
+    expect(page.one('#bt-live-meta-grid').textContent).toContain(accepted)
+  })
+
   it('reports the view with one POST after the quote is shown', async () => {
     const page = await openPage()
     expect(page.posts('view')).toHaveLength(1)
