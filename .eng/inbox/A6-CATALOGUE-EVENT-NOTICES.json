@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "A6-CATALOGUE-EVENT-NOTICES",
+      "title": "Notices for the remaining catalogue events",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "A6-03",
+      "deps": [],
+      "accept": "Each event with a source writes an in-app notice and follows the member choices for mail, quiet hours and daily digest; a scheduled publish that did not go out is announced once"
+    },
+    {
+      "op": "task_note",
+      "id": "A6-CATALOGUE-EVENT-NOTICES",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-26",
+      "task": "A6-CATALOGUE-EVENT-NOTICES",
+      "title": "Notices for the remaining catalogue events",
+      "summary": "Members are told about catalogue events, including accepted quotes, website publishing results, domain faults and wallet balance, following their own settings."
+    }
+  ]
+}

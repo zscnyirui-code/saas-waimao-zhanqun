@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C1-EDITOR-ALL-BLOCKS",
+      "title": "The home editor handles every block type",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "C1",
+      "deps": [],
+      "accept": "Every block on the home page can be opened, edited and saved in the editor"
+    },
+    {
+      "op": "task_note",
+      "id": "C1-EDITOR-ALL-BLOCKS",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-26",
+      "task": "C1-EDITOR-ALL-BLOCKS",
+      "title": "The home editor handles every block type",
+      "summary": "All home page block types can be edited and saved."
+    }
+  ]
+}
