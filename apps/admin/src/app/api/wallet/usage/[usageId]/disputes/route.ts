@@ -31,10 +31,8 @@ export async function POST(request: Request, context: { params: Promise<{ usageI
 
     const db = await getDb()
     const receipt = await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
-      const role = await requireActiveWalletMemberRole(tx, session)
-      if (role === 'VIEWER') {
-        throw new AppError('forbidden', 'Viewer role cannot submit billing disputes')
-      }
+      // Spec 00, 5.2: only roles with wallet rights file a dispute; sales and viewers have none.
+      await requireActiveWalletMemberRole(tx, session, { requireFinanceWrite: true })
 
       const usageRes = await tx.query<{
         id: string
