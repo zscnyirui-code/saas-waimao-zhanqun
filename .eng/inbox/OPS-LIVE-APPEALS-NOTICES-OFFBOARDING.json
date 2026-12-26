@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "OPS-LIVE-APPEALS-NOTICES-OFFBOARDING",
+      "title": "Replace /appeals, /notices, and /offboarding OpsStatementPage placeholders with live PostgreSQL SSR & APIs",
+      "kind": "fix",
+      "priority": "P2",
+      "module": "I1",
+      "fps": ["I1-07", "I2-06"]
+    },
+    {
+      "op": "task_note",
+      "id": "OPS-LIVE-APPEALS-NOTICES-OFFBOARDING",
+      "text": "Consulted modern-web-guidance guides: forms, validate-input-after-interaction, accessible-error-announcement. Reproduced BEFORE placeholder failures against b95f7c350a205f4c0dc8481f95ee72c8bae9457e, then wired /appeals (+ GET/POST /api/ops/appeals with I2-06 independent-reviewer guard, qaTenantIds scoping, ENF-/TNT- short refs, site_status unfreeze on OVERTURNED SITE_FREEZE, and APPEAL_DECISION staff_action), /notices (+ GET/POST /api/ops/announcements & /api/ops/notices with DRAFT->PUBLISHED/WITHDRAWN transitions, bilingual JSONB validation, UUID leak guard, and ANNOUNCEMENT_PUBLISH staff_action), and /offboarding -> /tenant-offboard SSR PostgreSQL hydration."
+    },
+    {
+      "op": "changelog",
+      "task": "OPS-LIVE-APPEALS-NOTICES-OFFBOARDING",
+      "date": "2026-12-26",
+      "title": "Live PostgreSQL Ops Appeals, Announcements & Offboarding SSR",
+      "summary": "Replaced OpsStatementPage placeholders on /appeals, /notices, and /offboarding with live PostgreSQL-backed workbenches, APIs (/api/ops/appeals, /api/ops/announcements, /api/ops/notices), and /tenant-offboard SSR hydration with qaTenantIds isolation, short entity refs, and staff_action audit trails."
+    }
+  ]
+}
