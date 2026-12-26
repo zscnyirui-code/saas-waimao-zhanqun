@@ -103,6 +103,7 @@ const MATRIX: readonly Row[] = [
               fonts: { heading: 'inter', body: 'inter' },
             },
             visibility: {},
+            expectedStoryRevision: null,
           },
           'PATCH',
         ),
@@ -114,6 +115,14 @@ const MATRIX: readonly Row[] = [
     call: async () =>
       (await import('@/app/api/glossary/do-not-translate/route')).POST(
         json('/api/glossary/do-not-translate', { sourceLocale: 'zh-CN', sourceTerm: 'a', targetLocale: 'en', locked: true }),
+      ),
+  },
+  {
+    name: 'save a standard translation',
+    offered: async () => /"canWrite":true/.test(await tree(glossary)),
+    call: async () =>
+      (await import('@/app/api/glossary/terms/route')).POST(
+        json('/api/glossary/terms', { sourceLocale: 'zh-CN', sourceTerm: 'a', targetLocale: 'en', target: 'b' }),
       ),
   },
   {
@@ -139,7 +148,10 @@ const MATRIX: readonly Row[] = [
   {
     name: 'open a support ticket',
     offered: async () => /"canSubmit":true/.test(await tree(tickets)),
-    call: async () => (await import('@/app/api/support/tickets/route')).POST(json('/api/support/tickets', { category: 'GENERAL', subject: 'a', body: 'a', idempotencyKey: 'gate-1' })),
+    call: async () =>
+      (await import('@/app/api/support/tickets/route')).POST(
+        json('/api/support/tickets', { category: 'GENERAL', subject: 'a', body: 'a', idempotencyKey: 'gate-1' }),
+      ),
   },
   {
     name: 'create an article',

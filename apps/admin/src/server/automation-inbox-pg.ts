@@ -55,6 +55,10 @@ async function readAccess(tx: Tx, session: AdminSession): Promise<AccessRow> {
   return res.rows[0] ?? { role: null, manage_grants: false, reply: false }
 }
 
+/** Who may decide a workflow request: the queue offers what decideApproval accepts. */
+const mayDecideRequest = (access: AccessRow, session: AdminSession, requestedFrom: string): boolean =>
+  access.role !== 'VIEWER' && (access.manage_grants || requestedFrom === session.userId)
+
 export async function loadAutomationQueue(db: Db, session: AdminSession, locale: AutomationTextLocale) {
   const t = TEXT[locale]
   return db.asTenant({ ...memberCtx(session), readOnly: true }, async (tx) => {
@@ -80,8 +84,9 @@ export async function loadAutomationQueue(db: Db, session: AdminSession, locale:
       summary_zh: string
       expires_at: Date | string
       created_at: Date | string
+      requested_from: string
     }>(
-      `SELECT id::text AS id, run_id::text AS run_id, subject_type, summary_zh, expires_at, created_at
+      `SELECT id::text AS id, run_id::text AS run_id, subject_type, summary_zh, expires_at, created_at, requested_from::text AS requested_from
          FROM approval_request
         WHERE tenant_id = $1::uuid AND status = 'PENDING' AND expires_at > now()
         ORDER BY expires_at LIMIT 50`,
@@ -108,10 +113,12 @@ export async function loadAutomationQueue(db: Db, session: AdminSession, locale:
       requestedBy: string
       createdAt: Date | string
       expiresAt?: Date | string
+      canDecide: boolean
     }) => ({
       id: v.id,
       workflowRunId: v.runId ?? undefined,
       status: 'PENDING',
+      canDecide: v.canDecide,
       riskTier: 'MEDIUM',
       category: v.category,
       title: v.title,
@@ -141,6 +148,7 @@ export async function loadAutomationQueue(db: Db, session: AdminSession, locale:
           requestedBy: t.workflowRequester,
           createdAt: r.created_at,
           expiresAt: r.expires_at,
+          canDecide: mayDecideRequest(access, session, r.requested_from),
         }),
       ),
       ...replies.rows.map((r) =>
@@ -154,6 +162,7 @@ export async function loadAutomationQueue(db: Db, session: AdminSession, locale:
           reason: t.replyReason,
           requestedBy: t.replyRequester,
           createdAt: r.received_at,
+          canDecide: access.reply,
         }),
       ),
     ]
@@ -200,8 +209,7 @@ export async function decideApproval(
       )
     ).rows[0]
     if (request) {
-      const allowed = access.role !== 'VIEWER' && (access.manage_grants || request.requested_from === session.userId)
-      if (!allowed) return { outcome: 'forbidden' }
+      if (!mayDecideRequest(access, session, request.requested_from)) return { outcome: 'forbidden' }
       if (request.status !== 'PENDING' || request.expired) return { outcome: 'conflict' }
       await tx.query(
         `UPDATE approval_request SET status = $3, decided_at = now(), decided_by = $4::uuid, decision_note = $5
@@ -382,6 +390,15 @@ export async function loadStandingGrants(db: Db, session: AdminSession, locale: 
   })
 }
 
+/** The tenant's one FAQ authorization approved these; without it they wait for a person again. */
+export async function returnUndeliveredFaqReplies(tx: Tx, tenantId: string): Promise<void> {
+  await tx.query(
+    `UPDATE social_interaction SET status = 'DRAFTED', approved_at = NULL, approved_by = NULL, auto_replied = false, updated_at = now()
+      WHERE tenant_id = $1::uuid AND status = 'APPROVED' AND auto_replied AND delivered_at IS NULL`,
+    [tenantId],
+  )
+}
+
 /** Revoking stops the automation at once, including what it queued but has not delivered. */
 export async function revokeStandingGrant(db: Db, session: AdminSession, id: string): Promise<{ outcome: ApprovalOutcome; receiptId?: string }> {
   return db.asTenant(memberCtx(session), async (tx) => {
@@ -416,11 +433,7 @@ export async function revokeStandingGrant(db: Db, session: AdminSession, id: str
       session.tenantId,
       id,
     ])
-    await tx.query(
-      `UPDATE social_interaction SET status = 'DRAFTED', approved_at = NULL, approved_by = NULL, auto_replied = false, updated_at = now()
-        WHERE tenant_id = $1::uuid AND status = 'APPROVED' AND auto_replied AND delivered_at IS NULL`,
-      [session.tenantId],
-    )
+    await returnUndeliveredFaqReplies(tx, session.tenantId)
     return { outcome: 'ok', receiptId: await audit(tx, session, 'social.autoreply_grant.revoke', 'social_autoreply_grant', id, {}) }
   })
 }

@@ -85,6 +85,26 @@
       "retryLoadCta": "Retry loading glossary"
     }
   },
+  "standardTerms": {
+    "heading": "Standard translations",
+    "description": "Keep your preferred translation for words in your industry. You can add new ones and change existing ones.",
+    "sourceTermLabel": "Original word",
+    "targetLabel": "Standard translation",
+    "save": "Save translation",
+    "saving": "Saving…",
+    "saved": "Translation saved.",
+    "unchanged": "Nothing was changed. This translation is already saved, or this word is on the do-not-translate list.",
+    "loading": "Loading translations…",
+    "empty": "No standard translations for these two languages yet.",
+    "loadMore": "Load more translations",
+    "errors": {
+      "unauthenticated": "You have been signed out. Sign in again.",
+      "forbidden": "Your role does not allow this.",
+      "invalid_input": "Check both fields and the two languages, then try again.",
+      "external_unavailable": "This did not work. Your text is kept; please try again.",
+      "reload_failed": "The list could not be shown. Reload the page to see it."
+    }
+  },
   "parseJobs": {
     "heading": "Document Parse Jobs & Retry Panel",
     "description": "Inspect catalog, datasheet, and certificate extraction progress with failure diagnostics, and queue persistent retries for failed or partial attempts.",

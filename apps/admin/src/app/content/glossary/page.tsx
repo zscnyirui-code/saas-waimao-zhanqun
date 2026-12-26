@@ -11,6 +11,7 @@ import type { GlossaryWorkbenchLocale, ParseFileScanStatus, ParseJobBackendStatu
 import { GlossaryParseJobsWorkbench } from './glossary-workbench'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
+import { StandardTermsSection } from './standard-terms-section'
 
 export const dynamic = 'force-dynamic'
 
@@ -87,6 +88,7 @@ export default async function ContentGlossaryParseJobsPage() {
   }
 
   const initialParseJobs = await loadInitialParseJobs(session)
+  const canWrite = await memberMay(session, 'fact.manage')
   const parserConfigured = isExternalParserConfigured()
   const scopeKey = `${session.tenantId}:${session.userId}:${uiLocale}`
 
@@ -97,8 +99,9 @@ export default async function ContentGlossaryParseJobsPage() {
         locale={uiLocale}
         initialParseJobs={initialParseJobs}
         parserConfigured={parserConfigured}
-        canWrite={await memberMay(session, 'fact.manage')}
+        canWrite={canWrite}
       />
+      <StandardTermsSection key={`terms:${scopeKey}`} copy={copy} canWrite={canWrite} />
     </AppShell>
   )
 }

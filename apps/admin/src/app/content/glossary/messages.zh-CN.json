@@ -85,6 +85,26 @@
       "retryLoadCta": "重试读取词表"
     }
   },
+  "standardTerms": {
+    "heading": "标准译法",
+    "description": "记录行业用词您希望采用的译法，可以新增，也可以修改。",
+    "sourceTermLabel": "原词",
+    "targetLabel": "标准译法",
+    "save": "保存译法",
+    "saving": "正在保存…",
+    "saved": "译法已保存。",
+    "unchanged": "没有改动：这个译法已经保存过，或该词在禁译词表中。",
+    "loading": "正在读取译法…",
+    "empty": "这两种语言之间还没有标准译法。",
+    "loadMore": "加载更多译法",
+    "errors": {
+      "unauthenticated": "您已退出登录，请重新登录。",
+      "forbidden": "您的账号角色无权进行此操作。",
+      "invalid_input": "请检查两个输入框和两种语言后重试。",
+      "external_unavailable": "操作没有成功，已保留您填写的内容，请重试。",
+      "reload_failed": "列表暂时无法显示，请刷新页面查看。"
+    }
+  },
   "parseJobs": {
     "heading": "文档资料解析任务与重试面板",
     "description": "跟踪产品画册、规格书与检测报告的抽取进度与异常诊断，支持对失败或部分完成任务发起持久化排队重试。",
