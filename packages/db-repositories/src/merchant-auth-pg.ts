@@ -133,6 +133,11 @@ export type MerchantRecoveryCodeConsumeResult =
       readonly verified: false
       readonly reason: 'invalid_code' | 'already_used'
     }
+  | {
+      readonly verified: false
+      readonly reason: 'locked'
+      readonly lockedUntil: string
+    }
 
 function assertMerchantAuthDbEntry(db: Db): void {
   if (!db || !Array.isArray(db.roles) || !db.roles.includes('app_auth') || !db.roles.includes('app_user')) {
@@ -515,6 +520,21 @@ export async function recordMerchantLoginEventInDb(
   },
 ): Promise<void> {
   assertMerchantAuthDbEntry(db)
+  await db.asAuth({ userId: input.userId ?? null }, (tx) => insertLoginEvent(tx, input))
+}
+
+type AuthTx = Parameters<Parameters<Db['asAuth']>[1]>[0]
+
+/** A1-11: end of this person's pause, or null. Takes their lock until the transaction ends, so judge and record the attempt in it. */
+async function loginPausedUntil(tx: AuthTx, userId: string, atMs: number): Promise<string | null> {
+  const res = await tx.query<{ until: Date | string | null }>('SELECT a1_login_paused_until($1::uuid, $2::timestamptz) AS until', [
+    userId,
+    new Date(atMs).toISOString(),
+  ])
+  return toOptionalIso(res.rows[0]?.until ?? null)
+}
+
+async function insertLoginEvent(tx: AuthTx, input: Parameters<typeof recordMerchantLoginEventInDb>[1]): Promise<void> {
   const occurredIso = new Date(toTimestampMs(input.occurredAt)).toISOString()
   const userId = input.userId ? assertMerchantUuid(input.userId, 'userId') : null
   const sessionId = input.sessionId ? assertMerchantUuid(input.sessionId, 'sessionId') : null
@@ -526,33 +546,33 @@ export async function recordMerchantLoginEventInDb(
   const timeZoneParam = typeof input.timeZone === 'string' && input.timeZone.trim().length > 0 ? input.timeZone.trim().slice(0, 64) : null
   const uaParam = typeof input.userAgent === 'string' && input.userAgent.trim().length > 0 ? input.userAgent.trim().slice(0, 512) : null
   const needsFailureReason = input.event === 'LOGIN_FAILED' || input.event === 'MFA_FAILED' || input.event === 'REAUTH_FAILED'
-  const failureReason = needsFailureReason ? input.failureReason?.trim() || 'verification_failed' : input.failureReason?.trim() || null
+  let failureReason = needsFailureReason ? input.failureReason?.trim() || 'verification_failed' : input.failureReason?.trim() || null
 
-  await db.asAuth({ userId }, async (tx) => {
-    await tx.query(
-      `INSERT INTO login_event (
-         user_id, session_id, event, method, app, identifier_hash, failure_reason,
+  // A failure during the pause is kept for the record but not counted, so it cannot prolong the pause.
+  if (userId && input.event === 'LOGIN_FAILED' && (await loginPausedUntil(tx, userId, Date.parse(occurredIso)))) failureReason = 'locked_15m'
+  await tx.query(
+    `INSERT INTO login_event (
+       user_id, session_id, event, method, app, identifier_hash, failure_reason,
          ip, country, accept_language, time_zone, user_agent, created_at
        ) VALUES (
          $1::uuid, $2::uuid, $3, $4, 'ADMIN', $5, $6,
          $7::inet, $8, $9, $10, $11, $12::timestamptz
        )`,
-      [
-        userId,
-        sessionId,
-        input.event,
-        input.method ?? null,
-        identifierHash,
-        failureReason,
-        ipParam,
-        countryParam,
-        acceptLangParam,
-        timeZoneParam,
-        uaParam,
-        occurredIso,
-      ],
-    )
-  })
+    [
+      userId,
+      sessionId,
+      input.event,
+      input.method ?? null,
+      identifierHash,
+      failureReason,
+      ipParam,
+      countryParam,
+      acceptLangParam,
+      timeZoneParam,
+      uaParam,
+      occurredIso,
+    ],
+  )
 }
 
 export async function getMerchantLoginLockStatusInDb(
@@ -570,8 +590,8 @@ export async function getMerchantLoginLockStatusInDb(
     throw new AppError('forbidden', 'System staff account cannot establish merchant sessions')
   }
   const nowMs = toTimestampMs(input.now)
-  const windowStartIso = new Date(nowMs - MERCHANT_LOGIN_LOCKOUT_MS).toISOString()
-  const nowIso = new Date(nowMs).toISOString()
+  // A pause set by failures spread over 15 minutes is still running up to 30 minutes after the first of them.
+  const windowStartIso = new Date(nowMs - 2 * MERCHANT_LOGIN_LOCKOUT_MS).toISOString()
 
   return db.asTenant({ tenantId, userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const res = await tx.query<{
@@ -584,41 +604,39 @@ export async function getMerchantLoginLockStatusInDb(
         WHERE user_id = $1::uuid
           AND app = 'ADMIN'
           AND event IN ('LOGIN', 'RECOVERY_CODE_USED', 'LOGIN_FAILED', 'MFA_FAILED')
+          AND failure_reason IS DISTINCT FROM 'locked_15m'
           AND created_at > $2::timestamptz
-          AND created_at <= $3::timestamptz
         ORDER BY created_at DESC, id DESC
         LIMIT 30`,
-      [userId, windowStartIso, nowIso],
+      [userId, windowStartIso],
     )
 
-    const consecutiveFailureTimestampsMs: number[] = []
+    const failureTimesMs: number[] = []
     for (const row of res.rows) {
       if (row.event === 'LOGIN' || row.event === 'RECOVERY_CODE_USED') {
         break
       }
-      if (row.failure_reason === 'locked_15m') {
-        continue
-      }
       const ts = new Date(row.created_at).getTime()
       if (Number.isFinite(ts)) {
-        consecutiveFailureTimestampsMs.push(ts)
+        failureTimesMs.push(ts)
       }
     }
 
-    const failedAttempts = consecutiveFailureTimestampsMs.length
-    if (failedAttempts >= MERCHANT_LOGIN_MAX_FAILURES) {
-      const triggeringFailureMs = consecutiveFailureTimestampsMs[0] ?? nowMs
-      const lockedUntilMs = triggeringFailureMs + MERCHANT_LOGIN_LOCKOUT_MS
-      if (lockedUntilMs > nowMs) {
+    // Same rule as a1_login_paused_until: five within the 15 minutes up to the newest failure pause for 15 minutes after it.
+    const newestMs = failureTimesMs[0]
+    if (newestMs !== undefined && newestMs + MERCHANT_LOGIN_LOCKOUT_MS > nowMs) {
+      const burst = failureTimesMs.filter((ts) => ts > newestMs - MERCHANT_LOGIN_LOCKOUT_MS).length
+      if (burst >= MERCHANT_LOGIN_MAX_FAILURES) {
         return {
           locked: true,
-          failedAttempts,
+          failedAttempts: burst,
           remainingAttempts: 0,
-          lockedUntil: new Date(lockedUntilMs).toISOString(),
+          lockedUntil: new Date(newestMs + MERCHANT_LOGIN_LOCKOUT_MS).toISOString(),
         }
       }
     }
 
+    const failedAttempts = failureTimesMs.filter((ts) => ts > nowMs - MERCHANT_LOGIN_LOCKOUT_MS).length
     return {
       locked: false,
       failedAttempts,
@@ -1155,42 +1173,19 @@ export async function verifyMerchantTotpFactorInDb(
   const atIso = new Date(atMs).toISOString()
   const sessionId = input.sessionId ? assertMerchantUuid(input.sessionId, 'sessionId') : null
 
-  let resolvedTenantId = input.tenantId ? assertMerchantUuid(input.tenantId, 'tenantId') : null
-  if (!resolvedTenantId) {
-    const resolved = await resolveActiveMerchantMemberships(db, userId)
-    resolvedTenantId = resolved?.primary?.tenantId ?? null
-  }
-
-  if (resolvedTenantId) {
-    const lockStatus = await getMerchantLoginLockStatusInDb(db, {
-      tenantId: resolvedTenantId,
-      userId,
-      now: atMs,
-    })
-    if (lockStatus.locked) {
-      await recordMerchantLoginEventInDb(db, {
-        userId,
-        sessionId,
-        email: input.email,
-        event: 'MFA_FAILED',
-        method: 'TOTP',
-        failureReason: 'locked_15m',
-        ip: input.ip,
-        userAgent: input.userAgent,
-        occurredAt: atMs,
-      })
-      return {
-        verified: false,
-        reason: 'locked',
-        lockedUntil: lockStatus.lockedUntil,
-      }
-    }
-  }
+  if (input.tenantId) assertMerchantUuid(input.tenantId, 'tenantId')
+  const attempt = { userId, sessionId, email: input.email, ip: input.ip, userAgent: input.userAgent, occurredAt: atMs, method: 'TOTP' as const }
 
   const cipherKey = resolveMerchantTotpCipherKey(input.env)
   let outcome: MerchantTotpVerifyResult
   try {
+    // One transaction per attempt: the pause check, the judgement and the record of it cannot be overtaken by another attempt.
     outcome = await db.asAuth({ userId }, async (tx) => {
+      const lockedUntil = await loginPausedUntil(tx, userId, atMs)
+      if (lockedUntil) {
+        await insertLoginEvent(tx, { ...attempt, event: 'MFA_FAILED', failureReason: 'locked_15m' })
+        return { verified: false, reason: 'locked', lockedUntil } as const
+      }
       const res = await tx.query<{
         id: string
         secret_enc: Buffer | Uint8Array | null
@@ -1227,11 +1222,13 @@ export async function verifyMerchantTotpFactorInDb(
       }
 
       if (matchedStep === null) {
+        await insertLoginEvent(tx, { ...attempt, event: 'MFA_FAILED', failureReason: 'wrong_totp_code' })
         return { verified: false, reason: 'code_mismatch' } as const
       }
 
       const previousStep = Number(row.sign_count ?? 0)
       if (row.last_used_at !== null && matchedStep <= previousStep) {
+        await insertLoginEvent(tx, { ...attempt, event: 'MFA_FAILED', failureReason: 'replayed_totp_code' })
         return { verified: false, reason: 'replayed_code' } as const
       }
 
@@ -1255,6 +1252,7 @@ export async function verifyMerchantTotpFactorInDb(
         )
       }
 
+      await insertLoginEvent(tx, { ...attempt, event: 'LOGIN' })
       return {
         verified: true,
         factorId: row.id.toLowerCase(),
@@ -1264,37 +1262,6 @@ export async function verifyMerchantTotpFactorInDb(
   } finally {
     cipherKey.fill(0)
   }
-
-  if (outcome.verified) {
-    await recordMerchantLoginEventInDb(db, {
-      userId,
-      sessionId,
-      email: input.email,
-      event: 'LOGIN',
-      method: 'TOTP',
-      ip: input.ip,
-      userAgent: input.userAgent,
-      occurredAt: atMs,
-    })
-    return outcome
-  }
-
-  // Without a verified factor there is no code to guess. Counting this as a failed login would lock the member out of signing in.
-  if (outcome.reason === 'factor_not_enrolled') return outcome
-
-  const failureReason = outcome.reason === 'replayed_code' ? 'replayed_totp_code' : 'wrong_totp_code'
-
-  await recordMerchantLoginEventInDb(db, {
-    userId,
-    sessionId,
-    email: input.email,
-    event: 'MFA_FAILED',
-    method: 'TOTP',
-    failureReason,
-    ip: input.ip,
-    userAgent: input.userAgent,
-    occurredAt: atMs,
-  })
 
   return outcome
 }
@@ -1321,24 +1288,19 @@ export async function consumeMerchantRecoveryCodeInDb(
   const sessionId = input.sessionId ? assertMerchantUuid(input.sessionId, 'sessionId') : null
   const normalizedCode = normalizeRecoveryCodeInput(input.recoveryCode)
 
-  if (!normalizedCode) {
-    await recordMerchantLoginEventInDb(db, {
-      userId,
-      sessionId,
-      email: input.email,
-      event: 'MFA_FAILED',
-      method: 'RECOVERY_CODE',
-      failureReason: 'invalid_recovery_code',
-      ip: input.ip,
-      userAgent: input.userAgent,
-      occurredAt: nowMs,
-    })
-    return { verified: false, reason: 'invalid_code' }
-  }
+  const attempt = { userId, sessionId, email: input.email, ip: input.ip, userAgent: input.userAgent, occurredAt: nowMs, method: 'RECOVERY_CODE' as const }
+  // A malformed code becomes a value no stored code can have.
+  const codeHashBuf = sha256Buffer(normalizedCode || '-')
 
-  const codeHashBuf = sha256Buffer(normalizedCode)
-
-  const txResult = await db.asAuth({ userId }, async (tx) => {
+  return db.asAuth({ userId }, async (tx) => {
+    const lockedUntil = await loginPausedUntil(tx, userId, nowMs)
+    if (lockedUntil) {
+      await insertLoginEvent(tx, { ...attempt, event: 'MFA_FAILED', failureReason: 'locked_15m' })
+      return { verified: false, reason: 'locked', lockedUntil } as const
+    }
+    // Without an authenticator there is no recovery code to guess, so there is nothing to count.
+    const enrolled = await tx.query("SELECT 1 FROM auth_factor WHERE user_id = $1::uuid AND kind = 'TOTP' AND verified_at IS NOT NULL", [userId])
+    if (enrolled.rows.length === 0) return { verified: false, reason: 'invalid_code' } as const
     const res = await tx.query<{
       id: string
       used_at: Date | string | null
@@ -1353,9 +1315,11 @@ export async function consumeMerchantRecoveryCodeInDb(
     )
     const row = res.rows[0]
     if (!row) {
+      await insertLoginEvent(tx, { ...attempt, event: 'MFA_FAILED', failureReason: 'invalid_recovery_code' })
       return { verified: false, reason: 'invalid_code' } as const
     }
     if (row.used_at !== null) {
+      await insertLoginEvent(tx, { ...attempt, event: 'MFA_FAILED', failureReason: 'recovery_code_already_used' })
       return { verified: false, reason: 'already_used' } as const
     }
 
@@ -1388,38 +1352,12 @@ export async function consumeMerchantRecoveryCodeInDb(
           AND used_at IS NULL`,
       [userId],
     )
+    await insertLoginEvent(tx, { ...attempt, event: 'RECOVERY_CODE_USED' })
     return {
       verified: true,
       remainingCodes: remRes.rows[0]?.cnt ?? 0,
     } as const
   })
-
-  if (txResult.verified) {
-    await recordMerchantLoginEventInDb(db, {
-      userId,
-      sessionId,
-      email: input.email,
-      event: 'RECOVERY_CODE_USED',
-      method: 'RECOVERY_CODE',
-      ip: input.ip,
-      userAgent: input.userAgent,
-      occurredAt: nowMs,
-    })
-    return txResult
-  }
-
-  await recordMerchantLoginEventInDb(db, {
-    userId,
-    sessionId,
-    email: input.email,
-    event: 'MFA_FAILED',
-    method: 'RECOVERY_CODE',
-    failureReason: txResult.reason === 'already_used' ? 'recovery_code_already_used' : 'invalid_recovery_code',
-    ip: input.ip,
-    userAgent: input.userAgent,
-    occurredAt: nowMs,
-  })
-  return txResult
 }
 
 export async function regenerateMerchantRecoveryCodesInDb(
