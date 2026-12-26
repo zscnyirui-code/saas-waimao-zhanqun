@@ -519,7 +519,8 @@ async function toLiveFetchRequest(req: IncomingMessage, maxBodyBytes: number): P
   return new Request(`https://${hostHeader}${target.pathname}${target.search}`, {
     method: req.method ?? 'GET',
     headers,
-    ...(body ? { body } : {}),
+    // The admin type check reads this file with DOM types, which want a buffer backed by a plain ArrayBuffer
+    ...(body ? { body: body as Uint8Array<ArrayBuffer> } : {}),
   })
 }
 

@@ -10,6 +10,7 @@ import { createTestDb, type TestDb } from '@platform/db/testing'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { loadMigrations } from '../../../packages/db/src/migrations.ts'
+// @ts-expect-error -- the launcher helper is plain .mjs without type declarations
 import { applyTurnstileKeys } from '../../../tools/dev/app-env.mjs'
 import { type RunningStorefrontServer, startStorefrontServer } from '../../storefront-worker/src/server-runtime.ts'
 import { publishReleaseAction } from '../src/app/editor/actions'
