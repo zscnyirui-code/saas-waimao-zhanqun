@@ -10,6 +10,7 @@ import { UploadDropzone } from '@/components/ui/upload-dropzone'
 import type { SavedWizardState } from '@/server/onboarding-wizard'
 import en from './messages/en.json'
 import zhCN from './messages/zh-CN.json'
+import { OnboardingContentPolicyCard } from './onboarding-content-policy'
 import { OnboardingIndustryConfirm } from './onboarding-industry-confirm'
 import { OnboardingMarketsConfirm } from './onboarding-markets-confirm'
 import { OnboardingStep1Provider } from './onboarding-step1-context'
@@ -814,6 +815,8 @@ export function OnboardingWizard({
                 })}
               </ul>
             </div>
+
+            <OnboardingContentPolicyCard copy={copy.contentPolicy} />
 
             {saved ? null : (
               <label className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-[var(--radius-control)] border border-line px-3 text-sm text-ink">
