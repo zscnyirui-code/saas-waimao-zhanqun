@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { ManualInquiryForm } from '@/components/desktop/manual-inquiry-form'
 import { InboxSearch, inboxUrl } from '@/components/inbox-search'
 import { LIST_PAGE_SIZE } from '@/components/list-cap'
 import en from './mobile-inquiries-messages.en.json'
@@ -53,6 +54,9 @@ function isListItem(raw: unknown): raw is MobileInquiryListItem {
   return typeof r.id === 'string' && typeof r.status === 'string' && typeof r.channel === 'string' && typeof r.receivedAtIso === 'string'
 }
 
+const addButton =
+  'ui-interactive ui-press-outline inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover'
+
 /**
  * 手机端 M02 真实询盘列表（UI-MB-02）：
  * - 默认 autoLoad=false 以兼容既有 /inquiries 零预读锁测，点击「读取询盘 / 刷新」调用真实 GET /api/merchant/inquiries
@@ -67,6 +71,7 @@ export function MobileInquiriesLive({ locale, initialState = 'empty', pageSize =
   const [errorKind, setErrorKind] = useState<'generic' | 'forbidden'>('generic')
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState({ query: '', total: 0, matched: 0, page: 1 })
+  const [adding, setAdding] = useState(false)
   const reqSeqRef = useRef(0)
   const abortRef = useRef<AbortController | null>(null)
 
@@ -168,6 +173,25 @@ export function MobileInquiriesLive({ locale, initialState = 'empty', pageSize =
           {items !== null ? copy.refreshAction : copy.loadAction}
         </button>
       </div>
+
+      {adding ? (
+        <div>
+          <button type="button" data-action="mobile-manual-inquiry-close" onClick={() => setAdding(false)} className={addButton}>
+            {locale === 'en' ? 'Cancel' : '取消'}
+          </button>
+          <ManualInquiryForm
+            locale={locale}
+            onSaved={() => {
+              setAdding(false)
+              void loadInquiries()
+            }}
+          />
+        </div>
+      ) : (
+        <button type="button" data-action="mobile-manual-inquiry" onClick={() => setAdding(true)} className={addButton}>
+          {locale === 'en' ? 'Manual entry' : '手动录入'}
+        </button>
+      )}
 
       {items !== null ? (
         <InboxSearch

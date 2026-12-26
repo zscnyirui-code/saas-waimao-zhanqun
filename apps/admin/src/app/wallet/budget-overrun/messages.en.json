@@ -72,6 +72,7 @@
     "approveBtn": "Approve & Continue Same Task",
     "stopBtn": "Stop Remaining Processing",
     "submittingBtn": "Submitting Decision...",
+    "ownerOrFinance": "Only the owner or finance can decide this.",
     "errorNotice": "Failed to submit hold decision. Please try again shortly.",
     "dialog": {
       "title": "Confirm New Cap & Continue Same Task",

@@ -147,6 +147,7 @@
     "overageDeltaLabel": "超额增量",
     "frozenHoldLabel": "当前冻结额",
     "authorizedCeilingLabel": "已生效授权上限",
+    "ownerOrFinance": "仅所有者或财务可以决定。",
     "reviewOverageBtn": "处理超额授权",
     "statusLabels": {
       "PENDING_AUTH": "待确认超额授权",
