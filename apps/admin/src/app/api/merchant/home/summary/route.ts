@@ -77,11 +77,14 @@ export async function GET(_request: Request): Promise<Response> {
     let inquiriesTotal: number | null = null
     if (inquiriesResult !== null) {
       const items = inquiriesResult.items
-      unrepliedInquiries = items.filter((item) => item.status === 'NEW').length
-      inquiriesTotal = items.filter((item) => {
-        const ms = Date.parse(item.receivedAtIso)
-        return Number.isFinite(ms) && ms >= windowStartMs
-      }).length
+      // Counted in the database over every inquiry; the listed items are one page of them
+      unrepliedInquiries = inquiriesResult.statusCounts?.NEW ?? items.filter((item) => item.status === 'NEW').length
+      inquiriesTotal =
+        inquiriesResult.recent ??
+        items.filter((item) => {
+          const ms = Date.parse(item.receivedAtIso)
+          return Number.isFinite(ms) && ms >= windowStartMs
+        }).length
     }
 
     const factsToConfirm = factsResult !== null ? factsResult.counts.pending : null

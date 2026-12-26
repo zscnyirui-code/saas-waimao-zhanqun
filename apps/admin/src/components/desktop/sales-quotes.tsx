@@ -6,6 +6,7 @@
 import Link from 'next/link'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
+import { listQuery } from '@/components/list-cap'
 import { BuyerLinkReceipt } from '@/components/sales/buyer-link-receipt'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
@@ -90,6 +91,9 @@ export interface MerchantQuotesSnapshotView {
   /** All quotes matching the list's search (all of them without one); `quotes` holds the newest of them */
   readonly quoteTotal?: number
   readonly awaitingTotal?: number
+  readonly paymentRequestTotal?: number
+  readonly paymentStatusCounts?: Readonly<Record<string, number>>
+  readonly pendingPaymentTotal?: number
   readonly paymentRequests: readonly MerchantPaymentRequestSummaryView[]
   readonly channels: {
     readonly pspConnections: ReadonlyArray<{
@@ -700,7 +704,7 @@ export function SalesQuotesDesktop({
     setLiveBusy(true)
     setLiveError(null)
     try {
-      const res = await fetch('/api/merchant/quotes', { method: 'GET', mode: 'same-origin', cache: 'no-store' })
+      const res = await fetch(`/api/merchant/quotes${listQuery()}`, { method: 'GET', mode: 'same-origin', cache: 'no-store' })
       if (!res.ok) return
       const data = (await res.json()) as MerchantQuotesSnapshotView
       setSnapshot(data)
@@ -725,7 +729,7 @@ export function SalesQuotesDesktop({
         const refused = await archivedNames(res)
         setListError(refused ? lt.archivedProduct + refused : lt.actionFailed)
       }
-      const list = await fetch('/api/merchant/quotes', { method: 'GET', mode: 'same-origin', cache: 'no-store' })
+      const list = await fetch(`/api/merchant/quotes${listQuery()}`, { method: 'GET', mode: 'same-origin', cache: 'no-store' })
       if (list.ok) setSnapshot((await list.json()) as MerchantQuotesSnapshotView)
       if (res.ok && action === 'duplicate') clearFilters()
     } catch {
@@ -737,7 +741,7 @@ export function SalesQuotesDesktop({
 
   // Save and send replies carry no buyer name; only the list does. A failed re-read keeps the rows already shown.
   async function refreshList() {
-    const list = await fetch('/api/merchant/quotes', { method: 'GET', mode: 'same-origin', cache: 'no-store' }).catch(() => null)
+    const list = await fetch(`/api/merchant/quotes${listQuery()}`, { method: 'GET', mode: 'same-origin', cache: 'no-store' }).catch(() => null)
     const data = list?.ok ? ((await list.json().catch(() => null)) as MerchantQuotesSnapshotView | null) : null
     if (data?.quotes) setSnapshot(data)
   }
@@ -1158,7 +1162,7 @@ export function SalesQuotesDesktop({
             >
               <span className="type-body text-ink-muted">{t.kpi.pendingPay}</span>
               <span className="type-metric text-ink">
-                {snapshot ? String(snapshot.paymentRequests.filter((p) => p.status === 'PENDING').length) : copy.common.dash}
+                {snapshot ? String(snapshot.pendingPaymentTotal ?? snapshot.paymentRequests.filter((p) => p.status === 'PENDING').length) : copy.common.dash}
               </span>
               <span className="type-caption text-ink-muted">{t.kpi.pendingPaySub}</span>
             </div>

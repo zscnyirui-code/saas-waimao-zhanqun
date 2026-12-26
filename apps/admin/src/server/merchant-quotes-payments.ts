@@ -238,7 +238,13 @@ const PAYMENT_REQUEST_SUMMARY_QUERY = `
 `
 
 /** One page of quotes, newest first; `search` looks through all of them by number, buyer or line text */
-export async function listMerchantQuotesAndPayments(db: Db, session: AdminSession, search?: string, page = 1): Promise<MerchantQuotesSnapshotView> {
+export async function listMerchantQuotesAndPayments(
+  db: Db,
+  session: AdminSession,
+  search?: string,
+  page = 1,
+  paymentStatus?: string,
+): Promise<MerchantQuotesSnapshotView> {
   return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const perm = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'quote.create', 'read') AS allowed`)
     if (!perm.rows[0]?.allowed) throw new AppError('forbidden', 'insufficient permission to view quotes')
@@ -263,8 +269,19 @@ export async function listMerchantQuotesAndPayments(db: Db, session: AdminSessio
     const prsRes = await tx.query<PaymentRequestSqlRow>(
       `${PAYMENT_REQUEST_SUMMARY_QUERY}
        WHERE pr.tenant_id = app_tenant_id()
-       ORDER BY pr.created_at DESC
-       LIMIT 100`,
+         AND (${QUOTE_MATCHES} OR pr.label ILIKE $1)
+         AND ($4::text IS NULL OR pr.status = $4)
+       ORDER BY pr.created_at DESC, pr.id
+       LIMIT $2 OFFSET $3`,
+      [likeTerm(search), LIST_PAGE_SIZE, (page - 1) * LIST_PAGE_SIZE, paymentStatus ?? null],
+    )
+    // Per status over every request: `n` follows the search, `all_n` does not
+    const prCounts = await tx.query<{ status: string; n: number; all_n: number }>(
+      `SELECT pr.status, (count(*) FILTER (WHERE ${QUOTE_MATCHES} OR pr.label ILIKE $1))::int AS n, count(*)::int AS all_n
+         FROM payment_request pr LEFT JOIN quote q ON q.tenant_id = pr.tenant_id AND q.id = pr.quote_id
+        WHERE pr.tenant_id = app_tenant_id()
+        GROUP BY pr.status`,
+      [likeTerm(search)],
     )
 
     const pspRes = await tx.query<{
@@ -311,6 +328,9 @@ export async function listMerchantQuotesAndPayments(db: Db, session: AdminSessio
       quoteTotal: totalsRes.rows[0]?.total ?? 0,
       awaitingTotal: totalsRes.rows[0]?.awaiting ?? 0,
       paymentRequests: prsRes.rows.map(toPaymentRequestSummaryView),
+      paymentRequestTotal: prCounts.rows.reduce((sum, r) => sum + r.n, 0),
+      paymentStatusCounts: Object.fromEntries(prCounts.rows.map((r) => [r.status, r.n])),
+      pendingPaymentTotal: prCounts.rows.find((r) => r.status === 'PENDING')?.all_n ?? 0,
       channels: {
         pspConnections: pspRes.rows.map((r) => ({
           id: r.id,

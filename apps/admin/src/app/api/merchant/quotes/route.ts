@@ -1,3 +1,4 @@
+import { listArgs } from '@/components/list-cap'
 import { jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { createMerchantQuoteDraft, createQuoteDraftSchema } from '@/server/merchant-quotes-payments'
@@ -6,11 +7,13 @@ import { listMerchantQuotesAndPaymentsWithCustomers } from '@/server/quote-list'
 
 export const dynamic = 'force-dynamic'
 
-export async function GET(_request: Request): Promise<Response> {
+export async function GET(request: Request): Promise<Response> {
   try {
     const session = await requireApiSession()
     if (session instanceof Response) return session
-    const snapshot = await listMerchantQuotesAndPaymentsWithCustomers(await getDb(), session)
+    const params = new URL(request.url).searchParams
+    const asked = listArgs(params.get('q'), params.get('page'))
+    const snapshot = await listMerchantQuotesAndPaymentsWithCustomers(await getDb(), session, ...asked)
     return jsonOk(snapshot)
   } catch (error) {
     return mapRouteError(error)

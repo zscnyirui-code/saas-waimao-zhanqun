@@ -390,10 +390,10 @@ export function SalesInquiriesDesktop({
   // With more than one page, a tab is filtered in the database, so it reaches older inquiries too
   function handleStatusFilter(next: InquiryStatusFilter) {
     setStatusFilter(next)
-    if (liveItems && inboxTotals && inboxTotals.total > LIST_PAGE_SIZE) void handleLoadInbox(inboxQuery, next === 'all' ? '' : next)
+    if (liveItems && inboxTotals && inboxTotals.total > LIST_PAGE_SIZE) void handleLoadInbox(inboxQuery, next === 'all' ? '' : next, 1)
   }
 
-  async function handleLoadInbox(query = inboxQuery, status: string = statusFilter === 'all' ? '' : statusFilter, page = 1) {
+  async function handleLoadInbox(query = inboxQuery, status: string = statusFilter === 'all' ? '' : statusFilter, page = inboxPage) {
     if (!liveEnabled || studioBusy) return
     setStudioBusy(true)
     try {
@@ -747,7 +747,7 @@ export function SalesInquiriesDesktop({
               disabled={studioBusy || !!assigned.view}
               onClick={() => {
                 setStatusFilter('all')
-                void handleLoadInbox('', '')
+                void handleLoadInbox('', '', 1)
               }}
             >
               {lt.loadInbox}
@@ -845,7 +845,7 @@ export function SalesInquiriesDesktop({
           query={inboxQuery}
           onSearch={(next) => {
             setStatusFilter('all')
-            void handleLoadInbox(next, '')
+            void handleLoadInbox(next, '', 1)
           }}
         />
       ) : null}

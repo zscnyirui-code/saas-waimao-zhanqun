@@ -150,7 +150,7 @@ export function MobileInquiriesLive({ locale, initialState = 'empty', pageSize =
     setActiveTab(nextTab)
     setPage(1)
     // With more than one page, a tab is filtered in the database ("mine" has no server filter and stays local)
-    if (items && search.total > LIST_PAGE_SIZE) void loadInquiries(search.query, serverGroup(nextTab))
+    if (items && search.total > LIST_PAGE_SIZE) void loadInquiries(search.query, serverGroup(nextTab), 1)
   }
 
   return (
@@ -161,7 +161,7 @@ export function MobileInquiriesLive({ locale, initialState = 'empty', pageSize =
           type="button"
           data-action="mobile-load-inquiries"
           disabled={viewState === 'loading'}
-          onClick={() => void loadInquiries()}
+          onClick={() => void loadInquiries(search.query, serverGroup(activeTab), search.page)}
           className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover disabled:opacity-60"
         >
           {items !== null ? copy.refreshAction : copy.loadAction}
@@ -231,7 +231,7 @@ export function MobileInquiriesLive({ locale, initialState = 'empty', pageSize =
           <button
             type="button"
             data-action="retry"
-            onClick={() => void loadInquiries()}
+            onClick={() => void loadInquiries(search.query, serverGroup(activeTab), search.page)}
             className="ui-interactive ui-press-outline mt-4 inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
           >
             {copy.reloadAction}
