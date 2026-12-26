@@ -183,7 +183,10 @@ describe('C6-10 scheduled publish', () => {
     expect(await statusOf(paused)).toMatchObject({ status: 'BLOCKED', reason_code: 'paused' })
     expect(spy).not.toHaveBeenCalled()
     expect(await releases(T1)).toBe(before)
-    const told = await sql<{ user_id: string }>(`SELECT user_id FROM notification WHERE tenant_id = $1 AND event_type = 'site.scheduled_publish'`, [T1])
+    const told = await sql<{ user_id: string }>(
+      `SELECT user_id FROM notification WHERE tenant_id = $1 AND event_type = 'site.publish_failed' ORDER BY user_id`,
+      [T1],
+    )
     expect(told.map((r) => r.user_id)).toEqual([OWNER, OWNER])
   }, 120_000)
 

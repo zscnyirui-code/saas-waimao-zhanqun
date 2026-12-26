@@ -2,7 +2,7 @@
 // worker database login; the publish itself is done by the running admin app (see the internal route).
 // Relative and package imports only: the script runs under plain node.
 import type { Db } from '@platform/db'
-import { sendMail } from './verification-mail.ts'
+import { sweepNotifications } from './notification-sweep.ts'
 
 const WORKFLOW = 'c6.scheduled_publish'
 /** Past this, a schedule is not published late any more. */
@@ -39,29 +39,16 @@ interface Outcome {
 
 const COLUMNS = `id, tenant_id AS "tenantId", requested_by AS "userId", scheduled_at::text AS "scheduledAt", time_zone AS "timeZone"`
 
-const REASONS: Readonly<Record<string, readonly [en: string, zh: string]>> = {
-  legal: ['the current agreements have to be accepted first', '需要先确认最新协议'],
-  quality: ['the quality checks did not pass', '质检未通过'],
-  forbidden: ['the person who scheduled it may no longer publish', '排期人已没有发布权限'],
-  precondition: ['the site is not ready to publish', '网站尚不具备发布条件'],
-  frozen: ['the site is frozen by the platform', '站点已被平台冻结'],
-  paused: ['publishing is paused by the stop switch', '发布已被停止开关暂停'],
-  workspace_unavailable: ['the workspace is not active', '工作区当前不可用'],
-  missed: ['the server could not run it within 24 hours of the chosen time', '服务器在预定时间后 24 小时内未能执行'],
-  interrupted: ['the run was interrupted; check the release history before publishing again', '执行中断，请先查看发布历史再决定是否重新发布'],
-  unknown: ['the run failed; check the release history before publishing again', '执行失败，请先查看发布历史再决定是否重新发布'],
-}
-
-/** Writes the outcome once, audits it and tells the owners, the admins who booked it and nobody else. */
+/** Writes the outcome once and audits it. A publish that did not happen is announced by the database (1353). */
 async function finish(db: Db, row: Row, outcome: Outcome, now: Date): Promise<boolean> {
-  const recipients = await db.asSystem({ workflowKey: WORKFLOW, runId: row.id, tenantId: row.tenantId }, async (tx) => {
+  return db.asSystem({ workflowKey: WORKFLOW, runId: row.id, tenantId: row.tenantId }, async (tx) => {
     const done = await tx.query(
       `UPDATE scheduled_publish
           SET status = $3, reason_code = $4, reason_detail = left($5, 1000), version_number = $6, finished_at = $7, updated_at = $7
         WHERE tenant_id = $1 AND id = $2 AND status = 'RUNNING' RETURNING id`,
       [row.tenantId, row.id, outcome.status, outcome.code, outcome.detail, outcome.versionNumber, now.toISOString()],
     )
-    if (!done.rows[0]) return null
+    if (!done.rows[0]) return false
     await tx.query(
       `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
        VALUES ($1, 'SYSTEM', NULL, $2, 'scheduled_publish', $3, $4::jsonb)`,
@@ -72,41 +59,8 @@ async function finish(db: Db, row: Row, outcome: Outcome, now: Date): Promise<bo
         JSON.stringify({ scheduledBy: row.userId, scheduledAt: row.scheduledAt, reason: outcome.code, version: outcome.versionNumber }),
       ],
     )
-    // Success is visible on the releases page and in the audit log; only a publish that did not happen is pushed.
-    if (outcome.status === 'PUBLISHED') return []
-    const who = `FROM membership m JOIN user_account u ON u.id = m.user_id
-      WHERE m.tenant_id = $1 AND m.status = 'ACTIVE' AND (m.role = 'OWNER' OR (m.user_id = $2 AND m.role = 'ADMIN'))`
-    await tx.query(
-      `INSERT INTO notification (tenant_id, user_id, channel, template_key, payload, dedupe_key, status, event_type)
-       SELECT $1, m.user_id, 'IN_APP', 'site.scheduled_publish', jsonb_build_object('scheduleId', $3::text, 'reason', $4::text),
-              'scheduled_publish:' || $3::text || ':' || m.user_id::text, 'DELIVERED', 'site.scheduled_publish' ${who}
-       ON CONFLICT (tenant_id, user_id, dedupe_key) DO NOTHING`,
-      [row.tenantId, row.userId, row.id, outcome.code],
-    )
-    const mails = await tx.query<{ email: string; locale: string }>(`SELECT u.email, u.preferred_locale AS locale ${who} AND u.email IS NOT NULL`, [
-      row.tenantId,
-      row.userId,
-    ])
-    return mails.rows
+    return true
   })
-  if (recipients === null) return false
-  const reason = REASONS[outcome.code ?? 'unknown'] ?? REASONS.unknown
-  await Promise.all(
-    recipients.map((r) => {
-      const en = r.locale !== 'zh-CN'
-      const when = new Intl.DateTimeFormat(en ? 'en' : 'zh-CN', { dateStyle: 'medium', timeStyle: 'short', timeZone: row.timeZone }).format(
-        new Date(row.scheduledAt),
-      )
-      return sendMail({
-        email: r.email,
-        subject: en ? 'Your scheduled publish did not go out' : '定时发布未执行',
-        text: en
-          ? `The publish scheduled for ${when} (${row.timeZone}) was not carried out: ${reason?.[0]}.\nYour live site was not changed by it. See Site > Releases.`
-          : `原定 ${when}（${row.timeZone}）的发布未执行：${reason?.[1]}。\n线上网站没有因此改变。请到“网站 > 发布”查看。`,
-      }).catch(() => false)
-    }),
-  )
-  return true
 }
 
 /** Why a claimed publish must not even be attempted, or null. */
@@ -186,6 +140,8 @@ export async function runDueScheduledPublishes(
     if (outcome.status === 'PUBLISHED') published += 1
     else notPublished += 1
   }
+  // the merchant should hear about it now, not at the next hourly run
+  if (notPublished) await sweepNotifications(db).catch((error) => console.error('notification sweep failed', error instanceof Error ? error.message : error))
   return { published, notPublished }
 }
 
