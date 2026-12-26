@@ -29,22 +29,26 @@ describe('#124 scheduled jobs', () => {
     expect(fs.existsSync(units)).toBe(false)
   })
 
-  it('installs both timers, can run again, and points them at scripts that exist', () => {
+  it('installs the timers, can run again, and points them at scripts that exist', () => {
     expect(install('yes').status).toBe(0)
     expect(install('yes').status).toBe(0)
     expect(fs.readdirSync(units).sort()).toEqual([
       'waimao-analytics-rollup.service',
       'waimao-analytics-rollup.timer',
+      'waimao-kyb-retention.service',
+      'waimao-kyb-retention.timer',
       'waimao-weekly-report.service',
       'waimao-weekly-report.timer',
     ])
-    for (const name of ['analytics-rollup', 'weekly-report']) {
+    for (const name of ['analytics-rollup', 'kyb-retention', 'weekly-report']) {
       const unit = fs.readFileSync(path.join(units, `waimao-${name}.service`), 'utf8')
       expect(unit).toContain(`WorkingDirectory=${ROOT}\n`)
       expect(unit).not.toContain('@ROOT@')
       expect(fs.existsSync(path.join(ROOT, /ExecStart=\/usr\/bin\/env node (\S+)/.exec(unit)?.[1] ?? 'missing'))).toBe(true)
     }
-    expect(fs.readFileSync(path.join(home, 'calls'), 'utf8')).toContain('--user enable waimao-weekly-report.timer waimao-analytics-rollup.timer')
+    expect(fs.readFileSync(path.join(home, 'calls'), 'utf8')).toContain(
+      '--user enable waimao-weekly-report.timer waimao-analytics-rollup.timer waimao-kyb-retention.timer',
+    )
     expect(fs.readFileSync(path.join(ROOT, 'infra/deploy/deploy.sh'), 'utf8')).toContain('bash "$ROOT/infra/deploy/install-timers.sh"')
   })
 })

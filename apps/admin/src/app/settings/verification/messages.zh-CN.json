@@ -66,14 +66,22 @@
       "nextReviewFallback": "待审核队列排期分配"
     },
     "kybmore": {
+      "noNote": "审核人员没有给您留言。请重新提交资料，或联系客服。",
       "badge": "需补充材料",
       "title": "请按审核意见补充或修正核验材料",
       "desc": "合规审核员要求补充以下证明项，请逐条核对并在下方表单重新上传与提交：",
       "itemsHeading": "待补件项目清单",
+      "items": {
+        "BUSINESS_REGISTRATION_PROOF": "最新企业注册登记证明核验件",
+        "BENEFICIAL_OWNER_DECLARATION": "最终受益所有人签章穿透声明",
+        "ADDRESS_UTILITY_STATEMENT": "近三个月实际经营场所水电或物业账单",
+        "AUTHORIZED_SIGNATORY_LETTER": "法定代表人或授权签署人授权委托书"
+      },
       "defaultItem": "请核对最新营业执照原件扫描件、注册地址及最终受益人持股证明是否清晰完整。",
       "reviewerNoteLabel": "审核补件说明"
     },
     "kybdeny": {
+      "noNote": "审核人员没有给您留言。如需了解详情，请联系客服。",
       "badge": "核验未通过",
       "title": "本次企业验证申请未获通过",
       "desc": "请查看下方拒绝原因类别。每轮审核仅提供一次补件申诉复核机会。",

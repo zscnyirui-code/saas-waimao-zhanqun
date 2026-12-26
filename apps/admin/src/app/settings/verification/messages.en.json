@@ -66,14 +66,22 @@
       "nextReviewFallback": "Awaiting queue slot assignment"
     },
     "kybmore": {
+      "noNote": "The reviewers have not written a message for you. Please submit your documents again or contact support.",
       "badge": "Additional Information Required",
       "title": "Provide supplemental verification materials requested by reviewers",
       "desc": "Compliance reviewers requested updates on the following items. Reconcile each item and resubmit below:",
       "itemsHeading": "Requested supplement items",
+      "items": {
+        "BUSINESS_REGISTRATION_PROOF": "Certified business registration extract",
+        "BENEFICIAL_OWNER_DECLARATION": "Signed ultimate beneficial owner declaration",
+        "ADDRESS_UTILITY_STATEMENT": "Operating address utility or lease statement within last 3 months",
+        "AUTHORIZED_SIGNATORY_LETTER": "Authorized signatory appointment letter"
+      },
       "defaultItem": "Verify that your latest stamped registration scan, registered address, and beneficial owner equity proof are complete and legible.",
       "reviewerNoteLabel": "Reviewer instructions"
     },
     "kybdeny": {
+      "noNote": "The reviewers have not written a message for you. Contact support if you need more detail.",
       "badge": "Verification Not Approved",
       "title": "Your business verification application was not approved",
       "desc": "Review the decision reason category below. Each review round allows one supplemental appeal for manual re-evaluation.",

@@ -460,7 +460,9 @@ export function KybReviewWorkbench({
             ? [validation.normalizedReason, supplements.join(', '), validation.normalizedGuidance].filter(Boolean).join('\n')
             : validation.normalizedReason
         // Keep the same command id for a lost-response retry of unchanged inputs.
-        const fingerprint = JSON.stringify([loadedCase.apiCaseId, expectedVersion, localDraft.decision, liveReason])
+        // what the merchant reads: the ticked items and the note written for them, never the internal reason
+        const merchantRequest = localDraft.decision === 'APPROVE' ? undefined : { items: supplements, note: localDraft.merchantGuidanceNote.trim() }
+        const fingerprint = JSON.stringify([loadedCase.apiCaseId, expectedVersion, localDraft.decision, liveReason, merchantRequest])
         if (serverMode && liveIdempotency.current?.fingerprint !== fingerprint) {
           liveIdempotency.current = { fingerprint, key: crypto.randomUUID() }
         }
@@ -469,6 +471,7 @@ export function KybReviewWorkbench({
           expectedVersion,
           decision: localDraft.decision === 'APPROVE' ? 'APPROVED' : localDraft.decision === 'REJECT' ? 'REJECTED' : 'NEEDS_INFO',
           reason: liveReason,
+          merchantRequest,
           idempotencyKey: liveIdempotency.current?.key,
           staffRiskLevel: highRisk ? 'HIGH' : 'NORMAL',
           reviewMode: highRisk ? 'SECOND_PERSON' : 'NONE',
@@ -984,38 +987,46 @@ export function KybReviewWorkbench({
                 </p>
               ) : null}
 
-              {localDraft.decision === 'REQUEST_MORE_INFO' ? (
+              {localDraft.decision !== 'APPROVE' ? (
                 <div className="min-w-0 space-y-3 rounded-[var(--radius-control)] border border-line bg-canvas p-4">
-                  <fieldset className="min-w-0 space-y-2">
-                    <legend className="text-xs font-semibold text-ink">{copy.decisions.supplementLegend}</legend>
-                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                      {KYB_SUPPLEMENT_CHECKLIST_CODES.map((code) => {
-                        const checkboxId = `${supplementIdPrefix}-${code}`
-                        const checked = localDraft.supplementItems.includes(code)
-                        return (
-                          <div key={code} className="flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] border border-line bg-surface px-3">
-                            <input
-                              id={checkboxId}
-                              type="checkbox"
-                              name="supplementItems"
-                              value={code}
-                              checked={checked}
-                              disabled={!canMutateCase}
-                              onChange={() => handleToggleSupplement(code)}
-                              className="h-4 w-4 accent-brand"
-                            />
-                            <label htmlFor={checkboxId} className="flex min-h-11 flex-1 cursor-pointer items-center text-xs text-ink [overflow-wrap:anywhere]">
-                              {copy.decisions.supplementItems[code]}
-                            </label>
-                          </div>
-                        )
-                      })}
-                    </div>
-                  </fieldset>
+                  <p data-kyb-merchant-visible="" className="text-xs text-ink-muted [overflow-wrap:anywhere]">
+                    {copy.decisions.merchantVisibleHint}
+                  </p>
+                  {localDraft.decision === 'REQUEST_MORE_INFO' ? (
+                    <fieldset className="min-w-0 space-y-2">
+                      <legend className="text-xs font-semibold text-ink">{copy.decisions.supplementLegend}</legend>
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        {KYB_SUPPLEMENT_CHECKLIST_CODES.map((code) => {
+                          const checkboxId = `${supplementIdPrefix}-${code}`
+                          const checked = localDraft.supplementItems.includes(code)
+                          return (
+                            <div key={code} className="flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] border border-line bg-surface px-3">
+                              <input
+                                id={checkboxId}
+                                type="checkbox"
+                                name="supplementItems"
+                                value={code}
+                                checked={checked}
+                                disabled={!canMutateCase}
+                                onChange={() => handleToggleSupplement(code)}
+                                className="h-4 w-4 accent-brand"
+                              />
+                              <label
+                                htmlFor={checkboxId}
+                                className="flex min-h-11 flex-1 cursor-pointer items-center text-xs text-ink [overflow-wrap:anywhere]"
+                              >
+                                {copy.decisions.supplementItems[code]}
+                              </label>
+                            </div>
+                          )
+                        })}
+                      </div>
+                    </fieldset>
+                  ) : null}
 
                   <div className="min-w-0 space-y-1">
                     <label htmlFor={guidanceInputId} className="block text-xs font-medium text-ink">
-                      {copy.decisions.merchantGuidanceLabel}
+                      {localDraft.decision === 'REJECT' ? copy.decisions.merchantRejectionLabel : copy.decisions.merchantGuidanceLabel}
                     </label>
                     <input
                       id={guidanceInputId}

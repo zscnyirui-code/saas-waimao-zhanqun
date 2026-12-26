@@ -15,5 +15,5 @@ for unit in "$ROOT"/infra/deploy/systemd-user/waimao-*; do
   sed "s|@ROOT@|$ROOT|g" "$unit" >"$DEST/$(basename "$unit")"
 done
 systemctl --user daemon-reload
-systemctl --user enable waimao-weekly-report.timer waimao-analytics-rollup.timer
-systemctl --user restart waimao-weekly-report.timer waimao-analytics-rollup.timer
+systemctl --user enable waimao-weekly-report.timer waimao-analytics-rollup.timer waimao-kyb-retention.timer
+systemctl --user restart waimao-weekly-report.timer waimao-analytics-rollup.timer waimao-kyb-retention.timer
