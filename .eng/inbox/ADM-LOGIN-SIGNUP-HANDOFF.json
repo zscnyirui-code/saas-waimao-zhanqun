@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-LOGIN-SIGNUP-HANDOFF",
+      "title": "Unknown emails at sign-in are led to sign-up",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "A1",
+      "deps": [],
+      "accept": "No workspace is created before the terms are accepted"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-LOGIN-SIGNUP-HANDOFF",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-26",
+      "task": "ADM-LOGIN-SIGNUP-HANDOFF",
+      "title": "Unknown emails at sign-in are led to sign-up",
+      "summary": "Unknown emails at sign-in are led to sign-up"
+    }
+  ]
+}

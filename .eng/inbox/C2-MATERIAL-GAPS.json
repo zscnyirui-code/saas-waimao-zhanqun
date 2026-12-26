@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C2-MATERIAL-GAPS",
+      "title": "The home editor reports missing material",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "C1",
+      "deps": [],
+      "accept": "Missing material is listed from stored data and disappears once supplied"
+    },
+    {
+      "op": "task_note",
+      "id": "C2-MATERIAL-GAPS",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-26",
+      "task": "C2-MATERIAL-GAPS",
+      "title": "The home editor reports missing material",
+      "summary": "The home editor reports missing material"
+    }
+  ]
+}
