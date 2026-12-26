@@ -69,7 +69,7 @@
     "fields": {
       "amountMajor": {
         "label": "转账金额",
-        "hint": "请输入正数金额，最多两位小数；越南盾只能填整数。"
+        "hint": "请输入正数金额，最多保留两位小数，系统将无损换算为最小货币单位。"
       },
       "currency": {
         "label": "结算币种",
@@ -102,7 +102,7 @@
     "errors": {
       "AMOUNT_REQUIRED": "请填写转账金额。",
       "AMOUNT_INVALID_FORMAT": "请输入合法的数字金额（例如 1580.65）。",
-      "AMOUNT_TOO_MANY_DECIMALS": "金额最多两位小数；越南盾只能填整数。",
+      "AMOUNT_TOO_MANY_DECIMALS": "转账金额最多支持两位小数。",
       "AMOUNT_NON_POSITIVE": "转账金额必须大于零。",
       "PAYER_REQUIRED": "请填写付款账户名称（至少 2 个字符）。",
       "PAYER_TOO_LONG": "付款账户名称不能超过 120 个字符。",
