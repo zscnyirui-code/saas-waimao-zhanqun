@@ -2009,16 +2009,20 @@ function buildInteractiveJs(flags: InteractiveNeeds): string {
     }
     parts.push(
       '  }',
+      // 把买家的选择写进一方 Cookie，买家站服务只在统计项为开时记事件。
+      '  function rememberConsent(on) { document.cookie = "sp_buyer_consent=" + encodeURIComponent(JSON.stringify({ v: 1, n: 1, a: on ? 1 : 0 })) + "; Path=/; Max-Age=15552000; SameSite=Lax"; }',
       '  document.querySelectorAll("[data-cookie-consent-banner]").forEach(function (banner) {',
       '    var rejectBtn = banner.querySelector("[data-consent-reject]");',
       '    var acceptBtn = banner.querySelector("[data-consent-accept]");',
       '    if (rejectBtn) {',
       '      rejectBtn.addEventListener("click", function () {',
+      '        rememberConsent(false);',
       '        banner.setAttribute("hidden", "");',
       '      });',
       '    }',
       '    if (acceptBtn) {',
       '      acceptBtn.addEventListener("click", function () {',
+      '        rememberConsent(true);',
       '        banner.setAttribute("hidden", "");',
       '        loadConsentedAnalytics();',
       '      });',

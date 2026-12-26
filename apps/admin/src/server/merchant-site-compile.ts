@@ -525,6 +525,9 @@ interface ActiveCertificateRow {
   claim_scope: string
   valid_until: string | null
   display_asset_storage_key: string | null
+  display_asset_id?: string | null
+  display_asset_mime_type?: string | null
+  display_asset_public?: boolean
 }
 
 interface ConfirmedProductAssetDownloadRow {
@@ -539,6 +542,7 @@ interface ConfirmedProductAssetDownloadRow {
   alt_text: Record<string, string> | null
   source_file_name: string | null
   source_scan_status: string | null
+  public_approved?: boolean
 }
 
 interface PublicSourceFileDownloadRow {
@@ -1633,7 +1637,8 @@ export async function assembleMerchantSiteSpecFromDb(params: {
                   a.size_bytes::text AS size_bytes,
                   a.alt_text,
                   sf.file_name AS source_file_name,
-                  sf.scan_status AS source_scan_status
+                  sf.scan_status AS source_scan_status,
+                  COALESCE(sf.data_level = 'PUBLIC' AND sf.data_level_confirmed_by IS NOT NULL AND sf.data_level_confirmed_at IS NOT NULL AND sf.scan_status = 'CLEAN', false) AS public_approved
            FROM product_asset pa
            JOIN product p ON p.tenant_id = pa.tenant_id AND p.id = pa.product_id
            JOIN asset a ON a.tenant_id = pa.tenant_id AND a.id = pa.asset_id
@@ -1661,7 +1666,11 @@ export async function assembleMerchantSiteSpecFromDb(params: {
              AND (
                sf.id IS NULL
                OR (
-                 sf.scan_status = 'CLEAN'
+                 -- 来源文件没有被商户确认为公开的，连文件名也不列出
+                 sf.data_level = 'PUBLIC'
+                 AND sf.data_level_confirmed_by IS NOT NULL
+                 AND sf.data_level_confirmed_at IS NOT NULL
+                 AND sf.scan_status = 'CLEAN'
                  AND (sf.category IS NULL OR sf.category NOT IN ('PRICE_LIST', 'COST_SHEET', 'CUSTOMER_LIST', 'CONTRACT'))
                )
              )
@@ -1813,7 +1822,10 @@ export async function assembleMerchantSiteSpecFromDb(params: {
                 c.holder_is_self,
                 c.claim_scope,
                 to_char(c.valid_until, 'YYYY-MM-DD') AS valid_until,
-                da.storage_key AS display_asset_storage_key
+                da.storage_key AS display_asset_storage_key,
+                da.id AS display_asset_id,
+                da.mime_type AS display_asset_mime_type,
+                COALESCE(dsf.data_level = 'PUBLIC' AND dsf.data_level_confirmed_by IS NOT NULL AND dsf.data_level_confirmed_at IS NOT NULL AND dsf.scan_status = 'CLEAN', false) AS display_asset_public
          FROM certificate c
          LEFT JOIN asset da
            ON da.tenant_id = c.tenant_id
@@ -1832,6 +1844,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
               )
             )
           )
+         LEFT JOIN source_file dsf ON dsf.tenant_id = da.tenant_id AND dsf.id = da.source_file_id
          WHERE c.tenant_id = $1::uuid
            AND (c.valid_until IS NULL OR c.valid_until > (now() AT TIME ZONE 'UTC')::date)
          ORDER BY c.scheme_code ASC, c.cert_number ASC, c.id ASC`,
@@ -2707,6 +2720,36 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     OTHER: 'Technical',
   }
 
+  // G1-01: 下载文件随版本发布在 /assets/downloads/<文件编号>/ 下；边缘只能送出版本内的文件，记下载时靠这个编号。
+  // 只复制来源文件数据级别为公开（商户本人确认过）且扫描通过的文件；其余、以及读不到内容时保持原链接。
+  const releaseFileHref = new Map<string, string>()
+  const stageDownload = async (id: string, storageKey: string, fileName: string, mimeType: string): Promise<void> => {
+    if (releaseFileHref.has(storageKey)) return
+    const stored = await readRenditionObject(storageKey).catch(() => null)
+    if (!stored?.body?.byteLength) return
+    const ext = /\.[a-z0-9]{1,8}$/i.exec(fileName)?.[0].toLowerCase() ?? ''
+    const stem = fileName
+      .slice(0, fileName.length - ext.length)
+      .replace(/[^A-Za-z0-9_-]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 80)
+    const relPath = `assets/downloads/${id}/${stem || 'file'}${ext}`
+    binaryFiles[relPath] = { content: new Uint8Array(stored.body), contentType: mimeType || 'application/octet-stream' }
+    releaseFileHref.set(storageKey, `/${relPath}`)
+  }
+  for (const row of snapshot.productAssetDownloads) {
+    if (!row.public_approved) continue
+    await stageDownload(row.asset_id, row.storage_key, row.source_file_name ?? path.posix.basename(row.storage_key), row.mime_type)
+  }
+  for (const sf of snapshot.publicSourceFiles) await stageDownload(sf.id, sf.storage_key, sf.file_name, sf.mime_type)
+  for (const c of snapshot.activeCertificates) {
+    if (c.display_asset_id && c.display_asset_storage_key && c.display_asset_public) {
+      const key = c.display_asset_storage_key
+      await stageDownload(c.display_asset_id, key, path.posix.basename(key), c.display_asset_mime_type ?? '')
+    }
+  }
+  const downloadHrefFor = (storageKey: string): string => releaseFileHref.get(storageKey) ?? normalizePublicHref(storageKey)
+
   const dbDownloads: MerchantBuyerPagesDownloadSource[] = [
     ...snapshot.productAssetDownloads.map((row) => {
       const prod = productById.get(row.product_id)
@@ -2723,7 +2766,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
         }),
         sizeLabel: formatByteSizeLabel(row.size_bytes),
         category: roleCategoryLabel[row.role],
-        href: normalizePublicHref(row.storage_key),
+        href: downloadHrefFor(row.storage_key),
         confirmed: true,
         productStatus: row.product_status,
         rightsClean: true,
@@ -2735,7 +2778,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       format: inferDownloadFormat({ mimeType: sf.mime_type, fileNameOrKey: sf.file_name || sf.storage_key }),
       sizeLabel: formatByteSizeLabel(sf.size_bytes),
       category: sourceFileCategoryLabel[sf.category ?? 'OTHER'] ?? 'Technical',
-      href: normalizePublicHref(sf.storage_key),
+      href: downloadHrefFor(sf.storage_key),
       confirmed: true,
       rightsClean: true,
     })),
@@ -2833,7 +2876,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       holderIsSelf: c.holder_is_self,
       claimScope: c.claim_scope,
       validUntil: c.valid_until,
-      downloadHref: c.display_asset_storage_key ? normalizePublicHref(c.display_asset_storage_key) : null,
+      downloadHref: c.display_asset_storage_key ? downloadHrefFor(c.display_asset_storage_key) : null,
     })),
     downloads: dbDownloads,
     faqs: extractedFaqs,
@@ -2894,6 +2937,20 @@ export async function loadConfirmedFactsForSiteSpec(params: {
   return repos.factReaderForTenant(session.tenantId, session.userId).getMany(uniqueFactIds)
 }
 
+// G1-01: 发布时给每个页面带上点击事件脚本（买家站服务在 /_api/events.js 提供）；出站时不改页面。
+function withSiteEventsScript<F extends { readonly content: string | Uint8Array; readonly contentType: string }>(
+  files: Readonly<Record<string, F>>,
+): Record<string, F> {
+  return Object.fromEntries(
+    Object.entries(files).map(([filePath, file]) => [
+      filePath,
+      filePath.endsWith('.html') && typeof file.content === 'string'
+        ? { ...file, content: file.content.replace('</body>', '<script src="/_api/events.js" defer></script>\n</body>') }
+        : file,
+    ]),
+  )
+}
+
 export async function compileAndCutoverStorefrontRelease(params: {
   readonly target: StorefrontPublishTarget
   readonly repos: PgDatabaseRepositories
@@ -2937,7 +2994,7 @@ export async function compileAndCutoverStorefrontRelease(params: {
   const previousRoute = target.edgeKv?.resolveHost ? await target.edgeKv.resolveHost(hostname).catch(() => null) : null
 
   const releaseFiles: Record<string, { readonly content: string | Uint8Array; readonly contentType: string }> = {
-    ...artifact.files,
+    ...withSiteEventsScript(artifact.files),
     ...(assembled.binaryFiles ?? {}),
   }
 
