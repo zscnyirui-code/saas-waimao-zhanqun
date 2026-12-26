@@ -37,7 +37,11 @@ const TABLES = [
   'quote',
   'quote_comment',
   'message',
+  'inbound_message',
 ] as const
+const [TOKEN, MSG] = ['a'.repeat(32), id(83)] as const
+/** 聊天附件：100 个长对象键，加一个只有网址（网址里带买家姓名）的 */
+const KEYS = Array.from({ length: 100 }, (_, i) => `hub/${String(i).padStart(3, '0')}-${'k'.repeat(120)}`)
 /** 这个租户里每张表里还带着买家个人数据的行数 */
 async function traces(tenantId: string) {
   const out: Record<string, number> = {}
@@ -127,9 +131,16 @@ beforeAll(async () => {
     )
     await tx.query(`INSERT INTO conversation(id, tenant_id, channel, contact_id) VALUES ($1,$2,'WEB_FORM',$3)`, [CHAT, TENANT, CONTACT])
     await tx.query(
-      `INSERT INTO message(tenant_id, conversation_id, sender_type, channel, body, attachments, external_message_id)
-       VALUES ($1,$2,'BUYER','EMAIL','Ana Buyer here', $3::jsonb, 'wamid-0001')`,
-      [TENANT, CHAT, JSON.stringify([{ name: 'Ana Buyer id.jpg', storage_key: 'hub/msg-0001' }])],
+      `INSERT INTO message(id, tenant_id, conversation_id, sender_type, channel, body, attachments, external_message_id)
+       VALUES ($1,$2,$3,'BUYER','EMAIL','Ana Buyer here', $4::jsonb, 'wamid-0001')`,
+      [MSG, TENANT, CHAT, JSON.stringify([...KEYS.map((storage_key) => ({ storage_key })), { url: 'https://files.test/Ana-Buyer-id.jpg' }])],
+    )
+    // 买家回信走真实的入库函数：来信、转给商户的副本、站内通知
+    await tx.query(`INSERT INTO inquiry_reply_address(tenant_id, inquiry_id, token) VALUES ($1,$2,$3)`, [TENANT, QUOTED, TOKEN])
+    await tx.query(
+      `SELECT * FROM d3_store_inbound_mail($1,'email-0001',$2,'Re: lamps','Ana Buyer, call +60123456789','["Ana Buyer cv.pdf"]'::jsonb,
+              false,false,'mail@platform.test','Fwd: lamps','From Ana Buyer',NULL)`,
+      [TOKEN, EMAIL],
     )
     for (const tenant of [TENANT, OTHER]) await tx.query(`INSERT INTO suppression_list(tenant_id, email, reason) VALUES ($1,$2,'UNSUBSCRIBE')`, [tenant, EMAIL])
   })
@@ -187,6 +198,7 @@ describe('buyer data request filed by the merchant', () => {
     expect(data.inquiries).toHaveLength(2)
     expect(data.emailsSentToYou).toHaveLength(1)
     expect(data.quoteComments).toHaveLength(2)
+    expect(data.emailsYouSent).toMatchObject([{ from_email: EMAIL, subject: 'Re: lamps', attachment_names: ['Ana Buyer cv.pdf'] }])
     expect(await files(COLLEAGUE)).toEqual([])
     expect(await files(OTHER_OWNER, OTHER)).toEqual([])
     const view = (await readOpsDsarFromDb(db, staff)).view.cases.find((c) => c.id === EXPORT_TICKET)
@@ -201,7 +213,7 @@ describe('buyer data request filed by the merchant', () => {
   it('erases the buyer in this tenant, keeps and names what stays, and leaves the other tenant alone', async () => {
     const before = await traces(TENANT)
     const otherBefore = await traces(OTHER)
-    expect(before).toMatchObject({ contact: 1, inquiry: 2, inquiry_item: 2, outbound_message: 1, task: 1, deal: 1, trade_show_lead: 1 })
+    expect(before).toMatchObject({ contact: 1, inquiry: 2, inquiry_item: 2, outbound_message: 2, inbound_message: 1, task: 1, deal: 1, trade_show_lead: 1 })
     await act(ERASE_TICKET, { action: 'take' })
     const erase = { action: 'erase', reply: 'We erased this buyer.' }
     await expect(act(ERASE_TICKET, erase)).rejects.toMatchObject({ code: 'precondition_failed' })
@@ -245,16 +257,34 @@ describe('buyer data request filed by the merchant', () => {
     expect(read.reply).toContain('data files: 1')
     // 办结导出时给成员的那份买家数据文件也删掉
     expect((await platform((tx) => tx.query(`SELECT 1 FROM dsar_export_file WHERE tenant_id = $1::uuid`, [TENANT]))).rows).toEqual([])
-    const [logged] = (
+    const logged = (
       await platform((tx) =>
-        tx.query<{ metadata: { objectKeys: string[] } }>(`SELECT metadata FROM audit_log WHERE action = 'privacy.request.erase' AND target_id = $1::uuid`, [
-          ERASE_TICKET,
-        ]),
+        tx.query<{ action: string; metadata: { objectKeys?: string[] } }>(
+          `SELECT action, metadata FROM audit_log WHERE target_id = $1::uuid AND action IN ('privacy.request.erase', 'privacy.erasure.files')`,
+          [ERASE_TICKET],
+        ),
       )
     ).rows
-    expect(logged?.metadata.objectKeys.sort()).toEqual(['hub/msg-0001', 'private/att-0001'])
+    const parts = logged.filter((r) => r.action === 'privacy.erasure.files')
+    expect(parts.length).toBeGreaterThan(1)
+    expect(parts.flatMap((r) => r.metadata.objectKeys ?? []).sort()).toEqual([...KEYS, `message:${MSG}`, 'private/att-0001'].sort())
     expect(JSON.stringify(logged)).not.toContain('passport')
-    expect(read.reply).toContain('2 attachment file(s)')
+    expect(JSON.stringify(logged)).not.toContain('Ana-Buyer')
+    expect(read.reply).toContain('102 attachment file(s)')
+    expect(read.reply).toContain('e-mails you received from this buyer: 1')
+    expect(read.reply).toContain('reply addresses: 1')
+    // 回复地址删掉以后，买家再回信不会再存下来
+    const late = await tdb.admin.transaction(async (tx) => {
+      await tx.query('SET LOCAL ROLE app_platform')
+      return (
+        await tx.query<{ outcome: string }>(
+          `SELECT outcome FROM d3_store_inbound_mail($1,'email-0002',$2,'again','Ana Buyer again','[]'::jsonb,false,false,'mail@platform.test','s','b',NULL)`,
+          [TOKEN, EMAIL],
+        )
+      ).rows[0]?.outcome
+    })
+    expect(late).toBe('unknown')
+    expect((await traces(TENANT)).inbound_message).toBe(0)
     await expect(act(ERASE_TICKET, erase)).rejects.toMatchObject({ code: 'conflict' })
   })
 })

@@ -307,6 +307,28 @@ async function audit(
   )
 }
 
+/** 审计 metadata 限 8000 字符，对象键分成多条记。动作名不带 privacy.request. 前缀，不出现在工单步骤里。 */
+async function recordObjectKeys(tx: OpsTx, tenantId: string, staffId: string, ticketId: string, reason: string, keys: readonly string[]) {
+  const parts: string[][] = []
+  let size = 0
+  for (const key of keys) {
+    const length = JSON.stringify(key).length + 2
+    if (!parts.length || size + length > 7000) {
+      parts.push([])
+      size = 0
+    }
+    parts.at(-1)?.push(key)
+    size += length
+  }
+  for (const [index, objectKeys] of parts.entries()) {
+    await tx.query(
+      `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, access_reason, metadata)
+       VALUES ($1::uuid, 'STAFF', $2::uuid, 'privacy.erasure.files', 'ticket', $3::uuid, $4, $5::jsonb)`,
+      [tenantId, staffId, ticketId, reason, JSON.stringify({ part: index + 1, parts: parts.length, objectKeys })],
+    )
+  }
+}
+
 function text(value: unknown, min: number, max: number): string {
   const out = typeof value === 'string' ? value.trim() : ''
   if (out.length < min || out.length > max) throw new AppError('invalid_input', 'text length out of range')
@@ -452,7 +474,9 @@ async function handleBuyerFiled(tx: OpsTx, found: OpenTicketCase, staffId: strin
         partial ? `${result.filesLeft} attachment files are still in file storage` : null,
       ],
     )
-    await audit(tx, tenantId, staffId, 'erase', 'ticket', ticketId, reason, { ...result })
+    const { objectKeys, ...summary } = result
+    await audit(tx, tenantId, staffId, 'erase', 'ticket', ticketId, reason, { ...summary })
+    await recordObjectKeys(tx, tenantId, staffId, ticketId, reason, objectKeys)
     return finish(`${reply}\n\n${erasureReceipt(result, retention, en)}`, 'COMPLETED')
   }
 

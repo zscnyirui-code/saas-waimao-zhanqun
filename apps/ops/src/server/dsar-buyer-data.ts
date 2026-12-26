@@ -95,6 +95,11 @@ export async function buildBuyerExport(tx: OpsTx, input: { tenantId: string; con
         ORDER BY created_at`,
       [s.emails, s.inquiryIds],
     ),
+    emailsYouSent: await q(
+      `SELECT from_email, subject, body_text, attachment_names, received_at FROM inbound_message
+        WHERE tenant_id = $1::uuid AND (inquiry_id = ANY($2::uuid[]) OR lower(from_email) = ANY($3::text[])) ORDER BY received_at`,
+      [s.inquiryIds, s.emails],
+    ),
     quotes: await q(
       `SELECT id, kind, number_year, number_seq, revision, status, currency, total_minor, sent_at, accepted_at
          FROM quote WHERE tenant_id = $1::uuid AND id = ANY($2::uuid[])`,
@@ -186,16 +191,16 @@ export async function eraseBuyer(tx: OpsTx, tenantId: string, contactId: string)
     )
   ).rows.map((r) => r.id)
   const inq = s.inquiryIds
-  // 删行之前先记下文件本体的位置。只记键，不记文件名
+  // 删行之前先记下文件本体的位置。只记对象键；没有键的记所在消息或询盘的编号，不记网址和文件名（可能带姓名，审计日志删不掉）
   const files = (
-    await tx.query<{ key: string | null }>(
+    await tx.query<{ key: string }>(
       `SELECT storage_key AS key FROM inquiry_attachment WHERE tenant_id = $1::uuid AND inquiry_id = ANY($2::uuid[])
        UNION ALL
-       SELECT coalesce(a->>'storage_key', a->>'key', a->>'url') FROM message m
+       SELECT coalesce(a->>'storage_key', a->>'key', 'message:' || m.id) FROM message m
          JOIN conversation c ON c.tenant_id = m.tenant_id AND c.id = m.conversation_id, jsonb_array_elements(m.attachments) a
         WHERE m.tenant_id = $1::uuid AND c.contact_id = $3::uuid
        UNION ALL
-       SELECT coalesce(a->>'storage_key', a->>'key', a->>'url') FROM inquiry i, jsonb_array_elements(i.attachments) a
+       SELECT coalesce(a->>'storage_key', a->>'key', 'inquiry:' || i.id) FROM inquiry i, jsonb_array_elements(i.attachments) a
         WHERE i.tenant_id = $1::uuid AND i.id = ANY($2::uuid[])`,
       [tenantId, inq, contactId],
     )
@@ -213,10 +218,20 @@ export async function eraseBuyer(tx: OpsTx, tenantId: string, contactId: string)
   ])
 
   await run('draftQuotes', `DELETE FROM quote WHERE tenant_id = $1::uuid AND id = ANY($2::uuid[])`, [s.draftQuoteIds])
-  await run('emails', `DELETE FROM outbound_message WHERE tenant_id = $1::uuid AND (lower(to_email) = ANY($2::text[]) OR inquiry_id = ANY($3::uuid[]))`, [
-    s.emails,
-    inq,
-  ])
+  // 发给买家的邮件，和买家来信转给商户邮箱的副本
+  await run(
+    'emails',
+    `DELETE FROM outbound_message WHERE tenant_id = $1::uuid AND (lower(to_email) = ANY($2::text[]) OR inquiry_id = ANY($3::uuid[])
+       OR id IN (SELECT copy_message_id FROM inbound_message WHERE tenant_id = $1::uuid AND lower(from_email) = ANY($2::text[])))`,
+    [s.emails, inq],
+  )
+  // 保留的询盘不会级联删来信；回复地址一并删掉，之后的回信不再入库
+  await run(
+    'inboundEmails',
+    `DELETE FROM inbound_message WHERE tenant_id = $1::uuid AND (inquiry_id = ANY($2::uuid[]) OR lower(from_email) = ANY($3::text[]))`,
+    [inq, s.emails],
+  )
+  await run('replyAddresses', `DELETE FROM inquiry_reply_address WHERE tenant_id = $1::uuid AND inquiry_id = ANY($2::uuid[])`, [inq])
   await run('chats', `DELETE FROM conversation WHERE tenant_id = $1::uuid AND contact_id = $2::uuid`, [contactId])
   await run('notes', `DELETE FROM activity WHERE tenant_id = $1::uuid AND (contact_id = $2::uuid OR inquiry_id = ANY($3::uuid[]))`, [contactId, inq])
   await run('tasks', `DELETE FROM task WHERE tenant_id = $1::uuid AND (contact_id = $2::uuid OR inquiry_id = ANY($3::uuid[]))`, [contactId, inq])
@@ -270,7 +285,7 @@ export async function eraseBuyer(tx: OpsTx, tenantId: string, contactId: string)
     blockedRules: await count(`inquiry_sender_block WHERE tenant_id = $1::uuid AND value = ANY($2::text[])`, [s.emails]),
     acceptanceNotes: await count(`quote_comment WHERE tenant_id = $1::uuid AND quote_id = ANY($2::uuid[])`, [issuedIds]),
     filesLeft: files.length,
-    objectKeys: [...new Set(files.flatMap((f) => (f.key ? [f.key] : [])))],
+    objectKeys: [...new Set(files.map((f) => f.key))],
     rowsAffected: Object.values(deleted).reduce((sum, n) => sum + n, 0),
   }
 }
@@ -280,6 +295,8 @@ const LABELS: Record<string, readonly [string, string]> = {
   dataFiles: ['data files', '数据文件'],
   quoteComments: ['buyer comments on quotes', '买家的报价留言'],
   emails: ['e-mails', '邮件'],
+  inboundEmails: ['e-mails you received from this buyer', '收到的这位买家的来信'],
+  replyAddresses: ['reply addresses', '专用回复地址'],
   chats: ['chat conversations', '聊天会话'],
   notes: ['timeline notes', '跟进记录'],
   tasks: ['tasks', '待办'],
