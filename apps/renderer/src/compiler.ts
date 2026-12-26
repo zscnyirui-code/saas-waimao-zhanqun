@@ -1415,8 +1415,7 @@ function buildThemeCss(theme: Theme, settings: SiteSettings): string {
     `.footer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1.5rem; }`,
     `.site-footer a { color: var(--color-text); }`,
     // Right-to-left pages: Latin names and typed text keep their own direction; addresses and numbers stay left to right
-    `[dir="rtl"] :is(.brand-link span, .footer-bottom p, input, textarea) { unicode-bidi: plaintext; }`,
-    `[dir="rtl"] .footer-bottom p { text-align: right; }`,
+    `[dir="rtl"] :is(.brand-link span, input, textarea) { unicode-bidi: plaintext; }`,
     `[dir="rtl"] :is(input[type="email"], input[type="tel"]) { direction: ltr; text-align: right; }`,
     `.cookie-consent-bar { position: fixed; inset-inline: 0; bottom: 0; z-index: 20; background: var(--color-surface); border-top: 1px solid var(--color-border); padding-block: 0.65rem; box-shadow: var(--shadow-card); }`,
     `.cookie-consent-bar[hidden] { display: none; }`,
@@ -2825,6 +2824,13 @@ const FOOTER_LEGAL_COPY: Readonly<Record<SiteLocale, FooterLegalCopy>> = {
   },
 }
 
+/** On a right-to-left page the company name before the rights sentence keeps its own direction, so "Co., Ltd." stays whole. */
+function copyrightHtml(copyright: string, locale: SiteLocale): string {
+  const rights = isRtl(locale) && locale in SITE_CHROME ? SITE_CHROME[locale as TranslatedSiteLocale].rights : ''
+  if (!rights || !copyright.endsWith(rights)) return escapeHtml(copyright)
+  return `<bdi>${escapeHtml(copyright.slice(0, -rights.length).trim())}</bdi> ${escapeHtml(rights)}`
+}
+
 function renderFooter(ctx: CompileContext): string {
   const { settings, locale, theme } = ctx
   const defLoc = settings.defaultLocale
@@ -2862,7 +2868,7 @@ function renderFooter(ctx: CompileContext): string {
   const copyright = localizeText(settings.footer.copyright, locale, defLoc)
   const aiNote = settings.footer.aiNotice ? `<p class="ai-notice">${escapeHtml(legalCopy.aiNotice)}</p>` : ''
 
-  return `<footer class="site-footer" data-layout="${escapeHtml(theme.layout.footer)}"><div class="container footer-grid">${colsHtml}<div class="footer-legal"><h2>${escapeHtml(legalCopy.heading)}</h2><ul><li><a href="${escapeHtml(privacyHref)}">${escapeHtml(legalCopy.privacy)}</a></li><li><a href="${escapeHtml(termsHref)}">${escapeHtml(legalCopy.terms)}</a></li><li><a href="${BUYER_REPORT_FORM_HREF}" rel="nofollow">${escapeHtml(legalCopy.report)}</a></li></ul>${contactItems.length > 0 ? `<div class="footer-contact">${contactItems.join(' | ')}</div>` : ''}</div></div><div class="container footer-bottom"><p>${escapeHtml(copyright)}</p>${aiNote}</div></footer>`
+  return `<footer class="site-footer" data-layout="${escapeHtml(theme.layout.footer)}"><div class="container footer-grid">${colsHtml}<div class="footer-legal"><h2>${escapeHtml(legalCopy.heading)}</h2><ul><li><a href="${escapeHtml(privacyHref)}">${escapeHtml(legalCopy.privacy)}</a></li><li><a href="${escapeHtml(termsHref)}">${escapeHtml(legalCopy.terms)}</a></li><li><a href="${BUYER_REPORT_FORM_HREF}" rel="nofollow">${escapeHtml(legalCopy.report)}</a></li></ul>${contactItems.length > 0 ? `<div class="footer-contact">${contactItems.join(' | ')}</div>` : ''}</div></div><div class="container footer-bottom"><p>${copyrightHtml(copyright, locale)}</p>${aiNote}</div></footer>`
 }
 
 function findChatLauncherBlockProps(blocks: readonly unknown[]): Record<string, unknown> | null {
