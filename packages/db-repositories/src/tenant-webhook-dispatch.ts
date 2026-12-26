@@ -2,6 +2,7 @@ import { createHmac, randomUUID } from 'node:crypto'
 import { lookup as nodeDnsLookup } from 'node:dns/promises'
 import { isIP } from 'node:net'
 import type { Db, Tx } from '@platform/db'
+import { openWebhookSecret } from './webhook-secret.ts'
 
 export const TENANT_WEBHOOK_EVENTS = ['inquiry.created', 'payment.received', 'site.published', 'quote.sent'] as const
 export type TenantWebhookEventType = (typeof TENANT_WEBHOOK_EVENTS)[number]
@@ -223,17 +224,21 @@ export async function dispatchTenantWebhooksForEvent(params: {
       deliveryId,
     }
     const rawBody = JSON.stringify(envelopeObj)
-    const hmacHex = computeTenantWebhookHmac(hook.signing_secret_ref, timestampSec, rawBody)
-    const signatureHeader = `sha256=${hmacHex}`
+    // Decrypted only here, for this send. Without it nothing is sent and the delivery is recorded as failed
+    const secret = openWebhookSecret(hook.signing_secret_ref, params.tenantId)
+    const signatureHeader = secret === null ? '' : `sha256=${computeTenantWebhookHmac(secret, timestampSec, rawBody)}`
 
     let deliveryStatus: 'DELIVERED' | 'FAILED' = 'FAILED'
     let httpStatusCode: number | null = null
     let responseExcerpt: string | null = null
 
-    const verified = await verifyWebhookTargetUrlAndDns(hook.target_url, {
-      lookupImpl: params.lookupImpl,
-      allowRfc2606WhenFetchMocked: isMockedFetch && !params.lookupImpl,
-    })
+    const verified =
+      secret === null
+        ? ({ ok: false, reason: 'signing_secret_unavailable' } as const)
+        : await verifyWebhookTargetUrlAndDns(hook.target_url, {
+            lookupImpl: params.lookupImpl,
+            allowRfc2606WhenFetchMocked: isMockedFetch && !params.lookupImpl,
+          })
 
     if (!verified.ok) {
       deliveryStatus = 'FAILED'

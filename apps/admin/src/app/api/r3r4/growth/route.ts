@@ -1,6 +1,7 @@
 import { createHash, createHmac, randomBytes } from 'node:crypto'
 import { publicUrl } from '@platform/access-gate'
 import type { Tx } from '@platform/db'
+import { openWebhookSecret, sealWebhookSecret } from '@platform/db-repositories/webhook-secret'
 import { NextResponse } from 'next/server'
 import { API_KEY_REPEAT_WINDOW_SEC, newApiKey, ONCE_RECEIPT_COOKIE, ONCE_RECEIPT_TTL_SEC, openApiKeyReceipt, sealApiKeyReceipt } from '@/server/api-key-receipt'
 import { getDb } from '@/server/db'
@@ -1118,11 +1119,16 @@ export async function POST(request: Request): Promise<Response> {
       const subscribedEvents = requestedEvents.length > 0 ? requestedEvents : [...DEFAULT_WEBHOOK_EVENTS]
 
       const sigRef = ['tphook', randomBytes(16).toString('hex')].join('_')
+      const sealed = sealWebhookSecret(sigRef, session.tenantId)
+      if (!sealed) {
+        errorResp = { status: 503, body: { code: 'webhook_secret_key_unavailable' } }
+        return
+      }
       const insertedHook = await tx.query<{ id: string }>(
         `INSERT INTO tenant_webhook_endpoint (tenant_id, target_url, subscribed_events, signing_secret_ref, delivery_verified)
          VALUES ($1::uuid, $2, $3::text[], $4, false)
          RETURNING id::text AS id`,
-        [session.tenantId, targetUrl, subscribedEvents, sigRef],
+        [session.tenantId, targetUrl, subscribedEvents, sealed],
       )
       const webhookId = insertedHook.rows[0]?.id ?? ''
 
@@ -1170,17 +1176,35 @@ export async function POST(request: Request): Promise<Response> {
         return
       }
       const sigRef = ['tphook', randomBytes(16).toString('hex')].join('_')
+      // Deleting needs no key; a replacement secret cannot be stored without one, and the old one then stays
+      const sealed = action === 'rotate_webhook_secret' ? sealWebhookSecret(sigRef, session.tenantId) : null
+      if (action === 'rotate_webhook_secret' && !sealed) {
+        errorResp = { status: 503, body: { code: 'webhook_secret_key_unavailable' } }
+        return
+      }
       const changed = await tx.query<{ target_url: string; subscribed_events: string[] }>(
         action === 'delete_webhook'
           ? 'DELETE FROM tenant_webhook_endpoint WHERE tenant_id = $1::uuid AND id = $2::uuid RETURNING target_url, subscribed_events'
           : 'UPDATE tenant_webhook_endpoint SET signing_secret_ref = $3 WHERE tenant_id = $1::uuid AND id = $2::uuid RETURNING target_url, subscribed_events',
-        action === 'delete_webhook' ? [session.tenantId, webhookId] : [session.tenantId, webhookId, sigRef],
+        action === 'delete_webhook' ? [session.tenantId, webhookId] : [session.tenantId, webhookId, sealed],
       )
       const hook = changed.rows[0]
       if (!hook) {
         errorResp = { status: 404, body: { code: 'webhook_not_found' } }
         return
       }
+      // Host only: a path or query of the merchant's endpoint may carry a token of theirs
+      await tx.query(
+        `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
+         VALUES ($1::uuid, 'USER', $2::uuid, $3, 'tenant_webhook_endpoint', $4::uuid, $5::jsonb)`,
+        [
+          session.tenantId,
+          session.userId,
+          action === 'delete_webhook' ? 'webhook.deleted' : 'webhook.secret_rotated',
+          webhookId,
+          JSON.stringify({ host: new URL(hook.target_url).host }),
+        ],
+      )
       if (action === 'rotate_webhook_secret') {
         pendingWebhookReceiptCookie = encodeOneTimeWebhookReceiptCookie({
           tenantId: session.tenantId,
@@ -1247,6 +1271,11 @@ export async function POST(request: Request): Promise<Response> {
         eventType = ((ALLOWED_WEBHOOK_EVENTS as readonly string[]).includes(candidate) ? candidate : 'inquiry.created') as WebhookEventType
       }
 
+      const secret = openWebhookSecret(hook.signing_secret_ref, session.tenantId)
+      if (secret === null) {
+        errorResp = { status: 503, body: { code: 'webhook_secret_key_unavailable' } }
+        return
+      }
       const timestampSec = Math.floor(Date.now() / 1000)
       const { payload, serialized } = buildCanonicalDryRunEnvelope({
         event: eventType,
@@ -1255,7 +1284,7 @@ export async function POST(request: Request): Promise<Response> {
         timestamp: timestampSec,
         webhookId: hook.id,
       })
-      const hmac = createHmac('sha256', hook.signing_secret_ref).update(`${timestampSec}.${serialized}`, 'utf8').digest('hex')
+      const hmac = createHmac('sha256', secret).update(`${timestampSec}.${serialized}`, 'utf8').digest('hex')
       const sigHeader = `t=${timestampSec},v1=${hmac}`
 
       await tx.query(

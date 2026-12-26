@@ -57,6 +57,10 @@ function describeDataApiError(code: string, isEn: boolean): string {
       return isEn ? 'The selected webhook endpoint is not subscribed to that event type.' : '所选 Webhook 端点未订阅该事件类型。'
     case 'webhook_inactive':
       return isEn ? 'Enable the webhook endpoint before dispatching a test event.' : '请先启用该 Webhook 端点后再发送测试事件。'
+    case 'webhook_secret_key_unavailable':
+      return isEn
+        ? 'The signing secret cannot be stored or read right now because encryption is not set up on the server. Nothing was changed; contact support.'
+        : '服务器未配置加密密钥，暂时无法保存或读取签名密钥。本次未做任何改动，请联系客服。'
     case 'forbidden_api_key_role':
     case 'forbidden_webhook_role':
       return isEn ? 'Only OWNER and ADMIN members can manage API keys and webhooks.' : '仅所有者（OWNER）与管理员（ADMIN）可管理开放密钥与 Webhook。'

@@ -2,6 +2,8 @@ import { ACCESS_GATE_PATH, accessGate } from '@platform/access-gate'
 import { type NextRequest, NextResponse } from 'next/server'
 
 const ADMIN_SESSION_COOKIE = 'admin_session'
+// Same name as ONE_TIME_WEBHOOK_RECEIPT_COOKIE in server/tenant-webhooks, which would pull the database into the proxy
+const WEBHOOK_RECEIPT_COOKIE = 'tp_wh_receipt_once'
 /** Same value as SESSION_TTL_SEC in server/auth.ts, which would pull the database into the proxy */
 const SESSION_IDLE_SEC = 14 * 24 * 60 * 60
 
@@ -64,7 +66,14 @@ export async function proxy(request: NextRequest): Promise<Response> {
   } else if (signup && request.cookies.has('join_industry')) {
     response.cookies.delete('join_industry')
   }
-  return renewSessionCookie(request, response)
+  renewSessionCookie(request, response)
+  // G6-03: the new webhook signing secret is shown once. This page load still receives the receipt cookie and renders
+  // it; the same response removes it, so a reload no longer has it. Appended raw and after every response.cookies call:
+  // response.cookies would drop it again, or hide the cookie from the render that has to show it
+  if (pathname === '/settings/data-api' && request.cookies.has(WEBHOOK_RECEIPT_COOKIE) && request.headers.get('sec-fetch-dest') !== 'empty') {
+    response.headers.append('set-cookie', `${WEBHOOK_RECEIPT_COOKIE}=; Path=/settings/data-api; Max-Age=0; HttpOnly; SameSite=Lax`)
+  }
+  return response
 }
 
 export const config = {
