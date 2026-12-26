@@ -1,18 +1,21 @@
 import { listSiteCustomDomainsFromDb } from '@platform/db-repositories/site-domain-rollback'
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
-import { publicDomain } from '@/app/api/site/domains/public-domain'
+import { hasCnameTarget, publicDomain } from '@/app/api/site/domains/public-domain'
 import { getSiteApiRuntimeDeps } from '@/app/api/site/runtime-config'
 import { AppShell } from '@/components/app-shell'
 import { roleGate } from '@/components/role-gate'
 import { Button } from '@/components/ui/button'
 import { isValidUuid } from '@/server/api-http'
 import { getDb } from '@/server/db'
+import { memberRole } from '@/server/model-routing-pg'
 import { type AdminSession, requireSession } from '@/server/session'
 import en from '../messages/en.json'
 import zhCN from '../messages/zh-CN.json'
 import { type CustomDomainItem, hydrateCustomDomainItem } from './domain-rules'
 import { SiteDomainsWorkbench } from './domains-workbench'
+import cnameEn from './messages-cname.en.json'
+import cnameZh from './messages-cname.zh-CN.json'
 
 export const dynamic = 'force-dynamic'
 
@@ -48,13 +51,34 @@ async function readInitialSiteDomains(session: AdminSession): Promise<{
   }
 }
 
+/** On any doubt: the owner's view, where the server still refuses what the role may not read */
+async function readViewer(session: AdminSession): Promise<{ readonly viewerIsOwner: boolean; readonly viewerCanBind: boolean }> {
+  const fallback = { viewerIsOwner: true, viewerCanBind: false }
+  if (!isValidUuid(session.tenantId) || !isValidUuid(session.userId)) return fallback
+  try {
+    const db = await getDb()
+    return await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
+      const viewerIsOwner = (await memberRole(tx, session)) === 'OWNER'
+      // The same two conditions the server applies when a domain is added
+      const res = await tx.query<{ can: boolean }>(
+        `SELECT app_member_can(app_tenant_id(), 'domain.manage', 'write') AND trust_level <> 'T0' AS can FROM tenant WHERE id = app_tenant_id()`,
+      )
+      return { viewerIsOwner, viewerCanBind: res.rows[0]?.can === true }
+    })
+  } catch {
+    return fallback
+  }
+}
+
 export default async function SiteDomainsPage() {
   const session = await requireSession()
   const blocked = await roleGate(session, 'domains', '/site/domains')
   if (blocked) return blocked
-  const [locale, navT, initialLoaded] = await Promise.all([getLocale(), getTranslations('nav'), readInitialSiteDomains(session)])
+  const [locale, navT, initialLoaded, viewer] = await Promise.all([getLocale(), getTranslations('nav'), readInitialSiteDomains(session), readViewer(session)])
   const copy = (locale === 'en' ? en : zhCN).domains
   const title = navT('siteDomains')
+  const cname = locale === 'en' ? cnameEn : cnameZh
+  const noCnameStep = hasCnameTarget(getSiteApiRuntimeDeps()?.cnameTarget) ? null : { title: cname.guideCnameTitle, desc: cname.guideCnameDesc }
 
   return (
     <AppShell current="/site/domains" title={title}>
@@ -76,6 +100,7 @@ export default async function SiteDomainsPage() {
 
         <SiteDomainsWorkbench
           locale={locale}
+          {...viewer}
           {...(initialLoaded ? { initialDomains: initialLoaded.initialDomains, initialPlatformSite: initialLoaded.initialPlatformSite } : {})}
         />
 
@@ -88,7 +113,7 @@ export default async function SiteDomainsPage() {
           </h2>
           <ol className="space-y-3">
             {STEP_KEYS.map((key) => {
-              const step = copy.steps[key]
+              const step = key === 'cname' && noCnameStep ? noCnameStep : copy.steps[key]
               return (
                 <li
                   key={key}

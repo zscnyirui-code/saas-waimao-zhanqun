@@ -10,7 +10,9 @@ import { DataRow } from '@/components/ui/data-row'
 import {
   type ApiDomainCheckPayload,
   type ApiSiteDomainPayload,
+  CERTIFICATE_WARNING_DAYS,
   type CustomDomainItem,
+  certificateDaysLeft,
   type DetachedDomainReceipt,
   formatUtcTimestamp,
   hydrateCustomDomainItem,
@@ -55,6 +57,7 @@ function describeDnsFindings(c: DomainsCopy, f: DnsFindings): string {
 
 type EventTemplateKey =
   | 'bindCreated'
+  | 'bindCreatedTxtOnly'
   | 'verifyPendingProbe'
   | 'verifyNotVerified'
   | 'verifyActive'
@@ -81,6 +84,29 @@ export interface SiteDomainsWorkbenchProps {
   readonly initialDomains?: readonly CustomDomainItem[]
   readonly initialPlatformSite?: PlatformSite | null
   readonly initialKybStatus?: KybCaseStatusCode | null
+  /** only the owner may read the verification status, so nobody else asks for it */
+  readonly viewerIsOwner?: boolean
+  /** for everyone else: whether the server would accept a new domain from them */
+  readonly viewerCanBind?: boolean
+}
+
+function CertificateExpiry({ c, notAfter }: { c: DomainsCopy; notAfter: string }) {
+  const days = certificateDaysLeft(notAfter, new Date())
+  const text = days < 0 ? c.list.certExpiredOn : days <= CERTIFICATE_WARNING_DAYS ? c.list.certExpiring : c.list.certValidUntil
+  const message = text.replace('{date}', notAfter.slice(0, 10)).replace('{days}', String(days))
+  return days > CERTIFICATE_WARNING_DAYS ? (
+    <p data-certificate-expiry="ok" className="text-xs leading-relaxed text-ink-muted">
+      {message}
+    </p>
+  ) : (
+    <p
+      role="alert"
+      data-certificate-expiry={days < 0 ? 'expired' : 'soon'}
+      className="rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft px-3 py-2 text-xs leading-relaxed text-danger"
+    >
+      {message}
+    </p>
+  )
 }
 
 function resolveCopy(locale: string): DomainsCopy {
@@ -152,6 +178,8 @@ export function SiteDomainsWorkbench({
   initialDomains = [],
   initialPlatformSite = null,
   initialKybStatus = 'APPROVED',
+  viewerIsOwner = true,
+  viewerCanBind = false,
 }: SiteDomainsWorkbenchProps) {
   const c = resolveCopy(locale)
   const isOfflineMode = mode === 'offline' || typeof globalThis.fetch !== 'function'
@@ -224,7 +252,7 @@ export function SiteDomainsWorkbench({
 
     const [domainsOutcome, kybOutcome] = await Promise.allSettled([
       fetch('/api/site/domains', { method: 'GET', cache: 'no-store' }),
-      fetch('/api/merchant/kyb/status', { method: 'GET', cache: 'no-store' }),
+      viewerIsOwner ? fetch('/api/merchant/kyb/status', { method: 'GET', cache: 'no-store' }) : Promise.resolve(null),
     ])
 
     if (domainsOutcome.status === 'rejected') {
@@ -297,6 +325,11 @@ export function SiteDomainsWorkbench({
     }
 
     const kybRes = kybOutcome.value
+    if (!kybRes) {
+      setKybTier(viewerCanBind ? 'T1' : 'unknown')
+      setLoading(false)
+      return
+    }
     if (!kybRes.ok) {
       if (kybRes.status === 403) {
         setKybForbidden(true)
@@ -323,7 +356,7 @@ export function SiteDomainsWorkbench({
     } finally {
       setLoading(false)
     }
-  }, [isOfflineMode])
+  }, [isOfflineMode, viewerIsOwner, viewerCanBind])
 
   useEffect(() => {
     void loadWorkspaceState()
@@ -444,7 +477,7 @@ export function SiteDomainsWorkbench({
       }
       setCreatedWithoutTarget(!hydrated?.cnameTarget)
       setVerifyNotice(body.created === false ? 'BIND_UPDATED' : 'BIND_CREATED')
-      appendEvent(result.hostname, 'bindCreated', body.domain.createdAt)
+      appendEvent(result.hostname, hydrated?.cnameTarget ? 'bindCreated' : 'bindCreatedTxtOnly', body.domain.createdAt)
       setHostInput('')
       setIsPrimary(false)
     } catch {
@@ -712,7 +745,9 @@ export function SiteDomainsWorkbench({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-medium text-ink-muted">{c.overview.tierLabel}</span>
-            {kybTier === 'T1' ? (
+            {!viewerIsOwner ? (
+              <span className="text-xs text-ink">{(locale === 'en' ? cnameEn : cnameZh).ownerSeesVerification}</span>
+            ) : kybTier === 'T1' ? (
               <span className="rounded-full bg-ok-soft px-2.5 py-0.5 text-xs font-medium text-ok">{c.overview.tierT1Badge}</span>
             ) : kybTier === 'T0' ? (
               <span className="rounded-full bg-warn-soft px-2.5 py-0.5 text-xs font-medium text-warn">{c.overview.tierT0Badge}</span>
@@ -733,6 +768,8 @@ export function SiteDomainsWorkbench({
             {loading ? c.overview.refreshingBtn : c.overview.refreshBtn}
           </Button>
         </div>
+
+        {!viewerIsOwner && !viewerCanBind ? <p className="text-xs text-ink">{(locale === 'en' ? cnameEn : cnameZh).cannotAddHere}</p> : null}
 
         {platformSite ? (
           <DataRow
@@ -1019,6 +1056,8 @@ export function SiteDomainsWorkbench({
                     </p>
                   ) : null}
 
+                  {item.certificateNotAfter ? <CertificateExpiry c={c} notAfter={item.certificateNotAfter} /> : null}
+
                   {apiStatus !== 'ACTIVE' && sslStatus !== 'ISSUING' ? (
                     <p data-certificate-missing="true" className="text-xs leading-relaxed text-ink-muted">
                       {c.list.certMissing}
@@ -1086,7 +1125,9 @@ export function SiteDomainsWorkbench({
               >
                 <div>
                   <span className="font-mono font-semibold text-ink">{ev.hostname}</span>
-                  <span className="ml-2 text-ink-muted">{c.events[ev.templateKey]}</span>
+                  <span className="ml-2 text-ink-muted">
+                    {ev.templateKey === 'bindCreatedTxtOnly' ? (locale === 'en' ? cnameEn : cnameZh).bindCreatedTxtOnly : c.events[ev.templateKey]}
+                  </span>
                 </div>
                 <time className="font-mono text-ink-subtle">{ev.at} UTC</time>
               </li>
