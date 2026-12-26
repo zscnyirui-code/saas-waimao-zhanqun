@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2167 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2168 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 1 |
-| 就绪（ready） | 365 |
+| 就绪（ready） | 366 |
 | 进行中（in_progress） | 2 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -24,7 +24,7 @@
 | TRACK4-MARKETING-EVIDENCE-GATES | Track 4: marketing publish, lead capture and activation need confirmed facts and the live release | fix | P0 |  | F6 | claude.zvjfn2 |  |  |
 | TRACK5-GROWTH-BLOCKED-FIXES | Track 5: growth eligibility, search provenance, API key scope and capture retry fixes | fix | P0 |  | D6 | claude.track5 |  |  |
 
-## 就绪（ready）· 365
+## 就绪（ready）· 366
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -258,6 +258,7 @@
 | ONBOARDING-SOURCES-STYLE-ANALYTICS-REAL | Onboarding materials, starter pages, analytics card and weekly report settings are stored | feature | P0 |  | B1 |  |  |  |
 | OPS-AUTOMATION-ENFORCEMENT-REAL | Automation pause and resume in ops really stop and start automation | feature | P0 |  | I6 |  |  |  |
 | OPS-AUTOMATION-QUEUE-SLOTS-REAL | Automation control snapshot and resume endpoints enforce stored slot counts, eligibility blocks, and uncapped resume queue | fix | P0 |  | I1 |  |  |  |
+| OPS-BACKUP-RESTORE-FIRST-STAFF | Test server backup and restore, first staff account, safe builds, upload scan and bot check | feature | P0 |  | J4 |  |  |  |
 | OPS-BANK-TOPUP-CONFIRM-REAL | Ops staff can confirm a merchant's bank-transfer top-up | feature | P0 |  | I1 |  |  |  |
 | OPS-CHARGEBACK-RBAC-ISOLATION-REAL | Chargeback cases enforces RBAC, QA tenant isolation, short case refs, and zero raw UUIDs in SSR HTML | fix | P0 |  | I2 |  |  |  |
 | OPS-COMMISSIONS-DEV-STATUS | Operations commissions and system status show real data | feature | P0 |  | I8 |  |  |  |

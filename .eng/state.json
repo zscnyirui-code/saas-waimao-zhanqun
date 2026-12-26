@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "112f3dccd87d306ca7e35c05af88d373bb303688f519ba84f89c039d1a5cd967",
+  "head": "f1cd3e916010472224a1b5e631c3dbf6349f9dfc72d0735b52baa4bbaad09c6d",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 13065,
+  "seq": 13067,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -81864,6 +81864,28 @@
       "status": "ready",
       "title": "Automation control snapshot and resume endpoints enforce stored slot counts, eligibility blocks, and uncapped resume queue",
       "updated_at": "2026-12-24T23:12:13.712Z"
+    },
+    "OPS-BACKUP-RESTORE-FIRST-STAFF": {
+      "accept": "A failed build or migration leaves the previous version serving; a daily backup restores with restore.sh; the first platform admin can be created once on an empty database.",
+      "attempts": 0,
+      "created_at": "2026-12-26T10:17:15.292Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-BACKUP-RESTORE-FIRST-STAFF",
+      "kind": "feature",
+      "module": "J4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here. Not proven on the real server.",
+          "ts": "2026-12-26T10:17:15.564Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Test server backup and restore, first staff account, safe builds, upload scan and bot check",
+      "updated_at": "2026-12-26T10:17:15.564Z"
     },
     "OPS-BANK-TOPUP-CONFIRM-REAL": {
       "accept": "A pending bank transfer is credited exactly once after staff confirm it; a wrong merchant, a reused bank reference and a role without the right are refused",
