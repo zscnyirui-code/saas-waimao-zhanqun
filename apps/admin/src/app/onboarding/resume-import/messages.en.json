@@ -81,14 +81,14 @@
     },
     "websiteForm": {
       "label": "Public legacy website URL",
-      "hint": "Enter a public URL starting with https:// or http://. Tracking parameters and trailing slashes are normalized for deduplication.",
+      "hint": "Enter a public URL starting with https:// or http://. Tracking parameters and trailing slashes are normalized for deduplication. By saving this address you declare that your company owns it.",
       "placeholder": "https://legacy-factory.example.com/products",
       "submit": "Save website link",
       "invalidUrlError": "Enter a valid public URL starting with https:// or http://."
     },
     "marketplaceForm": {
       "label": "Owned Alibaba.com or Amazon storefront / listing URL",
-      "hint": "Only submit public links belonging to your own company store. Switch to spreadsheet upload anytime if marketplace access is restricted.",
+      "hint": "Only submit public links belonging to your own company store. Switch to spreadsheet upload anytime if marketplace access is restricted. By saving this address you declare that your company owns it.",
       "placeholder": "https://yourstore.en.alibaba.com/productgrouplist",
       "submit": "Save marketplace link",
       "invalidUrlError": "Enter a valid Alibaba.com or Amazon URL starting with https:// or http://.",

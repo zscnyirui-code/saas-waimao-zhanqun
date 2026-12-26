@@ -101,8 +101,10 @@
       "SETTLED": "已结算",
       "PENDING_HOLD": "预占冻结中",
       "DISPUTED": "争议核查中",
-      "REFUNDED": "已冲正退回"
-    }
+      "REFUNDED": "已冲正退回",
+      "DECLINED": "已结案，原扣费未冲正"
+    },
+    "staffReplyLabel": "平台回复"
   },
   "disputeOverlay": {
     "title": "发起单笔消耗账单争议",

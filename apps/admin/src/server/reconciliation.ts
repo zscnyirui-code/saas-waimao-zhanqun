@@ -123,6 +123,14 @@ export async function querySettlementItems(tx: Tx): Promise<SettlementReportItem
   )
 }
 
+/** The workspace's own country, for the tax notice. */
+export async function readTenantCountry(db: Db, session: AdminSession): Promise<string | null> {
+  return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
+    const res = await tx.query<{ country: string | null }>(`SELECT country FROM tenant WHERE id = app_tenant_id()`)
+    return res.rows[0]?.country ?? null
+  })
+}
+
 /** The exports already generated, so their receipts and files are still there after a reload. */
 export async function listSettlementExports(db: Db, session: AdminSession) {
   return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {

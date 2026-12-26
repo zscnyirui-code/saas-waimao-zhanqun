@@ -66,7 +66,7 @@
   },
   "slotGuard": {
     "sectionTitle": "Factual Photo Slot Provenance Guard",
-    "sectionDescription": "Factory workshop and product main photo slots enforce strict provenance rules. Visuals marked as AI-generated illustrations or stock imagery cannot impersonate authentic camera photography.",
+    "sectionDescription": "Product main and factory photo positions only accept real camera photos. After the check you can save a product main photo.",
     "targetSlotLabel": "Target page image slot",
     "slots": {
       "product_main_photo": "Product main real-photo slot (authentic photos only)",
@@ -78,8 +78,15 @@
     "blockedTitle": "Binding blocked: Real-photo slots only accept authentic camera photos",
     "blockedAiDetail": "Asset {fileName} ({shortRef}) is marked as an AI-generated illustration and cannot be bound to {slotName} or replace authentic product or factory photography.",
     "blockedStockDetail": "Asset {fileName} ({shortRef}) is licensed stock imagery rather than a merchant-captured photo and cannot be bound to {slotName}.",
-    "boundTitle": "Provenance check passed and slot binding preview updated",
-    "boundDetail": "Bound {fileName} ({shortRef}) to {slotName} while preserving verified provenance and accessible alt text."
+    "boundTitle": "Provenance check passed. Nothing saved yet.",
+    "boundDetail": "{fileName} ({shortRef}) may be used for the {slotName}.",
+    "productLabel": "Main photo of which product",
+    "productPlaceholder": "Choose a product",
+    "saveMainAction": "Save as main photo",
+    "savedMain": "Saved: {fileName} is the main photo of {product}.",
+    "saveFailed": "Could not save. The product main photo was not changed.",
+    "noProducts": "No products yet. Create one on the Products page first.",
+    "notStored": "The platform does not store a factory workshop position, so nothing was changed."
   },
   "catalog": {
     "sectionTitle": "Persisted Ingested Asset Catalog",
@@ -109,8 +116,10 @@
     "updatedAtPrefix": "Updated: ",
     "altCoveragePrefix": "Alt locales saved: ",
     "altCoverageNone": "Alt text not added yet",
+    "publicUseAction": "Use on website",
     "editAltAction": "Edit alt text",
-    "bindSlotAction": "Bind to selected slot"
+    "bindSlotAction": "Check and use",
+    "mainPhotoOf": "Main photo of: {names}"
   },
   "altDialog": {
     "title": "Edit Multi-Locale Accessible Alt Text",
