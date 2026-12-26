@@ -70,7 +70,12 @@ LANGUAGE sql SECURITY DEFINER SET search_path = public, pg_temp AS $$
   UPDATE inquiry i SET conversation_id = c.id
     FROM conversation c
    WHERE c.tenant_id = app_tenant_id() AND c.visitor_key_hash = p_key
-     AND i.tenant_id = c.tenant_id AND i.channel = 'WEB_FORM' AND i.idempotency_key = p_idempotency_key AND i.conversation_id IS NULL
+     AND i.tenant_id = c.tenant_id AND i.channel = 'WEB_FORM' AND i.idempotency_key = p_idempotency_key AND i.conversation_id IS NULL;
+  -- the lead names the visitor: the chat belongs to that contact, so export and erasure by buyer reach it
+  UPDATE conversation c SET contact_id = i.contact_id
+    FROM inquiry i
+   WHERE c.tenant_id = app_tenant_id() AND c.visitor_key_hash = p_key AND c.contact_id IS NULL
+     AND i.tenant_id = c.tenant_id AND i.conversation_id = c.id AND i.idempotency_key = p_idempotency_key AND i.contact_id IS NOT NULL
 $$;
 
 -- 商户开关：channel_account 只由平台写，这里按 site.publish 权限放行聊天窗这一种

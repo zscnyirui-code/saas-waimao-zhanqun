@@ -9,7 +9,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { loadMigrations } from '../../../packages/db/src/migrations.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing.ts'
-import { loadLiveChat, loadLiveChatMessages, replyLiveChat } from '../../admin/src/server/web-chat-pg.ts'
+import { exportDataset } from '../../admin/src/server/data-export.ts'
+import { loadLiveChat, loadLiveChatMessages, purgeExpiredChats, replyLiveChat, setWebChatEnabled, updateLiveChat } from '../../admin/src/server/web-chat-pg.ts'
 import { type RunningStorefrontServer, startStorefrontServer } from '../src/server-runtime.ts'
 
 const uid = (n: number) => `a3100000-2026-4000-8000-${String(n).padStart(12, '0')}`
@@ -189,18 +190,27 @@ describe('chat lead bot check outside sandbox', () => {
     if (staticRoot) rmSync(staticRoot, { recursive: true, force: true })
   })
 
+  // every request is another visitor address, so the intake's per-address window stays out of these cases
+  let visitor = 0
   async function post(host: string, pathname: string, body: object) {
     const res = await sendStorefrontHttp({
       port: server.port,
       hostHeader: host,
       pathname,
       method: 'POST',
-      headers: { 'content-type': 'application/json', origin: `https://${host}`, 'x-inquiry-receipt-mode': 'durable-ref' },
+      headers: {
+        'content-type': 'application/json',
+        origin: `https://${host}`,
+        'x-inquiry-receipt-mode': 'durable-ref',
+        'x-real-ip': `203.0.113.${++visitor}`,
+      },
       body: JSON.stringify(body),
     })
     return { status: res.status, body: JSON.parse(res.body) as Record<string, unknown> }
   }
-  const ask = (host: string, sessionId: string) => post(host, '/_api/chat', { sessionId, visitorMessage: 'What is your MOQ and price?' })
+  let asked = 0
+  const ask = (host: string, sessionId: string) =>
+    post(host, '/_api/chat', { sessionId, visitorMessage: 'What is your MOQ and price?', 'cf-turnstile-response': `cf-start-${++asked}` })
   const lead = (host: string, sessionId: string, token: unknown, key: string, turnstile?: string) =>
     post(host, '/_api/inquiry', {
       idempotencyKey: `d5-chat-lead-key-${key}`,
@@ -237,6 +247,19 @@ describe('chat lead bot check outside sandbox', () => {
     expect(await history(HOST_B, theirs)).toHaveLength(2)
     expect(await history(HOST_A_CANONICAL, mine)).toEqual([])
     expect(await history(HOST_B, 'buyer-session-cccc0003')).toEqual([])
+  }, 60_000)
+
+  it('stores a new conversation only after the bot check, and asks for it once', async () => {
+    const conversations = async () => (await asPlatform<{ n: number }>('SELECT count(*)::int AS n FROM conversation'))[0]?.n
+    const before = await conversations()
+    const say = (sessionId: string, token?: string) =>
+      post(HOST_A_CANONICAL, '/_api/chat', { sessionId, visitorMessage: 'hello', ...(token ? { 'cf-turnstile-response': token } : {}) })
+    for (let i = 0; i < 3; i += 1) expect((await say(`made-up-session-00${i}`)).status).toBe(403)
+    expect((await say('made-up-session-004', 'not-from-cloudflare')).status).toBe(403)
+    expect(await conversations()).toBe(before)
+    expect((await say('real-session-000001', 'cf-first-message')).body.stored).toBe(true)
+    expect((await say('real-session-000001')).status).toBe(200)
+    expect(await conversations()).toBe((before as number) + 1)
   }, 60_000)
 
   it('takes no chat lead without a stored conversation, even with a good Turnstile token', async () => {
@@ -311,5 +334,61 @@ describe('chat lead bot check outside sandbox', () => {
       async (tx) => (await tx.query<{ ok: boolean }>(`SELECT d5_chat_lead_allowed(repeat('0', 64)) AS ok`)).rows,
     )
     expect(allowed).toEqual([{ ok: false }])
+  }, 60_000)
+
+  it('keeps a colleague-linked and an unassigned chat from SALES when the workspace limits them to their own', async () => {
+    const [sales, colleague] = [uid(61), uid(62)]
+    for (const user of [sales, colleague]) {
+      await asPlatform(`INSERT INTO user_account (id, email, display_name) VALUES ($1, $2, $2::text)`, [user, `${user}@t3-storefront.test`])
+      await asPlatform(`INSERT INTO membership (tenant_id, user_id, role, status) VALUES ($1, $2, 'SALES', 'ACTIVE')`, [TENANT_B, user])
+    }
+    // the case above switched this workspace's chat off
+    const db = createEntryDb(fx.appDriver, 'admin')
+    await setWebChatEnabled(db, { tenantId: TENANT_B, userId: OWNER_B } as Parameters<typeof loadLiveChat>[1], true)
+    const as = (userId: string) => ({ tenantId: TENANT_B, userId }) as Parameters<typeof loadLiveChat>[1]
+    const ids: string[] = []
+    for (const [n, assignee] of [sales, colleague, null].entries()) {
+      const session = `scoped-session-0000${n}`
+      const chat = await ask(HOST_B, session)
+      if (assignee) {
+        expect((await lead(HOST_B, session, chat.body.leadHandoffToken, `scoped-${n}`, `cf-scoped-${n}`)).status).toBe(202)
+        await asPlatform(`UPDATE inquiry SET assignee_id = $2 WHERE tenant_id = $1 AND idempotency_key = $3`, [
+          TENANT_B,
+          assignee,
+          `d5-chat-lead-key-scoped-${n}`,
+        ])
+      }
+      const rows = await asPlatform<{ id: string }>(`SELECT id::text AS id FROM conversation WHERE tenant_id = $1 ORDER BY created_at DESC LIMIT 1`, [TENANT_B])
+      ids.push(rows[0]?.id as string)
+    }
+    const [own, others, unassigned] = ids as [string, string, string]
+    const listed = async (user: string) => ((await loadLiveChat(db, as(user)))?.conversations ?? []).map((c) => c.id)
+    expect(await listed(sales)).toEqual(expect.arrayContaining(ids))
+    await asPlatform(`UPDATE tenant SET sales_sees_own_inquiries_only = true WHERE id = $1`, [TENANT_B])
+    expect(await listed(sales)).toEqual([own])
+    expect(await listed(OWNER_B)).toEqual(expect.arrayContaining(ids))
+    for (const hidden of [others, unassigned]) {
+      expect(await loadLiveChatMessages(db, as(sales), hidden)).toBe('not_found')
+      expect(await replyLiveChat(db, as(sales), hidden, 'no')).toBe('not_found')
+      expect(await updateLiveChat(db, as(sales), hidden, { handledBy: 'HUMAN' })).toBe('not_found')
+    }
+    expect(await replyLiveChat(db, as(sales), own, 'mine')).toBe('ok')
+
+    // the lead ties the conversation to the buyer's contact, the export carries the chat, and expiry removes it
+    const linked = await asPlatform<{ ok: boolean }>(
+      `SELECT c.contact_id IS NOT NULL AND c.contact_id = i.contact_id AS ok FROM conversation c JOIN inquiry i ON i.conversation_id = c.id WHERE c.id = $1`,
+      [own],
+    )
+    expect(linked).toEqual([{ ok: true }])
+    const exported = await exportDataset(db, as(OWNER_B), { scope: 'INQUIRIES_LEADS', format: 'JSON', piiRedacted: false })
+    expect(exported.content).toContain('USER: mine')
+    const masked = await exportDataset(db, as(OWNER_B), { scope: 'INQUIRIES_LEADS', format: 'JSON', piiRedacted: true })
+    expect(masked.content).not.toContain('USER: mine')
+
+    const worker = createEntryDb(fx.appDriver, 'worker')
+    expect(await purgeExpiredChats(worker)).toBe(0)
+    await asPlatform(`UPDATE conversation SET pii_purge_after = current_date - 1, last_message_at = now() - interval '91 days' WHERE id = $1`, [own])
+    expect(await purgeExpiredChats(worker)).toBe(1)
+    expect(await asPlatform('SELECT 1 FROM message WHERE conversation_id = $1', [own])).toEqual([])
   }, 60_000)
 })

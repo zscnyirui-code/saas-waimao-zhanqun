@@ -1,6 +1,7 @@
 // D5 website chat, merchant side: the conversations the storefront stored, replies, takeover and the on/off switch.
 import { randomUUID } from 'node:crypto'
 import type { Db, Tx } from '@platform/db'
+import { visibleInquirySql } from './own-inquiry-sql.ts'
 import type { AdminSession } from './session'
 
 export type LiveChatOutcome = 'ok' | 'forbidden' | 'not_found'
@@ -34,6 +35,31 @@ async function access(tx: Tx, session: AdminSession) {
     [session.tenantId],
   )
   return res.rows[0] ?? { view: false, reply: false, manage: false }
+}
+
+// A2-06 as in the inbox: with the workspace switch on, SALES keeps only chats tied to an inquiry assigned to them and to
+// none of a colleague's. A chat without a lead counts as unassigned, which the inbox hides too.
+const visibleChatSql = (alias: string) =>
+  `NOT EXISTS (SELECT 1 FROM membership vm JOIN tenant vt ON vt.id = vm.tenant_id
+                WHERE vm.tenant_id = ${alias}.tenant_id AND vm.user_id = app_user_id() AND vm.role = 'SALES'
+                  AND vt.sales_sees_own_inquiries_only
+                  AND (NOT EXISTS (SELECT 1 FROM inquiry a WHERE a.tenant_id = vm.tenant_id AND a.conversation_id = ${alias}.id
+                                    AND a.assignee_id = vm.user_id)
+                       OR EXISTS (SELECT 1 FROM inquiry o WHERE o.tenant_id = vm.tenant_id AND o.conversation_id = ${alias}.id
+                                   AND o.assignee_id <> vm.user_id)))`
+
+/** §5.5 chat retention: a website chat goes, with its messages, once its purge date passed and it has been quiet. */
+export async function purgeExpiredChats(db: Db): Promise<number> {
+  return db.asSystem({ workflowKey: 'd5.chat_retention', runId: 'purge' }, async (tx) => {
+    const res = await tx.query<{ n: number }>(
+      `WITH gone AS (DELETE FROM conversation
+                      WHERE channel = 'WEB_CHAT' AND pii_purge_after < current_date
+                        AND coalesce(last_message_at, created_at) < now() - interval '90 days'
+                  RETURNING 1)
+       SELECT count(*)::int AS n FROM gone`,
+    )
+    return res.rows[0]?.n ?? 0
+  })
 }
 
 const audit = (tx: Tx, session: AdminSession, action: string, targetType: string, targetId: string | null) =>
@@ -70,8 +96,9 @@ export async function loadLiveChat(db: Db, session: AdminSession) {
               i.buyer_name, i.id::text AS inquiry_id
          FROM conversation c
          LEFT JOIN LATERAL (SELECT q.id, q.buyer_name FROM inquiry q WHERE q.tenant_id = c.tenant_id AND q.conversation_id = c.id
+                               AND ${visibleInquirySql('q')}
                              ORDER BY q.created_at DESC LIMIT 1) i ON true
-        WHERE c.tenant_id = $1::uuid AND c.channel = 'WEB_CHAT'
+        WHERE c.tenant_id = $1::uuid AND c.channel = 'WEB_CHAT' AND ${visibleChatSql('c')}
         ORDER BY c.last_message_at DESC NULLS LAST LIMIT 100`,
       [session.tenantId],
     )
@@ -93,7 +120,10 @@ export async function loadLiveChat(db: Db, session: AdminSession) {
 export async function loadLiveChatMessages(db: Db, session: AdminSession, id: string): Promise<LiveChatMessage[] | 'forbidden' | 'not_found'> {
   return db.asTenant({ ...memberCtx(session), readOnly: true }, async (tx) => {
     if (!(await access(tx, session)).view) return 'forbidden'
-    const found = await tx.query(`SELECT 1 FROM conversation WHERE tenant_id = $1::uuid AND id = $2::uuid AND channel = 'WEB_CHAT'`, [session.tenantId, id])
+    const found = await tx.query(
+      `SELECT 1 FROM conversation c WHERE c.tenant_id = $1::uuid AND c.id = $2::uuid AND c.channel = 'WEB_CHAT' AND ${visibleChatSql('c')}`,
+      [session.tenantId, id],
+    )
     if (found.rows.length === 0) return 'not_found'
     const rows = await tx.query<{ id: string; sender_type: LiveChatMessage['from']; body: string | null; sent_at: Date | string }>(
       `SELECT id::text AS id, sender_type, body, sent_at FROM message
@@ -105,10 +135,10 @@ export async function loadLiveChatMessages(db: Db, session: AdminSession, id: st
 }
 
 async function lockConversation(tx: Tx, session: AdminSession, id: string): Promise<boolean> {
-  const res = await tx.query(`SELECT 1 FROM conversation WHERE tenant_id = $1::uuid AND id = $2::uuid AND channel = 'WEB_CHAT' FOR UPDATE`, [
-    session.tenantId,
-    id,
-  ])
+  const res = await tx.query(
+    `SELECT 1 FROM conversation c WHERE c.tenant_id = $1::uuid AND c.id = $2::uuid AND c.channel = 'WEB_CHAT' AND ${visibleChatSql('c')} FOR UPDATE`,
+    [session.tenantId, id],
+  )
   return res.rows.length > 0
 }
 
