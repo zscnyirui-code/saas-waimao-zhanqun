@@ -29,6 +29,7 @@ function title(mail: Due): string {
 
 export async function sweepNotifications(db: Db): Promise<{ sent: number; failed: number; mail: boolean }> {
   await db.asSystem(CTX, (tx) => tx.query('SELECT a6_scan()'))
+  await db.asSystem(CTX, (tx) => tx.query('SELECT h2_scan_quote_approvals()'))
   const config = resendConfig()
   if (!config) return { sent: 0, failed: 0, mail: false }
 

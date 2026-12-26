@@ -21,6 +21,8 @@ type InboxRow = {
     bankName?: string
     accountLast4?: string
     currency?: string
+    quoteId?: string
+    reason?: string
   } | null
 }
 
@@ -59,6 +61,10 @@ export async function GET(): Promise<Response> {
               currency: row.payload.currency,
             },
           }
+        : {}),
+      // H2-06: which quote is waiting or decided, and why it was rejected. No amount is stored.
+      ...(row.payload?.kind === 'quote_approval' && row.payload.quoteId
+        ? { quoteApproval: { quoteId: row.payload.quoteId, reason: row.payload.reason ?? null } }
         : {}),
       // A6-07: only the new-inquiry facts leave the payload; the drawer words the title and links to the inquiry.
       ...(row.event_type === 'inquiry.received' && row.payload?.inquiryId

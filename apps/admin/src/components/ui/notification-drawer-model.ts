@@ -13,6 +13,7 @@ export interface RawNotificationItem {
   readAt: string | null
   inquiry?: { id: string; country: string | null; product: string | null; quantity: number | null }
   bankAccount?: { event: 'added' | 'activated'; bankName: string; accountLast4: string; currency: string }
+  quoteApproval?: { quoteId: string; reason: string | null }
 }
 
 export interface NotificationViewItem {
@@ -23,7 +24,7 @@ export interface NotificationViewItem {
   formattedTime: string
   read: boolean
   readAt: string | null
-  targetHref: NotificationDestinationHref | `/inquiries/${string}` | '/settings/payments'
+  targetHref: NotificationDestinationHref | `/inquiries/${string}` | '/settings/payments' | '/automation/approvals' | `/quotes/editor/${string}`
   destinationLabel: string
 }
 
@@ -41,6 +42,7 @@ export interface NotificationDrawerMessages {
   readBadge: string
   unreadBadge: string
   fallbackEventTitle: string
+  approvalsDestinationLabel: string
   bankAccountAddedTitle: string
   bankAccountActivatedTitle: string
   loading: string
@@ -83,6 +85,7 @@ const rawNotificationItemSchema = z.object({
   eventType: z.string().nullable(),
   createdAt: isoTimestampSchema,
   readAt: isoTimestampSchema.nullable(),
+  quoteApproval: z.object({ quoteId: z.guid(), reason: z.string().nullable() }).optional(),
   inquiry: z.object({ id: z.guid(), country: z.string().length(2).nullable(), product: z.string().nullable(), quantity: z.number().nullable() }).optional(),
   bankAccount: z
     .object({ event: z.enum(['added', 'activated']), bankName: z.string(), accountLast4: z.string().length(4), currency: z.string().length(3) })
@@ -181,6 +184,10 @@ export function toNotificationViewItems(rawItems: readonly RawNotificationItem[]
   return rawItems.map((raw) => {
     const { category, targetHref } = resolveEventRouteAndCategory(raw.eventType)
     const localizedTitle = (raw.eventType !== null ? eventMap.get(raw.eventType) : undefined) ?? copy.fallbackEventTitle
+    // Those who decide go to the queue; the author goes back to the quote.
+    const decides = raw.eventType === 'quote.approval_requested' || raw.eventType === 'quote.approval_reminder'
+    const approval = raw.quoteApproval
+    const approvalHref = approval ? (decides ? ('/automation/approvals' as const) : (`/quotes/editor/${approval.quoteId}` as const)) : null
     return {
       id: raw.id,
       category,
@@ -191,13 +198,15 @@ export function toNotificationViewItems(rawItems: readonly RawNotificationItem[]
               .replace('{bank}', raw.bankAccount.bankName)
               .replace('{tail}', raw.bankAccount.accountLast4)
               .replace('{currency}', raw.bankAccount.currency)
-          : localizedTitle,
+          : approval?.reason
+            ? `${localizedTitle}: ${approval.reason}`
+            : localizedTitle,
       createdAt: raw.createdAt,
       formattedTime: `${raw.createdAt.slice(0, 19).replace('T', ' ')} UTC`,
       read: raw.readAt !== null,
       readAt: raw.readAt,
-      targetHref: raw.inquiry ? (`/inquiries/${raw.inquiry.id}` as const) : raw.bankAccount ? '/settings/payments' : targetHref,
-      destinationLabel: copy.destinations[targetHref],
+      targetHref: approvalHref ?? (raw.inquiry ? (`/inquiries/${raw.inquiry.id}` as const) : raw.bankAccount ? '/settings/payments' : targetHref),
+      destinationLabel: approval && decides ? copy.approvalsDestinationLabel : copy.destinations[targetHref],
     }
   })
 }
