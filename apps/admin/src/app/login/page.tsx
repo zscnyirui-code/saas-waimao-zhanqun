@@ -5,6 +5,7 @@ import { Icon } from '@/components/icons'
 import { LanguageSwitcher } from '@/components/language-switcher'
 import { isLoginAvailable } from '@/server/auth'
 import { currentSession } from '@/server/session'
+import { parseSignupIndustry } from '../signup/signup-model'
 import { LoginForm } from './login-form'
 import { parseLoginReason, resolveSmsChannelMode, sanitizeLoginNextPath } from './login-guard-model'
 import { PasskeySignIn } from './passkey-sign-in'
@@ -25,6 +26,8 @@ export default async function LoginPage({ searchParams }: LoginPageProps = {}) {
   const params = searchParams ? await searchParams : {}
   const reason = parseLoginReason(params.reason)
   const nextPath = sanitizeLoginNextPath(params.next)
+  // Carried from a template on the public site to the sign-up link
+  const industry = parseSignupIndustry(params.industry)
 
   if (await currentSession()) redirect(nextPath ?? '/')
 
@@ -67,7 +70,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps = {}) {
           <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4 text-sm">
             <span className="text-ink-muted">还没有企业工作台？</span>
             <a
-              href="/signup"
+              href={industry ? `/signup?industry=${industry}` : '/signup'}
               className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] px-3 font-medium text-brand hover:bg-brand-soft hover:text-brand-strong"
             >
               免费注册并立即开通 →
