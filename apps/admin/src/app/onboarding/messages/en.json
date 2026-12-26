@@ -295,5 +295,25 @@
     "missingTitle": "Still needed before your site is complete:",
     "missingProducts": "At least 3 products, each with a real photo. Now:",
     "missingContact": "A public contact email or phone"
+  },
+  "contentPolicy": {
+    "heading": "Content Hub Publishing Mode & Monthly Cap",
+    "subtitle": "Choose how generated industry articles are published. One-Click Confirm is pre-selected by default so every generated article starts as a draft for your review.",
+    "modeLegend": "Article publishing mode",
+    "modes": {
+      "oneClickTitle": "One-Click Confirm (Recommended)",
+      "oneClickDesc": "Generated articles are saved as drafts first; review facts and click publish when ready.",
+      "fullAutoTitle": "Full Auto Publishing",
+      "fullAutoDesc": "Publishes automatically within your standing grant after your first 4 manually confirmed articles."
+    },
+    "standingGrantLabel": "Enable standing grant for full-auto publishing after the 4-article manual confirmation warmup",
+    "monthlyCapLabel": "Monthly publishing cap (articles per month)",
+    "monthlyCapHint": "Default is 4 articles per month (allowed range: 1 to 20).",
+    "monthlyCapError": "Enter a whole number between 1 and 20 articles per month.",
+    "saveAction": "Save Publishing Preference",
+    "savingAction": "Saving…",
+    "savedNotice": "Content publishing preference saved to workspace policy.",
+    "forbiddenError": "You do not have permission to update content publishing settings.",
+    "saveError": "Could not save content publishing settings right now. Please try again."
   }
 }
