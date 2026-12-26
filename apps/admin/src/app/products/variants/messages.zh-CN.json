@@ -30,6 +30,8 @@
     "activeSourceSample": "当前数据源：内置跨品类核对样例",
     "selectLiveProductLabel": "切换后台已登记商品",
     "emptyCatalog": "当前后台尚未登记商品记录，可先在下方四套跨品类行业包样例中核对规格来源与价格到期规则。",
+    "emptyCatalogLive": "当前工作区还没有产品。新建后即可管理型号与公开价格。",
+    "createProduct": "新建产品",
     "emptyVariants": "当前商品暂未登记子型号记录，请先补充型号后再逐项绑定来源文件。",
     "degradedRead": "后台商品或型号读取接口暂未连接（HTTP 404 / 501），当前展示内置跨品类行业包基准样例，不会伪造远程入库结果。",
     "errorAuth": "登录会话已失效，请重新登录后读取后台型号台账。",

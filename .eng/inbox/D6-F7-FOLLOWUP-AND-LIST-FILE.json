@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "D6-F7-FOLLOWUP-AND-LIST-FILE",
+      "title": "Mark followed-up leads and read own-list files as spreadsheets write them",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "D6",
+      "deps": [],
+      "accept": "A completed follow-up marks its lead; zh-CN trade show and outreach pages show no raw codes; an own-list file with semicolons, tabs, a multi-line quoted cell or a repeated address imports the right contacts."
+    },
+    {
+      "op": "task_note",
+      "id": "D6-F7-FOLLOWUP-AND-LIST-FILE",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-26",
+      "task": "D6-F7-FOLLOWUP-AND-LIST-FILE",
+      "title": "Mark followed-up leads and read own-list files as spreadsheets write them",
+      "summary": "Completing a follow-up marks the lead; Chinese labels for stored codes; the own-list import reads semicolon, tab and multi-line quoted files and counts a repeated address once."
+    }
+  ]
+}
