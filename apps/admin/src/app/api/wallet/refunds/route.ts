@@ -15,6 +15,7 @@ import {
   toBigIntSafe,
   toIsoString,
   toShortWalletCode,
+  USAGE_CHARGE_STATE_SQL,
 } from '../_shared'
 
 export const dynamic = 'force-dynamic'
@@ -42,11 +43,9 @@ export async function GET(): Promise<Response> {
       const canManageWallet = canWriteWalletFinance(await requireActiveWalletMemberRole(tx, session))
       const snapshot = await readWalletFinancialSnapshotInTx(tx, session.tenantId)
       const { currency, refundableMicros, nonRefundableGrantMicros } = snapshot
-      const usage = await tx.query<{ id: string; task_key: string; currency: string; amount_micros: string; occurred_at: Date | string; disputed: boolean }>(
+      const usage = await tx.query<{ id: string; task_key: string; currency: string; amount_micros: string; occurred_at: Date | string; state: string }>(
         `SELECT u.id, u.task_key, u.currency, u.amount_micros::text AS amount_micros, u.occurred_at,
-                EXISTS (SELECT 1 FROM ticket k
-                         WHERE k.tenant_id = u.tenant_id AND k.category = 'BILLING_DISPUTE'
-                           AND k.context->>'usageChargeId' = u.id::text) AS disputed
+                ${USAGE_CHARGE_STATE_SQL} AS state
            FROM usage_charge u
           WHERE u.tenant_id = $1::uuid
           ORDER BY u.occurred_at DESC, u.id
@@ -81,7 +80,7 @@ export async function GET(): Promise<Response> {
           title: row.task_key,
           occurredAt: toIsoString(row.occurred_at),
           billedAmountDisplay: display(toBigIntSafe(row.amount_micros), row.currency),
-          status: row.disputed ? 'disputed' : 'settled',
+          status: row.state.toLowerCase(),
         })),
         issuedSamples: invoices.rows.map((row) => ({
           id: row.id,
