@@ -1,0 +1,39 @@
+{
+ "schema": 1,
+ "actor": "codex:dot5",
+ "operations": [
+  {
+   "op": "task_add",
+   "id": "B4-COPY-RECONNECT-DOT5",
+   "title": "验收商品三语草稿重连后继续编辑与延迟重放不重复留版",
+   "kind": "review",
+   "priority": "P1",
+   "deps": [
+    "FRZ-03",
+    "FRZ-04",
+    "FRZ-05",
+    "FRZ-09",
+    "ADM-UI",
+    "PKG-04",
+    "PKG-08",
+    "PKG-18",
+    "PKG-34"
+   ],
+   "module": "B4",
+   "fps": [],
+   "accept": "B4-07/13：本地全迁移 PGlite 经 pg 协议桥，用实际 GET/PUT 从空白逐语保存。提交后重连，按已读文案只改英文标题或卖点；延迟重放另一语种的已保存请求不丢新文案。核对三语列表、逐版快照与审计，不发布，不推断真实宕机或并发。"
+  },
+  {
+   "op": "task_note",
+   "id": "B4-COPY-RECONNECT-DOT5",
+   "text": "648298dd，本地 PGlite 全 81 份迁移，内存协议桥走 node-postgres。合成商户经仓储建草稿，9 次真实 GET、6 次 PUT：三语均空，先建简英，提交后重连再建繁中，用先读英文基线仅更正英文标题。再次重连后延迟重放两份中文首建均 changed:false；三语保留空描述与空字符串、引号、逗号、重复卖点和列表顺序。复核四版文案、四次审计与三个文案编号。新增 1/1、关联 2/2、类型、Biome、十锁通过。仅替换会话和连接入口；非真实 PostgreSQL、故障中提交、并发、浏览器或发布。"
+  },
+  {
+   "op": "changelog",
+   "date": "2026-12-14",
+   "task": "B4-COPY-RECONNECT-DOT5",
+   "title": "验收三语商品草稿重连与延迟重放",
+   "summary": "已提交的商品文案重连可读，首建繁中后更正英文标题，迟到的中文原请求不覆盖新版或重复留版。"
+  }
+ ]
+}
