@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { getSiteApiRuntimeDeps } from '@/app/api/site/runtime-config'
 import { isValidUuid, jsonFailure, jsonOk, mapRouteError, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
+import { publicDomain } from '../../public-domain'
 
 export const dynamic = 'force-dynamic'
 
@@ -37,7 +38,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ dom
       now: deps?.now,
     })
 
-    return jsonOk(outcome)
+    return jsonOk({ ...outcome, domain: publicDomain(outcome.domain) })
   } catch (error) {
     return mapRouteError(error)
   }

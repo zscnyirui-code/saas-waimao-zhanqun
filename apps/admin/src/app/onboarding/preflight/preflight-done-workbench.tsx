@@ -35,6 +35,7 @@ import {
 export interface OnboardingPreflightDoneWorkbenchProps {
   readonly locale: 'zh-CN' | 'en'
   readonly legalConsentActive: boolean
+  readonly pendingAgreements?: string | null
 }
 
 interface QaLoadState {
@@ -58,7 +59,7 @@ interface KybLoadState {
   readonly kybCase: KybStatusCaseView | null
 }
 
-export function OnboardingPreflightDoneWorkbench({ locale, legalConsentActive }: OnboardingPreflightDoneWorkbenchProps) {
+export function OnboardingPreflightDoneWorkbench({ locale, legalConsentActive, pendingAgreements }: OnboardingPreflightDoneWorkbenchProps) {
   const copy = locale === 'en' ? enMessages : zhMessages
 
   // w9 询盘渠道状态
@@ -390,6 +391,7 @@ export function OnboardingPreflightDoneWorkbench({ locale, legalConsentActive }:
         qaReport: qaState.qaReport,
         serverPublishBlockers,
         legalConsentActive,
+        pendingAgreements,
         domainsPhase: domainsState.phase,
         domainsSnapshot: domainsState.snapshot,
         inquirySettingsPhase: inquirySettingsState.phase,
@@ -413,6 +415,7 @@ export function OnboardingPreflightDoneWorkbench({ locale, legalConsentActive }:
       inquirySettingsState.phase,
       inquirySettingsState.settings,
       legalConsentActive,
+      pendingAgreements,
       qaState.phase,
       qaState.qaReport,
       qaState.releasesSnapshot,

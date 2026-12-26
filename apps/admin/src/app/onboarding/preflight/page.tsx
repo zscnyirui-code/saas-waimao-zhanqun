@@ -29,14 +29,17 @@ async function enforcePreflightSession(): Promise<AdminSession> {
 }
 
 // The stored acceptances decide, as they do when publishing. The cookie only answers when they cannot be read.
-async function legalAccepted(session: AdminSession, cookieStamp: string | null): Promise<boolean> {
+async function legalState(session: AdminSession, cookieStamp: string | null): Promise<{ accepted: boolean; pending: string | null }> {
   try {
     const gate = await evaluateTenantLegalPublishGate(await getDb(), session)
-    if (gate.hasConfiguredVersions) return gate.allowed
+    if (gate.hasConfiguredVersions) {
+      const pending = gate.pendingDocs.map((doc) => `${doc.kind} ${doc.requiredVersion}`).join(' / ')
+      return { accepted: gate.allowed, pending: pending || null }
+    }
   } catch {
     // no database: fall back to the stamp set by the signing page
   }
-  return hasValidLegalConsentStamp(cookieStamp)
+  return { accepted: hasValidLegalConsentStamp(cookieStamp), pending: null }
 }
 
 export default async function OnboardingPreflightPage() {
@@ -45,7 +48,7 @@ export default async function OnboardingPreflightPage() {
   const uiLocale: 'zh-CN' | 'en' = rawLocale === 'en' ? 'en' : 'zh-CN'
   const copy = uiLocale === 'en' ? en : zhCN
   const legalConsentStamp = cookieStore.get(LEGAL_RECONSENT_COOKIE)?.value ?? null
-  const legalConsentActive = unprovisionedDemo ? hasValidLegalConsentStamp(legalConsentStamp) : await legalAccepted(session, legalConsentStamp)
+  const legal = unprovisionedDemo ? { accepted: hasValidLegalConsentStamp(legalConsentStamp), pending: null } : await legalState(session, legalConsentStamp)
 
   return (
     <AppShell current="/onboarding" title={copy.pageTitle}>
@@ -69,7 +72,7 @@ export default async function OnboardingPreflightPage() {
           <LocalDemoNotice locale={uiLocale} />
         </div>
       ) : (
-        <OnboardingPreflightDoneWorkbench key={uiLocale} locale={uiLocale} legalConsentActive={legalConsentActive} />
+        <OnboardingPreflightDoneWorkbench key={uiLocale} locale={uiLocale} legalConsentActive={legal.accepted} pendingAgreements={legal.pending} />
       )}
     </AppShell>
   )

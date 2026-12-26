@@ -129,6 +129,8 @@ export async function runSiteDomainCertificates(input: RunSiteDomainCertificates
   )
   for (const row of waiting) {
     if (requests >= maxRequests) break
+    // Oldest lookup first: move this row to the back, so domains that never pass cannot keep others out of the page of 100
+    await update(row, 'updated_at = now()')
     let expected: ReturnType<typeof buildSiteDomainVerificationRecords>
     try {
       assertValidCustomDomainHostname(row.hostname)

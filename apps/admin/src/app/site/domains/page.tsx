@@ -1,11 +1,15 @@
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
+import { hasCnameTarget } from '@/app/api/site/domains/public-domain'
+import { getSiteApiRuntimeDeps } from '@/app/api/site/runtime-config'
 import { AppShell } from '@/components/app-shell'
 import { Button } from '@/components/ui/button'
 import { requireSession } from '@/server/session'
 import en from '../messages/en.json'
 import zhCN from '../messages/zh-CN.json'
 import { SiteDomainsWorkbench } from './domains-workbench'
+import cnameEn from './messages-cname.en.json'
+import cnameZh from './messages-cname.zh-CN.json'
 
 export const dynamic = 'force-dynamic'
 
@@ -16,6 +20,8 @@ export default async function SiteDomainsPage() {
   const [locale, navT] = await Promise.all([getLocale(), getTranslations('nav')])
   const copy = (locale === 'en' ? en : zhCN).domains
   const title = navT('siteDomains')
+  const cname = locale === 'en' ? cnameEn : cnameZh
+  const noCnameStep = hasCnameTarget(getSiteApiRuntimeDeps()?.cnameTarget) ? null : { title: cname.guideCnameTitle, desc: cname.guideCnameDesc }
 
   return (
     <AppShell current="/site/domains" title={title}>
@@ -46,7 +52,7 @@ export default async function SiteDomainsPage() {
           </h2>
           <ol className="space-y-3">
             {STEP_KEYS.map((key) => {
-              const step = copy.steps[key]
+              const step = key === 'cname' && noCnameStep ? noCnameStep : copy.steps[key]
               return (
                 <li
                   key={key}
