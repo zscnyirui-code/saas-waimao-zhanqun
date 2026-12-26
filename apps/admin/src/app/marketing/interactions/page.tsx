@@ -6,6 +6,9 @@ import {
   ALLOWED_DM_WINDOW_NOTE,
   EXPIRED_DM_WINDOW_NOTE,
   type F5InboxFilter,
+  HELD_CLAIM_NOTE_PREFIX,
+  HELD_LINK_NOTE_PREFIX,
+  HELD_UNCHECKED_NOTE,
   KILL_SWITCH_PAUSED_NOTE,
   loadF5InteractionsWorkspace,
   parseF5InboxFilter,
@@ -66,9 +69,32 @@ const LABELS: Readonly<Record<string, readonly [en: string, zh: string]>> = {
 }
 
 function label(value: string, isEn: boolean): string {
+  if (value.startsWith(HELD_CLAIM_NOTE_PREFIX) || value.startsWith(HELD_LINK_NOTE_PREFIX)) return heldReplyText(value, isEn)
+  if (value === HELD_UNCHECKED_NOTE)
+    return isEn
+      ? 'Not sent automatically. We could not check this reply against your confirmed facts. Please read it before you send it.'
+      : '没有自动回复。系统暂时无法把这条回复和你确认过的事实核对，请看过后再发送。'
   const rulePrefix = 'Matched spam filter rule: '
   if (!isEn && value.startsWith(rulePrefix)) return `命中垃圾过滤规则：${value.slice(rulePrefix.length)}`
   return LABELS[value]?.[isEn ? 0 : 1] ?? cleanDisplayNote(value)
+}
+
+function heldReplyText(note: string, isEn: boolean): string {
+  return note
+    .split('\n')
+    .map((line) => {
+      if (line.startsWith(HELD_LINK_NOTE_PREFIX)) {
+        const links = line.slice(HELD_LINK_NOTE_PREFIX.length)
+        return isEn
+          ? `Not sent automatically. This link goes to a website that is not yours: ${links}. Remove it, or use a page on your own site.`
+          : `没有自动回复。这个链接指向的不是你自己的网站：${links}。请删掉它，或改用你自己网站上的页面。`
+      }
+      const words = line.slice(HELD_CLAIM_NOTE_PREFIX.length)
+      return isEn
+        ? `Not sent automatically. Nothing you have confirmed backs this wording: “${words}”. Rewrite the reply without it. A product claim, figure or certificate can stay if you first confirm a fact that says the same thing.`
+        : `没有自动回复。这些说法没有你确认过的事实支撑：“${words}”。请改掉这些话；如果是产品功效、数字或认证，也可以先确认一条写明同样内容的事实。`
+    })
+    .join(' ')
 }
 
 function firstString(val: string | string[] | undefined): string {
