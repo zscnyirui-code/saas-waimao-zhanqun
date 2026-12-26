@@ -1,6 +1,6 @@
 'use client'
 
-import { type FormEvent, useId, useRef, useState } from 'react'
+import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
 import { AutomationConfirmDialog } from './automation-confirm-dialog'
 import {
   AUTOMATION_INDUSTRY_CODES,
@@ -31,6 +31,8 @@ export interface AutomationPausePanelProps {
   readonly nowProvider?: () => number
   readonly onSnapshotChange: (next: AutomationControlSnapshot) => void
   readonly onAnnounce: (message: string) => void
+  /** Set on the live page: every write is followed by a fresh read of the database. */
+  readonly reloadAfterWrite?: () => Promise<void>
 }
 
 export function AutomationPausePanel({
@@ -44,6 +46,7 @@ export function AutomationPausePanel({
   nowProvider,
   onSnapshotChange,
   onAnnounce,
+  reloadAfterWrite,
 }: AutomationPausePanelProps) {
   const sectionHeadingId = useId()
   const formHeadingId = useId()
@@ -75,6 +78,16 @@ export function AutomationPausePanel({
   const targetSelectRef = useRef<HTMLSelectElement>(null)
   const reasonTextareaRef = useRef<HTMLTextAreaElement>(null)
   const idemInputRef = useRef<HTMLInputElement>(null)
+
+  // On the live page a key stands for one command: a new one per visit and whenever scope, target or reason changes
+  const isLive = Boolean(reloadAfterWrite)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the extra dependencies are what rotates the key
+  useEffect(() => {
+    if (!isLive) return
+    const key = `idem-pause-${crypto.randomUUID().replaceAll('-', '')}`
+    idemValueRef.current = key
+    setPauseIdempotencyKey(key)
+  }, [isLive, pauseScope, pauseTargetKey, pauseReason])
 
   const filteredTenants = filterTenantsForDisplay(snapshot.tenants, filters)
   const previewPartition = partitionTenantsForScope(snapshot, pauseScope, pauseTargetKey)
@@ -142,25 +155,29 @@ export function AutomationPausePanel({
     if (!pendingPauseCheck || submittingPause) return
     setSubmittingPause(true)
     try {
+      let serverRefs: Partial<AutomationPauseReceipt> = {}
       if (typeof fetch === 'function') {
         const resp = await fetch(AUTOMATION_PAUSE_ENDPOINT, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(pendingPauseCheck.requestPayload),
         })
-        if (!resp.ok && resp.status !== 404 && resp.status !== 501) {
+        if (!resp.ok) {
           setConfirmOpen(false)
           setPauseError({ errorCode: 'WRITE_REQUEST_FAILED', field: 'role' })
           return
         }
+        if (reloadAfterWrite) serverRefs = (await resp.json()) as Partial<AutomationPauseReceipt>
       }
 
       const nowMs = nowProvider ? nowProvider() : Date.now()
-      const nextKey = generateAutomationIdempotencyKey('pause', nowMs + 1, pendingPauseCheck.receipt.actionRef)
+      const nextKey = reloadAfterWrite
+        ? `idem-pause-${crypto.randomUUID().replaceAll('-', '')}`
+        : generateAutomationIdempotencyKey('pause', nowMs + 1, pendingPauseCheck.receipt.actionRef)
       idemValueRef.current = nextKey
       setPauseIdempotencyKey(nextKey)
-      setLatestReceipt(pendingPauseCheck.receipt)
-      onSnapshotChange(pendingPauseCheck.nextSnapshot)
+      setLatestReceipt({ ...pendingPauseCheck.receipt, ...serverRefs })
+      await (reloadAfterWrite ? reloadAfterWrite() : onSnapshotChange(pendingPauseCheck.nextSnapshot))
       setConfirmOpen(false)
       setPendingPauseCheck(null)
       onAnnounce(copy.liveAnnouncer.pauseExecuted)

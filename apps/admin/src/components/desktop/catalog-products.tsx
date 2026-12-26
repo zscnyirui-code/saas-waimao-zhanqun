@@ -14,14 +14,14 @@ import { MultiSelect } from '@/components/ui/multi-select'
 import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmented-control'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { SkeletonTable } from '@/components/ui/skeleton'
-import { SortableHeader, type SortDirection } from '@/components/ui/sortable-header'
+import { SortableHeader } from '@/components/ui/sortable-header'
 import { Stepper, StepperItem } from '@/components/ui/stepper'
 import { UploadDropzone } from '@/components/ui/upload-dropzone'
+import { type SortAccessor, useTableSort } from '@/components/ui/use-table-sort'
 import {
   CATALOG_COPY,
   type CatalogCopy,
   type CatalogViewState,
-  cycleSortDirection,
   normalizeCatalogLocale,
   PRODUCT_DETAIL_TAB_KEYS,
   PRODUCT_FILTER_KEYS,
@@ -194,6 +194,8 @@ export interface MerchantProductRowView {
   readonly expiredFactCount: number
   readonly mainAssetId: string | null
   readonly localesWithCopy: readonly string[]
+  /** 已保存的英文文案：编辑抽屉的回填值与保存基线 */
+  readonly enCopy?: EnCopySnapshot | null
   readonly revisionCount: number
   readonly updatedAtIso: string
   readonly confirmedSpecs?: readonly ConfirmedProductSpecItemView[]
@@ -208,6 +210,8 @@ export interface MerchantProductsSnapshotView {
 const LIVE_PRODUCT_COPY = {
   'zh-CN': {
     loadProducts: '同步产品库',
+    batchImportBody: '批量导入在新建 SKU 页进行：粘贴表格文本，逐行预检后发布合格条目。',
+    openBatchImportCta: '打开批量预检与导入',
     editRow: '编辑',
     nameZhLabel: '产品中文名称',
     slugLabel: '网址标识 (slug)',
@@ -220,6 +224,13 @@ const LIVE_PRODUCT_COPY = {
     savingAction: '正在保存…',
     savedNotice: '产品资料已写入服务端数据库。',
     errorNotice: '保存未完成，请核对必填字段（slug 仅限小写字母、数字与连字符）或权限。',
+    titleRequiredNotice: '请先填写英文标题，才能保存文案。尚未保存任何内容。',
+    copyNotSavedNotice: '产品其他资料已保存，但英文文案未保存。请重新打开该产品后再试。',
+    photoLabel: '产品主图',
+    photoHint: '从素材库中已上传的实拍图片里选择，保存后生效。',
+    photoNone: '尚未设置主图。',
+    photoEmpty: '素材库里还没有可选的实拍图片。',
+    photoRemove: '移除主图',
     confirmedSpecsLabel: '已确认有效参数',
     specSummaryHeading: '已确认产品规格摘要',
     specProductField: '产品名称',
@@ -235,6 +246,7 @@ const LIVE_PRODUCT_COPY = {
     specCopyFailedReceipt: '剪贴板访问受限，未能自动复制；你可直接选中下方已确认规格摘要手动复制。',
     specBlockedReceipt: '当前产品尚无已确认事实参数（或尚未保存入库），已拒绝复制未核实字段。请先前往资料与事实完成人工确认。',
     goToFactsCta: '前往资料与事实核验参数',
+    drawerSubtitle: '参数只能引用已确认的事实。保存后写入本工作区的产品目录。',
     syncPanelTitle: '站点编辑器与发布台同步入口',
     syncPanelHint: '保存产品资料后不会静默改写线上买家站；请前往可视化编辑器编排区块，并在站点发布台执行质检与静态编译上线。',
     syncPanelIncompleteHint: '提示：当前产品尚未绑定已确认事实参数，上线质检门禁将阻断未核实产品公开展示。',
@@ -243,6 +255,8 @@ const LIVE_PRODUCT_COPY = {
   },
   en: {
     loadProducts: 'Sync catalog',
+    batchImportBody: 'Batch import runs on the New SKU page: paste spreadsheet rows, preflight each one, then publish the qualified entries.',
+    openBatchImportCta: 'Open batch preflight & import',
     editRow: 'Edit',
     nameZhLabel: 'Product Internal Name',
     slugLabel: 'URL Slug',
@@ -255,6 +269,13 @@ const LIVE_PRODUCT_COPY = {
     savingAction: 'Saving…',
     savedNotice: 'Product and copy saved to PostgreSQL.',
     errorNotice: 'Could not save product. Verify required fields (lowercase slug) and permissions.',
+    titleRequiredNotice: 'Enter an English title to save the copy. Nothing was saved yet.',
+    copyNotSavedNotice: 'The other product details were saved, but the English copy was not. Reopen the product and try again.',
+    photoLabel: 'Main photo',
+    photoHint: 'Pick from the uploaded photos in your asset library. It applies when you save.',
+    photoNone: 'No main photo yet.',
+    photoEmpty: 'There are no uploaded photos in the asset library yet.',
+    photoRemove: 'Remove photo',
     confirmedSpecsLabel: 'Confirmed valid specs',
     specSummaryHeading: 'Confirmed Product Specification Summary',
     specProductField: 'Product',
@@ -270,6 +291,7 @@ const LIVE_PRODUCT_COPY = {
     specCopyFailedReceipt: 'Clipboard write was blocked by the browser. Select and copy the confirmed specification summary below.',
     specBlockedReceipt: 'No confirmed fact parameters are bound to this product yet; copying unverified draft fields is blocked.',
     goToFactsCta: 'Confirm specs in Facts & Ledger',
+    drawerSubtitle: 'Parameters may reference confirmed ledger facts only. Saving writes to this workspace catalog.',
     syncPanelTitle: 'Site Editor & Release Console Sync',
     syncPanelHint:
       'Catalog updates never silently mutate your live storefront. Arrange product blocks in Site Editor, then run QA and publish in Release Console.',
@@ -309,10 +331,31 @@ function buildConfirmedProductSpecSummary(product: MerchantProductRowView, local
   return lines.join('\n')
 }
 
+const assetContentSrc = (assetId: string) => `/api/merchant/assets/${assetId.replaceAll('-', '')}/content`
+
+interface EnCopySnapshot {
+  readonly locale: 'en'
+  readonly title: string
+  readonly description: string | null
+  readonly sellingPoints: readonly string[]
+  readonly applications: readonly string[]
+}
+
 interface SpecShareFeedback {
   readonly status: 'copied' | 'copy_failed' | 'blocked'
   readonly message: string
   readonly summary: string | null
+}
+
+// 按该列单元格实际显示的内容排序
+const PRODUCT_SORT_VALUES: Readonly<Record<ProductSortKey, SortAccessor<MerchantProductRowView>>> = {
+  product: (row) => row.nameZh,
+  sku: (row) => row.sku ?? row.modelNo ?? '',
+  category: (row) => row.categoryNameZh ?? '',
+  completeness: (row) => row.confirmedFactCount,
+  certification: (row) => row.localesWithCopy.join(', '),
+  price: (row) => row.status,
+  site: (row) => row.updatedAtIso,
 }
 
 export function ProductsCatalogWorkbench({
@@ -338,8 +381,6 @@ export function ProductsCatalogWorkbench({
   const [viewState, setViewState] = useState<CatalogViewState>(initialState)
   const [filter, setFilter] = useState<ProductFilterKey>('all')
   const [selectedCategories, setSelectedCategories] = useState<string[]>([])
-  const [sortColumn, setSortColumn] = useState<ProductSortKey | null>(null)
-  const [sortDir, setSortDir] = useState<SortDirection>('none')
 
   const [snapshot, setSnapshot] = useState<MerchantProductsSnapshotView | null>(initialSnapshot)
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -348,6 +389,7 @@ export function ProductsCatalogWorkbench({
   const [formSku, setFormSku] = useState('')
   const [formModelNo, setFormModelNo] = useState('')
   const [formStatus, setFormStatus] = useState<'DRAFT' | 'ACTIVE' | 'DISCONTINUED'>('DRAFT')
+  const [formPhotoId, setFormPhotoId] = useState<string | null>(null)
   const [formCopyTitleEn, setFormCopyTitleEn] = useState('')
   const [formCopyDescEn, setFormCopyDescEn] = useState('')
   const [liveBusy, setLiveBusy] = useState(false)
@@ -391,7 +433,7 @@ export function ProductsCatalogWorkbench({
     return p.categoryOptions
   }, [liveEnabled, snapshot, p.categoryOptions])
 
-  const visibleProducts = useMemo(() => {
+  const filteredProducts = useMemo(() => {
     let list = [...products]
     if (selectedCategories.length > 0) {
       list = list.filter((item) => item.categoryId !== null && selectedCategories.includes(item.categoryId))
@@ -401,27 +443,18 @@ export function ProductsCatalogWorkbench({
     } else if (filter === 'expiring') {
       list = list.filter((item) => item.expiredFactCount > 0)
     }
-    if (sortColumn && sortDir !== 'none') {
-      const factor = sortDir === 'asc' ? 1 : -1
-      list.sort((a, b) => {
-        const av = sortColumn === 'product' ? a.nameZh : sortColumn === 'sku' ? (a.sku ?? a.modelNo ?? '') : sortColumn === 'site' ? a.status : a.updatedAtIso
-        const bv = sortColumn === 'product' ? b.nameZh : sortColumn === 'sku' ? (b.sku ?? b.modelNo ?? '') : sortColumn === 'site' ? b.status : b.updatedAtIso
-        return av.localeCompare(bv) * factor
-      })
-    }
     return list
-  }, [products, selectedCategories, filter, sortColumn, sortDir])
+  }, [products, selectedCategories, filter])
+  const sort = useTableSort({ columns: PRODUCT_SORT_VALUES, rows: filteredProducts, removable: true })
+  const visibleProducts = sort.rows
 
-  const handleSort = (column: ProductSortKey) => {
-    if (sortColumn !== column) {
-      setSortColumn(column)
-      setSortDir('asc')
-      return
-    }
-    const next = cycleSortDirection(sortDir)
-    setSortDir(next)
-    if (next === 'none') setSortColumn(null)
+  // 词条里的占位 0 换成本租户的实际条数（筛选页签与当前视图）
+  const tabCounts: Record<ProductFilterKey, number> = {
+    all: products.length,
+    incomplete: products.filter((item) => item.confirmedFactCount === 0 || item.localesWithCopy.length === 0).length,
+    expiring: products.filter((item) => item.expiredFactCount > 0).length,
   }
+  const withCount = (label: string, count: number) => label.replace(/\b0\b/, String(count))
 
   function resetDrawerPanels() {
     setSpecShareFeedback(null)
@@ -436,6 +469,7 @@ export function ProductsCatalogWorkbench({
       setFormSku('')
       setFormModelNo('')
       setFormStatus('DRAFT')
+      setFormPhotoId(null)
       setFormCopyTitleEn('')
       setFormCopyDescEn('')
       setLiveFeedback(null)
@@ -450,9 +484,10 @@ export function ProductsCatalogWorkbench({
     setFormSlug(row.slug)
     setFormSku(row.sku ?? '')
     setFormModelNo(row.modelNo ?? '')
+    setFormPhotoId(row.mainAssetId)
     setFormStatus(row.status === 'ACTIVE' || row.status === 'DISCONTINUED' ? row.status : 'DRAFT')
-    setFormCopyTitleEn('')
-    setFormCopyDescEn('')
+    setFormCopyTitleEn(row.enCopy?.title ?? '')
+    setFormCopyDescEn(row.enCopy?.description ?? '')
     setLiveFeedback(null)
     resetDrawerPanels()
     detailFocus.openFrom(event)
@@ -534,9 +569,16 @@ export function ProductsCatalogWorkbench({
       setLiveFeedback({ kind: 'err', text: lt.errorNotice })
       return
     }
+    // 没有标题的文案存不了，发任何请求之前先提示
+    if (!formCopyTitleEn.trim() && (formCopyDescEn.trim() || (editingId && activeEditingProduct?.enCopy))) {
+      setLiveFeedback({ kind: 'err', text: lt.titleRequiredNotice })
+      return
+    }
 
     setLiveBusy(true)
     setLiveFeedback(null)
+    // 主图只在改过时才发送，保存其他字段不动它
+    const photo = formPhotoId !== (activeEditingProduct?.mainAssetId ?? null) ? { mainAssetId: formPhotoId } : {}
     try {
       let targetId = editingId
       let latestRow: MerchantProductRowView | null = null
@@ -565,40 +607,30 @@ export function ProductsCatalogWorkbench({
         latestRow = created.product
       }
 
-      // 若填写了英文文案，确保在 DRAFT 状态保存文案后再切换目标上架状态
-      if (formCopyTitleEn.trim() && targetId) {
-        if (editingId && formStatus !== 'DRAFT') {
-          await fetch(`/api/merchant/products/${targetId}/basic`, {
-            method: 'PATCH',
-            mode: 'same-origin',
-            cache: 'no-store',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ status: 'DRAFT' }),
-          })
+      // 内容有变化才写文案；服务端在一个事务里写入，上架状态不动
+      const baseline = editingId ? (activeEditingProduct?.enCopy ?? null) : null
+      const title = formCopyTitleEn.trim()
+      const description = formCopyDescEn.trim() || null
+      let copyFailed = false
+      if (title && targetId && (title !== baseline?.title || description !== baseline.description)) {
+        const next: EnCopySnapshot = {
+          locale: 'en',
+          title,
+          description,
+          sellingPoints: baseline?.sellingPoints ?? [],
+          applications: baseline?.applications ?? [],
         }
         const copyRes = await fetch(`/api/merchant/products/${targetId}/copy/en`, {
           method: 'PUT',
           mode: 'same-origin',
           cache: 'no-store',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            expected: null,
-            next: {
-              locale: 'en',
-              title: formCopyTitleEn.trim(),
-              description: formCopyDescEn.trim() || null,
-              sellingPoints: [],
-              applications: [],
-            },
-          }),
+          body: JSON.stringify({ expected: baseline, next, keepListed: true }),
         })
-        if (!copyRes.ok) {
-          setLiveFeedback({ kind: 'err', text: lt.errorNotice })
-          return
-        }
+        copyFailed = !copyRes.ok
       }
 
-      if (targetId && (editingId !== null || formStatus !== 'DRAFT' || formCopyTitleEn.trim())) {
+      if (targetId && (editingId !== null || formStatus !== 'DRAFT' || formCopyTitleEn.trim() || formPhotoId !== null)) {
         const patchRes = await fetch(`/api/merchant/products/${targetId}/basic`, {
           method: 'PATCH',
           mode: 'same-origin',
@@ -610,6 +642,7 @@ export function ProductsCatalogWorkbench({
             sku: formSku.trim() || null,
             modelNo: formModelNo.trim() || null,
             status: formStatus,
+            ...photo,
           }),
         })
         if (!patchRes.ok) {
@@ -631,7 +664,7 @@ export function ProductsCatalogWorkbench({
             products: exists ? base.products.map((x) => (x.id === savedRow.id ? savedRow : x)) : [savedRow, ...base.products],
           }
         })
-        setLiveFeedback({ kind: 'ok', text: lt.savedNotice })
+        setLiveFeedback(copyFailed ? { kind: 'err', text: lt.copyNotSavedNotice } : { kind: 'ok', text: lt.savedNotice })
       }
     } catch {
       setLiveFeedback({ kind: 'err', text: lt.errorNotice })
@@ -692,7 +725,7 @@ export function ProductsCatalogWorkbench({
           <Button type="button" variant="outline" className="ui-press-outline" onClick={importFocus.openFrom}>
             {p.batchImport}
           </Button>
-          <Button type="button" variant="default" className="ui-press-primary" onClick={handleOpenCreate}>
+          <Button type="button" variant="default" className="ui-press-primary" disabled={liveBusy} onClick={handleOpenCreate}>
             {p.createProduct}
           </Button>
         </div>
@@ -703,7 +736,7 @@ export function ProductsCatalogWorkbench({
         <SegmentedControl value={filter} onValueChange={(next) => setFilter(next as ProductFilterKey)} aria-label={p.filtersLabel}>
           {PRODUCT_FILTER_KEYS.map((key) => (
             <SegmentedControlItem key={key} value={key}>
-              {p.filterTabs[key]}
+              {withCount(p.filterTabs[key], tabCounts[key])}
             </SegmentedControlItem>
           ))}
         </SegmentedControl>
@@ -719,7 +752,7 @@ export function ProductsCatalogWorkbench({
           className="w-full sm:w-72"
         />
 
-        <span className="ml-auto type-caption text-ink-muted">{p.summaryTemplate}</span>
+        <span className="ml-auto type-caption text-ink-muted">{withCount(p.summaryTemplate, visibleProducts.length)}</span>
       </div>
 
       {/* D09 主表卡 (8:837) — loading / error / empty-or-rows */}
@@ -742,7 +775,7 @@ export function ProductsCatalogWorkbench({
               <thead>
                 <tr className="border-b border-line bg-surface-muted">
                   {PRODUCT_SORT_KEYS.map((colKey) => (
-                    <SortableHeader key={colKey} sort={sortColumn === colKey ? sortDir : 'none'} onSort={() => handleSort(colKey)}>
+                    <SortableHeader key={colKey} sort={sort.dirFor(colKey)} onSort={() => sort.toggle(colKey)}>
                       {p.columns[colKey]}
                     </SortableHeader>
                   ))}
@@ -759,7 +792,7 @@ export function ProductsCatalogWorkbench({
                         <p className="type-body-strong text-ink">{p.emptyTitle}</p>
                         <p className="type-body text-ink-muted">{p.emptyBody}</p>
                         <div className="pt-2">
-                          <Button type="button" variant="outline" className="ui-press-outline" onClick={handleOpenCreate}>
+                          <Button type="button" variant="outline" className="ui-press-outline" disabled={liveBusy} onClick={handleOpenCreate}>
                             {p.createProduct}
                           </Button>
                         </div>
@@ -768,8 +801,22 @@ export function ProductsCatalogWorkbench({
                   </tr>
                 ) : (
                   visibleProducts.map((row) => (
-                    <tr key={row.id} className="hover:bg-surface-hover">
-                      <td className="px-3 py-3 text-sm font-medium text-ink">{row.nameZh}</td>
+                    <tr key={row.id} id={`product-${row.id.replaceAll('-', '')}`} className="scroll-mt-24 target:bg-brand-soft hover:bg-surface-hover">
+                      <td className="px-3 py-3 text-sm font-medium text-ink">
+                        <span className="flex items-center gap-2">
+                          {row.mainAssetId ? (
+                            <img
+                              src={assetContentSrc(row.mainAssetId)}
+                              alt=""
+                              width={40}
+                              height={40}
+                              loading="lazy"
+                              className="size-10 shrink-0 rounded-[var(--radius-control)] border border-line object-cover"
+                            />
+                          ) : null}
+                          {row.nameZh}
+                        </span>
+                      </td>
                       <td className="px-3 py-3 text-sm text-ink-muted">{row.sku ?? row.modelNo ?? '—'}</td>
                       <td className="px-3 py-3 text-sm text-ink-muted">{row.categoryNameZh ?? '—'}</td>
                       <td className="px-3 py-3 text-sm tabular-nums text-ink-muted">
@@ -793,6 +840,7 @@ export function ProductsCatalogWorkbench({
                           size="sm"
                           data-product-live-action="edit"
                           data-product-id={row.id}
+                          disabled={liveBusy}
                           onClick={(e) => handleOpenEdit(row, e)}
                         >
                           {lt.editRow}
@@ -917,7 +965,7 @@ export function ProductsCatalogWorkbench({
 
           <SheetHeader className="gap-2">
             <SheetTitle className="type-h2 text-ink">{p.detail.title}</SheetTitle>
-            <SheetDescription className="type-body text-ink-muted">{p.detail.subtitle}</SheetDescription>
+            <SheetDescription className="type-body text-ink-muted">{liveEnabled ? lt.drawerSubtitle : p.detail.subtitle}</SheetDescription>
             <div className="flex flex-wrap items-center gap-2 pt-1">
               {liveEnabled ? (
                 <>
@@ -1051,7 +1099,8 @@ export function ProductsCatalogWorkbench({
             ) : null}
           </SheetHeader>
 
-          <div className="overflow-x-auto pb-1">
+          {/* 分段与右栏只属于未接数据的画框；实时表单没有分区内容可切换 */}
+          <div hidden={liveEnabled} className="overflow-x-auto pb-1">
             <SegmentedControl value={detailTab} onValueChange={(next) => setDetailTab(next as ProductDetailTabKey)} aria-label={p.detail.tabsLabel}>
               {PRODUCT_DETAIL_TAB_KEYS.map((tabKey) => (
                 <SegmentedControlItem key={tabKey} value={tabKey} className="whitespace-nowrap">
@@ -1061,7 +1110,7 @@ export function ProductsCatalogWorkbench({
             </SegmentedControl>
           </div>
 
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+          <div className={liveEnabled ? 'grid gap-4' : 'grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]'}>
             <section aria-live="polite" aria-atomic="true" className="space-y-3 rounded-[var(--radius-card)] border border-line bg-canvas p-5">
               {liveEnabled ? (
                 <div data-product-live-form="" className="space-y-3">
@@ -1134,6 +1183,66 @@ export function ProductsCatalogWorkbench({
                     </label>
                   </div>
 
+                  <fieldset disabled={liveBusy} className="space-y-2 rounded-[var(--radius-control)] border border-line p-3">
+                    <legend className="px-1 text-xs font-medium text-ink">{lt.photoLabel}</legend>
+                    <p className="text-xs text-ink-muted">{lt.photoHint}</p>
+                    <div data-product-photo="current" className="flex flex-wrap items-center gap-3">
+                      {formPhotoId ? (
+                        <>
+                          <img
+                            src={assetContentSrc(formPhotoId)}
+                            alt={lt.photoLabel}
+                            width={96}
+                            height={96}
+                            className="size-24 rounded-[var(--radius-control)] border border-line object-cover"
+                          />
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="min-h-11"
+                            data-product-live-action="remove-photo"
+                            onClick={() => setFormPhotoId(null)}
+                          >
+                            {lt.photoRemove}
+                          </Button>
+                        </>
+                      ) : (
+                        <p className="text-xs text-ink-muted">{lt.photoNone}</p>
+                      )}
+                    </div>
+                    {snapshot?.uploadedImageAssets.length ? (
+                      <div className="flex max-h-48 flex-wrap gap-2 overflow-y-auto p-1">
+                        {snapshot.uploadedImageAssets.map((asset) => (
+                          <label
+                            key={asset.id}
+                            className="relative cursor-pointer rounded-[var(--radius-control)] border-2 border-transparent has-checked:border-brand has-focus-visible:outline-2 has-focus-visible:outline-brand"
+                          >
+                            <input
+                              type="radio"
+                              name="product-photo"
+                              className="absolute inset-0 cursor-pointer opacity-0"
+                              aria-label={asset.storageKey.split('/').at(-1)}
+                              data-product-photo-option={asset.id}
+                              checked={formPhotoId === asset.id}
+                              onChange={() => setFormPhotoId(asset.id)}
+                            />
+                            <img
+                              src={assetContentSrc(asset.id)}
+                              alt=""
+                              width={64}
+                              height={64}
+                              loading="lazy"
+                              className="pointer-events-none size-16 rounded-[var(--radius-control)] object-cover"
+                            />
+                          </label>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-xs text-ink-muted">{lt.photoEmpty}</p>
+                    )}
+                  </fieldset>
+
                   <label className="flex flex-col gap-1 text-xs font-medium text-ink">
                     <span>{lt.copyDescEnLabel}</span>
                     <textarea
@@ -1173,7 +1282,7 @@ export function ProductsCatalogWorkbench({
               )}
             </section>
 
-            <aside className="space-y-4">
+            <aside hidden={liveEnabled} className="space-y-4">
               <section className="space-y-3 rounded-[var(--radius-card)] border border-line bg-canvas p-4">
                 <h3 className="type-h3 text-ink">{p.detail.completenessTitle}</h3>
                 <Stepper aria-label={p.detail.completenessTitle}>
@@ -1200,10 +1309,20 @@ export function ProductsCatalogWorkbench({
         <SheetContent side="right" closeLabel={copy.common.close} onCloseAutoFocus={importFocus.restoreFocus} className="w-full max-w-lg gap-4 p-6">
           <SheetHeader>
             <SheetTitle className="type-h2 text-ink">{p.importSheet.title}</SheetTitle>
-            <SheetDescription className="type-body text-ink-muted">{p.importSheet.description}</SheetDescription>
+            <SheetDescription className="type-body text-ink-muted">{liveEnabled ? lt.batchImportBody : p.importSheet.description}</SheetDescription>
           </SheetHeader>
-          {importOpen ? <ImportSelection copy={p.importSheet} /> : null}
-          <DataRow label={p.importSheet.formatLabel} value={p.importSheet.formatValue} />
+          {liveEnabled ? (
+            <Button asChild variant="default" className="min-h-11 whitespace-normal">
+              <Link href="/products/new-sku?tab=batch" data-product-batch-link="">
+                {lt.openBatchImportCta}
+              </Link>
+            </Button>
+          ) : (
+            <>
+              {importOpen ? <ImportSelection copy={p.importSheet} /> : null}
+              <DataRow label={p.importSheet.formatLabel} value={p.importSheet.formatValue} />
+            </>
+          )}
         </SheetContent>
       </Sheet>
     </div>

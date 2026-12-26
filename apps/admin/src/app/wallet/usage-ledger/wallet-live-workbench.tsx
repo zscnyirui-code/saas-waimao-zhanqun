@@ -52,6 +52,7 @@ function usageStatusBadgeClass(status: UsageLedgerStatus): string {
       return 'border-ok/30 bg-ok-soft text-ok'
     case 'DISPUTED':
       return 'border-info/30 bg-info-soft text-info'
+    case 'DECLINED':
     case 'ADJUSTED':
       return 'border-line bg-surface-muted text-ink-muted'
   }
@@ -227,6 +228,20 @@ export function WalletLiveWorkbench(props: WalletLiveWorkbenchProps) {
       }
     },
     [loadingPage, pageSize, wallet.currency],
+  )
+
+  const handleAdjustmentsPage = useCallback(
+    async (nextPage: number) => {
+      if (nextPage < 1 || loadingPage) return
+      setLoadingPage(true)
+      try {
+        const res = await fetch(`/api/merchant/wallet?adjustmentsPage=${nextPage}`, { method: 'GET', mode: 'same-origin', cache: 'no-store' })
+        if (res.ok) setWallet(normalizeMerchantWalletOverview(await res.json().catch(() => null)))
+      } finally {
+        setLoadingPage(false)
+      }
+    },
+    [loadingPage],
   )
 
   const effectiveCanWrite = !forbidden403 && wallet.canWrite
@@ -549,7 +564,7 @@ export function WalletLiveWorkbench(props: WalletLiveWorkbenchProps) {
                 {copy.states.refreshButton}
               </Button>
             ) : null}
-            {effectiveCanWrite ? (
+            {effectiveCanWrite && wallet.walletOpened !== false ? (
               <Button type="button" data-action="open-invoice-dialog" onClick={handleOpenInvoiceDialog} className="min-h-11">
                 {copy.overview.applyInvoiceButton}
               </Button>
@@ -557,11 +572,22 @@ export function WalletLiveWorkbench(props: WalletLiveWorkbenchProps) {
           </div>
         </div>
 
+        {wallet.walletOpened === false ? (
+          <p role="status" className="type-body text-ink-muted">
+            {copy.overview.noWalletHint}{' '}
+            <Link href="/wallet/transfer" className="inline-flex min-h-11 items-center underline">
+              {copy.nav.openTransfer}
+            </Link>
+          </p>
+        ) : null}
+
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <article data-kpi="availableBalance" className="min-w-0 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
             <p className="type-caption text-ink-muted">{copy.overview.availableBalanceLabel}</p>
             <p className="mt-2 type-metric text-ink [overflow-wrap:anywhere]">
-              {formatWalletLedgerAmount(wallet.availableBalanceMicros, wallet.availableBalanceMinor, locale, wallet.currency)}
+              {wallet.walletOpened === false
+                ? '—'
+                : formatWalletLedgerAmount(wallet.availableBalanceMicros, wallet.availableBalanceMinor, locale, wallet.currency)}
             </p>
             <p className="mt-2 type-caption text-ink-subtle [overflow-wrap:anywhere]">{copy.overview.availableBalanceHint}</p>
           </article>
@@ -569,7 +595,7 @@ export function WalletLiveWorkbench(props: WalletLiveWorkbenchProps) {
           <article data-kpi="monthlyUsage" className="min-w-0 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
             <p className="type-caption text-ink-muted">{copy.overview.monthlyUsageLabel}</p>
             <p className="mt-2 type-metric text-ink [overflow-wrap:anywhere]">
-              {formatWalletLedgerAmount(wallet.monthlyUsageMicros, wallet.monthlyUsageMinor, locale, wallet.currency)}
+              {wallet.walletOpened === false ? '—' : formatWalletLedgerAmount(wallet.monthlyUsageMicros, wallet.monthlyUsageMinor, locale, wallet.currency)}
             </p>
             <p className="mt-2 type-caption text-ink-subtle [overflow-wrap:anywhere]">{copy.overview.monthlyUsageHint}</p>
           </article>
@@ -577,7 +603,9 @@ export function WalletLiveWorkbench(props: WalletLiveWorkbenchProps) {
           <article data-kpi="monthlyBudgetCap" className="min-w-0 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
             <p className="type-caption text-ink-muted">{copy.overview.monthlyBudgetCapLabel}</p>
             <p className="mt-2 type-metric text-ink [overflow-wrap:anywhere]">
-              {formatWalletLedgerAmount(wallet.monthlyBudgetCapMicros, wallet.monthlyBudgetCapMinor, locale, wallet.currency)}
+              {wallet.walletOpened === false
+                ? '—'
+                : formatWalletLedgerAmount(wallet.monthlyBudgetCapMicros, wallet.monthlyBudgetCapMinor, locale, wallet.currency)}
             </p>
             <p className="mt-2 type-caption text-ink-subtle [overflow-wrap:anywhere]">
               {wallet.monthlyBudgetCapMinor !== null ? copy.overview.monthlyBudgetCapActiveHint : copy.overview.monthlyBudgetCapUnsetHint}
@@ -932,6 +960,41 @@ export function WalletLiveWorkbench(props: WalletLiveWorkbenchProps) {
             </tbody>
           </table>
         </section>
+
+        {wallet.adjustmentsPage !== undefined && wallet.adjustmentsTotalPages !== undefined ? (
+          <nav
+            data-adjustments-pagination="true"
+            aria-label={copy.adjustments.paginationLabel}
+            className="flex flex-wrap items-center justify-between gap-3 pt-1"
+          >
+            <p className="type-caption text-ink-muted">
+              {copy.ledger.pageIndicatorPrefix} {wallet.adjustmentsPage} {copy.ledger.pageIndicatorDivider} {wallet.adjustmentsTotalPages}{' '}
+              {copy.ledger.pageIndicatorSuffix}
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                data-adjustments-action="prev"
+                disabled={wallet.adjustmentsPage <= 1 || loadingPage}
+                onClick={() => void handleAdjustmentsPage((wallet.adjustmentsPage ?? 1) - 1)}
+                className="min-h-11"
+              >
+                {copy.ledger.prevPageButton}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                data-adjustments-action="next"
+                disabled={wallet.adjustmentsPage >= wallet.adjustmentsTotalPages || loadingPage}
+                onClick={() => void handleAdjustmentsPage((wallet.adjustmentsPage ?? 1) + 1)}
+                className="min-h-11"
+              >
+                {copy.ledger.nextPageButton}
+              </Button>
+            </div>
+          </nav>
+        ) : null}
       </section>
 
       {/* 4. 开票申请原生 <dialog>（编辑 -> 确认 -> 加载中 -> 成功回执 / 失败保稿重试） */}

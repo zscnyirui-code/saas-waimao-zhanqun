@@ -1,5 +1,7 @@
+import { isAppError } from '@platform/core'
 import type { EnabledAdminLocale } from '@platform/i18n'
 import Link from 'next/link'
+import { notFound } from 'next/navigation'
 import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { LocalDemoNotice } from '@/components/local-demo-notice'
@@ -7,7 +9,7 @@ import { Button } from '@/components/ui/button'
 import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
-import { readMerchantQuoteDetail } from '@/server/merchant-quotes-payments'
+import { readMerchantQuoteEditorSnapshot } from '@/server/quote-editor-server'
 import { requireSession } from '@/server/session'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
@@ -25,46 +27,14 @@ export default async function QuoteEditorDetailPage({ params }: { params: Promis
 
   let initialSnapshot: QuoteEditorSnapshotInput | undefined
   if (!unprovisionedDemo && hasConfiguredDatabaseUrl() && isValidUuid(session.tenantId) && isValidUuid(session.userId) && isValidUuid(quoteId)) {
+    let missing = false
     try {
-      const db = await getDb()
-      const detail = await readMerchantQuoteDetail(db, session, quoteId)
-      const roleRes = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
-        const res = await tx.query<{ role: string }>(
-          `SELECT m.role FROM membership m WHERE m.tenant_id = $1 AND m.user_id = $2 AND m.status = 'ACTIVE' LIMIT 1`,
-          [session.tenantId, session.userId],
-        )
-        return res.rows[0]?.role ?? 'SALES'
-      })
-      initialSnapshot = {
-        actorRole: roleRes,
-        emailConfigured: Boolean(process.env.SMTP_HOST || process.env.RESEND_API_KEY),
-        pdfServiceConnected: false,
-        quote: {
-          id: detail.quote.id,
-          number: detail.quote.number,
-          version: detail.quote.hasIssuedVersion ? 2 : 1,
-          status: detail.quote.status,
-          currency: detail.quote.currency,
-          incoterm: detail.quote.incoterm,
-          incotermPlace: detail.quote.incotermPlace,
-          paymentTerms: detail.quote.paymentTerms,
-          leadTime: detail.quote.leadTime,
-          validUntilIso: detail.quote.validUntilIso,
-          lines: detail.lines.map((line) => ({
-            id: line.id,
-            sku: null,
-            description: line.description,
-            quantity: line.quantity,
-            unit: line.unit,
-            unitPriceMinor: line.unitPriceMinor ?? '0',
-            taxBps: 0,
-          })),
-        },
-        revisions: [],
-      }
-    } catch {
-      initialSnapshot = undefined
+      initialSnapshot = await readMerchantQuoteEditorSnapshot(await getDb(), session, quoteId)
+    } catch (error) {
+      // 其他失败交给工作台自己经 API 读取并如实报错
+      missing = isAppError(error) && error.code === 'not_found'
     }
+    if (missing) notFound()
   }
 
   return await AppShell({

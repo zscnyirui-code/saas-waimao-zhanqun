@@ -124,7 +124,7 @@
     "dropTitle": "Drop files here or click to choose",
     "dropHint": "PDF · Excel · Word · JPG/PNG · Max 200 MB each",
     "urlLabel": "Or paste existing public website URL (optional)",
-    "urlHint": "Must start with https:// or http://; leave blank to skip.",
+    "urlHint": "Must start with https:// or http://; leave blank to skip. By saving an address you declare that your company owns that website or store.",
     "urlPlaceholder": "https://example.com",
     "urlError": "Enter a valid https:// or http:// URL, or leave blank to continue.",
     "queueTitle": "Files Queued for Parsing",
@@ -195,7 +195,7 @@
         "title": "1. Complete Business Verification (T1)",
         "desc": "Separate from payment eligibility; does not guarantee search indexing.",
         "tag": "Required",
-        "href": "/settings"
+        "href": "/settings/kyb"
       },
       "domain": {
         "title": "2. Connect Custom Domain",
@@ -213,7 +213,7 @@
         "title": "4. Enable Online Payments (T2)",
         "desc": "Online payment links activate only after payment provider approval.",
         "tag": "Todo",
-        "href": "/wallet"
+        "href": "/settings/payments"
       },
       "products": {
         "title": "5. Add More Products",
@@ -221,7 +221,12 @@
         "tag": "Todo",
         "href": "/products"
       },
-      "team": { "title": "6. Invite Teammates", "desc": "Assign scoped roles; invites never auto-grant owner privileges.", "tag": "Todo", "href": "/settings" }
+      "team": {
+        "title": "6. Invite Teammates",
+        "desc": "Assign scoped roles; invites never auto-grant owner privileges.",
+        "tag": "Todo",
+        "href": "/settings/members"
+      }
     },
     "notifyOptional": "Optional: Receive new inquiry notifications on mobile (delivery times not guaranteed)"
   },
@@ -241,5 +246,35 @@
     "syncReleasesAction": "Refresh Live Site Releases",
     "releasesStatusPrefix": "Recorded site releases:",
     "releasesError": "Could not load live site releases from server right now."
+  },
+  "saved": {
+    "chooseModel": "Your industry pack was set at sign-up. Choose your business type to save this step:",
+    "savedTitle": "Saved for this workspace",
+    "savedNone": "Nothing saved yet. Start setup above, then save your industry and markets below.",
+    "industry": "Industry pack",
+    "model": "Business type",
+    "markets": "Target markets",
+    "locales": "Site languages",
+    "filesDesc": "Upload PDF, Excel, Word or JPG/PNG files up to 7 MB each. Extracted facts are only candidates; nothing publishes until you confirm them.",
+    "filesTitle": "Materials stored for this workspace",
+    "filesEmpty": "No materials stored yet.",
+    "filesHint": "PDF · Excel · Word · JPG/PNG · Max 7 MB each",
+    "uploading": "Saving…",
+    "uploadError": "Could not save. Check the file type and size (7 MB max) and try again.",
+    "saveError": "Your progress could not be saved. Try again.",
+    "facts": "Confirmed facts",
+    "pending": "Waiting for your confirmation",
+    "generate": "Generate site draft",
+    "regenerate": "Apply the chosen style",
+    "generating": "Generating…",
+    "generated": "Your site draft is saved. It is built from a standard layout and your confirmed company facts; nothing is published.",
+    "pages": "Draft pages",
+    "openEditor": "Open in the editor",
+    "preview": "Compare styles",
+    "generateError": "The draft could not be generated. Try again.",
+    "taskDone": "Done",
+    "missingTitle": "Still needed before your site is complete:",
+    "missingProducts": "At least 3 products, each with a real photo. Now:",
+    "missingContact": "A public contact email or phone"
   }
 }

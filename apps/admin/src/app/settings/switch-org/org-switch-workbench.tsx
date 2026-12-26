@@ -402,7 +402,11 @@ export function OrgSwitchWorkbench({
           </div>
 
           {/* 基于当前活跃组织角色即时重载权限徽标与管理写入口 */}
-          <div data-slot="role-capabilities-panel" className="space-y-3 rounded-[var(--radius-control)] border border-line bg-canvas p-3.5">
+          <div
+            data-slot="role-capabilities-panel"
+            hidden={!activeCapabilities.isReadOnlyViewer && !activeCapabilities.canEditSiteAndCatalog}
+            className="space-y-3 rounded-[var(--radius-control)] border border-line bg-canvas p-3.5"
+          >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-medium text-ink-muted">{copy.currentWorkspace.quickManageHeading}</span>
               {activeCapabilities.isReadOnlyViewer ? (
@@ -412,14 +416,14 @@ export function OrgSwitchWorkbench({
                 >
                   {copy.currentWorkspace.readOnlyBadge}
                 </span>
-              ) : (
+              ) : activeCapabilities.canEditSiteAndCatalog ? (
                 <span
                   data-slot="workspace-write-badge"
                   className="inline-flex items-center rounded-[var(--radius-pill)] border border-ok/25 bg-ok-soft px-2.5 py-0.5 text-xs font-medium text-ok"
                 >
                   {copy.currentWorkspace.writeCapableBadge}
                 </span>
-              )}
+              ) : null}
             </div>
 
             {activeCapabilities.isReadOnlyViewer ? (

@@ -1,6 +1,10 @@
 {
   "pageTitle": "财务日结月结对账与报表导出",
   "pageSubtitle": "按日结或月结周期核对收款总额、退款抵扣、手续费与净结算金额，结构化预览防注入转义报表并管理财务导出回执。",
+  "taxNotice": {
+    "own": "开票与报税由商户自行办理。本提示不是税务意见。",
+    "malaysia": "马来西亚：电子发票义务的门槛是 RM 3,000,000（2026 年 9 月 1 日起）。是否适用于你，请向 HASiL 或税务顾问确认。"
+  },
   "nav": {
     "backToQuotes": "返回报价与收款",
     "openWallet": "前往钱包与账单",
@@ -92,6 +96,11 @@
       "daily": "日结",
       "monthly": "月结"
     },
+    "unknownFee": {
+      "fee": "未知",
+      "partialFee": "{amount} + 未知部分",
+      "net": "{amount}（未扣未知手续费）"
+    },
     "clearingInternalOnly": "外部渠道未接入（仅站内账本）",
     "table": {
       "caption": "财务日结与月结对账结算金额明细表",
@@ -127,5 +136,12 @@
       "counterparty": "交易批次与摘要",
       "clearingSource": "清算来源"
     }
+  },
+  "history": {
+    "heading": "历史导出",
+    "description": "本工作区最近生成的 20 次导出。",
+    "empty": "还没有生成过导出。",
+    "rows": "{count} 行",
+    "noFile": "这次导出没有保存文件，请重新生成。"
   }
 }

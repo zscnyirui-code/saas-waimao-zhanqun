@@ -1,7 +1,8 @@
 // D4-06：仅导入买家联系人；不改写已有联系人，也不触发邮件、通知或外部工作流。
 import { publicUrl } from '@platform/access-gate'
 import { ERROR_CODES } from '@platform/core'
-import { parseBuyerContactImport } from '@/server/buyer-contact-csv'
+import { buyerContactRowFailures, parseBuyerContactImport } from '@/server/buyer-contact-csv'
+import { canImportContacts, recordImportFailures } from '@/server/contact-import-failures'
 import { getDb } from '@/server/db'
 import { currentSession } from '@/server/session'
 
@@ -11,7 +12,7 @@ function failure(code: 'unauthenticated' | 'forbidden' | 'invalid_input' | 'exte
   return Response.json({ code }, { status, headers })
 }
 
-async function readBatch(request: Request) {
+async function readBody(request: Request) {
   const reader = request.body?.getReader()
   if (!reader) return failure('invalid_input')
   const bytes = new Uint8Array(maxBodyBytes)
@@ -27,8 +28,7 @@ async function readBatch(request: Request) {
       bytes.set(value, size)
       size += value.byteLength
     }
-    const body = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes.subarray(0, size)))
-    return parseBuyerContactImport(body) ?? failure('invalid_input')
+    return { value: JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes.subarray(0, size))) as unknown }
   } catch {
     return failure('invalid_input')
   } finally {
@@ -45,8 +45,23 @@ export async function POST(request: Request): Promise<Response> {
     const dryRun = url.search === '?dryRun=1'
     if (url.search && !dryRun) return failure('invalid_input')
     if (request.headers.get('content-type')?.split(';', 1)[0]?.trim().toLowerCase() !== 'application/json') return failure('invalid_input', 415)
-    const batch = await readBatch(request)
-    if (batch instanceof Response) return batch
+    const body = await readBody(request)
+    if (body instanceof Response) return body
+    const batch = parseBuyerContactImport(body.value)
+    if (!batch) {
+      // The file is refused as a whole; a commit also keeps which rows were wrong.
+      const failures = dryRun ? [] : buyerContactRowFailures(body.value)
+      if (failures.length) {
+        // Best effort: the answer stays "this file is wrong" even when the rows cannot be recorded.
+        try {
+          const db = await getDb()
+          await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
+            if (await canImportContacts(tx, session)) await recordImportFailures(tx, session, failures)
+          })
+        } catch {}
+      }
+      return failure('invalid_input')
+    }
 
     const db = await getDb()
     return await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
@@ -58,13 +73,7 @@ export async function POST(request: Request): Promise<Response> {
       )
       if (!active.rows.length) return failure('forbidden')
       // 先锁定成员和租户，再以锁定后的角色与配置检查权限。只看自己的业务员不能看全租户去重计数。
-      const guard = await tx.query<{ allowed: boolean }>(
-        `SELECT app_member_can($1,'inquiry.view','read') AND app_member_can($1,'inquiry.reply','write')
-                AND NOT (m.role='SALES' AND t.sales_sees_own_inquiries_only) AS allowed
-         FROM membership m JOIN tenant t ON t.id=m.tenant_id WHERE t.id=$1 AND m.user_id=$2`,
-        [session.tenantId, session.userId],
-      )
-      if (!guard.rows[0]?.allowed) return failure('forbidden')
+      if (!(await canImportContacts(tx, session))) return failure('forbidden')
       if (dryRun) {
         // Preview uses the same whole-tenant import authorization as commit. Return only
         // statuses for the caller's submitted emails, never an existing contact's fields.
@@ -79,13 +88,32 @@ export async function POST(request: Request): Promise<Response> {
         return Response.json({ dryRun: true, imported, skipped: batch.total - imported, failed: 0, rows }, { headers })
       }
       // Commit never returns existing buyers. The tenant/email uniqueness constraint covers concurrent imports.
-      const inserted = await tx.query(
-        `INSERT INTO contact(tenant_id,created_by,source,data_source,email,name)
-         SELECT $1::uuid,$2::uuid,'IMPORT',$3::text,c.email,c.name
-         FROM jsonb_to_recordset($4::jsonb) AS c(email text,name text)
-         ORDER BY c.email ON CONFLICT (tenant_id,email) DO NOTHING`,
+      const inserted = await tx.query<{ email: string }>(
+        `INSERT INTO contact(tenant_id,created_by,source,data_source,email,name,country,phone)
+         SELECT $1::uuid,$2::uuid,'IMPORT',$3::text,c.email,c.name,c.country,c.phone
+         FROM jsonb_to_recordset($4::jsonb) AS c(email text,name text,country text,phone text)
+         ORDER BY c.email ON CONFLICT (tenant_id,email) DO NOTHING RETURNING email`,
         [session.tenantId, session.userId, batch.dataSource, JSON.stringify(batch.contacts)],
       )
+      const fresh = new Set(inserted.rows.map((row) => row.email))
+      // Companies are created and linked only for contacts that were actually added, matched by name.
+      const named = batch.contacts.filter((contact) => contact.company && fresh.has(contact.email))
+      if (named.length) {
+        const rows = JSON.stringify(named)
+        await tx.query(
+          `INSERT INTO company(tenant_id,name,source,data_source,created_by)
+           SELECT DISTINCT ON (lower(c.company)) $1::uuid,c.company,'IMPORT',$3::text,$2::uuid
+           FROM jsonb_to_recordset($4::jsonb) AS c(company text)
+           WHERE NOT EXISTS (SELECT 1 FROM company k WHERE k.tenant_id=$1::uuid AND lower(k.name)=lower(c.company))`,
+          [session.tenantId, session.userId, batch.dataSource, rows],
+        )
+        await tx.query(
+          `UPDATE contact p SET company_id=(SELECT k.id FROM company k WHERE k.tenant_id=$1::uuid AND lower(k.name)=lower(c.company) ORDER BY k.created_at,k.id LIMIT 1)
+           FROM jsonb_to_recordset($2::jsonb) AS c(email text,company text)
+           WHERE p.tenant_id=$1::uuid AND p.email=c.email`,
+          [session.tenantId, rows],
+        )
+      }
       const counts = { imported: inserted.rowCount, skipped: batch.total - inserted.rowCount }
       if (counts.imported > 0) {
         await tx.query(
@@ -94,6 +122,12 @@ export async function POST(request: Request): Promise<Response> {
           [session.tenantId, session.userId, JSON.stringify(counts)],
         )
       }
+      // Skipped rows: an email already in the workspace, or a later repeat within the file.
+      await recordImportFailures(
+        tx,
+        session,
+        batch.rowEmails.flatMap((email, i) => (fresh.delete(email) ? [] : [{ rowNumber: i + 1, field: 'email', reason: 'duplicate_email' }])),
+      )
       return Response.json(counts, { headers })
     })
   } catch (err) {

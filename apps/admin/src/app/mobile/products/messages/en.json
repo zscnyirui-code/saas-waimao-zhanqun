@@ -16,5 +16,30 @@
   "submitAction": "Confirm & Save Publish Draft",
   "savedStatus": "Mobile simple publish draft saved locally (preview only; nothing published automatically).",
   "openEditor": "Open Simple Editor",
-  "openSeo": "Check SEO Health"
+  "openSeo": "Check SEO Health",
+  "list": {
+    "back": "More",
+    "title": "Products",
+    "desktop": "Desktop view",
+    "search": "Search name, model or SKU",
+    "filter": "Filter by status",
+    "all": "All",
+    "noMatch": "No product matches this search.",
+    "edit": "Quick edit",
+    "cancel": "Close",
+    "name": "Product name",
+    "model": "Model number",
+    "statusLabel": "Status",
+    "save": "Save",
+    "saving": "Saving...",
+    "saved": "Saved.",
+    "saveFailed": "Not saved. Check the values and try again.",
+    "saveForbidden": "Not saved. Your role cannot edit products.",
+    "forbidden": "Your role cannot view this workspace's products.",
+    "status": {
+      "DRAFT": "Draft",
+      "ACTIVE": "Active",
+      "DISCONTINUED": "Discontinued"
+    }
+  }
 }

@@ -30,7 +30,7 @@ export default async function SettingsOwnershipPage() {
     <AppShell current="/settings/ownership" title={copy.pageTitle}>
       <div className="mx-auto w-full min-w-0 max-w-5xl space-y-6">
         <header className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0 flex-1 space-y-1.5">
+          <div className="min-w-0 basis-full space-y-1.5 sm:basis-0 sm:grow">
             <h1 className="sr-only md:not-sr-only type-h1 text-ink [overflow-wrap:anywhere]">{copy.pageTitle}</h1>
             <p className="type-body text-ink-muted [overflow-wrap:anywhere]">{copy.pageSubtitle}</p>
           </div>

@@ -7,8 +7,10 @@ import { Icon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { ContactHandoffDialog } from './contact-handoff-dialog'
 import { ContactPrivacyDialog } from './contact-privacy-dialog'
+import { ContactRecordForms } from './contact-record-forms'
 import {
   buildImportFailuresCsv,
+  type ContactGroups,
   CRM_DIRECTORY_ENDPOINTS,
   type DirectoryActorRole,
   type NormalizedContactDetail,
@@ -20,6 +22,7 @@ import {
   normalizeContactDetailPayload,
   normalizeContactsPagePayload,
   normalizeDirectoryRole,
+  normalizeFiledPrivacyRequests,
   normalizeImportFailuresPayload,
   type PrivacyActionKind,
   resolveDirectoryAccess,
@@ -36,6 +39,9 @@ interface FilterState {
   readonly country: string
   readonly source: string
   readonly handoffFrom: string
+  readonly category: string
+  readonly level: string
+  readonly tag: string
 }
 
 const EMPTY_FILTERS: FilterState = {
@@ -43,7 +49,12 @@ const EMPTY_FILTERS: FilterState = {
   country: '',
   source: '',
   handoffFrom: '',
+  category: '',
+  level: '',
+  tag: '',
 }
+
+const NO_GROUPS: ContactGroups = { countries: [], categories: [], levels: [], sources: [] }
 
 const KNOWN_COUNTRY_CODES = ['DE', 'NO', 'ES', 'AU', 'US', 'GB', 'VN'] as const
 const KNOWN_SOURCE_KEYS = ['trade_show', 'website_rfq', 'referral', 'partner', 'manual_import'] as const
@@ -53,6 +64,8 @@ export interface ContactsDirectoryWorkbenchProps {
   readonly activeTenantId: string
   readonly actorRole?: DirectoryActorRole
   readonly initialImportJobId?: string | null
+  /** Company or contact name to filter by on arrival */
+  readonly initialCompany?: string
   readonly pageSize?: number
   readonly failurePageSize?: number
   readonly onCsvDownload?: (csvText: string, filename: string) => void
@@ -63,6 +76,7 @@ export function ContactsDirectoryWorkbench({
   activeTenantId,
   actorRole: propActorRole,
   initialImportJobId = null,
+  initialCompany = '',
   pageSize = 20,
   failurePageSize = 10,
   onCsvDownload,
@@ -73,12 +87,13 @@ export function ContactsDirectoryWorkbench({
   const [loadedTenantId, setLoadedTenantId] = useState<string>(activeTenantId)
   const [listStatus, setListStatus] = useState<DirectoryListStatus>('loading')
   const [contacts, setContacts] = useState<readonly NormalizedDirectoryContact[]>([])
+  const [groups, setGroups] = useState<ContactGroups>(NO_GROUPS)
   const [teamMembers, setTeamMembers] = useState<readonly NormalizedDirectoryTeamMember[]>([])
   const [page, setPage] = useState(1)
   const [total, setTotal] = useState(0)
   const [totalPages, setTotalPages] = useState(1)
-  const [draftFilters, setDraftFilters] = useState<FilterState>(EMPTY_FILTERS)
-  const [appliedFilters, setAppliedFilters] = useState<FilterState>(EMPTY_FILTERS)
+  const [draftFilters, setDraftFilters] = useState<FilterState>({ ...EMPTY_FILTERS, company: initialCompany })
+  const [appliedFilters, setAppliedFilters] = useState<FilterState>({ ...EMPTY_FILTERS, company: initialCompany })
   const [reloadNonce, setReloadNonce] = useState(0)
 
   const [serverRole, setServerRole] = useState<DirectoryActorRole | null>(null)
@@ -114,10 +129,15 @@ export function ContactsDirectoryWorkbench({
   const isCurrentTenantLoaded = loadedTenantId === activeTenantId
   const visibleContacts = isCurrentTenantLoaded ? contacts : []
   const visibleTeamMembers = isCurrentTenantLoaded ? teamMembers : []
+  const visibleGroups = isCurrentTenantLoaded ? groups : NO_GROUPS
+  const countryOptions = [...new Set<string>([...KNOWN_COUNTRY_CODES, ...visibleGroups.countries.map((g) => g.value)])]
+  // The filter offers the sources actually stored; the preset names only stand in until there are any
+  const sourceOptions: readonly string[] = visibleGroups.sources.length ? visibleGroups.sources.map((g) => g.value) : KNOWN_SOURCE_KEYS
   const visibleSelectedId = isCurrentTenantLoaded ? selectedContactId : null
   const visibleDetail = isCurrentTenantLoaded ? contactDetail : null
   const visibleHandoffReceipt = isCurrentTenantLoaded ? lastHandoffReceipt : null
   const visiblePrivacyReceipt = isCurrentTenantLoaded ? lastPrivacyReceipt : null
+  const [filedPrivacy, setFiledPrivacy] = useState<{ contactId: string; requests: ReturnType<typeof normalizeFiledPrivacyRequests> } | null>(null)
   const visibleFailuresPage = isCurrentTenantLoaded ? failuresPage : null
 
   const effectiveRole: DirectoryActorRole = useMemo(() => {
@@ -177,6 +197,9 @@ export function ContactsDirectoryWorkbench({
       country: appliedFilters.country,
       source: appliedFilters.source,
       handoffFrom: appliedFilters.handoffFrom,
+      category: appliedFilters.category,
+      level: appliedFilters.level,
+      tag: appliedFilters.tag,
     })
 
     setListStatus('loading')
@@ -237,6 +260,7 @@ export function ContactsDirectoryWorkbench({
 
         setLoadedTenantId(targetTenantId)
         setContacts(normalized.items)
+        setGroups(normalized.groups)
         setTotal(normalized.total)
         setTotalPages(normalized.totalPages)
         if (normalized.actorRole) setServerRole(normalized.actorRole)
@@ -320,6 +344,28 @@ export function ContactsDirectoryWorkbench({
     [activeTenantId],
   )
 
+  // 已提交的隐私申请：刷新后仍能看到。
+  // biome-ignore lint/correctness/useExhaustiveDependencies: refetch after a new request is filed
+  useEffect(() => {
+    if (!selectedContactId) return
+    const controller = new AbortController()
+    void (async () => {
+      try {
+        const response = await fetch(CRM_DIRECTORY_ENDPOINTS.privacyRequest(selectedContactId), {
+          headers: { accept: 'application/json', 'x-tenant-id': activeTenantId },
+          cache: 'no-store',
+          signal: controller.signal,
+        })
+        if (!response.ok) return
+        const requests = normalizeFiledPrivacyRequests(await response.json())
+        if (!controller.signal.aborted) setFiledPrivacy({ contactId: selectedContactId, requests })
+      } catch {
+        // 读不到时不显示列表，不影响其它操作。
+      }
+    })()
+    return () => controller.abort()
+  }, [activeTenantId, selectedContactId, lastPrivacyReceipt])
+
   // 拉取导入失败行分页数据
   useEffect(() => {
     const trimmedJobId = activeJobId.trim()
@@ -348,7 +394,7 @@ export function ContactsDirectoryWorkbench({
 
         if (controller.signal.aborted || seq !== failuresReqSeqRef.current) return
 
-        if (response.status === 404 || response.status === 501 || response.status === 503) {
+        if (response.status === 404 || response.status === 501) {
           setFailuresPage(null)
           setFailuresStatus('unavailable')
           return
@@ -392,7 +438,30 @@ export function ContactsDirectoryWorkbench({
       country: draftFilters.country.trim(),
       source: draftFilters.source.trim(),
       handoffFrom: draftFilters.handoffFrom.trim(),
+      category: draftFilters.category,
+      level: draftFilters.level,
+      tag: draftFilters.tag.trim(),
     })
+  }
+
+  const filterByGroup = (key: 'country' | 'category' | 'level', value: string) => {
+    const next = { ...appliedFilters, [key]: appliedFilters[key] === value ? '' : value }
+    setDraftFilters(next)
+    setAppliedFilters(next)
+    setPage(1)
+  }
+
+  const groupTags = (contact: NormalizedDirectoryContact) => {
+    const labels = [contact.category, contact.level ? `${copy.groups.level} ${contact.level}` : '', ...contact.tags].filter(Boolean)
+    return labels.length ? (
+      <div className="mt-1 flex flex-wrap gap-1">
+        {labels.map((label) => (
+          <span key={label} data-contact-tag="true" className="rounded-full bg-brand-soft px-2 py-0.5 font-sans text-xs text-brand">
+            {label}
+          </span>
+        ))}
+      </div>
+    ) : null
   }
 
   const handleFilterReset = () => {
@@ -631,7 +700,7 @@ export function ContactsDirectoryWorkbench({
               className="min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 text-sm text-ink"
             >
               <option value="">{copy.filters.countryAll}</option>
-              {KNOWN_COUNTRY_CODES.map((code) => (
+              {countryOptions.map((code) => (
                 <option key={code} value={code}>
                   {formatCountryLabel(code)}
                 </option>
@@ -651,7 +720,7 @@ export function ContactsDirectoryWorkbench({
               className="min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 text-sm text-ink"
             >
               <option value="">{copy.filters.sourceAll}</option>
-              {KNOWN_SOURCE_KEYS.map((srcKey) => (
+              {sourceOptions.map((srcKey) => (
                 <option key={srcKey} value={srcKey}>
                   {formatSourceLabel(srcKey)}
                 </option>
@@ -679,6 +748,63 @@ export function ContactsDirectoryWorkbench({
             </select>
           </div>
 
+          <div className="min-w-0 space-y-1">
+            <label htmlFor={`${companyFieldId}-category`} className="block text-xs font-medium text-ink-muted">
+              {copy.groups.category}
+            </label>
+            <select
+              id={`${companyFieldId}-category`}
+              name="category"
+              value={draftFilters.category}
+              onChange={(e) => setDraftFilters((prev) => ({ ...prev, category: e.target.value }))}
+              className="min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 text-sm text-ink"
+            >
+              <option value="">{copy.groups.allCategories}</option>
+              {visibleGroups.categories
+                .map((g) => g.value)
+                .map((value) => (
+                  <option key={value} value={value}>
+                    {value}
+                  </option>
+                ))}
+            </select>
+          </div>
+
+          <div className="min-w-0 space-y-1">
+            <label htmlFor={`${companyFieldId}-level`} className="block text-xs font-medium text-ink-muted">
+              {copy.groups.level}
+            </label>
+            <select
+              id={`${companyFieldId}-level`}
+              name="level"
+              value={draftFilters.level}
+              onChange={(e) => setDraftFilters((prev) => ({ ...prev, level: e.target.value }))}
+              className="min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 text-sm text-ink"
+            >
+              <option value="">{copy.groups.allLevels}</option>
+              {['A', 'B', 'C'].map((value) => (
+                <option key={value} value={value}>
+                  {value}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="min-w-0 space-y-1">
+            <label htmlFor={`${companyFieldId}-tag`} className="block text-xs font-medium text-ink-muted">
+              {copy.groups.tag}
+            </label>
+            <input
+              id={`${companyFieldId}-tag`}
+              name="tag"
+              type="text"
+              value={draftFilters.tag}
+              placeholder={copy.groups.tagPlaceholder}
+              onChange={(e) => setDraftFilters((prev) => ({ ...prev, tag: e.target.value }))}
+              className="min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 text-sm text-ink"
+            />
+          </div>
+
           <div className="flex flex-wrap items-center gap-2 pt-1 sm:col-span-2 lg:col-span-4">
             <Button type="submit" data-action="apply-filters" className="ui-press-primary min-h-11">
               {copy.filters.submit}
@@ -689,6 +815,39 @@ export function ContactsDirectoryWorkbench({
           </div>
         </form>
       </section>
+
+      {listStatus === 'ready' || listStatus === 'loading' ? (
+        <section
+          data-section="contact-groups"
+          aria-label={copy.groups.heading}
+          className="min-w-0 space-y-2 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)] sm:p-5"
+        >
+          <h2 className="text-sm font-semibold text-ink">{copy.groups.heading}</h2>
+          {(
+            [
+              ['country', copy.groups.country, visibleGroups.countries],
+              ['category', copy.groups.category, visibleGroups.categories],
+              ['level', copy.groups.level, visibleGroups.levels],
+            ] as const
+          ).map(([key, label, values]) => (
+            <div key={key} data-contact-group={key} className="flex min-w-0 flex-wrap items-center gap-2 text-xs">
+              <span className="w-20 shrink-0 text-ink-muted">{label}</span>
+              {values.length === 0 ? <span className="text-ink-subtle">{copy.groups.empty}</span> : null}
+              {values.map((group) => (
+                <button
+                  key={group.value}
+                  type="button"
+                  aria-pressed={appliedFilters[key] === group.value}
+                  onClick={() => filterByGroup(key, group.value)}
+                  className="ui-interactive inline-flex min-h-11 max-w-full items-center rounded-full border border-line bg-canvas px-3 text-ink [overflow-wrap:anywhere] aria-pressed:border-brand aria-pressed:bg-brand-soft aria-pressed:text-brand"
+                >
+                  {key === 'country' ? formatCountryLabel(group.value) : group.value} ({group.count})
+                </button>
+              ))}
+            </div>
+          ))}
+        </section>
+      ) : null}
 
       {/* 主名录内容 + 详情抽屉分栏 */}
       <div className={selectedContact ? 'grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]' : 'space-y-6'}>
@@ -793,10 +952,12 @@ export function ContactsDirectoryWorkbench({
                               </span>
                             ) : null}
                           </div>
+                          {groupTags(contact)}
                         </td>
                         <td className="px-4 py-3 align-top">
                           <div className="text-ink [overflow-wrap:anywhere]">{contact.contactName}</div>
                           <div className="text-xs text-ink-muted [overflow-wrap:anywhere]">{contact.email}</div>
+                          {contact.phone ? <div className="text-xs text-ink-muted [overflow-wrap:anywhere]">{contact.phone}</div> : null}
                         </td>
                         <td className="px-4 py-3 align-top">
                           <div className="text-ink">{formatCountryLabel(contact.country)}</div>
@@ -859,7 +1020,9 @@ export function ContactsDirectoryWorkbench({
                       </div>
                       <p className="text-xs text-ink-muted [overflow-wrap:anywhere]">
                         {contact.contactName} · {contact.email}
+                        {contact.phone ? ` · ${contact.phone}` : null}
                       </p>
+                      {groupTags(contact)}
                     </div>
 
                     <dl className="grid grid-cols-2 gap-2 text-xs">
@@ -977,6 +1140,10 @@ export function ContactsDirectoryWorkbench({
                 <dd className="font-medium text-ink [overflow-wrap:anywhere]">{selectedContact.email}</dd>
               </div>
               <div className="min-w-0">
+                <dt className="text-ink-subtle">{copy.drawer.phoneLabel}</dt>
+                <dd className="font-medium text-ink [overflow-wrap:anywhere]">{selectedContact.phone || '-'}</dd>
+              </div>
+              <div className="min-w-0">
                 <dt className="text-ink-subtle">{copy.drawer.countryLabel}</dt>
                 <dd className="text-ink">{formatCountryLabel(selectedContact.country)}</dd>
               </div>
@@ -1031,6 +1198,37 @@ export function ContactsDirectoryWorkbench({
               ) : null}
             </div>
 
+            {access.canHandoff ? (
+              <ContactRecordForms
+                key={selectedContact.id}
+                contact={selectedContact}
+                categories={visibleGroups.categories.map((g) => g.value)}
+                copy={copy.groups}
+                onGroupsSaved={(saved) => {
+                  setContacts((prev) => prev.map((item) => (item.id === selectedContact.id ? { ...item, ...saved } : item)))
+                  setReloadNonce((n) => n + 1)
+                }}
+                onNoteAdded={() => openContactDetail(selectedContact)}
+              />
+            ) : null}
+
+            {filedPrivacy?.contactId === selectedContact.id && filedPrivacy.requests.length > 0 ? (
+              <div data-section="filed-privacy-requests" className="min-w-0 space-y-1.5 text-xs">
+                <h3 className="font-semibold text-ink">{copy.privacyDialog.filedHeading}</h3>
+                <ul className="space-y-1">
+                  {filedPrivacy.requests.map((request) => (
+                    <li key={request.receiptShortRef} className="text-ink-muted [overflow-wrap:anywhere]">
+                      <span className="font-mono text-ink">{request.receiptShortRef}</span> ·{' '}
+                      {request.action === 'erase' ? copy.privacyDialog.receiptActionErase : copy.privacyDialog.receiptActionExport} ·{' '}
+                      <span className="font-mono">
+                        {request.status} · {request.requestedAtIso}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+
             {/* 关联询盘、报价与商机统一时间线 */}
             <div className="space-y-3">
               <h3 className="text-sm font-semibold text-ink">{copy.drawer.timelineHeading}</h3>
@@ -1047,11 +1245,19 @@ export function ContactsDirectoryWorkbench({
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="inline-flex items-center gap-1.5 font-semibold text-brand">
                           <span>{copy.drawer.timelineKinds[item.kind]}</span>
-                          <span className="font-mono text-ink-subtle">{item.shortRef}</span>
+                          {item.kind === 'inquiry' || item.kind === 'quote' || item.kind === 'deal' ? (
+                            <span className="font-mono text-ink-subtle">{item.shortRef}</span>
+                          ) : null}
                         </span>
-                        <span className="font-mono text-ink-subtle">{item.occurredAtIso}</span>
+                        <time dateTime={item.occurredAtIso} className="text-ink-subtle">
+                          {item.occurredAtIso ? new Date(item.occurredAtIso).toLocaleString(locale) : ''}
+                        </time>
                       </div>
-                      <p className="text-sm font-medium text-ink [overflow-wrap:anywhere]">{item.title}</p>
+                      <p className="text-sm font-medium whitespace-pre-line text-ink [overflow-wrap:anywhere]">{item.title}</p>
+                      {item.kind === 'reply' || item.kind === 'payment' ? (
+                        <p className="text-ink-muted">{(copy.drawer.timelineStatuses as Record<string, string>)[item.status] ?? item.status}</p>
+                      ) : null}
+                      {item.kind === 'note' && item.subtitle ? <p className="text-ink-subtle">{item.subtitle}</p> : null}
                       {item.summary ? <p className="text-ink-muted [overflow-wrap:anywhere]">{item.summary}</p> : null}
                     </li>
                   ))}
@@ -1158,8 +1364,10 @@ export function ContactsDirectoryWorkbench({
                           <div>{row.contactName || '-'}</div>
                           <div className="text-ink-muted">{row.email || '-'}</div>
                         </td>
-                        <td className="px-3 py-2.5 font-mono text-warn">{row.field}</td>
-                        <td className="px-3 py-2.5 text-ink-muted [overflow-wrap:anywhere]">{row.reason}</td>
+                        <td className="px-3 py-2.5 font-mono text-warn">{(copy.importFailures.fields as Record<string, string>)[row.field] ?? row.field}</td>
+                        <td className="px-3 py-2.5 text-ink-muted [overflow-wrap:anywhere]">
+                          {(copy.importFailures.reasons as Record<string, string>)[row.reason] ?? row.reason}
+                        </td>
                       </tr>
                     ))}
                   </tbody>

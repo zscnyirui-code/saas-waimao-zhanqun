@@ -22,7 +22,10 @@ const SECRETS = path.join(DATA, 'secrets.json')
 const RUNTIME = path.join(ROOT, '.eng', 'runtime')
 const HEARTBEAT = path.join(RUNTIME, 'services.json')
 const CONFIG = path.join(ROOT, 'tools', 'dev', 'stack.config.json')
-const PORT = Number(process.env.PORT || 4000)
+// 命令行参数：--port <状态页端口>（优先于 PORT）、--no-apps（只起数据库、迁移和状态页；测试服务器的应用各有自己的 systemd 服务）
+const ARGS = process.argv.slice(2)
+const PORT = Number((ARGS.includes('--port') && ARGS[ARGS.indexOf('--port') + 1]) || process.env.PORT || 4000)
+const NO_APPS = ARGS.includes('--no-apps')
 const PGPORT = Number(process.env.PGPORT || 54329)
 const DB_NAME = process.env.PGDATABASE || 'platform'
 const ONLY = (process.env.STACK_ONLY || '').split(',').map((s) => s.trim()).filter(Boolean)
@@ -371,7 +374,7 @@ async function main() {
     runLocalDemoSeed(secrets)
     heartbeat()
   }
-  for (const def of loadApps()) {
+  for (const def of NO_APPS ? [] : loadApps()) {
     if (ONLY.length && !ONLY.includes(def.name)) continue
     if ((def.needs_db || def.db) && !(pgOk && migOk)) { const s = svc(def.name, 'app', { port: def.port }); s.status = 'skipped'; s.detail = '数据库未就绪'; continue }
     startApp(def, secrets)

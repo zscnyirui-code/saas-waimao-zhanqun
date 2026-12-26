@@ -38,6 +38,8 @@
     "upgradePromptPrefix": "Version upgrade notice: upgraded from prior version ",
     "upgradePromptMiddle": " to current version ",
     "upgradePromptSuffix": ". Owner re-signing is required before domestic endpoint access can resume.",
+    "signerLabel": "Signed by",
+    "revokedByLabel": "Withdrawn by",
     "signedAtLabel": "Signed timestamp (tenant time zone)",
     "revokedAtLabel": "Withdrawn timestamp (tenant time zone)",
     "coveredProvidersLabel": "Authorized domestic providers",
@@ -214,6 +216,23 @@
         "retention": "Missing contractual training opt-out, unverified data-processing terms, or expired tenant eligibility review date.",
         "rule": "Rejected fail-closed by both the pure gateway routing guard and PostgreSQL admission triggers before any payload leaves the platform."
       }
+    }
+  },
+  "live": {
+    "title": "Model overview",
+    "subtitle": "Which model each AI task uses in this workspace, and the consent for processing data in mainland China.",
+    "noKey": "The platform has no model configured, so no real model can be called yet.",
+    "tasksTitle": "Model used by each task",
+    "openConsent": "Sign or withdraw consent",
+    "openRouting": "Change models",
+    "backup": "Backup",
+    "notCallable": "This model cannot be called now.",
+    "usedByEditor": "Used by the AI edit in the site editor. With no choice, the platform default model is used.",
+    "notYetUsed": "No AI feature calls a model for this task yet.",
+    "sources": {
+      "choice": "Your choice",
+      "standard": "Platform standard",
+      "none": "No model chosen"
     }
   }
 }

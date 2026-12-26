@@ -472,7 +472,8 @@ export function filterTenantDirectoryItems(items: readonly TenantDirectoryItem[]
   const tierFilter = filters.tier.trim().toUpperCase()
 
   return items.filter((item) => {
-    if (statusFilter && statusFilter !== 'ALL' && item.accountStatus !== statusFilter) {
+    // "Site frozen" is a site state, not an account state
+    if (statusFilter && statusFilter !== 'ALL' && (statusFilter === 'FROZEN' ? item.siteStatus : item.accountStatus) !== statusFilter) {
       return false
     }
     if (tierFilter && tierFilter !== 'ALL' && item.trustTier !== tierFilter) {

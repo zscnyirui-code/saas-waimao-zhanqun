@@ -2,10 +2,12 @@ import type { Metadata } from 'next'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { LanguageSwitcher } from '@/components/language-switcher'
 import { OpsShell } from '@/components/ops-shell'
+import { loadNoticeIntake } from '@/server/ops-notice-intake'
 import enCopy from './messages.en.json'
 import zhCopy from './messages.zh-CN.json'
 import { parseExplicitNoticeViewState } from './notice-authority-model'
 import { NoticeAuthorityWorkbench } from './notice-authority-workbench'
+import { NoticeIntake } from './notice-intake'
 import { requireNoticeAuthorityOpsSession } from './ops-route-session'
 
 export const dynamic = 'force-dynamic'
@@ -21,8 +23,11 @@ export default async function OpsNoticeAuthorityPage({ searchParams }: { readonl
   const session = await requireNoticeAuthorityOpsSession('/notice-authority')
   const [locale, t, params] = await Promise.all([getLocale(), getTranslations(), searchParams ?? Promise.resolve<{ state?: string | string[] }>({})])
   const copy = locale === 'en' ? enCopy : zhCopy
-  const explicitState = parseExplicitNoticeViewState(params.state)
+  const explicitState = session.qaTenantIds ? 'forbidden' : parseExplicitNoticeViewState(params.state)
+  const effectiveRole = session.staffRole ?? session.role
   const staffStatusLabel = `${session.email} · ${session.role}`
+
+  const intake = await loadNoticeIntake(session)
 
   return (
     <OpsShell
@@ -33,7 +38,8 @@ export default async function OpsNoticeAuthorityPage({ searchParams }: { readonl
       languageSwitcher={<LanguageSwitcher />}
       staffStatusLabel={staffStatusLabel}
     >
-      <NoticeAuthorityWorkbench locale={locale} viewState={explicitState} currentStaffId={session.staffId} currentStaffRole={session.role} />
+      <NoticeAuthorityWorkbench liveData locale={locale} viewState={explicitState} currentStaffId={session.staffId} currentStaffRole={effectiveRole} />
+      {intake ? <NoticeIntake locale={locale} tenants={intake.tenants} /> : null}
     </OpsShell>
   )
 }

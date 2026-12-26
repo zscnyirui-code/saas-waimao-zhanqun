@@ -8,6 +8,7 @@ import { popUndoState, pushUndoState } from '@/editor/ai-edit'
 import { HoldToTalk } from '@/editor/hold-to-talk'
 import { deepEqual } from '@/editor/tree'
 import { type AiProposeResult, aiProposeAction } from './actions'
+import { AiFeedback } from './ai-feedback'
 import type { EditorLocale } from './demo-page'
 
 const BTN =
@@ -28,6 +29,7 @@ export function AiPanel({ data, locale, onReplace }: { data: Data; locale: Edito
   const [undoStack, setUndoStack] = useState<Data[]>([])
   const [note, setNote] = useState<Note>(null)
   const [appliedCount, setAppliedCount] = useState<number | null>(null)
+  const [proposalNo, setProposalNo] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
   const focusInput = (): void => {
     requestAnimationFrame(() => inputRef.current?.focus())
@@ -50,7 +52,10 @@ export function AiPanel({ data, locale, onReplace }: { data: Data; locale: Edito
       return null
     })
     setBusy(false)
-    if (r) setReview({ source, locale, result: r })
+    if (r) {
+      setProposalNo((n) => n + 1)
+      setReview({ source, locale, result: r })
+    }
   }
 
   const result = review?.result
@@ -64,9 +69,19 @@ export function AiPanel({ data, locale, onReplace }: { data: Data; locale: Edito
     proposal?.mode === 'sandbox'
       ? proposal.fallbackReason === 'insufficient_balance'
         ? t('aiFallbackInsufficientBalance')
-        : proposal.fallbackReason === 'gateway_error'
-          ? t('aiFallbackGatewayError')
-          : t('aiFallbackMissingKeyMode')
+        : proposal.fallbackReason === 'output_rejected'
+          ? t('aiFallbackOutputRejected')
+          : proposal.fallbackReason === 'price_unavailable'
+            ? t('aiFallbackPriceUnavailable')
+            : proposal.fallbackReason === 'duplicate_request'
+              ? t('aiFallbackDuplicate')
+              : proposal.fallbackReason === 'gateway_error'
+                ? t('aiFallbackGatewayError')
+                : proposal.fallbackReason === 'model_not_allowed'
+                  ? t('aiFallbackModelNotAllowed')
+                  : proposal.fallbackReason === 'read_only'
+                    ? t('aiFallbackReadOnly')
+                    : t('aiFallbackMissingKeyMode')
       : null
 
   const planSteps: { key: string; text: string }[] = proposal
@@ -90,7 +105,7 @@ export function AiPanel({ data, locale, onReplace }: { data: Data; locale: Edito
           {isGateway ? t('aiGatewayTag') : t('aiSandboxTag')}
         </span>
       </div>
-      <p className="mt-1 text-sm text-ink-muted">{t.raw('aiSandboxNote')}</p>
+      {isGateway ? null : <p className="mt-1 text-sm text-ink-muted">{t.raw('aiSandboxNote')}</p>}
 
       <form className="mt-3 flex flex-wrap items-end gap-2" onSubmit={(e) => void submit(e)}>
         <div className="flex min-w-0 flex-1 basis-72 flex-col gap-1">
@@ -155,9 +170,9 @@ export function AiPanel({ data, locale, onReplace }: { data: Data; locale: Edito
 
       {appliedCount !== null ? (
         <section data-ai-applied="true" className="mt-3 rounded-[var(--radius-card)] border border-ok/25 bg-ok-soft p-3 text-sm">
-          <h3 className="font-semibold text-ink">{locale !== 'en' ? '已应用到草稿' : 'Applied to draft'}</h3>
+          <h3 className="font-semibold text-ink">{uiLocale !== 'en' ? '已应用到草稿' : 'Applied to draft'}</h3>
           <p className="mt-1 text-ink-muted">
-            {locale !== 'en'
+            {uiLocale !== 'en'
               ? `已应用所示 ${appliedCount} 处修改`
               : appliedCount === 1
                 ? 'Applied the 1 change shown'
@@ -180,6 +195,7 @@ export function AiPanel({ data, locale, onReplace }: { data: Data; locale: Edito
             </p>
           ) : null}
 
+          {proposal.mode === 'gateway' && proposal.chargeCapped ? <p className="text-xs text-ink-muted">{t('aiChargeCapped')}</p> : null}
           {proposal.mode === 'gateway' && proposal.endpointKey ? (
             <p className="text-xs text-ink-muted">
               {t('aiCostCaption', {
@@ -207,7 +223,7 @@ export function AiPanel({ data, locale, onReplace }: { data: Data; locale: Edito
 
             {stale ? (
               <p role="status" className="mt-3 rounded-[var(--radius-control)] bg-warn-soft px-3 py-2 text-xs text-warn">
-                {locale === 'zh-CN' ? '草稿已更改，请重新生成提议。' : 'The draft has changed. Request a new proposal.'}
+                {uiLocale === 'zh-CN' ? '草稿已更改，请重新生成提议。' : 'The draft has changed. Request a new proposal.'}
               </p>
             ) : (
               <p className="mt-3 rounded-[var(--radius-control)] bg-ok-soft px-3 py-2 text-xs text-ok">{t('aiValidationClean')}</p>
@@ -245,6 +261,7 @@ export function AiPanel({ data, locale, onReplace }: { data: Data; locale: Edito
               </button>
             </div>
           </div>
+          <AiFeedback key={proposalNo} modelCallId={proposal.modelCallId ?? null} sandbox={proposal.mode === 'sandbox'} />
         </div>
       ) : null}
     </section>

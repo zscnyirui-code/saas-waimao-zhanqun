@@ -1,5 +1,6 @@
 import { createHash, createHmac, randomBytes } from 'node:crypto'
 import { publicUrl } from '@platform/access-gate'
+import type { Tx } from '@platform/db'
 import { NextResponse } from 'next/server'
 import { getDb } from '@/server/db'
 import {
@@ -102,6 +103,8 @@ const HEADER_ALIASES = {
   ctr: new Set(['ctr', '点击率']),
   position: new Set(['avg_position', 'avgposition', 'position', 'average position', 'pos', '排名', '平均排名']),
   status: new Set(['indexing_status', 'indexingstatus', 'indexing status', 'status', 'reason', 'coverage state', '收录状态', '状态', '原因']),
+  // Search Console's indexing drill-down export is "URL,Last crawled": the reason is the report itself, not a column.
+  lastCrawled: new Set(['last crawled', '上次抓取时间', '上次抓取日期']),
 } as const
 
 function readFirstObjectProp(obj: Record<string, unknown>, candidates: readonly string[]): string {
@@ -118,7 +121,9 @@ function readFirstObjectProp(obj: Record<string, unknown>, candidates: readonly 
 
 function parseSearchImportPayload(
   rawText: string,
-): { readonly ok: true; readonly rows: readonly RawSearchImportRecord[] } | { readonly ok: false; readonly code: string; readonly lineNumber?: number } {
+):
+  | { readonly ok: true; readonly rows: readonly RawSearchImportRecord[]; readonly needsStatus?: boolean }
+  | { readonly ok: false; readonly code: string; readonly lineNumber?: number } {
   const cleaned = rawText.replace(/^\uFEFF/, '').trim()
   if (!cleaned) {
     return { ok: false, code: 'empty_search_csv' }
@@ -144,7 +149,7 @@ function parseSearchImportPayload(
     if (!items || items.length === 0) {
       return { ok: false, code: 'empty_search_csv' }
     }
-    if (items.length > 200) {
+    if (items.length > 1000) {
       return { ok: false, code: 'search_csv_batch_too_large' }
     }
 
@@ -222,14 +227,18 @@ function parseSearchImportPayload(
     ctr: firstCols.findIndex((c) => HEADER_ALIASES.ctr.has(c)),
     position: firstCols.findIndex((c) => HEADER_ALIASES.position.has(c)),
     status: firstCols.findIndex((c) => HEADER_ALIASES.status.has(c)),
+    lastCrawled: firstCols.findIndex((c) => HEADER_ALIASES.lastCrawled.has(c)),
   }
 
-  const hasRecognizedHeader = colIdx.page >= 0 && (colIdx.query >= 0 || colIdx.status >= 0 || colIdx.impressions >= 0 || colIdx.clicks >= 0)
+  // Search Console's "Queries" export has no page column; the form's page choice supplies it.
+  const hasRecognizedHeader =
+    (colIdx.page >= 0 && (colIdx.query >= 0 || colIdx.status >= 0 || colIdx.impressions >= 0 || colIdx.clicks >= 0 || colIdx.lastCrawled >= 0)) ||
+    (colIdx.query >= 0 && (colIdx.impressions >= 0 || colIdx.clicks >= 0))
   const dataLines = hasRecognizedHeader ? lines.slice(1) : lines
   if (dataLines.length === 0) {
     return { ok: false, code: 'empty_search_csv' }
   }
-  if (dataLines.length > 200) {
+  if (dataLines.length > 1000) {
     return { ok: false, code: 'search_csv_batch_too_large' }
   }
 
@@ -287,7 +296,7 @@ function parseSearchImportPayload(
     }
   }
 
-  return { ok: true, rows: out }
+  return { ok: true, rows: out, needsStatus: hasRecognizedHeader && colIdx.lastCrawled >= 0 && colIdx.status < 0 }
 }
 
 function parseCleanCount(raw: string): number {
@@ -330,7 +339,8 @@ function formatDatasetResponse(dataset: ExportDataset, rows: readonly Record<str
       },
     )
   }
-  return new Response(buildDatasetCsv(dataset, rows), {
+  // The byte order mark makes Excel read the download as UTF-8 instead of garbling Chinese text.
+  return new Response(`\uFEFF${buildDatasetCsv(dataset, rows)}`, {
     status: 200,
     headers: {
       'Content-Type': 'text/csv; charset=utf-8',
@@ -406,6 +416,12 @@ export async function GET(request: Request): Promise<Response> {
   return formatDatasetResponse(dataset, result.rows, format)
 }
 
+/** Search data is kept against the site's pages, so writing it needs the same right as editing them. */
+async function canEditPages(tx: Pick<Tx, 'query'>, tenantId: string): Promise<boolean> {
+  const res = await tx.query<{ allowed: boolean }>(`SELECT app_member_can($1::uuid, 'page.edit', 'write') AS allowed`, [tenantId])
+  return res.rows[0]?.allowed === true
+}
+
 export async function POST(request: Request): Promise<Response> {
   const url = publicUrl(request)
   const origin = request.headers.get('origin')
@@ -450,6 +466,8 @@ export async function POST(request: Request): Promise<Response> {
     readonly eventType: WebhookEventType
     readonly webhookId?: string
     readonly summary: string
+    /** Set on retry: the failed delivery's own data is sent again. */
+    readonly data?: Record<string, unknown>
   } | null = null
 
   await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
@@ -728,6 +746,10 @@ export async function POST(request: Request): Promise<Response> {
         )
       }
     } else if (action === 'seed_search_queries') {
+      if (!(await canEditPages(tx, session.tenantId))) {
+        errorResp = { status: 403, body: { code: 'forbidden_search_role' } }
+        return
+      }
       const rawQueryText = String(form.get('queryText') ?? '').trim()
       const rawPageInput = String(form.get('pagePath') ?? '').trim()
       const searchEngine = String(form.get('searchEngine') ?? 'GOOGLE')
@@ -827,6 +849,10 @@ export async function POST(request: Request): Promise<Response> {
         ],
       )
     } else if (action === 'import_search_csv' || action === 'import_search_data') {
+      if (!(await canEditPages(tx, session.tenantId))) {
+        errorResp = { status: 403, body: { code: 'forbidden_search_role' } }
+        return
+      }
       const searchEngine = String(form.get('searchEngine') ?? 'GOOGLE')
         .trim()
         .toUpperCase()
@@ -849,6 +875,15 @@ export async function POST(request: Request): Promise<Response> {
         return
       }
 
+      // Applies to rows that carry no reason of their own.
+      const defaultStatus = String(form.get('defaultIndexingStatus') ?? '').trim()
+      if (parsedPayload.needsStatus && !defaultStatus) {
+        errorResp = { status: 400, body: { code: 'missing_indexing_status' } }
+        return
+      }
+
+      // Applies to query rows that carry no page of their own.
+      const defaultPagePath = String(form.get('defaultPagePath') ?? '').trim()
       const catalog = await queryTenantG5RouteCatalog(tx, session.tenantId)
       const validatedRows: {
         readonly queryText: string
@@ -862,7 +897,7 @@ export async function POST(request: Request): Promise<Response> {
       }[] = []
 
       for (const rec of parsedPayload.rows) {
-        const indexingStatus = normalizeG5IndexingStatusInput(rec.rawIndexingStatus)
+        const indexingStatus = normalizeG5IndexingStatusInput(rec.rawIndexingStatus || defaultStatus)
         if (!indexingStatus) {
           errorResp = {
             status: 400,
@@ -871,7 +906,12 @@ export async function POST(request: Request): Promise<Response> {
           return
         }
 
-        const normalizedPath = normalizeG5PagePathInput(rec.rawPage)
+        const rawPage = rec.rawPage || (rec.urlOnlyIndexingRow ? '' : defaultPagePath)
+        if (!rawPage && !rec.urlOnlyIndexingRow) {
+          errorResp = { status: 400, body: { code: 'missing_query_page', lineNumber: rec.lineNumber } }
+          return
+        }
+        const normalizedPath = normalizeG5PagePathInput(rawPage)
         const queryText = rec.rawQuery.trim()
         if (queryText.length < 2 || queryText.length > 240 || !normalizedPath) {
           errorResp = { status: 400, body: { code: 'invalid_search_query_input', lineNumber: rec.lineNumber } }
@@ -904,7 +944,7 @@ export async function POST(request: Request): Promise<Response> {
         if (!matched) {
           errorResp = {
             status: 422,
-            body: { code: 'unverified_page_path', pagePath: rec.rawPage, lineNumber: rec.lineNumber },
+            body: { code: 'unverified_page_path', pagePath: rawPage, lineNumber: rec.lineNumber },
           }
           return
         }
@@ -1079,6 +1119,44 @@ export async function POST(request: Request): Promise<Response> {
         errorResp = { status: 404, body: { code: 'webhook_not_found' } }
         return
       }
+    } else if (action === 'rotate_webhook_secret' || action === 'delete_webhook') {
+      if (member.role !== 'OWNER' && member.role !== 'ADMIN') {
+        errorResp = { status: 403, body: { code: 'forbidden_webhook_role' } }
+        return
+      }
+      const webhookId = String(form.get('webhookId') ?? '').trim()
+      if (!UUID_RE.test(webhookId)) {
+        errorResp = { status: 400, body: { code: 'invalid_webhook_id' } }
+        return
+      }
+      const sigRef = ['tphook', randomBytes(16).toString('hex')].join('_')
+      const changed = await tx.query<{ target_url: string; subscribed_events: string[] }>(
+        action === 'delete_webhook'
+          ? 'DELETE FROM tenant_webhook_endpoint WHERE tenant_id = $1::uuid AND id = $2::uuid RETURNING target_url, subscribed_events'
+          : 'UPDATE tenant_webhook_endpoint SET signing_secret_ref = $3 WHERE tenant_id = $1::uuid AND id = $2::uuid RETURNING target_url, subscribed_events',
+        action === 'delete_webhook' ? [session.tenantId, webhookId] : [session.tenantId, webhookId, sigRef],
+      )
+      const hook = changed.rows[0]
+      if (!hook) {
+        errorResp = { status: 404, body: { code: 'webhook_not_found' } }
+        return
+      }
+      if (action === 'rotate_webhook_secret') {
+        pendingWebhookReceiptCookie = encodeOneTimeWebhookReceiptCookie({
+          tenantId: session.tenantId,
+          userId: session.userId,
+          webhookId,
+          targetUrl: hook.target_url,
+          issuedCredential: sigRef,
+        })
+        createdWebhookJson = {
+          issued: true,
+          webhookId,
+          targetUrl: hook.target_url,
+          subscribedEvents: hook.subscribed_events,
+          signingSecretOnce: sigRef,
+        }
+      }
     } else if (action === 'dry_run_webhook_signature') {
       if (member.role !== 'OWNER' && member.role !== 'ADMIN') {
         errorResp = { status: 403, body: { code: 'forbidden_webhook_role' } }
@@ -1238,6 +1316,43 @@ export async function POST(request: Request): Promise<Response> {
           summary: eventSummary || `Signed ${rawEventType} HTTPS webhook dispatch`,
         }
       }
+    } else if (action === 'retry_webhook_delivery') {
+      if (member.role !== 'OWNER' && member.role !== 'ADMIN') {
+        errorResp = { status: 403, body: { code: 'forbidden_webhook_role' } }
+        return
+      }
+      const deliveryId = String(form.get('deliveryId') ?? '').trim()
+      if (!UUID_RE.test(deliveryId)) {
+        errorResp = { status: 400, body: { code: 'invalid_delivery_id' } }
+        return
+      }
+      const found = await tx.query<{
+        webhook_id: string
+        event_type: WebhookEventType
+        data: Record<string, unknown> | null
+        active: boolean
+        subscribed_events: string[]
+      }>(
+        `SELECT d.webhook_id::text AS webhook_id, d.event_type, d.payload -> 'data' AS data, w.active, w.subscribed_events
+           FROM tenant_webhook_delivery d
+           JOIN tenant_webhook_endpoint w ON w.tenant_id = d.tenant_id AND w.id = d.webhook_id
+          WHERE d.tenant_id = $1::uuid AND d.id = $2::uuid AND d.delivery_status = 'FAILED'`,
+        [session.tenantId, deliveryId],
+      )
+      const failed = found.rows[0]
+      if (!failed?.data) {
+        errorResp = { status: 404, body: { code: 'webhook_delivery_not_found' } }
+        return
+      }
+      if (!failed.active) {
+        errorResp = { status: 409, body: { code: 'webhook_inactive' } }
+        return
+      }
+      if (!failed.subscribed_events.includes(failed.event_type)) {
+        errorResp = { status: 409, body: { code: 'event_not_subscribed_by_webhook' } }
+        return
+      }
+      pendingLiveWebhookDispatch = { eventType: failed.event_type, webhookId: failed.webhook_id, summary: '', data: failed.data }
     } else {
       errorResp = { status: 400, body: { code: 'unknown_growth_action' } }
     }
@@ -1248,6 +1363,7 @@ export async function POST(request: Request): Promise<Response> {
     if (isBrowserHtmlForm) {
       const redirectUrl = new URL(safeReturn, url.origin)
       redirectUrl.searchParams.set('error', String(err.body.code ?? 'invalid_input'))
+      if (typeof err.body.lineNumber === 'number') redirectUrl.searchParams.set('line', String(err.body.lineNumber))
       return NextResponse.redirect(redirectUrl, 303)
     }
     return NextResponse.json(err.body, { status: err.status, headers: { 'Cache-Control': 'private, no-store' } })
@@ -1258,13 +1374,14 @@ export async function POST(request: Request): Promise<Response> {
       readonly eventType: WebhookEventType
       readonly webhookId?: string
       readonly summary: string
+      readonly data?: Record<string, unknown>
     } = pendingLiveWebhookDispatch
     const outcomes = await dispatchMemberWebhookEvent({
       db,
       session,
       eventType: dispatchSpec.eventType,
       webhookId: dispatchSpec.webhookId,
-      payload: {
+      payload: dispatchSpec.data ?? {
         summary: dispatchSpec.summary,
         triggeredBy: session.userId,
       },
@@ -1298,7 +1415,7 @@ export async function POST(request: Request): Promise<Response> {
       readonly htmlNote?: string
     } = directReceipt
     if (accept.includes('text/html') && !wantsJson) {
-      const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(receipt.htmlTitle ?? 'Receipt')}</title></head><body style="font-family:system-ui,sans-serif;max-width:680px;margin:40px auto;padding:24px;line-height:1.5"><h1>${escapeHtml(receipt.htmlTitle ?? 'Receipt')}</h1><p><strong>${escapeHtml(receipt.htmlSecretLabel ?? '')}</strong></p><pre style="background:#f4f4f5;padding:16px;border-radius:8px;overflow-x:auto;font-size:14px">${escapeHtml(receipt.htmlSecretValue ?? '')}</pre><p>${escapeHtml(receipt.htmlNote ?? '此一次性明文回执不会存入数据库（库内仅保存 SHA-256 摘要）。请立即复制保存。')}</p><p><a href="${escapeHtml(safeReturn)}">返回数据与开放接口工作台 →</a></p></body></html>`
+      const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(receipt.htmlTitle ?? 'Receipt')}</title></head><body style="font-family:system-ui,sans-serif;max-width:680px;margin:40px auto;padding:24px;line-height:1.5"><h1>${escapeHtml(receipt.htmlTitle ?? 'Receipt')}</h1><p><strong>${escapeHtml(receipt.htmlSecretLabel ?? '')}</strong></p><pre style="background:#f4f4f5;padding:16px;border-radius:8px;overflow-x:auto;font-size:14px">${escapeHtml(receipt.htmlSecretValue ?? '')}</pre><p>${escapeHtml(receipt.htmlNote ?? '此一次性明文回执不会存入数据库（库内仅保存 SHA-256 摘要）。请立即复制保存。')}</p>${receipt.htmlNote ? '' : '<p lang="en">This key is shown only once; we keep just its SHA-256 hash. Copy it now.</p>'}<p><a href="${escapeHtml(safeReturn)}">返回数据与开放接口工作台 / Back to data &amp; API →</a></p></body></html>`
       return new Response(html, {
         status: receipt.status,
         headers: {

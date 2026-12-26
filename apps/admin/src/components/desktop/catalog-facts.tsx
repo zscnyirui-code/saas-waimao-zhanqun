@@ -12,14 +12,15 @@ import { DataRow } from '@/components/ui/data-row'
 import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmented-control'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { SkeletonTable } from '@/components/ui/skeleton'
-import { SortableHeader, type SortDirection } from '@/components/ui/sortable-header'
+import { SortableHeader } from '@/components/ui/sortable-header'
 import { Stepper, StepperItem } from '@/components/ui/stepper'
 import { UploadDropzone } from '@/components/ui/upload-dropzone'
+import { type SortAccessor, useTableSort } from '@/components/ui/use-table-sort'
+import type { FactReviewDetails } from '@/server/merchant-fact-review'
 import {
   CATALOG_COPY,
   type CatalogCopy,
   type CatalogViewState,
-  cycleSortDirection,
   FACT_SORT_KEYS,
   FACT_STATUS_KEYS,
   type FactSortKey,
@@ -27,6 +28,9 @@ import {
   normalizeCatalogLocale,
 } from './catalog-data'
 import { FactReviewQueue } from './fact-review-queue'
+
+/** The page that really stores and reads files. */
+const UPLOAD_PAGE = '/onboarding/resume-import'
 
 function IntakeSelection({ copy }: { copy: CatalogCopy['facts']['uploadSheet'] }) {
   const [count, setCount] = useState(0)
@@ -77,6 +81,15 @@ export interface MerchantFactRowView {
   readonly effectiveExpired: boolean
   readonly validUntil: string | null
   readonly updatedAtIso: string
+  /** on drafts: what an edit field starts with; null when the value type is not edited */
+  readonly editableText?: string | null
+  // where a fact read from an uploaded file came from
+  readonly sourceFileName?: string
+  readonly evidenceDocumentRef?: string
+  readonly evidenceSourceFile?: string
+  readonly evidenceSnippet?: string
+  readonly evidencePage?: number
+  readonly evidenceStatus?: 'insufficient'
 }
 
 export interface MerchantFactsSnapshotView {
@@ -97,6 +110,8 @@ const LIVE_FACT_COPY = {
     confirmAction: '人工确认',
     statusConfirmed: '已确认有效',
     statusPending: '候选待确认',
+    riskLabel: '风险',
+    pageLabel: '页码',
     statusExpired: 'UTC 已到期不可对外使用',
     statusRejected: '已驳回',
     createSheetTitle: '录入企业或产品候选事实',
@@ -108,6 +123,15 @@ const LIVE_FACT_COPY = {
     submitting: '正在保存…',
     errorHighRisk: '高风险事实需先具备通过一致性核验的证据文件或证书，当前无法直接确认。',
     errorGeneric: '操作未完成，请核对属性键格式或权限。',
+    awaitingReview: '待人工确认候选事实',
+    ledgerTitle: '事实账本',
+    emptyTab: '此状态下没有事实',
+    emptyTabBody: '切换上方状态查看其他事实，或新建一条候选事实。',
+    expiringCertificates: '30 天内到期事实',
+    intakeHint: '可读取 CSV、XLSX 和含文字的 PDF',
+    intakeDrop: '前往资料上传页面',
+    intakeBody: '上传的资料会保存；从以上格式中提出的候选事实须经人工确认。图片、扫描件和 Word 文件只保存，暂不读取。',
+    reviewRule: '在此逐条核对候选事实，确认或驳回。',
   },
   en: {
     loadLedger: 'Load ledger',
@@ -115,6 +139,8 @@ const LIVE_FACT_COPY = {
     confirmAction: 'Confirm fact',
     statusConfirmed: 'Confirmed active',
     statusPending: 'Candidate draft',
+    riskLabel: 'Risk',
+    pageLabel: 'page',
     statusExpired: 'UTC expired (blocked for storefront)',
     statusRejected: 'Rejected',
     createSheetTitle: 'Add Company or Product Candidate Fact',
@@ -126,8 +152,26 @@ const LIVE_FACT_COPY = {
     submitting: 'Saving…',
     errorHighRisk: 'High-risk facts require verified supporting evidence before confirmation.',
     errorGeneric: 'Could not complete fact operation. Verify key format and permissions.',
+    awaitingReview: 'Awaiting human review',
+    ledgerTitle: 'Fact ledger',
+    emptyTab: 'No facts with this status',
+    emptyTabBody: 'Choose another status above, or add a candidate fact.',
+    expiringCertificates: 'Facts expiring within 30 days',
+    intakeHint: 'CSV, XLSX and PDF files with text can be read',
+    intakeDrop: 'Go to the upload page',
+    intakeBody:
+      'Uploaded files are stored. Candidate facts found in the formats above need your confirmation. Images, scans and Word files are only stored, not read yet.',
+    reviewRule: 'Check each candidate fact here, then confirm or reject it.',
   },
 } as const
+
+// 按该列单元格实际显示的内容排序
+const FACT_SORT_VALUES: Readonly<Record<FactSortKey, SortAccessor<MerchantFactRowView>>> = {
+  fact: (row) => row.attributeKey,
+  value: (row) => row.valueDisplay,
+  source: (row) => row.sourceFileName ?? '',
+  confidence: (row) => row.effectiveStatus,
+}
 
 export function FactsDesktopWorkbench({
   locale,
@@ -135,12 +179,14 @@ export function FactsDesktopWorkbench({
   initialState = 'empty',
   liveEnabled = false,
   initialSnapshot = null,
+  reviewDetails,
 }: {
   locale: string
   incotermsTitle: string
   initialState?: CatalogViewState
   liveEnabled?: boolean
   initialSnapshot?: MerchantFactsSnapshotView | null
+  reviewDetails?: FactReviewDetails | undefined
 }) {
   const normLocale = normalizeCatalogLocale(locale)
   const copy = CATALOG_COPY[normLocale]
@@ -149,8 +195,6 @@ export function FactsDesktopWorkbench({
 
   const [viewState, setViewState] = useState<CatalogViewState>(initialState)
   const [statusTab, setStatusTab] = useState<FactStatusKey>('pending')
-  const [sortColumn, setSortColumn] = useState<FactSortKey | null>(null)
-  const [sortDir, setSortDir] = useState<SortDirection>('none')
 
   const [snapshot, setSnapshot] = useState<MerchantFactsSnapshotView | null>(initialSnapshot)
   const [liveBusy, setLiveBusy] = useState(false)
@@ -177,44 +221,9 @@ export function FactsDesktopWorkbench({
     }
   }, [initialSnapshot])
 
-  const filteredItems = useMemo(() => {
-    if (!snapshot) return []
-    const list = snapshot.items.filter((item) => item.effectiveStatus === statusTab)
-    if (sortColumn && sortDir !== 'none') {
-      const factor = sortDir === 'asc' ? 1 : -1
-      list.sort((a, b) => {
-        const av =
-          sortColumn === 'fact'
-            ? a.attributeKey
-            : sortColumn === 'value'
-              ? a.valueDisplay
-              : sortColumn === 'confidence'
-                ? a.riskLevel
-                : (a.subjectLabel ?? a.subjectType)
-        const bv =
-          sortColumn === 'fact'
-            ? b.attributeKey
-            : sortColumn === 'value'
-              ? b.valueDisplay
-              : sortColumn === 'confidence'
-                ? b.riskLevel
-                : (b.subjectLabel ?? b.subjectType)
-        return av.localeCompare(bv) * factor
-      })
-    }
-    return list
-  }, [snapshot, statusTab, sortColumn, sortDir])
-
-  const handleSort = (column: FactSortKey) => {
-    if (sortColumn !== column) {
-      setSortColumn(column)
-      setSortDir('asc')
-      return
-    }
-    const next = cycleSortDirection(sortDir)
-    setSortDir(next)
-    if (next === 'none') setSortColumn(null)
-  }
+  const tabItems = useMemo(() => (snapshot ? snapshot.items.filter((item) => item.effectiveStatus === statusTab) : []), [snapshot, statusTab])
+  const sort = useTableSort({ columns: FACT_SORT_VALUES, rows: tabItems, removable: true })
+  const filteredItems = sort.rows
 
   function recomputeCounts(items: readonly MerchantFactRowView[]) {
     const counts = { pending: 0, confirmed: 0, expired: 0, rejected: 0 }
@@ -333,6 +342,33 @@ export function FactsDesktopWorkbench({
     }
   }
 
+  // Reject and edit are stored by the server; read the ledger again so the page shows what was stored.
+  async function mutateFact(url: string, method: 'POST' | 'PATCH', body: unknown): Promise<number> {
+    if (!liveEnabled || liveBusy) return 0
+    setLiveError(null)
+    try {
+      const res = await fetch(url, {
+        method,
+        mode: 'same-origin',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      })
+      if (!res.ok) return res.status
+      // an edit also changes the server-loaded source details, so take the whole page again
+      if (method === 'PATCH') window.location.reload()
+      else await handleLoadLedger()
+      return res.status
+    } catch {
+      return 0
+    }
+  }
+  const queueActions = {
+    sources: reviewDetails?.sources,
+    onRejectFact: (id: string, reason: string) => mutateFact(`/api/merchant/facts/${id}/reject`, 'POST', { reason }).then((status) => status === 200),
+    onEditFact: (id: string, text: string, validUntil: string | null) => mutateFact(`/api/merchant/facts/${id}`, 'PATCH', { valueText: text, validUntil }),
+  }
+
   return (
     <div data-catalog-page="facts-workbench" data-catalog-state={viewState} className="space-y-5">
       {/* D10 PageHeader (8:1060) */}
@@ -369,9 +405,15 @@ export function FactsDesktopWorkbench({
               </Button>
             </>
           ) : null}
-          <Button type="button" variant="outline" className="ui-press-outline" onClick={uploadFocus.openFrom}>
-            {f.uploadAction}
-          </Button>
+          {snapshot ? (
+            <Button asChild variant="outline" className="ui-press-outline">
+              <Link href={UPLOAD_PAGE}>{f.uploadAction}</Link>
+            </Button>
+          ) : (
+            <Button type="button" variant="outline" className="ui-press-outline" onClick={uploadFocus.openFrom}>
+              {f.uploadAction}
+            </Button>
+          )}
           <Button type="button" variant="default" className="ui-press-primary" onClick={auditFocus.openFrom}>
             {f.batchAuditAction}
           </Button>
@@ -384,28 +426,46 @@ export function FactsDesktopWorkbench({
         <section className="flex min-w-0 flex-col gap-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
           <div className="flex items-center justify-between gap-2">
             <h2 className="type-h3 text-ink">{f.intakeTitle}</h2>
-            <span className="type-caption text-ink-muted">{f.intakeAllLabel}</span>
+            {snapshot ? null : <span className="type-caption text-ink-muted">{f.intakeAllLabel}</span>}
           </div>
 
-          <button
-            type="button"
-            onClick={uploadFocus.openFrom}
-            className="ui-interactive flex min-h-24 w-full flex-col items-center justify-center gap-1.5 rounded-[var(--radius-control)] border border-dashed border-line-strong bg-canvas px-4 py-6 text-center hover:border-brand hover:bg-brand-soft"
-          >
-            <span className="type-body-strong text-ink">{f.dropTitle}</span>
-            <span className="type-caption text-ink-muted">{f.dropHint}</span>
-          </button>
+          {snapshot ? (
+            <>
+              <Link
+                href={UPLOAD_PAGE}
+                className="ui-interactive flex min-h-24 w-full flex-col items-center justify-center gap-1.5 rounded-[var(--radius-control)] border border-dashed border-line-strong bg-canvas px-4 py-6 text-center hover:border-brand hover:bg-brand-soft"
+              >
+                <span className="type-body-strong text-ink">{lt.intakeDrop}</span>
+                <span className="type-caption text-ink-muted">{lt.intakeHint}</span>
+              </Link>
 
-          <div className="rounded-[var(--radius-control)] border border-line bg-canvas p-4">
-            <p className="type-body-strong text-ink">{f.queueEmptyTitle}</p>
-            <p className="mt-1 type-caption text-ink-muted">{f.queueEmptyBody}</p>
-          </div>
+              <div className="rounded-[var(--radius-control)] border border-line bg-canvas p-4">
+                <p className="type-body text-ink-muted">{lt.intakeBody}</p>
+              </div>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={uploadFocus.openFrom}
+                className="ui-interactive flex min-h-24 w-full flex-col items-center justify-center gap-1.5 rounded-[var(--radius-control)] border border-dashed border-line-strong bg-canvas px-4 py-6 text-center hover:border-brand hover:bg-brand-soft"
+              >
+                <span className="type-body-strong text-ink">{f.dropTitle}</span>
+                <span className="type-caption text-ink-muted">{f.dropHint}</span>
+              </button>
+
+              <div className="rounded-[var(--radius-control)] border border-line bg-canvas p-4">
+                <p className="type-body-strong text-ink">{f.queueEmptyTitle}</p>
+                <p className="mt-1 type-caption text-ink-muted">{f.queueEmptyBody}</p>
+              </div>
+            </>
+          )}
         </section>
 
         {/* 右栏：候选事实卡 (8:1097) */}
         <section className="flex min-w-0 flex-col gap-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="type-h3 text-ink">{f.ledgerTitle}</h2>
+            <h2 className="type-h3 text-ink">{snapshot ? lt.ledgerTitle : f.ledgerTitle}</h2>
             <SegmentedControl
               value={statusTab}
               onValueChange={(next) => setStatusTab(next as FactStatusKey)}
@@ -444,7 +504,7 @@ export function FactsDesktopWorkbench({
                 <thead>
                   <tr className="border-b border-line bg-surface-muted">
                     {FACT_SORT_KEYS.map((colKey) => (
-                      <SortableHeader key={colKey} sort={sortColumn === colKey ? sortDir : 'none'} onSort={() => handleSort(colKey)}>
+                      <SortableHeader key={colKey} sort={sort.dirFor(colKey)} onSort={() => sort.toggle(colKey)}>
                         {f.columns[colKey]}
                       </SortableHeader>
                     ))}
@@ -458,8 +518,8 @@ export function FactsDesktopWorkbench({
                     <tr>
                       <td colSpan={FACT_SORT_KEYS.length + 1} className="px-5 py-10 text-center">
                         <div className="mx-auto max-w-md space-y-1.5">
-                          <p className="type-body-strong text-ink">{f.tableEmptyTitle}</p>
-                          <p className="type-body text-ink-muted">{f.tableEmptyBody}</p>
+                          <p className="type-body-strong text-ink">{snapshot ? lt.emptyTab : f.tableEmptyTitle}</p>
+                          <p className="type-body text-ink-muted">{snapshot ? lt.emptyTabBody : f.tableEmptyBody}</p>
                         </div>
                       </td>
                     </tr>
@@ -467,10 +527,16 @@ export function FactsDesktopWorkbench({
                     filteredItems.map((row) => (
                       <tr key={row.id} className="hover:bg-surface-hover">
                         <td className="px-3 py-3 text-xs font-mono text-ink">{row.attributeKey}</td>
-                        <td className="px-3 py-3 text-sm text-ink">{row.valueDisplay}</td>
-                        <td className="px-3 py-3 text-xs text-ink-muted">
-                          <span>{row.riskLevel}</span>
-                          {row.validUntil ? <span className="ml-2 tabular-nums">UTC {row.validUntil}</span> : null}
+                        <td className="px-3 py-3 text-sm text-ink">
+                          {row.valueDisplay}
+                          <span className="mt-0.5 block text-xs text-ink-muted">
+                            {lt.riskLabel}: {row.riskLevel}
+                            {row.validUntil ? <span className="ml-2 tabular-nums">UTC {row.validUntil}</span> : null}
+                          </span>
+                        </td>
+                        <td className="px-3 py-3 text-xs text-ink-muted [overflow-wrap:anywhere]">
+                          {row.sourceFileName ?? '—'}
+                          {row.evidencePage ? ` · ${lt.pageLabel} ${row.evidencePage}` : ''}
                         </td>
                         <td className="px-3 py-3 text-xs">
                           <span
@@ -526,11 +592,11 @@ export function FactsDesktopWorkbench({
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-pill)] bg-warn-soft px-2.5 py-1 type-caption text-warn">
               <span aria-hidden="true" className="size-1.5 rounded-full bg-warn" />
-              {f.auditPendingBadge}
+              {snapshot ? `${lt.awaitingReview}: ${snapshot.counts.pending}` : f.auditPendingBadge}
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-pill)] bg-surface-muted px-2.5 py-1 type-caption text-ink-muted">
               <span aria-hidden="true" className="size-1.5 rounded-full bg-ink-subtle" />
-              {f.auditExpiringBadge}
+              {reviewDetails ? `${lt.expiringCertificates}: ${reviewDetails.expiringCertificates}` : f.auditExpiringBadge}
             </span>
           </div>
         </div>
@@ -550,6 +616,7 @@ export function FactsDesktopWorkbench({
           busy={liveBusy}
           onLoadLedger={handleLoadLedger}
           onConfirmFact={handleConfirmFact}
+          {...queueActions}
         />
       </section>
 
@@ -639,7 +706,7 @@ export function FactsDesktopWorkbench({
             <SheetDescription className="type-body text-ink-muted">{f.auditSheet.description}</SheetDescription>
           </SheetHeader>
 
-          <DataRow label={f.auditSheet.ironRuleTitle} value={f.auditSheet.ironRuleBody} />
+          <DataRow label={f.auditSheet.ironRuleTitle} value={snapshot ? lt.reviewRule : f.auditSheet.ironRuleBody} />
 
           {auditOpen ? (
             <FactReviewQueue
@@ -649,6 +716,7 @@ export function FactsDesktopWorkbench({
               busy={liveBusy}
               onLoadLedger={handleLoadLedger}
               onConfirmFact={handleConfirmFact}
+              {...queueActions}
             />
           ) : null}
         </SheetContent>

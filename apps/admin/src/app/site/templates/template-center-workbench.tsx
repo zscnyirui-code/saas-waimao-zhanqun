@@ -28,6 +28,8 @@ import {
 } from './template-center-model'
 import { TemplateSwitchDialog } from './template-switch-dialog'
 
+const hasStoredAccent = (snapshot: unknown) => Boolean((snapshot as { inquiryAccentPreset?: unknown } | null | undefined)?.inquiryAccentPreset)
+
 export interface TemplateCenterWorkbenchProps {
   readonly locale: EnabledAdminLocale
   readonly initialSiteSnapshot?: unknown
@@ -68,6 +70,8 @@ export function TemplateCenterWorkbench({ locale, initialSiteSnapshot, autoFetch
   const [savingAccent, setSavingAccent] = useState(false)
   const [accentSavedNotice, setAccentSavedNotice] = useState(false)
   const [failedAccentPreset, setFailedAccentPreset] = useState<InquiryAccentPresetKey | null>(null)
+  // 没存过配色时模型回落到 indigo，但它并未生效：不显示为已选，点它要照常保存。
+  const [accentStored, setAccentStored] = useState(() => hasStoredAccent(initialSiteSnapshot))
 
   // 换用其他模板原生 <dialog> 二次确认与草稿回执状态
   const [pendingSwitchSuiteId, setPendingSwitchSuiteId] = useState<string | null>(null)
@@ -80,6 +84,7 @@ export function TemplateCenterWorkbench({ locale, initialSiteSnapshot, autoFetch
 
   useEffect(() => {
     setSiteState(normalizeTemplateSiteSnapshot(initialSiteSnapshot))
+    setAccentStored(hasStoredAccent(initialSiteSnapshot))
     setForbidden403(false)
   }, [initialSiteSnapshot])
 
@@ -103,6 +108,7 @@ export function TemplateCenterWorkbench({ locale, initialSiteSnapshot, autoFetch
         const payload = (await res.json().catch(() => null)) as unknown
         if (cancelled || !payload) return
         setSiteState(normalizeTemplateSiteSnapshot(payload))
+        setAccentStored(hasStoredAccent(payload))
       } catch {
         // 无在线主题接口时保持可浏览态
       }
@@ -144,7 +150,7 @@ export function TemplateCenterWorkbench({ locale, initialSiteSnapshot, autoFetch
   const handleSelectAccentPreset = useCallback(
     async (nextPreset: InquiryAccentPresetKey) => {
       if (effectiveReadOnly || writeMutexRef.current) return
-      if (nextPreset === siteState.inquiryAccentPreset && failedAccentPreset === null) return
+      if (accentStored && nextPreset === siteState.inquiryAccentPreset && failedAccentPreset === null) return
       if (!siteState.siteId || typeof fetch !== 'function') {
         setSiteState((prev) => ({ ...prev, inquiryAccentPreset: nextPreset }))
         setAccentSavedNotice(true)
@@ -188,6 +194,7 @@ export function TemplateCenterWorkbench({ locale, initialSiteSnapshot, autoFetch
           inquiryAccentPreset: nextPreset,
           updatedAt: nextUpdatedAt,
         }))
+        setAccentStored(true)
         setAccentSavedNotice(true)
       } catch {
         setFailedAccentPreset(nextPreset)
@@ -196,7 +203,7 @@ export function TemplateCenterWorkbench({ locale, initialSiteSnapshot, autoFetch
         setSavingAccent(false)
       }
     },
-    [effectiveReadOnly, failedAccentPreset, siteState.activeThemeId, siteState.inquiryAccentPreset, siteState.siteId, siteState.updatedAt],
+    [accentStored, effectiveReadOnly, failedAccentPreset, siteState.activeThemeId, siteState.inquiryAccentPreset, siteState.siteId, siteState.updatedAt],
   )
 
   const handleRequestSwitchTemplate = useCallback(
@@ -284,7 +291,7 @@ export function TemplateCenterWorkbench({ locale, initialSiteSnapshot, autoFetch
       </div>
       <div className="grid min-w-0 grid-cols-2 gap-2">
         {INQUIRY_ACCENT_PRESET_KEYS.map((preset) => {
-          const selected = (failedAccentPreset ?? siteState.inquiryAccentPreset) === preset
+          const selected = (failedAccentPreset ?? (accentStored ? siteState.inquiryAccentPreset : null)) === preset
           return (
             <button
               key={preset}

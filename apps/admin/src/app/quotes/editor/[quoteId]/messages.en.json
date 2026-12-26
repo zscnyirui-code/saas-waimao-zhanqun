@@ -1,6 +1,6 @@
 {
   "pageTitle": "Quote Detail & Editor",
-  "pageSubtitle": "Manage quote line items, multi-currency pricing, and Incoterms with lossless minor-unit integer totals, dual PDF previews, optimistic version checks, and approval controls.",
+  "pageSubtitle": "Edit the saved lines and trade terms, issue the quote according to your role, and download quotation and proforma PDFs.",
   "nav": {
     "backToQuotes": "Back to Quotes",
     "openReconciliation": "Reconciliation Ledger",
@@ -32,10 +32,10 @@
     "readonlyStatusTitle": "This quote revision is locked in read-only mode",
     "readonlyStatusDescription": "Issued, confirmed, superseded, or withdrawn revisions cannot be modified in place so buyer records stay consistent.",
     "approvalRequiredBadge": "Approval Required",
-    "approvalRequiredTitle": "This quote exceeds self-approval thresholds and requires manager approval",
-    "approvalAmountReason": "Grand total exceeds the single-quote direct send limit for your role and requires reviewer sign-off before sending.",
-    "approvalDiscountReason": "Discount ratio exceeds the self-approval discount threshold for your role and requires reviewer sign-off.",
-    "approvalRoleReason": "Your role does not include direct outbound quote issuance permission; submit for approval first.",
+    "approvalRequiredTitle": "This account cannot issue the quote directly",
+    "approvalAmountReason": "The total exceeds your self-issue limit. Save the draft and ask a permitted member to send it.",
+    "approvalDiscountReason": "The discount exceeds your self-issue threshold. Save the draft and ask a permitted member to send it.",
+    "approvalRoleReason": "This account has no permission to send quotes. Save the draft and ask an owner or admin to open this quote and send it. There is no online approval queue.",
     "approverLabel": "Designated Approver"
   },
   "header": {
@@ -72,11 +72,12 @@
     "leadTimePlaceholder": "e.g. 21 working days after deposit",
     "validUntilLabel": "Valid Until",
     "notesLabel": "Document Notes & Packaging Remarks",
-    "notesPlaceholder": "Enter export packaging, pallet reinforcement, or inspection terms"
+    "notesPlaceholder": "Enter export packaging, pallet reinforcement, or inspection terms",
+    "storedFieldsHint": "Quotes do not record SKU, tax rate or order discount, and the currency is fixed when the quote is created. Include any tax or discount in the unit price."
   },
   "lines": {
     "sectionTitle": "Quote Line Items",
-    "sectionHint": "Unit prices are entered as integer minor currency units; quantities and basis-point taxes are computed with lossless integer math.",
+    "sectionHint": "Unit prices are entered as integer minor currency units; amounts are calculated with integer math.",
     "addLine": "Add Line Item",
     "removeLine": "Remove Line",
     "skuLabel": "SKU Code",
@@ -103,19 +104,20 @@
     "savingDraft": "Saving draft…",
     "openSendConfirm": "Send to Buyer",
     "submitApproval": "Submit for Approval",
-    "submittingApproval": "Submitting for approval…",
     "draftSavedNotice": "Draft saved and revision counter synchronized.",
     "saveFailedNotice": "Unable to save right now. Your local edits are preserved—please retry.",
-    "approvalSubmittedNotice": "Submitted for manager approval; this quote is now queued in read-only pending approval state.",
     "shareLinkReceiptTitle": "Quote issued for secure share-link delivery",
-    "shareLinkReceiptBody": "This quote revision is frozen and issued. Because the outbound email channel is not connected, no email was sent; share the secure portal link directly with the buyer.",
+    "shareLinkReceiptBody": "The quote is frozen and issued. No email was sent; copy the buyer link below now and deliver it yourself (it is only shown once).",
     "emailReceiptTitle": "Quote issued and queued for buyer email delivery",
     "emailReceiptBody": "This quote revision is now frozen as an immutable record. Track buyer views from the quote ledger.",
-    "shareLinkLabel": "Secure Portal Share Link"
+    "shareLinkLabel": "Secure Portal Share Link",
+    "approvalUnavailableNotice": "Nothing was submitted: there is no online approval queue. Save the draft and ask an owner or admin to send it.",
+    "saveBeforeSend": "There are unsaved changes. Sending and PDFs use the saved quote, so save the draft first.",
+    "sendFailedNotice": "Sending failed and the quote was not issued. Check every unit price and the valid-until date (must be after today), then retry."
   },
   "pdf": {
     "sectionTitle": "Dual PDF Document Preview & Download",
-    "sectionDescription": "Generate Formal Quote PDF and Proforma Invoice PDF previews independently; rendering failures never discard unsaved line edits.",
+    "sectionDescription": "PDFs are generated from the saved quote; unsaved edits are not included.",
     "quoteTitle": "Formal Quote PDF",
     "quoteSubtitle": "For commercial pricing confirmation and specification review",
     "quoteTrigger": "Generate Quote PDF",

@@ -1,3 +1,4 @@
+import { publicUrl } from '@platform/access-gate'
 import { isOpsQaSessionAllowed } from '@/server/qa-session-policy'
 // 平台运营台（apps/ops）同源 HTTP JSON 路由守卫：
 // 统一强制 Cache-Control: private, no-store、2FA Cookie + PostgreSQL 真库 UUID 平台员工校验、
@@ -58,13 +59,14 @@ export async function currentOpsCookieSession(): Promise<OpsStaffSession | null>
   const rawToken = store.get(OPS_SESSION_COOKIE)?.value
   const session = await verifyOpsSession(rawToken, secret)
   if (!session || !isOpsQaSessionAllowed(session)) return null
-  if (session.qaTenantIds) {
+  // 带服务端会话号的 Cookie 以 session 表为准：退出登录吊销后，旧 Cookie 立即失效
+  if (session.sessionId) {
     try {
       await verifyOpsPlatformStaffInDb(await getOpsDb(), {
         staffId: session.staffId,
         email: session.email,
         sessionId: session.sessionId,
-        allowedRoles: ['REVIEWER', 'SUPPORT'],
+        ...(session.qaTenantIds ? { allowedRoles: ['REVIEWER', 'SUPPORT'] as const } : {}),
       })
     } catch {
       return null
@@ -94,7 +96,8 @@ export async function requireOpsJsonMutation(
 ): Promise<
   { readonly staff: OpsVerifiedStaff; readonly db: Awaited<ReturnType<typeof getOpsDb>>; readonly body: Readonly<Record<string, unknown>> } | Response
 > {
-  const url = new URL(request.url)
+  // nginx 后面 request.url 是进程自己的地址，要按浏览器看到的源比较
+  const url = publicUrl(request)
   if (request.headers.get('origin') !== url.origin) {
     return opsJsonFailure('forbidden')
   }

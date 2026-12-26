@@ -3,11 +3,16 @@ import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { LocalDemoNotice } from '@/components/local-demo-notice'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
+import { readViewedProductNames } from '@/server/product-names'
 import { requireSession } from '@/server/session'
+import { readWeeklySuggestions } from '@/server/weekly-suggestions'
+import { readWeeklyTodos } from '@/server/weekly-todos'
 import en from './messages.en.json'
 import zhCN from './messages.zh-CN.json'
 import { normalizeWeeklyPeriod } from './weekly-analytics-model'
 import { WeeklyAnalyticsWorkbench } from './weekly-analytics-workbench'
+import { WeeklySuggestionsSection } from './weekly-suggestions-section'
+import { WeeklyTodosSection } from './weekly-todos-section'
 
 export const dynamic = 'force-dynamic'
 
@@ -20,6 +25,13 @@ export default async function WeeklyAnalyticsPage(props?: { searchParams?: Promi
   ])
   const copy = locale === 'en' ? en : zhCN
   const initialPeriod = normalizeWeeklyPeriod(resolvedSearch?.period)
+
+  const connected = !unprovisionedDemo && process.env.DATABASE_URL?.trim()
+  const [todos, suggestions] = connected
+    ? await Promise.all([readWeeklyTodos(session).catch(() => null), readWeeklySuggestions(session).catch(() => null)])
+    : [null, null]
+
+  const productNames = unprovisionedDemo ? {} : await readViewedProductNames(session)
 
   return (
     <AppShell current="/analytics/weekly" title={copy.pageTitle}>
@@ -36,12 +48,15 @@ export default async function WeeklyAnalyticsPage(props?: { searchParams?: Promi
         <p className="type-body text-ink-muted">{copy.pageSubtitle}</p>
       </div>
 
+      {todos && <WeeklyTodosSection locale={locale} todos={todos} />}
+      {suggestions && <WeeklySuggestionsSection locale={locale} suggestions={suggestions} />}
+
       {unprovisionedDemo ? (
         <div className="mt-5 max-w-6xl">
           <LocalDemoNotice locale={locale} />
         </div>
       ) : (
-        <WeeklyAnalyticsWorkbench key={locale} locale={locale} initialPeriod={initialPeriod} />
+        <WeeklyAnalyticsWorkbench productNames={productNames} key={locale} locale={locale} initialPeriod={initialPeriod} />
       )}
     </AppShell>
   )

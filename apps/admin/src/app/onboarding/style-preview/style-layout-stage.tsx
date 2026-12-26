@@ -6,7 +6,13 @@ import { Button } from '@/components/ui/button'
 import type { ConfirmedFactPreviewItem, ContextLoadPhase, PreviewViewportKey, StyleSchemeProfile, WatermarkEvaluationResult } from './style-preview-model'
 import type { StylePreviewMessages } from './style-scheme-selector'
 
+export interface OwnPreviewContent {
+  readonly companyName: string
+  readonly products: readonly { readonly name: string; readonly model: string | null }[]
+}
+
 export interface StyleStageCanvasProps {
+  readonly ownContent?: OwnPreviewContent | null
   readonly copy: StylePreviewMessages
   readonly activeProfile: StyleSchemeProfile
   readonly viewport: PreviewViewportKey
@@ -15,10 +21,18 @@ export interface StyleStageCanvasProps {
   readonly stageMode?: 'inline' | 'zoom'
 }
 
-export function StyleStageCanvas({ copy, activeProfile, viewport, watermarkState, confirmedFacts, stageMode = 'inline' }: StyleStageCanvasProps) {
+export function StyleStageCanvas({ copy, activeProfile, viewport, watermarkState, confirmedFacts, ownContent, stageMode = 'inline' }: StyleStageCanvasProps) {
   const isMobile = viewport === 'mobile'
   const scheme = activeProfile.scheme
   const pc = copy.stage.previewContent
+  const ownName = ownContent?.companyName
+  const cards = ownContent?.products.length
+    ? ownContent.products.map((p, i) => ({ key: `own-${i}`, title: p.name, spec: p.model ?? '' }))
+    : [
+        { key: '01', title: pc.cards.oneTitle, spec: pc.cards.oneSpec },
+        { key: '02', title: pc.cards.twoTitle, spec: pc.cards.twoSpec },
+        { key: '03', title: pc.cards.threeTitle, spec: pc.cards.threeSpec },
+      ]
 
   const containerClasses = isMobile
     ? 'relative mx-auto w-full min-w-0 max-w-[390px] overflow-x-clip rounded-[var(--radius-card)] border border-line-strong bg-canvas shadow-[var(--shadow-card)]'
@@ -50,7 +64,7 @@ export function StyleStageCanvas({ copy, activeProfile, viewport, watermarkState
             activeProfile.layout.header === 'centered' && !isMobile ? 'justify-center' : 'justify-between'
           }`}
         >
-          <span className="truncate font-semibold text-ink">{pc.navBrand}</span>
+          <span className="truncate font-semibold text-ink">{ownName ?? pc.navBrand}</span>
           <div className="flex flex-wrap items-center gap-2 text-ink-muted">
             <span>{pc.navProducts}</span>
             {!isMobile ? <span>{pc.navCapabilities}</span> : null}
@@ -66,7 +80,7 @@ export function StyleStageCanvas({ copy, activeProfile, viewport, watermarkState
             className="min-w-0 space-y-3 rounded-[var(--radius-card)] border border-line-strong bg-sidebar p-4 text-sidebar-ink sm:p-5"
           >
             <p className="text-xs font-medium uppercase tracking-wide text-sidebar-ink">{pc.heroEyebrowA}</p>
-            <h3 className="type-h3 text-on-brand">{pc.heroTitleA}</h3>
+            <h3 className="type-h3 text-on-brand">{ownName ?? pc.heroTitleA}</h3>
             <p className="text-xs leading-relaxed text-sidebar-ink">{pc.heroDescA}</p>
             <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
               <span className="rounded-[var(--radius-control)] bg-brand px-3 py-1.5 font-medium text-on-brand">{pc.primaryCta}</span>
@@ -82,7 +96,7 @@ export function StyleStageCanvas({ copy, activeProfile, viewport, watermarkState
           >
             <div className="min-w-0 space-y-2.5">
               <p className="text-xs font-medium text-brand">{pc.heroEyebrowB}</p>
-              <h3 className="type-h3 text-ink">{pc.heroTitleB}</h3>
+              <h3 className="type-h3 text-ink">{ownName ?? pc.heroTitleB}</h3>
               <p className="text-xs leading-relaxed text-ink-muted">{pc.heroDescB}</p>
               <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
                 <span className="rounded-[var(--radius-control)] bg-brand px-3 py-1.5 font-medium text-on-brand">{pc.primaryCta}</span>
@@ -103,7 +117,7 @@ export function StyleStageCanvas({ copy, activeProfile, viewport, watermarkState
         ) : (
           <div data-stage-hero="full-bleed" className="min-w-0 space-y-2.5 rounded-[var(--radius-card)] border border-line bg-brand-soft p-4 sm:p-5">
             <p className="text-xs font-semibold text-brand">{pc.heroEyebrowC}</p>
-            <h3 className="type-h3 text-ink">{pc.heroTitleC}</h3>
+            <h3 className="type-h3 text-ink">{ownName ?? pc.heroTitleC}</h3>
             <p className="text-xs leading-relaxed text-ink-muted">{pc.heroDescC}</p>
             <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
               <span className="rounded-[var(--radius-control)] bg-brand px-3 py-1.5 font-medium text-on-brand">{pc.primaryCta}</span>
@@ -150,13 +164,7 @@ export function StyleStageCanvas({ copy, activeProfile, viewport, watermarkState
               isMobile ? 'grid-cols-1' : activeProfile.layout.productCard === 'side-by-side' ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1 sm:grid-cols-3'
             }`}
           >
-            {(
-              [
-                { key: '01', title: pc.cards.oneTitle, spec: pc.cards.oneSpec },
-                { key: '02', title: pc.cards.twoTitle, spec: pc.cards.twoSpec },
-                { key: '03', title: pc.cards.threeTitle, spec: pc.cards.threeSpec },
-              ] as const
-            ).map((card) => (
+            {cards.map((card) => (
               <div
                 key={card.key}
                 className={`min-w-0 rounded-[var(--radius-control)] border border-line p-3 ${
@@ -201,6 +209,7 @@ export interface StyleLayoutStageProps {
   readonly watermarkState: WatermarkEvaluationResult
   readonly confirmedCount: number | null
   readonly confirmedFacts: readonly ConfirmedFactPreviewItem[]
+  readonly ownContent?: OwnPreviewContent | null
   readonly zoomTriggerRef: RefObject<HTMLButtonElement | null>
   readonly onOpenZoom: () => void
 }
@@ -216,6 +225,7 @@ export function StyleLayoutStage({
   watermarkState,
   confirmedCount,
   confirmedFacts,
+  ownContent,
   zoomTriggerRef,
   onOpenZoom,
 }: StyleLayoutStageProps) {
@@ -309,6 +319,7 @@ export function StyleLayoutStage({
         viewport={viewport}
         watermarkState={watermarkState}
         confirmedFacts={confirmedFacts}
+        ownContent={ownContent}
         stageMode="inline"
       />
     </section>

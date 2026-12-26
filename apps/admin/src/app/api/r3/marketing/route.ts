@@ -1,12 +1,13 @@
 import { publicUrl } from '@platform/access-gate'
 import { AppError, type SiteLocale } from '@platform/core'
 import type { Tx } from '@platform/db'
-import { coreRegistry, type PageData } from '@platform/sitespec'
+import { coreRegistry, normalizeStoredPage, type PageData } from '@platform/sitespec'
 import { NextResponse } from 'next/server'
 import { toPuckData } from '@/editor/puck-data'
 import { getDb } from '@/server/db'
 import { createSitePageInTx, replaceSitePageDraftInTx } from '@/server/editor-lifecycle'
 import { runPublishRelease } from '@/server/editor-publish'
+import { canOperateInbox, executeF5InteractionAction } from '@/server/f5-interactions-pg'
 import {
   type ArticleContent,
   articleContentSha256,
@@ -17,8 +18,9 @@ import {
   buildCampaignSocialBundle,
   buildCampaignTrackingUrl,
   type CampaignTemplateKey,
+  type CitedKbSnapshot,
   CROSS_SITE_SIMILARITY_LIMIT,
-  checkCrossSiteUniqueness,
+  checkArticleUniqueness,
   computeArticleShingles,
   defaultTemplateForCampaignType,
   findArticleLiveReleaseId,
@@ -35,13 +37,13 @@ import {
 } from '@/server/marketing-evidence'
 import { CAMPAIGN_ROWS_SQL } from '@/server/r3-marketing-store'
 import { currentSession } from '@/server/session'
+import { fireAndForgetTenantWebhookEvent } from '@/server/tenant-webhooks'
 
 export const dynamic = 'force-dynamic'
 
+const INBOX_ACTIONS = new Set(['create_interaction', 'convert_to_inquiry', 'approve_reply', 'create_rule', 'toggle_rule'])
+const PAGE_EDIT_ACTIONS = new Set(['create_article', 'repurpose_article_to_posts', 'create_campaign', 'create_campaign_landing', 'update_campaign_status'])
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const ALLOWED_PLATFORMS = ['LINKEDIN', 'FACEBOOK', 'INSTAGRAM', 'YOUTUBE', 'TIKTOK', 'X'] as const
-const ALLOWED_INTERACTION_KINDS = ['COMMENT', 'DIRECT_MESSAGE', 'MENTION'] as const
-const ALLOWED_RULE_ACTIONS = ['DRAFT_REPLY', 'FLAG_HIGH_INTENT', 'HIDE_SPAM'] as const
 const ALLOWED_CONTENT_KINDS = [
   'APPLICATION_GUIDE',
   'SELECTION_GUIDE',
@@ -70,10 +72,6 @@ const ALLOWED_CAMPAIGN_OBJECTIVES = ['RFQ_LEAD_GEN', 'SAMPLE_REQUEST', 'WHITEPAP
 const ALLOWED_CAMPAIGN_STATUSES = ['DRAFT', 'ACTIVE', 'PAUSED', 'COMPLETED'] as const
 const ALLOWED_TEMPLATE_KEYS = ['PRODUCT_LAUNCH', 'TRADE_SHOW_BOOTH', 'SEASONAL_PROMO'] as const
 const ALLOWED_CONTENT_LOCALES = ['en', 'zh-CN'] as const
-const HIGH_INTENT_RE = /\b(price|prices|pricing|moq|quote|quotes|quotation|sample|samples|ies|catalog|catalogs|catalogue)\b/i
-// 不带任何参数或认证说法：入库时没有可引用的已确认事实
-const NEUTRAL_REPLY_DRAFT =
-  'Thank you for reaching out! Could you share your target quantity, required specifications and destination port so our team can prepare a reply?'
 
 function parseStrictIsoDate(raw: string): string | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw)
@@ -228,7 +226,7 @@ async function readPagePublishSnapshotInTx(
     [tenantId, pageId],
   )
   const row = res.rows[0]
-  const page = row?.draft_data?.locales?.[locale]
+  const page = normalizeStoredPage(row?.draft_data?.locales?.[locale])
   if (!row || !page) return null
   return { draftVersion: row.draft_version, page }
 }
@@ -391,9 +389,39 @@ export async function POST(request: Request): Promise<Response> {
     return NextResponse.json(body, { status })
   }
 
+  // inbox actions have one implementation, shared with /api/r3/interactions, including its role check
+  if (INBOX_ACTIONS.has(action)) {
+    const fields = new Map([...form].flatMap(([key, value]) => (typeof value === 'string' ? [[key, value] as const] : [])))
+    const result = await executeF5InteractionAction(session, fields)
+    if (!result.ok) return respondError(result.status, result.body)
+    return NextResponse.redirect(new URL(safeReturn, url.origin), 303)
+  }
+
   const db = await getDb()
   let errorResp = null as { readonly status: number; readonly body: Record<string, unknown> } | null
   let pendingPublishJob = null as PendingPublishJob | null
+
+  /** 依据随文章落库：新建时记下商户所选，审核时按当前事实与知识库快照重写 */
+  const saveArticleEvidenceInTx = async (tx: Tx, articleId: string, factIds: readonly string[], kbCitations: readonly CitedKbSnapshot[]) => {
+    await tx.query('DELETE FROM content_article_fact WHERE tenant_id = $1::uuid AND article_id = $2::uuid', [session.tenantId, articleId])
+    if (factIds.length > 0) {
+      await tx.query(
+        `INSERT INTO content_article_fact (tenant_id, article_id, fact_id, attribute_key, value_snapshot, unit, fact_confirmed_at)
+         SELECT tenant_id, $2::uuid, id, attribute_key, value, unit, confirmed_at
+           FROM fact WHERE tenant_id = $1::uuid AND id = ANY($3::uuid[])`,
+        [session.tenantId, articleId, [...factIds]],
+      )
+    }
+
+    await tx.query('DELETE FROM content_article_kb_citation WHERE tenant_id = $1::uuid AND article_id = $2::uuid', [session.tenantId, articleId])
+    for (const kb of kbCitations) {
+      await tx.query(
+        `INSERT INTO content_article_kb_citation (tenant_id, article_id, kb_entry_id, standard_code, source_org, source_title, claim_snapshot)
+         VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6, $7)`,
+        [session.tenantId, articleId, kb.kbEntryId, kb.standardCode, kb.sourceOrg, kb.sourceTitle, kb.claimSnapshot],
+      )
+    }
+  }
 
   const saveCitationsAndArticlePageInTx = async (
     tx: Tx,
@@ -456,24 +484,7 @@ export async function POST(request: Request): Promise<Response> {
       sitePageId = created.pageId
     }
 
-    await tx.query('DELETE FROM content_article_fact WHERE tenant_id = $1::uuid AND article_id = $2::uuid', [session.tenantId, articleId])
-    if (factIds.length > 0) {
-      await tx.query(
-        `INSERT INTO content_article_fact (tenant_id, article_id, fact_id, attribute_key, value_snapshot, unit, fact_confirmed_at)
-         SELECT tenant_id, $2::uuid, id, attribute_key, value, unit, confirmed_at
-           FROM fact WHERE tenant_id = $1::uuid AND id = ANY($3::uuid[])`,
-        [session.tenantId, articleId, factIds],
-      )
-    }
-
-    await tx.query('DELETE FROM content_article_kb_citation WHERE tenant_id = $1::uuid AND article_id = $2::uuid', [session.tenantId, articleId])
-    for (const kb of kbCitations) {
-      await tx.query(
-        `INSERT INTO content_article_kb_citation (tenant_id, article_id, kb_entry_id, standard_code, source_org, source_title, claim_snapshot)
-         VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6, $7)`,
-        [session.tenantId, articleId, kb.kbEntryId, kb.standardCode, kb.sourceOrg, kb.sourceTitle, kb.claimSnapshot],
-      )
-    }
+    await saveArticleEvidenceInTx(tx, articleId, factIds, kbCitations)
 
     await tx.query(
       `UPDATE content_hub_article
@@ -490,201 +501,7 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const run = async (tx: Tx): Promise<void> => {
-    if (action === 'create_interaction') {
-      const platform = String(form.get('platform') ?? 'LINKEDIN')
-        .trim()
-        .toUpperCase()
-      const kind = String(form.get('interactionKind') ?? 'COMMENT')
-        .trim()
-        .toUpperCase()
-      const sender = String(form.get('senderDisplayName') ?? '').trim()
-      const handle = String(form.get('senderHandle') ?? '').trim() || '@buyer-inquiry'
-      const bodyText = String(form.get('bodyText') ?? '').trim()
-
-      if (!(ALLOWED_PLATFORMS as readonly string[]).includes(platform)) {
-        errorResp = { status: 400, body: { code: 'invalid_platform' } }
-        return
-      }
-      if (!(ALLOWED_INTERACTION_KINDS as readonly string[]).includes(kind)) {
-        errorResp = { status: 400, body: { code: 'invalid_interaction_kind' } }
-        return
-      }
-      if (sender.length < 1 || sender.length > 200) {
-        errorResp = { status: 400, body: { code: 'invalid_sender_name' } }
-        return
-      }
-      if (bodyText.length < 2 || bodyText.length > 5000) {
-        errorResp = { status: 400, body: { code: 'invalid_body_text' } }
-        return
-      }
-
-      const rulesRes = await tx.query<{ id: string; keyword_pattern: string; action_kind: string }>(
-        `SELECT id::text AS id, keyword_pattern, action_kind
-           FROM social_interaction_rule
-          WHERE tenant_id = $1::uuid AND enabled = true
-          ORDER BY created_at DESC
-          LIMIT 25`,
-        [session.tenantId],
-      )
-
-      let matched: { readonly id: string; readonly action: string } | null = null
-      const lowerBody = bodyText.toLowerCase()
-      for (const rule of rulesRes.rows) {
-        const keywords = rule.keyword_pattern
-          .split(',')
-          .map((k) => k.trim().toLowerCase())
-          .filter((k) => k.length > 0)
-        if (!keywords.some((kw) => lowerBody.includes(kw))) continue
-        // 锁住规则行再数当天已生效的条数：并发入库也不会超过每日上限
-        const cap = await tx.query<{ daily_cap: number }>(
-          'SELECT daily_cap FROM social_interaction_rule WHERE tenant_id = $1::uuid AND id = $2::uuid FOR UPDATE',
-          [session.tenantId, rule.id],
-        )
-        const used = await tx.query<{ n: number }>(
-          `SELECT count(*)::int AS n
-             FROM social_interaction
-            WHERE tenant_id = $1::uuid AND matched_rule_id = $2::uuid
-              AND received_at >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'`,
-          [session.tenantId, rule.id],
-        )
-        if ((used.rows[0]?.n ?? 0) < (cap.rows[0]?.daily_cap ?? 0)) {
-          matched = { id: rule.id, action: rule.action_kind }
-          break
-        }
-      }
-
-      const intentTier =
-        matched?.action === 'HIDE_SPAM' ? 'SPAM' : matched?.action === 'FLAG_HIGH_INTENT' || HIGH_INTENT_RE.test(bodyText) ? 'HIGH_INTENT' : 'QUESTION'
-      const hidden = matched?.action === 'HIDE_SPAM'
-
-      await tx.query(
-        `INSERT INTO social_interaction (tenant_id, platform, interaction_kind, sender_handle, sender_display_name, body_text, intent_tier, status, ai_reply_draft, matched_rule_id)
-         VALUES ($1::uuid, $2, $3, $4, $5, $6, $7, $8, $9, $10::uuid)`,
-        [
-          session.tenantId,
-          platform,
-          kind,
-          handle.slice(0, 120),
-          sender,
-          bodyText,
-          intentTier,
-          hidden ? 'HIDDEN' : 'DRAFTED',
-          hidden ? null : NEUTRAL_REPLY_DRAFT,
-          matched?.id ?? null,
-        ],
-      )
-    } else if (action === 'convert_to_inquiry') {
-      const interactionId = String(form.get('interactionId') ?? '').trim()
-      if (!UUID_RE.test(interactionId)) {
-        errorResp = { status: 400, body: { code: 'invalid_interaction_id' } }
-        return
-      }
-      const row = await tx.query<{
-        sender_display_name: string
-        body_text: string
-        platform: string
-        status: string
-        converted_inquiry_id: string | null
-      }>(
-        `SELECT sender_display_name, body_text, platform, status, converted_inquiry_id::text AS converted_inquiry_id
-           FROM social_interaction
-          WHERE tenant_id = $1::uuid AND id = $2::uuid
-          FOR UPDATE`,
-        [session.tenantId, interactionId],
-      )
-      const item = row.rows[0]
-      if (!item) {
-        errorResp = { status: 404, body: { code: 'interaction_not_found' } }
-        return
-      }
-      if (item.converted_inquiry_id || item.status === 'CONVERTED_INQUIRY') {
-        errorResp = { status: 409, body: { code: 'already_converted', inquiryId: item.converted_inquiry_id } }
-        return
-      }
-
-      const inq = await tx.query<{ id: string }>(
-        `INSERT INTO inquiry (tenant_id, channel, buyer_name, subject, message)
-         VALUES ($1::uuid, 'MANUAL', $2, $3, $4)
-         RETURNING id`,
-        [session.tenantId, item.sender_display_name.slice(0, 200), `[${item.platform}] Social Lead Conversion`.slice(0, 500), item.body_text.slice(0, 20000)],
-      )
-      await tx.query(
-        `UPDATE social_interaction
-            SET status = 'CONVERTED_INQUIRY',
-                converted_inquiry_id = $3::uuid,
-                updated_at = now()
-          WHERE tenant_id = $1::uuid AND id = $2::uuid`,
-        [session.tenantId, interactionId, inq.rows[0]?.id ?? null],
-      )
-    } else if (action === 'approve_reply') {
-      // Dot5 #1866: approval without external provider delivery receipt MUST store APPROVED (never REPLIED/sent).
-      const interactionId = String(form.get('interactionId') ?? '').trim()
-      const replyBody = String(form.get('replyDraft') ?? '').trim()
-      if (!UUID_RE.test(interactionId)) {
-        errorResp = { status: 400, body: { code: 'invalid_interaction_id' } }
-        return
-      }
-      const updated = await tx.query<{ id: string }>(
-        `UPDATE social_interaction
-            SET status = CASE WHEN status = 'CONVERTED_INQUIRY' THEN status ELSE 'APPROVED' END,
-                ai_reply_draft = COALESCE(NULLIF($3, ''), ai_reply_draft),
-                approved_at = now(),
-                approved_by = $4::uuid,
-                updated_at = now()
-          WHERE tenant_id = $1::uuid AND id = $2::uuid
-          RETURNING id`,
-        [session.tenantId, interactionId, replyBody.slice(0, 5000), session.userId],
-      )
-      if (updated.rows.length === 0) {
-        errorResp = { status: 404, body: { code: 'interaction_not_found' } }
-        return
-      }
-    } else if (action === 'create_rule') {
-      const ruleName = String(form.get('ruleName') ?? '').trim()
-      const keywordPattern = String(form.get('keywordPattern') ?? '').trim()
-      const actionKind = String(form.get('actionKind') ?? 'FLAG_HIGH_INTENT')
-        .trim()
-        .toUpperCase()
-      const rawCap = String(form.get('dailyCap') ?? '30').trim()
-      const dailyCap = rawCap === '' ? 30 : Number(rawCap)
-
-      if (ruleName.length < 2 || ruleName.length > 120 || keywordPattern.length < 1 || keywordPattern.length > 300) {
-        errorResp = { status: 400, body: { code: 'invalid_rule_input' } }
-        return
-      }
-      if (!(ALLOWED_RULE_ACTIONS as readonly string[]).includes(actionKind)) {
-        errorResp = { status: 400, body: { code: 'invalid_rule_action' } }
-        return
-      }
-      if (!Number.isInteger(dailyCap) || dailyCap < 1 || dailyCap > 500) {
-        errorResp = { status: 400, body: { code: 'invalid_daily_cap' } }
-        return
-      }
-
-      await tx.query(
-        `INSERT INTO social_interaction_rule (tenant_id, rule_name, keyword_pattern, action_kind, daily_cap)
-         VALUES ($1::uuid, $2, $3, $4, $5)`,
-        [session.tenantId, ruleName, keywordPattern, actionKind, dailyCap],
-      )
-    } else if (action === 'toggle_rule') {
-      const ruleId = String(form.get('ruleId') ?? '').trim()
-      const nextEnabled = String(form.get('enabled') ?? 'false').trim() === 'true'
-      if (!UUID_RE.test(ruleId)) {
-        errorResp = { status: 400, body: { code: 'invalid_rule_id' } }
-        return
-      }
-      const updated = await tx.query<{ id: string }>(
-        `UPDATE social_interaction_rule
-            SET enabled = $3
-          WHERE tenant_id = $1::uuid AND id = $2::uuid
-          RETURNING id`,
-        [session.tenantId, ruleId, nextEnabled],
-      )
-      if (updated.rows.length === 0) {
-        errorResp = { status: 404, body: { code: 'rule_not_found' } }
-        return
-      }
-    } else if (action === 'update_content_policy') {
+    if (action === 'update_content_policy') {
       if (!(await canPublishSite(tx, session.tenantId))) {
         errorResp = { status: 403, body: { code: 'forbidden_policy_role' } }
         return
@@ -747,7 +564,7 @@ export async function POST(request: Request): Promise<Response> {
       const article: ArticleContent = { contentKind, locale, title, summary, bodyMarkdown, gatedDownload }
       const contentSha = articleContentSha256(article)
       const shingles = computeArticleShingles(article)
-      const similarity = await checkCrossSiteUniqueness(tx, session.tenantId, shingles)
+      const similarity = await checkArticleUniqueness(tx, session.tenantId, shingles)
       const policy = await readContentPolicyInTx(tx, session.tenantId)
 
       const slugBase =
@@ -778,6 +595,16 @@ export async function POST(request: Request): Promise<Response> {
         ),
       ]
 
+      const pickedKb = resolveIndustryKbEntries(rawKbIds, await readTenantIndustryPack(tx, session.tenantId))
+      if (pickedKb === null) {
+        errorResp = { status: 400, body: { code: 'invalid_kb_entry' } }
+        return
+      }
+      if (!rawFactIds.every((id) => UUID_RE.test(id)) || (await loadUsableFacts(tx, session.tenantId, rawFactIds)).length !== rawFactIds.length) {
+        errorResp = { status: 409, body: { code: 'fact_not_confirmed' } }
+        return
+      }
+
       if (policy.publishMode === 'FULL_AUTO') {
         if (policy.manuallyConfirmedCount < 4) {
           blockedReason = 'warmup_confirm_required'
@@ -789,16 +616,12 @@ export async function POST(request: Request): Promise<Response> {
           blockedReason = 'cross_site_uniqueness_failed'
         } else if (policy.publishedThisMonthCount >= policy.monthlyCap) {
           blockedReason = 'monthly_article_cap_reached'
-        } else if ((rawFactIds.length === 0 && rawKbIds.length === 0) || !rawFactIds.every((id) => UUID_RE.test(id))) {
+        } else if (rawFactIds.length === 0 && rawKbIds.length === 0) {
           blockedReason = 'evidence_required'
         } else {
           const facts = await loadUsableFacts(tx, session.tenantId, rawFactIds)
-          const industryPack = await readTenantIndustryPack(tx, session.tenantId)
-          const kbEntries = resolveIndustryKbEntries(rawKbIds, industryPack)
           const site = await readTenantSite(tx, session.tenantId)
-          if (facts.length !== rawFactIds.length || kbEntries === null) {
-            blockedReason = 'evidence_required'
-          } else if (unsupportedClaims(article, facts, kbEntries.map(toCitedKbSnapshot)).length > 0) {
+          if (unsupportedClaims(article, facts, pickedKb.map(toCitedKbSnapshot)).length > 0) {
             blockedReason = 'unsupported_claims'
           } else if (!site?.locales.includes(locale)) {
             blockedReason = 'site_required'
@@ -821,6 +644,9 @@ export async function POST(request: Request): Promise<Response> {
       )
 
       const newArticleId = inserted.rows[0]?.id
+      if (newArticleId) {
+        await saveArticleEvidenceInTx(tx, newArticleId, rawFactIds, pickedKb.map(toCitedKbSnapshot))
+      }
       if (autoEligible && newArticleId) {
         const locked = await lockArticle(tx, session.tenantId, newArticleId)
         if (locked) {
@@ -881,7 +707,7 @@ export async function POST(request: Request): Promise<Response> {
       }
       const article = articleContentOf(row)
       const shingles = computeArticleShingles(article)
-      const similarity = await checkCrossSiteUniqueness(tx, session.tenantId, shingles)
+      const similarity = await checkArticleUniqueness(tx, session.tenantId, shingles, articleId)
       await saveCitationsAndArticlePageInTx(tx, {
         articleId,
         row,
@@ -929,7 +755,7 @@ export async function POST(request: Request): Promise<Response> {
         }
         const article0 = articleContentOf(row)
         const shingles0 = computeArticleShingles(article0)
-        const similarity0 = await checkCrossSiteUniqueness(tx, session.tenantId, shingles0)
+        const similarity0 = await checkArticleUniqueness(tx, session.tenantId, shingles0, articleId)
         const reviewed = await saveCitationsAndArticlePageInTx(tx, {
           articleId,
           row,
@@ -969,7 +795,7 @@ export async function POST(request: Request): Promise<Response> {
       }
 
       const shingles = computeArticleShingles(article)
-      const similarity = await checkCrossSiteUniqueness(tx, session.tenantId, shingles)
+      const similarity = await checkArticleUniqueness(tx, session.tenantId, shingles, articleId)
       if (similarity >= CROSS_SITE_SIMILARITY_LIMIT) {
         errorResp = { status: 409, body: { code: 'cross_site_uniqueness_failed', similarity } }
         return
@@ -1505,8 +1331,24 @@ export async function POST(request: Request): Promise<Response> {
       errorResp = { status: 400, body: { code: 'unknown_marketing_action' } }
     }
   }
+  // Articles and campaigns are site content: only members who may edit pages change them.
+  const runAsEditor = async (tx: Tx): Promise<void> => {
+    if (PAGE_EDIT_ACTIONS.has(action)) {
+      const res = await tx.query<{ allowed: boolean }>(`SELECT app_member_can($1::uuid, 'page.edit', 'write') AS allowed`, [session.tenantId])
+      if (res.rows[0]?.allowed !== true) {
+        errorResp = { status: 403, body: { code: action === 'update_campaign_status' ? 'forbidden_campaign_role' : 'forbidden' } }
+        return
+      }
+    }
+    // recording a lead creates an inquiry, so it takes the same right as converting an interaction into one
+    if (action === 'capture_article_lead' && !(await canOperateInbox(tx, session.tenantId))) {
+      errorResp = { status: 403, body: { code: 'forbidden_role' } }
+      return
+    }
+    await run(tx)
+  }
   try {
-    await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, run)
+    await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, runAsEditor)
   } catch (e) {
     if (e instanceof AppError) return respondError(e.status, { code: e.code, message: e.message })
     // 同事正开着这个页面的编辑锁
@@ -1567,6 +1409,9 @@ export async function POST(request: Request): Promise<Response> {
         publishResult: pub,
       })
     }
+
+    // G6-03: this publish goes live without the editor's publish action, so it pushes the event itself
+    fireAndForgetTenantWebhookEvent({ db, session, eventType: 'site.published', payload: { releaseId: pub.releaseId, versionNumber: pub.version } })
 
     await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
       if (job.kind === 'article') {

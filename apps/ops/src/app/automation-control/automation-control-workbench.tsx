@@ -27,6 +27,8 @@ export interface AutomationControlWorkbenchProps {
   readonly initialSnapshot?: AutomationControlSnapshot
   readonly initialFilters?: Partial<AutomationFilterParams>
   readonly autoFetchOnMount?: boolean
+  /** The real page: the panels start with nothing in them, read the database and re-read it after every write. */
+  readonly live?: boolean
   readonly viewportMode?: 'auto' | 'desktop' | 'mobile'
   readonly nowProvider?: () => number
   readonly onSnapshotUpdate?: (next: AutomationControlSnapshot) => void
@@ -40,6 +42,7 @@ export function AutomationControlWorkbench({
   initialSnapshot,
   initialFilters,
   autoFetchOnMount = false,
+  live = false,
   viewportMode = 'auto',
   nowProvider,
   onSnapshotUpdate,
@@ -66,12 +69,14 @@ export function AutomationControlWorkbench({
   const [snapshot, setSnapshot] = useState<AutomationControlSnapshot>(
     () =>
       initialSnapshot ??
-      createDefaultAutomationSnapshot({
-        currentRole: currentStaffRole,
-      }),
+      // A live page starts empty: it must never show the built-in sample tenants
+      (live || autoFetchOnMount
+        ? { ...createDefaultAutomationSnapshot({ currentRole: currentStaffRole }), tenants: [], pauseReceipts: [], delayedResumes: [] }
+        : createDefaultAutomationSnapshot({ currentRole: currentStaffRole })),
   )
 
   const [liveAnnouncement, setLiveAnnouncement] = useState('')
+  const [firstReadPending, setFirstReadPending] = useState(live)
   const initialMountFetchedRef = useRef(false)
   const initialFiltersRef = useRef(activeFilters)
 
@@ -84,8 +89,9 @@ export function AutomationControlWorkbench({
   )
 
   const loadSnapshotFromApi = useCallback(
-    async (filtersToFetch: AutomationFilterParams) => {
-      setRuntimeState('loading')
+    async (filtersToFetch: AutomationFilterParams, keepPanels = false) => {
+      // After a write the panels stay mounted, so their receipts and form state survive the reload
+      if (!keepPanels) setRuntimeState('loading')
       try {
         const resp = await fetch(buildSnapshotUrlWithFilters(filtersToFetch), {
           method: 'GET',
@@ -113,13 +119,14 @@ export function AutomationControlWorkbench({
   )
 
   useEffect(() => {
-    if (!autoFetchOnMount || viewState || initialSnapshot) return
+    if (!(autoFetchOnMount || live) || viewState || initialSnapshot) return
     if (initialMountFetchedRef.current) return
     initialMountFetchedRef.current = true
-    void loadSnapshotFromApi(initialFiltersRef.current)
-  }, [autoFetchOnMount, viewState, initialSnapshot, loadSnapshotFromApi])
+    void loadSnapshotFromApi(initialFiltersRef.current, live).finally(() => setFirstReadPending(false))
+  }, [autoFetchOnMount, live, viewState, initialSnapshot, loadSnapshotFromApi])
 
   const effectiveState = viewState ?? runtimeState
+  const reloadAfterWrite = live ? () => loadSnapshotFromApi(activeFilters, true) : undefined
   const canWrite = canRoleMutateAutomation(currentStaffRole) && snapshot.canWrite
 
   function handleFilterSubmit(event: FormEvent<HTMLFormElement>) {
@@ -130,7 +137,7 @@ export function AutomationControlWorkbench({
     }
     setActiveFilters(nextFilters)
     setLiveAnnouncement(copy.liveAnnouncer.filterApplied)
-    if (autoFetchOnMount) {
+    if (autoFetchOnMount || live) {
       void loadSnapshotFromApi(nextFilters)
     }
   }
@@ -141,7 +148,7 @@ export function AutomationControlWorkbench({
     setDraftKeyword('')
     setActiveFilters(resetFilters)
     setLiveAnnouncement(copy.liveAnnouncer.filterApplied)
-    if (autoFetchOnMount) {
+    if (autoFetchOnMount || live) {
       void loadSnapshotFromApi(resetFilters)
     }
   }
@@ -278,6 +285,13 @@ export function AutomationControlWorkbench({
         {liveAnnouncement}
       </div>
 
+      {firstReadPending ? (
+        <p data-automation-first-read="" className="flex items-center gap-3 text-xs text-ink-muted">
+          <progress aria-label={copy.states.loadingTitle} className="h-2 w-28 accent-brand" />
+          <span>{copy.states.loadingTitle}</span>
+        </p>
+      ) : null}
+
       <p className="type-body text-ink-muted [overflow-wrap:anywhere]">{copy.page.subtitle}</p>
 
       {!canWrite ? (
@@ -355,6 +369,7 @@ export function AutomationControlWorkbench({
       </search>
 
       <AutomationPausePanel
+        reloadAfterWrite={reloadAfterWrite}
         copy={copy}
         snapshot={snapshot}
         filters={activeFilters}
@@ -368,6 +383,7 @@ export function AutomationControlWorkbench({
       />
 
       <AutomationResumePanel
+        reloadAfterWrite={reloadAfterWrite}
         copy={copy}
         snapshot={snapshot}
         canWrite={canWrite}

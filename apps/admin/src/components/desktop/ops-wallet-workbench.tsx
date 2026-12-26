@@ -5,17 +5,8 @@
 
 import type { EnabledAdminLocale } from '@platform/i18n'
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
-import {
-  formatCnyAmount,
-  getColumnSort,
-  nextSortState,
-  pickText,
-  type SortState,
-  WALLET_BILLING_PRINCIPLES,
-  WALLET_USAGE_CATEGORIES,
-  type WalletTab,
-} from '@/components/desktop/ops-model'
+import { useState } from 'react'
+import { formatCnyAmount, pickText, WALLET_BILLING_PRINCIPLES, WALLET_USAGE_CATEGORIES, type WalletTab } from '@/components/desktop/ops-model'
 import { MobileTopupActionSheet } from '@/components/mobile/mobile-action-sheets'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
@@ -26,43 +17,31 @@ import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmente
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { SortableHeader } from '@/components/ui/sortable-header'
 import { InfoPopover } from '@/components/ui/tooltip'
+import { type SortAccessor, useTableSort } from '@/components/ui/use-table-sort'
 
 type LedgerSortKey = 'time' | 'type' | 'description' | 'amount' | 'balance'
-type InvoiceSortKey = 'date' | 'item' | 'amount' | 'method' | 'invoice'
+type LedgerRow = { at: string; type: string; description: string; amountMicros: string; balanceMicros: string }
+const LEDGER_SORT_VALUES: Readonly<Record<LedgerSortKey, SortAccessor<LedgerRow>>> = {
+  time: (row) => row.at,
+  type: (row) => row.type,
+  description: (row) => row.description,
+  amount: (row) => Number(row.amountMicros),
+  balance: (row) => Number(row.balanceMicros),
+}
+const INVOICE_SORT_KEYS = ['date', 'item', 'amount', 'method', 'invoice'] as const
 type LedgerFilter = 'all' | 'charge' | 'topup'
 type WalletDrawerKind = 'budget' | 'topup' | 'usageDetail' | 'invoice' | null
 
 export type WalletUsageCategoryId = 'copy' | 'translation' | 'media' | 'publish' | 'messaging'
 
-const METERED_TASK_OPTIONS = [
-  {
-    key: 'inquiry.ai_reply_draft',
-    zh: '询盘智能回复草稿（4K 输入 / 2K 输出 Token）',
-    en: 'Inquiry AI Reply Draft (4K in / 2K out tokens)',
-  },
-  {
-    key: 'catalog.multilingual_translate',
-    zh: '商品多语言目录翻译（8K 输入 / 6K 输出 Token）',
-    en: 'Catalog Multilingual Translation (8K in / 6K out tokens)',
-  },
-  {
-    key: 'weekly_report.ai_summary',
-    zh: '经营周报摘要生成（5K 输入 / 2.5K 输出 Token）',
-    en: 'Weekly Operations Summary (5K in / 2.5K out tokens)',
-  },
-  {
-    key: 'social.aggregator_publish',
-    zh: '社媒聚合发布按次通道（1 次外部调用）',
-    en: 'Social Aggregator Pass-Through Publish (1 call)',
-  },
-  {
-    key: 'kyb.entity_check',
-    zh: '企业主体核验按次通道（1 次外部调用）',
-    en: 'Corporate Entity Verification Check (1 call)',
-  },
+/** Metered tasks in the published price list, and the page where that work is done */
+const METERED_TASK_PRICES = [
+  { key: 'inquiry.ai_reply_draft', href: '/inquiries', zh: '询盘智能回复草稿（每次）', en: 'Inquiry AI reply draft (per draft)' },
+  { key: 'catalog.multilingual_translate', href: '/site/languages', zh: '商品多语言目录翻译（每批）', en: 'Catalog multilingual translation (per batch)' },
+  { key: 'weekly_report.ai_summary', href: '/analytics/weekly', zh: '经营周报摘要（每份）', en: 'Weekly operations summary (per report)' },
+  { key: 'social.aggregator_publish', href: '/marketing/posts', zh: '社媒聚合发布（每次外部调用）', en: 'Social aggregator publish (per call)' },
+  { key: 'kyb.entity_check', href: '/settings/verification', zh: '企业主体核验（每次外部调用）', en: 'Company verification check (per call)' },
 ] as const
-
-type MeteredTaskKey = (typeof METERED_TASK_OPTIONS)[number]['key']
 
 const COPY = {
   'zh-CN': {
@@ -89,16 +68,6 @@ const COPY = {
     usageCardTitle: '用量构成（本月）',
     usageDetailBtn: '用量明细',
     usageExportBtn: '用量导出',
-    meteredRunnerTitle: '执行按量计费任务',
-    meteredRunnerDesc: '按生效公开价目表实时扣减钱包余额并写入扣费流水；余额不足或触达月度预算冻结线时立即拦截。',
-    meteredTaskSelectLabel: '选择按量任务',
-    meteredRunBtn: '执行并计费',
-    meteredRunningBtn: '计费执行中…',
-    meteredReadonlyHint: '当前只读角色不可触发按量扣费任务。',
-    meteredSuccessPrefix: '已扣费入账：',
-    meteredErrInsufficient: '可用余额不足，请先充值后再执行按量任务。',
-    meteredErrBudgetFrozen: '已触达月度预算上限并自动冻结，请前往预算授权调整或申请单次放行。',
-    meteredErrGeneric: '按量计费执行失败，请稍后重试。',
     ledgerCardTitle: '流水',
     ledgerCaption: '钱包扣费与充值流水',
     ledgerRegionAria: '钱包流水表',
@@ -138,6 +107,7 @@ const COPY = {
     faqPassQ: '第三方费用如何对账？',
     faqPassA: '短信、消息推送与社媒发布等外部按次费用独立列账，不混入模型用量，支持随时导出核对。',
     drawerBudgetTitle: '设置月度预算上限',
+    drawerBudgetSettingsCta: '打开预算设置',
     drawerBudgetDesc: '到达月度预算上限时自动停止非紧急 AI 与第三方调用，并立即发送紧急通知。',
     drawerTopupTitle: '钱包充值',
     drawerTopupDesc: '充值通道需在接入支付机构并完成企业核验后启用，所有充值记录均自动写入流水与可开票清单。',
@@ -152,6 +122,18 @@ const COPY = {
     drawerTransferEntryCta: '前往提报转账水单或配置预算守卫',
     mobileTopupTrigger: '快捷选档充值',
     selectedTopupTransferCta: '前往提报所选档位对公水单',
+    priceTitle: '按量任务价目',
+    priceDesc: '现行公开价目（美元）。本页不会为这些任务扣费；实际发生扣费时会逐笔记入右侧流水。',
+    priceUnpublished: '尚未发布价目',
+    priceOpen: '打开页面',
+    autoTopupOn: '已开启',
+    autoTopupOnHint: '设置已保存；未接入支付机构，不会自动扣款',
+    invoiceUnit: ' 张',
+    invoicesIssuedHint: '见“账单与发票”页面',
+    sandboxBalanceHint: '含沙盒测试余额（无现金价值）：',
+    openBillingPage: '打开账单与发票页面',
+    billingOnOwnPage: '账单记录与开票申请在账单与发票页面查看。',
+    openUsageLedger: '查看逐笔用量账本',
   },
   en: {
     heading: 'Wallet & Usage',
@@ -178,17 +160,6 @@ const COPY = {
     usageCardTitle: 'Usage Breakdown (This Month)',
     usageDetailBtn: 'Usage Details',
     usageExportBtn: 'Export Usage',
-    meteredRunnerTitle: 'Run Metered Task',
-    meteredRunnerDesc:
-      'Settles real metered charges against your wallet balance using the active published rate card and blocks immediately when balance is insufficient or frozen by budget.',
-    meteredTaskSelectLabel: 'Metered task',
-    meteredRunBtn: 'Execute & Charge',
-    meteredRunningBtn: 'Charging…',
-    meteredReadonlyHint: 'Read-only members cannot execute metered tasks.',
-    meteredSuccessPrefix: 'Charged to ledger: ',
-    meteredErrInsufficient: 'Insufficient available balance. Top up your wallet before running metered tasks.',
-    meteredErrBudgetFrozen: 'Monthly budget freeze reached. Update your budget cap or authorize a single-batch overrun.',
-    meteredErrGeneric: 'Metered task charge failed. Please try again.',
     ledgerCardTitle: 'Ledger',
     ledgerCaption: 'Wallet charges and top-up ledger',
     ledgerRegionAria: 'Wallet ledger table',
@@ -229,6 +200,7 @@ const COPY = {
     faqPassQ: 'How are third-party fees itemized?',
     faqPassA: 'SMS, messaging, and social publishing pass-through charges are listed separately from model usage and can be exported anytime.',
     drawerBudgetTitle: 'Monthly Budget Cap',
+    drawerBudgetSettingsCta: 'Open budget settings',
     drawerBudgetDesc: 'When the monthly cap is reached, non-urgent AI and third-party tasks pause automatically and an urgent alert is sent.',
     drawerTopupTitle: 'Top Up Wallet',
     drawerTopupDesc: 'Top-up channels activate once payment providers are connected. Every top-up is logged in the ledger and eligible for invoicing.',
@@ -243,6 +215,18 @@ const COPY = {
     drawerTransferEntryCta: 'Open Transfer Slip & Budget Governance',
     mobileTopupTrigger: 'Quick Tier Top-Up',
     selectedTopupTransferCta: 'Continue to Transfer Slip for Selected Tier',
+    priceTitle: 'Metered task prices',
+    priceDesc: 'Published prices in USD. Nothing on this page charges for these tasks; any charge is listed in the ledger entry by entry.',
+    priceUnpublished: 'No published price yet',
+    priceOpen: 'Open page',
+    autoTopupOn: 'On',
+    autoTopupOnHint: 'Setting saved; no payment provider is connected, so nothing is charged automatically',
+    invoiceUnit: '',
+    invoicesIssuedHint: 'See Statements & Invoices',
+    sandboxBalanceHint: 'Includes sandbox test credit (no cash value): ',
+    openBillingPage: 'Open Statements & Invoices',
+    billingOnOwnPage: 'Statements and invoice requests are on the Statements & Invoices page.',
+    openUsageLedger: 'Open the itemised usage ledger',
   },
 } as const
 
@@ -252,6 +236,13 @@ export interface WalletOverview {
   readonly spentMicros: string
   readonly monthlyCapMicros?: string | null
   readonly canExecuteUsage?: boolean
+  /** USD price per task from the price list in effect; a task without one is not priced yet */
+  readonly taskPriceMicros?: Readonly<Record<string, string>>
+  readonly autoTopupEnabled?: boolean
+  readonly invoiceCountThisMonth?: number
+  readonly sandboxMicros?: string
+  /** Every usage charge of the current UTC month, for the export */
+  readonly monthUsage?: readonly { readonly at: string; readonly taskKey: string | null; readonly amountMicros: string; readonly sandbox: boolean }[]
   readonly categoryMicros?: Readonly<Record<WalletUsageCategoryId, string>>
   readonly entries: readonly {
     readonly id: string
@@ -278,6 +269,16 @@ function formatMicros(micros: string, currency: string, locale: EnabledAdminLoca
   return `${currency} ${new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'zh-CN', digits).format(Number(micros) / 1_000_000)}`
 }
 
+function downloadUsageCsv(currency: string, rows: NonNullable<WalletOverview['monthUsage']>): void {
+  const lines = rows.map((r) => [r.at, r.taskKey ?? '', (Number(r.amountMicros) / 1_000_000).toFixed(6), currency, r.sandbox ? 'SANDBOX' : ''].join(','))
+  const url = URL.createObjectURL(new Blob([['time_utc,task,amount,currency,note', ...lines].join('\n')], { type: 'text/csv;charset=utf-8' }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `wallet-usage-${new Date().toISOString().slice(0, 7)}.csv`
+  link.click()
+  URL.revokeObjectURL(url)
+}
+
 export interface OpsWalletWorkbenchProps {
   locale: EnabledAdminLocale
   /** The workspace's wallet; without one the page shows zero */
@@ -289,24 +290,14 @@ export interface OpsWalletWorkbenchProps {
 
 export function OpsWalletWorkbench({ locale, defaultTab = 'overview', overview = null, sandboxTopup = false }: OpsWalletWorkbenchProps) {
   const t = locale === 'en' ? COPY.en : COPY['zh-CN']
-  const [liveOverview, setLiveOverview] = useState<WalletOverview | null>(overview)
   const [tab, setTab] = useState<WalletTab>(defaultTab)
   const [ledgerFilter, setLedgerFilter] = useState<LedgerFilter>('all')
   const [ledgerDate, setLedgerDate] = useState<string>('')
-  const [ledgerSort, setLedgerSort] = useState<SortState<LedgerSortKey>>({ key: null, direction: 'none' })
-  const [invoiceSort, setInvoiceSort] = useState<SortState<InvoiceSortKey>>({ key: null, direction: 'none' })
+  const invoiceSort = useTableSort({ columns: INVOICE_SORT_KEYS })
   const [drawer, setDrawer] = useState<WalletDrawerKind>(null)
   const [mobileTopupOpen, setMobileTopupOpen] = useState(false)
   const [selectedTopupMinor, setSelectedTopupMinor] = useState<number | null>(null)
-  const [selectedTaskKey, setSelectedTaskKey] = useState<MeteredTaskKey>('inquiry.ai_reply_draft')
-  const [executingCharge, setExecutingCharge] = useState(false)
-  const [chargeFeedback, setChargeFeedback] = useState<{ readonly tone: 'ok' | 'error'; readonly text: string } | null>(null)
-
-  useEffect(() => {
-    setLiveOverview(overview)
-  }, [overview])
-
-  const activeOverview = liveOverview
+  const activeOverview = overview
   const zeroMoney = activeOverview ? formatMicros('0', activeOverview.currency, locale) : formatCnyAmount(0)
   const balanceText = activeOverview ? formatMicros(activeOverview.availableMicros, activeOverview.currency, locale) : zeroMoney
   const spentText = activeOverview ? formatMicros(activeOverview.spentMicros, activeOverview.currency, locale) : zeroMoney
@@ -314,65 +305,15 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview', overview =
     activeOverview?.monthlyCapMicros && Number(activeOverview.monthlyCapMicros) > 0
       ? `${t.kpiUsedCapPrefix}${formatMicros(activeOverview.monthlyCapMicros, activeOverview.currency, locale)}`
       : t.kpiUsedHint
+  const balanceHint =
+    activeOverview && Number(activeOverview.sandboxMicros ?? 0) > 0
+      ? `${t.sandboxBalanceHint}${formatMicros(activeOverview.sandboxMicros ?? '0', activeOverview.currency, locale)}`
+      : t.kpiBalanceHint
+  const invoiceCount = activeOverview?.invoiceCountThisMonth ?? 0
 
   const totalSpentNum = activeOverview ? Math.max(0, Number(activeOverview.spentMicros)) : 0
 
-  const handleRunMeteredTask = async () => {
-    if (!activeOverview || executingCharge || activeOverview.canExecuteUsage === false) return
-    setExecutingCharge(true)
-    setChargeFeedback(null)
-
-    try {
-      const origin = typeof window !== 'undefined' ? window.location.origin : ''
-      const idemKey = `ui:${selectedTaskKey}:${Date.now()}`
-      const res = await fetch('/api/wallet/usage/charge', {
-        method: 'POST',
-        mode: 'same-origin',
-        cache: 'no-store',
-        headers: origin ? { 'Content-Type': 'application/json', Origin: origin } : { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          taskKey: selectedTaskKey,
-          idempotencyKey: idemKey,
-          units: 1,
-        }),
-      })
-
-      const payload = (await res.json().catch(() => null)) as {
-        ok?: boolean
-        code?: string
-        chargeRef?: string
-        amountMicros?: string
-        currency?: string
-        overview?: WalletOverview | null
-      } | null
-
-      if (!res.ok || !payload?.ok) {
-        const errText =
-          res.status === 402 || payload?.code === 'insufficient_balance'
-            ? t.meteredErrInsufficient
-            : payload?.code === 'budget_frozen'
-              ? t.meteredErrBudgetFrozen
-              : t.meteredErrGeneric
-        setChargeFeedback({ tone: 'error', text: errText })
-        return
-      }
-
-      if (payload.overview) {
-        setLiveOverview(payload.overview)
-      }
-      const chargedAmountText = formatMicros(payload.amountMicros ?? '0', payload.currency ?? activeOverview.currency, locale)
-      setChargeFeedback({
-        tone: 'ok',
-        text: `${t.meteredSuccessPrefix}${chargedAmountText}${payload.chargeRef ? ` (${payload.chargeRef})` : ''}`,
-      })
-    } catch {
-      setChargeFeedback({ tone: 'error', text: t.meteredErrGeneric })
-    } finally {
-      setExecutingCharge(false)
-    }
-  }
-
-  const rows = (activeOverview?.entries ?? [])
+  const ledgerEntries = (activeOverview?.entries ?? [])
     .filter(
       (e) => (ledgerFilter === 'all' || (ledgerFilter === 'topup' ? e.kind === 'TOPUP' : e.kind === 'USAGE')) && (!ledgerDate || e.at.startsWith(ledgerDate)),
     )
@@ -381,18 +322,8 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview', overview =
       type: LEDGER_KIND_LABEL[e.kind]?.[locale === 'en' ? 0 : 1] ?? e.kind,
       description: e.sandbox ? (e.kind === 'USAGE' ? t.ledgerSandboxCharge : t.ledgerSandboxTopup) : (e.taskKey ?? ''),
     }))
-  if (ledgerSort.key && ledgerSort.direction !== 'none') {
-    const key = ledgerSort.key
-    const sign = ledgerSort.direction === 'asc' ? 1 : -1
-    rows.sort((a, b) => {
-      if (key === 'amount') return sign * (Number(a.amountMicros) - Number(b.amountMicros))
-      if (key === 'balance') return sign * (Number(a.balanceMicros) - Number(b.balanceMicros))
-      const pick = (e: typeof a) => (key === 'time' ? e.at : key === 'type' ? e.type : e.description)
-      return sign * pick(a).localeCompare(pick(b))
-    })
-  }
-  const toggleLedgerSort = (key: LedgerSortKey) => setLedgerSort((prev) => nextSortState(prev, key))
-  const toggleInvoiceSort = (key: InvoiceSortKey) => setInvoiceSort((prev) => nextSortState(prev, key))
+  const ledgerSort = useTableSort({ columns: LEDGER_SORT_VALUES, rows: ledgerEntries })
+  const rows = ledgerSort.rows
 
   const drawerMeta = (() => {
     switch (drawer) {
@@ -477,10 +408,14 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview', overview =
         <div className="space-y-5">
           <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {[
-              { id: 'balance', label: t.kpiBalance, value: balanceText, hint: t.kpiBalanceHint },
+              { id: 'balance', label: t.kpiBalance, value: balanceText, hint: balanceHint },
               { id: 'used', label: t.kpiUsed, value: spentText, hint: usedHintText },
-              { id: 'auto', label: t.kpiAutoTopup, value: t.kpiAutoTopupValue, hint: t.kpiAutoTopupHint },
-              { id: 'invoices', label: t.kpiInvoices, value: t.kpiInvoicesValue, hint: t.kpiInvoicesHint },
+              activeOverview?.autoTopupEnabled
+                ? { id: 'auto', label: t.kpiAutoTopup, value: t.autoTopupOn, hint: t.autoTopupOnHint }
+                : { id: 'auto', label: t.kpiAutoTopup, value: t.kpiAutoTopupValue, hint: t.kpiAutoTopupHint },
+              invoiceCount > 0
+                ? { id: 'invoices', label: t.kpiInvoices, value: `${invoiceCount}${t.invoiceUnit}`, hint: t.invoicesIssuedHint }
+                : { id: 'invoices', label: t.kpiInvoices, value: t.kpiInvoicesValue, hint: t.kpiInvoicesHint },
             ].map((kpi) => (
               <li
                 key={kpi.id}
@@ -502,7 +437,14 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview', overview =
                     <Button type="button" variant="outline" size="sm" onClick={() => setDrawer('usageDetail')}>
                       {t.usageDetailBtn}
                     </Button>
-                    <Button type="button" variant="outline" size="sm" onClick={() => setDrawer('usageDetail')}>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        activeOverview?.monthUsage ? downloadUsageCsv(activeOverview.currency, activeOverview.monthUsage) : setDrawer('usageDetail')
+                      }
+                    >
                       {t.usageExportBtn}
                     </Button>
                   </div>
@@ -536,65 +478,29 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview', overview =
 
               {activeOverview ? (
                 <section
-                  data-section="metered-task-runner"
+                  data-section="wallet-task-prices"
                   className="space-y-3 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]"
                 >
                   <div className="space-y-1">
-                    <h2 className="type-h3 text-ink">{t.meteredRunnerTitle}</h2>
-                    <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{t.meteredRunnerDesc}</p>
+                    <h2 className="type-h3 text-ink">{t.priceTitle}</h2>
+                    <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{t.priceDesc}</p>
                   </div>
-
-                  {activeOverview.canExecuteUsage === false ? (
-                    <p role="status" className="type-caption text-ink-muted">
-                      {t.meteredReadonlyHint}
-                    </p>
-                  ) : (
-                    <div className="space-y-3">
-                      <div className="space-y-1.5">
-                        <label htmlFor="wallet-metered-task-select" className="type-body-strong text-ink">
-                          {t.meteredTaskSelectLabel}
-                        </label>
-                        <select
-                          id="wallet-metered-task-select"
-                          value={selectedTaskKey}
-                          onChange={(e) => setSelectedTaskKey(e.target.value as MeteredTaskKey)}
-                          disabled={executingCharge}
-                          className="ui-interactive min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-sm text-ink hover:border-line-strong"
-                        >
-                          {METERED_TASK_OPTIONS.map((opt) => (
-                            <option key={opt.key} value={opt.key}>
-                              {locale === 'en' ? opt.en : opt.zh}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-
-                      <Button
-                        type="button"
-                        data-action="execute-metered-task"
-                        disabled={executingCharge}
-                        aria-busy={executingCharge ? 'true' : undefined}
-                        onClick={() => void handleRunMeteredTask()}
-                        className="min-h-11 w-full sm:w-auto"
-                      >
-                        {executingCharge ? t.meteredRunningBtn : t.meteredRunBtn}
-                      </Button>
-                    </div>
-                  )}
-
-                  {chargeFeedback ? (
-                    <p
-                      role="status"
-                      data-charge-feedback={chargeFeedback.tone}
-                      className={
-                        chargeFeedback.tone === 'ok'
-                          ? 'rounded-[var(--radius-control)] border border-ok/30 bg-ok-soft px-3 py-2 type-caption text-ok [overflow-wrap:anywhere]'
-                          : 'rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft px-3 py-2 type-caption text-danger [overflow-wrap:anywhere]'
-                      }
-                    >
-                      {chargeFeedback.text}
-                    </p>
-                  ) : null}
+                  <ul className="divide-y divide-line">
+                    {METERED_TASK_PRICES.map((task) => {
+                      const price = activeOverview.taskPriceMicros?.[task.key]
+                      return (
+                        <li key={task.key} data-task-price={task.key} className="flex flex-wrap items-center justify-between gap-x-3">
+                          <div className="min-w-0 flex-1 py-2">
+                            <p className="type-body text-ink [overflow-wrap:anywhere]">{locale === 'en' ? task.en : task.zh}</p>
+                            <p className="type-caption text-ink-muted tabular-nums">{price ? formatMicros(price, 'USD', locale) : t.priceUnpublished}</p>
+                          </div>
+                          <Link href={task.href} className="inline-flex min-h-11 items-center type-caption text-brand underline">
+                            {t.priceOpen}
+                          </Link>
+                        </li>
+                      )
+                    })}
+                  </ul>
                 </section>
               ) : null}
             </div>
@@ -648,19 +554,19 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview', overview =
                   <caption className="sr-only">{t.ledgerCaption}</caption>
                   <thead>
                     <tr className="border-b border-line">
-                      <SortableHeader sort={getColumnSort(ledgerSort, 'time')} onSort={() => toggleLedgerSort('time')}>
+                      <SortableHeader sort={ledgerSort.dirFor('time')} onSort={() => ledgerSort.toggle('time')}>
                         {t.colTime}
                       </SortableHeader>
-                      <SortableHeader sort={getColumnSort(ledgerSort, 'type')} onSort={() => toggleLedgerSort('type')}>
+                      <SortableHeader sort={ledgerSort.dirFor('type')} onSort={() => ledgerSort.toggle('type')}>
                         {t.colType}
                       </SortableHeader>
-                      <SortableHeader sort={getColumnSort(ledgerSort, 'description')} onSort={() => toggleLedgerSort('description')}>
+                      <SortableHeader sort={ledgerSort.dirFor('description')} onSort={() => ledgerSort.toggle('description')}>
                         {t.colDesc}
                       </SortableHeader>
-                      <SortableHeader sort={getColumnSort(ledgerSort, 'amount')} onSort={() => toggleLedgerSort('amount')}>
+                      <SortableHeader sort={ledgerSort.dirFor('amount')} onSort={() => ledgerSort.toggle('amount')}>
                         {t.colAmount}
                       </SortableHeader>
-                      <SortableHeader sort={getColumnSort(ledgerSort, 'balance')} onSort={() => toggleLedgerSort('balance')}>
+                      <SortableHeader sort={ledgerSort.dirFor('balance')} onSort={() => ledgerSort.toggle('balance')}>
                         {t.colBalance}
                       </SortableHeader>
                     </tr>
@@ -753,19 +659,19 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview', overview =
                 <caption className="sr-only">{t.invoiceTableCaption}</caption>
                 <thead>
                   <tr className="border-b border-line">
-                    <SortableHeader sort={getColumnSort(invoiceSort, 'date')} onSort={() => toggleInvoiceSort('date')}>
+                    <SortableHeader sort={invoiceSort.dirFor('date')} onSort={() => invoiceSort.toggle('date')}>
                       {t.colDate}
                     </SortableHeader>
-                    <SortableHeader sort={getColumnSort(invoiceSort, 'item')} onSort={() => toggleInvoiceSort('item')}>
+                    <SortableHeader sort={invoiceSort.dirFor('item')} onSort={() => invoiceSort.toggle('item')}>
                       {t.colItem}
                     </SortableHeader>
-                    <SortableHeader sort={getColumnSort(invoiceSort, 'amount')} onSort={() => toggleInvoiceSort('amount')}>
+                    <SortableHeader sort={invoiceSort.dirFor('amount')} onSort={() => invoiceSort.toggle('amount')}>
                       {t.colAmount}
                     </SortableHeader>
-                    <SortableHeader sort={getColumnSort(invoiceSort, 'method')} onSort={() => toggleInvoiceSort('method')}>
+                    <SortableHeader sort={invoiceSort.dirFor('method')} onSort={() => invoiceSort.toggle('method')}>
                       {t.colMethod}
                     </SortableHeader>
-                    <SortableHeader sort={getColumnSort(invoiceSort, 'invoice')} onSort={() => toggleInvoiceSort('invoice')}>
+                    <SortableHeader sort={invoiceSort.dirFor('invoice')} onSort={() => invoiceSort.toggle('invoice')}>
                       {t.colInvoice}
                     </SortableHeader>
                     <th scope="col" className="bg-surface-muted px-3 py-2 type-body-strong text-ink-muted">
@@ -776,7 +682,16 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview', overview =
                 <tbody>
                   <tr>
                     <td colSpan={6} className="px-4 py-10 text-center type-body text-ink-muted">
-                      {t.invoiceHistoryNotLoaded}
+                      {activeOverview ? (
+                        <>
+                          <span className="block">{t.billingOnOwnPage}</span>
+                          <Link href="/wallet/billing" className="mt-2 inline-flex min-h-11 items-center text-brand underline">
+                            {t.openBillingPage}
+                          </Link>
+                        </>
+                      ) : (
+                        t.invoiceHistoryNotLoaded
+                      )}
                     </td>
                   </tr>
                 </tbody>
@@ -818,11 +733,21 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview', overview =
                   <DataRow label={t.drawerCurrentBalanceLabel} value={balanceText} />
                   <DataRow label={t.drawerCurrentSpendLabel} value={spentText} />
                   <DataRow label={t.drawerPolicyLabel} value={t.drawerPolicyValue} />
+                  {drawer === 'usageDetail' ? (
+                    <Button asChild variant="outline" className="min-h-11 w-full">
+                      <Link href="/wallet/usage-ledger">{t.openUsageLedger}</Link>
+                    </Button>
+                  ) : null}
                   {drawer === 'topup' || drawer === 'budget' ? (
                     <div className="space-y-2 pt-2">
                       {drawer === 'topup' && sandboxTopup ? (
                         <Button asChild className="min-h-11 w-full">
                           <Link href="/wallet/topup">{t.sandboxTopupCta}</Link>
+                        </Button>
+                      ) : null}
+                      {drawer === 'budget' ? (
+                        <Button asChild className="min-h-11 w-full">
+                          <Link href="/wallet/budget-invoice">{t.drawerBudgetSettingsCta}</Link>
                         </Button>
                       ) : null}
                       <Button asChild variant="outline" className="min-h-11 w-full">

@@ -1,5 +1,5 @@
 import { mapOpsRouteError, opsJsonOk, requireOpsApiStaff } from '@/server/ops-api-http'
-import { listOpsTenantsFromDb } from '../../../../../../../packages/db-repositories/src/ops-platform-wiring.ts'
+import { queryOpsTenantDirectoryRawFromDb } from '@/server/ops-tenant-directory-loader'
 
 export const dynamic = 'force-dynamic'
 
@@ -11,11 +11,12 @@ export async function GET(request: Request): Promise<Response> {
     const url = new URL(request.url)
     const limitParam = url.searchParams.get('limit')
     const limit = limitParam ? Number(limitParam) : undefined
+    const rawSearch = (url.searchParams.get('search') ?? url.searchParams.get('q') ?? '').trim()
 
-    const tenants = await listOpsTenantsFromDb(auth.db, {
+    const tenants = await queryOpsTenantDirectoryRawFromDb(auth.db, {
       staffId: auth.staff.staffId,
-      tenantIds: auth.qaTenantIds,
-      search: url.searchParams.get('search') ?? url.searchParams.get('q') ?? undefined,
+      qaTenantIds: auth.qaTenantIds,
+      search: rawSearch || undefined,
       status: url.searchParams.get('status') ?? undefined,
       siteStatus: url.searchParams.get('siteStatus') ?? undefined,
       trustLevel: url.searchParams.get('trustLevel') ?? url.searchParams.get('tier') ?? undefined,

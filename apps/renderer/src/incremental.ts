@@ -106,7 +106,7 @@ function usesDynamicAllCertificates(root: unknown): boolean {
   return false
 }
 
-function usesManualProductGrid(root: unknown): boolean {
+function usesProductGrid(root: unknown): boolean {
   const stack: unknown[] = [root]
   while (stack.length > 0) {
     const node = stack.pop()
@@ -118,7 +118,7 @@ function usesManualProductGrid(root: unknown): boolean {
     const obj = node as Record<string, unknown>
     if (obj.type === 'ProductGrid' && obj.props && typeof obj.props === 'object') {
       const source = (obj.props as Record<string, unknown>).source
-      if (source && typeof source === 'object' && (source as Record<string, unknown>).kind === 'manual') {
+      if (source && typeof source === 'object' && ['manual', 'all', 'category'].includes((source as Record<string, unknown>).kind as string)) {
         return true
       }
     }
@@ -286,6 +286,8 @@ export function compileIncrementalSiteRelease(
     canonicalJson(previousInput.theme) !== canonicalJson(nextInput.theme) ||
     canonicalJson(previousInput.site.settings) !== canonicalJson(nextInput.site.settings) ||
     canonicalJson(previousInput.buyerPages ?? null) !== canonicalJson(nextInput.buyerPages ?? null) ||
+    canonicalJson(previousInput.inquiryForm ?? null) !== canonicalJson(nextInput.inquiryForm ?? null) ||
+    (previousInput.turnstileSiteKey?.trim() || '') !== (nextInput.turnstileSiteKey?.trim() || '') ||
     previousArtifact.hashedCssPath !== nextPlan.hashedCssPath ||
     previousArtifact.hashedInteractiveJsPath !== nextPlan.hashedInteractiveJsPath
 
@@ -372,7 +374,7 @@ export function compileIncrementalSiteRelease(
       }
     }
 
-    if (!pageDirty && usesManualProductGrid(page.document)) {
+    if (!pageDirty && usesProductGrid(page.document)) {
       if (productGridSnapshotChanged === null) {
         try {
           const prevPlan = prepareCompilePlan(previousInput, registry)

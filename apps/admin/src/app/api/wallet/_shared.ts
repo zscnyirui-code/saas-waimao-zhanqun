@@ -8,6 +8,8 @@ export type SupportedWalletCurrency = (typeof WALLET_CURRENCIES)[number]
 
 const FINANCE_WRITE_ROLES = new Set(['OWNER', 'ADMIN', 'FINANCE'])
 
+export const canWriteWalletFinance = (role: string): boolean => FINANCE_WRITE_ROLES.has(role)
+
 export function toShortWalletCode(rawUuid: string, prefix: string): string {
   const cleanPrefix = prefix.trim().toUpperCase()
   const compact = String(rawUuid ?? '')
@@ -49,6 +51,10 @@ export async function requireActiveWalletMemberRole(tx: Tx, session: AdminSessio
   const role = res.rows[0]?.role
   if (!role) {
     throw new AppError('forbidden', 'Active tenant membership required')
+  }
+  // The wallet is invisible to editors (spec 7.2), which includes an agency let in by a grant that says "no wallet"
+  if (role === 'EDITOR') {
+    throw new AppError('forbidden', 'Editors have no wallet access')
   }
   if (options?.requireFinanceWrite && !FINANCE_WRITE_ROLES.has(role)) {
     throw new AppError('forbidden', 'Finance, Admin, or Owner role required')
@@ -223,3 +229,18 @@ export function microsPerMinorUnit(currency: string | null | undefined): bigint 
     ? 1_000_000n
     : 10_000n
 }
+
+const DISPUTE_TICKETS = `FROM ticket k WHERE k.tenant_id = u.tenant_id AND k.category = 'BILLING_DISPUTE' AND k.context->>'usageChargeId' = u.id::text`
+
+/** 扣费行 usage_charge u 现在的结果：已冲正退回、争议处理中、已结案未冲正、已结算。各钱包页用同一口径。 */
+export const USAGE_CHARGE_STATE_SQL = `CASE
+  WHEN EXISTS (SELECT 1 FROM wallet_ledger l JOIN wallet_ledger r ON r.tenant_id = l.tenant_id AND r.reverses_entry_id = l.id
+                WHERE l.tenant_id = u.tenant_id AND l.kind = 'USAGE' AND (l.usage_charge_id = u.id OR l.hold_id = u.hold_id)) THEN 'REFUNDED'
+  WHEN EXISTS (SELECT 1 ${DISPUTE_TICKETS} AND k.status IN ('OPEN', 'WAITING_CUSTOMER')) THEN 'DISPUTED'
+  WHEN EXISTS (SELECT 1 ${DISPUTE_TICKETS}) THEN 'DECLINED'
+  ELSE 'SETTLED' END`
+
+/** 运营对这笔扣费争议的最新回复 */
+export const USAGE_CHARGE_REPLY_SQL = `(SELECT g.body FROM ticket k JOIN ticket_message g ON g.tenant_id = k.tenant_id AND g.ticket_id = k.id
+   WHERE k.tenant_id = u.tenant_id AND k.category = 'BILLING_DISPUTE' AND k.context->>'usageChargeId' = u.id::text AND g.author_type = 'STAFF'
+   ORDER BY g.created_at DESC, g.id LIMIT 1)`

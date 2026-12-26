@@ -65,7 +65,7 @@
     "minorPreviewPrefix": "对应最小整数货币单位：",
     "quotaCapLabel": "新免费额度上限（非负整数单位）",
     "quotaCapPlaceholder": "例如：200000",
-    "reasonLabel": "操作原因与财务凭证摘要（4–2000 字必填）",
+    "reasonLabel": "操作原因与财务凭证摘要（4–500 字必填）",
     "reasonPlaceholder": "请填写线下水单核对结果、退汇凭证或故障补偿审批单依据",
     "submitForReview": "提交双人复核申请",
     "ledgerTableCaption": "近期已生效账本流水与可冲正余额明细",
@@ -88,7 +88,7 @@
       "closeLabel": "关闭复核弹窗",
       "totpLabel": "六位动态口令验证码",
       "totpPlaceholder": "输入 6 位数字验证码",
-      "reviewReasonLabel": "独立复核核查意见（4–2000 字必填）",
+      "reviewReasonLabel": "独立复核核查意见（4–500 字必填）",
       "reviewReasonPlaceholder": "请记录第二人核对银行水单、原流水或额度审批单的核查结论",
       "cancelButton": "取消",
       "confirmButton": "确认复核并立即入账"
@@ -116,14 +116,19 @@
       "QUOTA_REQUIRED": "请输入免费额度上限数值。",
       "QUOTA_INVALID_FORMAT": "免费额度上限必须为非负整数。",
       "REASON_TOO_SHORT": "操作或复核原因至少需要填写 4 个字符。",
-      "REASON_TOO_LONG": "操作或复核原因不得超过 2000 个字符。",
+      "REASON_TOO_LONG": "操作或复核原因不得超过 500 个字符。",
       "RAW_UUID_FORBIDDEN": "备注或原因中禁止粘贴内部 36 位原始标识符，请改用业务短编号。",
       "FORBIDDEN_READONLY_ROLE": "当前岗位为只读权限，禁止提交或复核账本写操作。",
       "SELF_REVIEW_FORBIDDEN": "高危财务操作严格禁止发起人自审，请由第二位授权员工复核。",
       "INVALID_TOTP_FORMAT": "请输入完整的 6 位纯数字动态口令验证码。",
       "TOTP_MISMATCH": "动态口令核验未通过，本次复核未发出任何写请求，请核对后重试。",
-      "WRITE_REQUEST_FAILED": "账本变更提交失败，未更新本地账本状态，请稍后重试。"
-    }
+      "WRITE_REQUEST_FAILED": "账本变更提交失败，未更新本地账本状态，请稍后重试。",
+      "CONFLICT": "该事项状态已变化或与已有记录冲突，请刷新后重试。",
+      "INSUFFICIENT_BALANCE": "可用余额不足，无法过账。",
+      "PARTIAL_REVERSAL_NOT_SUPPORTED": "只支持整笔冲正，金额须等于原流水全额。",
+      "TOTP_LOCKED": "错误验证码次数过多，复核与登录已锁定 15 分钟。"
+    },
+    "fullReversalOnly": "系统只支持整笔冲正，金额固定为原流水的全额。"
   },
   "metering": {
     "sectionTitle": "每日计量对账与第三方费用回收月表",
@@ -156,7 +161,7 @@
       "title": "登记为：有差异，暂不调账",
       "description": "确认该笔超阈值差异已核清成因（如跨日切账窗口时差或供应商计费舍入），无需调整租户钱包余额并永久留痕。",
       "closeLabel": "关闭差异登记弹窗",
-      "noteLabel": "差异核查结论与暂不调账原因（4–2000 字必填）",
+      "noteLabel": "差异核查结论与暂不调账原因（4–500 字必填）",
       "notePlaceholder": "请详述上游账单核对结论、切账窗口说明及无需调账依据",
       "cancelButton": "取消",
       "confirmButton": "确认登记并写入审计留痕"
@@ -178,7 +183,9 @@
       "CALIBRATED": "配额与限速已校准",
       "THROTTLED": "异常限速保护中",
       "RECALIBRATION_NEEDED": "待重新校准费率"
-    }
+    },
+    "platformWideLabel": "全部租户（全平台口径）",
+    "monthlyFeesEmpty": "暂无数据来源：第三方费用垫付月表尚未接入。"
   },
   "liveAnnouncer": {
     "filterApplied": "已更新计量对账筛选范围",

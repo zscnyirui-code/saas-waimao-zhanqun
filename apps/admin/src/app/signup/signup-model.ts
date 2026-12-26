@@ -1,4 +1,5 @@
 // 公开开户邮箱核验、协议逐份确认与建租户工作台纯领域模型（RSC-safe，无 client 指令，零硬编码色值）。
+import { matchesProtectedBrand, RESERVED_SUBDOMAIN_WORDS } from '@platform/core/subdomain-names'
 import type zhMessages from './messages.zh-CN.json'
 
 export type SignupMessages = typeof zhMessages
@@ -7,13 +8,13 @@ export type SignupMailTransportMode = 'connected' | 'local_dev' | 'production_un
 
 export type SignupLegalDocKind = 'TERMS' | 'PRIVACY' | 'ACCEPTABLE_USE' | 'DPA'
 
-export type SlugValidationErrorKind = 'empty' | 'reserved' | 'double_hyphen' | 'invalid_format'
+export type SlugValidationErrorKind = 'empty' | 'reserved' | 'brand' | 'double_hyphen' | 'invalid_format'
 
 export type SlugValidationResult = { readonly ok: true; readonly slug: string } | { readonly ok: false; readonly reason: SlugValidationErrorKind }
 
 export type RiskRejectionCategory = 'account_environment' | 'verification_anomaly' | 'policy_restriction' | 'general_review'
 
-export type SignupViewState = 'form' | 'completed' | 'risk_rejected' | 'device_limited' | 'backend_pending'
+export type SignupViewState = 'form' | 'already_member' | 'completed' | 'risk_rejected' | 'device_limited' | 'backend_pending'
 
 export interface SignupLegalDocVersion {
   readonly kind: SignupLegalDocKind
@@ -51,6 +52,8 @@ export interface SignupHandoffContext {
   readonly hadUnsafeParam: boolean
   readonly referralCode?: string | null
   readonly referralInvalid?: boolean
+  /** The URL value looks like a referral code with the wrong length; anything else in ?ref= is a campaign tag */
+  readonly referralMistyped?: boolean
 }
 
 export interface SignupCompleteSuccessSummary {
@@ -84,6 +87,7 @@ export type SignupCompleteOutcome =
   | { readonly kind: 'code_expired' }
   | { readonly kind: 'code_invalid' }
   | { readonly kind: 'slug_conflict' }
+  | { readonly kind: 'already_member' }
   | { readonly kind: 'device_limited'; readonly retryAfterHours: number }
   | { readonly kind: 'risk_rejected'; readonly category: RiskRejectionCategory }
   | { readonly kind: 'backend_pending' }
@@ -244,7 +248,9 @@ export function parseSignupHandoffParams(rawSearchParams: Record<string, string 
   const rawHandoff =
     readFirstSearchParam(rawSearchParams, 'handoff') ?? readFirstSearchParam(rawSearchParams, 'handoffToken') ?? readFirstSearchParam(rawSearchParams, 'token')
   const rawInvite = readFirstSearchParam(rawSearchParams, 'invite')
-  const rawRef = readFirstSearchParam(rawSearchParams, 'ref') ?? readFirstSearchParam(rawSearchParams, 'referral')
+  // ?ref= also carries campaign tags, so take whichever of the two is a referral code
+  const refParams = [readFirstSearchParam(rawSearchParams, 'referral'), readFirstSearchParam(rawSearchParams, 'ref')]
+  const rawRef = refParams.find((value) => normalizeReferralCodeInput(value) !== null) ?? refParams.find((value) => value?.trim())
 
   let handoffToken: string | null = null
   if (rawHandoff !== undefined && rawHandoff.trim().length > 0) {
@@ -280,6 +286,8 @@ export function parseSignupHandoffParams(rawSearchParams: Record<string, string 
     }
   }
 
+  const referralMistyped = referralInvalid && /^[0-9a-f]{6,12}$/i.test(rawRef?.replace(/[\s-]/g, '') ?? '')
+
   return {
     handoffToken,
     handoffRef: handoffToken ? makeShortRef(handoffToken, 'HO') : null,
@@ -287,6 +295,7 @@ export function parseSignupHandoffParams(rawSearchParams: Record<string, string 
     hadUnsafeParam,
     referralCode,
     referralInvalid,
+    referralMistyped,
   }
 }
 
@@ -331,7 +340,7 @@ export function validateWorkspaceSlug(raw: string): SlugValidationResult {
   if (trimmed.length === 0) {
     return { ok: false, reason: 'empty' }
   }
-  if (RESERVED_SLUG_SET.has(trimmed.toLowerCase())) {
+  if (RESERVED_SLUG_SET.has(trimmed.toLowerCase()) || RESERVED_SUBDOMAIN_WORDS.has(trimmed.toLowerCase())) {
     return { ok: false, reason: 'reserved' }
   }
   if (trimmed.includes('--')) {
@@ -339,6 +348,9 @@ export function validateWorkspaceSlug(raw: string): SlugValidationResult {
   }
   if (!WORKSPACE_SLUG_RE.test(trimmed)) {
     return { ok: false, reason: 'invalid_format' }
+  }
+  if (matchesProtectedBrand(trimmed)) {
+    return { ok: false, reason: 'brand' }
   }
   return { ok: true, slug: trimmed }
 }
@@ -533,7 +545,11 @@ export function normalizeSignupCompleteResponse(
     return { kind: 'code_invalid' }
   }
 
-  if (httpStatus === 409 || errCode === 'slug_taken' || errCode === 'conflict' || errCode === 'slug_conflict') {
+  if (errCode === 'already_member') {
+    return { kind: 'already_member' }
+  }
+
+  if ((httpStatus === 409 && errCode !== 'legal_version_changed') || errCode === 'slug_taken' || errCode === 'conflict' || errCode === 'slug_conflict') {
     return { kind: 'slug_conflict' }
   }
 

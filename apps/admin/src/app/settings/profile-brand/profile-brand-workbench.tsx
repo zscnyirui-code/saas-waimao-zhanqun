@@ -125,7 +125,8 @@ export function ProfileBrandWorkbench({
 
     const bootstrap = async () => {
       try {
-        const [factsRes, contrastRes, fontsRes, ...effectiveResList] = await Promise.all([
+        const [profileRes, factsRes, contrastRes, fontsRes, ...effectiveResList] = await Promise.all([
+          fetch(PROFILE_BRAND_ENDPOINTS.companyProfile, { method: 'GET', cache: 'no-store', signal }).catch(() => null),
           fetch(PROFILE_BRAND_ENDPOINTS.numericFacts, { method: 'GET', cache: 'no-store', signal }).catch(() => null),
           fetch(PROFILE_BRAND_ENDPOINTS.brandColorContrast, { method: 'GET', cache: 'no-store', signal }).catch(() => null),
           fetch(PROFILE_BRAND_ENDPOINTS.brandFonts, { method: 'GET', cache: 'no-store', signal }).catch(() => null),
@@ -140,10 +141,28 @@ export function ProfileBrandWorkbench({
 
         if (signal.aborted) return
 
-        const allResponses = [factsRes, contrastRes, fontsRes, ...effectiveResList].filter((item): item is Response => item !== null)
+        const allResponses = [profileRes, factsRes, contrastRes, fontsRes, ...effectiveResList].filter((item): item is Response => item !== null)
         if (allResponses.some((res) => res.status === 403)) {
           setAccessMode('forbidden')
           return
+        }
+
+        if (profileRes?.ok && !userEditedCompanyRef.current) {
+          const body: unknown = await profileRes.json().catch(() => null)
+          if (body && typeof body === 'object' && 'profile' in body && body.profile && typeof body.profile === 'object') {
+            const prof = body.profile as Record<string, unknown>
+            const cName = typeof prof.companyName === 'string' ? redactRawUuids(prof.companyName.trim(), 'PRF') : ''
+            const regAddr = typeof prof.registeredAddress === 'string' ? redactRawUuids(prof.registeredAddress.trim(), 'PRF') : ''
+            const empNum = typeof prof.employeeCount === 'number' && Number.isFinite(prof.employeeCount) ? String(Math.trunc(prof.employeeCount)) : ''
+            const yearNum = typeof prof.foundedYear === 'number' && Number.isFinite(prof.foundedYear) ? String(Math.trunc(prof.foundedYear)) : ''
+            setCompanyDraft((prev) => ({
+              ...prev,
+              companyName: prev.companyName || cName,
+              registeredAddress: prev.registeredAddress || regAddr,
+              employeeCount: prev.employeeCount || empNum,
+              foundedYear: prev.foundedYear || yearNum,
+            }))
+          }
         }
 
         if (factsRes?.ok && !userEditedCompanyRef.current) {

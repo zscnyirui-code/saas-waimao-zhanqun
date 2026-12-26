@@ -2,6 +2,7 @@
 
 import type { EnabledAdminLocale } from '@platform/i18n'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPasskey } from '@/components/passkey-ceremony'
 import { useToast } from '@/components/ui/toast-viewport'
 import { ActiveSessionsPanel } from './active-sessions-panel'
 import {
@@ -77,9 +78,14 @@ export function DevicesPasskeysWorkbench({ locale, initialSnapshot, autoFetch = 
   const [sessionsReceipt, setSessionsReceipt] = useState<string | null>(null)
   const [sessionsActionError, setSessionsActionError] = useState<string | null>(null)
 
+  // True until the first answer: nothing about the passkey service is known before it
+  const [passkeysLoading, setPasskeysLoading] = useState(autoFetch)
   const [passkeysLoadError, setPasskeysLoadError] = useState(false)
   const [passkeysReceipt, setPasskeysReceipt] = useState<string | null>(null)
   const [passkeysRegisterNotice, setPasskeysRegisterNotice] = useState<string | null>(null)
+
+  const [codeRequired, setCodeRequired] = useState(false)
+  const [code, setCode] = useState('')
 
   const sessionsReqSeqRef = useRef(0)
   const passkeysReqSeqRef = useRef(0)
@@ -178,7 +184,9 @@ export function DevicesPasskeysWorkbench({ locale, initialSnapshot, autoFetch = 
         return
       }
 
-      const parsed = normalizePasskeysPayload(await res.json(), copy.passkeys.fallbackProviderName)
+      const body = (await res.json()) as { codeRequired?: unknown }
+      setCodeRequired(body?.codeRequired === true)
+      const parsed = normalizePasskeysPayload(body, copy.passkeys.fallbackProviderName)
       if (seq !== passkeysReqSeqRef.current) return
       if (!parsed.ok) {
         setPasskeysLoadError(true)
@@ -197,6 +205,8 @@ export function DevicesPasskeysWorkbench({ locale, initialSnapshot, autoFetch = 
     } catch {
       if (seq !== passkeysReqSeqRef.current) return
       setPasskeysLoadError(true)
+    } finally {
+      if (seq === passkeysReqSeqRef.current) setPasskeysLoading(false)
     }
   }, [copy.passkeys.fallbackProviderName, runtimeFetch])
 
@@ -256,37 +266,66 @@ export function DevicesPasskeysWorkbench({ locale, initialSnapshot, autoFetch = 
     pushToast({ tone: 'success', message: copy.sessions.allOthersRevokeReceipt })
   }, [copy.sessions.actionFailedError, copy.sessions.allOthersRevokeReceipt, pushToast])
 
-  const handleRegisterPasskey = useCallback(async () => {
-    setPasskeysRegisterNotice(null)
-    setPasskeysReceipt(null)
-
-    try {
-      const res = await fetch('/api/auth/passkeys/register/options', {
-        method: 'POST',
-        headers: typeof window !== 'undefined' ? { 'Content-Type': 'application/json', Origin: window.location.origin } : undefined,
-        cache: 'no-store',
-      })
-      if (res.status === 404 || res.status === 501 || !res.ok) {
-        setPasskeysRegisterNotice(copy.passkeys.registerPendingFeedback)
-        return
+  const handleRegisterPasskey = useCallback(
+    async (nickname: string): Promise<boolean> => {
+      setPasskeysRegisterNotice(null)
+      setPasskeysReceipt(null)
+      const post = (url: string, body: unknown) =>
+        fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Origin: window.location.origin },
+          body: JSON.stringify(body),
+          cache: 'no-store',
+        })
+      try {
+        const options = await post('/api/auth/passkeys/register/options', code ? { code } : {})
+        setCode('')
+        if (!options.ok) {
+          const badCode = codeRequired && (options.status === 401 || options.status === 429)
+          setPasskeysRegisterNotice(badCode ? copy.passkeys.codeRejected : copy.passkeys.registerPendingFeedback)
+          return false
+        }
+        const credential = await createPasskey(await options.json())
+        if (!credential) {
+          setPasskeysRegisterNotice(copy.passkeys.registerCancelled)
+          return false
+        }
+        const verified = await post('/api/auth/passkeys/register/verify', { nickname, credential })
+        if (!verified.ok) {
+          setPasskeysRegisterNotice(copy.passkeys.registerPendingFeedback)
+          return false
+        }
+        await loadPasskeys()
+        setPasskeysReceipt(copy.passkeys.registerReceipt)
+        return true
+      } catch (error) {
+        const name = error instanceof Error ? error.name : ''
+        setPasskeysRegisterNotice(
+          name === 'InvalidStateError'
+            ? copy.passkeys.registerExists
+            : name === 'NotAllowedError' || name === 'AbortError'
+              ? copy.passkeys.registerCancelled
+              : copy.passkeys.registerPendingFeedback,
+        )
+        return false
       }
-      await loadPasskeys()
-    } catch {
-      setPasskeysRegisterNotice(copy.passkeys.registerPendingFeedback)
-    }
-  }, [copy.passkeys.registerPendingFeedback, loadPasskeys])
+    },
+    [code, codeRequired, copy.passkeys, loadPasskeys],
+  )
 
   const handleDeletePasskey = useCallback(
     async (targetItem: PasskeyCredentialRecord) => {
       setPasskeysReceipt(null)
       const res = await fetch(`/api/auth/passkeys/${encodeURIComponent(targetItem.credentialId)}`, {
         method: 'DELETE',
-        headers: typeof window !== 'undefined' ? { Origin: window.location.origin } : undefined,
+        headers: { 'Content-Type': 'application/json', Origin: window.location.origin },
+        body: code ? JSON.stringify({ code }) : undefined,
         cache: 'no-store',
       })
+      setCode('')
 
       if (res.status !== 204 && !res.ok) {
-        throw new Error(copy.passkeys.loadErrorBody)
+        throw new Error(codeRequired && (res.status === 401 || res.status === 429) ? copy.passkeys.codeRejected : copy.passkeys.loadErrorBody)
       }
 
       const currentSnap = snapshotRef.current
@@ -301,7 +340,7 @@ export function DevicesPasskeysWorkbench({ locale, initialSnapshot, autoFetch = 
       setPasskeysReceipt(copy.passkeys.deleteReceipt)
       pushToast({ tone: 'info', message: copy.passkeys.deleteReceipt })
     },
-    [copy.passkeys.deleteReceipt, copy.passkeys.loadErrorBody, pushToast],
+    [code, codeRequired, copy.passkeys, pushToast],
   )
 
   return (
@@ -325,12 +364,16 @@ export function DevicesPasskeysWorkbench({ locale, initialSnapshot, autoFetch = 
         copy={copy}
         passkeys={snapshot.passkeys}
         backendConnected={snapshot.passkeysBackendConnected}
+        loading={passkeysLoading}
         capabilityOverride={passkeyCapabilityOverride}
         loadError={passkeysLoadError}
         receiptMessage={passkeysReceipt}
         registerNotice={passkeysRegisterNotice}
         onRetry={() => void loadPasskeys()}
         onRegisterPasskey={handleRegisterPasskey}
+        codeRequired={codeRequired}
+        code={code}
+        onCodeChange={setCode}
         onDeletePasskey={handleDeletePasskey}
       />
     </div>

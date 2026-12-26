@@ -1,5 +1,6 @@
 'use client'
 
+import type { InquiryInsight } from '@platform/crm-inquiries/inquiry-insight'
 // Figma 7mr9fvY1SlHWP3QUu2ndvK [2:2]：D02 询盘收件箱（6:113）+ D33 询盘详情与双语回复工作台（46:4288）+ 三态（2288:111476/111736/111985）。
 // 复用 SegmentedControl、DataRow、SkeletonCard、Breadcrumb、Sheet、Textarea、Button 共用原语，全部走 Tokens v2 与 7 档字号。
 // 严格兼容既有的 ReplyTemplates 与 D33 抽屉焦点锁测边界：
@@ -10,6 +11,7 @@ import { type MouseEvent, useEffect, useMemo, useRef, useState } from 'react'
 import type { readAssignedAction } from '@/app/inquiries/assigned-action'
 import type { readMessageAction } from '@/app/inquiries/message-action'
 import { Icon } from '@/components/icons'
+import { InquiryInsightPanel } from '@/components/inquiry-insight/inquiry-insight-panel'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
@@ -20,6 +22,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { AssignedInquiries, useAssignedInquiries } from './assigned-inquiries'
 import { getInquiryNotificationCopy, INQUIRY_NOTIFICATION_STATES, type InquiryNotificationState } from './inquiries-notification-messages'
 import { type InquiryNotificationRecoveryData, InquiryNotificationRecoveryPanel } from './inquiries-notification-recovery'
+import { ManualInquiryForm } from './manual-inquiry-form'
 import { getSalesDesktopCopy } from './sales-messages'
 import { type DesktopInquiryRow, type DesktopViewState, filterInquiryRows, type InquiryStatusFilter } from './sales-view-state'
 
@@ -117,6 +120,7 @@ interface LiveInquiryListItem {
   readonly messagePreview: string
   readonly receivedAtIso: string
   readonly piiRedacted: boolean
+  readonly insight?: InquiryInsight
 }
 
 function mapDbStatusToFilter(dbStatus: string): ConcreteInquiryStatus {
@@ -146,6 +150,7 @@ function toDesktopRow(item: LiveInquiryListItem, locale: string): DesktopInquiry
     summary: item.messagePreview,
     status: mapDbStatusToFilter(item.status),
     mine: item.isMine,
+    insight: item.insight,
   }
 }
 
@@ -178,6 +183,8 @@ const LIVE_INQ_COPY = {
     saveDraftAction: '保存回复草稿',
     approveQueueAction: '批准并排入平台代发队列',
     sandboxReceipt: '已排入平台代发队列（状态：QUEUED · 沙盒队列，未连接外部真实邮件通道，不虚报已送达）。',
+    sentReceipt: '邮件服务已接收，回复已发给买家。',
+    failedReceipt: '回复没有发出：邮件服务未接收，可到通知恢复页重发。',
     errorGeneric: '操作暂未完成，请确认询盘认领状态或待填商业条款。',
     followupTitle: '询盘跟进状态流转与转报价交接',
     currentStatusLabel: '当前跟进状态：',
@@ -190,12 +197,17 @@ const LIVE_INQ_COPY = {
     persistedProcessing: '已认领接单并流转为「处理中」（服务端已落库）。',
     localStagePrefix: '已在当前工作台视图标记为「',
     localStageSuffix: '」（本地会话阶段，未发起远端写库请求）。',
+    unsavedStageSuffix: '」，但无法连接服务器，尚未确认保存。请刷新后再试。',
     assignFailed: '认领并更新跟进状态失败，请核对当前成员权限或稍后再试。',
+    statusSaved: '跟进状态已保存。',
+    statusConflict: '状态未保存：当前阶段不能直接改为该状态。请重新载入收件箱核对。',
+    statusFailed: '状态未保存，请核对当前成员权限或稍后再试。',
+    exportNote: '导出需要导出权限和两步验证码，每次导出都会记入审计日志。',
+    openExport: '前往安全导出',
     quoteDraftCreated: '已为当前询盘创建关联私有报价草稿（状态：DRAFT），可前往报价工作台补齐已确认单价。',
     quoteContextReady: '已准备买家与询盘上下文交接参数，点击下方链接前往报价工作台建单。',
     quoteDraftFailed: '未能自动创建关联报价草稿（需先认领该询盘并具备报价权限）；你仍可直接跳转报价工作台手动建单。',
-    recordNoteAction: '暂存内部协作备注',
-    recordNoteSaved: '已在当前会话记录内部备注（未连接远端发信接口，不会向买家外发）。',
+    teamNotesLink: '打开团队备注与标签',
   },
   en: {
     loadInbox: 'Load inbox',
@@ -209,6 +221,8 @@ const LIVE_INQ_COPY = {
     saveDraftAction: 'Save reply draft',
     approveQueueAction: 'Approve & queue reply',
     sandboxReceipt: 'Queued in platform outbound queue (Status: QUEUED · Sandbox queue; external mail transport not connected).',
+    sentReceipt: 'The mail service accepted your reply to the buyer.',
+    failedReceipt: 'The reply was not sent: the mail service did not accept it. Resend it from notification recovery.',
     errorGeneric: 'Could not complete inquiry action. Check assignment or pending commercial fields.',
     followupTitle: 'Follow-up Status Transitions & Quote Handoff',
     currentStatusLabel: 'Current status:',
@@ -221,12 +235,17 @@ const LIVE_INQ_COPY = {
     persistedProcessing: 'Inquiry claimed and moved to In progress (persisted on server).',
     localStagePrefix: 'Marked as "',
     localStageSuffix: '" in the current workbench view (local session stage; no server mutation sent).',
+    unsavedStageSuffix: '" in this view only: the server could not be reached, so it is not confirmed as saved. Refresh and try again.',
     assignFailed: 'Could not claim or update inquiry status. Verify your assignment permissions.',
+    statusSaved: 'Status saved.',
+    statusConflict: 'Not saved: this stage cannot change to that status. Load the inbox again to check.',
+    statusFailed: 'Status not saved. Check your permissions or try again later.',
+    exportNote: 'Exporting needs the export permission and your two-factor code. Every export is recorded in the audit log.',
+    openExport: 'Go to secure export',
     quoteDraftCreated: 'Created a private linked quote draft (Status: DRAFT). Continue in Quote Workbench to fill approved pricing.',
     quoteContextReady: 'Prepared inquiry and buyer handoff context. Open Quote Workbench via the link below.',
     quoteDraftFailed: 'Could not create linked quote draft (claim the inquiry first and verify quote permissions). Direct handoff link remains available.',
-    recordNoteAction: 'Keep internal note in session',
-    recordNoteSaved: 'Internal collaboration note kept in current session (offline mode; nothing sent to buyer).',
+    teamNotesLink: 'Open team notes and tags',
   },
 } as const
 
@@ -245,7 +264,7 @@ export interface SalesInquiriesDesktopProps {
   readAssignedAction?: typeof readAssignedAction
   readMessageAction?: typeof readMessageAction
   liveEnabled?: boolean
-  onInquiryStatusChange?: (payload: { inquiryId: string; status: ConcreteInquiryStatus; source: 'api_assign' | 'local_stage' }) => void
+  onInquiryStatusChange?: (payload: { inquiryId: string; status: ConcreteInquiryStatus; source: 'api_assign' | 'api_patch' | 'local_stage' }) => void
   onConvertToQuote?: (payload: { inquiryId: string; buyerName: string; company: string; email: string; quoteDraftId: string | null; href: string }) => void
 }
 
@@ -313,11 +332,11 @@ export function SalesInquiriesDesktop({
   const [draftTranslation, setDraftTranslation] = useState('')
   const [pendingFields, setPendingFields] = useState<readonly LivePendingField[]>([])
   const [deliveryEnv, setDeliveryEnv] = useState<string | null>(null)
+  const [deliveryStatus, setDeliveryStatus] = useState<string | null>(null)
   const [studioError, setStudioError] = useState<string | null>(null)
   const [followupReceipt, setFollowupReceipt] = useState<{ readonly kind: 'persisted' | 'local'; readonly text: string } | null>(null)
   const [followupError, setFollowupError] = useState<string | null>(null)
   const [quoteHandoff, setQuoteHandoff] = useState<{ readonly mode: string; readonly text: string; readonly quoteDraftId: string | null } | null>(null)
-  const [localNoteReceipt, setLocalNoteReceipt] = useState<string | null>(null)
   const [recoveryOpen, setRecoveryOpen] = useState(false)
   const [recoveryState, setRecoveryState] = useState<InquiryNotificationState>('email_failed')
   const [recoveryFeedback, setRecoveryFeedback] = useState<string | null>(null)
@@ -354,7 +373,6 @@ export function SalesInquiriesDesktop({
     setFollowupReceipt(null)
     setFollowupError(null)
     setQuoteHandoff(null)
-    setLocalNoteReceipt(null)
   }
 
   async function handleLoadInbox() {
@@ -365,6 +383,7 @@ export function SalesInquiriesDesktop({
       if (!res.ok) return
       const data = (await res.json()) as { items: LiveInquiryListItem[] }
       const mapped = data.items.map((row) => toDesktopRow(row, locale))
+      setStatusOverrides({})
       setLiveItems(mapped)
       if (mapped[0]) setSelectedId(mapped[0].id)
     } finally {
@@ -422,7 +441,7 @@ export function SalesInquiriesDesktop({
           translation: string | null
           pendingFields: LivePendingField[]
         } | null
-        outboundMessages: Array<{ deliveryEnvironment: string }>
+        outboundMessages: Array<{ deliveryEnvironment: string; status?: string }>
       }
       setFullMessage(data.inquiry.message)
       if (data.draft) {
@@ -440,6 +459,7 @@ export function SalesInquiriesDesktop({
       }
       if (data.outboundMessages[0]) {
         setDeliveryEnv(data.outboundMessages[0].deliveryEnvironment)
+        setDeliveryStatus(data.outboundMessages[0].status ?? null)
       }
     } finally {
       setStudioBusy(false)
@@ -510,8 +530,9 @@ export function SalesInquiriesDesktop({
         setStudioError(lt.errorGeneric)
         return
       }
-      const sent = (await res.json()) as { outboundMessage: { deliveryEnvironment: string } }
+      const sent = (await res.json()) as { outboundMessage: { deliveryEnvironment: string; status?: string } }
       setDeliveryEnv(sent.outboundMessage.deliveryEnvironment)
+      setDeliveryStatus(sent.outboundMessage.status ?? null)
     } catch {
       setStudioError(lt.errorGeneric)
     } finally {
@@ -554,19 +575,43 @@ export function SalesInquiriesDesktop({
       return
     }
 
-    setStatusOverrides((prev) => ({
-      ...prev,
-      [selected.id]: {
-        ...prev[selected.id],
-        status: targetStatus,
-      },
-    }))
-    setLiveItems((prev) => (prev ? prev.map((r) => (r.id === selected.id ? { ...r, status: targetStatus } : r)) : prev))
-    setFollowupReceipt({
-      kind: 'local',
-      text: `${lt.localStagePrefix}${t.filters[targetStatus]}${lt.localStageSuffix}`,
-    })
-    onInquiryStatusChange?.({ inquiryId: selected.id, status: targetStatus, source: 'local_stage' })
+    const markLocally = (suffix: string) => {
+      setStatusOverrides((prev) => ({ ...prev, [selected.id]: { ...prev[selected.id], status: targetStatus } }))
+      setLiveItems((prev) => (prev ? prev.map((r) => (r.id === selected.id ? { ...r, status: targetStatus } : r)) : prev))
+      setFollowupReceipt({ kind: 'local', text: `${lt.localStagePrefix}${t.filters[targetStatus]}${suffix}` })
+      onInquiryStatusChange?.({ inquiryId: selected.id, status: targetStatus, source: 'local_stage' })
+    }
+
+    const stored = ({ spam: 'SPAM', quoted: 'QUOTED', negotiating: 'NEGOTIATING', won: 'WON' } as Partial<Record<ConcreteInquiryStatus, string>>)[targetStatus]
+    if (stored && liveEnabled && UUID_RE.test(selected.id)) {
+      setFollowupBusy(true)
+      try {
+        const res = await fetch(`/api/merchant/inquiries/${selected.id}`, {
+          method: 'PATCH',
+          mode: 'same-origin',
+          cache: 'no-store',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status: stored }),
+        })
+        if (!res.ok) {
+          setFollowupError(res.status === 409 ? lt.statusConflict : lt.statusFailed)
+          return
+        }
+        setStatusOverrides((prev) => ({ ...prev, [selected.id]: { ...prev[selected.id], status: targetStatus } }))
+        setLiveItems((prev) => (prev ? prev.map((r) => (r.id === selected.id ? { ...r, status: targetStatus } : r)) : prev))
+        setFollowupReceipt({ kind: 'persisted', text: lt.statusSaved })
+        onInquiryStatusChange?.({ inquiryId: selected.id, status: targetStatus, source: 'api_patch' })
+      } catch {
+        // 连不上服务器：洽谈中只留本次会话标记，回执写明尚未确认保存；其余状态报错
+        if (targetStatus === 'negotiating') markLocally(lt.unsavedStageSuffix)
+        else setFollowupError(lt.statusFailed)
+      } finally {
+        setFollowupBusy(false)
+      }
+      return
+    }
+
+    markLocally(lt.localStageSuffix)
   }
 
   async function handleConvertToQuote() {
@@ -655,7 +700,7 @@ export function SalesInquiriesDesktop({
 
   const infoContent =
     infoMode === 'export'
-      ? { title: t.infoSheet.exportTitle, body: effectiveItems ? t.infoSheet.exportBody : t.infoSheet.exportNotLoaded }
+      ? { title: t.infoSheet.exportTitle, body: liveEnabled ? lt.exportNote : effectiveItems ? t.infoSheet.exportBody : t.infoSheet.exportNotLoaded }
       : infoMode === 'manual'
         ? { title: t.infoSheet.manualTitle, body: t.infoSheet.manualBody }
         : infoMode === 'sources'
@@ -866,6 +911,7 @@ export function SalesInquiriesDesktop({
                   </p>
                   <p className="type-body mt-2 text-ink">{selected.summary}</p>
                 </div>
+                {selected.insight ? <InquiryInsightPanel insight={selected.insight} locale={locale} /> : null}
                 <div className="rounded-[var(--radius-control)] border border-line bg-surface-muted p-4">
                   <p className="type-body-strong text-ink">{t.studio.draftHeading}</p>
                   <p className="type-caption mt-1 text-warn">{t.studio.draftNotice}</p>
@@ -998,15 +1044,21 @@ export function SalesInquiriesDesktop({
             <section className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-line bg-canvas p-4">
               <h3 className="type-h3 text-ink">{t.studio.threadHeading}</h3>
               <p className="type-body text-ink-muted">{t.studio.threadEmpty}</p>
-              <Textarea
-                id="d33-internal-note"
-                label={t.studio.internalNoteLabel}
-                placeholder={t.studio.internalNotePlaceholder}
-                hint={t.panes.internalNoteHint}
-                value={internalNote}
-                onChange={(e) => setInternalNote(e.target.value)}
-                rows={3}
-              />
+              {liveEnabled && selected ? (
+                <Button asChild variant="outline" size="sm" className="min-h-11 w-fit">
+                  <Link href={`/inquiries/${selected.id}`}>{lt.teamNotesLink}</Link>
+                </Button>
+              ) : (
+                <Textarea
+                  id="d33-internal-note"
+                  label={t.studio.internalNoteLabel}
+                  placeholder={t.studio.internalNotePlaceholder}
+                  hint={t.panes.internalNoteHint}
+                  value={internalNote}
+                  onChange={(e) => setInternalNote(e.target.value)}
+                  rows={3}
+                />
+              )}
             </section>
 
             {/* 右：受控双语回复起草器 */}
@@ -1071,7 +1123,7 @@ export function SalesInquiriesDesktop({
                       data-inquiry-delivery-receipt={deliveryEnv}
                       className="rounded-[var(--radius-control)] border border-ok bg-ok-soft px-3 py-2 text-xs font-medium text-ok"
                     >
-                      {lt.sandboxReceipt}
+                      {deliveryEnv !== 'LIVE' ? lt.sandboxReceipt : deliveryStatus === 'FAILED' ? lt.failedReceipt : lt.sentReceipt}
                     </p>
                   ) : null}
 
@@ -1107,27 +1159,6 @@ export function SalesInquiriesDesktop({
               ) : selected ? (
                 <div className="flex flex-1 flex-col gap-3">
                   <p className="type-body text-ink-muted">{t.studio.draftEmpty}</p>
-                  <div className="mt-auto flex flex-wrap gap-2 pt-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      className="min-h-11"
-                      data-inquiry-studio-action="record-local-note"
-                      onClick={() => setLocalNoteReceipt(lt.recordNoteSaved)}
-                    >
-                      {lt.recordNoteAction}
-                    </Button>
-                  </div>
-                  {localNoteReceipt ? (
-                    <p
-                      role="status"
-                      aria-live="polite"
-                      className="rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-xs text-ink-muted"
-                    >
-                      {localNoteReceipt}
-                    </p>
-                  ) : null}
                 </div>
               ) : (
                 <p className="type-body text-ink-muted">{t.studio.draftEmpty}</p>
@@ -1266,14 +1297,33 @@ export function SalesInquiriesDesktop({
 
       {/* 导出 / 手动录入 / 接入来源 说明抽屉 */}
       <Sheet open={infoMode !== null} onOpenChange={(open) => !open && setInfoMode(null)}>
-        <SheetContent side="right" closeLabel={copy.common.close} onCloseAutoFocus={infoFocus.restoreFocus} className="max-w-md p-6">
+        <SheetContent side="right" closeLabel={copy.common.close} onCloseAutoFocus={infoFocus.restoreFocus} className="max-w-md overflow-y-auto p-6">
           {infoContent ? (
             <>
               <SheetHeader>
                 <SheetTitle className="type-h2 text-ink">{infoContent.title}</SheetTitle>
                 <SheetDescription className="type-body text-ink-muted">{infoContent.body}</SheetDescription>
               </SheetHeader>
-              <div className="mt-2 flex justify-end">
+              {infoMode === 'manual' && liveEnabled ? (
+                <ManualInquiryForm
+                  locale={locale}
+                  onSaved={() => {
+                    setInfoMode(null)
+                    void handleLoadInbox()
+                  }}
+                />
+              ) : null}
+              <div className="mt-2 flex flex-wrap justify-end gap-2">
+                {infoMode === 'sources' ? (
+                  <Button asChild>
+                    <Link href="/site">{t.panes.siteCta}</Link>
+                  </Button>
+                ) : null}
+                {infoMode === 'export' && liveEnabled ? (
+                  <Button asChild>
+                    <Link href="/dialogs/export-spam-product?scope=INQUIRIES_LEADS">{lt.openExport}</Link>
+                  </Button>
+                ) : null}
                 <Button type="button" variant="outline" onClick={() => setInfoMode(null)}>
                   {copy.common.close}
                 </Button>

@@ -9,6 +9,8 @@ import {
   toBigIntSafe,
   toIsoString,
   toShortWalletCode,
+  USAGE_CHARGE_REPLY_SQL,
+  USAGE_CHARGE_STATE_SQL,
 } from '../_shared'
 
 export const dynamic = 'force-dynamic'
@@ -41,11 +43,14 @@ export async function GET(): Promise<Response> {
         currency: SupportedWalletCurrency
         amount_micros: string
         created_at: Date | string
+        state: 'SETTLED' | 'DISPUTED' | 'DECLINED' | 'REFUNDED'
+        reply: string | null
       }>(
-        `SELECT id, task_key, budget_scope, currency, amount_micros::text AS amount_micros, created_at
-           FROM usage_charge
-          WHERE tenant_id = $1::uuid
-          ORDER BY created_at DESC
+        `SELECT u.id, u.task_key, u.budget_scope, u.currency, u.amount_micros::text AS amount_micros, u.created_at,
+                ${USAGE_CHARGE_STATE_SQL} AS state, ${USAGE_CHARGE_REPLY_SQL} AS reply
+           FROM usage_charge u
+          WHERE u.tenant_id = $1::uuid
+          ORDER BY u.created_at DESC
           LIMIT 50`,
         [session.tenantId],
       )
@@ -88,7 +93,8 @@ export async function GET(): Promise<Response> {
             settledAt: toIsoString(c.created_at),
             amountMinor: (toBigIntSafe(c.amount_micros) / cDiv).toString(),
             currency: c.currency,
-            status: 'SETTLED' as const,
+            status: c.state,
+            staffReply: c.reply,
           }
         }),
         overageHolds: holdsRes.rows.map((h) => {

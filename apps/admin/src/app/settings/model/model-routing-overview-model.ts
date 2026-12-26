@@ -34,7 +34,9 @@ export interface DomesticConsentViewInput {
   readonly state: ConsentGateState
   readonly requiredVersion?: string
   readonly signedVersion?: string | null
+  readonly signerDisplay?: string | null
   readonly signedAtDisplay?: string | null
+  readonly revokedByDisplay?: string | null
   readonly revokedAtDisplay?: string | null
   readonly coveredProviders?: readonly string[]
   readonly isOwner?: boolean
@@ -45,7 +47,9 @@ export interface NormalizedDomesticConsent {
   readonly state: ConsentGateState
   readonly requiredVersion: string
   readonly signedVersion: string | null
+  readonly signerDisplay: string | null
   readonly signedAtDisplay: string | null
+  readonly revokedByDisplay: string | null
   readonly revokedAtDisplay: string | null
   readonly coveredProviders: readonly string[]
   readonly isOwner: boolean
@@ -432,7 +436,9 @@ export function normalizeDomesticConsent(input?: DomesticConsentViewInput): Norm
     state,
     requiredVersion,
     signedVersion,
+    signerDisplay: input?.signerDisplay ?? null,
     signedAtDisplay: input?.signedAtDisplay ?? null,
+    revokedByDisplay: input?.revokedByDisplay ?? null,
     revokedAtDisplay: input?.revokedAtDisplay ?? null,
     coveredProviders: input?.coveredProviders ?? ['deepseek', 'dashscope'],
     isOwner: input?.isOwner ?? true,

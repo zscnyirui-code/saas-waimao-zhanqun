@@ -1,3 +1,4 @@
+import type { SiteLocale } from '@platform/core'
 import type { EnabledAdminLocale } from '@platform/i18n'
 import Link from 'next/link'
 import { getLocale } from 'next-intl/server'
@@ -46,6 +47,18 @@ async function resolveTargetSiteId(
   }
 }
 
+async function readSiteDefaultLocale(session: { readonly tenantId: string; readonly userId: string }, siteId: string) {
+  try {
+    const db = await getDb()
+    return await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
+      const res = await tx.query<{ default_locale: SiteLocale }>(`SELECT default_locale FROM site WHERE tenant_id = $1 AND id = $2`, [session.tenantId, siteId])
+      return res.rows[0]?.default_locale
+    })
+  } catch {
+    return undefined
+  }
+}
+
 export default async function EditorFormDesignerPage(props?: EditorFormDesignerPageProps) {
   const session = await requireSession()
   const [rawLocale, unprovisionedDemo] = await Promise.all([getLocale(), isUnprovisionedLocalDemoSession(session)])
@@ -56,6 +69,9 @@ export default async function EditorFormDesignerPage(props?: EditorFormDesignerP
   const rawSiteParam = typeof resolvedParams?.siteId === 'string' ? resolvedParams.siteId.trim() : undefined
 
   const resolvedSiteId = unprovisionedDemo ? null : await resolveTargetSiteId(session, locale, rawSiteParam)
+
+  // 读取接口只接受站点启用的语言；中文后台配英文站时按站点默认语言读取。
+  const contentLocale = resolvedSiteId ? await readSiteDefaultLocale(session, resolvedSiteId) : undefined
 
   // 绝不向 DOM 渲染原始 36 位租户、用户或站点 UUID。
   const siteSummary = buildFormDesignerSiteSummary({
@@ -91,7 +107,14 @@ export default async function EditorFormDesignerPage(props?: EditorFormDesignerP
         {unprovisionedDemo ? (
           <LocalDemoNotice locale={locale} />
         ) : (
-          <FormDesignerWorkbench key={siteSummary.scopeKey} locale={locale} siteId={resolvedSiteId} siteSummary={siteSummary} autoFetch />
+          <FormDesignerWorkbench
+            key={siteSummary.scopeKey}
+            locale={locale}
+            siteId={resolvedSiteId}
+            siteSummary={siteSummary}
+            contentLocale={contentLocale}
+            autoFetch
+          />
         )}
       </div>
     ),

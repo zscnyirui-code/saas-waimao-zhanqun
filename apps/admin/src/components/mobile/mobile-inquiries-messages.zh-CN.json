@@ -93,19 +93,25 @@
     "validationSubjectRequired": "请先填写回复邮件主题。",
     "validationBodyRequired": "请先填写回复正文内容。",
     "errorReplyForbidden": "你当前没有回复或发送此询盘的权限，已保留草稿内容。",
-    "errorReplyBlocked": "发送被拦截：可能存在未清零的商业条款、重复提交或收件人位于不再发送名单。草稿内容已完整保留。",
+    "errorReplyBlocked": "发送被拦截：可能存在未清零的商业条款、重复提交收件人位于不再发送名单，或已达每日代发上限。草稿内容已完整保留。",
     "errorReplyGeneric": "回复未能完成，请稍后重试。你已输入的草稿内容已完整保留。",
     "errorAssignGeneric": "认领操作未完成，请确认权限后重试。",
     "sheetTitle": "询盘操作与转交",
     "sheetDescription": "可将此询盘分给自己或刷新最新记录。",
     "assignSelfAction": "分给自己处理",
-    "transferColleagueNote": "成员名录接口（GET /api/members）接入前，仅开放“分给自己”；后续将支持指定同事并附言。",
+    "transferColleagueNote": "只有老板或管理员可以把询盘分给同事。",
+    "assignColleagueLabel": "分给同事",
+    "assignColleaguePlaceholder": "选择团队成员",
+    "assignColleagueAction": "分配",
+    "assignColleagueSuccess": "已分给",
     "refreshDetailAction": "刷新详情",
     "escalationSettingsLink": "前往提醒与升级设置",
     "closeSheetAction": "关闭",
     "defaultDraftSubject": "Re: Inquiry from {buyer}",
     "defaultDraftBody": "Thank you for your inquiry. We have reviewed your project requirements. Please note unit price and lead time are pending final confirmation: [TBD].",
     "defaultDraftTranslation": "感谢您的询盘，我们已查看项目需求。单价与交期需人工最终核实：[待确认]。",
-    "defaultPendingPriceLabel": "单价与起订量确认"
+    "defaultPendingPriceLabel": "单价与起订量确认",
+    "sentReceipt": "邮件服务已接收，回复已发给买家。",
+    "sendFailedReceipt": "回复没有发出：邮件服务未接收。"
   }
 }

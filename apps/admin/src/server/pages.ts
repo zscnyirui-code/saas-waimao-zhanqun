@@ -3,7 +3,7 @@ import { AppError, OPEN_SITE_LOCALES, type SiteLocale, scanFactRefs } from '@pla
 import type { Db, Tx } from '@platform/db'
 import { readMemberTenantState } from '@platform/db-repositories/member-tenant-state'
 import { type EnabledAdminLocale, MESSAGES } from '@platform/i18n'
-import { coreRegistry, type PageData } from '@platform/sitespec'
+import { coreRegistry, normalizeStoredDocument, normalizeStoredPage, type PageData } from '@platform/sitespec'
 import { assertFactBindingsUnchanged, assertRequiredBlocksKept, type FactBinding, fromPuckData } from '@/editor/puck-data'
 import { recordLoadedPageSiteSettings } from './site-theme.ts'
 
@@ -23,6 +23,7 @@ export type LoadHomeResult =
       factBindings: FactBinding[]
       factValues: Record<string, string>
       fallbackLocale?: SiteLocale
+      defaultLocale?: SiteLocale
     }
 
 export type SaveDraftInput = {
@@ -89,9 +90,14 @@ export function displayFactValue(value: unknown): string {
   const v = value as Record<string, unknown>
   if (typeof v.text === 'string') return v.text
   if (typeof v.n === 'number') return typeof v.unit === 'string' && v.unit !== '' ? `${v.n} ${v.unit}` : String(v.n)
-  if (typeof v.min === 'number' && typeof v.max === 'number') {
-    return `${v.min}–${v.max}${typeof v.unit === 'string' && v.unit !== '' ? ` ${v.unit}` : ''}`
+  if (typeof v.min === 'number' || typeof v.max === 'number') {
+    const unit = typeof v.unit === 'string' && v.unit !== '' ? ` ${v.unit}` : ''
+    if (typeof v.min !== 'number') return `<= ${v.max}${unit}`
+    return typeof v.max === 'number' ? `${v.min}–${v.max}${unit}` : `>= ${v.min}${unit}`
   }
+  if (typeof v.code === 'string') return v.code
+  if (typeof v.date === 'string') return v.date
+  if (typeof v.b === 'boolean') return v.b ? 'Yes' : 'No'
   if (Array.isArray(v.items)) return v.items.map((x) => (typeof x === 'string' ? x : JSON.stringify(x))).join(', ')
   return JSON.stringify(value)
 }
@@ -105,14 +111,16 @@ export async function loadHomeDraft(db: Db, session: PageSession, locale: SiteLo
     const siteRow = site.rows[0]
     const siteId = siteRow?.id
     if (!siteId) return { status: 'no_site' as const }
-    const fallback = siteRow.default_locale && siteRow.locales && !siteRow.locales.includes(locale) ? { fallbackLocale: siteRow.default_locale } : {}
+    const main = siteRow.default_locale
+    const known = main ? { defaultLocale: main } : {}
+    const fallback = main && siteRow.locales && !siteRow.locales.includes(locale) ? { fallbackLocale: main } : {}
     const pg = await tx.query<{ id: string; route: string; draft_version: number; draft_data: PageDoc }>(
       `SELECT id, route, draft_version, draft_data FROM page WHERE tenant_id = $1 AND site_id = $2 AND page_type = 'HOME'`,
       [session.tenantId, siteId],
     )
     const row = pg.rows[0]
     if (!row) return { status: 'no_page' as const, siteId, ...fallback }
-    const page = row.draft_data?.locales?.[locale] ?? null
+    const page = normalizeStoredPage(row.draft_data?.locales?.[locale]) ?? null
     const factBindings = bindingsOf(page)
     const factValues: Record<string, string> = {}
     const ids = [...new Set(factBindings.map((b) => b.factId))]
@@ -133,6 +141,7 @@ export async function loadHomeDraft(db: Db, session: PageSession, locale: SiteLo
       factBindings,
       factValues,
       ...fallback,
+      ...known,
     }
     recordLoadedPageSiteSettings(out, siteId, siteRow.settings)
     return out
@@ -161,6 +170,11 @@ export async function insertVersion(tx: Tx, session: PageSession, pageId: string
   )
 }
 
+async function assertMayEditPages(tx: Tx, session: PageSession, uiLocale: EnabledAdminLocale | undefined): Promise<void> {
+  const can = await tx.query<{ allowed: boolean }>(`SELECT app_member_can($1::uuid, 'page.edit', 'write') AS allowed`, [session.tenantId])
+  if (can.rows[0]?.allowed !== true) throw new AppError('forbidden', uiLocale === 'en' ? 'Your role cannot edit pages.' : '当前角色没有编辑页面的权限。')
+}
+
 export async function createHomeDraft(
   db: Db,
   session: PageSession,
@@ -174,6 +188,7 @@ export async function createHomeDraft(
   const doc: PageDoc = { schemaVersion: 1, locales: { [locale]: parsed.page } }
   try {
     return await db.asTenant(ctxOf(session), async (tx) => {
+      await assertMayEditPages(tx, session, uiLocale)
       const site = await tx.query<{ locales: string[] }>(`SELECT locales FROM site WHERE id = $1 AND tenant_id = $2`, [siteId, session.tenantId])
       const row = site.rows[0]
       if (!row) throw new AppError('not_found', 'site not found')
@@ -233,17 +248,15 @@ export async function saveDraft(db: Db, session: PageSession, input: SaveDraftIn
   try {
     return await db.asTenant(ctxOf(session), async (tx): Promise<SaveDraftResult> => {
       const custom = 'customSiteId' in input
-      if (custom) {
-        await readMemberTenantState(tx)
-        const can = await tx.query<{ allowed: boolean }>(`SELECT app_member_can($1::uuid, 'page.edit', 'write') AS allowed`, [session.tenantId])
-        if (can.rows[0]?.allowed !== true) throw new AppError('forbidden', '没有编辑权限')
-      }
+      if (custom) await readMemberTenantState(tx)
+      await assertMayEditPages(tx, session, input.uiLocale)
       const cur = await tx.query<{ page_type: string; site_id: string; status: string; draft_version: number; draft_data: PageDoc }>(
         `SELECT page_type, site_id, status, draft_version, draft_data FROM page WHERE id = $1 AND tenant_id = $2 FOR UPDATE`,
         [input.pageId, session.tenantId],
       )
       const row = cur.rows[0]
       if (!row || row.page_type !== (custom ? 'CUSTOM' : 'HOME')) throw new AppError('not_found', 'page not found')
+      row.draft_data = normalizeStoredDocument(row.draft_data)
       const old = row.draft_data?.locales?.[input.locale] ?? null
       let requiredBlockIds: readonly string[]
       if (custom) {

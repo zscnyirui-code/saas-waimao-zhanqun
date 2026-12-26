@@ -1,8 +1,11 @@
 'use client'
 
+import { Command } from 'cmdk'
 import { type KeyboardEvent as ReactKeyboardEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
+import { PaletteInput } from '@/components/ui/palette-input'
+import { readRecentVisits, writeRecentVisits } from '@/lib/recent-visits'
 import { cn } from '@/lib/utils'
 import {
   buildMerchantSearchUrl,
@@ -57,8 +60,6 @@ export function CommandPaletteWorkbench({
   const dialogId = `adm-workbench-cmdk-${uid}`
   const dialogTitleId = `${dialogId}-title`
   const dialogDescId = `${dialogId}-desc`
-  const searchInputId = `${dialogId}-input`
-  const listboxId = `${dialogId}-listbox`
 
   const triggerRef = useRef<HTMLButtonElement>(null)
   const dialogRef = useRef<HTMLDialogElement>(null)
@@ -74,7 +75,6 @@ export function CommandPaletteWorkbench({
   const [recentItems, setRecentItems] = useState<readonly CommandCatalogItem[]>(() => initialRecentItems.slice(0, MAX_RECENT_VISITS))
   const [isOpen, setIsOpen] = useState(false)
   const [query, setQuery] = useState('')
-  const [activeIndex, setActiveIndex] = useState(0)
   const [remoteStatus, setRemoteStatus] = useState<RemoteSearchStatus>('idle')
   const [remoteItems, setRemoteItems] = useState<readonly CommandCatalogItem[]>([])
   const [blockedNotice, setBlockedNotice] = useState(false)
@@ -86,7 +86,22 @@ export function CommandPaletteWorkbench({
     return groupCommandItems(filtered)
   }, [roleScopedCatalog, selectedGroup])
 
-  const visibleRecentItems = useMemo(() => filterCommandsByRole(recentItems, role), [recentItems, role])
+  // A local page is shown with today's wording; only remote records keep the title they were opened with
+  const visibleRecentItems = useMemo(
+    () =>
+      filterCommandsByRole(
+        recentItems.map((item) => localCatalog.find((local) => local.id === item.id) ?? item),
+        role,
+      ),
+    [localCatalog, recentItems, role],
+  )
+
+  // Opening a result loads a new page, so the list is read back from the tab's storage
+  useEffect(() => {
+    const stored = readRecentVisits(workspaceSummary, 'results') as CommandCatalogItem[]
+    if (stored.length === 0) return
+    setRecentItems(stored.filter((item) => typeof item?.href === 'string' && sanitizeInternalHref(item.href) !== null).slice(0, MAX_RECENT_VISITS))
+  }, [workspaceSummary])
 
   const trimmedQuery = query.trim()
   const dialogItems = useMemo(() => {
@@ -96,7 +111,10 @@ export function CommandPaletteWorkbench({
     if (remoteStatus === 'loading' || remoteStatus === 'error') {
       return []
     }
-    if (remoteStatus === 'ready' || remoteStatus === 'fallback_local') {
+    if (remoteStatus === 'ready') {
+      return [...filterCommandCatalog(roleScopedCatalog, trimmedQuery), ...filterCommandsByRole(remoteItems, role)]
+    }
+    if (remoteStatus === 'fallback_local') {
       return filterCommandsByRole(remoteItems, role)
     }
     return filterCommandCatalog(roleScopedCatalog, trimmedQuery)
@@ -104,17 +122,6 @@ export function CommandPaletteWorkbench({
 
   const dialogGroups = useMemo(() => groupCommandItems(dialogItems), [dialogItems])
   const flatOptions = useMemo(() => dialogGroups.flatMap((g) => g.items), [dialogGroups])
-
-  const clampedIndex = flatOptions.length === 0 ? -1 : Math.min(activeIndex, flatOptions.length - 1)
-  const activeOptionDomId = clampedIndex >= 0 && flatOptions[clampedIndex] ? `${dialogId}-opt-${flatOptions[clampedIndex].id}` : undefined
-
-  const optionIndexMap = useMemo(() => {
-    const map = new Map<string, number>()
-    flatOptions.forEach((item, idx) => {
-      map.set(item.id, idx)
-    })
-    return map
-  }, [flatOptions])
 
   const restoreTriggerFocus = useCallback(() => {
     const candidate = previousFocusRef.current?.isConnected && previousFocusRef.current !== document.body ? previousFocusRef.current : triggerRef.current
@@ -127,7 +134,6 @@ export function CommandPaletteWorkbench({
     abortRef.current?.abort()
     requestSeqRef.current += 1
     setQuery('')
-    setActiveIndex(0)
     setRemoteStatus('idle')
     setRemoteItems([])
     setBlockedNotice(false)
@@ -165,7 +171,6 @@ export function CommandPaletteWorkbench({
         requestSeqRef.current += 1
         setRemoteStatus('idle')
         setRemoteItems([])
-        setActiveIndex(0)
         return
       }
 
@@ -198,12 +203,10 @@ export function CommandPaletteWorkbench({
         })
         setRemoteStatus(resolved.status)
         setRemoteItems(resolved.items)
-        setActiveIndex(0)
       } catch {
         if (controller.signal.aborted || seq !== requestSeqRef.current) return
         setRemoteStatus('error')
         setRemoteItems([])
-        setActiveIndex(0)
       }
     },
     [locale],
@@ -217,7 +220,9 @@ export function CommandPaletteWorkbench({
         return
       }
       setBlockedNotice(false)
-      setRecentItems((prev) => recordRecentVisit(prev, { ...item, href: safeHref }, MAX_RECENT_VISITS))
+      const nextRecent = recordRecentVisit(recentItems, { ...item, href: safeHref }, MAX_RECENT_VISITS)
+      setRecentItems(nextRecent)
+      writeRecentVisits(workspaceSummary, 'results', nextRecent)
 
       const dialog = dialogRef.current
       if (dialog?.open) {
@@ -231,7 +236,7 @@ export function CommandPaletteWorkbench({
         window.location.assign(safeHref)
       }
     },
-    [onNavigate],
+    [onNavigate, recentItems, workspaceSummary],
   )
 
   useEffect(() => {
@@ -310,51 +315,14 @@ export function CommandPaletteWorkbench({
     }
   }
 
-  const handleInputKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
-    if (event.nativeEvent.isComposing) return
-    if (event.key === 'Escape') {
-      event.preventDefault()
-      event.stopPropagation()
-      closePalette()
-      return
-    }
-
-    const count = flatOptions.length
-    if (event.key === 'ArrowDown') {
-      event.preventDefault()
-      if (count > 0) {
-        setActiveIndex((prev) => (Math.max(prev, 0) + 1) % count)
-      }
-      return
-    }
-    if (event.key === 'ArrowUp') {
-      event.preventDefault()
-      if (count > 0) {
-        setActiveIndex((prev) => (Math.max(prev, 0) - 1 + count) % count)
-      }
-      return
-    }
-    if (event.key === 'Home' && count > 0) {
-      event.preventDefault()
-      setActiveIndex(0)
-      return
-    }
-    if (event.key === 'End' && count > 0) {
-      event.preventDefault()
-      setActiveIndex(count - 1)
-      return
-    }
-    if (event.key === 'Enter' && clampedIndex >= 0) {
-      const selected = flatOptions[clampedIndex]
-      if (selected) {
-        event.preventDefault()
-        executeCommandNavigation(selected)
-      }
-    }
+  // 结果区里的普通按钮自己处理按键，不让命令列表截走 Enter。
+  const keepOwnKeys = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
+    if (event.key !== 'Escape') event.stopPropagation()
   }
 
   const handleClearRecent = () => {
     setRecentItems([])
+    writeRecentVisits(workspaceSummary, 'results', [])
   }
 
   const handleResetQuery = () => {
@@ -423,7 +391,6 @@ export function CommandPaletteWorkbench({
                     aria-pressed={selected}
                     onClick={() => {
                       setRole(roleOption)
-                      setActiveIndex(0)
                     }}
                     className={cn(
                       'ui-interactive inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border px-3 py-2 text-xs font-medium',
@@ -625,167 +592,150 @@ export function CommandPaletteWorkbench({
             </button>
           </div>
 
-          <div className="border-b border-line px-4 py-3 sm:px-5">
-            <label htmlFor={searchInputId} className="sr-only">
-              {copy.dialog.inputLabel}
-            </label>
-            <input
-              ref={inputRef}
-              id={searchInputId}
-              data-testid="command-search-input"
-              type="text"
-              role="combobox"
-              aria-expanded={isOpen}
-              aria-controls={listboxId}
-              aria-activedescendant={activeOptionDomId}
-              aria-autocomplete="list"
-              autoComplete="off"
-              autoCorrect="off"
-              autoCapitalize="none"
-              spellCheck={false}
-              enterKeyHint="go"
-              value={query}
-              onChange={(event) => {
-                const nextValue = event.target.value
-                setQuery(nextValue)
-                setActiveIndex(0)
-                void runRemoteSearch(nextValue, role)
-              }}
-              onKeyDown={handleInputKeyDown}
-              placeholder={copy.dialog.inputPlaceholder}
-              className="ui-interactive block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-canvas px-3.5 py-2 text-base text-ink placeholder:text-ink-subtle"
-            />
-          </div>
+          <Command label={copy.dialog.inputLabel} shouldFilter={false} loop vimBindings={false} className="flex min-h-0 min-w-0 flex-1 flex-col">
+            <div className="border-b border-line px-4 py-3 sm:px-5">
+              <PaletteInput
+                ref={inputRef}
+                data-testid="command-search-input"
+                autoCapitalize="none"
+                enterKeyHint="go"
+                value={query}
+                onValueChange={(nextValue) => {
+                  setQuery(nextValue)
+                  void runRemoteSearch(nextValue, role)
+                }}
+                placeholder={copy.dialog.inputPlaceholder}
+                className="ui-interactive block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-canvas px-3.5 py-2 text-base text-ink placeholder:text-ink-subtle"
+              />
+            </div>
 
-          <div className="min-w-0 flex-1 space-y-3 overflow-y-auto px-4 py-3 sm:px-5">
-            {blockedNotice ? (
-              <p
-                role="status"
-                data-testid="blocked-href-notice"
-                className="rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft px-3.5 py-2.5 text-xs text-warn"
-              >
-                {copy.dialog.blockedHrefNotice}
-              </p>
-            ) : null}
+            <div className="min-w-0 flex-1 space-y-3 overflow-y-auto px-4 py-3 sm:px-5">
+              {blockedNotice ? (
+                <p
+                  role="status"
+                  data-testid="blocked-href-notice"
+                  className="rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft px-3.5 py-2.5 text-xs text-warn"
+                >
+                  {copy.dialog.blockedHrefNotice}
+                </p>
+              ) : null}
 
-            {trimmedQuery && remoteStatus === 'fallback_local' ? (
-              <div
-                role="status"
-                data-testid="search-local-fallback-notice"
-                className="rounded-[var(--radius-control)] border border-line bg-surface-muted px-3.5 py-2.5 text-xs text-ink-muted [overflow-wrap:anywhere]"
-              >
-                {copy.dialog.localFallbackNotice}
-              </div>
-            ) : null}
-
-            {!trimmedQuery && visibleRecentItems.length > 0 ? (
-              <div data-testid="dialog-recent-section" className="space-y-2 border-b border-line pb-3">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="type-caption font-medium text-ink-muted">{copy.dialog.recentHeading}</span>
-                  <button
-                    type="button"
-                    data-command-action="clear-recent"
-                    onClick={handleClearRecent}
-                    className="ui-interactive inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] px-2.5 text-xs font-medium text-ink-muted hover:bg-surface-hover hover:text-ink"
-                  >
-                    {copy.recent.clearButton}
-                  </button>
+              {trimmedQuery && remoteStatus === 'fallback_local' ? (
+                <div
+                  role="status"
+                  data-testid="search-local-fallback-notice"
+                  className="rounded-[var(--radius-control)] border border-line bg-surface-muted px-3.5 py-2.5 text-xs text-ink-muted [overflow-wrap:anywhere]"
+                >
+                  {copy.dialog.localFallbackNotice}
                 </div>
-                <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-                  {visibleRecentItems.map((recent) => (
+              ) : null}
+
+              {!trimmedQuery && visibleRecentItems.length > 0 ? (
+                <div data-testid="dialog-recent-section" className="space-y-2 border-b border-line pb-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="type-caption font-medium text-ink-muted">{copy.dialog.recentHeading}</span>
                     <button
-                      key={`dialog-recent-${recent.id}`}
                       type="button"
-                      data-recent-item={recent.id}
-                      onClick={() => executeCommandNavigation(recent)}
-                      className="ui-interactive flex min-h-11 min-w-0 items-center justify-between gap-2 rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-left text-xs hover:bg-surface-hover"
+                      data-command-action="clear-recent"
+                      onKeyDown={keepOwnKeys}
+                      onClick={handleClearRecent}
+                      className="ui-interactive inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] px-2.5 text-xs font-medium text-ink-muted hover:bg-surface-hover hover:text-ink"
                     >
-                      <span className="truncate font-medium text-ink">{recent.title}</span>
-                      <span className="shrink-0 font-mono text-ink-muted">{recent.displayPath}</span>
+                      {copy.recent.clearButton}
                     </button>
-                  ))}
-                </div>
-              </div>
-            ) : null}
-
-            {trimmedQuery && remoteStatus === 'loading' ? (
-              <p role="status" className="px-3 py-8 text-center text-sm text-ink-muted">
-                {copy.dialog.loadingStatus}
-              </p>
-            ) : trimmedQuery && remoteStatus === 'error' ? (
-              <div role="alert" data-testid="search-error-alert" className="space-y-3 rounded-[var(--radius-card)] border border-danger/30 bg-danger-soft p-4">
-                <div className="flex items-start gap-2.5">
-                  <Icon name="alertTriangle" size={18} className="mt-0.5 shrink-0 text-danger" />
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <p className="type-body-strong text-danger">{copy.dialog.errorTitle}</p>
-                    <p className="type-caption text-ink [overflow-wrap:anywhere]">{copy.dialog.errorDescription}</p>
+                  </div>
+                  <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                    {visibleRecentItems.map((recent) => (
+                      <button
+                        key={`dialog-recent-${recent.id}`}
+                        type="button"
+                        data-recent-item={recent.id}
+                        onKeyDown={keepOwnKeys}
+                        onClick={() => executeCommandNavigation(recent)}
+                        className="ui-interactive flex min-h-11 min-w-0 items-center justify-between gap-2 rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-left text-xs hover:bg-surface-hover"
+                      >
+                        <span className="truncate font-medium text-ink">{recent.title}</span>
+                        <span className="shrink-0 font-mono text-ink-muted">{recent.displayPath}</span>
+                      </button>
+                    ))}
                   </div>
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button
-                    type="button"
-                    variant="default"
-                    size="sm"
-                    data-command-action="retry-search"
-                    onClick={() => void runRemoteSearch(query, role)}
-                    className="ui-press-primary min-h-11"
-                  >
-                    {copy.dialog.retryButton}
-                  </Button>
-                </div>
-              </div>
-            ) : flatOptions.length === 0 ? (
-              <div
-                role="status"
-                data-testid="search-empty-state"
-                className="space-y-3 rounded-[var(--radius-card)] border border-dashed border-line bg-canvas px-4 py-8 text-center"
-              >
-                <p className="type-body-strong text-ink">{copy.dialog.emptyTitle}</p>
-                <p className="type-caption mx-auto max-w-md text-ink-muted [overflow-wrap:anywhere]">{copy.dialog.emptyDescription}</p>
-                <div className="flex justify-center">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    data-command-action="reset-query"
-                    onClick={handleResetQuery}
-                    className="ui-press-outline min-h-11"
-                  >
-                    {copy.dialog.resetQueryButton}
-                  </Button>
-                </div>
-              </div>
-            ) : (
-              <div id={listboxId} role="listbox" aria-label={copy.dialog.resultsAriaLabel} className="space-y-4">
-                {!trimmedQuery ? <p className="type-caption font-medium text-ink-muted">{copy.dialog.recommendedHeading}</p> : null}
+              ) : null}
 
-                {dialogGroups.map(({ group, items }) => (
-                  <div key={group} data-dialog-group={group} className="space-y-1.5">
-                    <p className="px-2 text-xs font-semibold text-ink-muted">{copy.groups[group]}</p>
-                    <div className="space-y-1">
-                      {items.map((item) => {
-                        const flatIdx = optionIndexMap.get(item.id) ?? -1
-                        const selected = flatIdx === clampedIndex
-                        const optionDomId = `${dialogId}-opt-${item.id}`
+              {trimmedQuery && remoteStatus === 'loading' ? (
+                <p role="status" className="px-3 py-8 text-center text-sm text-ink-muted">
+                  {copy.dialog.loadingStatus}
+                </p>
+              ) : trimmedQuery && remoteStatus === 'error' ? (
+                <div
+                  role="alert"
+                  data-testid="search-error-alert"
+                  className="space-y-3 rounded-[var(--radius-card)] border border-danger/30 bg-danger-soft p-4"
+                >
+                  <div className="flex items-start gap-2.5">
+                    <Icon name="alertTriangle" size={18} className="mt-0.5 shrink-0 text-danger" />
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <p className="type-body-strong text-danger">{copy.dialog.errorTitle}</p>
+                      <p className="type-caption text-ink [overflow-wrap:anywhere]">{copy.dialog.errorDescription}</p>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="default"
+                      size="sm"
+                      data-command-action="retry-search"
+                      onKeyDown={keepOwnKeys}
+                      onClick={() => void runRemoteSearch(query, role)}
+                      className="ui-press-primary min-h-11"
+                    >
+                      {copy.dialog.retryButton}
+                    </Button>
+                  </div>
+                </div>
+              ) : flatOptions.length === 0 ? (
+                <div
+                  role="status"
+                  data-testid="search-empty-state"
+                  className="space-y-3 rounded-[var(--radius-card)] border border-dashed border-line bg-canvas px-4 py-8 text-center"
+                >
+                  <p className="type-body-strong text-ink">{copy.dialog.emptyTitle}</p>
+                  <p className="type-caption mx-auto max-w-md text-ink-muted [overflow-wrap:anywhere]">{copy.dialog.emptyDescription}</p>
+                  <div className="flex justify-center">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      data-command-action="reset-query"
+                      onKeyDown={keepOwnKeys}
+                      onClick={handleResetQuery}
+                      className="ui-press-outline min-h-11"
+                    >
+                      {copy.dialog.resetQueryButton}
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <Command.List label={copy.dialog.resultsAriaLabel} className="[&>[cmdk-list-sizer]]:space-y-4">
+                  {!trimmedQuery ? <p className="type-caption font-medium text-ink-muted">{copy.dialog.recommendedHeading}</p> : null}
 
-                        return (
+                  {dialogGroups.map(({ group, items }) => (
+                    <Command.Group
+                      key={group}
+                      value={group}
+                      data-dialog-group={group}
+                      heading={copy.groups[group]}
+                      className="space-y-1.5 [&>[cmdk-group-heading]]:px-2 [&>[cmdk-group-heading]]:text-xs [&>[cmdk-group-heading]]:font-semibold [&>[cmdk-group-heading]]:text-ink-muted [&>[cmdk-group-items]]:space-y-1"
+                    >
+                      {items.map((item) => (
+                        <Command.Item key={item.id} asChild value={item.id} onSelect={() => executeCommandNavigation(item)}>
                           <button
-                            key={item.id}
-                            id={optionDomId}
                             type="button"
-                            role="option"
-                            aria-selected={selected}
+                            tabIndex={-1}
                             data-command-option={item.id}
                             data-command-href={item.href}
                             data-command-group={item.group}
-                            onMouseEnter={() => {
-                              if (flatIdx >= 0) setActiveIndex(flatIdx)
-                            }}
-                            onClick={() => executeCommandNavigation(item)}
-                            className={cn(
-                              'ui-interactive flex min-h-11 w-full min-w-0 items-center justify-between gap-3 rounded-[var(--radius-control)] px-3 py-2 text-left text-sm',
-                              selected ? 'bg-brand-soft text-brand-strong' : 'text-ink hover:bg-surface-hover',
-                            )}
+                            className="ui-interactive flex min-h-11 w-full min-w-0 items-center justify-between gap-3 rounded-[var(--radius-control)] px-3 py-2 text-left text-sm text-ink data-[selected=true]:bg-brand-soft data-[selected=true]:text-brand-strong"
                           >
                             <span className="min-w-0 flex-1 space-y-0.5">
                               <span className="flex flex-wrap items-center gap-2">
@@ -803,14 +753,14 @@ export function CommandPaletteWorkbench({
                             </span>
                             <span className="shrink-0 font-mono text-xs text-ink-muted">{item.displayPath}</span>
                           </button>
-                        )
-                      })}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+                        </Command.Item>
+                      ))}
+                    </Command.Group>
+                  ))}
+                </Command.List>
+              )}
+            </div>
+          </Command>
 
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-canvas px-4 py-2.5 text-xs text-ink-muted sm:px-5">
             <span>{copy.dialog.hintNavigate}</span>

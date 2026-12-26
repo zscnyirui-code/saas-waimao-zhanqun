@@ -87,5 +87,11 @@
     "effective_time_not_reached": "尚未到达计划生效时刻。",
     "staff_id_required": "缺少有效平台员工身份标识，操作已被拒绝。",
     "live_request_failed": "治理接口请求未通过，请稍后重试。"
+  },
+  "persisted": {
+    "title": "冻结的第二人复核",
+    "subtitle": "冻结须由第二位员工批准后才生效。请用上方的冻结按钮发起申请。",
+    "approveTitle": "批准本次冻结",
+    "approveSubtitle": "你的批准与理由会写入审计日志。"
   }
 }

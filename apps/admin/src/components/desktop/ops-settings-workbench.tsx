@@ -7,18 +7,16 @@ import type { EnabledAdminLocale } from '@platform/i18n'
 import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react'
 import { z } from 'zod'
 import {
-  getColumnSort,
   NOTIFICATION_EVENTS,
-  nextSortState,
   type PermissionCell,
   pickText,
   RBAC_MATRIX,
   RBAC_ROLES,
   SETTINGS_NAV_SECTIONS,
   type SettingsSection,
-  type SortState,
   VERIFICATION_STEPS,
 } from '@/components/desktop/ops-model'
+import { LIVE_COPY, LiveAudit, LiveLink, LiveMembers } from '@/components/desktop/settings-live-sections'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
@@ -28,9 +26,11 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { SortableHeader } from '@/components/ui/sortable-header'
 import { Stepper, StepperItem } from '@/components/ui/stepper'
 import { InfoPopover } from '@/components/ui/tooltip'
+import { useTableSort } from '@/components/ui/use-table-sort'
+import type { SettingsOverview } from '@/server/settings-overview'
 
-type MemberSortKey = 'name' | 'mail' | 'role' | 'twoFactor' | 'lastLogin'
-type AuditSortKey = 'time' | 'actor' | 'action' | 'target' | 'ip'
+const MEMBER_SORT_KEYS = ['name', 'mail', 'role', 'twoFactor', 'lastLogin'] as const
+const AUDIT_SORT_KEYS = ['time', 'actor', 'action', 'target', 'ip'] as const
 type SettingsDrawerKind = 'company' | 'export' | 'deleteAccount' | 'invite' | 'quietHours' | 'twoFactorSetup' | 'recoveryCodes' | null
 
 const COPY = {
@@ -420,13 +420,19 @@ export interface OpsSettingsWorkbenchProps {
   changelogSlot: ReactNode
   logoPreflightSlot: ReactNode
   verificationScope: string
+  /** Stored values read on the server. Without them each tab keeps its empty view. */
+  overview?: SettingsOverview
 }
 
-export function OpsSettingsWorkbench({ locale, title, changelogSlot, logoPreflightSlot, verificationScope }: OpsSettingsWorkbenchProps) {
+export function OpsSettingsWorkbench({ locale, title, changelogSlot, logoPreflightSlot, verificationScope, overview }: OpsSettingsWorkbenchProps) {
   const t = locale === 'en' ? COPY.en : COPY['zh-CN']
+  const live = LIVE_COPY[locale]
+  const company = overview?.company
+  const twoFactor = overview?.twoFactor
+  const stored = (value: string | undefined) => (company ? value || live.notSet : '—')
   const [section, setSection] = useState<SettingsSection>('company')
-  const [memberSort, setMemberSort] = useState<SortState<MemberSortKey>>({ key: null, direction: 'none' })
-  const [auditSort, setAuditSort] = useState<SortState<AuditSortKey>>({ key: null, direction: 'none' })
+  const memberSort = useTableSort({ columns: MEMBER_SORT_KEYS })
+  const auditSort = useTableSort({ columns: AUDIT_SORT_KEYS })
   const [auditDate, setAuditDate] = useState<string>('')
   const [drawer, setDrawer] = useState<SettingsDrawerKind>(null)
   const [totpCode, setTotpCode] = useState<string>('')
@@ -460,8 +466,6 @@ export function OpsSettingsWorkbench({ locale, title, changelogSlot, logoPreflig
   }
 
   const currentNav = SETTINGS_NAV_SECTIONS.find((item) => item.id === section) ?? SETTINGS_NAV_SECTIONS[0]
-  const toggleMemberSort = (key: MemberSortKey) => setMemberSort((prev) => nextSortState(prev, key))
-  const toggleAuditSort = (key: AuditSortKey) => setAuditSort((prev) => nextSortState(prev, key))
 
   const renderPermissionCell = (cell: PermissionCell) => {
     switch (cell) {
@@ -553,9 +557,15 @@ export function OpsSettingsWorkbench({ locale, title, changelogSlot, logoPreflig
                   <h2 className="type-h2 text-ink">{t.companyHeading}</h2>
                   <p className="type-body text-ink-muted">{t.companySubtitle}</p>
                 </div>
-                <Button type="button" onClick={() => setDrawer('company')}>
-                  {t.editProfileBtn}
-                </Button>
+                {company ? (
+                  <LiveLink href="/settings/profile-brand" variant="default">
+                    {live.open.company}
+                  </LiveLink>
+                ) : (
+                  <Button type="button" onClick={() => setDrawer('company')}>
+                    {t.editProfileBtn}
+                  </Button>
+                )}
               </div>
 
               <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
@@ -563,22 +573,22 @@ export function OpsSettingsWorkbench({ locale, title, changelogSlot, logoPreflig
                   <section className="space-y-3.5 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
                     <h3 className="type-h3 text-ink">{t.basicCardTitle}</h3>
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                      <DataRow label={t.fieldCnName} value="—" />
-                      <DataRow label={t.fieldAddress} value="—" />
-                      <DataRow label={t.fieldEnName} value="—" />
-                      <DataRow label={t.fieldContact} value="—" />
-                      <DataRow label={t.fieldFounded} value="—" />
-                      <DataRow label={t.fieldPhone} value="—" />
+                      <DataRow label={t.fieldCnName} value={stored(company?.nameZh)} />
+                      <DataRow label={t.fieldAddress} value={stored(company?.address)} />
+                      <DataRow label={t.fieldEnName} value={stored(company?.nameEn)} />
+                      <DataRow label={t.fieldContact} value={stored(company?.email)} />
+                      <DataRow label={t.fieldFounded} value={stored(company?.founded)} />
+                      <DataRow label={t.fieldPhone} value={stored(company?.phone)} />
                       <CompanyEmployeeCountRow key={`${verificationScope}:${locale}`} locale={locale} />
-                      <DataRow label={t.fieldTimezone} value="—" />
+                      <DataRow label={t.fieldTimezone} value={stored(company?.timeZone)} />
                     </div>
                   </section>
 
                   <section className="space-y-3.5 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
                     <h3 className="type-h3 text-ink">{t.marketCardTitle}</h3>
                     <div className="space-y-3">
-                      <DataRow label={t.fieldMainProducts} value="—" />
-                      <DataRow label={t.fieldTargetMarkets} value="—" />
+                      <DataRow label={t.fieldMainProducts} value={stored(company?.products)} />
+                      <DataRow label={t.fieldTargetMarkets} value={stored(company?.markets.join(', '))} />
                     </div>
                   </section>
                 </div>
@@ -593,12 +603,23 @@ export function OpsSettingsWorkbench({ locale, title, changelogSlot, logoPreflig
                   <section className="space-y-3.5 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
                     <h3 className="type-h3 text-ink">{t.accountCardTitle}</h3>
                     <div className="flex flex-col gap-2">
-                      <Button type="button" variant="outline" className="w-full" onClick={() => setDrawer('export')}>
-                        {t.exportAllBtn}
-                      </Button>
-                      <Button type="button" variant="danger" className="w-full" onClick={() => setDrawer('deleteAccount')}>
-                        {t.deleteAccountBtn}
-                      </Button>
+                      {overview ? (
+                        <>
+                          <LiveLink href="/settings/data-api">{live.open.export}</LiveLink>
+                          <LiveLink href="/settings/privacy-dsar" variant="danger">
+                            {live.open.erase}
+                          </LiveLink>
+                        </>
+                      ) : (
+                        <>
+                          <Button type="button" variant="outline" className="w-full" onClick={() => setDrawer('export')}>
+                            {t.exportAllBtn}
+                          </Button>
+                          <Button type="button" variant="danger" className="w-full" onClick={() => setDrawer('deleteAccount')}>
+                            {t.deleteAccountBtn}
+                          </Button>
+                        </>
+                      )}
                     </div>
                     <p className="type-caption text-ink-muted">{t.deleteAccountHint}</p>
                   </section>
@@ -625,48 +646,57 @@ export function OpsSettingsWorkbench({ locale, title, changelogSlot, logoPreflig
           {/* D18 成员与权限 */}
           {section === 'members' ? (
             <div className="space-y-4">
-              <section className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="type-h3 text-ink">{t.membersHeading}</h2>
-                  <Button type="button" size="sm" onClick={() => setDrawer('invite')}>
-                    {t.inviteMemberBtn}
-                  </Button>
-                </div>
-                <section aria-label={t.membersRegionAria} className="overflow-x-auto rounded-[var(--radius-control)] border border-line">
-                  <table className="w-full min-w-[640px] border-collapse text-left">
-                    <caption className="sr-only">{t.membersCaption}</caption>
-                    <thead>
-                      <tr className="border-b border-line">
-                        <SortableHeader sort={getColumnSort(memberSort, 'name')} onSort={() => toggleMemberSort('name')}>
-                          {t.colMember}
-                        </SortableHeader>
-                        <SortableHeader sort={getColumnSort(memberSort, 'mail')} onSort={() => toggleMemberSort('mail')}>
-                          {t.colMail}
-                        </SortableHeader>
-                        <SortableHeader sort={getColumnSort(memberSort, 'role')} onSort={() => toggleMemberSort('role')}>
-                          {t.colRole}
-                        </SortableHeader>
-                        <SortableHeader sort={getColumnSort(memberSort, 'twoFactor')} onSort={() => toggleMemberSort('twoFactor')}>
-                          {t.colTwoFactor}
-                        </SortableHeader>
-                        <SortableHeader sort={getColumnSort(memberSort, 'lastLogin')} onSort={() => toggleMemberSort('lastLogin')}>
-                          {t.colLastLogin}
-                        </SortableHeader>
-                        <th scope="col" className="bg-surface-muted px-3 py-2 type-body-strong text-ink-muted">
-                          {t.colAction}
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr>
-                        <td colSpan={6} className="px-4 py-10 text-center type-body text-ink-muted">
-                          {t.membersEmpty}
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
+              {overview?.members ? (
+                <LiveMembers
+                  locale={locale}
+                  timeZone={overview.timeZone}
+                  members={overview.members}
+                  head={[t.colMember, t.colMail, t.colRole, t.colLastLogin]}
+                />
+              ) : (
+                <section className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="type-h3 text-ink">{t.membersHeading}</h2>
+                    <Button type="button" size="sm" onClick={() => setDrawer('invite')}>
+                      {t.inviteMemberBtn}
+                    </Button>
+                  </div>
+                  <section aria-label={t.membersRegionAria} className="overflow-x-auto rounded-[var(--radius-control)] border border-line">
+                    <table className="w-full min-w-[640px] border-collapse text-left">
+                      <caption className="sr-only">{t.membersCaption}</caption>
+                      <thead>
+                        <tr className="border-b border-line">
+                          <SortableHeader sort={memberSort.dirFor('name')} onSort={() => memberSort.toggle('name')}>
+                            {t.colMember}
+                          </SortableHeader>
+                          <SortableHeader sort={memberSort.dirFor('mail')} onSort={() => memberSort.toggle('mail')}>
+                            {t.colMail}
+                          </SortableHeader>
+                          <SortableHeader sort={memberSort.dirFor('role')} onSort={() => memberSort.toggle('role')}>
+                            {t.colRole}
+                          </SortableHeader>
+                          <SortableHeader sort={memberSort.dirFor('twoFactor')} onSort={() => memberSort.toggle('twoFactor')}>
+                            {t.colTwoFactor}
+                          </SortableHeader>
+                          <SortableHeader sort={memberSort.dirFor('lastLogin')} onSort={() => memberSort.toggle('lastLogin')}>
+                            {t.colLastLogin}
+                          </SortableHeader>
+                          <th scope="col" className="bg-surface-muted px-3 py-2 type-body-strong text-ink-muted">
+                            {t.colAction}
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td colSpan={6} className="px-4 py-10 text-center type-body text-ink-muted">
+                            {t.membersEmpty}
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </section>
                 </section>
-              </section>
+              )}
 
               <section className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -727,7 +757,16 @@ export function OpsSettingsWorkbench({ locale, title, changelogSlot, logoPreflig
           {section === 'verification' ? <VerificationPanel key={`${verificationScope}:${locale}`} locale={locale} /> : null}
 
           {/* D28 通知 */}
-          {section === 'notifications' ? (
+          {section === 'notifications' && overview ? (
+            <section className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
+              <h2 className="type-h2 text-ink">{t.notifyHeading}</h2>
+              <p className="type-body text-ink-muted">{live.notifyNote}</p>
+              <LiveLink href="/settings/notify-preferences" variant="default">
+                {live.open.notify}
+              </LiveLink>
+            </section>
+          ) : null}
+          {section === 'notifications' && !overview ? (
             <div className="space-y-4">
               <section className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -803,7 +842,16 @@ export function OpsSettingsWorkbench({ locale, title, changelogSlot, logoPreflig
           ) : null}
 
           {/* D20 审计日志 */}
-          {section === 'audit' ? (
+          {section === 'audit' && overview?.audit ? (
+            <LiveAudit
+              locale={locale}
+              timeZone={overview.timeZone}
+              events={overview.audit}
+              heading={t.auditHeading}
+              head={[t.colTime, t.colActor, t.colAuditAction, t.colTarget]}
+            />
+          ) : null}
+          {section === 'audit' && !overview?.audit ? (
             <section className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="type-h3 text-ink">{t.auditHeading}</h2>
@@ -830,19 +878,19 @@ export function OpsSettingsWorkbench({ locale, title, changelogSlot, logoPreflig
                   <caption className="sr-only">{t.auditCaption}</caption>
                   <thead>
                     <tr className="border-b border-line">
-                      <SortableHeader sort={getColumnSort(auditSort, 'time')} onSort={() => toggleAuditSort('time')}>
+                      <SortableHeader sort={auditSort.dirFor('time')} onSort={() => auditSort.toggle('time')}>
                         {t.colTime}
                       </SortableHeader>
-                      <SortableHeader sort={getColumnSort(auditSort, 'actor')} onSort={() => toggleAuditSort('actor')}>
+                      <SortableHeader sort={auditSort.dirFor('actor')} onSort={() => auditSort.toggle('actor')}>
                         {t.colActor}
                       </SortableHeader>
-                      <SortableHeader sort={getColumnSort(auditSort, 'action')} onSort={() => toggleAuditSort('action')}>
+                      <SortableHeader sort={auditSort.dirFor('action')} onSort={() => auditSort.toggle('action')}>
                         {t.colAuditAction}
                       </SortableHeader>
-                      <SortableHeader sort={getColumnSort(auditSort, 'target')} onSort={() => toggleAuditSort('target')}>
+                      <SortableHeader sort={auditSort.dirFor('target')} onSort={() => auditSort.toggle('target')}>
                         {t.colTarget}
                       </SortableHeader>
-                      <SortableHeader sort={getColumnSort(auditSort, 'ip')} onSort={() => toggleAuditSort('ip')}>
+                      <SortableHeader sort={auditSort.dirFor('ip')} onSort={() => auditSort.toggle('ip')}>
                         {t.colIp}
                       </SortableHeader>
                     </tr>
@@ -860,7 +908,22 @@ export function OpsSettingsWorkbench({ locale, title, changelogSlot, logoPreflig
           ) : null}
 
           {/* 数据导出 */}
-          {section === 'export' ? (
+          {section === 'export' && overview ? (
+            <section className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
+              <h2 className="type-h2 text-ink">{t.exportHeading}</h2>
+              <p className="type-body text-ink-muted">{live.exportNote}</p>
+              <div className="flex flex-wrap items-center gap-2">
+                <LiveLink href="/settings/data-api" variant="default">
+                  {live.open.export}
+                </LiveLink>
+                <LiveLink href="/settings/privacy-dsar" variant="danger">
+                  {live.open.erase}
+                </LiveLink>
+              </div>
+              <p className="type-caption text-ink-muted">{t.deleteAccountHint}</p>
+            </section>
+          ) : null}
+          {section === 'export' && !overview ? (
             <section className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
               <div className="space-y-1">
                 <h2 className="type-h2 text-ink">{t.exportHeading}</h2>
@@ -891,18 +954,29 @@ export function OpsSettingsWorkbench({ locale, title, changelogSlot, logoPreflig
                   <p className="type-body text-ink-muted">{t.securitySubtitle}</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <Button type="button" onClick={() => openDrawer('twoFactorSetup')}>
-                    {t.secEnableBtn}
-                  </Button>
-                  <Button type="button" variant="outline" onClick={() => openDrawer('recoveryCodes')}>
-                    {t.secRecoveryBtn}
-                  </Button>
+                  {twoFactor ? (
+                    <LiveLink href="/settings/two-factor" variant="default">
+                      {live.open.twoFactor}
+                    </LiveLink>
+                  ) : (
+                    <>
+                      <Button type="button" onClick={() => openDrawer('twoFactorSetup')}>
+                        {t.secEnableBtn}
+                      </Button>
+                      <Button type="button" variant="outline" onClick={() => openDrawer('recoveryCodes')}>
+                        {t.secRecoveryBtn}
+                      </Button>
+                    </>
+                  )}
                 </div>
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <DataRow label={t.secTwoFactorLabel} value={t.secTwoFactorValue} />
+                <DataRow label={t.secTwoFactorLabel} value={twoFactor ? (twoFactor.enabled ? live.on : live.off) : t.secTwoFactorValue} />
                 <DataRow label={t.secAlertLabel} value={t.secAlertValue} />
-                <DataRow label={t.secRecoveryLabel} value={t.secRecoveryValue} />
+                <DataRow
+                  label={t.secRecoveryLabel}
+                  value={twoFactor ? (twoFactor.codesLeft ? live.codes(twoFactor.codesLeft) : live.noCodes) : t.secRecoveryValue}
+                />
               </div>
               <Accordion type="multiple">
                 <AccordionItem value="reconfirm-policy">

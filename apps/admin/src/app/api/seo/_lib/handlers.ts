@@ -3,14 +3,17 @@
 import { publicUrl } from '@platform/access-gate'
 import { isValidUuid, jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
+import { livePageMetaPatchSchema, updateLivePageMeta } from './live-page-meta'
 import {
   createSiteRedirect,
+  createSiteRedirects,
   deleteSiteRedirect,
   getPageSeoMeta,
   getSiteSeoSettings,
   listSeoPagesMeta,
   listSiteRedirects,
   replaceSiteRedirects,
+  SeoMetaRejected,
   updatePageSeoMeta,
   updateSiteRedirect,
   updateSiteSeoSettings,
@@ -20,6 +23,7 @@ import {
   normalizePageMetaInput,
   normalizeSingleRedirectInput,
   pageMetaPatchSchema,
+  REDIRECT_MAX_RULES,
   redirectRuleInputSchema,
   siteSeoSettingsPatchSchema,
 } from './validation'
@@ -67,6 +71,11 @@ export async function handleWritePageMeta(request: Request, explicitPageId?: str
     const auth = await requireJsonMutationSession(request, { maxBytes: 16_384, allowQuery: !explicitPageId })
     if (auth instanceof Response) return auth
 
+    if (explicitPageId && isValidUuid(explicitPageId)) {
+      const livePatch = livePageMetaPatchSchema.safeParse(auth.body)
+      if (livePatch.success) return jsonOk(await updateLivePageMeta(await getDb(), auth.session, explicitPageId, livePatch.data))
+    }
+
     const parsed = pageMetaPatchSchema.safeParse(auth.body)
     if (!parsed.success) {
       return jsonFailure('invalid_input', 400, { issues: parsed.error.issues.map((i) => i.message) })
@@ -78,6 +87,7 @@ export async function handleWritePageMeta(request: Request, explicitPageId?: str
     const result = await updatePageSeoMeta(await getDb(), auth.session, pageId, normalizePageMetaInput(parsed.data))
     return jsonOk(result)
   } catch (error) {
+    if (error instanceof SeoMetaRejected) return jsonFailure('invalid_input', 400, { reason: error.reason, message: error.message })
     return mapRouteError(error)
   }
 }
@@ -136,20 +146,40 @@ export async function handleCreateRedirect(request: Request, explicitSiteId?: st
     const auth = await requireJsonMutationSession(request, { maxBytes: 16_384 })
     if (auth instanceof Response) return auth
 
-    const parsed = redirectRuleInputSchema.safeParse(auth.body)
+    // /seo/redirects also sends what the rule form is doing: mode create, update (with id) or batch (with items)
+    const { mode, previousFrom: _previousFrom, items, ...single } = (auth.body ?? {}) as Record<string, unknown>
+    if (mode !== undefined && mode !== 'create' && mode !== 'update' && mode !== 'batch') return jsonFailure('invalid_input')
+    const parsed = redirectRuleInputSchema
+      .array()
+      .min(1)
+      .max(REDIRECT_MAX_RULES)
+      .safeParse(mode === 'batch' ? items : [single])
     if (!parsed.success) return jsonFailure('invalid_input')
 
-    const normalized = normalizeSingleRedirectInput(parsed.data)
-    if (!normalized.ok) {
-      return jsonFailure('invalid_input', 400, { reason: normalized.errorCode })
+    const rules = []
+    for (const item of parsed.data) {
+      const normalized = normalizeSingleRedirectInput(item)
+      if (!normalized.ok) return jsonFailure('invalid_input', 400, { reason: normalized.errorCode })
+      rules.push(normalized.rule)
     }
 
     if (explicitSiteId && explicitSiteId !== 'current' && !isValidUuid(explicitSiteId)) {
       return jsonFailure('invalid_input')
     }
 
-    const result = await createSiteRedirect(await getDb(), auth.session, explicitSiteId, normalized.rule)
-    return jsonOk(result, 201)
+    const db = await getDb()
+    const [first] = rules
+    const id = parsed.data[0]?.id
+    if (mode === 'update' && (!id || !first)) return jsonFailure('invalid_input')
+    const result =
+      mode === 'batch'
+        ? await createSiteRedirects(db, auth.session, explicitSiteId, rules)
+        : mode === 'update' && id && first
+          ? await updateSiteRedirect(db, auth.session, explicitSiteId, id, first)
+          : first && (await createSiteRedirect(db, auth.session, explicitSiteId, first))
+    // the whole list goes back so the screen shows stored rows with their real ids
+    const { rules: stored } = await listSiteRedirects(db, auth.session, explicitSiteId)
+    return jsonOk({ ...result, rules: stored }, mode === 'update' ? 200 : 201)
   } catch (error) {
     return mapRouteError(error)
   }

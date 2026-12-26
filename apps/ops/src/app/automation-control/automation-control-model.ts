@@ -17,6 +17,10 @@ export const AUTOMATION_SNAPSHOT_ENDPOINT = '/api/ops/automation'
 export const AUTOMATION_PAUSE_ENDPOINT = '/api/ops/automation/pause'
 export const AUTOMATION_RESUME_ENDPOINT = '/api/ops/automation/resume'
 
+export function buildAutomationResumeExecuteEndpoint(actionRef: string): string {
+  return `/api/ops/automation/resume/${encodeURIComponent(actionRef.trim())}/execute`
+}
+
 export function buildAutomationResumeCancelEndpoint(actionRef: string): string {
   return `/api/ops/automation/resume/${encodeURIComponent(actionRef.trim())}/cancel`
 }
@@ -61,6 +65,8 @@ export type AutomationValidationErrorCode =
   | 'EFFECTIVE_TIME_NOT_REACHED'
   | 'POST_REVIEW_NOT_APPLICABLE'
   | 'SELF_REVIEW_FORBIDDEN'
+  | 'PLATFORM_PAUSE_FIRST'
+  | 'RESUME_ALL_HELD'
   | 'WRITE_REQUEST_FAILED'
 
 export const MIN_PAUSE_REASON_LENGTH = 10
@@ -123,6 +129,8 @@ export interface DelayedResumeActionRecord {
   readonly eligibleTenantSafeKeys: readonly string[]
   readonly eligibleTenantRefs: readonly string[]
   readonly excludedBlockedTenantRefs: readonly string[]
+  /** Tenants this executed resume named that another pause still holds. */
+  readonly stillPausedTenantRefs?: readonly string[]
   readonly tenantSlotAllocations: readonly TenantSlotAllocation[]
   readonly totalRemainingActiveSlots: number
   readonly resumedActiveSlots: number
@@ -487,6 +495,9 @@ export function parseAutomationControlSnapshotPayload(
         eligibleTenantSafeKeys: eligibleAllocs.map((a) => a.tenantSafeKey),
         eligibleTenantRefs: eligibleAllocs.map((a) => a.tenantRef),
         excludedBlockedTenantRefs: [],
+        stillPausedTenantRefs: Array.isArray(item.stillPausedTenantIds)
+          ? item.stillPausedTenantIds.flatMap((id) => (typeof id === 'string' ? (tenantByRawId.get(id)?.shortRef ?? []) : []))
+          : [],
         tenantSlotAllocations: eligibleAllocs,
         totalRemainingActiveSlots: totalSlots,
         resumedActiveSlots: status === 'executed_pending_post_review' || status === 'post_reviewed' ? totalSlots : 0,

@@ -777,7 +777,7 @@ export function ModelConsentWorkbench({ locale, accountSummary, initialSnapshot 
             </p>
           </div>
 
-          <Button asChild variant="outline" className="ui-press-outline min-h-11">
+          <Button asChild variant="outline" className="ui-press-outline h-auto min-h-11 max-w-full shrink whitespace-normal">
             <Link href={MODEL_CONSENT_API_ENDPOINTS.modelRoutingOverviewHref} data-testid="verify-model-routing-link" className="min-h-11">
               {copy.affectedTasks.verifyRoutingCta}
             </Link>

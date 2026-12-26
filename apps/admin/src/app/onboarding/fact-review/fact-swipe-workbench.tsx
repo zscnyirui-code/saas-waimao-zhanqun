@@ -11,6 +11,7 @@ import {
   isValidFactUuid,
   parseConfirmFactSwipeResponse,
   parseMerchantFactsSwipeResponse,
+  type RawMerchantFactSwipeItem,
   type RawMerchantFactsSwipeSnapshot,
 } from './fact-swipe-model'
 import { type FactSwipeConfirmError, FactSwipeReviewDeck } from './fact-swipe-review-deck'
@@ -20,18 +21,33 @@ import zhMessages from './messages.zh-CN.json'
 
 export interface OnboardingFactSwipeWorkbenchProps {
   readonly locale: 'zh-CN' | 'en'
+  /** keeps the skip marks of different workspaces apart in this browser */
+  readonly workspaceId?: string
 }
 
-export function OnboardingFactSwipeWorkbench({ locale }: OnboardingFactSwipeWorkbenchProps) {
+function readFlaggedIds(key: string): ReadonlySet<string> {
+  try {
+    const stored: unknown = JSON.parse(window.localStorage.getItem(key) ?? '[]')
+    return new Set(Array.isArray(stored) ? stored.filter((id) => typeof id === 'string') : [])
+  } catch {
+    return new Set()
+  }
+}
+
+export function OnboardingFactSwipeWorkbench({ locale, workspaceId = '' }: OnboardingFactSwipeWorkbenchProps) {
   const copy = locale === 'en' ? enMessages : zhMessages
 
   const [phase, setPhase] = useState<FactSwipePanelPhase>('loading')
   const [snapshot, setSnapshot] = useState<RawMerchantFactsSwipeSnapshot | null>(null)
   const [activeIndex, setActiveIndex] = useState(0)
-  const [flaggedRefs, setFlaggedRefs] = useState<ReadonlySet<string>>(() => new Set())
+  // fact ids, not FACT-01 refs: a ref is only the position in the list
+  const flaggedKey = `fact-review-flagged:${workspaceId}`
+  const [flaggedIds, setFlaggedIds] = useState<ReadonlySet<string>>(() => new Set())
   const [confirmBusy, setConfirmBusy] = useState(false)
   const [statusAnnouncement, setStatusAnnouncement] = useState<string | null>(null)
   const [confirmError, setConfirmError] = useState<FactSwipeConfirmError | null>(null)
+
+  const [forbidden, setForbidden] = useState(false)
 
   const loadAbortRef = useRef<AbortController | null>(null)
   const confirmAbortRef = useRef<AbortController | null>(null)
@@ -55,6 +71,7 @@ export function OnboardingFactSwipeWorkbench({ locale }: OnboardingFactSwipeWork
         signal: controller.signal,
       })
       if (controller.signal.aborted || seq !== loadSeqRef.current) return
+      setForbidden(res.status === 403)
       if (!res.ok) {
         setPhase('error')
         setSnapshot(null)
@@ -79,6 +96,10 @@ export function OnboardingFactSwipeWorkbench({ locale }: OnboardingFactSwipeWork
   }, [])
 
   useEffect(() => {
+    setFlaggedIds(readFlaggedIds(flaggedKey))
+  }, [flaggedKey])
+
+  useEffect(() => {
     void loadFacts()
     return () => {
       loadAbortRef.current?.abort()
@@ -88,6 +109,8 @@ export function OnboardingFactSwipeWorkbench({ locale }: OnboardingFactSwipeWork
 
   const deckModel = useMemo(() => (snapshot ? buildFactSwipeDeckViewModel(snapshot) : null), [snapshot])
   const pendingCards = deckModel?.pendingCards ?? []
+  // only facts still waiting for a decision count as flagged
+  const flaggedRefs: ReadonlySet<string> = new Set(pendingCards.filter((c) => flaggedIds.has(c.factId)).map((c) => c.displayRef))
 
   async function handleConfirmCard(card: FactSwipeCardViewModel) {
     if (confirmBusy || !isValidFactUuid(card.factId)) return
@@ -145,12 +168,6 @@ export function OnboardingFactSwipeWorkbench({ locale }: OnboardingFactSwipeWork
 
       const nextPendingLength = Math.max(0, pendingCards.length - 1)
       setSnapshot((prev) => (prev ? applyConfirmedFactToSnapshot(prev, confirmedFact) : prev))
-      setFlaggedRefs((prev) => {
-        if (!prev.has(card.displayRef)) return prev
-        const next = new Set(prev)
-        next.delete(card.displayRef)
-        return next
-      })
       setActiveIndex((prev) => Math.min(prev, Math.max(0, nextPendingLength - 1)))
       setStatusAnnouncement(copy.deck.liveAnnouncements.confirmed)
     } catch {
@@ -164,10 +181,45 @@ export function OnboardingFactSwipeWorkbench({ locale }: OnboardingFactSwipeWork
     }
   }
 
+  /** Edit and reject: the list changes only after the server stored the change. */
+  async function changeCard(card: FactSwipeCardViewModel, url: string, init: RequestInit, change: Partial<RawMerchantFactSwipeItem>, done: string) {
+    if (confirmBusy || !isValidFactUuid(card.factId)) return false
+    setConfirmBusy(true)
+    setConfirmError(null)
+    setStatusAnnouncement(null)
+    const fail = (reason: FactSwipeConfirmError['reason']) => {
+      setConfirmError({ displayRef: card.displayRef, reason })
+      return false
+    }
+    try {
+      const res = await fetch(url, { mode: 'same-origin', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, ...init })
+      if (res.status === 401) return fail('login')
+      if (res.status === 403) return fail('forbidden')
+      if (res.status === 400) return fail('invalid_value')
+      if (res.status === 409) return fail('locked_value')
+      if (!res.ok) return fail('change_failed')
+      const body = (await res.json().catch(() => null)) as { valueDisplay?: string; editableText?: string | null } | null
+      const patch = body?.valueDisplay === undefined ? change : { ...change, valueDisplay: body.valueDisplay, editableText: body.editableText }
+      setSnapshot((prev) => (prev ? { ...prev, items: prev.items.map((item) => (item.id === card.factId ? { ...item, ...patch } : item)) } : prev))
+      setStatusAnnouncement(done)
+      return true
+    } catch {
+      return fail('change_failed')
+    } finally {
+      setConfirmBusy(false)
+    }
+  }
+
   function handleSkipCard(card: FactSwipeCardViewModel) {
     if (confirmBusy || pendingCards.length === 0) return
     setConfirmError(null)
-    setFlaggedRefs((prev) => new Set(prev).add(card.displayRef))
+    const nextFlagged = new Set(flaggedIds).add(card.factId)
+    setFlaggedIds(nextFlagged)
+    try {
+      window.localStorage.setItem(flaggedKey, JSON.stringify([...nextFlagged]))
+    } catch {
+      // storage blocked or full: the mark stays for this visit only
+    }
     setActiveIndex((prev) => (prev + 1 < pendingCards.length ? prev + 1 : 0))
     setStatusAnnouncement(copy.deck.liveAnnouncements.skipped)
   }
@@ -196,6 +248,25 @@ export function OnboardingFactSwipeWorkbench({ locale }: OnboardingFactSwipeWork
         onConfirmCard={(card) => void handleConfirmCard(card)}
         onSkipCard={handleSkipCard}
         onPreviousCard={handlePreviousCard}
+        forbidden={forbidden}
+        onRejectCard={(card) =>
+          void changeCard(
+            card,
+            `/api/merchant/facts/${encodeURIComponent(card.factId)}/reject`,
+            { method: 'POST', body: JSON.stringify({}) },
+            { status: 'REJECTED', effectiveStatus: 'rejected' },
+            copy.deck.liveAnnouncements.rejected,
+          )
+        }
+        onEditCard={(card, valueText) =>
+          changeCard(
+            card,
+            `/api/merchant/facts/${encodeURIComponent(card.factId)}`,
+            { method: 'PATCH', body: JSON.stringify({ valueText }) },
+            {},
+            copy.deck.liveAnnouncements.edited,
+          )
+        }
         onRetryLoad={() => void loadFacts()}
       />
 

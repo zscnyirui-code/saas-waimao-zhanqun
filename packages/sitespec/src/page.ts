@@ -32,7 +32,22 @@ export type PageType = (typeof PAGE_TYPES)[number]
 /** 缺了就不能发布的页面（C2-02、C6-02：缺隐私政策或联系方式是阻断项） */
 export const REQUIRED_PAGE_TYPES: readonly PageType[] = ['HOME', 'CONTACT', 'PRIVACY', 'TERMS', 'NOT_FOUND']
 /** 一个站点只能有一个的页面 */
-export const SINGLETON_PAGE_TYPES: readonly PageType[] = ['HOME', 'CATEGORY', 'PRODUCT', 'ABOUT', 'FACTORY', 'OEM', 'DOWNLOADS', 'CONTACT', 'FAQ', 'ARTICLE_LIST', 'ARTICLE', 'PRIVACY', 'TERMS', 'NOT_FOUND']
+export const SINGLETON_PAGE_TYPES: readonly PageType[] = [
+  'HOME',
+  'CATEGORY',
+  'PRODUCT',
+  'ABOUT',
+  'FACTORY',
+  'OEM',
+  'DOWNLOADS',
+  'CONTACT',
+  'FAQ',
+  'ARTICLE_LIST',
+  'ARTICLE',
+  'PRIVACY',
+  'TERMS',
+  'NOT_FOUND',
+]
 /** 模板页：一份版式加数据批量生成多个地址（C2-05），路由里带 :slug */
 export const TEMPLATE_PAGE_TYPES: readonly PageType[] = ['CATEGORY', 'PRODUCT', 'ARTICLE']
 
@@ -94,6 +109,38 @@ export const pageDocumentSchema = z.strictObject({
 })
 export type PageDocument = z.infer<typeof pageDocumentSchema>
 
+const isPlainRecord = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v)
+
+/**
+ * 读库时用：旧版 SEO 保存在某语言数据上多写了一个 `seo` 键，严格结构不收，页面就存不了也发不出去。
+ * 把其中编辑器收得下的标题、描述、noindex 并进 root.props（旧 `seo` 的值优先），去掉这个键。
+ * 只有 `seo`、没有页面内容的语言条目返回 undefined。没有 `seo` 键的数据原样返回。
+ */
+export function normalizeStoredPage<T>(page: T): T {
+  if (!isPlainRecord(page) || !('seo' in page)) return page
+  const { seo, ...rest } = page as Record<string, unknown>
+  if (!('root' in rest) && !('content' in rest)) return undefined as T
+  if (!isPlainRecord(rest.root) || !isPlainRecord(rest.root.props) || !isPlainRecord(seo)) return rest as T
+  const props = { ...rest.root.props }
+  for (const key of ['title', 'description', 'noindex'] as const) {
+    const value = seo[key]
+    // 空白等于没填。noindex 只并入 true：旧保存在调用方没传时也写 false，不能让隐藏的页面变成可收录
+    if (value === undefined || (typeof value === 'string' && value.trim() === '') || (key === 'noindex' && value !== true)) continue
+    if (pageRootSchema.shape.props.shape[key].safeParse(value).success) props[key] = value
+  }
+  return { ...rest, root: { ...rest.root, props } } as T
+}
+
+/** 整份页面文档（各语言）的同一处理。 */
+export function normalizeStoredDocument<T>(doc: T): T {
+  if (!isPlainRecord(doc) || !isPlainRecord(doc.locales)) return doc
+  const locales = Object.entries(doc.locales).flatMap(([locale, page]) => {
+    const next = normalizeStoredPage(page)
+    return next === undefined ? [] : [[locale, next] as const]
+  })
+  return { ...doc, locales: Object.fromEntries(locales) } as T
+}
+
 export interface VisitedBlock {
   block: ComponentData
   /** RFC 6901 指针，相对于这份 PageData */
@@ -104,7 +151,11 @@ export interface VisitedBlock {
 
 const escapePointer = (segment: string): string => segment.replace(/~/g, '~0').replace(/\//g, '~1')
 const looksLikeBlock = (v: unknown): v is ComponentData =>
-  v !== null && typeof v === 'object' && typeof (v as ComponentData).type === 'string' && typeof (v as ComponentData).props === 'object' && (v as ComponentData).props !== null
+  v !== null &&
+  typeof v === 'object' &&
+  typeof (v as ComponentData).type === 'string' &&
+  typeof (v as ComponentData).props === 'object' &&
+  (v as ComponentData).props !== null
 
 /**
  * 按文档顺序走遍页面里的每个区块，包括插槽里的。slotsOf 告诉它某个类型的哪些属性是插槽。

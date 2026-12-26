@@ -200,7 +200,15 @@ export function PaymentDetailDrawer({ item, copy, onOpenChange, onReturnFocus, o
                     label={copy.drawer.fields.statusChangedAt}
                     value={item.statusChangedAtIso ? formatUtcTimestamp(item.statusChangedAtIso) : copy.drawer.statusChangedPendingHint}
                   />
-                  <DataRow label={copy.drawer.fields.requestId} value={<span className="font-mono text-xs break-all">{item.id}</span>} />
+                  <DataRow
+                    label={copy.drawer.fields.requestId}
+                    value={<span className="font-mono text-xs break-all">{item.id}</span>}
+                    trailing={
+                      <Button asChild variant="outline" size="sm" className="ui-press-outline min-h-11">
+                        <Link href={`/quotes/payments/${item.id}`}>{copy.actions.openRecord}</Link>
+                      </Button>
+                    }
+                  />
                 </div>
 
                 {activeFeedback ? (

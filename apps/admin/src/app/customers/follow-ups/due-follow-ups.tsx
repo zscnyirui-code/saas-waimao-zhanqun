@@ -44,7 +44,7 @@ async function read(throughOn: string, signal: AbortSignal): Promise<Result> {
   return validList(items, throughOn) ? items : 'failed'
 }
 
-export function DueFollowUps({ t }: { t: typeof zhCN }) {
+export function DueFollowUps({ t, labels }: { t: typeof zhCN; labels?: Readonly<Record<string, string>> }) {
   const [day, setDay] = useState('')
   const [result, setResult] = useState<Result>('idle')
   const pending = useRef<AbortController | null>(null)
@@ -168,6 +168,7 @@ export function DueFollowUps({ t }: { t: typeof zhCN }) {
                 }
                 description={
                   <>
+                    {labels?.[id] && <span className="block text-ink [overflow-wrap:anywhere]">{labels[id]}</span>}
                     {t.dealId}{' '}
                     <bdi translate="no" className="[overflow-wrap:anywhere]">
                       {id}

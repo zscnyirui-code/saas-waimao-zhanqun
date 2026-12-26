@@ -368,9 +368,12 @@ describe('D4-07 Google Cloud Vision business card OCR to contact', () => {
     // 6. Save verified OCR card once with source = 'CARD_OCR', data_source = null, and deduplicate repeat email
     const firstSave = await saveContact({ ...classicBody.fields, fromPhoto: true, ocrToken: classicBody.ocrToken })
     expect(firstSave.status).toBe(201)
-    const repeatSave = await saveContact({ ...classicBody.fields, name: 'Someone Else', fromPhoto: true, ocrToken: classicBody.ocrToken })
+    const firstReceipt = (await firstSave.json()) as { contactId: string }
+    const repeatSave = await saveContact({ ...classicBody.fields, fromPhoto: true, ocrToken: classicBody.ocrToken })
     expect(repeatSave.status).toBe(200)
-    expect(await repeatSave.json()).toMatchObject({ status: 'exists' })
+    expect(await repeatSave.json()).toMatchObject({ status: 'exists', contactId: firstReceipt.contactId })
+    const changedReplay = await saveContact({ ...classicBody.fields, name: 'Someone Else', fromPhoto: true, ocrToken: classicBody.ocrToken })
+    expect(changedReplay.status).toBe(409)
 
     const ocrRows = await sql(
       `SELECT c.tenant_id, c.name, c.job_title, c.phone, c.source, c.data_source,

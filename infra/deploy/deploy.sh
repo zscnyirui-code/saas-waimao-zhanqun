@@ -110,6 +110,11 @@ if [ -f "$ROOT/infra/deploy/publish-legal-versions.mjs" ] && [ -f "$ROOT/.data/s
   node "$ROOT/infra/deploy/publish-legal-versions.mjs"
 fi
 
+if [ -f "$ROOT/infra/deploy/rollup-analytics-daily.mjs" ] && [ -f "$ROOT/.data/secrets.json" ]; then
+  say "归档已完成 UTC 自然日的真实浏览量与有效询盘日汇总（幂等）"
+  node "$ROOT/infra/deploy/rollup-analytics-daily.mjs"
+fi
+
 say "重启后台（经 systemd PartOf 同步级联重启官网与运营台）并强校验健康检查（仅 200 且 ok:true、db:ok 算成功，503 一律判部署失败）"
 sudo -n /usr/bin/systemctl restart waimao-admin.service
 HEALTH_TMP="$(mktemp)"
@@ -161,6 +166,12 @@ fi
 
 nginx="$(curl -sS -m 5 -o /dev/null -w '%{http_code}' http://127.0.0.1/)"
 [[ "$nginx" == 401 ]] || { echo "错误：经 nginx 匿名访问未返回 401" >&2; exit 1; }
+
+if [ -f "$ROOT/infra/deploy/install-timers.sh" ]; then
+  say "安装定时任务（周一经营周报、每日访问数据汇总；幂等）"
+  # 应用此时已通过全部探测；定时器装不上只告警，不让提交标记停在旧版本
+  bash "$ROOT/infra/deploy/install-timers.sh" || echo "警告：定时任务没有装上，周报与每日汇总不会按时运行" >&2
+fi
 
 # 标记表示最后一次通过全部探测的提交，不表示工作区已回滚。临时文件与标记同目录。
 COMMIT_TMP="$(mktemp "$ROOT/.deployed-commit.XXXXXXXX")"

@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-24T07:10:35.901269+00:00",
+  "files": [
+    {
+      "path": "apps/admin/tests/i8-sandbox-feature-debit.test.ts",
+      "sha256": "c66d59724d07fec518e24d75479b9e84e5de05a2e8cac61137c0b6661a07a832"
+    }
+  ]
+}

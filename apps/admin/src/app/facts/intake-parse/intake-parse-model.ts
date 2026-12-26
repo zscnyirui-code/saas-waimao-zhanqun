@@ -416,6 +416,8 @@ export function mapSnapshotItemsToCandidates(rawPayload: unknown): IntakeCandida
     const attributeKey = typeof rec.attributeKey === 'string' ? rec.attributeKey : null
     const valueDisplay = typeof rec.valueDisplay === 'string' ? rec.valueDisplay : null
     if (!id || !attributeKey || valueDisplay === null) continue
+    // 已被替换或已过期的记录不是待复核候选
+    if (rec.effectiveStatus === 'superseded' || rec.effectiveStatus === 'expired') continue
 
     const rawStatus = typeof rec.effectiveStatus === 'string' ? rec.effectiveStatus : typeof rec.status === 'string' ? rec.status.toLowerCase() : 'pending'
     let status: CandidateFactStatus = 'pending'
@@ -449,6 +451,7 @@ export function mapSnapshotItemsToCandidates(rawPayload: unknown): IntakeCandida
       evidenceCount,
       evidenceMissing,
       evidenceDocumentRef: evidenceDoc,
+      rejectionReason: typeof rec.rejectionReason === 'string' ? rec.rejectionReason : null,
       updatedAtIso: typeof rec.updatedAtIso === 'string' ? rec.updatedAtIso : '',
     })
   }

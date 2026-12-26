@@ -123,16 +123,16 @@
 
 | ID | 优先级 | 标题 | 验收条件 |
 |---|---|---|---|
-| ADM-SECURITY-SESSIONS-REAL | P0 | Security settings lists real devices and sign-ins, signs devices out and removes members | The page lists the account's own live devices and sign-in events; a signed-out device and a removed member lose access at once; another workspace sees and changes none of it |
-| D4-07-GOOGLE-VISION-OCR | P0 | Wire Google Cloud Vision DOCUMENT_TEXT_DETECTION for D4-07 business-card scan with strict CARD_OCR vs MANUAL provenance | D4-07 Vision OCR integration tests, @platform/db tests, @platform/migration-auditor tests, deploy launcher tests, @platform/admin typecheck & build, biome, secret scan, and Semgrep pass |
-| I8-01-SANDBOX-SPLIT | P0 | Sandbox test charges stay out of the agency commission split | A sandbox test charge adds nothing to the agency statement; a real charge adds its share exactly once; another agency or workspace sees none of it |
-| LAUNCH-MAINLINE-SIGNUP-WALLET-MEMBERS | P0 | Auto-publish legal v2 versions on deploy, SSR finalized /signup legal links, wire /wallet/topup transfer & summary/topups contracts, and add /api/members/invites mutations (#98) | apps/admin/tests/launch-mainline-e2e-pg.test.ts passes; deploy.sh publishes legal v2 versions idempotently; /signup SSR renders finalized legal links; /wallet/topup bank transfer & summary/topups work end-to-end; /settings/members invite create/resend/revoke (#98) pass |
-| LAUNCH-PUBLIC-ACCESS-401 | P0 | Open the deployed buyer site, merchant sign-in and signup to the public without exposing codes | apps/admin/tests/launch-public-access.test.ts passes; live retest after deploy-init and deploy |
-| LEGAL-TEXTS-V2 | P0 | Final legal texts and one-command version publishing so signup can open | apps/www/tests/legal-texts-v2.test.ts passes; live retest after deploy and publish-legal-versions.mjs |
-| SIGNUP-LEGAL-LINKS | P0 | Signup page links the published agreements from the start | apps/admin/tests/signup-legal-links.test.ts passes; live signup page links all four agreements |
-| TENANT-SITE-HTTPS | P0 | Serve tenant sites over HTTPS on one-level platform addresses | apps/admin/tests/tenant-site-https.test.ts passes; live retest after deploy-init, deploy and publishing a tenant site |
-| TRACK1-TRACK6-REAL-FLOW-FIXES | P0 | Track 1 + Track 6: sign-in and signup mail, manual card leads, unconnected extensions, agency revoke | apps/admin/tests/track1-track6-real-flows.test.ts passes |
-| TRACK1-TRACK6-WHOLE-ITEMS | P0 | Track 1 and Track 6 whole items: public pages, signup, card scan, voice, Arabic sites, brands, agencies | The new tests of the PR pass and an independent retest on the deployed site confirms each listed item |
+| A1-JOIN-INDUSTRY-CARRIED | P0 | The industry chosen on the website sets up the new workspace | WWW /join and /signup: choosing small appliances creates a workspace with that catalogue, no choice creates lighting and says so, an old choice does not carry over; plan and budget are stated as not applied |
+| A1-RECOVERY-AND-SIGNIN-CLARITY | P0 | Recovery codes replace a lost authenticator, and sign-in tells the real reason | A recovery code confirms disabling or regenerating two-factor, daily users stay signed in within the 14/60 day limits, and a correct email code never reads as wrong. |
+| A2-LAST-SIGNIN-OWN-MEMBERSHIP | P0 | Last Sign-in counts only sign-ins during this membership | ADMIN members page: a person who worked elsewhere before joining does not show an earlier sign-in here; the phone header fits 390 px |
+| A2-TEAM-DELETE-MEMBER-STEP-UP | P0 | Require TOTP step-up verification on DELETE /api/team/members/[memberId] and reject wrong or missing codes | DELETE /api/team/members/{id} rejects wrong, reused, expired, and missing step-up codes without touching the member or revoking their session, and succeeds with a valid TOTP code |
+| A5-AI-CREDITS-REAL-USE | P0 | Credits are reserved, charged for actual use and released on failure | An AI action charges the reported use once; a failed action without use releases the hold. |
+| ADM-ACCOUNT-RECOVERY-REAL | P0 | Account recovery request reaches support and alerts the workspace | A signed-out member who lost both factors files a request; one ticket opens in their workspace, its owners and admins are alerted, and unknown accounts get the same receipt with nothing recorded |
+| ADM-AGENCY-NO-WALLET | P0 | An agency or editor cannot see the client's wallet anywhere | A member with the editor role, agencies included, gets a no-access message on every wallet page and a refusal from the wallet and AI budget interfaces, while the owner still sees balance and budgets |
+| ADM-AI-CONSENT-MOBILE-REAL | P0 | The AI consent page is readable on a phone | At 390 px the consent page subtitle reads as normal paragraphs; sign and withdraw survive a reload |
+| ADM-AI-CREDITS-REAL | P0 | The editor AI needs wallet credits and charges them | A5-03, A5-08, A5-11, A5-14: no call without credits; each call charged at the published price and shown in the ledger |
+| ADM-AI-PREFS-SUMMARY-REAL | P0 | AI preferences are stored and the summary counts real posts | AI preferences and task budgets persist and respect roles, the summary counts posts waiting for confirmation, and all notifications can be marked read |
 
 ### 恢复指令
 

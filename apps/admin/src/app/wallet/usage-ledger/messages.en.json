@@ -27,7 +27,8 @@
     "monthlyBudgetCapLabel": "Monthly Budget Cap",
     "monthlyBudgetCapUnsetHint": "No monthly cap configured or connected",
     "monthlyBudgetCapActiveHint": "Non-urgent automated tasks pause automatically when the cap is reached",
-    "applyInvoiceButton": "Apply for Tax Invoice"
+    "applyInvoiceButton": "Apply for Tax Invoice",
+    "noWalletHint": "This workspace has no wallet yet, so there is no settlement currency or balance to show. Choose the currency on the transfer page."
   },
   "zeroBalance": {
     "badge": "Zero-balance service continuity active",
@@ -69,7 +70,8 @@
     "status": {
       "SETTLED": "Settled",
       "DISPUTED": "Under Dispute",
-      "ADJUSTED": "Adjusted"
+      "ADJUSTED": "Adjusted",
+      "DECLINED": "Dispute Closed"
     }
   },
   "detail": {
@@ -101,7 +103,8 @@
     "directionCredit": "Credit Refund",
     "directionDebit": "Debit Adjustment",
     "emptyAdjustments": "No financial adjustment entries recorded in the current period.",
-    "noTicketRef": "—"
+    "noTicketRef": "—",
+    "paginationLabel": "Adjustment entry pages"
   },
   "invoiceDialog": {
     "title": "Apply for Electronic Tax Invoice",

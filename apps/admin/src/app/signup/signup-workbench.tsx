@@ -104,13 +104,21 @@ function SignupWorkbenchInner({
   const [codeError, setCodeError] = useState<string | null>(null)
   const [workspaceNameError, setWorkspaceNameError] = useState<string | null>(null)
   const [slugError, setSlugError] = useState<string | null>(null)
-  const [referralError, setReferralError] = useState<ReferralReasonCode | null>(handoff?.referralInvalid ? 'INVALID_CODE' : null)
+  const [referralError, setReferralError] = useState<ReferralReasonCode | null>(handoff?.referralMistyped ? 'INVALID_CODE' : null)
   const [agreementsError, setAgreementsError] = useState<string | null>(null)
   const [transientFailedAction, setTransientFailedAction] = useState<'send_code' | 'complete' | null>(null)
 
   const [completedSummary, setCompletedSummary] = useState<SignupCompleteSuccessSummary | null>(null)
   const [riskCategory, setRiskCategory] = useState<RiskRejectionCategory>('general_review')
   const [deviceLimitHours, setDeviceLimitHours] = useState(24)
+
+  // The website's /join page passes the company name in the URL fragment: fill it in once, then drop it from the address
+  useEffect(() => {
+    const company = new URLSearchParams(window.location.hash.slice(1)).get('company')
+    if (company === null) return
+    if (isValidWorkspaceName(company)) setWorkspaceName((current) => current || company.trim())
+    window.history.replaceState(null, '', window.location.pathname + window.location.search)
+  }, [])
 
   useEffect(() => {
     setEffectiveMailMode(mailTransportMode)
@@ -133,12 +141,18 @@ function SignupWorkbenchInner({
     return () => clearTimeout(timer)
   }, [codeExpired, codeExpiresInSec])
 
-  const resolveSlugErrorMessage = (reason: 'empty' | 'reserved' | 'double_hyphen' | 'invalid_format'): string => {
+  const resolveSlugErrorMessage = (reason: 'empty' | 'reserved' | 'brand' | 'double_hyphen' | 'invalid_format'): string => {
     if (reason === 'empty') return copy.workspaceStep.slugEmptyError
     if (reason === 'reserved') return copy.workspaceStep.slugReservedError
+    if (reason === 'brand') return copy.workspaceStep.slugBrandError
     if (reason === 'double_hyphen') return copy.workspaceStep.slugDoubleHyphenError
     return copy.workspaceStep.slugFormatError
   }
+
+  const agreementsChangedText =
+    locale === 'en'
+      ? 'Legal document versions have updated. Please review and re-confirm the current versions before submitting.'
+      : '协议版本已更新，请重新核对并勾选当前生效版本后再提交。'
 
   const handleRequestEmailCode = async () => {
     if (effectiveMailMode === 'production_unconfigured' || sendInFlightRef.current || sendingCode || cooldownRemainingSec > 0) {
@@ -208,7 +222,15 @@ function SignupWorkbenchInner({
       setCodeExpiresInSec(outcome.expiresInSec)
       setCodeExpired(false)
       if (outcome.legalDocs) {
+        // a tick counts only for the version it was given for
+        const changed = new Set(
+          outcome.legalDocs.filter((doc) => legalLedger.find((shown) => shown.kind === doc.kind)?.version !== doc.version).map((doc) => doc.kind),
+        )
         setLegalLedger(outcome.legalDocs)
+        if (changed.size > 0) {
+          setAcceptedKinds((prev) => new Set([...prev].filter((kind) => !changed.has(kind))))
+          setAgreementsError(agreementsChangedText)
+        }
       }
     } catch {
       setTransientFailedAction('send_code')
@@ -302,6 +324,7 @@ function SignupWorkbenchInner({
           code: trimmedCode,
           workspaceName: trimmedName,
           workspaceSlug: slugValidation.slug,
+          locale,
           acceptedLegalVersions: legalLedger.filter((doc) => acceptedKinds.has(doc.kind)).map((doc) => ({ kind: doc.kind, version: doc.version })),
           ...(handoff?.handoffToken ? { handoffToken: handoff.handoffToken } : {}),
           ...(handoff?.inviteCode ? { inviteCode: handoff.inviteCode } : {}),
@@ -357,6 +380,10 @@ function SignupWorkbenchInner({
         codeRef.current?.focus()
         return
       }
+      if (outcome.kind === 'already_member') {
+        setViewState('already_member')
+        return
+      }
       if (outcome.kind === 'slug_conflict') {
         setSlugError(copy.workspaceStep.slugConflictError)
         slugRef.current?.focus()
@@ -380,11 +407,7 @@ function SignupWorkbenchInner({
           }
         }
         setAcceptedKinds(new Set())
-        setAgreementsError(
-          locale === 'en'
-            ? 'Legal document versions have updated. Please review and re-confirm the current versions before submitting.'
-            : '协议版本已更新，请重新核对并勾选当前生效版本后再提交。',
-        )
+        setAgreementsError(agreementsChangedText)
         firstCheckboxRef.current?.focus()
         return
       }
@@ -536,6 +559,24 @@ function SignupWorkbenchInner({
               <Link href="/">{copy.completed.backHomeButton}</Link>
             </Button>
           </div>
+        </section>
+      ) : null}
+
+      {viewState === 'already_member' ? (
+        <section
+          role="alert"
+          data-signup-state="already_member"
+          className="space-y-5 rounded-[var(--radius-card)] border border-warn/30 bg-surface p-6 shadow-[var(--shadow-card)]"
+        >
+          <div className="space-y-1.5">
+            <h2 className="type-h2 text-ink">{copy.alreadyMember.title}</h2>
+            <p className="text-sm leading-5 text-ink-muted [overflow-wrap:anywhere]">
+              {copy.alreadyMember.body.replace('{email}', email.trim().toLowerCase())}
+            </p>
+          </div>
+          <Button asChild variant="default" className="ui-press-primary min-h-11 w-full">
+            <Link href="/login">{copy.alreadyMember.signInButton}</Link>
+          </Button>
         </section>
       ) : null}
 

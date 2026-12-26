@@ -2,55 +2,40 @@ import type { ReactNode } from 'react'
 import { WwwShell } from '@/components/www-shell'
 import { getDetailPagesCopy, type TemplateDetailRecord } from './detail-pages-model'
 
-/**
- * 买家站行业模板架构线框示意（零硬编码色值，统一由 Tokens v2 CSS 变量与 currentColor 驱动）：
- * 直观展示桌面端规格矩阵 + 证书溯源带 + 390px 移动端粘性询盘栏。
- */
-function TemplateArchitectureIllustration({ slug }: { slug: TemplateDetailRecord['slug'] }) {
-  const isLighting = slug === 'lighting'
+/** 各行业模板的示例站截图（apps/renderer 内置模板用虚构示例资料渲染，与首页同一批文件） */
+const TEMPLATE_SHOTS = {
+  lighting: [
+    { src: '/showcase/t01-home-desktop', small: '640.webp', large: '1280.webp', width: 1280, height: 800 },
+    { src: '/showcase/t01-model-desktop', small: '640.webp', large: '1280.webp', width: 1280, height: 800 },
+  ],
+  appliances: [
+    { src: '/showcase/t02-home-desktop', small: '640.webp', large: '1280.webp', width: 1280, height: 800 },
+    { src: '/showcase/t02-home-mobile', small: '440.webp', large: '440.webp', width: 440, height: 952 },
+  ],
+} as const
 
+function TemplateScreenshots({ slug, title }: { slug: TemplateDetailRecord['slug']; title: string }) {
   return (
-    <div className="rounded-[var(--radius-card)] border border-line bg-canvas p-4 md:p-6">
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 640 240"
-        fill="none"
-        className="h-auto w-full rounded-[var(--radius-control)] border border-line bg-surface text-ink"
-      >
-        <rect x="16" y="16" width="420" height="208" rx="8" fill="var(--color-canvas)" stroke="var(--color-line-strong)" />
-        <rect x="28" y="28" width="120" height="12" rx="4" fill="var(--color-brand)" />
-        <rect x="160" y="28" width="84" height="12" rx="4" fill="var(--color-surface-muted)" />
-        <rect x="252" y="28" width="84" height="12" rx="4" fill="var(--color-surface-muted)" />
-
-        <rect x="28" y="52" width="184" height="84" rx="6" fill="var(--color-brand-soft)" stroke="var(--color-brand)" />
-        {isLighting ? (
-          <>
-            <circle cx="120" cy="84" r="18" stroke="var(--color-brand-strong)" strokeWidth="2" />
-            <path d="M96 118L120 90L144 118" stroke="var(--color-brand)" strokeWidth="2" strokeLinecap="round" />
-          </>
-        ) : (
-          <>
-            <rect x="92" y="68" width="56" height="44" rx="6" stroke="var(--color-brand-strong)" strokeWidth="2" />
-            <path d="M104 120H136" stroke="var(--color-brand)" strokeWidth="2.5" strokeLinecap="round" />
-          </>
-        )}
-
-        <rect x="224" y="52" width="200" height="18" rx="4" fill="var(--color-surface)" stroke="var(--color-line)" />
-        <rect x="224" y="78" width="200" height="18" rx="4" fill="var(--color-surface)" stroke="var(--color-line)" />
-        <rect x="224" y="104" width="136" height="18" rx="4" fill="var(--color-ok-soft)" />
-        <rect x="368" y="104" width="56" height="18" rx="4" fill="var(--color-warn-soft)" />
-
-        <rect x="28" y="148" width="396" height="64" rx="6" fill="var(--color-surface)" stroke="var(--color-line)" />
-        <rect x="40" y="160" width="160" height="10" rx="3" fill="var(--color-surface-muted)" />
-        <rect x="40" y="178" width="236" height="10" rx="3" fill="var(--color-surface-muted)" />
-        <rect x="320" y="164" width="92" height="32" rx="6" fill="var(--color-brand)" />
-
-        <rect x="456" y="16" width="168" height="208" rx="12" fill="var(--color-canvas)" stroke="var(--color-line-strong)" />
-        <rect x="470" y="32" width="84" height="10" rx="3" fill="var(--color-brand)" />
-        <rect x="470" y="52" width="140" height="56" rx="6" fill="var(--color-surface)" stroke="var(--color-line)" />
-        <rect x="470" y="118" width="140" height="44" rx="6" fill="var(--color-surface)" stroke="var(--color-line)" />
-        <rect x="470" y="176" width="140" height="34" rx="6" fill="var(--color-brand)" />
-      </svg>
+    <div className="flex flex-wrap items-start justify-center gap-4 rounded-[var(--radius-card)] border border-line bg-canvas p-4 md:p-6">
+      {TEMPLATE_SHOTS[slug].map((shot, index) => {
+        const phone = shot.width < shot.height
+        return (
+          // biome-ignore lint/performance/noImgElement: 预先压缩好的静态 webp 快照并手写 srcset/sizes；本应用 next.config images.unoptimized=true，next/image 不会再优化
+          <img
+            key={shot.src}
+            src={`${shot.src}-${shot.large}`}
+            srcSet={shot.small === shot.large ? undefined : `${shot.src}-${shot.small} 640w, ${shot.src}-${shot.large} 1280w`}
+            sizes={shot.small === shot.large ? undefined : '(min-width: 768px) 46vw, calc(100vw - 4rem)'}
+            width={shot.width}
+            height={shot.height}
+            alt={`${title} ${index + 1}`}
+            fetchPriority={index === 0 ? 'high' : undefined}
+            loading={index === 0 ? undefined : 'lazy'}
+            decoding="async"
+            className={`h-auto min-w-0 rounded-[var(--radius-control)] border border-line ${phone ? 'w-40' : 'w-full md:flex-1 md:basis-0'}`}
+          />
+        )
+      })}
     </div>
   )
 }
@@ -137,7 +122,7 @@ export function TemplateDetailView({
 
         <div className="mx-auto max-w-6xl space-y-8 px-4 py-10 md:px-8 md:py-12">
           <div className="rounded-[var(--radius-card)] border border-line bg-surface p-6 shadow-[var(--shadow-card)]">
-            <TemplateArchitectureIllustration slug={template.slug} />
+            <TemplateScreenshots slug={template.slug} title={template.title} />
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
               <p className="text-xs leading-5 text-ink-muted">{ui.wireframeCaption}</p>
               <div className="flex flex-wrap gap-2">

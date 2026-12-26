@@ -39,7 +39,7 @@
   },
   "stages": {
     "pending_evidence": "Pending evidence check",
-    "takedown_applied": "Takedown applied",
+    "takedown_applied": "Takedown decision recorded (page not taken offline)",
     "counter_notice_received": "Linked counter-notice received",
     "decision_recorded": "Final decision recorded"
   },
@@ -50,7 +50,9 @@
   "claimTypes": {
     "COPYRIGHT": "Copyright & media claim",
     "TRADEMARK": "Registered trademark claim",
-    "DESIGN_PATENT": "Design patent claim"
+    "DESIGN_PATENT": "Design patent claim",
+    "COUNTERFEIT": "Counterfeit goods",
+    "IMPERSONATION": "Impersonation"
   },
   "authorityStatuses": {
     "pending_verification": "Pending source & scope verification",
@@ -86,13 +88,13 @@
     },
     "noCounterNotice": "No counter-notice filed",
     "linkedPrefix": "Linked to original",
-    "takedownFormTitle": "Step 2: Verify Evidence & Apply Page or Product Takedown",
+    "takedownFormTitle": "Step 2: Verify Evidence & Record Takedown Decision",
     "takedownTargetLabel": "Select pending-evidence notice *",
     "takedownSummaryLabel": "Takedown target summary *",
-    "takedownSummaryPlaceholder": "Record verified rights certificate code and removed storefront path summary...",
+    "takedownSummaryPlaceholder": "Record verified rights certificate code and the storefront path the decision covers...",
     "takedownReasonLabel": "Takedown audit reason (at least 4 characters) *",
-    "takedownReasonPlaceholder": "Enter compliance verification conclusion for applying takedown...",
-    "takedownSubmitButton": "Record evidence & apply takedown",
+    "takedownReasonPlaceholder": "Enter the compliance verification conclusion for this decision...",
+    "takedownSubmitButton": "Record evidence & takedown decision",
     "counterFormTitle": "Step 3: Register Counter-Notice (Mandatory Existing Same-Tenant / Same-Case Original Notice ID)",
     "originalNoticeIdLabel": "Original infringement notice ID (required, orphan counter-notice prohibited) *",
     "originalNoticeIdPlaceholder": "Enter active takedown original notice ID (e.g. NTC-202612-0102)...",
@@ -106,7 +108,9 @@
     "decisionOutcomeLabel": "Final review outcome *",
     "decisionSummaryLabel": "Final review rationale summary *",
     "decisionSummaryPlaceholder": "Record legal review outcome, statutory window expiry check, or court order reference...",
-    "decisionSubmitButton": "Record final review decision"
+    "decisionSubmitButton": "Record final review decision",
+    "recordOnlyHint": "This only records the decision. It does not take down, restore or change any page.",
+    "takedownScopeNote": "A recorded takedown decision does not take the page offline."
   },
   "authority": {
     "sectionTitle": "Official Authority Letter Source & Scope Verification and Restricted Confidential Disclosure",
@@ -135,7 +139,8 @@
     "verificationNoteLabel": "Verification basis or rejection reason note (at least 4 characters) *",
     "verificationNotePlaceholder": "Document official verification channel, minimal-scope rationale, or specific rejection basis...",
     "verifySubmitButton": "Submit source & scope verification",
-    "openDisclosureButton": "Open high-risk restricted disclosure"
+    "openDisclosureButton": "Open high-risk restricted disclosure",
+    "requestedNotRecorded": "not recorded"
   },
   "disclosureDialog": {
     "title": "High-Risk Confirmation: Restricted Authority Disclosure Registration",
@@ -190,10 +195,21 @@
     "scope_exceeds_approved_limit": "Selected data scopes exceed the approved minimal permitted boundary and were blocked.",
     "dual_review_required": "High-risk restricted disclosure requires a second co-reviewer staff identifier.",
     "dual_review_self_forbidden": "Initiator self-review is prohibited for high-risk disclosures; specify a different reviewer.",
-    "case_registration_required": "Enter a valid legal restricted disclosure registration number."
+    "case_registration_required": "Enter a valid legal restricted disclosure registration number.",
+    "conflict": "This record changed or does not allow that step. Refreshed data is shown.",
+    "invalid_input": "The server rejected the input. Check the fields and try again.",
+    "write_failed": "Nothing was saved: the server could not complete the request."
   },
   "liveAnnouncer": {
     "filterApplied": "Case filter criteria updated",
     "mutationSaved": "Compliance workflow status and audit ledger updated"
+  },
+  "pendingDisclosure": {
+    "title": "Restricted disclosure awaiting second-person review",
+    "selfBlocked": "You submitted this. A different staff member must approve it.",
+    "reviewReasonLabel": "Review note (4-500 characters)",
+    "approveButton": "Approve and record disclosure",
+    "secondPersonHint": "Submitting does not record the disclosure. A different staff member must approve it.",
+    "submitButton": "Submit for second-person review"
   }
 }

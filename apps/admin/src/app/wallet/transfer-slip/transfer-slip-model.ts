@@ -9,7 +9,7 @@ export const WALLET_TRANSFER_SLIP_ENDPOINTS = {
   transferSlips: '/api/wallet/transfer-slips',
 } as const
 
-export const SUPPORTED_WALLET_CURRENCIES = ['CNY', 'USD', 'EUR'] as const
+export const SUPPORTED_WALLET_CURRENCIES = ['CNY', 'USD', 'MYR', 'SGD', 'VND'] as const
 export type WalletCurrency = (typeof SUPPORTED_WALLET_CURRENCIES)[number]
 
 export type WalletActorRole = 'owner' | 'finance' | 'admin' | 'editor' | 'sales' | 'viewer'
@@ -192,7 +192,7 @@ export function redactRawUuids(value: string, prefix: WalletRefPrefix = 'REF'): 
 export function parseWalletCurrency(raw: unknown, fallback: WalletCurrency = 'CNY'): WalletCurrency {
   if (typeof raw !== 'string') return fallback
   const upper = raw.trim().toUpperCase()
-  if (upper === 'CNY' || upper === 'USD' || upper === 'EUR') return upper
+  if (upper === 'CNY' || upper === 'USD' || upper === 'MYR' || upper === 'SGD' || upper === 'VND') return upper
   return fallback
 }
 
@@ -246,15 +246,22 @@ function groupBigIntDigits(nonNegativeWhole: bigint): string {
   return nonNegativeWhole.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',')
 }
 
-export function formatScaledMinorBigInt(minor: bigint, currency: WalletCurrency, locale: EnabledAdminLocale, scale: 2 | 4 = 2): string {
-  const divisor = scale === 4 ? 10000n : 100n
-  const fracDigits = scale === 4 ? 4 : 2
+export function formatScaledMinorBigInt(minor: bigint, currency: WalletCurrency, locale: EnabledAdminLocale, scale: 0 | 2 | 4 = 2): string {
   const isNegative = minor < 0n
   const absMinor = isNegative ? -minor : minor
+  const sign = isNegative ? '-' : ''
+  if (scale === 0) {
+    const groupedWhole = groupBigIntDigits(absMinor)
+    if (currency === 'CNY') {
+      return locale === 'zh-CN' ? `${sign}¥${groupedWhole}` : `${sign}CNY ${groupedWhole}`
+    }
+    return `${sign}${currency} ${groupedWhole}`
+  }
+  const divisor = scale === 4 ? 10000n : 100n
+  const fracDigits = scale === 4 ? 4 : 2
   const whole = absMinor / divisor
   const frac = (absMinor % divisor).toString().padStart(fracDigits, '0')
   const grouped = groupBigIntDigits(whole)
-  const sign = isNegative ? '-' : ''
 
   if (currency === 'CNY') {
     return locale === 'zh-CN' ? `${sign}¥${grouped}.${frac}` : `${sign}CNY ${grouped}.${frac}`
@@ -263,11 +270,12 @@ export function formatScaledMinorBigInt(minor: bigint, currency: WalletCurrency,
 }
 
 export function formatMinorUnitsBigInt(minor: bigint, currency: WalletCurrency, locale: EnabledAdminLocale): string {
-  return formatScaledMinorBigInt(minor, currency, locale, 2)
+  return formatScaledMinorBigInt(minor, currency, locale, currency === 'VND' ? 0 : 2)
 }
 
 export function parseMajorAmountToMinorBigInt(
   rawInput: string,
+  currency: WalletCurrency = 'CNY',
 ):
   | { readonly ok: true; readonly minor: bigint; readonly normalizedMajor: string }
   | { readonly ok: false; readonly errorCode: 'REQUIRED' | 'INVALID_FORMAT' | 'TOO_MANY_DECIMALS' | 'NON_POSITIVE' } {
@@ -284,6 +292,20 @@ export function parseMajorAmountToMinorBigInt(
   const parts = trimmed.split('.')
   const wholeRaw = parts[0] ?? '0'
   const fracRaw = parts[1] ?? ''
+  if (currency === 'VND') {
+    if (parts.length > 1) {
+      return { ok: false, errorCode: 'TOO_MANY_DECIMALS' }
+    }
+    const minorVnd = BigInt(wholeRaw)
+    if (minorVnd <= 0n) {
+      return { ok: false, errorCode: 'NON_POSITIVE' }
+    }
+    return {
+      ok: true,
+      minor: minorVnd,
+      normalizedMajor: minorVnd.toString(),
+    }
+  }
   if (fracRaw.length > 2) {
     return { ok: false, errorCode: 'TOO_MANY_DECIMALS' }
   }
@@ -348,7 +370,7 @@ export function validateTransferSlipDraft(
   | { readonly ok: false; readonly fieldErrors: Partial<Record<TransferSlipFieldKey, string>> } {
   const fieldErrors: Partial<Record<TransferSlipFieldKey, string>> = {}
 
-  const parsedAmount = parseMajorAmountToMinorBigInt(input.amountMajor)
+  const parsedAmount = parseMajorAmountToMinorBigInt(input.amountMajor, input.currency)
   if (!parsedAmount.ok) {
     fieldErrors.amountMajor = `AMOUNT_${parsedAmount.errorCode}`
   }

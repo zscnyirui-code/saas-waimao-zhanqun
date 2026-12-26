@@ -44,7 +44,7 @@ async function read(after: string | null, signal: AbortSignal): Promise<Result> 
   return page
 }
 
-export function OpenDeals({ t }: { t: typeof en }) {
+export function OpenDeals({ t, labels }: { t: typeof en; labels?: Readonly<Record<string, string>> }) {
   const [result, setResult] = useState<Result>('idle')
   const pending = useRef<AbortController | null>(null)
   const feedback = useRef<HTMLDivElement>(null)
@@ -107,6 +107,7 @@ export function OpenDeals({ t }: { t: typeof en }) {
               <ListItem
                 title={
                   <>
+                    {labels?.[id] && <span className="block [overflow-wrap:anywhere]">{labels[id]}</span>}
                     {t.deal}{' '}
                     <bdi dir="ltr" translate="no" className="[overflow-wrap:anywhere]">
                       {id}

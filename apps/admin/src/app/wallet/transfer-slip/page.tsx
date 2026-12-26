@@ -2,20 +2,87 @@ import type { EnabledAdminLocale } from '@platform/i18n'
 import Link from 'next/link'
 import { getLocale } from 'next-intl/server'
 import type { ReactNode } from 'react'
+import { microsPerMinorUnit, readWalletFinancialSnapshotInTx, requireActiveWalletMemberRole, toShortWalletCode } from '@/app/api/wallet/_shared'
 import { AppShell } from '@/components/app-shell'
 import { LocalDemoNotice } from '@/components/local-demo-notice'
 import { Button } from '@/components/ui/button'
+import { isValidUuid } from '@/server/api-http'
+import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
-import { requireSession } from '@/server/session'
+import { parseManualTransferNote } from '@/server/manual-transfer-receipt'
+import { type AdminSession, requireSession } from '@/server/session'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
-import { buildWalletTransferAccountSummary } from './transfer-slip-model'
-import { TransferSlipWorkbench } from './transfer-slip-workbench'
+import {
+  buildWalletTransferAccountSummary,
+  parseWalletActorRole,
+  parseWalletCurrency,
+  type WalletActorRole,
+  type WalletCurrency,
+  type WalletSummarySnapshot,
+} from './transfer-slip-model'
+import { type RecordedSlipItem, TransferSlipWorkbench } from './transfer-slip-workbench'
 
 export const dynamic = 'force-dynamic'
 
 function WalletTransferSlipRouteFrame({ children }: { readonly current: string; readonly children: ReactNode }) {
   return <>{children}</>
+}
+
+// 已开户钱包概览与已登记水单从库里同事务读回，避免 SSR 首屏误报账本未连接并隐藏已有余额
+async function readTransferSlipInitialData(session: AdminSession): Promise<{
+  readonly actorRole: WalletActorRole
+  readonly initialSummary: WalletSummarySnapshot | null
+  readonly recordedSlips: RecordedSlipItem[]
+}> {
+  if (!isValidUuid(session.tenantId) || !isValidUuid(session.userId)) {
+    return { actorRole: 'owner', initialSummary: null, recordedSlips: [] }
+  }
+  try {
+    const db = await getDb()
+    return await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
+      const memberRole = await requireActiveWalletMemberRole(tx, session)
+      const actorRole = parseWalletActorRole(memberRole)
+      const [snapshot, slipsRes] = await Promise.all([
+        readWalletFinancialSnapshotInTx(tx, session.tenantId),
+        tx.query<{ id: string; status: string; currency: string; amount_minor: string; note: string | null }>(
+          `SELECT id::text AS id, status, currency, amount_minor::text AS amount_minor, note
+             FROM topup
+            WHERE tenant_id = $1::uuid AND method = 'MANUAL' AND status IN ('PENDING', 'CREDITED')
+            ORDER BY created_at DESC
+            LIMIT 50`,
+          [session.tenantId],
+        ),
+      ])
+
+      const recordedSlips: RecordedSlipItem[] = slipsRes.rows.map((row) => ({
+        receiptRef: toShortWalletCode(row.id, 'SLP'),
+        slipReferenceNo: parseManualTransferNote(row.note).remittanceRef ?? '',
+        state: row.status === 'CREDITED' ? 'matched' : 'pending',
+        currency: parseWalletCurrency(row.currency) as WalletCurrency,
+        amountMinor: BigInt(row.amount_minor),
+      }))
+
+      if (!snapshot.walletOpened || !snapshot.currency) {
+        return { actorRole, initialSummary: null, recordedSlips }
+      }
+
+      const perMinor = microsPerMinorUnit(snapshot.currency)
+      const initialSummary: WalletSummarySnapshot = {
+        status: 'ready',
+        currency: parseWalletCurrency(snapshot.currency),
+        availableMinor: (snapshot.availableMicros ?? 0n) / perMinor,
+        frozenMinor: (snapshot.heldMicros ?? 0n) / perMinor,
+        monthlyUsedMinor: (snapshot.monthlySpendMicros ?? 0n) / perMinor,
+        actorRole,
+        updatedAtIso: null,
+      }
+
+      return { actorRole, initialSummary, recordedSlips }
+    })
+  } catch {
+    return { actorRole: 'owner', initialSummary: null, recordedSlips: [] }
+  }
 }
 
 export default async function WalletTransferSlipPage() {
@@ -24,10 +91,15 @@ export default async function WalletTransferSlipPage() {
   const locale: EnabledAdminLocale = rawLocale === 'en' ? 'en' : 'zh-CN'
   const copy = locale === 'en' ? enMessages : zhMessages
 
+  const initialData = unprovisionedDemo
+    ? { actorRole: 'owner' as WalletActorRole, initialSummary: null, recordedSlips: [] }
+    : await readTransferSlipInitialData(session)
+
   // 绝不向客户端组件透传原始 36 位租户或用户 UUID。
   const accountSummary = buildWalletTransferAccountSummary({
     rawTenantId: session.tenantId,
     rawUserId: session.userId,
+    actorRole: initialData.actorRole,
     locale,
   })
 
@@ -63,7 +135,14 @@ export default async function WalletTransferSlipPage() {
         {unprovisionedDemo ? (
           <LocalDemoNotice locale={locale} />
         ) : (
-          <TransferSlipWorkbench key={accountSummary.scopeKey} locale={locale} accountSummary={accountSummary} autoFetch />
+          <TransferSlipWorkbench
+            key={accountSummary.scopeKey}
+            locale={locale}
+            accountSummary={accountSummary}
+            initialSummary={initialData.initialSummary}
+            initialRecordedSlips={initialData.recordedSlips}
+            autoFetch
+          />
         )}
       </div>
     ),

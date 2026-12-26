@@ -88,7 +88,7 @@
     "countdownUnitHint": "After the full 72-hour hold completes without administrator objection, security specialists complete final verification via your alternate contact.",
     "ticketLabel": "Appeal reference number",
     "adminNotifyTitle": "All workspace administrators have been notified",
-    "adminNotifyBody": "To protect against unauthorized account takeover, every active Owner and Administrator in the target workspace receives a security alert and may cancel unauthorized recovery requests during the 72-hour hold.",
+    "adminNotifyBody": "To protect against unauthorized account takeover, every active Owner and Administrator in the target workspace receives a security alert and can have an unauthorized recovery request cancelled by quoting this reference in a support ticket during the 72-hour hold.",
     "channelInAppOnly": "Outbound email delivery is not connected in this environment; the security alert has been delivered to all workspace administrators via in-app security notifications (no external email was sent).",
     "channelInAppAndEmail": "The security alert has been delivered to all workspace administrators via both in-app security notifications and administrator email alerts.",
     "backToLoginButton": "Back to Sign-In"

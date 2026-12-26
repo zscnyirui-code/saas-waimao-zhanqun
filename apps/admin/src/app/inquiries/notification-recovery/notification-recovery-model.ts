@@ -28,6 +28,8 @@ export interface NormalizedDeliveryRecord {
   readonly lastAttemptAtIso: string | null
   readonly lastAttemptAtDisplay: string
   readonly isRecoverableFailure: boolean
+  /** A newer queued or delivered copy exists, so there is nothing left to recover on this row. */
+  readonly resent?: boolean
 }
 
 export interface ParsedInquiryDeliveriesSnapshot {
@@ -45,6 +47,8 @@ export interface ParsedInquiryDeliveriesSnapshot {
 export type FallbackEmailValidationResult = { readonly ok: true; readonly email: string } | { readonly ok: false; readonly reason: 'EMPTY' | 'INVALID_FORMAT' }
 
 export interface QueuedResendReceipt {
+  /** What the server saw after trying to send. */
+  readonly outcome?: 'queued' | 'sent' | 'failed'
   readonly deliveryShortRef: string
   readonly queueRef: string
   readonly targetEmail: string
@@ -340,6 +344,7 @@ export function parseDeliveriesSnapshotPayload(
     const rawLastAttempt = pickString(rec, ['lastAttemptAtIso', 'failedAtIso', 'deliveredAtIso', 'sentAtIso', 'updatedAtIso', 'createdAtIso'])
     const ts = formatIsoTimestampDisplay(rawLastAttempt)
 
+    const resent = rec.resent === true
     records.push({
       rawId,
       safeKey,
@@ -351,7 +356,8 @@ export function parseDeliveriesSnapshotPayload(
       retryCount,
       lastAttemptAtIso: ts.iso,
       lastAttemptAtDisplay: ts.display,
-      isRecoverableFailure: isRecoverableDeliveryStatus(status),
+      isRecoverableFailure: isRecoverableDeliveryStatus(status) && !resent,
+      resent,
     })
   })
 
@@ -378,7 +384,7 @@ export function buildSnapshotWithRecountedRecords(base: {
   let queuedCount = 0
 
   for (const r of base.records) {
-    if (r.status === 'failed' || r.status === 'bounced') failedCount += 1
+    if (r.status === 'failed' || r.status === 'bounced') failedCount += r.resent ? 0 : 1
     else if (r.status === 'delivered') deliveredCount += 1
     else queuedCount += 1
   }

@@ -81,9 +81,9 @@
     "switchTheme": "Switch theme template"
   },
   "inventory": {
-    "sectionTitle": "Live Site Pages Inventory",
+    "sectionTitle": "Site Pages Inventory",
     "sectionSubtitle": "Lists only real pages stored in your site database, protected by optimistic version locking on metadata updates.",
-    "countSummary": "{count} live pages",
+    "countSummary": "{count} pages",
     "refreshButton": "Refresh list",
     "searchLabel": "Search page title or route path",
     "searchPlaceholder": "Filter by title keyword or /route",
@@ -97,7 +97,7 @@
     "emptyTitle": "No pages have been created for this site yet",
     "emptyDescription": "Your site database currently has zero saved pages. Open the visual editor to create your first storefront page.",
     "createPageAction": "Create new page",
-    "tableCaption": "Live site pages inventory with locale coverage and publication status",
+    "tableCaption": "Site pages inventory with locale coverage and publication status",
     "cols": {
       "page": "Page title & reference",
       "route": "Route path",
@@ -182,5 +182,10 @@
     "consentEnforced": "Prior-consent gating linked and active",
     "consentStandby": "Consent banner on standby (no third-party tracker configured)",
     "consentRuleStatement": "Enforcement rule: Third-party analytics scripts are never loaded when visitors reject optional tracking, and only initialize after explicit buyer consent."
+  },
+  "liveAddresses": {
+    "title": "Live on your site now",
+    "none": "Nothing is published yet, so buyers cannot open any page.",
+    "publish": "Publish your site"
   }
 }

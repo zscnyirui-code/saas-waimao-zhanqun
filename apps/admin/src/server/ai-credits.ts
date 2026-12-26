@@ -1,0 +1,242 @@
+// Wallet credits for the editor AI (A5-03, A5-08, A5-14): no model call without enough credits, and every call is charged
+// at the published price. Sandbox test credit never pays for a model (migration 1178).
+import type { Tx } from '@platform/db'
+import { readWalletFinancialSnapshotInTx } from '@/app/api/wallet/_shared'
+import type { PageSession } from './pages.ts'
+
+export interface Tokens {
+  readonly inputTokens: number
+  readonly outputTokens: number
+  readonly cachedTokens: number
+}
+
+interface Quote {
+  price_list_id: string
+  price_item_id: string
+  markup_bps: number
+  currency: string
+  fx_rate_id: string | null
+  fx_rate: string | null
+  cost: string
+  price: string
+  amount: string
+}
+
+/** The charge for these tokens in the wallet currency; undefined while no price (or exchange rate) is published */
+async function quote(tx: Tx, tenantId: string, endpointKey: string, t: Tokens): Promise<Quote | undefined> {
+  // cached tokens are part of the provider's prompt token count
+  const fresh = Math.max(0, t.inputTokens - t.cachedTokens)
+  const res = await tx.query<Quote>(
+    `SELECT c.price_list_id, c.price_item_id, c.markup_bps, c.currency, c.fx_rate_id, c.fx_rate, c.cost::text AS cost,
+            ((c.cost * (10000 + c.markup_bps) + 9999) / 10000)::text AS price,
+            (CASE WHEN c.currency = 'USD' THEN (c.cost * (10000 + c.markup_bps) + 9999) / 10000
+                  ELSE ceil(((c.cost * (10000 + c.markup_bps) + 9999) / 10000) * c.fx_rate::numeric) END)::bigint::text AS amount
+       FROM (SELECT i.price_list_id::text AS price_list_id, i.id::text AS price_item_id, l.markup_bps, w.currency,
+                    f.id::text AS fx_rate_id, f.rate::text AS fx_rate,
+                    (($3::bigint * i.input_cost_per_mtok_micros + $4::bigint * i.output_cost_per_mtok_micros
+                      + $5::bigint * coalesce(i.cached_cost_per_mtok_micros, i.input_cost_per_mtok_micros) + 999999) / 1000000) AS cost
+               FROM wallet w
+               JOIN price_list l ON l.id = a5_price_list_in_effect(now())
+               JOIN price_item i ON i.price_list_id = l.id AND i.kind = 'MODEL' AND i.unit = 'TOKEN'
+               LEFT JOIN model_endpoint e ON e.id = i.model_endpoint_id
+               LEFT JOIN LATERAL (
+                 SELECT r.id, r.rate FROM fx_rate r WHERE r.quote_currency = w.currency AND r.effective_date <= current_date
+                  ORDER BY r.effective_date DESC LIMIT 1
+               ) f ON w.currency <> 'USD'
+              WHERE w.tenant_id = $1::uuid AND (e.key = $2 OR i.code = 'platform-text-v1') AND (w.currency = 'USD' OR f.id IS NOT NULL)
+              ORDER BY (e.key = $2) DESC NULLS LAST LIMIT 1) c
+      WHERE c.cost > 0`,
+    [tenantId, endpointKey, fresh, t.outputTokens, t.cachedTokens],
+  )
+  return res.rows[0]
+}
+
+export type ModelCallRefusal = 'read_only' | 'insufficient_balance' | 'price_unavailable' | 'duplicate_request'
+
+/**
+ * Reserves the most this call can cost before a provider is called (A5-10), or says why it may not start. A rejected
+ * answer is billed too, so the hold covers every candidate that may be tried; a candidate without a price is not tried.
+ * The hold is settled by chargeModelCall or given back by releaseModelCall.
+ */
+export async function reserveModelCall(
+  tx: Tx,
+  session: PageSession,
+  call: { endpointKeys: readonly string[]; worstCase: Tokens; idempotencyKey: string },
+): Promise<{ holdId: string; endpointKeys: readonly string[] } | { refused: ModelCallRefusal }> {
+  const can = await tx.query<{ allowed: boolean }>(`SELECT app_member_can($1::uuid, 'page.edit', 'write') AS allowed`, [session.tenantId])
+  if (can.rows[0]?.allowed !== true) return { refused: 'read_only' }
+  await releaseAbandonedModelCalls(tx, session.tenantId)
+  const wallet = await readWalletFinancialSnapshotInTx(tx, session.tenantId)
+  const sandbox = wallet.sandboxMicros ?? 0n
+  const credits = (wallet.availableMicros ?? 0n) - (sandbox > 0n ? sandbox : 0n)
+  if (credits <= 0n) return { refused: 'insufficient_balance' }
+  const priced: string[] = []
+  let worst = 0n
+  let currency = ''
+  for (const key of call.endpointKeys) {
+    const q = await quote(tx, session.tenantId, key, call.worstCase)
+    if (!q) continue
+    priced.push(key)
+    worst += BigInt(q.amount)
+    currency = q.currency
+  }
+  // No published price or exchange rate: the call could not be charged, so it is not made
+  if (priced.length === 0) return { refused: 'price_unavailable' }
+  if (credits < worst) return { refused: 'insufficient_balance' }
+  const short = await capShortfall(tx, session.tenantId, worst)
+  if (short > 0n && !(await coveringGrant(tx, session.tenantId, short))) return { refused: 'insufficient_balance' }
+  const hold = await tx.query<{ id: string }>(
+    `INSERT INTO hold (tenant_id, currency, amount_micros, task_key, idempotency_key)
+     VALUES ($1::uuid, $2, $3::bigint, 'site.patch', $4) ON CONFLICT (tenant_id, idempotency_key) DO NOTHING RETURNING id::text AS id`,
+    [session.tenantId, currency, worst.toString(), call.idempotencyKey],
+  )
+  const holdId = hold.rows[0]?.id
+  return holdId ? { holdId, endpointKeys: priced } : { refused: 'duplicate_request' }
+}
+
+/** Gives the reserved credits back; a settled hold is left as it is */
+export async function releaseModelCall(tx: Tx, tenantId: string, holdId: string): Promise<void> {
+  await tx.query("UPDATE hold SET status = 'RELEASED' WHERE tenant_id = $1::uuid AND id = $2::uuid AND status = 'ACTIVE'", [tenantId, holdId])
+}
+
+/**
+ * A process that dies between the reservation and the settlement leaves its hold ACTIVE. A call ends within a few provider
+ * timeouts, so a model hold this old belongs to no running call and its credits are given back.
+ */
+export async function releaseAbandonedModelCalls(tx: Tx, tenantId: string): Promise<void> {
+  // Balance first, then the hold: the same order as reservation and settlement
+  await tx.query('SELECT 1 FROM balance_gate WHERE tenant_id = $1::uuid FOR UPDATE', [tenantId])
+  await tx.query(
+    `UPDATE hold h SET status = 'RELEASED'
+      WHERE h.tenant_id = $1::uuid AND h.status = 'ACTIVE' AND h.task_key = 'site.patch' AND h.created_at < now() - interval '15 minutes'
+        AND NOT EXISTS (SELECT 1 FROM usage_charge u WHERE u.tenant_id = h.tenant_id AND u.hold_id = h.id)`,
+    [tenantId],
+  )
+}
+
+/** How far `amount` would take this month past a frozen total budget; same month and filter as the metered charge (1185) */
+async function capShortfall(tx: Tx, tenantId: string, amount: bigint, ownHoldId: string | null = null): Promise<bigint> {
+  const res = await tx.query<{ short: string }>(
+    `SELECT (coalesce((SELECT sum(u.amount_micros) FROM usage_charge u
+                        LEFT JOIN hold h ON h.tenant_id = u.tenant_id AND h.id = u.hold_id
+                       WHERE u.tenant_id = b.tenant_id AND u.occurred_at >= date_trunc('month', now())
+                         AND u.task_key <> 'sandbox.test_charge' AND (u.hold_id IS NULL OR h.status = 'SETTLED')), 0)
+             + coalesce((SELECT sum(r.amount_micros) FROM hold r WHERE r.tenant_id = b.tenant_id AND r.status = 'ACTIVE'
+                           AND r.id IS DISTINCT FROM $3::uuid), 0)
+             + $2::bigint - b.limit_micros)::text AS short
+       FROM budget b
+      WHERE b.tenant_id = $1::uuid AND b.scope = 'TOTAL' AND b.period = 'MONTHLY' AND b.freeze_100_enabled AND b.limit_micros > 0`,
+    [tenantId, amount.toString(), ownHoldId],
+  )
+  return BigInt(res.rows[0]?.short ?? 0)
+}
+
+/** The merchant's one-off permission to go past the cap, oldest first */
+async function coveringGrant(tx: Tx, tenantId: string, short: bigint): Promise<string | undefined> {
+  const res = await tx.query<{ id: string }>(
+    `SELECT id::text AS id FROM wallet_overrun_grant
+      WHERE tenant_id = $1::uuid AND status = 'ACTIVE' AND overrun_limit_micros >= $2::bigint ORDER BY created_at LIMIT 1`,
+    [tenantId, short.toString()],
+  )
+  return res.rows[0]?.id
+}
+
+/** The most that may still be charged against a hold: its ceiling, as far as the wallet can pay it */
+async function holdRoom(tx: Tx, tenantId: string, holdId: string): Promise<bigint> {
+  const res = await tx.query<{ ceiling: string; amount: string }>(
+    'SELECT ceiling_micros::text AS ceiling, amount_micros::text AS amount FROM hold WHERE tenant_id = $1::uuid AND id = $2::uuid',
+    [tenantId, holdId],
+  )
+  const hold = res.rows[0]
+  if (!hold) return 0n
+  const wallet = await readWalletFinancialSnapshotInTx(tx, tenantId)
+  const sandbox = wallet.sandboxMicros ?? 0n
+  const payable = BigInt(hold.amount) + (wallet.availableMicros ?? 0n) - (sandbox > 0n ? sandbox : 0n)
+  return payable < BigInt(hold.ceiling) ? payable : BigInt(hold.ceiling)
+}
+
+/** The same price with the supplier cost lowered until the amount is at most `limit` */
+async function quoteWithin(tx: Tx, q: Quote, limit: bigint): Promise<Quote> {
+  const res = await tx.query<{ cost: string; price: string; amount: string }>(
+    `SELECT c::text AS cost, ((c * (10000 + $2::int) + 9999) / 10000)::text AS price,
+            (CASE WHEN $3::numeric IS NULL THEN (c * (10000 + $2::int) + 9999) / 10000
+                  ELSE ceil(((c * (10000 + $2::int) + 9999) / 10000) * $3::numeric) END)::bigint::text AS amount
+       FROM (SELECT (floor($1::numeric / coalesce($3::numeric, 1))::bigint * 10000 / (10000 + $2::int)) AS c) x`,
+    [limit.toString(), q.markup_bps, q.fx_rate],
+  )
+  return { ...q, ...res.rows[0] }
+}
+
+export interface BilledCall extends Tokens {
+  readonly endpointKey: string
+  readonly idempotencyKey: string
+  readonly modelCallId: string | null
+}
+
+/**
+ * One usage_charge per provider answer that reported usage. Under a hold, settling it writes the wallet ledger entry;
+ * without one each charge does. `capped` says the reported usage was worth more than the hold ceiling allows.
+ */
+export async function chargeModelCall(tx: Tx, session: PageSession, calls: readonly BilledCall[], holdId?: string): Promise<{ capped: boolean }> {
+  await tx.query('SELECT 1 FROM balance_gate WHERE tenant_id = $1::uuid FOR UPDATE', [session.tenantId])
+  let room = holdId ? await holdRoom(tx, session.tenantId, holdId) : null
+  let capped = false
+  const due: { call: BilledCall; q: Quote }[] = []
+  for (const call of calls) {
+    let q = await quote(tx, session.tenantId, call.endpointKey, call)
+    if (!q) continue
+    if (room !== null && BigInt(q.amount) > room) {
+      capped = true
+      q = await quoteWithin(tx, q, room)
+      if (BigInt(q.cost) <= 0n) continue
+    }
+    if (room !== null) room -= BigInt(q.amount)
+    due.push({ call, q })
+  }
+  const total = due.reduce((sum, d) => sum + BigInt(d.q.amount), 0n)
+  const short = await capShortfall(tx, session.tenantId, total, holdId)
+  const grantId = short > 0n ? await coveringGrant(tx, session.tenantId, short) : undefined
+  let lastChargeId: string | undefined
+  for (const { call, q } of due) {
+    const charged = await tx.query<{ id: string }>(
+      `INSERT INTO usage_charge (tenant_id, currency, idempotency_key, charge_kind, task_key, user_id, model_call_id, price_list_id,
+                                 price_item_id, input_tokens, output_tokens, cached_tokens, cost_micros, markup_bps, price_micros,
+                                 fx_rate_id, fx_rate, amount_micros, hold_id)
+       VALUES ($1::uuid, $2, $3, 'MODEL', 'site.patch', $4::uuid, $5::uuid, $6::uuid, $7::uuid, $8, $9, $10, $11::bigint, $12,
+               $13::bigint, $14::uuid, $15::numeric, $16::bigint, $17::uuid)
+       ON CONFLICT (tenant_id, idempotency_key) DO NOTHING RETURNING id::text AS id`,
+      [
+        session.tenantId,
+        q.currency,
+        call.idempotencyKey,
+        session.userId,
+        call.modelCallId,
+        q.price_list_id,
+        q.price_item_id,
+        Math.max(0, call.inputTokens - call.cachedTokens),
+        call.outputTokens,
+        call.cachedTokens,
+        q.cost,
+        q.markup_bps,
+        q.price,
+        q.fx_rate_id,
+        q.fx_rate,
+        q.amount,
+        holdId ?? null,
+      ],
+    )
+    lastChargeId = charged.rows[0]?.id ?? lastChargeId
+  }
+  // One permission covers one call
+  if (grantId && lastChargeId) {
+    await tx.query(
+      `UPDATE wallet_overrun_grant SET status = 'CONSUMED', consumed_at = now(), consumed_usage_charge_id = $3::uuid
+        WHERE tenant_id = $1::uuid AND id = $2::uuid`,
+      [session.tenantId, grantId, lastChargeId],
+    )
+  }
+  if (!holdId) return { capped }
+  if (!lastChargeId) await releaseModelCall(tx, session.tenantId, holdId)
+  else await tx.query("UPDATE hold SET status = 'SETTLED' WHERE tenant_id = $1::uuid AND id = $2::uuid", [session.tenantId, holdId])
+  return { capped }
+}

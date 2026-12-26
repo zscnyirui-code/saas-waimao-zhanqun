@@ -79,12 +79,15 @@ export interface ListSiteCustomDomainsInput {
   readonly tenantId: string
   readonly userId: string
   readonly includeRemoved?: boolean
+  readonly platformSiteRootDomain?: string
   readonly cnameTarget?: string
 }
 
 export interface ListSiteCustomDomainsResult {
   readonly siteId: string | null
   readonly domains: readonly PersistedSiteDomainRecord[]
+  /** The platform subdomain the storefront is published under, and the live release version (null: never published) */
+  readonly platformSite: { readonly hostname: string; readonly liveVersion: number | null } | null
   readonly recentChecks: readonly PersistedDomainCheckRecord[]
 }
 
@@ -95,7 +98,8 @@ export interface SiteDomainDnsObservation {
   readonly lookupError?: string | null
   readonly caaRestricted?: boolean
   readonly safeBrowsingFlagged?: boolean
-  readonly certificateStatus?: 'ACTIVE' | 'ISSUING' | 'FAILED'
+  /** UNAVAILABLE: no certificate provider is connected, so nothing is being issued */
+  readonly certificateStatus?: 'ACTIVE' | 'ISSUING' | 'FAILED' | 'UNAVAILABLE'
 }
 
 export type SiteDomainDnsResolver = (params: {
@@ -124,6 +128,14 @@ export interface VerifySiteCustomDomainDnsResult {
   readonly domain: PersistedSiteDomainRecord
   readonly checksRecorded: readonly PersistedDomainCheckRecord[]
   readonly staticRouteSynced: boolean
+  /** What a read-only lookup found when nothing can act on it (no platform role); the domain state is left unchanged */
+  readonly dnsFindings?: {
+    readonly txtFound: boolean
+    readonly txtMatched: boolean
+    readonly cnameFound: boolean
+    readonly cnameMatched: boolean
+    readonly lookupFailed: boolean
+  }
 }
 
 export interface UnbindSiteCustomDomainInput {
@@ -320,7 +332,12 @@ function resolveAdminControlPlaneDomain(explicit?: string): string {
 }
 
 function resolveCnameTarget(explicit?: string): string {
-  return normalizeZoneOption(explicit ?? process.env.PLATFORM_CUSTOM_DOMAIN_CNAME_TARGET, DEFAULT_CUSTOM_DOMAIN_CNAME_TARGET)
+  // With a real platform domain configured the CNAME target must be a host under it, not the reserved `.example` placeholder
+  const root = (process.env.PLATFORM_SITE_ROOT_DOMAIN ?? '').trim()
+  return normalizeZoneOption(
+    explicit ?? process.env.PLATFORM_CUSTOM_DOMAIN_CNAME_TARGET,
+    root ? `edge.${root.toLowerCase()}` : DEFAULT_CUSTOM_DOMAIN_CNAME_TARGET,
+  )
 }
 
 function resolveSystemDb(primaryDb: Db, explicitSystemDb?: Db | null): Db | null {
@@ -839,6 +856,31 @@ async function collectTenantStaticRouteHostnames(params: {
   return sorted
 }
 
+function normalizeDnsRecords(observation: SiteDomainDnsObservation) {
+  return {
+    observedTxt: (observation.txtRecords ?? [])
+      .map((v) =>
+        v
+          .trim()
+          .replace(/^"+|"+$/g, '')
+          .trim(),
+      )
+      .filter((v) => v.length > 0),
+    observedCname: (observation.cnameRecords ?? []).map((v) => v.trim().toLowerCase().replace(/\.+$/, '')).filter((v) => v.length > 0),
+  }
+}
+
+function summarizeDnsObservation(observation: SiteDomainDnsObservation, expected: SiteDomainVerificationRecords) {
+  const { observedTxt, observedCname } = normalizeDnsRecords(observation)
+  return {
+    txtFound: observedTxt.length > 0,
+    txtMatched: observedTxt.includes(expected.txtRecordValue),
+    cnameFound: observedCname.length > 0,
+    cnameMatched: observedCname.includes(expected.cnameTarget),
+    lookupFailed: Boolean(observation.lookupError?.trim()),
+  }
+}
+
 export async function bindSiteCustomDomainInDb(db: Db, input: BindSiteCustomDomainInput): Promise<BindSiteCustomDomainResult> {
   const tenantId = assertUuidInput(input.tenantId, 'tenantId')
   const userId = assertUuidInput(input.userId, 'userId')
@@ -1033,8 +1075,38 @@ export async function listSiteCustomDomainsFromDb(db: Db, input: ListSiteCustomD
       }
     }
 
+    const platformRes = await tx.query<{ slug: string; live_version: number | null }>(
+      `SELECT t.slug,
+              COALESCE(
+                v.version::int,
+                (
+                  SELECT v2.version::int
+                    FROM site_release r2
+                    JOIN site_spec_version v2 ON v2.tenant_id = r2.tenant_id AND v2.id = r2.spec_version_id
+                   WHERE r2.tenant_id = t.id
+                     AND r2.site_id = $1::uuid
+                     AND r2.status = 'LIVE'
+                   ORDER BY r2.published_at DESC NULLS LAST, r2.created_at DESC, r2.id DESC
+                   LIMIT 1
+                )
+              ) AS live_version
+         FROM tenant t
+         LEFT JOIN site s ON s.tenant_id = t.id AND s.id = $1::uuid
+         LEFT JOIN site_release r ON r.tenant_id = t.id AND r.id = s.current_release_id AND r.status = 'LIVE'
+         LEFT JOIN site_spec_version v ON v.tenant_id = t.id AND v.id = r.spec_version_id
+        WHERE t.id = app_tenant_id()`,
+      [siteId],
+    )
+    const platformRow = platformRes.rows[0]
+
     return {
       siteId,
+      platformSite: platformRow
+        ? {
+            hostname: defaultPlatformSubdomainForTenant(platformRow.slug, tenantId, resolvePlatformRootDomain(input.platformSiteRootDomain)),
+            liveVersion: platformRow.live_version,
+          }
+        : null,
       domains: domainsRes.rows.map((row) => mapSiteDomainRow(row, checksByDomainId, input.cnameTarget)),
       recentChecks,
     }
@@ -1072,7 +1144,7 @@ export async function verifySiteCustomDomainDnsInDb(db: Db, input: VerifySiteCus
   })
 
   let observation: SiteDomainDnsObservation = { probeAvailable: false }
-  if (effectiveSystemDb && typeof input.resolver === 'function') {
+  if (typeof input.resolver === 'function') {
     observation = await input.resolver({
       tenantId,
       siteId: preflight.siteId,
@@ -1083,6 +1155,7 @@ export async function verifySiteCustomDomainDnsInDb(db: Db, input: VerifySiteCus
   }
 
   if (!effectiveSystemDb || !observation.probeAvailable) {
+    const dnsFindings = observation.probeAvailable ? summarizeDnsObservation(observation, preflight.expected) : undefined
     await db.asTenant({ tenantId, userId, actor: 'MEMBER' }, async (tx) => {
       if (preflight.status === 'FAILED') {
         await tx.query(`UPDATE site_domain SET status = 'VERIFYING' WHERE tenant_id = app_tenant_id() AND id = $1::uuid AND status = 'FAILED'`, [domainId])
@@ -1095,7 +1168,8 @@ export async function verifySiteCustomDomainDnsInDb(db: Db, input: VerifySiteCus
         targetId: domainId,
         metadata: {
           hostname: preflight.hostname,
-          probeExecuted: false,
+          probeExecuted: observation.probeAvailable,
+          ...dnsFindings,
         },
       })
     })
@@ -1103,8 +1177,9 @@ export async function verifySiteCustomDomainDnsInDb(db: Db, input: VerifySiteCus
     const domain = await db.asTenant({ tenantId, userId, actor: 'MEMBER', readOnly: true }, (tx) => readHydratedDomainInTx(tx, domainId, input.cnameTarget))
     return {
       ok: true,
-      probeExecuted: false,
-      verificationState: 'PENDING_PROBE',
+      probeExecuted: observation.probeAvailable,
+      verificationState: observation.probeAvailable ? 'PENDING_DNS' : 'PENDING_PROBE',
+      ...(dnsFindings ? { dnsFindings } : {}),
       domain,
       checksRecorded: [],
       staticRouteSynced: false,
@@ -1206,15 +1281,7 @@ export async function verifySiteCustomDomainDnsInDb(db: Db, input: VerifySiteCus
       await tx.query(`DELETE FROM edge_route WHERE tenant_id = $1::uuid AND domain_id = $2::uuid`, [tenantId, domainId])
       verificationState = 'FAILED'
     } else {
-      const observedTxt = (observation.txtRecords ?? [])
-        .map((v) =>
-          v
-            .trim()
-            .replace(/^"+|"+$/g, '')
-            .trim(),
-        )
-        .filter((v) => v.length > 0)
-      const observedCname = (observation.cnameRecords ?? []).map((v) => v.trim().toLowerCase().replace(/\.+$/, '')).filter((v) => v.length > 0)
+      const { observedTxt, observedCname } = normalizeDnsRecords(observation)
 
       const txtMatched = observedTxt.includes(expected.txtRecordValue)
       const cnameMatched = observedCname.includes(expected.cnameTarget)
@@ -1283,16 +1350,16 @@ export async function verifySiteCustomDomainDnsInDb(db: Db, input: VerifySiteCus
         )
         await tx.query(`DELETE FROM edge_route WHERE tenant_id = $1::uuid AND domain_id = $2::uuid`, [tenantId, domainId])
         verificationState = 'FAILED'
-      } else if (observation.certificateStatus === 'ISSUING') {
+      } else if (observation.certificateStatus === 'ISSUING' || observation.certificateStatus === 'UNAVAILABLE') {
         await tx.query(
           `UPDATE site_domain
               SET verification = coalesce(verification, $3::jsonb),
                   status = 'VERIFYING',
                   failure_reason = NULL,
-                  ssl_status = 'ISSUING',
+                  ssl_status = $5,
                   ownership_verified_at = coalesce(ownership_verified_at, $4::timestamptz)
             WHERE tenant_id = $1::uuid AND id = $2::uuid`,
-          [tenantId, domainId, toJsonbParam(expected), nowIso],
+          [tenantId, domainId, toJsonbParam(expected), nowIso, observation.certificateStatus === 'ISSUING' ? 'ISSUING' : 'PENDING'],
         )
         verificationState = 'VERIFYING'
       } else {
@@ -1879,8 +1946,8 @@ export function createNodeDnsSiteDomainResolver(): SiteDomainDnsResolver {
       probeAvailable: true,
       txtRecords: txtRes.value.map((chunks) => chunks.join('')),
       cnameRecords: cnameRes.value,
-      // 真实外部证书签发仍须等待边缘 TLS 通道就绪，默认推进至 VERIFYING（ISSUING）而非伪造已签发证书
-      certificateStatus: 'ISSUING',
+      // No certificate provider is connected: the records can be confirmed, but nothing is issued
+      certificateStatus: 'UNAVAILABLE',
     }
   }
 }

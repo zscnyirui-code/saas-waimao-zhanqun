@@ -1,10 +1,14 @@
+import { isAppError } from '@platform/core'
 import type { EnabledAdminLocale } from '@platform/i18n'
 import Link from 'next/link'
 import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { LocalDemoNotice } from '@/components/local-demo-notice'
 import { Button } from '@/components/ui/button'
+import { hasConfiguredDatabaseUrl } from '@/server/api-http'
+import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
+import { listSettlementExports, readTenantCountry } from '@/server/reconciliation'
 import { requireSession } from '@/server/session'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
@@ -22,6 +26,20 @@ export default async function FinanceReconciliationExportsPage() {
   // 绝不向客户端组件或 DOM 透传原始 36 位租户或用户 UUID。
   const workspaceRef = buildWorkspaceRef(session.tenantId)
   const scopeKey = buildScopeHashKey(session.tenantId, session.userId, locale)
+
+  // A role that may not export gets no list; the workbench shows its own refusal.
+  const pastExports =
+    unprovisionedDemo || !hasConfiguredDatabaseUrl()
+      ? []
+      : await getDb()
+          .then((db) => listSettlementExports(db, session))
+          .catch((error: unknown) => {
+            if (isAppError(error) && error.code === 'forbidden') return []
+            throw error
+          })
+
+  // E4-06：电子发票门槛只提示马来西亚商户
+  const country = unprovisionedDemo || !hasConfiguredDatabaseUrl() ? null : await readTenantCountry(await getDb(), session)
 
   return (
     <AppShell current="/finance/reconciliation-exports" title={copy.pageTitle}>
@@ -50,10 +68,15 @@ export default async function FinanceReconciliationExportsPage() {
           </div>
         </header>
 
+        <div data-tax-notice role="note" className="space-y-1 rounded-[var(--radius-card)] border border-line bg-surface p-4">
+          <p className="type-body text-ink">{copy.taxNotice.own}</p>
+          {country === 'MY' ? <p className="type-body text-ink">{copy.taxNotice.malaysia}</p> : null}
+        </div>
+
         {unprovisionedDemo ? (
           <LocalDemoNotice locale={locale} />
         ) : (
-          <ReconExportsWorkbench key={scopeKey} locale={locale} workspaceRef={workspaceRef} autoFetch />
+          <ReconExportsWorkbench key={scopeKey} locale={locale} workspaceRef={workspaceRef} autoFetch initialPastExports={pastExports} />
         )}
       </div>
     </AppShell>

@@ -89,8 +89,15 @@ export function QuarantineBoxPanel({
       })
 
       if (!res.ok) {
-        const failureKind = classifyHttpFailureStatus(res.status)
-        const msg = failureKind === 'not_connected' ? copy.mutationNotConnected : failureKind === 'forbidden' ? copy.mutationForbidden : copy.mutationError
+        const gone = res.status === 404 || res.status === 409
+        const failureKind = gone ? 'error' : classifyHttpFailureStatus(res.status)
+        const msg = gone
+          ? copy.mutationGone
+          : failureKind === 'not_connected'
+            ? copy.mutationNotConnected
+            : failureKind === 'forbidden'
+              ? copy.mutationForbidden
+              : copy.mutationError
         setMutationNotice({ kind: failureKind, message: msg })
         return
       }
@@ -130,8 +137,15 @@ export function QuarantineBoxPanel({
       })
 
       if (!res.ok) {
-        const failureKind = classifyHttpFailureStatus(res.status)
-        const msg = failureKind === 'not_connected' ? copy.mutationNotConnected : failureKind === 'forbidden' ? copy.mutationForbidden : copy.mutationError
+        const gone = res.status === 404 || res.status === 409
+        const failureKind = gone ? 'error' : classifyHttpFailureStatus(res.status)
+        const msg = gone
+          ? copy.mutationGone
+          : failureKind === 'not_connected'
+            ? copy.mutationNotConnected
+            : failureKind === 'forbidden'
+              ? copy.mutationForbidden
+              : copy.mutationError
         setSpamTarget(null)
         setMutationNotice({ kind: failureKind, message: msg })
         return
@@ -145,7 +159,7 @@ export function QuarantineBoxPanel({
         }
         if (payload?.suppression) {
           syncedRecord = normalizeSuppressionRecord(payload.suppression)
-        } else if (addToSuppression) {
+        } else if (addToSuppression && payload?.suppressionAdded !== false) {
           syncedRecord = normalizeSuppressionRecord({
             id: `spam-sup-${spamTarget.rawId}`,
             maskedHint: spamTarget.senderDomain ? `***@${spamTarget.senderDomain}` : '',

@@ -60,6 +60,7 @@ export interface ResolvedPublicProductCard {
   readonly summary: string
   readonly image: { readonly assetId: string; readonly alt: string } | null
   readonly detailHref: string
+  readonly categoryIds?: readonly string[]
 }
 
 const EMPTY_PUBLIC_PRODUCTS: ReadonlyMap<string, ResolvedPublicProductCard> = new Map()
@@ -1271,7 +1272,7 @@ function extractPlainTextFromBlocks(blocks: readonly unknown[], ctx: CompileCont
         }
       }
       if (block.type === 'ProductGrid') {
-        for (const item of resolveManualProductGridItems(props, ctx)) {
+        for (const item of resolveProductGridItems(props, ctx)) {
           parts.push(item.name)
           if (item.summary) parts.push(item.summary)
         }
@@ -1580,6 +1581,42 @@ function buildInteractiveJs(flags: InteractiveNeeds): string {
       '  });',
     )
   }
+  if (flags.hasForm) {
+    parts.push(
+      // 202 只认 /inquiry 页面同款耐久回执；重试沿用同一幂等键，改过内容才换新键。
+      '  function extractPlainVerifiedInquiryId(httpStatus, parsedOk, data) {',
+      '    if (!parsedOk || !data || typeof data !== "object" || Array.isArray(data)) return "";',
+      '    if (data.error !== undefined || data.code !== undefined || data.ok === false) return "";',
+      '    if (httpStatus === 202) return data.accepted === true && typeof data.receiptRef === "string" && /^INQ-[0-9A-F]{16}$/.test(data.receiptRef) ? data.receiptRef : "";',
+      '    if (httpStatus !== 200 && httpStatus !== 201) return "";',
+      '    if (data.deduplicated !== undefined && typeof data.deduplicated !== "boolean") return "";',
+      '    if (typeof data.inquiryId !== "string") return "";',
+      '    var trimmed = data.inquiryId.trim();',
+      '    if (!trimmed || !/^[A-Za-z0-9][A-Za-z0-9._:-]{2,127}$/.test(trimmed)) return "";',
+      '    if (/^(null|undefined|true|false|nan|none|pending|unknown)$/i.test(trimmed)) return "";',
+      '    return trimmed;',
+      '  }',
+      '  function postPlainForm(form, body) {',
+      '    var sent = "";',
+      '    if (typeof body.forEach === "function") body.forEach(function (value, name) { if (name !== "cf-turnstile-response" && name !== "idempotencyKey") sent += JSON.stringify([name, String(value)]); });',
+      '    if (!form.plainFormKey || form.plainFormSent !== sent) form.plainFormKey = typeof crypto === "object" && crypto && typeof crypto.randomUUID === "function" ? crypto.randomUUID() : "inq-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 12) + Math.random().toString(36).slice(2, 12);',
+      '    form.plainFormSent = sent;',
+      '    if (typeof body.set === "function") body.set("idempotencyKey", form.plainFormKey);',
+      '    return fetch(form.getAttribute("action") || "/_api/inquiry", { method: "POST", headers: { "X-Inquiry-Receipt-Mode": "durable-ref" }, body: body })',
+      '      .then(function (r) {',
+      '        var reader = typeof r.clone === "function" ? r.clone() : r;',
+      '        var readText = typeof reader.text === "function" ? reader.text() : Promise.resolve("");',
+      '        return readText.then(function (raw) {',
+      '          try {',
+      '            return { ok: r.ok, status: r.status, parsedOk: true, data: JSON.parse(raw) };',
+      '          } catch (_e) {',
+      '            return { ok: r.ok, status: r.status, parsedOk: false, data: null };',
+      '          }',
+      '        });',
+      '      });',
+      '  }',
+    )
+  }
   if (flags.hasForm && flags.hasTurnstile) {
     parts.push(
       '  var formLocale = (function () {',
@@ -1590,9 +1627,9 @@ function buildInteractiveJs(flags: InteractiveNeeds): string {
       '    return "en";',
       '  })();',
       '  var formMessages = {',
-      '    en: { submitted: "Submitted", subscribed: "Subscribed", turnstileRequired: "Please complete the human verification check before submitting.", forbidden: "Human verification failed. Please retry.", rateLimited: "Too many submissions. Please try again later.", unavailable: "Verification service is temporarily unavailable. Please try again shortly.", failed: "Submission failed. Please check your input and try again.", network: "Network error. Please check your connection and try again." },',
-      '    "zh-CN": { submitted: "已提交", subscribed: "已订阅", turnstileRequired: "请先完成人机验证后再提交。", forbidden: "人机验证未通过，请重试。", rateLimited: "提交过于频繁，请稍后再试。", unavailable: "验证服务暂不可用，请稍后再试。", failed: "提交失败，请检查填写内容后重试。", network: "网络异常，请检查网络连接后重试。" },',
-      '    "zh-TW": { submitted: "已提交", subscribed: "已訂閱", turnstileRequired: "請先完成人機驗證後再提交。", forbidden: "人機驗證未通過，請重試。", rateLimited: "提交過於頻繁，請稍後再試。", unavailable: "驗證服務暫不可用，請稍後再試。", failed: "提交失敗，請檢查填寫內容後重試。", network: "網路異常，請檢查網路連線後重試。" }',
+      '    en: { submitted: "Submitted", reference: "Reference: {id}", unconfirmed: "Acceptance could not be confirmed. Your entries are preserved.", subscribed: "Subscribed", turnstileRequired: "Please complete the human verification check before submitting.", forbidden: "Human verification failed. Please retry.", rateLimited: "Too many submissions. Please try again later.", unavailable: "Verification service is temporarily unavailable. Please try again shortly.", failed: "Submission failed. Please check your input and try again.", network: "Network error. Please check your connection and try again." },',
+      '    "zh-CN": { submitted: "已提交", reference: "回执编号：{id}", unconfirmed: "未能确认受理回执，您填写的内容已保留。", subscribed: "已订阅", turnstileRequired: "请先完成人机验证后再提交。", forbidden: "人机验证未通过，请重试。", rateLimited: "提交过于频繁，请稍后再试。", unavailable: "验证服务暂不可用，请稍后再试。", failed: "提交失败，请检查填写内容后重试。", network: "网络异常，请检查网络连接后重试。" },',
+      '    "zh-TW": { submitted: "已提交", reference: "回執編號：{id}", unconfirmed: "未能確認受理回執，您填寫的內容已保留。", subscribed: "已訂閱", turnstileRequired: "請先完成人機驗證後再提交。", forbidden: "人機驗證未通過，請重試。", rateLimited: "提交過於頻繁，請稍後再試。", unavailable: "驗證服務暫不可用，請稍後再試。", failed: "提交失敗，請檢查填寫內容後重試。", network: "網路異常，請檢查網路連線後重試。" }',
       '  };',
       '  var fm = formMessages[formLocale] || formMessages.en;',
       '  function statusForError(code) {',
@@ -1629,9 +1666,16 @@ function buildInteractiveJs(flags: InteractiveNeeds): string {
       '          return;',
       '        }',
       '      }',
-      '      fetch(form.getAttribute("action") || "/_api/inquiry", { method: "POST", body: body })',
-      '        .then(function (r) { if (!r.ok && tsBox && window.turnstile) window.turnstile.reset(); if (status) status.textContent = r.ok ? (form.getAttribute("data-success-message") || fm.submitted) : statusForError(r.status); })',
-      '        .catch(function () { if (status) status.textContent = fm.network; });',
+      '      function freshCheck() { if (tsBox && window.turnstile) window.turnstile.reset(); }',
+      '      postPlainForm(form, body)',
+      '        .then(function (res) {',
+      '          var id = res.ok ? extractPlainVerifiedInquiryId(res.status, res.parsedOk, res.data) : "";',
+      '          freshCheck();',
+      '          if (!status) return;',
+      '          if (!id) { status.textContent = res.ok ? fm.unconfirmed : statusForError(res.status); return; }',
+      '          status.textContent = (form.getAttribute("data-success-message") || fm.submitted) + (res.status === 202 ? " " + fm.reference.replace("{id}", id) : "");',
+      '        })',
+      '        .catch(function () { freshCheck(); if (status) status.textContent = fm.network; });',
       '    });',
       '  });',
     )
@@ -1645,6 +1689,7 @@ function buildInteractiveJs(flags: InteractiveNeeds): string {
       '      return {',
       '        sending: "正在送出…",',
       '        accepted: "已受理本次提交（回執編號：{id}）。",',
+      '        reference: "回執編號：{id}",',
       '        unconfirmed: "未能確認受理回執（未取得有效回執編號），您填寫的內容已保留。",',
       '        network: "連線異常，受理狀態未確認，您填寫的內容已保留。",',
       '        rejected: "本次送出未被受理，您填寫的內容已保留，請檢查後重試。"',
@@ -1654,6 +1699,7 @@ function buildInteractiveJs(flags: InteractiveNeeds): string {
       '      return {',
       '        sending: "正在提交…",',
       '        accepted: "已受理本次提交（回执编号：{id}）。",',
+      '        reference: "回执编号：{id}",',
       '        unconfirmed: "未能确认受理回执（未返回有效回执编号），您填写的内容已保留。",',
       '        network: "连接异常，受理状态未确认，您填写的内容已保留。",',
       '        rejected: "本次提交未被受理，您填写的内容已保留，请检查后重试。"',
@@ -1662,6 +1708,7 @@ function buildInteractiveJs(flags: InteractiveNeeds): string {
       '    return {',
       '      sending: "Submitting…",',
       '      accepted: "Submission accepted (reference: {id}).",',
+      '      reference: "Reference: {id}",',
       '      unconfirmed: "Acceptance receipt could not be confirmed (missing valid inquiry ID). Your entries are preserved.",',
       '      network: "Connection interrupted; acceptance could not be confirmed. Your entries are preserved.",',
       '      rejected: "Submission was not accepted. Your entries are preserved—please check and try again."',
@@ -1677,17 +1724,6 @@ function buildInteractiveJs(flags: InteractiveNeeds): string {
       '      else if (typeof statusEl.removeAttribute === "function") statusEl.removeAttribute("data-inquiry-id");',
       '    }',
       '  }',
-      '  function extractPlainVerifiedInquiryId(httpStatus, parsedOk, data) {',
-      '    if (httpStatus !== 200 && httpStatus !== 201) return "";',
-      '    if (!parsedOk || !data || typeof data !== "object" || Array.isArray(data)) return "";',
-      '    if (data.error !== undefined || data.code !== undefined || data.ok === false) return "";',
-      '    if (data.deduplicated !== undefined && typeof data.deduplicated !== "boolean") return "";',
-      '    if (typeof data.inquiryId !== "string") return "";',
-      '    var trimmed = data.inquiryId.trim();',
-      '    if (!trimmed || !/^[A-Za-z0-9][A-Za-z0-9._:-]{2,127}$/.test(trimmed)) return "";',
-      '    if (/^(null|undefined|true|false|nan|none|pending|unknown)$/i.test(trimmed)) return "";',
-      '    return trimmed;',
-      '  }',
       '  document.querySelectorAll("form[data-inquiry-form]").forEach(function (form) {',
       '    form.addEventListener("submit", function (ev) {',
       '      ev.preventDefault();',
@@ -1698,19 +1734,7 @@ function buildInteractiveJs(flags: InteractiveNeeds): string {
       '      if (submitBtn) submitBtn.disabled = true;',
       '      setPlainFormStatus(status, copy.sending, "sending", "");',
       '      var body = new FormData(form);',
-      '      fetch(form.getAttribute("action") || "/_api/inquiry", { method: "POST", body: body })',
-      '        .then(function (r) {',
-      '          var reader = typeof r.clone === "function" ? r.clone() : r;',
-      '          var readText = typeof reader.text === "function" ? reader.text() : Promise.resolve("");',
-      '          return readText.then(function (raw) {',
-      '            if (!raw || !raw.trim()) return { ok: r.ok, status: r.status, parsedOk: false, data: null };',
-      '            try {',
-      '              return { ok: r.ok, status: r.status, parsedOk: true, data: JSON.parse(raw) };',
-      '            } catch (_e) {',
-      '              return { ok: r.ok, status: r.status, parsedOk: false, data: null };',
-      '            }',
-      '          });',
-      '        })',
+      '      postPlainForm(form, body)',
       '        .then(function (res) {',
       '          if (submitBtn) submitBtn.disabled = false;',
       '          if (!res.ok) {',
@@ -1723,7 +1747,7 @@ function buildInteractiveJs(flags: InteractiveNeeds): string {
       '            return;',
       '          }',
       '          var customSuccess = (form.getAttribute("data-success-message") || "").trim();',
-      '          var msg = customSuccess || copy.accepted.replace("{id}", verifiedId);',
+      '          var msg = !customSuccess ? copy.accepted.replace("{id}", verifiedId) : res.status === 202 ? customSuccess + " " + copy.reference.replace("{id}", verifiedId) : customSuccess;',
       '          setPlainFormStatus(status, msg, "accepted", verifiedId);',
       '        })',
       '        .catch(function () {',
@@ -2362,13 +2386,21 @@ function resolveReachableProductInquiryHref(ctx: CompileContext): string | null 
   return resolveReachableSiteInquiryHrefForLocale(ctx.settings, ctx.locale, ctx.pagesById)
 }
 
-function resolveManualProductGridItems(props: Record<string, unknown>, ctx: CompileContext): readonly ResolvedPublicProductCard[] {
+/** The product ids a grid asks for, before the limit: hand-picked, every public product, or one category with its sub-categories. */
+function productGridSourceIds(source: Record<string, unknown>, ctx: CompileContext): readonly unknown[] {
+  if (source.kind === 'manual') return asArray(source.productIds)
+  if (source.kind === 'all') return [...ctx.publicProductsById.keys()]
+  if (source.kind !== 'category') return []
+  const categoryId = asString(source.categoryId).trim()
+  return [...ctx.publicProductsById.values()].filter((p) => p.categoryIds?.includes(categoryId)).map((p) => p.id)
+}
+
+function resolveProductGridItems(props: Record<string, unknown>, ctx: CompileContext): readonly ResolvedPublicProductCard[] {
   const source = asRecord(props.source)
-  if (source.kind !== 'manual') return []
   const rawLimit = typeof props.limit === 'number' && Number.isFinite(props.limit) ? Math.max(1, Math.trunc(props.limit)) : 12
   const seen = new Set<string>()
   const out: ResolvedPublicProductCard[] = []
-  for (const rawId of asArray(source.productIds)) {
+  for (const rawId of productGridSourceIds(source, ctx)) {
     const id = asString(rawId).trim()
     if (!id || seen.has(id)) continue
     seen.add(id)
@@ -2388,8 +2420,8 @@ function renderProductGrid(props: Record<string, unknown>, idAttr: string, ctx: 
   const source = asRecord(props.source)
 
   let itemsHtml = ''
-  if (source.kind === 'manual') {
-    const selected = resolveManualProductGridItems(props, ctx)
+  const selected = resolveProductGridItems(props, ctx)
+  if (source.kind === 'manual' || selected.length > 0) {
     const detailLabel = PRODUCT_DETAIL_LINK_LABEL[ctx.locale]
     const configuredHeaderInq = ctx.settings.header.inquiryButton.label[ctx.locale]?.trim()
     const inquiryLabel = configuredHeaderInq || PRODUCT_INQUIRY_LINK_LABEL[ctx.locale]
@@ -2575,7 +2607,7 @@ function buildPublicProductsByLocale(
       }
       if (!name) continue
       const summary = [asString(p.powerLabel).trim(), asString(p.moqLabel).trim()].filter(Boolean).join(' · ')
-      byId.set(id, { id, sku: asString(p.sku).trim(), name, summary, image: null, detailHref })
+      byId.set(id, { id, sku: asString(p.sku).trim(), name, summary, image: null, detailHref, categoryIds: p.categoryIds })
     }
 
     for (const page of input.site.pages) {
@@ -2625,7 +2657,9 @@ function renderHeader(ctx: CompileContext, currentRoute: string): string {
   const defLoc = settings.defaultLocale
   const homeHref = localizedRoute('/', locale, defLoc)
   const logo = settings.header.logo
-  const logoHtml = logo ? renderResolvedImage(logo, ctx, { isLogo: true, className: 'brand-logo' }) : `<span>${HOME_LINK_LABEL[locale]}</span>`
+  const logoHtml = logo
+    ? renderResolvedImage(logo, ctx, { isLogo: true, className: 'brand-logo' })
+    : `<span>${escapeHtml(localizeText(settings.header.name, locale, defLoc, HOME_LINK_LABEL[locale]))}</span>`
   // An image-only link still needs a name when its brand artwork is decorative.
   const homeName = logo && !resolvedImageAlt(logo.alt, ctx.assets.get(logo.assetId)).trim() ? ` aria-label="${HOME_LINK_LABEL[locale]}"` : ''
   const navHtml = settings.header.nav
@@ -2962,6 +2996,8 @@ export function buildProductGridDependencySnapshot(input: CompileInput, plan: Pr
     return {
       locale,
       inquiryTarget: resolveReachableSiteInquiryHrefForLocale(plan.validatedSettings, locale, plan.pagesById),
+      // An "all" or category grid lists products in this order, so a reorder alone must count as a change.
+      order: [...byId.keys()],
       entries,
     }
   })
@@ -3248,7 +3284,8 @@ export function appendBuyerPagesToRelease(
   files: Record<string, { readonly content: string; readonly contentType: string }>,
   sitemapRoutes: string[],
 ): void {
-  const inquiryAssets = getBuyerInquiryFlowAssets()
+  const turnstileSiteKey = input.turnstileSiteKey?.trim() || undefined
+  const inquiryAssets = getBuyerInquiryFlowAssets({ hasTurnstile: Boolean(turnstileSiteKey) })
   let emittedInquiryPage = false
 
   for (const locale of plan.validatedSettings.locales) {
@@ -3259,7 +3296,7 @@ export function appendBuyerPagesToRelease(
 
     const resolvedSettings = resolveFactRefs(plan.validatedSettings, plan.resolvableFacts, { locale, today: input.today })
     const homeHref = localizedRoute('/', locale, resolvedSettings.defaultLocale)
-    const flow = renderBuyerInquiryFlowMainHtml({ locale, homeHref })
+    const flow = renderBuyerInquiryFlowMainHtml({ locale, homeHref, turnstileSiteKey })
     const html = renderSiteShellDocument({
       input,
       plan,

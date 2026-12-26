@@ -71,6 +71,8 @@
     "owner": "Owner",
     "admin": "Admin",
     "member": "Member",
+    "sales": "Sales",
+    "finance": "Finance",
     "viewer": "Viewer"
   },
   "siteStatuses": {

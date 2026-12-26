@@ -1,6 +1,7 @@
 // 同域 /_api/* 买家侧 REST 接口（健康检查、询盘提交、页脚举报、DSAR、邮件订阅、水单凭证、无 Cookie 统计、AI 客服对话、报价只读查看、形式发票验真）。
 
 import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
+import { isIP } from 'node:net'
 import { AppError } from '@platform/core'
 import type { InquirySubmissionInput } from '@platform/crm-inquiries'
 import type { PlatformBackendRuntime } from '@platform/orchestration'
@@ -8,6 +9,7 @@ import { renderBuyerReportFormHtml } from '@platform/renderer/buyer-report-entry
 import { acceptFooterReportInDb } from '../../../packages/db-repositories/src/footer-report-intake.ts'
 import { acceptPublicInquiryInDb, type PublicInquirySubmission } from '../../../packages/db-repositories/src/public-inquiry-intake.ts'
 import { readPublicQuoteByTokenInDb } from '../../../packages/db-repositories/src/public-quote-read.ts'
+import { acceptPublicQuoteInDb, recordPublicQuoteViewInDb } from '../../../packages/db-repositories/src/public-quote-respond.ts'
 import {
   dispatchTenantWebhooksForEvent,
   extractUtmFromSearchParams,
@@ -15,6 +17,7 @@ import {
 } from '../../../packages/db-repositories/src/tenant-webhook-dispatch.ts'
 import { FIRST_PARTY_PAGEVIEW_BEACON_PATH, type FirstPartyPageviewBeaconConfig, handleFirstPartyPageviewBeacon } from './buyer-pageview-beacon.ts'
 import { buildSafeResponseHeaders, jsonResponse, normalizeHostname, parseJsonObjectBody, readBoundedBytes } from './http.ts'
+import { sendInquiryReceipt } from './inquiry-receipt.ts'
 import type { ResolvedPublishedSiteTarget, StorefrontPgEdgeConfig } from './types.ts'
 
 const CHAT_LEAD_TOKEN_TTL_MS = 30 * 60 * 1000
@@ -296,15 +299,122 @@ function optionalStringField(body: Record<string, unknown>, field: string): stri
   return trimmed.length > 0 ? trimmed : undefined
 }
 
-function extractClientIpForRateLimit(request: Request): string {
-  const cfIp = request.headers.get('cf-connecting-ip')?.trim()
-  if (cfIp) return cfIp
-  const xff = request.headers.get('x-forwarded-for')
-  if (xff) {
-    const first = xff.split(',')[0]?.trim()
-    if (first) return first
+const PG_INQUIRY_IP_RATE_WINDOW_MS = 10 * 60 * 1000
+const PG_INQUIRY_IP_RATE_MAX_SUBMISSIONS = 5
+const PG_INQUIRY_RATE_MAX_BUCKETS = 4096
+
+interface PgInquiryRateBucket {
+  timestamps: number[]
+  seenIdempotencyKeys: Map<string, number>
+}
+
+const runtimePgInquiryRateBuckets = new WeakMap<PlatformBackendRuntime, Map<string, PgInquiryRateBucket>>()
+
+function normalizeRateLimitIpLiteral(raw: string | null | undefined): string | null {
+  if (!raw) return null
+  let candidate = raw.trim()
+  if (!candidate) return null
+  if (candidate.startsWith('[') && candidate.endsWith(']')) {
+    candidate = candidate.slice(1, -1).trim()
   }
-  return '0.0.0.0'
+  if (/^::ffff:/i.test(candidate)) {
+    const mappedV4 = candidate.slice(7)
+    if (isIP(mappedV4) === 4) {
+      return mappedV4
+    }
+  }
+  const kind = isIP(candidate)
+  if (kind === 4) return candidate
+  if (kind === 6) return candidate.toLowerCase()
+  return null
+}
+
+function extractClientIpForRateLimit(request: Request): string {
+  // Trust only authoritative cf-connecting-ip (stamped by Cloudflare Workers runtime or by toLiveFetchRequest / toFetchRequest
+  // after stripping client headers). Never fall back to client-forgeable X-Forwarded-For / X-Real-IP / Forwarded headers.
+  const cfIp = normalizeRateLimitIpLiteral(request.headers.get('cf-connecting-ip'))
+  return cfIp ?? '0.0.0.0'
+}
+
+function rateLimitedInquiryResponse(retryAfterSec: number): Response {
+  const safeSeconds = Math.max(1, Math.ceil(retryAfterSec))
+  const headers = buildSafeResponseHeaders(
+    { 'retry-after': String(safeSeconds) },
+    {
+      contentType: 'application/json; charset=utf-8',
+      noindex: true,
+      cacheControl: 'no-store',
+    },
+  )
+  return new Response(
+    JSON.stringify({
+      code: 'rate_limited',
+      message: 'Too many inquiry submissions; please retry later',
+      retryAfterSeconds: safeSeconds,
+    }),
+    { status: 429, headers },
+  )
+}
+
+function checkPgPublicInquiryRateLimit(
+  runtime: PlatformBackendRuntime,
+  tenantId: string,
+  request: Request,
+  idempotencyKey: string,
+  nowMs: number,
+): Response | null {
+  let buckets = runtimePgInquiryRateBuckets.get(runtime)
+  if (!buckets) {
+    buckets = new Map<string, PgInquiryRateBucket>()
+    runtimePgInquiryRateBuckets.set(runtime, buckets)
+  }
+
+  const clientIp = extractClientIpForRateLimit(request)
+  const bucketKey = createHmac('sha256', getRuntimeHmacKey(runtime))
+    .update(`waimao:pg-inquiry-rl:v1:${tenantId.toLowerCase()}:${clientIp}`, 'utf8')
+    .digest('hex')
+
+  const cutoff = nowMs - PG_INQUIRY_IP_RATE_WINDOW_MS
+  if (buckets.size >= PG_INQUIRY_RATE_MAX_BUCKETS && !buckets.has(bucketKey)) {
+    for (const [k, b] of buckets.entries()) {
+      b.timestamps = b.timestamps.filter((ts) => ts > cutoff)
+      if (b.timestamps.length === 0) {
+        buckets.delete(k)
+      }
+    }
+    if (buckets.size >= PG_INQUIRY_RATE_MAX_BUCKETS) {
+      const oldestKey = buckets.keys().next().value
+      if (oldestKey !== undefined) buckets.delete(oldestKey)
+    }
+  }
+
+  let bucket = buckets.get(bucketKey)
+  if (!bucket) {
+    bucket = { timestamps: [], seenIdempotencyKeys: new Map<string, number>() }
+    buckets.set(bucketKey, bucket)
+  }
+
+  bucket.timestamps = bucket.timestamps.filter((ts) => ts > cutoff)
+  for (const [k, ts] of bucket.seenIdempotencyKeys.entries()) {
+    if (ts <= cutoff) {
+      bucket.seenIdempotencyKeys.delete(k)
+    }
+  }
+
+  // D1-06: an idempotent replay of an already-admitted submission within the window does not consume a new slot
+  if (bucket.seenIdempotencyKeys.has(idempotencyKey)) {
+    return null
+  }
+
+  if (bucket.timestamps.length >= PG_INQUIRY_IP_RATE_MAX_SUBMISSIONS) {
+    const oldestTs = bucket.timestamps[0] ?? nowMs
+    const retryAfterSec = Math.max(1, Math.ceil((oldestTs + PG_INQUIRY_IP_RATE_WINDOW_MS - nowMs) / 1000))
+    return rateLimitedInquiryResponse(retryAfterSec)
+  }
+
+  bucket.timestamps.push(nowMs)
+  bucket.seenIdempotencyKeys.set(idempotencyKey, nowMs)
+  return null
 }
 
 function extractCountryCode(request: Request): string | null {
@@ -661,6 +771,7 @@ async function handleFormInquiry(
   runtime: PlatformBackendRuntime,
   mediaType: 'application/x-www-form-urlencoded' | 'multipart/form-data',
   maxBytes: number,
+  nowMs: number,
   pgTarget?: { readonly pgEdge: StorefrontPgEdgeConfig; readonly site: ResolvedPublishedSiteTarget },
 ): Promise<Response> {
   const fields = await parseFormFields(request, mediaType, maxBytes)
@@ -721,6 +832,10 @@ async function handleFormInquiry(
       companyName,
       subject,
     })
+    const rateLimitFailure = checkPgPublicInquiryRateLimit(runtime, pgTarget.site.tenantId, request, idempotencyKey, nowMs)
+    if (rateLimitFailure) {
+      return rateLimitFailure
+    }
   }
 
   // D1-04：表单传输只信任服务端 Turnstile 验证结果，绝不采信客户端 turnstileVerified 声明；验证不可用时保持拒绝
@@ -781,23 +896,38 @@ async function handleFormInquiry(
           ? { entryKind: 'CONTACT_FORM', requestedQuantity, releaseId: pgTarget.site.releaseId }
           : { entryKind: 'CONTACT_FORM', releaseId: pgTarget.site.releaseId },
     }
-    const receipt = await acceptPublicInquiryInDb(pgTarget.pgEdge.edgeDb, { tenantId: pgTarget.site.tenantId, siteId: pgTarget.site.siteId }, submission)
-    void dispatchTenantWebhooksForEvent({
-      db: pgTarget.pgEdge.edgeDb,
-      actorMode: 'public',
-      tenantId: pgTarget.site.tenantId,
-      eventType: 'inquiry.created',
-      payload: {
-        channel: 'WEB_FORM',
-        buyerName,
-        buyerEmail,
-        buyerCompany: companyName ?? null,
-        buyerCountry,
-        subject: subject ?? null,
-        landingUrl: attribution.landingUrl,
-        utm: attribution.utm ?? {},
+    let stored = false
+    const receipt = await acceptPublicInquiryInDb(
+      pgTarget.pgEdge.edgeDb,
+      { tenantId: pgTarget.site.tenantId, siteId: pgTarget.site.siteId },
+      submission,
+      () => {
+        stored = true
       },
-    }).catch(() => {})
+    )
+    void sendInquiryReceipt(pgTarget.pgEdge.edgeDb, pgTarget.site.tenantId, idempotencyKey, attribution.safeLandingPath, request.headers.get('accept-language'))
+    if (stored) {
+      void dispatchTenantWebhooksForEvent({
+        db: pgTarget.pgEdge.edgeDb,
+        actorMode: 'public',
+        tenantId: pgTarget.site.tenantId,
+        eventType: 'inquiry.created',
+        payload: {
+          channel: 'WEB_FORM',
+          buyerName,
+          buyerEmail,
+          buyerCompany: companyName ?? null,
+          buyerCountry,
+          subject: subject ?? null,
+          landingUrl: attribution.landingUrl,
+          utm: attribution.utm ?? {},
+        },
+      }).catch(() => {})
+    }
+    if (request.headers.get('x-inquiry-receipt-mode')?.trim().toLowerCase() === 'durable-ref') {
+      const receiptRef = computeDurableInquiryReceiptRef({ tenantId: pgTarget.site.tenantId, siteId: pgTarget.site.siteId, idempotencyKey })
+      return jsonResponse(202, { accepted: true, receiptRef }, { noindex: true })
+    }
     return jsonResponse(202, receipt, { noindex: true })
   }
 
@@ -853,6 +983,7 @@ async function handleInquiry(
       runtime,
       mediaType,
       maxJsonBodyBytes,
+      nowMs,
       pgEdge && resolvedSite ? { pgEdge, site: resolvedSite } : undefined,
     )
   }
@@ -982,6 +1113,11 @@ async function handleInquiry(
       subject,
     })
 
+    const rateLimitFailure = checkPgPublicInquiryRateLimit(runtime, resolvedSite.tenantId, request, idempotencyKey, nowMs)
+    if (rateLimitFailure) {
+      return rateLimitFailure
+    }
+
     // D1-04：公开真库入口只信任服务端 Turnstile 或服务端签名客服留资交接令牌核验结果，绝不采信客户端 turnstileVerified 自述
     if (!hasCfTurnstileField && !hasTurnstileTokenField && body.leadHandoffToken === undefined) {
       return jsonResponse(
@@ -1048,24 +1184,30 @@ async function handleInquiry(
           ? { entryKind, requestedQuantity, releaseId: resolvedSite.releaseId }
           : { entryKind, releaseId: resolvedSite.releaseId },
     }
-    const receipt = await acceptPublicInquiryInDb(pgEdge.edgeDb, { tenantId: resolvedSite.tenantId, siteId: resolvedSite.siteId }, submission)
-    void dispatchTenantWebhooksForEvent({
-      db: pgEdge.edgeDb,
-      actorMode: 'public',
-      tenantId: resolvedSite.tenantId,
-      eventType: 'inquiry.created',
-      payload: {
-        channel: 'WEB_FORM',
-        entryKind,
-        buyerName,
-        buyerEmail,
-        buyerCompany: companyName ?? null,
-        buyerCountry,
-        subject: subject ?? null,
-        landingUrl: attribution.landingUrl,
-        utm: attribution.utm ?? {},
-      },
-    }).catch(() => {})
+    let stored = false
+    const receipt = await acceptPublicInquiryInDb(pgEdge.edgeDb, { tenantId: resolvedSite.tenantId, siteId: resolvedSite.siteId }, submission, () => {
+      stored = true
+    })
+    void sendInquiryReceipt(pgEdge.edgeDb, resolvedSite.tenantId, idempotencyKey, attribution.safeLandingPath, request.headers.get('accept-language'))
+    if (stored) {
+      void dispatchTenantWebhooksForEvent({
+        db: pgEdge.edgeDb,
+        actorMode: 'public',
+        tenantId: resolvedSite.tenantId,
+        eventType: 'inquiry.created',
+        payload: {
+          channel: 'WEB_FORM',
+          entryKind,
+          buyerName,
+          buyerEmail,
+          buyerCompany: companyName ?? null,
+          buyerCountry,
+          subject: subject ?? null,
+          landingUrl: attribution.landingUrl,
+          utm: attribution.utm ?? {},
+        },
+      }).catch(() => {})
+    }
     if (request.headers.get('x-inquiry-receipt-mode')?.trim().toLowerCase() === 'durable-ref') {
       const receiptRef = computeDurableInquiryReceiptRef({
         tenantId: resolvedSite.tenantId,
@@ -1674,20 +1816,63 @@ async function handleChat(
   return jsonResponse(200, reply, { noindex: true })
 }
 
+async function resolveQuoteSite(hostname: string, runtime: PlatformBackendRuntime, pgEdge: StorefrontPgEdgeConfig) {
+  const site = await resolvePublishedSiteByHost(runtime, hostname, pgEdge)
+  if (typeof runtime.siteEngine?.handleStorefrontRequest === 'function') {
+    const probe = await runtime.siteEngine.handleStorefrontRequest({
+      method: 'HEAD',
+      hostname,
+      pathname: '/',
+    })
+    if (probe.status === 451 || probe.status === 503 || probe.status === 403) {
+      throw new AppError('not_found', 'Quote not found for this storefront')
+    }
+  }
+  return site
+}
+
+/** Buyer answers to a quote: POST /_api/quote/<token>/view records the first view, /accept accepts it. */
+async function handleQuoteResponse(
+  request: Request,
+  url: URL,
+  hostname: string,
+  runtime: PlatformBackendRuntime,
+  maxJsonBodyBytes: number,
+  buyerQuoteCode: string,
+  action: 'view' | 'accept',
+  pgEdge?: StorefrontPgEdgeConfig,
+): Promise<Response> {
+  if (!pgEdge) {
+    return jsonResponse(503, { code: 'service_unavailable', message: 'Quote persistence is not configured' }, { noindex: true })
+  }
+  const site = await resolveQuoteSite(hostname, runtime, pgEdge)
+  if (!verifySameOriginRequest(request, url, hostname)) {
+    return jsonResponse(403, { code: 'forbidden', message: 'Cross-origin quote request rejected' }, { noindex: true })
+  }
+  const target = { tenantId: site.tenantId, siteId: site.siteId, hostname }
+  if (action === 'view') {
+    return jsonResponse(200, await recordPublicQuoteViewInDb(pgEdge.edgeDb, target, buyerQuoteCode), { noindex: true })
+  }
+  if (extractMediaType(request.headers.get('content-type')) !== 'application/json') {
+    return jsonResponse(415, { code: 'invalid_input', message: 'Content-Type must be application/json' }, { noindex: true })
+  }
+  const body = await parseJsonObjectBody(request, maxJsonBodyBytes)
+  const acceptedByName = requireStringField(body, 'acceptedByName')
+  const revision = body.revision
+  if (acceptedByName.length > 120) {
+    throw new AppError('validation_failed', 'acceptedByName exceeds 120 characters')
+  }
+  if (typeof revision !== 'number' || !Number.isInteger(revision)) {
+    throw new AppError('invalid_input', 'revision must be an integer')
+  }
+  const receipt = await acceptPublicQuoteInDb(pgEdge.edgeDb, target, buyerQuoteCode, { acceptedByName, revision })
+  return jsonResponse(200, receipt, { noindex: true })
+}
+
 async function handleQuoteView(pathname: string, hostname: string, runtime: PlatformBackendRuntime, pgEdge?: StorefrontPgEdgeConfig): Promise<Response> {
   const buyerViewCode = decodeSingleSegment(pathname, '/_api/quote/')
   if (pgEdge) {
-    const site = await resolvePublishedSiteByHost(runtime, hostname, pgEdge)
-    if (typeof runtime.siteEngine?.handleStorefrontRequest === 'function') {
-      const probe = await runtime.siteEngine.handleStorefrontRequest({
-        method: 'HEAD',
-        hostname,
-        pathname: '/',
-      })
-      if (probe.status === 451 || probe.status === 503 || probe.status === 403) {
-        throw new AppError('not_found', 'Quote not found for this storefront')
-      }
-    }
+    const site = await resolveQuoteSite(hostname, runtime, pgEdge)
     const quote = await readPublicQuoteByTokenInDb(
       pgEdge.edgeDb,
       {
@@ -1707,9 +1892,52 @@ async function handleQuoteView(pathname: string, hostname: string, runtime: Plat
   return jsonResponse(200, quote, { noindex: true })
 }
 
-async function handleInvoiceVerify(pathname: string, hostname: string, runtime: PlatformBackendRuntime): Promise<Response> {
+async function handleInvoiceVerify(pathname: string, hostname: string, runtime: PlatformBackendRuntime, pgEdge?: StorefrontPgEdgeConfig): Promise<Response> {
   const qrCode = decodeSingleSegment(pathname, '/_api/invoice-verify/')
-  await resolveTenantIdByHost(runtime, hostname)
+  if (pgEdge) {
+    const site = await resolveQuoteSite(hostname, runtime, pgEdge)
+    try {
+      const quote = await readPublicQuoteByTokenInDb(
+        pgEdge.edgeDb,
+        {
+          tenantId: site.tenantId,
+          siteId: site.siteId,
+          hostname,
+        },
+        qrCode,
+      )
+      const bankTransferReq = quote.paymentRequests.find((pr) => pr.method === 'BANK_TRANSFER' && pr.transferReference)
+      return jsonResponse(
+        200,
+        {
+          valid: true,
+          quoteNumber: quote.quoteNumber,
+          beneficiaryName: quote.sellerLegalName ?? undefined,
+          maskedAccountDisplay: bankTransferReq?.transferReference ?? undefined,
+          currency: quote.currency,
+          totalMinor: quote.totalMinor,
+          contentSha256: quote.contentSha256,
+        },
+        { noindex: true },
+      )
+    } catch (err) {
+      if (err instanceof AppError && err.code === 'not_found') {
+        return jsonResponse(200, { valid: false }, { noindex: true })
+      }
+      throw err
+    }
+  }
+  const tenantId = await resolveTenantIdByHost(runtime, hostname)
+  const probeQuote = (() => {
+    try {
+      return runtime.tradePayments.viewQuoteByBuyerToken(qrCode)
+    } catch {
+      return null
+    }
+  })()
+  if (probeQuote && probeQuote.tenantId !== tenantId) {
+    return jsonResponse(200, { valid: false }, { noindex: true })
+  }
   const result = runtime.tradePayments.verifyInvoiceQrToken(qrCode)
   return jsonResponse(200, result, { noindex: true })
 }
@@ -1800,6 +2028,14 @@ export async function handleApiRequest(ctx: {
   }
 
   if (pathname.startsWith('/_api/quote/')) {
+    const response = /^\/_api\/quote\/([^/]+)\/(view|accept)$/.exec(pathname)
+    if (response) {
+      if (method !== 'POST') {
+        return jsonResponse(405, { code: 'invalid_input', message: 'Method not allowed' }, { noindex: true })
+      }
+      const buyerQuoteCode = decodeSingleSegment(`/${response[1]}`, '/')
+      return handleQuoteResponse(request, url, hostname, runtime, maxJsonBodyBytes, buyerQuoteCode, response[2] as 'view' | 'accept', pgEdge)
+    }
     if (method !== 'GET') {
       return jsonResponse(405, { code: 'invalid_input', message: 'Method not allowed' }, { noindex: true })
     }
@@ -1810,7 +2046,7 @@ export async function handleApiRequest(ctx: {
     if (method !== 'GET') {
       return jsonResponse(405, { code: 'invalid_input', message: 'Method not allowed' }, { noindex: true })
     }
-    return handleInvoiceVerify(pathname, hostname, runtime)
+    return handleInvoiceVerify(pathname, hostname, runtime, pgEdge)
   }
 
   return jsonResponse(404, { code: 'not_found', message: 'API route not found' }, { noindex: true })

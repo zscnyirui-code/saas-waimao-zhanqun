@@ -19,6 +19,7 @@ import {
   verifyMerchantTotpFactorInDb,
 } from '@platform/db-repositories/merchant-auth-pg'
 import { getDb } from './db'
+import { joinInvitedWorkspace } from './invite-join'
 import { mayShowCodeOnPage } from './on-page-code'
 import { isLocalProfile } from './profile'
 import { sendVerificationEmail } from './verification-mail'
@@ -149,13 +150,18 @@ async function emailSignInCode({ email, code }: AdminOtpDeliveryPayload): Promis
   if (!sent) throw new AppError('external_unavailable', 'Sign-in code email was not accepted by the mail provider')
 }
 
+/** Encrypts authenticator keys with the server's own secret instead of the built-in development key. */
+export function totpEnv(): Readonly<Record<string, string | undefined>> {
+  return { ...process.env, ADMIN_SESSION_SECRET: process.env.ADMIN_SESSION_SECRET?.trim() || process.env.SESSION_SECRET }
+}
+
 async function resolveActivePgBackend(): Promise<AdminAuthBackendConfig | null> {
   if (!isPgBackendEnabled()) return null
   const rt = pgRuntime()
   if (rt.config !== null) return rt.config
   const db = await getDb()
   // A code that may not be shown on the page has to be emailed
-  return (await mayShowCodeOnPage()) ? { db, env: process.env } : { db, env: process.env, otpDeliverer: emailSignInCode }
+  return (await mayShowCodeOnPage()) ? { db, env: totpEnv() } : { db, env: totpEnv(), otpDeliverer: emailSignInCode }
 }
 
 export function configureAdminAuthBackend(config: AdminAuthBackendConfig | null): void {
@@ -254,7 +260,13 @@ export async function startEmailLogin(email: string): Promise<{ challengeId: str
 export async function completeEmailLogin(
   challengeId: string,
   code: string,
-  client: { readonly userAgent?: string | null; readonly ip?: string | null } = {},
+  client: {
+    readonly userAgent?: string | null
+    readonly ip?: string | null
+    readonly invite?: string | null
+    /** Told why a CORRECT code still signs nobody in. Never called for a wrong or spent code. */
+    readonly onRefused?: (refusal: { reason: 'noAccount' } | { reason: 'locked'; lockedUntil: string | null }) => void
+  } = {},
 ): Promise<{ token: string; tenantId: string; userId: string; email: string; requiresMfa?: boolean } | null> {
   assertAvailable()
   const trimmedCode = typeof code === 'string' ? code.trim() : ''
@@ -278,7 +290,12 @@ export async function completeEmailLogin(
     const matched = safeEqualHex(rec.codeHash, sha256Hex(trimmedCode))
     let merchant = await findMerchantUserByEmailInDb(pgBackend.db, { email: rec.email })
 
-    if (matched && !merchant && isLocalProfile() && process.env.ADMIN_AUTO_PROVISION_ON_LOGIN === '1') {
+    // An invited email joins the inviting workspace; it never gets a workspace of its own on the way in
+    if (matched && !merchant && client.invite) {
+      if (await joinInvitedWorkspace(pgBackend.db, rec.email, client.invite)) {
+        merchant = await findMerchantUserByEmailInDb(pgBackend.db, { email: rec.email })
+      }
+    } else if (matched && !merchant && isLocalProfile() && process.env.ADMIN_AUTO_PROVISION_ON_LOGIN === '1') {
       await pgBackend.db.asAuth({}, (tx) =>
         tx.query('SELECT * FROM a1_self_service_provision_workspace($1, $2, NULL, $3, $4, NULL)', [
           rec.email,
@@ -316,6 +333,7 @@ export async function completeEmailLogin(
         method: 'EMAIL_CODE',
         failureReason: 'account_not_found',
       })
+      client.onRefused?.({ reason: 'noAccount' })
       return null
     }
 
@@ -331,6 +349,7 @@ export async function completeEmailLogin(
         method: 'EMAIL_CODE',
         failureReason: 'locked_15m',
       })
+      client.onRefused?.({ reason: 'locked', lockedUntil: lockStatus.lockedUntil })
       return null
     }
 
@@ -419,7 +438,7 @@ export async function completeAdminSecondFactor(input: {
       sessionId: pending.sessionId,
       code: trimmed,
       timestampMs: input.timestampMs,
-      env: pgBackend.env,
+      env: pgBackend.env ?? totpEnv(),
     })
     if (res.verified) {
       return { ok: true, tenantId: pending.tenantId, userId: pending.userId }

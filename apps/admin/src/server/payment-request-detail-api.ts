@@ -6,10 +6,14 @@
 import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto'
 import { AppError } from '@platform/core'
 import type { Db, Tx } from '@platform/db'
+import { verifyMerchantTotpFactorInDb } from '@platform/db-repositories/merchant-auth-pg'
 import { z } from 'zod'
+import { formatLocalizedMinorAmount } from '@/app/quotes/payments/[requestId]/payment-request-detail-model'
 import { isValidUuid } from '@/server/api-http'
+import { totpEnv } from '@/server/auth'
 import { isLocalProfile } from '@/server/profile'
 import type { AdminSession } from '@/server/session'
+import { resendConfig, sendMail } from '@/server/verification-mail'
 
 const POSITIVE_MINOR_RE = /^[1-9][0-9]{0,18}$/
 const CURRENCY_CODE_RE = /^[A-Z]{3}$/
@@ -183,6 +187,8 @@ export const markOfflinePaymentSchema = z.strictObject({
     .optional(),
   note: z.string().trim().min(1).max(1000),
   slipId: z.string().refine(isValidUuid).optional(),
+  /** Set by server code only (a JSON body cannot carry a function): runs in the transaction before anything is written. */
+  serialCheck: z.custom<(tx: Tx, bankReference: string, slipId: string | undefined) => Promise<void>>((v) => typeof v === 'function').optional(),
 })
 
 export const createRefundSchema = z.strictObject({
@@ -231,7 +237,7 @@ export const remindPaymentRequestSchema = z.strictObject({
   note: z.string().trim().max(500).optional(),
 })
 
-function hasExternalPspGatewayCredentials(provider?: string | null): boolean {
+export function hasExternalPspGatewayCredentials(provider?: string | null): boolean {
   const airwallexConfigured = Boolean(process.env.AIRWALLEX_CLIENT_ID?.trim() && process.env.AIRWALLEX_API_KEY?.trim())
   const hyperswitchConfigured = Boolean(process.env.HYPERSWITCH_API_KEY?.trim() && process.env.HYPERSWITCH_BASE_URL?.trim())
   const norm = (provider ?? '').trim().toUpperCase()
@@ -241,7 +247,8 @@ function hasExternalPspGatewayCredentials(provider?: string | null): boolean {
 }
 
 function hasExternalOutboundEmailCredentials(): boolean {
-  return Boolean(process.env.RESEND_API_KEY?.trim() || process.env.SMTP_HOST?.trim() || process.env.POSTMARK_SERVER_TOKEN?.trim())
+  // Resend is the only sender implemented.
+  return resendConfig() !== null
 }
 
 function classifySettlementEnvironment(
@@ -296,43 +303,40 @@ export async function verifyStepUpCodeOrThrow(db: Db, session: AdminSession, raw
   if (!STEP_UP_TOTP_RE.test(trimmed)) {
     throw new AppError('forbidden', 'valid 6-digit step-up verification code is required')
   }
-
-  if (db.roles.includes('app_auth')) {
-    const factorCheck = await db.asAuth({ userId: session.userId }, async (tx) => {
-      const res = await tx.query<{ id: string; secret_enc: Buffer | null; idp_ref: string | null }>(
-        `SELECT id, secret_enc, idp_ref
-           FROM auth_factor
-          WHERE user_id = app_user_id()
-            AND kind = 'TOTP'
-            AND verified_at IS NOT NULL
-          LIMIT 1`,
-      )
-      const factor = res.rows[0]
-      if (!factor) return { enrolled: false, matched: false }
-      if (!factor.secret_enc || factor.secret_enc.byteLength === 0) {
-        return { enrolled: true, matched: isLocalProfile() }
-      }
-      const nowStep = BigInt(Math.floor(Date.now() / 30_000))
-      const candidates = [nowStep - 1n, nowStep, nowStep + 1n].map((step) => computeRfc6238Totp(factor.secret_enc as Buffer, step))
-      const matched = candidates.includes(trimmed)
-      if (matched) {
-        await tx.query(`UPDATE auth_factor SET last_used_at = now() WHERE id = $1::uuid`, [factor.id])
-      }
-      return { enrolled: true, matched }
-    })
-
-    if (factorCheck.enrolled) {
-      if (!factorCheck.matched) {
-        throw new AppError('forbidden', 'step-up TOTP verification failed')
-      }
-      return trimmed
-    }
-  }
-
-  if (!isLocalProfile()) {
+  const factor = db.roles.includes('app_auth')
+    ? await db.asAuth({ userId: session.userId }, async (tx) => {
+        const res = await tx.query<{ id: string; secret_enc: Buffer | Uint8Array | null }>(
+          `SELECT id, secret_enc
+             FROM auth_factor
+            WHERE user_id = app_user_id()
+              AND kind = 'TOTP'
+              AND verified_at IS NOT NULL
+            LIMIT 1`,
+        )
+        return res.rows[0]
+      })
+    : undefined
+  if (!factor?.secret_enc?.byteLength) {
+    // "Local" is an unset, empty or `local` APP_PROFILE, which the deployed test server uses too: there an account with no
+    // factor has nothing to check against and passes. Every other profile refuses it.
+    if (isLocalProfile()) return trimmed
     throw new AppError('forbidden', 'step-up MFA factor is not enrolled for this account')
   }
 
+  // Enrollment stores the key encrypted (MTF1 envelope): the sign-in verifier decrypts it, locks out guessing and refuses a reused code.
+  const stored = Buffer.from(factor.secret_enc)
+  if (stored.subarray(0, 4).toString('latin1') === 'MTF1') {
+    const check = await verifyMerchantTotpFactorInDb(db, { userId: session.userId, tenantId: session.tenantId, code: trimmed, env: totpEnv() })
+    if (!check.verified) throw new AppError('forbidden', 'step-up TOTP verification failed')
+    return trimmed
+  }
+
+  // Unencrypted seeds are never written by enrollment; only local fixtures hold them.
+  const nowStep = BigInt(Math.floor(Date.now() / 30_000))
+  if (!isLocalProfile() || ![nowStep - 1n, nowStep, nowStep + 1n].some((step) => computeRfc6238Totp(stored, step) === trimmed)) {
+    throw new AppError('forbidden', 'step-up TOTP verification failed')
+  }
+  await db.asAuth({ userId: session.userId }, (tx) => tx.query(`UPDATE auth_factor SET last_used_at = now() WHERE id = $1::uuid`, [factor.id]))
   return trimmed
 }
 
@@ -342,7 +346,7 @@ interface MemberGuardRow {
   allowed: boolean
 }
 
-async function assertTenantPermission(tx: Tx, permission: string, mode: 'read' | 'write'): Promise<{ viewerRole: string }> {
+export async function assertTenantPermission(tx: Tx, permission: string, mode: 'read' | 'write'): Promise<{ viewerRole: string }> {
   const res = await tx.query<MemberGuardRow>(
     `SELECT t.status AS tenant_status,
             app_member_role(app_tenant_id(), app_user_id()) AS viewer_role,
@@ -1036,8 +1040,58 @@ export async function listMerchantPaymentRequestBankSlips(db: Db, session: Admin
   })
 }
 
+/** Money recorded as received: tells the owner, finance and the quote's author inside the transaction that records it. */
+async function notifyPaymentReceived(tx: Tx, pr: CorePaymentRequestSqlRow, slipId: string): Promise<void> {
+  await tx.query(
+    `INSERT INTO notification (tenant_id, user_id, channel, template_key, payload, dedupe_key, status, event_type)
+     SELECT app_tenant_id(), m.user_id, 'IN_APP', 'payment.succeeded', jsonb_build_object('payment_request_id', $1::text),
+            'payment.succeeded:' || $2::text, 'DELIVERED', 'payment.succeeded'
+       FROM membership m
+      WHERE m.tenant_id = app_tenant_id() AND m.status = 'ACTIVE'
+        AND (m.role IN ('OWNER', 'FINANCE') OR m.user_id = (SELECT q.created_by FROM quote q WHERE q.tenant_id = app_tenant_id() AND q.id = $3::uuid))`,
+    [pr.id, slipId, pr.quote_id],
+  )
+}
+
+/** The buyer's receipt for one accepted amount. The payment stays recorded when the mail cannot be sent. */
+async function mailBuyerReceipt(db: Db, session: AdminSession, requestId: string, slipId: string): Promise<boolean> {
+  const due = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
+    const pr = await loadCorePaymentRequestOrThrow(tx, requestId)
+    const slips = await queryBankSlipsForRequest(tx, pr.id)
+    const slip = slips.find((s) => s.id === slipId)
+    if (!pr.buyer_email || slip?.status !== 'ACCEPTED') return null
+    const suppressed = await tx.query(`SELECT 1 FROM suppression_list WHERE tenant_id = app_tenant_id() AND lower(email) = lower($1)`, [pr.buyer_email])
+    if (suppressed.rows.length > 0) return null
+    const { remainingMinor } = summarizeReconciliationAndPaid(pr, slips)
+    return { pr, email: pr.buyer_email, seller: await sellerName(tx, pr.quote_id), receivedMinor: BigInt(slip.amountMinor), remainingMinor }
+  })
+  if (!due) return false
+  const reference = due.pr.quote_number ?? 'your quote'
+  return sendMail({
+    email: due.email,
+    subject: `Payment received: ${reference} from ${due.seller}`,
+    text: [
+      `${due.seller} has received your payment for ${reference} (${due.pr.label}).`,
+      `Amount received: ${formatLocalizedMinorAmount(due.receivedMinor, due.pr.currency, 'en')}`,
+      due.remainingMinor > 0n
+        ? `Still due: ${formatLocalizedMinorAmount(due.remainingMinor, due.pr.currency, 'en')}`
+        : 'Nothing further is due on this request.',
+    ].join('\n'),
+  })
+}
+
+async function sellerName(tx: Tx, quoteId: string): Promise<string> {
+  const res = await tx.query<{ name: string }>(
+    `SELECT coalesce((SELECT v.document->>'sellerLegalName' FROM quote_version v WHERE v.tenant_id = t.id AND v.quote_id = $1::uuid
+                       ORDER BY v.revision DESC LIMIT 1), t.legal_name) AS name
+       FROM tenant t WHERE t.id = app_tenant_id()`,
+    [quoteId],
+  )
+  return res.rows[0]?.name ?? ''
+}
+
 export async function submitOrReconcileBankSlip(db: Db, session: AdminSession, requestId: string, input: z.infer<typeof createBankSlipSchema>) {
-  return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
+  const result = await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
     const shouldReconcile = input.reconcile === true
     await assertTenantPermission(tx, shouldReconcile ? 'payment.reconcile' : 'payment_request.create', 'write')
 
@@ -1117,6 +1171,8 @@ export async function submitOrReconcileBankSlip(db: Db, session: AdminSession, r
       }
     }
 
+    if (shouldReconcile) await notifyPaymentReceived(tx, pr, slipId)
+
     const receiptId = await appendAuditLog(tx, shouldReconcile ? 'bank_slip.reconcile' : 'bank_slip.submit', 'PAYMENT_REQUEST', pr.id, {
       slipId,
       amountMinor: input.amountMinor,
@@ -1148,10 +1204,25 @@ export async function submitOrReconcileBankSlip(db: Db, session: AdminSession, r
       unconnectedFields: honesty.unconnectedFields,
     }
   })
+  if (input.reconcile === true && result.bankSlip) await mailBuyerReceipt(db, session, requestId, result.bankSlip.id)
+  return result
 }
 
-export async function reviewMerchantBankSlip(db: Db, session: AdminSession, requestId: string, slipId: string, input: z.infer<typeof reviewBankSlipSchema>) {
-  return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
+/** A caller's extra conditions, checked under the row locks before anything is written; it throws to refuse. */
+export type BankSlipReviewCheck = (
+  request: { status: string; amount_minor: string; currency: string; transfer_reference: string | null },
+  claim: { amount_minor: string; currency: string; payer_reference: string | null },
+) => void
+
+export async function reviewMerchantBankSlip(
+  db: Db,
+  session: AdminSession,
+  requestId: string,
+  slipId: string,
+  input: z.infer<typeof reviewBankSlipSchema>,
+  check?: BankSlipReviewCheck,
+) {
+  const result = await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
     await assertTenantPermission(tx, 'payment.reconcile', 'write')
 
     const cleanNote = input.reviewNote?.trim() || null
@@ -1162,8 +1233,14 @@ export async function reviewMerchantBankSlip(db: Db, session: AdminSession, requ
     await tx.query(`SELECT id FROM payment_request WHERE tenant_id = app_tenant_id() AND id = $1::uuid FOR UPDATE`, [requestId])
     const pr = await loadCorePaymentRequestOrThrow(tx, requestId)
 
-    const claimRes = await tx.query<{ id: string; status: 'SUBMITTED' | 'ACCEPTED' | 'REJECTED'; amount_minor: string }>(
-      `SELECT id, status, amount_minor::text AS amount_minor
+    const claimRes = await tx.query<{
+      id: string
+      status: 'SUBMITTED' | 'ACCEPTED' | 'REJECTED'
+      amount_minor: string
+      currency: string
+      payer_reference: string | null
+    }>(
+      `SELECT id, status, amount_minor::text AS amount_minor, currency, payer_reference
          FROM bank_transfer_claim
         WHERE tenant_id = app_tenant_id()
           AND payment_request_id = $1::uuid
@@ -1178,6 +1255,7 @@ export async function reviewMerchantBankSlip(db: Db, session: AdminSession, requ
     if (claim.status !== 'SUBMITTED') {
       throw new AppError('conflict', 'bank slip has already been reviewed')
     }
+    check?.(pr, claim)
 
     await tx.query(
       `UPDATE bank_transfer_claim
@@ -1216,6 +1294,8 @@ export async function reviewMerchantBankSlip(db: Db, session: AdminSession, requ
       }
     }
 
+    if (input.status === 'ACCEPTED') await notifyPaymentReceived(tx, pr, slipId)
+
     const receiptId = await appendAuditLog(tx, 'bank_slip.review', 'PAYMENT_REQUEST', pr.id, {
       slipId,
       decision: input.status,
@@ -1244,10 +1324,18 @@ export async function reviewMerchantBankSlip(db: Db, session: AdminSession, requ
       unconnectedFields: honesty.unconnectedFields,
     }
   })
+  if (input.status === 'ACCEPTED') await mailBuyerReceipt(db, session, requestId, slipId)
+  return result
 }
 
-export async function markMerchantPaymentRequestOffline(db: Db, session: AdminSession, requestId: string, input: z.infer<typeof markOfflinePaymentSchema>) {
-  return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
+export async function markMerchantPaymentRequestOffline(
+  db: Db,
+  session: AdminSession,
+  requestId: string,
+  input: z.infer<typeof markOfflinePaymentSchema>,
+  options?: { readonly requireFullPayment?: boolean },
+) {
+  const result = await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
     await assertTenantPermission(tx, 'payment.reconcile', 'write')
 
     await tx.query(`SELECT id FROM payment_request WHERE tenant_id = app_tenant_id() AND id = $1::uuid FOR UPDATE`, [requestId])
@@ -1262,6 +1350,7 @@ export async function markMerchantPaymentRequestOffline(db: Db, session: AdminSe
     if (input.currency && input.currency !== pr.currency) {
       throw new AppError('invalid_input', 'currency does not match payment request')
     }
+    await input.serialCheck?.(tx, input.bankReference, input.slipId)
 
     const bankRef = input.bankReference.trim().toUpperCase()
     const cleanNote = input.note.trim()
@@ -1286,7 +1375,33 @@ export async function markMerchantPaymentRequestOffline(db: Db, session: AdminSe
         [pr.id, existing.id, `${bankRef} · ${cleanNote}`.slice(0, 1000)],
       )
       slipId = existing.id
-    } else {
+    }
+    // Reconciliation desk: a typed serial that is already on record would count one transfer twice, on this payment or another.
+    // A selected slip keeps its own reference: deposit and balance transfers often quote the same invoice number.
+    // The workspace lock makes two simultaneous matches of one serial see each other.
+    if (options?.requireFullPayment) {
+      await tx.query(`SELECT pg_advisory_xact_lock(hashtextextended('bank_serial:' || app_tenant_id()::text, 0))`)
+      const recorded = await tx.query(
+        `SELECT 1
+          WHERE NOT EXISTS (SELECT 1 FROM bank_transfer_claim s
+                             WHERE s.tenant_id = app_tenant_id() AND s.id = $2::uuid AND upper(btrim(s.payer_reference)) = $1)
+            AND (EXISTS (SELECT 1 FROM bank_transfer_claim
+                          WHERE tenant_id = app_tenant_id() AND status IN ('SUBMITTED', 'ACCEPTED') AND upper(btrim(payer_reference)) = $1
+                            AND id IS DISTINCT FROM $2::uuid)
+              OR EXISTS (SELECT 1 FROM audit_log
+                          WHERE tenant_id = app_tenant_id() AND action = 'payment_request.mark_offline' AND metadata ->> 'bankReference' = $1))`,
+        [bankRef, input.slipId ?? null],
+      )
+      if (recorded.rows.length > 0) throw new AppError('conflict', 'serial_recorded')
+    }
+    if (!input.slipId) {
+      // The same transfer typed twice must not count twice.
+      const counted = await tx.query(
+        `SELECT 1 FROM bank_transfer_claim
+          WHERE tenant_id = app_tenant_id() AND payment_request_id = $1::uuid AND status = 'ACCEPTED' AND upper(btrim(payer_reference)) = $2`,
+        [pr.id, bankRef],
+      )
+      if (counted.rows.length > 0) throw new AppError('conflict', 'serial_recorded')
       const storageKey = `slips/${pr.id}/offline-${randomUUID()}.pdf`
       const sha256Hex = createHash('sha256').update(`${pr.id}:${bankRef}:${input.receivedAmountMinor}:${storageKey}`, 'utf8').digest('hex')
       const ins = await tx.query<{ id: string }>(
@@ -1331,7 +1446,12 @@ export async function markMerchantPaymentRequestOffline(db: Db, session: AdminSe
             AND id = $1::uuid`,
         [pr.id, `${bankRef} · ${cleanNote}`.slice(0, 1000)],
       )
+    } else if (options?.requireFullPayment) {
+      // Reconciliation desk: a slip that covers only part of the amount changes nothing (the throw rolls the slip back).
+      throw new AppError('conflict', 'slip_partial')
     }
+
+    await notifyPaymentReceived(tx, pr, slipId)
 
     const receiptId = await appendAuditLog(tx, 'payment_request.mark_offline', 'PAYMENT_REQUEST', pr.id, {
       slipId,
@@ -1362,6 +1482,8 @@ export async function markMerchantPaymentRequestOffline(db: Db, session: AdminSe
       unconnectedFields: honesty.unconnectedFields,
     }
   })
+  if (result.bankSlip) await mailBuyerReceipt(db, session, requestId, result.bankSlip.id)
+  return result
 }
 
 export async function listMerchantPaymentRequestRefunds(db: Db, session: AdminSession, requestId: string) {
@@ -1387,8 +1509,9 @@ export async function createMerchantPaymentRequestRefund(
   requestId: string,
   stepUpCode: string | null | undefined,
   input: z.infer<typeof createRefundSchema>,
+  verifyStepUp: (db: Db, session: AdminSession, code: string | null | undefined) => Promise<unknown> = verifyStepUpCodeOrThrow,
 ) {
-  await verifyStepUpCodeOrThrow(db, session, stepUpCode)
+  await verifyStepUp(db, session, stepUpCode)
 
   return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
     await assertTenantPermission(tx, 'refund.create', 'write')
@@ -1426,6 +1549,16 @@ export async function createMerchantPaymentRequestRefund(
 
     const combinedReason = input.note?.trim() ? `${input.reason.trim()}: ${input.note.trim()}`.slice(0, 500) : input.reason.trim()
     const idemKey = input.idempotencyKey ?? `rfd-${pr.id.replace(/-/g, '').slice(0, 16)}-${randomBytes(8).toString('hex')}`
+
+    // Under the row lock: the same refund still waiting for the provider is a second click, not a second refund.
+    const repeat = await tx.query(
+      `SELECT 1 FROM refund
+        WHERE tenant_id = app_tenant_id() AND payment_request_id = $1::uuid AND status = 'PENDING' AND amount_minor = $2::bigint AND reason = $3`,
+      [pr.id, requestedMinor.toString(), combinedReason],
+    )
+    if (repeat.rows.length > 0) {
+      throw new AppError('conflict', 'an identical refund is already awaiting the payment provider')
+    }
 
     let createdId = ''
     try {
@@ -1506,6 +1639,8 @@ export async function updateMerchantPaymentRequestDispute(
   requestId: string,
   input: z.infer<typeof updateDisputeSchema>,
   routeDisputeId?: string,
+  /** Builds the new checklist from the stored one, under the row lock. */
+  merge?: (stored: readonly DisputeChecklistItemView[]) => DisputeChecklistItemView[],
 ) {
   if (input.status === 'WON' || input.status === 'LOST') {
     throw new AppError('forbidden', 'dispute adjudication outcomes WON/LOST can only be recorded by verified PSP callbacks')
@@ -1562,14 +1697,15 @@ export async function updateMerchantPaymentRequestDispute(
       throw new AppError('conflict', 'dispute evidence submission deadline has passed')
     }
 
-    if (input.checklist) {
+    const checklist = merge ? merge(cur.evidence_checklist) : input.checklist
+    if (checklist) {
       await tx.query(
         `UPDATE dispute
             SET evidence_checklist = $3::jsonb
           WHERE tenant_id = app_tenant_id()
             AND payment_request_id = $1::uuid
             AND id = $2::uuid`,
-        [pr.id, cur.id, JSON.stringify(input.checklist)],
+        [pr.id, cur.id, JSON.stringify(checklist)],
       )
     }
 
@@ -1769,7 +1905,7 @@ export async function shareMerchantPaymentRequest(db: Db, session: AdminSession,
 }
 
 export async function remindMerchantPaymentRequest(db: Db, session: AdminSession, requestId: string, input: z.infer<typeof remindPaymentRequestSchema>) {
-  return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
+  const due = await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
     await assertTenantPermission(tx, 'payment_request.create', 'write')
     const pr = await loadCorePaymentRequestOrThrow(tx, requestId)
     if (pr.status !== 'PENDING') {
@@ -1782,21 +1918,46 @@ export async function remindMerchantPaymentRequest(db: Db, session: AdminSession
     if (!pr.buyer_email) {
       throw new AppError('precondition_failed', 'no buyer email associated with quote inquiry')
     }
-
-    const receiptId = await appendAuditLog(tx, 'payment_request.remind', 'PAYMENT_REQUEST', pr.id, {
-      hasNote: Boolean(input.note?.trim()),
-    })
-
-    return {
-      receiptId,
-      b008Connected: true,
-      unconnectedFields: honesty.unconnectedFields,
-      paymentRequest: {
-        id: pr.id,
-        status: pr.status,
-        amountMinor: pr.amount_minor,
-        expiresAt: pr.expires_at.toISOString(),
-      },
+    const suppressed = await tx.query(`SELECT 1 FROM suppression_list WHERE tenant_id = app_tenant_id() AND lower(email) = lower($1)`, [pr.buyer_email])
+    if (suppressed.rows.length > 0) {
+      throw new AppError('precondition_failed', 'the buyer is on the do-not-send list')
     }
+    const { remainingMinor } = summarizeReconciliationAndPaid(pr, await queryBankSlipsForRequest(tx, pr.id))
+    return { pr, honesty, email: pr.buyer_email, seller: await sellerName(tx, pr.quote_id), remainingMinor }
   })
+
+  const { pr, honesty } = due
+  const reference = pr.quote_number ?? 'your quote'
+  const note = input.note?.trim()
+  const sent = await sendMail({
+    email: due.email,
+    subject: `Payment reminder: ${reference} from ${due.seller}`,
+    text: [
+      `This is a reminder from ${due.seller} about ${reference} (${pr.label}).`,
+      `Amount due: ${formatLocalizedMinorAmount(due.remainingMinor, pr.currency, 'en')}`,
+      `Due by: ${pr.expires_at.toISOString().slice(0, 10)}`,
+      honesty.effectiveCheckoutUrl ? `Payment link: ${honesty.effectiveCheckoutUrl}` : '',
+      pr.transfer_reference ? `Bank transfer reference: ${pr.transfer_reference}` : '',
+      note ? `\n${note}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n'),
+  })
+  if (!sent) throw new AppError('external_unavailable', 'the reminder email was not accepted by the mail provider')
+
+  const receiptId = await db.asTenant({ ...session, actor: 'MEMBER' }, (tx) =>
+    appendAuditLog(tx, 'payment_request.remind', 'PAYMENT_REQUEST', pr.id, { hasNote: Boolean(note) }),
+  )
+
+  return {
+    receiptId,
+    b008Connected: true,
+    unconnectedFields: honesty.unconnectedFields,
+    paymentRequest: {
+      id: pr.id,
+      status: pr.status,
+      amountMinor: pr.amount_minor,
+      expiresAt: pr.expires_at.toISOString(),
+    },
+  }
 }

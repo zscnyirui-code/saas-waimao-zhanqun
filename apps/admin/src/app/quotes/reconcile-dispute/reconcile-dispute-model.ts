@@ -85,6 +85,7 @@ export interface RefundOrderItemInput {
   readonly currency: string
   readonly paidAmountMinor: bigint | number | string
   readonly refundedAmountMinor?: bigint | number | string
+  readonly pendingRefundMinor?: bigint | number | string
   readonly channelLabel?: string
   readonly settledAtIso: string
 }
@@ -97,6 +98,8 @@ export interface NormalizedRefundOrderItem {
   readonly currency: string
   readonly paidAmountMinor: bigint
   readonly refundedAmountMinor: bigint
+  /** Requested but not yet confirmed by the provider. */
+  readonly pendingRefundMinor: bigint
   readonly refundableBalanceMinor: bigint
   readonly channelDisplay: string
   readonly settledAtIso: string
@@ -159,6 +162,7 @@ export interface ReconcileDisputeSnapshotInput {
   readonly referenceNowIso?: string
   readonly bankSlips?: readonly BankSlipItemInput[]
   readonly refundableOrders?: readonly RefundOrderItemInput[]
+  readonly refundableOrdersHasMore?: boolean
   readonly disputes?: readonly DisputeCaseItemInput[]
 }
 
@@ -170,6 +174,7 @@ export interface NormalizedReconcileDisputeSnapshot {
   readonly referenceNowIso: string
   readonly bankSlips: readonly NormalizedBankSlipItem[]
   readonly refundableOrders: readonly NormalizedRefundOrderItem[]
+  readonly refundableOrdersHasMore: boolean
   readonly disputes: readonly NormalizedDisputeCaseItem[]
 }
 
@@ -460,7 +465,9 @@ export function normalizeRefundOrderItem(input: RefundOrderItemInput): Normalize
   const paidAmountMinor = toSafeNonNegativeMinor(input.paidAmountMinor)
   const rawRefunded = toSafeNonNegativeMinor(input.refundedAmountMinor ?? 0n)
   const refundedAmountMinor = clampBigIntCeiling(rawRefunded, paidAmountMinor)
-  const refundableBalanceMinor = paidAmountMinor > refundedAmountMinor ? paidAmountMinor - refundedAmountMinor : 0n
+  const unrefundedMinor = paidAmountMinor - refundedAmountMinor
+  const pendingRefundMinor = clampBigIntCeiling(toSafeNonNegativeMinor(input.pendingRefundMinor ?? 0n), unrefundedMinor)
+  const refundableBalanceMinor = unrefundedMinor - pendingRefundMinor
 
   return {
     paymentRequestId: input.paymentRequestId.trim(),
@@ -470,6 +477,7 @@ export function normalizeRefundOrderItem(input: RefundOrderItemInput): Normalize
     currency,
     paidAmountMinor,
     refundedAmountMinor,
+    pendingRefundMinor,
     refundableBalanceMinor,
     channelDisplay: redactRawUuids((input.channelLabel ?? 'Online Card').trim(), 'CHN') || 'Online Card',
     settledAtIso: input.settledAtIso,
@@ -646,6 +654,7 @@ export function normalizeWorkbenchSnapshot(input?: ReconcileDisputeSnapshotInput
     referenceNowIso,
     bankSlips: (input?.bankSlips ?? []).map((item) => normalizeBankSlipItem(item)),
     refundableOrders: (input?.refundableOrders ?? []).map((item) => normalizeRefundOrderItem(item)),
+    refundableOrdersHasMore: input?.refundableOrdersHasMore === true,
     disputes: (input?.disputes ?? []).map((item) => normalizeDisputeCaseItem(item)),
   }
 }

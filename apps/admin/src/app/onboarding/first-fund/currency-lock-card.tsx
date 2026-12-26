@@ -13,11 +13,12 @@ export interface CurrencyLockCardProps {
   readonly locale: 'zh-CN' | 'en'
   readonly activeCurrency: WalletCurrency
   readonly isLocked: boolean
+  readonly lockFailed: boolean
   readonly onSelectCurrency: (next: WalletCurrency) => void
   readonly onConfirmLockCurrency: (lockedCurrency: WalletCurrency) => void
 }
 
-export function CurrencyLockCard({ copy, locale, activeCurrency, isLocked, onSelectCurrency, onConfirmLockCurrency }: CurrencyLockCardProps) {
+export function CurrencyLockCard({ copy, locale, activeCurrency, isLocked, lockFailed, onSelectCurrency, onConfirmLockCurrency }: CurrencyLockCardProps) {
   const baseId = useId()
   const lockTriggerRef = useRef<HTMLButtonElement>(null)
   const [confirmOpen, setConfirmOpen] = useState(false)
@@ -124,6 +125,12 @@ export function CurrencyLockCard({ copy, locale, activeCurrency, isLocked, onSel
           </Button>
         </div>
       )}
+
+      {lockFailed ? (
+        <p data-currency-lock-error="" role="alert" className="rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft p-3 text-sm text-danger">
+          {copy.currencyCard.lockFailed}
+        </p>
+      ) : null}
 
       <ConfirmDialog
         open={confirmOpen}

@@ -87,5 +87,11 @@
     "effective_time_not_reached": "The scheduled effective time has not been reached yet.",
     "staff_id_required": "A valid platform staff identifier is required.",
     "live_request_failed": "Governance API request failed. Please try again."
+  },
+  "persisted": {
+    "title": "Second-person approval of freezes",
+    "subtitle": "A freeze takes effect only after a second staff member approves it. Request one with the freeze button above.",
+    "approveTitle": "Approve this freeze",
+    "approveSubtitle": "Your approval and reason are written to the audit log."
   }
 }

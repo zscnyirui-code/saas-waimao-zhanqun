@@ -1,14 +1,16 @@
 import { randomUUID } from 'node:crypto'
 import { scanFactRefs } from '@platform/core'
 import type { Db } from '@platform/db'
-import type { PageData } from '@platform/sitespec'
+import { normalizeStoredPage, type PageData } from '@platform/sitespec'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { getDb } from '@/server/db'
+import { type ContentLanguageInfo, loadContentLanguage } from '@/server/editor-content-language'
 import { listSitePages, type SitePageSummary } from '@/server/editor-lifecycle'
 import { type LoadHomeResult, loadHomeDraft } from '@/server/pages'
 import { requireSession } from '@/server/session'
 import { recordLoadedPageSiteSettings, resolveInitialCanvasBaseThemeId } from '@/server/site-theme'
+import { CONTENT_LANGUAGE_NAMES, ContentLanguageBar, contentLanguageHref } from './content-language'
 import { CreateHome } from './create-home'
 import { demoHomePage, type EditorLocale, requiredBlockIdsOf } from './demo-page'
 import { EditorClient } from './editor-client'
@@ -53,16 +55,19 @@ async function loadPageDraftById(
       draft_version: number
       draft_data: PageDoc
       site_settings?: unknown
+      site_default_locale?: EditorLocale
     }>(
       `SELECT id, site_id, route, draft_version, draft_data,
-              (SELECT s.settings FROM site s WHERE s.id = page.site_id AND s.tenant_id = page.tenant_id) AS site_settings
+              (SELECT s.settings FROM site s WHERE s.id = page.site_id AND s.tenant_id = page.tenant_id) AS site_settings,
+              (SELECT s.default_locale FROM site s WHERE s.id = page.site_id AND s.tenant_id = page.tenant_id) AS site_default_locale
          FROM page
         WHERE id = $1 AND tenant_id = $2`,
       [pageId, session.tenantId],
     )
     const row = res.rows[0]
     if (!row) return null
-    const page = row.draft_data?.locales?.[locale] ?? null
+    const main = row.site_default_locale === 'en' || row.site_default_locale === 'zh-CN' ? row.site_default_locale : undefined
+    const page = normalizeStoredPage(row.draft_data?.locales?.[locale]) ?? null
     const factValues: Record<string, string> = {}
     if (page) {
       const ids = [...new Set(scanFactRefs(page).refs.map((r) => r.factId))]
@@ -83,6 +88,7 @@ async function loadPageDraftById(
       page,
       factBindings: [],
       factValues,
+      ...(main ? { defaultLocale: main } : {}),
     }
     recordLoadedPageSiteSettings(out, row.site_id, row.site_settings)
     return out
@@ -93,9 +99,12 @@ export default async function EditorPage(props?: EditorPageProps) {
   const session = await requireSession()
   const t = await getTranslations('editor')
   const resolvedParams = props?.searchParams ? await props.searchParams : undefined
-  // 链接可以指明内容语言（例如中文界面打开英文文章页）；没指明时跟随界面语言
+  // 界面语言与内容语言分开：链接可以指明内容语言；没指明时打开网站默认语言的内容，界面仍按界面语言显示
   const requestedLocale = resolvedParams?.locale
-  let locale: EditorLocale = requestedLocale === 'en' || requestedLocale === 'zh-CN' ? requestedLocale : (await getLocale()) === 'en' ? 'en' : 'zh-CN'
+  const uiLocale: EditorLocale = (await getLocale()) === 'en' ? 'en' : 'zh-CN'
+  const asked = requestedLocale === 'en' || requestedLocale === 'zh-CN' ? requestedLocale : undefined
+  let locale: EditorLocale = asked ?? uiLocale
+  let language: ContentLanguageInfo | null = null
   const rawPageId = typeof resolvedParams?.pageId === 'string' ? resolvedParams.pageId.trim() : undefined
   const requestedPageId = rawPageId && UUID_RE.test(rawPageId) ? rawPageId : undefined
 
@@ -110,13 +119,20 @@ export default async function EditorPage(props?: EditorPageProps) {
       loaded = (await loadPageDraftById(db, session, requestedPageId, locale)) ?? { status: 'missing' }
     } else {
       loaded = await loadHomeDraft(db, session, locale)
-      // New sites start with English only: a merchant using the Chinese interface edits the site's own language
-      const fallback = 'fallbackLocale' in loaded ? loaded.fallbackLocale : undefined
-      if (!requestedLocale && (fallback === 'en' || fallback === 'zh-CN')) {
-        locale = fallback
-        loaded = await loadHomeDraft(db, session, locale)
-      }
     }
+    // Without ?locale the merchant edits the site's default language, whatever language the console is in
+    if (loaded?.status === 'no_page') language = await loadContentLanguage(db, session).catch(() => null)
+    const main = loaded && 'defaultLocale' in loaded ? loaded.defaultLocale : language?.defaultLocale
+    const fallback = loaded && 'fallbackLocale' in loaded ? loaded.fallbackLocale : undefined
+    const preferred = asked ? undefined : (main ?? fallback)
+    if ((preferred === 'en' || preferred === 'zh-CN') && preferred !== locale) {
+      locale = preferred
+      loaded = requestedPageId
+        ? ((await loadPageDraftById(db, session, requestedPageId, locale)) ?? { status: 'missing' })
+        : await loadHomeDraft(db, session, locale)
+    }
+    // Read after the draft: it only describes what publishing does, and the page still opens without it
+    if (main && !language) language = await loadContentLanguage(db, session).catch(() => null)
     if (loaded?.status === 'ok' && loaded.page) {
       initialBaseThemeId = await resolveInitialCanvasBaseThemeId(db, session, loaded)
       try {
@@ -133,7 +149,7 @@ export default async function EditorPage(props?: EditorPageProps) {
   let body: React.ReactNode
   let note: string
   if (loaded?.status === 'missing') {
-    note = (locale === 'en' ? en : zhCN).missing
+    note = (uiLocale === 'en' ? en : zhCN).missing
     body = null
   } else if (loaded?.status === 'ok' && loaded.page) {
     note = t('dbMode')
@@ -141,6 +157,16 @@ export default async function EditorPage(props?: EditorPageProps) {
       <EditorClient
         initialPage={loaded.page}
         locale={locale}
+        uiLocale={uiLocale}
+        {...(language && locale !== language.defaultLocale && !language.defaultLive
+          ? {
+              publishGuard: {
+                language: CONTENT_LANGUAGE_NAMES[locale],
+                defaultLanguage: CONTENT_LANGUAGE_NAMES[language.defaultLocale],
+                switchHref: language.defaultDraft ? contentLanguageHref(language.defaultLocale, requestedPageId) : null,
+              },
+            }
+          : {})}
         requiredBlockIds={requiredBlockIdsOf(loaded.page)}
         persisted={{ siteId: loaded.siteId, pageId: loaded.pageId, draftVersion: loaded.draftVersion }}
         currentRoute={loaded.route}
@@ -167,11 +193,14 @@ export default async function EditorPage(props?: EditorPageProps) {
       <p className="mt-1 text-sm text-ink-muted" role="status">
         {note}
       </p>
+      {language ? <ContentLanguageBar info={language} locale={locale} uiLocale={uiLocale} pageId={requestedPageId} /> : null}
       {loaded?.status === 'ok' && loaded.page ? (
         // 历史仅属于本次服务端加载。刷新或切换成员、页面、语言时丢弃旧结果，不把会话标识传给客户端。
-        <SavedVersions key={randomUUID()} pageId={loaded.pageId} locale={locale} copy={locale === 'en' ? en : zhCN} />
+        <SavedVersions key={randomUUID()} pageId={loaded.pageId} locale={locale} copy={uiLocale === 'en' ? en : zhCN} />
       ) : null}
-      {loaded?.status === 'ok' && loaded.page ? <FormInventory key={randomUUID()} siteId={loaded.siteId} pageId={loaded.pageId} locale={locale} /> : null}
+      {loaded?.status === 'ok' && loaded.page ? (
+        <FormInventory key={randomUUID()} siteId={loaded.siteId} pageId={loaded.pageId} locale={locale} uiLocale={uiLocale} />
+      ) : null}
       {body}
     </AppShell>
   )

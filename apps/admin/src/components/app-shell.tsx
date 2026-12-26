@@ -7,16 +7,20 @@ import { CommandPalette } from '@/components/ui/command-palette'
 import { NotificationDrawer } from '@/components/ui/notification-drawer'
 import { QuickShareDialog } from '@/components/ui/quick-share-dialog'
 import { isLocalProfile } from '@/server/profile'
+import { loadRecentScope, loadSwitcherWorkspaces } from '@/server/switcher-workspaces'
 import { DesktopNavList } from './desktop-nav'
 import { Icon } from './icons'
 import { LanguageSwitcher } from './language-switcher'
 import { MoreSheet } from './more-sheet'
 import { DESKTOP_NAV, isCurrentPath, MOBILE_NAV } from './nav'
 import { NavIcon } from './nav-icons'
+import { WorkspaceSwitcher } from './workspace-switcher'
 
 /** 后台的外壳：桌面端深色左侧导航（与 Figma AppSidebar 一致），手机端底部五个入口（与 Figma TabBar 一致）；语言切换在页头。 */
 export async function AppShell({ current, title, children }: { current: string; title: string; children: ReactNode }) {
   const t = await getTranslations()
+  const workspaces = await loadSwitcherWorkspaces()
+  const recentScope = await loadRecentScope()
   // 外部系统都走内置或沙盒实现时（本机档位），页头挂“沙盒”标识，免得把假实现当成真的（共用规范：沙盒不写成真实集成）
   const sandbox = isLocalProfile()
   const isCurrent = (href: string): boolean => isCurrentPath(current, href)
@@ -42,11 +46,11 @@ export async function AppShell({ current, title, children }: { current: string; 
       </aside>
 
       <div className="flex min-h-dvh min-w-0 flex-col">
-        <header className="flex items-center justify-between gap-2 border-b border-line bg-surface px-3 py-3 md:gap-3 md:px-8">
+        <header className="flex items-center justify-between gap-2 max-md:flex-wrap border-b border-line bg-surface px-3 py-3 md:gap-3 md:px-8">
           {/* 手机端顶栏显示当前页标题（与 Figma M01 一致）；桌面端标题在正文里 */}
-          <div className="min-w-0 truncate text-base font-semibold md:hidden">{title}</div>
+          <div className="min-w-0 truncate text-base font-semibold max-md:basis-full md:hidden">{title}</div>
           <div className="hidden md:block" />
-          <div className="flex shrink-0 items-center gap-1.5 md:gap-2.5">
+          <div className="flex shrink-0 items-center gap-1.5 max-md:gap-1 max-md:ml-auto max-md:max-w-full max-md:flex-wrap max-md:justify-end md:gap-2.5">
             {sandbox ? (
               <span
                 title={t('common.sandboxNotice')}
@@ -56,7 +60,7 @@ export async function AppShell({ current, title, children }: { current: string; 
                 {t('common.sandboxBadge')}
               </span>
             ) : null}
-            <CommandPalette items={DESKTOP_NAV} current={current} />
+            <CommandPalette items={DESKTOP_NAV} current={current} recentScope={recentScope} />
             <QuickShareDialog current={current} pageTitle={title} />
             <NotificationDrawer />
             <Link
@@ -74,6 +78,7 @@ export async function AppShell({ current, title, children }: { current: string; 
             >
               {t('editor.entry')}
             </Link>
+            <WorkspaceSwitcher workspaces={workspaces} />
             <LanguageSwitcher />
             <form action={signOut}>
               <Button type="submit" variant="outline" size="sm" className="ui-press-outline min-h-10 min-w-10 md:min-w-0">

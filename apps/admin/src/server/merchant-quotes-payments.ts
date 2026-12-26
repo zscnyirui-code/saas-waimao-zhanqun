@@ -4,14 +4,18 @@
 //   - 人工批准签发（quote.send）：分配连续单号，并在同一事务内写入不可变的 quote_version（满足延迟约束触发器 quote_issued_has_version）；
 //   - 基于已签发报价生成里程碑付款计划与收款请求（PSP / BANK_TRANSFER / PAYMENT_LINK），
 //     如实暴露 livemode 与结算环境（PSP_SANDBOX 测试模式 / PSP_LIVE 正式模式 / OFFLINE_MANUAL 线下人工核销）。
+
 import { createHash, randomBytes } from 'node:crypto'
-import { AppError, isCurrencyCode } from '@platform/core'
+import { AppError, canTransition, inquiryMachine, isCurrencyCode } from '@platform/core'
 import type { Db } from '@platform/db'
 import { z } from 'zod'
 import type { MerchantPaymentRequestSummaryView, MerchantQuoteSummaryView, MerchantQuotesSnapshotView } from '@/components/desktop/sales-quotes'
 import { isValidUuid } from '@/server/api-http'
-import { buildMerchantBuyerQuoteLinks } from '@/server/merchant-site-compile'
+import { contactPrivacyAccess } from '@/server/contact-privacy'
+import { buildMerchantBuyerQuoteLinks, hasPublishedQuoteLocale } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
+import { refuseArchivedProducts } from './quote-archived-products'
+import { quoteLinePriceSource, storedLinePriceSources } from './quote-price-link'
 
 export interface MerchantIssuedQuoteSummaryView extends MerchantQuoteSummaryView {
   readonly buyerViewToken: string
@@ -35,6 +39,8 @@ export const quoteLineInputSchema = z.strictObject({
     .refine((v) => Number(v) > 0),
   unit: z.string().trim().min(1).max(30).nullable().optional(),
   unitPriceMinor: z.string().regex(NON_NEG_INT_TEXT_RE).nullable().optional(),
+  /** 单价取自哪一档产品公开价（手填的不带） */
+  priceTierId: z.string().refine(isValidUuid).nullable().optional(),
 })
 
 export const createQuoteDraftSchema = z.strictObject({
@@ -45,6 +51,7 @@ export const createQuoteDraftSchema = z.strictObject({
     .regex(/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/)
     .optional(),
   inquiryId: z.string().refine(isValidUuid).nullable().optional(),
+  contactId: z.string().refine(isValidUuid).nullable().optional(),
   incoterm: z.enum(INCOTERMS).nullable().optional(),
   incotermPlace: z.string().trim().min(1).max(200).nullable().optional(),
   paymentTerms: z.string().trim().min(1).max(2000).nullable().optional(),
@@ -54,7 +61,11 @@ export const createQuoteDraftSchema = z.strictObject({
   lines: z.array(quoteLineInputSchema).min(1).max(50),
 })
 
+// 编辑器带上它读到的版本；不一致就是别人改过了
+const expectedQuoteState = { expectedVersion: z.number().int().min(1).optional(), expectedUpdatedAt: z.string().datetime().optional() }
+
 export const updateQuoteDraftSchema = z.strictObject({
+  ...expectedQuoteState,
   incoterm: z.enum(INCOTERMS).nullable().optional(),
   incotermPlace: z.string().trim().min(1).max(200).nullable().optional(),
   paymentTerms: z.string().trim().min(1).max(2000).nullable().optional(),
@@ -65,6 +76,9 @@ export const updateQuoteDraftSchema = z.strictObject({
 })
 
 export const sendQuoteBodySchema = z.strictObject({
+  ...expectedQuoteState,
+  // 只有买家链接这一种交付方式
+  deliveryChannel: z.enum(['SHARE_LINK_ONLY', 'EMAIL_AND_PORTAL']).optional(),
   validUntil: z.string().datetime().optional(),
 })
 
@@ -74,6 +88,9 @@ export const planMilestoneInputSchema = z.strictObject({
   label: z.string().trim().min(1).max(100),
   amountMinor: z.string().regex(POSITIVE_INT_TEXT_RE),
 })
+
+/** 409 里区分“付款计划已不同”与“已有有效收款请求”。 */
+export const PAYMENT_PLAN_CHANGED = 'payment_plan_changed'
 
 export const createPaymentRequestSchema = z.strictObject({
   quoteId: z.string().refine(isValidUuid),
@@ -108,6 +125,7 @@ interface QuoteSqlRow {
   valid_until: Date | null
   line_count: number
   has_issued_version: boolean
+  milestone_count: number
 }
 
 function toQuoteSummaryView(row: QuoteSqlRow): MerchantQuoteSummaryView {
@@ -125,6 +143,7 @@ function toQuoteSummaryView(row: QuoteSqlRow): MerchantQuoteSummaryView {
     validUntilIso: row.valid_until ? row.valid_until.toISOString() : null,
     lineCount: Number(row.line_count ?? 0),
     hasIssuedVersion: Boolean(row.has_issued_version),
+    milestoneCount: Number(row.milestone_count ?? 1),
   }
 }
 
@@ -183,7 +202,9 @@ const QUOTE_SUMMARY_QUERY = `
          q.lead_time,
          q.valid_until,
          coalesce((SELECT count(*)::int FROM quote_line l WHERE l.tenant_id = q.tenant_id AND l.quote_id = q.id), 0) AS line_count,
-         EXISTS (SELECT 1 FROM quote_version v WHERE v.tenant_id = q.tenant_id AND v.quote_id = q.id) AS has_issued_version
+         EXISTS (SELECT 1 FROM quote_version v WHERE v.tenant_id = q.tenant_id AND v.quote_id = q.id) AS has_issued_version,
+         coalesce((SELECT jsonb_array_length(p.milestones) FROM payment_plan p
+                    WHERE p.tenant_id = q.tenant_id AND p.quote_id = q.id AND p.status = 'ACTIVE'), 1) AS milestone_count
     FROM quote q
 `
 
@@ -356,14 +377,22 @@ export async function createMerchantQuoteDraft(
       const inq = await tx.query(`SELECT 1 FROM inquiry WHERE tenant_id = app_tenant_id() AND id = $1::uuid`, [input.inquiryId])
       if (!inq.rows.length) throw new AppError('not_found', 'linked inquiry not found')
     }
+    if (input.contactId && (await contactPrivacyAccess(tx, session, input.contactId)) !== 'ok') {
+      throw new AppError('not_found', 'linked contact not found')
+    }
+
+    await refuseArchivedProducts(
+      tx,
+      input.lines.map((line) => (line.kind === 'SHIPPING' ? null : line.productId)),
+    )
 
     const qRes = await tx.query<{ id: string }>(
       `INSERT INTO quote (
          tenant_id, kind, locale, currency, inquiry_id, incoterm, incoterm_place,
-         payment_terms, lead_time, valid_until, notes, created_by
+         payment_terms, lead_time, valid_until, notes, contact_id, created_by
        ) VALUES (
          app_tenant_id(), $1, $2, $3, $4::uuid, $5, $6,
-         $7, $8, $9::timestamptz, $10, app_user_id()
+         $7, $8, $9::timestamptz, $10, $11::uuid, app_user_id()
        ) RETURNING id`,
       [
         input.kind ?? 'QUOTE',
@@ -376,6 +405,7 @@ export async function createMerchantQuoteDraft(
         input.leadTime ?? null,
         input.validUntil ?? null,
         input.notes ?? null,
+        input.contactId ?? null,
       ],
     )
     const quoteId = qRes.rows[0]?.id ?? ''
@@ -386,13 +416,15 @@ export async function createMerchantQuoteDraft(
       const kind = line.kind ?? 'ITEM'
       const productId = kind === 'SHIPPING' ? null : (line.productId ?? null)
       const unitPrice = line.unitPriceMinor ?? null
+      const source = await quoteLinePriceSource(tx, line, productId, input.currency)
       await tx.query(
         `INSERT INTO quote_line (
-           tenant_id, quote_id, position, kind, product_id, description, quantity, unit, unit_price_minor, price_source
+           tenant_id, quote_id, position, kind, product_id, description, quantity, unit, unit_price_minor, price_source,
+           price_tier_id, source_refs
          ) VALUES (
-           app_tenant_id(), $1::uuid, $2::smallint, $3, $4::uuid, $5, $6::numeric, $7, $8::bigint, $9
+           app_tenant_id(), $1::uuid, $2::smallint, $3, $4::uuid, $5, $6::numeric, $7, $8::bigint, $9, $10::uuid, $11::jsonb
          )`,
-        [quoteId, idx, kind, productId, line.description, line.quantity, line.unit ?? 'pcs', unitPrice, unitPrice !== null ? 'MANUAL' : null],
+        [quoteId, idx, kind, productId, line.description, line.quantity, line.unit ?? 'pcs', unitPrice, ...source],
       )
     }
 
@@ -428,8 +460,10 @@ export async function updateMerchantQuoteDraft(
       lead_time: string | null
       valid_until: Date | null
       notes: string | null
+      updated_at: Date
+      currency: string
     }>(
-      `SELECT id, status, incoterm, incoterm_place, payment_terms, lead_time, valid_until, notes
+      `SELECT id, status, currency, incoterm, incoterm_place, payment_terms, lead_time, valid_until, notes, updated_at
          FROM quote
         WHERE tenant_id = app_tenant_id() AND id = $1::uuid
         FOR UPDATE`,
@@ -438,6 +472,9 @@ export async function updateMerchantQuoteDraft(
     const cur = curRes.rows[0]
     if (!cur) throw new AppError('not_found', 'quote not found')
     if (cur.status !== 'DRAFT') throw new AppError('conflict', 'only DRAFT quotes can be modified directly')
+    if (input.expectedUpdatedAt && input.expectedUpdatedAt !== cur.updated_at.toISOString()) {
+      throw new AppError('conflict', 'quote was changed by someone else')
+    }
 
     const nextIncoterm = input.incoterm !== undefined ? input.incoterm : cur.incoterm
     const nextIncotermPlace = input.incotermPlace !== undefined ? input.incotermPlace : cur.incoterm_place
@@ -446,6 +483,13 @@ export async function updateMerchantQuoteDraft(
     }
 
     if (input.lines) {
+      await refuseArchivedProducts(
+        tx,
+        input.lines.map((line) => (line.kind === 'SHIPPING' ? null : line.productId)),
+        quoteId,
+      )
+      // 重存时保留没改过价的行原来的价格出处
+      const kept = await storedLinePriceSources(tx, quoteId)
       await tx.query(`DELETE FROM quote_line WHERE tenant_id = app_tenant_id() AND quote_id = $1::uuid`, [quoteId])
       for (let idx = 0; idx < input.lines.length; idx++) {
         const line = input.lines[idx]
@@ -453,13 +497,15 @@ export async function updateMerchantQuoteDraft(
         const kind = line.kind ?? 'ITEM'
         const productId = kind === 'SHIPPING' ? null : (line.productId ?? null)
         const unitPrice = line.unitPriceMinor ?? null
+        const source = await quoteLinePriceSource(tx, line, productId, cur.currency, kept)
         await tx.query(
           `INSERT INTO quote_line (
-             tenant_id, quote_id, position, kind, product_id, description, quantity, unit, unit_price_minor, price_source
+             tenant_id, quote_id, position, kind, product_id, description, quantity, unit, unit_price_minor, price_source,
+             price_tier_id, source_refs
            ) VALUES (
-             app_tenant_id(), $1::uuid, $2::smallint, $3, $4::uuid, $5, $6::numeric, $7, $8::bigint, $9
+             app_tenant_id(), $1::uuid, $2::smallint, $3, $4::uuid, $5, $6::numeric, $7, $8::bigint, $9, $10::uuid, $11::jsonb
            )`,
-          [quoteId, idx, kind, productId, line.description, line.quantity, line.unit ?? 'pcs', unitPrice, unitPrice !== null ? 'MANUAL' : null],
+          [quoteId, idx, kind, productId, line.description, line.quantity, line.unit ?? 'pcs', unitPrice, ...source],
         )
       }
     }
@@ -491,6 +537,14 @@ export async function updateMerchantQuoteDraft(
   })
 }
 
+/**
+ * The seller's legal name for a quote joined to `tenant t`: the saved company name (en, zh-CN, then any), else the
+ * workspace's own. Sending freezes it into the quote version; later profile changes do not reach sent quotes.
+ */
+export const SELLER_LEGAL_NAME_SQL = `coalesce((
+  SELECT coalesce(p.legal_names->>'en', p.legal_names->>'zh-CN', (SELECT e.value FROM jsonb_each_text(p.legal_names) e ORDER BY e.key LIMIT 1))
+    FROM company_profile p WHERE p.tenant_id = t.id), t.legal_name)`
+
 export async function approveAndSendMerchantQuote(
   db: Db,
   session: AdminSession,
@@ -514,11 +568,12 @@ export async function approveAndSendMerchantQuote(
         lead_time: string | null
         valid_until: Date | null
         terms: string | null
+        updated_at: Date
         legal_name: string
         tenant_slug: string
       }>(
-        `SELECT q.id, q.status, q.kind, q.locale, q.currency, q.incoterm, q.incoterm_place, q.payment_terms, q.lead_time, q.valid_until, q.terms,
-              t.legal_name, t.slug AS tenant_slug
+        `SELECT q.id, q.status, q.kind, q.locale, q.currency, q.incoterm, q.incoterm_place, q.payment_terms, q.lead_time, q.valid_until, q.terms, q.updated_at,
+              ${SELLER_LEGAL_NAME_SQL} AS legal_name, t.slug AS tenant_slug
          FROM quote q
          JOIN tenant t ON t.id = q.tenant_id
         WHERE q.tenant_id = app_tenant_id() AND q.id = $1::uuid
@@ -528,6 +583,9 @@ export async function approveAndSendMerchantQuote(
       const cur = qRes.rows[0]
       if (!cur) throw new AppError('not_found', 'quote not found')
       if (cur.status !== 'DRAFT') throw new AppError('conflict', 'only DRAFT quotes can be issued')
+      if (input?.expectedUpdatedAt && input.expectedUpdatedAt !== cur.updated_at.toISOString()) {
+        throw new AppError('conflict', 'quote was changed by someone else')
+      }
 
       const linesRes = await tx.query<{
         position: number
@@ -560,6 +618,15 @@ export async function approveAndSendMerchantQuote(
         `UPDATE quote
           SET status = 'SENT',
               approved_by = app_user_id(),
+              -- E1-08: a bank transfer can only be requested into the account on the quote, which is frozen from now on.
+              -- Attach it only when the quote currency has exactly one active account; never pick among several.
+              -- A draft that still names an account that is no longer active takes the current one.
+              payout_account_id = coalesce((
+                SELECT p.id FROM payout_account p
+                 WHERE p.tenant_id = app_tenant_id() AND p.id = quote.payout_account_id AND p.status = 'ACTIVE'), (
+                SELECT CASE WHEN count(*) = 1 THEN min(p.id::text)::uuid END
+                  FROM payout_account p
+                 WHERE p.tenant_id = app_tenant_id() AND p.status = 'ACTIVE' AND p.currency = quote.currency)),
               valid_until = $2::timestamptz,
               public_token_hash = decode($3, 'hex')
         WHERE tenant_id = app_tenant_id() AND id = $1::uuid
@@ -602,19 +669,44 @@ export async function approveAndSendMerchantQuote(
         [quoteId, issued.number],
       )
 
+      // D2-03: issuing a quote moves its inquiry to 已报价; only along the edges inquiryMachine allows (e.g. not from WON).
+      const inq = (
+        await tx.query<{ id: string; status: (typeof inquiryMachine.states)[number] }>(
+          `SELECT i.id, i.status FROM quote q JOIN inquiry i ON i.tenant_id = q.tenant_id AND i.id = q.inquiry_id
+            WHERE q.tenant_id = app_tenant_id() AND q.id = $1::uuid FOR UPDATE OF i`,
+          [quoteId],
+        )
+      ).rows[0]
+      if (inq && canTransition(inquiryMachine, inq.status, 'QUOTED', 'human')) {
+        await tx.query(`UPDATE inquiry SET status = 'QUOTED' WHERE tenant_id = app_tenant_id() AND id = $1::uuid`, [inq.id])
+        await tx.query(
+          `INSERT INTO inquiry_event (tenant_id, inquiry_id, actor_type, actor_id, type, payload)
+           VALUES (app_tenant_id(), $1::uuid, 'USER', app_user_id(), 'STATUS_CHANGE', jsonb_build_object('from', $2::text, 'to', 'QUOTED'))`,
+          [inq.id, inq.status],
+        )
+      }
+
       const siteMetaRes = await tx.query<{ default_locale: string | null; active_hostname: string | null }>(
         `SELECT (SELECT s.default_locale FROM site s WHERE s.tenant_id = app_tenant_id() ORDER BY s.created_at ASC LIMIT 1) AS default_locale,
               (SELECT d.hostname FROM site_domain d WHERE d.tenant_id = app_tenant_id() AND d.status = 'ACTIVE' ORDER BY d.is_primary DESC, d.created_at ASC LIMIT 1) AS active_hostname`,
       )
       const siteMeta = siteMetaRes.rows[0]
-      const links = buildMerchantBuyerQuoteLinks({
+      const linkParams = {
         tenantId: session.tenantId,
         tenantSlug: cur.tenant_slug,
         buyerToken: rawBuyerToken,
         activePrimaryHostname: siteMeta?.active_hostname ?? null,
-        locale: cur.locale,
         defaultLocale: siteMeta?.default_locale ?? 'en',
+      }
+      // 报价语种只有在线上站点真的发布了它时才进链接，否则买家会打开 404
+      const plain = buildMerchantBuyerQuoteLinks(linkParams)
+      const platform = buildMerchantBuyerQuoteLinks({ ...linkParams, activePrimaryHostname: null })
+      const published = await hasPublishedQuoteLocale({
+        tenantId: session.tenantId,
+        hostnames: [new URL(plain.storefrontBaseUrl).hostname, new URL(platform.storefrontBaseUrl).hostname],
+        locale: cur.locale,
       })
+      const links = published ? buildMerchantBuyerQuoteLinks({ ...linkParams, locale: cur.locale }) : plain
 
       const readback = await tx.query<QuoteSqlRow>(`${QUOTE_SUMMARY_QUERY} WHERE q.tenant_id = app_tenant_id() AND q.id = $1::uuid`, [quoteId])
       const row = readback.rows[0]
@@ -662,8 +754,15 @@ export async function createMerchantPaymentRequest(
     const perm = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'payment_request.create', 'write') AS allowed`)
     if (!perm.rows[0]?.allowed) throw new AppError('forbidden', 'insufficient permission to create payment request')
 
-    const qRes = await tx.query<{ id: string; status: string; currency: string; total_minor: string; inquiry_id: string | null }>(
-      `SELECT id, status, currency, total_minor::text AS total_minor, inquiry_id
+    const qRes = await tx.query<{
+      id: string
+      status: string
+      currency: string
+      total_minor: string
+      inquiry_id: string | null
+      payout_account_id: string | null
+    }>(
+      `SELECT id, status, currency, total_minor::text AS total_minor, inquiry_id, payout_account_id
          FROM quote
         WHERE tenant_id = app_tenant_id() AND id = $1::uuid
         FOR UPDATE`,
@@ -681,12 +780,23 @@ export async function createMerchantPaymentRequest(
 
     // 读取已有 ACTIVE payment_plan；若不存在则按传入里程碑或默认 100% 单里程碑创建
     let planId = ''
-    const existingPlanRes = await tx.query<{ id: string }>(
-      `SELECT id FROM payment_plan WHERE tenant_id = app_tenant_id() AND quote_id = $1::uuid AND status = 'ACTIVE' FOR UPDATE`,
+    const existingPlanRes = await tx.query<{ id: string; milestones: { seq: number; kind: string; amount_minor: number }[] }>(
+      `SELECT id, milestones FROM payment_plan WHERE tenant_id = app_tenant_id() AND quote_id = $1::uuid AND status = 'ACTIVE' FOR UPDATE`,
       [quote.id],
     )
-    if (existingPlanRes.rows[0]) {
-      planId = existingPlanRes.rows[0].id
+    const existingPlan = existingPlanRes.rows[0]
+    if (existingPlan) {
+      // 已定的计划不能被请求里的另一套里程碑悄悄替换；名称不同不算。
+      const sent = input.planMilestones
+      const differs =
+        sent !== undefined &&
+        (sent.length !== existingPlan.milestones.length ||
+          existingPlan.milestones.some((m, i) => {
+            const s = sent[i]
+            return s?.seq !== m.seq || s.kind !== m.kind || BigInt(s.amountMinor) !== BigInt(m.amount_minor)
+          }))
+      if (differs) throw new AppError('conflict', 'the quote already has a different payment plan', { reason: PAYMENT_PLAN_CHANGED })
+      planId = existingPlan.id
     } else {
       const milestones =
         input.planMilestones && input.planMilestones.length > 0
@@ -725,6 +835,12 @@ export async function createMerchantPaymentRequest(
     }
 
     const milestoneSeq = input.milestoneSeq ?? 1
+    const inPlan = await tx.query<{ n: number }>(
+      `SELECT jsonb_array_length(milestones) AS n FROM payment_plan WHERE tenant_id = app_tenant_id() AND id = $1::uuid`,
+      [planId],
+    )
+    // 里程碑按 1..N 编号；超出时在这里报 400，连同刚建的计划一起回滚
+    if (milestoneSeq > Number(inPlan.rows[0]?.n ?? 0)) throw new AppError('invalid_input', `the payment plan has no milestone ${milestoneSeq}`)
 
     let pspConnectionId: string | null = null
     let provider: string | null = null
@@ -759,15 +875,16 @@ export async function createMerchantPaymentRequest(
       provider = conn.provider
       livemode = conn.mode === 'LIVE'
     } else if (input.method === 'BANK_TRANSFER') {
-      const paRes = await tx.query<{ id: string }>(
-        `SELECT id FROM payout_account
-          WHERE tenant_id = app_tenant_id()
-            AND ($1::uuid IS NULL OR id = $1::uuid)
-            AND status = 'ACTIVE'
-          ORDER BY created_at DESC
-          LIMIT 1`,
-        [input.payoutAccountId ?? null],
-      )
+      // payment_request_quote_payout_fkey: only the quote's own account can be used.
+      if (!quote.payout_account_id) {
+        throw new AppError('precondition_failed', 'this quote was sent without a bank account')
+      }
+      if (input.payoutAccountId && input.payoutAccountId !== quote.payout_account_id) {
+        throw new AppError('precondition_failed', 'the quote carries a different bank account')
+      }
+      const paRes = await tx.query<{ id: string }>(`SELECT id FROM payout_account WHERE tenant_id = app_tenant_id() AND id = $1::uuid AND status = 'ACTIVE'`, [
+        quote.payout_account_id,
+      ])
       const pa = paRes.rows[0]
       if (!pa) {
         throw new AppError('precondition_failed', 'no active locked payout account available')

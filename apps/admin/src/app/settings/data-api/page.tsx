@@ -143,7 +143,7 @@ export default async function DataExportAndOpenApiPage(props?: { readonly search
         </section>
 
         <div className="grid gap-6 lg:grid-cols-2">
-          <section className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
+          <section className="min-w-0 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
             <h2 id="g6-open-api-heading" className="text-base font-semibold text-ink">
               {isEn ? 'Read-Only Open API v1 Keys (One-Time Receipt)' : '只读开放接口密钥（Open API v1 · 一次性明文回执）'}
             </h2>
@@ -232,7 +232,7 @@ export default async function DataExportAndOpenApiPage(props?: { readonly search
             ) : null}
           </section>
 
-          <section className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
+          <section className="min-w-0 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
             <h2 id="g6-webhooks-heading" className="text-base font-semibold text-ink">
               {isEn ? 'HTTPS Webhook Event Subscriptions (Live Signed Delivery)' : 'HTTPS Webhook 事件订阅（实时签名推送）'}
             </h2>
@@ -240,6 +240,10 @@ export default async function DataExportAndOpenApiPage(props?: { readonly search
               {isEn
                 ? 'Automatically pushes HMAC-SHA256 signed HTTPS POST notifications on inquiry.created, payment.received, site.published, and quote.sent with DNS SSRF protection.'
                 : '在新询盘提交、收款确认、站点发布上线与报价单签发时，自动经 DNS 安全校验后向商户 HTTPS 端点发送带 X-Webhook-Signature (sha256=...) 签名的 JSON 通知。'}
+            </p>
+            <p className="mt-1 text-xs text-ink-muted [overflow-wrap:anywhere]">
+              {isEn ? 'Verify a request: ' : '验签方法：'}
+              <code>X-Webhook-Signature = &quot;sha256=&quot; + HMAC_SHA256(secret, X-Webhook-Timestamp + &quot;.&quot; + rawBody)</code>
             </p>
 
             <form method="POST" action="/api/r3r4/growth" aria-labelledby="g6-webhooks-heading" className="mt-4 space-y-3">
@@ -294,14 +298,14 @@ export default async function DataExportAndOpenApiPage(props?: { readonly search
                           <p className="truncate font-mono text-xs text-ink">{w.targetUrl}</p>
                           <p className="mt-0.5 text-xs text-ink-muted">
                             {w.subscribedEvents.join(' · ')} ·{' '}
-                            {w.deliveryVerified
+                            {w.latestDeliveryStatus === 'FAILED'
                               ? isEn
-                                ? `Verified (HTTP ${w.lastStatusCode ?? 200})`
-                                : `已验证投递（HTTP ${w.lastStatusCode ?? 200}）`
-                              : w.lastStatusCode !== null
+                                ? `Last delivery failed${w.latestDeliveryHttpStatus !== null ? ` (HTTP ${w.latestDeliveryHttpStatus})` : ''}`
+                                : `最近一次投递失败${w.latestDeliveryHttpStatus !== null ? `（HTTP ${w.latestDeliveryHttpStatus}）` : ''}`
+                              : w.deliveryVerified
                                 ? isEn
-                                  ? `Last HTTP ${w.lastStatusCode}`
-                                  : `最近响应 HTTP ${w.lastStatusCode}`
+                                  ? `Verified (HTTP ${w.lastStatusCode ?? 200})`
+                                  : `已验证投递（HTTP ${w.lastStatusCode ?? 200}）`
                                 : isEn
                                   ? 'Awaiting First Delivery'
                                   : '待首次触发投递'}
@@ -333,6 +337,40 @@ export default async function DataExportAndOpenApiPage(props?: { readonly search
                               {w.active ? (isEn ? 'Disable' : '停用') : isEn ? 'Enable' : '启用'}
                             </button>
                           </form>
+                          {(
+                            [
+                              [
+                                'rotate_webhook_secret',
+                                isEn ? 'New secret' : '更换密钥',
+                                isEn ? 'The current secret stops working at once.' : '现在的签名密钥会立即失效。',
+                                isEn ? 'Replace secret' : '确认更换',
+                              ],
+                              [
+                                'delete_webhook',
+                                isEn ? 'Delete' : '删除',
+                                isEn ? 'This also removes its delivery records.' : '它的推送记录会一并删除。',
+                                isEn ? 'Delete endpoint' : '确认删除',
+                              ],
+                            ] as const
+                          ).map(([action, label, warning, confirm]) => (
+                            <details key={action} className="text-xs text-ink">
+                              <summary className="ui-interactive inline-flex min-h-11 cursor-pointer items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 font-medium hover:bg-surface-hover">
+                                {label}
+                              </summary>
+                              <form method="POST" action="/api/r3r4/growth" className="mt-1 space-y-1">
+                                <input type="hidden" name="action" value={action} />
+                                <input type="hidden" name="webhookId" value={w.id} />
+                                <input type="hidden" name="returnTo" value="/settings/data-api" />
+                                <p className="text-ink-muted">{warning}</p>
+                                <button
+                                  type="submit"
+                                  className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-hover"
+                                >
+                                  {confirm}
+                                </button>
+                              </form>
+                            </details>
+                          ))}
                         </div>
                       </div>
                       {w.lastDryRunSignature ? (
@@ -410,6 +448,19 @@ export default async function DataExportAndOpenApiPage(props?: { readonly search
                         {d.responseExcerpt ? ` · ${d.responseExcerpt}` : ''}
                       </p>
                       <p className="truncate font-mono text-[11px] text-ink-muted">{d.signatureHeader}</p>
+                      {d.deliveryStatus === 'FAILED' ? (
+                        <form method="POST" action="/api/r3r4/growth">
+                          <input type="hidden" name="action" value="retry_webhook_delivery" />
+                          <input type="hidden" name="deliveryId" value={d.id} />
+                          <input type="hidden" name="returnTo" value="/settings/data-api" />
+                          <button
+                            type="submit"
+                            className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-hover"
+                          >
+                            {isEn ? 'Retry delivery' : '重新投递'}
+                          </button>
+                        </form>
+                      ) : null}
                     </li>
                   ))}
                 </ul>

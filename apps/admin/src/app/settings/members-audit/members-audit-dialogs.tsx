@@ -15,6 +15,7 @@ export interface RemoveMemberStepUpDialogProps {
   readonly submitting: boolean
   readonly onClose: () => void
   readonly onConfirm: () => void
+  readonly codeRequired?: boolean
 }
 
 export function RemoveMemberStepUpDialog({
@@ -27,6 +28,7 @@ export function RemoveMemberStepUpDialog({
   submitting,
   onClose,
   onConfirm,
+  codeRequired = true,
 }: RemoveMemberStepUpDialogProps) {
   const uid = useId()
   const titleId = `remove-member-title-${uid}`
@@ -107,29 +109,31 @@ export function RemoveMemberStepUpDialog({
             </div>
           ) : null}
 
-          <div className="space-y-1.5">
-            <label htmlFor={codeInputId} className="block text-sm font-medium text-ink">
-              {copy.codeLabel}
-            </label>
-            <input
-              id={codeInputId}
-              name="removeStepUpCode"
-              type="text"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              maxLength={6}
-              disabled={submitting}
-              value={code}
-              placeholder={copy.codePlaceholder}
-              aria-invalid={errorMessage ? 'true' : 'false'}
-              aria-describedby={errorMessage ? `${codeHintId} ${codeErrId}` : codeHintId}
-              onChange={(event) => onCodeChange(event.target.value)}
-              className="ui-interactive block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-2 font-mono text-sm tracking-widest text-ink"
-            />
-            <p id={codeHintId} className="text-xs text-ink-muted">
-              {copy.codeHint}
-            </p>
-          </div>
+          {codeRequired ? (
+            <div className="space-y-1.5">
+              <label htmlFor={codeInputId} className="block text-sm font-medium text-ink">
+                {copy.codeLabel}
+              </label>
+              <input
+                id={codeInputId}
+                name="removeStepUpCode"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                disabled={submitting}
+                value={code}
+                placeholder={copy.codePlaceholder}
+                aria-invalid={errorMessage ? 'true' : 'false'}
+                aria-describedby={errorMessage ? `${codeHintId} ${codeErrId}` : codeHintId}
+                onChange={(event) => onCodeChange(event.target.value)}
+                className="ui-interactive block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-2 font-mono text-sm tracking-widest text-ink"
+              />
+              <p id={codeHintId} className="text-xs text-ink-muted">
+                {copy.codeHint}
+              </p>
+            </div>
+          ) : null}
 
           {errorMessage ? (
             <p

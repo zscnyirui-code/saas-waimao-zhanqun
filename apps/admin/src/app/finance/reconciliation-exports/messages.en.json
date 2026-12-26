@@ -1,6 +1,10 @@
 {
   "pageTitle": "Daily & Monthly Reconciliation Exports",
   "pageSubtitle": "Review gross receipts, refund deductions, fees, and lossless net settlement totals by daily or monthly cycle, preview formula-safe CSV rows, and manage export receipts.",
+  "taxNotice": {
+    "own": "Invoicing and tax filing are your own responsibility. This notice is not tax advice.",
+    "malaysia": "Malaysia: the e-invoice threshold is RM 3,000,000 (since 1 September 2026). Confirm with HASiL or your tax adviser whether it applies to you."
+  },
   "nav": {
     "backToQuotes": "Back to Quotes & Payments",
     "openWallet": "Open Wallet & Billing",
@@ -92,6 +96,11 @@
       "daily": "Daily",
       "monthly": "Monthly"
     },
+    "unknownFee": {
+      "fee": "Unknown",
+      "partialFee": "{amount} + unknown",
+      "net": "{amount} (before unknown fees)"
+    },
     "clearingInternalOnly": "External channel unconnected (internal ledger only)",
     "table": {
       "caption": "Daily and monthly financial settlement reconciliation breakdown",
@@ -127,5 +136,12 @@
       "counterparty": "Batch & Counterparty Summary",
       "clearingSource": "Clearing Source"
     }
+  },
+  "history": {
+    "heading": "Past exports",
+    "description": "The 20 latest exports generated in this workspace.",
+    "empty": "No export has been generated yet.",
+    "rows": "{count} rows",
+    "noFile": "The file was not kept for this export. Generate a new one."
   }
 }

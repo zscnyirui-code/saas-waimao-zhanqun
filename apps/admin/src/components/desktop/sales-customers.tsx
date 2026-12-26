@@ -4,7 +4,8 @@
 // 复用 SegmentedControl、DataRow、ListItem、SkeletonTable、Breadcrumb、Sheet、Button 共用原语，结合原生 <dialog> 完成隐私导出与删除确认闭环。
 // 严格保持主页面 /customers/import 与 /customers/follow-ups 在主区 DOM 中各唯一出现 1 次（100% 兼容既有 adm-crm-* 与 adm-desk-sales 锁测）。
 import Link from 'next/link'
-import { type FormEvent, type MouseEvent, type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { type FormEvent, type MouseEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { AddCustomerForm } from '@/app/customers/add-customer'
 import {
   buildCrmLiveSnapshot,
   buildPrivacyEraseAuditReceipt,
@@ -25,6 +26,7 @@ import {
   parseDueFollowUpsPayload,
   parseEditBaselinesPayload,
 } from '@/app/customers/customers-crm-model'
+import { DrawerPrivacy } from '@/app/customers/drawer-privacy'
 import { Icon } from '@/components/icons'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
@@ -32,8 +34,8 @@ import { DataRow, ListItem } from '@/components/ui/data-row'
 import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmented-control'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { SkeletonTable } from '@/components/ui/skeleton'
-import type { SortDirection } from '@/components/ui/sortable-header'
-import { cn } from '@/lib/utils'
+import { SortableHeader } from '@/components/ui/sortable-header'
+import { useTableSort } from '@/components/ui/use-table-sort'
 import { getSalesDesktopCopy } from './sales-messages'
 import {
   type CustomerSortKey,
@@ -41,8 +43,6 @@ import {
   type DesktopCustomerRow,
   type DesktopViewState,
   filterCustomerRows,
-  nextSortState,
-  type SortState,
   sortCustomerRows,
 } from './sales-view-state'
 
@@ -72,45 +72,7 @@ function useDrawerFocus() {
   return { openFrom, restoreFocus }
 }
 
-function CustomerSortableHeader({ sort, onSort, children }: { sort: SortDirection; onSort: () => void; children: ReactNode }) {
-  const ariaSort = sort === 'asc' ? 'ascending' : sort === 'desc' ? 'descending' : undefined
-  return (
-    <th
-      scope="col"
-      data-slot="sortable-header"
-      data-sort={sort}
-      aria-sort={ariaSort}
-      className="bg-surface-muted p-0 text-left text-sm font-medium leading-[1.375rem]"
-    >
-      <button
-        type="button"
-        onClick={onSort}
-        className={cn(
-          'ui-interactive inline-flex h-full min-h-11 w-full items-center gap-1 px-3 py-2 text-left font-medium hover:bg-surface-hover',
-          sort === 'none' ? 'text-ink-muted hover:text-ink' : 'text-ink',
-        )}
-      >
-        <span>{children}</span>
-        <svg
-          aria-hidden="true"
-          focusable="false"
-          viewBox="0 0 16 16"
-          width={14}
-          height={14}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.75"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className="shrink-0"
-        >
-          <path d="M5 6.5 8 3.5l3 3" className={sort === 'asc' ? 'text-ink opacity-100' : 'text-ink-subtle opacity-50'} />
-          <path d="M5 9.5 8 12.5l3-3" className={sort === 'desc' ? 'text-ink opacity-100' : 'text-ink-subtle opacity-50'} />
-        </svg>
-      </button>
-    </th>
-  )
-}
+const CUSTOMER_SORT_KEYS: readonly CustomerSortKey[] = ['company', 'contact', 'country', 'inquiries', 'revenue', 'lastInteraction']
 
 export interface SalesCustomersDesktopProps {
   locale: string
@@ -125,6 +87,10 @@ export interface SalesCustomersDesktopProps {
   liveCrm?: boolean
   routeEntryGuard?: boolean
   throughOn?: string
+  /** Set on the real page: export and erasure become recorded, authenticator-verified requests */
+  privacyTenantId?: string
+  /** The member may create quotes: the drawer then starts one for the open customer */
+  canQuote?: boolean
   onPrivacyExport?: (pkg: CustomerPrivacyExportPackage) => void | Promise<void>
   onPrivacyErase?: (req: { customerId: string; company: string; confirmPhrase: string }) => void | Promise<void>
 }
@@ -142,6 +108,8 @@ export function SalesCustomersDesktop({
   liveCrm = false,
   routeEntryGuard = false,
   throughOn,
+  privacyTenantId,
+  canQuote,
   onPrivacyExport,
   onPrivacyErase,
 }: SalesCustomersDesktopProps) {
@@ -151,7 +119,7 @@ export function SalesCustomersDesktop({
 
   const [viewState, setViewState] = useState<DesktopViewState>(initialState)
   const [stage, setStage] = useState<CustomerStageFilter>('all')
-  const [sort, setSort] = useState<SortState<CustomerSortKey>>({ key: 'company', direction: 'none' })
+  const sort = useTableSort<DesktopCustomerRow, CustomerSortKey>({ columns: CUSTOMER_SORT_KEYS })
   const [detailTarget, setDetailTarget] = useState<DesktopCustomerRow | null>(null)
   const detailFocus = useDrawerFocus()
   const addFocus = useDrawerFocus()
@@ -201,6 +169,8 @@ export function SalesCustomersDesktop({
   const [eraseSubmitting, setEraseSubmitting] = useState(false)
   const [eraseError, setEraseError] = useState<string | null>(null)
   const [eraseReceipts, setEraseReceipts] = useState<Record<string, CustomerPrivacyEraseReceipt>>({})
+
+  const [privacyAction, setPrivacyAction] = useState<'export' | 'erase' | null>(null)
 
   useEffect(() => {
     setViewState(initialState)
@@ -340,15 +310,10 @@ export function SalesCustomersDesktop({
     return map
   }, [effectiveRows])
 
-  const visibleRows = useMemo(() => sortCustomerRows(filterCustomerRows(effectiveRows, stage), sort), [effectiveRows, stage, sort])
-
-  function dirFor(key: CustomerSortKey): SortDirection {
-    return sort.key === key ? sort.direction : 'none'
-  }
-
-  function handleSort(key: CustomerSortKey) {
-    setSort((prev) => nextSortState(prev, key))
-  }
+  const visibleRows = useMemo(
+    () => sortCustomerRows(filterCustomerRows(effectiveRows, stage), { key: sort.sortKey ?? 'company', direction: sort.direction }),
+    [effectiveRows, stage, sort.sortKey, sort.direction],
+  )
 
   function openDetail(row: DesktopCustomerRow | null) {
     setExportDialogOpen(false)
@@ -358,6 +323,7 @@ export function SalesCustomersDesktop({
     setErasePhrase('')
     setEraseBlurTouched(false)
     setEraseSubmitAttempted(false)
+    setPrivacyAction(null)
     setDetailTarget(row)
     setDetailOpen(true)
   }
@@ -366,6 +332,7 @@ export function SalesCustomersDesktop({
     if (!nextOpen) {
       setExportDialogOpen(false)
       setEraseDialogOpen(false)
+      setPrivacyAction(null)
     }
     setDetailOpen(nextOpen)
   }
@@ -463,10 +430,9 @@ export function SalesCustomersDesktop({
     }
   }
 
-  const sortAnnouncement =
-    sort.direction === 'none'
-      ? ''
-      : `${copy.common.sortedBy}: ${t.columns[sort.key]} (${sort.direction === 'asc' ? copy.common.ascending : copy.common.descending})`
+  const sortAnnouncement = !sort.sortKey
+    ? ''
+    : `${copy.common.sortedBy}: ${t.columns[sort.sortKey]} (${sort.direction === 'asc' ? copy.common.ascending : copy.common.descending})`
 
   const currentExportReceipt = detailTarget ? (exportReceipts[detailTarget.id] ?? null) : null
   const currentEraseReceipt = detailTarget ? (eraseReceipts[detailTarget.id] ?? null) : null
@@ -513,7 +479,7 @@ export function SalesCustomersDesktop({
               </Link>
             </Button>
           )}
-          <Button type="button" variant="default" className="hidden min-h-11 md:inline-flex" onClick={addFocus.openFrom(() => setAddOpen(true))}>
+          <Button type="button" variant="default" className="min-h-11" onClick={addFocus.openFrom(() => setAddOpen(true))}>
             {t.actions.addCustomer}
           </Button>
         </div>
@@ -680,24 +646,24 @@ export function SalesCustomersDesktop({
                 </caption>
                 <thead>
                   <tr className="border-b border-line">
-                    <CustomerSortableHeader sort={dirFor('company')} onSort={() => handleSort('company')}>
+                    <SortableHeader sort={sort.dirFor('company')} onSort={() => sort.toggle('company')}>
                       {t.columns.company}
-                    </CustomerSortableHeader>
-                    <CustomerSortableHeader sort={dirFor('contact')} onSort={() => handleSort('contact')}>
+                    </SortableHeader>
+                    <SortableHeader sort={sort.dirFor('contact')} onSort={() => sort.toggle('contact')}>
                       {t.columns.contact}
-                    </CustomerSortableHeader>
-                    <CustomerSortableHeader sort={dirFor('country')} onSort={() => handleSort('country')}>
+                    </SortableHeader>
+                    <SortableHeader sort={sort.dirFor('country')} onSort={() => sort.toggle('country')}>
                       {t.columns.country}
-                    </CustomerSortableHeader>
-                    <CustomerSortableHeader sort={dirFor('inquiries')} onSort={() => handleSort('inquiries')}>
+                    </SortableHeader>
+                    <SortableHeader sort={sort.dirFor('inquiries')} onSort={() => sort.toggle('inquiries')}>
                       {t.columns.inquiries}
-                    </CustomerSortableHeader>
-                    <CustomerSortableHeader sort={dirFor('revenue')} onSort={() => handleSort('revenue')}>
+                    </SortableHeader>
+                    <SortableHeader sort={sort.dirFor('revenue')} onSort={() => sort.toggle('revenue')}>
                       {t.columns.revenue}
-                    </CustomerSortableHeader>
-                    <CustomerSortableHeader sort={dirFor('lastInteraction')} onSort={() => handleSort('lastInteraction')}>
+                    </SortableHeader>
+                    <SortableHeader sort={sort.dirFor('lastInteraction')} onSort={() => sort.toggle('lastInteraction')}>
                       {t.columns.lastInteraction}
-                    </CustomerSortableHeader>
+                    </SortableHeader>
                     <th scope="col" className="bg-surface-muted px-3 py-2 text-sm font-medium text-ink-muted">
                       {t.columns.tag}
                     </th>
@@ -759,8 +725,9 @@ export function SalesCustomersDesktop({
           closeLabel={copy.common.close}
           onCloseAutoFocus={detailFocus.restoreFocus}
           onEscapeKeyDown={(event) => {
-            if (exportDialogOpen || eraseDialogOpen || nestedEscapeConsumedRef.current) {
+            if (exportDialogOpen || eraseDialogOpen || privacyAction || nestedEscapeConsumedRef.current) {
               event.preventDefault()
+              if (privacyAction) setPrivacyAction(null)
               if (exportDialogOpen) closeExportDialog()
               else if (eraseDialogOpen) closeEraseDialog()
             }
@@ -787,9 +754,11 @@ export function SalesCustomersDesktop({
                 </SheetDescription>
               </div>
               <div className="flex flex-wrap gap-2">
-                <Button type="button" variant="outline" size="sm" className="min-h-11" disabled={!detailTarget}>
-                  {t.detail.actions.shareCard}
-                </Button>
+                {!privacyTenantId && (
+                  <Button type="button" variant="outline" size="sm" className="min-h-11" disabled={!detailTarget}>
+                    {t.detail.actions.shareCard}
+                  </Button>
+                )}
                 <Button
                   ref={exportTriggerRef}
                   type="button"
@@ -798,13 +767,22 @@ export function SalesCustomersDesktop({
                   className="min-h-11"
                   data-action="open-privacy-export"
                   disabled={!detailTarget}
-                  onClick={openExportDialog}
+                  onClick={() => (privacyTenantId ? setPrivacyAction('export') : openExportDialog())}
                 >
                   {t.detail.actions.exportData}
                 </Button>
-                <Button type="button" variant="default" size="sm" className="min-h-11" disabled={!detailTarget}>
-                  {t.detail.actions.newQuote}
-                </Button>
+                {!privacyTenantId && (
+                  <Button type="button" variant="default" size="sm" className="min-h-11" disabled={!detailTarget}>
+                    {t.detail.actions.newQuote}
+                  </Button>
+                )}
+                {privacyTenantId && canQuote && detailTarget && (
+                  <Button asChild variant="default" size="sm" className="min-h-11">
+                    <Link href={`/quotes/editor?contact=${detailTarget.id}`} prefetch={false}>
+                      {t.detail.actions.newQuote}
+                    </Link>
+                  </Button>
+                )}
               </div>
             </div>
           </SheetHeader>
@@ -945,13 +923,24 @@ export function SalesCustomersDesktop({
                   className="min-h-11"
                   data-action="open-privacy-erase"
                   disabled={!detailTarget}
-                  onClick={openEraseDialog}
+                  onClick={() => (privacyTenantId ? setPrivacyAction('erase') : openEraseDialog())}
                 >
                   {t.detail.privacyAction}
                 </Button>
               </section>
             </div>
           </div>
+
+          {privacyTenantId && (
+            <DrawerPrivacy
+              locale={locale}
+              tenantId={privacyTenantId}
+              action={privacyAction}
+              customer={detailTarget}
+              buildFile={() => detailTarget && buildPrivacyExportPackage(detailTarget, crmSnapshot, new Date().toISOString())}
+              onClose={() => setPrivacyAction(null)}
+            />
+          )}
 
           {/* 原生 <dialog> #1：客户隐私数据导出确认与结构化 JSON 预览（遵循 MWG dialog：无冗余 role / aria-modal） */}
           {exportDialogOpen && detailTarget && pendingExportPackage ? (
@@ -1157,6 +1146,7 @@ export function SalesCustomersDesktop({
             <SheetTitle className="type-h2 text-ink">{t.addSheet.title}</SheetTitle>
             <SheetDescription className="type-body text-ink-muted">{t.addSheet.body}</SheetDescription>
           </SheetHeader>
+          <AddCustomerForm locale={locale} />
           <div className="mt-2 flex justify-end">
             <Button type="button" variant="outline" className="min-h-11" onClick={() => setAddOpen(false)}>
               {copy.common.close}

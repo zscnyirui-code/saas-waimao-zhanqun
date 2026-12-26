@@ -45,10 +45,14 @@ export interface QuoteLineItemInput {
   readonly unit?: string | null
   readonly unitPriceMinor: bigint | number | string | null
   readonly taxBps?: number | string | null
+  readonly kind?: string | null
+  readonly productId?: string | null
 }
 
 export interface NormalizedQuoteLineItem {
   readonly id: string
+  readonly kind?: 'ITEM' | 'SHIPPING'
+  readonly productId?: string | null
   readonly shortRef: string
   readonly sku: string
   readonly description: string
@@ -105,6 +109,8 @@ export interface QuoteDetailRecordInput {
   readonly supersededByQuoteId?: string | null
   readonly supersededByVersion?: number | null
   readonly shareUrl?: string | null
+  readonly updatedAtIso?: string | null
+  readonly freightLabel?: string | null
   readonly lines?: readonly QuoteLineItemInput[]
 }
 
@@ -116,6 +122,8 @@ export interface QuoteEditorSnapshotInput {
   readonly approverDisplay?: string | null
   readonly emailConfigured?: boolean
   readonly pdfServiceConnected?: boolean
+  /** 快照来自数据库里的报价：隐藏库里没有的字段（SKU、税率、折扣），币种不可改 */
+  readonly storedQuote?: boolean
   readonly quote?: QuoteDetailRecordInput | null
   readonly lines?: readonly QuoteLineItemInput[]
   readonly revisions?: readonly QuoteRevisionRecordInput[]
@@ -135,7 +143,10 @@ export interface NormalizedQuoteSnapshot {
   readonly version: number
   readonly status: QuoteLifecycleStatus
   readonly currency: string
-  readonly incoterm: QuoteIncoterm
+  readonly storedQuote: boolean
+  readonly updatedAtIso: string | null
+  readonly freightLabel: string | null
+  readonly incoterm: QuoteIncoterm | ''
   readonly incotermPlace: string
   readonly freightMinorText: string
   readonly discountMinorText: string
@@ -476,6 +487,7 @@ export function calculateQuoteTotals(input: {
 
 export function normalizeQuoteStatus(raw: string | null | undefined): QuoteLifecycleStatus {
   const upper = (raw ?? '').trim().toUpperCase()
+  if (upper === 'REVISED') return 'SUPERSEDED'
   for (const item of QUOTE_LIFECYCLE_STATUSES) {
     if (item === upper) return item
   }
@@ -630,7 +642,8 @@ export function normalizeQuoteSnapshot(raw: QuoteEditorSnapshotInput, fallbackQu
   const version = Number.isInteger(versionRaw) && versionRaw > 0 ? versionRaw : 1
   const status = normalizeQuoteStatus(quoteObj?.status)
   const currency = normalizeCurrencyCode(quoteObj?.currency)
-  const incoterm = normalizeIncoterm(quoteObj?.incoterm)
+  const storedQuote = raw.storedQuote === true
+  const incoterm = storedQuote && !quoteObj?.incoterm ? '' : normalizeIncoterm(quoteObj?.incoterm)
 
   const rawLines = quoteObj?.lines ?? raw.lines ?? []
   const lines: NormalizedQuoteLineItem[] = rawLines.map((line, index) => {
@@ -642,7 +655,10 @@ export function normalizeQuoteSnapshot(raw: QuoteEditorSnapshotInput, fallbackQu
       description: redactRawUuids((line.description ?? '').trim(), 'ITM'),
       quantity: (line.quantity ?? '1').trim() || '1',
       unit: redactRawUuids((line.unit ?? 'pcs').trim() || 'pcs', 'UNT'),
-      unitPriceMinorText: toMinorBigInt(line.unitPriceMinor ?? 0n).toString(),
+      // 未定价的行保持空白：补成 0 会让它能按零价发出
+      unitPriceMinorText: line.unitPriceMinor === null ? '' : toMinorBigInt(line.unitPriceMinor).toString(),
+      kind: line.kind === 'SHIPPING' ? ('SHIPPING' as const) : ('ITEM' as const),
+      productId: line.productId ?? null,
       taxPercentText: formatTaxBpsToPercentText(line.taxBps ?? 0),
     }
   })
@@ -699,6 +715,9 @@ export function normalizeQuoteSnapshot(raw: QuoteEditorSnapshotInput, fallbackQu
     version,
     status,
     currency,
+    storedQuote,
+    updatedAtIso: quoteObj?.updatedAtIso ?? null,
+    freightLabel: quoteObj?.freightLabel ?? null,
     incoterm,
     incotermPlace: redactRawUuids((quoteObj?.incotermPlace ?? '').trim(), 'LOC'),
     freightMinorText: toMinorBigInt(quoteObj?.freightMinor ?? 0n).toString(),

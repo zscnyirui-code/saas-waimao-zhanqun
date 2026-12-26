@@ -1,0 +1,591 @@
+// /dsar-workflow 专页：商户成员在后台提交的个人数据请求（DATA_SUBJECT_REQUEST 工单）与买家端提交的计时台账 data_subject_request。
+// 员工接手、转交商户（BUYER_SITE）、核验身份、记录处理步骤、导出成员本人数据、办结；每一步都写 audit_log，且支持 CSR 短码解析。本页不删除、不更正任何业务数据。
+
+import { createHash, randomUUID } from 'node:crypto'
+import { AppError, type StaffRole } from '@platform/core'
+import { scrubDsarRawUuids, toDsarShortRef } from '@/app/dsar-workflow/dsar-workflow-model'
+import type { getOpsDb } from '@/server/db'
+import { isValidOpsUuid, verifyOpsPlatformStaffInDb } from '../../../../packages/db-repositories/src/ops-platform-wiring.ts'
+
+type OpsDb = Awaited<ReturnType<typeof getOpsDb>>
+type OpsTx = Parameters<Parameters<OpsDb['asPlatform']>[1]>[0]
+type Row = Record<string, unknown>
+
+export const DSAR_WRITE_ROLES: readonly StaffRole[] = ['PLATFORM_ADMIN', 'OPERATIONS']
+
+export type OpsDsarKind = 'ACCESS' | 'RECTIFICATION' | 'ERASURE' | 'PORTABILITY'
+
+const SHORT_CSR_RE = /^CSR-[2-9A-Z]{6}$/i
+
+export interface OpsDsarCase {
+  /** 工单编号；买家端提交、没有工单的请求用请求自己的编号 */
+  readonly id: string
+  /** 脱敏安全短码（CSR-XXXXXX），用于 SSR/DOM 渲染与前端路由提交，零 36 位 UUID 暴露 */
+  readonly shortRef: string
+  readonly kind: OpsDsarKind
+  /** MEMBER 成员本人；BUYER_FILED 商户替某位买家向平台提交（只能记录步骤、回复结束）；BUYER_SITE 买家在商户网站上提交，平台可转交商户跟进或结案 */
+  readonly source: 'MEMBER' | 'BUYER_FILED' | 'BUYER_SITE'
+  readonly buyer: string | null
+  readonly tenantName: string
+  readonly requester: string
+  readonly note: string
+  readonly exportFormat: string | null
+  readonly status: 'NEW' | 'RECEIVED' | 'IN_PROGRESS' | 'FORWARDED' | 'COMPLETED' | 'REJECTED'
+  readonly ticketStatus: string | null
+  readonly receivedAt: string
+  readonly dueAt: string
+  readonly identityVerifiedAt: string | null
+  readonly handlerName: string | null
+  readonly outcomeNote: string | null
+  readonly exportedAt: string | null
+  readonly steps: readonly { readonly action: string; readonly staffName: string; readonly reason: string; readonly at: string }[]
+}
+
+export interface OpsDsarView {
+  readonly cases: readonly OpsDsarCase[]
+  /** 法定最低保留期（删除请求办结时会原样告诉申请人） */
+  readonly retention: readonly { readonly category: string; readonly years: number }[]
+}
+
+const TENANT_NAME = `coalesce(nullif(t.display_name_zh, ''), t.legal_name)`
+const DAY_MS = 86_400_000
+const KIND_BY_CONTEXT: Record<string, OpsDsarKind> = {
+  lookup: 'ACCESS',
+  portability: 'PORTABILITY',
+  rectification: 'RECTIFICATION',
+  erasure: 'ERASURE',
+  export: 'PORTABILITY',
+  erase: 'ERASURE',
+}
+type TicketContext = { kind?: string; note?: string; exportFormat?: string | null; privacyContactId?: string; action?: string }
+const RETENTION_LABEL: Record<string, readonly [string, string]> = {
+  PAYMENT_RECORD: ['payment records', '收款记录'],
+  WALLET_RECORD: ['wallet records', '钱包账目'],
+  AUDIT_LOG: ['audit logs', '审计日志'],
+  OFFICIAL_REQUEST: ['official requests', '官方调证记录'],
+  SOCIAL_PUBLISH_EVIDENCE: ['social publishing evidence', '社媒发布留痕'],
+}
+
+const iso = (value: unknown) => (value ? new Date(value as string | Date).toISOString() : null)
+
+async function statutoryRetention(tx: OpsTx) {
+  const { rows } = await tx.query<{ data_category: string; years: number }>(
+    `SELECT data_category, (extract(epoch FROM retention) / 31557600)::int AS years
+       FROM retention_policy WHERE is_minimum AND retention IS NOT NULL AND country IS NULL ORDER BY data_category`,
+  )
+  return rows.map((r) => ({ category: r.data_category, years: Number(r.years) }))
+}
+
+export async function readOpsDsarFromDb(
+  db: OpsDb,
+  input: { readonly staffId: string; readonly email: string },
+): Promise<{ readonly staffRole: StaffRole; readonly view: OpsDsarView }> {
+  const reason = '运营台读取个人数据请求队列'
+  const staff = await verifyOpsPlatformStaffInDb(db, { ...input, reason })
+  const canSeeContact = DSAR_WRITE_ROLES.includes(staff.staffRole)
+  const view = await db.asPlatform({ staffId: staff.staffId, reason }, async (tx) => {
+    const { rows } = await tx.query<Row>(
+      `WITH filed AS (
+         SELECT k.id AS ticket_id, d.id AS request_id, k.tenant_id, k.opened_by, k.context, k.status AS ticket_status,
+                k.created_at AS filed_at, k.resolution_due_at, k.assignee_id
+           FROM ticket k LEFT JOIN data_subject_request d ON d.tenant_id = k.tenant_id AND d.ticket_id = k.id
+          WHERE k.category = 'DATA_SUBJECT_REQUEST' AND k.context ?| array['kind', 'privacyContactId']
+         UNION ALL
+         SELECT NULL, d.id, d.tenant_id, d.subject_user_id, NULL, NULL, d.received_at, d.due_at, NULL
+           FROM data_subject_request d
+          WHERE NOT EXISTS (SELECT 1 FROM ticket k WHERE k.id = d.ticket_id AND k.context ?| array['kind', 'privacyContactId'])
+       )
+       SELECT f.*, d.request_type, d.status, d.identity_verified_at, d.due_at, d.outcome_note, d.details, d.requester_email,
+              d.requester_name, u.email, u.display_name, h.display_name AS handler_name, ${TENANT_NAME} AS tenant_name, c.name AS buyer_name, c.email AS buyer_email
+         FROM filed f
+         JOIN tenant t ON t.id = f.tenant_id
+         LEFT JOIN data_subject_request d ON d.id = f.request_id
+         LEFT JOIN user_account u ON u.id = f.opened_by
+         LEFT JOIN user_account h ON h.id = coalesce(d.handled_by, f.assignee_id)
+         LEFT JOIN contact c ON c.tenant_id = f.tenant_id AND c.id::text = f.context->>'privacyContactId'
+        ORDER BY (d.status IN ('COMPLETED', 'REJECTED') OR (d.id IS NULL AND f.ticket_status IN ('RESOLVED', 'CLOSED'))) IS TRUE, coalesce(d.due_at, f.resolution_due_at, f.filed_at + interval '30 days')
+        LIMIT 200`,
+    )
+    const ticketIds = rows.map((r) => r.ticket_id).filter(Boolean)
+    const buyerSiteIds = rows.filter((r) => !r.ticket_id && r.request_id).map((r) => r.request_id)
+    const steps = await tx.query<Row>(
+      `SELECT a.target_type, a.target_id, a.action, a.access_reason, a.created_at, u.display_name
+         FROM audit_log a LEFT JOIN user_account u ON u.id = a.staff_id
+        WHERE a.action LIKE 'privacy.request.%' AND a.actor_type = 'STAFF'
+          AND ((a.target_type = 'ticket' AND a.target_id = ANY($1::uuid[]))
+               OR (a.target_type = 'data_subject_request' AND a.target_id = ANY($2::uuid[])))
+        ORDER BY a.created_at`,
+      [ticketIds, buyerSiteIds],
+    )
+    const cases = rows.map((r): OpsDsarCase => {
+      const context = (r.context ?? {}) as TicketContext
+      const source = !r.ticket_id ? 'BUYER_SITE' : context.privacyContactId ? 'BUYER_FILED' : 'MEMBER'
+      const ticketState = r.ticket_status === 'RESOLVED' || r.ticket_status === 'CLOSED' ? 'REJECTED' : r.assignee_id ? 'IN_PROGRESS' : 'NEW'
+      const caseId = String(r.ticket_id ?? r.request_id).toLowerCase()
+      const targetType = r.ticket_id ? 'ticket' : 'data_subject_request'
+      const mine = steps.rows.filter((s) => s.target_type === targetType && String(s.target_id).toLowerCase() === caseId)
+      const email = String(r.requester_email ?? r.email ?? '')
+      const name = String(r.requester_name ?? r.display_name ?? '')
+      const rawNote = canSeeContact ? String(context.note ?? r.details ?? '') : ''
+      const rawOutcome = r.outcome_note ? scrubDsarRawUuids(String(r.outcome_note), 'CSR') : null
+      return {
+        id: caseId,
+        shortRef: toDsarShortRef(caseId, 'CSR'),
+        kind: (r.request_type as OpsDsarKind) ?? KIND_BY_CONTEXT[context.kind ?? context.action ?? ''] ?? 'ACCESS',
+        source,
+        buyer: source === 'BUYER_FILED' && canSeeContact ? [r.buyer_name, r.buyer_email].filter(Boolean).join(' · ') || null : null,
+        tenantName: String(r.tenant_name),
+        requester: canSeeContact ? (name ? `${name} <${email}>` : email) : `***@${email.split('@')[1] ?? ''}`,
+        note: scrubDsarRawUuids(rawNote, 'CSR'),
+        exportFormat: context.exportFormat ?? null,
+        status: source === 'BUYER_FILED' ? ticketState : ((r.status as OpsDsarCase['status']) ?? 'NEW'),
+        ticketStatus: (r.ticket_status as string | null) ?? null,
+        receivedAt: iso(r.filed_at) as string,
+        dueAt: iso(r.due_at ?? r.resolution_due_at) ?? new Date(Date.parse(iso(r.filed_at) as string) + 30 * DAY_MS).toISOString(),
+        identityVerifiedAt: iso(r.identity_verified_at),
+        handlerName: (r.handler_name as string | null) ?? null,
+        outcomeNote: rawOutcome,
+        exportedAt: iso(mine.findLast((s) => s.action === 'privacy.request.export')?.created_at),
+        steps: mine.map((s) => ({
+          action: String(s.action).slice('privacy.request.'.length),
+          staffName: String(s.display_name ?? ''),
+          reason: canSeeContact ? scrubDsarRawUuids(String(s.access_reason), 'CSR') : '',
+          at: iso(s.created_at) as string,
+        })),
+      }
+    })
+    return { cases, retention: await statutoryRetention(tx) }
+  })
+  return { staffRole: staff.staffRole, view }
+}
+
+interface OpenTicketCase {
+  readonly kind: 'TICKET'
+  readonly id: string
+  readonly tenantId: string
+  readonly openedBy: string
+  readonly ticketStatus: string
+  readonly context: TicketContext
+  readonly createdAt: string
+  readonly dueAt: string | null
+  readonly request: Row | null
+}
+
+interface OpenBuyerSiteCase {
+  readonly kind: 'BUYER_SITE'
+  readonly id: string
+  readonly tenantId: string
+  readonly request: Row
+}
+
+type OpenCase = OpenTicketCase | OpenBuyerSiteCase
+
+type ResolvedTarget = {
+  readonly kind: 'TICKET' | 'BUYER_SITE'
+  readonly id: string
+  readonly tenantId: string
+}
+
+async function resolveDsarTarget(db: OpsDb, staffId: string, rawRef: string, reason: string): Promise<ResolvedTarget> {
+  const trimmed: string = rawRef.trim()
+  const isUuid = isValidOpsUuid(trimmed as unknown)
+  if (!isUuid && !SHORT_CSR_RE.test(trimmed)) {
+    throw new AppError('invalid_input', 'bad id')
+  }
+
+  return db.asPlatform({ staffId, reason }, async (tx) => {
+    if (isUuid) {
+      const normalized = trimmed.toLowerCase()
+      const ticketRow = (
+        await tx.query<{ id: string; tenant_id: string }>(
+          `SELECT id::text AS id, tenant_id::text AS tenant_id
+             FROM ticket
+            WHERE id = $1::uuid AND category = 'DATA_SUBJECT_REQUEST' AND context ?| array['kind', 'privacyContactId']`,
+          [normalized],
+        )
+      ).rows[0]
+      if (ticketRow) {
+        return { kind: 'TICKET', id: ticketRow.id.toLowerCase(), tenantId: ticketRow.tenant_id.toLowerCase() }
+      }
+      const dsrRow = (
+        await tx.query<{ id: string; tenant_id: string }>(
+          `SELECT d.id::text AS id, d.tenant_id::text AS tenant_id
+             FROM data_subject_request d
+            WHERE d.id = $1::uuid
+              AND NOT EXISTS (SELECT 1 FROM ticket k WHERE k.id = d.ticket_id AND k.context ?| array['kind', 'privacyContactId'])`,
+          [normalized],
+        )
+      ).rows[0]
+      if (dsrRow) {
+        return { kind: 'BUYER_SITE', id: dsrRow.id.toLowerCase(), tenantId: dsrRow.tenant_id.toLowerCase() }
+      }
+      throw new AppError('not_found', 'request not found')
+    }
+
+    const targetShortRef = trimmed.toUpperCase()
+    const candidates = (
+      await tx.query<{ kind: 'TICKET' | 'BUYER_SITE'; id: string; tenant_id: string }>(
+        `SELECT 'TICKET'::text AS kind, k.id::text AS id, k.tenant_id::text AS tenant_id
+           FROM ticket k
+          WHERE k.category = 'DATA_SUBJECT_REQUEST' AND k.context ?| array['kind', 'privacyContactId']
+         UNION ALL
+         SELECT 'BUYER_SITE'::text AS kind, d.id::text AS id, d.tenant_id::text AS tenant_id
+           FROM data_subject_request d
+          WHERE NOT EXISTS (SELECT 1 FROM ticket k WHERE k.id = d.ticket_id AND k.context ?| array['kind', 'privacyContactId'])`,
+      )
+    ).rows.filter((row) => toDsarShortRef(row.id.toLowerCase(), 'CSR') === targetShortRef)
+
+    if (candidates.length === 0) {
+      throw new AppError('not_found', 'request not found')
+    }
+    if (candidates.length > 1) {
+      throw new AppError('conflict', 'ambiguous request short reference')
+    }
+    const found = candidates[0] as { kind: 'TICKET' | 'BUYER_SITE'; id: string; tenant_id: string }
+    return { kind: found.kind, id: found.id.toLowerCase(), tenantId: found.tenant_id.toLowerCase() }
+  })
+}
+
+/** 在写事务里锁住工单或买家端请求行；办结过的请求不能再动 */
+async function lockCase(tx: OpsTx, target: ResolvedTarget): Promise<OpenCase> {
+  if (target.kind === 'BUYER_SITE') {
+    const request = (await tx.query<Row>(`SELECT * FROM data_subject_request WHERE id = $1::uuid AND subject_kind = 'BUYER' FOR UPDATE`, [target.id])).rows[0]
+    if (!request) throw new AppError('not_found', 'request not found')
+    if (request.status === 'COMPLETED' || request.status === 'REJECTED') {
+      throw new AppError('conflict', 'request already closed')
+    }
+    return {
+      kind: 'BUYER_SITE',
+      id: target.id,
+      tenantId: String(request.tenant_id).toLowerCase(),
+      request,
+    }
+  }
+
+  const ticket = (
+    await tx.query<Row>(
+      `SELECT tenant_id, opened_by, status, context, created_at, resolution_due_at
+         FROM ticket WHERE id = $1::uuid AND category = 'DATA_SUBJECT_REQUEST' AND context ?| array['kind', 'privacyContactId'] FOR UPDATE`,
+      [target.id],
+    )
+  ).rows[0]
+  if (!ticket?.opened_by) throw new AppError('not_found', 'request not found')
+  const request = (await tx.query<Row>(`SELECT * FROM data_subject_request WHERE ticket_id = $1::uuid ORDER BY created_at LIMIT 1 FOR UPDATE`, [target.id]))
+    .rows[0]
+  if (request && (request.status === 'COMPLETED' || request.status === 'REJECTED')) throw new AppError('conflict', 'request already closed')
+  return {
+    kind: 'TICKET',
+    id: target.id,
+    tenantId: String(ticket.tenant_id).toLowerCase(),
+    openedBy: String(ticket.opened_by).toLowerCase(),
+    ticketStatus: String(ticket.status),
+    context: ticket.context as OpenTicketCase['context'],
+    createdAt: iso(ticket.created_at) as string,
+    dueAt: iso(ticket.resolution_due_at),
+    request: request ?? null,
+  }
+}
+
+async function audit(
+  tx: OpsTx,
+  tenantId: string,
+  staffId: string,
+  action: string,
+  targetType: 'ticket' | 'data_subject_request',
+  targetId: string,
+  reason: string,
+  metadata: Row = {},
+) {
+  await tx.query(
+    `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, access_reason, metadata)
+     VALUES ($1::uuid, 'STAFF', $2::uuid, $3, $4, $5::uuid, $6, $7::jsonb)`,
+    [tenantId, staffId, `privacy.request.${action}`, targetType, targetId, reason, JSON.stringify(metadata)],
+  )
+}
+
+function text(value: unknown, min: number, max: number): string {
+  const out = typeof value === 'string' ? value.trim() : ''
+  if (out.length < min || out.length > max) throw new AppError('invalid_input', 'text length out of range')
+  return out
+}
+
+async function withCase<T>(
+  db: OpsDb,
+  staffId: string,
+  email: string | null,
+  rawRef: string,
+  reason: string,
+  fn: (tx: OpsTx, found: OpenCase, staff: string) => Promise<T>,
+): Promise<T> {
+  const trimmed: string = rawRef.trim()
+  if (!isValidOpsUuid(trimmed as unknown) && !SHORT_CSR_RE.test(trimmed)) {
+    throw new AppError('invalid_input', 'bad id')
+  }
+  const staff = await verifyOpsPlatformStaffInDb(db, { staffId, email, reason: '运营台处理个人数据请求', allowedRoles: DSAR_WRITE_ROLES })
+  const resolved = await resolveDsarTarget(db, staff.staffId, trimmed, reason)
+  return db.asPlatform({ staffId: staff.staffId, reason, tenantId: resolved.tenantId }, async (tx) => fn(tx, await lockCase(tx, resolved), staff.staffId))
+}
+
+/** 删除请求结束时附在回复末尾：没有删任何数据，以及法定最低保留期 */
+async function nothingDeletedNote(tx: OpsTx, readerId: string | null): Promise<string> {
+  const locale = readerId
+    ? (await tx.query<{ preferred_locale: string }>(`SELECT preferred_locale FROM user_account WHERE id = $1::uuid`, [readerId])).rows[0]
+    : null
+  const en = !locale?.preferred_locale.startsWith('zh')
+  const kept = (await statutoryRetention(tx))
+    .map((r) => {
+      const label = RETENTION_LABEL[r.category]?.[en ? 0 : 1] ?? r.category
+      return en ? `${label} at least ${r.years} years` : `${label}至少 ${r.years} 年`
+    })
+    .join(en ? '; ' : '；')
+  return en
+    ? `\n\nNo data has been deleted by closing this request. Records the law requires us to keep: ${kept}.`
+    : `\n\n本次办结没有删除任何数据。依法必须保留的记录：${kept}。`
+}
+
+/** 买家在商户网站提交的请求（subject_kind='BUYER'，商户为控制者）：平台可转交商户跟进（FORWARDED）、记录步骤（note）或带说明按未执行结束（REJECTED） */
+async function handleBuyerSite(tx: OpsTx, found: OpenBuyerSiteCase, staffId: string, reason: string, body: Readonly<Record<string, unknown>>) {
+  const { id: requestId, tenantId, request } = found
+  if (body.action === 'forward') {
+    if (request.status === 'FORWARDED') throw new AppError('conflict', 'request already forwarded')
+    await tx.query(
+      `UPDATE data_subject_request
+          SET status = 'FORWARDED',
+              handled_by = $2::uuid,
+              due_at = coalesce(due_at, received_at + interval '30 days')
+        WHERE id = $1::uuid`,
+      [requestId, staffId],
+    )
+    return audit(tx, tenantId, staffId, 'forward', 'data_subject_request', requestId, reason)
+  }
+  if (body.action === 'note') {
+    return audit(tx, tenantId, staffId, 'note', 'data_subject_request', requestId, reason)
+  }
+  if (body.action !== 'close') throw new AppError('invalid_input', 'unknown action')
+  if (body.outcome !== 'REJECTED') {
+    throw new AppError('precondition_failed', 'buyer site request is controlled by the merchant and cannot be completed here')
+  }
+  if (request.status !== 'FORWARDED') {
+    throw new AppError('precondition_failed', 'forward the buyer request to the merchant first')
+  }
+  let reply = text(body.reply, 8, 3000)
+  if (request.request_type === 'ERASURE') {
+    reply += await nothingDeletedNote(tx, null)
+  }
+  await tx.query(
+    `UPDATE data_subject_request
+        SET status = 'REJECTED',
+            outcome_note = $2,
+            handled_by = $3::uuid,
+            due_at = coalesce(due_at, received_at + interval '30 days')
+      WHERE id = $1::uuid`,
+    [requestId, reply, staffId],
+  )
+  return audit(tx, tenantId, staffId, 'close', 'data_subject_request', requestId, reason, { outcome: 'REJECTED' })
+}
+
+/** 商户替买家提交的请求：接手、记录步骤、回复结束。本页不导出也不删除买家数据，所以没有“已完成”。 */
+async function handleBuyerFiled(tx: OpsTx, found: OpenTicketCase, staffId: string, ticketId: string, reason: string, body: Readonly<Record<string, unknown>>) {
+  const { tenantId } = found
+  if (found.ticketStatus === 'RESOLVED' || found.ticketStatus === 'CLOSED') throw new AppError('conflict', 'request already closed')
+  if (body.action === 'take') {
+    await tx.query(`UPDATE ticket SET assignee_id = $2::uuid WHERE id = $1::uuid`, [ticketId, staffId])
+    return audit(tx, tenantId, staffId, 'take', 'ticket', ticketId, reason)
+  }
+  if (body.action === 'note') return audit(tx, tenantId, staffId, 'note', 'ticket', ticketId, reason)
+  if (body.action !== 'close' || body.outcome !== 'REJECTED') throw new AppError('precondition_failed', 'this request can only be answered and closed')
+  let reply = text(body.reply, 8, 3000)
+  if (found.context.action === 'erase') reply += await nothingDeletedNote(tx, found.openedBy)
+  await tx.query(`INSERT INTO ticket_message (tenant_id, ticket_id, author_type, author_id, body) VALUES ($1::uuid, $2::uuid, 'STAFF', $3::uuid, $4)`, [
+    tenantId,
+    ticketId,
+    staffId,
+    reply,
+  ])
+  await tx.query(`UPDATE ticket SET status = 'RESOLVED', assignee_id = $2::uuid WHERE id = $1::uuid`, [ticketId, staffId])
+  return audit(tx, tenantId, staffId, 'close', 'ticket', ticketId, reason, { outcome: 'REJECTED' })
+}
+
+export async function mutateOpsDsarInDb(
+  db: OpsDb,
+  input: { readonly staffId: string; readonly email: string | null; readonly ticketId: string; readonly body: Readonly<Record<string, unknown>> },
+): Promise<void> {
+  const { body } = input
+  const reason = text(body.reason, 8, 500)
+  await withCase(db, input.staffId, input.email, input.ticketId, reason, async (tx, found, staffId) => {
+    if (found.kind === 'BUYER_SITE') {
+      return handleBuyerSite(tx, found, staffId, reason, body)
+    }
+
+    const ticketId = found.id
+    const { request, tenantId } = found
+    if (found.context.privacyContactId) return handleBuyerFiled(tx, found, staffId, ticketId, reason, body)
+
+    if (body.action === 'take') {
+      let requestId = request?.id
+      if (!requestId) {
+        const user = (
+          await tx.query<{ email: string | null; display_name: string }>(`SELECT email, display_name FROM user_account WHERE id = $1::uuid`, [found.openedBy])
+        ).rows[0]
+        if (!user?.email) throw new AppError('precondition_failed', 'member has no email address')
+        requestId = randomUUID()
+        await tx.query(
+          `INSERT INTO data_subject_request (id, tenant_id, ticket_id, request_type, subject_kind, requester_name, requester_email,
+             subject_user_id, details, idempotency_key, received_at)
+           VALUES ($1::uuid, $2::uuid, $3::uuid, $4, 'MERCHANT_USER', $5, $6, $7::uuid, $8, $9, $10::timestamptz)`,
+          [
+            requestId,
+            tenantId,
+            ticketId,
+            KIND_BY_CONTEXT[found.context.kind ?? ''] ?? 'ACCESS',
+            user.display_name.trim() || null,
+            user.email,
+            found.openedBy,
+            found.context.note || null,
+            `ticket:${ticketId}`,
+            found.createdAt,
+          ],
+        )
+      }
+      await tx.query(
+        `UPDATE data_subject_request SET status = 'IN_PROGRESS', handled_by = $2::uuid,
+           due_at = coalesce(due_at, $3::timestamptz, received_at + interval '30 days') WHERE id = $1::uuid`,
+        [requestId, staffId, found.dueAt],
+      )
+      await tx.query(`UPDATE ticket SET assignee_id = $2::uuid WHERE id = $1::uuid`, [ticketId, staffId])
+      await audit(tx, tenantId, staffId, 'take', 'ticket', ticketId, reason)
+      return
+    }
+
+    // 以下各步都要求已经接手
+    if (!request) throw new AppError('precondition_failed', 'take the request first')
+
+    if (body.action === 'verify') {
+      if (request.identity_verified_at) throw new AppError('conflict', 'identity already verified')
+      await tx.query(`UPDATE data_subject_request SET identity_verified_at = now() WHERE id = $1::uuid`, [request.id])
+      await audit(tx, tenantId, staffId, 'verify', 'ticket', ticketId, reason)
+      return
+    }
+
+    if (body.action === 'note') {
+      await audit(tx, tenantId, staffId, 'note', 'ticket', ticketId, reason)
+      return
+    }
+
+    if (body.action !== 'close') throw new AppError('invalid_input', 'unknown action')
+    const outcome = body.outcome
+    if (outcome !== 'COMPLETED' && outcome !== 'REJECTED') throw new AppError('invalid_input', 'bad outcome')
+    let reply = text(body.reply, 8, 3000)
+
+    if (outcome === 'COMPLETED') {
+      if (!request.identity_verified_at) throw new AppError('precondition_failed', 'identity not verified')
+      if (request.request_type === 'ERASURE') throw new AppError('precondition_failed', 'erasure is not performed here')
+      if (request.request_type === 'ACCESS' || request.request_type === 'PORTABILITY') {
+        const exported = await tx.query(`SELECT 1 FROM audit_log WHERE target_id = $1::uuid AND action = 'privacy.request.export' LIMIT 1`, [ticketId])
+        if (!exported.rows[0]) throw new AppError('precondition_failed', 'generate the data file first')
+      }
+    }
+
+    if (request.request_type === 'ERASURE') reply += await nothingDeletedNote(tx, found.openedBy)
+
+    await tx.query(`INSERT INTO ticket_message (tenant_id, ticket_id, author_type, author_id, body) VALUES ($1::uuid, $2::uuid, 'STAFF', $3::uuid, $4)`, [
+      tenantId,
+      ticketId,
+      staffId,
+      reply,
+    ])
+    await tx.query(`UPDATE data_subject_request SET status = $2, outcome_note = $3, handled_by = $4::uuid WHERE id = $1::uuid`, [
+      request.id,
+      outcome,
+      reply,
+      staffId,
+    ])
+    if (found.ticketStatus === 'OPEN' || found.ticketStatus === 'WAITING_CUSTOMER') {
+      await tx.query(`UPDATE ticket SET status = 'RESOLVED', assignee_id = $2::uuid WHERE id = $1::uuid`, [ticketId, staffId])
+    }
+    await audit(tx, tenantId, staffId, 'close', 'ticket', ticketId, reason, { outcome })
+  })
+}
+
+/**
+ * 成员本人数据的 JSON 文件。账号、会话与登录记录跟着人走；工单、通知、协议确认与操作记录只取提出请求的这个工作区，
+ * 不带出其他工作区的内容。密钥类字段（会话令牌、登录因子）从不导出。支持 UUID 与 CSR 短码。
+ */
+export async function exportOpsDsarDataFromDb(
+  db: OpsDb,
+  input: { readonly staffId: string; readonly email: string | null; readonly ticketId: string; readonly reason: unknown },
+): Promise<string> {
+  const reason = text(input.reason, 8, 500)
+  return withCase(db, input.staffId, input.email, input.ticketId, reason, async (tx, found, staffId) => {
+    if (found.kind !== 'TICKET' || found.context.privacyContactId) {
+      throw new AppError('precondition_failed', 'no data file for this request type')
+    }
+    const { id: ticketId, request, tenantId, openedBy } = found
+    if (!request?.identity_verified_at) throw new AppError('precondition_failed', 'identity not verified')
+    if (request.request_type !== 'ACCESS' && request.request_type !== 'PORTABILITY') {
+      throw new AppError('precondition_failed', 'no data file for this request type')
+    }
+
+    const q = async (sql: string, params: readonly unknown[]) => (await tx.query<Row>(sql, [...params])).rows
+    const both = [tenantId, openedBy]
+    const data = {
+      account: await q(
+        `SELECT id, email, phone, display_name, preferred_locale, time_zone, created_at, email_verified_at, phone_verified_at
+           FROM user_account WHERE id = $1::uuid`,
+        [openedBy],
+      ),
+      workspaceMembership: await q(
+        `SELECT ${TENANT_NAME} AS workspace, m.role, m.status, m.created_at FROM membership m JOIN tenant t ON t.id = m.tenant_id
+          WHERE m.tenant_id = $1::uuid AND m.user_id = $2::uuid`,
+        both,
+      ),
+      sessions: await q(
+        `SELECT app, login_method, ip, country, user_agent, device_label, created_at, last_seen_at, expires_at, revoked_at
+           FROM session WHERE user_id = $1::uuid ORDER BY created_at`,
+        [openedBy],
+      ),
+      signInEvents: await q(`SELECT event, method, app, ip, country, user_agent, created_at FROM login_event WHERE user_id = $1::uuid ORDER BY created_at`, [
+        openedBy,
+      ]),
+      supportTickets: await q(
+        `SELECT id, category, subject, status, context, created_at, resolved_at FROM ticket WHERE tenant_id = $1::uuid AND opened_by = $2::uuid ORDER BY created_at`,
+        both,
+      ),
+      supportMessages: await q(
+        `SELECT m.ticket_id, m.author_type, m.body, m.created_at FROM ticket_message m
+           JOIN ticket k ON k.tenant_id = m.tenant_id AND k.id = m.ticket_id
+          WHERE k.tenant_id = $1::uuid AND k.opened_by = $2::uuid ORDER BY m.created_at`,
+        both,
+      ),
+      agreementsAccepted: await q(
+        `SELECT doc_type, doc_version, accepted_at, ip FROM legal_acceptance WHERE tenant_id = $1::uuid AND accepted_by = $2::uuid ORDER BY accepted_at`,
+        both,
+      ),
+      notifications: await q(
+        `SELECT channel, template_key, status, created_at, read_at FROM notification WHERE tenant_id = $1::uuid AND user_id = $2::uuid ORDER BY created_at`,
+        both,
+      ),
+      activityLog: await q(
+        `SELECT action, target_type, ip, created_at FROM audit_log WHERE tenant_id = $1::uuid AND actor_type = 'USER' AND actor_id = $2::uuid ORDER BY created_at`,
+        both,
+      ),
+    }
+    const file = JSON.stringify(
+      {
+        requestId: toDsarShortRef(ticketId, 'CSR'),
+        requestType: request.request_type,
+        generatedAt: new Date().toISOString(),
+        scope:
+          'Personal account, sessions and sign-in events of this member, plus the records tied to this member in the workspace the request was filed from. Credentials and session tokens are never included.',
+        data,
+      },
+      null,
+      2,
+    )
+    await audit(tx, tenantId, staffId, 'export', 'ticket', ticketId, reason, {
+      sha256: createHash('sha256').update(file).digest('hex'),
+      records: Object.fromEntries(Object.entries(data).map(([key, value]) => [key, value.length])),
+    })
+    return file
+  })
+}

@@ -4,11 +4,14 @@ import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { LocalDemoNotice } from '@/components/local-demo-notice'
 import { Button } from '@/components/ui/button'
+import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
+import { readSavedThemeId, readStylePreviewContent } from '@/server/onboarding-generate'
+import { readSavedWizardTheme } from '@/server/onboarding-wizard'
 import { type AdminSession, requireSession } from '@/server/session'
 import en from './messages.en.json'
 import zhCN from './messages.zh-CN.json'
-import { normalizePreviewViewport, normalizeStyleScheme } from './style-preview-model'
+import { normalizePreviewViewport, normalizeStyleScheme, resolveStyleSchemeProfiles, type StyleSchemeKey } from './style-preview-model'
 import { OnboardingStylePreviewWorkbench } from './style-preview-workbench'
 
 export const dynamic = 'force-dynamic'
@@ -24,6 +27,26 @@ async function enforceStylePreviewSession(): Promise<AdminSession> {
   }
 }
 
+async function ownContent(session: AdminSession, locale: 'zh-CN' | 'en') {
+  try {
+    return await readStylePreviewContent(await getDb(), session, locale)
+  } catch {
+    return null
+  }
+}
+
+async function savedScheme(session: AdminSession): Promise<StyleSchemeKey | null> {
+  try {
+    const saved = await readSavedThemeId(await getDb(), session)
+    const generated = resolveStyleSchemeProfiles(saved?.industry).find((p) => p.builtinThemeId === saved?.themeId)?.scheme
+    if (generated) return generated
+    const chosen = await readSavedWizardTheme(await getDb(), session)
+    return chosen ? normalizeStyleScheme(chosen) : null
+  } catch {
+    return null
+  }
+}
+
 export default async function OnboardingStylePreviewPage(props?: { searchParams?: Promise<{ scheme?: string; theme?: string; viewport?: string }> }) {
   const session = await enforceStylePreviewSession()
   const [rawLocale, unprovisionedDemo, resolvedSearch] = await Promise.all([
@@ -33,8 +56,10 @@ export default async function OnboardingStylePreviewPage(props?: { searchParams?
   ])
   const uiLocale: 'zh-CN' | 'en' = rawLocale === 'en' ? 'en' : 'zh-CN'
   const copy = uiLocale === 'en' ? en : zhCN
-  const initialScheme = normalizeStyleScheme(resolvedSearch?.scheme ?? resolvedSearch?.theme)
+  const requested = resolvedSearch?.scheme ?? resolvedSearch?.theme
+  const initialScheme = (requested ? null : await savedScheme(session)) ?? normalizeStyleScheme(requested)
   const initialViewport = normalizePreviewViewport(resolvedSearch?.viewport)
+  const content = unprovisionedDemo ? null : await ownContent(session, uiLocale)
 
   return (
     <AppShell current="/onboarding" title={copy.pageTitle}>
@@ -67,7 +92,13 @@ export default async function OnboardingStylePreviewPage(props?: { searchParams?
           <LocalDemoNotice locale={uiLocale} />
         </div>
       ) : (
-        <OnboardingStylePreviewWorkbench key={uiLocale} locale={uiLocale} initialScheme={initialScheme} initialViewport={initialViewport} />
+        <OnboardingStylePreviewWorkbench
+          key={uiLocale}
+          locale={uiLocale}
+          initialScheme={initialScheme}
+          initialViewport={initialViewport}
+          ownContent={content}
+        />
       )}
     </AppShell>
   )

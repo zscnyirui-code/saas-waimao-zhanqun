@@ -93,19 +93,25 @@
     "validationSubjectRequired": "Please enter a reply email subject first.",
     "validationBodyRequired": "Please enter reply body text first.",
     "errorReplyForbidden": "You do not have permission to reply or send on this inquiry. Your draft has been preserved.",
-    "errorReplyBlocked": "Send blocked: unresolved commercial fields, duplicate submission, or recipient suppression list. Your draft has been preserved.",
+    "errorReplyBlocked": "Send blocked: unresolved commercial fields, duplicate submission, recipient suppression list, or the daily sending limit. Your draft has been preserved.",
     "errorReplyGeneric": "Could not complete reply action. Please retry. Your draft text has been preserved.",
     "errorAssignGeneric": "Could not assign inquiry. Check permissions and retry.",
     "sheetTitle": "Inquiry Actions & Assignment",
     "sheetDescription": "Claim this inquiry for yourself or refresh the latest status.",
     "assignSelfAction": "Assign to me",
-    "transferColleagueNote": "Colleague transfer will unlock once GET /api/members is wired; self-assignment is available now.",
+    "transferColleagueNote": "Only an owner or admin can assign an inquiry to a colleague.",
+    "assignColleagueLabel": "Assign to a colleague",
+    "assignColleaguePlaceholder": "Choose a team member",
+    "assignColleagueAction": "Assign",
+    "assignColleagueSuccess": "Assigned to",
     "refreshDetailAction": "Refresh detail",
     "escalationSettingsLink": "Escalation & reminder settings",
     "closeSheetAction": "Close",
     "defaultDraftSubject": "Re: Inquiry from {buyer}",
     "defaultDraftBody": "Thank you for your inquiry. We have reviewed your project requirements. Please note unit price and lead time are pending final confirmation: [TBD].",
     "defaultDraftTranslation": "Merchant reference: project requirements reviewed; pricing and lead time pending confirmation.",
-    "defaultPendingPriceLabel": "Unit price & MOQ confirmation"
+    "defaultPendingPriceLabel": "Unit price & MOQ confirmation",
+    "sentReceipt": "The mail service accepted your reply to the buyer.",
+    "sendFailedReceipt": "The reply was not sent: the mail service did not accept it."
   }
 }

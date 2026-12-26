@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto'
-import { AppError, canAssignRole, type Role } from '@platform/core'
+import { AppError, can, canAssignRole, type Role } from '@platform/core'
 import type { Db, Tx } from '@platform/db'
 import { type AssignableInviteRole, DEFAULT_FREE_LIMIT_MEMBERS, issueMemberInviteInTx } from '@platform/db-repositories/member-invite'
 import {
@@ -231,6 +231,11 @@ async function fetchWorkspaceRowsInTx(
   }
 }
 
+/** A2-03/A2-09: pending invitations and other members' sign-in times are only for those who manage members. */
+function managesMembers(role: string): boolean {
+  return can({ role: role.toUpperCase() as Role }, 'member.manage')
+}
+
 export async function loadTeamRolesInviteSnapshotFromDb(db: Db, session: AdminSession): Promise<TeamWorkspaceSnapshotInput | null> {
   return db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const { seatLimit, memberRows, inviteRows } = await fetchWorkspaceRowsInTx(tx, session.tenantId)
@@ -238,7 +243,7 @@ export async function loadTeamRolesInviteSnapshotFromDb(db: Db, session: AdminSe
     if (!callerRow) return null
 
     const activeMembers = memberRows.filter((r) => r.status === 'ACTIVE')
-    const invitations: TeamInvitationInput[] = inviteRows
+    const invitations: TeamInvitationInput[] = (managesMembers(callerRow.role) ? inviteRows : [])
       .filter((inv) => !inv.is_expired)
       .map((inv) => ({
         id: inv.id,
@@ -278,13 +283,29 @@ export async function loadMemberOffboardSnapshotFromDb(db: Db, session: AdminSes
     const callerRow = memberRows.find((r) => r.user_id === session.userId && r.status === 'ACTIVE')
     if (!callerRow) return null
 
+    // The handoff is recorded in the audit log; the archived record is read back from there after a reload.
+    const handoffs = await tx.query<{ member_id: string; assignee_member_id: string | null; transferred: number | null }>(
+      `SELECT DISTINCT ON (target_id) target_id::text AS member_id, metadata->>'assigneeMemberId' AS assignee_member_id,
+              (metadata->>'transferredCount')::int AS transferred
+         FROM audit_log
+        WHERE tenant_id = $1::uuid AND action = 'member.offboarded' AND target_type = 'membership'
+        ORDER BY target_id, created_at DESC`,
+      [session.tenantId],
+    )
+    const handoffOf = new Map(handoffs.rows.map((h) => [h.member_id, h]))
+
     return {
       actorRole: normalizeOffboardRole(callerRow.role),
       actorMemberId: callerRow.member_id,
       workspaceId: session.tenantId,
       members: memberRows.map((r) => {
         const emailStr = r.email ?? ''
+        const handoff = r.status === 'ACTIVE' ? undefined : handoffOf.get(r.member_id)
+        const assignee = memberRows.find((m) => m.member_id === handoff?.assignee_member_id)
         return {
+          handoffAssigneeName: assignee ? assignee.display_name || assignee.email : null,
+          handoffAssigneeEmail: assignee?.email ?? null,
+          archivedTransferredCount: handoff?.transferred ?? 0,
           id: r.member_id,
           displayName: r.display_name || emailStr.split('@')[0] || 'Member',
           email: emailStr,
@@ -318,14 +339,17 @@ export async function loadMembersDirectoryApiPayloadFromDb(
     const callerRow = memberRows.find((r) => r.user_id === session.userId && r.status === 'ACTIVE')
     if (!callerRow) return null
     const signIns = await tx.query<{ user_id: string; last_login_at: Date | string }>(
-      `SELECT user_id::text AS user_id, max(created_at) AS last_login_at
-         FROM login_event
-        WHERE app = 'ADMIN' AND event = 'LOGIN' AND user_id = ANY($1::uuid[])
-        GROUP BY user_id`,
-      [memberRows.map((r) => r.user_id)],
+      `SELECT l.user_id::text AS user_id, max(l.created_at) AS last_login_at
+         FROM login_event l
+         JOIN membership m ON m.tenant_id = $2::uuid AND m.user_id = l.user_id
+          AND l.created_at >= m.created_at AND (m.suspended_at IS NULL OR l.created_at <= m.suspended_at)
+        WHERE l.app = 'ADMIN' AND l.event = 'LOGIN' AND l.user_id = ANY($1::uuid[])
+        GROUP BY l.user_id`,
+      [memberRows.map((r) => r.user_id), session.tenantId],
     )
     const lastLogin = new Map(signIns.rows.map((r) => [r.user_id, toIsoString(r.last_login_at)]))
 
+    const manages = managesMembers(callerRow.role)
     const members = memberRows.map((r, idx) => {
       const emailStr = r.email ?? ''
       const displayName = r.display_name || emailStr.split('@')[0] || 'Member'
@@ -333,7 +357,7 @@ export async function loadMembersDirectoryApiPayloadFromDb(
         code: `MBR-${String(idx + 1).padStart(4, '0')}`,
         id: r.member_id,
         targetId: r.member_id,
-        lastLoginAt: lastLogin.get(r.user_id) ?? null,
+        lastLoginAt: manages || r.user_id === session.userId ? (lastLogin.get(r.user_id) ?? null) : null,
         name: displayName,
         displayName,
         email: emailStr,
@@ -347,7 +371,7 @@ export async function loadMembersDirectoryApiPayloadFromDb(
       }
     })
 
-    const invites = inviteRows.map((inv, idx) => ({
+    const invites = (manages ? inviteRows : []).map((inv, idx) => ({
       code: `INV-${String(idx + 1).padStart(4, '0')}`,
       id: inv.id,
       targetId: inv.id,
@@ -533,7 +557,8 @@ export async function offboardMemberInDb(
     typeof expectedVersion !== 'number' ||
     !Number.isInteger(expectedVersion) ||
     expectedVersion < 1 ||
-    !SIX_DIGIT_CODE_RE.test(verificationCode) ||
+    // Empty only for an account without two-factor; the route has already checked the code of one that has it.
+    (verificationCode !== '' && !SIX_DIGIT_CODE_RE.test(verificationCode)) ||
     preserveDeadline !== true
   ) {
     return { ok: false, status: 400, code: 'invalid_input' }
@@ -1054,6 +1079,16 @@ export async function updateTeamMemberRoleInDb(
       return { ok: false, status: 403, code: 'forbidden' }
     }
 
+    // Members cannot change their own role.
+    if (caller.role !== 'OWNER' && target.member_id === caller.member_id) {
+      return { ok: false, status: 403, code: 'forbidden' }
+    }
+
+    // Ownership moves only through /settings/ownership (consent, 2FA, waiting period), never by a role change.
+    if (nextDbRole === 'OWNER' && target.role !== 'OWNER') {
+      return { ok: false, status: 409, code: 'OWNERSHIP_TRANSFER_REQUIRED', currentVersion: target.version }
+    }
+
     if (target.role === 'OWNER' && nextDbRole !== 'OWNER') {
       const ownersRes = await tx.query<{ c: number }>(
         `SELECT count(*)::int AS c
@@ -1065,18 +1100,6 @@ export async function updateTeamMemberRoleInDb(
       if ((ownersRes.rows[0]?.c ?? 0) <= 1) {
         return { ok: false, status: 409, code: 'LAST_OWNER_LOCKOUT', currentVersion: target.version }
       }
-    }
-
-    // 唯一索引 membership_one_owner 要求同一租户仅一个 OWNER：若委任新 OWNER，先将当前 OWNER 降为 ADMIN 再升新 OWNER
-    if (nextDbRole === 'OWNER' && target.role !== 'OWNER') {
-      await tx.query(
-        `UPDATE membership
-            SET role = 'ADMIN',
-                version = COALESCE(version, 1) + 1
-          WHERE tenant_id = app_tenant_id()
-            AND id = $1::uuid`,
-        [caller.member_id],
-      )
     }
 
     const updatedRes = await tx.query<{ version: number }>(

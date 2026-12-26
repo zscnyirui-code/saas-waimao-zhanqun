@@ -2,6 +2,21 @@ import { ACCESS_GATE_PATH, accessGate } from '@platform/access-gate'
 import { type NextRequest, NextResponse } from 'next/server'
 
 const ADMIN_SESSION_COOKIE = 'admin_session'
+/** Same value as SESSION_TTL_SEC in server/auth.ts, which would pull the database into the proxy */
+const SESSION_IDLE_SEC = 14 * 24 * 60 * 60
+
+/**
+ * A1-05: the server moves the 14-day idle limit on each visit, so the browser keeps the cookie that long too. Only page
+ * GETs: renewing on other requests or /api would undo a sign-out. The server still decides whether the session is valid.
+ */
+function renewSessionCookie(request: NextRequest, response: NextResponse): NextResponse {
+  const token = request.cookies.get(ADMIN_SESSION_COOKIE)?.value
+  if (request.method !== 'GET' || request.nextUrl.pathname.startsWith('/api/') || !token?.trim()) return response
+  // Secure by the same rule as cookieSecure in server/profile.ts
+  const secure = process.env.NODE_ENV === 'production' && request.headers.get('x-forwarded-proto')?.split(',')[0]?.trim().toLowerCase() !== 'http'
+  response.cookies.set(ADMIN_SESSION_COOKIE, token, { httpOnly: true, sameSite: 'lax', path: '/', secure, maxAge: SESSION_IDLE_SEC })
+  return response
+}
 
 function isAdminPublicPath(pathname: string): boolean {
   return (
@@ -35,7 +50,21 @@ export async function proxy(request: NextRequest): Promise<Response> {
     }
   }
 
-  return NextResponse.next()
+  // The website's /join hands over the visitor's language and industry; keep them for signup and the workspace that follows
+  const signup = pathname === '/signup' ? request.nextUrl.searchParams : null
+  const locale = signup?.get('locale')
+  const keepLocale = locale === 'en' || locale === 'zh-CN'
+  if (keepLocale) request.cookies.set('locale', locale)
+  const response = keepLocale ? NextResponse.next({ request }) : NextResponse.next()
+  if (keepLocale) response.cookies.set('locale', locale, { path: '/', maxAge: 60 * 60 * 24 * 365, sameSite: 'lax' })
+  // Mirrors the latest signup link, so a choice from an earlier visit never carries over
+  const industry = signup?.get('industry')
+  if (industry === 'lighting' || industry === 'appliances') {
+    response.cookies.set('join_industry', industry, { path: '/', maxAge: 60 * 60, sameSite: 'lax' })
+  } else if (signup && request.cookies.has('join_industry')) {
+    response.cookies.delete('join_industry')
+  }
+  return renewSessionCookie(request, response)
 }
 
 export const config = {

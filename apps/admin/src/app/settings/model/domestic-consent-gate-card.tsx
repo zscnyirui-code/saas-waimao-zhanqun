@@ -89,10 +89,31 @@ export function DomesticConsentGateCard({ consent, copy, liveGatewayConnected }:
           <dd className="mt-1 type-body text-ink">{cg.scopeValue}</dd>
         </div>
 
+        {consent.signedVersion ? (
+          <div className="min-w-0 rounded-[var(--radius-control)] border border-line bg-surface p-3 [overflow-wrap:anywhere]">
+            <dt className="type-caption text-ink-subtle">{cg.signedVersionLabel}</dt>
+            <dd className="mt-1 font-mono text-sm text-ink">{consent.signedVersion}</dd>
+          </div>
+        ) : null}
+
+        {consent.signerDisplay ? (
+          <div className="min-w-0 rounded-[var(--radius-control)] border border-line bg-surface p-3 [overflow-wrap:anywhere]">
+            <dt className="type-caption text-ink-subtle">{cg.signerLabel}</dt>
+            <dd className="mt-1 type-body text-ink">{consent.signerDisplay}</dd>
+          </div>
+        ) : null}
+
         {consent.signedAtDisplay ? (
           <div className="min-w-0 rounded-[var(--radius-control)] border border-line bg-surface p-3 [overflow-wrap:anywhere]">
             <dt className="type-caption text-ink-subtle">{cg.signedAtLabel}</dt>
             <dd className="mt-1 font-mono text-sm text-ink">{consent.signedAtDisplay}</dd>
+          </div>
+        ) : null}
+
+        {consent.revokedByDisplay ? (
+          <div className="min-w-0 rounded-[var(--radius-control)] border border-line bg-surface p-3 [overflow-wrap:anywhere]">
+            <dt className="type-caption text-ink-subtle">{cg.revokedByLabel}</dt>
+            <dd className="mt-1 type-body text-ink">{consent.revokedByDisplay}</dd>
           </div>
         ) : null}
 
