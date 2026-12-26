@@ -19,12 +19,14 @@ import {
 } from '../../admin/src/app/wallet/transfer-slip/transfer-slip-model'
 import { POST as confirmRoute } from '../src/app/api/ops/wallet-metering/topups/[topupRef]/confirm/route'
 import { GET as pending } from '../src/app/api/ops/wallet-metering/topups/route'
+import { formatWalletMinorBalance } from '../src/app/tenant-directory/tenant-directory-model'
 import {
   currencyDecimals,
   formatMinorCurrency,
   formatMinorToMajorInput,
   parseMajorDecimalToMinorBigInt,
 } from '../src/app/wallet-metering/wallet-metering-model'
+import { loadOpsTenantWallets } from '../src/server/ops-tenant-wallets'
 
 const state = vi.hoisted(() => ({ cookie: undefined as string | undefined, session: null as unknown, db: null as unknown }))
 vi.mock('next/headers', () => ({
@@ -164,6 +166,13 @@ describe('zero-decimal bank transfer, slip to ledger', () => {
       expect(formatBillingCents(billing.balanceCents ?? -1, 'en', billing.currency ?? '')).toBe(c.currency === 'VND' ? 'VND 500,000.00' : c.shown)
       const cap = await readCostCapBalance(member)
       expect(cap?.minor).toBe(BigInt(c.minor))
+      // The ops tenant pages are fed hundredths of the unit for every currency, VND included
+      const wallets = await tdb.admin.transaction(async (tx) => {
+        await tx.query('SET LOCAL ROLE app_platform')
+        return loadOpsTenantWallets(tx, [c.who.tenantId])
+      })
+      const listed = wallets.get(c.who.tenantId)
+      expect(formatWalletMinorBalance(BigInt(listed?.balanceMinor ?? '-1'), c.currency)).toBe(c.currency === 'VND' ? 'VND 500,000.00' : c.shown)
       if (c.currency === 'VND') expect(formatHoldMinorAmount(cap?.minor ?? 0n, cap?.currency)).toBe(c.shown)
     }
   })
