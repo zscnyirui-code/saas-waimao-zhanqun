@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2132 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2139 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 1 |
-| 就绪（ready） | 330 |
+| 就绪（ready） | 337 |
 | 进行中（in_progress） | 2 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -24,13 +24,14 @@
 | TRACK4-MARKETING-EVIDENCE-GATES | Track 4: marketing publish, lead capture and activation need confirmed facts and the live release | fix | P0 |  | F6 | claude.zvjfn2 |  |  |
 | TRACK5-GROWTH-BLOCKED-FIXES | Track 5: growth eligibility, search provenance, API key scope and capture retry fixes | fix | P0 |  | D6 | claude.track5 |  |  |
 
-## 就绪（ready）· 330
+## 就绪（ready）· 337
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
 | A1-JOIN-INDUSTRY-CARRIED | The industry chosen on the website sets up the new workspace | feature | P0 |  | A1 |  |  |  |
 | A1-RECOVERY-AND-SIGNIN-CLARITY | Recovery codes replace a lost authenticator, and sign-in tells the real reason | fix | P0 |  | A1-08 |  |  |  |
 | A2-LAST-SIGNIN-OWN-MEMBERSHIP | Last Sign-in counts only sign-ins during this membership | feature | P0 |  | A2 |  |  |  |
+| A2-TEAM-DELETE-MEMBER-STEP-UP | Require TOTP step-up verification on DELETE /api/team/members/[memberId] and reject wrong or missing codes | fix | P0 |  | A2 |  |  |  |
 | A5-AI-CREDITS-REAL-USE | Credits are reserved, charged for actual use and released on failure | feature | P0 |  | A5 |  |  |  |
 | ADM-ACCOUNT-RECOVERY-REAL | Account recovery request reaches support and alerts the workspace | feature | P0 |  | A1 |  |  |  |
 | ADM-AGENCY-NO-WALLET | An agency or editor cannot see the client's wallet anywhere | feature | P0 |  | I8 |  |  |  |
@@ -276,6 +277,7 @@
 | OPS-WALLET-METERING-FEES-FILTER-REAL | Wallet metering snapshot returns stored monthly third-party fee recovery, QA tenant isolation, and filters | fix | P0 |  | I4 |  |  |  |
 | OPS-WALLET-NOTICE-ACTIONS-REAL | Wallet adjustments and notices in ops work on stored records | feature | P0 |  | I6 |  |  |  |
 | OPS-WALLET-REFERRALS-REAL | Ops referrals and wallet-metering enforce PostgreSQL staff roles, merchant filtering, referrer payout FX versions, and live top-up sync | fix | P0 |  | I1 |  |  |  |
+| POLICY-HOME-FIGURES-LOCKED-TEST | Let agents-policy accept the owner-approved locked test replacement of PR 1920 | feature | P0 |  | J4 |  |  |  |
 | POLICY-THREE-LOCKED-TESTS | Let agents-policy accept the three owner-approved locked test replacements | feature | P0 |  | J2 |  |  |  |
 | QA-SYNTHETIC-TENANTS-SANDBOX | Prepare two synthetic QA workspaces through the real signup | feature | P0 |  | A5 |  |  |  |
 | SIGNUP-LEGAL-LINKS | Signup page links the published agreements from the start | fix | P0 |  | A1 |  |  |  |
@@ -338,10 +340,12 @@
 | A1-SIGNUP-INDUSTRY-AND-AGREEMENTS | Carry the company name through website sign-up and explain changed agreements | fix | P1 |  | A1-03 |  |  |  |
 | A2-MEMBER-ROLE-CHANGE | Let owners and admins change an existing member's role | fix | P1 |  | A2-01 |  |  |  |
 | A7-PUBLIC-HELP-ARTICLES | Show published Ops help articles in the public help center | fix | P1 |  | A7-01 |  |  |  |
+| ADM-WALLET-DOMAIN-HONESTY | Fix wallet budget/transfer/unopened currency honesty (#131/#137/#138/#139) and show platform subdomain on /site/domains (#117) | fix | P1 |  | A5 |  |  |  |
 | B2-FACT-TYPES-AND-SKIPPED-FACTS | Keep fact value types and skipped facts in the fact ledger | fix | P1 |  | B2 |  |  |  |
 | B3-BRAND-SITES-FOLLOW-RELEASES | Update brand sites when a release is published or rolled back | fix | P1 |  | B3-09 |  |  |  |
 | B5-ASSET-RETRY-FOLDER-AND-FULL-LIST | Keep the folder on upload retry and show libraries over 200 files | fix | P1 |  | B5-07 |  |  |  |
 | C1-BLOCKS-FILLED-AND-HIDDEN-FIGURES | Fill product and certificate blocks and keep hidden company figures off published sites | fix | P1 |  | C1-02 |  |  |  |
+| D1-PG-INQUIRY-RATELIMIT-G1-UV | Enforce proxy-aware IP rate limiting on PG inquiry path and fix G1-02 unique-visitors API today/pageview accounting | fix | P1 |  | D1 |  |  |  |
 | D4-07-SINGLE-USE-OCR | Consume single-use photo OCR receipt atomically with contact save | fix | P1 |  | D4 |  |  |  |
 | E3-DEPOSIT-BALANCE-AND-ORDER-CANCEL | Request a deposit and balance, cancel an order, show the tax note | fix | P1 |  | E3-01 |  |  |  |
 | F5-RULE-KEYWORDS-AND-REVOKED-REPLIES | Match rule keywords with Chinese separators and withdraw undelivered auto-replies | fix | P1 |  | F5-05 |  |  |  |
@@ -354,10 +358,13 @@
 | XR-ADM-SUPPORT-TICKET-PROGRESS | 独立交叉评审 ADM-SUPPORT-TICKET-PROGRESS（PR #1231） | review | P1 |  | A7 |  |  |  |
 | XR-C3-PREVIEW-SITE-LOCALES | 独立交叉评审 C3-PREVIEW-SITE-LOCALES（PR #1232） | review | P1 |  | C3 |  |  |  |
 | A3-PREVIEW-SAVED-STYLE | Open the style preview with the saved style and correct template claims | fix | P2 |  | A3-09 |  |  |  |
+| A6-INQUIRY-FIRST-NOTIFIED-AT-PG | Backfill and maintain inquiry.first_notified_at when inquiry notification_delivery reaches SENT | fix | P2 |  | A6 |  |  |  |
 | A7-HELP-CENTER-REACHABLE | Make the help center and self-check reachable and show guide pictures | fix | P2 |  | A7-01 |  |  |  |
 | B6-B7-ATTRIBUTE-NAMES-AND-STANDARD-TERMS | Publish attribute names and manage standard translations | fix | P2 |  | B6-07 |  |  |  |
 | F2-DRAFT-FORM-KEPT-AND-DEFAULTS | Keep the post being written when another draft is withdrawn and show default frequencies | fix | P2 |  | F2-04 |  |  |  |
 | F6-F8-ARTICLE-FORMAT-AND-CAMPAIGN-FIGURES | Publish formatted articles and count each campaign on its own | fix | P2 |  | F6-01 |  |  |  |
+| OPS-LIVE-APPEALS-NOTICES-OFFBOARDING | Replace /appeals, /notices, and /offboarding OpsStatementPage placeholders with live PostgreSQL SSR & APIs | fix | P2 |  | I1 |  |  |  |
+| OPS-TENANT-DIRECTORY-SSR-LIVE | Hydrate Ops /tenant-directory SSR overview and tenant rows from PostgreSQL instead of placeholder state | fix | P2 |  | I2 |  |  |  |
 
 ## 等待依赖（pending）· 1
 

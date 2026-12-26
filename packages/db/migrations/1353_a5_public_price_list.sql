@@ -1,4 +1,4 @@
--- 1223 · A5-04 公开价目表：官网匿名访客（app_auth）只能经这个函数读当前生效的已发布价目与参考汇率。
+-- 1353 · A5-04 公开价目表：官网匿名访客（app_auth）只能经这个函数读当前生效的已发布价目与参考汇率。
 -- 只回商户价；原价、加价率、草稿、变更说明和任何租户数据都不在结果里，也不给任何表授权。
 CREATE FUNCTION a5_public_price_list() RETURNS jsonb
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
