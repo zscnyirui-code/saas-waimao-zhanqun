@@ -246,5 +246,25 @@
     "missingTitle": "网站资料还缺：",
     "missingProducts": "至少 3 个产品，且每个至少 1 张实拍图。当前：",
     "missingContact": "一个公开的联系邮箱或电话"
+  },
+  "contentPolicy": {
+    "heading": "内容中心文章发布方式与每月上限",
+    "subtitle": "选择行业专业文章生成后的发布方式。向导默认预先选中“一键确认”，文章生成后先保存为草稿，您看过后点击发布。",
+    "modeLegend": "文章发布方式",
+    "modes": {
+      "oneClickTitle": "一键确认（默认推荐）",
+      "oneClickDesc": "文章生成后先存为草稿，商户核对事实与出处后点击一键发布。",
+      "fullAutoTitle": "全自动发布",
+      "fullAutoDesc": "完成前 4 篇人工确认预热且开启常设授权后，在月度上限内自动发布。"
+    },
+    "standingGrantLabel": "开启全自动发布常设授权（前 4 篇仍须人工确认预热）",
+    "monthlyCapLabel": "每月发布上限（篇 / 月）",
+    "monthlyCapHint": "默认每月上限 4 篇（允许范围：1 至 20 篇）。",
+    "monthlyCapError": "请输入 1 至 20 之间的整数篇数。",
+    "saveAction": "保存内容发布偏好",
+    "savingAction": "正在保存…",
+    "savedNotice": "内容中心发布方式与每月上限已保存。",
+    "forbiddenError": "当前角色无权修改内容发布策略。",
+    "saveError": "暂时无法保存内容发布策略，请稍后重试。"
   }
 }
