@@ -122,7 +122,13 @@ function lock(config) {
 /** Writes (or deletes, content null) the one site file, checks and reloads nginx; restores on failure. */
 function apply(config, file, content) {
   const previous = fs.existsSync(file) ? fs.readFileSync(file) : null
-  const put = (value) => (value === null ? fs.rmSync(file, { force: true }) : fs.writeFileSync(file, value, { mode: 0o644 }))
+  // Written next to the live file and renamed over it: a write that is cut short (the caller's file size
+  // limit, a full disk) never leaves half a site in nginx's configuration. nginx includes only *.conf.
+  const put = (value) => {
+    if (value === null) return fs.rmSync(file, { force: true })
+    fs.writeFileSync(`${file}.tmp`, value, { mode: 0o644 })
+    fs.renameSync(`${file}.tmp`, file)
+  }
   put(content)
   try {
     exec(config.nginx, ['-t'])

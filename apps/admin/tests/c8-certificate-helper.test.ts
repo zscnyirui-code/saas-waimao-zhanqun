@@ -101,6 +101,18 @@ console.log(JSON.stringify(run(process.argv.slice(2), ${JSON.stringify(config)})
     await mode('ok')
   })
 
+  it('a write cut short by the caller file size limit leaves the live site as it was', async () => {
+    await mode('ok')
+    const issue = `process.stdout.write(JSON.stringify(require(${JSON.stringify(SCRIPT)}).run(['issue', ${JSON.stringify(A)}], ${JSON.stringify(config)})))`
+    expect(JSON.parse(execFileSync(process.execPath, ['-e', issue], { encoding: 'utf8' })).ok).toBe(true)
+    const live = await readFile(conf(A), 'utf8')
+    expect(live.length).toBeGreaterThan(1024)
+    await rm(at('log'), { force: true })
+    const limited = execFileSync('bash', ['-c', 'ulimit -f 1; exec "$0" -e "$1"', process.execPath, issue], { encoding: 'utf8' })
+    expect(JSON.parse(limited)).toMatchObject({ ok: false, reason: 'SERVER_CONFIG' })
+    expect(await readFile(conf(A), 'utf8')).toBe(live)
+  })
+
   it('removes the nginx site and the certificate', async () => {
     expect(await helper.remove(A)).toEqual({ ok: true })
     expect(existsSync(conf(A))).toBe(false)
