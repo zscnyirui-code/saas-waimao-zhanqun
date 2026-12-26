@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "171b4e275ca9bb4d79f847e1e0393c8be81536f703eaf3b8a5e1f511d3c52e94",
+  "head": "f1cd3e916010472224a1b5e631c3dbf6349f9dfc72d0735b52baa4bbaad09c6d",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 13011,
+  "seq": 13067,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -22791,6 +22791,28 @@
       "status_reason": "主线已合入交付（commit 5cc967027）",
       "title": "锁定商户重登后从首页待办找回跨批次待同步草稿",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "A1-INDUSTRY-ASKED-AND-CHANGEABLE": {
+      "accept": "As owner of a new workspace with no product, confirmed fact or published site, change the industry on /onboarding step 1 and see tenant.industry_pack updated with an audit row; after adding a product the choice is fixed.",
+      "attempts": 0,
+      "created_at": "2026-12-26T10:12:44.548Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "A1-INDUSTRY-ASKED-AND-CHANGEABLE",
+      "kind": "feature",
+      "module": "A1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Merged through train 15. Nothing is marked as passed here.",
+          "ts": "2026-12-26T10:12:44.890Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Owner can change the industry while nothing is built on it",
+      "updated_at": "2026-12-26T10:12:44.890Z"
     },
     "A1-JOIN-INDUSTRY-CARRIED": {
       "accept": "WWW /join and /signup: choosing small appliances creates a workspace with that catalogue, no choice creates lighting and says so, an old choice does not carry over; plan and budget are stated as not applied",
@@ -24614,6 +24636,28 @@
       "title": "锁定企业补件状态与双语站内消息已读回执相互独立",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "A4-KYB-LICENCE-STORED-AND-DECIDED": {
+      "accept": "Real API plus database read-back on the deployed SHA; wrong role and other workspace refused",
+      "attempts": 0,
+      "created_at": "2026-12-26T10:12:47.791Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "A4-KYB-LICENCE-STORED-AND-DECIDED",
+      "kind": "feature",
+      "module": "A4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-26T10:12:48.031Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Business licence stored encrypted and decided by two staff members in Ops (items 96, 115)",
+      "updated_at": "2026-12-26T10:12:48.031Z"
+    },
     "A4-KYB-RETENTION-CALENDAR-DATE": {
       "accept": "kyb.submitCase 调用的租户服务在受理前校验每份证明材料 retainUntilIso 的真实日历日；非闰年 2 月 29 日和 4 月 31 日按原 validation_failed 拒绝，不产生扣费、筛查、案件或提交审计；保留合法闰日、UTC 与偏移时间及精度。仅提交输入校验，不变更权限、费用、审核、存储或保留策略。",
       "attempts": 0,
@@ -25142,6 +25186,28 @@
       "status_reason": "主线已合入交付（commit 12d081181）",
       "title": "Dot2：只读列出本店已有票据引用",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "A5-PUBLISHED-PRICE-LIST": {
+      "accept": "Real API plus database read-back on the deployed SHA; wrong role and other workspace refused",
+      "attempts": 0,
+      "created_at": "2026-12-26T10:12:50.862Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "A5-PUBLISHED-PRICE-LIST",
+      "kind": "feature",
+      "module": "A5",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-26T10:12:51.096Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Published prices are the ones charged and shown on the public site",
+      "updated_at": "2026-12-26T10:12:51.096Z"
     },
     "A5-ZERO-INBOX-RPC-DOT5": {
       "accept": "合成本地商户真实钱包快照在首发、两次不同买家询盘和手工改稿重发前后始终无充值、赠额或冻结；两版网页可读，收件箱保留两条原文和编号及 EMAIL_FREE 审计，不发生支付、投递或模型调用。",
@@ -26520,6 +26586,28 @@
       "title": "锁定停用单台推送设备后的网站发布偏好和站内未读",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "A6-QUIET-HOURS-ZONE-AND-HELD-MAIL-STATUS": {
+      "accept": "Quiet hours use the member's own time zone, and a mail held back during them is shown as waiting, not as sent.",
+      "attempts": 0,
+      "created_at": "2026-12-26T10:12:53.994Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "A6-QUIET-HOURS-ZONE-AND-HELD-MAIL-STATUS",
+      "kind": "fix",
+      "module": "A6-04",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-26T10:12:54.233Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "Quiet hours follow the member's time zone and held mail says so",
+      "updated_at": "2026-12-26T10:12:54.233Z"
+    },
     "A7-CHANGELOG-READ": {
       "attempts": 0,
       "checkpoint": "CP-000388",
@@ -26778,6 +26866,28 @@
       "status_reason": "主线已合入交付（commit d118334f7）",
       "title": "普通商户工单和本人首条消息一起保存",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "A7-OPS-TICKET-LIST-AND-QUEUE-LINKS": {
+      "accept": "Ops staff can find every ticket, also closed ones, each home queue row opens its case, and a limited test login sees only its own workspaces.",
+      "attempts": 0,
+      "created_at": "2026-12-26T10:12:57.106Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "A7-OPS-TICKET-LIST-AND-QUEUE-LINKS",
+      "kind": "fix",
+      "module": "A7-02",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-26T10:12:57.327Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "List all support tickets and open each queue row in Ops",
+      "updated_at": "2026-12-26T10:12:57.327Z"
     },
     "A7-OWN-TICKET-LIST-READ-PG": {
       "accept": "补齐 UI-AU-12 本人工单列表：仅在现有 /api/support/tickets 增加只读 GET，兼容 /settings/tickets 与 /help 既有 {items} 契约。沿用当前会话、ACTIVE 成员与只读 MEMBER 租户事务，按数据库 tenant_id、opened_by 严格限为当前租户的本人；仅列商户 ADMIN 来源的 GENERAL/SITE 普通单，排除特殊类别。按创建时间和稳定次序返回最近最多 50 条，空列表正常返回；仅输出 id、status、可空 firstResponseDueAt 与 firstRespondedAt，响应 private, no-store。不接收调用者指定的用户或租户，不返回主题、正文、联系人、上下文或分配人，不改提交、按编号查进度、权限、页面或既有锁。独立事前锁测在隔离 PostgreSQL 用普通合成工单验证：同一成员重开会话仍读回原单，换成员各自只见本人单，空集、排序与上限正确，两处现有列表均可解析。保留原 POST 与单号读回契约；不外发、不操作真实用户、不部署。",
@@ -27578,6 +27688,28 @@
       "status": "ready",
       "title": "The AI consent page is readable on a phone",
       "updated_at": "2026-12-24T19:45:08.771Z"
+    },
+    "ADM-AI-CREDITS": {
+      "accept": "Real API plus database read-back on the deployed SHA; wrong role and other workspace refused",
+      "attempts": 0,
+      "created_at": "2026-12-26T10:13:00.183Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-AI-CREDITS",
+      "kind": "feature",
+      "module": "A5",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-26T10:13:00.418Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Billing totals sum every AI charge of a held amount",
+      "updated_at": "2026-12-26T10:13:00.418Z"
     },
     "ADM-AI-CREDITS-REAL": {
       "accept": "A5-03, A5-08, A5-11, A5-14: no call without credits; each call charged at the published price and shown in the ledger",
@@ -30106,6 +30238,28 @@
       "title": "拒付举证、水单流水匹配与退款授权检查工作台（UI-MB-13b / P1）",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "ADM-EDITOR-AI-CHARGE-SHOWN": {
+      "accept": "Real API plus database read-back on the deployed SHA; wrong role and other workspace refused",
+      "attempts": 0,
+      "created_at": "2026-12-26T10:13:03.301Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-EDITOR-AI-CHARGE-SHOWN",
+      "kind": "feature",
+      "module": "C3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-26T10:13:03.565Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "The editor shows what an AI edit was charged",
+      "updated_at": "2026-12-26T10:13:03.565Z"
+    },
     "ADM-EDITOR-AI-SANDBOX-HINT": {
       "accept": "用现有 next-intl 开发条件和真实编辑器面板先复现英文提示错误；仅该静态提示按中英文现有文案作为纯文本展示，保留尖括号示例、沙盒声明和预览后应用说明，双语无格式错误。不得改共享文案、翻译器、操作或测试基础设施。",
       "attempts": 0,
@@ -31059,6 +31213,28 @@
       "title": "Only roles that may edit pages can create or save the home draft; form designer reads the site language",
       "updated_at": "2026-12-25T01:50:38.410Z"
     },
+    "ADM-EDITOR-ROLE-READONLY": {
+      "accept": "Real API plus database read-back on the deployed SHA; wrong role and other workspace refused",
+      "attempts": 0,
+      "created_at": "2026-12-26T10:13:06.435Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-EDITOR-ROLE-READONLY",
+      "kind": "feature",
+      "module": "C3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-26T10:13:06.676Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Roles that may not edit see the editor read-only",
+      "updated_at": "2026-12-26T10:13:06.676Z"
+    },
     "ADM-EDITOR-SAVE-FEEDBACK": {
       "accept": "仅修正编辑器手动保存的成功反馈：成功后再编辑或请求期间编辑不误报新内容已保存；保留当前内容与已成功返回的版本基线、错误和冲突，下一次手动保存仍须显式触发。独立合成场景先复现，不改保存服务、自动保存、主题或发布。",
       "attempts": 0,
@@ -31497,6 +31673,28 @@
       "status_reason": "主线已合入交付（commit 1c49d5b3a）",
       "title": "编辑器双语保存历史范围与当前选中页面一致",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "ADM-ENFORCEMENT-NOTICE-REAL": {
+      "accept": "Each action can be appealed once and is decided by another person, and the merchant sees the result.",
+      "attempts": 0,
+      "created_at": "2026-12-26T10:13:09.565Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-ENFORCEMENT-NOTICE-REAL",
+      "kind": "feature",
+      "module": "I2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Merged through train 15. Nothing is marked as passed here.",
+          "ts": "2026-12-26T10:13:09.849Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Merchants see platform actions and appeal once; staff decide appeals",
+      "updated_at": "2026-12-26T10:13:09.849Z"
     },
     "ADM-FACT": {
       "attempts": 0,
@@ -32374,6 +32572,28 @@
       "status": "ready",
       "title": "Disputes, refunds and bank slips work on stored records",
       "updated_at": "2026-12-24T15:11:56.345Z"
+    },
+    "ADM-FINANCE-EXPORTS-REAL": {
+      "accept": "Export the daily statement for JPY, VND or KWD as owner or finance and compare the CSV rows with the stored ledger entries.",
+      "attempts": 0,
+      "created_at": "2026-12-26T10:13:12.753Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-FINANCE-EXPORTS-REAL",
+      "kind": "feature",
+      "module": "E4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Merged through train 15. Nothing is marked as passed here.",
+          "ts": "2026-12-26T10:13:12.984Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Statement currency filter offers quote and wallet currencies",
+      "updated_at": "2026-12-26T10:13:12.984Z"
     },
     "ADM-FINANCE-RECON-EXPORTS": {
       "accept": "实现 /finance/reconciliation-exports 财务对账报表预览与导出专页，支持日结/月结、币种与账期多维筛选，全部收款总额、退款抵扣、手续费与净结算金额采用 BigInt 整数最小货币单位无损汇总并按币种小数位（USD/EUR/CNY 2 位、JPY 0 位）格式化，提供前 20 行防公式注入转义 CSV 预览、五态导出生命周期（含 202 轮询与防连点锁、500 保留筛选重试、403 财务门禁）及外部网关未接通诚实账本说明，通过 J2-03 测试锁与双语 UX 卫生门禁。",
@@ -33921,6 +34141,50 @@
       "title": "商户后台企业验证 KYB 专页、T0/T1 进度清单与材料提交补件闭环（UI-AU-11 / P1）",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "ADM-LAUNCH-FIRST-PUBLISH-REAL": {
+      "accept": "Real API plus database read-back on the deployed SHA; wrong role and other workspace refused",
+      "attempts": 0,
+      "created_at": "2026-12-26T10:13:15.898Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-LAUNCH-FIRST-PUBLISH-REAL",
+      "kind": "feature",
+      "module": "A3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-26T10:13:16.151Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "A new owner publishes the first site from the onboarding preflight (items 67, 68)",
+      "updated_at": "2026-12-26T10:13:16.151Z"
+    },
+    "ADM-LAUNCH-WIZARD-STATE-REAL": {
+      "accept": "Real API plus database read-back on the deployed SHA; wrong role and other workspace refused",
+      "attempts": 0,
+      "created_at": "2026-12-26T10:13:18.982Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-LAUNCH-WIZARD-STATE-REAL",
+      "kind": "feature",
+      "module": "A3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-26T10:13:19.218Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Onboarding shows the real state of every launch step",
+      "updated_at": "2026-12-26T10:13:19.218Z"
+    },
     "ADM-LEGAL-HOLD-OWNER-SIGNS": {
       "accept": "A new agreement version holds the workspace; admin, editor, sales, finance and viewer are refused and see a notice; the owner signs and publishing works again",
       "attempts": 0,
@@ -33942,6 +34206,28 @@
       "status": "ready",
       "title": "Only the workspace owner can sign new agreements for the organization",
       "updated_at": "2026-12-25T05:36:09.488Z"
+    },
+    "ADM-LEGAL-PAGES-REAL": {
+      "accept": "With a newer agreement version in legal_document_version, /onboarding/preflight lists exactly that kind and version on the agreement blocker.",
+      "attempts": 0,
+      "created_at": "2026-12-26T10:13:22.062Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-LEGAL-PAGES-REAL",
+      "kind": "feature",
+      "module": "A1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Merged through train 15. Nothing is marked as passed here.",
+          "ts": "2026-12-26T10:13:22.318Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Onboarding check names the stored agreement versions waiting for a signature",
+      "updated_at": "2026-12-26T10:13:22.318Z"
     },
     "ADM-LOGIN-FACTOR-RECOVERY": {
       "accept": "在独占路径 apps/admin/src/app/login/recover/** 与独立锁定测试 apps/admin/tests/adm-login-factor-recovery.test.ts 内交付 UI-AU-03 登录第二因素核验与恢复申诉公开工作台（零修改既有 login/{actions.ts,state.ts,login-form.tsx,page.tsx}）：1) /login/recover 公开路由（未完成完整会话可访问，使用 <main id=\"main\" className=\"... bg-canvas ...\">，对 URL next 查询参数与服务端 redirectTo 执行严格站内白名单净化拦截 //evil 开放重定向）及统一 loading.tsx / 'use client' error.tsx 边界；2) 6 位动态码（TOTP）核验模式：仅过邮箱码未过第二因素前严格保持会话未完成，输入框具备 inputMode=\"numeric\" 与 autocomplete=\"one-time-code\"，核验通过后安全跳回净化后的站内路径；3) 一次性恢复码（xxxx-xxxx）核验模式：同页一键切换、严格校验 xxxx-xxxx 格式、单次消耗并在核验成功后清晰展示当前剩余可用恢复码数量（<=3 时提示及时前往安全设置重新生成），重复使用已消耗恢复码明确报错拦截；4) 无恢复码 72 小时冷静期人工申诉：四字段（工作区标识、注册邮箱、企业验证文件编号、备用联系方式）完整必填与格式校验，提交 POST /api/account/recovery/appeals 后展示 72 小时倒计时、“已通知工作区全部管理员”（邮件通道未接通时诚实注明已通过站内安全通知送达管理员）与脱敏工单号，且存在/不存在邮箱保持 100% 统一中性防枚举回执；5) 覆盖连错 5 次后第 6 次进入 limited 限次锁定态、404/501 未接入诚实态与 500 保留输入可重试态，全量脱敏 36 位 UUID，满足 Tokens v2、min-h-11（>=44px）、390 单栏零溢出与 zh-CN/en 双语 100% 递归对称及三端文案卫生守卫。",
@@ -35200,6 +35486,28 @@
       "status": "ready",
       "title": "Batch publish stores the products; the More page opens the help center",
       "updated_at": "2026-12-24T21:28:30.463Z"
+    },
+    "ADM-NARROW-HEADINGS-AND-VARIANT-AUDIT": {
+      "accept": "Real API plus database read-back on the deployed SHA; wrong role and other workspace refused",
+      "attempts": 0,
+      "created_at": "2026-12-26T10:13:25.237Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-NARROW-HEADINGS-AND-VARIANT-AUDIT",
+      "kind": "feature",
+      "module": "B4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-26T10:13:25.495Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Page headings fit a phone and variant changes are audited",
+      "updated_at": "2026-12-26T10:13:25.495Z"
     },
     "ADM-NEW-INQUIRY-NOTIFICATION": {
       "accept": "A6-07",
@@ -37277,6 +37585,28 @@
       "title": "Archive dialog shows real linked quotes and inquiries, and draft replies stay hidden from read-only members",
       "updated_at": "2026-12-25T05:36:14.981Z"
     },
+    "ADM-PRODUCT-CATEGORIES-AND-PRICE-DISPLAY-REAL": {
+      "accept": "Roles that may edit products add, rename and move categories and set the price display; values persist after a reload and prices on request are absent from the published source (the public category menu is not included)",
+      "attempts": 0,
+      "created_at": "2026-12-26T10:13:28.401Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-PRODUCT-CATEGORIES-AND-PRICE-DISPLAY-REAL",
+      "kind": "feature",
+      "module": "B4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Merged through train 15. Nothing is marked as passed here.",
+          "ts": "2026-12-26T10:13:28.637Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Manage product categories and choose how prices are shown",
+      "updated_at": "2026-12-26T10:13:28.637Z"
+    },
     "ADM-PRODUCT-CONTENT-STATES": {
       "accept": "在 /products/content-states 交付五维商品内容状态检视专页（参数来源核验与敏感声明阻断公开、包装与物流规格缺失诚实显示待补充不填 0、有效期 <=14 天临期与已过期一键延期/下架草稿、不公开内部可见隔离与门禁、草稿 vs 线上版本逐字段差异对比及原生 dialog 确认恢复），覆盖 403 只读、500 保稿重试与防连点，通过 J2-03 TDD 锁测、Biome、Tokens v2 与双语卫生门禁。",
       "attempts": 0,
@@ -37918,6 +38248,28 @@
       "status": "ready",
       "title": "Reconciliation and settlement exports work on stored records",
       "updated_at": "2026-12-24T15:22:00.838Z"
+    },
+    "ADM-REFERRAL-DOMAIN-TARGETS-REAL": {
+      "accept": "With no CNAME target configured, /site/domains shows no value and asks only for the TXT record; with one configured it shows that target. /settings/referral uses WWW_PUBLIC_URL.",
+      "attempts": 0,
+      "created_at": "2026-12-26T10:13:31.514Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-REFERRAL-DOMAIN-TARGETS-REAL",
+      "kind": "feature",
+      "module": "C8",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Merged through train 15. Nothing is marked as passed here.",
+          "ts": "2026-12-26T10:13:31.753Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "No invented CNAME target or referral address",
+      "updated_at": "2026-12-26T10:13:31.753Z"
     },
     "ADM-REFERRAL-LINK-DIAGNOSTICS-REAL": {
       "accept": "Referral link starts with https://residential-agent.com/join?ref= on the deployed site; diagnostics text claims no drafts when none exist",
@@ -38720,6 +39072,28 @@
       "status_reason": "主线已合入交付（review docs/engineering/reviews/ADM-SETTINGS-MEMBERS-AUDIT-cross-review.md）",
       "title": "商户后台业务页面：询盘、客户、报价、产品、事实、素材、营销、钱包、设置（接真实库）（PR #73 补登）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "ADM-SETTINGS-AI-REAL": {
+      "accept": "On /settings/model/consent each task names only a registered, callable mainland China model, or says none is available.",
+      "attempts": 0,
+      "created_at": "2026-12-26T10:13:34.603Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-SETTINGS-AI-REAL",
+      "kind": "feature",
+      "module": "H1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Merged through train 15. Nothing is marked as passed here.",
+          "ts": "2026-12-26T10:13:34.835Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Name only registered models on the data processing consent page",
+      "updated_at": "2026-12-26T10:13:34.835Z"
     },
     "ADM-SETTINGS-CHANGELOG": {
       "accept": "仅在独立 /settings 增加帮助与支持下的更新日志入口，复用 AppShell 与已合并组件，对接 #118 同源无参 GET /api/changelog，按原顺序最多五十条，明确 UTC 发布时间及可折叠原文。中英文随现有后台语言，重复读取、语言及会话切换不得保留旧结果。区分空、加载、未登录、无权与错误，键盘和窄屏可用；不解析 HTML、不加载外站、不写入，不改共享导航、设备、服务、语言配置或旧锁。仅独立隔离合成测试。",
@@ -39575,6 +39949,28 @@
       "status": "ready",
       "title": "Template switch saves, shows in the editor and publishes",
       "updated_at": "2026-12-24T13:09:26.617Z"
+    },
+    "ADM-SITE-TOOLS-REAL": {
+      "accept": "After publishing, change the theme without publishing: the published preview link keeps the old colour, and /site/releases/qa shows only the fact check as passed.",
+      "attempts": 0,
+      "created_at": "2026-12-26T10:13:37.688Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-SITE-TOOLS-REAL",
+      "kind": "feature",
+      "module": "C6",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Merged through train 15. Nothing is marked as passed here.",
+          "ts": "2026-12-26T10:13:37.943Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Honest release checks and a true published preview link",
+      "updated_at": "2026-12-26T10:13:37.943Z"
     },
     "ADM-SITE-TRANSLATION-OUT-OF-DATE": {
       "accept": "After the source page is edited, Site languages shows Out of date until the translation is saved again; the status reads back from Postgres; another tenant is unaffected",
@@ -44287,6 +44683,28 @@
       "title": "验收企业数字更正经确认后才进入三语公司故事草稿",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "B3-PUBLIC-BRAND-NAME-ON-SITE": {
+      "accept": "The saved public brand name appears in the header, footer and titles, while legal pages keep the registered name.",
+      "attempts": 0,
+      "created_at": "2026-12-26T10:13:40.820Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "B3-PUBLIC-BRAND-NAME-ON-SITE",
+      "kind": "fix",
+      "module": "B3-01",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-26T10:13:41.055Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "Show the public brand name on the published site",
+      "updated_at": "2026-12-26T10:13:41.055Z"
+    },
     "B3-STORED-BRAND-COLOR-CONTRAST-READ": {
       "attempts": 0,
       "checkpoint": "CP-000388",
@@ -44720,6 +45138,28 @@
       "status_reason": "主线已合入交付（commit f6ca8aab0）",
       "title": "B4-01 商户只读查询本租户产品分类树层级及顺序",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "B4-CONTENT-VERSION-RESTORE": {
+      "accept": "Real API plus database read-back on the deployed SHA; wrong role and other workspace refused",
+      "attempts": 0,
+      "created_at": "2026-12-26T10:13:43.940Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "B4-CONTENT-VERSION-RESTORE",
+      "kind": "feature",
+      "module": "B4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-26T10:13:44.177Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Restore an earlier version of product content (B4-13)",
+      "updated_at": "2026-12-26T10:13:44.177Z"
     },
     "B4-COPY-REVISION-HANDOFF-DOT5": {
       "accept": "全迁移合成草稿中编辑与管理员分别读取英中基线，依次改各自语言，再手工还原英文；三版快照保留正确语言、作者、审计，重放无新增，实际详情和已确认主图保持不变，不发布。",
@@ -46230,6 +46670,28 @@
       "status_reason": "主线已合入交付（commit dd3a6931d）",
       "title": "重新生成草稿时保留商户已确认的图片替代文本（PR #271 补登）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "B5-ASSET-LIMITS-AND-FOLDER-FILTER": {
+      "accept": "Real API plus database read-back on the deployed SHA; wrong role and other workspace refused",
+      "attempts": 0,
+      "created_at": "2026-12-26T10:13:47.060Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "B5-ASSET-LIMITS-AND-FOLDER-FILTER",
+      "kind": "feature",
+      "module": "B5",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-26T10:13:47.303Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Asset library shows its limits and filters by folder",
+      "updated_at": "2026-12-26T10:13:47.303Z"
     },
     "B5-ASSET-RETRY-FOLDER-AND-FULL-LIST": {
       "accept": "A retried upload keeps its chosen folder, and libraries with more than 200 files are listed and searched completely.",
@@ -52136,6 +52598,28 @@
       "status_reason": "主线已合入交付（commit 4878c7f53）",
       "title": "C5 买家站条款链接跨语言别名可达验收",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "C5-THIRD-LANGUAGE-KEPT-AND-ARABIC-STATUS": {
+      "accept": "Applying the languages form keeps every other language of the site, and an Arabic page is marked as out of date when its original changes.",
+      "attempts": 0,
+      "created_at": "2026-12-26T10:13:50.231Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "C5-THIRD-LANGUAGE-KEPT-AND-ARABIC-STATUS",
+      "kind": "fix",
+      "module": "C5-01",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-26T10:13:50.467Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "Keep the third site language and mark outdated Arabic pages",
+      "updated_at": "2026-12-26T10:13:50.467Z"
     },
     "C5-TRADITIONAL-NAV-ROUNDTRIP-QA-DOT5": {
       "accept": "显式繁中默认合成站用真实 RPC 编辑三语指南并预览发布，沿站内真实导航并逐语切换，深层正文、当前语标识与品牌首页闭环正确，默认别名等价且无重复前缀。",
@@ -66693,6 +67177,28 @@
       "title": "An imported outreach list is stored as not opted in unless the merchant says otherwise",
       "updated_at": "2026-12-25T08:01:35.810Z"
     },
+    "F7-OUTREACH-NEEDS-POSTAL-ADDRESS": {
+      "accept": "Real API plus database read-back on the deployed SHA; wrong role and other workspace refused",
+      "attempts": 0,
+      "created_at": "2026-12-26T10:13:53.319Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "F7-OUTREACH-NEEDS-POSTAL-ADDRESS",
+      "kind": "feature",
+      "module": "F7",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-26T10:13:53.563Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Outreach is refused without a company postal address and landing templates claim nothing unconfirmed (F7-02, F8-02)",
+      "updated_at": "2026-12-26T10:13:53.563Z"
+    },
     "FACT-EXPIRY-USAGE-TRACKING": {
       "accept": "B2-10 B2-11",
       "attempts": 0,
@@ -71763,6 +72269,28 @@
       "title": "读取最新已生成的租户周报（PR #136 补登）",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "G4-MONDAY-REPORT-COMPLETE-AND-BY-ROLE": {
+      "accept": "The Monday mail carries suggestions, response time, top products and social views, and each recipient gets only what their role may open.",
+      "attempts": 0,
+      "created_at": "2026-12-26T10:13:56.446Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "G4-MONDAY-REPORT-COMPLETE-AND-BY-ROLE",
+      "kind": "fix",
+      "module": "G4-03",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-26T10:13:56.696Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "Complete the Monday report and show each recipient their own figures",
+      "updated_at": "2026-12-26T10:13:56.696Z"
+    },
     "G4-RECIPIENT-ACK-RECOVERY-DOT5": {
       "accept": "本地全迁移库经真实周报额外收件人接口提交后模拟回执丢失，暂不可用不得回报空列表，恢复后能读回真实配置；重试增删不重复审计，不影响另一商户，不生成或发送周报。",
       "attempts": 0,
@@ -72228,6 +72756,28 @@
       "status": "ready",
       "title": "Let a merchant go back to the platform's standard model",
       "updated_at": "2026-12-25T09:54:02.665Z"
+    },
+    "H1-EDITOR-AI-PLACEHOLDERS-AND-FAILOVER": {
+      "accept": "Recognised personal data is replaced by placeholders before a model call and restored exactly; a silent model is given up after 45 seconds and the backup answers.",
+      "attempts": 0,
+      "created_at": "2026-12-26T10:13:59.599Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "H1-EDITOR-AI-PLACEHOLDERS-AND-FAILOVER",
+      "kind": "fix",
+      "module": "H1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-26T10:13:59.839Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Send placeholders instead of personal data to the editor AI",
+      "updated_at": "2026-12-26T10:13:59.839Z"
     },
     "H1-POLICY-ROUTE-KEY": {
       "accept": "Dot2，H1-13：按 0200 起任务、数据级别、同意书和资格四列唯一键登记。全迁移库公开配置可新增、同键更新不换号，重读值与审计一致，保留其他路由、旧基线兼容及全部约束。",
@@ -77458,6 +78008,28 @@
       "title": "自托管统一备份审计只承认显式布尔启用标记",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "LAUNCH-CHAIN-TWO-TENANTS": {
+      "accept": "Run apps/admin/tests/launch-chain-two-tenants.test.ts and see it pass.",
+      "attempts": 0,
+      "created_at": "2026-12-26T10:14:02.706Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "LAUNCH-CHAIN-TWO-TENANTS",
+      "kind": "feature",
+      "module": "A1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Merged through train 15. Nothing is marked as passed here.",
+          "ts": "2026-12-26T10:14:02.944Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "End-to-end launch chain test for two tenants",
+      "updated_at": "2026-12-26T10:14:02.944Z"
+    },
     "LAUNCH-MAINLINE-SIGNUP-WALLET-MEMBERS": {
       "accept": "apps/admin/tests/launch-mainline-e2e-pg.test.ts passes; deploy.sh publishes legal v2 versions idempotently; /signup SSR renders finalized legal links; /wallet/topup bank transfer & summary/topups work end-to-end; /settings/members invite create/resend/revoke (#98) pass",
       "attempts": 0,
@@ -81292,6 +81864,28 @@
       "status": "ready",
       "title": "Automation control snapshot and resume endpoints enforce stored slot counts, eligibility blocks, and uncapped resume queue",
       "updated_at": "2026-12-24T23:12:13.712Z"
+    },
+    "OPS-BACKUP-RESTORE-FIRST-STAFF": {
+      "accept": "A failed build or migration leaves the previous version serving; a daily backup restores with restore.sh; the first platform admin can be created once on an empty database.",
+      "attempts": 0,
+      "created_at": "2026-12-26T10:17:15.292Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-BACKUP-RESTORE-FIRST-STAFF",
+      "kind": "feature",
+      "module": "J4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here. Not proven on the real server.",
+          "ts": "2026-12-26T10:17:15.564Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Test server backup and restore, first staff account, safe builds, upload scan and bot check",
+      "updated_at": "2026-12-26T10:17:15.564Z"
     },
     "OPS-BANK-TOPUP-CONFIRM-REAL": {
       "accept": "A pending bank transfer is credited exactly once after staff confirm it; a wrong merchant, a reused bank reference and a role without the right are refused",
@@ -86389,6 +86983,28 @@
       "status": "ready",
       "title": "Arrow keys work when the date picker opens in a drawer",
       "updated_at": "2026-12-25T12:07:25.624Z"
+    },
+    "UI-OTP": {
+      "accept": "Real API plus database read-back on the deployed SHA; wrong role and other workspace refused",
+      "attempts": 0,
+      "created_at": "2026-12-26T10:14:05.807Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "UI-OTP",
+      "kind": "feature",
+      "module": "A1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-26T10:14:06.048Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "One-time code fields accept paste and phone autofill",
+      "updated_at": "2026-12-26T10:14:06.048Z"
     },
     "UI-RECENT-VISITS-PER-WORKSPACE": {
       "accept": "Ctrl+K lists the pages visited in this workspace only.",
