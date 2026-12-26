@@ -145,7 +145,10 @@ describe('A4-11 verification file retention', () => {
     await close(RACED)
     const result = await purgeWith(() =>
       createEntryDb(tdb.appDriver, 'worker').asSystem({ workflowKey: 'test.race', runId: '2' }, (tx) =>
-        tx.query('UPDATE kyb_document SET storage_key = NULL, file_name = NULL, doc_number_enc = NULL, ocr_fields_enc = NULL, purged_at = now() WHERE tenant_id = $1', [RACED]),
+        tx.query(
+          'UPDATE kyb_document SET storage_key = NULL, file_name = NULL, doc_number_enc = NULL, ocr_fields_enc = NULL, purged_at = now() WHERE tenant_id = $1',
+          [RACED],
+        ),
       ),
     )
     expect(result).toEqual({ purged: 0, failed: 0 })

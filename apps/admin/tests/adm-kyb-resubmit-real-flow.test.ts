@@ -143,7 +143,9 @@ describe('A4 resubmission after a request for more information', () => {
     await act(async () => field('input[name="uboDeclaration"]').click())
     // happy-dom's own `required` check does not see the file set above, so send the form's submit event
     await act(async () => {
-      field('[data-slot="kyb-submit-btn"]').closest('form')?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+      field('[data-slot="kyb-submit-btn"]')
+        .closest('form')
+        ?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
     })
     await until(() =>
       expect(
