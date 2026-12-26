@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "7d63d3609a5f102293539b38d3d257d25da7a9b7300919388aaace90c25a7cb8",
+  "head": "e911bc6fafe5878bf89775139e9c4a8a63b918b8a72639e35139866720be1ea5",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 12995,
+  "seq": 13007,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -23452,6 +23452,28 @@
       "status_reason": "主线已合入交付（commit 5c90ae908）",
       "title": "锁定入驻团队多语故事确认后换成员回读与审计归属",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "A2-TEAM-DELETE-MEMBER-STEP-UP": {
+      "accept": "DELETE /api/team/members/{id} rejects wrong, reused, expired, and missing step-up codes without touching the member or revoking their session, and succeeds with a valid TOTP code",
+      "attempts": 0,
+      "created_at": "2026-12-26T03:18:37.719Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "A2-TEAM-DELETE-MEMBER-STEP-UP",
+      "kind": "fix",
+      "module": "A2",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "Fixed P0 delete-member step-up bypass in apps/admin/src/app/api/team/members/[memberId]/route.ts (also covering /api/members/[memberId]): enforces refusedStepUp against verified TOTP factor when 2FA is enrolled and rejects bogus non-empty step-up codes when unenrolled without triggering sign-in lockout. Added real-PGlite test apps/admin/tests/adm-team-delete-member-step-up-pg.test.ts.",
+          "ts": "2026-12-26T03:18:38.142Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Require TOTP step-up verification on DELETE /api/team/members/[memberId] and reject wrong or missing codes",
+      "updated_at": "2026-12-26T03:18:38.142Z"
     },
     "A2-TERMS-DRAFT-HANDOFF-DOT5": {
       "accept": "全迁移本地合成商户两位在册成员从实际 /facts/incoterms 同版起步。编辑勾选只作预览，业主先显式保存；编辑旧稿遇冲突不覆盖或重放，主动重新读取后按新顺序调整并保存。重开核对顺序、相邻条款及两次审计归属，不涉及真实账户、交易或发布。",
@@ -26197,6 +26219,28 @@
       "status_reason": "主线已合入交付（commit d4a064084）",
       "title": "保存租户询盘提醒与升级时限（PR #267 补登）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "A6-INQUIRY-FIRST-NOTIFIED-AT-PG": {
+      "accept": "inquiry.first_notified_at is set when notification_delivery transitions to SENT/DELIVERED and historical SENT deliveries are backfilled",
+      "attempts": 0,
+      "created_at": "2026-12-26T03:21:57.914Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "A6-INQUIRY-FIRST-NOTIFIED-AT-PG",
+      "kind": "fix",
+      "module": "A6",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "Added forward-compatible migration 1352_a6_inquiry_first_notified_at.sql with SECURITY DEFINER trigger a6_record_inquiry_first_notified() (owned by app_platform) on notification_delivery AFTER INSERT OR UPDATE OF status, sent_at WHEN status IN ('SENT','DELIVERED'), plus one-time idempotent historical backfill for pre-existing SENT/DELIVERED inquiry deliveries; verified with a6-inquiry-first-notified-at-pg.test.ts and full @platform/db + @platform/migration-auditor + @platform/storefront-worker + @platform/db-repositories + @platform/admin inquiry/notification suites.",
+          "ts": "2026-12-26T03:21:58.367Z"
+        }
+      ],
+      "priority": "P2",
+      "status": "ready",
+      "title": "Backfill and maintain inquiry.first_notified_at when inquiry notification_delivery reaches SENT",
+      "updated_at": "2026-12-26T03:21:58.367Z"
     },
     "A6-INQUIRY-PREF-VIEW-PG-DOT5": {
       "accept": "A6-04：全迁移本地 PGlite 与合成在任成员，实际设置页按需经 GET 显示新询盘、超时询盘的不同摘要和继承时段。通过现有同源 POST 设置个人跨夜免打扰，重开后两事件都反映新时段，摘要及时区不串；清除后恢复继承，读取不新增写入。事件摘要仅预置，不声称页面可编辑、实际发送或部署。",
@@ -40554,6 +40598,28 @@
       "status": "ready",
       "title": "A charge dispute and a transfer slip are still shown after reload",
       "updated_at": "2026-12-25T01:34:51.523Z"
+    },
+    "ADM-WALLET-DOMAIN-HONESTY": {
+      "accept": "#131 shows real 0/unset budget; #137 hydrates real wallet balance; #138/#139 return null currency when walletOpened=false; #117 displays platform subdomain",
+      "attempts": 0,
+      "created_at": "2026-12-26T03:22:02.649Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-WALLET-DOMAIN-HONESTY",
+      "kind": "fix",
+      "module": "A5",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "MWG guide consulted before TSX edits: forms (tools/dev/mwg.mjs search \"forms data display\" -> retrieve forms). Reproduced all 4 FAIL items against real PGlite first in apps/admin/tests/lane2-wallet-domain-honesty-pg.test.ts: (1) #131 zeroed fabricated 500,000-cent (5,000 CNY) default snapshot in wallet-budget-overrun-model.ts, hydrated real DB budget & currency on SSR in /wallet/budget-overrun/page.tsx, and returned explicit 0 budget in /api/wallet/budget-invoice when unset; (2) #137 hydrated real opened wallet summary & slips on SSR in /wallet/transfer-slip/page.tsx and added VND 0-decimal support to transfer-slip-model.ts & messages; (3) #138/#139 returned currency: null whenever walletOpened=false across /api/merchant/wallet, /api/wallet/first-fund, /api/wallet/budget-invoice, /wallet/usage-ledger, and /wallet/transfer; (4) #117 hydrated initialPlatformSite & initialDomains on SSR in /site/domains/page.tsx + domains-workbench.tsx and honored platformSiteRootDomain + LIVE release fallback in listSiteCustomDomainsFromDb.",
+          "ts": "2026-12-26T03:22:02.964Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "Fix wallet budget/transfer/unopened currency honesty (#131/#137/#138/#139) and show platform subdomain on /site/domains (#117)",
+      "updated_at": "2026-12-26T03:22:02.964Z"
     },
     "ADM-WALLET-HOME-REAL-STATE": {
       "accept": "Owner and sales see true figures and only the controls they may use on /wallet and /wallet/topup; usage export downloads; nothing claims a slip was uploaded",
@@ -57226,6 +57292,32 @@
       "status_reason": "主线已合入交付（commit 6acb9c18f）",
       "title": "询盘意向只计入保留的非空产品 ID（PR #295 补登）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "D1-PG-INQUIRY-RATELIMIT-G1-UV": {
+      "accept": "8 inquiry requests from same client IP with forged forwarded headers hit 429 on PG path; GET /api/analytics/unique-visitors reflects real visitor counts including today",
+      "attempts": 0,
+      "created_at": "2026-12-26T03:22:07.069Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [
+        "D1-04",
+        "G1-02",
+        "G1-05"
+      ],
+      "id": "D1-PG-INQUIRY-RATELIMIT-G1-UV",
+      "kind": "fix",
+      "module": "D1",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "Reproduced both FAILs on PGlite first, then fixed: (1) toLiveFetchRequest behind local loopback nginx now resolves real client IP from single validated X-Real-IP while stripping all raw client cf-*/x-forwarded-*/x-real-ip/forwarded/true-client-ip/x-client-ip headers, extractClientIpForRateLimit ignores client-forgeable forwarding headers, and checkPgPublicInquiryRateLimit enforces 5/10min per-(tenant, HMAC-IP) HTTP 429 rate limiting with Retry-After on both JSON and HTML form PG inquiry paths; (2) GET /api/analytics/unique-visitors merges live analytics_event PAGE_VIEW distinct visitor_hash counts (including today) with historical analytics_daily VISITORS/TOTAL rollups and returns non-null value/uniqueVisitors aligned with /api/merchant/home/summary while keeping periodUniqueVisitors=null across multi-day rotating-salt windows.",
+          "ts": "2026-12-26T03:22:07.398Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "Enforce proxy-aware IP rate limiting on PG inquiry path and fix G1-02 unique-visitors API today/pageview accounting",
+      "updated_at": "2026-12-26T03:22:07.398Z"
     },
     "D1-PLAIN-FORM-RECEIPT-UI": {
       "accept": "基于已合并 #1009 的普通表单 Worker 契约。仅改渲染器普通联系/询盘表单的显示反馈。现有同源 Worker 返回 200 或 201 且 JSON 含有效 inquiryId 才显示已受理；没有可核实回执时保留输入并提示未确认。沿用当前语言，不声称商户已收到或已持久化。先锁定真实渲染的隔离浏览器测试，使用合成响应覆盖现有成功契约和未确认分支；不改服务端、外部服务、自定义表单动作、三步页、聊天组件或既有测试锁。",
@@ -82135,6 +82227,30 @@
       "title": "运营台知识产权下架与官方来函受限证据流及五维合规数据地图登记册专页闭环（UI-OP-10 + UI-OP-12a / P1）",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "OPS-LIVE-APPEALS-NOTICES-OFFBOARDING": {
+      "attempts": 0,
+      "created_at": "2026-12-26T03:22:11.500Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [
+        "I1-07",
+        "I2-06"
+      ],
+      "id": "OPS-LIVE-APPEALS-NOTICES-OFFBOARDING",
+      "kind": "fix",
+      "module": "I1",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "Consulted modern-web-guidance guides: forms, validate-input-after-interaction, accessible-error-announcement. Reproduced BEFORE placeholder failures against b95f7c350a205f4c0dc8481f95ee72c8bae9457e, then wired /appeals (+ GET/POST /api/ops/appeals with I2-06 independent-reviewer guard, qaTenantIds scoping, ENF-/TNT- short refs, site_status unfreeze on OVERTURNED SITE_FREEZE, and APPEAL_DECISION staff_action), /notices (+ GET/POST /api/ops/announcements & /api/ops/notices with DRAFT->PUBLISHED/WITHDRAWN transitions, bilingual JSONB validation, UUID leak guard, and ANNOUNCEMENT_PUBLISH staff_action), and /offboarding -> /tenant-offboard SSR PostgreSQL hydration.",
+          "ts": "2026-12-26T03:22:11.838Z"
+        }
+      ],
+      "priority": "P2",
+      "status": "ready",
+      "title": "Replace /appeals, /notices, and /offboarding OpsStatementPage placeholders with live PostgreSQL SSR & APIs",
+      "updated_at": "2026-12-26T03:22:11.838Z"
+    },
     "OPS-LOGIN-PROXY-TOTP-REAL": {
       "accept": "Unauthenticated Ops requests behind nginx redirect to publicUrl /login instead of upstream localhost, production builds with APP_PROFILE=local suppress and reject fallback TOTP 246810, and signed-in or revoked QA sessions resolve GET /login safely",
       "attempts": 0,
@@ -83033,6 +83149,28 @@
       "status": "ready",
       "title": "Tenant directory opens the real 360 view and shows wallet balances",
       "updated_at": "2026-12-24T16:01:19.857Z"
+    },
+    "OPS-TENANT-DIRECTORY-SSR-LIVE": {
+      "accept": "Ops /tenant-directory renders real PostgreSQL tenants and overview counts on SSR matching /api/ops/tenants without placeholder state",
+      "attempts": 0,
+      "created_at": "2026-12-26T03:22:15.993Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-TENANT-DIRECTORY-SSR-LIVE",
+      "kind": "fix",
+      "module": "I2",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "Consulted modern-web-guidance (node tools/dev/mwg.mjs search \"data table server rendering\" and retrieve responsive-table; guide IDs: responsive-table, sortable-table, prerendering-custom-elements) prior to editing TSX. Reproduced SSR placeholder bug in apps/ops/tests/ops-tenant-directory-ssr-live.test.ts where GET /tenant-directory rendered data-tenant-directory-state=\"loading\" and 4 Not connected KPI cards while GET /api/ops/tenants and GET /api/ops/tenants/overview returned live tenants. Added shared server PostgreSQL loader apps/ops/src/server/ops-tenant-directory-loader.ts (staff verification, QA role & qaTenantIds scoping, TNT- short-ref resolution, FROZEN siteStatus mapping, lossless BigInt wallet balance hydration, PII scrubbing) wired into OpsTenantDirectoryPage SSR and API routes, and added qaTenantIds scoping + real wallet balance loading to loadOpsLiveSectionData('tenants') / TenantsWorkbench.",
+          "ts": "2026-12-26T03:22:16.320Z"
+        }
+      ],
+      "priority": "P2",
+      "status": "ready",
+      "title": "Hydrate Ops /tenant-directory SSR overview and tenant rows from PostgreSQL instead of placeholder state",
+      "updated_at": "2026-12-26T03:22:16.320Z"
     },
     "OPS-TENANT-OFFBOARD-PURGE-REAL": {
       "accept": "Offboard snapshot reads real retention policies, legal holds, and deletion audit logs, and purge/retry endpoints persist deletion_record and audit_log while blocking held tenants",
