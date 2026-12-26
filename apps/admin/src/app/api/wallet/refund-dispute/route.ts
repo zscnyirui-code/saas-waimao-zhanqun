@@ -73,6 +73,10 @@ export async function GET(): Promise<Response> {
                            AND a.action = 'wallet.hold_overage_authorized') AS authorized
            FROM hold
           WHERE tenant_id = $1::uuid
+            -- a model call settles or releases its own hold: only an abandoned or already decided one is the merchant's to judge
+            AND (task_key <> 'site.patch' OR (status = 'ACTIVE' AND created_at <= now() - interval '15 minutes')
+                 OR EXISTS (SELECT 1 FROM audit_log d WHERE d.tenant_id = hold.tenant_id AND d.target_type = 'hold' AND d.target_id = hold.id
+                             AND d.action IN ('wallet.hold_released', 'wallet.hold_overage_authorized')))
           ORDER BY created_at DESC
           LIMIT 25`,
         [session.tenantId],

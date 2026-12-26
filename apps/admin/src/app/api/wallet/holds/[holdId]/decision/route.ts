@@ -3,7 +3,7 @@
 import { AppError } from '@platform/core'
 import type { Tx } from '@platform/db'
 import { NextResponse } from 'next/server'
-import { jsonFailure, jsonOk, mapRouteError, requireApiSession } from '@/server/api-http'
+import { jsonFailure, jsonOk, mapRouteError, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import type { AdminSession } from '@/server/session'
 import { microsPerMinorUnit, requireActiveWalletMemberRole, toBigIntSafe, toIsoString, toShortWalletCode } from '../../../_shared'
@@ -48,19 +48,23 @@ function parseDecisionBody(raw: unknown): { decision: 'approve' | 'stop'; reques
   return { decision, requestedNewCapMinor: BigInt(num) }
 }
 
-/** The page reads an approval back from here (GET /api/wallet/refund-dispute) */
-async function recordDecision(tx: Tx, session: AdminSession, holdId: string, action: string, metadata: Record<string, string>): Promise<void> {
-  await tx.query(
+/** The audit row is the receipt of the decision, and where the page reads an approval back from */
+async function recordDecision(tx: Tx, session: AdminSession, holdId: string, action: string, metadata: Record<string, string>) {
+  const res = await tx.query<{ id: string; created_at: Date | string }>(
     `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
-     VALUES ($1::uuid, 'USER', $2::uuid, $3, 'hold', $4::uuid, $5::jsonb)`,
+     VALUES ($1::uuid, 'USER', $2::uuid, $3, 'hold', $4::uuid, $5::jsonb)
+     RETURNING id::text AS id, created_at`,
     [session.tenantId, session.userId, action, holdId, JSON.stringify(metadata)],
   )
+  const row = res?.rows[0]
+  return row ? { receiptRef: toShortWalletCode(row.id, 'RCP'), actedAt: toIsoString(row.created_at) } : {}
 }
 
 export async function POST(request: Request, context: { params: Promise<{ holdId: string }> }): Promise<Response> {
   try {
-    const session = await requireApiSession()
-    if (session instanceof Response) return session
+    const gated = await requireJsonMutationSession(request)
+    if (gated instanceof Response) return gated
+    const { session } = gated
 
     const { holdId } = await context.params
     const trimmedHoldId = String(holdId ?? '').trim()
@@ -68,14 +72,7 @@ export async function POST(request: Request, context: { params: Promise<{ holdId
       return jsonFailure('invalid_input')
     }
 
-    let rawBody: unknown
-    try {
-      rawBody = await request.json()
-    } catch {
-      return jsonFailure('invalid_input')
-    }
-
-    const parsed = parseDecisionBody(rawBody)
+    const parsed = parseDecisionBody(gated.body)
     if (!parsed) {
       return jsonFailure('invalid_input')
     }
@@ -118,7 +115,7 @@ export async function POST(request: Request, context: { params: Promise<{ holdId
         )
         const updated = upd.rows[0]
         if (!updated) return { kind: 'already_closed' as const, status: row.status }
-        await recordDecision(tx, session, row.id, 'wallet.hold_released', { releasedAmountMicros: row.amount_micros })
+        const receipt = await recordDecision(tx, session, row.id, 'wallet.hold_released', { releasedAmountMicros: row.amount_micros })
         return {
           kind: 'ok' as const,
           payload: {
@@ -127,6 +124,7 @@ export async function POST(request: Request, context: { params: Promise<{ holdId
             decision: 'stopped' as const,
             status: 'RELEASED' as const,
             closedAt: toIsoString(updated.closed_at),
+            ...receipt,
           },
         }
       }
@@ -148,7 +146,7 @@ export async function POST(request: Request, context: { params: Promise<{ holdId
         [session.tenantId, row.id, nextCeiling.toString()],
       )
 
-      await recordDecision(tx, session, row.id, 'wallet.hold_overage_authorized', {
+      const receipt = await recordDecision(tx, session, row.id, 'wallet.hold_overage_authorized', {
         previousCeilingMicros: row.ceiling_micros,
         ceilingMicros: nextCeiling.toString(),
       })
@@ -162,6 +160,7 @@ export async function POST(request: Request, context: { params: Promise<{ holdId
           status: 'ACTIVE' as const,
           ceilingMicros: nextCeiling.toString(),
           requestedNewCapMinor: Number(nextCeiling / scale),
+          ...receipt,
         },
       }
     })

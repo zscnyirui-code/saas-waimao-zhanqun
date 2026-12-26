@@ -73,6 +73,9 @@ function chargeStatusBadgeClass(status: UsageChargeStatus): string {
   }
 }
 
+/** The dialog scrolls on a phone: an error below the fold would look like nothing happened */
+const reveal = (node: HTMLElement | null) => node?.scrollIntoView?.({ block: 'nearest' })
+
 function overageStatusBadgeClass(status: OverageHoldStatus): string {
   switch (status) {
     case 'PENDING_AUTH':
@@ -436,23 +439,12 @@ export function WalletRefundDisputeWorkbench(props: WalletRefundDisputeWorkbench
         }),
       })
 
-      let serverReceiptRef: string | undefined
-      let serverActedAt = '2026-12-16T10:30:00Z'
-
-      if (res.status === 404 || res.status === 501 || res.status === 503) {
-        serverActedAt = '2026-12-16T10:30:00Z'
-      } else if (!res.ok) {
-        const running = res.status === 409 && ((await res.json().catch(() => null)) as { code?: string } | null)?.code === 'hold_running'
+      const answer = (await res.json().catch(() => null)) as Record<string, unknown> | null
+      // A receipt only for a decision the server recorded; anything else leaves the item open
+      if (!res.ok || typeof answer?.receiptRef !== 'string' || typeof answer.actedAt !== 'string') {
+        const running = res.status === 409 && answer?.code === 'hold_running'
         setOverageSubmitError(running ? copy.overageOverlay.holdRunningError : copy.overageOverlay.submitFailedError)
         return
-      } else {
-        const rawJson = (await res.json().catch(() => null)) as Record<string, unknown> | null
-        if (typeof rawJson?.receiptRef === 'string') {
-          serverReceiptRef = rawJson.receiptRef
-        }
-        if (typeof rawJson?.actedAt === 'string') {
-          serverActedAt = rawJson.actedAt
-        }
       }
 
       const applied = applyOverageDecisionToState({
@@ -460,8 +452,8 @@ export function WalletRefundDisputeWorkbench(props: WalletRefundDisputeWorkbench
         balance: snapshot.balance,
         action,
         authorizedCapMinor: validatedCapMinor,
-        actedAt: serverActedAt,
-        receiptRef: serverReceiptRef,
+        actedAt: answer.actedAt,
+        receiptRef: answer.receiptRef,
         pspConnected: snapshot.pspConnected,
       })
 
@@ -1308,6 +1300,7 @@ export function WalletRefundDisputeWorkbench(props: WalletRefundDisputeWorkbench
             {overageSubmitError ? (
               <div
                 data-overage-submit-error=""
+                ref={reveal}
                 role="alert"
                 className="rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft p-3 type-caption text-danger"
               >
