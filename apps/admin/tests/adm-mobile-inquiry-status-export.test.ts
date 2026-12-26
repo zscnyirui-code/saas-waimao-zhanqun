@@ -216,9 +216,69 @@ describe('phone inquiry list: status filter and export', () => {
     expect(shownIds()).toEqual(expected.slice(200))
     await load()
     expect(shownIds()).toEqual(expected.slice(200))
-    // the status is not kept in the address, so neither is its page number
-    expect(window.location.search).toBe('')
+    expect(Object.fromEntries(new URLSearchParams(window.location.search))).toEqual({ page: '2', status: 'QUOTED' })
+    // a reload, or coming back from an inquiry, returns to the same status and page by itself
+    await act(async () => root?.unmount())
+    container.remove()
+    await mount(busy)
+    await settle()
+    expect(requests.at(-1)).toBe(`${LIST}?status=QUOTED&page=2`)
+    expect(container.querySelector<HTMLSelectElement>('select[data-inbox-status]')?.value).toBe('QUOTED')
+    expect(shownIds()).toEqual(expected.slice(200))
   }, 60_000)
+
+  const tab = (name: string) => Array.from(container.querySelectorAll('[role="tab"]')).find((t) => t.textContent === name)
+
+  it('restores the status with the search, and forgets it once it is dropped', async () => {
+    await mount(owner)
+    await load()
+    await pick('WON')
+    await search('Sales own')
+    await act(async () => root?.unmount())
+    container.remove()
+    await mount(owner)
+    await settle()
+    expect(requests.at(-1)).toBe(`${LIST}?q=Sales+own&status=WON`)
+    expect(container.querySelector<HTMLSelectElement>('select[data-inbox-status]')?.value).toBe('WON')
+    expect(shownIds()).toEqual(await stored(owner, 'WON', sales.userId))
+    await pick('')
+    expect(window.location.search).toBe('?q=Sales+own')
+    await pick('WON')
+    await click(tab('New'))
+    expect(window.location.search).toBe('?q=Sales+own')
+  })
+
+  it('does not take another status value of the address for a stored status', async () => {
+    window.history.replaceState(null, '', '/inquiries?status=unreplied')
+    await mount(owner)
+    expect(requests).toEqual([])
+    await load()
+    expect(requests).toEqual([LIST])
+    expect(window.location.search).toBe('?status=unreplied')
+  })
+
+  it.each(['New', 'In progress'])('reads what the next tab needs after a refresh on "%s"', async (name) => {
+    await mount(owner)
+    await load()
+    for (const next of ['All', 'Mine', name === 'New' ? 'In progress' : 'New']) {
+      await click(tab(name))
+      await load()
+      await click(tab(next))
+      const statuses: Record<string, string[]> = { All: [...inquiryMachine.states], New: ['NEW'], 'In progress': ['IN_PROGRESS', 'QUOTED', 'NEGOTIATING'] }
+      const wanted = statuses[next]
+      // the owner has none assigned
+      expect(shownIds()).toHaveLength(wanted ? wanted.length + (wanted.includes('WON') ? 1 : 0) : 0)
+    }
+  })
+
+  it('does not keep the rows of a refresh that was still on its way when the tab changed', async () => {
+    await mount(owner)
+    await load()
+    await click(tab('New'))
+    await act(async () => container.querySelector<HTMLButtonElement>('[data-action="mobile-load-inquiries"]')?.click())
+    await click(tab('All'))
+    expect(shownIds()).toHaveLength(8)
+  })
 
   it('combines the status with the search, says when nothing matches, and a tab drops the status', async () => {
     await mount(owner)

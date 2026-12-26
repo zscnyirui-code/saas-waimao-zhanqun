@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ManualInquiryForm } from '@/components/desktop/manual-inquiry-form'
-import { InboxSearch, inboxUrl, rememberedInbox, rememberInbox } from '@/components/inbox-search'
+import { InboxSearch, inboxUrl, rememberedInbox, rememberedStatus, rememberInbox } from '@/components/inbox-search'
 import { LIST_PAGE_SIZE } from '@/components/list-cap'
 import en from './mobile-inquiries-messages.en.json'
 import zhCN from './mobile-inquiries-messages.zh-CN.json'
@@ -87,6 +87,8 @@ export function MobileInquiriesLive({
   const [adding, setAdding] = useState(false)
   const reqSeqRef = useRef(0)
   const abortRef = useRef<AbortController | null>(null)
+  // what the latest read asked for: its rows are only that group or status, '' for every inquiry
+  const askedRef = useRef('')
 
   useEffect(() => {
     setViewState(initialState)
@@ -98,6 +100,7 @@ export function MobileInquiriesLive({
     abortRef.current?.abort()
     const controller = new AbortController()
     abortRef.current = controller
+    askedRef.current = status
 
     setViewState('loading')
     setErrorKind('generic')
@@ -132,8 +135,7 @@ export function MobileInquiriesLive({
       }
       const valid = data.items.filter(isListItem)
       setItems(valid)
-      // a status is not kept in the address, so a page number inside it is not either
-      rememberInbox(query, Object.hasOwn(en.list.status, status) ? 1 : serverPage)
+      rememberInbox(query, serverPage, status)
       setSearch({ query, total: data.total ?? valid.length, matched: data.matched ?? data.total ?? valid.length, page: serverPage })
       setPage(1)
       setViewState(valid.length > 0 ? 'loaded' : 'empty')
@@ -147,8 +149,10 @@ export function MobileInquiriesLive({
 
   useEffect(() => {
     const last = rememberedInbox()
-    if (autoLoad || last) {
-      void loadInquiries(last?.query, '', last?.page)
+    const status = rememberedStatus()
+    if (autoLoad || last || status) {
+      setStatusFilter(status)
+      void loadInquiries(last?.query, status, last?.page)
     }
     return () => {
       abortRef.current?.abort()
@@ -176,8 +180,9 @@ export function MobileInquiriesLive({
     setPage(1)
     setStatusFilter('')
     // With more than one page, a tab is filtered in the database ("mine" has no server filter and stays local).
-    // The rows of a status are only that status, so leaving it always reads again.
-    if (statusFilter || (items && search.total > LIST_PAGE_SIZE)) void loadInquiries(search.query, serverGroup(nextTab), 1)
+    // Rows read for another group or a status are not all this tab shows, so it reads again.
+    const narrowed = askedRef.current !== '' && askedRef.current !== serverGroup(nextTab)
+    if (narrowed || (items && search.total > LIST_PAGE_SIZE)) void loadInquiries(search.query, serverGroup(nextTab), 1)
   }
 
   function handleSelectStatus(nextStatus: string) {
