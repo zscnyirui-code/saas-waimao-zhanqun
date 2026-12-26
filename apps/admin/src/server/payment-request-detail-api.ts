@@ -1274,6 +1274,7 @@ export async function reviewMerchantBankSlip(
       [pr.id, slipId, input.status, cleanNote],
     )
 
+    let settledNow = false
     if (input.status === 'ACCEPTED' && input.reconcilePayment !== false && pr.status === 'PENDING') {
       if (pr.method !== 'BANK_TRANSFER' && pr.method !== 'PAYMENT_LINK') {
         throw new AppError('conflict', 'PSP payment requests cannot be reconciled manually via bank slip')
@@ -1297,6 +1298,7 @@ export async function reviewMerchantBankSlip(
               AND id = $1::uuid`,
           [pr.id, cleanNote ?? 'Bank slip verified and reconciled'],
         )
+        settledNow = true
       }
     }
 
@@ -1314,6 +1316,8 @@ export async function reviewMerchantBankSlip(
     const bankSlip = bankSlips.find((s) => s.id === slipId) ?? null
 
     return {
+      /** True only for the review that completed the amount */
+      settledNow,
       receiptId,
       bankSlip,
       paymentRequest: {

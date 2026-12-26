@@ -5,7 +5,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing'
 
-const ctx = vi.hoisted(() => ({ session: { tenantId: '', userId: '' }, getDb: vi.fn() }))
+const ctx = vi.hoisted(() => ({ session: { tenantId: '', userId: '' }, getDb: vi.fn(), webhook: vi.fn() }))
+vi.mock('@/server/tenant-webhooks', () => ({ fireAndForgetTenantWebhookEvent: ctx.webhook }))
 vi.mock('@/server/db', () => ({ getDb: ctx.getDb }))
 vi.mock('@/server/session', () => ({ requireSession: async () => ctx.session, currentSession: async () => ctx.session }))
 
@@ -299,16 +300,24 @@ describe('E3-09 buyer bank slip upload', () => {
     const twice = await Promise.all([decide(A, part, { status: 'ACCEPTED' }), decide(A, part, { status: 'ACCEPTED' })])
     expect(twice.map((answer) => answer.status).sort()).toEqual([200, 409])
     expect(await stored(WIRE_A)).toMatchObject({ status: 'PENDING', accepted: '30000', notified: expect.any(Number) })
+    // A part payment is not "payment received" for the merchant's own system.
+    expect(ctx.webhook).not.toHaveBeenCalled()
   })
 
   it('books money on a request that is already paid only when the member says it is extra money', async () => {
     const [second, third] = await waiting()
     expect((await decide(A, second?.id ?? '', { status: 'ACCEPTED' })).status).toBe(200)
     expect(await stored(WIRE_A)).toMatchObject({ status: 'SUCCEEDED', accepted: '130000' })
+    expect(ctx.webhook).toHaveBeenCalledTimes(1)
+    expect(ctx.webhook.mock.calls[0]?.[0]).toMatchObject({
+      eventType: 'payment.received',
+      payload: { paymentRequestId: WIRE_A, currency: 'USD', amountMinor: '100000', status: 'SUCCEEDED' },
+    })
     const refused = await decide(A, third?.id ?? '', { status: 'ACCEPTED' })
     expect(refused).toMatchObject({ status: 409, body: { reason: 'over_due' } })
     expect(await stored(WIRE_A)).toMatchObject({ accepted: '130000' })
     expect((await decide(A, third?.id ?? '', { status: 'ACCEPTED', confirmOverpayment: true })).status).toBe(200)
     expect(await stored(WIRE_A)).toMatchObject({ status: 'SUCCEEDED', accepted: '230000' })
+    expect(ctx.webhook).toHaveBeenCalledTimes(1)
   })
 })
