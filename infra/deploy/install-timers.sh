@@ -15,8 +15,6 @@ for unit in "$ROOT"/infra/deploy/systemd-user/waimao-*; do
   sed "s|@ROOT@|$ROOT|g" "$unit" >"$DEST/$(basename "$unit")"
 done
 systemctl --user daemon-reload
-# 定时发布：每分钟一次；单元是 oneshot，上一次没结束不会再起
-systemctl --user enable waimao-scheduled-publish.timer
-systemctl --user restart waimao-scheduled-publish.timer
-systemctl --user enable waimao-weekly-report.timer waimao-analytics-rollup.timer
-systemctl --user restart waimao-weekly-report.timer waimao-analytics-rollup.timer
+# 定时发布每分钟一次；单元是 oneshot，上一次没结束不会再起
+systemctl --user enable waimao-weekly-report.timer waimao-analytics-rollup.timer waimao-scheduled-publish.timer
+systemctl --user restart waimao-weekly-report.timer waimao-analytics-rollup.timer waimao-scheduled-publish.timer
