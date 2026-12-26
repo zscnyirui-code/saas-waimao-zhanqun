@@ -192,7 +192,7 @@ describe('zero-decimal bank transfer, slip to ledger', () => {
       if (!ops) throw new Error('no ops db')
       const wallets = await ops.asPlatform({ staffId: OPS, reason: 'read tenant wallets' }, (tx) => loadOpsTenantWallets(tx, [c.who.tenantId]))
       const listed = wallets.get(c.who.tenantId)
-      expect(formatWalletMinorBalance(BigInt(listed?.balanceMinor ?? '-1'), c.currency)).toBe(c.currency === 'VND' ? 'VND 500,000.00' : c.shown)
+      expect(formatWalletMinorBalance(BigInt(listed?.balanceMinor ?? '-1'), c.currency)).toBe(c.shown)
       if (c.currency === 'VND') expect(formatHoldMinorAmount(cap?.minor ?? 0n, cap?.currency)).toBe(c.shown)
     }
   })
