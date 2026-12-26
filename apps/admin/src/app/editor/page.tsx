@@ -121,7 +121,8 @@ export default async function EditorPage(props?: EditorPageProps) {
       loaded = await loadHomeDraft(db, session, locale)
     }
     // Without ?locale the merchant edits the site's default language, whatever language the console is in
-    const main = loaded && 'defaultLocale' in loaded ? loaded.defaultLocale : undefined
+    if (loaded?.status === 'no_page') language = await loadContentLanguage(db, session).catch(() => null)
+    const main = loaded && 'defaultLocale' in loaded ? loaded.defaultLocale : language?.defaultLocale
     const fallback = loaded && 'fallbackLocale' in loaded ? loaded.fallbackLocale : undefined
     const preferred = asked ? undefined : (main ?? fallback)
     if ((preferred === 'en' || preferred === 'zh-CN') && preferred !== locale) {
@@ -131,7 +132,7 @@ export default async function EditorPage(props?: EditorPageProps) {
         : await loadHomeDraft(db, session, locale)
     }
     // Read after the draft: it only describes what publishing does, and the page still opens without it
-    if (main) language = await loadContentLanguage(db, session).catch(() => null)
+    if (main && !language) language = await loadContentLanguage(db, session).catch(() => null)
     if (loaded?.status === 'ok' && loaded.page) {
       initialBaseThemeId = await resolveInitialCanvasBaseThemeId(db, session, loaded)
       try {
