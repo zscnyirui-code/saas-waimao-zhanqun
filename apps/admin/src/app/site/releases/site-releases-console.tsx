@@ -34,6 +34,8 @@ export interface SiteReleaseRowView {
 
 export interface SiteReleasesSnapshotView {
   readonly publicHost?: string
+  /** null: no target is set up */
+  readonly cnameTarget?: string | null
   readonly site: {
     readonly id: string
     readonly defaultLocale: string
@@ -210,6 +212,7 @@ export function SiteReleasesConsole({
             },
         releases: updated,
         ...(prev?.publicHost ? { publicHost: prev.publicHost } : {}),
+        ...(prev?.cnameTarget !== undefined ? { cnameTarget: prev.cnameTarget } : {}),
       }
     })
   }
@@ -593,7 +596,8 @@ function DeliveryReceiptSection({
           ? r.phases.idle.summary
           : null
 
-  const previewTargetValue = receipt.tls.previewHost ? `https://${receipt.tls.previewHost}` : `https://${receipt.tls.cnameTarget}`
+  const { cnameTarget } = receipt.tls
+  const previewTargetValue = receipt.tls.previewHost ? `https://${receipt.tls.previewHost}` : null
 
   return (
     <section
@@ -698,30 +702,34 @@ function DeliveryReceiptSection({
             </div>
             <div className="min-w-0">
               <dt className="text-ink-muted">{r.copy.cnameTargetLabel}</dt>
-              <dd className="font-mono text-ink [overflow-wrap:anywhere]">{receipt.tls.cnameTarget}</dd>
+              <dd className="font-mono text-ink [overflow-wrap:anywhere]">{receipt.tls.cnameTarget ?? r.copy.cnameNotSetUp}</dd>
             </div>
           </dl>
           <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              data-delivery-action="copy-preview"
-              className="min-h-11"
-              onClick={() => void handleCopy('preview_url', previewTargetValue)}
-            >
-              {r.copy.copyPreviewBtn}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              data-delivery-action="copy-dns"
-              className="min-h-11"
-              onClick={() => void handleCopy('dns_cname', receipt.tls.cnameTarget)}
-            >
-              {r.copy.copyDnsBtn}
-            </Button>
+            {previewTargetValue ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                data-delivery-action="copy-preview"
+                className="min-h-11"
+                onClick={() => void handleCopy('preview_url', previewTargetValue)}
+              >
+                {r.copy.copyPreviewBtn}
+              </Button>
+            ) : null}
+            {cnameTarget ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                data-delivery-action="copy-dns"
+                className="min-h-11"
+                onClick={() => void handleCopy('dns_cname', cnameTarget)}
+              >
+                {r.copy.copyDnsBtn}
+              </Button>
+            ) : null}
           </div>
           {copyReceipt ? (
             <p
