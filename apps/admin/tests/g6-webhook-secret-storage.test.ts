@@ -187,9 +187,11 @@ describe('G6 webhook signing secret', () => {
     expect(shown.setCookie).toContain(`${ONE_TIME_WEBHOOK_RECEIPT_COOKIE}=; Path=/settings/data-api; Max-Age=0`)
     // The render of this same load still has the value
     expect(shown.request.cookies.get(ONE_TIME_WEBHOOK_RECEIPT_COOKIE)?.value).toBe('receipt')
-    expect(shown.override).toBeNull()
+    expect(shown.override ?? '').not.toContain(ONE_TIME_WEBHOOK_RECEIPT_COOKIE)
+    // The session renewal on the same response is still there
+    expect(shown.setCookie).toContain('admin_session=x')
     // A background fetch of the page and other pages leave it alone
-    expect((await load('/settings/data-api', { 'sec-fetch-dest': 'empty' })).setCookie).toBe('')
-    expect((await load('/settings/security')).setCookie).toBe('')
+    expect((await load('/settings/data-api', { 'sec-fetch-dest': 'empty' })).setCookie).not.toContain(ONE_TIME_WEBHOOK_RECEIPT_COOKIE)
+    expect((await load('/settings/security')).setCookie).not.toContain(ONE_TIME_WEBHOOK_RECEIPT_COOKIE)
   })
 })
