@@ -16,7 +16,7 @@ const toRecord = (row: Row) => ({
 })
 
 /** 看得到这位买家的成员才能读写；viewer 不能申请删除。 */
-export async function contactPrivacyAccess(tx: Queryable, { tenantId, userId }: AdminSession, contactId: string, action?: PrivacyAction) {
+export async function contactPrivacyAccess(tx: Queryable, { tenantId, userId }: AdminSession, contactId: string, action?: PrivacyAction, hold = false) {
   const me = (
     await tx.query<{ allowed: boolean; role: string; own_only: boolean }>(
       `SELECT app_member_can($1,'inquiry.view','read') AS allowed, m.role,
@@ -33,7 +33,9 @@ export async function contactPrivacyAccess(tx: Queryable, { tenantId, userId }: 
             OR EXISTS (SELECT 1 FROM inquiry i WHERE i.tenant_id=c.tenant_id AND i.contact_id=c.id AND i.assignee_id=$4::uuid)
             OR (SELECT al.metadata->>'toMemberId' FROM audit_log al
                  WHERE al.tenant_id=c.tenant_id AND al.action='contact.handoff' AND al.target_id=c.id
-                 ORDER BY al.created_at DESC, al.id DESC LIMIT 1) = $4::text)`,
+                 ORDER BY al.created_at DESC, al.id DESC LIMIT 1) = $4::text)
+     -- filing holds the record until commit, so a merge waits and then sees the request
+     ${hold ? 'FOR KEY SHARE' : ''}`,
     [tenantId, contactId, me.own_only, userId],
   )
   return contact.rows.length ? ('ok' as const) : ('not_found' as const)
@@ -55,7 +57,7 @@ export function listContactPrivacyRequests(db: Db, session: AdminSession, contac
 
 export function fileContactPrivacyRequest(db: Db, session: AdminSession, contactId: string, action: PrivacyAction) {
   return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
-    const access = await contactPrivacyAccess(tx, session, contactId, action)
+    const access = await contactPrivacyAccess(tx, session, contactId, action, true)
     if (access !== 'ok') return access
     const subject = `Buyer data ${action === 'erase' ? 'erasure' : 'export'} request`
     const { rows } = await tx.query<Row>(

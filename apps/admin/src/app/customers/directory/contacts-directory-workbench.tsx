@@ -6,6 +6,7 @@ import { type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useStat
 import { Icon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { ContactHandoffDialog } from './contact-handoff-dialog'
+import { ContactMerge } from './contact-merge'
 import { ContactPrivacyDialog } from './contact-privacy-dialog'
 import { ContactRecordForms } from './contact-record-forms'
 import {
@@ -1212,6 +1213,19 @@ export function ContactsDirectoryWorkbench({
               />
             ) : null}
 
+            {access.canHandoff ? (
+              <ContactMerge
+                key={`merge-${selectedContact.id}`}
+                contact={selectedContact}
+                locale={locale}
+                copy={copy.merge}
+                onMerged={() => {
+                  setReloadNonce((n) => n + 1)
+                  openContactDetail(selectedContact)
+                }}
+              />
+            ) : null}
+
             {filedPrivacy?.contactId === selectedContact.id && filedPrivacy.requests.length > 0 ? (
               <div data-section="filed-privacy-requests" className="min-w-0 space-y-1.5 text-xs">
                 <h3 className="font-semibold text-ink">{copy.privacyDialog.filedHeading}</h3>
@@ -1258,7 +1272,7 @@ export function ContactsDirectoryWorkbench({
                         <p className="text-ink-muted">{(copy.drawer.timelineStatuses as Record<string, string>)[item.status] ?? item.status}</p>
                       ) : null}
                       {item.kind === 'note' && item.subtitle ? <p className="text-ink-subtle">{item.subtitle}</p> : null}
-                      {item.summary ? <p className="text-ink-muted [overflow-wrap:anywhere]">{item.summary}</p> : null}
+                      {item.summary ? <p className="whitespace-pre-line text-ink-muted [overflow-wrap:anywhere]">{item.summary}</p> : null}
                     </li>
                   ))}
                 </ol>

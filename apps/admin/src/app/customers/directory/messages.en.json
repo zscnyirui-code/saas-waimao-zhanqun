@@ -234,5 +234,23 @@
     "noteLabel": "Add a note",
     "addNote": "Add note",
     "failed": "Not saved. Check the input and try again."
+  },
+  "merge": {
+    "heading": "Merge a duplicate",
+    "intro": "Find another record of this same customer. Its history moves into the record that is open now.",
+    "searchLabel": "Customer or company name",
+    "search": "Find",
+    "noMatch": "No other customer matches.",
+    "choose": "Merge this one",
+    "confirmTitle": "Merge these two customers?",
+    "kept": "Stays",
+    "removed": "Removed",
+    "moves": "Its inquiries, chats, deals, tasks, timeline, quotes and tags move to the record that stays. Sent quotes keep their content.",
+    "discards": "The record that stays keeps its own details (name, email, phone, country, company, job title and so on), and empty fields are filled from the removed one. Differing values are saved in a note on this customer. New messages from the removed email address start a new customer record. If either address is on the do-not-send list, both will be.",
+    "noUndo": "This cannot be undone.",
+    "confirm": "Merge",
+    "merged": "Merged.",
+    "conflict": "Not merged: one of the records has an open privacy request, or together they have too many tags.",
+    "failed": "That did not work. Nothing was changed; try again."
   }
 }
