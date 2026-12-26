@@ -89,6 +89,9 @@ export const planMilestoneInputSchema = z.strictObject({
   amountMinor: z.string().regex(POSITIVE_INT_TEXT_RE),
 })
 
+/** 409 里区分“付款计划已不同”与“已有有效收款请求”。 */
+export const PAYMENT_PLAN_CHANGED = 'payment_plan_changed'
+
 export const createPaymentRequestSchema = z.strictObject({
   quoteId: z.string().refine(isValidUuid),
   planMilestones: z.array(planMilestoneInputSchema).min(1).max(10).optional(),
@@ -534,6 +537,14 @@ export async function updateMerchantQuoteDraft(
   })
 }
 
+/**
+ * The seller's legal name for a quote joined to `tenant t`: the saved company name (en, zh-CN, then any), else the
+ * workspace's own. Sending freezes it into the quote version; later profile changes do not reach sent quotes.
+ */
+export const SELLER_LEGAL_NAME_SQL = `coalesce((
+  SELECT coalesce(p.legal_names->>'en', p.legal_names->>'zh-CN', (SELECT e.value FROM jsonb_each_text(p.legal_names) e ORDER BY e.key LIMIT 1))
+    FROM company_profile p WHERE p.tenant_id = t.id), t.legal_name)`
+
 export async function approveAndSendMerchantQuote(
   db: Db,
   session: AdminSession,
@@ -562,7 +573,7 @@ export async function approveAndSendMerchantQuote(
         tenant_slug: string
       }>(
         `SELECT q.id, q.status, q.kind, q.locale, q.currency, q.incoterm, q.incoterm_place, q.payment_terms, q.lead_time, q.valid_until, q.terms, q.updated_at,
-              t.legal_name, t.slug AS tenant_slug
+              ${SELLER_LEGAL_NAME_SQL} AS legal_name, t.slug AS tenant_slug
          FROM quote q
          JOIN tenant t ON t.id = q.tenant_id
         WHERE q.tenant_id = app_tenant_id() AND q.id = $1::uuid
@@ -769,12 +780,23 @@ export async function createMerchantPaymentRequest(
 
     // 读取已有 ACTIVE payment_plan；若不存在则按传入里程碑或默认 100% 单里程碑创建
     let planId = ''
-    const existingPlanRes = await tx.query<{ id: string }>(
-      `SELECT id FROM payment_plan WHERE tenant_id = app_tenant_id() AND quote_id = $1::uuid AND status = 'ACTIVE' FOR UPDATE`,
+    const existingPlanRes = await tx.query<{ id: string; milestones: { seq: number; kind: string; amount_minor: number }[] }>(
+      `SELECT id, milestones FROM payment_plan WHERE tenant_id = app_tenant_id() AND quote_id = $1::uuid AND status = 'ACTIVE' FOR UPDATE`,
       [quote.id],
     )
-    if (existingPlanRes.rows[0]) {
-      planId = existingPlanRes.rows[0].id
+    const existingPlan = existingPlanRes.rows[0]
+    if (existingPlan) {
+      // 已定的计划不能被请求里的另一套里程碑悄悄替换；名称不同不算。
+      const sent = input.planMilestones
+      const differs =
+        sent !== undefined &&
+        (sent.length !== existingPlan.milestones.length ||
+          existingPlan.milestones.some((m, i) => {
+            const s = sent[i]
+            return s?.seq !== m.seq || s.kind !== m.kind || BigInt(s.amountMinor) !== BigInt(m.amount_minor)
+          }))
+      if (differs) throw new AppError('conflict', 'the quote already has a different payment plan', { reason: PAYMENT_PLAN_CHANGED })
+      planId = existingPlan.id
     } else {
       const milestones =
         input.planMilestones && input.planMilestones.length > 0

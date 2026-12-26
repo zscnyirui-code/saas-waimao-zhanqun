@@ -6,6 +6,7 @@
 import Link from 'next/link'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
+import { BuyerLinkReceipt } from '@/components/sales/buyer-link-receipt'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
@@ -14,8 +15,9 @@ import { DatePicker } from '@/components/ui/date-picker'
 import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmented-control'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { SkeletonCard, SkeletonTable } from '@/components/ui/skeleton'
-import { SortableHeader, type SortDirection } from '@/components/ui/sortable-header'
+import { SortableHeader } from '@/components/ui/sortable-header'
 import { InfoPopover } from '@/components/ui/tooltip'
+import { type SortAccessor, useTableSort } from '@/components/ui/use-table-sort'
 import type { QuoteBuyer } from '@/server/quote-buyer'
 import type { StoredQuotePrice } from '@/server/quote-price-link'
 import {
@@ -31,15 +33,15 @@ import {
 } from './quote-price-guard'
 import { QuotePricePicker } from './quote-price-picker'
 import { getSalesDesktopCopy } from './sales-messages'
-import {
-  type DesktopQuoteRow,
-  type DesktopViewState,
-  nextSortState,
-  type QuoteSortKey,
-  type QuoteTabKey,
-  type SortState,
-  sortQuoteRows,
-} from './sales-view-state'
+import type { DesktopQuoteRow, DesktopViewState, QuoteSortKey, QuoteTabKey } from './sales-view-state'
+
+const QUOTE_SORT_COLUMNS: Record<QuoteSortKey, SortAccessor<DesktopQuoteRow>> = {
+  code: (row) => row.code,
+  buyer: (row) => row.buyer,
+  amount: (row) => row.amountValue,
+  validUntil: (row) => row.validUntil,
+  status: (row) => row.status,
+}
 
 const TAB_KEYS: readonly QuoteTabKey[] = ['quotes', 'proforma', 'payments', 'reconciliation', 'disputes']
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -455,7 +457,6 @@ export function SalesQuotesDesktop({
   const [statusFilter, setStatusFilter] = useState('')
   const [pendingWithdraw, setPendingWithdraw] = useState<MerchantQuoteSummaryView | null>(null)
   const [listError, setListError] = useState<string | null>(null)
-  const [sort, setSort] = useState<SortState<QuoteSortKey>>({ key: 'code', direction: 'none' })
   // Arriving from a customer opens the new quote straight away
   const [editorOpen, setEditorOpen] = useState(buyer !== null)
   const buyerParts = [buyer?.company, buyer?.name, buyer?.email, buyer?.country].filter((x): x is string => Boolean(x))
@@ -474,6 +475,8 @@ export function SalesQuotesDesktop({
   const [priceSourceMode, setPriceSourceMode] = useState<QuotePriceSourceMode>('approved_catalog')
   const [savedHasPendingPrice, setSavedHasPendingPrice] = useState(false)
   const [draftDirty, setDraftDirty] = useState(false)
+  // Returned once by the send route; kept per quote while the page is open.
+  const [buyerLinks, setBuyerLinks] = useState<Readonly<Record<string, string>>>({})
   const [createdPaymentReq, setCreatedPaymentReq] = useState<MerchantPaymentRequestSummaryView | null>(null)
   const [liveBusy, setLiveBusy] = useState(false)
   const [liveError, setLiveError] = useState<string | null>(null)
@@ -512,6 +515,12 @@ export function SalesQuotesDesktop({
     const company = params.get('company')?.trim() ?? ''
     if (fromInquiry || buyerName || company) {
       setHandoffContext({ inquiryId: fromInquiry, buyerName, company })
+    }
+    // "Create quote" on the inquiry page opens the form at once, filled from the inquiry
+    if (fromInquiry && params.get('new') === '1') {
+      setLineDescription(params.get('line') ?? '')
+      setLineQty(params.get('qty') ?? '')
+      setEditorOpen(true)
     }
   }, [])
 
@@ -605,7 +614,8 @@ export function SalesQuotesDesktop({
     setValidFilterDate('')
   }
 
-  const sortedRows = useMemo(() => sortQuoteRows(filtered, sort), [filtered, sort])
+  const sort = useTableSort({ columns: QUOTE_SORT_COLUMNS, rows: filtered })
+  const sortedRows = sort.rows
 
   const resolvedCurrentPrice = resolveLineUnitPriceMinor({
     description: lineDescription,
@@ -682,14 +692,6 @@ export function SalesQuotesDesktop({
     setPrintReceipt(null)
   }
 
-  function dirFor(key: QuoteSortKey): SortDirection {
-    return sort.key === key ? sort.direction : 'none'
-  }
-
-  function handleSort(key: QuoteSortKey) {
-    setSort((prev) => nextSortState(prev, key))
-  }
-
   async function handleSyncLedger() {
     if (!liveEnabled || liveBusy) return
     setLiveBusy(true)
@@ -728,6 +730,13 @@ export function SalesQuotesDesktop({
     } finally {
       setLiveBusy(false)
     }
+  }
+
+  // Save and send replies carry no buyer name; only the list does. A failed re-read keeps the rows already shown.
+  async function refreshList() {
+    const list = await fetch('/api/merchant/quotes', { method: 'GET', mode: 'same-origin', cache: 'no-store' }).catch(() => null)
+    const data = list?.ok ? ((await list.json().catch(() => null)) as MerchantQuotesSnapshotView | null) : null
+    if (data?.quotes) setSnapshot(data)
   }
 
   async function handleLoadCompanyTradeTerms() {
@@ -865,6 +874,7 @@ export function SalesQuotesDesktop({
           quotes: exists ? base.quotes.map((q) => (q.id === saved.quote.id ? saved.quote : q)) : [saved.quote, ...base.quotes],
         }
       })
+      await refreshList()
     } catch {
       setGuardState('save_failed')
       setLiveError(lt.saveFailedNotice)
@@ -895,8 +905,10 @@ export function SalesQuotesDesktop({
         setLiveError(lt.errorGeneric)
         return
       }
-      const issued = (await res.json()) as { quote: MerchantQuoteSummaryView }
+      const issued = (await res.json()) as { quote: MerchantQuoteSummaryView; buyerViewUrl?: string }
       setActiveQuote(issued.quote)
+      const buyerViewUrl = issued.buyerViewUrl
+      if (buyerViewUrl && /^https?:\/\//i.test(buyerViewUrl)) setBuyerLinks((prev) => ({ ...prev, [issued.quote.id]: buyerViewUrl }))
       setGuardState('saved')
       setSnapshot((prev) =>
         prev
@@ -906,6 +918,7 @@ export function SalesQuotesDesktop({
             }
           : prev,
       )
+      await refreshList()
     } catch {
       setGuardState('save_failed')
       setLiveError(lt.errorGeneric)
@@ -1021,7 +1034,7 @@ export function SalesQuotesDesktop({
   const sortAnnouncement =
     sort.direction === 'none'
       ? ''
-      : `${copy.common.sortedBy}: ${t.columns[sort.key]} (${sort.direction === 'asc' ? copy.common.ascending : copy.common.descending})`
+      : `${copy.common.sortedBy}: ${t.columns[sort.sortKey ?? 'code']} (${sort.direction === 'asc' ? copy.common.ascending : copy.common.descending})`
 
   const firstPsp = snapshot?.channels.pspConnections[0] ?? null
 
@@ -1255,19 +1268,19 @@ export function SalesQuotesDesktop({
                   </caption>
                   <thead>
                     <tr className="border-b border-line">
-                      <SortableHeader sort={dirFor('code')} onSort={() => handleSort('code')}>
+                      <SortableHeader sort={sort.dirFor('code')} onSort={() => sort.toggle('code')}>
                         {t.columns.code}
                       </SortableHeader>
-                      <SortableHeader sort={dirFor('buyer')} onSort={() => handleSort('buyer')}>
+                      <SortableHeader sort={sort.dirFor('buyer')} onSort={() => sort.toggle('buyer')}>
                         {t.columns.buyer}
                       </SortableHeader>
-                      <SortableHeader sort={dirFor('amount')} onSort={() => handleSort('amount')}>
+                      <SortableHeader sort={sort.dirFor('amount')} onSort={() => sort.toggle('amount')}>
                         {t.columns.amount}
                       </SortableHeader>
-                      <SortableHeader sort={dirFor('validUntil')} onSort={() => handleSort('validUntil')}>
+                      <SortableHeader sort={sort.dirFor('validUntil')} onSort={() => sort.toggle('validUntil')}>
                         {t.columns.validUntil}
                       </SortableHeader>
-                      <SortableHeader sort={dirFor('status')} onSort={() => handleSort('status')}>
+                      <SortableHeader sort={sort.dirFor('status')} onSort={() => sort.toggle('status')}>
                         {t.columns.status}
                       </SortableHeader>
                       <th scope="col" className="bg-surface-muted px-3 py-2 text-sm font-medium text-ink-muted">
@@ -1441,6 +1454,10 @@ export function SalesQuotesDesktop({
               </div>
             </div>
           </SheetHeader>
+
+          {activeQuote && buyerLinks[activeQuote.id] ? (
+            <BuyerLinkReceipt locale={locale} url={buyerLinks[activeQuote.id] ?? ''} number={activeQuote.number} />
+          ) : null}
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
             {/* 左栏：基本信息 + 明细表 */}

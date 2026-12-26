@@ -70,6 +70,7 @@
     "status": {
       "SETTLED": "已结算",
       "DISPUTED": "争议核查中",
+      "DECLINED": "争议已结案",
       "ADJUSTED": "已调账"
     }
   },
@@ -102,7 +103,8 @@
     "directionCredit": "调减补退",
     "directionDebit": "补扣调增",
     "emptyAdjustments": "当前周期暂无财务调整分录。",
-    "noTicketRef": "—"
+    "noTicketRef": "—",
+    "paginationLabel": "调整分录分页"
   },
   "invoiceDialog": {
     "title": "申请开具电子发票",
