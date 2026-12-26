@@ -150,7 +150,7 @@ export type ParsedPublishOutcome =
       readonly kind: 'validation_failed'
       readonly findings: readonly ServerPublishValidationFinding[]
     }
-  | { readonly ok: false; readonly kind: 'server_failed' }
+  | { readonly ok: false; readonly kind: 'server_failed' | 'forbidden' }
 
 export function parseEffectivePreferenceResponse(payload: unknown): EffectiveNotificationPrefView | null {
   if (!isPlainRecord(payload) || !isPlainRecord(payload.preference)) return null
@@ -374,6 +374,9 @@ export function parsePublishReleaseOutcome(httpStatus: number, payload: unknown)
     }
     return { ok: false, kind: 'validation_failed', findings }
   }
+  if (httpStatus === 403 && isPlainRecord(payload) && payload.code === 'forbidden') {
+    return { ok: false, kind: 'forbidden' }
+  }
   return { ok: false, kind: 'server_failed' }
 }
 
@@ -421,6 +424,8 @@ export interface PillarEvaluation {
   readonly key: PreflightPillarKey
   readonly status: PillarCheckStatus
   readonly manageHref: RemediationHref
+  /** Replaces the standard wording for the status. */
+  readonly note?: string
   readonly activeCustomDomainHostname: string | null
 }
 
@@ -472,6 +477,7 @@ export function evaluatePreflightChecklist(input: PreflightEvaluationInput): Pre
 
   // 1. 发布质检报告（qa_report）
   let qaStatus: PillarCheckStatus = 'loading'
+  let qaNote: string | undefined
   if (input.qaPhase === 'loading') {
     qaStatus = 'loading'
   } else if (input.qaPhase === 'error' || !input.releasesSnapshot) {
@@ -514,16 +520,10 @@ export function evaluatePreflightChecklist(input: PreflightEvaluationInput): Pre
   } else {
     const candidate = selectPreflightCandidateRelease(input.releasesSnapshot)
     if (!candidate) {
-      qaStatus = 'blocked'
-      blockers.push({
-        slotKey: 'qa-no-candidate',
-        pillar: 'qa_report',
-        severity: 'BLOCKER',
-        code: 'NO_RELEASE_CANDIDATE',
-        location: '/editor',
-        message: input.fallbackMessages.missingReleaseCandidate,
-        fixHref: '/editor',
-      })
+      // Releases only exist once something was published, so the first one cannot be required beforehand.
+      // Publishing runs the same checks on the server and switches nothing if one of them fails.
+      qaStatus = 'warning'
+      qaNote = input.fallbackMessages.missingReleaseCandidate
     } else {
       const report = input.qaReport
       const reportBlockers = (report?.findings ?? []).filter((f) => f.severity === 'BLOCKER')
@@ -685,7 +685,7 @@ export function evaluatePreflightChecklist(input: PreflightEvaluationInput): Pre
   }
 
   const pillars: Record<PreflightPillarKey, PillarEvaluation> = {
-    qa_report: { key: 'qa_report', status: qaStatus, manageHref: '/editor', activeCustomDomainHostname: null },
+    qa_report: { key: 'qa_report', status: qaStatus, manageHref: '/editor', activeCustomDomainHostname: null, note: qaNote },
     legal_agreement: { key: 'legal_agreement', status: legalStatus, manageHref: '/legal-hold?next=/onboarding/preflight', activeCustomDomainHostname: null },
     domain: { key: 'domain', status: domainStatus, manageHref: '/site/domains', activeCustomDomainHostname },
     contact_info: { key: 'contact_info', status: contactStatus, manageHref: '/editor/form-designer', activeCustomDomainHostname: null },

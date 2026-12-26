@@ -10,6 +10,7 @@ import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
 import { evaluateTenantLegalPublishGate } from '@/server/legal-resign-gate'
 import { type AdminSession, requireSession } from '@/server/session'
+import { loadSiteOverview } from '@/server/site-overview'
 import en from './messages.en.json'
 import zhCN from './messages.zh-CN.json'
 import { hasValidLegalConsentStamp } from './preflight-done-model'
@@ -42,6 +43,28 @@ async function legalState(session: AdminSession, cookieStamp: string | null): Pr
   return { accepted: hasValidLegalConsentStamp(cookieStamp), pending: null }
 }
 
+// The database decides who may publish. When it cannot answer, the checks and publishing still refuse on their own.
+async function mayPublish(session: AdminSession): Promise<boolean> {
+  try {
+    const db = await getDb()
+    const res = await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, (tx) =>
+      tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'site.publish', 'write') AS allowed`),
+    )
+    return res.rows[0]?.allowed !== false
+  } catch {
+    return true
+  }
+}
+
+// The public address the receipt links to; unknown is shown as before, without a link
+async function publicHostname(session: AdminSession): Promise<string | null> {
+  try {
+    return (await loadSiteOverview(await getDb(), session))?.hostname ?? null
+  } catch {
+    return null
+  }
+}
+
 export default async function OnboardingPreflightPage() {
   const session = await enforcePreflightSession()
   const [rawLocale, unprovisionedDemo, cookieStore] = await Promise.all([getLocale(), isUnprovisionedLocalDemoSession(session), cookies()])
@@ -71,8 +94,18 @@ export default async function OnboardingPreflightPage() {
         <div className="mt-5 max-w-6xl">
           <LocalDemoNotice locale={uiLocale} />
         </div>
+      ) : !(await mayPublish(session)) ? (
+        <p data-preflight-forbidden="" className="mt-5 max-w-6xl rounded-[var(--radius-card)] border border-line bg-surface p-5 text-sm text-ink">
+          {copy.checklist.publishForbiddenAlert}
+        </p>
       ) : (
-        <OnboardingPreflightDoneWorkbench key={uiLocale} locale={uiLocale} legalConsentActive={legal.accepted} pendingAgreements={legal.pending} />
+        <OnboardingPreflightDoneWorkbench
+          key={uiLocale}
+          locale={uiLocale}
+          legalConsentActive={legal.accepted}
+          pendingAgreements={legal.pending}
+          siteHostname={await publicHostname(session)}
+        />
       )}
     </AppShell>
   )
