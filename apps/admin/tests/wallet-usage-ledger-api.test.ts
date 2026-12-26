@@ -172,8 +172,9 @@ describe('usage ledger page data', () => {
     expect(older).toMatchObject({ adjustmentsPage: 2, adjustmentsTotalPages: 2 })
     expect(older.adjustments.map((a) => [a.reason, a.deltaMinor])).toEqual([['Service credit', 10000n]])
 
+    // Spec 00 "钱包、充值与预算": a read-only member has no wallet, older pages included
     currentSession.mockResolvedValue(VIEWER)
-    expect((await read('?adjustmentsPage=2')).adjustments).toHaveLength(1)
+    expect((await getWallet(new Request(`${ORIGIN}/api/merchant/wallet?adjustmentsPage=2`))).status).toBe(403)
     currentSession.mockResolvedValue(B)
     expect((await read('?adjustmentsPage=2')).adjustments).toEqual([])
     expect((await read()).adjustments.map((a) => a.deltaMinor)).toEqual([5000n])
