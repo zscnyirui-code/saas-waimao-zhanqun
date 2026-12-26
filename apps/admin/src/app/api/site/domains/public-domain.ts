@@ -6,3 +6,8 @@ export function publicDomain<T extends { readonly verification: { readonly cname
   if (domain.verification.cnameTarget !== UNCONFIGURED_CNAME_TARGET) return domain
   return { ...domain, verification: { ...domain.verification, cnameTargetConfigured: false } }
 }
+
+/** For texts that are not about one domain: is there a target a new domain could point at? */
+export function hasCnameTarget(explicit?: string): boolean {
+  return Boolean((explicit ?? process.env.PLATFORM_CUSTOM_DOMAIN_CNAME_TARGET)?.trim() || process.env.PLATFORM_SITE_ROOT_DOMAIN?.trim())
+}

@@ -57,6 +57,7 @@ function describeDnsFindings(c: DomainsCopy, f: DnsFindings): string {
 
 type EventTemplateKey =
   | 'bindCreated'
+  | 'bindCreatedTxtOnly'
   | 'verifyPendingProbe'
   | 'verifyNotVerified'
   | 'verifyActive'
@@ -456,7 +457,7 @@ export function SiteDomainsWorkbench({ locale, mode = 'live', initialDomains = [
       }
       setCreatedWithoutTarget(!hydrated?.cnameTarget)
       setVerifyNotice(body.created === false ? 'BIND_UPDATED' : 'BIND_CREATED')
-      appendEvent(result.hostname, 'bindCreated', body.domain.createdAt)
+      appendEvent(result.hostname, hydrated?.cnameTarget ? 'bindCreated' : 'bindCreatedTxtOnly', body.domain.createdAt)
       setHostInput('')
       setIsPrimary(false)
     } catch {
@@ -1100,7 +1101,9 @@ export function SiteDomainsWorkbench({ locale, mode = 'live', initialDomains = [
               >
                 <div>
                   <span className="font-mono font-semibold text-ink">{ev.hostname}</span>
-                  <span className="ml-2 text-ink-muted">{c.events[ev.templateKey]}</span>
+                  <span className="ml-2 text-ink-muted">
+                    {ev.templateKey === 'bindCreatedTxtOnly' ? (locale === 'en' ? cnameEn : cnameZh).bindCreatedTxtOnly : c.events[ev.templateKey]}
+                  </span>
                 </div>
                 <time className="font-mono text-ink-subtle">{ev.at} UTC</time>
               </li>
