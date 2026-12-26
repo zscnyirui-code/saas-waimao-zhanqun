@@ -161,7 +161,12 @@ export default async function EditorPage(props?: EditorPageProps) {
             }
           : {})}
         requiredBlockIds={requiredBlockIdsOf(loaded.page)}
-        persisted={{ siteId: loaded.siteId, pageId: loaded.pageId, draftVersion: loaded.draftVersion }}
+        persisted={{
+          siteId: loaded.siteId,
+          pageId: loaded.pageId,
+          draftVersion: loaded.draftVersion,
+          ...(requestedPageId ? { openedById: true } : {}),
+        }}
         currentRoute={loaded.route}
         initialPages={initialPages}
         factValues={loaded.factValues}

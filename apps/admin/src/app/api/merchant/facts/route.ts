@@ -15,7 +15,9 @@ export async function GET(request: Request): Promise<Response> {
     const subjectId = url.searchParams.get('subjectId') ?? undefined
     if (subjectId !== undefined && !isValidUuid(subjectId)) return jsonFailure('invalid_input')
     const db = await getDb()
-    const snapshot = await listMerchantFactsSnapshot(db, session, { subjectType, subjectId }, requestFactLocale(request))
+    const locale = requestFactLocale(request)
+    // English is the ledger's own default, so only another language is passed
+    const snapshot = await listMerchantFactsSnapshot(db, session, { subjectType, subjectId }, ...(locale === 'en' ? [] : [locale]))
     return jsonOk(await withFactSources(db, session, snapshot))
   } catch (error) {
     return mapRouteError(error)

@@ -16,6 +16,7 @@ vi.mock('@/server/db', () => ({ getDb }))
 const id = (n: number) => `a5180000-0000-4000-8000-${String(n).padStart(12, '0')}`
 const OWNER = { tenantId: id(1), userId: id(11) }
 const SALES = { tenantId: id(1), userId: id(12) }
+const ADMIN = { tenantId: id(1), userId: id(13) }
 const STAFF = id(91)
 const LIST = id(101)
 const ITEM = id(102)
@@ -38,10 +39,11 @@ describe('who may dispute a usage charge', () => {
       INSERT INTO tenant (id, slug, legal_name, display_name_zh, country, industry_pack, industry_pack_version, status) VALUES
         ('${OWNER.tenantId}', 'filer-a', 'Filer A', 'A', 'MY', 'lighting', '1.0', 'ACTIVE');
       INSERT INTO user_account (id, email, display_name) VALUES
-        ('${OWNER.userId}', 'o@filer.example', 'O'), ('${SALES.userId}', 'sa@filer.example', 'SA'), ('${STAFF}', 's@filer.example', 'S');
+        ('${OWNER.userId}', 'o@filer.example', 'O'), ('${SALES.userId}', 'sa@filer.example', 'SA'), ('${STAFF}', 's@filer.example', 'S'), ('${ADMIN.userId}', 'ad@filer.example', 'AD');
       INSERT INTO staff_account (user_id, role) VALUES ('${STAFF}', 'PLATFORM_ADMIN');
       INSERT INTO membership (tenant_id, user_id, role, status) VALUES
-        ('${OWNER.tenantId}', '${OWNER.userId}', 'OWNER', 'ACTIVE'), ('${OWNER.tenantId}', '${SALES.userId}', 'SALES', 'ACTIVE');
+        ('${OWNER.tenantId}', '${OWNER.userId}', 'OWNER', 'ACTIVE'), ('${OWNER.tenantId}', '${SALES.userId}', 'SALES', 'ACTIVE'),
+        ('${OWNER.tenantId}', '${ADMIN.userId}', 'ADMIN', 'ACTIVE');
       INSERT INTO price_list (id, version, effective_from) VALUES ('${LIST}', 99, now());
       INSERT INTO price_item (id, price_list_id, markup_bps, kind, code, unit, fee_type, unit_cost_micros, unit_price_micros)
       VALUES ('${ITEM}', '${LIST}', 3000, 'THIRD_PARTY', 'aggregator_post', 'COUNT', 'AGGREGATOR_POST', 1000000, 1300000);
@@ -94,8 +96,11 @@ describe('who may dispute a usage charge', () => {
   it('still lets the owner file', async () => {
     currentSession.mockResolvedValue(OWNER)
     expect(await offered()).toEqual([true])
-    currentSession.mockResolvedValue(SALES)
+    // Spec 00, 5.2: admin reads the wallet and is offered no dispute; sales has no wallet page at all
+    currentSession.mockResolvedValue(ADMIN)
     expect(await offered()).toEqual([false])
+    currentSession.mockResolvedValue(SALES)
+    expect((await refundDispute(new Request(`${ORIGIN}/api/wallet/refund-dispute`))).status).toBe(403)
     currentSession.mockResolvedValue(OWNER)
     const filed = await dispute(
       post('/api/merchant/billing/disputes', { usageRef: 'USG-ABCD1234', reasonCode: 'FAILED_TASK_CHARGED', detail: 'no output produced' }),

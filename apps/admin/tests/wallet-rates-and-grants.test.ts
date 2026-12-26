@@ -16,7 +16,7 @@ vi.mock('@/server/demo-workspace-guard', () => ({ isUnprovisionedLocalDemoSessio
 
 const uid = (n: number) => `a5190000-0000-4000-8000-${String(n).padStart(12, '0')}`
 const [TENANT_A, TENANT_B] = [uid(1), uid(2)]
-const [OWNER_A, VIEWER_A, OWNER_B, STRANGER, STAFF] = [uid(11), uid(12), uid(21), uid(31), uid(91)]
+const [OWNER_A, VIEWER_A, ADMIN_A, OWNER_B, STRANGER, STAFF] = [uid(11), uid(12), uid(13), uid(21), uid(31), uid(91)]
 
 describe('wallet rate schedules and non-refundable grants', () => {
   let fx: TestDb
@@ -46,10 +46,10 @@ describe('wallet rate schedules and non-refundable grants', () => {
       INSERT INTO user_account (id, email, display_name) VALUES
         ('${OWNER_A}', 'owner.a@rates.example', 'A'), ('${VIEWER_A}', 'viewer.a@rates.example', 'V'),
         ('${OWNER_B}', 'owner.b@rates.example', 'B'), ('${STRANGER}', 'stranger@rates.example', 'S'),
-        ('${STAFF}', 'staff@platform.example', 'Staff');
+        ('${STAFF}', 'staff@platform.example', 'Staff'), ('${ADMIN_A}', 'admin.a@rates.example', 'Ad');
       INSERT INTO staff_account (user_id, role) VALUES ('${STAFF}', 'PLATFORM_ADMIN');
       INSERT INTO membership (tenant_id, user_id, role, status) VALUES
-        ('${TENANT_A}', '${OWNER_A}', 'OWNER', 'ACTIVE'), ('${TENANT_A}', '${VIEWER_A}', 'VIEWER', 'ACTIVE'),
+        ('${TENANT_A}', '${OWNER_A}', 'OWNER', 'ACTIVE'), ('${TENANT_A}', '${VIEWER_A}', 'VIEWER', 'ACTIVE'), ('${TENANT_A}', '${ADMIN_A}', 'ADMIN', 'ACTIVE'),
         ('${TENANT_B}', '${OWNER_B}', 'OWNER', 'ACTIVE');
       INSERT INTO wallet (tenant_id, currency, created_by) VALUES ('${TENANT_A}', 'USD', '${OWNER_A}'), ('${TENANT_B}', 'USD', '${OWNER_B}');
       INSERT INTO credit_grant (tenant_id, currency, amount_micros, reason, granted_by, idempotency_key) VALUES
@@ -81,7 +81,7 @@ describe('wallet rate schedules and non-refundable grants', () => {
   it('lists published versions as current, upcoming and past, without drafts', async () => {
     for (const [tenant, user] of [
       [TENANT_A, OWNER_A],
-      [TENANT_A, VIEWER_A],
+      [TENANT_A, ADMIN_A],
       [TENANT_B, OWNER_B],
     ] as const) {
       as(tenant, user)
@@ -93,8 +93,11 @@ describe('wallet rate schedules and non-refundable grants', () => {
       ])
       expect(versions[0]?.items[0]).toMatchObject({ currency: 'USD', titleEn: 'SMS message (MY)' })
     }
-    as(TENANT_A, STRANGER)
-    expect((await loadBudgetPage()).status).toBe(403)
+    // Spec 00, 5.2: a viewer has no wallet at all, like a stranger
+    for (const user of [VIEWER_A, STRANGER]) {
+      as(TENANT_A, user)
+      expect((await loadBudgetPage()).status).toBe(403)
+    }
   })
 
   it('shows the grants that make up the non-refundable amount, for this workspace only', async () => {
