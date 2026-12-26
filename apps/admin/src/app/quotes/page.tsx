@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { type MerchantQuotesSnapshotView, SalesQuotesDesktop } from '@/components/desktop/sales-quotes'
-import { ListCap, pageNumber } from '@/components/list-cap'
+import { ListCap, listArgs, pageNumber } from '@/components/list-cap'
 import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
 import { readIncoterms } from '@/server/company-incoterms'
 import { getDb } from '@/server/db'
@@ -30,11 +30,7 @@ export default async function QuotesPage({ searchParams }: { searchParams?: Prom
   let workspaceIncoterms: string[] = []
   if (hasConfiguredDatabaseUrl() && isValidUuid(session.tenantId) && isValidUuid(session.userId)) {
     try {
-      initialSnapshot = await listMerchantQuotesAndPaymentsWithCustomers(
-        await getDb(),
-        session,
-        ...((query || page > 1 ? [query, page] : []) as [string?, number?]),
-      )
+      initialSnapshot = await listMerchantQuotesAndPaymentsWithCustomers(await getDb(), session, ...listArgs(query, page))
     } catch {
       initialSnapshot = null
     }

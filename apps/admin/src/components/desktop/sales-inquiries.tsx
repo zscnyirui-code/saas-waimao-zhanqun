@@ -11,7 +11,7 @@ import { type MouseEvent, useEffect, useMemo, useRef, useState } from 'react'
 import type { readAssignedAction } from '@/app/inquiries/assigned-action'
 import type { readMessageAction } from '@/app/inquiries/message-action'
 import { Icon } from '@/components/icons'
-import { InboxSearch, type InboxTotals, inboxUrl } from '@/components/inbox-search'
+import { InboxSearch, type InboxTotals, inboxUrl, rememberedInbox, rememberInbox } from '@/components/inbox-search'
 import { InquiryInsightPanel } from '@/components/inquiry-insight/inquiry-insight-panel'
 import { LIST_PAGE_SIZE } from '@/components/list-cap'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
@@ -314,6 +314,8 @@ export function SalesInquiriesDesktop({
   const [inboxTotals, setInboxTotals] = useState<InboxTotals | null>(null)
   const [inboxQuery, setInboxQuery] = useState('')
   const [inboxPage, setInboxPage] = useState(1)
+  // Contact details are hidden only from the read-only role, which also gets no claim button
+  const [readOnlyRole, setReadOnlyRole] = useState(false)
 
   useEffect(() => {
     if (!items) {
@@ -402,7 +404,7 @@ export function SalesInquiriesDesktop({
   // With more than one page, a tab is filtered in the database, so it reaches older inquiries too
   function handleStatusFilter(next: InquiryStatusFilter) {
     setStatusFilter(next)
-    if (liveItems && inboxTotals && inboxTotals.total > LIST_PAGE_SIZE) void handleLoadInbox(inboxQuery, next === 'all' ? '' : next)
+    if (liveItems && inboxTotals && inboxTotals.total > LIST_PAGE_SIZE) void handleLoadInbox(inboxQuery, next === 'all' ? '' : next, 1)
   }
 
   /** Reads the list again and keeps the same inquiry selected. */
@@ -411,13 +413,16 @@ export function SalesInquiriesDesktop({
     setSelectedId(keepId)
   }
 
-  // the real page reads the inbox on arrival; phones use the mobile list instead
+  // One read on arrival: after a reload or back, the search and page in the address; otherwise the real page
+  // reads the first page (phones use the mobile list instead)
   const loadOnArrival = useRef(handleLoadInbox)
   useEffect(() => {
-    if (autoLoad && window.matchMedia?.('(min-width: 768px)').matches !== false) void loadOnArrival.current()
+    const last = rememberedInbox()
+    if (last) void loadOnArrival.current(last.query, '', last.page)
+    else if (autoLoad && window.matchMedia?.('(min-width: 768px)').matches !== false) void loadOnArrival.current()
   }, [autoLoad])
 
-  async function handleLoadInbox(query = inboxQuery, status: string = statusFilter === 'all' ? '' : statusFilter, page = 1) {
+  async function handleLoadInbox(query = inboxQuery, status: string = statusFilter === 'all' ? '' : statusFilter, page = inboxPage) {
     if (!liveEnabled || studioBusy) return
     setStudioBusy(true)
     try {
@@ -426,6 +431,8 @@ export function SalesInquiriesDesktop({
       const data = (await res.json()) as { items: LiveInquiryListItem[] } & Partial<InboxTotals>
       setInboxQuery(query)
       setInboxPage(page)
+      setReadOnlyRole(data.items.some((item) => item.piiRedacted))
+      rememberInbox(query, page)
       setInboxTotals(
         data.statusCounts && data.total !== undefined ? { total: data.total, matched: data.matched ?? data.total, statusCounts: data.statusCounts } : null,
       )
@@ -778,7 +785,7 @@ export function SalesInquiriesDesktop({
               disabled={studioBusy || !!assigned.view}
               onClick={() => {
                 setStatusFilter('all')
-                void handleLoadInbox('', '')
+                void handleLoadInbox('', '', 1)
               }}
             >
               {lt.loadInbox}
@@ -839,7 +846,7 @@ export function SalesInquiriesDesktop({
             <span className="type-body">{t.mineOnly}</span>
           </button>
 
-          {liveEnabled && selected ? (
+          {liveEnabled && selected && !readOnlyRole ? (
             <Button
               type="button"
               variant="outline"
@@ -876,7 +883,7 @@ export function SalesInquiriesDesktop({
           query={inboxQuery}
           onSearch={(next) => {
             setStatusFilter('all')
-            void handleLoadInbox(next, '')
+            void handleLoadInbox(next, '', 1)
           }}
         />
       ) : null}

@@ -209,6 +209,8 @@ export interface InquiryInboxTotals {
   readonly total: number
   /** Matches in the requested status group (all matches without one): what the pages run through */
   readonly matched: number
+  /** Received in the last seven days */
+  readonly recent: number
   readonly statusCounts: Readonly<Record<'NEW' | 'QUOTED' | 'NEGOTIATING' | 'WON' | 'SPAM', number>>
 }
 
@@ -287,9 +289,19 @@ export async function listMerchantInboxInquiries(
     )
 
     // Counted apart from the listed rows, so the figures cover every match
-    const countRes = await tx.query<{ total: number; matched: number; NEW: number; QUOTED: number; NEGOTIATING: number; WON: number; SPAM: number }>(
+    const countRes = await tx.query<{
+      total: number
+      matched: number
+      recent: number
+      NEW: number
+      QUOTED: number
+      NEGOTIATING: number
+      WON: number
+      SPAM: number
+    }>(
       `SELECT count(*)::int AS total,
               (count(*) FILTER (WHERE $4::text[] IS NULL OR status = ANY($4)))::int AS matched,
+              (count(*) FILTER (WHERE received_at >= now() - interval '7 days'))::int AS recent,
               (count(*) FILTER (WHERE status = 'NEW'))::int AS "NEW",
               (count(*) FILTER (WHERE status = 'QUOTED'))::int AS "QUOTED",
               (count(*) FILTER (WHERE status = 'NEGOTIATING'))::int AS "NEGOTIATING",
@@ -300,12 +312,13 @@ export async function listMerchantInboxInquiries(
           AND ${INQUIRY_MATCHES}`,
       [ctx.ownOnly, ...matching, groupStatuses],
     )
-    const { total = 0, matched = 0, ...statusCounts } = countRes.rows[0] ?? {}
+    const { total = 0, matched = 0, recent = 0, ...statusCounts } = countRes.rows[0] ?? {}
 
     return {
       ...(counted.rows[0] ? { counts: counted.rows[0] } : {}),
       total,
       matched,
+      recent,
       statusCounts: statusCounts as InquiryInboxTotals['statusCounts'],
       items: rowsRes.rows.map((r) => ({
         id: r.id,

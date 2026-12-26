@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { LIST_PAGE_SIZE } from '@/components/list-cap'
+import { LIST_PAGE_SIZE, listQuery, pageNumber } from '@/components/list-cap'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 
@@ -17,6 +17,24 @@ export function inboxUrl(query: string, status = '', page = 1): string {
   if (status) params.set('status', status)
   if (page > 1) params.set('page', String(page))
   return params.size ? `/api/merchant/inquiries?${params}` : '/api/merchant/inquiries'
+}
+
+/** The inbox lives in the page, so its search and page are kept in the address for a browser reload or back */
+export function rememberInbox(query: string, page: number): void {
+  if (!globalThis.window?.history?.replaceState) return
+  const url = new URL(window.location.href)
+  if (!query && page <= 1 && !url.searchParams.has('q') && !url.searchParams.has('page')) return
+  if (query) url.searchParams.set('q', query)
+  else url.searchParams.delete('q')
+  if (page > 1) url.searchParams.set('page', String(page))
+  else url.searchParams.delete('page')
+  window.history.replaceState(null, '', url)
+}
+
+export function rememberedInbox(): { readonly query: string; readonly page: number } | null {
+  const params = new URLSearchParams(listQuery())
+  if (!params.has('q') && !params.has('page')) return null
+  return { query: params.get('q') ?? '', page: pageNumber(params.get('page')) }
 }
 
 /** Search over every inquiry on the server, and paging when there is more than one page of them */

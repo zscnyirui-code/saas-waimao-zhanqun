@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { InboxSearch, inboxUrl } from '@/components/inbox-search'
+import { InboxSearch, inboxUrl, rememberedInbox, rememberInbox } from '@/components/inbox-search'
 import { LIST_PAGE_SIZE } from '@/components/list-cap'
 import en from './mobile-inquiries-messages.en.json'
 import zhCN from './mobile-inquiries-messages.zh-CN.json'
@@ -114,6 +114,7 @@ export function MobileInquiriesLive({ locale, initialState = 'empty', pageSize =
       }
       const valid = data.items.filter(isListItem)
       setItems(valid)
+      rememberInbox(query, serverPage)
       setSearch({ query, total: data.total ?? valid.length, matched: data.matched ?? data.total ?? valid.length, page: serverPage })
       setPage(1)
       setViewState(valid.length > 0 ? 'loaded' : 'empty')
@@ -126,8 +127,9 @@ export function MobileInquiriesLive({ locale, initialState = 'empty', pageSize =
   }, [])
 
   useEffect(() => {
-    if (autoLoad) {
-      void loadInquiries()
+    const last = rememberedInbox()
+    if (autoLoad || last) {
+      void loadInquiries(last?.query, '', last?.page)
     }
     return () => {
       abortRef.current?.abort()
@@ -151,7 +153,7 @@ export function MobileInquiriesLive({ locale, initialState = 'empty', pageSize =
     setActiveTab(nextTab)
     setPage(1)
     // With more than one page, a tab is filtered in the database ("mine" has no server filter and stays local)
-    if (items && search.total > LIST_PAGE_SIZE) void loadInquiries(search.query, serverGroup(nextTab))
+    if (items && search.total > LIST_PAGE_SIZE) void loadInquiries(search.query, serverGroup(nextTab), 1)
   }
 
   return (
@@ -162,7 +164,7 @@ export function MobileInquiriesLive({ locale, initialState = 'empty', pageSize =
           type="button"
           data-action="mobile-load-inquiries"
           disabled={viewState === 'loading'}
-          onClick={() => void loadInquiries()}
+          onClick={() => void loadInquiries(search.query, serverGroup(activeTab), search.page)}
           className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover disabled:opacity-60"
         >
           {items !== null ? copy.refreshAction : copy.loadAction}
@@ -232,7 +234,7 @@ export function MobileInquiriesLive({ locale, initialState = 'empty', pageSize =
           <button
             type="button"
             data-action="retry"
-            onClick={() => void loadInquiries()}
+            onClick={() => void loadInquiries(search.query, serverGroup(activeTab), search.page)}
             className="ui-interactive ui-press-outline mt-4 inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
           >
             {copy.reloadAction}
