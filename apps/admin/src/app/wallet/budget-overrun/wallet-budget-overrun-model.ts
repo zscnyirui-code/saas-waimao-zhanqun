@@ -318,11 +318,11 @@ export function createBudgetsSnapshotFromCents(input: {
 
 export function createDefaultBudgetsSnapshot(): WalletBudgetsSnapshot {
   return createBudgetsSnapshotFromCents({
-    monthlyTotalCents: 500_000n,
-    socialMarketing: 150_000n,
-    inquiryHandling: 120_000n,
-    siteSupport: 100_000n,
-    weeklyReport: 80_000n,
+    monthlyTotalCents: 0n,
+    socialMarketing: 0n,
+    inquiryHandling: 0n,
+    siteSupport: 0n,
+    weeklyReport: 0n,
     updatedAt: null,
   })
 }

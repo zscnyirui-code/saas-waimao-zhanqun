@@ -1,7 +1,6 @@
 // 商户钱包概览、对公转账凭证三态回执与版本化价目表纯同构领域模型（无客户端指令，供 RSC 与客户端组件共享）。
 // 全链路采用 BigInt 最小货币单位整数运算与字符串分组格式化，彻底杜绝 IEEE-754 浮点误差，并对 36 位原始 UUID 全量脱敏。
 
-import { currencyExponent } from '@platform/core'
 import type { EnabledAdminLocale } from '@platform/i18n'
 
 export const WALLET_TRANSFER_SLIP_ENDPOINTS = {
@@ -247,25 +246,31 @@ function groupBigIntDigits(nonNegativeWhole: bigint): string {
   return nonNegativeWhole.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',')
 }
 
-export function formatScaledMinorBigInt(minor: bigint, currency: WalletCurrency, locale: EnabledAdminLocale, scale: 2 | 4 = 2): string {
-  // scale 4 carries two digits beyond the currency's own minor unit (VND has none)
-  const fracDigits = currencyExponent(currency) + scale - 2
-  const divisor = 10n ** BigInt(fracDigits)
+export function formatScaledMinorBigInt(minor: bigint, currency: WalletCurrency, locale: EnabledAdminLocale, scale: 0 | 2 | 4 = 2): string {
   const isNegative = minor < 0n
   const absMinor = isNegative ? -minor : minor
-  const whole = absMinor / divisor
-  const frac = fracDigits === 0 ? '' : `.${(absMinor % divisor).toString().padStart(fracDigits, '0')}`
-  const grouped = groupBigIntDigits(whole)
   const sign = isNegative ? '-' : ''
+  if (scale === 0) {
+    const groupedWhole = groupBigIntDigits(absMinor)
+    if (currency === 'CNY') {
+      return locale === 'zh-CN' ? `${sign}¥${groupedWhole}` : `${sign}CNY ${groupedWhole}`
+    }
+    return `${sign}${currency} ${groupedWhole}`
+  }
+  const divisor = scale === 4 ? 10000n : 100n
+  const fracDigits = scale === 4 ? 4 : 2
+  const whole = absMinor / divisor
+  const frac = (absMinor % divisor).toString().padStart(fracDigits, '0')
+  const grouped = groupBigIntDigits(whole)
 
   if (currency === 'CNY') {
-    return locale === 'zh-CN' ? `${sign}¥${grouped}${frac}` : `${sign}CNY ${grouped}${frac}`
+    return locale === 'zh-CN' ? `${sign}¥${grouped}.${frac}` : `${sign}CNY ${grouped}.${frac}`
   }
-  return `${sign}${currency} ${grouped}${frac}`
+  return `${sign}${currency} ${grouped}.${frac}`
 }
 
 export function formatMinorUnitsBigInt(minor: bigint, currency: WalletCurrency, locale: EnabledAdminLocale): string {
-  return formatScaledMinorBigInt(minor, currency, locale, 2)
+  return formatScaledMinorBigInt(minor, currency, locale, currency === 'VND' ? 0 : 2)
 }
 
 export function parseMajorAmountToMinorBigInt(
@@ -287,20 +292,33 @@ export function parseMajorAmountToMinorBigInt(
   const parts = trimmed.split('.')
   const wholeRaw = parts[0] ?? '0'
   const fracRaw = parts[1] ?? ''
-  const exp = currencyExponent(currency)
-  if (fracRaw.length > exp) {
+  if (currency === 'VND') {
+    if (parts.length > 1) {
+      return { ok: false, errorCode: 'TOO_MANY_DECIMALS' }
+    }
+    const minorVnd = BigInt(wholeRaw)
+    if (minorVnd <= 0n) {
+      return { ok: false, errorCode: 'NON_POSITIVE' }
+    }
+    return {
+      ok: true,
+      minor: minorVnd,
+      normalizedMajor: minorVnd.toString(),
+    }
+  }
+  if (fracRaw.length > 2) {
     return { ok: false, errorCode: 'TOO_MANY_DECIMALS' }
   }
   const normalizedWhole = BigInt(wholeRaw)
-  const paddedFrac = fracRaw.padEnd(exp, '0')
-  const minor = normalizedWhole * 10n ** BigInt(exp) + BigInt(paddedFrac || '0')
+  const paddedFrac = fracRaw.padEnd(2, '0')
+  const minor = normalizedWhole * 100n + BigInt(paddedFrac)
   if (minor <= 0n) {
     return { ok: false, errorCode: 'NON_POSITIVE' }
   }
   return {
     ok: true,
     minor,
-    normalizedMajor: exp === 0 ? normalizedWhole.toString() : `${normalizedWhole.toString()}.${paddedFrac}`,
+    normalizedMajor: `${normalizedWhole.toString()}.${paddedFrac}`,
   }
 }
 
@@ -352,7 +370,7 @@ export function validateTransferSlipDraft(
   | { readonly ok: false; readonly fieldErrors: Partial<Record<TransferSlipFieldKey, string>> } {
   const fieldErrors: Partial<Record<TransferSlipFieldKey, string>> = {}
 
-  const parsedAmount = parseMajorAmountToMinorBigInt(input.amountMajor, parseWalletCurrency(input.currency, 'CNY'))
+  const parsedAmount = parseMajorAmountToMinorBigInt(input.amountMajor, input.currency)
   if (!parsedAmount.ok) {
     fieldErrors.amountMajor = `AMOUNT_${parsedAmount.errorCode}`
   }
