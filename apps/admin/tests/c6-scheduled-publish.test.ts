@@ -120,6 +120,12 @@ describe('C6-10 scheduled publish', () => {
     ).rejects.toThrow(/owner or admin/)
     const booked = await book(one, '12:00', NOW, '2026-12-27')
     expect((await readScheduledPublishes(admin, two, NOW)).items).toHaveLength(0)
+    // row level security alone, without the workspace filter the app adds
+    const seen = await admin.asTenant({ tenantId: T2, userId: OWNER2, actor: 'MEMBER' }, async (tx) => ({
+      read: (await tx.query('SELECT id FROM scheduled_publish')).rows.length,
+      changed: (await tx.query(`UPDATE scheduled_publish SET status = 'CANCELLED' WHERE id = $1 RETURNING id`, [booked])).rows.length,
+    }))
+    expect(seen).toEqual({ read: 0, changed: 0 })
     expect(await changeScheduledPublish(admin, two, { action: 'cancel', id: booked }, NOW)).toEqual({ ok: false, code: 'not_pending' })
     const moved = await changeScheduledPublish(admin, one, { action: 'move', id: booked, date: '2026-12-28', time: '09:30' }, NOW)
     expect(moved.ok && moved.view.items.find((i) => i.id === booked)?.scheduledAt).toBe('2026-12-28T01:30:00.000Z')
