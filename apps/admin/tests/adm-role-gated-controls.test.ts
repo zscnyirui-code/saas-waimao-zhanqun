@@ -27,7 +27,14 @@ const ID = '00000000-0000-4000-8000-000000000001'
 /** 渲染页面函数，返回元素树的文本；客户端组件的 props 也在里面。 */
 async function tree(load: () => Promise<{ default: unknown }>): Promise<string> {
   const Page = (await load()).default as (props: unknown) => Promise<unknown>
-  return JSON.stringify(await Page({ searchParams: Promise.resolve({}), params: Promise.resolve({}) }))
+  const seen = new WeakSet<object>()
+  // 文案表这类模块对象带自引用，只展开一次
+  return JSON.stringify(await Page({ searchParams: Promise.resolve({}), params: Promise.resolve({}) }), (_key, value) => {
+    if (typeof value !== 'object' || value === null) return value
+    if (seen.has(value)) return undefined
+    seen.add(value)
+    return value
+  })
 }
 const open = (html: string) => !html.includes('data-role-gate')
 const action = (html: string, name: string) => html.includes(`"value":"${name}"`)
@@ -60,7 +67,7 @@ const MATRIX: readonly Row[] = [
   {
     name: 'bind a custom domain',
     offered: async () => open(await tree(domains)),
-    call: async () => (await import('@/app/api/site/domains/route')).POST(json('/api/site/domains', { hostname: 'x' })),
+    call: async () => (await import('@/app/api/site/domains/route')).POST(json('/api/site/domains', { hostname: 'shop.gate-example.com' })),
   },
   {
     name: 'publish the website',
@@ -93,7 +100,7 @@ const MATRIX: readonly Row[] = [
               factoryAddress: '',
               primaryColor: '#000000',
               onPrimaryColor: '#ffffff',
-              fonts: { heading: 'Inter', body: 'Inter' },
+              fonts: { heading: 'inter', body: 'inter' },
             },
             visibility: {},
           },
@@ -132,7 +139,7 @@ const MATRIX: readonly Row[] = [
   {
     name: 'open a support ticket',
     offered: async () => /"canSubmit":true/.test(await tree(tickets)),
-    call: async () => (await import('@/app/api/support/tickets/route')).POST(json('/api/support/tickets', {})),
+    call: async () => (await import('@/app/api/support/tickets/route')).POST(json('/api/support/tickets', { category: 'GENERAL', subject: 'a', body: 'a', idempotencyKey: 'gate-1' })),
   },
   {
     name: 'create an article',
@@ -172,11 +179,18 @@ describe('controls a role may not use are not offered to it', () => {
 
   beforeAll(async () => {
     tdb = await createTestDb()
-    mocks.getDb.mockResolvedValue(createEntryDb(tdb.driver, 'admin'))
+    mocks.getDb.mockResolvedValue(createEntryDb(tdb.appDriver, 'admin'))
     const tenantId = await one(
       `INSERT INTO tenant (slug, legal_name, display_name_zh, country, industry_pack, industry_pack_version, status)
        VALUES ('gate', 'gate', 'gate', 'MY', 'lighting', '1.0', 'ACTIVE') RETURNING id`,
     )
+    // 自定义域名要企业验证过（T1）；否则所有角色都是 403，这一行就比不出角色差别
+    await one(
+      `INSERT INTO kyb_case (tenant_id, status, registration_country, registration_no, legal_name, legal_representative, registered_address, submitted_at, decided_at, approved_at)
+       VALUES ($1, 'APPROVED', 'CN', '914400009999000110', 'Factory', 'Rep', 'Addr', now(), now(), now()) RETURNING id`,
+      [tenantId],
+    )
+    await one("UPDATE tenant SET trust_level = 'T1', kyc_verified_at = now() WHERE id = $1 RETURNING id", [tenantId])
     for (const role of ROLES) {
       const userId = await one('INSERT INTO user_account (email, display_name) VALUES ($1, $1) RETURNING id', [`${role.toLowerCase()}@gate.test`])
       await one("INSERT INTO membership (tenant_id, user_id, role, status) VALUES ($1, $2, $3, 'ACTIVE') RETURNING id", [tenantId, userId, role])
