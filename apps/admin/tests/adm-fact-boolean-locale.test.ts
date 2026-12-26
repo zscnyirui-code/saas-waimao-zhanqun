@@ -104,6 +104,7 @@ describe('yes/no fact values in the reader language', () => {
       brandName: 'Acme',
       legalEntityName: 'Acme',
       defaultLocale,
+      contactEmail: '',
       industryPack: 'lighting',
       products: [],
       facts: [fact],
