@@ -7,7 +7,7 @@ import { spawn } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { buildAppEnv } from '../../tools/dev/app-env.mjs'
+import { applyTurnstileKeys, buildAppEnv } from '../../tools/dev/app-env.mjs'
 
 const profile = process.env.APP_PROFILE
 if (profile !== 'local') {
@@ -65,8 +65,7 @@ if (!built.ok) {
   process.exit(3)
 }
 // Bot check on inquiry forms: the site key goes into the pages, the secret key only into this process
-if (secrets.turnstile_site_key) built.env.TURNSTILE_SITE_KEY = secrets.turnstile_site_key
-if (secrets.turnstile_secret_key) built.env.TURNSTILE_SECRET_KEY = secrets.turnstile_secret_key
+console.log(applyTurnstileKeys(built.env, secrets))
 if (!releaseCommit) {
   delete built.env.APP_COMMIT
 }

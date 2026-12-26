@@ -69,7 +69,7 @@ node infra/deploy/check-deploy-run.mjs --sha <完整的40位小写提交SHA> [--
 
 ## 询盘表单的人机验证（Turnstile）
 
-`.data/secrets.json` 里的 `turnstile_site_key` 写进买家页面，`turnstile_secret_key` 只给买家站进程、用于向 Cloudflare 核验。两个都填好后重启 `waimao-admin.service` 与 `waimao-storefront.service`；此前发布的商户站点要重新发布一次，表单才会带上验证组件。没填时询盘一律被拒（403）。
+`.data/secrets.json` 里的 `turnstile_site_key` 写进买家页面，`turnstile_secret_key` 供买家站和官网邀请码页向 Cloudflare 核验。大写的 `TURNSTILE_SITE_KEY`、`TURNSTILE_SECRET_KEY`（以及 `NEXT_PUBLIC_TURNSTILE_SITE_KEY`、`turnstile_secret`）同样认。启动脚本不读 `.env` 文件，也不从 GitHub Actions 的 secrets 下发。填好后重启 `waimao-admin.service`（官网与买家站随之重启）；`journalctl -u waimao-storefront | grep Turnstile` 只列出读到的名字，缺一半时会写明缺哪个。此前发布的站点不用重新发布，买家站出页面时会给询盘表单补上验证组件。
 
 ## 备份与恢复
 
