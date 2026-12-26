@@ -39,8 +39,7 @@ describe('wallet hold approve and stop', () => {
     )[0]?.id ?? ''
   const row = async (id: string) =>
     (await sql<{ status: string; ceiling: string }>('SELECT status, ceiling_micros::text AS ceiling FROM hold WHERE id = $1::uuid', [id]))[0]
-  const held = async () =>
-    Number((await sql<{ h: string }>('SELECT held_micros::text AS h FROM balance_gate WHERE tenant_id = $1::uuid', [TENANT_A]))[0]?.h)
+  const held = async () => Number((await sql<{ h: string }>('SELECT held_micros::text AS h FROM balance_gate WHERE tenant_id = $1::uuid', [TENANT_A]))[0]?.h)
   const send = async (userId: string, holdId: string, body: unknown, tenantId = TENANT_A) => {
     currentSession.mockResolvedValue({ tenantId, userId })
     // the page addresses a hold by the short reference the GET route gave it
@@ -79,10 +78,7 @@ describe('wallet hold approve and stop', () => {
         [tenantId, STAFF, `grant-${slug}`],
       )
     }
-    for (const [role, userId, tenantId] of [
-      ...Object.entries(PEOPLE).map(([role, id]) => [role, id, TENANT_A]),
-      ['OWNER', OTHER_OWNER, TENANT_B],
-    ]) {
+    for (const [role, userId, tenantId] of [...Object.entries(PEOPLE).map(([role, id]) => [role, id, TENANT_A]), ['OWNER', OTHER_OWNER, TENANT_B]]) {
       await sql('INSERT INTO user_account (id, email, display_name) VALUES ($1::uuid, $2, $2)', [userId, `${userId}@x.test`])
       await sql("INSERT INTO membership (tenant_id, user_id, role, status) VALUES ($1::uuid, $2::uuid, $3, 'ACTIVE')", [tenantId, userId, role])
     }

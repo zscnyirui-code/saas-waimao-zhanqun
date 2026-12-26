@@ -372,20 +372,20 @@ describe('controls a role may not use are not offered to it', () => {
     await tdb?.close()
   })
 
-  it('offers a control exactly when the server does not answer 403 for that role', async () => {
+  // 一行一个用例：某一行不符时直接看得到是哪一行
+  it.each(MATRIX.map((row) => [row.name, row] as const))('%s is offered exactly when the server does not answer 403', async (_name, row) => {
     const wrong: string[] = []
-    for (const row of MATRIX) {
-      let refused = 0
-      for (const role of ROLES) {
-        mocks.session.mockResolvedValue(who[role])
-        const status = (await row.call()).status
-        const offered = await row.offered()
-        if (status === 403) refused++
-        if (offered === (status === 403)) wrong.push(`${row.name} / ${role}: offered=${offered} status=${status}`)
-      }
-      // 一行里没有任何角色被拒，说明请求没走到权限判断，这一行就什么也没证明
-      if (refused === 0 || refused === ROLES.length) wrong.push(`${row.name}: refused ${refused} of ${ROLES.length} roles`)
+    let refused = 0
+    for (const role of ROLES) {
+      mocks.session.mockResolvedValue(who[role])
+      const status = (await row.call()).status
+      const offered = await row.offered()
+      if (status === 403) refused++
+      if (offered === (status === 403)) wrong.push(`${role}: offered=${offered} status=${status}`)
     }
+    // 没有任何角色被拒，说明请求没走到权限判断，这一行就什么也没证明
+    expect(refused).toBeGreaterThan(0)
+    expect(refused).toBeLessThan(ROLES.length)
     expect(wrong).toEqual([])
   })
 })
