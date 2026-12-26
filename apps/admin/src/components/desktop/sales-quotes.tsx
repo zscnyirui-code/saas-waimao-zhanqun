@@ -1148,11 +1148,7 @@ export function SalesQuotesDesktop({
             >
               <span className="type-body text-ink-muted">{t.kpi.pendingView}</span>
               <span className="type-metric text-ink">
-                {String(
-                  snapshot && (snapshot.quoteTotal ?? 0) > snapshot.quotes.length
-                    ? snapshot.awaitingTotal
-                    : mergedRows.filter((r) => r.tab === 'quotes' && (r.status === 'sent' || r.status === 'viewed')).length,
-                )}
+                {String(snapshot?.awaitingTotal ?? mergedRows.filter((r) => r.tab === 'quotes' && (r.status === 'sent' || r.status === 'viewed')).length)}
               </span>
               <span className="type-caption text-ink-muted">{t.kpi.pendingViewSub}</span>
             </div>
