@@ -4,12 +4,14 @@
 //   - 人工批准签发（quote.send）：分配连续单号，并在同一事务内写入不可变的 quote_version（满足延迟约束触发器 quote_issued_has_version）；
 //   - 基于已签发报价生成里程碑付款计划与收款请求（PSP / BANK_TRANSFER / PAYMENT_LINK），
 //     如实暴露 livemode 与结算环境（PSP_SANDBOX 测试模式 / PSP_LIVE 正式模式 / OFFLINE_MANUAL 线下人工核销）。
+
 import { createHash, randomBytes } from 'node:crypto'
 import { AppError, canTransition, inquiryMachine, isCurrencyCode } from '@platform/core'
 import type { Db, Tx } from '@platform/db'
 import { z } from 'zod'
 import type { MerchantPaymentRequestSummaryView, MerchantQuoteSummaryView, MerchantQuotesSnapshotView } from '@/components/desktop/sales-quotes'
 import { isValidUuid } from '@/server/api-http'
+import { contactPrivacyAccess } from '@/server/contact-privacy'
 import { buildMerchantBuyerQuoteLinks, hasPublishedQuoteLocale } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
 import { withdrawQuoteApproval } from './quote-approval'
@@ -50,6 +52,7 @@ export const createQuoteDraftSchema = z.strictObject({
     .regex(/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/)
     .optional(),
   inquiryId: z.string().refine(isValidUuid).nullable().optional(),
+  contactId: z.string().refine(isValidUuid).nullable().optional(),
   incoterm: z.enum(INCOTERMS).nullable().optional(),
   incotermPlace: z.string().trim().min(1).max(200).nullable().optional(),
   paymentTerms: z.string().trim().min(1).max(2000).nullable().optional(),
@@ -86,6 +89,9 @@ export const planMilestoneInputSchema = z.strictObject({
   label: z.string().trim().min(1).max(100),
   amountMinor: z.string().regex(POSITIVE_INT_TEXT_RE),
 })
+
+/** 409 里区分“付款计划已不同”与“已有有效收款请求”。 */
+export const PAYMENT_PLAN_CHANGED = 'payment_plan_changed'
 
 export const createPaymentRequestSchema = z.strictObject({
   quoteId: z.string().refine(isValidUuid),
@@ -372,6 +378,9 @@ export async function createMerchantQuoteDraft(
       const inq = await tx.query(`SELECT 1 FROM inquiry WHERE tenant_id = app_tenant_id() AND id = $1::uuid`, [input.inquiryId])
       if (!inq.rows.length) throw new AppError('not_found', 'linked inquiry not found')
     }
+    if (input.contactId && (await contactPrivacyAccess(tx, session, input.contactId)) !== 'ok') {
+      throw new AppError('not_found', 'linked contact not found')
+    }
 
     await refuseArchivedProducts(
       tx,
@@ -381,10 +390,10 @@ export async function createMerchantQuoteDraft(
     const qRes = await tx.query<{ id: string }>(
       `INSERT INTO quote (
          tenant_id, kind, locale, currency, inquiry_id, incoterm, incoterm_place,
-         payment_terms, lead_time, valid_until, notes, created_by
+         payment_terms, lead_time, valid_until, notes, contact_id, created_by
        ) VALUES (
          app_tenant_id(), $1, $2, $3, $4::uuid, $5, $6,
-         $7, $8, $9::timestamptz, $10, app_user_id()
+         $7, $8, $9::timestamptz, $10, $11::uuid, app_user_id()
        ) RETURNING id`,
       [
         input.kind ?? 'QUOTE',
@@ -397,6 +406,7 @@ export async function createMerchantQuoteDraft(
         input.leadTime ?? null,
         input.validUntil ?? null,
         input.notes ?? null,
+        input.contactId ?? null,
       ],
     )
     const quoteId = qRes.rows[0]?.id ?? ''
@@ -529,6 +539,14 @@ export async function updateMerchantQuoteDraft(
   })
 }
 
+/**
+ * The seller's legal name for a quote joined to `tenant t`: the saved company name (en, zh-CN, then any), else the
+ * workspace's own. Sending freezes it into the quote version; later profile changes do not reach sent quotes.
+ */
+export const SELLER_LEGAL_NAME_SQL = `coalesce((
+  SELECT coalesce(p.legal_names->>'en', p.legal_names->>'zh-CN', (SELECT e.value FROM jsonb_each_text(p.legal_names) e ORDER BY e.key LIMIT 1))
+    FROM company_profile p WHERE p.tenant_id = t.id), t.legal_name)`
+
 export async function approveAndSendMerchantQuote(
   db: Db,
   session: AdminSession,
@@ -559,7 +577,7 @@ export async function approveAndSendMerchantQuote(
         tenant_slug: string
       }>(
         `SELECT q.id, q.status, q.kind, q.locale, q.currency, q.incoterm, q.incoterm_place, q.payment_terms, q.lead_time, q.valid_until, q.terms, q.updated_at,
-              t.legal_name, t.slug AS tenant_slug
+              ${SELLER_LEGAL_NAME_SQL} AS legal_name, t.slug AS tenant_slug
          FROM quote q
          JOIN tenant t ON t.id = q.tenant_id
         WHERE q.tenant_id = app_tenant_id() AND q.id = $1::uuid
@@ -768,12 +786,23 @@ export async function createMerchantPaymentRequest(
 
     // 读取已有 ACTIVE payment_plan；若不存在则按传入里程碑或默认 100% 单里程碑创建
     let planId = ''
-    const existingPlanRes = await tx.query<{ id: string }>(
-      `SELECT id FROM payment_plan WHERE tenant_id = app_tenant_id() AND quote_id = $1::uuid AND status = 'ACTIVE' FOR UPDATE`,
+    const existingPlanRes = await tx.query<{ id: string; milestones: { seq: number; kind: string; amount_minor: number }[] }>(
+      `SELECT id, milestones FROM payment_plan WHERE tenant_id = app_tenant_id() AND quote_id = $1::uuid AND status = 'ACTIVE' FOR UPDATE`,
       [quote.id],
     )
-    if (existingPlanRes.rows[0]) {
-      planId = existingPlanRes.rows[0].id
+    const existingPlan = existingPlanRes.rows[0]
+    if (existingPlan) {
+      // 已定的计划不能被请求里的另一套里程碑悄悄替换；名称不同不算。
+      const sent = input.planMilestones
+      const differs =
+        sent !== undefined &&
+        (sent.length !== existingPlan.milestones.length ||
+          existingPlan.milestones.some((m, i) => {
+            const s = sent[i]
+            return s?.seq !== m.seq || s.kind !== m.kind || BigInt(s.amountMinor) !== BigInt(m.amount_minor)
+          }))
+      if (differs) throw new AppError('conflict', 'the quote already has a different payment plan', { reason: PAYMENT_PLAN_CHANGED })
+      planId = existingPlan.id
     } else {
       const milestones =
         input.planMilestones && input.planMilestones.length > 0

@@ -9,12 +9,19 @@ import type { AdminSession } from '@/server/session'
 /** `100.000` -> `100` */
 export const trimQuantity = (value: string): string => (value.includes('.') ? value.replace(/\.?0+$/, '') : value)
 
+/** Stored status as the merchant sees it (same CASE as quote-list.ts): a removed buyer link is a withdrawal, a passed date is expiry. */
+export const quoteShownStatusSql = (quote: 'q' | 'v') => `CASE
+  WHEN ${quote}.status IN ('SENT', 'VIEWED') AND ${quote}.public_token_hash IS NULL THEN 'WITHDRAWN'
+  WHEN ${quote}.status IN ('SENT', 'VIEWED') AND ${quote}.valid_until <= now() THEN 'EXPIRED'
+  ELSE ${quote}.status END`
+
 export async function readMerchantQuoteEditorSnapshot(db: Db, session: AdminSession, quoteId: string) {
   const detail = await readMerchantQuoteDetail(db, session, quoteId)
   return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const meta = (
       await tx.query<{
         role: string
+        status: string
         can_send: boolean
         revision: number
         notes: string | null
@@ -24,7 +31,7 @@ export async function readMerchantQuoteEditorSnapshot(db: Db, session: AdminSess
       }>(
         `SELECT app_member_role(app_tenant_id(), app_user_id()) AS role,
                 app_member_can(app_tenant_id(), 'quote.send', 'write') AS can_send,
-                q.revision, q.notes, q.updated_at,
+                q.revision, q.notes, q.updated_at, ${quoteShownStatusSql('q')} AS status,
                 nullif(concat_ws(' · ', coalesce(co.name, i.buyer_company), coalesce(c.name, i.buyer_name)), '') AS buyer,
                 coalesce(c.email, i.buyer_email) AS buyer_email
            FROM quote q
@@ -47,7 +54,7 @@ export async function readMerchantQuoteEditorSnapshot(db: Db, session: AdminSess
         total_minor: string
         updated_at: Date
       }>(
-        `SELECT v.id, v.revision, v.number, v.status, v.currency, v.total_minor::text AS total_minor, v.updated_at
+        `SELECT v.id, v.revision, v.number, ${quoteShownStatusSql('v')} AS status, v.currency, v.total_minor::text AS total_minor, v.updated_at
            FROM quote q
            JOIN quote v ON v.tenant_id = q.tenant_id AND v.kind = q.kind AND v.number_year = q.number_year AND v.number_seq = q.number_seq
           WHERE q.tenant_id = app_tenant_id() AND q.id = $1::uuid
@@ -71,6 +78,7 @@ export async function readMerchantQuoteEditorSnapshot(db: Db, session: AdminSess
       emailConfigured: false,
       quote: {
         ...detail.quote,
+        status: meta.status,
         buyerCompany: meta.buyer,
         buyerEmail: meta.buyer_email,
         version: meta.revision,
