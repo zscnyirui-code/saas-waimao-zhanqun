@@ -73,12 +73,13 @@ export async function GET(): Promise<Response> {
         [session.tenantId],
       )
       const latest = latestRes.rows[0] ?? null
-      const currency: SupportedWalletCurrency = snapshot.currency ?? 'USD'
+      const currency: SupportedWalletCurrency | null = snapshot.walletOpened ? snapshot.currency : null
       const divisor = microsPerMinorUnit(currency)
       const availableMinor = snapshot.walletOpened ? toBigIntSafe(snapshot.availableMicros) / divisor : 0n
       const parsedNote = latest ? parseManualTransferNote(latest.note) : null
 
       return {
+        walletOpened: snapshot.walletOpened,
         currency,
         currencyLocked: snapshot.walletOpened,
         availableBalanceMinor: availableMinor.toString(),
