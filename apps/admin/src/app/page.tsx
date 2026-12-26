@@ -171,7 +171,7 @@ export default async function HomePage() {
       case 'statQuoted':
         return { value: String(liveSnapshot.stats.quotesSentCount), sub: isEn ? 'Quotes created in workspace' : '工作台累计报价单' }
       case 'statVisitors':
-        return { value: String(liveSnapshot.stats.uniqueVisitors7d), sub: isEn ? 'Recorded storefront visits (7d)' : '近 7 天买家站访问事件' }
+        return { value: String(liveSnapshot.stats.uniqueVisitors7d), sub: isEn ? 'Recorded storefront events (7d)' : '近 7 天买家站访问事件' }
     }
   }
 

@@ -68,7 +68,7 @@
     "statInquiries": "本周询盘",
     "statConversion": "有效询盘率",
     "statQuoted": "报价成交额",
-    "statVisitors": "站点访客",
+    "statVisitors": "站点事件数",
     "statPending": "模块接入后显示",
     "viewAll": "全部待办",
     "automationTitle": "自动化状态",
