@@ -22,6 +22,7 @@ import {
   renderBoothQrSvg,
   resolveTenantStorefrontHostnameInTx,
   type SyncShowDraftOutcome,
+  splitCsvRow,
   syncShowToTenantSiteInTx,
   upsertTradeShowCrmContactInTx,
 } from '@/server/d6-f7-operations-pg'
@@ -51,213 +52,58 @@ interface DeclaredContactRowInput {
   readonly country: string
 }
 
-function detectCsvDelimiter(sample: string): ',' | ';' | '\t' {
-  let inQuotes = false
-  let commas = 0
-  let semis = 0
-  let tabs = 0
-  for (let i = 0; i < sample.length; i++) {
-    const ch = sample[i]
-    if (ch === '"') {
-      if (inQuotes && sample[i + 1] === '"') {
-        i++
-      } else {
-        inQuotes = !inQuotes
-      }
-      continue
-    }
-    if (!inQuotes) {
-      if (ch === ',') commas++
-      else if (ch === ';') semis++
-      else if (ch === '\t') tabs++
-    }
-  }
-  if (tabs > commas && tabs >= semis && tabs > 0) return '\t'
-  if (semis > commas && semis > 0) return ';'
-  return ','
-}
+const COUNTRY_TITLE_RE =
+  /^(?:(?:buyer|contact|customer|mailing|company)\s+)?country(?:[\s/_-]*(?:code|region|iso(?:\s*code)?))?(?:\s*\([^)]*\))?$|^iso(?:[\s_-]*(?:country|country\s*code|code))?$|^(?:所在)?国家(?:\/?地区)?(?:代码)?(?:[（(][^）)]*[）)])?$/
 
-function tokenizeCsvRecords(rawText: string): readonly (readonly string[])[] {
-  const cleaned = rawText.replace(/^\uFEFF/, '')
-  const firstNonEmptyLine = cleaned.split(/\r?\n/).find((l) => l.trim().length > 0) ?? ''
-  const delimiter = detectCsvDelimiter(firstNonEmptyLine)
-
-  const rows: string[][] = []
-  let currentRow: string[] = []
-  let currentField = ''
-  let inQuotes = false
-
-  for (let i = 0; i < cleaned.length; i++) {
-    const ch = cleaned[i] ?? ''
-    if (inQuotes) {
-      if (ch === '"') {
-        if (cleaned[i + 1] === '"') {
-          currentField += '"'
-          i++
-        } else {
-          inQuotes = false
-        }
-      } else {
-        currentField += ch
-      }
-      continue
-    }
-
-    if (ch === '"' && currentField.trim() === '') {
-      currentField = ''
-      inQuotes = true
-      continue
-    }
-    if (ch === delimiter) {
-      currentRow.push(currentField.trim())
-      currentField = ''
-      continue
-    }
-    if (ch === '\r' || ch === '\n') {
-      if (ch === '\r' && cleaned[i + 1] === '\n') i++
-      currentRow.push(currentField.trim())
-      currentField = ''
-      if (currentRow.some((cell) => cell.length > 0)) {
-        rows.push(currentRow)
-      }
-      currentRow = []
-      continue
-    }
-    currentField += ch
-  }
-
-  if (currentField.length > 0 || currentRow.length > 0) {
-    currentRow.push(currentField.trim())
-    if (currentRow.some((cell) => cell.length > 0)) {
-      rows.push(currentRow)
-    }
-  }
-
-  return rows
-}
-
-type HeaderColumnRole = 'email' | 'company' | 'name' | 'country' | null
-
-function classifyHeaderCell(rawHeader: string): HeaderColumnRole {
-  const norm = rawHeader
-    .replace(/^\uFEFF/, '')
-    .trim()
-    .toLowerCase()
-  if (!norm) return null
-  if (/e-?mail|邮箱|邮件/.test(norm)) return 'email'
-  if (/company|organization|enterprise|\borg\b|\bfirm\b|公司|企业|单位/.test(norm)) return 'company'
-  if (/country|iso-?2|nation|国家|国别/.test(norm)) return 'country'
-  if (/^(name|full[_\s-]*name|buyer[_\s-]*name|contact[_\s-]*name|contact|first[_\s-]*name|姓名|联系人|买家姓名|名称|名字)$/.test(norm)) {
-    return 'name'
-  }
-  return null
-}
-
-function parseDeclaredContactLines(rawText: string): {
+/** The uploaded file and the pasted lines are read separately: a header row only describes the text it heads. */
+function parseDeclaredContactLines(...sources: readonly string[]): {
   readonly valid: readonly DeclaredContactRowInput[]
   readonly invalidLines: number
 } {
-  const rows = tokenizeCsvRecords(rawText)
-  if (rows.length === 0) return { valid: [], invalidLines: 0 }
-
-  let startIdx = 0
-  let emailCol = -1
-  let companyCol = -1
-  let nameCol = -1
-  let countryCol = -1
-  let hasHeader = false
-
-  const firstRow = rows[0] ?? []
-  if (!firstRow.some((cell) => SIMPLE_EMAIL_RE.test(cell.toLowerCase()))) {
-    firstRow.forEach((cell, colIdx) => {
-      const role = classifyHeaderCell(cell)
-      if (role === 'email' && emailCol < 0) emailCol = colIdx
-      else if (role === 'company' && companyCol < 0) companyCol = colIdx
-      else if (role === 'name' && nameCol < 0) nameCol = colIdx
-      else if (role === 'country' && countryCol < 0) countryCol = colIdx
-    })
-    if (emailCol >= 0 || companyCol >= 0 || nameCol >= 0 || countryCol >= 0) {
-      hasHeader = true
-      startIdx = 1
-    }
-  }
-
-  const dedupedByEmail = new Map<string, DeclaredContactRowInput>()
+  const valid: DeclaredContactRowInput[] = []
   let invalidLines = 0
 
-  for (let idx = startIdx; idx < rows.length; idx++) {
-    const parts = rows[idx] ?? []
+  for (const source of sources) {
+    const lines = source
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean)
+    let columns: { readonly email: number; readonly name: number; readonly company: number; readonly country: number } | null = null
 
-    let emailIdx = -1
-    if (hasHeader && emailCol >= 0) {
-      const candidate = (parts[emailCol] ?? '').toLowerCase()
-      if (SIMPLE_EMAIL_RE.test(candidate)) emailIdx = emailCol
-    } else {
-      emailIdx = parts.findIndex((p) => SIMPLE_EMAIL_RE.test(p.toLowerCase()))
-    }
-    if (emailIdx < 0) {
-      invalidLines++
-      continue
-    }
-    const email = (parts[emailIdx] ?? '').toLowerCase()
-    if (email.length > 320) {
-      invalidLines++
-      continue
-    }
-
-    let countryIdx = -1
-    if (hasHeader && countryCol >= 0) {
-      const candidate = parts[countryCol] ?? ''
-      if (/^[A-Za-z]{2}$/.test(candidate)) {
-        countryIdx = countryCol
+    for (let idx = 0; idx < lines.length; idx++) {
+      const line = lines[idx] ?? ''
+      const parts = splitCsvRow(line)
+      if (idx === 0 && !parts.some((p) => SIMPLE_EMAIL_RE.test(p)) && /email|country|name|邮箱|姓名|联系人|国家/i.test(line)) {
+        const titles = parts.map((p) => p.toLowerCase())
+        // "Contact Email" and "Company Name" are not the name column: the other three are settled first.
+        const email = titles.findIndex((t) => /mail(?!ing)|邮箱/.test(t))
+        const company = titles.findIndex((t, i) => i !== email && /company|org|firm|公司/.test(t))
+        // a wrong column would make somebody reachable without consent: exact titles only, and two of them mean none
+        const countries = titles.flatMap((t, i) => (COUNTRY_TITLE_RE.test(t) ? [i] : []))
+        const country = countries.length === 1 ? (countries[0] ?? -1) : -1
+        const name = titles.findIndex((t, i) => ![email, company, country].includes(i) && /name|contact|buyer|姓名|联系人/.test(t))
+        columns = { email, name, company, country }
+        continue
       }
-    } else {
-      for (let i = parts.length - 1; i >= 0; i--) {
-        if (i === emailIdx || i === nameCol || i === companyCol) continue
-        const cell = parts[i] ?? ''
-        if (!/^[A-Za-z]{2}$/.test(cell)) continue
-        // Protect 2-letter TitleCase surnames (e.g. "Li", "Wu", "Ng") in the name slot when a later country column exists
-        if (!hasHeader && parts.length >= 3 && i === emailIdx + 1 && i < parts.length - 1 && /^[A-Z][a-z]$/.test(cell)) {
-          continue
-        }
-        countryIdx = i
-        break
+      const emailIdx = columns && columns.email >= 0 ? columns.email : parts.findIndex((p) => SIMPLE_EMAIL_RE.test(p))
+      // Only the country column says where the recipient is. Without a header it is the last of the four cells the form asks
+      // for; on a shorter line, or with a second two-letter cell on a longer one, nothing is guessed.
+      const codes = parts.length > 4 ? parts.filter((p, i) => i > emailIdx && /^[A-Za-z]{2}$/.test(p)).length : 1
+      const countryIdx = columns ? columns.country : parts.length >= 4 && codes === 1 ? parts.length - 1 : -1
+      const email = (parts[emailIdx] ?? '').toLowerCase()
+      const country = (parts[countryIdx] ?? '').toUpperCase()
+      if (!SIMPLE_EMAIL_RE.test(email) || email.length > 320 || !/^[A-Z]{2}$/.test(country)) {
+        invalidLines++
+        continue
       }
+      const rest = parts.filter((_, i) => i !== emailIdx && i !== countryIdx)
+      const name = ((columns ? parts[columns.name] : rest[0]) || email.split('@')[0] || 'Contact').slice(0, 200)
+      const company = (columns ? parts[columns.company] : rest[1])?.slice(0, 300) || null
+      valid.push({ email, name, company, country })
     }
-
-    if (countryIdx < 0) {
-      invalidLines++
-      continue
-    }
-    const country = (parts[countryIdx] ?? '').toUpperCase()
-
-    let name = ''
-    let company: string | null = null
-    if (hasHeader && (nameCol >= 0 || companyCol >= 0)) {
-      const rawName = nameCol >= 0 ? (parts[nameCol] ?? '') : ''
-      const rawCompany = companyCol >= 0 ? (parts[companyCol] ?? '') : ''
-      if (nameCol < 0) {
-        const fallbackName = parts.find((p, i) => i !== emailIdx && i !== countryIdx && i !== companyCol && p.length > 0) ?? ''
-        name = (fallbackName || email.split('@')[0] || 'Contact').slice(0, 200)
-      } else {
-        name = (rawName || email.split('@')[0] || 'Contact').slice(0, 200)
-      }
-      if (companyCol < 0) {
-        const fallbackCompany = parts.find((p, i) => i !== emailIdx && i !== countryIdx && i !== nameCol && p.length > 0) ?? ''
-        company = fallbackCompany ? fallbackCompany.slice(0, 300) : null
-      } else {
-        company = rawCompany ? rawCompany.slice(0, 300) : null
-      }
-    } else {
-      const remaining = parts.filter((_, i) => i !== emailIdx && i !== countryIdx && Boolean(parts[i]))
-      name = (remaining[0] || email.split('@')[0] || 'Contact').slice(0, 200)
-      company = remaining[1] ? remaining[1].slice(0, 300) : null
-    }
-
-    dedupedByEmail.set(email, { email, name, company, country })
   }
 
-  return { valid: Array.from(dedupedByEmail.values()), invalidLines }
+  return { valid, invalidLines }
 }
 
 export async function GET(request: Request): Promise<Response> {
@@ -944,8 +790,7 @@ export async function POST(request: Request): Promise<Response> {
       }
       const explicitOptIn = parseTruthyFlag(rawExplicitOptIn)
 
-      const combinedText = [uploadedContactsCsv, String(form.get('contactsText') ?? '')].filter(Boolean).join('\n')
-      const parsed = parseDeclaredContactLines(combinedText)
+      const parsed = parseDeclaredContactLines(uploadedContactsCsv, String(form.get('contactsText') ?? ''))
       if (parsed.valid.length === 0) {
         errorResp = { status: 400, body: { code: 'no_valid_declared_contacts', invalidLines: parsed.invalidLines } }
         return
