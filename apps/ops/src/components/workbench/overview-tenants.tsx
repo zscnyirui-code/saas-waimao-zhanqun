@@ -489,7 +489,7 @@ export function TenantsWorkbench({
               {item.trustLevel}
             </StatusBadge>,
             item.primaryDomain ?? item.slug,
-            wb.common.emptyDash,
+            liveData?.tenantWallets?.[item.tenantId] ?? wb.common.emptyDash,
             String(item.inquiries30dCount),
             <div key={`status-${item.tenantId}`} className="flex flex-wrap items-center gap-2">
               <StatusBadge tone={item.status === 'ACTIVE' && !isOffline ? 'ok' : 'danger'}>{`${item.status} · ${item.siteStatus}`}</StatusBadge>
