@@ -6,7 +6,7 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { lstat, readFile } from 'node:fs/promises'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
-import type { AddressInfo } from 'node:net'
+import { type AddressInfo, isIP } from 'node:net'
 import path from 'node:path'
 import {
   createAdapterSuite,
@@ -439,12 +439,61 @@ function extractValidatedHostHeader(req: IncomingMessage): string {
   return trimmed
 }
 
+function normalizeSingleIpLiteral(raw: string | undefined): string | null {
+  if (typeof raw !== 'string') return null
+  let candidate = raw.trim()
+  if (!candidate) return null
+  if (candidate.startsWith('[') && candidate.endsWith(']')) {
+    candidate = candidate.slice(1, -1).trim()
+  }
+  if (/^::ffff:/i.test(candidate)) {
+    const mappedV4 = candidate.slice(7)
+    if (isIP(mappedV4) === 4) {
+      return mappedV4
+    }
+  }
+  const kind = isIP(candidate)
+  if (kind === 4) return candidate
+  if (kind === 6) return candidate.toLowerCase()
+  return null
+}
+
+function isLoopbackIp(normalizedIp: string | null): boolean {
+  if (!normalizedIp) return false
+  return normalizedIp === '::1' || normalizedIp.startsWith('127.')
+}
+
+export function resolveTrustedClientIpFromIncomingRequest(req: IncomingMessage): string {
+  const remoteIp = normalizeSingleIpLiteral(req.socket.remoteAddress)
+  if (isLoopbackIp(remoteIp)) {
+    // Behind local nginx (127.0.0.1 / ::1), nginx overwrites X-Real-IP with $remote_addr.
+    // Never trust X-Forwarded-For leftmost prefixes or client-supplied Forwarded / CF-Connecting-IP headers.
+    const rawRealIp = req.headers['x-real-ip']
+    const singleRealIp = typeof rawRealIp === 'string' ? normalizeSingleIpLiteral(rawRealIp) : null
+    if (singleRealIp) {
+      return singleRealIp
+    }
+  }
+  return remoteIp ?? '0.0.0.0'
+}
+
+function isUntrustedClientIpHeader(lower: string): boolean {
+  return (
+    lower.startsWith('cf-') ||
+    lower.startsWith('x-forwarded-') ||
+    lower === 'x-real-ip' ||
+    lower === 'forwarded' ||
+    lower === 'true-client-ip' ||
+    lower === 'x-client-ip'
+  )
+}
+
 async function toLiveFetchRequest(req: IncomingMessage, maxBodyBytes: number): Promise<Request> {
   const hostHeader = extractValidatedHostHeader(req)
   const headers = new Headers()
   for (const [key, value] of Object.entries(req.headers)) {
     const lower = key.toLowerCase()
-    if (value === undefined || lower === 'host' || lower.startsWith('cf-') || lower.startsWith('x-forwarded-') || lower === 'x-real-ip') {
+    if (value === undefined || lower === 'host' || isUntrustedClientIpHeader(lower)) {
       continue
     }
     for (const item of Array.isArray(value) ? value : [value]) {
@@ -452,15 +501,14 @@ async function toLiveFetchRequest(req: IncomingMessage, maxBodyBytes: number): P
     }
   }
   headers.set('host', hostHeader)
+  const remoteIp = normalizeSingleIpLiteral(req.socket.remoteAddress)
   // D1-09: behind the local nginx the country Cloudflare derived from the source address arrives in this header; only the
   // two-letter code is kept. A direct connection's own header is not believed.
   const country = req.headers['cf-ipcountry']
-  if (typeof country === 'string' && /^(::1|(::ffff:)?127\.)/.test(req.socket.remoteAddress ?? '')) {
+  if (typeof country === 'string' && isLoopbackIp(remoteIp)) {
     headers.set('cf-ipcountry', country)
   }
-  if (req.socket.remoteAddress) {
-    headers.set('cf-connecting-ip', req.socket.remoteAddress)
-  }
+  headers.set('cf-connecting-ip', resolveTrustedClientIpFromIncomingRequest(req))
   const body = await readBoundedIncomingBody(req, maxBodyBytes)
   const rawUrl = req.url ?? '/'
   if (!rawUrl.startsWith('/') || rawUrl.startsWith('//')) {
@@ -485,12 +533,10 @@ let visitorSalt = { day: '', value: Buffer.alloc(0) }
 function dailyVisitorSeed(req: IncomingMessage): string {
   const day = new Date().toISOString().slice(0, 10)
   if (visitorSalt.day !== day) visitorSalt = { day, value: randomBytes(32) }
-  const remote = req.socket.remoteAddress ?? ''
-  // 经本机 nginx 转发时真实地址在 X-Real-IP；直连请求自带的这个头不采信。
-  const forwarded = /^(::1|(::ffff:)?127\.)/.test(remote) ? req.headers['x-real-ip'] : undefined
+  const trustedIp = resolveTrustedClientIpFromIncomingRequest(req)
   return createHash('sha256')
     .update(visitorSalt.value)
-    .update(`${typeof forwarded === 'string' ? forwarded : remote}\n${req.headers['user-agent'] ?? ''}`)
+    .update(`${trustedIp}\n${req.headers['user-agent'] ?? ''}`)
     .digest('hex')
 }
 

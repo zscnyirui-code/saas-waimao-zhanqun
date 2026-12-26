@@ -1,6 +1,7 @@
 // 同域 /_api/* 买家侧 REST 接口（健康检查、询盘提交、页脚举报、DSAR、邮件订阅、水单凭证、无 Cookie 统计、AI 客服对话、报价只读查看、形式发票验真）。
 
 import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
+import { isIP } from 'node:net'
 import { AppError } from '@platform/core'
 import type { InquirySubmissionInput } from '@platform/crm-inquiries'
 import type { PlatformBackendRuntime } from '@platform/orchestration'
@@ -298,15 +299,122 @@ function optionalStringField(body: Record<string, unknown>, field: string): stri
   return trimmed.length > 0 ? trimmed : undefined
 }
 
-function extractClientIpForRateLimit(request: Request): string {
-  const cfIp = request.headers.get('cf-connecting-ip')?.trim()
-  if (cfIp) return cfIp
-  const xff = request.headers.get('x-forwarded-for')
-  if (xff) {
-    const first = xff.split(',')[0]?.trim()
-    if (first) return first
+const PG_INQUIRY_IP_RATE_WINDOW_MS = 10 * 60 * 1000
+const PG_INQUIRY_IP_RATE_MAX_SUBMISSIONS = 5
+const PG_INQUIRY_RATE_MAX_BUCKETS = 4096
+
+interface PgInquiryRateBucket {
+  timestamps: number[]
+  seenIdempotencyKeys: Map<string, number>
+}
+
+const runtimePgInquiryRateBuckets = new WeakMap<PlatformBackendRuntime, Map<string, PgInquiryRateBucket>>()
+
+function normalizeRateLimitIpLiteral(raw: string | null | undefined): string | null {
+  if (!raw) return null
+  let candidate = raw.trim()
+  if (!candidate) return null
+  if (candidate.startsWith('[') && candidate.endsWith(']')) {
+    candidate = candidate.slice(1, -1).trim()
   }
-  return '0.0.0.0'
+  if (/^::ffff:/i.test(candidate)) {
+    const mappedV4 = candidate.slice(7)
+    if (isIP(mappedV4) === 4) {
+      return mappedV4
+    }
+  }
+  const kind = isIP(candidate)
+  if (kind === 4) return candidate
+  if (kind === 6) return candidate.toLowerCase()
+  return null
+}
+
+function extractClientIpForRateLimit(request: Request): string {
+  // Trust only authoritative cf-connecting-ip (stamped by Cloudflare Workers runtime or by toLiveFetchRequest / toFetchRequest
+  // after stripping client headers). Never fall back to client-forgeable X-Forwarded-For / X-Real-IP / Forwarded headers.
+  const cfIp = normalizeRateLimitIpLiteral(request.headers.get('cf-connecting-ip'))
+  return cfIp ?? '0.0.0.0'
+}
+
+function rateLimitedInquiryResponse(retryAfterSec: number): Response {
+  const safeSeconds = Math.max(1, Math.ceil(retryAfterSec))
+  const headers = buildSafeResponseHeaders(
+    { 'retry-after': String(safeSeconds) },
+    {
+      contentType: 'application/json; charset=utf-8',
+      noindex: true,
+      cacheControl: 'no-store',
+    },
+  )
+  return new Response(
+    JSON.stringify({
+      code: 'rate_limited',
+      message: 'Too many inquiry submissions; please retry later',
+      retryAfterSeconds: safeSeconds,
+    }),
+    { status: 429, headers },
+  )
+}
+
+function checkPgPublicInquiryRateLimit(
+  runtime: PlatformBackendRuntime,
+  tenantId: string,
+  request: Request,
+  idempotencyKey: string,
+  nowMs: number,
+): Response | null {
+  let buckets = runtimePgInquiryRateBuckets.get(runtime)
+  if (!buckets) {
+    buckets = new Map<string, PgInquiryRateBucket>()
+    runtimePgInquiryRateBuckets.set(runtime, buckets)
+  }
+
+  const clientIp = extractClientIpForRateLimit(request)
+  const bucketKey = createHmac('sha256', getRuntimeHmacKey(runtime))
+    .update(`waimao:pg-inquiry-rl:v1:${tenantId.toLowerCase()}:${clientIp}`, 'utf8')
+    .digest('hex')
+
+  const cutoff = nowMs - PG_INQUIRY_IP_RATE_WINDOW_MS
+  if (buckets.size >= PG_INQUIRY_RATE_MAX_BUCKETS && !buckets.has(bucketKey)) {
+    for (const [k, b] of buckets.entries()) {
+      b.timestamps = b.timestamps.filter((ts) => ts > cutoff)
+      if (b.timestamps.length === 0) {
+        buckets.delete(k)
+      }
+    }
+    if (buckets.size >= PG_INQUIRY_RATE_MAX_BUCKETS) {
+      const oldestKey = buckets.keys().next().value
+      if (oldestKey !== undefined) buckets.delete(oldestKey)
+    }
+  }
+
+  let bucket = buckets.get(bucketKey)
+  if (!bucket) {
+    bucket = { timestamps: [], seenIdempotencyKeys: new Map<string, number>() }
+    buckets.set(bucketKey, bucket)
+  }
+
+  bucket.timestamps = bucket.timestamps.filter((ts) => ts > cutoff)
+  for (const [k, ts] of bucket.seenIdempotencyKeys.entries()) {
+    if (ts <= cutoff) {
+      bucket.seenIdempotencyKeys.delete(k)
+    }
+  }
+
+  // D1-06: an idempotent replay of an already-admitted submission within the window does not consume a new slot
+  if (bucket.seenIdempotencyKeys.has(idempotencyKey)) {
+    return null
+  }
+
+  if (bucket.timestamps.length >= PG_INQUIRY_IP_RATE_MAX_SUBMISSIONS) {
+    const oldestTs = bucket.timestamps[0] ?? nowMs
+    const retryAfterSec = Math.max(1, Math.ceil((oldestTs + PG_INQUIRY_IP_RATE_WINDOW_MS - nowMs) / 1000))
+    return rateLimitedInquiryResponse(retryAfterSec)
+  }
+
+  bucket.timestamps.push(nowMs)
+  bucket.seenIdempotencyKeys.set(idempotencyKey, nowMs)
+  return null
 }
 
 function extractCountryCode(request: Request): string | null {
@@ -663,6 +771,7 @@ async function handleFormInquiry(
   runtime: PlatformBackendRuntime,
   mediaType: 'application/x-www-form-urlencoded' | 'multipart/form-data',
   maxBytes: number,
+  nowMs: number,
   pgTarget?: { readonly pgEdge: StorefrontPgEdgeConfig; readonly site: ResolvedPublishedSiteTarget },
 ): Promise<Response> {
   const fields = await parseFormFields(request, mediaType, maxBytes)
@@ -723,6 +832,10 @@ async function handleFormInquiry(
       companyName,
       subject,
     })
+    const rateLimitFailure = checkPgPublicInquiryRateLimit(runtime, pgTarget.site.tenantId, request, idempotencyKey, nowMs)
+    if (rateLimitFailure) {
+      return rateLimitFailure
+    }
   }
 
   // D1-04：表单传输只信任服务端 Turnstile 验证结果，绝不采信客户端 turnstileVerified 声明；验证不可用时保持拒绝
@@ -871,6 +984,7 @@ async function handleInquiry(
       runtime,
       mediaType,
       maxJsonBodyBytes,
+      nowMs,
       pgEdge && resolvedSite ? { pgEdge, site: resolvedSite } : undefined,
     )
   }
@@ -999,6 +1113,11 @@ async function handleInquiry(
       companyName,
       subject,
     })
+
+    const rateLimitFailure = checkPgPublicInquiryRateLimit(runtime, resolvedSite.tenantId, request, idempotencyKey, nowMs)
+    if (rateLimitFailure) {
+      return rateLimitFailure
+    }
 
     // D1-04：公开真库入口只信任服务端 Turnstile 或服务端签名客服留资交接令牌核验结果，绝不采信客户端 turnstileVerified 自述
     if (!hasCfTurnstileField && !hasTurnstileTokenField && body.leadHandoffToken === undefined) {
