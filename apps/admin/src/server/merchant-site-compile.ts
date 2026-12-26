@@ -539,6 +539,7 @@ interface ProductFactRow {
   id: string
   subject_id: string
   attribute_key: string
+  custom_names: Record<string, string> | null
 }
 
 interface ConfirmedTenantFactRow {
@@ -1300,7 +1301,13 @@ function sanitizePlainText(raw: string, maxLen: number): string {
     .replace(/\s+/g, ' ')
     .trim()
   if (!collapsed) return 'Item'
-  return collapsed.length > maxLen ? collapsed.slice(0, maxLen).trim() : collapsed
+  return collapsed.length > maxLen
+    ? // 不留半个字符（孤立代理项写不进 jsonb，会让整次发布失败）
+      collapsed
+        .slice(0, maxLen)
+        .replace(/[\uD800-\uDBFF]$/, '')
+        .trim()
+    : collapsed
 }
 
 // The published site refuses markup, so tags typed into the /seo fields are dropped here instead of failing every publish
@@ -1632,8 +1639,10 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       ).rows
       productFactRows = (
         await tx.query<ProductFactRow>(
-          `SELECT f.id, f.subject_id, f.attribute_key
+          `SELECT f.id, f.subject_id, f.attribute_key, cad.names AS custom_names
            FROM fact f
+           LEFT JOIN custom_attribute_def cad
+             ON cad.tenant_id = f.tenant_id AND cad.key = f.attribute_key
            WHERE f.tenant_id = $1::uuid
              AND f.subject_type = 'PRODUCT'
              AND f.subject_id = ANY($2::uuid[])
@@ -2276,7 +2285,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
               source: {
                 kind: 'rows',
                 rows: productFacts.map((f) => ({
-                  label: humanizeAttributeKey(f.attribute_key),
+                  label: resolveLocalizedName(f.custom_names, loc, humanizeAttributeKey(f.attribute_key), 80),
                   value: { $fact: f.id },
                 })),
               },
