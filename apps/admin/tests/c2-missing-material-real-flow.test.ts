@@ -88,7 +88,6 @@ describe('missing material', () => {
     return files
   }
 
-  const section = (html: string | undefined, id: string) => new RegExp(`<section id="${id}"[\\s\\S]*?</section>`).exec(html ?? '')?.[0] ?? ''
 
   beforeAll(async () => {
     tdb = await createTestDb()
