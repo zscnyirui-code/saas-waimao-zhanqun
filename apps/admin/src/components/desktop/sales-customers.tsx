@@ -91,6 +91,8 @@ export interface SalesCustomersDesktopProps {
   privacyTenantId?: string
   /** The member may create quotes: the drawer then starts one for the open customer */
   canQuote?: boolean
+  /** 没有导入权限的成员不给“新增客户”和导入入口 */
+  canAdd?: boolean
   onPrivacyExport?: (pkg: CustomerPrivacyExportPackage) => void | Promise<void>
   onPrivacyErase?: (req: { customerId: string; company: string; confirmPhrase: string }) => void | Promise<void>
 }
@@ -110,6 +112,7 @@ export function SalesCustomersDesktop({
   throughOn,
   privacyTenantId,
   canQuote,
+  canAdd = true,
   onPrivacyExport,
   onPrivacyErase,
 }: SalesCustomersDesktopProps) {
@@ -459,9 +462,11 @@ export function SalesCustomersDesktop({
           <p className="type-body text-ink-muted">{t.subtitle}</p>
         </div>
         <div className="mx-auto flex w-full max-w-2xl flex-wrap items-center gap-2 md:mx-0 md:w-auto md:max-w-none">
-          <Button asChild variant="outline" className="min-h-11 w-full sm:w-auto">
-            <Link href={importHref}>{importLabel}</Link>
-          </Button>
+          {canAdd ? (
+            <Button asChild variant="outline" className="min-h-11 w-full sm:w-auto">
+              <Link href={importHref}>{importLabel}</Link>
+            </Button>
+          ) : null}
           <Button asChild variant="outline" className="min-h-11 w-full sm:w-auto">
             <Link href={followUpsHref}>{followUpsLabel}</Link>
           </Button>
@@ -479,9 +484,11 @@ export function SalesCustomersDesktop({
               </Link>
             </Button>
           )}
-          <Button type="button" variant="default" className="min-h-11" onClick={addFocus.openFrom(() => setAddOpen(true))}>
-            {t.actions.addCustomer}
-          </Button>
+          {canAdd ? (
+            <Button type="button" variant="default" className="min-h-11" onClick={addFocus.openFrom(() => setAddOpen(true))}>
+              {t.actions.addCustomer}
+            </Button>
+          ) : null}
         </div>
       </header>
 

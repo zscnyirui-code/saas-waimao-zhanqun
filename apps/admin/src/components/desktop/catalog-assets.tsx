@@ -75,6 +75,7 @@ export function AssetsDesktopWorkbench({
   maxFileSizeBytes = DEFAULT_ASSET_MAX_FILE_BYTES,
   initialAssets,
   onUploadFile,
+  canUpload = true,
 }: {
   locale: string
   usageTitle: string
@@ -84,6 +85,8 @@ export function AssetsDesktopWorkbench({
   maxFileSizeBytes?: number
   initialAssets?: readonly LiveWorkbenchAssetItem[]
   onUploadFile?: (file: File, meta: { fingerprint: string; group: LiveAssetGroup; folderName?: string }) => Promise<AssetsUploadResult>
+  /** 没有写权限的成员不给上传和建文件夹 */
+  canUpload?: boolean
 }) {
   const normLocale = normalizeCatalogLocale(locale)
   const copy = CATALOG_COPY[normLocale]
@@ -467,12 +470,16 @@ export function AssetsDesktopWorkbench({
           <Button asChild variant="outline" className="ui-press-outline min-h-11">
             <Link href="/assets/usage">{usageTitle}</Link>
           </Button>
-          <Button type="button" variant="outline" className="ui-press-outline min-h-11" onClick={() => setFolderOpen(true)}>
-            {a.newFolder}
-          </Button>
-          <Button type="button" variant="default" className="ui-press-primary min-h-11" onClick={() => pickerRef.current?.click()}>
-            {a.uploadAsset}
-          </Button>
+          {canUpload ? (
+            <>
+              <Button type="button" variant="outline" className="ui-press-outline min-h-11" onClick={() => setFolderOpen(true)}>
+                {a.newFolder}
+              </Button>
+              <Button type="button" variant="default" className="ui-press-primary min-h-11" onClick={() => pickerRef.current?.click()}>
+                {a.uploadAsset}
+              </Button>
+            </>
+          ) : null}
         </div>
       </header>
 
@@ -544,28 +551,30 @@ export function AssetsDesktopWorkbench({
       ) : null}
 
       {/* 上传投放区 — 复用 UploadDropzone 原语 */}
-      <fieldset
-        aria-label={a.uploadAsset}
-        onDragEnter={showFileDrag}
-        onDragOver={showFileDrag}
-        onDragLeave={({ currentTarget, relatedTarget }) => {
-          if (relatedTarget instanceof Node && currentTarget.contains(relatedTarget)) return
-          setDraggingFiles(false)
-        }}
-        onDrop={() => setDraggingFiles(false)}
-      >
-        <UploadDropzone
-          inputRef={pickerRef}
-          state={draggingFiles ? 'dragover' : selectedFiles > 0 ? 'done' : 'default'}
-          title={a.dropTitle}
-          hint={selectedFiles > 0 ? `${a.selectedHint} (${selectedFiles})` : a.dropHint}
-          accept="image/*,video/*,.pdf"
-          multiple
-          onFilesSelected={(files) => {
-            void handleFilesSelected(files)
+      {canUpload ? (
+        <fieldset
+          aria-label={a.uploadAsset}
+          onDragEnter={showFileDrag}
+          onDragOver={showFileDrag}
+          onDragLeave={({ currentTarget, relatedTarget }) => {
+            if (relatedTarget instanceof Node && currentTarget.contains(relatedTarget)) return
+            setDraggingFiles(false)
           }}
-        />
-      </fieldset>
+          onDrop={() => setDraggingFiles(false)}
+        >
+          <UploadDropzone
+            inputRef={pickerRef}
+            state={draggingFiles ? 'dragover' : selectedFiles > 0 ? 'done' : 'default'}
+            title={a.dropTitle}
+            hint={selectedFiles > 0 ? `${a.selectedHint} (${selectedFiles})` : a.dropHint}
+            accept="image/*,video/*,.pdf"
+            multiple
+            onFilesSelected={(files) => {
+              void handleFilesSelected(files)
+            }}
+          />
+        </fieldset>
+      ) : null}
 
       {/* 实时模式上传预检、去重、单条进度、失败重试与对象存储未接入诚实提示队列 */}
       {liveStorage && uploadQueue.length > 0 ? (

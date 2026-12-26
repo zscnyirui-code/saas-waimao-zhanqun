@@ -35,14 +35,38 @@ const NOTICES = {
     en: ['Audit log', 'Only a workspace owner or admin can view and export the audit log.'],
     zh: ['审计日志', '只有工作区所有者或管理员可以查看和导出审计日志。'],
   },
+  cardScan: {
+    permission: 'inquiry.reply',
+    mode: 'write',
+    en: ['Business card scan', 'Workspace owners, admins and sales add customers. Ask one of them.'],
+    zh: ['名片识别', '客户由工作区的所有者、管理员和业务添加。请联系他们。'],
+  },
+  contacts: {
+    permission: 'inquiry.reply',
+    mode: 'write',
+    en: ['Contact import', 'Contacts are imported by workspace owners, admins and sales who can see every customer. Ask one of them.'],
+    zh: ['导入联系人', '联系人由工作区的所有者、管理员和可查看全部客户的业务导入。请联系他们。'],
+  },
+  attributes: {
+    permission: 'fact.manage',
+    mode: 'write',
+    en: ['Custom attributes', 'Custom attributes are defined by workspace owners, admins and editors. Ask one of them.'],
+    zh: ['自定义属性', '自定义属性由工作区的所有者、管理员和编辑定义。请联系他们。'],
+  },
+  upload: {
+    permission: 'product.manage',
+    mode: 'write',
+    en: ['Upload files', 'Files are uploaded by workspace owners, admins and editors. Ask one of them.'],
+    zh: ['上传素材', '素材由工作区的所有者、管理员和编辑上传。请联系他们。'],
+  },
 } as const satisfies Record<string, { permission: Permission; mode: 'read' | 'write'; en: readonly [string, string]; zh: readonly [string, string] }>
 
 export type RoleGateKey = keyof typeof NOTICES
 
 /** 没有这项权限的成员看到一页说明（谁能做），而不是表单和按钮。有权限时返回 null。 */
-export async function roleGate(session: AdminSession, key: RoleGateKey, current: string) {
+export async function roleGate(session: AdminSession, key: RoleGateKey, current: string, allowed?: boolean) {
   const notice = NOTICES[key]
-  if (await memberMay(session, notice.permission, notice.mode)) return null
+  if (allowed ?? (await memberMay(session, notice.permission, notice.mode))) return null
   const [title, body] = (await getLocale()) === 'en' ? notice.en : notice.zh
   return (
     <AppShell current={current} title={title}>
