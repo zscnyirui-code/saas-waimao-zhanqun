@@ -1,4 +1,5 @@
 import type { Permission } from '@platform/core'
+import { isValidUuid } from './api-http'
 import { getDb } from './db'
 import type { AdminSession } from './session'
 
@@ -7,6 +8,8 @@ import type { AdminSession } from './session'
  * 接口和数据库的守卫才是准绳；这里只有数据库明确回答“没有”才隐藏，读不出来按原样显示。
  */
 export async function memberMay(session: AdminSession, permission: Permission, mode: 'read' | 'write' = 'write'): Promise<boolean> {
+  // 标识不是 UUID 的会话不可能是库里的成员，不必查
+  if (!isValidUuid(session.tenantId) || !isValidUuid(session.userId)) return true
   try {
     const db = await getDb()
     const allowed = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
@@ -21,6 +24,7 @@ export async function memberMay(session: AdminSession, permission: Permission, m
 
 /** 少数接口按角色而不是按权限项判断（主动开发、隐私请求、工单、数据导出）。读不出来返回 null，界面按原样显示。 */
 export async function memberRole(session: AdminSession): Promise<'OWNER' | 'ADMIN' | 'EDITOR' | 'SALES' | 'FINANCE' | 'VIEWER' | null> {
+  if (!isValidUuid(session.tenantId) || !isValidUuid(session.userId)) return null
   try {
     const db = await getDb()
     const res = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, (tx) =>
