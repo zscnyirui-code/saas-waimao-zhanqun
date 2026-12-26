@@ -5,6 +5,9 @@
 //   refund   POST /api/v1/pa/refunds/create           https://www.airwallex.com/docs/api/payments/refunds/create
 //   webhook  x-timestamp + x-signature                https://www.airwallex.com/docs/developer-tools/webhooks/listen-for-webhook-events
 // Hosts: https://www.airwallex.com/docs/api/authentication/api_access/login (production and sandbox, formerly "demo").
+// Refund events (refund.received, .accepted, .settled, .failed): https://www.airwallex.com/docs/payments/payment-operations/manage-payments/refunds
+// Dispute events (payment_dispute.*): https://www.airwallex.com/docs/api/payments/payment_disputes
+// JPY, KRW and VND have no decimals: https://www.airwallex.com/docs/payments/reference/supported-currencies
 // Amounts travel in MAJOR units: "The amount to charge specified in major units as defined by ISO 4217. For example, $9.99 is
 // represented as 9.99." https://www.airwallex.com/docs/payments/get-started/using-payments-intent-api
 // So a currency without decimals (JPY, KRW, VND: https://www.airwallex.com/docs/payments/reference/supported-currencies) travels
@@ -183,8 +186,7 @@ export function verifyAirwallexWebhook(input: {
     const event = JSON.parse(rawBody) as { id?: unknown; name?: unknown; data?: { object?: Record<string, unknown> } }
     if (typeof event.id !== 'string' || typeof event.name !== 'string') return null
     const object = event.data?.object ?? {}
-    const amount = object.dispute_amount ?? object.amount
-    const currency = object.dispute_currency ?? object.currency
+    const { amount, currency } = object
     return {
       id: event.id,
       name: event.name,

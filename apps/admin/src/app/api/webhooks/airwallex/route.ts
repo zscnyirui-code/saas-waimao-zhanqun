@@ -9,8 +9,9 @@ import { getDb } from '@/server/db'
 
 export const dynamic = 'force-dynamic'
 
-// A retried delivery may still carry the first attempt's timestamp, and retries go on for about three days. Replays in that
-// time change nothing: each event id counts once and payments are read back from the provider.
+// Retries go on for about three days (https://www.airwallex.com/docs/developer-tools/webhooks/webhooks-overview). The
+// documentation does not say whether a retry is signed again with a new timestamp, so the first one must stay acceptable
+// that long, plus a day. Replays in that time change nothing: each event id counts once and payments are read back.
 const RETRY_WINDOW_MS = 4 * 24 * 3600_000
 
 const answer = (status: number, body: Record<string, unknown>) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } })
@@ -32,7 +33,7 @@ export async function POST(request: Request): Promise<Response> {
   const provider = providerFor(settings.env)
 
   try {
-    if (/^(refund|payment_dispute|dispute)\./.test(event.name)) {
+    if (/^(refund|payment_dispute)\./.test(event.name)) {
       const outcome = event.paymentIntentId ? await recordAirwallexReversal(await getDb(), provider, event) : 'unknown'
       console.error(`airwallex webhook: ${event.name} (event ${event.id}): ${outcome}; Ops to check`)
       return answer(200, { outcome })

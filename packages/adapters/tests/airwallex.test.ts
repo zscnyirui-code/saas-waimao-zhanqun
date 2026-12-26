@@ -48,6 +48,19 @@ describe('airwallex adapter (stub tests)', () => {
     expect(calls[3]?.body).toEqual({ request_id: 'r2', payment_intent_id: 'int_stub', amount: 1 })
   })
 
+  // Field names and amount units of the documented objects: a refund or a dispute carries `amount` (major units),
+  // `currency` and `payment_intent_id`. https://www.airwallex.com/docs/api/payments/payment_disputes/retrieve
+  it('reads a refund or dispute event by its documented fields only', () => {
+    const value = 'w'.repeat(20)
+    const now = 1_800_000_000_000
+    const object = { id: 'dst_1', payment_intent_id: 'int_stub', amount: 1000, currency: 'JPY', dispute_amount: 1, dispute_currency: 'USD' }
+    const rawBody = JSON.stringify({ id: 'evt_2', name: 'payment_dispute.requires_response', data: { object } })
+    const signature = createHmac('sha256', value).update(`${now}${rawBody}`).digest('hex')
+    const event = verifyAirwallexWebhook({ rawBody, timestamp: String(now), signature, secret: value, now })
+    expect(event).toMatchObject({ paymentIntentId: 'int_stub', amount: 1000, currency: 'JPY' })
+    expect(['JPY', 'KRW', 'VND'].map((c) => toMinorAmount(1000, c))).toEqual([1000n, 1000n, 1000n])
+  })
+
   it('accepts only a fresh, correctly signed raw body', () => {
     const value = 'w'.repeat(20)
     const rawBody = JSON.stringify({ id: 'evt_1', name: 'payment_intent.succeeded', data: { object: { id: 'int_stub' } } })
