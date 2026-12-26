@@ -1,6 +1,10 @@
 {
   "pageTitle": "Daily & Monthly Reconciliation Exports",
   "pageSubtitle": "Review gross receipts, refund deductions, fees, and lossless net settlement totals by daily or monthly cycle, preview formula-safe CSV rows, and manage export receipts.",
+  "taxNotice": {
+    "own": "Invoicing and tax filing are your own responsibility. This notice is not tax advice.",
+    "malaysia": "Malaysia: the e-invoice threshold is RM 3,000,000 (since 1 September 2026). Confirm with HASiL or your tax adviser whether it applies to you."
+  },
   "nav": {
     "backToQuotes": "Back to Quotes & Payments",
     "openWallet": "Open Wallet & Billing",
