@@ -1246,7 +1246,8 @@ export function ProductsCatalogWorkbench({
                     ) : (
                       <p className="text-xs text-ink-muted">{lt.photoEmpty}</p>
                     )}
-                    {activeEditingProduct ? (
+                    {/* 素材库空且没有主图时没有可排的照片，不发请求 */}
+                    {activeEditingProduct && (activeEditingProduct.mainAssetId || snapshot?.uploadedImageAssets.length) ? (
                       <PhotoOrder
                         key={activeEditingProduct.id}
                         text={(locale === 'en' ? photoEn : photoZh).slotGuard.photos}
