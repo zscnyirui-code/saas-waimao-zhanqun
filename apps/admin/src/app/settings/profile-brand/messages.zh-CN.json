@@ -178,6 +178,7 @@
         "externalUrlForbidden": "严禁使用第三方外部字体 CDN 地址，请上传本地 .woff2 文件。",
         "emptyFile": "所选字体文件为空，请选择有效的 .woff2 字体文件。",
         "tooLarge": "字体文件体积超过 5 MB 上限，请精简子集后重试。",
+        "invalidFile": "该文件不是有效的 .woff2 字体文件，请换一个文件。",
         "uploadFailed": "自托管字体上传未成功，已保留所选文件信息，请稍后重试。",
         "uploadUnconnected": "当前环境尚未开通自托管字体文件上传接口，可使用上方 7 套内置自托管字体。"
       }

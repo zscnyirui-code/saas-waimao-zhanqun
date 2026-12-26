@@ -939,7 +939,7 @@ function parseVcardBlock(block: string, sourceLabel: string): ParsedBusinessCard
   }
 }
 
-function splitCsvRow(line: string): string[] {
+export function splitCsvRow(line: string): string[] {
   const cells: string[] = []
   let cur = ''
   let inQuotes = false

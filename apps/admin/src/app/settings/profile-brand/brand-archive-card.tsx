@@ -12,12 +12,22 @@ import {
   type ProfileBrandMessages,
   removeBannedTerm,
   type SaveLifecycleState,
+  SELF_HOSTED_FONT_MAX_BYTES,
   type SelfHostedFontAsset,
   type StoredBrandContrastPair,
   toShortProfileRef,
   validateAndAddBannedTerm,
   validateSelfHostedFontFile,
 } from './profile-brand-model'
+
+function bytesToBase64(bytes: Uint8Array): string {
+  let binary = ''
+  const chunkSize = 0x8000
+  for (let i = 0; i < bytes.byteLength; i += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize))
+  }
+  return btoa(binary)
+}
 
 export interface BrandArchiveCardProps {
   readonly copy: ProfileBrandMessages
@@ -63,6 +73,7 @@ export function BrandArchiveCard({
 
   const saveLockRef = useRef(false)
   const uploadLockRef = useRef(false)
+  const cachedFontBase64Ref = useRef<{ file: File; base64: string } | null>(null)
   const [expectedFonts, setExpectedFonts] = useState<{ heading: ProfileBrandFontFamily; body: ProfileBrandFontFamily } | null>(null)
 
   const [saveState, setSaveState] = useState<SaveLifecycleState>('idle')
@@ -164,6 +175,15 @@ export function BrandArchiveCard({
     const file = event.target.files?.[0] ?? null
     setSelectedFontFile(file)
     setFontUploadError(null)
+    cachedFontBase64Ref.current = null
+    if (file && file.size > 0 && file.size <= SELF_HOSTED_FONT_MAX_BYTES) {
+      void file
+        .arrayBuffer()
+        .then((buf) => {
+          cachedFontBase64Ref.current = { file, base64: bytesToBase64(new Uint8Array(buf)) }
+        })
+        .catch(() => {})
+    }
   }
 
   const handleUploadSelfHostedFont = async () => {
@@ -199,12 +219,22 @@ export function BrandArchiveCard({
     setUploadingFont(true)
 
     try {
+      const contentBase64 =
+        cachedFontBase64Ref.current?.file === selectedFontFile
+          ? cachedFontBase64Ref.current.base64
+          : bytesToBase64(new Uint8Array(await selectedFontFile.arrayBuffer()))
+
+      const reqHeaders: Record<string, string> = {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      }
+      if (typeof window !== 'undefined' && window.location?.origin) {
+        reqHeaders.Origin = window.location.origin
+      }
+
       const res = await fetch(PROFILE_BRAND_ENDPOINTS.brandFonts, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-        },
+        headers: reqHeaders,
         cache: 'no-store',
         body: JSON.stringify({
           action: 'upload_woff2',
@@ -212,6 +242,7 @@ export function BrandArchiveCard({
           byteLength: selectedFontFile.size,
           format: 'woff2',
           selfHostedOnly: true,
+          contentBase64,
         }),
       })
 
@@ -227,8 +258,10 @@ export function BrandArchiveCard({
         return
       }
       if (!res.ok) {
-        setFontUploadError(t.fonts.errors.uploadFailed)
-        onAnnounce(t.fonts.errors.uploadFailed)
+        const refusedFile = bodyJson && typeof bodyJson === 'object' && 'reason' in bodyJson && bodyJson.reason === 'invalid_woff2_file'
+        const msg = refusedFile ? t.fonts.errors.invalidFile : t.fonts.errors.uploadFailed
+        setFontUploadError(msg)
+        onAnnounce(msg)
         return
       }
 
@@ -245,6 +278,7 @@ export function BrandArchiveCard({
       const deduped = [...draft.uploadedFonts.filter((item) => item.fileName !== newAsset.fileName), newAsset]
       markBrandDirty({ ...draft, uploadedFonts: deduped })
       setSelectedFontFile(null)
+      cachedFontBase64Ref.current = null
     } catch {
       setFontUploadError(t.fonts.errors.uploadFailed)
       onAnnounce(t.fonts.errors.uploadFailed)

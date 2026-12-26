@@ -178,6 +178,7 @@
         "externalUrlForbidden": "External third-party font CDN URLs are strictly prohibited. Upload a local .woff2 file.",
         "emptyFile": "The selected font file is empty. Choose a valid .woff2 file.",
         "tooLarge": "Font file exceeds the 5 MB limit. Subset the font and try again.",
+        "invalidFile": "This is not a valid .woff2 font file. Choose another file.",
         "uploadFailed": "Font upload did not complete. Your selected file remains ready for retry.",
         "uploadUnconnected": "Custom font upload persistence is not connected in this environment; you can use any of the 7 built-in self-hosted font families above."
       }

@@ -54,6 +54,15 @@ export interface SignupHandoffContext {
   readonly referralInvalid?: boolean
   /** The URL value looks like a referral code with the wrong length; anything else in ?ref= is a campaign tag */
   readonly referralMistyped?: boolean
+  /** Industry template picked on the public site */
+  readonly industry?: SignupIndustry
+}
+
+export type SignupIndustry = 'lighting' | 'appliances'
+
+/** The value in the address is untrusted: anything but a known industry is ignored */
+export function parseSignupIndustry(value: unknown): SignupIndustry | undefined {
+  return value === 'lighting' || value === 'appliances' ? value : undefined
 }
 
 export interface SignupCompleteSuccessSummary {
@@ -288,7 +297,10 @@ export function parseSignupHandoffParams(rawSearchParams: Record<string, string 
 
   const referralMistyped = referralInvalid && /^[0-9a-f]{6,12}$/i.test(rawRef?.replace(/[\s-]/g, '') ?? '')
 
+  const industry = parseSignupIndustry(readFirstSearchParam(rawSearchParams, 'industry'))
+
   return {
+    ...(industry ? { industry } : {}),
     handoffToken,
     handoffRef: handoffToken ? makeShortRef(handoffToken, 'HO') : null,
     inviteCode,

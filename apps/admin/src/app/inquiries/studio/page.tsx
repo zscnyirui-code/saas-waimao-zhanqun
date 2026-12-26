@@ -92,7 +92,7 @@ export default async function InquiryStudioPage() {
         }>(
           `SELECT DISTINCT ON (d.inquiry_id) d.inquiry_id, d.id, d.status, d.tone, d.language, d.subject, d.body,
                   d.translation, d.translation_locale, d.pending_fields, d.sent_at, o.failure_reason,
-                  coalesce(o.status IN ('FAILED', 'BOUNCED', 'SUPPRESSED'), false) AS failed
+                  coalesce(o.status IN ('FAILED', 'BOUNCED', 'COMPLAINED', 'SUPPRESSED'), false) AS failed
              FROM reply_draft d
              LEFT JOIN outbound_message o ON o.tenant_id = d.tenant_id AND o.reply_draft_id = d.id
             WHERE d.tenant_id = app_tenant_id() AND d.inquiry_id = ANY($1::uuid[]) AND d.status <> 'DISCARDED'

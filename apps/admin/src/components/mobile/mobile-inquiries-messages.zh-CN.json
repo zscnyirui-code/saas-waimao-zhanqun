@@ -8,6 +8,10 @@
       "active": "处理中",
       "mine": "我的"
     },
+    "statusFilterLabel": "状态",
+    "statusFilterAll": "全部状态",
+    "statusCount": "“{status}”状态共 {count} 条。",
+    "exportAction": "导出询盘",
     "loadAction": "读取询盘",
     "refreshAction": "刷新",
     "loadingLabel": "正在加载询盘",

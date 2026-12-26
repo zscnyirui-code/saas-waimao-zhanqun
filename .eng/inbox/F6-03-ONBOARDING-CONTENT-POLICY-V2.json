@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "F6-03-ONBOARDING-CONTENT-POLICY-V2",
+      "title": "Pre-select One-Click Confirm publish mode and default monthly cap 4 in onboarding wizard",
+      "kind": "fix",
+      "priority": "P0",
+      "module": "F6",
+      "fps": ["F6-03"],
+      "deps": [],
+      "accept": "apps/admin/tests/f6-03-onboarding-content-policy.test.ts and all locked onboarding tests pass 100%"
+    },
+    {
+      "op": "task_note",
+      "id": "F6-03-ONBOARDING-CONTENT-POLICY-V2",
+      "text": "现代 Web 指南：forms（阅读 forms 指南全文：使用 <fieldset> + <legend> 包裹一键确认与全自动两项单选 radio，预先选中 ONE_CLICK_CONFIRM，默认每月上限 4 篇；仅在显式点击保存按钮时发起 POST，校验失败时将焦点移至无效输入框并以 role=\"alert\" 播报，所有交互控件具备 min-h-11 触控高度）。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-25",
+      "task": "F6-03-ONBOARDING-CONTENT-POLICY-V2",
+      "title": "Pre-select One-Click Confirm publish mode and default monthly cap 4 in onboarding wizard",
+      "summary": "Added GET/POST/PUT /api/onboarding/content-policy persisting content_hub_policy under db.asTenant and mounted OnboardingContentPolicyCard in Step 6 of the onboarding wizard with One-Click Confirm pre-selected by default, Full Auto option with standing grant toggle, and default monthly cap of 4 articles (F6-03 / Decision 53)."
+    }
+  ]
+}

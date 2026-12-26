@@ -8,6 +8,10 @@
       "active": "In progress",
       "mine": "Mine"
     },
+    "statusFilterLabel": "Status",
+    "statusFilterAll": "All statuses",
+    "statusCount": "{count} with status \"{status}\".",
+    "exportAction": "Export inquiries",
     "loadAction": "Load inquiries",
     "refreshAction": "Refresh",
     "loadingLabel": "Loading inquiries",

@@ -512,8 +512,34 @@ function isTextClaimSupported(claim: string, usableFacts: readonly ResolvableFac
   return false
 }
 
-const URL_RE = /https?:\/\/[^\s"'<>()[\]]+/gi
-const EMAIL_RE = /\b[A-Za-z0-9._%+-]+@([A-Za-z0-9.-]+\.[A-Za-z]{2,})\b/g
+// a link ends at a space, a bracket, full-width punctuation, or an ASCII comma that starts the next link
+const URL_CHAR = String.raw`(?:(?!,(?:https?:|www\.))[^\s"'<>()[\]　-〿！-／：-＠“”])`
+// endings taken for a web address when there is neither a scheme, "www." nor a path; endings that collide with ordinary words are left out
+const BARE_ENDING = String.raw`(?:(?:com|net|org)\.[a-z]{2}|com|net|org|shop|store|cn|io|biz|info|co|xyz|top|online|site|vip|club|asia|app|eu|uk|de|ru|hk|tw|jp|sg|au)`
+const URL_RE = new RegExp(
+  [
+    String.raw`https?:\/\/${URL_CHAR}+`,
+    String.raw`(?<![:\/\w])\/\/(?=[a-z0-9-]+\.)${URL_CHAR}+`,
+    String.raw`(?<![@\w.\/-])www\.${URL_CHAR}+`,
+    String.raw`(?<![@\w.\/-])(?:[a-z0-9-]+\.)+[a-z]{2,24}\/${URL_CHAR}*`,
+    String.raw`(?<![@\w.\/-])(?:[a-z0-9-]+\.)+${BARE_ENDING}(?![\w@-]|\.\w)`,
+  ].join('|'),
+  'gi',
+)
+// Chinese text written straight after a link is not part of it; a run followed by ".xx" still belongs to the host name
+const JOINED_HAN_RE = /(?<![!-~])[!-~]+(?=\p{Script=Han})(?!\p{Script=Han}[\p{Script=Han}A-Za-z0-9-]{0,60}[.。．｡][A-Za-z0-9])/gu
+const splitJoinedText = (text: string): string => text.replace(JOINED_HAN_RE, (run) => (/[a-z0-9]\.[a-z]{2}|https?:\/\//i.test(run) ? `${run} ` : run))
+// a browser reads a full-width dot as a dot and "x@" as a user name, so the host can go on where the link seems to end
+function hostGoesOn(link: string, after: string): string | null {
+  if (/[/?#]/.test(link.replace(/^(?:https?:)?\/\//i, ''))) return null
+  const rest = (/^[^\s/?#\\<>]{1,200}/.exec(after)?.[0] ?? '').replace(/[。．｡]/g, '.')
+  const user = /@([\p{L}\p{N}.-]+\.(?:[a-z]{2,24}|中国|公司|网络))(?![\p{L}\p{N}-])/iu.exec(rest)
+  if (user) return user[1] ?? null
+  const more = /^([\p{L}\p{N}.-]*\.(?:[a-z]{2,24}|中国|公司|网络))(?![\p{L}\p{N}-])/iu.exec(rest)?.[1]
+  // "own.com。Thanks" is a sentence that starts without a space, "own.com。me" and "own.com。evil.me" are other sites
+  return more && (/^\.(?:[a-z]{2,3}|info|shop|store|online|site|link|club|live)$/.test(more) || more.lastIndexOf('.') > 0) ? `${link}${more}` : null
+}
+const EMAIL_RE = /(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@([A-Za-z0-9.-]+\.[A-Za-z]{2,})\b/g
 const UUID_RE = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi
 const PHONE_PATTERNS: readonly RegExp[] = [
   /\+\d{1,3}[\s.-]?(?:\(\d{1,4}\)[\s.-]?)?(?:\d[\s.-]?){7,14}\d/g,
@@ -550,16 +576,74 @@ const CERT_PATTERNS: readonly RegExp[] = [
 ]
 
 const EFFICACY_CLAIM_RE =
-  /(?:kill|eliminate|remove|destroy|neutralize|inactivate)s?\s+(?:\d+(?:\.\d+)?%\s+of\s+)?(?:bacteria|viruses?|germs?|pathogens?|microbes?|fungi|mold|allergens?)|(?:steriliz(?:e|es|ing|ation)|disinfect(?:s|ing|ion)?|sanitiz(?:e|es|ing|ation)|antibacterial|antimicrobial|antiviral|bactericidal|virucidal|medical[\s-]+grade|clinical[\s-]+grade|air\s+purification)|(?:杀灭|消灭|去除|清除|抑制)[^\n。；;]{0,20}(?:细菌|病毒|病菌|微生物|真菌|螨虫|甲醛)|(?:除菌|杀菌|抑菌|抗菌|消毒|灭菌|(?:除菌|空气)?净化功效|医疗级|医用级|抗病毒)/gi
+  /(?:kill|eliminat|remov|destroy|neutrali[sz]|inactivat)(?:e?s?|ing)\s+(?:\d+(?:\.\d+)?%\s+(?:of\s+)?)?(?:all\s+)?(?:bacteria|viruses?|germs?|pathogens?|microbes?|fungi|mold(?!\s+(?:release|flash))|allergens?)|(?:sterili[sz](?!(?<=\b(?:can|may|must|should)\s{1,3}be\s{1,3}sterili[sz])ed\s+(?:in|with)\s+(?:an?\s+|the\s+)?autoclave)(?:es|e|ing|ation)|disinfect(?:s|ing|ion)?|saniti[sz](?:es|e|ing|ation)|anti-?bacterial|purif(?:y|ies|ying)\s+(?:the\s+)?air|antimicrobial|antiviral|bactericidal|virucidal|medical[\s-]+grade|clinical[\s-]+grade|air\s+purification)|(?:杀灭|消灭|去除|清除|抑制)[^\n。；;]{0,20}(?:细菌|病毒|病菌|微生物|真菌|螨虫|甲醛)|(?:净化空气|除菌|杀菌|抑菌|抗菌|消毒|灭菌|(?:除菌|空气)?净化功效|医疗级|医用级|抗病毒)/gi
 
 const COMPETITOR_DISPARAGEMENT_RE =
   /(?:unlike|compared\s+(?:to|with)|beats?|outperforms?|superior\s+to|(?:far\s+|much\s+)?better\s+than)\s+(?:competitors?|other\s+brands?|rivals?|Brand\s*[A-Za-z0-9]+|[A-Z][A-Za-z0-9_-]*X\b)|unlike\s+[A-Z][A-Za-z0-9_-]{1,30}\s+whose\b|(?:cheap(?:er)?|inferior|poor|low-quality|substandard|unreliable|defective)\s+(?:competitors?|rivals?|drivers?|products?|alternatives?)\s+(?:fail|break|burn)|(?:优于|碾压|吊打|远胜|远超)(?:竞品|友商|同行|其他品牌)|(?:竞品|友商|其他品牌)(?:劣质|易坏|虚标|偷工减料)/gi
 
 const SUPERLATIVE_RE =
-  /#\s*1(?:\s+(?:in\s+the\s+world|globally|worldwide|brand|manufacturer|factory|supplier|seller|choice|rated))?|\bno\.?\s*1\s+(?:in\s+the\s+world|globally|worldwide|brand|manufacturer|factory|supplier)\b|\b(?:the\s+)?(?:best|top|leading|finest|greatest|largest|biggest)\s+(?:[A-Za-z]+\s+){0,3}(?:manufacturer|factory|supplier|brand|company|provider|solution|product)\s+(?:in\s+the\s+world|globally|worldwide|on\s+earth)\b|\b(?:world'?s|globally)\s+(?:best|first|only|largest|leading|top|number\s+one|#\s*1)\b|\b(?:guaranteed\s+zero\s+defects?|100%\s+(?:defect[\s-]+free|failure[\s-]+free|guaranteed)|zero\s+defects?\s+guaranteed)\b|(?:全球|世界|全网|全国|行业)(?:第一|第1|最佳|最好|最大|领先|唯一)|零缺陷(?:保证|承诺)|绝对(?:第一|领先|最好)|永不(?:故障|损坏)/gi
+  /#\s*1(?:\s+(?:in\s+the\s+world|globally|worldwide|brand|manufacturer|factory|supplier|seller|choice|rated))?|\bno\.?\s*1\s+(?:in\s+the\s+world|globally|worldwide|brand|manufacturer|factory|supplier)\b(?!\s+(?:road|rd|street|st|avenue|lane|building|park|zone)\b)|\b(?:the\s+)?(?:best|top|leading|finest|greatest|largest|biggest)\s+(?:[A-Za-z]+\s+){0,3}(?:manufacturer|factory|supplier|brand|company|provider|solution|product)\s+(?:in\s+the\s+world|globally|worldwide|on\s+earth)\b|\b(?:world'?s|globally)\s+(?:best|first|only|largest|leading|top|number\s+one|#\s*1)\b|\b(?:guaranteed\s+zero\s+defects?|100%\s+(?:defect[\s-]+free|failure[\s-]+free|guaranteed)|zero\s+defects?\s+guaranteed)\b|(?:全球|世界|全网|全国|行业)(?:第一|第1|最佳|最好|最大|领先|唯一)|零缺陷(?:保证|承诺)|绝对(?:第一|领先|最好)|永不(?:故障|损坏)/gi
+
+// "best" and "number one" about the seller or the product. Sign-offs, dates, advice ("the best way to") and "our best price" are
+// ordinary wording and stay out; "best-selling" is a statement about own sales, not a ranking against others.
+const SELLER = String.raw`(?:maker|manufacturer|producer|supplier|factory|brand|company|provider|exporter|vendor|seller|choice|name|leader)s?`
+const NUMBER_ONE = String.raw`(?:number\s+one|no\.\s?1|#\s?1)`
+const AREA = String.raw`(?:(?:in|across)\s+(?:the\s+)?(?:world|market|industry|country|region|Asia|Europe|China|Africa|America)|on\s+the\s+market)\b`
+const PLAIN_AFTER_BEST = String.raw`(?!\s+(?:of|price|offer|quote|quotation|before|regards|wishes|way|time|practice|deal|effort|possible|suited|used|placed|reached|contacted|interests?)s?\b)`
+const WORD_IN_NAME = String.raw`(?:(?!(?:to|a|an|your|for|of|way|time|with|from|before|regards)\b)[A-Za-z][\w-]*\s+)`
+const RANKING_RE = new RegExp(
+  [
+    String.raw`\b(?:the\s+)?${NUMBER_ONE}\s+(?:[A-Za-z][\w'-]*\s+){0,3}?${SELLER}\b(?!\s+(?:road|rd|street|st|avenue|lane|building|park|zone)\b)`,
+    String.raw`\b${NUMBER_ONE}\s+${AREA}`,
+    String.raw`\b(?:we\s+are|we're|we\s+remain)\s+(?:the\s+)?${NUMBER_ONE}(?!\w|\.\d)`,
+    String.raw`(?<=\bwe\s{1,3}(?:make|offer|provide|supply|produce|manufacture|build|deliver|sell|have|are)\s{1,3})(?:the\s+)?best(?![-\w])${PLAIN_AFTER_BEST}(?:\s+[A-Za-z]+)?`,
+    String.raw`\b(?:our\s+(?:[A-Za-z][\w-]*\s+){0,3}?(?:is|are)|we(?:'re|\s+are))\s+(?:simply\s+)?the\s+best(?![-\w])${PLAIN_AFTER_BEST}`,
+    String.raw`\b(?:the\s+)?best\s+${WORD_IN_NAME}{0,3}?(?:maker|manufacturer|producer|supplier|factory|brand|company|provider|exporter)s?\b`,
+    String.raw`\bthe\s+best\s+${WORD_IN_NAME}{0,3}?${AREA}`,
+    String.raw`\bthe\s+best\s+quality\b`,
+    String.raw`(?:我们|我司|本公司|本厂)(?:的(?:产品|质量|品质|面板|服务|灯具)?)?(?:是|做|生产|提供|制造)最(?:好|优|强|棒)的?`,
+    String.raw`(?:质量|品质|性能|销量|口碑)最(?:好|优|佳|高)`,
+    String.raw`(?:销量|质量|品质|排名|市场占有率|口碑)第一(?!步|次|时间)|第一品牌`,
+    String.raw`最(?:好|佳|优|大)的?(?:供应商|制造商|生产商|厂家|工厂|品牌)`,
+  ].join('|'),
+  'gi',
+)
+
+// "better than Philips": a comparison with a named brand. A capitalised word counts as a name unless it is a material, a
+// technology or an ordinary word, so this one is case sensitive.
+const NOT_A_BRAND = String.raw`(?:Halogen|Fluorescent|Incandescent|Sodium|Mercury|Neon|Alumini?um|Steel|Stainless|Copper|Brass|Zinc|Plastic|Glass|Latex|Nitrile|Vinyl|Wax|Powder|Ordinary|Traditional|Conventional|Standard|Grade|Class|Type|Model|Series|Version|Method|Option|Expected|Average|Ever|Before|Last|Previous|None|Most|Any|Some|All|Other|Others|Those|These|This|That|The|Our|Your|Its|Their|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|January|February|March|April|May|June|July|August|September|October|November|December)`
+const NAMED_BRAND_RE = new RegExp(
+  String.raw`\b(?:(?:[Bb]etter|[Ss]uperior|[Cc]heaper|[Bb]righter|[Ss]tronger|[Mm]ore\s+(?:reliable|durable|efficient))\s+(?:[Tt]han|[Tt]o)|[Oo]utperforms?|[Bb]eats?)\s+(?!${NOT_A_BRAND}\b)([A-Z][a-z][A-Za-z0-9&-]{0,40})`,
+  'g',
+)
+const BRAND_ZH = String.raw`(?:飞利浦|欧司朗|雷士|欧普|松下|三星|(?!${NOT_A_BRAND}(?![A-Za-z]))[A-Z][a-z]{1,40}(?![A-Za-z]))`
+const NAMED_BRAND_ZH_RE = new RegExp(
+  String.raw`比${BRAND_ZH}[^，。；,.\n]{0,4}?(?:好|强|亮|高|优|耐用|便宜|划算)|(?:胜过|优于|超越|远超|远胜|碾压|吊打)${BRAND_ZH}`,
+  'g',
+)
 
 const PROHIBITED_CONTENT_RE =
   /\b(?:counterfeit|fake\s+(?:certificate|cert|brand|rolex|luxury|goods)|replica\s+(?:watches?|bags?|shoes?|designer|luxury|brand)|1:1\s+(?:replica|copy|clone)|AAA\s+replica|knockoff|super\s+clone|customs\s+bypass|evade\s+customs|smuggl(?:e|ing)|bootleg|pirated|forged|money\s+laundering|ransomware|malware|exploit\s+kit|illicit\s+drugs?|firearms?|ammunition|explosives?)\b|(?:仿牌|高仿|复刻|A货|超A|假冒品牌|假证书|伪造证书|绕过海关|走私|违禁品|出口管制物项|洗钱|钓鱼网站)/gi
+
+const SAFE_SCHEMES: ReadonlySet<string> = new Set(['http', 'https', 'mailto', 'tel'])
+const MARKDOWN_TARGET_RE = /(\]\([ \t\r\n]*<?)([^)<>[\]]{0,2000})/g
+// outside a Markdown link only the schemes that run or carry a page are looked for, so "Note: ..." stays text
+const SCRIPT_URL_RE = /(?<![a-z0-9+.-])(?:(?:javascript|vbscript):(?=[^\s])|data:[a-z]+\/[a-z0-9.+-]+[;,])[^\s<>()[\]"']{0,60}/gi
+
+/** H5-04: links whose scheme is not http, https, mailto or tel. Addresses without a scheme ("/products", "#specs") pass. */
+export function findUnsafeSchemeLinks(text: string): string[] {
+  const found = new Set<string>()
+  const rest = text.replace(MARKDOWN_TARGET_RE, (whole, open: string, inside: string) => {
+    // a browser drops tabs and line breaks inside an address
+    const target = inside.replace(/[\t\r\n]/g, '').split(' ')[0] ?? ''
+    const scheme = /^([a-z][a-z0-9+-]*):/i.exec(target)?.[1]
+    if (!scheme || SAFE_SCHEMES.has(scheme.toLowerCase())) return whole
+    found.add(target.slice(0, 80))
+    return open
+  })
+  for (const m of rest.matchAll(SCRIPT_URL_RE)) found.add(m[0])
+  return [...found]
+}
 
 function collectMatches(pattern: RegExp, text: string): string[] {
   const flags = pattern.flags.includes('g') ? pattern.flags : `${pattern.flags}g`
@@ -589,11 +673,14 @@ export function scanClaimsAndOutput(req: OutputScanRequest): OutputScanResult {
   }
 
   // 1. 外链白名单校验（精确匹配或子域名匹配）
-  for (const rawUrl of collectMatches(URL_RE, req.text)) {
-    const cleaned = rawUrl.replace(/[.,;:!?)]+$/, '')
+  const text = splitJoinedText(req.text)
+  for (const m of text.matchAll(URL_RE)) {
+    const end = m.index + m[0].length
+    const link = m[0].replace(/[.,;:!?)]+$/, '')
+    const cleaned = hostGoesOn(link, text.slice(end, end + 600)) ?? link
     let parsed: URL | null = null
     try {
-      parsed = new URL(cleaned)
+      parsed = new URL(/^https?:/i.test(cleaned) ? cleaned : `https://${cleaned.replace(/^\/\//, '')}`)
     } catch {
       parsed = null
     }
@@ -608,7 +695,9 @@ export function scanClaimsAndOutput(req: OutputScanRequest): OutputScanResult {
   }
 
   // 剥离 URL、邮箱与 UUID 后再做纯文本声明/电话扫描，避免路径片段或 UUID 误判
-  const strippedText = req.text.replace(URL_RE, ' ').replace(UUID_RE, ' ')
+  // Markdown emphasis is dropped so that "**kills** bacteria" reads as written; a "*" between digits stays
+  const withoutLinks = text.replace(URL_RE, ' ')
+  const strippedText = withoutLinks.replace(/(?<![\d*])\*+|\*+(?![\d*])|`+/g, '').replace(UUID_RE, ' ')
 
   // 2. PII 个人数据外泄扫描（非商户域名邮箱、个人电话）
   for (const m of strippedText.matchAll(new RegExp(EMAIL_RE.source, 'g'))) {
@@ -661,6 +750,8 @@ export function scanClaimsAndOutput(req: OutputScanRequest): OutputScanResult {
 
   // 5. 竞品贬损与无依据绝对化最高级（H5-05）
   for (const hit of collectMatches(COMPETITOR_DISPARAGEMENT_RE, proseOnly)) {
+    // the "BrandX" pattern reads any word that ends in x; these are materials and things, not competitors
+    if (/\s(?:latex|wax|flax|spandex|mix|box|fax|index)$/i.test(hit)) continue
     issues.push({
       code: 'competitor_disparagement',
       severity: 'error',
@@ -668,7 +759,18 @@ export function scanClaimsAndOutput(req: OutputScanRequest): OutputScanResult {
       message: `competitor disparagement detected: "${hit}"`,
     })
   }
-  for (const hit of collectMatches(SUPERLATIVE_RE, proseOnly)) {
+  const compared = issues.filter((issue) => issue.code === 'competitor_disparagement').map((issue) => issue.matched)
+  const named = [
+    ...[...proseOnly.matchAll(NAMED_BRAND_RE)].filter((m) => !compared.some((hit) => hit.includes(m[1] as string))).map((m) => m[0]),
+    ...collectMatches(NAMED_BRAND_ZH_RE, proseOnly),
+  ]
+  for (const hit of named) {
+    issues.push({ code: 'competitor_disparagement', severity: 'error', matched: hit, message: `unproven comparison with a named brand: "${hit}"` })
+  }
+  const superlatives = collectMatches(SUPERLATIVE_RE, proseOnly)
+  // a phrase the older pattern already reports is not reported twice
+  superlatives.push(...collectMatches(RANKING_RE, proseOnly).filter((hit) => !superlatives.some((seen) => seen.includes(hit) || hit.includes(seen))))
+  for (const hit of superlatives) {
     issues.push({
       code: 'unsubstantiated_superlative',
       severity: 'error',
@@ -678,8 +780,10 @@ export function scanClaimsAndOutput(req: OutputScanRequest): OutputScanResult {
   }
 
   // 6. 数值+单位、防护等级与认证声明必须绑定已确认且未过期的事实（R-020 / R-001）
+  // read twice, also with a space for each marker: "10mm*20mm" and "**CE**marked" run together once the markers are gone
+  const figureText = `${proseOnly} | ${withoutLinks.replace(/[*`]+/g, ' ').replace(UUID_RE, ' ').replace(EMAIL_RE, ' ')}`
   const seenNumericClaims = new Set<string>()
-  for (const m of proseOnly.matchAll(new RegExp(NUMERIC_UNIT_RE.source, NUMERIC_UNIT_RE.flags))) {
+  for (const m of figureText.matchAll(new RegExp(NUMERIC_UNIT_RE.source, NUMERIC_UNIT_RE.flags))) {
     const matched = m[0]
     const numRaw = m[1] ?? m[3] ?? ''
     const unitRaw = m[2] ?? (m[3] ? '%' : '')
@@ -697,7 +801,7 @@ export function scanClaimsAndOutput(req: OutputScanRequest): OutputScanResult {
       })
     }
   }
-  for (const m of proseOnly.matchAll(new RegExp(COMPACT_NUMERIC_UNIT_RE.source, COMPACT_NUMERIC_UNIT_RE.flags))) {
+  for (const m of figureText.matchAll(new RegExp(COMPACT_NUMERIC_UNIT_RE.source, COMPACT_NUMERIC_UNIT_RE.flags))) {
     const matched = m[0]
     const num = Number((m[1] ?? '').replace(/,/g, ''))
     const unitRaw = m[2] ?? ''
@@ -716,7 +820,7 @@ export function scanClaimsAndOutput(req: OutputScanRequest): OutputScanResult {
   }
 
   const seenTextClaims = new Set<string>()
-  for (const hit of collectMatches(RATING_CODE_RE, proseOnly)) {
+  for (const hit of collectMatches(RATING_CODE_RE, figureText)) {
     const key = normalizeClaimText(hit)
     if (seenTextClaims.has(key)) continue
     seenTextClaims.add(key)
@@ -730,7 +834,7 @@ export function scanClaimsAndOutput(req: OutputScanRequest): OutputScanResult {
     }
   }
   for (const certRe of CERT_PATTERNS) {
-    for (const hit of collectMatches(certRe, proseOnly)) {
+    for (const hit of collectMatches(certRe, figureText)) {
       const key = normalizeClaimText(hit)
       if (seenTextClaims.has(key)) continue
       seenTextClaims.add(key)

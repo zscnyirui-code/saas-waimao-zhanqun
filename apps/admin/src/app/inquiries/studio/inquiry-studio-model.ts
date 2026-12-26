@@ -23,7 +23,7 @@ export type InquiryActorRole = (typeof INQUIRY_ACTOR_ROLES)[number]
 export const INQUIRY_DELIVERY_CHANNELS = ['email', 'in_app', 'web_push', 'whatsapp', 'telegram', 'wechat', 'zalo'] as const
 export type InquiryDeliveryChannel = (typeof INQUIRY_DELIVERY_CHANNELS)[number]
 
-export type InquiryDeliveryStatus = 'delivered' | 'queued' | 'failed' | 'retrying' | 'unconfigured'
+export type InquiryDeliveryStatus = 'delivered' | 'queued' | 'failed' | 'retrying' | 'unconfigured' | 'complained'
 
 export type InquiryShortRefPrefix = 'INQ' | 'DRF' | 'QTE' | 'DLV' | 'EVT' | 'ATT' | 'MBR' | 'REF'
 
@@ -317,8 +317,23 @@ function normalizeDeliveryStatus(raw: string | null | undefined): InquiryDeliver
   if (lower === 'delivered' || lower === 'sent' || lower === 'accepted') return 'delivered'
   if (lower === 'failed' || lower === 'bounced' || lower === 'rejected') return 'failed'
   if (lower === 'retrying' || lower === 'waiting') return 'retrying'
+  if (lower === 'complained') return 'complained'
   if (lower === 'unconfigured') return 'unconfigured'
   return 'queued'
+}
+
+export type InquiryMailRefusal = 'bounced' | 'complained' | 'blocked'
+
+/** Why a mail cannot go to this address again (stored failure reason of migrations 0540 and 1400); null: a retry can help. */
+export function inquiryMailRefusal(reason: string | null | undefined): InquiryMailRefusal | null {
+  if (reason === 'bounce:permanent' || reason === 'suppressed:hard_bounce') return 'bounced'
+  if (reason === 'complaint' || reason === 'suppressed:complaint') return 'complained'
+  return reason?.startsWith('suppressed:') ? 'blocked' : null
+}
+
+/** A failure reason fit to print: the stored delivery codes are not. */
+export function inquiryFailureText(reason: string | null | undefined): string | null {
+  return !reason || inquiryMailRefusal(reason) || reason.startsWith('bounce:') ? null : reason
 }
 
 export function normalizeInquiryAttachment(input: InquiryAttachmentInput, index = 0): NormalizedInquiryAttachment {

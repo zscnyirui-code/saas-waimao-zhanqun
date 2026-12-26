@@ -583,8 +583,19 @@ export function IntakeParseWorkbench({
     if (job.errorDetail && job.errorDetail.trim().length > 0) {
       return scrubUuidText(job.errorDetail)
     }
-    if (job.scanStatus === 'REJECTED') return copy.jobs.diagnostics.SCAN_REJECTED
     const code = (job.errorCode ?? '').trim().toUpperCase()
+    if (code === 'TOO_MANY_FACTS') {
+      return copy.jobs.diagnostics.TOO_MANY_FACTS.replace('{stored}', String(job.factsProposed)).replace('{missing}', String(job.factsNotStored ?? 0))
+    }
+    // the reader's own reasons say more than "refused"
+    if (code === 'UNREADABLE') return copy.jobs.diagnostics.UNREADABLE
+    if (code === 'NOT_UTF8') return copy.jobs.diagnostics.NOT_UTF8
+    if (code === 'NO_TEXT') return copy.jobs.diagnostics.NO_TEXT
+    if (code === 'MACRO') return copy.jobs.diagnostics.MACRO
+    if (code === 'WRONG_FORMAT') return copy.jobs.diagnostics.WRONG_FORMAT
+    if (code === 'NO_MODEL_COLUMN') return copy.jobs.diagnostics.NO_MODEL_COLUMN
+    if (code === 'NOTHING_RECOGNISED') return copy.jobs.diagnostics.NOTHING_RECOGNISED
+    if (job.scanStatus === 'REJECTED') return copy.jobs.diagnostics.SCAN_REJECTED
     if (code === 'ENCODING_CORRUPTED') return copy.jobs.diagnostics.ENCODING_CORRUPTED
     if (code === 'EMPTY_SHEET') return copy.jobs.diagnostics.EMPTY_SHEET
     if (code === 'TIMEOUT') return copy.jobs.diagnostics.TIMEOUT
@@ -726,9 +737,11 @@ export function IntakeParseWorkbench({
                       className={
                         displayStatus === 'failed'
                           ? 'inline-flex items-center rounded-full bg-danger-soft px-2.5 py-0.5 text-xs font-medium text-danger'
-                          : displayStatus === 'completed'
-                            ? 'inline-flex items-center rounded-full bg-ok-soft px-2.5 py-0.5 text-xs font-medium text-ok'
-                            : 'inline-flex items-center rounded-full bg-info-soft px-2.5 py-0.5 text-xs font-medium text-info'
+                          : displayStatus === 'partial'
+                            ? 'inline-flex items-center rounded-full bg-warn-soft px-2.5 py-0.5 text-xs font-medium text-warn'
+                            : displayStatus === 'completed'
+                              ? 'inline-flex items-center rounded-full bg-ok-soft px-2.5 py-0.5 text-xs font-medium text-ok'
+                              : 'inline-flex items-center rounded-full bg-info-soft px-2.5 py-0.5 text-xs font-medium text-info'
                       }
                     >
                       {copy.jobs.status[displayStatus]}
@@ -736,7 +749,9 @@ export function IntakeParseWorkbench({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-3 text-xs text-ink-muted">
-                    <span>{sourceKind === 'pdf' ? copy.jobs.kindPdf : copy.jobs.kindSpreadsheet}</span>
+                    <span>
+                      {sourceKind === 'pdf' ? copy.jobs.kindPdf : /\.(csv|xlsx?)$/i.test(job.fileName) ? copy.jobs.kindSpreadsheet : copy.jobs.kindFile}
+                    </span>
                     <span>{copy.jobs.attemptUnit.replace('{attempt}', String(job.attempt))}</span>
                     <span>{copy.jobs.proposedFactsUnit.replace('{count}', String(job.factsProposed))}</span>
                     {job.scanStatus === 'PENDING' ? <span className="font-medium text-warn">{copy.jobs.notScannedLabel}</span> : null}
@@ -744,6 +759,10 @@ export function IntakeParseWorkbench({
 
                   {sourceKind === 'pdf' && availability.pdfStatus === 'pending_activation' && job.factsProposed === 0 && displayStatus !== 'failed' ? (
                     <p className="text-xs font-medium text-warn">{copy.jobs.pdfPendingHint}</p>
+                  ) : null}
+
+                  {displayStatus === 'partial' ? (
+                    <p className="border-t border-line pt-2.5 text-xs font-medium text-warn [overflow-wrap:anywhere]">{resolveDiagnosticText(job)}</p>
                   ) : null}
 
                   {displayStatus === 'failed' ? (

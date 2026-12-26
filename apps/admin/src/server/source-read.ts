@@ -5,7 +5,7 @@ import { AppError, assertCan, isRole } from '@platform/core'
 import type { Db, Queryable } from '@platform/db'
 import { getDefaultStorefrontPublishBundle } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
-import { readPdf, readXlsx, type SheetRows, UnreadableSource } from '@/server/source-text'
+import { readPdf, readXlsx, type SheetRows, UnreadableSource, withinTime, zipNames } from '@/server/source-text'
 import { createDefaultIndustryRegistry } from '../../../../packages/industry-packs/src/index.ts'
 // ponytail: apps/parser is not a dependency of admin (adding one needs the lockfile), so it is imported by path
 import { readProductCsv } from '../../../parser/src/product-csv.ts'
@@ -13,6 +13,7 @@ import { importProductTableRows, suggestTableColumnMappings } from '../../../par
 
 const PIPELINE_VERSION = 'admin-read-1'
 const MAX_FACTS = 500
+const MAX_READ_MS = 5_000
 const READABLE = /\.(csv|xlsx|pdf)$/i
 const NAME_HEADERS = ['name', 'product name', 'product', '品名', '产品名称', '名称']
 // company facts have no entry in the industry dictionaries; these are the keys the company pages read
@@ -143,15 +144,46 @@ function readBytes(bytes: Buffer, fileName: string, pack: string | null, fileId:
   if (ext === 'pdf') return readLines(readPdf(bytes), map, fileId, tenantId)
   if (ext === 'xlsx') return readSheets(readXlsx(bytes), map, fileId, tenantId)
   const text = new TextDecoder('utf-8', { fatal: false }).decode(bytes)
-  if (text.includes('\uFFFD') || text.includes('\0')) throw new UnreadableSource('UNREADABLE', 'save the CSV as UTF-8 and upload it again')
+  if (text.includes('\uFFFD') || text.includes('\0')) throw new UnreadableSource('NOT_UTF8', 'save the CSV as UTF-8 and upload it again')
   const csv = readProductCsv(text)
   return readSheets([{ sheet: '', headers: csv.headers, rows: [...csv.rows()] }], map, fileId, tenantId)
 }
 
+/** The first bytes (hex) each binary type must start with; anything else is text and must not contain a NUL. */
+const FILE_HEADS: Readonly<Record<string, string>> = {
+  pdf: '255044462d',
+  xlsx: '504b0304',
+  docx: '504b0304',
+  zip: '504b0304',
+  xls: 'd0cf11e0a1b11ae1',
+  doc: 'd0cf11e0a1b11ae1',
+  jpg: 'ffd8ff',
+  jpeg: 'ffd8ff',
+  png: '89504e470d0a1a0a',
+  webp: '52494646',
+}
+
 const signatureOk = (bytes: Buffer, fileName: string) => {
-  if (/\.pdf$/i.test(fileName)) return bytes.subarray(0, 5).toString('latin1') === '%PDF-'
-  if (/\.xlsx$/i.test(fileName)) return bytes.subarray(0, 4).toString('hex') === '504b0304'
-  return !bytes.includes(0)
+  const ext = fileName.split('.').pop()?.toLowerCase() ?? ''
+  const head = FILE_HEADS[ext]
+  if (!head) return !bytes.includes(0)
+  return bytes.toString('hex', 0, head.length / 2) === head && (ext !== 'webp' || bytes.toString('latin1', 8, 12) === 'WEBP')
+}
+
+/** Why a file is refused before it is read, or null. */
+export function contentRefusal(bytes: Buffer, fileName: string): UnreadableSource | null {
+  const wrong = new UnreadableSource('WRONG_FORMAT', 'the content does not match the file extension')
+  if (!signatureOk(bytes, fileName)) return wrong
+  if (!/\.docx$/i.test(fileName)) return null
+  try {
+    const names = zipNames(bytes)
+    if (names.some((name) => name.toLowerCase().endsWith('vbaproject.bin'))) return new UnreadableSource('MACRO', 'the file contains macros')
+    // an Excel package has [Content_Types].xml too; only a Word one has word/ parts
+    return names.includes('[Content_Types].xml') && names.some((name) => name.startsWith('word/')) ? null : wrong
+  } catch (error) {
+    if (error instanceof UnreadableSource) return error
+    throw error
+  }
 }
 
 async function assertWriter(tx: Queryable, { tenantId, userId }: AdminSession): Promise<void> {
@@ -239,19 +271,31 @@ export async function readSourceFile(db: Db, session: AdminSession, fileId: stri
     )
     return res.rows[0]
   })
-  if (!file || !READABLE.test(file.name)) return
+  if (!file) return
   const stored = await storage.getObject({ tenantId: session.tenantId, path: file.key })
   if (!stored) return
   const bytes = Buffer.from(stored.body)
 
   // Virus scanning and CLEAN are decided at upload (virus-scan.ts); reading can only refuse
-  let rejected = !signatureOk(bytes, file.name)
+  const refusal = contentRefusal(bytes, file.name)
+  // a genuine file this reader does not handle stays queued, with nothing written
+  if (!refusal && !READABLE.test(file.name)) return
+  let rejected = refusal !== null && refusal.readCode !== 'UNREADABLE'
   let result: ReadResult | null = null
   let failure: { code: string; detail: string } | null = null
-  if (rejected) failure = { code: 'WRONG_FORMAT', detail: 'the content does not match the file extension' }
+  if (refusal) failure = { code: refusal.readCode, detail: refusal.message }
   else {
     try {
-      result = readBytes(bytes, file.name, file.pack, fileId, session.tenantId)
+      result = withinTime(MAX_READ_MS, () => readBytes(bytes, file.name, file.pack, fileId, session.tenantId))
+      // repeated rows are one value, so they must not count against MAX_FACTS
+      const seen = new Set<string>()
+      result = {
+        ...result,
+        candidates: result.candidates.filter((c) => {
+          const key = JSON.stringify([c.model, c.attributeKey, c.value])
+          return !seen.has(key) && seen.add(key)
+        }),
+      }
     } catch (error) {
       rejected = error instanceof UnreadableSource && error.readCode === 'MACRO'
       failure = {
@@ -286,7 +330,13 @@ export async function readSourceFile(db: Db, session: AdminSession, fileId: stri
         detail: `nothing could be mapped with certainty: ${result.skipped.slice(0, 20).join(', ')}`,
       }
     }
-    const status = failure ? 'FAILED' : 'DONE'
+    let status = failure ? 'FAILED' : 'DONE'
+    const overLimit = (result?.candidates.length ?? 0) - MAX_FACTS
+    if (!failure && overLimit > 0) {
+      status = 'PARTIAL'
+      // the number first: the file list reads it back
+      failure = { code: 'TOO_MANY_FACTS', detail: `${overLimit} values not stored: one file can store at most ${MAX_FACTS}` }
+    }
     await tx.query(
       `UPDATE parse_job SET status = $3, error_code = $4, error_detail = $5, facts_proposed = $6, pages_total = $7::int, pages_done = coalesce($7::int, 0),
               column_mapping = $8::jsonb, started_at = statement_timestamp(), finished_at = statement_timestamp()
