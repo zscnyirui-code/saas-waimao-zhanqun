@@ -29,7 +29,7 @@ export type ResumeErrorReason = 'login' | 'forbidden' | 'failed'
 export const IMPORT_SOURCE_KINDS = ['file', 'website_url', 'marketplace_link', 'social_export'] as const
 export type ImportSourceKind = (typeof IMPORT_SOURCE_KINDS)[number]
 
-export const IMPORT_SOURCE_STATUSES = ['queued', 'parsing', 'succeeded', 'failed'] as const
+export const IMPORT_SOURCE_STATUSES = ['queued', 'parsing', 'succeeded', 'partial', 'failed'] as const
 export type ImportSourceStatus = (typeof IMPORT_SOURCE_STATUSES)[number]
 
 export const RM_IMPORT_SCOPE_CODE = 'RM33' as const
@@ -254,6 +254,7 @@ export function mapBackendParseJobStatus(rawStatus: string): ImportSourceStatus 
   if (upper === 'PENDING' || upper === 'QUEUED') return 'queued'
   if (upper === 'PROCESSING' || upper === 'PARSING' || upper === 'RUNNING') return 'parsing'
   if (upper === 'DONE' || upper === 'SUCCEEDED' || upper === 'COMPLETED') return 'succeeded'
+  if (upper === 'PARTIAL') return 'partial'
   return 'failed'
 }
 
@@ -272,7 +273,7 @@ export interface ImportSourceQueueItem {
   readonly factsProposed?: number
 }
 
-const READ_CODES = ['UNREADABLE', 'NO_TEXT', 'MACRO', 'WRONG_FORMAT', 'NO_MODEL_COLUMN', 'NOTHING_RECOGNISED'] as const
+const READ_CODES = ['UNREADABLE', 'NO_TEXT', 'MACRO', 'WRONG_FORMAT', 'NO_MODEL_COLUMN', 'NOTHING_RECOGNISED', 'TOO_MANY_FACTS', 'NOT_UTF8'] as const
 export type ReadCode = (typeof READ_CODES)[number]
 
 const rawServerSourceItemSchema = z.object({

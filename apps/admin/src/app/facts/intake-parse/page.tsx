@@ -38,6 +38,7 @@ interface PersistedParseJobRow {
   readonly scanStatus: ParseFileScanStatus
   readonly errorCode: string | null
   readonly factsProposed: number
+  readonly factsNotStored: number | null
   readonly updatedAt: string | null
 }
 
@@ -54,21 +55,27 @@ async function loadInitialIntakeParseJobs(session: AdminSession): Promise<{
       const writePerm = await tx.query<{ allowed: boolean }>(`SELECT app_member_can($1::uuid, 'fact.manage', 'write') AS allowed`, [session.tenantId])
       const canWrite = Boolean(writePerm.rows[0]?.allowed)
       const { rows } = await tx.query<PersistedParseJobRow>(
-        `SELECT DISTINCT ON (j.source_file_id)
-            j.id AS "jobId",
+        // from the files, so one that no reader has picked up yet is listed as queued
+        `SELECT
+            coalesce(j.id, f.id) AS "jobId",
             f.file_name AS "fileName",
             f.mime_type AS "mimeType",
-            j.status AS "status",
-            j.attempt AS "attempt",
+            coalesce(j.status, f.parse_status) AS "status",
+            coalesce(j.attempt, 1) AS "attempt",
             f.scan_status AS "scanStatus",
             j.error_code AS "errorCode",
-            j.facts_proposed AS "factsProposed",
-            j.updated_at::text AS "updatedAt"
-          FROM parse_job j
-          JOIN source_file f ON f.tenant_id = j.tenant_id AND f.id = j.source_file_id
-          WHERE j.tenant_id = $1 AND app_member_can(j.tenant_id, 'fact.manage', 'read')
-          ORDER BY j.source_file_id, j.attempt DESC
-          LIMIT 30`,
+            coalesce(j.facts_proposed, 0) AS "factsProposed",
+            CASE WHEN j.error_code = 'TOO_MANY_FACTS' THEN substring(j.error_detail FROM '^[0-9]+')::int END AS "factsNotStored",
+            coalesce(j.updated_at, f.updated_at)::text AS "updatedAt"
+          FROM source_file f
+          LEFT JOIN LATERAL (
+            SELECT * FROM parse_job WHERE tenant_id = f.tenant_id AND source_file_id = f.id ORDER BY attempt DESC LIMIT 1
+          ) j ON true
+          WHERE f.tenant_id = $1 AND app_member_can(f.tenant_id, 'fact.manage', 'read')
+            -- photos uploaded to the asset library are not materials to read
+            AND NOT (f.kind = 'IMAGE' AND f.storage_key LIKE 'assets/%')
+          ORDER BY f.created_at DESC, f.id
+          LIMIT 100`,
         [session.tenantId],
       )
       return { jobs: rows, readOnlyMember: !canWrite }
