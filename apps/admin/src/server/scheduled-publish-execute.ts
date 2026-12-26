@@ -31,7 +31,8 @@ export async function executeScheduledPublish(
   try {
     const outcome = await triggerExplicitSitePublish(db, session, claimed.locale)
     if (!outcome.ok) {
-      const detail = outcome.findings.map((f) => f.message).join('; ')
+      // codes, not messages: the gate writes its messages in one language, the panel names each code in the viewer's
+      const detail = [...new Set(outcome.findings.map((f) => f.code))].join(',')
       return { kind: 'blocked', code: 'quality', detail }
     }
     fireAndForgetTenantWebhookEvent({

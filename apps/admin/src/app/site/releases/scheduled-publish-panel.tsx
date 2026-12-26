@@ -42,6 +42,7 @@ const COPY = {
       interrupted: '执行中断，请查看发布历史',
       unknown: '执行失败，请查看发布历史',
     } as Record<string, string>,
+    findings: { unconfirmed_fact: '页面引用了未确认或已过期的事实，详见下方发布历史里的质检报告' } as Record<string, string>,
     saved: '排期已保存。',
     cancelled: '排期已取消。',
     errors: {
@@ -100,6 +101,9 @@ const COPY = {
       missed: 'Not run within 24 hours of the chosen time',
       interrupted: 'The run was interrupted; check the release history',
       unknown: 'The run failed; check the release history',
+    } as Record<string, string>,
+    findings: {
+      unconfirmed_fact: 'A page cites a fact that is not confirmed or has expired; see the quality report in the release history below',
     } as Record<string, string>,
     saved: 'Schedule saved.',
     cancelled: 'Schedule cancelled.',
@@ -186,6 +190,14 @@ export function ScheduledPublishPanel({ lang, initialView }: { readonly lang: 'z
     </>
   )
 
+  const detailText = (reason: string, detail: string): string =>
+    reason === 'quality'
+      ? detail
+          .split(',')
+          .map((code) => s.findings[code] ?? code)
+          .join('; ')
+      : detail
+
   const item = (entry: ScheduledPublishItem) => (
     <li key={entry.id} data-scheduled-item={entry.status} className="space-y-2 rounded-[var(--radius-control)] border border-line bg-canvas p-4 text-sm">
       <p className="flex flex-wrap items-center justify-between gap-2">
@@ -200,7 +212,7 @@ export function ScheduledPublishPanel({ lang, initialView }: { readonly lang: 'z
       {entry.reasonCode ? (
         <p className="text-xs text-danger [overflow-wrap:anywhere]">
           {s.reasons[entry.reasonCode] ?? s.reasons.unknown}
-          {entry.reasonDetail ? `: ${entry.reasonDetail}` : ''}
+          {entry.reasonDetail ? `: ${detailText(entry.reasonCode, entry.reasonDetail)}` : ''}
         </p>
       ) : null}
       {entry.status === 'PENDING' && view.canManage ? (

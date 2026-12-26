@@ -235,6 +235,11 @@ describe('C6-10 scheduled publish', () => {
     ] as const) {
       expect(renderToStaticMarkup(createElement(ScheduledPublishPanel, { lang, initialView: view }))).toContain(text)
     }
+    const quality = { ...view, items: view.items.slice(0, 1).map((i) => ({ ...i, reasonCode: 'quality', reasonDetail: 'unconfirmed_fact' })) }
+    expect(renderToStaticMarkup(createElement(ScheduledPublishPanel, { lang: 'en', initialView: quality }))).toContain(
+      'A page cites a fact that is not confirmed',
+    )
+    expect(renderToStaticMarkup(createElement(ScheduledPublishPanel, { lang: 'zh-CN', initialView: quality }))).toContain('页面引用了未确认或已过期的事实')
   }, 120_000)
 
   it('refuses a sales member and a foreign origin on the route, and a runner call without the token or for another workspace', async () => {
