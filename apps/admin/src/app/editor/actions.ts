@@ -18,6 +18,7 @@ import { walkAll } from '@/editor/tree'
 import type { ModelCharge } from '@/server/ai-credits'
 import { type AiFallbackReason, proposeEditorAiEdit } from '@/server/ai-proposer'
 import { getDb } from '@/server/db'
+import { getEditLockStatus } from '@/server/editor-lifecycle'
 import { preflightEditorPublish } from '@/server/editor-publish'
 import { savedInquiryForm, withoutHiddenFields } from '@/server/inquiry-form-compile'
 import { createHomeDraft, loadHomeDraft, type SaveDraftResult, saveDraft } from '@/server/pages'
@@ -339,7 +340,7 @@ export type AiProposeResult =
   | { ok: false; issues: string[] }
 
 /** AI 一句话修改：提示注入防护、ai-gateway 结构化输出与计量（无凭据或故障优雅降级沙盒）、程序审查全部在服务端完成 */
-export async function aiProposeAction(data: unknown, instructionInput: unknown, localeInput: unknown): Promise<AiProposeResult> {
+export async function aiProposeAction(data: unknown, instructionInput: unknown, localeInput: unknown, pageIdInput?: unknown): Promise<AiProposeResult> {
   const session = await requireSession()
   const locale = asLocale(localeInput)
   const instruction = validateInstruction(instructionInput)
@@ -361,6 +362,18 @@ export async function aiProposeAction(data: unknown, instructionInput: unknown, 
         if (r.status !== 'ok' || !r.page) return { ok: false, issues: ['page not found'] }
         baseline = r.page
         bindings = r.factBindings
+        // Another editor's lock refuses before any hold or model call. A role that cannot edit is refused by the hold itself.
+        const pageId = typeof pageIdInput === 'string' && pageIdInput ? pageIdInput : r.pageId
+        if (r.canEdit !== false && pageId) {
+          const lock = await getEditLockStatus(db, session, pageId)
+          if (lock.locked && !lock.heldByMe) {
+            const message =
+              (await uiLocaleOf()) === 'en'
+                ? `Currently being edited by ${lock.holderName}. No model was called and nothing was charged.`
+                : `当前页面正在由 ${lock.holderName} 编辑。未调用模型，也未扣费。`
+            return { ok: false, issues: [message] }
+          }
+        }
       }
     }
     const proposed = await proposeEditorAiEdit({
