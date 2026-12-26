@@ -121,7 +121,13 @@ export async function submitKybDossier(db: Db, session: AdminSession, input: Kyb
       [session.tenantId, session.userId, kybCase.id],
     )
     const submittedAt = done.rows[0]?.submitted_at
-    return { submissionId: kybCase.id, submittedAt: submittedAt?.toISOString(), reviewMode: 'MANUAL_QUEUE', reused: inserted.rows.length === 0 }
+    return {
+      submissionId: kybCase.id,
+      submittedAt: submittedAt?.toISOString(),
+      reviewMode: 'MANUAL_QUEUE',
+      status: 'IN_REVIEW',
+      reused: inserted.rows.length === 0,
+    }
   })
   const { reused, ...receipt } = await submit.catch(async (error) => {
     await discard()

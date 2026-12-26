@@ -33,8 +33,8 @@ export interface VerificationWorkbenchProps {
   readonly locale: EnabledAdminLocale
   readonly initialContext?: VerificationWorkspaceContext
   readonly nowMs?: number
-  /** The reviewer's reason, read on the server for the owner; the progress endpoint does not carry review text. */
-  readonly reviewReason?: string | null
+  /** What the reviewer asked for, read on the server for the owner; the progress endpoint does not carry review text. */
+  readonly merchantRequest?: { readonly items: readonly string[]; readonly note: string | null } | null
 }
 
 type LoadState =
@@ -88,7 +88,7 @@ function buildKeyedStrings(items: readonly string[]): ReadonlyArray<{ readonly k
   return out
 }
 
-export function VerificationWorkbench({ locale, initialContext, nowMs, reviewReason = null }: VerificationWorkbenchProps) {
+export function VerificationWorkbench({ locale, initialContext, nowMs, merchantRequest = null }: VerificationWorkbenchProps) {
   const copy: VerificationMessages = locale === 'en' ? enMessages : zhMessages
   const context = initialContext ?? buildDefaultVerificationContext()
   const rawId = useId()
@@ -109,6 +109,8 @@ export function VerificationWorkbench({ locale, initialContext, nowMs, reviewRea
   const [appealSubmitting, setAppealSubmitting] = useState(false)
   const [appealFeedback, setAppealFeedback] = useState<AppealSubmitFeedback>({ kind: 'idle' })
   const [appealReceiptCode, setAppealReceiptCode] = useState<string | null>(null)
+  // the form that just filed stays on screen with its receipt while the status above moves on
+  const [filedAs, setFiledAs] = useState<'initial' | 'supplement' | 'recheck' | null>(null)
 
   const abortRef = useRef<AbortController | null>(null)
   const appealLockRef = useRef(false)
@@ -293,16 +295,20 @@ export function VerificationWorkbench({ locale, initialContext, nowMs, reviewRea
   }
 
   const caseData = loadState.data
-  const reason = reviewReason ? redactRawUuid(reviewReason, 'KYB') : null
-  const supplementNote = caseData.supplementNote ?? reason
-  const rejectionNote = caseData.rejectionNote ?? reason
+  const itemLabels: Readonly<Record<string, string>> = copy.branches.kybmore.items
+  const requestedItems = (merchantRequest?.items ?? []).flatMap((code) => (Object.hasOwn(itemLabels, code) ? [itemLabels[code] as string] : []))
+  const supplementNote = caseData.supplementNote ?? (merchantRequest?.note ? redactRawUuid(merchantRequest.note, 'KYB') : null)
   const stepIdx = activeStepperIndex(caseData.branch)
   const stepItems = [copy.overview.steps.prepare, copy.overview.steps.review, copy.overview.steps.supplement, copy.overview.steps.verified] as const
 
-  const showSubmissionPanel = caseData.branch === 'kyb' || caseData.branch === 'kybmore' || (caseData.branch === 'recheck' && recheckFormOpen)
+  const showSubmissionPanel =
+    filedAs !== null || caseData.branch === 'kyb' || caseData.branch === 'kybmore' || (caseData.branch === 'recheck' && recheckFormOpen)
 
   const keyedPrerequisites = buildKeyedPrerequisites(caseData.missingPrerequisites, copy.prerequisites)
-  const keyedSupplements = buildKeyedStrings(caseData.supplementItems.length > 0 ? caseData.supplementItems : [copy.branches.kybmore.defaultItem])
+  const supplementItems = caseData.supplementItems.length > 0 ? caseData.supplementItems : requestedItems
+  const keyedSupplements = buildKeyedStrings(supplementItems.length > 0 ? supplementItems : [copy.branches.kybmore.defaultItem])
+
+  const panelMode = caseData.branch === 'kybmore' ? 'supplement' : caseData.branch === 'recheck' ? 'recheck' : 'initial'
 
   const appealHeadingId = `${idPrefix}-appeal-heading`
   const appealReasonId = `${idPrefix}-appeal-reason`
@@ -497,10 +503,10 @@ export function VerificationWorkbench({ locale, initialContext, nowMs, reviewRea
               <p data-slot="rejection-category-text" className="type-body-strong text-ink [overflow-wrap:anywhere]">
                 {copy.branches.kybdeny.categories[caseData.rejectionCategory]}
               </p>
-              {rejectionNote ? (
+              {caseData.rejectionNote ? (
                 <div className="border-t border-line pt-2">
                   <p className="type-caption text-ink-muted">{copy.branches.kybdeny.reasonNoteLabel}</p>
-                  <p className="type-body text-ink [overflow-wrap:anywhere]">{rejectionNote}</p>
+                  <p className="type-body text-ink [overflow-wrap:anywhere]">{caseData.rejectionNote}</p>
                 </div>
               ) : null}
             </div>
@@ -799,7 +805,14 @@ export function VerificationWorkbench({ locale, initialContext, nowMs, reviewRea
       {showSubmissionPanel ? (
         <VerificationSubmissionPanel
           copy={copy.submission}
-          mode={caseData.branch === 'kybmore' ? 'supplement' : caseData.branch === 'recheck' ? 'recheck' : 'initial'}
+          mode={filedAs ?? panelMode}
+          onFiled={() => {
+            setFiledAs(panelMode)
+            setLoadState({
+              kind: 'ready',
+              data: { ...caseData, hasCaseRecord: true, rawStatus: 'IN_REVIEW', branch: 'kybpending', reviewRound: caseData.reviewRound ?? 1 },
+            })
+          }}
         />
       ) : null}
     </div>

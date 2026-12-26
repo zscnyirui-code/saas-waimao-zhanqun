@@ -33,7 +33,9 @@ const uid = (n: number) => `a4120000-0000-4000-8000-${String(n).padStart(12, '0'
 const [A, B, OWNER, ADMIN, OUTSIDER, FIRST_STAFF, SECOND_STAFF] = [uid(1), uid(2), uid(11), uid(12), uid(13), uid(21), uid(22)]
 const licence = (label: string) => Buffer.concat([Buffer.from(`%PDF-1.4 ${label} `), Buffer.from(Array.from({ length: 256 }, (_, i) => i))])
 const [OLD, NEW] = [licence('first scan'), licence('clearer scan')]
-const WHY = 'The registration number on the certificate is unreadable.'
+const WHY = 'Internal: registry mismatch, possible forged seal.'
+const NOTE = 'Please upload page 2 with the company seal clearly visible.'
+const ITEMS = ['BUSINESS_REGISTRATION_PROOF']
 
 describe('A4 resubmission after a request for more information', () => {
   let tdb: TestDb
@@ -88,6 +90,59 @@ describe('A4 resubmission after a request for more information', () => {
     vi.unstubAllGlobals()
     return text
   }
+  // the owner resubmits through the form itself: the page must say "under review" at once, with no reload
+  const submitInPage = async (file: Buffer, name: string) => {
+    ctx.session = { tenantId: A, userId: OWNER }
+    ctx.locale = 'en'
+    const page = (await SettingsVerificationPage()) as ReactElement<{ children: ReactElement<{ children: ReactElement[] }> }>
+    const workbench = [page.props.children.props.children].flat().find((el) => el.type === VerificationWorkbench) as ReactElement
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+    vi.stubGlobal('fetch', async (url: string, init?: { body?: string }) => {
+      const request = new Request(`${ORIGIN}${url}`, init?.body ? { method: 'POST', body: init.body } : {})
+      Object.defineProperty(request, 'headers', { value: new Map([['origin', ORIGIN]]) })
+      return init?.body ? submit(request) : status(request)
+    })
+    const host = document.body.appendChild(document.createElement('div'))
+    const view = createRoot(host)
+    await act(async () => {
+      view.render(h(NextIntlClientProvider, { locale: 'en', messages: MESSAGES.en }, workbench))
+    })
+    const until = (check: () => void) =>
+      vi.waitFor(async () => {
+        await act(async () => {})
+        check()
+      })
+    const branch = () => host.querySelector('[data-slot="verification-branch-panel"]')?.getAttribute('data-branch')
+    await until(() => expect(branch()).toBe('kybmore'))
+    const field = <T extends Element = HTMLInputElement>(selector: string) => host.querySelector(selector) as unknown as T
+    const type = async (selector: string, value: string) => {
+      const el = field(selector)
+      await act(async () => {
+        Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value')?.set?.call(el, value)
+        el.dispatchEvent(new Event('input', { bubbles: true }))
+        el.dispatchEvent(new Event('change', { bubbles: true }))
+      })
+    }
+    await type('[id$="-legalName"]', 'Acme Lighting Sdn Bhd')
+    await type('[id$="-countryRegion"]', 'MY')
+    await type('[id$="-registrationNumber"]', '202601000001')
+    await type('[id$="-legalRepresentative"]', 'Lee')
+    await type('[id$="-registeredAddress"]', 'Street 1')
+    await type('[data-ubo-field="fullName"]', 'Lee')
+    await type('[data-ubo-field="sharePct"]', '100')
+    const licenceInput = field('[id$="-licenseFile"]')
+    Object.defineProperty(licenceInput, 'files', { value: [new File([new Uint8Array(file)], name, { type: 'application/pdf' })] })
+    await act(async () => {
+      licenceInput.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    await act(async () => field('input[name="uboDeclaration"]').click())
+    await act(async () => field('[data-slot="kyb-submit-btn"]').click())
+    await until(() => expect(host.querySelector('[data-slot="kyb-manual-queue-receipt"]')).not.toBeNull())
+    expect(branch()).toBe('kybpending')
+    await act(async () => view.unmount())
+    host.remove()
+    vi.unstubAllGlobals()
+  }
   // Ops asks for the documents, a second staff member approves, then records the company check by hand
   const review = async () => {
     await changeKybViewAccessInDb(ops(), { staffId: FIRST_STAFF, caseId, body: { op: 'request', reason: 'check this submission' } })
@@ -117,6 +172,7 @@ describe('A4 resubmission after a request for more information', () => {
       expectedVersion: Number(row?.version),
       decision: 'NEEDS_INFO',
       reason: WHY,
+      merchantRequest: { items: ITEMS, note: NOTE },
       idempotencyKey: `kyb-resubmit-test-${decisions}-000000`,
     })
     expect(done.ok).toBe(true)
@@ -171,16 +227,24 @@ describe('A4 resubmission after a request for more information', () => {
     expect(await review()).toEqual([OLD])
     await askForMore()
 
-    expect(await pageText(OWNER)).toContain(WHY)
-    expect(await pageText(OWNER, A, 'zh-CN')).toContain(WHY)
-    expect(await pageText(ADMIN)).not.toContain(WHY)
-    expect(await pageText(OUTSIDER, B)).not.toContain(WHY)
+    for (const [locale, item] of [
+      ['en', 'Certified business registration extract'],
+      ['zh-CN', '最新企业注册登记证明核验件'],
+    ]) {
+      const seen = await pageText(OWNER, A, locale)
+      expect(seen).toContain(item)
+      expect(seen).toContain(NOTE)
+      expect(seen).not.toContain(WHY)
+      expect(seen).not.toContain('BUSINESS_REGISTRATION_PROOF')
+    }
+    expect(await pageText(ADMIN)).not.toContain(NOTE)
+    expect(await pageText(OUTSIDER, B)).not.toContain(NOTE)
     expect(await send(ADMIN, NEW, 'new.pdf')).toBe(403)
     expect(await send(OUTSIDER, NEW, 'new.pdf')).toBe(403)
 
     // the same file again
-    expect(await send(OWNER, OLD, 'first.pdf')).toBe(201)
-    expect(await pageText(OWNER)).not.toContain(WHY)
+    await submitInPage(OLD, 'first.pdf')
+    expect(await pageText(OWNER)).not.toContain(NOTE)
     expect(await review()).toEqual([OLD])
     await askForMore()
 

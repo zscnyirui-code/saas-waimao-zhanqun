@@ -460,6 +460,8 @@ export function KybReviewWorkbench({
             ? [validation.normalizedReason, supplements.join(', '), validation.normalizedGuidance].filter(Boolean).join('\n')
             : validation.normalizedReason
         // Keep the same command id for a lost-response retry of unchanged inputs.
+        // what the merchant reads: the ticked items and the note written for them, never the internal reason
+        const merchantRequest = localDraft.decision === 'REQUEST_MORE_INFO' ? { items: supplements, note: validation.normalizedGuidance ?? '' } : undefined
         const fingerprint = JSON.stringify([loadedCase.apiCaseId, expectedVersion, localDraft.decision, liveReason])
         if (serverMode && liveIdempotency.current?.fingerprint !== fingerprint) {
           liveIdempotency.current = { fingerprint, key: crypto.randomUUID() }
@@ -469,6 +471,7 @@ export function KybReviewWorkbench({
           expectedVersion,
           decision: localDraft.decision === 'APPROVE' ? 'APPROVED' : localDraft.decision === 'REJECT' ? 'REJECTED' : 'NEEDS_INFO',
           reason: liveReason,
+          merchantRequest,
           idempotencyKey: liveIdempotency.current?.key,
           staffRiskLevel: highRisk ? 'HIGH' : 'NORMAL',
           reviewMode: highRisk ? 'SECOND_PERSON' : 'NONE',

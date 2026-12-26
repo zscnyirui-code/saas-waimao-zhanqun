@@ -346,6 +346,7 @@ export async function submitOpsKybDecisionFromApi(
     expectedVersion: b.expectedVersion as number,
     decision: b.decision as OpsKybDecisionStatus,
     reason: b.reason as string,
+    merchantRequest: b.merchantRequest,
     idempotencyKey: b.idempotencyKey as string,
     riskLevel: (b.riskLevel as OpsKybRiskLevel | null | undefined) ?? null,
     riskScore: (b.riskScore as number | null | undefined) ?? null,

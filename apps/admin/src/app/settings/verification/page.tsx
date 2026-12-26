@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
-import { readKybReviewReason } from '@/server/kyb-review-reason'
+import { readKybMerchantRequest } from '@/server/kyb-merchant-request'
 import { requireSession } from '@/server/session'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
@@ -29,9 +29,9 @@ export default async function SettingsVerificationPage() {
     rawUserId: session.userId,
   })
 
-  const reviewReason =
+  const merchantRequest =
     !unprovisionedDemo && hasConfiguredDatabaseUrl() && isValidUuid(session.tenantId) && isValidUuid(session.userId)
-      ? await readKybReviewReason(await getDb(), session).catch(() => null)
+      ? await readKybMerchantRequest(await getDb(), session).catch(() => null)
       : null
 
   return (
@@ -55,7 +55,7 @@ export default async function SettingsVerificationPage() {
         {unprovisionedDemo ? (
           <LocalDemoNotice locale={locale} />
         ) : (
-          <VerificationWorkbench key={randomUUID()} locale={locale} initialContext={initialContext} reviewReason={reviewReason} />
+          <VerificationWorkbench key={randomUUID()} locale={locale} initialContext={initialContext} merchantRequest={merchantRequest} />
         )}
       </div>
     </AppShell>

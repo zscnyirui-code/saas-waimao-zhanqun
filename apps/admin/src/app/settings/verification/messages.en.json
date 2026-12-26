@@ -70,6 +70,12 @@
       "title": "Provide supplemental verification materials requested by reviewers",
       "desc": "Compliance reviewers requested updates on the following items. Reconcile each item and resubmit below:",
       "itemsHeading": "Requested supplement items",
+      "items": {
+        "BUSINESS_REGISTRATION_PROOF": "Certified business registration extract",
+        "BENEFICIAL_OWNER_DECLARATION": "Signed ultimate beneficial owner declaration",
+        "ADDRESS_UTILITY_STATEMENT": "Operating address utility or lease statement within last 3 months",
+        "AUTHORIZED_SIGNATORY_LETTER": "Authorized signatory appointment letter"
+      },
       "defaultItem": "Verify that your latest stamped registration scan, registered address, and beneficial owner equity proof are complete and legible.",
       "reviewerNoteLabel": "Reviewer instructions"
     },
