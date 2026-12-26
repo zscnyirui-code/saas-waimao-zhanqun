@@ -4,6 +4,7 @@
 import { type FormEvent, type RefObject, useEffect, useId, useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
+import { getDepositCopy, splitDeposit } from './payment-deposit'
 import type { PaymentCopy } from './payment-messages'
 import {
   formatExactMinorAmount,
@@ -21,13 +22,26 @@ export interface PaymentCreateDialogProps {
   readonly open: boolean
   readonly onOpenChange: (open: boolean) => void
   readonly copy: PaymentCopy
+  readonly locale: string
+  /** 已经发起过收款的报价：付款计划已定，不能再设定金比例 */
+  readonly plannedQuoteIds: ReadonlySet<string>
   readonly quotes: readonly PaymentQuoteSummaryItem[]
   readonly channels: PaymentChannelsSnapshot
   readonly returnFocusRef?: RefObject<HTMLElement | null>
-  readonly onCreated: (created: PaymentRequestViewItem) => Promise<void> | void
+  readonly onCreated: (created: PaymentRequestViewItem, milestoneCount?: number) => Promise<void> | void
 }
 
-export function PaymentCreateDialog({ open, onOpenChange, copy, quotes, channels, returnFocusRef, onCreated }: PaymentCreateDialogProps) {
+export function PaymentCreateDialog({
+  open,
+  onOpenChange,
+  copy,
+  locale,
+  plannedQuoteIds,
+  quotes,
+  channels,
+  returnFocusRef,
+  onCreated,
+}: PaymentCreateDialogProps) {
   const formUid = useId()
   const issuedQuotes = useMemo(() => quotes.filter((q) => ['SENT', 'VIEWED', 'ACCEPTED'].includes(q.status.toUpperCase())), [quotes])
 
@@ -50,6 +64,7 @@ export function PaymentCreateDialog({ open, onOpenChange, copy, quotes, channels
   const [paymentLinkUrl, setPaymentLinkUrl] = useState('')
   const [paymentLinkLabel, setPaymentLinkLabel] = useState('')
   const [milestoneSeq, setMilestoneSeq] = useState('1')
+  const [depositPercent, setDepositPercent] = useState('')
   const [expiryDays, setExpiryDays] = useState('7')
   const [note, setNote] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -75,11 +90,17 @@ export function PaymentCreateDialog({ open, onOpenChange, copy, quotes, channels
     setPaymentLinkUrl('')
     setPaymentLinkLabel('')
     setMilestoneSeq('1')
+    setDepositPercent('')
     setExpiryDays('7')
     setNote('')
     setSubmitting(false)
     setErrorMessage(null)
   }, [open, issuedQuotes, channels])
+
+  const depositCopy = getDepositCopy(locale)
+  const selectedQuote = issuedQuotes.find((q) => q.id === selectedQuoteId)
+  const canSplit = selectedQuote !== undefined && (selectedQuote.milestoneCount ?? 1) <= 1 && !plannedQuoteIds.has(selectedQuote.id)
+  const split = canSplit ? splitDeposit(selectedQuote.totalMinor, depositPercent.trim()) : null
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -103,6 +124,11 @@ export function PaymentCreateDialog({ open, onOpenChange, copy, quotes, channels
         setErrorMessage(copy.createDialog.validationMissingLink)
         return
       }
+    }
+
+    if (canSplit && depositPercent.trim() && !split) {
+      setErrorMessage(depositCopy.invalid)
+      return
     }
 
     const parsedSeq = Math.min(10, Math.max(1, Number.parseInt(milestoneSeq, 10) || 1))
@@ -131,6 +157,12 @@ export function PaymentCreateDialog({ open, onOpenChange, copy, quotes, channels
       }
     }
 
+    if (split) payload.planMilestones = split
+    // an empty field means the whole amount: say so, or a split stored since this page was loaded would be used without notice
+    else if (canSplit) {
+      payload.planMilestones = [{ seq: 1, kind: 'DEPOSIT', label: '100% Order Settlement', amountMinor: selectedQuote.totalMinor }]
+    }
+
     if (note.trim()) {
       payload.note = note.trim()
     }
@@ -148,12 +180,15 @@ export function PaymentCreateDialog({ open, onOpenChange, copy, quotes, channels
       const data = (await res.json().catch(() => ({}))) as {
         code?: string
         error?: string
+        reason?: string
         paymentRequest?: PaymentRequestViewItem
       }
 
       if (!res.ok || !data.paymentRequest) {
         const errCode = data.code ?? data.error ?? ''
-        if (errCode === 'conflict') {
+        if (data.reason === 'payment_plan_changed') {
+          setErrorMessage(depositCopy.planChanged)
+        } else if (errCode === 'conflict') {
           setErrorMessage(copy.createDialog.submitFailedConflict)
         } else if (errCode === 'precondition_failed') {
           setErrorMessage(copy.createDialog.submitFailedPrecondition)
@@ -165,7 +200,7 @@ export function PaymentCreateDialog({ open, onOpenChange, copy, quotes, channels
         return
       }
 
-      await onCreated(data.paymentRequest)
+      await onCreated(data.paymentRequest, split?.length)
       onOpenChange(false)
     } catch {
       setErrorMessage(copy.createDialog.submitFailedGeneric)
@@ -186,6 +221,7 @@ export function PaymentCreateDialog({ open, onOpenChange, copy, quotes, channels
   const seqSelectId = `${formUid}-milestone-seq`
   const expirySelectId = `${formUid}-expiry-days`
   const noteInputId = `${formUid}-note`
+  const depositId = `${formUid}-deposit`
 
   return (
     <Dialog
@@ -228,6 +264,7 @@ export function PaymentCreateDialog({ open, onOpenChange, copy, quotes, channels
               onChange={(e) => {
                 setSelectedQuoteId(e.target.value)
                 setMilestoneSeq('1')
+                setDepositPercent('')
                 setErrorMessage(null)
               }}
               className="min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
@@ -263,6 +300,38 @@ export function PaymentCreateDialog({ open, onOpenChange, copy, quotes, channels
             />
           </div>
         )}
+
+        {canSplit ? (
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor={depositId} className="type-body-strong text-ink">
+              {depositCopy.label}
+            </label>
+            <span id={`${depositId}-hint`} className="type-caption text-ink-muted">
+              {depositCopy.hint}
+            </span>
+            <input
+              id={depositId}
+              name="depositPercent"
+              type="text"
+              inputMode="numeric"
+              value={depositPercent}
+              aria-describedby={`${depositId}-hint`}
+              onChange={(e) => {
+                setDepositPercent(e.target.value)
+                setErrorMessage(null)
+              }}
+              autoComplete="off"
+              className="min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
+            />
+            {split ? (
+              <output htmlFor={depositId} className="type-caption text-ink">
+                {depositCopy.preview
+                  .replace('{deposit}', formatExactMinorAmount(selectedQuote.currency, split[0].amountMinor))
+                  .replace('{balance}', formatExactMinorAmount(selectedQuote.currency, split[1].amountMinor))}
+              </output>
+            ) : null}
+          </div>
+        ) : null}
 
         <fieldset className="space-y-2">
           <legend className="type-body-strong text-ink">{copy.createDialog.methodLegend}</legend>

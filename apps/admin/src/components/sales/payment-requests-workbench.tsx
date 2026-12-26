@@ -53,7 +53,7 @@ export function PaymentRequestsWorkbench({ locale, initialSnapshot }: PaymentReq
 
   const [rows, setRows] = useState<readonly PaymentRequestViewItem[]>(() => (hasInitial ? initialSnapshot.paymentRequests : []))
   const [channels, setChannels] = useState<PaymentChannelsSnapshot>(() => (hasInitial ? initialSnapshot.channels : EMPTY_PAYMENT_CHANNELS))
-  const [quotes] = useState<readonly PaymentQuoteSummaryItem[]>(() => (hasInitial && initialSnapshot.quotes ? initialSnapshot.quotes : []))
+  const [quotes, setQuotes] = useState<readonly PaymentQuoteSummaryItem[]>(() => (hasInitial && initialSnapshot.quotes ? initialSnapshot.quotes : []))
 
   const [statusFilter, setStatusFilter] = useState<PaymentFilterKey>('ALL')
   const [searchQuery, setSearchQuery] = useState('')
@@ -150,8 +150,10 @@ export function PaymentRequestsWorkbench({ locale, initialSnapshot }: PaymentReq
   }, [])
 
   const handleCreated = useCallback(
-    async (_created: PaymentRequestViewItem) => {
+    async (created: PaymentRequestViewItem, milestoneCount?: number) => {
       await loadPaymentRequests('refresh')
+      // 刚建的分期计划：让尾款（#2）不用刷新页面就能选
+      if (milestoneCount) setQuotes((prev) => prev.map((q) => (q.id === created.quoteId ? { ...q, milestoneCount } : q)))
     },
     [loadPaymentRequests],
   )
@@ -482,6 +484,8 @@ export function PaymentRequestsWorkbench({ locale, initialSnapshot }: PaymentReq
         open={createOpen}
         onOpenChange={setCreateOpen}
         copy={copy}
+        locale={locale}
+        plannedQuoteIds={new Set(rows.map((row) => row.quoteId))}
         quotes={quotes}
         channels={channels}
         returnFocusRef={createTriggerRef}

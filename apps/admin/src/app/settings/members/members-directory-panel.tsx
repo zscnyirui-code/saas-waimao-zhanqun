@@ -2,7 +2,14 @@
 
 import type { EnabledAdminLocale } from '@platform/i18n'
 import { Button } from '@/components/ui/button'
-import { formatMemberTimestamp, type MemberRole, type MembersInviteMessages, type WorkspaceMemberRecord } from './members-invite-model'
+import {
+  type AssignableInviteRole,
+  formatMemberTimestamp,
+  isAssignableInviteRole,
+  type MemberRole,
+  type MembersInviteMessages,
+  type WorkspaceMemberRecord,
+} from './members-invite-model'
 
 export interface MembersDirectoryPanelProps {
   readonly locale: EnabledAdminLocale
@@ -14,6 +21,12 @@ export interface MembersDirectoryPanelProps {
   readonly canManage: boolean
   readonly seatCapReached: boolean
   readonly loading: boolean
+  readonly assignableRoles: readonly AssignableInviteRole[]
+  readonly roleDrafts: Readonly<Record<string, { readonly role: AssignableInviteRole }>>
+  readonly savingRole: boolean
+  readonly onChooseRole: (member: WorkspaceMemberRecord, role: AssignableInviteRole) => void
+  readonly onSaveRole: (member: WorkspaceMemberRecord) => void
+  readonly onCancelRole: (member: WorkspaceMemberRecord) => void
   readonly onOpenInviteDialog: (trigger: HTMLButtonElement) => void
 }
 
@@ -27,11 +40,20 @@ export function MembersDirectoryPanel({
   canManage,
   seatCapReached,
   loading,
+  assignableRoles,
+  roleDrafts,
+  savingRole,
+  onChooseRole,
+  onSaveRole,
+  onCancelRole,
   onOpenInviteDialog,
 }: MembersDirectoryPanelProps) {
   const d = copy.directory
 
   const roleLabelOf = (role: MemberRole): string => copy.roles[role]
+
+  // “保存”“取消”随后会消失，先把焦点交给同一行的下拉框，键盘用户不掉回页面开头。
+  const focusRoleSelect = (button: HTMLButtonElement) => button.closest('[data-slot="member-row"]')?.querySelector('select')?.focus()
 
   return (
     <section
@@ -106,6 +128,11 @@ export function MembersDirectoryPanel({
                 const displayName = member.name || d.unnamedMember
                 const lastLoginText = formatMemberTimestamp(member.lastLoginAt, locale, d.neverLoggedIn)
                 const isSuspended = member.status === 'SUSPENDED'
+                // assignableRoles 永不含 OWNER；当前角色不在其中的行（含所有者）和本人的行只显示文字。
+                const canSetRole =
+                  canManage && !member.isCurrentUser && !isSuspended && isAssignableInviteRole(member.role) && assignableRoles.includes(member.role)
+                const draftRole = roleDrafts[member.targetId]?.role
+                const pendingRole = canSetRole && draftRole && draftRole !== member.role ? draftRole : null
 
                 return (
                   <tr
@@ -133,9 +160,62 @@ export function MembersDirectoryPanel({
 
                     <td className="flex flex-wrap items-baseline justify-between gap-2 py-1 text-sm md:table-cell md:px-4 md:py-3.5">
                       <span className="text-xs font-medium text-ink-muted md:hidden">{d.colRole}</span>
-                      <span className="inline-flex items-center rounded-[var(--radius-pill)] border border-line bg-surface px-2.5 py-0.5 text-xs font-medium text-ink">
-                        {roleLabelOf(member.role)}
-                      </span>
+                      {canSetRole ? (
+                        <div className="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-2 md:justify-start">
+                          {/* 保存期间用 aria-disabled 而非 disabled，键盘焦点不丢；重复操作由工作台拦截。 */}
+                          <select
+                            aria-label={`${d.roleSelectLabel} ${displayName} (${member.email})`}
+                            aria-disabled={savingRole}
+                            value={pendingRole ?? member.role}
+                            onChange={(event) => {
+                              if (isAssignableInviteRole(event.currentTarget.value)) onChooseRole(member, event.currentTarget.value)
+                            }}
+                            className="min-h-11 min-w-0 max-w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-2 text-sm text-ink aria-disabled:opacity-60"
+                          >
+                            {assignableRoles.map((role) => (
+                              <option key={role} value={role}>
+                                {roleLabelOf(role)}
+                              </option>
+                            ))}
+                          </select>
+                          {pendingRole ? (
+                            <div className="flex gap-2">
+                              <Button
+                                type="button"
+                                variant="default"
+                                data-action="save-member-role"
+                                aria-label={`${d.roleSave} ${displayName} (${member.email})`}
+                                aria-disabled={savingRole}
+                                onClick={(event) => {
+                                  focusRoleSelect(event.currentTarget)
+                                  onSaveRole(member)
+                                }}
+                                className="ui-press-primary min-h-11 aria-disabled:opacity-60"
+                              >
+                                {d.roleSave}
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                data-action="cancel-member-role"
+                                aria-label={`${d.roleCancel} ${displayName} (${member.email})`}
+                                aria-disabled={savingRole}
+                                onClick={(event) => {
+                                  focusRoleSelect(event.currentTarget)
+                                  onCancelRole(member)
+                                }}
+                                className="min-h-11 aria-disabled:opacity-60"
+                              >
+                                {d.roleCancel}
+                              </Button>
+                            </div>
+                          ) : null}
+                        </div>
+                      ) : (
+                        <span className="inline-flex items-center rounded-[var(--radius-pill)] border border-line bg-surface px-2.5 py-0.5 text-xs font-medium text-ink">
+                          {roleLabelOf(member.role)}
+                        </span>
+                      )}
                     </td>
 
                     <td className="flex flex-wrap items-baseline justify-between gap-2 py-1 text-sm text-ink-muted md:table-cell md:px-4 md:py-3.5">

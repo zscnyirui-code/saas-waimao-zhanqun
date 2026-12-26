@@ -1,6 +1,6 @@
 // Charges already deducted from this workspace's wallet, newest first, one page at a time.
 import { z } from 'zod'
-import { microsPerMinorUnit, requireActiveWalletMemberRole, toBigIntSafe, toShortWalletCode } from '@/app/api/wallet/_shared'
+import { microsPerMinorUnit, requireActiveWalletMemberRole, toBigIntSafe, toShortWalletCode, USAGE_CHARGE_STATE_SQL } from '@/app/api/wallet/_shared'
 import { jsonFailure, jsonOk, mapRouteError, requireApiSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { SANDBOX_TASK_KEY } from '@/server/payment-sandbox'
@@ -27,7 +27,7 @@ interface UsageRow {
   model: string | null
   input_price: string | null
   output_price: string | null
-  status: 'SETTLED' | 'DISPUTED' | 'ADJUSTED'
+  status: 'SETTLED' | 'DISPUTED' | 'DECLINED' | 'REFUNDED'
 }
 
 /** Prices are in US dollars, up to 6 decimals */
@@ -63,15 +63,11 @@ export async function GET(request: Request): Promise<Response> {
           WHERE u.tenant_id = $1::uuid`
       const total = await tx.query<{ n: number }>(`SELECT count(*)::int AS n ${from}`, [session.tenantId])
       const rows = await tx.query<UsageRow>(
-        `SELECT c.*, p.model, p.input_price_per_mtok_micros::text AS input_price, p.output_price_per_mtok_micros::text AS output_price,
-                CASE WHEN EXISTS (SELECT 1 FROM wallet_ledger r WHERE r.tenant_id = $1::uuid AND r.reverses_entry_id = c.entry_id) THEN 'ADJUSTED'
-                     WHEN EXISTS (SELECT 1 FROM ticket t WHERE t.tenant_id = $1::uuid AND t.category = 'BILLING_DISPUTE'
-                                     AND t.context->>'usageChargeId' = c.id) THEN 'DISPUTED'
-                     ELSE 'SETTLED' END AS status
+        `SELECT c.*, p.model, p.input_price_per_mtok_micros::text AS input_price, p.output_price_per_mtok_micros::text AS output_price
            FROM (SELECT u.id::text AS id, to_char(u.occurred_at AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI "UTC"') AS at, u.task_key, u.run_id::text AS run_id,
                         u.currency, u.input_tokens::text AS input_tokens, u.output_tokens::text AS output_tokens, u.quantity::text AS quantity,
                         u.price_micros::text AS price_micros, u.amount_micros::text AS amount, l.balance_after_micros::text AS balance,
-                        l.id AS entry_id, l.seq, u.occurred_at, u.price_item_id
+                        l.seq, u.occurred_at, u.price_item_id, ${USAGE_CHARGE_STATE_SQL} AS status
                    ${from}
                   ORDER BY l.seq DESC, u.occurred_at DESC, u.id LIMIT $2 OFFSET $3) c
            LEFT JOIN price_item p ON p.id = c.price_item_id
@@ -100,7 +96,7 @@ export async function GET(request: Request): Promise<Response> {
             deductedMinor: String(toBigIntSafe(row.amount) / perMinor),
             balanceAfterMinor: String(toBigIntSafe(row.balance) / perMinor),
             taskId: toShortWalletCode(row.run_id ?? row.id, 'TSK'),
-            status: row.status,
+            status: row.status === 'REFUNDED' ? 'ADJUSTED' : row.status,
           }
         }),
       }

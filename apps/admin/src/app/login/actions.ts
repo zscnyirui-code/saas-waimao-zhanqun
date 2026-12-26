@@ -16,7 +16,7 @@ import {
 } from '@/server/auth'
 import { inviteTokenFromPath } from '@/server/invite-join'
 import { cookieSecure } from '@/server/profile'
-import { checkPreLockedChallenge, recordFailedChallengeAttempt, resetChallengeAttempts, sanitizeLoginNextPath } from './login-guard-model'
+import { checkPreLockedChallenge, LIMITED_LOCKOUT_SEC, recordFailedChallengeAttempt, resetChallengeAttempts, sanitizeLoginNextPath } from './login-guard-model'
 import type { LoginState } from './state'
 
 /** 验证码 10 分钟内有效，记着它的 Cookie 也只留 10 分钟 */
@@ -69,11 +69,21 @@ export async function verifyCode(prev: LoginState, formData: FormData): Promise<
 
   const requestHeaders = await headers()
   const ip = requestHeaders.get('x-forwarded-for')?.split(',')[0]?.trim() ?? ''
+  let refusal: { reason: 'noAccount' } | { reason: 'locked'; lockedUntil: string | null } | undefined
   const result = await completeEmailLogin(challengeId, code, {
     userAgent: requestHeaders.get('user-agent'),
     ip: isIP(ip) ? ip : null,
     invite: inviteTokenFromPath(safeNext),
+    onRefused: (r) => {
+      refusal = r
+    },
   })
+  if (refusal) {
+    const shown = { step: 'code' as const, ...(prev.email ? { email: prev.email } : {}), ...(prev.devCode ? { devCode: prev.devCode } : {}) }
+    if (refusal.reason === 'noAccount') return { ...shown, error: 'noAccount' }
+    const until = refusal.lockedUntil ? Date.parse(refusal.lockedUntil) : Date.now() + LIMITED_LOCKOUT_SEC * 1000
+    return { ...shown, error: 'limited', retryAfterSec: Math.max(1, Math.ceil((until - Date.now()) / 1000)) }
+  }
   if (!result) {
     const tracked = recordFailedChallengeAttempt({
       challengeId,
