@@ -3,33 +3,48 @@ import { requireOpsSession } from '@/components/legal-compliance/ops-route-sessi
 import { OpsStatementPage } from '@/components/ops-not-configured'
 import { loadOpsAppeals } from '@/server/ops-appeals'
 import { formatOpsMalaysiaDateTime } from '@/server/staff-session'
+import { AppealDecision } from './appeal-decision'
+import en from './messages.en.json'
+import zhCN from './messages.zh-CN.json'
 
 export const dynamic = 'force-dynamic'
 
 export default async function AppealsPage() {
   await requireOpsSession('/appeals')
   const [locale, appeals] = await Promise.all([getLocale(), loadOpsAppeals()])
-  const en = locale === 'en'
+  const c = locale === 'en' ? en : zhCN
   return (
-    <OpsStatementPage
-      slug="appeals"
-      statement={{
-        en: 'Merchant appeals on record. Deciding an appeal is not configured on this page.',
-        zh: '已记录的商户申诉。本页尚未配置申诉裁决功能。',
-      }}
-    >
+    <OpsStatementPage slug="appeals" statement={{ en: en.statement, zh: zhCN.statement }}>
       {appeals === null ? (
         <p role="alert" className="text-sm text-danger">
-          {en ? 'The appeal records could not be read.' : '申诉记录读取失败。'}
+          {c.loadFailed}
         </p>
       ) : appeals.length === 0 ? (
-        <p className="text-sm text-ink-muted">{en ? 'No appeal has been submitted.' : '还没有任何申诉。'}</p>
+        <p className="text-sm text-ink-muted">{c.empty}</p>
       ) : (
         <ul className="divide-y divide-line">
           {appeals.map((a) => (
-            <li key={a.id} className="py-2 text-sm text-ink [overflow-wrap:anywhere]">
-              {a.tenant} · {formatOpsMalaysiaDateTime(a.submittedAtIso)} ·{' '}
-              {a.outcome === 'UPHELD' ? (en ? 'Upheld' : '维持处置') : a.outcome ? (en ? 'Overturned' : '撤销处置') : en ? 'Awaiting decision' : '待裁决'}
+            <li key={a.id} data-appeal-row="" className="space-y-2 py-3 text-sm text-ink [overflow-wrap:anywhere]">
+              <p className="font-medium">
+                {a.tenant} · {c.kinds[a.kind as keyof typeof c.kinds] ?? a.kind} · {formatOpsMalaysiaDateTime(a.submittedAtIso)} ·{' '}
+                {a.outcome === 'UPHELD' ? c.upheld : a.outcome ? c.overturned : c.awaiting}
+              </p>
+              <p className="text-ink-muted">
+                {c.action}: {a.merchantNotice}
+              </p>
+              <p className="whitespace-pre-line">
+                {c.appeal}: {a.appealText}
+              </p>
+              {a.decisionNote ? (
+                <p>
+                  {c.decision}: {a.decisionNote}
+                </p>
+              ) : null}
+              {a.canDecide ? (
+                <AppealDecision locale={locale} actionId={a.id} />
+              ) : a.outcome === null ? (
+                <p className="text-xs text-ink-muted">{c.otherStaff}</p>
+              ) : null}
             </li>
           ))}
         </ul>

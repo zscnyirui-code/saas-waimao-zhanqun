@@ -173,7 +173,7 @@ export async function queryOpsQueuePageFromDb(
     typeof input.pageSize === 'number' && Number.isInteger(input.pageSize) && input.pageSize >= 1
       ? Math.min(input.pageSize, MAX_OPS_QUEUE_PAGE_SIZE)
       : DEFAULT_OPS_QUEUE_PAGE_SIZE
-  const qaIds = input.qaTenantIds && input.qaTenantIds.length > 0 ? input.qaTenantIds.map((id) => id.toLowerCase()) : null
+  const qaIds = input.qaTenantIds ? input.qaTenantIds.map((id) => id.toLowerCase()) : null
 
   return db.asPlatform({ staffId: input.staffId, reason: input.reason ?? `运营台五队列分页查询:${input.queue}` }, async (tx) => {
     const fetchLimit = pageSize + 1

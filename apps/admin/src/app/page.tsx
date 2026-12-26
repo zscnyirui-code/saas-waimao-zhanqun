@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 import type { ReactNode } from 'react'
 import { AppShell } from '@/components/app-shell'
+import { EnforcementNotices } from '@/components/enforcement-notices'
 import { Icon, type IconName } from '@/components/icons'
 import { NumberTicker } from '@/components/magicui/number-ticker'
 import { MobileHomeWorklist } from '@/components/mobile/mobile-home-worklist'
@@ -10,6 +11,7 @@ import { NavIcon } from '@/components/nav-icons'
 import { getDb } from '@/server/db'
 import { canQueryAdminTenantBusinessData, loadAdminHomeLiveSnapshot } from '@/server/home-dashboard-pg'
 import { loadMaterialGaps } from '@/server/material-gaps'
+import { loadMerchantEnforcement } from '@/server/merchant-enforcement'
 import { requireSession } from '@/server/session'
 
 export const dynamic = 'force-dynamic'
@@ -149,6 +151,14 @@ export default async function HomePage() {
   const liveSnapshot =
     status.ok && status.db && canQueryAdminTenantBusinessData(session, status.roles) ? await loadAdminHomeLiveSnapshot(status.db, session) : null
 
+  // null only when the read failed
+  const enforcements =
+    status.db && canQueryAdminTenantBusinessData(session, status.roles)
+      ? await loadMerchantEnforcement(status.db, session).then(
+          (view) => view.actions,
+          () => null,
+        )
+      : []
   const materialGaps = status.db && canQueryAdminTenantBusinessData(session, status.roles) ? await loadMaterialGaps(status.db, session) : []
 
   const statDisplay = (key: (typeof STATS)[number]['key']): { value: string; sub: string } | null => {
@@ -171,6 +181,8 @@ export default async function HomePage() {
         <h1 className="text-2xl font-semibold">{t('home.greeting')}</h1>
         <p className="mt-1 text-sm text-ink-muted">{t('home.subtitle')}</p>
       </div>
+
+      <EnforcementNotices locale={locale} actions={enforcements} />
 
       {liveSnapshot?.isZeroDataTenant ? (
         <section

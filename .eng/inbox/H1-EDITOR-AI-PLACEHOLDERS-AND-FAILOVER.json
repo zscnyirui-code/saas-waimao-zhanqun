@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "H1-EDITOR-AI-PLACEHOLDERS-AND-FAILOVER",
+      "title": "Send placeholders instead of personal data to the editor AI",
+      "kind": "fix",
+      "priority": "P0",
+      "module": "H1",
+      "deps": [],
+      "accept": "Recognised personal data is replaced by placeholders before a model call and restored exactly; a silent model is given up after 45 seconds and the backup answers."
+    },
+    {
+      "op": "task_note",
+      "id": "H1-EDITOR-AI-PLACEHOLDERS-AND-FAILOVER",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-25",
+      "task": "H1-EDITOR-AI-PLACEHOLDERS-AND-FAILOVER",
+      "title": "Send placeholders instead of personal data to the editor AI",
+      "summary": "Recognised personal data is replaced by placeholders before a model call and restored exactly; a silent model is given up after 45 seconds and the backup answers."
+    }
+  ]
+}

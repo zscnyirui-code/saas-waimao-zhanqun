@@ -6,6 +6,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
+import { OneTimeCodeInput } from '@/components/ui/one-time-code-input'
 import { cn } from '@/lib/utils'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
@@ -1447,23 +1448,18 @@ export function PaymentRequestDetailWorkbench({
                   <label htmlFor={ox01InputId} className="block type-caption font-semibold text-ink">
                     {copy.actions.ox01Label}
                   </label>
-                  <input
+                  <OneTimeCodeInput
                     id={ox01InputId}
                     ref={ox01InputRef}
-                    type="text"
-                    inputMode="numeric"
                     autoComplete="one-time-code"
-                    maxLength={6}
                     data-ox01-input={activeAction}
                     aria-invalid={ox01Error ? 'true' : 'false'}
                     aria-describedby={ox01Error ? ox01ErrorId : ox01HintId}
                     value={totpCode}
-                    onChange={(e) => {
-                      setTotpCode(e.target.value)
+                    onChange={(next) => {
+                      setTotpCode(next)
                       if (ox01Error) setOx01Error(null)
                     }}
-                    placeholder={copy.actions.ox01Placeholder}
-                    className="min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 font-mono text-sm tracking-widest text-ink focus:border-brand focus:outline-none"
                   />
                   <p id={ox01HintId} className="type-caption text-ink-muted">
                     {copy.actions.ox01Hint}

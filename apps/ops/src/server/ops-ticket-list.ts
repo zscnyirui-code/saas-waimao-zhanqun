@@ -1,0 +1,76 @@
+// 运营台支持工单列表：全部状态，按状态筛选、按标题/商户/短号搜索、分页。只读。
+
+import type { getOpsDb } from '@/server/db'
+import type { OpsTicketView } from '@/server/ops-ticket'
+import { verifyOpsPlatformStaffInDb } from '../../../../packages/db-repositories/src/ops-platform-wiring.ts'
+
+type OpsDb = Awaited<ReturnType<typeof getOpsDb>>
+
+export const OPS_TICKET_STATUSES: readonly OpsTicketView['status'][] = ['OPEN', 'WAITING_CUSTOMER', 'RESOLVED', 'CLOSED']
+const PAGE_SIZE = 25
+const MAX_PAGE = 10_000
+
+export interface OpsTicketListItem {
+  readonly id: string
+  readonly tenantId: string
+  readonly tenantName: string
+  readonly subject: string
+  readonly status: OpsTicketView['status']
+  readonly createdAt: string
+}
+
+export interface OpsTicketListQuery {
+  readonly status?: OpsTicketView['status']
+  readonly q: string
+  readonly page: number
+}
+
+export function parseOpsTicketListQuery(raw: { status?: string | string[]; q?: string | string[]; page?: string | string[] }): OpsTicketListQuery {
+  const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value)
+  const page = Number(first(raw.page) ?? 1)
+  return {
+    status: OPS_TICKET_STATUSES.find((s) => s === first(raw.status)),
+    q: (first(raw.q) ?? '').trim().slice(0, 100),
+    page: Number.isInteger(page) && page > 0 ? Math.min(page, MAX_PAGE) : 1,
+  }
+}
+
+export async function listOpsTicketsFromDb(
+  db: OpsDb,
+  input: OpsTicketListQuery & { readonly staffId: string; readonly email?: string; readonly tenantIds?: readonly string[] },
+): Promise<{ readonly items: readonly OpsTicketListItem[]; readonly hasMore: boolean }> {
+  const reason = '运营台查看支持工单列表'
+  const staff = await verifyOpsPlatformStaffInDb(db, { staffId: input.staffId, email: input.email, reason })
+  const like = input.q ? `%${input.q.replace(/[\\%_]/g, (ch) => `\\${ch}`)}%` : null
+  // 员工看到的短号是 TKT- 加工单 id 前 8 位
+  const shortId = /^(?:tkt-)?([0-9a-f]{8})$/i.exec(input.q)?.[1]?.toLowerCase() ?? null
+  return db.asPlatform({ staffId: staff.staffId, reason }, async (tx) => {
+    const found = await tx.query<Record<string, unknown>>(
+      `SELECT t.id, t.tenant_id, coalesce(nullif(tn.display_name_zh, ''), tn.legal_name, tn.slug) AS tenant_name, t.subject, t.status, t.created_at
+         FROM ticket t
+         JOIN tenant tn ON tn.id = t.tenant_id
+        WHERE ($1::uuid[] IS NULL OR t.tenant_id = ANY($1::uuid[]))
+          AND ($2::text IS NULL OR t.status = $2::text)
+          AND ($3::text IS NULL
+               OR t.subject ILIKE $3 ESCAPE '\\'
+               OR tn.legal_name ILIKE $3 ESCAPE '\\'
+               OR tn.display_name_zh ILIKE $3 ESCAPE '\\'
+               OR tn.slug ILIKE $3 ESCAPE '\\'
+               OR left(t.id::text, 8) = $4::text)
+        ORDER BY t.created_at DESC, t.id DESC
+        LIMIT $5 OFFSET $6`,
+      [input.tenantIds ?? null, input.status ?? null, like, shortId, PAGE_SIZE + 1, (input.page - 1) * PAGE_SIZE],
+    )
+    return {
+      hasMore: found.rows.length > PAGE_SIZE,
+      items: found.rows.slice(0, PAGE_SIZE).map((row) => ({
+        id: String(row.id),
+        tenantId: String(row.tenant_id),
+        tenantName: String(row.tenant_name),
+        subject: String(row.subject),
+        status: row.status as OpsTicketView['status'],
+        createdAt: new Date(row.created_at as string | Date).toISOString(),
+      })),
+    }
+  })
+}
