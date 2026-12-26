@@ -474,13 +474,25 @@ export function EditorClient({
     autosaveRef.current?.schedule(next)
   }
 
-  const replaceData = (next: Data): void => {
+  const replaceData = (next: Data): boolean => {
     if (isReadOnlyRef.current) {
       blockReadOnlyEdit()
-      return
+      return false
     }
     acceptData(next)
     setPuckKey((k) => k + 1)
+    return true
+  }
+
+  // Asks the server: another editor may have taken the lock since the last heartbeat.
+  const lockHolderNow = async (): Promise<string | null> => {
+    if (!persistedPageId) return null
+    const st = await lockStatusAction(persistedPageId)
+    if (!st.ok) throw new Error('lock status unavailable')
+    if (!st.status.locked || st.status.heldByMe) return null
+    heldByMeRef.current = false
+    setLock(st.status)
+    return st.status.holderName
   }
 
   const handleCanvasChange = (next: Data): void => {
@@ -1067,7 +1079,7 @@ export function EditorClient({
       </div>
 
       <ThemePanel overrides={overrides} onChange={setOverrides} />
-      {canEdit ? <AiPanel data={data} locale={locale} onReplace={replaceData} /> : null}
+      {canEdit ? <AiPanel data={data} locale={locale} onReplace={replaceData} pageId={persistedPageId} lockHolderNow={lockHolderNow} /> : null}
       {persisted ? (
         <LifecyclePanel
           locale={uiLocale}
