@@ -1,5 +1,5 @@
 {
-  "intro": "Requests filed by workspace members from their privacy settings or by buyers on merchant sites. Take a request (or record that you passed it to the merchant), verify who is asking, record each step, then close it with a recorded outcome. This page never deletes or changes business data.",
+  "intro": "Requests filed by workspace members from their privacy settings or by buyers on merchant sites. Take a request (or record that you passed it to the merchant), verify who is asking, record each step, then close it with a recorded outcome. Business data is only erased for an erasure request the merchant filed about one of their buyers.",
   "empty": "No personal data requests.",
   "loadFailed": "The request queue could not be read. Reload the page.",
   "readOnly": "Your role can view this queue but cannot act on it.",
@@ -36,7 +36,8 @@
     "verify": "Verified identity",
     "note": "Recorded a step",
     "export": "Generated the data file",
-    "close": "Closed"
+    "close": "Closed",
+    "erase": "Erased the buyer data"
   },
   "reason": "Reason or evidence (kept in the audit log, at least 8 characters)",
   "take": "Take request",
@@ -66,5 +67,9 @@
   "invalid": "Fill in the reason and reply (at least 8 characters each).",
   "failed": "Not saved. Try again.",
   "buyerConcerned": "Buyer concerned",
-  "buyerFiled": "Filed by the merchant about one of their buyers. This page does not export or delete buyer data: record what was done, then answer the merchant and close."
+  "buyerFiled": "Filed by the merchant about one of their buyers. Take it and record that the buyer's identity was checked; then erase, or close as completed to give the merchant the data file.",
+  "buyerEraseHint": "Erasing removes this buyer's data in this workspace only, at once and for good, and sends the merchant a receipt. Write your reply first.",
+  "buyerExportHint": "Closing as completed creates the data file. The member who filed the request can download it from the customer record for 7 days with a new authenticator code.",
+  "buyerEraseKept": "Issued quotes, payment records, the do-not-email entry and the audit log are kept and named in the receipt. Legal minimum retention:",
+  "eraseNow": "Erase buyer data and close"
 }
