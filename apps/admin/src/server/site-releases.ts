@@ -174,12 +174,13 @@ async function restoreRoute(undo: (() => Promise<void>) | null): Promise<void> {
 }
 
 export async function triggerExplicitSitePublish(db: Db, session: AdminSession, localeInput?: EditorLocale): Promise<ExplicitPublishOutcome> {
-  const activeLocale: EditorLocale = localeInput === 'zh-CN' ? 'zh-CN' : 'en'
+  // 调用方传来的是界面语言（手机审批、开通预检页的发布按钮），不是网站内容语言：一律发布网站默认语言
+  const uiLocale: EditorLocale = localeInput === 'zh-CN' ? 'zh-CN' : 'en'
 
   const siteMeta = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const perm = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'site.publish', 'write') AS allowed`)
     if (!perm.rows[0]?.allowed) throw new AppError('forbidden', 'insufficient permission to publish site')
-    const siteRes = await tx.query<{ id: string }>(`SELECT id FROM site WHERE tenant_id = app_tenant_id()`)
+    const siteRes = await tx.query<{ id: string; default_locale: string }>(`SELECT id, default_locale FROM site WHERE tenant_id = app_tenant_id()`)
     return siteRes.rows[0] ?? null
   })
 
@@ -187,7 +188,16 @@ export async function triggerExplicitSitePublish(db: Db, session: AdminSession, 
     throw new AppError('precondition_failed', 'no site configured for current tenant')
   }
 
+  const activeLocale: EditorLocale = siteMeta.default_locale === 'en' || siteMeta.default_locale === 'zh-CN' ? siteMeta.default_locale : uiLocale
   const homeLoaded = await loadHomeDraft(db, session, activeLocale)
+  if (homeLoaded.status === 'ok' && !homeLoaded.page) {
+    throw new AppError(
+      'precondition_failed',
+      uiLocale === 'en'
+        ? 'The home page has no content in the site default language yet. Open the editor to choose what to publish.'
+        : '首页还没有网站默认语言的内容。请打开页面编辑器确认要发布什么。',
+    )
+  }
   const homePage = homeLoaded.status === 'ok' && homeLoaded.page ? homeLoaded.page : demoHomePage(activeLocale)
   const homePageId = homeLoaded.status === 'ok' ? homeLoaded.pageId : undefined
   const homeRoute = homeLoaded.status === 'ok' ? homeLoaded.route : '/'

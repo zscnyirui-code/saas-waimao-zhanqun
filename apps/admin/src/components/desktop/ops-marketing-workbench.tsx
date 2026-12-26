@@ -9,18 +9,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { AutomationKillSwitchCard } from '@/app/automation/automation-kill-switch'
 import { useLiveGrants } from '@/components/desktop/ops-live-grants'
 import { PlanOverview, PostsOverview, useMayStopAutomation, useStoredAccounts } from '@/components/desktop/ops-marketing-live'
-import {
-  AUTONOMY_LEVELS,
-  getColumnSort,
-  MARKETING_GATES,
-  MARKETING_PLATFORMS,
-  MARKETING_TABS,
-  type MarketingTab,
-  nextSortState,
-  pickText,
-  type SortState,
-  sortByAccessor,
-} from '@/components/desktop/ops-model'
+import { AUTONOMY_LEVELS, MARKETING_GATES, MARKETING_PLATFORMS, MARKETING_TABS, type MarketingTab, pickText } from '@/components/desktop/ops-model'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
@@ -29,8 +18,18 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { SortableHeader } from '@/components/ui/sortable-header'
 import { Stepper, StepperItem } from '@/components/ui/stepper'
 import { InfoPopover } from '@/components/ui/tooltip'
+import { useTableSort } from '@/components/ui/use-table-sort'
 
-type GrantSortKey = 'scope' | 'channel' | 'limits' | 'signer' | 'expires' | 'status'
+type GrantRow = ReturnType<typeof useLiveGrants>['rows'][number]
+
+const GRANT_SORT_COLUMNS = {
+  scope: (row: GrantRow) => row.scopeText,
+  channel: (row: GrantRow) => row.channels.join(', '),
+  limits: (row: GrantRow) => row.limits,
+  signer: (row: GrantRow) => row.signer,
+  expires: (row: GrantRow) => row.expires,
+  status: (row: GrantRow) => row.statusText,
+}
 
 const COPY = {
   'zh-CN': {
@@ -126,7 +125,6 @@ export function OpsMarketingWorkbench({ locale, defaultTab = 'accounts', live = 
   useEffect(() => {
     setTab(defaultTab)
   }, [defaultTab])
-  const [grantSort, setGrantSort] = useState<SortState<GrantSortKey>>({ key: null, direction: 'none' })
   const [stopOpen, setStopOpen] = useState(false)
   const [automationPaused, setAutomationPaused] = useState(false)
   const grants = useLiveGrants(locale, live && tab === 'grants')
@@ -135,11 +133,7 @@ export function OpsMarketingWorkbench({ locale, defaultTab = 'accounts', live = 
   const mayStop = useMayStopAutomation(live)
   const [contentRefused, setContentRefused] = useState(false)
   const refuseContent = useCallback(() => setContentRefused(true), [])
-  const grantRows = sortByAccessor(grants.rows, grantSort.direction, (row) => {
-    if (grantSort.key === 'channel') return row.channels.join(', ')
-    if (grantSort.key === 'status') return row.statusText
-    return grantSort.key === 'scope' || !grantSort.key ? row.scopeText : row[grantSort.key]
-  })
+  const grantSort = useTableSort({ columns: GRANT_SORT_COLUMNS, rows: grants.rows })
 
   const current = grants.level
   const levels = current
@@ -149,7 +143,6 @@ export function OpsMarketingWorkbench({ locale, defaultTab = 'accounts', live = 
       }))
     : AUTONOMY_LEVELS
   const activeTabMeta = MARKETING_TABS.find((item) => item.id === tab) ?? MARKETING_TABS[0]
-  const toggleGrantSort = (key: GrantSortKey) => setGrantSort((prev) => nextSortState(prev, key))
 
   return (
     <div className="space-y-5">
@@ -361,22 +354,22 @@ export function OpsMarketingWorkbench({ locale, defaultTab = 'accounts', live = 
                 <caption className="sr-only">{t.grantsTableCaption}</caption>
                 <thead>
                   <tr className="border-b border-line">
-                    <SortableHeader sort={getColumnSort(grantSort, 'scope')} onSort={() => toggleGrantSort('scope')}>
+                    <SortableHeader sort={grantSort.dirFor('scope')} onSort={() => grantSort.toggle('scope')}>
                       {t.colScope}
                     </SortableHeader>
-                    <SortableHeader sort={getColumnSort(grantSort, 'channel')} onSort={() => toggleGrantSort('channel')}>
+                    <SortableHeader sort={grantSort.dirFor('channel')} onSort={() => grantSort.toggle('channel')}>
                       {t.colChannel}
                     </SortableHeader>
-                    <SortableHeader sort={getColumnSort(grantSort, 'limits')} onSort={() => toggleGrantSort('limits')}>
+                    <SortableHeader sort={grantSort.dirFor('limits')} onSort={() => grantSort.toggle('limits')}>
                       {t.colLimits}
                     </SortableHeader>
-                    <SortableHeader sort={getColumnSort(grantSort, 'signer')} onSort={() => toggleGrantSort('signer')}>
+                    <SortableHeader sort={grantSort.dirFor('signer')} onSort={() => grantSort.toggle('signer')}>
                       {t.colSigner}
                     </SortableHeader>
-                    <SortableHeader sort={getColumnSort(grantSort, 'expires')} onSort={() => toggleGrantSort('expires')}>
+                    <SortableHeader sort={grantSort.dirFor('expires')} onSort={() => grantSort.toggle('expires')}>
                       {t.colExpires}
                     </SortableHeader>
-                    <SortableHeader sort={getColumnSort(grantSort, 'status')} onSort={() => toggleGrantSort('status')}>
+                    <SortableHeader sort={grantSort.dirFor('status')} onSort={() => grantSort.toggle('status')}>
                       {t.colStatus}
                     </SortableHeader>
                     <th scope="col" className="bg-surface-muted px-3 py-2 type-body-strong text-ink-muted">
@@ -386,7 +379,7 @@ export function OpsMarketingWorkbench({ locale, defaultTab = 'accounts', live = 
                 </thead>
                 <tbody>
                   {grants.rows.length ? (
-                    grantRows.map((grant) => (
+                    grantSort.rows.map((grant) => (
                       <tr key={grant.id} data-grant-status={grant.status} className="border-b border-line last:border-b-0">
                         <td className="px-3 py-2 type-body text-ink">{grant.scopeText}</td>
                         <td className="px-3 py-2 type-body text-ink-muted">{grant.channels.join(', ')}</td>
