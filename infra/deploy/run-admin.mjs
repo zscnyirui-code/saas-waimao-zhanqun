@@ -30,7 +30,7 @@ const def = {
     HOSTNAME: '127.0.0.1',
     STOREFRONT_STATIC_ROOT: staticRoot,
     ADMIN_AUTH_BACKEND: process.env.ADMIN_AUTH_BACKEND || 'pg',
-    ADMIN_AUTO_PROVISION_ON_LOGIN: process.env.ADMIN_AUTO_PROVISION_ON_LOGIN || '1',
+    ADMIN_AUTO_PROVISION_ON_LOGIN: process.env.ADMIN_AUTO_PROVISION_ON_LOGIN || '0',
     // Tenant sites are <slug>.residential-agent.com: Cloudflare's certificate covers *.residential-agent.com, one level only
     PLATFORM_SITE_ROOT_DOMAIN: process.env.PLATFORM_SITE_ROOT_DOMAIN || 'residential-agent.com',
     SITE_DOMAIN: process.env.SITE_DOMAIN || 'residential-agent.com',
