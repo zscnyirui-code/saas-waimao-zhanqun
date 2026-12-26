@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy-b1-auth",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-SIGNUP-LOGIN-JOIN-HANDOFF",
+      "title": "Fix WWW /join referral precheck and /login English CJK, signup handoff params & SMS mode",
+      "priority": "P0",
+      "type": "fix"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-SIGNUP-LOGIN-JOIN-HANDOFF",
+      "text": "Actor=gemini:agy-b1-auth (consulted mwg: forms). Scoped disjoint from Train 10 (#2122): (1) WWW:/join — updated verifyHumanChallenge in apps/www/src/app/api/signup/invite/verify/route.ts so rate-limited invite/referral precheck succeeds in production/staging when Turnstile site/secret keys are unconfigured while preserving strict Cloudflare siteverify enforcement when configured; (2) ADMIN:/login — localized the signup prompt & CTA in apps/admin/src/app/login/page.tsx for English with zero CJK characters, forwarded whitelisted signup handoff query params (referral, ref, invite, industry, plan, locale, utm_source, utm_medium, utm_campaign) on the /signup link while stripping PII/UUIDs/XSS, and passed smsChannelMode='b008-disabled' in non-local APP_PROFILE deploys when SMS_PROVIDER_MODE is unset."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-25",
+      "task": "ADM-SIGNUP-LOGIN-JOIN-HANDOFF",
+      "title": "Fix WWW /join referral precheck and Admin /login English localization, handoff forwarding & SMS mode",
+      "summary": "Unblocked production referral/invite code verification on /join when Turnstile keys are unconfigured, localized the /login signup prompt & CTA cleanly in English with zero CJK characters, preserved safe signup handoff query parameters across /login -> /signup, and disabled unconfigured client-only SMS OTP fallback in non-local profiles."
+    }
+  ]
+}
