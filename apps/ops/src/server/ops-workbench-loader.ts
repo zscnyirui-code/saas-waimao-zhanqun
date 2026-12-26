@@ -110,6 +110,9 @@ function extractUncappedQueue(
   }
 }
 
+// 首页“今日”按页面标注的吉隆坡时间起算
+const KL_DAY_START = "date_trunc('day', now() AT TIME ZONE 'Asia/Kuala_Lumpur') AT TIME ZONE 'Asia/Kuala_Lumpur'"
+
 async function queryOpsOverviewMetricsFromDb(db: OpsDb, actorStaffId: string, tenantIds?: readonly string[]): Promise<OpsOverviewLiveMetrics> {
   return db.asPlatform({ staffId: actorStaffId, reason: '运营台首页全局指标与五队列无截断聚合查询' }, async (tx) => {
     // 受限测试会话只看自己的商户；null 表示不限
@@ -124,7 +127,7 @@ async function queryOpsOverviewMetricsFromDb(db: OpsDb, actorStaffId: string, te
 
     const inquiriesToday = await runTrackedPlatformQuery(
       tx,
-      "SELECT count(*)::int AS c FROM inquiry WHERE created_at >= date_trunc('day', now()) AND ($1::uuid[] IS NULL OR tenant_id = ANY($1::uuid[]))",
+      `SELECT count(*)::int AS c FROM inquiry WHERE created_at >= ${KL_DAY_START} AND ($1::uuid[] IS NULL OR tenant_id = ANY($1::uuid[]))`,
       scope,
       0,
       (r) => Number(r[0]?.c ?? 0),
@@ -132,7 +135,7 @@ async function queryOpsOverviewMetricsFromDb(db: OpsDb, actorStaffId: string, te
 
     const costMicros = await runTrackedPlatformQuery(
       tx,
-      "SELECT coalesce(sum(cost_micros), 0)::bigint AS s FROM usage_charge WHERE created_at >= date_trunc('day', now()) AND ($1::uuid[] IS NULL OR tenant_id = ANY($1::uuid[]))",
+      `SELECT coalesce(sum(cost_micros), 0)::bigint AS s FROM usage_charge WHERE created_at >= ${KL_DAY_START} AND ($1::uuid[] IS NULL OR tenant_id = ANY($1::uuid[]))`,
       scope,
       0,
       (r) => Number(r[0]?.s ?? 0),
