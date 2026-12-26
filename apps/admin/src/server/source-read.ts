@@ -5,7 +5,7 @@ import { AppError, assertCan, isRole } from '@platform/core'
 import type { Db, Queryable } from '@platform/db'
 import { getDefaultStorefrontPublishBundle } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
-import { readPdf, readXlsx, type SheetRows, UnreadableSource } from '@/server/source-text'
+import { readPdf, readXlsx, type SheetRows, UnreadableSource, withinTime } from '@/server/source-text'
 import { createDefaultIndustryRegistry } from '../../../../packages/industry-packs/src/index.ts'
 // ponytail: apps/parser is not a dependency of admin (adding one needs the lockfile), so it is imported by path
 import { readProductCsv } from '../../../parser/src/product-csv.ts'
@@ -13,6 +13,7 @@ import { importProductTableRows, suggestTableColumnMappings } from '../../../par
 
 const PIPELINE_VERSION = 'admin-read-1'
 const MAX_FACTS = 500
+const MAX_READ_MS = 5_000
 const READABLE = /\.(csv|xlsx|pdf)$/i
 const NAME_HEADERS = ['name', 'product name', 'product', '品名', '产品名称', '名称']
 // company facts have no entry in the industry dictionaries; these are the keys the company pages read
@@ -251,7 +252,7 @@ export async function readSourceFile(db: Db, session: AdminSession, fileId: stri
   if (rejected) failure = { code: 'WRONG_FORMAT', detail: 'the content does not match the file extension' }
   else {
     try {
-      result = readBytes(bytes, file.name, file.pack, fileId, session.tenantId)
+      result = withinTime(MAX_READ_MS, () => readBytes(bytes, file.name, file.pack, fileId, session.tenantId))
     } catch (error) {
       rejected = error instanceof UnreadableSource && error.readCode === 'MACRO'
       failure = {
