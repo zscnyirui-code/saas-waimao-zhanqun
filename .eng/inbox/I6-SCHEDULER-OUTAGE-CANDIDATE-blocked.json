@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "actor": "codex:dot1",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "I6-SCHEDULER-OUTAGE-CANDIDATE",
+      "title": "本地合成巡检识别连续两轮多站首页不可用",
+      "kind": "feature",
+      "priority": "P2",
+      "module": "I6",
+      "deps": [
+        "PKG-19",
+        "PKG-25"
+      ],
+      "accept": "仅本地内置已发布站点连续两个五分钟周期各至少两个不同租户首页 5xx 或明确超时才返回固定告警候选；不触发发送，不纳入 404、普通异常、缺轮和注入。"
+    },
+    {
+      "op": "task_note",
+      "id": "I6-SCHEDULER-OUTAGE-CANDIDATE",
+      "text": "主线 7e1fd7af 的独立锁测基线 5 红 / 3 绿；五处红均为候选尚未返回，指纹校验和 Biome 通过。未动调度器源码、既有锁测或扫描门禁。TypeScript 在新测试第 118 行报 TS4104，禁止带失败升正式。"
+    },
+    {
+      "op": "blocker_add",
+      "kind": "owner_approval",
+      "title": "新巡检测试的锁定后类型修正需裁定",
+      "detail": "仅验收文件使用 readonly 数组作为 Vitest arrayContaining 参数，断言逻辑本身有效。新文件与其唯一新增测试锁按现状保存。",
+      "needs": "批准原测试作者把 expectedHome 展开成可变数组并只刷新本 PR 新增锁；不改断言、覆盖、主线锁或规则。",
+      "affects": [
+        "I6-SCHEDULER-OUTAGE-CANDIDATE"
+      ]
+    }
+  ]
+}
