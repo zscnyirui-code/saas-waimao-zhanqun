@@ -151,7 +151,7 @@ export async function previewAction(data: unknown, localeInput: unknown, overrid
   const session = await requireSession()
   const locale = asLocale(localeInput)
   try {
-    const parsed = fromPuckData(data, coreRegistry)
+    const parsed = fromPuckData(data, FULL_BLOCK_REGISTRY)
     if (!parsed.ok) return { ok: false, message: parsed.issues.join('; ') }
     const [dbTheme, siteLocales] = await Promise.all([resolveTenantTheme(session), resolveTenantSiteLocales(session, locale)])
     const siteSettings = siteLocales?.settings
@@ -346,7 +346,7 @@ export async function aiProposeAction(data: unknown, instructionInput: unknown, 
   const instruction = validateInstruction(instructionInput)
   if (!instruction.ok) return instruction
   try {
-    const parsed = fromPuckData(data, coreRegistry)
+    const parsed = fromPuckData(data, FULL_BLOCK_REGISTRY)
     if (!parsed.ok) return { ok: false, issues: parsed.issues }
     let baseline = demoHomePage(locale)
     let bindings: FactBinding[] = []
@@ -387,21 +387,29 @@ export async function aiProposeAction(data: unknown, instructionInput: unknown, 
     })
     if (!proposed.ok) return proposed
 
-    const reviewed = reviewAiProposal(parsed.page, proposed.proposal, coreRegistry, {
+    const reviewed = reviewAiProposal(parsed.page, proposed.proposal, FULL_BLOCK_REGISTRY, {
       requiredBlockIds: requiredBlockIdsOf(baseline),
       factBindings: bindings,
     })
     if (!reviewed.ok) return reviewed
+    // C2-06: the assistant writes text, so it may not add a block that needs the merchant's own proof or material
+    const had = new Set<unknown>()
+    walkAll(parsed.page.content as unknown[], (b) => had.add(b.props.id))
+    const unproven: string[] = []
+    walkAll(reviewed.preview.content as unknown[], (b) => {
+      if (!had.has(b.props.id) && !coreRegistry.has(b.type)) unproven.push(b.type)
+    })
+    if (unproven.length > 0) return { ok: false, issues: unproven.map((type) => `block type ${type} cannot be added by AI`) }
     const changed: { id: string; type: string; label: string }[] = []
     walkAll(reviewed.preview.content as unknown[], (b) => {
       const id = b.props.id
       if (typeof id === 'string' && reviewed.changedBlockIds.includes(id))
-        changed.push({ id, type: b.type, label: coreRegistry.get(b.type)?.label[locale] ?? b.type })
+        changed.push({ id, type: b.type, label: FULL_BLOCK_REGISTRY.get(b.type)?.label[locale] ?? b.type })
     })
     const removed: { id: string; label: string }[] = []
     walkAll(parsed.page.content as unknown[], (b) => {
       const id = b.props.id
-      if (typeof id === 'string' && reviewed.removedBlockIds.includes(id)) removed.push({ id, label: coreRegistry.get(b.type)?.label[locale] ?? b.type })
+      if (typeof id === 'string' && reviewed.removedBlockIds.includes(id)) removed.push({ id, label: FULL_BLOCK_REGISTRY.get(b.type)?.label[locale] ?? b.type })
     })
     if (proposed.mode === 'gateway') {
       return {

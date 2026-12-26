@@ -629,7 +629,7 @@ export function resolveProductSpecRowsForLocale(params: {
 
     const label = (localizeText(def.labels, params.locale, params.defaultLocale) || humanizeSpecAttributeKey(attrKey)).trim()
     const enumMap = def.enumLabels?.[params.locale] ?? def.enumLabels?.[params.defaultLocale]
-    const value = formatFactValue(fact.value, params.locale, enumMap ? { enumLabels: enumMap } : undefined).trim()
+    const value = formatFactValue(fact.value, params.locale, { attributeKey: fact.attributeKey, ...(enumMap ? { enumLabels: enumMap } : {}) }).trim()
     if (label && value) {
       rows.push({ label, value })
     }
@@ -640,7 +640,7 @@ export function resolveProductSpecRowsForLocale(params: {
     for (const [attrKey, fact] of remaining) {
       if (!isFactExplicitlyMarkedPublic(fact)) continue
       const label = humanizeSpecAttributeKey(attrKey).trim()
-      const value = formatFactValue(fact.value, params.locale).trim()
+      const value = formatFactValue(fact.value, params.locale, { attributeKey: fact.attributeKey }).trim()
       if (label && value) {
         rows.push({ label, value })
       }
@@ -2944,7 +2944,7 @@ function collectPublishedFactsSummary(input: CompileInput, locale: SiteLocale, b
     .filter((f) => isFactUsable({ status: f.status, valid_until: f.validUntil }, input.today))
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
     .slice(0, 12)
-  return usable.map((f) => formatFactValue(f.value, locale)).filter((v) => v.trim().length > 0)
+  return usable.map((f) => formatFactValue(f.value, locale, { attributeKey: f.attributeKey })).filter((v) => v.trim().length > 0)
 }
 
 export interface PreparedCompilePlan {
@@ -2986,6 +2986,7 @@ export function prepareCompilePlan(input: CompileInput, registry: BlockRegistry)
       status: fact.status,
       valid_until: fact.validUntil,
       value: fact.value,
+      attributeKey: fact.attributeKey,
     })
   }
 

@@ -3,7 +3,8 @@ import { AppError, formatFactValue, OPEN_SITE_LOCALES, type SiteLocale, scanFact
 import type { Db, Tx } from '@platform/db'
 import { readMemberTenantState } from '@platform/db-repositories/member-tenant-state'
 import { type EnabledAdminLocale, MESSAGES } from '@platform/i18n'
-import { coreRegistry, normalizeStoredDocument, normalizeStoredPage, type PageData } from '@platform/sitespec'
+import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
+import { normalizeStoredDocument, normalizeStoredPage, type PageData } from '@platform/sitespec'
 import { assertFactBindingsUnchanged, assertRequiredBlocksKept, type FactBinding, fromPuckData } from '@/editor/puck-data'
 import { recordLoadedPageSiteSettings } from './site-theme.ts'
 
@@ -192,7 +193,7 @@ export async function createHomeDraft(
   page: PageData,
   uiLocale?: EnabledAdminLocale,
 ): Promise<{ pageId: string; draftVersion: 1 }> {
-  const parsed = fromPuckData(page, coreRegistry)
+  const parsed = fromPuckData(page, FULL_BLOCK_REGISTRY)
   if (!parsed.ok) throw new AppError('validation_failed', parsed.issues.join('; '))
   const doc: PageDoc = { schemaVersion: 1, locales: { [locale]: parsed.page } }
   try {
@@ -227,7 +228,7 @@ export function countInquiryEntries(page: PageData): number {
       if (typeof b.type !== 'string' || b.props === null || typeof b.props !== 'object') continue
       const props = b.props as Record<string, unknown>
       if (props.hidden === true) continue
-      const def = coreRegistry.get(b.type)
+      const def = FULL_BLOCK_REGISTRY.get(b.type)
       if (def?.inquiryEntry) n++
       for (const slot of def?.slots ?? []) walk(props[slot])
     }
@@ -270,7 +271,7 @@ export async function saveDraft(db: Db, session: PageSession, input: SaveDraftIn
       let requiredBlockIds: readonly string[]
       if (custom) {
         // 只更新已有草稿；待发布或已发布页需要单独的状态转换。
-        if (row.site_id !== input.customSiteId || row.status !== 'DRAFT' || !old || !fromPuckData(old, coreRegistry).ok) {
+        if (row.site_id !== input.customSiteId || row.status !== 'DRAFT' || !old || !fromPuckData(old, FULL_BLOCK_REGISTRY).ok) {
           throw new AppError('not_found', 'page not found')
         }
         requiredBlockIds = input.requiredBlockIdsOf(old)
@@ -285,7 +286,7 @@ export async function saveDraft(db: Db, session: PageSession, input: SaveDraftIn
         return { ok: false, issues: [fmt(editorMsgs(input.uiLocale).localeNotEnabled, { locale: input.locale })] }
       }
       if (row.draft_version !== input.baseVersion) return { ok: false, conflict: true, currentVersion: row.draft_version }
-      const parsed = fromPuckData(input.data, coreRegistry)
+      const parsed = fromPuckData(input.data, FULL_BLOCK_REGISTRY)
       if (!parsed.ok) return { ok: false, issues: parsed.issues }
       const factIssues = await missingFactIssues(tx, session.tenantId, parsed.page, input.uiLocale)
       if (factIssues.length > 0) return { ok: false, issues: factIssues }

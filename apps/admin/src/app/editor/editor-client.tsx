@@ -2,8 +2,9 @@
 // 编辑器统一外壳：桌面（≥1024px）用 Puck 三栏所见即所得画布，窄屏默认手机简易模式；
 // 对齐 Figma E1 [116:254]/[116:256] 顶栏与 Tokens v2，挂载自动保存（C3-06）、编辑锁（C3-07）、
 // 版本差异与回滚（C3-08）、多页管理与 301 重定向（C3-10）、整站样式（ThemePanel）与 AI 一句话修改（AiPanel）。
+import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
 import '@puckeditor/core/no-external.css'
-import { coreRegistry, type PageData, type ThemeOverrides } from '@platform/sitespec'
+import type { PageData, ThemeOverrides } from '@platform/sitespec'
 import { type Data, Puck } from '@puckeditor/core'
 import { useTranslations } from 'next-intl'
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -413,7 +414,7 @@ export function EditorClient({
 
   const config = useMemo(
     () =>
-      buildPuckConfig(coreRegistry, {
+      buildPuckConfig(FULL_BLOCK_REGISTRY, {
         locale: uiLocale,
         requiredBlockIds,
         factValues,
@@ -430,7 +431,7 @@ export function EditorClient({
       createEditorOverrides({
         locale: uiLocale,
         requiredBlockIds,
-        registry: coreRegistry,
+        registry: FULL_BLOCK_REGISTRY,
         depthByBlockId: treeMetrics.depthByBlockId,
       }),
     [uiLocale, requiredBlockIds, treeMetrics.depthByBlockId],
@@ -502,7 +503,7 @@ export function EditorClient({
       blockReadOnlyEdit()
       return
     }
-    const check = validateCanvasTransition(lastValidDataRef.current as unknown as PageData, next, coreRegistry, { requiredBlockIds })
+    const check = validateCanvasTransition(lastValidDataRef.current as unknown as PageData, next, FULL_BLOCK_REGISTRY, { requiredBlockIds })
     if (!check.ok && (check.reason === 'max_depth' || check.reason === 'max_blocks' || check.reason === 'required_block')) {
       const msg =
         check.reason === 'max_depth'
