@@ -3,6 +3,9 @@
 import type { InquiryInsight } from '@platform/crm-inquiries/inquiry-insight'
 import Link from 'next/link'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import type { InquiryThreadEntry } from '@/server/inquiry-thread'
+import { AssignColleague } from '../inquiries/assign-colleague'
+import { InquiryThread } from '../inquiries/inquiry-thread'
 import { InquiryInsightPanel } from '../inquiry-insight/inquiry-insight-panel'
 import { MobileInquiryMoreSheet } from './mobile-action-sheets'
 import en from './mobile-inquiries-messages.en.json'
@@ -56,6 +59,7 @@ interface InquiryDetailPayload {
     readonly sentAtIso: string | null
   } | null
   readonly outboundMessages: readonly OutboundMessageItem[]
+  readonly thread?: readonly InquiryThreadEntry[]
 }
 
 export interface MobileInquiryDetailProps {
@@ -211,27 +215,7 @@ export function MobileInquiryDetail({ inquiryId, locale }: MobileInquiryDetailPr
     sheetTriggerRef.current?.focus()
   }
 
-  // 只有老板和管理员能把询盘转给同事；名单复用分配规则页的接口，点了才取。null 未取，'denied' 无权
-  const [colleagues, setColleagues] = useState<readonly { userId: string; displayName: string }[] | 'denied' | null>(null)
-  const [colleagueId, setColleagueId] = useState('')
-  const colleagueSelectId = useId()
-
-  async function loadColleagues() {
-    try {
-      const res = await fetch('/api/merchant/inquiry-rules', { mode: 'same-origin', cache: 'no-store' })
-      if (!res.ok) return
-      const data = (await res.json()) as { role?: string; members?: { userId: string; displayName: string; role: string }[] }
-      setColleagues(
-        data.role === 'owner' || data.role === 'admin'
-          ? (data.members ?? []).filter((m) => ['OWNER', 'ADMIN', 'SALES'].includes(m.role.toUpperCase()))
-          : 'denied',
-      )
-    } catch {
-      setColleagues(null)
-    }
-  }
-
-  async function handleAssign(assigneeId?: string) {
+  async function handleAssignSelf() {
     if (!detail || busyAction) return
     setBusyAction('assign')
     setReplyError(null)
@@ -243,7 +227,7 @@ export function MobileInquiryDetail({ inquiryId, locale }: MobileInquiryDetailPr
         mode: 'same-origin',
         cache: 'no-store',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(assigneeId ? { assigneeId } : {}),
+        body: JSON.stringify({}),
       })
       if (res.status === 403) {
         setReplyForbidden(true)
@@ -269,8 +253,7 @@ export function MobileInquiryDetail({ inquiryId, locale }: MobileInquiryDetailPr
             }
           : prev,
       )
-      const colleague = Array.isArray(colleagues) ? colleagues.find((m) => m.userId === assigneeId) : undefined
-      setStatusMessage(colleague ? `${copy.assignColleagueSuccess} ${colleague.displayName}` : copy.assignSelfSuccess)
+      setStatusMessage(copy.assignSelfSuccess)
       closeSheet()
     } catch {
       setReplyError(copy.errorAssignGeneric)
@@ -480,7 +463,8 @@ export function MobileInquiryDetail({ inquiryId, locale }: MobileInquiryDetailPr
         return
       }
       if (!res.ok) {
-        setReplyError(copy.errorReplyGeneric)
+        // 412: there is no buyer email address to send to, so a retry cannot help
+        setReplyError(res.status === 412 ? copy.errorReplyNoEmail : copy.errorReplyGeneric)
         return
       }
       const sent = (await res.json()) as {
@@ -499,6 +483,19 @@ export function MobileInquiryDetail({ inquiryId, locale }: MobileInquiryDetailPr
                   ...prev.inquiry,
                   status: prev.inquiry.status === 'NEW' ? 'IN_PROGRESS' : prev.inquiry.status,
                 },
+                thread: prev.thread && [
+                  ...prev.thread,
+                  {
+                    id: out.id,
+                    kind: 'reply',
+                    atIso: new Date().toISOString(),
+                    body: draftBody.trim(),
+                    subject: draftSubject.trim(),
+                    toEmail: out.toEmail,
+                    status: out.status,
+                    deliveryEnvironment: out.deliveryEnvironment === 'LIVE' ? 'LIVE' : 'SANDBOX_QUEUE',
+                  },
+                ],
                 outboundMessages: [
                   {
                     id: out.id,
@@ -671,31 +668,10 @@ export function MobileInquiryDetail({ inquiryId, locale }: MobileInquiryDetailPr
           {/* 会话时间线 + RM16 发信队列明细（只读） */}
           <section className="space-y-3 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
             <h2 className="text-base font-semibold text-ink">{copy.timelineTitle}</h2>
-            <ol className="space-y-3">
-              <li className="rounded-[var(--radius-control)] border border-line bg-canvas p-3.5">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
-                  <span className="font-medium text-ink">{copy.originalMessageLabel}</span>
-                  <time dateTime={detail.inquiry.receivedAtIso}>{formatTimestamp(detail.inquiry.receivedAtIso)}</time>
-                </div>
-                <p className="mt-2 whitespace-pre-wrap break-words text-sm text-ink">{detail.inquiry.message}</p>
-              </li>
-
-              {detail.outboundMessages.map((msg) => (
-                <li key={msg.id} className="rounded-[var(--radius-control)] border border-line bg-surface-muted p-3.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
-                    <span className="font-medium text-ink">
-                      {copy.outboundTitle} · {msg.status}
-                    </span>
-                    <time dateTime={msg.createdAtIso}>{formatTimestamp(msg.createdAtIso)}</time>
-                  </div>
-                  <p className="mt-1 break-words text-sm font-medium text-ink">{msg.subject}</p>
-                  <p className="mt-1 break-all text-xs text-ink-muted">
-                    {msg.toEmail} · {msg.deliveryEnvironment}
-                  </p>
-                  {msg.deliveryEnvironment === 'SANDBOX_QUEUE' ? <p className="mt-1.5 text-xs text-ink-muted">{copy.outboundSandboxNote}</p> : null}
-                </li>
-              ))}
-            </ol>
+            <InquiryThread
+              locale={locale}
+              entries={detail.thread ?? [{ id: detail.inquiry.id, kind: 'buyer', atIso: detail.inquiry.receivedAtIso, body: detail.inquiry.message }]}
+            />
           </section>
 
           {/* 双语回复草稿与批准发送区 */}
@@ -908,55 +884,25 @@ export function MobileInquiryDetail({ inquiryId, locale }: MobileInquiryDetailPr
                     type="button"
                     data-action="assign-self"
                     disabled={busyAction !== null}
-                    onClick={() => void handleAssign()}
+                    onClick={() => void handleAssignSelf()}
                     className="ui-interactive inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong disabled:opacity-60"
                   >
                     {copy.assignSelfAction}
                   </button>
                 ) : null}
 
-                {canMutate && Array.isArray(colleagues) ? (
-                  <div className="space-y-1.5">
-                    <label htmlFor={colleagueSelectId} className="block text-sm font-medium text-ink">
-                      {copy.assignColleagueLabel}
-                    </label>
-                    <div className="flex gap-2">
-                      <select
-                        id={colleagueSelectId}
-                        value={colleagueId}
-                        onChange={(e) => setColleagueId(e.target.value)}
-                        className="min-h-11 min-w-0 flex-1 rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
-                      >
-                        <option value="">{copy.assignColleaguePlaceholder}</option>
-                        {colleagues.map((m) => (
-                          <option key={m.userId} value={m.userId}>
-                            {m.displayName}
-                          </option>
-                        ))}
-                      </select>
-                      <button
-                        type="button"
-                        data-action="assign-colleague"
-                        disabled={busyAction !== null || !colleagueId}
-                        onClick={() => void handleAssign(colleagueId)}
-                        className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover disabled:opacity-60"
-                      >
-                        {copy.assignColleagueAction}
-                      </button>
-                    </div>
-                  </div>
-                ) : canMutate && colleagues === null ? (
-                  <button
-                    type="button"
-                    data-action="show-colleagues"
-                    onClick={() => void loadColleagues()}
-                    className="ui-interactive ui-press-outline inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
-                  >
-                    {copy.assignColleagueLabel}
-                  </button>
-                ) : (
-                  <p className="rounded-[var(--radius-control)] bg-surface-muted px-3 py-2 text-xs text-ink-muted">{copy.transferColleagueNote}</p>
-                )}
+                {canMutate ? (
+                  <AssignColleague
+                    key={inquiryId}
+                    inquiryId={inquiryId}
+                    locale={locale}
+                    onAssigned={(assigned, message) => {
+                      setDetail((prev) => (prev ? { ...prev, inquiry: { ...prev.inquiry, ...assigned } } : prev))
+                      setStatusMessage(message)
+                      closeSheet()
+                    }}
+                  />
+                ) : null}
 
                 <button
                   type="button"
@@ -994,7 +940,7 @@ export function MobileInquiryDetail({ inquiryId, locale }: MobileInquiryDetailPr
             locale={locale}
             onAssign={() => {
               setMoreSheetOpen(false)
-              void handleAssign()
+              void handleAssignSelf()
             }}
             onCopyLink={() => {
               setMoreSheetOpen(false)

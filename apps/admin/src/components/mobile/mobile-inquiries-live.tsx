@@ -19,6 +19,7 @@ export interface MobileInquiryListItem {
   readonly buyerPhone: string | null
   readonly channel: string
   readonly status: string
+  readonly newBuyerMessage?: boolean
   readonly assigneeId: string | null
   readonly isMine: boolean
   readonly messagePreview: string
@@ -286,6 +287,11 @@ export function MobileInquiriesLive({ locale, initialState = 'empty', pageSize =
                     <p className="mt-2 line-clamp-2 break-words text-sm text-ink">{item.messagePreview}</p>
                     <div className="mt-3 flex flex-wrap items-center gap-2">
                       <span className="inline-flex rounded-[var(--radius-pill)] bg-brand-soft px-2.5 py-0.5 text-xs font-medium text-brand">{statusLabel}</span>
+                      {item.newBuyerMessage ? (
+                        <span className="inline-flex rounded-[var(--radius-pill)] bg-danger-soft px-2.5 py-0.5 text-xs font-medium text-danger">
+                          {copy.buyerNewBadge}
+                        </span>
+                      ) : null}
                       <span className="inline-flex rounded-[var(--radius-pill)] bg-surface-muted px-2.5 py-0.5 text-xs text-ink-muted">{ownerLabel}</span>
                       {item.piiRedacted ? (
                         <span className="inline-flex rounded-[var(--radius-pill)] bg-surface-muted px-2.5 py-0.5 text-xs text-ink-muted">

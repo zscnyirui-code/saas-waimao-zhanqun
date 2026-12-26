@@ -13,6 +13,7 @@ import { extractUnboundContactFormQuantity, type OwnInquiryFormQuantity } from '
 import { z } from 'zod'
 import { LIST_PAGE_SIZE, likeTerm } from '@/components/list-cap'
 import { isValidUuid } from '@/server/api-http'
+import { type InquiryThreadEntry, readInquiryThreadInTx } from '@/server/inquiry-thread'
 import { type MerchantInquiryNoteSummary, readInquiryNotesInTx } from '@/server/merchant-inquiry-patch-events'
 import { dispatchQueuedReply, replySenderInTx } from '@/server/reply-dispatch'
 import type { AdminSession } from '@/server/session'
@@ -62,6 +63,8 @@ export interface MerchantInquiryListItem {
   /** How this sender is blocked in this workspace, if it is. */
   readonly senderBlock: 'BLOCK_SENDER_EMAIL' | 'BLOCK_SENDER_DOMAIN' | null
   readonly insight: InquiryInsight
+  /** D3-11: the buyer wrote by mail and nobody has replied since. */
+  readonly newBuyerMessage?: boolean
 }
 
 export interface MerchantReplyDraftView {
@@ -100,6 +103,7 @@ export interface MerchantInquiryDetailView {
     readonly insight: InquiryInsight
   }
   readonly draft: MerchantReplyDraftView | null
+  readonly thread: readonly InquiryThreadEntry[]
   readonly outboundMessages: ReadonlyArray<{
     readonly id: string
     readonly kind: string
@@ -234,6 +238,7 @@ export async function listMerchantInboxInquiries(
         message: string
         received_at: Date
         sender_block: 'BLOCK_SENDER_EMAIL' | 'BLOCK_SENDER_DOMAIN' | null
+        new_buyer_message: boolean
       } & InsightRow
     >(
       `SELECT id,
@@ -253,7 +258,12 @@ export async function listMerchantInboxInquiries(
                 WHERE b.tenant_id = inquiry.tenant_id
                   AND ((b.kind = 'EMAIL' AND b.value = lower(btrim(inquiry.buyer_email)))
                     OR (b.kind = 'DOMAIN' AND b.value = split_part(lower(btrim(inquiry.buyer_email)), '@', 2)))
-                ORDER BY b.kind DESC LIMIT 1) AS sender_block
+                ORDER BY b.kind DESC LIMIT 1) AS sender_block,
+              EXISTS (SELECT 1 FROM inbound_message m
+                       WHERE m.tenant_id = inquiry.tenant_id AND m.inquiry_id = inquiry.id AND NOT m.automatic
+                         AND m.received_at > coalesce((SELECT max(o.created_at) FROM outbound_message o
+                                                        WHERE o.tenant_id = m.tenant_id AND o.inquiry_id = m.inquiry_id AND o.kind = 'REPLY'),
+                                                      '-infinity')) AS new_buyer_message
          FROM inquiry
         WHERE tenant_id = app_tenant_id()
           AND is_test = false
@@ -301,6 +311,7 @@ export async function listMerchantInboxInquiries(
         piiRedacted: ctx.piiRedacted,
         senderBlock: r.sender_block,
         insight: insightOf(r, ctx),
+        newBuyerMessage: r.new_buyer_message,
       })),
     }
   })
@@ -415,12 +426,15 @@ export async function readMerchantInquiryDetail(db: Db, session: AdminSession, i
     }>(
       `SELECT provider, id, kind, status, to_email, subject, created_at
          FROM outbound_message
-        WHERE tenant_id = app_tenant_id() AND inquiry_id = $1::uuid
+        WHERE tenant_id = app_tenant_id() AND inquiry_id = $1::uuid AND kind <> 'FORWARD'
         ORDER BY created_at DESC`,
       [inquiryId],
     )
 
+    const thread = await readInquiryThreadInTx(tx, { id: inq.id, message: inq.message, receivedAt: inq.received_at }, ctx.piiRedacted)
+
     return {
+      thread,
       inquiry: {
         id: inq.id,
         buyerName: inq.buyer_name,
@@ -677,6 +691,11 @@ export async function approveAndSendMerchantInquiryReply(
       [inquiryId],
     )
     const fromName = receipt.rows[0]?.from_name ?? ctx.tenantName
+    // D3-11: with inbound mail configured the database makes this inquiry's own address the reply-to
+    const inboundDomain = process.env.INBOUND_MAIL_DOMAIN?.trim()
+    if (inboundDomain && process.env.RESEND_API_KEY?.trim()) {
+      await tx.query(`SELECT set_config('app.inbound_mail_domain', $1, true)`, [inboundDomain])
+    }
 
     // 注意：0540 对 app_user 的 outbound_message 仅授予指定列 INSERT（不含 status），由数据库 DEFAULT 'QUEUED' 与触发器盖章
     let outboundId = ''
