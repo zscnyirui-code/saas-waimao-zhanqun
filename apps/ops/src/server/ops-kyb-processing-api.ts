@@ -274,6 +274,8 @@ export interface OpsPendingKybReview {
   readonly requestedAtIso: string
   readonly riskLevel: string | null
   readonly expectedVersion: number
+  /** 这项判定生效后商户会看到的内容；没有写时为 null */
+  readonly merchantRequest: { readonly items: readonly string[]; readonly note: string } | null
   /** 发起人自己不能复核，只读角色也不能 */
   readonly canConfirm: boolean
 }
@@ -292,9 +294,11 @@ export async function readPendingOpsKybReview(db: Db, input: { readonly staffId:
       reason: string
       requested_at: Date | string
       risk_level: string | null
+      merchant_request: { items: string[]; note: string } | null
       version: number | string
     }>(
-      `SELECT s.id, s.staff_id, u.display_name, s.params->>'decision' AS decision, s.reason, s.requested_at, s.params->>'riskLevel' AS risk_level, k.version
+      `SELECT s.id, s.staff_id, u.display_name, s.params->>'decision' AS decision, s.reason, s.requested_at, s.params->>'riskLevel' AS risk_level,
+              s.params->'merchantRequest' AS merchant_request, k.version
          FROM staff_action s
          JOIN kyb_case k ON k.id = $1::uuid AND k.id::text = s.target_ref
          JOIN user_account u ON u.id = s.staff_id
@@ -312,6 +316,7 @@ export async function readPendingOpsKybReview(db: Db, input: { readonly staffId:
       requestedByName: row.display_name,
       requestedAtIso: toIso(row.requested_at),
       riskLevel: row.risk_level,
+      merchantRequest: row.merchant_request,
       expectedVersion: Number(row.version),
       canConfirm: canStaffWriteKybCases(verified.staffRole) && row.staff_id.toLowerCase() !== verified.staffId,
     }
