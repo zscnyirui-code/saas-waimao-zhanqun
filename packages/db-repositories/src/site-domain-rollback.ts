@@ -79,6 +79,7 @@ export interface ListSiteCustomDomainsInput {
   readonly tenantId: string
   readonly userId: string
   readonly includeRemoved?: boolean
+  readonly platformSiteRootDomain?: string
   readonly cnameTarget?: string
 }
 
@@ -1075,7 +1076,20 @@ export async function listSiteCustomDomainsFromDb(db: Db, input: ListSiteCustomD
     }
 
     const platformRes = await tx.query<{ slug: string; live_version: number | null }>(
-      `SELECT t.slug, v.version::int AS live_version
+      `SELECT t.slug,
+              COALESCE(
+                v.version::int,
+                (
+                  SELECT v2.version::int
+                    FROM site_release r2
+                    JOIN site_spec_version v2 ON v2.tenant_id = r2.tenant_id AND v2.id = r2.spec_version_id
+                   WHERE r2.tenant_id = t.id
+                     AND r2.site_id = $1::uuid
+                     AND r2.status = 'LIVE'
+                   ORDER BY r2.published_at DESC NULLS LAST, r2.created_at DESC, r2.id DESC
+                   LIMIT 1
+                )
+              ) AS live_version
          FROM tenant t
          LEFT JOIN site s ON s.tenant_id = t.id AND s.id = $1::uuid
          LEFT JOIN site_release r ON r.tenant_id = t.id AND r.id = s.current_release_id AND r.status = 'LIVE'
@@ -1088,7 +1102,10 @@ export async function listSiteCustomDomainsFromDb(db: Db, input: ListSiteCustomD
     return {
       siteId,
       platformSite: platformRow
-        ? { hostname: defaultPlatformSubdomainForTenant(platformRow.slug, tenantId, resolvePlatformRootDomain()), liveVersion: platformRow.live_version }
+        ? {
+            hostname: defaultPlatformSubdomainForTenant(platformRow.slug, tenantId, resolvePlatformRootDomain(input.platformSiteRootDomain)),
+            liveVersion: platformRow.live_version,
+          }
         : null,
       domains: domainsRes.rows.map((row) => mapSiteDomainRow(row, checksByDomainId, input.cnameTarget)),
       recentChecks,
