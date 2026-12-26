@@ -58,6 +58,7 @@ describe('inquiry detail for a role without reply permission', () => {
     const page = await open(false, locale)
     expect(page.text).toContain('Need 500 lamps')
     expect(page.text).toContain(reason)
+    expect(page.text).not.toMatch(/claim it promptly|claim this inquiry|尽快认领|分给自己/i)
     expect(page.actions).toEqual([])
     expect(page.fields).toBe(0)
     expect(page.menu).toEqual(['copy-link', 'export'])

@@ -624,7 +624,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
 
           {detail.inquiry.status === 'NEW' && !detail.inquiry.assigneeId ? (
             <section className="rounded-[var(--radius-card)] border border-warn/30 bg-surface p-4 shadow-[var(--shadow-card)]">
-              <p className="text-sm text-warn">{copy.escalationNotice}</p>
+              <p className="text-sm text-warn">{canMutate ? copy.escalationNotice : copy.unassignedNotice}</p>
             </section>
           ) : null}
 
@@ -881,7 +881,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
                   {copy.sheetTitle}
                 </h2>
                 <p id={sheetDescId} className="text-xs text-ink-muted">
-                  {copy.sheetDescription}
+                  {canMutate ? copy.sheetDescription : copy.sheetDescriptionReadOnly}
                 </p>
               </div>
 
