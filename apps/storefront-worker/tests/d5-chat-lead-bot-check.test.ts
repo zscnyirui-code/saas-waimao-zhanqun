@@ -1,17 +1,33 @@
 // D5-03 / D1-04: the stored chat is closed unless both Turnstile keys are set; a chat lead needs our hand-off token
 // (so a stored conversation) AND Cloudflare's own Turnstile token.
+
 import { randomUUID } from 'node:crypto'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { request as httpRequest } from 'node:http'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { loadMigrations } from '../../../packages/db/src/migrations.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing.ts'
-import { exportDataset } from '../../admin/src/server/data-export.ts'
-import { loadLiveChat, loadLiveChatMessages, purgeExpiredChats, replyLiveChat, setWebChatEnabled, updateLiveChat } from '../../admin/src/server/web-chat-pg.ts'
 import { type RunningStorefrontServer, startStorefrontServer } from '../src/server-runtime.ts'
+
+// Admin modules are loaded at run time: a static import would make this app's type check compile admin's '@/...' paths
+type Who = { tenantId: string; userId: string }
+type Outcome = Promise<'ok' | 'forbidden' | 'not_found'>
+type Chat = {
+  loadLiveChat: (db: unknown, who: Who) => Promise<{ conversations: { id: string }[] } & Record<string, unknown>>
+  loadLiveChatMessages: (db: unknown, who: Who, id: string) => Promise<unknown>
+  purgeExpiredChats: (db: unknown) => Promise<number>
+  replyLiveChat: (db: unknown, who: Who, id: string, body: string) => Outcome
+  setWebChatEnabled: (db: unknown, who: Who, enabled: boolean) => Promise<void>
+  updateLiveChat: (db: unknown, who: Who, id: string, change: { handledBy?: 'AI' | 'HUMAN'; status?: 'OPEN' | 'RESOLVED' }) => Outcome
+}
+type Export = { exportDataset: (db: unknown, who: Who, input: { scope: string; format: string; piiRedacted: boolean }) => Promise<{ content: string }> }
+const admin = async <T>(file: string) => (await import(/* @vite-ignore */ fileURLToPath(new URL(`../../admin/src/server/${file}`, import.meta.url)))) as T
+const { exportDataset } = await admin<Export>('data-export.ts')
+const { loadLiveChat, loadLiveChatMessages, purgeExpiredChats, replyLiveChat, setWebChatEnabled, updateLiveChat } = await admin<Chat>('web-chat-pg.ts')
 
 const uid = (n: number) => `a3100000-2026-4000-8000-${String(n).padStart(12, '0')}`
 const [TENANT_A, SITE_A, SPEC_VER_A, RELEASE_A, OWNER_A] = [uid(1), uid(11), uid(21), uid(31), uid(41)]
@@ -232,8 +248,8 @@ describe('chat lead bot check outside sandbox', () => {
     await ask(HOST_B, mine)
     await ask(HOST_B, theirs)
     const db = createEntryDb(fx.appDriver, 'admin')
-    const ownerB = { tenantId: TENANT_B, userId: OWNER_B } as Parameters<typeof loadLiveChat>[1]
-    const ownerA = { tenantId: TENANT_A, userId: OWNER_A } as Parameters<typeof loadLiveChat>[1]
+    const ownerB = { tenantId: TENANT_B, userId: OWNER_B } as Who
+    const ownerA = { tenantId: TENANT_A, userId: OWNER_A } as Who
     const listed = (await loadLiveChat(db, ownerB))?.conversations ?? []
     expect(listed).toHaveLength(2)
     const target = listed.at(-1)?.id as string
@@ -344,8 +360,8 @@ describe('chat lead bot check outside sandbox', () => {
     }
     // the case above switched this workspace's chat off
     const db = createEntryDb(fx.appDriver, 'admin')
-    await setWebChatEnabled(db, { tenantId: TENANT_B, userId: OWNER_B } as Parameters<typeof loadLiveChat>[1], true)
-    const as = (userId: string) => ({ tenantId: TENANT_B, userId }) as Parameters<typeof loadLiveChat>[1]
+    await setWebChatEnabled(db, { tenantId: TENANT_B, userId: OWNER_B } as Who, true)
+    const as = (userId: string) => ({ tenantId: TENANT_B, userId }) as Who
     const ids: string[] = []
     for (const [n, assignee] of [sales, colleague, null].entries()) {
       const session = `scoped-session-0000${n}`

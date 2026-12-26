@@ -17,6 +17,7 @@ interface Subject {
   readonly contactId: string
   readonly emails: readonly string[]
   readonly inquiryIds: readonly string[]
+  readonly conversationIds: readonly string[]
   /** 已发出的报价、形式发票：保留 */
   readonly issuedQuotes: readonly { readonly id: string; readonly number: string }[]
   /** 草稿报价：删除 */
