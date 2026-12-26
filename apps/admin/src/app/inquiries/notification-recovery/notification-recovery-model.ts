@@ -2,7 +2,7 @@ import type zhMessages from './messages.zh-CN.json'
 
 export type NotificationRecoveryMessages = typeof zhMessages
 
-export type DeliveryRecordStatus = 'delivered' | 'queued' | 'failed' | 'bounced'
+export type DeliveryRecordStatus = 'delivered' | 'queued' | 'failed' | 'bounced' | 'complained'
 export type RecoveryActorRole = 'owner' | 'admin' | 'editor' | 'sales' | 'finance' | 'viewer'
 
 export const INQUIRIES_LIST_ENDPOINT = '/api/merchant/inquiries'
@@ -118,6 +118,7 @@ export function normalizeDeliveryStatus(raw: unknown): DeliveryRecordStatus {
   if (lower === 'bounced' || lower === 'hard_bounce' || lower === 'soft_bounce' || lower === 'bounce') {
     return 'bounced'
   }
+  if (lower === 'complained') return 'complained'
   if (lower === 'failed' || lower === 'suppressed' || lower === 'rejected' || lower === 'error' || lower === 'undeliverable') {
     return 'failed'
   }
@@ -386,7 +387,7 @@ export function buildSnapshotWithRecountedRecords(base: {
   for (const r of base.records) {
     if (r.status === 'failed' || r.status === 'bounced') failedCount += r.resent ? 0 : 1
     else if (r.status === 'delivered') deliveredCount += 1
-    else queuedCount += 1
+    else if (r.status === 'queued') queuedCount += 1
   }
 
   return {

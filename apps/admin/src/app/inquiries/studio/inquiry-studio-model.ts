@@ -23,7 +23,7 @@ export type InquiryActorRole = (typeof INQUIRY_ACTOR_ROLES)[number]
 export const INQUIRY_DELIVERY_CHANNELS = ['email', 'in_app', 'web_push', 'whatsapp', 'telegram', 'wechat', 'zalo'] as const
 export type InquiryDeliveryChannel = (typeof INQUIRY_DELIVERY_CHANNELS)[number]
 
-export type InquiryDeliveryStatus = 'delivered' | 'queued' | 'failed' | 'retrying' | 'unconfigured'
+export type InquiryDeliveryStatus = 'delivered' | 'queued' | 'failed' | 'retrying' | 'unconfigured' | 'complained'
 
 export type InquiryShortRefPrefix = 'INQ' | 'DRF' | 'QTE' | 'DLV' | 'EVT' | 'ATT' | 'MBR' | 'REF'
 
@@ -317,6 +317,7 @@ function normalizeDeliveryStatus(raw: string | null | undefined): InquiryDeliver
   if (lower === 'delivered' || lower === 'sent' || lower === 'accepted') return 'delivered'
   if (lower === 'failed' || lower === 'bounced' || lower === 'rejected') return 'failed'
   if (lower === 'retrying' || lower === 'waiting') return 'retrying'
+  if (lower === 'complained') return 'complained'
   if (lower === 'unconfigured') return 'unconfigured'
   return 'queued'
 }
