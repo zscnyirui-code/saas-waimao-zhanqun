@@ -1,5 +1,6 @@
 'use client'
 
+import { currencyExponent, money, toMajorString } from '@platform/core'
 import Link from 'next/link'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { BuyerLinkReceipt } from '@/components/sales/buyer-link-receipt'
@@ -103,13 +104,13 @@ function isRecord(val: unknown): val is Record<string, unknown> {
   return Boolean(val) && typeof val === 'object' && !Array.isArray(val)
 }
 
-function formatMinorMoney(currency: string, minorText: string): string {
-  const minor = Number(minorText)
-  if (!Number.isFinite(minor)) return `${currency} —`
+export function formatMinorMoney(currency: string, minorText: string): string {
+  if (!/^-?\d+$/.test(minorText)) return `${currency} —`
+  const digits = currencyExponent(currency)
   const formatted = new Intl.NumberFormat('en-US', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(minor / 100)
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(Number(toMajorString(money(minorText, currency))))
   return `${currency} ${formatted}`
 }
 

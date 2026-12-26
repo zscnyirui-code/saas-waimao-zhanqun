@@ -147,7 +147,8 @@
     "standbyNote": "（待审批接口连接后落库）",
     "persistedNote": "（已同步至工作流引擎）",
     "statusBannerApproved": "已完成批准确认：",
-    "statusBannerRejected": "已记录驳回原因并拦截执行："
+    "statusBannerRejected": "已记录驳回原因并拦截执行：",
+    "buyerLink": "报价已签发。买家链接只显示这一次，请现在复制："
   },
   "dialog": {
     "approveTitle": "确认批准该自动化动作",

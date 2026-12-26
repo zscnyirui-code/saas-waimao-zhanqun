@@ -1,6 +1,7 @@
 // Approval queue and standing grants read/written from the stored work items:
 // approval_request (H2), social_interaction drafts (F5), autopilot_grant (H6), social_autoreply_grant (F5-05).
 import type { Db, Tx } from '@platform/db'
+import { decideQuoteApproval } from './quote-approval'
 import type { AdminSession } from './session'
 
 export type AutomationTextLocale = 'en' | 'zh-CN'
@@ -12,6 +13,10 @@ const TEXT = {
     replyImpact: 'Approving marks this reply approved. Nothing is sent to the platform: no outbound channel is connected.',
     replyReason: 'A drafted reply is waiting for a person to approve it',
     replyRequester: 'Social inbox draft',
+    quoteTitle: (amount: string) => `Quote approval: ${amount}`,
+    quoteImpact: 'Approving issues the quote and creates the buyer link. Rejecting returns it to the member as a draft.',
+    quoteReason: 'A member without permission to send quotes asked for approval',
+    quoteRun: 'Quote approval',
     workflowImpact: 'The waiting workflow run continues on approval and is cancelled on rejection.',
     workflowReason: 'Workflow approval checkpoint',
     workflowRequester: 'Workflow',
@@ -25,6 +30,10 @@ const TEXT = {
     replyImpact: '批准后这条回复记为已批准。目前未接通对外渠道，不会发送到平台。',
     replyReason: '回复草稿等待人工批准',
     replyRequester: '社媒收件箱草稿',
+    quoteTitle: (amount: string) => `报价审批：${amount}`,
+    quoteImpact: '批准后签发报价并生成买家链接；驳回后退回给提交人，仍是草稿。',
+    quoteReason: '没有发送报价权限的成员提交了审批',
+    quoteRun: '报价审批',
     workflowImpact: '批准后等待中的工作流继续执行，驳回则取消。',
     workflowReason: '工作流审批节点',
     workflowRequester: '工作流',
@@ -81,15 +90,25 @@ export async function loadAutomationQueue(db: Db, session: AdminSession, locale:
       id: string
       run_id: string | null
       subject_type: string
+      currency: string | null
+      total_minor: string | null
+      requester: string | null
+      requester_id: string | null
       summary_zh: string
       expires_at: Date | string
       created_at: Date | string
       requested_from: string
     }>(
-      `SELECT id::text AS id, run_id::text AS run_id, subject_type, summary_zh, expires_at, created_at, requested_from::text AS requested_from
-         FROM approval_request
-        WHERE tenant_id = $1::uuid AND status = 'PENDING' AND expires_at > now()
-        ORDER BY expires_at LIMIT 50`,
+      // A quote request is listed only for someone who may send quotes, with what they are being asked to issue.
+      `SELECT a.id::text AS id, a.run_id::text AS run_id, a.subject_type, a.summary_zh, a.expires_at, a.created_at, a.requested_from::text AS requested_from,
+              q.currency, q.total_minor::text AS total_minor, u.email AS requester, r.trigger_info->>'requestedBy' AS requester_id
+         FROM approval_request a
+         LEFT JOIN quote q ON a.subject_type = 'QUOTE' AND q.tenant_id = a.tenant_id AND q.id = a.subject_id
+         LEFT JOIN workflow_run r ON a.subject_type = 'QUOTE' AND r.tenant_id = a.tenant_id AND r.id = a.run_id
+         LEFT JOIN user_account u ON u.id::text = r.trigger_info->>'requestedBy'
+        WHERE a.tenant_id = $1::uuid AND a.status = 'PENDING' AND a.expires_at > now()
+          AND (a.subject_type <> 'QUOTE' OR (q.status = 'DRAFT' AND app_member_can($1::uuid, 'quote.send', 'write')))
+        ORDER BY a.expires_at LIMIT 50`,
       [session.tenantId],
     )
     const runs = await tx.query<{ id: string; workflow_key: string; status: string; updated_at: Date | string }>(
@@ -135,8 +154,18 @@ export async function loadAutomationQueue(db: Db, session: AdminSession, locale:
     })
 
     const approvals = [
-      ...requests.rows.map((r) =>
-        item({
+      ...requests.rows.map((r) => {
+        const quote =
+          r.subject_type === 'QUOTE'
+            ? {
+                title: t.quoteTitle(`${r.currency} ${(Number(r.total_minor ?? 0) / 100).toFixed(2)}`),
+                category: 'QUOTE_FOLLOW_UP',
+                impact: t.quoteImpact,
+                reason: t.quoteReason,
+                requestedBy: r.requester ?? t.signer,
+              }
+            : null
+        return item({
           id: r.id,
           runId: r.run_id,
           title: r.summary_zh,
@@ -148,9 +177,11 @@ export async function loadAutomationQueue(db: Db, session: AdminSession, locale:
           requestedBy: t.workflowRequester,
           createdAt: r.created_at,
           expiresAt: r.expires_at,
-          canDecide: mayDecideRequest(access, session, r.requested_from),
-        }),
-      ),
+          // A quote is decided by anyone who may send it (the query already checked), never by the person who asked.
+          canDecide: quote ? r.requester_id !== session.userId : mayDecideRequest(access, session, r.requested_from),
+          ...(quote ? { ...quote, action: quote.title } : {}),
+        })
+      }),
       ...replies.rows.map((r) =>
         item({
           id: r.id,
@@ -172,8 +203,8 @@ export async function loadAutomationQueue(db: Db, session: AdminSession, locale:
       approvals,
       runs: runs.rows.map((r) => ({
         id: r.id,
-        title: r.workflow_key,
-        workflowName: r.workflow_key,
+        title: r.workflow_key === 'E1_QUOTE_APPROVAL' ? t.quoteRun : r.workflow_key,
+        workflowName: r.workflow_key === 'E1_QUOTE_APPROVAL' ? t.quoteRun : r.workflow_key,
         status: r.status === 'WAITING_APPROVAL' ? 'AWAITING_APPROVAL' : 'RUNNING',
         updatedAt: iso(r.updated_at),
       })),
@@ -197,8 +228,20 @@ export async function decideApproval(
   id: string,
   decision: 'APPROVE' | 'REJECT',
   reason: string | null,
-): Promise<{ outcome: ApprovalOutcome; receiptId?: string }> {
+): Promise<{ outcome: ApprovalOutcome; receiptId?: string; buyerViewUrl?: string }> {
   const approve = decision === 'APPROVE'
+  const subject = await db.asTenant(
+    { ...memberCtx(session), readOnly: true },
+    async (tx) =>
+      (
+        await tx.query<{ subject_type: string }>('SELECT subject_type FROM approval_request WHERE tenant_id = $1::uuid AND id = $2::uuid', [
+          session.tenantId,
+          id,
+        ])
+      ).rows[0]?.subject_type,
+  )
+  if (subject === 'QUOTE') return decideQuoteApproval(db, session, id, decision, reason)
+
   return db.asTenant(memberCtx(session), async (tx) => {
     const access = await readAccess(tx, session)
     const request = (

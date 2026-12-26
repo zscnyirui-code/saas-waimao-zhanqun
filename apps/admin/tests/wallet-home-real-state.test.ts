@@ -69,6 +69,13 @@ describe('wallet pages with real data and no payment provider', () => {
 
   it('offers no submit buttons to a role the write routes refuse', async () => {
     expect(await snapshotFor(A)).toMatchObject({ role: 'owner', canSubmitTopup: true, pspConnected: false })
+    // Spec 00 "钱包、充值与预算": sales sees nothing; admin reads and changes nothing
+    state.session = SALES
+    expect((await getSummary(new Request('https://admin.example.com/api/wallet/summary'))).status).toBe(403)
+    await tdb.admin.transaction(async (tx) => {
+      await tx.query('SET LOCAL ROLE app_platform')
+      await tx.query("UPDATE membership SET role = 'ADMIN' WHERE user_id = $1", [SALES.userId])
+    })
     expect(await snapshotFor(SALES)).toMatchObject({ canSubmitTopup: false, pspConnected: false })
   })
 

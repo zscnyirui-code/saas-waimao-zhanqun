@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { roleGate } from '@/components/role-gate'
+import { platformName } from '@/lib/platform-names'
 import { memberMay } from '@/server/member-may'
 import { loadF8CampaignsWorkspace } from '@/server/r3-marketing-store'
 import { requireSession } from '@/server/session'
@@ -309,7 +310,7 @@ export default async function MarketingCampaignsPage(props?: { readonly searchPa
                         <div className="mt-3 grid gap-2 sm:grid-cols-3">
                           {c.socialBundle.map((post) => (
                             <div key={`${c.id}-${post.platform}`} className="rounded-[var(--radius-control)] border border-line bg-surface p-2.5">
-                              <p className="font-semibold text-brand-strong">{post.platform}</p>
+                              <p className="font-semibold text-brand-strong">{platformName(post.platform)}</p>
                               <p className="mt-1 whitespace-pre-line wrap-anywhere text-ink-muted">{post.copy}</p>
                             </div>
                           ))}

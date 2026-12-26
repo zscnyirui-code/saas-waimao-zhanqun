@@ -87,6 +87,9 @@ export interface MerchantPaymentRequestSummaryView {
 
 export interface MerchantQuotesSnapshotView {
   readonly quotes: readonly MerchantQuoteSummaryView[]
+  /** All quotes matching the list's search (all of them without one); `quotes` holds the newest of them */
+  readonly quoteTotal?: number
+  readonly awaitingTotal?: number
   readonly paymentRequests: readonly MerchantPaymentRequestSummaryView[]
   readonly channels: {
     readonly pspConnections: ReadonlyArray<{
@@ -1145,7 +1148,7 @@ export function SalesQuotesDesktop({
             >
               <span className="type-body text-ink-muted">{t.kpi.pendingView}</span>
               <span className="type-metric text-ink">
-                {String(mergedRows.filter((r) => r.tab === 'quotes' && (r.status === 'sent' || r.status === 'viewed')).length)}
+                {String(snapshot?.awaitingTotal ?? mergedRows.filter((r) => r.tab === 'quotes' && (r.status === 'sent' || r.status === 'viewed')).length)}
               </span>
               <span className="type-caption text-ink-muted">{t.kpi.pendingViewSub}</span>
             </div>

@@ -42,6 +42,7 @@ export interface LoginFormProps {
   reason?: LoginReason | null
   nextPath?: string | null
   smsChannelMode?: SmsChannelMode
+  signupHref?: string
 }
 
 interface LoginFormBodyProps extends LoginFormProps {
@@ -60,7 +61,14 @@ export function LoginForm(props: LoginFormProps) {
   return <LoginFormBody key={sessionKey} {...props} onResetToEmail={() => setSessionKey((prev) => prev + 1)} />
 }
 
-function LoginFormBody({ available, reason = null, nextPath = null, smsChannelMode = 'interactive-fallback', onResetToEmail }: LoginFormBodyProps) {
+function LoginFormBody({
+  available,
+  reason = null,
+  nextPath = null,
+  smsChannelMode = 'interactive-fallback',
+  signupHref = '/signup',
+  onResetToEmail,
+}: LoginFormBodyProps) {
   const t = useTranslations('auth')
   const locale = useLocale()
   const loginCopy = locale === 'en' ? enCopy : zhCnCopy
@@ -489,7 +497,7 @@ function LoginFormBody({ available, reason = null, nextPath = null, smsChannelMo
           ) : null}
           {nonLimitedError === 'noAccount' ? (
             <a
-              href="/signup"
+              href={signupHref}
               className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] text-sm font-medium text-brand hover:text-brand-strong"
             >
               {loginCopy.noAccountSignup}

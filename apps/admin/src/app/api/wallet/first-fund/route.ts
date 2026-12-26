@@ -1,5 +1,6 @@
 // A5 / 首笔充值工作台只读快照接口 GET /api/wallet/first-fund（直连 wallet 与 topup 表，保留原汇款附言并如实映射全部终态）。
 import { z } from 'zod'
+import { airwallexFor } from '@/server/airwallex'
 import { jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { parseManualTransferNote } from '@/server/manual-transfer-receipt'
@@ -84,7 +85,7 @@ export async function GET(): Promise<Response> {
         currencyLocked: snapshot.walletOpened,
         availableBalanceMinor: availableMinor.toString(),
         pendingReviewMinor: pendingMinor.toString(),
-        onlineGatewayConnected: false,
+        onlineGatewayConnected: (await airwallexFor(tx, session.tenantId)) !== null,
         beneficiaryAccount: null,
         latestTransfer:
           latest && parsedNote

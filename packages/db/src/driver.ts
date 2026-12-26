@@ -309,11 +309,13 @@ export const SESSION_SETTINGS_SQL = `(SELECT coalesce(string_agg(name || '=' || 
  * tests/session-residue.test.ts 扫描 migrations 里所有 current_setting('app.…')，既不在这份清单里、也不在“只在事务内使用”的清单里就失败。
  * 那份事务内清单测试里自己抄了一份（TX_ONLY_KEYS），并不引用下面的 TRANSACTION_ONLY_APP_KEYS：两处内容要保持一致，加键时一起加。
  *   app.tenant_id、app.user_id、app.staff_id、app.access_reason  带上下文的事务开头由 client.ts 设置
+ *   app.inbound_mail_domain 收信域名：发信事务里 set_config(..., true)，1354 的触发器据此换回复地址
  *   app.visitor_seed 访客去重种子：业务代码在事务里 set_config('app.visitor_seed', 种子, true)，1203 的浏览量函数读它
  *   app.visitor_country 访问来自哪个国家：同上，1253 的触发器读它
  *   app.buyer_token  买家凭链接查看报价：业务代码在事务里 set_config('app.buyer_token', 令牌, true)，0610 的策略按它的哈希放行
  */
 export const APP_KEYS = [
+  'app.inbound_mail_domain',
   'app.tenant_id',
   'app.user_id',
   'app.staff_id',

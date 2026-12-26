@@ -573,7 +573,8 @@ export function resolveWorkflowsSnapshotFromHttp(httpStatus: number, payload: un
   const approvals: NormalizedWorkflowApprovalItem[] = []
   for (let i = 0; i < rawApprovals.length; i++) {
     const entry = rawApprovals[i]
-    if (!isRecord(entry)) continue
+    // 报价审批只在 /automation/approvals 处理：那里显示只给一次的买家链接
+    if (!isRecord(entry) || entry.target === 'QUOTE') continue
     const id = typeof entry.id === 'string' && entry.id.trim() ? entry.id.trim() : `approval-${String(i + 1)}`
     const wfRunRaw = typeof entry.workflowRunId === 'string' && entry.workflowRunId.trim() ? entry.workflowRunId.trim() : id
     approvals.push({

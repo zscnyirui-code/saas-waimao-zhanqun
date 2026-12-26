@@ -40,11 +40,43 @@ export async function listPendingBankTopups(): Promise<Response> {
           ORDER BY tp.created_at
           LIMIT 200`,
       )
-      return res.rows
+      // A5 online top-ups: refunds, disputes and money that could not be credited, from the last 90 days
+      const alerts = await tx.query<{
+        kind: string
+        sandbox: boolean
+        event_name: string | null
+        name: string
+        currency: string
+        amount_minor: string | null
+        topup_ref: string
+        created_at: Date | string
+      }>(
+        `SELECT e.outcome AS kind, e.provider = 'airwallex_sandbox' AS sandbox, e.event_name,
+                COALESCE(NULLIF(btrim(t.display_name_zh), ''), t.legal_name) AS name,
+                CASE WHEN e.amount_minor IS NULL THEN tp.currency ELSE COALESCE(e.currency, tp.currency) END AS currency,
+                e.amount_minor::text AS amount_minor, replace(tp.id::text, '-', '') AS topup_ref, e.created_at
+           FROM payment_webhook_event e
+           JOIN topup tp ON tp.tenant_id = e.tenant_id AND tp.id = e.topup_id
+           JOIN tenant t ON t.id = e.tenant_id
+          WHERE e.outcome IN ('REFUND', 'DISPUTE', 'MISMATCH', 'LATE_PAYMENT') AND e.created_at > now() - interval '90 days'
+          ORDER BY e.created_at DESC
+          LIMIT 100`,
+      )
+      return { topups: res.rows, alerts: alerts.rows }
     })
     return opsJsonOk({
+      alerts: rows.alerts.map((a) => ({
+        kind: a.kind,
+        sandbox: a.sandbox,
+        eventName: a.event_name,
+        tenantName: a.name,
+        currency: a.currency,
+        amountMinor: a.amount_minor,
+        topupRef: `TOP-${a.topup_ref.slice(-8).toUpperCase()}`,
+        createdAt: new Date(a.created_at).toISOString(),
+      })),
       canWrite: OPS_WRITE_ROLES.has(auth.staff.staffRole),
-      topups: rows.map((r) => ({
+      topups: rows.topups.map((r) => ({
         // 页面上不出现 36 位编号
         topupRef: r.id.replaceAll('-', ''),
         tenantId: r.tenant_id,
