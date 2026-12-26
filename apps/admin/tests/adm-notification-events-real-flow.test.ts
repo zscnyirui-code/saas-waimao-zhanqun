@@ -104,7 +104,6 @@ describe('notification events', () => {
         {
           id: stored!.id,
           eventType: 'certificate.expiring',
-          templateKey: 'certificate.expiring',
           status: 'DELIVERED',
           createdAt: stored!.created_at.toISOString(),
           readAt: null,
