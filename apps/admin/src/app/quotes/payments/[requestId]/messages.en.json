@@ -238,7 +238,9 @@
         "errorConflict": "Not recorded: this bank reference is already counted on this request, or the request is no longer pending. Reload to see what is stored.",
         "errorDefault": "The offline reconciliation endpoint is unconnected or returned an error. Status remains unchanged.",
         "errorOverDue": "This amount is more than is still due. Check it, then tick the box below to record it.",
-        "overConfirm": "I received more than is due; record the full amount."
+        "overConfirm": "I received more than is due; record the full amount.",
+        "errorDuplicate": "An amount like this is already recorded on this request. Check your bank statement: one transfer must only be counted once.",
+        "duplicateConfirm": "This is a second transfer; record it too."
       },
       "cancel": {
         "trigger": "Cancel",

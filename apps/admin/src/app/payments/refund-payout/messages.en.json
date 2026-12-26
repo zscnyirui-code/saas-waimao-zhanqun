@@ -237,9 +237,11 @@
       "SUBMIT_FAILED": "Bank slip reconciliation could not be completed. Retry shortly.",
       "DETAILS_REJECTED": "The serial, currency or amount does not match this slip. Check your bank statement.",
       "SERIAL_RECORDED": "This bank serial is already recorded on another slip or payment. One transfer can only be counted once.",
-      "OVER_DUE": "This slip is more than is still due. Open the payment request and confirm it there after checking your bank statement."
+      "OVER_DUE": "This slip is more than is still due. Open the payment request and confirm it there after checking your bank statement.",
+      "POSSIBLE_DUPLICATE": "This slip may be a transfer that is already recorded (same reference, or same amount). Check your bank statement. If it is a second transfer, tick the box and confirm again."
     },
-    "finalWarningPartialBody": "This slip is less than the amount due. Confirming records it, the payment request stays pending, and it cannot be reversed here."
+    "finalWarningPartialBody": "This slip is less than the amount due. Confirming records it, the payment request stays pending, and it cannot be reversed here.",
+    "duplicateConfirm": "This is a second transfer; record it too."
   },
   "payoutAccounts": {
     "sectionTitle": "Collection & Payout Bank Accounts (24-Hour Cooling-Off Protection)",

@@ -135,8 +135,11 @@
       "VOUCHER_SERIAL_INVALID": "Enter a valid 4-64 character bank slip serial number (letters, digits, -, _, or /).",
       "PARTIAL_SLIP": "This slip covers only part of the amount, so the payment was not marked as received. Nothing was changed.",
       "SERIAL_RECORDED": "This serial number is already recorded. If it belongs to an uploaded slip waiting for review, select that slip from the list instead of typing it.",
-      "SUBMIT_FAILED": "Unable to submit bank slip reconciliation. Your input has been preserved; please retry."
-    }
+      "SUBMIT_FAILED": "Unable to submit bank slip reconciliation. Your input has been preserved; please retry.",
+      "OVER_DUE": "This is more than is still due, so nothing was changed. Open the payment request and record it there after checking your bank statement.",
+      "POSSIBLE_DUPLICATE": "This may be a transfer that is already recorded (same reference, or same amount). Check your bank statement. If it is a second transfer, tick the box and submit again."
+    },
+    "duplicateConfirm": "This is a second transfer; record it too."
   },
   "refundPanel": {
     "sectionTitle": "Original-Route Refund Validation & Cap Guard",

@@ -162,6 +162,8 @@ export function PaymentRequestDetailWorkbench({
   const [offlineNote, setOfflineNote] = useState<string>('')
   const [overDue, setOverDue] = useState(false)
   const [overConfirmed, setOverConfirmed] = useState(false)
+  const [duplicate, setDuplicate] = useState(false)
+  const [duplicateConfirmed, setDuplicateConfirmed] = useState(false)
   const [cancelReason, setCancelReason] = useState<string>('')
   const [doubleConfirmed, setDoubleConfirmed] = useState<boolean>(false)
   const [totpCode, setTotpCode] = useState<string>('')
@@ -428,6 +430,8 @@ export function PaymentRequestDetailWorkbench({
       setOfflineNote('')
       setOverDue(false)
       setOverConfirmed(false)
+      setDuplicate(false)
+      setDuplicateConfirmed(false)
     } else if (action === 'cancel') {
       setCancelReason('')
     } else if (action === 'remind') {
@@ -509,6 +513,7 @@ export function PaymentRequestDetailWorkbench({
           currency: pr.currency,
           note: offlineNote.trim(),
           ...(overConfirmed ? { confirmOverpayment: true } : {}),
+          ...(duplicateConfirmed ? { confirmDuplicate: true } : {}),
         }
       } else if (action === 'cancel') {
         endpoint = `/api/payment-requests/${encodedId}/cancel`
@@ -527,6 +532,11 @@ export function PaymentRequestDetailWorkbench({
         if (action === 'offline' && refusal?.reason === 'over_due') {
           // Back to the form with everything typed: the member either corrects the amount or says it is really more.
           setOverDue(true)
+          setActiveState('confirm')
+          return
+        }
+        if (action === 'offline' && refusal?.reason === 'possible_duplicate') {
+          setDuplicate(true)
           setActiveState('confirm')
           return
         }
@@ -1381,6 +1391,8 @@ export function PaymentRequestDetailWorkbench({
                         setOfflineAmountMajor(e.target.value)
                         setOverDue(false)
                         setOverConfirmed(false)
+                        setDuplicate(false)
+                        setDuplicateConfirmed(false)
                         if (formError) setFormError(null)
                       }}
                       className="min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 font-mono text-sm text-ink focus:border-brand focus:outline-none"
@@ -1419,6 +1431,24 @@ export function PaymentRequestDetailWorkbench({
                           className="mt-0.5 size-4"
                         />
                         <span>{copy.actions.items.offline.overConfirm}</span>
+                      </label>
+                    </div>
+                  ) : null}
+
+                  {duplicate ? (
+                    <div className="space-y-2 rounded-[var(--radius-control)] border border-line bg-canvas p-3 text-xs text-ink">
+                      <p role="alert" data-pr-duplicate="">
+                        {copy.actions.items.offline.errorDuplicate}
+                      </p>
+                      <label className="flex min-h-11 cursor-pointer items-start gap-2.5">
+                        <input
+                          type="checkbox"
+                          data-pr-duplicate-confirm=""
+                          checked={duplicateConfirmed}
+                          onChange={(e) => setDuplicateConfirmed(e.target.checked)}
+                          className="mt-0.5 size-4"
+                        />
+                        <span>{copy.actions.items.offline.duplicateConfirm}</span>
                       </label>
                     </div>
                   ) : null}
