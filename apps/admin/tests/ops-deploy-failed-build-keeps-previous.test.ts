@@ -1,5 +1,5 @@
-// deploy.sh: next build clears .next before it writes the new one, so a failed build must put the previous output back.
-// pnpm and id are local stand-ins in a throwaway copy; nothing on this machine is changed.
+// deploy.sh: the running apps read .next while next build clears its output, so the new build goes beside it and is
+// swapped in only after the migrations. pnpm, curl, sudo and id are local stand-ins in a throwaway copy.
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -13,41 +13,69 @@ const write = (name: string, body: string, mode = 0o600) => {
   fs.writeFileSync(path.join(box, name), body, { mode })
 }
 
-describe('a failed deploy', () => {
-  afterAll(() => fs.rmSync(box, { recursive: true, force: true }))
+const run = () =>
+  spawnSync('bash', ['infra/deploy/deploy.sh', 'a'.repeat(40)], {
+    cwd: box,
+    env: { NODE_ENV: 'test', HOME: box, PATH: `${box}/bin:${path.dirname(process.execPath)}:/usr/bin:/bin` },
+    encoding: 'utf8',
+  })
+const read = (name: string) => fs.readFileSync(path.join(box, name), 'utf8').trim()
+const exists = (name: string) => fs.existsSync(path.join(box, name))
 
-  it('leaves every app with the build it was serving', () => {
-    write('infra/deploy/deploy.sh', fs.readFileSync(path.join(ROOT, 'infra/deploy/deploy.sh'), 'utf8'))
-    write('pnpm-workspace.yaml', '')
-    write('package.json', '{"packageManager":"pnpm@1.0.0"}')
-    write('tools/dev/setup.sh', '')
-    write('.tools/pg/bin/postgres', '', 0o700)
-    for (const app of ['admin', 'www', 'ops']) write(`apps/${app}/.next/BUILD_ID`, `old-${app}`)
-    write('apps/admin/.next/cache/big', 'x')
-    write('bin/id', '#!/bin/sh\necho 1000\n', 0o700)
-    // admin builds, www clears its output and fails
-    write(
-      'bin/pnpm',
-      `#!/bin/sh
+// the layout already on the server: plain .next directories
+const server = (failingApp: string) => {
+  fs.rmSync(box, { recursive: true, force: true })
+  write('infra/deploy/deploy.sh', fs.readFileSync(path.join(ROOT, 'infra/deploy/deploy.sh'), 'utf8'))
+  write('pnpm-workspace.yaml', '')
+  write('package.json', '{"packageManager":"pnpm@1.0.0"}')
+  write('tools/dev/setup.sh', '')
+  write('.tools/pg/bin/postgres', '', 0o700)
+  for (const app of ['admin', 'www', 'ops']) write(`apps/${app}/.next/BUILD_ID`, `old-${app}`)
+  write('bin/id', '#!/bin/sh\necho 1000\n', 0o700)
+  write('bin/sudo', '#!/bin/sh\n', 0o700)
+  write('bin/sleep', '#!/bin/sh\n', 0o700)
+  // the database service is ready; every application health check fails, so the run ends after the swap
+  const stack = '{"services":[{"name":"postgres","status":"running"},{"name":"migrate","status":"done","detail":"没有待应用的迁移，最新 0001_a.sql"}]}'
+  write('bin/curl', `#!/bin/sh\ncase "$*" in *:4000/*) echo '${stack}';; *) exit 7;; esac\n`, 0o700)
+  // like next build: clear the output directory first; note what the running apps could still read at that moment
+  write(
+    'bin/pnpm',
+    `#!/bin/sh
 [ "$1" = -v ] && { echo 1.0.0; exit 0; }
 app=\${2#@platform/}
-rm -rf "apps/$app/.next"; mkdir -p "apps/$app/.next"
-[ "$app" = admin ] || exit 1
-echo new > apps/admin/.next/BUILD_ID
+out="apps/$app/\${NEXT_DIST_DIR:-.next}"
+rm -rf "$out"; mkdir -p "$out"
+cat "apps/$app/.next/BUILD_ID" >>served-during-build 2>/dev/null || echo "missing-$app" >>served-during-build
+echo >>served-during-build
+[ "$app" = "${failingApp}" ] && exit 1
+echo "new-$app" >"$out/BUILD_ID"
 `,
-      0o700,
-    )
+    0o700,
+  )
+}
 
-    const run = spawnSync('bash', ['infra/deploy/deploy.sh', 'a'.repeat(40)], {
-      cwd: box,
-      env: { NODE_ENV: 'test', HOME: box, PATH: `${box}/bin:${path.dirname(process.execPath)}:/usr/bin:/bin` },
-      encoding: 'utf8',
-    })
+describe('a deploy beside the running build', () => {
+  afterAll(() => fs.rmSync(box, { recursive: true, force: true }))
 
-    expect(run.status, run.stderr).not.toBe(0)
+  it('a failed build leaves every app with the build it was serving, during and after', () => {
+    server('www')
+    const result = run()
+    expect(result.status, result.stderr).not.toBe(0)
+    expect(read('served-during-build').split(/\n+/)).toEqual(['old-admin', 'old-www'])
     for (const app of ['admin', 'www', 'ops']) {
-      expect(fs.readFileSync(path.join(box, `apps/${app}/.next/BUILD_ID`), 'utf8')).toBe(`old-${app}`)
-      expect(fs.existsSync(path.join(box, `apps/${app}/.next.previous`))).toBe(false)
+      expect(read(`apps/${app}/.next/BUILD_ID`)).toBe(`old-${app}`)
+      expect(exists(`apps/${app}/.next.build`)).toBe(false)
+    }
+  })
+
+  it('after the migrations the new builds replace the old ones and nothing else is left on disk', () => {
+    server('none')
+    const result = run()
+    expect(result.status, result.stderr).not.toBe(0)
+    expect(read('served-during-build').split(/\n+/)).toEqual(['old-admin', 'old-www', 'old-ops'])
+    for (const app of ['admin', 'www', 'ops']) {
+      expect(read(`apps/${app}/.next/BUILD_ID`)).toBe(`new-${app}`)
+      expect(fs.readdirSync(path.join(box, 'apps', app))).toEqual(['.next'])
     }
   })
 })

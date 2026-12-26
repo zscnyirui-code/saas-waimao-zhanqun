@@ -25,6 +25,8 @@ const config: NextConfig = {
   ],
   // 数据库驱动只在服务端用，不打进包里
   serverExternalPackages: ['tesseract.js', 'pg', '@electric-sql/pglite', '@electric-sql/pglite-pgvector'],
+  // 部署时建到 .next.build（infra/deploy/deploy.sh），运行中的旧版仍读 .next
+  distDir: process.env.NEXT_DIST_DIR || '.next',
   poweredByHeader: false,
   // proxy 默认只缓冲请求体的前 10 MB，超出部分会被截掉；素材直传上限是 20 MB
   experimental: { proxyClientMaxBodySize: '21mb' },

@@ -8,6 +8,8 @@ const config: NextConfig = {
   transpilePackages: ['@platform/access-gate', '@platform/core', '@platform/i18n', '@platform/migration-auditor'],
   // 见 src/proxy.ts：代理层保留原始请求地址，404 内部重写才不会被当成外部跳转
   skipProxyUrlNormalize: true,
+  // 部署时建到 .next.build（infra/deploy/deploy.sh），运行中的旧版仍读 .next
+  distDir: process.env.NEXT_DIST_DIR || '.next',
   poweredByHeader: false,
   reactStrictMode: true,
   images: { unoptimized: true },
