@@ -361,7 +361,8 @@ const STATE_SQL = `SELECT current_setting('role') AS role,
   ${SESSION_SETTINGS_SQL} AS settings`
 /** STATE_SQL 的一行：role、a0…（APP_KEYS 依次对应）、temp_objects、cursors、listening、advisory_locks、prepared、settings */
 export type StateRow = Record<string, string | number>
-const toBaseline = (row: Record<string, unknown> | undefined): Baseline | null => (row ? { settings: String(row.settings ?? ''), prepared: Number(row.prepared ?? 0) } : null)
+const toBaseline = (row: Record<string, unknown> | undefined): Baseline | null =>
+  row ? { settings: String(row.settings ?? ''), prepared: Number(row.prepared ?? 0) } : null
 /** 把 SESSION_SETTINGS_SQL 的结果拆成 名字 → 值：一行一个 name=value，值里可以再有等号，空行跳过 */
 export const parseSettings = (text: string): Map<string, string> => {
   const m = new Map<string, string>()
@@ -683,7 +684,7 @@ export function pgliteDriver(db: PGlite, opts: DriverOptions & { queue?: SerialQ
           let row: StateRow | undefined
           try {
             // 走简单协议：扩展协议下正在执行的这条查询本身就是一个匿名游标
-            row = ((await db.exec(STATE_SQL))[0]?.rows[0] as StateRow | undefined)
+            row = (await db.exec(STATE_SQL))[0]?.rows[0] as StateRow | undefined
           } catch (e) {
             await resetSession(db, baseline).catch(() => {})
             throw new ConnectionStateError(`读不到连接状态：${e instanceof Error ? e.message : String(e)}`, committed, { cause: e })
@@ -720,7 +721,8 @@ export function pgliteDriver(db: PGlite, opts: DriverOptions & { queue?: SerialQ
 
 /** PGlite 的单个会话上把残留状态逐项复位（DISCARD ALL 会连会话身份一起重置，测试夹具的身份就丢了，所以不用它） */
 async function resetSession(db: PGlite, baseline: Baseline | null): Promise<void> {
-  for (const sql of ['RESET ROLE', 'DISCARD TEMP', 'CLOSE ALL', 'UNLISTEN *', 'SELECT pg_advisory_unlock_all()', 'DEALLOCATE ALL']) await db.exec(sql).catch(() => {})
+  for (const sql of ['RESET ROLE', 'DISCARD TEMP', 'CLOSE ALL', 'UNLISTEN *', 'SELECT pg_advisory_unlock_all()', 'DEALLOCATE ALL'])
+    await db.exec(sql).catch(() => {})
   await db.exec(`SELECT ${APP_KEYS.map((k) => `set_config('${k}', '', false)`).join(', ')}`)
   // 会话级设置回到基线：基线里没有的复位，基线里有、值变了的改回去
   const row = (await db.query<{ s: string }>(`SELECT ${SESSION_SETTINGS_SQL} AS s`)).rows[0]
