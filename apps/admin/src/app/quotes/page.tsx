@@ -29,7 +29,11 @@ export default async function QuotesPage({ searchParams }: { searchParams?: Prom
   let workspaceIncoterms: string[] = []
   if (hasConfiguredDatabaseUrl() && isValidUuid(session.tenantId) && isValidUuid(session.userId)) {
     try {
-      initialSnapshot = await listMerchantQuotesAndPaymentsWithCustomers(await getDb(), session, ...(query || page > 1 ? ([query, page] as const) : []))
+      initialSnapshot = await listMerchantQuotesAndPaymentsWithCustomers(
+        await getDb(),
+        session,
+        ...((query || page > 1 ? [query, page] : []) as [string?, number?]),
+      )
     } catch {
       initialSnapshot = null
     }

@@ -220,7 +220,7 @@ export interface ExtendedPgRepositories {
     readonly kind: 'AI' | 'PROGRAM' | 'HUMAN'
     readonly stepStatus: 'PENDING' | 'RUNNING' | 'SUCCEEDED' | 'FAILED' | 'SKIPPED'
     readonly approval?: {
-      readonly subjectType: 'FACT_BATCH' | 'SPEC_VERSION' | 'SITE_RELEASE' | 'REPLY_DRAFT' | 'OUTREACH_EMAIL' | 'SOCIAL_POST'
+      readonly subjectType: 'FACT_BATCH' | 'SPEC_VERSION' | 'SITE_RELEASE' | 'REPLY_DRAFT' | 'OUTREACH_EMAIL' | 'SOCIAL_POST' | 'QUOTE'
       readonly subjectId: string
       readonly requestedFromUserId: string
       readonly channel: 'WECHAT' | 'WHATSAPP' | 'ZALO' | 'EMAIL' | 'IN_APP'
