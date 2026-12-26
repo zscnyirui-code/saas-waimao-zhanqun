@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "XR-A7-TICKET-FIRST-DUE-PG",
+      "title": "独立交叉评审 A7-TICKET-FIRST-DUE-PG（PR #1153）",
+      "kind": "review",
+      "priority": "P1",
+      "module": "A7",
+      "deps": [],
+      "accept": "verify-review 与 A7-TICKET-FIRST-DUE-PG 锁测 4/4 全绿，结论 APPROVED"
+    },
+    {
+      "op": "task_note",
+      "id": "XR-A7-TICKET-FIRST-DUE-PG",
+      "text": "完成 P1 任务 A7-TICKET-FIRST-DUE-PG（PR #1153）独立交叉评审：verify-tests 1/1 零篡改，apps/admin vitest 4/4 通过，tsc --noEmit 0 错误，危险调用 0 命中；工作日历首响期限计算、显式时区校验与幂等落库符合规格，报告见 docs/engineering/reviews/A7-TICKET-FIRST-DUE-PG-cross-review.md，结论 APPROVED。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-22",
+      "task": "XR-A7-TICKET-FIRST-DUE-PG",
+      "title": "完成 P1 任务 A7-TICKET-FIRST-DUE-PG 独立交叉评审（APPROVED）",
+      "summary": "独立审阅普通工单首次响应期限工作日历计算与 PG 落库闭环（PR #1153），复核 4/4 锁定测试全绿并出具 APPROVED 评审报告。"
+    }
+  ]
+}
