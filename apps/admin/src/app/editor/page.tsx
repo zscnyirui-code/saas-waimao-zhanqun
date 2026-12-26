@@ -7,7 +7,7 @@ import { AppShell } from '@/components/app-shell'
 import { getDb } from '@/server/db'
 import { type ContentLanguageInfo, loadContentLanguage } from '@/server/editor-content-language'
 import { listSitePages, type SitePageSummary } from '@/server/editor-lifecycle'
-import { type LoadHomeResult, loadHomeDraft } from '@/server/pages'
+import { displayFactValue, type LoadHomeResult, loadHomeDraft } from '@/server/pages'
 import { requireSession } from '@/server/session'
 import { recordLoadedPageSiteSettings, resolveInitialCanvasBaseThemeId } from '@/server/site-theme'
 import { CONTENT_LANGUAGE_NAMES, ContentLanguageBar, contentLanguageHref } from './content-language'
@@ -27,18 +27,6 @@ const USABLE_FACT = "status = 'CONFIRMED' AND (valid_until IS NULL OR valid_unti
 type PageDoc = { schemaVersion: number; locales: Record<string, PageData> }
 type EditorPageProps = {
   searchParams?: Promise<{ pageId?: string | string[]; locale?: string | string[] }>
-}
-
-function formatFactValue(value: unknown): string {
-  if (value === null || typeof value !== 'object' || Array.isArray(value)) return JSON.stringify(value)
-  const v = value as Record<string, unknown>
-  if (typeof v.text === 'string') return v.text
-  if (typeof v.n === 'number') return typeof v.unit === 'string' && v.unit !== '' ? `${v.n} ${v.unit}` : String(v.n)
-  if (typeof v.min === 'number' && typeof v.max === 'number') {
-    return `${v.min}–${v.max}${typeof v.unit === 'string' && v.unit !== '' ? ` ${v.unit}` : ''}`
-  }
-  if (Array.isArray(v.items)) return v.items.map((x) => (typeof x === 'string' ? x : JSON.stringify(x))).join(', ')
-  return JSON.stringify(value)
 }
 
 async function loadPageDraftById(
@@ -76,7 +64,7 @@ async function loadPageDraftById(
           `SELECT id, value FROM fact WHERE tenant_id = $1 AND ${USABLE_FACT} AND id = ANY($2::uuid[])`,
           [session.tenantId, ids],
         )
-        for (const f of facts.rows) factValues[f.id] = formatFactValue(f.value)
+        for (const f of facts.rows) factValues[f.id] = displayFactValue(f.value, locale)
       }
     }
     const out = {

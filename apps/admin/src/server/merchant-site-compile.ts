@@ -8,7 +8,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { lstat, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { createAdapterSuite, type EdgeKvAdapter, type EdgeRoutePointer, type ObjectStorageAdapter, type StoredObjectMeta } from '@platform/adapters'
-import { AppError, type FactRecord, isFactUsable, isSiteLocale, type SiteLocale, scanFactRefs, type TrustLevel } from '@platform/core'
+import { AppError, type FactRecord, formatFactValue, isFactUsable, isSiteLocale, type SiteLocale, scanFactRefs, type TrustLevel } from '@platform/core'
 import type { Db } from '@platform/db'
 import type { PgDatabaseRepositories } from '@platform/db-repositories'
 import type { BuyerPagesCompileInput, RenderAssetMeta, SiteSpec } from '@platform/renderer'
@@ -756,7 +756,7 @@ function hasControlOrWhitespace(value: string): boolean {
 }
 const URI_SCHEME_RE = /^[a-zA-Z][a-zA-Z0-9+.-]*:/
 
-function formatBuyerFactValue(value: unknown): string {
+function formatBuyerFactValue(value: unknown, locale: string): string {
   if (value === null || value === undefined) return ''
   if (typeof value === 'string') return value.trim()
   if (typeof value === 'number' || typeof value === 'boolean') return String(value)
@@ -775,7 +775,7 @@ function formatBuyerFactValue(value: unknown): string {
   }
   if (typeof v.code === 'string') return v.code.trim()
   if (typeof v.date === 'string') return v.date.trim()
-  if (typeof v.b === 'boolean') return v.b ? 'Yes' : 'No'
+  if (typeof v.b === 'boolean') return formatFactValue({ t: 'boolean', b: v.b }, locale)
   if (Array.isArray(v.items)) {
     return v.items
       .map((item) => (typeof item === 'string' || typeof item === 'number' ? String(item).trim() : ''))
@@ -1064,11 +1064,11 @@ export function buildMerchantBuyerPagesInput(source: MerchantBuyerPagesSource): 
   const catalogProducts = activeProducts.map((p) => {
     const pFacts = productFactsByProduct.get(p.id) ?? []
     const moqFact = showMoq ? pFacts.find((f) => f.attributeKey === 'moq' || f.attributeKey === 'min_order_qty') : undefined
-    const moqDisplay = moqFact ? formatBuyerFactValue(moqFact.value) : ''
+    const moqDisplay = moqFact ? formatBuyerFactValue(moqFact.value, locale) : ''
     const moqLabel = moqDisplay ? sanitizePlainText(moqDisplay.toUpperCase().startsWith('MOQ') ? moqDisplay : `MOQ ${moqDisplay}`, 60) : ''
 
     const powerFact = pFacts.find((f) => f.attributeKey === 'wattage' || f.attributeKey === 'rated_power' || f.attributeKey === 'power')
-    const powerDisplay = powerFact ? formatBuyerFactValue(powerFact.value) : ''
+    const powerDisplay = powerFact ? formatBuyerFactValue(powerFact.value, locale) : ''
     const powerLabel = powerDisplay ? sanitizePlainText(powerDisplay, 40) : undefined
 
     const prodCertSet = new Set<string>()
@@ -1104,7 +1104,7 @@ export function buildMerchantBuyerPagesInput(source: MerchantBuyerPagesSource): 
   for (const f of usableFacts) {
     if (f.subjectType !== 'COMPANY' && f.subjectType !== 'FACTORY') continue
     if (FAQ_ATTRIBUTE_KEY_RE.test(f.attributeKey) || PRIVATE_CONTACT_KEY_RE.test(f.attributeKey)) continue
-    const formattedValue = formatBuyerFactValue(f.value)
+    const formattedValue = formatBuyerFactValue(f.value, locale)
     if (!formattedValue) continue
     confirmedMetrics.push({
       label: f.label && f.label.trim().length > 0 ? sanitizePlainText(f.label, 80) : humanizeAttributeKey(f.attributeKey),
@@ -2556,7 +2556,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
         } else if (typeof rec.$fact === 'string') {
           const matched = confirmedFactMap.get(rec.$fact.toLowerCase())
           if (!matched) return null
-          acc += formatBuyerFactValue(matched.value)
+          acc += formatBuyerFactValue(matched.value, defaultLocale)
         }
       }
       return acc
@@ -2711,7 +2711,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
 
   for (const cf of snapshot.confirmedFacts) {
     if (!FAQ_ATTRIBUTE_KEY_RE.test(cf.attribute_key)) continue
-    const answer = formatBuyerFactValue(cf.value)
+    const answer = formatBuyerFactValue(cf.value, defaultLocale)
     if (!answer) continue
     const fallbackQuestion = `${humanizeAttributeKey(cf.attribute_key.replace(FAQ_ATTRIBUTE_KEY_RE, ''))}?`
     const question = resolveLocalizedName(cf.custom_names, defaultLocale, fallbackQuestion, 240)

@@ -36,12 +36,12 @@ export default async function FactsPage(props?: { searchParams?: Promise<{ state
   let tracking: FactTracking | undefined
   if (!unprovisionedDemo && hasConfiguredDatabaseUrl() && isValidUuid(session.tenantId) && isValidUuid(session.userId)) {
     try {
-      initialSnapshot = await listMerchantFactsSnapshot(await getDb(), session)
+      initialSnapshot = await listMerchantFactsSnapshot(await getDb(), session, undefined, locale)
     } catch {
       initialSnapshot = null
     }
-    reviewDetails = await readFactReviewDetails(await getDb(), session).catch(() => undefined)
-    tracking = await readFactTracking(await getDb(), session).catch(() => undefined)
+    reviewDetails = await readFactReviewDetails(await getDb(), session, locale).catch(() => undefined)
+    tracking = await readFactTracking(await getDb(), session, locale).catch(() => undefined)
   }
 
   const trackingLocale = locale === 'en' ? 'en' : 'zh-CN'

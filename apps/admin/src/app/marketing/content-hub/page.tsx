@@ -83,9 +83,9 @@ type SearchParamsInput = Promise<Record<string, string | string[] | undefined>>
 
 export default async function ContentHubPage(props?: { readonly searchParams?: SearchParamsInput }) {
   const session = await requireSession()
-  const [locale, workspace, resolvedSearch] = await Promise.all([
-    getLocale(),
-    loadF6ContentHubWorkspace(session),
+  const locale = await getLocale()
+  const [workspace, resolvedSearch] = await Promise.all([
+    loadF6ContentHubWorkspace(session, locale),
     props?.searchParams ? props.searchParams : Promise.resolve({} as Record<string, string | string[] | undefined>),
   ])
   const { articles, facts, kbCatalog, policy, siteDefaultLocale, enabledContentLocales } = workspace

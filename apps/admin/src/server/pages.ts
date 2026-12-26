@@ -1,5 +1,5 @@
 // 首页和自定义页草稿的入库读写（C3-PUCK-B）：租户号与用户号只取会话；所有 SQL 参数化；保存用 FOR UPDATE 加版本比对做乐观并发。
-import { AppError, OPEN_SITE_LOCALES, type SiteLocale, scanFactRefs } from '@platform/core'
+import { AppError, formatFactValue, OPEN_SITE_LOCALES, type SiteLocale, scanFactRefs } from '@platform/core'
 import type { Db, Tx } from '@platform/db'
 import { readMemberTenantState } from '@platform/db-repositories/member-tenant-state'
 import { type EnabledAdminLocale, MESSAGES } from '@platform/i18n'
@@ -85,7 +85,7 @@ export function bindingsOf(page: PageData | null): FactBinding[] {
 }
 
 /** 事实值转展示文字 */
-export function displayFactValue(value: unknown): string {
+export function displayFactValue(value: unknown, locale = 'en'): string {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return JSON.stringify(value)
   const v = value as Record<string, unknown>
   if (typeof v.text === 'string') return v.text
@@ -97,7 +97,7 @@ export function displayFactValue(value: unknown): string {
   }
   if (typeof v.code === 'string') return v.code
   if (typeof v.date === 'string') return v.date
-  if (typeof v.b === 'boolean') return v.b ? 'Yes' : 'No'
+  if (typeof v.b === 'boolean') return formatFactValue({ t: 'boolean', b: v.b }, locale)
   if (Array.isArray(v.items)) return v.items.map((x) => (typeof x === 'string' ? x : JSON.stringify(x))).join(', ')
   return JSON.stringify(value)
 }
@@ -129,7 +129,7 @@ export async function loadHomeDraft(db: Db, session: PageSession, locale: SiteLo
         `SELECT id, value FROM fact WHERE tenant_id = $1 AND ${usableFact} AND id = ANY($2::uuid[])`,
         [session.tenantId, ids],
       )
-      for (const f of facts.rows) factValues[f.id] = displayFactValue(f.value)
+      for (const f of facts.rows) factValues[f.id] = displayFactValue(f.value, locale)
     }
     const out = {
       status: 'ok' as const,
