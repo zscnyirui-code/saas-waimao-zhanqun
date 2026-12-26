@@ -76,9 +76,9 @@ describe('C8 certificate job', () => {
   /** what public DNS answers: 'right', 'wrong' or 'none' */
   let dns: 'right' | 'wrong' | 'none' = 'right'
 
-  const resolver: SiteDomainDnsResolver = async ({ expected }) => ({
+  const resolver: SiteDomainDnsResolver = async ({ expected, hostname }) => ({
     probeAvailable: true,
-    txtRecords: dns === 'none' ? [] : [dns === 'right' ? expected.txtRecordValue : 'something-else'],
+    txtRecords: dns === 'none' || hostname.startsWith('abandoned-') ? [] : [dns === 'right' ? expected.txtRecordValue : 'something-else'],
     cnameRecords: dns === 'none' ? [] : [expected.cnameTarget],
     certificateStatus: 'UNAVAILABLE',
   })
@@ -277,4 +277,27 @@ describe('C8 certificate job', () => {
     expect(existsSync(path.join(staticDir, 'routes', `${A.host}.json`))).toBe(false)
     expect(await row(A.host)).toMatchObject({ status: 'REMOVED', provider_ref: null, routes: 0 })
   })
+
+  it('reaches a correct domain behind more abandoned ones than one run looks at', async () => {
+    dns = 'right'
+    const correct = 'www.beta-correct.com'
+    await fixture.admin.transaction(async (tx) => {
+      await tx.query('SET LOCAL ROLE app_platform')
+      await tx.query(`UPDATE tenant SET free_limit_custom_domains = 500 WHERE id = $1`, [B.tenant])
+      for (let i = 0; i < 150; i += 1) {
+        await tx.query(`INSERT INTO site_domain (tenant_id, site_id, hostname) VALUES ($1, $2, $3)`, [B.tenant, B.site, `abandoned-${i}.beta-old.com`])
+      }
+    })
+    await fixture.admin.transaction(async (tx) => {
+      await tx.query('SET LOCAL ROLE app_platform')
+      await tx.query(`INSERT INTO site_domain (tenant_id, site_id, hostname) VALUES ($1, $2, $3)`, [B.tenant, B.site, correct])
+    })
+    const issued: string[] = []
+    for (let run = 0; run < 2; run += 1) {
+      const results = await runJob('ok', undefined, () => new Date(Date.now() + 2 * 3600_000))
+      issued.push(...results.filter((r) => r.outcome === 'issued').map((r) => r.hostname))
+    }
+    expect(issued).toContain(correct)
+    expect(await row(correct)).toMatchObject({ status: 'ACTIVE' })
+  }, 120_000)
 })
