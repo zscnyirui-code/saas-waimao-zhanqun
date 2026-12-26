@@ -106,6 +106,7 @@ function deliveryStatusBadgeStyle(status: NormalizedInquiryDeliveryRecord['statu
     case 'delivered':
       return 'border-ok/30 bg-ok-soft text-ok'
     case 'failed':
+    case 'complained':
       return 'border-danger/30 bg-danger-soft text-danger'
     case 'queued':
     case 'retrying':
