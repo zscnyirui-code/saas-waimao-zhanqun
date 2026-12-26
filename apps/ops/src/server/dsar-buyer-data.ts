@@ -1,0 +1,291 @@
+// I5-04：商户替某位买家提交的导出与删除。范围只限提交请求的那个租户：按联系人编号和他用过的邮箱找，
+// 每条语句都带 tenant_id，别的租户里同一邮箱的数据不碰。已发出的单据与付款记录依法保留，回执里点名。
+
+import { AppError } from '@platform/core'
+import type { getOpsDb } from '@/server/db'
+
+type OpsDb = Awaited<ReturnType<typeof getOpsDb>>
+type OpsTx = Parameters<Parameters<OpsDb['asPlatform']>[1]>[0]
+type Row = Record<string, unknown>
+
+const ERASED = '[erased]'
+
+interface Subject {
+  readonly tenantId: string
+  readonly contactId: string
+  readonly emails: readonly string[]
+  readonly inquiryIds: readonly string[]
+  /** 已发出的报价、形式发票：保留 */
+  readonly issuedQuotes: readonly { readonly id: string; readonly number: string }[]
+  /** 草稿报价：删除 */
+  readonly draftQuoteIds: readonly string[]
+}
+
+async function findSubject(tx: OpsTx, tenantId: string, contactId: string): Promise<Subject> {
+  const contact = (
+    await tx.query<{ email: string | null }>(`SELECT email FROM contact WHERE tenant_id = $1::uuid AND id::text = $2 FOR UPDATE`, [tenantId, contactId])
+  ).rows[0]
+  if (!contact) throw new AppError('precondition_failed', 'the buyer is no longer in this workspace')
+  const emails = (
+    await tx.query<{ email: string }>(
+      `SELECT lower(buyer_email) AS email FROM inquiry WHERE tenant_id = $1::uuid AND contact_id = $2::uuid AND buyer_email IS NOT NULL
+       UNION SELECT $3::text WHERE $3::text IS NOT NULL`,
+      [tenantId, contactId, contact.email],
+    )
+  ).rows.map((r) => r.email)
+  const inquiryIds = (
+    await tx.query<{ id: string }>(
+      `SELECT id::text AS id FROM inquiry WHERE tenant_id = $1::uuid AND (contact_id = $2::uuid OR lower(buyer_email) = ANY($3::text[]))`,
+      [tenantId, contactId, emails],
+    )
+  ).rows.map((r) => r.id)
+  const quotes = (
+    await tx.query<{ id: string; status: string; label: string }>(
+      `SELECT id::text AS id, status, concat_ws('-', kind, number_year, number_seq) || ' rev.' || revision AS label
+         FROM quote WHERE tenant_id = $1::uuid AND (contact_id = $2::uuid OR inquiry_id = ANY($3::uuid[]))`,
+      [tenantId, contactId, inquiryIds],
+    )
+  ).rows
+  return {
+    tenantId,
+    contactId,
+    emails,
+    inquiryIds,
+    issuedQuotes: quotes.filter((q) => q.status !== 'DRAFT').map((q) => ({ id: q.id, number: q.label })),
+    draftQuoteIds: quotes.filter((q) => q.status === 'DRAFT').map((q) => q.id),
+  }
+}
+
+/** 这位买家在本工作区里的全部数据（JSON）。密钥类字段（链接令牌、幂等键）不导出。 */
+export async function buildBuyerExport(tx: OpsTx, input: { tenantId: string; contactId: string; requestRef: string }) {
+  const s = await findSubject(tx, input.tenantId, input.contactId)
+  const quoteIds = [...s.issuedQuotes.map((q) => q.id), ...s.draftQuoteIds]
+  const q = async (sql: string, params: readonly unknown[]) => (await tx.query<Row>(sql, [s.tenantId, ...params])).rows
+  const data = {
+    contact: await q(
+      `SELECT name, email, phone, job_title, country, language, time_zone, tags, source, data_source, created_at FROM contact
+        WHERE tenant_id = $1::uuid AND id = $2::uuid`,
+      [s.contactId],
+    ),
+    inquiries: await q(
+      `SELECT id, channel, received_at, status, buyer_name, buyer_email, buyer_phone, buyer_company, buyer_country, buyer_website,
+              subject, message, summary_zh, translations, consent, referrer_url, landing_url, utm
+         FROM inquiry WHERE tenant_id = $1::uuid AND id = ANY($2::uuid[]) ORDER BY received_at`,
+      [s.inquiryIds],
+    ),
+    inquiryItems: await q(
+      `SELECT inquiry_id, product_name, quantity, unit, attributes, note FROM inquiry_item WHERE tenant_id = $1::uuid AND inquiry_id = ANY($2::uuid[])`,
+      [s.inquiryIds],
+    ),
+    attachments: await q(
+      `SELECT inquiry_id, file_name, mime_type, size_bytes FROM inquiry_attachment WHERE tenant_id = $1::uuid AND inquiry_id = ANY($2::uuid[])`,
+      [s.inquiryIds],
+    ),
+    chatMessages: await q(
+      `SELECT m.channel, m.sender_type, m.body, m.sent_at FROM message m
+         JOIN conversation c ON c.tenant_id = m.tenant_id AND c.id = m.conversation_id
+        WHERE m.tenant_id = $1::uuid AND c.contact_id = $2::uuid ORDER BY m.sent_at`,
+      [s.contactId],
+    ),
+    emailsSentToYou: await q(
+      `SELECT to_email, subject, body_text, status, created_at, sent_at FROM outbound_message
+        WHERE tenant_id = $1::uuid AND (lower(to_email) = ANY($2::text[]) OR (kind IN ('RECEIPT', 'REPLY') AND inquiry_id = ANY($3::uuid[])))
+        ORDER BY created_at`,
+      [s.emails, s.inquiryIds],
+    ),
+    quotes: await q(
+      `SELECT id, kind, number_year, number_seq, revision, status, currency, total_minor, sent_at, accepted_at
+         FROM quote WHERE tenant_id = $1::uuid AND id = ANY($2::uuid[])`,
+      [quoteIds],
+    ),
+    quoteLines: await q(
+      `SELECT quote_id, description, quantity, unit, unit_price_minor, amount_minor FROM quote_line WHERE tenant_id = $1::uuid AND quote_id = ANY($2::uuid[])`,
+      [quoteIds],
+    ),
+    orders: await q(
+      `SELECT quote_id, status, carrier, tracking_number, shipped_at, completed_at FROM order_lite WHERE tenant_id = $1::uuid AND quote_id = ANY($2::uuid[])`,
+      [quoteIds],
+    ),
+    payments: await q(
+      `SELECT quote_id, label, currency, amount_minor, status, paid_at FROM payment_request WHERE tenant_id = $1::uuid AND quote_id = ANY($2::uuid[])`,
+      [quoteIds],
+    ),
+    deals: await q(
+      `SELECT title, stage, currency, amount_minor, created_at FROM deal WHERE tenant_id = $1::uuid AND (contact_id = $2::uuid OR inquiry_id = ANY($3::uuid[]))`,
+      [s.contactId, s.inquiryIds],
+    ),
+    notes: await q(
+      `SELECT kind, note, occurred_at FROM activity WHERE tenant_id = $1::uuid AND (contact_id = $2::uuid OR inquiry_id = ANY($3::uuid[])) ORDER BY occurred_at`,
+      [s.contactId, s.inquiryIds],
+    ),
+    tradeShowLeads: await q(
+      `SELECT buyer_name, buyer_company, buyer_email, buyer_country, interest_note, created_at FROM trade_show_lead
+        WHERE tenant_id = $1::uuid AND lower(buyer_email) = ANY($2::text[])`,
+      [s.emails],
+    ),
+    outreachList: await q(
+      `SELECT buyer_email_norm, buyer_name, buyer_company, declared_source, source_statement, created_at, unsubscribed_at
+         FROM outreach_declared_contact WHERE tenant_id = $1::uuid AND buyer_email_norm = ANY($2::text[])`,
+      [s.emails],
+    ),
+    doNotEmail: await q(`SELECT email, reason, created_at FROM suppression_list WHERE tenant_id = $1::uuid AND email = ANY($2::text[])`, [s.emails]),
+  }
+  const file = JSON.stringify(
+    {
+      requestId: input.requestRef,
+      requestType: 'PORTABILITY',
+      generatedAt: new Date().toISOString(),
+      scope: 'The records about this buyer held in the workspace that filed the request. Link tokens and internal keys are not included.',
+      data,
+    },
+    null,
+    2,
+  )
+  return { file, records: Object.fromEntries(Object.entries(data).map(([key, value]) => [key, value.length])) }
+}
+
+export interface BuyerErasure {
+  readonly deleted: Readonly<Record<string, number>>
+  readonly retainedQuotes: readonly string[]
+  readonly retainedPayments: number
+  readonly suppressed: number
+  readonly blockedRules: number
+  /** 附件的文件本体这里删不了（只删了登记行） */
+  readonly filesLeft: number
+  readonly rowsAffected: number
+}
+
+/** 删掉或抹掉这位买家的个人数据；依法保留的单据与付款记录原样留下。要在一个事务里调用。 */
+export async function eraseBuyer(tx: OpsTx, tenantId: string, contactId: string): Promise<BuyerErasure> {
+  const s = await findSubject(tx, tenantId, contactId)
+  const deleted: Record<string, number> = {}
+  const run = async (label: string, sql: string, params: readonly unknown[]) => {
+    const { rows } = await tx.query<{ n: number }>(`WITH gone AS (${sql} RETURNING 1) SELECT count(*)::int AS n FROM gone`, [tenantId, ...params])
+    const n = Number(rows[0]?.n ?? 0)
+    if (n) deleted[label] = (deleted[label] ?? 0) + n
+  }
+  const count = async (sql: string, params: readonly unknown[]) =>
+    Number((await tx.query<{ n: number }>(`SELECT count(*)::int AS n FROM ${sql}`, [tenantId, ...params])).rows[0]?.n ?? 0)
+
+  const issuedIds = s.issuedQuotes.map((q) => q.id)
+  // 挂着已发出单据的询盘按 R-120 不能删，只抹掉里面的个人数据
+  const keptInquiries = (
+    await tx.query<{ id: string }>(
+      `SELECT DISTINCT inquiry_id::text AS id FROM quote WHERE tenant_id = $1::uuid AND id = ANY($2::uuid[]) AND inquiry_id IS NOT NULL`,
+      [tenantId, issuedIds],
+    )
+  ).rows.map((r) => r.id)
+  const inq = s.inquiryIds
+  const filesLeft = await count(`inquiry_attachment WHERE tenant_id = $1::uuid AND inquiry_id = ANY($2::uuid[])`, [inq])
+
+  await run('draftQuotes', `DELETE FROM quote WHERE tenant_id = $1::uuid AND id = ANY($2::uuid[])`, [s.draftQuoteIds])
+  await run('emails', `DELETE FROM outbound_message WHERE tenant_id = $1::uuid AND (lower(to_email) = ANY($2::text[]) OR inquiry_id = ANY($3::uuid[]))`, [
+    s.emails,
+    inq,
+  ])
+  await run('chats', `DELETE FROM conversation WHERE tenant_id = $1::uuid AND contact_id = $2::uuid`, [contactId])
+  await run('notes', `DELETE FROM activity WHERE tenant_id = $1::uuid AND (contact_id = $2::uuid OR inquiry_id = ANY($3::uuid[]))`, [contactId, inq])
+  await run('tasks', `DELETE FROM task WHERE tenant_id = $1::uuid AND (contact_id = $2::uuid OR inquiry_id = ANY($3::uuid[]))`, [contactId, inq])
+  await run(
+    'deals',
+    `UPDATE deal SET title = '${ERASED}', close_reason = NULL WHERE tenant_id = $1::uuid AND (contact_id = $2::uuid OR inquiry_id = ANY($3::uuid[]))`,
+    [contactId, inq],
+  )
+  await run('socialMessages', `DELETE FROM social_interaction WHERE tenant_id = $1::uuid AND converted_inquiry_id = ANY($2::uuid[])`, [inq])
+  await run('notifications', `DELETE FROM notification WHERE tenant_id = $1::uuid AND payload::text ~ ANY($2::text[])`, [[contactId, ...inq]])
+  await run(
+    'webhookCopies',
+    `DELETE FROM tenant_webhook_delivery WHERE tenant_id = $1::uuid AND EXISTS (
+       SELECT 1 FROM unnest($2::text[]) AS k(v) WHERE position(k.v IN lower(payload::text)) > 0)`,
+    [[contactId, ...inq, ...s.emails]],
+  )
+  await run('tradeShowLeads', `DELETE FROM trade_show_lead WHERE tenant_id = $1::uuid AND lower(buyer_email) = ANY($2::text[])`, [s.emails])
+  await run('outreachList', `DELETE FROM outreach_declared_contact WHERE tenant_id = $1::uuid AND buyer_email_norm = ANY($2::text[])`, [s.emails])
+  await run('downloadLeads', `DELETE FROM content_gated_lead_capture WHERE tenant_id = $1::uuid AND buyer_email_norm = ANY($2::text[])`, [s.emails])
+
+  await run('inquiries', `DELETE FROM inquiry WHERE tenant_id = $1::uuid AND id = ANY($2::uuid[]) AND NOT id = ANY($3::uuid[])`, [inq, keptInquiries])
+  for (const [label, table] of [
+    ['replyDrafts', 'reply_draft'],
+    ['inquiryEvents', 'inquiry_event'],
+    ['inquiryItems', 'inquiry_item'],
+    ['attachments', 'inquiry_attachment'],
+  ] as const) {
+    await run(label, `DELETE FROM ${table} WHERE tenant_id = $1::uuid AND inquiry_id = ANY($2::uuid[])`, [keptInquiries])
+  }
+  await run(
+    'inquiriesBlanked',
+    `UPDATE inquiry SET buyer_name = NULL, buyer_email = NULL, buyer_phone = NULL, buyer_company = NULL, buyer_website = NULL,
+            buyer_time_zone = NULL, subject = NULL, message = '${ERASED}', attachments = '[]'::jsonb, summary_zh = NULL, translations = DEFAULT,
+            consent = NULL, referrer_url = NULL, landing_url = NULL, utm = DEFAULT, first_touch = NULL, intake_signals = DEFAULT
+      WHERE tenant_id = $1::uuid AND id = ANY($2::uuid[])`,
+    [keptInquiries],
+  )
+  await run(
+    'contact',
+    `UPDATE contact SET name = '${ERASED}', email = NULL, phone = NULL, job_title = NULL, country = NULL, language = NULL, time_zone = NULL,
+            tags = DEFAULT, company_id = NULL
+      WHERE tenant_id = $1::uuid AND id = $2::uuid`,
+    [contactId],
+  )
+
+  return {
+    deleted,
+    retainedQuotes: s.issuedQuotes.map((q) => q.number),
+    retainedPayments: await count(`payment_request WHERE tenant_id = $1::uuid AND quote_id = ANY($2::uuid[])`, [issuedIds]),
+    suppressed: await count(`suppression_list WHERE tenant_id = $1::uuid AND email = ANY($2::text[])`, [s.emails]),
+    blockedRules: await count(`inquiry_sender_block WHERE tenant_id = $1::uuid AND value = ANY($2::text[])`, [s.emails]),
+    filesLeft,
+    rowsAffected: Object.values(deleted).reduce((sum, n) => sum + n, 0),
+  }
+}
+
+const LABELS: Record<string, readonly [string, string]> = {
+  draftQuotes: ['draft quotes', '报价草稿'],
+  emails: ['e-mails', '邮件'],
+  chats: ['chat conversations', '聊天会话'],
+  notes: ['timeline notes', '跟进记录'],
+  tasks: ['tasks', '待办'],
+  deals: ['deals (title blanked)', '商机（抹掉标题）'],
+  socialMessages: ['social messages', '社媒消息'],
+  notifications: ['notifications', '通知'],
+  webhookCopies: ['webhook copies', 'Webhook 副本'],
+  tradeShowLeads: ['trade show leads', '展会线索'],
+  outreachList: ['outreach list entries', '开发信名单条目'],
+  downloadLeads: ['download leads', '资料下载线索'],
+  inquiries: ['inquiries', '询盘'],
+  replyDrafts: ['reply drafts', '回复草稿'],
+  inquiryEvents: ['inquiry events', '询盘记录'],
+  inquiryItems: ['inquiry items', '询盘条目'],
+  attachments: ['attachment records', '附件登记'],
+  inquiriesBlanked: ['inquiries (personal data blanked)', '询盘（抹掉个人数据）'],
+  contact: ['contact record (personal data blanked)', '联系人（抹掉个人数据）'],
+}
+
+/** 回执：删了什么、留了什么、为什么留 */
+export function erasureReceipt(result: BuyerErasure, retention: readonly string[], en: boolean): string {
+  const i = en ? 0 : 1
+  const sep = en ? '; ' : '；'
+  const done = Object.entries(result.deleted)
+    .map(([key, n]) => `${LABELS[key]?.[i] ?? key}: ${n}`)
+    .join(sep)
+  const kept: string[] = []
+  if (result.retainedQuotes.length)
+    kept.push(
+      en
+        ? `issued quotes / proforma invoices with their lines and orders, as transaction records (${result.retainedQuotes.join(', ')})`
+        : `已发出的报价单／形式发票及其明细和订单，作为交易记录（${result.retainedQuotes.join('、')}）`,
+    )
+  if (result.retainedPayments) kept.push(en ? `payment records: ${result.retainedPayments}` : `收款记录：${result.retainedPayments}`)
+  if (result.suppressed) kept.push(en ? 'the do-not-email entry for this address, so it is never mailed again' : '“不再发送”名单里的这个邮箱，避免再次发信')
+  if (result.blockedRules) kept.push(en ? 'the blocked-sender rule for this address' : '针对这个邮箱的屏蔽规则')
+  kept.push(en ? 'this request, its replies and the audit log' : '本次请求、回复和审计日志')
+  if (result.filesLeft)
+    kept.push(
+      en
+        ? `${result.filesLeft} attachment file(s) still in file storage (only their records were removed)`
+        : `${result.filesLeft} 个附件文件仍在文件存储里（只删了登记）`,
+    )
+  return en
+    ? `Erasure receipt. Removed or blanked: ${done || 'nothing'}. Kept: ${kept.join(sep)}. Legal minimum retention: ${retention.join(sep)}.`
+    : `删除回执。已删除或抹掉：${done || '无'}。保留：${kept.join(sep)}。法定最低保留期：${retention.join(sep)}。`
+}

@@ -588,6 +588,10 @@ export function normalizeFiledPrivacyRequests(payload: unknown) {
     action: row.action === 'erase' ? ('erase' as const) : ('export' as const),
     status: redactRawUuids(String(row.status ?? ''), 'RCP'),
     requestedAtIso: redactRawUuids(String(row.requestedAtIso ?? ''), 'RCP'),
+    replies: Array.isArray(row.replies) ? row.replies.map((reply) => redactRawUuids(String(reply), 'RCP')) : [],
+    /** 下载接口要用工单编号；只进请求地址，不进页面 */
+    downloadRequestId: typeof row.exportFileUntil === 'string' ? String(row.receiptId ?? '') : null,
+    exportFileUntil: typeof row.exportFileUntil === 'string' ? row.exportFileUntil : null,
   }))
 }
 

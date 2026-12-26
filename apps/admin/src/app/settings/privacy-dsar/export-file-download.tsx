@@ -14,7 +14,7 @@ export interface ExportFileCopy {
 }
 
 /** 凭新的验证器动态码下载本人的数据文件 */
-export function ExportFileDownload({ requestId, copy }: { requestId: string; copy: ExportFileCopy }) {
+export function ExportFileDownload({ requestId, copy, fieldKey = requestId }: { requestId: string; copy: ExportFileCopy; fieldKey?: string }) {
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
 
@@ -49,10 +49,10 @@ export function ExportFileDownload({ requestId, copy }: { requestId: string; cop
 
   return (
     <form data-testid="dsar-export-file-form" onSubmit={onSubmit} className="space-y-2">
-      <label htmlFor={`download-code-${requestId}`} className="block space-y-1">
+      <label htmlFor={`download-code-${fieldKey}`} className="block space-y-1">
         <span className="block type-caption text-ink-muted">{copy.codeLabel}</span>
         <Input
-          id={`download-code-${requestId}`}
+          id={`download-code-${fieldKey}`}
           name="downloadCode"
           required
           inputMode="numeric"
