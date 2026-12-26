@@ -53,6 +53,14 @@ function describeOutreachBanner(
         : '本次未发送：当前预热档位的单日额度已用完，请在 24 小时后发送下一批。',
     }
   }
+  if (errorCode === 'forbidden_viewer_mutation') {
+    return {
+      tone: 'warn',
+      text: isEn
+        ? 'You have view-only access, so nothing was changed. Ask a workspace owner or admin.'
+        : '你是只读成员，本次没有做任何改动。请联系工作区的所有者或管理员。',
+    }
+  }
   if (errorCode && errorCode !== 'no_valid_declared_contacts') {
     return {
       tone: 'warn',
