@@ -2474,7 +2474,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
         privacyPageId: privacyPage.id,
         termsPageId: termsPage.id,
       },
-      copyright: buildLocalizedMap(locales, (l) => (l.startsWith('zh') ? `${brandZh}。${siteChrome(l).rights}` : `${brandEn}. ${siteChrome(l).rights}`)),
+      copyright: buildLocalizedMap(locales, (l) => (l.startsWith('zh') ? `${brandZh}。${siteChrome(l).rights}` : `${brandEn.replace(/\.$/, '')}. ${siteChrome(l).rights}`)),
       social: [],
       aiNotice: false,
     },

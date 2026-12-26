@@ -1207,7 +1207,9 @@ function renderDocument(params: {
   const dir: 'ltr' | 'rtl' = isRtl(shell.locale) ? 'rtl' : 'ltr'
   const includeSticky = shell.includeStickyMobileBar ?? true
   const baseCss = buildBuyerThemeCss(shell.themePreset, { includeStickyMobileBar: includeSticky })
-  const css = params.extraCss ? `${baseCss}\n${params.extraCss.trim()}` : baseCss
+  // On right-to-left pages Latin names and typed text keep their own direction ("Co., Ltd." keeps its full stop at the end)
+  const rtlCss = dir === 'rtl' ? '\n[dir="rtl"] :is(.bt-brand, .bt-footer-inner p, input, textarea) { unicode-bidi: plaintext; }' : ''
+  const css = (params.extraCss ? `${baseCss}\n${params.extraCss.trim()}` : baseCss) + rtlCss
   const js = params.inlineJs?.trim() ?? ''
 
   const navItems: readonly { key: BuyerPageShellOptions['activeNav']; label: string; href: string }[] = [

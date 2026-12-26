@@ -44,7 +44,7 @@ const id = async (text: string, params: readonly unknown[] = []): Promise<string
 async function seed(slug: string, who: typeof owner) {
   who.tenantId = await id(
     `INSERT INTO tenant (slug, legal_name, display_name_zh, country, industry_pack, industry_pack_version, status)
-     VALUES ($1, 'Lumen Export Co Ltd', '流明出口', 'CN', 'lighting', '1.0', 'ACTIVE') RETURNING id`,
+     VALUES ($1, 'Lumen Export Co., Ltd.', '流明出口', 'CN', 'lighting', '1.0', 'ACTIVE') RETURNING id`,
     [slug],
   )
   who.userId = await id('INSERT INTO user_account (email, display_name) VALUES ($1, $2) RETURNING id', [`${slug}@example.test`, 'Owner'])
@@ -155,6 +155,8 @@ describe('C5-07 Arabic site', () => {
     expect(arHome).toContain('البريد الإلكتروني')
     expect(arHome).not.toMatch(/>(Home|Contact|Inquire Now|Name|Email|Message)</)
     const enHome = files.get('index.html') ?? ''
+    // 公司名本身以句点结尾时，页脚版权行不再多加一个
+    expect(enHome).toContain('Lumen Export Co., Ltd. All rights reserved.')
     expect(enHome).toContain('<html lang="en">')
     expect(enHome).toContain('<a href="/ar">AR</a>')
   }, 120_000)

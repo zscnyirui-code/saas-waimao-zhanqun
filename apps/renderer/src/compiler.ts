@@ -1414,6 +1414,10 @@ function buildThemeCss(theme: Theme, settings: SiteSettings): string {
     `.site-footer { background: var(--color-surface); border-top: 1px solid var(--color-border); padding-block: 2.5rem; margin-top: 2rem; color: var(--color-text-muted); }`,
     `.footer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1.5rem; }`,
     `.site-footer a { color: var(--color-text); }`,
+    // Right-to-left pages: Latin names and typed text keep their own direction; addresses and numbers stay left to right
+    `[dir="rtl"] :is(.brand-link span, .footer-bottom p, input, textarea) { unicode-bidi: plaintext; }`,
+    `[dir="rtl"] .footer-bottom p { text-align: right; }`,
+    `[dir="rtl"] :is(input[type="email"], input[type="tel"]) { direction: ltr; text-align: right; }`,
     `.cookie-consent-bar { position: fixed; inset-inline: 0; bottom: 0; z-index: 20; background: var(--color-surface); border-top: 1px solid var(--color-border); padding-block: 0.65rem; box-shadow: var(--shadow-card); }`,
     `.cookie-consent-bar[hidden] { display: none; }`,
     `.consent-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }`,

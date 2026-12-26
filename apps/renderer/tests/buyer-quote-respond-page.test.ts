@@ -153,6 +153,26 @@ describe('buyer quote page: view and accept', () => {
     expect(page.one('#bt-live-meta-grid').textContent).toContain(shownAs)
   })
 
+  it('shows whole quantities without the stored zeros and keeps the screen-reader notice off the screen', async () => {
+    const line = { description: 'LED panel', sku: 'P-60', unit: 'pcs', unitPriceMinor: '1', amountMinor: '1' }
+    const body = { ...quote('SENT'), lines: ['100.000', '2.500', '100'].map((quantity) => ({ ...line, quantity })) }
+    const page = await openPage({ read: { status: 200, body } })
+    expect([...page.doc.querySelectorAll('#bt-live-lines-tbody td:nth-of-type(2)')].map((el) => el.textContent)).toEqual(['100 pcs', '2.5 pcs', '100 pcs'])
+    expect(page.doc.querySelector('style')?.textContent).toMatch(/\.bt-sr-only\s*\{[^}]*position:\s*absolute/)
+  })
+
+  it('keeps bank details aligned with their labels and in their own direction', async () => {
+    const bankAccount = { holderName: 'Lumen Co., Ltd.', bankName: 'Bank of China', bankCountry: 'CN', accountNumber: 'GB29NWBK60161331927890', currency: 'USD' }
+    const paymentRequests = [{ milestoneSeq: 1, label: 'Deposit', method: 'BANK_TRANSFER', status: 'PENDING', currency: 'USD', amountMinor: '1', bankAccount }]
+    const page = await openPage({ file: 'ar/quote/index.html', read: { status: 200, body: { ...quote('SENT'), paymentRequests } } })
+    const values = [...page.doc.querySelectorAll<HTMLElement>('[data-bank-account] dd')]
+    expect(values.length).toBeGreaterThan(3)
+    for (const dd of values) {
+      expect(dd.getAttribute('dir')).toBeNull()
+      expect(dd.querySelector('bdi')?.textContent).toBe(dd.textContent)
+    }
+  })
+
   it('reports the view with one POST after the quote is shown', async () => {
     const page = await openPage()
     expect(page.posts('view')).toHaveLength(1)

@@ -341,6 +341,14 @@ function escapeHtml(raw: string): string {
 }
 
 const LIVE_ENTRY_CSS = `
+.bt-sr-only {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 .bt-live-quote-wrap {
   display: grid;
   gap: 1.5rem;
@@ -519,6 +527,12 @@ function buildLiveQuoteEntryScript(locale: SiteLocale): string {
     parent.appendChild(part);
   }
 
+  // Stored quantities keep three decimals; "100.000" reads as a hundred thousand to many buyers.
+  function plainQuantity(value) {
+    const text = String(value || '');
+    return text.indexOf('.') < 0 ? text : text.replace(/0+$/, '').replace(/\\.$/, '');
+  }
+
   function addMetaItem(grid, label, value) {
     if (!grid || !value) return null;
     const box = document.createElement('div');
@@ -680,7 +694,7 @@ function buildLiveQuoteEntryScript(locale: SiteLocale): string {
           isolate(tdSku, String(line.sku || '—'));
           const tdQty = document.createElement('td');
           tdQty.setAttribute('data-col-label', lblQty);
-          isolate(tdQty, line.unit ? String(line.quantity) + ' ' + String(line.unit) : String(line.quantity || ''));
+          isolate(tdQty, line.unit ? plainQuantity(line.quantity) + ' ' + String(line.unit) : plainQuantity(line.quantity));
           const tdPrice = document.createElement('td');
           tdPrice.setAttribute('data-col-label', lblUnit);
           tdPrice.textContent = formatMinor(data.currency, line.unitPriceMinor);
