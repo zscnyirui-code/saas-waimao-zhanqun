@@ -4,14 +4,19 @@
 import { createHmac, randomBytes } from 'node:crypto'
 import type { Db } from '@platform/db'
 import { NextRequest } from 'next/server'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing'
 
 const mocks = vi.hoisted(() => ({ session: vi.fn(), getDb: vi.fn() }))
 vi.mock('@/server/session', () => ({ currentSession: mocks.session, requireSession: mocks.session }))
 vi.mock('@/server/db', () => ({ getDb: mocks.getDb }))
+vi.mock('next-intl/server', () => ({ getLocale: async () => 'en' }))
+vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => undefined }) }))
+vi.mock('@/components/app-shell', () => ({ AppShell: ({ children }: { children: unknown }) => children }))
 
 import { POST as postGrowth } from '@/app/api/r3r4/growth/route'
+import DataApiPage from '@/app/settings/data-api/page'
 import { proxy } from '@/proxy'
 import { ONE_TIME_WEBHOOK_RECEIPT_COOKIE } from '@/server/tenant-webhooks'
 
@@ -159,11 +164,12 @@ describe('G6 webhook signing secret', () => {
       const res = await post(other, { action: 'test_webhook', webhookId: hook.id })
       expect(res.body.outcomes).toMatchObject([{ deliveryStatus: 'FAILED', responseExcerpt: 'signing_secret_unavailable', signatureHeader: '' }])
       expect(sent).toHaveLength(0)
-      for (const fields of [
+      const refused: Record<string, string>[] = [
         { action: 'rotate_webhook_secret', webhookId: hook.id },
         { action: 'create_webhook', targetUrl: 'https://erp.example.com/second' },
         { action: 'dry_run_webhook_signature', webhookId: hook.id },
-      ]) {
+      ]
+      for (const fields of refused) {
         expect(await post(other, fields)).toMatchObject({ status: 503, body: { code: 'webhook_secret_key_unavailable' } })
       }
       expect(await stored(hook.id)).toBe(before)
@@ -175,6 +181,39 @@ describe('G6 webhook signing secret', () => {
     } finally {
       process.env.FIELD_ENCRYPTION_KEY = KEY
     }
+  })
+
+  it('audits issuing and revoking an API key; a refused attempt and the key itself are not recorded', async () => {
+    const issued = await post(owner, { action: 'create_api_key', keyLabel: 'ERP sync', scopes: 'products:read' })
+    expect(issued.status).toBe(201)
+    const keyId = String(issued.body.keyId)
+    expect((await post(editor, { action: 'revoke_api_key', keyId })).status).toBe(403)
+    expect((await post(other, { action: 'revoke_api_key', keyId })).status).toBe(404)
+    await post(owner, { action: 'revoke_api_key', keyId })
+    await post(owner, { action: 'revoke_api_key', keyId })
+    const rows = await sql<{ action: string; actor_id: string; target_id: string; metadata: unknown }>(
+      `SELECT action, actor_id::text AS actor_id, target_id::text AS target_id, metadata FROM audit_log
+        WHERE tenant_id = $1::uuid AND target_type = 'tenant_open_api_key' ORDER BY created_at, action`,
+      [owner.tenantId],
+    )
+    expect(rows.map((r) => r.action)).toEqual(['open_api_key.created', 'open_api_key.revoked'])
+    for (const row of rows) expect(row).toMatchObject({ actor_id: owner.userId, target_id: keyId })
+    expect(rows[0]?.metadata).toEqual({ label: 'ERP sync', scopes: ['products:read'] })
+    expect(JSON.stringify(rows)).not.toContain(String(issued.body.apiKeyOnce))
+  })
+
+  it('gives an editor the lists without any control, and the owner the controls', async () => {
+    await create(owner)
+    await post(owner, { action: 'create_api_key', keyLabel: 'Shop sync', scopes: 'products:read' })
+    const controls = async (who: Actor) => {
+      mocks.session.mockResolvedValue(who)
+      const html = renderToStaticMarkup(await DataApiPage())
+      expect(html).toContain('Shop sync')
+      expect(html).toContain('erp.example.com')
+      return [...html.matchAll(/name="action" value="([a-z_]+)"/g)].map((m) => m[1])
+    }
+    expect(await controls(editor)).toEqual([])
+    expect(await controls(owner)).toEqual(expect.arrayContaining(['create_api_key', 'revoke_api_key', 'create_webhook', 'rotate_webhook_secret']))
   })
 
   it('removes the one-time receipt cookie on the page load that shows it, leaving the request able to read it', async () => {
