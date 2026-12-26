@@ -24,6 +24,7 @@
       "conversion": "Inquiries divided by page views",
       "quotes": "Quotes created"
     },
+    "noAccess": "Your role cannot view this figure",
     "noVisits": "No page views recorded in this period",
     "dealsLabel": "Deals",
     "wonPrefix": "Deals created · won: "

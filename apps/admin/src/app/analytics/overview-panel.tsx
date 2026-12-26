@@ -22,16 +22,18 @@ export function AnalyticsOverviewPanel({ locale, liveMetrics }: { locale: string
   if (figures) {
     const values = [
       String(figures.visits),
-      String(figures.inquiries),
-      figures.visits > 0 ? `${((figures.inquiries / figures.visits) * 100).toFixed(1)}%` : '—',
-      String(figures.quotes),
+      String(figures.inquiries ?? '—'),
+      figures.visits > 0 && figures.inquiries !== null ? `${((figures.inquiries / figures.visits) * 100).toFixed(1)}%` : '—',
+      String(figures.quotes ?? '—'),
     ]
     for (const [index, card] of cards.entries()) {
       card.value = values[index] ?? '—'
       card.hint = copy.live.hints[keys[index] ?? 'visitors']
     }
     if (figures.visits === 0 && cards[2]) cards[2].hint = copy.live.noVisits
-    cards.push({ key: 'deals', label: copy.live.dealsLabel, value: String(figures.deals), hint: `${copy.live.wonPrefix}${figures.wonDeals}` })
+    cards.push({ key: 'deals', label: copy.live.dealsLabel, value: String(figures.deals ?? '—'), hint: `${copy.live.wonPrefix}${figures.wonDeals}` })
+    const hidden = { inquiries: figures.inquiries, conversion: figures.inquiries, quotes: figures.quotes, deals: figures.deals }
+    for (const card of cards) if (hidden[card.key as keyof typeof hidden] === null) card.hint = copy.live.noAccess
   }
 
   return (
