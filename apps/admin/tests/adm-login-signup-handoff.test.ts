@@ -21,6 +21,11 @@ vi.mock('@/server/auth', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/server/auth')>()
   return { ...actual, isLoginAvailable: () => true }
 })
+vi.mock('@/app/login/actions', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/app/login/actions')>()
+  const codeStep = { step: 'code', email: 'new@merchant.test' }
+  return { ...actual, requestCode: async () => codeStep, verifyCode: async () => ({ ...codeStep, error: 'noAccount' }) }
+})
 vi.mock('@/server/session', () => ({ currentSession: mocks.currentSession, requireSession: vi.fn() }))
 vi.mock('next/navigation', () => ({
   redirect: vi.fn((url: string) => {
@@ -140,25 +145,37 @@ describe('ADM-LOGIN-SIGNUP-HANDOFF · /login English zero-CJK, signup handoff fo
     ['production', ''],
     ['staging', ''],
     ['production', 'typo'],
-  ])(
-    '3. shows the SMS-unavailable card when APP_PROFILE=%s and SMS_PROVIDER_MODE="%s"',
-    async (profile, smsMode) => {
-      mocks.activeLocale = 'en'
-      vi.stubEnv('APP_PROFILE', profile)
-      vi.stubEnv('SMS_PROVIDER_MODE', smsMode)
+  ])('3. shows the SMS-unavailable card when APP_PROFILE=%s and SMS_PROVIDER_MODE="%s"', async (profile, smsMode) => {
+    mocks.activeLocale = 'en'
+    vi.stubEnv('APP_PROFILE', profile)
+    vi.stubEnv('SMS_PROVIDER_MODE', smsMode)
 
-      const tree = await LoginPage({ searchParams: Promise.resolve({}) })
-      await mountWithIntl('en', tree)
+    const tree = await LoginPage({ searchParams: Promise.resolve({}) })
+    await mountWithIntl('en', tree)
 
-      await act(async () => {
-        host.querySelector<HTMLButtonElement>('button[data-sms-action="open-sms"]')?.click()
-      })
+    await act(async () => {
+      host.querySelector<HTMLButtonElement>('button[data-sms-action="open-sms"]')?.click()
+    })
 
-      expect(host.querySelector('[data-sms-b008-degraded="true"]')).not.toBeNull()
-      expect(host.querySelector('input[name="phone"]')).toBeNull()
-      expect(host.querySelector('input[name="smsCode"]')).toBeNull()
-    },
-  )
+    expect(host.querySelector('[data-sms-b008-degraded="true"]')).not.toBeNull()
+    expect(host.querySelector('input[name="phone"]')).toBeNull()
+    expect(host.querySelector('input[name="smsCode"]')).toBeNull()
+  })
+
+  it('5. keeps the handoff params on the sign-up link shown when the email has no workspace', async () => {
+    const tree = await LoginPage({ searchParams: Promise.resolve({ invite: 'INV-2026-ACME' }) })
+    await mountWithIntl('en', tree)
+    const submit = async (field: string, value: string) => {
+      const input = host.querySelector<HTMLInputElement>(`input[name="${field}"]`)
+      if (input) input.value = value
+      await act(async () => host.querySelector<HTMLButtonElement>('button[type="submit"]')?.click())
+    }
+    await submit('email', 'new@merchant.test')
+    await submit('code', '123456')
+
+    const links = [...host.querySelectorAll<HTMLAnchorElement>('a[href^="/signup"]')]
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(['/signup?invite=INV-2026-ACME', '/signup?invite=INV-2026-ACME'])
+  })
 
   it('4. keeps the interactive SMS fallback in the local profile', async () => {
     vi.stubEnv('SMS_PROVIDER_MODE', '')

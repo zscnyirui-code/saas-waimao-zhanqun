@@ -30,6 +30,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps = {}) {
   if (await currentSession()) redirect(nextPath ?? '/')
 
   const t = await getTranslations()
+  const signupHref = buildSignupHref(params)
   const points = ['heroPoint1', 'heroPoint2', 'heroPoint3'] as const
   // The interactive fallback sends no message, so only the local profile offers it
   const configuredSmsMode = resolveSmsChannelMode(process.env.SMS_PROVIDER_MODE)
@@ -65,12 +66,12 @@ export default async function LoginPage({ searchParams }: LoginPageProps = {}) {
         </div>
         <div className="mx-auto flex w-full max-w-[36rem] min-w-0 flex-1 flex-col py-8 md:justify-center md:py-10">
           <h1 className="text-3xl font-semibold">{t('auth.title')}</h1>
-          <LoginForm available={isLoginAvailable()} reason={reason} nextPath={nextPath} smsChannelMode={smsChannelMode} />
+          <LoginForm available={isLoginAvailable()} reason={reason} nextPath={nextPath} smsChannelMode={smsChannelMode} signupHref={signupHref} />
           {isLoginAvailable() ? <PasskeySignIn nextPath={nextPath} /> : null}
           <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4 text-sm">
             <span className="text-ink-muted">{t('auth.signupPrompt')}</span>
             <a
-              href={buildSignupHref(params)}
+              href={signupHref}
               className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] px-3 font-medium text-brand hover:bg-brand-soft hover:text-brand-strong"
             >
               {t('auth.signupCta')}
