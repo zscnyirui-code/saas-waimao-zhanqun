@@ -206,13 +206,13 @@ export function TwoFactorStepUpDialog({
                 id={inputId}
                 name="stepUpCode"
                 type="text"
-                inputMode="numeric"
+                inputMode="text"
                 autoComplete="one-time-code"
                 autoCorrect="off"
                 autoCapitalize="none"
                 spellCheck={false}
-                pattern="\d{6}"
-                maxLength={6}
+                pattern="\d{6}|[A-Za-z0-9]{4}-[A-Za-z0-9]{4}"
+                maxLength={9}
                 required
                 disabled={busy || locked}
                 placeholder={codePlaceholder}

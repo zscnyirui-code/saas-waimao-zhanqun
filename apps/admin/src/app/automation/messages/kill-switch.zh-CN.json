@@ -33,6 +33,10 @@
     "resumedNotice": "自动化已恢复。",
     "forbidden": "当前角色不能暂停或恢复自动化，请联系所有者或管理员。",
     "saveFailed": "未做任何修改，请重试。",
-    "loadFailed": "无法读取开关状态，请刷新页面。"
+    "loadFailed": "无法读取开关状态，请刷新页面。",
+    "pausedNoticeViewer": "暂停期间，自动回复只留草稿，定时帖子不会放行。",
+    "platformNotice": "自动化已被平台暂停，只有平台可以解除。暂停期间，自动回复只留草稿，定时帖子不会放行。",
+    "platformReason": "原因：",
+    "roleNotice": "只有所有者或管理员可以暂停或恢复自动化。"
   }
 }
