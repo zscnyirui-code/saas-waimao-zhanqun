@@ -42,6 +42,7 @@ DECLARE
   gone contact%ROWTYPE;
   tag text;
   merged_tags text[];
+  not_kept text;
   n_inquiry int;
   n_conversation int;
   n_deal int;
@@ -120,6 +121,29 @@ BEGIN
   GET DIAGNOSTICS n_activity = ROW_COUNT;
   UPDATE quote SET contact_id = p_survivor WHERE tenant_id = t AND contact_id = p_merged;
   GET DIAGNOSTICS n_quote = ROW_COUNT;
+
+  -- a buyer who refused mail on either record stays refused on both addresses; a hard bounce is about one address only
+  INSERT INTO suppression_list (tenant_id, email, reason, note, created_by)
+  SELECT t, a.address, r.reason, 'customer merge', u
+    FROM unnest(ARRAY[keep.email, gone.email]) AS a(address)
+   CROSS JOIN LATERAL (
+     SELECT x.reason FROM suppression_list x
+      WHERE x.tenant_id = t AND x.email IN (keep.email, gone.email) AND x.reason <> 'HARD_BOUNCE'
+      ORDER BY (x.reason = 'MANUAL'), x.created_at, x.email LIMIT 1) r
+   WHERE a.address IS NOT NULL
+  ON CONFLICT (tenant_id, email) DO NOTHING;
+
+  -- values the surviving record does not take over are written down on its timeline
+  not_kept := concat_ws(E'\n',
+    'Name / 姓名: ' || CASE WHEN gone.name <> keep.name THEN gone.name END,
+    'Email / 邮箱: ' || CASE WHEN gone.email <> keep.email THEN gone.email END,
+    'Phone / 电话: ' || CASE WHEN gone.phone <> keep.phone THEN gone.phone END,
+    'Country / 国家: ' || CASE WHEN gone.country <> keep.country THEN gone.country END);
+  IF not_kept <> '' THEN
+    -- the first line carries no contact details: read-only members see only that line
+    INSERT INTO activity (tenant_id, kind, contact_id, note, actor_type, actor_id)
+    VALUES (t, 'NOTE', p_survivor, 'Merged customer record / 已合并客户记录 ' || left(p_merged::text, 8) || E'\n' || not_kept, 'USER', u);
+  END IF;
 
   -- delete first: the address is unique in the workspace and may move to the surviving record
   DELETE FROM contact WHERE tenant_id = t AND id = p_merged;

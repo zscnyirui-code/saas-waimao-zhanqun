@@ -273,7 +273,8 @@ export async function GET(request: Request, context: { readonly params: Promise<
         })),
         notes: notes.rows.map((n) => ({
           id: n.id,
-          summary: n.summary,
+          // a merge note holds the removed record's email below its first line, which read-only members may not see
+          summary: me.role === 'VIEWER' && n.summary.startsWith('Merged customer record ') ? (n.summary.split('\n')[0] ?? '') : n.summary,
           author: n.author ?? '',
           occurredAtIso: new Date(n.occurred_at).toISOString(),
         })),

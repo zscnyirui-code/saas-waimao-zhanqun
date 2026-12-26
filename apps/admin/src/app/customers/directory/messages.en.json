@@ -246,7 +246,7 @@
     "kept": "Stays",
     "removed": "Removed",
     "moves": "Its inquiries, chats, deals, tasks, timeline, quotes and tags move to the record that stays. Sent quotes keep their content.",
-    "discards": "The record that stays keeps its own name, email, phone and country; only its empty fields are filled from the removed one. Other values of the removed record are dropped.",
+    "discards": "The record that stays keeps its own name, email, phone and country, and empty fields are filled from the removed one. Differing values are saved in a note on this customer. New messages from the removed email address start a new customer record. If either address is on the do-not-send list, both will be.",
     "noUndo": "This cannot be undone.",
     "confirm": "Merge",
     "merged": "Merged.",

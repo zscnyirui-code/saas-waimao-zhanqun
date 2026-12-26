@@ -2,12 +2,14 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing'
+import { acceptPublicInquiryInDb } from '../../../packages/db-repositories/src/public-inquiry-intake.ts'
 
 const browser = vi.hoisted(() => ({ session: null as null | { tenantId: string; userId: string }, getDb: vi.fn() }))
 vi.mock('@/server/db', () => ({ getDb: browser.getDb }))
 vi.mock('@/server/session', () => ({ currentSession: async () => browser.session }))
 
 import { POST as mergeRoute } from '@/app/api/crm/contacts/[contactId]/merge/route'
+import { GET as readContact } from '@/app/api/crm/contacts/[contactId]/route'
 
 const ORIGIN = 'https://admin.neutral-host.test'
 
@@ -174,7 +176,7 @@ describe('D4-01 customer merge', () => {
     const content = await sentContent()
     const done = await merge(owner, keep, gone)
     expect(done).toEqual({ status: 200, body: { outcome: 'merged', inquiries: 1, quotes: 2, activities: 2 } })
-    expect(await owned(keep)).toEqual({ inquiry: 2, conversation: 2, deal: 2, task: 2, activity: 4, quote: 2 })
+    expect(await owned(keep)).toEqual({ inquiry: 2, conversation: 2, deal: 2, task: 2, activity: 5, quote: 2 })
     expect(await sentContent()).toEqual(content)
     const state = () =>
       asPlatform(async (q) => ({
@@ -196,6 +198,62 @@ describe('D4-01 customer merge', () => {
     expect(await merge(owner, keep, gone)).toEqual({ status: 200, body: { outcome: 'already_merged' } })
     expect(await state()).toEqual(after)
     expect((await merge(owner, third, gone)).status).toBe(404)
+  })
+
+  it('keeps the removed details, holds a refusal for both addresses, and gives a new inquiry its own record', async () => {
+    const t = owner.tenantId
+    const add = async (name: string, email: string, country: string) =>
+      (await asPlatform((q) => q('INSERT INTO contact (tenant_id, name, email, country) VALUES ($1, $2, $3, $4) RETURNING id', [t, name, email, country])))[0]
+        ?.id as string
+    const refused = (email: string) =>
+      asPlatform((q) => q("INSERT INTO suppression_list (tenant_id, email, reason) VALUES ($1, $2, 'UNSUBSCRIBE')", [t, email]))
+    const kept = await add('Kim Park', 'kim@work.test', 'KR')
+    const removed = await add('K. Park', 'kim@home.test', 'JP')
+    await refused('kim@home.test') // only the record that goes away refused
+    const kept2 = await add('Lu', 'lu@work.test', 'CN')
+    const removed2 = await add('Lu', 'lu@home.test', 'CN')
+    await refused('lu@work.test') // only the record that stays refused
+    await asPlatform((q) => q("INSERT INTO suppression_list (tenant_id, email, reason) VALUES ($1, 'bo@old.test', 'HARD_BOUNCE')", [t]))
+    const bounced = await add('Bo Two', 'bo@old.test', 'CN')
+
+    expect((await merge(owner, kept, removed)).status).toBe(200)
+    expect((await merge(owner, kept2, removed2)).status).toBe(200)
+    expect((await merge(owner, third, bounced)).status).toBe(200)
+    const blocked = await asPlatform((q) => q('SELECT email, reason FROM suppression_list WHERE tenant_id = $1 ORDER BY email', [t]))
+    expect(blocked).toEqual(
+      ['bo@old.test', 'kim@home.test', 'kim@work.test', 'lu@home.test', 'lu@work.test'].map((email) => ({
+        email,
+        // a hard bounce is about that address only, so bo@beta.test is not added
+        reason: email === 'bo@old.test' ? 'HARD_BOUNCE' : 'UNSUBSCRIBE',
+      })),
+    )
+
+    const notes = async (who: Member) => {
+      browser.session = who
+      const response = await readContact(new Request(`${ORIGIN}/api/crm/contacts/${kept}`), { params: Promise.resolve({ contactId: kept }) })
+      return ((await response.json()) as { notes: { summary: string }[] }).notes.map((n) => n.summary)
+    }
+    const heading = `Merged customer record / 已合并客户记录 ${removed.slice(0, 8)}`
+    expect(await notes(owner)).toEqual([`${heading}\nName / 姓名: K. Park\nEmail / 邮箱: kim@home.test\nCountry / 国家: JP`])
+    expect(await notes(viewer)).toEqual([heading])
+
+    const edge = createEntryDb(tdb.appDriver, 'edge')
+    for (const [key, buyerEmail] of [
+      ['merge-new-inquiry-removed-1', 'kim@home.test'],
+      ['merge-new-inquiry-kept-0001', 'kim@work.test'],
+    ] as const) {
+      await acceptPublicInquiryInDb(edge, { tenantId: t }, { idempotencyKey: key, message: 'Again', consent: { accepted: true }, buyerEmail })
+    }
+    const linked = await asPlatform((q) =>
+      q(
+        `SELECT i.buyer_email, c.id AS contact, c.email FROM inquiry i JOIN contact c ON c.id = i.contact_id
+          WHERE i.idempotency_key LIKE 'merge-new-inquiry-%' ORDER BY i.buyer_email`,
+      ),
+    )
+    expect(linked).toEqual([
+      { buyer_email: 'kim@home.test', contact: expect.not.stringMatching(`${kept}|${removed}`), email: 'kim@home.test' },
+      { buyer_email: 'kim@work.test', contact: kept, email: 'kim@work.test' },
+    ])
   })
 
   it('handles every table that points at a customer', async () => {

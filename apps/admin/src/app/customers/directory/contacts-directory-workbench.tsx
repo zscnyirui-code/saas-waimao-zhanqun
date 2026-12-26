@@ -1272,7 +1272,7 @@ export function ContactsDirectoryWorkbench({
                         <p className="text-ink-muted">{(copy.drawer.timelineStatuses as Record<string, string>)[item.status] ?? item.status}</p>
                       ) : null}
                       {item.kind === 'note' && item.subtitle ? <p className="text-ink-subtle">{item.subtitle}</p> : null}
-                      {item.summary ? <p className="text-ink-muted [overflow-wrap:anywhere]">{item.summary}</p> : null}
+                      {item.summary ? <p className="whitespace-pre-line text-ink-muted [overflow-wrap:anywhere]">{item.summary}</p> : null}
                     </li>
                   ))}
                 </ol>
