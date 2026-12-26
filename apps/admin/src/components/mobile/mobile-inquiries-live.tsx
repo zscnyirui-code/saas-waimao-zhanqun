@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ManualInquiryForm } from '@/components/desktop/manual-inquiry-form'
-import { InboxSearch, inboxUrl, rememberedInbox, rememberInbox } from '@/components/inbox-search'
+import { InboxSearch, inboxUrl, rememberedInbox, rememberedStatus, rememberInbox } from '@/components/inbox-search'
 import { LIST_PAGE_SIZE } from '@/components/list-cap'
 import en from './mobile-inquiries-messages.en.json'
 import zhCN from './mobile-inquiries-messages.zh-CN.json'
@@ -31,6 +31,8 @@ export interface MobileInquiryListItem {
 export interface MobileInquiriesLiveProps {
   /** false hides manual entry; the server refuses it too */
   canReply?: boolean
+  /** true shows the way to the export; the export route checks the permission again */
+  canExport?: boolean
   locale: string
   initialState?: MobileViewState
   pageSize?: number
@@ -65,9 +67,18 @@ const addButton =
  * - 保留四类筛选 Tab、加载/空/出错三态与分页，失败或 403 绝不伪造 0 条
  * - 每条询盘卡片跳转 /inquiries/[id]，全部控件 >= 44px 触控目标且走 Tokens v2
  */
-export function MobileInquiriesLive({ locale, initialState = 'empty', pageSize = 10, autoLoad = false, canReply = true }: MobileInquiriesLiveProps) {
+export function MobileInquiriesLive({
+  locale,
+  initialState = 'empty',
+  pageSize = 10,
+  autoLoad = false,
+  canReply = true,
+  canExport = false,
+}: MobileInquiriesLiveProps) {
   const copy = (locale === 'en' ? en : zhCN).list
   const [activeTab, setActiveTab] = useState<MobileInquiryTab>('all')
+  // one stored status over every inquiry, '' for all; it replaces the tab
+  const [statusFilter, setStatusFilter] = useState('')
   const [viewState, setViewState] = useState<MobileViewState | 'loaded'>(initialState)
   const [items, setItems] = useState<readonly MobileInquiryListItem[] | null>(null)
   const [errorKind, setErrorKind] = useState<'generic' | 'forbidden'>('generic')
@@ -76,6 +87,8 @@ export function MobileInquiriesLive({ locale, initialState = 'empty', pageSize =
   const [adding, setAdding] = useState(false)
   const reqSeqRef = useRef(0)
   const abortRef = useRef<AbortController | null>(null)
+  // what the latest read asked for: its rows are only that group or status, '' for every inquiry
+  const askedRef = useRef('')
 
   useEffect(() => {
     setViewState(initialState)
@@ -87,6 +100,7 @@ export function MobileInquiriesLive({ locale, initialState = 'empty', pageSize =
     abortRef.current?.abort()
     const controller = new AbortController()
     abortRef.current = controller
+    askedRef.current = status
 
     setViewState('loading')
     setErrorKind('generic')
@@ -121,7 +135,7 @@ export function MobileInquiriesLive({ locale, initialState = 'empty', pageSize =
       }
       const valid = data.items.filter(isListItem)
       setItems(valid)
-      rememberInbox(query, serverPage)
+      rememberInbox(query, serverPage, status)
       setSearch({ query, total: data.total ?? valid.length, matched: data.matched ?? data.total ?? valid.length, page: serverPage })
       setPage(1)
       setViewState(valid.length > 0 ? 'loaded' : 'empty')
@@ -135,8 +149,10 @@ export function MobileInquiriesLive({ locale, initialState = 'empty', pageSize =
 
   useEffect(() => {
     const last = rememberedInbox()
-    if (autoLoad || last) {
-      void loadInquiries(last?.query, '', last?.page)
+    const status = rememberedStatus()
+    if (autoLoad || last || status) {
+      setStatusFilter(status)
+      void loadInquiries(last?.query, status, last?.page)
     }
     return () => {
       abortRef.current?.abort()
@@ -156,11 +172,24 @@ export function MobileInquiriesLive({ locale, initialState = 'empty', pageSize =
 
   const serverGroup = (tab: MobileInquiryTab) => (tab === 'new' ? 'new' : tab === 'active' ? 'open' : '')
 
+  // what the server is asked for on a reload, a search and a page turn
+  const serverStatus = statusFilter || serverGroup(activeTab)
+
   function handleSelectTab(nextTab: MobileInquiryTab) {
     setActiveTab(nextTab)
     setPage(1)
-    // With more than one page, a tab is filtered in the database ("mine" has no server filter and stays local)
-    if (items && search.total > LIST_PAGE_SIZE) void loadInquiries(search.query, serverGroup(nextTab), 1)
+    setStatusFilter('')
+    // With more than one page, a tab is filtered in the database ("mine" has no server filter and stays local).
+    // Rows read for another group or a status are not all this tab shows, so it reads again.
+    const narrowed = askedRef.current !== '' && askedRef.current !== serverGroup(nextTab)
+    if (narrowed || (items && search.total > LIST_PAGE_SIZE)) void loadInquiries(search.query, serverGroup(nextTab), 1)
+  }
+
+  function handleSelectStatus(nextStatus: string) {
+    setStatusFilter(nextStatus)
+    setActiveTab('all')
+    setPage(1)
+    void loadInquiries(search.query, nextStatus, 1)
   }
 
   return (
@@ -171,7 +200,7 @@ export function MobileInquiriesLive({ locale, initialState = 'empty', pageSize =
           type="button"
           data-action="mobile-load-inquiries"
           disabled={viewState === 'loading'}
-          onClick={() => void loadInquiries(search.query, serverGroup(activeTab), search.page)}
+          onClick={() => void loadInquiries(search.query, serverStatus, search.page)}
           className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover disabled:opacity-60"
         >
           {items !== null ? copy.refreshAction : copy.loadAction}
@@ -187,6 +216,7 @@ export function MobileInquiriesLive({ locale, initialState = 'empty', pageSize =
             locale={locale}
             onSaved={() => {
               setAdding(false)
+              setStatusFilter('')
               void loadInquiries()
             }}
           />
@@ -197,6 +227,12 @@ export function MobileInquiriesLive({ locale, initialState = 'empty', pageSize =
         </button>
       )}
 
+      {canExport && items !== null ? (
+        <Link href="/dialogs/export-spam-product?scope=INQUIRIES_LEADS" className={addButton}>
+          {copy.exportAction}
+        </Link>
+      ) : null}
+
       {items !== null ? (
         <InboxSearch
           key={search.query}
@@ -205,9 +241,9 @@ export function MobileInquiriesLive({ locale, initialState = 'empty', pageSize =
           total={search.total}
           matched={search.matched}
           page={search.page}
-          onPage={(next) => void loadInquiries(search.query, serverGroup(activeTab), next)}
+          onPage={(next) => void loadInquiries(search.query, serverStatus, next)}
           query={search.query}
-          onSearch={(next) => void loadInquiries(next, serverGroup(activeTab))}
+          onSearch={(next) => void loadInquiries(next, serverStatus)}
         />
       ) : null}
 
@@ -228,6 +264,33 @@ export function MobileInquiriesLive({ locale, initialState = 'empty', pageSize =
           )
         })}
       </div>
+
+      {items !== null || statusFilter ? (
+        <label className="block text-sm text-ink-muted">
+          {copy.statusFilterLabel}
+          <select
+            data-inbox-status=""
+            value={statusFilter}
+            onChange={(event) => handleSelectStatus(event.target.value)}
+            className="ui-interactive mt-1 block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-base text-ink"
+          >
+            <option value="">{copy.statusFilterAll}</option>
+            {Object.entries(statusMap).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
+
+      {statusFilter && (viewState === 'loaded' || viewState === 'empty') ? (
+        <p data-status-count="" role="status" className="text-sm text-ink-muted">
+          {copy.statusCount
+            .replace('{count}', search.matched.toLocaleString(locale === 'en' ? 'en-US' : 'zh-CN'))
+            .replace('{status}', statusMap[statusFilter] ?? statusFilter)}
+        </p>
+      ) : null}
 
       {viewState === 'loading' ? (
         <section data-view-state="loading" aria-busy="true" className="space-y-3">
@@ -260,7 +323,7 @@ export function MobileInquiriesLive({ locale, initialState = 'empty', pageSize =
           <button
             type="button"
             data-action="retry"
-            onClick={() => void loadInquiries(search.query, serverGroup(activeTab), search.page)}
+            onClick={() => void loadInquiries(search.query, serverStatus, search.page)}
             className="ui-interactive ui-press-outline mt-4 inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
           >
             {copy.reloadAction}
@@ -274,10 +337,10 @@ export function MobileInquiriesLive({ locale, initialState = 'empty', pageSize =
           className="rounded-[var(--radius-card)] border border-line bg-surface px-5 py-8 text-center shadow-[var(--shadow-card)]"
         >
           <h2 className="text-base font-medium text-ink">
-            {items === null ? copy.notLoadedTitle : items.length === 0 ? copy.emptyTitle : copy.emptyFilteredTitle}
+            {items === null ? copy.notLoadedTitle : items.length === 0 && !statusFilter ? copy.emptyTitle : copy.emptyFilteredTitle}
           </h2>
           <p className="mx-auto mt-2 max-w-sm text-sm text-ink-muted">
-            {items === null ? copy.notLoadedBody : items.length === 0 ? copy.emptyBody : copy.emptyFilteredBody}
+            {items === null ? copy.notLoadedBody : items.length === 0 && !statusFilter ? copy.emptyBody : copy.emptyFilteredBody}
           </p>
           <div className="mt-5">
             <Link

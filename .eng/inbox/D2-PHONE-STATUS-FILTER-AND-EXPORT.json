@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "D2-PHONE-STATUS-FILTER-AND-EXPORT",
+      "title": "Phone inquiry list: filter by each stored status and lead to the export",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "D2",
+      "deps": [],
+      "accept": "D2-01, D2-10: at 390 px /inquiries filters every inquiry of the workspace by each stored status together with the server search and paging, with correct counts and empty state (en, zh-CN); own-only sales and another workspace see nothing extra; only members with inquiry.export get the way to the existing export."
+    },
+    {
+      "op": "task_note",
+      "id": "D2-PHONE-STATUS-FILTER-AND-EXPORT",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-26",
+      "task": "D2-PHONE-STATUS-FILTER-AND-EXPORT",
+      "title": "Phone inquiry list: filter by each stored status and lead to the export",
+      "summary": "The phone inquiry list gained a status filter over all inquiries, combined with the existing search and paging, and an export entry for members with inquiry.export. Takes over the two parts of PR #2157 that main lacked. Checked on PGlite only, not on a real database or device."
+    }
+  ]
+}

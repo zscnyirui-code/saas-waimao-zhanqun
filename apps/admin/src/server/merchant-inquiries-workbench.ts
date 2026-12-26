@@ -6,7 +6,7 @@
 //   - 人工批准发送：存在 pending_fields 时以 409 拒绝；全部填清后按列授权写入 outbound_message（默认 QUEUED），
 //     由数据库触发器同步标记 reply_draft 为 SENT（PLATFORM），并如实返回 SANDBOX_QUEUE（未接外部真实发信通道）。
 
-import { AppError, type Role } from '@platform/core'
+import { AppError, inquiryMachine, type Role } from '@platform/core'
 import { deriveInquiryInsight, type InquiryInsight } from '@platform/crm-inquiries/inquiry-insight'
 import type { Db } from '@platform/db'
 import { extractUnboundContactFormQuantity, type OwnInquiryFormQuantity } from '@platform/db-repositories/own-inquiry-message'
@@ -201,6 +201,13 @@ export const INQUIRY_GROUPS = {
   open: ['IN_PROGRESS', 'QUOTED', 'NEGOTIATING'],
 } as const
 
+/** A tab group, or one stored status by itself; null (every status) for anything else */
+function statusesOf(group: string | undefined): string[] | null {
+  if (!group) return null
+  if (Object.hasOwn(INQUIRY_GROUPS, group)) return [...INQUIRY_GROUPS[group as keyof typeof INQUIRY_GROUPS]]
+  return (inquiryMachine.states as readonly string[]).includes(group) ? [group] : null
+}
+
 /** `$2` is the search term (null for all), `$3` whether contact details are hidden from this role */
 const INQUIRY_MATCHES = `($2::text IS NULL OR buyer_name ILIKE $2 OR buyer_company ILIKE $2 OR subject ILIKE $2 OR message ILIKE $2
   OR (NOT $3::boolean AND buyer_email ILIKE $2))`
@@ -228,7 +235,7 @@ export async function listMerchantInboxInquiries(
     const ctx = await resolveInquiryViewerContext(tx)
 
     const matching = [likeTerm(search), ctx.piiRedacted]
-    const groupStatuses = group && Object.hasOwn(INQUIRY_GROUPS, group) ? [...INQUIRY_GROUPS[group as keyof typeof INQUIRY_GROUPS]] : null
+    const groupStatuses = statusesOf(group)
     const rowsRes = await tx.query<
       {
         id: string
