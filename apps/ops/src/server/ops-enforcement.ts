@@ -2,6 +2,7 @@
 
 import { AppError, type StaffRole } from '@platform/core'
 import type { getOpsDb } from '@/server/db'
+import { type OpsPausedSender, readPausedSendersInTx } from '@/server/ops-mail-sending'
 import { notifyMerchantMembers } from '@/server/ops-notify'
 import { isValidOpsUuid, verifyOpsPlatformStaffInDb } from '../../../../packages/db-repositories/src/ops-platform-wiring.ts'
 
@@ -14,6 +15,7 @@ export const ENFORCEMENT_REVIEW_ROLES: readonly StaffRole[] = ['PLATFORM_ADMIN',
 const POLICY_CODES = ['COUNTERFEIT', 'PROHIBITED_GOODS', 'EXPORT_CONTROLLED', 'FRAUD', 'COPYRIGHT', 'TRADEMARK', 'IMPERSONATION', 'OTHER']
 
 export interface OpsEnforcementView {
+  readonly pausedSenders: readonly OpsPausedSender[]
   readonly tenants: readonly { readonly id: string; readonly name: string; readonly siteStatus: string }[]
   readonly reports: readonly {
     readonly id: string
@@ -78,6 +80,7 @@ export async function readOpsEnforcementFromDb(
         ORDER BY e.decided_at DESC LIMIT 100`,
     )
     return {
+      pausedSenders: await readPausedSendersInTx(tx),
       tenants: tenants.rows.map((r) => ({ id: String(r.id), name: String(r.name), siteStatus: String(r.site_status) })),
       reports: reports.rows.map((r) => ({
         id: String(r.id),

@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "B1-WORKBOOK-READ-ONE-PASS",
+      "title": "Read workbooks in one pass, with a time limit",
+      "kind": "fix",
+      "priority": "P0",
+      "module": "B1",
+      "deps": [],
+      "accept": "Workbooks are read in one pass, reading an uploaded file has a time limit, and empty shared texts and cell values with attributes are read correctly."
+    },
+    {
+      "op": "task_note",
+      "id": "B1-WORKBOOK-READ-ONE-PASS",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-25",
+      "task": "B1-WORKBOOK-READ-ONE-PASS",
+      "title": "Read workbooks in one pass, with a time limit",
+      "summary": "Workbooks are read in one pass, reading an uploaded file has a time limit, and empty shared texts and cell values with attributes are read correctly."
+    }
+  ]
+}

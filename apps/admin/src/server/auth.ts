@@ -463,7 +463,7 @@ export async function completeAdminSecondFactor(input: {
       remainingCodes: consumed.remainingCodes,
     }
   }
-  return { ok: false, reason: consumed.reason }
+  return consumed.reason === 'locked' ? { ok: false, reason: 'locked', lockedUntil: consumed.lockedUntil } : { ok: false, reason: consumed.reason }
 }
 
 export async function readSession(token: string | undefined | null): Promise<{ tenantId: string; userId: string } | null> {

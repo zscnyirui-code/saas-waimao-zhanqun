@@ -3,6 +3,7 @@ import type { Tx } from '@platform/db'
 import { returnUndeliveredFaqReplies } from './automation-inbox-pg'
 import { getDb } from './db'
 import { factLabel, factText } from './marketing-evidence'
+import { findReplyProblems } from './public-claim-scan'
 import type { AdminSession } from './session'
 
 export const AGGREGATOR_SUPPORTED_PLATFORMS = ['LINKEDIN', 'FACEBOOK', 'INSTAGRAM', 'YOUTUBE', 'TIKTOK', 'X'] as const
@@ -26,6 +27,11 @@ export const RESTRICTED_DM_POLICY_NOTE = 'Platform DM automation restricted — 
 export const EXPIRED_DM_WINDOW_NOTE = 'Outside 24h customer-initiated DM window — held as draft for human confirmation'
 export const ALLOWED_DM_WINDOW_NOTE = 'Within 24h customer-initiated DM window: FAQ auto-reply queued'
 export const KILL_SWITCH_PAUSED_NOTE = 'Automation paused via kill-switch — held as draft for human confirmation'
+/** the offending wording follows the prefix; one line per kind */
+export const HELD_CLAIM_NOTE_PREFIX = 'Held as draft, wording without a confirmed fact: '
+export const HELD_LINK_NOTE_PREFIX = 'Held as draft, link to another website: '
+export const HELD_SCHEME_NOTE_PREFIX = 'Held as draft, only http, https, mailto and tel links are allowed: '
+export const HELD_UNCHECKED_NOTE = 'Held as draft, the wording could not be checked'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
@@ -991,6 +997,31 @@ export async function executeF5InteractionAction(session: AdminSession, fields: 
           status = 'APPROVED'
           autoReplied = true
           approvedBy = grant?.granted_by ?? session.userId
+        }
+
+        // H5-04 / H5-05: nothing is approved without reading what it says
+        if (status === 'APPROVED') {
+          // a failed read must not lose the buyer's message: go back to the savepoint and keep the reply for a person
+          await tx.query('SAVEPOINT reply_check')
+          let held: string[]
+          try {
+            const { claims, links, unsafe } = await findReplyProblems(tx, session.tenantId, replyDraft)
+            held = [
+              ...(claims.length > 0 ? [HELD_CLAIM_NOTE_PREFIX + claims.join(', ')] : []),
+              ...(links.length > 0 ? [HELD_LINK_NOTE_PREFIX + links.join(', ')] : []),
+              ...(unsafe.length > 0 ? [HELD_SCHEME_NOTE_PREFIX + unsafe.join(', ')] : []),
+            ]
+          } catch (error) {
+            console.error('automatic reply check failed', error)
+            await tx.query('ROLLBACK TO SAVEPOINT reply_check')
+            held = [HELD_UNCHECKED_NOTE]
+          }
+          if (held.length > 0) {
+            status = 'DRAFTED'
+            autoReplied = false
+            approvedBy = null
+            dmPolicyNote = held.join('\n')
+          }
         }
       } else if (matched?.actionKind === 'DRAFT_REPLY' && matched.replyTemplate) {
         replyDraft = matched.replyTemplate

@@ -33,6 +33,10 @@ const COPY = {
     dates: '不发帖的日期',
     addDate: '选择日期添加',
     removeDate: '移除',
+    focus: '重点产品（最多 50 个）',
+    focusHint: '勾选的产品会随计划保存；目前发帖内容还不会按它来挑选。',
+    noProducts: '还没有产品。',
+    productsFailed: '产品列表没有加载出来，已选的重点产品保持不变。请刷新页面重试。',
     create: '创建计划',
     save: '保存修改',
     stop: '停止计划',
@@ -54,6 +58,10 @@ const COPY = {
     dates: 'Dates without posts',
     addDate: 'Pick a date to add',
     removeDate: 'Remove',
+    focus: 'Focus products (up to 50)',
+    focusHint: 'Your picks are saved with the plan. Posts are not yet chosen from them.',
+    noProducts: 'No products yet.',
+    productsFailed: 'The product list did not load, so your focus products stay as they are. Reload the page to try again.',
     create: 'Create plan',
     save: 'Save changes',
     stop: 'Stop plan',
@@ -67,6 +75,7 @@ const COPY = {
 
 type Status = 'loading' | 'none' | 'saved' | 'stopped' | 'forbidden' | 'unknown'
 type Note = 'saved' | 'failed' | 'invalid' | null
+type Product = { id: string; nameZh: string; status: string }
 
 export function PlanSettings({ locale }: { locale: EnabledAdminLocale }) {
   const t = locale === 'en' ? COPY.en : COPY['zh-CN']
@@ -74,6 +83,9 @@ export function PlanSettings({ locale }: { locale: EnabledAdminLocale }) {
   const [frequency, setFrequency] = useState<Record<string, string>>({})
   const [topics, setTopics] = useState('')
   const [dates, setDates] = useState<string[]>([])
+  const [focus, setFocus] = useState<string[]>([])
+  // undefined while loading, null when the list could not be read
+  const [products, setProducts] = useState<Product[] | null | undefined>(undefined)
   const [connected, setConnected] = useState<number | null>(null)
   const [note, setNote] = useState<Note>(null)
   const [busy, setBusy] = useState(false)
@@ -82,6 +94,13 @@ export function PlanSettings({ locale }: { locale: EnabledAdminLocale }) {
     const res = await fetch('/api/merchant/content-plan', { cache: 'no-store' }).catch(() => null)
     if (!res?.ok) return setStatus(res?.status === 403 ? 'forbidden' : 'unknown')
     const { setting, connectedAccounts } = await res.json()
+    const chosen: string[] = setting?.focusProductIds ?? []
+    const list = await fetch('/api/merchant/products', { cache: 'no-store' }).catch(() => null)
+    const all: Product[] | null = list?.ok ? (await list.json()).products : null
+    // Archived products are offered only while still picked, so they can be unpicked.
+    const offered = all?.filter((p) => p.status !== 'ARCHIVED' || chosen.includes(p.id)) ?? null
+    setProducts(offered)
+    setFocus(chosen.filter((id) => offered?.some((p) => p.id === id)))
     setConnected(connectedAccounts)
     if (!setting) return setStatus('none')
     setFrequency(Object.fromEntries(Object.entries(setting.weeklyFrequency).map(([k, v]) => [k, String(v)])))
@@ -110,7 +129,7 @@ export function PlanSettings({ locale }: { locale: EnabledAdminLocale }) {
     const res = await fetch('/api/merchant/content-plan', {
       method: 'PUT',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ weeklyFrequency, avoidTopics, blackoutDates: dates }),
+      body: JSON.stringify({ weeklyFrequency, avoidTopics, blackoutDates: dates, ...(products ? { focusProductIds: focus } : {}) }),
     }).catch(() => null)
     if (res?.ok) {
       await load()
@@ -183,6 +202,42 @@ export function PlanSettings({ locale }: { locale: EnabledAdminLocale }) {
               </div>
             ))}
           </div>
+        </fieldset>
+
+        <fieldset className="space-y-2" aria-describedby="plan-focus-hint">
+          <legend className="type-body-strong text-ink">{t.focus}</legend>
+          <p id="plan-focus-hint" className="type-caption text-ink-muted">
+            {t.focusHint}
+          </p>
+          {products === null ? (
+            <p role="alert" className="type-body text-ink-muted">
+              {t.productsFailed}
+            </p>
+          ) : products?.length === 0 ? (
+            <p className="type-body text-ink-muted">{t.noProducts}</p>
+          ) : (
+            <ul className="grid max-h-60 gap-x-4 overflow-y-auto sm:grid-cols-2">
+              {products?.map((p) => (
+                <li key={p.id}>
+                  <label className="flex min-h-11 items-center gap-2 type-body text-ink">
+                    <input
+                      type="checkbox"
+                      name="focusProductIds"
+                      value={p.id}
+                      className="size-4 shrink-0"
+                      checked={focus.includes(p.id)}
+                      disabled={!editable || (!focus.includes(p.id) && focus.length >= 50)}
+                      onChange={(e) => {
+                        const on = e.target.checked
+                        setFocus((prev) => (on ? [...prev, p.id] : prev.filter((id) => id !== p.id)))
+                      }}
+                    />
+                    <span className="min-w-0 wrap-anywhere">{p.nameZh}</span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+          )}
         </fieldset>
 
         <div className="space-y-1">

@@ -30,6 +30,8 @@
     "activeSourceSample": "Active source: Built-in cross-category baseline",
     "selectLiveProductLabel": "Select registered live product",
     "emptyCatalog": "No live products are registered in this workspace yet. Use the four cross-category industry pack baselines below to verify source gates and price expiry rules.",
+    "emptyCatalogLive": "No products in this workspace yet. Create one to manage its variants and public price.",
+    "createProduct": "Create a product",
     "emptyVariants": "No child variants are registered for this product yet. Add SKU records before binding source documents.",
     "degradedRead": "Live product or variant read endpoint is not connected yet (HTTP 404 / 501). Showing built-in cross-category baselines without fabricating remote persistence.",
     "errorAuth": "Your session has expired. Please sign in again to load live catalog variants.",

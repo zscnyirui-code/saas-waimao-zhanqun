@@ -6,11 +6,10 @@ import {
   consumeMerchantRecoveryCodeInDb,
   disableMerchantTotpFactorInDb,
   enrollMerchantTotpFactorInDb,
-  getMerchantLoginLockStatusInDb,
-  recordMerchantLoginEventInDb,
   regenerateMerchantRecoveryCodesInDb,
   verifyMerchantTotpFactorInDb,
 } from '@platform/db-repositories/merchant-auth-pg'
+import { recordSignInProtectionChange } from './audit-events'
 import { totpEnv } from './auth'
 import type { AdminSession } from './session'
 
@@ -56,18 +55,16 @@ export async function confirmTwoFactorSetup(db: Db, session: AdminSession, token
       createHash('sha256').update(token).digest(),
     ]),
   )
+  await recordSignInProtectionChange(db, session, 'auth.two_factor_enabled')
   return { boundAt: done.verifiedAt, recoveryCodes: done.recoveryCodesPlainOnce, recoveryCodesRemaining: done.recoveryCodesPlainOnce.length }
 }
 
 export type StepUpResult = 'ok' | 'invalid_code' | 'locked'
 
 /** A1-08: one unused recovery code, spent here, under the same five-failure pause as authenticator codes. */
-async function recoveryStepUp(db: Db, { userId, tenantId }: AdminSession, recoveryCode: string): Promise<StepUpResult> {
-  if ((await getMerchantLoginLockStatusInDb(db, { tenantId, userId })).locked) {
-    await recordMerchantLoginEventInDb(db, { userId, event: 'MFA_FAILED', method: 'RECOVERY_CODE', failureReason: 'locked_15m' })
-    return 'locked'
-  }
-  return (await consumeMerchantRecoveryCodeInDb(db, { userId, recoveryCode })).verified ? 'ok' : 'invalid_code'
+async function recoveryStepUp(db: Db, { userId }: AdminSession, recoveryCode: string): Promise<StepUpResult> {
+  const res = await consumeMerchantRecoveryCodeInDb(db, { userId, recoveryCode })
+  return res.verified ? 'ok' : res.reason === 'locked' ? 'locked' : 'invalid_code'
 }
 
 async function stepUp(db: Db, session: AdminSession, code: string): Promise<StepUpResult> {
@@ -85,6 +82,8 @@ export async function replaceRecoveryCodes(db: Db, session: AdminSession, code: 
 
 export async function turnOffTwoFactor(db: Db, session: AdminSession, code: string): Promise<StepUpResult> {
   const step = await stepUp(db, session, code)
-  if (step === 'ok') await disableMerchantTotpFactorInDb(db, { userId: session.userId })
+  if (step === 'ok' && (await disableMerchantTotpFactorInDb(db, { userId: session.userId })).disabled) {
+    await recordSignInProtectionChange(db, session, 'auth.two_factor_disabled')
+  }
   return step
 }

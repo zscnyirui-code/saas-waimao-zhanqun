@@ -81,6 +81,27 @@ function describeOutreachBanner(
   return null
 }
 
+/** The four country rules a recipient can fall under. */
+const REGIME_LABELS: Record<string, readonly [en: string, zh: string]> = {
+  STRICT_PRIOR_OPT_IN: ['Prior opt-in required', '须事前同意'],
+  B2B_OPT_OUT_CAN_SPAM: ['Opt-out allowed (CAN-SPAM)', '允许退订制（CAN-SPAM）'],
+  DEFAULT_PRIOR_OPT_IN: ['Prior opt-in required by platform policy', '按平台规则须事前同意'],
+  UNVERIFIED_COUNTRY: ['Country not verified', '国家未核实'],
+}
+
+/** Stored codes as a Chinese reader sees them. */
+const ZH_CODES: Record<string, string> = {
+  TRADE_SHOW_OPTIN: '自有展会线索',
+  EXISTING_BUYERS: '自有历史老客',
+  GATED_WHITEPAPER_LEADS: '官网订阅客户',
+  OWN_TRADE_SHOW_LIST: '自有展会名单',
+  OWN_PAST_CUSTOMERS: '自有成交老客',
+  OWN_WEBSITE_SUBSCRIBERS: '官网主动订阅',
+  DRAFT: '草稿',
+  ACTIVE: '运行中',
+  PAUSED: '已暂停',
+}
+
 export default async function CompliantOutreachPage(props?: { readonly searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
   const session = await requireSession()
   const viewer = (await memberRole(session)) === 'VIEWER'
@@ -191,8 +212,9 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                         <div className="space-y-1">
                           <p className="font-semibold text-ink">{seq.sequenceName}</p>
                           <p className="text-xs text-ink-muted">
-                            {seq.audienceSource} · {seq.stepsCount} {isEn ? 'steps' : '步触达'} · {isEn ? 'Warmup Stage' : '预热阶段'} S{seq.warmupStage} (
-                            {isEn ? 'Effective cap' : '实际日限额'} {seq.effectiveDailyCap}/day; {isEn ? 'configured' : '设定'} {seq.dailySendCap}/day)
+                            {isEn ? seq.audienceSource : (ZH_CODES[seq.audienceSource] ?? seq.audienceSource)} · {seq.stepsCount} {isEn ? 'steps' : '步触达'} ·{' '}
+                            {isEn ? 'Warmup Stage' : '预热阶段'} S{seq.warmupStage} ({isEn ? 'Effective cap' : '实际日限额'} {seq.effectiveDailyCap}/
+                            {isEn ? 'day' : '日'}; {isEn ? 'configured' : '设定'} {seq.dailySendCap}/{isEn ? 'day' : '日'})
                           </p>
                           <p className="text-xs text-ink-muted">
                             {isEn ? 'Country-Eligible' : '逐国核验合格'} {seq.eligibleContactsCount} · {isEn ? 'Enrolled' : '已入组'} {seq.enrolledCount} ·{' '}
@@ -210,7 +232,7 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                                 : 'bg-canvas text-ink-muted'
                           }`}
                         >
-                          {seq.status}
+                          {isEn ? seq.status : (ZH_CODES[seq.status] ?? seq.status)}
                           {seq.firstMessageApprovedAt
                             ? isEn
                               ? ' · 1st Email Approved'
@@ -238,7 +260,7 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                               placeholder={isEn ? 'Remediation note (e.g. cleaned bounced addresses)' : '填写整改说明（如已剔除退信地址并核验域名）'}
                               className="min-h-11 flex-1 rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs text-ink"
                             />
-                            <label className="flex items-center gap-1.5 text-xs text-ink">
+                            <label className="flex min-h-11 items-center gap-1.5 text-xs text-ink">
                               <input type="checkbox" name="confirmProtectionResolved" value="true" required className="h-4 w-4" />
                               <span>{isEn ? 'Confirm remediated' : '确认已整改'}</span>
                             </label>
@@ -284,7 +306,7 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                             </pre>
                           </details>
                           <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                            <label className="flex items-center gap-2 text-xs text-ink">
+                            <label className="flex min-h-11 items-center gap-2 text-xs text-ink">
                               <input type="checkbox" name="confirmFirstMessageApproved" value="true" className="h-4 w-4" />
                               <span>
                                 {isEn
@@ -375,10 +397,10 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                             aria-label={isEn ? 'Domain warmup stage' : '发信域预热阶段'}
                             className="min-h-11 rounded-[var(--radius-control)] border border-line-strong bg-surface px-2.5 text-xs text-ink"
                           >
-                            <option value="1">Stage 1 (≤20/day)</option>
-                            <option value="2">Stage 2 (≤50/day)</option>
-                            <option value="3">Stage 3 (≤100/day)</option>
-                            <option value="4">Stage 4 (≤200/day)</option>
+                            <option value="1">{isEn ? 'Stage 1 (≤20/day)' : '阶段 1（每日不超过 20）'}</option>
+                            <option value="2">{isEn ? 'Stage 2 (≤50/day)' : '阶段 2（每日不超过 50）'}</option>
+                            <option value="3">{isEn ? 'Stage 3 (≤100/day)' : '阶段 3（每日不超过 100）'}</option>
+                            <option value="4">{isEn ? 'Stage 4 (≤200/day)' : '阶段 4（每日不超过 200）'}</option>
                           </select>
                           <button
                             type="submit"
@@ -435,7 +457,7 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                     <li key={row.country} className="space-y-1 py-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-semibold text-ink">
-                          {row.country} · {row.regime}
+                          {!isEn && row.country === 'Unknown' ? '未知' : row.country} · {REGIME_LABELS[row.regime]?.[isEn ? 0 : 1] ?? row.regime}
                         </span>
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="rounded-full bg-ok-soft px-2.5 py-0.5 font-medium text-ok">
@@ -449,7 +471,9 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                           </span>
                         </div>
                       </div>
-                      <p className="text-ink-muted">{row.requiredDeclaration}</p>
+                      <p className="text-ink-muted">
+                        {!isEn && row.regime === 'UNVERIFIED_COUNTRY' ? '从原始记录核实收件人的两位国家代码之前，不会发送。' : row.requiredDeclaration}
+                      </p>
                     </li>
                   ))}
                 </ul>
@@ -550,7 +574,8 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                           {c.buyerName} ({c.buyerCountry}) · {c.buyerEmailNorm}
                         </p>
                         <p className="text-ink-muted">
-                          {c.declaredSource} · {c.explicitOptIn ? 'Opt-In' : 'No Prior Opt-In'} · {c.sourceStatement}
+                          {isEn ? c.declaredSource : (ZH_CODES[c.declaredSource] ?? c.declaredSource)} ·{' '}
+                          {c.explicitOptIn ? (isEn ? 'Opt-In' : '已同意接收邮件') : isEn ? 'No Prior Opt-In' : '无事前同意'} · {c.sourceStatement}
                         </p>
                       </div>
                       <span
@@ -604,10 +629,10 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                       defaultValue="1"
                       className="block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm font-normal text-ink"
                     >
-                      <option value="1">Stage 1 (max 20/day)</option>
-                      <option value="2">Stage 2 (max 50/day)</option>
-                      <option value="3">Stage 3 (max 100/day)</option>
-                      <option value="4">Stage 4 (max 200/day)</option>
+                      <option value="1">{isEn ? 'Stage 1 (max 20/day)' : '阶段 1（每日最多 20）'}</option>
+                      <option value="2">{isEn ? 'Stage 2 (max 50/day)' : '阶段 2（每日最多 50）'}</option>
+                      <option value="3">{isEn ? 'Stage 3 (max 100/day)' : '阶段 3（每日最多 100）'}</option>
+                      <option value="4">{isEn ? 'Stage 4 (max 200/day)' : '阶段 4（每日最多 200）'}</option>
                     </select>
                   </label>
                 </div>

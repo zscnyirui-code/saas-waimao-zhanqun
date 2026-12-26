@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "F1-FIRST-REPLY-STATE-AND-PAUSED-SENDING",
+      "title": "True buyer-receipt state on the grants workbench; paused sending named on reply send",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "D3",
+      "deps": [],
+      "accept": "With the real server answer the first-reply section says the receipt is sent at once and cannot be withdrawn (en and zh-CN); sending a reply while platform sending is paused returns 409 reason sending_paused, the three send buttons say why and the draft stays."
+    },
+    {
+      "op": "task_note",
+      "id": "F1-FIRST-REPLY-STATE-AND-PAUSED-SENDING",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-26",
+      "task": "F1-FIRST-REPLY-STATE-AND-PAUSED-SENDING",
+      "title": "True buyer-receipt state on the grants workbench; paused sending named on reply send",
+      "summary": "The grants workbench described a withdrawal window that does not exist; it now states that the buyer receipt leaves at once. A reply refused because platform sending is paused now says so. Quote PDF cards were checked against the real route and work; unchanged."
+    }
+  ]
+}
