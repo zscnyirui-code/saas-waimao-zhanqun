@@ -30,7 +30,10 @@ const server = (failingApp: string) => {
   write('package.json', '{"packageManager":"pnpm@1.0.0"}')
   write('tools/dev/setup.sh', '')
   write('.tools/pg/bin/postgres', '', 0o700)
-  for (const app of ['admin', 'www', 'ops']) write(`apps/${app}/.next/BUILD_ID`, `old-${app}`)
+  for (const app of ['admin', 'www', 'ops']) {
+    write(`apps/${app}/.next/BUILD_ID`, `old-${app}`)
+    write(`apps/${app}/.next/cache/kept`, app)
+  }
   write('bin/id', '#!/bin/sh\necho 1000\n', 0o700)
   write('bin/sudo', '#!/bin/sh\n', 0o700)
   write('bin/sleep', '#!/bin/sh\n', 0o700)
@@ -44,7 +47,8 @@ const server = (failingApp: string) => {
 [ "$1" = -v ] && { echo 1.0.0; exit 0; }
 app=\${2#@platform/}
 out="apps/$app/\${NEXT_DIST_DIR:-.next}"
-rm -rf "$out"; mkdir -p "$out"
+[ ! -f "$out/cache/kept" ] || echo "$app" >>built-with-cache
+find "$out" -mindepth 1 -maxdepth 1 ! -name cache -exec rm -rf {} + 2>/dev/null; mkdir -p "$out"
 cat "apps/$app/.next/BUILD_ID" >>served-during-build 2>/dev/null || echo "missing-$app" >>served-during-build
 echo >>served-during-build
 [ "$app" = "${failingApp}" ] && exit 1
@@ -68,14 +72,36 @@ describe('a deploy beside the running build', () => {
     }
   })
 
+  it('too little disk space: refuses before anything is touched', () => {
+    server('none')
+    write('bin/df', '#!/bin/sh\necho h; echo "d 100 99 2000000 99% /"\n', 0o700)
+    const result = run()
+    expect(result.status).toBe(1)
+    expect(result.stderr).toContain('磁盘空间不够')
+    expect(exists('served-during-build')).toBe(false)
+    for (const app of ['admin', 'www', 'ops']) expect(fs.readdirSync(path.join(box, 'apps', app, '.next')).sort()).toEqual(['BUILD_ID', 'cache'])
+  })
+
+  it('counts the 1.5 GB of a scanner that is not installed yet', () => {
+    server('none')
+    // 3 000 000 KB free: enough for the builds (2 GB), not for the builds and the first ClamAV install
+    write('bin/df', '#!/bin/sh\necho h; echo "d 100 99 3000000 99% /"\n', 0o700)
+    write('infra/deploy/install-clamav.sh', 'VERSION=1.0.0\n')
+    expect(run().stderr).toContain('磁盘空间不够')
+    write('.tools/clamav/1.0.0/usr/local/sbin/clamd', '', 0o700)
+    expect(run().stderr).not.toContain('磁盘空间不够')
+  })
+
   it('after the migrations the new builds replace the old ones and nothing else is left on disk', () => {
     server('none')
     const result = run()
     expect(result.status, result.stderr).not.toBe(0)
     expect(read('served-during-build').split(/\n+/)).toEqual(['old-admin', 'old-www', 'old-ops'])
+    expect(read('built-with-cache').split(/\n+/)).toEqual(['admin', 'www', 'ops'])
     for (const app of ['admin', 'www', 'ops']) {
       expect(read(`apps/${app}/.next/BUILD_ID`)).toBe(`new-${app}`)
       expect(fs.readdirSync(path.join(box, 'apps', app))).toEqual(['.next'])
+      expect(read(`apps/${app}/.next/cache/kept`)).toBe(app)
     }
   })
 })
