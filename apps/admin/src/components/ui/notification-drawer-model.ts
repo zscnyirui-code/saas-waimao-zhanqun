@@ -146,10 +146,10 @@ export function resolveEventRouteAndCategory(eventType: string | null): {
   if (eventType.startsWith('site.')) {
     return { category: 'site', targetHref: '/site/releases' }
   }
-  if (eventType.startsWith('domain.') || eventType.startsWith('certificate.')) {
+  if (eventType.startsWith('domain.')) {
     return { category: 'site', targetHref: '/site/domains' }
   }
-  if (eventType.startsWith('fact.') || eventType.startsWith('facts.')) {
+  if (eventType.startsWith('certificate.') || eventType.startsWith('fact.') || eventType.startsWith('facts.')) {
     return { category: 'site', targetHref: '/facts' }
   }
   if (eventType.startsWith('social.') || eventType.startsWith('autopilot.') || eventType.startsWith('content_plan.') || eventType.startsWith('post.')) {

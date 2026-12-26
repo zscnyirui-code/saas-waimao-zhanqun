@@ -7,8 +7,10 @@ import { LocalDemoNotice } from '@/components/local-demo-notice'
 import { Button } from '@/components/ui/button'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
 import { requireSession } from '@/server/session'
+import { isVerificationMailConfigured } from '@/server/verification-mail'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
+import { MoreEventsPanel } from './more-events-panel'
 import { buildNotifyPrefsContext } from './notify-prefs-model'
 import { NotifyPrefsWorkbench } from './notify-prefs-workbench'
 
@@ -45,7 +47,16 @@ export default async function SettingsNotifyPreferencesPage() {
           </div>
         </header>
 
+        {isVerificationMailConfigured() ? null : (
+          <p role="note" data-mail-unconfigured="true" className="rounded-[var(--radius-card)] border border-line bg-surface p-4 text-sm text-ink">
+            {locale === 'en'
+              ? 'No mail service is connected: notification e-mails are not being sent. In-app notifications are not affected.'
+              : '尚未接通邮件服务：通知邮件目前不会发出。站内消息不受影响。'}
+          </p>
+        )}
+
         {unprovisionedDemo ? <LocalDemoNotice locale={locale} /> : <NotifyPrefsWorkbench key={randomUUID()} locale={locale} initialContext={initialContext} />}
+        {unprovisionedDemo ? null : <MoreEventsPanel key={locale} locale={locale} />}
       </div>
     </AppShell>
   )
