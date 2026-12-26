@@ -20,6 +20,8 @@ export interface ResolvedPublishedProductContext {
 export interface StorefrontPgEdgeConfig {
   /** 边缘只写数据库连接（edge 入口，仅含 app_public 角色） */
   readonly edgeDb: Db
+  /** Public Turnstile site key, the one compiled into the widgets. Without it the stored chat stays closed. */
+  readonly turnstileSiteKey?: string
   /**
    * 可选：将已解析的站点主机名与边缘发布指针映射为可信的已发布站点归属（tenantId、siteId、releaseId、canonicalSiteUrl）。
    * 返回 null 或与指针不一致时拒绝写入。

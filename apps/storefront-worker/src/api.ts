@@ -1026,6 +1026,13 @@ async function handleInquiry(
         { noindex: true },
       )
     }
+    // A chat lead comes only out of a stored conversation, and the hand-off token is what names it
+    if (entryKind === 'AI_CHAT_HANDOFF') {
+      if (!chatBotCheckReady(runtime, pgEdge)) return jsonResponse(503, CHAT_CLOSED, { noindex: true })
+      if (body.leadHandoffToken === undefined) {
+        return jsonResponse(403, { code: 'forbidden', message: 'Start a chat before sending a chat inquiry' }, { noindex: true })
+      }
+    }
     const turnstileFailure = await verifyChatHandoffOrTurnstile()
     if (turnstileFailure) {
       return turnstileFailure
@@ -1665,22 +1672,11 @@ const sha256Hex = (value: string) => createHash('sha256').update(value, 'utf8').
 /** The visitor's random key from the widget; only its hash is stored. */
 const chatKeyHash = (sessionId: string | undefined) => (sessionId && sessionId.length >= 16 && sessionId.length <= 200 ? sha256Hex(sessionId) : null)
 
-const CHAT_IP_WINDOW_MS = 10 * 60 * 1000
-const CHAT_IP_MAX_MESSAGES = 30
-const chatIpWindows = new WeakMap<PlatformBackendRuntime, Map<string, number[]>>()
+/** The stored chat opens only with both Turnstile keys: the secret (a live verifier) and the site key (the widget). */
+const chatBotCheckReady = (runtime: PlatformBackendRuntime, pgEdge: StorefrontPgEdgeConfig) =>
+  runtime.adapters?.turnstile?.sandbox === false && Boolean(pgEdge.turnstileSiteKey)
 
-/** D5-05: the same kind of per-address window the inquiry intake keeps. */
-function chatRateLimited(runtime: PlatformBackendRuntime, key: string, nowMs: number): boolean {
-  let windows = chatIpWindows.get(runtime)
-  if (!windows) {
-    windows = new Map()
-    chatIpWindows.set(runtime, windows)
-  }
-  const recent = (windows.get(key) ?? []).filter((at) => at > nowMs - CHAT_IP_WINDOW_MS)
-  recent.push(nowMs)
-  windows.set(key, recent)
-  return recent.length > CHAT_IP_MAX_MESSAGES
-}
+const CHAT_CLOSED = { code: 'service_unavailable', message: 'Chat is not available on this site' }
 
 /**
  * Facts the automatic answer may quote, read from the published page the buyer is on. The browser's own copy is not
@@ -1762,9 +1758,7 @@ async function handleChat(
 
   const pagePath = optionalStringField(body, 'pagePath') ?? '/'
   if (pgEdge) {
-    if (chatRateLimited(runtime, `${tenantId}:${extractClientIpForRateLimit(request)}`, nowMs)) {
-      return jsonResponse(429, { code: 'rate_limited', message: 'Too many chat messages, try again later' }, { noindex: true })
-    }
+    if (!chatBotCheckReady(runtime, pgEdge)) return jsonResponse(503, CHAT_CLOSED, { noindex: true })
     publishedFactsSummary = await publishedPageFacts(runtime, hostname, pagePath)
   }
 
