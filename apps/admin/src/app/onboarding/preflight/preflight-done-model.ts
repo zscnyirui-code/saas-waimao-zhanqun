@@ -439,6 +439,8 @@ export interface PreflightEvaluationInput {
   readonly qaReport: ReleaseQaReportView | null
   readonly serverPublishBlockers: readonly ServerPublishValidationFinding[]
   readonly legalConsentActive: boolean
+  /** Agreement kinds and versions in force that are not signed yet, as stored. */
+  readonly pendingAgreements?: string | null
   readonly domainsPhase: PanelPhase
   readonly domainsSnapshot: SiteDomainsSnapshotView | null
   readonly inquirySettingsPhase: PanelPhase
@@ -598,7 +600,7 @@ export function evaluatePreflightChecklist(input: PreflightEvaluationInput): Pre
       pillar: 'legal_agreement',
       severity: 'BLOCKER',
       code: 'LEGAL_AGREEMENT_PENDING',
-      location: 'TERMS v2.0 / DPA v2.0 / PRIVACY v2.0',
+      location: input.pendingAgreements ?? null,
       message: input.fallbackMessages.legalPending,
       fixHref: '/settings/ai/consent',
     })

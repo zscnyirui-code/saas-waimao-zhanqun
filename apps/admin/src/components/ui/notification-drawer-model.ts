@@ -4,7 +4,16 @@ import { z } from 'zod'
 export const NOTIFICATION_CATEGORIES = ['all', 'inquiries', 'site', 'system'] as const
 export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number]
 
-export type NotificationDestinationHref = '/inquiries' | '/quotes' | '/site/releases' | '/site/domains' | '/facts' | '/marketing' | '/wallet' | '/settings'
+export type NotificationDestinationHref =
+  | '/inquiries'
+  | '/quotes'
+  | '/site/releases'
+  | '/site/domains'
+  | '/facts'
+  | '/marketing'
+  | '/wallet'
+  | '/settings'
+  | '/settings/enforcement'
 
 export interface RawNotificationItem {
   id: string
@@ -13,12 +22,14 @@ export interface RawNotificationItem {
   readAt: string | null
   inquiry?: { id: string; country: string | null; product: string | null; quantity: number | null }
   bankAccount?: { event: 'added' | 'activated'; bankName: string; accountLast4: string; currency: string }
+  notice?: { title: Record<string, string>; body: Record<string, string> }
 }
 
 export interface NotificationViewItem {
   id: string
   category: Exclude<NotificationCategory, 'all'>
   title: string
+  body?: string
   createdAt: string
   formattedTime: string
   read: boolean
@@ -87,6 +98,7 @@ const rawNotificationItemSchema = z.object({
   bankAccount: z
     .object({ event: z.enum(['added', 'activated']), bankName: z.string(), accountLast4: z.string().length(4), currency: z.string().length(3) })
     .optional(),
+  notice: z.object({ title: z.record(z.string(), z.string()), body: z.record(z.string(), z.string()) }).optional(),
 })
 
 const notificationsResponseSchema = z.object({
@@ -137,6 +149,9 @@ export function resolveEventRouteAndCategory(eventType: string | null): {
 } {
   if (!eventType) return { category: 'system', targetHref: '/settings' }
 
+  if (eventType.startsWith('enforcement.') || eventType.startsWith('appeal.')) {
+    return { category: 'system', targetHref: '/settings/enforcement' }
+  }
   if (eventType.startsWith('inquiry.')) {
     return { category: 'inquiries', targetHref: '/inquiries' }
   }
@@ -173,6 +188,10 @@ export function parseNotificationsPayload(payload: unknown): ParsedNotifications
   }
 }
 
+function pickNoticeText(text: Record<string, string> | undefined, locale: string): string | undefined {
+  return text?.[locale === 'en' ? 'en' : 'zh-CN'] ?? Object.values(text ?? {})[0]
+}
+
 /**
  * 转换为安全的本地化通知视图项，剔除原始事件编码与无关扩展字段。
  */
@@ -191,7 +210,8 @@ export function toNotificationViewItems(rawItems: readonly RawNotificationItem[]
               .replace('{bank}', raw.bankAccount.bankName)
               .replace('{tail}', raw.bankAccount.accountLast4)
               .replace('{currency}', raw.bankAccount.currency)
-          : localizedTitle,
+          : (pickNoticeText(raw.notice?.title, locale) ?? localizedTitle),
+      body: pickNoticeText(raw.notice?.body, locale),
       createdAt: raw.createdAt,
       formattedTime: `${raw.createdAt.slice(0, 19).replace('T', ' ')} UTC`,
       read: raw.readAt !== null,

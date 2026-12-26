@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "LAUNCH-CHAIN-TWO-TENANTS",
+      "title": "End-to-end launch chain test for two tenants",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "A1",
+      "deps": [],
+      "accept": "Run apps/admin/tests/launch-chain-two-tenants.test.ts and see it pass."
+    },
+    {
+      "op": "task_note",
+      "id": "LAUNCH-CHAIN-TWO-TENANTS",
+      "text": "Merged through train 15. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-25",
+      "task": "LAUNCH-CHAIN-TWO-TENANTS",
+      "title": "End-to-end launch chain test for two tenants",
+      "summary": "Adds one test of the path from sign-up to a credited top-up, with a second tenant seeing nothing. No product change."
+    }
+  ]
+}

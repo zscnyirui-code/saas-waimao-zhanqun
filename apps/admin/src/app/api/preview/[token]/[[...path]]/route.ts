@@ -1,6 +1,6 @@
 // #124 公开的限时预览：无需登录。令牌决定看哪个租户的哪一版，请求里没有租户编号。
 import { getDb } from '@/server/db'
-import { openPreview, previewHtml } from '@/server/site-preview-links'
+import { openPreview, type PreviewFile, previewHtml } from '@/server/site-preview-links'
 
 export const dynamic = 'force-dynamic'
 
@@ -25,8 +25,11 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tok
     const preview = await openPreview(await getDb(), token)
     if (!preview) return gone()
     const wanted = path.join('/')
-    const name = [wanted, wanted ? `${wanted}/index.html` : 'index.html', `${wanted}.html`].find((key) => Object.hasOwn(preview.files, key))
-    const file = name === undefined ? undefined : preview.files[name]
+    let file: PreviewFile | undefined
+    for (const name of [wanted, wanted ? `${wanted}/index.html` : 'index.html', `${wanted}.html`]) {
+      file = name ? await preview.file(name) : undefined
+      if (file) break
+    }
     if (!file) return gone()
     const body = file.contentType.startsWith('text/html')
       ? previewHtml(typeof file.content === 'string' ? file.content : new TextDecoder().decode(file.content), `/api/preview/${token}`)
