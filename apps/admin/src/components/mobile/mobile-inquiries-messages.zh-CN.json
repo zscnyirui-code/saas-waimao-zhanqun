@@ -8,6 +8,12 @@
       "active": "处理中",
       "mine": "我的"
     },
+    "statusFilterLabel": "状态",
+    "statusFilterAll": "全部状态",
+    "exportAction": "导出",
+    "loadMoreAction": "加载更多",
+    "loadedMore": "已再加载 {count} 条询盘。",
+    "loadMoreError": "没有加载成功，请点“加载更多”重试。",
     "loadAction": "读取询盘",
     "refreshAction": "刷新",
     "loadingLabel": "正在加载询盘",

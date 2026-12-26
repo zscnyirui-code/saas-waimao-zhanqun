@@ -181,7 +181,11 @@ function insightOf(row: InsightRow, ctx: { readonly targetMarkets: readonly stri
   return { ...insight, companyWebsite: null, reasons: insight.reasons.map((r) => (r.code === 'business_email' ? { code: r.code } : r)) }
 }
 
-export async function listMerchantInboxInquiries(db: Db, session: AdminSession): Promise<{ readonly items: readonly MerchantInquiryListItem[] }> {
+export async function listMerchantInboxInquiries(
+  db: Db,
+  session: AdminSession,
+  filter?: { readonly status: string; readonly after: { readonly at: string; readonly id: string } | null },
+): Promise<{ readonly items: readonly MerchantInquiryListItem[]; readonly nextCursor?: string | null }> {
   return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const ctx = await resolveInquiryViewerContext(tx)
 
@@ -199,9 +203,11 @@ export async function listMerchantInboxInquiries(db: Db, session: AdminSession):
         message: string
         received_at: Date
         sender_block: 'BLOCK_SENDER_EMAIL' | 'BLOCK_SENDER_DOMAIN' | null
+        cursor_at: string
       } & InsightRow
     >(
       `SELECT id,
+              to_char(received_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_at,
               ${INSIGHT_COLUMNS},
               buyer_name,
               buyer_company,
@@ -223,13 +229,19 @@ export async function listMerchantInboxInquiries(db: Db, session: AdminSession):
         WHERE tenant_id = app_tenant_id()
           AND is_test = false
           AND ($1::boolean = false OR assignee_id = app_user_id())
+          AND ($2::text IS NULL OR status = $2)
+          AND ($3::timestamptz IS NULL OR (received_at, id) < ($3::timestamptz, $4::uuid))
         ORDER BY received_at DESC, id DESC
-        LIMIT 100`,
-      [ctx.ownOnly],
+        LIMIT 101`,
+      [ctx.ownOnly, filter?.status ?? null, filter?.after?.at ?? null, filter?.after?.id ?? null],
     )
+    const rows = rowsRes.rows.slice(0, 100)
+    const last = rowsRes.rows.length > rows.length ? rows.at(-1) : undefined
 
     return {
-      items: rowsRes.rows.map((r) => ({
+      // only a filtered list pages on; the plain list is unchanged
+      ...(filter ? { nextCursor: last ? `${last.cursor_at}_${last.id}` : null } : {}),
+      items: rows.map((r) => ({
         id: r.id,
         buyerName: r.buyer_name,
         buyerCompany: r.buyer_company,
