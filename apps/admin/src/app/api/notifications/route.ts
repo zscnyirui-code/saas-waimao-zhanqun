@@ -21,6 +21,8 @@ type InboxRow = {
     bankName?: string
     accountLast4?: string
     currency?: string
+    title?: Record<string, string>
+    body?: Record<string, string>
   } | null
 }
 
@@ -60,8 +62,8 @@ export async function GET(): Promise<Response> {
             },
           }
         : {}),
-      // A6-07: only the new-inquiry facts leave the payload; the drawer words the title and links to the inquiry.
-      ...(row.event_type === 'inquiry.received' && row.payload?.inquiryId
+      // A6-07: only the inquiry facts leave the payload; the drawer words the title and links to the inquiry.
+      ...((row.event_type === 'inquiry.received' || row.event_type === 'inquiry.buyer_replied') && row.payload?.inquiryId
         ? {
             inquiry: {
               id: row.payload.inquiryId,
@@ -70,6 +72,10 @@ export async function GET(): Promise<Response> {
               quantity: row.payload.quantity ?? null,
             },
           }
+        : {}),
+      // I1-07: a platform notice carries its own wording, per language.
+      ...(row.event_type === 'announcement.published' && row.payload?.title && row.payload.body
+        ? { notice: { title: row.payload.title, body: row.payload.body } }
         : {}),
     }))
     return Response.json({ items }, { headers })

@@ -1,6 +1,6 @@
 {
   "pageTitle": "版本质检与安全回滚",
-  "pageSubtitle": "逐版核对已确认事实、多语言 SEO、外贸合规页面与移动端速度预算四项上线闸门；仅对历史已上线快照开放经二次确认的安全回滚。",
+  "pageSubtitle": "查看每个版本的已确认事实核验结果，或回滚到曾经上线过的版本。",
   "backToReleases": "返回发布控制台",
   "openFactsLedger": "前往事实账本",
   "openSeoRules": "检查 SEO 规则",
@@ -77,6 +77,9 @@
     "unrecordedBody": "此快照创建时尚未生成绑定的四维质检明细，当前无阻断或警告条目。",
     "passedCleanTitle": "四项质检维度全部通过",
     "passedCleanBody": "未检出未确认事实、过期证书、合规页面缺失或速度预算超标问题。",
+    "partialCleanTitle": "事实核验通过",
+    "partialCleanBody": "未发现未确认或已过期的事实。搜索、合规页面和速度未做检查。",
+    "notCheckedDesc": "发布检查不包含这一项。",
     "filteredEmptyTitle": "当前筛选条件下无匹配条目",
     "filteredEmptyBody": "可切换上方的严重级别或质检维度查看全部检查结果。",
     "resetFilters": "显示全部条目",
@@ -94,7 +97,8 @@
       "passState": "通过",
       "warningState": "有警告",
       "blockerState": "存在阻断",
-      "pendingState": "待生成"
+      "pendingState": "待生成",
+      "notCheckedState": "未检查"
     },
     "dimensions": {
       "facts": {

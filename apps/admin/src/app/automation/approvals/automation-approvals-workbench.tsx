@@ -53,6 +53,8 @@ export function AutomationApprovalsWorkbench({ locale, referenceNowIso, initialS
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
 
+  // 批准报价后买家链接只返回这一次
+  const [buyerLink, setBuyerLink] = useState<string | null>(null)
   const [receipts, setReceipts] = useState<readonly ApprovalDecisionReceipt[]>([])
   const [statusBanner, setStatusBanner] = useState<string | null>(null)
 
@@ -183,6 +185,8 @@ export function AutomationApprovalsWorkbench({ locale, referenceNowIso, initialS
           setSubmitError(copy.dialog.submitFailedError)
           return
         }
+        const url = res.ok ? ((await res.json().catch(() => null)) as { buyerViewUrl?: unknown } | null)?.buyerViewUrl : null
+        setBuyerLink(typeof url === 'string' ? url : null)
       }
 
       const nextStatus = payload.decision === 'APPROVE' ? 'APPROVED' : 'REJECTED'
@@ -237,6 +241,15 @@ export function AutomationApprovalsWorkbench({ locale, referenceNowIso, initialS
           className="rounded-[var(--radius-control)] border border-ok/30 bg-ok-soft px-4 py-3 text-sm font-medium text-ok"
         >
           {statusBanner}
+        </p>
+      ) : null}
+
+      {buyerLink ? (
+        <p role="status" data-buyer-link="" className="type-body text-ink [overflow-wrap:anywhere]">
+          {copy.receipts.buyerLink}{' '}
+          <a href={buyerLink} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center underline">
+            {buyerLink}
+          </a>
         </p>
       ) : null}
 

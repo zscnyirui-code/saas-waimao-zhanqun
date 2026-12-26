@@ -105,6 +105,7 @@ export async function sendInquiryReceipt(
       body,
       chinese: language === 'zh',
       provider: apiKey ? 'resend' : null,
+      inboundDomain: apiKey ? process.env.INBOUND_MAIL_DOMAIN?.trim() : null,
     })
     // without a key the row stays QUEUED, which the merchant's delivery list shows as not sent
     if (!mail || !apiKey) return

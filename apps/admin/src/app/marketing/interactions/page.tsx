@@ -29,6 +29,12 @@ function cleanDisplayNote(note: string): string {
 
 /** Stored codes and server notes, in the viewer's language; anything unknown is shown as stored. */
 const LABELS: Readonly<Record<string, readonly [en: string, zh: string]>> = {
+  LINKEDIN: ['LinkedIn', 'LinkedIn'],
+  FACEBOOK: ['Facebook', 'Facebook'],
+  INSTAGRAM: ['Instagram', 'Instagram'],
+  YOUTUBE: ['YouTube', 'YouTube'],
+  TIKTOK: ['TikTok', 'TikTok'],
+  X: ['X', 'X'],
   HIGH_INTENT: ['High intent', '高意向'],
   QUESTION: ['Question', '一般提问'],
   GENERAL: ['General', '普通互动'],
@@ -232,7 +238,7 @@ export default async function SocialInteractionsPage({ searchParams }: { searchP
                   <option value="ALL">{isEn ? 'All Supported Platforms' : '全部聚合支持平台'}</option>
                   {AGGREGATOR_SUPPORTED_PLATFORMS.map((p) => (
                     <option key={p} value={p}>
-                      {p}
+                      {label(p, isEn)}
                     </option>
                   ))}
                 </select>
@@ -291,7 +297,7 @@ export default async function SocialInteractionsPage({ searchParams }: { searchP
                     <li key={item.id} className="space-y-3 py-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-medium text-brand-strong">{item.platform}</span>
+                          <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-medium text-brand-strong">{label(item.platform, isEn)}</span>
                           <span className="rounded-full bg-canvas px-2.5 py-0.5 text-xs font-medium text-ink-muted">
                             {item.interactionKind === 'DIRECT_MESSAGE' ? (isEn ? 'Direct Message' : '私信') : isEn ? 'Comment' : '评论'}
                           </span>

@@ -3,6 +3,7 @@ import { jsonOk, mapRouteError, requireApiSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { readAutoTopupState } from '../_auto-topup-state'
 import {
+  canWriteWalletFinance,
   microsPerMinorUnit,
   readWalletFinancialSnapshotInTx,
   requireActiveWalletMemberRole,
@@ -58,7 +59,8 @@ export async function GET(): Promise<Response> {
         walletOpened: snapshot.walletOpened,
         pspConnected: false,
         providerUnavailable: false,
-        role: role.toLowerCase(),
+        // The page offers its write buttons by role: admin reads only
+        role: canWriteWalletFinance(role) ? role.toLowerCase() : 'viewer',
         currency,
         availableBalanceMinor: (snapshot.walletOpened ? toBigIntSafe(snapshot.availableMicros) / divisor : 0n).toString(),
         monthUsedMinor: (snapshot.walletOpened ? toBigIntSafe(snapshot.monthlySpendMicros) / divisor : 0n).toString(),

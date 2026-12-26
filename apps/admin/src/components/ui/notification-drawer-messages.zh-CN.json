@@ -44,7 +44,8 @@
     "/facts": "前往企业事实",
     "/marketing": "前往营销工作台",
     "/wallet": "前往钱包与账单",
-    "/settings": "前往系统设置"
+    "/settings": "前往系统设置",
+    "/settings/enforcement": "查看处置与申诉"
   },
   "events": {
     "security.alert": "安全提醒",
@@ -62,6 +63,7 @@
     "domain.status_changed": "域名或证书状态变更",
     "fact.pending": "有待确认的企业事实",
     "inquiry.received": "新询盘",
+    "inquiry.buyer_replied": "买家回复了",
     "inquiry.unattended": "询盘超时未处理",
     "quote.accepted": "买家已接受报价",
     "payment.succeeded": "收款到账",
@@ -73,6 +75,9 @@
     "content_plan.upcoming": "本周待发预告",
     "post.failed": "帖子发布失败",
     "ticket.replied": "工单有新回复",
-    "support_access.requested": "平台员工申请访问后台"
+    "support_access.requested": "平台员工申请访问后台",
+    "enforcement.issued": "平台对本工作区做出了处置",
+    "appeal.decided": "申诉已有裁决结果",
+    "announcement.published": "平台公告"
   }
 }

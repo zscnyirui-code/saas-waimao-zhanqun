@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-HOME-REAL-FIGURES",
+      "title": "Home page shows each merchant's real figures",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "A1",
+      "deps": [],
+      "accept": "A signed-in merchant's home page shows real counts from their own workspace instead of the pending text, and never another workspace's data"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-HOME-REAL-FIGURES",
+      "text": "Changes one assertion of locked test a1-home-fact-reentry-dot5 and its recorded hash, as explicitly instructed: the old assertion required the pending text the bug produced. agents-policy rejects any such change. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-24",
+      "task": "ADM-HOME-REAL-FIGURES",
+      "title": "Home page shows real figures",
+      "summary": "The home page query was missing its member identity, so every merchant saw pending instead of their own counts."
+    }
+  ]
+}

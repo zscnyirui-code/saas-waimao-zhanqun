@@ -48,7 +48,7 @@ export interface PgSiteDomainRow {
 export interface PgWorkflowRunRow {
   readonly id: string
   readonly tenantId: string
-  readonly workflowKey: 'W1_INTAKE' | 'W2_SITE_BUILD' | 'W3_SITE_EDIT' | 'W4_INQUIRY' | 'W5_WEEKLY_BRIEF'
+  readonly workflowKey: 'W1_INTAKE' | 'W2_SITE_BUILD' | 'W3_SITE_EDIT' | 'W4_INQUIRY' | 'W5_WEEKLY_BRIEF' | 'E1_QUOTE_APPROVAL'
   readonly status: 'QUEUED' | 'RUNNING' | 'WAITING_APPROVAL' | 'SUCCEEDED' | 'FAILED' | 'CANCELLED'
   readonly costMicros: number
   readonly budgetMicros: number
@@ -220,7 +220,7 @@ export interface ExtendedPgRepositories {
     readonly kind: 'AI' | 'PROGRAM' | 'HUMAN'
     readonly stepStatus: 'PENDING' | 'RUNNING' | 'SUCCEEDED' | 'FAILED' | 'SKIPPED'
     readonly approval?: {
-      readonly subjectType: 'FACT_BATCH' | 'SPEC_VERSION' | 'SITE_RELEASE' | 'REPLY_DRAFT' | 'OUTREACH_EMAIL' | 'SOCIAL_POST'
+      readonly subjectType: 'FACT_BATCH' | 'SPEC_VERSION' | 'SITE_RELEASE' | 'REPLY_DRAFT' | 'OUTREACH_EMAIL' | 'SOCIAL_POST' | 'QUOTE'
       readonly subjectId: string
       readonly requestedFromUserId: string
       readonly channel: 'WECHAT' | 'WHATSAPP' | 'ZALO' | 'EMAIL' | 'IN_APP'

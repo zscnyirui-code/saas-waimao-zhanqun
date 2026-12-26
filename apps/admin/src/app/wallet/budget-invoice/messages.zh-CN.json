@@ -2,6 +2,7 @@
   "pageTitle": "月度预算、自动充值、开票抬头与版本价目表",
   "pageSubtitle": "管理按量钱包月度消耗预算与零余额预警、自动充值阈值、企业税务开票抬头，并查阅含提前 30 天调价通知的版本化按量计费价目表。",
   "nav": {
+    "requestInvoice": "申请开票",
     "backToWallet": "返回钱包总览",
     "openTopup": "充值与对公转账",
     "openBilling": "对账单与票据",
@@ -276,5 +277,9 @@
       "EMAIL_REQUIRED": "请填写电子票据接收邮箱。",
       "EMAIL_INVALID": "请输入格式正确的电子邮箱地址（例如 finance@example.com）。"
     }
+  },
+  "invoiceRequests": {
+    "sectionTitle": "开票申请记录",
+    "empty": "还没有提交过开票申请。请用上方的“申请开票”提交。"
   }
 }

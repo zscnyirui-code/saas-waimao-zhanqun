@@ -5,12 +5,16 @@
 //   - 保存受控双语回复草稿（严禁自动代填价格/交期/认证承诺，保留 pending_fields）；
 //   - 人工批准发送：存在 pending_fields 时以 409 拒绝；全部填清后按列授权写入 outbound_message（默认 QUEUED），
 //     由数据库触发器同步标记 reply_draft 为 SENT（PLATFORM），并如实返回 SANDBOX_QUEUE（未接外部真实发信通道）。
+
 import { AppError, type Role } from '@platform/core'
 import { deriveInquiryInsight, type InquiryInsight } from '@platform/crm-inquiries/inquiry-insight'
 import type { Db } from '@platform/db'
 import { extractUnboundContactFormQuantity, type OwnInquiryFormQuantity } from '@platform/db-repositories/own-inquiry-message'
 import { z } from 'zod'
+import { LIST_PAGE_SIZE, likeTerm } from '@/components/list-cap'
+import type { InquiryThreadEntry } from '@/lib/inquiry-thread-entry'
 import { isValidUuid } from '@/server/api-http'
+import { readInquiryThreadInTx } from '@/server/inquiry-thread'
 import { type MerchantInquiryNoteSummary, readInquiryNotesInTx } from '@/server/merchant-inquiry-patch-events'
 import { dispatchQueuedReply, replySenderInTx } from '@/server/reply-dispatch'
 import type { AdminSession } from '@/server/session'
@@ -60,6 +64,8 @@ export interface MerchantInquiryListItem {
   /** How this sender is blocked in this workspace, if it is. */
   readonly senderBlock: 'BLOCK_SENDER_EMAIL' | 'BLOCK_SENDER_DOMAIN' | null
   readonly insight: InquiryInsight
+  /** D3-11: the buyer wrote by mail and nobody has replied since. */
+  readonly newBuyerMessage?: boolean
 }
 
 export interface MerchantReplyDraftView {
@@ -98,6 +104,7 @@ export interface MerchantInquiryDetailView {
     readonly insight: InquiryInsight
   }
   readonly draft: MerchantReplyDraftView | null
+  readonly thread: readonly InquiryThreadEntry[]
   readonly outboundMessages: ReadonlyArray<{
     readonly id: string
     readonly kind: string
@@ -181,10 +188,43 @@ function insightOf(row: InsightRow, ctx: { readonly targetMarkets: readonly stri
   return { ...insight, companyWebsite: null, reasons: insight.reasons.map((r) => (r.code === 'business_email' ? { code: r.code } : r)) }
 }
 
-export async function listMerchantInboxInquiries(db: Db, session: AdminSession): Promise<{ readonly items: readonly MerchantInquiryListItem[] }> {
+/** The inbox tabs, applied in the database when the list holds only the newest inquiries */
+export const INQUIRY_GROUPS = {
+  new: ['NEW'],
+  quoted: ['QUOTED'],
+  negotiating: ['NEGOTIATING'],
+  won: ['WON'],
+  spam: ['SPAM'],
+  /** Everything the desktop calls processing: not one of the five above */
+  processing: ['IN_PROGRESS', 'LOST'],
+  /** The phone's "in progress" tab */
+  open: ['IN_PROGRESS', 'QUOTED', 'NEGOTIATING'],
+} as const
+
+/** `$2` is the search term (null for all), `$3` whether contact details are hidden from this role */
+const INQUIRY_MATCHES = `($2::text IS NULL OR buyer_name ILIKE $2 OR buyer_company ILIKE $2 OR subject ILIKE $2 OR message ILIKE $2
+  OR (NOT $3::boolean AND buyer_email ILIKE $2))`
+
+export interface InquiryInboxTotals {
+  readonly total: number
+  /** Matches in the requested status group (all matches without one): what the pages run through */
+  readonly matched: number
+  readonly statusCounts: Readonly<Record<'NEW' | 'QUOTED' | 'NEGOTIATING' | 'WON' | 'SPAM', number>>
+}
+
+/** One page, newest first; `search` looks through all of them. The counts cover every match, not only the listed ones. */
+export async function listMerchantInboxInquiries(
+  db: Db,
+  session: AdminSession,
+  search?: string,
+  group?: string,
+  page = 1,
+): Promise<{ readonly items: readonly MerchantInquiryListItem[] } & InquiryInboxTotals> {
   return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const ctx = await resolveInquiryViewerContext(tx)
 
+    const matching = [likeTerm(search), ctx.piiRedacted]
+    const groupStatuses = group && Object.hasOwn(INQUIRY_GROUPS, group) ? [...INQUIRY_GROUPS[group as keyof typeof INQUIRY_GROUPS]] : null
     const rowsRes = await tx.query<
       {
         id: string
@@ -199,6 +239,7 @@ export async function listMerchantInboxInquiries(db: Db, session: AdminSession):
         message: string
         received_at: Date
         sender_block: 'BLOCK_SENDER_EMAIL' | 'BLOCK_SENDER_DOMAIN' | null
+        new_buyer_message: boolean
       } & InsightRow
     >(
       `SELECT id,
@@ -218,17 +259,43 @@ export async function listMerchantInboxInquiries(db: Db, session: AdminSession):
                 WHERE b.tenant_id = inquiry.tenant_id
                   AND ((b.kind = 'EMAIL' AND b.value = lower(btrim(inquiry.buyer_email)))
                     OR (b.kind = 'DOMAIN' AND b.value = split_part(lower(btrim(inquiry.buyer_email)), '@', 2)))
-                ORDER BY b.kind DESC LIMIT 1) AS sender_block
+                ORDER BY b.kind DESC LIMIT 1) AS sender_block,
+              EXISTS (SELECT 1 FROM inbound_message m
+                       WHERE m.tenant_id = inquiry.tenant_id AND m.inquiry_id = inquiry.id AND NOT m.automatic
+                         AND m.received_at > coalesce((SELECT max(o.created_at) FROM outbound_message o
+                                                        WHERE o.tenant_id = m.tenant_id AND o.inquiry_id = m.inquiry_id AND o.kind = 'REPLY'),
+                                                      '-infinity')) AS new_buyer_message
          FROM inquiry
         WHERE tenant_id = app_tenant_id()
           AND is_test = false
           AND ($1::boolean = false OR assignee_id = app_user_id())
+          AND ${INQUIRY_MATCHES}
+          AND ($4::text[] IS NULL OR status = ANY($4))
         ORDER BY received_at DESC, id DESC
-        LIMIT 100`,
-      [ctx.ownOnly],
+        LIMIT $5 OFFSET $6`,
+      [ctx.ownOnly, ...matching, groupStatuses, LIST_PAGE_SIZE, (page - 1) * LIST_PAGE_SIZE],
     )
 
+    // Counted apart from the listed rows, so the figures cover every match
+    const countRes = await tx.query<{ total: number; matched: number; NEW: number; QUOTED: number; NEGOTIATING: number; WON: number; SPAM: number }>(
+      `SELECT count(*)::int AS total,
+              (count(*) FILTER (WHERE $4::text[] IS NULL OR status = ANY($4)))::int AS matched,
+              (count(*) FILTER (WHERE status = 'NEW'))::int AS "NEW",
+              (count(*) FILTER (WHERE status = 'QUOTED'))::int AS "QUOTED",
+              (count(*) FILTER (WHERE status = 'NEGOTIATING'))::int AS "NEGOTIATING",
+              (count(*) FILTER (WHERE status = 'WON'))::int AS "WON",
+              (count(*) FILTER (WHERE status = 'SPAM'))::int AS "SPAM"
+         FROM inquiry
+        WHERE tenant_id = app_tenant_id() AND is_test = false AND ($1::boolean = false OR assignee_id = app_user_id())
+          AND ${INQUIRY_MATCHES}`,
+      [ctx.ownOnly, ...matching, groupStatuses],
+    )
+    const { total = 0, matched = 0, ...statusCounts } = countRes.rows[0] ?? {}
+
     return {
+      total,
+      matched,
+      statusCounts: statusCounts as InquiryInboxTotals['statusCounts'],
       items: rowsRes.rows.map((r) => ({
         id: r.id,
         buyerName: r.buyer_name,
@@ -245,6 +312,7 @@ export async function listMerchantInboxInquiries(db: Db, session: AdminSession):
         piiRedacted: ctx.piiRedacted,
         senderBlock: r.sender_block,
         insight: insightOf(r, ctx),
+        newBuyerMessage: r.new_buyer_message,
       })),
     }
   })
@@ -359,12 +427,15 @@ export async function readMerchantInquiryDetail(db: Db, session: AdminSession, i
     }>(
       `SELECT provider, id, kind, status, to_email, subject, created_at
          FROM outbound_message
-        WHERE tenant_id = app_tenant_id() AND inquiry_id = $1::uuid
+        WHERE tenant_id = app_tenant_id() AND inquiry_id = $1::uuid AND kind <> 'FORWARD'
         ORDER BY created_at DESC`,
       [inquiryId],
     )
 
+    const thread = await readInquiryThreadInTx(tx, { id: inq.id, message: inq.message, receivedAt: inq.received_at }, ctx.piiRedacted)
+
     return {
+      thread,
       inquiry: {
         id: inq.id,
         buyerName: inq.buyer_name,
@@ -621,6 +692,11 @@ export async function approveAndSendMerchantInquiryReply(
       [inquiryId],
     )
     const fromName = receipt.rows[0]?.from_name ?? ctx.tenantName
+    // D3-11: with inbound mail configured the database makes this inquiry's own address the reply-to
+    const inboundDomain = process.env.INBOUND_MAIL_DOMAIN?.trim()
+    if (inboundDomain && process.env.RESEND_API_KEY?.trim()) {
+      await tx.query(`SELECT set_config('app.inbound_mail_domain', $1, true)`, [inboundDomain])
+    }
 
     // 注意：0540 对 app_user 的 outbound_message 仅授予指定列 INSERT（不含 status），由数据库 DEFAULT 'QUEUED' 与触发器盖章
     let outboundId = ''

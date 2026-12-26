@@ -71,7 +71,8 @@
         "blockedDetail": "Candidate release contains blocking QA findings or no valid candidate release exists yet. Resolve blockers before publishing.",
         "errorDetail": "Unable to retrieve candidate release or QA report. Publishing is paused fail-closed.",
         "loadingDetail": "Inspecting candidate release and QA report...",
-        "manageLabel": "Inspect in Editor"
+        "manageLabel": "Inspect in Editor",
+        "noReleaseDetail": "No release yet. The quality checks run when you publish; if one fails, nothing goes live."
       },
       "legal_agreement": {
         "title": "Legal Terms & Data Processing Consent",
@@ -124,7 +125,8 @@
     "publishValidationFailedAlert": "Server-side pre-publish verification detected blocking QA findings. Your live version was not changed; resolve the blockers below and retry.",
     "publishServerFailedAlert": "The publish request could not be completed due to a temporary server error. Your live version remains unchanged; please retry.",
     "signAgreements": "Sign the agreements",
-    "setUpForm": "Set up the inquiry form"
+    "setUpForm": "Set up the inquiry form",
+    "publishForbiddenAlert": "Your role cannot publish this site. Ask an owner or admin to publish."
   },
   "done": {
     "stepBadge": "Launch Complete - Release Receipt & Next Steps",

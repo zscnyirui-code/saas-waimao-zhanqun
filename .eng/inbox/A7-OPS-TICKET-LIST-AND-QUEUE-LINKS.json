@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "A7-OPS-TICKET-LIST-AND-QUEUE-LINKS",
+      "title": "List all support tickets and open each queue row in Ops",
+      "kind": "fix",
+      "priority": "P1",
+      "module": "A7-02",
+      "deps": [],
+      "accept": "Ops staff can find every ticket, also closed ones, each home queue row opens its case, and a limited test login sees only its own workspaces."
+    },
+    {
+      "op": "task_note",
+      "id": "A7-OPS-TICKET-LIST-AND-QUEUE-LINKS",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-25",
+      "task": "A7-OPS-TICKET-LIST-AND-QUEUE-LINKS",
+      "title": "List all support tickets and open each queue row in Ops",
+      "summary": "Ops staff can find every ticket, also closed ones, each home queue row opens its case, and a limited test login sees only its own workspaces."
+    }
+  ]
+}

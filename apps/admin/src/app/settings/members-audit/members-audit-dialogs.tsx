@@ -3,6 +3,7 @@
 import { type FormEvent, useEffect, useId, useRef } from 'react'
 import { Icon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
+import { OneTimeCodeInput } from '@/components/ui/one-time-code-input'
 import type { MembersAuditMessages, NormalizedWorkspaceMember } from './members-audit-model'
 
 export interface RemoveMemberStepUpDialogProps {
@@ -114,20 +115,16 @@ export function RemoveMemberStepUpDialog({
               <label htmlFor={codeInputId} className="block text-sm font-medium text-ink">
                 {copy.codeLabel}
               </label>
-              <input
+              <OneTimeCodeInput
                 id={codeInputId}
                 name="removeStepUpCode"
-                type="text"
-                inputMode="numeric"
                 autoComplete="one-time-code"
-                maxLength={6}
                 disabled={submitting}
                 value={code}
                 placeholder={copy.codePlaceholder}
                 aria-invalid={errorMessage ? 'true' : 'false'}
                 aria-describedby={errorMessage ? `${codeHintId} ${codeErrId}` : codeHintId}
-                onChange={(event) => onCodeChange(event.target.value)}
-                className="ui-interactive block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-2 font-mono text-sm tracking-widest text-ink"
+                onChange={onCodeChange}
               />
               <p id={codeHintId} className="text-xs text-ink-muted">
                 {copy.codeHint}
@@ -261,20 +258,16 @@ export function AuditExportStepUpDialog({ open, copy, code, onCodeChange, errorM
             <label htmlFor={codeInputId} className="block text-sm font-medium text-ink">
               {copy.codeLabel}
             </label>
-            <input
+            <OneTimeCodeInput
               id={codeInputId}
               name="exportStepUpCode"
-              type="text"
-              inputMode="numeric"
               autoComplete="one-time-code"
-              maxLength={6}
               disabled={submitting}
               value={code}
               placeholder={copy.codePlaceholder}
               aria-invalid={errorMessage ? 'true' : 'false'}
               aria-describedby={errorMessage ? `${codeHintId} ${codeErrId}` : codeHintId}
-              onChange={(event) => onCodeChange(event.target.value)}
-              className="ui-interactive block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-2 font-mono text-sm tracking-widest text-ink"
+              onChange={onCodeChange}
             />
             <p id={codeHintId} className="text-xs text-ink-muted">
               {copy.codeHint}

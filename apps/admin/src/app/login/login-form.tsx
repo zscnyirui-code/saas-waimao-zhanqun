@@ -2,6 +2,7 @@
 
 import { useLocale, useTranslations } from 'next-intl'
 import { type FormEvent, useActionState, useEffect, useRef, useState } from 'react'
+import { OneTimeCodeInput } from '@/components/ui/one-time-code-input'
 import { requestCode, verifyCode } from './actions'
 import {
   formatCountdownClock,
@@ -41,6 +42,7 @@ export interface LoginFormProps {
   reason?: LoginReason | null
   nextPath?: string | null
   smsChannelMode?: SmsChannelMode
+  signupHref?: string
 }
 
 interface LoginFormBodyProps extends LoginFormProps {
@@ -59,7 +61,14 @@ export function LoginForm(props: LoginFormProps) {
   return <LoginFormBody key={sessionKey} {...props} onResetToEmail={() => setSessionKey((prev) => prev + 1)} />
 }
 
-function LoginFormBody({ available, reason = null, nextPath = null, smsChannelMode = 'interactive-fallback', onResetToEmail }: LoginFormBodyProps) {
+function LoginFormBody({
+  available,
+  reason = null,
+  nextPath = null,
+  smsChannelMode = 'interactive-fallback',
+  signupHref = '/signup',
+  onResetToEmail,
+}: LoginFormBodyProps) {
   const t = useTranslations('auth')
   const locale = useLocale()
   const loginCopy = locale === 'en' ? enCopy : zhCnCopy
@@ -321,25 +330,22 @@ function LoginFormBody({ available, reason = null, nextPath = null, smsChannelMo
             <p id="sms-code-hint" className="mt-1 text-xs text-ink-muted">
               {loginCopy.smsCodeHint}
             </p>
-            <input
+            <OneTimeCodeInput
               ref={smsCodeRef}
               id="sms-code"
               name="smsCode"
-              type="text"
-              inputMode="numeric"
               autoComplete="one-time-code"
-              pattern="\d{6}"
-              maxLength={6}
+              minLength={6}
               enterKeyHint="done"
               required
               value={smsCodeValue}
-              onChange={(e) => {
-                setSmsCodeValue(e.target.value)
+              onChange={(next) => {
+                setSmsCodeValue(next)
                 setSms((prev) => clearSmsCodeError(prev))
               }}
               aria-describedby={sms.codeError ? 'sms-code-hint sms-code-error' : 'sms-code-hint'}
               aria-invalid={sms.codeError ? 'true' : 'false'}
-              className={`mt-2 font-mono tracking-[0.35em] ${inputClass}`}
+              className="mt-2"
             />
             {sms.codeError ? (
               <p
@@ -471,21 +477,18 @@ function LoginFormBody({ available, reason = null, nextPath = null, smsChannelMo
           <p id="code-hint" className="mt-1 text-xs text-ink-muted">
             {t('codeHint')}
           </p>
-          <input
+          <OneTimeCodeInput
             ref={codeRef}
             id="code"
             name="code"
-            type="text"
-            inputMode="numeric"
             autoComplete="one-time-code"
-            pattern="\d{6}"
-            maxLength={6}
+            minLength={6}
             enterKeyHint="done"
             required
             readOnly={isLimitedLocked}
             aria-describedby={isLimited ? 'code-hint code-limited-notice' : nonLimitedError ? 'code-hint code-error' : 'code-hint'}
             aria-invalid={nonLimitedError && nonLimitedError !== 'noAccount' ? true : undefined}
-            className={`mt-2 font-mono tracking-[0.35em] ${inputClass}`}
+            className="mt-2"
           />
           {nonLimitedError ? (
             <p id="code-error" role="alert" className="mt-2 text-sm text-danger">
@@ -494,7 +497,7 @@ function LoginFormBody({ available, reason = null, nextPath = null, smsChannelMo
           ) : null}
           {nonLimitedError === 'noAccount' ? (
             <a
-              href="/signup"
+              href={signupHref}
               className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] text-sm font-medium text-brand hover:text-brand-strong"
             >
               {loginCopy.noAccountSignup}

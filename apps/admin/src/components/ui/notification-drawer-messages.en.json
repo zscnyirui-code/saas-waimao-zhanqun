@@ -44,7 +44,8 @@
     "/facts": "Open company facts",
     "/marketing": "Open marketing",
     "/wallet": "Open wallet",
-    "/settings": "Open settings"
+    "/settings": "Open settings",
+    "/settings/enforcement": "Open platform actions"
   },
   "events": {
     "security.alert": "Security alert",
@@ -62,6 +63,7 @@
     "domain.status_changed": "Domain or certificate status changed",
     "fact.pending": "Company facts pending confirmation",
     "inquiry.received": "New inquiry",
+    "inquiry.buyer_replied": "Buyer replied",
     "inquiry.unattended": "Unattended inquiry",
     "quote.accepted": "Quote accepted",
     "payment.succeeded": "Payment received",
@@ -73,6 +75,9 @@
     "content_plan.upcoming": "Upcoming posts this week",
     "post.failed": "Post publishing failed",
     "ticket.replied": "New reply to a support ticket",
-    "support_access.requested": "Staff requested access to your dashboard"
+    "support_access.requested": "Staff requested access to your dashboard",
+    "enforcement.issued": "The platform took action on your workspace",
+    "appeal.decided": "Your appeal was decided",
+    "announcement.published": "Platform notice"
   }
 }

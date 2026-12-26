@@ -1,6 +1,7 @@
 import { isAppError } from '@platform/core'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
+import { platformName } from '@/lib/platform-names'
 import { getDb } from '@/server/db'
 import { requireSession } from '@/server/session'
 import { listSocialAccounts, type SocialAccountItem } from '@/server/social-accounts-pg'
@@ -61,7 +62,7 @@ export default async function MarketingAccountsPage() {
               <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
                 {accounts.map((account) => (
                   <li key={account.id} className="space-y-1 rounded-[var(--radius-card)] border border-line bg-surface p-5 break-words">
-                    <p className="type-body-strong text-ink">{account.platform}</p>
+                    <p className="type-body-strong text-ink">{platformName(account.platform)}</p>
                     <p className="type-body text-ink">{account.displayName ?? t.unnamed}</p>
                     <p className="type-caption text-ink-muted">{t.status[account.status]}</p>
                   </li>

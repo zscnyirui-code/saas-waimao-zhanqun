@@ -5,7 +5,8 @@
     "backToWizard": "Back to Onboarding Wizard",
     "backToFactReview": "Back to Fact Review",
     "continueToStylePreview": "Continue to Style Preview",
-    "openWalletTransfer": "Open Wallet Transfer Console"
+    "openWalletTransfer": "Open Wallet Transfer Console",
+    "openOnlineTopup": "Pay online on the top-up page"
   },
   "routeState": {
     "loadingLabel": "Syncing onboarding cost estimate and wallet ledger state...",

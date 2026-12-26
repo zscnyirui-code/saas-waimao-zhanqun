@@ -7,13 +7,15 @@ import { NO_STORE_HEADERS } from './api-http'
 export async function refuseArchivedProducts(tx: Tx, productIds: readonly (string | null | undefined)[], keptFrom?: string): Promise<void> {
   const ids = productIds.filter((id): id is string => Boolean(id)).map((id) => id.toLowerCase())
   if (ids.length === 0) return
-  const archived = await tx.query<{ id: string; name: string; kept: number }>(
-    `SELECT p.id, p.name_zh AS name,
+  const found = await tx.query<{ id: string; name: string; status: string; kept: number }>(
+    `SELECT p.id, p.name_zh AS name, p.status,
             (SELECT count(*)::int FROM quote_line l WHERE l.tenant_id = p.tenant_id AND l.product_id = p.id AND l.quote_id = $2::uuid) AS kept
-       FROM product p WHERE p.tenant_id = app_tenant_id() AND p.id = ANY($1::uuid[]) AND p.status = 'DISCONTINUED'`,
+       FROM product p WHERE p.tenant_id = app_tenant_id() AND p.id = ANY($1::uuid[])`,
     [ids, keptFrom ?? null],
   )
-  const added = archived.rows.filter((p) => ids.filter((id) => id === p.id).length > p.kept).map((p) => p.name)
+  // Another workspace's product reads the same as one that does not exist.
+  if (found.rows.length < new Set(ids).size) throw new AppError('validation_failed', 'product not found')
+  const added = found.rows.filter((p) => p.status === 'DISCONTINUED' && ids.filter((id) => id === p.id).length > p.kept).map((p) => p.name)
   if (added.length === 0) return
   throw new AppError('validation_failed', `Archived products cannot be added to a quote: ${added.join(', ')}`, {
     reason: 'product_archived',
