@@ -677,6 +677,8 @@ export interface MerchantBuyerPagesSource {
   readonly showMoq?: boolean
   readonly products: readonly {
     readonly id: string
+    /** the sku above is an id stand-in: the product has none of its own */
+    readonly noBasket?: boolean
     readonly sku: string
     readonly modelNo?: string | null
     readonly variantModels?: readonly string[]
@@ -1038,6 +1040,7 @@ export function buildMerchantBuyerPagesInput(source: MerchantBuyerPagesSource): 
     return {
       id: p.id,
       sku: p.sku,
+      ...(p.noBasket ? { noBasket: true } : {}),
       name: p.name,
       categoryPath: resolveCategoryPath(p.categoryId),
       categoryIds: resolveCategoryIds(p.categoryId),
@@ -2848,6 +2851,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       return {
         id: product.id,
         sku: sanitizePlainText(product.sku || product.model_no || product.id.slice(0, 8), 40),
+        ...(product.sku || product.model_no ? {} : { noBasket: true }),
         modelNo: product.model_no,
         variantModels: pVariants.flatMap((v) => [v.model_no, ...(v.sku ? [v.sku] : [])]),
         variantIds: pVariants.map((v) => v.id),

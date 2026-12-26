@@ -1,4 +1,5 @@
-// A5-18 with the role matrix (spec 00, 5.2): sales has no wallet rights, so it can neither file a charge dispute nor be offered one.
+// A5-18 with the role matrix (spec 00, 5.2): only owner and finance act on the wallet; admin reads it and sales has no
+// access, so neither can file a charge dispute or is offered one.
 import type { Db } from '@platform/db'
 import { createTestDb, type TestDb } from '@platform/db/testing'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -16,6 +17,8 @@ vi.mock('@/server/db', () => ({ getDb }))
 const id = (n: number) => `a5180000-0000-4000-8000-${String(n).padStart(12, '0')}`
 const OWNER = { tenantId: id(1), userId: id(11) }
 const SALES = { tenantId: id(1), userId: id(12) }
+const ADMIN = { tenantId: id(1), userId: id(13) }
+const FINANCE = { tenantId: id(1), userId: id(14) }
 const STAFF = id(91)
 const LIST = id(101)
 const ITEM = id(102)
@@ -38,10 +41,11 @@ describe('who may dispute a usage charge', () => {
       INSERT INTO tenant (id, slug, legal_name, display_name_zh, country, industry_pack, industry_pack_version, status) VALUES
         ('${OWNER.tenantId}', 'filer-a', 'Filer A', 'A', 'MY', 'lighting', '1.0', 'ACTIVE');
       INSERT INTO user_account (id, email, display_name) VALUES
-        ('${OWNER.userId}', 'o@filer.example', 'O'), ('${SALES.userId}', 'sa@filer.example', 'SA'), ('${STAFF}', 's@filer.example', 'S');
+        ('${OWNER.userId}', 'o@filer.example', 'O'), ('${SALES.userId}', 'sa@filer.example', 'SA'), ('${STAFF}', 's@filer.example', 'S'), ('${ADMIN.userId}', 'ad@filer.example', 'AD'), ('${FINANCE.userId}', 'fi@filer.example', 'FI');
       INSERT INTO staff_account (user_id, role) VALUES ('${STAFF}', 'PLATFORM_ADMIN');
       INSERT INTO membership (tenant_id, user_id, role, status) VALUES
-        ('${OWNER.tenantId}', '${OWNER.userId}', 'OWNER', 'ACTIVE'), ('${OWNER.tenantId}', '${SALES.userId}', 'SALES', 'ACTIVE');
+        ('${OWNER.tenantId}', '${OWNER.userId}', 'OWNER', 'ACTIVE'), ('${OWNER.tenantId}', '${SALES.userId}', 'SALES', 'ACTIVE'),
+        ('${OWNER.tenantId}', '${ADMIN.userId}', 'ADMIN', 'ACTIVE'), ('${OWNER.tenantId}', '${FINANCE.userId}', 'FINANCE', 'ACTIVE');
       INSERT INTO price_list (id, version, effective_from) VALUES ('${LIST}', 99, now());
       INSERT INTO price_item (id, price_list_id, markup_bps, kind, code, unit, fee_type, unit_cost_micros, unit_price_micros)
       VALUES ('${ITEM}', '${LIST}', 3000, 'THIRD_PARTY', 'aggregator_post', 'COUNT', 'AGGREGATOR_POST', 1000000, 1300000);
@@ -65,15 +69,18 @@ describe('who may dispute a usage charge', () => {
   afterAll(() => fx?.close())
 
   const offered = async () => {
-    const res = await refundDispute(new Request(`${ORIGIN}/api/wallet/refund-dispute`))
+    const res = await refundDispute()
     return normalizeWalletRefundDisputeSnapshot((await res.json()) as object).usageCharges.map((c) => c.canDispute)
   }
   const tickets = async () =>
     (await db.asTenant({ ...OWNER, actor: 'MEMBER', readOnly: true }, (tx) => tx.query('SELECT 1 FROM ticket WHERE tenant_id = $1', [OWNER.tenantId]))).rows
       .length
 
-  it('refuses sales on both filing routes, stores nothing and offers no dispute button', async () => {
-    currentSession.mockResolvedValue(SALES)
+  it.each([
+    ['sales', SALES],
+    ['admin', ADMIN],
+  ])('refuses %s on both filing routes, stores nothing and offers no dispute button', async (_role, who) => {
+    currentSession.mockResolvedValue(who)
     const merchant = await dispute(
       post('/api/merchant/billing/disputes', { usageRef: 'USG-ABCD1234', reasonCode: 'FAILED_TASK_CHARGED', detail: 'no output produced' }),
     )
@@ -88,14 +95,37 @@ describe('who may dispute a usage charge', () => {
       }),
     )
     expect(general.status).toBe(403)
+    expect(await offered()).toEqual([false])
     expect(await tickets()).toBe(0)
   })
 
-  it('still lets the owner file', async () => {
-    currentSession.mockResolvedValue(OWNER)
-    expect(await offered()).toEqual([true])
-    currentSession.mockResolvedValue(SALES)
-    expect(await offered()).toEqual([false])
+  it('offers the button to owner and finance', async () => {
+    for (const who of [OWNER, FINANCE]) {
+      currentSession.mockResolvedValue(who)
+      expect(await offered()).toEqual([true])
+    }
+  })
+
+  it.each([
+    ['owner', OWNER],
+    ['finance', FINANCE],
+  ])('takes a dispute from %s', async (_role, who) => {
+    currentSession.mockResolvedValue(who)
+    const before = await tickets()
+    const general = await walletDispute(
+      post('/api/wallet/disputes', {
+        chargeRef: 'USG-ABCD1234',
+        amountMinor: '130',
+        currency: 'USD',
+        category: 'FAILED_TASK_CHARGED',
+        detail: 'no output produced',
+      }),
+    )
+    expect(general.status).toBe(201)
+    expect(await tickets()).toBe(before + 1)
+  })
+
+  it('files through the merchant route for the owner', async () => {
     currentSession.mockResolvedValue(OWNER)
     const filed = await dispute(
       post('/api/merchant/billing/disputes', { usageRef: 'USG-ABCD1234', reasonCode: 'FAILED_TASK_CHARGED', detail: 'no output produced' }),

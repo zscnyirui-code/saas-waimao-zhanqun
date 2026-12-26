@@ -2,7 +2,7 @@
 import { jsonOk, mapRouteError, requireApiSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import {
-  canWriteWalletFinance,
+  canDisputeCharge,
   microsPerMinorUnit,
   readWalletFinancialSnapshotInTx,
   requireActiveWalletMemberRole,
@@ -23,7 +23,7 @@ export async function GET(_request?: Request): Promise<Response> {
 
     const db = await getDb()
     const payload = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
-      const mayDispute = canWriteWalletFinance(await requireActiveWalletMemberRole(tx, session))
+      const mayDispute = canDisputeCharge(await requireActiveWalletMemberRole(tx, session))
       const snapshot = await readWalletFinancialSnapshotInTx(tx, session.tenantId)
       const currency: SupportedWalletCurrency = snapshot.currency ?? 'USD'
       const divisor = microsPerMinorUnit(currency)

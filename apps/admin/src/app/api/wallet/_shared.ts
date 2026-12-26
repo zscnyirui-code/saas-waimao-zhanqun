@@ -7,6 +7,9 @@ import { WALLET_READ_ROLES, WALLET_WRITE_ROLES } from '@/server/wallet-roles'
 export const WALLET_CURRENCIES = ['USD', 'MYR', 'SGD', 'VND', 'CNY'] as const
 export type SupportedWalletCurrency = (typeof WALLET_CURRENCIES)[number]
 
+/** Filing a charge dispute is acting on the wallet: owner and finance only (spec 00, 5.2). */
+export const canDisputeCharge = (role: string): boolean => role === 'OWNER' || role === 'FINANCE'
+
 export const canWriteWalletFinance = (role: string): boolean => WALLET_WRITE_ROLES.has(role)
 
 export function toShortWalletCode(rawUuid: string, prefix: string): string {
