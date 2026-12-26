@@ -20,6 +20,8 @@ export interface Round2RenderHelpers {
   readonly renderRichText: (docInput: unknown) => string
   readonly localizedRoute: (route: string) => string
   readonly whatsapp: string
+  /** "Add to Basket" for a catalog item, empty when it cannot be ordered */
+  readonly basketLink: (itemId: string) => string
 }
 
 const EXTERNAL_ATTRS = ' target="_blank" rel="noopener noreferrer"'
@@ -232,7 +234,7 @@ function renderCatalog(props: Record<string, unknown>, idAttr: string, h: Round2
         const img = item.image ? h.renderResolvedImage(item.image, { className: 'card-img' }) : ''
         const spec = asString(item.specSummary)
         const moq = asString(item.moq)
-        return `<article class="card catalog-card">${img}<h3>${h.escapeHtml(asString(item.name))}</h3>${spec ? `<p>${h.escapeHtml(spec)}</p>` : ''}${moq ? `<p class="catalog-moq">MOQ: ${h.escapeHtml(moq)}</p>` : ''}</article>`
+        return `<article class="card catalog-card">${img}<h3>${h.escapeHtml(asString(item.name))}</h3>${spec ? `<p>${h.escapeHtml(spec)}</p>` : ''}${moq ? `<p class="catalog-moq">MOQ: ${h.escapeHtml(moq)}</p>` : ''}${h.basketLink(asString(item.id))}</article>`
       })
       .join('')
     body = `<div class="catalog-layout"><search class="catalog-sidebar"><form method="get" action="${h.escapeHtml(searchRoute)}">${totalCount !== undefined ? `<p class="catalog-count">${totalCount} products</p>` : ''}${groups}<div class="filter-actions"><button type="submit" class="btn btn-primary">Apply filters</button><a class="btn btn-secondary" href="${h.escapeHtml(searchRoute)}">Reset</a></div></form></search><div class="card-grid">${cards}</div></div>`
@@ -274,7 +276,7 @@ function renderCatalog(props: Record<string, unknown>, idAttr: string, h: Round2
         const item = asRecord(raw)
         const img = item.image ? h.renderResolvedImage(item.image, { className: 'card-img' }) : ''
         const link = item.link && typeof item.link === 'object' ? h.resolveLinkHref(item.link as Link) : null
-        return `<article class="card catalog-list-item">${img}<div class="catalog-list-body"><h3>${h.escapeHtml(asString(item.name))}</h3>${item.specSummary ? `<p>${h.escapeHtml(asString(item.specSummary))}</p>` : ''}${item.priceHint ? `<p class="catalog-price">${h.escapeHtml(asString(item.priceHint))}</p>` : ''}${link ? `<a class="btn btn-secondary" href="${h.escapeHtml(link.href)}"${link.external ? EXTERNAL_ATTRS : ''}>${h.escapeHtml(h.viewDetailsLabel)}</a>` : ''}</div></article>`
+        return `<article class="card catalog-list-item">${img}<div class="catalog-list-body"><h3>${h.escapeHtml(asString(item.name))}</h3>${item.specSummary ? `<p>${h.escapeHtml(asString(item.specSummary))}</p>` : ''}${item.priceHint ? `<p class="catalog-price">${h.escapeHtml(asString(item.priceHint))}</p>` : ''}${link ? `<a class="btn btn-secondary" href="${h.escapeHtml(link.href)}"${link.external ? EXTERNAL_ATTRS : ''}>${h.escapeHtml(h.viewDetailsLabel)}</a>` : ''}${h.basketLink(asString(item.id))}</div></article>`
       })
       .join('')
     body = `<div class="catalog-list">${rows}</div>`

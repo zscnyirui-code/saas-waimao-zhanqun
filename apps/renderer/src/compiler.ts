@@ -28,8 +28,10 @@ import {
   validateSite,
 } from '@platform/sitespec'
 import { type BreadcrumbScope, type BreadcrumbScopes, canAnnotateBreadcrumb, publishedBreadcrumbScopes } from './breadcrumb.ts'
+import { type BasketCatalogEntry, basketAddLinkHtml } from './buyer-basket-add.ts'
 import { type BuyerChatWidgetAssets, getBuyerChatWidgetAssets, getBuyerChatWidgetCopy, renderBuyerChatWidgetHtml } from './buyer-chat-widget.ts'
 import { getBuyerInquiryFlowAssets, renderBuyerInquiryFlowMainHtml } from './buyer-inquiry-flow.ts'
+import { basketCopy } from './buyer-pages-templates.ts'
 import { appendBuyerTemplatePages, type BuyerPagesCompileInput } from './buyer-site-pages.ts'
 import { ALL_BLOCKS } from './extended-blocks.ts'
 import {
@@ -61,6 +63,8 @@ export interface ResolvedPublicProductCard {
   readonly image: { readonly assetId: string; readonly alt: string } | null
   readonly detailHref: string
   readonly categoryIds?: readonly string[]
+  /** set when a buyer may put this product in the inquiry basket */
+  readonly basket?: BasketCatalogEntry
 }
 
 const EMPTY_PUBLIC_PRODUCTS: ReadonlyMap<string, ResolvedPublicProductCard> = new Map()
@@ -1160,6 +1164,7 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
     default: {
       const rendered = renderRound2OrExtendedBlock(block, idAttr, {
         viewDetailsLabel: siteChrome(ctx.locale).viewDetails,
+        basketLink: (itemId) => basketLink(itemId, ctx),
         escapeHtml,
         sanitizeHref,
         resolveVariant: (type, p) => resolveVariant(type, p, ctx),
@@ -2435,7 +2440,7 @@ function renderProductGrid(props: Record<string, unknown>, idAttr: string, ctx: 
         const inquiryLinkHtml = inquiryHref
           ? `<a class="btn btn-primary" data-product-inquiry-link="true" href="${escapeHtml(inquiryHref)}" aria-label="${escapeHtml(`${inquiryLabel}: ${item.name}`)}">${escapeHtml(inquiryLabel)}</a>`
           : ''
-        return `<article class="card" data-product-id="${escapeHtml(item.id)}">${imgHtml}<div class="card-body"><h3>${escapeHtml(item.name)}</h3>${summaryHtml}<div class="card-actions">${detailLinkHtml}${inquiryLinkHtml}</div></div></article>`
+        return `<article class="card" data-product-id="${escapeHtml(item.id)}">${imgHtml}<div class="card-body"><h3>${escapeHtml(item.name)}</h3>${summaryHtml}<div class="card-actions">${detailLinkHtml}${inquiryLinkHtml}${basketLink(item.id, ctx)}</div></div></article>`
       })
       .join('')
   } else if (Array.isArray(props.items) && props.items.length > 0) {
@@ -2449,6 +2454,15 @@ function renderProductGrid(props: Record<string, unknown>, idAttr: string, ctx: 
   }
 
   return `<section${idAttr} class="block-productgrid container${variantClass}">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<div class="card-grid cols-${cols}">${itemsHtml}</div></section>`
+}
+
+function basketPageHref(ctx: CompileContext): string {
+  return localizedRoute('/inquiry-basket', ctx.locale, ctx.settings.defaultLocale)
+}
+
+function basketLink(productId: string, ctx: CompileContext, className = 'btn btn-secondary'): string {
+  const entry = ctx.publicProductsById.get(productId)?.basket
+  return entry ? basketAddLinkHtml(entry.sku, basketCopy(ctx.locale).add, className, basketPageHref(ctx)) : ''
 }
 
 function normalizeCatalogRoutePath(rawPath: string): string {
@@ -2646,6 +2660,15 @@ function buildPublicProductsByLocale(
       }
     }
 
+    // The basket takes the products on sale that have a SKU and a published page
+    for (const p of input.buyerPages?.catalog?.products ?? []) {
+      const card = byId.get(asString(p.id).trim())
+      const sku = asString(p.sku).trim()
+      if (!card || !sku || p.noBasket) continue
+      const moq = Number(/\d+/.exec(asString(p.moqLabel))?.[0] ?? 1)
+      byId.set(card.id, { ...card, basket: { sku, name: card.name, moq: Math.max(1, moq) } })
+    }
+
     out.set(locale, byId)
   }
 
@@ -2687,7 +2710,11 @@ function renderHeader(ctx: CompileContext, currentRoute: string): string {
     ? `<a class="btn btn-primary" href="${escapeHtml(inquiryHref)}">${escapeHtml(localizeText(settings.header.inquiryButton.label, locale, defLoc, 'Get a Quote'))}</a>`
     : ''
 
-  return `<header class="site-header" data-layout="${escapeHtml(theme.layout.header)}"><div class="container header-inner"><a class="brand-link" href="${escapeHtml(homeHref)}"${homeName}>${logoHtml}</a><nav aria-label="Primary navigation"><ul class="nav-list">${navHtml}</ul></nav>${langHtml}${inquiryBtnHtml}</div></header>`
+  const basketBtnHtml = [...ctx.publicProductsById.values()].some((p) => p.basket)
+    ? `<a class="btn btn-secondary" href="${escapeHtml(basketPageHref(ctx))}">${escapeHtml(basketCopy(locale).nav)}</a>`
+    : ''
+
+  return `<header class="site-header" data-layout="${escapeHtml(theme.layout.header)}"><div class="container header-inner"><a class="brand-link" href="${escapeHtml(homeHref)}"${homeName}>${logoHtml}</a><nav aria-label="Primary navigation"><ul class="nav-list">${navHtml}</ul></nav>${langHtml}${basketBtnHtml}${inquiryBtnHtml}</div></header>`
 }
 
 interface FooterLegalCopy {
@@ -3112,7 +3139,15 @@ export function compileSinglePageForLocale(
   }
 
   const headerHtml = renderHeader(ctx, page.route)
-  const mainHtml = renderBlockList(resolvedPage.content, ctx)
+  // A product page offers its own product for the basket, under the first block
+  const ownProduct = [...ctx.publicProductsById.values()].find((p) => p.basket && normalizeCatalogRoutePath(p.detailHref) === normalizeCatalogRoutePath(route))
+  const mainHtml = ownProduct
+    ? [
+        renderBlockList(resolvedPage.content.slice(0, 1), ctx),
+        `<div class="container card-actions">${basketLink(ownProduct.id, ctx, 'btn btn-primary')}</div>`,
+        renderBlockList(resolvedPage.content.slice(1), ctx),
+      ].join('\n')
+    : renderBlockList(resolvedPage.content, ctx)
   const consentHtml = renderConsentBanner(locale, plan.hasConsentBanner)
   const footerHtml = renderFooter(ctx)
   const scriptTag = plan.hashedInteractiveJsPath ? `\n<script src="/${escapeHtml(plan.hashedInteractiveJsPath)}" defer></script>` : ''
@@ -3326,6 +3361,7 @@ export function appendBuyerPagesToRelease(
 
   appendBuyerTemplatePages({
     buyerPages: input.buyerPages,
+    basketProducts: new Map([...plan.publicProductsByLocale].map(([loc, byId]) => [loc, [...byId.values()].flatMap((p) => (p.basket ? [p.basket] : []))])),
     assets: input.assets,
     settings: plan.validatedSettings,
     theme: input.theme,

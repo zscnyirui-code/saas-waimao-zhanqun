@@ -20,6 +20,7 @@ import {
 } from '@platform/adapters'
 import { AppError } from '@platform/core'
 import { createPlatformBackendRuntime, type PlatformBackendRuntime } from '@platform/orchestration'
+import { applyBasketAdd } from '@platform/renderer/buyer-basket-add'
 import { assertSafeStaticRootPath, type StaticReleaseDiskManifest } from '@platform/renderer/release-writer'
 import { createSiteEngine } from '@platform/site-engine'
 import { connectFromEnv } from '../../../packages/db/src/connect.ts'
@@ -557,6 +558,18 @@ function addHumanCheck(html: string, siteKey: string): string {
   return out.replace('</body>', '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script></body>')
 }
 
+/** /inquiry-basket?add=SKU shows the product before any script runs; a SKU the site does not offer changes nothing. */
+export async function withBasketAdd(request: Request, response: Response): Promise<Response> {
+  const url = new URL(request.url)
+  const sku = url.searchParams.get('add')
+  if (!sku || request.method !== 'GET' || response.status !== 200 || !/\/inquiry-basket\/?$/.test(url.pathname)) return response
+  if (!response.headers.get('content-type')?.toLowerCase().includes('text/html')) return response
+  const headers = new Headers(response.headers)
+  headers.delete('content-length')
+  headers.delete('etag')
+  return new Response(applyBasketAdd(await response.text(), sku), { status: response.status, headers })
+}
+
 async function withHumanCheck(request: Request, response: Response, siteKey: string | undefined): Promise<Response> {
   if (!siteKey || request.method !== 'GET' || response.status !== 200 || !response.headers.get('content-type')?.toLowerCase().includes('text/html')) {
     return response
@@ -754,7 +767,9 @@ export async function startStorefrontServer(opts?: StartStorefrontServerOptions)
           }
         }
         const siteKey = env.TURNSTILE_SITE_KEY?.trim()
-        return withHumanCheck(liveReq as Request, response, siteKey).then((out) => writeNodeResponse(res, out))
+        return withBasketAdd(liveReq as Request, response)
+          .then((page) => withHumanCheck(liveReq as Request, page, siteKey))
+          .then((out) => writeNodeResponse(res, out))
       })
       .catch((err: unknown) => {
         const status = typeof err === 'object' && err !== null && 'status' in err && (err.status === 400 || err.status === 413) ? (err.status as number) : 500
