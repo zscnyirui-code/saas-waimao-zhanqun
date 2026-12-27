@@ -34,13 +34,13 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
   let initialInbox: InitialSalesInboxPayload | null = null
   const hasWorkspaceData = hasConfiguredDatabaseUrl() && isValidUuid(session.tenantId) && isValidUuid(session.userId)
   if (hasWorkspaceData) {
-    const db = await getDb()
     try {
-      followUps = await syncFollowUps(db, session)
+      followUps = await syncFollowUps(await getDb(), session)
     } catch (error) {
       followUps = isAppError(error) && error.code === 'forbidden' ? undefined : null
     }
 
+    const db = await getDb()
     if (desktopState === 'empty') {
       try {
         initialInbox = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {

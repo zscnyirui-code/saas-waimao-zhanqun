@@ -370,10 +370,14 @@ export function SalesInquiriesDesktop({
     else void assigned.load()
   }
 
-  const [selectedId, setSelectedId] = useState<string | null>(initialMapped?.[0]?.id ?? items?.[0]?.id ?? null)
+  const [selectedId, setSelectedId] = useState<string | null>(items?.[0]?.id ?? null)
   const studioFocus = useDrawerFocus()
   const infoFocus = useDrawerFocus()
   const [studioOpen, setStudioOpen] = useState(false)
+  // the row the member clicked; the list also selects one by itself
+  const [openedId, setOpenedId] = useState<string | null>(null)
+  // SSR inbox (D-55): select its first inquiry once mounted
+  useEffect(() => { if (initialMapped?.[0]) setSelectedId(initialMapped[0].id) }, [initialMapped])
   const [infoMode, setInfoMode] = useState<InfoDrawerMode>(null)
   const [internalNote, setInternalNote] = useState('')
 
