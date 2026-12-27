@@ -7,6 +7,7 @@ import {
   computeEffectiveDailyCap,
   computeWarmupDailyCap,
   countUnifiedEligibleContactsInTx,
+  derivePublicOriginFromHeaders,
   dispatchOutreachBatchViaResend,
   type EligibleOutreachRecipient,
   evaluateCountryOutreachRule,
@@ -20,6 +21,7 @@ import {
   recordOutreachBatchInTx,
   refreshAllSequencesEligibilityInTx,
   renderBoothQrSvg,
+  resolvePublicAdminOrigin,
   resolveTenantStorefrontHostnameInTx,
   type SyncShowDraftOutcome,
   splitCsvRow,
@@ -193,6 +195,7 @@ export async function POST(request: Request): Promise<Response> {
   if (origin && origin !== url.origin) {
     return NextResponse.json({ code: 'forbidden' }, { status: 403 })
   }
+  const effectivePublicOrigin = resolvePublicAdminOrigin(derivePublicOriginFromHeaders(request.headers) ?? url.origin)
   const acceptHeader = request.headers.get('accept') ?? ''
   const wantsJson = acceptHeader.includes('application/json')
   const session = await currentSession()
@@ -1036,6 +1039,18 @@ export async function POST(request: Request): Promise<Response> {
           return
         }
 
+        if (!effectivePublicOrigin) {
+          errorResp = {
+            status: 422,
+            body: {
+              code: 'unsubscribe_public_origin_unconfigured',
+              status: seq.status,
+              queuedDispatchCount: 0,
+            },
+          }
+          return
+        }
+
         const plan = await planOutreachBatchInTx(tx, {
           tenantId: session.tenantId,
           sequenceId,
@@ -1309,7 +1324,7 @@ export async function POST(request: Request): Promise<Response> {
       draftText: dispReq.draftText,
       recipients: dispReq.recipients,
       effectiveDailyCap: dispReq.effectiveDailyCap,
-      publicOrigin: url.origin,
+      publicOrigin: effectivePublicOrigin,
     })
 
     const delivered = new Set(dispatchRes.ok ? dispatchRes.deliveredEmails : [])
@@ -1339,6 +1354,13 @@ export async function POST(request: Request): Promise<Response> {
           },
           'mail_unconfigured',
         )
+      }
+      if (dispatchRes.reason === 'unsubscribe_public_origin_unconfigured' || dispatchRes.reason === 'sender_postal_address_required') {
+        return respondError(422, {
+          code: dispatchRes.reason,
+          queuedDispatchCount: 0,
+          sentCount: dispReq.prevSentCount,
+        })
       }
       return respondError(
         502,
