@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "B4-NO-SPECS-NOT-LISTED",
+      "title": "A product with no confirmed specs cannot go live",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "B4",
+      "deps": [],
+      "accept": "Creating a product as ACTIVE answers 409. Switching to ACTIVE needs a confirmed spec; a title and description do not replace one. Batch rows and the sample product are stored as drafts."
+    },
+    {
+      "op": "task_note",
+      "id": "B4-NO-SPECS-NOT-LISTED",
+      "text": "Cause: the check looked only for specs still waiting for confirmation, so a product with none passed. Creating as ACTIVE is now always refused, since a new product has no confirmed spec. Switching to ACTIVE needs a confirmed spec (a price is not one). Left open: a product without specs whose buyer copy has both a description and selling points can still be put live, because the locked test launch-p0-admin-core-wiring-api requires exactly that. Batch import and the sample product now store drafts. Products already live stay live. Test: products-real-data."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-27",
+      "task": "B4-NO-SPECS-NOT-LISTED",
+      "title": "Products need a confirmed spec before they go live",
+      "summary": "The server refuses to create or list a product that has no confirmed specs, and batch import stores drafts."
+    }
+  ]
+}

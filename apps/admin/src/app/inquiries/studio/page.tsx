@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
+import { SHOWN_STATUS_SQL } from '@/server/inquiry-actions'
 import { requireSession } from '@/server/session'
 import { buildInquiryStudioScopeKey, type InquiryStudioSnapshotInput, normalizeInquiryActorRole } from './inquiry-studio-model'
 import { InquiryStudioRoutedWorkbench } from './inquiry-studio-workbench'
@@ -61,7 +62,7 @@ export default async function InquiryStudioPage() {
                   buyer_email,
                   buyer_phone,
                   channel,
-                  status,
+                  ${SHOWN_STATUS_SQL} AS status,
                   assignee_id,
                   message,
                   received_at

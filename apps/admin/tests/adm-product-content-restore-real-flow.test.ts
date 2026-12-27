@@ -58,7 +58,9 @@ const post = (productId: string, body: unknown, origin = 'http://localhost') =>
   )
 
 it('restores an earlier version as a new one and refuses the wrong role, tenant, origin and baseline', async () => {
-  const made = await createMerchantProduct(db, owner, { nameZh: '旧名称', slug: 'lamp', modelNo: 'M-1', status: 'ACTIVE' })
+  const made = await createMerchantProduct(db, owner, { nameZh: '旧名称', slug: 'lamp', modelNo: 'M-1' })
+  // 上架本身另有测试；这里直接设为在售，恢复旧版本不能把它改回草稿
+  await platform("UPDATE product SET status = 'ACTIVE' WHERE id = $1", [made.id])
   await updateMerchantProductBasic(db, owner, made.id, { nameZh: '改错的名称', modelNo: 'M-2' })
   const before = await platform<{ revision: number; snapshot: unknown }>(
     'SELECT revision, snapshot FROM product_revision WHERE product_id = $1 ORDER BY revision',
