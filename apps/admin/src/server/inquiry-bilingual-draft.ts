@@ -37,6 +37,8 @@ export type GenerateReplyDraftInput = z.infer<typeof generateReplyDraftSchema>
 interface UsableTenantFact {
   readonly id: string
   readonly attributeKey: string
+  /** Model the fact belongs to; set only when the reader needs it to tell the facts apart. */
+  readonly owner: string | null
   readonly buyerFormatted: string
   readonly merchantFormatted: string
 }
@@ -80,6 +82,10 @@ function safeFormatFactValue(raw: unknown, locale: SiteLocale): string {
   if (typeof raw === 'string') return raw.trim()
   if (typeof raw === 'number' || typeof raw === 'boolean') return String(raw)
   return ''
+}
+
+function factName(fact: UsableTenantFact): string {
+  return fact.owner ? `${fact.owner} ${humanizeAttributeKey(fact.attributeKey)}` : humanizeAttributeKey(fact.attributeKey)
 }
 
 function extractQuantities(message: string, intakeQuantity: string | null): string[] {
@@ -159,7 +165,7 @@ function composeBuyerBody(params: {
   readonly facts: readonly UsableTenantFact[]
 }): string {
   const qtyNote = params.quantities.length > 0 ? params.quantities.join(', ') : null
-  const factBullets = params.facts.map((f) => `- ${humanizeAttributeKey(f.attributeKey)}: ${f.buyerFormatted}`).join('\n')
+  const factBullets = params.facts.map((f) => `- ${factName(f)}: ${f.buyerFormatted}`).join('\n')
 
   switch (params.buyerLocale) {
     case 'es': {
@@ -256,9 +262,7 @@ function composeMerchantTranslation(params: {
     const qtyText = params.quantities.length > 0 ? `提及数量：${params.quantities.join('、')}；` : ''
     const focusText = params.focusSnippet ? `买家来信要点：“${params.focusSnippet}”；` : ''
     const factsText =
-      params.facts.length > 0
-        ? `已引用核实事实：${params.facts.map((f) => `${humanizeAttributeKey(f.attributeKey)}=${f.merchantFormatted}`).join('；')}`
-        : '当前无已确认事实引用'
+      params.facts.length > 0 ? `已引用核实事实：${params.facts.map((f) => `${factName(f)}=${f.merchantFormatted}`).join('；')}` : '当前无已确认事实引用'
     const pendingText = params.pendingFields.map((p) => p.label).join('、')
     return `【中文对照译文 · ${toneName} · 目标语种 ${params.buyerLanguage}】致 ${buyerLabel}：已接收并核对项目询盘（${qtyText}${focusText}${factsText}）。待人工确认商业条款：[${pendingText}]（发送前须人工填清并确认）。`
   }
@@ -268,7 +272,7 @@ function composeMerchantTranslation(params: {
   const focusPart = params.focusSnippet ? `Buyer inquiry summary: "${params.focusSnippet}". ` : ''
   const factsPart =
     params.facts.length > 0
-      ? `Cited confirmed facts: ${params.facts.map((f) => `${humanizeAttributeKey(f.attributeKey)} = ${f.merchantFormatted}`).join('; ')}. `
+      ? `Cited confirmed facts: ${params.facts.map((f) => `${factName(f)} = ${f.merchantFormatted}`).join('; ')}. `
       : 'No confirmed workspace facts cited. '
   const pendingPart = params.pendingFields.map((p) => p.label).join(', ')
   return `[Merchant English translation (${toneLabel} -> ${params.buyerLanguage})] To ${buyerLabel}: ${qtyPart}${focusPart}${factsPart}Pending manual verification before send: [${pendingPart}].`
@@ -346,25 +350,57 @@ export async function generateMerchantInquiryBilingualDraft(
     const merchantLocale: MerchantTranslationLocale = input.translationLocale ?? input.uiLocale ?? 'zh-CN'
     const merchantSiteLocale: SiteLocale = merchantLocale === 'zh-CN' ? 'zh-CN' : 'en'
 
+    // The products this inquiry names: the product page it came from, its stored items, and every basket line
+    // (the published basket sends its lines only in the message, as "- MODEL (name): quantity").
+    const productRes = await tx.query<{ id: string; label: string; models: string[] }>(
+      `SELECT p.id,
+              coalesce(nullif(btrim(p.model_no), ''), nullif(btrim(p.sku), ''), p.slug) AS label,
+              array_remove(ARRAY[p.model_no, p.sku] || ARRAY(SELECT v.model_no FROM product_variant v WHERE v.tenant_id = p.tenant_id AND v.product_id = p.id), NULL) AS models
+         FROM inquiry i
+         JOIN product p ON p.tenant_id = i.tenant_id
+        WHERE i.tenant_id = app_tenant_id()
+          AND i.id = $1::uuid
+          AND (p.id = ANY(i.viewed_product_ids)
+            OR p.id = ANY(i.product_ids)
+            OR EXISTS (SELECT 1 FROM inquiry_item it WHERE it.tenant_id = i.tenant_id AND it.inquiry_id = i.id AND it.product_id = p.id)
+            OR (i.intake_signals->>'entryKind' = 'INQUIRY_CART' AND EXISTS (
+                  SELECT 1
+                    FROM unnest(ARRAY[p.model_no, p.sku] || ARRAY(SELECT v.sku FROM product_variant v WHERE v.tenant_id = p.tenant_id AND v.product_id = p.id)
+                                || ARRAY(SELECT v.model_no FROM product_variant v WHERE v.tenant_id = p.tenant_id AND v.product_id = p.id)) AS code
+                   WHERE btrim(code) <> '' AND position(E'\\n- ' || lower(btrim(code)) || ' (' in lower(i.message)) > 0)))`,
+      [inquiryId],
+    )
+    const productLabels = new Map(productRes.rows.map((p) => [p.id, p.label]))
+
     const utcToday = new Date().toISOString().slice(0, 10)
+    // Company facts, plus the facts of the named products only; at most 8 for the company and for each product.
     const factsRes = await tx.query<{
       id: string
       attribute_key: string
       value: unknown
       status: 'DRAFT' | 'CONFIRMED' | 'REJECTED' | 'EXPIRED' | 'SUPERSEDED'
       valid_until: string | null
+      product_id: string | null
+      variant_model: string | null
     }>(
-      `SELECT id,
-              attribute_key,
-              value,
-              status,
-              to_char(valid_until, 'YYYY-MM-DD') AS valid_until
-         FROM fact
-        WHERE tenant_id = app_tenant_id()
-          AND status = 'CONFIRMED'
-          AND (valid_until IS NULL OR valid_until > (now() AT TIME ZONE 'UTC')::date)
-        ORDER BY updated_at DESC, id ASC
-        LIMIT 8`,
+      `SELECT id, attribute_key, value, status, to_char(valid_until, 'YYYY-MM-DD') AS valid_until, product_id, variant_model
+         FROM (SELECT f.id, f.attribute_key, f.value, f.status, f.valid_until, f.updated_at,
+                      coalesce(f.product_id, v.product_id) AS product_id,
+                      v.model_no AS variant_model,
+                      row_number() OVER (PARTITION BY coalesce(f.product_id, v.product_id) ORDER BY f.updated_at DESC, f.id) AS rank
+                 FROM fact f
+                 LEFT JOIN product_variant v ON v.tenant_id = f.tenant_id AND v.id = f.variant_id
+                 LEFT JOIN certificate c ON c.tenant_id = f.tenant_id AND c.id = f.certificate_id
+                WHERE f.tenant_id = app_tenant_id()
+                  AND f.status = 'CONFIRMED'
+                  AND (f.valid_until IS NULL OR f.valid_until > (now() AT TIME ZONE 'UTC')::date)
+                  AND (f.subject_type IN ('COMPANY', 'FACTORY', 'BRAND')
+                    OR f.product_id = ANY($1::uuid[])
+                    OR v.product_id = ANY($1::uuid[])
+                    OR (c.id IS NOT NULL AND (cardinality(c.applicable_models) = 0 OR c.applicable_models && $2::text[])))) ranked
+        WHERE rank <= 8
+        ORDER BY product_id NULLS LAST, updated_at DESC, id ASC`,
+      [[...productLabels.keys()], productRes.rows.flatMap((p) => p.models)],
     )
 
     const usableFacts: UsableTenantFact[] = []
@@ -376,6 +412,7 @@ export async function generateMerchantInquiryBilingualDraft(
       usableFacts.push({
         id: row.id,
         attributeKey: row.attribute_key,
+        owner: row.variant_model ?? (productLabels.size > 1 && row.product_id ? (productLabels.get(row.product_id) ?? null) : null),
         buyerFormatted,
         merchantFormatted: merchantFormatted || buyerFormatted,
       })
