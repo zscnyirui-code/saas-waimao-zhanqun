@@ -868,14 +868,16 @@ export function KybReviewWorkbench({
             >
               <div className="min-w-0 flex-1 space-y-1">
                 <h3 className="type-body-strong text-info">{copy.detail.jitGateTitle}</h3>
-                <p className="text-xs text-ink [overflow-wrap:anywhere]">{copy.detail.jitGateBody}</p>
+                <p className="text-xs text-ink [overflow-wrap:anywhere]">{serverMode ? copy.detail.documentCheckBody : copy.detail.jitGateBody}</p>
               </div>
-              <a
-                href={`/tenants/${encodeURIComponent(loadedCase.tenantShortRef)}?jit=unrequested`}
-                className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 py-2 text-xs font-medium text-ink hover:bg-surface-hover"
-              >
-                {copy.detail.jitGateAction}
-              </a>
+              {serverMode ? null : (
+                <a
+                  href={`/tenants/${encodeURIComponent(loadedCase.tenantShortRef)}?jit=unrequested`}
+                  className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 py-2 text-xs font-medium text-ink hover:bg-surface-hover"
+                >
+                  {copy.detail.jitGateAction}
+                </a>
+              )}
             </section>
 
             <div className="flex flex-wrap gap-4 border-t border-line pt-3 text-xs text-ink-muted">

@@ -1,5 +1,6 @@
 'use client'
 
+import { TENANT_GOVERNANCE_ROLES } from '@platform/core'
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
 import { formatOpsMalaysiaDateTime } from '@/server/staff-session'
 import { FiveQueuesPanel } from '../queues/five-queues-panel'
@@ -451,7 +452,7 @@ export function TenantsWorkbench({
   const drilldownTarget = query.trim() !== '' ? query.trim() : 'tenant-lookup'
   // mutateOpsTenantGovernanceInDb accepts these roles only
   const staffRole = liveData?.staff?.staffRole
-  const canGovern = staffRole !== 'SUPPORT' && staffRole !== 'FINANCE_OPS'
+  const canGovern = !staffRole || TENANT_GOVERNANCE_ROLES.includes(staffRole)
 
   const filteredLiveTenants = isLive
     ? liveTenants.filter((item) => {

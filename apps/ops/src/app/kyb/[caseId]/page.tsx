@@ -4,7 +4,7 @@ import { LanguageSwitcher } from '@/components/language-switcher'
 import { OpsShell } from '@/components/ops-shell'
 import { getOpsDb, hasConfiguredOpsDatabase } from '@/server/db'
 import { REQUIRED_SCREENING_LISTS, readKybScreeningInDb, SCREENING_LISTS } from '@/server/ops-kyb-manual-screening'
-import { listRedactedOpsKybCasesFromDb, readPendingOpsKybReview } from '@/server/ops-kyb-processing-api'
+import { listRedactedOpsKybCasesFromDb, readOpsKybAppealTicket, readPendingOpsKybReview } from '@/server/ops-kyb-processing-api'
 import { containsRawUuid, parseExplicitKybViewState, parseKybQueueStatusFilter, scrubRawUuids, toShortKybRef } from '../kyb-review-model'
 import { KybReviewWorkbench } from '../kyb-review-workbench'
 import enCopy from '../messages.en.json'
@@ -77,6 +77,13 @@ export default async function OpsKybCaseReviewPage({
           .catch(() => null)
       : null
 
+  const appeal =
+    hasConfiguredOpsDatabase() && !session.qaTenantIds && decodedCaseId.trim().length > 0
+      ? await getOpsDb()
+          .then((db) => readOpsKybAppealTicket(db, { staffId: session.staffId, caseId: decodedCaseId }))
+          .catch(() => null)
+      : null
+
   // 只有能作判定的员工读得到受益人姓名与筛查记录；其他角色在读取处被拒，页面不显示这一块
   const screening =
     hasConfiguredOpsDatabase() && !session.qaTenantIds && decodedCaseId.trim().length > 0
@@ -119,6 +126,15 @@ export default async function OpsKybCaseReviewPage({
             className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 py-2 text-sm font-medium text-ink hover:bg-surface-hover"
           >
             {locale === 'en' ? 'Check the certificate and screen by hand' : '核对证明文件与人工筛查'}
+          </a>
+        </p>
+      ) : null}
+      {appeal ? (
+        <p data-kyb-appeal-ticket={appeal.status} className="mb-6 text-sm text-ink">
+          <a href={`/tickets/${appeal.ticketId}?tenantId=${appeal.tenantId}`} className="inline-flex min-h-11 items-center underline">
+            {locale === 'en'
+              ? `The merchant appealed: open the appeal ticket${appeal.status === 'CLOSED' ? ' (closed)' : ''}`
+              : `商户提交过申诉：查看申诉工单${appeal.status === 'CLOSED' ? '（已关闭）' : ''}`}
           </a>
         </p>
       ) : null}
