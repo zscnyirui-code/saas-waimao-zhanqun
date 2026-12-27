@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "G6-EXPORT-AND-WEBHOOK-RETRY",
+      "title": "Owner export holds the workspace; failed webhooks are sent again",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "G6",
+      "deps": [],
+      "accept": "The owner's export holds the workspace records in JSON or CSV for the present owner only and never for staff, failed webhook deliveries are retried with pauses and carry the inquiry id"
+    },
+    {
+      "op": "task_note",
+      "id": "G6-EXPORT-AND-WEBHOOK-RETRY",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-27",
+      "task": "G6-EXPORT-AND-WEBHOOK-RETRY",
+      "title": "Owner export holds the workspace; failed webhooks are sent again",
+      "summary": "Migrations 1423 and 1428, export builder, retry in the minute job, member language, one request number"
+    }
+  ]
+}

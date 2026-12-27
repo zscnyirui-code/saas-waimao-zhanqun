@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "A2-ASSIGNED-ONLY-EVERYWHERE",
+      "title": "Assigned-only sales members see nothing of colleagues' inquiries",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "A2",
+      "deps": [],
+      "accept": "With the setting on, a SALES member gets no quote, payment request, booth lead, social lead, deal or note of a colleague's inquiry by list or id, cannot take over a customer, and outreach counts stay those of the whole workspace"
+    },
+    {
+      "op": "task_note",
+      "id": "A2-ASSIGNED-ONLY-EVERYWHERE",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-27",
+      "task": "A2-ASSIGNED-ONLY-EVERYWHERE",
+      "title": "Assigned-only sales members see nothing of colleagues' inquiries",
+      "summary": "Migration 1422 (policies, definer helpers), handoff check, own quote versions stay visible"
+    }
+  ]
+}

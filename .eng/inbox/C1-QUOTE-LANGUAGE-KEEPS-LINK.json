@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C1-QUOTE-LANGUAGE-KEEPS-LINK",
+      "title": "Buyer keeps the quote when changing language; Arabic wording; articles listed",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "C1",
+      "deps": [],
+      "accept": "Changing language on a quote or payment link stays on it, Arabic sites show Arabic built-in wording, published articles are listed at /resources, an excluded page is excluded in every language"
+    },
+    {
+      "op": "task_note",
+      "id": "C1-QUOTE-LANGUAGE-KEEPS-LINK",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-27",
+      "task": "C1-QUOTE-LANGUAGE-KEEPS-LINK",
+      "title": "Buyer keeps the quote when changing language; Arabic wording; articles listed",
+      "summary": "Buyer quote script, built-in and own text translations, article listing, SEO exclusion"
+    }
+  ]
+}
