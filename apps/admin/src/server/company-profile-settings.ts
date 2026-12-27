@@ -6,6 +6,7 @@ import type { Db, Tx } from '@platform/db'
 import { createPgBrandVoiceRepository } from '@platform/db-repositories/brand-voice-repo'
 import { contrastRatio, FONT_FAMILIES } from '@platform/sitespec'
 import { z } from 'zod'
+import { loadCompanyNames, refreshCompanyNameInDrafts } from './company-names'
 import type { AdminSession } from './session.ts'
 
 const text = (max: number) => z.string().trim().max(max)
@@ -420,6 +421,7 @@ export async function saveBrandProfile(db: Db, session: AdminSession, input: z.i
     }
     const storyChanged = story[locale] !== stored[locale]
 
+    const namesBefore = await loadCompanyNames(tx)
     await tx.query(
       `INSERT INTO company_profile (tenant_id, legal_names, short_names, factory_address, contacts, story, field_visibility)
        VALUES ($1, $2::jsonb, $3::jsonb, $4, $5::jsonb, $6::jsonb, $8::jsonb)
@@ -441,6 +443,8 @@ export async function saveBrandProfile(db: Db, session: AdminSession, input: z.i
     )
     await saveTokens(tx, session.tenantId, { primary: profile.primaryColor, onPrimary: profile.onPrimaryColor }, profile.fonts)
     await audit(tx, session)
+    const namesAfter = await loadCompanyNames(tx)
+    if (namesBefore && namesAfter) await refreshCompanyNameInDrafts(tx, session, namesBefore, namesAfter)
     const revision = await tx.query<{ revision: string }>('SELECT story_revision AS revision FROM company_profile WHERE tenant_id = $1', [session.tenantId])
     return { status: 'brand_saved' as const, storyRevision: revision.rows[0]?.revision }
   })

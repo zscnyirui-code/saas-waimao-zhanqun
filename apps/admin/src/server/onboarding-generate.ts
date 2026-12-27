@@ -11,6 +11,7 @@ import { z } from 'zod'
 import { demoHomePage } from '@/app/editor/demo-page'
 import { createDefaultInquiryDesignerFields } from '@/app/editor/form-designer/form-designer-model'
 import { fromPuckData } from '@/editor/puck-data'
+import { COMPANY_NAME_COLUMNS, type CompanyNameSource, companyNameFor } from '@/server/company-names'
 import { createSitePageInTx, replaceSitePageDraftInTx } from '@/server/editor-lifecycle'
 import { saveInquiryDesigner } from '@/server/inquiry-form-designer'
 import { buildDefaultCompliancePage } from '@/server/merchant-site-compile'
@@ -40,11 +41,10 @@ const PAGES: readonly { type: PageType; route: string }[] = [
   { type: 'TERMS', route: '/terms' },
 ]
 
-type Company = { readonly legal_name: string; readonly display_name_zh: string | null }
+type Company = CompanyNameSource
 type CompanyFact = { readonly id: string; readonly attribute_key: string }
 
-const nameFor = (company: Company, locale: SiteLocale) =>
-  ((locale.startsWith('zh') && company.display_name_zh) || company.legal_name).replace(/[<>\r\n\t]/g, ' ').slice(0, 60)
+const nameFor = (company: Company, locale: SiteLocale) => companyNameFor(company, locale)
 
 function skeletonPage(type: PageType, locale: SiteLocale, company: Company, facts: readonly CompanyFact[]): PageData {
   if (type !== 'HOME' && type !== 'ABOUT') return buildDefaultCompliancePage(type, locale)
@@ -186,7 +186,8 @@ export async function generateOnboardingDraft(db: Db, session: AdminSession, inp
   const { tenantId, userId } = session
   const draft = await db.asTenant<GeneratedDraft>({ tenantId, userId, actor: 'MEMBER' }, async (tx) => {
     const access = await tx.query<Company & { role: string }>(
-      `SELECT m.role, t.legal_name, t.display_name_zh FROM tenant t JOIN membership m ON m.tenant_id = t.id
+      `SELECT m.role, ${COMPANY_NAME_COLUMNS} FROM tenant t JOIN membership m ON m.tenant_id = t.id
+         LEFT JOIN company_profile p ON p.tenant_id = t.id
         WHERE t.id = $1 AND t.status IN ('ONBOARDING', 'ACTIVE') AND m.user_id = $2 AND m.status = 'ACTIVE'`,
       [tenantId, userId],
     )

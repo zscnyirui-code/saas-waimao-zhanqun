@@ -10,6 +10,8 @@ import type { Db } from '@platform/db'
 import { z } from 'zod'
 import type { MerchantReplyDraftView, pendingFieldSchema } from '@/server/merchant-inquiries-workbench'
 import type { AdminSession } from '@/server/session'
+import { companyNameFor } from './company-names'
+import { knownSpecName, PACK_ENUM_LABELS } from './spec-names'
 
 const LANGUAGE_RE = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/
 const GROUP_SEP_CLASS = String.raw`[.,'’\u00A0\u202F\u2009\u2007]`
@@ -84,8 +86,27 @@ function safeFormatFactValue(raw: unknown, locale: SiteLocale): string {
   return ''
 }
 
-function factName(fact: UsableTenantFact): string {
-  return fact.owner ? `${fact.owner} ${humanizeAttributeKey(fact.attributeKey)}` : humanizeAttributeKey(fact.attributeKey)
+// counting words with an established translation; any other unit stays as the merchant confirmed it
+const UNIT_WORDS: Readonly<Record<string, string>> = { 件: 'pcs', 个: 'pcs', 只: 'pcs', 套: 'sets', 台: 'units', 箱: 'cartons' }
+
+/** A fact value as the public pages write it: option names and IP or IK capitals, with the unit in the reader's words. */
+function draftFactValue(attributeKey: string, raw: unknown, locale: SiteLocale): string {
+  if (raw && typeof raw === 'object') {
+    const value = raw as Record<string, unknown>
+    if (value.t === 'enum' && typeof value.code === 'string') {
+      if (attributeKey === 'ip_rating' || attributeKey === 'ik_rating') return value.code.toUpperCase()
+      const labels = PACK_ENUM_LABELS[attributeKey]
+      return safeFormatFactValue({ ...value, code: labels?.[locale]?.[value.code] ?? labels?.en?.[value.code] ?? value.code }, locale)
+    }
+    const unit = typeof value.unit === 'string' && !locale.startsWith('zh') ? UNIT_WORDS[value.unit] : undefined
+    if (unit) return safeFormatFactValue({ ...value, unit }, locale)
+  }
+  return safeFormatFactValue(raw, locale)
+}
+
+function factName(fact: UsableTenantFact, locale: SiteLocale): string {
+  const label = knownSpecName(fact.attributeKey, locale) ?? humanizeAttributeKey(fact.attributeKey)
+  return fact.owner ? `${fact.owner} ${label}` : label
 }
 
 function extractQuantities(message: string, intakeQuantity: string | null): string[] {
@@ -165,7 +186,7 @@ function composeBuyerBody(params: {
   readonly facts: readonly UsableTenantFact[]
 }): string {
   const qtyNote = params.quantities.length > 0 ? params.quantities.join(', ') : null
-  const factBullets = params.facts.map((f) => `- ${factName(f)}: ${f.buyerFormatted}`).join('\n')
+  const factBullets = params.facts.map((f) => `- ${factName(f, params.buyerLocale)}: ${f.buyerFormatted}`).join('\n')
 
   switch (params.buyerLocale) {
     case 'es': {
@@ -262,7 +283,9 @@ function composeMerchantTranslation(params: {
     const qtyText = params.quantities.length > 0 ? `提及数量：${params.quantities.join('、')}；` : ''
     const focusText = params.focusSnippet ? `买家来信要点：“${params.focusSnippet}”；` : ''
     const factsText =
-      params.facts.length > 0 ? `已引用核实事实：${params.facts.map((f) => `${factName(f)}=${f.merchantFormatted}`).join('；')}` : '当前无已确认事实引用'
+      params.facts.length > 0
+        ? `已引用核实事实：${params.facts.map((f) => `${factName(f, 'zh-CN')}=${f.merchantFormatted}`).join('；')}`
+        : '当前无已确认事实引用'
     const pendingText = params.pendingFields.map((p) => p.label).join('、')
     return `【中文对照译文 · ${toneName} · 目标语种 ${params.buyerLanguage}】致 ${buyerLabel}：已接收并核对项目询盘（${qtyText}${focusText}${factsText}）。待人工确认商业条款：[${pendingText}]（发送前须人工填清并确认）。`
   }
@@ -272,7 +295,7 @@ function composeMerchantTranslation(params: {
   const focusPart = params.focusSnippet ? `Buyer inquiry summary: "${params.focusSnippet}". ` : ''
   const factsPart =
     params.facts.length > 0
-      ? `Cited confirmed facts: ${params.facts.map((f) => `${factName(f)} = ${f.merchantFormatted}`).join('; ')}. `
+      ? `Cited confirmed facts: ${params.facts.map((f) => `${factName(f, 'en')} = ${f.merchantFormatted}`).join('; ')}. `
       : 'No confirmed workspace facts cited. '
   const pendingPart = params.pendingFields.map((p) => p.label).join(', ')
   return `[Merchant English translation (${toneLabel} -> ${params.buyerLanguage})] To ${buyerLabel}: ${qtyPart}${focusPart}${factsPart}Pending manual verification before send: [${pendingPart}].`
@@ -292,15 +315,20 @@ export async function generateMerchantInquiryBilingualDraft(
       sales_own_only: boolean
       legal_name: string
       display_name_zh: string | null
+      short_names: Record<string, string> | null
+      legal_names: Record<string, string> | null
     }>(
       `SELECT m.role,
               app_member_can(app_tenant_id(), 'inquiry.view', 'read') AS can_view,
               app_member_can(app_tenant_id(), 'inquiry.reply', 'write') AS can_reply,
               t.sales_sees_own_inquiries_only AS sales_own_only,
               t.legal_name,
-              t.display_name_zh
+              t.display_name_zh,
+              p.short_names,
+              p.legal_names
          FROM membership m
          JOIN tenant t ON t.id = m.tenant_id
+         LEFT JOIN company_profile p ON p.tenant_id = t.id
         WHERE m.tenant_id = app_tenant_id()
           AND m.user_id = app_user_id()
           AND m.status = 'ACTIVE'
@@ -407,8 +435,8 @@ export async function generateMerchantInquiryBilingualDraft(
     const usableFacts: UsableTenantFact[] = []
     for (const row of factsRes.rows) {
       if (!isFactUsable({ status: row.status, valid_until: row.valid_until }, utcToday)) continue
-      const buyerFormatted = safeFormatFactValue(row.value, buyerSiteLocale)
-      const merchantFormatted = safeFormatFactValue(row.value, merchantSiteLocale)
+      const buyerFormatted = draftFactValue(row.attribute_key, row.value, buyerSiteLocale)
+      const merchantFormatted = draftFactValue(row.attribute_key, row.value, merchantSiteLocale)
       if (!buyerFormatted) continue
       usableFacts.push({
         id: row.id,
@@ -433,7 +461,8 @@ export async function generateMerchantInquiryBilingualDraft(
                 : 'Customer'
     const buyerName = inq.buyer_name?.trim() || buyerFallback
     const companyDisplay = inq.buyer_company?.trim() || null
-    const sellerName = buyerSiteLocale === 'zh-CN' || buyerSiteLocale === 'zh-TW' ? ctx.display_name_zh?.trim() || ctx.legal_name : ctx.legal_name
+    // a mail is not the website: the saved names apply whether or not the site shows them
+    const sellerName = companyNameFor(ctx, buyerSiteLocale)
 
     const quantities = extractQuantities(inq.message, inq.requested_quantity)
     const focusSnippet = sanitizeMessageFocus(inq.message)

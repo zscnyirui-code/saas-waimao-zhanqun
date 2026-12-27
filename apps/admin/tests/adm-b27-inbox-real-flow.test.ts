@@ -157,8 +157,8 @@ describe('reply draft facts follow the products the inquiry names', () => {
 
   it('every basket line counts, and each fact says which product it belongs to', async () => {
     const text = await draftFor(BASKET)
-    expect(text).toContain('CD-12 wattage: cd12-watt')
-    expect(text).toContain('UFO-150 beam angle: ufo-beam')
+    expect(text).toContain('CD-12 Rated Wattage: cd12-watt')
+    expect(text).toContain('UFO-150 Beam Angle: ufo-beam')
     expect(text).toContain('CD-12-W cct: cd12w-cct')
     expect(text).toContain('- founded year: company-2012')
     expect(text).not.toContain('ct20-ip')
