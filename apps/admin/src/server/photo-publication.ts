@@ -103,6 +103,7 @@ export async function readPhoto(db: Db, session: AdminSession, assetId: string) 
           : null,
       scanPassed: row.scan_status === 'CLEAN',
       scanRefused: refusedByScan(row),
+      nameRefused: row.scan_status === 'REJECTED' && !refusedByScan(row),
       renditions: renditions.rows,
     }
   })

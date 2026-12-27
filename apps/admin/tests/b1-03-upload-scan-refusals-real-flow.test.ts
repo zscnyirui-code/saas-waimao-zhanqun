@@ -10,7 +10,7 @@ import { createElement as h, type ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
-import { createTestDb, type TestDb } from '../../../packages/db/src/testing'
+import { createTestDb, type TestDb, testEngine } from '../../../packages/db/src/testing'
 
 type Session = { tenantId: string; userId: string }
 type Locale = 'en' | 'zh-CN'
@@ -33,6 +33,7 @@ import { GET as logoThumbnail } from '@/app/api/brands/logo/[assetId]/route'
 import { POST as brandAction } from '@/app/api/brands/route'
 import { POST as approvePhoto } from '@/app/api/merchant/assets/[assetId]/publication/route'
 import { PUT as putBytes, POST as startUpload } from '@/app/api/merchant/assets/uploads/route'
+import { DELETE as deleteFile } from '@/app/api/merchant/source-files/[fileId]/route'
 import { POST as handOver, GET as listSources } from '@/app/api/onboarding/sources/route'
 import AssetsPage from '@/app/assets/page'
 import PhotoPage from '@/app/assets/photo/[assetId]/page'
@@ -42,6 +43,7 @@ import { ImportSourcesPanel } from '@/app/onboarding/resume-import/import-source
 import sourcesEn from '@/app/onboarding/resume-import/messages.en.json'
 import sourcesZh from '@/app/onboarding/resume-import/messages.zh-CN.json'
 import { type ImportSourceQueueItem, parseCreateImportSourceResponse, parseImportSourcesListResponse } from '@/app/onboarding/resume-import/resume-import-model'
+import { storeLogo } from '@/server/brand-store'
 import { listEditorPhotos } from '@/server/merchant-assets'
 import { resetDefaultStorefrontPublishBundle } from '@/server/merchant-site-compile'
 import { loadSiteStyle, saveSiteStyle } from '@/server/site-style'
@@ -174,6 +176,7 @@ beforeAll(async () => {
 
 // a failed case must not leave the scanner on, or somebody else signed in, for the next one
 afterEach(() => {
+  now.locale = 'en'
   scanner(false)
   now.session = who.owner
 })
@@ -223,6 +226,31 @@ describe('a file refused only for its name is checked again under the right name
     expect((await fileRow(photo))?.scan_status).toBe('CLEAN')
     expect(await assetIds(photo)).toEqual([id])
     expect(await attempts()).toEqual(before)
+  })
+
+  it('a name without an extension opens nothing, says why, and does not stand in the way of the right name', async () => {
+    const photo = jpeg('no extension')
+    await toOnboarding(photo, 'bare.png', 'image/png')
+    const refused = await fileRow(photo)
+    expect(await toLibrary(photo, 'bare', 'image/jpeg')).toBe(201)
+    expect(await toLibrary(photo, 'bare', 'image/jpeg')).toBe(200)
+    expect(await fileRow(photo)).toEqual(refused)
+    expect(await rescan()).toMatchObject({ left: 0 })
+    // the scan is not what this file is waiting for
+    for (const [locale, wanted, never] of [
+      ['en', /does not match its name/, /within about an hour|Refused by the virus scan/],
+      ['zh-CN', /与文件名不符/, /小时|未通过病毒扫描/],
+    ] as const) {
+      now.locale = locale
+      const page = renderToStaticMarkup(h('div', null, await PhotoPage({ params: Promise.resolve({ assetId: await assetId(photo) }) })))
+      now.locale = 'en'
+      expect(page).toMatch(wanted)
+      expect(page).not.toMatch(never)
+    }
+    expect(await toLibrary(photo, 'bare.jpg', 'image/jpeg')).toBe(200)
+    expect(await fileRow(photo)).toMatchObject({ file_name: 'bare.jpg', scan_status: 'PENDING', parse_error: null })
+    await rescan()
+    expect((await fileRow(photo))?.scan_status).toBe('CLEAN')
   })
 
   it('a PDF handed over as an image becomes a PDF, and onboarding can read it afterwards', async () => {
@@ -349,8 +377,8 @@ describe('a picture the scan refused is not a brand logo', () => {
 
   it('does not publish it for a brand that took it before the scan', async () => {
     for (const name of ['Early Choice', 'Early File']) {
-      expect(await publish(name)).toBe('?error=logo_required')
-      expect(await publish(name)).toBe('?error=logo_required')
+      expect(await publish(name)).toBe('?error=virus_found')
+      expect(await publish(name)).toBe('?error=virus_found')
     }
     expect(publicFiles(bad)).toEqual([])
     expect(await save('Clean Brand', { logoAssetId: await assetId(good) })).toBe('?done=saved')
@@ -371,6 +399,146 @@ describe('a picture the scan refused is not a brand logo', () => {
     } finally {
       now.session = who.owner
     }
+  })
+
+  const edit = async (brandName: string, fields: Record<string, string | Blob>) => save(brandName, { brandId: (await brandId(brandName)) ?? '', ...fields })
+  /** The part of the Brands page about one brand, and the message at its top. */
+  const brandsPage = async (locale: Locale, query: Record<string, string> = {}) => {
+    now.locale = locale
+    const html = renderToStaticMarkup(h('div', null, await BrandsPage({ searchParams: Promise.resolve(query) })))
+    now.locale = 'en'
+    return {
+      html,
+      alert: /role="alert"[^>]*>([^<]*)/.exec(html)?.[1] ?? '',
+      brand: (name: string) => new RegExp(`<section[^>]*aria-label="${name}"[\\s\\S]*?</section>`).exec(html)?.[0] ?? '',
+    }
+  }
+
+  it('tells the owner of a live brand that its logo was refused and what to do', async () => {
+    const live = png(`${VIRUS} live`)
+    expect(await toLibrary(live, 'live.png', 'image/png')).toBe(201)
+    expect(await save('Live Brand', { logoAssetId: await assetId(live) })).toBe('?done=saved')
+    expect(await publish('Live Brand')).toBe('?done=published')
+    expect((await brandsPage('en')).brand('Live Brand')).not.toMatch(/refused/i)
+    await rescan()
+
+    for (const [locale, refused, todo] of [
+      ['en', /refused by the virus scan/i, /choose another logo/i],
+      ['zh-CN', /未通过病毒扫描/, /选择其他标志/],
+    ] as const) {
+      const page = await brandsPage(locale)
+      expect(page.brand('Live Brand')).toMatch(refused)
+      expect(page.brand('Live Brand')).toMatch(todo)
+      expect(page.brand('Clean Brand')).toContain('Clean Brand')
+      expect(page.brand('Clean Brand')).not.toMatch(refused)
+      const { alert } = await brandsPage(locale, { error: 'virus_found' })
+      expect(alert).toMatch(todo)
+      // the other fields of a live brand are stored before its site is built, so this would be untrue
+      expect(alert).not.toMatch(/nothing was saved|未保存/i)
+    }
+    expect(await publish('Live Brand')).toBe('?error=virus_found')
+    expect(await edit('Live Brand', { tagline: 'New words' })).toBe('?error=virus_found')
+
+    expect(await edit('Live Brand', { logoAssetId: await assetId(good) })).toBe('?done=published')
+    expect((await brandsPage('en')).brand('Live Brand')).not.toMatch(/refused/i)
+  })
+
+  const fileId = async (bytes: Buffer) =>
+    (await sql<{ id: string }>('SELECT id FROM source_file WHERE tenant_id = $1 AND sha256 = $2', [who.owner.tenantId, sha(bytes)]))[0]?.id ?? ''
+  const remove = async (id: string) => {
+    const headers = { origin: ORIGIN, 'content-type': 'application/json' }
+    const request = new Request(`${ORIGIN}/api/merchant/source-files/${id}`, { method: 'DELETE', headers, body: '{}' })
+    const res = await deleteFile(request, { params: Promise.resolve({ fileId: id }) })
+    const { code, reason } = (await res.json()) as { code?: string; reason?: string }
+    return { status: res.status, code, reason }
+  }
+  const IN_USE = { status: 409, code: 'conflict', reason: 'refused_logo_in_use' }
+  const styleLogo = async (logo: { file: Buffer | null; remove: boolean }) => {
+    const { primary, accent, headingFont, bodyFont, updatedAt } = (await loadSiteStyle(db, who.owner as never)) as unknown as Record<string, string>
+    await saveSiteStyle(db, who.owner as never, { primary, accent, headingFont, bodyFont, baseUpdatedAt: updatedAt } as never, logo as never)
+  }
+
+  it('keeps a refused original, and with it the refusal, for as long as any logo has the same content', async () => {
+    const pest = png(`${VIRUS} original`)
+    expect(await toLibrary(pest, 'pest.png', 'image/png')).toBe(201)
+    expect(await save('From Library', { logoAssetId: await assetId(pest) })).toBe('?done=saved')
+    expect(await save('From File', asFile(pest))).toBe('?done=saved')
+    await styleLogo({ file: pest, remove: false })
+    // another workspace has the same picture as its own logo; it neither blocks this one nor loses anything
+    now.session = who.other
+    expect(await save('Their Pest', asFile(pest))).toBe('?done=saved')
+    now.session = who.owner
+    await rescan()
+    const id = await fileId(pest)
+    now.session = who.viewer
+    expect((await remove(id)).status).toBe(403)
+    now.session = who.owner
+
+    // library copy, copy sent as a file, main site: the last one in use still keeps the file
+    for (const release of [
+      () => edit('From Library', { logoAssetId: '', ...asFile(png('new library logo')) }),
+      () => edit('From File', { logoAssetId: '', ...asFile(png('new file logo')) }),
+      () => styleLogo({ file: null, remove: true }),
+    ]) {
+      expect(await remove(id)).toEqual(IN_USE)
+      expect(await remove(id)).toEqual(IN_USE)
+      expect(await fileRow(pest)).toMatchObject({ scan_status: 'REJECTED', scan_reason: 'virus found: Test-Signature' })
+      await release()
+    }
+    expect(await assetIds(pest)).toHaveLength(3)
+    expect((await remove(id)).status).toBe(200)
+    expect((await remove(id)).status).toBe(404)
+
+    // no copy is left that the lost refusal would make selectable again
+    expect(await assetIds(pest)).toEqual([])
+    expect(await assetIds(pest, who.other.tenantId)).toHaveLength(1)
+    const stored = readdirSync(root, { recursive: true, encoding: 'utf8' }).filter((name) => name.includes(sha(pest)) && name.includes(who.owner.tenantId))
+    expect(stored).toEqual([])
+    for (const name of ['From Library', 'From File']) expect(await publish(name)).toBe('?done=published')
+    expect(publicFiles(pest)).toEqual([])
+  })
+
+  it('still deletes a clean original whose content is also a logo sent as a file, and leaves that logo alone', async () => {
+    const twin = png('clean twin')
+    expect(await toLibrary(twin, 'twin.png', 'image/png')).toBe(201)
+    await rescan()
+    expect(await save('Twin Brand', asFile(twin))).toBe('?done=saved')
+    expect((await remove(await fileId(twin))).status).toBe(200)
+    expect(await assetIds(twin)).toHaveLength(1)
+    expect(await publish('Twin Brand')).toBe('?done=published')
+  })
+
+  // One in-process connection cannot overlap two transactions, so this needs TEST_DB=real.
+  it.runIf(testEngine() === 'real').each(['a new file', 'a library picture'])('a deletion waits for a brand that is being saved with %s', async (way) => {
+    const race = png(`${VIRUS} race ${way}`)
+    expect(await toLibrary(race, 'race.png', 'image/png')).toBe(201)
+    expect(await save(`Race ${way}`, asFile(good))).toBe('?done=saved')
+    const picture = await assetId(race)
+    // the brand is being saved: its transaction stays open until commit() is called
+    let commit = () => {}
+    const held = new Promise<void>((resolve) => {
+      commit = resolve
+    })
+    let chosen = () => {}
+    const picked = new Promise<void>((resolve) => {
+      chosen = resolve
+    })
+    const saving = db.asTenant({ ...who.owner, actor: 'MEMBER' }, async (tx) => {
+      const logo = way === 'a new file' ? await storeLogo(tx, who.owner as never, new Uint8Array(race)) : picture
+      await tx.query('UPDATE tenant_brand_profile SET logo_asset_id = $2 WHERE brand_name = $1', [`Race ${way}`, logo])
+      chosen()
+      await held
+    })
+    await Promise.race([picked, saving])
+    await rescan()
+    const id = await fileId(race)
+    const deletion = remove(id)
+    const first = await Promise.race([deletion, new Promise((resolve) => setTimeout(() => resolve('still waiting'), 700))])
+    commit()
+    await saving
+    expect(first).toBe('still waiting')
+    expect(await deletion).toEqual(IN_USE)
+    expect(await publish(`Race ${way}`)).toBe('?error=virus_found')
   })
 })
 

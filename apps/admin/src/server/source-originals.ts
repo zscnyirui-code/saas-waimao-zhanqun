@@ -6,6 +6,14 @@ import type { Db, Queryable } from '@platform/db'
 import { getDefaultStorefrontPublishBundle } from '@/server/merchant-site-compile'
 import { displayFactValue } from '@/server/pages'
 import type { AdminSession } from '@/server/session'
+import { CONTENT_LOCK_SQL, refusedByScan } from '@/server/virus-scan'
+
+/** Deleting the file would also delete its refusal, and the picture would go public as a logo. */
+export class RefusedLogoInUse extends AppError {
+  constructor() {
+    super('conflict', 'the virus scan refused this file and it is still used as a logo')
+  }
+}
 
 export interface OriginalFile {
   readonly id: string
@@ -109,13 +117,15 @@ export async function readOriginals(db: Db, session: AdminSession, locale = 'en'
 }
 
 async function findFile(tx: Queryable, fileId: string, lock: boolean) {
-  const res = await tx.query<{ file_name: string; storage_key: string }>(
-    `SELECT file_name, storage_key FROM source_file WHERE tenant_id = app_tenant_id() AND id = $1::uuid ${lock ? 'FOR UPDATE' : ''}`,
+  const res = await tx.query<{ file_name: string; storage_key: string; sha256: string; scan_status: string; scan_reason: string | null }>(
+    `SELECT file_name, storage_key, sha256, scan_status, scan_reason FROM source_file WHERE tenant_id = app_tenant_id() AND id = $1::uuid ${lock ? 'FOR UPDATE' : ''}`,
     [fileId],
   )
   if (!res.rows[0]) throw new AppError('not_found', 'no such file')
   return res.rows[0]
 }
+
+const COPIES = `a.tenant_id = app_tenant_id() AND (a.source_file_id = $1::uuid OR a.sha256 = $2::text)`
 
 /** 删除前的影响清单 */
 export async function readDeleteImpact(db: Db, session: AdminSession, fileId: string, locale = 'en'): Promise<readonly MissingEvidenceFact[]> {
@@ -129,24 +139,35 @@ export async function readDeleteImpact(db: Db, session: AdminSession, fileId: st
 export async function deleteOriginal(db: Db, session: AdminSession, fileId: string, locale = 'en'): Promise<readonly MissingEvidenceFact[]> {
   const { keys, affected } = await asMember(db, session, false, async (tx) => {
     await assertCan(tx, 'write')
+    // the content lock comes first, in the same order as an upload takes them
+    await tx.query(CONTENT_LOCK_SQL, [(await findFile(tx, fileId, false)).sha256])
     const file = await findFile(tx, fileId, true)
+    // a refused file goes with every copy of its bytes: a logo sent as a file has no link to it
+    const copies = [fileId, refusedByScan(file) ? file.sha256 : null]
+    await tx.query(`SELECT 1 FROM asset a WHERE ${COPIES} FOR UPDATE`, copies)
+    if (copies[1]) {
+      const logo = await tx.query(
+        `SELECT 1 FROM asset a WHERE ${COPIES}
+            AND (EXISTS (SELECT 1 FROM brand x WHERE x.tenant_id = a.tenant_id AND x.logo_asset_id = a.id)
+              OR EXISTS (SELECT 1 FROM tenant_brand_profile x WHERE x.tenant_id = a.tenant_id AND x.logo_asset_id = a.id))`,
+        copies,
+      )
+      if (logo.rows.length > 0) throw new RefusedLogoInUse()
+    }
     const used = await tx.query(
-      `SELECT 1 FROM asset a WHERE a.tenant_id = app_tenant_id() AND a.source_file_id = $1::uuid
+      `SELECT 1 FROM asset a WHERE ${COPIES}
           AND (EXISTS (SELECT 1 FROM product_asset x WHERE x.tenant_id = a.tenant_id AND x.asset_id = a.id)
             OR EXISTS (SELECT 1 FROM brand x WHERE x.tenant_id = a.tenant_id AND x.logo_asset_id = a.id)
             OR EXISTS (SELECT 1 FROM tenant_brand_profile x WHERE x.tenant_id = a.tenant_id AND x.logo_asset_id = a.id)
             OR EXISTS (SELECT 1 FROM certificate x WHERE x.tenant_id = a.tenant_id AND x.display_asset_id = a.id))`,
-      [fileId],
+      copies,
     )
     if (used.rows.length > 0) throw new AppError('conflict', 'the file is shown on a product, brand or certificate')
     const affected = await withPages(tx, (await tx.query<FactRow>(ONLY_FROM_FILE, [fileId])).rows, locale)
     // 素材库里的同一份文件一起删；收款二维码等仍在用时外键会拒绝
     let assets: { rows: { storage_key: string }[] }
     try {
-      assets = await tx.query<{ storage_key: string }>(
-        'DELETE FROM asset WHERE tenant_id = app_tenant_id() AND source_file_id = $1::uuid RETURNING storage_key',
-        [fileId],
-      )
+      assets = await tx.query<{ storage_key: string }>(`DELETE FROM asset a WHERE ${COPIES} RETURNING storage_key`, copies)
     } catch (error) {
       if ((error as { code?: string }).code === '23503') throw new AppError('conflict', 'the file is still in use')
       throw error

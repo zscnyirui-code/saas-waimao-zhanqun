@@ -13,7 +13,8 @@ import { ASSET_FOLDER_NAME_MAX_LENGTH, ASSET_PROVENANCE_TAGS } from '@/app/asset
 import { readLogoImage } from '@/server/brand-store'
 import { getDefaultStorefrontPublishBundle, writeStorefrontObjectToDisk } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
-import { screenUpload } from '@/server/virus-scan'
+import { contentRefusal } from '@/server/source-read'
+import { CONTENT_LOCK_SQL, screenUpload } from '@/server/virus-scan'
 
 export const MAX_UPLOAD_BYTES = DEFAULT_DIRECT_UPLOAD_MAX_BYTES
 
@@ -126,9 +127,10 @@ export async function storeUpload(
 
   return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
     if (!(await canWrite(tx))) throw new AppError('forbidden', 'insufficient permission to upload assets')
-    await tx.query(`SELECT pg_advisory_xact_lock(hashtextextended(app_tenant_id()::text || $1, 0))`, [sha256])
+    await tx.query(CONTENT_LOCK_SQL, [sha256])
     const fileKind = meta.mimeType === 'application/pdf' ? 'PDF' : 'IMAGE'
-    await reopenRefused(tx, sha256, meta, fileKind)
+    // a name that still does not fit the bytes would only leave the file waiting for ever
+    if (!contentRefusal(Buffer.from(bytes), meta.fileName)) await reopenRefused(tx, sha256, meta, fileKind)
     const existing = await tx.query<{ id: string; source_file_id: string | null }>(
       `SELECT id, source_file_id FROM asset WHERE tenant_id = app_tenant_id() AND sha256 = $1 ORDER BY created_at LIMIT 1`,
       [sha256],

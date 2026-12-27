@@ -2,7 +2,7 @@
 import { jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { requestFactLocale } from '@/server/fact-locale'
-import { deleteOriginal, readDeleteImpact } from '@/server/source-originals'
+import { deleteOriginal, RefusedLogoInUse, readDeleteImpact } from '@/server/source-originals'
 
 export const dynamic = 'force-dynamic'
 
@@ -30,6 +30,7 @@ export async function DELETE(request: Request, { params }: Context): Promise<Res
     if (!ID.test(fileId)) return jsonFailure('not_found')
     return jsonOk({ affected: await deleteOriginal(await getDb(), auth.session, fileId, requestFactLocale(request)) })
   } catch (error) {
+    if (error instanceof RefusedLogoInUse) return jsonFailure('conflict', 409, { reason: 'refused_logo_in_use' })
     return mapRouteError(error)
   }
 }

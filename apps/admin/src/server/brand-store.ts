@@ -4,7 +4,7 @@ import type { Db, Queryable } from '@platform/db'
 import { RESERVED_WORKSPACE_SLUGS } from '@/app/signup/signup-model'
 import { getDefaultStorefrontPublishBundle } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
-import { InfectedUpload, screenUpload, VIRUS_REASON } from '@/server/virus-scan'
+import { CONTENT_LOCK_SQL, InfectedUpload, screenUpload, VIRUS_REASON } from '@/server/virus-scan'
 
 export const BRAND_TONES = ['TECHNICAL', 'INDUSTRIAL', 'PREMIUM', 'FRIENDLY'] as const
 export type BrandTone = (typeof BRAND_TONES)[number]
@@ -44,6 +44,8 @@ export interface BrandRecord {
   readonly tagline: string | null
   readonly accentColor: string | null
   readonly logoAssetId: string | null
+  /** The virus scan refused the logo after it was chosen: the site cannot be published until it has another one. */
+  readonly logoRefused: boolean
   readonly siteSlug: string | null
   readonly publishedAt: string | null
 }
@@ -93,7 +95,9 @@ export async function assertMemberCan(tx: Queryable, session: AdminSession, capa
   if (res.rows[0]?.allowed !== true) throw new BrandFailure('forbidden')
 }
 
-const SELECT_BRAND = `SELECT id, brand_name, tone, tagline, accent_color, logo_asset_id, site_slug, published_at FROM tenant_brand_profile`
+const SELECT_BRAND = `SELECT id, brand_name, tone, tagline, accent_color, logo_asset_id, site_slug, published_at,
+  EXISTS (SELECT 1 FROM asset WHERE asset.tenant_id = tenant_brand_profile.tenant_id AND asset.id = logo_asset_id AND NOT ${NOT_REFUSED}) AS logo_refused
+  FROM tenant_brand_profile`
 
 function toRecord(r: Record<string, unknown>): BrandRecord {
   return {
@@ -103,6 +107,7 @@ function toRecord(r: Record<string, unknown>): BrandRecord {
     tagline: (r.tagline as string | null) ?? null,
     accentColor: (r.accent_color as string | null) ?? null,
     logoAssetId: (r.logo_asset_id as string | null) ?? null,
+    logoRefused: r.logo_refused === true,
     siteSlug: (r.site_slug as string | null) ?? null,
     publishedAt: r.published_at ? new Date(r.published_at as string).toISOString() : null,
   }
@@ -167,19 +172,20 @@ export function readLogoImage(bytes: Uint8Array): LogoImage | null {
   return null
 }
 
-/** Bytes of one of this tenant's image assets, or null when the asset or its file is missing. */
+/** Bytes of one of this tenant's image assets, or null when the asset or its file is missing. A refused picture throws virus_found. */
 export async function readAssetImage(db: Db, session: AdminSession, assetId: string): Promise<LogoImage | null> {
   if (!UUID_RE.test(assetId)) return null
-  const key = await asMember(db, session, async (tx) => {
-    const res = await tx.query<{ storage_key: string }>(
-      `SELECT storage_key FROM asset WHERE tenant_id = $1::uuid AND id = $2::uuid AND kind = 'IMAGE' AND ${NOT_REFUSED}`,
+  const row = await asMember(db, session, async (tx) => {
+    const res = await tx.query<{ storage_key: string; usable: boolean }>(
+      `SELECT storage_key, ${NOT_REFUSED} AS usable FROM asset WHERE tenant_id = $1::uuid AND id = $2::uuid AND kind = 'IMAGE'`,
       [session.tenantId, assetId],
     )
-    return res.rows[0]?.storage_key
+    return res.rows[0]
   })
+  if (row && !row.usable) throw new BrandFailure('virus_found')
   const storage = getDefaultStorefrontPublishBundle()?.storage
-  if (!key || !storage) return null
-  const stored = await storage.getObject({ tenantId: session.tenantId, path: key }).catch(() => null)
+  if (!row || !storage) return null
+  const stored = await storage.getObject({ tenantId: session.tenantId, path: row.storage_key }).catch(() => null)
   return stored ? readLogoImage(stored.body) : null
 }
 
@@ -192,6 +198,7 @@ export async function storeLogo(tx: Queryable, session: AdminSession, file: Uint
   const bundle = getDefaultStorefrontPublishBundle()
   if (!bundle?.staticRootDir) throw new BrandFailure('storage_unavailable')
   const sha256 = createHash('sha256').update(file).digest('hex')
+  await tx.query(CONTENT_LOCK_SQL, [sha256])
   const refused = await tx.query(
     `SELECT 1 FROM source_file WHERE tenant_id = $1::uuid AND sha256 = $2 AND scan_status = 'REJECTED' AND scan_reason LIKE '${VIRUS_REASON}%'`,
     [session.tenantId, sha256],
