@@ -80,6 +80,21 @@ it('leaves other files alone', () => {
   expect(stripLocation(pdf)).toBe(pdf)
 })
 
+it('answers quickly for a crafted file and for one of a single byte', () => {
+  const headers = Buffer.alloc(2 * 1024 * 1024)
+  for (let at = 0; at < headers.length; at += 8) {
+    headers.write('II*\0', at, 'latin1')
+    headers.writeUInt32LE(8, at + 4)
+  }
+  const started = performance.now()
+  for (const body of [Buffer.alloc(2 * 1024 * 1024, 'a'), Buffer.alloc(2 * 1024 * 1024, 'gps'), headers]) {
+    stripLocation(Buffer.concat([Buffer.from([0xff, 0xd8]), body]))
+  }
+  expect(performance.now() - started).toBeLessThan(5_000)
+  const tiny = Buffer.from('1')
+  expect(stripLocation(tiny)).toBe(tiny)
+})
+
 it('stores no coordinates from the wizard or the library, and names unapproved product photos', async () => {
   const session = { tenantId: randomUUID(), userId: randomUUID() }
   const { tenantId, userId } = session
