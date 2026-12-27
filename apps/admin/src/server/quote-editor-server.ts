@@ -35,6 +35,7 @@ export async function readMerchantQuoteEditorSnapshot(db: Db, session: AdminSess
         revision: number
         locale: string
         bank_gap: 'none' | 'several' | null
+        link_live: boolean
         notes: string | null
         updated_at: Date
         buyer: string | null
@@ -49,6 +50,8 @@ export async function readMerchantQuoteEditorSnapshot(db: Db, session: AdminSess
                      ELSE (SELECT CASE WHEN count(*) = 0 THEN 'none' WHEN count(*) > 1 THEN 'several' END
                              FROM payout_account a WHERE a.tenant_id = q.tenant_id AND a.status = 'ACTIVE' AND a.currency = q.currency)
                 END AS bank_gap,
+                q.public_token_hash IS NOT NULL
+                  AND (q.status = 'ACCEPTED' OR (q.status IN ('SENT', 'VIEWED') AND q.valid_until > now())) AS link_live,
                 app_member_can(app_tenant_id(), 'quote.send', 'write') AS can_send,
                 app_member_can(app_tenant_id(), 'quote.create', 'write') AS can_create, q.status AS stored_status, q.revises_quote_id,
                 (SELECT CASE WHEN p.status IN ('SENT', 'VIEWED') AND p.valid_until <= now() THEN 'EXPIRED' ELSE p.status END
@@ -125,6 +128,7 @@ export async function readMerchantQuoteEditorSnapshot(db: Db, session: AdminSess
       previousWithdrawn: meta.previous_withdrawn,
       paymentOpen,
       bankGap: meta.bank_gap,
+      linkLive: meta.link_live,
       buyerMessages: messages.map((m) => ({ id: m.id, version: m.revision, body: m.body, createdAtIso: m.created_at.toISOString(), acceptance: m.acceptance })),
       quote: {
         ...detail.quote,

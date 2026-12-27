@@ -1,9 +1,12 @@
 // /quotes 列表：报价单摘要补上客户与列表状态，并提供复制、出新版本、删除草稿、撤回买家链接。
+
+import { createHash, randomBytes } from 'node:crypto'
 import { AppError } from '@platform/core'
 import type { Db, Queryable, Tx } from '@platform/db'
 import type { MerchantQuotesSnapshotView } from '@/components/desktop/sales-quotes'
 import { listMerchantQuotesAndPayments } from '@/server/merchant-quotes-payments'
 import type { AdminSession } from '@/server/session'
+import { quoteBuyerLinks } from './merchant-quotes-payments'
 import { withdrawQuoteApproval } from './quote-approval'
 import { refuseArchivedProducts } from './quote-archived-products'
 import { quoteHasOpenPayment } from './quote-money'
@@ -143,6 +146,35 @@ export async function reviseMerchantQuote(db: Db, session: AdminSession, quoteId
     const id = await copyToDraft(tx, quoteId, quoteId)
     await audit(tx, 'quote.revise', id)
     return { id }
+  })
+}
+
+/**
+ * A lost link: only its hash is stored, so the way back is a new one, as a payment request is reissued. The old link stops
+ * working at once; the quote, its requests and messages are reached by the new one. Older versions are not buyer-readable.
+ */
+export async function reissueMerchantQuoteLink(db: Db, session: AdminSession, quoteId: string): Promise<{ buyerViewUrl: string }> {
+  return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
+    await requirePermission(tx, 'quote.send')
+    await lockQuote(tx, quoteId)
+    const quote = (
+      await tx.query<{ locale: string; tenant_slug: string; live: boolean }>(
+        `SELECT q.locale, t.slug AS tenant_slug,
+                q.public_token_hash IS NOT NULL
+                  AND (q.status = 'ACCEPTED' OR (q.status IN ('SENT', 'VIEWED') AND q.valid_until > now())) AS live
+           FROM quote q JOIN tenant t ON t.id = q.tenant_id
+          WHERE q.tenant_id = app_tenant_id() AND q.id = $1::uuid`,
+        [quoteId],
+      )
+    ).rows[0]
+    if (!quote?.live) throw new AppError('conflict', 'this quote has no buyer link to replace')
+    const token = randomBytes(24).toString('base64url')
+    await tx.query(`UPDATE quote SET public_token_hash = decode($2, 'hex') WHERE tenant_id = app_tenant_id() AND id = $1::uuid`, [
+      quoteId,
+      createHash('sha256').update(token, 'utf8').digest('hex'),
+    ])
+    await audit(tx, 'quote.link_reissue', quoteId)
+    return { buyerViewUrl: (await quoteBuyerLinks(tx, session, quote.tenant_slug, quote.locale, token)).buyerViewUrl }
   })
 }
 

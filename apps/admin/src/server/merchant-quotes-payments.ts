@@ -861,27 +861,7 @@ export async function approveAndSendMerchantQuote(
         )
       }
 
-      const siteMetaRes = await tx.query<{ default_locale: string | null; active_hostname: string | null }>(
-        `SELECT (SELECT s.default_locale FROM site s WHERE s.tenant_id = app_tenant_id() ORDER BY s.created_at ASC LIMIT 1) AS default_locale,
-              (SELECT d.hostname FROM site_domain d WHERE d.tenant_id = app_tenant_id() AND d.status = 'ACTIVE' ORDER BY d.is_primary DESC, d.created_at ASC LIMIT 1) AS active_hostname`,
-      )
-      const siteMeta = siteMetaRes.rows[0]
-      const linkParams = {
-        tenantId: session.tenantId,
-        tenantSlug: cur.tenant_slug,
-        buyerToken: rawBuyerToken,
-        activePrimaryHostname: siteMeta?.active_hostname ?? null,
-        defaultLocale: siteMeta?.default_locale ?? 'en',
-      }
-      // 报价语种只有在线上站点真的发布了它时才进链接，否则买家会打开 404
-      const plain = buildMerchantBuyerQuoteLinks(linkParams)
-      const platform = buildMerchantBuyerQuoteLinks({ ...linkParams, activePrimaryHostname: null })
-      const published = await hasPublishedQuoteLocale({
-        tenantId: session.tenantId,
-        hostnames: [new URL(plain.storefrontBaseUrl).hostname, new URL(platform.storefrontBaseUrl).hostname],
-        locale: cur.locale,
-      })
-      const links = published ? buildMerchantBuyerQuoteLinks({ ...linkParams, locale: cur.locale }) : plain
+      const links = await quoteBuyerLinks(tx, session, cur.tenant_slug, cur.locale, rawBuyerToken)
 
       const readback = await tx.query<QuoteSqlRow>(`${QUOTE_SUMMARY_QUERY} WHERE q.tenant_id = app_tenant_id() AND q.id = $1::uuid`, [quoteId])
       const row = readback.rows[0]
@@ -917,6 +897,32 @@ export async function approveAndSendMerchantQuote(
         .catch(() => {})
       return issuedQuote
     })
+}
+
+/** The buyer addresses for a token just issued; only its hash is stored, so this is the one time they exist. */
+export async function quoteBuyerLinks(tx: Tx, session: AdminSession, tenantSlug: string, locale: string, buyerToken: string) {
+  const siteMeta = (
+    await tx.query<{ default_locale: string | null; active_hostname: string | null }>(
+      `SELECT (SELECT s.default_locale FROM site s WHERE s.tenant_id = app_tenant_id() ORDER BY s.created_at ASC LIMIT 1) AS default_locale,
+              (SELECT d.hostname FROM site_domain d WHERE d.tenant_id = app_tenant_id() AND d.status = 'ACTIVE' ORDER BY d.is_primary DESC, d.created_at ASC LIMIT 1) AS active_hostname`,
+    )
+  ).rows[0]
+  const linkParams = {
+    tenantId: session.tenantId,
+    tenantSlug,
+    buyerToken,
+    activePrimaryHostname: siteMeta?.active_hostname ?? null,
+    defaultLocale: siteMeta?.default_locale ?? 'en',
+  }
+  // 报价语种只有在线上站点真的发布了它时才进链接，否则买家会打开 404
+  const plain = buildMerchantBuyerQuoteLinks(linkParams)
+  const platform = buildMerchantBuyerQuoteLinks({ ...linkParams, activePrimaryHostname: null })
+  const published = await hasPublishedQuoteLocale({
+    tenantId: session.tenantId,
+    hostnames: [new URL(plain.storefrontBaseUrl).hostname, new URL(platform.storefrontBaseUrl).hostname],
+    locale,
+  })
+  return published ? buildMerchantBuyerQuoteLinks({ ...linkParams, locale }) : plain
 }
 
 export async function createMerchantPaymentRequest(

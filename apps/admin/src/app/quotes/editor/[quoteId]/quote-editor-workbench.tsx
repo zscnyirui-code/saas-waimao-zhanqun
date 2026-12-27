@@ -4,6 +4,7 @@ import type { EnabledAdminLocale } from '@platform/i18n'
 import Link from 'next/link'
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
+import { QuoteNewLink } from '@/components/sales/quote-new-link'
 import { Button } from '@/components/ui/button'
 import { SkeletonCard, SkeletonLine, SkeletonTable } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
@@ -909,6 +910,10 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
             ))}
           </ul>
         </section>
+      ) : null}
+
+      {snapshotMeta.linkLive && snapshotMeta.canDirectSend ? (
+        <QuoteNewLink key={quoteId} locale={locale} quoteId={quoteId} onReplaced={() => setDeliveryReceipt('none')} />
       ) : null}
 
       {deliveryReceipt === 'link-kept' ? (

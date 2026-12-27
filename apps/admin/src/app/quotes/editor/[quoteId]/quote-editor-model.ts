@@ -134,6 +134,8 @@ export interface QuoteEditorSnapshotInput {
   readonly paymentOpen?: boolean
   /** Why the buyer could not pay this draft, if so */
   readonly bankGap?: 'none' | 'several' | null
+  /** The buyer has a working link to this version */
+  readonly linkLive?: boolean
   readonly buyerMessages?: readonly QuoteBuyerMessage[]
   readonly actorRole?: QuoteActorRole | string | null
   readonly canDirectSend?: boolean
@@ -165,6 +167,7 @@ export interface NormalizedQuoteSnapshot {
   readonly previousWithdrawn: boolean
   readonly paymentOpen: boolean
   readonly bankGap: 'none' | 'several' | null
+  readonly linkLive: boolean
   /** Language of the buyer-facing document */
   readonly locale: string
   readonly buyerMessages: readonly QuoteBuyerMessage[]
@@ -747,6 +750,7 @@ export function normalizeQuoteSnapshot(raw: QuoteEditorSnapshotInput, fallbackQu
     previousWithdrawn: raw.previousWithdrawn === true,
     paymentOpen: raw.paymentOpen === true,
     bankGap: raw.bankGap ?? null,
+    linkLive: raw.linkLive === true,
     locale: quoteObj?.locale ?? '',
     buyerMessages: raw.buyerMessages ?? [],
     actorRole: normalizeActorRole(raw.actorRole),

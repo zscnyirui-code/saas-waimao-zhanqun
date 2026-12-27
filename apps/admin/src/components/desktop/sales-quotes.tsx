@@ -9,6 +9,7 @@ import { Icon } from '@/components/icons'
 import { listQuery } from '@/components/list-cap'
 import { BuyerLinkReceipt } from '@/components/sales/buyer-link-receipt'
 import { generatePaymentIdempotencyKey, shownPaymentStatus } from '@/components/sales/payment-model'
+import { QuoteNewLink } from '@/components/sales/quote-new-link'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
@@ -285,7 +286,7 @@ const LIVE_QUOTES_COPY = {
     whoApproves: '你的账号不能发送报价。提交后由工作区所有者或有发送权限的成员批准；买家链接显示给批准人，请向对方索取。',
     approvalSubmitted: '已提交审批。由工作区所有者或有发送权限的成员批准；批准后买家链接在批准人手里，请向对方索取。',
     approvalSubmitFailed: '提交审批没有成功，请确认每一行都有单价后重试。',
-    issuedByApprover: '买家链接在批准人手里，请向对方索取。',
+    issuedByApprover: '需要买家链接时，请向批准人索取；有发送权限的成员也可以生成新链接。',
     saveFailedNotice: '草稿保存失败，已完整保留你的全部输入，请核对后重新保存。',
     expiredValidityNotice: '报价单有效期已过期，请选择未来的有效截止日期后再保存或签发。',
     viewedQuoteReadOnlyBadge: '已签发单据 · 只读明细',
@@ -455,7 +456,7 @@ const LIVE_QUOTES_COPY = {
     approvalSubmitted:
       'Submitted for approval. The workspace owner or a member allowed to send quotes approves it; the approver then holds the buyer link, so ask them for it.',
     approvalSubmitFailed: 'The request was not submitted. Check that every line is priced, then try again.',
-    issuedByApprover: 'The approver holds the buyer link: ask them for it.',
+    issuedByApprover: 'For the buyer link, ask them for it: the approver, or anyone allowed to send, who can also create a new one.',
     saveFailedNotice: 'Failed to save draft. All your inputs have been preserved.',
     expiredValidityNotice: 'Quote validity date has expired. Select a future valid-until date before saving or sending.',
     viewedQuoteReadOnlyBadge: 'Issued quote · Read-only lines',
@@ -565,6 +566,11 @@ interface InquiryHandoffContext {
 const DOCUMENT_LANGUAGE_NAMES: Record<'en' | 'zh-CN', Record<string, string>> = {
   en: { en: 'English', 'zh-CN': 'Chinese (Simplified)', 'zh-TW': 'Chinese (Traditional)' },
   'zh-CN': { en: '英文', 'zh-CN': '简体中文', 'zh-TW': '繁体中文' },
+}
+
+/** The status the merchant sees: a withdrawn, expired or replaced version counts as that. */
+function shownQuoteStatus(quote: MerchantQuoteSummaryView): string {
+  return (quote.displayStatus as DesktopQuoteRow['status'] | undefined) ?? mapQuoteStatus(quote.status)
 }
 
 /** Only a channel the workspace has stored may be sent to the buyer; a link address is never made up. */
@@ -816,7 +822,7 @@ export function SalesQuotesDesktop({
     !lineFormShown && activeQuote
       ? [
           lt.issuedStates[(activeQuote.displayStatus as DesktopQuoteRow['status'] | undefined) ?? mapQuoteStatus(activeQuote.status)],
-          !canSend && activeQuote.status === 'SENT' ? lt.issuedByApprover : '',
+          !canSend && ['sent', 'viewed', 'accepted'].includes(shownQuoteStatus(activeQuote)) ? lt.issuedByApprover : '',
           // E1-07: a replaced version says so above; any other version of a revised number is the current one
           activeQuote.versionLabel && activeQuote.displayStatus !== 'superseded'
             ? lt.versionCurrent.replace('{version}', String(activeQuote.versionLabel))
@@ -1815,6 +1821,15 @@ export function SalesQuotesDesktop({
             <Link href={`/quotes/editor/${activeQuote.id}`} className="inline-flex min-h-11 items-center text-sm text-brand underline md:hidden">
               {locale === 'en' ? 'Open editor' : '打开编辑器'}
             </Link>
+          ) : null}
+
+          {liveEnabled && canSend && activeQuote && ['sent', 'viewed', 'accepted'].includes(shownQuoteStatus(activeQuote)) ? (
+            <QuoteNewLink
+              key={activeQuote.id}
+              locale={locale}
+              quoteId={activeQuote.id}
+              onReplaced={() => setBuyerLinks((prev) => ({ ...prev, [activeQuote.id]: '' }))}
+            />
           ) : null}
 
           {activeQuote && buyerLinks[activeQuote.id] ? (
