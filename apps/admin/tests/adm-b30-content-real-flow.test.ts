@@ -14,11 +14,13 @@ import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { loadMigrations } from '../../../packages/db/src/migrations.ts'
 import { createPlatformBackendRuntime } from '../../../packages/orchestration/src/index.ts'
 import { createStorefrontWorker } from '../../storefront-worker/src/index.ts'
+import { GET as products } from '../src/app/api/merchant/products/route'
 import { POST as marketing } from '../src/app/api/r3/marketing/route'
 import { POST as operations } from '../src/app/api/r3r4/d6-f7/route'
 import TradeShowsPage from '../src/app/customers/trade-shows/page'
 import { publishReleaseAction } from '../src/app/editor/actions'
 import ContentHubPage from '../src/app/marketing/content-hub/page'
+import { planProductName } from '../src/app/marketing/plans/plan-settings'
 import { publishLanguagesAction } from '../src/app/site/languages/actions'
 import { configureStorefrontPublishTarget } from '../src/server/editor-publish'
 import { getDefaultStorefrontPublishBundle } from '../src/server/merchant-site-compile'
@@ -244,5 +246,37 @@ describe('a refused article draft', () => {
       expect(res.searchParams.get('error')).toBe('article_published')
     }
     expect((await rows()).find((r) => r.id === published)?.title).toBe('Wiring a warehouse')
+  }, 180_000)
+})
+
+describe('product names in content', () => {
+  it('the evidence list names the product of a fact, and the English plan lists the English name', async () => {
+    const productId = randomUUID()
+    await sql("INSERT INTO product(id, tenant_id, model_no, sku, name_zh, slug) VALUES ($1, $2, 'HB-100', 'HB-100', '工矿灯', 'hb-100')", [
+      productId,
+      A.tenantId,
+    ])
+    await sql("INSERT INTO product_copy(tenant_id, product_id, locale, title, author_type) VALUES ($1, $2, 'en', 'High Bay Light', 'SYSTEM')", [
+      A.tenantId,
+      productId,
+    ])
+    const repos = createPgDatabaseRepositories(db)
+    const fact = (await repos.createDraftFactInDb({
+      ...owner(A),
+      subjectType: 'PRODUCT',
+      subjectId: productId,
+      attributeKey: 'power',
+      origin: 'OWNER_INPUT',
+      value: { t: 'number', n: 100, unit: 'W' },
+    } as never)) as { id: string }
+    await repos.confirmFactInDb({ tenantId: A.tenantId, actor: { type: 'USER', id: A.userId }, factId: fact.id })
+
+    expect(await hub(A)).toContain('High Bay Light · Power: 100 W')
+    currentSession.mockResolvedValue(owner(A))
+    const listed = (await (await products(new Request(`${ORIGIN}/api/merchant/products`))).json()) as {
+      products: Parameters<typeof planProductName>[0][]
+    }
+    expect(listed.products.map((p) => planProductName(p, 'en'))).toEqual(['High Bay Light'])
+    expect(listed.products.map((p) => planProductName(p, 'zh-CN'))).toEqual(['工矿灯'])
   }, 180_000)
 })

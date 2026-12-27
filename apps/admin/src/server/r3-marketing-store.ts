@@ -355,11 +355,24 @@ export async function loadF6ContentHubWorkspace(
       ])
 
       const factsByArticle = new Map<string, CitedArticleFactItem[]>()
+      // which product each fact is about, so that two "Power" lines can be told apart
+      const named = await tx.query<{ id: string; name: string }>(
+        `SELECT f.id::text AS id, coalesce(c.title, p.name_zh) AS name
+           FROM fact f
+           LEFT JOIN product_variant v ON v.tenant_id = f.tenant_id AND v.id = f.subject_id AND f.subject_type = 'VARIANT'
+           JOIN product p ON p.tenant_id = f.tenant_id AND p.id = CASE f.subject_type WHEN 'PRODUCT' THEN f.subject_id ELSE v.product_id END
+           LEFT JOIN product_copy c ON c.tenant_id = p.tenant_id AND c.product_id = p.id AND c.locale = $2
+          WHERE f.tenant_id = $1::uuid AND f.subject_type IN ('PRODUCT', 'VARIANT')`,
+        [session.tenantId, locale === 'en' ? 'en' : 'zh-CN'],
+      )
+      const productOf = new Map(named.rows.map((r) => [r.id, r.name]))
+      const namedLabel = (factId: string, attributeKey: string) => [productOf.get(factId), factLabel(attributeKey)].filter(Boolean).join(' · ')
+
       for (const row of citedFactsRes.rows) {
         const list = factsByArticle.get(row.article_id) ?? []
         const rawText = displayFactValue(row.value_snapshot, locale)
         const text = row.unit && !rawText.endsWith(row.unit) ? `${rawText} ${row.unit}` : rawText
-        list.push({ factId: row.fact_id, label: factLabel(row.attribute_key), text })
+        list.push({ factId: row.fact_id, label: namedLabel(row.fact_id, row.attribute_key), text })
         factsByArticle.set(row.article_id, list)
       }
 
@@ -439,7 +452,7 @@ export async function loadF6ContentHubWorkspace(
 
       return {
         articles,
-        facts: facts.map((f) => ({ id: f.id, label: factLabel(f.attributeKey), text: factText(f) })),
+        facts: facts.map((f) => ({ id: f.id, label: namedLabel(f.id, f.attributeKey), text: factText(f) })),
         kbCatalog: listIndustryKnowledgeBase(industryPack),
         policy,
         siteBaseUrl: storefront.siteBaseUrl,
