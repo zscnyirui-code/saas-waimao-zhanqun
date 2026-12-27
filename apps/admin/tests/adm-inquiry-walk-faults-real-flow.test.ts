@@ -20,6 +20,7 @@ import { POST as SEND } from '@/app/api/merchant/inquiries/[inquiryId]/reply-sen
 import InquiryStudioPage from '@/app/inquiries/studio/page'
 import { refusedSendText } from '@/lib/refused-send-text'
 import { memberMay } from '@/server/member-may'
+import { listMerchantInboxInquiries } from '@/server/merchant-inquiries-workbench'
 
 const ORIGIN = 'https://admin.neutral-host.test'
 const id = (n: number) => `43000000-0000-4000-8000-${String(n).padStart(12, '0')}`
@@ -103,6 +104,22 @@ describe('inquiry walk faults', () => {
     const all = await studio()
     expect(all).toContain('secret message alpha')
     expect(all).not.toContain('other tenant gamma')
+  })
+
+  it('shows the reference the buyer was given in the studio and finds it in the inbox, for its own seller only', async () => {
+    await tdb.execWithNotices(`BEGIN; SET LOCAL ROLE app_platform;
+      INSERT INTO inquiry (tenant_id, channel, buyer_name, buyer_email, message, idempotency_key)
+      VALUES ('${A.tenant}', 'WEB_FORM', 'Ref Buyer', 'ref-buyer@x.example', 'which number is mine', 'walk-reference-0001'); COMMIT`)
+    as(A.owner)
+    const db = (await ctx.getDb()) as Parameters<typeof listMerchantInboxInquiries>[0]
+    const item = (await listMerchantInboxInquiries(db, ctx.session as never)).items.find((i) => i.buyerName === 'Ref Buyer')
+    const reference = item?.reference ?? ''
+    expect(reference).toMatch(/^INQ-[0-9A-F]{16}$/)
+    expect((await listMerchantInboxInquiries(db, ctx.session as never, reference)).items.map((i) => i.id)).toEqual([item?.id])
+    expect(await studio()).toContain(reference)
+    as(B.owner, B.tenant)
+    expect((await listMerchantInboxInquiries(db, ctx.session as never, reference)).items).toEqual([])
+    expect(await studio()).not.toContain(reference)
   })
 
   it('only a mail the provider accepted counts as answered, and a later retry then counts', async () => {

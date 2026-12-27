@@ -122,6 +122,7 @@ interface LivePendingField {
 
 interface LiveInquiryListItem {
   readonly id: string
+  readonly reference?: string | null
   readonly buyerName: string | null
   readonly buyerCompany: string | null
   readonly buyerCountry: string | null
@@ -157,6 +158,7 @@ function toDesktopRow(item: LiveInquiryListItem, locale: string): DesktopInquiry
   const redactedLabel = en ? 'Redacted (read-only role)' : '只读角色已脱敏'
   return {
     id: item.id,
+    ...(item.reference ? { reference: item.reference } : {}),
     buyerName: item.buyerName ?? (en ? 'Website Buyer' : '网站询盘买家'),
     company: item.buyerCompany ?? '—',
     country: item.buyerCountry ?? '—',
@@ -809,6 +811,7 @@ export function SalesInquiriesDesktop({
     <div className="flex flex-col gap-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
       <h2 className="type-h3 border-b border-line pb-3 text-ink">{t.panes.buyerInfoTitle}</h2>
       <div className="space-y-2">
+        {selected?.reference ? <DataRow label={locale === 'en' ? 'Reference' : '编号'} value={selected.reference} /> : null}
         <DataRow label={t.panes.buyerFields.company} value={selected?.company ?? copy.common.dash} />
         <DataRow label={t.panes.buyerFields.email} value={selected?.email ?? copy.common.dash} />
         <DataRow label={t.panes.buyerFields.phone} value={selected?.phone ?? copy.common.dash} />

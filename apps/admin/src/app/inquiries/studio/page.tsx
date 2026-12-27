@@ -49,6 +49,7 @@ export default async function InquiryStudioPage() {
         const inqRes = await tx.query<{
           id: string
           buyer_name: string | null
+          receipt_ref: string | null
           buyer_company: string | null
           buyer_country: string | null
           buyer_email: string | null
@@ -60,6 +61,7 @@ export default async function InquiryStudioPage() {
           received_at: Date
         }>(
           `SELECT id,
+                  receipt_ref,
                   buyer_name,
                   buyer_company,
                   buyer_country::text AS buyer_country,
@@ -136,6 +138,7 @@ export default async function InquiryStudioPage() {
           initialSelectedInquiryId: inqRes.rows[0]?.id ?? null,
           inquiries: inqRes.rows.map((row) => ({
             id: row.id,
+            reference: row.receipt_ref,
             buyerName: row.buyer_name,
             buyerCompany: row.buyer_company,
             buyerCountry: row.buyer_country?.trim() ?? null,

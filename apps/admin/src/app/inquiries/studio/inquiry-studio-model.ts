@@ -214,6 +214,7 @@ export interface NormalizedInquiryLifecycleEvent {
 
 export interface InquiryStudioItemInput {
   readonly id: string
+  readonly reference?: string | null
   readonly buyerName?: string | null
   readonly buyerCompany?: string | null
   readonly buyerCountry?: string | null
@@ -434,7 +435,7 @@ export function normalizeInquiryEvents(list: readonly InquiryLifecycleEventInput
 
 export function normalizeInquiryStudioItem(input: InquiryStudioItemInput, index = 0, defaultChannelConfigured = false): NormalizedInquiryStudioItem {
   const rawId = String(input.id ?? '').trim() || `inquiry-${index + 1}`
-  const shortRef = toShortInquiryRef(rawId, 'INQ')
+  const shortRef = input.reference?.trim() || toShortInquiryRef(rawId, 'INQ')
   const rawSubState = input.subState && STUDIO_STATE_SET.has(input.subState) ? input.subState : null
   const linkedQuoteId = input.linkedQuoteId ? String(input.linkedQuoteId).trim() : null
   const internalNoteTrimmed = String(input.internalNote ?? '').trim()

@@ -50,6 +50,7 @@ export const sendReplyDraftSchema = z.strictObject({
 
 export interface MerchantInquiryListItem {
   readonly id: string
+  readonly reference: string | null
   readonly buyerName: string | null
   readonly buyerCompany: string | null
   readonly buyerCountry: string | null
@@ -214,7 +215,7 @@ function statusesOf(group: string | undefined): string[] | null {
 const SHOWN_STATUS = SHOWN_STATUS_SQL
 
 /** `$2` is the search term (null for all), `$3` whether contact details are hidden from this role */
-const INQUIRY_MATCHES = `($2::text IS NULL OR buyer_name ILIKE $2 OR buyer_company ILIKE $2 OR subject ILIKE $2 OR message ILIKE $2
+const INQUIRY_MATCHES = `($2::text IS NULL OR buyer_name ILIKE $2 OR buyer_company ILIKE $2 OR subject ILIKE $2 OR message ILIKE $2 OR receipt_ref ILIKE $2
   OR (NOT $3::boolean AND buyer_email ILIKE $2))`
 
 export interface InquiryInboxTotals {
@@ -244,6 +245,7 @@ export async function listMerchantInboxInquiries(
     const rowsRes = await tx.query<
       {
         id: string
+        receipt_ref: string | null
         buyer_name: string | null
         buyer_company: string | null
         buyer_country: string | null
@@ -259,6 +261,7 @@ export async function listMerchantInboxInquiries(
       } & InsightRow
     >(
       `SELECT id,
+              receipt_ref,
               ${INSIGHT_COLUMNS},
               buyer_name,
               buyer_company,
@@ -334,6 +337,7 @@ export async function listMerchantInboxInquiries(
       statusCounts: statusCounts as InquiryInboxTotals['statusCounts'],
       items: rowsRes.rows.map((r) => ({
         id: r.id,
+        reference: r.receipt_ref,
         buyerName: r.buyer_name,
         buyerCompany: r.buyer_company,
         buyerCountry: r.buyer_country?.trim() ?? null,
