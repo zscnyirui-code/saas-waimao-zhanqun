@@ -5,17 +5,17 @@
     {
       "op": "task_add",
       "id": "D3-STUDIO-SHOWS-QUARANTINED",
-      "title": "The reply studio shows a quarantined inquiry as quarantined",
+      "title": "The studio and the inbox agree on quarantined inquiries, and the inbox can quarantine and restore",
       "kind": "feature",
       "priority": "P0",
       "module": "D3",
       "deps": [],
-      "accept": "After quarantining an inquiry in the studio, the studio shows Quarantined with the step in its timeline, before and after a reload, as the inbox does."
+      "accept": "After quarantining an inquiry in the studio, the studio shows Quarantined with the step in its timeline, before and after a reload, as the inbox does. The inbox has a Quarantine button, and Mark in progress takes a quarantined or spam inquiry out through the release step."
     },
     {
       "op": "task_note",
       "id": "D3-STUDIO-SHOWS-QUARANTINED",
-      "text": "Cause: the studio page read the stored status, which is SPAM for a held inquiry, instead of the shown status that the inbox and the detail API use. The timeline was loaded once per inquiry and not again after a status change. Test: adm-inquiry-studio-quarantine-real-flow."
+      "text": "Cause: the studio page read the stored status, which is SPAM for a held inquiry, instead of the shown status that the inbox and the detail API use. The timeline was loaded once per inquiry and not again after a status change. Test: adm-inquiry-studio-quarantine-real-flow. In the inbox, Mark in progress only claimed a spam inquiry and still said it was in progress; it now releases it first. The inbox had no quarantine button. Test: adm-inquiry-inbox-status-save."
     },
     {
       "op": "changelog",

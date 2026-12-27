@@ -121,6 +121,12 @@ describe('products pages on real data', () => {
     const list = () => PATCH(call('PATCH', { status: 'ACTIVE' }), { params: Promise.resolve({ productId: product.id }) })
     const status = () => id('SELECT status AS id FROM product WHERE id = $1', [product.id])
     expect((await list()).status).toBe(409)
+    // a title and description, all the product form can save, do not stand in for a spec
+    await id(
+      "INSERT INTO product_copy (tenant_id, product_id, locale, title, description, author_type, edited_by) VALUES ($1, $2, 'en', 'Lamp', 'A lamp', 'USER', $3) RETURNING product_id AS id",
+      [a.tenantId, product.id, a.userId],
+    )
+    expect((await list()).status).toBe(409)
     // a confirmed price says nothing about the product itself
     const confirm = async (attributeKey: string, value: unknown) =>
       confirmMerchantDraftFact(
