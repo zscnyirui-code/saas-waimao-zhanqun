@@ -84,10 +84,11 @@ export function getPrivacyRequest(db: Db, session: AdminSession, requestId: stri
 export function downloadPrivacyExport(db: Db, session: AdminSession, requestId: string) {
   return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
     await memberRole(tx, session)
-    const { rows } = await tx.query<{ content: string }>(`SELECT content FROM dsar_export_file WHERE tenant_id = $1::uuid AND ticket_id = $2::uuid`, [
-      session.tenantId,
-      requestId,
-    ])
+    // a file with the workspace's records is for its present owner only; row level security says the same
+    const { rows } = await tx.query<{ content: string }>(
+      `SELECT content FROM dsar_export_file WHERE tenant_id = $1::uuid AND ticket_id = $2::uuid AND (NOT holds_workspace OR app_member_can(tenant_id, 'tenant.delete_export'))`,
+      [session.tenantId, requestId],
+    )
     if (!rows[0]) throw new AppError('not_found', 'File not available')
     await tx.query(
       `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id)

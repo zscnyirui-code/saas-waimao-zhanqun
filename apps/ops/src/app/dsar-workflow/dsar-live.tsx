@@ -81,26 +81,28 @@ function Case({
         body: JSON.stringify(verb === 'export' ? { reason: values.reason } : { ...values, action: verb, outcome }),
       })
       if (!res.ok) {
-        const held = res.status === 409 && ((await res.json().catch(() => null)) as { reason?: string } | null)?.reason === 'legal_hold'
+        const why = res.status === 409 ? ((await res.json().catch(() => null)) as { reason?: string } | null)?.reason : undefined
         setNotice(
-          held
+          why === 'legal_hold'
             ? c.legalHold
-            : res.status === 409
-              ? c.conflict
-              : res.status === 403
-                ? c.forbidden
-                : res.status === 412
-                  ? c.precondition
-                  : res.status === 400
-                    ? c.invalid
-                    : c.failed,
+            : why === 'export_too_large'
+              ? c.exportTooLarge
+              : res.status === 409
+                ? c.conflict
+                : res.status === 403
+                  ? c.forbidden
+                  : res.status === 412
+                    ? c.precondition
+                    : res.status === 400
+                      ? c.invalid
+                      : c.failed,
         )
         return
       }
       if (verb === 'export') {
         const link = document.createElement('a')
         link.href = URL.createObjectURL(await res.blob())
-        link.download = `data-request-${caseRef.toLowerCase()}.json`
+        link.download = `data-request-${caseRef.toLowerCase()}.${res.headers?.get('content-type')?.includes('csv') ? 'csv' : 'json'}`
         link.click()
         URL.revokeObjectURL(link.href)
       }

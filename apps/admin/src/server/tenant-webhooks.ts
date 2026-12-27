@@ -83,6 +83,7 @@ export async function dispatchMemberWebhookEvent(params: {
   readonly eventType: TenantWebhookEventType
   readonly payload: Readonly<Record<string, unknown>>
   readonly webhookId?: string
+  readonly redeliveryOf?: string
   readonly fetchImpl?: typeof fetch
   readonly lookupImpl?: WebhookDnsLookupFn
 }): Promise<readonly DispatchedWebhookOutcome[]> {
@@ -93,6 +94,7 @@ export async function dispatchMemberWebhookEvent(params: {
     tenantId: params.session.tenantId,
     userId: params.session.userId,
     webhookId: params.webhookId,
+    redeliveryOf: params.redeliveryOf,
     eventType: params.eventType,
     payload: params.payload,
     fetchImpl: params.fetchImpl,

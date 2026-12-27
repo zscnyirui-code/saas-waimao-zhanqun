@@ -9,6 +9,16 @@ export type TenantWebhookEventType = (typeof TENANT_WEBHOOK_EVENTS)[number]
 
 export type WebhookDnsLookupFn = (hostname: string) => Promise<readonly { readonly address: string; readonly family: number }[]>
 
+/** Pauses before the second and later sends; after the last one the delivery stays failed */
+export const WEBHOOK_RETRY_DELAYS_SECONDS = [60, 300, 1800, 7200, 43_200] as const
+export const WEBHOOK_MAX_ATTEMPTS = WEBHOOK_RETRY_DELAYS_SECONDS.length + 1
+
+interface HookRow {
+  readonly webhook_id: string
+  readonly target_url: string
+  readonly signing_secret_ref: string
+}
+
 export interface DispatchedWebhookOutcome {
   readonly deliveryId: string
   readonly webhookId: string
@@ -185,19 +195,105 @@ async function runScopedTx<T>(
   return db.asTenant({ tenantId, userId, actor: 'MEMBER', ...(readOnly ? { readOnly: true } : {}) }, fn)
 }
 
+async function sendWebhook(
+  hook: HookRow,
+  input: {
+    readonly tenantId: string
+    readonly eventType: TenantWebhookEventType
+    readonly data: unknown
+    readonly deliveryId: string
+    readonly fetchImpl?: typeof fetch
+    readonly lookupImpl?: WebhookDnsLookupFn
+    readonly timeoutMs?: number
+  },
+) {
+  const { deliveryId } = input
+  const fetchFn = input.fetchImpl ?? globalThis.fetch
+  const isMockedFetch = input.fetchImpl !== undefined || (typeof fetchFn === 'function' && 'mock' in (fetchFn as unknown as Record<string, unknown>))
+  const timestampSec = Math.floor(Date.now() / 1000)
+  const envelopeObj = {
+    data: input.data,
+    event: input.eventType,
+    tenantId: input.tenantId,
+    timestamp: timestampSec,
+    webhookId: hook.webhook_id,
+    deliveryId,
+  }
+  const rawBody = JSON.stringify(envelopeObj)
+  // Decrypted only here, for this send. Without it nothing is sent and the delivery is recorded as failed
+  const secret = openWebhookSecret(hook.signing_secret_ref, input.tenantId)
+  const signatureHeader = secret === null ? '' : `sha256=${computeTenantWebhookHmac(secret, timestampSec, rawBody)}`
+
+  let deliveryStatus: 'DELIVERED' | 'FAILED' = 'FAILED'
+  let httpStatusCode: number | null = null
+  let responseExcerpt: string | null = null
+
+  // one limit for the whole send: the DNS lookup counts as much as the request
+  const signal = AbortSignal.timeout(input.timeoutMs ?? 5000)
+  const verified =
+    secret === null
+      ? ({ ok: false, reason: 'signing_secret_unavailable' } as const)
+      : await Promise.race([
+          verifyWebhookTargetUrlAndDns(hook.target_url, {
+            lookupImpl: input.lookupImpl,
+            allowRfc2606WhenFetchMocked: isMockedFetch && !input.lookupImpl,
+          }),
+          new Promise<{ readonly ok: false; readonly reason: string }>((resolve) =>
+            signal.addEventListener('abort', () => resolve({ ok: false, reason: 'dns_timeout' }), { once: true }),
+          ),
+        ])
+
+  if (!verified.ok) {
+    deliveryStatus = 'FAILED'
+    responseExcerpt = verified.reason
+  } else {
+    try {
+      const res = await fetchFn(verified.url.toString(), {
+        method: 'POST',
+        redirect: 'error',
+        signal,
+        headers: {
+          'Content-Type': 'application/json; charset=utf-8',
+          'User-Agent': 'TradePlatform-Webhook/1.0',
+          'X-Webhook-Event': input.eventType,
+          'X-Webhook-Delivery-Id': deliveryId,
+          'X-Webhook-Timestamp': String(timestampSec),
+          'X-Webhook-Signature': signatureHeader,
+        },
+        body: rawBody,
+      })
+      httpStatusCode = res.status
+      // PostgreSQL text cannot hold a NUL byte: storing one would fail the whole result
+      const text = (await res.text().catch(() => '')).replaceAll('\u0000', '').trim()
+      if (res.status >= 200 && res.status < 300) {
+        deliveryStatus = 'DELIVERED'
+        responseExcerpt = text ? text.slice(0, 240) : `HTTP ${res.status}`
+      } else {
+        deliveryStatus = 'FAILED'
+        responseExcerpt = text ? text.slice(0, 240) : `HTTP ${res.status}`
+      }
+    } catch (err) {
+      deliveryStatus = 'FAILED'
+      responseExcerpt = (err instanceof Error ? err.message : 'webhook_network_error').slice(0, 240)
+    }
+  }
+  return { rawBody, signatureHeader, deliveryStatus, httpStatusCode, responseExcerpt }
+}
+
 export async function dispatchTenantWebhooksForEvent(params: {
   readonly db: Db
   readonly actorMode: 'public' | 'member'
   readonly tenantId: string
   readonly userId?: string
   readonly webhookId?: string
+  readonly redeliveryOf?: string
   readonly eventType: TenantWebhookEventType
   readonly payload: Readonly<Record<string, unknown>>
   readonly fetchImpl?: typeof fetch
   readonly lookupImpl?: WebhookDnsLookupFn
 }): Promise<readonly DispatchedWebhookOutcome[]> {
   const hooks = await runScopedTx(params.db, params.actorMode, params.tenantId, params.userId, true, async (tx) => {
-    const res = await tx.query<{ webhook_id: string; target_url: string; signing_secret_ref: string }>(
+    const res = await tx.query<HookRow & Record<string, unknown>>(
       'SELECT webhook_id::text AS webhook_id, target_url, signing_secret_ref FROM g6_list_active_webhooks_for_event($1::uuid, $2)',
       [params.tenantId, params.eventType],
     )
@@ -207,76 +303,21 @@ export async function dispatchTenantWebhooksForEvent(params: {
   const filtered = params.webhookId ? hooks.filter((h) => h.webhook_id === params.webhookId) : hooks
   if (filtered.length === 0) return []
 
-  const fetchFn = params.fetchImpl ?? globalThis.fetch
-  const isMockedFetch = params.fetchImpl !== undefined || (typeof fetchFn === 'function' && 'mock' in (fetchFn as unknown as Record<string, unknown>))
-
   const outcomes: DispatchedWebhookOutcome[] = []
 
   for (const hook of filtered) {
-    const deliveryId = randomUUID()
-    const timestampSec = Math.floor(Date.now() / 1000)
-    const envelopeObj = {
+    const rowId = randomUUID()
+    // a send again keeps the id the receiver already knows; its record is a row of its own
+    const deliveryId = params.redeliveryOf ?? rowId
+    const { rawBody, signatureHeader, deliveryStatus, httpStatusCode, responseExcerpt } = await sendWebhook(hook, {
+      ...params,
       data: params.payload,
-      event: params.eventType,
-      tenantId: params.tenantId,
-      timestamp: timestampSec,
-      webhookId: hook.webhook_id,
       deliveryId,
-    }
-    const rawBody = JSON.stringify(envelopeObj)
-    // Decrypted only here, for this send. Without it nothing is sent and the delivery is recorded as failed
-    const secret = openWebhookSecret(hook.signing_secret_ref, params.tenantId)
-    const signatureHeader = secret === null ? '' : `sha256=${computeTenantWebhookHmac(secret, timestampSec, rawBody)}`
-
-    let deliveryStatus: 'DELIVERED' | 'FAILED' = 'FAILED'
-    let httpStatusCode: number | null = null
-    let responseExcerpt: string | null = null
-
-    const verified =
-      secret === null
-        ? ({ ok: false, reason: 'signing_secret_unavailable' } as const)
-        : await verifyWebhookTargetUrlAndDns(hook.target_url, {
-            lookupImpl: params.lookupImpl,
-            allowRfc2606WhenFetchMocked: isMockedFetch && !params.lookupImpl,
-          })
-
-    if (!verified.ok) {
-      deliveryStatus = 'FAILED'
-      responseExcerpt = verified.reason
-    } else {
-      try {
-        const res = await fetchFn(verified.url.toString(), {
-          method: 'POST',
-          redirect: 'error',
-          signal: AbortSignal.timeout(5000),
-          headers: {
-            'Content-Type': 'application/json; charset=utf-8',
-            'User-Agent': 'TradePlatform-Webhook/1.0',
-            'X-Webhook-Event': params.eventType,
-            'X-Webhook-Delivery-Id': deliveryId,
-            'X-Webhook-Timestamp': String(timestampSec),
-            'X-Webhook-Signature': signatureHeader,
-          },
-          body: rawBody,
-        })
-        httpStatusCode = res.status
-        const text = (await res.text().catch(() => '')).trim()
-        if (res.status >= 200 && res.status < 300) {
-          deliveryStatus = 'DELIVERED'
-          responseExcerpt = text ? text.slice(0, 240) : `HTTP ${res.status}`
-        } else {
-          deliveryStatus = 'FAILED'
-          responseExcerpt = text ? text.slice(0, 240) : `HTTP ${res.status}`
-        }
-      } catch (err) {
-        deliveryStatus = 'FAILED'
-        responseExcerpt = (err instanceof Error ? err.message : 'webhook_network_error').slice(0, 240)
-      }
-    }
+    })
 
     await runScopedTx(params.db, params.actorMode, params.tenantId, params.userId, false, async (tx) => {
       await tx.query('SELECT g6_record_webhook_delivery_result($1::uuid, $2::uuid, $3::uuid, $4, $5::jsonb, $6, $7, $8, $9)', [
-        deliveryId,
+        rowId,
         params.tenantId,
         hook.webhook_id,
         params.eventType,
@@ -301,6 +342,116 @@ export async function dispatchTenantWebhooksForEvent(params: {
   }
 
   return outcomes
+}
+
+/**
+ * Sends the failed deliveries whose time has come, for every workspace; run by the minute job under the worker's database
+ * entry. Each send repeats the address checks and uses the endpoint as it is now, with the delivery id of the first one.
+ */
+export async function retryDueWebhookDeliveries(
+  db: Db,
+  options: {
+    readonly fetchImpl?: typeof fetch
+    readonly lookupImpl?: WebhookDnsLookupFn
+    readonly limit?: number
+    /** one workspace's share of a run, so that its slow or failing endpoint does not take the others' turn */
+    readonly perTenant?: number
+    /** no further delivery is taken once the run has lasted this long; the rest stay due */
+    readonly budgetMs?: number
+  } = {},
+): Promise<{ readonly delivered: number; readonly failed: number }> {
+  const system = { workflowKey: 'g6.webhook.retry', runId: randomUUID() }
+  const total = { delivered: 0, failed: 0 }
+  const taken = new Map<string, number>()
+  const started = Date.now()
+  for (let i = 0; i < (options.limit ?? 50) && Date.now() - started < (options.budgetMs ?? 20_000); i += 1) {
+    const full = [...taken].filter(([, n]) => n >= (options.perTenant ?? 2)).map(([tenantId]) => tenantId)
+    const due = await db.asSystem(system, async (tx) => {
+      // taken for ten minutes, so that an overlapping run leaves it alone and a crashed one does not lose it
+      const { rows } = await tx.query<{
+        id: string
+        tenant_id: string
+        webhook_id: string
+        event_type: TenantWebhookEventType
+        payload: { data?: unknown; deliveryId?: string }
+        attempts: number
+      }>(
+        `UPDATE tenant_webhook_delivery SET next_attempt_at = now() + interval '10 minutes'
+          WHERE id = (SELECT id FROM tenant_webhook_delivery WHERE delivery_status = 'FAILED' AND next_attempt_at <= now()
+                         AND NOT tenant_id = ANY ($1::uuid[])
+                       ORDER BY next_attempt_at LIMIT 1 FOR UPDATE SKIP LOCKED)
+          RETURNING id::text, tenant_id::text, webhook_id::text, event_type, payload, attempts`,
+        [full],
+      )
+      const row = rows[0]
+      if (!row) return null
+      const hook = (
+        await tx.query<HookRow & Record<string, unknown>>(
+          `SELECT id::text AS webhook_id, target_url, signing_secret_ref FROM tenant_webhook_endpoint
+            WHERE tenant_id = $1::uuid AND id = $2::uuid AND active AND $3 = ANY (subscribed_events)`,
+          [row.tenant_id, row.webhook_id, row.event_type],
+        )
+      ).rows[0]
+      // switched off or unsubscribed since: nothing more is sent
+      if (!hook)
+        await tx.query('UPDATE tenant_webhook_delivery SET next_attempt_at = NULL WHERE tenant_id = $1::uuid AND id = $2::uuid', [row.tenant_id, row.id])
+      return { row, hook }
+    })
+    if (!due) break
+    const { row, hook } = due
+    taken.set(row.tenant_id, (taken.get(row.tenant_id) ?? 0) + 1)
+    if (!hook) continue
+
+    const attempts = row.attempts + 1
+    const pause = attempts < WEBHOOK_MAX_ATTEMPTS ? (WEBHOOK_RETRY_DELAYS_SECONDS[attempts - 1] ?? null) : null
+    // one row's error is its own: the attempt still counts and the run goes on
+    try {
+      const sent = await sendWebhook(hook, {
+        tenantId: row.tenant_id,
+        eventType: row.event_type,
+        data: row.payload.data,
+        deliveryId: row.payload.deliveryId ?? row.id,
+        fetchImpl: options.fetchImpl,
+        lookupImpl: options.lookupImpl,
+      })
+      await db.asSystem(system, async (tx) => {
+        // next_attempt_at is cleared when the merchant sends it again by hand meanwhile; that is not undone
+        await tx.query(
+          `UPDATE tenant_webhook_delivery
+              SET delivery_status = $3, http_status_code = $4, response_excerpt = left($5, 500), signature_header = $6, attempts = $7,
+                  delivered_at = CASE WHEN $3 = 'DELIVERED' THEN now() END, next_attempt_at = now() + make_interval(secs => $8::int)
+            WHERE tenant_id = $1::uuid AND id = $2::uuid AND next_attempt_at IS NOT NULL`,
+          [
+            row.tenant_id,
+            row.id,
+            sent.deliveryStatus,
+            sent.httpStatusCode,
+            sent.responseExcerpt,
+            sent.signatureHeader,
+            attempts,
+            sent.deliveryStatus === 'FAILED' ? pause : null,
+          ],
+        )
+        await tx.query(
+          `UPDATE tenant_webhook_endpoint SET last_status_code = coalesce($3, last_status_code), delivery_verified = delivery_verified OR $4
+            WHERE tenant_id = $1::uuid AND id = $2::uuid`,
+          [row.tenant_id, row.webhook_id, sent.httpStatusCode, sent.deliveryStatus === 'DELIVERED'],
+        )
+      })
+      total[sent.deliveryStatus === 'DELIVERED' ? 'delivered' : 'failed'] += 1
+    } catch (error) {
+      console.error(`webhook retry ${row.id} failed`, error instanceof Error ? error.message : error)
+      await db.asSystem(system, (tx) =>
+        tx.query(
+          `UPDATE tenant_webhook_delivery SET attempts = $3, next_attempt_at = now() + make_interval(secs => $4::int)
+            WHERE tenant_id = $1::uuid AND id = $2::uuid AND next_attempt_at IS NOT NULL`,
+          [row.tenant_id, row.id, attempts, pause],
+        ),
+      )
+      total.failed += 1
+    }
+  }
+  return total
 }
 
 export function extractUtmFromSearchParams(searchParams?: URLSearchParams | Readonly<Record<string, string | undefined>> | null): Record<string, string> {
