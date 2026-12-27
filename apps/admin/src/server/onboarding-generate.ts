@@ -4,12 +4,15 @@
 import { isDeepStrictEqual } from 'node:util'
 import { AppError, assertCan, isRole, isSiteLocale, type SiteLocale } from '@platform/core'
 import type { Db, Tx } from '@platform/db'
+import { extractPersistedInquiryFormFromSiteSettings } from '@platform/db-repositories/c3-inquiry-settings'
 import { getBuiltinThemeById } from '@platform/renderer/builtin-themes'
 import { coreRegistry, type PageData, type PageType, type SiteSettings, siteSettingsSchema } from '@platform/sitespec'
 import { z } from 'zod'
 import { demoHomePage } from '@/app/editor/demo-page'
+import { createDefaultInquiryDesignerFields } from '@/app/editor/form-designer/form-designer-model'
 import { fromPuckData } from '@/editor/puck-data'
 import { createSitePageInTx, replaceSitePageDraftInTx } from '@/server/editor-lifecycle'
+import { saveInquiryDesigner } from '@/server/inquiry-form-designer'
 import { buildDefaultCompliancePage } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
 
@@ -48,6 +51,24 @@ function skeletonPage(type: PageType, locale: SiteLocale, company: Company, fact
   const zh = locale.startsWith('zh')
   const name = nameFor(company, locale)
   const inquiry = buildDefaultCompliancePage('HOME', locale).content
+  // Lists whatever is on sale when the site is published; the published page leaves it out while there is nothing
+  const products =
+    type === 'HOME'
+      ? [
+          {
+            type: 'ProductGrid',
+            props: {
+              id: 'home-products',
+              _v: 1,
+              title: zh ? '产品' : 'Products',
+              source: { kind: 'all' },
+              limit: 12,
+              columns: 3,
+              showInquiryButton: true,
+            },
+          },
+        ]
+      : []
   const table =
     facts.length > 0
       ? [
@@ -65,7 +86,12 @@ function skeletonPage(type: PageType, locale: SiteLocale, company: Company, fact
       : []
   return {
     root: { props: { title: type === 'HOME' ? (zh ? '首页' : 'Home') : zh ? '公司介绍' : 'Company' } },
-    content: [{ type: 'Hero', props: { id: 'company-hero', _v: 1, headline: name, media: { kind: 'none' }, align: 'start' } }, ...table, ...inquiry],
+    content: [
+      { type: 'Hero', props: { id: 'company-hero', _v: 1, headline: name, media: { kind: 'none' }, align: 'start' } },
+      ...products,
+      ...table,
+      ...inquiry,
+    ],
   } as PageData
 }
 
@@ -74,11 +100,14 @@ export function starterHomePage(companyName: string): PageData {
   return skeletonPage('HOME', 'en', { legal_name: companyName, display_name_zh: null }, [])
 }
 
+/** The starter page of workspaces that signed up before it listed products */
+const withoutProducts = (page: PageData): PageData => ({ ...page, content: page.content.filter((block) => block.type !== 'ProductGrid') })
+
 /** True while a home page is still exactly what signup put there, so generating may replace it. */
 function isUntouchedSeed(version: number, stored: unknown, companyName: string): boolean {
   return (
     version === 1 &&
-    [starterHomePage(companyName), demoHomePage('en')].some((seed) => {
+    [starterHomePage(companyName), withoutProducts(starterHomePage(companyName)), demoHomePage('en')].some((seed) => {
       const parsed = fromPuckData(seed, coreRegistry)
       return parsed.ok && isDeepStrictEqual(stored, parsed.page)
     })
@@ -138,10 +167,24 @@ function initialSettings(
   })
 }
 
+/** A new site starts with the form the designer offers, saved, so publishing does not wait for a visit there. */
+async function saveStartingInquiryForm(db: Db, session: AdminSession): Promise<void> {
+  const site = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
+    const res = await tx.query<{ id: string; settings: unknown }>(
+      'SELECT id, settings FROM site WHERE tenant_id = app_tenant_id() ORDER BY created_at, id LIMIT 1',
+    )
+    return res.rows[0]
+  })
+  if (!site || extractPersistedInquiryFormFromSiteSettings(site.settings)) return
+  await saveInquiryDesigner(db, session, site.id, {
+    fields: createDefaultInquiryDesignerFields().map((f) => ({ key: f.key, visibility: f.visibility, labels: { ...f.labels } })),
+  })
+}
+
 export async function generateOnboardingDraft(db: Db, session: AdminSession, input: z.infer<typeof generateDraftSchema>): Promise<GeneratedDraft> {
   if (!getBuiltinThemeById(input.builtinThemeId)) throw new AppError('validation_failed', 'unknown style')
   const { tenantId, userId } = session
-  return db.asTenant({ tenantId, userId, actor: 'MEMBER' }, async (tx) => {
+  const draft = await db.asTenant<GeneratedDraft>({ tenantId, userId, actor: 'MEMBER' }, async (tx) => {
     const access = await tx.query<Company & { role: string }>(
       `SELECT m.role, t.legal_name, t.display_name_zh FROM tenant t JOIN membership m ON m.tenant_id = t.id
         WHERE t.id = $1 AND t.status IN ('ONBOARDING', 'ACTIVE') AND m.user_id = $2 AND m.status = 'ACTIVE'`,
@@ -235,6 +278,8 @@ export async function generateOnboardingDraft(db: Db, session: AdminSession, inp
       routes: PAGES.filter((p) => pageIds.has(p.type)).map((p) => routeOf.get(p.type) ?? p.route),
     }
   })
+  await saveStartingInquiryForm(db, session)
+  return draft
 }
 
 /** Theme id saved for this workspace's site, so a reload shows the style that was generated. */

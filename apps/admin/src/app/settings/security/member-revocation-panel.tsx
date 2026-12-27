@@ -3,6 +3,8 @@
 import type { Role } from '@platform/core'
 import type { EnabledAdminLocale } from '@platform/i18n'
 import { useRef, useState } from 'react'
+import { validateSixDigitDynamicCode } from '@/app/team/member-offboard/member-offboard-model'
+import { StepUpCodeField } from '@/components/step-up-code-field'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog, type ConfirmSummaryItem } from '@/components/ui/confirm-dialog'
 import { ForbiddenStateCard } from './forbidden-state'
@@ -27,7 +29,8 @@ export interface MemberSessionRevocationPanelProps {
   readonly removedReceipt: RemovedMemberReceipt | null
   readonly onDismissReceipt: () => void
   readonly onRetry: () => void
-  readonly onRemoveMember: (member: RemovableMemberRecord) => Promise<void>
+  readonly onRemoveMember: (member: RemovableMemberRecord, stepUpCode?: string) => Promise<void>
+  readonly stepUpRequired?: boolean
 }
 
 export function MemberSessionRevocationPanel({
@@ -43,10 +46,12 @@ export function MemberSessionRevocationPanel({
   onDismissReceipt,
   onRetry,
   onRemoveMember,
+  stepUpRequired = false,
 }: MemberSessionRevocationPanelProps) {
   const t = copy.memberRevocation
   const activeTriggerRef = useRef<HTMLElement | null>(null)
   const [pendingMember, setPendingMember] = useState<RemovableMemberRecord | null>(null)
+  const [stepUpCode, setStepUpCode] = useState('')
 
   const canManage = canActorManageMembers(actorRole, permissionDenied)
   const showForbidden = permissionDenied || (backendConnected && !canManage)
@@ -238,6 +243,7 @@ export function MemberSessionRevocationPanel({
                             disabled={loading}
                             onClick={(event) => {
                               activeTriggerRef.current = event.currentTarget
+                              setStepUpCode('')
                               setPendingMember(member)
                             }}
                             className="min-h-11 border-danger/30 text-danger hover:bg-danger-soft"
@@ -274,11 +280,23 @@ export function MemberSessionRevocationPanel({
         confirmLabel={t.confirmSubmit}
         cancelLabel={t.confirmCancel}
         returnFocusRef={activeTriggerRef}
+        confirmDisabled={stepUpRequired && !validateSixDigitDynamicCode(stepUpCode)}
         onConfirm={async () => {
           if (!pendingMember) return
-          await onRemoveMember(pendingMember)
+          if (!stepUpRequired) {
+            await onRemoveMember(pendingMember)
+            return
+          }
+          try {
+            await onRemoveMember(pendingMember, stepUpCode.trim())
+          } finally {
+            // a code is good once
+            setStepUpCode('')
+          }
         }}
-      />
+      >
+        {stepUpRequired && pendingMember ? <StepUpCodeField locale={locale} value={stepUpCode} error={null} onChange={setStepUpCode} /> : null}
+      </ConfirmDialog>
     </section>
   )
 }

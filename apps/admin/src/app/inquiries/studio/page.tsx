@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
+import { isErasedBuyer } from '@/server/erased-inquiry'
 import { SHOWN_STATUS_SQL } from '@/server/inquiry-actions'
 import { requireSession } from '@/server/session'
 import { buildInquiryStudioScopeKey, type InquiryStudioSnapshotInput, normalizeInquiryActorRole } from './inquiry-studio-model'
@@ -153,6 +154,7 @@ export default async function InquiryStudioPage() {
             message: row.message,
             receivedAtIso: row.received_at.toISOString(),
             piiRedacted,
+            ...(isErasedBuyer(row) ? { buyerErased: true } : {}),
             draft: drafts.get(row.id) ?? null,
           })),
         } satisfies InquiryStudioSnapshotInput

@@ -284,6 +284,9 @@ const LIVE_PRODUCT_COPY = {
     specBlockedReceipt: '当前产品尚无已确认事实参数（或尚未保存入库），已拒绝复制未核实字段。请先前往资料与事实完成人工确认。',
     goToFactsCta: '前往资料与事实核验参数',
     drawerSubtitle: '参数只能引用已确认的事实。保存后写入本工作区的产品目录。',
+    editTitle: '编辑产品',
+    duplicateNotice: '未保存：本工作区已有产品使用了这个网址标识 (slug) 或 SKU 编码，请换一个。',
+    specsCta: '为本产品添加或确认参数',
     syncPanelTitle: '站点编辑器与发布台同步入口',
     syncPanelHint: '保存产品资料后不会静默改写线上买家站；请前往可视化编辑器编排区块，并在站点发布台执行质检与静态编译上线。',
     syncPanelIncompleteHint: '提示：当前产品尚未绑定已确认事实参数，上线质检门禁将阻断未核实产品公开展示。',
@@ -333,6 +336,9 @@ const LIVE_PRODUCT_COPY = {
     specBlockedReceipt: 'No confirmed fact parameters are bound to this product yet; copying unverified draft fields is blocked.',
     goToFactsCta: 'Confirm specs in Facts & Ledger',
     drawerSubtitle: 'Parameters may reference confirmed ledger facts only. Saving writes to this workspace catalog.',
+    editTitle: 'Edit product',
+    duplicateNotice: 'Not saved: another product in this workspace already uses this URL slug or SKU. Choose a different one.',
+    specsCta: 'Add or confirm specs for this product',
     syncPanelTitle: 'Site Editor & Release Console Sync',
     syncPanelHint:
       'Catalog updates never silently mutate your live storefront. Arrange product blocks in Site Editor, then run QA and publish in Release Console.',
@@ -440,7 +446,7 @@ export function ProductsCatalogWorkbench({
   const [formCopyTitleEn, setFormCopyTitleEn] = useState('')
   const [formCopyDescEn, setFormCopyDescEn] = useState('')
   const [liveBusy, setLiveBusy] = useState(false)
-  const [liveFeedback, setLiveFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null)
+  const [liveFeedback, setLiveFeedback] = useState<{ kind: 'ok' | 'err'; text: string; specsFor?: string } | null>(null)
   const [specShareFeedback, setSpecShareFeedback] = useState<SpecShareFeedback | null>(null)
   const [syncPanelOpen, setSyncPanelOpen] = useState(false)
   const lastAnnouncedSpecRef = useRef('')
@@ -652,6 +658,16 @@ export function ProductsCatalogWorkbench({
     try {
       let targetId = editingId
       let latestRow: MerchantProductRowView | null = null
+      // Keep every stored state at once: a later step may fail, and the next save has to update this product
+      const keep = (row: MerchantProductRowView) => {
+        latestRow = row
+        setEditingId(row.id)
+        setSnapshot((prev) => {
+          const base = prev ?? { products: [], categories: [], uploadedImageAssets: [] }
+          const exists = base.products.some((x) => x.id === row.id)
+          return { ...base, products: exists ? base.products.map((x) => (x.id === row.id ? row : x)) : [row, ...base.products] }
+        })
+      }
 
       if (!targetId) {
         const createRes = await fetch('/api/merchant/products', {
@@ -670,12 +686,12 @@ export function ProductsCatalogWorkbench({
           }),
         })
         if (!createRes.ok) {
-          setLiveFeedback({ kind: 'err', text: lt.errorNotice })
+          setLiveFeedback({ kind: 'err', text: createRes.status === 409 ? lt.duplicateNotice : lt.errorNotice })
           return
         }
         const created = (await createRes.json()) as { product: MerchantProductRowView }
         targetId = created.product.id
-        latestRow = created.product
+        keep(created.product)
       }
 
       // 内容有变化才写文案；服务端在一个事务里写入，上架状态不动
@@ -699,43 +715,48 @@ export function ProductsCatalogWorkbench({
           body: JSON.stringify({ expected: baseline, next, keepListed: true }),
         })
         copyFailed = !copyRes.ok
+        const stored = latestRow ?? activeEditingProduct
+        if (copyRes.ok && stored) keep({ ...stored, enCopy: next })
       }
 
+      let refusal: string | null = null
+
       if (targetId && (editingId !== null || formStatus !== 'DRAFT' || formCopyTitleEn.trim() || formPhotoId !== null)) {
-        const patchRes = await fetch(`/api/merchant/products/${targetId}/basic`, {
-          method: 'PATCH',
-          mode: 'same-origin',
-          cache: 'no-store',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            nameZh: trimmedName,
-            slug: trimmedSlug,
-            sku: formSku.trim() || null,
-            modelNo: formModelNo.trim() || null,
-            status: formStatus,
-            ...photo,
-            ...patchTradeFields,
-          }),
-        })
+        const patch = (status?: string) =>
+          fetch(`/api/merchant/products/${targetId}/basic`, {
+            method: 'PATCH',
+            mode: 'same-origin',
+            cache: 'no-store',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              nameZh: trimmedName,
+              slug: trimmedSlug,
+              sku: formSku.trim() || null,
+              modelNo: formModelNo.trim() || null,
+              status,
+              ...photo,
+              ...patchTradeFields,
+            }),
+          })
+        let patchRes = await patch(formStatus)
+        if (patchRes.status === 409) {
+          const draft = (latestRow ?? activeEditingProduct)?.status === 'DRAFT'
+          refusal = await unconfirmedSpecsText(patchRes.clone(), locale, draft ? true : 'kept')
+          // refused only for going live: store everything else and leave the status as it is
+          if (refusal) patchRes = await patch()
+        }
         if (!patchRes.ok) {
-          setLiveFeedback({ kind: 'err', text: (await unconfirmedSpecsText(patchRes, locale)) ?? lt.errorNotice })
+          setLiveFeedback({ kind: 'err', text: patchRes.status === 409 ? lt.duplicateNotice : lt.errorNotice })
           return
         }
         const patched = (await patchRes.json()) as { product: MerchantProductRowView }
-        latestRow = patched.product
+        keep(patched.product)
+        if (refusal) setFormStatus(patched.product.status as 'DRAFT' | 'ACTIVE' | 'DISCONTINUED')
       }
 
-      if (latestRow) {
-        const savedRow = latestRow
-        setEditingId(savedRow.id)
-        setSnapshot((prev) => {
-          const base = prev ?? { products: [], categories: [], uploadedImageAssets: [] }
-          const exists = base.products.some((x) => x.id === savedRow.id)
-          return {
-            ...base,
-            products: exists ? base.products.map((x) => (x.id === savedRow.id ? savedRow : x)) : [savedRow, ...base.products],
-          }
-        })
+      if (refusal && targetId) {
+        setLiveFeedback({ kind: 'err', text: copyFailed ? `${refusal} ${lt.copyNotSavedNotice}` : refusal, specsFor: targetId })
+      } else if (latestRow) {
         setLiveFeedback(copyFailed ? { kind: 'err', text: lt.copyNotSavedNotice } : { kind: 'ok', text: lt.savedNotice })
       }
     } catch {
@@ -1042,7 +1063,7 @@ export function ProductsCatalogWorkbench({
           </Breadcrumb>
 
           <SheetHeader className="gap-2">
-            <SheetTitle className="type-h2 text-ink">{p.detail.title}</SheetTitle>
+            <SheetTitle className="type-h2 text-ink">{liveEnabled && editingId ? lt.editTitle : p.detail.title}</SheetTitle>
             <SheetDescription className="type-body text-ink-muted">{liveEnabled ? lt.drawerSubtitle : p.detail.subtitle}</SheetDescription>
             <div className="flex flex-wrap items-center gap-2 pt-1">
               {liveEnabled ? (
@@ -1405,6 +1426,15 @@ export function ProductsCatalogWorkbench({
                     >
                       {liveFeedback.text}
                     </p>
+                  ) : null}
+                  {liveFeedback?.specsFor ? (
+                    <Link
+                      href={`/facts?product=${liveFeedback.specsFor}`}
+                      data-product-specs-link=""
+                      className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line bg-surface px-3 py-1.5 text-xs font-medium text-brand hover:bg-surface-hover"
+                    >
+                      {lt.specsCta}
+                    </Link>
                   ) : null}
                 </fieldset>
               ) : detailTab === 'specs' ? (

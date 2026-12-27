@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "D2-INBOX-PHONE-AND-ERASED",
+      "title": "Inbox loads on the phone, erased buyers get no reply controls",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "D2",
+      "deps": [],
+      "accept": "The phone inbox loads on open; an ended session links to sign-in; an erased buyer cannot be answered or quoted; an infected file is named as such"
+    },
+    {
+      "op": "task_note",
+      "id": "D2-INBOX-PHONE-AND-ERASED",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-27",
+      "task": "D2-INBOX-PHONE-AND-ERASED",
+      "title": "Inbox loads on the phone, erased buyers get no reply controls",
+      "summary": "Phone inbox loads by itself; erased buyers, infected files and ended sessions say what is wrong."
+    }
+  ]
+}

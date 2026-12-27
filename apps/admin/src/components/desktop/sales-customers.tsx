@@ -23,6 +23,7 @@ import {
   parseDueFollowUpsPayload,
   parseEditBaselinesPayload,
 } from '@/app/customers/customers-crm-model'
+import { formatCountryLabel } from '@/app/customers/directory/contacts-directory-model'
 import { DrawerPrivacy } from '@/app/customers/drawer-privacy'
 import { Icon } from '@/components/icons'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
@@ -700,7 +701,7 @@ export function SalesCustomersDesktop({
                           {row.companyName ?? row.company}
                         </th>
                         <td className="type-body px-3 py-3 text-ink">{row.contact}</td>
-                        <td className="type-body px-3 py-3 text-ink-muted">{row.country}</td>
+                        <td className="type-body px-3 py-3 text-ink-muted">{formatCountryLabel(row.country, locale)}</td>
                         <td className="type-body px-3 py-3 tabular-nums text-ink">{row.inquiriesCount}</td>
                         <td className="type-body px-3 py-3 tabular-nums text-ink">{row.revenueDisplay || copy.common.dash}</td>
                         <td className="type-body px-3 py-3 text-ink-muted">{row.lastInteraction}</td>
@@ -761,7 +762,7 @@ export function SalesCustomersDesktop({
               <div className="min-w-0">
                 <SheetTitle className="type-h2 text-ink">{detailTarget?.company ?? t.detail.crumbFallback}</SheetTitle>
                 <SheetDescription className="type-body mt-1 text-ink-muted">
-                  {detailTarget ? `${detailTarget.country} · ${detailTarget.tag} · ${detailTarget.owner}` : t.detail.subtitleEmpty}
+                  {detailTarget ? `${formatCountryLabel(detailTarget.country, locale)} · ${detailTarget.tag} · ${detailTarget.owner}` : t.detail.subtitleEmpty}
                 </SheetDescription>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -918,7 +919,7 @@ export function SalesCustomersDesktop({
               <section className="space-y-2 rounded-[var(--radius-card)] border border-line bg-surface p-4">
                 <h3 className="type-h3 text-ink">{t.detail.companyInfoTitle}</h3>
                 <DataRow label={t.detail.companyFields.domain} value={detailTarget?.domain || copy.common.dash} />
-                <DataRow label={t.detail.companyFields.country} value={detailTarget?.country ?? copy.common.dash} />
+                <DataRow label={t.detail.companyFields.country} value={detailTarget ? formatCountryLabel(detailTarget.country, locale) : copy.common.dash} />
                 <DataRow label={t.detail.companyFields.tag} value={detailTarget?.tag ?? copy.common.dash} />
                 <DataRow label={t.detail.companyFields.source} value={detailTarget ? contactSourceLabel(detailTarget.source, locale) : copy.common.dash} />
               </section>

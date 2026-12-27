@@ -4,7 +4,10 @@ import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { LocalDemoNotice } from '@/components/local-demo-notice'
 import { Button } from '@/components/ui/button'
+import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
+import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
+import { hasTwoFactor } from '@/server/members-audit-pg'
 import { requireSession } from '@/server/session'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
@@ -24,6 +27,13 @@ export default async function SettingsSecurityPage() {
     rawTenantId: session.tenantId,
     rawUserId: session.userId,
   })
+
+  let stepUpRequired = false
+  if (!unprovisionedDemo && hasConfiguredDatabaseUrl() && isValidUuid(session.tenantId) && isValidUuid(session.userId)) {
+    stepUpRequired = await getDb()
+      .then((db) => hasTwoFactor(db, session))
+      .catch(() => true)
+  }
 
   return (
     <AppShell current="/settings/security" title={copy.pageTitle}>
@@ -46,7 +56,11 @@ export default async function SettingsSecurityPage() {
           </div>
         </header>
 
-        {unprovisionedDemo ? <LocalDemoNotice locale={locale} /> : <RolesDevicesWorkbench locale={locale} initialSnapshot={initialSnapshot} autoFetch />}
+        {unprovisionedDemo ? (
+          <LocalDemoNotice locale={locale} />
+        ) : (
+          <RolesDevicesWorkbench locale={locale} initialSnapshot={initialSnapshot} stepUpRequired={stepUpRequired} autoFetch />
+        )}
       </div>
     </AppShell>
   )

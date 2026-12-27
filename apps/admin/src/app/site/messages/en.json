@@ -17,7 +17,9 @@
       "drafts": "Draft",
       "pages": "Draft pages: {count}",
       "changed": "Pages edited since the last publish: {count}",
-      "visit": "Open live site"
+      "visit": "Open live site",
+      "outdatedTemplates": "Your live site was published with older page templates. Publish it again: until then buyers keep the old pages, and some older versions do not send the files a buyer attaches in the inquiry basket.",
+      "republish": "Go to publishing"
     },
     "primaryHeading": "Core Site Tools",
     "sectionsHeading": "Site Management Sections",

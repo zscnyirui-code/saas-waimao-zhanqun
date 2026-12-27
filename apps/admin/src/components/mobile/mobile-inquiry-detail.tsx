@@ -48,6 +48,7 @@ interface InquiryDetailPayload {
     readonly message: string
     readonly receivedAtIso: string
     readonly piiRedacted: boolean
+    readonly buyerErased?: boolean
   }
   readonly draft: {
     readonly id: string
@@ -106,7 +107,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
   const sheetDescId = useId()
   const replyErrorId = useId()
 
-  const [loadState, setLoadState] = useState<'loading' | 'loaded' | 'forbidden' | 'not-found' | 'error'>('loading')
+  const [loadState, setLoadState] = useState<'loading' | 'loaded' | 'signed-out' | 'forbidden' | 'not-found' | 'error'>('loading')
   const [detail, setDetail] = useState<InquiryDetailPayload | null>(null)
 
   const [tone, setTone] = useState<ReplyTone>('DETAILED')
@@ -147,6 +148,11 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
         cache: 'no-store',
       })
       if (seq !== reqSeqRef.current) return
+      if (res.status === 401) {
+        setDetail(null)
+        setLoadState('signed-out')
+        return
+      }
       if (res.status === 403) {
         setDetail(null)
         setLoadState('forbidden')
@@ -583,6 +589,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
   }
 
   const isReadOnly = detail?.inquiry.piiRedacted === true
+  const isErased = detail?.inquiry.buyerErased === true
   const canMutate = Boolean(detail && canReply && !isReadOnly && !replyForbidden)
   const buyerTitle = detail?.inquiry.buyerName ?? copy.buyerFallback
   const statusLabel = detail ? (statusMap[detail.inquiry.status] ?? detail.inquiry.status) : ''
@@ -635,15 +642,26 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
         </section>
       ) : null}
 
-      {loadState === 'forbidden' || loadState === 'not-found' || loadState === 'error' ? (
+      {loadState === 'signed-out' || loadState === 'forbidden' || loadState === 'not-found' || loadState === 'error' ? (
         <section
           data-detail-state={loadState}
           className="space-y-4 rounded-[var(--radius-card)] border border-danger/25 bg-surface p-5 shadow-[var(--shadow-card)]"
         >
           <h1 className="text-xl font-bold text-ink">{copy.pageTitle}</h1>
           <p role="alert" className="rounded-[var(--radius-control)] bg-danger-soft px-3.5 py-3 text-sm text-danger">
-            {loadState === 'forbidden' ? copy.forbiddenMessage : loadState === 'not-found' ? copy.notFoundMessage : copy.errorMessage}
+            {loadState === 'signed-out'
+              ? copy.signedOutMessage
+              : loadState === 'forbidden'
+                ? copy.forbiddenMessage
+                : loadState === 'not-found'
+                  ? copy.notFoundMessage
+                  : copy.errorMessage}
           </p>
+          {loadState === 'signed-out' ? (
+            <a href="/login" className="inline-flex min-h-11 items-center text-sm font-medium text-brand underline">
+              {copy.signInAction}
+            </a>
+          ) : null}
           {loadState === 'error' ? (
             <button
               type="button"
@@ -700,6 +718,12 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
             </section>
           ) : null}
 
+          {isErased ? (
+            <section data-buyer-erased="" role="status" className="rounded-[var(--radius-card)] border border-line bg-surface-muted p-4">
+              <p className="text-sm text-ink">{copy.erasedNotice}</p>
+            </section>
+          ) : null}
+
           {/* 买家资料卡 */}
           {detail.inquiry.insight ? <InquiryInsightPanel insight={detail.inquiry.insight} locale={locale} /> : null}
 
@@ -745,7 +769,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
           </section>
 
           {/* 双语回复草稿与批准发送区 */}
-          {canReply && !isReadOnly ? (
+          {canReply && !isReadOnly && !isErased ? (
             <section className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-base font-semibold text-ink">{copy.replySectionTitle}</h2>

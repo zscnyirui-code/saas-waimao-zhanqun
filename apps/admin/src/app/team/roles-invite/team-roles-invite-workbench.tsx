@@ -2,7 +2,12 @@
 
 import type { EnabledAdminLocale } from '@platform/i18n'
 import { type ChangeEvent, type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { resolveAssignableInviteRoles } from '@/app/settings/members/members-invite-model'
+import membersEn from '@/app/settings/members/messages.en.json'
+import membersZh from '@/app/settings/members/messages.zh-CN.json'
+import { validateSixDigitDynamicCode } from '@/app/team/member-offboard/member-offboard-model'
 import { Icon } from '@/components/icons'
+import { StepUpCodeField, stepUpCopy } from '@/components/step-up-code-field'
 import { Button } from '@/components/ui/button'
 import { SkeletonCard, SkeletonLine, SkeletonTable } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
@@ -32,11 +37,14 @@ import {
   type TeamCapabilityDomain,
   type TeamInvitationInput,
   type TeamRole,
+  type TeamRoleChoice,
   type TeamWorkspaceSnapshotInput,
   validateInvitationDraft,
 } from './team-roles-invite-model'
 
 export interface TeamRolesInviteWorkbenchProps {
+  /** true for an account with two-factor on: removing a member asks for its code */
+  readonly stepUpRequired?: boolean
   readonly locale: EnabledAdminLocale
   readonly initialSnapshot?: TeamWorkspaceSnapshotInput | null
   readonly autoFetch?: boolean
@@ -56,7 +64,7 @@ type ActionFeedbackState =
 interface PendingRoleConfirmState {
   readonly open: boolean
   readonly member: NormalizedTeamMember | null
-  readonly nextRole: TeamRole
+  readonly nextRole: TeamRoleChoice
 }
 
 interface PendingRemoveConfirmState {
@@ -113,8 +121,20 @@ function roleBadgeStyle(role: TeamRole): string {
   return 'border-line bg-surface-muted text-ink-muted'
 }
 
-export function TeamRolesInviteWorkbench({ locale, initialSnapshot, autoFetch, viewportMode = 'auto', nowMs }: TeamRolesInviteWorkbenchProps) {
+export function TeamRolesInviteWorkbench({
+  locale,
+  initialSnapshot,
+  autoFetch,
+  viewportMode = 'auto',
+  nowMs,
+  stepUpRequired = false,
+}: TeamRolesInviteWorkbenchProps) {
   const copy = locale === 'en' ? enMessages : zhMessages
+  // the role names of /settings/members, so one role reads the same on both pages
+  const roleNames: Readonly<Record<string, string>> = (locale === 'en' ? membersEn : membersZh).roles
+  const roleName = (role: TeamRoleChoice): string => roleNames[role.toUpperCase()] ?? copy.roles.member
+  const [stepUpCode, setStepUpCode] = useState('')
+  const [stepUpError, setStepUpError] = useState<string | null>(null)
   const baseId = useId()
   const inviteEmailRef = useRef<HTMLInputElement>(null)
   const retryTaskRef = useRef<(() => Promise<void>) | null>(null)
@@ -153,7 +173,7 @@ export function TeamRolesInviteWorkbench({ locale, initialSnapshot, autoFetch, v
 
   // 邀请表单状态
   const [inviteEmail, setInviteEmail] = useState('')
-  const [inviteRole, setInviteRole] = useState<TeamRole>('member')
+  const [inviteRole, setInviteRole] = useState<TeamRoleChoice>('sales')
   const [inviteValidationCode, setInviteValidationCode] = useState<InvitationValidationErrorCode | null>(null)
   const [submittingInvite, setSubmittingInvite] = useState(false)
   const [latestManualInviteUrl, setLatestManualInviteUrl] = useState<string | null>(null)
@@ -262,17 +282,19 @@ export function TeamRolesInviteWorkbench({ locale, initialSnapshot, autoFetch, v
   }, [copy.feedback.error500Action, hydrateWorkspace])
 
   const executeRolePatch = useCallback(
-    async (member: NormalizedTeamMember, nextRole: TeamRole, selectEl?: HTMLSelectElement | null) => {
+    async (member: NormalizedTeamMember, nextRole: TeamRoleChoice, selectEl?: HTMLSelectElement | null) => {
+      const shown = member.assignedRole ?? member.role
       const guard = evaluateMemberMutationGuard({
         actorRole,
         forbidden403,
         members,
         targetMemberId: member.id,
         intent: 'change-role',
-        nextRole,
+        nextRole: normalizeTeamRole(nextRole),
+        nextAssignedRole: nextRole,
       })
       if (!guard.allowed || typeof fetch !== 'function') {
-        if (selectEl) selectEl.value = member.role
+        if (selectEl) selectEl.value = shown
         return
       }
 
@@ -289,14 +311,14 @@ export function TeamRolesInviteWorkbench({ locale, initialSnapshot, autoFetch, v
         const payload = await safeReadJsonObject(res)
 
         if (res.status === 409 && payload?.code === 'OWNERSHIP_TRANSFER_REQUIRED') {
-          if (selectEl) selectEl.value = member.role
+          if (selectEl) selectEl.value = shown
           setOwnerRoleDialog({ open: false, member: null, nextRole: 'admin' })
           setFeedback({ kind: 'ownership-transfer', message: copy.feedback.ownershipTransferRequired })
           return
         }
 
         if (res.status === 409) {
-          if (selectEl) selectEl.value = member.role
+          if (selectEl) selectEl.value = shown
           const serverVerRaw = payload?.currentVersion ?? payload?.serverVersion
           const serverVer = typeof serverVerRaw === 'number' && Number.isFinite(serverVerRaw) ? serverVerRaw : member.version + 1
           setFeedback({
@@ -308,25 +330,25 @@ export function TeamRolesInviteWorkbench({ locale, initialSnapshot, autoFetch, v
         }
 
         if (res.status === 403) {
-          if (selectEl) selectEl.value = member.role
+          if (selectEl) selectEl.value = shown
           setForbidden403(true)
           return
         }
 
         if (res.status === 404 || res.status === 501) {
-          if (selectEl) selectEl.value = member.role
+          if (selectEl) selectEl.value = shown
           setFeedback({ kind: 'unconnected', message: copy.feedback.unconnectedAction })
           return
         }
 
         if (res.status === 429) {
-          if (selectEl) selectEl.value = member.role
+          if (selectEl) selectEl.value = shown
           setCooldownSeconds(parseRetryAfterSeconds(res, payload))
           return
         }
 
         if (!res.ok) {
-          if (selectEl) selectEl.value = member.role
+          if (selectEl) selectEl.value = shown
           retryTaskRef.current = async () => {
             await executeRolePatch(member, nextRole)
           }
@@ -340,7 +362,18 @@ export function TeamRolesInviteWorkbench({ locale, initialSnapshot, autoFetch, v
             ? returnedMember.version
             : member.version + 1
 
-        setMembers((prev) => prev.map((m) => (m.id === member.id ? { ...m, role: nextRole, version: nextVersion } : m)))
+        setMembers((prev) =>
+          prev.map((m) =>
+            m.id === member.id
+              ? {
+                  ...m,
+                  role: normalizeTeamRole(nextRole),
+                  ...(nextRole === 'member' ? {} : { assignedRole: nextRole }),
+                  version: nextVersion,
+                }
+              : m,
+          ),
+        )
         setOwnerRoleDialog({ open: false, member: null, nextRole: 'admin' })
         retryTaskRef.current = null
         setFeedback({
@@ -348,7 +381,7 @@ export function TeamRolesInviteWorkbench({ locale, initialSnapshot, autoFetch, v
           message: formatTemplate(copy.feedback.roleUpdated, { name: member.displayName }),
         })
       } catch {
-        if (selectEl) selectEl.value = member.role
+        if (selectEl) selectEl.value = shown
         retryTaskRef.current = async () => {
           await executeRolePatch(member, nextRole, selectEl)
         }
@@ -362,23 +395,25 @@ export function TeamRolesInviteWorkbench({ locale, initialSnapshot, autoFetch, v
 
   const handleMemberRoleSelectChange = useCallback(
     (member: NormalizedTeamMember, event: ChangeEvent<HTMLSelectElement>) => {
-      const nextRole = normalizeTeamRole(event.currentTarget.value)
+      const nextRole = event.currentTarget.value as TeamRoleChoice
+      const shown = member.assignedRole ?? member.role
       const guard = evaluateMemberMutationGuard({
         actorRole,
         forbidden403,
         members,
         targetMemberId: member.id,
         intent: 'change-role',
-        nextRole,
+        nextRole: normalizeTeamRole(nextRole),
+        nextAssignedRole: nextRole,
       })
 
       if (!guard.allowed) {
-        event.currentTarget.value = member.role
+        event.currentTarget.value = shown
         return
       }
 
       if (guard.requiresConfirmDialog) {
-        event.currentTarget.value = member.role
+        event.currentTarget.value = shown
         setOwnerRoleDialog({
           open: true,
           member,
@@ -403,6 +438,8 @@ export function TeamRolesInviteWorkbench({ locale, initialSnapshot, autoFetch, v
         intent: 'remove',
       })
       if (!guard.allowed) return
+      setStepUpCode('')
+      setStepUpError(null)
       setRemoveDialog({ open: true, member })
     },
     [actorRole, forbidden403, members],
@@ -422,14 +459,26 @@ export function TeamRolesInviteWorkbench({ locale, initialSnapshot, autoFetch, v
         return
       }
 
+      // the dialog stays open until there is a code to send
+      if (stepUpRequired && !validateSixDigitDynamicCode(stepUpCode)) {
+        setStepUpError(stepUpCopy(locale).codeInvalidError)
+        return
+      }
+
       setMutatingMemberId(member.id)
       try {
         const res = await fetch(TEAM_API_ENDPOINTS.memberRemove(member.id), {
           method: 'DELETE',
           headers: { 'content-type': 'application/json', accept: 'application/json' },
-          body: JSON.stringify({ expectedVersion: member.version }),
+          body: JSON.stringify({ expectedVersion: member.version, ...(stepUpRequired ? { stepUpCode: stepUpCode.trim() } : {}) }),
         })
         const payload = await safeReadJsonObject(res)
+
+        if (stepUpRequired && (res.status === 401 || res.status === 429)) {
+          setStepUpCode('')
+          setStepUpError(stepUpCopy(locale).codeRejectedError)
+          return
+        }
 
         if (res.status === 409) {
           const serverVerRaw = payload?.currentVersion ?? payload?.serverVersion
@@ -460,7 +509,8 @@ export function TeamRolesInviteWorkbench({ locale, initialSnapshot, autoFetch, v
           retryTaskRef.current = async () => {
             await executeRemoveMember(member)
           }
-          setFeedback({ kind: 'error-500', message: copy.feedback.error500Action, canRetry: true })
+          // a used code cannot be sent again; with two-factor the merchant starts from the row
+          setFeedback({ kind: 'error-500', message: copy.feedback.error500Action, canRetry: !stepUpRequired })
           return
         }
 
@@ -481,11 +531,11 @@ export function TeamRolesInviteWorkbench({ locale, initialSnapshot, autoFetch, v
         setMutatingMemberId(null)
       }
     },
-    [actorRole, copy.feedback, forbidden403, members],
+    [actorRole, copy.feedback, forbidden403, members, locale, stepUpCode, stepUpRequired],
   )
 
   const submitInvitationRequest = useCallback(
-    async (normalizedEmail: string, targetRole: TeamRole) => {
+    async (normalizedEmail: string, targetRole: TeamRoleChoice) => {
       if (typeof fetch !== 'function') return
       setSubmittingInvite(true)
       try {
@@ -594,7 +644,7 @@ export function TeamRolesInviteWorkbench({ locale, initialSnapshot, autoFetch, v
 
       const check = validateInvitationDraft({
         rawEmail: inviteEmail,
-        role: inviteRole,
+        role: normalizeTeamRole(inviteRole),
         actorRole,
         members,
         invitations,
@@ -609,7 +659,7 @@ export function TeamRolesInviteWorkbench({ locale, initialSnapshot, autoFetch, v
       }
 
       setInviteValidationCode(null)
-      void submitInvitationRequest(check.normalizedEmail, check.role)
+      void submitInvitationRequest(check.normalizedEmail, inviteRole)
     },
     [actorRole, cooldownSeconds, effectiveNowMs, invitations, inviteEmail, inviteRole, members, seatLimit, submitInvitationRequest, submittingInvite],
   )
@@ -814,7 +864,10 @@ export function TeamRolesInviteWorkbench({ locale, initialSnapshot, autoFetch, v
   const inviteEmailErrorId = `${baseId}-invite-email-error`
   const inviteRoleId = `${baseId}-invite-role`
 
-  const invitableRoles: readonly TeamRole[] = access.canAssignOwner ? TEAM_ROLES : ['admin', 'member', 'viewer']
+  // ownership moves by transfer only, as on /settings/members
+  const assignableRoles = resolveAssignableInviteRoles(access.actorRole === 'owner' ? 'OWNER' : access.actorRole === 'admin' ? 'ADMIN' : null).map(
+    (role) => role.toLowerCase() as TeamRoleChoice,
+  )
   const activeMembersTotal = members.filter((m) => m.status === 'active').length
   const seatText =
     typeof seatLimit === 'number'
@@ -836,7 +889,7 @@ export function TeamRolesInviteWorkbench({ locale, initialSnapshot, autoFetch, v
     ? formatTemplate(isOwnerPromotion ? copy.dialogs.ownerRoleChange.promoteDescription : copy.dialogs.ownerRoleChange.demoteDescription, {
         name: ownerRoleDialog.member.displayName,
         email: ownerRoleDialog.member.email,
-        targetRole: copy.roles[ownerRoleDialog.nextRole],
+        targetRole: roleName(ownerRoleDialog.nextRole),
       })
     : ''
 
@@ -1115,8 +1168,9 @@ export function TeamRolesInviteWorkbench({ locale, initialSnapshot, autoFetch, v
               const adminBlockedOnOwner = access.actorRole === 'admin' && member.role === 'owner'
               const isRowMutating = mutatingMemberId === member.id
               const roleSelectId = `${baseId}-role-${member.shortRef}`
-              const selectableRoles: readonly TeamRole[] =
-                access.canAssignOwner || member.role === 'owner' ? TEAM_ROLES : (['admin', 'member', 'viewer'] as const)
+              const shownRole: TeamRoleChoice = member.assignedRole ?? member.role
+              const offered: readonly TeamRoleChoice[] = access.canAssignOwner || member.role === 'owner' ? ['owner', ...assignableRoles] : assignableRoles
+              const selectableRoles = offered.includes(shownRole) ? offered : [...offered, shownRole]
 
               return (
                 <li key={member.shortRef} data-member-row={member.shortRef} className="space-y-2.5 p-4">
@@ -1125,7 +1179,7 @@ export function TeamRolesInviteWorkbench({ locale, initialSnapshot, autoFetch, v
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="type-body-strong text-ink">{member.displayName}</span>
                         <span className={cn('inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium', roleBadgeStyle(member.role))}>
-                          {copy.roles[member.role]}
+                          {roleName(shownRole)}
                         </span>
                         {member.isCurrentUser ? (
                           <span className="inline-flex items-center rounded-full bg-surface-muted px-2 py-0.5 text-xs font-medium text-ink-muted">
@@ -1147,7 +1201,7 @@ export function TeamRolesInviteWorkbench({ locale, initialSnapshot, autoFetch, v
                           id={roleSelectId}
                           name={`role-${member.shortRef}`}
                           data-member-role-select={member.shortRef}
-                          value={member.role}
+                          value={shownRole}
                           disabled={
                             soleOwnerLocked ||
                             adminBlockedOnOwner ||
@@ -1160,7 +1214,7 @@ export function TeamRolesInviteWorkbench({ locale, initialSnapshot, autoFetch, v
                         >
                           {selectableRoles.map((roleOpt) => (
                             <option key={roleOpt} value={roleOpt}>
-                              {copy.roles[roleOpt]}
+                              {roleName(roleOpt)}
                             </option>
                           ))}
                         </select>
@@ -1250,7 +1304,7 @@ export function TeamRolesInviteWorkbench({ locale, initialSnapshot, autoFetch, v
                   if (inviteValidationCode) {
                     const recheck = validateInvitationDraft({
                       rawEmail: nextVal,
-                      role: inviteRole,
+                      role: normalizeTeamRole(inviteRole),
                       actorRole,
                       members,
                       invitations,
@@ -1266,7 +1320,7 @@ export function TeamRolesInviteWorkbench({ locale, initialSnapshot, autoFetch, v
                   if (!inviteEmail.trim()) return
                   const blurCheck = validateInvitationDraft({
                     rawEmail: inviteEmail,
-                    role: inviteRole,
+                    role: normalizeTeamRole(inviteRole),
                     actorRole,
                     members,
                     invitations,
@@ -1299,12 +1353,12 @@ export function TeamRolesInviteWorkbench({ locale, initialSnapshot, autoFetch, v
                 name="role"
                 data-invite-role="true"
                 value={inviteRole}
-                onChange={(e) => setInviteRole(normalizeTeamRole(e.currentTarget.value))}
+                onChange={(e) => setInviteRole(e.currentTarget.value as TeamRoleChoice)}
                 className="ui-interactive min-h-11 w-full min-w-0 rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-sm text-ink focus-visible:border-brand"
               >
-                {invitableRoles.map((roleOpt) => (
+                {assignableRoles.map((roleOpt) => (
                   <option key={roleOpt} value={roleOpt}>
-                    {copy.roles[roleOpt]}
+                    {roleName(roleOpt)}
                   </option>
                 ))}
               </select>
@@ -1368,7 +1422,7 @@ export function TeamRolesInviteWorkbench({ locale, initialSnapshot, autoFetch, v
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="type-body-strong text-ink">{inv.email}</span>
                       <span className={cn('inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium', roleBadgeStyle(inv.role))}>
-                        {copy.queue.presetRoleLabel}: {copy.roles[inv.role]}
+                        {copy.queue.presetRoleLabel}: {roleName(inv.assignedRole ?? inv.role)}
                       </span>
                       <span
                         data-invitation-countdown={inv.shortRef}
@@ -1472,7 +1526,20 @@ export function TeamRolesInviteWorkbench({ locale, initialSnapshot, autoFetch, v
             void executeRemoveMember(removeDialog.member)
           }
         }}
-      />
+      >
+        {stepUpRequired && removeDialog.open ? (
+          <StepUpCodeField
+            locale={locale}
+            value={stepUpCode}
+            error={stepUpError}
+            disabled={mutatingMemberId !== null}
+            onChange={(next) => {
+              setStepUpCode(next)
+              setStepUpError(null)
+            }}
+          />
+        ) : null}
+      </TeamConfirmDialog>
 
       {/* 原生 <dialog>：所有者角色委任或降权二次确认 */}
       <TeamConfirmDialog

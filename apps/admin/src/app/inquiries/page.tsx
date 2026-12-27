@@ -153,7 +153,13 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
     <AppShell current="/inquiries" title={title}>
       {followUps === undefined ? null : <FollowUpPanel locale={locale} data={followUps} />}
       <div className="md:hidden">
-        <MobileInquiriesLive locale={locale} initialState={parseMobileViewState(params.state)} canReply={canReply} canExport={canExport} />
+        <MobileInquiriesLive
+          locale={locale}
+          initialState={parseMobileViewState(params.state)}
+          canReply={canReply}
+          canExport={canExport}
+          loadOnPhone={hasWorkspaceData && params.state === undefined}
+        />
         <div className="mx-auto mt-4 max-w-2xl">
           <Button asChild variant="outline" className="min-h-11 w-full sm:w-auto">
             <Link href="/inquiries/escalation">{escalationLabel}</Link>

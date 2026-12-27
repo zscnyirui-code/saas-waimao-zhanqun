@@ -37,6 +37,7 @@ export interface OnboardingPreflightDoneWorkbenchProps {
   readonly legalConsentActive: boolean
   readonly pendingAgreements?: string | null
   readonly siteHostname?: string | null
+  readonly mailConfigured?: boolean
 }
 
 interface QaLoadState {
@@ -60,7 +61,13 @@ interface KybLoadState {
   readonly kybCase: KybStatusCaseView | null
 }
 
-export function OnboardingPreflightDoneWorkbench({ locale, legalConsentActive, pendingAgreements, siteHostname }: OnboardingPreflightDoneWorkbenchProps) {
+export function OnboardingPreflightDoneWorkbench({
+  locale,
+  legalConsentActive,
+  pendingAgreements,
+  siteHostname,
+  mailConfigured,
+}: OnboardingPreflightDoneWorkbenchProps) {
   const copy = locale === 'en' ? enMessages : zhMessages
 
   // w9 询盘渠道状态
@@ -536,6 +543,7 @@ export function OnboardingPreflightDoneWorkbench({ locale, legalConsentActive, p
         <>
           <InquiryChannelSelector
             copy={copy}
+            mailConfigured={mailConfigured}
             phase={channelPhase}
             confirmState={confirmState}
             channelsUnsaved={channelsUnsaved}

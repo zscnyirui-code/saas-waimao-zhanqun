@@ -235,6 +235,9 @@ interface BuyerCopy {
   readonly attachmentUnscannableError: string
   readonly attachmentUnavailableError: string
   readonly attachmentBusyError: string
+  readonly attachmentRemove: string
+  /** {name} is replaced with the file name. */
+  readonly attachmentRemoved: string
   readonly basketFormTitle: string
   readonly contactName: string
   readonly businessEmail: string
@@ -432,6 +435,8 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     attachmentUnscannableError: 'A file cannot be checked for viruses: it is password-protected or too large to scan. Remove it or attach an unprotected copy.',
     attachmentUnavailableError: 'Files cannot be accepted right now. Remove them and send your inquiry without files.',
     attachmentBusyError: 'Too many files are being uploaded right now. Please send again in a moment.',
+    attachmentRemove: 'Remove',
+    attachmentRemoved: '{name} removed.',
     basketFormTitle: 'Submit Combined RFQ',
     contactName: 'Contact Name *',
     businessEmail: 'Business Email *',
@@ -628,6 +633,8 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     attachmentUnscannableError: '有文件无法做病毒扫描（有密码保护或过大），请移除，或换成不加密的文件。',
     attachmentUnavailableError: '暂时无法接收文件，请移除附件后发送询盘。',
     attachmentBusyError: '当前上传人数较多，请稍后再发送。',
+    attachmentRemove: '移除',
+    attachmentRemoved: '已移除 {name}。',
     basketFormTitle: '提交合并询价 · Submit RFQ',
     contactName: '联系人姓名 *',
     businessEmail: '企业邮箱 *',
@@ -823,6 +830,8 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     attachmentUnscannableError: '有檔案無法做病毒掃描（有密碼保護或過大），請移除，或換成未加密的檔案。',
     attachmentUnavailableError: '暫時無法接收檔案，請移除附件後傳送詢盤。',
     attachmentBusyError: '目前上傳人數較多，請稍後再傳送。',
+    attachmentRemove: '移除',
+    attachmentRemoved: '已移除 {name}。',
     basketFormTitle: '提交合併詢價',
     contactName: '聯絡人姓名 *',
     businessEmail: '企業信箱 *',
@@ -1019,6 +1028,8 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     attachmentUnscannableError: 'تعذّر فحص أحد الملفات من الفيروسات لأنه محمي بكلمة مرور أو كبير جدًا. احذفه أو أرفق نسخة غير محمية.',
     attachmentUnavailableError: 'لا يمكن قبول الملفات الآن. احذفها وأرسل استفسارك دونها.',
     attachmentBusyError: 'يجري رفع ملفات كثيرة الآن. أعد الإرسال بعد قليل.',
+    attachmentRemove: 'إزالة',
+    attachmentRemoved: 'تمت إزالة {name}.',
     basketFormTitle: 'إرسال طلب عرض سعر مجمّع',
     contactName: 'اسم جهة الاتصال *',
     businessEmail: 'البريد الإلكتروني للعمل *',
@@ -1383,6 +1394,9 @@ function renderDocument(params: {
   }
 }
 
+/** Raise when a change to the published pages only reaches a site by publishing it again; releases record it. */
+export const PAGE_TEMPLATE_VERSION = 1
+
 const STATUS_ATTRS = 'data-form-status class="bt-field-hint" role="status" aria-live="polite"'
 
 function inquiryFormAttrs(copy: BuyerCopy): string {
@@ -1399,6 +1413,24 @@ const QUICK_INQUIRY_JS = [
   'const st=f.querySelector("[data-form-status]");let sent="",key="";',
   'const el=n=>f.querySelector("[name=\\""+n+"\\"]");const val=n=>{const x=el(n);return x?String(x.value||"").trim():"";};',
   'const show=(state,text)=>{st.setAttribute("data-state",state);st.textContent=text;};',
+  // The chosen files: listed with a remove button each, and checked whenever the selection changes.
+  'const picker=document.querySelector("[data-inquiry-files]");const list=document.querySelector("[data-inquiry-file-list]");const said=document.querySelector("[data-inquiry-files-announce]");',
+  'const chosen=()=>picker&&picker.files?Array.from(picker.files):[];',
+  'const why=c=>picker&&c?picker.getAttribute("data-msg-"+c):"";',
+  'const unfit=a=>a.length>3?"attachment_count":a.some(x=>x.size>5242880)||a.reduce((n,x)=>n+x.size,0)>9437184?"attachment_too_large":a.some(x=>!/\\.(pdf|dwg|dxf|step|stp|jpe?g|png)$/i.test(x.name.trim()))?"attachment_type":"";',
+  // File faults sit under the picker; every other message stays by the send button.
+  'const err=document.querySelector("[data-inquiry-files-error]");',
+  'const fault=code=>{if(!err)return;err.textContent=code?why(code):"";if(code&&code!=="attachment_busy")picker.setAttribute("aria-invalid","true");else picker.removeAttribute("aria-invalid");};',
+  'const refuseFiles=code=>{st.removeAttribute("data-state");st.textContent="";fault(code);picker.focus({preventScroll:true});if(err.scrollIntoView)err.scrollIntoView({block:"center"});};',
+  'const paint=()=>{if(!list)return;list.textContent="";chosen().forEach((x,i)=>{',
+  'const li=document.createElement("li");li.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:0.75rem;margin-block-end:0.5rem";',
+  'const n=document.createElement("bdi");n.textContent=x.name;n.style.cssText="min-inline-size:0;overflow-wrap:anywhere";',
+  'const b=document.createElement("button");b.type="button";b.className="bt-btn bt-btn-secondary";b.style.flex="none";b.textContent=list.dataset.msgRemove;b.setAttribute("aria-label",list.dataset.msgRemove+" "+x.name);',
+  'b.addEventListener("click",()=>remove(i));li.appendChild(n);li.appendChild(b);list.appendChild(li);});};',
+  'const recheck=()=>{paint();if(st.getAttribute("data-state")!=="sending")fault(unfit(chosen()));};',
+  'const remove=i=>{if(st.getAttribute("data-state")==="sending")return;const a=chosen();const gone=a.splice(i,1)[0];const dt=new DataTransfer();a.forEach(x=>dt.items.add(x));picker.files=dt.files;recheck();',
+  'said.textContent=list.dataset.msgRemoved.replace("{name}",()=>gone.name);const b=list.querySelectorAll("button");(b[i]||b[i-1]||picker).focus();};',
+  'if(picker){picker.addEventListener("change",()=>{if(said)said.textContent="";recheck();});paint();}',
   'f.addEventListener("submit",e=>{e.preventDefault();',
   'if(st.getAttribute("data-state")==="sending")return;',
   'const email=val("email");const consent=el("consent");',
@@ -1409,22 +1441,20 @@ const QUICK_INQUIRY_JS = [
   'const body={name:val("name"),email:email,message:lines.join("\\n"),consent:true,entryKind:f.getAttribute("data-entry-kind")||"CONTACT_FORM"};',
   'if(val("company"))body.company=val("company");',
   'if(val("website"))body.honeypot=val("website");',
-  'const picker=document.querySelector("[data-inquiry-files]");const files=picker&&picker.files?Array.from(picker.files):[];',
-  'const why=c=>picker&&c?picker.getAttribute("data-msg-"+c):"";',
-  'const unfit=files.length>3?"attachment_count":files.some(x=>x.size>5242880)||files.reduce((n,x)=>n+x.size,0)>9437184?"attachment_too_large":"";if(unfit){show("error",why(unfit));return;}',
+  'const files=chosen();const bad=unfit(files);if(bad){refuseFiles(bad);return;}',
   'const sig=JSON.stringify(body)+files.map(x=>"|"+x.name+":"+x.size+":"+x.lastModified).join("");if(sig!==sent){sent=sig;key="buyer-"+crypto.randomUUID();}',
   'body.idempotencyKey=key;',
   'if(typeof location==="object"&&location.pathname)body.landingPath=location.pathname;',
   'const token=val("cf-turnstile-response");if(token)body["cf-turnstile-response"]=token;',
   'const renew=()=>{if(window.turnstile)window.turnstile.reset();};',
-  'show("sending",f.dataset.msgSending);',
+  'fault("");show("sending",f.dataset.msgSending);',
   'const headers={"X-Inquiry-Receipt-Mode":"durable-ref"};let data=JSON.stringify(body);',
   'if(files.length){const fd=new FormData();fd.append("payload",data);files.forEach(x=>fd.append("attachments",x));data=fd;headers["X-Inquiry-Attachments"]="1";}else headers["content-type"]="application/json";',
   'fetch(f.getAttribute("action"),{method:"POST",headers,body:data})',
   '.then(r=>r.json().catch(()=>null).then(d=>{renew();',
-  'if(!r.ok){show("error",why(d&&d.code)||(r.status===413?why("attachment_too_large"):"")||(r.status===403?f.dataset.msgForbidden:r.status===429?f.dataset.msgRatelimited:f.dataset.msgRejected));return;}',
+  'if(!r.ok){const code=why(d&&d.code)?d.code:r.status===413&&why("attachment_too_large")?"attachment_too_large":"";if(code)refuseFiles(code);else show("error",r.status===403?f.dataset.msgForbidden:r.status===429?f.dataset.msgRatelimited:f.dataset.msgRejected);return;}',
   'const ref=d&&typeof d.receiptRef==="string"&&/^INQ-[0-9A-F]{16}$/.test(d.receiptRef)?d.receiptRef:"";',
-  'if(ref){sent="";if(picker)picker.value="";if(f.basketSent)f.basketSent();show("accepted",f.dataset.msgAccepted.replace("{ref}",ref));}else show("unconfirmed",f.dataset.msgUnconfirmed);}))',
+  'if(ref){sent="";if(picker){picker.value="";paint();}if(f.basketSent)f.basketSent();show("accepted",f.dataset.msgAccepted.replace("{ref}",ref));}else show("unconfirmed",f.dataset.msgUnconfirmed);}))',
   '.catch(()=>{renew();show("unconfirmed",f.dataset.msgUnconfirmed);});',
   '});})();',
 ].join('')
@@ -1532,8 +1562,11 @@ export function renderInquiryBasketPage(input: InquiryBasketPageInput): Rendered
     `<p class="bt-field-hint">${escapeHtml(copy.basketAttachmentsHint)}</p>`,
     `<div class="bt-field" style="margin-block-start:0.75rem">`,
     `<label for="rfq-attachments">${escapeHtml(copy.basketAttachmentsTitle)}</label>`,
-    `<input id="rfq-attachments" name="attachments" type="file" accept=".pdf,.dwg,.dxf,.step,.stp,.jpg,.jpeg,.png" multiple data-inquiry-files data-msg-attachment_type="${escapeHtml(copy.attachmentTypeError)}" data-msg-attachment_too_large="${escapeHtml(copy.attachmentSizeError)}" data-msg-attachment_count="${escapeHtml(copy.attachmentCountError)}" data-msg-attachment_infected="${escapeHtml(copy.attachmentInfectedError)}" data-msg-attachment_unscannable="${escapeHtml(copy.attachmentUnscannableError)}" data-msg-attachment_unavailable="${escapeHtml(copy.attachmentUnavailableError)}" data-msg-attachment_busy="${escapeHtml(copy.attachmentBusyError)}">`,
+    `<input id="rfq-attachments" name="attachments" type="file" accept=".pdf,.dwg,.dxf,.step,.stp,.jpg,.jpeg,.png" multiple data-inquiry-files aria-describedby="rfq-attachments-error" data-msg-attachment_type="${escapeHtml(copy.attachmentTypeError)}" data-msg-attachment_too_large="${escapeHtml(copy.attachmentSizeError)}" data-msg-attachment_count="${escapeHtml(copy.attachmentCountError)}" data-msg-attachment_infected="${escapeHtml(copy.attachmentInfectedError)}" data-msg-attachment_unscannable="${escapeHtml(copy.attachmentUnscannableError)}" data-msg-attachment_unavailable="${escapeHtml(copy.attachmentUnavailableError)}" data-msg-attachment_busy="${escapeHtml(copy.attachmentBusyError)}">`,
+    `<p id="rfq-attachments-error" data-inquiry-files-error role="alert" class="bt-field-hint" style="color:var(--bt-danger)"></p>`,
     `</div>`,
+    `<ul data-inquiry-file-list aria-label="${escapeHtml(copy.basketAttachmentsTitle)}" data-msg-remove="${escapeHtml(copy.attachmentRemove)}" data-msg-removed="${escapeHtml(copy.attachmentRemoved)}" style="list-style:none;margin:0;padding:0"></ul>`,
+    `<p data-inquiry-files-announce role="status" style="position:absolute;block-size:1px;inline-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0"></p>`,
     attachmentsHtml,
     `</div>`,
     `</section>`,
@@ -1565,8 +1598,8 @@ export function renderInquiryBasketPage(input: InquiryBasketPageInput): Rendered
     'const parseIntPos=(v,min)=>{const n=parseInt(String(v||"").trim(),10);return Number.isFinite(n)&&n>=min?n:min;};',
     'const readJson=(k,fallback)=>{try{if(typeof localStorage!=="object"||!localStorage)return fallback;const raw=localStorage.getItem(k);if(!raw)return fallback;const p=JSON.parse(raw);return p??fallback;}catch{return fallback;}};',
     'const writeJson=(k,v)=>{try{if(typeof localStorage==="object"&&localStorage)localStorage.setItem(k,JSON.stringify(v));}catch{}};',
-    'const readSsr=()=>{const out=[];list.querySelectorAll("[data-basket-item]").forEach(el=>{const sku=(el.getAttribute("data-basket-item")||"").trim();if(!sku)return;const inp=el.querySelector("[data-qty-input]");const min=parseIntPos(inp?.getAttribute("min"),1);const qty=parseIntPos(inp?.value,min);const name=(el.querySelector("h3")?.textContent||sku).trim();out.push({sku,name,specSummary:"",moq:min,unitLabel:defaultUnit,quantity:qty});});return out;};',
-    'const normList=(arr)=>{if(!Array.isArray(arr))return null;const out=[];const seen=new Set();for(const x of arr){if(!x||typeof x!=="object")continue;const sku=String(x.sku||"").trim();if(!sku||sku.length>120)continue;const lk=sku.toLowerCase();if(seen.has(lk))continue;seen.add(lk);const moq=parseIntPos(x.moq,1);const qty=parseIntPos(x.quantity,moq);out.push({sku,name:String(x.name||sku).slice(0,200),specSummary:String(x.specSummary||"").slice(0,300),moq,unitLabel:String(x.unitLabel||defaultUnit).slice(0,32),quantity:qty});}return out;};',
+    'const readSsr=()=>{const out=[];list.querySelectorAll("[data-basket-item]").forEach(el=>{const sku=(el.getAttribute("data-basket-item")||"").trim();if(!sku)return;const inp=el.querySelector("[data-qty-input]");const min=parseIntPos(inp?.getAttribute("min"),1);const moq=parseIntPos(/MOQ (\\d+)$/.exec(el.querySelector(".bt-field-hint")?.textContent||"")?.[1],0);const qty=parseIntPos(inp?.value,min);const name=(el.querySelector("h3")?.textContent||sku).trim();out.push({sku,name,specSummary:"",moq,unitLabel:defaultUnit,quantity:qty});});return out;};',
+    'const normList=(arr)=>{if(!Array.isArray(arr))return null;const out=[];const seen=new Set();for(const x of arr){if(!x||typeof x!=="object")continue;const sku=String(x.sku||"").trim();if(!sku||sku.length>120)continue;const lk=sku.toLowerCase();if(seen.has(lk))continue;seen.add(lk);const moq=parseIntPos(x.moq,0);const qty=parseIntPos(x.quantity,moq||1);out.push({sku,name:String(x.name||sku).slice(0,200),specSummary:String(x.specSummary||"").slice(0,300),moq,unitLabel:String(x.unitLabel||defaultUnit).slice(0,32),quantity:qty});}return out;};',
     'let items=normList(readJson(storeKey,null));',
     'let dirty=false;',
     'if(items===null){items=readSsr();if(items.length>0)dirty=true;}',
@@ -1578,10 +1611,12 @@ export function renderInquiryBasketPage(input: InquiryBasketPageInput): Rendered
     'const exists=items.some(it=>it.sku.toLowerCase()===lk);',
     'const offered=document.querySelector("[data-basket-catalog]");',
     'const row=offered?[...offered.querySelectorAll("[data-basket-product]")].find(e=>e.getAttribute("data-basket-product")===lk):null;',
-    'if(!exists&&(!offered||row)){const m=row?{sku:row.getAttribute("data-sku"),name:row.getAttribute("data-name"),moq:row.getAttribute("data-moq")}:metaMap&&typeof metaMap==="object"?(metaMap[lk]||metaMap[addRaw]):null;const moq=parseIntPos(m?.moq,1);items.push({sku:String(m?.sku||addRaw),name:String(m?.name||addRaw),specSummary:String(m?.specSummary||""),moq,unitLabel:String(m?.unitLabel||defaultUnit),quantity:moq});dirty=true;}',
+    'if(!exists&&(!offered||row)){const m=row?{sku:row.getAttribute("data-sku"),name:row.getAttribute("data-name"),moq:row.getAttribute("data-moq")}:metaMap&&typeof metaMap==="object"?(metaMap[lk]||metaMap[addRaw]):null;const moq=parseIntPos(m?.moq,0);items.push({sku:String(m?.sku||addRaw),name:String(m?.name||addRaw),specSummary:String(m?.specSummary||""),moq,unitLabel:String(m?.unitLabel||defaultUnit),quantity:moq||1});dirty=true;}',
     'params.delete("add");',
     'try{if(typeof history==="object"&&history&&typeof history.replaceState==="function"){const qs=params.toString();const nextUrl=(loc.pathname||"")+(qs?"?"+qs:"")+(loc.hash||"");history.replaceState(null,"",nextUrl);}}catch{}',
     '}',
+    // The page says which minimum orders are confirmed; one kept in the browser from an earlier publish is not shown
+    'const sold=document.querySelector("[data-basket-catalog]");if(sold)items.forEach(it=>{const row=[...sold.querySelectorAll("[data-basket-product]")].find(e=>e.getAttribute("data-basket-product")===it.sku.toLowerCase());it.moq=parseIntPos(row?.getAttribute("data-moq"),0);});',
     'if(dirty)writeJson(storeKey,items);',
     'const syncCounts=()=>{',
     'const cnt=items.length;',
@@ -1605,12 +1640,12 @@ export function renderInquiryBasketPage(input: InquiryBasketPageInput): Rendered
     'const left=document.createElement("div");',
     'const badge=document.createElement("span");badge.className="bt-badge bt-mono";badge.textContent=it.sku;',
     'const h3=document.createElement("h3");h3.style.marginBlock="0.35rem 0.2rem";h3.textContent=it.name;',
-    'const hint=document.createElement("p");hint.className="bt-field-hint";hint.textContent=(it.specSummary?it.specSummary+" · ":"")+"MOQ "+it.moq;',
+    'const hint=document.createElement("p");hint.className="bt-field-hint";hint.textContent=[it.specSummary,it.moq?"MOQ "+it.moq:""].filter(Boolean).join(" · ");',
     'left.appendChild(badge);left.appendChild(h3);left.appendChild(hint);',
     'const right=document.createElement("div");right.className="bt-field";right.style.cssText="margin-block-end:0;inline-size:min(100%, 8.5rem)";',
     'const lbl=document.createElement("label");lbl.setAttribute("for","qty-"+idx);lbl.textContent=(list.dataset.basketQtyLabel||"Qty")+" ("+it.unitLabel+")";',
-    'const inp=document.createElement("input");inp.id="qty-"+idx;inp.name="items["+idx+"][quantity]";inp.type="number";inp.min=String(it.moq);inp.value=String(it.quantity);inp.setAttribute("data-qty-input","");',
-    'const saveQty=()=>{it.quantity=parseIntPos(inp.value,it.moq);writeJson(storeKey,items);};',
+    'const inp=document.createElement("input");inp.id="qty-"+idx;inp.name="items["+idx+"][quantity]";inp.type="number";inp.min=String(it.moq||1);inp.value=String(it.quantity);inp.setAttribute("data-qty-input","");',
+    'const saveQty=()=>{it.quantity=parseIntPos(inp.value,it.moq||1);writeJson(storeKey,items);};',
     'inp.addEventListener("input",saveQty);inp.addEventListener("change",saveQty);',
     'right.appendChild(lbl);right.appendChild(inp);row.appendChild(left);row.appendChild(right);art.appendChild(row);list.appendChild(art);',
     '});',
@@ -1706,7 +1741,7 @@ export function renderProductCatalogSearchPage(input: CatalogSearchPageInput): R
     `</div>`,
   ].join('\n')
 
-  const inlineJs = `(()=>{const q=document.querySelector('[data-catalog-search]');const cards=[...document.querySelectorAll('[data-catalog-card]')];const cnt=document.getElementById('catalog-count');const suf=cnt?.dataset.itemsSuffix||'items';let activeCert='';let activeCat='';const run=()=>{const kw=(q?.value||'').trim().toLowerCase();let n=0;for(const c of cards){const t=c.dataset.searchText||'';const br=c.dataset.catBranch||'';const cs=(c.dataset.certs||'').split('|').filter(Boolean);const ok=(!kw||t.includes(kw))&&(!activeCat||br.startsWith(activeCat))&&(!activeCert||cs.includes(activeCert));c.hidden=!ok;if(ok)n++;}if(cnt)cnt.textContent=n+' '+suf;};q?.addEventListener('input',run);document.querySelectorAll('[data-cert-filter]').forEach(b=>b.addEventListener('click',()=>{const v=b.dataset.certFilter||'';activeCert=activeCert===v?'':v;document.querySelectorAll('[data-cert-filter]').forEach(x=>x.setAttribute('aria-pressed',String(Boolean(activeCert)&&x.dataset.certFilter===activeCert)));run();}));document.querySelectorAll('[data-cat-filter]').forEach(b=>b.addEventListener('click',()=>{const v=b.dataset.catBranch||'';activeCat=activeCat===v?'':v;document.querySelectorAll('[data-cat-filter]').forEach(x=>x.setAttribute('aria-pressed',String(Boolean(activeCat)&&x.dataset.catBranch===activeCat)));run();}));const grid=document.querySelector('[data-catalog-grid]');const locOrigin=typeof location==='object'&&location&&location.origin?location.origin:'';const metaKey='bt:inquiry-catalog-meta:v1:'+locOrigin+':'+(grid?.dataset.catalogSiteKey||'default');document.querySelectorAll('a[href*="/inquiry-basket?add="]').forEach(a=>a.addEventListener('click',()=>{try{if(typeof localStorage!=='object'||!localStorage)return;const href=a.getAttribute('href')||'';const qi=href.indexOf('?');const sku=qi>=0?(new URLSearchParams(href.slice(qi+1)).get('add')||'').trim():'';if(!sku)return;const card=a.closest('[data-catalog-card]');const name=(card?.querySelector('h3')?.textContent||sku).trim();const ps=[...(card?.querySelectorAll('p')||[])];const spec=(ps[0]?.textContent||'').trim();const moqMatch=(ps[ps.length-1]?.textContent||'').match(/(\\d+)/);const moq=moqMatch?Math.max(1,parseInt(moqMatch[1],10)):1;const raw=localStorage.getItem(metaKey);const map=raw?JSON.parse(raw):{};if(map&&typeof map==='object'){map[sku.toLowerCase()]={sku,name,specSummary:spec,moq,unitLabel:'pcs'};localStorage.setItem(metaKey,JSON.stringify(map));}}catch{}}));})();`
+  const inlineJs = `(()=>{const q=document.querySelector('[data-catalog-search]');const cards=[...document.querySelectorAll('[data-catalog-card]')];const cnt=document.getElementById('catalog-count');const suf=cnt?.dataset.itemsSuffix||'items';let activeCert='';let activeCat='';const run=()=>{const kw=(q?.value||'').trim().toLowerCase();let n=0;for(const c of cards){const t=c.dataset.searchText||'';const br=c.dataset.catBranch||'';const cs=(c.dataset.certs||'').split('|').filter(Boolean);const ok=(!kw||t.includes(kw))&&(!activeCat||br.startsWith(activeCat))&&(!activeCert||cs.includes(activeCert));c.hidden=!ok;if(ok)n++;}if(cnt)cnt.textContent=n+' '+suf;};q?.addEventListener('input',run);document.querySelectorAll('[data-cert-filter]').forEach(b=>b.addEventListener('click',()=>{const v=b.dataset.certFilter||'';activeCert=activeCert===v?'':v;document.querySelectorAll('[data-cert-filter]').forEach(x=>x.setAttribute('aria-pressed',String(Boolean(activeCert)&&x.dataset.certFilter===activeCert)));run();}));document.querySelectorAll('[data-cat-filter]').forEach(b=>b.addEventListener('click',()=>{const v=b.dataset.catBranch||'';activeCat=activeCat===v?'':v;document.querySelectorAll('[data-cat-filter]').forEach(x=>x.setAttribute('aria-pressed',String(Boolean(activeCat)&&x.dataset.catBranch===activeCat)));run();}));const grid=document.querySelector('[data-catalog-grid]');const locOrigin=typeof location==='object'&&location&&location.origin?location.origin:'';const metaKey='bt:inquiry-catalog-meta:v1:'+locOrigin+':'+(grid?.dataset.catalogSiteKey||'default');document.querySelectorAll('a[href*="/inquiry-basket?add="]').forEach(a=>a.addEventListener('click',()=>{try{if(typeof localStorage!=='object'||!localStorage)return;const href=a.getAttribute('href')||'';const qi=href.indexOf('?');const sku=qi>=0?(new URLSearchParams(href.slice(qi+1)).get('add')||'').trim():'';if(!sku)return;const card=a.closest('[data-catalog-card]');const name=(card?.querySelector('h3')?.textContent||sku).trim();const ps=[...(card?.querySelectorAll('p')||[])];const spec=(ps[0]?.textContent||'').trim();const moqMatch=(ps[ps.length-1]?.textContent||'').match(/(\\d+)/);const moq=moqMatch?Math.max(1,parseInt(moqMatch[1],10)):0;const raw=localStorage.getItem(metaKey);const map=raw?JSON.parse(raw):{};if(map&&typeof map==='object'){map[sku.toLowerCase()]={sku,name,specSummary:spec,moq,unitLabel:'pcs'};localStorage.setItem(metaKey,JSON.stringify(map));}}catch{}}));})();`
 
   return renderDocument({
     pageId: 'B06_CATALOG_SEARCH',

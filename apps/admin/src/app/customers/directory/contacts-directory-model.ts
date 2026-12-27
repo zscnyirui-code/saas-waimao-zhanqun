@@ -633,3 +633,10 @@ export function normalizeHandoffReceiptPayload(
     handedOffAtIso,
   }
 }
+
+/** A stored two-letter code as "Name (CC)" in the page language; anything else is shown as stored. */
+export function formatCountryLabel(code: string, locale: string): string {
+  if (!/^[A-Z]{2}$/.test(code)) return code
+  const name = new Intl.DisplayNames([locale], { type: 'region' }).of(code)
+  return name && name !== code ? `${name} (${code})` : code
+}

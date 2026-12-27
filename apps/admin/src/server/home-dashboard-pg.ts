@@ -41,6 +41,8 @@ export interface AdminHomeLiveSnapshot {
     readonly defaultLocale: string
     readonly primaryHostname: string | null
     readonly liveReleaseCount: number
+    /** Pages were generated or edited, published or not. */
+    readonly hasDraft: boolean
     readonly productCount: number
   }
   readonly recentInquiries: readonly HomeRecentInquiryItem[]
@@ -156,6 +158,9 @@ export async function loadAdminHomeLiveSnapshot(db: Db, session: AdminSession): 
            s.default_locale,
            (SELECT d.hostname FROM site_domain d WHERE d.tenant_id = $1 ORDER BY d.is_primary DESC, d.created_at ASC LIMIT 1) AS hostname,
            (SELECT count(*)::int FROM site_release r WHERE r.tenant_id = $1 AND r.status = 'LIVE') AS live_releases,
+           -- generating writes pages only; the untouched starter home page a signup gets is not a draft yet
+           (EXISTS (SELECT 1 FROM page pg WHERE pg.tenant_id = $1 AND (pg.page_type <> 'HOME' OR pg.draft_version > 1))
+             OR EXISTS (SELECT 1 FROM site_spec_version v WHERE v.tenant_id = $1)) AS has_draft,
            (SELECT count(*)::int FROM product p WHERE p.tenant_id = $1) AS product_count
          FROM site s
          WHERE s.tenant_id = $1
@@ -167,6 +172,7 @@ export async function loadAdminHomeLiveSnapshot(db: Db, session: AdminSession): 
           defaultLocale: 'en',
           primaryHostname: null as string | null,
           liveReleaseCount: 0,
+          hasDraft: false,
           productCount: 0,
         },
         (rows) =>
@@ -177,6 +183,7 @@ export async function loadAdminHomeLiveSnapshot(db: Db, session: AdminSession): 
                 defaultLocale: String(rows[0].default_locale ?? 'en'),
                 primaryHostname: typeof rows[0].hostname === 'string' ? rows[0].hostname : null,
                 liveReleaseCount: Number(rows[0].live_releases ?? 0),
+                hasDraft: rows[0].has_draft === true,
                 productCount: Number(rows[0].product_count ?? 0),
               }
             : {
@@ -185,6 +192,7 @@ export async function loadAdminHomeLiveSnapshot(db: Db, session: AdminSession): 
                 defaultLocale: 'en',
                 primaryHostname: null,
                 liveReleaseCount: 0,
+                hasDraft: false,
                 productCount: 0,
               },
       )

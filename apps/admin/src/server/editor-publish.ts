@@ -17,6 +17,7 @@ import type { Db } from '@platform/db'
 import { createPgDatabaseRepositories, type PgSiteReleaseSummary } from '@platform/db-repositories'
 import { readMemberTenantState } from '@platform/db-repositories/member-tenant-state'
 import { isEnabledAdminLocale } from '@platform/i18n'
+import { PAGE_TEMPLATE_VERSION } from '@platform/renderer'
 import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
 import { isValidRoute, normalizeStoredPage, PAGE_TYPES, type PageData, type PageType, SITESPEC_SCHEMA_VERSION } from '@platform/sitespec'
 import { getLocale } from 'next-intl/server'
@@ -1025,6 +1026,7 @@ export async function runPublishRelease(
       pageId: activePageId ?? null,
       route: activeRoute ?? '/',
       ...(activeDraftVersion !== undefined ? { draftVersion: activeDraftVersion } : {}),
+      pageTemplates: PAGE_TEMPLATE_VERSION,
       theme: assembled.visualSnapshot.theme,
       brand: assembled.visualSnapshot.brand,
       pages: assembled.authoredSpecPages,

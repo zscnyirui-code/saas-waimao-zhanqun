@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "A3-FIRST-SITE-WITHOUT-DEAD-ENDS",
+      "title": "A new merchant publishes a first site without dead ends",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "A3",
+      "deps": [],
+      "accept": "A new merchant publishes without opening the form designer; an unreadable catalogue shows its result; an outdated live site asks to be republished"
+    },
+    {
+      "op": "task_note",
+      "id": "A3-FIRST-SITE-WITHOUT-DEAD-ENDS",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-27",
+      "task": "A3-FIRST-SITE-WITHOUT-DEAD-ENDS",
+      "title": "A new merchant publishes a first site without dead ends",
+      "summary": "First site: default inquiry form is stored, onboarding shows real file results, old page templates ask for a republish."
+    }
+  ]
+}

@@ -239,6 +239,9 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
   )
 
   const isReadonlyNonAssignee = activeInqState === 'readonly_non_assignee'
+  // an erased buyer has nobody to answer: no state card, draft or reply action
+  const buyerErased = selectedInquiry?.buyerErased === true
+  const cardState = buyerErased ? null : activeInqState
 
   // 当外部 initialSnapshot 更新时同步
   useEffect(() => {
@@ -423,12 +426,13 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
     event.preventDefault()
     if (!selectedInquiry || !canMutateSelected || savingDraft) return
 
+    const language = selectedInquiry.draft?.language ?? 'en'
     const validation = validateReplyDraftInput({
-      subject: draftSubject,
+      subject: draftSubject || replySubject(selectedInquiry.subject, language),
       body: draftBody,
       translation: draftTranslation,
       tone: draftTone,
-      language: selectedInquiry.draft?.language ?? 'en',
+      language,
       pendingFields: selectedInquiry.draft?.pendingFields ?? [],
       locale,
     })
@@ -444,6 +448,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
     }
 
     setDraftValidationCode(null)
+    setDraftSubject(validation.payload.subject)
     setSavingDraft(true)
     try {
       const res = await fetch(INQUIRY_API_ENDPOINTS.replyDraft(selectedInquiry.id), {
@@ -1138,7 +1143,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                         <span
                           className={cn('inline-flex items-center rounded-[var(--radius-pill)] border px-2 py-0.5 type-caption', substateBadgeStyle(itemState))}
                         >
-                          {refusal ? copy.refusals[refusal].label : copy.substates.badges[itemState]}
+                          {item.buyerErased ? copy.erased.badge : refusal ? copy.refusals[refusal].label : copy.substates.badges[itemState]}
                         </span>
                       </div>
                       <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">
@@ -1219,7 +1224,11 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                         substateBadgeStyle(activeInqState),
                       )}
                     >
-                      {activeInqState === 'send_failed_retry' && draftRefusal ? copy.refusals[draftRefusal].label : copy.substates.badges[activeInqState]}
+                      {buyerErased
+                        ? copy.erased.badge
+                        : activeInqState === 'send_failed_retry' && draftRefusal
+                          ? copy.refusals[draftRefusal].label
+                          : copy.substates.badges[activeInqState]}
                     </span>
                   </div>
                   <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">
@@ -1232,7 +1241,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                     <Button
                       type="button"
                       size="sm"
-                      variant={activeInqState === 'internal_note' ? 'default' : 'outline'}
+                      variant={cardState === 'internal_note' ? 'default' : 'outline'}
                       data-studio-action="open-internal-note"
                       onClick={() => setActiveOverlayState((prev) => (prev === 'internal_note' ? null : 'internal_note'))}
                       className="min-h-11"
@@ -1264,7 +1273,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
               </header>
 
               {/* 十类子状态专属横幅与闭环动作卡片 */}
-              {activeInqState === 'readonly_non_assignee' ? (
+              {cardState === 'readonly_non_assignee' ? (
                 <div
                   role="status"
                   data-readonly-non-assignee="true"
@@ -1276,7 +1285,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                 </div>
               ) : null}
 
-              {activeInqState === 'spam' ? (
+              {cardState === 'spam' ? (
                 <div role="status" data-inq-state-card="spam" className="space-y-3 rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft p-4">
                   <div className="space-y-1">
                     <h3 className="type-h3 text-danger">{copy.substates.spam.title}</h3>
@@ -1297,7 +1306,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                 </div>
               ) : null}
 
-              {activeInqState === 'quarantine' ? (
+              {cardState === 'quarantine' ? (
                 <div
                   role="alert"
                   data-inq-state-card="quarantine"
@@ -1322,7 +1331,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                 </div>
               ) : null}
 
-              {activeInqState === 'converted_quote' ? (
+              {cardState === 'converted_quote' ? (
                 <div
                   role="status"
                   data-inq-state-card="converted_quote"
@@ -1352,7 +1361,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                 </div>
               ) : null}
 
-              {activeInqState === 'needs_approval' ? (
+              {cardState === 'needs_approval' ? (
                 <div
                   role="status"
                   data-inq-state-card="needs_approval"
@@ -1384,7 +1393,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                 </div>
               ) : null}
 
-              {activeInqState === 'blocked' ? (
+              {cardState === 'blocked' ? (
                 <div
                   role="alert"
                   data-inq-state-card="blocked"
@@ -1426,7 +1435,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                 </div>
               ) : null}
 
-              {activeInqState === 'send_failed_retry' ? (
+              {cardState === 'send_failed_retry' ? (
                 <div
                   role="alert"
                   data-inq-state-card="send_failed_retry"
@@ -1457,7 +1466,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                 </div>
               ) : null}
 
-              {activeInqState === 'sent_receipt' ? (
+              {cardState === 'sent_receipt' ? (
                 <div
                   role="status"
                   data-inq-state-card="sent_receipt"
@@ -1485,7 +1494,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                 </div>
               ) : null}
 
-              {activeInqState === 'attachment_preview' && activePreviewAttachment ? (
+              {cardState === 'attachment_preview' && activePreviewAttachment ? (
                 <div
                   data-inq-state-card="attachment_preview"
                   data-safe-attachment-preview="true"
@@ -1526,7 +1535,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                 </div>
               ) : null}
 
-              {activeInqState === 'internal_note' && !isReadonlyNonAssignee ? (
+              {cardState === 'internal_note' && !isReadonlyNonAssignee ? (
                 <form
                   action="/inquiries/studio"
                   method="POST"
@@ -1660,7 +1669,11 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
               </div>
 
               {/* 受控双语回复草稿区：可写角色进入编辑态时渲染表单，否则展示只读预览 */}
-              {!isReadonlyNonAssignee && isEditingDraft ? (
+              {buyerErased ? (
+                <p data-buyer-erased="" role="status" className="rounded-[var(--radius-control)] border border-line bg-canvas p-4 text-sm text-ink">
+                  {copy.erased.notice}
+                </p>
+              ) : !isReadonlyNonAssignee && isEditingDraft ? (
                 <form
                   action="/inquiries/studio"
                   method="POST"
@@ -1810,7 +1823,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
               )}
 
               {/* 底部三大真实业务动作闭环（非负责人只读态下严格隐藏，确保 0 写操作入口） */}
-              {!isReadonlyNonAssignee ? (
+              {!isReadonlyNonAssignee && !buyerErased ? (
                 <fieldset data-primary-actions="true" className="flex flex-wrap items-center gap-2.5 border-t border-line pt-4">
                   <legend className="sr-only">{copy.primaryActions.barLabel}</legend>
                   <Button

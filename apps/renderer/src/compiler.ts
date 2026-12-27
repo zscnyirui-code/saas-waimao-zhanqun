@@ -85,6 +85,8 @@ export interface CompileInput {
   readonly omitMissingImages?: boolean
   readonly products?: readonly CompilePublicProductItem[]
   readonly publicSpecAttributes?: readonly CompilePublicSpecAttribute[]
+  /** Names of option codes, by attribute key and language */
+  readonly factEnumLabels?: FactEnumLabels
   readonly buyerPages?: BuyerPagesCompileInput
   readonly enableStorefrontChat?: boolean
   readonly inquiryForm?: CompileInquiryFormSettings
@@ -562,6 +564,21 @@ const DEFAULT_PUBLIC_SPEC_ATTRIBUTES: readonly CompilePublicSpecAttribute[] = [
   { key: 'food_contact_material', labels: { en: 'Food-Contact Material', 'zh-CN': '食品接触材质', 'zh-TW': '食品接觸材質' } },
   { key: 'heating_method', labels: { en: 'Heating Method', 'zh-CN': '加热方式', 'zh-TW': '加熱方式' } },
 ]
+
+export type FactEnumLabels = Readonly<Record<string, Partial<Record<SiteLocale, Readonly<Record<string, string>>>>>>
+
+/** The name of a known specification attribute in the page's language, if it has one there */
+export function publicSpecLabel(attributeKey: string, locale: SiteLocale): string | undefined {
+  return DEFAULT_PUBLIC_SPEC_ATTRIBUTES.find((a) => a.key === attributeKey)?.labels?.[locale]
+}
+
+/** A fact as page text: an option code reads as its name, and IP or IK ratings in their usual capitals */
+function formatPageFactValue(fact: ResolvableFact, locale: SiteLocale, enumLabels: FactEnumLabels | undefined): string {
+  const attributeKey = fact.attributeKey ?? ''
+  if (fact.value.t === 'enum' && (attributeKey === 'ip_rating' || attributeKey === 'ik_rating')) return fact.value.code.toUpperCase()
+  const labels = enumLabels?.[attributeKey]?.[locale] ?? DEFAULT_PUBLIC_SPEC_ATTRIBUTES.find((a) => a.key === attributeKey)?.enumLabels?.[locale]
+  return formatFactValue(fact.value, locale, { ...(attributeKey ? { attributeKey } : {}), ...(labels ? { enumLabels: labels } : {}) })
+}
 
 function humanizeSpecAttributeKey(rawKey: string): string {
   return rawKey
@@ -1414,6 +1431,8 @@ function buildThemeCss(theme: Theme, settings: SiteSettings): string {
     // Company name and language links sit on the header surface: theme text colour, never the browser's link blue
     `.brand-link, .lang-switcher a { color: var(--color-text); text-decoration: none; text-underline-offset: 0.2em; }`,
     `.brand-link { font-weight: 700; }`,
+    // without a limit the logo shows at the size of the uploaded file and pushes the menu off the header
+    `.brand-logo { inline-size: auto; block-size: auto; max-block-size: 3rem; max-inline-size: min(14rem, 100%); }`,
     `.lang-switcher a[aria-current="page"] { font-weight: 700; }`,
     `.brand-link:hover, .lang-switcher a:hover { text-decoration: underline; }`,
     `.brand-link:focus-visible, .lang-switcher a:focus-visible { outline-color: var(--color-text); }`,
@@ -2715,9 +2734,17 @@ function buildPublicProductsByLocale(
       collectCatalogBlockItems(asArray(resolvedPage.content), catalogItems)
       for (const item of catalogItems) {
         const id = asString(item.id).trim()
-        if (!id || blockedIds.has(id) || byId.has(id)) continue
+        const known = byId.get(id)
+        if (!id || blockedIds.has(id) || known?.image) continue
         if ((typeof item.status === 'string' && item.status !== 'ACTIVE') || item.publicVisible === false) {
-          blockedIds.add(id)
+          if (!known) blockedIds.add(id)
+          continue
+        }
+        const imgRec = asRecord(item.image)
+        const image = asString(imgRec.assetId).trim() ? { assetId: asString(imgRec.assetId).trim(), alt: asString(imgRec.alt) } : null
+        // the card from the product records has no photo of its own: the catalogue list's one is its photo
+        if (known) {
+          if (image) byId.set(id, { ...known, image })
           continue
         }
         if (!item.link || typeof item.link !== 'object') continue
@@ -2734,8 +2761,6 @@ function buildPublicProductsByLocale(
         ]
           .filter(Boolean)
           .join(' · ')
-        const imgRec = asRecord(item.image)
-        const image = asString(imgRec.assetId).trim() ? { assetId: asString(imgRec.assetId).trim(), alt: asString(imgRec.alt) } : null
         byId.set(id, { id, sku: '', name, summary, image, detailHref })
       }
     }
@@ -2745,8 +2770,8 @@ function buildPublicProductsByLocale(
       const card = byId.get(asString(p.id).trim())
       const sku = asString(p.sku).trim()
       if (!card || !sku || p.noBasket) continue
-      const moq = Number(/\d+/.exec(asString(p.moqLabel))?.[0] ?? 1)
-      byId.set(card.id, { ...card, basket: { sku, name: card.name, moq: Math.max(1, moq) } })
+      const moq = Number(/\d+/.exec(asString(p.moqLabel))?.[0] ?? 0)
+      byId.set(card.id, { ...card, basket: { sku, name: card.name, moq } })
     }
 
     out.set(locale, byId)
@@ -3154,7 +3179,11 @@ export function compileSinglePageForLocale(
   if (!sourcePageData) return null
   const rawPageData = localizeSystemLabels(sourcePageData, page.type, locale)
 
-  const resolvedPage = resolveFactRefs(rawPageData, plan.resolvableFacts, { locale, today: input.today })
+  const resolvedPage = resolveFactRefs(rawPageData, plan.resolvableFacts, {
+    locale,
+    today: input.today,
+    replace: (fact) => formatPageFactValue(fact, locale, input.factEnumLabels),
+  })
   const route = localizedRoute(page.route, locale, resolvedSettings.defaultLocale)
   const canonicalUrl = `${plan.baseUrl}${route}`
   const ctx: CompileContext = {
