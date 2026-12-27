@@ -166,7 +166,7 @@ export default async function HomePage() {
     if (!liveSnapshot) return null
     switch (key) {
       case 'statInquiries':
-        return { value: String(liveSnapshot.stats.inquiries7d), sub: isEn ? 'Last 7 days (live DB)' : '近 7 天实时入库' }
+        return { value: String(liveSnapshot.stats.inquiries7d), sub: isEn ? 'Last 7 days' : '近 7 天收到' }
       case 'statConversion':
         return { value: liveSnapshot.stats.conversionPct, sub: isEn ? '7-day inquiry conversion' : '近 7 天询盘转化率' }
       case 'statQuoted':

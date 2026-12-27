@@ -175,9 +175,7 @@ export default async function SocialInteractionsPage({ searchParams }: { searchP
       <div className="space-y-6">
         <header className="flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-3xl">
-            <p className="text-xs font-medium text-brand">
-              {isEn ? 'Multi-Channel Social Engagement (F5-01..F5-05)' : '多平台社媒评论与私信聚合（F5-01..F5-05）'}
-            </p>
+            <p className="text-xs font-medium text-brand">{isEn ? 'Multi-Channel Social Engagement' : '多平台社媒评论与私信聚合'}</p>
             <h1 className="mt-1 text-2xl font-semibold text-ink">{isEn ? 'Unified Social Inbox & Lead Conversion' : '统一社媒收件箱、回复审批与线索转询盘'}</h1>
             <p className="mt-1 text-sm text-ink-muted">
               {isEn
@@ -511,9 +509,7 @@ export default async function SocialInteractionsPage({ searchParams }: { searchP
           <div className="space-y-6">
             <section className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-base font-semibold text-ink">
-                  {isEn ? 'Standing Grant: FAQ Auto-Reply (F5-05)' : '常见问题自动回复常设授权开关（F5-05）'}
-                </h2>
+                <h2 className="text-base font-semibold text-ink">{isEn ? 'Standing Grant: FAQ Auto-Reply' : '常见问题自动回复常设授权开关'}</h2>
                 <span
                   className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
                     data.autoreplyGrant.standingGrantActive ? 'bg-ok-soft text-ok' : 'bg-canvas text-ink-muted'

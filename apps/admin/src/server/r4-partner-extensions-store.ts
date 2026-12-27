@@ -124,8 +124,8 @@ export const OUTSIDE_CONNECTOR_CATALOG: readonly OutsideConnectorCatalogItem[] =
     countKind: 'open_api_keys',
     enName: 'Read-Only Open API v1 (X-API-Key)',
     zhName: '只读开放接口 Open API v1（X-API-Key）',
-    enDesc: 'Live PostgreSQL-backed read-only REST & CSV pulls across facts, products, inquiries, customers, quotes, ledger, and trade-show leads.',
-    zhDesc: '已接通 PostgreSQL 真实只读密钥鉴权，支持拉取事实、产品、询盘、客户、报价、流水与展会线索 JSON/CSV。',
+    enDesc: 'Read-only REST & CSV pulls of your live data across facts, products, inquiries, customers, quotes, ledger, and trade-show leads.',
+    zhDesc: '使用只读密钥，支持拉取事实、产品、询盘、客户、报价、流水与展会线索 JSON/CSV。',
   },
   {
     code: 'G6_STANDARD_WEBHOOKS_HMAC',

@@ -122,9 +122,7 @@ export default async function TradeShowsPage(props?: { readonly searchParams?: P
 
         <div className="grid gap-6 lg:grid-cols-2">
           <section className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
-            <h2 className="text-base font-semibold text-ink">
-              {isEn ? 'Register Exhibition & Sync Site Block (D6-01 / D6-02)' : '新建参展活动并同步发布站点展会区块（D6-01 / D6-02）'}
-            </h2>
+            <h2 className="text-base font-semibold text-ink">{isEn ? 'Register Exhibition & Sync Site Block' : '新建参展活动并同步发布站点展会区块'}</h2>
             <form method="POST" action="/api/r3r4/d6-f7" className="mt-4 space-y-3">
               <input type="hidden" name="action" value="create_show" />
               <input type="hidden" name="returnTo" value="/customers/trade-shows" />
@@ -297,7 +295,7 @@ export default async function TradeShowsPage(props?: { readonly searchParams?: P
           <div className="space-y-6">
             <section className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
               <h2 className="text-base font-semibold text-ink">
-                {isEn ? 'Batch Business Card Recognition (D6-03)' : '名片批量识别入库（拍照/vCard/CSV，自动标注展会，D6-03）'}
+                {isEn ? 'Batch Business Card Recognition' : '名片批量识别入库（拍照/vCard/CSV，自动标注展会）'}
               </h2>
               {!data.visionConfigured ? (
                 <p className="mt-2 rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-xs text-ink-muted">
@@ -463,7 +461,7 @@ export default async function TradeShowsPage(props?: { readonly searchParams?: P
         <div className="grid gap-6 lg:grid-cols-2">
           <section className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
             <h2 className="text-base font-semibold text-ink">
-              {isEn ? 'Post-Exhibition Follow-Up Checklist & Reminders (D6-04)' : '会后跟进清单与到期提醒（按展会生成，D6-04）'}
+              {isEn ? 'Post-Exhibition Follow-Up Checklist & Reminders' : '会后跟进清单与到期提醒（按展会生成）'}
             </h2>
             {data.followupTasks.length > 0 ? (
               <ul className="mt-4 divide-y divide-line text-sm">
