@@ -68,6 +68,8 @@ export interface TenantWalletAccount {
   readonly balanceMinor: bigint
   readonly compensationBalanceMinor: bigint
   readonly freeQuotaCapUnits: bigint
+  /** Set when the stored amount is finer than the minor unit */
+  readonly balanceMicros?: bigint
 }
 
 export interface PostedLedgerEntry {
@@ -85,6 +87,8 @@ export interface PostedLedgerEntry {
   readonly linkedOriginalShortRef: string | null
   readonly auditRef: string
   readonly createdAtUtc8: string
+  /** Set when the stored amount is finer than the minor unit */
+  readonly amountMicros?: bigint
 }
 
 export interface PendingWalletReviewItem {
@@ -601,13 +605,13 @@ export function approveAndApplyWalletReview(params: {
       const nextBal = tenant.balanceMinor + pending.amountMinor
       amountDisplay = formatMinorCurrency(pending.amountMinor, tenant.currency)
       updatedBalanceDisplay = formatMinorCurrency(nextBal, tenant.currency)
-      return { ...tenant, balanceMinor: nextBal }
+      return { ...tenant, balanceMinor: nextBal, balanceMicros: undefined }
     }
     if (pending.actionType === 'REVERSAL') {
       const nextBal = tenant.balanceMinor - pending.amountMinor
       amountDisplay = formatMinorCurrency(pending.amountMinor, tenant.currency)
       updatedBalanceDisplay = formatMinorCurrency(nextBal, tenant.currency)
-      return { ...tenant, balanceMinor: nextBal }
+      return { ...tenant, balanceMinor: nextBal, balanceMicros: undefined }
     }
     if (pending.actionType === 'COMPENSATION_GRANT') {
       const nextComp = tenant.compensationBalanceMinor + pending.amountMinor
@@ -845,6 +849,7 @@ export function parseWalletMeteringSnapshotPayload(
       tenantName,
       currency: parseCurrency(rec.currency),
       balanceMinor,
+      ...(typeof rec.balanceMicros === 'string' ? { balanceMicros: parseBigIntField(rec.balanceMicros) ?? undefined } : {}),
       compensationBalanceMinor,
       freeQuotaCapUnits: freeQuotaCapUnits < 0n ? 0n : freeQuotaCapUnits,
     })
@@ -886,6 +891,7 @@ export function parseWalletMeteringSnapshotPayload(
       entryType,
       currency: parseCurrency(rec.currency),
       amountMinor,
+      ...(typeof rec.amountMicros === 'string' ? { amountMicros: parseBigIntField(rec.amountMicros) ?? undefined } : {}),
       remainingReversibleMinor: remainingReversibleMinor < 0n ? 0n : remainingReversibleMinor,
       externalReferenceId,
       linkedOriginalShortRef,

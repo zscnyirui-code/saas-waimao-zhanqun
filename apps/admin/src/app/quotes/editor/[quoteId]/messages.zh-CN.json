@@ -62,6 +62,8 @@
     }
   },
   "terms": {
+    "documentLanguages": { "en": "英文", "zh-CN": "简体中文", "zh-TW": "繁体中文" },
+    "documentLanguageLabel": "单据语言",
     "sectionTitle": "币种、国际贸易术语与商务条款",
     "currencyLabel": "结算币种",
     "incotermLabel": "贸易术语（Incoterms）",
@@ -97,6 +99,9 @@
     "invalidLineHint": "请填写品名、正数数量与非负整数单价及合法税率（0–100%）"
   },
   "summary": {
+    "noBankAccount": "还没有可用的 {currency} 收款账户：现在发出的报价，买家无法通过银行转账付款。账户启用后，买家接受前可以用同一链接出新版本补上。",
+    "severalBankAccounts": "有多个启用中的 {currency} 收款账户，报价不会带上任何一个，买家无法通过银行转账付款。只保留一个后，买家接受前可以用同一链接出新版本补上。",
+    "setUpBankAccount": "设置收款账户",
     "sectionTitle": "无损金额汇总",
     "itemsSubtotal": "商品未税小计",
     "taxTotal": "税费合计",
@@ -147,7 +152,8 @@
     "empty": "当前尚无历史修订记录",
     "currentTag": "当前有效",
     "supersededTag": "已替代",
-    "openVersion": "查看此版本"
+    "openVersion": "查看此版本",
+    "draftTag": "草稿，未发送"
   },
   "conflictDialog": {
     "title": "检测到并发版本冲突，已阻止覆盖他人修改",
@@ -182,5 +188,23 @@
     "confirmEmailCta": "确认签发并发送",
     "confirmShareLinkCta": "确认签发并获取分享链接",
     "submittingCta": "正在签发单据…"
+  },
+  "revise": {
+    "action": "出新版本",
+    "openDraft": "打开第 {version} 版草稿",
+    "body": "已发出的报价不能直接改。出新版本后，发送之前买家看到的仍是本版；发送后，原来的链接会显示新版本。",
+    "failed": "没能打开新版本。报价状态可能已变化、其中可能有已归档的产品，或当前账号没有权限。",
+    "draftNotice": "这是第 {version} 版。发送之前，买家看到的仍是第 {previous} 版。",
+    "draftNoticeClosed": "这是第 {version} 版。买家已打不开第 {previous} 版。",
+    "sendKeepsLinkBody": "当前工作区尚未接入外部发信通道，不会发送邮件。确认后，买家手里的原链接会显示这一版。",
+    "sendKeepsLinkCta": "确认并发送",
+    "previousAccepted": "买家已接受第 {previous} 版，第 {version} 版不能再发送。请删除这份草稿。",
+    "linkKept": "已发送。买家手里的原链接现在显示这一版。",
+    "paymentOpen": "这份报价有未结的收款请求或已收到款项。未结的请求请先取消；已收到款的报价不能改版，请另开一份新报价。"
+  },
+  "buyerMessages": {
+    "title": "买家留言",
+    "acceptance": "接受记录（系统）",
+    "written": "买家留言"
   }
 }

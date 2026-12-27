@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "f8d17b005da09f85e8a4a523872ae9b59fbf6e522bc039895600667d16295e42",
+  "head": "3befa5c706680b1c55b217c2f9fc75306c5b3760065301e025141198362093e6",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 13239,
+  "seq": 13261,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -25153,6 +25153,28 @@
       "title": "锁定素材元数据写入到后台用量汇总",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "A5-CREDITS-TRUE-BEFORE-AND-AFTER": {
+      "accept": "The editor says before a click whether credits are charged; wallet, billing, transfer and Ops show equal amounts; a refusal raises one notice",
+      "attempts": 0,
+      "created_at": "2026-12-27T20:28:06.243Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "A5-CREDITS-TRUE-BEFORE-AND-AFTER",
+      "kind": "feature",
+      "module": "A5",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-27T20:28:06.625Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "AI price shown before the first click, equal amounts on every page",
+      "updated_at": "2026-12-27T20:28:06.625Z"
+    },
     "A5-DISPUTE-SNAPSHOT-RPC-DOT5": {
       "accept": "A5-10/18、I1-03：内置合成账本有一笔消费、另一笔独立预留；合法 FINANCE_OPS 带原因和单号调用本地争议冲正，夹具仅丢回执。店主只读快照显示冲正一次且原预留仍在；该预留按较低实际值结算后同键重试仍返回原分录，最新快照不回滚，余额对账、审计链完整。仅本地夹具，无真实资金、密码、支付或外发。",
       "attempts": 0,
@@ -27129,6 +27151,28 @@
       "status": "ready",
       "title": "Make the help center and self-check reachable and show guide pictures",
       "updated_at": "2026-12-25T09:53:21.118Z"
+    },
+    "A7-HELP-TICKETS-ONE-REFERENCE": {
+      "accept": "Merchant and Ops screens show the same ticket reference and Ops search finds it; help articles render their formatting",
+      "attempts": 0,
+      "created_at": "2026-12-27T18:23:06.614Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "A7-HELP-TICKETS-ONE-REFERENCE",
+      "kind": "feature",
+      "module": "A7",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-27T18:23:07.389Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "One ticket reference everywhere and readable help articles",
+      "updated_at": "2026-12-27T18:23:07.389Z"
     },
     "A7-MERCHANT-TICKET-CREATE-PG": {
       "accept": "Dot2 提供写接口，Dot4 另接界面。授权成员本人从后台提交 GENERAL/SITE，保存优先级；同事务建 ADMIN 来源 OPEN 工单和首条 USER 消息，仅回编号及状态。双租户隔离库验证换会话同键重试只建一次，冲突不覆盖、失败无半单；审计不含标题正文。不含特殊工单、#302 读取、外发或 Chatwoot。",
@@ -46421,6 +46465,28 @@
       "title": "验收商品功率因数末位修订从数据库到规格表和站内索引不被舍入",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "B4-PHONE-LISTS-AND-WORDS": {
+      "accept": "Products, customers, quotes and usage open without sideways scrolling at 390 px; zh-CN shows words for status and attributes",
+      "attempts": 0,
+      "created_at": "2026-12-27T20:28:11.889Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "B4-PHONE-LISTS-AND-WORDS",
+      "kind": "feature",
+      "module": "B4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-27T20:28:12.242Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Lists open from their first cell on phones, words instead of stored codes",
+      "updated_at": "2026-12-27T20:28:12.242Z"
+    },
     "B4-PHOTO-READINESS-QA-DOT5": {
       "accept": "经本地商户RPC维护三款商品，用实际就绪入口验证补图、移除和恢复对实拍覆盖的影响，重复保存不增计。",
       "attempts": 0,
@@ -50059,6 +50125,28 @@
       "title": "锁定商户证书墙多证书选取与更换后的买家可见范围",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "C1-COMPANY-NAME-FOLLOWS-BRAND": {
+      "accept": "English pages and the inquiry confirmation use the saved brand name; a private name leaves the site; the merchant is warned before publishing a Chinese-only name",
+      "attempts": 0,
+      "created_at": "2026-12-27T20:28:17.571Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "C1-COMPANY-NAME-FOLLOWS-BRAND",
+      "kind": "feature",
+      "module": "C1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-27T20:28:17.955Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "The company's brand name reaches headings, titles and buyer mails",
+      "updated_at": "2026-12-27T20:28:17.955Z"
+    },
     "C1-EDITOR-ALL-BLOCKS": {
       "accept": "Every block on the home page can be opened, edited and saved in the editor",
       "attempts": 0,
@@ -53657,6 +53745,28 @@
       "title": "Keep the third site language and mark outdated Arabic pages",
       "updated_at": "2026-12-26T10:13:50.467Z"
     },
+    "C5-TRADITIONAL-CHINESE-BUILT-INS": {
+      "accept": "No built-in Simplified text on a published zh-TW site; removed articles show their real state in the content hub",
+      "attempts": 0,
+      "created_at": "2026-12-27T18:23:12.519Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "C5-TRADITIONAL-CHINESE-BUILT-INS",
+      "kind": "feature",
+      "module": "C5",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-27T18:23:12.832Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Traditional Chinese sites show Traditional built-in texts",
+      "updated_at": "2026-12-27T18:23:12.832Z"
+    },
     "C5-TRADITIONAL-NAV-ROUNDTRIP-QA-DOT5": {
       "accept": "显式繁中默认合成站用真实 RPC 编辑三语指南并预览发布，沿站内真实导航并逐语切换，深层正文、当前语标识与品牌首页闭环正确，默认别名等价且无重复前缀。",
       "attempts": 0,
@@ -56757,6 +56867,28 @@
       "status": "ready",
       "title": "Custom domains: redirect to the preferred domain and clear DNS steps per provider",
       "updated_at": "2026-12-25T06:49:51.617Z"
+    },
+    "C8-DOMAIN-STATE-AND-MAIL-LANGUAGE": {
+      "accept": "The domain text follows the real state; sign-up and invitation mails are sent in zh-CN or en and name company and role",
+      "attempts": 0,
+      "created_at": "2026-12-27T20:28:23.695Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "C8-DOMAIN-STATE-AND-MAIL-LANGUAGE",
+      "kind": "feature",
+      "module": "C8",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-27T20:28:24.073Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Domain page names the wrong record; code and invitation mails follow the page language",
+      "updated_at": "2026-12-27T20:28:24.073Z"
     },
     "C8-DUAL-PRIMARY-HANDOFF-QA-DOT5": {
       "accept": "合成本地站点第二域完成沙盒验证后，主域来回切换不重发也即时生效，旧主域和平台子域单跳保留语言路径与查询；重发后三入口均到新版，旁站原域、页面和指针保持不变。",
@@ -62591,6 +62723,28 @@
       "title": "D4 从可见询盘读取同一联系人最近的其他可见询盘摘要",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "D4-CUSTOMER-AND-HOME-FIGURES-TRUE": {
+      "accept": "A customer page and export count only that customer's deals; Home and Analytics show one inquiry rate",
+      "attempts": 0,
+      "created_at": "2026-12-27T18:23:17.162Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "D4-CUSTOMER-AND-HOME-FIGURES-TRUE",
+      "kind": "feature",
+      "module": "D4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-27T18:23:17.476Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Customer deal counts and the inquiry rate are true",
+      "updated_at": "2026-12-27T18:23:17.476Z"
+    },
     "D4-CUSTOMER-MERGE": {
       "accept": "Inquiries, quotes, notes, tags and do-not-contact settings move to the kept customer; other workspaces are refused",
       "attempts": 0,
@@ -65486,6 +65640,28 @@
       "title": "E1 人工批准报价严格校验有效期并在到期拒绝时保留原草稿",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "E1-QUOTE-BUYER-LANGUAGE-AND-LINK": {
+      "accept": "A quote from an inquiry uses the buyer's language; the merchant is warned when nothing could take the money; a lost link can be replaced and the old one stops working; SALES submits for approval",
+      "attempts": 0,
+      "created_at": "2026-12-27T20:28:29.344Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "E1-QUOTE-BUYER-LANGUAGE-AND-LINK",
+      "kind": "feature",
+      "module": "E1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-27T20:28:29.708Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Quotes in the buyer's language, a bank account warning and a new buyer link",
+      "updated_at": "2026-12-27T20:28:29.708Z"
+    },
     "E1-QUOTE-DRAFT-CALENDAR-DATE": {
       "accept": "仅修改 packages/trade-payments/src/payout-and-quotes.ts 的 createQuoteDraft，对 validUntilIso 核实输入自身 YYYY-MM-DD 日历日，不能把不存在的日期自动滚入下月。合成授权租户在本地创建普通报价草稿；非法日期返回 validation_failed，草稿、单号与成功审计均不变；有效闰日和带偏移跨 UTC 日期的合法输入可创建，原值保留，仍按实际时刻严格晚于当前时间。独立测试先锁，保留权限、金额、版本和后续审批逻辑。不改共享日期解析、API、迁移、旧锁或买家路径；不发信、不支付、不操作线上数据。",
       "attempts": 0,
@@ -65954,6 +66130,28 @@
       "status_reason": "主线已合入交付（commit cbd109c3f）",
       "title": "核对旧商品版本恢复后报价预填不复活到期价",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "E1-REVISE-SENT-QUOTE": {
+      "accept": "A sent quote can get a new version; the buyer link shows the old one until the new one is sent; refused after acceptance or while money or an open payment request is on it; buyers write messages only on their own quote and the merchant is notified",
+      "attempts": 0,
+      "created_at": "2026-12-27T18:23:21.821Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "E1-REVISE-SENT-QUOTE",
+      "kind": "feature",
+      "module": "E1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-27T18:23:22.219Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Revise a sent quote under the same buyer link, with buyer messages",
+      "updated_at": "2026-12-27T18:23:22.219Z"
     },
     "E1-SALES-OWNER-REVIEW-DOT5": {
       "accept": "本地 Worker 询盘分给受邀合成销售；销售起草、店主显式模拟确认、买家阅读，再改描述不改金额；新版重新待批，店主再次确认后才可给买家，审计按版本与角色区分、每版重复查看不重复记账。不真实发信、支付或使用真实账号。",
@@ -66491,6 +66689,50 @@
       "status_reason": "主线已合入交付（commit efaf6e7d6）",
       "title": "锁定商户按争议编号刷新截止顺序与同类证据准备进度",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "E4-REQUEST-AGAIN-AFTER-RETURN": {
+      "accept": "A bank transfer returned in full is REFUNDED, its milestone can be requested again, and a waiting slip on it can only be rejected",
+      "attempts": 0,
+      "created_at": "2026-12-27T20:28:34.976Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "E4-REQUEST-AGAIN-AFTER-RETURN",
+      "kind": "feature",
+      "module": "E4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-27T20:28:35.331Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "A payment returned in full can be requested again",
+      "updated_at": "2026-12-27T20:28:35.331Z"
+    },
+    "E4-RETURNED-MONEY-NOT-PAID": {
+      "accept": "Orders, quotes, payments and the buyer page count received minus returned money; a full return reads Refunded",
+      "attempts": 0,
+      "created_at": "2026-12-27T18:23:26.665Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "E4-RETURNED-MONEY-NOT-PAID",
+      "kind": "feature",
+      "module": "E3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-27T18:23:27.014Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Money sent back no longer counts as paid",
+      "updated_at": "2026-12-27T18:23:27.014Z"
     },
     "ENG-01": {
       "accept": "tools/eng/tests 全部通过；规格 docs/engineering/ENG-STATE-SPEC.md 的每条行为有测试",

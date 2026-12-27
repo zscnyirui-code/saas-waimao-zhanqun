@@ -20,6 +20,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ quo
       buyerViewToken: quote.buyerViewToken,
       buyerViewUrl: quote.buyerViewUrl,
       buyerCheckoutUrl: quote.buyerCheckoutUrl,
+      keptBuyerLink: quote.keptBuyerLink,
     })
   } catch (error) {
     // The refusals a member can fix: name them so the page can say what to do.

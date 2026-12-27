@@ -65,6 +65,8 @@ interface LiveEntryCopy {
   readonly expiresAtLabel: string
   readonly receivedLabel: string
   readonly stillDueLabel: string
+  readonly returnedLabel: string
+  readonly keptLabel: string
   readonly slipRejectedNotice: string
   /** The platform's own default stage names, translated; a name the merchant typed is shown as it is */
   readonly defaultStages?: { readonly DEPOSIT: string; readonly BALANCE: string; readonly full: string }
@@ -86,6 +88,15 @@ interface LiveEntryCopy {
   readonly acceptGone: string
   readonly acceptChanged: string
   readonly acceptFailed: string
+  readonly messageHeading: string
+  readonly messageLabel: string
+  readonly messageCta: string
+  readonly messageSent: string
+  readonly messageListLabel: string
+  readonly messageEmpty: string
+  readonly messageGone: string
+  readonly messageTooMany: string
+  readonly messageFailed: string
 }
 
 const LIVE_ENTRY_COPY: Readonly<Record<EntryLang, LiveEntryCopy>> = {
@@ -124,6 +135,8 @@ const LIVE_ENTRY_COPY: Readonly<Record<EntryLang, LiveEntryCopy>> = {
     expiresAtLabel: 'Expires',
     receivedLabel: 'Received',
     stillDueLabel: 'Still due',
+    returnedLabel: 'Returned to you',
+    keptLabel: 'Kept by the seller',
     slipRejectedNotice: 'Your bank slip was not accepted. You can upload it again or contact the seller.',
     statusNames: { SENT: 'Sent', VIEWED: 'Viewed', ACCEPTED: 'Accepted', EXPIRED: 'Expired', REVISED: 'Newer version issued' },
     paymentNames: {
@@ -156,6 +169,15 @@ const LIVE_ENTRY_COPY: Readonly<Record<EntryLang, LiveEntryCopy>> = {
     acceptGone: 'This quotation link has expired or been withdrawn, so it was not accepted. Please contact the supplier.',
     acceptChanged: 'The supplier has issued a newer version. Reload this page to review it before accepting.',
     acceptFailed: 'The acceptance could not be sent. Please try again.',
+    messageHeading: 'Ask a question or request a change',
+    messageLabel: 'Your message to the supplier',
+    messageCta: 'Send message',
+    messageSent: 'Your message was sent.',
+    messageListLabel: 'Your messages on this quotation',
+    messageEmpty: 'Write a message before sending.',
+    messageGone: 'This quotation link has expired or been withdrawn, so the message was not sent.',
+    messageTooMany: 'Too many messages. Please try again later.',
+    messageFailed: 'The message could not be sent. Please try again.',
   },
   'zh-CN': {
     quoteTitle: '在线报价单与形式发票',
@@ -204,6 +226,8 @@ const LIVE_ENTRY_COPY: Readonly<Record<EntryLang, LiveEntryCopy>> = {
     expiresAtLabel: '到期时间',
     receivedLabel: '已收到',
     stillDueLabel: '还需支付',
+    returnedLabel: '已退还给您',
+    keptLabel: '卖家实收',
     slipRejectedNotice: '您上传的转账凭证未被接受。您可以重新上传，或联系卖家。',
     defaultStages: { DEPOSIT: '定金', BALANCE: '尾款', full: '订单全款' },
     pciSafeNote: '银行卡信息仅在持牌支付机构托管页面输入，本站绝不采集或存储卡号。',
@@ -224,6 +248,15 @@ const LIVE_ENTRY_COPY: Readonly<Record<EntryLang, LiveEntryCopy>> = {
     acceptGone: '此报价链接已过期或已撤回，未能接受。请联系供应商。',
     acceptChanged: '供应商已发出新版本。请刷新页面核对后再接受。',
     acceptFailed: '接受请求未能发送，请重试。',
+    messageHeading: '提问或要求修改',
+    messageLabel: '给供应商的留言',
+    messageCta: '发送留言',
+    messageSent: '留言已发送。',
+    messageListLabel: '您在此报价上的留言',
+    messageEmpty: '请先填写留言内容。',
+    messageGone: '此报价链接已过期或已撤回，留言未发送。',
+    messageTooMany: '留言过于频繁，请稍后再试。',
+    messageFailed: '留言未能发送，请重试。',
   },
   'zh-TW': {
     quoteTitle: '線上報價單與形式發票',
@@ -272,6 +305,8 @@ const LIVE_ENTRY_COPY: Readonly<Record<EntryLang, LiveEntryCopy>> = {
     expiresAtLabel: '到期時間',
     receivedLabel: '已收到',
     stillDueLabel: '尚需支付',
+    returnedLabel: '已退還給您',
+    keptLabel: '賣家實收',
     slipRejectedNotice: '您上傳的匯款憑證未被接受。您可以重新上傳，或聯絡賣家。',
     pciSafeNote: '信用卡資訊僅於持牌支付機構託管頁面輸入，本站絕不蒐集或儲存卡號。',
     wireSectionTitle: '提交銀行電匯付款回執附言',
@@ -291,6 +326,15 @@ const LIVE_ENTRY_COPY: Readonly<Record<EntryLang, LiveEntryCopy>> = {
     acceptGone: '此報價連結已過期或已撤回，未能接受。請聯絡供應商。',
     acceptChanged: '供應商已發出新版本。請重新整理頁面核對後再接受。',
     acceptFailed: '接受請求未能送出，請重試。',
+    messageHeading: '提問或要求修改',
+    messageLabel: '給供應商的留言',
+    messageCta: '送出留言',
+    messageSent: '留言已送出。',
+    messageListLabel: '您在此報價上的留言',
+    messageEmpty: '請先填寫留言內容。',
+    messageGone: '此報價連結已過期或已撤回，留言未送出。',
+    messageTooMany: '留言過於頻繁，請稍後再試。',
+    messageFailed: '留言未能送出，請重試。',
   },
   ar: {
     quoteTitle: 'عرض السعر الإلكتروني والفاتورة المبدئية',
@@ -339,6 +383,8 @@ const LIVE_ENTRY_COPY: Readonly<Record<EntryLang, LiveEntryCopy>> = {
     expiresAtLabel: 'ينتهي في',
     receivedLabel: 'المبلغ المستلم',
     stillDueLabel: 'المبلغ المتبقي',
+    returnedLabel: 'المبلغ المعاد إليك',
+    keptLabel: 'المبلغ الذي احتفظ به البائع',
     slipRejectedNotice: 'لم يُقبل إيصال التحويل. يمكنك رفعه من جديد أو التواصل مع البائع.',
     pciSafeNote: 'يتم إدخال بيانات البطاقة حصراً في صفحة مزود الدفع المرخص ولا يجمع هذا الموقع أي أرقام بطاقات.',
     wireSectionTitle: 'إرسال إشعار مرجع التحويل البنكي',
@@ -358,6 +404,15 @@ const LIVE_ENTRY_COPY: Readonly<Record<EntryLang, LiveEntryCopy>> = {
     acceptGone: 'انتهت صلاحية رابط عرض السعر أو تم سحبه، ولم يتم القبول. يرجى التواصل مع المورد.',
     acceptChanged: 'أصدر المورد نسخة أحدث. أعد تحميل الصفحة لمراجعتها قبل القبول.',
     acceptFailed: 'تعذر إرسال القبول. يرجى المحاولة مرة أخرى.',
+    messageHeading: 'اطرح سؤالاً أو اطلب تعديلاً',
+    messageLabel: 'رسالتك إلى المورد',
+    messageCta: 'إرسال الرسالة',
+    messageSent: 'تم إرسال رسالتك.',
+    messageListLabel: 'رسائلك على عرض السعر هذا',
+    messageEmpty: 'اكتب رسالة قبل الإرسال.',
+    messageGone: 'انتهت صلاحية رابط عرض السعر أو تم سحبه، ولم تُرسل الرسالة.',
+    messageTooMany: 'رسائل كثيرة. يرجى المحاولة لاحقاً.',
+    messageFailed: 'تعذر إرسال الرسالة. يرجى المحاولة مرة أخرى.',
   },
 }
 
@@ -480,7 +535,8 @@ const LIVE_ENTRY_CSS = `
 .bt-live-accept[hidden] {
   display: none;
 }
-.bt-live-accept input {
+.bt-live-accept input,
+.bt-live-accept textarea {
   box-sizing: border-box;
   inline-size: 100%;
   min-block-size: 2.75rem;
@@ -488,6 +544,21 @@ const LIVE_ENTRY_CSS = `
   border: 1px solid var(--bt-border);
   border-radius: var(--bt-radius);
   font: inherit;
+}
+.bt-live-accept textarea {
+  padding-block: 0.5rem;
+  resize: vertical;
+}
+.bt-live-messages {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bt-live-messages li {
+  padding-block: 0.5rem;
+  border-block-end: 1px solid var(--bt-border);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 .bt-live-accept .bt-btn {
   min-block-size: 2.75rem;
@@ -677,6 +748,79 @@ function buildLiveQuoteEntryScript(locale: SiteLocale): string {
     });
   }
 
+  const messageForm = document.querySelector('[data-quote-message-form]');
+  const messageList = document.querySelector('[data-quote-messages]');
+  let sendingMessage = false;
+
+  function addMessage(message) {
+    const item = document.createElement('li');
+    const when = document.createElement('time');
+    when.className = 'bt-eyebrow';
+    when.dateTime = String(message.createdAtIso);
+    when.textContent = String(message.createdAtIso).slice(0, 16).replace('T', ' ') + ' UTC';
+    const text = document.createElement('div');
+    text.dir = 'auto';
+    text.textContent = String(message.body);
+    item.appendChild(when);
+    item.appendChild(text);
+    messageList.appendChild(item);
+    messageList.hidden = false;
+  }
+
+  function loadMessages() {
+    fetch(quoteApi + '/messages', { method: 'GET', mode: 'same-origin', headers: { accept: 'application/json' } })
+      .then(function (res) {
+        return res.ok ? res.json() : null;
+      })
+      .then(function (data) {
+        if (!data || !Array.isArray(data.messages)) return;
+        messageList.textContent = '';
+        data.messages.forEach(addMessage);
+      })
+      .catch(function () {});
+  }
+
+  if (messageForm) {
+    const box = messageForm.querySelector('textarea[name="body"]');
+    const error = messageForm.querySelector('[data-quote-message-error]');
+    const done = messageForm.querySelector('[data-quote-message-sent]');
+    const fail = function (key) {
+      error.textContent = key ? messageForm.getAttribute(key) : '';
+      error.hidden = !key;
+    };
+    messageForm.addEventListener('submit', function (event) {
+      event.preventDefault();
+      if (sendingMessage) return;
+      const body = box.value.trim();
+      done.textContent = '';
+      if (!body) {
+        fail('data-msg-empty');
+        box.focus();
+        return;
+      }
+      sendingMessage = true;
+      fail('');
+      postQuote('messages', { body: body })
+        .then(function (res) {
+          if (!res.ok) {
+            fail(res.status === 404 ? 'data-msg-gone' : res.status === 429 ? 'data-msg-many' : 'data-msg-failed');
+            return null;
+          }
+          return res.json().then(function (message) {
+            addMessage(message);
+            box.value = '';
+            done.textContent = messageForm.getAttribute('data-msg-sent');
+          });
+        })
+        .catch(function () {
+          fail('data-msg-failed');
+        })
+        .then(function () {
+          sendingMessage = false;
+        });
+    });
+  }
+
   fetch(quoteApi, {
     method: 'GET',
     mode: 'same-origin',
@@ -776,14 +920,21 @@ function buildLiveQuoteEntryScript(locale: SiteLocale): string {
             meta.textContent = (names[pr.method] || String(pr.method)) + ' · ' + (names[pr.status] || String(pr.status));
             card.appendChild(meta);
             const open = pr.status === 'PENDING' || pr.status === 'PROCESSING' || pr.status === 'SUCCEEDED';
+            const returned = typeof pr.returnedMinor === 'string' && pr.returnedMinor !== '0' ? pr.returnedMinor : '';
             if (open && typeof pr.receivedMinor === 'string' && pr.receivedMinor !== '0') {
               const paid = document.createElement('p');
               paid.setAttribute('data-payment-received', '');
-              paid.textContent = root.getAttribute('data-lbl-received') + ': ';
+              paid.textContent = root.getAttribute(returned ? 'data-lbl-kept' : 'data-lbl-received') + ': ';
               isolate(paid, formatMinor(pr.currency, pr.receivedMinor));
-              paid.appendChild(document.createTextNode(' · ' + root.getAttribute('data-lbl-stilldue') + ': '));
-              isolate(paid, formatMinor(pr.currency, pr.stillDueMinor));
+              paid.appendChild(document.createTextNode(' · ' + root.getAttribute(returned ? 'data-lbl-returned' : 'data-lbl-stilldue') + ': '));
+              isolate(paid, formatMinor(pr.currency, returned || pr.stillDueMinor));
               card.appendChild(paid);
+            } else if (returned) {
+              const back = document.createElement('p');
+              back.setAttribute('data-payment-returned', '');
+              back.textContent = root.getAttribute('data-lbl-returned') + ': ';
+              isolate(back, formatMinor(pr.currency, returned));
+              card.appendChild(back);
             }
             if (pr.slipRejected === true) {
               const refused = document.createElement('p');
@@ -822,6 +973,8 @@ function buildLiveQuoteEntryScript(locale: SiteLocale): string {
       if (liveRegion) {
         liveRegion.textContent = data.quoteNumber;
       }
+
+      if (messageForm) loadMessages();
 
       if (acceptForm) {
         shownRevision = data.revision;
@@ -901,10 +1054,19 @@ export function renderBuyerLiveQuoteEntryPage(input: RenderBuyerLiveQuoteEntryPa
         `<p data-quote-accept-error role="alert" hidden></p>`,
         `<button type="submit" class="bt-btn bt-btn-primary">${escapeHtml(copy.acceptCta)}</button>`,
         `</form>`,
+        `<form class="bt-card bt-live-accept" data-quote-message-form data-msg-empty="${escapeHtml(copy.messageEmpty)}" data-msg-sent="${escapeHtml(copy.messageSent)}" data-msg-gone="${escapeHtml(copy.messageGone)}" data-msg-many="${escapeHtml(copy.messageTooMany)}" data-msg-failed="${escapeHtml(copy.messageFailed)}">`,
+        `<h2>${escapeHtml(copy.messageHeading)}</h2>`,
+        `<ul class="bt-live-messages" data-quote-messages aria-label="${escapeHtml(copy.messageListLabel)}" hidden></ul>`,
+        `<label for="bt-live-message">${escapeHtml(copy.messageLabel)}</label>`,
+        `<textarea id="bt-live-message" name="body" rows="4" dir="auto" maxlength="2000" required></textarea>`,
+        `<p data-quote-message-error role="alert" hidden></p>`,
+        `<p data-quote-message-sent role="status"></p>`,
+        `<button type="submit" class="bt-btn bt-btn-secondary">${escapeHtml(copy.messageCta)}</button>`,
+        `</form>`,
       ].join('\n')
 
   const mainHtml = [
-    `<section class="bt-live-quote-wrap" data-live-quote-entry="${escapeHtml(input.mode)}" data-entry-mode="${escapeHtml(input.mode)}" data-api-quote-base="${escapeHtml(apiQuoteBasePath)}" data-wire-slip-action="${escapeHtml(wireSlipAction)}" data-quote-href="${escapeHtml(input.quoteRouteHref)}" data-checkout-href="${escapeHtml(input.checkoutRouteHref)}" data-lbl-seller="${escapeHtml(copy.sellerLabel)}" data-lbl-status="${escapeHtml(copy.statusLabel)}" data-status-names="${escapeHtml(JSON.stringify(copy.statusNames ?? {}))}" data-payment-names="${escapeHtml(JSON.stringify(copy.paymentNames ?? {}))}" data-lbl-total="${escapeHtml(copy.totalLabel)}" data-lbl-valid="${escapeHtml(copy.validUntilLabel)}" data-lbl-incoterm="${escapeHtml(copy.incotermLabel)}" data-lbl-payterms="${escapeHtml(copy.paymentTermsLabel)}" data-lbl-leadtime="${escapeHtml(copy.leadTimeLabel)}" data-lbl-sku="${escapeHtml(copy.colSku)}" data-lbl-qty="${escapeHtml(copy.colQty)}" data-lbl-unitprice="${escapeHtml(copy.colUnitPrice)}" data-lbl-subtotal="${escapeHtml(copy.colSubtotal)}" data-lbl-nomilestones="${escapeHtml(copy.noMilestonesBody)}" data-lbl-payhosted="${escapeHtml(copy.payHostedCta)}" data-lbl-transferref="${escapeHtml(copy.transferRefLabel)}" data-lbl-received="${escapeHtml(copy.receivedLabel)}" data-lbl-stilldue="${escapeHtml(copy.stillDueLabel)}" data-msg-slip-rejected="${escapeHtml(copy.slipRejectedNotice)}" data-default-stages="${escapeHtml(JSON.stringify(copy.defaultStages ?? null))}">`,
+    `<section class="bt-live-quote-wrap" data-live-quote-entry="${escapeHtml(input.mode)}" data-entry-mode="${escapeHtml(input.mode)}" data-api-quote-base="${escapeHtml(apiQuoteBasePath)}" data-wire-slip-action="${escapeHtml(wireSlipAction)}" data-quote-href="${escapeHtml(input.quoteRouteHref)}" data-checkout-href="${escapeHtml(input.checkoutRouteHref)}" data-lbl-seller="${escapeHtml(copy.sellerLabel)}" data-lbl-status="${escapeHtml(copy.statusLabel)}" data-status-names="${escapeHtml(JSON.stringify(copy.statusNames ?? {}))}" data-payment-names="${escapeHtml(JSON.stringify(copy.paymentNames ?? {}))}" data-lbl-total="${escapeHtml(copy.totalLabel)}" data-lbl-valid="${escapeHtml(copy.validUntilLabel)}" data-lbl-incoterm="${escapeHtml(copy.incotermLabel)}" data-lbl-payterms="${escapeHtml(copy.paymentTermsLabel)}" data-lbl-leadtime="${escapeHtml(copy.leadTimeLabel)}" data-lbl-sku="${escapeHtml(copy.colSku)}" data-lbl-qty="${escapeHtml(copy.colQty)}" data-lbl-unitprice="${escapeHtml(copy.colUnitPrice)}" data-lbl-subtotal="${escapeHtml(copy.colSubtotal)}" data-lbl-nomilestones="${escapeHtml(copy.noMilestonesBody)}" data-lbl-payhosted="${escapeHtml(copy.payHostedCta)}" data-lbl-transferref="${escapeHtml(copy.transferRefLabel)}" data-lbl-received="${escapeHtml(copy.receivedLabel)}" data-lbl-stilldue="${escapeHtml(copy.stillDueLabel)}" data-lbl-returned="${escapeHtml(copy.returnedLabel)}" data-lbl-kept="${escapeHtml(copy.keptLabel)}" data-msg-slip-rejected="${escapeHtml(copy.slipRejectedNotice)}" data-default-stages="${escapeHtml(JSON.stringify(copy.defaultStages ?? null))}">`,
     `<header>`,
     `<p class="bt-eyebrow">${escapeHtml(isCheckout ? copy.eyebrowCheckout : copy.eyebrowQuote)}</p>`,
     `<h1>${escapeHtml(isCheckout ? copy.checkoutTitle : copy.quoteTitle)}</h1>`,

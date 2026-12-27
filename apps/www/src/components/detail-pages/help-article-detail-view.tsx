@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { WwwShell } from '@/components/www-shell'
 import { getDetailPagesCopy, type HelpArticleDetailRecord, type HelpBadgeTone } from './detail-pages-model'
+import { GuideMarkdown } from './guide-markdown'
 
 function resolveBadgeToneClass(tone: HelpBadgeTone): string {
   switch (tone) {
@@ -206,8 +207,8 @@ export function PublishedHelpArticleView({
           {ui.breadcrumbHelp}
         </a>
         <h1 className="[overflow-wrap:anywhere] text-[26px] font-bold leading-[34px] text-ink md:text-[38px] md:leading-[46px]">{article.title}</h1>
-        <div className="whitespace-pre-wrap [overflow-wrap:anywhere] rounded-[var(--radius-card)] border border-line bg-surface p-6 text-sm leading-7 text-ink shadow-[var(--shadow-card)]">
-          {article.body}
+        <div className="space-y-3 [overflow-wrap:anywhere] rounded-[var(--radius-card)] border border-line bg-surface p-6 text-sm leading-7 text-ink shadow-[var(--shadow-card)]">
+          <GuideMarkdown source={article.body} adminUrl={adminUrl} />
         </div>
       </article>
     </WwwShell>

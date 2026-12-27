@@ -92,6 +92,7 @@ export default async function QuotesPage({ searchParams }: { searchParams?: Prom
           initialState={failed ? 'error' : 'empty'}
           canCreate={await memberMay(session, 'quote.create')}
           canManagePayments={await memberMay(session, 'psp.manage')}
+          canSend={await memberMay(session, 'quote.send')}
           workspaceIncoterms={workspaceIncoterms}
         />
         {showDisputes ? (

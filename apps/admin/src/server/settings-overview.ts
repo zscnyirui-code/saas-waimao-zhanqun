@@ -1,5 +1,6 @@
 // Read model for the /settings tabs: the values the linked detail pages already store. A part the member may not read stays null.
 import type { Db } from '@platform/db'
+import { legalNameRows } from './company-names'
 import { loadCompanyProfileForms } from './company-profile-settings'
 import type { AdminSession } from './session'
 import { loadMembersDirectoryApiPayloadFromDb } from './team-members-pg'
@@ -36,8 +37,7 @@ async function loadCompany(db: Db, session: AdminSession) {
   })
   if (!rest) return null
   return {
-    nameZh: rest.legal_names?.['zh-CN'] ?? rest.display_name_zh ?? '',
-    nameEn: rest.legal_names?.en ?? rest.legal_name ?? '',
+    ...legalNameRows({ legal_name: rest.legal_name ?? '', display_name_zh: rest.display_name_zh, legal_names: rest.legal_names }),
     address: forms.brand.factoryAddress || (rest.registered_address ?? ''),
     email: forms.brand.contactEmail,
     phone: forms.brand.contactPhone,

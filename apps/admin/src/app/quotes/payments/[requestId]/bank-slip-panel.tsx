@@ -5,6 +5,7 @@ import { useCallback, useEffect, useId, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Textarea } from '@/components/ui/textarea'
+import { BANK_RETURN_RECORDED } from './bank-return-panel'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
 import { formatLocalizedMinorAmount } from './payment-request-detail-model'
@@ -59,7 +60,12 @@ export function BankSlipPanel({ requestId, locale, canReview = true }: { request
     void load()
     const reload = () => void load()
     window.addEventListener(BANK_SLIPS_CHANGED, reload)
-    return () => window.removeEventListener(BANK_SLIPS_CHANGED, reload)
+    // the last return closes the request, which changes what may be done with a waiting slip
+    window.addEventListener(BANK_RETURN_RECORDED, reload)
+    return () => {
+      window.removeEventListener(BANK_SLIPS_CHANGED, reload)
+      window.removeEventListener(BANK_RETURN_RECORDED, reload)
+    }
   }, [load])
 
   /** Returns what to tell the member, or nothing after a saved decision (the page then reloads with the new state). */
@@ -75,6 +81,10 @@ export function BankSlipPanel({ requestId, locale, canReview = true }: { request
       if (refusal?.reason === 'over_due') {
         void load()
         return copy.overDue
+      }
+      if (refusal?.reason === 'request_refunded') {
+        void load()
+        return copy.refunded
       }
       if (refusal?.reason === 'possible_duplicate') {
         setDuplicateId(slipId)
@@ -101,6 +111,7 @@ export function BankSlipPanel({ requestId, locale, canReview = true }: { request
   const received = slips.reduce((sum, slip) => (slip.status === 'ACCEPTED' ? sum + BigInt(slip.amountMinor) : sum), 0n)
   const over = snapshot ? received - BigInt(snapshot.paymentRequest.amountMinor) : 0n
   const notPending = snapshot !== null && snapshot.paymentRequest.status !== 'PENDING'
+  const refunded = snapshot?.paymentRequest.status === 'REFUNDED'
   const stillDue = snapshot ? BigInt(snapshot.paymentRequest.amountMinor) - received : 0n
   const looksBooked = confirming !== null && confirming.id === duplicateId
   const overDue = confirming !== null && BigInt(confirming.amountMinor) > stillDue
@@ -154,9 +165,11 @@ export function BankSlipPanel({ requestId, locale, canReview = true }: { request
             ) : null}
             {canReview && slip.status === 'SUBMITTED' && rejectingId !== slip.id ? (
               <div className="flex w-full flex-wrap gap-2">
-                <Button type="button" className="min-h-11" data-slip-confirm="" onClick={() => setConfirming(slip)}>
-                  {copy.confirm}
-                </Button>
+                {refunded ? null : (
+                  <Button type="button" className="min-h-11" data-slip-confirm="" onClick={() => setConfirming(slip)}>
+                    {copy.confirm}
+                  </Button>
+                )}
                 <Button
                   type="button"
                   variant="outline"
@@ -207,7 +220,9 @@ export function BankSlipPanel({ requestId, locale, canReview = true }: { request
         ))}
       </ul>
       {canReview && slips.some((slip) => slip.status === 'SUBMITTED') ? (
-        <p className="type-caption text-ink-muted [text-wrap:pretty]">{copy.reviewHint}</p>
+        <p data-slip-refunded={refunded ? '' : undefined} className="type-caption text-ink-muted [text-wrap:pretty]">
+          {refunded ? copy.refunded : copy.reviewHint}
+        </p>
       ) : null}
       <ConfirmDialog
         open={confirming !== null}

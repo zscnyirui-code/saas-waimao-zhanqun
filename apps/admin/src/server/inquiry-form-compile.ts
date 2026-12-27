@@ -1,5 +1,6 @@
 // What a preview or release needs from the saved inquiry form settings (C3-09).
 import { extractPersistedInquiryFormFromSiteSettings } from '@platform/db-repositories/c3-inquiry-settings'
+import { createDefaultInquiryDesignerFields } from '@/app/editor/form-designer/form-designer-model'
 
 /** Drops fields the merchant hid from the block's own extraFields, which the compiler would otherwise still render. */
 export function withoutHiddenFields<T>(node: T, settings: unknown): T {
@@ -18,25 +19,28 @@ export function withoutHiddenFields<T>(node: T, settings: unknown): T {
   return visit(node) as T
 }
 
-/** The thank-you text a form gets when the merchant wrote none */
-export const DEFAULT_THANKS_ZH = '感谢询盘，我们会通过邮件回复您。'
-const DEFAULT_THANKS_ZH_TW = '感謝詢盤，我們會以電子郵件回覆您。'
-
-type DesignerField = { key?: unknown; labels?: Partial<Record<'zh-CN' | 'zh-TW', unknown>> } | null
+type DesignerField = { key?: unknown; visibility?: unknown; labels?: { 'zh-CN'?: string; 'zh-TW'?: string } }
+const designerFields = (settings: unknown): DesignerField[] => {
+  const designer = (settings as { inquiryFormDesigner?: unknown } | null)?.inquiryFormDesigner
+  return Array.isArray(designer) ? designer.filter(Boolean) : []
+}
 
 export function savedInquiryForm(settings: unknown) {
   const form = extractPersistedInquiryFormFromSiteSettings(settings)
   if (!form) return undefined
-  const designer = (settings as { inquiryFormDesigner?: unknown } | null)?.inquiryFormDesigner
-  const saved = new Map(Array.isArray(designer) ? (designer as DesignerField[]).map((f) => [f?.key, f?.labels]) : [])
-  return {
-    ...form,
-    fields: form.fields.map((field) => {
-      const labels = saved.get(field.key)
-      // labels changed elsewhere since the designer was saved: its Traditional text no longer belongs to them
-      const tw = labels?.['zh-CN'] === field.labelZh ? labels['zh-TW'] : undefined
-      return typeof tw === 'string' && tw.trim() ? { ...field, labelZhTw: tw } : field
-    }),
-    ...(form.postSubmitMessageZh === DEFAULT_THANKS_ZH ? { postSubmitMessageZhTw: DEFAULT_THANKS_ZH_TW } : {}),
-  }
+  // Traditional Chinese pages never borrow the Simplified label: the designer's own zh-TW one, else the built-in one.
+  const builtin = createDefaultInquiryDesignerFields()
+  const saved = designerFields(settings)
+  const zhTw = (key: string) => saved.find((f) => f.key === key)?.labels?.['zh-TW']?.trim() || builtin.find((f) => f.key === key)?.labels['zh-TW']
+  return { ...form, fields: form.fields.map((f) => ({ ...f, labelZhTw: zhTw(f.key) })) }
+}
+
+/** Shown labels the merchant wrote in Simplified and has not yet written in Traditional. */
+export function formLabelsWithoutTraditional(settings: unknown): string[] {
+  const builtin = createDefaultInquiryDesignerFields()
+  return designerFields(settings).flatMap((f) => {
+    const defaults = builtin.find((b) => b.key === f.key)?.labels
+    const [cn, tw] = [f.labels?.['zh-CN']?.trim(), f.labels?.['zh-TW']?.trim()]
+    return f.visibility !== 'hidden' && cn && cn !== defaults?.['zh-CN'] && (!tw || tw === defaults?.['zh-TW']) ? [cn] : []
+  })
 }

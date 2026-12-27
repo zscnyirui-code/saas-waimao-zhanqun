@@ -15,5 +15,7 @@
   "publishBlocked": "还有 {count} 处没有译文，补齐后才能发布。",
   "publishNote": "先发布默认语言已保存的首页，再发布译文。",
   "missing": "还有没填的内容，请把这一页的每一项都填上。",
-  "done": { "language": "网站语言已更新。", "saved": "译文已保存。", "published": "两种语言都已发布。" }
+  "done": { "language": "网站语言已更新。", "saved": "译文已保存。", "published": "两种语言都已发布。" },
+  "formLabels": "以下询盘表单标签只有简体。繁体页面暂时显示系统自带标签，请在表单设计器里填写繁体标签。",
+  "openFormDesigner": "打开表单设计器"
 }

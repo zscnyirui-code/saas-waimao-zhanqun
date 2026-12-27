@@ -1,5 +1,6 @@
 // Wallet credits for the editor AI (A5-03, A5-08, A5-14): no model call without enough credits, and every call is charged
 // at the published price. Sandbox test credit never pays for a model (migration 1178).
+
 import type { Tx } from '@platform/db'
 import { readWalletFinancialSnapshotInTx } from '@/app/api/wallet/_shared'
 import type { PageSession } from './pages.ts'
@@ -53,23 +54,18 @@ async function quote(tx: Tx, tenantId: string, endpointKey: string, t: Tokens): 
 
 export type ModelCallRefusal = 'read_only' | 'insufficient_balance' | 'price_unavailable' | 'duplicate_request'
 
-/**
- * Reserves the most this call can cost before a provider is called (A5-10), or says why it may not start. A rejected
- * answer is billed too, so the hold covers every candidate that may be tried; a candidate without a price is not tried.
- * The hold is settled by chargeModelCall or given back by releaseModelCall.
- */
-export async function reserveModelCall(
-  tx: Tx,
-  session: PageSession,
-  call: { endpointKeys: readonly string[]; worstCase: Tokens; idempotencyKey: string },
-): Promise<{ holdId: string; endpointKeys: readonly string[] } | { refused: ModelCallRefusal }> {
+type Call = { endpointKeys: readonly string[]; worstCase: Tokens }
+type Check = { refused: ModelCallRefusal; short?: 'credits' | 'budget'; credits?: bigint } | { priced: readonly string[]; worst: bigint; currency: string }
+
+/** Whether a call of this size may start now; reads only */
+export async function checkModelCall(tx: Tx, session: PageSession, call: Call): Promise<Check> {
   const can = await tx.query<{ allowed: boolean }>(`SELECT app_member_can($1::uuid, 'page.edit', 'write') AS allowed`, [session.tenantId])
   if (can.rows[0]?.allowed !== true) return { refused: 'read_only' }
-  await releaseAbandonedModelCalls(tx, session.tenantId)
   const wallet = await readWalletFinancialSnapshotInTx(tx, session.tenantId)
   const sandbox = wallet.sandboxMicros ?? 0n
   const credits = (wallet.availableMicros ?? 0n) - (sandbox > 0n ? sandbox : 0n)
-  if (credits <= 0n) return { refused: 'insufficient_balance' }
+  const lacking = { refused: 'insufficient_balance', short: 'credits', credits } as const
+  if (credits <= 0n) return lacking
   const priced: string[] = []
   let worst = 0n
   let currency = ''
@@ -82,9 +78,51 @@ export async function reserveModelCall(
   }
   // No published price or exchange rate: the call could not be charged, so it is not made
   if (priced.length === 0) return { refused: 'price_unavailable' }
-  if (credits < worst) return { refused: 'insufficient_balance' }
+  if (credits < worst) return lacking
   const short = await capShortfall(tx, session.tenantId, worst)
-  if (short > 0n && !(await coveringGrant(tx, session.tenantId, short))) return { refused: 'insufficient_balance' }
+  if (short > 0n && !(await coveringGrant(tx, session.tenantId, short))) return { refused: 'insufficient_balance', short: 'budget' }
+  return { priced, worst, currency }
+}
+
+/**
+ * A task was refused for lack of credits: tell the members who manage the wallet, once until the next top-up.
+ * A balance that reached zero is already announced by the ledger trigger (wallet.empty). A member's transaction may write
+ * the in-app notice but not queue its e-mail. No conflict target: one would need to read other members' notifications.
+ */
+export async function noticeLowCredits(tx: Tx, tenantId: string): Promise<void> {
+  await tx.query(
+    `INSERT INTO notification (tenant_id, user_id, template_key, payload, status, dedupe_key, event_type)
+     SELECT m.tenant_id, m.user_id, 'wallet.low_balance', jsonb_build_object('currency', w.currency, 'available_micros', g.balance_micros),
+            'DELIVERED',
+            'wallet.refused:' || coalesce((SELECT l.id::text FROM wallet_ledger l
+                                            WHERE l.tenant_id = w.tenant_id AND l.amount_micros > 0 ORDER BY l.seq DESC LIMIT 1), 'none'),
+            'wallet.low_balance'
+       FROM wallet w
+       JOIN balance_gate g ON g.tenant_id = w.tenant_id
+       JOIN membership m ON m.tenant_id = w.tenant_id AND m.status = 'ACTIVE' AND app_permission_marks('wallet.manage') ->> m.role = 'W'
+      WHERE w.tenant_id = $1::uuid AND g.balance_micros > 0
+     ON CONFLICT DO NOTHING`,
+    [tenantId],
+  )
+}
+
+/**
+ * Reserves the most this call can cost before a provider is called (A5-10), or says why it may not start. A rejected
+ * answer is billed too, so the hold covers every candidate that may be tried; a candidate without a price is not tried.
+ * The hold is settled by chargeModelCall or given back by releaseModelCall.
+ */
+export async function reserveModelCall(
+  tx: Tx,
+  session: PageSession,
+  call: Call & { idempotencyKey: string },
+): Promise<{ holdId: string; endpointKeys: readonly string[] } | { refused: ModelCallRefusal }> {
+  await releaseAbandonedModelCalls(tx, session.tenantId)
+  const check = await checkModelCall(tx, session, call)
+  if ('refused' in check) {
+    if (check.short === 'credits') await noticeLowCredits(tx, session.tenantId)
+    return { refused: check.refused }
+  }
+  const { priced, worst, currency } = check
   const hold = await tx.query<{ id: string }>(
     `INSERT INTO hold (tenant_id, currency, amount_micros, task_key, idempotency_key)
      VALUES ($1::uuid, $2, $3::bigint, 'site.patch', $4) ON CONFLICT (tenant_id, idempotency_key) DO NOTHING RETURNING id::text AS id`,
@@ -92,6 +130,11 @@ export async function reserveModelCall(
   )
   const holdId = hold.rows[0]?.id
   return holdId ? { holdId, endpointKeys: priced } : { refused: 'duplicate_request' }
+}
+
+/** What the supplier charges for these tokens by the price list, in USD micros; undefined while no price is published */
+export async function listCostMicros(tx: Tx, tenantId: string, endpointKey: string, t: Tokens): Promise<string | undefined> {
+  return (await quote(tx, tenantId, endpointKey, t))?.cost
 }
 
 /** Gives the reserved credits back; a settled hold is left as it is */

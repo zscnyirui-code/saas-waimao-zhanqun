@@ -6,10 +6,11 @@ import { formatOpsMalaysiaDateTime } from '@/server/staff-session'
 import { OneTimeCodeInput } from '../one-time-code-input'
 import { OpsAccessDeniedPanel } from '../ops-access-denied'
 import { StaffAdminPanel } from '../staff/staff-admin-panel'
+import { formatMicrosAmount } from './money'
 import { OpsClientApiError, type OpsLiveSectionData, type OpsStaffDirectoryEntry, submitOpsStaffRoleUpdateClientRequest } from './ops-live-client'
 import { KpiCard, OpsDrawerDialog, type OpsWorkbenchCopy, PolicyNotice, ResponsiveTable, StatusBadge } from './primitives'
 
-const usd = (micros: number) => `$${(micros / 1_000_000).toFixed(2)}`
+const usd = (micros: number) => `$${formatMicrosAmount(micros)}`
 const notRecorded = (locale: string) => (locale === 'en' ? 'Not recorded' : '无记录')
 const CJK_RE = /[\u4e00-\u9fff]/
 const drillText = (drill: { atIso: string; passed: boolean } | null, locale: string) =>

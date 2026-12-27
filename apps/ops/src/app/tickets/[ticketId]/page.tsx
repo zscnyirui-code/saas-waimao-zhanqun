@@ -1,4 +1,5 @@
 import { isAppError } from '@platform/core'
+import { ticketReference } from '@platform/core/ticket-reference'
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { getLocale, getTranslations } from 'next-intl/server'
@@ -18,7 +19,7 @@ export const dynamic = 'force-dynamic'
 
 /** 页面标题用与总览队列一致的工单短号，不露出完整 UUID */
 function ticketLabel(id: string): string {
-  return isValidOpsUuid(id) ? `TKT-${id.slice(0, 8)}` : id
+  return isValidOpsUuid(id) ? ticketReference(id) : id
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ ticketId: string }> }): Promise<Metadata> {

@@ -9,6 +9,7 @@ import type { PageData } from '@platform/sitespec'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { POST as brandForm } from '@/app/api/brands/route'
 import { GET as readProfileForm, PUT as saveProfileForm } from '@/app/api/company/profile/route'
+import { updateSiteSeoSettings } from '@/app/api/seo/_lib/service'
 import { demoHomePage } from '@/app/editor/demo-page'
 import { executeEditorAtomicPublish } from '@/app/editor/static-root-publish'
 import { saveBrandProfile } from '@/server/company-profile-settings'
@@ -861,6 +862,35 @@ describe('the cookie that keeps the choice made in the privacy center', () => {
   }, 120_000)
 })
 
+/** Saves a brand on the brands page; the returned function publishes its site. */
+async function saveBrand(w: Workspace, siteSlug: string): Promise<() => Promise<void>> {
+  const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhWpEqQAAAABJRU5ErkJggg=='
+  const origin = 'https://admin.neutral-host.test'
+  const act = async (fields: Record<string, string | Blob>) => {
+    mocks.session.mockResolvedValue(w.session)
+    const body = new FormData()
+    for (const [k, v] of Object.entries(fields)) body.set(k, v)
+    const res = await brandForm(new Request(`${origin}/api/brands`, { method: 'POST', headers: { origin }, body }))
+    return new URL(res.headers.get('location') ?? origin).search
+  }
+  const logoFile = new File([new Uint8Array(Buffer.from(PNG, 'base64'))], 'logo.png', { type: 'image/png' })
+  expect(await act({ action: 'save', brandName: 'Northlight', siteSlug, tone: 'TECHNICAL', logoFile })).toBe('?done=saved')
+  const [brand] = await asPlatform<{ id: string }>('SELECT id FROM tenant_brand_profile WHERE tenant_id = $1', [w.session.tenantId])
+  return async () => expect(await act({ action: 'publish', brandId: String(brand?.id) })).toBe('?done=published')
+}
+
+/** Files written by this action for the brand site, not for the main one. */
+async function brandFiles(w: Workspace, action: () => Promise<unknown>): Promise<Map<string, string>> {
+  const before = new Set(await readdir(releaseDir(w)))
+  await action()
+  const [live] = await asPlatform<{ id: string }>('SELECT current_release_id AS id FROM site WHERE id = $1', [w.siteId])
+  const made = (await readdir(releaseDir(w))).filter((id) => !before.has(id) && id !== live?.id)
+  expect(made, 'one brand release').toHaveLength(1)
+  const files = await filesOf(path.join(releaseDir(w), String(made[0])))
+  expect(files.get('index.html')).toContain('Northlight')
+  return files
+}
+
 describe('a company renamed after its legal pages were stored', () => {
   const CHANGES = [
     ['renamed and set to private', 'private'],
@@ -981,42 +1011,111 @@ describe('a company renamed after its legal pages were stored', () => {
   }, 240_000)
 
   it('leaves the brand sites too', async () => {
-    const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhWpEqQAAAABJRU5ErkJggg==', 'base64')
-    const origin = 'https://admin.neutral-host.test'
     const w = await workspace('ren-brand', 'Account brand Ltd', 'GENERATED')
     await saveNames(w, { legalName: names('brand').old })
     await generate(w)
     await publish(w)
-    const act = async (fields: Record<string, string | Blob>) => {
-      mocks.session.mockResolvedValue(w.session)
-      const body = new FormData()
-      for (const [k, v] of Object.entries(fields)) body.set(k, v)
-      const res = await brandForm(new Request(`${origin}/api/brands`, { method: 'POST', headers: { origin }, body }))
-      return new URL(res.headers.get('location') ?? origin).search
-    }
-    /** Files written by this action for the brand site, not for the main one. */
-    const brandFiles = async (action: () => Promise<unknown>) => {
-      const before = new Set(await readdir(releaseDir(w)))
-      await action()
-      const [live] = await asPlatform<{ id: string }>('SELECT current_release_id AS id FROM site WHERE id = $1', [w.siteId])
-      const made = (await readdir(releaseDir(w))).filter((id) => !before.has(id) && id !== live?.id)
-      expect(made, 'one brand release').toHaveLength(1)
-      const files = await filesOf(path.join(releaseDir(w), String(made[0])))
-      expect(files.get('index.html')).toContain('Northlight')
-      return files
-    }
-    const logoFile = new File([new Uint8Array(PNG)], 'logo.png', { type: 'image/png' })
-    expect(await act({ action: 'save', brandName: 'Northlight', siteSlug: 'ren-northlight', tone: 'TECHNICAL', logoFile })).toBe('?done=saved')
-    const [brand] = await asPlatform<{ id: string }>('SELECT id FROM tenant_brand_profile WHERE tenant_id = $1', [w.session.tenantId])
-    const first = await brandFiles(async () => expect(await act({ action: 'publish', brandId: String(brand?.id) })).toBe('?done=published'))
+    const first = await brandFiles(w, await saveBrand(w, 'ren-northlight'))
     for (const file of LEGAL_PAGES) expect.soft(mainText(first, file), file).toContain(names('brand').old)
 
     // publishing the main site also renews the brand site
     for (const change of ['public', 'private', 'cleared'] as const) {
       await apply(w, 'brand', change)
-      expectCurrent(await brandFiles(() => publish(w)), w, 'brand', change, ['en'], `brand site, ${change}`)
+      expectCurrent(await brandFiles(w, () => publish(w)), w, 'brand', change, ['en'], `brand site, ${change}`)
     }
   }, 240_000)
+})
+
+/** Publishes one page from the editor; the other pages stay live as they were. */
+async function publishPage(w: Workspace, type: 'HOME' | 'ABOUT', locale: 'en' | 'zh-CN'): Promise<Map<string, string>> {
+  mocks.session.mockResolvedValue(w.session)
+  const [page] = await asPlatform<{ id: string; version: number; doc: PageData }>(
+    `SELECT id, draft_version AS version, draft_data -> 'locales' -> $3 AS doc FROM page WHERE tenant_id = $1 AND page_type = $2`,
+    [w.session.tenantId, type, locale],
+  )
+  if (!page) throw new Error(`no ${type} page`)
+  const target = { siteId: w.siteId, pageId: page.id, expectedDraftVersion: Number(page.version) }
+  expect(await executeEditorAtomicPublish(page.doc, locale, { hasExplicitTarget: true, target })).toMatchObject({ ok: true })
+  return liveFiles(w)
+}
+
+const heading = (files: Map<string, string>, file: string) => /<h1\b[^>]*>([\s\S]*?)<\/h1>/.exec(files.get(file) ?? '')?.[1] ?? ''
+
+describe('a short name changed after setup wrote it into the pages', () => {
+  const HOMES = ['index.html', 'zh-CN/index.html']
+
+  /** The first name is nowhere; the second one is shown only while names are public. */
+  function expectRenamed(files: Map<string, string>, shown: Shown, when: string) {
+    expect.soft(pagesWith(files, 'firstmark'), `first name, ${when}`).toEqual([])
+    if (shown === 'private') expect.soft(pagesWith(files, 'secondmark'), `second name, ${when}`).toEqual([])
+    else expect.soft(pagesWith(files, 'secondmark'), `second name, ${when}`).toContain('index.html')
+  }
+
+  async function setUp(slug: string, locales: string[]) {
+    const w = await workspace(slug, `Account ${slug} Ltd`, 'GENERATED')
+    await setLocales(w, locales)
+    await saveNames(w, { displayName: 'Firstmark' })
+    await generate(w)
+    expect(heading(await publish(w), 'index.html')).toContain('Firstmark')
+    return w
+  }
+
+  it.each<Shown>(['public', 'private'])(
+    'is replaced on the home pages that stay live while another page is published (%s)',
+    async (shown) => {
+      const w = await setUp(`short-pages-${shown}`, ['en', 'zh-CN'])
+      const before = await publishPage(w, 'HOME', 'zh-CN')
+      for (const file of HOMES) expect(heading(before, file), file).toContain('Firstmark')
+
+      await saveNames(w, { displayName: 'Secondmark' }, shown)
+      const company = await publishPage(w, 'ABOUT', 'en')
+      expectRenamed(company, shown, 'company page published')
+      if (shown === 'public') for (const file of HOMES) expect.soft(heading(company, file), file).toContain('Secondmark')
+      expectRenamed(await publishPage(w, 'HOME', 'en'), shown, 'English home published')
+    },
+    240_000,
+  )
+
+  it.each([
+    ['public', false],
+    ['private', false],
+    ['private', true],
+  ] as const)(
+    'is not on a brand site published later (%s, main site rolled back: %s)',
+    async (shown, rolledBack) => {
+      const slug = `short-brand-${shown}${rolledBack ? '-back' : ''}`
+      const w = await setUp(slug, ['en'])
+      const [first] = await asPlatform<{ id: string }>('SELECT current_release_id AS id FROM site WHERE id = $1', [w.siteId])
+      await saveNames(w, { displayName: 'Secondmark' }, shown)
+      if (rolledBack) {
+        await publish(w)
+        expect(await rollbackSiteRelease(db, w.session, String(first?.id))).toMatchObject({ ok: true })
+        expectRenamed(await liveFiles(w), shown, 'main site after the rollback')
+      }
+      const publishBrand = await saveBrand(w, `${slug}-north`)
+      const files = await brandFiles(w, publishBrand)
+      for (const name of ['firstmark', ...(shown === 'private' ? ['secondmark'] : [])]) expect.soft(pagesWith(files, name), name).toEqual([])
+      if (rolledBack) expectRenamed(await publishPage(w, 'ABOUT', 'en'), shown, 'company page published after the rollback')
+    },
+    240_000,
+  )
+})
+
+describe('SEO wording typed by the merchant', () => {
+  it('stays as typed when it equals the account name, which setup never wrote on this site', async () => {
+    const name = 'Typedwell Industrial Group Ltd'
+    // setup did write that name for another workspace
+    const other = await workspace('seo-other', name, 'GENERATED')
+    await generate(other)
+    await publish(other)
+    const w = await workspace('seo-typed', name, 'GENERATED')
+    await saveNames(w, { displayName: 'Typedwell' })
+    await generate(w)
+    await updateSiteSeoSettings(db, w.session, w.siteId, { locale: 'en', titleTemplate: `%s · ${name}`, defaultDescription: name })
+    const html = (await publish(w)).get('index.html') ?? ''
+    expect.soft(/<title>([^<]*)<\/title>/.exec(html)?.[1]).toMatch(new RegExp(` · ${name}$`))
+    expect.soft(/<meta name="description" content="([^"]*)"/.exec(html)?.[1]).toBe(name)
+  }, 120_000)
 })
 
 describe('what the browser keeps for the chat, and what is counted after consent', () => {

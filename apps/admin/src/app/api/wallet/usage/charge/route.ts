@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { noticeLowCredits } from '@/server/ai-credits'
 import {
   hasConfiguredDatabaseUrl,
   jsonFailure,
@@ -113,6 +114,8 @@ export async function POST(request: Request): Promise<Response> {
         units,
         confirmAboveThreshold,
       })
+
+      if (!payload.ok && payload.code === 'insufficient_balance') await noticeLowCredits(tx, session.tenantId)
 
       if (payload.ok && !payload.deduplicated && payload.usageChargeId) {
         await tx.query(

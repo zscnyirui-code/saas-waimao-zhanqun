@@ -4,8 +4,8 @@ import { readWalletFinancialSnapshotInTx, requireActiveWalletMemberRole } from '
 import type { BillingAdjustmentEntryInput, UsageLineItemInput } from './wallet-billing-model'
 
 const SANDBOX_TASK = 'sandbox.test_charge'
-// Hundredths of the wallet currency: the billing view formats every amount with two decimals
-const toCents = (micros: string | bigint): number => Math.round(Number(micros) / 10_000)
+// Hundredths of the wallet currency, with their fraction: rows are added exactly and rounded nowhere
+const toCents = (micros: string | bigint): number => Number(micros) / 10_000
 
 export async function readBillingLedger(session: AdminSession) {
   const db = await getDb()
@@ -58,7 +58,9 @@ export async function readBillingLedger(session: AdminSession) {
         tokensCount: tokens > 0 ? tokens : null,
         unitRateNote: sandbox ? 'SANDBOX' : (row.charge_kind ?? ''),
         taskId: row.id,
-        amountCents: -toCents(row.amount_micros),
+        amountCents: Math.round(-toCents(row.amount_micros)),
+        // the billing view shows and adds this one: rows are rounded nowhere
+        ...(Number.isInteger(toCents(row.amount_micros)) ? {} : { exactCents: -toCents(row.amount_micros) }),
       })
     }
 

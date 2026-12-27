@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2254 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2265 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 2 |
-| 就绪（ready） | 451 |
+| 就绪（ready） | 462 |
 | 进行中（in_progress） | 2 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -24,7 +24,7 @@
 | TRACK4-MARKETING-EVIDENCE-GATES | Track 4: marketing publish, lead capture and activation need confirmed facts and the live release | fix | P0 |  | F6 | claude.zvjfn2 |  |  |
 | TRACK5-GROWTH-BLOCKED-FIXES | Track 5: growth eligibility, search provenance, API key scope and capture retry fixes | fix | P0 |  | D6 | claude.track5 |  |  |
 
-## 就绪（ready）· 451
+## 就绪（ready）· 462
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -39,6 +39,7 @@
 | A4-KYB-LICENCE-STORED-AND-DECIDED | Business licence stored encrypted and decided by two staff members in Ops (items 96, 115) | feature | P0 |  | A4 |  |  |  |
 | A4-KYB-RESUBMIT-AND-REOPEN | Business verification can be sent again and reopened | feature | P0 |  | A4 |  |  |  |
 | A5-AI-CREDITS-REAL-USE | Credits are reserved, charged for actual use and released on failure | feature | P0 |  | A5 |  |  |  |
+| A5-CREDITS-TRUE-BEFORE-AND-AFTER | AI price shown before the first click, equal amounts on every page | feature | P0 |  | A5 |  |  |  |
 | A5-MIGRATION-ORDER-DEPLOY | Renumber the budget warning migration so deployments run again | feature | P0 |  | A5 |  |  |  |
 | A5-PRICE-LIST-REAL-CODES | Ops price list: copy the version in force, offer the charged code, confirm publishing | feature | P0 |  | A5 |  |  |  |
 | A5-PUBLISHED-PRICE-LIST | Published prices are the ones charged and shown on the public site | feature | P0 |  | A5 |  |  |  |
@@ -47,6 +48,7 @@
 | A5-WALLET-AND-SLIP-FACTS-SHOWN | The wallet shows the real receiving account and warning line, and Ops can open the transfer slip | feature | P0 |  | A5 |  |  |  |
 | A6-ASSIGNEE-AND-UNREAD-NOTICES | Assignment notices, honest reminders and home count | feature | P0 |  | A6 |  |  |  |
 | A6-CATALOGUE-EVENT-NOTICES | Notices for the remaining catalogue events | feature | P0 |  | A6-03 |  |  |  |
+| A7-HELP-TICKETS-ONE-REFERENCE | One ticket reference everywhere and readable help articles | feature | P0 |  | A7 |  |  |  |
 | ADM-ACCOUNT-RECOVERY-REAL | Account recovery request reaches support and alerts the workspace | feature | P0 |  | A1 |  |  |  |
 | ADM-AGENCY-NO-WALLET | An agency or editor cannot see the client's wallet anywhere | feature | P0 |  | I8 |  |  |  |
 | ADM-AI-CONSENT-MOBILE-REAL | The AI consent page is readable on a phone | feature | P0 |  | H4 |  |  |  |
@@ -233,12 +235,14 @@
 | B4-CONTENT-VERSION-RESTORE | Restore an earlier version of product content (B4-13) | feature | P0 |  | B4 |  |  |  |
 | B4-GO-LIVE-EXPLAINED | Saving a product that cannot go live yet says what happened and where to fix it | feature | P0 |  | B4 |  |  |  |
 | B4-NO-SPECS-NOT-LISTED | A product with no confirmed specs cannot go live | feature | P0 |  | B4 |  |  |  |
+| B4-PHONE-LISTS-AND-WORDS | Lists open from their first cell on phones, words instead of stored codes | feature | P0 |  | B4 |  |  |  |
 | B4-TRADE-VALUES-AWAIT-CONFIRMATION | Changed MOQ, carton and weight say they await confirmation | feature | P0 |  | B4 |  |  |  |
 | B4-UNCONFIRMED-SPECS-NOT-LISTED | A product with unconfirmed specs cannot be put live from any page | feature | P0 |  | B4 |  |  |  |
 | B4-VARIANTS-OWN-PRODUCTS-ONLY | Variants page shows only the workspace's own products | feature | P0 |  | B4 |  |  |  |
 | B5-ASSET-LIMITS-AND-FOLDER-FILTER | Asset library shows its limits and filters by folder | feature | P0 |  | B5 |  |  |  |
 | B5-PAGE-PHOTO-PICK-AND-PUBLISH | Uploaded photos can be chosen in the page editor and are served on the site | feature | P0 |  | B5 |  |  |  |
 | C1-BUYER-PAGES-ONLY-REAL-CONTENT | Buyer pages show only confirmed content, translate system labels, readable header links, basket cleared after confirmed send | feature | P0 |  | C1 |  |  |  |
+| C1-COMPANY-NAME-FOLLOWS-BRAND | The company's brand name reaches headings, titles and buyer mails | feature | P0 |  | C1 |  |  |  |
 | C1-EDITOR-ALL-BLOCKS | The home editor handles every block type | feature | P0 |  | C1 |  |  |  |
 | C1-HOME-PRODUCTS-LOGO-LABELS | Home page shows products, a sensible logo size and readable specs | feature | P0 |  | C1 |  |  |  |
 | C1-SAMPLE-HEADER-COMPANY-NAME | The public sample site shows its company name in the header | feature | P0 |  | C1 |  |  |  |
@@ -246,9 +250,11 @@
 | C3-EDITOR-OPENS-SITE-LANGUAGE | The editor opens the site's default language, and a quote can be created from an inquiry | feature | P0 |  | C3 |  |  |  |
 | C3-EDITOR-TYPING-KEEPS-FOCUS | Typing in the editor keeps the cursor in the field | feature | P0 |  | C3 |  |  |  |
 | C5-ARABIC-BUYER-QUOTE-PAGES | Right-to-left buyer quote pages and currency decimals | feature | P0 |  | C5-07 |  |  |  |
+| C5-TRADITIONAL-CHINESE-BUILT-INS | Traditional Chinese sites show Traditional built-in texts | feature | P0 |  | C5 |  |  |  |
 | C7-TAKEDOWN-TAKES-SITE-DOWN | Freeze, suspension and takedown take the public site down at once | feature | P0 |  | C7 |  |  |  |
 | C8-DOMAIN-PAGE-BY-ROLE | Domains page follows the role of the member | feature | P0 |  | C8-06 |  |  |  |
 | C8-DOMAIN-REDIRECT-AND-PROVIDER-STEPS | Custom domains: redirect to the preferred domain and clear DNS steps per provider | feature | P0 |  | C8 |  |  |  |
+| C8-DOMAIN-STATE-AND-MAIL-LANGUAGE | Domain page names the wrong record; code and invitation mails follow the page language | feature | P0 |  | C8 |  |  |  |
 | C8-REDIRECT-ROOT-DOMAIN | Merchant address redirects to the preferred domain on the deployed storefront | feature | P0 |  | C8 |  |  |  |
 | CI-SELF-HOSTED-RUNNER-INSTALL | Install script for CI runners on the test server | feature | P0 |  | J4 |  |  |  |
 | CI-WORKFLOW-APPROVAL-DROP | Workflow changes no longer need the owner's personal approval | feature | P0 |  | J2 |  |  |  |
@@ -266,13 +272,16 @@
 | D3-OPS-RESUMES-PAUSED-SENDING | 运营台解除商户的代发暂停（D3-10） | feature | P0 |  | D3 |  |  |  |
 | D3-STUDIO-SHOWS-QUARANTINED | The studio and the inbox agree on quarantined inquiries, and the inbox can quarantine and restore | feature | P0 |  | D3 |  |  |  |
 | D4-07-GOOGLE-VISION-OCR | Wire Google Cloud Vision DOCUMENT_TEXT_DETECTION for D4-07 business-card scan with strict CARD_OCR vs MANUAL provenance | feature | P0 |  | D4 |  |  |  |
+| D4-CUSTOMER-AND-HOME-FIGURES-TRUE | Customer deal counts and the inquiry rate are true | feature | P0 |  | D4 |  |  |  |
 | D4-CUSTOMER-MERGE | Duplicate customers can be merged | feature | P0 |  | D4 |  |  |  |
 | D4-QUOTE-FROM-CUSTOMER | Start a quote from a customer, stored sources and country names on import | feature | P0 |  | D4 |  |  |  |
 | D5-WEB-CHAT-REAL | Website chat stored and handled by the merchant | feature | P0 |  | D5 |  |  |  |
 | D6-F7-FOLLOWUP-AND-LIST-FILE | Mark followed-up leads and read own-list files as spreadsheets write them | feature | P0 |  | D6 |  |  |  |
 | DEPLOY-STACK-NO-APPS | A deploy to the test server cannot take the merchant console's port | feature | P0 |  | J4 |  |  |  |
 | E1-QUOTE-AND-PAYMENT-STATES-TRUE | Quote and payment lists show the real state | feature | P0 |  | E1 |  |  |  |
+| E1-QUOTE-BUYER-LANGUAGE-AND-LINK | Quotes in the buyer's language, a bank account warning and a new buyer link | feature | P0 |  | E1 |  |  |  |
 | E1-QUOTE-LEGAL-SELLER-NAME | Quotes show the saved company legal name as seller | feature | P0 |  | E1 |  |  |  |
+| E1-REVISE-SENT-QUOTE | Revise a sent quote under the same buyer link, with buyer messages | feature | P0 |  | E1 |  |  |  |
 | E2-BUYER-SEES-RECEIVED-AND-REJECTED | Buyer quote page shows money received, still due and a rejected slip | feature | P0 |  | E2 |  |  |  |
 | E2-MERCHANT-PAYOUT-ACCOUNT | Merchant bank account for bank transfer payments | feature | P0 |  | E2 |  |  |  |
 | E2-PAYMENT-LINK-REFUSAL-SAYS-WHY | Payment link refusal says why; phone inquiry sources in words; cost-cap wording | feature | P0 |  | E2 |  |  |  |
@@ -280,6 +289,8 @@
 | E3-BUYER-OPENS-STORED-PAYMENT-LINK | Buyers can open the merchant's stored payment link, and quotes move their inquiry to Quoted | feature | P0 |  | E3 |  |  |  |
 | E3-PAYMENT-RECEIVED-NOTICE-AND-LINKS | Payment received: notice, buyer receipt and links to the payment record | feature | P0 |  | E3 |  |  |  |
 | E3-PAYMENT-REMINDER-REALLY-SENT | Payment reminders are really e-mailed and an edited request opens | feature | P0 |  | E3 |  |  |  |
+| E4-REQUEST-AGAIN-AFTER-RETURN | A payment returned in full can be requested again | feature | P0 |  | E4 |  |  |  |
+| E4-RETURNED-MONEY-NOT-PAID | Money sent back no longer counts as paid | feature | P0 |  | E3 |  |  |  |
 | F1-FIRST-REPLY-STATE-AND-PAUSED-SENDING | True buyer-receipt state on the grants workbench; paused sending named on reply send | feature | P0 |  | D3 |  |  |  |
 | F5-DRAFT-AND-LEAD-REAL | Reply suggestions use real product facts and converted leads keep company, contact and owner | feature | P0 |  | F5 |  |  |  |
 | F6-03-ONBOARDING-CONTENT-POLICY-V2 | Pre-select One-Click Confirm publish mode and default monthly cap 4 in onboarding wizard | fix | P0 |  | F6 |  |  |  |

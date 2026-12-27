@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useState } from 'react'
 import type { OverviewFigures, OverviewRange } from '@/server/analytics-measurements'
+import { inquiryRate } from './inquiry-rate'
 import en from './overview-messages/en.json'
 import zhCN from './overview-messages/zh-CN.json'
 
@@ -20,12 +21,7 @@ export function AnalyticsOverviewPanel({ locale, liveMetrics }: { locale: string
   const keys = ['visitors', 'inquiries', 'conversion', 'quotes'] as const
   const cards: { key: string; label: string; value: string; hint: string }[] = keys.map((key) => ({ key, ...copy.metrics[key] }))
   if (figures) {
-    const values = [
-      String(figures.visits),
-      String(figures.inquiries ?? '—'),
-      figures.visits > 0 && figures.inquiries !== null ? `${((figures.inquiries / figures.visits) * 100).toFixed(1)}%` : '—',
-      String(figures.quotes ?? '—'),
-    ]
+    const values = [String(figures.visits), String(figures.inquiries ?? '—'), inquiryRate(figures), String(figures.quotes ?? '—')]
     for (const [index, card] of cards.entries()) {
       card.value = values[index] ?? '—'
       card.hint = copy.live.hints[keys[index] ?? 'visitors']

@@ -23,6 +23,7 @@ import { buildPuckConfig } from '@/editor/puck-config'
 import { toPuckData } from '@/editor/puck-data'
 import { PUCK_DICTIONARY_ZH } from '@/editor/puck-dictionary'
 import { deepEqual } from '@/editor/tree'
+import type { EditorAiStatus } from '@/server/ai-proposer'
 import type { EditLockStatus, SitePageSummary } from '@/server/editor-lifecycle'
 import { previewAction, saveDraftAction } from './actions'
 import { AiPanel } from './ai-panel'
@@ -44,6 +45,7 @@ import {
 } from './lifecycle-actions'
 import { LifecyclePanel, type VersionEntry } from './lifecycle-panel'
 import { LocaleCoverage } from './locale-coverage'
+import { pageTypeName } from './page-type-names'
 import { type PublishArtifactMode, publishReleaseAction } from './publish-action'
 import publishEn from './publish-messages/en.json'
 import publishZhCN from './publish-messages/zh-CN.json'
@@ -81,6 +83,7 @@ type Props = {
   publishGuard?: PublishGuard
   /** False for roles without page.edit: every write control is shown read-only. */
   canEdit?: boolean
+  aiStatus?: EditorAiStatus
 }
 export type PublishGuard = { language: string; defaultLanguage: string; switchHref: string | null }
 const READ_ONLY_PERMISSIONS = { delete: false, drag: false, duplicate: false, edit: false, insert: false }
@@ -157,6 +160,7 @@ export function EditorClient({
   onVersionRestored,
   onLeaveEditor,
   canEdit = true,
+  aiStatus,
 }: Props) {
   const t = useTranslations('editor')
   const uiLocale = uiLocaleProp ?? locale
@@ -199,6 +203,7 @@ export function EditorClient({
   // C3-06 自动保存 / C3-07 编辑锁 / C3-08 版本历史差异与回滚 / C3-10 多页管理
   const [autosaveState, setAutosaveState] = useState<AutosaveState>({ kind: 'idle', version: persisted?.draftVersion ?? 0 })
   const [lock, setLock] = useState<EditLockStatus>({ locked: false })
+  const [deletingPageId, setDeletingPageId] = useState<string | null>(null)
   const [pageList, setPageList] = useState<PagesView>({
     pageId: persisted?.pageId,
     locale,
@@ -911,7 +916,7 @@ export function EditorClient({
               >
                 {pages.map((p) => (
                   <option key={p.pageId} value={p.pageId}>
-                    {p.pageType === 'HOME' ? (zh ? `首页 · ${p.route}` : `Home · ${p.route}`) : `${p.route} · ${p.pageType}`}
+                    {p.pageType === 'HOME' ? `${pageTypeName(p.pageType, zh)} · ${p.route}` : `${p.route} · ${pageTypeName(p.pageType, zh)}`}
                   </option>
                 ))}
               </select>
@@ -1113,6 +1118,7 @@ export function EditorClient({
           onReplace={replaceData}
           pageId={persisted?.openedById ? persistedPageId : undefined}
           lockHolderNow={lockHolderNow}
+          {...(aiStatus ? { status: aiStatus } : {})}
         />
       ) : null}
       {persisted ? (
@@ -1135,7 +1141,7 @@ export function EditorClient({
           duplicating={duplicating}
           onDuplicatePage={canEdit ? (sourceId, route) => void handleDuplicatePage(sourceId, route) : undefined}
           onRenameRoute={canEdit ? handleRenameRoute : undefined}
-          onDeletePage={canEdit ? (pageId) => void handleDeletePage(pageId) : undefined}
+          onDeletePage={canEdit ? setDeletingPageId : undefined}
           onCompareVersion={(fromV, toV) => void handleCompareVersion(fromV, toV)}
           onRestoreVersion={canEdit ? (targetV) => void handleRestoreVersion(targetV) : undefined}
           onRetryAutosave={() => void autosaveRef.current?.flush()}
@@ -1307,6 +1313,27 @@ export function EditorClient({
           ) : null}
         </div>
       </dialog>
+
+      <ConfirmDialog
+        open={deletingPageId !== null}
+        onOpenChange={(open) => {
+          if (!open) setDeletingPageId(null)
+        }}
+        locale={uiLocale}
+        tone="danger"
+        title={zh ? '删除这个页面？' : 'Delete this page?'}
+        description={pageList.pages.find((p) => p.pageId === deletingPageId)?.route ?? ''}
+        consequences={[
+          zh ? '页面及其草稿、已保存版本会立即删除，无法恢复。' : 'The page, its draft and its saved versions are deleted now and cannot be brought back.',
+          zh ? '公开网站暂时不变，下次发布后这个页面才会下线。' : 'The public site does not change yet; the page leaves it at your next publish.',
+        ]}
+        confirmLabel={zh ? '删除页面' : 'Delete page'}
+        onConfirm={async () => {
+          const pageId = deletingPageId
+          setDeletingPageId(null)
+          if (pageId) await handleDeletePage(pageId)
+        }}
+      />
 
       {publishGuard ? (
         <ConfirmDialog

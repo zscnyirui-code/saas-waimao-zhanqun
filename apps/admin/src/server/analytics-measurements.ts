@@ -1,5 +1,6 @@
 // G1: 从已落库的记录现算经营数字。浏览量取 analytics_event 的 PAGE_VIEW（不用 cookie 或访客标识），含今天。
 
+import type { Db } from '@platform/db'
 import { getDb } from '@/server/db'
 import { visibleInquirySql } from '@/server/own-inquiry-sql'
 import type { AdminSession } from '@/server/session'
@@ -15,8 +16,8 @@ export interface OverviewFigures {
   readonly wonDeals: number | null
 }
 
-export async function readOverviewFigures(session: AdminSession): Promise<Record<OverviewRange, OverviewFigures>> {
-  const db = await getDb()
+export async function readOverviewFigures(session: AdminSession, given?: Db): Promise<Record<OverviewRange, OverviewFigures>> {
+  const db = given ?? (await getDb())
   const { rows } = await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, (tx) =>
     tx.query<Omit<OverviewFigures, 'visits'> & { days: number; visits: string | number }>(
       `SELECT p.days,

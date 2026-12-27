@@ -12,6 +12,10 @@ const WORDING = {
     '我们已收到您的个人数据请求 - {{company}}',
     '您好，\n\n{{company}} 收到了一项针对此邮箱的个人数据请求。对方可能会先请您确认邮箱确属本人，之后给您答复。\n\n如果这不是您提交的，请忽略本邮件。\n\n{{company}}',
   ],
+  'zh-TW': [
+    '我們已收到您的個人資料請求 - {{company}}',
+    '您好，\n\n{{company}} 收到了一項針對此信箱的個人資料請求。對方可能會先請您確認信箱確屬本人，之後給您答覆。\n\n如果這不是您提交的，請忽略本郵件。\n\n{{company}}',
+  ],
 } as const
 
 /** Never throws: the request is already stored and the buyer's submit must not fail because of this mail. */
@@ -20,7 +24,8 @@ export async function sendDsarAck(db: Db, tenantId: string, requestKey: string, 
     const apiKey = process.env.RESEND_API_KEY?.trim()
     const sender = process.env.RESEND_FROM_EMAIL?.trim() || process.env.MAIL_FROM?.trim() || 'no-reply@residential-agent.com'
     const chinese = /^\s*zh/i.test(acceptLanguage ?? '')
-    const [subject, body] = WORDING[chinese ? 'zh' : 'en']
+    const traditional = /^\s*zh-(tw|hk|mo|hant)/i.test(acceptLanguage ?? '')
+    const [subject, body] = WORDING[traditional ? 'zh-TW' : chinese ? 'zh' : 'en']
     const { rows } = await db.asPublic({ tenantId }, (tx) =>
       tx.query<{
         id: string

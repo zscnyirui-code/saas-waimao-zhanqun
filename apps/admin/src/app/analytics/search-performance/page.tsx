@@ -1,4 +1,5 @@
 import { getLocale } from 'next-intl/server'
+import { pageTypeName } from '@/app/editor/page-type-names'
 import { AppShell } from '@/components/app-shell'
 import {
   formatLocalizedG5Advice,
@@ -300,7 +301,7 @@ export default async function SearchPerformancePage(props?: { readonly searchPar
                       <datalist id="g5-live-route-datalist">
                         {livePages.map((lp) => (
                           <option key={`${lp.id}-${lp.locale}`} value={lp.route}>
-                            {`${lp.route} (${lp.localizedPath} · ${lp.pageType})`}
+                            {`${lp.route} (${lp.localizedPath} · ${pageTypeName(lp.pageType, !isEn)})`}
                           </option>
                         ))}
                         <option value="/products">{isEn ? '/products (Catalog Index)' : '/products（产品总览页）'}</option>

@@ -6,7 +6,7 @@
 //     如实暴露 livemode 与结算环境（PSP_SANDBOX 测试模式 / PSP_LIVE 正式模式 / OFFLINE_MANUAL 线下人工核销）。
 
 import { createHash, randomBytes } from 'node:crypto'
-import { AppError, canTransition, inquiryMachine, isCurrencyCode } from '@platform/core'
+import { AppError, canTransition, inquiryMachine, isCurrencyCode, OPEN_SITE_LOCALES } from '@platform/core'
 import type { Db, Tx } from '@platform/db'
 import { z } from 'zod'
 import type { MerchantPaymentRequestSummaryView, MerchantQuoteSummaryView, MerchantQuotesSnapshotView } from '@/components/desktop/sales-quotes'
@@ -15,15 +15,19 @@ import { isValidUuid } from '@/server/api-http'
 import { contactPrivacyAccess } from '@/server/contact-privacy'
 import { buildMerchantBuyerQuoteLinks, hasPublishedQuoteLocale } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
-import { PAID } from './order-tracking'
+import { KEPT, PAID } from './order-tracking'
 import { withdrawQuoteApproval } from './quote-approval'
 import { refuseArchivedProducts } from './quote-archived-products'
+import { defaultQuoteLocale } from './quote-locale'
+import { expireLapsedRequests, quoteHasOpenPayment } from './quote-money'
 import { quoteLinePriceSource, storedLinePriceSources } from './quote-price-link'
 
 export interface MerchantIssuedQuoteSummaryView extends MerchantQuoteSummaryView {
   readonly buyerViewToken: string
   readonly buyerViewUrl: string
   readonly buyerCheckoutUrl: string
+  /** A new version took over the link the buyer already holds (only its hash is stored): the three fields above are empty */
+  readonly keptBuyerLink: boolean
 }
 
 const INCOTERMS = ['EXW', 'FCA', 'CPT', 'CIP', 'DAP', 'DPU', 'DDP', 'FAS', 'FOB', 'CFR', 'CIF'] as const
@@ -69,6 +73,8 @@ const expectedQuoteState = { expectedVersion: z.number().int().min(1).optional()
 
 export const updateQuoteDraftSchema = z.strictObject({
   ...expectedQuoteState,
+  // the document language can change while the quote is a draft; an issued one is frozen by the database
+  locale: z.enum(OPEN_SITE_LOCALES).optional(),
   incoterm: z.enum(INCOTERMS).nullable().optional(),
   incotermPlace: z.string().trim().min(1).max(200).nullable().optional(),
   paymentTerms: z.string().trim().min(1).max(2000).nullable().optional(),
@@ -132,6 +138,7 @@ interface QuoteSqlRow {
   kind: string
   status: string
   number: string | null
+  locale: string
   currency: string
   total_minor: string
   incoterm: string | null
@@ -158,6 +165,7 @@ function toQuoteSummaryView(row: QuoteSqlRow): MerchantQuoteSummaryView {
     kind: row.kind,
     status: row.status,
     number: row.number,
+    locale: row.locale,
     currency: row.currency,
     totalMinor: row.total_minor,
     incoterm: row.incoterm,
@@ -194,6 +202,7 @@ interface PaymentRequestSqlRow {
   provider: string | null
   status: string
   slip_waiting?: boolean
+  returned_in_full?: boolean
   currency: string
   amount_minor: string
   livemode: boolean | null
@@ -219,6 +228,7 @@ function toPaymentRequestSummaryView(row: PaymentRequestSqlRow): MerchantPayment
     provider: row.provider,
     status: row.status,
     ...(row.slip_waiting ? { slipWaiting: true } : {}),
+    ...(row.returned_in_full ? { returnedInFull: true } : {}),
     currency: row.currency,
     amountMinor: row.amount_minor,
     livemode: row.livemode,
@@ -231,6 +241,7 @@ const QUOTE_SUMMARY_QUERY = `
   SELECT q.id,
          q.kind,
          q.status,
+         q.locale,
          q.number,
          q.currency,
          q.total_minor::text AS total_minor,
@@ -278,7 +289,9 @@ const QUOTE_MATCHES = `
 /** A transfer proof the merchant has not reviewed yet. The stored status stays PENDING; lists show it as in review. */
 const SLIP_WAITING = `(pr.status = 'PENDING' AND EXISTS (SELECT 1 FROM bank_transfer_claim c
    WHERE c.tenant_id = pr.tenant_id AND c.payment_request_id = pr.id AND c.status = 'SUBMITTED'))`
-const LISTED_STATUS = `CASE WHEN ${SLIP_WAITING} THEN 'PROCESSING' ELSE pr.status END`
+// All of the money went back: the stored state stays, the lists show it as refunded
+const RETURNED_IN_FULL = `(pr.status = 'SUCCEEDED' AND ${KEPT} = 0)`
+const LISTED_STATUS = `CASE WHEN ${SLIP_WAITING} THEN 'PROCESSING' WHEN ${RETURNED_IN_FULL} THEN 'REFUNDED' ELSE pr.status END`
 
 const PAYMENT_REQUEST_SUMMARY_QUERY = `
   SELECT pr.id,
@@ -291,6 +304,7 @@ const PAYMENT_REQUEST_SUMMARY_QUERY = `
          pr.provider,
          pr.status,
          ${SLIP_WAITING} AS slip_waiting,
+         ${RETURNED_IN_FULL} AS returned_in_full,
          pr.currency,
          pr.amount_minor::text AS amount_minor,
          pr.livemode,
@@ -490,13 +504,9 @@ export async function createMerchantQuoteDraft(
     const perm = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'quote.create', 'write') AS allowed`)
     if (!perm.rows[0]?.allowed) throw new AppError('forbidden', 'insufficient permission to create quote')
 
-    let buyerLanguage: string | null = null
     if (input.inquiryId) {
-      const inq = await tx.query<{ language: string | null }>(`SELECT language FROM inquiry WHERE tenant_id = app_tenant_id() AND id = $1::uuid`, [
-        input.inquiryId,
-      ])
+      const inq = await tx.query(`SELECT 1 FROM inquiry WHERE tenant_id = app_tenant_id() AND id = $1::uuid`, [input.inquiryId])
       if (!inq.rows.length) throw new AppError('not_found', 'linked inquiry not found')
-      buyerLanguage = inq.rows[0]?.language ?? null
     }
     if (input.contactId && (await contactPrivacyAccess(tx, session, input.contactId)) !== 'ok') {
       throw new AppError('not_found', 'linked contact not found')
@@ -517,7 +527,7 @@ export async function createMerchantQuoteDraft(
        ) RETURNING id`,
       [
         input.kind ?? 'QUOTE',
-        input.locale ?? buyerLanguage ?? 'en',
+        input.locale ?? (await defaultQuoteLocale(tx, input.inquiryId ?? null, input.contactId ?? null)),
         input.currency,
         input.inquiryId ?? null,
         input.incoterm ?? null,
@@ -640,7 +650,8 @@ export async function updateMerchantQuoteDraft(
               payment_terms = $4,
               lead_time = $5,
               valid_until = $6::timestamptz,
-              notes = $7
+              notes = $7,
+              locale = coalesce($8, locale)
         WHERE tenant_id = app_tenant_id() AND id = $1::uuid`,
       [
         quoteId,
@@ -650,6 +661,7 @@ export async function updateMerchantQuoteDraft(
         input.leadTime !== undefined ? input.leadTime : cur.lead_time,
         input.validUntil !== undefined ? input.validUntil : cur.valid_until ? cur.valid_until.toISOString() : null,
         input.notes !== undefined ? input.notes : cur.notes,
+        input.locale ?? null,
       ],
     )
     await withdrawQuoteApproval(tx, quoteId)
@@ -701,8 +713,9 @@ export async function approveAndSendMerchantQuote(
         updated_at: Date
         legal_name: string
         tenant_slug: string
+        revises_quote_id: string | null
       }>(
-        `SELECT q.id, q.status, q.kind, q.locale, q.currency, q.incoterm, q.incoterm_place, q.payment_terms, q.lead_time, q.valid_until, q.terms, q.updated_at,
+        `SELECT q.id, q.revises_quote_id, q.status, q.kind, q.locale, q.currency, q.incoterm, q.incoterm_place, q.payment_terms, q.lead_time, q.valid_until, q.terms, q.updated_at,
               ${SELLER_LEGAL_NAME_SQL} AS legal_name, t.slug AS tenant_slug
          FROM quote q
          JOIN tenant t ON t.id = q.tenant_id
@@ -757,7 +770,26 @@ export async function approveAndSendMerchantQuote(
       const rawBuyerToken = randomBytes(24).toString('base64url')
       const tokenHashHex = createHash('sha256').update(rawBuyerToken, 'utf8').digest('hex')
 
-      const issuedRes = await tx.query<{ number: string; revision: number; total_minor: string }>(
+      // E1-07: issuing a new version voids the previous one in this same transaction. The lock waits for a buyer who is
+      // accepting it right now; an accepted quote is final.
+      if (cur.revises_quote_id) {
+        const prior = (
+          await tx.query<{ status: string }>(`SELECT status FROM quote WHERE tenant_id = app_tenant_id() AND id = $1::uuid FOR UPDATE`, [cur.revises_quote_id])
+        ).rows[0]
+        if (prior?.status === 'ACCEPTED') {
+          throw new AppError('conflict', 'the buyer already accepted the previous version', { reason: 'previous_accepted' })
+        }
+        await expireLapsedRequests(tx, cur.revises_quote_id)
+        // under the same lock a new payment request takes, so one created since the draft was opened is seen
+        if (await quoteHasOpenPayment(tx, cur.revises_quote_id)) {
+          throw new AppError('conflict', 'the previous version has an open or paid payment request', { reason: 'payment_open' })
+        }
+        if (prior?.status === 'SENT' || prior?.status === 'VIEWED') {
+          await tx.query(`UPDATE quote SET status = 'REVISED' WHERE tenant_id = app_tenant_id() AND id = $1::uuid`, [cur.revises_quote_id])
+        }
+      }
+
+      const issuedRes = await tx.query<{ number: string; revision: number; total_minor: string; token_hash: string }>(
         `UPDATE quote
           SET status = 'SENT',
               approved_by = app_user_id(),
@@ -773,7 +805,7 @@ export async function approveAndSendMerchantQuote(
               valid_until = $2::timestamptz,
               public_token_hash = decode($3, 'hex')
         WHERE tenant_id = app_tenant_id() AND id = $1::uuid
-        RETURNING number, revision, total_minor::text AS total_minor`,
+        RETURNING number, revision, total_minor::text AS total_minor, encode(public_token_hash, 'hex') AS token_hash`,
         [quoteId, effectiveValidUntil, tokenHashHex],
       )
       const issued = issuedRes.rows[0]
@@ -829,36 +861,19 @@ export async function approveAndSendMerchantQuote(
         )
       }
 
-      const siteMetaRes = await tx.query<{ default_locale: string | null; active_hostname: string | null }>(
-        `SELECT (SELECT s.default_locale FROM site s WHERE s.tenant_id = app_tenant_id() ORDER BY s.created_at ASC LIMIT 1) AS default_locale,
-              (SELECT d.hostname FROM site_domain d WHERE d.tenant_id = app_tenant_id() AND d.status = 'ACTIVE' ORDER BY d.is_primary DESC, d.created_at ASC LIMIT 1) AS active_hostname`,
-      )
-      const siteMeta = siteMetaRes.rows[0]
-      const linkParams = {
-        tenantId: session.tenantId,
-        tenantSlug: cur.tenant_slug,
-        buyerToken: rawBuyerToken,
-        activePrimaryHostname: siteMeta?.active_hostname ?? null,
-        defaultLocale: siteMeta?.default_locale ?? 'en',
-      }
-      // 报价语种只有在线上站点真的发布了它时才进链接，否则买家会打开 404
-      const plain = buildMerchantBuyerQuoteLinks(linkParams)
-      const platform = buildMerchantBuyerQuoteLinks({ ...linkParams, activePrimaryHostname: null })
-      const published = await hasPublishedQuoteLocale({
-        tenantId: session.tenantId,
-        hostnames: [new URL(plain.storefrontBaseUrl).hostname, new URL(platform.storefrontBaseUrl).hostname],
-        locale: cur.locale,
-      })
-      const links = published ? buildMerchantBuyerQuoteLinks({ ...linkParams, locale: cur.locale }) : plain
+      const links = await quoteBuyerLinks(tx, session, cur.tenant_slug, cur.locale, rawBuyerToken)
 
       const readback = await tx.query<QuoteSqlRow>(`${QUOTE_SUMMARY_QUERY} WHERE q.tenant_id = app_tenant_id() AND q.id = $1::uuid`, [quoteId])
       const row = readback.rows[0]
       if (!row) throw new AppError('not_found', 'issued quote not found')
+      // The database keeps the previous version's token on a new version, so the one made above opens nothing
+      const keptBuyerLink = issued.token_hash !== tokenHashHex
       return {
         ...toQuoteSummaryView(row),
-        buyerViewToken: rawBuyerToken,
-        buyerViewUrl: links.buyerViewUrl,
-        buyerCheckoutUrl: links.buyerCheckoutUrl,
+        buyerViewToken: keptBuyerLink ? '' : rawBuyerToken,
+        buyerViewUrl: keptBuyerLink ? '' : links.buyerViewUrl,
+        buyerCheckoutUrl: keptBuyerLink ? '' : links.buyerCheckoutUrl,
+        keptBuyerLink,
       }
     })
     .then((issuedQuote) => {
@@ -882,6 +897,32 @@ export async function approveAndSendMerchantQuote(
         .catch(() => {})
       return issuedQuote
     })
+}
+
+/** The buyer addresses for a token just issued; only its hash is stored, so this is the one time they exist. */
+export async function quoteBuyerLinks(tx: Tx, session: AdminSession, tenantSlug: string, locale: string, buyerToken: string) {
+  const siteMeta = (
+    await tx.query<{ default_locale: string | null; active_hostname: string | null }>(
+      `SELECT (SELECT s.default_locale FROM site s WHERE s.tenant_id = app_tenant_id() ORDER BY s.created_at ASC LIMIT 1) AS default_locale,
+              (SELECT d.hostname FROM site_domain d WHERE d.tenant_id = app_tenant_id() AND d.status = 'ACTIVE' ORDER BY d.is_primary DESC, d.created_at ASC LIMIT 1) AS active_hostname`,
+    )
+  ).rows[0]
+  const linkParams = {
+    tenantId: session.tenantId,
+    tenantSlug,
+    buyerToken,
+    activePrimaryHostname: siteMeta?.active_hostname ?? null,
+    defaultLocale: siteMeta?.default_locale ?? 'en',
+  }
+  // 报价语种只有在线上站点真的发布了它时才进链接，否则买家会打开 404
+  const plain = buildMerchantBuyerQuoteLinks(linkParams)
+  const platform = buildMerchantBuyerQuoteLinks({ ...linkParams, activePrimaryHostname: null })
+  const published = await hasPublishedQuoteLocale({
+    tenantId: session.tenantId,
+    hostnames: [new URL(plain.storefrontBaseUrl).hostname, new URL(platform.storefrontBaseUrl).hostname],
+    locale,
+  })
+  return published ? buildMerchantBuyerQuoteLinks({ ...linkParams, locale }) : plain
 }
 
 export async function createMerchantPaymentRequest(

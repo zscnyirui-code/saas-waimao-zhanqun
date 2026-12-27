@@ -42,6 +42,8 @@ export interface DesktopInquiryRow {
 
 export interface DesktopCustomerRow {
   id: string
+  /** Saved contacts only: their deals. A row derived from a deal has that deal's id as its own. */
+  dealIds?: readonly string[]
   company: string
   /** The Company column; empty when the buyer gave none. Without it `company` is shown. */
   companyName?: string

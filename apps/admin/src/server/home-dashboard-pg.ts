@@ -1,4 +1,6 @@
 import type { Db, Tx } from '@platform/db'
+import { inquiryRate } from '@/app/analytics/inquiry-rate'
+import { readOverviewFigures } from './analytics-measurements'
 import { visibleInquirySql } from './own-inquiry-sql'
 import type { AdminSession } from './session'
 
@@ -70,6 +72,11 @@ export function canQueryAdminTenantBusinessData(session: AdminSession | null | u
 
 export async function loadAdminHomeLiveSnapshot(db: Db, session: AdminSession): Promise<AdminHomeLiveSnapshot | null> {
   try {
+    // The same figures and rule as Analytics, so both pages show one rate for the same seven days
+    const week = await readOverviewFigures(session, db).then(
+      (figures) => figures['7d'],
+      () => null,
+    )
     return await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
       const memberOk = await safeQuery(
         tx,
@@ -218,12 +225,7 @@ export async function loadAdminHomeLiveSnapshot(db: Db, session: AdminSession): 
           })),
       )
 
-      const convPct =
-        visitors7d > 0
-          ? `${Math.min(100, (inquiryCounts.inq7d / visitors7d) * 100).toFixed(1)}%`
-          : inquiryCounts.inqAll > 0 && quotesSent > 0
-            ? `${Math.min(100, (quotesSent / inquiryCounts.inqAll) * 100).toFixed(1)}%`
-            : '0.0%'
+      const convPct = week ? inquiryRate(week) : '—'
 
       return {
         connected: true,

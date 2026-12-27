@@ -37,6 +37,7 @@
     "badge": "已成功加入",
     "title": "您已正式加入该工作区",
     "body": "岗位角色权限现已生效，您可以立即进入商户工作台开展协作。",
+    "joinedBody": "您已加入 {company}，身份是“{role}”。",
     "enterWorkspaceButton": "进入商户工作台",
     "membersDirectoryButton": "查看团队成员名录"
   },

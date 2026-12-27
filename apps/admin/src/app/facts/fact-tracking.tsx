@@ -84,9 +84,18 @@ const href: Record<FactUse['kind'], string> = {
   post: '/marketing/posts',
   reply: '/inquiries',
 }
-const name = (f: { attributeKey: string; subject: string | null; value: string }) => [f.subject, f.attributeKey, f.value].filter(Boolean).join(' · ')
+const name = (f: { attributeKey: string; subject: string | null; value: string }, specNames: Readonly<Record<string, string>>) =>
+  [f.subject, specNames[f.attributeKey] ?? f.attributeKey, f.value].filter(Boolean).join(' · ')
 
-export function ExpiryReminders({ locale, items }: { locale: 'en' | 'zh-CN'; items: FactTracking['expiring'] }) {
+export function ExpiryReminders({
+  locale,
+  items,
+  specNames = {},
+}: {
+  locale: 'en' | 'zh-CN'
+  items: FactTracking['expiring']
+  specNames?: Readonly<Record<string, string>>
+}) {
   const t = copy[locale]
   if (items.length === 0) return null
   return (
@@ -101,7 +110,7 @@ export function ExpiryReminders({ locale, items }: { locale: 'en' | 'zh-CN'; ite
             <span className={`${pill} self-start ${f.daysLeft <= 7 ? 'bg-danger-soft text-danger' : 'bg-warn-soft text-warn'}`}>
               {f.daysLeft <= 0 ? t.expired : f.daysLeft <= 7 ? t.urgent : t.soon}
             </span>
-            <bdi className="min-w-0 flex-1 text-ink [overflow-wrap:anywhere]">{name(f)}</bdi>
+            <bdi className="min-w-0 flex-1 text-ink [overflow-wrap:anywhere]">{name(f, specNames)}</bdi>
             <span className="text-ink-muted tabular-nums">
               {f.validUntil} · {f.daysLeft <= 0 ? t.expired : t.days(f.daysLeft)} · {t.usedBy(f.useCount)}
             </span>
@@ -117,7 +126,17 @@ export function ExpiryReminders({ locale, items }: { locale: 'en' | 'zh-CN'; ite
   )
 }
 
-export function FactUsageList({ locale, items, canSync }: { locale: 'en' | 'zh-CN'; items: FactTracking['used']; canSync: boolean }) {
+export function FactUsageList({
+  locale,
+  items,
+  canSync,
+  specNames = {},
+}: {
+  locale: 'en' | 'zh-CN'
+  items: FactTracking['used']
+  canSync: boolean
+  specNames?: Readonly<Record<string, string>>
+}) {
   const t = copy[locale]
   const router = useRouter()
   const [busy, setBusy] = useState<string | null>(null)
@@ -159,7 +178,7 @@ export function FactUsageList({ locale, items, canSync }: { locale: 'en' | 'zh-C
             <li key={f.factId} data-used-fact={f.factId} data-used-state={f.state} className="space-y-1.5 py-3 text-sm">
               <div className="flex flex-wrap items-center gap-2">
                 <span className={`${pill} ${f.state === 'current' ? 'bg-ok-soft text-ok' : 'bg-danger-soft text-danger'}`}>{t.state[f.state]}</span>
-                <bdi className="min-w-0 font-medium text-ink [overflow-wrap:anywhere]">{name(f)}</bdi>
+                <bdi className="min-w-0 font-medium text-ink [overflow-wrap:anywhere]">{name(f, specNames)}</bdi>
               </div>
               <ul className="space-y-1">
                 {f.uses.map((u) => (

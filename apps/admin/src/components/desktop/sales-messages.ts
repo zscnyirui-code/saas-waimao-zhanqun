@@ -230,7 +230,7 @@ const zhCN = {
       paypalLabel: 'PayPal',
       airwallexLabel: 'Airwallex',
       channelDisconnected: '未连接',
-      channelsNotice: '买家接受报价后自动生成收款单。资金直达你的账户，平台不经手。',
+      channelsNotice: '收款请求不会自动生成：报价发出后，请在报价上自行创建。资金直达你的账户，平台不经手资金。',
       checklistTitle: '发送前检查',
       checklistHelpLabel: '查看发送前检查说明',
       checklistHelpTitle: '外发合规与审批规则',
@@ -475,7 +475,8 @@ const en = {
       paypalLabel: 'PayPal',
       airwallexLabel: 'Airwallex',
       channelDisconnected: 'Not connected',
-      channelsNotice: 'A payment request is generated once the buyer accepts. Funds settle directly to your account; the platform never holds funds.',
+      channelsNotice:
+        'Payment requests are not created automatically: create one on the quote after sending it. Funds settle directly to your account; the platform never holds funds.',
       checklistTitle: 'Pre-send checklist',
       checklistHelpLabel: 'Inspect pre-send checklist rules',
       checklistHelpTitle: 'Compliance & approval checks',

@@ -37,6 +37,7 @@
     "badge": "Membership Active",
     "title": "You have joined the workspace",
     "body": "Your role permissions are now active. Head to the merchant workbench to get started.",
+    "joinedBody": "You have joined {company} as {role}.",
     "enterWorkspaceButton": "Open Merchant Workbench",
     "membersDirectoryButton": "View Team Directory"
   },

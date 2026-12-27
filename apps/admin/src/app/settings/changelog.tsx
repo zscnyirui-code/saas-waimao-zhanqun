@@ -78,6 +78,21 @@ export function Changelog({ locale, t }: { locale: EnabledAdminLocale; t: typeof
     }
   }, [loading, locale])
 
+  // The announcement link names this heading, but the page grows after the browser has looked for it
+  useEffect(() => {
+    if (loading) return
+    const show = () => {
+      if (window.location.hash === '#changelog-heading') document.getElementById('changelog-heading')?.scrollIntoView({ block: 'start' })
+    }
+    show()
+    // The same link pressed on this page: no reload, and a client-side navigation fires no hashchange
+    const pressed = (event: MouseEvent) => {
+      if ((event.target as Element | null)?.closest?.('a[href$="#changelog-heading"]')) window.setTimeout(show, 100)
+    }
+    document.addEventListener('click', pressed)
+    return () => document.removeEventListener('click', pressed)
+  }, [loading])
+
   const updates = (
     <section
       aria-labelledby="changelog-heading"
@@ -87,7 +102,7 @@ export function Changelog({ locale, t }: { locale: EnabledAdminLocale; t: typeof
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-ink-muted">{t.support}</p>
-          <h2 id="changelog-heading" className="text-xl font-bold text-ink">
+          <h2 id="changelog-heading" className="scroll-mt-24 text-xl font-bold text-ink">
             {t.heading}
           </h2>
         </div>

@@ -9,9 +9,19 @@ import type { Db } from '@platform/db'
 import { type EnabledAdminLocale, MESSAGES } from '@platform/i18n'
 import type { PageData } from '@platform/sitespec'
 import { type AiLocale, type AiProposal, createGatewayAiProposer, createSandboxProposer, detectPromptInjection, validateInstruction } from '@/editor/ai-edit'
-import { type BilledCall, chargeModelCall, type ModelCallRefusal, type ModelCharge, releaseModelCall, reserveModelCall } from './ai-credits.ts'
+import {
+  type BilledCall,
+  chargeModelCall,
+  checkModelCall,
+  listCostMicros,
+  type ModelCallRefusal,
+  type ModelCharge,
+  releaseModelCall,
+  reserveModelCall,
+  type Tokens,
+} from './ai-credits.ts'
 import type { PageSession } from './pages.ts'
-import { type CallableModel, type ResolvedModels, resolveModels } from './platform-model-routing.ts'
+import { type CallableModel, type Env, type ResolvedModels, resolveModels } from './platform-model-routing.ts'
 
 export type AiFallbackReason = 'no_credentials' | 'gateway_error' | 'output_rejected' | 'model_not_allowed' | ModelCallRefusal
 
@@ -65,6 +75,48 @@ export interface ProposeEditorAiInput {
 
 // A placeholder the model altered or made up: none may reach the page, unless the merchant's own text already reads like that
 const PLACEHOLDER_REMNANT_RE = /PII[\s_-]*(?:EMAIL|PHONE|WECHAT|PERSON)[\s_-]*\d*|\[\[\s*(?:EMAIL|PHONE|WECHAT|PERSON)[\s_-]*\d+/gi
+
+// One token per character is an upper bound; 1200 is the output limit, 1000 covers the system prompt and schema
+const worstCaseTokens = (page: PageData, instruction: string): Tokens => ({
+  inputTokens: JSON.stringify([page, instruction]).length + 1000,
+  outputTokens: 1200,
+  cachedTokens: 0,
+})
+
+/** What the next request will do, known before the first one is sent */
+export interface EditorAiStatus {
+  /** `paid`: a real model with a published price; `sandbox`: the built-in proposal, which costs nothing */
+  readonly mode: 'paid' | 'sandbox'
+  /** why a paid model will not be called now */
+  readonly short: 'credits' | 'budget' | null
+  readonly price: { readonly inputUsdMicrosPerMtok: string; readonly outputUsdMicrosPerMtok: string } | null
+}
+
+/** Same conditions as proposeEditorAiEdit, without reserving or calling anything */
+export async function readEditorAiStatus(db: Db, session: PageSession, page: PageData, env?: Env): Promise<EditorAiStatus> {
+  const free: EditorAiStatus = { mode: 'sandbox', short: null, price: null }
+  const resolved = await resolveModels(db, session, 'assistant', env)
+  if (!resolved.ok) return free
+  return db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
+    const endpointKeys = resolved.candidates.map((c) => c.endpointKey)
+    const check = await checkModelCall(tx, session, { endpointKeys, worstCase: worstCaseTokens(page, '') })
+    if ('refused' in check && !check.short) return free
+    const rate = await tx.query<{ input: string; output: string }>(
+      `SELECT i.input_price_per_mtok_micros::text AS input, i.output_price_per_mtok_micros::text AS output
+         FROM price_item i LEFT JOIN model_endpoint e ON e.id = i.model_endpoint_id
+        WHERE i.price_list_id = a5_price_list_in_effect(now()) AND i.kind = 'MODEL' AND i.unit = 'TOKEN'
+          AND (e.key = $1 OR i.code = 'platform-text-v1')
+        ORDER BY (e.key = $1) DESC NULLS LAST LIMIT 1`,
+      [endpointKeys[0]],
+    )
+    const price = rate.rows[0]
+    return {
+      mode: 'paid',
+      short: 'refused' in check ? (check.short ?? null) : null,
+      price: price ? { inputUsdMicrosPerMtok: price.input, outputUsdMicrosPerMtok: price.output } : null,
+    }
+  })
+}
 
 /** OpenAI-compatible structured output client for the resolved models; the next one is tried when a call fails. */
 export function createModelGateway(
@@ -167,6 +219,9 @@ async function recordTenantAiCall(
       const idempotencyKey = i === 0 ? info.idempotencyKey : `${info.idempotencyKey}#${i + 1}`
       const ep = await tx.query<{ id: string }>(`SELECT id FROM model_endpoint WHERE key = $1 LIMIT 1`, [answer.endpointKey])
       const endpointId = ep.rows[0]?.id
+      // The published supplier price is the cost of record; the gateway's figure is only an estimate
+      const listed = await listCostMicros(tx, session.tenantId, answer.endpointKey, answer.usage)
+      const costMicros = listed === undefined ? Math.max(0, Math.trunc(answer.costMicrosUsd)) : Number(listed)
       let modelCallId: string | null = null
       if (endpointId) {
         const call = await tx.query<{ id: string }>(
@@ -183,7 +238,7 @@ async function recordTenantAiCall(
             Math.max(0, Math.trunc(answer.usage.inputTokens)),
             Math.max(0, Math.trunc(answer.usage.outputTokens)),
             Math.max(0, Math.trunc(answer.usage.cachedTokens)),
-            Math.max(0, Math.trunc(answer.costMicrosUsd)),
+            costMicros,
             Math.max(0, Math.trunc(info.latencyMs)),
             ok ? (answer.usedFallback ? 'FALLBACK_OK' : 'OK') : 'ERROR',
             idempotencyKey,
@@ -201,7 +256,7 @@ async function recordTenantAiCall(
           JSON.stringify({
             callId: answer.callId,
             endpointKey: answer.endpointKey,
-            costMicrosUsd: answer.costMicrosUsd,
+            costMicrosUsd: costMicros,
             inputTokens: answer.usage.inputTokens,
             outputTokens: answer.usage.outputTokens,
           }),
@@ -235,12 +290,7 @@ export async function proposeEditorAiEdit(input: ProposeEditorAiInput): Promise<
     gateway = resolved.ok ? createModelGateway(resolved, onRejected) : null
     if (!resolved.ok && resolved.reason !== 'no_credentials') unavailable = 'model_not_allowed'
     if (resolved.ok && input.bill && input.db) {
-      // One token per character is an upper bound; 1200 is the output limit, 1000 covers the system prompt and schema
-      const worstCase = {
-        inputTokens: JSON.stringify([input.page, checked.instruction]).length + 1000,
-        outputTokens: 1200,
-        cachedTokens: 0,
-      }
+      const worstCase = worstCaseTokens(input.page, checked.instruction)
       const reserved = await input.db.asTenant(memberCtx, (tx) =>
         reserveModelCall(tx, input.session, { endpointKeys: resolved.candidates.map((c) => c.endpointKey), worstCase, idempotencyKey }),
       )

@@ -4,6 +4,7 @@ import { hasConfiguredDatabaseUrl, jsonFailure, jsonOk, mapRouteError, NO_STORE_
 import { getDb } from '@/server/db'
 import { sendInviteMail } from '@/server/invite-mail'
 import { currentSession } from '@/server/session'
+import { inviteMailContent } from '@/server/team-invite-mail'
 import {
   createTeamInvitationInDb,
   loadMembersDirectoryApiPayloadFromDb,
@@ -57,8 +58,7 @@ export async function POST(request: Request): Promise<Response> {
         kind: 'MEMBER_INVITE',
         invitationId: outcome.invitation.id,
         email: outcome.invitation.email,
-        subject: `Workspace team invitation (${outcome.dbRole})`,
-        text: `You have been invited to join a merchant workspace as ${outcome.dbRole}. Open the link below within 7 days to review and accept:\n\n${absoluteInviteUrl}`,
+        ...(await inviteMailContent(db, session, { dbRole: outcome.dbRole, url: absoluteInviteUrl, again: false })),
       })
     }
 

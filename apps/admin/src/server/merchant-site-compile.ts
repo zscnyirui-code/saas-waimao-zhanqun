@@ -32,8 +32,8 @@ import {
   type ThemeOverrides,
   themeOverridesSchema,
 } from '@platform/sitespec'
-import { type CompanyNames, companyNames, readCompanyNames, storedAtSetup, storedNames } from '@/server/company-names'
 import { savedInquiryForm, withoutHiddenFields } from '@/server/inquiry-form-compile'
+import { type CompanyNames, companyNames, outdatedNames, readCompanyNames, readSetupNames, storedAtSetup } from '@/server/published-company-names'
 import type { AdminSession } from '@/server/session'
 import { knownSpecName, PACK_ENUM_LABELS } from '@/server/spec-names'
 import { NUMERIC_FACT_KEYS } from '../app/content/brand/brand-visibility-model.ts'
@@ -625,7 +625,7 @@ export interface AssembledMerchantSitePayload {
   readonly certificateFacts?: ReadonlyMap<string, FactRecord>
   /** Facts for company figures the merchant set to "not on the website". */
   readonly hiddenFactIds?: ReadonlySet<string>
-  /** Workspace labels made at sign-up: never a heading on the published site. */
+  /** Sign-up labels and names no longer in use: never a heading on the published site. */
   readonly replacedHeadings?: ReadonlySet<string>
 }
 
@@ -1870,6 +1870,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
 
   const snapshot = await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const names = await readCompanyNames(tx, session.tenantId)
+    const setupNames = await readSetupNames(tx, session.tenantId, siteId)
     const tenantRes = await tx.query<TenantRow>(
       `SELECT slug, legal_name, display_name_zh, industry_pack, trust_level, site_status
        FROM tenant WHERE id = $1::uuid`,
@@ -2221,6 +2222,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     const siteRow = siteRes.rows[0] ?? null
     return {
       names,
+      setupNames,
       utcToday,
       tenant: tenantRes.rows[0] ?? null,
       site: siteRow && params.live ? { ...siteRow, settings: params.live.settings, locales: [...params.live.locales] } : siteRow,
@@ -2787,6 +2789,8 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       : []),
     { label: buildLocalizedMap(locales, (l) => siteChrome(l).contact), link: { kind: 'page', pageId: contactPage.id } },
   ]
+  // Sites generated before zh-TW had its own wording saved the Simplified built-in menu in the zh-TW slot.
+  const oldZhTw: Record<string, string> = { 首页: '首頁', 产品: '產品', 公司介绍: '公司介紹', 联系我们: '聯絡我們' }
   // The saved navigation wins, minus links to pages that are gone; the product list built at publish time is added to it
   const savedNav = siteSettingsSchema.shape.header.shape.nav.safeParse(
     (snapshot.site?.settings as { header?: { nav?: unknown } } | null | undefined)?.header?.nav,
@@ -2797,7 +2801,9 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       // A language added after the menu was saved has no label yet. A built-in label the merchant kept is translated with it.
       const builtin = defaultNav.find((d) => d.link?.kind === 'page' && item.link?.kind === 'page' && d.link.pageId === item.link.pageId)
       const kept = builtin && item.label.en?.toLowerCase() === builtin.label.en?.toLowerCase()
-      return kept ? { ...item, label: { ...builtin.label, ...item.label } } : item
+      const label = kept ? { ...builtin.label, ...item.label } : item.label
+      const traditional = oldZhTw[label['zh-TW'] ?? '']
+      return { ...item, label: traditional ? { ...label, 'zh-TW': traditional } : label }
     })
   const linksTo = (pageId: string) => nav.some((item) => item.link?.kind === 'page' && item.link.pageId === pageId)
   if (catalogPageId && validPageIds.has(catalogPageId) && nav.length > 0 && nav.length < 8 && !linksTo(catalogPageId)) {
@@ -2815,11 +2821,12 @@ export async function assembleMerchantSiteSpecFromDb(params: {
 
   // /seo title template and fallback description, per language; empty ones keep the built-in wording
   const savedSeo = snapshot.site?.settings?.seo as { titleTemplate?: Record<string, string>; defaultDescription?: Record<string, string> } | undefined
-  // Setup stored the workspace name of that day in the SEO fields; a merchant's own wording is never just that name
-  const generated = [snapshot.tenant?.legal_name, snapshot.tenant?.display_name_zh].map((n) => storedAtSetup(n ?? ''))
+  // Setup stored the name of that day in the SEO fields; a merchant's own wording is never just that name
+  const outdated = outdatedNames(snapshot.names, snapshot.setupNames)
+  const generated = [...snapshot.setupNames, ...outdated]
   const titleTemplateFor = (l: SiteLocale): string => {
     const raw = savedSeo?.titleTemplate?.[l] ?? ''
-    const saved = generated.includes(raw.replace(/^%s · /, '')) ? '' : raw
+    const saved = generated.includes(raw.replace(/^%s · /, '').trim()) ? '' : raw
     const template = stripTags(saved.replaceAll('{{siteName}}', brandFor(l)).replaceAll('{{pageTitle}}', '%s'))
     return template.includes('%s') ? sanitizePlainText(template, 80) : `%s · ${brandFor(l)}`
   }
@@ -2867,7 +2874,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       titleTemplate: buildLocalizedMap(locales, titleTemplateFor),
       defaultDescription: buildLocalizedMap(locales, (l) => {
         const saved = savedSeo?.defaultDescription?.[l] ?? ''
-        return (!generated.includes(saved) && stripTags(saved)) || `${brandFor(l)}${l.startsWith('zh') ? '' : ' '}${siteChrome(l).storefront}`
+        return (!generated.includes(saved.trim()) && stripTags(saved)) || `${brandFor(l)}${l.startsWith('zh') ? '' : ' '}${siteChrome(l).storefront}`
       }),
     },
     analytics: {},
@@ -3328,11 +3335,8 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     },
     certificateFacts,
     hiddenFactIds,
-    // headings stored at setup: never the sign-up label, and no name at all while names are not shown
-    replacedHeadings: new Set([
-      ...snapshot.names.signUpLabels,
-      ...(snapshot.names.shown ? [] : [...storedNames(snapshot.names), ...Object.values(snapshot.names.shortNames)]),
-    ]),
+    // headings stored at setup: never the sign-up label or a name that is no longer in use, and no name at all while names are not shown
+    replacedHeadings: new Set([...snapshot.names.signUpLabels, ...outdated]),
   }
 }
 
@@ -3379,7 +3383,7 @@ function withReplacedHeadings(siteSpec: AssembledMerchantSitePayload['siteSpec']
     for (const [loc, doc] of Object.entries((page.document as { locales: Partial<Record<SiteLocale, PageData>> }).locales)) {
       for (const block of doc?.content ?? []) {
         const props = block.props as { id?: string; headline?: string }
-        if (props.id === 'company-hero' && stored.has(props.headline ?? '')) props.headline = site.settings.header.name?.[loc as SiteLocale] ?? ''
+        if (props.id === 'company-hero' && stored.has(props.headline?.trim() ?? '')) props.headline = site.settings.header.name?.[loc as SiteLocale] ?? ''
       }
     }
   }

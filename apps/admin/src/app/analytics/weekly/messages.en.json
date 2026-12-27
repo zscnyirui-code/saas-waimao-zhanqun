@@ -1,6 +1,6 @@
 {
   "pageTitle": "Pageview Trends, Top Products & Weekly Report",
-  "pageSubtitle": "Reads archived complete UTC daily pageviews, observed product visits, and persistent weekly report recipients without padding zeros or estimating unrecorded metrics.",
+  "pageSubtitle": "Reads stored UTC daily pageviews (today included), observed product visits, and persistent weekly report recipients without padding zeros or estimating unrecorded metrics.",
   "backToAnalytics": "Back to analytics overview",
   "common": {
     "loading": "Loading latest data…",
@@ -20,7 +20,7 @@
   },
   "pageviews": {
     "title": "Daily Pageview Trends",
-    "scope": "Reads stored totals across the preceding 30 complete UTC days. Unrecorded dates remain unknown rather than zero, and visitor or conversion figures are never estimated.",
+    "scope": "Reads stored totals for the last 30 UTC days, today included (today is still being counted). Unrecorded dates remain unknown rather than zero, and visitor or conversion figures are never estimated.",
     "periodGroupLabel": "Pageview observation window",
     "periods": {
       "7d": "Last 7 UTC days",
@@ -34,7 +34,7 @@
     "tableCaption": "Daily UTC pageviews breakdown",
     "colDay": "UTC date",
     "colViews": "Recorded pageviews",
-    "emptyAll": "No recorded site pageviews exist across the preceding 30 complete UTC days.",
+    "emptyAll": "No site pageviews are recorded for the last 30 UTC days, today included.",
     "emptyPeriod": "No recorded UTC daily pageviews fall within the selected window. Switch to a wider window to inspect archived days."
   },
   "topProducts": {

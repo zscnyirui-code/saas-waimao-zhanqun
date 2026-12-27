@@ -117,7 +117,7 @@ export function WalletBillingWorkbench({
     [normalizedDocs, selectedPeriod, filterKind, sortState],
   )
 
-  const safeBalanceCents = typeof initialBalanceCents === 'number' && Number.isFinite(initialBalanceCents) ? Math.max(0, Math.trunc(initialBalanceCents)) : null
+  const safeBalanceCents = typeof initialBalanceCents === 'number' && Number.isFinite(initialBalanceCents) ? Math.max(0, initialBalanceCents) : null
 
   const disputeReasonId = `${baseId}-dispute-reason`
   const disputeReasonHintId = `${baseId}-dispute-reason-hint`

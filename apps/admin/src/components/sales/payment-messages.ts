@@ -311,7 +311,7 @@ export const PAYMENT_MESSAGES: Record<PaymentLocale, PaymentCopy> = {
         PSP_LIVE: '支付机构正式直连（资金直达商户自有账户）',
       },
       honestyBody: {
-        PSP_SANDBOX: '该收款请求创建于支付机构测试连接（livemode=false）。即使状态推进至已收款，亦仅代表沙盒回调验证通过，绝不代表生产账户实际到账资金。',
+        PSP_SANDBOX: '该收款请求创建于支付机构测试连接。即使状态推进至已收款，亦仅代表沙盒回调验证通过，绝不代表生产账户实际到账资金。',
         OFFLINE_WIRE: '买家按锁定收款银行账户线下电汇并备注附言码。需由财务或企业所有者核对银行真实入账流水与电汇水单后登记核销，平台不代收货款且不折算汇率。',
         OFFLINE_LINK: '买家通过商户登记的外部白名单支付链接完成付款。需由财务核对外部机构实收账单后人工核销，平台不截留或托管资金。',
         PSP_LIVE: '买家在支付机构托管页面完成支付（平台绝不接触卡号或安全码），状态仅由验签后的支付机构正式回调推动。',
@@ -329,9 +329,9 @@ export const PAYMENT_MESSAGES: Record<PaymentLocale, PaymentCopy> = {
         statusChangedAt: '状态最近变更时刻',
       },
       livemodeValues: {
-        live: '正式模式（livemode = true）',
-        sandbox: '沙盒测试模式（livemode = false）',
-        offlineNull: '线下非托管通道（livemode = null）',
+        live: '正式模式',
+        sandbox: '沙盒测试模式',
+        offlineNull: '线下收款，不经支付机构',
       },
       statusChangedPendingHint: '点击下方“核验实时单据状态”从数据库读取精确变更时刻',
       statusVerifySuccess: '已从服务端复核最新单据状态与变更时间。',
@@ -386,8 +386,8 @@ export const PAYMENT_MESSAGES: Record<PaymentLocale, PaymentCopy> = {
       submitFailedQuoteWithdrawn: '该报价单已被撤回失效，无法继续发起收款请求。',
       submitFailedPspNotConnected: '当前工作区未连接具备收款能力的有效支付机构账户，请先连接支付机构或改选线下银行电汇。',
       submitFailedPayoutMissing:
-        '这份报价发出时没有挂上收款账户（当时同币种账户尚未启用，或启用了多个），之后无法补挂。请保留一个启用的同币种账户，复制报价并发出新的一份。',
-      submitFailedPayoutInactive: '报价单上的收款账户已停用。请复制报价并发出新的一份。',
+        '这份报价发出时没有挂上收款账户（当时同币种账户尚未启用，或启用了多个），之后无法补挂。请保留一个启用的同币种账户；买家还没接受时，出一个新版本（链接不变），已接受的请复制报价并发出新的一份。',
+      submitFailedPayoutInactive: '报价单上的收款账户已停用。买家还没接受时，出一个新版本（链接不变）；已接受的请复制报价并发出新的一份。',
       submitFailedPayoutMismatch: '所选收款银行账户与报价单签发时锁定的银行账户不一致，禁止中途更换收款账号。',
       submitFailedDuplicateRequest: '该报价单的当前里程碑已存在待收款单据，请勿重复创建。',
       submitFailedInvalidMilestones: '分期里程碑金额之和必须与报价单总金额严格相等，且里程碑序号须连续。',
@@ -507,7 +507,7 @@ export const PAYMENT_MESSAGES: Record<PaymentLocale, PaymentCopy> = {
       },
       honestyBody: {
         PSP_SANDBOX:
-          'Created under a test PSP connection (livemode=false). Even when marked Succeeded, this only confirms a sandbox webhook event and never represents real settled cash.',
+          'Created under a test PSP connection. Even when marked Succeeded, this only confirms a sandbox webhook event and never represents real settled cash.',
         OFFLINE_WIRE:
           'Buyer wires funds offline to your locked bank account with the transfer reference code. Finance or Owner must verify the bank slip against actual bank statements; the platform never holds funds or estimates FX rates.',
         OFFLINE_LINK:
@@ -522,15 +522,15 @@ export const PAYMENT_MESSAGES: Record<PaymentLocale, PaymentCopy> = {
         exactAmount: 'Exact Requested Amount',
         method: 'Collection Method',
         settlementEnv: 'Settlement Environment',
-        livemodeState: 'PSP Livemode Flag',
+        livemodeState: 'Provider mode',
         status: 'Lifecycle Status',
         expiresAt: 'Expiration Time',
         statusChangedAt: 'Last Status Change',
       },
       livemodeValues: {
-        live: 'Live mode (livemode = true)',
-        sandbox: 'Sandbox test mode (livemode = false)',
-        offlineNull: 'Offline non-PSP channel (livemode = null)',
+        live: 'Live mode',
+        sandbox: 'Sandbox test mode',
+        offlineNull: 'Offline, not through a payment provider',
       },
       statusChangedPendingHint: 'Select "Verify live status" below to read the exact timestamp from the database',
       statusVerifySuccess: 'Verified latest status and timestamp directly from the database.',
@@ -586,8 +586,9 @@ export const PAYMENT_MESSAGES: Record<PaymentLocale, PaymentCopy> = {
       submitFailedQuoteWithdrawn: 'This quote has been withdrawn and can no longer accept payment requests.',
       submitFailedPspNotConnected: 'No active PSP connection with payment capability is configured. Connect a PSP account or switch to Offline Bank Wire.',
       submitFailedPayoutMissing:
-        'This quote was sent without a bank account (none was active for its currency then, or more than one was), and none can be added now. Keep one account in that currency active, then duplicate the quote and send the new one.',
-      submitFailedPayoutInactive: 'The bank account on this quote is no longer active. Duplicate the quote and send the new one.',
+        'This quote was sent without a bank account (none was active for its currency then, or more than one was), and none can be added now. Keep one account in that currency active; then issue a new version under the same link if the buyer has not accepted yet, or duplicate the quote and send the new one.',
+      submitFailedPayoutInactive:
+        'The bank account on this quote is no longer active. Issue a new version under the same link if the buyer has not accepted yet, or duplicate the quote and send the new one.',
       submitFailedPayoutMismatch: 'The selected bank account does not match the payout account locked when this quote was issued.',
       submitFailedDuplicateRequest: 'An active payment request already exists for this quote milestone.',
       submitFailedInvalidMilestones: 'Milestone amounts must sum to the exact quote total with consecutive sequence numbers.',

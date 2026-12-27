@@ -11,8 +11,6 @@ type Row = Record<string, unknown>
 const ERASED = '[erased]'
 /** 导出文件里水单原件的总量上限（导出文件本身有长度限制） */
 const SLIP_EXPORT_BYTES = 45_000_000
-/** 买家接受报价时系统记下的留言（public-quote-respond）；买家的其他留言删除 */
-const ACCEPTANCE_NOTE = '^Quote v[0-9]+ accepted by: '
 
 interface Subject {
   readonly tenantId: string
@@ -270,9 +268,13 @@ export async function eraseBuyer(tx: OpsTx, tenantId: string, buyer: BuyerRef): 
                                 WHERE tenant_id = $1::uuid AND subject_kind = 'BUYER' AND lower(requester_email) = ANY($3::text[]))`,
     [contactId, s.emails],
   )
-  await run('quoteComments', `DELETE FROM quote_comment WHERE tenant_id = $1::uuid AND quote_id = ANY($2::uuid[]) AND body !~ '${ACCEPTANCE_NOTE}'`, [
-    issuedIds,
-  ])
+  // 只保留买家接受报价时系统记下的那条（与接受同一事务写入，时间等于 accepted_at）；买家自己写的一律删除，措辞相同也删
+  await run(
+    'quoteComments',
+    `DELETE FROM quote_comment m WHERE m.tenant_id = $1::uuid AND m.quote_id = ANY($2::uuid[])
+       AND NOT EXISTS (SELECT 1 FROM quote q WHERE q.tenant_id = m.tenant_id AND q.id = m.quote_id AND q.accepted_at = m.created_at)`,
+    [issuedIds],
+  )
 
   await run('draftQuotes', `DELETE FROM quote WHERE tenant_id = $1::uuid AND id = ANY($2::uuid[])`, [s.draftQuoteIds])
   // 发给买家的邮件，和买家来信转给商户邮箱的副本

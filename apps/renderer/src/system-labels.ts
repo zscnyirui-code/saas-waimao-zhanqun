@@ -9,6 +9,7 @@ type Wording = Readonly<Record<'en' | 'zh-CN' | 'zh-TW' | 'ar', string>>
 const w = (en: string, zhCN: string, zhTW: string, ar: string): Wording => ({ en, 'zh-CN': zhCN, 'zh-TW': zhTW, ar })
 
 const BLOCKS: Readonly<Record<string, Readonly<Record<string, Wording>>>> = {
+  'home-products': { title: w('Products', '产品', '產品', 'المنتجات') },
   'company-facts': { title: w('Company information', '公司信息', '公司資訊', 'معلومات الشركة') },
   'auto-home-inquiry': {
     title: w('Request a Quote', '获取报价', '索取報價', 'اطلب عرض سعر'),

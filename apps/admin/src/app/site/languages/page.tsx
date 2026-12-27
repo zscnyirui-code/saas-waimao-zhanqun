@@ -93,6 +93,20 @@ export default async function SiteLanguagesPage(props: Props) {
               </p>
             ) : null}
 
+            {state.formLabels.length > 0 ? (
+              <div className={`${CARD} space-y-2 text-sm`} data-untranslated-form-label="">
+                <p className="text-warn">{copy.formLabels}</p>
+                <ul className="list-disc ps-5" lang="zh-CN">
+                  {state.formLabels.map((label) => (
+                    <li key={label}>{label}</li>
+                  ))}
+                </ul>
+                <Link className="underline" href="/editor/form-designer">
+                  {copy.openFormDesigner}
+                </Link>
+              </div>
+            ) : null}
+
             {second && state.pages.length > 0 ? (
               <>
                 {state.pages.map((page) => (

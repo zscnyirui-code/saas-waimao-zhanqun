@@ -31,7 +31,10 @@ export async function POST(request: Request): Promise<Response> {
     return jsonOk({ product }, 201)
   } catch (error) {
     const specs = isAppError(error) ? (error.details as { unconfirmedSpecs?: string[] } | undefined)?.unconfirmedSpecs : undefined
-    if (specs) return jsonFailure('conflict', undefined, { reason: 'specs_unconfirmed', specs })
+    if (specs) {
+      const { namesOfSpecs } = await import('@/server/spec-names')
+      return jsonFailure('conflict', undefined, { reason: 'specs_unconfirmed', specs, specNames: namesOfSpecs(specs) })
+    }
     return mapRouteError(error)
   }
 }

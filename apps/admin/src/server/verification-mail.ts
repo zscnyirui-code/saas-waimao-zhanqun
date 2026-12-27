@@ -1,4 +1,5 @@
 // Verification-code email for sign-in and signup. Resend is the only sender implemented; without its key nothing can be sent.
+import { mailLocale } from './mail-locale.ts'
 
 export function resendConfig(): { readonly apiKey: string; readonly from: string } | null {
   const apiKey = process.env.RESEND_API_KEY?.trim()
@@ -49,6 +50,14 @@ export async function sendVerificationEmail(input: {
   readonly expiresInSec: number
 }): Promise<boolean> {
   const ttlMinutes = Math.max(1, Math.round(input.expiresInSec / 60))
+  if ((await mailLocale()) === 'zh-CN') {
+    const what = input.purpose === 'sign-in' ? '登录' : '注册'
+    return sendMail({
+      email: input.email,
+      subject: `您的验证码：${input.code}`,
+      text: `您的${what}验证码是 ${input.code}，${ttlMinutes} 分钟内有效。`,
+    })
+  }
   return sendMail({
     email: input.email,
     subject: `Your verification code: ${input.code}`,

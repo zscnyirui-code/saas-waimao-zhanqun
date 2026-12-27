@@ -96,3 +96,41 @@ export async function acceptPublicQuoteInDb(
     }
   })
 }
+
+export interface PublicQuoteMessage {
+  readonly body: string
+  readonly createdAtIso: string
+}
+
+interface MessageRow {
+  readonly body: string
+  readonly created_at: Date | string
+}
+
+const toMessage = (row: MessageRow): PublicQuoteMessage => ({ body: row.body, createdAtIso: toIsoTimestamp(row.created_at) ?? '' })
+
+/** E1-06: the messages of the quote this link shows (RLS 1419 limits them to it). */
+export async function listPublicQuoteMessagesInDb(db: Db, target: PublicQuoteReadTarget, buyerToken: string) {
+  return withBuyerQuote(db, target, buyerToken, async (tx, tenantId, quote) => {
+    const res = await tx.query<MessageRow>(
+      // The acceptance note is written in the accepting transaction, so it carries the quote's accepted_at: not a message
+      `SELECT m.body, m.created_at FROM public.quote_comment m JOIN public.quote q ON q.tenant_id = m.tenant_id AND q.id = m.quote_id
+        WHERE m.tenant_id = $1::uuid AND m.quote_id = $2::uuid AND m.created_at IS DISTINCT FROM q.accepted_at
+        ORDER BY m.created_at, m.id LIMIT 200`,
+      [tenantId, quote.id],
+    )
+    return { messages: res.rows.map(toMessage) }
+  })
+}
+
+export async function postPublicQuoteMessageInDb(db: Db, target: PublicQuoteReadTarget, buyerToken: string, body: string) {
+  return withBuyerQuote(db, target, buyerToken, async (tx, tenantId, quote) => {
+    const res = await tx.query<MessageRow>(
+      `INSERT INTO public.quote_comment (tenant_id, quote_id, body) VALUES ($1::uuid, $2::uuid, $3) RETURNING body, created_at`,
+      [tenantId, quote.id, body],
+    )
+    const row = res.rows[0]
+    if (!row) throw new AppError('not_found', 'Quote not found')
+    return toMessage(row)
+  })
+}

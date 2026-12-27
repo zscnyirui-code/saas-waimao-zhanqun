@@ -3,6 +3,7 @@
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
 import { OneTimeCodeInput } from '@/components/one-time-code-input'
 import { type OpsPostResult, postOpsJson } from '@/components/ops-post'
+import { formatMicrosAmount } from '@/components/workbench/money'
 import { WalletMeteringDialog } from './wallet-metering-dialog'
 import {
   approveAndApplyWalletReview,
@@ -64,6 +65,9 @@ const WRITE_ERROR_CODES: ReadonlySet<string> = new Set([
   'TOTP_MISMATCH',
   'TOTP_LOCKED',
 ])
+
+const exactOr = (micros: bigint | undefined, minor: bigint, currency: Parameters<typeof formatMinorCurrency>[1]) =>
+  micros === undefined ? formatMinorCurrency(minor, currency) : `${currency} ${formatMicrosAmount(micros)}`
 
 function writeErrorCode(result: OpsPostResult): WalletValidationErrorCode {
   if (result.detailCode && WRITE_ERROR_CODES.has(result.detailCode)) return result.detailCode as WalletValidationErrorCode
@@ -375,7 +379,7 @@ export function WalletAdjustmentPanel({
                     <div className="text-xs text-ink-muted">{tenant.shortRef}</div>
                   </td>
                   <td className="px-4 py-3 text-ink">{tenant.currency}</td>
-                  <td className="px-4 py-3 font-medium tabular-nums text-ink">{formatMinorCurrency(tenant.balanceMinor, tenant.currency)}</td>
+                  <td className="px-4 py-3 font-medium tabular-nums text-ink">{exactOr(tenant.balanceMicros, tenant.balanceMinor, tenant.currency)}</td>
                   <td className="px-4 py-3 tabular-nums text-ink">{formatMinorCurrency(tenant.compensationBalanceMinor, tenant.currency)}</td>
                   <td className="px-4 py-3 tabular-nums text-ink">
                     {formatIntegerBigInt(tenant.freeQuotaCapUnits)} {copy.wallet.quotaUnitsSuffix}
@@ -402,7 +406,7 @@ export function WalletAdjustmentPanel({
               <dl className="grid grid-cols-1 gap-1.5 text-xs">
                 <div className="flex flex-wrap justify-between gap-2">
                   <dt className="text-ink-muted">{copy.wallet.cols.mainBalance}</dt>
-                  <dd className="font-medium tabular-nums text-ink">{formatMinorCurrency(tenant.balanceMinor, tenant.currency)}</dd>
+                  <dd className="font-medium tabular-nums text-ink">{exactOr(tenant.balanceMicros, tenant.balanceMinor, tenant.currency)}</dd>
                 </div>
                 <div className="flex flex-wrap justify-between gap-2">
                   <dt className="text-ink-muted">{copy.wallet.cols.compBalance}</dt>
@@ -837,7 +841,7 @@ export function WalletAdjustmentPanel({
                         <div className="text-xs text-ink-muted">{entry.tenantShortRef}</div>
                       </td>
                       <td className="px-4 py-3 text-ink">{copy.wallet.entryTypes[entry.entryType]}</td>
-                      <td className="px-4 py-3 font-medium tabular-nums text-ink">{formatMinorCurrency(entry.amountMinor, entry.currency)}</td>
+                      <td className="px-4 py-3 font-medium tabular-nums text-ink">{exactOr(entry.amountMicros, entry.amountMinor, entry.currency)}</td>
                       <td className="px-4 py-3 tabular-nums text-ink">{formatMinorCurrency(entry.remainingReversibleMinor, entry.currency)}</td>
                       <td className="px-4 py-3 text-xs text-ink-muted">{entry.externalReferenceId ?? entry.linkedOriginalShortRef ?? '—'}</td>
                       <td className="px-4 py-3 text-xs text-ink-muted">{entry.auditRef}</td>
@@ -865,7 +869,7 @@ export function WalletAdjustmentPanel({
                 <p className="text-xs text-ink [overflow-wrap:anywhere]">{entry.tenantName}</p>
                 <div className="flex flex-wrap justify-between gap-2 text-xs">
                   <span className="text-ink-muted">{copy.wallet.cols.amount}</span>
-                  <span className="font-medium tabular-nums text-ink">{formatMinorCurrency(entry.amountMinor, entry.currency)}</span>
+                  <span className="font-medium tabular-nums text-ink">{exactOr(entry.amountMicros, entry.amountMinor, entry.currency)}</span>
                 </div>
                 <div className="flex flex-wrap justify-between gap-2 text-xs">
                   <span className="text-ink-muted">{copy.wallet.cols.createdAt}</span>

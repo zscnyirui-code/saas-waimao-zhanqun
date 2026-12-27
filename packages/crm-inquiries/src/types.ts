@@ -159,6 +159,6 @@ export interface CrmInquiriesService {
     visitorMessage: string
     publishedFactsSummary: readonly string[]
     dailyChatBudgetExhausted?: boolean
-    locale?: 'en' | 'zh'
+    locale?: 'en' | 'zh' | 'zh-TW'
   }): Promise<StorefrontChatReply>
 }

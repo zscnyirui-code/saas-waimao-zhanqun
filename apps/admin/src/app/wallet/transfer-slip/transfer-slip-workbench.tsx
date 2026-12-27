@@ -5,6 +5,7 @@ import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } fro
 import { Icon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { formatExactMicros } from '../exact-amount'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
 import { TransferSlipDrawerDialog } from './transfer-slip-drawer-dialog'
@@ -377,7 +378,12 @@ export function TransferSlipWorkbench({
     {
       key: 'available' as const,
       title: copy.summary.cards.available.title,
-      value: summary.status === 'ready' ? formatMinorUnitsBigInt(summary.availableMinor, summary.currency, locale) : copy.summary.unconnectedPlaceholder,
+      value:
+        summary.status !== 'ready'
+          ? copy.summary.unconnectedPlaceholder
+          : summary.availableMicros
+            ? formatExactMicros(summary.availableMicros, locale, summary.currency)
+            : formatMinorUnitsBigInt(summary.availableMinor, summary.currency, locale),
       hint: summary.status === 'ready' ? copy.summary.cards.available.connectedHint : copy.summary.unconnectedCardHint,
     },
     {
@@ -389,7 +395,12 @@ export function TransferSlipWorkbench({
     {
       key: 'monthly-used' as const,
       title: copy.summary.cards.monthlyUsed.title,
-      value: summary.status === 'ready' ? formatMinorUnitsBigInt(summary.monthlyUsedMinor, summary.currency, locale) : copy.summary.unconnectedPlaceholder,
+      value:
+        summary.status !== 'ready'
+          ? copy.summary.unconnectedPlaceholder
+          : summary.monthlyUsedMicros
+            ? formatExactMicros(summary.monthlyUsedMicros, locale, summary.currency)
+            : formatMinorUnitsBigInt(summary.monthlyUsedMinor, summary.currency, locale),
       hint: summary.status === 'ready' ? copy.summary.cards.monthlyUsed.connectedHint : copy.summary.unconnectedCardHint,
     },
   ]

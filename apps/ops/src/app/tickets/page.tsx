@@ -1,3 +1,4 @@
+import { ticketReference } from '@platform/core/ticket-reference'
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { getLocale, getTranslations } from 'next-intl/server'
@@ -86,7 +87,7 @@ export default async function OpsTicketListPage({
               id: ticket.id,
               cells: [
                 <a key={ticket.id} href={`/tickets/${ticket.id}?tenantId=${ticket.tenantId}`} className={LINK}>
-                  TKT-{ticket.id.slice(0, 8)}
+                  {ticketReference(ticket.id)}
                 </a>,
                 ticket.subject,
                 ticket.tenantName,

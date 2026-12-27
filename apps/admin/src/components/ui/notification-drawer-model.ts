@@ -18,11 +18,13 @@ export type NotificationDestinationHref =
   | '/settings'
   | '/settings/enforcement'
   | '/settings/tickets'
+  | '/settings/verification'
   | '/settings/privacy-dsar'
 
 export interface RawNotificationItem {
   id: string
   quoteApproval?: { quoteId: string; reason: string | null }
+  quoteMessage?: { quoteId: string }
   publishFailure?: { reason: string }
   inquiryRef?: { id: string; unread: boolean }
   handover?: { count: number }
@@ -48,6 +50,7 @@ export interface NotificationViewItem {
   readAt: string | null
   targetHref:
     | NotificationDestinationHref
+    | '/settings#changelog-heading'
     | `/inquiries/${string}`
     | `/quotes/payments/${string}`
     | '/settings/payments'
@@ -72,7 +75,9 @@ export interface NotificationDrawerMessages {
   unreadBadge: string
   fallbackEventTitle: string
   unreadInquiry: string
+  approvedQuoteLinkHint: string
   handoverAssigned: string
+  changelogDestinationLabel: string
   budgetWarning: string
   approvalsDestinationLabel: string
   topupCreditedTitle: string
@@ -118,6 +123,7 @@ const rawNotificationItemSchema = z.object({
   id: z.guid(),
   paymentRequestId: z.guid().optional(),
   quoteApproval: z.object({ quoteId: z.guid(), reason: z.string().nullable() }).optional(),
+  quoteMessage: z.object({ quoteId: z.guid() }).optional(),
   publishFailure: z.object({ reason: z.string() }).optional(),
   inquiryRef: z.object({ id: z.guid(), unread: z.boolean() }).optional(),
   handover: z.object({ count: z.number().int().positive() }).optional(),
@@ -188,6 +194,9 @@ export function resolveEventRouteAndCategory(eventType: string | null): {
 } {
   if (!eventType) return { category: 'system', targetHref: '/settings' }
 
+  if (eventType.startsWith('kyb.')) {
+    return { category: 'system', targetHref: '/settings/verification' }
+  }
   if (eventType.startsWith('enforcement.') || eventType.startsWith('appeal.')) {
     return { category: 'system', targetHref: '/settings/enforcement' }
   }
@@ -239,7 +248,7 @@ export function parseNotificationsPayload(payload: unknown): ParsedNotifications
   }
 }
 
-function pickNoticeText(text: Record<string, string> | undefined, locale: string): string | undefined {
+export function pickNoticeText(text: Record<string, string> | undefined, locale: string): string | undefined {
   return text?.[locale === 'en' ? 'en' : 'zh-CN'] ?? Object.values(text ?? {})[0]
 }
 
@@ -257,6 +266,8 @@ export function toNotificationViewItems(rawItems: readonly RawNotificationItem[]
     // Those who decide go to the queue; the author goes back to the quote.
     const decides = raw.eventType === 'quote.approval_requested' || raw.eventType === 'quote.approval_reminder'
     const approval = raw.quoteApproval
+    // A platform announcement leads to the update log on the settings page, not to the settings themselves.
+    const announced = raw.eventType === 'announcement.published'
     const approvalHref = approval ? (decides ? ('/automation/approvals' as const) : (`/quotes/editor/${approval.quoteId}` as const)) : null
     return {
       id: raw.id,
@@ -275,13 +286,15 @@ export function toNotificationViewItems(rawItems: readonly RawNotificationItem[]
               : raw.topup
                 ? topupCreditedText(copy, raw.topup)
                 : (pickNoticeText(raw.notice?.title, locale) ?? localizedTitle),
-      body: pickNoticeText(raw.notice?.body, locale),
+      // The buyer link is shown once, to the approver: tell the author who has it
+      body: pickNoticeText(raw.notice?.body, locale) ?? (raw.eventType === 'quote.approval_approved' ? copy.approvedQuoteLinkHint : undefined),
       createdAt: raw.createdAt,
       formattedTime: `${raw.createdAt.slice(0, 19).replace('T', ' ')} UTC`,
       read: raw.readAt !== null,
       readAt: raw.readAt,
       targetHref:
         approvalHref ??
+        (raw.quoteMessage ? (`/quotes/editor/${raw.quoteMessage.quoteId}` as const) : null) ??
         (raw.inquiryRef
           ? (`/inquiries/${raw.inquiryRef.id}` as const)
           : raw.inquiry
@@ -290,8 +303,10 @@ export function toNotificationViewItems(rawItems: readonly RawNotificationItem[]
               ? '/settings/payments'
               : raw.paymentRequestId
                 ? (`/quotes/payments/${raw.paymentRequestId}` as const)
-                : targetHref),
-      destinationLabel: approval && decides ? copy.approvalsDestinationLabel : copy.destinations[targetHref],
+                : announced
+                  ? '/settings#changelog-heading'
+                  : targetHref),
+      destinationLabel: approval && decides ? copy.approvalsDestinationLabel : announced ? copy.changelogDestinationLabel : copy.destinations[targetHref],
     }
   })
 }

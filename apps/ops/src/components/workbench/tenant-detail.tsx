@@ -12,6 +12,7 @@ import { ReviewGate } from '../review-gate/review-gate'
 import { formatKualaLumpurDateTime, fromOpsStaffActionRecord, type ReviewGateRecord } from '../review-gate/review-gate-model'
 import { type JitReadOnlyState, parseJitState } from './detail-state'
 import { emergencySwitchNotice, restoredStillFrozenNotice } from './emergency-switch-notice'
+import { formatMicrosAmount } from './money'
 import {
   createClientIdempotencyKey,
   OpsClientApiError,
@@ -39,7 +40,16 @@ const JIT_BADGE_TONE: Record<JitReadOnlyState, BadgeTone> = {
 }
 
 /** The ops API sends hundredths for every currency; the currency decides how many decimals are shown */
-function storedBalance({ currency, balanceMinor }: { readonly currency: string; readonly balanceMinor: string }): string {
+function storedBalance({
+  currency,
+  balanceMinor,
+  balanceMicros,
+}: {
+  readonly currency: string
+  readonly balanceMinor: string
+  readonly balanceMicros?: string
+}): string {
+  if (balanceMicros) return `${currency} ${formatMicrosAmount(balanceMicros)}`
   const decimals = currencyExponent(currency)
   return `${currency} ${(Number(balanceMinor) / 100).toFixed(decimals)}`
 }
@@ -56,7 +66,7 @@ export function TenantDetailWorkbench({
   initialJitState?: JitReadOnlyState
   liveDetail?: OpsLiveTenantDetailData
   /** Stored wallet balance of the live tenant; absent when the tenant has no wallet yet */
-  wallet?: { readonly currency: string; readonly balanceMinor: string }
+  wallet?: { readonly currency: string; readonly balanceMinor: string; readonly balanceMicros?: string }
 }) {
   const wb = locale === 'en' ? en.workbench : zhCN.workbench
   const td = wb.tenantDetail

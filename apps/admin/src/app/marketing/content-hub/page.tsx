@@ -94,6 +94,7 @@ export default async function ContentHubPage(props?: { readonly searchParams?: S
   const blocked = await roleGate(session, 'content', '/marketing')
   if (blocked) return blocked
   const canPublish = await memberMay(session, 'site.publish')
+  const canEditPages = await memberMay(session, 'page.edit')
   const locale = await getLocale()
   const [workspace, resolvedSearch] = await Promise.all([
     loadF6ContentHubWorkspace(session, locale),
@@ -277,6 +278,7 @@ export default async function ContentHubPage(props?: { readonly searchParams?: S
                     : a.contentKind
                   const uniquenessFailed = typeof a.uniquenessSimilarity === 'number' && a.uniquenessSimilarity >= CROSS_SITE_SIMILARITY_LIMIT
                   const hasExistingCitations = a.citedFacts.length > 0 || a.citedKbEntries.length > 0
+                  const offSite = a.status === 'PUBLISHED' && !a.onSite
                   return (
                     <li key={a.id} className="space-y-3 py-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -284,20 +286,24 @@ export default async function ContentHubPage(props?: { readonly searchParams?: S
                           <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-medium text-brand-strong">{kindLabel}</span>
                           <span
                             className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                              a.status === 'PUBLISHED' && a.factVerified ? 'bg-ok-soft text-ok' : 'bg-warning-soft text-warning'
+                              a.status === 'PUBLISHED' && a.factVerified && !offSite ? 'bg-ok-soft text-ok' : 'bg-warning-soft text-warning'
                             }`}
                           >
-                            {a.status === 'PUBLISHED' && a.factVerified
+                            {offSite
                               ? isEn
-                                ? `PUBLISHED · ${a.publishTrigger === 'FULL_AUTO' ? 'Full-Auto' : 'Confirmed'}`
-                                : `已发布 · ${a.publishTrigger === 'FULL_AUTO' ? '全自动授权发布' : '已人工确认'}`
-                              : a.factVerified
+                                ? 'NOT ON THE SITE'
+                                : '未在网站上'
+                              : a.status === 'PUBLISHED' && a.factVerified
                                 ? isEn
-                                  ? 'DRAFT · Evidence Verified'
-                                  : '草稿 · 事实与知识库已核验'
-                                : isEn
-                                  ? 'DRAFT · Pending Evidence Review'
-                                  : '草稿 · 待核验事实/知识库'}
+                                  ? `PUBLISHED · ${a.publishTrigger === 'FULL_AUTO' ? 'Full-Auto' : 'Confirmed'}`
+                                  : `已发布 · ${a.publishTrigger === 'FULL_AUTO' ? '全自动授权发布' : '已人工确认'}`
+                                : a.factVerified
+                                  ? isEn
+                                    ? 'DRAFT · Evidence Verified'
+                                    : '草稿 · 事实与知识库已核验'
+                                  : isEn
+                                    ? 'DRAFT · Pending Evidence Review'
+                                    : '草稿 · 待核验事实/知识库'}
                           </span>
                           {typeof a.uniquenessSimilarity === 'number' ? (
                             <span
@@ -312,7 +318,7 @@ export default async function ContentHubPage(props?: { readonly searchParams?: S
                           ) : null}
                         </div>
                         <span className="text-xs text-ink-muted">
-                          {a.status === 'PUBLISHED' ? (
+                          {a.status === 'PUBLISHED' && a.onSite ? (
                             <a href={a.publicUrl} target="_blank" rel="noopener noreferrer" className="font-medium text-brand underline">
                               {a.publicUrl}
                             </a>
@@ -332,6 +338,23 @@ export default async function ContentHubPage(props?: { readonly searchParams?: S
 
                       <h3 className="text-base font-semibold text-ink">{a.title}</h3>
                       <p className="text-sm text-ink-muted">{a.summary}</p>
+
+                      {a.status === 'PUBLISHED' && !a.sitePageId ? (
+                        <p className="rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-xs text-warning">
+                          {a.onSite
+                            ? isEn
+                              ? 'The page was deleted. It is still online until you publish the site.'
+                              : '页面已删除。在您发布网站之前，买家仍能看到它。'
+                            : isEn
+                              ? 'The page was deleted and buyers can no longer open it. You can publish it again.'
+                              : '页面已删除，买家已打不开。您可以重新发布。'}{' '}
+                          {a.onSite ? (
+                            <Link href="/editor" className="font-medium text-brand underline">
+                              {isEn ? 'Open the site editor to publish' : '前往站点编辑器发布'}
+                            </Link>
+                          ) : null}
+                        </p>
+                      ) : null}
 
                       {a.autoPublishBlockedReason ? (
                         <p className="rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-xs text-warning">
@@ -366,7 +389,40 @@ export default async function ContentHubPage(props?: { readonly searchParams?: S
                       ) : null}
 
                       <div className="flex flex-wrap items-center gap-2 pt-1">
-                        {a.status !== 'PUBLISHED' && (a.factVerified || hasExistingCitations) ? (
+                        {a.status === 'PUBLISHED' && a.sitePageId ? (
+                          <>
+                            <Link
+                              href={`/editor?pageId=${a.sitePageId}&locale=${a.locale}`}
+                              className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line bg-surface px-3 text-xs font-medium text-brand hover:bg-surface-hover"
+                            >
+                              {isEn ? 'Edit Page' : '编辑页面'}
+                            </Link>
+                            {canEditPages ? (
+                              <form method="POST" action="/api/r3/marketing">
+                                <input type="hidden" name="action" value="remove_article_page" />
+                                <input type="hidden" name="articleId" value={a.id} />
+                                <input type="hidden" name="returnTo" value="/marketing/content-hub" />
+                                <details>
+                                  <summary className="ui-interactive flex min-h-11 cursor-pointer items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-xs font-medium text-ink">
+                                    {isEn ? 'Take Off the Site' : '从网站下架'}
+                                  </summary>
+                                  <p className="my-2 text-xs text-ink-muted">
+                                    {isEn
+                                      ? 'This deletes the article page. Buyers stop seeing it when you next publish the site.'
+                                      : '将删除这篇文章的页面。下次发布网站后，买家就看不到它了。'}
+                                  </p>
+                                  <button
+                                    type="submit"
+                                    className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] bg-brand px-3.5 text-xs font-medium text-on-brand hover:bg-brand-strong"
+                                  >
+                                    {isEn ? 'Delete the Article Page' : '删除文章页面'}
+                                  </button>
+                                </details>
+                              </form>
+                            ) : null}
+                          </>
+                        ) : null}
+                        {(a.status !== 'PUBLISHED' || offSite) && (a.factVerified || hasExistingCitations) ? (
                           <>
                             {canPublish ? (
                               <form method="POST" action="/api/r3/marketing">
@@ -387,7 +443,7 @@ export default async function ContentHubPage(props?: { readonly searchParams?: S
                                   type="submit"
                                   className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] bg-brand px-3.5 text-xs font-medium text-on-brand hover:bg-brand-strong"
                                 >
-                                  {isEn ? 'One-Click Confirm & Publish Live' : '一键确认并发布上线'}
+                                  {offSite ? (isEn ? 'Publish Again' : '重新发布上线') : isEn ? 'One-Click Confirm & Publish Live' : '一键确认并发布上线'}
                                 </button>
                               </form>
                             ) : (
@@ -397,7 +453,7 @@ export default async function ContentHubPage(props?: { readonly searchParams?: S
                                   : '只有所有者、管理员或获得发布授权的编辑可以执行此操作。'}
                               </p>
                             )}
-                            {!a.factVerified ? null : a.inLiveRelease ? (
+                            {!a.factVerified || offSite ? null : a.inLiveRelease ? (
                               canPublish ? (
                                 <form method="POST" action="/api/r3/marketing">
                                   <input type="hidden" name="action" value="review_publish_article" />
