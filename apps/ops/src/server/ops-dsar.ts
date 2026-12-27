@@ -631,15 +631,17 @@ export async function mutateOpsDsarInDb(
       reply,
       staffId,
     ])
+    let stored: { holdsWorkspace: boolean; records: Record<string, number> } | undefined
     if (outcome === 'COMPLETED' && (request.request_type === 'ACCESS' || request.request_type === 'PORTABILITY')) {
       const format = found.context.exportFormat
       const built = await buildMemberExport(tx, { tenantId, userId: found.openedBy, ticketId, requestType: request.request_type, format })
       await storeExportFile(tx, tenantId, ticketId, found.openedBy, built.file, built.holdsWorkspace)
+      stored = { holdsWorkspace: built.holdsWorkspace, records: built.records }
     }
     if (found.ticketStatus === 'OPEN' || found.ticketStatus === 'WAITING_CUSTOMER') {
       await tx.query(`UPDATE ticket SET status = 'RESOLVED', assignee_id = $2::uuid WHERE id = $1::uuid`, [ticketId, staffId])
     }
-    await audit(tx, tenantId, staffId, 'close', 'ticket', ticketId, reason, { outcome })
+    await audit(tx, tenantId, staffId, 'close', 'ticket', ticketId, reason, { outcome, ...stored })
   })
 }
 

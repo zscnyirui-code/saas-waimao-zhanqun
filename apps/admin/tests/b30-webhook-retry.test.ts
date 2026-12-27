@@ -153,7 +153,7 @@ it('counts the attempt and goes on when one result cannot be recorded', async ()
 
 it('takes only a few of one workspace per run, stops at its time budget and does not wait for a hanging DNS lookup', async () => {
   await queue(...['1', '2', '3', '4', '5', '6', '7'].map((n) => `many ${n}`))
-  expect(await run()).toEqual({ delivered: 0, failed: 5 })
+  expect(await run()).toEqual({ delivered: 0, failed: 2 })
 
   await makeDue()
   let now = Date.now()

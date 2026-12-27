@@ -365,7 +365,7 @@ export async function retryDueWebhookDeliveries(
   const taken = new Map<string, number>()
   const started = Date.now()
   for (let i = 0; i < (options.limit ?? 50) && Date.now() - started < (options.budgetMs ?? 20_000); i += 1) {
-    const full = [...taken].filter(([, n]) => n >= (options.perTenant ?? 5)).map(([tenantId]) => tenantId)
+    const full = [...taken].filter(([, n]) => n >= (options.perTenant ?? 2)).map(([tenantId]) => tenantId)
     const due = await db.asSystem(system, async (tx) => {
       // taken for ten minutes, so that an overlapping run leaves it alone and a crashed one does not lose it
       const { rows } = await tx.query<{

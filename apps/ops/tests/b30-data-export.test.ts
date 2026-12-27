@@ -122,6 +122,8 @@ describe('batch 30 · the export of a workspace', () => {
     for (const section of ['facts', 'quotes', 'quoteLines', 'paymentRequests', 'sitePages']) expect(data[section]).toEqual([])
     expect(out).not.toMatch(/THEIRS|theirs|token_hash|reply_token|checkout_url|provider-secret-id|idempotency/)
     expect((await stored(tickets.owner))?.holds_workspace).toBe(true)
+    const [closing] = await sql("SELECT metadata FROM audit_log WHERE target_id = $1::uuid AND action = 'privacy.request.close'", [tickets.owner])
+    expect(closing?.metadata).toMatchObject({ outcome: 'COMPLETED', holdsWorkspace: true, records: { products: 1, customers: 1 } })
   })
 
   it('is real CSV when CSV was asked for, with formulas defused', async () => {
