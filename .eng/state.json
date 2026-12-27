@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "828882c361c38f3250f531a00e5fb42624fda704787ac172f0fed14912c1f386",
+  "head": "650d507fa3196924afb086c694c831be1caa4de43b20de5a482a0ec89c11605f",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 13229,
+  "seq": 13231,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -77852,6 +77852,28 @@
       "status_reason": "主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档",
       "title": "测试服部署后离线对账：按目标提交核对迁移回执和完整已应用清单",
       "updated_at": "2026-12-21T19:42:16.554Z"
+    },
+    "J4-DEPLOY-NAMES-FAILED-STEP": {
+      "accept": "A failed deploy run shows one fixed step code; no server output is shown; a successful receipt is unchanged",
+      "attempts": 0,
+      "created_at": "2026-12-27T13:11:35.146Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "J4-DEPLOY-NAMES-FAILED-STEP",
+      "kind": "feature",
+      "module": "J4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-27T13:11:35.516Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "A failed deployment names the step it stopped at",
+      "updated_at": "2026-12-27T13:11:35.516Z"
     },
     "J4-DEPLOY-RELEASE-MANIFEST": {
       "attempts": 0,
