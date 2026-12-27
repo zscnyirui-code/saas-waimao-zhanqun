@@ -9,9 +9,9 @@ import { coreRegistry, type PageData, type PageType, type SiteSettings, siteSett
 import { z } from 'zod'
 import { demoHomePage } from '@/app/editor/demo-page'
 import { fromPuckData } from '@/editor/puck-data'
-import { readCompanyNames, storedAtSetup } from '@/server/company-names'
+import { storedAtSetup } from '@/server/company-names'
 import { createSitePageInTx, replaceSitePageDraftInTx } from '@/server/editor-lifecycle'
-import { buildDefaultCompliancePage, draftIdentity, type LegalIdentity } from '@/server/merchant-site-compile'
+import { buildDefaultCompliancePage } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
 
 export const generateDraftSchema = z.strictObject({
@@ -45,8 +45,9 @@ const nameFor = (company: Company, locale: SiteLocale) => storedAtSetup((locale.
 
 const word = (locale: SiteLocale, en: string, cn: string, tw: string) => (locale === 'zh-TW' ? tw : locale.startsWith('zh') ? cn : en)
 
-function skeletonPage(type: PageType, locale: SiteLocale, company: Company, facts: readonly CompanyFact[], identity: LegalIdentity = {}): PageData {
-  if (type !== 'HOME' && type !== 'ABOUT') return buildDefaultCompliancePage(type, locale, identity)
+function skeletonPage(type: PageType, locale: SiteLocale, company: Company, facts: readonly CompanyFact[]): PageData {
+  // Legal pages are stored without a company name; publishing fills in the current one
+  if (type !== 'HOME' && type !== 'ABOUT') return buildDefaultCompliancePage(type, locale)
   const name = nameFor(company, locale)
   const inquiry = buildDefaultCompliancePage('HOME', locale).content
   const table =
@@ -161,7 +162,6 @@ export async function generateOnboardingDraft(db: Db, session: AdminSession, inp
         [tenantId],
       )
     ).rows
-    const names = await readCompanyNames(tx, tenantId)
     const existing = await tx.query<{ id: string; page_type: PageType; route: string; draft_version: number; en: unknown }>(
       `SELECT id, page_type, route, draft_version, draft_data -> 'locales' -> 'en' AS en FROM page WHERE tenant_id = $1 AND site_id = $2`,
       [tenantId, site.id],
@@ -176,7 +176,7 @@ export async function generateOnboardingDraft(db: Db, session: AdminSession, inp
     }
     for (const { type, route } of PAGES) {
       if (pageIds.has(type) || takenRoutes.has(route)) continue
-      const docs = site.locales.map((locale) => ({ locale, page: skeletonPage(type, locale, company, facts, draftIdentity(names, locale)) }))
+      const docs = site.locales.map((locale) => ({ locale, page: skeletonPage(type, locale, company, facts) }))
       const first = docs[0]
       if (!first) throw new AppError('validation_failed', 'the site has no language')
       for (const d of docs) {

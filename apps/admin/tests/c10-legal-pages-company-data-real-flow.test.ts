@@ -7,6 +7,7 @@ import type { Db } from '@platform/db'
 import { createTestDb, type TestDb } from '@platform/db/testing'
 import type { PageData } from '@platform/sitespec'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { POST as brandForm } from '@/app/api/brands/route'
 import { GET as readProfileForm, PUT as saveProfileForm } from '@/app/api/company/profile/route'
 import { demoHomePage } from '@/app/editor/demo-page'
 import { executeEditorAtomicPublish } from '@/app/editor/static-root-publish'
@@ -16,7 +17,9 @@ import { buildDefaultCompliancePage, resetDefaultStorefrontPublishBundle } from 
 import { generateOnboardingDraft, starterHomePage } from '@/server/onboarding-generate'
 import { createHomeDraft, loadHomeDraft } from '@/server/pages'
 import type { AdminSession } from '@/server/session'
+import { rollbackSiteRelease } from '@/server/site-releases'
 import { loadSiteTranslation, savePageTranslation, setSecondLocale } from '@/server/site-translation'
+import { setWebChatEnabled } from '@/server/web-chat-pg'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 
 const mocks = vi.hoisted(() => ({ session: vi.fn(), getDb: vi.fn() }))
@@ -106,8 +109,17 @@ async function publish(w: Workspace): Promise<Map<string, string>> {
     target: { siteId: w.siteId, pageId: home.pageId, expectedDraftVersion: home.draftVersion },
   })
   expect(result).toMatchObject({ ok: true })
+  return liveFiles(w)
+}
+
+const releaseDir = (w: Workspace) => path.join(root, 'objects', 'releases', w.session.tenantId)
+
+async function liveFiles(w: Workspace): Promise<Map<string, string>> {
   const [live] = await asPlatform<{ id: string }>('SELECT current_release_id AS id FROM site WHERE id = $1', [w.siteId])
-  const dir = path.join(root, 'objects', 'releases', w.session.tenantId, String(live?.id))
+  return filesOf(path.join(releaseDir(w), String(live?.id)))
+}
+
+async function filesOf(dir: string): Promise<Map<string, string>> {
   const files = new Map<string, string>()
   for (const name of await readdir(dir, { recursive: true })) {
     if (/\.(html|js|json|xml|txt|css)$/.test(name) && !name.endsWith('.__meta__.json')) files.set(name, await readFile(path.join(dir, name), 'utf8'))
@@ -214,7 +226,7 @@ describe('company email on the published site', () => {
 })
 
 describe('translating the privacy page of a site that never stored one', () => {
-  it('offers and keeps the registered company name, for each workspace its own', async () => {
+  it('stores the page without a company name and publishes it with the registered one, for each workspace its own', async () => {
     const a = await workspace('tr-a', 'Lumen Export Company Ltd', 'HOME_ONLY')
     const b = await workspace('tr-b', 'Solar Harbour Trading Ltd', 'HOME_ONLY')
     const email = 'sales@tr-a.example.test'
@@ -235,23 +247,14 @@ describe('translating the privacy page of a site that never stored one', () => {
       expect.soft(text).not.toContain(w === a ? b.name : a.name)
       expect.soft(text).not.toMatch(PLACEHOLDER)
       const offered = pages.flatMap((p) => p.strings.map((s) => s.source))
-      expect.soft(offered.filter((s) => PLACEHOLDER.test(s))).toEqual([])
-      expect.soft(offered.some((s) => s.includes(`operated by ${w.name}`))).toBe(true)
+      expect.soft(offered.filter((s) => s.includes(w.name))).toEqual([])
+      expect.soft(await storedLegalText(w)).not.toContain(w.name)
     }
 
     // the page stored by that save must not hold on to an address that is hidden later
     await saveEmail(a, email, 'private')
     expect.soft(pagesWith(await publish(a), email)).toEqual([])
   }, 120_000)
-
-  it('fills in no placeholder when the second language has built-in legal pages', async () => {
-    const w = await workspace('tr-zh', 'Built In Lighting Ltd', 'HOME_ONLY')
-    await setSecondLocale(db, w.session, 'zh-CN')
-    const strings = (await loadSiteTranslation(db, w.session))?.pages.filter((p) => p.type === 'PRIVACY' || p.type === 'TERMS').flatMap((p) => p.strings) ?? []
-    expect(strings.length).toBeGreaterThan(10)
-    expect(strings.flatMap((s) => [s.source, s.target]).filter((s) => PLACEHOLDER.test(s))).toEqual([])
-    expect(strings.some((s) => s.target.includes(w.name))).toBe(true)
-  }, 60_000)
 })
 
 describe('unusual registered names', () => {
@@ -327,6 +330,16 @@ function withHeadline(page: PageData, headline: string): PageData {
   return next
 }
 
+/** The legal pages as stored, all languages. */
+const storedLegalText = async (w: Workspace) =>
+  (
+    await asPlatform<{ text: string }>(`SELECT draft_data::text AS text FROM page WHERE tenant_id = $1 AND page_type IN ('PRIVACY', 'TERMS')`, [
+      w.session.tenantId,
+    ])
+  )
+    .map((row) => row.text)
+    .join('\n')
+
 const setLocales = (w: Workspace, locales: string[]) => asPlatform('UPDATE site SET locales = $2 WHERE id = $1', [w.siteId, locales])
 
 function footerText(files: Map<string, string>, file: string): string {
@@ -377,7 +390,7 @@ describe('which company name the published site states', () => {
     expectEntity(await publish(w), 'Later Registered GmbH', ['Early Account Ltd'])
   }, 120_000)
 
-  it('offers the form name for translation and follows it after the source page was stored', async () => {
+  it('follows the form name after the source page was stored by a translation', async () => {
     const w = await workspace('tr-form', 'Translated Account Ltd', 'HOME_ONLY')
     await setSecondLocale(db, w.session, 'ar')
     const savePrivacy = async () => {
@@ -387,13 +400,9 @@ describe('which company name the published site states', () => {
       expect(await savePageTranslation(db, w.session, { pageKey: String(page?.key), values })).toEqual({ ok: true })
       return strings.map((s) => s.source).join(' ')
     }
-    expect(await savePrivacy()).toContain('operated by Translated Account Ltd')
+    expect(await savePrivacy()).not.toContain('Translated Account Ltd')
     await saveNames(w, { legalName: 'Translated Registered GmbH' })
     expectEntity(await publish(w), 'Translated Registered GmbH', ['Translated Account Ltd'])
-
-    const terms = (await loadSiteTranslation(db, w.session))?.pages.find((p) => p.type === 'TERMS')?.strings.map((s) => s.source) ?? []
-    expect.soft(terms.join(' ')).toContain('operated by Translated Registered GmbH')
-    expect.soft(terms.join(' ')).not.toContain('Translated Account Ltd')
   }, 120_000)
 
   it('never rewrites sentences the merchant edited, whatever name they carry', async () => {
@@ -806,7 +815,8 @@ describe('a template sentence in which the merchant put the short name', () => {
       for (const lang of LANGS) {
         const page = structuredClone(locales[lang])
         const { blocks } = (page.content[0]?.props as unknown as { content: { blocks: { children: { text: string }[] }[] } }).content
-        const line = blocks.flatMap((b) => b.children).find((c) => c.text === sentence[lang]('Quill Registered GmbH'))
+        // template notice, heading "Who we are", then the sentence that names the company
+        const line = blocks[2]?.children[0]
         if (!line) throw new Error(`no "who we are" sentence in ${lang}`)
         line.text = sentence[lang]('Quillmark')
         await db.asTenant({ ...w.session, actor: 'MEMBER' }, (tx) => replaceSitePageDraftInTx(tx, w.session, { pageId: id, locale: lang, page }))
@@ -847,6 +857,213 @@ describe('the cookie that keeps the choice made in the privacy center', () => {
       expect.soft(line, `${file}: names the cookie`).toContain('sp_buyer_consent')
       expect.soft(line, `${file}: what it keeps`).toMatch(CHOICE[lang])
       expect.soft(line, `${file}: for how long`).toMatch(DAYS[lang])
+    }
+  }, 120_000)
+})
+
+describe('a company renamed after its legal pages were stored', () => {
+  const CHANGES = [
+    ['renamed and set to private', 'private'],
+    ['renamed and still public', 'public'],
+    ['name cleared', 'cleared'],
+  ] as const
+  type Change = (typeof CHANGES)[number][1]
+  const names = (tag: string) => ({ old: `Oldname ${tag} Registered GmbH`, next: `Newname ${tag} Registered GmbH` })
+
+  async function apply(w: Workspace, tag: string, change: Change) {
+    if (change === 'cleared') await saveNames(w, {})
+    else await saveNames(w, { legalName: names(tag).next }, change)
+  }
+
+  /** Nothing says the old name; template sentences say what is current now. */
+  function expectCurrent(files: Map<string, string>, w: Workspace, tag: string, change: Change, langs: readonly Lang[], when: string) {
+    expect.soft(pagesWith(files, `oldname ${tag}`.toLowerCase()), `old name, ${when}`).toEqual([])
+    if (change === 'private') {
+      for (const name of [`newname ${tag}`, w.name]) expect.soft(pagesWith(files, name.toLowerCase()), `${name}, ${when}`).toEqual([])
+      for (const lang of langs) expectNeutralLegalText(files, lang)
+      return
+    }
+    const current = change === 'cleared' ? w.name : names(tag).next
+    for (const file of langs.flatMap(legalPages))
+      expect.soft(paragraphs(files, file).filter((p) => p.includes(current)).length, `${file} names ${current}, ${when}`).toBe(3)
+  }
+
+  it.each(CHANGES)(
+    'has the old name on no published file, also after going back to the earlier release (%s)',
+    async (_title, change) => {
+      const tag = `gen ${change}`
+      const w = await workspace(`ren-gen-${change}`, `Account ${tag} Ltd`, 'GENERATED')
+      await setLocales(w, LANGS)
+      await saveNames(w, { legalName: names(tag).old })
+      await generate(w)
+      expect.soft(await storedLegalText(w)).not.toContain('Oldname')
+      const before = await publish(w)
+      for (const file of LANGS.flatMap(legalPages)) expect.soft(mainText(before, file), file).toContain(names(tag).old)
+      const [first] = await asPlatform<{ id: string }>('SELECT current_release_id AS id FROM site WHERE id = $1', [w.siteId])
+
+      await apply(w, tag, change)
+      expectCurrent(await publish(w), w, tag, change, LANGS, 'next publish')
+
+      expect(await rollbackSiteRelease(db, w.session, String(first?.id))).toMatchObject({ ok: true })
+      expectCurrent(await liveFiles(w), w, tag, change, LANGS, 'after the rollback')
+      expectCurrent(await publish(w), w, tag, change, LANGS, 'publish after the rollback')
+    },
+    240_000,
+  )
+
+  it.each(CHANGES)(
+    'has it on no published file when the languages page stored both versions (%s)',
+    async (_title, change) => {
+      const tag = `tr ${change}`
+      const w = await workspace(`ren-tr-${change}`, `Account ${tag} Ltd`, 'HOME_ONLY')
+      const other = await workspace(`ren-tr-${change}-other`, `Other ${tag} Ltd`, 'HOME_ONLY')
+      await saveNames(w, { legalName: names(tag).old })
+      await saveNames(other, { legalName: `Neighbour ${tag} GmbH` })
+      for (const each of [w, other]) {
+        await setSecondLocale(db, each.session, 'zh-CN')
+        for (const page of (await loadSiteTranslation(db, each.session))?.pages ?? []) {
+          // the form as it is filled in for the built-in languages, saved without a change; other pages need a text
+          const values = Object.fromEntries(page.strings.map((s) => [s.key, s.target || '网站文字'.slice(0, s.maxLength)]))
+          expect(await savePageTranslation(db, each.session, { pageKey: page.key, values })).toEqual({ ok: true })
+        }
+      }
+      expect.soft(await storedLegalText(w)).not.toContain('Oldname')
+      const langs = ['en', 'zh-CN'] as const
+      const before = await publish(w)
+      for (const file of langs.flatMap(legalPages)) expect.soft(mainText(before, file), file).toContain(names(tag).old)
+
+      await apply(w, tag, change)
+      expectCurrent(await publish(w), w, tag, change, langs, 'next publish')
+      const theirs = await publish(other)
+      for (const file of langs.flatMap(legalPages)) expect.soft(mainText(theirs, file), file).toContain(`Neighbour ${tag} GmbH`)
+    },
+    240_000,
+  )
+
+  it('keeps a sentence in which the merchant typed the legal name, whatever happens to the name later', async () => {
+    const typed: Record<Lang, string> = {
+      en: 'This website is operated by Oldname typed Registered GmbH.',
+      'zh-CN': '本网站由Oldname typed Registered GmbH运营。',
+      'zh-TW': '本網站由Oldname typed Registered GmbH營運。',
+    }
+    const w = await workspace('ren-typed', 'Account typed Ltd', 'GENERATED')
+    await setLocales(w, LANGS)
+    await saveNames(w, { legalName: names('typed').old })
+    await generate(w)
+    const [stored] = await asPlatform<{ id: string; locales: Record<Lang, PageData> }>(
+      `SELECT id, draft_data -> 'locales' AS locales FROM page WHERE tenant_id = $1 AND page_type = 'PRIVACY'`,
+      [w.session.tenantId],
+    )
+    if (!stored) throw new Error('no privacy page')
+    for (const lang of LANGS) {
+      const page = structuredClone(stored.locales[lang])
+      const { blocks } = (page.content[0]?.props as unknown as { content: { blocks: unknown[] } }).content
+      blocks.push({ type: 'p', children: [{ text: typed[lang] }] })
+      await db.asTenant({ ...w.session, actor: 'MEMBER' }, (tx) => replaceSitePageDraftInTx(tx, w.session, { pageId: stored.id, locale: lang, page }))
+    }
+    const steps: [string, () => Promise<unknown>, string | null][] = [
+      ['set to private', () => saveNames(w, { legalName: names('typed').old }, 'private'), null],
+      ['renamed', () => saveNames(w, { legalName: names('typed').next }), names('typed').next],
+      ['cleared', () => saveNames(w, {}), w.name],
+    ]
+    for (const [step, change, current] of steps) {
+      await change()
+      const files = await publish(w)
+      for (const lang of LANGS) {
+        const [privacy = '', terms = ''] = legalPages(lang)
+        const text = paragraphs(files, privacy)
+        expect.soft(text, `${privacy}, ${step}`).toContain(typed[lang])
+        expect.soft(text.filter((p) => p.includes('Oldname')).length, `${privacy}, ${step}: only that sentence`).toBe(1)
+        expect.soft(text.filter((p) => (current ? p.includes(current) : NEUTRAL[lang].test(p))).length, `${privacy}, ${step}: template sentences`).toBe(3)
+        expect.soft(mainText(files, terms), `${terms}, ${step}`).not.toContain('Oldname')
+      }
+    }
+  }, 240_000)
+
+  it('leaves the brand sites too', async () => {
+    const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhWpEqQAAAABJRU5ErkJggg==', 'base64')
+    const origin = 'https://admin.neutral-host.test'
+    const w = await workspace('ren-brand', 'Account brand Ltd', 'GENERATED')
+    await saveNames(w, { legalName: names('brand').old })
+    await generate(w)
+    await publish(w)
+    const act = async (fields: Record<string, string | Blob>) => {
+      mocks.session.mockResolvedValue(w.session)
+      const body = new FormData()
+      for (const [k, v] of Object.entries(fields)) body.set(k, v)
+      const res = await brandForm(new Request(`${origin}/api/brands`, { method: 'POST', headers: { origin }, body }))
+      return new URL(res.headers.get('location') ?? origin).search
+    }
+    /** Files written by this action for the brand site, not for the main one. */
+    const brandFiles = async (action: () => Promise<unknown>) => {
+      const before = new Set(await readdir(releaseDir(w)))
+      await action()
+      const [live] = await asPlatform<{ id: string }>('SELECT current_release_id AS id FROM site WHERE id = $1', [w.siteId])
+      const made = (await readdir(releaseDir(w))).filter((id) => !before.has(id) && id !== live?.id)
+      expect(made, 'one brand release').toHaveLength(1)
+      const files = await filesOf(path.join(releaseDir(w), String(made[0])))
+      expect(files.get('index.html')).toContain('Northlight')
+      return files
+    }
+    const logoFile = new File([new Uint8Array(PNG)], 'logo.png', { type: 'image/png' })
+    expect(await act({ action: 'save', brandName: 'Northlight', siteSlug: 'ren-northlight', tone: 'TECHNICAL', logoFile })).toBe('?done=saved')
+    const [brand] = await asPlatform<{ id: string }>('SELECT id FROM tenant_brand_profile WHERE tenant_id = $1', [w.session.tenantId])
+    const first = await brandFiles(async () => expect(await act({ action: 'publish', brandId: String(brand?.id) })).toBe('?done=published'))
+    for (const file of LEGAL_PAGES) expect.soft(mainText(first, file), file).toContain(names('brand').old)
+
+    // publishing the main site also renews the brand site
+    for (const change of ['public', 'private', 'cleared'] as const) {
+      await apply(w, 'brand', change)
+      expectCurrent(await brandFiles(() => publish(w)), w, 'brand', change, ['en'], `brand site, ${change}`)
+    }
+  }, 240_000)
+})
+
+describe('what the browser keeps for the chat, and what is counted after consent', () => {
+  const COUNTED: Record<string, Record<Lang, RegExp>> = {
+    FORM_START: { en: /start[^.]*form/i, 'zh-CN': /开始填写[^。]*表单/, 'zh-TW': /開始填寫[^。]*表單/ },
+    FORM_SUBMIT: { en: /(send|submit)[^.]*form/i, 'zh-CN': /提交[^。]*表单/, 'zh-TW': /(提交|送出)[^。]*表單/ },
+    EMAIL_CLICK: { en: /click[^.]*e-?mail/i, 'zh-CN': /点击[^。]*(邮箱|邮件)/, 'zh-TW': /點擊[^。]*(電子郵件|信箱)/ },
+    PHONE_CLICK: { en: /click[^.]*phone/i, 'zh-CN': /点击[^。]*电话/, 'zh-TW': /點擊[^。]*電話/ },
+    FILE_DOWNLOAD: { en: /download/i, 'zh-CN': /下载/, 'zh-TW': /下載/ },
+    LOCALE_SWITCH: { en: /(switch|change)[^.]*language/i, 'zh-CN': /切换语言/, 'zh-TW': /切換語言/ },
+  }
+  const ONLY_WITH_CONSENT = {
+    en: /\b(if|when|once|after) you (allow|accept|agree|consent)/i,
+    'zh-CN': /当您[^。]*允许|同意后|允许后/,
+    'zh-TW': /當您[^。]*允許|同意後|允許後/,
+  }
+  const CHAT_ON = { en: /^if this (web)?site offers[^.]*chat/i, 'zh-CN': /^如果本网站提供在线咨询/, 'zh-TW': /^如果本網站提供線上諮詢/ }
+  const UNTIL_CLEARED = { en: /until you clear your browser data/i, 'zh-CN': /直到您清除浏览器数据/, 'zh-TW': /直到您清除瀏覽器資料/ }
+
+  it('is in the default privacy text of each language, and matches the published scripts', async () => {
+    const w = await workspace('chat-words', 'Chat Words Lighting Ltd', 'GENERATED')
+    await setLocales(w, LANGS)
+    await generate(w)
+    await setWebChatEnabled(db, w.session, true)
+    const files = await publish(w)
+
+    // The chat on the published site keeps its number in localStorage, which has no expiry
+    const script = [...files.values()].find((body) => body.includes('localStorage.setItem(storageKey')) ?? ''
+    const key = /storageKey = "([^"]+)"/.exec(script)?.[1] ?? 'no key in the published script'
+    // Loaded by a computed path: the storefront service has its own type settings
+    const events = (await import(/* @vite-ignore */ path.resolve(__dirname, '../../storefront-worker/src/site-events.ts'))) as {
+      SITE_EVENTS_SCRIPT: string
+      analyticsOptedIn(cookie: string | null): boolean
+    }
+    expect(events.analyticsOptedIn(null), 'nothing without a choice').toBe(false)
+    const sent = [...events.SITE_EVENTS_SCRIPT.matchAll(/send\('([A-Z_]+)'\)/g)].map((m) => String(m[1]))
+    // clicks on a messaging app are in the paragraph on visit statistics
+    expect(Object.keys(COUNTED)).toEqual(expect.arrayContaining(sent.filter((type) => type !== 'WHATSAPP_CLICK')))
+
+    for (const lang of LANGS) {
+      const text = paragraphs(files, legalPages(lang)[0] ?? '')
+      const chat = text.find((p) => p.includes(key)) ?? ''
+      expect.soft(chat, `${lang}: only where the chat is offered`).toMatch(CHAT_ON[lang])
+      expect.soft(chat, `${lang}: how long`).toMatch(UNTIL_CLEARED[lang])
+      const consented = text.find((p) => COUNTED.FILE_DOWNLOAD?.[lang].test(p)) ?? ''
+      expect.soft(consented, `${lang}: only after consent`).toMatch(ONLY_WITH_CONSENT[lang])
+      for (const [type, words] of Object.entries(COUNTED)) expect.soft(consented, `${lang}: ${type}`).toMatch(words[lang])
     }
   }, 120_000)
 })

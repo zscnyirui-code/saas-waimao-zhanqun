@@ -50,7 +50,7 @@ export async function readCompanyNames(tx: Tx, tenantId: string): Promise<Compan
   }
 }
 
-/** Every name stored for this company, to recognise template sentences written with an earlier one. */
+/** Every full name stored for this company, to recognise a heading written with it. */
 export function storedNames({ workspace, legalNames }: CompanyNames): string[] {
   const all = [workspace?.legal_name, workspace?.display_name_zh, ...Object.values(legalNames)]
   return [...new Set(all.map(cleanName).filter(Boolean))]
@@ -68,9 +68,8 @@ export function companyNames({ workspace, legalNames, shortNames, shown, signUpL
   const readable = (name: string) => allowed(name) && (zh || /[A-Za-z]/.test(name) || !/\p{Script=Han}/u.test(name))
   const headerName = (zh ? [shortNames['zh-CN'], shortNames.en] : [shortNames.en, shortNames['zh-CN'], shortNames.vi]).map(cleanName).find(readable)
   // Legal pages: the company to name; undefined = neutral wording
-  const stored = shown ? (registered ?? workspaceName) : undefined
-  const legal = stored ?? shortName
+  const legal = shown ? (registered ?? workspaceName ?? shortName) : undefined
   /** Header, titles and descriptions; respects the display switch. */
   const brand = (shown && (headerName ?? workspaceName ?? shortName ?? registered)) || (zh ? '官方站点' : 'Official Storefront')
-  return { legal, stored, brand, footer: (shown && registered) || brand }
+  return { legal, brand, footer: (shown && registered) || brand }
 }

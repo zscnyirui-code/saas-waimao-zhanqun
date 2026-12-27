@@ -1386,12 +1386,10 @@ function buildLocalizedMap(locales: readonly SiteLocale[], text: (locale: SiteLo
   return out
 }
 
-/** Who the default legal pages speak for. Drafts are stored without the e-mail: the merchant may hide it later. */
+/** Who the default legal pages speak for. Drafts are stored without it: name and e-mail may change or be hidden later. */
 export type LegalIdentity = { readonly name?: string | undefined; readonly email?: string | undefined }
 
 export const legalIdentity = (names: CompanyNames, locale: SiteLocale): LegalIdentity => ({ name: companyNames(names, locale).legal })
-/** For drafts: no short name, so that at publish a short name in a sentence is always the merchant's own text. */
-export const draftIdentity = (names: CompanyNames, locale: SiteLocale): LegalIdentity => ({ name: companyNames(names, locale).stored })
 
 const textIn = (locale: SiteLocale, en: string, cn: string, tw: string): string => (locale === 'zh-CN' ? cn : locale === 'zh-TW' ? tw : en)
 const operatorName = (locale: SiteLocale) => textIn(locale, 'the company that operates this website', '运营本网站的公司', '營運本網站的公司')
@@ -1509,6 +1507,13 @@ function legalBlocks(pageType: 'PRIVACY' | 'TERMS', locale: SiteLocale, { name, 
     ),
     p(
       t(
+        'If this website offers online chat, your browser saves a random conversation number (buyer-chat-key) after you send a message, so the conversation is still there when you return. It stays until you clear your browser data.',
+        '如果本网站提供在线咨询，您发送消息后，浏览器会保存一个随机的会话编号（buyer-chat-key），方便您下次继续对话；该编号会一直保留，直到您清除浏览器数据。',
+        '如果本網站提供線上諮詢，您傳送訊息後，瀏覽器會儲存一個隨機的對話編號（buyer-chat-key），方便您下次繼續對話；該編號會一直保留，直到您清除瀏覽器資料。',
+      ),
+    ),
+    p(
+      t(
         'Embedded videos load from YouTube or Vimeo only when you play them; these services may set their own cookies.',
         '嵌入视频在您点击播放后才从 YouTube 或 Vimeo 加载，这些服务可能设置自己的 Cookie。',
         '嵌入影片在您點擊播放後才從 YouTube 或 Vimeo 載入，這些服務可能設定自己的 Cookie。',
@@ -1527,6 +1532,13 @@ function legalBlocks(pageType: 'PRIVACY' | 'TERMS', locale: SiteLocale, { name, 
         'We count page views without cookies: the page viewed, where you came from, campaign tags, possibly your country, and a one-way code that changes every day. Clicks on a messaging app link are counted the same way. These statistics do not keep your IP address or browser details.',
         '我们不借助 Cookie 统计访问量：浏览的页面、来源、推广参数、可能包括国家，以及每天更换的单向识别码。点击即时通讯链接也按同样方式统计。统计数据不保存您的 IP 地址和浏览器信息。',
         '我們不使用 Cookie 統計造訪量：瀏覽的頁面、來源、推廣參數、可能包括國家，以及每天更換的單向識別碼。點擊即時通訊連結也依同樣方式統計。統計資料不儲存您的網路位址和瀏覽器資訊。',
+      ),
+    ),
+    p(
+      t(
+        'Only if you allow statistics in the privacy center, we also count when you start or send an inquiry form, click an email address or phone number, download a file or switch the language.',
+        '仅当您在隐私中心允许统计时，我们还会统计您开始填写或提交询盘表单、点击邮箱或电话、下载文件和切换语言的操作。',
+        '僅當您在隱私中心允許統計時，我們還會統計您開始填寫或提交詢盤表單、點擊電子郵件或電話、下載檔案和切換語言的操作。',
       ),
     ),
     h('Online chat and service providers', '在线咨询与服务提供方', '線上諮詢與服務供應商'),
@@ -1556,11 +1568,14 @@ function legalBlocks(pageType: 'PRIVACY' | 'TERMS', locale: SiteLocale, { name, 
   ]
 }
 
-/** At publish time only: untouched template paragraphs follow the name and e-mail public now. Any other text stays. */
-function withCurrentLegalText(page: PageData, type: 'PRIVACY' | 'TERMS', locale: SiteLocale, earlierNames: readonly string[], now: LegalIdentity): PageData {
+/**
+ * At publish time only: untouched template paragraphs, stored without a name, get the name and e-mail public now. A sentence with
+ * any name in it is the merchant's own text and stays, except one with the label made at sign-up.
+ */
+function withCurrentLegalText(page: PageData, type: 'PRIVACY' | 'TERMS', locale: SiteLocale, signUpLabels: ReadonlySet<string>, now: LegalIdentity): PageData {
   const texts = (identity: LegalIdentity) => legalBlocks(type, locale, identity).map((block) => block.children[0]?.text ?? '')
   const current = texts(now)
-  const swap = new Map([undefined, ...earlierNames].flatMap((name) => texts({ name }).map((text, i) => [text, current[i]] as const)))
+  const swap = new Map([undefined, ...signUpLabels].flatMap((name) => texts({ name }).map((text, i) => [text, current[i]] as const)))
   const out = structuredClone(page)
   for (const block of out.content) {
     if (block.type !== 'RichText') continue
@@ -2356,7 +2371,6 @@ export async function assembleMerchantSiteSpecFromDb(params: {
 
   // The legal pages state the company name and public e-mail of this publish
   const legalContact = snapshot.profile?.contacts?.email
-  const earlierNames = storedNames(snapshot.names)
   for (const [i, page] of pages.entries()) {
     const { type } = page
     if (type !== 'PRIVACY' && type !== 'TERMS') continue
@@ -2364,7 +2378,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     const current = Object.entries(docs).flatMap(([loc, doc]) => {
       if (!isSiteLocale(loc) || !doc) return []
       const identity = { ...legalIdentity(snapshot.names, loc), email: legalContact?.public ? legalContact.value : undefined }
-      return [[loc, withCurrentLegalText(doc, type, loc, earlierNames, identity)] as const]
+      return [[loc, withCurrentLegalText(doc, type, loc, snapshot.names.signUpLabels, identity)] as const]
     })
     pages[i] = { ...page, document: { schemaVersion: SITESPEC_SCHEMA_VERSION, locales: Object.fromEntries(current) } }
   }
