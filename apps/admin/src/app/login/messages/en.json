@@ -35,6 +35,7 @@
   "smsResendCountdown": "Resend SMS code in {seconds}s",
   "smsResendReady": "Did not receive the code? You can resend it now.",
   "smsResendAction": "Resend verification code",
+  "codeRequestLimited": "Too many codes were requested or entered for this email. You can ask for a new code again in {minutes} min, or sign in with a passkey if you have one.",
   "mailFailed": "We could not send the code. Please try again in a few minutes, or contact support if this keeps happening.",
   "passkeySignIn": "Sign in with a passkey",
   "passkeyFailed": "Passkey sign-in did not work. Try again or use an email code.",
