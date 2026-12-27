@@ -198,5 +198,5 @@ export async function decideQuoteApproval(
   const issued = await approveAndSendMerchantQuote(db, session, row.subject_id, { expectedUpdatedAt: row.quote_updated_at ?? undefined }, async (tx) => {
     receiptId = await claim(tx, row)
   })
-  return { outcome: 'ok', receiptId, buyerViewUrl: issued.buyerViewUrl }
+  return { outcome: 'ok', receiptId, buyerViewUrl: issued.buyerViewUrl || undefined }
 }

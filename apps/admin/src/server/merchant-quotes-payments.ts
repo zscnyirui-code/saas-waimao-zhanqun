@@ -24,6 +24,8 @@ export interface MerchantIssuedQuoteSummaryView extends MerchantQuoteSummaryView
   readonly buyerViewToken: string
   readonly buyerViewUrl: string
   readonly buyerCheckoutUrl: string
+  /** A new version took over the link the buyer already holds (only its hash is stored): the three fields above are empty */
+  readonly keptBuyerLink: boolean
 }
 
 const INCOTERMS = ['EXW', 'FCA', 'CPT', 'CIP', 'DAP', 'DPU', 'DDP', 'FAS', 'FOB', 'CFR', 'CIF'] as const
@@ -701,8 +703,9 @@ export async function approveAndSendMerchantQuote(
         updated_at: Date
         legal_name: string
         tenant_slug: string
+        revises_quote_id: string | null
       }>(
-        `SELECT q.id, q.status, q.kind, q.locale, q.currency, q.incoterm, q.incoterm_place, q.payment_terms, q.lead_time, q.valid_until, q.terms, q.updated_at,
+        `SELECT q.id, q.revises_quote_id, q.status, q.kind, q.locale, q.currency, q.incoterm, q.incoterm_place, q.payment_terms, q.lead_time, q.valid_until, q.terms, q.updated_at,
               ${SELLER_LEGAL_NAME_SQL} AS legal_name, t.slug AS tenant_slug
          FROM quote q
          JOIN tenant t ON t.id = q.tenant_id
@@ -757,7 +760,21 @@ export async function approveAndSendMerchantQuote(
       const rawBuyerToken = randomBytes(24).toString('base64url')
       const tokenHashHex = createHash('sha256').update(rawBuyerToken, 'utf8').digest('hex')
 
-      const issuedRes = await tx.query<{ number: string; revision: number; total_minor: string }>(
+      // E1-07: issuing a new version voids the previous one in this same transaction. The lock waits for a buyer who is
+      // accepting it right now; an accepted quote is final.
+      if (cur.revises_quote_id) {
+        const prior = (
+          await tx.query<{ status: string }>(`SELECT status FROM quote WHERE tenant_id = app_tenant_id() AND id = $1::uuid FOR UPDATE`, [cur.revises_quote_id])
+        ).rows[0]
+        if (prior?.status === 'ACCEPTED') {
+          throw new AppError('conflict', 'the buyer already accepted the previous version', { reason: 'previous_accepted' })
+        }
+        if (prior?.status === 'SENT' || prior?.status === 'VIEWED') {
+          await tx.query(`UPDATE quote SET status = 'REVISED' WHERE tenant_id = app_tenant_id() AND id = $1::uuid`, [cur.revises_quote_id])
+        }
+      }
+
+      const issuedRes = await tx.query<{ number: string; revision: number; total_minor: string; token_hash: string }>(
         `UPDATE quote
           SET status = 'SENT',
               approved_by = app_user_id(),
@@ -773,7 +790,7 @@ export async function approveAndSendMerchantQuote(
               valid_until = $2::timestamptz,
               public_token_hash = decode($3, 'hex')
         WHERE tenant_id = app_tenant_id() AND id = $1::uuid
-        RETURNING number, revision, total_minor::text AS total_minor`,
+        RETURNING number, revision, total_minor::text AS total_minor, encode(public_token_hash, 'hex') AS token_hash`,
         [quoteId, effectiveValidUntil, tokenHashHex],
       )
       const issued = issuedRes.rows[0]
@@ -854,11 +871,14 @@ export async function approveAndSendMerchantQuote(
       const readback = await tx.query<QuoteSqlRow>(`${QUOTE_SUMMARY_QUERY} WHERE q.tenant_id = app_tenant_id() AND q.id = $1::uuid`, [quoteId])
       const row = readback.rows[0]
       if (!row) throw new AppError('not_found', 'issued quote not found')
+      // The database keeps the previous version's token on a new version, so the one made above opens nothing
+      const keptBuyerLink = issued.token_hash !== tokenHashHex
       return {
         ...toQuoteSummaryView(row),
-        buyerViewToken: rawBuyerToken,
-        buyerViewUrl: links.buyerViewUrl,
-        buyerCheckoutUrl: links.buyerCheckoutUrl,
+        buyerViewToken: keptBuyerLink ? '' : rawBuyerToken,
+        buyerViewUrl: keptBuyerLink ? '' : links.buyerViewUrl,
+        buyerCheckoutUrl: keptBuyerLink ? '' : links.buyerCheckoutUrl,
+        keptBuyerLink,
       }
     })
     .then((issuedQuote) => {

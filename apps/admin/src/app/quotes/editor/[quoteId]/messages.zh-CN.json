@@ -147,7 +147,8 @@
     "empty": "当前尚无历史修订记录",
     "currentTag": "当前有效",
     "supersededTag": "已替代",
-    "openVersion": "查看此版本"
+    "openVersion": "查看此版本",
+    "draftTag": "草稿，未发送"
   },
   "conflictDialog": {
     "title": "检测到并发版本冲突，已阻止覆盖他人修改",
@@ -182,5 +183,17 @@
     "confirmEmailCta": "确认签发并发送",
     "confirmShareLinkCta": "确认签发并获取分享链接",
     "submittingCta": "正在签发单据…"
+  },
+  "revise": {
+    "action": "出新版本",
+    "openDraft": "打开第 {version} 版草稿",
+    "body": "已发出的报价不能直接改。出新版本后，发送之前买家看到的仍是本版；发送后，原来的链接会显示新版本。",
+    "failed": "没能打开新版本。报价状态可能已变化、其中可能有已归档的产品，或当前账号没有权限。",
+    "draftNotice": "这是第 {version} 版。发送之前，买家看到的仍是第 {previous} 版。",
+    "previousAccepted": "买家已接受第 {previous} 版，第 {version} 版不能再发送。请删除这份草稿。",
+    "linkKept": "已发送。买家手里的原链接现在显示这一版。"
+  },
+  "buyerMessages": {
+    "title": "买家留言"
   }
 }

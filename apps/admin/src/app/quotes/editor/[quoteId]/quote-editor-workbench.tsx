@@ -55,7 +55,7 @@ interface VersionConflictState {
   readonly loadingLatest: boolean
 }
 
-type DeliveryReceiptKind = 'none' | 'email-dispatched' | 'share-link-only'
+type DeliveryReceiptKind = 'none' | 'email-dispatched' | 'share-link-only' | 'link-kept'
 
 function sanitizeSafeHref(rawUrl: string | null | undefined): string | null {
   const trimmed = (rawUrl ?? '').trim()
@@ -142,6 +142,8 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
   const [dirty, setDirty] = useState(false)
   const [sendFailed, setSendFailed] = useState(false)
   const [expiredValidityError, setExpiredValidityError] = useState(false)
+  const [revisePhase, setRevisePhase] = useState<'idle' | 'opening' | 'failed'>('idle')
+  const [previousAccepted, setPreviousAccepted] = useState(false)
 
   // 发送确认弹窗状态
   const [sendDialogOpen, setSendDialogOpen] = useState(false)
@@ -375,6 +377,24 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
     openConflictDialogFromPayload(payload)
   }
 
+  /** E1-07: the server returns the existing draft when there is one, so pressing twice is harmless. */
+  const handleRevise = async () => {
+    setRevisePhase('opening')
+    try {
+      const response = await fetch(`/api/merchant/quotes/${encodeURIComponent(quoteId)}/revise`, {
+        method: 'POST',
+        mode: 'same-origin',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: '{}',
+      })
+      const path = response.ok ? sanitizeInternalQuotePath(((await response.json()) as { id?: string }).id ?? null) : null
+      if (path) window.location.assign(path)
+      else setRevisePhase('failed')
+    } catch {
+      setRevisePhase('failed')
+    }
+  }
+
   const handleSaveDraft = async () => {
     if (!permissions.canSaveDraft || savingDraft) return
     setSavingDraft(true)
@@ -522,6 +542,14 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
 
       if (response.status === 409) {
         setSendDialogOpen(false)
+        const refused = (await response
+          .clone?.()
+          .json()
+          .catch(() => null)) as { reason?: string } | null | undefined
+        if (refused?.reason === 'previous_accepted') {
+          setPreviousAccepted(true)
+          return
+        }
         await openConflict(response)
         return
       }
@@ -543,6 +571,7 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
         quote?: { version?: number; revision?: number; status?: string; shareUrl?: string | null }
         emailDispatched?: boolean
         buyerViewUrl?: string
+        keptBuyerLink?: boolean
       }
       const nextVer = payload.quote?.version ?? payload.quote?.revision ?? version
       setVersion(Number.isInteger(nextVer) && nextVer > 0 ? nextVer : version)
@@ -554,7 +583,7 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
       }
       setSendDialogOpen(false)
       const dispatchedByEmail = snapshotMeta.emailConfigured && payload.emailDispatched !== false
-      setDeliveryReceipt(dispatchedByEmail ? 'email-dispatched' : 'share-link-only')
+      setDeliveryReceipt(payload.keptBuyerLink ? 'link-kept' : dispatchedByEmail ? 'email-dispatched' : 'share-link-only')
     } catch {
       setSendFailed(true)
       setSendDialogOpen(false)
@@ -791,6 +820,66 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
             <h2 className="text-sm font-semibold text-ink [overflow-wrap:anywhere]">{copy.banners.readonlyStatusTitle}</h2>
             <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{copy.banners.readonlyStatusDescription}</p>
           </div>
+        </section>
+      ) : null}
+
+      {/* E1-07: change a sent quote by issuing a new version */}
+      {snapshotMeta.canRevise && status !== 'DRAFT' ? (
+        <section data-quote-revise="" className="space-y-2 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
+          <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{copy.revise.body}</p>
+          <Button
+            type="button"
+            variant="default"
+            data-quote-action="revise"
+            disabled={revisePhase === 'opening'}
+            onClick={() => void handleRevise()}
+            className="min-h-11"
+          >
+            {snapshotMeta.draftRevision ? copy.revise.openDraft.replace('{version}', String(snapshotMeta.draftRevision.version)) : copy.revise.action}
+          </Button>
+          {revisePhase === 'failed' ? (
+            <p role="alert" className="type-caption text-danger">
+              {copy.revise.failed}
+            </p>
+          ) : null}
+        </section>
+      ) : null}
+
+      {status === 'DRAFT' && version > 1 ? (
+        <section data-quote-revision-draft="" className="rounded-[var(--radius-card)] border border-warn/40 bg-warn-soft p-4">
+          <p role={previousAccepted ? 'alert' : undefined} className="type-body text-ink [overflow-wrap:anywhere]">
+            {(previousAccepted || snapshotMeta.previousStatus === 'ACCEPTED' ? copy.revise.previousAccepted : copy.revise.draftNotice)
+              .replace('{version}', String(version))
+              .replace('{previous}', String(version - 1))}
+          </p>
+        </section>
+      ) : null}
+
+      {/* E1-06: what the buyer wrote on the quote page */}
+      {snapshotMeta.buyerMessages.length > 0 ? (
+        <section
+          data-quote-buyer-messages=""
+          className="space-y-3 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)] md:p-5"
+        >
+          <h2 className="type-h2 text-ink">{copy.buyerMessages.title}</h2>
+          <ul className="divide-y divide-line">
+            {snapshotMeta.buyerMessages.map((message) => (
+              <li key={message.id} className="space-y-1 py-3 first:pt-0 last:pb-0">
+                <p className="type-caption text-ink-muted">
+                  <time dateTime={message.createdAtIso}>{message.createdAtIso.slice(0, 16).replace('T', ' ')} UTC</time> · v{message.version}
+                </p>
+                <p dir="auto" className="type-body whitespace-pre-wrap text-ink [overflow-wrap:anywhere]">
+                  {message.body}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {deliveryReceipt === 'link-kept' ? (
+        <section data-send-receipt="link-kept" role="status" className="rounded-[var(--radius-card)] border border-ok/30 bg-ok-soft p-4 text-ink">
+          <p className="type-body [overflow-wrap:anywhere]">{copy.revise.linkKept}</p>
         </section>
       ) : null}
 
@@ -1552,7 +1641,10 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
             ) : (
               <ul className="divide-y divide-line">
                 {revisions.map((rev) => {
-                  const isSupersededRev = rev.status === 'SUPERSEDED'
+                  // The version the buyer has is the newest one that was sent; a draft is not it yet
+                  const current = Math.max(0, ...revisions.filter((r) => r.status !== 'DRAFT' && r.status !== 'SUPERSEDED').map((r) => r.version))
+                  const isDraftRev = rev.status === 'DRAFT'
+                  const isSupersededRev = !isDraftRev && rev.version !== current
                   const revHref = sanitizeInternalQuotePath(rev.quoteId)
                   return (
                     <li key={rev.rawId} data-revision-row={rev.shortRef} className="space-y-1.5 py-3 first:pt-0 last:pb-0">
@@ -1563,10 +1655,10 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
                         <span
                           className={cn(
                             'inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium',
-                            isSupersededRev ? 'bg-warn-soft text-warn' : 'bg-ok-soft text-ok',
+                            isSupersededRev || isDraftRev ? 'bg-warn-soft text-warn' : 'bg-ok-soft text-ok',
                           )}
                         >
-                          {isSupersededRev ? copy.revisions.supersededTag : copy.revisions.currentTag}
+                          {isDraftRev ? copy.revisions.draftTag : isSupersededRev ? copy.revisions.supersededTag : copy.revisions.currentTag}
                         </span>
                       </div>
                       <p className="font-mono text-xs text-ink-muted">

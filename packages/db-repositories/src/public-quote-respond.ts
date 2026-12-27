@@ -96,3 +96,38 @@ export async function acceptPublicQuoteInDb(
     }
   })
 }
+
+export interface PublicQuoteMessage {
+  readonly body: string
+  readonly createdAtIso: string
+}
+
+interface MessageRow {
+  readonly body: string
+  readonly created_at: Date | string
+}
+
+const toMessage = (row: MessageRow): PublicQuoteMessage => ({ body: row.body, createdAtIso: toIsoTimestamp(row.created_at) ?? '' })
+
+/** E1-06: the messages of the quote this link shows (RLS 1419 limits them to it). */
+export async function listPublicQuoteMessagesInDb(db: Db, target: PublicQuoteReadTarget, buyerToken: string) {
+  return withBuyerQuote(db, target, buyerToken, async (tx, tenantId, quote) => {
+    const res = await tx.query<MessageRow>(
+      `SELECT body, created_at FROM public.quote_comment WHERE tenant_id = $1::uuid AND quote_id = $2::uuid ORDER BY created_at, id LIMIT 200`,
+      [tenantId, quote.id],
+    )
+    return { messages: res.rows.map(toMessage) }
+  })
+}
+
+export async function postPublicQuoteMessageInDb(db: Db, target: PublicQuoteReadTarget, buyerToken: string, body: string) {
+  return withBuyerQuote(db, target, buyerToken, async (tx, tenantId, quote) => {
+    const res = await tx.query<MessageRow>(
+      `INSERT INTO public.quote_comment (tenant_id, quote_id, body) VALUES ($1::uuid, $2::uuid, $3) RETURNING body, created_at`,
+      [tenantId, quote.id, body],
+    )
+    const row = res.rows[0]
+    if (!row) throw new AppError('not_found', 'Quote not found')
+    return toMessage(row)
+  })
+}

@@ -114,7 +114,20 @@ export interface QuoteDetailRecordInput {
   readonly lines?: readonly QuoteLineItemInput[]
 }
 
+export interface QuoteBuyerMessage {
+  readonly id: string
+  readonly version: number
+  readonly body: string
+  readonly createdAtIso: string
+}
+
 export interface QuoteEditorSnapshotInput {
+  /** E1-07: this member may open (or reopen) the draft of the next version */
+  readonly canRevise?: boolean
+  readonly draftRevision?: { readonly id: string; readonly version: number } | null
+  /** On a new version's draft: the stored status of the version it replaces */
+  readonly previousStatus?: string | null
+  readonly buyerMessages?: readonly QuoteBuyerMessage[]
   readonly actorRole?: QuoteActorRole | string | null
   readonly canDirectSend?: boolean
   readonly salesLimitMinor?: bigint | number | string | null
@@ -138,6 +151,10 @@ export interface QuoteApprovalState {
 }
 
 export interface NormalizedQuoteSnapshot {
+  readonly canRevise: boolean
+  readonly draftRevision: { readonly id: string; readonly version: number } | null
+  readonly previousStatus: string | null
+  readonly buyerMessages: readonly QuoteBuyerMessage[]
   readonly approval: QuoteApprovalState | null
   readonly actorRole: QuoteActorRole
   readonly canDirectSend: boolean
@@ -711,6 +728,10 @@ export function normalizeQuoteSnapshot(raw: QuoteEditorSnapshotInput, fallbackQu
 
   return {
     approval: raw.approval ?? null,
+    canRevise: raw.canRevise === true,
+    draftRevision: raw.draftRevision ?? null,
+    previousStatus: raw.previousStatus ?? null,
+    buyerMessages: raw.buyerMessages ?? [],
     actorRole: normalizeActorRole(raw.actorRole),
     canDirectSend: raw.canDirectSend !== false,
     salesLimitMinor,

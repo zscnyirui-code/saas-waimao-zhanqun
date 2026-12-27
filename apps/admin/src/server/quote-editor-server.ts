@@ -13,6 +13,8 @@ export const trimQuantity = (value: string): string => (value.includes('.') ? va
 export const quoteShownStatusSql = (quote: 'q' | 'v') => `CASE
   WHEN ${quote}.status IN ('SENT', 'VIEWED') AND ${quote}.public_token_hash IS NULL THEN 'WITHDRAWN'
   WHEN ${quote}.status IN ('SENT', 'VIEWED') AND ${quote}.valid_until <= now() THEN 'EXPIRED'
+  WHEN ${quote}.status = 'EXPIRED' AND EXISTS (
+    SELECT 1 FROM quote n WHERE n.tenant_id = ${quote}.tenant_id AND n.revises_quote_id = ${quote}.id AND n.status <> 'DRAFT') THEN 'REVISED'
   ELSE ${quote}.status END`
 
 export async function readMerchantQuoteEditorSnapshot(db: Db, session: AdminSession, quoteId: string) {
@@ -23,6 +25,9 @@ export async function readMerchantQuoteEditorSnapshot(db: Db, session: AdminSess
         role: string
         status: string
         can_send: boolean
+        can_create: boolean
+        stored_status: string
+        previous_status: string | null
         revision: number
         notes: string | null
         updated_at: Date
@@ -31,6 +36,8 @@ export async function readMerchantQuoteEditorSnapshot(db: Db, session: AdminSess
       }>(
         `SELECT app_member_role(app_tenant_id(), app_user_id()) AS role,
                 app_member_can(app_tenant_id(), 'quote.send', 'write') AS can_send,
+                app_member_can(app_tenant_id(), 'quote.create', 'write') AS can_create, q.status AS stored_status,
+                (SELECT p.status FROM quote p WHERE p.tenant_id = q.tenant_id AND p.id = q.revises_quote_id) AS previous_status,
                 q.revision, q.notes, q.updated_at, ${quoteShownStatusSql('q')} AS status,
                 nullif(concat_ws(' · ', coalesce(co.name, i.buyer_company), coalesce(c.name, i.buyer_name)), '') AS buyer,
                 coalesce(c.email, i.buyer_email) AS buyer_email
@@ -62,7 +69,22 @@ export async function readMerchantQuoteEditorSnapshot(db: Db, session: AdminSess
         [quoteId],
       )
     ).rows
-    const newer = family.filter((v) => v.revision > meta.revision).at(-1)
+    // A draft of the next version replaces nothing until it is sent
+    const newer = family.filter((v) => v.revision > meta.revision && v.status !== 'DRAFT').at(-1)
+    const draft = family.find((v) => v.revision === meta.revision + 1 && v.status === 'DRAFT')
+    // Buyer messages of every version of this number, so a request for a change is still there on the new draft
+    const messages = (
+      await tx.query<{ id: string; revision: number; body: string; created_at: Date }>(
+        `SELECT m.id, v.revision, m.body, m.created_at
+           FROM quote q
+           JOIN quote v ON v.tenant_id = q.tenant_id
+             AND (v.id = q.id OR (v.kind = q.kind AND v.number_year = q.number_year AND v.number_seq = q.number_seq))
+           JOIN quote_comment m ON m.tenant_id = v.tenant_id AND m.quote_id = v.id
+          WHERE q.tenant_id = app_tenant_id() AND q.id = $1::uuid
+          ORDER BY m.created_at, m.id`,
+        [quoteId],
+      )
+    ).rows
 
     const shipping = detail.lines.filter((l) => l.kind === 'SHIPPING')
     const first = shipping[0]
@@ -76,6 +98,10 @@ export async function readMerchantQuoteEditorSnapshot(db: Db, session: AdminSess
       storedQuote: true,
       // 本页的发送只生成买家链接，不发邮件
       emailConfigured: false,
+      canRevise: meta.can_create && !newer && ['SENT', 'VIEWED', 'EXPIRED'].includes(meta.stored_status),
+      draftRevision: draft ? { id: draft.id, version: draft.revision } : null,
+      previousStatus: meta.previous_status,
+      buyerMessages: messages.map((m) => ({ id: m.id, version: m.revision, body: m.body, createdAtIso: m.created_at.toISOString() })),
       quote: {
         ...detail.quote,
         status: meta.status,

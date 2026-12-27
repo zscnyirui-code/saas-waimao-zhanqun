@@ -10,7 +10,12 @@ import { renderBuyerReportFormHtml } from '@platform/renderer/buyer-report-entry
 import { acceptFooterReportInDb } from '../../../packages/db-repositories/src/footer-report-intake.ts'
 import { acceptPublicInquiryInDb, type PublicInquirySubmission } from '../../../packages/db-repositories/src/public-inquiry-intake.ts'
 import { readPublicQuoteByTokenInDb } from '../../../packages/db-repositories/src/public-quote-read.ts'
-import { acceptPublicQuoteInDb, recordPublicQuoteViewInDb } from '../../../packages/db-repositories/src/public-quote-respond.ts'
+import {
+  acceptPublicQuoteInDb,
+  listPublicQuoteMessagesInDb,
+  postPublicQuoteMessageInDb,
+  recordPublicQuoteViewInDb,
+} from '../../../packages/db-repositories/src/public-quote-respond.ts'
 import {
   dispatchTenantWebhooksForEvent,
   extractUtmFromSearchParams,
@@ -2064,6 +2069,41 @@ async function handleQuoteResponse(
   return jsonResponse(200, receipt, { noindex: true })
 }
 
+/** E1-06: GET /_api/quote/<token>/messages lists what was written on this quote; POST { body } adds one. */
+async function handleQuoteMessages(
+  request: Request,
+  url: URL,
+  hostname: string,
+  runtime: PlatformBackendRuntime,
+  maxJsonBodyBytes: number,
+  buyerQuoteCode: string,
+  nowMs: number,
+  pgEdge?: StorefrontPgEdgeConfig,
+): Promise<Response> {
+  if (!pgEdge) {
+    return jsonResponse(503, { code: 'service_unavailable', message: 'Quote persistence is not configured' }, { noindex: true })
+  }
+  const site = await resolveQuoteSite(hostname, runtime, pgEdge)
+  const target = { tenantId: site.tenantId, siteId: site.siteId, hostname }
+  if (request.method.toUpperCase() === 'GET') {
+    return jsonResponse(200, await listPublicQuoteMessagesInDb(pgEdge.edgeDb, target, buyerQuoteCode), { noindex: true })
+  }
+  if (!verifySameOriginRequest(request, url, hostname)) {
+    return jsonResponse(403, { code: 'forbidden', message: 'Cross-origin quote request rejected' }, { noindex: true })
+  }
+  if (extractMediaType(request.headers.get('content-type')) !== 'application/json') {
+    return jsonResponse(415, { code: 'invalid_input', message: 'Content-Type must be application/json' }, { noindex: true })
+  }
+  const message = requireStringField(await parseJsonObjectBody(request, maxJsonBodyBytes), 'body').trim()
+  if (message.length === 0 || message.length > 2000) {
+    throw new AppError('validation_failed', 'body must be 1 to 2000 characters')
+  }
+  // Limited like the inquiry form, on a counter of its own; every message counts
+  const limited = checkPgPublicInquiryRateLimit(runtime, `quote-message:${site.tenantId}`, request, randomUUID(), nowMs)
+  if (limited) return limited
+  return jsonResponse(201, await postPublicQuoteMessageInDb(pgEdge.edgeDb, target, buyerQuoteCode, message), { noindex: true })
+}
+
 async function handleQuoteView(pathname: string, hostname: string, runtime: PlatformBackendRuntime, pgEdge?: StorefrontPgEdgeConfig): Promise<Response> {
   const buyerViewCode = decodeSingleSegment(pathname, '/_api/quote/')
   if (pgEdge) {
@@ -2232,6 +2272,14 @@ export async function handleApiRequest(ctx: {
   }
 
   if (pathname.startsWith('/_api/quote/')) {
+    const messages = /^\/_api\/quote\/([^/]+)\/messages$/.exec(pathname)
+    if (messages) {
+      if (method !== 'GET' && method !== 'POST') {
+        return jsonResponse(405, { code: 'invalid_input', message: 'Method not allowed' }, { noindex: true })
+      }
+      const code = decodeSingleSegment(`/${messages[1]}`, '/')
+      return handleQuoteMessages(request, url, hostname, runtime, maxJsonBodyBytes, code, currentNowMs, pgEdge)
+    }
     const response = /^\/_api\/quote\/([^/]+)\/(view|accept)$/.exec(pathname)
     if (response) {
       if (method !== 'POST') {
