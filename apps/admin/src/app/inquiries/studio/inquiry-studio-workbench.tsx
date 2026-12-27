@@ -423,12 +423,13 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
     event.preventDefault()
     if (!selectedInquiry || !canMutateSelected || savingDraft) return
 
+    const language = selectedInquiry.draft?.language ?? 'en'
     const validation = validateReplyDraftInput({
-      subject: draftSubject,
+      subject: draftSubject || replySubject(selectedInquiry.subject, language),
       body: draftBody,
       translation: draftTranslation,
       tone: draftTone,
-      language: selectedInquiry.draft?.language ?? 'en',
+      language,
       pendingFields: selectedInquiry.draft?.pendingFields ?? [],
       locale,
     })
@@ -444,6 +445,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
     }
 
     setDraftValidationCode(null)
+    setDraftSubject(validation.payload.subject)
     setSavingDraft(true)
     try {
       const res = await fetch(INQUIRY_API_ENDPOINTS.replyDraft(selectedInquiry.id), {

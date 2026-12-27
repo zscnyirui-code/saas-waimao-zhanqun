@@ -18,6 +18,7 @@ import {
   type ContactGroups,
   CRM_DIRECTORY_ENDPOINTS,
   type DirectoryActorRole,
+  formatCountryLabel,
   type NormalizedContactDetail,
   type NormalizedDirectoryContact,
   type NormalizedDirectoryTeamMember,
@@ -544,11 +545,6 @@ export function ContactsDirectoryWorkbench({
     )
   }
 
-  const formatCountryLabel = (code: string): string => {
-    const dict = copy.filters.countries as Record<string, string>
-    return dict[code] ?? code
-  }
-
   const formatSourceLabel = (source: string): string => {
     const dict = copy.filters.sources as Record<string, string>
     return dict[source] ?? contactSourceLabel(source, locale)
@@ -708,7 +704,7 @@ export function ContactsDirectoryWorkbench({
               <option value="">{copy.filters.countryAll}</option>
               {countryOptions.map((code) => (
                 <option key={code} value={code}>
-                  {formatCountryLabel(code)}
+                  {formatCountryLabel(code, locale)}
                 </option>
               ))}
             </select>
@@ -847,7 +843,7 @@ export function ContactsDirectoryWorkbench({
                   onClick={() => filterByGroup(key, group.value)}
                   className="ui-interactive inline-flex min-h-11 max-w-full items-center rounded-full border border-line bg-canvas px-3 text-ink [overflow-wrap:anywhere] aria-pressed:border-brand aria-pressed:bg-brand-soft aria-pressed:text-brand"
                 >
-                  {key === 'country' ? formatCountryLabel(group.value) : group.value} ({group.count})
+                  {key === 'country' ? formatCountryLabel(group.value, locale) : group.value} ({group.count})
                 </button>
               ))}
             </div>
@@ -966,7 +962,7 @@ export function ContactsDirectoryWorkbench({
                           {contact.phone ? <div className="text-xs text-ink-muted [overflow-wrap:anywhere]">{contact.phone}</div> : null}
                         </td>
                         <td className="px-4 py-3 align-top">
-                          <div className="text-ink">{formatCountryLabel(contact.country)}</div>
+                          <div className="text-ink">{formatCountryLabel(contact.country, locale)}</div>
                           <div className="text-xs text-ink-muted">{formatSourceLabel(contact.source)}</div>
                         </td>
                         <td className="px-4 py-3 align-top">
@@ -1035,7 +1031,7 @@ export function ContactsDirectoryWorkbench({
                       <div className="min-w-0">
                         <dt className="text-ink-subtle">{copy.table.colRegionSource}</dt>
                         <dd className="text-ink [overflow-wrap:anywhere]">
-                          {formatCountryLabel(contact.country)} · {formatSourceLabel(contact.source)}
+                          {formatCountryLabel(contact.country, locale)} · {formatSourceLabel(contact.source)}
                         </dd>
                       </div>
                       <div className="min-w-0">
@@ -1151,7 +1147,7 @@ export function ContactsDirectoryWorkbench({
               </div>
               <div className="min-w-0">
                 <dt className="text-ink-subtle">{copy.drawer.countryLabel}</dt>
-                <dd className="text-ink">{formatCountryLabel(selectedContact.country)}</dd>
+                <dd className="text-ink">{formatCountryLabel(selectedContact.country, locale)}</dd>
               </div>
               <div className="min-w-0">
                 <dt className="text-ink-subtle">{copy.drawer.sourceLabel}</dt>

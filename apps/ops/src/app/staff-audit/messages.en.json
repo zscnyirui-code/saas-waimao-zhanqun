@@ -86,7 +86,7 @@
     "KYB_SCREENING_MANUAL": "Manual screening recorded",
     "KYB_DOCUMENT_OPEN": "Verification document opened",
     "SUPPORT_ACCESS_REQUEST": "Support access request",
-    "SUPPORT_TICKET_READ": "Ticket opened",
+    "SUPPORT_TICKET_READ": "Ticket viewed",
     "SUPPORT_TICKET_CLAIM": "Ticket claimed",
     "SUPPORT_TICKET_RESOLVE": "Ticket resolved",
     "SUPPORT_TICKET_CLOSE": "Ticket closed",
