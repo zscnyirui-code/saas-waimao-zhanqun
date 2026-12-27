@@ -38,6 +38,8 @@ export interface MobileInquiriesLiveProps {
   initialState?: MobileViewState
   pageSize?: number
   autoLoad?: boolean
+  /** read on opening at phone width; wider screens have the desktop inbox, which reads itself */
+  loadOnPhone?: boolean
 }
 
 const TAB_KEYS: readonly MobileInquiryTab[] = ['all', 'new', 'active', 'mine']
@@ -73,6 +75,7 @@ export function MobileInquiriesLive({
   initialState = 'empty',
   pageSize = 10,
   autoLoad = false,
+  loadOnPhone = false,
   canReply = true,
   canExport = false,
 }: MobileInquiriesLiveProps) {
@@ -159,6 +162,11 @@ export function MobileInquiriesLive({
       abortRef.current?.abort()
     }
   }, [autoLoad, loadInquiries])
+
+  // the effect above already reads what was remembered
+  useEffect(() => {
+    if (loadOnPhone && window.matchMedia?.('(max-width: 767px)').matches && !rememberedInbox() && !rememberedStatus()) void loadInquiries()
+  }, [loadOnPhone, loadInquiries])
 
   const filtered = useMemo(() => filterItemsByTab(items ?? [], activeTab), [items, activeTab])
   const safePageSize = Math.max(1, pageSize)
