@@ -423,6 +423,18 @@ describe('b28 quote revisions', () => {
     expect((await send(owner, await draftRevision(owner, quote.id))).status).toBe(200)
   })
 
+  it('a request asked again after a full return stops the revision; the returned one does not', async () => {
+    const owner = await workspace()
+    const account = await payoutAccount(owner)
+    const quote = await sent(owner)
+    const requestId = await requestFor(owner, quote.id, account)
+    await force(requestId, `status = 'SUCCEEDED', paid_at = now()`)
+    await sendBackFor(owner, requestId, 240000)
+    expect((await read(owner, quote.id)).body).toMatchObject({ paymentOpen: false })
+    await requestFor(owner, quote.id, account)
+    expect(await revise(owner, quote.id)).toMatchObject({ status: 409, body: { reason: 'payment_open' } })
+  })
+
   it('a request created between revising and sending stops the new version', async () => {
     const owner = await workspace()
     const account = await payoutAccount(owner)

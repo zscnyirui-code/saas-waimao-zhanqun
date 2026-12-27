@@ -196,12 +196,12 @@ describe('batch 28 returned money', () => {
     expect(quote(paid.full.quoteId)?.paidMinor).toBeUndefined()
     expect(quote(paid.part.quoteId)?.paidMinor).toBe('10000')
     expect(quote(paid.psp.quoteId)?.paidMinor).toBe('15000')
-    // The stored state stays; the lists say the money is gone, and count it that way
-    expect(request(paid.full.requestId)).toMatchObject({ status: 'SUCCEEDED', returnedInFull: true })
+    // A transfer returned in full is closed as refunded (1420); the lists count it that way
+    expect(request(paid.full.requestId)).toMatchObject({ status: 'REFUNDED' })
     expect(request(paid.part.requestId)?.returnedInFull).toBeUndefined()
     expect(shown.paymentStatusCounts).toEqual({ SUCCEEDED: 2, REFUNDED: 1 })
     expect(await (await detail(A, paid.full.requestId)).json()).toMatchObject({
-      paymentRequest: { status: 'SUCCEEDED' },
+      paymentRequest: { status: 'REFUNDED' },
       reconciliation: { keptMinor: '0' },
     })
     expect(await (await detail(A, paid.part.requestId)).json()).toMatchObject({ reconciliation: { keptMinor: '10000' } })

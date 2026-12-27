@@ -8,7 +8,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
 import { listQuery } from '@/components/list-cap'
 import { BuyerLinkReceipt } from '@/components/sales/buyer-link-receipt'
-import { shownPaymentStatus } from '@/components/sales/payment-model'
+import { generatePaymentIdempotencyKey, shownPaymentStatus } from '@/components/sales/payment-model'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
@@ -1108,7 +1108,8 @@ export function SalesQuotesDesktop({
     setLiveError(null)
     try {
       const expiresAt = new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString()
-      const payload = { quoteId: activeQuote.id, ...channel, expiresAt, idempotencyKey: `ui-pr-${activeQuote.id.slice(0, 18)}` }
+      // a key per press: one fixed per quote would refuse the request that follows a closed one (one per milestone is the database's rule)
+      const payload = { quoteId: activeQuote.id, ...channel, expiresAt, idempotencyKey: generatePaymentIdempotencyKey() }
 
       const res = await fetch('/api/payment-requests', {
         method: 'POST',
