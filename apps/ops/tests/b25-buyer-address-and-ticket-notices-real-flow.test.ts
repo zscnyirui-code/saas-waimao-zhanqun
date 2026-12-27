@@ -110,6 +110,28 @@ describe('buyer addresses without a contact, and ticket notices', () => {
     expect((await listBuyerRequests(admin(), session)).find((r) => r.id === id)).toMatchObject({ status: 'COMPLETED', hasRecord: false })
   })
 
+  it('counts and erases a mail the buyer sent from another address', async () => {
+    const work = 'work-address@buyer.example.invalid'
+    for (const tenant of [A, B]) {
+      await rows(
+        `WITH i AS (INSERT INTO inquiry (tenant_id, channel, buyer_email, message, idempotency_key)
+                    VALUES ($1, 'EMAIL', 'home-address@buyer.example.invalid', 'first message', 'work-mail-key-000001') RETURNING id)
+         INSERT INTO inbound_message (tenant_id, inquiry_id, provider_email_id, from_email, subject, body_text)
+         SELECT $1, i.id, 'mail-' || $1::text, $2, 'Re: quote', 'call me at work' FROM i`,
+        [tenant, work],
+      )
+    }
+    const id = await request('ERASURE', work, 'b26-work-erasure-000001')
+    expect((await listBuyerRequests(admin(), session)).find((r) => r.id === id)).toMatchObject({ hasRecord: true })
+    expect(await answerBuyerRequest(admin(), session, id, 'We hold nothing about you.')).toBe('precondition_failed')
+    expect(await fileBuyerRequestStep(admin(), session, id)).toBe('ok')
+    const tid = await ticketOf(id)
+    await dsar(tid, { action: 'take' })
+    await dsar(tid, { action: 'verify' })
+    await dsar(tid, { action: 'erase', reply: 'Your data has been erased.' })
+    expect(await rows('SELECT tenant_id FROM inbound_message WHERE from_email = $1', [work])).toEqual([{ tenant_id: B }])
+  })
+
   it('exports what is held under such an address', async () => {
     const id = await request('ACCESS', LISTED, 'b26-listed-access-000001')
     expect(await fileBuyerRequestStep(admin(), session, id)).toBe('ok')

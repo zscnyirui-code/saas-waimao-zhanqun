@@ -108,6 +108,8 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
       OR EXISTS (SELECT 1 FROM outreach_declared_contact o WHERE o.tenant_id = app_tenant_id() AND o.buyer_email_norm = lower(p_email))
       OR EXISTS (SELECT 1 FROM trade_show_lead l WHERE l.tenant_id = app_tenant_id() AND lower(l.buyer_email) = lower(p_email))
       OR EXISTS (SELECT 1 FROM content_gated_lead_capture g WHERE g.tenant_id = app_tenant_id() AND g.buyer_email_norm = lower(p_email))
+      OR EXISTS (SELECT 1 FROM inbound_message m WHERE m.tenant_id = app_tenant_id() AND lower(m.from_email) = lower(p_email))
+      OR EXISTS (SELECT 1 FROM outbound_message m WHERE m.tenant_id = app_tenant_id() AND m.kind IN ('RECEIPT', 'REPLY') AND lower(m.to_email) = lower(p_email))
 $$;
 
 -- The member who filed the export / erasure ticket ties the buyer's request to it: only an open request of this workspace,
