@@ -372,6 +372,9 @@ export async function mutateOpsAnnouncementInDb(
         throw new AppError('conflict', 'announcement_withdraw_failed')
       }
 
+      // a withdrawn notice leaves every member's inbox, unread count included
+      await tx.query(`DELETE FROM notification WHERE event_type = 'announcement.published' AND dedupe_key = $1`, [`announcement:${target.id}`])
+
       const saRes = await tx.query<{ id: string }>(
         `INSERT INTO staff_action (
            staff_id, tenant_id, action_type, target_type, target_ref, params, reason, risk_level, review_mode, idempotency_key

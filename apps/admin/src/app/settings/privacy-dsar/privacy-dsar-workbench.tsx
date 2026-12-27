@@ -7,6 +7,7 @@ import { Icon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { SkeletonLine } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
+import { type BuyerDataRequest, BuyerRequestsSection, parseBuyerRequests } from './buyer-requests-section'
 import { ExportFileDownload } from './export-file-download'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
@@ -109,6 +110,7 @@ export function PrivacyDsarWorkbench({
 
   const [isLoadingList, setIsLoadingList] = useState<boolean>(() => autoFetch && !initialCollection)
   const [collection, setCollection] = useState<DsarCollectionSnapshot>(() => sanitizeInitialCollection(initialCollection, accountSummary.actorRole))
+  const [buyerRequests, setBuyerRequests] = useState<BuyerDataRequest[]>([])
 
   // 请求菜单与四类表单状态
   const [selectedKind, setSelectedKind] = useState<DsarRequestKind | null>(null)
@@ -205,6 +207,7 @@ export function PrivacyDsarWorkbench({
       if (signal?.aborted || latestScopeRef.current !== requestedScope) return
       const resolved = resolveDsarCollectionFromHttp(res.status, payload, fallbackRole)
       setCollection(resolved)
+      setBuyerRequests(res.ok ? parseBuyerRequests(payload) : [])
       const first = resolved.items[0] ?? null
       setSelectedRequestId(first?.requestId ?? null)
       setDetailSnapshot(first ? { status: 'ready', record: first } : null)
@@ -970,6 +973,13 @@ export function PrivacyDsarWorkbench({
           ) : null}
         </section>
       ) : null}
+
+      <BuyerRequestsSection
+        locale={locale === 'en' ? 'en' : 'zh-CN'}
+        requests={buyerRequests}
+        nowMs={effectiveNowMs}
+        onFiled={() => void fetchCollection(accountSummary.scopeKey, accountSummary.actorRole)}
+      />
 
       {/* 数据主体请求办理记录列表区 */}
       <section

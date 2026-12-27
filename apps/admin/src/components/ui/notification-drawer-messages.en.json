@@ -60,6 +60,8 @@
     "/marketing": "Open marketing",
     "/wallet": "Open wallet",
     "/settings": "Open settings",
+    "/settings/tickets": "Open support tickets",
+    "/settings/privacy-dsar": "Open data requests",
     "/settings/enforcement": "Open platform actions"
   },
   "events": {
@@ -96,6 +98,9 @@
     "content_plan.upcoming": "Upcoming posts this week",
     "post.failed": "Post publishing failed",
     "ticket.replied": "New reply to a support ticket",
+    "ticket.closed": "A support ticket was closed",
+    "privacy.request_received": "A buyer sent a personal data request",
+    "privacy.request_answered": "Support answered a personal data request",
     "support_access.requested": "Staff requested access to your dashboard",
     "enforcement.issued": "The platform took action on your workspace",
     "appeal.decided": "Your appeal was decided",

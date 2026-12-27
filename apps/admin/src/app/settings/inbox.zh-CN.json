@@ -39,6 +39,9 @@
     "content_plan.upcoming": "本周待发预告",
     "post.failed": "帖子发布失败",
     "ticket.replied": "工单有新回复",
+    "ticket.closed": "工单已办结",
+    "privacy.request_received": "有买家提交了个人数据请求",
+    "privacy.request_answered": "平台回复了个人数据请求",
     "support_access.requested": "平台员工申请访问后台"
   }
 }

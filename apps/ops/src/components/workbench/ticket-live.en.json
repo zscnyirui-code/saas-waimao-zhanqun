@@ -27,7 +27,7 @@
   "claim": "Claim ticket",
   "replyLabel": "Reply",
   "replySubmit": "Send reply",
-  "replyHint": "The reply is saved on the ticket; this page does not send a separate email.",
+  "replyHint": "The reply is saved on the ticket. The member who opened it gets a dashboard notification and, unless they turned that e-mail off, an e-mail.",
   "replyEmpty": "Enter a reply first.",
   "saving": "Saving…",
   "saved": "Saved.",

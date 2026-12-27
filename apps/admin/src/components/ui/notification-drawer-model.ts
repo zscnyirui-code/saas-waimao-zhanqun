@@ -15,6 +15,8 @@ export type NotificationDestinationHref =
   | '/wallet'
   | '/settings'
   | '/settings/enforcement'
+  | '/settings/tickets'
+  | '/settings/privacy-dsar'
 
 export interface RawNotificationItem {
   id: string
@@ -177,6 +179,12 @@ export function resolveEventRouteAndCategory(eventType: string | null): {
 
   if (eventType.startsWith('enforcement.') || eventType.startsWith('appeal.')) {
     return { category: 'system', targetHref: '/settings/enforcement' }
+  }
+  if (eventType.startsWith('ticket.')) {
+    return { category: 'system', targetHref: '/settings/tickets' }
+  }
+  if (eventType.startsWith('privacy.')) {
+    return { category: 'system', targetHref: '/settings/privacy-dsar' }
   }
   if (eventType.startsWith('inquiry.')) {
     return { category: 'inquiries', targetHref: '/inquiries' }

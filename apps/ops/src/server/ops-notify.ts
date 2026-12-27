@@ -28,3 +28,27 @@ export async function notifyMerchantMembers(
   )
   return res.rows.length
 }
+
+/**
+ * Tells the member who opened a ticket (else the owners and admins) that staff answered or closed it: bell, plus an e-mail
+ * queued for the notification sweep. Once per dedupe key. Data request tickets lead to the privacy page.
+ */
+export async function notifyTicketAnswer(
+  tx: OpsTx,
+  input: {
+    readonly tenantId: string
+    readonly category: string
+    readonly openedBy: string | null
+    readonly event: 'ticket.replied' | 'ticket.closed'
+    readonly key: string
+  },
+): Promise<void> {
+  const event = input.category === 'DATA_SUBJECT_REQUEST' ? 'privacy.request_answered' : input.event
+  await tx.query(`SELECT a6_emit($1::uuid, $2, $3, '{}'::jsonb, $4::text[], $5::uuid)`, [
+    input.tenantId,
+    event,
+    `${event}:${input.key}`,
+    input.openedBy ? [] : ['member.manage'],
+    input.openedBy,
+  ])
+}

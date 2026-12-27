@@ -67,26 +67,31 @@ export function fileContactPrivacyRequest(db: Db, session: AdminSession, contact
   return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
     const access = await contactPrivacyAccess(tx, session, contactId, action, true)
     if (access !== 'ok') return access
-    const subject = `Buyer data ${action === 'erase' ? 'erasure' : 'export'} request`
-    const { rows } = await tx.query<Row>(
-      `INSERT INTO ticket (tenant_id, category, subject, source, opened_by, context)
-       VALUES ($1, 'DATA_SUBJECT_REQUEST', $2, 'ADMIN', $3, $4::jsonb)
-       RETURNING id, context->>'action' AS action, status, created_at`,
-      [session.tenantId, subject, session.userId, JSON.stringify({ privacyContactId: contactId, action })],
-    )
-    const row = rows[0]
-    if (!row) throw new Error('privacy request was not saved')
-    await tx.query(`INSERT INTO ticket_message (tenant_id, ticket_id, author_type, author_id, body) VALUES ($1, $2, 'USER', $3, $4)`, [
-      session.tenantId,
-      row.id,
-      session.userId,
-      `${subject} for contact ${contactId}`,
-    ])
-    await tx.query(
-      `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
-       VALUES ($1, 'USER', $2, 'contact.privacy_request', 'contact', $3, $4::jsonb)`,
-      [session.tenantId, session.userId, contactId, JSON.stringify({ action, ticketId: row.id })],
-    )
-    return toRecord(row)
+    return fileContactPrivacyInTx(tx, session, contactId, action)
   })
+}
+
+/** The ticket, its first message and the audit entry; the caller has checked access. */
+export async function fileContactPrivacyInTx(tx: Queryable, session: AdminSession, contactId: string, action: PrivacyAction) {
+  const subject = `Buyer data ${action === 'erase' ? 'erasure' : 'export'} request`
+  const { rows } = await tx.query<Row>(
+    `INSERT INTO ticket (tenant_id, category, subject, source, opened_by, context)
+     VALUES ($1, 'DATA_SUBJECT_REQUEST', $2, 'ADMIN', $3, $4::jsonb)
+     RETURNING id, context->>'action' AS action, status, created_at`,
+    [session.tenantId, subject, session.userId, JSON.stringify({ privacyContactId: contactId, action })],
+  )
+  const row = rows[0]
+  if (!row) throw new Error('privacy request was not saved')
+  await tx.query(`INSERT INTO ticket_message (tenant_id, ticket_id, author_type, author_id, body) VALUES ($1, $2, 'USER', $3, $4)`, [
+    session.tenantId,
+    row.id,
+    session.userId,
+    `${subject} for contact ${contactId}`,
+  ])
+  await tx.query(
+    `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
+     VALUES ($1, 'USER', $2, 'contact.privacy_request', 'contact', $3, $4::jsonb)`,
+    [session.tenantId, session.userId, contactId, JSON.stringify({ action, ticketId: row.id })],
+  )
+  return toRecord(row)
 }

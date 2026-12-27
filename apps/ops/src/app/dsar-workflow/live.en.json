@@ -1,9 +1,9 @@
 {
-  "intro": "Requests filed by workspace members from their privacy settings or by buyers on merchant sites. Take a request (or record that you passed it to the merchant), verify who is asking, record each step, then close it with a recorded outcome. Business data is only erased for an erasure request the merchant filed about one of their buyers.",
+  "intro": "Requests filed by workspace members from their privacy settings or by buyers on merchant sites. A buyer's request appears in the merchant's dashboard by itself. Take a member's or merchant's request, verify who is asking, record each step, then close it with a recorded outcome. Business data is only erased for an erasure request the merchant filed about one of their buyers.",
   "empty": "No personal data requests.",
   "loadFailed": "The request queue could not be read. Reload the page.",
   "readOnly": "Your role can view this queue but cannot act on it.",
-  "buyer": "Submitted by a buyer on a merchant site. The merchant is the data controller. Nothing is sent to the merchant or the buyer from this page: pass the request to the merchant yourself, record it here with how you told them, then close without deleting buyer data.",
+  "buyer": "Submitted by a buyer on a merchant site. The merchant is the data controller. Nothing is sent to the merchant or the buyer from this page: the request reached the merchant's dashboard when it was submitted, and they file the export or erasure step there. Act only if they ask for help.",
   "kinds": {
     "ACCESS": "Data access",
     "PORTABILITY": "Data portability",
@@ -24,6 +24,7 @@
   "overdue": "Overdue",
   "handler": "Handled by",
   "verified": "Identity verified",
+  "merchantNotified": "Merchant notified",
   "notVerified": "Identity not verified",
   "note": "Requester's note",
   "format": "Format the member chose (the file is produced as JSON)",
