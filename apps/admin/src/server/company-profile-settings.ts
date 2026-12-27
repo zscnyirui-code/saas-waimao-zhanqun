@@ -444,9 +444,9 @@ export async function saveBrandProfile(db: Db, session: AdminSession, input: z.i
     await saveTokens(tx, session.tenantId, { primary: profile.primaryColor, onPrimary: profile.onPrimaryColor }, profile.fonts)
     await audit(tx, session)
     const namesAfter = await loadCompanyNames(tx)
-    if (namesBefore && namesAfter) await refreshCompanyNameInDrafts(tx, session, namesBefore, namesAfter)
+    const updatedDraftTexts = namesBefore && namesAfter ? await refreshCompanyNameInDrafts(tx, session, namesBefore, namesAfter) : 0
     const revision = await tx.query<{ revision: string }>('SELECT story_revision AS revision FROM company_profile WHERE tenant_id = $1', [session.tenantId])
-    return { status: 'brand_saved' as const, storyRevision: revision.rows[0]?.revision }
+    return { status: 'brand_saved' as const, storyRevision: revision.rows[0]?.revision, updatedDraftTexts }
   })
 }
 

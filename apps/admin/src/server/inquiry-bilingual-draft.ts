@@ -317,6 +317,7 @@ export async function generateMerchantInquiryBilingualDraft(
       display_name_zh: string | null
       short_names: Record<string, string> | null
       legal_names: Record<string, string> | null
+      field_visibility: Record<string, string> | null
     }>(
       `SELECT m.role,
               app_member_can(app_tenant_id(), 'inquiry.view', 'read') AS can_view,
@@ -325,7 +326,8 @@ export async function generateMerchantInquiryBilingualDraft(
               t.legal_name,
               t.display_name_zh,
               p.short_names,
-              p.legal_names
+              p.legal_names,
+              p.field_visibility
          FROM membership m
          JOIN tenant t ON t.id = m.tenant_id
          LEFT JOIN company_profile p ON p.tenant_id = t.id
@@ -461,7 +463,6 @@ export async function generateMerchantInquiryBilingualDraft(
                 : 'Customer'
     const buyerName = inq.buyer_name?.trim() || buyerFallback
     const companyDisplay = inq.buyer_company?.trim() || null
-    // a mail is not the website: the saved names apply whether or not the site shows them
     const sellerName = companyNameFor(ctx, buyerSiteLocale)
 
     const quantities = extractQuantities(inq.message, inq.requested_quantity)

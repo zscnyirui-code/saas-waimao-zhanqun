@@ -89,46 +89,51 @@ const headlineOf = (block: PageData['content'][number]) => (block.type === 'Hero
 /**
  * Brings headings, title templates and descriptions that are exactly an earlier form of the company name up to date in
  * the draft. Anything else is the merchant's own text and stays; published pages change on the next publish.
+ * Returns how many headings and title templates changed.
  */
-export async function refreshCompanyNameInDrafts(tx: Tx, session: AdminSession, before: CompanyNameSource, after: CompanyNameSource): Promise<void> {
-  if (after.field_visibility?.companyName === 'private') return
+export async function refreshCompanyNameInDrafts(tx: Tx, session: AdminSession, before: CompanyNameSource, after: CompanyNameSource): Promise<number> {
+  if (after.field_visibility?.companyName === 'private') return 0
   const can = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'page.edit', 'write') AS allowed`)
-  if (!can.rows[0]?.allowed) return
+  if (!can.rows[0]?.allowed) return 0
   const old = namesOf(before)
   const { site, pages } = await loadDrafts(tx, ' FOR UPDATE')
-  if (!site) return
+  if (!site) return 0
 
   const settings = structuredClone(site.settings)
   let changed = false
-  const swap = (map: Localized | undefined, wrap: (name: string) => string) => {
+  let count = 0
+  const swap = (map: Localized | undefined, wrap: (name: string) => string, counted = false) => {
     for (const [locale, text] of Object.entries(map ?? {})) {
       const next = wrap(companyNameFor(after, locale as SiteLocale))
       if (!map || text === next || ![...old].some((name) => text === wrap(name))) continue
       map[locale] = next
       changed = true
+      if (counted) count += 1
     }
   }
   swap(settings?.footer?.copyright, (name) => name)
-  swap(settings?.seo?.titleTemplate, (name) => `%s · ${name}`)
+  swap(settings?.seo?.titleTemplate, (name) => `%s · ${name}`, true)
   swap(settings?.seo?.defaultDescription, (name) => name)
   if (changed) await tx.query('UPDATE site SET settings = $1::jsonb WHERE tenant_id = app_tenant_id() AND id = $2::uuid', [JSON.stringify(settings), site.id])
 
   for (const page of pages) {
     for (const [locale, doc] of Object.entries(page.draft_data.locales ?? {})) {
       const next = companyNameFor(after, locale as SiteLocale)
-      let edited = false
+      let edited = 0
       const content = doc.content.map((block) => {
         const headline = headlineOf(block)
         if (typeof headline !== 'string' || headline === next || !old.has(headline)) return block
-        edited = true
+        edited += 1
         return { ...block, props: { ...block.props, headline: next } }
       })
       const nextDoc = { ...doc, content } as PageData
       if (edited && fromPuckData(nextDoc, coreRegistry).ok) {
         await replaceSitePageDraftInTx(tx, session, { pageId: page.id, locale: locale as SiteLocale, page: nextDoc })
+        count += edited
       }
     }
   }
+  return count
 }
 
 /** True when a page in a language other than Chinese would show the company name in Chinese only. */

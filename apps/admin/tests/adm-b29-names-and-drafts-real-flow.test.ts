@@ -5,7 +5,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { createTestDb, type TestDb } from '@platform/db/testing'
-import type { ReactNode } from 'react'
+import { createElement, type ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { Db } from '../../../packages/db/src/client.ts'
@@ -13,6 +13,8 @@ import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { loadMigrations } from '../../../packages/db/src/migrations.ts'
 import { createPlatformBackendRuntime } from '../../../packages/orchestration/src/index.ts'
 import { createStorefrontWorker } from '../../storefront-worker/src/index.ts'
+import { BrandProfileWorkbench } from '../src/app/content/brand/brand-profile-workbench'
+import { resolveBrandReviewFromPatch } from '../src/app/content/brand/brand-visibility-model'
 import { publishReleaseAction } from '../src/app/editor/actions'
 import PreflightPage from '../src/app/onboarding/preflight/page'
 import { saveBrandProfile } from '../src/server/company-profile-settings'
@@ -95,6 +97,33 @@ const headline = async (s: Seller, route: string) =>
     )
   )[0]?.h
 
+const saveNames = (s: Seller, legalName: string, displayName: string) =>
+  saveBrandProfile(db, owner(s), {
+    locale: 'en',
+    profile: {
+      legalName,
+      displayName,
+      companyStory: '',
+      contactPhone: '',
+      contactEmail: '',
+      factoryAddress: '',
+      primaryColor: '#1d4ed8',
+      onPrimaryColor: '#ffffff',
+      fonts: { heading: 'system-ui', body: 'system-ui' } as never,
+    },
+    visibility: {},
+    expectedStoryRevision: null,
+  })
+
+const fetchText = async (s: Seller, at: string) => {
+  const html = await (await worker.fetch(new Request(`https://${s.host}${at}`))).text()
+  return {
+    h1: html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)?.[1] ?? '',
+    title: html.match(/<title>([\s\S]*?)<\/title>/)?.[1] ?? '',
+    header: html.match(/<header[\s\S]*?<\/header>/)?.[0] ?? '',
+  }
+}
+
 async function preflight(s: Seller) {
   currentSession.mockResolvedValue(owner(s))
   return renderToStaticMarkup(await PreflightPage())
@@ -153,13 +182,11 @@ describe('company name on a Chinese-registered company', () => {
     const before = await publishedHome(existing)
     expect(before.h1).toContain(CHINESE)
 
-    const colors = { primaryColor: '#1d4ed8', onPrimaryColor: '#ffffff', fonts: { heading: 'system-ui', body: 'system-ui' } as never }
-    await saveBrandProfile(db, owner(existing), {
-      locale: 'en',
-      profile: { legalName: LEGAL_EN, displayName: BRAND, companyStory: '', contactPhone: '', contactEmail: '', factoryAddress: '', ...colors },
-      visibility: {},
-      expectedStoryRevision: null,
-    })
+    const saved = await saveNames(existing, LEGAL_EN, BRAND)
+    expect(saved.updatedDraftTexts).toBeGreaterThan(0)
+    const notice = renderToStaticMarkup(createElement(BrandProfileWorkbench, { locale: 'en', initialReviewState: resolveBrandReviewFromPatch(200, saved) }))
+    expect(notice).toContain(`updated to the new company name: ${saved.updatedDraftTexts}. They go public at your next publish.`)
+    expect((await saveNames(existing, LEGAL_EN, BRAND)).updatedDraftTexts).toBe(0)
     expect(await headline(existing, '/')).toBe(BRAND)
     expect(await headline(existing, '/company')).toBe(`Why ${CHINESE} builds its own drivers`)
     // the live page changes only on the next publish
@@ -170,6 +197,21 @@ describe('company name on a Chinese-registered company', () => {
     expect(after.title).toContain(BRAND)
     expect(after.title).not.toContain(CHINESE)
     expect(await preflight(existing)).not.toContain('data-chinese-name')
+  }, 120_000)
+
+  it('a saved name reaches /company too, and an English legal name alone rules header, title and heading', async () => {
+    const s = await seller('b29-legal-only')
+    await publishedHome(s)
+    expect((await fetchText(s, '/company')).h1).toContain(CHINESE)
+    await saveNames(s, LEGAL_EN, '')
+    await publishedHome(s)
+    for (const at of ['/', '/company']) {
+      const page = await fetchText(s, at)
+      expect(page.h1, at).toContain(LEGAL_EN)
+      expect(page.title, at).toContain(LEGAL_EN)
+      expect(page.header, at).toContain(LEGAL_EN)
+      expect(page.title, at).not.toContain(CHINESE)
+    }
   }, 120_000)
 
   it('/settings shows the English legal name as the English name', async () => {
