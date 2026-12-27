@@ -1,4 +1,5 @@
 import { mapOpsRouteError, opsJsonFailure, opsJsonOk, requireOpsJsonMutation } from '@/server/ops-api-http'
+import { approveFreezeInTx } from '@/server/ops-enforcement'
 import { resolveOpsTenantDetailIdInDb } from '@/server/ops-workbench-loader'
 import { mutateOpsTenantGovernanceInDb, type OpsGovernanceOperation } from '../../../../../../../../../packages/db-repositories/src/ops-platform-wiring.ts'
 
@@ -40,6 +41,7 @@ export async function POST(request: Request, ctx: { params: Promise<{ tenantId: 
       idempotencyKey,
       freezeKind,
       staffActionId,
+      approveEnforcementFreeze: approveFreezeInTx,
     })
 
     return opsJsonOk(result)

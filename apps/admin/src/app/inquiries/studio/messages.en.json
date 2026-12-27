@@ -157,6 +157,11 @@
     }
   },
   "refusals": {
+    "daily_limit": {
+      "label": "Not sent",
+      "title": "Today's sending limit is reached",
+      "description": "This workspace has used its daily limit for platform e-mail. Your draft is kept. Send it again tomorrow, or send the text from your own mail app."
+    },
     "bounced": {
       "label": "Bounced",
       "title": "Bounced: the buyer's address refused this mail",
@@ -225,12 +230,22 @@
       "zalo": "Zalo"
     },
     "deliveryStatuses": {
+      "sent": "Sent",
       "delivered": "Delivered",
       "queued": "Queued",
       "failed": "Failed",
       "retrying": "Retrying",
       "unconfigured": "Channel Not Configured",
       "complained": "Complaint received"
+    },
+    "eventKinds": {
+      "NOTE": "Internal note",
+      "STATUS_CHANGE": "Status changed",
+      "ASSIGN": "Assigned",
+      "REPLY_DRAFTED": "Reply drafted",
+      "REPLY_SENT": "Reply submitted for sending",
+      "RISK_FLAG": "Risk flag",
+      "PAYMENT_CHANGE_ALERT": "Payment change alert"
     },
     "attemptsLabel": "{count} attempts",
     "retryDeliveryAction": "Retry Channel Delivery",

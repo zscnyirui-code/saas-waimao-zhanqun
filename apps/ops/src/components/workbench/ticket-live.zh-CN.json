@@ -27,7 +27,7 @@
   "claim": "领取工单",
   "replyLabel": "回复内容",
   "replySubmit": "发送回复",
-  "replyHint": "回复会保存到工单里；本页不会另发邮件通知。",
+  "replyHint": "回复保存在工单里。提交工单的成员会收到后台通知；除非关闭了此类邮件，还会收到一封邮件。",
   "replyEmpty": "请填写回复内容。",
   "saving": "正在保存…",
   "saved": "已保存。",
@@ -54,6 +54,7 @@
       "EXPIRED": "已到期"
     }
   },
+  "dsarWorkflow": "个人数据请求请到数据请求流程中办结",
   "resolve": "标记已解决",
   "close": "关闭工单",
   "list": {

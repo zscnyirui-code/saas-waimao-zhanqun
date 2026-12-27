@@ -338,10 +338,22 @@ export function MobileInquiriesLive({
           className="rounded-[var(--radius-card)] border border-line bg-surface px-5 py-8 text-center shadow-[var(--shadow-card)]"
         >
           <h2 className="text-base font-medium text-ink">
-            {items === null ? copy.notLoadedTitle : items.length === 0 && !statusFilter ? copy.emptyTitle : copy.emptyFilteredTitle}
+            {items === null
+              ? copy.notLoadedTitle
+              : search.query && !statusFilter
+                ? copy.noMatchTitle
+                : items.length === 0 && !statusFilter
+                  ? copy.emptyTitle
+                  : copy.emptyFilteredTitle}
           </h2>
           <p className="mx-auto mt-2 max-w-sm text-sm text-ink-muted">
-            {items === null ? copy.notLoadedBody : items.length === 0 && !statusFilter ? copy.emptyBody : copy.emptyFilteredBody}
+            {items === null
+              ? copy.notLoadedBody
+              : search.query && !statusFilter
+                ? copy.noMatchBody
+                : items.length === 0 && !statusFilter
+                  ? copy.emptyBody
+                  : copy.emptyFilteredBody}
           </p>
           <div className="mt-5">
             <Link

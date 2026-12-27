@@ -3,6 +3,7 @@
 import { useLocale } from 'next-intl'
 import { useEffect, useState } from 'react'
 import { getPasskey } from '@/components/passkey-ceremony'
+import { suspendedMessage } from './login-guard-model'
 import enCopy from './messages/en.json'
 import zhCnCopy from './messages/zh-CN.json'
 
@@ -34,6 +35,7 @@ export function PasskeySignIn({ nextPath }: { readonly nextPath: string | null }
         await pk.signalUnknownCredential?.({ rpId: options.rpId, credentialId: String(credential.id) })
         return setError(copy.passkeyUnknown)
       }
+      if (res.status === 423) return setError(suspendedMessage(copy, ((await res.json()) as { suspendedCategory?: string }).suspendedCategory))
       setError(copy.passkeyFailed)
     } catch (e) {
       if (!(e instanceof Error && (e.name === 'NotAllowedError' || e.name === 'AbortError'))) setError(copy.passkeyFailed)

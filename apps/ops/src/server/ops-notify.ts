@@ -28,3 +28,58 @@ export async function notifyMerchantMembers(
   )
   return res.rows.length
 }
+
+/** The event for an answer on this ticket, chosen by the merchant page that shows it; null when no page does. */
+function answerEvent(
+  ticket: { category: string; source: string; opened_by: string | null; context: Record<string, unknown>; buyer_request: boolean },
+  event: 'ticket.replied' | 'ticket.closed',
+): string | null {
+  const { context } = ticket
+  switch (ticket.category) {
+    case 'GENERAL':
+    case 'SITE':
+      // /settings/tickets lists a member's own tickets from the dashboard
+      return ticket.source === 'ADMIN' && ticket.opened_by ? event : null
+    case 'BILLING_DISPUTE':
+      // /wallet/refund-dispute shows the answer beside the disputed charge
+      return context.usageChargeId ? 'wallet.dispute_answered' : null
+    case 'DATA_SUBJECT_REQUEST':
+      if (context.kind || ticket.buyer_request) return 'privacy.request_answered'
+      return context.privacyContactId ? 'contact.privacy_answered' : null
+    default:
+      return null
+  }
+}
+
+/**
+ * Tells the member who opened a ticket (else the owners and admins) that staff answered or closed it: bell, plus an e-mail
+ * queued for the notification sweep. Once per dedupe key. ticketId null is a buyer's public request closed without a ticket.
+ */
+export async function notifyTicketAnswer(
+  tx: OpsTx,
+  input: { readonly tenantId: string; readonly ticketId: string | null; readonly event: 'ticket.replied' | 'ticket.closed'; readonly key: string },
+): Promise<void> {
+  let event: string | null = 'privacy.request_answered'
+  let openedBy: string | null = null
+  if (input.ticketId) {
+    const ticket = (
+      await tx.query<{ category: string; source: string; opened_by: string | null; context: Record<string, unknown>; buyer_request: boolean }>(
+        `SELECT t.category, t.source, t.opened_by, t.context,
+                EXISTS (SELECT 1 FROM data_subject_request d WHERE d.tenant_id = t.tenant_id AND d.ticket_id = t.id AND d.subject_kind = 'BUYER') AS buyer_request
+           FROM ticket t WHERE t.tenant_id = $1::uuid AND t.id = $2::uuid`,
+        [input.tenantId, input.ticketId],
+      )
+    ).rows[0]
+    if (!ticket) return
+    event = answerEvent(ticket, input.event)
+    openedBy = ticket.opened_by
+  }
+  if (!event) return
+  await tx.query(`SELECT a6_emit($1::uuid, $2, $3, '{}'::jsonb, $4::text[], $5::uuid)`, [
+    input.tenantId,
+    event,
+    `${event}:${input.key}`,
+    openedBy ? [] : ['member.manage'],
+    openedBy,
+  ])
+}

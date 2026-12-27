@@ -9,6 +9,8 @@ export interface SiteOverview {
   readonly live: { readonly version: number; readonly publishedAt: Date } | null
   readonly pageCount: number
   readonly changedSincePublish: number
+  /** The platform has the public site frozen or offline */
+  readonly offline: boolean
 }
 
 export async function loadSiteOverview(db: Db, session: AdminSession): Promise<SiteOverview | null> {
@@ -20,8 +22,10 @@ export async function loadSiteOverview(db: Db, session: AdminSession): Promise<S
       published_at: Date | null
       page_count: number
       changed_count: number
+      offline: boolean
     }>(
       `SELECT t.slug,
+              (t.status = 'SUSPENDED' OR t.site_status IN ('FROZEN', 'OFFLINE')) AS offline,
               (SELECT d.hostname FROM site_domain d WHERE d.tenant_id = s.tenant_id AND d.status = 'ACTIVE'
                 ORDER BY d.is_primary DESC, d.created_at LIMIT 1) AS custom_hostname,
               v.version,
@@ -48,5 +52,6 @@ export async function loadSiteOverview(db: Db, session: AdminSession): Promise<S
     live: row.published_at ? { version: row.version ?? 1, publishedAt: row.published_at } : null,
     pageCount: row.page_count,
     changedSincePublish: row.changed_count,
+    offline: row.offline,
   }
 }

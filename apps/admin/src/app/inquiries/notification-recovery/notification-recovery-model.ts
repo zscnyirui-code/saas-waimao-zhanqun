@@ -2,7 +2,7 @@ import type zhMessages from './messages.zh-CN.json'
 
 export type NotificationRecoveryMessages = typeof zhMessages
 
-export type DeliveryRecordStatus = 'delivered' | 'queued' | 'failed' | 'bounced' | 'complained'
+export type DeliveryRecordStatus = 'delivered' | 'sent' | 'queued' | 'failed' | 'bounced' | 'complained'
 export type RecoveryActorRole = 'owner' | 'admin' | 'editor' | 'sales' | 'finance' | 'viewer'
 
 export const INQUIRIES_LIST_ENDPOINT = '/api/merchant/inquiries'
@@ -122,9 +122,9 @@ export function normalizeDeliveryStatus(raw: unknown): DeliveryRecordStatus {
   if (lower === 'failed' || lower === 'suppressed' || lower === 'rejected' || lower === 'error' || lower === 'undeliverable') {
     return 'failed'
   }
-  if (lower === 'delivered' || lower === 'sent' || lower === 'accepted' || lower === 'completed') {
-    return 'delivered'
-  }
+  // accepted by the provider is not yet in the buyer's mailbox
+  if (lower === 'sent' || lower === 'accepted') return 'sent'
+  if (lower === 'delivered' || lower === 'completed') return 'delivered'
   return 'queued'
 }
 

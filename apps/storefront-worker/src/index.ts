@@ -6,6 +6,7 @@ import { handleApiRequest } from './api.ts'
 import { handleFormSelfTest } from './form-selftest.ts'
 import { buildSafeResponseHeaders, DEFAULT_MAX_JSON_BODY_BYTES, errorResponse, extractRequestHostname, jsonResponse, normalizeHostname } from './http.ts'
 import { handleInboundMail, INBOUND_MAIL_PATH } from './inbound-mail.ts'
+import { createSiteStateReader, siteUnavailableResponse } from './site-state.ts'
 import type { StorefrontWorkerApp, StorefrontWorkerConfig } from './types.ts'
 import { handlePaymentWebhookRequest } from './webhook.ts'
 import { handleWhatsappClick, WHATSAPP_CLICK_PATH, WHATSAPP_SCRIPT_PATH, withWhatsappClickScript } from './whatsapp-click.ts'
@@ -40,6 +41,7 @@ export function createStorefrontWorker(config: StorefrontWorkerConfig): Storefro
       ? Math.floor(config.maxJsonBodyBytes)
       : DEFAULT_MAX_JSON_BODY_BYTES
   const nowMs = config.nowMs ?? (() => Date.now())
+  const readSiteState = createSiteStateReader(config.pgEdge?.edgeDb, () => config.runtime.adapters.edgeKv)
 
   return {
     async fetch(request: Request): Promise<Response> {
@@ -80,6 +82,12 @@ export function createStorefrontWorker(config: StorefrontWorkerConfig): Storefro
         if (url.pathname === INBOUND_MAIL_PATH) {
           return await handleInboundMail(request, config.pgEdge, nowMs())
         }
+
+        // C7-09: a frozen, suspended or taken-down site serves neither pages nor its own endpoints. The payment and mail
+        // webhooks above come from providers, not from the site, and are still recorded.
+        const siteState = await readSiteState(hostname)
+        const isApi = url.pathname === '/_api' || url.pathname.startsWith('/_api/')
+        if (isApi && (siteState === 'FROZEN' || siteState === 'OFFLINE')) return siteUnavailableResponse(siteState)
 
         // D1-11：WhatsApp 点击记录与它的页面脚本
         if (url.pathname === WHATSAPP_SCRIPT_PATH || url.pathname === WHATSAPP_CLICK_PATH) {
@@ -130,6 +138,7 @@ export function createStorefrontWorker(config: StorefrontWorkerConfig): Storefro
             pathname: url.pathname,
             query,
             headers: safeHeaders,
+            storedSiteState: siteState ?? undefined,
           },
           nowMs(),
         )
@@ -146,6 +155,7 @@ export function createStorefrontWorker(config: StorefrontWorkerConfig): Storefro
                 pathname: `${localePrefix}/quote${checkoutSuffix}`,
                 query,
                 headers: safeHeaders,
+                storedSiteState: siteState ?? undefined,
               },
               nowMs(),
             )

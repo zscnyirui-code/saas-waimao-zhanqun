@@ -1,5 +1,6 @@
 // I5-04：本人的数据主体请求列表与提交；导出和删除要先用验证器动态码核实身份。
 import { z } from 'zod'
+import { BUYER_PAGE_SIZE, countBuyerRequests, listBuyerRequests } from '@/server/buyer-privacy'
 import { getDb } from '@/server/db'
 import { createPrivacyRequest, listPrivacyRequests, verifyRequesterCode } from '@/server/privacy-requests'
 import { currentSession } from '@/server/session'
@@ -16,11 +17,24 @@ const schema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('erasure'), reason: text, recoveryWindowDays: z.number(), stepUpCode }),
 ])
 
-export async function GET(): Promise<Response> {
+export async function GET(request?: Request): Promise<Response> {
   try {
     const session = await currentSession()
     if (!session) return ticketFailure('unauthenticated')
-    return Response.json(await listPrivacyRequests(await getDb(), session), { headers: PRIVATE_HEADERS })
+    const db = await getDb()
+    const own = await listPrivacyRequests(db, session)
+    const asked = Number(request ? new URL(request.url).searchParams.get('buyerPage') : 1)
+    const buyerPage = Number.isInteger(asked) && asked > 0 && asked <= 100_000 ? asked : 1
+    return Response.json(
+      {
+        ...own,
+        buyerRequests: await listBuyerRequests(db, session, buyerPage),
+        buyerTotal: await countBuyerRequests(db, session),
+        buyerPage,
+        buyerPageSize: BUYER_PAGE_SIZE,
+      },
+      { headers: PRIVATE_HEADERS },
+    )
   } catch (error) {
     return ticketError(error)
   }

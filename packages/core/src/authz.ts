@@ -11,6 +11,8 @@ export const isRole = (v: unknown): v is Role => typeof v === 'string' && (ROLES
 /** 平台员工的角色（运营台，I1-08：最小权限）。数据库 staff_account.role 的取值与此一致。 */
 export const STAFF_ROLES = ['PLATFORM_ADMIN', 'OPERATIONS', 'SUPPORT', 'FINANCE_OPS', 'REVIEWER'] as const
 export type StaffRole = (typeof STAFF_ROLES)[number]
+/** Who may freeze, unfreeze, take down or restore a tenant: the server guard and the console screens read this list */
+export const TENANT_GOVERNANCE_ROLES: readonly StaffRole[] = ['PLATFORM_ADMIN', 'OPERATIONS', 'REVIEWER']
 
 export const PERMISSIONS = [
   'member.manage',

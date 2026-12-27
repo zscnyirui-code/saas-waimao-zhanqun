@@ -7,6 +7,7 @@ import { SalesInquiriesDesktop } from '@/components/desktop/sales-inquiries'
 import { parseDesktopViewState } from '@/components/desktop/sales-view-state'
 import { MobileInquiriesLive } from '@/components/mobile/mobile-inquiries-live'
 import { parseMobileViewState } from '@/components/mobile/view-state'
+import { roleGate } from '@/components/role-gate'
 import { Button } from '@/components/ui/button'
 import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
 import { getDb } from '@/server/db'
@@ -32,6 +33,8 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
   let followUps: FollowUpSnapshot | null | undefined
   const hasWorkspaceData = hasConfiguredDatabaseUrl() && isValidUuid(session.tenantId) && isValidUuid(session.userId)
   if (hasWorkspaceData) {
+    const denied = await roleGate(session, 'inquiries', '/inquiries')
+    if (denied) return denied
     try {
       followUps = await syncFollowUps(await getDb(), session)
     } catch (error) {

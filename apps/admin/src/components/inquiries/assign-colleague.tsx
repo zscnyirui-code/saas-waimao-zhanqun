@@ -36,7 +36,7 @@ export function AssignColleague({
 }: {
   inquiryId: string
   locale: string
-  onAssigned: (inquiry: { assigneeId?: string; status?: string }, message: string) => void
+  onAssigned: (inquiry: { assigneeId?: string; assigneeName?: string | null; status?: string }, message: string) => void
 }) {
   const t = COPY[locale === 'en' ? 'en' : 'zh-CN']
   const selectId = useId()
@@ -75,7 +75,7 @@ export function AssignColleague({
         body: JSON.stringify({ assigneeId: userId }),
       })
       if (!res.ok) return setNote({ text: res.status === 403 ? t.denied : t.failed, failed: true })
-      const data = (await res.json()) as { inquiry?: { assigneeId?: string; status?: string } }
+      const data = (await res.json()) as { inquiry?: { assigneeId?: string; assigneeName?: string | null; status?: string } }
       const message = `${t.done} ${members.find((m) => m.userId === userId)?.displayName ?? ''}`
       setNote({ text: message, failed: false })
       onAssigned(data.inquiry ?? { assigneeId: userId }, message)

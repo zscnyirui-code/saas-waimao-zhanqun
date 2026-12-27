@@ -42,6 +42,7 @@ type FieldErrorCode = 'EMPTY' | 'INVALID_FORMAT'
 function getStatusPillClass(status: NormalizedDeliveryRecord['status']): string {
   switch (status) {
     case 'delivered':
+    case 'sent':
       return 'border-success/30 bg-success-soft text-success'
     case 'queued':
       return 'border-warn/30 bg-warn-soft text-warn'
@@ -79,6 +80,8 @@ export function InquiryNotificationRecoveryWorkbench({
     initialSnapshot ? !initialSnapshot.mailChannelConfigured : initialMailChannelConfigured === false,
   )
   const [permissionReadonly, setPermissionReadonly] = useState<boolean>(initialSnapshot ? !initialSnapshot.canResend : initialActorRole === 'viewer')
+  // the data call was refused: nothing was read, so nothing can be called healthy
+  const [refused, setRefused] = useState(false)
 
   const [fallbackDrafts, setFallbackDrafts] = useState<Readonly<Record<string, string>>>({})
   const [fieldErrors, setFieldErrors] = useState<Readonly<Record<string, FieldErrorCode | undefined>>>({})
@@ -122,6 +125,7 @@ export function InquiryNotificationRecoveryWorkbench({
           if (signal?.aborted) return
 
           if (listRes.status === 403) {
+            setRefused(true)
             setPermissionReadonly(true)
             setSnapshot(
               parseDeliveriesSnapshotPayload({ items: [] }, 'readonly-inquiry', {
@@ -169,6 +173,7 @@ export function InquiryNotificationRecoveryWorkbench({
         if (signal?.aborted) return
 
         if (delivRes.status === 403) {
+          setRefused(true)
           setPermissionReadonly(true)
           const fallbackSnap = parseDeliveriesSnapshotPayload({ inquiryId: activeId, items: [], actorRole: 'viewer' }, activeId, {
             actorRole: 'viewer',
@@ -572,6 +577,12 @@ export function InquiryNotificationRecoveryWorkbench({
           <p className="type-caption text-ink-muted">{copy.kpi.delivered}</p>
           <p className="mt-1 text-2xl font-semibold tabular-nums text-success">{snapshot.deliveredCount}</p>
         </div>
+        {snapshot.records.some((r) => r.status === 'sent') ? (
+          <div className="min-w-0 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
+            <p className="type-caption text-ink-muted">{copy.kpi.sent}</p>
+            <p className="mt-1 text-2xl font-semibold tabular-nums text-ink">{snapshot.records.filter((r) => r.status === 'sent').length}</p>
+          </div>
+        ) : null}
         <div className="min-w-0 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
           <p className="type-caption text-ink-muted">{copy.kpi.queued}</p>
           <p className="mt-1 text-2xl font-semibold tabular-nums text-warn">{snapshot.queuedCount}</p>
@@ -720,7 +731,7 @@ export function InquiryNotificationRecoveryWorkbench({
             })}
           </div>
         </section>
-      ) : (
+      ) : refused ? null : (
         <section
           data-recovery-healthy="true"
           role="status"

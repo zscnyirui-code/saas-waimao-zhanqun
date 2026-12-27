@@ -1,6 +1,6 @@
 'use client'
 
-import { currencyExponent } from '@platform/core'
+import { currencyExponent, TENANT_GOVERNANCE_ROLES } from '@platform/core'
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
 import directoryEn from '@/app/tenant-directory/messages.en.json'
 import directoryZh from '@/app/tenant-directory/messages.zh-CN.json'
@@ -11,6 +11,7 @@ import zhCN from '../messages/zh-CN.json'
 import { ReviewGate } from '../review-gate/review-gate'
 import { formatKualaLumpurDateTime, fromOpsStaffActionRecord, type ReviewGateRecord } from '../review-gate/review-gate-model'
 import { type JitReadOnlyState, parseJitState } from './detail-state'
+import { emergencySwitchNotice, restoredStillFrozenNotice } from './emergency-switch-notice'
 import {
   createClientIdempotencyKey,
   OpsClientApiError,
@@ -172,8 +173,17 @@ export function TenantDetailWorkbench({
     setRevokeNotice(td.jit.revokePendingNotice)
   }
 
-  // A frozen tenant can only be unfrozen and the reverse
-  const activeFreezeMode = isLive ? (detail?.tenant.status === 'SUSPENDED' ? 'unfreeze' : 'freeze') : freezeMode
+  // Only roles the server accepts are offered the governance controls; without a database there is no role to check
+  const staffRole = liveDetail?.staff?.staffRole
+  const canGovern = !staffRole || TENANT_GOVERNANCE_ROLES.includes(staffRole)
+
+  // A frozen tenant can only be unfrozen and the reverse. A site freeze with no enforcement record has no other way out.
+  const unrecordedFreeze = Boolean(isLive && detail?.tenant.unrecordedSiteFreeze && detail.tenant.status !== 'SUSPENDED')
+  const activeFreezeMode = isLive
+    ? detail?.tenant.status === 'SUSPENDED' || (unrecordedFreeze && freezeMode === 'unfreeze')
+      ? 'unfreeze'
+      : 'freeze'
+    : freezeMode
 
   const handleFreezeSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -275,11 +285,12 @@ export function TenantDetailWorkbench({
     setEmergencyNotice('')
     try {
       const nextOp = detail.tenant.siteStatus === 'OFFLINE' ? 'EMERGENCY_RESTORE' : 'EMERGENCY_OFFLINE'
-      await submitOpsGovernanceClientRequest(tenantId, {
+      const result = await submitOpsGovernanceClientRequest(tenantId, {
         operation: nextOp,
         reason: trimmed,
         idempotencyKey: createClientIdempotencyKey('ops-detail-emg'),
       })
+      setJitNotice(nextOp === 'EMERGENCY_RESTORE' && result.tenant.siteStatus === 'FROZEN' ? restoredStillFrozenNotice(isEn) : '')
       await refreshLiveDetail()
       setEmergencyModalOpen(false)
     } catch (error) {
@@ -374,9 +385,11 @@ export function TenantDetailWorkbench({
             hint={
               isLive && detail && detail.edgeRoutes.length > 0
                 ? detail.edgeRoutes.map((route) => `${route.hostname} (${siteStatus(route.siteStatus)})`).join(', ')
-                : isLive
-                  ? td.live.noRoutesHint
-                  : td.cards.trustTier.hint
+                : isLive && detail?.tenant.primaryDomain
+                  ? `${detail.tenant.primaryDomain} (${siteStatus(detail.tenant.siteStatus)})`
+                  : isLive
+                    ? td.live.noRoutesHint
+                    : td.cards.trustTier.hint
             }
           />
           <KpiCard
@@ -465,20 +478,49 @@ export function TenantDetailWorkbench({
               </button>
             )}
 
-            <button
-              type="button"
-              data-ops-action="freeze-toggle"
-              onClick={() => {
-                setFreezeReasonError(false)
-                setFreezeNotice('')
-                setFreezeModalOpen(true)
-              }}
-              className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-sm font-medium text-ink hover:bg-surface-hover"
-            >
-              {td.actions.freezeButton}
-            </button>
+            {canGovern ? (
+              <button
+                type="button"
+                data-ops-action="freeze-toggle"
+                onClick={() => {
+                  setFreezeMode('freeze')
+                  setFreezeReasonError(false)
+                  setFreezeNotice('')
+                  setFreezeModalOpen(true)
+                }}
+                className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-sm font-medium text-ink hover:bg-surface-hover"
+              >
+                {td.actions.freezeButton}
+              </button>
+            ) : null}
 
-            {isLive && detail ? (
+            {canGovern && unrecordedFreeze ? (
+              <button
+                type="button"
+                data-ops-action="unfreeze-site"
+                onClick={() => {
+                  setFreezeMode('unfreeze')
+                  setFreezeReasonError(false)
+                  setFreezeNotice('')
+                  setFreezeModalOpen(true)
+                }}
+                className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-sm font-medium text-ink hover:bg-surface-hover"
+              >
+                {isEn ? 'Unfreeze site' : '解除站点冻结'}
+              </button>
+            ) : null}
+
+            {isLive && detail?.tenant.siteStatus === 'FROZEN' && !detail.tenant.unrecordedSiteFreeze ? (
+              <a
+                href="/enforcement"
+                data-ops-action="lift-site-freeze"
+                className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-sm font-medium text-ink hover:bg-surface-hover"
+              >
+                {isEn ? 'Lift the site freeze in Enforcement' : '到处置页面解除站点冻结'}
+              </a>
+            ) : null}
+
+            {canGovern && isLive && detail ? (
               <button
                 type="button"
                 data-ops-action="emergency-offline-toggle"
@@ -558,6 +600,7 @@ export function TenantDetailWorkbench({
           externalRecords={liveGateRecords}
           isLiveConnected={isLive}
           persistedOnly={isLive}
+          canDecide={canGovern}
           onRecordSubmitted={handleReviewGateSubmitLive}
           onRecordApproved={handleReviewGateApproveLive}
         />
@@ -781,11 +824,7 @@ export function TenantDetailWorkbench({
           closeLabel={wb.common.close}
         >
           <form onSubmit={handleEmergencySubmit} className="space-y-4" noValidate>
-            <PolicyNotice tone="warn">
-              {isEn
-                ? 'Updates tenant.site_status and edge_route.site_status immediately and writes an immutable audit_log entry.'
-                : '立即同步更新租户与边缘域名路由状态（edge_route），并在同一事务写入不可篡改审计日志。'}
-            </PolicyNotice>
+            <PolicyNotice tone="warn">{emergencySwitchNotice(detail.tenant, isEn)}</PolicyNotice>
 
             <div>
               <label htmlFor={emergencyReasonId} className="block text-xs font-medium text-ink-muted">

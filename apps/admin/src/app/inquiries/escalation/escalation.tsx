@@ -198,6 +198,7 @@ export function Escalation({ t }: { t: typeof en }) {
     >
       <div ref={feedback} tabIndex={-1} className="space-y-2">
         <p className="text-ink-muted">{t.scope}</p>
+        <p className="text-ink-muted">{t.cadence}</p>
         <div role="status" className="empty:hidden">
           {busy && t[state.phase]}
           {state.phase === 'view' && state.notice && t[state.notice]}

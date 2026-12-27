@@ -44,6 +44,7 @@ interface InquiryDetailPayload {
     readonly channel: string
     readonly status: string
     readonly assigneeId: string | null
+    readonly assigneeName?: string | null
     readonly message: string
     readonly receivedAtIso: string
     readonly piiRedacted: boolean
@@ -245,7 +246,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
         closeSheet()
         return
       }
-      const data = (await res.json()) as { inquiry?: { assigneeId?: string; status?: string } }
+      const data = (await res.json()) as { inquiry?: { assigneeId?: string; assigneeName?: string | null; status?: string } }
       setDetail((prev) =>
         prev
           ? {
@@ -253,6 +254,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
               inquiry: {
                 ...prev.inquiry,
                 assigneeId: data.inquiry?.assigneeId ?? prev.inquiry.assigneeId,
+                assigneeName: data.inquiry?.assigneeName ?? null,
                 status: data.inquiry?.status ?? prev.inquiry.status,
               },
             }
@@ -486,7 +488,8 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
                 ...prev,
                 inquiry: {
                   ...prev.inquiry,
-                  status: prev.inquiry.status === 'NEW' ? 'IN_PROGRESS' : prev.inquiry.status,
+                  // only a mail the provider accepted answers the inquiry
+                  status: prev.inquiry.status === 'NEW' && out.status === 'SENT' ? 'IN_PROGRESS' : prev.inquiry.status,
                 },
                 thread: prev.thread && [
                   ...prev.thread,
@@ -670,7 +673,9 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
               </div>
               <div className="flex flex-wrap justify-between gap-2 py-2">
                 <dt className="text-ink-muted">{copy.fields.assignee}</dt>
-                <dd className="min-w-0 break-words font-medium text-ink">{detail.inquiry.assigneeId ? copy.assignedValue : copy.unassignedValue}</dd>
+                <dd className="min-w-0 break-words font-medium text-ink">
+                  {detail.inquiry.assigneeId ? (detail.inquiry.assigneeName ?? copy.assignedValue) : copy.unassignedValue}
+                </dd>
               </div>
             </dl>
           </section>
@@ -690,7 +695,9 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-base font-semibold text-ink">{copy.replySectionTitle}</h2>
                 {draftStatus ? (
-                  <span className="inline-flex rounded-[var(--radius-pill)] bg-surface-muted px-2.5 py-0.5 text-xs text-ink-muted">{draftStatus}</span>
+                  <span className="inline-flex rounded-[var(--radius-pill)] bg-surface-muted px-2.5 py-0.5 text-xs text-ink-muted">
+                    {(copy.draftStatuses as Record<string, string>)[draftStatus] ?? draftStatus}
+                  </span>
                 ) : null}
               </div>
 
@@ -907,7 +914,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
                     inquiryId={inquiryId}
                     locale={locale}
                     onAssigned={(assigned, message) => {
-                      setDetail((prev) => (prev ? { ...prev, inquiry: { ...prev.inquiry, ...assigned } } : prev))
+                      setDetail((prev) => (prev ? { ...prev, inquiry: { ...prev.inquiry, assigneeName: null, ...assigned } } : prev))
                       setStatusMessage(message)
                       closeSheet()
                     }}

@@ -5,6 +5,9 @@
     "status": {
       "live": "Published",
       "draft": "Draft, not published yet",
+      "offline": "Offline",
+      "offlineNotice": "The platform has taken this site offline. Visitors cannot open it or send inquiries.",
+      "offlineDetails": "View platform actions",
       "address": "Site address",
       "futureAddress": "Address after publishing",
       "noAddress": "Not available in this environment",

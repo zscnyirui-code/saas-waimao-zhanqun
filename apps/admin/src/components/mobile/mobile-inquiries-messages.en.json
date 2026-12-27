@@ -19,6 +19,8 @@
     "notLoadedBody": "Tap Load inquiries above to fetch live buyer inquiries for this workspace.",
     "emptyTitle": "No inquiries yet",
     "emptyBody": "Buyer inquiries will appear here after your site goes live. Publish your website first.",
+    "noMatchTitle": "No inquiries match this search",
+    "noMatchBody": "Change or clear the search to see your inquiries.",
     "emptyFilteredTitle": "No inquiries match this filter",
     "emptyFilteredBody": "Switch to another status tab or tap Refresh to check for new submissions.",
     "emptyAction": "Go to Website",
@@ -113,6 +115,7 @@
     "defaultDraftBody": "Thank you for your inquiry. We have reviewed your project requirements. Please note unit price and lead time are pending final confirmation: [TBD].",
     "defaultDraftTranslation": "Merchant reference: project requirements reviewed; pricing and lead time pending confirmation.",
     "defaultPendingPriceLabel": "Unit price & MOQ confirmation",
+    "draftStatuses": { "DRAFT": "Draft", "SENT": "Submitted for sending", "DISCARDED": "Discarded" },
     "sentReceipt": "The mail service accepted your reply to the buyer.",
     "sendFailedReceipt": "The reply was not sent: the mail service did not accept it."
   }

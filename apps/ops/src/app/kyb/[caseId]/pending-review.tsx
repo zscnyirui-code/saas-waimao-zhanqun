@@ -18,7 +18,9 @@ const COPY = {
     noMerchantMessage: 'No message was written for the merchant.',
     level: 'Risk level',
     levels: { LOW: 'Low', MEDIUM: 'Medium', HIGH: 'High' },
-    waiting: 'It takes effect only after a different staff member with review rights confirms it here.',
+    waiting: (roles: string) => `It takes effect only after a different staff member with the ${roles} role confirms it here.`,
+    roles: { PLATFORM_ADMIN: 'platform administrator', OPERATIONS: 'operations', SUPPORT: 'support', FINANCE_OPS: 'finance', REVIEWER: 'reviewer' },
+    or: ' or ',
     note: 'Your review note (4-2000 characters)',
     confirm: 'Confirm and apply',
     saving: 'Saving…',
@@ -35,7 +37,9 @@ const COPY = {
     noMerchantMessage: '没有给商户写留言。',
     level: '风险等级',
     levels: { LOW: '低', MEDIUM: '中', HIGH: '高' },
-    waiting: '要由另一位有复核权限的员工在这里确认后才生效。',
+    waiting: (roles: string) => `要由另一位${roles}角色的员工在这里确认后才生效。`,
+    roles: { PLATFORM_ADMIN: '平台管理员', OPERATIONS: '运营', SUPPORT: '客服', FINANCE_OPS: '财务运营', REVIEWER: '审核员' },
+    or: '或',
     note: '你的复核意见（4 到 2000 字）',
     confirm: '确认并生效',
     saving: '正在保存……',
@@ -122,7 +126,7 @@ export function KybPendingReview({ locale, ...pending }: OpsPendingKybReview & {
           </button>
         </form>
       ) : (
-        <p className="text-ink-muted">{c.waiting}</p>
+        <p className="text-ink-muted">{c.waiting(pending.confirmRoles.map((role) => c.roles[role]).join(c.or))}</p>
       )}
       <p role="status" aria-live="polite" className="font-medium">
         {notice}

@@ -5,7 +5,8 @@ import { createHash, randomUUID } from 'node:crypto'
 import { AppError, type StaffRole } from '@platform/core'
 import { scrubDsarRawUuids, toDsarShortRef } from '@/app/dsar-workflow/dsar-workflow-model'
 import type { getOpsDb } from '@/server/db'
-import { buildBuyerExport, eraseBuyer, erasureReceipt } from '@/server/dsar-buyer-data'
+import { type BuyerRef, buildBuyerExport, buyerRefForAddress, eraseBuyer, erasureReceipt } from '@/server/dsar-buyer-data'
+import { notifyTicketAnswer } from '@/server/ops-notify'
 import { loadLegalHoldsByTenant } from '@/server/ops-tenant-offboard'
 import { isValidOpsUuid, verifyOpsPlatformStaffInDb } from '../../../../packages/db-repositories/src/ops-platform-wiring.ts'
 
@@ -37,6 +38,8 @@ export interface OpsDsarCase {
   readonly receivedAt: string
   readonly dueAt: string
   readonly identityVerifiedAt: string | null
+  /** When a buyer's public request was announced in the merchant's dashboard */
+  readonly merchantNotifiedAt: string | null
   readonly handlerName: string | null
   readonly outcomeNote: string | null
   readonly exportedAt: string | null
@@ -59,7 +62,9 @@ const KIND_BY_CONTEXT: Record<string, OpsDsarKind> = {
   export: 'PORTABILITY',
   erase: 'ERASURE',
 }
-type TicketContext = { kind?: string; note?: string; exportFormat?: string | null; privacyContactId?: string; action?: string }
+type TicketContext = { kind?: string; note?: string; exportFormat?: string | null; privacyContactId?: string; privacyRequestId?: string; action?: string }
+/** Filed by the merchant for a buyer: named by the contact, or by the public request when there is no contact */
+const forBuyer = (context: TicketContext) => Boolean(context.privacyContactId || context.privacyRequestId)
 const RETENTION_LABEL: Record<string, readonly [string, string]> = {
   PAYMENT_RECORD: ['payment records', '收款记录'],
   WALLET_RECORD: ['wallet records', '钱包账目'],
@@ -92,14 +97,15 @@ export async function readOpsDsarFromDb(
          SELECT k.id AS ticket_id, d.id AS request_id, k.tenant_id, k.opened_by, k.context, k.status AS ticket_status,
                 k.created_at AS filed_at, k.resolution_due_at, k.assignee_id
            FROM ticket k LEFT JOIN data_subject_request d ON d.tenant_id = k.tenant_id AND d.ticket_id = k.id
-          WHERE k.category = 'DATA_SUBJECT_REQUEST' AND k.context ?| array['kind', 'privacyContactId']
+          WHERE k.category = 'DATA_SUBJECT_REQUEST' AND k.context ?| array['kind', 'privacyContactId', 'privacyRequestId']
          UNION ALL
          SELECT NULL, d.id, d.tenant_id, d.subject_user_id, NULL, NULL, d.received_at, d.due_at, NULL
            FROM data_subject_request d
-          WHERE NOT EXISTS (SELECT 1 FROM ticket k WHERE k.id = d.ticket_id AND k.context ?| array['kind', 'privacyContactId'])
+          WHERE NOT EXISTS (SELECT 1 FROM ticket k WHERE k.id = d.ticket_id AND k.context ?| array['kind', 'privacyContactId', 'privacyRequestId'])
        )
        SELECT f.*, d.request_type, d.status, d.identity_verified_at, d.due_at, d.outcome_note, d.details, d.requester_email,
-              d.requester_name, u.email, u.display_name, h.display_name AS handler_name, ${TENANT_NAME} AS tenant_name, c.name AS buyer_name, c.email AS buyer_email
+              d.requester_name, (SELECT min(n.created_at) FROM notification n WHERE n.tenant_id = f.tenant_id
+                 AND n.event_type = 'privacy.request_received' AND n.dedupe_key = 'privacy.request_received:' || f.request_id) AS merchant_notified_at, u.email, u.display_name, h.display_name AS handler_name, ${TENANT_NAME} AS tenant_name, c.name AS buyer_name, c.email AS buyer_email
          FROM filed f
          JOIN tenant t ON t.id = f.tenant_id
          LEFT JOIN data_subject_request d ON d.id = f.request_id
@@ -122,7 +128,7 @@ export async function readOpsDsarFromDb(
     )
     const cases = rows.map((r): OpsDsarCase => {
       const context = (r.context ?? {}) as TicketContext
-      const source = !r.ticket_id ? 'BUYER_SITE' : context.privacyContactId ? 'BUYER_FILED' : 'MEMBER'
+      const source = !r.ticket_id ? 'BUYER_SITE' : forBuyer(context) ? 'BUYER_FILED' : 'MEMBER'
       const caseId = String(r.ticket_id ?? r.request_id).toLowerCase()
       const targetType = r.ticket_id ? 'ticket' : 'data_subject_request'
       const mine = steps.rows.filter((s) => s.target_type === targetType && String(s.target_id).toLowerCase() === caseId)
@@ -137,7 +143,10 @@ export async function readOpsDsarFromDb(
         shortRef: toDsarShortRef(caseId, 'CSR'),
         kind: (r.request_type as OpsDsarKind) ?? KIND_BY_CONTEXT[context.kind ?? context.action ?? ''] ?? 'ACCESS',
         source,
-        buyer: source === 'BUYER_FILED' && canSeeContact ? [r.buyer_name, r.buyer_email].filter(Boolean).join(' · ') || null : null,
+        buyer:
+          source === 'BUYER_FILED' && canSeeContact
+            ? [r.buyer_name, r.buyer_email].filter(Boolean).join(' · ') || (context.privacyRequestId ? email : null)
+            : null,
         tenantName: String(r.tenant_name),
         requester: canSeeContact ? (name ? `${name} <${email}>` : email) : `***@${email.split('@')[1] ?? ''}`,
         note: scrubDsarRawUuids(rawNote, 'CSR'),
@@ -147,6 +156,7 @@ export async function readOpsDsarFromDb(
         receivedAt: iso(r.filed_at) as string,
         dueAt: iso(r.due_at ?? r.resolution_due_at) ?? new Date(Date.parse(iso(r.filed_at) as string) + 30 * DAY_MS).toISOString(),
         identityVerifiedAt: iso(r.identity_verified_at ?? mine.find((s) => s.action === 'privacy.request.verify')?.created_at),
+        merchantNotifiedAt: iso(r.merchant_notified_at),
         handlerName: (r.handler_name as string | null) ?? null,
         outcomeNote: rawOutcome,
         exportedAt: iso(mine.findLast((s) => s.action === 'privacy.request.export')?.created_at),
@@ -204,7 +214,7 @@ async function resolveDsarTarget(db: OpsDb, staffId: string, rawRef: string, rea
         await tx.query<{ id: string; tenant_id: string }>(
           `SELECT id::text AS id, tenant_id::text AS tenant_id
              FROM ticket
-            WHERE id = $1::uuid AND category = 'DATA_SUBJECT_REQUEST' AND context ?| array['kind', 'privacyContactId']`,
+            WHERE id = $1::uuid AND category = 'DATA_SUBJECT_REQUEST' AND context ?| array['kind', 'privacyContactId', 'privacyRequestId']`,
           [normalized],
         )
       ).rows[0]
@@ -216,7 +226,7 @@ async function resolveDsarTarget(db: OpsDb, staffId: string, rawRef: string, rea
           `SELECT d.id::text AS id, d.tenant_id::text AS tenant_id
              FROM data_subject_request d
             WHERE d.id = $1::uuid
-              AND NOT EXISTS (SELECT 1 FROM ticket k WHERE k.id = d.ticket_id AND k.context ?| array['kind', 'privacyContactId'])`,
+              AND NOT EXISTS (SELECT 1 FROM ticket k WHERE k.id = d.ticket_id AND k.context ?| array['kind', 'privacyContactId', 'privacyRequestId'])`,
           [normalized],
         )
       ).rows[0]
@@ -231,11 +241,11 @@ async function resolveDsarTarget(db: OpsDb, staffId: string, rawRef: string, rea
       await tx.query<{ kind: 'TICKET' | 'BUYER_SITE'; id: string; tenant_id: string }>(
         `SELECT 'TICKET'::text AS kind, k.id::text AS id, k.tenant_id::text AS tenant_id
            FROM ticket k
-          WHERE k.category = 'DATA_SUBJECT_REQUEST' AND k.context ?| array['kind', 'privacyContactId']
+          WHERE k.category = 'DATA_SUBJECT_REQUEST' AND k.context ?| array['kind', 'privacyContactId', 'privacyRequestId']
          UNION ALL
          SELECT 'BUYER_SITE'::text AS kind, d.id::text AS id, d.tenant_id::text AS tenant_id
            FROM data_subject_request d
-          WHERE NOT EXISTS (SELECT 1 FROM ticket k WHERE k.id = d.ticket_id AND k.context ?| array['kind', 'privacyContactId'])`,
+          WHERE NOT EXISTS (SELECT 1 FROM ticket k WHERE k.id = d.ticket_id AND k.context ?| array['kind', 'privacyContactId', 'privacyRequestId'])`,
       )
     ).rows.filter((row) => toDsarShortRef(row.id.toLowerCase(), 'CSR') === targetShortRef)
 
@@ -269,7 +279,7 @@ async function lockCase(tx: OpsTx, target: ResolvedTarget): Promise<OpenCase> {
   const ticket = (
     await tx.query<Row>(
       `SELECT tenant_id, opened_by, status, context, created_at, resolution_due_at
-         FROM ticket WHERE id = $1::uuid AND category = 'DATA_SUBJECT_REQUEST' AND context ?| array['kind', 'privacyContactId'] FOR UPDATE`,
+         FROM ticket WHERE id = $1::uuid AND category = 'DATA_SUBJECT_REQUEST' AND context ?| array['kind', 'privacyContactId', 'privacyRequestId'] FOR UPDATE`,
       [target.id],
     )
   ).rows[0]
@@ -333,6 +343,15 @@ function text(value: unknown, min: number, max: number): string {
   const out = typeof value === 'string' ? value.trim() : ''
   if (out.length < min || out.length > max) throw new AppError('invalid_input', 'text length out of range')
   return out
+}
+
+/** A staff answer on a data request ticket, announced to the member who filed it */
+async function answer(tx: OpsTx, tenantId: string, ticketId: string, staffId: string, reply: string) {
+  const { rows } = await tx.query<{ id: string }>(
+    `INSERT INTO ticket_message (tenant_id, ticket_id, author_type, author_id, body) VALUES ($1::uuid, $2::uuid, 'STAFF', $3::uuid, $4) RETURNING id`,
+    [tenantId, ticketId, staffId, reply],
+  )
+  await notifyTicketAnswer(tx, { tenantId, ticketId, event: 'ticket.replied', key: String(rows[0]?.id) })
 }
 
 async function withCase<T>(
@@ -407,6 +426,7 @@ async function handleBuyerSite(tx: OpsTx, found: OpenBuyerSiteCase, staffId: str
       WHERE id = $1::uuid`,
     [requestId, reply, staffId],
   )
+  await notifyTicketAnswer(tx, { tenantId, ticketId: null, event: 'ticket.closed', key: requestId })
   return audit(tx, tenantId, staffId, 'close', 'data_subject_request', requestId, reason, { outcome: 'REJECTED' })
 }
 
@@ -417,6 +437,13 @@ async function handleBuyerSite(tx: OpsTx, found: OpenBuyerSiteCase, staffId: str
 async function handleBuyerFiled(tx: OpsTx, found: OpenTicketCase, staffId: string, ticketId: string, reason: string, body: Readonly<Record<string, unknown>>) {
   const { tenantId, openedBy } = found
   const { action: wanted, privacyContactId: contactId = '' } = found.context
+  // without a contact the buyer is the address of the linked public request (only i5_link_buyer_request links one)
+  const buyer = async (): Promise<BuyerRef> => {
+    if (contactId) return { contactId }
+    const email = found.request?.requester_email
+    if (!email) throw new AppError('precondition_failed', 'the buyer request is not linked to this ticket')
+    return buyerRefForAddress(tx, tenantId, String(email))
+  }
   if (found.ticketStatus === 'RESOLVED' || found.ticketStatus === 'CLOSED') throw new AppError('conflict', 'request already closed')
   // 商户重新打开办结过的工单，也不能再导出或删除一次
   const completed = await tx.query(
@@ -436,15 +463,17 @@ async function handleBuyerFiled(tx: OpsTx, found: OpenTicketCase, staffId: strin
   }
   if (body.action === 'verify') {
     if (verified) throw new AppError('conflict', 'identity already verified')
+    // the buyer's own request, when this ticket answers one
+    await tx.query(`UPDATE data_subject_request SET identity_verified_at = now() WHERE ticket_id = $1::uuid AND identity_verified_at IS NULL`, [ticketId])
     return audit(tx, tenantId, staffId, 'verify', 'ticket', ticketId, reason)
   }
   const finish = async (reply: string, outcome: 'COMPLETED' | 'REJECTED') => {
-    await tx.query(`INSERT INTO ticket_message (tenant_id, ticket_id, author_type, author_id, body) VALUES ($1::uuid, $2::uuid, 'STAFF', $3::uuid, $4)`, [
-      tenantId,
-      ticketId,
-      staffId,
-      reply,
-    ])
+    await answer(tx, tenantId, ticketId, staffId, reply)
+    await tx.query(
+      `UPDATE data_subject_request SET status = $2, outcome_note = left($3, 4000), handled_by = $4::uuid
+        WHERE ticket_id = $1::uuid AND status NOT IN ('COMPLETED', 'REJECTED')`,
+      [ticketId, outcome, reply, staffId],
+    )
     await tx.query(`UPDATE ticket SET status = 'RESOLVED', assignee_id = $2::uuid WHERE id = $1::uuid`, [ticketId, staffId])
     return audit(tx, tenantId, staffId, 'close', 'ticket', ticketId, reason, { outcome })
   }
@@ -455,7 +484,7 @@ async function handleBuyerFiled(tx: OpsTx, found: OpenTicketCase, staffId: strin
     const reply = text(body.reply, 8, 1000)
     const hold = (await loadLegalHoldsByTenant(tx, [tenantId])).get(tenantId)
     if (hold?.active) throw new AppError('conflict', `erasure is blocked by a legal hold: ${hold.caseRef}`)
-    const result = await eraseBuyer(tx, tenantId, contactId)
+    const result = await eraseBuyer(tx, tenantId, await buyer())
     const locale = (await tx.query<{ preferred_locale: string }>(`SELECT preferred_locale FROM user_account WHERE id = $1::uuid`, [openedBy])).rows[0]
     const en = !locale?.preferred_locale.startsWith('zh')
     const retention = (await statutoryRetention(tx)).map((r) => {
@@ -484,7 +513,7 @@ async function handleBuyerFiled(tx: OpsTx, found: OpenTicketCase, staffId: strin
   let reply = text(body.reply, 8, 3000)
   if (body.outcome === 'COMPLETED' && wanted === 'export') {
     await requireVerified()
-    const { file, records } = await buildBuyerExport(tx, { tenantId, contactId, requestRef: toDsarShortRef(ticketId, 'CSR') })
+    const { file, records } = await buildBuyerExport(tx, { tenantId, buyer: await buyer(), requestRef: toDsarShortRef(ticketId, 'CSR') })
     await storeExportFile(tx, tenantId, ticketId, openedBy, file)
     await audit(tx, tenantId, staffId, 'export', 'ticket', ticketId, reason, { sha256: createHash('sha256').update(file).digest('hex'), records })
     return finish(reply, 'COMPLETED')
@@ -515,7 +544,7 @@ export async function mutateOpsDsarInDb(
 
     const ticketId = found.id
     const { request, tenantId } = found
-    if (found.context.privacyContactId) return handleBuyerFiled(tx, found, staffId, ticketId, reason, body)
+    if (forBuyer(found.context)) return handleBuyerFiled(tx, found, staffId, ticketId, reason, body)
 
     if (body.action === 'take') {
       let requestId = request?.id
@@ -584,12 +613,7 @@ export async function mutateOpsDsarInDb(
 
     if (request.request_type === 'ERASURE') reply += await nothingDeletedNote(tx, found.openedBy)
 
-    await tx.query(`INSERT INTO ticket_message (tenant_id, ticket_id, author_type, author_id, body) VALUES ($1::uuid, $2::uuid, 'STAFF', $3::uuid, $4)`, [
-      tenantId,
-      ticketId,
-      staffId,
-      reply,
-    ])
+    await answer(tx, tenantId, ticketId, staffId, reply)
     await tx.query(`UPDATE data_subject_request SET status = $2, outcome_note = $3, handled_by = $4::uuid WHERE id = $1::uuid`, [
       request.id,
       outcome,
@@ -681,7 +705,7 @@ export async function exportOpsDsarDataFromDb(
 ): Promise<string> {
   const reason = text(input.reason, 8, 500)
   return withCase(db, input.staffId, input.email, input.ticketId, reason, async (tx, found, staffId) => {
-    if (found.kind !== 'TICKET' || found.context.privacyContactId) {
+    if (found.kind !== 'TICKET' || forBuyer(found.context)) {
       throw new AppError('precondition_failed', 'no data file for this request type')
     }
     const { id: ticketId, request, tenantId, openedBy } = found

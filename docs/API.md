@@ -49,6 +49,7 @@
 | 模块 | 内容 |
 |---|---|
 | `authz` | 六个角色、权限矩阵（共用规范 5.2）、`can` / `assertCan` / `accessOf`、信任等级门槛、各动作的自主度 |
+| `country-code` | 把人输入的国家名或代码换成两位国家代码（`countryCodeFromText`、`countryCodesByName`、`currentRegionCode`） |
 | `state-machines` | 十二个状态机（共用规范 5.1）、`canTransition` / `assertTransition` / `nextStates` |
 | `money` | 最小货币单位与 micros 两种整数金额、加价、汇率折算、token 成本（ADR-0006） |
 | `fact` | 事实的七种值、事实引用 `{"$fact": "<编号>"}`、扫描、发布前校验、按语言格式化与替换 |

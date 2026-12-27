@@ -72,8 +72,9 @@ export const MEMBER_DATASET_SQL: Record<ExportDataset, string> = {
            WHERE f.tenant_id = $1::uuid
            ORDER BY f.created_at DESC, f.id DESC`,
   products: 'SELECT sku, model_no, name_zh, slug, status FROM product WHERE tenant_id = $1::uuid ORDER BY created_at DESC, id DESC',
+  // A website inquiry is numbered by the reference its buyer was shown.
   // Platform self-test inquiries never reach the merchant (D1-07); SALES limited to their own inbox export only that (A2-06).
-  inquiries: `SELECT i.id::text AS id, i.channel, i.buyer_name, i.buyer_company, i.buyer_country, i.subject, i.created_at,
+  inquiries: `SELECT coalesce(i.receipt_ref, i.id::text) AS id, i.channel, i.buyer_name, i.buyer_company, i.buyer_country, i.subject, i.created_at,
                      i.buyer_email, i.buyer_phone, i.status, i.message
                 FROM inquiry i
                WHERE i.tenant_id = $1::uuid
