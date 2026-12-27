@@ -665,6 +665,11 @@ function buildLiveQuoteEntryScript(locale: SiteLocale): string {
     return;
   }
 
+  // Another language is another static page: carry this buyer's link over to it (in the browser only, never in the HTML).
+  document.querySelectorAll('a.bt-lang-pill').forEach(function (pill) {
+    pill.setAttribute('href', withQuoteQuery(pill.getAttribute('href').split('?')[0], quoteCode));
+  });
+
   const checkoutLink = document.getElementById('bt-live-go-checkout');
   if (checkoutLink) {
     checkoutLink.setAttribute('href', withQuoteQuery(checkoutHrefBase, quoteCode));
