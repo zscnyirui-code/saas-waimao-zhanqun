@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-PRODUCTS-FACTS-INBOX-CHATWOOT-HELP",
+      "title": "Permanent product deletion, packaging/MOQ persistence, Verify Later fact persistence, SSR inquiry inbox hydration, honest Chatwoot live-chat connection readiness, and Help Center guides + TKT reference lookup",
+      "kind": "feature",
+      "priority": "P1",
+      "module": "B4",
+      "deps": [],
+      "accept": "D-58 Delete Permanently deletes the product from PostgreSQL with RBAC, tenant isolation, and audit_log; D-28 carton size, weight, and MOQ persist end-to-end and render back on /products; D-35 Verify Later persists deferred state to PostgreSQL and survives reload; D-55 /inquiries hydrates stored inquiries on SSR without manual Load inbox click; D-61 /live-chat and /mobile/chat expose Chatwoot CE (MIT) + Turnstile visitor-gate readiness and render an honest Not connected banner when unconfigured; D-82 /help renders real non-empty operational guides across categories and ticket lookup accepts displayed TKT references with strict tenant/submitter isolation."
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-PRODUCTS-FACTS-INBOX-CHATWOOT-HELP",
+      "text": "Wave 2 Worker 3 (D-58, D-28, D-35, D-55, D-61, D-82): evaluated Chatwoot Community Edition v4.20.1 (MIT, enterprise/ paths stripped per J5-04) vs Zammad (AGPL-3.0) and FreeScout (AGPL-3.0 + paid chat add-on); selected Chatwoot CE (MIT) and exposed honest connection readiness on /live-chat and /mobile/chat without hand-rolling a live-chat server. Verified against real PostgreSQL + 24 admin test suites (216 passing tests)."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-27",
+      "task": "ADM-PRODUCTS-FACTS-INBOX-CHATWOOT-HELP",
+      "title": "Fix product permanent delete, trade packaging/MOQ persistence, Verify Later fact deferral, SSR inquiry inbox load, Chatwoot live-chat readiness banner, and Help Center guides + TKT lookup",
+      "summary": "Fixed 6 MEDIUM merchant admin defects: (1) D-58 wired PostgreSQL DELETE /api/merchant/products/[productId]/basic with RBAC, tenant isolation, and audit_log plus 405 fallback in ExportSpamProductWorkbench; (2) D-28 persisted and read back MOQ, carton size, gross weight, and units/carton across product create/edit and packaging state views; (3) D-35 persisted Verify Later decisions via POST /api/merchant/facts/[factId]/defer and hydrated deferred state on reload; (4) D-55 SSR-hydrated initial tenant inquiries on /inquiries; (5) D-61 exposed Chatwoot CE (MIT) + Turnstile visitor-gate readiness in loadLiveChat and rendered an explicit Not connected banner in LiveChatConsole; (6) D-82 added built-in operational Help Center guides fallback across all 9 categories and accepted displayed TKT-... references in ticket status lookup with tenant/submitter isolation. Tests: apps/admin/tests/ub2-products-facts-inbox-chatwoot-help.test.ts."
+    }
+  ]
+}

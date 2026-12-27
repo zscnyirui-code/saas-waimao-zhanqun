@@ -73,9 +73,28 @@ export async function loadLiveChat(db: Db, session: AdminSession) {
   return db.asTenant({ ...memberCtx(session), readOnly: true }, async (tx) => {
     const can = await access(tx, session)
     if (!can.view) return null
-    const channel = await tx.query(`SELECT 1 FROM channel_account WHERE tenant_id = $1::uuid AND channel = 'WEB_CHAT' AND status = 'ACTIVE'`, [
-      session.tenantId,
-    ])
+    const channel = await tx.query<{ hub_inbox_id: string | null }>(
+      `SELECT hub_inbox_id FROM channel_account WHERE tenant_id = $1::uuid AND channel = 'WEB_CHAT' AND status = 'ACTIVE'`,
+      [session.tenantId],
+    )
+    let hasChatwootExtMap = false
+    await tx.query('SAVEPOINT chatwoot_map_check')
+    try {
+      const extMap = await tx.query(`SELECT 1 FROM ext_tenant_map WHERE tenant_id = $1::uuid AND system = 'chatwoot' AND status = 'ACTIVE' LIMIT 1`, [
+        session.tenantId,
+      ])
+      hasChatwootExtMap = extMap.rows.length > 0
+      await tx.query('RELEASE SAVEPOINT chatwoot_map_check')
+    } catch {
+      await tx.query('ROLLBACK TO SAVEPOINT chatwoot_map_check')
+    }
+    const hasChatwootInbox = channel.rows.some((r) => Boolean(r.hub_inbox_id) && !String(r.hub_inbox_id).startsWith('builtin:'))
+    const chatwootBaseConfigured = Boolean(process.env.CHATWOOT_BASE_URL?.trim())
+    const chatwootConnected = chatwootBaseConfigured && (hasChatwootInbox || hasChatwootExtMap)
+    const visitorGateReady = Boolean(
+      (process.env.TURNSTILE_SITE_KEY?.trim() || process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim()) && process.env.TURNSTILE_SECRET_KEY?.trim(),
+    )
+
     const rows = await tx.query<{
       id: string
       handled_by: 'AI' | 'HUMAN'
@@ -113,7 +132,14 @@ export async function loadLiveChat(db: Db, session: AdminSession) {
       buyerName: r.buyer_name,
       inquiryId: r.inquiry_id,
     }))
-    return { enabled: channel.rows.length > 0, canReply: can.reply, canManage: can.manage, conversations }
+    return {
+      enabled: channel.rows.length > 0,
+      chatwootConnected,
+      visitorGateReady,
+      canReply: can.reply,
+      canManage: can.manage,
+      conversations,
+    }
   })
 }
 

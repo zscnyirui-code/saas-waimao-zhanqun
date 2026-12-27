@@ -120,7 +120,7 @@ interface LivePendingField {
   readonly label: string
 }
 
-interface LiveInquiryListItem {
+export interface LiveInquiryListItem {
   readonly id: string
   readonly buyerName: string | null
   readonly buyerCompany: string | null
@@ -136,6 +136,13 @@ interface LiveInquiryListItem {
   readonly piiRedacted: boolean
   readonly insight?: InquiryInsight
   readonly newBuyerMessage?: boolean
+}
+
+export interface InitialSalesInboxPayload {
+  readonly items: readonly LiveInquiryListItem[]
+  readonly total?: number
+  readonly matched?: number
+  readonly statusCounts?: InboxTotals['statusCounts']
 }
 
 function mapDbStatusToFilter(dbStatus: string): ConcreteInquiryStatus {
@@ -290,6 +297,7 @@ export interface SalesInquiriesDesktopProps {
   escalationHref: string
   escalationLabel: string
   items?: readonly DesktopInquiryRow[]
+  initialInbox?: InitialSalesInboxPayload | null
   readAssignedAction?: typeof readAssignedAction
   readMessageAction?: typeof readMessageAction
   liveEnabled?: boolean
@@ -305,6 +313,7 @@ export function SalesInquiriesDesktop({
   escalationHref,
   escalationLabel,
   items,
+  initialInbox,
   readAssignedAction,
   readMessageAction,
   liveEnabled = false,
@@ -325,14 +334,19 @@ export function SalesInquiriesDesktop({
   const assigned = useAssignedInquiries(readAssignedAction)
   const mineOnly = readAssignedAction ? assigned.view !== null : localMineOnly
 
-  const [liveItems, setLiveItems] = useState<readonly DesktopInquiryRow[] | null>(null)
+  const initialMapped = useMemo(() => (initialInbox ? initialInbox.items.map((row) => toDesktopRow(row, locale)) : null), [initialInbox, locale])
+  const [liveItems, setLiveItems] = useState<readonly DesktopInquiryRow[] | null>(initialMapped)
   const [statusOverrides, setStatusOverrides] = useState<Record<string, FollowupOverride>>({})
   const baseItems = liveItems ?? items
-  const [inboxTotals, setInboxTotals] = useState<InboxTotals | null>(null)
+  const [inboxTotals, setInboxTotals] = useState<InboxTotals | null>(() =>
+    initialInbox?.statusCounts && initialInbox.total !== undefined
+      ? { total: initialInbox.total, matched: initialInbox.matched ?? initialInbox.total, statusCounts: initialInbox.statusCounts }
+      : null,
+  )
   const [inboxQuery, setInboxQuery] = useState('')
   const [inboxPage, setInboxPage] = useState(1)
   // Contact details are hidden only from the read-only role, which also gets no claim button
-  const [readOnlyRole, setReadOnlyRole] = useState(false)
+  const [readOnlyRole, setReadOnlyRole] = useState(() => Boolean(initialInbox?.items.some((item) => item.piiRedacted)))
 
   useEffect(() => {
     if (!items) {
@@ -356,7 +370,7 @@ export function SalesInquiriesDesktop({
     else void assigned.load()
   }
 
-  const [selectedId, setSelectedId] = useState<string | null>(items?.[0]?.id ?? null)
+  const [selectedId, setSelectedId] = useState<string | null>(initialMapped?.[0]?.id ?? items?.[0]?.id ?? null)
   const studioFocus = useDrawerFocus()
   const infoFocus = useDrawerFocus()
   const [studioOpen, setStudioOpen] = useState(false)
@@ -431,13 +445,13 @@ export function SalesInquiriesDesktop({
   }
 
   // One read on arrival: after a reload or back, the search and page in the address; otherwise the real page
-  // reads the first page (phones use the mobile list instead)
+  // reads the first page when not already hydrated on SSR (phones use the mobile list instead)
   const loadOnArrival = useRef(handleLoadInbox)
   useEffect(() => {
     const last = rememberedInbox()
-    if (last) void loadOnArrival.current(last.query, '', last.page)
-    else if (autoLoad && window.matchMedia?.('(min-width: 768px)').matches !== false) void loadOnArrival.current()
-  }, [autoLoad])
+    if (last && (!initialInbox || last.query !== '' || last.page > 1)) void loadOnArrival.current(last.query, '', last.page)
+    else if (autoLoad && !initialInbox) void loadOnArrival.current()
+  }, [autoLoad, initialInbox])
 
   async function handleLoadInbox(query = inboxQuery, status: string = statusFilter === 'all' ? '' : statusFilter, page = inboxPage) {
     if (!liveEnabled || studioBusy) return
