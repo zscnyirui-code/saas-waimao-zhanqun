@@ -104,6 +104,7 @@ export interface QuoteDetailRecordInput {
   readonly leadTime?: string | null
   readonly validUntilIso?: string | null
   readonly notes?: string | null
+  readonly locale?: string | null
   readonly buyerCompany?: string | null
   readonly buyerEmail?: string | null
   readonly supersededByQuoteId?: string | null
@@ -131,6 +132,10 @@ export interface QuoteEditorSnapshotInput {
   readonly previousStatus?: string | null
   readonly previousWithdrawn?: boolean
   readonly paymentOpen?: boolean
+  /** Why the buyer could not pay this draft, if so */
+  readonly bankGap?: 'none' | 'several' | null
+  /** The buyer has a working link to this version */
+  readonly linkLive?: boolean
   readonly buyerMessages?: readonly QuoteBuyerMessage[]
   readonly actorRole?: QuoteActorRole | string | null
   readonly canDirectSend?: boolean
@@ -161,6 +166,10 @@ export interface NormalizedQuoteSnapshot {
   /** The previous version's buyer link was withdrawn, so this version gets a new one */
   readonly previousWithdrawn: boolean
   readonly paymentOpen: boolean
+  readonly bankGap: 'none' | 'several' | null
+  readonly linkLive: boolean
+  /** Language of the buyer-facing document */
+  readonly locale: string
   readonly buyerMessages: readonly QuoteBuyerMessage[]
   readonly approval: QuoteApprovalState | null
   readonly actorRole: QuoteActorRole
@@ -740,6 +749,9 @@ export function normalizeQuoteSnapshot(raw: QuoteEditorSnapshotInput, fallbackQu
     previousStatus: raw.previousStatus ?? null,
     previousWithdrawn: raw.previousWithdrawn === true,
     paymentOpen: raw.paymentOpen === true,
+    bankGap: raw.bankGap ?? null,
+    linkLive: raw.linkLive === true,
+    locale: quoteObj?.locale ?? '',
     buyerMessages: raw.buyerMessages ?? [],
     actorRole: normalizeActorRole(raw.actorRole),
     canDirectSend: raw.canDirectSend !== false,

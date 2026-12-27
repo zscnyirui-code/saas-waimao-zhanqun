@@ -573,6 +573,9 @@ export function BrandProfileWorkbench({
           >
             <p className="font-semibold text-ok">{copy.review.savedTitle}</p>
             <p className="text-ink-muted">{copy.review.savedBody}</p>
+            {reviewState.updatedDraftTexts ? (
+              <p data-draft-names-updated="">{copy.review.draftNamesUpdated.replace('{n}', String(reviewState.updatedDraftTexts))}</p>
+            ) : null}
             {reviewState.receiptId ? (
               <p className="font-mono text-xs text-ink">
                 {copy.review.receiptIdPrefix}

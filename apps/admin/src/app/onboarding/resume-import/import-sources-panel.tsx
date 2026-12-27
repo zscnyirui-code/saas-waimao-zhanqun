@@ -833,7 +833,7 @@ export function ImportSourcesPanel({
 
                         {anomalyCode === 'RM36' ? (
                           <Link
-                            href="/settings"
+                            href="/settings/verification"
                             className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line bg-surface px-3.5 py-2 text-xs font-medium text-ink-muted hover:bg-surface-hover hover:text-ink"
                           >
                             {t.anomalies.RM36.secondaryLinkLabel}

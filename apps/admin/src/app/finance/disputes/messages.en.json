@@ -133,7 +133,8 @@
       "reconciledAtLabel": "Reconciled At",
       "noteLabel": "Verification Note"
     },
-    "overDue": "This slip is more than is still due, so it was not written off. Check your bank statement and record it on the payment request page."
+    "overDue": "This slip is more than is still due, so it was not written off. Check your bank statement and record it on the payment request page.",
+    "refunded": "This request was refunded, so money cannot be accepted on it. Reject this slip on the payment page and book the transfer on a new payment request."
   },
   "refunds": {
     "heading": "Refund Amount & Authorization Check",

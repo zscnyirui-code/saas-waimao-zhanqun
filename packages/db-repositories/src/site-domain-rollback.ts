@@ -90,6 +90,8 @@ export interface SiteDomainEventRecord {
   readonly action: string
   readonly hostname: string
   readonly verificationState: string | null
+  /** what was recorded with the event: the DNS lookup result of a check */
+  readonly findings: Readonly<Record<string, unknown>> | null
   readonly occurredAt: string
 }
 
@@ -146,6 +148,9 @@ export interface VerifySiteCustomDomainDnsResult {
     readonly cnameFound: boolean
     readonly cnameMatched: boolean
     readonly lookupFailed: boolean
+    /** the public records that were read, so the page can name what is wrong */
+    readonly txtObserved: readonly string[]
+    readonly cnameObserved: readonly string[]
   }
 }
 
@@ -903,6 +908,8 @@ function summarizeDnsObservation(observation: SiteDomainDnsObservation, expected
     cnameFound: observedCname.length > 0,
     cnameMatched: observedCname.includes(expected.cnameTarget),
     lookupFailed: Boolean(observation.lookupError?.trim()),
+    txtObserved: observedTxt.slice(0, 3).map((v) => v.slice(0, 120)),
+    cnameObserved: observedCname.slice(0, 3),
   }
 }
 
@@ -1090,8 +1097,15 @@ export async function listSiteCustomDomainsFromDb(db: Db, input: ListSiteCustomD
     )
 
     // What members and the system did with a domain, from the workspace's own audit log (row level security applies)
-    const eventsRes = await tx.query<{ id: string; action: string; hostname: string; state: string | null; created_at: Date | string }>(
-      `SELECT id::text AS id, action, metadata ->> 'hostname' AS hostname, metadata ->> 'verificationState' AS state, created_at
+    const eventsRes = await tx.query<{
+      id: string
+      action: string
+      hostname: string
+      state: string | null
+      metadata: Record<string, unknown>
+      created_at: Date | string
+    }>(
+      `SELECT id::text AS id, action, metadata ->> 'hostname' AS hostname, metadata ->> 'verificationState' AS state, metadata, created_at
          FROM audit_log
         WHERE tenant_id = app_tenant_id() AND target_type = 'SITE_DOMAIN'
           AND action IN ('domain.bind', 'domain.verify', 'domain.verify_requested', 'domain.unbind') AND metadata ->> 'hostname' IS NOT NULL
@@ -1103,6 +1117,7 @@ export async function listSiteCustomDomainsFromDb(db: Db, input: ListSiteCustomD
       action: row.action,
       hostname: row.hostname,
       verificationState: row.state,
+      findings: row.action === 'domain.verify_requested' && row.metadata.probeExecuted === true ? row.metadata : null,
       occurredAt: new Date(row.created_at).toISOString(),
     }))
 

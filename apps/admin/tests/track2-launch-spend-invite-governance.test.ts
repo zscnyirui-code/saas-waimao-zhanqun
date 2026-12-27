@@ -228,11 +228,12 @@ describe('Track 2 Launch Closure (#098, #136, #133, #065, #138) against real PGl
     const switchedSession = await readSession(invitee.sessionToken)
     expect(switchedSession?.tenantId).toBe(ownerA.session.tenantId)
 
-    // Re-inspecting as already-joined member returns 409 already_member
+    // Re-inspecting after accepting says they joined
     const postAcceptInspect = await getInspectInvite(new Request(`${ORIGIN}/api/invites/${activeToken}`), {
       params: Promise.resolve({ token: activeToken }),
     })
-    expect(postAcceptInspect.status).toBe(409)
+    expect(postAcceptInspect.status).toBe(200)
+    expect(await postAcceptInspect.json()).toMatchObject({ state: 'accepted', workspaceName: 'Cedar Machinery Co', role: 'SALES' })
   })
 
   it('2. Track 2 #136, #133, #065, #138: sandbox topup -> credited once -> real metered spend -> zero — placeholders -> budget freeze & single-batch overrun', async () => {

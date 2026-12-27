@@ -4,6 +4,7 @@ import type { Db } from '@platform/db'
 import { normalizeStoredPage, type PageData } from '@platform/sitespec'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
+import { type EditorAiStatus, readEditorAiStatus } from '@/server/ai-proposer'
 import { getDb } from '@/server/db'
 import { type ContentLanguageInfo, loadContentLanguage } from '@/server/editor-content-language'
 import { listSitePages, type SitePageSummary } from '@/server/editor-lifecycle'
@@ -104,6 +105,7 @@ export default async function EditorPage(props?: EditorPageProps) {
   let loaded: LoadHomeResult | { status: 'missing' } | null = null
   let initialPages: SitePageSummary[] | undefined
   let initialBaseThemeId: string | undefined
+  let aiStatus: EditorAiStatus | undefined
   try {
     const db = await getDb()
     if (requestedPageId) {
@@ -127,6 +129,8 @@ export default async function EditorPage(props?: EditorPageProps) {
     if (main && !language) language = await loadContentLanguage(db, session).catch(() => null)
     if (loaded?.status === 'ok' && loaded.page) {
       initialBaseThemeId = await resolveInitialCanvasBaseThemeId(db, session, loaded)
+      // Without it the panel says nothing about cost until the first answer; the editor still opens
+      aiStatus = await readEditorAiStatus(db, session, loaded.page).catch(() => undefined)
       try {
         initialPages = await listSitePages(db, session)
       } catch {
@@ -174,6 +178,7 @@ export default async function EditorPage(props?: EditorPageProps) {
         factValues={loaded.factValues}
         {...(initialBaseThemeId ? { baseThemeId: initialBaseThemeId } : {})}
         canEdit={canEdit}
+        {...(aiStatus ? { aiStatus } : {})}
         loadPhotos={editorPhotosAction}
       />
     )

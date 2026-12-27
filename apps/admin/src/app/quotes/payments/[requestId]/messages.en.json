@@ -123,7 +123,32 @@
     "sectionTitle": "Audit & Lifecycle Event Log",
     "sectionSubtitle": "Chronological trail of creation, delivery, buyer visits, reminders, edits, offline reconciliation, and cancellation.",
     "empty": "No audit events recorded yet.",
-    "actorFallback": "System Service"
+    "actorFallback": "System Service",
+    "types": {
+      "payment_request.create": "Payment request created",
+      "payment_request.cancel": "Request cancelled",
+      "payment_request.edit": "Request edited",
+      "payment_request.mark_offline": "Offline payment recorded",
+      "payment_request.offline": "Offline payment recorded",
+      "payment_request.reissue": "Payment link reissued",
+      "payment_request.remind": "Reminder sent",
+      "payment_request.share": "Payment link shared",
+      "payment_request.bank_return": "Bank return recorded",
+      "bank_slip.submit": "Bank slip received",
+      "bank_slip.review": "Bank slip reviewed",
+      "bank_slip.reconcile": "Bank slip recorded as paid",
+      "refund.create": "Refund requested",
+      "dispute.evidence_update": "Dispute evidence updated",
+      "dispute.evidence_submit": "Dispute evidence submitted",
+      "payment.reconcile": "Money received checked",
+      "payment.received": "Payment received",
+      "payment.succeeded": "Payment succeeded",
+      "payment.balance_due": "Balance due"
+    },
+    "actors": {
+      "USER": "Team member",
+      "SYSTEM": "System"
+    }
   },
   "roles": {
     "OWNER": "Owner",
@@ -143,14 +168,14 @@
   },
   "actions": {
     "sectionTitle": "Payment Request Operations",
-    "sectionSubtitle": "High-risk edits and cancellations require explicit confirmation plus OX01 6-digit TOTP verification; offline reconciliation requires Finance role.",
+    "sectionSubtitle": "High-risk edits and cancellations require explicit confirmation plus a 6-digit code from your authenticator app; offline reconciliation requires Finance role.",
     "closeDialog": "Close operation dialog",
     "cancelButton": "Back",
     "retryButton": "Retry action",
     "doneButton": "Done",
     "backToEditButton": "Edit inputs",
     "remindUnconnectedLabel": "Email channel unconnected",
-    "ox01Label": "OX01 6-Digit Authenticator Code (TOTP)",
+    "ox01Label": "6-digit authenticator code",
     "ox01Placeholder": "Enter 6-digit code from authenticator",
     "ox01Hint": "Protected by step-up verification. Zero write requests are sent if verification fails.",
     "ox01Errors": {
@@ -208,7 +233,7 @@
       "edit": {
         "trigger": "Edit",
         "title": "Edit Payment Request Amount & Expiration",
-        "description": "Updating requested amount, milestone label, or expiration date requires secondary confirmation and OX01 6-digit TOTP verification.",
+        "description": "Updating requested amount, milestone label, or expiration date requires secondary confirmation and a 6-digit code from your authenticator app.",
         "amountLabel": "Updated requested amount (major currency units)",
         "expiresAtLabel": "Updated expiration timestamp (UTC ISO / datetime)",
         "labelField": "Milestone display label",
@@ -245,7 +270,7 @@
       "cancel": {
         "trigger": "Cancel",
         "title": "Void & Cancel Payment Request",
-        "description": "Cancelling immediately invalidates the hosted payment link for the buyer. Secondary confirmation and OX01 6-digit TOTP verification are required.",
+        "description": "Cancelling immediately invalidates the hosted payment link for the buyer. Secondary confirmation and a 6-digit code from your authenticator app are required.",
         "reasonLabel": "Cancellation reason (required for audit log)",
         "reasonPlaceholder": "e.g. Superseded by revised proforma invoice or consolidated balance settlement",
         "doubleConfirmLabel": "I understand cancelling permanently voids the hosted checkout link and cannot be undone.",
@@ -323,6 +348,7 @@
     "rejecting": "Rejecting…",
     "close": "Keep it waiting",
     "forbidden": "Only the owner or finance can confirm or reject a slip.",
+    "refunded": "This request was refunded, so money cannot be accepted on it. Reject this slip and book the transfer on a new payment request.",
     "overDue": "This request is already paid. Reload the page and check before you confirm.",
     "reviewFailed": "It was not saved. Reload the page and try again.",
     "possibleDuplicate": "This looks like a transfer you already counted (same reference, or same amount on the same day). Nothing was saved.",

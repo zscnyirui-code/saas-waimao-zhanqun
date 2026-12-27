@@ -17,6 +17,8 @@ export interface FactSwipeConfirmError {
 
 export interface FactSwipeReviewDeckProps {
   readonly copy: Messages
+  /** names of the known attribute keys */
+  readonly specNames?: Readonly<Record<string, string>>
   readonly phase: FactSwipePanelPhase
   readonly pendingCards: readonly FactSwipeCardViewModel[]
   readonly totalExtractedCount: number
@@ -67,6 +69,7 @@ export function FactSwipeReviewDeck({
   onRejectCard,
   onEditCard,
   forbidden,
+  specNames = {},
 }: FactSwipeReviewDeckProps) {
   // which card has its edit field or reject question open
   const [open, setOpen] = useState<{ ref: string; mode: 'edit' | 'reject' } | null>(null)
@@ -91,7 +94,7 @@ export function FactSwipeReviewDeck({
 
   function resolveLocalizedAttributeLabel(card: FactSwipeCardViewModel): string {
     const table = copy.attributeLabels as Record<string, string | undefined>
-    return table[card.attributeKey] ?? card.fallbackAttributeLabel
+    return table[card.attributeKey] ?? specNames[card.attributeKey] ?? card.fallbackAttributeLabel
   }
 
   function resetGesture() {
@@ -361,10 +364,6 @@ export function FactSwipeReviewDeck({
               <h3 id={cardTitleId} className="type-h3 text-ink [overflow-wrap:anywhere]">
                 {resolveLocalizedAttributeLabel(activeCard)}
               </h3>
-              <p className="font-mono text-xs text-ink-subtle [overflow-wrap:anywhere]">
-                {d.attributeKeyPrefix}
-                {activeCard.attributeKey}
-              </p>
             </div>
 
             {/* 抽取候选值与单位 */}

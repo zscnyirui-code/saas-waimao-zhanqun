@@ -11,6 +11,7 @@ import { DataRow } from '@/components/ui/data-row'
 import { Dialog } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
+import { formatExactMicros } from '../exact-amount'
 import { formatMinorAmount } from '../topup/wallet-topup-model'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
@@ -38,6 +39,9 @@ export interface WalletGovernancePanelProps {
   readonly locale: EnabledAdminLocale
   readonly initialBalanceCents?: number
   readonly initialSpentCents?: number
+  /** The exact figures behind the two above, shown when given */
+  readonly balanceMicros?: string
+  readonly spentMicros?: string
   readonly initialMonthlyCapCents?: number | null
   readonly initialWarning80Enabled?: boolean
   readonly initialWarningRatioPct?: number
@@ -95,6 +99,8 @@ export function WalletGovernancePanel({
   locale,
   initialBalanceCents = 0,
   initialSpentCents = 0,
+  balanceMicros,
+  spentMicros,
   initialMonthlyCapCents = null,
   initialWarning80Enabled = true,
   initialWarningRatioPct = 80,
@@ -466,14 +472,14 @@ export function WalletGovernancePanel({
         <li className="flex min-w-0 flex-col justify-between gap-1.5 rounded-[var(--radius-card)] border border-line bg-surface px-5 py-4 shadow-[var(--shadow-card)]">
           <span className="type-body text-ink-muted">{copy.summary.balanceLabel}</span>
           <p data-wallet-metric="balance" className="type-metric text-ink">
-            {formatMoneyCents(balanceCents)}
+            {balanceMicros && walletCurrency ? formatExactMicros(balanceMicros, locale, walletCurrency) : formatMoneyCents(balanceCents)}
           </p>
           <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{copy.summary.balanceHint}</p>
         </li>
         <li className="flex min-w-0 flex-col justify-between gap-1.5 rounded-[var(--radius-card)] border border-line bg-surface px-5 py-4 shadow-[var(--shadow-card)]">
           <span className="type-body text-ink-muted">{copy.summary.spentLabel}</span>
           <p data-wallet-metric="spent" className="type-metric text-ink">
-            {formatMoneyCents(spentThisMonthCents)}
+            {spentMicros && walletCurrency ? formatExactMicros(spentMicros, locale, walletCurrency) : formatMoneyCents(spentThisMonthCents)}
           </p>
           <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{copy.summary.spentHint}</p>
         </li>

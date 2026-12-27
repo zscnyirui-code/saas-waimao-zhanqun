@@ -442,7 +442,13 @@ export function DisputeBankslipWorkbench({
       }
       if (!res.ok) {
         const refusal = (await res.json().catch(() => null)) as { reason?: string } | null
-        setBankSlipWriteError(refusal?.reason === 'over_due' ? copy.bankSlips.overDue : copy.bankSlips.submitFailed)
+        setBankSlipWriteError(
+          refusal?.reason === 'over_due'
+            ? copy.bankSlips.overDue
+            : refusal?.reason === 'request_refunded'
+              ? copy.bankSlips.refunded
+              : copy.bankSlips.submitFailed,
+        )
         return
       }
 

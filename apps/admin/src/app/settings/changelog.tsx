@@ -80,7 +80,17 @@ export function Changelog({ locale, t }: { locale: EnabledAdminLocale; t: typeof
 
   // The announcement link names this heading, but the page grows after the browser has looked for it
   useEffect(() => {
-    if (!loading && window.location.hash === '#changelog-heading') document.getElementById('changelog-heading')?.scrollIntoView({ block: 'start' })
+    if (loading) return
+    const show = () => {
+      if (window.location.hash === '#changelog-heading') document.getElementById('changelog-heading')?.scrollIntoView({ block: 'start' })
+    }
+    show()
+    // The same link pressed on this page: no reload, and a client-side navigation fires no hashchange
+    const pressed = (event: MouseEvent) => {
+      if ((event.target as Element | null)?.closest?.('a[href$="#changelog-heading"]')) window.setTimeout(show, 100)
+    }
+    document.addEventListener('click', pressed)
+    return () => document.removeEventListener('click', pressed)
   }, [loading])
 
   const updates = (

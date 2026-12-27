@@ -3,7 +3,7 @@
  * saved: true when the product is now stored as a draft, 'kept' when it was stored with the status it already had.
  */
 export async function unconfirmedSpecsText(res: Response, locale: string, saved: boolean | 'kept' = false): Promise<string | null> {
-  const body = (await res.json().catch(() => null)) as { reason?: unknown; specs?: unknown } | null
+  const body = (await res.json().catch(() => null)) as { reason?: unknown; specs?: unknown; specNames?: { en?: string[]; 'zh-CN'?: string[] } } | null
   if (body?.reason !== 'specs_unconfirmed' || !Array.isArray(body.specs)) return null
   const en = locale === 'en'
   const outcome =
@@ -22,7 +22,7 @@ export async function unconfirmedSpecsText(res: Response, locale: string, saved:
     return en
       ? `${outcome} This product has no confirmed specs yet. Add one for this product under Facts and confirm it, then put the product live.`
       : `${outcome}这个产品还没有已确认的参数。请到“事实账本”为本产品添加并确认，再上架。`
-  const specs = body.specs.map((key) => String(key).replaceAll('_', ' '))
+  const specs = body.specNames?.[en ? 'en' : 'zh-CN'] ?? body.specs.map((key) => String(key).replaceAll('_', ' '))
   return en
     ? `${outcome} These specs are not confirmed yet: ${specs.join(', ')}. Confirm or reject them under Facts, then put the product live.`
     : `${outcome}这些参数还没有确认：${specs.join('、')}。请先到“事实账本”确认或拒绝，再上架。`

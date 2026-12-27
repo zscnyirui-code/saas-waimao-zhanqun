@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
 import { requireSession } from '@/server/session'
+import { walletTaskName } from '../task-name'
 import { readBillingLedger, recentBillingPeriods } from './billing-ledger-read'
 import { BillingLiveWorkbench } from './billing-live-workbench'
 import enMessages from './messages.en.json'
@@ -62,7 +63,7 @@ export default async function WalletBillingPage() {
             currency={ledger.currency ?? 'USD'}
             walletNotOpened={ledger.currency === null}
             sandboxCents={ledger.sandboxCents}
-            usageItems={ledger.usageItems}
+            usageItems={ledger.usageItems.map((u) => ({ ...u, modelOrChannel: walletTaskName(u.modelOrChannel, locale) }))}
             adjustments={ledger.adjustments}
             initialTaxProfile={ledger.taxProfile}
           />

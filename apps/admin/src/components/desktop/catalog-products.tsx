@@ -240,6 +240,9 @@ export interface MerchantProductsSnapshotView {
   readonly canWrite?: boolean
   readonly unscannedAssetIds?: readonly string[]
 }
+const ZH_STATUS_NAMES: Readonly<Record<string, string>> = { DRAFT: '草稿', ACTIVE: '上架', DISCONTINUED: '停产' }
+/** The stored status in Chinese; English shows the stored word, which reads as English. */
+const statusName = (status: string, locale: string) => (locale === 'en' ? status : (ZH_STATUS_NAMES[status] ?? status))
 
 const LIVE_PRODUCT_COPY = {
   'zh-CN': {
@@ -932,7 +935,15 @@ export function ProductsCatalogWorkbench({
                               className="size-10 shrink-0 rounded-[var(--radius-control)] border border-line object-cover"
                             />
                           ) : null}
-                          {row.nameZh}
+                          {/* On a phone the last column is off screen, so the name opens the product too */}
+                          <button
+                            type="button"
+                            className="text-left max-md:min-h-11 max-md:text-brand max-md:underline"
+                            disabled={liveBusy}
+                            onClick={(e) => handleOpenEdit(row, e)}
+                          >
+                            {row.nameZh}
+                          </button>
                         </span>
                       </td>
                       <td className="px-3 py-3 text-sm text-ink-muted">{row.sku ?? row.modelNo ?? '—'}</td>
@@ -947,7 +958,7 @@ export function ProductsCatalogWorkbench({
                             row.status === 'ACTIVE' ? 'bg-ok-soft text-ok' : 'bg-surface-muted text-ink-muted'
                           }`}
                         >
-                          {row.status}
+                          {statusName(row.status, normLocale)}
                         </span>
                       </td>
                       <td className="px-3 py-3 text-xs tabular-nums text-ink-muted">{row.updatedAtIso.slice(0, 10)}</td>
@@ -1298,9 +1309,9 @@ export function ProductsCatalogWorkbench({
                         onChange={(e) => setFormStatus(e.target.value as 'DRAFT' | 'ACTIVE' | 'DISCONTINUED')}
                         className="min-h-10 rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm text-ink"
                       >
-                        <option value="DRAFT">DRAFT</option>
-                        <option value="ACTIVE">ACTIVE</option>
-                        <option value="DISCONTINUED">DISCONTINUED</option>
+                        <option value="DRAFT">{statusName('DRAFT', normLocale)}</option>
+                        <option value="ACTIVE">{statusName('ACTIVE', normLocale)}</option>
+                        <option value="DISCONTINUED">{statusName('DISCONTINUED', normLocale)}</option>
                       </select>
                     </label>
                   </div>

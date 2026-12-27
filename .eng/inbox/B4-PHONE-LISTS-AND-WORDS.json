@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "B4-PHONE-LISTS-AND-WORDS",
+      "title": "Lists open from their first cell on phones, words instead of stored codes",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "B4",
+      "deps": [],
+      "accept": "Products, customers, quotes and usage open without sideways scrolling at 390 px; zh-CN shows words for status and attributes"
+    },
+    {
+      "op": "task_note",
+      "id": "B4-PHONE-LISTS-AND-WORDS",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-27",
+      "task": "B4-PHONE-LISTS-AND-WORDS",
+      "title": "Lists open from their first cell on phones, words instead of stored codes",
+      "summary": "catalog-products.tsx, sales-customers.tsx, usage ledger, payment request page"
+    }
+  ]
+}

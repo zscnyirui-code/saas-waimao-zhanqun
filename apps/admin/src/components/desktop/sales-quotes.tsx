@@ -8,7 +8,8 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
 import { listQuery } from '@/components/list-cap'
 import { BuyerLinkReceipt } from '@/components/sales/buyer-link-receipt'
-import { shownPaymentStatus } from '@/components/sales/payment-model'
+import { generatePaymentIdempotencyKey, shownPaymentStatus } from '@/components/sales/payment-model'
+import { QuoteNewLink } from '@/components/sales/quote-new-link'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
@@ -65,6 +66,8 @@ export interface MerchantQuoteSummaryView {
   readonly kind: string
   readonly status: string
   readonly number: string | null
+  /** Language of the buyer-facing document (web page and PDF) */
+  readonly locale?: string
   readonly currency: string
   readonly totalMinor: string
   readonly incoterm: string | null
@@ -143,6 +146,8 @@ export interface SalesQuotesDesktopProps {
   /** false hides the matching buttons; the server refuses the same */
   readonly canCreate?: boolean
   readonly canManagePayments?: boolean
+  /** The member may send quotes; without it a draft is submitted for approval */
+  readonly canSend?: boolean
   locale: string
   title?: string
   showBreadcrumb?: boolean
@@ -267,10 +272,22 @@ const LIVE_QUOTES_COPY = {
     totalPending: '待定',
     sendSummaryTitle: '发送前守卫汇总',
     sendReadySummary: '单价来源与草稿校验通过，可批准并发送。',
+    submitReadySummary: '单价来源与草稿校验通过，可提交审批。',
     sendBlockedMissingPrice: '存在单价为 null 的行项目（价格来源待定），禁止发送。',
     sendBlockedUnsaved: '草稿存在未保存修改，请先保存草稿再发送。',
     sendBlockedNotDraft: '请先保存有效报价草稿，再执行批准并发送。',
     sendBlockedDenied: '当前账号无报价写入或发送权限（403），禁止发送，原草稿已完整保留。',
+    documentLanguage: '单据语言',
+    documentLanguageAuto: '跟随买家（询盘、客户、站点默认）',
+    noBankAccount: '还没有可用的 {currency} 收款账户：现在发出的报价，买家无法通过银行转账付款。账户启用后，买家接受前可以用同一链接出新版本补上。',
+    severalBankAccounts:
+      '有多个启用中的 {currency} 收款账户，报价不会带上任何一个，买家无法通过银行转账付款。只保留一个后，买家接受前可以用同一链接出新版本补上。',
+    setUpBankAccount: '设置收款账户',
+    submitApproval: '提交审批',
+    whoApproves: '你的账号不能发送报价。提交后由工作区所有者或有发送权限的成员批准；买家链接显示给批准人，请向对方索取。',
+    approvalSubmitted: '已提交审批。由工作区所有者或有发送权限的成员批准；批准后买家链接在批准人手里，请向对方索取。',
+    approvalSubmitFailed: '提交审批没有成功，请确认每一行都有单价后重试。',
+    issuedByApprover: '需要买家链接时，请向批准人索取；有发送权限的成员也可以生成新链接。',
     saveFailedNotice: '草稿保存失败，已完整保留你的全部输入，请核对后重新保存。',
     expiredValidityNotice: '报价单有效期已过期，请选择未来的有效截止日期后再保存或签发。',
     viewedQuoteReadOnlyBadge: '已签发单据 · 只读明细',
@@ -299,7 +316,7 @@ const LIVE_QUOTES_COPY = {
     issuedTitle: '报价状态',
     issuedStates: {
       draft: '',
-      sent: '这份报价已发给买家。',
+      sent: '这份报价已签发。系统不发邮件：买家通过报价链接查看。',
       viewed: '买家已查看这份报价。',
       accepted: '买家已接受这份报价。',
       expired: '这份报价已过期。',
@@ -317,7 +334,7 @@ const LIVE_QUOTES_COPY = {
     paymentFailedQuoteExpired: '该报价单已过有效期，无法继续发起收款请求。',
     paymentFailedQuoteWithdrawn: '该报价单已被撤回失效，无法继续发起收款请求。',
     paymentFailedPspNotConnected: '未检测到具备收款能力的有效支付机构连接。',
-    paymentFailedPayoutMissing: '该报价单未绑定有效的锁定收款银行账户。',
+    paymentFailedPayoutMissing: '这份报价没有挂上可用的收款账户。买家还没接受时，账户启用后出一个新版本（链接不变）；已接受的请复制报价发出新的一份。',
     paymentFailedDuplicate: '该报价单当前里程碑已存在待收款单据。',
     paymentFailedForbidden: '当前账号没有创建收款请求的权限。',
     handoffBannerPrefix: '来自询盘交接：',
@@ -423,10 +440,25 @@ const LIVE_QUOTES_COPY = {
     totalPending: 'Pending',
     sendSummaryTitle: 'Pre-Send Guard Summary',
     sendReadySummary: 'Unit pricing and draft checks passed; ready to approve & send.',
+    submitReadySummary: 'Unit pricing and draft checks passed; ready to submit for approval.',
     sendBlockedMissingPrice: 'Line item unit price is pending (null) — cannot send until priced.',
     sendBlockedUnsaved: 'Unsaved draft edits present — save draft before sending.',
     sendBlockedNotDraft: 'Save a valid draft before approving and sending.',
     sendBlockedDenied: 'Permission denied (403) for quote actions — sending disabled and draft preserved.',
+    documentLanguage: 'Document language',
+    documentLanguageAuto: 'Follow the buyer (inquiry, customer, site default)',
+    noBankAccount:
+      'No {currency} receiving account is active yet: the buyer will not be able to pay this quote by bank transfer. Once the account is active, a new version under the same link can add it until the buyer accepts.',
+    severalBankAccounts:
+      'Several {currency} receiving accounts are active, so the quote takes none of them and the buyer cannot pay it by bank transfer. Keep one; a new version under the same link can then add it until the buyer accepts.',
+    setUpBankAccount: 'Set up a receiving account',
+    submitApproval: 'Submit for approval',
+    whoApproves:
+      'Your account cannot send quotes. The workspace owner or a member allowed to send quotes approves it; the buyer link is shown to the approver, so ask them for it.',
+    approvalSubmitted:
+      'Submitted for approval. The workspace owner or a member allowed to send quotes approves it; the approver then holds the buyer link, so ask them for it.',
+    approvalSubmitFailed: 'The request was not submitted. Check that every line is priced, then try again.',
+    issuedByApprover: 'For the buyer link, ask the approver or anyone allowed to send quotes. They can also create a new one.',
     saveFailedNotice: 'Failed to save draft. All your inputs have been preserved.',
     expiredValidityNotice: 'Quote validity date has expired. Select a future valid-until date before saving or sending.',
     viewedQuoteReadOnlyBadge: 'Issued quote · Read-only lines',
@@ -455,7 +487,7 @@ const LIVE_QUOTES_COPY = {
     issuedTitle: 'Quote status',
     issuedStates: {
       draft: '',
-      sent: 'This quote has been sent to the buyer.',
+      sent: 'This quote is issued. The system sends no email: the buyer sees it through its link.',
       viewed: 'The buyer has viewed this quote.',
       accepted: 'The buyer has accepted this quote.',
       expired: 'This quote has expired.',
@@ -473,7 +505,8 @@ const LIVE_QUOTES_COPY = {
     paymentFailedQuoteExpired: 'This quote has expired and cannot accept a new payment request.',
     paymentFailedQuoteWithdrawn: 'This quote has been withdrawn and cannot accept payment requests.',
     paymentFailedPspNotConnected: 'No active PSP connection with payment capability is connected.',
-    paymentFailedPayoutMissing: 'No active locked payout bank account is attached to this quote.',
+    paymentFailedPayoutMissing:
+      'No active bank account is attached to this quote. Once one is active, issue a new version under the same link if the buyer has not accepted yet, or duplicate the quote.',
     paymentFailedDuplicate: 'An active payment request already exists for this quote milestone.',
     paymentFailedForbidden: 'Your member role does not have permission to create payment requests.',
     handoffBannerPrefix: 'Inquiry handoff context:',
@@ -532,6 +565,16 @@ interface InquiryHandoffContext {
   readonly company: string
 }
 
+const DOCUMENT_LANGUAGE_NAMES: Record<'en' | 'zh-CN', Record<string, string>> = {
+  en: { en: 'English', 'zh-CN': 'Chinese (Simplified)', 'zh-TW': 'Chinese (Traditional)' },
+  'zh-CN': { en: '英文', 'zh-CN': '简体中文', 'zh-TW': '繁体中文' },
+}
+
+/** The status the merchant sees: a withdrawn, expired or replaced version counts as that. */
+function shownQuoteStatus(quote: MerchantQuoteSummaryView): string {
+  return (quote.displayStatus as DesktopQuoteRow['status'] | undefined) ?? mapQuoteStatus(quote.status)
+}
+
 /** Only a channel the workspace has stored may be sent to the buyer; a link address is never made up. */
 export function storedPaymentChannel(channels: MerchantQuotesSnapshotView['channels'] | undefined) {
   const psp = channels?.pspConnections[0]
@@ -566,6 +609,7 @@ export function SalesQuotesDesktop({
   buyer = null,
   canCreate = true,
   canManagePayments = true,
+  canSend = true,
 }: SalesQuotesDesktopProps) {
   const copy = getSalesDesktopCopy(locale)
   const t = copy.quotes
@@ -581,6 +625,9 @@ export function SalesQuotesDesktop({
   const [draftIncotermPlace, setDraftIncotermPlace] = useState<string>('')
   const [draftPaymentTerms, setDraftPaymentTerms] = useState<string>('')
   const [draftLeadTime, setDraftLeadTime] = useState<string>('')
+  // '' until the merchant picks one; the stored quote's language is shown meanwhile
+  const [draftLocale, setDraftLocale] = useState<string>('')
+  const [submittedQuoteId, setSubmittedQuoteId] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
   const [pendingWithdraw, setPendingWithdraw] = useState<MerchantQuoteSummaryView | null>(null)
@@ -777,6 +824,7 @@ export function SalesQuotesDesktop({
     !lineFormShown && activeQuote
       ? [
           lt.issuedStates[(activeQuote.displayStatus as DesktopQuoteRow['status'] | undefined) ?? mapQuoteStatus(activeQuote.status)],
+          !canSend && ['sent', 'viewed', 'accepted'].includes(shownQuoteStatus(activeQuote)) ? lt.issuedByApprover : '',
           // E1-07: a replaced version says so above; any other version of a revised number is the current one
           activeQuote.versionLabel && activeQuote.displayStatus !== 'superseded'
             ? lt.versionCurrent.replace('{version}', String(activeQuote.versionLabel))
@@ -794,6 +842,20 @@ export function SalesQuotesDesktop({
     permissionDenied,
   })
 
+  // Nothing the buyer could pay through: a payment service or link is connected, or one account in this currency is
+  const channels = snapshot?.channels
+  const quoteCurrency = draftCurrency || activeQuote?.currency || ''
+  const bankAccounts = channels?.payoutAccounts?.filter((a) => !quoteCurrency || a.currency === quoteCurrency).length ?? 0
+  const bankWarning =
+    liveEnabled && lineFormShown && channels && !channels.pspConnections?.length && !channels.paymentLinks?.length
+      ? bankAccounts === 0
+        ? lt.noBankAccount
+        : quoteCurrency && bankAccounts > 1
+          ? lt.severalBankAccounts
+          : null
+      : null
+  const awaitingApproval = activeQuote !== null && submittedQuoteId === activeQuote.id
+
   function focusInvalidField(field: QuoteValidationField) {
     if (field === 'description') descRef.current?.focus()
     else if (field === 'quantity') qtyRef.current?.focus()
@@ -802,7 +864,30 @@ export function SalesQuotesDesktop({
     else incotermRef.current?.focus()
   }
 
+  async function handleSubmitApproval() {
+    if (!liveEnabled || !activeQuote || liveBusy || !sendReadiness.canSend) return
+    setLiveBusy(true)
+    setLiveError(null)
+    try {
+      const res = await fetch(`/api/merchant/quotes/${activeQuote.id}/submit-approval`, {
+        method: 'POST',
+        mode: 'same-origin',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      })
+      if (res.ok) setSubmittedQuoteId(activeQuote.id)
+      else setLiveError(lt.approvalSubmitFailed)
+    } catch {
+      setLiveError(lt.approvalSubmitFailed)
+    } finally {
+      setLiveBusy(false)
+    }
+  }
+
   function resetDraftFormForNewQuote() {
+    setDraftLocale('')
+    setSubmittedQuoteId(null)
     setActiveQuote(null)
     setSelectedTableRow(null)
     setCreatedPaymentReq(null)
@@ -829,6 +914,8 @@ export function SalesQuotesDesktop({
 
   function hydrateDraftFormFromQuote(found: MerchantQuoteSummaryView | null, row: DesktopQuoteRow | null = null) {
     setActiveQuote(found)
+    setDraftLocale('')
+    setSubmittedQuoteId(null)
     setSelectedTableRow(row)
     setCreatedPaymentReq(null)
     setDraftCurrency(found?.currency ?? '')
@@ -986,6 +1073,7 @@ export function SalesQuotesDesktop({
               cache: 'no-store',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
+                ...(draftLocale ? { locale: draftLocale } : {}),
                 incoterm: validation.incoterm,
                 incotermPlace: validation.incotermPlace,
                 paymentTerms: validation.paymentTerms,
@@ -1004,7 +1092,8 @@ export function SalesQuotesDesktop({
                 ...(validation.currency ? { currency: validation.currency } : {}),
                 ...(linkedInquiryId ? { inquiryId: linkedInquiryId } : {}),
                 ...(buyer ? { contactId: buyer.id } : {}),
-                locale: lang,
+                // left out, the server follows the buyer's language
+                ...(draftLocale ? { locale: draftLocale } : {}),
                 incoterm: validation.incoterm,
                 incotermPlace: validation.incotermPlace,
                 paymentTerms: validation.paymentTerms,
@@ -1029,6 +1118,8 @@ export function SalesQuotesDesktop({
       const saved = (await res.json()) as { quote: MerchantQuoteSummaryView }
       setActiveQuote(saved.quote)
       setSavedHasPendingPrice(validation.hasPendingUnitPrice)
+      // saving withdraws a waiting approval request
+      setSubmittedQuoteId(null)
       setDraftDirty(false)
       setGuardState('saved')
       setSnapshot((prev) => {
@@ -1108,7 +1199,8 @@ export function SalesQuotesDesktop({
     setLiveError(null)
     try {
       const expiresAt = new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString()
-      const payload = { quoteId: activeQuote.id, ...channel, expiresAt, idempotencyKey: `ui-pr-${activeQuote.id.slice(0, 18)}` }
+      // a key per press: one fixed per quote would refuse the request that follows a closed one (one per milestone is the database's rule)
+      const payload = { quoteId: activeQuote.id, ...channel, expiresAt, idempotencyKey: generatePaymentIdempotencyKey() }
 
       const res = await fetch('/api/payment-requests', {
         method: 'POST',
@@ -1230,6 +1322,34 @@ export function SalesQuotesDesktop({
           </Button>
         ) : null}
       </>
+    )
+  }
+
+  // On a phone the actions column is off screen, so the number opens the row too
+  function renderRowTitle(row: DesktopQuoteRow) {
+    const look = 'text-left max-md:inline-flex max-md:min-h-11 max-md:items-center max-md:text-brand max-md:underline'
+    const quote = snapshot?.quotes.find((q) => q.id === row.id)
+    const href =
+      row.tab === 'payments' && liveEnabled && row.paymentRequestId
+        ? `/quotes/payments/${row.paymentRequestId}`
+        : quote?.status === 'DRAFT'
+          ? `/quotes/editor/${row.id}`
+          : null
+    return href ? (
+      <Link href={href} className={look}>
+        {row.code}
+      </Link>
+    ) : (
+      <button
+        type="button"
+        className={look}
+        onClick={() => {
+          hydrateDraftFormFromQuote(quote ?? null, row)
+          setEditorOpen(true)
+        }}
+      >
+        {row.code}
+      </button>
     )
   }
 
@@ -1536,7 +1656,7 @@ export function SalesQuotesDesktop({
                       sortedRows.map((row) => (
                         <tr key={row.id} className="ui-interactive hover:bg-surface-hover">
                           <th scope="row" className="type-body-strong px-3 py-3 font-medium text-ink">
-                            {row.code}
+                            {renderRowTitle(row)}
                           </th>
                           <td className="type-body px-3 py-3 text-ink">{row.buyer}</td>
                           <td className="type-body px-3 py-3 tabular-nums text-ink">{row.amountDisplay}</td>
@@ -1643,17 +1763,31 @@ export function SalesQuotesDesktop({
                     >
                       {t.editor.saveDraft}
                     </Button>
-                    <Button
-                      type="button"
-                      variant="default"
-                      size="sm"
-                      className="min-h-11"
-                      data-quote-live-action="approve-send"
-                      disabled={liveBusy || !sendReadiness.canSend}
-                      onClick={() => void handleApproveSendQuote()}
-                    >
-                      {t.editor.approveSend}
-                    </Button>
+                    {canSend ? (
+                      <Button
+                        type="button"
+                        variant="default"
+                        size="sm"
+                        className="min-h-11"
+                        data-quote-live-action="approve-send"
+                        disabled={liveBusy || !sendReadiness.canSend}
+                        onClick={() => void handleApproveSendQuote()}
+                      >
+                        {t.editor.approveSend}
+                      </Button>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="default"
+                        size="sm"
+                        className="min-h-11"
+                        data-quote-live-action="submit-approval"
+                        disabled={liveBusy || !sendReadiness.canSend || awaitingApproval}
+                        onClick={() => void handleSubmitApproval()}
+                      >
+                        {lt.submitApproval}
+                      </Button>
+                    )}
                   </>
                 ) : (
                   <>
@@ -1668,6 +1802,37 @@ export function SalesQuotesDesktop({
               </div>
             </div>
           </SheetHeader>
+
+          {bankWarning ? (
+            <p data-quote-bank-warning className="rounded-[var(--radius-control)] bg-warn-soft px-3.5 py-2.5 text-xs text-ink [text-wrap:pretty]">
+              {bankWarning.replace('{currency} ', quoteCurrency ? `${quoteCurrency} ` : '')}{' '}
+              <Link href="/settings/payments" className="inline-flex min-h-9 items-center font-medium text-brand underline">
+                {lt.setUpBankAccount}
+              </Link>
+            </p>
+          ) : null}
+
+          {!canSend && canCreate && lineFormShown && liveEnabled ? (
+            <p role={awaitingApproval ? 'status' : undefined} data-quote-approval-note className="text-xs text-ink-muted [text-wrap:pretty]">
+              {awaitingApproval ? lt.approvalSubmitted : lt.whoApproves}
+            </p>
+          ) : null}
+
+          {/* The row's Revise button is off screen on a phone; the editor has it */}
+          {liveEnabled && activeQuote && activeQuote.status !== 'DRAFT' ? (
+            <Link href={`/quotes/editor/${activeQuote.id}`} className="inline-flex min-h-11 items-center text-sm text-brand underline md:hidden">
+              {locale === 'en' ? 'Open editor' : '打开编辑器'}
+            </Link>
+          ) : null}
+
+          {liveEnabled && canSend && activeQuote && ['sent', 'viewed', 'accepted'].includes(shownQuoteStatus(activeQuote)) ? (
+            <QuoteNewLink
+              key={activeQuote.id}
+              locale={locale}
+              quoteId={activeQuote.id}
+              onReplaced={() => setBuyerLinks((prev) => ({ ...prev, [activeQuote.id]: '' }))}
+            />
+          ) : null}
 
           {activeQuote && buyerLinks[activeQuote.id] ? (
             <BuyerLinkReceipt locale={locale} url={buyerLinks[activeQuote.id] ?? ''} number={activeQuote.number} />
@@ -1702,6 +1867,10 @@ export function SalesQuotesDesktop({
                     <DataRow label={lt.incotermPlaceLabel} value={activeQuote.incotermPlace || lt.pdfNotSpecified} />
                     <DataRow label={lt.paymentTermsLabel} value={activeQuote.paymentTerms || lt.pdfNotSpecified} />
                     <DataRow label={lt.leadTimeLabel} value={activeQuote.leadTime || lt.pdfNotSpecified} />
+                    <DataRow
+                      label={lt.documentLanguage}
+                      value={DOCUMENT_LANGUAGE_NAMES[lang][activeQuote.locale ?? ''] ?? activeQuote.locale ?? lt.pdfNotSpecified}
+                    />
                   </div>
                 ) : liveEnabled ? (
                   <div className="space-y-3">
@@ -1734,6 +1903,27 @@ export function SalesQuotesDesktop({
                     ) : null}
 
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                      <label className="flex flex-col gap-1 text-xs font-medium text-ink">
+                        <span>{lt.documentLanguage}</span>
+                        <select
+                          data-quote-term-field="locale"
+                          value={draftLocale || (activeQuote?.locale ?? '')}
+                          disabled={!canCreate}
+                          onChange={(e) => {
+                            setDraftLocale(e.target.value)
+                            setDraftDirty(true)
+                          }}
+                          className="min-h-11 rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm text-ink"
+                        >
+                          {activeQuote ? null : <option value="">{lt.documentLanguageAuto}</option>}
+                          {Object.entries(DOCUMENT_LANGUAGE_NAMES[lang]).map(([code, name]) => (
+                            <option key={code} value={code}>
+                              {name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+
                       <label className="flex flex-col gap-1 text-xs font-medium text-ink">
                         <span>{lt.currencyLabel}</span>
                         <select
@@ -2237,7 +2427,9 @@ export function SalesQuotesDesktop({
                               ? lt.sendBlockedUnsaved
                               : sendReadiness.blockers.includes('not_draft')
                                 ? lt.sendBlockedNotDraft
-                                : lt.sendReadySummary}
+                                : canSend
+                                  ? lt.sendReadySummary
+                                  : lt.submitReadySummary}
                     </p>
                   </div>
                 ) : null}

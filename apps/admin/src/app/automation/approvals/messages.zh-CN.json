@@ -84,7 +84,7 @@
     "categoryOptions": {
       "ALL": "全部类别",
       "SITE_PATCH": "站点参数补丁",
-      "QUOTE_FOLLOW_UP": "报价到期跟进",
+      "QUOTE_FOLLOW_UP": "报价",
       "SOCIAL_DRAFT": "社媒排期草稿",
       "INQUIRY_ESCALATION": "询盘超时升级"
     }
@@ -148,6 +148,7 @@
     "persistedNote": "（已同步至工作流引擎）",
     "statusBannerApproved": "已完成批准确认：",
     "statusBannerRejected": "已记录驳回原因并拦截执行：",
+    "buyerLinkPassOn": "提交审批的同事看不到这个链接，请转给对方。",
     "buyerLink": "报价已签发。买家链接只显示这一次，请现在复制："
   },
   "dialog": {

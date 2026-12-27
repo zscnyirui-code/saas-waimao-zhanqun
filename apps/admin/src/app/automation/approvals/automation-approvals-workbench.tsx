@@ -250,6 +250,7 @@ export function AutomationApprovalsWorkbench({ locale, referenceNowIso, initialS
           <a href={buyerLink} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center underline">
             {buyerLink}
           </a>
+          <span className="block text-ink-muted">{copy.receipts.buyerLinkPassOn}</span>
         </p>
       ) : null}
 

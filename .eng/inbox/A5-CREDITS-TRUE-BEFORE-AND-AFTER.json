@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "A5-CREDITS-TRUE-BEFORE-AND-AFTER",
+      "title": "AI price shown before the first click, equal amounts on every page",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "A5",
+      "deps": [],
+      "accept": "The editor says before a click whether credits are charged; wallet, billing, transfer and Ops show equal amounts; a refusal raises one notice"
+    },
+    {
+      "op": "task_note",
+      "id": "A5-CREDITS-TRUE-BEFORE-AND-AFTER",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-27",
+      "task": "A5-CREDITS-TRUE-BEFORE-AND-AFTER",
+      "title": "AI price shown before the first click, equal amounts on every page",
+      "summary": "ai-credits.ts, ai-proposer.ts, wallet-overview.ts"
+    }
+  ]
+}

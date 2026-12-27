@@ -56,7 +56,6 @@
     "extractedUnitLabel": "计量单位",
     "noUnitLabel": "文本条目",
     "validUntilPrefix": "有效截止日期（UTC）：",
-    "attributeKeyPrefix": "字段键：",
     "evidenceSectionTitle": "来源页码区域与原文摘录",
     "evidenceCropBadge": "版面定位核对框",
     "evidenceFileLabel": "来源文档",

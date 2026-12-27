@@ -5,6 +5,7 @@
 // - 租户 360 巡检理由强校验（reason.trim().length >= 4 且 <= 2000 且禁止原始 UUID）与审计回执格式化。
 
 import { currencyExponent } from '@platform/core'
+import { formatMicrosAmount } from '@/components/workbench/money'
 import type zhMessages from './messages.zh-CN.json'
 
 export type TenantDirectoryMessages = typeof zhMessages
@@ -397,7 +398,8 @@ function parseWalletBalancesFromRecord(record: Readonly<Record<string, unknown>>
       out.push({
         currency,
         balanceMinor: minor,
-        formatted: formatWalletMinorBalance(minor, currency),
+        formatted:
+          typeof entry.balanceMicros === 'string' ? `${currency} ${formatMicrosAmount(entry.balanceMicros)}` : formatWalletMinorBalance(minor, currency),
       })
     }
   }

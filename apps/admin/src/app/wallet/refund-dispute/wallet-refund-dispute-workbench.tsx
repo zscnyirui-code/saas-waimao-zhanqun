@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
 import { StepUpDialog } from '@/components/ui/step-up-dialog'
 import { validateStepUpTotpCode } from '@/components/ui/toast-store'
+import { walletTaskName } from '../task-name'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
 import { RefundDisputeOverlay } from './refund-dispute-overlay'
@@ -800,7 +801,7 @@ export function WalletRefundDisputeWorkbench(props: WalletRefundDisputeWorkbench
                     <tr key={charge.shortRef} data-charge-row={charge.shortRef} data-charge-status={charge.status}>
                       <td className="py-3 pr-3 font-mono text-xs text-ink-muted">{charge.shortRef}</td>
                       <td className="px-3 py-3">
-                        <p className="font-medium text-ink [overflow-wrap:anywhere]">{charge.title}</p>
+                        <p className="font-medium text-ink [overflow-wrap:anywhere]">{walletTaskName(charge.title, locale)}</p>
                         {charge.moduleLabel ? <p className="text-xs text-ink-subtle">{charge.moduleLabel}</p> : null}
                         {charge.staffReply ? (
                           <p data-staff-reply="" className="mt-1 max-w-sm text-xs text-ink-muted [overflow-wrap:anywhere]">
@@ -849,7 +850,7 @@ export function WalletRefundDisputeWorkbench(props: WalletRefundDisputeWorkbench
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0 flex-1 space-y-0.5">
                       <p className="font-mono text-xs text-ink-muted">{charge.shortRef}</p>
-                      <h3 className="type-body-strong text-ink [overflow-wrap:anywhere]">{charge.title}</h3>
+                      <h3 className="type-body-strong text-ink [overflow-wrap:anywhere]">{walletTaskName(charge.title, locale)}</h3>
                       {charge.moduleLabel ? <p className="type-caption text-ink-subtle">{charge.moduleLabel}</p> : null}
                       {charge.staffReply ? (
                         <p data-staff-reply="" className="type-caption text-ink-muted [overflow-wrap:anywhere]">
@@ -921,10 +922,12 @@ export function WalletRefundDisputeWorkbench(props: WalletRefundDisputeWorkbench
                         {hold.shortRef}
                       </span>
                       {hold.scopeLabel ? (
-                        <span className="rounded-full bg-surface-muted px-2.5 py-0.5 type-caption text-ink-muted">{hold.scopeLabel}</span>
+                        <span className="rounded-full bg-surface-muted px-2.5 py-0.5 type-caption text-ink-muted">
+                          {walletTaskName(hold.scopeLabel, locale)}
+                        </span>
                       ) : null}
                     </div>
-                    <h3 className="type-h3 text-ink [overflow-wrap:anywhere]">{hold.taskTitle}</h3>
+                    <h3 className="type-h3 text-ink [overflow-wrap:anywhere]">{walletTaskName(hold.taskTitle, locale)}</h3>
                     <p className="type-caption text-ink-subtle">
                       {copy.overageSection.updatedAtPrefix}
                       {hold.updatedAt}
@@ -1280,7 +1283,7 @@ export function WalletRefundDisputeWorkbench(props: WalletRefundDisputeWorkbench
             <div className="grid grid-cols-1 gap-2 rounded-[var(--radius-control)] border border-line bg-canvas p-3.5 sm:grid-cols-2">
               <DataRow
                 label={copy.overageOverlay.taskLabel}
-                value={`${activeOverageHold.shortRef} · ${activeOverageHold.taskTitle}`}
+                value={`${activeOverageHold.shortRef} · ${walletTaskName(activeOverageHold.taskTitle, locale)}`}
                 className="sm:col-span-2"
               />
               <DataRow

@@ -6,6 +6,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { walletTaskName } from '../task-name'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
 import { WalletNativeDialog } from './wallet-invoice-dispute-dialog'
@@ -61,6 +62,9 @@ function usageStatusBadgeClass(status: UsageLedgerStatus): string {
 function isRecord(val: unknown): val is Record<string, unknown> {
   return Boolean(val) && typeof val === 'object' && !Array.isArray(val)
 }
+
+// The detail panel opens below the list, off screen on a phone. One function, so it runs on opening and not on every render
+const showOnOpen = (el: HTMLElement | null) => el?.scrollIntoView?.({ block: 'nearest' })
 
 export function WalletLiveWorkbench(props: WalletLiveWorkbenchProps) {
   const { locale, autoFetch, viewportMode = 'auto', initialWallet, initialUsagePage, pageSize = 10 } = props
@@ -736,10 +740,20 @@ export function WalletLiveWorkbench(props: WalletLiveWorkbenchProps) {
                   const isSelected = selectedUsageItem?.shortId === item.shortId
                   return (
                     <tr key={item.shortId} className={cn('transition-colors hover:bg-surface-hover', isSelected && 'bg-brand-soft')}>
-                      <td className="whitespace-nowrap px-3.5 py-3 type-caption text-ink-muted">{item.occurredAt}</td>
+                      <td className="whitespace-nowrap px-3.5 py-3 type-caption text-ink-muted">
+                        {/* On a phone the last column is off screen, so the time opens the detail too */}
+                        <button
+                          type="button"
+                          className="text-left max-md:min-h-11 max-md:text-brand max-md:underline"
+                          aria-expanded={isSelected}
+                          onClick={() => setSelectedUsageShortId(isSelected ? null : item.shortId)}
+                        >
+                          {item.occurredAt}
+                        </button>
+                      </td>
                       <td className="px-3.5 py-3">
                         <div className="min-w-0 space-y-0.5">
-                          <p className="type-body-strong text-ink [overflow-wrap:anywhere]">{item.summary}</p>
+                          <p className="type-body-strong text-ink [overflow-wrap:anywhere]">{walletTaskName(item.summary, locale)}</p>
                           <p className="type-caption font-mono text-ink-subtle">{item.shortId}</p>
                         </div>
                       </td>
@@ -811,6 +825,8 @@ export function WalletLiveWorkbench(props: WalletLiveWorkbenchProps) {
         {selectedUsageItem ? (
           <aside
             data-usage-detail-panel="true"
+            ref={showOnOpen}
+            key={selectedUsageItem.shortId}
             aria-label={copy.detail.panelTitle}
             className="w-full min-w-0 space-y-4 rounded-[var(--radius-card)] border border-line-strong bg-canvas p-5"
           >
@@ -1281,7 +1297,7 @@ export function WalletLiveWorkbench(props: WalletLiveWorkbenchProps) {
             <div className="rounded-[var(--radius-control)] border border-line bg-canvas p-3">
               <p className="type-caption text-ink-muted">{copy.disputeDialog.targetLabel}</p>
               <p className="mt-0.5 type-body-strong text-ink [overflow-wrap:anywhere]">
-                {disputeTargetItem.shortId} · {disputeTargetItem.summary} (
+                {disputeTargetItem.shortId} · {walletTaskName(disputeTargetItem.summary, locale)} (
                 {formatWalletLedgerAmount(disputeTargetItem.deductedMicros, disputeTargetItem.deductedMinor, locale, disputeTargetItem.currency)})
               </p>
             </div>

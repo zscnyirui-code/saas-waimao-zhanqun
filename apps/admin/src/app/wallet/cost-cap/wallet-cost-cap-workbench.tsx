@@ -6,6 +6,8 @@ import { type FormEvent, useId, useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
 import { formatHoldMinorAmount } from '../budget-overrun/wallet-budget-overrun-model'
+import { formatExactMicros } from '../exact-amount'
+import { walletTaskName } from '../task-name'
 import { CostCapConfirmDialog } from './cost-cap-confirm-dialog'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
@@ -53,6 +55,8 @@ export interface WalletCostCapWorkbenchProps {
   readonly canManagePolicy?: boolean
   readonly initialPolicy?: CostCapInitialPolicy
   readonly initialBalanceCents?: bigint | number | null
+  /** The exact balance behind initialBalanceCents, shown when given */
+  readonly balanceMicros?: string | null
   /** The wallet's currency; initialBalanceCents is in its minor unit */
   readonly currency?: string | null
   readonly jobs?: readonly CostCapJobInput[]
@@ -112,6 +116,7 @@ export function WalletCostCapWorkbench(props: WalletCostCapWorkbenchProps) {
     canManagePolicy = true,
     initialPolicy,
     initialBalanceCents = null,
+    balanceMicros,
     currency,
     jobs,
     onDecideCostCap,
@@ -530,7 +535,11 @@ export function WalletCostCapWorkbench(props: WalletCostCapWorkbenchProps) {
         <div className="min-w-0 space-y-1 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
           <p className="type-caption text-ink-muted">{copy.metrics.balanceLabel}</p>
           <p data-cap-metric="balance" className="type-metric text-ink [overflow-wrap:anywhere]">
-            {safeBalanceCents !== null ? formatHoldMinorAmount(safeBalanceCents, currency) : copy.metrics.unconnectedValue}
+            {balanceMicros && currency
+              ? formatExactMicros(balanceMicros, locale, currency)
+              : safeBalanceCents !== null
+                ? formatHoldMinorAmount(safeBalanceCents, currency)
+                : copy.metrics.unconnectedValue}
           </p>
           <p className="type-caption text-ink-subtle">{safeBalanceCents !== null ? copy.metrics.balanceConnectedHint : copy.metrics.unconnectedHint}</p>
         </div>
@@ -840,10 +849,12 @@ export function WalletCostCapWorkbench(props: WalletCostCapWorkbenchProps) {
                         {job.shortRef}
                       </span>
                       {job.scopeLabel ? (
-                        <span className="rounded-full bg-surface-muted px-2.5 py-0.5 type-caption text-ink-muted">{job.scopeLabel}</span>
+                        <span className="rounded-full bg-surface-muted px-2.5 py-0.5 type-caption text-ink-muted">
+                          {walletTaskName(job.scopeLabel, locale)}
+                        </span>
                       ) : null}
                     </div>
-                    <h3 className="type-h3 text-ink [overflow-wrap:anywhere]">{job.title}</h3>
+                    <h3 className="type-h3 text-ink [overflow-wrap:anywhere]">{walletTaskName(job.title, locale)}</h3>
                     <p className="type-caption text-ink-subtle">
                       {copy.queue.updatedAtPrefix}
                       {job.updatedAt}

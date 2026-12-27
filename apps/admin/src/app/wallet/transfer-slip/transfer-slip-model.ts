@@ -65,6 +65,9 @@ export type WalletSummarySnapshot =
       readonly status: 'ready'
       readonly currency: WalletCurrency
       readonly availableMinor: bigint
+      /** The exact figures behind the minor ones, shown when given */
+      readonly availableMicros?: string
+      readonly monthlyUsedMicros?: string
       readonly frozenMinor: bigint
       readonly monthlyUsedMinor: bigint
       readonly actorRole: WalletActorRole | null
@@ -463,6 +466,8 @@ export function resolveWalletSummaryFromHttp(httpStatus: number, payload: unknow
     status: 'ready',
     currency: parseWalletCurrency(rec.currency, 'CNY'),
     availableMinor,
+    ...(typeof rec.availableMicros === 'string' ? { availableMicros: rec.availableMicros } : {}),
+    ...(typeof rec.monthlyUsedMicros === 'string' ? { monthlyUsedMicros: rec.monthlyUsedMicros } : {}),
     frozenMinor,
     monthlyUsedMinor,
     actorRole: resolvedRole,

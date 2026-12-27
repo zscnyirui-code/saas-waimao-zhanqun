@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C1-COMPANY-NAME-FOLLOWS-BRAND",
+      "title": "The company's brand name reaches headings, titles and buyer mails",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "C1",
+      "deps": [],
+      "accept": "English pages and the inquiry confirmation use the saved brand name; a private name leaves the site; the merchant is warned before publishing a Chinese-only name"
+    },
+    {
+      "op": "task_note",
+      "id": "C1-COMPANY-NAME-FOLLOWS-BRAND",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-27",
+      "task": "C1-COMPANY-NAME-FOLLOWS-BRAND",
+      "title": "The company's brand name reaches headings, titles and buyer mails",
+      "summary": "Migration 1421, company-names.ts, reply draft labels"
+    }
+  ]
+}

@@ -162,10 +162,10 @@ describe('batch 27 quotes and payments screens', () => {
 
   it('6: an issued quote shows its state where a send instruction would be', async () => {
     for (const [status, locale, words] of [
-      ['SENT', 'en', 'sent to the buyer'],
+      ['SENT', 'en', 'the buyer sees it through its link'],
       ['VIEWED', 'en', 'The buyer has viewed this quote'],
       ['ACCEPTED', 'en', 'The buyer has accepted this quote'],
-      ['SENT', 'zh-CN', '已发给买家'],
+      ['SENT', 'zh-CN', '买家通过报价链接查看'],
       ['VIEWED', 'zh-CN', '买家已查看这份报价'],
       ['ACCEPTED', 'zh-CN', '买家已接受这份报价'],
     ] as const) {

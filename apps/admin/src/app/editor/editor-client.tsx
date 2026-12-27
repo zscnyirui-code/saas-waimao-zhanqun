@@ -23,6 +23,7 @@ import { buildPuckConfig } from '@/editor/puck-config'
 import { toPuckData } from '@/editor/puck-data'
 import { PUCK_DICTIONARY_ZH } from '@/editor/puck-dictionary'
 import { deepEqual } from '@/editor/tree'
+import type { EditorAiStatus } from '@/server/ai-proposer'
 import type { EditLockStatus, SitePageSummary } from '@/server/editor-lifecycle'
 import { previewAction, saveDraftAction } from './actions'
 import { AiPanel } from './ai-panel'
@@ -44,6 +45,7 @@ import {
 } from './lifecycle-actions'
 import { LifecyclePanel, type VersionEntry } from './lifecycle-panel'
 import { LocaleCoverage } from './locale-coverage'
+import { pageTypeName } from './page-type-names'
 import { type PublishArtifactMode, publishReleaseAction } from './publish-action'
 import publishEn from './publish-messages/en.json'
 import publishZhCN from './publish-messages/zh-CN.json'
@@ -81,6 +83,7 @@ type Props = {
   publishGuard?: PublishGuard
   /** False for roles without page.edit: every write control is shown read-only. */
   canEdit?: boolean
+  aiStatus?: EditorAiStatus
 }
 export type PublishGuard = { language: string; defaultLanguage: string; switchHref: string | null }
 const READ_ONLY_PERMISSIONS = { delete: false, drag: false, duplicate: false, edit: false, insert: false }
@@ -157,6 +160,7 @@ export function EditorClient({
   onVersionRestored,
   onLeaveEditor,
   canEdit = true,
+  aiStatus,
 }: Props) {
   const t = useTranslations('editor')
   const uiLocale = uiLocaleProp ?? locale
@@ -912,7 +916,7 @@ export function EditorClient({
               >
                 {pages.map((p) => (
                   <option key={p.pageId} value={p.pageId}>
-                    {p.pageType === 'HOME' ? (zh ? `首页 · ${p.route}` : `Home · ${p.route}`) : `${p.route} · ${p.pageType}`}
+                    {p.pageType === 'HOME' ? `${pageTypeName(p.pageType, zh)} · ${p.route}` : `${p.route} · ${pageTypeName(p.pageType, zh)}`}
                   </option>
                 ))}
               </select>
@@ -1114,6 +1118,7 @@ export function EditorClient({
           onReplace={replaceData}
           pageId={persisted?.openedById ? persistedPageId : undefined}
           lockHolderNow={lockHolderNow}
+          {...(aiStatus ? { status: aiStatus } : {})}
         />
       ) : null}
       {persisted ? (

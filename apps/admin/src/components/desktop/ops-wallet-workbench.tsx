@@ -6,6 +6,7 @@
 import type { EnabledAdminLocale } from '@platform/i18n'
 import Link from 'next/link'
 import { useState } from 'react'
+import { walletTaskName } from '@/app/wallet/task-name'
 import { formatCnyAmount, pickText, WALLET_BILLING_PRINCIPLES, WALLET_USAGE_CATEGORIES, type WalletTab } from '@/components/desktop/ops-model'
 import { MobileTopupActionSheet } from '@/components/mobile/mobile-action-sheets'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
@@ -124,6 +125,10 @@ const COPY = {
     priceTitle: '按量任务价目',
     priceDesc: '现行公开价目（美元）。本页不会为这些任务扣费；实际发生扣费时会逐笔记入右侧流水。',
     priceUnpublished: '尚未发布价目',
+    ledgerCutNote: '这里只列出最近 50 条。',
+    ledgerCutLink: '打开完整用量明细',
+    priceEditor: '编辑器 AI 修改（按实际 token 计费）',
+    priceRates: '每百万 token：输入 {input}，输出 {output}',
     priceOpen: '打开页面',
     publishedTitle: '当前价目表的全部价格',
     perMillion: '每百万 token',
@@ -224,6 +229,10 @@ const COPY = {
     priceTitle: 'Metered task prices',
     priceDesc: 'Published prices in USD. Nothing on this page charges for these tasks; any charge is listed in the ledger entry by entry.',
     priceUnpublished: 'No published price yet',
+    ledgerCutNote: 'Only the latest 50 entries are listed here.',
+    ledgerCutLink: 'Open the full usage ledger',
+    priceEditor: 'Editor AI edit (billed by the tokens used)',
+    priceRates: 'per 1M tokens: input {input}, output {output}',
     priceOpen: 'Open page',
     publishedTitle: 'Every price in the current list',
     perMillion: 'per 1M tokens',
@@ -276,6 +285,9 @@ export interface WalletOverview {
   readonly sandboxMicros?: string
   /** Every usage charge of the current UTC month, for the export */
   readonly monthUsage?: readonly { readonly at: string; readonly taskKey: string | null; readonly amountMicros: string; readonly sandbox: boolean }[]
+  readonly topupEntries?: WalletOverview['entries']
+  readonly chargeEntries?: WalletOverview['entries']
+  readonly ledgerCut?: { readonly all: boolean; readonly topup: boolean; readonly charge: boolean }
   readonly categoryMicros?: Readonly<Record<WalletUsageCategoryId, string>>
   readonly entries: readonly {
     readonly id: string
@@ -298,12 +310,15 @@ const LEDGER_KIND_LABEL: Record<string, readonly [en: string, zh: string]> = {
 
 /** Single charges can be below one cent, so up to four decimals are shown */
 function formatMicros(micros: string, currency: string, locale: EnabledAdminLocale): string {
-  const digits = { minimumFractionDigits: currency === 'VND' ? 0 : 2, maximumFractionDigits: 4 }
+  // Every stored digit: rounding could show more money than there is
+  const digits = { minimumFractionDigits: currency === 'VND' ? 0 : 2, maximumFractionDigits: 6 }
   return `${currency} ${new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'zh-CN', digits).format(Number(micros) / 1_000_000)}`
 }
 
-function downloadUsageCsv(currency: string, rows: NonNullable<WalletOverview['monthUsage']>): void {
-  const lines = rows.map((r) => [r.at, r.taskKey ?? '', (Number(r.amountMicros) / 1_000_000).toFixed(6), currency, r.sandbox ? 'SANDBOX' : ''].join(','))
+function downloadUsageCsv(locale: string, currency: string, rows: NonNullable<WalletOverview['monthUsage']>): void {
+  const lines = rows.map((r) =>
+    [r.at, r.taskKey ? walletTaskName(r.taskKey, locale) : '', (Number(r.amountMicros) / 1_000_000).toFixed(6), currency, r.sandbox ? 'SANDBOX' : ''].join(','),
+  )
   const url = URL.createObjectURL(new Blob([['time_utc,task,amount,currency,note', ...lines].join('\n')], { type: 'text/csv;charset=utf-8' }))
   const link = document.createElement('a')
   link.href = url
@@ -346,14 +361,18 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview', overview =
 
   const totalSpentNum = activeOverview ? Math.max(0, Number(activeOverview.spentMicros)) : 0
 
-  const ledgerEntries = (activeOverview?.entries ?? [])
+  // The server filtered each tab; the page's own filter only narrows a snapshot without those lists
+  const serverRows =
+    ledgerFilter === 'topup' ? activeOverview?.topupEntries : ledgerFilter === 'charge' ? activeOverview?.chargeEntries : activeOverview?.entries
+  const ledgerCut = activeOverview?.ledgerCut?.[ledgerFilter] === true
+  const ledgerEntries = (serverRows ?? activeOverview?.entries ?? [])
     .filter(
       (e) => (ledgerFilter === 'all' || (ledgerFilter === 'topup' ? e.kind === 'TOPUP' : e.kind === 'USAGE')) && (!ledgerDate || e.at.startsWith(ledgerDate)),
     )
     .map((e) => ({
       ...e,
       type: LEDGER_KIND_LABEL[e.kind]?.[locale === 'en' ? 0 : 1] ?? e.kind,
-      description: e.sandbox ? (e.kind === 'USAGE' ? t.ledgerSandboxCharge : t.ledgerSandboxTopup) : (e.taskKey ?? ''),
+      description: e.sandbox ? (e.kind === 'USAGE' ? t.ledgerSandboxCharge : t.ledgerSandboxTopup) : e.taskKey ? walletTaskName(e.taskKey, locale) : '',
     }))
   const ledgerSort = useTableSort({ columns: LEDGER_SORT_VALUES, rows: ledgerEntries })
   const rows = ledgerSort.rows
@@ -475,7 +494,7 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview', overview =
                       variant="outline"
                       size="sm"
                       onClick={() =>
-                        activeOverview?.monthUsage ? downloadUsageCsv(activeOverview.currency, activeOverview.monthUsage) : setDrawer('usageDetail')
+                        activeOverview?.monthUsage ? downloadUsageCsv(locale, activeOverview.currency, activeOverview.monthUsage) : setDrawer('usageDetail')
                       }
                     >
                       {t.usageExportBtn}
@@ -519,6 +538,26 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview', overview =
                     <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{t.priceDesc}</p>
                   </div>
                   <ul className="divide-y divide-line">
+                    {(() => {
+                      const text = activeOverview.publishedPrices?.find((item) => item.code === 'platform-text-v1')
+                      return (
+                        <li data-task-price="site.patch" className="flex flex-wrap items-center justify-between gap-2 py-2">
+                          <div className="min-w-0">
+                            <p className="type-body text-ink">{t.priceEditor}</p>
+                            <p className="type-caption text-ink-muted tabular-nums">
+                              {text?.inputMicros && text.outputMicros
+                                ? t.priceRates
+                                    .replace('{input}', formatMicros(text.inputMicros, 'USD', locale))
+                                    .replace('{output}', formatMicros(text.outputMicros, 'USD', locale))
+                                : t.priceUnpublished}
+                            </p>
+                          </div>
+                          <Link href="/editor" className="inline-flex min-h-11 items-center type-caption text-brand underline">
+                            {t.priceOpen}
+                          </Link>
+                        </li>
+                      )
+                    })()}
                     {METERED_TASK_PRICES.map((task) => {
                       const price = activeOverview.taskPriceMicros?.[task.key]
                       return (
@@ -654,6 +693,16 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview', overview =
                   </tbody>
                 </table>
               </section>
+              {ledgerCut ? (
+                <p data-ledger-cut="true" className="type-caption text-ink-muted">
+                  {t.ledgerCutNote}{' '}
+                  {ledgerFilter === 'topup' ? null : (
+                    <Link href="/wallet/usage-ledger" className="inline-flex min-h-11 items-center text-brand underline">
+                      {t.ledgerCutLink}
+                    </Link>
+                  )}
+                </p>
+              ) : null}
             </section>
           </div>
         </div>

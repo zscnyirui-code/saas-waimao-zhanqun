@@ -7,6 +7,7 @@ import { useRef, useState } from 'react'
 import { popUndoState, pushUndoState } from '@/editor/ai-edit'
 import { HoldToTalk } from '@/editor/hold-to-talk'
 import { deepEqual } from '@/editor/tree'
+import type { EditorAiStatus } from '@/server/ai-proposer'
 import { type AiProposeResult, aiProposeAction } from './actions'
 import { AiFeedback } from './ai-feedback'
 import type { EditorLocale } from './demo-page'
@@ -24,6 +25,7 @@ export function AiPanel({
   onReplace,
   pageId,
   lockHolderNow,
+  status,
 }: {
   data: Data
   locale: EditorLocale
@@ -31,6 +33,7 @@ export function AiPanel({
   onReplace: (next: Data) => unknown
   pageId?: string
   lockHolderNow?: () => Promise<string | null>
+  status?: EditorAiStatus
 }) {
   const t = useTranslations('editor')
   const uiLocale = useLocale()
@@ -81,7 +84,11 @@ export function AiPanel({
   const hasChange = proposal ? proposal.changed.length + proposal.removed.length > 0 || proposal.rootChanged : false
   const matchesDraft = () => review?.locale === locale && deepEqual(review.source, data)
   const stale = hasChange && !matchesDraft()
-  const isGateway = proposal?.mode === 'gateway'
+  // Before a request the server says what the next one will do; an answer that did use the model says so itself
+  const willPay = status?.mode === 'paid' && !status.short && !(proposal?.mode === 'sandbox' && proposal.fallbackReason === 'insufficient_balance')
+  const isGateway = proposal?.mode === 'gateway' || willPay
+  const lacking = proposal?.mode === 'sandbox' && proposal.fallbackReason === 'insufficient_balance'
+  const rate = (micros: string) => `USD ${(Number(micros) / 1_000_000).toFixed(2)}`
 
   const money = (charge: { amountMicros: number; currency: string }) => `${charge.currency} ${(charge.amountMicros / 1_000_000).toFixed(6)}`
 
@@ -125,7 +132,30 @@ export function AiPanel({
           {isGateway ? t('aiGatewayTag') : t('aiSandboxTag')}
         </span>
       </div>
-      {isGateway ? null : <p className="mt-1 text-sm text-ink-muted">{t.raw('aiSandboxNote')}</p>}
+      {isGateway || status?.mode === 'paid' ? null : <p className="mt-1 text-sm text-ink-muted">{t.raw('aiSandboxNote')}</p>}
+      {willPay && status?.price ? (
+        <p data-ai-cost="true" className="mt-1 text-sm text-ink-muted">
+          {t('aiPaidNote', { input: rate(status.price.inputUsdMicrosPerMtok), output: rate(status.price.outputUsdMicrosPerMtok) })}{' '}
+          <a className="text-brand underline" href="/wallet">
+            {t('aiPriceList')}
+          </a>
+        </p>
+      ) : null}
+      {status?.short || lacking ? (
+        <p data-ai-short={status?.short ?? 'unknown'} className="mt-1 text-sm text-ink">
+          {status?.short === 'budget' ? t('aiShortBudget') : status?.short === 'credits' ? t('aiShortCredits') : null}{' '}
+          {status?.short !== 'budget' ? (
+            <a className="me-3 inline-flex min-h-11 items-center text-brand underline" href="/wallet/topup">
+              {t('aiTopUp')}
+            </a>
+          ) : null}
+          {status?.short !== 'credits' ? (
+            <a className="inline-flex min-h-11 items-center text-brand underline" href="/wallet/budget-invoice">
+              {t('aiBudgetSettings')}
+            </a>
+          ) : null}
+        </p>
+      ) : null}
 
       <form className="mt-3 flex flex-wrap items-end gap-2" onSubmit={(e) => void submit(e)}>
         <div className="flex min-w-0 flex-1 basis-72 flex-col gap-1">
