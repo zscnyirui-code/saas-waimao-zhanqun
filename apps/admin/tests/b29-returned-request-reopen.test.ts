@@ -14,6 +14,7 @@ vi.mock('@/server/session', () => ({ currentSession: async () => sessionRef.curr
 import { POST as sendQuote } from '../src/app/api/merchant/quotes/[quoteId]/send/route'
 import { POST as createQuote, GET as listQuotes } from '../src/app/api/merchant/quotes/route'
 import { GET as listReturns } from '../src/app/api/payment-requests/[requestId]/bank-returns/route'
+import { PATCH as reviewSlip } from '../src/app/api/payment-requests/[requestId]/bank-slips/[slipId]/route'
 import { POST as markOffline } from '../src/app/api/payment-requests/[requestId]/mark-offline/route'
 import { GET as readRequest } from '../src/app/api/payment-requests/[requestId]/route'
 import { POST as createRequest } from '../src/app/api/payment-requests/route'
@@ -239,5 +240,48 @@ describe('batch 29 asking again after a full return', () => {
     const sum = (key: 'grossMinor' | 'refundMinor') => days.reduce((n, d) => n + BigInt(String(d[key])), 0n)
     // five transfers received; returned: the two old ones (17500 + 100), the partial one and this one in full
     expect([sum('grossMinor'), sum('refundMinor')]).toEqual([87500n, 42600n])
+  })
+
+  it('a second slip waiting on the returned request cannot be accepted there; it is booked on a new request', async () => {
+    const quoteId = await acceptedQuote()
+    const requestId = await idOf(await ask(quoteId, 'twice'))
+    // the buyer paid twice; the second proof still waits
+    const slipId = (
+      await db.asTenant({ ...A, actor: 'MEMBER' }, (tx) =>
+        tx.query<{ id: string }>(
+          `INSERT INTO bank_transfer_claim (tenant_id, payment_request_id, source, currency, amount_minor, slip_storage_key, slip_sha256,
+                                            slip_mime_type, slip_size_bytes, submitted_by)
+           VALUES ($1::uuid, $2::uuid, 'MERCHANT', 'USD', 17500, 'k-twice', repeat('c', 64), 'image/png', 10, $3::uuid) RETURNING id`,
+          [A.tenantId, requestId, A.userId],
+        ),
+      )
+    ).rows[0]?.id as string
+    await wire(requestId, 'IN-TWICE-A')
+    await sendBack(requestId, 17500, 'OUT-TWICE-A')
+
+    const review = (body: Record<string, unknown>) =>
+      as(A, () =>
+        reviewSlip(
+          new Request(`${ORIGIN}/x`, { method: 'PATCH', headers: { origin: ORIGIN, 'content-type': 'application/json' }, body: JSON.stringify(body) }),
+          { params: Promise.resolve({ requestId, slipId }) },
+        ),
+      )
+    const refused = await review({ status: 'ACCEPTED', confirmOverpayment: true })
+    expect([refused.status, ((await refused.json()) as { reason?: string }).reason]).toEqual([409, 'request_refunded'])
+    expect((await platform(`SELECT status FROM bank_transfer_claim WHERE id = '${slipId}'`))[0]?.status).toBe('SUBMITTED')
+    expect((await review({ status: 'REJECTED', reviewNote: 'booking it on a new request' })).status).toBe(200)
+
+    sessionRef.current = A
+    const next = await idOf(await ask(quoteId, 'twice-again'))
+    await wire(next, 'IN-TWICE-B')
+    expect((await order(A, quoteId))?.outstandingMinor).toBe('0')
+    const shown = await snapshot()
+    expect(shown.quotes.find((q) => q.id === quoteId)?.paidMinor).toBe('17500')
+    expect(shown.paymentRequests.find((r) => r.id === next)).toMatchObject({ status: 'SUCCEEDED' })
+    const buyer = await readPublicQuoteByTokenInDb(createEntryDb(fx.appDriver, 'edge'), { tenantId: A.tenantId }, tokens.get(quoteId) as string)
+    expect(buyer.paymentRequests.map((r) => [r.status, r.receivedMinor, r.stillDueMinor]).sort()).toEqual([
+      ['REFUNDED', '0', '0'],
+      ['SUCCEEDED', '17500', '0'],
+    ])
   })
 })

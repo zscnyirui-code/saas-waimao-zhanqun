@@ -1334,6 +1334,10 @@ export async function reviewMerchantBankSlip(
     if (claim.status !== 'SUBMITTED') {
       throw new AppError('conflict', 'bank slip has already been reviewed')
     }
+    // Money accepted on a returned request would count nowhere and could not be recorded as returned: book it on a new one
+    if (input.status === 'ACCEPTED' && pr.status === 'REFUNDED') {
+      throw new AppError('conflict', 'this payment request was refunded', { reason: 'request_refunded' })
+    }
     check?.(pr, claim)
     // Money above what is still due needs the member's say in every state: the amount on a slip is what the buyer typed, and
     // on a request that is no longer due the slip is often the transfer that was already recorded.

@@ -4,6 +4,7 @@
 import { act, createElement as h } from 'react'
 import { createRoot } from 'react-dom/client'
 import { describe, expect, it, vi } from 'vitest'
+import { BankSlipPanel } from '@/app/quotes/payments/[requestId]/bank-slip-panel'
 import { type MerchantQuotesSnapshotView, SalesQuotesDesktop } from '@/components/desktop/sales-quotes'
 
 describe('batch 29 payment request from the quote desk', () => {
@@ -49,6 +50,43 @@ describe('batch 29 payment request from the quote desk', () => {
     await press()
     expect(keys).toHaveLength(2)
     expect(new Set(keys).size).toBe(2)
+    await act(async () => root.unmount())
+    host.remove()
+    vi.unstubAllGlobals()
+  })
+})
+
+describe('batch 29 slip panel on a returned request', () => {
+  it.each([
+    ['en', 'Reject this slip'],
+    ['zh-CN', '请拒绝这张水单'],
+  ] as const)('%s offers no accept and says what to do', async (locale, sentence) => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+    vi.stubGlobal('fetch', async () =>
+      Response.json({
+        paymentRequest: { currency: 'USD', amountMinor: '17500', status: 'REFUNDED' },
+        bankSlips: [
+          {
+            id: 's',
+            source: 'BUYER',
+            status: 'SUBMITTED',
+            currency: 'USD',
+            amountMinor: '17500',
+            payerReference: null,
+            slipStorageKey: 'k',
+            createdAtIso: '2026-12-20T00:00:00.000Z',
+            reviewNote: null,
+          },
+        ],
+      }),
+    )
+    const host = document.createElement('div')
+    document.body.append(host)
+    const root = createRoot(host)
+    await act(async () => root.render(h(BankSlipPanel, { requestId: 'r', locale })))
+    await vi.waitFor(() => expect(host.querySelector('[data-slip-reject]')).not.toBeNull())
+    expect(host.querySelector('[data-slip-confirm]')).toBeNull()
+    expect(host.querySelector('[data-slip-refunded]')?.textContent).toContain(sentence)
     await act(async () => root.unmount())
     host.remove()
     vi.unstubAllGlobals()
