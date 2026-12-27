@@ -70,6 +70,32 @@ it('keeps the field components while a letter is typed, and rebuilds them when a
   expect(lastPuck().overrides).not.toBe(before.overrides)
 })
 
+it('offers the uploaded photos once they are read, and still opens when they cannot be', async () => {
+  const photo = { assetId: '11111111-2222-4333-8444-555555555555', label: 'lamp.png', origin: 'UPLOADED' as const, publicReady: true }
+  const hero = { ...cta('A'), content: [{ type: 'Hero', props: { id: 'hero', headline: 'Lamps', media: { kind: 'image', image: { assetId: '', alt: '' } } } }] }
+  const open = (loadPhotos: () => Promise<(typeof photo)[] | null>) =>
+    act(async () =>
+      root.render(
+        h(
+          NextIntlClientProvider,
+          { locale: 'en', messages: MESSAGES.en, timeZone: 'UTC' } as never,
+          h(EditorClient, { initialPage: hero as unknown as PageData, locale: 'en', requiredBlockIds: [], loadPhotos }),
+        ),
+      ),
+    )
+  await open(async () => null)
+  expect(seen.props.length).toBeGreaterThan(0)
+  await open(async () => [photo])
+  const media = (lastPuck().config as { components: { Hero: { fields: { media: PlatformField } } } }).components.Hero.fields.media
+  const chosen = vi.fn()
+  const Field = media.render as unknown as FC<Record<string, unknown>>
+  await act(async () => root.render(h(Field, { value: hero.content[0]?.props.media, onChange: chosen, name: 'media', id: 'media', field: media })))
+  const option = host.querySelector<HTMLButtonElement>(`[data-asset-option="${photo.assetId}"]`)
+  expect(option?.textContent).toContain('lamp.png')
+  await act(async () => option?.click())
+  expect(chosen).toHaveBeenCalledWith({ kind: 'image', image: { assetId: photo.assetId, alt: '' } })
+})
+
 function Harness({ field, initial }: { field: PlatformField; initial: unknown }) {
   const [value, setValue] = useState(initial)
   const Field = field.render as unknown as FC<Record<string, unknown>>
