@@ -80,9 +80,10 @@ describe('Traditional Chinese version of a new site', () => {
       .replace(/<[^>]*>/g, ' ')
     return [...attrs, text].join(' ').replace(/\s+/g, ' ')
   }
-  // "Cookie" and the names of services the privacy text must name stay as they are; any other English is a leftover.
+  // "Cookie", the name of the consent cookie and the names of services the privacy text must name stay as they are; any other English is a leftover.
   const KEPT = ['Cookie', 'YouTube', 'Vimeo', 'Cloudflare']
-  const englishWords = (text: string) => [...new Set(text.match(/[A-Za-z]{3,}/g) ?? [])].filter((word) => !KEPT.includes(word))
+  const englishWords = (text: string) =>
+    [...new Set(text.replaceAll('sp_buyer_consent', ' ').match(/[A-Za-z]{3,}/g) ?? [])].filter((word) => !KEPT.includes(word))
   const simplified = (text: string) => [...new Set(text.match(SIMPLIFIED_ONLY) ?? [])]
 
   const PAGES = ['index.html', 'company/index.html', 'contact/index.html', 'privacy/index.html', 'terms/index.html', '404.html']

@@ -645,7 +645,7 @@ export interface AssembledMerchantSitePayload {
   /** Facts for company figures the merchant set to "not on the website". */
   readonly hiddenFactIds?: ReadonlySet<string>
   /** Workspace labels made at sign-up: never a heading on the published site. */
-  readonly signUpLabels?: ReadonlySet<string>
+  readonly replacedHeadings?: ReadonlySet<string>
 }
 
 export interface MerchantBuyerPagesCategorySource {
@@ -1356,9 +1356,11 @@ function buildLocalizedMap(locales: readonly SiteLocale[], text: (locale: SiteLo
 export type LegalIdentity = { readonly name?: string | undefined; readonly email?: string | undefined }
 
 export const legalIdentity = (names: CompanyNames, locale: SiteLocale): LegalIdentity => ({ name: companyNames(names, locale).legal })
+/** For drafts: no short name, so that at publish a short name in a sentence is always the merchant's own text. */
+export const draftIdentity = (names: CompanyNames, locale: SiteLocale): LegalIdentity => ({ name: companyNames(names, locale).stored })
 
 const textIn = (locale: SiteLocale, en: string, cn: string, tw: string): string => (locale === 'zh-CN' ? cn : locale === 'zh-TW' ? tw : en)
-const operatorName = (locale: SiteLocale) => textIn(locale, 'the operator of this website', '本网站运营方', '本網站營運方')
+const operatorName = (locale: SiteLocale) => textIn(locale, 'the company that operates this website', '运营本网站的公司', '營運本網站的公司')
 // Template wording for the default privacy policy and terms. It describes only what the sites really do.
 function legalBlocks(pageType: 'PRIVACY' | 'TERMS', locale: SiteLocale, { name, email }: LegalIdentity) {
   const t = (en: string, cn: string, tw: string): string => textIn(locale, en, cn, tw)
@@ -1372,9 +1374,13 @@ function legalBlocks(pageType: 'PRIVACY' | 'TERMS', locale: SiteLocale, { name, 
         `您可以通过本网站联系页面的询盘表单联系${who}。`,
         `您可以透過本網站聯絡頁面的詢盤表單聯絡${who}。`,
       )
+  // With no name to show, "operated by <neutral words>" would only repeat itself
+  const operatedBy = name
+    ? t(`This website is operated by ${name}.`, `本网站由${name}运营。`, `本網站由${name}營運。`)
+    : t('You are dealing with the company that operates this website.', '与您往来的是运营本网站的公司。', '與您往來的是營運本網站的公司。')
   const notice = p(
     t(
-      `This page is a standard template. It does not constitute legal advice. ${name || 'The operator of this website'} is responsible for reviewing it and adapting it to its business.`,
+      `This page is a standard template. It does not constitute legal advice. ${name || 'The company that operates this website'} is responsible for reviewing it and adapting it to its business.`,
       `本页面为通用模板，不构成法律意见。${who}应自行核对，并按实际业务修改。`,
       `本頁面為通用範本，不構成法律意見。${who}應自行核對，並依實際業務修改。`,
     ),
@@ -1385,9 +1391,9 @@ function legalBlocks(pageType: 'PRIVACY' | 'TERMS', locale: SiteLocale, { name, 
       h('About these terms', '适用范围', '適用範圍'),
       p(
         t(
-          `This website is operated by ${who}. It presents company and product information to business buyers.`,
-          `本网站由${who}运营，向企业买家介绍公司与产品信息。`,
-          `本網站由${who}營運，向企業買家介紹公司與產品資訊。`,
+          `${operatedBy} This website presents company and product information to business buyers.`,
+          `${operatedBy}本网站向企业买家介绍公司与产品信息。`,
+          `${operatedBy}本網站向企業買家介紹公司與產品資訊。`,
         ),
       ),
       h('Quotations and orders', '报价与订单', '報價與訂單'),
@@ -1421,7 +1427,7 @@ function legalBlocks(pageType: 'PRIVACY' | 'TERMS', locale: SiteLocale, { name, 
   return [
     notice,
     h('Who we are', '我们是谁', '我們是誰'),
-    p(t(`This website is operated by ${who}.`, `本网站由${who}运营。`, `本網站由${who}營運。`)),
+    p(operatedBy),
     h('Information you send us', '您提交的信息', '您提交的資料'),
     p(
       t(
@@ -1453,6 +1459,13 @@ function legalBlocks(pageType: 'PRIVACY' | 'TERMS', locale: SiteLocale, { name, 
     ),
     h('Cookie notice and browser storage', 'Cookie 说明与浏览器存储', 'Cookie 說明與瀏覽器儲存'),
     p(t('This website does not use cookies for advertising or analytics.', '本网站不使用广告或统计分析类 Cookie。', '本網站不使用廣告或統計分析類 Cookie。')),
+    p(
+      t(
+        'If you make a cookie choice in the privacy center, the cookie sp_buyer_consent keeps that choice for 180 days.',
+        '如果您在隐私中心选择 Cookie 设置，名为 sp_buyer_consent 的 Cookie 会将您的选择保存 180 天。',
+        '如果您在隱私中心選擇 Cookie 設定，名為 sp_buyer_consent 的 Cookie 會將您的選擇保存 180 天。',
+      ),
+    ),
     p(
       t(
         'If you use an inquiry list, the products you picked are saved in your own browser so they are still there when you return. Clearing your browser data removes the list.',
@@ -2983,7 +2996,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
 
   const buyerPages = buildMerchantBuyerPagesInput({
     brandName: brandEn,
-    // 法律页面必须写明登记主体名称，不受展示开关影响
+    // 主体名称设为不展示时，隐私中心的数据控制方用中性站点名
     legalEntityName: sanitizePlainText(legalIdentity(snapshot.names, 'en').name ?? brandEn, 200),
     contactEmail: typeof settings.contact.email === 'string' ? settings.contact.email : '',
     defaultLocale,
@@ -3070,7 +3083,11 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     inquiryForm: savedInquiryForm(snapshot.site?.settings),
     certificateFacts,
     hiddenFactIds,
-    signUpLabels: snapshot.names.signUpLabels,
+    // headings stored at setup: never the sign-up label, and no name at all while names are not shown
+    replacedHeadings: new Set([
+      ...snapshot.names.signUpLabels,
+      ...(snapshot.names.shown ? [] : [...storedNames(snapshot.names), ...Object.values(snapshot.names.shortNames)]),
+    ]),
   }
 }
 
@@ -3109,9 +3126,9 @@ export async function loadConfirmedFactsForSiteSpec(params: {
   return repos.factReaderForTenant(session.tenantId, session.userId).getMany(uniqueFactIds)
 }
 
-/** A page stored with the sign-up label as its heading shows the site's name instead. */
-function withoutSignUpHeading(siteSpec: AssembledMerchantSitePayload['siteSpec'], labels: ReadonlySet<string> = new Set()) {
-  const stored = new Set([...labels].map(storedAtSetup))
+/** A page stored with one of these names as its heading shows the site's name instead. */
+function withReplacedHeadings(siteSpec: AssembledMerchantSitePayload['siteSpec'], names: ReadonlySet<string> = new Set()) {
+  const stored = new Set([...names].map(storedAtSetup))
   const site = structuredClone(siteSpec)
   for (const page of site.pages) {
     for (const [loc, doc] of Object.entries((page.document as { locales: Partial<Record<SiteLocale, PageData>> }).locales)) {
@@ -3142,7 +3159,7 @@ export async function compileAndCutoverStorefrontRelease(params: {
 
   // Applied here, not at assembly: publishing puts the saved home page back into the assembled spec afterwards.
   const shown = assembled.hiddenFactIds?.size ? withoutHiddenFigures(assembled.siteSpec, assembled.hiddenFactIds) : assembled.siteSpec
-  const site = withoutSignUpHeading(shown, assembled.signUpLabels)
+  const site = withReplacedHeadings(shown, assembled.replacedHeadings)
   const referencedFacts = params.confirmedFacts ?? (await loadConfirmedFactsForSiteSpec({ repos, session, siteSpec: site }))
   const confirmedFacts = new Map([...(assembled.certificateFacts ?? []), ...referencedFacts])
 

@@ -1,6 +1,6 @@
 // C10-01: which company name a published site states. Legal pages, in order: the company profile form, the workspace name
-// unless it is the label made at sign-up, the public short name, then neutral wording. Header and titles: the public short
-// name comes first (B3-01).
+// the public short name, then neutral wording. With the display switch off: neutral wording.
+// Header and titles: the public short name comes first (B3-01). The label made at sign-up is never a company name.
 import type { Tx } from '@platform/db'
 
 type Names = Readonly<Record<string, string>>
@@ -51,28 +51,26 @@ export async function readCompanyNames(tx: Tx, tenantId: string): Promise<Compan
 }
 
 /** Every name stored for this company, to recognise template sentences written with an earlier one. */
-export function storedNames({ workspace, legalNames, shortNames }: CompanyNames): string[] {
-  const all = [workspace?.legal_name, workspace?.display_name_zh, ...Object.values(legalNames), ...Object.values(shortNames)]
+export function storedNames({ workspace, legalNames }: CompanyNames): string[] {
+  const all = [workspace?.legal_name, workspace?.display_name_zh, ...Object.values(legalNames)]
   return [...new Set(all.map(cleanName).filter(Boolean))]
 }
 
 export function companyNames({ workspace, legalNames, shortNames, shown, signUpLabels }: CompanyNames, locale: string) {
   const zh = locale.startsWith('zh')
-  // Hidden wins: with the switch off a Chinese name is not shown anywhere; the registered name in other scripts still is
-  const allowed = (name: string) => Boolean(name) && (shown || !/\p{Script=Han}/u.test(name))
+  const allowed = (name: string) => Boolean(name) && !signUpLabels.has(name)
   const formName = (names: Names) => (zh ? [names['zh-CN'], names.en] : [names.en, names['zh-CN'], ...Object.values(names)]).map(cleanName).find(allowed)
-  const workspaceName = [zh && shown ? workspace?.display_name_zh : null, workspace?.legal_name]
-    .map(cleanName)
-    .find((name) => allowed(name) && !signUpLabels.has(name))
+  const workspaceName = [zh ? workspace?.display_name_zh : null, workspace?.legal_name].map(cleanName).find(allowed)
 
   const registered = formName(legalNames)
   const shortName = shown ? formName(shortNames) : undefined
   // A Chinese-only short name is not used in the header of pages in other languages
-  const readable = (name: string) => Boolean(name) && (zh || /[A-Za-z]/.test(name) || !/\p{Script=Han}/u.test(name))
+  const readable = (name: string) => allowed(name) && (zh || /[A-Za-z]/.test(name) || !/\p{Script=Han}/u.test(name))
   const headerName = (zh ? [shortNames['zh-CN'], shortNames.en] : [shortNames.en, shortNames['zh-CN'], shortNames.vi]).map(cleanName).find(readable)
-  /** Legal pages: the company to name, whatever the display switch says; undefined = neutral wording. */
-  const legal = registered ?? workspaceName ?? shortName
+  // Legal pages: the company to name; undefined = neutral wording
+  const stored = shown ? (registered ?? workspaceName) : undefined
+  const legal = stored ?? shortName
   /** Header, titles and descriptions; respects the display switch. */
   const brand = (shown && (headerName ?? workspaceName ?? shortName ?? registered)) || (zh ? '官方站点' : 'Official Storefront')
-  return { legal, brand, footer: (shown && registered) || brand }
+  return { legal, stored, brand, footer: (shown && registered) || brand }
 }

@@ -11,7 +11,7 @@ import { demoHomePage } from '@/app/editor/demo-page'
 import { fromPuckData } from '@/editor/puck-data'
 import { readCompanyNames, storedAtSetup } from '@/server/company-names'
 import { createSitePageInTx, replaceSitePageDraftInTx } from '@/server/editor-lifecycle'
-import { buildDefaultCompliancePage, type LegalIdentity, legalIdentity } from '@/server/merchant-site-compile'
+import { buildDefaultCompliancePage, draftIdentity, type LegalIdentity } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
 
 export const generateDraftSchema = z.strictObject({
@@ -174,7 +174,7 @@ export async function generateOnboardingDraft(db: Db, session: AdminSession, inp
     }
     for (const { type, route } of PAGES) {
       if (pageIds.has(type) || takenRoutes.has(route)) continue
-      const docs = site.locales.map((locale) => ({ locale, page: skeletonPage(type, locale, company, facts, legalIdentity(names, locale)) }))
+      const docs = site.locales.map((locale) => ({ locale, page: skeletonPage(type, locale, company, facts, draftIdentity(names, locale)) }))
       const first = docs[0]
       if (!first) throw new AppError('validation_failed', 'the site has no language')
       for (const d of docs) {

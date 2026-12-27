@@ -7,6 +7,7 @@ import type { Db } from '@platform/db'
 import { createTestDb, type TestDb } from '@platform/db/testing'
 import type { PageData } from '@platform/sitespec'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { GET as readProfileForm, PUT as saveProfileForm } from '@/app/api/company/profile/route'
 import { demoHomePage } from '@/app/editor/demo-page'
 import { executeEditorAtomicPublish } from '@/app/editor/static-root-publish'
 import { saveBrandProfile } from '@/server/company-profile-settings'
@@ -29,7 +30,18 @@ type Start = 'GENERATED' | 'HOME_ONLY'
 type Workspace = { readonly session: AdminSession; readonly siteId: string; readonly name: string }
 
 const LEGAL_PAGES = ['privacy/index.html', 'terms/index.html']
-const PLACEHOLDER = /operator of this website|本网站运营方|本網站營運方/i
+/** Neutral wording when no public name may be shown, e.g. "the company that operates this website". */
+const NEUTRAL = {
+  en: /\bthe (operator of|(company|business) (that|which) (operates|runs)) this (web)?site\b/i,
+  'zh-CN': /(运营|经营)本网站的(公司|企业)|本网站的?(运营|经营)(方|者|公司|企业)/,
+  'zh-TW': /(營運|經營)本網站的(公司|企業)|本網站的?(營運|經營)(方|者|公司|企業)/,
+} as const
+const PLACEHOLDER = new RegExp(
+  Object.values(NEUTRAL)
+    .map((r) => r.source)
+    .join('|'),
+  'i',
+)
 const LONG_NAME = 'Northern Harbour International Commercial and Industrial Lighting Equipment Manufacturing and Export Trading Company Lim'
 
 let tdb: TestDb
@@ -512,9 +524,10 @@ describe('Chinese company name hidden after the pages were generated', () => {
     const legal = ['', 'zh-CN/', 'zh-TW/'].flatMap((p) => ['privacy', 'terms', 'privacy-center'].map((page) => `${p}${page}/index.html`))
     for (const file of legal.filter((f) => !f.includes('privacy-center'))) {
       expect.soft(files.has(file), `${file} is published`).toBe(true)
-      expect.soft(mainText(files, file), `${file} still names the registered company`).toContain(w.name)
+      // The switch hides every name, the registered one too: neutral wording instead
+      expect.soft(mainText(files, file), `${file} uses neutral wording`).toMatch(PLACEHOLDER)
     }
-    for (const name of [zhName, zhBrand, otherZh])
+    for (const name of [w.name.toLowerCase(), zhName, zhBrand, otherZh])
       expect
         .soft(
           pagesWith(files, name).filter((f) => legal.includes(f)),
@@ -559,7 +572,6 @@ describe('what the default privacy text says', () => {
     },
   } as const
   const LAW = /GDPR|CCPA|CPRA|PIPL|PDPA|ePrivacy|complian|compl(y|ies)|required by law|accordance with|符合|遵守|遵循|依法|合规|合規|保护法|保護法|法规|法規/i
-  type Lang = keyof typeof WORDS
   let pages: Record<Lang, { sections: { heading: string; text: string; paragraphs: string[] }[]; all: string }>
 
   beforeAll(async () => {
@@ -605,4 +617,236 @@ describe('what the default privacy text says', () => {
     expect.soft(check, 'form check').toMatch(words.whenOn)
     expect.soft(pages[lang].all).not.toMatch(LAW)
   })
+})
+
+type Lang = keyof typeof NEUTRAL
+const LANGS = Object.keys(NEUTRAL) as Lang[]
+const legalPages = (lang: Lang) => LEGAL_PAGES.map((page) => (lang === 'en' ? page : `${lang}/${page}`))
+
+/** The paragraphs of a published page, as a buyer reads them. */
+function paragraphs(files: Map<string, string>, file: string): string[] {
+  const main = /<main\b[^>]*>([\s\S]*?)<\/main>/.exec(files.get(file) ?? '')?.[1] ?? ''
+  const found = [...main.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/g)].map((m) =>
+    String(m[1])
+      .replace(/<[^>]*>/g, '')
+      .replace(/\s+/g, ' ')
+      .trim(),
+  )
+  expect(found.length, `${file} has paragraphs`).toBeGreaterThan(3)
+  return found
+}
+
+/** What a sentence looks like when the name was cut out or replaced without care. */
+const BROKEN: Record<Lang, RegExp> = {
+  en: /\b(by|reach)\s*[.,;]|\bby It\b|\breach (through|at)\b|advice\. is\b|(^|[.!?] )[a-z]|undefined|null|[{}]|official storefront/,
+  'zh-CN': /由\s*运营[，。]|(^|[。，])\s*应自行|联系\s*。|undefined|null|[{}]|the (company|operator)|storefront|营運|營/i,
+  'zh-TW': /由\s*營運[，。]|(^|[。，])\s*應自行|聯絡\s*。|undefined|null|[{}]|the (company|operator)|storefront|运营|运營/i,
+}
+
+function expectNeutralLegalText(files: Map<string, string>, lang: Lang) {
+  for (const file of legalPages(lang)) {
+    const text = paragraphs(files, file)
+    // template notice, "who we are", contact line
+    expect.soft(text.filter((p) => NEUTRAL[lang].test(p)).length, `${file}: sentences with neutral wording`).toBeGreaterThanOrEqual(3)
+    expect
+      .soft(
+        text.filter((p) => BROKEN[lang].test(p)),
+        `${file}: broken sentences`,
+      )
+      .toEqual([])
+  }
+}
+
+/** /settings/profile-brand: the form reads the profile, the merchant saves it, with the name it shows or a typed one. */
+async function saveProfilePage(w: Workspace, typed?: string): Promise<string> {
+  mocks.session.mockResolvedValue(w.session)
+  vi.stubEnv('DATABASE_URL', 'postgres://in-process.test/unused')
+  try {
+    const read = await readProfileForm()
+    expect(read.status).toBe(200)
+    const { profile } = (await read.json()) as { profile: { companyName: string } }
+    const origin = 'https://admin.neutral-host.test'
+    const saved = await saveProfileForm(
+      new Request(`${origin}/api/company/profile`, {
+        method: 'PUT',
+        headers: { origin, 'content-type': 'application/json' },
+        body: JSON.stringify({
+          companyName: typed ?? profile.companyName,
+          registeredAddress: '1 Factory Lane',
+          employeeCount: 12,
+          foundedYear: 2001,
+        }),
+      }),
+    )
+    expect(saved.status).toBe(200)
+    return profile.companyName
+  } finally {
+    vi.stubEnv('DATABASE_URL', undefined)
+  }
+}
+
+describe('the sign-up label saved through the settings form', () => {
+  it.each([
+    ['starter page only', 'jane.secret', false],
+    ['after generating a site', 'june.secret', true],
+  ] as const)(
+    'is on no published file, legal pages included (%s)',
+    async (_title, mailbox, generated) => {
+      const w = await signUp(mailbox)
+      await setLocales(w, LANGS)
+      if (generated) await generate(w)
+      expect(await saveProfilePage(w), 'the form fills in the label').toBe(w.name)
+      const label = w.name.toLowerCase()
+
+      const files = await publish(w)
+      expect.soft(pagesWith(files, label)).toEqual([])
+      for (const lang of LANGS) expectNeutralLegalText(files, lang)
+
+      // The same label saved as the public display name on /content/brand
+      await saveNames(w, { legalName: w.name, displayName: w.name })
+      expect.soft(pagesWith(await publish(w), label), 'as display name').toEqual([])
+
+      // A name the merchant really typed there is stated
+      await saveProfilePage(w, `Typed ${mailbox} GmbH`)
+      await saveNames(w, { legalName: `Typed ${mailbox} GmbH` })
+      const named = await publish(w)
+      expect.soft(pagesWith(named, label)).toEqual([])
+      expectEntity(named, `Typed ${mailbox} GmbH`, [])
+    },
+    180_000,
+  )
+})
+
+describe('company name set to private on the brand page', () => {
+  const setLegalNames = (w: Workspace, names: Record<string, string>) =>
+    asPlatform('UPDATE company_profile SET legal_names = $2::jsonb WHERE tenant_id = $1', [w.session.tenantId, JSON.stringify(names)])
+
+  it.each<Start>(['GENERATED', 'HOME_ONLY'])(
+    'is on no published file in any language, and returns when public again (%s)',
+    async (start) => {
+      const tag = start === 'GENERATED' ? 'gen' : 'home'
+      const make = async (who: string, zhWorkspace: string, zhLegal: string) => {
+        const w = await workspace(`priv-${tag}-${who.toLowerCase()}`, `${who} ${tag} Account Ltd`, start)
+        await asPlatform('UPDATE tenant SET display_name_zh = $2 WHERE id = $1', [w.session.tenantId, zhWorkspace])
+        await setLocales(w, LANGS)
+        if (start === 'GENERATED') await generate(w)
+        const names = { en: `${who} ${tag} Registered GmbH`, 'zh-CN': zhLegal }
+        const save = async (shown: Shown) => {
+          await saveNames(w, { legalName: names.en, displayName: `${who} ${tag} Brand` }, shown)
+          await setLegalNames(w, names)
+        }
+        await save('public')
+        return { w, save, names, all: [w.name, names.en, `${who} ${tag} Brand`, zhWorkspace, zhLegal] }
+      }
+      const a = await make('Umbra', '暮影工贸', '暮影照明有限公司')
+      const b = await make('Clara', '晴川工贸', '晴川照明有限公司')
+
+      const before = await publish(a.w)
+      for (const file of legalPages('en')) expect.soft(mainText(before, file), file).toContain(a.names.en)
+
+      await a.save('private')
+      const hidden = await publish(a.w)
+      for (const name of [...a.all, ...b.all]) expect.soft(pagesWith(hidden, name.toLowerCase()), name).toEqual([])
+      for (const lang of LANGS) {
+        expectNeutralLegalText(hidden, lang)
+        const center = hidden.get(lang === 'en' ? 'privacy-center/index.html' : `${lang}/privacy-center/index.html`) ?? ''
+        expect.soft(/<dd>([^<]*)<\/dd>/.exec(center)?.[1]?.trim(), `${lang}: data controller is not empty`).toBeTruthy()
+      }
+
+      // The switch belongs to one workspace: the other one still states its names
+      const theirs = await publish(b.w)
+      for (const file of legalPages('en')) expect.soft(mainText(theirs, file), file).toContain(b.names.en)
+      for (const file of [...legalPages('zh-CN'), ...legalPages('zh-TW')]) expect.soft(mainText(theirs, file), file).toContain(b.names['zh-CN'])
+      for (const name of a.all) expect.soft(pagesWith(theirs, name.toLowerCase()), name).toEqual([])
+
+      await a.save('public')
+      const again = await publish(a.w)
+      for (const file of legalPages('en')) expect.soft(mainText(again, file), file).toContain(a.names.en)
+      for (const file of [...legalPages('zh-CN'), ...legalPages('zh-TW')]) expect.soft(mainText(again, file), file).toContain(a.names['zh-CN'])
+    },
+    240_000,
+  )
+
+  it('also leaves drafts that were generated while the short name was the only name', async () => {
+    const w = await signUp('dana.six')
+    await saveNames(w, { displayName: 'Duskline Brand' })
+    await generate(w)
+    expectEntity(await publish(w), 'Duskline Brand', [])
+    await saveNames(w, { displayName: 'Duskline Brand' }, 'private')
+    const hidden = await publish(w)
+    expect.soft(pagesWith(hidden, 'duskline brand')).toEqual([])
+    expectNeutralLegalText(hidden, 'en')
+    await saveNames(w, { legalName: 'Duskline Registered GmbH', displayName: 'Duskline Brand' })
+    for (const file of LEGAL_PAGES) expect.soft(mainText(await publish(w), file), file).toContain('operated by Duskline Registered GmbH')
+  }, 180_000)
+})
+
+describe('a template sentence in which the merchant put the short name', () => {
+  it('keeps the short name at every publish, while the other sentences follow the legal name', async () => {
+    const make = async (who: string, brand: string) => {
+      const w = await workspace(`own-short-${who.toLowerCase()}`, `${who} Account Ltd`, 'GENERATED')
+      await setLocales(w, LANGS)
+      await saveNames(w, { legalName: `${who} Registered GmbH`, displayName: brand })
+      await generate(w)
+      return w
+    }
+    const w = await make('Quill', 'Quillmark')
+    const other = await make('Reed', 'Reedmark')
+    const sentence: Record<Lang, (name: string) => string> = {
+      en: (name) => `This website is operated by ${name}.`,
+      'zh-CN': (name) => `本网站由${name}运营。`,
+      'zh-TW': (name) => `本網站由${name}營運。`,
+    }
+    const stored = await asPlatform<{ id: string; locales: Record<Lang, PageData> }>(
+      `SELECT id, draft_data -> 'locales' AS locales FROM page WHERE tenant_id = $1 AND page_type = 'PRIVACY'`,
+      [w.session.tenantId],
+    )
+    expect(stored).toHaveLength(1)
+    for (const { id, locales } of stored)
+      for (const lang of LANGS) {
+        const page = structuredClone(locales[lang])
+        const { blocks } = (page.content[0]?.props as unknown as { content: { blocks: { children: { text: string }[] }[] } }).content
+        const line = blocks.flatMap((b) => b.children).find((c) => c.text === sentence[lang]('Quill Registered GmbH'))
+        if (!line) throw new Error(`no "who we are" sentence in ${lang}`)
+        line.text = sentence[lang]('Quillmark')
+        await db.asTenant({ ...w.session, actor: 'MEMBER' }, (tx) => replaceSitePageDraftInTx(tx, w.session, { pageId: id, locale: lang, page }))
+      }
+
+    for (const round of ['first', 'second'])
+      for (const files of [await publish(w)])
+        for (const lang of LANGS) {
+          const file = legalPages(lang)[0] ?? ''
+          const text = paragraphs(files, file)
+          expect.soft(text, `${file}, ${round} publish`).toContain(sentence[lang]('Quillmark'))
+          expect.soft(text, `${file}, ${round} publish`).not.toContain(sentence[lang]('Quill Registered GmbH'))
+          expect.soft(text.filter((p) => p.includes('Quill Registered GmbH')).length, `${file}: untouched sentences`).toBe(2)
+        }
+
+    const theirs = await publish(other)
+    for (const lang of LANGS) expect.soft(paragraphs(theirs, legalPages(lang)[0] ?? '')).toContain(sentence[lang]('Reed Registered GmbH'))
+    expect.soft(pagesWith(theirs, 'quill')).toEqual([])
+  }, 180_000)
+})
+
+describe('the cookie that keeps the choice made in the privacy center', () => {
+  const CHOICE = { en: /\bchoice\b|\bpreference/i, 'zh-CN': /选择|偏好/, 'zh-TW': /選擇|偏好/ } as const
+  const DAYS = { en: /\b180 days\b/i, 'zh-CN': /180\s*天/, 'zh-TW': /180\s*天/ } as const
+
+  it('is described with its name, purpose and duration in each language', async () => {
+    const w = await workspace('consent-cookie', 'Consent Lighting Ltd', 'GENERATED')
+    await setLocales(w, LANGS)
+    await generate(w)
+    const files = await publish(w)
+    // What the published script really does, so the text cannot drift away from it
+    const script = [...files].filter(([name]) => name.endsWith('.js')).find(([, body]) => body.includes('sp_buyer_consent='))?.[1] ?? ''
+    expect(Number(/Max-Age=(\d+)/.exec(script)?.[1]) / 86_400).toBe(180)
+
+    for (const lang of LANGS) {
+      const file = legalPages(lang)[0] ?? ''
+      const line = paragraphs(files, file).find((p) => p.includes('sp_buyer_consent')) ?? ''
+      expect.soft(line, `${file}: names the cookie`).toContain('sp_buyer_consent')
+      expect.soft(line, `${file}: what it keeps`).toMatch(CHOICE[lang])
+      expect.soft(line, `${file}: for how long`).toMatch(DAYS[lang])
+    }
+  }, 120_000)
 })

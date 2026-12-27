@@ -7,7 +7,7 @@ import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
 import { normalizeStoredDocument, type PageData, type PageType, REQUIRED_PAGE_TYPES } from '@platform/sitespec'
 import { fromPuckData } from '@/editor/puck-data'
 import { readCompanyNames } from './company-names.ts'
-import { buildDefaultCompliancePage, type LegalIdentity, legalIdentity } from './merchant-site-compile.ts'
+import { buildDefaultCompliancePage, draftIdentity, type LegalIdentity } from './merchant-site-compile.ts'
 import { insertVersion, type PageSession } from './pages.ts'
 
 export const TRANSLATABLE_LOCALES = Object.keys(SITE_CHROME) as TranslatedSiteLocale[]
@@ -160,7 +160,7 @@ async function readSiteRows(tx: Tx, tenantId: string) {
     [tenantId, siteRow.id],
   )
   const names = await readCompanyNames(tx, tenantId)
-  const identity = (locale: SiteLocale) => legalIdentity(names, locale)
+  const identity = (locale: SiteLocale) => draftIdentity(names, locale)
   return { site: siteRow, pages: pages.rows.map((row) => ({ ...row, draft_data: normalizeStoredDocument(row.draft_data) })), identity }
 }
 
