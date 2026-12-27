@@ -144,6 +144,8 @@ export function buildSlipUploadScript(locale: SiteLocale): string {
           say(t.done);
           form.appendChild(message);
           message.focus();
+          const refused = card.querySelector('[data-slip-rejected]');
+          if (refused) refused.remove();
           return;
         }
         send.disabled = false;

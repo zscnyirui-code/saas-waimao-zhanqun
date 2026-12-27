@@ -142,6 +142,20 @@ describe('buyer quote page: what was paid and what was refused', () => {
     expect(card.querySelector('[data-slip-form]')).not.toBeNull()
   })
 
+  it.each([
+    [202, false],
+    [500, true],
+  ])('a new slip answered with %i: the old refusal is still shown = %s', async (status, stillShown) => {
+    const paymentRequests = [request({ slipRejected: true })]
+    const page = await openPage({ read: { status: 200, body: { ...quote('VIEWED'), paymentRequests } }, accept: { status, body: {} } })
+    const input = page.one<HTMLInputElement>('[data-slip-form] input[name="slip"]')
+    Object.defineProperty(input, 'files', { value: [new File(['%PDF-1.4'], 'slip.pdf', { type: 'application/pdf' })] })
+    page.one('[data-slip-form]').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    await settle()
+    expect(page.one('[data-slip-message]').textContent).toContain(status === 202 ? 'We received your slip' : 'was not sent')
+    expect(page.doc.querySelector('[data-slip-rejected]') !== null).toBe(stillShown)
+  })
+
   it.each([EN, ZH, 'zh-TW/quote/index.html', 'ar/quote/index.html'])('%s: names every method and state the database allows', async (file) => {
     const methods = ['PSP', 'BANK_TRANSFER', 'PAYMENT_LINK']
     const states = ['PENDING', 'PROCESSING', 'SUCCEEDED', 'FAILED', 'EXPIRED', 'REFUNDED', 'DISPUTED']
