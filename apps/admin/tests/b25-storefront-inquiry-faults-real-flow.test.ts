@@ -168,8 +168,12 @@ async function sendBasket(email: string, files: { name: string; bytes: Buffer }[
   form.querySelector('[name="consent"]').checked = true
   form.dispatchEvent(new win.Event('submit', { bubbles: true, cancelable: true }))
   const status = form.querySelector('[data-form-status]')
-  await vi.waitFor(() => expect(status.getAttribute('data-state')).toMatch(/^(accepted|unconfirmed|error)$/), { timeout: 10_000 })
-  return { answers, state: status.getAttribute('data-state') as string, text: status.textContent as string }
+  // a refused file is named under the picker, every other outcome by the send button
+  const fileError = doc.querySelector('[data-inquiry-files-error]')
+  await vi.waitFor(() => expect(fileError.textContent ? 'error' : String(status.getAttribute('data-state'))).toMatch(/^(accepted|unconfirmed|error)$/), {
+    timeout: 10_000,
+  })
+  return { answers, state: status.getAttribute('data-state') as string | null, text: status.textContent as string, fileError: fileError.textContent as string }
 }
 
 const inquiriesOf = (email: string) =>
@@ -212,33 +216,37 @@ describe('A: files picked on the basket page arrive on the inquiry', () => {
   ])('refuses %s, tells the buyer and stores nothing', async (_label, name, bytes, code) => {
     const email = `${code}-${name}@buyer.example.test`.replace(/\s/g, '')
     const sent = await sendBasket(email, [{ name, bytes }])
-    // the page itself stops a file that is too large, before anything is sent
-    expect(sent.answers[0]?.body.code).toBe(code === 'attachment_too_large' ? undefined : code)
-    expect(sent.state).toBe('error')
-    expect(sent.text).toMatch(/file/i)
+    // the page itself stops a file that is too large or has a wrong ending, before anything is sent
+    expect(sent.answers[0]?.body.code).toBe(name === 'big.pdf' || name === 'tool.exe' ? undefined : code)
+    expect(sent.state).not.toBe('accepted')
+    expect(sent.fileError).toMatch(/file/i)
     expect(await inquiriesOf(email)).toHaveLength(0)
   })
 
-  it('the entry refuses a file over 5 MB too, whatever the page checked', async () => {
+  it.each([
+    ['over 5 MB', 'big.pdf', Buffer.concat([PDF, Buffer.alloc(5 * 1024 * 1024)]), 413, 'attachment_too_large'],
+    ['of a wrong type', 'tool.exe', Buffer.from('MZ synthetic'), 415, 'attachment_type'],
+  ])('the entry refuses a file %s too, whatever the page checked', async (_label, name, bytes, status, code) => {
+    const email = `entry-${name}@buyer.example.test`
     const body = new FormData()
     body.append(
       'payload',
       JSON.stringify({
         name: 'Buyer',
-        email: 'big@buyer.example.test',
+        email,
         message: 'x',
         consent: true,
-        idempotencyKey: 'b25-big-file-0001',
+        idempotencyKey: `b25-entry-${name}-0001`,
         'cf-turnstile-response': 'test-turnstile-pass',
       }),
     )
-    body.append('attachments', new File([new Uint8Array(Buffer.concat([PDF, Buffer.alloc(5 * 1024 * 1024)]))], 'big.pdf'))
+    body.append('attachments', new File([new Uint8Array(bytes)], name))
     const res = await env.worker.fetch(
       new Request(`${env.urlA}/_api/inquiry`, { method: 'POST', headers: { origin: env.urlA, 'x-inquiry-attachments': '1' }, body }),
     )
-    expect(res.status).toBe(413)
-    expect(await res.json()).toMatchObject({ code: 'attachment_too_large' })
-    expect(await inquiriesOf('big@buyer.example.test')).toHaveLength(0)
+    expect(await res.json()).toMatchObject({ code })
+    expect(res.status).toBe(status)
+    expect(await inquiriesOf(email)).toHaveLength(0)
   })
 })
 
