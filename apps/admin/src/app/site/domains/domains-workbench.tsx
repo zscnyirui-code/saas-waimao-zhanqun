@@ -137,6 +137,8 @@ export interface SiteDomainsWorkbenchProps {
   readonly viewerCanBind?: boolean
   /** May verify and unbind (OWNER and ADMIN); others see the list only */
   readonly viewerCanManage?: boolean
+  /** whether the server can issue certificates; the list answer keeps it up to date */
+  readonly initialCertificateService?: boolean
 }
 
 function CertificateExpiry({ c, notAfter }: { c: DomainsCopy; notAfter: string }) {
@@ -242,6 +244,7 @@ export function SiteDomainsWorkbench({
   viewerIsOwner = true,
   viewerCanBind = false,
   viewerCanManage = true,
+  initialCertificateService = false,
 }: SiteDomainsWorkbenchProps) {
   const c = resolveCopy(locale)
   const isOfflineMode = mode === 'offline' || typeof globalThis.fetch !== 'function'
@@ -257,7 +260,7 @@ export function SiteDomainsWorkbench({
   const [platformSite, setPlatformSite] = useState<PlatformSite | null>(() => initialPlatformSite ?? null)
   const [findings, setFindings] = useState<Record<string, DnsFindings>>({})
   const [noticeHost, setNoticeHost] = useState('')
-  const [certificateService, setCertificateService] = useState(false)
+  const [certificateService, setCertificateService] = useState(initialCertificateService)
 
   const [hostInput, setHostInput] = useState('')
   const [isPrimary, setIsPrimary] = useState(false)
@@ -719,14 +722,18 @@ export function SiteDomainsWorkbench({
       : `${primaryOrActiveDomain.hostname} · ${c.overview.statusBoundPending}`
 
   const overviewHttpsValue = !primaryOrActiveDomain
-    ? c.overview.httpsIdle
+    ? certificateService
+      ? c.overview.httpsIdleConnected
+      : c.overview.httpsIdle
     : primaryOrActiveDomain.sslStatus === 'ACTIVE' && primaryOrActiveDomain.apiStatus === 'ACTIVE'
       ? c.overview.httpsActive
       : primaryOrActiveDomain.sslStatus === 'ISSUING'
         ? c.overview.httpsIssuing
         : primaryOrActiveDomain.apiStatus === 'FAILED' || primaryOrActiveDomain.sslStatus === 'FAILED' || primaryOrActiveDomain.sslStatus === 'EXPIRED'
           ? c.overview.httpsFailed
-          : c.overview.httpsPending
+          : certificateService
+            ? c.overview.httpsPendingConnected
+            : c.overview.httpsPending
 
   const hostFieldErrorMessage = hostFieldError
     ? {
@@ -868,7 +875,9 @@ export function SiteDomainsWorkbench({
         <DataRow label={c.overview.httpsLabel} value={overviewHttpsValue} />
 
         {kybTier === 'T1' ? (
-          <p className="rounded-[var(--radius-control)] bg-ok-soft px-3.5 py-2.5 text-xs leading-relaxed text-ok">{c.overview.tierT1Notice}</p>
+          <p className="rounded-[var(--radius-control)] bg-ok-soft px-3.5 py-2.5 text-xs leading-relaxed text-ok">
+            {certificateService ? c.overview.tierT1NoticeConnected : c.overview.tierT1Notice}
+          </p>
         ) : null}
       </section>
 
@@ -1203,7 +1212,7 @@ export function SiteDomainsWorkbench({
                     </div>
                   </dl>
 
-                  <p className="text-xs text-ink-muted">{c.list.caaNote}</p>
+                  <p className="text-xs text-ink-muted">{certificateService ? c.list.caaNoteConnected : c.list.caaNote}</p>
                 </li>
               )
             })}

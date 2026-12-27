@@ -1,7 +1,7 @@
 import { listSiteCustomDomainsFromDb } from '@platform/db-repositories/site-domain-rollback'
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
-import { hasCnameTarget, publicDomain } from '@/app/api/site/domains/public-domain'
+import { certificateServiceConnected, hasCnameTarget, publicDomain } from '@/app/api/site/domains/public-domain'
 import { getSiteApiRuntimeDeps } from '@/app/api/site/runtime-config'
 import { AppShell } from '@/components/app-shell'
 import { roleGate } from '@/components/role-gate'
@@ -83,6 +83,7 @@ export default async function SiteDomainsPage() {
   const [locale, navT, initialLoaded, viewer] = await Promise.all([getLocale(), getTranslations('nav'), readInitialSiteDomains(session), readViewer(session)])
   const copy = (locale === 'en' ? en : zhCN).domains
   const title = navT('siteDomains')
+  const certificates = certificateServiceConnected()
   const cname = locale === 'en' ? cnameEn : cnameZh
   const noCnameStep = hasCnameTarget(getSiteApiRuntimeDeps()?.cnameTarget) ? null : { title: cname.guideCnameTitle, desc: cname.guideCnameDesc }
 
@@ -92,7 +93,7 @@ export default async function SiteDomainsPage() {
         <header className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1 space-y-1.5">
             <h1 className="sr-only md:not-sr-only type-h1 text-ink">{copy.title}</h1>
-            <p className="type-body text-ink-muted">{copy.subtitle}</p>
+            <p className="type-body text-ink-muted">{certificates ? copy.subtitleConnected : copy.subtitle}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Button asChild variant="outline" className="min-h-11">
@@ -107,6 +108,7 @@ export default async function SiteDomainsPage() {
         <SiteDomainsWorkbench
           locale={locale}
           {...viewer}
+          initialCertificateService={certificates}
           {...(initialLoaded ? { initialDomains: initialLoaded.initialDomains, initialPlatformSite: initialLoaded.initialPlatformSite } : {})}
         />
 
@@ -119,7 +121,12 @@ export default async function SiteDomainsPage() {
           </h2>
           <ol className="space-y-3">
             {STEP_KEYS.map((key) => {
-              const step = key === 'cname' && noCnameStep ? noCnameStep : copy.steps[key]
+              const step =
+                key === 'cname' && noCnameStep
+                  ? noCnameStep
+                  : key === 'txt' && certificates
+                    ? { title: copy.steps.txt.title, desc: copy.steps.txt.descConnected }
+                    : copy.steps[key]
               return (
                 <li
                   key={key}

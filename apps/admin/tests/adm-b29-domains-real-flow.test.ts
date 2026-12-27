@@ -1,15 +1,25 @@
 // @vitest-environment happy-dom
 // Batch 29 walk: the domain page says what is really missing and which record is wrong. Real handlers and migrations;
 // only the DNS answers are stubbed.
-import { act, createElement } from 'react'
+import { act, createElement, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing'
 
-const ctx = vi.hoisted(() => ({ getDb: vi.fn(), session: { tenantId: '', userId: '' }, txt: [] as string[], cname: [] as string[] }))
+const ctx = vi.hoisted(() => ({ getDb: vi.fn(), session: { tenantId: '', userId: '' }, txt: [] as string[], cname: [] as string[], locale: 'en' }))
 vi.mock('@/server/db', () => ({ getDb: ctx.getDb }))
-vi.mock('@/server/session', () => ({ currentSession: async () => ({ ...ctx.session }) }))
+vi.mock('@/server/session', () => ({ currentSession: async () => ({ ...ctx.session }), requireSession: async () => ({ ...ctx.session }) }))
+vi.mock('next-intl/server', () => ({
+  getLocale: async () => ctx.locale,
+  getRequestConfig: (config: unknown) => config,
+  getTranslations: async () => (key: string) => key,
+}))
+vi.mock('next/headers', () => ({ headers: async () => new Headers(), cookies: async () => ({ get: () => undefined }) }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh() {}, push() {}, replace() {} }), usePathname: () => '/site/domains' }))
+vi.mock('@/components/app-shell', () => ({ AppShell: ({ children }: { children: ReactNode }) => children }))
+vi.mock('@/components/role-gate', () => ({ roleGate: async () => null }))
 vi.mock('node:dns/promises', () => {
   const missing = () => Promise.reject(Object.assign(new Error('no data'), { code: 'ENODATA' }))
   return {
@@ -24,6 +34,7 @@ import { DELETE as remove } from '@/app/api/site/domains/[domainId]/route'
 import { POST as verify } from '@/app/api/site/domains/[domainId]/verify/route'
 import { POST as bind, GET as list } from '@/app/api/site/domains/route'
 import { SiteDomainsWorkbench } from '@/app/site/domains/domains-workbench'
+import SiteDomainsPage from '@/app/site/domains/page'
 import en from '@/components/ui/notification-drawer-messages.en.json'
 import { toNotificationViewItems } from '@/components/ui/notification-drawer-model'
 
@@ -150,4 +161,21 @@ describe('custom domain states', () => {
     const [view] = toNotificationViewItems([item], en as never, 'en')
     expect(view).toMatchObject({ targetHref: '/settings/verification', destinationLabel: 'Open business verification' })
   })
+
+  it('speaks of automatic issuing once the certificate helper is installed, and of no service before', async () => {
+    ctx.locale = 'en'
+    for (const [helper, expected, absent] of [
+      ['/nonexistent/waimao-cert', /no certificate service is connected/, /issued automatically after both DNS records/],
+      [process.execPath, /issued automatically after both DNS records/, /certificate service is connected|certificate service yet|cannot be issued/],
+    ] as const) {
+      vi.stubEnv('SITE_CERT_HELPER', helper)
+      expect((await bind(request('/api/site/domains', 'POST', JSON.stringify({ hostname: HOST })))).status).toBeLessThan(300)
+      const page = renderToStaticMarkup((await SiteDomainsPage()) as never)
+      await mount('en')
+      await settle(() => expect(text()).toMatch(expected))
+      expect(`${page} ${text()}`).not.toMatch(absent)
+      expect(page).toMatch(expected)
+      await unmount()
+    }
+  }, 60_000)
 })
