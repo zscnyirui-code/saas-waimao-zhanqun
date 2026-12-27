@@ -909,6 +909,7 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
           key,
           labelZh: rawCfg.labelZh.trim() || prev?.labelZh || '',
           labelEn: rawCfg.labelEn.trim() || prev?.labelEn || '',
+          labelZhTw: rawCfg.labelZhTw?.trim() || prev?.labelZhTw,
           required: Boolean(rawCfg.required) || Boolean(prev?.required),
         })
       }
@@ -916,6 +917,7 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
       const resolveFieldLabel = (key: string, fallback: string): string => {
         const cfg = configuredByKey.get(key)
         if (!cfg) return fallback
+        if (ctx.locale === 'zh-TW') return cfg.labelZhTw || fallback
         const primary = (isZh ? cfg.labelZh : cfg.labelEn).trim()
         const secondary = (isZh ? cfg.labelEn : cfg.labelZh).trim()
         return primary || secondary || fallback
@@ -950,7 +952,8 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
       const emailLabel = resolveFieldLabel('email', chrome.email)
       const messageLabel = resolveFieldLabel('message', chrome.message)
       const configuredSuccess = (isZh ? inquiryCfg.postSubmitMessageZh : inquiryCfg.postSubmitMessageEn).trim()
-      const effectiveSuccessMsg = configuredSuccess || successMsg
+      // the saved message is Simplified; a zh-TW page has its own translated block text
+      const effectiveSuccessMsg = ctx.locale === 'zh-TW' ? successMsg : configuredSuccess || successMsg
 
       return `<section${sectionIdAttr} class="block-inquiry-form" data-block-id="${escapeHtml(blockId)}"><div class="container"><h2>${escapeHtml(title)}</h2>${intro ? `<p>${escapeHtml(intro)}</p>` : ''}<form method="post" action="/_api/inquiry" data-inquiry-form="true" data-success-message="${escapeHtml(effectiveSuccessMsg)}"><div class="form-field"><label for="${escapeHtml(blockId)}-name">${escapeHtml(nameLabel)}</label><input id="${escapeHtml(blockId)}-name" name="name" type="text" required autocomplete="name"></div><div class="form-field"><label for="${escapeHtml(blockId)}-email">${escapeHtml(emailLabel)}</label><input id="${escapeHtml(blockId)}-email" name="email" type="email" required autocomplete="email"></div>${extraInputs}<div class="form-field"><label for="${escapeHtml(blockId)}-message">${escapeHtml(messageLabel)}</label><textarea id="${escapeHtml(blockId)}-message" name="message" rows="4" required></textarea></div><div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${escapeHtml(consentText)}</span></label></div>${turnstileHtml}<button type="submit" class="btn btn-primary">${escapeHtml(submitLabel)}</button><p class="form-status" role="status" aria-live="polite"></p></form></div></section>`
     }

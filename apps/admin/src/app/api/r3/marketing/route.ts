@@ -1,11 +1,11 @@
 import { publicUrl } from '@platform/access-gate'
-import { AppError, type SiteLocale } from '@platform/core'
+import { AppError, isAppError, type SiteLocale } from '@platform/core'
 import type { Tx } from '@platform/db'
 import { coreRegistry, normalizeStoredPage, type PageData } from '@platform/sitespec'
 import { NextResponse } from 'next/server'
 import { toPuckData } from '@/editor/puck-data'
 import { getDb } from '@/server/db'
-import { createSitePageInTx, replaceSitePageDraftInTx } from '@/server/editor-lifecycle'
+import { createSitePageInTx, deleteSitePage, replaceSitePageDraftInTx } from '@/server/editor-lifecycle'
 import { runPublishRelease } from '@/server/editor-publish'
 import { canOperateInbox, executeF5InteractionAction } from '@/server/f5-interactions-pg'
 import {
@@ -450,6 +450,28 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const db = await getDb()
+
+  // Taking an article off the site is the editor's page delete (same page.edit check); the next site publish removes it.
+  if (action === 'remove_article_page') {
+    const articleId = String(form.get('articleId') ?? '').trim()
+    if (!UUID_RE.test(articleId)) return respondError(400, { code: 'invalid_article_id' })
+    try {
+      const found = await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, (tx) =>
+        tx.query<{ site_page_id: string | null }>(
+          'SELECT site_page_id::text AS site_page_id FROM content_hub_article WHERE tenant_id = $1::uuid AND id = $2::uuid',
+          [session.tenantId, articleId],
+        ),
+      )
+      const pageId = found.rows[0]?.site_page_id
+      if (!pageId) return respondError(404, { code: 'article_not_found' })
+      await deleteSitePage(db, session, { pageId })
+    } catch (error) {
+      if (isAppError(error) && error.code === 'forbidden') return respondError(403, { code: 'forbidden' })
+      throw error
+    }
+    return NextResponse.redirect(new URL(safeReturn, url.origin), 303)
+  }
+
   let errorResp = null as { readonly status: number; readonly body: Record<string, unknown> } | null
   let pendingPublishJob = null as PendingPublishJob | null
 

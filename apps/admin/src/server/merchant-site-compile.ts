@@ -2591,7 +2591,9 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     ...(catalogPageId && isLinkValid({ kind: 'page', pageId: catalogPageId }, validPageIds)
       ? [{ label: buildLocalizedMap(locales, (l) => siteChrome(l).products), link: { kind: 'page' as const, pageId: catalogPageId } }]
       : []),
-    ...(aboutPage ? [{ label: buildLocalizedMap(locales, (l) => (l.startsWith('zh') ? '公司介绍' : 'Company')), link: pageLink(aboutPage.id) }] : []),
+    ...(aboutPage
+      ? [{ label: buildLocalizedMap(locales, (l) => (l === 'zh-TW' ? '公司介紹' : l.startsWith('zh') ? '公司介绍' : 'Company')), link: pageLink(aboutPage.id) }]
+      : []),
     { label: buildLocalizedMap(locales, (l) => siteChrome(l).contact), link: { kind: 'page', pageId: contactPage.id } },
   ]
   // The saved navigation wins, minus links to pages that are gone; the product list built at publish time is added to it
