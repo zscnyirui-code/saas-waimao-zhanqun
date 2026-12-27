@@ -510,6 +510,16 @@ export function TenantDetailWorkbench({
               </button>
             ) : null}
 
+            {isLive && detail?.tenant.siteStatus === 'FROZEN' && !detail.tenant.unrecordedSiteFreeze ? (
+              <a
+                href="/enforcement"
+                data-ops-action="lift-site-freeze"
+                className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-sm font-medium text-ink hover:bg-surface-hover"
+              >
+                {isEn ? 'Lift the site freeze in Enforcement' : '到处置页面解除站点冻结'}
+              </a>
+            ) : null}
+
             {canGovern && isLive && detail ? (
               <button
                 type="button"

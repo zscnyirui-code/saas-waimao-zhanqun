@@ -296,7 +296,7 @@ export async function listMerchantInboxInquiries(
     )
     // #24：首页数字数整张表，不受上面列表 100 条的限制，垃圾询盘不算。
     const counted = await tx.query<{ unreplied: number; last7Days: number }>(
-      `SELECT count(*) FILTER (WHERE status = 'NEW')::int AS unreplied,
+      `SELECT count(*) FILTER (WHERE first_replied_at IS NULL AND status IN ('NEW', 'IN_PROGRESS'))::int AS unreplied,
               count(*) FILTER (WHERE status <> 'SPAM' AND received_at >= now() - interval '7 days')::int AS "last7Days"
          FROM inquiry
         WHERE tenant_id = app_tenant_id() AND is_test = false AND ($1::boolean = false OR assignee_id = app_user_id())`,
