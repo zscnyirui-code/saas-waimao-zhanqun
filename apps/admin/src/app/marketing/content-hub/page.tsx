@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { getLocale } from 'next-intl/server'
+import { ArticleDraftEditor } from '@/app/marketing/content-hub/draft-editor'
 import { publishReason, TranslationMissing } from '@/app/marketing/publish-blocked'
 import { AppShell } from '@/components/app-shell'
 import { roleGate } from '@/components/role-gate'
@@ -65,6 +66,18 @@ const CONTENT_ERROR_MESSAGES: Readonly<Record<string, { readonly zh: string; rea
   translation_missing: {
     zh: '有页面还没有网站第二语言的译文。请到“网站 → 网站语言”补齐后再发布。',
     en: 'Some pages have no translation in your second language yet. Translate them under Site → Languages, then publish.',
+  },
+  article_published: {
+    zh: '这篇文章已经在网站上。请先把它从网站下架，或在页面编辑器里修改。',
+    en: 'This article is already on the site. Take it off the site first, or change it in the page editor.',
+  },
+  invalid_article_input: {
+    zh: '标题需要 3 至 200 个字符，摘要需要 5 至 2000 个字符。',
+    en: 'The headline needs 3 to 200 characters and the summary 5 to 2000.',
+  },
+  duplicate_article: {
+    zh: '已经有一篇内容完全相同的文章。',
+    en: 'Another article already has exactly this text.',
   },
   warmup_confirm_required: {
     zh: '全自动的前 4 篇仍需您看过后点发布。',
@@ -583,6 +596,8 @@ export default async function ContentHubPage(props?: { readonly searchParams?: S
                           </div>
                         </div>
                       ) : null}
+
+                      {canEditPages && a.status === 'DRAFT' && !a.inLiveRelease ? <ArticleDraftEditor article={a} isEn={isEn} /> : null}
 
                       <details open={!a.factVerified && a.status !== 'PUBLISHED'} className="pt-1">
                         <summary className="ui-interactive flex min-h-11 cursor-pointer items-center text-xs font-medium text-brand">

@@ -215,3 +215,34 @@ describe('publishing on a site with a second language', () => {
     expect((await sql('SELECT 1 FROM trade_show_event WHERE tenant_id = $1 AND synced_to_site_at IS NOT NULL', [A.tenantId])).length).toBe(1)
   }, 180_000)
 })
+
+describe('a refused article draft', () => {
+  const rows = () =>
+    sql<{ id: string; title: string; fact_verified: boolean; page: string | null }>(
+      'SELECT id, title, fact_verified, site_page_id::text AS page FROM content_hub_article WHERE tenant_id = $1',
+      [A.tenantId],
+    )
+
+  it('can be reworded, then deleted; a published one cannot', async () => {
+    const id = await article(A, 'Our best luminaires', 'We are the number one supplier with CE and UL certificates.')
+    const refused = await post(A, { action: 'one_click_publish_article', articleId: id, factIds: [A.factId] })
+    expect(refused.searchParams.get('error')).toBe('unsupported_claims')
+    const screen = await hub(A)
+    expect(screen).toContain('value="update_article_draft"')
+    expect(screen).toContain('value="delete_article_draft"')
+
+    const saved = await post(A, { action: 'update_article_draft', articleId: id, title: 'Our luminaires', summary: 'Wiring notes for installers.' })
+    expect(saved.searchParams.get('error')).toBeNull()
+    expect((await rows()).find((r) => r.id === id)).toMatchObject({ title: 'Our luminaires', fact_verified: false })
+
+    await post(A, { action: 'delete_article_draft', articleId: id })
+    expect((await rows()).find((r) => r.id === id)).toBeUndefined()
+
+    const published = (await rows())[0]?.id ?? ''
+    for (const action of ['delete_article_draft', 'update_article_draft']) {
+      const res = await post(A, { action, articleId: published, title: 'Changed', summary: 'Changed text here.' })
+      expect(res.searchParams.get('error')).toBe('article_published')
+    }
+    expect((await rows()).find((r) => r.id === published)?.title).toBe('Wiring a warehouse')
+  }, 180_000)
+})

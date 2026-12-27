@@ -74,6 +74,8 @@ export interface ContentHubArticleItem {
   readonly publicUrl: string
   readonly title: string
   readonly summary: string
+  /** 正文；与摘要相同时为空 */
+  readonly bodyMarkdown: string
   readonly gatedDownload: boolean
   readonly factVerified: boolean
   readonly sitePageId: string | null
@@ -291,7 +293,7 @@ export async function loadF6ContentHubWorkspace(
     return await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
       const [res, facts, industryPack, storefront, policyRes, countsRes, citedFactsRes, citedKbRes, socialPostsRes] = await Promise.all([
         tx.query<Record<string, unknown>>(
-          `SELECT id, content_kind, slug, locale, title, summary, gated_download, fact_verified, lead_capture_count, status, published_at, updated_at,
+          `SELECT id, content_kind, slug, locale, title, summary, body_markdown, gated_download, fact_verified, lead_capture_count, status, published_at, updated_at,
                   uniqueness_similarity, publish_trigger, auto_publish_blocked_reason,
                   site_page_id::text AS site_page_id, site_page_id::text IN (${LIVE_PAGE_IDS}) AS in_live_release,
                   '/resources/' || slug IN (${LIVE_PAGE_IDS.replace("->> 'id'", "->> 'route'")}) AS route_in_live_release
@@ -416,6 +418,7 @@ export async function loadF6ContentHubWorkspace(
           publicUrl: buildArticleStorefrontUrl(storefront.siteBaseUrl, slug, locale, storefront.defaultLocale),
           title: String(r.title),
           summary: String(r.summary),
+          bodyMarkdown: r.body_markdown === r.summary ? '' : String(r.body_markdown ?? ''),
           gatedDownload: Boolean(r.gated_download),
           factVerified: Boolean(r.fact_verified),
           sitePageId: typeof r.site_page_id === 'string' ? r.site_page_id : null,
