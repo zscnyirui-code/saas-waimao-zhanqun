@@ -3,6 +3,7 @@
 import type { EnabledAdminLocale } from '@platform/i18n'
 import { type KeyboardEvent as ReactKeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { unconfirmedSpecsText } from '@/lib/product-listing-refusal'
 import { BatchPreflightPanel } from './batch-preflight-panel'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
@@ -86,6 +87,7 @@ export function NewSkuWorkbench({ locale, initialContext, initialSection = 'sing
   const [receiptInfo, setReceiptInfo] = useState<{ mode: 'draft' | 'publish'; productRef: string } | null>(null)
   const [degradedMode, setDegradedMode] = useState<'draft' | 'publish' | null>(null)
   const [submitFailed, setSubmitFailed] = useState(false)
+  const [refusal, setRefusal] = useState<string | null>(null)
 
   const sectionTabRefs = useRef<Record<WorkbenchSection, HTMLButtonElement | null>>({
     single: null,
@@ -256,6 +258,7 @@ export function NewSkuWorkbench({ locale, initialContext, initialSection = 'sing
     setReceiptInfo(null)
     setDegradedMode(null)
     setSubmitFailed(false)
+    setRefusal(null)
 
     const payload = {
       nameZh: draft.nameZh.trim(),
@@ -316,6 +319,7 @@ export function NewSkuWorkbench({ locale, initialContext, initialSection = 'sing
     setReceiptInfo(null)
     setDegradedMode(null)
     setSubmitFailed(false)
+    setRefusal(null)
 
     const payload = {
       nameZh: draft.nameZh.trim(),
@@ -345,6 +349,7 @@ export function NewSkuWorkbench({ locale, initialContext, initialSection = 'sing
         return
       }
       if (!response.ok) {
+        setRefusal(await unconfirmedSpecsText(response, locale))
         setSubmitFailed(true)
         return
       }
@@ -803,7 +808,7 @@ export function NewSkuWorkbench({ locale, initialContext, initialSection = 'sing
 
               {submitFailed && (
                 <div role="alert" className="rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft p-3.5 text-sm text-danger">
-                  {copy.single.requestFailedNotice}
+                  {refusal ?? copy.single.requestFailedNotice}
                 </div>
               )}
 

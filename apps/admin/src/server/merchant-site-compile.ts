@@ -555,8 +555,7 @@ interface PublicSourceFileDownloadRow {
   category: string | null
 }
 
-interface QualifiedProductMainPhotoRow {
-  product_id: string
+interface PublicPhotoRow {
   asset_id: string
   asset_storage_key: string
   source_storage_key: string
@@ -566,6 +565,10 @@ interface QualifiedProductMainPhotoRow {
   rendition_height: number | null
   rendition_storage_key: string
   rendition_mime_type: string
+}
+
+interface QualifiedProductMainPhotoRow extends PublicPhotoRow {
+  product_id: string
 }
 
 export interface AuthoredSpecPageEntry {
@@ -615,6 +618,8 @@ export interface AssembledMerchantSitePayload {
   readonly inquiryForm?: ReturnType<typeof savedInquiryForm>
   /** D5-01 the merchant turned website chat on (/live-chat) */
   readonly enableStorefrontChat?: boolean
+  /** Stored with the release: with its page documents, all that is needed to publish the live site again without the drafts */
+  readonly releaseSite?: ReleaseSiteRecord
   /** Usable certificate facts: an "all certificates" wall lists them without referencing any of them. */
   readonly certificateFacts?: ReadonlyMap<string, FactRecord>
   /** Facts for company figures the merchant set to "not on the website". */
@@ -1255,6 +1260,78 @@ const PRICE_FACT_SHOWN_SQL = `NOT (f.attribute_key = 'public_price' AND (
   OR EXISTS (SELECT 1 FROM product pp WHERE pp.tenant_id = f.tenant_id AND pp.id = f.subject_id AND pp.price_display = 'INQUIRY')
 ))`
 
+const ASSET_ID_RE = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i
+
+/** The library photos a page document places: every `assetId` in it. */
+function imageAssetIds(docs: readonly unknown[]): string[] {
+  const found = new Set<string>()
+  const queue: unknown[] = [...docs]
+  for (let node = queue.pop(); node !== undefined || queue.length > 0; node = queue.pop()) {
+    if (!node || typeof node !== 'object') continue
+    for (const [key, value] of Object.entries(node)) {
+      if (key === 'assetId' && typeof value === 'string' && ASSET_ID_RE.test(value)) found.add(value.toLowerCase())
+      else if (value && typeof value === 'object') queue.push(value)
+    }
+  }
+  return [...found]
+}
+
+/**
+ * B5-07: a photo buyers may see (`a` asset, `sf` its source file, `r` one website size): uploaded by the merchant, confirmed
+ * public, passed the virus scan, no open rights issue. Product photos and photos placed on a page follow the same rule.
+ */
+export const PUBLIC_PHOTO_SQL = `a.kind = 'IMAGE'
+  AND a.origin = 'UPLOADED'
+  AND sf.data_level = 'PUBLIC'
+  AND sf.data_level_confirmed_by IS NOT NULL
+  AND sf.data_level_confirmed_at IS NOT NULL
+  AND sf.scan_status = 'CLEAN'
+  AND (sf.category IS NULL OR sf.category NOT IN ('PRICE_LIST', 'COST_SHEET', 'CUSTOMER_LIST', 'CONTRACT'))
+  AND NOT ('THIRD_PARTY_WATERMARK' = ANY(a.rights_issues))
+  AND (
+    cardinality(a.rights_issues) = 0
+    OR (
+      a.rights_confirmed_by IS NOT NULL
+      AND a.rights_confirmed_at IS NOT NULL
+      AND (
+        NOT ('THIRD_PARTY_LOGO' = ANY(a.rights_issues))
+        OR EXISTS (
+          SELECT 1 FROM asset_rights ar
+           WHERE ar.tenant_id = a.tenant_id
+             AND ar.asset_id = a.id
+             AND ar.kind = 'LOGO_PERMISSION'
+             AND (ar.valid_until IS NULL OR ar.valid_until > (now() AT TIME ZONE 'UTC')::date)
+        )
+      )
+      AND (
+        NOT ('FACE' = ANY(a.rights_issues))
+        OR EXISTS (
+          SELECT 1 FROM asset_rights ar
+           WHERE ar.tenant_id = a.tenant_id
+             AND ar.asset_id = a.id
+             AND ar.kind = 'PORTRAIT_CONSENT'
+             AND (ar.valid_until IS NULL OR ar.valid_until > (now() AT TIME ZONE 'UTC')::date)
+        )
+      )
+    )
+  )
+  AND NOT EXISTS (
+    SELECT 1 FROM asset_rights ar
+     WHERE ar.tenant_id = a.tenant_id
+       AND ar.asset_id = a.id
+       AND ar.valid_until IS NOT NULL
+       AND ar.valid_until <= (now() AT TIME ZONE 'UTC')::date
+  )
+  AND r.purpose = 'RESPONSIVE'
+  AND r.format IN ('WEBP', 'AVIF', 'PNG', 'JPEG')
+  AND r.size_bytes > 0
+  AND r.storage_key <> a.storage_key
+  AND r.storage_key <> sf.storage_key`
+
+/** The smallest format first, then the widest size */
+const RENDITION_ORDER_SQL = `CASE r.format WHEN 'WEBP' THEN 1 WHEN 'AVIF' THEN 2 WHEN 'PNG' THEN 3 WHEN 'JPEG' THEN 4 ELSE 9 END ASC,
+       COALESCE(r.width, 0) DESC, r.id ASC`
+
 const USABLE_PRODUCT_FACT_SQL = `f.status = 'CONFIRMED'
   AND ${PRICE_FACT_SHOWN_SQL}
   AND f.confirmed_by IS NOT NULL
@@ -1595,6 +1672,41 @@ function isLinkValid(link: Link | undefined, validPageIds: ReadonlySet<string>):
   return link.kind === 'page' ? validPageIds.has(link.pageId) : true
 }
 
+export interface ReleaseSiteRecord {
+  readonly settings: Record<string, unknown> | null
+  readonly locales: readonly SiteLocale[]
+  readonly pageTypes: Readonly<Record<string, string>>
+}
+
+/** What a release was published with, besides the catalog: its page documents and the site-wide settings (theme, menu, form, SEO). */
+export interface LiveSiteContent {
+  readonly pages: ReadonlyMap<string, { readonly route: string; readonly pageType: string; readonly locales: Partial<Record<SiteLocale, PageData>> }>
+  readonly settings: Record<string, unknown> | null
+  readonly locales: readonly string[]
+  readonly visualSnapshot?: ReleaseVisualSnapshot
+}
+
+function livePageRows(
+  live: LiveSiteContent,
+  active: { readonly pageId: string; readonly pageType: PageType; readonly route: string; readonly document: PageData } | undefined,
+  activeLocale: SiteLocale,
+): PageRow[] {
+  const rows = new Map<string, PageRow>()
+  for (const [id, page] of live.pages) {
+    rows.set(id, { id, route: page.route, page_type: page.pageType, draft_data: { schemaVersion: SITESPEC_SCHEMA_VERSION, locales: page.locales } })
+  }
+  if (active) {
+    const locales = { ...live.pages.get(active.pageId)?.locales, [activeLocale]: active.document }
+    rows.set(active.pageId, {
+      id: active.pageId,
+      route: active.route,
+      page_type: active.pageType,
+      draft_data: { schemaVersion: SITESPEC_SCHEMA_VERSION, locales },
+    })
+  }
+  return [...rows.values()]
+}
+
 export async function assembleMerchantSiteSpecFromDb(params: {
   readonly db: Db
   readonly session: AdminSession
@@ -1612,12 +1724,17 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     readonly document: PageData
   }
   readonly storefrontTarget?: StorefrontPublishTarget | null
+  /** Pages the caller puts back into the assembled site afterwards (the live home page): their photos are published too */
+  readonly carriedDocs?: readonly unknown[]
   /** B3-09 brand editions / D-22 rollback: compile only these pages (page id → locale documents) instead of the current drafts */
   readonly publishedDocs?: ReadonlyMap<string, Partial<Record<SiteLocale, PageData>>>
+  /** D-86: the site as it is live now. Only `activePage` is taken from the drafts; every other page and the site settings stay */
+  readonly live?: LiveSiteContent
   /** D-22 rollback / live release snapshot: override live theme (id + overrides) and brand logo snapshot */
   readonly visualSnapshot?: ReleaseVisualSnapshot
 }): Promise<AssembledMerchantSitePayload> {
   const { db, session, siteId, activeLocale } = params
+  const effectiveVisualSnapshot = params.visualSnapshot ?? params.live?.visualSnapshot
 
   const snapshot = await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const tenantRes = await tx.query<TenantRow>(
@@ -1648,11 +1765,11 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       design_tokens: Record<string, unknown> | null
       tone: string | null
     }>(`SELECT logo_asset_id, design_tokens, tone FROM brand WHERE tenant_id = $1::uuid`, [session.tenantId])
-    const brandLogoRes = params.visualSnapshot?.brand
-      ? params.visualSnapshot.brand.logoAssetId
+    const brandLogoRes = effectiveVisualSnapshot?.brand
+      ? effectiveVisualSnapshot.brand.logoAssetId
         ? await tx.query<{ id: string; storage_key: string }>(
             `SELECT id, storage_key FROM asset WHERE tenant_id = $1::uuid AND id = $2::uuid AND kind = 'IMAGE'`,
-            [session.tenantId, params.visualSnapshot.brand.logoAssetId],
+            [session.tenantId, effectiveVisualSnapshot.brand.logoAssetId],
           )
         : { rows: [] as { id: string; storage_key: string }[] }
       : await tx.query<{ id: string; storage_key: string }>(
@@ -1811,66 +1928,12 @@ export async function assembleMerchantSiteSpecFromDb(params: {
               AND pa.role IN ('MAIN', 'GALLERY')
               AND pa.confirmed_by IS NOT NULL
               AND pa.confirmed_at IS NOT NULL
-              AND a.kind = 'IMAGE'
-              AND a.origin = 'UPLOADED'
-              AND sf.data_level = 'PUBLIC'
-              AND sf.data_level_confirmed_by IS NOT NULL
-              AND sf.data_level_confirmed_at IS NOT NULL
-              AND sf.scan_status = 'CLEAN'
-              AND (sf.category IS NULL OR sf.category NOT IN ('PRICE_LIST', 'COST_SHEET', 'CUSTOMER_LIST', 'CONTRACT'))
-              AND NOT ('THIRD_PARTY_WATERMARK' = ANY(a.rights_issues))
-              AND (
-                cardinality(a.rights_issues) = 0
-                OR (
-                  a.rights_confirmed_by IS NOT NULL
-                  AND a.rights_confirmed_at IS NOT NULL
-                  AND (
-                    NOT ('THIRD_PARTY_LOGO' = ANY(a.rights_issues))
-                    OR EXISTS (
-                      SELECT 1 FROM asset_rights ar
-                       WHERE ar.tenant_id = a.tenant_id
-                         AND ar.asset_id = a.id
-                         AND ar.kind = 'LOGO_PERMISSION'
-                         AND (ar.valid_until IS NULL OR ar.valid_until > (now() AT TIME ZONE 'UTC')::date)
-                    )
-                  )
-                  AND (
-                    NOT ('FACE' = ANY(a.rights_issues))
-                    OR EXISTS (
-                      SELECT 1 FROM asset_rights ar
-                       WHERE ar.tenant_id = a.tenant_id
-                         AND ar.asset_id = a.id
-                         AND ar.kind = 'PORTRAIT_CONSENT'
-                         AND (ar.valid_until IS NULL OR ar.valid_until > (now() AT TIME ZONE 'UTC')::date)
-                    )
-                  )
-                )
-              )
-              AND NOT EXISTS (
-                SELECT 1 FROM asset_rights ar
-                 WHERE ar.tenant_id = a.tenant_id
-                   AND ar.asset_id = a.id
-                   AND ar.valid_until IS NOT NULL
-                   AND ar.valid_until <= (now() AT TIME ZONE 'UTC')::date
-              )
-              AND r.purpose = 'RESPONSIVE'
-              AND r.format IN ('WEBP', 'AVIF', 'PNG', 'JPEG')
-              AND r.size_bytes > 0
-              AND r.storage_key <> a.storage_key
-              AND r.storage_key <> sf.storage_key
+              AND ${PUBLIC_PHOTO_SQL}
             ORDER BY pa.product_id ASC,
                      pa.role <> 'MAIN',
                      pa.sort_order ASC,
                      pa.asset_id ASC,
-                     CASE r.format
-                       WHEN 'WEBP' THEN 1
-                       WHEN 'AVIF' THEN 2
-                       WHEN 'PNG' THEN 3
-                       WHEN 'JPEG' THEN 4
-                       ELSE 9
-                     END ASC,
-                     COALESCE(r.width, 0) DESC,
-                     r.id ASC`,
+                     ${RENDITION_ORDER_SQL}`,
           [session.tenantId, productIds],
         )
       ).rows
@@ -1985,19 +2048,48 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       )
     ).rows
 
-    const assetRows = (
-      await tx.query<{ id: string; storage_key: string; sha256: string }>(
-        `SELECT id, storage_key, sha256
-         FROM asset
-         WHERE tenant_id = $1::uuid`,
-        [session.tenantId],
-      )
-    ).rows
+    // Photos placed on a page (hero, image, gallery…), whether or not a product uses them too
+    const pagePhotoIds = imageAssetIds([
+      ...(params.publishedDocs
+        ? [...params.publishedDocs.values()]
+        : params.live
+          ? [...params.live.pages.values()].map((page) => page.locales)
+          : pageRes.rows.map((row) => row.draft_data)),
+      params.activePage?.document,
+      params.activeHomePage,
+      ...(params.carriedDocs ?? []),
+    ])
+    const pagePhotoRows =
+      pagePhotoIds.length > 0
+        ? (
+            await tx.query<PublicPhotoRow>(
+              `SELECT DISTINCT ON (a.id)
+                      a.id AS asset_id,
+                      a.storage_key AS asset_storage_key,
+                      sf.storage_key AS source_storage_key,
+                      a.alt_text,
+                      r.format AS rendition_format,
+                      r.width AS rendition_width,
+                      r.height AS rendition_height,
+                      r.storage_key AS rendition_storage_key,
+                      r.mime_type AS rendition_mime_type
+                 FROM asset a
+                 JOIN source_file sf ON sf.tenant_id = a.tenant_id AND sf.id = a.source_file_id
+                 JOIN asset_rendition r ON r.tenant_id = a.tenant_id AND r.asset_id = a.id
+                WHERE a.tenant_id = $1::uuid
+                  AND a.id = ANY($2::uuid[])
+                  AND ${PUBLIC_PHOTO_SQL}
+                ORDER BY a.id, ${RENDITION_ORDER_SQL}`,
+              [session.tenantId, pagePhotoIds],
+            )
+          ).rows
+        : []
 
+    const siteRow = siteRes.rows[0] ?? null
     return {
       utcToday,
       tenant: tenantRes.rows[0] ?? null,
-      site: siteRes.rows[0] ?? null,
+      site: siteRow && params.live ? { ...siteRow, settings: params.live.settings, locales: [...params.live.locales] } : siteRow,
       profile: profileRes.rows[0] ?? null,
       productSetting: productSettingRes.rows[0] ?? null,
       pages: (params.publishedDocs
@@ -2005,14 +2097,18 @@ export async function assembleMerchantSiteSpecFromDb(params: {
             const docs = params.publishedDocs?.get(row.id)
             return docs ? [{ ...row, draft_data: { ...row.draft_data, locales: docs } }] : []
           })
-        : pageRes.rows
+        : params.live
+          ? livePageRows(params.live, params.activePage, activeLocale)
+          : pageRes.rows
       ).map((row) => ({ ...row, draft_data: normalizeStoredDocument(row.draft_data) })),
       redirects: (
         await tx.query<{ from_path: string; to_path: string }>(`SELECT from_path, to_path FROM redirect WHERE tenant_id = $1::uuid AND site_id = $2::uuid`, [
           session.tenantId,
           siteId,
         ])
-      ).rows,
+      ).rows
+        // a page renamed in the drafts keeps its live address, so its new redirect waits with it
+        .filter((row) => ![...(params.live?.pages.values() ?? [])].some((page) => page.route === row.from_path)),
       categories: categoryRes.rows,
       products: productRes.rows,
       variants: variantRows,
@@ -2025,7 +2121,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       passedFactEvidences,
       activeCertificates,
       publicSourceFiles,
-      assets: assetRows,
+      pagePhotos: pagePhotoRows,
       brandRow: brandRowRes.rows[0] ?? null,
       brandLogo: brandLogoRes.rows[0],
       webChatEnabled: chatRes.rows.length > 0,
@@ -2041,8 +2137,8 @@ export async function assembleMerchantSiteSpecFromDb(params: {
   const locales = [...localeSet]
 
   const industry = snapshot.tenant?.industry_pack === 'small_appliance' ? 'small_appliance' : 'lighting'
-  const rawThemeObj = params.visualSnapshot?.theme
-    ? { id: params.visualSnapshot.theme.id, overrides: params.visualSnapshot.theme.overrides }
+  const rawThemeObj = effectiveVisualSnapshot?.theme
+    ? { id: effectiveVisualSnapshot.theme.id, overrides: effectiveVisualSnapshot.theme.overrides }
     : snapshot.site?.settings && typeof snapshot.site.settings.theme === 'object' && snapshot.site.settings.theme !== null
       ? (snapshot.site.settings.theme as { id?: unknown; overrides?: unknown })
       : null
@@ -2263,16 +2359,14 @@ export async function assembleMerchantSiteSpecFromDb(params: {
   const stagedPhotoByAssetId = new Map<string, StagedQualifiedMainPhoto>()
   const binaryFiles: Record<string, { readonly content: Uint8Array; readonly contentType: string }> = {}
 
-  for (const row of snapshot.productMainPhotos) {
-    if (!row.rendition_storage_key || row.rendition_storage_key === row.asset_storage_key || row.rendition_storage_key === row.source_storage_key) {
-      continue
-    }
+  const stagePhoto = async (row: PublicPhotoRow): Promise<StagedQualifiedMainPhoto | null> => {
+    const known = stagedPhotoByAssetId.get(row.asset_id)
+    if (known) return known
+    if (!row.rendition_storage_key || row.rendition_storage_key === row.asset_storage_key || row.rendition_storage_key === row.source_storage_key) return null
     const fmt = FORMAT_EXT_AND_MIME[row.rendition_format]
-    if (!fmt) continue
+    if (!fmt) return null
     const storedObj = await readRenditionObject(row.rendition_storage_key).catch(() => null)
-    if (!storedObj || !(storedObj.body instanceof Uint8Array) || storedObj.body.byteLength === 0) {
-      continue
-    }
+    if (!storedObj || !(storedObj.body instanceof Uint8Array) || storedObj.body.byteLength === 0) return null
     const bytes = new Uint8Array(storedObj.body)
     const actualSha256 = createHash('sha256').update(bytes).digest('hex')
     const releaseRelPath = `assets/products/photo.${actualSha256}.${fmt.ext}`
@@ -2292,10 +2386,17 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       height,
       altTextMap: row.alt_text,
     }
+    stagedPhotoByAssetId.set(row.asset_id, staged)
+    return staged
+  }
+
+  for (const row of snapshot.productMainPhotos) {
+    const staged = await stagePhoto(row)
+    if (!staged) continue
     const ofProduct = qualifiedPhotosByProduct.get(row.product_id) ?? []
     if (ofProduct.length < 6) qualifiedPhotosByProduct.set(row.product_id, [...ofProduct, staged])
-    stagedPhotoByAssetId.set(row.asset_id, staged)
   }
+  for (const row of snapshot.pagePhotos) await stagePhoto(row)
 
   const productPhotoAltFor = (photo: StagedQualifiedMainPhoto, product: ProductRow, locale: SiteLocale): string => {
     const rawDirect = photo.altTextMap?.[locale]
@@ -2627,27 +2728,16 @@ export async function assembleMerchantSiteSpecFromDb(params: {
   }
 
   const assets = new Map<string, RenderAssetMeta>()
-  for (const a of snapshot.assets) {
-    const stagedPhoto = stagedPhotoByAssetId.get(a.id)
-    if (stagedPhoto) {
-      const fallbackAlt = (typeof stagedPhoto.altTextMap?.[defaultLocale] === 'string' && stagedPhoto.altTextMap[defaultLocale].trim()) || brandEn
-      assets.set(a.id, {
-        id: a.id,
-        publicPath: stagedPhoto.publicPath,
-        width: stagedPhoto.width,
-        height: stagedPhoto.height,
-        altText: sanitizePlainText(fallbackAlt, 200),
-        contentSha256: stagedPhoto.actualSha256,
-      })
-      continue
-    }
-    assets.set(a.id, {
-      id: a.id,
-      publicPath: a.storage_key.startsWith('/') ? a.storage_key : `/${a.storage_key}`,
-      width: 1200,
-      height: 900,
-      altText: brandEn,
-      contentSha256: a.sha256,
+  // Only photos whose file goes into this release: an uploaded photo that is not cleared for buyers has no public address
+  for (const photo of stagedPhotoByAssetId.values()) {
+    const fallbackAlt = (typeof photo.altTextMap?.[defaultLocale] === 'string' && photo.altTextMap[defaultLocale].trim()) || brandEn
+    assets.set(photo.assetId, {
+      id: photo.assetId,
+      publicPath: photo.publicPath,
+      width: photo.width,
+      height: photo.height,
+      altText: sanitizePlainText(fallbackAlt, 200),
+      contentSha256: photo.actualSha256,
     })
   }
 
@@ -3073,7 +3163,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
         id: selectedTheme.id,
         ...(themeOverrides ? { overrides: themeOverrides } : {}),
       },
-      brand: params.visualSnapshot?.brand ?? currentBrandSnapshot,
+      brand: effectiveVisualSnapshot?.brand ?? currentBrandSnapshot,
     },
     siteSpec: { settings, pages: withoutHiddenFields(pages, snapshot.site?.settings) },
     authoredSpecPages,
@@ -3084,6 +3174,11 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     redirectMap: Object.fromEntries(snapshot.redirects.map((r) => [r.from_path, r.to_path])),
     enableStorefrontChat: snapshot.webChatEnabled,
     inquiryForm: savedInquiryForm(snapshot.site?.settings),
+    releaseSite: {
+      settings: snapshot.site?.settings ?? null,
+      locales,
+      pageTypes: Object.fromEntries(snapshot.pages.map((page) => [page.id, page.page_type])),
+    },
     certificateFacts,
     hiddenFactIds,
   }
@@ -3171,6 +3266,7 @@ export async function compileAndCutoverStorefrontRelease(params: {
       theme: assembled.theme,
       confirmedFacts,
       assets: assembled.assets,
+      omitMissingImages: true,
       buyerPages: assembled.buyerPages,
       inquiryForm: assembled.inquiryForm,
       enableStorefrontChat: assembled.enableStorefrontChat,

@@ -41,7 +41,8 @@
       "NEGOTIATING": "议价中",
       "WON": "已成交",
       "LOST": "已流失",
-      "SPAM": "垃圾询盘"
+      "SPAM": "垃圾询盘",
+      "QUARANTINED": "待复核（已隔离）"
     }
   },
   "detail": {

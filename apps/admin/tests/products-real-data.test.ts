@@ -1,16 +1,24 @@
 // #74 #75 #77 #78：计数来自实际条数；新建 SKU 填的参数落成事实；内容状态页读本租户产品、备注可存、租户隔离。
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { PATCH } from '@/app/api/merchant/products/[productId]/basic/route'
 import { loadContentSkus } from '@/app/products/content-states/load-skus'
 import { buildDraftFactInputs, createEmptyNewSkuDraft } from '@/app/products/new-sku/new-sku-model'
+import { unconfirmedSpecsText } from '@/lib/product-listing-refusal'
 import {
+  confirmMerchantDraftFact,
   createFactDraftSchema,
   createMerchantDraftFact,
   createMerchantProduct,
   patchProductBasicSchema,
+  rejectMerchantDraftFact,
   updateMerchantProductBasic,
 } from '@/server/merchant-catalog-ledger'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing.ts'
+
+const mocks = vi.hoisted(() => ({ session: null as { tenantId: string; userId: string } | null, getDb: vi.fn() }))
+vi.mock('@/server/db', () => ({ getDb: mocks.getDb }))
+vi.mock('@/server/session', () => ({ currentSession: async () => mocks.session, requireSession: async () => mocks.session }))
 
 let tdb: TestDb
 let db: ReturnType<typeof createEntryDb>
@@ -26,6 +34,7 @@ async function id(sql: string, params: unknown[] = []): Promise<string> {
 beforeAll(async () => {
   tdb = await createTestDb()
   db = createEntryDb(tdb.appDriver, 'admin')
+  mocks.getDb.mockResolvedValue(db)
   for (const slug of ['shop-pa', 'shop-pb']) {
     const tenantId = await id(
       `INSERT INTO tenant (slug, legal_name, display_name_zh, country, industry_pack, industry_pack_version, status)
@@ -45,9 +54,35 @@ describe('products pages on real data', () => {
     if (!a || !b) throw new Error('seed')
     const product = await createMerchantProduct(db, a, { nameZh: '筒灯', slug: 'dl-1', sku: 'DL-1', status: 'DRAFT' })
     const inputs = buildDraftFactInputs({ ...createEmptyNewSkuDraft(), specs: { wattage: '18' }, grossWeightKg: '4.5', cartonDimensionsMm: '400x300x200' })
+    const facts = []
     for (const input of inputs) {
-      await createMerchantDraftFact(db, a, createFactDraftSchema.parse({ subjectType: 'PRODUCT', subjectId: product.id, ...input }))
+      facts.push(await createMerchantDraftFact(db, a, createFactDraftSchema.parse({ subjectType: 'PRODUCT', subjectId: product.id, ...input })))
     }
+    // D-27: no page can put it live while a spec is still waiting for confirmation, whatever form asks
+    mocks.session = a
+    const list = () =>
+      PATCH(
+        new Request('https://admin.neutral-host.test/api/x', {
+          method: 'PATCH',
+          headers: { origin: 'https://admin.neutral-host.test', 'content-type': 'application/json' },
+          body: JSON.stringify({ status: 'ACTIVE' }),
+        }),
+        { params: Promise.resolve({ productId: product.id }) },
+      )
+    const refused = await list()
+    expect(refused.status).toBe(409)
+    expect(await refused.clone().json()).toMatchObject({ reason: 'specs_unconfirmed', specs: expect.arrayContaining(['wattage']) })
+    expect(await unconfirmedSpecsText(refused, 'en')).toContain('wattage')
+    const waiting = (await loadContentSkus(db, a)).skus[0]
+    expect(waiting?.lifecycleState).toBe('DRAFT_OFFLINE')
+    expect(waiting?.specs).toMatchObject([{ key: 'wattage', valueEn: '18 W', sourceStatus: 'MANUAL_PENDING_EVIDENCE' }])
+    for (const fact of facts.slice(1)) await confirmMerchantDraftFact(db, a, fact.id)
+    expect((await list()).status).toBe(409)
+    await rejectMerchantDraftFact(db, a, facts[0]?.id ?? '', 'typo')
+    const [again] = inputs
+    if (!again) throw new Error('no spec')
+    const corrected = await createMerchantDraftFact(db, a, createFactDraftSchema.parse({ subjectType: 'PRODUCT', subjectId: product.id, ...again }))
+    await confirmMerchantDraftFact(db, a, corrected.id)
     await updateMerchantProductBasic(db, a, product.id, patchProductBasicSchema.parse({ status: 'ACTIVE', draftNote: 'first listing' }))
     await updateMerchantProductBasic(db, a, product.id, patchProductBasicSchema.parse({ nameZh: '筒灯二代', draftNote: 'renamed' }))
 
@@ -55,7 +90,7 @@ describe('products pages on real data', () => {
     expect(mine.canWrite).toBe(true)
     expect(mine.skus).toHaveLength(1)
     expect(mine.skus[0]).toMatchObject({ sku: 'DL-1', draftNote: 'renamed', lifecycleState: 'ACTIVE', validUntil: null })
-    expect(mine.skus[0]?.specs).toMatchObject([{ key: 'wattage', valueEn: '18 W', sourceStatus: 'MANUAL_PENDING_EVIDENCE' }])
+    expect(mine.skus[0]?.specs).toMatchObject([{ key: 'wattage', valueEn: '18 W', sourceStatus: 'VERIFIED_FACT' }])
     expect(mine.skus[0]?.packaging).toMatchObject({ grossWeightKg: 4.5, outerCartonDimensionsMm: { lengthMm: 400, widthMm: 300, heightMm: 200 } })
 
     expect((await loadContentSkus(db, b)).skus).toEqual([])

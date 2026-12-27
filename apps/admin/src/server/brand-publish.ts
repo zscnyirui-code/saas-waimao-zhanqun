@@ -23,7 +23,9 @@ import {
   assembleMerchantSiteSpecFromDb,
   compileAndCutoverStorefrontRelease,
   getDefaultStorefrontPublishBundle,
+  type LiveSiteContent,
   parseReleaseVisualSnapshot,
+  type ReleaseSiteRecord,
   type StorefrontPublishTarget,
 } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
@@ -70,6 +72,64 @@ export function pagesOfSpec(spec: { locale?: unknown; pages?: unknown }, homeId:
     docs.set(pageId, { ...docs.get(pageId), [entry.locale]: entry.document })
   }
   return { locale: isSiteLocale(spec.locale) ? spec.locale : ('en' as const), docs }
+}
+
+/** The page documents and settings a stored release was published with; null for a release that did not record its settings. */
+export function siteContentOfSpec(spec: { pages?: unknown; site?: unknown }, homeId: string | null): LiveSiteContent | null {
+  const site = spec.site as Partial<ReleaseSiteRecord> | undefined
+  if (!site || !Array.isArray(site.locales) || !site.pageTypes) return null
+  return {
+    settings: site.settings ?? null,
+    locales: site.locales,
+    pages: livePagesOf(spec, homeId, site.pageTypes),
+    visualSnapshot: parseReleaseVisualSnapshot(spec, site.settings),
+  }
+}
+
+function livePagesOf(spec: { pages?: unknown }, homeId: string | null, pageTypes: Readonly<Record<string, string>>): LiveSiteContent['pages'] {
+  const routes = new Map(
+    ((Array.isArray(spec.pages) ? spec.pages : []) as { id?: string | null; route?: string }[]).map((p) => [p.id ?? homeId, p.route ?? '/']),
+  )
+  return new Map(
+    [...pagesOfSpec(spec, homeId).docs].map(([id, locales]) => {
+      const route = routes.get(id) ?? '/'
+      return [id, { route, pageType: pageTypes[id] ?? (route === '/' ? 'HOME' : 'CUSTOM'), locales }]
+    }),
+  )
+}
+
+/**
+ * The site as visitors see it: what a publish of a single page keeps for everything else. Null when nothing is live, or when the
+ * live release is from before releases recorded their settings and the settings have been changed since.
+ */
+export async function loadLiveSiteContent(db: Db, session: AdminSession, siteId: string): Promise<LiveSiteContent | null> {
+  return asMember(db, session, async (tx) => {
+    const res = await tx.query<{
+      home_id: string | null
+      spec: { pages?: unknown; site?: unknown }
+      settings: Record<string, unknown> | null
+      locales: string[]
+      untouched: boolean
+      page_types: Record<string, string> | null
+    }>(
+      `SELECT (SELECT p.id FROM page p WHERE p.tenant_id = s.tenant_id AND p.site_id = s.id AND p.page_type = 'HOME' ORDER BY p.created_at, p.id LIMIT 1) AS home_id,
+              v.spec, s.settings, s.locales,
+              -- publishing stamps the site and the release in one transaction; any later change of the site moves only its own stamp
+              coalesce(s.updated_at = r.published_at, false) AS untouched,
+              (SELECT jsonb_object_agg(p.id, p.page_type) FROM page p WHERE p.tenant_id = s.tenant_id AND p.site_id = s.id) AS page_types
+         FROM site s
+         JOIN site_release r ON r.tenant_id = s.tenant_id AND r.id = s.current_release_id AND r.status = 'LIVE'
+         JOIN site_spec_version v ON v.tenant_id = r.tenant_id AND v.id = r.spec_version_id
+        WHERE s.tenant_id = $1::uuid AND s.id = $2::uuid`,
+      [session.tenantId, siteId],
+    )
+    const row = res.rows[0]
+    if (!row || !Array.isArray(row.spec.pages) || row.spec.pages.length === 0) return null
+    return (
+      siteContentOfSpec(row.spec, row.home_id) ??
+      (row.untouched ? { settings: row.settings, locales: row.locales, pages: livePagesOf(row.spec, row.home_id, row.page_types ?? {}) } : null)
+    )
+  })
 }
 
 const onColour = (hex: string): string => {

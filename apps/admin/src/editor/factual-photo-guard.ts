@@ -13,6 +13,9 @@ export interface EditorMediaAsset {
   readonly origin: AssetOriginKind
   readonly isFactualDepiction?: boolean
   readonly skuCode?: string
+  readonly thumbnailUrl?: string
+  /** false: buyers cannot see this photo yet (not confirmed as public, or still waiting for the virus scan) */
+  readonly publicReady?: boolean
 }
 
 export interface FactualPhotoGuardCopy {

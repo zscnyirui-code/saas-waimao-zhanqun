@@ -66,7 +66,7 @@
     "versionPrefix": "Version",
     "pendingFinalizationTag": "Full text pending legal finalization",
     "pendingFinalizationNote": "Showing the authoritative version ledger and obligation scope summary while the full legal prose awaits final counsel sign-off.",
-    "viewDocumentLink": "Read full agreement text",
+    "viewDocumentLink": "Read full agreement text (opens in a new tab)",
     "checkboxPrefix": "I have reviewed and accept on behalf of our organization: ",
     "requiredError": "Check every required agreement individually before creating the workspace.",
     "docs": {

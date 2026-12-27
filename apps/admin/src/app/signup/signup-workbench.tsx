@@ -1063,6 +1063,9 @@ function SignupWorkbenchInner({
                               ? doc.documentUrl
                               : `${doc.documentUrl}${doc.documentUrl.includes('?') ? '&' : '?'}version=${encodeURIComponent(doc.version)}`
                           }
+                          // The form lives only in this page: leaving it would drop every field and the sent code
+                          target="_blank"
+                          rel="noopener noreferrer"
                           className="inline-flex min-h-11 items-center text-xs font-medium text-brand hover:text-brand-strong"
                         >
                           {copy.agreements.viewDocumentLink}

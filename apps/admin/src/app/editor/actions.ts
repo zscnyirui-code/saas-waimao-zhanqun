@@ -284,6 +284,7 @@ export async function previewAction(data: unknown, localeInput: unknown, overrid
         theme: getBuiltinThemeById(site.settings.theme.id) ?? assembled.theme,
         confirmedFacts,
         assets: assembled.assets,
+        omitMissingImages: true,
         buyerPages: assembled.buyerPages,
         ...(assembled.inquiryForm ? { inquiryForm: assembled.inquiryForm } : {}),
         ...(assembled.enableStorefrontChat !== undefined ? { enableStorefrontChat: assembled.enableStorefrontChat } : {}),

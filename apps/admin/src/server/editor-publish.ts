@@ -23,6 +23,7 @@ import { getLocale } from 'next-intl/server'
 import { demoHomePage, type EditorLocale, requiredBlockIdsOf } from '@/app/editor/demo-page'
 import { assertFactBindingsUnchanged, assertRequiredBlocksKept, type FactBinding, fromPuckData } from '@/editor/puck-data'
 import { deepEqual } from '@/editor/tree'
+import { loadLiveSiteContent } from '@/server/brand-publish'
 import { getDb } from '@/server/db'
 import { checkPublishPermissionAndLegalGate, evaluateTenantLegalPublishGateInTx, type PendingLegalDocItem } from '@/server/legal-resign-gate'
 import {
@@ -89,6 +90,7 @@ export type PublishReleaseResult =
       reconsentUrl: string
     }
   | { ok: false; code: 'no_site'; message: string }
+  | { ok: false; code: 'live_site_required'; message: string }
   | { ok: false; code: 'conflict'; message: string }
   | { ok: false; code: 'forbidden'; message: string }
   | { ok: false; code: 'failed'; message: string }
@@ -800,6 +802,8 @@ export async function runPublishRelease(
     readonly target?: unknown
     readonly hasExplicitTarget?: boolean
     readonly storefrontTarget?: StorefrontPublishTarget | null
+    /** Publish the target page only: every other page and the site settings stay as they are live, whatever the drafts hold */
+    readonly onlyTargetPage?: boolean
     /** The session the caller already resolved for this action; read here when absent. */
     readonly session?: AdminSession
   },
@@ -914,6 +918,18 @@ export async function runPublishRelease(
       }
     }
 
+    const live = options?.onlyTargetPage ? await loadLiveSiteContent(db, session, siteId) : null
+    if (options?.onlyTargetPage && !live) {
+      return {
+        ok: false,
+        code: 'live_site_required',
+        message:
+          ui === 'en'
+            ? 'Publish the site first: publishing this page alone would put unpublished changes live with it.'
+            : '请先发布一次网站：现在单独发布这个页面，会把还没发布的改动一起带上线。',
+      }
+    }
+
     const storefrontTarget = resolveEffectiveStorefrontPublishTarget(options?.storefrontTarget)
     if (!storefrontTarget) {
       return {
@@ -936,7 +952,13 @@ export async function runPublishRelease(
     const defaultLocale = defaultRes.rows[0]?.default_locale ?? locale
     const fallbackAllowed = (l: SiteLocale) => (OPEN_SITE_LOCALES as readonly string[]).includes(l)
     const publishLocales = [
-      ...new Set([defaultLocale, locale, ...liveHomeCtx.enabledLocales.filter((l) => fallbackAllowed(l) || liveHomeCtx.approvedLiveHomeByLocale.has(l))]),
+      ...new Set([
+        defaultLocale,
+        locale,
+        ...(live
+          ? live.locales.filter(isSiteLocale)
+          : liveHomeCtx.enabledLocales.filter((l) => fallbackAllowed(l) || liveHomeCtx.approvedLiveHomeByLocale.has(l))),
+      ]),
     ]
     const untranslated = await untranslatedPages(
       db,
@@ -963,6 +985,8 @@ export async function runPublishRelease(
       activeLocale: locale,
       publishLocales,
       storefrontTarget,
+      ...(live ? { live } : {}),
+      carriedDocs: [...liveHomeCtx.approvedLiveHomeByLocale.values()].map((entry) => entry.document),
       ...(activePageId
         ? {
             activePage: {
@@ -979,15 +1003,17 @@ export async function runPublishRelease(
           }),
     })
 
-    const assembled = reconcileAssembledHomeLocales({
-      assembled: rawAssembled,
-      activeLocale: locale,
-      activePageId,
-      activePageType,
-      activeRoute,
-      activeDocument,
-      liveHomeCtx,
-    })
+    const assembled = live
+      ? rawAssembled
+      : reconcileAssembledHomeLocales({
+          assembled: rawAssembled,
+          activeLocale: locale,
+          activePageId,
+          activePageType,
+          activeRoute,
+          activeDocument,
+          liveHomeCtx,
+        })
 
     // 预分配候选 releaseId，使数据库 site_release.id、回执 storagePrefix、存储对象路径与边缘 KV 指针严格对齐同一目录
     const candidateReleaseId = randomUUID()
@@ -1001,6 +1027,7 @@ export async function runPublishRelease(
       theme: assembled.visualSnapshot.theme,
       brand: assembled.visualSnapshot.brand,
       pages: assembled.authoredSpecPages,
+      ...(assembled.releaseSite ? { site: assembled.releaseSite } : {}),
       ...(assembled.generatedCatalogPages.length > 0 ? { catalogPages: assembled.generatedCatalogPages } : {}),
     }
 

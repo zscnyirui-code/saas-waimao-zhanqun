@@ -15,7 +15,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { useUnsavedLeaveGuard } from '@/components/ui/use-unsaved-leave-guard'
 import { AUTOSAVE_DEBOUNCE_MS, type AutosaveController, type AutosaveState, createAutosaveController } from '@/editor/autosave'
 import { defaultBaseTheme } from '@/editor/block-preview'
-import { MAX_NESTING_DEPTH, MAX_TOTAL_BLOCKS, measurePageTree, validateCanvasTransition } from '@/editor/dnd-guards'
+import { MAX_NESTING_DEPTH, MAX_TOTAL_BLOCKS, measurePageTree, sameDepths, validateCanvasTransition } from '@/editor/dnd-guards'
 import { createEditorOverrides } from '@/editor/editor-overrides'
 import type { EditorMediaAsset } from '@/editor/factual-photo-guard'
 import type { MobileSaveStatus } from '@/editor/mobile-simple'
@@ -67,6 +67,8 @@ type Props = {
   baseThemeId?: string
   /** 站点媒体素材清单（用于桌面 editGuard 与手机 mobGuard 实拍位守卫） */
   mediaAssets?: readonly EditorMediaAsset[]
+  /** Reads that list once the editor is open; null when it could not be read */
+  loadPhotos?: (locale: EditorLocale) => Promise<EditorMediaAsset[] | null>
   /** 切换页面回调（缺省走浏览器导航至 /editor?pageId=...） */
   onNavigatePage?: (pageId: string) => void
   /** 版本回滚完成回调（缺省触发当前页刷新以加载回滚后的草稿） */
@@ -149,7 +151,8 @@ export function EditorClient({
   initialPages,
   factValues,
   baseThemeId,
-  mediaAssets,
+  mediaAssets: givenMediaAssets,
+  loadPhotos,
   onNavigatePage,
   onVersionRestored,
   onLeaveEditor,
@@ -163,6 +166,18 @@ export function EditorClient({
   const pageSelectId = useId()
   const [mode, setMode] = useState<'visual' | 'simple' | null>(null)
   const [data, setData] = useState<Data>(() => toPuckData(initialPage))
+  const [loadedPhotos, setLoadedPhotos] = useState<readonly EditorMediaAsset[] | null>(null)
+  const mediaAssets = givenMediaAssets ?? loadedPhotos ?? undefined
+  useEffect(() => {
+    let current = true
+    loadPhotos?.(locale).then(
+      (photos) => current && setLoadedPhotos(photos),
+      () => {},
+    )
+    return () => {
+      current = false
+    }
+  }, [loadPhotos, locale])
   // 整站样式覆盖项：实时透传到画布 Site Theme CSS 变量；puckKey 变化时重挂载 Puck 以装入外部/回滚数据
   const [overrides, setOverrides] = useState<ThemeOverrides>({})
   const [puckKey, setPuckKey] = useState(0)
@@ -409,6 +424,11 @@ export function EditorClient({
   }, [persistedPageId, loadPages, loadVersions])
 
   const treeMetrics = useMemo(() => measurePageTree(data, { requiredBlockIds }), [data, requiredBlockIds])
+  // Puck mounts a new input whenever `config` or `overrides` changes identity, so typing must not rebuild them:
+  // the depth map keeps its identity until a block is added, removed or moved.
+  const depthRef = useRef(treeMetrics.depthByBlockId)
+  if (!sameDepths(depthRef.current, treeMetrics.depthByBlockId)) depthRef.current = treeMetrics.depthByBlockId
+  const depthByBlockId = depthRef.current
 
   const baseTheme = useMemo(() => defaultBaseTheme(baseThemeId), [baseThemeId])
 
@@ -420,10 +440,10 @@ export function EditorClient({
         factValues,
         baseTheme,
         themeOverrides: overrides,
-        depthByBlockId: treeMetrics.depthByBlockId,
+        depthByBlockId,
         mediaAssets,
       }),
-    [uiLocale, requiredBlockIds, factValues, baseTheme, overrides, treeMetrics.depthByBlockId, mediaAssets],
+    [uiLocale, requiredBlockIds, factValues, baseTheme, overrides, depthByBlockId, mediaAssets],
   )
 
   const editorOverrides = useMemo(
@@ -432,9 +452,9 @@ export function EditorClient({
         locale: uiLocale,
         requiredBlockIds,
         registry: FULL_BLOCK_REGISTRY,
-        depthByBlockId: treeMetrics.depthByBlockId,
+        depthByBlockId,
       }),
-    [uiLocale, requiredBlockIds, treeMetrics.depthByBlockId],
+    [uiLocale, requiredBlockIds, depthByBlockId],
   )
 
   const viewports = useMemo(

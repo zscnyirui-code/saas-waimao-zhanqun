@@ -51,6 +51,10 @@ const CAMPAIGN_ERROR_MESSAGES: Readonly<Record<string, { readonly zh: string; re
     zh: '站点前置发布检查尚未完成，活动与落地页草稿已保存；完成站点设置后点「一键发布落地页并开始投放」即可上线。',
     en: 'Storefront pre-publish setup is not complete yet. Your campaign and landing page draft are saved — complete site setup and click Publish Landing Page.',
   },
+  live_site_required: {
+    zh: '还没有发布：网站有还没发布的改动，单独发布落地页会把它们一起带上线。请先发布一次网站，再点「一键发布落地页并开始投放」。',
+    en: 'Not published: your site has changes that are not live yet, and they would go live with this page. Publish your site first, then click Publish Landing Page & Activate.',
+  },
   site_required: {
     zh: '当前工作区尚未初始化站点，请先在站点设置中初始化站点。',
     en: 'Your workspace has not initialized a storefront site yet. Initialize your site first.',
@@ -132,6 +136,14 @@ export default async function MarketingCampaignsPage(props?: { readonly searchPa
             {isEn
               ? 'Draft — campaign and landing page template saved. Complete storefront pre-publish setup, then click Publish Landing Page & Activate.'
               : '草稿已保存 — 活动与专属落地页模板已生成。请先完成站点发布前置设置（如必签协议或企业基础信息），再点「一键发布落地页并开始投放」上线。'}
+          </div>
+        ) : null}
+
+        {noticeCode === 'draft_saved_publish_site_first' ? (
+          <div role="status" className="rounded-[var(--radius-card)] border border-warning bg-warning-soft px-4 py-3 text-sm text-warning">
+            {isEn
+              ? 'Campaign and landing page saved as a draft. Nothing was published: your site has changes that are not live yet, and they would have gone live with this page. Publish your site first, then click Publish Landing Page & Activate.'
+              : '活动与落地页已保存为草稿，没有发布任何内容：网站有还没发布的改动，单独发布落地页会把它们一起带上线。请先发布一次网站，再点「一键发布落地页并开始投放」。'}
           </div>
         ) : null}
 

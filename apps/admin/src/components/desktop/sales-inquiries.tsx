@@ -162,6 +162,7 @@ function toDesktopRow(item: LiveInquiryListItem, locale: string): DesktopInquiry
     receivedLabel: item.receivedAtIso.slice(0, 16).replace('T', ' '),
     summary: item.messagePreview,
     status: mapDbStatusToFilter(item.status),
+    ...(item.status === 'QUARANTINED' ? { quarantined: true } : {}),
     mine: item.isMine,
     insight: item.insight,
     newBuyerMessage: item.newBuyerMessage,
@@ -609,6 +610,9 @@ export function SalesInquiriesDesktop({
     }
   }
 
+  const statusLabel = (row: DesktopInquiryRow) =>
+    row.quarantined && row.status === 'processing' ? (locale === 'en' ? 'Quarantined' : '待复核（已隔离）') : t.filters[row.status]
+
   async function handleFollowupStatusTransition(targetStatus: ConcreteInquiryStatus) {
     if (!selected || followupBusy) return
     setFollowupError(null)
@@ -983,7 +987,7 @@ export function SalesInquiriesDesktop({
                         </span>
                         <span className="type-body line-clamp-2 text-ink">{row.summary}</span>
                         <span className="type-caption mt-1 inline-flex w-fit rounded-[var(--radius-pill)] bg-surface-muted px-2 py-0.5 text-ink-muted">
-                          {t.filters[row.status]}
+                          {statusLabel(row)}
                         </span>
                         {row.newBuyerMessage ? (
                           <span className="type-caption inline-flex w-fit rounded-[var(--radius-pill)] bg-danger-soft px-2 py-0.5 text-danger">
@@ -1303,7 +1307,7 @@ export function SalesInquiriesDesktop({
                     data-inquiry-current-status={selected.status}
                     className="type-caption inline-flex rounded-[var(--radius-pill)] border border-brand/30 bg-brand-soft px-2.5 py-0.5 font-medium text-brand"
                   >
-                    {t.filters[selected.status]}
+                    {statusLabel(selected)}
                   </span>
                 </div>
               </div>
