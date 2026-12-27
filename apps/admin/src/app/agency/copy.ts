@@ -24,6 +24,11 @@ export const errorText = (code: string, isEn: boolean): string => {
     invalid_agency_email: ['Enter a valid agency email address.', '请填有效的代理机构邮箱。'],
     invalid_revenue_share_bps: ['Revenue share must be between 0 and 50%.', '分润比例须在 0 到 50% 之间。'],
     partner_link_not_found: ['This grant no longer exists.', '这条授权已经不存在。'],
+    invalid_partner_link_id: ['Invalid agency grant identifier.', '代理商授权标识无效。'],
+    invalid_white_label_domain: [
+      'Enter a valid public hostname (for example portal.agency.example, without http:// or localhost), or leave it blank.',
+      '请输入有效的公网域名（例如 portal.agency.example，不要带 http:// 或 localhost），或留空清除。',
+    ],
     invalid_share: ['Revenue share must be between 0 and 50%.', '分润比例须在 0 到 50% 之间。'],
     mail_failed: [
       'Some invitation emails were not accepted by the mail service (see the list). Try them again.',
