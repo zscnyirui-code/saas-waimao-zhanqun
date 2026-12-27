@@ -6,14 +6,32 @@ import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing'
 import { acceptPublicInquiryInDb, queueInquiryReceiptInDb } from '../../../packages/db-repositories/src/public-inquiry-intake.ts'
 
-const browser = vi.hoisted(() => ({ getDb: vi.fn() }))
+const browser = vi.hoisted(() => ({
+  getDb: vi.fn(),
+  session: null as null | { tenantId: string; userId: string },
+  headers: {} as Record<string, string>,
+}))
 vi.mock('@/server/db', () => ({ getDb: browser.getDb }))
+vi.mock('@/server/session', () => ({ currentSession: async () => browser.session, requireSession: async () => browser.session }))
+vi.mock('next/headers', () => ({ headers: async () => new Headers(browser.headers), cookies: async () => ({ get: () => undefined }) }))
+vi.mock('next-intl/server', () => ({
+  getLocale: async () => 'en',
+  getRequestConfig: (config: unknown) => config,
+  getTranslations: async () => (key: string) => key,
+}))
 
+import { GET as readDetail } from '@/app/api/merchant/inquiries/[inquiryId]/route'
 import { loadCustomerRows } from '@/app/customers/customer-rows'
+import InquiryDetailPage from '@/app/inquiries/[inquiryId]/page'
 import { loadAdminHomeLiveSnapshot } from '@/server/home-dashboard-pg'
 import { syncFollowUps } from '@/server/inquiry-follow-ups'
 import { createManualInquiry } from '@/server/manual-inquiry'
-import { approveAndSendMerchantInquiryReply, assignMerchantInquiry, saveMerchantInquiryReplyDraft } from '@/server/merchant-inquiries-workbench'
+import {
+  approveAndSendMerchantInquiryReply,
+  assignMerchantInquiry,
+  listMerchantInboxInquiries,
+  saveMerchantInquiryReplyDraft,
+} from '@/server/merchant-inquiries-workbench'
 import { sweepNotifications } from '@/server/notification-sweep'
 import { readWeeklyTodos } from '@/server/weekly-todos'
 
@@ -229,5 +247,46 @@ describe('merchant walk faults', () => {
     expect(await notices(read.id, 'inquiry.unattended')).toEqual([])
     expect(await notices(other.id, 'inquiry.unattended')).toEqual([])
     expect(mailsTo('owner@walk-a.test', 'An inquiry is still unread')).toBe(1)
+  })
+
+  it('marks a member’s own new-inquiry notice read when they open the inquiry, and only then', async () => {
+    const viaApi = await webInquiry(TENANT_A, 'opened-api@buyer.test')
+    const viaPage = await webInquiry(TENANT_A, 'opened-page@buyer.test')
+    const other = await webInquiry(TENANT_B, 'opened-b@buyer.test')
+    const read = async (id: string) =>
+      (
+        await rows<{ user_id: string }>(
+          `SELECT user_id FROM notification WHERE dedupe_key = 'inquiry.received:' || $1::text AND read_at IS NOT NULL ORDER BY user_id`,
+          [id],
+        )
+      ).map((r) => r.user_id)
+    const get = (id: string, headers: Record<string, string> = {}) =>
+      readDetail(new Request(`https://admin.test/api/merchant/inquiries/${id}`, { headers }), {
+        params: Promise.resolve({ inquiryId: id }),
+      })
+    const open = (id: string) => InquiryDetailPage({ params: Promise.resolve({ inquiryId: id }) })
+
+    browser.session = sales
+    expect((await get(viaApi.id, { 'x-inquiry-preview': '1' })).status).toBe(200)
+    expect((await get(viaApi.id, { 'sec-purpose': 'prefetch' })).status).toBe(200)
+    await listMerchantInboxInquiries(db, sales)
+    browser.headers = { 'next-router-prefetch': '1' }
+    await open(viaPage.id)
+    expect([await read(viaApi.id), await read(viaPage.id)]).toEqual([[], []])
+
+    browser.headers = {}
+    expect((await get(viaApi.id)).status).toBe(200)
+    await open(viaPage.id)
+    // another workspace's inquiry: not found, and its owner's notice stays unread
+    expect((await get(other.id)).status).toBe(404)
+    await open(other.id)
+    expect([await read(viaApi.id), await read(viaPage.id), await read(other.id)]).toEqual([[SALES_A], [SALES_A], []])
+
+    // the notice cannot be written: the inquiry is still served
+    await tdb.admin.query('REVOKE UPDATE ON notification FROM app_user')
+    browser.session = owner()
+    expect((await get(viaApi.id)).status).toBe(200)
+    expect(await read(viaApi.id)).toEqual([SALES_A])
+    await tdb.admin.query('GRANT UPDATE ON notification TO app_user')
   })
 })

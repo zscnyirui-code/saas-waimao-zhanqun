@@ -513,6 +513,8 @@ export async function listMerchantInquiryDeliveries(db: Db, session: AdminSessio
           AND d.notification_id = n.id
         WHERE n.tenant_id = app_tenant_id()
           AND n.user_id = app_user_id()
+          -- being given the inquiry is not a delivery of anything about it
+          AND n.event_type IS DISTINCT FROM 'inquiry.assigned'
           AND (
             n.payload->>'inquiry_id' = $1::text
             OR n.payload->>'inquiryId' = $1::text
