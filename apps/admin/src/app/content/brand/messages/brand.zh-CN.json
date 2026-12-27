@@ -166,6 +166,7 @@
     "pendingBody": "您的企业与品牌档案变更已进入复核队列，审核通过后将在下次站点发布时同步生效。",
     "submissionIdPrefix": "复核单号：",
     "savedTitle": "品牌档案已保存",
+    "draftNamesUpdated": "网站草稿里有 {n} 处标题已换成新的公司名，下次发布后对外生效。",
     "savedBody": "已写入企业档案。改动过的公司故事是未确认草稿，需在「内容 > 企业档案」里确认。保存不会改动已发布的网站。",
     "receiptIdPrefix": "保存回执号：",
     "deniedTitle": "品牌变更复核未通过",

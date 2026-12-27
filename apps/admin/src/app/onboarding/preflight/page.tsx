@@ -6,6 +6,7 @@ import { LEGAL_RECONSENT_COOKIE } from '@/app/legal-hold/legal-hold-model'
 import { AppShell } from '@/components/app-shell'
 import { LocalDemoNotice } from '@/components/local-demo-notice'
 import { Button } from '@/components/ui/button'
+import { showsChineseNameAbroad } from '@/server/company-names'
 import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
 import { evaluateTenantLegalPublishGate } from '@/server/legal-resign-gate'
@@ -67,6 +68,16 @@ async function publicHostname(session: AdminSession): Promise<string | null> {
   }
 }
 
+// A warning only, like the photo one below
+async function chineseNameAbroad(session: AdminSession): Promise<boolean> {
+  try {
+    const db = await getDb()
+    return await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, showsChineseNameAbroad)
+  } catch {
+    return false
+  }
+}
+
 // A warning only: when it cannot be read, the checks and publishing go on without it
 async function hiddenPhotos(session: AdminSession): Promise<readonly UnapprovedPhoto[]> {
   try {
@@ -84,6 +95,7 @@ export default async function OnboardingPreflightPage() {
   const legalConsentStamp = cookieStore.get(LEGAL_RECONSENT_COOKIE)?.value ?? null
   const legal = unprovisionedDemo ? { accepted: hasValidLegalConsentStamp(legalConsentStamp), pending: null } : await legalState(session, legalConsentStamp)
   const photos = unprovisionedDemo ? [] : await hiddenPhotos(session)
+  const chineseName = unprovisionedDemo ? false : await chineseNameAbroad(session)
 
   return (
     <AppShell current="/onboarding" title={copy.pageTitle}>
@@ -101,6 +113,16 @@ export default async function OnboardingPreflightPage() {
         </div>
         <p className="type-body text-ink-muted">{copy.pageSubtitle}</p>
       </header>
+
+      {chineseName ? (
+        <div data-chinese-name="" className="mt-5 max-w-6xl rounded-[var(--radius-card)] border border-warn/30 bg-warn-soft p-4 text-sm text-ink">
+          <h2 className="font-semibold text-warn">{copy.checklist.chineseNameTitle}</h2>
+          <p>{copy.checklist.chineseName}</p>
+          <Link href="/content/brand" className="inline-flex min-h-11 items-center text-brand underline">
+            {copy.checklist.addEnglishName}
+          </Link>
+        </div>
+      ) : null}
 
       {photos.length > 0 ? (
         <div data-unapproved-photos="" className="mt-5 max-w-6xl rounded-[var(--radius-card)] border border-warn/30 bg-warn-soft p-4 text-sm text-ink">
