@@ -2519,12 +2519,12 @@ export async function loadF7CompliantOutreachWorkspace(session: AdminSession, pu
               email: previewEmail,
             })
           } else {
-            const signedPreviewToken = signOutreachUnsubscribeToken({
+            const signedPreviewValue = signOutreachUnsubscribeToken({
               tenantId: session.tenantId,
               sequenceId: seqId,
               email: previewEmail,
             })
-            previewUnsubUrl = `/api/public/unsubscribe/${encodeURIComponent(signedPreviewToken)}`
+            previewUnsubUrl = `/api/public/unsubscribe/${encodeURIComponent(signedPreviewValue)}`
           }
         } catch {
           // Fallback only if SESSION_SECRET is unset outside local/test

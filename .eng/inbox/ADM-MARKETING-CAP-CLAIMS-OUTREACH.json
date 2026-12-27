@@ -6,7 +6,7 @@
       "op": "task_add",
       "id": "ADM-MARKETING-CAP-CLAIMS-OUTREACH",
       "title": "Fix cap-held article leak (D-100), unbacked campaign landing claims (D-88), outreach unsubscribe host & statutory footer provenance (D-95/D-96), and article social post splitting (D-93)",
-      "kind": "bugfix",
+      "kind": "feature",
       "priority": "P0",
       "module": "F6",
       "deps": [],

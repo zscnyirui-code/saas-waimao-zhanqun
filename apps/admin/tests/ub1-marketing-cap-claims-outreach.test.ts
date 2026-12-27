@@ -433,7 +433,15 @@ describe('UB-1 Wave 1 Lane 2: D-100, D-88, D-95, D-96, D-93 regressions (real PG
     expect(blockedAuto.status).toBe(409)
     expect(blockedAuto.body?.code).toBe('unsupported_claims')
 
-    // 4. Merchant revises DRAFT campaign copy to factual wording -> Publish Landing Page & Activate succeeds!
+    // 4. Publish initial site HOME release (draft campaign stays off live site), revise DRAFT copy to factual wording, then Publish Landing Page & Activate succeeds!
+    mocks.session = ws.owner
+    const homePublish = await runPublishRelease(toPuckData(ws.home.page), 'en', {
+      hasExplicitTarget: true,
+      target: { siteId: ws.siteId, pageId: ws.home.pageId, expectedDraftVersion: ws.home.draftVersion },
+    })
+    expect(homePublish.ok).toBe(true)
+    expect((await loadF8CampaignsWorkspace(ws.owner)).find((c) => c.id === camp.id)?.landingInLiveRelease).toBe(false)
+
     const revised = await callMarketing(ws.owner, {
       action: 'update_campaign_draft',
       campaignId: camp.id,
