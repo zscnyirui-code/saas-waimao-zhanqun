@@ -63,7 +63,9 @@ export function AiPanel({ data, locale, onReplace }: { data: Data; locale: Edito
   const hasChange = proposal ? proposal.changed.length + proposal.removed.length > 0 || proposal.rootChanged : false
   const matchesDraft = () => review?.locale === locale && deepEqual(review.source, data)
   const stale = hasChange && !matchesDraft()
-  const isGateway = proposal?.mode === 'gateway'
+  // 被拒的结果也可能调过真实模型并扣费
+  const metered = result?.mode ? result : null
+  const isGateway = result?.mode === 'gateway'
 
   const fallbackBanner =
     proposal?.mode === 'sandbox'
@@ -83,6 +85,14 @@ export function AiPanel({ data, locale, onReplace }: { data: Data; locale: Edito
                     ? t('aiFallbackReadOnly')
                     : t('aiFallbackMissingKeyMode')
       : null
+
+  const costCaption = metered?.endpointKey
+    ? t('aiCostCaption', {
+        endpoint: metered.endpointKey,
+        amount: ((metered.costMicrosUsd ?? 0) / 1_000_000).toFixed(6),
+        currency: metered.costCurrency ?? 'USD',
+      })
+    : null
 
   const planSteps: { key: string; text: string }[] = proposal
     ? [
@@ -161,6 +171,7 @@ export function AiPanel({ data, locale, onReplace }: { data: Data; locale: Edito
               <li key={i}>{i}</li>
             ))}
           </ul>
+          {costCaption ? <p className="mt-2 text-xs text-ink-muted">{costCaption}</p> : null}
         </div>
       ) : null}
 
@@ -196,14 +207,7 @@ export function AiPanel({ data, locale, onReplace }: { data: Data; locale: Edito
           ) : null}
 
           {proposal.mode === 'gateway' && proposal.chargeCapped ? <p className="text-xs text-ink-muted">{t('aiChargeCapped')}</p> : null}
-          {proposal.mode === 'gateway' && proposal.endpointKey ? (
-            <p className="text-xs text-ink-muted">
-              {t('aiCostCaption', {
-                endpoint: proposal.endpointKey,
-                costUsd: ((proposal.costMicrosUsd ?? 0) / 1_000_000).toFixed(6),
-              })}
-            </p>
-          ) : null}
+          {costCaption ? <p className="text-xs text-ink-muted">{costCaption}</p> : null}
 
           <div className="rounded-[var(--radius-card)] border border-line bg-surface p-3 text-sm">
             {planSteps.length > 0 ? (

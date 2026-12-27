@@ -11,15 +11,16 @@ import type { Data } from '@puckeditor/core'
 import { getLocale } from 'next-intl/server'
 import { z } from 'zod'
 import { reviewAiProposal, validateInstruction } from '@/editor/ai-edit'
+import { unsupported } from '@/editor/ai-values'
 import { inlineAssets } from '@/editor/inline-assets'
-import { type FactBinding, fromPuckData, toPuckData } from '@/editor/puck-data'
+import { fromPuckData, toPuckData } from '@/editor/puck-data'
 import { applyThemeEdit, themePreview } from '@/editor/theme-edit'
 import { walkAll } from '@/editor/tree'
 import { type AiFallbackReason, proposeEditorAiEdit } from '@/server/ai-proposer'
 import { getDb } from '@/server/db'
 import { preflightEditorPublish } from '@/server/editor-publish'
 import { savedInquiryForm, withoutHiddenFields } from '@/server/inquiry-form-compile'
-import { createHomeDraft, loadHomeDraft, type SaveDraftResult, saveDraft } from '@/server/pages'
+import { bindingsOf, createHomeDraft, displayFactValue, loadHomeDraft, type SaveDraftResult, saveDraft } from '@/server/pages'
 import { requireSession } from '@/server/session'
 import { loadSiteTheme, saveThemeOverrides } from '@/server/site-theme'
 import { DEMO_HOME_ID, demoHomePage, type EditorLocale, requiredBlockIdsOf } from './demo-page'
@@ -327,6 +328,7 @@ export type AiProposeResult =
       endpointKey?: string
       chargeCapped?: boolean
       costMicrosUsd?: number
+      costCurrency?: string
       modelCallId?: string | null
       data: Data
       summary: string
@@ -334,7 +336,46 @@ export type AiProposeResult =
       removed: { id: string; label: string }[]
       rootChanged: boolean
     }
-  | { ok: false; issues: string[] }
+  // 拒绝前已经调过模型并扣费时，带上这几项
+  | ({ ok: false; issues: string[] } & Partial<AiCharge>)
+
+// costMicrosUsd 是钱包实际记账的金额，币种见 costCurrency（没有记账信息时是调用方的美元估算）
+type AiCharge = { mode: 'gateway'; sandbox: boolean; endpointKey: string; costMicrosUsd: number; costCurrency?: string }
+
+// 再要一次最多是两个模型各 45 秒，第一轮超过这个时间就放不进代理的 120 秒
+const ASK_AGAIN_WITHIN_MS = 25_000
+
+/** 提议里本工作区拿不出依据的数字和证书（原文写法） */
+async function unconfirmedValues(
+  db: Awaited<ReturnType<typeof getDb>> | null,
+  session: { tenantId: string; userId: string },
+  before: PageData,
+  after: PageData,
+): Promise<string[]> {
+  // 没有要查依据的内容，或没有账本可查，就不查库
+  const open = unsupported(before, after, [], [])
+  if (!db || open.length === 0) return open
+  return db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
+    const facts = await tx.query<{ value: unknown; unit: string | null }>(
+      `SELECT value, unit FROM fact WHERE tenant_id = $1 AND status = 'CONFIRMED' AND (valid_until IS NULL OR valid_until > (now() AT TIME ZONE 'UTC')::date)`,
+      [session.tenantId],
+    )
+    // 本工作区的型号和产品名里的数字是名称的一部分
+    const names = await tx.query<{ name: string }>(
+      `SELECT DISTINCT name FROM (
+         SELECT unnest(ARRAY[model_no, sku, name_zh]) AS name FROM product WHERE tenant_id = $1
+         UNION ALL SELECT unnest(ARRAY[model_no, sku]) FROM product_variant WHERE tenant_id = $1
+         UNION ALL SELECT title FROM product_copy WHERE tenant_id = $1) n WHERE name ~ '[0-9]'`,
+      [session.tenantId],
+    )
+    return unsupported(
+      before,
+      after,
+      facts.rows.map((f) => ({ ...f, display: displayFactValue(f.value) })),
+      names.rows.map((n) => n.name),
+    )
+  })
+}
 
 /** AI 一句话修改：提示注入防护、ai-gateway 结构化输出与计量（无凭据或故障优雅降级沙盒）、程序审查全部在服务端完成 */
 export async function aiProposeAction(data: unknown, instructionInput: unknown, localeInput: unknown): Promise<AiProposeResult> {
@@ -342,41 +383,53 @@ export async function aiProposeAction(data: unknown, instructionInput: unknown, 
   const locale = asLocale(localeInput)
   const instruction = validateInstruction(instructionInput)
   if (!instruction.ok) return instruction
+  // 本次请求里已扣费的调用合计
+  let charged: AiCharge | undefined
   try {
     const parsed = fromPuckData(data, coreRegistry)
     if (!parsed.ok) return { ok: false, issues: parsed.issues }
-    let baseline = demoHomePage(locale)
-    let bindings: FactBinding[] = []
     let db: Awaited<ReturnType<typeof getDb>> | null = null
     try {
       db = await getDb()
     } catch {
       db = null
     }
-    if (db) {
-      const r = await loadHomeDraft(db, session, locale)
-      if (r.status !== 'no_site') {
-        if (r.status !== 'ok' || !r.page) return { ok: false, issues: ['page not found'] }
-        baseline = r.page
-        bindings = r.factBindings
-      }
+    const uiLocale = await uiLocaleOf()
+    const ask = async () => {
+      const r = await proposeEditorAiEdit({ db, session, page: parsed.page, instruction: instruction.instruction, locale, uiLocale, bill: true })
+      if (!r.ok) return r
+      const cost = r.charged?.amountMicros ?? (r.mode === 'gateway' ? r.costMicrosUsd : undefined)
+      if (cost !== undefined)
+        charged = {
+          mode: 'gateway',
+          sandbox: false,
+          endpointKey: r.charged?.endpointKey ?? (r.mode === 'gateway' ? r.endpointKey : ''),
+          costMicrosUsd: (charged?.costMicrosUsd ?? 0) + cost,
+          costCurrency: r.charged?.currency || charged?.costCurrency,
+        }
+      return r
     }
-    const proposed = await proposeEditorAiEdit({
-      db,
-      session,
-      page: parsed.page,
-      instruction: instruction.instruction,
-      locale,
-      uiLocale: await uiLocaleOf(),
-      bill: true,
-    })
+    // 守住打开着的这一页自己的询盘入口和事实绑定；保存时 saveDraft 仍按库里的旧稿再查一遍
+    const review = (proposal: Parameters<typeof reviewAiProposal>[1]) =>
+      reviewAiProposal(parsed.page, proposal, coreRegistry, {
+        requiredBlockIds: requiredBlockIdsOf(parsed.page),
+        factBindings: bindingsOf(parsed.page),
+      })
+    const started = Date.now()
+    let proposed = await ask()
     if (!proposed.ok) return proposed
-
-    const reviewed = reviewAiProposal(parsed.page, proposed.proposal, coreRegistry, {
-      requiredBlockIds: requiredBlockIdsOf(baseline),
-      factBindings: bindings,
-    })
-    if (!reviewed.ok) return reviewed
+    let reviewed = review(proposed.proposal)
+    // C4-08：模型的提案没过校验时自动再要一次（照常查余额、照常扣费）；第二次没调到模型就报第一次的原因
+    if (!reviewed.ok && proposed.mode === 'gateway' && Date.now() - started < ASK_AGAIN_WITHIN_MS) {
+      const again = await ask()
+      if (!again.ok || again.mode !== 'gateway') return { ...reviewed, ...charged }
+      proposed = again
+      reviewed = review(again.proposal)
+    }
+    if (!reviewed.ok) return { ...reviewed, ...charged }
+    const unconfirmed = await unconfirmedValues(db, session, parsed.page, reviewed.preview)
+    if (unconfirmed.length > 0)
+      return { ok: false, issues: [MESSAGES[uiLocale].editor.aiUnconfirmedValue.replace('{values}', unconfirmed.join(', '))], ...charged }
     const changed: { id: string; type: string; label: string }[] = []
     walkAll(reviewed.preview.content as unknown[], (b) => {
       const id = b.props.id
@@ -394,7 +447,8 @@ export async function aiProposeAction(data: unknown, instructionInput: unknown, 
         mode: 'gateway',
         sandbox: false,
         endpointKey: proposed.endpointKey,
-        costMicrosUsd: proposed.costMicrosUsd,
+        costMicrosUsd: charged?.costMicrosUsd,
+        costCurrency: charged?.costCurrency,
         modelCallId: proposed.modelCallId,
         chargeCapped: proposed.chargeCapped,
         data: toPuckData(reviewed.preview),
@@ -409,6 +463,8 @@ export async function aiProposeAction(data: unknown, instructionInput: unknown, 
       mode: 'sandbox',
       sandbox: true,
       fallbackReason: proposed.fallbackReason,
+      // 模型答了但没法用时已经扣费
+      ...(charged && { endpointKey: charged.endpointKey, costMicrosUsd: charged.costMicrosUsd, costCurrency: charged.costCurrency }),
       data: toPuckData(reviewed.preview),
       summary: reviewed.summary,
       changed,
@@ -416,6 +472,6 @@ export async function aiProposeAction(data: unknown, instructionInput: unknown, 
       rootChanged: reviewed.rootChanged,
     }
   } catch (e) {
-    return { ok: false, issues: [toAppError(e).message] }
+    return { ok: false, issues: [toAppError(e).message], ...charged }
   }
 }

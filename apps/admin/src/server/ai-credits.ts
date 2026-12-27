@@ -173,11 +173,17 @@ export interface BilledCall extends Tokens {
   readonly modelCallId: string | null
 }
 
+/** What the wallet was charged, in micros of its own currency */
+export interface Charged {
+  readonly amountMicros: number
+  readonly currency: string
+}
+
 /**
  * One usage_charge per provider answer that reported usage. Under a hold, settling it writes the wallet ledger entry;
  * without one each charge does. `capped` says the reported usage was worth more than the hold ceiling allows.
  */
-export async function chargeModelCall(tx: Tx, session: PageSession, calls: readonly BilledCall[], holdId?: string): Promise<{ capped: boolean }> {
+export async function chargeModelCall(tx: Tx, session: PageSession, calls: readonly BilledCall[], holdId?: string): Promise<Charged & { capped: boolean }> {
   await tx.query('SELECT 1 FROM balance_gate WHERE tenant_id = $1::uuid FOR UPDATE', [session.tenantId])
   let room = holdId ? await holdRoom(tx, session.tenantId, holdId) : null
   let capped = false
@@ -197,6 +203,8 @@ export async function chargeModelCall(tx: Tx, session: PageSession, calls: reado
   const short = await capShortfall(tx, session.tenantId, total, holdId)
   const grantId = short > 0n ? await coveringGrant(tx, session.tenantId, short) : undefined
   let lastChargeId: string | undefined
+  let booked = 0n
+  let currency = ''
   for (const { call, q } of due) {
     const charged = await tx.query<{ id: string }>(
       `INSERT INTO usage_charge (tenant_id, currency, idempotency_key, charge_kind, task_key, user_id, model_call_id, price_list_id,
@@ -226,6 +234,10 @@ export async function chargeModelCall(tx: Tx, session: PageSession, calls: reado
       ],
     )
     lastChargeId = charged.rows[0]?.id ?? lastChargeId
+    if (charged.rows[0]) {
+      booked += BigInt(q.amount)
+      currency = q.currency
+    }
   }
   // One permission covers one call
   if (grantId && lastChargeId) {
@@ -235,8 +247,9 @@ export async function chargeModelCall(tx: Tx, session: PageSession, calls: reado
       [session.tenantId, grantId, lastChargeId],
     )
   }
-  if (!holdId) return { capped }
+  const result = { capped, amountMicros: Number(booked), currency }
+  if (!holdId) return result
   if (!lastChargeId) await releaseModelCall(tx, session.tenantId, holdId)
   else await tx.query("UPDATE hold SET status = 'SETTLED' WHERE tenant_id = $1::uuid AND id = $2::uuid", [session.tenantId, holdId])
-  return { capped }
+  return result
 }

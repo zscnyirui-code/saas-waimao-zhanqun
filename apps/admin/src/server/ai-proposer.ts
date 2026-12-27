@@ -9,7 +9,7 @@ import type { Db } from '@platform/db'
 import { type EnabledAdminLocale, MESSAGES } from '@platform/i18n'
 import type { PageData } from '@platform/sitespec'
 import { type AiLocale, type AiProposal, createGatewayAiProposer, createSandboxProposer, detectPromptInjection, validateInstruction } from '@/editor/ai-edit'
-import { type BilledCall, chargeModelCall, type ModelCallRefusal, releaseModelCall, reserveModelCall } from './ai-credits.ts'
+import { type BilledCall, type Charged, chargeModelCall, type ModelCallRefusal, releaseModelCall, reserveModelCall } from './ai-credits.ts'
 import type { PageSession } from './pages.ts'
 import { type CallableModel, type ResolvedModels, resolveModels } from './platform-model-routing.ts'
 
@@ -17,6 +17,9 @@ export type AiFallbackReason = 'no_credentials' | 'gateway_error' | 'output_reje
 
 /** A provider answer that reported token usage, so it is billed whether or not it can be used (A5-12) */
 type Answered = Pick<ModelResponse, 'endpointKey' | 'usage' | 'costMicrosUsd' | 'promptVersion' | 'callId' | 'usedFallback'>
+
+/** The booked charge of this request, under the endpoint of its last billed answer */
+export type BookedCharge = Charged & { endpointKey: string }
 
 export type ProposeEditorAiResult =
   | {
@@ -30,6 +33,7 @@ export type ProposeEditorAiResult =
       usedFallback: boolean
       /** the provider reported more usage than the reserved ceiling; only the ceiling was charged */
       chargeCapped: boolean
+      charged?: BookedCharge
       /** model_call row of this call, for the "not satisfied" feedback; null when it could not be recorded */
       modelCallId: string | null
     }
@@ -39,6 +43,8 @@ export type ProposeEditorAiResult =
       fallbackReason: AiFallbackReason
       fallbackDetail?: string
       proposal: AiProposal
+      /** an answer that could not be used was billed all the same */
+      charged?: BookedCharge
     }
   | { ok: false; issues: string[] }
 
@@ -155,7 +161,7 @@ async function recordTenantAiCall(
   session: PageSession,
   info: { answers: readonly Answered[]; accepted: boolean; latencyMs: number; idempotencyKey: string; holdId: string | undefined },
   bill: boolean,
-): Promise<{ modelCallId: string | null; capped: boolean }> {
+): Promise<{ modelCallId: string | null; capped: boolean; charged?: BookedCharge }> {
   return db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
     const billed: BilledCall[] = []
     for (const [i, answer] of info.answers.entries()) {
@@ -204,8 +210,10 @@ async function recordTenantAiCall(
         ],
       )
     }
-    const { capped } = bill ? await chargeModelCall(tx, session, billed, info.holdId) : { capped: false }
-    return { modelCallId: info.accepted ? (billed.at(-1)?.modelCallId ?? null) : null, capped }
+    const modelCallId = info.accepted ? (billed.at(-1)?.modelCallId ?? null) : null
+    if (!bill) return { modelCallId, capped: false }
+    const { capped, ...booked } = await chargeModelCall(tx, session, billed, info.holdId)
+    return { modelCallId, capped, charged: { ...booked, endpointKey: billed.at(-1)?.endpointKey ?? '' } }
   })
 }
 
@@ -259,7 +267,7 @@ export async function proposeEditorAiEdit(input: ProposeEditorAiInput): Promise<
   let meta: Answered | null = null
   let recording = false
   const record = async (answers: readonly Answered[], accepted: boolean) => {
-    if (!input.db) return { modelCallId: null, capped: false }
+    if (!input.db) return { modelCallId: null, capped: false, charged: undefined }
     recording = true
     return recordTenantAiCall(input.db, input.session, { answers, accepted, latencyMs: Date.now() - startedAt, idempotencyKey, holdId }, input.bill === true)
   }
@@ -282,7 +290,7 @@ export async function proposeEditorAiEdit(input: ProposeEditorAiInput): Promise<
       callId: randomUUID(),
       usedFallback: false,
     }
-    const { modelCallId, capped } = await record([...rejected, m], true)
+    const { modelCallId, capped, charged } = await record([...rejected, m], true)
     return {
       ok: true,
       mode: 'gateway',
@@ -293,14 +301,16 @@ export async function proposeEditorAiEdit(input: ProposeEditorAiInput): Promise<
       callId: m.callId,
       usedFallback: m.usedFallback,
       chargeCapped: capped,
+      charged,
       modelCallId,
     }
   } catch (err) {
     // Nothing usable came back, but every answer that reported usage is still billed
     const answers = meta ? [...rejected, meta as Answered] : rejected
     let billed = false
+    let charged: BookedCharge | undefined
     if (!recording && answers.length > 0 && input.db) {
-      await record(answers, false)
+      charged = (await record(answers, false)).charged
       billed = input.bill === true
     }
     const reservedHold = holdId
@@ -320,6 +330,7 @@ export async function proposeEditorAiEdit(input: ProposeEditorAiInput): Promise<
       fallbackReason,
       fallbackDetail: appErr ? appErr.message : String(err),
       proposal,
+      charged,
     }
   }
 }
