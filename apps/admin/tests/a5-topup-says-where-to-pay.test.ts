@@ -89,7 +89,7 @@ describe('a credited top-up', () => {
     expect(toNotificationViewItems(rows?.items ?? [], en as never, 'en')[0]?.title).toBe('Top-up received: USD 123.45. New balance: USD 123.45')
     expect(toNotificationViewItems(rows?.items ?? [], zhCN as never, 'zh-CN')[0]?.title).toBe('充值已到账：USD 123.45，当前余额 USD 123.45')
 
-    vi.stubEnv('RESEND_API_KEY', 'test-key')
+    vi.stubEnv('RESEND_API_KEY', 'x'.repeat(12))
     vi.stubEnv('MAIL_FROM', 'no-reply@pay.example')
     sendResendMail.mockResolvedValue({ messageId: 'm-1' })
     await sweepNotifications(createEntryDb(fx.appDriver, 'worker'))
