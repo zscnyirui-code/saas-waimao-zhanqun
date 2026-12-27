@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "I5-BUYER-REQUEST-REACHES-MERCHANT",
+      "title": "Buyer data requests, support answers and withdrawn notices reach the merchant",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "I5",
+      "deps": [],
+      "accept": "A buyer's request appears with its deadline and can be finished; support answers notify the opener; withdrawn notices leave the bell"
+    },
+    {
+      "op": "task_note",
+      "id": "I5-BUYER-REQUEST-REACHES-MERCHANT",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-27",
+      "task": "I5-BUYER-REQUEST-REACHES-MERCHANT",
+      "title": "Buyer data requests, support answers and withdrawn notices reach the merchant",
+      "summary": "Buyer data requests and support answers reach the merchant"
+    }
+  ]
+}
