@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { LocalDemoNotice } from '@/components/local-demo-notice'
+import { roleGate } from '@/components/role-gate'
 import { Button } from '@/components/ui/button'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
 import { requireSession } from '@/server/session'
@@ -49,6 +50,8 @@ export default async function InquiryNotificationRecoveryPage({
   readonly searchParams?: Promise<{ readonly inquiryId?: string | string[] }>
 } = {}) {
   const session = await requireSession()
+  const denied = await roleGate(session, 'inquiries', '/inquiries')
+  if (denied) return denied
   const [rawLocale, unprovisionedDemo, resolvedSearch] = await Promise.all([
     getLocale(),
     isUnprovisionedLocalDemoSession(session),

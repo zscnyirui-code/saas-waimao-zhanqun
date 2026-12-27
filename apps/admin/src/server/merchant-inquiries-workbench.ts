@@ -94,6 +94,7 @@ export interface MerchantInquiryDetailView {
     readonly channel: string
     readonly status: string
     readonly assigneeId: string | null
+    readonly assigneeName: string | null
     readonly contactId: string | null
     readonly message: string
     readonly internalNote: string | null
@@ -368,6 +369,7 @@ export async function readMerchantInquiryDetail(db: Db, session: AdminSession, i
         channel: string
         status: string
         assignee_id: string | null
+        assignee_name: string | null
         contact_id: string | null
         message: string
         received_at: Date
@@ -387,6 +389,7 @@ export async function readMerchantInquiryDetail(db: Db, session: AdminSession, i
               channel,
               ${SHOWN_STATUS} AS status,
               assignee_id,
+              (SELECT coalesce(nullif(btrim(u.display_name), ''), split_part(u.email, '@', 1)) FROM user_account u WHERE u.id = inquiry.assignee_id) AS assignee_name,
               contact_id,
               message,
               received_at,
@@ -481,6 +484,7 @@ export async function readMerchantInquiryDetail(db: Db, session: AdminSession, i
         channel: inq.channel,
         status: inq.status,
         assigneeId: inq.assignee_id,
+        assigneeName: inq.assignee_name,
         contactId: ctx.piiRedacted ? null : inq.contact_id,
         message: inq.message,
         internalNote: notes[0]?.body ?? null,
@@ -526,7 +530,7 @@ export async function assignMerchantInquiry(
   session: AdminSession,
   inquiryId: string,
   input: z.infer<typeof assignInquirySchema>,
-): Promise<{ readonly inquiry: { readonly id: string; readonly assigneeId: string; readonly status: string } }> {
+): Promise<{ readonly inquiry: { readonly id: string; readonly assigneeId: string; readonly assigneeName: string | null; readonly status: string } }> {
   return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
     const ctx = await resolveInquiryViewerContext(tx)
     if (!ctx.canReply) throw new AppError('forbidden', 'insufficient permission to assign inquiry')
@@ -571,7 +575,11 @@ export async function assignMerchantInquiry(
       [inquiryId, targetAssignee],
     )
 
-    return { inquiry: { id: inquiryId, assigneeId: targetAssignee, status: nextStatus } }
+    const named = await tx.query<{ name: string | null }>(
+      `SELECT (SELECT coalesce(nullif(btrim(u.display_name), ''), split_part(u.email, '@', 1)) FROM user_account u WHERE u.id = $1::uuid) AS name`,
+      [targetAssignee],
+    )
+    return { inquiry: { id: inquiryId, assigneeId: targetAssignee, assigneeName: named.rows[0]?.name ?? null, status: nextStatus } }
   })
 }
 
@@ -751,23 +759,17 @@ export async function approveAndSendMerchantInquiryReply(
       const msg = (err as { message?: string } | null)?.message ?? ''
       // the trigger of migration 1400 names the list entry: 收件人在不再发送名单里（HARD_BOUNCE）
       const listed = msg.match(/不再发送名单里（(\w+)）/)?.[1]
+      // the daily limit (migration 1209) also says 代发已暂停, so it is read first
+      const overLimit = msg.includes('每日代发上限')
       // the same trigger refuses while platform sending is paused for this workspace
-      const paused = msg.includes('代发已暂停')
+      const paused = !overLimit && msg.includes('代发已暂停')
       if ((err as { code?: string } | null)?.code === '23505' || listed || paused) {
-        const details = listed ? { reason: `suppressed:${listed.toLowerCase()}` } : paused ? { reason: 'sending_paused' } : undefined
+        const reason = listed ? `suppressed:${listed.toLowerCase()}` : overLimit ? 'daily_limit' : paused ? 'sending_paused' : null
+        const details = reason ? { reason } : undefined
         throw new AppError('conflict', msg || 'reply already queued or blocked by suppression list', details)
       }
       throw err
     }
-
-    const nextInqStatus = inq.status === 'NEW' ? 'IN_PROGRESS' : inq.status
-    await tx.query(
-      `UPDATE inquiry
-          SET status = $2,
-              first_replied_at = coalesce(first_replied_at, now())
-        WHERE tenant_id = app_tenant_id() AND id = $1::uuid`,
-      [inquiryId, nextInqStatus],
-    )
 
     await tx.query(
       `INSERT INTO inquiry_event (tenant_id, inquiry_id, actor_type, actor_id, type, payload)

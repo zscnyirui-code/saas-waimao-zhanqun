@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { LocalDemoNotice } from '@/components/local-demo-notice'
+import { roleGate } from '@/components/role-gate'
 import { Button } from '@/components/ui/button'
 import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
 import { getDb } from '@/server/db'
@@ -18,6 +19,9 @@ export const dynamic = 'force-dynamic'
 
 export default async function InquiryStudioPage() {
   const session = await requireSession()
+  // the same permission the inquiry API asks for
+  const denied = await roleGate(session, 'inquiries', '/inquiries')
+  if (denied) return denied
   const [rawLocale, unprovisionedDemo] = await Promise.all([getLocale(), isUnprovisionedLocalDemoSession(session)])
   const locale: EnabledAdminLocale = rawLocale === 'en' ? 'en' : 'zh-CN'
   const copy = locale === 'en' ? enMessages : zhMessages
@@ -69,6 +73,7 @@ export default async function InquiryStudioPage() {
              FROM inquiry
             WHERE tenant_id = app_tenant_id()
               AND is_test = false
+              AND app_member_can(app_tenant_id(), 'inquiry.view', 'read')
               AND ($1::boolean = false OR assignee_id = app_user_id())
             ORDER BY received_at DESC, id DESC
             LIMIT 50`,
@@ -90,9 +95,11 @@ export default async function InquiryStudioPage() {
           sent_at: Date | null
           failure_reason: string | null
           failed: boolean
+          provider: string | null
+          outbound_status: string | null
         }>(
           `SELECT DISTINCT ON (d.inquiry_id) d.inquiry_id, d.id, d.status, d.tone, d.language, d.subject, d.body,
-                  d.translation, d.translation_locale, d.pending_fields, d.sent_at, o.failure_reason,
+                  d.translation, d.translation_locale, d.pending_fields, d.sent_at, o.failure_reason, o.provider, o.status AS outbound_status,
                   coalesce(o.status IN ('FAILED', 'BOUNCED', 'COMPLAINED', 'SUPPRESSED'), false) AS failed
              FROM reply_draft d
              LEFT JOIN outbound_message o ON o.tenant_id = d.tenant_id AND o.reply_draft_id = d.id
@@ -115,6 +122,8 @@ export default async function InquiryStudioPage() {
               translationLocale: d.translation_locale,
               pendingFields: d.pending_fields,
               sentAtIso: d.sent_at?.toISOString() ?? null,
+              // handed to a provider: that stays true after a reload, whatever the key is now
+              ...(d.provider && d.outbound_status !== 'QUEUED' ? { deliveryEnvironment: 'LIVE', channelConfigured: true } : {}),
               failureReason: d.failure_reason,
             },
           ]),

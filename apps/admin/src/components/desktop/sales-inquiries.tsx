@@ -221,6 +221,12 @@ const LIVE_INQ_COPY = {
     restoreFailed: '未恢复，请核对当前成员权限或稍后再试。',
     openQuoteWorkbench: '带上下文跳转报价工作台',
     persistedProcessing: '已认领接单并流转为「处理中」（服务端已落库）。',
+    statusKept: {
+      QUOTED: '已分给你。状态未改变，仍是「已报价」。',
+      NEGOTIATING: '已分给你。状态未改变，仍是「洽谈中」。',
+      WON: '已分给你。状态未改变，仍是「已成交」。',
+      LOST: '已分给你。状态未改变，仍是「已流失」。',
+    },
     localStagePrefix: '已在当前工作台视图标记为「',
     localStageSuffix: '」（本地会话阶段，未发起远端写库请求）。',
     unsavedStageSuffix: '」，但无法连接服务器，尚未确认保存。请刷新后再试。',
@@ -263,6 +269,12 @@ const LIVE_INQ_COPY = {
     restoreFailed: 'Not restored. Check your permission or try again.',
     openQuoteWorkbench: 'Open Quote Workbench with context',
     persistedProcessing: 'Inquiry claimed and moved to In progress (persisted on server).',
+    statusKept: {
+      QUOTED: 'Assigned to you. The status was not changed: it stays Quoted.',
+      NEGOTIATING: 'Assigned to you. The status was not changed: it stays Negotiating.',
+      WON: 'Assigned to you. The status was not changed: it stays Won.',
+      LOST: 'Assigned to you. The status was not changed: it stays Lost.',
+    },
     localStagePrefix: 'Marked as "',
     localStageSuffix: '" in the current workbench view (local session stage; no server mutation sent).',
     unsavedStageSuffix: '" in this view only: the server could not be reached, so it is not confirmed as saved. Refresh and try again.',
@@ -664,15 +676,20 @@ export function SalesInquiriesDesktop({
           return
         }
         const assignedOwner = locale === 'en' ? 'Assigned to you' : '本人接单'
+        // claiming moves only a new inquiry: show the status the server holds, not the one the button names
+        const stored = ((await res.json().catch(() => null)) as { inquiry?: { status?: string } } | null)?.inquiry?.status
+        const kept = stored === 'QUOTED' || stored === 'NEGOTIATING' || stored === 'WON' || stored === 'LOST' ? stored : null
+        // LOST sits under the In progress tab of this list
+        const status: ConcreteInquiryStatus = kept === 'QUOTED' ? 'quoted' : kept === 'NEGOTIATING' ? 'negotiating' : kept === 'WON' ? 'won' : 'processing'
         setStatusOverrides((prev) => ({
           ...prev,
-          [selected.id]: { status: 'processing', quarantined: false, mine: true, owner: assignedOwner },
+          [selected.id]: { status, quarantined: false, mine: true, owner: assignedOwner },
         }))
         setLiveItems((prev) =>
-          prev ? prev.map((r) => (r.id === selected.id ? { ...r, status: 'processing', quarantined: false, mine: true, owner: assignedOwner } : r)) : prev,
+          prev ? prev.map((r) => (r.id === selected.id ? { ...r, status, quarantined: false, mine: true, owner: assignedOwner } : r)) : prev,
         )
-        setFollowupReceipt({ kind: 'persisted', text: lt.persistedProcessing })
-        onInquiryStatusChange?.({ inquiryId: selected.id, status: 'processing', source: 'api_assign' })
+        setFollowupReceipt({ kind: 'persisted', text: kept ? lt.statusKept[kept] : lt.persistedProcessing })
+        onInquiryStatusChange?.({ inquiryId: selected.id, status, source: 'api_assign' })
       } catch {
         setFollowupError(lt.assignFailed)
       } finally {
@@ -991,8 +1008,10 @@ export function SalesInquiriesDesktop({
                 <span className="inline-flex size-10 items-center justify-center rounded-full bg-surface-muted text-ink-muted">
                   <Icon name="mail" size={18} />
                 </span>
-                <h3 className="type-h3 text-ink">{effectiveItems ? t.panes.emptyTitle : t.panes.notLoadedTitle}</h3>
-                <p className="type-body max-w-xs text-ink-muted">{effectiveItems ? t.panes.emptyBody : t.panes.notLoadedBody}</p>
+                <h3 className="type-h3 text-ink">{effectiveItems ? (inboxQuery ? t.panes.noMatchTitle : t.panes.emptyTitle) : t.panes.notLoadedTitle}</h3>
+                <p className="type-body max-w-xs text-ink-muted">
+                  {effectiveItems ? (inboxQuery ? t.panes.noMatchBody : t.panes.emptyBody) : t.panes.notLoadedBody}
+                </p>
                 <Button asChild variant="default" className="mt-1">
                   <Link href="/site">{effectiveItems ? t.panes.emptyCta : t.panes.siteCta}</Link>
                 </Button>

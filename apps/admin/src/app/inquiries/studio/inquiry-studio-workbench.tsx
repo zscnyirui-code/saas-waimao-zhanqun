@@ -6,6 +6,7 @@ import { type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useStat
 import type { InquiryNotificationState } from '@/components/desktop/inquiries-notification-messages'
 import { InquiryNotificationRecoveryPanel } from '@/components/desktop/inquiries-notification-recovery'
 import { Icon } from '@/components/icons'
+import { LiveInquiryThread } from '@/components/inquiries/live-inquiry-thread'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
 import { SkeletonCard, SkeletonLine } from '@/components/ui/skeleton'
@@ -107,6 +108,7 @@ function substateBadgeStyle(state: InquiryStudioState): string {
 function deliveryStatusBadgeStyle(status: NormalizedInquiryDeliveryRecord['status']): string {
   switch (status) {
     case 'delivered':
+    case 'sent':
       return 'border-ok/30 bg-ok-soft text-ok'
     case 'failed':
     case 'complained':
@@ -123,7 +125,7 @@ function deriveNotificationRecoveryState(deliveries: readonly NormalizedInquiryD
   const emailItem = deliveries.find((d) => d.channel === 'email')
   if (emailItem?.status === 'failed') return 'recovery_temp_rejected'
   if (emailItem?.status === 'retrying') return 'recovery_waiting'
-  if (emailItem?.status === 'delivered') return 'recovery_accepted'
+  if (emailItem?.status === 'delivered' || emailItem?.status === 'sent') return 'recovery_accepted'
   const inAppItem = deliveries.find((d) => d.channel === 'in_app')
   if (inAppItem?.status === 'queued') return 'in_app_queued'
   return 'presales_assigned'
@@ -641,7 +643,6 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
       const quoteShortRef = toShortInquiryRef(createdQuoteId, 'QTE')
       updateInquiryById(selectedInquiry.id, (prev) => ({
         ...prev,
-        status: 'QUOTED',
         subState: 'converted_quote',
         linkedQuoteId: createdQuoteId,
         linkedQuoteShortRef: quoteShortRef,
@@ -815,16 +816,33 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
       }
       const [normalizedUpdated] = normalizeInquiryDeliveries([updatedRaw])
       if (normalizedUpdated) {
+        // a buyer address marks the reply itself (a team alert has none): its failed state is over once the provider takes it
+        const replyWentOut = Boolean(payload?.targetEmail) && (normalizedUpdated.status === 'sent' || normalizedUpdated.status === 'delivered')
         updateInquiryById(selectedInquiry.id, (prev) => ({
           ...prev,
           deliveries: (prev.deliveries ?? []).map((d) => (d.id === delivery.id ? normalizedUpdated : d)),
+          ...(replyWentOut && prev.draft?.status === 'FAILED'
+            ? {
+                status: prev.status === 'NEW' ? 'IN_PROGRESS' : prev.status,
+                subState: null,
+                events: null,
+                draft: {
+                  ...prev.draft,
+                  status: 'SENT' as const,
+                  failureReason: null,
+                  channelConfigured: true,
+                  deliveryEnvironment: 'LIVE' as const,
+                  sentAtIso: normalizedUpdated.updatedAtIso || null,
+                },
+              }
+            : {}),
         }))
       }
       const outcome = String(normalizedUpdated?.status ?? '')
       setFeedback(
         outcome === 'failed' || outcome === 'bounced'
           ? { kind: 'error', message: copy.feedback.deliveryRetryFailed }
-          : { kind: 'success', message: outcome === 'delivered' ? copy.feedback.deliveryRetrySent : copy.feedback.deliveryRetryQueued },
+          : { kind: 'success', message: outcome === 'delivered' || outcome === 'sent' ? copy.feedback.deliveryRetrySent : copy.feedback.deliveryRetryQueued },
       )
     } catch {
       setFeedback({ kind: 'error', message: copy.feedback.actionError })
@@ -1583,7 +1601,18 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
 
                 <div className="space-y-1.5 border-t border-line pt-3">
                   <h4 className="type-caption font-medium text-ink-muted">{copy.detail.originalMessageTitle}</h4>
-                  <p className="type-body text-ink [overflow-wrap:anywhere]">{selectedInquiry.message}</p>
+                  {shouldFetchTelemetry ? (
+                    // the later mails of the buyer and what went back, read again after a send
+                    <LiveInquiryThread
+                      key={`${selectedInquiry.id}:${selectedInquiry.draft?.status ?? ''}:${selectedInquiry.draft?.sentAtIso ?? ''}`}
+                      inquiryId={selectedInquiry.id}
+                      locale={locale}
+                      editorOpen={false}
+                      fallback={<p className="type-body text-ink [overflow-wrap:anywhere]">{selectedInquiry.message}</p>}
+                    />
+                  ) : (
+                    <p className="type-body text-ink [overflow-wrap:anywhere]">{selectedInquiry.message}</p>
+                  )}
                 </div>
 
                 <div className="space-y-2 border-t border-line pt-3">
@@ -1955,7 +1984,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                     )}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-1.5">
-                      <span className="type-caption font-semibold text-ink">{evt.kind}</span>
+                      <span className="type-caption font-semibold text-ink">{(copy.telemetry.eventKinds as Record<string, string>)[evt.kind] ?? evt.kind}</span>
                       {evt.isEscalatedOverdue ? (
                         <span className="inline-flex items-center gap-1 rounded-[var(--radius-pill)] border border-warn/40 bg-surface px-2 py-0.5 type-caption font-medium text-warn">
                           <Icon name="clock" size={12} />
