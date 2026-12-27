@@ -1095,7 +1095,9 @@ export function SalesInquiriesDesktop({
           <div className="flex flex-col gap-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
               <h2 className="type-h3 text-ink">{selected ? `${selected.buyerName} · ${selected.company}` : t.panes.conversationTitle}</h2>
-              <span className="type-caption rounded-[var(--radius-pill)] bg-brand-soft px-2.5 py-0.5 text-brand">{t.panes.aiRuleBadge}</span>
+              {selected?.buyerErased ? null : (
+                <span className="type-caption rounded-[var(--radius-pill)] bg-brand-soft px-2.5 py-0.5 text-brand">{t.panes.aiRuleBadge}</span>
+              )}
             </div>
 
             {selected ? (
@@ -1117,10 +1119,16 @@ export function SalesInquiriesDesktop({
                   )
                 })()}
                 {selected.insight ? <InquiryInsightPanel insight={selected.insight} locale={locale} /> : null}
-                <div className="rounded-[var(--radius-control)] border border-line bg-surface-muted p-4">
-                  <p className="type-body-strong text-ink">{t.studio.draftHeading}</p>
-                  <p className="type-caption mt-1 text-warn">{t.studio.draftNotice}</p>
-                </div>
+                {selected.buyerErased ? (
+                  <p data-buyer-erased="" role="status" className="type-body rounded-[var(--radius-control)] border border-line bg-surface-muted p-4 text-ink">
+                    {lt.erasedNotice}
+                  </p>
+                ) : (
+                  <div className="rounded-[var(--radius-control)] border border-line bg-surface-muted p-4">
+                    <p className="type-body-strong text-ink">{t.studio.draftHeading}</p>
+                    <p className="type-caption mt-1 text-warn">{t.studio.draftNotice}</p>
+                  </div>
+                )}
               </div>
             ) : (
               <div className="flex flex-1 flex-col items-center justify-center gap-3 rounded-[var(--radius-control)] border border-dashed border-line bg-canvas px-6 py-12 text-center">
@@ -1273,9 +1281,11 @@ export function SalesInquiriesDesktop({
             {/* 右：受控双语回复起草器 */}
             <section className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-line bg-canvas p-4">
               <h3 className="type-h3 text-ink">{t.studio.draftHeading}</h3>
-              <div className="rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft px-3 py-2 text-warn">
-                <p className="type-caption">{t.studio.draftNotice}</p>
-              </div>
+              {selected?.buyerErased ? null : (
+                <div className="rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft px-3 py-2 text-warn">
+                  <p className="type-caption">{t.studio.draftNotice}</p>
+                </div>
+              )}
 
               {selected?.buyerErased ? (
                 <p data-buyer-erased="" role="status" className="type-body text-ink">
@@ -1481,7 +1491,7 @@ export function SalesInquiriesDesktop({
                   </>
                 ) : null}
 
-                {canReply && canCreateQuote ? (
+                {canReply && canCreateQuote && !selected.buyerErased ? (
                   <Button
                     type="button"
                     variant="default"
@@ -1494,13 +1504,15 @@ export function SalesInquiriesDesktop({
                   </Button>
                 ) : null}
 
-                <Link
-                  href={buildQuoteHandoffHref(selected, quoteHandoff?.quoteDraftId ?? null)}
-                  data-inquiry-quote-link=""
-                  className="ui-interactive inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-xs font-medium text-brand hover:bg-surface-hover"
-                >
-                  <span>{lt.openQuoteWorkbench}</span>
-                </Link>
+                {selected.buyerErased ? null : (
+                  <Link
+                    href={buildQuoteHandoffHref(selected, quoteHandoff?.quoteDraftId ?? null)}
+                    data-inquiry-quote-link=""
+                    className="ui-interactive inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-xs font-medium text-brand hover:bg-surface-hover"
+                  >
+                    <span>{lt.openQuoteWorkbench}</span>
+                  </Link>
+                )}
               </div>
 
               {followupReceipt ? (

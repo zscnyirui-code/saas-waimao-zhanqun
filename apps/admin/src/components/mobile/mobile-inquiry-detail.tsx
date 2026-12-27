@@ -107,7 +107,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
   const sheetDescId = useId()
   const replyErrorId = useId()
 
-  const [loadState, setLoadState] = useState<'loading' | 'loaded' | 'forbidden' | 'not-found' | 'error'>('loading')
+  const [loadState, setLoadState] = useState<'loading' | 'loaded' | 'signed-out' | 'forbidden' | 'not-found' | 'error'>('loading')
   const [detail, setDetail] = useState<InquiryDetailPayload | null>(null)
 
   const [tone, setTone] = useState<ReplyTone>('DETAILED')
@@ -148,6 +148,11 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
         cache: 'no-store',
       })
       if (seq !== reqSeqRef.current) return
+      if (res.status === 401) {
+        setDetail(null)
+        setLoadState('signed-out')
+        return
+      }
       if (res.status === 403) {
         setDetail(null)
         setLoadState('forbidden')
@@ -637,15 +642,26 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
         </section>
       ) : null}
 
-      {loadState === 'forbidden' || loadState === 'not-found' || loadState === 'error' ? (
+      {loadState === 'signed-out' || loadState === 'forbidden' || loadState === 'not-found' || loadState === 'error' ? (
         <section
           data-detail-state={loadState}
           className="space-y-4 rounded-[var(--radius-card)] border border-danger/25 bg-surface p-5 shadow-[var(--shadow-card)]"
         >
           <h1 className="text-xl font-bold text-ink">{copy.pageTitle}</h1>
           <p role="alert" className="rounded-[var(--radius-control)] bg-danger-soft px-3.5 py-3 text-sm text-danger">
-            {loadState === 'forbidden' ? copy.forbiddenMessage : loadState === 'not-found' ? copy.notFoundMessage : copy.errorMessage}
+            {loadState === 'signed-out'
+              ? copy.signedOutMessage
+              : loadState === 'forbidden'
+                ? copy.forbiddenMessage
+                : loadState === 'not-found'
+                  ? copy.notFoundMessage
+                  : copy.errorMessage}
           </p>
+          {loadState === 'signed-out' ? (
+            <a href="/login" className="inline-flex min-h-11 items-center text-sm font-medium text-brand underline">
+              {copy.signInAction}
+            </a>
+          ) : null}
           {loadState === 'error' ? (
             <button
               type="button"

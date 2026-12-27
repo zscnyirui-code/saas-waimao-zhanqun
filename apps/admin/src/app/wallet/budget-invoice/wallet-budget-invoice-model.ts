@@ -819,7 +819,7 @@ export function normalizeWalletBudgetInvoiceSnapshot(input?: WalletBudgetInvoice
   const baseMessages: NormalizedWalletInAppAlertMessage[] = (input.inAppMessages ?? []).map((msg) => ({
     shortRef: toShortEntityRef(msg.id, 'MSG'),
     kind: msg.kind === 'low_balance' || msg.kind === 'budget_warning' || msg.kind === 'budget_reached' ? msg.kind : 'zero_balance',
-    createdAt: redactRawUuids(msg.createdAt.trim() || '2026-12-16 09:00 UTC', 'TIM'),
+    createdAt: redactRawUuids(msg.createdAt.trim(), 'TIM'),
     unread: msg.unread ?? true,
   }))
 
@@ -839,7 +839,7 @@ export function normalizeWalletBudgetInvoiceSnapshot(input?: WalletBudgetInvoice
         baseMessages.unshift({
           shortRef: toShortEntityRef(`auto-alert-${activeKind}`, 'MSG'),
           kind: activeKind,
-          createdAt: budget.updatedAt || '2026-12-16 09:00 UTC',
+          createdAt: budget.updatedAt,
           unread: true,
         })
       }
@@ -1109,7 +1109,7 @@ export function parseWalletBudgetInvoiceApiResponse(raw: unknown): NormalizedWal
     ? raw.inAppMessages.filter(isRecord).map((m, idx) => ({
         id: typeof m.id === 'string' ? m.id : `msg-${String(idx + 1)}`,
         kind: m.kind === 'low_balance' || m.kind === 'budget_warning' || m.kind === 'budget_reached' ? m.kind : 'zero_balance',
-        createdAt: typeof m.createdAt === 'string' ? m.createdAt : '2026-12-16 09:00 UTC',
+        createdAt: typeof m.createdAt === 'string' ? m.createdAt : '',
         unread: typeof m.unread === 'boolean' ? m.unread : true,
       }))
     : []

@@ -85,7 +85,7 @@ export function MobileInquiriesLive({
   const [statusFilter, setStatusFilter] = useState('')
   const [viewState, setViewState] = useState<MobileViewState | 'loaded'>(initialState)
   const [items, setItems] = useState<readonly MobileInquiryListItem[] | null>(null)
-  const [errorKind, setErrorKind] = useState<'generic' | 'forbidden'>('generic')
+  const [errorKind, setErrorKind] = useState<'generic' | 'forbidden' | 'signedOut'>('generic')
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState({ query: '', total: 0, matched: 0, page: 1 })
   const [adding, setAdding] = useState(false)
@@ -117,6 +117,12 @@ export function MobileInquiriesLive({
         signal: controller.signal,
       })
       if (seq !== reqSeqRef.current) return
+      if (res.status === 401) {
+        setItems(null)
+        setErrorKind('signedOut')
+        setViewState('error')
+        return
+      }
       if (res.status === 403) {
         setItems(null)
         setErrorKind('forbidden')
@@ -327,8 +333,13 @@ export function MobileInquiriesLive({
       {viewState === 'error' ? (
         <section data-view-state="error" className="rounded-[var(--radius-card)] border border-danger/25 bg-surface p-5 shadow-[var(--shadow-card)]">
           <p role="alert" className="rounded-[var(--radius-control)] bg-danger-soft px-3.5 py-3 text-sm text-danger">
-            {errorKind === 'forbidden' ? copy.forbiddenMessage : copy.errorMessage}
+            {errorKind === 'signedOut' ? copy.signedOutMessage : errorKind === 'forbidden' ? copy.forbiddenMessage : copy.errorMessage}
           </p>
+          {errorKind === 'signedOut' ? (
+            <a href="/login" className="mt-4 inline-flex min-h-11 items-center text-sm font-medium text-brand underline">
+              {copy.signInAction}
+            </a>
+          ) : null}
           <button
             type="button"
             data-action="retry"

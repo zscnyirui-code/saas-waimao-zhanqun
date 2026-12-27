@@ -18,6 +18,7 @@ import { POST as send } from '@/app/api/merchant/inquiries/[inquiryId]/reply-sen
 import InquiryStudioPage from '@/app/inquiries/studio/page'
 import { mapRouteError } from '@/server/api-http'
 import { listMerchantInboxInquiries, readMerchantInquiryDetail } from '@/server/merchant-inquiries-workbench'
+import { readQuoteFromInquiryHref } from '@/server/quote-from-inquiry'
 
 const uid = (n: number) => `b2630000-0000-4000-8000-${String(n).padStart(12, '0')}`
 const [TENANT, OWNER, ERASED_ID, MANUAL_ID, FILE_ID, WEB_ID] = [uid(1), uid(2), uid(3), uid(4), uid(5), uid(6)]
@@ -107,6 +108,12 @@ describe('erased buyers and refused files', () => {
     }
     const inquiries = find(await InquiryStudioPage()) ?? []
     expect(inquiries.filter((inquiry) => inquiry.buyerErased).map((inquiry) => inquiry.id)).toEqual([ERASED_ID])
+  })
+
+  it('offers no quote for an erased buyer', async () => {
+    const db = createEntryDb(tdb.appDriver, 'admin')
+    expect(await readQuoteFromInquiryHref(db, browser.session as never, ERASED_ID)).toBeNull()
+    expect(await readQuoteFromInquiryHref(db, browser.session as never, MANUAL_ID)).toContain('/quotes?')
   })
 
   it('list and detail mark only the erased inquiry', async () => {
