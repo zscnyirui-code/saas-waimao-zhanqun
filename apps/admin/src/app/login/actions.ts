@@ -2,6 +2,7 @@
 
 import { isIP } from 'node:net'
 import { AppError } from '@platform/core'
+import { negotiateAdminLocale } from '@platform/i18n'
 import { cookies, headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import {
@@ -74,6 +75,7 @@ export async function verifyCode(prev: LoginState, formData: FormData): Promise<
     userAgent: requestHeaders.get('user-agent'),
     ip: isIP(ip) ? ip : null,
     invite: inviteTokenFromPath(safeNext),
+    locale: negotiateAdminLocale(store.get('locale')?.value, requestHeaders.get('accept-language')),
     onRefused: (r) => {
       refusal = r
     },
