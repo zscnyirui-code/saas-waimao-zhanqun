@@ -46,10 +46,10 @@ afterAll(async () => {
 })
 
 it("puts the file's bytes into the buyer's export and counts nothing as left behind on erasure", async () => {
-  const exported = await platform((tx) => buildBuyerExport(tx, { tenantId: TENANT, contactId: CONTACT, requestRef: 'CSR-1' }))
+  const exported = await platform((tx) => buildBuyerExport(tx, { tenantId: TENANT, buyer: { contactId: CONTACT }, requestRef: 'CSR-1' }))
   expect(JSON.parse(exported.file).data.attachments).toMatchObject([{ file_name: 'bay.pdf', file_base64: BYTES.toString('base64') }])
 
-  const erased = await platform((tx) => eraseBuyer(tx, TENANT, CONTACT))
+  const erased = await platform((tx) => eraseBuyer(tx, TENANT, { contactId: CONTACT }))
   expect(erased).toMatchObject({ filesLeft: 0, objectKeys: [] })
   const left = await platform(async (tx) => (await tx.query('SELECT 1 FROM inquiry_attachment_file')).rows)
   expect(left).toEqual([])
