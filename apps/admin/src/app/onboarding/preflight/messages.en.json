@@ -42,7 +42,7 @@
     "escalationOrderError": "The first reminder threshold must be shorter than the escalation threshold.",
     "confirmButton": "Confirm Inquiry Receiving Settings",
     "confirmingButton": "Saving settings...",
-    "confirmedReceipt": "Inquiry receiving and escalation timers are saved. Your in-app inbox remains the authoritative baseline while external gateways are in sandbox mode.",
+    "confirmedReceipt": "Inquiry receiving and escalation timers are saved. Your in-app inbox remains the authoritative baseline.",
     "channelsUnsavedError": "Your alert channel choices (email, web push, delivery cadence) were not saved. Confirm again to retry.",
     "timersOnlyReceipt": "Unread reminder thresholds saved.",
     "unconfirmedError": "Inquiry notification timers could not be confirmed at this moment. Retry shortly or inspect Notification Settings.",
@@ -126,7 +126,10 @@
     "publishServerFailedAlert": "The publish request could not be completed due to a temporary server error. Your live version remains unchanged; please retry.",
     "signAgreements": "Sign the agreements",
     "setUpForm": "Set up the inquiry form",
-    "publishForbiddenAlert": "Your role cannot publish this site. Ask an owner or admin to publish."
+    "publishForbiddenAlert": "Your role cannot publish this site. Ask an owner or admin to publish.",
+    "unapprovedPhotoTitle": "These photos will not be shown on your website",
+    "unapprovedPhoto": "Product “{name}” has a photo that is not approved for public use.",
+    "approvePhoto": "Approve this photo"
   },
   "done": {
     "stepBadge": "Launch Complete - Release Receipt & Next Steps",
