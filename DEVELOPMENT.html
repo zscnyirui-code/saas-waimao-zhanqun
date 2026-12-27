@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-27">2026-12-27</time> · claude：Renumber the budget warning migration so deployments run again（A5-MIGRATION-ORDER-DEPLOY）</h3>
+      <p>Migration 1404 was merged after 1417 had been applied, so the server refused every deployment; it is now 1418.</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-27">2026-12-27</time> · gemini：Fix product permanent delete, trade packaging/MOQ persistence, Verify Later fact deferral, SSR inquiry inbox load, Chatwoot live-chat readiness banner, and Help Center guides + TKT lookup（ADM-PRODUCTS-FACTS-INBOX-CHATWOOT-HELP）</h3>
       <p>Fixed 6 MEDIUM merchant admin defects: (1) D-58 wired PostgreSQL DELETE /api/merchant/products/[productId]/basic with RBAC, tenant isolation, and audit_log plus 405 fallback in ExportSpamProductWorkbench; (2) D-28 persisted and read back MOQ, carton size, gross weight, and units/carton across product create/edit and packaging state views; (3) D-35 persisted Verify Later decisions via POST /api/merchant/facts/[factId]/defer and hydrated deferred state on reload; (4) D-55 SSR-hydrated initial tenant inquiries on /inquiries; (5) D-61 exposed Chatwoot CE (MIT) + Turnstile visitor-gate readiness in loadLiveChat and rendered an explicit Not connected banner in LiveChatConsole; (6) D-82 added built-in operational Help Center guides fallback across all 9 categories and accepted displayed TKT-... references in ticket status lookup with tenant/submitter isolation. Tests: apps/admin/tests/ub2-products-facts-inbox-chatwoot-help.test.ts.</p>
     </article>
