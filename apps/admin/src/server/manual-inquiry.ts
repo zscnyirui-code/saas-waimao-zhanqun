@@ -43,6 +43,30 @@ async function alertOthers(tx: Tx, inquiryId: string): Promise<void> {
   )
 }
 
+/** The contact of this address. A new one keeps the typed company (a company of that name is reused); others stay as they are. */
+async function keepContact(tx: Tx, input: z.infer<typeof manualInquirySchema>, email: string): Promise<string | null> {
+  const added = await tx.query<{ id: string }>(
+    `INSERT INTO contact (tenant_id, name, email, country, source) VALUES (app_tenant_id(), $1, $2, $3, 'MANUAL')
+     ON CONFLICT (tenant_id, email) DO NOTHING RETURNING id`,
+    [input.buyerName, email, input.buyerCountry ?? null],
+  )
+  const id = added.rows[0]?.id
+  if (!id) {
+    const kept = await tx.query<{ id: string }>('SELECT id FROM contact WHERE tenant_id = app_tenant_id() AND email = $1', [email])
+    return kept.rows[0]?.id ?? null
+  }
+  if (input.buyerCompany) {
+    await tx.query(
+      `WITH found AS (SELECT c.id FROM company c WHERE c.tenant_id = app_tenant_id() AND lower(btrim(c.name)) = lower($2) ORDER BY c.created_at, c.id LIMIT 1),
+            made AS (INSERT INTO company (tenant_id, name, country, source, created_by)
+                     SELECT app_tenant_id(), $2, $3, 'MANUAL', app_user_id() WHERE NOT EXISTS (SELECT 1 FROM found) RETURNING id)
+       UPDATE contact SET company_id = coalesce((SELECT id FROM found), (SELECT id FROM made)) WHERE tenant_id = app_tenant_id() AND id = $1::uuid`,
+      [id, input.buyerCompany, input.buyerCountry ?? null],
+    )
+  }
+  return id
+}
+
 export async function createManualInquiry(
   db: Db,
   session: AdminSession,
@@ -60,13 +84,7 @@ export async function createManualInquiry(
     )
     if (!can.rows[0]?.ok) throw new AppError('forbidden', 'insufficient permission to add an inquiry')
 
-    const contact = input.buyerEmail
-      ? await tx.query<{ id: string }>(
-          `INSERT INTO contact (tenant_id, name, email, country, source) VALUES (app_tenant_id(), $1, $2, $3, 'MANUAL')
-           ON CONFLICT (tenant_id, email) DO UPDATE SET email = contact.email RETURNING id`,
-          [input.buyerName, input.buyerEmail, input.buyerCountry ?? null],
-        )
-      : null
+    const contactId = input.buyerEmail ? await keepContact(tx, input, input.buyerEmail) : null
     // A sales member who only sees their own inquiries keeps what they enter
     const inserted = await tx.query<{ id: string }>(
       `INSERT INTO inquiry (tenant_id, channel, idempotency_key, buyer_name, buyer_email, buyer_company, buyer_country, message, contact_id, assignee_id)
@@ -79,7 +97,7 @@ export async function createManualInquiry(
         input.buyerCompany ?? null,
         input.buyerCountry ?? null,
         input.message,
-        contact?.rows[0]?.id ?? null,
+        contactId,
         can.rows[0].own_only ? session.userId : null,
       ],
     )

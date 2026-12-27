@@ -1,4 +1,5 @@
 import type { Db, Tx } from '@platform/db'
+import { visibleInquirySql } from './own-inquiry-sql'
 import type { AdminSession } from './session'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -82,9 +83,8 @@ export async function loadAdminHomeLiveSnapshot(db: Db, session: AdminSession): 
         `SELECT
            count(*) FILTER (WHERE created_at >= now() - interval '7 days')::int AS inq_7d,
            count(*)::int AS inq_all,
-           count(*) FILTER (WHERE NOT EXISTS (
-             SELECT 1 FROM inquiry_event e WHERE e.tenant_id = inquiry.tenant_id AND e.inquiry_id = inquiry.id AND e.type IN ('REPLIED', 'ARCHIVED')
-           ))::int AS unreplied
+           count(*) FILTER (WHERE first_replied_at IS NULL AND NOT is_test AND status IN ('NEW', 'IN_PROGRESS')
+             AND ${visibleInquirySql('inquiry')})::int AS unreplied
          FROM inquiry
          WHERE tenant_id = $1`,
         [session.tenantId],
