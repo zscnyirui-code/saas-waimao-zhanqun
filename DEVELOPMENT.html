@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-27">2026-12-27</time> · gemini：Fix product permanent delete, trade packaging/MOQ persistence, Verify Later fact deferral, SSR inquiry inbox load, Chatwoot live-chat readiness banner, and Help Center guides + TKT lookup（ADM-PRODUCTS-FACTS-INBOX-CHATWOOT-HELP）</h3>
+      <p>Fixed 6 MEDIUM merchant admin defects: (1) D-58 wired PostgreSQL DELETE /api/merchant/products/[productId]/basic with RBAC, tenant isolation, and audit_log plus 405 fallback in ExportSpamProductWorkbench; (2) D-28 persisted and read back MOQ, carton size, gross weight, and units/carton across product create/edit and packaging state views; (3) D-35 persisted Verify Later decisions via POST /api/merchant/facts/[factId]/defer and hydrated deferred state on reload; (4) D-55 SSR-hydrated initial tenant inquiries on /inquiries; (5) D-61 exposed Chatwoot CE (MIT) + Turnstile visitor-gate readiness in loadLiveChat and rendered an explicit Not connected banner in LiveChatConsole; (6) D-82 added built-in operational Help Center guides fallback across all 9 categories and accepted displayed TKT-... references in ticket status lookup with tenant/submitter isolation. Tests: apps/admin/tests/ub2-products-facts-inbox-chatwoot-help.test.ts.</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-27">2026-12-27</time> · gemini：品牌预览线上快照对比、页面菜单真实清单、分享预览顶栏标志、SEO 禁收提示与 301 重定向 UTM 参数保留（ADM-BRAND-PAGES-PREVIEW-SEO-REDIRECTS）</h3>
       <p>修复 D-37 /content/brand 读取真实站点配色字体与已发布快照并标明草稿差异、D-64 /site/pages 去除六条假示例页改读真实入库页面与诚实空态、D-66 /api/preview/[token] 草稿预览顶栏补齐真实编译品牌标志并支持标志二进制读取、D-39 /seo 在未发布/T0 子域/冻结时诚实提示站点级禁收、D-40 买家站与后台重定向解析合并保留 UTM 与查询参数（不覆盖目标已有同名键）</p>
     </article>

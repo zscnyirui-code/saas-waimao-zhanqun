@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "8c6ecbba7b5c37b06230e960f308b40a848a7d3aa7da2b33a10172c43839974b",
+  "head": "3b7004671ae93a43ea910d4cf3e7fa9e38965f16beb4519eb155e0184b539309",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 13213,
+  "seq": 13215,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -38198,6 +38198,28 @@
       "status": "ready",
       "title": "Product prices and direct uploads are stored",
       "updated_at": "2026-12-24T15:21:56.669Z"
+    },
+    "ADM-PRODUCTS-FACTS-INBOX-CHATWOOT-HELP": {
+      "accept": "D-58 Delete Permanently deletes the product from PostgreSQL with RBAC, tenant isolation, and audit_log; D-28 carton size, weight, and MOQ persist end-to-end and render back on /products; D-35 Verify Later persists deferred state to PostgreSQL and survives reload; D-55 /inquiries hydrates stored inquiries on SSR without manual Load inbox click; D-61 /live-chat and /mobile/chat expose Chatwoot CE (MIT) + Turnstile visitor-gate readiness and render an honest Not connected banner when unconfigured; D-82 /help renders real non-empty operational guides across categories and ticket lookup accepts displayed TKT references with strict tenant/submitter isolation.",
+      "attempts": 0,
+      "created_at": "2026-12-27T11:42:02.390Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-PRODUCTS-FACTS-INBOX-CHATWOOT-HELP",
+      "kind": "feature",
+      "module": "B4",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "Wave 2 Worker 3 (D-58, D-28, D-35, D-55, D-61, D-82): evaluated Chatwoot Community Edition v4.20.1 (MIT, enterprise/ paths stripped per J5-04) vs Zammad (AGPL-3.0) and FreeScout (AGPL-3.0 + paid chat add-on); selected Chatwoot CE (MIT) and exposed honest connection readiness on /live-chat and /mobile/chat without hand-rolling a live-chat server. Verified against real PostgreSQL + 24 admin test suites (216 passing tests).",
+          "ts": "2026-12-27T11:42:02.778Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "Permanent product deletion, packaging/MOQ persistence, Verify Later fact persistence, SSR inquiry inbox hydration, honest Chatwoot live-chat connection readiness, and Help Center guides + TKT reference lookup",
+      "updated_at": "2026-12-27T11:42:02.778Z"
     },
     "ADM-PSP-CONNECT-REAL": {
       "accept": "An owner or finance member can store an Airwallex connection after a two-factor code; secrets stay encrypted and masked and no live connection is claimed",
