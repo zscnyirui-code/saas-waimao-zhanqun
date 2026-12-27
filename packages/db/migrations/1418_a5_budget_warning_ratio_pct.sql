@@ -1,4 +1,4 @@
--- 1404_a5_budget_warning_ratio_pct.sql
+-- 1418_a5_budget_warning_ratio_pct.sql
 -- A5-13 / D-13: persist custom budget warning ratio percentage and zero/low-balance toast & in-app inbox toggles on budget.
 
 ALTER TABLE budget
