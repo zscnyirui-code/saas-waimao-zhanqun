@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { type FormEvent, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { unconfirmedSpecsText } from '@/lib/product-listing-refusal'
 import en from './messages/en.json'
 import zhCN from './messages/zh-CN.json'
 
@@ -57,7 +58,7 @@ export function MobileProductsList({
         }),
       })
       if (!res.ok) {
-        setNotice({ id, ok: false, text: res.status === 403 ? copy.saveForbidden : copy.saveFailed })
+        setNotice({ id, ok: false, text: res.status === 403 ? copy.saveForbidden : ((await unconfirmedSpecsText(res, locale)) ?? copy.saveFailed) })
         return
       }
       const { product } = (await res.json()) as { product: MobileProductItem }

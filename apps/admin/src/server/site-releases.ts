@@ -12,7 +12,7 @@ import { hasCnameTarget } from '@/app/api/site/domains/public-domain'
 import { getSiteApiRuntimeDeps } from '@/app/api/site/runtime-config'
 import { demoHomePage, type EditorLocale } from '@/app/editor/demo-page'
 import type { SiteReleaseRowView, SiteReleasesSnapshotView } from '@/app/site/releases/site-releases-console'
-import { pagesOfSpec } from '@/server/brand-publish'
+import { pagesOfSpec, siteContentOfSpec } from '@/server/brand-publish'
 import {
   assembleMerchantSiteSpecFromDb,
   compileAndCutoverStorefrontRelease,
@@ -234,6 +234,7 @@ export async function triggerExplicitSitePublish(db: Db, session: AdminSession, 
     pageId: homePageId ?? null,
     route: homeRoute,
     pages: assembled.authoredSpecPages,
+    ...(assembled.releaseSite ? { site: assembled.releaseSite } : {}),
     ...(assembled.generatedCatalogPages.length > 0 ? { catalogPages: assembled.generatedCatalogPages } : {}),
   }
 
@@ -306,7 +307,7 @@ async function prepareRollbackFiles(db: Db, session: AdminSession, targetRelease
   const target = resolveEffectiveStorefrontPublishTarget()
   if (!target) throw new AppError('precondition_failed', 'storefront publish target is not configured; the live site was not changed')
   const row = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
-    const res = await tx.query<{ site_id: string; home_id: string | null; spec: { locale?: unknown; pages?: unknown } }>(
+    const res = await tx.query<{ site_id: string; home_id: string | null; spec: { locale?: unknown; pages?: unknown; site?: unknown } }>(
       `SELECT r.site_id,
               (SELECT p.id FROM page p WHERE p.tenant_id = r.tenant_id AND p.site_id = r.site_id AND p.page_type = 'HOME' ORDER BY p.created_at, p.id LIMIT 1) AS home_id,
               v.spec
@@ -320,13 +321,15 @@ async function prepareRollbackFiles(db: Db, session: AdminSession, targetRelease
   // unknown or never-published targets are refused by the checks in the rollback transaction
   if (!row) return null
   const { locale, docs } = pagesOfSpec(row.spec, row.home_id)
+  // A release that recorded its settings goes back with them: the rolled-back specification says it was published with these
+  const recorded = siteContentOfSpec(row.spec, row.home_id)
   const assembled = await assembleMerchantSiteSpecFromDb({
     db,
     session,
     siteId: row.site_id,
     activeLocale: locale,
     storefrontTarget: target,
-    publishedDocs: docs,
+    ...(recorded ? { live: recorded } : { publishedDocs: docs }),
   })
   const repos = createPgDatabaseRepositories(db)
   const confirmedFacts = await loadConfirmedFactsForSiteSpec({ repos, session, siteSpec: assembled.siteSpec })

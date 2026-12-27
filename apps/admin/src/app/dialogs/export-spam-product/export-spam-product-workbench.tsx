@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
 import { OneTimeCodeInput } from '@/components/ui/one-time-code-input'
 import { SkeletonCard, SkeletonTable } from '@/components/ui/skeleton'
+import { unconfirmedSpecsText } from '@/lib/product-listing-refusal'
 import { cn } from '@/lib/utils'
 import {
   type CreateProductErrorCode,
@@ -172,6 +173,7 @@ export function ExportSpamProductWorkbench({
   } | null>(null)
   const [confirmProductPhrase, setConfirmProductPhrase] = useState('')
   const [acknowledgeProductImpact, setAcknowledgeProductImpact] = useState(false)
+  const [lifecycleRefusal, setLifecycleRefusal] = useState<string | null>(null)
   const [lifecycleErrors, setLifecycleErrors] = useState<
     Partial<Record<'product' | 'transition' | 'phrase' | 'impactAck' | 'submit', LifecycleConfirmErrorCode>>
   >({})
@@ -537,6 +539,7 @@ export function ExportSpamProductWorkbench({
       return
     }
     setLifecycleErrors({})
+    setLifecycleRefusal(null)
     setLifecycleSubmitting(true)
     try {
       if (action === 'DELETE') {
@@ -578,6 +581,7 @@ export function ExportSpamProductWorkbench({
         body: JSON.stringify({ status: nextStatus }),
       })
       if (!res.ok) {
+        setLifecycleRefusal(await unconfirmedSpecsText(res, locale))
         setLifecycleErrors({ submit: res.status === 403 ? 'FORBIDDEN' : 'SUBMIT_FAILED' })
         return
       }
@@ -1639,11 +1643,10 @@ export function ExportSpamProductWorkbench({
 
             {lifecycleErrors.phrase || lifecycleErrors.impactAck || lifecycleErrors.transition || lifecycleErrors.submit ? (
               <p role="alert" className="rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft p-3 text-sm font-medium text-danger">
-                {
+                {(lifecycleErrors.submit && lifecycleRefusal) ||
                   copy.lifecycleDialog.errors[
                     lifecycleErrors.phrase ?? lifecycleErrors.impactAck ?? lifecycleErrors.transition ?? lifecycleErrors.submit ?? 'PRODUCT_REQUIRED'
-                  ]
-                }
+                  ]}
               </p>
             ) : null}
           </div>

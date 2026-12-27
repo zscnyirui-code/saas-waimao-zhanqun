@@ -15,7 +15,7 @@ import { PATCH } from '../src/app/api/merchant/products/[productId]/basic/route'
 import { publishReleaseAction } from '../src/app/editor/actions'
 import { storeUpload } from '../src/server/asset-upload'
 import { configureStorefrontPublishTarget, getConfiguredStorefrontPublishTarget } from '../src/server/editor-publish'
-import { saveAssetAlt } from '../src/server/merchant-assets'
+import { listEditorPhotos, saveAssetAlt } from '../src/server/merchant-assets'
 import { updateMerchantProductBasic } from '../src/server/merchant-catalog-ledger'
 import { getDefaultStorefrontPublishBundle } from '../src/server/merchant-site-compile'
 import { createHomeDraft, loadHomeDraft } from '../src/server/pages'
@@ -285,6 +285,35 @@ it('records who approved a photo, checks the sizes, and shows it with its alt te
     // 图集里的照片可以直接改设为主图
     await updateMerchantProductBasic(db, session as never, product.id, { mainAssetId: asset.id })
     expect(await stored()).toEqual([{ asset_id: asset.id, role: 'MAIN', sort_order: 0 }])
+
+    // D-23: the same photo placed on a page, by the editor's own list: published while buyers may see it, left out once they may not
+    const offered = async () => (await listEditorPhotos(db, session, 'en')).find((photo) => photo.assetId === asset.id)
+    expect(await offered()).toMatchObject({
+      label: 'lamp.png',
+      alt: 'Panel light seen from the front',
+      origin: 'UPLOADED',
+      publicReady: true,
+      thumbnailUrl: `/api/merchant/assets/${asset.id.replaceAll('-', '')}/content`,
+    })
+    expect(await listEditorPhotos(db, { tenantId: otherTenant, userId: otherOwner }, 'en')).toEqual([])
+    await platform(
+      `UPDATE page SET draft_data = jsonb_set(draft_data, '{locales,en,content,0,props,media}', $2::jsonb), draft_version = draft_version + 1 WHERE tenant_id = $1 AND route = '/'`,
+      [tenantId, JSON.stringify({ kind: 'image', image: { assetId: asset.id, alt: 'Panel light in an office' } })],
+    )
+    const homeImage = async () => {
+      await publish()
+      const html = await (await worker.fetch(new Request(`https://${host}/`))).text()
+      expect(html).toContain('Cedar Photo Lighting')
+      return /<img\b[^>]*alt="Panel light in an office"[^>]*>/.exec(html)?.[0] ?? null
+    }
+    const placed = /src="([^"]+)"/.exec((await homeImage()) ?? '')?.[1]
+    const placedFile = await worker.fetch(new Request(`https://${host}${placed}`))
+    expect(placedFile.status).toBe(200)
+    expect(Buffer.from(await placedFile.arrayBuffer())).toEqual(webp(960, 720))
+    await platform("UPDATE source_file SET scan_status = 'PENDING' WHERE id = $1", [asset.source_file_id])
+    expect((await offered())?.publicReady).toBe(false)
+    expect(await homeImage()).toBeNull()
+    await platform("UPDATE source_file SET scan_status = 'CLEAN' WHERE id = $1", [asset.source_file_id])
 
     const withdrawn = await DELETE(new Request(`${ORIGIN}/api/merchant/assets/${asset.id}/publication`, { method: 'DELETE', headers: { origin: ORIGIN } }), {
       params: Promise.resolve({ assetId: asset.id }),

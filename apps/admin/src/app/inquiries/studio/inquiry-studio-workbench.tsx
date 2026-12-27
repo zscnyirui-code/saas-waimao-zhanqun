@@ -721,7 +721,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
     if (!selectedInquiry || !canMutateSelected || patchingStatus) return
     setPatchingStatus(true)
     // spam only goes back to NEW, through the same release step as the quarantine box
-    const restoring = nextStatus === 'processing' && ['SPAM', 'QUARANTINE'].includes(selectedInquiry.status.toUpperCase())
+    const restoring = nextStatus === 'processing' && ['SPAM', 'QUARANTINE', 'QUARANTINED'].includes(selectedInquiry.status.toUpperCase())
     try {
       const res = restoring
         ? await fetch(`${INQUIRY_API_ENDPOINTS.patchInquiry(selectedInquiry.id)}/release`, {
