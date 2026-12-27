@@ -21,6 +21,7 @@ import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmente
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { SkeletonCard } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
+import { inquiryChannelLabel } from '@/lib/inquiry-channel-label'
 import type { InquiryThreadEntry } from '@/lib/inquiry-thread-entry'
 import { refusedSendText } from '@/lib/refused-send-text'
 import { AssignColleague } from '../inquiries/assign-colleague'
@@ -71,6 +72,12 @@ const F04_MOUNT_COPY = {
   },
 } as const
 
+// Sample rows already carry words, live rows carry the stored code.
+function channelText(channel: string, locale: string): string {
+  const label = inquiryChannelLabel(channel, locale)
+  return label === '—' ? channel : label
+}
+
 function buildNotificationRecoveryData(selected: DesktopInquiryRow | null, state: InquiryNotificationState, locale: string): InquiryNotificationRecoveryData {
   const c = F04_MOUNT_COPY[locale === 'en' ? 'en' : 'zh-CN']
   return {
@@ -78,7 +85,7 @@ function buildNotificationRecoveryData(selected: DesktopInquiryRow | null, state
     state,
     buyerName: selected?.buyerName ?? c.pendingBuyer,
     buyerEmail: selected?.email ?? '—',
-    channelLabel: selected?.channel ?? c.pendingChannel,
+    channelLabel: selected ? channelText(selected.channel, locale) : c.pendingChannel,
     assignedTeam: selected?.owner,
     requestedItems: [],
     buyerNote: selected?.summary ?? null,
@@ -1011,7 +1018,7 @@ export function SalesInquiriesDesktop({
                   const card = (
                     <div className="rounded-[var(--radius-control)] border border-line bg-canvas p-4">
                       <p className="type-caption text-ink-muted">
-                        {selected.buyerName} · {selected.receivedLabel} · {selected.channel}
+                        {selected.buyerName} · {selected.receivedLabel} · {channelText(selected.channel, locale)}
                       </p>
                       <p className="type-body mt-2 text-ink">{selected.summary}</p>
                     </div>

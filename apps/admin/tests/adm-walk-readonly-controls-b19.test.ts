@@ -225,6 +225,12 @@ describe('inquiry studio', () => {
     expect(found('[data-inquiry-followup-action="create-quote"]')).toBeNull()
   })
 
+  it('names the source of the inquiry in words, not as the stored code', async () => {
+    await studio()
+    expect(document.body.textContent).toContain('Web form')
+    expect(document.body.textContent).not.toContain('WEB_FORM')
+  })
+
   it('does not report the automatic receipt mail as a reply', async () => {
     outbound = [{ kind: 'RECEIPT', status: 'SENT', deliveryEnvironment: 'LIVE' }]
     await studio()
