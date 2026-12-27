@@ -36,9 +36,10 @@ export function handOffContact(db: Db, session: AdminSession, contactId: string,
         [session.tenantId, toMemberId],
       )
     ).rows[0]
-    if (!targetMember || targetMember.role === 'VIEWER' || targetMember.user_id === session.userId) return 'invalid_target' as const
+    if (!targetMember || targetMember.role === 'VIEWER') return 'invalid_target' as const
     // only a customer the member's own page would show them
     if ((await contactPrivacyAccess(tx, session, contactId)) !== 'ok') return 'not_found' as const
+    if (targetMember.user_id === session.userId) return 'invalid_target' as const
 
     const contactRow = (
       await tx.query<{ id: string; company_id: string | null; created_by: string | null }>(
