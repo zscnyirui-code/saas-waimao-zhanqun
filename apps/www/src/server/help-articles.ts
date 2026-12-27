@@ -1,4 +1,5 @@
 // Help articles published from Ops. Read on every request, so publishing and withdrawing take effect at once.
+import { guidePlainText } from '@platform/core/guide-markdown'
 import { getWwwDb, hasConfiguredWwwDatabase } from './db'
 
 export interface PublicHelpArticle {
@@ -39,9 +40,5 @@ async function readFromDb(locale: string, slug: string | null): Promise<readonly
 }
 
 export function helpExcerpt(body: string): string {
-  return body
-    .replace(/^#+\s*/gm, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, 160)
+  return guidePlainText(body).slice(0, 160)
 }

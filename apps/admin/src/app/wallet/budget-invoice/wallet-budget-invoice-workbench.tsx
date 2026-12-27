@@ -244,6 +244,8 @@ export function WalletBudgetInvoiceWorkbench(props: WalletBudgetInvoiceWorkbench
   const [dialogMode, setDialogMode] = useState<BudgetInvoiceDialogMode>(defaultDialogMode ?? 'budget')
 
   // 月度预算与零余额提醒表单状态
+  // No stored row: nothing to show as a cap. A saved cap of zero carries its update time and stays a figure.
+  const noBudget = snapshot.budget.monthlyCapMinor === 0n && !snapshot.budget.updatedAt
   const [monthlyCapMajor, setMonthlyCapMajor] = useState(() => formatMinorToPlainMajor(snapshot.budget.monthlyCapMinor || 200000n, snapshot.currency))
   const [warningRatioInput, setWarningRatioInput] = useState(() => String(snapshot.budget.warningRatioPct))
   const [lowBalanceThresholdMajor, setLowBalanceThresholdMajor] = useState(() =>
@@ -1185,11 +1187,15 @@ export function WalletBudgetInvoiceWorkbench(props: WalletBudgetInvoiceWorkbench
         <article className="min-w-0 space-y-1.5 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
           <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{copy.metrics.monthlyBudgetLabel}</p>
           <p data-wallet-metric="monthly-budget" className="type-h2 font-mono text-ink [overflow-wrap:anywhere]">
-            {snapshot.apiConnected ? formatMinorAmount(snapshot.budget.monthlyCapMinor, locale, snapshot.currency) : copy.metrics.unconnectedValue}
+            {!snapshot.apiConnected
+              ? copy.metrics.unconnectedValue
+              : !noBudget
+                ? formatMinorAmount(snapshot.budget.monthlyCapMinor, locale, snapshot.currency)
+                : copy.cards.notConfiguredText}
           </p>
           <p className="type-caption text-ink-subtle [overflow-wrap:anywhere]">
             {snapshot.apiConnected && snapshot.monthUsedMinor !== null
-              ? `${copy.metrics.monthlyUsedPrefix}${formatMinorAmount(snapshot.monthUsedMinor, locale, snapshot.currency)} · ${copy.metrics.warningRatioPrefix}${String(snapshot.budget.warningRatioPct)}%`
+              ? `${copy.metrics.monthlyUsedPrefix}${formatMinorAmount(snapshot.monthUsedMinor, locale, snapshot.currency)}${noBudget ? '' : ` · ${copy.metrics.warningRatioPrefix}${String(snapshot.budget.warningRatioPct)}%`}`
               : copy.metrics.unconnectedHint}
           </p>
         </article>
@@ -1245,11 +1251,13 @@ export function WalletBudgetInvoiceWorkbench(props: WalletBudgetInvoiceWorkbench
               <dl className="space-y-2 type-caption">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <dt className="text-ink-muted">{copy.cards.budgetCapRow}</dt>
-                  <dd className="font-mono font-medium text-ink">{formatMinorAmount(snapshot.budget.monthlyCapMinor, locale, snapshot.currency)}</dd>
+                  <dd className="font-mono font-medium text-ink">
+                    {noBudget ? copy.cards.notConfiguredText : formatMinorAmount(snapshot.budget.monthlyCapMinor, locale, snapshot.currency)}
+                  </dd>
                 </div>
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <dt className="text-ink-muted">{copy.cards.budgetRatioRow}</dt>
-                  <dd className="font-mono text-ink">{String(snapshot.budget.warningRatioPct)}%</dd>
+                  <dd className="font-mono text-ink">{noBudget ? copy.cards.notConfiguredText : `${String(snapshot.budget.warningRatioPct)}%`}</dd>
                 </div>
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <dt className="text-ink-muted">{copy.cards.lowBalanceRow}</dt>

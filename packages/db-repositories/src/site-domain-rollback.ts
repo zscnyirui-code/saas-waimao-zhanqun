@@ -85,12 +85,21 @@ export interface ListSiteCustomDomainsInput {
   readonly cnameTarget?: string
 }
 
+export interface SiteDomainEventRecord {
+  readonly id: string
+  readonly action: string
+  readonly hostname: string
+  readonly verificationState: string | null
+  readonly occurredAt: string
+}
+
 export interface ListSiteCustomDomainsResult {
   readonly siteId: string | null
   readonly domains: readonly PersistedSiteDomainRecord[]
   /** The platform subdomain the storefront is published under, and the live release version (null: never published) */
   readonly platformSite: { readonly hostname: string; readonly liveVersion: number | null } | null
   readonly recentChecks: readonly PersistedDomainCheckRecord[]
+  readonly recentEvents: readonly SiteDomainEventRecord[]
 }
 
 export interface SiteDomainDnsObservation {
@@ -1080,6 +1089,23 @@ export async function listSiteCustomDomainsFromDb(db: Db, input: ListSiteCustomD
        LIMIT 50`,
     )
 
+    // What members and the system did with a domain, from the workspace's own audit log (row level security applies)
+    const eventsRes = await tx.query<{ id: string; action: string; hostname: string; state: string | null; created_at: Date | string }>(
+      `SELECT id::text AS id, action, metadata ->> 'hostname' AS hostname, metadata ->> 'verificationState' AS state, created_at
+         FROM audit_log
+        WHERE tenant_id = app_tenant_id() AND target_type = 'SITE_DOMAIN'
+          AND action IN ('domain.bind', 'domain.verify', 'domain.verify_requested', 'domain.unbind') AND metadata ->> 'hostname' IS NOT NULL
+        ORDER BY created_at DESC, id DESC
+        LIMIT 25`,
+    )
+    const recentEvents = eventsRes.rows.map((row) => ({
+      id: row.id,
+      action: row.action,
+      hostname: row.hostname,
+      verificationState: row.state,
+      occurredAt: new Date(row.created_at).toISOString(),
+    }))
+
     const recentChecks = checksRes.rows.map(mapDomainCheckRow)
     const checksByDomainId = new Map<string, PersistedDomainCheckRecord[]>()
     for (const check of recentChecks) {
@@ -1126,6 +1152,7 @@ export async function listSiteCustomDomainsFromDb(db: Db, input: ListSiteCustomD
         : null,
       domains: domainsRes.rows.map((row) => mapSiteDomainRow(row, checksByDomainId, input.cnameTarget, expiries.get(row.id) ?? null)),
       recentChecks,
+      recentEvents,
     }
   })
 }
