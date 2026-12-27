@@ -11,7 +11,7 @@ import zhCN from '../messages/zh-CN.json'
 import { ReviewGate } from '../review-gate/review-gate'
 import { formatKualaLumpurDateTime, fromOpsStaffActionRecord, type ReviewGateRecord } from '../review-gate/review-gate-model'
 import { type JitReadOnlyState, parseJitState } from './detail-state'
-import { emergencySwitchNotice } from './emergency-switch-notice'
+import { emergencySwitchNotice, restoredStillFrozenNotice } from './emergency-switch-notice'
 import {
   createClientIdempotencyKey,
   OpsClientApiError,
@@ -276,11 +276,12 @@ export function TenantDetailWorkbench({
     setEmergencyNotice('')
     try {
       const nextOp = detail.tenant.siteStatus === 'OFFLINE' ? 'EMERGENCY_RESTORE' : 'EMERGENCY_OFFLINE'
-      await submitOpsGovernanceClientRequest(tenantId, {
+      const result = await submitOpsGovernanceClientRequest(tenantId, {
         operation: nextOp,
         reason: trimmed,
         idempotencyKey: createClientIdempotencyKey('ops-detail-emg'),
       })
+      setJitNotice(nextOp === 'EMERGENCY_RESTORE' && result.tenant.siteStatus === 'FROZEN' ? restoredStillFrozenNotice(isEn) : '')
       await refreshLiveDetail()
       setEmergencyModalOpen(false)
     } catch (error) {

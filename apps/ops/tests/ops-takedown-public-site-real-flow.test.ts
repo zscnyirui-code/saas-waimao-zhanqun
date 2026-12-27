@@ -12,6 +12,7 @@ import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { loadMigrations } from '../../../packages/db/src/migrations.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing.ts'
 import { POST as enforce } from '../src/app/api/ops/enforcement/route'
+import { POST as resolveReport } from '../src/app/api/ops/reports/[reportId]/resolve/route'
 import { POST as govern } from '../src/app/api/ops/tenants/[tenantId]/status/route'
 import { OPS_SESSION_COOKIE, type OpsStaffRole, signOpsSession } from '../src/server/staff-session'
 
@@ -60,7 +61,9 @@ async function status(operation: string, extra: Record<string, unknown> = {}) {
   const res = await govern(json(`/api/ops/tenants/${TENANT}/status`, { operation, reason: 'Public site test', idempotencyKey: key(), ...extra }), {
     params: Promise.resolve({ tenantId: TENANT }),
   })
-  expect(res.status, await res.clone().text()).toBe(200)
+  const text = await res.text()
+  expect(res.status, text).toBe(200)
+  return (JSON.parse(text).data ?? JSON.parse(text)) as { tenant: { siteStatus: string; siteFreezeActive?: boolean } }
 }
 async function enforcement(body: Record<string, unknown>) {
   const res = await enforce(json('/api/ops/enforcement', { reason: 'Public site test', idempotencyKey: key(), ...body }))
@@ -132,6 +135,19 @@ async function expectDown(statusCode: 451 | 503) {
   }
   expect(await inquiryCount(TENANT)).toBe(before)
   await expectOnline(OTHER_HOST, OTHER)
+}
+
+const siteStatus = async () => (await rows<{ site_status: string }>(`SELECT site_status FROM tenant WHERE id = '${TENANT}'`))[0]?.site_status
+
+async function freezeSite() {
+  await asAdmin()
+  await enforcement({ operation: 'request_freeze', tenantId: TENANT, policyCode: 'FRAUD', merchantNotice: 'Frozen while the report is checked.' })
+  await asSecond()
+  await enforcement({ operation: 'approve', staffActionId: await pendingAction('SITE_FREEZE') })
+}
+async function liftFreeze() {
+  const [action] = await rows<{ id: string }>(`SELECT id FROM enforcement_action WHERE kind = 'SITE_FREEZE' AND status = 'ACTIVE'`)
+  await enforcement({ operation: 'lift', actionId: action?.id })
 }
 
 async function publish(tenantId: string, releaseId: string, hostname: string) {
@@ -242,5 +258,76 @@ describe('Ops enforcement and the public site', () => {
     await status('UNFREEZE')
     await expectOnline(HOST, TENANT)
     await expectOnline(OWN_DOMAIN, TENANT)
+  })
+
+  it('Restore site online does not lift an active site freeze', async () => {
+    await freezeSite()
+    await status('EMERGENCY_OFFLINE')
+    const restored = await status('EMERGENCY_RESTORE')
+    expect(restored.tenant).toMatchObject({ siteStatus: 'FROZEN', siteFreezeActive: true })
+    await expectDown(451)
+    await liftFreeze()
+    await expectOnline(HOST, TENANT)
+    await expectOnline(OWN_DOMAIN, TENANT)
+  })
+
+  it('lifting a freeze does not undo a takedown, from the tenant page or from an abuse report', async () => {
+    await freezeSite()
+    await status('EMERGENCY_OFFLINE')
+    await liftFreeze()
+    await expectDown(503)
+    await status('EMERGENCY_RESTORE')
+    await expectOnline(HOST, TENANT)
+
+    // the other order: taken down first, frozen afterwards
+    await status('EMERGENCY_OFFLINE')
+    await freezeSite()
+    await liftFreeze()
+    await expectDown(503)
+    await status('EMERGENCY_RESTORE')
+    await expectOnline(HOST, TENANT)
+
+    await freezeSite()
+    const report = uid(101)
+    await tdb.admin.exec(`
+      SET ROLE app_platform;
+      SELECT set_config('app.staff_id', '${ADMIN}', false), set_config('app.access_reason', 'test fixture', false);
+      INSERT INTO abuse_report(id, tenant_id, source, category, target_url, description)
+      VALUES ('${report}', '${TENANT}', 'STAFF', 'FRAUD', 'https://${HOST}/', 'Reported fraud on this site');
+      RESET app.staff_id;
+      RESET app.access_reason;
+      RESET ROLE;
+    `)
+    await asAdmin()
+    const res = await resolveReport(
+      json(`/api/ops/reports/${report}/resolve`, {
+        nextStatus: 'ACTIONED',
+        reason: 'Confirmed fraud',
+        resolutionNote: 'Taken offline',
+        emergencyOfflineTenant: true,
+      }),
+      { params: Promise.resolve({ reportId: report }) },
+    )
+    expect(res.status, await res.clone().text()).toBe(200)
+    await liftFreeze()
+    expect(await siteStatus()).toBe('OFFLINE')
+    await expectDown(503)
+    await status('EMERGENCY_RESTORE')
+    await expectOnline(HOST, TENANT)
+  })
+
+  it('keeps a freeze requested from the tenant page through takedown and restore, until Unfreeze', async () => {
+    await asAdmin()
+    await status('REQUEST_FREEZE', { freezeKind: 'SITE_FREEZE' })
+    await asSecond()
+    await status('APPROVE_FREEZE', { staffActionId: await pendingAction('SITE_FREEZE') })
+    await status('EMERGENCY_OFFLINE')
+    await status('EMERGENCY_RESTORE')
+    await expectDown(451)
+    await status('EMERGENCY_OFFLINE')
+    await status('UNFREEZE')
+    await expectDown(503)
+    await status('EMERGENCY_RESTORE')
+    await expectOnline(HOST, TENANT)
   })
 })

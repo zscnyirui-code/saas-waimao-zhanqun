@@ -13,6 +13,7 @@ import {
   SMS_RESEND_COOLDOWN_SEC,
   type SmsChannelMode,
   sanitizeLoginNextPath,
+  suspendedMessage,
 } from './login-guard-model'
 import enCopy from './messages/en.json'
 import zhCnCopy from './messages/zh-CN.json'
@@ -493,10 +494,7 @@ function LoginFormBody({
           {nonLimitedError ? (
             <p id="code-error" role="alert" className="mt-2 text-sm text-danger">
               {nonLimitedError === 'suspended'
-                ? formatLoginMessage(loginCopy.suspended, {
-                    reason:
-                      loginCopy[`suspendedReason_${codeState.suspendedCategory}` as 'suspendedReason_UNSPECIFIED'] ?? loginCopy.suspendedReason_UNSPECIFIED,
-                  })
+                ? suspendedMessage(loginCopy, codeState.suspendedCategory)
                 : nonLimitedError === 'noAccount' || nonLimitedError === 'mailFailed'
                   ? loginCopy[nonLimitedError]
                   : t(nonLimitedError)}

@@ -4,7 +4,7 @@ import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
 import { formatOpsMalaysiaDateTime } from '@/server/staff-session'
 import { FiveQueuesPanel } from '../queues/five-queues-panel'
 import type { OpsTicketRecord } from '../queues/queues-tickets-model'
-import { emergencySwitchNotice } from './emergency-switch-notice'
+import { emergencySwitchNotice, restoredStillFrozenNotice } from './emergency-switch-notice'
 import {
   createClientIdempotencyKey,
   fetchOpsQueuePageClientRequest,
@@ -427,6 +427,7 @@ export function TenantsWorkbench({
   const [emergencyReason, setEmergencyReason] = useState('')
   const [emergencyReasonError, setEmergencyReasonError] = useState(false)
   const [emergencyNotice, setEmergencyNotice] = useState('')
+  const [restoreNotice, setRestoreNotice] = useState('')
   const [emergencySubmitting, setEmergencySubmitting] = useState(false)
 
   useEffect(() => {
@@ -573,6 +574,7 @@ export function TenantsWorkbench({
         idempotencyKey: createClientIdempotencyKey('ops-tnt-emg'),
       })
       setLiveTenants((prev) => prev.map((row) => (row.tenantId === result.tenant.tenantId ? result.tenant : row)))
+      setRestoreNotice(nextOp === 'EMERGENCY_RESTORE' && result.tenant.siteStatus === 'FROZEN' ? restoredStillFrozenNotice(isEn) : '')
       setEmergencyModalOpen(false)
       setEmergencyTenant(null)
     } catch (error) {
@@ -586,6 +588,11 @@ export function TenantsWorkbench({
   return (
     <div className="space-y-5">
       <PolicyNotice tone="info">{tn.privacyBanner}</PolicyNotice>
+      {restoreNotice ? (
+        <p role="status" className="rounded-[var(--radius-control)] bg-warn-soft px-3 py-2 text-sm text-warn">
+          {restoreNotice}
+        </p>
+      ) : null}
 
       <section className="rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4">
