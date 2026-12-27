@@ -378,6 +378,8 @@ export function SalesInquiriesDesktop({
   }
 
   const [selectedId, setSelectedId] = useState<string | null>(items?.[0]?.id ?? null)
+  // the row the member clicked; the list also selects one by itself
+  const [openedId, setOpenedId] = useState<string | null>(null)
   const studioFocus = useDrawerFocus()
   const infoFocus = useDrawerFocus()
   const [studioOpen, setStudioOpen] = useState(false)
@@ -1029,6 +1031,7 @@ export function SalesInquiriesDesktop({
                         type="button"
                         onClick={() => {
                           setSelectedId(row.id)
+                          setOpenedId(row.id)
                           clearFollowupFeedback()
                         }}
                         className={`ui-interactive flex w-full flex-col gap-1 rounded-[var(--radius-control)] px-3 py-2.5 text-left ${
@@ -1078,7 +1081,11 @@ export function SalesInquiriesDesktop({
                     </div>
                   )
                   // only rows read from the server have a thread
-                  return liveItems ? <LiveInquiryThread inquiryId={selected.id} locale={locale} editorOpen={studioOpen} fallback={card} /> : card
+                  return liveItems ? (
+                    <LiveInquiryThread inquiryId={selected.id} locale={locale} editorOpen={studioOpen} preview={openedId !== selected.id} fallback={card} />
+                  ) : (
+                    card
+                  )
                 })()}
                 {selected.insight ? <InquiryInsightPanel insight={selected.insight} locale={locale} /> : null}
                 <div className="rounded-[var(--radius-control)] border border-line bg-surface-muted p-4">

@@ -1,18 +1,30 @@
 -- A6-03 · D2-04: a colleague who is assigned an inquiry is told (bell and e-mail, by their own preferences), and the e-mail
 -- about a buyer's mailed answer also goes to the assignee. Both use the A6 path of 1396, sent by the hourly job.
 
--- One notice per change of assignee made by a member. Nothing for taking an inquiry oneself, nor for the automatic
--- assignment of a new website inquiry: that member gets the new-inquiry notice.
+-- Told per statement and receiving member: one inquiry gives a notice about it, a hand-over of several (offboarding, a
+-- customer handed on) one summary. Nothing for taking inquiries oneself, nor for the automatic assignment of a new website
+-- inquiry (no member is acting): that member gets the new-inquiry notice.
 CREATE FUNCTION a6_on_inquiry_assigned() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+DECLARE
+  r record;
 BEGIN
-  PERFORM a6_emit(NEW.tenant_id, 'inquiry.assigned', 'inquiry.assigned:' || NEW.id || ':' || gen_random_uuid(),
-                  jsonb_build_object('inquiryId', NEW.id), ARRAY[]::text[], NEW.assignee_id);
+  FOR r IN
+    SELECT n.tenant_id, n.assignee_id, count(*)::int AS total, (array_agg(n.id))[1] AS inquiry_id
+      FROM new_rows n JOIN old_rows o ON o.tenant_id = n.tenant_id AND o.id = n.id
+     WHERE n.assignee_id IS DISTINCT FROM o.assignee_id AND n.assignee_id <> app_user_id() AND NOT n.is_test AND n.status <> 'SPAM'
+     GROUP BY n.tenant_id, n.assignee_id
+  LOOP
+    PERFORM a6_emit(r.tenant_id, 'inquiry.assigned', 'inquiry.assigned:' || gen_random_uuid(),
+                    CASE WHEN r.total = 1 THEN jsonb_build_object('inquiryId', r.inquiry_id)
+                         ELSE jsonb_build_object('kind', 'handover', 'count', r.total) END,
+                    ARRAY[]::text[], r.assignee_id);
+  END LOOP;
   RETURN NULL;
 END $$;
-CREATE TRIGGER inquiry_notify_assigned AFTER UPDATE OF assignee_id ON inquiry
-  FOR EACH ROW WHEN (NEW.assignee_id IS DISTINCT FROM OLD.assignee_id AND NEW.assignee_id <> app_user_id()
-    AND NOT NEW.is_test AND NEW.status <> 'SPAM')
-  EXECUTE FUNCTION a6_on_inquiry_assigned();
+-- transition tables rule out a column list, so the function compares the assignee itself
+CREATE TRIGGER inquiry_notify_assigned AFTER UPDATE ON inquiry
+  REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows
+  FOR EACH STATEMENT EXECUTE FUNCTION a6_on_inquiry_assigned();
 
 -- d3_store_inbound_mail (1354) writes the in-app notice; this queues the assignee's e-mail for it. Not when the copy of
 -- the answer itself already goes to that mailbox, or when the assignee wrote the message.

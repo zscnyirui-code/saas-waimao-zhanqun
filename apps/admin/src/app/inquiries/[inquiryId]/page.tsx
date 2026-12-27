@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { headers } from 'next/headers'
 import Link from 'next/link'
 import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
@@ -8,16 +9,29 @@ import zhCN from '@/components/mobile/mobile-inquiries-messages.zh-CN.json'
 import { MobileInquiryDetail } from '@/components/mobile/mobile-inquiry-detail'
 import { isValidUuid } from '@/server/api-http'
 import { getDb } from '@/server/db'
+import { isPrefetch, markInquiryNoticeRead } from '@/server/inquiry-notice-read'
 import { memberMay } from '@/server/member-may'
 import { readQuoteFromInquiryHref } from '@/server/quote-from-inquiry'
 import { requireSession } from '@/server/session'
 
 export const dynamic = 'force-dynamic'
 
+async function requestHeaders(): Promise<Headers | null> {
+  try {
+    return await headers()
+  } catch {
+    return null
+  }
+}
+
 export default async function InquiryDetailPage({ params }: { params: Promise<{ inquiryId: string }> }) {
   const session = await requireSession()
   const [locale, { inquiryId }] = await Promise.all([getLocale(), params])
   const title = (locale === 'en' ? en : zhCN).detail.pageTitle
+
+  // Without the request headers a prefetch cannot be told apart, so nothing is marked
+  const requested = await requestHeaders()
+  if (requested && isValidUuid(inquiryId) && !isPrefetch(requested)) await markInquiryNoticeRead(await getDb(), session, inquiryId)
 
   // A missing or forbidden inquiry has no link; the detail below says why
   const quoteHref = isValidUuid(inquiryId) ? await readQuoteFromInquiryHref(await getDb(), session, inquiryId).catch(() => null) : null

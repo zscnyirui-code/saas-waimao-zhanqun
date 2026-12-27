@@ -6,15 +6,35 @@ import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing'
 import { acceptPublicInquiryInDb, queueInquiryReceiptInDb } from '../../../packages/db-repositories/src/public-inquiry-intake.ts'
 
-const browser = vi.hoisted(() => ({ getDb: vi.fn() }))
+const browser = vi.hoisted(() => ({
+  getDb: vi.fn(),
+  session: null as null | { tenantId: string; userId: string },
+  headers: {} as Record<string, string>,
+}))
 vi.mock('@/server/db', () => ({ getDb: browser.getDb }))
+vi.mock('@/server/session', () => ({ currentSession: async () => browser.session, requireSession: async () => browser.session }))
+vi.mock('next/headers', () => ({ headers: async () => new Headers(browser.headers), cookies: async () => ({ get: () => undefined }) }))
+vi.mock('next-intl/server', () => ({
+  getLocale: async () => 'en',
+  getRequestConfig: (config: unknown) => config,
+  getTranslations: async () => (key: string) => key,
+}))
 
+import { GET as readDetail } from '@/app/api/merchant/inquiries/[inquiryId]/route'
 import { loadCustomerRows } from '@/app/customers/customer-rows'
+import InquiryDetailPage from '@/app/inquiries/[inquiryId]/page'
+import { handOffContact } from '@/server/contact-handoff'
 import { loadAdminHomeLiveSnapshot } from '@/server/home-dashboard-pg'
 import { syncFollowUps } from '@/server/inquiry-follow-ups'
 import { createManualInquiry } from '@/server/manual-inquiry'
-import { approveAndSendMerchantInquiryReply, assignMerchantInquiry, saveMerchantInquiryReplyDraft } from '@/server/merchant-inquiries-workbench'
+import {
+  approveAndSendMerchantInquiryReply,
+  assignMerchantInquiry,
+  listMerchantInboxInquiries,
+  saveMerchantInquiryReplyDraft,
+} from '@/server/merchant-inquiries-workbench'
 import { sweepNotifications } from '@/server/notification-sweep'
+import { offboardMemberInDb } from '@/server/team-members-pg'
 import { readWeeklyTodos } from '@/server/weekly-todos'
 
 const uid = (n: number) => `f0110000-0000-4000-8000-${String(n).padStart(12, '0')}`
@@ -229,5 +249,99 @@ describe('merchant walk faults', () => {
     expect(await notices(read.id, 'inquiry.unattended')).toEqual([])
     expect(await notices(other.id, 'inquiry.unattended')).toEqual([])
     expect(mailsTo('owner@walk-a.test', 'An inquiry is still unread')).toBe(1)
+  })
+
+  it('marks a member’s own new-inquiry notice read when they open the inquiry, and only then', async () => {
+    const viaApi = await webInquiry(TENANT_A, 'opened-api@buyer.test')
+    const viaPage = await webInquiry(TENANT_A, 'opened-page@buyer.test')
+    const other = await webInquiry(TENANT_B, 'opened-b@buyer.test')
+    const read = async (id: string) =>
+      (
+        await rows<{ user_id: string }>(
+          `SELECT user_id FROM notification WHERE dedupe_key = 'inquiry.received:' || $1::text AND read_at IS NOT NULL ORDER BY user_id`,
+          [id],
+        )
+      ).map((r) => r.user_id)
+    const get = (id: string, headers: Record<string, string> = {}) =>
+      readDetail(new Request(`https://admin.test/api/merchant/inquiries/${id}`, { headers }), {
+        params: Promise.resolve({ inquiryId: id }),
+      })
+    const open = (id: string) => InquiryDetailPage({ params: Promise.resolve({ inquiryId: id }) })
+
+    browser.session = sales
+    expect((await get(viaApi.id, { 'x-inquiry-preview': '1' })).status).toBe(200)
+    expect((await get(viaApi.id, { 'sec-purpose': 'prefetch' })).status).toBe(200)
+    await listMerchantInboxInquiries(db, sales)
+    browser.headers = { 'next-router-prefetch': '1' }
+    await open(viaPage.id)
+    expect([await read(viaApi.id), await read(viaPage.id)]).toEqual([[], []])
+
+    browser.headers = {}
+    expect((await get(viaApi.id)).status).toBe(200)
+    await open(viaPage.id)
+    // another workspace's inquiry: not found, and its owner's notice stays unread
+    expect((await get(other.id)).status).toBe(404)
+    await open(other.id)
+    expect([await read(viaApi.id), await read(viaPage.id), await read(other.id)]).toEqual([[SALES_A], [SALES_A], []])
+
+    // the notice cannot be written: the inquiry is still served
+    await tdb.admin.query('REVOKE UPDATE ON notification FROM app_user')
+    browser.session = owner()
+    expect((await get(viaApi.id)).status).toBe(200)
+    expect(await read(viaApi.id)).toEqual([SALES_A])
+    await tdb.admin.query('GRANT UPDATE ON notification TO app_user')
+  })
+
+  it('keeps the lock and retry against a customer merge in the web-intake contact function', async () => {
+    const [fn] = await rows<{ body: string }>(`SELECT pg_get_functiondef('d4_contact_on_web_inquiry()'::regprocedure) AS body`)
+    // without them a merge running at the same moment rolls the buyer's inquiry back (1371)
+    expect(fn?.body).toMatch(/LOOP[\s\S]+FOR KEY SHARE;[\s\S]+END LOOP/)
+  })
+
+  const member = async (n: number, email: string) => {
+    await rows(`INSERT INTO user_account (id, email, display_name, preferred_locale) VALUES ($1, $2, $2, 'en')`, [uid(n), email])
+    const [row] = await rows<{ id: string }>(`INSERT INTO membership (tenant_id, user_id, role, status) VALUES ($1, $2, 'SALES', 'ACTIVE') RETURNING id`, [
+      TENANT_A,
+      uid(n),
+    ])
+    return { userId: uid(n), memberId: row?.id as string }
+  }
+  const assignedNotices = (userId: string) =>
+    rows<{ payload: unknown }>(`SELECT payload FROM notification WHERE event_type = 'inquiry.assigned' AND user_id = $1`, [userId])
+
+  it('sends one summary for a bulk hand-over, by customer or on offboarding', async () => {
+    const leaving = await member(20, 'leaving@walk-a.test')
+    const taking = await member(21, 'taking@walk-a.test')
+    for (let n = 0; n < 3; n += 1) await webInquiry(TENANT_A, 'bulk@buyer.test')
+    const [contact] = await rows<{ id: string }>(`SELECT id FROM contact WHERE tenant_id = $1 AND email = 'bulk@buyer.test'`, [TENANT_A])
+    sent.length = 0
+    await handOffContact(db, owner(), contact?.id as string, leaving.userId, 'yours now')
+    expect(await assignedNotices(leaving.userId)).toEqual([{ payload: { kind: 'handover', count: 3 } }])
+    const done = await offboardMemberInDb(db, owner(), leaving.memberId, {
+      assigneeMemberId: taking.memberId,
+      expectedVersion: 1,
+      preserveFirstResponseDeadline: true,
+    })
+    expect(done).toMatchObject({ ok: true })
+    expect(await assignedNotices(taking.userId)).toEqual([{ payload: { kind: 'handover', count: 3 } }])
+    await sweepNotifications(worker())
+    await sweepNotifications(worker())
+    expect(mailsTo('taking@walk-a.test', '3 inquiries were assigned to you')).toBe(1)
+    expect(sent.filter((m) => m.to[0] === 'taking@walk-a.test' && m.subject.includes('assigned'))).toHaveLength(1)
+    expect(await assignedNotices(OWNER_B)).toEqual([])
+  })
+
+  it('notifies the automatic assignee of a typed inquiry once', async () => {
+    const taking = await member(30, 'rule@walk-a.test')
+    await rows(
+      `INSERT INTO inquiry_setting (tenant_id, assignment_mode) VALUES ($1, 'ROUND_ROBIN')
+                ON CONFLICT (tenant_id) DO UPDATE SET assignment_mode = 'ROUND_ROBIN'`,
+      [TENANT_A],
+    )
+    await rows('INSERT INTO inquiry_assignment_rule (tenant_id, membership_id) VALUES ($1, $2)', [TENANT_A, taking.memberId])
+    const { id } = await createManualInquiry(db, owner(), { idempotencyKey: uid(901), buyerName: 'Fair Visitor', message: 'met at the fair' })
+    expect(await rows(`SELECT event_type FROM notification WHERE user_id = $2 AND payload ->> 'inquiryId' = $1`, [id, taking.userId])).toEqual([
+      { event_type: 'inquiry.assigned' },
+    ])
   })
 })

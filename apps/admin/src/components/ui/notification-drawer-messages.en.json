@@ -67,6 +67,7 @@
     "/settings/enforcement": "Open platform actions"
   },
   "unreadInquiry": "An inquiry is still unread",
+  "handoverAssigned": "{count} inquiries were assigned to you",
   "events": {
     "security.alert": "Security alert",
     "kyb.decided": "Business verification result",

@@ -67,6 +67,7 @@
     "/settings/enforcement": "查看处置与申诉"
   },
   "unreadInquiry": "有询盘仍未读",
+  "handoverAssigned": "有 {count} 条询盘分配给你",
   "events": {
     "security.alert": "安全提醒",
     "kyb.decided": "企业验证结果",

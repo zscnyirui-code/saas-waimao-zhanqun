@@ -169,6 +169,9 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
   const [inquiries, setInquiries] = useState<readonly NormalizedInquiryStudioItem[]>(() => initialNormalized?.inquiries ?? [])
   const [selectedInquiryId, setSelectedInquiryId] = useState<string | null>(() => initialNormalized?.initialSelectedInquiryId ?? null)
 
+  // the row the member clicked; the workbench also selects one by itself
+  const [openedInquiryId, setOpenedInquiryId] = useState<string | null>(null)
+
   // 列表筛选与 390 窄屏分屏切换状态
   const [filterKey, setFilterKey] = useState<StudioFilterKey>('all')
   const [searchQuery, setSearchQuery] = useState('')
@@ -384,6 +387,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
 
   const handleSelectInquiry = (inquiryId: string) => {
     setSelectedInquiryId(inquiryId)
+    setOpenedInquiryId(inquiryId)
     setActiveOverlayState(null)
     setIsEditingDraft(false)
     setFeedback({ kind: 'none' })
@@ -1608,6 +1612,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                       inquiryId={selectedInquiry.id}
                       locale={locale}
                       editorOpen={false}
+                      preview={openedInquiryId !== selectedInquiry.id}
                       fallback={<p className="type-body text-ink [overflow-wrap:anywhere]">{selectedInquiry.message}</p>}
                     />
                   ) : (
