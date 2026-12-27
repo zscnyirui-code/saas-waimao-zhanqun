@@ -10,6 +10,14 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-26">2026-12-26</time> · claude：Payment link refusal says why; phone inquiry sources in words; cost-cap wording（E2-PAYMENT-LINK-REFUSAL-SAYS-WHY）</h3>
+      <p>Browser walk of a new merchant. Create payment request: with no platform-allowed link domain and no stored link, the link option is disabled with a reason (the quote page says the same); a host that is not allowed is named, with reason code payment_link_host_not_allowed. Phone inbox and detail name the inquiry source. /wallet/cost-cap says AI site editing is metered but this page is not connected to it. No domain, migration or admin page was added.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-26">2026-12-26</time> · claude：Buyer pages show only confirmed content, translate system labels, readable header links, basket cleared after confirmed send（C1-BUYER-PAGES-ONLY-REAL-CONTENT）</h3>
+      <p>Removed invented QC stages and engineering steps from the merchant buyer-page input; unbacked buyer pages are dropped at site assembly; buyer menu copies the site header menu; system labels localized at compile; header link CSS; basket cleared on confirmed receipt. Tests: apps/renderer/tests/c1-buyer-site-real-content.test.ts, apps/admin/tests/c1-buyer-pages-only-real-content.test.ts.</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-27">2026-12-27</time> · claude：A campaign no longer publishes unfinished pages（F8-CAMPAIGN-PUBLISHES-LANDING-ONLY）</h3>
       <p>Creating or activating a campaign puts only its landing page live. Unfinished pages, menu, theme and form changes wait until you publish the site.</p>
     </article>

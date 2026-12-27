@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ManualInquiryForm } from '@/components/desktop/manual-inquiry-form'
 import { InboxSearch, inboxUrl, rememberedInbox, rememberedStatus, rememberInbox, rememberInboxAddress } from '@/components/inbox-search'
 import { LIST_PAGE_SIZE } from '@/components/list-cap'
+import { inquiryChannelLabel } from '@/lib/inquiry-channel-label'
 import en from './mobile-inquiries-messages.en.json'
 import zhCN from './mobile-inquiries-messages.zh-CN.json'
 import type { MobileViewState } from './view-state'
@@ -374,7 +375,7 @@ export function MobileInquiriesLive({
                       </time>
                     </div>
                     <p className="mt-1 truncate text-xs text-ink-muted">
-                      {[item.buyerCompany, item.buyerCountry, item.channel].filter(Boolean).join(' · ') || item.channel}
+                      {[item.buyerCompany, item.buyerCountry, inquiryChannelLabel(item.channel, locale)].filter(Boolean).join(' · ')}
                     </p>
                     <p className="mt-2 line-clamp-2 break-words text-sm text-ink">{item.messagePreview}</p>
                     <div className="mt-3 flex flex-wrap items-center gap-2">
