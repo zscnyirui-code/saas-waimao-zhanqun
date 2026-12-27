@@ -583,7 +583,7 @@ describe('Wave 2 Worker 3 · D-58, D-28, D-35, D-55, D-61, D-82 real PostgreSQL 
     const guideCards = host.querySelectorAll('article[data-guide-card]')
     expect(guideCards.length).toBeGreaterThan(0)
 
-    // 2. Create a ticket on /help, read the EXACT displayed reference (e.g. TKT-01-XXXXXX), and look it up via /help lookup form
+    // 2. Create a ticket on /help, read the EXACT displayed reference (e.g. TKT-XXXXXX), and look it up via /help lookup form
     const createForm = host.querySelector<HTMLFormElement>('form[data-ticket-create-form]')
     const subjectInput = createForm?.querySelector<HTMLInputElement>('input[name="subject"]')
     const bodyInput = createForm?.querySelector<HTMLTextAreaElement>('textarea[name="body"]')
@@ -601,7 +601,7 @@ describe('Wave 2 Worker 3 · D-58, D-28, D-35, D-55, D-61, D-82 real PostgreSQL 
 
     const receiptEl = host.querySelector<HTMLElement>('[data-ticket-submit-receipt]')
     const shownRef = receiptEl?.getAttribute('data-ticket-submit-receipt') ?? ''
-    expect(shownRef).toMatch(/^TKT-\d{2}-[0-9A-F]{6}$/)
+    expect(shownRef).toMatch(/^TKT-[0-9A-F]{6}$/)
 
     // Advance ticket status in DB to WAITING_CUSTOMER, then look up using the EXACT shownRef!
     await asPlatform("UPDATE ticket SET status = 'WAITING_CUSTOMER' WHERE tenant_id = $1 AND subject = 'Custom domain DNS check'", [TENANT_A])

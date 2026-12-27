@@ -1,4 +1,5 @@
 // RSC 安全纯领域模型：帮助中心指南检索、产品更新日志解析与支持工单校验/时间线/脱敏（严禁标记为客户端模块或包含硬编码色值）。
+import { ticketReference } from '@platform/core/ticket-reference'
 import { z } from 'zod'
 import { analyzeHelpRedaction, HELP_CONTEXT_KEY_RE } from '@/components/ui/help-redaction'
 
@@ -200,10 +201,10 @@ const BUILTIN_HELP_GUIDES: Readonly<
       publishedAt: '2026-11-14T08:00:00Z',
       zhTitle: '提交支持工单与按参考编号查询处理进度',
       zhBody:
-        '1. 在下方支持工单表单选择问题分类与优先级，开启敏感信息自动脱敏后提交。\n2. 提交成功后系统会生成简短工单参考号（如 TKT-01-XXXXXX），可随时输入该编号刷新进度。\n3. 支持团队回复后，你也可前往工单中心查看完整对话并补充说明。',
+        '1. 在下方支持工单表单选择问题分类与优先级，开启敏感信息自动脱敏后提交。\n2. 提交成功后系统会生成简短工单参考号（如 TKT-XXXXXX），可随时输入该编号刷新进度。\n3. 支持团队回复后，你也可前往工单中心查看完整对话并补充说明。',
       enTitle: 'Submitting Support Tickets and Checking Progress by Reference Number',
       enBody:
-        '1. Pick a category and priority in the support form below, keep automatic sensitive-data redaction enabled, and submit.\n2. Use the displayed short ticket reference (such as TKT-01-XXXXXX) in the lookup box at any time to refresh response milestones.\n3. Open Tickets Center whenever you need to read full replies or close a resolved request.',
+        '1. Pick a category and priority in the support form below, keep automatic sensitive-data redaction enabled, and submit.\n2. Use the displayed short ticket reference (such as TKT-XXXXXX) in the lookup box at any time to refresh response milestones.\n3. Open Tickets Center whenever you need to read full replies or close a resolved request.',
     },
   ],
   'task:edit_site': [
@@ -331,13 +332,8 @@ export function stripInternalUuids(text: string, replacement = '[REF]'): string 
 }
 
 /** 将工单内部 UUID 转换为简短可读的参考编码（绝不包含原始 36 位 UUID）。 */
-export function formatTicketReferenceCode(ticketId: string, ordinal?: number): string {
-  const compact = ticketId.replace(/[^0-9a-fA-F]/g, '').toUpperCase()
-  const suffix = compact.length >= 6 ? compact.slice(-6) : compact.padStart(6, '0')
-  if (typeof ordinal === 'number' && Number.isInteger(ordinal) && ordinal > 0) {
-    return `TKT-${String(ordinal).padStart(2, '0')}-${suffix}`
-  }
-  return `TKT-${suffix}`
+export function formatTicketReferenceCode(ticketId: string, _ordinal?: number): string {
+  return ticketReference(ticketId)
 }
 
 /** 以固定 UTC 格式渲染经校验的 ISO 时间戳，避免不同时区环境跳变。 */

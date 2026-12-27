@@ -1,4 +1,5 @@
 import { money, toMajorString } from '@platform/core'
+import { ticketReference } from '@platform/core/ticket-reference'
 import type { OpsFiveQueueKey } from '@/components/queues/queues-tickets-model'
 import type { OpsLiveSectionData, OpsOverviewQueueId, OpsOverviewQueueRow, OpsQueuePagePayload } from '@/components/workbench/ops-live-client'
 import { getOpsDb, hasConfiguredOpsDatabase } from '@/server/db'
@@ -334,7 +335,7 @@ export async function queryOpsQueuePageFromDb(
         const id = String(r.id)
         return {
           id,
-          ticketLabel: `TKT-${id.slice(0, 8)}`,
+          ticketLabel: ticketReference(id),
           href: `/tickets/${id}?tenantId=${String(r.tenant_id)}`,
           subjectLabel: `${String(r.category ?? 'SUPPORT')} · ${String(r.subject ?? '')}`,
           oldestIso: toIso(r.created_at),

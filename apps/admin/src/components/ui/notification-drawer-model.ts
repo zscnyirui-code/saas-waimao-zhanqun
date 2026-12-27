@@ -48,6 +48,7 @@ export interface NotificationViewItem {
   readAt: string | null
   targetHref:
     | NotificationDestinationHref
+    | '/settings#changelog-heading'
     | `/inquiries/${string}`
     | `/quotes/payments/${string}`
     | '/settings/payments'
@@ -73,6 +74,7 @@ export interface NotificationDrawerMessages {
   fallbackEventTitle: string
   unreadInquiry: string
   handoverAssigned: string
+  changelogDestinationLabel: string
   budgetWarning: string
   approvalsDestinationLabel: string
   topupCreditedTitle: string
@@ -257,6 +259,8 @@ export function toNotificationViewItems(rawItems: readonly RawNotificationItem[]
     // Those who decide go to the queue; the author goes back to the quote.
     const decides = raw.eventType === 'quote.approval_requested' || raw.eventType === 'quote.approval_reminder'
     const approval = raw.quoteApproval
+    // A platform announcement leads to the update log on the settings page, not to the settings themselves.
+    const announced = raw.eventType === 'announcement.published'
     const approvalHref = approval ? (decides ? ('/automation/approvals' as const) : (`/quotes/editor/${approval.quoteId}` as const)) : null
     return {
       id: raw.id,
@@ -290,8 +294,10 @@ export function toNotificationViewItems(rawItems: readonly RawNotificationItem[]
               ? '/settings/payments'
               : raw.paymentRequestId
                 ? (`/quotes/payments/${raw.paymentRequestId}` as const)
-                : targetHref),
-      destinationLabel: approval && decides ? copy.approvalsDestinationLabel : copy.destinations[targetHref],
+                : announced
+                  ? '/settings#changelog-heading'
+                  : targetHref),
+      destinationLabel: approval && decides ? copy.approvalsDestinationLabel : announced ? copy.changelogDestinationLabel : copy.destinations[targetHref],
     }
   })
 }

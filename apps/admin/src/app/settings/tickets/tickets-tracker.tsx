@@ -1,5 +1,6 @@
 'use client'
 
+import { ticketReference } from '@platform/core/ticket-reference'
 import type { EnabledAdminLocale } from '@platform/i18n'
 import { type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { z } from 'zod'
@@ -32,11 +33,6 @@ function matchesTicketLookupToken(ticketId: string, token: string): boolean {
   if (!refMatch?.[1]) return false
   const hexOnly = ticketId.replace(/[^a-f0-9]/gi, '').toLowerCase()
   return hexOnly.endsWith(refMatch[1].toLowerCase())
-}
-
-function formatShortTicketRef(ticketId: string): string {
-  const hexOnly = ticketId.replace(/[^a-f0-9]/gi, '').toUpperCase()
-  return hexOnly.length >= 6 ? `TKT-${hexOnly.slice(-6)}` : ticketId
 }
 
 const nullableIsoTimestampSchema = z
@@ -760,7 +756,7 @@ export function TicketsTracker({
                     <div className="min-w-0 flex-1 space-y-1">
                       <h3 className="type-h3 text-ink [overflow-wrap:anywhere]">{ticket.subject}</h3>
                       <p className="font-mono text-xs text-ink-muted [overflow-wrap:anywhere]">
-                        {copy.ticketIdLabel}: {formatShortTicketRef(ticket.id)}
+                        {copy.ticketIdLabel}: {ticketReference(ticket.id)}
                         {UUID_RE.test(ticket.id) ? ` · ${ticket.id}` : ''}
                       </p>
                       {ticket.deduplicated ? <p className="text-xs text-ok">{copy.deduplicatedNotice}</p> : null}

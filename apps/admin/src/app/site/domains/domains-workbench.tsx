@@ -78,6 +78,14 @@ interface LocalizedHealthEvent {
   readonly at: string
 }
 
+interface ApiDomainEventPayload {
+  readonly id: string
+  readonly action: string
+  readonly hostname: string
+  readonly verificationState: string | null
+  readonly occurredAt: string
+}
+
 export interface SiteDomainsWorkbenchProps {
   readonly locale: string
   readonly mode?: 'live' | 'offline'
@@ -127,6 +135,14 @@ function classifyMutationError(status: number): MutationErrorCode {
   if (status === 403) return 'forbidden'
   if (status === 412) return 'precondition_failed'
   return 'external_unavailable'
+}
+
+function mapStoredEventToTemplate(ev: ApiDomainEventPayload, txtOnly: boolean): EventTemplateKey {
+  if (ev.action === 'domain.bind') return txtOnly ? 'bindCreatedTxtOnly' : 'bindCreated'
+  if (ev.action === 'domain.unbind') return 'unbindCompleted'
+  if (ev.verificationState === 'ACTIVE') return 'verifyActive'
+  if (ev.verificationState === 'FAILED') return 'verifyFailed'
+  return ev.action === 'domain.verify_requested' ? 'verifyPendingProbe' : 'verifyNotVerified'
 }
 
 function mapCheckToTemplate(check: ApiDomainCheckPayload): EventTemplateKey {
@@ -276,6 +292,7 @@ export function SiteDomainsWorkbench({
     let domainsBody: {
       domains?: readonly ApiSiteDomainPayload[]
       recentChecks?: readonly ApiDomainCheckPayload[]
+      recentEvents?: readonly ApiDomainEventPayload[]
       platformSite?: PlatformSite | null
     } = {}
     try {
@@ -309,16 +326,16 @@ export function SiteDomainsWorkbench({
       templateKey: mapCheckToTemplate(chk),
       at: formatUtcTimestamp(chk.checkedAt),
     }))
-    if (initialCheckEvents.length > 0) {
-      setEvents((prev) => {
-        const existingIds = new Set(prev.map((ev) => ev.id))
-        const merged = [...prev]
-        for (const ev of initialCheckEvents) {
-          if (!existingIds.has(ev.id)) merged.push(ev)
-        }
-        return merged.slice(0, 25)
-      })
-    }
+    const txtOnly = new Set(hydratedDomains.filter((d) => !d.cnameTarget).map((d) => d.hostname))
+    const storedEvents: LocalizedHealthEvent[] = (domainsBody.recentEvents ?? []).map((ev) => ({
+      id: `log-${ev.id}`,
+      hostname: ev.hostname,
+      templateKey: mapStoredEventToTemplate(ev, txtOnly.has(ev.hostname)),
+      at: formatUtcTimestamp(ev.occurredAt),
+    }))
+    const stored = [...storedEvents, ...initialCheckEvents].sort((a, b) => b.at.localeCompare(a.at))
+    // the server's list is the record; it replaces what was noted on this screen before the reload
+    if (stored.length > 0) setEvents(stored.slice(0, 25))
 
     if (kybOutcome.status === 'rejected') {
       setLoadErrorCode('external_unavailable')

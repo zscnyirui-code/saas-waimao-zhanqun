@@ -1,8 +1,9 @@
 'use client'
 
+import { type GuideInline, parseGuideMarkdown } from '@platform/core/guide-markdown'
 import type { EnabledAdminLocale } from '@platform/i18n'
 import { useLocale } from 'next-intl'
-import { type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { type FormEvent, type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { z } from 'zod'
 import { Icon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
@@ -51,39 +52,65 @@ function formatPublishedDate(iso: string, locale: EnabledAdminLocale): string {
   }).format(new Date(parsed))
 }
 
-const MD_IMAGE_LINE_RE = /^!\[([^\]]*)\]\((\/[^)\s]*)\)$/
-
-// Screenshots are same-site paths only: one leading slash, so no scheme and no //host; no backslashes or dot-dot segments.
-function isSameSiteImagePath(path: string): boolean {
-  if (!path.startsWith('/') || path.startsWith('//') || path.includes('\\')) return false
-  return !path.split(/[/?#]/).some((segment) => segment.replace(/%2e/gi, '.') === '..')
+function renderGuideInline(nodes: readonly GuideInline[]): ReactNode {
+  return nodes.map((node, index) => {
+    const key = `${index}-${node.type}`
+    if (node.type === 'text') return node.text
+    if (node.type === 'strong') {
+      return (
+        <strong key={key} className="font-semibold text-ink">
+          {renderGuideInline(node.children)}
+        </strong>
+      )
+    }
+    return (
+      <a
+        key={key}
+        href={node.href}
+        className="font-medium text-brand underline underline-offset-4"
+        {...(node.href.startsWith('http') ? { target: '_blank', rel: 'noreferrer' } : {})}
+      >
+        {renderGuideInline(node.children)}
+      </a>
+    )
+  })
 }
 
 export function renderGuideMarkdownLines(bodyMd: string) {
-  const lines = bodyMd
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter(Boolean)
-
-  return lines.map((line, index) => {
-    const key = `${index}-${line.slice(0, 24)}`
-    const imgMatch = MD_IMAGE_LINE_RE.exec(line)
-    if (imgMatch) {
-      const altText = imgMatch[1]?.trim() || ''
-      const src = imgMatch[2] ?? ''
-      if (isSameSiteImagePath(src)) {
+  return parseGuideMarkdown(bodyMd).map((block, index) => {
+    const key = `${index}-${block.type}`
+    if (block.type === 'image') {
+      if (block.src) {
         // biome-ignore lint/performance/noImgElement: guide screenshots are plain same-site files with unknown dimensions, not next/image
-        return <img key={key} src={src} alt={altText} loading="lazy" className="h-auto max-w-full rounded-[var(--radius-control)] border border-line" />
+        return <img key={key} src={block.src} alt={block.alt} loading="lazy" className="h-auto max-w-full rounded-[var(--radius-control)] border border-line" />
       }
-      return altText ? (
+      return block.alt ? (
         <p key={key} className="rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-xs text-ink-muted">
-          {altText}
+          {block.alt}
         </p>
       ) : null
     }
+    if (block.type === 'heading') {
+      return (
+        <h4 key={key} className="type-body-strong text-ink [overflow-wrap:anywhere]">
+          {renderGuideInline(block.children)}
+        </h4>
+      )
+    }
+    if (block.type === 'list') {
+      const Tag = block.ordered ? 'ol' : 'ul'
+      return (
+        <Tag key={key} className={`type-body space-y-1 pl-5 text-ink-muted [overflow-wrap:anywhere] ${block.ordered ? 'list-decimal' : 'list-disc'}`}>
+          {block.items.map((item, at) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: a parsed article never reorders
+            <li key={at}>{renderGuideInline(item)}</li>
+          ))}
+        </Tag>
+      )
+    }
     return (
       <p key={key} className="type-body text-ink-muted [overflow-wrap:anywhere]">
-        {line}
+        {renderGuideInline(block.children)}
       </p>
     )
   })
