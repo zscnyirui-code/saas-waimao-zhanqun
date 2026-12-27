@@ -1,9 +1,12 @@
 // D1-03: a member downloads a file the buyer sent with an inquiry. The same people who may read the buyer's contact details
 // and that inquiry; the bytes pass the virus scanner before they leave.
-import { scanForViruses } from '@platform/adapters/clamav-scan'
+import { inspectForViruses } from '@platform/adapters/clamav-scan'
 import { AppError, type Role } from '@platform/core'
 import type { Db } from '@platform/db'
 import type { AdminSession } from '@/server/session'
+
+/** The scanner answered that it cannot look inside this file, so it is never served. */
+export class UncheckableFile extends Error {}
 
 export async function readMerchantInquiryAttachment(db: Db, session: AdminSession, inquiryId: string, attachmentId: string) {
   const file = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
@@ -29,7 +32,8 @@ export async function readMerchantInquiryAttachment(db: Db, session: AdminSessio
     if (!row) throw new AppError('not_found', 'attachment not found')
     return { fileName: row.file_name, mimeType: row.mime_type, content: Buffer.from(row.content) }
   })
-  const scan = await scanForViruses(file.content)
+  const scan = await inspectForViruses(file.content)
+  if (scan.status === 'unscannable') throw new UncheckableFile()
   if (scan.status === 'infected') throw new AppError('forbidden', 'the file did not pass the virus check')
   if (scan.status === 'unavailable') throw new AppError('external_unavailable', 'the virus scanner is not available, try again later')
   return file

@@ -1,10 +1,11 @@
 // The basket page's files through the running storefront server: it takes the larger body only for that request, and stays
 // under the 10 MB the front proxy lets through.
-import { request as httpRequest } from 'node:http'
+import { type ClientRequest, request as httpRequest } from 'node:http'
+import { createServer, type Server } from 'node:net'
 import { createPlatformBackendRuntime } from '@platform/orchestration'
 import { createStaticSiteRenderer } from '@platform/renderer'
 import { buildDemoCompileInput } from '@platform/renderer/demo-site'
-import { afterAll, beforeAll, expect, it } from 'vitest'
+import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { loadMigrations } from '../../../packages/db/src/migrations.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing.ts'
@@ -19,8 +20,24 @@ const MIB = 1024 * 1024
 let tdb: TestDb
 let server: RunningStorefrontServer
 let host: string
+let clamd: Server
+// What the stand-in for clamd answers; null: it never answers
+let verdict: string | null = 'stream: OK'
 
 beforeAll(async () => {
+  clamd = createServer((socket) => {
+    let seen = Buffer.alloc(0)
+    socket.on('error', () => {})
+    socket.on('data', (chunk) => {
+      seen = Buffer.concat([seen, chunk])
+      if (seen.subarray(-4).equals(Buffer.alloc(4))) {
+        if (verdict === null) socket.destroy()
+        else socket.end(`${verdict}\0`)
+      }
+    })
+  })
+  await new Promise<void>((resolve) => clamd.listen(0, '127.0.0.1', resolve))
+  vi.stubEnv('CLAMD_ADDRESS', `127.0.0.1:${(clamd.address() as { port: number }).port}`)
   tdb = await createTestDb({ files: loadMigrations() })
   await tdb.admin.exec(`
     SET ROLE app_platform;
@@ -56,11 +73,15 @@ beforeAll(async () => {
 }, 180_000)
 
 afterAll(async () => {
+  vi.unstubAllEnvs()
+  clamd?.close()
   await server?.close()
   await tdb?.close()
 })
 
-async function send(sizes: number[], n: number): Promise<number> {
+let lastCode = ''
+
+async function send(sizes: number[], n: number, ip?: string): Promise<number> {
   const form = new FormData()
   const payload = { name: 'Buyer', email: `files${n}@buyer.example.test`, message: 'Drawings.', consent: true, idempotencyKey: `b25-server-files-${n}` }
   form.append('payload', JSON.stringify({ ...payload, 'cf-turnstile-response': 'test-turnstile-pass' }))
@@ -74,10 +95,15 @@ async function send(sizes: number[], n: number): Promise<number> {
   return new Promise((resolve, reject) => {
     let answered = false
     const headers = { host, origin: `https://${host}`, 'content-type': encoded.headers.get('content-type') ?? '', 'content-length': String(body.length) }
-    const req = httpRequest(`${server.url}/_api/inquiry`, { method: 'POST', agent: false, headers: { ...headers, 'x-inquiry-attachments': '1' } }, (res) => {
+    const sent = { ...headers, 'x-inquiry-attachments': '1', ...(ip ? { 'x-real-ip': ip } : {}) }
+    const req = httpRequest(`${server.url}/_api/inquiry`, { method: 'POST', agent: false, headers: sent }, (res) => {
       answered = true
-      res.resume()
-      res.on('end', () => resolve(res.statusCode ?? 0))
+      let text = ''
+      res.on('data', (chunk) => (text += chunk))
+      res.on('end', () => {
+        lastCode = /"code":"([a-z_]+)"/.exec(text)?.[1] ?? ''
+        resolve(res.statusCode ?? 0)
+      })
     })
     req.on('error', (error) => {
       if (!answered) reject(error)
@@ -97,4 +123,75 @@ it('takes two files of 4.5 MB and refuses three of them together', async () => {
   expect(await stored()).toBe(2)
   expect(await send([4.5 * MIB, 4.5 * MIB, 4.5 * MIB], 2)).toBe(413)
   expect(await stored()).toBe(2)
+}, 60_000)
+
+const refusal = async (n: number) => {
+  const before = await stored()
+  const status = await send([1024], n)
+  expect(await stored()).toBe(before)
+  return status
+}
+
+it('refuses files that cannot be checked, and every file when no scanner is configured; a silent scanner does not', async () => {
+  verdict = 'stream: Heuristics.Encrypted.PDF FOUND'
+  expect(await refusal(11)).toBe(422)
+  expect(lastCode).toBe('attachment_unscannable')
+
+  const configured = process.env.CLAMD_ADDRESS
+  for (const address of [undefined, '/nowhere/clamd.sock']) {
+    vi.stubEnv('CLAMD_ADDRESS', address)
+    expect(await refusal(address ? 13 : 12)).toBe(503)
+    expect(lastCode).toBe('attachment_unavailable')
+  }
+  vi.stubEnv('CLAMD_ADDRESS', configured)
+
+  verdict = null
+  const before = (await stored()) ?? 0
+  expect(await send([1024], 14)).toBe(202)
+  expect(await stored()).toBe(before + 1)
+  verdict = 'stream: OK'
+}, 60_000)
+
+/** An upload that announces a large body and never sends it: only an answer given before reading can arrive */
+function announce(ip: string): { request: ClientRequest; answered: Promise<{ status: number; code: string }> } {
+  const headers = { host, origin: `https://${host}`, 'content-type': 'multipart/form-data; boundary=x', 'content-length': String(5 * MIB) }
+  const request = httpRequest(`${server.url}/_api/inquiry`, {
+    method: 'POST',
+    agent: false,
+    headers: { ...headers, 'x-inquiry-attachments': '1', 'x-real-ip': ip },
+  })
+  const answered = new Promise<{ status: number; code: string }>((resolve) => {
+    request.on('response', (res) => {
+      let text = ''
+      res.on('data', (chunk) => (text += chunk))
+      res.on('end', () => resolve({ status: res.statusCode ?? 0, code: (JSON.parse(text) as { code: string }).code }))
+    })
+    request.on('error', () => {})
+  })
+  request.write('--x')
+  return { request, answered }
+}
+
+it('holds only a few large bodies at once, per address and in all, and frees the places again', async () => {
+  const held = ['198.51.100.1', '198.51.100.1', '198.51.100.2', '198.51.100.2'].map(announce)
+  await new Promise((resolve) => setTimeout(resolve, 200))
+  const busy = { status: 503, code: 'attachment_busy' }
+  for (const ip of ['198.51.100.1', '198.51.100.3']) {
+    const extra = announce(ip)
+    expect(await extra.answered).toEqual(busy)
+    extra.request.destroy()
+  }
+  for (const one of held) one.request.destroy()
+  await new Promise((resolve) => setTimeout(resolve, 200))
+  expect(await send([1024], 20, '198.51.100.3')).toBe(202)
+}, 30_000)
+
+it('answers an address over its inquiry limit before reading the files', async () => {
+  const ip = '198.51.100.9'
+  let status = 202
+  for (let n = 30; status === 202 && n < 60; n += 1) status = await send([1024], n, ip)
+  expect(status).toBe(429)
+  const extra = announce(ip)
+  expect(await extra.answered).toEqual({ status: 429, code: 'rate_limited' })
+  extra.request.destroy()
 }, 60_000)

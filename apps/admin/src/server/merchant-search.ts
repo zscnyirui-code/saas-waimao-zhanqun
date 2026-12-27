@@ -38,7 +38,7 @@ export async function searchMerchantRecords(db: Db, session: AdminSession, query
               concat_ws(' · ', i.buyer_company, i.buyer_name, btrim(i.buyer_country)) AS subtitle
          FROM inquiry i
         WHERE i.tenant_id = $1 AND NOT i.is_test AND (NOT $3::boolean OR i.assignee_id = $4::uuid)
-          AND (i.subject ILIKE $2 OR i.message ILIKE $2 OR i.buyer_name ILIKE $2 OR i.buyer_company ILIKE $2
+          AND (i.subject ILIKE $2 OR i.message ILIKE $2 OR i.buyer_name ILIKE $2 OR i.buyer_company ILIKE $2 OR i.receipt_ref ILIKE $2
                OR (NOT $5::boolean AND i.buyer_email ILIKE $2))
         ORDER BY i.received_at DESC, i.id`,
       [access.own_only, session.userId, access.viewer],

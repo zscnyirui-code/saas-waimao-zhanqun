@@ -1,6 +1,6 @@
 // D1-03: the files a buyer sends with an inquiry. Type and size come from the received bytes, never from the caller, and
 // one refused file refuses the whole submission so the buyer can fix it; nothing is dropped silently.
-import { scanForViruses } from '@platform/adapters'
+import { inspectForViruses, virusScannerConfigured } from '@platform/adapters'
 import { DEFAULT_MAX_JSON_BODY_BYTES, jsonResponse, readBoundedBytes } from './http.ts'
 
 export const MAX_INQUIRY_FILES = 3
@@ -60,8 +60,12 @@ export async function readInquiryWithFiles(
   return { body: body as Record<string, unknown>, files }
 }
 
-/** Every file checked, or the refusal to answer with. Without a scanner here the file is screened when it is downloaded. */
+/** Every file checked, or the refusal to answer with. A scanner that does not answer now screens the file when it is downloaded. */
 export async function screenInquiryFiles(files: readonly Upload[]): Promise<readonly Screened[] | Response> {
+  // Without a scanner no file could ever be downloaded, so none is taken
+  if (files.length > 0 && !virusScannerConfigured()) {
+    return refuse(503, 'attachment_unavailable', 'Files cannot be accepted right now. Remove them and send your inquiry without files')
+  }
   const screened: Screened[] = []
   for (const file of files) {
     if (file.size > MAX_INQUIRY_FILE_BYTES) return tooLarge()
@@ -73,7 +77,9 @@ export async function screenInquiryFiles(files: readonly Upload[]): Promise<read
       .slice(-200)
     const type = TYPES[fileName.split('.').pop()?.toLowerCase() ?? '']
     if (!type?.[1](content)) return refuse(415, 'attachment_type', 'Only PDF, DWG, DXF, STEP, JPG and PNG files are accepted')
-    if ((await scanForViruses(content)).status === 'infected') return refuse(422, 'attachment_infected', 'A file did not pass the virus check')
+    const { status } = await inspectForViruses(content)
+    if (status === 'infected') return refuse(422, 'attachment_infected', 'A file did not pass the virus check')
+    if (status === 'unscannable') return refuse(422, 'attachment_unscannable', 'A file cannot be checked: it is password-protected or too large to scan')
     screened.push({ fileName, mimeType: type[0], content })
   }
   return screened
