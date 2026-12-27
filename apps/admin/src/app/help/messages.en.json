@@ -161,7 +161,7 @@
           "Open Website, then Domains. The page shows your platform subdomain and whether a custom domain is connected.",
           "A custom domain needs business verification (tier T1). Use Open Business Verification and submit your company documents.",
           "At T1, enter the host name, submit, and add the TXT and CNAME records at your DNS provider. Keep your existing email records.",
-          "HTTPS certificates cannot be issued until the platform operator connects a certificate service, so a custom domain cannot go live yet."
+          "An HTTPS certificate is issued automatically after both DNS records are correct, once the platform has a certificate service connected. The domain is live only when the Domains page shows it as active."
         ]
       },
       {

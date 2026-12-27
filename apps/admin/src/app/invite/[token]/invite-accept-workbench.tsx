@@ -230,7 +230,11 @@ export function InviteAcceptWorkbench({ locale, token, hasSession = true, initia
               <span>{copy.accepted.badge}</span>
             </span>
             <h2 className="type-h2 text-ink">{copy.accepted.title}</h2>
-            <p className="text-sm leading-5 text-ink-muted">{copy.accepted.body}</p>
+            <p className="text-sm leading-5 text-ink-muted [overflow-wrap:anywhere]">
+              {snapshot.workspaceName && snapshot.role
+                ? copy.accepted.joinedBody.replace('{company}', () => workspaceText).replace('{role}', () => roleText)
+                : copy.accepted.body}
+            </p>
           </div>
 
           {renderMetadataSummary(false)}

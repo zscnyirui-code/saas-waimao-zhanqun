@@ -53,6 +53,11 @@ export async function GET(_request: Request, context: { readonly params: Promise
       authenticated: Boolean(session),
     }
 
+    // Signing in from the invitation already joins them; tell them that happened instead of "already a member"
+    if (inspected.alreadyActiveMember === true && inspected.acceptedByCurrentUser === true) {
+      return Response.json({ ...shared, state: 'accepted' }, { status: 200, headers: NO_STORE_HEADERS })
+    }
+
     if (inspected.alreadyActiveMember === true) {
       return Response.json({ ...shared, state: 'already_member', code: 'already_member' }, { status: 409, headers: NO_STORE_HEADERS })
     }

@@ -60,6 +60,7 @@
     "/marketing": "Open marketing",
     "/wallet": "Open wallet",
     "/settings": "Open settings",
+    "/settings/verification": "Open business verification",
     "/settings/tickets": "Open support tickets",
     "/wallet/refund-dispute": "Open charge disputes",
     "/customers": "Open customers",
