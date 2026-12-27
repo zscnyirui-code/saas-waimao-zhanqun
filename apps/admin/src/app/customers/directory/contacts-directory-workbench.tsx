@@ -8,6 +8,7 @@ import dsarEn from '@/app/settings/privacy-dsar/messages.en.json'
 import dsarZh from '@/app/settings/privacy-dsar/messages.zh-CN.json'
 import { Icon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
+import { contactSourceLabel } from '@/lib/inquiry-channel-label'
 import { ContactHandoffDialog } from './contact-handoff-dialog'
 import { ContactMerge } from './contact-merge'
 import { ContactPrivacyDialog } from './contact-privacy-dialog'
@@ -550,7 +551,7 @@ export function ContactsDirectoryWorkbench({
 
   const formatSourceLabel = (source: string): string => {
     const dict = copy.filters.sources as Record<string, string>
-    return dict[source] ?? source
+    return dict[source] ?? contactSourceLabel(source, locale)
   }
 
   const formatStageLabel = (stage: NormalizedDirectoryContact['stage']): string => {

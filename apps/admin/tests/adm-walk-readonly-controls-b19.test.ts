@@ -185,7 +185,7 @@ const row = {
   buyerName: 'Bo',
   company: 'Buyer Co',
   country: 'US',
-  channel: 'Web',
+  channel: 'WEB_FORM',
   email: 'bo@buyer.test',
   status: 'new' as const,
   summary: 'Need lamps',
@@ -223,6 +223,12 @@ describe('inquiry studio', () => {
   it('offers no quote to a member who may reply but not create quotes', async () => {
     await studio({ canCreateQuote: false })
     expect(found('[data-inquiry-followup-action="create-quote"]')).toBeNull()
+  })
+
+  it('names the source of the inquiry in words, not as the stored code', async () => {
+    await studio()
+    expect(document.body.textContent).toContain('Web form')
+    expect(document.body.textContent).not.toContain('WEB_FORM')
   })
 
   it('does not report the automatic receipt mail as a reply', async () => {
