@@ -99,7 +99,7 @@ export default async function SiteDomainsPage() {
               <Link href="/onboarding">{copy.goOnboarding}</Link>
             </Button>
             <Button asChild className="min-h-11">
-              <Link href="/settings">{copy.goSettings}</Link>
+              <Link href="/settings/verification">{copy.goSettings}</Link>
             </Button>
           </div>
         </header>

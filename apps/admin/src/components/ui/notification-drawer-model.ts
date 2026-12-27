@@ -18,6 +18,7 @@ export type NotificationDestinationHref =
   | '/settings'
   | '/settings/enforcement'
   | '/settings/tickets'
+  | '/settings/verification'
   | '/settings/privacy-dsar'
 
 export interface RawNotificationItem {
@@ -192,6 +193,9 @@ export function resolveEventRouteAndCategory(eventType: string | null): {
 } {
   if (!eventType) return { category: 'system', targetHref: '/settings' }
 
+  if (eventType.startsWith('kyb.')) {
+    return { category: 'system', targetHref: '/settings/verification' }
+  }
   if (eventType.startsWith('enforcement.') || eventType.startsWith('appeal.')) {
     return { category: 'system', targetHref: '/settings/enforcement' }
   }

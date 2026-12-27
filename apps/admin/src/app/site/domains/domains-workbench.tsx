@@ -40,6 +40,8 @@ interface DnsFindings {
   readonly cnameFound: boolean
   readonly cnameMatched: boolean
   readonly lookupFailed: boolean
+  readonly txtObserved?: readonly string[]
+  readonly cnameObserved?: readonly string[]
 }
 
 interface PlatformSite {
@@ -47,12 +49,48 @@ interface PlatformSite {
   readonly liveVersion: number | null
 }
 
-function describeDnsFindings(c: DomainsCopy, f: DnsFindings): string {
+/** Which record is wrong or missing, what was found there and what is expected. */
+function describeDnsFindings(c: DomainsCopy, f: DnsFindings, item: CustomDomainItem | undefined, certificateService: boolean): string {
   if (f.lookupFailed) return c.verify.lookupFailed
-  if (f.txtMatched && f.cnameMatched) return c.verify.recordsFound
-  const txt = f.txtMatched ? c.verify.txtOk : f.txtFound ? c.verify.txtWrong : c.verify.txtMissing
-  const cname = f.cnameMatched ? c.verify.cnameOk : f.cnameFound ? c.verify.cnameWrong : c.verify.cnameMissing
-  return `${txt} ${cname} ${c.verify.stillUnverified}`
+  if (f.txtMatched && f.cnameMatched) return certificateService ? c.verify.recordsFoundIssuing : c.verify.recordsFound
+  const line = (ok: boolean, found: readonly string[], texts: { ok: string; wrong: string; missing: string }, name: string, expected: string) => {
+    if (ok) return texts.ok
+    const template = found.length > 0 ? texts.wrong : texts.missing
+    return template.replace('{name}', name).replace('{found}', found.join(', ')).replace('{expected}', expected)
+  }
+  const txt = line(
+    f.txtMatched,
+    f.txtObserved ?? [],
+    { ok: c.verify.txtOk, wrong: c.verify.txtWrong, missing: c.verify.txtMissing },
+    item?.txtRecordName ?? '',
+    item?.txtRecordValue ?? '',
+  )
+  const cname = item?.cnameTarget
+    ? ` ${line(f.cnameMatched, f.cnameObserved ?? [], { ok: c.verify.cnameOk, wrong: c.verify.cnameWrong, missing: c.verify.cnameMissing }, item.hostname, item.cnameTarget)}`
+    : ''
+  return `${txt}${cname} ${c.verify.stillUnverified}`
+}
+
+type RecordState = 'missing' | 'wrong' | 'right'
+
+function recordState(item: CustomDomainItem, f: DnsFindings | undefined): RecordState {
+  if (f && !f.lookupFailed) {
+    if (f.txtMatched && f.cnameMatched) return 'right'
+    return f.txtFound || f.cnameFound ? 'wrong' : 'missing'
+  }
+  return item.failureReason === 'DNS_RECORD_MISMATCH' ? 'wrong' : 'missing'
+}
+
+/** The last recorded lookup of each domain; adding or removing the domain afterwards makes it void. */
+function latestFindings(events: readonly ApiDomainEventPayload[]): Record<string, DnsFindings> {
+  const seen = new Set<string>()
+  const result: Record<string, DnsFindings> = {}
+  for (const ev of events) {
+    if (seen.has(ev.hostname)) continue
+    seen.add(ev.hostname)
+    if (ev.action === 'domain.verify_requested' && ev.findings) result[ev.hostname] = ev.findings as unknown as DnsFindings
+  }
+  return result
 }
 
 type EventTemplateKey =
@@ -83,6 +121,7 @@ interface ApiDomainEventPayload {
   readonly action: string
   readonly hostname: string
   readonly verificationState: string | null
+  readonly findings?: Readonly<Record<string, unknown>> | null
   readonly occurredAt: string
 }
 
@@ -142,7 +181,11 @@ function mapStoredEventToTemplate(ev: ApiDomainEventPayload, txtOnly: boolean): 
   if (ev.action === 'domain.unbind') return 'unbindCompleted'
   if (ev.verificationState === 'ACTIVE') return 'verifyActive'
   if (ev.verificationState === 'FAILED') return 'verifyFailed'
-  return ev.action === 'domain.verify_requested' ? 'verifyPendingProbe' : 'verifyNotVerified'
+  if (ev.action !== 'domain.verify_requested') return 'verifyNotVerified'
+  const f = ev.findings as unknown as DnsFindings | null
+  if (!f) return 'verifyPendingProbe'
+  if (f.lookupFailed) return 'checkGenericError'
+  return (f.txtFound || f.cnameFound) && !(f.txtMatched && f.cnameMatched) ? 'verifyFailed' : 'verifyNotVerified'
 }
 
 function mapCheckToTemplate(check: ApiDomainCheckPayload): EventTemplateKey {
@@ -212,7 +255,9 @@ export function SiteDomainsWorkbench({
   const [domains, setDomains] = useState<CustomDomainItem[]>(() => [...initialDomains])
   const [events, setEvents] = useState<LocalizedHealthEvent[]>([])
   const [platformSite, setPlatformSite] = useState<PlatformSite | null>(() => initialPlatformSite ?? null)
-  const [dnsFindings, setDnsFindings] = useState<DnsFindings | null>(null)
+  const [findings, setFindings] = useState<Record<string, DnsFindings>>({})
+  const [noticeHost, setNoticeHost] = useState('')
+  const [certificateService, setCertificateService] = useState(false)
 
   const [hostInput, setHostInput] = useState('')
   const [isPrimary, setIsPrimary] = useState(false)
@@ -294,6 +339,7 @@ export function SiteDomainsWorkbench({
       recentChecks?: readonly ApiDomainCheckPayload[]
       recentEvents?: readonly ApiDomainEventPayload[]
       platformSite?: PlatformSite | null
+      certificateService?: boolean
     } = {}
     try {
       domainsBody = (await domainsRes.json()) as typeof domainsBody
@@ -316,6 +362,8 @@ export function SiteDomainsWorkbench({
       }
     }
     setDomains(hydratedDomains)
+    setCertificateService(domainsBody.certificateService === true)
+    setFindings(latestFindings(domainsBody.recentEvents ?? []))
     if (domainsBody.platformSite !== undefined) {
       setPlatformSite(domainsBody.platformSite ?? null)
     }
@@ -543,7 +591,13 @@ export function SiteDomainsWorkbench({
         domain?: ApiSiteDomainPayload
         dnsFindings?: DnsFindings
       }
-      setDnsFindings(body.dnsFindings ?? null)
+      setNoticeHost(item.hostname)
+      setFindings((prev) => {
+        const next = { ...prev }
+        if (body.dnsFindings) next[item.hostname] = body.dnsFindings
+        else delete next[item.hostname]
+        return next
+      })
       const nextState: SiteDomainVerificationState = body.verificationState ?? 'PENDING_PROBE'
       if (body.domain) {
         const updated = hydrateCustomDomainItem(body.domain, nextState)
@@ -563,6 +617,8 @@ export function SiteDomainsWorkbench({
         setVerifyNotice('ACTIVE')
         appendEvent(item.hostname, 'verifyActive', body.domain?.activatedAt ?? undefined)
       } else if (nextState === 'FAILED') {
+        // the reason stands on the domain's card; an earlier success message must not stay above it
+        setVerifyNotice(null)
         appendEvent(item.hostname, 'verifyFailed', body.domain?.updatedAt)
       } else {
         setVerifyNotice('PENDING_DNS')
@@ -636,6 +692,8 @@ export function SiteDomainsWorkbench({
         staticRouteRemoved: Boolean(body.staticRouteRemoved),
       })
       appendEvent(removedHost, 'unbindCompleted', body.domain?.removedAt ?? undefined)
+      setVerifyNotice(null)
+      setFindings((prev) => Object.fromEntries(Object.entries(prev).filter(([hostname]) => hostname !== removedHost)))
       closeUnbindDialog(false)
       queueMicrotask(() => {
         detachedReceiptRef.current?.focus()
@@ -695,7 +753,14 @@ export function SiteDomainsWorkbench({
         BIND_CREATED: createdWithoutTarget ? (locale === 'en' ? cnameEn : cnameZh).createdTxtOnlyNotice : c.bind.createdNotice,
         BIND_UPDATED: c.bind.updatedNotice,
         PENDING_PROBE: c.verify.pendingProbeNotice,
-        PENDING_DNS: dnsFindings ? describeDnsFindings(c, dnsFindings) : c.verify.pendingDnsNotice,
+        PENDING_DNS: findings[noticeHost]
+          ? describeDnsFindings(
+              c,
+              findings[noticeHost],
+              domains.find((d) => d.hostname === noticeHost),
+              certificateService,
+            )
+          : c.verify.pendingDnsNotice,
         ACTIVE: c.verify.activeNotice,
       }[verifyNotice]
     : null
@@ -1013,6 +1078,16 @@ export function SiteDomainsWorkbench({
               const verificationState = item.verificationState ?? apiStatus
               const sslStatus = item.sslStatus ?? 'PENDING'
               const isVerifyingRow = Boolean(item.id && verifyingDomainKey === item.id)
+              const found = findings[item.hostname]
+              const records = recordState(item, found)
+              const certNext =
+                records === 'wrong'
+                  ? c.list.certFixRecords
+                  : records === 'missing'
+                    ? c.list.certAddRecords
+                    : certificateService
+                      ? c.list.certIssuing
+                      : c.list.certNoService
 
               return (
                 <li
@@ -1074,15 +1149,18 @@ export function SiteDomainsWorkbench({
                       data-failure-reason={item.failureReason ?? 'OTHER'}
                       className="rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft px-3 py-2 text-xs leading-relaxed text-danger"
                     >
-                      {describeFailureReason(c, item.failureReason)}
+                      {item.failureReason === 'DNS_RECORD_MISMATCH' && found && records === 'wrong'
+                        ? describeDnsFindings(c, found, item, certificateService)
+                        : describeFailureReason(c, item.failureReason)}
                     </p>
                   ) : null}
 
                   {item.certificateNotAfter ? <CertificateExpiry c={c} notAfter={item.certificateNotAfter} /> : null}
 
-                  {apiStatus !== 'ACTIVE' && sslStatus !== 'ISSUING' ? (
-                    <p data-certificate-missing="true" className="text-xs leading-relaxed text-ink-muted">
-                      {c.list.certMissing}
+                  {/* CAA and certificate failures are explained by the alert above */}
+                  {apiStatus !== 'ACTIVE' && sslStatus !== 'ISSUING' && (apiStatus !== 'FAILED' || records === 'wrong') ? (
+                    <p data-certificate-missing={records} className="text-xs leading-relaxed text-ink-muted">
+                      {certNext}
                     </p>
                   ) : null}
 
