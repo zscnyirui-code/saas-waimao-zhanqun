@@ -177,8 +177,13 @@ export function TenantDetailWorkbench({
   const staffRole = liveDetail?.staff?.staffRole
   const canGovern = !staffRole || TENANT_GOVERNANCE_ROLES.includes(staffRole)
 
-  // A frozen tenant can only be unfrozen and the reverse
-  const activeFreezeMode = isLive ? (detail?.tenant.status === 'SUSPENDED' ? 'unfreeze' : 'freeze') : freezeMode
+  // A frozen tenant can only be unfrozen and the reverse. A site freeze with no enforcement record has no other way out.
+  const unrecordedFreeze = Boolean(isLive && detail?.tenant.unrecordedSiteFreeze && detail.tenant.status !== 'SUSPENDED')
+  const activeFreezeMode = isLive
+    ? detail?.tenant.status === 'SUSPENDED' || (unrecordedFreeze && freezeMode === 'unfreeze')
+      ? 'unfreeze'
+      : 'freeze'
+    : freezeMode
 
   const handleFreezeSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -478,6 +483,7 @@ export function TenantDetailWorkbench({
                 type="button"
                 data-ops-action="freeze-toggle"
                 onClick={() => {
+                  setFreezeMode('freeze')
                   setFreezeReasonError(false)
                   setFreezeNotice('')
                   setFreezeModalOpen(true)
@@ -485,6 +491,22 @@ export function TenantDetailWorkbench({
                 className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-sm font-medium text-ink hover:bg-surface-hover"
               >
                 {td.actions.freezeButton}
+              </button>
+            ) : null}
+
+            {canGovern && unrecordedFreeze ? (
+              <button
+                type="button"
+                data-ops-action="unfreeze-site"
+                onClick={() => {
+                  setFreezeMode('unfreeze')
+                  setFreezeReasonError(false)
+                  setFreezeNotice('')
+                  setFreezeModalOpen(true)
+                }}
+                className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-sm font-medium text-ink hover:bg-surface-hover"
+              >
+                {isEn ? 'Unfreeze site' : '解除站点冻结'}
               </button>
             ) : null}
 
