@@ -92,6 +92,22 @@ export async function recordScan(tx: Queryable, sha256: string, scan: 'CLEAN' | 
   await tx.query(`UPDATE source_file SET scan_status = 'CLEAN' WHERE tenant_id = app_tenant_id() AND sha256 = $1 AND scan_status = 'PENDING'`, [sha256])
 }
 
+/** A file refused only for its name takes the new name and gets a new parse attempt. A virus refusal is never reopened. */
+export async function reopenRefused(tx: Queryable, sha256: string, input: { fileName: string; mimeType: string }, fileKind: string): Promise<void> {
+  const res = await tx.query<{ id: string }>(
+    `UPDATE source_file SET file_name = $2, mime_type = $3, kind = $4, scan_status = 'PENDING', scan_reason = NULL, parse_status = 'PENDING', parse_error = NULL
+      WHERE tenant_id = app_tenant_id() AND sha256 = $1 AND scan_status = 'REJECTED' AND parse_error = 'WRONG_FORMAT' RETURNING id`,
+    [sha256, input.fileName, input.mimeType, fileKind],
+  )
+  if (!res.rows[0]) return
+  await tx.query(
+    `INSERT INTO parse_job (tenant_id, source_file_id, attempt, pipeline_version)
+     SELECT tenant_id, source_file_id, max(attempt) + 1, max(pipeline_version) FROM parse_job
+      WHERE tenant_id = app_tenant_id() AND source_file_id = $1 GROUP BY tenant_id, source_file_id`,
+    [res.rows[0].id],
+  )
+}
+
 /** Stores the file once per workspace and content. Returns null when the bytes are not the declared type. */
 export async function storeUpload(
   db: Db,
@@ -111,6 +127,8 @@ export async function storeUpload(
   return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
     if (!(await canWrite(tx))) throw new AppError('forbidden', 'insufficient permission to upload assets')
     await tx.query(`SELECT pg_advisory_xact_lock(hashtextextended(app_tenant_id()::text || $1, 0))`, [sha256])
+    const fileKind = meta.mimeType === 'application/pdf' ? 'PDF' : 'IMAGE'
+    await reopenRefused(tx, sha256, meta, fileKind)
     const existing = await tx.query<{ id: string; source_file_id: string | null }>(
       `SELECT id, source_file_id FROM asset WHERE tenant_id = app_tenant_id() AND sha256 = $1 ORDER BY created_at LIMIT 1`,
       [sha256],
@@ -126,7 +144,7 @@ export async function storeUpload(
     await tx.query(
       `INSERT INTO source_file (tenant_id, kind, file_name, mime_type, size_bytes, sha256, storage_key, uploaded_by)
        VALUES (app_tenant_id(), $1, $2, $3, $4, $5, $6, app_user_id()) ON CONFLICT (tenant_id, sha256) DO NOTHING`,
-      [meta.mimeType === 'application/pdf' ? 'PDF' : 'IMAGE', meta.fileName, meta.mimeType, bytes.byteLength, sha256, key],
+      [fileKind, meta.fileName, meta.mimeType, bytes.byteLength, sha256, key],
     )
     const source = await tx.query<{ id: string }>(`SELECT id FROM source_file WHERE tenant_id = app_tenant_id() AND sha256 = $1`, [sha256])
     const sourceId = source.rows[0]?.id

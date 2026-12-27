@@ -12,6 +12,7 @@ import { memberMay } from '@/server/member-may'
 import { listLibraryAssets } from '@/server/merchant-assets'
 import { requireSession } from '@/server/session'
 import { AssetsDesktopLive } from './assets-desktop-live'
+import { LIVE_ASSETS_COPY } from './assets-live-model'
 import { DEFAULT_DIRECT_UPLOAD_MAX_BYTES } from './direct-upload/asset-direct-upload-model'
 import findEn from './find/messages.en.json'
 import findZhCN from './find/messages.zh-CN.json'
@@ -65,6 +66,7 @@ export default async function AssetsPage({ searchParams }: { searchParams: Promi
                   ) : null}
                   {asset.fileName}
                 </a>
+                {asset.scanRefused ? <p className="mt-1 text-xs text-danger">{LIVE_ASSETS_COPY[locale === 'en' ? 'en' : 'zh-CN'].scanRefused}</p> : null}
               </li>
             ))}
           </ul>

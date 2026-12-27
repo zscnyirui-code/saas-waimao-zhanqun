@@ -4,7 +4,7 @@ import type { Db, Queryable } from '@platform/db'
 import { RESERVED_WORKSPACE_SLUGS } from '@/app/signup/signup-model'
 import { getDefaultStorefrontPublishBundle } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
-import { InfectedUpload, screenUpload } from '@/server/virus-scan'
+import { InfectedUpload, screenUpload, VIRUS_REASON } from '@/server/virus-scan'
 
 export const BRAND_TONES = ['TECHNICAL', 'INDUSTRIAL', 'PREMIUM', 'FRIENDLY'] as const
 export type BrandTone = (typeof BRAND_TONES)[number]
@@ -75,6 +75,9 @@ export class BrandFailure extends Error {
   }
 }
 
+/** By content, not by link: a logo sent as a file has no source_file of its own. */
+const NOT_REFUSED = `NOT EXISTS (SELECT 1 FROM source_file s WHERE s.tenant_id = asset.tenant_id AND s.sha256 = asset.sha256
+                       AND s.scan_status = 'REJECTED' AND s.scan_reason LIKE '${VIRUS_REASON}%')`
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/
 const MAX_LOGO_BYTES = 1024 * 1024
@@ -109,7 +112,7 @@ export async function listBrands(db: Db, session: AdminSession) {
   return asMember(db, session, async (tx) => {
     const brands = await tx.query<Record<string, unknown>>(`${SELECT_BRAND} WHERE tenant_id = $1::uuid ORDER BY created_at, id`, [session.tenantId])
     const images = await tx.query<{ id: string }>(
-      `SELECT id FROM asset WHERE tenant_id = $1::uuid AND kind = 'IMAGE' AND mime_type IN ('image/png', 'image/jpeg', 'image/webp')
+      `SELECT id FROM asset WHERE tenant_id = $1::uuid AND kind = 'IMAGE' AND mime_type IN ('image/png', 'image/jpeg', 'image/webp') AND ${NOT_REFUSED}
        ORDER BY created_at DESC LIMIT 24`,
       [session.tenantId],
     )
@@ -168,10 +171,10 @@ export function readLogoImage(bytes: Uint8Array): LogoImage | null {
 export async function readAssetImage(db: Db, session: AdminSession, assetId: string): Promise<LogoImage | null> {
   if (!UUID_RE.test(assetId)) return null
   const key = await asMember(db, session, async (tx) => {
-    const res = await tx.query<{ storage_key: string }>(`SELECT storage_key FROM asset WHERE tenant_id = $1::uuid AND id = $2::uuid AND kind = 'IMAGE'`, [
-      session.tenantId,
-      assetId,
-    ])
+    const res = await tx.query<{ storage_key: string }>(
+      `SELECT storage_key FROM asset WHERE tenant_id = $1::uuid AND id = $2::uuid AND kind = 'IMAGE' AND ${NOT_REFUSED}`,
+      [session.tenantId, assetId],
+    )
     return res.rows[0]?.storage_key
   })
   const storage = getDefaultStorefrontPublishBundle()?.storage
@@ -189,6 +192,11 @@ export async function storeLogo(tx: Queryable, session: AdminSession, file: Uint
   const bundle = getDefaultStorefrontPublishBundle()
   if (!bundle?.staticRootDir) throw new BrandFailure('storage_unavailable')
   const sha256 = createHash('sha256').update(file).digest('hex')
+  const refused = await tx.query(
+    `SELECT 1 FROM source_file WHERE tenant_id = $1::uuid AND sha256 = $2 AND scan_status = 'REJECTED' AND scan_reason LIKE '${VIRUS_REASON}%'`,
+    [session.tenantId, sha256],
+  )
+  if (refused.rows.length) throw new BrandFailure('virus_found')
   const key = `brand-logos/${session.tenantId}/${sha256}.${image.ext}`
   await bundle.storage.putObject({ tenantId: session.tenantId, path: key, body: file, contentType: image.mime })
   const res = await tx.query<{ id: string }>(
@@ -240,7 +248,10 @@ export async function saveBrand(db: Db, session: AdminSession, input: BrandInput
         logoAssetId = await storeLogo(tx, session, input.logoFile)
       } else if (input.logoAssetId) {
         const own = UUID_RE.test(input.logoAssetId)
-          ? await tx.query(`SELECT 1 FROM asset WHERE tenant_id = $1::uuid AND id = $2::uuid AND kind = 'IMAGE'`, [session.tenantId, input.logoAssetId])
+          ? await tx.query(`SELECT 1 FROM asset WHERE tenant_id = $1::uuid AND id = $2::uuid AND kind = 'IMAGE' AND ${NOT_REFUSED}`, [
+              session.tenantId,
+              input.logoAssetId,
+            ])
           : { rows: [] }
         if (!own.rows.length) throw new BrandFailure('invalid_logo')
         logoAssetId = input.logoAssetId
