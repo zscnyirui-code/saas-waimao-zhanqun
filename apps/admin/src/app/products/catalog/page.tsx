@@ -4,6 +4,7 @@ import { parseCatalogViewState } from '@/components/desktop/catalog-data'
 import { type MerchantProductsSnapshotView, ProductsCatalogWorkbench } from '@/components/desktop/catalog-products'
 import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
 import { getDb } from '@/server/db'
+import { memberMay } from '@/server/member-may'
 import { listMerchantProductsSnapshot } from '@/server/merchant-catalog-ledger'
 import { requireSession } from '@/server/session'
 import attributeEn from '../custom-attributes/new/en.json'
@@ -34,6 +35,7 @@ export default async function ProductsCatalogPage({ searchParams }: { searchPara
         initialState={parseCatalogViewState(params.state)}
         liveEnabled={true}
         initialSnapshot={initialSnapshot}
+        canWrite={await memberMay(session, 'product.manage')}
       />
     </AppShell>
   )

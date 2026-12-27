@@ -1,4 +1,6 @@
+import { isAppError } from '@platform/core'
 import { isValidUuid, jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
+import { announceSlipPayment } from '@/server/bank-slip-webhook'
 import { getDb } from '@/server/db'
 import {
   createBankSlipSchema,
@@ -31,9 +33,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ req
     if (!isValidUuid(requestId)) return jsonFailure('not_found')
     const parsed = createBankSlipSchema.safeParse(auth.body)
     if (!parsed.success) return jsonFailure('invalid_input')
-    const result = await submitOrReconcileBankSlip(await getDb(), auth.session, requestId, parsed.data)
+    const db = await getDb()
+    const result = await submitOrReconcileBankSlip(db, auth.session, requestId, parsed.data)
+    if (result.settledNow) announceSlipPayment(db, auth.session, result.paymentRequest)
     return jsonOk(result, 201)
   } catch (error) {
+    if (isAppError(error) && (error.message === 'over_due' || error.message === 'possible_duplicate'))
+      return jsonFailure('conflict', 409, { reason: error.message })
     return mapRouteError(error)
   }
 }
@@ -46,9 +52,13 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ re
     if (!isValidUuid(requestId)) return jsonFailure('not_found')
     const parsed = reviewBankSlipSchema.safeParse(auth.body)
     if (!parsed.success || !parsed.data.slipId) return jsonFailure('invalid_input')
-    const result = await reviewMerchantBankSlip(await getDb(), auth.session, requestId, parsed.data.slipId, parsed.data)
+    const db = await getDb()
+    const result = await reviewMerchantBankSlip(db, auth.session, requestId, parsed.data.slipId, parsed.data)
+    if (result.settledNow) announceSlipPayment(db, auth.session, result.paymentRequest)
     return jsonOk(result)
   } catch (error) {
+    if (isAppError(error) && (error.message === 'over_due' || error.message === 'possible_duplicate'))
+      return jsonFailure('conflict', 409, { reason: error.message })
     return mapRouteError(error)
   }
 }

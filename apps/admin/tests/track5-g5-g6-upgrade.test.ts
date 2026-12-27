@@ -52,7 +52,7 @@ import { approveAndSendMerchantQuote, createMerchantQuoteDraft } from '@/server/
 import { createHomeDraft, saveDraft } from '@/server/pages'
 import { loadF8CampaignsWorkspace } from '@/server/r3-marketing-store'
 import { loadG5LiveReleasePages, loadG5SearchWorkspace, loadG5SiteRouteCatalog, loadG6OpenApiWorkspace } from '@/server/r3r4-growth-store'
-import { ONE_TIME_WEBHOOK_RECEIPT_COOKIE } from '@/server/tenant-webhooks'
+import { decodeOneTimeWebhookReceiptCookie, ONE_TIME_WEBHOOK_RECEIPT_COOKIE } from '@/server/tenant-webhooks'
 
 type Row = Record<string, unknown>
 type Fields = Record<string, string | readonly string[]>
@@ -276,6 +276,7 @@ describe('Track 5 G5, G6 & F8-03 Real-Flow Upgrades (G6-01..03, G5-01..03, F8-03
   }
 
   beforeAll(async () => {
+    process.env.FIELD_ENCRYPTION_KEY = Buffer.alloc(32, 7).toString('base64') // webhook signing secrets are stored encrypted
     tdb = await createTestDb()
     db = createEntryDb(tdb.appDriver, 'admin')
     edgeDb = createEntryDb(tdb.appDriver, 'edge')
@@ -502,9 +503,13 @@ describe('Track 5 G5, G6 & F8-03 Real-Flow Upgrades (G6-01..03, G5-01..03, F8-03
       const hook = wsBefore.webhooks.find((w) => w.targetUrl === 'https://erp.merchant-a.example/webhooks/events')
       if (!hook) throw new Error('Expected created webhook endpoint')
 
-      const sigRefRow = (await sql<{ signing_secret_ref: string }>('SELECT signing_secret_ref FROM tenant_webhook_endpoint WHERE id = $1::uuid', [hook.id]))[0]
-      const hookSigRef = String(sigRefRow?.signing_secret_ref ?? '')
+      const receipt = decodeOneTimeWebhookReceiptCookie(decodeURIComponent(cookieVal), { tenantId: tenantA.tenantId, userId: tenantA.ownerId })
+      const hookSigRef = String(receipt?.issuedCredential ?? '')
       expect(hookSigRef.startsWith('tphook_')).toBe(true)
+      // Stored as ciphertext, never as the issued secret
+      const sigRefRow = (await sql<{ signing_secret_ref: string }>('SELECT signing_secret_ref FROM tenant_webhook_endpoint WHERE id = $1::uuid', [hook.id]))[0]
+      expect(String(sigRefRow?.signing_secret_ref)).toMatch(/^enc:v1:/)
+      expect(String(sigRefRow?.signing_secret_ref)).not.toContain(hookSigRef)
 
       // SSR check: one-time signing credential banner appears on /settings/data-api
       mocks.session.mockResolvedValue({ tenantId: tenantA.tenantId, userId: tenantA.ownerId })

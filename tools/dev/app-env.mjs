@@ -22,6 +22,43 @@ const deriveOpsSessionSecret = (sessionSecret) =>
 /** 应用绝不能拿到的变量：库所有者的连接串、超级用户口令。继承来的要去掉，应用定义里的 env 也塞不回来 */
 export const NEVER_TO_APPS = Object.freeze(['DATABASE_OWNER_URL', 'PGPASSWORD'])
 
+// Every documented spelling of the Turnstile pair: infra/deploy/README.md uses the lower-case secrets.json names,
+// .env.example the upper-case variable names, and the sign-up page also reads NEXT_PUBLIC_TURNSTILE_SITE_KEY.
+const TURNSTILE_SITE_NAMES = ['turnstile_site_key', 'TURNSTILE_SITE_KEY', 'NEXT_PUBLIC_TURNSTILE_SITE_KEY']
+const TURNSTILE_SECRET_NAMES = ['turnstile_secret_key', 'turnstile_secret', 'TURNSTILE_SECRET_KEY']
+
+/**
+ * Put the Turnstile pair from secrets.json (or, failing that, the inherited environment) into env.
+ * Returns a start-log line that carries names only, never values.
+ * @param {Record<string, string>} env the environment being handed to the process (changed in place)
+ * @param {Record<string, unknown>} secrets contents of .data/secrets.json
+ * @param {{secret?: boolean}} [o] secret: false for a process that only writes pages and must not hold the secret key
+ */
+export function applyTurnstileKeys(env, secrets, { secret = true } = {}) {
+  const find = (names) => {
+    for (const [source, where] of [
+      [secrets, '.data/secrets.json'],
+      [env, 'environment'],
+    ]) {
+      for (const name of names) {
+        const value = typeof source?.[name] === 'string' ? source[name].trim() : ''
+        if (value) return { value, label: `${name} (${where})` }
+      }
+    }
+    return null
+  }
+  const site = find(TURNSTILE_SITE_NAMES)
+  const key = find(TURNSTILE_SECRET_NAMES)
+  delete env.NEXT_PUBLIC_TURNSTILE_SITE_KEY
+  delete env.TURNSTILE_SECRET_KEY
+  if (site) env.TURNSTILE_SITE_KEY = site.value
+  if (key && secret) env.TURNSTILE_SECRET_KEY = key.value
+  if (site && key) return `Turnstile: key pair loaded from ${site.label} and ${key.label}.`
+  if (site) return `Turnstile: incomplete key pair: ${site.label} is set, turnstile_secret_key is not. The bot check cannot pass.`
+  if (key) return `Turnstile: incomplete key pair: ${key.label} is set, turnstile_site_key is not. The bot check cannot pass.`
+  return `Turnstile: no key read under ${[...TURNSTILE_SITE_NAMES, ...TURNSTILE_SECRET_NAMES].join(', ')}.`
+}
+
 /**
  * 构造交给应用的环境变量。
  * @param {object} o
@@ -49,6 +86,18 @@ export function buildAppEnv({ baseEnv, def, secrets, pgPort, dbName }) {
     FIELD_ENCRYPTION_KEY: secrets?.field_encryption_key,
     ...(def.env || {}),
   })
+  // D3-11 收买家回信：两项都配了才开启。后台只拿收信域名（给回复地址用），验签密钥只给接收回调的买家站进程
+  const inboundDomain = secrets?.inbound_mail_domain
+  const inboundSecret = secrets?.resend_inbound_webhook_secret
+  if (inboundDomain && inboundSecret && (def.db === 'edge' || def.db === 'admin' || def.db === 'all')) {
+    env.INBOUND_MAIL_DOMAIN = inboundDomain
+    if (def.db !== 'admin') env.INBOUND_MAIL_WEBHOOK_SECRET = inboundSecret
+  }
+  // The platform's payment account is for the merchant admin only, and only from the secrets file
+  for (const key of ['airwallex_client_id', 'airwallex_api_key', 'airwallex_webhook_secret', 'airwallex_env']) {
+    delete env[key.toUpperCase()]
+    if (def.name === 'admin') env[key.toUpperCase()] = secrets?.[key]
+  }
   if (def.db) {
     const login = typeof def.db === 'string' && Object.hasOwn(DB_LOGINS, def.db) ? DB_LOGINS[def.db] : null
     if (!login) return { ok: false, code: 'bad_db', message: `stack.config.json 里 ${def.name} 的 db 写法不对：${def.db}` }

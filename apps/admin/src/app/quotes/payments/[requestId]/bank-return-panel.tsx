@@ -6,6 +6,7 @@ import { type FormEvent, useId, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
 import { Input } from '@/components/ui/input'
+import { OneTimeCodeInput } from '@/components/ui/one-time-code-input'
 import { Textarea } from '@/components/ui/textarea'
 import type { listBankReturns } from '@/server/bank-return-api'
 import enMessages from './messages.en.json'
@@ -150,20 +151,7 @@ export function BankReturnPanel({ requestId, locale, initial }: { requestId: str
               />,
               copy.referenceHint,
             )}
-            {field(
-              'code',
-              copy.code,
-              <Input
-                id={`${id}-code`}
-                name="code"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                pattern="[0-9]{6}"
-                maxLength={6}
-                required
-                className="min-h-11"
-              />,
-            )}
+            {field('code', copy.code, <OneTimeCodeInput id={`${id}-code`} name="code" autoComplete="one-time-code" minLength={6} required />)}
           </div>
           {field('reason', copy.reason, <Textarea id={`${id}-reason`} name="reason" maxLength={500} required />)}
           <label className="flex min-h-11 items-start gap-3 type-body text-ink">

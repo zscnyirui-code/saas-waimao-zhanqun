@@ -184,6 +184,8 @@ export function MobileShareActionSheet({ open, onOpenChange, locale, shareUrl, s
 }
 
 export interface MobileInquiryMoreSheetProps {
+  /** false: only what a member who may not reply can do */
+  readonly canReply?: boolean
   readonly open: boolean
   readonly onOpenChange: (open: boolean) => void
   readonly locale: string
@@ -193,7 +195,16 @@ export interface MobileInquiryMoreSheetProps {
   readonly onCopyLink: () => void
 }
 
-export function MobileInquiryMoreSheet({ open, onOpenChange, locale, onAssign, onMarkSpam, onExport, onCopyLink }: MobileInquiryMoreSheetProps) {
+export function MobileInquiryMoreSheet({
+  canReply = true,
+  open,
+  onOpenChange,
+  locale,
+  onAssign,
+  onMarkSpam,
+  onExport,
+  onCopyLink,
+}: MobileInquiryMoreSheetProps) {
   const c = locale === 'en' ? en : zhCN
 
   return (
@@ -205,10 +216,12 @@ export function MobileInquiryMoreSheet({ open, onOpenChange, locale, onAssign, o
       closeLabel={c.common.close}
       cancelLabel={c.common.cancel}
       options={[
-        { id: 'assign', label: c.inquiryMore.assign, description: c.inquiryMore.assignDesc, onSelect: onAssign },
+        ...(canReply ? [{ id: 'assign', label: c.inquiryMore.assign, description: c.inquiryMore.assignDesc, onSelect: onAssign }] : []),
         { id: 'copy-link', label: c.inquiryMore.copyLink, description: c.inquiryMore.copyLinkDesc, onSelect: onCopyLink },
         { id: 'export', label: c.inquiryMore.export, description: c.inquiryMore.exportDesc, onSelect: onExport },
-        { id: 'mark-spam', label: c.inquiryMore.markSpam, description: c.inquiryMore.markSpamDesc, variant: 'danger', onSelect: onMarkSpam },
+        ...(canReply
+          ? [{ id: 'mark-spam', label: c.inquiryMore.markSpam, description: c.inquiryMore.markSpamDesc, variant: 'danger' as const, onSelect: onMarkSpam }]
+          : []),
       ]}
     />
   )

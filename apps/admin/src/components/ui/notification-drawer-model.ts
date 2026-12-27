@@ -4,30 +4,51 @@ import { z } from 'zod'
 export const NOTIFICATION_CATEGORIES = ['all', 'inquiries', 'site', 'system'] as const
 export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number]
 
-export type NotificationDestinationHref = '/inquiries' | '/quotes' | '/site/releases' | '/site/domains' | '/facts' | '/marketing' | '/wallet' | '/settings'
+export type NotificationDestinationHref =
+  | '/inquiries'
+  | '/quotes'
+  | '/site/releases'
+  | '/site/domains'
+  | '/facts'
+  | '/marketing'
+  | '/wallet'
+  | '/settings'
+  | '/settings/enforcement'
 
 export interface RawNotificationItem {
   id: string
+  quoteApproval?: { quoteId: string; reason: string | null }
+  publishFailure?: { reason: string }
   eventType: string | null
   createdAt: string
+  paymentRequestId?: string
   readAt: string | null
   inquiry?: { id: string; country: string | null; product: string | null; quantity: number | null }
   bankAccount?: { event: 'added' | 'activated'; bankName: string; accountLast4: string; currency: string }
+  notice?: { title: Record<string, string>; body: Record<string, string> }
 }
 
 export interface NotificationViewItem {
   id: string
   category: Exclude<NotificationCategory, 'all'>
   title: string
+  body?: string
   createdAt: string
   formattedTime: string
   read: boolean
   readAt: string | null
-  targetHref: NotificationDestinationHref | `/inquiries/${string}` | '/settings/payments'
+  targetHref:
+    | NotificationDestinationHref
+    | `/inquiries/${string}`
+    | `/quotes/payments/${string}`
+    | '/settings/payments'
+    | '/automation/approvals'
+    | `/quotes/editor/${string}`
   destinationLabel: string
 }
 
 export interface NotificationDrawerMessages {
+  publishFailed: Record<string, string>
   bellAriaUnloaded: string
   bellAriaWithUnread: string
   drawerTitle: string
@@ -41,6 +62,7 @@ export interface NotificationDrawerMessages {
   readBadge: string
   unreadBadge: string
   fallbackEventTitle: string
+  approvalsDestinationLabel: string
   bankAccountAddedTitle: string
   bankAccountActivatedTitle: string
   loading: string
@@ -80,6 +102,9 @@ const isoTimestampSchema = z.iso.datetime()
 
 const rawNotificationItemSchema = z.object({
   id: z.guid(),
+  paymentRequestId: z.guid().optional(),
+  quoteApproval: z.object({ quoteId: z.guid(), reason: z.string().nullable() }).optional(),
+  publishFailure: z.object({ reason: z.string() }).optional(),
   eventType: z.string().nullable(),
   createdAt: isoTimestampSchema,
   readAt: isoTimestampSchema.nullable(),
@@ -87,6 +112,7 @@ const rawNotificationItemSchema = z.object({
   bankAccount: z
     .object({ event: z.enum(['added', 'activated']), bankName: z.string(), accountLast4: z.string().length(4), currency: z.string().length(3) })
     .optional(),
+  notice: z.object({ title: z.record(z.string(), z.string()), body: z.record(z.string(), z.string()) }).optional(),
 })
 
 const notificationsResponseSchema = z.object({
@@ -137,6 +163,9 @@ export function resolveEventRouteAndCategory(eventType: string | null): {
 } {
   if (!eventType) return { category: 'system', targetHref: '/settings' }
 
+  if (eventType.startsWith('enforcement.') || eventType.startsWith('appeal.')) {
+    return { category: 'system', targetHref: '/settings/enforcement' }
+  }
   if (eventType.startsWith('inquiry.')) {
     return { category: 'inquiries', targetHref: '/inquiries' }
   }
@@ -146,10 +175,10 @@ export function resolveEventRouteAndCategory(eventType: string | null): {
   if (eventType.startsWith('site.')) {
     return { category: 'site', targetHref: '/site/releases' }
   }
-  if (eventType.startsWith('domain.') || eventType.startsWith('certificate.')) {
+  if (eventType.startsWith('domain.')) {
     return { category: 'site', targetHref: '/site/domains' }
   }
-  if (eventType.startsWith('fact.') || eventType.startsWith('facts.')) {
+  if (eventType.startsWith('certificate.') || eventType.startsWith('fact.') || eventType.startsWith('facts.')) {
     return { category: 'site', targetHref: '/facts' }
   }
   if (eventType.startsWith('social.') || eventType.startsWith('autopilot.') || eventType.startsWith('content_plan.') || eventType.startsWith('post.')) {
@@ -173,6 +202,10 @@ export function parseNotificationsPayload(payload: unknown): ParsedNotifications
   }
 }
 
+function pickNoticeText(text: Record<string, string> | undefined, locale: string): string | undefined {
+  return text?.[locale === 'en' ? 'en' : 'zh-CN'] ?? Object.values(text ?? {})[0]
+}
+
 /**
  * 转换为安全的本地化通知视图项，剔除原始事件编码与无关扩展字段。
  */
@@ -180,7 +213,13 @@ export function toNotificationViewItems(rawItems: readonly RawNotificationItem[]
   const eventMap = new Map(Object.entries(copy.events))
   return rawItems.map((raw) => {
     const { category, targetHref } = resolveEventRouteAndCategory(raw.eventType)
-    const localizedTitle = (raw.eventType !== null ? eventMap.get(raw.eventType) : undefined) ?? copy.fallbackEventTitle
+    const eventTitle = (raw.eventType !== null ? eventMap.get(raw.eventType) : undefined) ?? copy.fallbackEventTitle
+    const failureTitle = raw.publishFailure ? (copy.publishFailed[raw.publishFailure.reason] ?? copy.publishFailed.unknown) : undefined
+    const localizedTitle = failureTitle ?? (raw.quoteApproval?.reason ? `${eventTitle}: ${raw.quoteApproval.reason}` : eventTitle)
+    // Those who decide go to the queue; the author goes back to the quote.
+    const decides = raw.eventType === 'quote.approval_requested' || raw.eventType === 'quote.approval_reminder'
+    const approval = raw.quoteApproval
+    const approvalHref = approval ? (decides ? ('/automation/approvals' as const) : (`/quotes/editor/${approval.quoteId}` as const)) : null
     return {
       id: raw.id,
       category,
@@ -191,13 +230,22 @@ export function toNotificationViewItems(rawItems: readonly RawNotificationItem[]
               .replace('{bank}', raw.bankAccount.bankName)
               .replace('{tail}', raw.bankAccount.accountLast4)
               .replace('{currency}', raw.bankAccount.currency)
-          : localizedTitle,
+          : (pickNoticeText(raw.notice?.title, locale) ?? localizedTitle),
+      body: pickNoticeText(raw.notice?.body, locale),
       createdAt: raw.createdAt,
       formattedTime: `${raw.createdAt.slice(0, 19).replace('T', ' ')} UTC`,
       read: raw.readAt !== null,
       readAt: raw.readAt,
-      targetHref: raw.inquiry ? (`/inquiries/${raw.inquiry.id}` as const) : raw.bankAccount ? '/settings/payments' : targetHref,
-      destinationLabel: copy.destinations[targetHref],
+      targetHref:
+        approvalHref ??
+        (raw.inquiry
+          ? (`/inquiries/${raw.inquiry.id}` as const)
+          : raw.bankAccount
+            ? '/settings/payments'
+            : raw.paymentRequestId
+              ? (`/quotes/payments/${raw.paymentRequestId}` as const)
+              : targetHref),
+      destinationLabel: approval && decides ? copy.approvalsDestinationLabel : copy.destinations[targetHref],
     }
   })
 }

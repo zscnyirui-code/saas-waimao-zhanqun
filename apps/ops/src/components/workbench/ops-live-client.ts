@@ -95,6 +95,7 @@ export interface OpsLiveSectionData {
   readonly connected: boolean
   readonly staff?: OpsVerifiedStaff
   readonly tenants?: readonly OpsTenantRecord[]
+  readonly tenantWallets?: Readonly<Record<string, string>>
   readonly reports?: readonly OpsAbuseReportRecord[]
   readonly auditLogs?: readonly OpsAuditLogRecord[]
   readonly staffDirectory?: readonly OpsStaffDirectoryEntry[]

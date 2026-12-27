@@ -10,19 +10,20 @@ const browser = vi.hoisted(() => ({ getDb: vi.fn(), session: { tenantId: '', use
 vi.mock('@/server/db', () => ({ getDb: browser.getDb }))
 vi.mock('@/server/session', () => ({ currentSession: async () => browser.session, requireSession: async () => browser.session }))
 vi.mock('@/server/demo-workspace-guard', () => ({ isUnprovisionedLocalDemoSession: async () => false }))
-vi.mock('next-intl/server', () => ({ getLocale: async () => 'zh-CN' }))
+vi.mock('next-intl/server', () => ({ getLocale: async () => 'zh-CN', getTranslations: async () => (key: string) => key }))
 vi.mock('@/components/app-shell', () => ({ AppShell: (props: { children: ReactNode }) => props.children }))
 
 import { demoHomePage } from '@/app/editor/demo-page'
 import EditorFormDesignerPage from '@/app/editor/form-designer/page'
+import EditorPage from '@/app/editor/page'
 import { toPuckData } from '@/editor/puck-data'
 import { createHomeDraft, saveDraft } from '@/server/pages'
 
-function propsWithSite(node: unknown): Record<string, unknown> | undefined {
-  if (Array.isArray(node)) return node.map(propsWithSite).find(Boolean)
+function propsWith(key: string, node: unknown): Record<string, unknown> | undefined {
+  if (Array.isArray(node)) return node.map((child) => propsWith(key, child)).find(Boolean)
   const props = (node as ReactElement<Record<string, unknown>> | null)?.props
   if (!props) return undefined
-  return 'siteSummary' in props ? props : propsWithSite(props.children)
+  return key in props ? props : propsWith(key, props.children)
 }
 
 describe('editor roles and form designer language', () => {
@@ -73,7 +74,20 @@ describe('editor roles and form designer language', () => {
   })
 
   it('gives the form designer the site language under a zh-CN console', async () => {
-    const props = propsWithSite(await EditorFormDesignerPage())
+    const props = propsWith('siteSummary', await EditorFormDesignerPage())
     expect(props).toMatchObject({ locale: 'zh-CN', siteId, contentLocale: 'en' })
+  })
+
+  it('shows the editor and the form designer read-only to roles without page.edit', async () => {
+    for (const [role, canEdit] of [
+      ['OWNER', true],
+      ['SALES', false],
+      ['VIEWER', false],
+    ] as const) {
+      browser.session = as(role)
+      expect(propsWith('requiredBlockIds', await EditorPage()), role).toMatchObject({ canEdit })
+      expect(propsWith('siteSummary', await EditorFormDesignerPage()), role).toMatchObject({ initialReadOnly: !canEdit })
+    }
+    browser.session = as('OWNER')
   })
 })

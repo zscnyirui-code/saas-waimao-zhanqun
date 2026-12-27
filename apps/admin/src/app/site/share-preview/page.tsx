@@ -3,8 +3,10 @@ import Link from 'next/link'
 import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { LocalDemoNotice } from '@/components/local-demo-notice'
+import { roleGate } from '@/components/role-gate'
 import { Button } from '@/components/ui/button'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
+import { memberMay } from '@/server/member-may'
 import { requireSession } from '@/server/session'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
@@ -45,9 +47,13 @@ function SharePreviewHeaderNav({
 
 export default async function SiteSharePreviewPage() {
   const session = await requireSession()
+  const blocked = await roleGate(session, 'website', '/site/share-preview')
+  if (blocked) return blocked
   const [rawLocale, unprovisionedDemo] = await Promise.all([getLocale(), isUnprovisionedLocalDemoSession(session)])
   const locale: EnabledAdminLocale = rawLocale === 'en' ? 'en' : 'zh-CN'
   const copy = locale === 'en' ? enMessages : zhMessages
+
+  const [canPreview, canWeekly] = await Promise.all([memberMay(session, 'site.publish'), memberMay(session, 'member.manage')])
 
   // 严格在服务端完成 36 位内部 UUID 脱敏，绝不向客户端组件属性透传原始 UUID
   const workspaceSummary = buildSharePreviewWorkspaceSummary({
@@ -70,7 +76,14 @@ export default async function SiteSharePreviewPage() {
         {unprovisionedDemo ? (
           <LocalDemoNotice locale={locale} />
         ) : (
-          <SharePreviewWorkbench key={workspaceSummary.scopeKey} locale={locale} workspaceSummary={workspaceSummary} autoFetch />
+          <SharePreviewWorkbench
+            key={workspaceSummary.scopeKey}
+            locale={locale}
+            workspaceSummary={workspaceSummary}
+            autoFetch
+            canPreview={canPreview}
+            canWeekly={canWeekly}
+          />
         )}
       </div>
     </AppShell>

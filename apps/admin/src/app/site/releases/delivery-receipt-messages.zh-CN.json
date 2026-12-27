@@ -52,6 +52,7 @@
       "previewHostLabel": "预览主机",
       "cnameTargetLabel": "边缘 CNAME 目标",
       "copyPreviewBtn": "复制预览地址",
+      "cnameNotSetUp": "尚未设置。此处显示目标地址之前，请不要添加 CNAME 记录。",
       "copyDnsBtn": "复制 CNAME 记录",
       "receiptPreview": "已复制预览地址：{value}",
       "receiptDns": "已复制边缘 CNAME 记录：{value}",

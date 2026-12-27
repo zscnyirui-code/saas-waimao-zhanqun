@@ -57,7 +57,7 @@
     },
     "portability": {
       "title": "发起可携带数据导出请求",
-      "description": "导出包生成后将签发有时效限制的受控下载链接，请在验证本人 6 位动态码后提交。",
+      "description": "客服将请求办结为“已完成”后，可在 7 天内回到本页下载您的数据文件。请验证本人 6 位动态码后提交。",
       "formatLabel": "导出文件格式",
       "formats": {
         "json": "JSON 结构化数据包（推荐）",
@@ -166,12 +166,20 @@
       "countdownValue": "距法定期限剩余 {days} 天"
     },
     "ready": {
-      "title": "可携带数据副本已准备就绪",
-      "description": "请在签名链接有效期内完成下载并妥善加密保管；链接过期后将自动失效以防泄露。",
+      "title": "您的数据文件已备好",
+      "description": "请在过期前下载。每次下载都要输入新的动态码。",
       "formatLabel": "归档格式",
-      "expiresAtLabel": "下载链接过期时间（UTC）",
+      "expiresAtLabel": "下载截止时间（UTC）",
       "downloadButton": "下载受限签名数据包",
-      "expiredNotice": "该受限签名下载链接已过有效期，如仍需获取副本请重新发起可携带导出请求。"
+      "expiredNotice": "下载期限已过。如仍需要，请重新提交请求。",
+      "file": {
+        "codeLabel": "验证器当前的 6 位动态码",
+        "button": "核实并下载我的数据",
+        "wrongCode": "动态码未通过，请等新的动态码再试。",
+        "gone": "文件已不可下载。",
+        "failed": "下载没有成功，请重试。",
+        "done": "已下载。"
+      }
     },
     "partial": {
       "title": "请求已部分完成（含受限排除项说明）",

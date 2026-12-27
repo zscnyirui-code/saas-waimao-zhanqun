@@ -13,7 +13,7 @@
   "summary": {
     "badge": "Wizard Summary",
     "title": "Confirmed Setup Configuration",
-    "description": "Synced live from your onboarding session and published industry pack catalog. Return to the wizard anytime to adjust markets or languages.",
+    "description": "Synced live from your onboarding session and published industry pack catalog. Markets and languages can be adjusted in the wizard. The owner can change the industry there only while the workspace has no product, no confirmed fact and no published site.",
     "editInWizard": "Adjust in Onboarding Wizard",
     "loading": "Loading onboarding session summary...",
     "errorTitle": "Unable to sync wizard summary right now",

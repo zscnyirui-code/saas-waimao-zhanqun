@@ -10,7 +10,8 @@ import {
 } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { loadWalletOverview } from '@/server/wallet-overview'
-import { requireActiveWalletMemberRole, toShortWalletCode } from '../../_shared'
+import { WALLET_READ_ROLES } from '@/server/wallet-roles'
+import { requireActiveMemberRole, toShortWalletCode } from '../../_shared'
 
 export const dynamic = 'force-dynamic'
 
@@ -104,8 +105,11 @@ export async function POST(request: Request): Promise<Response> {
     const { taskKey, idempotencyKey, units } = parsed.data
     const db = await getDb()
 
+    // Roles without the wallet still do charged work; they are told the outcome, never the figures
+    let seesWallet = false as boolean
     const outcome = await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
-      const role = await requireActiveWalletMemberRole(tx, session)
+      const role = await requireActiveMemberRole(tx, session)
+      seesWallet = WALLET_READ_ROLES.has(role)
       if (role === 'VIEWER') {
         return { ok: false, code: 'forbidden_viewer' } as const
       }
@@ -153,9 +157,11 @@ export async function POST(request: Request): Promise<Response> {
           {
             code: 'insufficient_balance',
             error: 'insufficient_balance',
-            currency: outcome.currency ?? null,
-            availableMicros: outcome.availableMicros ?? '0',
-            requiredMicros: outcome.requiredMicros ?? '0',
+            ...(seesWallet && {
+              currency: outcome.currency ?? null,
+              availableMicros: outcome.availableMicros ?? '0',
+              requiredMicros: outcome.requiredMicros ?? '0',
+            }),
           },
           { status: 402, headers: NO_STORE_HEADERS },
         )
@@ -165,11 +171,13 @@ export async function POST(request: Request): Promise<Response> {
           {
             code: 'budget_frozen',
             error: 'budget_frozen',
-            currency: outcome.currency ?? null,
-            monthlyCapMicros: outcome.monthlyCapMicros ?? '0',
-            monthlySpentMicros: outcome.monthlySpentMicros ?? '0',
-            requiredMicros: outcome.requiredMicros ?? '0',
-            shortfallMicros: outcome.shortfallMicros ?? '0',
+            ...(seesWallet && {
+              currency: outcome.currency ?? null,
+              monthlyCapMicros: outcome.monthlyCapMicros ?? '0',
+              monthlySpentMicros: outcome.monthlySpentMicros ?? '0',
+              requiredMicros: outcome.requiredMicros ?? '0',
+              shortfallMicros: outcome.shortfallMicros ?? '0',
+            }),
           },
           { status: 409, headers: NO_STORE_HEADERS },
         )
@@ -181,6 +189,13 @@ export async function POST(request: Request): Promise<Response> {
       return jsonFailure('external_unavailable', 503)
     }
 
+    const status = outcome.deduplicated ? 200 : 201
+    const receipt = {
+      ok: true,
+      deduplicated: Boolean(outcome.deduplicated),
+      taskKey: outcome.taskKey ?? taskKey,
+    }
+    if (!seesWallet) return jsonOk(receipt, status)
     const overview = await loadWalletOverview(session)
 
     return jsonOk(
@@ -200,7 +215,7 @@ export async function POST(request: Request): Promise<Response> {
         consumedOverrunGrant: Boolean(outcome.consumedOverrunGrantId),
         overview,
       },
-      outcome.deduplicated ? 200 : 201,
+      status,
     )
   } catch (error) {
     const pgCode = (error as { code?: unknown } | null)?.code

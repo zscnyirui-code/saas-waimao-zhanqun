@@ -16,7 +16,8 @@ import { getDb } from '@/server/db'
 
 export const dynamic = 'force-dynamic'
 
-const MAX_EXPORT_ROWS = 2000
+// Rows read per query; the export follows the cursor until the chosen range is exhausted
+const EXPORT_PAGE_ROWS = 1000
 const TOTP_CODE_RE = /^\d{6}$/
 const FORMULA_PREFIX_RE = /^[=+\-@\t\r]/
 
@@ -124,23 +125,35 @@ export async function POST(request: Request): Promise<Response> {
       const role = active.rows[0]?.role?.toUpperCase() ?? ''
       if (role !== 'OWNER' && role !== 'ADMIN') return null
 
-      const mapped = await selectAuditEvents(tx, session.tenantId, {
-        from: fromDate,
-        to: toDate,
-        actor: filterState.actor,
-        category: filterState.category,
-        limit: MAX_EXPORT_ROWS,
-      })
-
-      const normalized = normalizeAuditEventsPayload({ events: mapped }, 'IP unavailable')
-      const filtered = normalized.ok ? filterAuditEvents(normalized.events, filterState) : []
+      const lines: string[] = []
+      let before: string | undefined
+      for (;;) {
+        const page = await selectAuditEvents(tx, session.tenantId, {
+          from: fromDate,
+          to: toDate,
+          actor: filterState.actor,
+          category: filterState.category,
+          limit: EXPORT_PAGE_ROWS,
+          ...(before ? { before } : {}),
+        })
+        const normalized = normalizeAuditEventsPayload({ events: page }, 'IP unavailable')
+        for (const ev of normalized.ok ? filterAuditEvents(normalized.events, filterState) : []) {
+          lines.push(
+            [ev.code, ev.occurredAt, ev.category, ev.actorName, ev.actorRole, ev.actionKey, ev.actionSummary, ev.targetType, ev.targetCode, ev.ipDisplay]
+              .map(escapeCsvCell)
+              .join(','),
+          )
+        }
+        if (page.length < EXPORT_PAGE_ROWS) break
+        before = page[page.length - 1]?.id
+      }
 
       const receipt = normalizeAuditExportReceipt(
         {
           exportId: exportUuid,
           status: 'READY',
           createdAt,
-          recordCount: filtered.length,
+          recordCount: lines.length,
         },
         filterState,
         createdAt,
@@ -156,7 +169,7 @@ export async function POST(request: Request): Promise<Response> {
           JSON.stringify({
             exportCode: receipt.exportCode,
             format: 'csv',
-            recordCount: filtered.length,
+            recordCount: lines.length,
             category: filterState.category,
             hasActorFilter: filterState.actor.length > 0,
             from: fromDate || null,
@@ -166,17 +179,11 @@ export async function POST(request: Request): Promise<Response> {
       )
 
       const header = ['code', 'occurredAtUtc', 'category', 'actor', 'role', 'action', 'summary', 'targetType', 'targetCode', 'ip'].join(',')
-      const lines = filtered.map((ev) =>
-        [ev.code, ev.occurredAt, ev.category, ev.actorName, ev.actorRole, ev.actionKey, ev.actionSummary, ev.targetType, ev.targetCode, ev.ipDisplay]
-          .map(escapeCsvCell)
-          .join(','),
-      )
-
       return {
         exportId: receipt.exportCode,
         status: receipt.status,
         createdAt,
-        recordCount: filtered.length,
+        recordCount: lines.length,
         csv: [header, ...lines].join('\n'),
       }
     })

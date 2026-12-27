@@ -3,6 +3,7 @@
 import type { EnabledAdminLocale } from '@platform/i18n'
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { unconfirmedSpecsText } from '@/lib/product-listing-refusal'
 import { cn } from '@/lib/utils'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
@@ -20,6 +21,7 @@ import {
   isSensitiveClaimCategory,
   type ProductContentSkuRecord,
   type ProductContentWorkspaceContext,
+  type ProductHistory,
   type PublicSwitchBlockReason,
   restoreDraftFromPublished,
   type SpecSourceStatus,
@@ -27,6 +29,7 @@ import {
   sanitizeSkuRecordForDisplay,
 } from './product-content-model'
 import { ProductContentRestoreDialog } from './product-content-restore-dialog'
+import { ProductVersionHistory } from './product-version-history'
 
 export interface ProductContentWorkbenchProps {
   readonly locale: EnabledAdminLocale
@@ -36,6 +39,8 @@ export interface ProductContentWorkbenchProps {
   readonly initialReadOnly?: boolean
   /** 数据来自本租户的产品：只提交能落库的字段，任何失败都按失败显示 */
   readonly live?: boolean
+  /** 实时页每个产品的较早版本（按 apiTargetId） */
+  readonly histories?: Readonly<Record<string, ProductHistory>>
   readonly enableLiveFetch?: boolean
 }
 
@@ -84,6 +89,7 @@ export function ProductContentWorkbench({
   initialReadOnly = false,
   enableLiveFetch = false,
   live = false,
+  histories,
 }: ProductContentWorkbenchProps) {
   const reactId = useId()
   const draftNoteInputId = `draft-note-${reactId}`
@@ -111,6 +117,7 @@ export function ProductContentWorkbench({
   const [selectedId, setSelectedId] = useState<string>(() => skus[0]?.apiTargetId ?? '')
   const [isReadOnly, setIsReadOnly] = useState<boolean>(() => Boolean(initialReadOnly || initialContext?.readOnly))
   const [saveState, setSaveState] = useState<SaveFeedbackState>('idle')
+  const [saveRefusal, setSaveRefusal] = useState<string | null>(null)
   const [visibilityBlockedReasons, setVisibilityBlockedReasons] = useState<readonly PublicSwitchBlockReason[]>([])
   const [restoreDialogOpen, setRestoreDialogOpen] = useState<boolean>(false)
 
@@ -244,6 +251,7 @@ export function ProductContentWorkbench({
     if (inFlightSaveRef.current || isReadOnly || !activeSku) return
     inFlightSaveRef.current = true
     setSaveState('saving')
+    setSaveRefusal(null)
 
     try {
       const res = await fetch(`/api/merchant/products/${encodeURIComponent(activeSku.apiTargetId)}/basic`, {
@@ -289,6 +297,7 @@ export function ProductContentWorkbench({
         return
       }
 
+      setSaveRefusal(await unconfirmedSpecsText(res, locale))
       setSaveState('error')
     } catch {
       setSaveState('error')
@@ -860,7 +869,7 @@ export function ProductContentWorkbench({
           >
             <div className="min-w-0 space-y-1">
               <p className="type-body-strong text-danger [overflow-wrap:anywhere]">{copy.saveControls.errorAlertTitle}</p>
-              <p className="type-caption text-ink [overflow-wrap:anywhere]">{copy.saveControls.errorAlertBody}</p>
+              <p className="type-caption text-ink [overflow-wrap:anywhere]">{saveRefusal ?? copy.saveControls.errorAlertBody}</p>
             </div>
             <Button
               type="button"
@@ -895,6 +904,17 @@ export function ProductContentWorkbench({
           </Button>
         </div>
       </section>
+
+      {histories?.[activeSku.apiTargetId] ? (
+        <ProductVersionHistory
+          key={activeSku.apiTargetId}
+          locale={locale}
+          productId={activeSku.apiTargetId}
+          history={histories[activeSku.apiTargetId] as ProductHistory}
+          readOnly={isReadOnly}
+          copy={copy.history}
+        />
+      ) : null}
 
       <ProductContentRestoreDialog
         open={restoreDialogOpen}

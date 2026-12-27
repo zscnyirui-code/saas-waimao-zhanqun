@@ -1,13 +1,13 @@
 // C5-07：给站点加第二语言、逐页录入译文。没有机器翻译：每一处文字由商户自己填，填全了才保存整页。
 // 可选语言以渲染器里整套固定文案都有译文的语言为准（SITE_CHROME）。
-import { AppError, isSiteLocale, OPEN_SITE_LOCALES, type SiteLocale } from '@platform/core'
+import { AppError, isSiteLocale, type SiteLocale } from '@platform/core'
 import type { Db, Tx } from '@platform/db'
 import { SITE_CHROME, type TranslatedSiteLocale } from '@platform/renderer/compiler'
 import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
 import { normalizeStoredDocument, type PageData, type PageType, REQUIRED_PAGE_TYPES } from '@platform/sitespec'
 import { fromPuckData } from '@/editor/puck-data'
 import { buildDefaultCompliancePage } from './merchant-site-compile.ts'
-import { insertVersion, type PageSession } from './pages.ts'
+import { insertVersion, type PageSession, TRACKED_TRANSLATION_LOCALES } from './pages.ts'
 
 export const TRANSLATABLE_LOCALES = Object.keys(SITE_CHROME) as TranslatedSiteLocale[]
 export const isTranslatableLocale = (v: unknown): v is TranslatedSiteLocale => typeof v === 'string' && (TRANSLATABLE_LOCALES as string[]).includes(v)
@@ -220,18 +220,28 @@ export async function loadSiteTranslation(db: Db, session: PageSession): Promise
   })
 }
 
-/** 加上、换掉或去掉第二语言。已录的译文草稿保留。 */
+/** 加上、换掉或去掉第二语言（表单里显示的那一个），其余语言原样保留。已录的译文草稿保留。 */
 export async function setSecondLocale(db: Db, session: PageSession, locale: string | null): Promise<void> {
   if (locale !== null && !isTranslatableLocale(locale)) throw new AppError('validation_failed', 'unsupported site language')
   await db.asTenant({ actor: 'MEMBER', ...member(session) }, async (tx) => {
     if (!(await canEditPages(tx, session.tenantId))) throw new AppError('forbidden', 'no permission to edit the site')
+    const found = await tx.query<{ id: string; default_locale: string; locales: string[] }>(
+      'SELECT id, default_locale, locales FROM site WHERE tenant_id = $1 ORDER BY created_at LIMIT 1 FOR UPDATE',
+      [session.tenantId],
+    )
+    const site = found.rows[0]
+    if (!site) return
+    const others = site.locales.filter((l) => l !== site.default_locale)
+    const shown = others.findIndex((l) => isSiteLocale(l))
+    const chosen = locale === null || locale === site.default_locale ? [] : [locale]
+    // a language the site already has only moves to the shown place, nothing is dropped for it
+    const already = locale !== null && others.includes(locale)
+    others.splice(Math.max(shown, 0), shown < 0 || already ? 0 : 1, ...chosen)
     await tx.query(
-      `UPDATE site SET locales = next.locales,
-              settings = CASE WHEN site.settings IS NULL THEN NULL ELSE jsonb_set(site.settings, '{locales}', to_jsonb(next.locales)) END
-         FROM (SELECT id, CASE WHEN $2::text IS NULL OR $2::text = default_locale THEN ARRAY[default_locale] ELSE ARRAY[default_locale, $2::text] END AS locales
-                 FROM site WHERE tenant_id = $1) AS next
-        WHERE site.tenant_id = $1 AND site.id = next.id`,
-      [session.tenantId, locale],
+      `UPDATE site SET locales = $3::text[],
+              settings = CASE WHEN settings IS NULL THEN NULL ELSE jsonb_set(settings, '{locales}', to_jsonb($3::text[])) END
+        WHERE tenant_id = $1 AND id = $2`,
+      [session.tenantId, site.id, [...new Set([site.default_locale, ...others])]],
     )
   })
 }
@@ -288,7 +298,7 @@ export async function savePageTranslation(
     if (updated.rows.length === 0) throw new AppError('conflict', 'the page changed while saving')
     await insertVersion(tx, session, row.id, next, doc)
     // C5-05 / C5-09：记下这份译文依据的版本。原文之后改了，编辑器保存会把它标为过期。
-    if (OPEN_SITE_LOCALES.some((l) => l === second)) {
+    if (TRACKED_TRANSLATION_LOCALES.some((l) => l === second)) {
       await tx.query(
         `INSERT INTO translation_status (tenant_id, page_id, locale, source_locale, status, source_version_id)
          SELECT $1::uuid, $2::uuid, $3, $4, 'UP_TO_DATE', id FROM page_version WHERE tenant_id = $1::uuid AND page_id = $2::uuid AND version = $5

@@ -26,9 +26,12 @@ export function buildBankAccountBlockScript(locale: SiteLocale): string {
     const dt = document.createElement('dt');
     dt.textContent = labels[index + 1];
     const dd = document.createElement('dd');
-    dd.dir = 'auto';
+    dd.style.margin = '0';
     dd.style.overflowWrap = 'anywhere';
-    dd.textContent = String(value);
+    // the value keeps its own direction while the line stays aligned with its label
+    const part = document.createElement('bdi');
+    part.textContent = String(value);
+    dd.appendChild(part);
     item.appendChild(dt);
     item.appendChild(dd);
     grid.appendChild(item);

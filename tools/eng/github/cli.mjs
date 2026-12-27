@@ -568,7 +568,7 @@ async function policy() {
     const manualAuthorized = typeof manualBy === 'string' && owners.includes(manualBy)
     problems.push(...reconcilePolicyProblems({ files, manualAuthorized }))
     if (manualAuthorized) {
-      // Owner exception for PR 2101: exact pinned content only (approved-lock-replacements.mjs)
+      // Owner exception for PR 1920: exact pinned content only (approved-lock-replacements.mjs)
       const lockFiles = filesStillLocked({
         files,
         prNumber: pr.number,

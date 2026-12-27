@@ -77,7 +77,8 @@
           "CNY": "Chinese Yuan (CNY)",
           "USD": "US Dollar (USD)",
           "MYR": "Malaysian Ringgit (MYR)",
-          "SGD": "Singapore Dollar (SGD)"
+          "SGD": "Singapore Dollar (SGD)",
+          "VND": "Vietnamese Dong (VND)"
         }
       },
       "payerAccountName": {

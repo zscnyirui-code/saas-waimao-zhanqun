@@ -6,6 +6,7 @@
 
 import { gzipSync } from 'node:zlib'
 import { isRtl, type SiteLocale } from '@platform/core'
+import { type BasketCatalogEntry, basketAddLinkHtml, basketCatalogHtml, basketItemHtml, basketItemsSlot } from './buyer-basket-add.ts'
 import { BUYER_AFTER_AC_STATES, type BuyerAfterAcPageInput, type BuyerAfterAcState, renderBuyerAfterAcPage } from './buyer-quote-ac-after.ts'
 import {
   type BuyerBankVerifyAcPageInput,
@@ -76,6 +77,8 @@ export interface InquiryBasketAttachmentInput {
 }
 
 export interface InquiryBasketPageInput extends BuyerPageShellOptions {
+  /** the products that may be added by address; absent: any (a preview without a product list) */
+  readonly catalog?: readonly BasketCatalogEntry[]
   readonly items: readonly InquiryBasketItemInput[]
   readonly attachments?: readonly InquiryBasketAttachmentInput[]
   readonly mode?: 'basket' | 'invalid' | 'review' | 'sent' | 'receipt'
@@ -91,6 +94,8 @@ export interface CatalogCategoryNode {
 }
 
 export interface CatalogProductItem {
+  /** the product has no SKU or model number of its own: it cannot be put in the basket */
+  readonly noBasket?: boolean
   readonly id: string
   readonly sku: string
   readonly name: string
@@ -259,6 +264,17 @@ interface BuyerCopy {
   readonly oemProcessTitle: string
   readonly oemFormTitle: string
   readonly oemSubmit: string
+  readonly inquiryConsent: string
+  readonly formSending: string
+  readonly formAccepted: string
+  readonly formIncomplete: string
+  readonly formForbidden: string
+  readonly formRateLimited: string
+  readonly formRejected: string
+  readonly formUnconfirmed: string
+  readonly dsarAccepted: string
+  readonly dsarRejected: string
+  readonly dsarUnconfirmed: string
   readonly downloadsTitle: string
   readonly downloadsEyebrow: string
   readonly downloadsSubtitle: string
@@ -400,7 +416,7 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     basketEyebrow: 'Inquiry / Buyer Portal',
     basketSubtitle: 'Saved locally before submission. Combine multiple models and project files into one structured RFQ.',
     basketAttachmentsTitle: 'Engineering Drawings & BOM Attachments',
-    basketAttachmentsHint: 'Supports PDF / CAD / JPG up to 20 MB · Encrypted private storage with virus scanning.',
+    basketAttachmentsHint: 'Supports PDF / CAD / JPG up to 20 MB · Encrypted private storage.',
     basketFormTitle: 'Submit Combined RFQ',
     contactName: 'Contact Name *',
     businessEmail: 'Business Email *',
@@ -438,6 +454,17 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     oemProcessTitle: 'Engineering & Production Process',
     oemFormTitle: 'Industry Customization RFQ',
     oemSubmit: 'Request Engineering Proposal',
+    inquiryConsent: 'I agree that these details are used to reply to my inquiry.',
+    formSending: 'Sending…',
+    formAccepted: 'Inquiry received. Reference: {ref}',
+    formIncomplete: 'Enter your name, a valid email and your requirements, and tick the consent box.',
+    formForbidden: 'The human check did not pass. Complete it and send again.',
+    formRateLimited: 'Too many submissions. Please try again later.',
+    formRejected: 'Your inquiry was not accepted. Your entries are kept; please check them and try again.',
+    formUnconfirmed: 'We could not confirm that this was received. Your entries are kept; please send again.',
+    dsarAccepted: 'Request received. We will reply to {email}.',
+    dsarRejected: 'Your request was not accepted. Your entries are kept; please try again later.',
+    dsarUnconfirmed: 'We could not confirm that your request was received. Your entries are kept; please send again.',
     downloadsTitle: 'Technical Downloads & Frequently Asked Questions',
     downloadsEyebrow: 'IES / PDF Datasheets & FAQ',
     downloadsSubtitle: 'Photometric IES files, product datasheets, and installation manuals.',
@@ -577,7 +604,7 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     basketEyebrow: '买家询盘门户',
     basketSubtitle: '先保存至本地，再合并提交多型号采购清单与工程图纸，系统自动返回双语回执。',
     basketAttachmentsTitle: '工程图纸或采购清单附件',
-    basketAttachmentsHint: '支持 PDF / CAD / JPG（单文件 <= 20MB · 私有加密桶存储 + 病毒扫描）。',
+    basketAttachmentsHint: '支持 PDF / CAD / JPG（单文件 <= 20MB · 私有加密桶存储）。',
     basketFormTitle: '提交合并询价 · Submit RFQ',
     contactName: '联系人姓名 *',
     businessEmail: '企业邮箱 *',
@@ -614,6 +641,17 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     oemProcessTitle: '定制工程与量产流程',
     oemFormTitle: '行业专属定制询价单',
     oemSubmit: '提交定制工程需求',
+    inquiryConsent: '我同意将以上信息用于回复本次询盘。',
+    formSending: '正在提交…',
+    formAccepted: '询盘已受理。回执编号：{ref}',
+    formIncomplete: '请填写姓名、有效邮箱和需求说明，并勾选同意。',
+    formForbidden: '人机验证未通过，请完成验证后重新提交。',
+    formRateLimited: '提交过于频繁，请稍后再试。',
+    formRejected: '本次询盘未被受理。您填写的内容已保留，请检查后重试。',
+    formUnconfirmed: '未能确认是否受理。您填写的内容已保留，请再次提交。',
+    dsarAccepted: '请求已受理。我们将回复至 {email}。',
+    dsarRejected: '您的请求未被受理。填写的内容已保留，请稍后重试。',
+    dsarUnconfirmed: '未能确认请求是否受理。您填写的内容已保留，请再次提交。',
     downloadsTitle: '技术下载中心与常见问题',
     downloadsEyebrow: 'IES 配光 / PDF 规格书 / FAQ',
     downloadsSubtitle: '提供光度学 IES 文件、技术规格书与安装手册下载。',
@@ -753,7 +791,7 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     basketEyebrow: '買家詢價入口',
     basketSubtitle: '先儲存於本機，再合併提交多型號採購清單與工程圖紙，系統自動寄發雙語回執。',
     basketAttachmentsTitle: '工程圖紙或採購清單附件',
-    basketAttachmentsHint: '支援 PDF / CAD / JPG（單檔 <= 20MB · 私有加密儲存 + 病毒掃描）。',
+    basketAttachmentsHint: '支援 PDF / CAD / JPG（單檔 <= 20MB · 私有加密儲存）。',
     basketFormTitle: '提交合併詢價',
     contactName: '聯絡人姓名 *',
     businessEmail: '企業信箱 *',
@@ -790,6 +828,17 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     oemProcessTitle: '客製工程與量產流程',
     oemFormTitle: '產業專屬客製詢價單',
     oemSubmit: '提交客製工程需求',
+    inquiryConsent: '我同意將以上資訊用於回覆本次詢價。',
+    formSending: '正在送出…',
+    formAccepted: '詢價已受理。回執編號：{ref}',
+    formIncomplete: '請填寫姓名、有效的電子郵件與需求說明，並勾選同意。',
+    formForbidden: '人機驗證未通過，請完成驗證後重新送出。',
+    formRateLimited: '送出次數過多，請稍後再試。',
+    formRejected: '本次詢價未被受理。您填寫的內容已保留，請檢查後重試。',
+    formUnconfirmed: '未能確認是否受理。您填寫的內容已保留，請再次送出。',
+    dsarAccepted: '請求已受理。我們將回覆至 {email}。',
+    dsarRejected: '您的請求未被受理。填寫的內容已保留，請稍後重試。',
+    dsarUnconfirmed: '未能確認請求是否受理。您填寫的內容已保留，請再次送出。',
     downloadsTitle: '技術下載中心與常見問題',
     downloadsEyebrow: 'IES / PDF 規格書 / FAQ',
     downloadsSubtitle: '提供光度學 IES 檔案、技術規格書與安裝手冊下載。',
@@ -929,7 +978,7 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     basketEyebrow: 'بوابة استفسارات المشتري',
     basketSubtitle: 'تُحفظ محلياً قبل الإرسال لدمج عدة طرازات وملفات المشروع في طلب عرض سعر واحد.',
     basketAttachmentsTitle: 'مرفقات الرسومات الهندسية وقوائم المواد',
-    basketAttachmentsHint: 'يدعم PDF / CAD / JPG حتى 20 ميجابايت · تخزين خاص مشفر مع فحص الفيروسات.',
+    basketAttachmentsHint: 'يدعم PDF / CAD / JPG حتى 20 ميجابايت · تخزين خاص مشفر.',
     basketFormTitle: 'إرسال طلب عرض سعر مجمّع',
     contactName: 'اسم جهة الاتصال *',
     businessEmail: 'البريد الإلكتروني للعمل *',
@@ -966,6 +1015,17 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     oemProcessTitle: 'خطوات التخصيص والإنتاج',
     oemFormTitle: 'نموذج طلب تخصيص صناعي',
     oemSubmit: 'طلب مقترح هندسي',
+    inquiryConsent: 'أوافق على استخدام هذه البيانات للرد على استفساري.',
+    formSending: 'جارٍ الإرسال…',
+    formAccepted: 'تم استلام الاستفسار. رقم المرجع: {ref}',
+    formIncomplete: 'أدخل اسمك وبريدًا إلكترونيًا صحيحًا ومتطلباتك، وحدد مربع الموافقة.',
+    formForbidden: 'لم ينجح التحقق البشري. أكمله ثم أرسل مجددًا.',
+    formRateLimited: 'محاولات كثيرة جدًا. يرجى المحاولة لاحقًا.',
+    formRejected: 'لم يتم قبول استفسارك. تم الاحتفاظ بما أدخلته؛ يرجى مراجعته والمحاولة مجددًا.',
+    formUnconfirmed: 'تعذر تأكيد الاستلام. تم الاحتفاظ بما أدخلته؛ يرجى الإرسال مجددًا.',
+    dsarAccepted: 'تم استلام طلبك. سنرد على {email}.',
+    dsarRejected: 'لم يتم قبول طلبك. تم الاحتفاظ بما أدخلته؛ يرجى المحاولة لاحقًا.',
+    dsarUnconfirmed: 'تعذر تأكيد استلام طلبك. تم الاحتفاظ بما أدخلته؛ يرجى الإرسال مجددًا.',
     downloadsTitle: 'مركز التنزيلات التقنية والأسئلة الشائعة',
     downloadsEyebrow: 'ملفات IES / PDF والأسئلة الشائعة',
     downloadsSubtitle: 'ملفات القياس الضوئي IES وورقات البيانات الفنية وأدلة التركيب.',
@@ -1152,7 +1212,9 @@ function renderDocument(params: {
   const dir: 'ltr' | 'rtl' = isRtl(shell.locale) ? 'rtl' : 'ltr'
   const includeSticky = shell.includeStickyMobileBar ?? true
   const baseCss = buildBuyerThemeCss(shell.themePreset, { includeStickyMobileBar: includeSticky })
-  const css = params.extraCss ? `${baseCss}\n${params.extraCss.trim()}` : baseCss
+  // On right-to-left pages Latin names and typed text keep their own direction ("Co., Ltd." keeps its full stop at the end)
+  const rtlCss = dir === 'rtl' ? '\n[dir="rtl"] :is(.bt-brand, .bt-footer-inner p, input, textarea) { unicode-bidi: plaintext; }' : ''
+  const css = (params.extraCss ? `${baseCss}\n${params.extraCss.trim()}` : baseCss) + rtlCss
   const js = params.inlineJs?.trim() ?? ''
 
   const navItems: readonly { key: BuyerPageShellOptions['activeNav']; label: string; href: string }[] = [
@@ -1280,6 +1342,77 @@ function renderDocument(params: {
   }
 }
 
+const STATUS_ATTRS = 'data-form-status class="bt-field-hint" role="status" aria-live="polite"'
+
+function inquiryFormAttrs(copy: BuyerCopy): string {
+  return `data-quick-inquiry data-msg-sending="${escapeHtml(copy.formSending)}" data-msg-accepted="${escapeHtml(copy.formAccepted)}" data-msg-incomplete="${escapeHtml(copy.formIncomplete)}" data-msg-forbidden="${escapeHtml(copy.formForbidden)}" data-msg-ratelimited="${escapeHtml(copy.formRateLimited)}" data-msg-rejected="${escapeHtml(copy.formRejected)}" data-msg-unconfirmed="${escapeHtml(copy.formUnconfirmed)}"`
+}
+
+function inquiryConsentHtml(copy: BuyerCopy): string {
+  return `<div class="bt-field"><label><input type="checkbox" name="consent" required> <span>${escapeHtml(copy.inquiryConsent)}</span></label></div>`
+}
+
+// 询盘车与 OEM 表单：按 JSON 提交，只认耐久回执；结果不明时保留内容并沿用同一幂等键。
+const QUICK_INQUIRY_JS = [
+  '(()=>{const f=document.querySelector("form[data-quick-inquiry]");if(!f)return;',
+  'const st=f.querySelector("[data-form-status]");let sent="",key="";',
+  'const el=n=>f.querySelector("[name=\\""+n+"\\"]");const val=n=>{const x=el(n);return x?String(x.value||"").trim():"";};',
+  'const show=(state,text)=>{st.setAttribute("data-state",state);st.textContent=text;};',
+  'f.addEventListener("submit",e=>{e.preventDefault();',
+  'if(st.getAttribute("data-state")==="sending")return;',
+  'const email=val("email");const consent=el("consent");',
+  'if(!val("name")||!email.includes("@")||!val("message")||!consent||!consent.checked){show("error",email&&!email.includes("@")&&f.dataset.msgInvalid||f.dataset.msgIncomplete);return;}',
+  'const lines=[val("message")];',
+  'document.querySelectorAll("[data-basket-item]").forEach(a=>{const q=a.querySelector("[data-qty-input]");const h=a.querySelector("h3");lines.push("- "+a.getAttribute("data-basket-item")+" ("+((h&&h.textContent)||"").trim()+"): "+((q&&q.value)||""));});',
+  'f.querySelectorAll("[data-spec]").forEach(x=>{if(String(x.value||"").trim())lines.push(x.getAttribute("data-spec")+": "+String(x.value).trim());});',
+  'const body={name:val("name"),email:email,message:lines.join("\\n"),consent:true,entryKind:f.getAttribute("data-entry-kind")||"CONTACT_FORM"};',
+  'if(val("company"))body.company=val("company");',
+  'if(val("website"))body.honeypot=val("website");',
+  'const sig=JSON.stringify(body);if(sig!==sent){sent=sig;key="buyer-"+crypto.randomUUID();}',
+  'body.idempotencyKey=key;',
+  'if(typeof location==="object"&&location.pathname)body.landingPath=location.pathname;',
+  'const token=val("cf-turnstile-response");if(token)body["cf-turnstile-response"]=token;',
+  'const renew=()=>{if(window.turnstile)window.turnstile.reset();};',
+  'show("sending",f.dataset.msgSending);',
+  'fetch(f.getAttribute("action"),{method:"POST",headers:{"content-type":"application/json","X-Inquiry-Receipt-Mode":"durable-ref"},body:JSON.stringify(body)})',
+  '.then(r=>r.json().catch(()=>null).then(d=>{renew();',
+  'if(!r.ok){show("error",r.status===403?f.dataset.msgForbidden:r.status===429?f.dataset.msgRatelimited:f.dataset.msgRejected);return;}',
+  'const ref=d&&typeof d.receiptRef==="string"&&/^INQ-[0-9A-F]{16}$/.test(d.receiptRef)?d.receiptRef:"";',
+  'if(ref){sent="";show("accepted",f.dataset.msgAccepted.replace("{ref}",ref));}else show("unconfirmed",f.dataset.msgUnconfirmed);}))',
+  '.catch(()=>{renew();show("unconfirmed",f.dataset.msgUnconfirmed);});',
+  '});})();',
+].join('')
+
+/** The basket words merchant sites reuse on their own pages. */
+export function basketCopy(locale: SiteLocale): { readonly add: string; readonly nav: string } {
+  const copy = getCopy(locale)
+  return { add: copy.catalogAddBasket, nav: copy.navBasket }
+}
+
+// 隐私中心：Cookie 选择写入 sp_buyer_consent（格式同 buyer-cookie-consent-panel.ts）；数据请求按 JSON 提交。
+const PRIVACY_CENTER_JS = [
+  '(()=>{const st=document.getElementById("cookie-status");const box=document.getElementById("cookies");',
+  'const paint=a=>{if(box)box.setAttribute("data-cookie-preference",a?"analytics_granted":"essential_only");if(st)st.textContent=a?st.dataset.msgAllow:st.dataset.msgDecline;};',
+  'const saved=String(document.cookie||"").split("; ").find(c=>c.indexOf("sp_buyer_consent=")===0);',
+  'if(saved){try{const v=JSON.parse(decodeURIComponent(saved.slice(17)));if(v&&v.v===1&&v.n===1&&(v.a===0||v.a===1))paint(v.a===1);}catch{}}',
+  'document.querySelectorAll("[data-cookie-choice]").forEach(b=>b.addEventListener("click",()=>{const a=b.getAttribute("data-cookie-choice")==="allow";',
+  'const v={v:1,n:1,a:a?1:0,t:new Date().toISOString().replace("T"," ").slice(0,16)};',
+  'document.cookie="sp_buyer_consent="+encodeURIComponent(JSON.stringify(v))+"; Path=/; Max-Age=15552000; SameSite=Lax";paint(a);}));',
+  'const f=document.querySelector("form[data-dsar-form]");if(!f)return;',
+  'const out=f.querySelector("[data-form-status]");let sent="",key="";',
+  'const show=(state,text)=>{out.setAttribute("data-state",state);out.textContent=text;};',
+  'f.addEventListener("submit",e=>{e.preventDefault();',
+  'if(out.getAttribute("data-state")==="sending")return;',
+  'const body={requestType:f.querySelector("[name=\\"requestType\\"]").value,requesterEmail:String(f.querySelector("[name=\\"requesterEmail\\"]").value||"").trim()};',
+  'const sig=JSON.stringify(body);if(sig!==sent){sent=sig;key="dsar-"+crypto.randomUUID();}',
+  'body.idempotencyKey=key;',
+  'show("sending",f.dataset.msgSending);',
+  'fetch(f.getAttribute("action"),{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)})',
+  '.then(r=>{if(!r.ok){show("error",f.dataset.msgRejected);return;}sent="";show("accepted",f.dataset.msgAccepted.replace("{email}",()=>body.requesterEmail));})',
+  '.catch(()=>show("unconfirmed",f.dataset.msgUnconfirmed));',
+  '});})();',
+].join('')
+
 // 1. B05 多产品询盘车与图纸附件页（48:218 + BX/M/basket 237:31069..31286）
 export function renderInquiryBasketPage(input: InquiryBasketPageInput): RenderedBuyerPageArtifact {
   const copy = getCopy(input.locale)
@@ -1314,24 +1447,7 @@ export function renderInquiryBasketPage(input: InquiryBasketPageInput): Rendered
   const itemsHtml =
     input.items.length === 0
       ? `<div class="bt-card"><p>${escapeHtml(copy.basketEmpty)}</p><a class="bt-btn bt-btn-primary" href="/products">${escapeHtml(copy.browseCatalog)}</a></div>`
-      : input.items
-          .map(
-            (item, idx) =>
-              `<article class="bt-card bt-card-elevated" data-basket-item="${escapeHtml(item.sku)}" style="margin-block-end:0.75rem">
-                <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:0.5rem;align-items:center">
-                  <div>
-                    <span class="bt-badge bt-mono">${escapeHtml(item.sku)}</span>
-                    <h3 style="margin-block:0.35rem 0.2rem">${escapeHtml(item.name)}</h3>
-                    <p class="bt-field-hint">${escapeHtml(item.specSummary)} · MOQ ${Math.max(1, Math.trunc(item.moq))}</p>
-                  </div>
-                  <div class="bt-field" style="margin-block-end:0;inline-size:min(100%, 8.5rem)">
-                    <label for="qty-${idx}">${escapeHtml(copy.qtyLabel)} (${escapeHtml(item.unitLabel ?? 'pcs')})</label>
-                    <input id="qty-${idx}" name="items[${idx}][quantity]" type="number" min="${Math.max(1, Math.trunc(item.moq))}" value="${Math.max(1, Math.trunc(item.quantity))}" data-qty-input>
-                  </div>
-                </div>
-              </article>`,
-          )
-          .join('\n')
+      : input.items.map((item, idx) => basketItemHtml(item, idx, copy.qtyLabel)).join('\n')
 
   const attachmentsHtml = (input.attachments ?? []).length
     ? `<ul style="list-style:none;margin:0.75rem 0 0;padding:0">${(input.attachments ?? [])
@@ -1356,8 +1472,9 @@ export function renderInquiryBasketPage(input: InquiryBasketPageInput): Rendered
     `<div class="bt-layout-2col">`,
     `<section aria-label="${escapeHtml(copy.navBasket)}">`,
     `<div data-basket-list data-basket-site-key="${escapeHtml(input.brandName)}" data-basket-empty-text="${escapeHtml(copy.basketEmpty)}" data-basket-browse-label="${escapeHtml(copy.browseCatalog)}" data-basket-browse-href="/products" data-basket-qty-label="${escapeHtml(copy.qtyLabel)}" data-basket-unit-default="pcs" data-basket-nav-label="${escapeHtml(copy.navBasket)}" data-basket-sticky-label="${escapeHtml(copy.sendInquiry)}" data-basket-submit-label="${escapeHtml(copy.submitRfq)}">`,
-    itemsHtml,
+    basketItemsSlot(itemsHtml),
     `</div>`,
+    input.catalog ? basketCatalogHtml(input.catalog, copy.qtyLabel) : '',
     `<div class="bt-card" style="margin-block-start:1rem">`,
     `<h2>${escapeHtml(copy.basketAttachmentsTitle)}</h2>`,
     `<p class="bt-field-hint">${escapeHtml(copy.basketAttachmentsHint)}</p>`,
@@ -1370,14 +1487,15 @@ export function renderInquiryBasketPage(input: InquiryBasketPageInput): Rendered
     `</section>`,
     `<section class="bt-card" aria-label="${escapeHtml(copy.basketFormTitle)}">`,
     `<h2>${escapeHtml(copy.basketFormTitle)}</h2>`,
-    `<form method="post" action="${escapeHtml(formAction)}" data-basket-form data-msg-invalid="${escapeHtml(copy.invalidEmailShort)}" novalidate>`,
+    `<form method="post" action="${escapeHtml(formAction)}" data-basket-form data-entry-kind="INQUIRY_CART" data-msg-invalid="${escapeHtml(copy.invalidEmailShort)}" ${inquiryFormAttrs(copy)} novalidate>`,
     `<div style="position:absolute;inset-inline-start:-9999px;block-size:1px;inline-size:1px;overflow:hidden" aria-hidden="true"><label for="rfq-website">Website</label><input id="rfq-website" name="website" type="text" tabindex="-1" autocomplete="off"></div>`,
-    `<div class="bt-field"><label for="rfq-name">${escapeHtml(copy.contactName)}</label><input id="rfq-name" name="contactName" type="text" required autocomplete="name"></div>`,
-    `<div class="bt-field"><label for="rfq-email">${escapeHtml(copy.businessEmail)}</label><input id="rfq-email" name="businessEmail" type="email" required autocomplete="email"><p class="bt-field-hint">${escapeHtml(copy.businessEmailHint)}</p></div>`,
-    `<div class="bt-field"><label for="rfq-company">${escapeHtml(copy.companyCountry)}</label><input id="rfq-company" name="companyCountry" type="text" autocomplete="organization"></div>`,
-    `<div class="bt-field"><label for="rfq-notes">${escapeHtml(copy.projectRequirements)}</label><textarea id="rfq-notes" name="requirements" rows="4" required></textarea></div>`,
+    `<div class="bt-field"><label for="rfq-name">${escapeHtml(copy.contactName)}</label><input id="rfq-name" name="name" type="text" required autocomplete="name"></div>`,
+    `<div class="bt-field"><label for="rfq-email">${escapeHtml(copy.businessEmail)}</label><input id="rfq-email" name="email" type="email" required autocomplete="email"><p class="bt-field-hint">${escapeHtml(copy.businessEmailHint)}</p></div>`,
+    `<div class="bt-field"><label for="rfq-company">${escapeHtml(copy.companyCountry)}</label><input id="rfq-company" name="company" type="text" autocomplete="organization"></div>`,
+    `<div class="bt-field"><label for="rfq-notes">${escapeHtml(copy.projectRequirements)}</label><textarea id="rfq-notes" name="message" rows="4" required></textarea></div>`,
+    inquiryConsentHtml(copy),
     `<p class="bt-field-hint" style="margin-block-end:0.9rem">${escapeHtml(copy.antiSpamNote)}</p>`,
-    `<p id="basket-live-status" class="bt-field-hint" role="status" aria-live="polite"></p>`,
+    `<p id="basket-live-status" ${STATUS_ATTRS}></p>`,
     `<button type="submit" class="bt-btn bt-btn-primary bt-btn-block" data-basket-submit-btn>${escapeHtml(copy.submitRfq)} (${input.items.length})</button>`,
     `</form>`,
     `</section>`,
@@ -1386,9 +1504,6 @@ export function renderInquiryBasketPage(input: InquiryBasketPageInput): Rendered
 
   const inlineJs = [
     '(()=>{',
-    'const f=document.querySelector("[data-basket-form]");',
-    'const s=document.getElementById("basket-live-status");',
-    'if(f){f.addEventListener("submit",e=>{const em=f.querySelector("input[type=\\"email\\"]");if(em&&(!em.value||!em.value.includes("@"))){e.preventDefault();em.focus();if(s)s.textContent=f.dataset.msgInvalid||"Invalid email";}});}',
     'const list=document.querySelector("[data-basket-list]");',
     'if(!list)return;',
     'const loc=typeof location==="object"&&location?location:{origin:"",search:"",pathname:"",hash:""};const siteKey=(loc.origin||"")+":"+(list.dataset.basketSiteKey||"default");',
@@ -1409,7 +1524,9 @@ export function renderInquiryBasketPage(input: InquiryBasketPageInput): Rendered
     'if(addRaw&&addRaw.length<=120){',
     'const lk=addRaw.toLowerCase();',
     'const exists=items.some(it=>it.sku.toLowerCase()===lk);',
-    'if(!exists){const m=metaMap&&typeof metaMap==="object"?(metaMap[lk]||metaMap[addRaw]):null;const moq=parseIntPos(m?.moq,1);items.push({sku:String(m?.sku||addRaw),name:String(m?.name||addRaw),specSummary:String(m?.specSummary||""),moq,unitLabel:String(m?.unitLabel||defaultUnit),quantity:moq});dirty=true;}',
+    'const offered=document.querySelector("[data-basket-catalog]");',
+    'const row=offered?[...offered.querySelectorAll("[data-basket-product]")].find(e=>e.getAttribute("data-basket-product")===lk):null;',
+    'if(!exists&&(!offered||row)){const m=row?{sku:row.getAttribute("data-sku"),name:row.getAttribute("data-name"),moq:row.getAttribute("data-moq")}:metaMap&&typeof metaMap==="object"?(metaMap[lk]||metaMap[addRaw]):null;const moq=parseIntPos(m?.moq,1);items.push({sku:String(m?.sku||addRaw),name:String(m?.name||addRaw),specSummary:String(m?.specSummary||""),moq,unitLabel:String(m?.unitLabel||defaultUnit),quantity:moq});dirty=true;}',
     'params.delete("add");',
     'try{if(typeof history==="object"&&history&&typeof history.replaceState==="function"){const qs=params.toString();const nextUrl=(loc.pathname||"")+(qs?"?"+qs:"")+(loc.hash||"");history.replaceState(null,"",nextUrl);}}catch{}',
     '}',
@@ -1458,7 +1575,7 @@ export function renderInquiryBasketPage(input: InquiryBasketPageInput): Rendered
     description: copy.basketSubtitle,
     shell: { ...input, activeNav: 'basket', basketCount: input.basketCount ?? input.items.length },
     mainHtml,
-    inlineJs,
+    inlineJs: `${inlineJs}\n${QUICK_INQUIRY_JS}`,
   })
 }
 
@@ -1505,7 +1622,7 @@ export function renderProductCatalogSearchPage(input: CatalogSearchPageInput): R
               <p style="font-weight:600;margin-block:0.5rem">${escapeHtml(p.moqLabel)}</p>
               <div class="bt-actions">
                 <a class="bt-btn bt-btn-primary" href="${escapeHtml(sanitizeHref(p.detailHref, '/products'))}">${escapeHtml(copy.catalogViewDetails)}</a>
-                <a class="bt-btn bt-btn-secondary" href="/inquiry-basket?add=${encodeURIComponent(p.sku)}">${escapeHtml(copy.catalogAddBasket)}</a>
+                ${p.noBasket ? '' : basketAddLinkHtml(p.sku, copy.catalogAddBasket, 'bt-btn bt-btn-secondary')}
               </div>
             </article>`
           })
@@ -1652,13 +1769,16 @@ export function renderOemOdmEngineeringPage(input: OemOdmEngineeringPageInput): 
     `<section aria-label="${escapeHtml(copy.oemProcessTitle)}"><h2>${escapeHtml(copy.oemProcessTitle)}</h2><div class="bt-grid" style="grid-template-columns:1fr">${stepsHtml}</div></section>`,
     `<section class="bt-card" aria-label="${escapeHtml(copy.oemFormTitle)}">`,
     `<h2>${escapeHtml(copy.oemFormTitle)}</h2>`,
-    `<form method="post" action="${escapeHtml(formAction)}">`,
+    `<form method="post" action="${escapeHtml(formAction)}" data-entry-kind="QUOTE_FORM" ${inquiryFormAttrs(copy)}>`,
+    `<div class="bt-field"><label for="oem-name">${escapeHtml(copy.contactName)}</label><input id="oem-name" name="name" type="text" required autocomplete="name"></div>`,
     `<div class="bt-field"><label for="oem-email">${escapeHtml(copy.businessEmail)}</label><input id="oem-email" name="email" type="email" required autocomplete="email"></div>`,
     ...fields.map(
       (f, idx) =>
-        `<div class="bt-field"><label for="oem-field-${idx}">${escapeHtml(f.label)}${f.required ? ' *' : ''}</label><input id="oem-field-${idx}" name="${escapeHtml(f.name)}" type="text" placeholder="${escapeHtml(f.placeholder)}"${f.required ? ' required' : ''}></div>`,
+        `<div class="bt-field"><label for="oem-field-${idx}">${escapeHtml(f.label)}${f.required ? ' *' : ''}</label><input id="oem-field-${idx}" name="${escapeHtml(f.name)}" type="text" data-spec="${escapeHtml(f.label)}" placeholder="${escapeHtml(f.placeholder)}"${f.required ? ' required' : ''}></div>`,
     ),
-    `<div class="bt-field"><label for="oem-notes">${escapeHtml(copy.projectRequirements)}</label><textarea id="oem-notes" name="requirements" rows="3" required></textarea></div>`,
+    `<div class="bt-field"><label for="oem-notes">${escapeHtml(copy.projectRequirements)}</label><textarea id="oem-notes" name="message" rows="3" required></textarea></div>`,
+    inquiryConsentHtml(copy),
+    `<p ${STATUS_ATTRS}></p>`,
     `<button type="submit" class="bt-btn bt-btn-primary bt-btn-block">${escapeHtml(copy.oemSubmit)}</button>`,
     `</form>`,
     `</section>`,
@@ -1672,6 +1792,7 @@ export function renderOemOdmEngineeringPage(input: OemOdmEngineeringPageInput): 
     description: copy.oemEyebrow,
     shell: { ...input, activeNav: 'oem' },
     mainHtml,
+    inlineJs: QUICK_INQUIRY_JS,
   })
 }
 
@@ -1777,16 +1898,15 @@ export function renderPrivacyCookieDsarPage(input: PrivacyCookieDsarPageInput): 
     `</section>`,
     `<section id="dsar" class="bt-card">`,
     `<h2>${escapeHtml(copy.dsarTitle)}</h2>`,
-    `<form method="post" action="${escapeHtml(dsarAction)}" data-dsar-form>`,
-    `<div class="bt-field"><label for="dsar-type">${escapeHtml(copy.dsarTypeLabel)}</label><select id="dsar-type" name="requestType" required><option value="access">${escapeHtml(copy.dsarAccess)}</option><option value="rectify">${escapeHtml(copy.dsarRectify)}</option><option value="delete">${escapeHtml(copy.dsarDelete)}</option></select></div>`,
-    `<div class="bt-field"><label for="dsar-email">${escapeHtml(copy.businessEmail)}</label><input id="dsar-email" name="email" type="email" required autocomplete="email"></div>`,
+    `<form method="post" action="${escapeHtml(dsarAction)}" data-dsar-form data-msg-sending="${escapeHtml(copy.formSending)}" data-msg-accepted="${escapeHtml(copy.dsarAccepted)}" data-msg-rejected="${escapeHtml(copy.dsarRejected)}" data-msg-unconfirmed="${escapeHtml(copy.dsarUnconfirmed)}">`,
+    `<div class="bt-field"><label for="dsar-type">${escapeHtml(copy.dsarTypeLabel)}</label><select id="dsar-type" name="requestType" required><option value="ACCESS">${escapeHtml(copy.dsarAccess)}</option><option value="RECTIFICATION">${escapeHtml(copy.dsarRectify)}</option><option value="ERASURE">${escapeHtml(copy.dsarDelete)}</option></select></div>`,
+    `<div class="bt-field"><label for="dsar-email">${escapeHtml(copy.businessEmail)}</label><input id="dsar-email" name="requesterEmail" type="email" required autocomplete="email"></div>`,
+    `<p ${STATUS_ATTRS}></p>`,
     `<button type="submit" class="bt-btn bt-btn-primary bt-btn-block">${escapeHtml(copy.dsarSubmit)}</button>`,
     `</form>`,
     `</section>`,
     `</div>`,
   ].join('\n')
-
-  const inlineJs = `(()=>{const st=document.getElementById('cookie-status');document.querySelectorAll('[data-cookie-choice]').forEach(b=>b.addEventListener('click',()=>{if(st)st.textContent=b.dataset.cookieChoice==='allow'?(st.dataset.msgAllow||'Analytics preference recorded'):(st.dataset.msgDecline||'Essential cookies only');}));})();`
 
   return renderDocument({
     pageId: 'B11_PRIVACY_DSAR',
@@ -1795,7 +1915,7 @@ export function renderPrivacyCookieDsarPage(input: PrivacyCookieDsarPageInput): 
     description: copy.cookieDefaultNotice,
     shell: { ...input, activeNav: 'contact' },
     mainHtml,
-    inlineJs,
+    inlineJs: PRIVACY_CENTER_JS,
   })
 }
 

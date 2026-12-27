@@ -18,7 +18,7 @@ export type AssetMediaKind = (typeof ASSET_MEDIA_KINDS)[number]
 export const UPLOAD_QUEUE_STATUSES = ['queued', 'uploading', 'uploaded', 'pending_storage', 'duplicate', 'reused', 'failed', 'rejected'] as const
 export type UploadQueueStatus = (typeof UPLOAD_QUEUE_STATUSES)[number]
 
-export type UploadQueueErrorCode = 'INVALID_FORMAT' | 'EMPTY_FILE' | 'OVERSIZE' | 'TRANSFER_FAILED' | 'UNAUTHORIZED' | 'FORBIDDEN'
+export type UploadQueueErrorCode = 'INVALID_FORMAT' | 'EMPTY_FILE' | 'OVERSIZE' | 'TRANSFER_FAILED' | 'UNAUTHORIZED' | 'FORBIDDEN' | 'VIRUS_FOUND'
 
 export interface AssetUploadWorkspaceContext {
   readonly workspaceRef: string

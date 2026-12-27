@@ -57,7 +57,7 @@
     },
     "portability": {
       "title": "Submit Data Portability Export Request",
-      "description": "When ready, a time-limited signed download link is issued. Re-verify your 6-digit authenticator code to submit.",
+      "description": "When support closes the request as completed, you can download your data file on this page for 7 days. Re-verify your 6-digit authenticator code to submit.",
       "formatLabel": "Export archive format",
       "formats": {
         "json": "JSON structured archive (recommended)",
@@ -166,12 +166,20 @@
       "countdownValue": "{days} days remaining until statutory deadline"
     },
     "ready": {
-      "title": "Portable data archive is ready",
-      "description": "Download and store the archive securely before the signed URL expires. Expired download links are automatically revoked.",
+      "title": "Your data file is ready",
+      "description": "Download it before it expires. Each download needs a new authenticator code.",
       "formatLabel": "Archive format",
-      "expiresAtLabel": "Download link expires at (UTC)",
+      "expiresAtLabel": "Download available until (UTC)",
       "downloadButton": "Download Signed Data Package",
-      "expiredNotice": "This signed download link has expired. Submit a new portability export request if you still need a copy."
+      "expiredNotice": "The download period has ended. Submit a new request if you still need a copy.",
+      "file": {
+        "codeLabel": "Current 6-digit authenticator code",
+        "button": "Verify & download my data",
+        "wrongCode": "The code was not accepted. Wait for a new code and try again.",
+        "gone": "The file is no longer available.",
+        "failed": "The download did not work. Try again.",
+        "done": "Downloaded."
+      }
     },
     "partial": {
       "title": "Partially completed with excluded category disclosures",

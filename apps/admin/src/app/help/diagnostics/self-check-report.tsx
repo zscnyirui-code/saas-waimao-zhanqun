@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { platformName } from '@/lib/platform-names'
 import type { SelfCheckReport as Report } from '@/server/self-check'
 import type zhCN from './messages.zh-CN.json'
 
@@ -156,7 +157,7 @@ export function SelfCheckReport({ copy, initial }: { copy: Copy; initial: Report
               {social.map((account, index) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: two accounts of one platform have no other public key
                 <li key={index}>
-                  {account.platform}: {pick(copy.social.statuses, account.status)}
+                  {platformName(account.platform)}: {pick(copy.social.statuses, account.status)}
                   {account.paused ? ` · ${copy.social.paused}` : ''}
                 </li>
               ))}

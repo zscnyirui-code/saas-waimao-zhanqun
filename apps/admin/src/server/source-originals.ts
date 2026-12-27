@@ -67,7 +67,7 @@ const MISSING = `${FACTS}
  ORDER BY p.name_zh NULLS FIRST, f.attribute_key, f.id`
 
 /** 页面草稿里的引用，加上历史版本登记过的引用（线上可能还是旧版本） */
-async function withPages(tx: Queryable, facts: readonly FactRow[]): Promise<MissingEvidenceFact[]> {
+async function withPages(tx: Queryable, facts: readonly FactRow[], locale: string): Promise<MissingEvidenceFact[]> {
   const routes = new Map<string, Set<string>>(facts.map((f) => [f.id, new Set<string>(f.product_route ? [f.product_route] : [])]))
   if (facts.length > 0) {
     const pages = await tx.query<{ route: string; draft_data: unknown }>(
@@ -86,13 +86,13 @@ async function withPages(tx: Queryable, facts: readonly FactRow[]): Promise<Miss
   return facts.map((f) => ({
     id: f.id,
     attributeKey: f.attribute_key,
-    value: displayFactValue(f.value),
+    value: displayFactValue(f.value, locale),
     product: f.product,
     pages: [...(routes.get(f.id) ?? [])].sort(),
   }))
 }
 
-export async function readOriginals(db: Db, session: AdminSession) {
+export async function readOriginals(db: Db, session: AdminSession, locale = 'en') {
   return asMember(db, session, true, async (tx) => {
     await assertCan(tx, 'read')
     const files = await tx.query<{ id: string; file_name: string; size_bytes: number | string; created_at: Date | string }>(
@@ -103,7 +103,7 @@ export async function readOriginals(db: Db, session: AdminSession) {
       files: files.rows.map(
         (f): OriginalFile => ({ id: f.id, fileName: f.file_name, sizeBytes: Number(f.size_bytes), createdAtIso: new Date(f.created_at).toISOString() }),
       ),
-      missing: await withPages(tx, (await tx.query<FactRow>(MISSING)).rows),
+      missing: await withPages(tx, (await tx.query<FactRow>(MISSING)).rows, locale),
     }
   })
 }
@@ -118,15 +118,15 @@ async function findFile(tx: Queryable, fileId: string, lock: boolean) {
 }
 
 /** 删除前的影响清单 */
-export async function readDeleteImpact(db: Db, session: AdminSession, fileId: string): Promise<readonly MissingEvidenceFact[]> {
+export async function readDeleteImpact(db: Db, session: AdminSession, fileId: string, locale = 'en'): Promise<readonly MissingEvidenceFact[]> {
   return asMember(db, session, true, async (tx) => {
     await assertCan(tx, 'write')
     await findFile(tx, fileId, false)
-    return withPages(tx, (await tx.query<FactRow>(ONLY_FROM_FILE, [fileId])).rows)
+    return withPages(tx, (await tx.query<FactRow>(ONLY_FROM_FILE, [fileId])).rows, locale)
   })
 }
 
-export async function deleteOriginal(db: Db, session: AdminSession, fileId: string): Promise<readonly MissingEvidenceFact[]> {
+export async function deleteOriginal(db: Db, session: AdminSession, fileId: string, locale = 'en'): Promise<readonly MissingEvidenceFact[]> {
   const { keys, affected } = await asMember(db, session, false, async (tx) => {
     await assertCan(tx, 'write')
     const file = await findFile(tx, fileId, true)
@@ -139,7 +139,7 @@ export async function deleteOriginal(db: Db, session: AdminSession, fileId: stri
       [fileId],
     )
     if (used.rows.length > 0) throw new AppError('conflict', 'the file is shown on a product, brand or certificate')
-    const affected = await withPages(tx, (await tx.query<FactRow>(ONLY_FROM_FILE, [fileId])).rows)
+    const affected = await withPages(tx, (await tx.query<FactRow>(ONLY_FROM_FILE, [fileId])).rows, locale)
     // 素材库里的同一份文件一起删；收款二维码等仍在用时外键会拒绝
     let assets: { rows: { storage_key: string }[] }
     try {

@@ -1,14 +1,16 @@
 // 财务日结与月结对账报表纯领域模型（服务端与客户端同构复用，零硬编码色值）。
 // 全程采用 BigInt 整数最小货币单位（结合 @platform/core currencyExponent 支持多币种精度）无损汇总，并全局脱敏 36 位原始 UUID。
 
-import { currencyExponent, isCurrencyCode } from '@platform/core'
+import { currencyExponent, isCurrencyCode, WALLET_CURRENCIES } from '@platform/core'
 import type { EnabledAdminLocale } from '@platform/i18n'
+import { CURRENCY_OPTIONS } from '@/components/desktop/quote-price-guard'
 import type zhMessages from './messages.zh-CN.json'
 
 export type FinanceReconExportsMessages = typeof zhMessages
 
 export const FINANCE_EXPORT_ROLES = ['owner', 'finance'] as const
-export const SUPPORTED_FILTER_CURRENCIES = ['ALL', 'USD', 'EUR', 'CNY', 'JPY', 'GBP', 'HKD', 'SGD'] as const
+// The quote form's currencies and the wallet's (VND); HKD can be quoted through the API and was already offered.
+export const SUPPORTED_FILTER_CURRENCIES: readonly string[] = [...new Set(['ALL', ...CURRENCY_OPTIONS, ...WALLET_CURRENCIES, 'HKD'])]
 export const MAX_CSV_PREVIEW_ROWS = 20
 
 const RAW_UUID_TEST_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i

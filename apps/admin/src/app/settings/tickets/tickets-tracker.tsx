@@ -112,9 +112,11 @@ function renderHighlightedSegments(segments: readonly RedactionSegment[], kindLa
 export function TicketsTracker({
   locale,
   summaries,
+  canSubmit = true,
 }: {
   locale: EnabledAdminLocale
   summaries?: Readonly<Record<string, { subject: string; category: string; priority: string }>>
+  canSubmit?: boolean
 }) {
   const copy = locale === 'en' ? enCopy : zhCopy
   const [openThreadId, setOpenThreadId] = useState<string | null>(null)
@@ -828,246 +830,254 @@ export function TicketsTracker({
       </div>
 
       {/* 右栏：提交新工单（内置 D48 敏感片段自动脱敏高亮与前后对照预览确认） */}
-      <section
-        aria-labelledby={`${baseId}-create-heading`}
-        className="space-y-4 self-start rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]"
-      >
-        <div className="space-y-1">
-          <h2 id={`${baseId}-create-heading`} className="type-h2 text-ink">
-            {copy.createHeading}
-          </h2>
-          <p className="type-caption text-ink-muted">{copy.createHint}</p>
-        </div>
-
-        <form
-          action="/api/support/tickets"
-          method="POST"
-          data-ticket-create-form=""
+      {canSubmit ? (
+        <section
           aria-labelledby={`${baseId}-create-heading`}
-          noValidate
-          onSubmit={handleCreateSubmit}
-          className="space-y-4"
+          className="space-y-4 self-start rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]"
         >
-          <fieldset className="space-y-2 rounded-[var(--radius-control)] border border-line bg-canvas px-3.5 py-3">
-            <legend className="px-1 text-xs font-medium text-ink">{copy.categoryLegend}</legend>
-            <div className="flex flex-wrap gap-4">
-              {CATEGORIES.map((cat) => {
-                const radioId = `${baseId}-cat-${cat.toLowerCase()}`
-                return (
-                  <div key={cat} className="flex min-h-11 items-center gap-2">
-                    <input
-                      id={radioId}
-                      type="radio"
-                      name="category"
-                      value={cat}
-                      checked={category === cat}
-                      disabled={submitting}
-                      onChange={() => {
-                        setCategory(cat)
-                        markDraftMutated()
-                      }}
-                      className="size-4 accent-brand"
-                    />
-                    <label htmlFor={radioId} className="cursor-pointer text-sm text-ink">
-                      {copy.categories[cat]}
-                    </label>
-                  </div>
-                )
-              })}
-            </div>
-          </fieldset>
-
-          <fieldset className="space-y-2 rounded-[var(--radius-control)] border border-line bg-canvas px-3.5 py-3">
-            <legend className="px-1 text-xs font-medium text-ink">{copy.priorityLegend}</legend>
-            <div className="grid grid-cols-2 gap-2">
-              {PRIORITIES.map((prio) => {
-                const radioId = `${baseId}-prio-${prio.toLowerCase()}`
-                return (
-                  <div key={prio} className="flex min-h-11 items-center gap-2">
-                    <input
-                      id={radioId}
-                      type="radio"
-                      name="priority"
-                      value={prio}
-                      checked={priority === prio}
-                      disabled={submitting}
-                      onChange={() => {
-                        setPriority(prio)
-                        markDraftMutated()
-                      }}
-                      className="size-4 accent-brand"
-                    />
-                    <label htmlFor={radioId} className="cursor-pointer text-xs text-ink">
-                      {copy.priorities[prio]}
-                    </label>
-                  </div>
-                )
-              })}
-            </div>
-          </fieldset>
-
-          <div className="flex flex-col gap-1">
-            <label htmlFor={subjectId} className="text-sm font-medium text-ink">
-              {copy.subjectLabel}{' '}
-              <span aria-hidden="true" className="text-danger">
-                *
-              </span>
-            </label>
-            <span id={subjectHintId} className="text-xs text-ink-muted">
-              {copy.subjectHint}
-            </span>
-            <input
-              ref={subjectRef}
-              id={subjectId}
-              name="subject"
-              type="text"
-              required
-              maxLength={200}
-              value={subject}
-              disabled={submitting}
-              placeholder={copy.subjectPlaceholder}
-              aria-invalid={subjectInvalid ? 'true' : 'false'}
-              aria-describedby={subjectInvalid ? `${subjectHintId} ${subjectErrorId}` : subjectHintId}
-              onChange={(event) => {
-                setSubject(event.target.value)
-                markDraftMutated()
-              }}
-              onBlur={() => {
-                if (subject.length > 0) setSubjectTouched(true)
-              }}
-              className="ui-interactive min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-2 text-base text-ink focus-visible:border-brand aria-invalid:border-danger"
-            />
-            {subjectInvalid ? (
-              <p id={subjectErrorId} className="text-xs font-medium text-danger">
-                {copy.subjectError}
-              </p>
-            ) : null}
+          <div className="space-y-1">
+            <h2 id={`${baseId}-create-heading`} className="type-h2 text-ink">
+              {copy.createHeading}
+            </h2>
+            <p className="type-caption text-ink-muted">{copy.createHint}</p>
           </div>
 
-          <div className="flex flex-col gap-1">
-            <label htmlFor={bodyId} className="text-sm font-medium text-ink">
-              {copy.bodyLabel}{' '}
-              <span aria-hidden="true" className="text-danger">
-                *
-              </span>
-            </label>
-            <span id={bodyHintId} className="text-xs text-ink-muted">
-              {copy.bodyHint}
-            </span>
-            <textarea
-              ref={bodyRef}
-              id={bodyId}
-              name="body"
-              required
-              maxLength={8000}
-              rows={5}
-              value={body}
-              disabled={submitting}
-              placeholder={copy.bodyPlaceholder}
-              aria-invalid={bodyInvalid ? 'true' : 'false'}
-              aria-describedby={bodyInvalid ? `${bodyHintId} ${bodyErrorId}` : bodyHintId}
-              onChange={(event) => {
-                setBody(event.target.value)
-                markDraftMutated()
-              }}
-              onBlur={() => {
-                if (body.length > 0) setBodyTouched(true)
-              }}
-              className="ui-interactive min-h-32 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-2.5 text-base text-ink focus-visible:border-brand aria-invalid:border-danger"
-            />
-            {bodyInvalid ? (
-              <p id={bodyErrorId} className="text-xs font-medium text-danger">
-                {copy.bodyError}
-              </p>
-            ) : null}
-          </div>
-
-          {/* 提交前敏感片段自动脱敏高亮与对照预览 */}
-          {hasAnyRedactions ? (
-            <div data-redaction-preview="" className="space-y-3 rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft/50 p-4">
-              <div className="space-y-1">
-                <p className="text-xs font-semibold text-warn">{copy.redactionTitle}</p>
-                <p className="text-xs text-ink-muted">{copy.redactionSubtitle}</p>
-              </div>
-
-              <div className="flex flex-wrap gap-2">
-                {(['email', 'phone', 'credential'] as const).map((kind) =>
-                  totalCounts[kind] > 0 ? (
-                    <span
-                      key={kind}
-                      className="inline-flex items-center gap-1 rounded-full border border-warn/30 bg-surface px-2.5 py-0.5 text-xs font-medium text-warn"
-                    >
-                      <span>{redactionKindLabels[kind]}</span>
-                      <span className="font-mono">{totalCounts[kind]}</span>
-                    </span>
-                  ) : null,
-                )}
-              </div>
-
-              <div className="space-y-1.5">
-                <p className="text-xs font-medium text-ink">{copy.redactionOriginalLabel}</p>
-                <div className="whitespace-pre-wrap rounded-[var(--radius-control)] border border-line bg-surface p-3 text-xs leading-relaxed text-ink [overflow-wrap:anywhere]">
-                  {subjectPreview.hasRedactions ? (
-                    <p className="mb-1.5 font-medium">{renderHighlightedSegments(subjectPreview.segments, redactionKindLabels)}</p>
-                  ) : null}
-                  {bodyPreview.hasRedactions ? <p>{renderHighlightedSegments(bodyPreview.segments, redactionKindLabels)}</p> : null}
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <p className="text-xs font-medium text-ink">{copy.redactionOutputLabel}</p>
-                <div
-                  data-redaction-output=""
-                  className="whitespace-pre-wrap rounded-[var(--radius-control)] border border-line bg-canvas p-3 font-mono text-xs leading-relaxed text-ink-muted [overflow-wrap:anywhere]"
-                >
-                  {subjectPreview.hasRedactions ? <p className="mb-1.5">{subjectPreview.redactedText}</p> : null}
-                  {bodyPreview.hasRedactions ? <p>{bodyPreview.redactedText}</p> : null}
-                </div>
-              </div>
-
-              <div className="flex min-h-11 items-center gap-2 pt-1">
-                <input
-                  id={redactionCheckId}
-                  type="checkbox"
-                  name="applyRedaction"
-                  checked={applyRedaction}
-                  disabled={submitting}
-                  onChange={(event) => {
-                    setApplyRedaction(event.target.checked)
-                    markDraftMutated()
-                  }}
-                  className="size-4 accent-brand"
-                />
-                <label htmlFor={redactionCheckId} className="cursor-pointer text-xs font-medium text-ink">
-                  {copy.redactionApplyLabel}
-                </label>
-              </div>
-            </div>
-          ) : null}
-
-          {submitErrorMessage ? (
-            <p role="alert" className="rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft px-3.5 py-2.5 text-xs font-medium text-danger">
-              {submitErrorMessage}
-            </p>
-          ) : null}
-
-          {submitPhase === 'login' ? (
-            <Button asChild variant="outline" className="min-h-11">
-              <a href="/login">{copy.signIn}</a>
-            </Button>
-          ) : null}
-
-          <Button
-            type="submit"
-            data-action="submit-ticket"
-            disabled={submitting}
-            aria-busy={submitting || undefined}
-            className="ui-press-primary min-h-11 w-full"
+          <form
+            action="/api/support/tickets"
+            method="POST"
+            data-ticket-create-form=""
+            aria-labelledby={`${baseId}-create-heading`}
+            noValidate
+            onSubmit={handleCreateSubmit}
+            className="space-y-4"
           >
-            {submitting ? copy.submittingTicket : submitPhase === 'unavailable' ? copy.retrySubmitTicket : copy.submitTicket}
-          </Button>
-        </form>
-      </section>
+            <fieldset className="space-y-2 rounded-[var(--radius-control)] border border-line bg-canvas px-3.5 py-3">
+              <legend className="px-1 text-xs font-medium text-ink">{copy.categoryLegend}</legend>
+              <div className="flex flex-wrap gap-4">
+                {CATEGORIES.map((cat) => {
+                  const radioId = `${baseId}-cat-${cat.toLowerCase()}`
+                  return (
+                    <div key={cat} className="flex min-h-11 items-center gap-2">
+                      <input
+                        id={radioId}
+                        type="radio"
+                        name="category"
+                        value={cat}
+                        checked={category === cat}
+                        disabled={submitting}
+                        onChange={() => {
+                          setCategory(cat)
+                          markDraftMutated()
+                        }}
+                        className="size-4 accent-brand"
+                      />
+                      <label htmlFor={radioId} className="cursor-pointer text-sm text-ink">
+                        {copy.categories[cat]}
+                      </label>
+                    </div>
+                  )
+                })}
+              </div>
+            </fieldset>
+
+            <fieldset className="space-y-2 rounded-[var(--radius-control)] border border-line bg-canvas px-3.5 py-3">
+              <legend className="px-1 text-xs font-medium text-ink">{copy.priorityLegend}</legend>
+              <div className="grid grid-cols-2 gap-2">
+                {PRIORITIES.map((prio) => {
+                  const radioId = `${baseId}-prio-${prio.toLowerCase()}`
+                  return (
+                    <div key={prio} className="flex min-h-11 items-center gap-2">
+                      <input
+                        id={radioId}
+                        type="radio"
+                        name="priority"
+                        value={prio}
+                        checked={priority === prio}
+                        disabled={submitting}
+                        onChange={() => {
+                          setPriority(prio)
+                          markDraftMutated()
+                        }}
+                        className="size-4 accent-brand"
+                      />
+                      <label htmlFor={radioId} className="cursor-pointer text-xs text-ink">
+                        {copy.priorities[prio]}
+                      </label>
+                    </div>
+                  )
+                })}
+              </div>
+            </fieldset>
+
+            <div className="flex flex-col gap-1">
+              <label htmlFor={subjectId} className="text-sm font-medium text-ink">
+                {copy.subjectLabel}{' '}
+                <span aria-hidden="true" className="text-danger">
+                  *
+                </span>
+              </label>
+              <span id={subjectHintId} className="text-xs text-ink-muted">
+                {copy.subjectHint}
+              </span>
+              <input
+                ref={subjectRef}
+                id={subjectId}
+                name="subject"
+                type="text"
+                required
+                maxLength={200}
+                value={subject}
+                disabled={submitting}
+                placeholder={copy.subjectPlaceholder}
+                aria-invalid={subjectInvalid ? 'true' : 'false'}
+                aria-describedby={subjectInvalid ? `${subjectHintId} ${subjectErrorId}` : subjectHintId}
+                onChange={(event) => {
+                  setSubject(event.target.value)
+                  markDraftMutated()
+                }}
+                onBlur={() => {
+                  if (subject.length > 0) setSubjectTouched(true)
+                }}
+                className="ui-interactive min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-2 text-base text-ink focus-visible:border-brand aria-invalid:border-danger"
+              />
+              {subjectInvalid ? (
+                <p id={subjectErrorId} className="text-xs font-medium text-danger">
+                  {copy.subjectError}
+                </p>
+              ) : null}
+            </div>
+
+            <div className="flex flex-col gap-1">
+              <label htmlFor={bodyId} className="text-sm font-medium text-ink">
+                {copy.bodyLabel}{' '}
+                <span aria-hidden="true" className="text-danger">
+                  *
+                </span>
+              </label>
+              <span id={bodyHintId} className="text-xs text-ink-muted">
+                {copy.bodyHint}
+              </span>
+              <textarea
+                ref={bodyRef}
+                id={bodyId}
+                name="body"
+                required
+                maxLength={8000}
+                rows={5}
+                value={body}
+                disabled={submitting}
+                placeholder={copy.bodyPlaceholder}
+                aria-invalid={bodyInvalid ? 'true' : 'false'}
+                aria-describedby={bodyInvalid ? `${bodyHintId} ${bodyErrorId}` : bodyHintId}
+                onChange={(event) => {
+                  setBody(event.target.value)
+                  markDraftMutated()
+                }}
+                onBlur={() => {
+                  if (body.length > 0) setBodyTouched(true)
+                }}
+                className="ui-interactive min-h-32 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-2.5 text-base text-ink focus-visible:border-brand aria-invalid:border-danger"
+              />
+              {bodyInvalid ? (
+                <p id={bodyErrorId} className="text-xs font-medium text-danger">
+                  {copy.bodyError}
+                </p>
+              ) : null}
+            </div>
+
+            {/* 提交前敏感片段自动脱敏高亮与对照预览 */}
+            {hasAnyRedactions ? (
+              <div data-redaction-preview="" className="space-y-3 rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft/50 p-4">
+                <div className="space-y-1">
+                  <p className="text-xs font-semibold text-warn">{copy.redactionTitle}</p>
+                  <p className="text-xs text-ink-muted">{copy.redactionSubtitle}</p>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  {(['email', 'phone', 'credential'] as const).map((kind) =>
+                    totalCounts[kind] > 0 ? (
+                      <span
+                        key={kind}
+                        className="inline-flex items-center gap-1 rounded-full border border-warn/30 bg-surface px-2.5 py-0.5 text-xs font-medium text-warn"
+                      >
+                        <span>{redactionKindLabels[kind]}</span>
+                        <span className="font-mono">{totalCounts[kind]}</span>
+                      </span>
+                    ) : null,
+                  )}
+                </div>
+
+                <div className="space-y-1.5">
+                  <p className="text-xs font-medium text-ink">{copy.redactionOriginalLabel}</p>
+                  <div className="whitespace-pre-wrap rounded-[var(--radius-control)] border border-line bg-surface p-3 text-xs leading-relaxed text-ink [overflow-wrap:anywhere]">
+                    {subjectPreview.hasRedactions ? (
+                      <p className="mb-1.5 font-medium">{renderHighlightedSegments(subjectPreview.segments, redactionKindLabels)}</p>
+                    ) : null}
+                    {bodyPreview.hasRedactions ? <p>{renderHighlightedSegments(bodyPreview.segments, redactionKindLabels)}</p> : null}
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <p className="text-xs font-medium text-ink">{copy.redactionOutputLabel}</p>
+                  <div
+                    data-redaction-output=""
+                    className="whitespace-pre-wrap rounded-[var(--radius-control)] border border-line bg-canvas p-3 font-mono text-xs leading-relaxed text-ink-muted [overflow-wrap:anywhere]"
+                  >
+                    {subjectPreview.hasRedactions ? <p className="mb-1.5">{subjectPreview.redactedText}</p> : null}
+                    {bodyPreview.hasRedactions ? <p>{bodyPreview.redactedText}</p> : null}
+                  </div>
+                </div>
+
+                <div className="flex min-h-11 items-center gap-2 pt-1">
+                  <input
+                    id={redactionCheckId}
+                    type="checkbox"
+                    name="applyRedaction"
+                    checked={applyRedaction}
+                    disabled={submitting}
+                    onChange={(event) => {
+                      setApplyRedaction(event.target.checked)
+                      markDraftMutated()
+                    }}
+                    className="size-4 accent-brand"
+                  />
+                  <label htmlFor={redactionCheckId} className="cursor-pointer text-xs font-medium text-ink">
+                    {copy.redactionApplyLabel}
+                  </label>
+                </div>
+              </div>
+            ) : null}
+
+            {submitErrorMessage ? (
+              <p role="alert" className="rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft px-3.5 py-2.5 text-xs font-medium text-danger">
+                {submitErrorMessage}
+              </p>
+            ) : null}
+
+            {submitPhase === 'login' ? (
+              <Button asChild variant="outline" className="min-h-11">
+                <a href="/login">{copy.signIn}</a>
+              </Button>
+            ) : null}
+
+            <Button
+              type="submit"
+              data-action="submit-ticket"
+              disabled={submitting}
+              aria-busy={submitting || undefined}
+              className="ui-press-primary min-h-11 w-full"
+            >
+              {submitting ? copy.submittingTicket : submitPhase === 'unavailable' ? copy.retrySubmitTicket : copy.submitTicket}
+            </Button>
+          </form>
+        </section>
+      ) : (
+        <p data-role-note="" className="type-body self-start text-ink-muted">
+          {locale === 'en'
+            ? 'You have view-only access. Ask an owner, admin, editor, sales or finance member of your workspace to submit a ticket.'
+            : '你是只读成员。提交工单请联系工作区的所有者、管理员、编辑、业务或财务成员。'}
+        </p>
+      )}
     </div>
   )
 }

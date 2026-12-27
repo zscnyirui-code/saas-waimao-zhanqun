@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import Link from 'next/link'
 import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
+import { roleGate } from '@/components/role-gate'
 import { Button } from '@/components/ui/button'
 import { requireSession } from '@/server/session'
 import { CustomAttribute } from './custom-attribute'
@@ -11,7 +12,8 @@ import zhCN from './zh-CN.json'
 export const dynamic = 'force-dynamic'
 
 export default async function NewCustomAttributePage(props?: { searchParams?: Promise<{ from?: string | string[] }> }) {
-  await requireSession()
+  const blocked = await roleGate(await requireSession(), 'attributes', '/products')
+  if (blocked) return blocked
   const t = (await getLocale()) === 'en' ? en : zhCN
   const from = (await props?.searchParams)?.from
   // A source is a tag, never a URL. Missing, repeated and unknown tags keep the mobile return.

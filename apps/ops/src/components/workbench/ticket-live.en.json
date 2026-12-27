@@ -55,5 +55,20 @@
     }
   },
   "resolve": "Mark resolved",
-  "close": "Close ticket"
+  "close": "Close ticket",
+  "list": {
+    "title": "Support tickets",
+    "searchHint": "Subject, merchant or ticket number",
+    "allStatuses": "All statuses",
+    "apply": "Apply",
+    "number": "Ticket",
+    "subject": "Subject",
+    "empty": "No tickets match.",
+    "caption": "Support tickets, newest first",
+    "loadFailed": "The tickets could not be loaded. Refresh and try again later.",
+    "previous": "Previous page",
+    "next": "Next page",
+    "page": "Page",
+    "pagination": "Ticket list pages"
+  }
 }

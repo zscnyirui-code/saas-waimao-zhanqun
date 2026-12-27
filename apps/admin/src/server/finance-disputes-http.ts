@@ -1,4 +1,5 @@
 // Thin handlers shared by the routes of the two finance workbenches.
+import { isAppError } from '@platform/core'
 import type { Db } from '@platform/db'
 import type { z } from 'zod'
 import { jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from './api-http'
@@ -6,7 +7,12 @@ import { getDb } from './db'
 import { StepUpRefused, stepUpResponse } from './refund-step-up'
 import type { AdminSession } from './session'
 
-const failure = (error: unknown): Response => (error instanceof StepUpRefused ? stepUpResponse(error) : mapRouteError(error))
+const failure = (error: unknown): Response => {
+  if (error instanceof StepUpRefused) return stepUpResponse(error)
+  // The write-off form words this one.
+  if (isAppError(error) && error.message === 'over_due') return jsonFailure('conflict', 409, { reason: error.message })
+  return mapRouteError(error)
+}
 
 export async function handleRead(run: (db: Db, session: AdminSession) => Promise<unknown>): Promise<Response> {
   try {

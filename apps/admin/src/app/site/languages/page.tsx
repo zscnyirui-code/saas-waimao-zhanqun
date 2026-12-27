@@ -1,8 +1,10 @@
 // C5-07：给网站加第二语言（含从右到左的阿拉伯语），逐页录入译文，两种语言一起发布。
+
 import { isRtl } from '@platform/core'
 import Link from 'next/link'
 import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
+import { roleGate } from '@/components/role-gate'
 import { Button } from '@/components/ui/button'
 import { getDb } from '@/server/db'
 import { requireSession } from '@/server/session'
@@ -21,6 +23,8 @@ type Props = { searchParams?: Promise<{ page?: string; done?: string; error?: st
 
 export default async function SiteLanguagesPage(props: Props) {
   const session = await requireSession()
+  const blocked = await roleGate(session, 'website', '/site')
+  if (blocked) return blocked
   const locale = await getLocale()
   const copy = locale === 'en' ? en : zhCN
   const query = (await props.searchParams) ?? {}
@@ -67,9 +71,17 @@ export default async function SiteLanguagesPage(props: Props) {
                   ))}
                 </select>
               </label>
-              <Button type="submit" variant="outline" className="min-h-11" disabled={!state.canEdit}>
-                {copy.apply}
-              </Button>
+              {state.canEdit ? (
+                <Button type="submit" variant="outline" className="min-h-11">
+                  {copy.apply}
+                </Button>
+              ) : (
+                <p data-role-note="" className="basis-full text-sm text-ink-muted">
+                  {locale === 'en'
+                    ? 'Only a workspace owner, admin or editor can change the site languages and translations.'
+                    : '只有工作区所有者、管理员或编辑可以修改站点语言和译文。'}
+                </p>
+              )}
             </form>
 
             {second && state.pages.length === 0 ? (
@@ -103,6 +115,7 @@ export default async function SiteLanguagesPage(props: Props) {
                           <textarea
                             name={`t:${s.key}`}
                             defaultValue={s.target}
+                            readOnly={!state.canEdit}
                             required
                             rows={1}
                             maxLength={s.maxLength}
@@ -112,17 +125,21 @@ export default async function SiteLanguagesPage(props: Props) {
                           />
                         </label>
                       ))}
-                      <Button type="submit" className="min-h-11" disabled={!state.canEdit}>
-                        {copy.save}
-                      </Button>
+                      {state.canEdit ? (
+                        <Button type="submit" className="min-h-11">
+                          {copy.save}
+                        </Button>
+                      ) : null}
                     </form>
                   </details>
                 ))}
                 <form action={publishLanguagesAction} className={`${CARD} space-y-2`}>
                   <p className="text-sm text-ink-muted">{total > 0 ? copy.publishBlocked.replace('{count}', String(total)) : copy.publishNote}</p>
-                  <Button type="submit" className="min-h-11" disabled={total > 0}>
-                    {copy.publish}
-                  </Button>
+                  {state.canEdit ? (
+                    <Button type="submit" className="min-h-11" disabled={total > 0}>
+                      {copy.publish}
+                    </Button>
+                  ) : null}
                 </form>
               </>
             ) : null}

@@ -126,6 +126,7 @@ export interface LiveAssetsCopy {
   invalidFormatReason: string
   emptyFileReason: string
   oversizeReasonPrefix: string
+  limitsHint: string
   statusLabels: Record<UploadQueueStatus, string>
   liveEmptyTitle: string
   liveEmptyBody: string
@@ -152,8 +153,8 @@ export interface LiveAssetsCopy {
 
 export const LIVE_ASSETS_COPY: Record<CatalogLocale, LiveAssetsCopy> = {
   'zh-CN': {
-    subtitleLoading: '正在读取实时存储用量… 上传时自动去除照片 GPS 等隐私信息；AI 生成素材强制保留来源标签。',
-    subtitleUnavailable: '实时存储用量暂不可读取。上传时自动去除照片 GPS 等隐私信息；AI 生成素材强制保留来源标签。',
+    subtitleLoading: '正在读取实时存储用量… 文件按原样保存（含相机位置信息）；AI 生成素材强制保留来源标签。',
+    subtitleUnavailable: '实时存储用量暂不可读取。文件按原样保存（含相机位置信息）；AI 生成素材强制保留来源标签。',
     storageSectionTitle: '实时存储用量概览',
     storageLoading: '正在读取实时存储用量与素材统计…',
     storageTotalLabel: '已用总存储',
@@ -205,6 +206,7 @@ export const LIVE_ASSETS_COPY: Record<CatalogLocale, LiveAssetsCopy> = {
     invalidFormatReason: '不支持的文件格式，仅支持 JPG / PNG / WebP / PDF（MP4 暂时无法入库）。',
     emptyFileReason: '文件内容为空，无法入库。',
     oversizeReasonPrefix: '单文件超出大小上限：最大允许 ',
+    limitsHint: '支持 JPEG / PNG / WebP / PDF · 单文件上限 {max}',
     statusLabels: {
       uploading: '传输中',
       uploaded: '已完成',
@@ -236,8 +238,9 @@ export const LIVE_ASSETS_COPY: Record<CatalogLocale, LiveAssetsCopy> = {
     foldersLabel: '已建文件夹：',
   },
   en: {
-    subtitleLoading: 'Reading live storage usage… GPS and private photo metadata are stripped on upload; AI visuals keep mandatory provenance labels.',
-    subtitleUnavailable: 'Live storage usage is currently unavailable. GPS and private metadata are stripped on upload; AI visuals keep provenance labels.',
+    subtitleLoading: 'Reading live storage usage… Files are kept unchanged, including camera location data; AI visuals keep mandatory provenance labels.',
+    subtitleUnavailable:
+      'Live storage usage is currently unavailable. Files are kept unchanged, including camera location data; AI visuals keep provenance labels.',
     storageSectionTitle: 'Live storage usage overview',
     storageLoading: 'Loading live storage usage and asset totals…',
     storageTotalLabel: 'Total storage used',
@@ -289,6 +292,7 @@ export const LIVE_ASSETS_COPY: Record<CatalogLocale, LiveAssetsCopy> = {
     invalidFormatReason: 'Unsupported file format. Only JPG / PNG / WebP / PDF are stored (MP4 cannot be stored yet).',
     emptyFileReason: 'Empty files cannot be uploaded.',
     oversizeReasonPrefix: 'File exceeds single-file size limit: maximum ',
+    limitsHint: 'JPEG / PNG / WebP / PDF, up to {max} per file',
     statusLabels: {
       uploading: 'Uploading',
       uploaded: 'Completed',

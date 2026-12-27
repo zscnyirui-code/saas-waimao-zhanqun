@@ -400,7 +400,11 @@ export function MembersAuditWorkbench({
         return
       }
       if (!res.ok) {
-        setMemberActionError(copy.members.roleUpdateFailed)
+        const refusal = res.status === 409 ? ((await res.json().catch(() => null)) as { code?: string } | null) : null
+        if (refusal?.code === 'OWNERSHIP_TRANSFER_REQUIRED') {
+          setRoleDrafts(({ [memberId]: _refused, ...rest }) => rest)
+          setMemberActionError(copy.members.ownershipTransferRequired)
+        } else setMemberActionError(copy.members.roleUpdateFailed)
         return
       }
 
@@ -1057,7 +1061,7 @@ export function MembersAuditWorkbench({
           ) : null}
 
           {!snapshot.kybSubmissionAvailable ? (
-            <a href="/settings/kyb" data-slot="kyb-page-link" className="inline-flex min-h-11 items-center text-sm font-medium text-ink underline">
+            <a href="/settings/verification" data-slot="kyb-page-link" className="inline-flex min-h-11 items-center text-sm font-medium text-ink underline">
               {copy.kyb.openPage}
             </a>
           ) : null}

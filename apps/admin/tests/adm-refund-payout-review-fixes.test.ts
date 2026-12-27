@@ -80,12 +80,12 @@ describe('#73 bank slips and live mode, review follow-ups', () => {
       RESET app.user_id;`)
     return slips.map((_s, i) => id(n + 10 + i))
   }
-  const confirm = (slip: string | undefined, serial: string, amount: string) =>
+  const confirm = (slip: string | undefined, serial: string, amount: string, extra: Record<string, unknown> = {}) =>
     reconcileRoute(
       new Request(`${ORIGIN}/api/payments/bank-slips/${slip}/reconcile`, {
         method: 'POST',
         headers: { origin: ORIGIN, 'content-type': 'application/json' },
-        body: JSON.stringify({ bankSerialNumber: serial, receivedCurrency: 'USD', receivedMinor: amount, voucherVerified: true }),
+        body: JSON.stringify({ bankSerialNumber: serial, receivedCurrency: 'USD', receivedMinor: amount, voucherVerified: true, ...extra }),
       }),
       { params: Promise.resolve({ id: slip ?? '' }) },
     )
@@ -145,8 +145,8 @@ describe('#73 bank slips and live mode, review follow-ups', () => {
     expect(await again.json()).toMatchObject({ code: 'conflict' })
     expect(await state(100)).toEqual([{ status: 'PENDING', confirmed: '50000' }])
 
-    // The refused slip is still open and its own transfer completes the request
-    expect((await confirm(second, 'SWIFT-TWO-0002', '50000')).status).toBe(200)
+    // The refused slip is still open and its own transfer completes the request; an equal second amount has to be confirmed
+    expect((await confirm(second, 'SWIFT-TWO-0002', '50000', { confirmDuplicate: true })).status).toBe(200)
     expect(await state(100)).toEqual([{ status: 'SUCCEEDED', confirmed: '100000' }])
   })
 
@@ -156,7 +156,9 @@ describe('#73 bank slips and live mode, review follow-ups', () => {
       { amount: 50000, reference: 'PO-2026-0301' },
       { amount: 50000, reference: 'PO-2026-0301' },
     ])
-    for (const slip of slips) expect((await confirm(slip, 'PO-2026-0301', '50000')).status).toBe(200)
+    // Two real transfers of one amount under one order number: the second one has to be confirmed as such
+    expect((await confirm(slips[0], 'PO-2026-0301', '50000')).status).toBe(200)
+    expect((await confirm(slips[1], 'PO-2026-0301', '50000', { confirmDuplicate: true })).status).toBe(200)
     expect(await state(200)).toEqual([{ status: 'SUCCEEDED', confirmed: '100000' }])
   })
 

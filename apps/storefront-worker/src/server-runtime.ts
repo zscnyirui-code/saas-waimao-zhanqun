@@ -6,7 +6,7 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { lstat, readFile } from 'node:fs/promises'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
-import type { AddressInfo } from 'node:net'
+import { type AddressInfo, isIP } from 'node:net'
 import path from 'node:path'
 import {
   createAdapterSuite,
@@ -20,17 +20,28 @@ import {
 } from '@platform/adapters'
 import { AppError } from '@platform/core'
 import { createPlatformBackendRuntime, type PlatformBackendRuntime } from '@platform/orchestration'
+import { applyBasketAdd } from '@platform/renderer/buyer-basket-add'
 import { assertSafeStaticRootPath, type StaticReleaseDiskManifest } from '@platform/renderer/release-writer'
 import { createSiteEngine } from '@platform/site-engine'
 import { connectFromEnv } from '../../../packages/db/src/connect.ts'
-import { recordPublicStorefrontPageviewInDb } from '../../../packages/db-repositories/src/tenant-webhook-dispatch.ts'
+import { recordPublicStorefrontEventInDb, recordPublicStorefrontPageviewInDb } from '../../../packages/db-repositories/src/tenant-webhook-dispatch.ts'
 import { coreRegistry } from '../../../packages/sitespec/src/index.ts'
 import { runStorefrontBootGuard } from './boot-guard.ts'
 import { BOT_USER_AGENT_PATTERN } from './buyer-pageview-beacon.ts'
 import { DEFAULT_MAX_JSON_BODY_BYTES, jsonResponse, normalizeHostname, SECURITY_HEADERS } from './http.ts'
 import { createStorefrontWorker } from './index.ts'
+import {
+  analyticsOptedIn,
+  downloadedFileId,
+  pageEvents,
+  parseClientEvent,
+  SITE_EVENTS_PATH,
+  SITE_EVENTS_SCRIPT,
+  SITE_EVENTS_SCRIPT_PATH,
+} from './site-events.ts'
 import type { StorefrontPgEdgeConfig, StorefrontWorkerApp } from './types.ts'
 import { registerRuntimePgEdge } from './webhook.ts'
+import { MAX_SLIP_FORM_BYTES, WIRE_SLIP_FILE_PATH } from './wire-slip-upload.ts'
 
 const PROBE_TENANT_UUID = '00000000-0000-4000-8000-000000000000'
 const VALID_HOST_HEADER_RE = /^(?:\[[0-9a-fA-F:]+\]|[a-zA-Z0-9.-]+)(?::\d{1,5})?$/
@@ -385,7 +396,12 @@ export async function createStaticRootStorefrontRuntime(opts: StaticRootStorefro
       ...baseRuntime.adapters,
       storage: diskStorage,
       edgeKv: diskEdgeKv,
-      ...(turnstileSecret ? { turnstile: createCloudLiveTurnstileAdapter(turnstileSecret) } : {}),
+      // A site key without its secret must not fall back to the sandbox adapter, which accepts any token
+      ...(turnstileSecret
+        ? { turnstile: createCloudLiveTurnstileAdapter(turnstileSecret) }
+        : env.TURNSTILE_SITE_KEY?.trim()
+          ? { turnstile: { ...baseRuntime.adapters.turnstile, verifyToken: () => Promise.reject(new Error('TURNSTILE_SECRET_KEY is not set')) } }
+          : {}),
     },
     siteEngine,
   }
@@ -430,12 +446,61 @@ function extractValidatedHostHeader(req: IncomingMessage): string {
   return trimmed
 }
 
+function normalizeSingleIpLiteral(raw: string | undefined): string | null {
+  if (typeof raw !== 'string') return null
+  let candidate = raw.trim()
+  if (!candidate) return null
+  if (candidate.startsWith('[') && candidate.endsWith(']')) {
+    candidate = candidate.slice(1, -1).trim()
+  }
+  if (/^::ffff:/i.test(candidate)) {
+    const mappedV4 = candidate.slice(7)
+    if (isIP(mappedV4) === 4) {
+      return mappedV4
+    }
+  }
+  const kind = isIP(candidate)
+  if (kind === 4) return candidate
+  if (kind === 6) return candidate.toLowerCase()
+  return null
+}
+
+function isLoopbackIp(normalizedIp: string | null): boolean {
+  if (!normalizedIp) return false
+  return normalizedIp === '::1' || normalizedIp.startsWith('127.')
+}
+
+export function resolveTrustedClientIpFromIncomingRequest(req: IncomingMessage): string {
+  const remoteIp = normalizeSingleIpLiteral(req.socket.remoteAddress)
+  if (isLoopbackIp(remoteIp)) {
+    // Behind local nginx (127.0.0.1 / ::1), nginx overwrites X-Real-IP with $remote_addr.
+    // Never trust X-Forwarded-For leftmost prefixes or client-supplied Forwarded / CF-Connecting-IP headers.
+    const rawRealIp = req.headers['x-real-ip']
+    const singleRealIp = typeof rawRealIp === 'string' ? normalizeSingleIpLiteral(rawRealIp) : null
+    if (singleRealIp) {
+      return singleRealIp
+    }
+  }
+  return remoteIp ?? '0.0.0.0'
+}
+
+function isUntrustedClientIpHeader(lower: string): boolean {
+  return (
+    lower.startsWith('cf-') ||
+    lower.startsWith('x-forwarded-') ||
+    lower === 'x-real-ip' ||
+    lower === 'forwarded' ||
+    lower === 'true-client-ip' ||
+    lower === 'x-client-ip'
+  )
+}
+
 async function toLiveFetchRequest(req: IncomingMessage, maxBodyBytes: number): Promise<Request> {
   const hostHeader = extractValidatedHostHeader(req)
   const headers = new Headers()
   for (const [key, value] of Object.entries(req.headers)) {
     const lower = key.toLowerCase()
-    if (value === undefined || lower === 'host' || lower.startsWith('cf-') || lower.startsWith('x-forwarded-') || lower === 'x-real-ip') {
+    if (value === undefined || lower === 'host' || isUntrustedClientIpHeader(lower)) {
       continue
     }
     for (const item of Array.isArray(value) ? value : [value]) {
@@ -443,17 +508,18 @@ async function toLiveFetchRequest(req: IncomingMessage, maxBodyBytes: number): P
     }
   }
   headers.set('host', hostHeader)
+  const remoteIp = normalizeSingleIpLiteral(req.socket.remoteAddress)
   // D1-09: behind the local nginx the country Cloudflare derived from the source address arrives in this header; only the
   // two-letter code is kept. A direct connection's own header is not believed.
   const country = req.headers['cf-ipcountry']
-  if (typeof country === 'string' && /^(::1|(::ffff:)?127\.)/.test(req.socket.remoteAddress ?? '')) {
+  if (typeof country === 'string' && isLoopbackIp(remoteIp)) {
     headers.set('cf-ipcountry', country)
   }
-  if (req.socket.remoteAddress) {
-    headers.set('cf-connecting-ip', req.socket.remoteAddress)
-  }
-  const body = await readBoundedIncomingBody(req, maxBodyBytes)
+  headers.set('cf-connecting-ip', resolveTrustedClientIpFromIncomingRequest(req))
   const rawUrl = req.url ?? '/'
+  // The buyer's bank slip file is the one larger body the gateway takes.
+  const cap = rawUrl.split('?')[0] === WIRE_SLIP_FILE_PATH ? Math.max(maxBodyBytes, MAX_SLIP_FORM_BYTES) : maxBodyBytes
+  const body = await readBoundedIncomingBody(req, cap)
   if (!rawUrl.startsWith('/') || rawUrl.startsWith('//')) {
     throw Object.assign(new Error('Request target must be origin-form path'), { status: 400 })
   }
@@ -466,7 +532,8 @@ async function toLiveFetchRequest(req: IncomingMessage, maxBodyBytes: number): P
   return new Request(`https://${hostHeader}${target.pathname}${target.search}`, {
     method: req.method ?? 'GET',
     headers,
-    ...(body ? { body } : {}),
+    // The admin type check reads this file with DOM types, which want a buffer backed by a plain ArrayBuffer
+    ...(body ? { body: body as Uint8Array<ArrayBuffer> } : {}),
   })
 }
 
@@ -476,12 +543,10 @@ let visitorSalt = { day: '', value: Buffer.alloc(0) }
 function dailyVisitorSeed(req: IncomingMessage): string {
   const day = new Date().toISOString().slice(0, 10)
   if (visitorSalt.day !== day) visitorSalt = { day, value: randomBytes(32) }
-  const remote = req.socket.remoteAddress ?? ''
-  // 经本机 nginx 转发时真实地址在 X-Real-IP；直连请求自带的这个头不采信。
-  const forwarded = /^(::1|(::ffff:)?127\.)/.test(remote) ? req.headers['x-real-ip'] : undefined
+  const trustedIp = resolveTrustedClientIpFromIncomingRequest(req)
   return createHash('sha256')
     .update(visitorSalt.value)
-    .update(`${typeof forwarded === 'string' ? forwarded : remote}\n${req.headers['user-agent'] ?? ''}`)
+    .update(`${trustedIp}\n${req.headers['user-agent'] ?? ''}`)
     .digest('hex')
 }
 
@@ -493,6 +558,43 @@ async function writeNodeResponse(res: ServerResponse, response: Response): Promi
   })
   const body = response.body ? Buffer.from(await response.arrayBuffer()) : undefined
   res.end(body)
+}
+
+// 站点若在配置人机验证站点密钥之前发布，页面里没有小组件，提交一律 403：出站时给缺的询盘表单补上，已有的不动。
+function addHumanCheck(html: string, siteKey: string): string {
+  const widget = `<div class="cf-turnstile" data-sitekey="${siteKey.replace(/[&"<>]/g, '')}" data-turnstile-container="true"></div>`
+  let added = false
+  const out = html.replace(/<form\b[^>]*>[\s\S]*?<\/form>/g, (form) => {
+    const openTag = form.slice(0, form.indexOf('>') + 1)
+    if (!openTag.includes('action="/_api/inquiry"') || openTag.includes('data-chat-lead-form') || /class="cf-turnstile["\s]/.test(form)) return form
+    added = true
+    const button = form.lastIndexOf('<button')
+    const at = button >= 0 ? button : form.lastIndexOf('</form>')
+    return form.slice(0, at) + widget + form.slice(at)
+  })
+  if (!added || out.includes('https://challenges.cloudflare.com/turnstile/v0/api.js')) return out
+  return out.replace('</body>', '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script></body>')
+}
+
+/** /inquiry-basket?add=SKU shows the product before any script runs; a SKU the site does not offer changes nothing. */
+export async function withBasketAdd(request: Request, response: Response): Promise<Response> {
+  const url = new URL(request.url)
+  const sku = url.searchParams.get('add')
+  if (!sku || request.method !== 'GET' || response.status !== 200 || !/\/inquiry-basket\/?$/.test(url.pathname)) return response
+  if (!response.headers.get('content-type')?.toLowerCase().includes('text/html')) return response
+  const headers = new Headers(response.headers)
+  headers.delete('content-length')
+  headers.delete('etag')
+  return new Response(applyBasketAdd(await response.text(), sku), { status: response.status, headers })
+}
+
+async function withHumanCheck(request: Request, response: Response, siteKey: string | undefined): Promise<Response> {
+  if (!siteKey || request.method !== 'GET' || response.status !== 200 || !response.headers.get('content-type')?.toLowerCase().includes('text/html')) {
+    return response
+  }
+  const headers = new Headers(response.headers)
+  headers.delete('content-length')
+  return new Response(addHumanCheck(await response.text(), siteKey), { status: response.status, headers })
 }
 
 function writeEarlyError(res: ServerResponse, status: number, message: string): void {
@@ -572,14 +674,24 @@ export async function startStorefrontServer(opts?: StartStorefrontServerOptions)
       resolveSiteTarget: createDefaultPgEdgeSiteTargetResolver(pgEdge.edgeDb, platformSiteRootDomain),
     }
   }
+  const turnstileSiteKey = env.TURNSTILE_SITE_KEY?.trim() || env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim()
+  if (pgEdge && turnstileSiteKey && !pgEdge.turnstileSiteKey) {
+    pgEdge = { ...pgEdge, turnstileSiteKey }
+  }
   if (pgEdge) {
     registerRuntimePgEdge(runtime, pgEdge)
   }
 
   const nowFn = opts?.now
+  // G1-01: 新询盘入库时记一次表单提交；访客种子按请求暂存。
+  const visitorSeeds = new WeakMap<Request, string>()
+  const onInquiryStored = (request: Request): void => {
+    const from = URL.parse(request.headers.get('referer') ?? '')
+    void recordSiteEvent(request, visitorSeeds.get(request) ?? '', { eventType: 'FORM_SUBMIT', pagePath: from?.pathname || '/inquiry' })
+  }
   const worker = createStorefrontWorker({
     runtime,
-    pgEdge,
+    pgEdge: pgEdge && { ...pgEdge, onInquiryStored },
     platformSiteRootDomain,
     adminControlPlaneDomain,
     webhookApiDomain,
@@ -607,12 +719,48 @@ export async function startStorefrontServer(opts?: StartStorefrontServerOptions)
     return method === 'HEAD' ? new Response(null, { status: healthyStatic.status, headers: healthyStatic.headers }) : healthyStatic
   }
 
+  // G1-01 浏览以外的事件。爬虫、脚本与拒绝统计的买家不记；写库失败不影响页面。
+  const recordSiteEvent = async (
+    request: Request,
+    visitorSeed: string,
+    event: Omit<Parameters<typeof recordPublicStorefrontEventInDb>[1], 'tenantId' | 'visitorSeed'>,
+  ): Promise<void> => {
+    if (!pgEdge || BOT_USER_AGENT_PATTERN.test(request.headers.get('user-agent') || 'bot') || !analyticsOptedIn(request.headers.get('cookie'))) return
+    const reqHost = normalizeHostname(request.headers.get('host'))
+    if (!reqHost || reqHost === normalizeHostname(adminControlPlaneDomain)) return
+    try {
+      const pointer = await runtime.adapters.edgeKv.resolveHost(reqHost)
+      if (pointer?.tenantId) await recordPublicStorefrontEventInDb(pgEdge.edgeDb, { ...event, tenantId: pointer.tenantId, visitorSeed })
+    } catch (err) {
+      console.error('[storefront-worker] site event not recorded:', err instanceof Error ? err.message : err)
+    }
+  }
+
+  const handleSiteEvents = async (request: Request, visitorSeed: string): Promise<Response> => {
+    const pathname = new URL(request.url).pathname
+    if (pathname === SITE_EVENTS_SCRIPT_PATH) {
+      return new Response(SITE_EVENTS_SCRIPT, {
+        headers: { ...SECURITY_HEADERS, 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'public, max-age=3600' },
+      })
+    }
+    const origin = request.headers.get('origin')
+    if (request.method !== 'POST' || (origin !== null && origin.replace(/^https?:\/\//, '') !== request.headers.get('host'))) {
+      return jsonResponse(403, { ok: false }, { noindex: true })
+    }
+    const event = parseClientEvent((await request.text()).slice(0, 2048))
+    if (event) await recordSiteEvent(request, visitorSeed, event)
+    return new Response(null, { status: 204 })
+  }
+
   const server = createServer((req, res) => {
     let liveReq: Request | null = null
     toLiveFetchRequest(req, maxBodyBytes)
       .then((request) => {
         liveReq = request
         const pathname = new URL(request.url).pathname
+        if (pgEdge && (pathname === SITE_EVENTS_PATH || pathname === SITE_EVENTS_SCRIPT_PATH)) {
+          return handleSiteEvents(request, dailyVisitorSeed(req))
+        }
         if (pathname === '/_api/health') {
           const reqHost = normalizeHostname(request.headers.get('host'))
           if (reqHost && reqHost === normalizeHostname(adminControlPlaneDomain)) {
@@ -633,9 +781,10 @@ export async function startStorefrontServer(opts?: StartStorefrontServerOptions)
             { noindex: true },
           )
         }
+        if (pgEdge && request.method === 'POST') visitorSeeds.set(request, dailyVisitorSeed(req))
         return worker.fetch(request)
       })
-      .then((response) => {
+      .then(async (response) => {
         if (
           pgEdge &&
           liveReq &&
@@ -676,13 +825,35 @@ export async function startStorefrontServer(opts?: StartStorefrontServerOptions)
                     referrer: capturedReq.headers.get('referer'),
                     searchParams: reqUrl.searchParams,
                     visitorSeed,
+                    visitorCountry: capturedReq.headers.get('cf-ipcountry'),
                   })
                 })
                 .catch(() => {})
             }
           }
         }
-        return writeNodeResponse(res, response)
+        if (pgEdge && liveReq && liveReq.method === 'GET' && response.status === 200) {
+          const fileId = downloadedFileId(new URL(liveReq.url).pathname)
+          if (fileId) {
+            const path = new URL(liveReq.url).pathname
+            void recordSiteEvent(liveReq, dailyVisitorSeed(req), { eventType: 'FILE_DOWNLOAD', pagePath: path, assetId: fileId })
+          }
+          const contentType = (response.headers.get('content-type') ?? '').toLowerCase()
+          const host = liveReq.headers.get('host') ?? ''
+          if (contentType.includes('text/html') && normalizeHostname(host) !== normalizeHostname(adminControlPlaneDomain)) {
+            // 读副本：页面原样送出（点击脚本在发布时就写进页面了）。
+            const html = await response.clone().text()
+            const pathname = new URL(liveReq.url).pathname
+            const found = pageEvents({ html, pathname, host, referrer: liveReq.headers.get('referer') })
+            if (found.localeSwitched && found.locale) {
+              void recordSiteEvent(liveReq, dailyVisitorSeed(req), { eventType: 'LOCALE_SWITCH', pagePath: pathname, locale: found.locale })
+            }
+          }
+        }
+        const siteKey = env.TURNSTILE_SITE_KEY?.trim()
+        return withBasketAdd(liveReq as Request, response)
+          .then((page) => withHumanCheck(liveReq as Request, page, siteKey))
+          .then((out) => writeNodeResponse(res, out))
       })
       .catch((err: unknown) => {
         const status = typeof err === 'object' && err !== null && 'status' in err && (err.status === 400 || err.status === 413) ? (err.status as number) : 500

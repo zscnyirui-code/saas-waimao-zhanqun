@@ -106,6 +106,7 @@
         "forbidden": "当前角色不能修改站点样式。",
         "conflict": "站点设置已在别处修改，请核对下方数值后重新保存。",
         "invalid_logo": "标志需为不超过 1 MB 的 PNG、JPEG 或 WebP 图片。",
+        "virus_found": "标志已拒收：病毒扫描发现恶意内容，未保存。",
         "storage_unavailable": "本服务器尚未配置站点文件存储。",
         "validation_failed": "颜色对比度不足（低于 4.5:1）。",
         "failed": "保存失败，未做任何修改。"

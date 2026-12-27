@@ -1,0 +1,10 @@
+[Unit]
+Description=waimao: back up the database and storefront files
+ConditionPathExists=@ROOT@/.data/secrets.json
+
+[Service]
+Type=oneshot
+WorkingDirectory=@ROOT@
+Environment=LC_ALL=C.UTF-8 TZ=UTC
+ExecStart=/usr/bin/env bash infra/deploy/backup.sh
+TimeoutStartSec=3600

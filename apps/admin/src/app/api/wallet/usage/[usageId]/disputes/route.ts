@@ -3,7 +3,7 @@ import { AppError } from '@platform/core'
 import { z } from 'zod'
 import { isValidUuid, jsonFailure, jsonOk, mapRouteError, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
-import { requireActiveWalletMemberRole, toIsoString, toShortWalletCode } from '../../../_shared'
+import { canDisputeCharge, requireActiveWalletMemberRole, toIsoString, toShortWalletCode } from '../../../_shared'
 
 export const dynamic = 'force-dynamic'
 
@@ -31,9 +31,8 @@ export async function POST(request: Request, context: { params: Promise<{ usageI
 
     const db = await getDb()
     const receipt = await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
-      const role = await requireActiveWalletMemberRole(tx, session)
-      if (role === 'VIEWER') {
-        throw new AppError('forbidden', 'Viewer role cannot submit billing disputes')
+      if (!canDisputeCharge(await requireActiveWalletMemberRole(tx, session))) {
+        throw new AppError('forbidden', 'Only the owner or finance can dispute a charge')
       }
 
       const usageRes = await tx.query<{

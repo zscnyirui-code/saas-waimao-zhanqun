@@ -55,12 +55,12 @@ export async function loadMembersAuditSnapshot(db: Db, session: AdminSession) {
             [session.tenantId],
           )
         : { rows: [] }
-    // What the export of each range will really contain: the audit log and the sign-ins from that UTC day, up to 2000.
+    // What the export of each range will really contain: the audit log and the sign-ins from that UTC day.
     const day = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10)
     const counts =
       can.rows[0]?.audit === true
         ? await tx.query<Record<string, number>>(
-            `SELECT ${[1, 7, 30, 90].map((d, i) => `LEAST(count(*) FILTER (WHERE created_at >= ($${i + 2}::date AT TIME ZONE 'UTC')), 2000)::int AS d${d}`).join(', ')}
+            `SELECT ${[1, 7, 30, 90].map((d, i) => `count(*) FILTER (WHERE created_at >= ($${i + 2}::date AT TIME ZONE 'UTC'))::int AS d${d}`).join(', ')}
                FROM ${AUDIT_ENTRIES} a`,
             [session.tenantId, day(1), day(7), day(30), day(90)],
           )

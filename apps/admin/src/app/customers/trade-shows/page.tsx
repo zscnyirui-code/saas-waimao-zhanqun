@@ -51,6 +51,15 @@ function describeTradeShowNotice(
   return null
 }
 
+/** The note is stored as the generator writes it (in English); recognised notes are worded in Chinese, anything else is shown as stored. */
+function zhReminderNote(note: string): string {
+  const m = /^(\[.*?\]) Follow up with (.*) \((.*?)\) — (Consented post-show|1:1 RFQ inbox reply only)[^.]*\.(?: Booth note: ([\s\S]*))?$/.exec(note)
+  if (!m) return note
+  const [, show, name, company, rule, boothNote] = m
+  const channel = rule === 'Consented post-show' ? '已同意接收，可走展后跟进序列或一对一回复询盘' : '仅在收件箱一对一回复询盘（未同意接收营销邮件）'
+  return `${show} 跟进 ${name}（${company}）：${channel}。${boothNote ? `展位备注：${boothNote}` : ''}`
+}
+
 export default async function TradeShowsPage(props?: { readonly searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
   const session = await requireSession()
   const [locale, data, resolvedParams] = await Promise.all([
@@ -329,13 +338,13 @@ export default async function TradeShowsPage(props?: { readonly searchParams?: P
                       className="block w-full rounded-[var(--radius-control)] border border-line-strong bg-surface p-2.5 text-xs font-normal text-ink"
                     />
                   </label>
-                  <label className="flex items-center gap-2 text-xs text-ink">
+                  <label className="flex min-h-11 items-center gap-2 text-xs text-ink">
                     <input type="checkbox" name="countryVerified" value="true" className="h-4 w-4" />
                     <span>
-                      {isEn ? 'Country codes on uploaded cards were verified from physical cards' : '名片上的国家代码已按实体名片核实（未勾选则记为 Unknown）'}
+                      {isEn ? 'Country codes on uploaded cards were verified from physical cards' : '名片上的国家代码已按实体名片核实（未勾选则记为“未核实”）'}
                     </span>
                   </label>
-                  <label className="flex items-center gap-2 text-xs text-ink">
+                  <label className="flex min-h-11 items-center gap-2 text-xs text-ink">
                     <input type="checkbox" name="outreachConsent" value="true" className="h-4 w-4" />
                     <span>{isEn ? 'Buyers in this batch explicitly opted in to post-show email sequences' : '该批名片买家现场已明确同意接收会后跟进序列'}</span>
                   </label>
@@ -419,13 +428,13 @@ export default async function TradeShowsPage(props?: { readonly searchParams?: P
                     placeholder={isEn ? 'Product interest / MOQ note (optional)' : '意向品类 / 规格备注（选填）'}
                     className="block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
                   />
-                  <label className="flex items-center gap-2 text-xs text-ink">
+                  <label className="flex min-h-11 items-center gap-2 text-xs text-ink">
                     <input type="checkbox" name="countryVerified" value="true" className="h-4 w-4" />
                     <span>
-                      {isEn ? 'Buyer country explicitly verified from card/company record' : '已根据名片或工商信息核实买家所属国别（未勾选记为 Unknown）'}
+                      {isEn ? 'Buyer country explicitly verified from card/company record' : '已根据名片或工商信息核实买家所属国别（未勾选记为“未核实”）'}
                     </span>
                   </label>
-                  <label className="flex items-center gap-2 text-xs text-ink">
+                  <label className="flex min-h-11 items-center gap-2 text-xs text-ink">
                     <input type="checkbox" name="outreachConsent" value="true" className="h-4 w-4" />
                     <span>
                       {isEn ? 'Explicit buyer opt-in recorded for follow-up sequence' : '买家已明确同意接收展后邮件跟进（未勾选不可进入主动开发序列）'}
@@ -458,7 +467,7 @@ export default async function TradeShowsPage(props?: { readonly searchParams?: P
                           {t.buyerName} · {t.buyerCompany}
                         </p>
                         <p className="text-xs text-ink-muted">
-                          {t.showName} ({t.boothNo}) · {isEn ? 'Due' : '截止'}: {t.dueOn} · {t.priority}
+                          {t.showName} ({t.boothNo}) · {isEn ? 'Due' : '截止'}: {t.dueOn} · {isEn ? t.priority : t.priority === 'HIGH' ? '高优先' : '常规'}
                         </p>
                       </div>
                       <span
@@ -489,7 +498,7 @@ export default async function TradeShowsPage(props?: { readonly searchParams?: P
                                 : '待跟进'}
                       </span>
                     </div>
-                    <p className="text-xs text-ink-muted">{t.reminderNote}</p>
+                    <p className="text-xs text-ink-muted">{isEn ? t.reminderNote : zhReminderNote(t.reminderNote)}</p>
                     {t.status === 'PENDING' ? (
                       <form method="POST" action="/api/r3r4/d6-f7">
                         <input type="hidden" name="action" value="complete_followup_task" />
@@ -531,12 +540,13 @@ export default async function TradeShowsPage(props?: { readonly searchParams?: P
                         {isEn ? 'Show' : '来源展会'}: {l.showName} ({l.boothNo}) · {formatSourceMethodLabel(l.sourceMethod, isEn)}
                       </p>
                       <p className="text-xs text-ink-muted">
-                        {l.buyerEmail} · {isEn ? 'Country' : '国别'}: {l.buyerCountry} · {l.outreachConsent ? 'Opt-In' : 'No Outreach Consent'}
+                        {l.buyerEmail} · {isEn ? 'Country' : '国别'}: {!isEn && l.buyerCountry === 'Unknown' ? '未核实' : l.buyerCountry} ·{' '}
+                        {l.outreachConsent ? (isEn ? 'Opt-In' : '已同意接收邮件') : isEn ? 'No Outreach Consent' : '未同意接收开发邮件'}
                         {l.interestNote ? ` · ${l.interestNote}` : ''}
                       </p>
                     </div>
                     <span className="rounded-full bg-canvas px-2.5 py-0.5 text-xs text-ink-muted">
-                      {l.followupSent ? (isEn ? 'Follow-up Delivered' : '已投递跟进') : isEn ? 'Inbox Synced · Follow-up Not Sent' : '已入收件箱 · 未自动外发'}
+                      {l.followupSent ? (isEn ? 'Followed Up' : '已跟进') : isEn ? 'Inbox Synced · Follow-up Not Sent' : '已入收件箱 · 未自动外发'}
                     </span>
                   </li>
                 ))}

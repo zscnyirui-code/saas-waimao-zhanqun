@@ -1,9 +1,11 @@
 // 编辑器生命周期服务端仓储（C3-07 编辑锁 / C3-08 版本差异与回滚 / C3-10 多页管理与 301 重定向）。
 // 所有 SQL 全部在会话租户事务（db.asTenant）内参数化执行，严格遵守 RLS、page.edit 权限与 0410_c3_page.sql 触发器。
+
 import { AppError, type SiteLocale } from '@platform/core'
 import type { Db, Tx } from '@platform/db'
 import { type EnabledAdminLocale, MESSAGES } from '@platform/i18n'
-import { coreRegistry, isValidRoute, normalizeStoredDocument, type PageData, type PageType } from '@platform/sitespec'
+import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
+import { isValidRoute, normalizeStoredDocument, type PageData, type PageType } from '@platform/sitespec'
 import { fromPuckData } from '@/editor/puck-data'
 import { type AnyBlock, deepEqual, walkAll } from '@/editor/tree'
 import type { PageSession } from './pages.ts'
@@ -207,7 +209,7 @@ export async function describeVersionDiff(
     const changedBlocks: string[] = []
     const summaryLines: string[] = []
 
-    const labelOf = (type: string): string => coreRegistry.get(type)?.label[zh ? 'zh-CN' : 'en'] ?? type
+    const labelOf = (type: string): string => FULL_BLOCK_REGISTRY.get(type)?.label[zh ? 'zh-CN' : 'en'] ?? type
 
     for (const [id, blk] of afterMap) {
       const prev = beforeMap.get(id)
@@ -316,8 +318,8 @@ export interface SitePageSummary {
 }
 
 function starterPageData(title: string): PageData {
-  const heroDefaults = structuredClone((coreRegistry.get('Hero')?.defaults ?? {}) as Record<string, unknown>)
-  const formDefaults = structuredClone((coreRegistry.get('InquiryForm')?.defaults ?? {}) as Record<string, unknown>)
+  const heroDefaults = structuredClone((FULL_BLOCK_REGISTRY.get('Hero')?.defaults ?? {}) as Record<string, unknown>)
+  const formDefaults = structuredClone((FULL_BLOCK_REGISTRY.get('InquiryForm')?.defaults ?? {}) as Record<string, unknown>)
   return {
     root: { props: { title } },
     content: [
@@ -368,7 +370,7 @@ export async function createSitePageInTx(
     throw new AppError('validation_failed', `invalid route ${input.route} for page type ${input.pageType}`)
   }
   const pageData = input.templatePage ?? starterPageData(input.title.trim() || 'New Page')
-  const parsed = fromPuckData(pageData, coreRegistry)
+  const parsed = fromPuckData(pageData, FULL_BLOCK_REGISTRY)
   if (!parsed.ok) throw new AppError('validation_failed', parsed.issues.join('; '))
   const doc: PageDoc = { schemaVersion: 1, locales: { [input.locale]: parsed.page } }
 
@@ -404,7 +406,7 @@ export async function createSitePageInTx(
 
 /** 在调用方的成员事务里用新内容覆盖某语种草稿，另存一个页面版本 */
 export async function replaceSitePageDraftInTx(tx: Tx, session: PageSession, input: { pageId: string; locale: SiteLocale; page: PageData }): Promise<void> {
-  const parsed = fromPuckData(input.page, coreRegistry)
+  const parsed = fromPuckData(input.page, FULL_BLOCK_REGISTRY)
   if (!parsed.ok) throw new AppError('validation_failed', parsed.issues.join('; '))
   const can = await tx.query<{ allowed: boolean }>(`SELECT app_member_can($1::uuid, 'page.edit', 'write') AS allowed`, [session.tenantId])
   if (can.rows[0]?.allowed !== true) throw new AppError('forbidden', '没有编辑权限')

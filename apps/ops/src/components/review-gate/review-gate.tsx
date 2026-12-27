@@ -2,6 +2,7 @@
 
 import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react'
 import { containsRawUuid, toShortEntityRef } from '@/app/tenant-directory/tenant-directory-model'
+import { OneTimeCodeInput } from '@/components/one-time-code-input'
 import { type BadgeTone, PolicyNotice, StatusBadge } from '../workbench/primitives'
 import enCopy from './messages.en.json'
 import zhCopy from './messages.zh-CN.json'
@@ -816,30 +817,24 @@ export function ReviewGate({
               <p id={totpHintId} className="mt-0.5 text-xs text-ink-muted">
                 {copy.stepUpModal.totpHint}
               </p>
-              <input
+              <OneTimeCodeInput
                 ref={totpInputRef}
                 id={totpInputId}
                 name="totpCode"
-                type="text"
-                inputMode="numeric"
                 autoComplete="one-time-code"
-                autoCorrect="off"
-                autoCapitalize="none"
-                spellCheck={false}
                 enterKeyHint="next"
-                maxLength={6}
                 required
                 aria-invalid={totpError ? 'true' : 'false'}
                 aria-describedby={totpError ? `${totpHintId} ${totpErrorId}` : totpHintId}
                 value={totpCode}
-                onChange={(event) => {
-                  setTotpCode(event.target.value)
-                  if (totpError && isValidTotpCode(event.target.value)) {
+                onChange={(next) => {
+                  setTotpCode(next)
+                  if (totpError && isValidTotpCode(next)) {
                     setTotpError(null)
                   }
                 }}
                 placeholder={copy.stepUpModal.totpPlaceholder}
-                className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 font-mono text-sm tracking-widest text-ink placeholder:text-ink-subtle"
+                className="mt-1"
               />
               {totpError ? (
                 <p id={totpErrorId} role="alert" className="mt-1 text-xs text-danger">

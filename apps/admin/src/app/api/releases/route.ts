@@ -51,14 +51,17 @@ export async function POST(request: Request): Promise<Response> {
       return jsonOk(outcome, 422)
     }
     // brand sites copy the live release; a failed refresh never fails the release itself
-    await refreshPublishedBrandSites().catch((err: unknown) => console.error('[brand-sites] refresh failed:', err instanceof Error ? err.message : err))
+    const failedBrandSites = await refreshPublishedBrandSites(auth.session).catch((err: unknown) => {
+      console.error('[brand-sites] refresh failed:', err instanceof Error ? err.message : err)
+      return []
+    })
     fireAndForgetTenantWebhookEvent({
       db,
       session: auth.session,
       eventType: 'site.published',
       payload: { releaseId: outcome.release.id, versionNumber: outcome.release.version },
     })
-    return jsonOk(outcome)
+    return jsonOk({ ...outcome, failedBrandSites })
   } catch (error) {
     return mapRouteError(error)
   }

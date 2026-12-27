@@ -176,6 +176,8 @@ function NativeModalDialog({
 }
 
 export interface FactReviewQueueProps {
+  /** false hides verify, reject and edit; the server refuses the same */
+  readonly canWrite?: boolean
   locale: 'zh-CN' | 'en'
   snapshot: MerchantFactsSnapshotView | null
   liveEnabled: boolean
@@ -188,7 +190,18 @@ export interface FactReviewQueueProps {
   onEditFact?: (factId: string, text: string, validUntil: string | null) => Promise<number>
 }
 
-export function FactReviewQueue({ locale, snapshot, liveEnabled, busy, onLoadLedger, onConfirmFact, sources, onRejectFact, onEditFact }: FactReviewQueueProps) {
+export function FactReviewQueue({
+  locale,
+  snapshot,
+  liveEnabled,
+  busy,
+  onLoadLedger,
+  onConfirmFact,
+  sources,
+  onRejectFact,
+  onEditFact,
+  canWrite = true,
+}: FactReviewQueueProps) {
   const copy = locale === 'en' ? en : zhCN
   const utcToday = snapshot?.utcToday ?? new Date().toISOString().slice(0, 10)
 
@@ -343,44 +356,46 @@ export function FactReviewQueue({ locale, snapshot, liveEnabled, busy, onLoadLed
                   <p className="font-mono type-caption text-ink-muted">{selected.attributeKey}</p>
                   <p className="type-body-strong text-ink">{selected.valueDisplay}</p>
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button
-                    type="button"
-                    variant="default"
-                    data-fact-queue-action="open-confirm"
-                    disabled={!canConfirm}
-                    onClick={() => setConfirmDialogOpen(true)}
-                    className="ui-press-primary min-h-11"
-                  >
-                    {copy.actions.confirmTrigger}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    data-fact-queue-action="open-reject"
-                    disabled={busy}
-                    onClick={() => {
-                      setSelectedReason(null)
-                      setRejectState(null)
-                      setRejectDialogOpen(true)
-                    }}
-                    className="ui-press-outline min-h-11"
-                  >
-                    {copy.actions.rejectTrigger}
-                  </Button>
-                  {onEditFact && source && source.editableText !== null ? (
+                {canWrite ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="default"
+                      data-fact-queue-action="open-confirm"
+                      disabled={!canConfirm}
+                      onClick={() => setConfirmDialogOpen(true)}
+                      className="ui-press-primary min-h-11"
+                    >
+                      {copy.actions.confirmTrigger}
+                    </Button>
                     <Button
                       type="button"
                       variant="outline"
-                      data-fact-queue-action="open-edit"
+                      data-fact-queue-action="open-reject"
                       disabled={busy}
-                      onClick={() => setEditDraft({ id: selected.id, text: source.editableText ?? '', validUntil: selected.validUntil ?? '', failed: null })}
+                      onClick={() => {
+                        setSelectedReason(null)
+                        setRejectState(null)
+                        setRejectDialogOpen(true)
+                      }}
                       className="ui-press-outline min-h-11"
                     >
-                      {copy.editDialog.trigger}
+                      {copy.actions.rejectTrigger}
                     </Button>
-                  ) : null}
-                </div>
+                    {onEditFact && source && source.editableText !== null ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        data-fact-queue-action="open-edit"
+                        disabled={busy}
+                        onClick={() => setEditDraft({ id: selected.id, text: source.editableText ?? '', validUntil: selected.validUntil ?? '', failed: null })}
+                        className="ui-press-outline min-h-11"
+                      >
+                        {copy.editDialog.trigger}
+                      </Button>
+                    ) : null}
+                  </div>
+                ) : null}
               </div>
 
               {highRiskBlocked ? (

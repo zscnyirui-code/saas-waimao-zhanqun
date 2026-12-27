@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { UploadDropzone } from '@/components/ui/upload-dropzone'
+import { buyerContactRowFailures } from '@/server/buyer-contact-csv'
 import type en from './en.json'
 
 const maxBytes = 65_536
@@ -20,7 +21,9 @@ function sourceText(raw: string) {
   return text.length <= 600 && Array.from(text).length <= 300 ? text : ''
 }
 
-async function submitBatch(file: File, dataSource: string, signal: AbortSignal): Promise<Outcome> {
+type RowFailure = ReturnType<typeof buyerContactRowFailures>[number]
+
+async function submitBatch(file: File, dataSource: string, signal: AbortSignal, onRefused: (rows: RowFailure[]) => void): Promise<Outcome> {
   let body: string
   try {
     const bytes = await file.arrayBuffer()
@@ -50,7 +53,11 @@ async function submitBatch(file: File, dataSource: string, signal: AbortSignal):
     if (response.status === 403 && data?.code === 'forbidden') return 'forbidden'
     if (data?.code === 'invalid_input') {
       if (response.status === 413) return 'large'
-      if (response.status === 400 || response.status === 415) return 'invalid'
+      if (response.status === 400 || response.status === 415) {
+        // The server refuses the whole file; the same parser says which rows and fields were wrong.
+        onRefused(buyerContactRowFailures(JSON.parse(body)))
+        return 'invalid'
+      }
     }
   } catch {
     // 请求已经发出，断线或异常回包均不能证明事务没有提交。
@@ -65,6 +72,7 @@ export function ContactImport({ t }: { t: typeof en }) {
   const [file, setFile] = useState<File | null>(null)
   const [pickerKey, setPickerKey] = useState(0)
   const [result, setResult] = useState<Outcome | 'busy' | null>(null)
+  const [rowFailures, setRowFailures] = useState<RowFailure[]>([])
   const pending = useRef<AbortController | null>(null)
   const feedback = useRef<HTMLDivElement>(null)
   const busy = result === 'busy'
@@ -121,6 +129,7 @@ export function ContactImport({ t }: { t: typeof en }) {
     const controller = new AbortController()
     pending.current = controller
     clearDraft()
+    setRowFailures([])
     setResult('busy')
     feedback.current?.focus()
     const timeout = window.setTimeout(() => {
@@ -130,7 +139,9 @@ export function ContactImport({ t }: { t: typeof en }) {
       setResult('unknown')
     }, 45_000)
     try {
-      const next = await submitBatch(file, dataSource, controller.signal)
+      const next = await submitBatch(file, dataSource, controller.signal, (rows) => {
+        if (pending.current === controller) setRowFailures(rows)
+      })
       if (pending.current === controller) setResult(next)
     } finally {
       window.clearTimeout(timeout)
@@ -187,9 +198,24 @@ export function ContactImport({ t }: { t: typeof en }) {
           )}
         </div>
         {typeof result === 'string' && result !== 'busy' && (
-          <p role="alert" className="rounded-[var(--radius-control)] bg-danger-soft p-3 text-ink">
-            {t[result]}
-          </p>
+          <div role="alert" className="space-y-2 rounded-[var(--radius-control)] bg-danger-soft p-3 text-ink">
+            <p>{t[result]}</p>
+            {result === 'invalid' && rowFailures.length > 0 && (
+              <>
+                <p>{t.rowsNote}</p>
+                <ul className="list-disc space-y-1 pl-5">
+                  {rowFailures.map(({ rowNumber, field, reason }) => (
+                    <li key={rowNumber}>
+                      {t.rowFailure
+                        .replace('{row}', String(rowNumber))
+                        .replace('{field}', (t.fields as Record<string, string>)[field] ?? field)
+                        .replace('{reason}', (t.reasons as Record<string, string>)[reason] ?? reason)}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </div>
         )}
         {result === 'login' && (
           <Button asChild variant="outline" className="mt-3 min-h-11">

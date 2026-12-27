@@ -193,6 +193,7 @@ async function buildSharedSiteCompileContext(params: {
     assets: assembled.assets,
     buyerPages: assembled.buyerPages,
     ...(inquiryForm ? { inquiryForm } : {}),
+    enableStorefrontChat: assembled.enableStorefrontChat,
   }
 
   return { compileInput, settingsSnapshot }

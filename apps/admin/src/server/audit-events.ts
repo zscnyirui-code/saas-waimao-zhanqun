@@ -1,6 +1,7 @@
 // The merchant's audit log rows: filtering and paging run in SQL, so the list and the CSV export reach every stored entry.
-import type { Tx } from '@platform/db'
+import type { Db, Tx } from '@platform/db'
 import { type AuditActionCategory, classifyAuditActionCategory } from '@/app/settings/audit/audit-log-model'
+import type { AdminSession } from './session'
 
 export interface AuditEventQuery {
   readonly from?: string
@@ -49,6 +50,46 @@ export const AUDIT_ENTRIES = `(SELECT id, tenant_id, actor_type, actor_id, actio
                     JOIN membership lm ON lm.tenant_id = $1::uuid AND lm.user_id = l.user_id
                      AND l.created_at >= lm.created_at AND (lm.suspended_at IS NULL OR l.created_at <= lm.suspended_at)
                    WHERE l.app = 'ADMIN' AND l.event = 'LOGIN' AND l.session_id IS NOT NULL)`
+
+/**
+ * I3-01: a change to a member's own sign-in protection, recorded in every workspace where they are an active member.
+ * Names the member only, never a code, key or credential. The factor tables are written as app_auth, which may not
+ * append to audit_log, so these are their own transactions: call it after the change, and only when something changed.
+ * It never throws: the change is already stored, and its answer (recovery codes) must still reach the member.
+ */
+export async function recordSignInProtectionChange(
+  db: Db,
+  { userId }: AdminSession,
+  action: 'auth.two_factor_enabled' | 'auth.two_factor_disabled' | 'auth.passkey_added' | 'auth.passkey_removed',
+): Promise<void> {
+  // Error message only: a database error's detail repeats the row, and this log carries no personal data
+  const failed = (where: string, error: unknown) =>
+    console.error(`sign-in protection audit entry failed (${where})`, action, error instanceof Error ? error.message : 'unknown error')
+  let tenantIds: string[]
+  try {
+    const own = await db.asAuth({ userId }, (tx) =>
+      tx.query<{ id: string }>("SELECT tenant_id::text AS id FROM membership WHERE user_id = app_user_id() AND status = 'ACTIVE'"),
+    )
+    tenantIds = own.rows.map((row) => row.id)
+  } catch (error) {
+    failed('workspace list', error)
+    return
+  }
+  for (const tenantId of tenantIds) {
+    try {
+      await db.asTenant({ tenantId, userId, actor: 'MEMBER' }, (tx) =>
+        tx.query(
+          // A time-ordered id: the list sorts by (created_at, id), so changes made in the same instant keep their order
+          `INSERT INTO audit_log (id, tenant_id, actor_type, actor_id, action, target_type, target_id)
+           VALUES (uuidv7(), $1::uuid, 'USER', $2::uuid, $3, 'ACCOUNT', $2::uuid)`,
+          [tenantId, userId, action],
+        ),
+      )
+    } catch (error) {
+      failed(`workspace ${tenantId}`, error)
+    }
+  }
+}
 
 export async function selectAuditEvents(tx: Tx, tenantId: string, query: AuditEventQuery) {
   const params: unknown[] = [tenantId]

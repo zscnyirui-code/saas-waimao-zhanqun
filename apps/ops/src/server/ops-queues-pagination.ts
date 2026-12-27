@@ -4,6 +4,7 @@ import type { OpsLiveSectionData, OpsOverviewQueueId, OpsOverviewQueueRow, OpsQu
 import { getOpsDb, hasConfiguredOpsDatabase } from '@/server/db'
 import { currentOpsCookieSession } from '@/server/ops-api-http'
 import { isValidOpsUuid, verifyOpsPlatformStaffInDb } from '../../../../packages/db-repositories/src/ops-platform-wiring.ts'
+import { OPEN_DSAR_SQL } from './open-dsar-sql'
 
 type OpsDb = Awaited<ReturnType<typeof getOpsDb>>
 
@@ -173,7 +174,7 @@ export async function queryOpsQueuePageFromDb(
     typeof input.pageSize === 'number' && Number.isInteger(input.pageSize) && input.pageSize >= 1
       ? Math.min(input.pageSize, MAX_OPS_QUEUE_PAGE_SIZE)
       : DEFAULT_OPS_QUEUE_PAGE_SIZE
-  const qaIds = input.qaTenantIds && input.qaTenantIds.length > 0 ? input.qaTenantIds.map((id) => id.toLowerCase()) : null
+  const qaIds = input.qaTenantIds ? input.qaTenantIds.map((id) => id.toLowerCase()) : null
 
   return db.asPlatform({ staffId: input.staffId, reason: input.reason ?? `运营台五队列分页查询:${input.queue}` }, async (tx) => {
     const fetchLimit = pageSize + 1
@@ -401,7 +402,7 @@ export async function queryOpsQueuePageFromDb(
         tenantFilter = ` AND tenant_id = ANY($${countParams.length}::uuid[])`
       }
       const countRes = await tx.query<{ total_count: number }>(
-        `SELECT count(*)::int AS total_count FROM data_subject_request WHERE status NOT IN ('COMPLETED', 'REJECTED')${tenantFilter}`,
+        `SELECT count(*)::int AS total_count FROM (${OPEN_DSAR_SQL}) open_dsar WHERE true${tenantFilter}`,
         countParams,
       )
       totalCount = Number(countRes.rows[0]?.total_count ?? 0)
@@ -428,8 +429,8 @@ export async function queryOpsQueuePageFromDb(
                 status,
                 received_at,
                 due_at
-           FROM data_subject_request
-          WHERE status NOT IN ('COMPLETED', 'REJECTED')${tenantFilter}${cursorFilter}
+           FROM (${OPEN_DSAR_SQL}) open_dsar
+          WHERE true${tenantFilter}${cursorFilter}
           ORDER BY received_at ASC, id ASC
           ${pageClause}`,
         rowParams,

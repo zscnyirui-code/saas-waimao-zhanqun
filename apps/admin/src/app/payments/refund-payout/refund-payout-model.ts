@@ -51,6 +51,8 @@ export type ReconcileValidationErrorCode =
   | 'SUBMIT_FAILED'
   | 'DETAILS_REJECTED'
   | 'SERIAL_RECORDED'
+  | 'OVER_DUE'
+  | 'POSSIBLE_DUPLICATE'
 
 export type UpdateAccountValidationErrorCode = 'BANK_NAME_REQUIRED' | 'HOLDER_REQUIRED' | 'LAST4_INVALID' | 'ACK_REQUIRED'
 

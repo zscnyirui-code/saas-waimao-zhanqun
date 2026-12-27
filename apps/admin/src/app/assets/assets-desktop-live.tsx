@@ -64,6 +64,15 @@ const upload = async (file: File, group: LiveAssetGroup, locale: string, folderN
   if (!first.ok) return { ok: false }
   const target = (await first.json()) as { uploadUrl: string; uploadHeaders: Record<string, string> }
   const second = await fetch(target.uploadUrl, { method: 'PUT', mode: 'same-origin', headers: target.uploadHeaders, body: file })
+  // 415：文件字节与声明的类型不符（改了扩展名等），说清原因而不是让人反复重试
+  if (second.status === 415)
+    return {
+      ok: false,
+      reason:
+        locale === 'en'
+          ? 'The file content does not match its type, so nothing was stored. Choose a real JPG / PNG / WebP / PDF file.'
+          : '文件内容与类型不符，未保存任何内容。请选择真正的 JPG / PNG / WebP / PDF 文件。',
+    }
   return { ok: second.ok }
 }
 

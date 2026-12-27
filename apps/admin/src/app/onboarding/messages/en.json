@@ -16,6 +16,25 @@
     "finish": "Back to Dashboard"
   },
   "l09": {
+    "packChoice": {
+      "legend": "Your industry",
+      "changeable": "The owner can change this while the workspace has no product, no confirmed fact and no published site. Changing it switches the categories, product fields, style and suggested wording to the new industry. Uploaded files and unconfirmed facts stay.",
+      "ownerOnly": "Only the workspace owner can change the industry.",
+      "fixed": "The industry can no longer be changed: this workspace already has {reasons}, which rest on this industry's categories and fields.",
+      "reasons": {
+        "product": "a product",
+        "fact": "a confirmed fact",
+        "site": "a published site"
+      },
+      "noFit": "Lighting and small appliances are the only two industry catalogues today. If neither fits your products, your workspace still uses the one selected here, so its category suggestions, product fields and templates are written for that industry. You can edit all page text yourself.",
+      "save": "Change industry",
+      "saving": "Changing…",
+      "errors": {
+        "fixed": "Not changed: the workspace now has content that rests on the current industry. Reload the page.",
+        "forbidden": "Not changed: only the workspace owner can change the industry.",
+        "failed": "Not changed. Please try again."
+      }
+    },
     "badge": "Step 1 · Free Upload & Layout Parsing",
     "title": "Choose Industry Pack & Target Markets",
     "resume": {
@@ -188,7 +207,7 @@
   "l11": {
     "badge": "Step 6 · First Publish & Post-Launch Checklist",
     "title": "Preview Tier Status & 6 Guided Next Steps",
-    "t0Notice": "Current tier is T0: preview on platform subdomain with automatic noindex. Reach T1 business verification for custom domains; online checkout requires T2 payment approval.",
+    "t0Notice": "Current tier is T0: preview on platform subdomain with automatic noindex. Reach T1 business verification for custom domains; online checkout through a payment provider is not connected yet.",
     "tasksTitle": "Six Post-Launch Tasks",
     "tasks": {
       "kyb": {
@@ -210,8 +229,8 @@
         "href": "/marketing"
       },
       "payment": {
-        "title": "4. Enable Online Payments (T2)",
-        "desc": "Online payment links activate only after payment provider approval.",
+        "title": "4. Add How Buyers Pay You",
+        "desc": "Add your bank account in Settings > Payments, or a payment link on a payment request. No payment provider is connected: you record receipts by hand.",
         "tag": "Todo",
         "href": "/settings/payments"
       },
@@ -276,5 +295,25 @@
     "missingTitle": "Still needed before your site is complete:",
     "missingProducts": "At least 3 products, each with a real photo. Now:",
     "missingContact": "A public contact email or phone"
+  },
+  "contentPolicy": {
+    "heading": "Content Hub Publishing Mode & Monthly Cap",
+    "subtitle": "Choose how generated industry articles are published. One-Click Confirm is pre-selected by default so every generated article starts as a draft for your review.",
+    "modeLegend": "Article publishing mode",
+    "modes": {
+      "oneClickTitle": "One-Click Confirm (Recommended)",
+      "oneClickDesc": "Generated articles are saved as drafts first; review facts and click publish when ready.",
+      "fullAutoTitle": "Full Auto Publishing",
+      "fullAutoDesc": "Publishes automatically within your standing grant after your first 4 manually confirmed articles."
+    },
+    "standingGrantLabel": "Enable standing grant for full-auto publishing after the 4-article manual confirmation warmup",
+    "monthlyCapLabel": "Monthly publishing cap (articles per month)",
+    "monthlyCapHint": "Default is 4 articles per month (allowed range: 1 to 20).",
+    "monthlyCapError": "Enter a whole number between 1 and 20 articles per month.",
+    "saveAction": "Save Publishing Preference",
+    "savingAction": "Saving…",
+    "savedNotice": "Content publishing preference saved to workspace policy.",
+    "forbiddenError": "You do not have permission to update content publishing settings.",
+    "saveError": "Could not save content publishing settings right now. Please try again."
   }
 }

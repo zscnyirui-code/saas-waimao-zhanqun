@@ -33,6 +33,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 /** 解析 /api/merchant/inquiries 载荷；非法结构返回 null，避免把异常误判成 0。 */
 export function parseInquiriesCount(payload: unknown): number | null {
   if (!isRecord(payload) || !Array.isArray(payload.items)) return null
+  // The items are one page; the database totals cover every inquiry
+  const spam = isRecord(payload.statusCounts) ? payload.statusCounts.SPAM : undefined
+  if (typeof payload.total === 'number' && typeof spam === 'number') return payload.total - spam
   let pending = 0
   for (const row of payload.items) {
     if (!isRecord(row) || typeof row.status !== 'string') continue

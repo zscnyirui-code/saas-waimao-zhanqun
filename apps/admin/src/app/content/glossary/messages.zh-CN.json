@@ -24,6 +24,7 @@
     "ko": "韩语 (ko)"
   },
   "glossary": {
+    "readOnlyNote": "只有工作区所有者、管理员或编辑可以添加或解锁术语。",
     "heading": "多语种禁译词表管理",
     "description": "按源语言与目标语言对锁定品牌名称、产品型号编码（SKU）与国际认证编号，确保机器翻译与文案生成阶段逐字原样保留。",
     "pairLegend": "选择源语言与目标语言对",
@@ -82,6 +83,26 @@
       "external_unavailable": "禁译词服务暂时不可用，已保留当前界面输入，请稍后重试。",
       "signInCta": "前往重新登录",
       "retryLoadCta": "重试读取词表"
+    }
+  },
+  "standardTerms": {
+    "heading": "标准译法",
+    "description": "记录行业用词您希望采用的译法，可以新增，也可以修改。",
+    "sourceTermLabel": "原词",
+    "targetLabel": "标准译法",
+    "save": "保存译法",
+    "saving": "正在保存…",
+    "saved": "译法已保存。",
+    "unchanged": "没有改动：这个译法已经保存过，或该词在禁译词表中。",
+    "loading": "正在读取译法…",
+    "empty": "这两种语言之间还没有标准译法。",
+    "loadMore": "加载更多译法",
+    "errors": {
+      "unauthenticated": "您已退出登录，请重新登录。",
+      "forbidden": "您的账号角色无权进行此操作。",
+      "invalid_input": "请检查两个输入框和两种语言后重试。",
+      "external_unavailable": "操作没有成功，已保留您填写的内容，请重试。",
+      "reload_failed": "列表暂时无法显示，请刷新页面查看。"
     }
   },
   "parseJobs": {

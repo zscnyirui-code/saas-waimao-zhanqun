@@ -18,7 +18,20 @@ const BTN_PRIMARY =
 
 type Note = { kind: 'ok' | 'info'; text: string } | null
 
-export function AiPanel({ data, locale, onReplace }: { data: Data; locale: EditorLocale; onReplace: (next: Data) => void }) {
+export function AiPanel({
+  data,
+  locale,
+  onReplace,
+  pageId,
+  lockHolderNow,
+}: {
+  data: Data
+  locale: EditorLocale
+  /** false: the editor refused the change and the draft is as it was. */
+  onReplace: (next: Data) => unknown
+  pageId?: string
+  lockHolderNow?: () => Promise<string | null>
+}) {
   const t = useTranslations('editor')
   const uiLocale = useLocale()
   const [instruction, setInstruction] = useState('')
@@ -30,6 +43,10 @@ export function AiPanel({ data, locale, onReplace }: { data: Data; locale: Edito
   const [note, setNote] = useState<Note>(null)
   const [appliedCount, setAppliedCount] = useState<number | null>(null)
   const [proposalNo, setProposalNo] = useState(0)
+  const [notApplied, setNotApplied] = useState<string | null>(null)
+  const [applying, setApplying] = useState(false)
+  const dataRef = useRef(data)
+  dataRef.current = data
   const inputRef = useRef<HTMLInputElement>(null)
   const focusInput = (): void => {
     requestAnimationFrame(() => inputRef.current?.focus())
@@ -45,9 +62,10 @@ export function AiPanel({ data, locale, onReplace }: { data: Data; locale: Edito
     setNote(null)
     setAppliedCount(null)
     setFailure(null)
+    setNotApplied(null)
     setReview(null)
     setSubmittedInstruction(trimmed)
-    const r = await aiProposeAction(data, trimmed, locale).catch((err: unknown) => {
+    const r = await aiProposeAction(data, trimmed, locale, ...(pageId ? [pageId] : [])).catch((err: unknown) => {
       setFailure(String(err))
       return null
     })
@@ -65,12 +83,14 @@ export function AiPanel({ data, locale, onReplace }: { data: Data; locale: Edito
   const stale = hasChange && !matchesDraft()
   const isGateway = proposal?.mode === 'gateway'
 
+  const money = (charge: { amountMicros: number; currency: string }) => `${charge.currency} ${(charge.amountMicros / 1_000_000).toFixed(6)}`
+
   const fallbackBanner =
     proposal?.mode === 'sandbox'
       ? proposal.fallbackReason === 'insufficient_balance'
         ? t('aiFallbackInsufficientBalance')
         : proposal.fallbackReason === 'output_rejected'
-          ? t('aiFallbackOutputRejected')
+          ? t('aiFallbackOutputRejected', { amount: proposal.charge ? money(proposal.charge) : '' })
           : proposal.fallbackReason === 'price_unavailable'
             ? t('aiFallbackPriceUnavailable')
             : proposal.fallbackReason === 'duplicate_request'
@@ -135,7 +155,7 @@ export function AiPanel({ data, locale, onReplace }: { data: Data; locale: Edito
             onClick={() => {
               const popped = popUndoState(undoStack)
               if (!popped.restored) return
-              onReplace(popped.restored)
+              if (onReplace(popped.restored) === false) return
               setUndoStack(popped.stack)
               setAppliedCount(null)
               setNote({ kind: 'info', text: t('aiUndone') })
@@ -198,10 +218,12 @@ export function AiPanel({ data, locale, onReplace }: { data: Data; locale: Edito
           {proposal.mode === 'gateway' && proposal.chargeCapped ? <p className="text-xs text-ink-muted">{t('aiChargeCapped')}</p> : null}
           {proposal.mode === 'gateway' && proposal.endpointKey ? (
             <p className="text-xs text-ink-muted">
-              {t('aiCostCaption', {
-                endpoint: proposal.endpointKey,
-                costUsd: ((proposal.costMicrosUsd ?? 0) / 1_000_000).toFixed(6),
-              })}
+              {proposal.charge
+                ? t('aiCostCaption', {
+                    endpoint: proposal.endpointKey,
+                    amount: money(proposal.charge),
+                  })
+                : t('aiNoChargeCaption', { endpoint: proposal.endpointKey })}
             </p>
           ) : null}
 
@@ -229,22 +251,47 @@ export function AiPanel({ data, locale, onReplace }: { data: Data; locale: Edito
               <p className="mt-3 rounded-[var(--radius-control)] bg-ok-soft px-3 py-2 text-xs text-ok">{t('aiValidationClean')}</p>
             )}
 
+            {notApplied ? (
+              <p role="alert" className="mt-3 rounded-[var(--radius-control)] bg-danger-soft px-3 py-2 text-xs text-danger">
+                {notApplied}
+              </p>
+            ) : null}
+
             {hasChange && !stale ? <p className="mt-2 text-xs text-ink-muted">{t('aiUndoHint')}</p> : null}
 
             <div className="mt-3 flex flex-wrap gap-2">
               <button
                 type="button"
                 className={BTN_PRIMARY}
-                disabled={!hasChange || stale}
-                onClick={() => {
+                disabled={!hasChange || stale || applying}
+                onClick={async () => {
                   if (!hasChange || !matchesDraft()) return
-                  const totalChanges = proposal.changed.length + proposal.removed.length + (proposal.rootChanged ? 1 : 0)
-                  setUndoStack((prev) => pushUndoState(prev, data))
-                  onReplace(proposal.data)
-                  setReview(null)
-                  setAppliedCount(totalChanges)
-                  setNote({ kind: 'ok', text: t('aiApplied') })
-                  focusInput()
+                  setApplying(true)
+                  setNotApplied(null)
+                  setNote(null)
+                  const zh = uiLocale !== 'en'
+                  const unchanged = zh ? '草稿没有改动。' : 'The draft is unchanged.'
+                  const charged =
+                    isGateway && proposal.charge ? (zh ? '模型已运行，本次提议的费用照常收取。' : 'The model ran, so the proposal stays charged.') : ''
+                  const refuse = (why: string) => setNotApplied([why, unchanged, charged].filter(Boolean).join(zh ? '' : ' '))
+                  try {
+                    const holder = (await lockHolderNow?.()) ?? null
+                    if (holder !== null) return refuse(zh ? `未应用：当前页面正在由 ${holder} 编辑。` : `Not applied: ${holder} is editing this page now.`)
+                    // The draft may have moved on while the lock was being checked.
+                    if (!deepEqual(review?.source, dataRef.current)) return
+                    const before = dataRef.current
+                    if (onReplace(proposal.data) === false) return refuse(zh ? '未应用：当前页面为只读。' : 'Not applied: this page is read-only for you.')
+                    const totalChanges = proposal.changed.length + proposal.removed.length + (proposal.rootChanged ? 1 : 0)
+                    setUndoStack((prev) => pushUndoState(prev, before))
+                    setReview(null)
+                    setAppliedCount(totalChanges)
+                    setNote({ kind: 'ok', text: t('aiApplied') })
+                    focusInput()
+                  } catch {
+                    refuse(zh ? '未应用：无法检查编辑锁，请重试。' : 'Not applied: the edit lock could not be checked. Try again.')
+                  } finally {
+                    setApplying(false)
+                  }
                 }}
               >
                 {t('aiApply')}

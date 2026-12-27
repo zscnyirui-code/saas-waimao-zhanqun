@@ -44,7 +44,7 @@ const id = async (text: string, params: readonly unknown[] = []): Promise<string
 async function seed(slug: string, who: typeof owner) {
   who.tenantId = await id(
     `INSERT INTO tenant (slug, legal_name, display_name_zh, country, industry_pack, industry_pack_version, status)
-     VALUES ($1, 'Lumen Export Co Ltd', '流明出口', 'CN', 'lighting', '1.0', 'ACTIVE') RETURNING id`,
+     VALUES ($1, 'Lumen Export Co., Ltd.', '流明出口', 'CN', 'lighting', '1.0', 'ACTIVE') RETURNING id`,
     [slug],
   )
   who.userId = await id('INSERT INTO user_account (email, display_name) VALUES ($1, $2) RETURNING id', [`${slug}@example.test`, 'Owner'])
@@ -132,12 +132,22 @@ describe('C5-07 Arabic site', () => {
     const after = await loadSiteTranslation(db, owner)
     expect(after?.pages.flatMap((p) => p.strings.filter((s) => s.target === ''))).toEqual([])
 
+    // 语言加上之前就存过的导航只有英文；内置名称要跟着出阿拉伯语
+    const [page] = await sql<{ id: string }>("SELECT id FROM page WHERE site_id = $1 AND page_type = 'HOME'", [siteId])
+    // 数据库只收结构版本、主题、语言三样对得上的设置
+    const shape = `jsonb_build_object('schemaVersion', 1, 'theme', jsonb_build_object('id', 'industrial'), 'defaultLocale', default_locale, 'locales', to_jsonb(locales))`
+    await sql(`UPDATE site SET settings = ${shape} || coalesce(settings, '{}'::jsonb) || jsonb_build_object('header', $2::jsonb) WHERE id = $1`, [
+      siteId,
+      JSON.stringify({ nav: [{ label: { en: 'Home' }, link: { kind: 'page', pageId: page?.id } }] }),
+    ])
+
     expect(await url(publishLanguagesAction())).toContain('done=published')
     const files = await liveFiles()
     for (const file of ['ar/index.html', 'ar/contact/index.html', 'ar/privacy/index.html', 'ar/terms/index.html']) {
       const html = files.get(file) ?? ''
       expect(html, file).toContain('<html lang="ar" dir="rtl">')
       expect(html, file).toContain(AR)
+      expect(html.match(/<nav[\s\S]*?<\/nav>/)?.[0], file).toContain('الرئيسية')
     }
     const arHome = files.get('ar/index.html') ?? ''
     expect(arHome).toContain('الرئيسية')
@@ -145,6 +155,8 @@ describe('C5-07 Arabic site', () => {
     expect(arHome).toContain('البريد الإلكتروني')
     expect(arHome).not.toMatch(/>(Home|Contact|Inquire Now|Name|Email|Message)</)
     const enHome = files.get('index.html') ?? ''
+    // 公司名本身以句点结尾时，页脚版权行不再多加一个
+    expect(enHome).toContain('Lumen Export Co., Ltd. All rights reserved.')
     expect(enHome).toContain('<html lang="en">')
     expect(enHome).toContain('<a href="/ar">AR</a>')
   }, 120_000)

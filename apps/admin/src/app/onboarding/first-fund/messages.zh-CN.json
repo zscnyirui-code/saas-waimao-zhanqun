@@ -5,7 +5,8 @@
     "backToWizard": "返回开通向导",
     "backToFactReview": "返回事实确认",
     "continueToStylePreview": "继续前往风格预览",
-    "openWalletTransfer": "打开钱包转账治理台"
+    "openWalletTransfer": "打开钱包转账治理台",
+    "openOnlineTopup": "到充值页在线付款"
   },
   "routeState": {
     "loadingLabel": "正在同步向导首充预估与钱包账本状态...",
