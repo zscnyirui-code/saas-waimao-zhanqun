@@ -44,6 +44,7 @@ import {
   motionPresetForBlock,
 } from './motion-layer.ts'
 import { extractRound2PlainText, ROUND2_MOTION_CSS, ROUND2_STATIC_CSS, renderRound2OrExtendedBlock } from './round2-blocks-render.ts'
+import { localizeSystemLabels } from './system-labels.ts'
 import type {
   CompiledReleaseArtifact,
   CompileInquiryFormFieldConfig,
@@ -1405,6 +1406,12 @@ function buildThemeCss(theme: Theme, settings: SiteSettings): string {
     `.header-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }`,
     `.nav-list { list-style: none; display: flex; flex-wrap: wrap; gap: 1.25rem; margin: 0; padding: 0; }`,
     `.nav-list a { color: var(--color-text); text-decoration: none; font-weight: 500; }`,
+    // Company name and language links sit on the header surface: theme text colour, never the browser's link blue
+    `.brand-link, .lang-switcher a { color: var(--color-text); text-decoration: none; text-underline-offset: 0.2em; }`,
+    `.brand-link { font-weight: 700; }`,
+    `.lang-switcher a[aria-current="page"] { font-weight: 700; }`,
+    `.brand-link:hover, .lang-switcher a:hover { text-decoration: underline; }`,
+    `.brand-link:focus-visible, .lang-switcher a:focus-visible { outline-color: var(--color-text); }`,
     `.site-main > section, .site-main > figure, .site-main > article { padding-block: var(--section-pad); }`,
     `.btn { display: inline-flex; align-items: center; justify-content: center; min-block-size: 44px; padding: 0.65rem 1.25rem; border-radius: var(--radius-md); text-decoration: none; font-weight: 600; cursor: pointer; border: 1px solid transparent; }`,
     `.btn-primary { background: var(--color-primary); color: var(--color-on-primary); }`,
@@ -2174,7 +2181,7 @@ export const SITE_CHROME = {
     productConsent: 'Used solely to reply to this product inquiry.',
     productSuccess: 'Thank you. Our sales engineer will contact you shortly.',
     catalogTitle: 'Product Catalog',
-    catalogDescription: 'Browse confirmed export products and verified specifications.',
+    catalogDescription: 'Browse our export products.',
     name: 'Name',
     email: 'Email',
     message: 'Message',
@@ -2198,7 +2205,7 @@ export const SITE_CHROME = {
     productConsent: '仅用于回复本次产品询盘。',
     productSuccess: '感谢询盘，我们将尽快联系您。',
     catalogTitle: '产品目录',
-    catalogDescription: '浏览已确认上架产品与规格参数。',
+    catalogDescription: '浏览我们的出口产品。',
     name: '姓名',
     email: '邮箱',
     message: '留言',
@@ -2222,7 +2229,7 @@ export const SITE_CHROME = {
     productConsent: '僅用於回覆本次產品詢價。',
     productSuccess: '感謝您的詢價，我們將盡快與您聯絡。',
     catalogTitle: '產品目錄',
-    catalogDescription: '瀏覽已確認上架產品與規格。',
+    catalogDescription: '瀏覽我們的出口產品。',
     name: '姓名',
     email: '電子郵件',
     message: '留言',
@@ -2246,7 +2253,7 @@ export const SITE_CHROME = {
     productConsent: 'تُستخدم هذه البيانات للرد على استفسارك عن المنتج فقط.',
     productSuccess: 'شكرًا لك. سيتواصل معك مهندس المبيعات قريبًا.',
     catalogTitle: 'دليل المنتجات',
-    catalogDescription: 'تصفّح منتجات التصدير المعتمدة ومواصفاتها الموثقة.',
+    catalogDescription: 'تصفّح منتجاتنا المعدّة للتصدير.',
     name: 'الاسم',
     email: 'البريد الإلكتروني',
     message: 'الرسالة',
@@ -2516,6 +2523,16 @@ function resolveLinkHrefForLocale(
     case 'inquiry':
       return { href: '#inquiry', external: false }
   }
+}
+
+/** The header menu as buyer template pages show it. They have no inline form, so an inquiry link goes to /inquiry. */
+function resolveSiteNav(settings: SiteSettings, locale: SiteLocale, pagesById: ReadonlyMap<string, SitePageInput>) {
+  const { defaultLocale } = settings
+  return settings.header.nav.flatMap((item) => {
+    const { href } = resolveLinkHrefForLocale(item.link, locale, defaultLocale, pagesById)
+    if (href === '#') return []
+    return [{ label: localizeText(item.label, locale, defaultLocale, 'Link'), href: href === '#inquiry' ? '/inquiry' : href }]
+  })
 }
 
 function collectCatalogBlockItems(blocks: readonly unknown[], out: Record<string, unknown>[]): void {
@@ -3095,8 +3112,9 @@ export function compileSinglePageForLocale(
   const doc = asRecord(page.document)
   const localesMap = asRecord(doc.locales)
   const pageDataFor = (loc: SiteLocale) => (localesMap[loc] ?? localesMap[resolvedSettings.defaultLocale]) as PageData | undefined
-  const rawPageData = pageDataFor(locale)
-  if (!rawPageData) return null
+  const sourcePageData = pageDataFor(locale)
+  if (!sourcePageData) return null
+  const rawPageData = localizeSystemLabels(sourcePageData, page.type, locale)
 
   const resolvedPage = resolveFactRefs(rawPageData, plan.resolvableFacts, { locale, today: input.today })
   const route = localizedRoute(page.route, locale, resolvedSettings.defaultLocale)
@@ -3401,6 +3419,7 @@ export function appendBuyerPagesToRelease(
     siteNoindex: plan.siteNoindex,
     files,
     sitemapRoutes,
+    siteNav: new Map(plan.validatedSettings.locales.map((locale) => [locale, resolveSiteNav(plan.validatedSettings, locale, plan.pagesById)])),
   })
 }
 
