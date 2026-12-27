@@ -1092,6 +1092,28 @@ async function mailBuyerReceipt(db: Db, session: AdminSession, requestId: string
   })
 }
 
+/** Tells the buyer that an uploaded slip was not accepted. The reviewer's note is internal and is not sent. */
+async function mailBuyerSlipRejected(db: Db, session: AdminSession, requestId: string, slipId: string): Promise<boolean> {
+  const due = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
+    const pr = await loadCorePaymentRequestOrThrow(tx, requestId)
+    const slip = (await queryBankSlipsForRequest(tx, pr.id)).find((s) => s.id === slipId)
+    if (!pr.buyer_email || slip?.status !== 'REJECTED' || slip.source !== 'BUYER') return null
+    const suppressed = await tx.query(`SELECT 1 FROM suppression_list WHERE tenant_id = app_tenant_id() AND lower(email) = lower($1)`, [pr.buyer_email])
+    if (suppressed.rows.length > 0) return null
+    return { pr, email: pr.buyer_email, seller: await sellerName(tx, pr.quote_id) }
+  })
+  if (!due) return false
+  const reference = due.pr.quote_number ?? 'your quote'
+  return sendMail({
+    email: due.email,
+    subject: `Payment slip not accepted: ${reference} from ${due.seller}`,
+    text: [
+      `${due.seller} did not accept the payment slip you uploaded for ${reference} (${due.pr.label}).`,
+      due.pr.status === 'PENDING' ? 'You can upload the slip again on your quote page, or contact the seller.' : 'Contact the seller if you have questions.',
+    ].join('\n'),
+  })
+}
+
 async function sellerName(tx: Tx, quoteId: string): Promise<string> {
   const res = await tx.query<{ name: string }>(
     `SELECT coalesce((SELECT v.document->>'sellerLegalName' FROM quote_version v WHERE v.tenant_id = t.id AND v.quote_id = $1::uuid
@@ -1387,6 +1409,7 @@ export async function reviewMerchantBankSlip(
     }
   })
   if (input.status === 'ACCEPTED') await mailBuyerReceipt(db, session, requestId, slipId)
+  else await mailBuyerSlipRejected(db, session, requestId, slipId)
   return result
 }
 
