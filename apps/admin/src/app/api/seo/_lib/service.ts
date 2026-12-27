@@ -26,11 +26,15 @@ interface LocalizedMetaEntry {
   readonly noindex: boolean
 }
 
+export type SiteIndexingStatus = 'open' | 'unpublished' | 'subdomain_noindex' | 'frozen' | 'site_noindex'
+
 interface SiteRow {
   id: string
   default_locale: string
   locales: string[]
   settings: Record<string, unknown> | null
+  status?: string
+  current_release_id?: string | null
 }
 
 interface PageRow {
@@ -140,7 +144,16 @@ export class SeoMetaRejected extends AppError {
   }
 }
 
-function extractSiteSeoConfig(site: SiteRow) {
+function isSiteLevelNoindex(settings: Record<string, unknown> | null): boolean {
+  if (!isRecord(settings)) return false
+  if (settings.noindex === true) return true
+  const seo = isRecord(settings.seo) ? settings.seo : null
+  if (seo?.noindex === true) return true
+  const robots = isRecord(settings.robots) ? settings.robots : null
+  return robots?.disallowAll === true || robots?.noindex === true
+}
+
+function extractSiteSeoConfig(site: SiteRow, indexingStatus: SiteIndexingStatus = 'open') {
   const settings = isRecord(site.settings) ? site.settings : {}
   const seo = isRecord(settings.seo) ? settings.seo : {}
   const rawTpl = isRecord(seo.titleTemplate) ? seo.titleTemplate : {}
@@ -171,6 +184,7 @@ function extractSiteSeoConfig(site: SiteRow) {
     siteNames,
     titleTemplates,
     defaultDescriptions,
+    indexingStatus,
   }
 }
 
@@ -193,9 +207,17 @@ export async function resolveMemberAccess(
   tx: { query: <T>(sql: string, params?: readonly unknown[]) => Promise<{ rows: T[] }> },
   session: AdminSession,
   mode: 'read' | 'write',
-): Promise<{ role: MemberRole }> {
-  const { rows } = await tx.query<{ role: MemberRole; can_access: boolean }>(
-    `SELECT m.role, app_member_can(m.tenant_id, 'page.edit', $3) AS can_access
+): Promise<{ role: MemberRole; trustLevel: string; tenantSiteStatus: string }> {
+  const { rows } = await tx.query<{
+    role: MemberRole
+    can_access: boolean
+    trust_level: string | null
+    tenant_site_status: string | null
+  }>(
+    `SELECT m.role,
+            app_member_can(m.tenant_id, 'page.edit', $3) AS can_access,
+            t.trust_level,
+            t.site_status AS tenant_site_status
      FROM membership m
      JOIN tenant t ON t.id = m.tenant_id
      WHERE m.tenant_id = $1 AND m.user_id = $2 AND m.status = 'ACTIVE'
@@ -206,7 +228,11 @@ export async function resolveMemberAccess(
   if (!row?.can_access) {
     throw new AppError('forbidden', mode === 'write' ? '当前成员无权修改 SEO 设置' : '当前成员无权读取 SEO 设置')
   }
-  return { role: row.role }
+  return {
+    role: row.role,
+    trustLevel: row.trust_level ?? 'T0',
+    tenantSiteStatus: row.tenant_site_status ?? 'SUBDOMAIN_ONLY',
+  }
 }
 
 async function resolveTenantSite(
@@ -218,24 +244,64 @@ async function resolveTenantSite(
     if (!isUuid(siteIdOrCurrent)) {
       throw new AppError('invalid_input', '站点编号格式不合法')
     }
-    const { rows } = await tx.query<SiteRow>('SELECT id, default_locale, locales, settings FROM site WHERE tenant_id = $1 AND id = $2 LIMIT 1', [
-      tenantId,
-      siteIdOrCurrent,
-    ])
+    const { rows } = await tx.query<SiteRow>(
+      `SELECT id, default_locale, locales, settings, status, current_release_id::text AS current_release_id
+       FROM site
+       WHERE tenant_id = $1 AND id = $2
+       LIMIT 1`,
+      [tenantId, siteIdOrCurrent],
+    )
     if (!rows[0]) throw new AppError('not_found', '站点不存在')
     return rows[0]
   }
-  const { rows } = await tx.query<SiteRow>('SELECT id, default_locale, locales, settings FROM site WHERE tenant_id = $1 ORDER BY created_at ASC LIMIT 1', [
-    tenantId,
-  ])
+  const { rows } = await tx.query<SiteRow>(
+    `SELECT id, default_locale, locales, settings, status, current_release_id::text AS current_release_id
+     FROM site
+     WHERE tenant_id = $1
+     ORDER BY created_at ASC
+     LIMIT 1`,
+    [tenantId],
+  )
   if (!rows[0]) throw new AppError('not_found', '站点不存在')
   return rows[0]
+}
+
+async function resolveSiteIndexingStatus(
+  tx: { query: <T>(sql: string, params?: readonly unknown[]) => Promise<{ rows: T[] }> },
+  tenantId: string,
+  site: SiteRow,
+  member: { trustLevel: string; tenantSiteStatus: string },
+): Promise<SiteIndexingStatus> {
+  if (member.tenantSiteStatus === 'FROZEN' || member.tenantSiteStatus === 'OFFLINE' || member.tenantSiteStatus === 'SUSPENDED') {
+    return 'frozen'
+  }
+  if (!site.current_release_id) {
+    return 'unpublished'
+  }
+  const { rows: liveRows } = await tx.query<{ id: string }>(
+    `SELECT id::text AS id
+     FROM site_release
+     WHERE tenant_id = $1::uuid AND site_id = $2::uuid AND id = $3::uuid AND status = 'LIVE'
+     LIMIT 1`,
+    [tenantId, site.id, site.current_release_id],
+  )
+  if (!liveRows[0]) {
+    return 'unpublished'
+  }
+  if (isSiteLevelNoindex(site.settings)) {
+    return 'site_noindex'
+  }
+  if (member.trustLevel === 'T0' || member.tenantSiteStatus === 'SUBDOMAIN_ONLY') {
+    return 'subdomain_noindex'
+  }
+  return 'open'
 }
 
 export async function listSeoPagesMeta(db: Db, session: AdminSession, siteIdOrCurrent?: string) {
   return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const member = await resolveMemberAccess(tx, session, 'read')
     const site = await resolveTenantSite(tx, session.tenantId, siteIdOrCurrent)
+    const indexingStatus = await resolveSiteIndexingStatus(tx, session.tenantId, site, member)
 
     const { rows: pageRows } = await tx.query<PageRow>(
       `SELECT id, site_id, route, page_type, status, draft_data, draft_version
@@ -271,7 +337,7 @@ export async function listSeoPagesMeta(db: Db, session: AdminSession, siteIdOrCu
 
     return {
       actorRole: toActorRole(member.role),
-      site: extractSiteSeoConfig(site),
+      site: extractSiteSeoConfig(site, indexingStatus),
       pages,
       confirmedFacts: [] as string[],
     }

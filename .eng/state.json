@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "18144eb8638f33169359476d4194db77c23173c9b9023dbb5fb370317d628b98",
+  "head": "3b7004671ae93a43ea910d4cf3e7fa9e38965f16beb4519eb155e0184b539309",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 13211,
+  "seq": 13215,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -29101,6 +29101,28 @@
       "status": "ready",
       "title": "Bank transfer payment requests can be created from a sent quote",
       "updated_at": "2026-12-24T16:11:05.460Z"
+    },
+    "ADM-BRAND-PAGES-PREVIEW-SEO-REDIRECTS": {
+      "accept": "/content/brand 读取真实站点主题与已发布版本快照并区分草稿差异；/site/pages 仅读取租户入库真实页面并提供诚实空态；/api/preview/[token] 草稿与已发布预览顶栏均与真实编译站点一致并可读取品牌标志文件；/seo 在未发布、T0 预览子域或冻结时诚实提示站点级禁收；买家站 Worker 与后台跳转解析保留传入查询串与 UTM 标签且不覆盖目标显式同名参数",
+      "attempts": 0,
+      "created_at": "2026-12-27T11:36:31.078Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-BRAND-PAGES-PREVIEW-SEO-REDIRECTS",
+      "kind": "feature",
+      "module": "C3",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "Resolved D-37, D-64, D-66, D-39, and D-40; verified with PGlite integration suite ub3-brand-pages-preview-seo.test.ts, 37 admin regression suites, and 95 storefront-worker suites.",
+          "ts": "2026-12-27T11:36:31.513Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "修复品牌预览与线上快照对比、页面菜单真实页面清单、分享预览顶栏标志、SEO 站点级禁收状态及重定向 UTM 参数保留（D-37/D-64/D-66/D-39/D-40）",
+      "updated_at": "2026-12-27T11:36:31.513Z"
     },
     "ADM-BRAND-VISIBILITY-REAL": {
       "accept": "Every show-on-website choice survives a reload and the published site shows only public fields",
@@ -38176,6 +38198,28 @@
       "status": "ready",
       "title": "Product prices and direct uploads are stored",
       "updated_at": "2026-12-24T15:21:56.669Z"
+    },
+    "ADM-PRODUCTS-FACTS-INBOX-CHATWOOT-HELP": {
+      "accept": "D-58 Delete Permanently deletes the product from PostgreSQL with RBAC, tenant isolation, and audit_log; D-28 carton size, weight, and MOQ persist end-to-end and render back on /products; D-35 Verify Later persists deferred state to PostgreSQL and survives reload; D-55 /inquiries hydrates stored inquiries on SSR without manual Load inbox click; D-61 /live-chat and /mobile/chat expose Chatwoot CE (MIT) + Turnstile visitor-gate readiness and render an honest Not connected banner when unconfigured; D-82 /help renders real non-empty operational guides across categories and ticket lookup accepts displayed TKT references with strict tenant/submitter isolation.",
+      "attempts": 0,
+      "created_at": "2026-12-27T11:42:02.390Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-PRODUCTS-FACTS-INBOX-CHATWOOT-HELP",
+      "kind": "feature",
+      "module": "B4",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "Wave 2 Worker 3 (D-58, D-28, D-35, D-55, D-61, D-82): evaluated Chatwoot Community Edition v4.20.1 (MIT, enterprise/ paths stripped per J5-04) vs Zammad (AGPL-3.0) and FreeScout (AGPL-3.0 + paid chat add-on); selected Chatwoot CE (MIT) and exposed honest connection readiness on /live-chat and /mobile/chat without hand-rolling a live-chat server. Verified against real PostgreSQL + 24 admin test suites (216 passing tests).",
+          "ts": "2026-12-27T11:42:02.778Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "Permanent product deletion, packaging/MOQ persistence, Verify Later fact persistence, SSR inquiry inbox hydration, honest Chatwoot live-chat connection readiness, and Help Center guides + TKT reference lookup",
+      "updated_at": "2026-12-27T11:42:02.778Z"
     },
     "ADM-PSP-CONNECT-REAL": {
       "accept": "An owner or finance member can store an Airwallex connection after a two-factor code; secrets stay encrypted and masked and no live connection is claimed",

@@ -101,23 +101,41 @@ function buildProductContentStateData(product: MerchantProductRowView | null, ki
         candidateVariantLabel: product?.modelNo ?? c.pendingCandidate,
         unverifiedFields: c.pendingUnverified,
       }
-    case 'packaging_fields':
+    case 'packaging_fields': {
+      const tp = product?.tradePackaging
+      const cartonLoad =
+        tp?.unitsPerCarton && tp?.moq
+          ? `${tp.unitsPerCarton} pcs/ctn · MOQ ${tp.moq}`
+          : tp?.unitsPerCarton
+            ? `${tp.unitsPerCarton} pcs/ctn`
+            : tp?.moq
+              ? `MOQ ${tp.moq}`
+              : null
       return {
         kind,
         sku,
-        dimensionsMm: null,
-        weightsKg: null,
-        cartonLoad: null,
-        hsAndOrigin: null,
+        dimensionsMm: tp?.cartonDimensionsMm ?? null,
+        weightsKg: tp?.grossWeightKg ?? null,
+        cartonLoad,
+        hsAndOrigin: tp?.originCountry ?? null,
       }
-    case 'packaging_saved':
+    }
+    case 'packaging_saved': {
+      const tp = product?.tradePackaging
+      const recordedParts = [
+        tp?.moq ? `MOQ ${tp.moq}` : null,
+        tp?.cartonDimensionsMm ? `${tp.cartonDimensionsMm} mm` : null,
+        tp?.grossWeightKg ? `${tp.grossWeightKg} kg` : null,
+        tp?.unitsPerCarton ? `${tp.unitsPerCarton} pcs/ctn` : null,
+      ].filter((part): part is string => Boolean(part))
       return {
         kind,
         sku,
-        cartonRecordSummary: c.cartonSavedSummary,
+        cartonRecordSummary: recordedParts.length > 0 ? recordedParts.join(' · ') : c.cartonSavedSummary,
         publicResultSummary: c.publicUnpublishedResult,
         nextStepHint: c.nextAttachSource,
       }
+    }
     case 'price_expired':
       return {
         kind,
@@ -184,6 +202,14 @@ export interface ConfirmedProductSpecItemView {
   readonly status?: 'CONFIRMED' | 'DRAFT' | 'PENDING' | 'EXPIRED' | 'REJECTED'
 }
 
+export interface MerchantProductTradePackagingView {
+  readonly moq: string | null
+  readonly cartonDimensionsMm: string | null
+  readonly grossWeightKg: string | null
+  readonly unitsPerCarton: string | null
+  readonly originCountry: string | null
+}
+
 export interface MerchantProductRowView {
   readonly id: string
   readonly categoryId: string | null
@@ -203,6 +229,7 @@ export interface MerchantProductRowView {
   readonly revisionCount: number
   readonly updatedAtIso: string
   readonly confirmedSpecs?: readonly ConfirmedProductSpecItemView[]
+  readonly tradePackaging?: MerchantProductTradePackagingView
 }
 
 export interface MerchantProductsSnapshotView {
@@ -224,6 +251,9 @@ const LIVE_PRODUCT_COPY = {
     slugLabel: '网址标识 (slug)',
     skuLabel: 'SKU 编码',
     modelNoLabel: '型号',
+    moqLabel: '最小起订量 (MOQ)',
+    cartonDimensionsLabel: '外箱尺寸 (mm)',
+    grossWeightLabel: '整箱毛重 (kg)',
     statusLabel: '上架状态',
     copyTitleEnLabel: '英文展示标题 (en)',
     copyDescEnLabel: '英文产品简介 (en)',
@@ -270,6 +300,9 @@ const LIVE_PRODUCT_COPY = {
     slugLabel: 'URL Slug',
     skuLabel: 'SKU Code',
     modelNoLabel: 'Model No.',
+    moqLabel: 'Minimum Order Qty (MOQ)',
+    cartonDimensionsLabel: 'Carton Size (mm)',
+    grossWeightLabel: 'Gross Weight (kg)',
     statusLabel: 'Listing Status',
     copyTitleEnLabel: 'English Storefront Title (en)',
     copyDescEnLabel: 'English Description (en)',
@@ -399,6 +432,9 @@ export function ProductsCatalogWorkbench({
   const [formSlug, setFormSlug] = useState('')
   const [formSku, setFormSku] = useState('')
   const [formModelNo, setFormModelNo] = useState('')
+  const [formMoq, setFormMoq] = useState('')
+  const [formCartonDimensionsMm, setFormCartonDimensionsMm] = useState('')
+  const [formGrossWeightKg, setFormGrossWeightKg] = useState('')
   const [formStatus, setFormStatus] = useState<'DRAFT' | 'ACTIVE' | 'DISCONTINUED'>('DRAFT')
   const [formPhotoId, setFormPhotoId] = useState<string | null>(null)
   const [formCopyTitleEn, setFormCopyTitleEn] = useState('')
@@ -479,6 +515,9 @@ export function ProductsCatalogWorkbench({
       setFormSlug('')
       setFormSku('')
       setFormModelNo('')
+      setFormMoq('')
+      setFormCartonDimensionsMm('')
+      setFormGrossWeightKg('')
       setFormStatus('DRAFT')
       setFormPhotoId(null)
       setFormCopyTitleEn('')
@@ -495,6 +534,9 @@ export function ProductsCatalogWorkbench({
     setFormSlug(row.slug)
     setFormSku(row.sku ?? '')
     setFormModelNo(row.modelNo ?? '')
+    setFormMoq(row.tradePackaging?.moq ?? '')
+    setFormCartonDimensionsMm(row.tradePackaging?.cartonDimensionsMm ?? '')
+    setFormGrossWeightKg(row.tradePackaging?.grossWeightKg ?? '')
     setFormPhotoId(row.mainAssetId)
     setFormStatus(row.status === 'ACTIVE' || row.status === 'DISCONTINUED' ? row.status : 'DRAFT')
     setFormCopyTitleEn(row.enCopy?.title ?? '')
@@ -588,8 +630,25 @@ export function ProductsCatalogWorkbench({
 
     setLiveBusy(true)
     setLiveFeedback(null)
-    // 主图只在改过时才发送，保存其他字段不动它
+    // 主图与贸易包装字段只在新增非空或编辑发生变更时才发送，避免无关请求改动其他字段
     const photo = formPhotoId !== (activeEditingProduct?.mainAssetId ?? null) ? { mainAssetId: formPhotoId } : {}
+    const trimmedMoq = formMoq.trim()
+    const trimmedCarton = formCartonDimensionsMm.trim()
+    const trimmedWeight = formGrossWeightKg.trim()
+    const baseTrade = activeEditingProduct?.tradePackaging
+    const createTradeFields = {
+      ...(trimmedMoq ? { moq: trimmedMoq } : {}),
+      ...(trimmedCarton ? { cartonDimensionsMm: trimmedCarton } : {}),
+      ...(trimmedWeight ? { grossWeightKg: trimmedWeight } : {}),
+    }
+    const patchTradeFields =
+      editingId !== null
+        ? {
+            ...(trimmedMoq !== (baseTrade?.moq ?? '') ? { moq: trimmedMoq || null } : {}),
+            ...(trimmedCarton !== (baseTrade?.cartonDimensionsMm ?? '') ? { cartonDimensionsMm: trimmedCarton || null } : {}),
+            ...(trimmedWeight !== (baseTrade?.grossWeightKg ?? '') ? { grossWeightKg: trimmedWeight || null } : {}),
+          }
+        : {}
     try {
       let targetId = editingId
       let latestRow: MerchantProductRowView | null = null
@@ -607,6 +666,7 @@ export function ProductsCatalogWorkbench({
             modelNo: formModelNo.trim() || null,
             status: 'DRAFT',
             priceDisplay: 'INQUIRY',
+            ...createTradeFields,
           }),
         })
         if (!createRes.ok) {
@@ -654,6 +714,7 @@ export function ProductsCatalogWorkbench({
             modelNo: formModelNo.trim() || null,
             status: formStatus,
             ...photo,
+            ...patchTradeFields,
           }),
         })
         if (!patchRes.ok) {
@@ -1201,6 +1262,41 @@ export function ProductsCatalogWorkbench({
                         <option value="ACTIVE">ACTIVE</option>
                         <option value="DISCONTINUED">DISCONTINUED</option>
                       </select>
+                    </label>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <label className="flex flex-col gap-1 text-xs font-medium text-ink">
+                      <span>{lt.moqLabel}</span>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        data-product-field="moq"
+                        value={formMoq}
+                        onChange={(e) => setFormMoq(e.target.value)}
+                        className="min-h-11 rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm text-ink"
+                      />
+                    </label>
+                    <label className="flex flex-col gap-1 text-xs font-medium text-ink">
+                      <span>{lt.cartonDimensionsLabel}</span>
+                      <input
+                        type="text"
+                        data-product-field="cartonDimensionsMm"
+                        value={formCartonDimensionsMm}
+                        onChange={(e) => setFormCartonDimensionsMm(e.target.value)}
+                        className="min-h-11 rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm text-ink"
+                      />
+                    </label>
+                    <label className="flex flex-col gap-1 text-xs font-medium text-ink">
+                      <span>{lt.grossWeightLabel}</span>
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        data-product-field="grossWeightKg"
+                        value={formGrossWeightKg}
+                        onChange={(e) => setFormGrossWeightKg(e.target.value)}
+                        className="min-h-11 rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm text-ink"
+                      />
                     </label>
                   </div>
 
