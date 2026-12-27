@@ -7,6 +7,9 @@
     "openPaymentSettings": "前往收款设置"
   },
   "states": {
+    "forbiddenBadge": "访问受限",
+    "forbiddenTitle": "当前成员账号无权查看该报价单",
+    "forbiddenDescription": "请联系租户所有者或管理员开通报价与收款查看权限。",
     "loadingTitle": "正在加载报价单详情工作台",
     "loadingDescription": "正在读取报价版本、行项目明细与贸易条款…",
     "errorBadge": "加载异常",
