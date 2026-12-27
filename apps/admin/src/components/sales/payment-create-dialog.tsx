@@ -54,6 +54,10 @@ export function PaymentCreateDialog({
           ? 'PAYMENT_LINK'
           : 'PSP'
 
+  // With no allowed domain a new link cannot be stored; only links already stored can still be used
+  const canAddLink = channels.enabledLinkDomains.length > 0
+  const linksAvailable = canAddLink || channels.paymentLinks.length > 0
+
   const [selectedQuoteId, setSelectedQuoteId] = useState('')
   const [manualQuoteId, setManualQuoteId] = useState('')
   const [method, setMethod] = useState<PaymentMethodKey>(defaultMethod)
@@ -192,6 +196,9 @@ export function PaymentCreateDialog({
         )
         if (data.reason === 'payment_plan_changed') {
           setErrorMessage(depositCopy.planChanged)
+        } else if (data.reason === 'payment_link_host_not_allowed') {
+          const host = /^https:\/\/([^/?#]+)/i.exec(paymentLinkUrl.trim())?.[1]?.toLowerCase() ?? ''
+          setErrorMessage(copy.createDialog.paymentLinkHostRefused.replace('{host}', host))
         } else if (data.reason === 'payment_link_domain_not_allowlisted') {
           setErrorMessage(
             allowedHosts ? `${copy.createDialog.submitFailedLinkNotAllowlisted} ${allowedHosts}` : copy.createDialog.submitFailedNoAllowlistedDomains,
@@ -214,7 +221,7 @@ export function PaymentCreateDialog({
           setErrorMessage(copy.createDialog.submitFailedPayoutMissing)
         } else if (data.reason === 'payout_account_mismatch') {
           setErrorMessage(copy.createDialog.submitFailedPayoutMismatch)
-        } else if (data.reason === 'duplicate_active_request') {
+        } else if (data.reason === 'duplicate_active_request' || data.reason === 'payment_request_exists') {
           setErrorMessage(copy.createDialog.submitFailedDuplicateRequest)
         } else if (data.reason === 'invalid_milestone_plan') {
           setErrorMessage(copy.createDialog.submitFailedInvalidMilestones)
@@ -368,6 +375,8 @@ export function PaymentCreateDialog({
           <div className="grid grid-cols-1 gap-2">
             {(['PSP', 'BANK_TRANSFER', 'PAYMENT_LINK'] as const).map((option) => {
               const radioId = `${formUid}-method-${option}`
+              const unavailable = option === 'PAYMENT_LINK' && !linksAvailable
+              const reasonId = `${radioId}-reason`
               return (
                 <div key={option} className="flex min-h-11 items-center gap-2.5 rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2">
                   <input
@@ -376,15 +385,24 @@ export function PaymentCreateDialog({
                     name="paymentMethod"
                     value={option}
                     checked={method === option}
+                    disabled={unavailable}
+                    aria-describedby={unavailable ? reasonId : undefined}
                     onChange={() => {
                       setMethod(option)
                       setErrorMessage(null)
                     }}
                     className="size-4 shrink-0"
                   />
-                  <label htmlFor={radioId} className="flex-1 cursor-pointer text-sm font-medium text-ink">
-                    {copy.methods[option]}
-                  </label>
+                  <div className="flex-1">
+                    <label htmlFor={radioId} className={`block text-sm font-medium ${unavailable ? 'text-ink-muted' : 'cursor-pointer text-ink'}`}>
+                      {copy.methods[option]}
+                    </label>
+                    {unavailable ? (
+                      <span id={reasonId} className="type-caption text-ink-muted">
+                        {copy.createDialog.paymentLinkUnavailable}
+                      </span>
+                    ) : null}
+                  </div>
                 </div>
               )
             })}
@@ -411,7 +429,9 @@ export function PaymentCreateDialog({
                 ))}
               </select>
             ) : (
-              <p className="rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft px-3 py-2 text-xs text-warn">{copy.createDialog.noPspHint}</p>
+              <p className="rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft px-3 py-2 text-xs text-warn">
+                {linksAvailable ? copy.createDialog.noPspHint : copy.createDialog.noPspHintNoLinks}
+              </p>
             )}
           </div>
         ) : null}
@@ -489,23 +509,21 @@ export function PaymentCreateDialog({
                       {`${lnk.label} (${lnk.url})`}
                     </option>
                   ))}
-                  <option value="__custom__">{copy.createDialog.paymentLinkCustomOption}</option>
+                  {canAddLink ? <option value="__custom__">{copy.createDialog.paymentLinkCustomOption}</option> : null}
                 </select>
               </div>
             ) : null}
 
-            {channels.paymentLinks.length === 0 || paymentLinkSelection === '__custom__' ? (
+            {canAddLink && (channels.paymentLinks.length === 0 || paymentLinkSelection === '__custom__') ? (
               <div className="space-y-3">
                 <div className="flex flex-col gap-1.5">
                   <label htmlFor={linkUrlId} className="type-body-strong text-ink">
                     {copy.createDialog.paymentLinkUrlLabel}
                   </label>
-                  {channels.enabledLinkDomains.length > 0 ? (
-                    <span className="type-caption text-ink-muted">
-                      {copy.createDialog.allowedDomainsPrefix}
-                      {channels.enabledLinkDomains.join(', ')}
-                    </span>
-                  ) : null}
+                  <span className="type-caption text-ink-muted">
+                    {copy.createDialog.allowedDomainsPrefix}
+                    {channels.enabledLinkDomains.join(', ')}
+                  </span>
                   <input
                     id={linkUrlId}
                     name="paymentLinkUrl"

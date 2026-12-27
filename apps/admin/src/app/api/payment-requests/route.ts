@@ -6,7 +6,9 @@ import {
   createMerchantPaymentRequest,
   createPaymentRequestSchema,
   listMerchantQuotesAndPayments,
+  PAYMENT_LINK_HOST_NOT_ALLOWED,
   PAYMENT_PLAN_CHANGED,
+  PAYMENT_REQUEST_EXISTS,
 } from '@/server/merchant-quotes-payments'
 
 export const dynamic = 'force-dynamic'
@@ -41,22 +43,18 @@ export async function POST(request: Request): Promise<Response> {
     const auth = await requireJsonMutationSession(request)
     if (auth instanceof Response) return auth
     const parsed = createPaymentRequestSchema.safeParse(auth.body)
-    if (!parsed.success) {
-      const hasUrlIssue = parsed.error.issues.some((issue) => issue.path.includes('paymentLinkUrl'))
-      if (hasUrlIssue) {
-        return jsonFailure('invalid_input', 400, { reason: 'payment_link_not_https' })
-      }
-      const hasExpiryIssue = parsed.error.issues.some((issue) => issue.path.includes('expiresAt'))
-      if (hasExpiryIssue) {
-        return jsonFailure('invalid_input', 400, { reason: 'expired_request_window' })
-      }
-      return jsonFailure('invalid_input')
-    }
+    if (!parsed.success) return jsonFailure('invalid_input')
     const paymentRequest = await createMerchantPaymentRequest(await getDb(), auth.session, parsed.data)
     return jsonOk({ paymentRequest }, 201)
   } catch (error) {
     if (isAppError(error) && (error.details as { reason?: string } | undefined)?.reason === PAYMENT_PLAN_CHANGED) {
       return jsonFailure('conflict', 409, { reason: PAYMENT_PLAN_CHANGED })
+    }
+    if (isAppError(error) && (error.details as { reason?: string } | undefined)?.reason === PAYMENT_REQUEST_EXISTS) {
+      return jsonFailure('conflict', 409, { reason: PAYMENT_REQUEST_EXISTS })
+    }
+    if (isAppError(error) && (error.details as { reason?: string } | undefined)?.reason === PAYMENT_LINK_HOST_NOT_ALLOWED) {
+      return jsonFailure('invalid_input', 400, { ...(error.details as Record<string, unknown>), reason: PAYMENT_LINK_HOST_NOT_ALLOWED })
     }
     if (isAppError(error) && HANDLED_FAILURE_CODES.has(error.code) && error.details && typeof error.details === 'object' && !Array.isArray(error.details)) {
       return jsonFailure(error.code as ApiFailureCode, undefined, error.details as Record<string, unknown>)

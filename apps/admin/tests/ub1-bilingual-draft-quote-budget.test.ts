@@ -503,7 +503,7 @@ describe('ADM-DRAFT-QUOTE-VALIDITY-BUDGET · D-52, D-30, D-31, D-32, D-13 real P
     )
     expect(disallowedRes.status).toBe(400)
     const disallowedBody = (await disallowedRes.json()) as { code?: string; reason?: string; allowedDomains?: string[] }
-    expect(disallowedBody.reason).toBe('payment_link_domain_not_allowlisted')
+    expect(disallowedBody.reason).toBe('payment_link_host_not_allowed')
     expect(disallowedBody.allowedDomains).toContain('buy.stripe.com')
 
     // 2. API refusal when quote is still DRAFT -> reason: 'quote_not_issued'
@@ -591,8 +591,8 @@ describe('ADM-DRAFT-QUOTE-VALIDITY-BUDGET · D-52, D-30, D-31, D-32, D-13 real P
     await flushUi()
 
     const alertText = dialog.querySelector('[role="alert"]')?.textContent ?? ''
-    expect(alertText).toMatch(/allowlist|allowed/i)
-    expect(alertText).toContain('buy.stripe.com')
+    expect(alertText).toContain('untrusted-pay.evil.example is not on the list of allowed payment link domains.')
+    expect(dialog.textContent ?? '').toContain('buy.stripe.com')
   })
 
   it('D-13: Budget form persists and reads back monthlyCapMinor, warningRatioPct, lowBalanceThresholdMinor, hardStopOnCap, zeroBalanceToastEnabled, and zeroBalanceInboxEnabled across PUT, reconcile GET, and SSR reload', async () => {

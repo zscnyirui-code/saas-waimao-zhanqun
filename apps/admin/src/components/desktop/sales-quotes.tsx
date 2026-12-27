@@ -271,6 +271,10 @@ const LIVE_QUOTES_COPY = {
     offlineEnvBadge: '线下收款（待财务人工核销水单）',
     noChannelHint: '尚未登记任何收款链接，也没有启用的支付机构。',
     addPaymentLink: '到收款请求页添加收款链接',
+    noChannelNoLinks: '尚未启用支付机构，收款链接暂未开放，请使用银行电汇。',
+    useBankTransfer: '到收款请求页创建电汇收款请求',
+    requestExists: '这份报价已经有收款请求。',
+    openPayments: '打开收款请求页',
     openPaymentRequest: '打开收款单',
     errorGeneric: '报价或收款操作未完成，请核对明细单价、有效期或权限。',
     paymentFailedLinkNotAllowlisted: '收款链接域名不在平台白名单内，请改用已开通的白名单域名：',
@@ -396,6 +400,10 @@ const LIVE_QUOTES_COPY = {
     offlineEnvBadge: 'Offline Settlement (manual finance reconciliation)',
     noChannelHint: 'No payment link is registered and no payment provider is connected.',
     addPaymentLink: 'Add a payment link on Payment requests',
+    noChannelNoLinks: 'No payment provider is connected, and payment links are not available yet. Use bank transfer.',
+    useBankTransfer: 'Create a bank transfer request on Payment requests',
+    requestExists: 'A payment request already exists for this quote.',
+    openPayments: 'Open Payment requests',
     openPaymentRequest: 'Open payment request',
     errorGeneric: 'Could not complete quote or payment operation. Check line pricing and permissions.',
     paymentFailedLinkNotAllowlisted: 'Payment link domain is not allowlisted. Allowed hosts:',
@@ -468,6 +476,20 @@ export function storedPaymentChannel(channels: MerchantQuotesSnapshotView['chann
   if (psp) return { method: 'PSP', pspConnectionId: psp.id } as const
   const link = channels?.paymentLinks[0]
   return link ? ({ method: 'PAYMENT_LINK', paymentLinkId: link.id } as const) : null
+}
+
+/** What to tell the merchant when there is nothing to send: a link can only be added on a host the platform allows. */
+export function missingChannelNotice(locale: string, channels: MerchantQuotesSnapshotView['channels'] | undefined) {
+  const lt = LIVE_QUOTES_COPY[locale === 'en' ? 'en' : 'zh-CN']
+  return channels && channels.enabledLinkDomains.length === 0
+    ? { text: lt.noChannelNoLinks, action: lt.useBankTransfer }
+    : { text: lt.noChannelHint, action: lt.addPaymentLink }
+}
+
+/** What to say when the server refuses a new payment request. */
+export function paymentRequestFailure(locale: string, body: { readonly reason?: string }) {
+  const lt = LIVE_QUOTES_COPY[locale === 'en' ? 'en' : 'zh-CN']
+  return body.reason === 'payment_request_exists' ? { text: lt.requestExists, action: lt.openPayments } : { text: lt.errorGeneric, action: null }
 }
 
 export function SalesQuotesDesktop({
@@ -977,7 +999,7 @@ export function SalesQuotesDesktop({
     if (!liveEnabled || !activeQuote || activeQuote.status === 'DRAFT' || liveBusy) return
     const channel = storedPaymentChannel(snapshot?.channels)
     if (!channel) {
-      setLiveError(lt.noChannelHint)
+      setLiveError(missingChannelNotice(lang, snapshot?.channels).text)
       return
     }
     setLiveBusy(true)
@@ -994,28 +1016,25 @@ export function SalesQuotesDesktop({
         body: JSON.stringify(payload),
       })
       if (!res.ok) {
-        const errBody = (await res.json?.().catch(() => null)) as { code?: string; reason?: string; allowedDomains?: string[] } | null | undefined
-        const allowedHosts = (
-          Array.isArray(errBody?.allowedDomains) && errBody.allowedDomains.length > 0 ? errBody.allowedDomains : (snapshot?.channels.enabledLinkDomains ?? [])
-        ).join(', ')
-        if (errBody?.reason === 'payment_link_domain_not_allowlisted') {
-          setLiveError(allowedHosts ? `${lt.paymentFailedLinkNotAllowlisted} ${allowedHosts}` : lt.paymentFailedNoAllowlistedDomains)
-        } else if (errBody?.reason === 'no_payment_link_domains_configured') {
+        const errBody = ((await res.json?.().catch(() => ({}))) ?? {}) as { code?: string; reason?: string; allowedDomains?: string[] }
+        if (errBody.reason === 'payment_request_exists' || errBody.reason === 'payment_link_host_not_allowed') {
+          setLiveError(paymentRequestFailure(lang, errBody).text)
+        } else if (errBody.reason === 'no_payment_link_domains_configured') {
           setLiveError(lt.paymentFailedNoAllowlistedDomains)
-        } else if (errBody?.reason === 'quote_expired') {
+        } else if (errBody.reason === 'quote_expired') {
           setLiveError(lt.paymentFailedQuoteExpired)
-        } else if (errBody?.reason === 'quote_withdrawn') {
+        } else if (errBody.reason === 'quote_withdrawn') {
           setLiveError(lt.paymentFailedQuoteWithdrawn)
-        } else if (errBody?.reason === 'psp_not_connected') {
+        } else if (errBody.reason === 'psp_not_connected') {
           setLiveError(lt.paymentFailedPspNotConnected)
-        } else if (errBody?.reason === 'payout_account_missing' || errBody?.reason === 'payout_account_inactive') {
+        } else if (errBody.reason === 'payout_account_missing' || errBody.reason === 'payout_account_inactive') {
           setLiveError(lt.paymentFailedPayoutMissing)
-        } else if (errBody?.reason === 'duplicate_active_request') {
-          setLiveError(lt.paymentFailedDuplicate)
-        } else if (errBody?.reason === 'forbidden' || res.status === 403) {
+        } else if (errBody.reason === 'duplicate_active_request') {
+          setLiveError(paymentRequestFailure(lang, { reason: 'payment_request_exists' }).text)
+        } else if (errBody.reason === 'forbidden' || res.status === 403) {
           setLiveError(lt.paymentFailedForbidden)
         } else {
-          setLiveError(lt.errorGeneric)
+          setLiveError(paymentRequestFailure(lang, errBody).text)
         }
         return
       }
@@ -1996,9 +2015,14 @@ export function SalesQuotesDesktop({
                     className="rounded-[var(--radius-control)] border border-danger bg-danger-soft px-3 py-2 text-xs text-danger"
                   >
                     {liveError}
-                    {liveError === lt.noChannelHint ? (
+                    {liveError === missingChannelNotice(lang, snapshot?.channels).text ? (
                       <Link href="/payments" className="ml-1 inline-flex min-h-11 items-center font-medium underline">
-                        {lt.addPaymentLink}
+                        {missingChannelNotice(lang, snapshot?.channels).action}
+                      </Link>
+                    ) : null}
+                    {liveError === lt.requestExists ? (
+                      <Link href="/payments" className="ml-1 inline-flex min-h-11 items-center font-medium underline">
+                        {lt.openPayments}
                       </Link>
                     ) : null}
                   </p>

@@ -9,6 +9,7 @@ import { Icon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
 import { SkeletonCard, SkeletonLine } from '@/components/ui/skeleton'
+import { inquiryChannelText } from '@/lib/inquiry-channel-label'
 import { cn } from '@/lib/utils'
 import { InquiryStudioDialog } from './inquiry-studio-dialog'
 import {
@@ -1195,7 +1196,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                     </span>
                   </div>
                   <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">
-                    {selectedInquiry.shortRef} · {selectedInquiry.buyerCompany} · {selectedInquiry.channel}
+                    {selectedInquiry.shortRef} · {selectedInquiry.buyerCompany} · {inquiryChannelText(selectedInquiry.channel, locale)}
                   </p>
                 </div>
 
@@ -1563,7 +1564,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                   <DataRow label={copy.detail.countryLabel} value={selectedInquiry.buyerCountry} />
                   <DataRow label={copy.detail.emailLabel} value={selectedInquiry.piiRedacted ? copy.detail.redactedValue : selectedInquiry.buyerEmail} />
                   <DataRow label={copy.detail.phoneLabel} value={selectedInquiry.piiRedacted ? copy.detail.redactedValue : selectedInquiry.buyerPhone} />
-                  <DataRow label={copy.detail.channelLabel} value={selectedInquiry.channel} />
+                  <DataRow label={copy.detail.channelLabel} value={inquiryChannelText(selectedInquiry.channel, locale)} />
                   <DataRow
                     label={copy.detail.assigneeLabel}
                     value={selectedInquiry.assigneeDisplay ?? (selectedInquiry.isMine ? copy.list.mineBadge : copy.list.unassignedBadge)}
@@ -1910,7 +1911,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                       state: deriveNotificationRecoveryState(activeDeliveries),
                       buyerName: selectedInquiry.buyerName,
                       buyerEmail: selectedInquiry.piiRedacted ? copy.detail.redactedValue : selectedInquiry.buyerEmail,
-                      channelLabel: selectedInquiry.channel,
+                      channelLabel: inquiryChannelText(selectedInquiry.channel, locale),
                       assignedTeam: selectedInquiry.assigneeDisplay ?? undefined,
                       requestedItems: [],
                       buyerNote: selectedInquiry.message,

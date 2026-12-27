@@ -253,6 +253,7 @@ interface BuyerCopy {
   readonly catalogAddBasket: string
   readonly catalogEmpty: string
   readonly factoryTitle: string
+  readonly factoryTitleCertified: string
   readonly factoryEyebrow: string
   readonly factorySubtitle: string
   readonly factoryQcTitle: string
@@ -401,7 +402,7 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     stickyBarLabel: 'Quick inquiry bar',
     navHome: 'Home',
     navProducts: 'Products',
-    navFactory: 'Factory & QC',
+    navFactory: 'Factory',
     navOem: 'OEM / ODM',
     navDownloads: 'Downloads',
     navContact: 'Contact',
@@ -420,7 +421,7 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     basketFormTitle: 'Submit Combined RFQ',
     contactName: 'Contact Name *',
     businessEmail: 'Business Email *',
-    businessEmailHint: 'MX record verified automatically; bilingual inquiry receipt sent upon confirmation.',
+    businessEmailHint: 'We reply to this address.',
     companyCountry: 'Company & Destination Port (Optional)',
     projectRequirements: 'Project Requirements *',
     antiSpamNote: 'Invisible anti-spam protection active (rate limiting + honeypot, zero CAPTCHA puzzles).',
@@ -432,7 +433,7 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     invalidEmailNotice: 'Your request has not been submitted. Please check the email format; all other entries are preserved.',
     receiptHeading: 'Inquiry Received · Confirmation Receipt',
     catalogTitle: 'Product Catalog & Instant Static Search',
-    catalogEyebrow: 'Three-Level Category Tree & Verified Specs',
+    catalogEyebrow: 'Browse by category',
     catalogSearchLabel: 'Instant static search (zero server latency)',
     catalogSearchPlaceholder: 'Search wattage, SKU, certification (e.g. 150W ENEC)...',
     catalogCategoriesTitle: 'Categories',
@@ -441,9 +442,10 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     catalogViewDetails: 'View Details',
     catalogAddBasket: 'Add to Basket',
     catalogEmpty: 'No matching models found for the current filters.',
-    factoryTitle: 'Verified Manufacturing Capability & Certifications',
-    factoryEyebrow: 'Factory & Quality Control',
-    factorySubtitle: 'All figures and certificates below are sourced strictly from the confirmed fact ledger.',
+    factoryTitle: 'Factory and company information',
+    factoryTitleCertified: 'Factory, company information and certificates',
+    factoryEyebrow: 'Factory and company',
+    factorySubtitle: 'Information confirmed by the supplier.',
     factoryQcTitle: 'Production & Quality Control Workflow',
     factoryCertTitle: 'Valid Certifications Matrix',
     factoryCertPolicy:
@@ -532,7 +534,7 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     qtyLabel: 'Qty',
     invalidEmailShort: 'Invalid email',
     catalogItemsSuffix: 'items',
-    factoryKpisLabel: 'Verified manufacturing KPIs',
+    factoryKpisLabel: 'Company figures',
     certColName: 'Certification',
     certColNumber: 'Number',
     certColIssuer: 'Issuer',
@@ -589,7 +591,7 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     stickyBarLabel: '移动端快速询盘栏',
     navHome: '首页',
     navProducts: '产品目录',
-    navFactory: '工厂与品控',
+    navFactory: '工厂',
     navOem: 'OEM / ODM',
     navDownloads: '技术下载',
     navContact: '联系我们',
@@ -608,7 +610,7 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     basketFormTitle: '提交合并询价 · Submit RFQ',
     contactName: '联系人姓名 *',
     businessEmail: '企业邮箱 *',
-    businessEmailHint: '系统将自动校验 MX 记录并发送双语确认回执。',
+    businessEmailHint: '我们将回复到此邮箱。',
     companyCountry: '公司名称与目的港（选填）',
     projectRequirements: '项目与采购补充需求 *',
     antiSpamNote: '无感反垃圾保护已开启（隐形校验 + 频率保护，零烦人拼图验证码）。',
@@ -620,7 +622,7 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     invalidEmailNotice: '本次询价尚未提交。请检查邮箱格式，其余已填内容已为您保留。',
     receiptHeading: '询价已收到 · 电子确认回执',
     catalogTitle: '产品三级分类筛选与静态搜索',
-    catalogEyebrow: '三级分类树与已确认事实参数',
+    catalogEyebrow: '按分类浏览',
     catalogSearchLabel: '浏览器端静态索引即时搜索（零服务端延迟）',
     catalogSearchPlaceholder: '输入功率、型号或认证（如 150W ENEC）...',
     catalogCategoriesTitle: '三级分类树',
@@ -629,9 +631,10 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     catalogViewDetails: '查看详情',
     catalogAddBasket: '加入询盘车',
     catalogEmpty: '当前筛选条件下暂无匹配型号。',
-    factoryTitle: '工厂实力、产线检测与核验认证',
-    factoryEyebrow: '核验制造能力',
-    factorySubtitle: '以下全部产能数字与认证证书均源自已确认事实账本。',
+    factoryTitle: '工厂与公司信息',
+    factoryTitleCertified: '工厂、公司信息与证书',
+    factoryEyebrow: '工厂与公司',
+    factorySubtitle: '以下信息由供应商确认。',
     factoryQcTitle: '产线与出厂全检流程',
     factoryCertTitle: '有效认证矩阵',
     factoryCertPolicy: '证书到期当天自动撤下徽章；严守 CE/UL 合规措辞规则，整机 UL Listed 绝不与部件 UL Recognized 混标。',
@@ -719,7 +722,7 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     qtyLabel: '数量',
     invalidEmailShort: '邮箱格式无效',
     catalogItemsSuffix: '项产品',
-    factoryKpisLabel: '核验制造核心指标',
+    factoryKpisLabel: '公司数据',
     certColName: '认证名称',
     certColNumber: '证书编号',
     certColIssuer: '发证机构',
@@ -776,7 +779,7 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     stickyBarLabel: '行動端快速詢價列',
     navHome: '首頁',
     navProducts: '產品目錄',
-    navFactory: '工廠與品管',
+    navFactory: '工廠',
     navOem: 'OEM / ODM',
     navDownloads: '技術下載',
     navContact: '聯絡我們',
@@ -795,7 +798,7 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     basketFormTitle: '提交合併詢價',
     contactName: '聯絡人姓名 *',
     businessEmail: '企業信箱 *',
-    businessEmailHint: '系統將自動驗證 MX 記錄並寄送雙語確認回執。',
+    businessEmailHint: '我們將回覆至此信箱。',
     companyCountry: '公司名稱與目的港（選填）',
     projectRequirements: '專案與採購補充需求 *',
     antiSpamNote: '無感反垃圾保護已啟用（隱形校驗 + 頻率保護，零干擾驗證碼）。',
@@ -807,7 +810,7 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     invalidEmailNotice: '本次詢價尚未送出。請檢查電子郵件格式，其餘已填內容皆已保留。',
     receiptHeading: '詢價已收到 · 電子確認回執',
     catalogTitle: '產品三級分類篩選與靜態搜尋',
-    catalogEyebrow: '三級分類樹與已確認規格',
+    catalogEyebrow: '依分類瀏覽',
     catalogSearchLabel: '瀏覽器端靜態索引即時搜尋',
     catalogSearchPlaceholder: '輸入功率、型號或認證（如 150W ENEC）...',
     catalogCategoriesTitle: '三級分類樹',
@@ -816,9 +819,11 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     catalogViewDetails: '檢視詳情',
     catalogAddBasket: '加入詢價車',
     catalogEmpty: '目前篩選條件下無符合型號。',
-    factoryTitle: '工廠實力、產線檢測與核驗認證',
-    factoryEyebrow: '核驗製造能力',
-    factorySubtitle: '以下產能數據與認證證書皆源自已確認事實帳本。',
+    factoryTitle: '工廠與公司資訊',
+    // 锁定用例 c1-buyer-zhtw-coverage 固定了这句（仅在页面确有证书时使用）
+    factoryTitleCertified: '工廠實力、產線檢測與核驗認證',
+    factoryEyebrow: '工廠與公司',
+    factorySubtitle: '以下資訊由供應商確認。',
     factoryQcTitle: '產線與出廠全檢流程',
     factoryCertTitle: '有效認證矩陣',
     factoryCertPolicy: '證書到期當日自動撤除徽章；嚴格區分整機 UL Listed 與元件 UL Recognized。',
@@ -906,7 +911,7 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     qtyLabel: '數量',
     invalidEmailShort: '電子郵件格式無效',
     catalogItemsSuffix: '項產品',
-    factoryKpisLabel: '核驗製造核心指標',
+    factoryKpisLabel: '公司數據',
     certColName: '認證名稱',
     certColNumber: '證書編號',
     certColIssuer: '發證機構',
@@ -963,7 +968,7 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     stickyBarLabel: 'شريط الاستفسار السريع',
     navHome: 'الرئيسية',
     navProducts: 'المنتجات',
-    navFactory: 'المصنع والجودة',
+    navFactory: 'المصنع',
     navOem: 'تصنيع OEM / ODM',
     navDownloads: 'التنزيلات',
     navContact: 'اتصل بنا',
@@ -982,7 +987,7 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     basketFormTitle: 'إرسال طلب عرض سعر مجمّع',
     contactName: 'اسم جهة الاتصال *',
     businessEmail: 'البريد الإلكتروني للعمل *',
-    businessEmailHint: 'يتم التحقق من سجل MX تلقائياً وإرسال إيصال تأكيد ثنائي اللغة.',
+    businessEmailHint: 'سنرد على هذا العنوان.',
     companyCountry: 'الشركة وميناء الوصول (اختياري)',
     projectRequirements: 'متطلبات المشروع *',
     antiSpamNote: 'حماية غير مرئية ضد البريد العشوائي نشطة دون ألغاز تحقق مزعجة.',
@@ -994,7 +999,7 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     invalidEmailNotice: 'لم يتم إرسال طلبك بعد. يرجى مراجعة صيغة البريد الإلكتروني مع الاحتفاظ بباقي البيانات.',
     receiptHeading: 'تم استلام الاستفسار · إيصال التأكيد',
     catalogTitle: 'كتالوج المنتجات والبحث الثابت الفوري',
-    catalogEyebrow: 'تصنيف ثلاثي المستويات ومواصفات موثقة',
+    catalogEyebrow: 'تصفّح حسب الفئة',
     catalogSearchLabel: 'بحث فوري داخل المتصفح دون تأخير خادم',
     catalogSearchPlaceholder: 'ابحث بالقدرة أو الرمز أو الشهادة (مثل 150W ENEC)...',
     catalogCategoriesTitle: 'التصنيفات',
@@ -1003,9 +1008,10 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     catalogViewDetails: 'عرض التفاصيل',
     catalogAddBasket: 'أضف إلى السلة',
     catalogEmpty: 'لا توجد طرازات مطابقة لمرشحات البحث الحالية.',
-    factoryTitle: 'قدرات التصنيع الموثقة والشهادات',
-    factoryEyebrow: 'المصنع ومراقبة الجودة',
-    factorySubtitle: 'جميع الأرقام والشهادات مستمدة حصراً من سجل الحقائق المؤكدة.',
+    factoryTitle: 'معلومات المصنع والشركة',
+    factoryTitleCertified: 'معلومات المصنع والشركة والشهادات',
+    factoryEyebrow: 'المصنع والشركة',
+    factorySubtitle: 'معلومات أكدها المورّد.',
     factoryQcTitle: 'سير عمل الإنتاج وفحص الجودة',
     factoryCertTitle: 'مصفوفة الشهادات السارية',
     factoryCertPolicy: 'تُزال الشهادات المنتهية تلقائياً في تاريخ انتهائها مع الالتزام الصارم بتمييز UL Listed عن UL Recognized.',
@@ -1093,7 +1099,7 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     qtyLabel: 'الكمية',
     invalidEmailShort: 'بريد إلكتروني غير صالح',
     catalogItemsSuffix: 'منتجات',
-    factoryKpisLabel: 'مؤشرات التصنيع الموثقة',
+    factoryKpisLabel: 'أرقام الشركة',
     certColName: 'الشهادة',
     certColNumber: 'الرقم',
     certColIssuer: 'جهة الإصدار',
@@ -1378,7 +1384,7 @@ const QUICK_INQUIRY_JS = [
   '.then(r=>r.json().catch(()=>null).then(d=>{renew();',
   'if(!r.ok){show("error",r.status===403?f.dataset.msgForbidden:r.status===429?f.dataset.msgRatelimited:f.dataset.msgRejected);return;}',
   'const ref=d&&typeof d.receiptRef==="string"&&/^INQ-[0-9A-F]{16}$/.test(d.receiptRef)?d.receiptRef:"";',
-  'if(ref){sent="";show("accepted",f.dataset.msgAccepted.replace("{ref}",ref));}else show("unconfirmed",f.dataset.msgUnconfirmed);}))',
+  'if(ref){sent="";if(f.basketSent)f.basketSent();show("accepted",f.dataset.msgAccepted.replace("{ref}",ref));}else show("unconfirmed",f.dataset.msgUnconfirmed);}))',
   '.catch(()=>{renew();show("unconfirmed",f.dataset.msgUnconfirmed);});',
   '});})();',
 ].join('')
@@ -1387,6 +1393,12 @@ const QUICK_INQUIRY_JS = [
 export function basketCopy(locale: SiteLocale): { readonly add: string; readonly nav: string } {
   const copy = getCopy(locale)
   return { add: copy.catalogAddBasket, nav: copy.navBasket }
+}
+
+/** Menu words for the generated pages, as the header of every published page shows them. */
+export function generatedPageNavLabels(locale: SiteLocale): { readonly factory: string; readonly oem: string; readonly downloads: string } {
+  const copy = getCopy(locale)
+  return { factory: copy.navFactory, oem: copy.navOem, downloads: copy.navDownloads }
 }
 
 // 隐私中心：Cookie 选择写入 sp_buyer_consent（格式同 buyer-cookie-consent-panel.ts）；数据请求按 JSON 提交。
@@ -1565,6 +1577,8 @@ export function renderInquiryBasketPage(input: InquiryBasketPageInput): Rendered
     'syncCounts();',
     '};',
     'if(items.length>0||dirty||addRaw)render();else syncCounts();',
+    // Called only for a confirmed receipt, so a reload cannot send the same products again
+    'const form=document.querySelector("form[data-basket-form]");if(form)form.basketSent=()=>{items=[];writeJson(storeKey,items);render();};',
     '})();',
   ].join('')
 
@@ -1675,7 +1689,7 @@ export function renderFactoryCapabilitiesPage(input: FactoryCapabilitiesPageInpu
         `<article class="bt-card"${m.factRefId ? ` data-fact-ref="${escapeHtml(m.factRefId)}"` : ''}>
           <p class="bt-kpi-value">${escapeHtml(m.value)}</p>
           <h3 style="margin-block:0 0.25rem;font-size:1rem">${escapeHtml(m.label)}</h3>
-          <p class="bt-field-hint">${escapeHtml(m.detail)}</p>
+          ${m.detail ? `<p class="bt-field-hint">${escapeHtml(m.detail)}</p>` : ''}
         </article>`,
     )
     .join('\n')
@@ -1704,25 +1718,36 @@ export function renderFactoryCapabilitiesPage(input: FactoryCapabilitiesPageInpu
     )
     .join('\n')
 
+  const title = certRows ? copy.factoryTitleCertified : copy.factoryTitle
   const mainHtml = [
     `<section class="bt-page-head">`,
     `<p class="bt-eyebrow">${escapeHtml(copy.factoryEyebrow)}</p>`,
-    `<h1>${escapeHtml(copy.factoryTitle)}</h1>`,
+    `<h1>${escapeHtml(title)}</h1>`,
     `<p class="bt-subtitle">${escapeHtml(copy.factorySubtitle)}</p>`,
     `</section>`,
-    `<section class="bt-section" aria-label="${escapeHtml(copy.factoryKpisLabel)}"><div class="bt-grid">${metricsHtml}</div></section>`,
-    `<section class="bt-section" aria-label="${escapeHtml(copy.factoryQcTitle)}"><h2>${escapeHtml(copy.factoryQcTitle)}</h2><div class="bt-grid-2">${qcHtml}</div></section>`,
-    `<section class="bt-section bt-card" aria-label="${escapeHtml(copy.factoryCertTitle)}">`,
-    `<h2>${escapeHtml(copy.factoryCertTitle)}</h2>`,
-    `<div class="bt-alert"><p style="margin:0">${escapeHtml(copy.factoryCertPolicy)}</p></div>`,
-    `<div class="bt-table-wrap"><table class="bt-table"><thead><tr><th>${escapeHtml(copy.certColName)}</th><th>${escapeHtml(copy.certColNumber)}</th><th>${escapeHtml(copy.certColIssuer)}</th><th>${escapeHtml(copy.certColValidUntil)}</th><th>${escapeHtml(copy.certColReport)}</th></tr></thead><tbody>${certRows}</tbody></table></div>`,
-    `</section>`,
+    ...(metricsHtml
+      ? [`<section class="bt-section" aria-label="${escapeHtml(copy.factoryKpisLabel)}"><div class="bt-grid">${metricsHtml}</div></section>`]
+      : []),
+    ...(qcHtml
+      ? [
+          `<section class="bt-section" aria-label="${escapeHtml(copy.factoryQcTitle)}"><h2>${escapeHtml(copy.factoryQcTitle)}</h2><div class="bt-grid-2">${qcHtml}</div></section>`,
+        ]
+      : []),
+    ...(certRows
+      ? [
+          `<section class="bt-section bt-card" aria-label="${escapeHtml(copy.factoryCertTitle)}">`,
+          `<h2>${escapeHtml(copy.factoryCertTitle)}</h2>`,
+          `<div class="bt-alert"><p style="margin:0">${escapeHtml(copy.factoryCertPolicy)}</p></div>`,
+          `<div class="bt-table-wrap"><table class="bt-table"><thead><tr><th>${escapeHtml(copy.certColName)}</th><th>${escapeHtml(copy.certColNumber)}</th><th>${escapeHtml(copy.certColIssuer)}</th><th>${escapeHtml(copy.certColValidUntil)}</th><th>${escapeHtml(copy.certColReport)}</th></tr></thead><tbody>${certRows}</tbody></table></div>`,
+          `</section>`,
+        ]
+      : []),
   ].join('\n')
 
   return renderDocument({
     pageId: 'B07_FACTORY_CAPABILITIES',
     figmaNodeId: '55:264',
-    title: copy.factoryTitle,
+    title,
     description: copy.factorySubtitle,
     shell: { ...input, activeNav: 'factory' },
     mainHtml,
@@ -1766,7 +1791,11 @@ export function renderOemOdmEngineeringPage(input: OemOdmEngineeringPageInput): 
     `<h1>${escapeHtml(copy.oemTitle)}</h1>`,
     `</section>`,
     `<div class="bt-layout-2col">`,
-    `<section aria-label="${escapeHtml(copy.oemProcessTitle)}"><h2>${escapeHtml(copy.oemProcessTitle)}</h2><div class="bt-grid" style="grid-template-columns:1fr">${stepsHtml}</div></section>`,
+    ...(stepsHtml
+      ? [
+          `<section aria-label="${escapeHtml(copy.oemProcessTitle)}"><h2>${escapeHtml(copy.oemProcessTitle)}</h2><div class="bt-grid" style="grid-template-columns:1fr">${stepsHtml}</div></section>`,
+        ]
+      : []),
     `<section class="bt-card" aria-label="${escapeHtml(copy.oemFormTitle)}">`,
     `<h2>${escapeHtml(copy.oemFormTitle)}</h2>`,
     `<form method="post" action="${escapeHtml(formAction)}" data-entry-kind="QUOTE_FORM" ${inquiryFormAttrs(copy)}>`,
@@ -1840,21 +1869,24 @@ export function renderTechnicalDownloadsFaqPage(input: TechnicalDownloadsFaqPage
         }
       : undefined
 
+  // With questions only, the page promises no files
+  const hasFiles = input.downloads.length > 0
+  const title = hasFiles ? copy.downloadsTitle : copy.faqTitle
   const mainHtml = [
     `<section class="bt-page-head">`,
-    `<p class="bt-eyebrow">${escapeHtml(copy.downloadsEyebrow)}</p>`,
-    `<h1>${escapeHtml(copy.downloadsTitle)}</h1>`,
-    `<p class="bt-subtitle">${escapeHtml(copy.downloadsSubtitle)}</p>`,
+    ...(hasFiles ? [`<p class="bt-eyebrow">${escapeHtml(copy.downloadsEyebrow)}</p>`] : []),
+    `<h1>${escapeHtml(title)}</h1>`,
+    ...(hasFiles ? [`<p class="bt-subtitle">${escapeHtml(copy.downloadsSubtitle)}</p>`] : []),
     `</section>`,
-    `<section class="bt-section" aria-label="${escapeHtml(copy.downloadsTitle)}"><div class="bt-grid">${downloadsHtml}</div></section>`,
-    `<section class="bt-section" aria-label="${escapeHtml(copy.faqTitle)}"><h2>${escapeHtml(copy.faqTitle)}</h2>${faqHtml}</section>`,
+    ...(hasFiles ? [`<section class="bt-section" aria-label="${escapeHtml(copy.downloadsTitle)}"><div class="bt-grid">${downloadsHtml}</div></section>`] : []),
+    ...(faqHtml ? [`<section class="bt-section" aria-label="${escapeHtml(copy.faqTitle)}"><h2>${escapeHtml(copy.faqTitle)}</h2>${faqHtml}</section>`] : []),
   ].join('\n')
 
   return renderDocument({
     pageId: 'B09_DOWNLOADS_FAQ',
     figmaNodeId: '55:330',
-    title: copy.downloadsTitle,
-    description: copy.downloadsSubtitle,
+    title,
+    description: hasFiles ? copy.downloadsSubtitle : title,
     shell: { ...input, activeNav: 'downloads' },
     mainHtml,
     jsonLd: faqJsonLd,

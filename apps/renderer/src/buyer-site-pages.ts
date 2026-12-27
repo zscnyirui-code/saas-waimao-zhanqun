@@ -69,6 +69,8 @@ export interface BuyerPagesCompileInput {
   readonly privacyCenter?: Omit<PrivacyCookieDsarPageInput, keyof BuyerPageShellOptions>
   readonly quotes?: readonly BuyerQuoteBundleInput[]
   readonly quoteCheckoutEntry?: BuyerQuoteCheckoutEntryConfig
+  /** 每个页面同一套主导航：站点自己的菜单，其后是本版生成的工厂 / 定制 / 下载页 */
+  readonly siteNavigation?: boolean
   /** 平台固定的流程文案在其他语言下的版本（质检环节、打样流程），按语言覆盖 factory / oemOdm 里的同名字段 */
   readonly localized?: Readonly<
     Partial<Record<SiteLocale, { qcStages?: FactoryCapabilitiesPageInput['qcStages']; processSteps?: OemOdmEngineeringPageInput['processSteps'] }>>
@@ -86,6 +88,18 @@ export interface AppendBuyerTemplatePagesParams {
   readonly sitemapRoutes: string[]
   /** per language, the products a buyer may put in the basket */
   readonly basketProducts?: ReadonlyMap<SiteLocale, readonly BasketCatalogEntry[]>
+  /** per language, the menu the site pages show, links resolved */
+  readonly siteNav?: ReadonlyMap<SiteLocale, readonly { readonly label: string; readonly href: string }[]>
+}
+
+/** Replaces the template's fixed menu with the one the site pages show. */
+function applySiteNavigation(html: string, items: readonly { readonly label: string; readonly href: string }[], currentRoute: string): string {
+  const current = normalizeRoutePath(currentRoute)
+  const list = items.map((item) => {
+    const mark = normalizeRoutePath(item.href) === current ? ' aria-current="page"' : ''
+    return `<li><a href="${escapeHtml(item.href)}"${mark}>${escapeHtml(item.label)}</a></li>`
+  })
+  return html.replace(/<ul class="bt-nav-list">[\s\S]*?<\/ul>/, () => `<ul class="bt-nav-list">\n${list.join('\n')}\n</ul>`)
 }
 
 const QUOTE_TOKEN_RE = /^[A-Za-z0-9_-]{24,128}$/
@@ -642,7 +656,9 @@ export function appendBuyerTemplatePages(params: AppendBuyerTemplatePagesParams)
         languageSwitchHrefs,
       }
 
-      const rawHtml = planned.render(locale, shell, availableRoutes)
+      const templateHtml = planned.render(locale, shell, availableRoutes)
+      const siteNav = buyerPages?.siteNavigation ? params.siteNav?.get(locale) : undefined
+      const rawHtml = siteNav?.length ? applySiteNavigation(templateHtml, siteNav, locRoute) : templateHtml
       const noInlineJsHtml = extractInlineScriptsToAssets(rawHtml, files)
       const pageNoindex = siteNoindex || !planned.indexable
       const canonicalUrl = `${baseUrl}${locRoute}`

@@ -93,6 +93,8 @@ export const planMilestoneInputSchema = z.strictObject({
 
 /** 409 里区分“付款计划已不同”与“已有有效收款请求”。 */
 export const PAYMENT_PLAN_CHANGED = 'payment_plan_changed'
+export const PAYMENT_REQUEST_EXISTS = 'payment_request_exists'
+export const PAYMENT_LINK_HOST_NOT_ALLOWED = 'payment_link_host_not_allowed'
 
 export const createPaymentRequestSchema = z.strictObject({
   quoteId: z.string().refine(isValidUuid),
@@ -1051,22 +1053,8 @@ export async function createMerchantPaymentRequest(
         paymentLinkId = linkRes.rows[0].id
       } else if (input.paymentLinkUrl) {
         const trimmedUrl = input.paymentLinkUrl.trim()
-        if (!/^https:\/\/[^\s]+$/i.test(trimmedUrl) || /^https:\/\/[^/?#]*[@:\\]/i.test(trimmedUrl)) {
-          throw new AppError('invalid_input', 'payment link URL must be an HTTPS URL without embedded credentials or custom port', {
-            reason: 'payment_link_not_https',
-          })
-        }
-        const hostMatch = /^https:\/\/([^/?#]+)/i.exec(trimmedUrl)
-        const urlHost = hostMatch?.[1]?.toLowerCase() ?? ''
         const domainsRes = await tx.query<{ host: string; enabled: boolean }>(`SELECT host, enabled FROM payment_link_domain ORDER BY host ASC`)
         const allowedDomains = domainsRes.rows.filter((d) => d.enabled).map((d) => d.host)
-        if (!urlHost || !allowedDomains.includes(urlHost)) {
-          throw new AppError('invalid_input', 'payment link URL host is not in platform allowlist', {
-            reason: allowedDomains.length === 0 ? 'no_payment_link_domains_configured' : 'payment_link_domain_not_allowlisted',
-            allowedDomains,
-            rejectedHost: urlHost,
-          })
-        }
         try {
           const insLink = await tx.query<{ id: string }>(
             `INSERT INTO payment_link (tenant_id, kind, label, url, created_by)
@@ -1076,13 +1064,15 @@ export async function createMerchantPaymentRequest(
           )
           paymentLinkId = insLink.rows[0]?.id ?? null
         } catch (err) {
-          const code = (err as { code?: string } | null)?.code
+          const { code, constraint } = (err ?? {}) as { code?: string; constraint?: string }
           if (code === '23503' || code === '23514') {
-            throw new AppError('invalid_input', 'payment link URL host is not in platform allowlist', {
-              reason: 'payment_link_domain_not_allowlisted',
-              allowedDomains,
-              rejectedHost: urlHost,
-            })
+            // the foreign key (host not listed) and the guard trigger (host switched off, no constraint name) are about the list;
+            // a named check constraint refuses the link's shape
+            throw new AppError(
+              'invalid_input',
+              'payment link URL host is not in platform allowlist',
+              code === '23503' || !constraint ? { reason: PAYMENT_LINK_HOST_NOT_ALLOWED, allowedDomains } : undefined,
+            )
           }
           throw err
         }
@@ -1126,10 +1116,14 @@ export async function createMerchantPaymentRequest(
       )
       requestId = prIns.rows[0]?.id ?? ''
     } catch (err) {
-      if ((err as { code?: string } | null)?.code === '23505') {
-        throw new AppError('conflict', 'active payment request already exists for this milestone or idempotencyKey', {
-          reason: 'duplicate_active_request',
-        })
+      const { code, constraint } = (err ?? {}) as { code?: string; constraint?: string }
+      if (code === '23505') {
+        // a repeated transfer reference is another request's number, not a request for this quote
+        throw new AppError(
+          'conflict',
+          'active payment request already exists for this milestone or idempotencyKey',
+          constraint?.includes('transfer_reference') ? undefined : { reason: PAYMENT_REQUEST_EXISTS },
+        )
       }
       throw err
     }
