@@ -10,6 +10,7 @@ const ctx = vi.hoisted(() => ({ getDb: vi.fn(), session: { tenantId: '', userId:
 vi.mock('@/server/db', () => ({ getDb: ctx.getDb }))
 vi.mock('@/server/session', () => ({ currentSession: async () => ({ ...ctx.session }), requireSession: async () => ({ ...ctx.session }) }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh() {}, push() {}, replace() {} }), usePathname: () => '/customers' }))
+vi.mock('next-intl/server', async (importOriginal) => ({ ...(await importOriginal<object>()), getLocale: async () => 'en' }))
 
 import { GET as readTimeline } from '@/app/api/customers/[contactId]/timeline/route'
 import { PATCH as patch, GET as readDetail } from '@/app/api/merchant/inquiries/[inquiryId]/route'
@@ -17,6 +18,8 @@ import { POST as undo } from '@/app/api/merchant/inquiries/[inquiryId]/spam/undo
 import { GET as inbox } from '@/app/api/merchant/inquiries/route'
 import { CustomerTimeline } from '@/app/customers/customer-timeline'
 import { SalesInquiriesDesktop } from '@/components/desktop/sales-inquiries'
+import InquiryDetailPage from '@/app/inquiries/[inquiryId]/page'
+import { reviseMerchantQuote } from '@/server/quote-list'
 import { MobileInquiryDetail } from '@/components/mobile/mobile-inquiry-detail'
 
 const uid = (n: number) => `30100000-0000-4000-8000-${String(n).padStart(12, '0')}`
@@ -216,7 +219,7 @@ describe('batch 30 inquiries and customers', () => {
       body.blur()
     })
     await insert()
-    await vi.waitFor(() => expect(body.value).toBe('A[price terms]B'))
+    await vi.waitFor(() => expect(body.value).toBe('A\n\n[price terms]\n\nB'))
     await act(async () => root.unmount())
     host.remove()
     vi.unstubAllGlobals()
@@ -322,4 +325,107 @@ describe('batch 30 inquiries and customers', () => {
     expect(await search(OWNER, 'sea freight')).toEqual([THEIRS])
     expect(await search(SALES, 'sea freight')).toEqual([])
   }, 60_000)
+
+  const mountDetail = async (id: string, props: Record<string, unknown> = {}) => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      const params = { params: Promise.resolve({ inquiryId: id }) }
+      if (url !== `/api/merchant/inquiries/${id}`) return Response.json({ code: 'not_found' }, { status: 404 })
+      if (init?.method === 'PATCH') return patch(post(url, JSON.parse(String(init.body)), 'PATCH'), params)
+      return readDetail(new Request(`http://admin.test${url}`), params)
+    })
+    const host = document.createElement('div')
+    document.body.append(host)
+    const root = createRoot(host)
+    await act(async () => root.render(createElement(MobileInquiryDetail, { inquiryId: id, locale: 'en', ...props })))
+    const find = async <T extends Element>(selector: string) => {
+      await vi.waitFor(async () => {
+        await act(async () => {})
+        expect(host.querySelector(selector)).not.toBeNull()
+      }, 10_000)
+      return host.querySelector(selector) as T
+    }
+    const close = async () => {
+      await act(async () => root.unmount())
+      host.remove()
+      vi.unstubAllGlobals()
+    }
+    return { host, find, close }
+  }
+
+  it('7. the detail page marks an inquiry lost, with the reason', async () => {
+    ctx.session = { tenantId: TENANT, userId: OWNER }
+    const id = uid(70)
+    await seed(async (q) =>
+      q(`INSERT INTO inquiry (id, tenant_id, channel, message, status) VALUES ($1, $2, 'WEB_FORM', 'm', 'IN_PROGRESS')`, [id, TENANT]).then(() => {}),
+    )
+    const page = await mountDetail(id)
+    const reason = await page.find<HTMLInputElement>('[data-inquiry-lost-reason]')
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(Object.getPrototypeOf(reason), 'value')?.set?.call(reason, 'No budget')
+      reason.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    await act(async () => (await page.find<HTMLButtonElement>('[data-action="mark-lost"]')).click())
+    await vi.waitFor(async () => {
+      await act(async () => {})
+      expect(page.host.querySelector('[data-action="mark-lost"]')).toBeNull()
+    }, 10_000)
+    expect((await stored(id))?.status).toBe('LOST')
+    const notes = (await tdb.admin.transaction(async (tx) => {
+      await tx.query('SET LOCAL ROLE app_platform')
+      return tx.query(`SELECT payload->>'body' AS body FROM inquiry_event WHERE inquiry_id = $1 AND type = 'NOTE'`, [id])
+    })) as { rows: { body: string }[] }
+    expect(notes.rows).toEqual([{ body: 'No budget' }])
+    await page.close()
+  }, 60_000)
+
+  it('8. a sales member is offered the customer handoff, not "Assign to a colleague"', async () => {
+    const propsOf = async (userId: string) => {
+      ctx.session = { tenantId: TENANT, userId }
+      const tree = await InquiryDetailPage({ params: Promise.resolve({ inquiryId: MINE }) })
+      const seen: Record<string, unknown>[] = []
+      const walk = (node: unknown) => {
+        if (Array.isArray(node)) return node.forEach(walk)
+        if (!node || typeof node !== 'object') return
+        const element = node as { type?: unknown; props?: Record<string, unknown> }
+        if (element.type === MobileInquiryDetail && element.props) seen.push(element.props)
+        walk(element.props?.children)
+      }
+      walk(tree)
+      return seen[0]
+    }
+    expect((await propsOf(SALES))?.mayAssign).toBe(false)
+    expect((await propsOf(OWNER))?.mayAssign).toBe(true)
+
+    ctx.session = { tenantId: TENANT, userId: SALES }
+    const page = await mountDetail(MINE, { mayAssign: false })
+    await act(async () => (await page.find<HTMLButtonElement>('[data-action="open-inquiry-more-sheet"]')).click())
+    const link = await page.find<HTMLAnchorElement>('[data-customer-handoff]')
+    expect(link.getAttribute('href')).toBe('/customers/directory')
+    expect(page.host.querySelector('[data-action="show-colleagues"]')).toBeNull()
+    await page.close()
+  }, 60_000)
+
+  it('9. revising a quote keeps a valid-until date that is still ahead', async () => {
+    const ahead = new Date(Date.now() + 4 * 86_400_000).toISOString()
+    for (const [n, validUntil, kept] of [
+      [90, ahead, ahead],
+      [91, '2026-01-01T00:00:00.000Z', null],
+    ] as const) {
+      await seed(async (q) =>
+        q(
+          `INSERT INTO quote (id, tenant_id, kind, status, number_year, number_seq, contact_id, currency, total_minor, approved_by, sent_at, valid_until)
+           VALUES ($1, $2, 'QUOTE', 'SENT', 2026, $3, $4, 'USD', 100, $5, '2025-12-01T00:00:00Z', $6)`,
+          [uid(n), TENANT, n, CONTACT, OWNER, validUntil],
+        ).then(() => {}),
+      )
+      const draft = await reviseMerchantQuote(createEntryDb(tdb.appDriver, 'admin'), { tenantId: TENANT, userId: OWNER }, uid(n))
+      const row = (await tdb.admin.transaction(async (tx) => {
+        await tx.query('SET LOCAL ROLE app_platform')
+        return tx.query('SELECT valid_until FROM quote WHERE id = $1', [draft.id])
+      })) as { rows: { valid_until: Date | null }[] }
+      expect(row.rows[0]?.valid_until ? new Date(row.rows[0].valid_until).toISOString() : null).toBe(kept)
+    }
+  }, 60_000)
+
 })

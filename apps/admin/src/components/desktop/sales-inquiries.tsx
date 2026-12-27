@@ -136,6 +136,7 @@ export interface LiveInquiryListItem {
   readonly receivedAtIso: string
   readonly piiRedacted: boolean
   readonly buyerErased?: boolean
+  readonly hasCustomer?: boolean
   readonly insight?: InquiryInsight
   readonly newBuyerMessage?: boolean
 }
@@ -182,6 +183,7 @@ function toDesktopRow(item: LiveInquiryListItem, locale: string): DesktopInquiry
     status: mapDbStatusToFilter(item.status),
     ...(item.status === 'QUARANTINED' ? { quarantined: true } : {}),
     ...(item.status === 'LOST' ? { lost: true } : {}),
+    ...(item.hasCustomer ? { hasCustomer: true } : {}),
     mine: item.isMine,
     insight: item.insight,
     newBuyerMessage: item.newBuyerMessage,
@@ -335,6 +337,8 @@ export interface SalesInquiriesDesktopProps {
   /** false hides "create quote", which needs quote.create besides canReply */
   readonly canCreateQuote?: boolean
   readonly canExport?: boolean
+  /** false: the member may not assign an inquiry to a colleague */
+  readonly mayAssign?: boolean
   locale: string
   initialState?: DesktopViewState
   escalationHref: string
@@ -366,6 +370,7 @@ export function SalesInquiriesDesktop({
   canReply = true,
   canExport = true,
   canCreateQuote = true,
+  mayAssign = true,
 }: SalesInquiriesDesktopProps) {
   const copy = getSalesDesktopCopy(locale)
   const t = copy.inquiries
@@ -946,7 +951,14 @@ export function SalesInquiriesDesktop({
         <DataRow label={t.panes.buyerFields.owner} value={selected?.owner ?? copy.common.dash} />
       </div>
       {liveItems && selected ? (
-        <AssignColleague key={selected.id} inquiryId={selected.id} locale={locale} onAssigned={() => void refreshInbox(selected.id)} />
+        <AssignColleague
+          key={selected.id}
+          inquiryId={selected.id}
+          locale={locale}
+          mayAssign={mayAssign}
+          customer={selected.hasCustomer ? { company: selected.company === '—' ? null : selected.company } : null}
+          onAssigned={() => void refreshInbox(selected.id)}
+        />
       ) : null}
       <div className="mt-auto rounded-[var(--radius-control)] border border-line bg-canvas p-3.5">
         <p className="type-body-strong text-ink">{t.panes.internalNoteTitle}</p>

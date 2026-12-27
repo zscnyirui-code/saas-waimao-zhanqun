@@ -46,6 +46,7 @@ interface InquiryDetailPayload {
     readonly channel: string
     readonly status: string
     readonly assigneeId: string | null
+    readonly contactId?: string | null
     readonly assigneeName?: string | null
     readonly message: string
     readonly receivedAtIso: string
@@ -72,6 +73,8 @@ interface InquiryDetailPayload {
 export interface MobileInquiryDetailProps {
   inquiryId: string
   locale: string
+  /** false: the member may not assign the inquiry to a colleague */
+  mayAssign?: boolean
   /** false: the member may read the inquiry but not reply to it */
   canReply?: boolean
 }
@@ -94,7 +97,7 @@ function normalizeTone(raw: string | null | undefined): ReplyTone {
  * - 待确认商业承诺项（pendingFields）未清零时禁用发送并展示 RM24 拦截提示
  * - 发送失败（409/500/断网）完整保留草稿并通过 role="alert" 诚实提示
  */
-export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: MobileInquiryDetailProps) {
+export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAssign = true }: MobileInquiryDetailProps) {
   const allCopy = locale === 'en' ? en : zhCN
   const copy = allCopy.detail
   const statusMap = allCopy.list.status as Record<string, string>
@@ -121,6 +124,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
   const [invalidField, setInvalidField] = useState<'subject' | 'body' | null>(null)
   const [statusMessage, setStatusMessage] = useState<string | null>(null)
   const [spamError, setSpamError] = useState<string | null>(null)
+  const [lostReason, setLostReason] = useState('')
   const [sendReceipt, setSendReceipt] = useState<{ status: string; deliveryEnvironment: string; toEmail: string } | null>(null)
   const [moreSheetOpen, setMoreSheetOpen] = useState(false)
 
@@ -348,6 +352,37 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
       }
       await loadDetail()
       setStatusMessage(locale === 'en' ? 'Restored. It is no longer marked as spam.' : '已恢复，不再标记为垃圾询盘。')
+    } catch {
+      setSpamError(failed)
+    } finally {
+      setBusyAction(null)
+    }
+  }
+
+  /** Closes it as lost; the reason, when given, is stored with it as an internal note. */
+  async function handleMarkLost() {
+    if (!detail || busyAction) return
+    setBusyAction('lost')
+    setStatusMessage(null)
+    setSpamError(null)
+    const failed = locale === 'en' ? 'Not saved. Reload and try again.' : '未保存，请刷新后重试。'
+    const reason = lostReason.trim()
+    try {
+      const res = await fetch(`/api/merchant/inquiries/${encodeURIComponent(detail.inquiry.id)}`, {
+        method: 'PATCH',
+        mode: 'same-origin',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'LOST', ...(reason ? { note: reason } : {}) }),
+      })
+      if (!res.ok) {
+        setSpamError(failed)
+        return
+      }
+      // only the status changes here: a reply being written stays as it is
+      setDetail((prev) => (prev ? { ...prev, inquiry: { ...prev.inquiry, status: 'LOST' } } : prev))
+      setStatusMessage(locale === 'en' ? 'Marked lost and saved.' : '已标记流失并保存。')
+      setLostReason('')
     } catch {
       setSpamError(failed)
     } finally {
@@ -734,6 +769,31 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
             </button>
           ) : null}
 
+          {canMutate && ['NEW', 'IN_PROGRESS', 'QUOTED', 'NEGOTIATING'].includes(detail.inquiry.status) ? (
+            <div className="flex flex-wrap items-end gap-2">
+              <label className="min-w-0 flex-1 space-y-1 text-xs text-ink-muted">
+                <span>{locale === 'en' ? 'Why it was lost (optional, kept as an internal note)' : '流失原因（选填，存为内部备注）'}</span>
+                <input
+                  type="text"
+                  maxLength={500}
+                  data-inquiry-lost-reason=""
+                  value={lostReason}
+                  onChange={(e) => setLostReason(e.target.value)}
+                  className="min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-base text-ink"
+                />
+              </label>
+              <button
+                type="button"
+                className="ui-interactive min-h-11 rounded-[var(--radius-control)] border border-line bg-surface px-4 text-sm font-medium text-ink"
+                data-action="mark-lost"
+                disabled={Boolean(busyAction)}
+                onClick={() => void handleMarkLost()}
+              >
+                {locale === 'en' ? 'Mark lost' : '标记流失'}
+              </button>
+            </div>
+          ) : null}
+
           {statusMessage ? (
             <p role="status" className="rounded-[var(--radius-control)] border border-brand/25 bg-brand-soft px-3.5 py-3 text-sm text-ink">
               {statusMessage}
@@ -1045,6 +1105,8 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
                     key={inquiryId}
                     inquiryId={inquiryId}
                     locale={locale}
+                    mayAssign={mayAssign}
+                    customer={detail.inquiry.contactId ? { company: detail.inquiry.buyerCompany } : null}
                     onAssigned={(assigned, message) => {
                       setDetail((prev) => (prev ? { ...prev, inquiry: { ...prev.inquiry, assigneeName: null, ...assigned } } : prev))
                       setStatusMessage(message)

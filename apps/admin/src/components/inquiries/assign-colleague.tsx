@@ -12,6 +12,7 @@ const COPY = {
     done: 'Assigned to',
     denied: 'Only an owner or admin can assign an inquiry to a colleague.',
     failed: 'Not assigned. Try again.',
+    handoff: "Hand this customer over (customer's Handoff)",
   },
   'zh-CN': {
     label: '分给同事',
@@ -20,6 +21,7 @@ const COPY = {
     done: '已分给',
     denied: '只有老板或管理员可以把询盘分给同事。',
     failed: '没有分配成功，请重试。',
+    handoff: '移交这个客户（客户的“移交”）',
   },
 } as const
 
@@ -33,9 +35,15 @@ export function AssignColleague({
   inquiryId,
   locale,
   onAssigned,
+  mayAssign = true,
+  customer = null,
 }: {
   inquiryId: string
   locale: string
+  /** false: only an owner or admin assigns, so the control is not offered */
+  mayAssign?: boolean
+  /** the inquiry's customer, whose Handoff the member can use instead */
+  customer?: { readonly company: string | null } | null
   onAssigned: (inquiry: { assigneeId?: string; assigneeName?: string | null; status?: string }, message: string) => void
 }) {
   const t = COPY[locale === 'en' ? 'en' : 'zh-CN']
@@ -84,6 +92,16 @@ export function AssignColleague({
     } finally {
       setBusy(false)
     }
+  }
+
+  if (!mayAssign) {
+    if (!customer) return null
+    const query = customer.company ? `?company=${encodeURIComponent(customer.company)}` : ''
+    return (
+      <a data-customer-handoff="" href={`/customers/directory${query}`} className="inline-flex min-h-11 items-center text-sm font-medium text-brand underline">
+        {t.handoff}
+      </a>
+    )
   }
 
   return (

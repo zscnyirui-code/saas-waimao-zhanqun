@@ -36,7 +36,7 @@ const copy = {
 export function placeTemplate(current: string, added: string, caret: number | null): string {
   if (!current.trim()) return added
   if (caret === null) return `${current.trimEnd()}\n\n${added}`
-  return `${current.slice(0, caret)}${added}${current.slice(caret)}`
+  return [current.slice(0, caret).trimEnd(), added, current.slice(caret).trimStart()].filter(Boolean).join('\n\n')
 }
 
 interface Props {

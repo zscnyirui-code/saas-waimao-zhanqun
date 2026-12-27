@@ -10,7 +10,7 @@ import { MobileInquiryDetail } from '@/components/mobile/mobile-inquiry-detail'
 import { isValidUuid } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { isPrefetch, markInquiryNoticeRead } from '@/server/inquiry-notice-read'
-import { memberMay } from '@/server/member-may'
+import { memberMay, memberRole } from '@/server/member-may'
 import { readQuoteFromInquiryHref } from '@/server/quote-from-inquiry'
 import { requireSession } from '@/server/session'
 
@@ -36,6 +36,10 @@ export default async function InquiryDetailPage({ params }: { params: Promise<{ 
   // A missing or forbidden inquiry has no link; the detail below says why
   const quoteHref = isValidUuid(inquiryId) ? await readQuoteFromInquiryHref(await getDb(), session, inquiryId).catch(() => null) : null
 
+  // only an owner or admin assigns to a colleague; an unreadable role changes nothing, the server still refuses
+  const role = await memberRole(session)
+  const mayAssign = role === null || role === 'OWNER' || role === 'ADMIN'
+
   return (
     <AppShell current="/inquiries" title={title}>
       {quoteHref ? (
@@ -49,7 +53,9 @@ export default async function InquiryDetailPage({ params }: { params: Promise<{ 
           </Link>
         </div>
       ) : null}
-      <MobileInquiryDetail key={randomUUID()} inquiryId={inquiryId} locale={locale} canReply={await memberMay(session, 'inquiry.reply')} />
+      <MobileInquiryDetail key={randomUUID()} inquiryId={inquiryId} locale={locale} canReply={await memberMay(session, 'inquiry.reply')}
+        mayAssign={mayAssign}
+      />
       <InquiryCollaboration key={inquiryId} inquiryId={inquiryId} locale={locale} />
     </AppShell>
   )

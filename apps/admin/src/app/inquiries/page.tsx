@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button'
 import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { type FollowUpSnapshot, syncFollowUps } from '@/server/inquiry-follow-ups'
-import { memberMay } from '@/server/member-may'
+import { memberMay, memberRole } from '@/server/member-may'
 import { listMerchantInboxInquiries } from '@/server/merchant-inquiries-workbench'
 import { requireSession } from '@/server/session'
 import { readAssignedAction } from './assigned-action'
@@ -55,6 +55,8 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
   }
   const canReply = !hasWorkspaceData || (await memberMay(session, 'inquiry.reply'))
   const canExport = !hasWorkspaceData || (await memberMay(session, 'inquiry.export'))
+  const role = hasWorkspaceData ? await memberRole(session) : null
+  const mayAssign = role === null || role === 'OWNER' || role === 'ADMIN'
   const escalationLabel = (locale === 'en' ? en : zhCN).title
 
   return (
@@ -87,6 +89,7 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
           canReply={canReply}
           canCreateQuote={!hasWorkspaceData || (await memberMay(session, 'quote.create'))}
           canExport={canExport}
+          mayAssign={mayAssign}
           liveEnabled={true}
           initialInbox={initialInbox}
           autoLoad={hasWorkspaceData && desktopState === 'empty'}

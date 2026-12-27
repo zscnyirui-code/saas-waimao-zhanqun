@@ -66,6 +66,8 @@ export interface MerchantInquiryListItem {
   readonly piiRedacted: boolean
   /** Set when the buyer's data was erased: nothing can be replied. */
   readonly buyerErased?: boolean
+  /** Linked to a saved customer (contact details visible to this role). */
+  readonly hasCustomer?: boolean
   /** How this sender is blocked in this workspace, if it is. */
   readonly senderBlock: 'BLOCK_SENDER_EMAIL' | 'BLOCK_SENDER_DOMAIN' | null
   readonly insight: InquiryInsight
@@ -265,6 +267,7 @@ export async function listMerchantInboxInquiries(
         channel: string
         status: string
         assignee_id: string | null
+      contact_id: string | null
         message: string
         received_at: Date
         sender_block: 'BLOCK_SENDER_EMAIL' | 'BLOCK_SENDER_DOMAIN' | null
@@ -282,6 +285,7 @@ export async function listMerchantInboxInquiries(
               channel,
               ${SHOWN_STATUS} AS status,
               assignee_id,
+              contact_id,
               message,
               received_at,
               (SELECT 'BLOCK_SENDER_' || b.kind
@@ -362,6 +366,7 @@ export async function listMerchantInboxInquiries(
         receivedAtIso: r.received_at.toISOString(),
         piiRedacted: ctx.piiRedacted,
         ...(isErasedBuyer(r) ? { buyerErased: true } : {}),
+        ...(r.contact_id && !ctx.piiRedacted ? { hasCustomer: true } : {}),
         senderBlock: r.sender_block,
         insight: insightOf(r, ctx),
         newBuyerMessage: r.new_buyer_message,
