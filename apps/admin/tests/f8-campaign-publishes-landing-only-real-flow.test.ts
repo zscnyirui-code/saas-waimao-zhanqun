@@ -302,7 +302,12 @@ it('keeps saved product and company edits off the live site until the site is pu
   }
   expect((await raw(ash.owner, second, 'sitemap.xml')).split(campaign.route).length - 1).toBeLessThanOrEqual(1)
   expect(await releaseSpec(second)).toContain('Highbay One')
-  expect(await releaseSpec(second)).not.toMatch(/Highbay Two|Floodlight|Cedar/)
+  expect(await releaseSpec(second)).not.toMatch(/Highbay Two|Floodlight/)
+  // the campaign's own new page names the company as it is today; nothing visitors already had may
+  const spec = JSON.parse(await releaseSpec(second)) as { pages: { route: string }[] }
+  const others = spec.pages.filter((page) => page.route !== campaign.route)
+  expect(others.length).toBe(spec.pages.length - 1)
+  expect(JSON.stringify({ ...spec, pages: others })).not.toMatch(/Cedar/)
 
   const third = await publishSite(ash)
   expect(await file(ash.owner, third, '/products/highbay-two')).toContain('Highbay Two')
