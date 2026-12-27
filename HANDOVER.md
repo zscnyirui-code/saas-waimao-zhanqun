@@ -132,7 +132,7 @@
 | A4-KYB-LICENCE-STORED-AND-DECIDED | P0 | Business licence stored encrypted and decided by two staff members in Ops (items 96, 115) | Real API plus database read-back on the deployed SHA; wrong role and other workspace refused |
 | A4-KYB-RESUBMIT-AND-REOPEN | P0 | Business verification can be sent again and reopened | A rejected merchant can send the request again; the second approver reads the merchant message before confirming; legal hold keeps the files |
 | A5-AI-CREDITS-REAL-USE | P0 | Credits are reserved, charged for actual use and released on failure | An AI action charges the reported use once; a failed action without use releases the hold. |
-| A5-PUBLISHED-PRICE-LIST | P0 | Published prices are the ones charged and shown on the public site | Real API plus database read-back on the deployed SHA; wrong role and other workspace refused |
+| A5-PRICE-LIST-REAL-CODES | P0 | Ops price list: copy the version in force, offer the charged code, confirm publishing | A new draft can start as a copy of the version in force; the fee code the product charges under is offered as a choice; publishing asks for confirmation naming raised and removed prices |
 
 ### 恢复指令
 

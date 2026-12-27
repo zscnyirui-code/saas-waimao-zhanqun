@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "135bca2e704f0a9f11a44acdcda7d1c97e6753da893391e40c21cab4e7877d42",
+  "head": "24d8af6376fe005fb75fe1bc3470af1601c21d4ba1c6a5291d52ecc46dd1c286",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 13175,
+  "seq": 13185,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -25275,6 +25275,28 @@
       "title": "Dot2：只读列出本店已有票据引用",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "A5-PRICE-LIST-REAL-CODES": {
+      "accept": "A new draft can start as a copy of the version in force; the fee code the product charges under is offered as a choice; publishing asks for confirmation naming raised and removed prices",
+      "attempts": 0,
+      "created_at": "2026-12-27T05:34:24.553Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "A5-PRICE-LIST-REAL-CODES",
+      "kind": "feature",
+      "module": "A5",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-27T05:34:24.898Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Ops price list: copy the version in force, offer the charged code, confirm publishing",
+      "updated_at": "2026-12-27T05:34:24.898Z"
+    },
     "A5-PUBLIC-PRICE-LIST-FOLLOWUP": {
       "accept": "Public price page on the deployed SHA shows provider list price next to merchant price; nothing 1185 published is shown",
       "attempts": 0,
@@ -25320,6 +25342,50 @@
       "status": "ready",
       "title": "Published prices are the ones charged and shown on the public site",
       "updated_at": "2026-12-26T10:12:51.096Z"
+    },
+    "A5-TOPUP-SAYS-WHERE-TO-PAY": {
+      "accept": "运营台 /wallet-metering 由 PLATFORM_ADMIN 设置收款账户（留审计），商户转账表单完整显示账户与汇款识别码；每笔充值发一次带金额和新余额的通知；钱包页列出现行版本全部已发布价格",
+      "attempts": 0,
+      "created_at": "2026-12-27T05:34:28.382Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "A5-TOPUP-SAYS-WHERE-TO-PAY",
+      "kind": "feature",
+      "module": "A5",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-27T05:34:28.642Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "充值页写明打款去向，到账发通知",
+      "updated_at": "2026-12-27T05:34:28.642Z"
+    },
+    "A5-USAGE-CHARGE-OWN-PRICE-AND-ROLE": {
+      "accept": "模型与第三方任务都只按自己的已发布价格扣费，kyb.entity_check 一律拒绝；角色规则保持现状",
+      "attempts": 0,
+      "created_at": "2026-12-27T05:34:31.897Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "A5-USAGE-CHARGE-OWN-PRICE-AND-ROLE",
+      "kind": "feature",
+      "module": "A5",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-27T05:34:32.472Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "用量扣费只按本项价格，核验免费不扣费",
+      "updated_at": "2026-12-27T05:34:32.472Z"
     },
     "A5-ZERO-INBOX-RPC-DOT5": {
       "accept": "合成本地商户真实钱包快照在首发、两次不同买家询盘和手工改稿重发前后始终无充值、赠额或冻结；两版网页可读，收件箱保留两条原文和编号及 EMAIL_FREE 审计，不发生支付、投递或模型调用。",
@@ -65499,6 +65565,28 @@
       "title": "锁定跨年重试报价草稿后买家看到的原单与新年度连续编号",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "E2-BUYER-SEES-RECEIVED-AND-REJECTED": {
+      "accept": "Buyer quote page shows confirmed received and still due amounts; a rejected slip is announced on the page and by one mail without the internal note; no stored codes in English; default stage labels translated on zh-CN",
+      "attempts": 0,
+      "created_at": "2026-12-27T05:34:35.821Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "E2-BUYER-SEES-RECEIVED-AND-REJECTED",
+      "kind": "feature",
+      "module": "E2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-27T05:34:36.083Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Buyer quote page shows money received, still due and a rejected slip",
+      "updated_at": "2026-12-27T05:34:36.083Z"
+    },
     "E2-E3-DISPUTE-READ-QA-DOT5": {
       "accept": "用完整迁移的合成 TEST 数据串起三个只读入口，观察请求从待处理、成功、争议到退款的当前状态、沙盒记录判定与证据清单，重复读取不改数据。",
       "attempts": 0,
@@ -77736,6 +77824,28 @@
       "status_reason": "主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档",
       "title": "测试服发布前：只读核验保留库迁移清单与目标版本能否顺序前滚",
       "updated_at": "2026-12-21T19:42:16.554Z"
+    },
+    "J4-OPS-ADDS-SECOND-STAFF": {
+      "accept": "A PLATFORM_ADMIN adds a staff member (e-mail, name, role) with a fresh authenticator code; the key is shown once; audit row written; deactivation removes sign-in and sessions; own mailbox refused",
+      "attempts": 0,
+      "created_at": "2026-12-27T05:34:39.342Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "J4-OPS-ADDS-SECOND-STAFF",
+      "kind": "feature",
+      "module": "J4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-27T05:34:39.607Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Ops: a platform administrator adds and deactivates staff",
+      "updated_at": "2026-12-27T05:34:39.607Z"
     },
     "J4-OVERRIDE-AUDIT-RETRY-DOT5": {
       "accept": "隔离全迁移 PGlite，真实运营单租户灰度覆盖与后台读取。仅注入本地审计拒写，新增及改写都不得留下生效变化或部分记录。恢复后各重新提交一次，核对同一目标标识、每次只有一条运营变更且另一合成租户不变。无真实投放。",
