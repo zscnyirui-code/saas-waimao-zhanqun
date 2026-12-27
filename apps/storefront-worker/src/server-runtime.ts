@@ -29,7 +29,7 @@ import { coreRegistry } from '../../../packages/sitespec/src/index.ts'
 import { inquiryUploadRateLimit } from './api.ts'
 import { runStorefrontBootGuard } from './boot-guard.ts'
 import { BOT_USER_AGENT_PATTERN } from './buyer-pageview-beacon.ts'
-import { DEFAULT_MAX_JSON_BODY_BYTES, jsonResponse, normalizeHostname, SECURITY_HEADERS } from './http.ts'
+import { DEFAULT_MAX_JSON_BODY_BYTES, jsonResponse, normalizeHostname, SECURITY_HEADERS, withPreservedRedirectHeaders } from './http.ts'
 import { createStorefrontWorker } from './index.ts'
 import { MAX_INQUIRY_FORM_BYTES } from './inquiry-attachments.ts'
 import {
@@ -389,7 +389,19 @@ export async function createStaticRootStorefrontRuntime(opts: StaticRootStorefro
           }
         }
       }
-      return rawSiteEngine.handleStorefrontRequest(req, nowMs)
+      const res = await rawSiteEngine.handleStorefrontRequest(req, nowMs)
+      if ((res.status === 301 || res.status === 302) && req.query) {
+        const incomingQuery = new URLSearchParams(
+          Object.entries(req.query).filter((entry): entry is [string, string] => typeof entry[1] === 'string'),
+        ).toString()
+        if (incomingQuery) {
+          const nextHeaders = withPreservedRedirectHeaders(res.status, res.headers, incomingQuery)
+          if (nextHeaders !== res.headers) {
+            return { ...res, headers: nextHeaders }
+          }
+        }
+      }
+      return res
     },
   }
 

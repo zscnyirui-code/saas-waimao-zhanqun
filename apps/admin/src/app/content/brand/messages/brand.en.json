@@ -143,7 +143,20 @@
     "logoReadyBadge": "Public brand logo active",
     "primarySwatchLabel": "Public primary brand CTA sample",
     "footerContactHeading": "Business Contact & Location",
-    "noFooterContacts": "No public phone, email, or address is exposed in the footer; buyers can reach you via the inquiry form."
+    "noFooterContacts": "No public phone, email, or address is exposed in the footer; buyers can reach you via the inquiry form.",
+    "publishedSync": {
+      "heading": "Live Published Site Brand Snapshot",
+      "inSyncBadge": "Matches live site",
+      "inSyncNote": "Your current brand draft matches the brand identity, colors, and typography serving on your live published site.",
+      "differsBadge": "Unpublished draft changes",
+      "differsNote": "Your brand draft differs from the live published site below. Publish a new site release to apply draft updates to buyers.",
+      "unpublishedBadge": "Not published yet",
+      "unpublishedNote": "Your site has no published live release yet. The preview cards below reflect your current workspace draft.",
+      "publishLink": "Open Site Releases to Publish",
+      "brandLabel": "Live Brand Name",
+      "primaryColorLabel": "Live Primary Color",
+      "fontsLabel": "Live Typography"
+    }
   },
   "review": {
     "heading": "Brand Change Review Status",
