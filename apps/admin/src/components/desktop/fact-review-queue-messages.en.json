@@ -61,7 +61,9 @@
     "rejectTrigger": "Reject fact",
     "highRiskBlocked": "High-risk facts require verified supporting evidence before confirmation.",
     "confirmReceipt": "Confirmed by server and active for storefront and product references.",
-    "alreadyConfirmed": "This fact is confirmed on the server."
+    "alreadyConfirmed": "This fact is confirmed on the server.",
+    "evidenceNeeded": "This fact needs a supporting file and its number before confirmation.",
+    "addEvidence": "Add evidence"
   },
   "confirmDialog": {
     "title": "Confirm this fact entry",

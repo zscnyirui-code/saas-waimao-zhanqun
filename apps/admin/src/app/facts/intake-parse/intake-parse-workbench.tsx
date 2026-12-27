@@ -105,6 +105,7 @@ export function IntakeParseWorkbench({
 
   const [forbiddenLocked, setForbiddenLocked] = useState<boolean>(false)
   const [workbenchError, setWorkbenchError] = useState<WorkbenchErrorKind | null>(null)
+  const [evidenceNeeded, setEvidenceNeeded] = useState(false)
   const [busy, setBusy] = useState<boolean>(false)
   const [activeJobRetryId, setActiveJobRetryId] = useState<string | null>(null)
   const [activeRowResubmitId, setActiveRowResubmitId] = useState<string | null>(null)
@@ -406,6 +407,7 @@ export function IntakeParseWorkbench({
     inFlightRef.current = true
     setBusy(true)
     setWorkbenchError(null)
+    setEvidenceNeeded(false)
 
     const confirmedSet = new Set<string>()
     try {
@@ -417,6 +419,17 @@ export function IntakeParseWorkbench({
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({}),
         })
+        if (res.status === 409) {
+          // a claim that needs evidence stays pending; the others still go through
+          let reason: unknown
+          try {
+            reason = ((await res.json()) as { reason?: unknown }).reason
+          } catch {}
+          if (typeof reason === 'string' && reason.startsWith('evidence_')) {
+            setEvidenceNeeded(true)
+            continue
+          }
+        }
         if (!res.ok) {
           const errKind = classifyHttpFailure(res.status)
           if (errKind === '403') setForbiddenLocked(true)
@@ -663,6 +676,15 @@ export function IntakeParseWorkbench({
               : workbenchError === 'network'
                 ? copy.banners.networkErrorAlert
                 : copy.banners.serverErrorAlert}
+        </div>
+      ) : null}
+
+      {evidenceNeeded ? (
+        <div role="alert" data-evidence-needed="" className="rounded-[var(--radius-card)] border border-warn/30 bg-warn-soft p-4 text-sm text-ink">
+          <p>{copy.banners.evidenceNeededAlert}</p>
+          <Link href="/facts/adjudicate" className="inline-flex min-h-11 items-center font-medium text-brand underline">
+            {copy.banners.addEvidence}
+          </Link>
         </div>
       ) : null}
 

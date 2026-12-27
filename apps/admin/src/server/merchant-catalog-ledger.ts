@@ -2,11 +2,12 @@
 // 在 DB_ENTRY=admin（仅 app_user 角色）成员事务下，提供商品列表/新建/基础字段与上架状态更新，
 // 以及候选事实新建、人工确认（高风险无通过核验证据或已到期均映射为 409 conflict）与 UTC 日界到期状态计算。
 import { AppError, factValueSchema } from '@platform/core'
-import type { Db } from '@platform/db'
+import type { Db, Tx } from '@platform/db'
 import { createPgDatabaseRepositories } from '@platform/db-repositories'
 import { z } from 'zod'
 import type { MerchantFactRowView, MerchantFactsSnapshotView } from '@/components/desktop/catalog-facts'
 import type { MerchantProductRowView, MerchantProductsSnapshotView } from '@/components/desktop/catalog-products'
+import { factNeedsEvidence, isOriginAttribute, type StoredEvidenceView, validateEvidenceReference } from '@/lib/fact-evidence-rule'
 import { isValidUuid } from '@/server/api-http'
 import { editableText } from '@/server/merchant-fact-review'
 import { displayFactValue } from '@/server/pages'
@@ -362,6 +363,21 @@ export async function updateMerchantProductBasic(
   })
 }
 
+export const confirmFactSchema = z.object({
+  evidence: z
+    .strictObject({
+      sourceFileId: z.string().refine(isValidUuid),
+      reference: z.string().trim().refine(validateEvidenceReference),
+    })
+    .optional(),
+})
+
+export type ConfirmEvidenceInput = NonNullable<z.infer<typeof confirmFactSchema>['evidence']>
+
+// attached evidence that still counts: its file is there and not refused (or it names a certificate), and no check found it wrong
+const USABLE_EVIDENCE = `e.check_status <> 'FAILED' AND (e.certificate_id IS NOT NULL OR EXISTS (
+  SELECT 1 FROM source_file u WHERE u.tenant_id = e.tenant_id AND u.id = e.source_file_id AND u.scan_status <> 'REJECTED'))`
+
 interface FactSqlRow {
   id: string
   subject_type: string
@@ -379,6 +395,7 @@ interface FactSqlRow {
   source_quote?: string | null
   has_passed_evidence?: boolean
   evidence_count: number
+  evidence?: StoredEvidenceView[] | null
   rejection_reason?: string | null
 }
 
@@ -404,6 +421,7 @@ function classifyFactRow(row: FactSqlRow, locale: string): MerchantFactRowView &
     effectiveExpired,
     validUntil: row.valid_until,
     evidenceCount: row.evidence_count,
+    ...(row.evidence?.length ? { evidence: row.evidence } : {}),
     ...(row.rejection_reason ? { rejectionReason: row.rejection_reason } : {}),
     updatedAtIso: row.updated_at.toISOString(),
     ...(row.status === 'DRAFT' ? { editableText: editableText(row.value as Record<string, unknown>, locale) } : {}),
@@ -442,6 +460,11 @@ const FACT_ROW_QUERY = `
             SELECT f.source_file_id AS ref WHERE f.source_file_id IS NOT NULL
             UNION SELECT COALESCE(e.source_file_id, e.certificate_id, e.id) FROM fact_evidence e WHERE e.tenant_id = f.tenant_id AND e.fact_id = f.id
           ) refs) AS evidence_count,
+         (SELECT jsonb_agg(jsonb_build_object('id', e.id, 'kind', e.kind, 'fileName', s.file_name, 'reference', e.note, 'checkStatus', e.check_status,
+                   'counts', ${USABLE_EVIDENCE} AND (f.risk_level <> 'HIGH' OR e.check_status = 'PASSED')) ORDER BY e.created_at, e.id)
+            FROM fact_evidence e
+            LEFT JOIN source_file s ON s.tenant_id = e.tenant_id AND s.id = e.source_file_id
+           WHERE e.tenant_id = f.tenant_id AND e.fact_id = f.id) AS evidence,
          CASE WHEN f.status = 'REJECTED' THEN (
            SELECT a.metadata ->> 'reason' FROM audit_log a
             WHERE a.tenant_id = f.tenant_id AND a.action = 'fact.rejected' AND a.target_id = f.id
@@ -549,13 +572,73 @@ export async function rejectMerchantDraftFact(db: Db, session: AdminSession, fac
   }
 }
 
-export async function confirmMerchantDraftFact(db: Db, session: AdminSession, factId: string, locale = 'en'): Promise<MerchantFactRowView> {
+const refuse = (reason: 'evidence_required' | 'evidence_file_rejected' | 'evidence_not_checked') =>
+  new AppError('conflict', 'fact confirmation needs evidence', { reason })
+
+/** B2-05, B2-06: stores the evidence sent with a confirmation and refuses a claim that needs evidence and has none. */
+async function requireEvidence(tx: Tx, factId: string, evidence: ConfirmEvidenceInput | undefined): Promise<void> {
+  const perm = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'fact.manage', 'write') AS allowed`)
+  if (!perm.rows[0]?.allowed) throw new AppError('forbidden', 'insufficient permission to confirm fact')
+
+  const fact = (
+    await tx.query<{ attribute_key: string; risk_level: string }>(
+      `SELECT attribute_key, risk_level FROM fact WHERE tenant_id = app_tenant_id() AND id = $1::uuid`,
+      [factId],
+    )
+  ).rows[0]
+  if (!fact) throw new AppError('not_found', 'fact not found')
+
+  if (evidence) {
+    const file = (
+      await tx.query<{ scan_status: string }>(`SELECT scan_status FROM source_file WHERE tenant_id = app_tenant_id() AND id = $1::uuid`, [
+        evidence.sourceFileId,
+      ])
+    ).rows[0]
+    if (!file) throw new AppError('not_found', 'file not found')
+    if (file.scan_status === 'REJECTED') throw refuse('evidence_file_rejected')
+    // the check columns stay at their default: nobody has compared the file with the claim
+    await tx.query(
+      `INSERT INTO fact_evidence (tenant_id, fact_id, kind, source_file_id, note, created_by)
+       VALUES (app_tenant_id(), $1::uuid, $2, $3::uuid, $4, app_user_id())`,
+      [factId, isOriginAttribute(fact.attribute_key) ? 'ORIGIN_PROOF' : 'OTHER', evidence.sourceFileId, evidence.reference],
+    )
+  }
+
+  if (!factNeedsEvidence({ attributeKey: fact.attribute_key, riskLevel: fact.risk_level })) return
+  const usable = await tx.query<{ check_status: string }>(
+    `SELECT e.check_status FROM fact_evidence e WHERE e.tenant_id = app_tenant_id() AND e.fact_id = $1::uuid AND ${USABLE_EVIDENCE}`,
+    [factId],
+  )
+  if (usable.rows.length === 0) throw refuse('evidence_required')
+  if (fact.risk_level === 'HIGH' && !usable.rows.some((e) => e.check_status === 'PASSED')) throw refuse('evidence_not_checked')
+}
+
+/** Files of this workspace that can be attached as evidence. */
+export async function listMerchantEvidenceFiles(db: Db, session: AdminSession): Promise<{ id: string; fileName: string }[]> {
+  return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
+    const perm = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'fact.manage', 'write') AS allowed`)
+    if (!perm.rows[0]?.allowed) throw new AppError('forbidden', 'insufficient permission to attach evidence')
+    const res = await tx.query<{ id: string; file_name: string }>(
+      `SELECT id, file_name FROM source_file WHERE tenant_id = app_tenant_id() AND scan_status <> 'REJECTED' ORDER BY created_at DESC, id`,
+    )
+    return res.rows.map((r) => ({ id: r.id, fileName: r.file_name }))
+  })
+}
+
+export async function confirmMerchantDraftFact(
+  db: Db,
+  session: AdminSession,
+  factId: string,
+  locale = 'en',
+  evidence?: ConfirmEvidenceInput,
+): Promise<MerchantFactRowView> {
   const repos = createPgDatabaseRepositories(db)
   try {
     await repos.confirmFactInDb({
       tenantId: session.tenantId,
       factId,
       actor: { type: 'USER', id: session.userId },
+      beforeConfirm: (tx) => requireEvidence(tx, factId, evidence),
     })
   } catch (err) {
     const pgCode = (err as { code?: string; message?: string } | null)?.code

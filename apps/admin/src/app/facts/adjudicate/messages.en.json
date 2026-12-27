@@ -1,6 +1,6 @@
 {
   "pageTitle": "Fact Source Comparison & Conflict Adjudication",
-  "pageSubtitle": "Compare newly extracted document claims side by side against active catalog baselines. Country-of-origin and high-risk compliance claims require an explicit certificate or customs document number before confirmation.",
+  "pageSubtitle": "Compare newly extracted document claims side by side against active catalog baselines. Country-of-origin, certificate and other high-risk claims need an uploaded file and its number before confirmation.",
   "nav": {
     "factsLedger": "Back to Facts Ledger",
     "incoterms": "Trade Incoterms"
@@ -89,12 +89,21 @@
   },
   "evidence": {
     "guardTitle": "Mandatory Evidence Guard for High-Risk Claim",
-    "originHint": "Country-of-origin declarations carry customs tariff and compliance liability. Provide a certificate of origin, customs declaration, or official filing number before confirming.",
-    "certificationHint": "Regulatory certifications require an explicit test report number, certificate reference, or issuing body registry ID before confirmation.",
+    "originHint": "Country-of-origin declarations carry customs tariff and compliance liability. Choose the uploaded certificate of origin, customs declaration or official filing and enter its number. The file is attached as it is; nobody checks it.",
+    "certificationHint": "Choose the uploaded test report, certificate or registration and enter its number. The file is attached as it is; nobody checks it.",
     "inputLabel": "Evidence Document / Certificate Number (Required)",
     "optionalInputLabel": "Supporting Document Reference (Optional)",
     "placeholder": "e.g. CO-VN-2026-88901 or TUV-CE-2026-5509",
-    "errorMissing": "Country-of-origin and high-risk claims require a valid certificate or evidence reference (at least 4 characters) before confirmation."
+    "errorMissing": "Enter the certificate or document number (at least 4 characters, with a letter or digit) before confirmation.",
+    "optionalNotSaved": "For your own reference while deciding. It is not saved.",
+    "fileLabel": "Supporting file (Required)",
+    "filePlaceholder": "Choose an uploaded file",
+    "errorMissingFile": "Choose the file that supports this claim before confirmation.",
+    "uploadFile": "Upload a file first",
+    "statusPending": "Evidence attached, not checked",
+    "statusPassed": "Check passed",
+    "statusFailed": "Check found a mismatch",
+    "fileGone": "File no longer stored"
   },
   "actions": {
     "adoptA": "Adopt Source A",
@@ -149,6 +158,9 @@
     "status503": "The merchant facts ledger service is temporarily unavailable. Please retry shortly.",
     "network": "Network request failed while synchronizing merchant facts. Please retry.",
     "readbackMismatch": "Readback consistency alert: the ledger readback did not reflect CONFIRMED status. Re-verify ledger state immediately.",
-    "retry": "Retry Now"
+    "retry": "Retry Now",
+    "evidenceRequired": "Not confirmed: this claim needs a supporting file and its number.",
+    "evidenceFile": "Not confirmed and nothing was saved: that file cannot be used. Choose another file.",
+    "evidenceUnchecked": "Not confirmed: this claim also needs a completed check of the evidence, which is not available yet. The file and number you chose were not saved."
   }
 }

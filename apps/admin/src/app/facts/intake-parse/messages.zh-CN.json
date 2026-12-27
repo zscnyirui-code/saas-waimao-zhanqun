@@ -21,6 +21,8 @@
     "serverErrorAlert": "服务响应暂时不可用，您刚才填写的列映射与行内修正草稿已完整保留，请稍后重试。",
     "networkErrorAlert": "网络连接中断，当前修正草稿未丢失，请检查网络后重新提交。",
     "conflictAlert": "目标记录状态已发生变更或存在重复冲突，请刷新核对最新状态。",
+    "evidenceNeededAlert": "部分事实未确认：它们各需要一份证明文件和编号，仍保留为待确认。",
+    "addEvidence": "补充证据",
     "retryLastAction": "重试操作"
   },
   "capability": {

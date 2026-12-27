@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { type RefObject, useId } from 'react'
 import { Button } from '@/components/ui/button'
 import {
@@ -7,11 +8,24 @@ import {
   type AdjudicationConflictGroup,
   type ConfirmableOutcome,
   formatFactReferenceCode,
+  type StoredEvidenceView,
   scrubUuidText,
 } from './fact-adjudicate-model'
 import type zhCN from './messages.zh-CN.json'
 
 type AdjudicateMessages = typeof zhCN
+
+export interface EvidenceFileOption {
+  readonly id: string
+  readonly fileName: string
+}
+
+/** Stored evidence in words. A new attachment has not been checked by anyone, and says so. */
+export function evidenceLine(item: StoredEvidenceView, copy: AdjudicateMessages): string {
+  const status =
+    item.checkStatus === 'PASSED' ? copy.evidence.statusPassed : item.checkStatus === 'FAILED' ? copy.evidence.statusFailed : copy.evidence.statusPending
+  return [scrubUuidText(item.reference), scrubUuidText(item.fileName, copy.evidence.fileGone), status].join(' · ')
+}
 
 function formatTimestamp(iso: string | null | undefined): string {
   if (!iso) return '—'
@@ -80,6 +94,12 @@ function SourceEntryCard({
               {fact.sourceExcerpt ? <p className="mt-1.5 text-xs text-ink-muted [overflow-wrap:anywhere]">{scrubUuidText(fact.sourceExcerpt)}</p> : null}
             </div>
 
+            {fact.evidence?.map((item) => (
+              <p key={item.id} data-card-evidence="" className="text-xs text-ink-muted [overflow-wrap:anywhere]">
+                {evidenceLine(item, copy)}
+              </p>
+            ))}
+
             <dl className="grid grid-cols-2 gap-2.5 text-xs">
               <div>
                 <dt className="text-ink-subtle">{copy.comparison.referenceLabel}</dt>
@@ -120,6 +140,12 @@ export function SourceComparisonPanel({
   evidenceRef,
   evidenceError,
   evidenceInputRef,
+  picksFile,
+  files,
+  fileId,
+  fileError,
+  fileSelectRef,
+  onFileChange,
   submitting,
   copy,
   onEvidenceChange,
@@ -132,6 +158,12 @@ export function SourceComparisonPanel({
   evidenceRef: string
   evidenceError: boolean
   evidenceInputRef: RefObject<HTMLInputElement | null>
+  picksFile: boolean
+  files: readonly EvidenceFileOption[]
+  fileId: string
+  fileError: boolean
+  fileSelectRef: RefObject<HTMLSelectElement | null>
+  onFileChange: (fileId: string) => void
   submitting: boolean
   copy: AdjudicateMessages
   onEvidenceChange: (value: string) => void
@@ -142,6 +174,8 @@ export function SourceComparisonPanel({
 }) {
   const evidenceInputId = useId()
   const evidenceErrorId = useId()
+  const fileSelectId = useId()
+  const fileErrorId = useId()
 
   if (!group) {
     return (
@@ -235,7 +269,45 @@ export function SourceComparisonPanel({
                   {copy.evidence.errorMissing}
                 </p>
               ) : null}
+              {!group.requiresEvidence && (group.sourceA?.origin || group.sourceB?.origin) ? (
+                <p className="text-xs text-ink-subtle">{copy.evidence.optionalNotSaved}</p>
+              ) : null}
             </div>
+
+            {picksFile ? (
+              <div className="space-y-1.5">
+                <label htmlFor={fileSelectId} className="block text-xs font-medium text-ink">
+                  {copy.evidence.fileLabel}
+                </label>
+                <select
+                  ref={fileSelectRef}
+                  id={fileSelectId}
+                  data-evidence-file=""
+                  value={fileId}
+                  disabled={submitting}
+                  aria-required="true"
+                  aria-invalid={fileError ? 'true' : undefined}
+                  aria-describedby={fileError ? fileErrorId : undefined}
+                  onChange={(e) => onFileChange(e.target.value)}
+                  className="min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3.5 text-sm text-ink focus:border-brand"
+                >
+                  <option value="">{copy.evidence.filePlaceholder}</option>
+                  {files.map((file) => (
+                    <option key={file.id} value={file.id}>
+                      {scrubUuidText(file.fileName)}
+                    </option>
+                  ))}
+                </select>
+                {fileError ? (
+                  <p id={fileErrorId} role="alert" data-evidence-error="true" className="text-xs font-medium text-danger">
+                    {copy.evidence.errorMissingFile}
+                  </p>
+                ) : null}
+                <Link href="/onboarding/resume-import" className="inline-flex min-h-11 items-center text-xs font-medium text-brand underline">
+                  {copy.evidence.uploadFile}
+                </Link>
+              </div>
+            ) : null}
           </div>
 
           <div className="space-y-2 border-t border-line pt-4">

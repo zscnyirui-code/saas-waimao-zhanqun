@@ -1,6 +1,7 @@
 // 基于 @platform/db (0001..0006 基线 schema + RLS app_user / app_platform) 的真实 SQL 持久化仓储契约。
 
 import type { Actor, AuditSink, FactReader, FactRecord, FactSubjectType, FactUsageRecorder, FactValue } from '@platform/core'
+import type { Tx } from '@platform/db'
 
 export interface PgTenantSeedInput {
   readonly tenantId: string
@@ -75,6 +76,8 @@ export interface PgDatabaseRepositories {
     readonly tenantId: string
     readonly actor: Actor
     readonly factId: string
+    /** runs in the confirming transaction with the fact row locked; throwing keeps the draft and everything it wrote is undone */
+    readonly beforeConfirm?: (tx: Tx) => Promise<void>
   }): Promise<{ readonly confirmed: PgPersistedFactRow; readonly supersededFactId: string | null }>
 
   /** 对接 @platform/core 的标准 FactReader 与 FactUsageRecorder（底层走真实 SQL asTenant 查询与 fact_usage 表写入） */

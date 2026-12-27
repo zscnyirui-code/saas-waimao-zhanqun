@@ -92,6 +92,8 @@
     "validUntilPrefix": "有效期 UTC ",
     "longTermValid": "长期有效",
     "flaggedBadge": "已标记待复核",
+    "evidenceError": "未确认：这条事实需要一份证明文件和它的编号。",
+    "addEvidence": "补充证据",
     "confirmAction": "确认事实",
     "confirmingAction": "正在确认…",
     "rejectAction": "标记驳回",
