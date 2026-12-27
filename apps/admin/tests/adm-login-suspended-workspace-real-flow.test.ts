@@ -88,7 +88,7 @@ describe('sign-in to a suspended workspace', () => {
     for (const copy of [en, zh]) {
       expect(copy.suspended).toContain('{reason}')
       expect(copy.suspended).toContain('privacy@residential-agent.com')
-      expect(copy.suspendedReasons.UNSPECIFIED).toBeTruthy()
+      expect(copy.suspendedReason_UNSPECIFIED).toBeTruthy()
     }
   })
 

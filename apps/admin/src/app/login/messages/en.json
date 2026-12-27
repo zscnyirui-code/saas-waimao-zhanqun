@@ -42,15 +42,13 @@
   "noAccount": "There is no workspace for this email yet.",
   "noAccountSignup": "Create a workspace",
   "suspended": "This workspace is suspended. Reason: {reason}. To appeal, email privacy@residential-agent.com from this sign-in address.",
-  "suspendedReasons": {
-    "UNSPECIFIED": "platform trust and safety review",
-    "COUNTERFEIT": "counterfeit goods",
-    "PROHIBITED_GOODS": "prohibited goods",
-    "EXPORT_CONTROLLED": "export-controlled goods",
-    "FRAUD": "fraud",
-    "COPYRIGHT": "copyright infringement",
-    "TRADEMARK": "trademark infringement",
-    "IMPERSONATION": "impersonation",
-    "OTHER": "other policy violation"
-  }
+  "suspendedReason_UNSPECIFIED": "platform trust and safety review",
+  "suspendedReason_COUNTERFEIT": "counterfeit goods",
+  "suspendedReason_PROHIBITED_GOODS": "prohibited goods",
+  "suspendedReason_EXPORT_CONTROLLED": "export-controlled goods",
+  "suspendedReason_FRAUD": "fraud",
+  "suspendedReason_COPYRIGHT": "copyright infringement",
+  "suspendedReason_TRADEMARK": "trademark infringement",
+  "suspendedReason_IMPERSONATION": "impersonation",
+  "suspendedReason_OTHER": "other policy violation"
 }

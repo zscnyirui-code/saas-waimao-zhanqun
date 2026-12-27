@@ -495,8 +495,7 @@ function LoginFormBody({
               {nonLimitedError === 'suspended'
                 ? formatLoginMessage(loginCopy.suspended, {
                     reason:
-                      loginCopy.suspendedReasons[codeState.suspendedCategory as keyof typeof loginCopy.suspendedReasons] ??
-                      loginCopy.suspendedReasons.UNSPECIFIED,
+                      loginCopy[`suspendedReason_${codeState.suspendedCategory}` as 'suspendedReason_UNSPECIFIED'] ?? loginCopy.suspendedReason_UNSPECIFIED,
                   })
                 : nonLimitedError === 'noAccount' || nonLimitedError === 'mailFailed'
                   ? loginCopy[nonLimitedError]

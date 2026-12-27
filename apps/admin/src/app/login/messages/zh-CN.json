@@ -42,15 +42,13 @@
   "noAccount": "这个邮箱还没有对应的工作台。",
   "noAccountSignup": "注册开通工作台",
   "suspended": "本工作区已被暂停。原因类别：{reason}。如需申诉，请用当前登录邮箱发邮件至 privacy@residential-agent.com。",
-  "suspendedReasons": {
-    "UNSPECIFIED": "平台信任与安全审查",
-    "COUNTERFEIT": "假冒商品",
-    "PROHIBITED_GOODS": "违禁商品",
-    "EXPORT_CONTROLLED": "出口管制商品",
-    "FRAUD": "欺诈",
-    "COPYRIGHT": "侵犯著作权",
-    "TRADEMARK": "侵犯商标权",
-    "IMPERSONATION": "冒充他人",
-    "OTHER": "其他违反平台规定的行为"
-  }
+  "suspendedReason_UNSPECIFIED": "平台信任与安全审查",
+  "suspendedReason_COUNTERFEIT": "假冒商品",
+  "suspendedReason_PROHIBITED_GOODS": "违禁商品",
+  "suspendedReason_EXPORT_CONTROLLED": "出口管制商品",
+  "suspendedReason_FRAUD": "欺诈",
+  "suspendedReason_COPYRIGHT": "侵犯著作权",
+  "suspendedReason_TRADEMARK": "侵犯商标权",
+  "suspendedReason_IMPERSONATION": "冒充他人",
+  "suspendedReason_OTHER": "其他违反平台规定的行为"
 }
