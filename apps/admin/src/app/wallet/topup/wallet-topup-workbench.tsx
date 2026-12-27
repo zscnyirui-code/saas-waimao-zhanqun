@@ -965,9 +965,11 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
                 </div>
                 <div className="flex shrink-0 flex-wrap items-baseline justify-between gap-3 sm:flex-col sm:items-end sm:gap-1">
                   <span className="type-h3 font-mono text-ink">{formatMinorAmount(rec.amountMinor, locale, rec.currency)}</span>
-                  <time dateTime={rec.createdAt} className="type-caption text-ink-subtle">
-                    {formatWhen(rec.createdAt, locale)}
-                  </time>
+                  {rec.createdAt ? (
+                    <time dateTime={rec.createdAt} className="type-caption text-ink-subtle">
+                      {formatWhen(rec.createdAt, locale)}
+                    </time>
+                  ) : null}
                 </div>
               </article>
             ))}

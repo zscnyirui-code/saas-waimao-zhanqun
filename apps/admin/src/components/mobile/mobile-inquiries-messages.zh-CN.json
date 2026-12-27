@@ -1,5 +1,7 @@
 {
   "list": {
+    "signedOutMessage": "登录已失效，请重新登录。",
+    "signInAction": "重新登录",
     "title": "询盘",
     "tabsLabel": "询盘状态筛选",
     "tabs": {
@@ -48,6 +50,8 @@
     }
   },
   "detail": {
+    "signedOutMessage": "登录已失效，请重新登录。",
+    "signInAction": "重新登录",
     "pageTitle": "询盘详情",
     "backToList": "返回询盘列表",
     "moreActions": "更多操作",

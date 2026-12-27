@@ -497,7 +497,7 @@ export function normalizeWalletTopupRecord(input: WalletTopupRecordInput, fallba
   const currency = normalizeWalletCurrency(input.currency ?? fallbackCurrency)
   const status: TopupRecordStatus =
     input.status === 'succeeded' || input.status === 'failed' || input.status === 'pending_settlement' ? input.status : 'scanning'
-  const createdAt = redactRawUuids(input.createdAt.trim() || '2026-12-16 09:00 UTC', 'TIM')
+  const createdAt = redactRawUuids(input.createdAt.trim(), 'TIM')
   const remittanceRef = redactRawUuids((input.remittanceRef ?? '').trim(), 'REF')
   const slipFileName = redactRawUuids((input.slipFileName ?? '').trim(), 'SLP')
   const failureReason = redactRawUuids((input.failureReason ?? '').trim(), 'ERR')
@@ -621,7 +621,7 @@ export function parseWalletSummaryApiResponse(raw: unknown): NormalizedWalletTop
         currency: typeof r.currency === 'string' ? normalizeWalletCurrency(r.currency) : currency,
         status: r.status === 'succeeded' || r.status === 'failed' || r.status === 'pending_settlement' || r.status === 'scanning' ? r.status : 'scanning',
         ...(r.sandbox === true ? { sandbox: true } : {}),
-        createdAt: typeof r.createdAt === 'string' ? r.createdAt : '2026-12-16 09:00 UTC',
+        createdAt: typeof r.createdAt === 'string' ? r.createdAt : '',
         remittanceRef: typeof r.remittanceRef === 'string' ? r.remittanceRef : undefined,
         slipFileName: typeof r.slipFileName === 'string' ? r.slipFileName : undefined,
         failureReason: typeof r.failureReason === 'string' ? r.failureReason : undefined,

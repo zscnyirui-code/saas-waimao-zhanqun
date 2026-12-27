@@ -16,7 +16,8 @@ export async function readQuoteFromInquiryHref(db: Db, session: AdminSession, in
     )
     return { line: item.rows[0]?.product_name, quantity: item.rows[0]?.quantity }
   })
-  if (!found) return null
+  // nobody to quote once the buyer's data was erased
+  if (!found || inquiry.buyerErased) return null
   const params = new URLSearchParams({ fromInquiry: inquiry.id, new: '1' })
   if (inquiry.buyerName) params.set('buyer', inquiry.buyerName)
   if (inquiry.buyerCompany) params.set('company', inquiry.buyerCompany)

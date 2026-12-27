@@ -1450,7 +1450,7 @@ export function WalletBudgetInvoiceWorkbench(props: WalletBudgetInvoiceWorkbench
                     <span className="type-caption font-mono text-ink-subtle">{msg.shortRef}</span>
                     <span className="type-caption font-medium text-ink [overflow-wrap:anywhere]">{getInboxSubjectByKind(msg.kind, copy)}</span>
                   </div>
-                  <span className="type-caption text-ink-subtle">{msg.createdAt}</span>
+                  {msg.createdAt ? <span className="type-caption text-ink-subtle">{msg.createdAt}</span> : null}
                 </li>
               ))}
             </ul>

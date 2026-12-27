@@ -1,5 +1,7 @@
 {
   "list": {
+    "signedOutMessage": "Your session has expired. Please sign in again.",
+    "signInAction": "Sign in",
     "title": "Inquiries",
     "tabsLabel": "Filter inquiries by status",
     "tabs": {
@@ -48,6 +50,8 @@
     }
   },
   "detail": {
+    "signedOutMessage": "Your session has expired. Please sign in again.",
+    "signInAction": "Sign in",
     "pageTitle": "Inquiry Detail",
     "backToList": "Back to inquiries",
     "moreActions": "More actions",
