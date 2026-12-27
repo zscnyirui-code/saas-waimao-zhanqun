@@ -21,6 +21,7 @@ import { SortableHeader } from '@/components/ui/sortable-header'
 import { Stepper, StepperItem } from '@/components/ui/stepper'
 import { UploadDropzone } from '@/components/ui/upload-dropzone'
 import { type SortAccessor, useTableSort } from '@/components/ui/use-table-sort'
+import { unconfirmedSpecsText } from '@/lib/product-listing-refusal'
 import {
   CATALOG_COPY,
   type CatalogCopy,
@@ -656,7 +657,7 @@ export function ProductsCatalogWorkbench({
           }),
         })
         if (!patchRes.ok) {
-          setLiveFeedback({ kind: 'err', text: lt.errorNotice })
+          setLiveFeedback({ kind: 'err', text: (await unconfirmedSpecsText(patchRes, locale)) ?? lt.errorNotice })
           return
         }
         const patched = (await patchRes.json()) as { product: MerchantProductRowView }

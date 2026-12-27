@@ -604,7 +604,7 @@ export function filterStudioInquiries(
 
   return inquiries.filter((item) => {
     const upper = item.status.toUpperCase()
-    const isFlagged = upper === 'SPAM' || upper === 'QUARANTINE' || item.subState === 'spam' || item.subState === 'quarantine'
+    const isFlagged = upper === 'SPAM' || upper === 'QUARANTINE' || upper === 'QUARANTINED' || item.subState === 'spam' || item.subState === 'quarantine'
     const isQuoted = Boolean(item.linkedQuoteId) || upper === 'QUOTED' || item.subState === 'converted_quote'
 
     if (stateFilter === 'flagged' && !isFlagged) return false

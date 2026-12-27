@@ -80,6 +80,8 @@ export interface CompileInput {
   readonly theme: Theme
   readonly confirmedFacts: ReadonlyMap<string, FactRecord>
   readonly assets: ReadonlyMap<string, RenderAssetMeta>
+  /** A published site: an image that is not in `assets` is left out, never linked to an address without a file */
+  readonly omitMissingImages?: boolean
   readonly products?: readonly CompilePublicProductItem[]
   readonly publicSpecAttributes?: readonly CompilePublicSpecAttribute[]
   readonly buyerPages?: BuyerPagesCompileInput
@@ -95,6 +97,7 @@ interface CompileContext {
   readonly pagesById: ReadonlyMap<string, SitePageInput>
   readonly confirmedFacts: ReadonlyMap<string, FactRecord>
   readonly assets: ReadonlyMap<string, RenderAssetMeta>
+  readonly omitMissingImages?: boolean
   readonly publicProductsById: ReadonlyMap<string, ResolvedPublicProductCard>
   readonly publicSpecAttributes?: readonly CompilePublicSpecAttribute[]
   readonly today: string
@@ -235,7 +238,7 @@ function renderResolvedImage(
   const assetId = asString(imgObj.assetId)
   if (!assetId) return ''
   const asset = ctx.assets.get(assetId)
-  if (!asset && opts.requireAsset) return ''
+  if (!asset && (opts.requireAsset || ctx.omitMissingImages)) return ''
   const src = asset ? asset.publicPath : `/media/${assetId}.webp`
   const width = asset ? Math.max(1, Math.trunc(asset.width)) : 800
   const height = asset ? Math.max(1, Math.trunc(asset.height)) : 600
@@ -3108,6 +3111,7 @@ export function compileSinglePageForLocale(
     pagesById: plan.pagesById,
     confirmedFacts: input.confirmedFacts,
     assets: input.assets,
+    omitMissingImages: input.omitMissingImages,
     publicProductsById: plan.publicProductsByLocale.get(locale) ?? EMPTY_PUBLIC_PRODUCTS,
     publicSpecAttributes: input.publicSpecAttributes,
     today: input.today,
@@ -3296,6 +3300,7 @@ export function renderSiteShellDocument(options: SiteShellDocumentOptions): stri
     pagesById: plan.pagesById,
     confirmedFacts: input.confirmedFacts,
     assets: input.assets,
+    omitMissingImages: input.omitMissingImages,
     publicProductsById: plan.publicProductsByLocale.get(locale) ?? EMPTY_PUBLIC_PRODUCTS,
     publicSpecAttributes: input.publicSpecAttributes,
     today: input.today,

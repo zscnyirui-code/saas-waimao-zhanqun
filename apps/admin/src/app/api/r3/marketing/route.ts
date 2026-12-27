@@ -202,6 +202,19 @@ async function readContentPolicyInTx(tx: Tx, tenantId: string, excludeArticleId?
   }
 }
 
+/**
+ * A campaign publishes its landing page and nothing else. Only a site that holds nothing but that page, and was never published,
+ * goes out as a whole: there is no other change in it to put live by accident.
+ */
+async function siteHoldsOnly(tx: Tx, tenantId: string, siteId: string, pageId: string): Promise<boolean> {
+  const res = await tx.query<{ alone: boolean }>(
+    `SELECT s.current_release_id IS NULL AND NOT EXISTS (SELECT 1 FROM page p WHERE p.tenant_id = s.tenant_id AND p.site_id = s.id AND p.id <> $3::uuid) AS alone
+       FROM site s WHERE s.tenant_id = $1::uuid AND s.id = $2::uuid`,
+    [tenantId, siteId, pageId],
+  )
+  return res.rows[0]?.alone === true
+}
+
 async function ensureHomeDraftForPublishInTx(
   tx: Tx,
   session: { readonly tenantId: string; readonly userId: string },
@@ -288,6 +301,7 @@ type PendingPublishJob =
       readonly locale: SiteLocale
       readonly puckData: unknown
       readonly holdAsDraftOnFailure: boolean
+      readonly onlyTargetPage: boolean
     }
 
 export async function GET(): Promise<Response> {
@@ -1389,6 +1403,7 @@ export async function POST(request: Request): Promise<Response> {
 
       const newCampaignId = insertedCamp.rows[0]?.id
       if (newCampaignId && landingPageId && targetSite && (await canPublishSite(tx, session.tenantId))) {
+        const onlyLanding = !(await siteHoldsOnly(tx, session.tenantId, targetSite.siteId, landingPageId))
         await ensureHomeDraftForPublishInTx(tx, session, targetSite, targetSite.defaultLocale)
         const snap = await readPagePublishSnapshotInTx(tx, session.tenantId, landingPageId, targetSite.defaultLocale)
         if (snap) {
@@ -1401,6 +1416,7 @@ export async function POST(request: Request): Promise<Response> {
             locale: targetSite.defaultLocale,
             puckData: toPuckData(snap.page),
             holdAsDraftOnFailure: true,
+            onlyTargetPage: onlyLanding,
           }
         }
       }
@@ -1670,6 +1686,7 @@ export async function POST(request: Request): Promise<Response> {
         return
       }
 
+      const onlyLanding = !(await siteHoldsOnly(tx, session.tenantId, site.siteId, landingPageId))
       await ensureHomeDraftForPublishInTx(tx, session, site, site.defaultLocale)
       const snap = await readPagePublishSnapshotInTx(tx, session.tenantId, landingPageId, site.defaultLocale)
       if (!snap) {
@@ -1685,6 +1702,7 @@ export async function POST(request: Request): Promise<Response> {
         locale: site.defaultLocale,
         puckData: toPuckData(snap.page),
         holdAsDraftOnFailure: false,
+        onlyTargetPage: onlyLanding,
       }
     } else if (action === 'update_campaign_status') {
       const campaignId = String(form.get('campaignId') ?? '').trim()
@@ -1782,6 +1800,7 @@ export async function POST(request: Request): Promise<Response> {
       pub = await runPublishRelease(job.puckData, job.locale, {
         hasExplicitTarget: true,
         target: { siteId: job.siteId, pageId: job.pageId, expectedDraftVersion: job.draftVersion },
+        onlyTargetPage: job.kind === 'campaign' && job.onlyTargetPage,
       })
     } catch (err) {
       if (job.kind === 'article') {
@@ -1821,11 +1840,13 @@ export async function POST(request: Request): Promise<Response> {
       }
       if (job.holdAsDraftOnFailure) {
         const target = new URL(safeReturn, url.origin)
-        if (wantsHtmlNavigation && job.kind === 'campaign') target.searchParams.set('notice', 'draft_saved_publish_pending')
+        if (wantsHtmlNavigation && job.kind === 'campaign') {
+          target.searchParams.set('notice', pub.code === 'live_site_required' ? 'draft_saved_publish_site_first' : 'draft_saved_publish_pending')
+        }
         return NextResponse.redirect(target, 303)
       }
       return respondError(409, {
-        code: pub.code === 'legal_reconsent_required' ? 'legal_reconsent_required' : 'site_publish_failed',
+        code: pub.code === 'legal_reconsent_required' || pub.code === 'live_site_required' ? pub.code : 'site_publish_failed',
         publishResult: pub,
       })
     }
