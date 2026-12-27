@@ -1720,9 +1720,7 @@ export async function createMerchantPaymentRequestRefund(
       refund,
       summary,
       pspGatewayConnected: honesty.externalPspConfigured,
-      dispatchNote: honesty.externalPspConfigured
-        ? null
-        : 'B-007 external PSP gateway credentials are not configured; refund intent recorded in PostgreSQL with providerRef=null awaiting gateway dispatch',
+      dispatchNote: honesty.externalPspConfigured ? null : 'No payment provider is connected. The refund is recorded here and has not been sent to a provider.',
       unconnectedFields: honesty.unconnectedFields,
     }
   })

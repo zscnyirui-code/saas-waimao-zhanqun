@@ -64,7 +64,7 @@ const zhCN = {
       crumbRoot: '询盘',
       crumbCurrent: '双语回复工作台',
       title: '询盘详情与双语回复工作台',
-      description: '买家来信双语对照、邮件回流会话、团队内部协作与 AI 事实引用回复起草（D33）。',
+      description: '买家来信双语对照、邮件回流会话、团队内部协作与 AI 事实引用回复起草。',
       originalHeading: '买家来信原文与中文对照',
       originalEmpty: '尚未选择询盘。选中询盘后在此展示原文、脱敏中文译文与 AI 诉求拆解。',
       threadHeading: '邮件回流会话与内部协作',
@@ -121,7 +121,7 @@ const zhCN = {
     detail: {
       crumbRoot: '客户',
       crumbFallback: '客户详情',
-      subtitleEmpty: '尚未选择客户，以下为标准客户档案结构（D25）',
+      subtitleEmpty: '尚未选择客户，以下为标准客户档案结构',
       actions: {
         shareCard: '分享资料卡',
         exportData: '导出',
@@ -309,7 +309,7 @@ const en = {
       crumbRoot: 'Inquiries',
       crumbCurrent: 'Bilingual reply studio',
       title: 'Inquiry detail & bilingual reply studio',
-      description: 'Side-by-side buyer translation, email thread archiving, team notes, and fact-grounded bilingual drafting (D33).',
+      description: 'Side-by-side buyer translation, email thread archiving, team notes, and fact-grounded bilingual drafting.',
       originalHeading: 'Original message & translation',
       originalEmpty: 'No inquiry selected yet. Choose an inquiry to inspect the original message, masked translation, and intent extraction.',
       threadHeading: 'Email thread & internal collaboration',
@@ -366,7 +366,7 @@ const en = {
     detail: {
       crumbRoot: 'Customers',
       crumbFallback: 'Customer profile',
-      subtitleEmpty: 'No customer selected yet — showing standard customer profile layout (D25)',
+      subtitleEmpty: 'No customer selected yet — showing standard customer profile layout',
       actions: {
         shareCard: 'Share profile',
         exportData: 'Export',
