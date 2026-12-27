@@ -7,6 +7,9 @@
     "openPaymentSettings": "Payment Settings"
   },
   "states": {
+    "forbiddenBadge": "Access restricted",
+    "forbiddenTitle": "Your member role does not have permission to view this quote",
+    "forbiddenDescription": "Contact a workspace owner or administrator to request quote and payment read access.",
     "loadingTitle": "Loading quote detail workbench",
     "loadingDescription": "Fetching quote revision, line items, and trade terms…",
     "errorBadge": "Load Error",

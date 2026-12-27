@@ -230,6 +230,7 @@ export interface MerchantProductRowView {
   readonly updatedAtIso: string
   readonly confirmedSpecs?: readonly ConfirmedProductSpecItemView[]
   readonly tradePackaging?: MerchantProductTradePackagingView
+  readonly tradeConfirmed?: MerchantProductTradePackagingView
 }
 
 export interface MerchantProductsSnapshotView {
@@ -254,6 +255,9 @@ const LIVE_PRODUCT_COPY = {
     moqLabel: '最小起订量 (MOQ)',
     cartonDimensionsLabel: '外箱尺寸 (mm)',
     grossWeightLabel: '整箱毛重 (kg)',
+    tradePendingNotice: '以下数值等待您确认。公开网站只显示已确认的数值：请到“事实账本”确认后重新发布。',
+    tradeConfirmedValue: '已确认：',
+    tradeNoConfirmedValue: '尚无已确认值，公开网站不显示',
     statusLabel: '上架状态',
     copyTitleEnLabel: '英文展示标题 (en)',
     copyDescEnLabel: '英文产品简介 (en)',
@@ -306,6 +310,9 @@ const LIVE_PRODUCT_COPY = {
     moqLabel: 'Minimum Order Qty (MOQ)',
     cartonDimensionsLabel: 'Carton Size (mm)',
     grossWeightLabel: 'Gross Weight (kg)',
+    tradePendingNotice: 'These values are waiting for your confirmation. The public site shows only confirmed values: confirm under Facts, then publish again.',
+    tradeConfirmedValue: 'confirmed: ',
+    tradeNoConfirmedValue: 'no confirmed value yet, not shown publicly',
     statusLabel: 'Listing Status',
     copyTitleEnLabel: 'English Storefront Title (en)',
     copyDescEnLabel: 'English Description (en)',
@@ -478,6 +485,18 @@ export function ProductsCatalogWorkbench({
     if (!editingId) return null
     return products.find((item) => item.id === editingId) ?? null
   }, [editingId, products])
+  // trade values the server holds as drafts: saved, but not what the public site shows
+  const tradePending = (
+    [
+      ['moq', 'moqLabel'],
+      ['cartonDimensionsMm', 'cartonDimensionsLabel'],
+      ['grossWeightKg', 'grossWeightLabel'],
+    ] as const
+  ).flatMap(([key, label]) => {
+    const value = activeEditingProduct?.tradePackaging?.[key]
+    const confirmed = activeEditingProduct?.tradeConfirmed?.[key] ?? null
+    return value && value !== confirmed ? [{ label, value, confirmed }] : []
+  })
 
   const categoryOptions = useMemo(() => {
     if (liveEnabled && snapshot && snapshot.categories.length > 0) {
@@ -1320,6 +1339,29 @@ export function ProductsCatalogWorkbench({
                       />
                     </label>
                   </div>
+
+                  {editingId && tradePending.length > 0 ? (
+                    <div
+                      data-product-trade-pending=""
+                      className="space-y-2 rounded-[var(--radius-control)] border border-warn bg-warn-soft p-3 text-xs text-ink"
+                    >
+                      <p>{lt.tradePendingNotice}</p>
+                      <ul className="space-y-1 [overflow-wrap:anywhere]">
+                        {tradePending.map((item) => (
+                          <li key={item.label}>
+                            {lt[item.label]}: {item.value} ({item.confirmed ? `${lt.tradeConfirmedValue}${item.confirmed}` : lt.tradeNoConfirmedValue})
+                          </li>
+                        ))}
+                      </ul>
+                      <Link
+                        href={`/facts?product=${editingId}`}
+                        data-product-pending-link=""
+                        className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line bg-surface px-3 py-1.5 font-medium text-brand hover:bg-surface-hover"
+                      >
+                        {lt.specsCta}
+                      </Link>
+                    </div>
+                  ) : null}
 
                   <fieldset disabled={liveBusy} className="space-y-2 rounded-[var(--radius-control)] border border-line p-3">
                     <legend className="px-1 text-xs font-medium text-ink">{lt.photoLabel}</legend>

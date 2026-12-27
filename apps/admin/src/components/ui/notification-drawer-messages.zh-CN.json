@@ -67,6 +67,7 @@
     "/settings/enforcement": "查看处置与申诉"
   },
   "unreadInquiry": "有询盘仍未读",
+  "budgetWarning": "本月消费已达到您设置的预警线",
   "handoverAssigned": "有 {count} 条询盘分配给你",
   "events": {
     "security.alert": "安全提醒",

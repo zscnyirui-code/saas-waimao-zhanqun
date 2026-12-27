@@ -41,6 +41,7 @@
     "disabledHint": "当前未开启零余额与预算站内信联动通知，您可在月度预算设置中随时启用。",
     "emptyHint": "当前余额与月度预算运行平稳，暂无未读预警站内信。",
     "badgeUnread": "已同步站内信",
+    "badgePageOnly": "页面提醒",
     "zeroBalanceSubject": "【站内信】钱包零余额保护提醒：按量任务已暂停，买家询盘正常接收",
     "lowBalanceSubject": "【站内信】钱包低余额预警：当前可用余额已低于提醒阈值",
     "budgetReachedSubject": "【站内信】月度预算封顶通知：本月按量消耗已达上限",

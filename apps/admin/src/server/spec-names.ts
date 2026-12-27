@@ -6,9 +6,17 @@ import { createDefaultIndustryRegistry, GLOBAL_ATTRIBUTES } from '../../../../pa
 const registry = createDefaultIndustryRegistry()
 const ATTRIBUTES = [...GLOBAL_ATTRIBUTES, ...registry.list().flatMap((pack) => pack.attributes)]
 
+// written by the product forms, in no pack
+const TRADE_LABELS: Readonly<Record<string, { readonly en: string; readonly 'zh-CN': string }>> = {
+  carton_dimensions_mm: { en: 'Carton size (mm)', 'zh-CN': '外箱尺寸 (mm)' },
+  gross_weight_kg: { en: 'Gross weight (kg)', 'zh-CN': '整箱毛重 (kg)' },
+  units_per_carton: { en: 'Units per carton', 'zh-CN': '每箱数量' },
+  country_of_origin: { en: 'Country of origin', 'zh-CN': '原产国' },
+}
+
 /** The name of a known attribute in the page's language; packs carry Chinese and English, other languages read English */
 export function knownSpecName(attributeKey: string, locale: SiteLocale): string | undefined {
-  const labels = ATTRIBUTES.find((a) => a.key === attributeKey)?.labels
+  const labels = ATTRIBUTES.find((a) => a.key === attributeKey)?.labels ?? TRADE_LABELS[attributeKey]
   return publicSpecLabel(attributeKey, locale) ?? (locale === 'zh-CN' ? labels?.['zh-CN'] : (labels?.en ?? publicSpecLabel(attributeKey, 'en')))
 }
 

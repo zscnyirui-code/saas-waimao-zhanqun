@@ -262,6 +262,43 @@ describe('a new merchant gets a product live', () => {
     expect((await products()).find((row) => row.id === created.id)).toMatchObject({ status: 'ACTIVE', photo: PHOTO })
   })
 
+  it('says which trade values wait for confirmation, after saving and on reopening, until they are confirmed', async () => {
+    const note = () => document.querySelector('[data-product-trade-pending]')?.textContent ?? ''
+    const openPanel = () => click(`[data-product-live-action="edit"][data-product-id="${PANEL}"]`)
+    const confirmDrafts = async () => {
+      for (const { id } of await platform<{ id: string }>("SELECT id FROM fact WHERE subject_id = $1 AND status = 'DRAFT'", [PANEL])) {
+        await act(async () => {
+          await browserFetch(`/api/merchant/facts/${id}/confirm`, { method: 'POST', body: '{}' })
+        })
+      }
+    }
+    await showProducts()
+    await openPanel()
+    expect(note()).toBe('')
+    await type(field('moq'), '200')
+    await save()
+    expect(note()).toMatch(/Minimum Order Qty \(MOQ\): 200 \(no confirmed value yet/)
+    expect(q('[data-product-pending-link]').getAttribute('href')).toBe(`/facts?product=${PANEL}`)
+    await confirmDrafts()
+
+    await showProducts()
+    await openPanel()
+    expect(note()).toBe('')
+    await type(field('moq'), '250')
+    await save()
+    expect(note()).toContain('250 (confirmed: 200)')
+    expect(note()).toContain('public site shows only confirmed values')
+
+    ctx.locale = 'zh-CN'
+    await showProducts()
+    await openPanel()
+    expect(note()).toContain('250 (已确认：200)')
+    await confirmDrafts()
+    await showProducts()
+    await openPanel()
+    expect(note()).toBe('')
+  })
+
   it.each([
     ['en', /slug or SKU/],
     ['zh-CN', /网址标识.*SKU/],

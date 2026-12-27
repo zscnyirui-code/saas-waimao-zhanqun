@@ -912,8 +912,8 @@ async function handleFormInquiry(
     })
     const safeLandingPath = attribution.safeLandingPath
     let resolvedViewedProductIds: readonly string[] | undefined
-    if (pgTarget.pgEdge.resolveProductContext && safeLandingPath) {
-      const resolvedProduct = await pgTarget.pgEdge.resolveProductContext({
+    if (safeLandingPath) {
+      const resolvedProduct = await (pgTarget.pgEdge.resolveProductContext ?? publishedPageProduct(runtime))({
         tenantId: pgTarget.site.tenantId,
         siteId: pgTarget.site.siteId ?? null,
         releaseId: pgTarget.site.releaseId,
@@ -1230,8 +1230,8 @@ async function handleInquiry(
       canonicalSiteUrl: resolvedSite.canonicalSiteUrl,
     })
     let effectiveProductIds = productIds
-    if (!effectiveProductIds && pgEdge.resolveProductContext && attribution.safeLandingPath) {
-      const resolvedProduct = await pgEdge.resolveProductContext({
+    if (!effectiveProductIds && attribution.safeLandingPath) {
+      const resolvedProduct = await (pgEdge.resolveProductContext ?? publishedPageProduct(runtime))({
         tenantId: resolvedSite.tenantId,
         siteId: resolvedSite.siteId ?? null,
         releaseId: resolvedSite.releaseId,
@@ -1885,6 +1885,17 @@ async function publishedPageFacts(runtime: PlatformBackendRuntime, hostname: str
     .replace(/&amp;/g, '&')
   const parsed: unknown = JSON.parse(json)
   return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === 'string') : []
+}
+
+/** The product a published page is about, as the live release itself names it; the browser's word is never taken for it. */
+function publishedPageProduct(runtime: PlatformBackendRuntime): NonNullable<StorefrontPgEdgeConfig['resolveProductContext']> {
+  return async ({ tenantId, releaseId, landingPath }) => {
+    const dir = `${landingPath.replace(/\/+$/, '')}/`
+    if (!/^\/(?:[A-Za-z0-9_-]+\/)*$/.test(dir)) return null
+    const page = await runtime.adapters.storage.getObject({ tenantId, path: `releases/${tenantId}/${releaseId}${dir}index.html` })
+    const productId = page && /data-page-product="([^"]*)"/.exec(Buffer.from(page.body).toString('utf8'))?.[1]
+    return productId ? { productId } : null
+  }
 }
 
 async function readChatHistory(pgEdge: StorefrontPgEdgeConfig, tenantId: string, keyHash: string) {

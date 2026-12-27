@@ -62,6 +62,7 @@
     "industryLabel": "主营行业类目",
     "uboCardTitle": "受益所有人结构摘要",
     "uboCountLabel": "申报受益人数量",
+    "uboCountNeedsView": "批准查看申请后显示",
     "uboCountSuffix": "人",
     "uboOwnershipLabel": "股权穿透摘要",
     "uboControlLabel": "控制权核验摘要",

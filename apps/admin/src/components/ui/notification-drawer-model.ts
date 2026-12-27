@@ -26,6 +26,7 @@ export interface RawNotificationItem {
   publishFailure?: { reason: string }
   inquiryRef?: { id: string; unread: boolean }
   handover?: { count: number }
+  budgetWarning?: boolean
   eventType: string | null
   createdAt: string
   paymentRequestId?: string
@@ -72,6 +73,7 @@ export interface NotificationDrawerMessages {
   fallbackEventTitle: string
   unreadInquiry: string
   handoverAssigned: string
+  budgetWarning: string
   approvalsDestinationLabel: string
   topupCreditedTitle: string
   topupSandboxTitle: string
@@ -119,6 +121,7 @@ const rawNotificationItemSchema = z.object({
   publishFailure: z.object({ reason: z.string() }).optional(),
   inquiryRef: z.object({ id: z.guid(), unread: z.boolean() }).optional(),
   handover: z.object({ count: z.number().int().positive() }).optional(),
+  budgetWarning: z.boolean().optional(),
   eventType: z.string().nullable(),
   createdAt: isoTimestampSchema,
   readAt: isoTimestampSchema.nullable(),
@@ -260,16 +263,18 @@ export function toNotificationViewItems(rawItems: readonly RawNotificationItem[]
       category,
       title: raw.handover
         ? copy.handoverAssigned.replace('{count}', String(raw.handover.count))
-        : raw.inquiry
-          ? inquiryAlertTitle(locale, raw.inquiry)
-          : raw.bankAccount
-            ? (raw.bankAccount.event === 'activated' ? copy.bankAccountActivatedTitle : copy.bankAccountAddedTitle)
-                .replace('{bank}', raw.bankAccount.bankName)
-                .replace('{tail}', raw.bankAccount.accountLast4)
-                .replace('{currency}', raw.bankAccount.currency)
-            : raw.topup
-              ? topupCreditedText(copy, raw.topup)
-              : (pickNoticeText(raw.notice?.title, locale) ?? localizedTitle),
+        : raw.budgetWarning
+          ? copy.budgetWarning
+          : raw.inquiry
+            ? inquiryAlertTitle(locale, raw.inquiry)
+            : raw.bankAccount
+              ? (raw.bankAccount.event === 'activated' ? copy.bankAccountActivatedTitle : copy.bankAccountAddedTitle)
+                  .replace('{bank}', raw.bankAccount.bankName)
+                  .replace('{tail}', raw.bankAccount.accountLast4)
+                  .replace('{currency}', raw.bankAccount.currency)
+              : raw.topup
+                ? topupCreditedText(copy, raw.topup)
+                : (pickNoticeText(raw.notice?.title, locale) ?? localizedTitle),
       body: pickNoticeText(raw.notice?.body, locale),
       createdAt: raw.createdAt,
       formattedTime: `${raw.createdAt.slice(0, 19).replace('T', ' ')} UTC`,
