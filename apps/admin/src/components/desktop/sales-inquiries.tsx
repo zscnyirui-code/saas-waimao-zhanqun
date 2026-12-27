@@ -606,7 +606,7 @@ export function SalesInquiriesDesktop({
         setDraftSubject(`Re: Inquiry from ${data.inquiry.buyerName ?? 'Buyer'}`)
         setDraftBody('Thank you for your inquiry. Please find our technical confirmation below. Unit price: [TBD].')
         setDraftTranslation(lt.defaultTranslation)
-        setPendingFields([{ key: 'unit_price', kind: 'PRICE', label: 'Unit Price' }])
+        setPendingFields([{ key: 'unit_price', kind: 'PRICE', label: locale === 'en' ? 'Unit Price' : '单价' }])
       }
       // the automatic receipt mail is not a reply from the merchant
       const reply = data.outboundMessages.find((mail) => mail.kind !== 'RECEIPT')
@@ -1452,7 +1452,8 @@ export function SalesInquiriesDesktop({
                       <ul className="list-disc pl-4">
                         {pendingFields.map((pf) => (
                           <li key={pf.key}>
-                            [{pf.kind}] {pf.label}
+                            {locale === 'en' ? `[${pf.kind}] ` : ''}
+                            {pf.label}
                           </li>
                         ))}
                       </ul>

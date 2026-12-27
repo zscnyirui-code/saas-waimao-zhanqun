@@ -130,7 +130,7 @@
     "receiptFactsNotice": "Specifications, MOQ, origin and packaging were saved as draft facts. Confirm them in Facts, then put each product live.",
     "heading": "Batch Import Preflight & Anomaly Isolation",
     "description": "Validate imported rows one by one, automatically isolating malformed fields and below-threshold entries so only qualified SKUs enter the publish batch.",
-    "inputLabel": "Batch Import Source Text (Tab-Separated TSV or JSON Lines)",
+    "inputLabel": "Batch Import Source Text (Tab-Separated TSV, CSV or JSON Lines)",
     "inputHint": "Columns: SKU, Name, Slug, PackCode, MOQ, Origin, 4 Specs (pipe-separated), SourceKind, EvidenceRef, Confirmed(true/false), PrimaryImage(true/false), AltText, CartonMm, GrossKg, UnitsPerCarton, EnglishTitle",
     "inputPlaceholder": "Paste batch SKU rows here, or load the standard 3-row import template format to inspect preflight filtering",
     "loadTemplateBtn": "Load Import Template Format",

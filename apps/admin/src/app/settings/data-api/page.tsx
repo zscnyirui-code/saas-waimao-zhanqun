@@ -488,9 +488,14 @@ export default async function DataExportAndOpenApiPage(props?: { readonly search
                           <span className="text-[11px] text-ink-muted">{d.createdAt.slice(0, 19).replace('T', ' ')} UTC</span>
                         </div>
                         <p className="truncate text-ink-muted">
-                          {d.targetUrl} — {d.payloadSummary}
-                          {d.responseExcerpt ? ` · ${d.responseExcerpt}` : ''}
+                          {d.targetUrl} — {!isEn && d.payloadSummary.startsWith(`Signed ${d.eventType} `) ? `${d.eventType} 签名事件推送` : d.payloadSummary}
+                          {d.responseExcerpt && !['', '{}'].includes(d.responseExcerpt.trim()) ? ` · ${d.responseExcerpt}` : ''}
                         </p>
+                        {d.resendOf ? (
+                          <p data-delivery-resend="" className="text-ink-muted">
+                            {isEn ? `A new sending of delivery ${d.resendOf.slice(0, 8)}.` : `这是对投递 ${d.resendOf.slice(0, 8)} 的又一次发送。`}
+                          </p>
+                        ) : null}
                         <p className="truncate font-mono text-[11px] text-ink-muted">{d.signatureHeader}</p>
                         {d.deliveryStatus === 'FAILED' ? (
                           <p data-delivery-retry="" className="text-ink-muted">

@@ -27,7 +27,7 @@
   "merchantNotified": "已通知商户",
   "notVerified": "身份未核实",
   "note": "提出人的说明",
-  "format": "成员选的格式（实际生成 JSON 文件）",
+  "format": "成员选的格式",
   "outcome": "办结结果记录",
   "exported": "数据文件生成时间",
   "history": "处理记录",

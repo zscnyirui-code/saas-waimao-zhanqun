@@ -1017,7 +1017,8 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
                   <ul className="list-disc space-y-1 ps-5 text-xs text-ink">
                     {pendingFields.map((pf) => (
                       <li key={pf.key}>
-                        {pf.label} ({pf.kind})
+                        {pf.label}
+                        {locale === 'en' ? ` (${pf.kind})` : ''}
                       </li>
                     ))}
                   </ul>

@@ -27,7 +27,7 @@
   "merchantNotified": "Merchant notified",
   "notVerified": "Identity not verified",
   "note": "Requester's note",
-  "format": "Format the member chose (the file is produced as JSON)",
+  "format": "Format the member chose",
   "outcome": "Recorded outcome note",
   "exported": "Data file generated",
   "history": "Steps",

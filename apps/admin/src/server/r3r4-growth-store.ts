@@ -423,6 +423,8 @@ export interface WebhookDeliveryItem {
   readonly responseExcerpt: string | null
   readonly deliveredAt: string | null
   readonly payloadSummary: string
+  /** The delivery id of an earlier sending that this one repeats (null: a first sending) */
+  readonly resendOf: string | null
   readonly createdAt: string
   /** Sends so far, and when the next automatic one is due (null: none) */
   readonly attempts: number
@@ -1113,6 +1115,8 @@ export async function loadG6OpenApiWorkspace(session: AdminSession): Promise<Ope
             responseExcerpt: typeof r.response_excerpt === 'string' ? r.response_excerpt : null,
             deliveredAt: r.delivered_at instanceof Date ? r.delivered_at.toISOString() : typeof r.delivered_at === 'string' ? r.delivered_at : null,
             payloadSummary: summary,
+            // sent again by hand: it carries the delivery id of the earlier one, which the receiver sees
+            resendOf: typeof payloadObj.deliveryId === 'string' && payloadObj.deliveryId !== String(r.id) ? payloadObj.deliveryId : null,
             createdAt: r.created_at instanceof Date ? r.created_at.toISOString() : String(r.created_at ?? ''),
             attempts: Number(r.attempts),
             nextAttemptAt: r.next_attempt_at instanceof Date ? r.next_attempt_at.toISOString() : null,

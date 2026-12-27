@@ -130,7 +130,7 @@
     "receiptFactsNotice": "参数、起订量、原产地与包装已存为待确认事实。请到“资料与事实”确认后，再逐个上架产品。",
     "heading": "批量导入建档预检与异常隔离",
     "description": "逐行校验导入数据，自动拦截字段格式异常与完整度未达标条目，确保发布批次仅包含合格 SKU。",
-    "inputLabel": "批量导入源文本（制表符 TSV 或 JSON 行）",
+    "inputLabel": "批量导入源文本（制表符 TSV、CSV 或 JSON 行）",
     "inputHint": "列顺序：SKU、名称、Slug、行业包、MOQ、原产地、四项规格（|分隔）、来源类型、凭证号、已确认(true/false)、有主图(true/false)、主图Alt、箱规mm、毛重kg、装箱数、英文标题",
     "inputPlaceholder": "在此粘贴批量商品行，或载入标准三行对照导入样例进行核验",
     "loadTemplateBtn": "载入标准导入模板样例",
