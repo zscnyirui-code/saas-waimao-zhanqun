@@ -16,6 +16,8 @@ export type QuoteStatus = 'draft' | 'sent' | 'viewed' | 'accepted' | 'expired' |
 export type QuoteSortKey = 'code' | 'buyer' | 'amount' | 'validUntil' | 'status'
 
 export interface DesktopInquiryRow {
+  /** The number the buyer of a website inquiry was shown */
+  readonly reference?: string
   readonly insight?: InquiryInsight
   readonly newBuyerMessage?: boolean
   /** Held for review: neither spam nor open for replies */

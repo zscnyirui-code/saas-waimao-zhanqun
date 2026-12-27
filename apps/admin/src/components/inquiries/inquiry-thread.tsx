@@ -13,6 +13,7 @@ const COPY = {
     automatic: 'Automatic answer',
     unverified: 'The sender could not be verified.',
     attachments: 'Attachments (not stored):',
+    files: 'Files from the buyer (virus-scanned on download):',
     copyNotSent: 'No copy has reached your mailbox.',
     status: {
       QUEUED: 'Waiting to be sent',
@@ -33,6 +34,7 @@ const COPY = {
     automatic: '自动回复',
     unverified: '无法核实发件人。',
     attachments: '附件（未保存）：',
+    files: '买家上传的文件（下载时做病毒扫描）：',
     copyNotSent: '转给你邮箱的副本还没有送达。',
     status: {
       QUEUED: '等待发送',
@@ -79,6 +81,22 @@ export function InquiryThread({ entries, locale }: { entries: readonly InquiryTh
             <p className="mt-1.5 break-words text-xs text-ink-muted">
               {t.attachments} {entry.attachmentNames.join(', ')}
             </p>
+          ) : null}
+          {entry.attachments?.length ? (
+            <div className="mt-2 text-xs text-ink-muted">
+              <p>{t.files}</p>
+              <ul className="mt-1 space-y-1">
+                {entry.attachments.map((file) => (
+                  <li key={file.id}>
+                    {/* the buyer's first message carries the inquiry's own id */}
+                    <a className="break-all text-sm text-ink underline" href={`/api/merchant/inquiries/${entry.id}/attachments/${file.id}`}>
+                      {file.fileName}
+                    </a>{' '}
+                    ({Math.max(1, Math.round(file.sizeBytes / 1024))} KB)
+                  </li>
+                ))}
+              </ul>
+            </div>
           ) : null}
           {entry.copySent === false ? <p className="mt-1.5 text-xs text-ink-muted">{t.copyNotSent}</p> : null}
           {entry.deliveryEnvironment === 'SANDBOX_QUEUE' ? <p className="mt-1.5 text-xs text-ink-muted">{t.sandbox}</p> : null}
