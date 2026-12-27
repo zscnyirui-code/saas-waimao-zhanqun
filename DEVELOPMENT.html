@@ -10,6 +10,30 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-27">2026-12-27</time> · gemini：UB3 Wave 3 lane4: analytics pageviews live+rollup merge, human weekly recipients, honest approvals pause scope, and dashboard-summary filtered queue panel</h3>
+      <p>Fixed D-19 (merged analytics_daily rollups with live analytics_event PAGE_VIEW rows across overview, daily series, weekly analytics SSR, and traffic sources), D-83 (replaced raw UUID entry with active workspace member picker and case-insensitive email resolution), D-59 (accurately scoped /automation/approvals emergency pause copy to active autopilot grants and queued automated social tasks), and D-84 (aligned /dashboard-summary card counts and added inline pre-filtered queue panel on card click).</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-27">2026-12-27</time> · gemini：Unify English auth/recovery, PostgreSQL KYB dual-page state, canonical role labels, and honest action-link copy（ADM-AUTH-KYB-ROLES-ACTION-LINKS）</h3>
+      <p>Eliminated residual CJK on English recovery/auth paths, gated the /login/recover email-verified banner on a real PostgreSQL pending-MFA session, aligned /settings/kyb and /settings/verification on one PostgreSQL tenant.trust_level + kyb_case source of truth, unified role labels across member/team/security pages, and removed the false outbound single-use signed action-link claim on www.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-27">2026-12-27</time> · gemini：Enforce per-scope AI budgets, persist PostgreSQL cost caps, align refundable balances, and upload transfer slip files（ADM-WALLET-BUDGETS-COSTCAP-REFUND-SLIP）</h3>
+      <p>Enforced per-category MONTHLY and DAILY AI budgets and single-task confirmation thresholds on metered wallet charges; wired /wallet/cost-cap and /api/wallet/cost-cap to PostgreSQL wallet thresholds, daily budgets, and hold decisions; aligned /wallet/refund-dispute with authoritative ledger refundable amounts; and wired react-dropzone binary upload, SHA-256 verification, and object storage persistence on /wallet/transfer-slip.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-27">2026-12-27</time> · gemini：Marketing cap-hold isolation, review-first factual campaign pages, usable social post splits, and honest outreach footers（ADM-MARKETING-CAP-CLAIMS-OUTREACH）</h3>
+      <p>Articles held by the monthly cap stay off the live site when other pages are published; new campaigns save as reviewable drafts and refuse unbacked claims before going live; split social posts produce clean copy synced to the posts queue without broken draft links; and outbound emails require a real public unsubscribe domain and physical postal address while stating contact provenance accurately.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-27">2026-12-27</time> · gemini：Bilingual inquiry draft generation, quote validity &amp; viewed lines, payment link refusal reasons, and wallet budget persistence（ADM-DRAFT-QUOTE-VALIDITY-BUDGET）</h3>
+      <p>Admin: Generate bilingual draft now invokes server-side fact-grounded multilingual drafting &amp; translation (PUT .../reply-draft mode=generate and POST .../generate-draft), persists author_type=AI reply_draft rows with active UI translationLocale, and records audit_log; expired quote validity dates are rejected with 422 expired_validity rather than silently overwritten with +14 days while unset NULL validity defaults to +14 days on issue; viewing a sent quote renders all quoted line items read-only; refused payment link / payment requests surface actionable localized reasons and allowlisted hosts; migration 1404_a5_budget_warning_ratio_pct.sql and /api/wallet/budget + /api/wallet/budget-invoice + SSR /wallet/budget-invoice persist and read back warningRatioPct, lowBalanceThresholdMinor, hardStopOnCap, zeroBalanceToastEnabled, and zeroBalanceInboxEnabled. Verified on PGlite. Modern Web Guidance: forms, responsive-table.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-27">2026-12-27</time> · gemini：Fix merchant editor preview, simple mobile block hide/unhide, release visual rollback, and template suite draft materialization（ADM-SITE-PREVIEW-MOBILE-ROLLBACK-TEMPLATES）</h3>
+      <p>Editor preview compiles the merchant&#39;s own DB site (D-71); simple mobile hidden blocks compile cleanly and unhide without residual hidden keys (D-72); release rollback restores logo, theme colours, and fonts (D-22); template switching materializes the promised 8-page draft suite and rearranges HOME blocks safely (D-67).</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-27">2026-12-27</time> · claude：Staff audit lists staff actions with names, and buttons follow roles（J4-STAFF-AUDIT-STAFF-ONLY）</h3>
       <p>Staff audit and role buttons in Ops tell the truth</p>
     </article>

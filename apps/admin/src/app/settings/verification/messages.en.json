@@ -30,7 +30,13 @@
       "review": "Compliance Review",
       "supplement": "Supplement or Appeal",
       "verified": "Verified Active"
-    }
+    },
+    "submittedHeading": "Filed Entity Dossier Snapshot",
+    "legalNameLabel": "Legal Entity Name",
+    "registrationNumberLabel": "Registration / Credit Code",
+    "countryAndRepLabel": "Jurisdiction & Representative",
+    "licenseFileLabel": "Registration Certificate File",
+    "notRecorded": "Not recorded"
   },
   "prerequisites": {
     "FIRST_TOPUP_REQUIRED": "Complete your initial wallet top-up with sufficient balance to cover the verification fee.",

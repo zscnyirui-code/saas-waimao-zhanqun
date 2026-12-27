@@ -181,6 +181,18 @@ export interface PaymentCopy {
     readonly submitFailedConflict: string
     readonly submitFailedPrecondition: string
     readonly submitFailedForbidden: string
+    readonly submitFailedLinkNotAllowlisted: string
+    readonly submitFailedNoAllowlistedDomains: string
+    readonly submitFailedLinkNotHttps: string
+    readonly submitFailedLinkInactive: string
+    readonly submitFailedQuoteNotIssued: string
+    readonly submitFailedQuoteExpired: string
+    readonly submitFailedQuoteWithdrawn: string
+    readonly submitFailedPspNotConnected: string
+    readonly submitFailedPayoutMissing: string
+    readonly submitFailedPayoutMismatch: string
+    readonly submitFailedDuplicateRequest: string
+    readonly submitFailedInvalidMilestones: string
   }
 }
 
@@ -364,6 +376,18 @@ export const PAYMENT_MESSAGES: Record<PaymentLocale, PaymentCopy> = {
       submitFailedConflict: '该报价单对应里程碑已存在有效收款请求，或报价单尚未签发。',
       submitFailedPrecondition: '所选收款渠道尚未就绪（缺少有效支付机构连接或锁定收款账户）。',
       submitFailedForbidden: '当前成员角色没有创建收款请求的权限。',
+      submitFailedLinkNotAllowlisted: '收款链接域名不在平台允许的白名单内。请改用已开通的白名单收款域名：',
+      submitFailedNoAllowlistedDomains: '当前环境尚未开通任何外部收款链接白名单域名，请联系平台管理员或改用线下银行电汇。',
+      submitFailedLinkNotHttps: '外部收款链接必须为标准 HTTPS 地址（不得包含端口或内嵌账号密码）。',
+      submitFailedLinkInactive: '所选外部收款链接已停用或不存在，请重新选择或录入新的白名单链接。',
+      submitFailedQuoteNotIssued: '该报价单仍处于草稿状态，尚未正式批准签发；请先签发报价单后再创建收款请求。',
+      submitFailedQuoteExpired: '该报价单已过有效期，无法继续发起收款请求；请复制并签发新的有效报价版本。',
+      submitFailedQuoteWithdrawn: '该报价单已被撤回失效，无法继续发起收款请求。',
+      submitFailedPspNotConnected: '当前工作区未连接具备收款能力的有效支付机构账户，请先连接支付机构或改选线下银行电汇。',
+      submitFailedPayoutMissing: '该报价单签发时未绑定有效的锁定收款银行账户，请先在收款设置中配置同币种银行账户。',
+      submitFailedPayoutMismatch: '所选收款银行账户与报价单签发时锁定的银行账户不一致，禁止中途更换收款账号。',
+      submitFailedDuplicateRequest: '该报价单的当前里程碑已存在待收款单据，请勿重复创建。',
+      submitFailedInvalidMilestones: '分期里程碑金额之和必须与报价单总金额严格相等，且里程碑序号须连续。',
     },
   },
   en: {
@@ -549,6 +573,19 @@ export const PAYMENT_MESSAGES: Record<PaymentLocale, PaymentCopy> = {
       submitFailedConflict: 'An active payment request already exists for this milestone, or the quote is not issued yet.',
       submitFailedPrecondition: 'The selected payment channel does not have an active connection or payout account.',
       submitFailedForbidden: 'Your member role does not have permission to create payment requests.',
+      submitFailedLinkNotAllowlisted: 'Payment link domain is not on the platform allowlist. Use an allowed provider host:',
+      submitFailedNoAllowlistedDomains:
+        'No external payment link domains are allowlisted in this environment. Contact a platform administrator or use Offline Bank Wire.',
+      submitFailedLinkNotHttps: 'Payment link must be a standard HTTPS URL without custom ports or embedded credentials.',
+      submitFailedLinkInactive: 'The selected payment link is inactive or missing. Choose another link or enter a new allowlisted URL.',
+      submitFailedQuoteNotIssued: 'This quote is still in Draft and has not been issued yet. Approve and send the quote before creating a payment request.',
+      submitFailedQuoteExpired: 'This quote has passed its validity date. Duplicate and issue an updated quote before requesting payment.',
+      submitFailedQuoteWithdrawn: 'This quote has been withdrawn and can no longer accept payment requests.',
+      submitFailedPspNotConnected: 'No active PSP connection with payment capability is configured. Connect a PSP account or switch to Offline Bank Wire.',
+      submitFailedPayoutMissing: 'This quote was issued without a locked payout bank account. Configure an active bank account in the quote currency first.',
+      submitFailedPayoutMismatch: 'The selected bank account does not match the payout account locked when this quote was issued.',
+      submitFailedDuplicateRequest: 'An active payment request already exists for this quote milestone.',
+      submitFailedInvalidMilestones: 'Milestone amounts must sum to the exact quote total with consecutive sequence numbers.',
     },
   },
 }

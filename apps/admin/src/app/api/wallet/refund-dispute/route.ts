@@ -92,6 +92,9 @@ export async function GET(_request?: Request): Promise<Response> {
               pendingArrivalMinor: pendingMinor.toString(),
               frozenHoldMinor: (toBigIntSafe(snapshot.heldMicros) / divisor).toString(),
               nonRefundableGrantMinor: (toBigIntSafe(snapshot.nonRefundableGrantMicros) / divisor).toString(),
+              availableMinor: (toBigIntSafe(snapshot.availableMicros) / divisor).toString(),
+              refundableMinor: (toBigIntSafe(snapshot.refundableMicros) / divisor).toString(),
+              sandboxMinor: (toBigIntSafe(snapshot.sandboxMicros) / divisor).toString(),
               currency,
             }
           : null,

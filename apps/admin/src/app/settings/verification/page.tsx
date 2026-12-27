@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
-import { readKybMerchantRequest } from '@/server/kyb-merchant-request'
+import { readMerchantKybServerContext } from '@/server/merchant-kyb-context'
 import { requireSession } from '@/server/session'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
@@ -29,9 +29,9 @@ export default async function SettingsVerificationPage() {
     rawUserId: session.userId,
   })
 
-  const merchantRequest =
+  const serverContext =
     !unprovisionedDemo && hasConfiguredDatabaseUrl() && isValidUuid(session.tenantId) && isValidUuid(session.userId)
-      ? await readKybMerchantRequest(await getDb(), session).catch(() => null)
+      ? await readMerchantKybServerContext(await getDb(), session).catch(() => null)
       : null
 
   return (
@@ -55,7 +55,13 @@ export default async function SettingsVerificationPage() {
         {unprovisionedDemo ? (
           <LocalDemoNotice locale={locale} />
         ) : (
-          <VerificationWorkbench key={randomUUID()} locale={locale} initialContext={initialContext} merchantRequest={merchantRequest} />
+          <VerificationWorkbench
+            key={randomUUID()}
+            locale={locale}
+            initialContext={initialContext}
+            merchantRequest={serverContext?.merchantRequest ?? null}
+            serverContext={serverContext}
+          />
         )}
       </div>
     </AppShell>

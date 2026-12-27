@@ -58,10 +58,19 @@
         "hint": "Inspect failed storefront release quality checks and resolve blockers"
       },
       "expiring": {
-        "title": "Expiring items",
-        "hint": "Review upcoming expirations across grants, domain certificates, and settings"
+        "title": "Due deal follow-ups",
+        "hint": "Review deals whose scheduled follow-up date is due today or overdue"
       }
     }
+  },
+  "queuePanel": {
+    "countSuffix": "matching items",
+    "loading": "Loading pre-filtered queue items…",
+    "empty": "No pending items in this pre-filtered queue right now.",
+    "unconnected": "This queue is not connected or your role does not have view access.",
+    "error": "Unable to load items for this queue right now.",
+    "openModule": "Open full workspace module",
+    "close": "Close list"
   },
   "stats": {
     "heading": "Last 7 Days Business Metrics",

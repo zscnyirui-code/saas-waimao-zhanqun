@@ -23,6 +23,7 @@ import {
   checkArticleUniqueness,
   computeArticleShingles,
   defaultTemplateForCampaignType,
+  extractPageDataVisibleText,
   factText,
   findArticleLiveReleaseId,
   findLiveReleasePage,
@@ -34,6 +35,7 @@ import {
   resolveIndustryKbEntries,
   splitArticleIntoSocialPosts,
   toCitedKbSnapshot,
+  unsupportedCampaignClaims,
   unsupportedClaims,
 } from '@/server/marketing-evidence'
 import { findUnsafeSchemeLinks, unprovenClaimPhrases } from '@/server/public-claim-scan'
@@ -52,8 +54,31 @@ function blockedClaims(article: ArticleContent, facts: Parameters<typeof unsuppo
   return [...unsupportedClaims(article, facts, kbCitations), ...unprovenClaimPhrases(text, facts.map(factText))]
 }
 
+function blockedCampaignClaims(texts: readonly string[], facts: Parameters<typeof unsupportedCampaignClaims>[1]): string[] {
+  const combined = texts.join('\n')
+  const raw = [...unsupportedCampaignClaims(texts, facts), ...unprovenClaimPhrases(combined, facts.map(factText))]
+  const seen = new Set<string>()
+  const out: string[] = []
+  for (const item of raw) {
+    const key = item.trim().toLowerCase()
+    if (!key || seen.has(key)) continue
+    seen.add(key)
+    out.push(item.trim())
+  }
+  return out
+}
+
 const INBOX_ACTIONS = new Set(['create_interaction', 'convert_to_inquiry', 'approve_reply', 'create_rule', 'toggle_rule'])
-const PAGE_EDIT_ACTIONS = new Set(['create_article', 'repurpose_article_to_posts', 'create_campaign', 'create_campaign_landing', 'update_campaign_status'])
+const PAGE_EDIT_ACTIONS = new Set([
+  'create_article',
+  'repurpose_article_to_posts',
+  'update_article_social_post',
+  'create_campaign',
+  'update_campaign_draft',
+  'create_campaign_landing',
+  'update_campaign_status',
+])
+const ALLOWED_ARTICLE_SOCIAL_PLATFORMS = ['LINKEDIN', 'FACEBOOK', 'X', 'INSTAGRAM'] as const
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const ALLOWED_CONTENT_KINDS = [
   'APPLICATION_GUIDE',
@@ -450,20 +475,138 @@ export async function POST(request: Request): Promise<Response> {
     }
   }
 
-  const saveCitationsAndArticlePageInTx = async (
+  const detachUnliveArticlePageInTx = async (tx: Tx, articleId: string, sitePageId: string | null): Promise<void> => {
+    if (!sitePageId) return
+    const live = await findLiveReleasePage(tx, session.tenantId, sitePageId)
+    if (live) return
+    await tx.query('UPDATE content_hub_article SET site_page_id = NULL, updated_at = now() WHERE tenant_id = $1::uuid AND id = $2::uuid', [
+      session.tenantId,
+      articleId,
+    ])
+    await tx.query('DELETE FROM page WHERE tenant_id = $1::uuid AND id = $2::uuid', [session.tenantId, sitePageId])
+  }
+
+  const detachCapHeldDraftArticlePagesInTx = async (tx: Tx, excludeArticleId?: string): Promise<void> => {
+    const draftsWithPage = await tx.query<{ id: string; site_page_id: string }>(
+      `SELECT id::text AS id, site_page_id::text AS site_page_id
+         FROM content_hub_article
+        WHERE tenant_id = $1::uuid
+          AND status = 'DRAFT'
+          AND site_page_id IS NOT NULL
+          AND ($2::uuid IS NULL OR id <> $2::uuid)`,
+      [session.tenantId, excludeArticleId ?? null],
+    )
+    for (const r of draftsWithPage.rows) {
+      await detachUnliveArticlePageInTx(tx, r.id, r.site_page_id)
+    }
+  }
+
+  const syncSocialPostDraftRowInTx = async (tx: Tx, platform: string, nextBody: string, previousBody?: string | null): Promise<void> => {
+    const candidates = previousBody && previousBody !== nextBody ? [nextBody, previousBody] : [nextBody]
+    const found = await tx.query<{ id: string }>(
+      `SELECT id::text AS id
+         FROM social_post_draft
+        WHERE tenant_id = $1::uuid
+          AND platform = $2
+          AND status = 'DRAFT'
+          AND body = ANY($3::text[])
+        ORDER BY updated_at DESC, created_at DESC
+        LIMIT 1`,
+      [session.tenantId, platform, candidates],
+    )
+    const existingId = found.rows[0]?.id
+    if (existingId) {
+      await tx.query('UPDATE social_post_draft SET body = $3, updated_at = now() WHERE tenant_id = $1::uuid AND id = $2::uuid', [
+        session.tenantId,
+        existingId,
+        nextBody,
+      ])
+    } else {
+      await tx.query(`INSERT INTO social_post_draft (tenant_id, platform, body, status) VALUES ($1::uuid, $2, $3, 'DRAFT')`, [
+        session.tenantId,
+        platform,
+        nextBody,
+      ])
+    }
+  }
+
+  const upsertArticleSocialPostsInTx = async (
+    tx: Tx,
+    articleId: string,
+    drafts: readonly { readonly platform: string; readonly postCopy: string }[],
+  ): Promise<void> => {
+    const prevRes = await tx.query<{ platform: string; post_copy: string }>(
+      'SELECT platform, post_copy FROM content_article_social_post WHERE tenant_id = $1::uuid AND article_id = $2::uuid',
+      [session.tenantId, articleId],
+    )
+    const prevByPlatform = new Map(prevRes.rows.map((r) => [r.platform, r.post_copy]))
+
+    for (const draft of drafts) {
+      await tx.query(
+        `INSERT INTO content_article_social_post (tenant_id, article_id, platform, post_copy, status)
+         VALUES ($1::uuid, $2::uuid, $3, $4, 'DRAFT')
+         ON CONFLICT (tenant_id, article_id, platform) DO UPDATE
+           SET post_copy = EXCLUDED.post_copy,
+               created_at = now()`,
+        [session.tenantId, articleId, draft.platform, draft.postCopy],
+      )
+      await syncSocialPostDraftRowInTx(tx, draft.platform, draft.postCopy, prevByPlatform.get(draft.platform) ?? null)
+    }
+  }
+
+  const refreshSplitSocialPostsOnPublishInTx = async (tx: Tx, articleId: string, row: ArticleRow): Promise<void> => {
+    const existing = await tx.query<{ platform: string; post_copy: string }>(
+      `SELECT platform, post_copy
+         FROM content_article_social_post
+        WHERE tenant_id = $1::uuid AND article_id = $2::uuid AND status = 'DRAFT'`,
+      [session.tenantId, articleId],
+    )
+    if (existing.rows.length === 0) return
+
+    const storefront = await readTenantStorefrontInfo(tx, session.tenantId)
+    const liveDrafts = splitArticleIntoSocialPosts(
+      {
+        title: row.title,
+        summary: row.summary,
+        bodyMarkdown: row.body_markdown,
+        slug: row.slug,
+        locale: row.locale,
+        contentKind: row.content_kind,
+      },
+      {
+        siteBaseUrl: storefront.siteBaseUrl,
+        defaultLocale: storefront.defaultLocale,
+        isPublished: true,
+      },
+    )
+    const existingByPlatform = new Map(existing.rows.map((r) => [r.platform, r.post_copy]))
+    const toUpgrade = liveDrafts.filter((d) => {
+      const prev = existingByPlatform.get(d.platform)
+      return prev !== undefined && !prev.includes(`/resources/${row.slug}`)
+    })
+    if (toUpgrade.length > 0) {
+      await upsertArticleSocialPostsInTx(tx, articleId, toUpgrade)
+    }
+  }
+
+  const validateArticleReviewInputsInTx = async (
     tx: Tx,
     params: {
-      readonly articleId: string
       readonly row: ArticleRow
       readonly factIds: readonly string[]
       readonly kbIds: readonly string[]
       readonly similarity: number
-      readonly shingles: readonly string[]
     },
   ): Promise<
-    { readonly ok: true; readonly sitePageId: string; readonly site: NonNullable<Awaited<ReturnType<typeof readTenantSite>>> } | { readonly ok: false }
+    | {
+        readonly ok: true
+        readonly facts: Awaited<ReturnType<typeof loadUsableFacts>>
+        readonly kbCitations: readonly CitedKbSnapshot[]
+        readonly site: NonNullable<Awaited<ReturnType<typeof readTenantSite>>>
+      }
+    | { readonly ok: false }
   > => {
-    const { articleId, row, factIds, kbIds, similarity, shingles } = params
+    const { row, factIds, kbIds, similarity } = params
     const facts = await loadUsableFacts(tx, session.tenantId, factIds)
     if (facts.length !== factIds.length) {
       errorResp = { status: 409, body: { code: 'fact_not_confirmed' } }
@@ -495,8 +638,35 @@ export async function POST(request: Request): Promise<Response> {
       errorResp = { status: 409, body: { code: 'locale_not_enabled' } }
       return { ok: false }
     }
+    return { ok: true, facts, kbCitations, site }
+  }
 
-    const page = buildArticlePage(article, facts, kbCitations)
+  const saveCitationsAndArticlePageInTx = async (
+    tx: Tx,
+    params: {
+      readonly articleId: string
+      readonly row: ArticleRow
+      readonly factIds: readonly string[]
+      readonly kbIds: readonly string[]
+      readonly similarity: number
+      readonly shingles: readonly string[]
+    },
+  ): Promise<
+    { readonly ok: true; readonly sitePageId: string; readonly site: NonNullable<Awaited<ReturnType<typeof readTenantSite>>> } | { readonly ok: false }
+  > => {
+    const { articleId, row, factIds, kbIds, similarity, shingles } = params
+    const validated = await validateArticleReviewInputsInTx(tx, { row, factIds, kbIds, similarity })
+    if (!validated.ok) return { ok: false }
+
+    const policy = await readContentPolicyInTx(tx, session.tenantId, articleId)
+    if (row.status !== 'PUBLISHED' && policy.publishedThisMonthCount >= policy.monthlyCap) {
+      await detachUnliveArticlePageInTx(tx, articleId, row.site_page_id)
+      errorResp = { status: 409, body: { code: 'monthly_article_cap_reached', monthlyCap: policy.monthlyCap } }
+      return { ok: false }
+    }
+
+    const article = articleContentOf(row)
+    const page = buildArticlePage(article, validated.facts, validated.kbCitations)
     let sitePageId = row.site_page_id
     if (sitePageId) {
       await replaceSitePageDraftInTx(tx, session, { pageId: sitePageId, locale: row.locale, page })
@@ -511,7 +681,7 @@ export async function POST(request: Request): Promise<Response> {
       sitePageId = created.pageId
     }
 
-    await saveArticleEvidenceInTx(tx, articleId, factIds, kbCitations)
+    await saveArticleEvidenceInTx(tx, articleId, factIds, validated.kbCitations)
 
     await tx.query(
       `UPDATE content_hub_article
@@ -524,7 +694,31 @@ export async function POST(request: Request): Promise<Response> {
       [session.tenantId, articleId, session.userId, articleContentSha256(article), sitePageId, [...shingles], similarity],
     )
 
-    return { ok: true, sitePageId, site }
+    return { ok: true, sitePageId, site: validated.site }
+  }
+
+  const readTenantDisplayNameInTx = async (tx: Tx): Promise<string | null> => {
+    const res = await tx.query<{ legal_name: string | null; display_name_zh: string | null }>(
+      'SELECT legal_name, display_name_zh FROM tenant WHERE id = $1::uuid LIMIT 1',
+      [session.tenantId],
+    )
+    const row = res.rows[0]
+    return (row?.legal_name ?? '').trim() || (row?.display_name_zh ?? '').trim() || null
+  }
+
+  const validateCampaignClaimsInTx = async (tx: Tx, texts: readonly string[]): Promise<boolean> => {
+    const combined = texts.join('\n')
+    if (findUnsafeSchemeLinks(combined).length > 0) {
+      errorResp = { status: 409, body: { code: 'unsafe_link' } }
+      return false
+    }
+    const facts = await loadUsableFacts(tx, session.tenantId, null)
+    const claims = blockedCampaignClaims(texts, facts)
+    if (claims.length > 0) {
+      errorResp = { status: 409, body: { code: 'unsupported_claims', claims } }
+      return false
+    }
+    return true
   }
 
   const run = async (tx: Tx): Promise<void> => {
@@ -562,6 +756,10 @@ export async function POST(request: Request): Promise<Response> {
                updated_at = now()`,
         [session.tenantId, publishMode, monthlyCap, standingGrantActive, session.userId],
       )
+      const updatedPolicy = await readContentPolicyInTx(tx, session.tenantId)
+      if (updatedPolicy.publishedThisMonthCount >= updatedPolicy.monthlyCap) {
+        await detachCapHeldDraftArticlePagesInTx(tx)
+      }
     } else if (action === 'create_article') {
       const title = String(form.get('title') ?? '').trim()
       const contentKind = String(form.get('contentKind') ?? 'TECHNICAL_ARTICLE')
@@ -588,6 +786,7 @@ export async function POST(request: Request): Promise<Response> {
         return
       }
 
+      await tx.query('SELECT id FROM content_hub_article WHERE tenant_id = $1::uuid FOR UPDATE', [session.tenantId])
       const article: ArticleContent = { contentKind, locale, title, summary, bodyMarkdown, gatedDownload }
       const contentSha = articleContentSha256(article)
       const shingles = computeArticleShingles(article)
@@ -832,6 +1031,7 @@ export async function POST(request: Request): Promise<Response> {
 
       const policy = await readContentPolicyInTx(tx, session.tenantId, articleId)
       if (policy.publishedThisMonthCount >= policy.monthlyCap) {
+        await detachUnliveArticlePageInTx(tx, articleId, row.site_page_id)
         errorResp = { status: 409, body: { code: 'monthly_article_cap_reached', monthlyCap: policy.monthlyCap } }
         return
       }
@@ -851,6 +1051,10 @@ export async function POST(request: Request): Promise<Response> {
             WHERE tenant_id = $1::uuid AND id = $2::uuid`,
           [session.tenantId, articleId, existingReleaseId, shingles, similarity],
         )
+        await refreshSplitSocialPostsOnPublishInTx(tx, articleId, row)
+        if (policy.publishedThisMonthCount + 1 >= policy.monthlyCap) {
+          await detachCapHeldDraftArticlePagesInTx(tx, articleId)
+        }
         return
       }
 
@@ -860,12 +1064,25 @@ export async function POST(request: Request): Promise<Response> {
       }
 
       const site = await readTenantSite(tx, session.tenantId)
-      if (!site || !row.site_page_id) {
+      if (!site) {
         errorResp = { status: 409, body: { code: 'site_required' } }
         return
       }
+      let activePageId = row.site_page_id
+      if (!activePageId) {
+        const rebuilt = await saveCitationsAndArticlePageInTx(tx, {
+          articleId,
+          row,
+          factIds: citedIds,
+          kbIds: citedKb.rows.map((r) => r.kb_entry_id),
+          similarity,
+          shingles,
+        })
+        if (!rebuilt.ok) return
+        activePageId = rebuilt.sitePageId
+      }
       await ensureHomeDraftForPublishInTx(tx, session, site, row.locale)
-      const snap = await readPagePublishSnapshotInTx(tx, session.tenantId, row.site_page_id, row.locale)
+      const snap = await readPagePublishSnapshotInTx(tx, session.tenantId, activePageId, row.locale)
       if (!snap) {
         errorResp = { status: 409, body: { code: 'article_release_required' } }
         return
@@ -875,7 +1092,7 @@ export async function POST(request: Request): Promise<Response> {
         articleId,
         trigger: 'MANUAL_CONFIRM',
         siteId: site.siteId,
-        pageId: row.site_page_id,
+        pageId: activePageId,
         draftVersion: snap.draftVersion,
         locale: row.locale,
         puckData: toPuckData(snap.page),
@@ -905,18 +1122,34 @@ export async function POST(request: Request): Promise<Response> {
         {
           siteBaseUrl: storefront.siteBaseUrl,
           defaultLocale: storefront.defaultLocale,
+          isPublished: row.status === 'PUBLISHED',
         },
       )
-      for (const draft of drafts) {
-        await tx.query(
-          `INSERT INTO content_article_social_post (tenant_id, article_id, platform, post_copy, status)
-           VALUES ($1::uuid, $2::uuid, $3, $4, 'DRAFT')
-           ON CONFLICT (tenant_id, article_id, platform) DO UPDATE
-             SET post_copy = EXCLUDED.post_copy,
-                 created_at = now()`,
-          [session.tenantId, articleId, draft.platform, draft.postCopy],
-        )
+      await upsertArticleSocialPostsInTx(tx, articleId, drafts)
+    } else if (action === 'update_article_social_post') {
+      const articleId = String(form.get('articleId') ?? '').trim()
+      const platform = String(form.get('slot') ?? form.get('platform') ?? '')
+        .trim()
+        .toUpperCase()
+      const postCopy = String(form.get('postCopy') ?? '').trim()
+      if (!UUID_RE.test(articleId)) {
+        errorResp = { status: 400, body: { code: 'invalid_article_id' } }
+        return
       }
+      if (!(ALLOWED_ARTICLE_SOCIAL_PLATFORMS as readonly string[]).includes(platform)) {
+        errorResp = { status: 400, body: { code: 'invalid_social_platform' } }
+        return
+      }
+      if (postCopy.length < 1 || postCopy.length > 5000) {
+        errorResp = { status: 400, body: { code: 'invalid_social_post_copy' } }
+        return
+      }
+      const row = await lockArticle(tx, session.tenantId, articleId)
+      if (!row) {
+        errorResp = { status: 404, body: { code: 'article_not_found' } }
+        return
+      }
+      await upsertArticleSocialPostsInTx(tx, articleId, [{ platform, postCopy }])
     } else if (action === 'capture_article_lead') {
       const articleId = String(form.get('articleId') ?? '').trim()
       const buyerEmail = String(form.get('buyerEmail') ?? '')
@@ -1108,6 +1341,19 @@ export async function POST(request: Request): Promise<Response> {
       let landingPageId: string | null = null
       let targetSite: NonNullable<Awaited<ReturnType<typeof readTenantSite>>> | null = null
       if (autoLandingRaw === 'true' || autoLandingRaw === 'on' || autoLandingRaw === '1') {
+        const tenantName = await readTenantDisplayNameInTx(tx)
+        const templatePage = buildCampaignLandingPage({
+          templateKey,
+          headline,
+          campaignName,
+          offerCta,
+          startDate,
+          endDate,
+          tenantName,
+        })
+        if (!(await validateCampaignClaimsInTx(tx, [campaignName, headline, offerCta, extractPageDataVisibleText(templatePage)]))) {
+          return
+        }
         targetSite = await readTenantSite(tx, session.tenantId)
         if (targetSite) {
           const created = await createSitePageInTx(tx, session, {
@@ -1115,7 +1361,7 @@ export async function POST(request: Request): Promise<Response> {
             pageType: 'CUSTOM',
             locale: targetSite.defaultLocale,
             title: headline,
-            templatePage: buildCampaignLandingPage({ templateKey, headline, campaignName, offerCta }),
+            templatePage,
           })
           landingPageId = created.pageId
         }
@@ -1174,6 +1420,107 @@ export async function POST(request: Request): Promise<Response> {
           }
         }
       }
+    } else if (action === 'update_campaign_draft') {
+      const campaignId = String(form.get('campaignId') ?? '').trim()
+      if (!UUID_RE.test(campaignId)) {
+        errorResp = { status: 400, body: { code: 'invalid_campaign_id' } }
+        return
+      }
+      const found = await tx.query<{
+        campaign_name: string
+        campaign_type: string
+        landing_slug: string
+        headline: string
+        offer_cta: string
+        utm_source: string
+        utm_medium: string
+        utm_campaign: string
+        start_date: string | null
+        end_date: string | null
+        template_key: string
+        landing_page_id: string | null
+        status: string
+      }>(
+        `SELECT campaign_name, COALESCE(campaign_type, 'NEW_PRODUCT') AS campaign_type, landing_slug, headline, offer_cta,
+                utm_source, utm_medium, utm_campaign, start_date::text AS start_date, end_date::text AS end_date,
+                template_key, landing_page_id::text AS landing_page_id, status
+           FROM marketing_campaign WHERE tenant_id = $1::uuid AND id = $2::uuid FOR UPDATE`,
+        [session.tenantId, campaignId],
+      )
+      const campaign = found.rows[0]
+      if (!campaign) {
+        errorResp = { status: 404, body: { code: 'campaign_not_found' } }
+        return
+      }
+      if (campaign.status === 'ACTIVE') {
+        errorResp = { status: 409, body: { code: 'campaign_active_pause_first' } }
+        return
+      }
+      const rawCampaignName = form.get('campaignName')
+      const nextCampaignName = rawCampaignName !== null ? String(rawCampaignName).trim() : campaign.campaign_name
+      if (nextCampaignName.length < 2 || nextCampaignName.length > 120) {
+        errorResp = { status: 400, body: { code: 'invalid_campaign_name' } }
+        return
+      }
+      const nextHeadline = String(form.get('headline') ?? '').trim()
+      if (nextHeadline.length < 1 || nextHeadline.length > 90) {
+        errorResp = { status: 400, body: { code: 'invalid_headline' } }
+        return
+      }
+      const nextOfferCta = String(form.get('offerCta') ?? '').trim() || 'Request a Quotation'
+      if (nextOfferCta.length > 200) {
+        errorResp = { status: 400, body: { code: 'invalid_offer_cta' } }
+        return
+      }
+
+      const tplKey: CampaignTemplateKey =
+        campaign.template_key === 'TRADE_SHOW_BOOTH' || campaign.template_key === 'SEASONAL_PROMO' ? campaign.template_key : 'PRODUCT_LAUNCH'
+      const storefront = await readTenantStorefrontInfo(tx, session.tenantId)
+      const socialBundle = buildCampaignSocialBundle({
+        campaignName: nextCampaignName,
+        campaignType: campaign.campaign_type,
+        templateKey: tplKey,
+        headline: nextHeadline,
+        landingSlug: campaign.landing_slug,
+        utmSource: campaign.utm_source,
+        utmMedium: campaign.utm_medium,
+        utmCampaign: campaign.utm_campaign,
+        startDate: campaign.start_date ?? '',
+        endDate: campaign.end_date ?? '',
+        siteBaseUrl: storefront.siteBaseUrl,
+      })
+
+      await tx.query(
+        `UPDATE marketing_campaign
+            SET campaign_name = $3,
+                headline = $4,
+                offer_cta = $5,
+                social_bundle = $6::jsonb,
+                updated_at = now()
+          WHERE tenant_id = $1::uuid AND id = $2::uuid`,
+        [session.tenantId, campaignId, nextCampaignName, nextHeadline, nextOfferCta, JSON.stringify(socialBundle)],
+      )
+
+      if (campaign.landing_page_id) {
+        const site = await readTenantSite(tx, session.tenantId)
+        if (site) {
+          const tenantName = await readTenantDisplayNameInTx(tx)
+          const updatedPage = buildCampaignLandingPage({
+            templateKey: tplKey,
+            headline: nextHeadline,
+            campaignName: nextCampaignName,
+            offerCta: nextOfferCta,
+            startDate: campaign.start_date,
+            endDate: campaign.end_date,
+            tenantName,
+          })
+          await replaceSitePageDraftInTx(tx, session, {
+            pageId: campaign.landing_page_id,
+            locale: site.defaultLocale,
+            page: updatedPage,
+          })
+        }
+      }
     } else if (action === 'create_campaign_landing') {
       const campaignId = String(form.get('campaignId') ?? '').trim()
       if (!UUID_RE.test(campaignId)) {
@@ -1186,9 +1533,13 @@ export async function POST(request: Request): Promise<Response> {
         headline: string
         offer_cta: string
         template_key: string
+        start_date: string | null
+        end_date: string | null
         landing_page_id: string | null
       }>(
-        `SELECT campaign_name, landing_slug, headline, offer_cta, template_key, landing_page_id::text AS landing_page_id
+        `SELECT campaign_name, landing_slug, headline, offer_cta, template_key,
+                start_date::text AS start_date, end_date::text AS end_date,
+                landing_page_id::text AS landing_page_id
            FROM marketing_campaign WHERE tenant_id = $1::uuid AND id = $2::uuid FOR UPDATE`,
         [session.tenantId, campaignId],
       )
@@ -1208,17 +1559,25 @@ export async function POST(request: Request): Promise<Response> {
       }
       const tplKey: CampaignTemplateKey =
         campaign.template_key === 'TRADE_SHOW_BOOTH' || campaign.template_key === 'SEASONAL_PROMO' ? campaign.template_key : 'PRODUCT_LAUNCH'
+      const tenantName = await readTenantDisplayNameInTx(tx)
+      const templatePage = buildCampaignLandingPage({
+        templateKey: tplKey,
+        headline: campaign.headline,
+        campaignName: campaign.campaign_name,
+        offerCta: campaign.offer_cta,
+        startDate: campaign.start_date,
+        endDate: campaign.end_date,
+        tenantName,
+      })
+      if (!(await validateCampaignClaimsInTx(tx, [campaign.campaign_name, campaign.headline, campaign.offer_cta, extractPageDataVisibleText(templatePage)]))) {
+        return
+      }
       const created = await createSitePageInTx(tx, session, {
         route: `/lp/${campaign.landing_slug}`,
         pageType: 'CUSTOM',
         locale: site.defaultLocale,
         title: campaign.headline,
-        templatePage: buildCampaignLandingPage({
-          templateKey: tplKey,
-          headline: campaign.headline,
-          campaignName: campaign.campaign_name,
-          offerCta: campaign.offer_cta,
-        }),
+        templatePage,
       })
       await tx.query('UPDATE marketing_campaign SET landing_page_id = $3::uuid, updated_at = now() WHERE tenant_id = $1::uuid AND id = $2::uuid', [
         session.tenantId,
@@ -1242,10 +1601,14 @@ export async function POST(request: Request): Promise<Response> {
         headline: string
         offer_cta: string
         template_key: string
+        start_date: string | null
+        end_date: string | null
         landing_page_id: string | null
       }>(
         `SELECT (campaign_type IS NOT NULL AND objective IS NOT NULL AND start_date IS NOT NULL AND end_date IS NOT NULL) AS complete,
-                campaign_name, landing_slug, headline, offer_cta, template_key, landing_page_id::text AS landing_page_id
+                campaign_name, landing_slug, headline, offer_cta, template_key,
+                start_date::text AS start_date, end_date::text AS end_date,
+                landing_page_id::text AS landing_page_id
            FROM marketing_campaign WHERE tenant_id = $1::uuid AND id = $2::uuid FOR UPDATE`,
         [session.tenantId, campaignId],
       )
@@ -1268,17 +1631,27 @@ export async function POST(request: Request): Promise<Response> {
       if (!landingPageId) {
         const tplKey: CampaignTemplateKey =
           campaign.template_key === 'TRADE_SHOW_BOOTH' || campaign.template_key === 'SEASONAL_PROMO' ? campaign.template_key : 'PRODUCT_LAUNCH'
+        const tenantName = await readTenantDisplayNameInTx(tx)
+        const templatePage = buildCampaignLandingPage({
+          templateKey: tplKey,
+          headline: campaign.headline,
+          campaignName: campaign.campaign_name,
+          offerCta: campaign.offer_cta,
+          startDate: campaign.start_date,
+          endDate: campaign.end_date,
+          tenantName,
+        })
+        if (
+          !(await validateCampaignClaimsInTx(tx, [campaign.campaign_name, campaign.headline, campaign.offer_cta, extractPageDataVisibleText(templatePage)]))
+        ) {
+          return
+        }
         const created = await createSitePageInTx(tx, session, {
           route: `/lp/${campaign.landing_slug}`,
           pageType: 'CUSTOM',
           locale: site.defaultLocale,
           title: campaign.headline,
-          templatePage: buildCampaignLandingPage({
-            templateKey: tplKey,
-            headline: campaign.headline,
-            campaignName: campaign.campaign_name,
-            offerCta: campaign.offer_cta,
-          }),
+          templatePage,
         })
         landingPageId = created.pageId
         await tx.query('UPDATE marketing_campaign SET landing_page_id = $3::uuid, updated_at = now() WHERE tenant_id = $1::uuid AND id = $2::uuid', [
@@ -1286,6 +1659,20 @@ export async function POST(request: Request): Promise<Response> {
           campaignId,
           landingPageId,
         ])
+      } else {
+        const existingSnap = await readPagePublishSnapshotInTx(tx, session.tenantId, landingPageId, site.defaultLocale)
+        const liveExisting = existingSnap ? null : await findLiveReleasePage(tx, session.tenantId, landingPageId)
+        const pageForCheck = existingSnap?.page ?? liveExisting?.document ?? null
+        if (
+          !(await validateCampaignClaimsInTx(tx, [
+            campaign.campaign_name,
+            campaign.headline,
+            campaign.offer_cta,
+            ...(pageForCheck ? [extractPageDataVisibleText(pageForCheck)] : []),
+          ]))
+        ) {
+          return
+        }
       }
 
       const live = await findLiveReleasePage(tx, session.tenantId, landingPageId)
@@ -1326,8 +1713,15 @@ export async function POST(request: Request): Promise<Response> {
         errorResp = { status: 400, body: { code: 'invalid_campaign_status_update' } }
         return
       }
-      const found = await tx.query<{ complete: boolean; landing_page_id: string | null }>(
+      const found = await tx.query<{
+        complete: boolean
+        campaign_name: string
+        headline: string
+        offer_cta: string
+        landing_page_id: string | null
+      }>(
         `SELECT (campaign_type IS NOT NULL AND objective IS NOT NULL AND start_date IS NOT NULL AND end_date IS NOT NULL) AS complete,
+                campaign_name, headline, offer_cta,
                 landing_page_id::text AS landing_page_id
            FROM marketing_campaign WHERE tenant_id = $1::uuid AND id = $2::uuid FOR UPDATE`,
         [session.tenantId, campaignId],
@@ -1350,6 +1744,11 @@ export async function POST(request: Request): Promise<Response> {
         const live = campaign.landing_page_id ? await findLiveReleasePage(tx, session.tenantId, campaign.landing_page_id) : null
         if (!live) {
           errorResp = { status: 409, body: { code: 'landing_release_required' } }
+          return
+        }
+        if (
+          !(await validateCampaignClaimsInTx(tx, [campaign.campaign_name, campaign.headline, campaign.offer_cta, extractPageDataVisibleText(live.document)]))
+        ) {
           return
         }
         activatedReleaseId = live.releaseId
@@ -1404,17 +1803,20 @@ export async function POST(request: Request): Promise<Response> {
         onlyTargetPage: job.kind === 'campaign' && job.onlyTargetPage,
       })
     } catch (err) {
-      if (job.holdAsDraftOnFailure) {
-        if (job.kind === 'article') {
-          await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
+      if (job.kind === 'article') {
+        await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
+          await detachUnliveArticlePageInTx(tx, job.articleId, job.pageId)
+          if (job.holdAsDraftOnFailure) {
             await tx.query(
               `UPDATE content_hub_article
                   SET auto_publish_blocked_reason = 'site_publish_failed', updated_at = now()
                 WHERE tenant_id = $1::uuid AND id = $2::uuid`,
               [session.tenantId, job.articleId],
             )
-          })
-        }
+          }
+        })
+      }
+      if (job.holdAsDraftOnFailure) {
         const target = new URL(safeReturn, url.origin)
         if (wantsHtmlNavigation && job.kind === 'campaign') target.searchParams.set('notice', 'draft_saved_publish_pending')
         return NextResponse.redirect(target, 303)
@@ -1423,17 +1825,20 @@ export async function POST(request: Request): Promise<Response> {
     }
 
     if (!pub.ok) {
-      if (job.holdAsDraftOnFailure) {
-        if (job.kind === 'article') {
-          await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
+      if (job.kind === 'article') {
+        await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
+          await detachUnliveArticlePageInTx(tx, job.articleId, job.pageId)
+          if (job.holdAsDraftOnFailure) {
             await tx.query(
               `UPDATE content_hub_article
                   SET auto_publish_blocked_reason = $3, updated_at = now()
                 WHERE tenant_id = $1::uuid AND id = $2::uuid`,
               [session.tenantId, job.articleId, `site_publish_${pub.code}`],
             )
-          })
-        }
+          }
+        })
+      }
+      if (job.holdAsDraftOnFailure) {
         const target = new URL(safeReturn, url.origin)
         if (wantsHtmlNavigation && job.kind === 'campaign') {
           target.searchParams.set('notice', pub.code === 'live_site_required' ? 'draft_saved_publish_site_first' : 'draft_saved_publish_pending')
@@ -1458,6 +1863,7 @@ export async function POST(request: Request): Promise<Response> {
         }
         const policy = await readContentPolicyInTx(tx, session.tenantId, job.articleId)
         if (policy.publishedThisMonthCount >= policy.monthlyCap) {
+          await detachUnliveArticlePageInTx(tx, job.articleId, row.site_page_id)
           if (job.holdAsDraftOnFailure) {
             await tx.query(
               `UPDATE content_hub_article SET auto_publish_blocked_reason = 'monthly_article_cap_reached', updated_at = now()
@@ -1485,6 +1891,10 @@ export async function POST(request: Request): Promise<Response> {
             WHERE tenant_id = $1::uuid AND id = $2::uuid`,
           [session.tenantId, job.articleId, liveReleaseId, job.trigger],
         )
+        await refreshSplitSocialPostsOnPublishInTx(tx, job.articleId, row)
+        if (policy.publishedThisMonthCount + 1 >= policy.monthlyCap) {
+          await detachCapHeldDraftArticlePagesInTx(tx, job.articleId)
+        }
       } else {
         const live = await findLiveReleasePage(tx, session.tenantId, job.pageId)
         if (!live) {

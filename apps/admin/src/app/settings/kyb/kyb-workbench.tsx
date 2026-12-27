@@ -22,6 +22,7 @@ import {
   type KybHttpErrorCode,
   type KybLicenseFileCandidate,
   type KybResolvedStatus,
+  type KybServerContextInput,
   type KybStoredDraft,
   type KybSubmissionPayload,
   type KybSubmissionReceipt,
@@ -39,6 +40,7 @@ export interface KybWorkbenchProps {
   readonly locale: EnabledAdminLocale
   readonly onSubmitMaterials?: (payload: KybSubmissionPayload) => Promise<KybSubmissionReceipt>
   readonly draftStorageKey?: string
+  readonly serverContext?: KybServerContextInput | null
 }
 
 type LoadState =
@@ -121,7 +123,7 @@ function computeTierStepState(currentTier: KybTrustTier, targetTier: KybTrustTie
   return 'upcoming'
 }
 
-export function KybWorkbench({ locale, onSubmitMaterials, draftStorageKey = KYB_DRAFT_STORAGE_KEY }: KybWorkbenchProps) {
+export function KybWorkbench({ locale, onSubmitMaterials, draftStorageKey = KYB_DRAFT_STORAGE_KEY, serverContext = null }: KybWorkbenchProps) {
   const copy: KybCopy = locale === 'en' ? enMessages : zhMessages
   const rawId = useId()
   const idPrefix = `kyb-${rawId.replace(/[^a-zA-Z0-9_-]/g, '') || 'form'}`
@@ -446,7 +448,21 @@ export function KybWorkbench({ locale, onSubmitMaterials, draftStorageKey = KYB_
     )
   }
 
-  const resolved = loadState.status
+  const rawResolved = loadState.status
+  const itemLabels: Readonly<Record<string, string>> = copy.supplementItemLabels
+  const serverRequestedItems = (serverContext?.merchantRequest?.items ?? []).map((code) =>
+    Object.hasOwn(itemLabels, code) ? (itemLabels[code] as string) : code,
+  )
+  const resolved: KybResolvedStatus = serverContext
+    ? {
+        ...rawResolved,
+        trustTier: serverContext.trustTier,
+        supplementNote: rawResolved.supplementNote ?? (rawResolved.phase === 'NEEDS_INFO' ? (serverContext.merchantRequest?.note ?? null) : null),
+        requiredItems: rawResolved.requiredItems.length > 0 ? rawResolved.requiredItems : rawResolved.phase === 'NEEDS_INFO' ? serverRequestedItems : [],
+        submittedSnapshot: rawResolved.submittedSnapshot ?? serverContext.submittedSnapshot,
+      }
+    : rawResolved
+  const rejectionReviewerNote = resolved.phase === 'REJECTED' ? (serverContext?.merchantRequest?.note ?? null) : null
   const activeErrorFields = KYB_ORDERED_FIELDS.filter((field) => Boolean(errors[field]))
   const showErrorSummary = submitAttempted && activeErrorFields.length > 0
   const isPassivePhase = resolved.phase === 'APPROVED' || resolved.phase === 'IN_REVIEW'
@@ -649,6 +665,11 @@ export function KybWorkbench({ locale, onSubmitMaterials, draftStorageKey = KYB_
             <div className="min-w-0 space-y-1">
               <h3 className="text-base font-semibold text-info [overflow-wrap:anywhere]">{copy.callouts.inReviewTitle}</h3>
               <p className="text-sm leading-relaxed text-ink [overflow-wrap:anywhere]">{copy.callouts.inReviewDesc}</p>
+              {resolved.appealUsed ? (
+                <p data-kyb-appeal-in-review="true" className="text-xs font-semibold text-info [overflow-wrap:anywhere]">
+                  {copy.callouts.appealInReviewNotice}
+                </p>
+              ) : null}
               {resolved.reviewRound !== null ? (
                 <p className="text-xs font-medium text-ink-muted">
                   {copy.matrix.reviewRoundLabel}: <span className="tabular-nums">{resolved.reviewRound}</span>
@@ -770,11 +791,26 @@ export function KybWorkbench({ locale, onSubmitMaterials, draftStorageKey = KYB_
 
         {/* 已驳回态（REJECTED） */}
         {resolved.phase === 'REJECTED' ? (
-          <div data-kyb-rejected-callout="true" className="min-w-0 space-y-1.5 rounded-[var(--radius-control)] border border-danger/40 bg-danger-soft p-4">
-            <h3 className="text-base font-semibold text-danger [overflow-wrap:anywhere]">{copy.callouts.rejectedTitle}</h3>
-            <p className="text-sm leading-relaxed text-ink [overflow-wrap:anywhere]">
-              {resolved.appealUsed ? copy.callouts.rejectedAppealExhausted : copy.callouts.rejectedAppealAvailable}
-            </p>
+          <div data-kyb-rejected-callout="true" className="min-w-0 space-y-3 rounded-[var(--radius-control)] border border-danger/40 bg-danger-soft p-4">
+            <div className="min-w-0 space-y-1.5">
+              <h3 className="text-base font-semibold text-danger [overflow-wrap:anywhere]">{copy.callouts.rejectedTitle}</h3>
+              {rejectionReviewerNote ? (
+                <div className="min-w-0 rounded-[var(--radius-control)] border border-danger/40 bg-surface p-3">
+                  <p className="text-xs font-semibold text-danger">{copy.callouts.rejectedNoteLabel}</p>
+                  <p className="mt-1 text-sm leading-relaxed text-ink [overflow-wrap:anywhere]">{rejectionReviewerNote}</p>
+                </div>
+              ) : null}
+              <p className="text-sm leading-relaxed text-ink [overflow-wrap:anywhere]">
+                {resolved.appealUsed ? copy.callouts.rejectedAppealExhausted : copy.callouts.rejectedAppealAvailable}
+              </p>
+            </div>
+            {!resolved.appealUsed ? (
+              <div>
+                <Button asChild variant="outline" className="min-h-11">
+                  <Link href="/settings/verification">{copy.callouts.openVerificationAppealCta}</Link>
+                </Button>
+              </div>
+            ) : null}
           </div>
         ) : null}
       </section>

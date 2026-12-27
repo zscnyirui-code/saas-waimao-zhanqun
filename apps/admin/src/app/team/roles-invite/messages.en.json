@@ -58,7 +58,7 @@
     "owner": "Owner",
     "admin": "Admin",
     "member": "Member",
-    "viewer": "Viewer"
+    "viewer": "Read-only Viewer"
   },
   "roleSummaries": {
     "owner": "Full organization governance across site publishing, quote approvals, wallet billing, and owner appointments.",

@@ -1,6 +1,7 @@
 'use client'
 
 import { type ChangeEvent, type FormEvent, type KeyboardEvent, type RefObject, useCallback, useEffect, useId, useRef } from 'react'
+import { useDropzone } from 'react-dropzone'
 import { Icon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -224,8 +225,36 @@ export function TransferSlipDrawerDialog({
       name: selected.name,
       size: selected.size,
       type: selected.type,
+      rawFile: selected,
     })
   }
+
+  const {
+    getRootProps,
+    isDragActive: dropzoneDragActive,
+    isDragReject: dropzoneDragReject,
+  } = useDropzone({
+    noClick: true,
+    noKeyboard: true,
+    multiple: false,
+    disabled: isSubmitting,
+    accept: {
+      'application/pdf': ['.pdf'],
+      'image/png': ['.png'],
+      'image/jpeg': ['.jpg', '.jpeg'],
+    },
+    onDrop: (accepted, rejected) => {
+      const candidate = accepted[0] ?? rejected[0]?.file ?? null
+      if (!candidate) return
+      onVoucherFileChange({
+        name: candidate.name,
+        size: candidate.size,
+        type: candidate.type,
+        rawFile: candidate,
+      })
+      onFieldBlur('voucherFile')
+    },
+  })
 
   const showAmountError = (validationAttempted || Boolean(touchedFields.amountMajor)) && Boolean(fieldErrors.amountMajor)
   const showPayerError = (validationAttempted || Boolean(touchedFields.payerAccountName)) && Boolean(fieldErrors.payerAccountName)
@@ -413,21 +442,35 @@ export function TransferSlipDrawerDialog({
                 <label htmlFor={fileId} className="block type-body-strong text-ink">
                   {copy.fields.voucherFile.label}
                 </label>
-                <input
-                  id={fileId}
-                  name="voucherFile"
-                  type="file"
-                  accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
-                  disabled={isSubmitting}
-                  aria-invalid={fileErrorText ? 'true' : undefined}
-                  aria-describedby={fileErrorText ? `${fileHintId} ${fileErrId}` : fileHintId}
-                  onChange={handleFileInputChange}
-                  onBlur={() => onFieldBlur('voucherFile')}
+                <div
+                  {...getRootProps()}
+                  data-dropzone="transfer-slip"
+                  data-dropzone-active={dropzoneDragActive ? 'true' : undefined}
                   className={cn(
-                    'min-h-11 w-full min-w-0 rounded-[var(--radius-control)] border bg-surface px-3 py-2 type-caption text-ink file:mr-3 file:rounded-[var(--radius-control)] file:border-0 file:bg-surface-muted file:px-3 file:py-1.5 file:text-ink disabled:opacity-55',
-                    fileErrorText ? 'border-danger' : 'border-line',
+                    'rounded-[var(--radius-control)] border border-dashed p-2 transition-colors motion-reduce:transition-none',
+                    dropzoneDragReject || fileErrorText
+                      ? 'border-danger bg-danger-soft'
+                      : dropzoneDragActive
+                        ? 'border-brand bg-surface-hover'
+                        : 'border-line bg-canvas',
                   )}
-                />
+                >
+                  <input
+                    id={fileId}
+                    name="voucherFile"
+                    type="file"
+                    accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
+                    disabled={isSubmitting}
+                    aria-invalid={fileErrorText ? 'true' : undefined}
+                    aria-describedby={fileErrorText ? `${fileHintId} ${fileErrId}` : fileHintId}
+                    onChange={handleFileInputChange}
+                    onBlur={() => onFieldBlur('voucherFile')}
+                    className={cn(
+                      'min-h-11 w-full min-w-0 rounded-[var(--radius-control)] border bg-surface px-3 py-2 type-caption text-ink file:mr-3 file:rounded-[var(--radius-control)] file:border-0 file:bg-surface-muted file:px-3 file:py-1.5 file:text-ink disabled:opacity-55',
+                      fileErrorText ? 'border-danger' : 'border-line',
+                    )}
+                  />
+                </div>
                 <p id={fileHintId} className="type-caption text-ink-muted [overflow-wrap:anywhere]">
                   {copy.fields.voucherFile.hint}
                 </p>

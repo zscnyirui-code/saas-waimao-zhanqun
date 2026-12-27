@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2233 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2239 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 2 |
-| 就绪（ready） | 430 |
+| 就绪（ready） | 436 |
 | 进行中（in_progress） | 2 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -24,7 +24,7 @@
 | TRACK4-MARKETING-EVIDENCE-GATES | Track 4: marketing publish, lead capture and activation need confirmed facts and the live release | fix | P0 |  | F6 | claude.zvjfn2 |  |  |
 | TRACK5-GROWTH-BLOCKED-FIXES | Track 5: growth eligibility, search provenance, API key scope and capture retry fixes | fix | P0 |  | D6 | claude.track5 |  |  |
 
-## 就绪（ready）· 430
+## 就绪（ready）· 436
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -79,6 +79,7 @@
 | ADM-DEAL-CREATE-REAL | Merchants can add deals, so open deals and follow-ups have records | feature | P0 |  | D4 |  |  |  |
 | ADM-DEVICES-SESSIONS-REAL | Device pages use real sessions and real passkeys | feature | P0 |  | A1 |  |  |  |
 | ADM-DIALOGS-SENDER-BLOCK-REAL | Blocked senders and domains go straight to Spam in that workspace | feature | P0 |  | D2 |  |  |  |
+| ADM-DRAFT-QUOTE-VALIDITY-BUDGET | Bilingual inquiry reply draft generation, quote validity & sent line viewing, payment refusal reasons, and wallet budget persistence (D-52, D-30, D-31, D-32, D-13) | feature | P0 |  | D3 |  |  |  |
 | ADM-EDITOR-AI-CHARGE-SHOWN | The editor shows what an AI edit was charged | feature | P0 |  | C3 |  |  |  |
 | ADM-EDITOR-PANEL-EDITS-SAVED | Text typed in the editor side panel is saved and published | feature | P0 |  | C3 |  |  |  |
 | ADM-EDITOR-ROLE-DESIGNER-LOCALE | Only roles that may edit pages can create or save the home draft; form designer reads the site language | feature | P0 |  | C3 |  |  |  |
@@ -114,6 +115,7 @@
 | ADM-LEGAL-PAGES-REAL | Onboarding check names the stored agreement versions waiting for a signature | feature | P0 |  | A1 |  |  |  |
 | ADM-LISTS-REACH-OLD-RECORDS | Lists reach records older than the first page | feature | P0 |  | D2 |  |  |  |
 | ADM-LOGIN-SIGNUP-HANDOFF | Unknown emails at sign-in are led to sign-up | feature | P0 |  | A1 |  |  |  |
+| ADM-MARKETING-CAP-CLAIMS-OUTREACH | Fix cap-held article leak (D-100), unbacked campaign landing claims (D-88), outreach unsubscribe host & statutory footer provenance (D-95/D-96), and article social post splitting (D-93) | feature | P0 |  | F6 |  |  |  |
 | ADM-MARKETING-KILL-SWITCH-REAL | Marketing kill switch really pauses automation | feature | P0 |  | F3 |  |  |  |
 | ADM-MARKETING-PLAN-ACCOUNTS-REAL | Posting plan is stored and the accounts page shows only stored accounts | feature | P0 |  | F2 |  |  |  |
 | ADM-MARKETING-POST-DRAFTS | Marketing overview and post drafts work on stored data | feature | P0 |  | F2 |  |  |  |
@@ -421,6 +423,10 @@
 | A6-QUIET-HOURS-ZONE-AND-HELD-MAIL-STATUS | Quiet hours follow the member's time zone and held mail says so | fix | P1 |  | A6-04 |  |  |  |
 | A7-OPS-TICKET-LIST-AND-QUEUE-LINKS | List all support tickets and open each queue row in Ops | fix | P1 |  | A7-02 |  |  |  |
 | A7-PUBLIC-HELP-ARTICLES | Show published Ops help articles in the public help center | fix | P1 |  | A7-01 |  |  |  |
+| ADM-ANALYTICS-WEEKLY-APPROVALS-SUMMARY | Fix UB3 D-19 pageviews live+rollup merge, D-83 weekly report human member selection, D-59 approvals pause scope copy, and D-84 summary cards count parity & filtered queue panel | feature | P1 |  |  |  |  |  |
+| ADM-AUTH-KYB-ROLES-ACTION-LINKS | Fix English login/recovery CJK, verified pending-MFA banner gate, KYB dual-page sync, canonical role labels, and honest action-link copy | feature | P1 |  | A1 |  |  |  |
+| ADM-SITE-PREVIEW-MOBILE-ROLLBACK-TEMPLATES | Fix merchant editor preview, simple mobile block hide/unhide, release visual rollback, and template suite draft materialization | fix | P1 |  | C3 |  |  |  |
+| ADM-WALLET-BUDGETS-COSTCAP-REFUND-SLIP | Enforce AI category budgets (D-50), persist PostgreSQL cost-cap thresholds & holds (D-48), align wallet refundable balance (D-15), and wire real transfer-slip file upload (D-49) | fix | P1 |  | A5 |  |  |  |
 | ADM-WALLET-DOMAIN-HONESTY | Fix wallet budget/transfer/unopened currency honesty (#131/#137/#138/#139) and show platform subdomain on /site/domains (#117) | fix | P1 |  | A5 |  |  |  |
 | B1-EVERY-SOURCE-FILE-SHOWS-ITS-STATE | Show every uploaded file with its real state and refuse disguised files | fix | P1 |  | B1-12 |  |  |  |
 | B2-FACT-TYPES-AND-SKIPPED-FACTS | Keep fact value types and skipped facts in the fact ledger | fix | P1 |  | B2 |  |  |  |

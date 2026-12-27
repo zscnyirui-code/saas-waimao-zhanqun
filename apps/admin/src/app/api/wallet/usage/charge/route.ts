@@ -9,6 +9,7 @@ import {
   requireJsonMutationSession,
 } from '@/server/api-http'
 import { getDb } from '@/server/db'
+import { executeGovernedMeteredUsageChargeInTx } from '@/server/wallet-medium-pg'
 import { loadWalletOverview } from '@/server/wallet-overview'
 import { WALLET_READ_ROLES } from '@/server/wallet-roles'
 import { requireActiveMemberRole, toShortWalletCode } from '../../_shared'
@@ -32,6 +33,11 @@ export const METERED_WALLET_TASKS = [
     category: 'copy',
   },
   {
+    taskKey: 'site_chat.ai_reply',
+    chargeKind: 'MODEL',
+    category: 'copy',
+  },
+  {
     taskKey: 'social.aggregator_publish',
     chargeKind: 'THIRD_PARTY',
     category: 'publish',
@@ -44,7 +50,14 @@ export const METERED_WALLET_TASKS = [
 ] as const
 
 const ExecuteUsageChargeSchema = z.object({
-  taskKey: z.enum(['inquiry.ai_reply_draft', 'catalog.multilingual_translate', 'weekly_report.ai_summary', 'social.aggregator_publish', 'kyb.entity_check']),
+  taskKey: z.enum([
+    'inquiry.ai_reply_draft',
+    'catalog.multilingual_translate',
+    'weekly_report.ai_summary',
+    'site_chat.ai_reply',
+    'social.aggregator_publish',
+    'kyb.entity_check',
+  ]),
   idempotencyKey: z
     .string()
     .trim()
@@ -52,28 +65,8 @@ const ExecuteUsageChargeSchema = z.object({
     .max(180)
     .regex(/^[A-Za-z0-9._:-]+$/),
   units: z.number().int().min(1).max(100).default(1),
+  confirmAboveThreshold: z.boolean().optional(),
 })
-
-interface RawRpcChargeOutcome {
-  readonly ok?: boolean
-  readonly code?: string
-  readonly deduplicated?: boolean
-  readonly usageChargeId?: string
-  readonly ledgerEntryId?: string
-  readonly taskKey?: string
-  readonly chargeKind?: string
-  readonly currency?: string
-  readonly costMicros?: string
-  readonly priceMicros?: string
-  readonly amountMicros?: string
-  readonly availableMicros?: string
-  readonly requiredMicros?: string
-  readonly monthlySpendMicros?: string
-  readonly monthlyCapMicros?: string
-  readonly monthlySpentMicros?: string
-  readonly shortfallMicros?: string
-  readonly consumedOverrunGrantId?: string | null
-}
 
 export async function GET(request: Request): Promise<Response> {
   try {
@@ -102,7 +95,7 @@ export async function POST(request: Request): Promise<Response> {
     if (!parsed.success) return jsonFailure('invalid_input')
 
     const { session } = gated
-    const { taskKey, idempotencyKey, units } = parsed.data
+    const { taskKey, idempotencyKey, units, confirmAboveThreshold } = parsed.data
     const db = await getDb()
 
     // Roles without the wallet still do charged work; they are told the outcome, never the figures
@@ -114,15 +107,12 @@ export async function POST(request: Request): Promise<Response> {
         return { ok: false, code: 'forbidden_viewer' } as const
       }
 
-      const rpcRes = await tx.query<{ payload: RawRpcChargeOutcome }>('SELECT a5_execute_metered_usage_charge($1, $2, $3::int) AS payload', [
+      const payload = await executeGovernedMeteredUsageChargeInTx(tx, session, {
         taskKey,
         idempotencyKey,
         units,
-      ])
-      const payload = rpcRes.rows[0]?.payload
-      if (!payload) {
-        return { ok: false, code: 'tariff_unavailable' } as const
-      }
+        confirmAboveThreshold,
+      })
 
       if (payload.ok && !payload.deduplicated && payload.usageChargeId) {
         await tx.query(
@@ -171,12 +161,30 @@ export async function POST(request: Request): Promise<Response> {
           {
             code: 'budget_frozen',
             error: 'budget_frozen',
+            ...(outcome.budgetScope ? { budgetScope: outcome.budgetScope } : {}),
+            ...(outcome.period ? { period: outcome.period } : {}),
             ...(seesWallet && {
               currency: outcome.currency ?? null,
               monthlyCapMicros: outcome.monthlyCapMicros ?? '0',
               monthlySpentMicros: outcome.monthlySpentMicros ?? '0',
+              ...(outcome.dailyCapMicros ? { dailyCapMicros: outcome.dailyCapMicros } : {}),
+              ...(outcome.dailySpentMicros ? { dailySpentMicros: outcome.dailySpentMicros } : {}),
               requiredMicros: outcome.requiredMicros ?? '0',
               shortfallMicros: outcome.shortfallMicros ?? '0',
+            }),
+          },
+          { status: 409, headers: NO_STORE_HEADERS },
+        )
+      }
+      if (outcome.code === 'cost_cap_confirmation_required') {
+        return Response.json(
+          {
+            code: 'cost_cap_confirmation_required',
+            error: 'cost_cap_confirmation_required',
+            ...(seesWallet && {
+              currency: outcome.currency ?? null,
+              thresholdMicros: outcome.thresholdMicros ?? '0',
+              requiredMicros: outcome.requiredMicros ?? '0',
             }),
           },
           { status: 409, headers: NO_STORE_HEADERS },

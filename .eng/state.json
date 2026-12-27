@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "9ea551f2d205f92b350542cb3de87cb6db265c58e76319a889ac497324e1f8c9",
+  "head": "345fa806f4ee24e41468e254ac425d1c564271a835d2235c4c4739f59e528e7b",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 13197,
+  "seq": 13209,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -28159,6 +28159,26 @@
       "title": "商户后台：展示已记录的流量来源和浏览量",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "ADM-ANALYTICS-WEEKLY-APPROVALS-SUMMARY": {
+      "attempts": 0,
+      "created_at": "2026-12-27T10:48:33.394Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-ANALYTICS-WEEKLY-APPROVALS-SUMMARY",
+      "kind": "feature",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "Resolved UB3 Wave 3 lane4 MEDIUM items D-19, D-83, D-59, and D-84. D-19 merges rolled-up analytics_daily and live analytics_event PAGE_VIEW rows via GREATEST per UTC day across readOverviewFigures, readDailyPageviews, /analytics/weekly SSR, and /api/analytics/traffic-sources. D-83 eliminates raw 36-char UUID recipient prompts by populating active workspace members from membership JOIN user_account and resolving member email or userId in POST /api/reports/weekly/recipients. D-59 removes overpromises on /automation/approvals and states accurately that the pause switch freezes active autopilot grants and holds queued automated social tasks only. D-84 aligns /dashboard-summary card labels & fallback counts with filtered queue endpoints and opens an inline pre-filtered queue panel on card click.",
+          "ts": "2026-12-27T10:48:33.829Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "Fix UB3 D-19 pageviews live+rollup merge, D-83 weekly report human member selection, D-59 approvals pause scope copy, and D-84 summary cards count parity & filtered queue panel",
+      "updated_at": "2026-12-27T10:48:33.829Z"
+    },
     "ADM-ANALYTICS-WEEKLY-UI": {
       "accept": "新增 /analytics/weekly 独立工作台直连 GET /api/analytics/pageviews、GET /api/analytics/top-products 与 GET/POST/DELETE /api/reports/weekly/recipients，overview-panel 增加 /analytics/weekly 纯深链并严格兼容既有锁测，遵循 Tokens v2、min-h-11 与中英双语对称。",
       "attempts": 0,
@@ -28789,6 +28809,28 @@
       "status_reason": "主线已合入交付（commit d78342e59）",
       "title": "商户后台 /settings/audit 审计日志多维筛选、403 无权态与二次验证导出工作台（UI-MB-08 / P1）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "ADM-AUTH-KYB-ROLES-ACTION-LINKS": {
+      "accept": "apps/admin/tests/ub2-auth-kyb-roles-action-links.test.ts and all locked admin/www tests pass 100%",
+      "attempts": 0,
+      "created_at": "2026-12-27T10:46:21.468Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-AUTH-KYB-ROLES-ACTION-LINKS",
+      "kind": "feature",
+      "module": "A1",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "MWG guidance consulted (sms-otp-form, forms). D-04: verified /login zero-CJK in English (prior signup prompt fix in ffdb4a849), replaced Chinese AppError strings in server/auth.ts, and honored ?locale=en on /login/recover. D-05: added server-side hasPendingSecondFactorSession(token) against PostgreSQL session (allowPendingMfa) so /login/recover fails closed with honest unverifiedFactorBanner unless email OTP was verified on the server (retaining OneTimeCodeInput / input-otp). D-51: added shared readMerchantKybServerContext(db, session) reading PostgreSQL tenant.trust_level + kyb_case + kyb_document so /settings/kyb and /settings/verification share one source of truth. D-44: unified canonical role display names across /settings/members, /settings/members-audit, /settings/security, /team/roles-invite, and /team/member-offboard in en & zh-CN. D-110: removed false Single-Use Signed Action Link promise on www /action/[token] and stated honestly that approvals happen in authenticated Merchant Admin or mobile approval workbench.",
+          "ts": "2026-12-27T10:46:21.918Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "Fix English login/recovery CJK, verified pending-MFA banner gate, KYB dual-page sync, canonical role labels, and honest action-link copy",
+      "updated_at": "2026-12-27T10:46:21.918Z"
     },
     "ADM-AUTOMATION-APPROVALS-UI": {
       "accept": "独占路径 apps/admin/src/app/automation/approvals/**、apps/admin/tests/adm-automation-approvals-ui.test.ts、.eng/test-locks/adm-automation-approvals-ui-tests.json 与 .eng/inbox/ADM-AUTOMATION-APPROVALS-UI.json（零触碰 apps/admin/src/app/automation/page.tsx 等兄弟路径）：1) 实现待人工审批队列（UI-DK-15），支持按风险等级（HIGH / MEDIUM / LOW）与四类动作（SITE_PATCH / QUOTE_FOLLOW_UP / SOCIAL_DRAFT / INQUIRY_ESCALATION）交叉筛选，展示拟执行动作预览、影响范围、到期倒计时与指向 /automation 全局急停开关的诚实深链，覆盖加载骨架、真实空态、筛选零匹配态、404 待接入兜底态与 503 错误就地重试；2) 实现基于原生 <dialog>（零冗余 role=dialog / aria-modal）的批准/驳回二次确认模态框，驳回强制要求 >= 4 字符非空原因，高风险批准强制要求显式勾选影响范围确认，关闭精准归还触发焦点；3) 展示 L0–L3 自动执行级别矩阵、升级建议与依据指标、常设授权摘要、询盘首封自动回复撤销窗口及运行中工作流列表；4) 满足 requireSession()、isUnprovisionedLocalDemoSession -> LocalDemoNotice 守卫、loading.tsx / 'use client' error.tsx 边界、Tokens v2 零硬编码色值、全交互控件 min-h-11（>=44px）、zh-CN/en 100% 键集对齐且英文零中文残留、全 DOM（textContent 与 innerHTML）零原始 36 位 UUID 泄漏，J2-03 独立锁测全绿。",
@@ -30481,6 +30523,28 @@
       "status_reason": "主线已合入交付（commit f2cdc0a9b）",
       "title": "拒付举证、水单流水匹配与退款授权检查工作台（UI-MB-13b / P1）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "ADM-DRAFT-QUOTE-VALIDITY-BUDGET": {
+      "accept": "Generating a bilingual reply draft calls server-side fact-grounded drafting and translation, persists an AI reply_draft row with merchant UI translationLocale, and re-generates on language/tone changes; expired quote validity dates fail closed with expired_validity instead of silently resetting to +14 days; viewing a sent quote displays quoted line items read-only; refused payment requests surface specific localized reasons and allowlisted domains; wallet budget saves and reads back warningRatioPct, lowBalanceThresholdMinor, hardStopOnCap, zeroBalanceToastEnabled, and zeroBalanceInboxEnabled across PUT, reconcile GET, and SSR reload.",
+      "attempts": 0,
+      "created_at": "2026-12-27T10:18:27.359Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-DRAFT-QUOTE-VALIDITY-BUDGET",
+      "kind": "feature",
+      "module": "D3",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "Verified against PGlite + route handlers + React UI in apps/admin/tests/ub1-bilingual-draft-quote-budget.test.ts; nothing marked passed before live verification.",
+          "ts": "2026-12-27T10:18:27.752Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Bilingual inquiry reply draft generation, quote validity & sent line viewing, payment refusal reasons, and wallet budget persistence (D-52, D-30, D-31, D-32, D-13)",
+      "updated_at": "2026-12-27T10:18:27.752Z"
     },
     "ADM-EDITOR-AI-CHARGE-SHOWN": {
       "accept": "Real API plus database read-back on the deployed SHA; wrong role and other workspace refused",
@@ -34598,6 +34662,28 @@
       "status": "ready",
       "title": "Unknown emails at sign-in are led to sign-up",
       "updated_at": "2026-12-26T10:56:01.341Z"
+    },
+    "ADM-MARKETING-CAP-CLAIMS-OUTREACH": {
+      "accept": "Cap-held or unapproved draft articles never leave unlive page rows compiled by subsequent site publishes; campaigns save as reviewable drafts with zero unbacked claims and enforce fact-backed claim validation before publish/activation; outreach resolves real public unsubscribe origins (failing closed on localhost/test hosts) and enforces real physical postal addresses plus honest recorded provenance disclosures; split social posts produce clean copy without dead draft URLs, sync to /marketing/posts, and support inline editing and copying.",
+      "attempts": 0,
+      "created_at": "2026-12-27T10:24:51.530Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-MARKETING-CAP-CLAIMS-OUTREACH",
+      "kind": "feature",
+      "module": "F6",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "Fixed 5 defects in Wave 1 Lane 2: (1) D-100: check monthly_article_cap_reached before creating/updating public.page rows and detach any unlive site_page_id on cap hold or publish failure so cap-held drafts never leak into subsequent site publishes; (2) D-88: remove unconfirmed OEM capability copy from PRODUCT_LAUNCH template, ground landing copy in campaign schedule and verified tenant name, remove autoCreateLanding=true from /marketing/campaigns UI form so campaigns save as reviewable drafts first, add update_campaign_draft, and enforce blockedCampaignClaims + unsafe link checks across campaign landing creation/publish/activation; (3) D-95: resolve real public admin origin from configured env and forwarded request headers without any .test fallback and fail closed with 422 unsubscribe_public_origin_unconfigured on unresolvable hosts; (4) D-96: validate real physical postal addresses across confirmed COMPANY facts (via displayFactValue), company_profile, and invoice_profile.registered_address (rejecting placeholders/bare country codes), and state honest recorded contact provenance without false prior opt-in claims; (5) D-93: strip markdown heading/code/image noise and duplicate summaries when splitting articles into social posts, omit dead 404 URLs while DRAFT (auto-upgrading on publish), sync drafts into social_post_draft (/marketing/posts), and add inline edit/copy/queue controls in Content Hub. Test: apps/admin/tests/ub1-marketing-cap-claims-outreach.test.ts.",
+          "ts": "2026-12-27T10:24:51.868Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Fix cap-held article leak (D-100), unbacked campaign landing claims (D-88), outreach unsubscribe host & statutory footer provenance (D-95/D-96), and article social post splitting (D-93)",
+      "updated_at": "2026-12-27T10:24:51.868Z"
     },
     "ADM-MARKETING-KILL-SWITCH-REAL": {
       "accept": "#50 /marketing/kill-switch: pause and resume persist and stop automatic posts and comment replies",
@@ -40197,6 +40283,28 @@
       "title": "Merchants can share a temporary preview of their site",
       "updated_at": "2026-12-24T17:54:18.175Z"
     },
+    "ADM-SITE-PREVIEW-MOBILE-ROLLBACK-TEMPLATES": {
+      "accept": "D-71 previewAction compiles merchant own DB site spec with confirmed facts and custom pages; D-72 simple mobile hidden blocks omit cleanly in preview and publish and unhide without unrecognized key error; D-22 release rollback restores logo, theme colours, and fonts in live storefront and workspace DB; D-67 switching template materializes promised 8-page draft suite and rearranges HOME blocks while keeping required inquiry blocks and facts intact.",
+      "attempts": 0,
+      "created_at": "2026-12-27T10:13:28.655Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-SITE-PREVIEW-MOBILE-ROLLBACK-TEMPLATES",
+      "kind": "fix",
+      "module": "C3",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "Resolved HIGH defects D-71, D-72, D-22, and D-67 with real PGlite reproduction and regression suite in apps/admin/tests/ub1-site-editor-rollback-templates.test.ts.",
+          "ts": "2026-12-27T10:13:29.044Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "Fix merchant editor preview, simple mobile block hide/unhide, release visual rollback, and template suite draft materialization",
+      "updated_at": "2026-12-27T10:13:29.044Z"
+    },
     "ADM-SITE-STYLE-SEO-REAL": {
       "accept": "Style persists and is published; SEO overview matches stored pages",
       "attempts": 0,
@@ -41304,6 +41412,28 @@
       "status_reason": "主线已合入交付（commit d6fca2a16）",
       "title": "商户后台：钱包总分项预算、超额停顿二次确认续跑、任务前八态估价与自动充值工作台（P1）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "ADM-WALLET-BUDGETS-COSTCAP-REFUND-SLIP": {
+      "accept": "Saved per-category AI task budgets and daily/single-task cost caps enforce on metered charges; /wallet/cost-cap persists thresholds & hold decisions in PostgreSQL; /wallet/refund-dispute and /wallet/refund-invoice-sample return identical authoritative refundable balances; /wallet/transfer-slip uploads and verifies real slip file bytes via react-dropzone",
+      "attempts": 0,
+      "created_at": "2026-12-27T10:33:39.099Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-WALLET-BUDGETS-COSTCAP-REFUND-SLIP",
+      "kind": "fix",
+      "module": "A5",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "现代 Web 指南：forms、accessible-error-announcement（表单标签关联、blur/submit 后无障碍错误播报与防重复提交规范）。修复 D-50（POST /api/wallet/usage/charge 按 LiteLLM 分项预算守卫与 Lago 预付账本单次超支授权核销强校验 MONTHLY/DAILY 分项预算）、D-48（新增 GET/PUT/POST /api/wallet/cost-cap 与 /wallet/cost-cap 真库读写 wallet.estimate_confirm_threshold_micros、DAILY 预算及 hold 放行/中止决断）、D-15（对齐 /api/wallet/refund-dispute 与 /api/wallet/refunds 的权威可退充值本金口径）与 D-49（接入 react-dropzone 20.2.1 上传真实回单字节并做 SHA-256 校验与对象存储落盘）。",
+          "ts": "2026-12-27T10:33:39.557Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "Enforce AI category budgets (D-50), persist PostgreSQL cost-cap thresholds & holds (D-48), align wallet refundable balance (D-15), and wire real transfer-slip file upload (D-49)",
+      "updated_at": "2026-12-27T10:33:39.557Z"
     },
     "ADM-WALLET-DISPUTE-OUTCOME": {
       "accept": "A resolved dispute shows its outcome and reply after a reload; older adjustments can be paged.",

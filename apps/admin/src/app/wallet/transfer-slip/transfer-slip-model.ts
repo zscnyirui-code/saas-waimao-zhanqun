@@ -34,6 +34,7 @@ export interface TransferSlipFileCandidate {
   readonly name: string
   readonly size: number
   readonly type: string
+  readonly rawFile?: Blob | null
 }
 
 export interface TransferSlipDraftInput {
