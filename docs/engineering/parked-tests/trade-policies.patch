@@ -1,0 +1,511 @@
+diff --git a/apps/admin/src/app/api/company/trade-terms/route.ts b/apps/admin/src/app/api/company/trade-terms/route.ts
+index 0b03b4cf1..c0c5159f4 100644
+--- a/apps/admin/src/app/api/company/trade-terms/route.ts
++++ b/apps/admin/src/app/api/company/trade-terms/route.ts
+@@ -1,5 +1,9 @@
+-// B3-02: merchant-only read of stored profile terms. Lead times and MOQ are B2 facts, not profile fields.
++// B3-02: merchant-only read of stored profile terms, and edit of ports, sample, warranty and after-sales texts.
++// Lead times and MOQ are B2 facts, not profile fields.
++import { publicUrl } from '@platform/access-gate'
+ import { ERROR_CODES } from '@platform/core'
++import { z } from 'zod'
++import { POLICY_TEXT_MAX, PORT_LIMIT, PORT_NAME_MAX } from '@/app/content/company/company-story-tradeterms-model'
+ import { getDb } from '@/server/db'
+ import { currentSession } from '@/server/session'
+ 
+@@ -8,8 +12,75 @@ export const dynamic = 'force-dynamic'
+ const headers = { 'Cache-Control': 'private, no-store' }
+ const termKeys = ['incoterms', 'ports', 'payment_methods', 'sample_policy', 'warranty', 'after_sales'] as const
+ 
+-function failure(code: 'unauthenticated' | 'forbidden' | 'external_unavailable') {
+-  return Response.json({ code }, { status: ERROR_CODES[code], headers })
++function failure(
++  code: 'unauthenticated' | 'forbidden' | 'invalid_input' | 'not_found' | 'conflict' | 'external_unavailable',
++  status: number = ERROR_CODES[code],
++) {
++  return Response.json({ code }, { status, headers })
++}
++
++const maxBytes = 65_536
++// jsonb rejects NUL and lone surrogates.
++const storable = (s: string) => !s.includes('\u0000') && !/\p{Surrogate}/u.test(s)
++const text = (max: number) =>
++  z
++    .string()
++    .max(max)
++    .refine((s) => s.trim().length > 0 && storable(s))
++const schema = z.strictObject({
++  // What the merchant's form was filled with; today's limits apply only to the new values.
++  expected: z.strictObject({
++    ports: z.array(z.string()).nullable(),
++    samplePolicy: z.string().nullable(),
++    warranty: z.string().nullable(),
++    afterSales: z.string().nullable(),
++  }),
++  terms: z.strictObject({
++    ports: z.array(text(PORT_NAME_MAX)).max(PORT_LIMIT).nullable(),
++    samplePolicy: text(POLICY_TEXT_MAX).nullable(),
++    warranty: text(POLICY_TEXT_MAX).nullable(),
++    afterSales: text(POLICY_TEXT_MAX).nullable(),
++  }),
++})
++const columns = [
++  ['ports', 'ports'],
++  ['samplePolicy', 'sample_policy'],
++  ['warranty', 'warranty'],
++  ['afterSales', 'after_sales'],
++] as const
++
++// The form's view of a stored value: trimmed, and nothing recorded is null.
++function seen(value: unknown): string {
++  if (Array.isArray(value)) {
++    const entries = value.flatMap((entry) => (typeof entry === 'string' && entry.trim() ? [entry.trim()] : []))
++    return JSON.stringify(entries.length ? entries : null)
++  }
++  return JSON.stringify(typeof value === 'string' && value.trim() ? value.trim() : null)
++}
++
++async function parseBody(req: Request) {
++  if (!req.body) return failure('invalid_input')
++  const reader = req.body.getReader()
++  const data = new Uint8Array(maxBytes)
++  let size = 0
++  try {
++    for (;;) {
++      const { done, value } = await reader.read()
++      if (done) break
++      if (value.byteLength > maxBytes - size) {
++        void reader.cancel().catch(() => {})
++        return failure('invalid_input', 413)
++      }
++      data.set(value, size)
++      size += value.byteLength
++    }
++    const result = schema.safeParse(JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(data.subarray(0, size))))
++    return result.success ? result.data : failure('invalid_input')
++  } catch {
++    return failure('invalid_input')
++  } finally {
++    reader.releaseLock()
++  }
+ }
+ 
+ export async function GET(): Promise<Response> {
+@@ -36,3 +107,54 @@ export async function GET(): Promise<Response> {
+     return failure('external_unavailable')
+   }
+ }
++
++export async function PUT(request: Request): Promise<Response> {
++  try {
++    const session = await currentSession()
++    if (!session) return failure('unauthenticated')
++    const url = publicUrl(request)
++    if (request.headers.get('origin') !== url.origin) return failure('forbidden')
++    if (url.search) return failure('invalid_input')
++    if (request.headers.get('content-type')?.split(';', 1)[0]?.trim().toLowerCase() !== 'application/json') return failure('invalid_input', 415)
++    const body = await parseBody(request)
++    if (body instanceof Response) return body
++
++    const db = await getDb()
++    return await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
++      const guard = await tx.query(
++        `SELECT 1 FROM membership m JOIN tenant t ON t.id=m.tenant_id
++        WHERE t.id=$1 AND m.user_id=$2 AND m.status='ACTIVE' AND t.status IN ('ONBOARDING','ACTIVE')
++          AND app_member_can($1,'fact.manage','write') FOR SHARE OF t,m`,
++        [session.tenantId, session.userId],
++      )
++      if (!guard.rows.length) return failure('forbidden')
++      const profile = await tx.query<{ terms: Record<string, unknown> }>('SELECT trade_terms AS terms FROM company_profile WHERE tenant_id=$1 FOR UPDATE', [
++        session.tenantId,
++      ])
++      const stored = profile.rows[0]?.terms
++      if (!stored) return failure('not_found')
++
++      // Only keys that differ are written; one stale key refuses the whole form.
++      const changed = columns.filter(([field, key]) => seen(stored[key]) !== seen(body.terms[field]))
++      if (changed.some(([field, key]) => seen(stored[key]) !== seen(body.expected[field]))) return failure('conflict')
++      if (!changed.length) return Response.json({ changed: false }, { headers })
++
++      const fields = changed.map(([, key]) => key)
++      const next = Object.fromEntries(changed.flatMap(([field, key]) => (body.terms[field] === null ? [] : [[key, body.terms[field]]])))
++      await tx.query('UPDATE company_profile SET trade_terms = (trade_terms - $2::text[]) || $3::jsonb WHERE tenant_id=$1', [
++        session.tenantId,
++        fields,
++        JSON.stringify(next),
++      ])
++      await tx.query(
++        `INSERT INTO audit_log(tenant_id,actor_type,actor_id,action,target_type,target_id,metadata)
++        VALUES($1,'USER',$2,'company_profile.trade_policies.set','COMPANY_PROFILE',$1,$3::jsonb)`,
++        [session.tenantId, session.userId, JSON.stringify({ fields })],
++      )
++      return Response.json({ changed: true }, { headers })
++    })
++  } catch (error) {
++    if (error instanceof Error && error.message === '该用户不是此租户的 ACTIVE 成员') return failure('forbidden')
++    return failure('external_unavailable')
++  }
++}
+diff --git a/apps/admin/src/app/content/company/company-story-tradeterms-model.ts b/apps/admin/src/app/content/company/company-story-tradeterms-model.ts
+index f6d28d672..4993219ff 100644
+--- a/apps/admin/src/app/content/company/company-story-tradeterms-model.ts
++++ b/apps/admin/src/app/content/company/company-story-tradeterms-model.ts
+@@ -361,6 +361,46 @@ export function parseTradeTermsResponse(raw: unknown): StoredTradeTermsSnapshot
+   }
+ }
+ 
++/** 出运港与样品、质保、售后政策；null 表示未登记。 */
++export interface TradePolicies {
++  readonly ports: readonly string[] | null
++  readonly samplePolicy: string | null
++  readonly warranty: string | null
++  readonly afterSales: string | null
++}
++
++export type TradePolicyDraft = Readonly<Record<keyof TradePolicies, string>>
++
++export const PORT_LIMIT = 32
++export const PORT_NAME_MAX = 128
++export const POLICY_TEXT_MAX = 2000
++
++export function tradePoliciesOf(snapshot: StoredTradeTermsSnapshot): TradePolicies {
++  const { ports, samplePolicy, warranty, afterSales } = snapshot
++  return { ports: ports.length > 0 ? ports : null, samplePolicy, warranty, afterSales }
++}
++
++export function validateTradePolicies(draft: TradePolicyDraft): {
++  readonly errors: Partial<Record<keyof TradePolicies, TradeTermsFieldErrorCode>>
++  readonly terms: TradePolicies
++} {
++  const ports = draft.ports
++    .split('\n')
++    .map((port) => port.trim())
++    .filter((port) => port.length > 0)
++  const errors: Partial<Record<keyof TradePolicies, TradeTermsFieldErrorCode>> = {}
++  if (ports.length > PORT_LIMIT || ports.some((port) => port.length > PORT_NAME_MAX)) errors.ports = 'ports_invalid'
++  const text = (key: 'samplePolicy' | 'warranty' | 'afterSales') => {
++    const value = draft[key].trim()
++    if (value.length > POLICY_TEXT_MAX) errors[key] = 'policy_too_long'
++    return value || null
++  }
++  return {
++    errors,
++    terms: { ports: ports.length > 0 ? ports : null, samplePolicy: text('samplePolicy'), warranty: text('warranty'), afterSales: text('afterSales') },
++  }
++}
++
+ export interface IncotermsVersionedSnapshot {
+   readonly incoterms: readonly Incoterm2020Code[]
+   readonly revision: string
+@@ -399,7 +439,7 @@ export function parsePaymentMethodsPutResponse(raw: unknown): PaymentMethodsPutR
+   }
+ }
+ 
+-export type TradeTermsFieldKey = 'incoterms' | 'moq' | 'moqUnit' | 'leadTimeDays' | 'paymentMethods'
++export type TradeTermsFieldKey = 'incoterms' | 'moq' | 'moqUnit' | 'leadTimeDays' | 'paymentMethods' | keyof TradePolicies
+ export type TradeTermsFieldErrorCode =
+   | 'incoterms_required'
+   | 'incoterms_invalid'
+@@ -409,6 +449,8 @@ export type TradeTermsFieldErrorCode =
+   | 'payment_methods_required'
+   | 'payment_methods_too_many'
+   | 'payment_method_invalid'
++  | 'ports_invalid'
++  | 'policy_too_long'
+ 
+ export interface TradeTermsValidationResult {
+   readonly valid: boolean
+diff --git a/apps/admin/src/app/content/company/company-workbench.tsx b/apps/admin/src/app/content/company/company-workbench.tsx
+index d007059ed..b07223fbb 100644
+--- a/apps/admin/src/app/content/company/company-workbench.tsx
++++ b/apps/admin/src/app/content/company/company-workbench.tsx
+@@ -24,10 +24,14 @@ import {
+   parseStoryEditBaselineResponse,
+   parseTradeTermsResponse,
+   resolveEditableStoryLocales,
++  type TradePolicies,
++  type TradePolicyDraft,
+   type TradeTermsFieldErrorCode,
+   type TradeTermsFieldKey,
++  tradePoliciesOf,
+   validateAndBuildStoryConfirmPayload,
+   validateCustomPaymentMethod,
++  validateTradePolicies,
+   validateTradeTermsForm,
+ } from './company-story-tradeterms-model'
+ import enMessages from './messages.en.json'
+@@ -36,6 +40,9 @@ import { type NumericFactsLoadState, NumericFactsSyncSection, type PendingSyncLo
+ import { type StoryBaselineLoadState, StoryBaselineSection, type StorySaveFeedbackState } from './story-baseline-section'
+ import { type CustomPaymentErrorCode, type TradeTermsLoadState, type TradeTermsSaveFeedbackState, TradeTermsSection } from './trade-terms-section'
+ 
++const NO_POLICIES: TradePolicies = { ports: null, samplePolicy: null, warranty: null, afterSales: null }
++const EMPTY_POLICY_DRAFT: TradePolicyDraft = { ports: '', samplePolicy: '', warranty: '', afterSales: '' }
++
+ export interface CompanyStoryTradeTermsWorkbenchProps {
+   readonly locale: CompanyWorkbenchLocale
+ }
+@@ -73,6 +80,8 @@ export function CompanyStoryTradeTermsWorkbench({ locale }: CompanyStoryTradeTer
+   const [customPaymentInput, setCustomPaymentInput] = useState<string>('')
+   const [tradeFieldErrors, setTradeFieldErrors] = useState<Partial<Record<TradeTermsFieldKey, TradeTermsFieldErrorCode>>>({})
+   const [customPaymentError, setCustomPaymentError] = useState<CustomPaymentErrorCode | null>(null)
++  const [expectedPolicies, setExpectedPolicies] = useState<TradePolicies>(NO_POLICIES)
++  const [policyDraft, setPolicyDraft] = useState<TradePolicyDraft>(EMPTY_POLICY_DRAFT)
+ 
+   const [numericFactsState, setNumericFactsState] = useState<NumericFactsLoadState>({ status: 'loading' })
+   const [pendingSyncState, setPendingSyncState] = useState<PendingSyncLoadState>({ status: 'loading' })
+@@ -171,6 +180,14 @@ export function CompanyStoryTradeTermsWorkbench({ locale }: CompanyStoryTradeTer
+       setExpectedPaymentMethods(parsed.expectedPaymentMethods)
+       setSelectedIncoterms(parsed.incoterms)
+       setPaymentMethods(parsed.paymentMethods)
++      const policies = tradePoliciesOf(parsed)
++      setExpectedPolicies(policies)
++      setPolicyDraft({
++        ports: policies.ports?.join('\n') ?? '',
++        samplePolicy: policies.samplePolicy ?? '',
++        warranty: policies.warranty ?? '',
++        afterSales: policies.afterSales ?? '',
++      })
+       setTradeFieldErrors({})
+       setCustomPaymentError(null)
+       setTradeSaveState({ status: 'idle' })
+@@ -440,6 +457,16 @@ export function CompanyStoryTradeTermsWorkbench({ locale }: CompanyStoryTradeTer
+     setTradeSaveState((prev) => (prev.status === 'saved' ? { status: 'idle' } : prev))
+   }
+ 
++  const handleChangePolicy = (key: keyof TradePolicies, value: string) => {
++    setPolicyDraft((prev) => ({ ...prev, [key]: value }))
++    setTradeFieldErrors((prev) => {
++      if (!prev[key]) return prev
++      const { [key]: _omitted, ...rest } = prev
++      return rest
++    })
++    setTradeSaveState((prev) => (prev.status === 'saved' ? { status: 'idle' } : prev))
++  }
++
+   const handleSubmitTradeTerms = async () => {
+     if (tradeSaveState.status === 'saving') return
+     const validation = validateTradeTermsForm({
+@@ -449,8 +476,9 @@ export function CompanyStoryTradeTermsWorkbench({ locale }: CompanyStoryTradeTer
+       leadTimeDaysText,
+       paymentMethods,
+     })
+-    if (!validation.valid) {
+-      setTradeFieldErrors(validation.errors)
++    const policies = validateTradePolicies(policyDraft)
++    if (!validation.valid || Object.keys(policies.errors).length > 0) {
++      setTradeFieldErrors({ ...validation.errors, ...policies.errors })
+       return
+     }
+ 
+@@ -459,6 +487,25 @@ export function CompanyStoryTradeTermsWorkbench({ locale }: CompanyStoryTradeTer
+     setTradeSaveState({ status: 'saving' })
+ 
+     try {
++      if (JSON.stringify(policies.terms) !== JSON.stringify(expectedPolicies)) {
++        const res = await fetch('/api/company/trade-terms', {
++          method: 'PUT',
++          mode: 'same-origin',
++          headers: { 'Content-Type': 'application/json' },
++          body: JSON.stringify({ expected: expectedPolicies, terms: policies.terms }),
++        })
++        if (!mountedRef.current) return
++        if (res.status === 409) {
++          setTradeSaveState({ status: 'conflict' })
++          return
++        }
++        if (!res.ok) {
++          setTradeSaveState({ status: 'failed', errorKind: classifyCompanyHttpError(res.status) })
++          return
++        }
++        setExpectedPolicies(policies.terms)
++      }
++
+       const pmPayload = buildPaymentMethodsPutPayload({
+         expectedPaymentMethods,
+         paymentMethods: validation.normalized.paymentMethods,
+@@ -626,6 +673,8 @@ export function CompanyStoryTradeTermsWorkbench({ locale }: CompanyStoryTradeTer
+             customPaymentInput={customPaymentInput}
+             fieldErrors={tradeFieldErrors}
+             customPaymentError={customPaymentError}
++            policyDraft={policyDraft}
++            onChangePolicy={handleChangePolicy}
+             onToggleIncoterm={handleToggleIncoterm}
+             onChangeMoqText={handleChangeMoqText}
+             onChangeMoqUnit={setMoqUnit}
+diff --git a/apps/admin/src/app/content/company/messages.en.json b/apps/admin/src/app/content/company/messages.en.json
+index e6b03f469..117e32553 100644
+--- a/apps/admin/src/app/content/company/messages.en.json
++++ b/apps/admin/src/app/content/company/messages.en.json
+@@ -105,12 +105,12 @@
+     "addPaymentAction": "Add Payment Method",
+     "activePaymentsLabel": "Active payment methods (select a custom tag to remove): ",
+     "removePaymentPrefix": "Remove payment method ",
+-    "storedPoliciesHeading": "Stored Ports & After-Sales Policy Summary",
++    "storedPoliciesHeading": "Loading Ports, Samples, Warranty & After-Sales",
+     "portsLabel": "Loading Ports",
++    "portsHint": "One port per line.",
+     "samplePolicyLabel": "Sample Policy",
+     "warrantyLabel": "Warranty Coverage",
+     "afterSalesLabel": "After-Sales Service",
+-    "policyNotConfigured": "Not recorded",
+     "saveAction": "Save Trade Terms & Payment Methods",
+     "savingAction": "Saving trade terms…",
+     "keptTerm": {
+@@ -135,6 +135,8 @@
+       "payment_methods_required": "Select or add at least 1 supported payment method.",
+       "payment_methods_too_many": "You can configure at most 32 payment methods.",
+       "payment_method_invalid": "Payment method labels must be unique, non-empty, and up to 128 characters.",
++      "ports_invalid": "Enter at most 32 ports, one per line, each up to 128 characters.",
++      "policy_too_long": "Keep this to 2,000 characters or fewer.",
+       "custom_empty": "Enter a payment method label before adding.",
+       "custom_invalid": "Payment method label must be 1 to 128 printable characters.",
+       "custom_duplicate": "This payment method is already included.",
+diff --git a/apps/admin/src/app/content/company/messages.zh-CN.json b/apps/admin/src/app/content/company/messages.zh-CN.json
+index 7f6082fbe..22e6e3df3 100644
+--- a/apps/admin/src/app/content/company/messages.zh-CN.json
++++ b/apps/admin/src/app/content/company/messages.zh-CN.json
+@@ -105,12 +105,12 @@
+     "addPaymentAction": "添加收款方式",
+     "activePaymentsLabel": "当前已启用收款方式（点击移除自定义项）：",
+     "removePaymentPrefix": "移除收款方式 ",
+-    "storedPoliciesHeading": "档案已登记出运港与售后条款摘要",
++    "storedPoliciesHeading": "出运港、样品、质保与售后",
+     "portsLabel": "常用出运港口",
++    "portsHint": "每行填写一个港口。",
+     "samplePolicyLabel": "样品政策",
+     "warrantyLabel": "质保期限与范围",
+     "afterSalesLabel": "售后支持说明",
+-    "policyNotConfigured": "未登记",
+     "saveAction": "保存贸易条款与收款方式",
+     "savingAction": "正在保存条款配置…",
+     "keptTerm": {
+@@ -135,6 +135,8 @@
+       "payment_methods_required": "请至少选择或添加 1 种支持的收款方式。",
+       "payment_methods_too_many": "收款方式最多不超过 32 项。",
+       "payment_method_invalid": "收款方式标签不能为空、重复或超过 128 个字符。",
++      "ports_invalid": "最多填写 32 个港口，每行一个，每个不超过 128 个字。",
++      "policy_too_long": "请控制在 2000 字以内。",
+       "custom_empty": "请先输入自定义收款方式名称再点击添加。",
+       "custom_invalid": "收款方式名称不能超过 128 个字符或包含控制字符。",
+       "custom_duplicate": "该收款方式已在列表中，无需重复添加。",
+diff --git a/apps/admin/src/app/content/company/trade-terms-section.tsx b/apps/admin/src/app/content/company/trade-terms-section.tsx
+index 665464acb..ad88e0ede 100644
+--- a/apps/admin/src/app/content/company/trade-terms-section.tsx
++++ b/apps/admin/src/app/content/company/trade-terms-section.tsx
+@@ -11,6 +11,8 @@ import {
+   type MoqUnitOption,
+   PRESET_PAYMENT_METHODS,
+   type StoredTradeTermsSnapshot,
++  type TradePolicies,
++  type TradePolicyDraft,
+   type TradeTermsFieldErrorCode,
+   type TradeTermsFieldKey,
+ } from './company-story-tradeterms-model'
+@@ -35,6 +37,13 @@ export type TradeTermsSaveFeedbackState =
+ 
+ export type CustomPaymentErrorCode = 'empty' | 'invalid' | 'duplicate' | 'limit_reached'
+ 
++const POLICY_FIELDS = [
++  ['ports', 'portsLabel'],
++  ['samplePolicy', 'samplePolicyLabel'],
++  ['warranty', 'warrantyLabel'],
++  ['afterSales', 'afterSalesLabel'],
++] as const
++
+ export interface TradeTermsSectionProps {
+   readonly copy: CompanyMessages
+   readonly loadState: TradeTermsLoadState
+@@ -47,6 +56,8 @@ export interface TradeTermsSectionProps {
+   readonly customPaymentInput: string
+   readonly fieldErrors: Partial<Record<TradeTermsFieldKey, TradeTermsFieldErrorCode>>
+   readonly customPaymentError: CustomPaymentErrorCode | null
++  readonly policyDraft: TradePolicyDraft
++  readonly onChangePolicy: (key: keyof TradePolicies, value: string) => void
+   readonly onToggleIncoterm: (code: Incoterm2020Code) => void
+   readonly onChangeMoqText: (val: string) => void
+   readonly onChangeMoqUnit: (unit: MoqUnitOption) => void
+@@ -462,48 +473,42 @@ export function TradeTermsSection({
+ 
+           <div className="space-y-2.5 rounded-[var(--radius-control)] border border-line bg-surface-muted/60 p-4">
+             <h3 className="type-h3 text-ink">{copy.tradeTerms.storedPoliciesHeading}</h3>
+-            <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+-              <div className="min-w-0 space-y-0.5">
+-                <dt className="text-xs font-medium text-ink-muted">{copy.tradeTerms.portsLabel}</dt>
+-                <dd className="text-ink [overflow-wrap:anywhere]">
+-                  {loadState.snapshot.ports.length > 0 ? (
+-                    <bdi dir="auto">{loadState.snapshot.ports.join(', ')}</bdi>
+-                  ) : (
+-                    <span className="text-ink-subtle">{copy.tradeTerms.policyNotConfigured}</span>
+-                  )}
+-                </dd>
+-              </div>
+-              <div className="min-w-0 space-y-0.5">
+-                <dt className="text-xs font-medium text-ink-muted">{copy.tradeTerms.samplePolicyLabel}</dt>
+-                <dd className="text-ink [overflow-wrap:anywhere]">
+-                  {loadState.snapshot.samplePolicy ? (
+-                    <bdi dir="auto">{loadState.snapshot.samplePolicy}</bdi>
+-                  ) : (
+-                    <span className="text-ink-subtle">{copy.tradeTerms.policyNotConfigured}</span>
+-                  )}
+-                </dd>
+-              </div>
+-              <div className="min-w-0 space-y-0.5">
+-                <dt className="text-xs font-medium text-ink-muted">{copy.tradeTerms.warrantyLabel}</dt>
+-                <dd className="text-ink [overflow-wrap:anywhere]">
+-                  {loadState.snapshot.warranty ? (
+-                    <bdi dir="auto">{loadState.snapshot.warranty}</bdi>
+-                  ) : (
+-                    <span className="text-ink-subtle">{copy.tradeTerms.policyNotConfigured}</span>
+-                  )}
+-                </dd>
+-              </div>
+-              <div className="min-w-0 space-y-0.5">
+-                <dt className="text-xs font-medium text-ink-muted">{copy.tradeTerms.afterSalesLabel}</dt>
+-                <dd className="text-ink [overflow-wrap:anywhere]">
+-                  {loadState.snapshot.afterSales ? (
+-                    <bdi dir="auto">{loadState.snapshot.afterSales}</bdi>
+-                  ) : (
+-                    <span className="text-ink-subtle">{copy.tradeTerms.policyNotConfigured}</span>
+-                  )}
+-                </dd>
+-              </div>
+-            </dl>
++            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
++              {POLICY_FIELDS.map(([key, labelKey]) => {
++                const id = `${baseId}-policy-${key}`
++                const error = fieldErrors[key]
++                const hint = key === 'ports' ? copy.tradeTerms.portsHint : undefined
++                const describedBy = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ')
++                return (
++                  <div key={key} className="flex min-w-0 flex-col gap-1.5">
++                    <label htmlFor={id} className="type-body-strong text-ink">
++                      {copy.tradeTerms[labelKey]}
++                    </label>
++                    <textarea
++                      id={id}
++                      name={key}
++                      rows={3}
++                      dir="auto"
++                      value={policyDraft[key]}
++                      aria-invalid={error ? 'true' : undefined}
++                      aria-describedby={describedBy || undefined}
++                      onChange={(event) => onChangePolicy(key, event.target.value)}
++                      className={controlClassName}
++                    />
++                    {hint ? (
++                      <p id={`${id}-hint`} className="type-caption text-ink-muted">
++                        {hint}
++                      </p>
++                    ) : null}
++                    {error ? (
++                      <p id={`${id}-error`} role="alert" data-field-error={key} className="text-xs font-medium text-danger">
++                        {copy.tradeTerms.validation[error]}
++                      </p>
++                    ) : null}
++                  </div>
++                )
++              })}
++            </div>
+           </div>
+ 
+           <div className="flex flex-wrap items-center justify-end gap-2.5 pt-1">
