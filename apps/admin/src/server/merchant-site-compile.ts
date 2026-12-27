@@ -1543,6 +1543,44 @@ function isLinkValid(link: Link | undefined, validPageIds: ReadonlySet<string>):
   return link.kind === 'page' ? validPageIds.has(link.pageId) : true
 }
 
+/**
+ * Rename redirects as the buyer site needs them: one hop to the page's present address, without a prefix in the default
+ * language, and from the old unprefixed address too. Rules the merchant entered stay as written.
+ */
+function releaseRedirectMap(
+  rows: readonly { from_path: string; to_path: string; source: string }[],
+  locales: readonly string[],
+  defaultLocale: string,
+  routes: readonly string[],
+): Record<string, string> {
+  const live = new Set(routes)
+  const split = (path: string) => {
+    const locale = locales.find((l) => path.startsWith(`/${l}/`))
+    return { locale, route: locale ? path.slice(locale.length + 1) : path }
+  }
+  const map = Object.fromEntries(rows.map((r) => [r.from_path, r.to_path]))
+  const renames = rows.filter((r) => r.source === 'ROUTE_CHANGE')
+  const next = new Map(renames.map((r) => [r.from_path, r.to_path]))
+  const manual = new Set(rows.filter((r) => r.source !== 'ROUTE_CHANGE').map((r) => r.from_path))
+  // the default language's rows last: they decide the unprefixed address
+  const isDefault = (r: (typeof rows)[number]) => split(r.from_path).locale === defaultLocale
+  for (const row of [...renames.filter((r) => !isDefault(r)), ...renames.filter(isDefault)]) {
+    let to = row.to_path
+    const seen = new Set([row.from_path])
+    while (!live.has(split(to).route) && !seen.has(to)) {
+      seen.add(to)
+      to = next.get(to) ?? to
+    }
+    const from = split(row.from_path)
+    const target = split(to)
+    map[row.from_path] = target.locale === defaultLocale ? target.route : to
+    if (from.locale && !live.has(from.route) && live.has(target.route) && !manual.has(from.route) && !manual.has(target.route)) {
+      map[from.route] = target.route
+    }
+  }
+  return map
+}
+
 export async function assembleMerchantSiteSpecFromDb(params: {
   readonly db: Db
   readonly session: AdminSession
@@ -1927,10 +1965,10 @@ export async function assembleMerchantSiteSpecFromDb(params: {
         : pageRes.rows
       ).map((row) => ({ ...row, draft_data: normalizeStoredDocument(row.draft_data) })),
       redirects: (
-        await tx.query<{ from_path: string; to_path: string }>(`SELECT from_path, to_path FROM redirect WHERE tenant_id = $1::uuid AND site_id = $2::uuid`, [
-          session.tenantId,
-          siteId,
-        ])
+        await tx.query<{ from_path: string; to_path: string; source: string }>(
+          `SELECT from_path, to_path, source FROM redirect WHERE tenant_id = $1::uuid AND site_id = $2::uuid`,
+          [session.tenantId, siteId],
+        )
       ).rows,
       categories: categoryRes.rows,
       products: productRes.rows,
@@ -2883,7 +2921,12 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     assets,
     binaryFiles,
     buyerPages,
-    redirectMap: Object.fromEntries(snapshot.redirects.map((r) => [r.from_path, r.to_path])),
+    redirectMap: releaseRedirectMap(
+      snapshot.redirects,
+      locales,
+      defaultLocale,
+      pages.map((p) => p.route),
+    ),
     inquiryForm: savedInquiryForm(snapshot.site?.settings),
     siteSettings: snapshot.site?.settings,
     certificateFacts,

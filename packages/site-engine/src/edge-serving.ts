@@ -359,6 +359,8 @@ export function createEdgeServingHandlers(
         headers: buildSecurityHeaders({
           location,
           noindex: shouldNoindex,
+          // short, so a browser does not keep following it after the merchant renames or switches back
+          cacheControl: 'public, max-age=60',
         }),
         body: '',
       }
@@ -393,6 +395,30 @@ export function createEdgeServingHandlers(
         }),
         body,
         ...(rawBody ? { rawBody } : {}),
+      }
+    }
+
+    // C7-03: the default language has no prefix, so making a language the default ends its `/<locale>/...` addresses.
+    // Send them to the same page, only when that language is this release's default and the page is in the release.
+    const oldPrefix = OPEN_SITE_LOCALES.find((value) => normalizedPath === `/${value}` || normalizedPath.startsWith(`/${value}/`))
+    if (!isPreview && oldPrefix) {
+      const readFile = (path: string) => deps.storage.getObject({ tenantId: pointer.tenantId, path: `${targetStoragePrefix}/${path}` })
+      const target = normalizedPath.slice(oldPrefix.length + 1) || '/'
+      const home = await readFile('index.html')
+      // a target with its own redirect rule is left alone: following both could loop
+      if (home && new TextDecoder().decode(home.body).includes(`<html lang="${oldPrefix}"`) && !activeRelease?.redirectMap.has(target)) {
+        for (const relPath of buildCandidateStoragePaths(target) ?? []) {
+          if (!relPath.endsWith('.html') || relPath === '404.html' || !(await readFile(relPath))) continue
+          return {
+            status: 301,
+            headers: buildSecurityHeaders({
+              location: `https://${reqHost}${target}${buildQuerySuffix(req.query)}`,
+              noindex: shouldNoindex,
+              cacheControl: 'public, max-age=60',
+            }),
+            body: '',
+          }
+        }
       }
     }
 

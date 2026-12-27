@@ -152,6 +152,13 @@ export function createStorefrontWorker(config: StorefrontWorkerConfig): Storefro
                   'x-robots-tag': 'noindex, nofollow',
                 },
               }
+            } else if (entryRes.status === 301 && localePrefix && entryRes.headers.location) {
+              // the language in a link already sent is now the default one: keep the token on the unprefixed address
+              const to = new URL(entryRes.headers.location)
+              if (to.pathname === `/quote${checkoutSuffix}`) {
+                to.pathname = `/quote/${dynamicQuoteMatch[2]}${checkoutSuffix}`
+                edgeRes = { ...entryRes, headers: { ...entryRes.headers, location: to.href, 'cache-control': 'no-store' } }
+              }
             }
           }
         }
