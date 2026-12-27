@@ -147,6 +147,7 @@
     "overageDeltaLabel": "Overage Delta",
     "frozenHoldLabel": "Current Frozen Hold",
     "authorizedCeilingLabel": "Authorized Ceiling",
+    "ownerOrFinance": "Only the owner or finance can decide this.",
     "reviewOverageBtn": "Review Overage",
     "statusLabels": {
       "PENDING_AUTH": "Pending Authorization",
@@ -170,6 +171,7 @@
     "riskCheckboxDesc": "Select Reject & Release Hold below if you prefer to abort the task and release reserved funds immediately.",
     "honestyNotice": "Payment institution not connected (ledger reconciliation and manual support tickets only)",
     "submitFailedError": "Could not record the overage decision. Please try again.",
+    "holdRunningError": "An AI job is still running on this hold, so it cannot be stopped. Try again after it finishes (at most 15 minutes).",
     "cancelBtn": "Decide Later",
     "rejectReleaseBtn": "Reject & Release Hold",
     "confirmAuthorizeBtn": "Authorize Overage",

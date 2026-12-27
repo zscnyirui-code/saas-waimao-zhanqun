@@ -180,7 +180,11 @@ export function BankTransferCard({
           <p className="type-body-strong text-info">{copy.transferCard.channelPrunedTitle}</p>
           <p className="type-caption text-ink-muted">{copy.transferCard.channelPrunedBody}</p>
         </div>
-      ) : null}
+      ) : (
+        <Button asChild className="min-h-11">
+          <Link href="/wallet/topup">{copy.nav.openOnlineTopup}</Link>
+        </Button>
+      )}
 
       {/* 平台对公收款专户信息（未分配时诚实说明，零虚构真实银行卡号） */}
       <div className="min-w-0 space-y-2.5 rounded-[var(--radius-control)] border border-line bg-canvas p-4">

@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 import type { ReactNode } from 'react'
 import { AppShell } from '@/components/app-shell'
+import { EnforcementNotices } from '@/components/enforcement-notices'
 import { Icon, type IconName } from '@/components/icons'
 import { NumberTicker } from '@/components/magicui/number-ticker'
 import { MobileHomeWorklist } from '@/components/mobile/mobile-home-worklist'
@@ -9,6 +10,8 @@ import type { NavIconKey } from '@/components/nav'
 import { NavIcon } from '@/components/nav-icons'
 import { getDb } from '@/server/db'
 import { canQueryAdminTenantBusinessData, loadAdminHomeLiveSnapshot } from '@/server/home-dashboard-pg'
+import { loadMaterialGaps } from '@/server/material-gaps'
+import { loadMerchantEnforcement } from '@/server/merchant-enforcement'
 import { requireSession } from '@/server/session'
 
 export const dynamic = 'force-dynamic'
@@ -35,6 +38,12 @@ const TODOS: readonly {
   { key: 'qaFailures', href: '/site/releases', icon: 'alertTriangle' },
   { key: 'expiring', href: '/settings', icon: 'clock' },
 ]
+
+const MATERIAL_GAPS = {
+  productPhotos: { href: '/assets', en: 'Add photos for products that have none', zh: '为没有图片的产品补充照片' },
+  factoryPhotos: { href: '/assets', en: 'Upload factory photos (no factory gallery until then)', zh: '上传工厂实拍（在此之前网站不放工厂图集）' },
+  certificates: { href: '/facts', en: 'Add your certificates (no certificate wall until then)', zh: '补充证书（在此之前网站不放证书区块）' },
+} as const
 
 const STATS: readonly { key: 'statInquiries' | 'statConversion' | 'statQuoted' | 'statVisitors'; icon: NavIconKey }[] = [
   { key: 'statInquiries', icon: 'inquiries' },
@@ -142,6 +151,16 @@ export default async function HomePage() {
   const liveSnapshot =
     status.ok && status.db && canQueryAdminTenantBusinessData(session, status.roles) ? await loadAdminHomeLiveSnapshot(status.db, session) : null
 
+  // null only when the read failed
+  const enforcements =
+    status.db && canQueryAdminTenantBusinessData(session, status.roles)
+      ? await loadMerchantEnforcement(status.db, session).then(
+          (view) => view.actions,
+          () => null,
+        )
+      : []
+  const materialGaps = status.db && canQueryAdminTenantBusinessData(session, status.roles) ? await loadMaterialGaps(status.db, session) : []
+
   const statDisplay = (key: (typeof STATS)[number]['key']): { value: string; sub: string } | null => {
     if (!liveSnapshot) return null
     switch (key) {
@@ -152,7 +171,7 @@ export default async function HomePage() {
       case 'statQuoted':
         return { value: String(liveSnapshot.stats.quotesSentCount), sub: isEn ? 'Quotes created in workspace' : '工作台累计报价单' }
       case 'statVisitors':
-        return { value: String(liveSnapshot.stats.uniqueVisitors7d), sub: isEn ? 'Recorded storefront visits (7d)' : '近 7 天买家站访问事件' }
+        return { value: String(liveSnapshot.stats.uniqueVisitors7d), sub: isEn ? 'Recorded storefront events (7d)' : '近 7 天买家站访问事件' }
     }
   }
 
@@ -162,6 +181,8 @@ export default async function HomePage() {
         <h1 className="text-2xl font-semibold">{t('home.greeting')}</h1>
         <p className="mt-1 text-sm text-ink-muted">{t('home.subtitle')}</p>
       </div>
+
+      <EnforcementNotices locale={locale} actions={enforcements} />
 
       {liveSnapshot?.isZeroDataTenant ? (
         <section
@@ -268,6 +289,26 @@ export default async function HomePage() {
               )
             })}
           </ul>
+          {materialGaps.length > 0 ? (
+            <div className="mt-3 border-t border-line pt-3">
+              <h3 id="material-gaps-title" className="text-sm font-semibold text-ink">
+                {isEn ? 'Material still missing' : '待补充的资料'}
+              </h3>
+              <ul aria-labelledby="material-gaps-title">
+                {materialGaps.map((gap) => (
+                  <li key={gap}>
+                    <Link
+                      href={MATERIAL_GAPS[gap].href}
+                      className="ui-interactive -mx-2 flex min-h-11 items-center gap-3 rounded-[var(--radius-control)] px-2 py-2 text-sm text-ink hover:bg-surface-hover"
+                    >
+                      <span className="min-w-0 flex-1">{isEn ? MATERIAL_GAPS[gap].en : MATERIAL_GAPS[gap].zh}</span>
+                      <Icon name="chevronRight" className="shrink-0 text-ink-subtle" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
           <p className="mt-3 text-sm text-ink-muted">{t('home.todoEmptyHint')}</p>
         </Card>
 

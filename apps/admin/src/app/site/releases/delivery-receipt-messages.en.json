@@ -52,6 +52,7 @@
       "previewHostLabel": "Preview host",
       "cnameTargetLabel": "Edge CNAME target",
       "copyPreviewBtn": "Copy Preview Address",
+      "cnameNotSetUp": "Not set up yet. Do not add a CNAME record until a target is shown here.",
       "copyDnsBtn": "Copy CNAME Record",
       "receiptPreview": "Copied preview address: {value}",
       "receiptDns": "Copied edge CNAME record: {value}",

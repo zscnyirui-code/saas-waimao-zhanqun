@@ -530,6 +530,9 @@ export function AutomationGrantsWorkbench({
   const canSign = canManageGrants && grantsSnap.signingAvailable
   const canApproveWorkflows = !isReadOnly && grantsSnap.access.canApproveWorkflows
   const { autonomy, grants, firstReplyPolicy } = grantsSnap
+  // No waiting window exists (D1-08: the receipt leaves at once), so say that instead of describing one.
+  const firstReplyCopy =
+    firstReplyPolicy.enabled || firstReplyPolicy.items.length ? copy.firstReplySection : { ...copy.firstReplySection, ...copy.firstReplySection.immediate }
   const { runs, approvals } = workflowsSnap
 
   const showDesktopTables = viewportMode !== 'mobile'
@@ -1034,9 +1037,9 @@ export function AutomationGrantsWorkbench({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1 space-y-1">
             <h2 id="first-reply-window-heading" className="type-h2 text-ink">
-              {copy.firstReplySection.title}
+              {firstReplyCopy.title}
             </h2>
-            <p className="type-body text-ink-muted [overflow-wrap:anywhere]">{copy.firstReplySection.subtitle}</p>
+            <p className="type-body text-ink-muted [overflow-wrap:anywhere]">{firstReplyCopy.subtitle}</p>
           </div>
           <span
             className={cn(
@@ -1048,7 +1051,7 @@ export function AutomationGrantsWorkbench({
             <span>
               {firstReplyPolicy.enabled
                 ? applyTemplate(copy.firstReplySection.policyEnabledBadge, { minutes: firstReplyPolicy.windowMinutes })
-                : copy.firstReplySection.policyDisabledBadge}
+                : firstReplyCopy.policyDisabledBadge}
             </span>
           </span>
         </div>
@@ -1058,8 +1061,8 @@ export function AutomationGrantsWorkbench({
             data-empty-state="first-replies"
             className="rounded-[var(--radius-card)] border border-line bg-surface p-6 text-center shadow-[var(--shadow-card)]"
           >
-            <h3 className="type-h3 text-ink">{copy.firstReplySection.emptyTitle}</h3>
-            <p className="mt-1 type-body text-ink-muted [overflow-wrap:anywhere]">{copy.firstReplySection.emptyDescription}</p>
+            <h3 className="type-h3 text-ink">{firstReplyCopy.emptyTitle}</h3>
+            <p className="mt-1 type-body text-ink-muted [overflow-wrap:anywhere]">{firstReplyCopy.emptyDescription}</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">

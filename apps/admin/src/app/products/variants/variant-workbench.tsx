@@ -1,6 +1,7 @@
 'use client'
 
 import type { EnabledAdminLocale } from '@platform/i18n'
+import Link from 'next/link'
 import { type KeyboardEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import enMessages from './messages.en.json'
@@ -33,6 +34,8 @@ export interface VariantWorkbenchProps {
   readonly locale: EnabledAdminLocale
   readonly initialContext?: VariantWorkspaceContext
   readonly nowMs?: number
+  /** the signed-in page: the workspace's own products only, never the sample packs */
+  readonly liveOnly?: boolean
 }
 
 /** 服务器上还没有价格时的空表单：不预填任何金额。 */
@@ -64,7 +67,7 @@ function toStoredPrice(payload: unknown, priceDisplay: string): StoredPrice {
 
 type LiveSyncState = 'loading' | 'ready' | 'empty' | 'degraded' | 'auth' | 'forbidden' | 'unavailable'
 
-export function VariantWorkbench({ locale, initialContext, nowMs }: VariantWorkbenchProps) {
+export function VariantWorkbench({ locale, initialContext, nowMs, liveOnly = false }: VariantWorkbenchProps) {
   const baseId = useId()
   const copy = locale === 'en' ? enMessages : zhMessages
   const todayIsoDate = useMemo(() => toUtcIsoDate(nowMs ?? Date.now()), [nowMs])
@@ -523,8 +526,14 @@ export function VariantWorkbench({ locale, initialContext, nowMs }: VariantWorkb
 
         {liveSyncState === 'empty' ? (
           <p role="status" className="rounded-[var(--radius-control)] border border-line bg-canvas p-3 text-xs text-ink-muted [overflow-wrap:anywhere]">
-            {copy.liveSync.emptyCatalog}
+            {liveOnly ? copy.liveSync.emptyCatalogLive : copy.liveSync.emptyCatalog}
           </p>
+        ) : null}
+
+        {liveOnly && liveSyncState === 'empty' ? (
+          <Button asChild className="min-h-11">
+            <Link href="/products/new-sku">{copy.liveSync.createProduct}</Link>
+          </Button>
         ) : null}
 
         {liveSyncState === 'auth' || liveSyncState === 'forbidden' || liveSyncState === 'unavailable' ? (
@@ -618,122 +627,130 @@ export function VariantWorkbench({ locale, initialContext, nowMs }: VariantWorkb
       ) : null}
 
       {/* 四套跨品类行业包示例单行 Tab 切换栏（MWG tabs：单行横向滚动、下划线形状指示、无 aria-controls、支持方向键/Home/End） */}
-      <section
-        aria-labelledby={`${baseId}-packs-heading`}
-        className="min-w-0 space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)] sm:p-5"
-      >
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0 flex-1 basis-60 space-y-1">
-            <h2 id={`${baseId}-packs-heading`} className="type-body-strong text-ink [overflow-wrap:anywhere]">
-              {copy.packs.sectionTitle}
-            </h2>
-            <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{copy.packs.sectionHint}</p>
-          </div>
-          <span className="inline-flex items-center rounded-[var(--radius-pill)] border border-line bg-surface-muted px-3 py-1 text-xs font-medium text-ink-muted">
-            {isUsingLive ? copy.liveSync.activeSourceLive : copy.liveSync.activeSourceSample}
-          </span>
-        </div>
+      {liveOnly && !isUsingLive ? null : (
+        <section
+          aria-labelledby={liveOnly ? undefined : `${baseId}-packs-heading`}
+          className="min-w-0 space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)] sm:p-5"
+        >
+          {liveOnly ? null : (
+            <>
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0 flex-1 basis-60 space-y-1">
+                  <h2 id={`${baseId}-packs-heading`} className="type-body-strong text-ink [overflow-wrap:anywhere]">
+                    {copy.packs.sectionTitle}
+                  </h2>
+                  <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{copy.packs.sectionHint}</p>
+                </div>
+                <span className="inline-flex items-center rounded-[var(--radius-pill)] border border-line bg-surface-muted px-3 py-1 text-xs font-medium text-ink-muted">
+                  {isUsingLive ? copy.liveSync.activeSourceLive : copy.liveSync.activeSourceSample}
+                </span>
+              </div>
 
-        <div role="tablist" aria-label={copy.packs.tablistLabel} className="flex min-w-0 flex-nowrap gap-2 overflow-x-auto border-b border-line pb-1">
-          {INDUSTRY_SAMPLE_KEYS.map((packKey, idx) => {
-            const selected = !isUsingLive && activePackKey === packKey
-            const tabId = `${baseId}-tab-${packKey}`
-            return (
-              <button
-                key={packKey}
-                ref={(el) => {
-                  tabRefs.current[packKey] = el
-                }}
-                id={tabId}
-                type="button"
-                role="tab"
-                data-pack-key={packKey}
-                aria-selected={selected}
-                tabIndex={selected || (isUsingLive && idx === 0) ? 0 : -1}
-                onClick={() => selectIndustryPack(packKey)}
-                onKeyDown={(e) => handleTabKeyDown(e, idx)}
-                className={`inline-flex min-h-11 flex-none items-center gap-2 border-b-2 px-3.5 py-2 text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
-                  selected ? 'border-brand text-brand' : 'border-transparent text-ink-muted hover:text-ink'
-                }`}
-              >
-                <span>{copy.packs.items[packKey].tabLabel}</span>
-              </button>
-            )
-          })}
-        </div>
+              <div role="tablist" aria-label={copy.packs.tablistLabel} className="flex min-w-0 flex-nowrap gap-2 overflow-x-auto border-b border-line pb-1">
+                {INDUSTRY_SAMPLE_KEYS.map((packKey, idx) => {
+                  const selected = !isUsingLive && activePackKey === packKey
+                  const tabId = `${baseId}-tab-${packKey}`
+                  return (
+                    <button
+                      key={packKey}
+                      ref={(el) => {
+                        tabRefs.current[packKey] = el
+                      }}
+                      id={tabId}
+                      type="button"
+                      role="tab"
+                      data-pack-key={packKey}
+                      aria-selected={selected}
+                      tabIndex={selected || (isUsingLive && idx === 0) ? 0 : -1}
+                      onClick={() => selectIndustryPack(packKey)}
+                      onKeyDown={(e) => handleTabKeyDown(e, idx)}
+                      className={`inline-flex min-h-11 flex-none items-center gap-2 border-b-2 px-3.5 py-2 text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
+                        selected ? 'border-brand text-brand' : 'border-transparent text-ink-muted hover:text-ink'
+                      }`}
+                    >
+                      <span>{copy.packs.items[packKey].tabLabel}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            </>
+          )}
 
-        {/* 目录资料（CATALOG）与草稿核对（DRAFT）双视图阶段切换栏 */}
-        <div role="tabpanel" aria-labelledby={activeTabDomId} className="min-w-0">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-control)] border border-line bg-canvas p-3.5">
-            <div className="min-w-0 flex-1 basis-60 space-y-0.5">
-              <p className="type-body-strong text-ink [overflow-wrap:anywhere]">{displayProductTitle}</p>
-              <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">
-                {!isUsingLive ? `${copy.packs.items[activePackKey].industryLabel} · ` : ''}
-                {displayCategoryLabel}
-              </p>
+          {/* 目录资料（CATALOG）与草稿核对（DRAFT）双视图阶段切换栏 */}
+          <div {...(liveOnly ? {} : { role: 'tabpanel', 'aria-labelledby': activeTabDomId })} className="min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-control)] border border-line bg-canvas p-3.5">
+              <div className="min-w-0 flex-1 basis-60 space-y-0.5">
+                <p className="type-body-strong text-ink [overflow-wrap:anywhere]">{displayProductTitle}</p>
+                <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">
+                  {!isUsingLive ? `${copy.packs.items[activePackKey].industryLabel} · ` : ''}
+                  {displayCategoryLabel}
+                </p>
+              </div>
+
+              <fieldset className="flex flex-wrap gap-2">
+                <legend className="sr-only">{copy.stage.groupLabel}</legend>
+                <button
+                  type="button"
+                  data-stage-toggle="CATALOG"
+                  aria-pressed={viewStage === 'CATALOG'}
+                  onClick={() => setViewStage('CATALOG')}
+                  className={`inline-flex min-h-11 items-center rounded-[var(--radius-control)] border px-3.5 py-2 text-xs font-medium transition-colors ${
+                    viewStage === 'CATALOG' ? 'border-brand bg-brand-soft text-ink' : 'border-line bg-surface text-ink-muted hover:text-ink'
+                  }`}
+                >
+                  {copy.stage.catalog}
+                </button>
+                <button
+                  type="button"
+                  data-stage-toggle="DRAFT"
+                  aria-pressed={viewStage === 'DRAFT'}
+                  onClick={() => setViewStage('DRAFT')}
+                  className={`inline-flex min-h-11 items-center rounded-[var(--radius-control)] border px-3.5 py-2 text-xs font-medium transition-colors ${
+                    viewStage === 'DRAFT' ? 'border-brand bg-brand-soft text-ink' : 'border-line bg-surface text-ink-muted hover:text-ink'
+                  }`}
+                >
+                  {copy.stage.draft}
+                </button>
+              </fieldset>
             </div>
-
-            <fieldset className="flex flex-wrap gap-2">
-              <legend className="sr-only">{copy.stage.groupLabel}</legend>
-              <button
-                type="button"
-                data-stage-toggle="CATALOG"
-                aria-pressed={viewStage === 'CATALOG'}
-                onClick={() => setViewStage('CATALOG')}
-                className={`inline-flex min-h-11 items-center rounded-[var(--radius-control)] border px-3.5 py-2 text-xs font-medium transition-colors ${
-                  viewStage === 'CATALOG' ? 'border-brand bg-brand-soft text-ink' : 'border-line bg-surface text-ink-muted hover:text-ink'
-                }`}
-              >
-                {copy.stage.catalog}
-              </button>
-              <button
-                type="button"
-                data-stage-toggle="DRAFT"
-                aria-pressed={viewStage === 'DRAFT'}
-                onClick={() => setViewStage('DRAFT')}
-                className={`inline-flex min-h-11 items-center rounded-[var(--radius-control)] border px-3.5 py-2 text-xs font-medium transition-colors ${
-                  viewStage === 'DRAFT' ? 'border-brand bg-brand-soft text-ink' : 'border-line bg-surface text-ink-muted hover:text-ink'
-                }`}
-              >
-                {copy.stage.draft}
-              </button>
-            </fieldset>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* 主工作区：左列型号规格与来源门禁 + 右列公开价格有效期与买家编译产物投影 */}
-      <div className="min-w-0 grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-        <VariantSpecsTable
-          locale={locale}
-          copy={copy}
-          viewStage={viewStage}
-          variants={activeVariants}
-          activeVariantRef={activeVariantRef}
-          onSelectVariant={(variantRef) =>
-            setSelectedVariantByContext((prev) => ({
-              ...prev,
-              [activeContextKey]: variantRef,
-            }))
-          }
-          onUpdateSpecSource={handleUpdateSpecSource}
-          onUpdateSpecSourceRef={handleUpdateSpecSourceRef}
-          onTogglePublicListing={handleTogglePublicListing}
-          storedOnly={isUsingLive}
-        />
+      {liveOnly && !isUsingLive ? null : (
+        <div className="min-w-0 grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+          <VariantSpecsTable
+            locale={locale}
+            copy={copy}
+            viewStage={viewStage}
+            variants={activeVariants}
+            activeVariantRef={activeVariantRef}
+            onSelectVariant={(variantRef) =>
+              setSelectedVariantByContext((prev) => ({
+                ...prev,
+                [activeContextKey]: variantRef,
+              }))
+            }
+            onUpdateSpecSource={handleUpdateSpecSource}
+            onUpdateSpecSourceRef={handleUpdateSpecSourceRef}
+            onTogglePublicListing={handleTogglePublicListing}
+            storedOnly={isUsingLive}
+          />
 
-        <VariantPriceValidityPanel
-          contextKey={isUsingLive ? `${activeContextKey}:${priceRevision}` : activeContextKey}
-          canEdit={activeStoredPrice?.canEdit ?? true}
-          showProjection={!isUsingLive}
-          copy={copy}
-          todayIsoDate={todayIsoDate}
-          activeVariant={activeVariant}
-          priceConfig={activePriceConfig}
-          saveFeedback={priceSaveFeedback}
-          onSavePriceConfig={handleSavePriceConfig}
-        />
-      </div>
+          <VariantPriceValidityPanel
+            contextKey={isUsingLive ? `${activeContextKey}:${priceRevision}` : activeContextKey}
+            canEdit={activeStoredPrice?.canEdit ?? true}
+            showProjection={!isUsingLive}
+            copy={copy}
+            todayIsoDate={todayIsoDate}
+            activeVariant={activeVariant}
+            priceConfig={activePriceConfig}
+            saveFeedback={priceSaveFeedback}
+            onSavePriceConfig={handleSavePriceConfig}
+          />
+        </div>
+      )}
     </div>
   )
 }

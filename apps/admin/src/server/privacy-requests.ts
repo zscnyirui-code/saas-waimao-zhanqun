@@ -23,6 +23,7 @@ type Row = {
   updated_at: Date
   resolution_due_at: Date | null
   replies?: string[]
+  file_until?: Date | null
 }
 
 function toRecord(row: Row) {
@@ -36,6 +37,7 @@ function toRecord(row: Row) {
     note: row.context.note ?? '',
     exportFormat: row.context.exportFormat ?? null,
     supportReplies: row.replies ?? [],
+    exportFileUntil: row.file_until?.toISOString() ?? null,
   }
 }
 
@@ -50,7 +52,8 @@ async function memberRole(tx: Queryable, session: AdminSession): Promise<string>
 
 const SELECT = `SELECT id, status, context, created_at, updated_at, resolution_due_at,
     ARRAY(SELECT m.body FROM ticket_message m WHERE m.tenant_id = ticket.tenant_id AND m.ticket_id = ticket.id AND m.author_type = 'STAFF'
-          ORDER BY m.created_at, m.id) AS replies
+          ORDER BY m.created_at, m.id) AS replies,
+    (SELECT f.expires_at FROM dsar_export_file f WHERE f.tenant_id = ticket.tenant_id AND f.ticket_id = ticket.id) AS file_until
   FROM ticket
   WHERE tenant_id = $1::uuid AND opened_by = $2::uuid AND category = 'DATA_SUBJECT_REQUEST' AND context ? 'kind'`
 
@@ -60,7 +63,7 @@ export async function verifyRequesterCode(db: Db, { userId, tenantId }: AdminSes
   return res.verified ? 'ok' : res.reason
 }
 
-export function listPrivacyRequests(db: Db, session: AdminSession) {
+export async function listPrivacyRequests(db: Db, session: AdminSession) {
   return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const role = await memberRole(tx, session)
     const { rows } = await tx.query<Row>(`${SELECT} ORDER BY created_at DESC, id DESC LIMIT 50`, [session.tenantId, session.userId])
@@ -74,6 +77,24 @@ export function getPrivacyRequest(db: Db, session: AdminSession, requestId: stri
     const { rows } = await tx.query<Row>(`${SELECT} AND id = $3::uuid`, [session.tenantId, session.userId, requestId])
     if (!rows[0]) throw new AppError('not_found', 'Request not found')
     return toRecord(rows[0])
+  })
+}
+
+/** 本人限时下载自己的数据文件；调用前要先核实动态码。行级安全保证只读得到本人、未过期的文件。 */
+export function downloadPrivacyExport(db: Db, session: AdminSession, requestId: string) {
+  return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
+    await memberRole(tx, session)
+    const { rows } = await tx.query<{ content: string }>(`SELECT content FROM dsar_export_file WHERE tenant_id = $1::uuid AND ticket_id = $2::uuid`, [
+      session.tenantId,
+      requestId,
+    ])
+    if (!rows[0]) throw new AppError('not_found', 'File not available')
+    await tx.query(
+      `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id)
+       VALUES ($1, 'USER', $2, 'privacy.request.download', 'ticket', $3)`,
+      [session.tenantId, session.userId, requestId],
+    )
+    return rows[0].content
   })
 }
 

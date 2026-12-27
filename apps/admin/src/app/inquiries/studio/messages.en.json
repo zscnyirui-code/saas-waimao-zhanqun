@@ -156,6 +156,28 @@
       "description": "This inquiry is assigned to another teammate or your role is read-only. You can inspect the thread and timeline with zero write controls."
     }
   },
+  "refusals": {
+    "bounced": {
+      "label": "Bounced",
+      "title": "Bounced: the buyer's address refused this mail",
+      "description": "This is a permanent bounce, so sending to the same address again will not work. Check the address or use another contact."
+    },
+    "complained": {
+      "label": "Reported as spam",
+      "title": "The buyer reported this mail as spam",
+      "description": "It cannot be sent to this address again."
+    },
+    "paused": {
+      "label": "Not sent",
+      "title": "Sending is paused",
+      "description": "Platform e-mail sending is paused for this workspace after too many bounces or spam reports. Your draft is kept. Ask platform support to resume sending, or send the text from your own mail app."
+    },
+    "blocked": {
+      "label": "Not sent",
+      "title": "Not sent: address is blocked",
+      "description": "This address is on the do-not-send list. Check the address or use another contact."
+    }
+  },
   "draftEditor": {
     "sectionTitle": "Controlled Bilingual Reply Draft",
     "sectionSubtitle": "Edit both the buyer-language reply and your internal reference translation, then save to persist on the server.",
@@ -207,7 +229,8 @@
       "queued": "Queued",
       "failed": "Failed",
       "retrying": "Retrying",
-      "unconfigured": "Channel Not Configured"
+      "unconfigured": "Channel Not Configured",
+      "complained": "Complaint received"
     },
     "attemptsLabel": "{count} attempts",
     "retryDeliveryAction": "Retry Channel Delivery",

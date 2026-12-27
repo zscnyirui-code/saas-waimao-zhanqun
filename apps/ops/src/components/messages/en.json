@@ -180,6 +180,17 @@
         "inquiryLoss": "Inquiry ingestion loss or daily self-test probe failure",
         "paymentBacklog": "Payment webhook verification backlog above threshold",
         "crossTenant": "Suspected cross-tenant access or data breach anomaly"
+      },
+      "staffLinks": {
+        "title": "More pages",
+        "links": {
+          "tickets": "All support tickets",
+          "enforcement": "Reports and enforcement",
+          "automation": "Pause automation",
+          "metering": "Wallets and metering",
+          "commissions": "Commissions",
+          "referrals": "Referrals"
+        }
       }
     },
     "tenants": {

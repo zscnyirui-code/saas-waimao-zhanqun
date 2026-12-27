@@ -47,6 +47,7 @@ function getStatusPillClass(status: NormalizedDeliveryRecord['status']): string 
       return 'border-warn/30 bg-warn-soft text-warn'
     case 'failed':
     case 'bounced':
+    case 'complained':
       return 'border-danger/30 bg-danger-soft text-danger'
   }
 }

@@ -18,6 +18,7 @@ import {
 import { renderTextPdf } from './quote-pdf'
 import { verifyRefundStepUp } from './refund-step-up'
 import type { AdminSession } from './session'
+import { fireAndForgetTenantWebhookEvent } from './tenant-webhooks'
 
 const MINOR = z.string().regex(/^[1-9][0-9]{0,18}$/)
 const CURRENCY = z.string().regex(/^[A-Z]{3}$/)
@@ -123,6 +124,23 @@ export async function listFinanceBankSlips(db: Db, session: AdminSession) {
   }
 }
 
+/** Tells the merchant's own system once the slip has settled the payment; the same event mark-offline sends. */
+function announcePaymentReceived(db: Db, session: AdminSession, { paymentRequest }: Awaited<ReturnType<typeof reviewMerchantBankSlip>>) {
+  if (paymentRequest.status !== 'SUCCEEDED') return
+  fireAndForgetTenantWebhookEvent({
+    db,
+    session,
+    eventType: 'payment.received',
+    payload: {
+      source: 'OFFLINE_RECONCILED',
+      paymentRequestId: paymentRequest.id,
+      currency: paymentRequest.currency,
+      amountMinor: paymentRequest.amountMinor,
+      status: paymentRequest.status,
+    },
+  })
+}
+
 export async function writeOffFinanceBankSlip(db: Db, session: AdminSession, input: z.infer<typeof writeOffSchema>) {
   const rows = await asMember(db, session, 'payment.reconcile', async (tx) => {
     const res = await tx.query<{ id: string; payment_request_id: string }>(
@@ -145,6 +163,7 @@ export async function writeOffFinanceBankSlip(db: Db, session: AdminSession, inp
       }
     },
   )
+  announcePaymentReceived(db, session, result)
   return { receiptRef: toShortFinanceRef(slip.id, 'RCP'), reconciledAt: result.bankSlip?.reviewedAtIso }
 }
 
@@ -163,6 +182,7 @@ export async function reconcileSlip(db: Db, session: AdminSession, requestId: st
       throw new AppError('conflict', 'slip amount or memo does not match the payment request')
     }
   })
+  announcePaymentReceived(db, session, result)
   return { receiptNo: toShortEntityRef(input.slipId, 'RCN'), reconciledAtIso: result.bankSlip?.reviewedAtIso }
 }
 

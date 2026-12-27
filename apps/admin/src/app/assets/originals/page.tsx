@@ -18,9 +18,10 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function OriginalsPage() {
   const session = await requireSession()
-  const copy = (await getLocale()) === 'en' ? en : zhCN
+  const locale = await getLocale()
+  const copy = locale === 'en' ? en : zhCN
   // 销售、财务角色没有资料权限：给一句话，不报错页
-  const data = await readOriginals(await getDb(), session).catch((error: unknown) => {
+  const data = await readOriginals(await getDb(), session, locale).catch((error: unknown) => {
     if (isAppError(error) && error.code === 'forbidden') return null
     throw error
   })

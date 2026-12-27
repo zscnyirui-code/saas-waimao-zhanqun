@@ -31,10 +31,23 @@ export interface SavedWizardState {
   readonly pages: readonly string[]
   readonly confirmedFacts: number
   readonly pendingFacts: number
+  readonly published?: boolean
   /** A3-03: what the minimum materials are checked against */
   readonly materials: { readonly photoProducts: number; readonly contact: boolean }
   /** A3-11: launch tasks the stored records show as done */
   readonly doneTasks: readonly ('kyb' | 'domain' | 'social' | 'payment' | 'products' | 'team')[]
+}
+
+/** Fact ledger totals shown on the capture step; an upload adds to them. */
+export async function readFactCounts(db: Db, session: AdminSession): Promise<{ readonly confirmed: number; readonly pending: number }> {
+  return db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
+    const res = await tx.query<{ confirmed: number; pending: number }>(
+      `SELECT count(*) FILTER (WHERE status = 'CONFIRMED')::int AS confirmed, count(*) FILTER (WHERE status = 'DRAFT')::int AS pending
+         FROM fact WHERE tenant_id = $1`,
+      [session.tenantId],
+    )
+    return res.rows[0] ?? { confirmed: 0, pending: 0 }
+  })
 }
 
 export async function readWizardState(db: Db, session: AdminSession): Promise<SavedWizardState> {
@@ -107,7 +120,8 @@ export async function readWizardState(db: Db, session: AdminSession): Promise<Sa
         [session.tenantId],
       )
     ).rows[0]
-    return { row, pages: pages.rows.map((p) => p.route), facts: facts.rows[0], launch }
+    const live = await tx.query('SELECT 1 FROM site WHERE tenant_id = $1 AND current_release_id IS NOT NULL LIMIT 1', [session.tenantId])
+    return { row, pages: pages.rows.map((p) => p.route), facts: facts.rows[0], launch, published: live.rows.length > 0 }
   })
   const { row } = stored
   return {
@@ -123,6 +137,7 @@ export async function readWizardState(db: Db, session: AdminSession): Promise<Sa
     pages: stored.pages,
     confirmedFacts: stored.facts?.confirmed ?? 0,
     pendingFacts: stored.facts?.pending ?? 0,
+    published: stored.published,
     materials: { photoProducts: stored.launch?.photo_products ?? 0, contact: stored.launch?.contact ?? false },
     doneTasks: (['kyb', 'domain', 'social', 'payment', 'products', 'team'] as const).filter((key) => stored.launch?.[key]),
   }

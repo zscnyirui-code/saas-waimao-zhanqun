@@ -71,6 +71,11 @@ interface WalkFrame {
   slotKey: string | null
 }
 
+/** Same blocks at the same depths (their order does not matter to the canvas labels). */
+export function sameDepths(a: ReadonlyMap<string, number>, b: ReadonlyMap<string, number>): boolean {
+  return a.size === b.size && [...a].every(([id, depth]) => b.get(id) === depth)
+}
+
 /** 迭代式（显式栈）度量页面区块树：深度、总数、每个块 id 的层级与按文档顺序排列的大纲节点 */
 export function measurePageTree(data: unknown, opts: { requiredBlockIds?: readonly string[] } = {}): PageTreeMetrics {
   const required = new Set(opts.requiredBlockIds ?? [])

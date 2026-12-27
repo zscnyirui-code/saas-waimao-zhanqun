@@ -75,9 +75,10 @@ export function TrustSafetyWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: O
     : []
 
   const selectedReport = isLive ? (filteredReports.find((item) => item.id === selectedReportId) ?? filteredReports[0] ?? null) : null
-  const canMutateSelected = Boolean(selectedReport && selectedReport.status !== 'ACTIONED' && selectedReport.status !== 'DISMISSED')
+  // resolveOpsAbuseReportInDb refuses FINANCE_OPS
+  const isViewOnly = liveData?.staff?.staffRole === 'FINANCE_OPS'
+  const canMutateSelected = Boolean(!isViewOnly && selectedReport && selectedReport.status !== 'ACTIONED' && selectedReport.status !== 'DISMISSED')
   const currentStaffId = liveData?.staff?.staffId ?? FALLBACK_OPS_STAFF_ID
-  const currentStaffDisplayName = liveData?.staff?.displayName
 
   const liveRows = isLive
     ? filteredReports.map((item) => {
@@ -331,26 +332,31 @@ export function TrustSafetyWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: O
               ))}
             </div>
           )}
+          {isLive ? (
+            <Link
+              href="/enforcement"
+              className="ui-interactive ui-press-outline inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-hover"
+            >
+              {isEn ? 'Open the enforcement page' : '打开违规处置页'}
+            </Link>
+          ) : null}
           <p role="status" aria-live="polite" className="text-xs text-ink-muted">
             {actionHint ||
-              (isLive
+              (isViewOnly
                 ? isEn
-                  ? 'Select a report row to triage, action, or dismiss with immutable audit logging.'
-                  : '选择左侧举报工单即可执行接手核查、联动站点下线结案或驳回，全程写入不可篡改审计表。'
-                : ts.actions.disabledHint)}
+                  ? 'Your role can read reports but not act on them.'
+                  : '当前角色只能查看举报，不能处置。'
+                : isLive
+                  ? isEn
+                    ? 'Select a report row to triage, action, or dismiss with immutable audit logging.'
+                    : '选择左侧举报工单即可执行接手核查、联动站点下线结案或驳回，全程写入不可篡改审计表。'
+                  : ts.actions.disabledHint)}
           </p>
         </aside>
       </div>
 
-      <AbuseEnforcementPanel
-        locale={locale}
-        currentStaffId={currentStaffId}
-        currentStaffDisplayName={currentStaffDisplayName}
-        defaultTenantTarget={selectedReport?.tenantSlug ?? selectedReport?.tenantId ?? ''}
-        defaultTenantDisplayName={selectedReport?.tenantLegalName ?? null}
-        linkedReportId={selectedReport?.id ?? null}
-        isLiveConnected={isLive}
-      />
+      {/* This panel keeps its decisions in the browser only; connected staff act on /enforcement, which writes them */}
+      {isLive ? null : <AbuseEnforcementPanel locale={locale} currentStaffId={currentStaffId} />}
 
       {isLive ? (
         <OpsModalDialog

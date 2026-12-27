@@ -383,6 +383,12 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
         return
       }
 
+      // A real payment continues on its own page, which opens the provider's hosted checkout
+      if (typeof rawJson?.redirectUrl === 'string' && rawJson.redirectUrl.startsWith('/wallet/topup/pay/')) {
+        window.location.assign(rawJson.redirectUrl)
+        return
+      }
+
       const rawId = typeof rawJson?.topupId === 'string' ? rawJson.topupId : `top-${String(amountMinor)}`
       const shortRef = toShortEntityRef(rawId, 'TOP')
 
@@ -763,6 +769,12 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
               </Button>
             </div>
           </div>
+        ) : null}
+
+        {snapshot.providerSandbox ? (
+          <p data-notice="provider-sandbox" role="status" className="rounded-[var(--radius-card)] border border-warn/30 bg-warn-soft p-4 type-body text-ink">
+            {copy.sandbox.providerNotice}
+          </p>
         ) : null}
 
         {snapshot.paymentSandbox ? (

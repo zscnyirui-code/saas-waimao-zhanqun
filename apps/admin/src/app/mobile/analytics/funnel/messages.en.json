@@ -88,7 +88,7 @@
     "responseHint": "Median minutes from receipt to first reply, for inquiries received in the selected window.",
     "dropOffLabel": "Inquiry Form Drop-offs",
     "dropOffUnit": "exits",
-    "dropOffHint": "Displays observed form abandonment counts once storefront form telemetry connects.",
+    "dropOffHint": "Visitors who started typing in an inquiry form in the selected window and did not send it.",
     "inquiriesAction": "Reply to Open Inquiries",
     "slaSettingsAction": "Configure Escalation Timers"
   },

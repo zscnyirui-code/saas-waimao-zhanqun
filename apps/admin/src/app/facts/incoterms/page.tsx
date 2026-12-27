@@ -5,6 +5,7 @@ import { AppShell } from '@/components/app-shell'
 import { LocalDemoNotice } from '@/components/local-demo-notice'
 import { Button } from '@/components/ui/button'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
+import { memberMay } from '@/server/member-may'
 import { requireSession } from '@/server/session'
 import en from './en.json'
 import { Incoterms } from './incoterms'
@@ -24,7 +25,7 @@ export default async function IncotermsPage() {
         </Button>
         <h1 className="text-xl font-bold text-ink">{t.title}</h1>
         {/* 服务端重建视图时丢弃旧会话的版本、勾选及在途响应；不发送身份标识。 */}
-        {unprovisionedDemo ? <LocalDemoNotice locale={locale} /> : <Incoterms key={randomUUID()} t={t} />}
+        {unprovisionedDemo ? <LocalDemoNotice locale={locale} /> : <Incoterms key={randomUUID()} t={t} canWrite={await memberMay(session, 'fact.manage')} />}
       </div>
     </AppShell>
   )

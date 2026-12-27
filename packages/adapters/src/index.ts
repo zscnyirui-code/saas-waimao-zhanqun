@@ -26,6 +26,7 @@ export {
   runAdaptersBootGuard,
 } from './boot-guard.ts'
 export { OSS_COMPONENT_CATALOG } from './catalog.ts'
+export { scanForViruses, type VirusScanResult } from './clamav-scan.ts'
 export {
   createSandboxMessagingAdapter,
   createSandboxTurnstileAdapter,
@@ -39,6 +40,7 @@ export {
   resolveHmacKeyMaterial,
   resolvePackageSigningKey,
 } from './guards.ts'
+export { fetchReceivedAttachments, fetchReceivedMail, type ReceivedAttachment, type ReceivedMail, verifyResendWebhook } from './mail-resend-inbound.ts'
 export { type ResendMessage, sendResendMail } from './mail-resend-live.ts'
 export { createProvisionOrchestrator } from './orchestrator.ts'
 export {

@@ -24,6 +24,7 @@
       "conversion": "询盘数除以页面浏览次数",
       "quotes": "新建的报价单"
     },
+    "noAccess": "当前角色无权查看此数字",
     "noVisits": "这段时间没有记录到页面浏览",
     "dealsLabel": "商机",
     "wonPrefix": "新建商机 · 已成交："

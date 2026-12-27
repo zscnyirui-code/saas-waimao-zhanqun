@@ -1,21 +1,90 @@
+import { listSiteCustomDomainsFromDb } from '@platform/db-repositories/site-domain-rollback'
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
+import { hasCnameTarget, publicDomain } from '@/app/api/site/domains/public-domain'
+import { getSiteApiRuntimeDeps } from '@/app/api/site/runtime-config'
 import { AppShell } from '@/components/app-shell'
+import { roleGate } from '@/components/role-gate'
 import { Button } from '@/components/ui/button'
-import { requireSession } from '@/server/session'
+import { isValidUuid } from '@/server/api-http'
+import { getDb } from '@/server/db'
+import { memberMay } from '@/server/member-may'
+import { memberRole } from '@/server/model-routing-pg'
+import { type AdminSession, requireSession } from '@/server/session'
 import en from '../messages/en.json'
 import zhCN from '../messages/zh-CN.json'
+import { type CustomDomainItem, hydrateCustomDomainItem } from './domain-rules'
 import { SiteDomainsWorkbench } from './domains-workbench'
+import cnameEn from './messages-cname.en.json'
+import cnameZh from './messages-cname.zh-CN.json'
 
 export const dynamic = 'force-dynamic'
 
 const STEP_KEYS = ['cname', 'txt', 'mx'] as const
 
+async function readInitialSiteDomains(session: AdminSession): Promise<{
+  readonly initialDomains: readonly CustomDomainItem[]
+  readonly initialPlatformSite: { readonly hostname: string; readonly liveVersion: number | null } | null
+} | null> {
+  if (!isValidUuid(session.tenantId) || !isValidUuid(session.userId)) {
+    return null
+  }
+  try {
+    const deps = getSiteApiRuntimeDeps()
+    const snapshot = await listSiteCustomDomainsFromDb(await getDb(), {
+      tenantId: session.tenantId,
+      userId: session.userId,
+      platformSiteRootDomain: deps?.platformSiteRootDomain,
+      cnameTarget: deps?.cnameTarget,
+    })
+    const initialDomains: CustomDomainItem[] = []
+    for (const raw of snapshot.domains) {
+      // the same marking as the API: an unset CNAME target is never offered for copying
+      const item = hydrateCustomDomainItem(publicDomain(raw))
+      if (item) initialDomains.push(item)
+    }
+    return {
+      initialDomains,
+      initialPlatformSite: snapshot.platformSite,
+    }
+  } catch {
+    return null
+  }
+}
+
+/** On any doubt: the owner's view, where the server still refuses what the role may not read */
+async function readViewer(
+  session: AdminSession,
+): Promise<{ readonly viewerIsOwner: boolean; readonly viewerCanManage: boolean; readonly viewerCanBind: boolean }> {
+  const fallback = { viewerIsOwner: true, viewerCanManage: true, viewerCanBind: false }
+  if (!isValidUuid(session.tenantId) || !isValidUuid(session.userId)) return fallback
+  try {
+    const db = await getDb()
+    return await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
+      const viewerIsOwner = (await memberRole(tx, session)) === 'OWNER'
+      // The conditions the server applies: the permission for any change, plus business verification to add a domain
+      const res = await tx.query<{ manage: boolean; verified: boolean }>(
+        `SELECT app_member_can(app_tenant_id(), 'domain.manage', 'write') AS manage, trust_level <> 'T0' AS verified FROM tenant WHERE id = app_tenant_id()`,
+      )
+      const manage = res.rows[0]?.manage === true
+      return { viewerIsOwner, viewerCanManage: manage, viewerCanBind: manage && res.rows[0]?.verified === true }
+    })
+  } catch {
+    return fallback
+  }
+}
+
 export default async function SiteDomainsPage() {
-  await requireSession()
-  const [locale, navT] = await Promise.all([getLocale(), getTranslations('nav')])
+  const session = await requireSession()
+  // Whoever the server lets read the list sees the page; changing it is decided control by control below
+  const mayRead = (await memberMay(session, 'domain.manage', 'read')) || (await memberMay(session, 'page.edit', 'read'))
+  const blocked = await roleGate(session, 'domains', '/site/domains', mayRead)
+  if (blocked) return blocked
+  const [locale, navT, initialLoaded, viewer] = await Promise.all([getLocale(), getTranslations('nav'), readInitialSiteDomains(session), readViewer(session)])
   const copy = (locale === 'en' ? en : zhCN).domains
   const title = navT('siteDomains')
+  const cname = locale === 'en' ? cnameEn : cnameZh
+  const noCnameStep = hasCnameTarget(getSiteApiRuntimeDeps()?.cnameTarget) ? null : { title: cname.guideCnameTitle, desc: cname.guideCnameDesc }
 
   return (
     <AppShell current="/site/domains" title={title}>
@@ -35,7 +104,11 @@ export default async function SiteDomainsPage() {
           </div>
         </header>
 
-        <SiteDomainsWorkbench locale={locale} />
+        <SiteDomainsWorkbench
+          locale={locale}
+          {...viewer}
+          {...(initialLoaded ? { initialDomains: initialLoaded.initialDomains, initialPlatformSite: initialLoaded.initialPlatformSite } : {})}
+        />
 
         <section
           aria-labelledby="dns-guide-heading"
@@ -46,7 +119,7 @@ export default async function SiteDomainsPage() {
           </h2>
           <ol className="space-y-3">
             {STEP_KEYS.map((key) => {
-              const step = copy.steps[key]
+              const step = key === 'cname' && noCnameStep ? noCnameStep : copy.steps[key]
               return (
                 <li
                   key={key}

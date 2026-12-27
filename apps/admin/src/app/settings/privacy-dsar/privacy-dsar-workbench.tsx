@@ -7,6 +7,7 @@ import { Icon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { SkeletonLine } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
+import { ExportFileDownload } from './export-file-download'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
 import { DsarErasureConfirmDialog, DsarStepUpDialog, type DsarStepUpIntent } from './privacy-dsar-dialogs'
@@ -1272,7 +1273,9 @@ export function PrivacyDsarWorkbench({
                     </div>
                   </div>
 
-                  {detailSnapshot.record.downloadUrl && !isDownloadExpired(detailSnapshot.record.downloadExpiresAtIso, effectiveNowMs) ? (
+                  {detailSnapshot.record.fileReady && !isDownloadExpired(detailSnapshot.record.downloadExpiresAtIso, effectiveNowMs) ? (
+                    <ExportFileDownload requestId={detailSnapshot.record.requestId} copy={copy.detail.ready.file} />
+                  ) : detailSnapshot.record.downloadUrl && !isDownloadExpired(detailSnapshot.record.downloadExpiresAtIso, effectiveNowMs) ? (
                     <div>
                       <Button asChild variant="default" className="ui-press-primary min-h-11">
                         <a data-testid="dsar-ready-download-link" href={detailSnapshot.record.downloadUrl} download rel="noopener" className="min-h-11">

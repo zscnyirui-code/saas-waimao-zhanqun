@@ -247,10 +247,13 @@ export async function queueInquiryReceiptInDb(
     readonly body: string
     readonly chinese: boolean
     readonly provider: string | null
+    /** Set when inbound mail is configured: the reply-to becomes this inquiry's own address on the domain. */
+    readonly inboundDomain?: string | null
   },
 ): Promise<InquiryReceiptMail | null> {
   const tenant = assertUuidInput(tenantId, 'tenantId')
   return db.asPublic({ tenantId: tenant }, async (tx) => {
+    if (input.inboundDomain) await tx.query(`SELECT set_config('app.inbound_mail_domain', $1, true)`, [input.inboundDomain])
     const { rows } = await tx.query<InquiryReceiptMail & { status: string }>('SELECT * FROM d1_queue_inquiry_receipt($1, $2, $3, $4, $5, $6)', [
       input.idempotencyKey,
       input.fromEmail,

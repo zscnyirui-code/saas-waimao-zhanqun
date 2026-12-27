@@ -1,11 +1,19 @@
+import { AppError } from '@platform/core'
 import type { EnabledAdminLocale } from '@platform/i18n'
 import Link from 'next/link'
 import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { LocalDemoNotice } from '@/components/local-demo-notice'
 import { Button } from '@/components/ui/button'
+import { hasConfiguredDatabaseUrl } from '@/server/api-http'
+import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
-import { requireSession } from '@/server/session'
+import { type AdminSession, requireSession } from '@/server/session'
+import { readWalletOwnRequestsInTx } from '../../api/wallet/_requests'
+import { requireActiveWalletMemberRole } from '../../api/wallet/_shared'
+import refundEnMessages from '../refund-invoice-sample/messages.en.json'
+import refundZhMessages from '../refund-invoice-sample/messages.zh-CN.json'
+import { WalletOwnRequestsPanel } from '../refund-invoice-sample/wallet-own-requests-panel'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
 import { buildScopeHashKey } from './wallet-budget-invoice-model'
@@ -13,11 +21,28 @@ import { WalletBudgetInvoiceWorkbench } from './wallet-budget-invoice-workbench'
 
 export const dynamic = 'force-dynamic'
 
+/** The invoice requests this workspace has sent; null for a role that has no wallet access. */
+async function readInvoiceRequests(session: AdminSession) {
+  if (!hasConfiguredDatabaseUrl()) return null
+  const db = await getDb()
+  try {
+    return await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
+      await requireActiveWalletMemberRole(tx, session)
+      return (await readWalletOwnRequestsInTx(tx, session.tenantId)).filter((r) => r.kind === 'INVOICE')
+    })
+  } catch (error) {
+    if (error instanceof AppError && error.code === 'forbidden') return null
+    throw error
+  }
+}
+
 export default async function WalletBudgetInvoicePage() {
   const session = await requireSession()
   const [rawLocale, unprovisionedDemo] = await Promise.all([getLocale(), isUnprovisionedLocalDemoSession(session)])
   const locale: EnabledAdminLocale = rawLocale === 'en' ? 'en' : 'zh-CN'
   const copy = locale === 'en' ? enMessages : zhMessages
+  const refundCopy = locale === 'en' ? refundEnMessages : refundZhMessages
+  const invoiceRequests = unprovisionedDemo ? null : await readInvoiceRequests(session)
   const scopeKey = session ? buildScopeHashKey(session.tenantId, session.userId, locale) : locale
 
   return (
@@ -49,10 +74,22 @@ export default async function WalletBudgetInvoicePage() {
                 {copy.nav.openRefundDispute}
               </Link>
             </Button>
+            <Button asChild variant="outline" className="min-h-11">
+              <Link href="/wallet/refund-invoice-sample" className="min-h-11">
+                {copy.nav.requestInvoice}
+              </Link>
+            </Button>
           </div>
         </header>
 
         {unprovisionedDemo ? <LocalDemoNotice locale={locale} /> : <WalletBudgetInvoiceWorkbench key={scopeKey} locale={locale} />}
+        {invoiceRequests ? (
+          <WalletOwnRequestsPanel
+            copy={{ ...refundCopy, requests: { ...refundCopy.requests, ...copy.invoiceRequests } }}
+            locale={locale}
+            requests={invoiceRequests}
+          />
+        ) : null}
       </div>
     </AppShell>
   )

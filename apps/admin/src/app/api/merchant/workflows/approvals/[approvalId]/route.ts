@@ -15,8 +15,8 @@ export async function POST(request: Request, context: { params: Promise<{ approv
     if (!isValidUuid(approvalId) || (decision !== 'APPROVE' && decision !== 'REJECT') || (decision === 'REJECT' && !reason)) {
       return jsonFailure('invalid_input')
     }
-    const { outcome, receiptId } = await decideApproval(await getDb(), input.session, approvalId, decision, reason || null)
-    return outcome === 'ok' ? jsonOk({ receiptId, status: decision === 'APPROVE' ? 'APPROVED' : 'REJECTED' }) : jsonFailure(outcome)
+    const { outcome, receiptId, buyerViewUrl } = await decideApproval(await getDb(), input.session, approvalId, decision, reason || null)
+    return outcome === 'ok' ? jsonOk({ receiptId, buyerViewUrl, status: decision === 'APPROVE' ? 'APPROVED' : 'REJECTED' }) : jsonFailure(outcome)
   } catch (error) {
     return mapRouteError(error)
   }

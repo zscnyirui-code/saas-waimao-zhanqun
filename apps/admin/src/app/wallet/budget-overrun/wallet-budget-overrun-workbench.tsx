@@ -48,7 +48,10 @@ export interface WalletBudgetOverrunWorkbenchProps {
   readonly showEstimatePreview?: boolean
   readonly initialEstimateState?: TaskEstimateState
   readonly initialBudgets?: WalletBudgetsSnapshot
+  readonly initialCurrency?: string | null
   readonly initialHolds?: readonly OverrunHoldItem[]
+  /** False for a role that reads the wallet but does not decide about it (admin) */
+  readonly canDecide?: boolean
   readonly initialAutoTopup?: AutoTopupSnapshot
 }
 
@@ -75,8 +78,10 @@ export function WalletBudgetOverrunWorkbench({
   showEstimatePreview = true,
   initialEstimateState = 'ready_to_freeze',
   initialBudgets,
+  initialCurrency,
   initialHolds,
   initialAutoTopup,
+  canDecide = true,
 }: WalletBudgetOverrunWorkbenchProps) {
   const copy = locale === 'en' ? enMessages : zhMessages
   const baseId = useId()
@@ -89,11 +94,11 @@ export function WalletBudgetOverrunWorkbench({
 
   const [confirmedBudgets, setConfirmedBudgets] = useState<WalletBudgetsSnapshot>(() => initialBudgets ?? createDefaultBudgetsSnapshot())
   // Amounts are stored in the wallet's currency; CNY is only the fallback before it is known
-  const [currency, setCurrency] = useState<string | null>(null)
+  const [currency, setCurrency] = useState<string | null>(() => initialCurrency ?? null)
   const inCurrency = (label: string): string =>
     currency === null || currency === 'CNY' ? label : label.replace('(CNY)', `(${currency})`).replace('（元）', `（${currency}）`)
   const [budgetForm, setBudgetForm] = useState<WalletBudgetDraftForm>(
-    () => initialRestoredDraft ?? budgetsSnapshotToDraftForm(initialBudgets ?? createDefaultBudgetsSnapshot()),
+    () => initialRestoredDraft ?? budgetsSnapshotToDraftForm(initialBudgets ?? createDefaultBudgetsSnapshot(), initialCurrency),
   )
   const [budgetDraftRestored, setBudgetDraftRestored] = useState<boolean>(initialRestoredDraft !== null)
   const [budgetErrors, setBudgetErrors] = useState<Partial<Record<BudgetFormFieldKey, AmountParseErrorCode>>>({})
@@ -336,9 +341,10 @@ export function WalletBudgetOverrunWorkbench({
         setHoldReceipts((prev) => ({ ...prev, [hold.holdId]: receipt }))
         setHolds((prev) => prev.map((item) => (item.holdId === hold.holdId ? { ...item, status: receipt.decision } : item)))
         setDialogHoldId((current) => (current === hold.holdId ? null : current))
-      } catch {
+      } catch (error) {
         inFlightHoldIdsRef.current.delete(hold.holdId)
-        setHoldSubmitError(copy.holds.errorNotice)
+        const refused = error instanceof Error && error.message === 'HTTP_403'
+        setHoldSubmitError(refused ? copy.holds.ownerOrFinance : copy.holds.errorNotice)
       } finally {
         setDecidingHoldIds((prev) => {
           const next = new Set(prev)
@@ -347,7 +353,7 @@ export function WalletBudgetOverrunWorkbench({
         })
       }
     },
-    [copy.holds.errorNotice],
+    [copy.holds.errorNotice, copy.holds.ownerOrFinance],
   )
 
   // ---------- 自动充值设置提交 ----------
@@ -609,6 +615,7 @@ export function WalletBudgetOverrunWorkbench({
         <div className="min-w-0 space-y-1">
           <h2 className="type-h2 text-ink [overflow-wrap:anywhere]">{copy.holds.title}</h2>
           <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{copy.holds.description}</p>
+          {canDecide ? null : <p className="type-caption font-medium text-ink [overflow-wrap:anywhere]">{copy.holds.ownerOrFinance}</p>}
         </div>
 
         {holdSubmitError ? (
@@ -711,7 +718,7 @@ export function WalletBudgetOverrunWorkbench({
                       type="button"
                       variant="outline"
                       data-action="stop-hold"
-                      disabled={isLocked}
+                      disabled={isLocked || !canDecide}
                       onClick={() => void executeHoldDecision(hold, 'stop')}
                       className="min-h-11"
                     >
@@ -720,7 +727,7 @@ export function WalletBudgetOverrunWorkbench({
                     <Button
                       type="button"
                       data-action="open-approve-hold"
-                      disabled={isLocked}
+                      disabled={isLocked || !canDecide}
                       onClick={() => {
                         if (inFlightHoldIdsRef.current.has(hold.holdId) || decidedHoldIdsRef.current.has(hold.holdId)) return
                         setHoldSubmitError(null)

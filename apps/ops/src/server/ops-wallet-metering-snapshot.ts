@@ -1,5 +1,5 @@
 // 平台运营台 /wallet-metering 真库快照读取：租户钱包余额、流水、待复核调账、供应商日对账与第三方按次费用月度垫付回收台账（含 qaTenantIds 隔离与筛选）。
-import { formatMalaysiaDateTime, toShortEntityRef } from '@/app/wallet-metering/wallet-metering-model'
+import { toShortEntityRef } from '@/app/wallet-metering/wallet-metering-model'
 import type { getOpsDb } from '@/server/db'
 import { OPS_WRITE_ROLES } from '@/server/ops-finance-write'
 import { microsPerMinor, type WalletActionParams } from '@/server/ops-wallet-writes'
@@ -10,6 +10,36 @@ type OpsDb = Awaited<ReturnType<typeof getOpsDb>>
 function toIso(val: Date | string): string {
   return val instanceof Date ? val.toISOString() : new Date(val).toISOString()
 }
+
+// The page's month and keyword filters run in the queries, before LIMIT, so they reach every stored row.
+const ROWS = 100
+const REF_SCAN_ROWS = 1000
+/** TNT-XXXXXX and the other short references are computed here, not stored: resolve the ids a keyword names. */
+const REF_KEYWORD_RE = /^[a-z0-9-]{1,10}$/
+
+async function idsByShortRef(
+  tx: { query<T extends Record<string, unknown>>(text: string, params?: unknown[]): Promise<{ rows: T[] }> },
+  keyword: string,
+  prefix: 'TNT' | 'LDG' | 'REC' | 'REV',
+  orderedIdSql: string,
+  params: unknown[],
+  max: number,
+): Promise<string[]> {
+  const found: string[] = []
+  if (!REF_KEYWORD_RE.test(keyword)) return found
+  await tx.query(`DECLARE short_ref_scan NO SCROLL CURSOR FOR ${orderedIdSql}`, params)
+  while (found.length < max) {
+    const res = await tx.query<{ id: string }>(`FETCH ${REF_SCAN_ROWS} FROM short_ref_scan`)
+    for (const { id } of res.rows) if (toShortEntityRef(id, prefix).toLowerCase().includes(keyword)) found.push(id)
+    if (res.rows.length < REF_SCAN_ROWS) break
+  }
+  await tx.query('CLOSE short_ref_scan')
+  return found
+}
+
+/** Case-insensitive plain-text containment (no wildcards); an empty keyword matches every row. */
+const containsKeyword = (param: string, ...columns: string[]) => `position(${param}::text in lower(concat_ws(chr(10), ${columns.join(', ')}))) > 0`
+const TENANT_NAME = `COALESCE(NULLIF(btrim(t.display_name_zh), ''), t.legal_name)`
 
 const absolute = (value: bigint): bigint => (value < 0n ? -value : value)
 const toUsdCents = (micros: string): string => ((BigInt(micros) + 5_000n) / 10_000n).toString()
@@ -26,7 +56,20 @@ export async function readOpsWalletMeteringSnapshotPayload(
   const canWrite = OPS_WRITE_ROLES.has(input.staff.staffRole) && !input.qaTenantIds
   const scopedTenantIds = input.qaTenantIds ? input.qaTenantIds.map((id) => id.toLowerCase()) : null
 
-  const rawPayload = await db.asPlatform({ staffId: input.staff.staffId, reason: '运营台读取租户钱包余额与流水快照' }, async (tx) => {
+  const period = input.periodMonth?.trim() ?? ''
+  const month = period && period !== 'ALL' ? period : null
+  const kw = input.keyword?.trim().toLowerCase() ?? ''
+
+  return db.asPlatform({ staffId: input.staff.staffId, reason: '运营台读取租户钱包余额与流水快照' }, async (tx) => {
+    const tenantRefIds = await idsByShortRef(
+      tx,
+      kw,
+      'TNT',
+      'SELECT id::text FROM tenant WHERE ($1::uuid[] IS NULL OR id = ANY($1::uuid[])) ORDER BY created_at DESC, id',
+      [scopedTenantIds],
+      Number.POSITIVE_INFINITY,
+    )
+
     const tenantsRes = await tx.query<{
       tenant_id: string
       tenant_name: string
@@ -48,10 +91,25 @@ export async function readOpsWalletMeteringSnapshotPayload(
          JOIN wallet w ON w.tenant_id = t.id
          LEFT JOIN balance_gate bg ON bg.tenant_id = t.id
         WHERE ($1::uuid[] IS NULL OR t.id = ANY($1::uuid[]))
+          AND (${containsKeyword('$2', TENANT_NAME, 'w.currency')} OR t.id = ANY($3::uuid[]))
         ORDER BY t.created_at DESC
-        LIMIT 100`,
-      [scopedTenantIds],
+        LIMIT ${ROWS}`,
+      [scopedTenantIds, kw, tenantRefIds],
     )
+
+    const ledgerMonth = (param: string) => `(${param}::text IS NULL OR to_char(wl.created_at AT TIME ZONE 'Asia/Kuala_Lumpur', 'YYYY-MM') = ${param})`
+    const ledgerRefIds = await idsByShortRef(
+      tx,
+      kw,
+      'LDG',
+      `SELECT wl.id::text FROM wallet_ledger wl
+        WHERE ($1::uuid[] IS NULL OR wl.tenant_id = ANY($1::uuid[])) AND ${ledgerMonth('$2')}
+        ORDER BY wl.created_at DESC, wl.seq DESC, wl.id`,
+      [scopedTenantIds, month],
+      ROWS,
+    )
+    const entryType = `CASE WHEN wl.reverses_entry_id IS NOT NULL THEN 'REVERSAL' WHEN wl.kind = 'USAGE' THEN 'USAGE_DEBIT'
+              WHEN wl.kind = 'COMPENSATION' THEN 'COMPENSATION_GRANT' WHEN wl.amount_micros < 0 THEN 'REVERSAL' ELSE 'MANUAL_CREDIT' END`
 
     const ledgerRes = await tx.query<{
       entry_id: string
@@ -81,9 +139,23 @@ export async function readOpsWalletMeteringSnapshotPayload(
          JOIN tenant t ON t.id = wl.tenant_id
          LEFT JOIN topup tp ON tp.tenant_id = wl.tenant_id AND tp.id = wl.topup_id
         WHERE ($1::uuid[] IS NULL OR wl.tenant_id = ANY($1::uuid[]))
+          AND ${ledgerMonth('$2')}
+          AND (${containsKeyword('$3', TENANT_NAME, 'tp.bank_reference', 'COALESCE(wl.reason, wl.kind)', entryType)}
+               OR wl.tenant_id = ANY($4::uuid[]) OR wl.id = ANY($5::uuid[]))
         ORDER BY wl.created_at DESC, wl.seq DESC
-        LIMIT 100`,
+        LIMIT ${ROWS}`,
+      [scopedTenantIds, month, kw, tenantRefIds, ledgerRefIds],
+    )
+
+    const reviewRefIds = await idsByShortRef(
+      tx,
+      kw,
+      'REV',
+      `SELECT id::text FROM staff_action
+        WHERE status = 'PENDING_REVIEW' AND target_type = 'wallet_adjustment' AND ($1::uuid[] IS NULL OR tenant_id = ANY($1::uuid[]))
+        ORDER BY requested_at, id`,
       [scopedTenantIds],
+      ROWS,
     )
 
     const pendingRes = await tx.query<{
@@ -105,10 +177,26 @@ export async function readOpsWalletMeteringSnapshotPayload(
         WHERE a.status = 'PENDING_REVIEW'
           AND a.target_type = 'wallet_adjustment'
           AND ($1::uuid[] IS NULL OR a.tenant_id = ANY($1::uuid[]))
+          AND (${containsKeyword('$2', TENANT_NAME, "a.params->>'externalReferenceId'", "a.params->>'reason'", "a.params->>'actionType'")}
+               OR a.tenant_id = ANY($3::uuid[]) OR a.id = ANY($4::uuid[]))
         ORDER BY a.requested_at
-        LIMIT 100`,
-      [scopedTenantIds],
+        LIMIT ${ROWS}`,
+      [scopedTenantIds, kw, tenantRefIds, reviewRefIds],
     )
+
+    const usageMonth = (param: string) => `(${param}::text IS NULL OR to_char(p.day, 'YYYY-MM') = ${param})`
+    const usageRefIds =
+      scopedTenantIds !== null
+        ? []
+        : await idsByShortRef(
+            tx,
+            kw,
+            'REC',
+            `SELECT p.id::text FROM provider_usage_daily p WHERE ${usageMonth('$1')} ORDER BY p.day DESC, p.provider, p.model`,
+            [month],
+            ROWS,
+          )
+    const providerRes = scopedTenantIds !== null ? { rows: [] } : await tx.query('SELECT 1 FROM provider_usage_daily LIMIT 1')
 
     const usageRes =
       scopedTenantIds !== null
@@ -143,8 +231,11 @@ export async function readOpsWalletMeteringSnapshotPayload(
                  ON a.action = 'metering.reconciliation_acknowledge'
                 AND a.target_type = 'provider_usage_daily'
                 AND a.target_id = p.id
+              WHERE ${usageMonth('$1')}
+                AND (${containsKeyword('$2', "p.provider || ' / ' || p.model", 'p.day::text', "a.metadata->>'note'")} OR p.id = ANY($3::uuid[]))
               ORDER BY p.day DESC, p.provider, p.model
-              LIMIT 100`,
+              LIMIT ${ROWS}`,
+            [month, kw, usageRefIds],
           )
 
     const feeRes = await tx.query<{
@@ -154,7 +245,7 @@ export async function readOpsWalletMeteringSnapshotPayload(
       recovered_micros: string
       last_calibrated_at: Date | string
     }>(
-      `SELECT to_char(uc.occurred_at AT TIME ZONE 'Asia/Kuala_Lumpur', 'YYYY-MM') AS period_month,
+      `SELECT * FROM (SELECT to_char(uc.occurred_at AT TIME ZONE 'Asia/Kuala_Lumpur', 'YYYY-MM') AS period_month,
               COALESCE(pi.fee_type, upper(pi.code), upper(uc.task_key)) AS channel_code,
               COALESCE(sum(uc.cost_micros), 0)::text AS advanced_micros,
               COALESCE(
@@ -186,10 +277,17 @@ export async function readOpsWalletMeteringSnapshotPayload(
          JOIN price_item pi ON pi.price_list_id = uc.price_list_id AND pi.id = uc.price_item_id
         WHERE uc.charge_kind = 'THIRD_PARTY'
           AND ($1::uuid[] IS NULL OR uc.tenant_id = ANY($1::uuid[]))
-        GROUP BY 1, 2
-        ORDER BY 1 DESC, 2 ASC
-        LIMIT 100`,
-      [scopedTenantIds],
+        GROUP BY 1, 2) f
+        WHERE ($2::text IS NULL OR f.period_month = $2)
+          AND ${containsKeyword(
+            '$3',
+            'f.channel_code',
+            'f.period_month',
+            "CASE WHEN f.recovered_micros::numeric < f.advanced_micros::numeric THEN 'RECALIBRATION_NEEDED' ELSE 'CALIBRATED' END",
+          )}
+        ORDER BY f.period_month DESC, f.channel_code ASC
+        LIMIT ${ROWS}`,
+      [scopedTenantIds, month, kw],
     )
 
     const tenants = tenantsRes.rows.map((r) => {
@@ -287,7 +385,8 @@ export async function readOpsWalletMeteringSnapshotPayload(
 
     return {
       canWrite,
-      providerConnected: reconciliationItems.length > 0,
+      // Whether any supplier report exists at all, not whether the filters left one in the list
+      providerConnected: providerRes.rows.length > 0,
       tenants,
       ledgerEntries,
       pendingReviews,
@@ -295,57 +394,4 @@ export async function readOpsWalletMeteringSnapshotPayload(
       monthlyFeeLedger,
     }
   })
-
-  const period = input.periodMonth?.trim() ?? 'ALL'
-  const kw = input.keyword?.trim().toLowerCase() ?? ''
-  if ((period && period !== 'ALL') || kw) {
-    const matchesKw = (...parts: readonly (string | null | undefined)[]): boolean => {
-      if (!kw) return true
-      return parts.some((p) => typeof p === 'string' && p.toLowerCase().includes(kw))
-    }
-
-    const filteredReconciliation = rawPayload.reconciliationItems.filter((r) => {
-      if (period && period !== 'ALL' && r.periodMonth !== period) return false
-      return matchesKw(r.providerCode, r.billingDate, toShortEntityRef(r.id, 'REC'), r.ackReason)
-    })
-
-    const filteredMonthlyFees = rawPayload.monthlyFeeLedger.filter((m) => {
-      if (period && period !== 'ALL' && m.periodMonth !== period) return false
-      return matchesKw(m.channelCode, m.periodMonth, m.rateLimitCalibrationStatus)
-    })
-
-    const filteredLedger = rawPayload.ledgerEntries.filter((l) => {
-      if (period && period !== 'ALL') {
-        const entryUtc8Month = formatMalaysiaDateTime(l.createdAt).slice(0, 7)
-        if (entryUtc8Month !== period) return false
-      }
-      return matchesKw(
-        l.tenantName,
-        toShortEntityRef(l.tenantId, 'TNT'),
-        toShortEntityRef(l.entryId, 'LDG'),
-        l.externalReferenceId,
-        l.reasonSummary,
-        l.entryType,
-      )
-    })
-
-    const filteredTenants = kw ? rawPayload.tenants.filter((t) => matchesKw(t.tenantName, t.currency, toShortEntityRef(t.tenantId, 'TNT'))) : rawPayload.tenants
-
-    const filteredPending = kw
-      ? rawPayload.pendingReviews.filter((p) =>
-          matchesKw(p.tenantName, toShortEntityRef(p.tenantId, 'TNT'), toShortEntityRef(p.reviewId, 'REV'), p.externalReferenceId, p.reason, p.actionType),
-        )
-      : rawPayload.pendingReviews
-
-    return {
-      ...rawPayload,
-      tenants: filteredTenants,
-      ledgerEntries: filteredLedger,
-      pendingReviews: filteredPending,
-      reconciliationItems: filteredReconciliation,
-      monthlyFeeLedger: filteredMonthlyFees,
-    }
-  }
-
-  return rawPayload
 }

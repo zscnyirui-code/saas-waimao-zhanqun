@@ -8,6 +8,7 @@ import { hasTwoFactor } from '@/server/members-audit-pg'
 import { refusedStepUp } from '@/server/step-up-if-enrolled'
 import { readWalletOwnRequestsInTx } from '../_requests'
 import {
+  canDisputeCharge,
   canWriteWalletFinance,
   microsPerMinorUnit,
   readWalletFinancialSnapshotInTx,
@@ -40,7 +41,8 @@ export async function GET(): Promise<Response> {
 
     const db = await getDb()
     const payload = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
-      const canManageWallet = canWriteWalletFinance(await requireActiveWalletMemberRole(tx, session))
+      const role = await requireActiveWalletMemberRole(tx, session)
+      const canManageWallet = canWriteWalletFinance(role)
       const snapshot = await readWalletFinancialSnapshotInTx(tx, session.tenantId)
       const { currency, refundableMicros, nonRefundableGrantMicros } = snapshot
       const usage = await tx.query<{ id: string; task_key: string; currency: string; amount_micros: string; occurred_at: Date | string; state: string }>(
@@ -50,6 +52,14 @@ export async function GET(): Promise<Response> {
           WHERE u.tenant_id = $1::uuid
           ORDER BY u.occurred_at DESC, u.id
           LIMIT 50`,
+        [session.tenantId],
+      )
+      // The same rows the non-refundable total adds up.
+      const grants = await tx.query<{ id: string; reason: string; currency: string; amount_micros: string; created_at: Date | string }>(
+        `SELECT id, reason, currency, amount_micros::text AS amount_micros, created_at
+           FROM credit_grant
+          WHERE tenant_id = $1::uuid
+          ORDER BY created_at DESC, id`,
         [session.tenantId],
       )
       const invoices = await tx.query<{ id: string; number: string; currency: string; total_minor: string; issued_at: Date | string }>(
@@ -73,6 +83,12 @@ export async function GET(): Promise<Response> {
                 estimatedNetRefundDisplay: display(refundableMicros, currency),
                 originalChannelDisplay: '—',
                 canSubmitRefund: canManageWallet && refundableMicros > 0n,
+                nonRefundableItems: grants.rows.map((row) => ({
+                  id: row.id,
+                  label: row.reason,
+                  amountDisplay: display(toBigIntSafe(row.amount_micros), row.currency),
+                  reason: toIsoString(row.created_at).slice(0, 10),
+                })),
               }
             : null,
         usageItems: usage.rows.map((row) => ({
@@ -81,6 +97,7 @@ export async function GET(): Promise<Response> {
           occurredAt: toIsoString(row.occurred_at),
           billedAmountDisplay: display(toBigIntSafe(row.amount_micros), row.currency),
           status: row.state.toLowerCase(),
+          ...(canDisputeCharge(role) ? {} : { canDispute: false }),
         })),
         issuedSamples: invoices.rows.map((row) => ({
           id: row.id,

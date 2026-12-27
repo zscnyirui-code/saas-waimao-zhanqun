@@ -86,6 +86,7 @@
     "queued": "队列等待中",
     "failed": "投递失败",
     "bounced": "邮箱退信",
+    "complained": "收件人已投诉",
     "resent": "已重发"
   },
   "channels": {

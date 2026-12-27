@@ -356,11 +356,12 @@ export function AssetUploadWorkbench({ locale, initialContext, maxFileSizeBytes 
           if (!isMountedRef.current) return
 
           if (!putResponse.ok) {
+            const refused = (await putResponse.json().catch(() => null)) as { reason?: unknown } | null
             updateQueueEntry(entry.queueId, (prev) => ({
               ...prev,
               status: 'failed',
               progress: 0,
-              errorCode: 'TRANSFER_FAILED',
+              errorCode: refused?.reason === 'virus_found' ? 'VIRUS_FOUND' : 'TRANSFER_FAILED',
               errorDetail: null,
             }))
             return

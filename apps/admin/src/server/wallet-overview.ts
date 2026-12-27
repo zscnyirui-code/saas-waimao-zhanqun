@@ -4,6 +4,7 @@ import type { Tx } from '@platform/db'
 import { readWalletFinancialSnapshotInTx, requireActiveWalletMemberRole, toBigIntSafe, toIsoString } from '@/app/api/wallet/_shared'
 import type { WalletOverview, WalletUsageCategoryId } from '@/components/desktop/ops-wallet-workbench'
 import { releaseAbandonedModelCalls } from '@/server/ai-credits'
+import { AIRWALLEX_SANDBOX_PROVIDER } from '@/server/airwallex-settle'
 import { hasConfiguredDatabaseUrl } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { paymentSandboxAllowed, SANDBOX_PROVIDER, SANDBOX_TASK_KEY } from '@/server/payment-sandbox'
@@ -153,7 +154,7 @@ export async function loadWalletOverview(session: AdminSession): Promise<WalletO
         amountMicros: r.amount,
         balanceMicros: r.balance,
         taskKey: r.task_key,
-        sandbox: r.provider === SANDBOX_PROVIDER || r.task_key === SANDBOX_TASK_KEY,
+        sandbox: r.provider === SANDBOX_PROVIDER || r.provider === AIRWALLEX_SANDBOX_PROVIDER || r.task_key === SANDBOX_TASK_KEY,
       })),
     }
   })

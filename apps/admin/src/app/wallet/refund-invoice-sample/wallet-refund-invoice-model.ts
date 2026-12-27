@@ -99,6 +99,8 @@ export interface ServerUsageLineInput {
   readonly quantityDisplay?: string
   readonly billedAmountDisplay: string
   readonly status?: UsageLineStatus
+  /** false when the signed-in member may not file a dispute */
+  readonly canDispute?: boolean
 }
 
 export interface NormalizedUsageLine {
@@ -505,7 +507,7 @@ export function normalizeUsageLines(items: readonly ServerUsageLineInput[] | nul
       quantityDisplay: scrubEmbeddedUuids(String(item.quantityDisplay ?? '').trim(), 'USG'),
       billedAmountDisplay: scrubEmbeddedUuids(String(item.billedAmountDisplay ?? '').trim(), 'USG'),
       status,
-      canDispute: status === 'settled',
+      canDispute: status === 'settled' && item.canDispute !== false,
     }
   })
 }

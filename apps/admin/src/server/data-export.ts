@@ -38,10 +38,22 @@ const omit = () => null
 const DATASETS: Readonly<Record<DataExportInput['scope'], Dataset>> = {
   INQUIRIES_LEADS: {
     columns: ['receivedAt', 'channel', 'status', 'buyerName', 'buyerCompany', 'buyerCountry', 'buyerEmail', 'buyerPhone', 'message'],
-    sql: `SELECT to_char(received_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS "receivedAt", channel, status,
-                 buyer_name AS "buyerName", buyer_company AS "buyerCompany", buyer_country::text AS "buyerCountry",
-                 buyer_email AS "buyerEmail", buyer_phone AS "buyerPhone", message
-            FROM inquiry WHERE tenant_id = app_tenant_id() AND is_test = false ORDER BY received_at DESC, id LIMIT $1`,
+    // one row per inquiry, and one per website chat with its whole transcript as the message
+    sql: `SELECT "receivedAt", channel, status, "buyerName", "buyerCompany", "buyerCountry", "buyerEmail", "buyerPhone", message
+            FROM (
+              SELECT received_at AS at, id, to_char(received_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS "receivedAt",
+                     channel, status, buyer_name AS "buyerName", buyer_company AS "buyerCompany", buyer_country::text AS "buyerCountry",
+                     buyer_email AS "buyerEmail", buyer_phone AS "buyerPhone", message
+                FROM inquiry WHERE tenant_id = app_tenant_id() AND is_test = false
+              UNION ALL
+              SELECT c.created_at, c.id, to_char(c.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'),
+                     c.channel, c.status, k.name, NULL, k.country::text, k.email, k.phone,
+                     (SELECT string_agg(m.sender_type || ': ' || coalesce(m.body, ''), E'\\n' ORDER BY m.sent_at)
+                        FROM message m WHERE m.tenant_id = c.tenant_id AND m.conversation_id = c.id)
+                FROM conversation c
+                LEFT JOIN contact k ON k.tenant_id = c.tenant_id AND k.id = c.contact_id
+               WHERE c.tenant_id = app_tenant_id() AND c.channel = 'WEB_CHAT'
+            ) x ORDER BY at DESC, id LIMIT $1`,
     mask: { buyerName: maskName, buyerEmail: maskEmail, buyerPhone: maskPhone, message: omit },
   },
   CUSTOMERS_CONTACTS: {

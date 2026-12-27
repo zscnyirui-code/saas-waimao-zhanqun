@@ -23,6 +23,7 @@ import {
   type PublishReleaseResult as ServerPublishReleaseResult,
   type StorefrontPublishTarget,
 } from '@/server/editor-publish'
+import { requireSession } from '@/server/session'
 
 export type { EditorPublishTargetInput }
 
@@ -132,6 +133,8 @@ export async function executeEditorAtomicPublish(
   },
 ): Promise<PublishReleaseResult> {
   const ui = await resolveUiLocale()
+  // one read per action: the publish and the brand site refresh must see the same workspace
+  const session = await requireSession()
 
   let artifactMode: PublishArtifactMode = 'local_memory'
   let staticRootDir: string | null = null
@@ -319,6 +322,7 @@ export async function executeEditorAtomicPublish(
     ...(options?.hasExplicitTarget ? { hasExplicitTarget: true, target: options.target } : {}),
     ...(options?.target !== undefined && !options?.hasExplicitTarget ? { target: options.target } : {}),
     storefrontTarget: effectiveStorefrontTarget,
+    session,
   })
 
   if (!outcome.ok) {
@@ -342,27 +346,23 @@ export async function executeEditorAtomicPublish(
 
   // B3-09: published brand editions carry the same pages, so refresh them with the new release
   if (artifactMode === 'static_root') {
-    await refreshPublishedBrandSites().catch((err: unknown) => console.error('[brand-sites] refresh failed:', err instanceof Error ? err.message : err))
+    await refreshPublishedBrandSites(session).catch((err: unknown) => console.error('[brand-sites] refresh failed:', err instanceof Error ? err.message : err))
   }
 
-  void import('@/server/session')
-    .then((m) => m.currentSession())
-    .then((session) => {
-      if (!session) return
-      return import('@/server/tenant-webhooks').then(({ fireAndForgetTenantWebhookEvent }) => {
-        fireAndForgetTenantWebhookEvent({
-          session,
-          eventType: 'site.published',
-          payload: {
-            releaseId: outcome.releaseId,
-            versionNumber: outcome.version,
-            artifactMode,
-            hostname: allocatedHostname,
-            artifactFileCount: fileCount,
-          },
-        })
-      })
-    })
+  void import('@/server/tenant-webhooks')
+    .then(({ fireAndForgetTenantWebhookEvent }) =>
+      fireAndForgetTenantWebhookEvent({
+        session,
+        eventType: 'site.published',
+        payload: {
+          releaseId: outcome.releaseId,
+          versionNumber: outcome.version,
+          artifactMode,
+          hostname: allocatedHostname,
+          artifactFileCount: fileCount,
+        },
+      }),
+    )
     .catch(() => {})
 
   return {

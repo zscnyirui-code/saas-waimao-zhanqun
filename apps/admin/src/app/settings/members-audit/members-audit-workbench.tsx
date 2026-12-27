@@ -1061,7 +1061,7 @@ export function MembersAuditWorkbench({
           ) : null}
 
           {!snapshot.kybSubmissionAvailable ? (
-            <a href="/settings/kyb" data-slot="kyb-page-link" className="inline-flex min-h-11 items-center text-sm font-medium text-ink underline">
+            <a href="/settings/verification" data-slot="kyb-page-link" className="inline-flex min-h-11 items-center text-sm font-medium text-ink underline">
               {copy.kyb.openPage}
             </a>
           ) : null}

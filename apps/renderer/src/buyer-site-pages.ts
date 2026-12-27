@@ -5,6 +5,7 @@
 import { createHash } from 'node:crypto'
 import { AppError, type SiteLocale } from '@platform/core'
 import type { SiteSettings, Theme } from '@platform/sitespec'
+import type { BasketCatalogEntry } from './buyer-basket-add.ts'
 import {
   type AntiFraudBankVerifyPageInput,
   type BuyerPageShellOptions,
@@ -83,6 +84,8 @@ export interface AppendBuyerTemplatePagesParams {
   readonly siteNoindex: boolean
   readonly files: Record<string, { readonly content: string; readonly contentType: string }>
   readonly sitemapRoutes: string[]
+  /** per language, the products a buyer may put in the basket */
+  readonly basketProducts?: ReadonlyMap<SiteLocale, readonly BasketCatalogEntry[]>
 }
 
 const QUOTE_TOKEN_RE = /^[A-Za-z0-9_-]{24,128}$/
@@ -183,7 +186,11 @@ interface PlannedBuyerRoute {
   readonly render: (locale: SiteLocale, shell: BuyerPageShellOptions, availableRoutes: ReadonlySet<string>) => string
 }
 
-function buildPlannedRoutes(buyerPages: BuyerPagesCompileInput | undefined, defaultLocale: SiteLocale): readonly PlannedBuyerRoute[] {
+function buildPlannedRoutes(
+  buyerPages: BuyerPagesCompileInput | undefined,
+  defaultLocale: SiteLocale,
+  basketProducts?: ReadonlyMap<SiteLocale, readonly BasketCatalogEntry[]>,
+): readonly PlannedBuyerRoute[] {
   const routes: PlannedBuyerRoute[] = []
 
   routes.push({
@@ -193,6 +200,8 @@ function buildPlannedRoutes(buyerPages: BuyerPagesCompileInput | undefined, defa
       renderInquiryBasketPage({
         ...shell,
         items: buyerPages?.basket?.items ?? [],
+        // A site with a product list takes by address only what it offers
+        catalog: buyerPages?.catalog ? (basketProducts?.get(_locale) ?? []) : undefined,
         attachments: buyerPages?.basket?.attachments,
         mode: buyerPages?.basket?.mode,
         receiptCode: buyerPages?.basket?.receiptCode,
@@ -584,7 +593,7 @@ export function appendBuyerTemplatePages(params: AppendBuyerTemplatePagesParams)
   const availablePublicFiles = stageAndCollectPublicFiles(buyerPages, assets, files)
 
   const defaultLocale = settings.defaultLocale
-  const plannedRoutes = buildPlannedRoutes(buyerPages, defaultLocale)
+  const plannedRoutes = buildPlannedRoutes(buyerPages, defaultLocale, params.basketProducts)
 
   // 收集已存在的站点路由与将要生成的买家页路由
   const availableRoutes = new Set<string>()

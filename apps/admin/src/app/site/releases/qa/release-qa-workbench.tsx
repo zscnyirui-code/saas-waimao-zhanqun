@@ -11,6 +11,7 @@ import {
   parseReleasesSnapshotPayload,
   parseRollbackBlockedFindings,
   type QaDimensionFilter,
+  type QaDimensionKey,
   type QaSeverityFilter,
   resolveCurrentLiveRelease,
   type SiteReleaseQaRow,
@@ -19,8 +20,10 @@ import {
 import { RollbackConfirmDialog, type RollbackServerErrorState } from './rollback-confirm-dialog'
 
 export interface ReleaseQaWorkbenchProps {
+  readonly canPublish?: boolean
   readonly locale: 'zh-CN' | 'en'
   readonly initialSnapshot?: SiteReleasesQaSnapshot | null
+  readonly checkedDimensions?: readonly QaDimensionKey[]
 }
 
 interface RollbackReceiptBanner {
@@ -43,7 +46,7 @@ function findPreferredSlotIndex(snapshot: SiteReleasesQaSnapshot | null, preferr
   return 0
 }
 
-export function ReleaseQaWorkbench({ locale, initialSnapshot = null }: ReleaseQaWorkbenchProps) {
+export function ReleaseQaWorkbench({ locale, initialSnapshot = null, checkedDimensions, canPublish = true }: ReleaseQaWorkbenchProps) {
   const copy = locale === 'en' ? en : zhCN
   // memoised: a new object on every render restarts the report request forever
   const normalizedInitial = useMemo(() => (initialSnapshot ? parseReleasesSnapshotPayload(initialSnapshot) : null), [initialSnapshot])
@@ -61,6 +64,8 @@ export function ReleaseQaWorkbench({ locale, initialSnapshot = null }: ReleaseQa
   const [rollbackSubmitting, setRollbackSubmitting] = useState(false)
   const [rollbackError, setRollbackError] = useState<RollbackServerErrorState | null>(null)
   const [rollbackReceipt, setRollbackReceipt] = useState<RollbackReceiptBanner | null>(null)
+
+  const [failedBrandSites, setFailedBrandSites] = useState<readonly string[]>([])
 
   const releasesReqSeq = useRef(0)
   const reportReqSeq = useRef(0)
@@ -188,6 +193,7 @@ export function ReleaseQaWorkbench({ locale, initialSnapshot = null }: ReleaseQa
 
     setRollbackSubmitting(true)
     setRollbackError(null)
+    setFailedBrandSites([])
 
     try {
       const res = await fetch(`/api/releases/${encodeURIComponent(targetId)}/rollback`, {
@@ -241,6 +247,9 @@ export function ReleaseQaWorkbench({ locale, initialSnapshot = null }: ReleaseQa
       const newReleaseId = typeof promoted?.id === 'string' ? promoted.id : null
       const newVersion = typeof promoted?.version === 'number' ? promoted.version : sourceVersion + 1
 
+      const failed = body && typeof body === 'object' && 'failedBrandSites' in body ? body.failedBrandSites : null
+      setFailedBrandSites(Array.isArray(failed) ? failed.filter((name): name is string => typeof name === 'string') : [])
+
       setRollbackDialogOpen(false)
       setRollbackReceipt({ fromVersion: sourceVersion, toVersion: newVersion })
       await loadReleasesSnapshot({ isRefresh: true, preferredReleaseId: newReleaseId })
@@ -267,6 +276,12 @@ export function ReleaseQaWorkbench({ locale, initialSnapshot = null }: ReleaseQa
             {copy.rollback.receiptBody.replace('{fromVersion}', String(rollbackReceipt.fromVersion)).replace('{toVersion}', String(rollbackReceipt.toVersion))}
           </p>
         </div>
+      ) : null}
+
+      {failedBrandSites.length > 0 ? (
+        <p role="alert" className="type-body rounded-[var(--radius-card)] border border-warn/30 bg-warn-soft p-4 text-warn [overflow-wrap:anywhere]">
+          {copy.rollback.brandSitesFailed.replace('{names}', () => failedBrandSites.join(locale === 'en' ? ', ' : '、'))}
+        </p>
       ) : null}
 
       {/* 顶部概览指标栏 */}
@@ -307,6 +322,7 @@ export function ReleaseQaWorkbench({ locale, initialSnapshot = null }: ReleaseQa
         <div className="min-w-0 space-y-6">
           <QaGapInspector
             locale={locale}
+            checkedDimensions={checkedDimensions}
             selectedRelease={selectedRelease}
             reportState={reportState}
             severityFilter={severityFilter}
@@ -320,24 +336,32 @@ export function ReleaseQaWorkbench({ locale, initialSnapshot = null }: ReleaseQa
             }}
           />
 
-          <RollbackConfirmDialog
-            locale={locale}
-            selectedRelease={selectedRelease}
-            preflight={preflight}
-            open={rollbackDialogOpen}
-            submitting={rollbackSubmitting}
-            serverError={rollbackError}
-            onOpenChange={(nextOpen) => {
-              if (!nextOpen) setRollbackError(null)
-              setRollbackDialogOpen(nextOpen)
-            }}
-            onExecuteRollback={handleExecuteRollback}
-            onRefreshSnapshots={() => {
-              setRollbackError(null)
-              setRollbackDialogOpen(false)
-              void loadReleasesSnapshot({ isRefresh: true })
-            }}
-          />
+          {canPublish ? (
+            <RollbackConfirmDialog
+              locale={locale}
+              selectedRelease={selectedRelease}
+              preflight={preflight}
+              open={rollbackDialogOpen}
+              submitting={rollbackSubmitting}
+              serverError={rollbackError}
+              onOpenChange={(nextOpen) => {
+                if (!nextOpen) setRollbackError(null)
+                setRollbackDialogOpen(nextOpen)
+              }}
+              onExecuteRollback={handleExecuteRollback}
+              onRefreshSnapshots={() => {
+                setRollbackError(null)
+                setRollbackDialogOpen(false)
+                void loadReleasesSnapshot({ isRefresh: true })
+              }}
+            />
+          ) : (
+            <p data-publish-role-note="" className="type-body text-ink-muted">
+              {locale === 'en'
+                ? 'Only a workspace owner, an admin, or an editor granted publishing can publish or roll back.'
+                : '只有工作区所有者、管理员，或获得发布授权的编辑可以发布和回滚。'}
+            </p>
+          )}
         </div>
       </div>
     </div>

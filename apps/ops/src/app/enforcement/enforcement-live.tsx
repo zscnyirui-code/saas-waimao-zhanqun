@@ -6,6 +6,7 @@ import type { OpsEnforcementView } from '@/server/ops-enforcement'
 import { formatOpsMalaysiaDateTime } from '@/server/staff-session'
 import en from './live.en.json'
 import zhCN from './live.zh-CN.json'
+import { PausedSendingPanel } from './paused-sending-panel'
 
 const CARD = 'min-w-0 space-y-3 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]'
 const ITEM = 'min-w-0 space-y-2 rounded-[var(--radius-control)] border border-line bg-canvas p-3 text-sm text-ink [overflow-wrap:anywhere]'
@@ -92,6 +93,8 @@ export function EnforcementLive({
       <p role="status" aria-live="polite" className="text-sm font-medium text-ink">
         {notice}
       </p>
+
+      <PausedSendingPanel locale={locale} senders={view.pausedSenders} canWrite={canWrite} />
 
       <section className={CARD}>
         <h2 className="text-base font-semibold text-ink">{c.reports}</h2>

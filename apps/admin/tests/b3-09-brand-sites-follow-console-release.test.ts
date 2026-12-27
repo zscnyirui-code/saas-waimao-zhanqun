@@ -1,6 +1,6 @@
 // B3-09: /brands promises brand sites "built from the published pages of your main site". Publishing or rolling back from
 // the Releases console (POST /api/releases, POST /api/releases/:id/rollback) must therefore reach the brand sites that are online.
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -15,6 +15,7 @@ vi.mock('next-intl/server', () => ({ getLocale: async () => 'en', getTranslation
 import { POST as postBrand } from '@/app/api/brands/route'
 import { POST as postRollback } from '@/app/api/releases/[releaseId]/rollback/route'
 import { POST as postRelease } from '@/app/api/releases/route'
+import { executeEditorAtomicPublish } from '@/app/editor/static-root-publish'
 import { resetDefaultStorefrontPublishBundle } from '@/server/merchant-site-compile'
 
 const ORIGIN = 'https://admin.neutral-host.test'
@@ -177,4 +178,168 @@ describe('brand sites follow a release made in the Releases console', () => {
       expect(await served('rivalry')).toBe(rivalBefore)
     }
   }, 120_000)
+
+  const routeFile = (slug: string) => path.join(root, 'routes', `${slug}.${ROOT}.json`)
+  const publishNow = () => postRelease(json('/api/releases', { locale: 'en' }))
+  const saveDraft = (shop: Shop, headline: string) =>
+    sql('UPDATE page SET draft_data = $2::jsonb, draft_version = draft_version + 1 WHERE id = $1', [shop.pageId, draft(headline)])
+  /** The request is checked while the person works in `checked`; every later look at the session finds `later`. */
+  const switchWorkspaceAfterCheck = (checked: { tenantId: string; userId: string }, later: { tenantId: string; userId: string }) => {
+    mocks.session.mockReset()
+    mocks.session.mockResolvedValueOnce({ tenantId: checked.tenantId, userId: checked.userId })
+    mocks.session.mockResolvedValue({ tenantId: later.tenantId, userId: later.userId })
+  }
+
+  it.each(['publish', 'rollback'] as const)(
+    'a workspace switch during a %s still updates the brand sites of the workspace that was checked, and no others',
+    async (action) => {
+      const mine = await openShop(`switch-a-${action}`)
+      const other = await openShop(`switch-b-${action}`)
+      await sql("INSERT INTO membership (tenant_id, user_id, role, status) VALUES ($1, $2, 'SALES', 'ACTIVE')", [other.tenantId, mine.userId])
+      const wanted = await consolePublish(mine, 'Wanted offer')
+      if (action === 'rollback') await consolePublish(mine, 'Withdrawn offer')
+      await openBrand(mine, 'Homeward', `homeward-${action}`)
+      await consolePublish(other, 'Other offer')
+      await openBrand(other, 'Elsewhere', `elsewhere-${action}`)
+      const otherRoute = await readFile(routeFile(`elsewhere-${action}`), 'utf8')
+
+      if (action === 'publish') await saveDraft(mine, 'Newest offer')
+      switchWorkspaceAfterCheck(mine, { tenantId: other.tenantId, userId: mine.userId })
+      const res = action === 'publish' ? await publishNow() : await rollback(wanted)
+      expect(res.status).toBe(200)
+
+      const expected = action === 'publish' ? 'Newest offer' : 'Wanted offer'
+      expect(await served(mine.slug)).toContain(expected)
+      // every build gets its own release, so an unchanged route file means the site was not rebuilt
+      expect({
+        mineHasNewContent: (await served(`homeward-${action}`))?.includes(expected),
+        otherRebuilt: (await readFile(routeFile(`elsewhere-${action}`), 'utf8')) !== otherRoute,
+      }).toEqual({ mineHasNewContent: true, otherRebuilt: false })
+    },
+    120_000,
+  )
+
+  it('a workspace switch during an editor publish keeps the release, the brand sites and the webhook in the workspace where it began', async () => {
+    const other = await openShop('editor-switch-b')
+    const mine = await openShop('editor-switch-a')
+    // May publish in both: nothing but the session decides which workspace is written to
+    await sql("INSERT INTO membership (tenant_id, user_id, role, status) VALUES ($1, $2, 'ADMIN', 'ACTIVE')", [other.tenantId, mine.userId])
+    await consolePublish(other, 'Other offer')
+    await openBrand(other, 'Faraway', 'faraway-editor')
+    await consolePublish(mine, 'Old offer')
+    await openBrand(mine, 'Nearby', 'nearby-editor')
+    const otherRoutes = () => Promise.all([other.slug, 'faraway-editor'].map((slug) => readFile(routeFile(slug), 'utf8')))
+    const releasesOf = (shop: Shop) =>
+      sql<{ id: string; status: string }>('SELECT id::text AS id, status FROM site_release WHERE tenant_id = $1 ORDER BY id', [shop.tenantId])
+    const routesBefore = await otherRoutes()
+    const releasesBefore = await releasesOf(other)
+
+    // Both workspaces subscribe, so an event sent for the wrong one is recorded there
+    for (const shop of [mine, other]) {
+      await sql(
+        `INSERT INTO tenant_webhook_endpoint (tenant_id, target_url, subscribed_events, signing_secret_ref)
+         VALUES ($1, 'https://hooks.example.com/' || $2, ARRAY['site.published'], 'test-signing-ref')`,
+        [shop.tenantId, shop.slug],
+      )
+    }
+    const send = vi.fn(async (_url: string, _init?: RequestInit) => new Response('ok', { status: 200 }))
+    vi.stubGlobal('fetch', send)
+    try {
+      await saveDraft(mine, 'Editor offer')
+      switchWorkspaceAfterCheck(mine, { tenantId: other.tenantId, userId: mine.userId })
+      const outcome = await executeEditorAtomicPublish(JSON.parse(draft('Editor offer')).locales.en, 'en')
+      if (!outcome.ok) throw new Error(JSON.stringify(outcome))
+      expect(outcome).toMatchObject({ artifactMode: 'static_root', hostname: `${mine.slug}.${ROOT}` })
+
+      expect(await releasesOf(mine)).toContainEqual({ id: outcome.releaseId, status: 'LIVE' })
+      expect(await releasesOf(other)).toEqual(releasesBefore)
+      expect(await served(mine.slug)).toContain('Editor offer')
+      expect(await served('nearby-editor')).toContain('Editor offer')
+      expect(await otherRoutes()).toEqual(routesBefore)
+
+      const events = () =>
+        sql<{ tenant_id: string; event_type: string; delivery_status: string }>(
+          `SELECT tenant_id::text AS tenant_id, event_type, delivery_status FROM tenant_webhook_delivery WHERE payload->'data'->>'releaseId' = $1`,
+          [outcome.releaseId],
+        )
+      await vi.waitFor(async () => expect(await events()).not.toHaveLength(0), 15_000)
+      // a second event for the same release would have arrived well within this
+      await new Promise((resolve) => setTimeout(resolve, 500))
+      expect(await events()).toEqual([{ tenant_id: mine.tenantId, event_type: 'site.published', delivery_status: 'DELIVERED' }])
+      expect(await sql('SELECT id FROM tenant_webhook_delivery WHERE tenant_id = $1', [other.tenantId])).toEqual([])
+      expect(send.mock.calls.map(([url]) => url)).not.toContain(`https://hooks.example.com/${other.slug}`)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  }, 120_000)
+
+  it.each(['publish', 'rollback'] as const)(
+    'a %s names the brand sites it could not update, updates the others, and stops naming them once they work',
+    async (action) => {
+      const shop = await openShop(`partial-${action}`)
+      const rival = await openShop(`partial-rival-${action}`)
+      const first = await consolePublish(shop, 'First offer')
+      await consolePublish(shop, 'Second offer')
+      const noLogo = await openBrand(shop, 'Logoless', `logoless-${action}`)
+      await openBrand(shop, 'Steady', `steady-${action}`)
+      await openBrand(shop, 'Blocked & Co', `blocked-${action}`)
+      await consolePublish(rival, 'Rival offer')
+      const rivalBrand = await openBrand(rival, 'Rival brand', `rival-brand-${action}`)
+
+      // Three brands that cannot be rebuilt: two of this workspace, for different reasons, and one of another workspace
+      const [logo] = await sql<{ id: string }>('SELECT logo_asset_id AS id FROM tenant_brand_profile WHERE id = $1', [noLogo])
+      await sql('UPDATE tenant_brand_profile SET logo_asset_id = NULL WHERE id = ANY($1::uuid[])', [[noLogo, rivalBrand]])
+      const blockedRoute = routeFile(`blocked-${action}`)
+      await rm(blockedRoute)
+      await mkdir(blockedRoute)
+      await writeFile(path.join(blockedRoute, 'in-the-way'), '')
+
+      signIn(shop)
+      const run = async (headline: string) => {
+        if (action === 'publish') await saveDraft(shop, headline)
+        const res = action === 'publish' ? await publishNow() : await rollback(first)
+        const text = await res.text()
+        return { status: res.status, text, body: JSON.parse(text) as { ok?: boolean; release?: { status: string }; failedBrandSites?: string[] } }
+      }
+
+      for (let attempt = 1; attempt <= 2; attempt++) {
+        const expected = action === 'publish' ? `Offer ${attempt}` : 'First offer'
+        const { status, text, body } = await run(expected)
+        expect(status).toBe(200)
+        expect(body.ok).toBe(true)
+        expect(body.release?.status).toBe('LIVE')
+        expect(await served(shop.slug)).toContain(expected)
+        expect(await served(`steady-${action}`)).toContain(expected)
+        expect([...(body.failedBrandSites ?? [])].sort(), `attempt ${attempt}`).toEqual(['Blocked & Co', 'Logoless'])
+        for (const secret of [root, 'routes/', 'objects/', rival.tenantId, 'Rival brand', 'logo_required', 'ENOTEMPTY', 'EISDIR', 'EPERM', 'rename']) {
+          expect(text).not.toContain(secret)
+        }
+      }
+
+      await sql('UPDATE tenant_brand_profile SET logo_asset_id = $2 WHERE id = $1', [noLogo, logo?.id])
+      await rm(blockedRoute, { recursive: true })
+      const repaired = await run('Repaired offer')
+      expect(repaired.status).toBe(200)
+      expect(repaired.body.failedBrandSites ?? []).toEqual([])
+      const expected = action === 'publish' ? 'Repaired offer' : 'First offer'
+      expect(await served(`logoless-${action}`)).toContain(expected)
+      expect(await served(`blocked-${action}`)).toContain(expected)
+    },
+    120_000,
+  )
+
+  it('a workspace without an online brand site gets no failed names from publish or rollback', async () => {
+    const shop = await openShop('no-brand')
+    signIn(shop)
+    await saveDraft(shop, 'Only offer')
+    const published = await publishNow()
+    expect(published.status).toBe(200)
+    const body = (await published.json()) as { ok: boolean; release: { id: string }; failedBrandSites?: string[] }
+    expect(body.ok).toBe(true)
+    expect(body.failedBrandSites ?? []).toEqual([])
+    await consolePublish(shop, 'Later offer')
+    const back = await rollback(body.release.id)
+    expect(back.status).toBe(200)
+    expect(((await back.json()) as { failedBrandSites?: string[] }).failedBrandSites ?? []).toEqual([])
+  }, 60_000)
 })

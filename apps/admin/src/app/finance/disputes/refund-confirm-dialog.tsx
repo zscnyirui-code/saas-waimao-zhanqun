@@ -6,6 +6,7 @@ import { useId } from 'react'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
 import { Dialog } from '@/components/ui/dialog'
+import { OneTimeCodeInput } from '@/components/ui/one-time-code-input'
 import { type FinanceDisputesMessages, formatMinorAmount, type NormalizedRefundablePayment, type RefundValidationErrorCode } from './dispute-bankslip-model'
 
 export interface RefundConfirmDialogTarget {
@@ -110,18 +111,14 @@ export function RefundConfirmDialog({
               <label htmlFor={`${baseId}-code`} className="text-sm font-medium text-ink">
                 {copy.refunds.dialog.codeLabel}
               </label>
-              <input
+              <OneTimeCodeInput
                 id={`${baseId}-code`}
                 name="stepUpCode"
-                type="text"
-                inputMode="numeric"
                 autoComplete="one-time-code"
-                maxLength={6}
                 value={stepUp.code}
                 disabled={submitting}
                 aria-describedby={`${baseId}-code-help`}
-                onChange={(e) => onChangeStepUpCode(e.target.value)}
-                className="ui-interactive min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3.5 py-2 text-base text-ink tabular-nums focus-visible:border-brand"
+                onChange={onChangeStepUpCode}
               />
               <p id={`${baseId}-code-help`} role="alert" className="text-xs text-danger [overflow-wrap:anywhere]">
                 {copy.refunds.dialog.codeErrors[stepUp.reason]}

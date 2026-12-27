@@ -37,8 +37,8 @@
         {
           "id": "lighting-hero-filter",
           "badge": "区块 01",
-          "title": "工程场景导览与光学参数筛选栏",
-          "detail": "按室内筒射灯、线性办公照明与户外投光场景分层，支持买家按功率区间、光效（lm/W）、色温（CCT）与防护等级（IP/IK）快速收窄型号。"
+          "title": "应用场景首屏与类目总览",
+          "detail": "按建筑筒灯、线性办公灯具与户外泛光灯分类，功率、光效（lm/W）、色温与 IP/IK 等级列在各产品的参数表里。"
         },
         {
           "id": "lighting-spec-ledger",
@@ -55,8 +55,8 @@
         {
           "id": "lighting-project-rfq",
           "badge": "区块 04",
-          "title": "结构化工程项目询盘入口",
-          "detail": "引导海外工程商一次性提交照明空间面积、安装高度、目标照度、调光协议与预计交付国家，减少多轮邮件追问。"
+          "title": "项目询价表单",
+          "detail": "买家提交姓名、邮箱与留言，可选公司、国家、数量与附件；照明面积、安装高度、调光要求与目的市场写在留言里。"
         }
       ],
       "multilingualRtl": {
@@ -79,8 +79,8 @@
         },
         {
           "id": "lighting-preview-provenance",
-          "title": "参数来源一键核对抽屉",
-          "detail": "买家在型号页即可查看该组光学数据源自哪份已确认规格书或配光测试报告摘要，建立采购信任。"
+          "title": "每个数值背后的来源记录",
+          "detail": "发布的数值可追溯到事实账本里记录的规格书或检测报告。该记录保存在你的工作台，不向买家展示。"
         },
         {
           "id": "lighting-preview-sticky-rfq",
@@ -99,14 +99,14 @@
         {
           "id": "appliances-category-tree",
           "badge": "区块 01",
-          "title": "三级品类导览与目标市场电压筛选",
-          "detail": "覆盖厨房料理、饮品冲泡与家居环境电器三级分类，支持买家按 110-120V / 220-240V 额定电压与目标插头制式快速筛选。"
+          "title": "三级类目树与电压参数",
+          "detail": "覆盖厨房料理、饮品冲泡与家居环境电器，110-120V / 220-240V 额定电压与各地插头类型列在参数表里。"
         },
         {
           "id": "appliances-plug-carton-matrix",
           "badge": "区块 02",
           "title": "英规/欧规/美规插头与外箱装柜规格表",
-          "detail": "并列展示单机功率、彩盒尺寸、外箱毛净重及 20GP / 40GP / 40HQ 理论装柜数量，所有数字严格回溯商户已确认箱规表。"
+          "detail": "对齐额定功率、彩盒尺寸、外箱毛净重与你填写的 20GP / 40HQ 装柜数，来源为已确认的装箱资料。"
         },
         {
           "id": "appliances-compliance-guard",
@@ -117,8 +117,8 @@
         {
           "id": "appliances-bulk-rfq",
           "badge": "区块 04",
-          "title": "多型号拼柜询盘车与 OEM 定制需求入口",
-          "detail": "支持采购商跨品类勾选多个 SKU 汇总提交目标插头、丝印包装要求、预计柜型与目的港信息。"
+          "title": "批量询价与 OEM 需求入口",
+          "detail": "批发买家提交一条询盘，在留言里写明型号、插头标准、贴牌包装、柜型与目的港。"
         }
       ],
       "multilingualRtl": {
@@ -136,13 +136,13 @@
       "livePreviewFeatures": [
         {
           "id": "appliances-preview-plug-badges",
-          "title": "目标国电压与插头规格直观标签",
-          "detail": "在列表卡片与详情首屏同步呈现已确认的欧规、英规、美规或澳规插头可用状态，降低错发风险。"
+          "title": "参数表中的电压与插头",
+          "detail": "已确认的电压与插头选项列在各产品页上，帮助避免下错地区版本。"
         },
         {
           "id": "appliances-preview-container-calc",
-          "title": "箱规与整柜装载参考视图",
-          "detail": "根据已确认外箱体积展示标准集装箱装载参考值，辅助采购经理快速评估试单或整柜拼箱方案。"
+          "title": "外箱与装柜参考",
+          "detail": "展示外箱尺寸与你填写的 20GP、40HQ 装柜数；平台不代为计算。"
         },
         {
           "id": "appliances-preview-compliance",
@@ -169,7 +169,7 @@
     "secondaryHelpCta": "返回帮助文档总览",
     "notFoundEyebrow": "404 · 帮助文档不存在",
     "notFoundTitle": "未找到您访问的帮助指南",
-    "notFoundBody": "该文档路径不存在或已调整。请返回公开帮助中心按实际任务查阅域名邮箱保护、收款防诈或社媒授权与询盘提醒指南。",
+    "notFoundBody": "该文档路径不存在或已调整。请返回公开帮助中心按实际任务查阅域名邮箱保护、买家付款或社媒授权与询盘提醒指南。",
     "notFoundBackCta": "返回公开帮助中心",
     "notFoundJoinCta": "免费注册"
   },
@@ -232,31 +232,23 @@
       "categoryBadge": "资金直达",
       "badgeTone": "ok",
       "readingTimeLabel": "预计阅读 4 分钟",
-      "title": "直连收款配置与收款防诈指南",
-      "summary": "说明商户如何通过最小权限凭据连接自有 Airwallex 或 PayPal 收款账户，并防范外贸邮件劫持改号诈骗。注：本页流程为标准配置指引，平台严守非资金池与 0% 货款抽佣边界。",
-      "guardrailNotice": "非资金池原则：海外买家支付的货款直接结算至商户自有持牌支付机构或对公银行账户，平台绝不代收代付、不设资金池、亦不请求任何资金转出或提现 API 权限。",
+      "title": "买家付款方式与收款防诈指南",
+      "summary": "说明如何向买家提供你的银行账户或你自己的 Airwallex、PayPal 收款链接、登记到账，并防范邮件劫持改号诈骗。平台没有接通任何支付机构，货款抽佣 0%。",
+      "guardrailNotice": "非资金池原则：买家直接付款到你自己的银行账户或收款链接。平台不经手货款，也不读取你的银行或收款机构账户，因此到账状态不会自动更新。",
       "sections": [
         {
-          "anchorId": "step-airwallex-scoped-key",
+          "anchorId": "step-bank-account",
           "stepNumber": "步骤 01",
-          "heading": "在 Airwallex 创建仅限收款与对账的受限 API 凭据",
-          "body": "登录您企业自有的 Airwallex 商户控制台，在开发者密钥管理中新建专用受限 API Key：仅勾选创建收款意图与读取入账回执权限，严禁勾选付款下发、换汇转出或账户提现权限，从根源隔离资金外流风险。",
-          "checklist": [
-            "核对 Airwallex 企业主体已完成实名激活且具备对应外币收款账户权限。",
-            "创建受限 API Key 时遵循最小权限原则，不授予任何资金划出（Payout / Transfer）范围。",
-            "在商户后台配置 Webhook 签名密钥，使买家付款状态可自动回写至对应报价单。"
-          ]
+          "heading": "添加收款银行账户",
+          "body": "由工作区所有者在“设置 > 收款”添加企业收款银行账户。没有账户时，报价单无法用银行转账支付。只有所有者可以查看或修改。",
+          "checklist": ["填写本企业名下的账户，保存前逐位核对。", "在发出需要买家银行转账的报价单之前先保存账户。"]
         },
         {
-          "anchorId": "step-paypal-sandbox-to-live",
+          "anchorId": "step-payment-link",
           "stepNumber": "步骤 02",
-          "heading": "连接自有 PayPal 企业开发者凭据并完成沙箱联调",
-          "body": "对于样品单或小额快捷收款，可在 PayPal Developer 控制台使用企业商业账号创建应用，先填入沙箱凭据验证订单回调与金额币种核对，确认无误后再切换至正式（Live）环境直连收款。",
-          "checklist": [
-            "确保使用的是已完成企业认证的 PayPal Business 账号而非个人测试号。",
-            "联调阶段核对币种最小单位与订单号回传一致，正式收单手续费由 PayPal 按商户协议直结。",
-            "妥善保管 Client Secret，切勿通过聊天软件明文转发凭据。"
-          ]
+          "heading": "或使用你自己的收款链接",
+          "body": "如果你通过 Airwallex、PayPal 或其他机构收款，请在你自己的机构账户里生成链接，再添加到收款单上。链接域名须在平台白名单内。手续费由收款机构按你自己的协议收取。",
+          "checklist": ["用本企业名下的机构账户生成链接，不要用个人账户。", "款项到达你的银行或机构账户后，在商户后台手工登记到账。"]
         },
         {
           "anchorId": "step-invoice-account-verify",

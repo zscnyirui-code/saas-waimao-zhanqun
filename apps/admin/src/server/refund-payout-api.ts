@@ -39,6 +39,7 @@ export const reconcileSlipSchema = z.strictObject({
   receivedCurrency: CURRENCY,
   receivedMinor: POSITIVE_MINOR,
   voucherVerified: z.literal(true),
+  confirmDuplicate: z.boolean().optional(),
 })
 
 async function assertPageRole(tx: Tx): Promise<void> {
@@ -247,6 +248,7 @@ export async function reconcileBankSlip(db: Db, session: AdminSession, slipId: s
     note: 'Bank slip checked against the bank statement',
     slipId,
     serialCheck: refuseRecordedSerial,
+    ...(input.confirmDuplicate ? { confirmDuplicate: true } : {}),
   })
   return { reconciliation: { id: result.receiptId }, paymentRequest: result.paymentRequest }
 }

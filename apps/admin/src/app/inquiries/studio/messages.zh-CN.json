@@ -156,6 +156,28 @@
       "description": "该询盘由其他销售成员负责或你当前为只读角色；你可查阅买家原文、草稿与时间线，所有编辑与外发操作已隐藏。"
     }
   },
+  "refusals": {
+    "bounced": {
+      "label": "被退信",
+      "title": "被退信：买家邮箱拒收了这封邮件",
+      "description": "这是永久退信，向同一地址重发没有用。请核对邮箱地址，或改用其他联系方式。"
+    },
+    "complained": {
+      "label": "被投诉为垃圾邮件",
+      "title": "买家将这封邮件投诉为垃圾邮件",
+      "description": "不能再向该地址发送。"
+    },
+    "paused": {
+      "label": "未发出",
+      "title": "平台代发已暂停",
+      "description": "退信或垃圾邮件举报过多，本工作区的平台代发已暂停。草稿已保留。请联系平台支持恢复代发，或用自己的邮箱发送这段内容。"
+    },
+    "blocked": {
+      "label": "未发送",
+      "title": "未发送：地址已被屏蔽",
+      "description": "该地址在不再发送名单里。请核对邮箱地址，或改用其他联系方式。"
+    }
+  },
   "draftEditor": {
     "sectionTitle": "受控双语回复草稿区",
     "sectionSubtitle": "同时维护买家语种正文与商户母语对照，修改后提交保存至服务端草稿。",
@@ -207,7 +229,8 @@
       "queued": "队列等待中",
       "failed": "投递失败",
       "retrying": "正在重试",
-      "unconfigured": "通道未配置"
+      "unconfigured": "通道未配置",
+      "complained": "收件人已投诉"
     },
     "attemptsLabel": "尝试 {count} 次",
     "retryDeliveryAction": "重试该渠道投递",

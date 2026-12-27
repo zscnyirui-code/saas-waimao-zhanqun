@@ -66,14 +66,22 @@
       "nextReviewFallback": "Awaiting queue slot assignment"
     },
     "kybmore": {
+      "noNote": "The reviewers have not written a message for you. Please submit your documents again or contact support.",
       "badge": "Additional Information Required",
       "title": "Provide supplemental verification materials requested by reviewers",
       "desc": "Compliance reviewers requested updates on the following items. Reconcile each item and resubmit below:",
       "itemsHeading": "Requested supplement items",
+      "items": {
+        "BUSINESS_REGISTRATION_PROOF": "Certified business registration extract",
+        "BENEFICIAL_OWNER_DECLARATION": "Signed ultimate beneficial owner declaration",
+        "ADDRESS_UTILITY_STATEMENT": "Operating address utility or lease statement within last 3 months",
+        "AUTHORIZED_SIGNATORY_LETTER": "Authorized signatory appointment letter"
+      },
       "defaultItem": "Verify that your latest stamped registration scan, registered address, and beneficial owner equity proof are complete and legible.",
       "reviewerNoteLabel": "Reviewer instructions"
     },
     "kybdeny": {
+      "noNote": "The reviewers have not written a message for you. Contact support if you need more detail.",
       "badge": "Verification Not Approved",
       "title": "Your business verification application was not approved",
       "desc": "Review the decision reason category below. Each review round allows one supplemental appeal for manual re-evaluation.",
@@ -321,7 +329,11 @@
       "endpointUnreadyTitle": "Verification dossier submission endpoint is not yet connected",
       "endpointUnreadyDesc": "The formal dossier submission and upload signing endpoint is not yet ready in this environment. Your entered entity and beneficial owner details remain intact, and automatic approval is never fabricated.",
       "submitFailedTitle": "Unable to submit verification dossier",
-      "submitFailedDesc": "The submission request could not be completed right now. Your entered form values have been preserved; try again shortly."
+      "submitFailedDesc": "The submission request could not be completed right now. Your entered form values have been preserved; try again shortly.",
+      "topupRequired": "Submission needs one credited wallet top-up first. Top up your wallet, then submit again; your entries are kept while you stay on this page.",
+      "encryptionNotConfigured": "File encryption is not set up on this server, so nothing was submitted or saved. Contact support; your entries are kept while you stay on this page.",
+      "controllerRequired": "No owner holds 25% or more. Mark the person who actually controls the company as controller.",
+      "goWallet": "Go to wallet"
     }
   }
 }

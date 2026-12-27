@@ -156,7 +156,7 @@ const enIntegerFormatter = new Intl.NumberFormat('en-US', {
   useGrouping: true,
 })
 
-export function formatMinorCents(cents: bigint | number, locale: EnabledAdminLocale = 'zh-CN'): string {
+export function formatMinorCents(cents: bigint | number, locale: EnabledAdminLocale = 'zh-CN', currency = 'CNY'): string {
   const signed = toSignedMinorCentsBigInt(cents)
   const negative = signed < 0n
   const abs = negative ? -signed : signed
@@ -164,7 +164,7 @@ export function formatMinorCents(cents: bigint | number, locale: EnabledAdminLoc
   const remCents = abs % 100n
   const grouped = (locale === 'en' ? enIntegerFormatter : zhIntegerFormatter).format(yuanWhole)
   const signPrefix = negative ? '-' : ''
-  const currencyPrefix = locale === 'en' ? 'CNY ' : '¥ '
+  const currencyPrefix = currency !== 'CNY' ? `${currency} ` : locale === 'en' ? 'CNY ' : '¥ '
   return `${currencyPrefix}${signPrefix}${grouped}.${String(remCents).padStart(2, '0')}`
 }
 

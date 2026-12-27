@@ -10,6 +10,7 @@ import { UploadDropzone } from '@/components/ui/upload-dropzone'
 import type { SavedWizardState } from '@/server/onboarding-wizard'
 import en from './messages/en.json'
 import zhCN from './messages/zh-CN.json'
+import { OnboardingContentPolicyCard, type StoredContentPolicy } from './onboarding-content-policy'
 import { OnboardingIndustryConfirm } from './onboarding-industry-confirm'
 import { OnboardingMarketsConfirm } from './onboarding-markets-confirm'
 import { OnboardingStep1Provider } from './onboarding-step1-context'
@@ -29,6 +30,8 @@ export function OnboardingWizard({
   progress,
   saved,
   step,
+  contentPolicy,
+  canSaveContentPolicy,
 }: {
   locale: string
   directory?: ReactNode
@@ -37,7 +40,12 @@ export function OnboardingWizard({
   saved?: SavedWizardState
   /** ?step= from the address, so a reload stays on the same screen */
   step?: string | undefined
+  /** the stored publishing policy, if any */
+  contentPolicy?: StoredContentPolicy | null
+  canSaveContentPolicy?: boolean
 }) {
+  // held here so a save survives leaving the step, which unmounts the card
+  const [storedPolicy, setStoredPolicy] = useState(contentPolicy)
   const copy = locale === 'en' ? en : zhCN
   const uiLanguage: 'en' | 'zh-CN' = locale === 'en' ? 'en' : 'zh-CN'
   const store = useWizardStore(saved)
@@ -547,8 +555,8 @@ export function OnboardingWizard({
                   </p>
                 ) : null}
                 <p data-onboarding-saved-facts="" className="text-sm text-ink">
-                  {copy.saved.facts}: <strong className="tabular-nums">{saved.confirmedFacts}</strong> · {copy.saved.pending}:{' '}
-                  <strong className="tabular-nums">{saved.pendingFacts}</strong>
+                  {copy.saved.facts}: <strong className="tabular-nums">{store.facts.confirmed}</strong> · {copy.saved.pending}:{' '}
+                  <strong className="tabular-nums">{store.facts.pending}</strong>
                 </p>
               </>
             ) : (
@@ -814,6 +822,8 @@ export function OnboardingWizard({
                 })}
               </ul>
             </div>
+
+            <OnboardingContentPolicyCard copy={copy.contentPolicy} stored={storedPolicy} canWrite={canSaveContentPolicy ?? true} onSaved={setStoredPolicy} />
 
             {saved ? null : (
               <label className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-[var(--radius-control)] border border-line px-3 text-sm text-ink">

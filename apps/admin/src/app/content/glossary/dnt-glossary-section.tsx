@@ -22,12 +22,13 @@ export type GlossaryWorkbenchMessages = typeof zhMessages
 type CategoryFilter = 'all' | GlossaryTermCategoryHint
 
 export interface DntGlossarySectionProps {
+  readonly canWrite?: boolean
   readonly copy: GlossaryWorkbenchMessages
   readonly defaultSourceLocale?: string
   readonly defaultTargetLocale?: string
 }
 
-export function DntGlossarySection({ copy, defaultSourceLocale = 'zh-CN', defaultTargetLocale = 'en' }: DntGlossarySectionProps) {
+export function DntGlossarySection({ canWrite = true, copy, defaultSourceLocale = 'zh-CN', defaultTargetLocale = 'en' }: DntGlossarySectionProps) {
   const uid = useId()
   const headingId = `${uid}-dnt-heading`
   const sourceSelectId = `${uid}-source-locale`
@@ -448,60 +449,66 @@ export function DntGlossarySection({ copy, defaultSourceLocale = 'zh-CN', defaul
       ) : null}
 
       {/* 新增受保护禁译词表单 */}
-      <form
-        data-glossary-form="add-term"
-        aria-labelledby={addFormHeadingId}
-        noValidate
-        onSubmit={(e) => void handleAddTermSubmit(e)}
-        className="space-y-3 rounded-[var(--radius-control)] border border-line p-4"
-      >
-        <h3 id={addFormHeadingId} className="type-h3 text-ink">
-          {copy.glossary.addFormHeading}
-        </h3>
+      {canWrite ? (
+        <form
+          data-glossary-form="add-term"
+          aria-labelledby={addFormHeadingId}
+          noValidate
+          onSubmit={(e) => void handleAddTermSubmit(e)}
+          className="space-y-3 rounded-[var(--radius-control)] border border-line p-4"
+        >
+          <h3 id={addFormHeadingId} className="type-h3 text-ink">
+            {copy.glossary.addFormHeading}
+          </h3>
 
-        <div className="space-y-1.5">
-          <label htmlFor={addTermInputId} className="block text-sm font-medium text-ink">
-            {copy.glossary.addTermLabel}
-          </label>
-          <p id={addTermHintId} className="text-xs text-ink-muted">
-            {copy.glossary.addTermHint}
-          </p>
-          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-start">
-            <input
-              ref={newTermInputRef}
-              id={addTermInputId}
-              name="sourceTerm"
-              type="text"
-              data-glossary-control="new-term"
-              value={newTermInput}
-              placeholder={copy.glossary.addTermPlaceholder}
-              autoComplete="off"
-              spellCheck={false}
-              aria-invalid={addValidationError ? 'true' : 'false'}
-              aria-describedby={addValidationError ? `${addTermHintId} ${addTermErrorId}` : addTermHintId}
-              onChange={(e) => {
-                setNewTermInput(e.currentTarget.value)
-                if (addValidationError) setAddValidationError(null)
-              }}
-              className="ui-interactive min-h-11 min-w-0 flex-1 rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-subtle"
-            />
-            <Button
-              type="submit"
-              data-glossary-action="lock-term"
-              className="min-h-11 shrink-0"
-              disabled={!isValidPair || isLocking}
-              aria-busy={isLocking || undefined}
-            >
-              {isLocking ? copy.glossary.addingTermBtn : copy.glossary.addTermBtn}
-            </Button>
-          </div>
-          {addValidationError ? (
-            <p id={addTermErrorId} role="alert" className="rounded-[var(--radius-control)] bg-danger-soft px-3 py-2 text-sm text-danger">
-              {renderAddValidationMessage()}
+          <div className="space-y-1.5">
+            <label htmlFor={addTermInputId} className="block text-sm font-medium text-ink">
+              {copy.glossary.addTermLabel}
+            </label>
+            <p id={addTermHintId} className="text-xs text-ink-muted">
+              {copy.glossary.addTermHint}
             </p>
-          ) : null}
-        </div>
-      </form>
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-start">
+              <input
+                ref={newTermInputRef}
+                id={addTermInputId}
+                name="sourceTerm"
+                type="text"
+                data-glossary-control="new-term"
+                value={newTermInput}
+                placeholder={copy.glossary.addTermPlaceholder}
+                autoComplete="off"
+                spellCheck={false}
+                aria-invalid={addValidationError ? 'true' : 'false'}
+                aria-describedby={addValidationError ? `${addTermHintId} ${addTermErrorId}` : addTermHintId}
+                onChange={(e) => {
+                  setNewTermInput(e.currentTarget.value)
+                  if (addValidationError) setAddValidationError(null)
+                }}
+                className="ui-interactive min-h-11 min-w-0 flex-1 rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-subtle"
+              />
+              <Button
+                type="submit"
+                data-glossary-action="lock-term"
+                className="min-h-11 shrink-0"
+                disabled={!isValidPair || isLocking}
+                aria-busy={isLocking || undefined}
+              >
+                {isLocking ? copy.glossary.addingTermBtn : copy.glossary.addTermBtn}
+              </Button>
+            </div>
+            {addValidationError ? (
+              <p id={addTermErrorId} role="alert" className="rounded-[var(--radius-control)] bg-danger-soft px-3 py-2 text-sm text-danger">
+                {renderAddValidationMessage()}
+              </p>
+            ) : null}
+          </div>
+        </form>
+      ) : (
+        <p data-role-note="" className="type-body text-ink-muted">
+          {copy.glossary.readOnlyNote}
+        </p>
+      )}
 
       {/* 状态回执与接口错误反馈 */}
       {statusAnnouncement ? (
@@ -634,7 +641,7 @@ export function DntGlossarySection({ copy, defaultSourceLocale = 'zh-CN', defaul
                         </span>
                       </div>
 
-                      {!isRowUnlocking ? (
+                      {canWrite && !isRowUnlocking ? (
                         <Button
                           type="button"
                           variant="outline"

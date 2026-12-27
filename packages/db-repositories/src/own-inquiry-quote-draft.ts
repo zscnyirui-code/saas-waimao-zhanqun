@@ -56,8 +56,9 @@ export async function createOwnInquiryQuoteDraftInDb(db: Db, tenantId: string, u
 
       const values = [draftId(tenant, user, idempotencyKey), tenant, user, inquiry, source.contact_id, currency]
       const inserted = await tx.query<Receipt>(
-        `INSERT INTO quote (id, tenant_id, created_by, inquiry_id, contact_id, currency, kind, status)
-         VALUES ($1, $2, $3, $4, $5, $6, 'QUOTE', 'DRAFT')
+        // the quote speaks the language the buyer wrote in
+        `INSERT INTO quote (id, tenant_id, created_by, inquiry_id, contact_id, currency, kind, status, locale)
+         VALUES ($1, $2, $3, $4, $5, $6, 'QUOTE', 'DRAFT', coalesce((SELECT language FROM inquiry WHERE tenant_id = $2 AND id = $4), 'en'))
          ON CONFLICT (id) DO NOTHING
          RETURNING id, status`,
         values,

@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react'
+import { OneTimeCodeInput } from '@/components/one-time-code-input'
 import { type BadgeTone, PolicyNotice, ResponsiveTable, StatusBadge } from '../workbench/primitives'
 import {
   type AppealCaseRecord,
@@ -971,30 +972,23 @@ export function AppealReviewWorkbench({
             <p id={totpHintId} className="text-xs text-ink-muted">
               {copy.dialog.totpHint}
             </p>
-            <input
+            <OneTimeCodeInput
               ref={totpInputRef}
               id={totpInputId}
               name="totpCode"
-              type="text"
-              inputMode="numeric"
               autoComplete="one-time-code"
-              autoCorrect="off"
-              autoCapitalize="none"
-              spellCheck={false}
               enterKeyHint="done"
-              maxLength={6}
               required
               value={totpCode}
               aria-invalid={totpError ? 'true' : 'false'}
               aria-describedby={totpError ? `${totpHintId} ${totpErrorId}` : totpHintId}
-              onChange={(event) => {
-                const nextVal = event.target.value
+              onChange={(next) => {
+                const nextVal = next
                 setTotpCode(nextVal)
                 if (totpError && isValidAppealTotpCode(nextVal)) {
                   setTotpError(null)
                 }
               }}
-              className="min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 font-mono text-sm tracking-widest text-ink"
             />
             {totpError ? (
               <p id={totpErrorId} role="alert" className="text-xs font-medium text-danger">

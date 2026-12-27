@@ -6,6 +6,7 @@ import { LocalDemoNotice } from '@/components/local-demo-notice'
 import { hasConfiguredDatabaseUrl } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
+import { readModelPresets } from '@/server/model-presets-pg'
 import { readCallableRouting } from '@/server/platform-model-routing'
 import { requireSession } from '@/server/session'
 import { LiveRoutingMatrix } from './live-routing-matrix'
@@ -27,10 +28,12 @@ export default async function SettingsModelRoutingPage() {
 
   const view = hasConfiguredDatabaseUrl() && !unprovisionedDemo ? await readCallableRouting(await getDb(), session) : null
 
+  const presets = view ? await readModelPresets(await getDb(), session) : []
+
   return (
     <AppShell current="/settings/model/routing" title={copy.pageTitle}>
       {view ? (
-        <LiveRoutingMatrix key={scopeKey} locale={locale} view={view} />
+        <LiveRoutingMatrix key={scopeKey} locale={locale} view={view} presets={presets} />
       ) : (
         <TaskRoutingPageContent initialLocale={locale} scopeKey={scopeKey} unprovisionedDemo={unprovisionedDemo} />
       )}

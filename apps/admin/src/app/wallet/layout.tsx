@@ -1,26 +1,14 @@
 import { getLocale, getTranslations } from 'next-intl/server'
 import type { ReactNode } from 'react'
 import { AppShell } from '@/components/app-shell'
-import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
-import { getDb } from '@/server/db'
 import { requireSession } from '@/server/session'
+import { isWalletHidden } from '@/server/wallet-access'
 
 export const dynamic = 'force-dynamic'
 
-/** Every wallet page is closed to editors, agencies included: say so instead of rendering the page */
+/** Every wallet page is closed to editor, sales and viewer: say so instead of rendering the page */
 export default async function WalletLayout({ children }: { children: ReactNode }) {
-  const session = await requireSession()
-  // The local demo workspace has no database row: its sample pages render as before
-  if (!hasConfiguredDatabaseUrl() || !isValidUuid(session.tenantId) || !isValidUuid(session.userId)) return children
-  const db = await getDb()
-  const editor = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
-    const res = await tx.query(`SELECT 1 FROM membership WHERE tenant_id = $1::uuid AND user_id = $2::uuid AND status = 'ACTIVE' AND role = 'EDITOR'`, [
-      session.tenantId,
-      session.userId,
-    ])
-    return res.rows.length > 0
-  })
-  if (!editor) return children
+  if (!(await isWalletHidden(await requireSession()))) return children
   const title = (await getTranslations('nav'))('wallet')
   return (
     <AppShell current="/wallet" title={title}>

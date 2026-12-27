@@ -5,9 +5,11 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
+import type { ModelPresetView } from '@/server/model-presets-pg'
 import type { ModelRoutingView, TaskRoute } from '@/server/model-routing-pg'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
+import { ModelPresetCards } from './model-preset-cards'
 
 type Copy = typeof enMessages
 type Result = { readonly kind: 'saved' } | { readonly kind: 'error'; readonly message: string } | null
@@ -15,9 +17,11 @@ type Result = { readonly kind: 'saved' } | { readonly kind: 'error'; readonly me
 export function LiveRoutingMatrix({
   locale,
   view,
+  presets,
 }: {
   readonly locale: EnabledAdminLocale
   readonly view: ModelRoutingView & { readonly platformConfigured: boolean }
+  readonly presets?: readonly ModelPresetView[]
 }) {
   const copy = locale === 'en' ? enMessages : zhMessages
   return (
@@ -36,6 +40,7 @@ export function LiveRoutingMatrix({
       <p role="note" className="type-body rounded-[var(--radius-card)] border border-info/30 bg-info-soft p-4 text-ink [overflow-wrap:anywhere]">
         {[view.canEdit ? null : copy.live.readOnly, view.platformConfigured ? copy.live.scope : copy.live.noKey].filter(Boolean).join(' ')}
       </p>
+      {presets ? <ModelPresetCards copy={copy} presets={presets} canEdit={view.canEdit} /> : null}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {view.tasks.map((route) => (
           <RouteForm key={route.task} copy={copy} route={route} canEdit={view.canEdit} />

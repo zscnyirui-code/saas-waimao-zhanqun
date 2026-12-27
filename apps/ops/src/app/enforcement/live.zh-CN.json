@@ -46,5 +46,26 @@
   "saved": "已保存。",
   "failed": "操作未完成，请检查必填项后重试。",
   "conflict": "当前状态不允许这个操作（已处理过、举报未绑定该商户或站点状态已变化），请刷新查看。",
-  "forbidden": "当前账号没有执行这项操作的权限。"
+  "forbidden": "当前账号没有执行这项操作的权限。",
+  "sending": {
+    "title": "已暂停代发的商户",
+    "empty": "没有被暂停代发的商户。",
+    "reasons": {
+      "BOUNCE_RATE": "退信率超标",
+      "COMPLAINT_RATE": "投诉率超标"
+    },
+    "pausedAt": "暂停时间",
+    "sent": "已发回复",
+    "bounced": "永久退信",
+    "complained": "垃圾邮件投诉",
+    "resume": "恢复发信",
+    "dialogTitle": "确认恢复代发？",
+    "warning": "商户马上可以重新经平台发信。此前发出的回复不再计入退信率和投诉率；不再发送名单里的地址仍然不发。",
+    "reasonLabel": "理由（4 到 500 字，写入审计日志）",
+    "reasonError": "请写至少 4 个字的理由。",
+    "confirm": "确认恢复",
+    "cancel": "取消",
+    "resumed": "已恢复发信。",
+    "alreadyResumed": "该商户当前没有暂停代发，未做改动。"
+  }
 }

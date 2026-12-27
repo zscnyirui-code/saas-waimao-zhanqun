@@ -6,6 +6,7 @@ import { AppShell } from '@/components/app-shell'
 import { Button } from '@/components/ui/button'
 import { HelpDrawer } from '@/components/ui/help-drawer'
 import { getDb } from '@/server/db'
+import { memberRole } from '@/server/member-may'
 import { requireSession } from '@/server/session'
 import { listOwnTicketSummaries } from '@/server/support-ticket-thread'
 import enCopy from './messages/tickets.en.json'
@@ -43,7 +44,7 @@ export default async function SupportTicketsPage() {
         </header>
 
         {/* 服务端每次渲染分配新 key，防止会话切换后残留上一位成员的客户端状态 */}
-        <TicketsTracker key={randomUUID()} locale={locale} summaries={summaries} />
+        <TicketsTracker key={randomUUID()} locale={locale} summaries={summaries} canSubmit={(await memberRole(session)) !== 'VIEWER'} />
       </div>
     ),
   })

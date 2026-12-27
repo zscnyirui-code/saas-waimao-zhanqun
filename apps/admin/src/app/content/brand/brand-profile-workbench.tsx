@@ -43,6 +43,7 @@ export interface BrandProfileWorkbenchProps {
   readonly initialDraft?: Partial<BrandProfileDraft>
   readonly initialVisibility?: Partial<BrandVisibilityMap>
   readonly initialReviewState?: BrandReviewState
+  readonly canWrite?: boolean
 }
 
 const colorContrastResponseSchema = z.object({
@@ -122,7 +123,7 @@ function formatFactNumber(key: NumericFactKey, n: number, locale: BrandWorkbench
   return unit ? `${formatted} ${unit}` : formatted
 }
 
-export function BrandProfileWorkbench({ locale, initialDraft, initialVisibility, initialReviewState }: BrandProfileWorkbenchProps) {
+export function BrandProfileWorkbench({ locale, initialDraft, initialVisibility, initialReviewState, canWrite = true }: BrandProfileWorkbenchProps) {
   const copy = locale === 'en' ? en : zhCN
   const baseId = useId()
 
@@ -987,16 +988,24 @@ export function BrandProfileWorkbench({ locale, initialDraft, initialVisibility,
             </div>
 
             <div className="flex flex-wrap items-center justify-end gap-3 border-t border-line pt-4">
-              <Button
-                type="submit"
-                data-action="submit-brand-review"
-                disabled={!contrastEvaluation.passesAa || reviewState.status === 'submitting'}
-                aria-busy={reviewState.status === 'submitting' ? 'true' : undefined}
-                aria-describedby={!contrastEvaluation.passesAa ? contrastBoxId : undefined}
-                className="min-h-11 px-5"
-              >
-                {reviewState.status === 'submitting' ? copy.formSection.submittingAction : copy.formSection.submitAction}
-              </Button>
+              {canWrite ? (
+                <Button
+                  type="submit"
+                  data-action="submit-brand-review"
+                  disabled={!contrastEvaluation.passesAa || reviewState.status === 'submitting'}
+                  aria-busy={reviewState.status === 'submitting' ? 'true' : undefined}
+                  aria-describedby={!contrastEvaluation.passesAa ? contrastBoxId : undefined}
+                  className="min-h-11 px-5"
+                >
+                  {reviewState.status === 'submitting' ? copy.formSection.submittingAction : copy.formSection.submitAction}
+                </Button>
+              ) : (
+                <p data-role-note="" className="type-body text-ink-muted">
+                  {locale === 'en'
+                    ? 'Only a workspace owner, admin or editor can change the brand profile.'
+                    : '只有工作区所有者、管理员或编辑可以修改品牌资料。'}
+                </p>
+              )}
             </div>
           </form>
 
@@ -1054,17 +1063,25 @@ export function BrandProfileWorkbench({ locale, initialDraft, initialVisibility,
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <Button
-                type="button"
-                variant="outline"
-                data-action="save-brand-fonts"
-                disabled={fontsSave.status === 'saving'}
-                aria-busy={fontsSave.status === 'saving' ? 'true' : undefined}
-                className="min-h-11"
-                onClick={() => void handleSaveFonts()}
-              >
-                {fontsSave.status === 'saving' ? copy.fonts.savingAction : copy.fonts.saveAction}
-              </Button>
+              {canWrite ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  data-action="save-brand-fonts"
+                  disabled={fontsSave.status === 'saving'}
+                  aria-busy={fontsSave.status === 'saving' ? 'true' : undefined}
+                  className="min-h-11"
+                  onClick={() => void handleSaveFonts()}
+                >
+                  {fontsSave.status === 'saving' ? copy.fonts.savingAction : copy.fonts.saveAction}
+                </Button>
+              ) : (
+                <p data-role-note="" className="type-body text-ink-muted">
+                  {locale === 'en'
+                    ? 'Only a workspace owner, admin or editor can change the brand profile.'
+                    : '只有工作区所有者、管理员或编辑可以修改品牌资料。'}
+                </p>
+              )}
 
               {fontsSave.status === 'saved' ? (
                 <p role="status" className="text-sm text-ok">

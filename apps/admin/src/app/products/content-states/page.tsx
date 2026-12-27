@@ -66,6 +66,7 @@ export default async function ProductContentStatesPage() {
           locale={locale}
           initialContext={initialContext}
           initialSkus={live.skus}
+          histories={live.histories}
           initialReadOnly={!live.canWrite}
           referenceDateIso={new Date().toISOString().slice(0, 10)}
           live

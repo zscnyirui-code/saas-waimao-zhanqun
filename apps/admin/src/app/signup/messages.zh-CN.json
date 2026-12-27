@@ -66,7 +66,7 @@
     "versionPrefix": "版本",
     "pendingFinalizationTag": "正文待法务定稿",
     "pendingFinalizationNote": "当前展示协议版本台账与核心权责摘要，正式完整法律正文待法务定稿后同步。",
-    "viewDocumentLink": "查看正式条款全文",
+    "viewDocumentLink": "查看正式条款全文（在新标签页打开）",
     "checkboxPrefix": "我已阅读并代表本企业同意接受：",
     "requiredError": "请逐份勾选全部必签协议后再提交创建工作区。",
     "docs": {

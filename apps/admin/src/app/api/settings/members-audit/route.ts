@@ -4,7 +4,7 @@ import { loadMembersAuditSnapshot } from '@/server/members-audit-pg'
 
 export const dynamic = 'force-dynamic'
 
-export async function GET(): Promise<Response> {
+export async function GET(_request?: Request): Promise<Response> {
   try {
     const session = await requireApiSession()
     if (session instanceof Response) return session

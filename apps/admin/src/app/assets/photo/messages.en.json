@@ -6,7 +6,7 @@
   "notEligible": "Only your own uploaded photos can be shown as product photos. AI, stock and watermarked images cannot.",
   "stateOff": "Not approved for your website.",
   "stateOn": "Approved for public use by {name} on {date}.",
-  "scanPending": "It will not appear on your website yet: no virus scanner is configured on this platform, and only scanned files are published.",
+  "scanPending": "It will not appear on your website yet: this file has not passed a virus scan, and only scanned files are published. When the scanner is running, waiting files are scanned within about an hour.",
   "scanPassed": "Set it as a product's main photo and publish your website to show it.",
   "sizes": "Website sizes: {sizes}",
   "crop": "Shape on the website",

@@ -17,6 +17,9 @@ export type QuoteSortKey = 'code' | 'buyer' | 'amount' | 'validUntil' | 'status'
 
 export interface DesktopInquiryRow {
   readonly insight?: InquiryInsight
+  readonly newBuyerMessage?: boolean
+  /** Held for review: neither spam nor open for replies */
+  readonly quarantined?: boolean
   id: string
   buyerName: string
   company: string

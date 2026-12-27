@@ -1,5 +1,8 @@
 // OPS:/kyb/[caseId]：没有风险评级的案件，判定要第二人复核；另一位员工能看到并确认，确认后才对商户生效。
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { KybPendingReview } from '@/app/kyb/[caseId]/pending-review'
 import { finalizeOpsHighRiskKybDecisionFromApi, readPendingOpsKybReview, submitOpsKybDecisionFromApi } from '@/server/ops-kyb-processing-api'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing'
@@ -52,6 +55,7 @@ describe('OPS KYB second-person review', () => {
         expectedVersion: 1,
         decision: 'REJECTED',
         reason: 'Registry record does not match',
+        merchantRequest: { items: [], note: 'Your registration has expired.' },
         idempotencyKey: 'kyb-second-review-0001',
         staffRiskLevel: 'HIGH',
         reviewMode: 'SECOND_PERSON',
@@ -63,6 +67,21 @@ describe('OPS KYB second-person review', () => {
     expect((await readPendingOpsKybReview(db, { staffId: READER, caseId: CASE }))?.canConfirm).toBe(false)
     const pending = await readPendingOpsKybReview(db, { staffId: SECOND, caseId: CASE })
     expect(pending).toMatchObject({ decision: 'REJECTED', requestedByName: 'PLATFORM_ADMIN@kyb.test', expectedVersion: 1, canConfirm: true })
+    // the second approver reads the merchant's message, apart from the internal reason, before confirming
+    expect(pending?.merchantRequest).toEqual({ items: [], note: 'Your registration has expired.' })
+    const shown = (over: object, locale = 'en') =>
+      renderToStaticMarkup(createElement(KybPendingReview, { ...(pending as NonNullable<typeof pending>), ...over, locale }))
+    const block = (html: string) => /<div data-kyb-pending-merchant-message="">.*?<\/div>/.exec(html)?.[0] ?? ''
+    expect(block(shown({}))).toContain('The merchant will see this message')
+    expect(block(shown({}))).toContain('Your registration has expired.')
+    expect(block(shown({}))).not.toContain('Registry record does not match')
+    expect(shown({}).indexOf('data-kyb-pending-merchant-message')).toBeLessThan(shown({}).indexOf('<button'))
+    expect(block(shown({ merchantRequest: null }))).toContain('No message was written for the merchant.')
+    expect(block(shown({ merchantRequest: null }, 'zh-CN'))).toContain('没有给商户写留言。')
+    expect(block(shown({ decision: 'NEEDS_INFO', merchantRequest: { items: ['BUSINESS_REGISTRATION_PROOF'], note: '' } }))).toContain(
+      'Certified business registration extract',
+    )
+    expect(shown({ decision: 'APPROVED', merchantRequest: null })).not.toContain('data-kyb-pending-merchant-message')
 
     const applied = await finalizeOpsHighRiskKybDecisionFromApi(db, {
       reviewerStaffId: SECOND,

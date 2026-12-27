@@ -6,6 +6,7 @@ import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle, SheetTrigger 
 import en from './mobile/messages/en.json'
 import zhCN from './mobile/messages/zh-CN.json'
 import { isCurrentPath, type NavItem } from './nav'
+import { NavGate, useVisibleNav } from './nav-access'
 import { NavIcon } from './nav-icons'
 
 const BUSINESS_KEYS = new Set(['home', 'customers', 'quotes', 'products', 'facts', 'assets', 'analytics'])
@@ -22,9 +23,11 @@ export function MoreSheet({ items, current }: { items: NavItem[]; current: strin
   const locale = useLocale()
   const copy = (locale === 'en' ? en : zhCN).m06
 
-  const businessItems = items.filter((i) => BUSINESS_KEYS.has(i.key))
-  const accountItems = items.filter((i) => ACCOUNT_KEYS.has(i.key))
-  const otherItems = items.filter((i) => !BUSINESS_KEYS.has(i.key) && !ACCOUNT_KEYS.has(i.key))
+  const visible = useVisibleNav(items)
+
+  const businessItems = visible.filter((i) => BUSINESS_KEYS.has(i.key))
+  const accountItems = visible.filter((i) => ACCOUNT_KEYS.has(i.key))
+  const otherItems = visible.filter((i) => !BUSINESS_KEYS.has(i.key) && !ACCOUNT_KEYS.has(i.key))
 
   const row =
     'ui-interactive flex min-h-11 items-center justify-between gap-3 px-3.5 py-2.5 text-sm font-medium text-ink hover:bg-surface-hover aria-[current=page]:bg-brand-soft aria-[current=page]:text-brand'
@@ -72,22 +75,24 @@ export function MoreSheet({ items, current }: { items: NavItem[]; current: strin
           {renderGroup(copy.businessTitle, businessItems)}
           {renderGroup(copy.accountTitle, accountItems)}
           {otherItems.length > 0 ? renderGroup(t('nav.primary'), otherItems) : null}
-          <SheetClose asChild>
-            <Link
-              href="/content"
-              data-mobile-nav-content="true"
-              aria-current={isCurrentPath(current, '/content') ? 'page' : undefined}
-              className="ui-interactive flex min-h-11 items-center justify-between gap-3 rounded-[var(--radius-control)] border border-line bg-surface px-3.5 py-2.5 text-sm font-medium text-ink hover:bg-surface-hover aria-[current=page]:bg-brand-soft aria-[current=page]:text-brand"
-            >
-              <span className="flex min-w-0 items-center gap-3">
-                <NavIcon name="site" className="size-4 shrink-0 text-ink-muted" />
-                <span className="truncate">{copy.content}</span>
-              </span>
-              <span aria-hidden="true" className="text-xs text-ink-subtle">
-                ›
-              </span>
-            </Link>
-          </SheetClose>
+          <NavGate href="/content">
+            <SheetClose asChild>
+              <Link
+                href="/content"
+                data-mobile-nav-content="true"
+                aria-current={isCurrentPath(current, '/content') ? 'page' : undefined}
+                className="ui-interactive flex min-h-11 items-center justify-between gap-3 rounded-[var(--radius-control)] border border-line bg-surface px-3.5 py-2.5 text-sm font-medium text-ink hover:bg-surface-hover aria-[current=page]:bg-brand-soft aria-[current=page]:text-brand"
+              >
+                <span className="flex min-w-0 items-center gap-3">
+                  <NavIcon name="site" className="size-4 shrink-0 text-ink-muted" />
+                  <span className="truncate">{copy.content}</span>
+                </span>
+                <span aria-hidden="true" className="text-xs text-ink-subtle">
+                  ›
+                </span>
+              </Link>
+            </SheetClose>
+          </NavGate>
           <SheetClose asChild>
             <Link
               href="/more"

@@ -3,6 +3,7 @@
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
+import { OneTimeCodeInput } from '@/components/ui/one-time-code-input'
 import { cn } from '@/lib/utils'
 import { validateSixDigitDynamicCode } from './member-offboard-model'
 
@@ -281,28 +282,22 @@ export function MemberOffboardConfirmDialog({
                 <p id={codeHintId} className="type-caption text-ink-muted [overflow-wrap:anywhere]">
                   {codeHint}
                 </p>
-                <input
+                <OneTimeCodeInput
                   ref={codeInputRef}
                   id={codeInputId}
                   name="verificationCode"
-                  type="text"
                   data-stepup-code-input="true"
-                  inputMode="numeric"
                   autoComplete="one-time-code"
-                  autoCorrect="off"
-                  autoCapitalize="none"
-                  spellCheck={false}
                   enterKeyHint="done"
-                  pattern="[0-9]{6}"
-                  maxLength={6}
+                  minLength={6}
                   required
                   disabled={busy}
                   placeholder={codePlaceholder}
                   value={codeValue}
                   aria-invalid={codeInvalid ? 'true' : 'false'}
                   aria-describedby={codeInvalid ? `${codeHintId} ${codeErrorId}` : codeHintId}
-                  onChange={(event) => {
-                    const nextVal = event.target.value
+                  onChange={(next) => {
+                    const nextVal = next
                     setCodeValue(nextVal)
                     setHasEditedCode(true)
                     if (codeInvalid && validateSixDigitDynamicCode(nextVal)) {
@@ -314,10 +309,6 @@ export function MemberOffboardConfirmDialog({
                       setCodeInvalid(true)
                     }
                   }}
-                  className={cn(
-                    'block min-h-11 w-full rounded-[var(--radius-control)] border bg-surface px-3.5 py-2 font-mono text-base tracking-widest text-ink',
-                    codeInvalid ? 'border-danger bg-danger-soft/40' : 'border-line-strong',
-                  )}
                 />
                 {codeInvalid ? (
                   <p

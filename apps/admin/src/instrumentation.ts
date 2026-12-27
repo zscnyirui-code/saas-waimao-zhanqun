@@ -18,4 +18,6 @@ export async function register(): Promise<void> {
     exit: process.exit,
     log: console.error,
   })
+  const { startAirwallexSweep } = await import('./server/airwallex-sweep')
+  startAirwallexSweep()
 }

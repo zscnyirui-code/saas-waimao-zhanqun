@@ -40,7 +40,13 @@ export const factValueSchema = z.discriminatedUnion('t', [
   z.strictObject({ t: z.literal('enum'), code: z.string().regex(/^[a-z0-9][a-z0-9_-]{0,63}$/) }),
   z.strictObject({ t: z.literal('date'), date: isoDateSchema }),
   z.strictObject({ t: z.literal('boolean'), b: z.boolean() }),
-  z.strictObject({ t: z.literal('list'), items: z.array(z.union([z.string().min(1).max(400), finite])).min(1).max(200) }),
+  z.strictObject({
+    t: z.literal('list'),
+    items: z
+      .array(z.union([z.string().min(1).max(400), finite]))
+      .min(1)
+      .max(200),
+  }),
 ])
 export type FactValue = z.infer<typeof factValueSchema>
 
@@ -199,9 +205,20 @@ export function checkFactRefs(content: unknown, facts: ReadonlyMap<string, FactS
 // ---------------------------------------------------------------- 格式化与替换
 
 const YES_NO: Record<string, [string, string]> = {
-  en: ['Yes', 'No'], vi: ['Có', 'Không'], ms: ['Ya', 'Tidak'], th: ['ใช่', 'ไม่ใช่'], id: ['Ya', 'Tidak'], ar: ['نعم', 'لا'],
-  es: ['Sí', 'No'], fr: ['Oui', 'Non'], de: ['Ja', 'Nein'], ru: ['Да', 'Нет'], pt: ['Sim', 'Não'], ja: ['はい', 'いいえ'],
-  ko: ['예', '아니요'], zh: ['是', '否'],
+  en: ['Yes', 'No'],
+  vi: ['Có', 'Không'],
+  ms: ['Ya', 'Tidak'],
+  th: ['ใช่', 'ไม่ใช่'],
+  id: ['Ya', 'Tidak'],
+  ar: ['نعم', 'لا'],
+  es: ['Sí', 'No'],
+  fr: ['Oui', 'Non'],
+  de: ['Ja', 'Nein'],
+  ru: ['Да', 'Нет'],
+  pt: ['Sim', 'Não'],
+  ja: ['はい', 'いいえ'],
+  ko: ['예', '아니요'],
+  zh: ['是', '否'],
 }
 const LIST_SEPARATOR: Record<string, string> = { zh: '、', ja: '、', ar: '، ' }
 const baseOf = (locale: string): string => locale.split('-')[0]?.toLowerCase() ?? 'en'
@@ -209,7 +226,11 @@ const baseOf = (locale: string): string => locale.split('-')[0]?.toLowerCase() ?
 export interface FormatFactOptions {
   /** 枚举值的显示文字：代码 → 这门语言下的叫法（来自行业包）。没有就原样显示代码。 */
   enumLabels?: Readonly<Record<string, string>>
+  /** 事实的属性名。用来认出年份（founded_year 等）：年份不是数量，不加千分位。 */
+  attributeKey?: string
 }
+
+const CALENDAR_YEAR_KEY = /(^|_)(founded|established|founding|incorporated|registered)_year$/
 
 /**
  * 把数写成不带指数的十进制字符串，位数与 String(n) 相同（能还原成同一个数的最短写法）：5e-7 → "0.0000005"。
@@ -238,10 +259,11 @@ export function formatFactValue(value: FactValue, locale: string, opts: FormatFa
   const num = (n: number): string => {
     const plain = toPlainDecimal(n)
     const fraction = plain.split('.')[1] ?? ''
-    if (fraction.length > 100) throw new AppError('invalid_input', 'number has more than 100 decimal places and cannot be shown without rounding', { value: plain.slice(0, 40) })
+    if (fraction.length > 100)
+      throw new AppError('invalid_input', 'number has more than 100 decimal places and cannot be shown without rounding', { value: plain.slice(0, 40) })
     if (!fmt) {
       try {
-        fmt = new Intl.NumberFormat(locale, { maximumFractionDigits: 100 })
+        fmt = new Intl.NumberFormat(locale, { maximumFractionDigits: 100, useGrouping: !CALENDAR_YEAR_KEY.test(opts.attributeKey ?? '') })
       } catch {
         throw new AppError('invalid_input', `invalid locale: ${locale}`)
       }
@@ -255,7 +277,8 @@ export function formatFactValue(value: FactValue, locale: string, opts: FormatFa
     case 'number':
       return withUnit(num(value.n), value.unit)
     case 'range': {
-      if (value.min !== undefined && value.max !== undefined) return withUnit(value.min === value.max ? num(value.min) : `${num(value.min)}–${num(value.max)}`, value.unit)
+      if (value.min !== undefined && value.max !== undefined)
+        return withUnit(value.min === value.max ? num(value.min) : `${num(value.min)}–${num(value.max)}`, value.unit)
       if (value.min !== undefined) return withUnit(`≥ ${num(value.min)}`, value.unit)
       return withUnit(`≤ ${num(value.max as number)}`, value.unit)
     }
@@ -281,6 +304,7 @@ export function formatFactValue(value: FactValue, locale: string, opts: FormatFa
 
 export interface ResolvableFact extends FactState {
   value: FactValue
+  attributeKey?: string
 }
 
 export interface ResolveOptions extends FormatFactOptions {
@@ -307,7 +331,9 @@ export function resolveFactRefs<T>(content: T, facts: ReadonlyMap<string, Resolv
     if (isFactRef(node)) {
       const id = node.$fact.toLowerCase()
       const fact = facts.get(id) as ResolvableFact
-      return opts.replace ? opts.replace(fact, { pointer, factId: id }) : formatFactValue(fact.value, opts.locale, opts)
+      return opts.replace
+        ? opts.replace(fact, { pointer, factId: id })
+        : formatFactValue(fact.value, opts.locale, { ...opts, ...(fact.attributeKey ? { attributeKey: fact.attributeKey } : {}) })
     }
     const out: Record<string, unknown> = {}
     for (const [k, v] of Object.entries(node)) {
