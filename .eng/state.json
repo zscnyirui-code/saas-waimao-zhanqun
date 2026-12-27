@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "22dcd74527e5b13e2bdcee4d69d08989de79a59ffd21b51d25bc66626531fb19",
+  "head": "828882c361c38f3250f531a00e5fb42624fda704787ac172f0fed14912c1f386",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 13217,
+  "seq": 13229,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -23500,6 +23500,28 @@
       "title": "锁定七天后重邀业务员、跨工作区切换与分单回读",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "A2-REMOVE-MEMBER-WITH-CODE": {
+      "accept": "Both pages ask for the code; a wrong code changes nothing; Editor and Finance can be invited and are stored as chosen",
+      "attempts": 0,
+      "created_at": "2026-12-27T12:49:20.869Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "A2-REMOVE-MEMBER-WITH-CODE",
+      "kind": "feature",
+      "module": "A2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-27T12:49:21.408Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "An owner with two-factor sign-in can remove a member from every team page",
+      "updated_at": "2026-12-27T12:49:21.408Z"
+    },
     "A2-STORY-TEAM-RETURN-DOT5": {
       "accept": "合成入驻团队编辑读取公司故事整版基线后确认一语；只读成员经正常入口回读仅见文本和确认时刻。业主重开向导后按新基线更正另一语、保留原译文；重复确认不改归属，核对两次审计和老向导进度。不代表真实登录、翻译或浏览器自动接线。",
       "attempts": 0,
@@ -23822,6 +23844,28 @@
       "status_reason": "主线已合入交付（commit 943dd8a3a）",
       "title": "首发冒烟回滚后，向导不再记为已发布并保留提醒资格",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "A3-FIRST-SITE-WITHOUT-DEAD-ENDS": {
+      "accept": "A new merchant publishes without opening the form designer; an unreadable catalogue shows its result; an outdated live site asks to be republished",
+      "attempts": 0,
+      "created_at": "2026-12-27T12:49:25.637Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "A3-FIRST-SITE-WITHOUT-DEAD-ENDS",
+      "kind": "feature",
+      "module": "A3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-27T12:49:25.933Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "A new merchant publishes a first site without dead ends",
+      "updated_at": "2026-12-27T12:49:25.933Z"
     },
     "A3-FIRST-STEP-INTAKE-DOT5": {
       "accept": "从新开通页、行业目录和本地运行时对照查看真实 PostgreSQL 断点；核实选择行业及业务类型后的持久化入口，若确缺，仅以窄任务登记供 Dot2 领取，Dot4 接界面，不借内存推进冒称落库。无源码、迁移、旧锁或原状态改动。",
@@ -42927,6 +42971,28 @@
       "title": "进件客户名单保持个人数据级别（PR #318 补登）",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "B1-PHOTO-LOCATION-REMOVED": {
+      "accept": "The stored bytes of a photo with GPS hold no coordinates and the picture keeps its orientation",
+      "attempts": 0,
+      "created_at": "2026-12-27T12:49:30.209Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "B1-PHOTO-LOCATION-REMOVED",
+      "kind": "feature",
+      "module": "B1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-27T12:49:30.584Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Location data is removed from uploaded photos and logos",
+      "updated_at": "2026-12-27T12:49:30.584Z"
+    },
     "B1-PRODUCT-CSV": {
       "attempts": 0,
       "checkpoint": "CP-000388",
@@ -45941,6 +46007,28 @@
       "status_reason": "主线已合入交付（lock .eng/test-locks/b4-draft-copy-revision-pg-tests.json）",
       "title": "保存草稿商品文案时按实质变更追加产品版本",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "B4-GO-LIVE-EXPLAINED": {
+      "accept": "The product is stored as a draft with its photo, a spec can be added and confirmed for it, then it goes live",
+      "attempts": 0,
+      "created_at": "2026-12-27T12:49:34.789Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "B4-GO-LIVE-EXPLAINED",
+      "kind": "feature",
+      "module": "B4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-27T12:49:35.096Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Saving a product that cannot go live yet says what happened and where to fix it",
+      "updated_at": "2026-12-27T12:49:35.096Z"
     },
     "B4-IMAGE-PRESERVE-RPC-DOT5": {
       "accept": "合成商户经真实本地商品 RPC 保存三款有图商品，修改型号时不传主图且原图保留；显式移除与替换后向导准确重算。",
@@ -50142,6 +50230,28 @@
       "status_reason": "主线已合入交付（lock .eng/test-locks/c1-header-logo-home-name-tests.json）",
       "title": "装饰性品牌标志不再让首页链接失去名称（PR #301 补登）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "C1-HOME-PRODUCTS-LOGO-LABELS": {
+      "accept": "The published home lists live products with approved photos; no minimum order that nobody confirmed; the logo is at most 48 px high",
+      "attempts": 0,
+      "created_at": "2026-12-27T12:49:39.252Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "C1-HOME-PRODUCTS-LOGO-LABELS",
+      "kind": "feature",
+      "module": "C1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-27T12:49:39.551Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Home page shows products, a sensible logo size and readable specs",
+      "updated_at": "2026-12-27T12:49:39.551Z"
     },
     "C1-MOTION": {
       "attempts": 0,
@@ -59974,6 +60084,28 @@
       "status_reason": "主线已合入交付（commit 923f3cc05）",
       "title": "锁定两名销售翻页间新到询盘的续页与刷新归属",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "D2-INBOX-PHONE-AND-ERASED": {
+      "accept": "The phone inbox loads on open; an ended session links to sign-in; an erased buyer cannot be answered or quoted; an infected file is named as such",
+      "attempts": 0,
+      "created_at": "2026-12-27T12:49:43.681Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "D2-INBOX-PHONE-AND-ERASED",
+      "kind": "feature",
+      "module": "D2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-27T12:49:44.011Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Inbox loads on the phone, erased buyers get no reply controls",
+      "updated_at": "2026-12-27T12:49:44.011Z"
     },
     "D2-INBOX-SAYS-WHAT-IS-STORED": {
       "accept": "An editor cannot open the studio; a reply counts as answered only when the provider accepted it; status, delivery and limit messages match the database",
