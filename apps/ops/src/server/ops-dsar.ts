@@ -19,7 +19,7 @@ export const DSAR_WRITE_ROLES: readonly StaffRole[] = ['PLATFORM_ADMIN', 'OPERAT
 
 export type OpsDsarKind = 'ACCESS' | 'RECTIFICATION' | 'ERASURE' | 'PORTABILITY'
 
-const SHORT_CSR_RE = /^CSR-[2-9A-Z]{6}$/i
+const SHORT_CSR_RE = /^(?:CSR-[2-9A-Z]{6}|DSR-[0-9A-F]{8})$/i
 
 export interface OpsDsarCase {
   /** 工单编号；买家端提交、没有工单的请求用请求自己的编号 */
