@@ -235,6 +235,9 @@ interface BuyerCopy {
   readonly attachmentUnscannableError: string
   readonly attachmentUnavailableError: string
   readonly attachmentBusyError: string
+  readonly attachmentRemove: string
+  /** {name} is replaced with the file name. */
+  readonly attachmentRemoved: string
   readonly basketFormTitle: string
   readonly contactName: string
   readonly businessEmail: string
@@ -432,6 +435,8 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     attachmentUnscannableError: 'A file cannot be checked for viruses: it is password-protected or too large to scan. Remove it or attach an unprotected copy.',
     attachmentUnavailableError: 'Files cannot be accepted right now. Remove them and send your inquiry without files.',
     attachmentBusyError: 'Too many files are being uploaded right now. Please send again in a moment.',
+    attachmentRemove: 'Remove',
+    attachmentRemoved: '{name} removed.',
     basketFormTitle: 'Submit Combined RFQ',
     contactName: 'Contact Name *',
     businessEmail: 'Business Email *',
@@ -628,6 +633,8 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     attachmentUnscannableError: '有文件无法做病毒扫描（有密码保护或过大），请移除，或换成不加密的文件。',
     attachmentUnavailableError: '暂时无法接收文件，请移除附件后发送询盘。',
     attachmentBusyError: '当前上传人数较多，请稍后再发送。',
+    attachmentRemove: '移除',
+    attachmentRemoved: '已移除 {name}。',
     basketFormTitle: '提交合并询价 · Submit RFQ',
     contactName: '联系人姓名 *',
     businessEmail: '企业邮箱 *',
@@ -823,6 +830,8 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     attachmentUnscannableError: '有檔案無法做病毒掃描（有密碼保護或過大），請移除，或換成未加密的檔案。',
     attachmentUnavailableError: '暫時無法接收檔案，請移除附件後傳送詢盤。',
     attachmentBusyError: '目前上傳人數較多，請稍後再傳送。',
+    attachmentRemove: '移除',
+    attachmentRemoved: '已移除 {name}。',
     basketFormTitle: '提交合併詢價',
     contactName: '聯絡人姓名 *',
     businessEmail: '企業信箱 *',
@@ -1019,6 +1028,8 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     attachmentUnscannableError: 'تعذّر فحص أحد الملفات من الفيروسات لأنه محمي بكلمة مرور أو كبير جدًا. احذفه أو أرفق نسخة غير محمية.',
     attachmentUnavailableError: 'لا يمكن قبول الملفات الآن. احذفها وأرسل استفسارك دونها.',
     attachmentBusyError: 'يجري رفع ملفات كثيرة الآن. أعد الإرسال بعد قليل.',
+    attachmentRemove: 'إزالة',
+    attachmentRemoved: 'تمت إزالة {name}.',
     basketFormTitle: 'إرسال طلب عرض سعر مجمّع',
     contactName: 'اسم جهة الاتصال *',
     businessEmail: 'البريد الإلكتروني للعمل *',
@@ -1398,7 +1409,22 @@ const QUICK_INQUIRY_JS = [
   '(()=>{const f=document.querySelector("form[data-quick-inquiry]");if(!f)return;',
   'const st=f.querySelector("[data-form-status]");let sent="",key="";',
   'const el=n=>f.querySelector("[name=\\""+n+"\\"]");const val=n=>{const x=el(n);return x?String(x.value||"").trim():"";};',
-  'const show=(state,text)=>{st.setAttribute("data-state",state);st.textContent=text;};',
+  'const show=(state,text,file)=>{st.setAttribute("data-state",state);st.textContent=text;st.toggleAttribute("data-file",!!file);};',
+  // The chosen files: listed with a remove button each, and checked whenever the selection changes.
+  'const picker=document.querySelector("[data-inquiry-files]");const list=document.querySelector("[data-inquiry-file-list]");const said=document.querySelector("[data-inquiry-files-announce]");',
+  'const chosen=()=>picker&&picker.files?Array.from(picker.files):[];',
+  'const why=c=>picker&&c?picker.getAttribute("data-msg-"+c):"";',
+  'const unfit=a=>a.length>3?"attachment_count":a.some(x=>x.size>5242880)||a.reduce((n,x)=>n+x.size,0)>9437184?"attachment_too_large":"";',
+  'const paint=()=>{if(!list)return;list.textContent="";chosen().forEach((x,i)=>{',
+  'const li=document.createElement("li");li.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:0.75rem;margin-block-end:0.5rem";',
+  'const n=document.createElement("bdi");n.textContent=x.name;n.style.cssText="min-inline-size:0;overflow-wrap:anywhere";',
+  'const b=document.createElement("button");b.type="button";b.className="bt-btn bt-btn-secondary";b.style.flex="none";b.textContent=list.dataset.msgRemove;b.setAttribute("aria-label",list.dataset.msgRemove+" "+x.name);',
+  'b.addEventListener("click",()=>remove(i));li.appendChild(n);li.appendChild(b);list.appendChild(li);});};',
+  'const recheck=()=>{paint();if(st.getAttribute("data-state")==="sending")return;const bad=unfit(chosen());',
+  'if(bad)show("error",why(bad),true);else if(st.hasAttribute("data-file")){st.removeAttribute("data-state");st.removeAttribute("data-file");st.textContent="";}};',
+  'const remove=i=>{if(st.getAttribute("data-state")==="sending")return;const a=chosen();const gone=a.splice(i,1)[0];const dt=new DataTransfer();a.forEach(x=>dt.items.add(x));picker.files=dt.files;recheck();',
+  'said.textContent=list.dataset.msgRemoved.replace("{name}",()=>gone.name);const b=list.querySelectorAll("button");(b[i]||b[i-1]||picker).focus();};',
+  'if(picker){picker.addEventListener("change",()=>{if(said)said.textContent="";recheck();});paint();}',
   'f.addEventListener("submit",e=>{e.preventDefault();',
   'if(st.getAttribute("data-state")==="sending")return;',
   'const email=val("email");const consent=el("consent");',
@@ -1409,9 +1435,7 @@ const QUICK_INQUIRY_JS = [
   'const body={name:val("name"),email:email,message:lines.join("\\n"),consent:true,entryKind:f.getAttribute("data-entry-kind")||"CONTACT_FORM"};',
   'if(val("company"))body.company=val("company");',
   'if(val("website"))body.honeypot=val("website");',
-  'const picker=document.querySelector("[data-inquiry-files]");const files=picker&&picker.files?Array.from(picker.files):[];',
-  'const why=c=>picker&&c?picker.getAttribute("data-msg-"+c):"";',
-  'const unfit=files.length>3?"attachment_count":files.some(x=>x.size>5242880)||files.reduce((n,x)=>n+x.size,0)>9437184?"attachment_too_large":"";if(unfit){show("error",why(unfit));return;}',
+  'const files=chosen();const bad=unfit(files);if(bad){show("error",why(bad),true);return;}',
   'const sig=JSON.stringify(body)+files.map(x=>"|"+x.name+":"+x.size+":"+x.lastModified).join("");if(sig!==sent){sent=sig;key="buyer-"+crypto.randomUUID();}',
   'body.idempotencyKey=key;',
   'if(typeof location==="object"&&location.pathname)body.landingPath=location.pathname;',
@@ -1422,9 +1446,9 @@ const QUICK_INQUIRY_JS = [
   'if(files.length){const fd=new FormData();fd.append("payload",data);files.forEach(x=>fd.append("attachments",x));data=fd;headers["X-Inquiry-Attachments"]="1";}else headers["content-type"]="application/json";',
   'fetch(f.getAttribute("action"),{method:"POST",headers,body:data})',
   '.then(r=>r.json().catch(()=>null).then(d=>{renew();',
-  'if(!r.ok){show("error",why(d&&d.code)||(r.status===413?why("attachment_too_large"):"")||(r.status===403?f.dataset.msgForbidden:r.status===429?f.dataset.msgRatelimited:f.dataset.msgRejected));return;}',
+  'if(!r.ok){const file=why(d&&d.code)||(r.status===413?why("attachment_too_large"):"");show("error",file||(r.status===403?f.dataset.msgForbidden:r.status===429?f.dataset.msgRatelimited:f.dataset.msgRejected),!!file);return;}',
   'const ref=d&&typeof d.receiptRef==="string"&&/^INQ-[0-9A-F]{16}$/.test(d.receiptRef)?d.receiptRef:"";',
-  'if(ref){sent="";if(picker)picker.value="";if(f.basketSent)f.basketSent();show("accepted",f.dataset.msgAccepted.replace("{ref}",ref));}else show("unconfirmed",f.dataset.msgUnconfirmed);}))',
+  'if(ref){sent="";if(picker){picker.value="";paint();}if(f.basketSent)f.basketSent();show("accepted",f.dataset.msgAccepted.replace("{ref}",ref));}else show("unconfirmed",f.dataset.msgUnconfirmed);}))',
   '.catch(()=>{renew();show("unconfirmed",f.dataset.msgUnconfirmed);});',
   '});})();',
 ].join('')
@@ -1534,6 +1558,8 @@ export function renderInquiryBasketPage(input: InquiryBasketPageInput): Rendered
     `<label for="rfq-attachments">${escapeHtml(copy.basketAttachmentsTitle)}</label>`,
     `<input id="rfq-attachments" name="attachments" type="file" accept=".pdf,.dwg,.dxf,.step,.stp,.jpg,.jpeg,.png" multiple data-inquiry-files data-msg-attachment_type="${escapeHtml(copy.attachmentTypeError)}" data-msg-attachment_too_large="${escapeHtml(copy.attachmentSizeError)}" data-msg-attachment_count="${escapeHtml(copy.attachmentCountError)}" data-msg-attachment_infected="${escapeHtml(copy.attachmentInfectedError)}" data-msg-attachment_unscannable="${escapeHtml(copy.attachmentUnscannableError)}" data-msg-attachment_unavailable="${escapeHtml(copy.attachmentUnavailableError)}" data-msg-attachment_busy="${escapeHtml(copy.attachmentBusyError)}">`,
     `</div>`,
+    `<ul data-inquiry-file-list aria-label="${escapeHtml(copy.basketAttachmentsTitle)}" data-msg-remove="${escapeHtml(copy.attachmentRemove)}" data-msg-removed="${escapeHtml(copy.attachmentRemoved)}" style="list-style:none;margin:0;padding:0"></ul>`,
+    `<p data-inquiry-files-announce role="status" style="position:absolute;block-size:1px;inline-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0"></p>`,
     attachmentsHtml,
     `</div>`,
     `</section>`,
