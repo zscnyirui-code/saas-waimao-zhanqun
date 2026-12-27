@@ -1,0 +1,474 @@
+{
+  "actor": "session:8349e42a",
+  "architecture_version": "A1",
+  "baseline_version": "V4.4",
+  "blockers_open": [
+    "B-002",
+    "B-003",
+    "B-005",
+    "B-006",
+    "B-007",
+    "B-008",
+    "B-009",
+    "B-010",
+    "B-011",
+    "B-012",
+    "B-013",
+    "B-014",
+    "B-016",
+    "B-017",
+    "B-025"
+  ],
+  "db": {
+    "migrated_at": "2026-12-02T07:19:54.738Z",
+    "migration_version": "0970_events_and_audit.sql",
+    "updated_at": "2026-12-02T07:19:54.803Z"
+  },
+  "done_since_last": [],
+  "env": {
+    "arch": "arm64",
+    "cpus": 8,
+    "local_tools": {
+      "micromamba": "2.10.0",
+      "postgres": "18.7"
+    },
+    "mem_gb": 16,
+    "platform": "darwin",
+    "taken_at": "2026-11-25T18:37:14.093Z",
+    "tools": {
+      "git": "2.54.0",
+      "node": "22.23.2",
+      "npm": "10.9.8",
+      "pnpm": "11.21.0",
+      "python3": "3.9.6",
+      "sqlite3": "3.54.0"
+    }
+  },
+  "git": {
+    "available": true,
+    "base_head": "a60b2f996b8e0b9d1d9662ef09237697d18ed031",
+    "branch": "claude/practical-hypatia-q9hyj5",
+    "changed_files": [],
+    "commit_requested": false,
+    "dirty": false,
+    "excluded_secrets": [],
+    "in_progress_op": null,
+    "tag": null,
+    "wip_ref": null,
+    "wip_requested": false,
+    "worktree": "/home/user/saas-waimao-zhanqun",
+    "worktrees": [
+      {
+        "branch": "claude/practical-hypatia-q9hyj5",
+        "head": "a60b2f996b8e0b9d1d9662ef09237697d18ed031",
+        "path": "/home/user/saas-waimao-zhanqun"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-a11y-statement",
+        "head": "4249011b510f3f42a105187d749eba79b76d7fca",
+        "path": "/home/user/lanes/a11y-statement"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-adm-notify",
+        "head": "8f04861fcb0dbc7624e8fc54e3d8e4c58bc26e48",
+        "path": "/home/user/lanes/adm-notify"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-ai-privacy",
+        "head": "fc4a72be31c77a90917451471c4553555666448f",
+        "path": "/home/user/lanes/ai-privacy"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-ai-privacy2",
+        "head": "a6992864b85b82b88ab0630e34934e4527a30aba",
+        "path": "/home/user/lanes/ai-privacy2"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-analytics",
+        "head": "7725cc665969d75b3faa0ae22895b037a2c696c6",
+        "path": "/home/user/lanes/analytics"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-api-keys",
+        "head": "e7947bd1b0a6e1bc78f38afee9f246cd759ac0a9",
+        "path": "/home/user/lanes/api-keys"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-assistant",
+        "head": "b266e23788cc51bfbd67fdf08cf80bd8512bc85d",
+        "path": "/home/user/lanes/assistant"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-audit-metering",
+        "head": "ba6280590eb3ab8ad4f134521d43b42e9f4fc76e",
+        "path": "/home/user/lanes/audit-metering"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-brand-company",
+        "head": "26de523e7127a5faffa755212a70cb453af96a59",
+        "path": "/home/user/lanes/brand-company"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-buyer-legal",
+        "head": "237609d1bdc36978208a068f8b433a777007c1fc",
+        "path": "/home/user/lanes/buyer-legal"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-buyer-seo2",
+        "head": "b95f7c350a205f4c0dc8481f95ee72c8bae9457e",
+        "path": "/home/user/lanes/buyer-seo2"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-categories",
+        "head": "b95f7c350a205f4c0dc8481f95ee72c8bae9457e",
+        "path": "/home/user/lanes/categories"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-compliance-ops",
+        "head": "ac22873e0db935992e16cb940ba12716cb860795",
+        "path": "/home/user/lanes/compliance-ops"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-content-articles",
+        "head": "431547126af625a2b9d5f62c00afd3b0eb109166",
+        "path": "/home/user/lanes/content-articles"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-customer-drawer",
+        "head": "d87d12d4795a40f5a252bc71028091eb8ac3d891",
+        "path": "/home/user/lanes/customer-drawer"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-default-lang",
+        "head": "bfcdaa0b53d406090937e0eb89c4b29e7d1bc194",
+        "path": "/home/user/lanes/default-lang"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-deferred-r34",
+        "head": "815a830feeec15e77ccac7ac41e36397db415bc9",
+        "path": "/home/user/lanes/deferred-r34"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-email-code",
+        "head": "b8e8a827aabaf982e7deae06a90e395750d1bb7b",
+        "path": "/home/user/lanes/email-code"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-fact-evidence",
+        "head": "42600863911f56c99773f3cc509f0cd75a41b417",
+        "path": "/home/user/lanes/fact-evidence"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-file-scan",
+        "head": "ecdfa78e910c3b77b6f2dbc13f762ff3fed4b740",
+        "path": "/home/user/lanes/file-scan"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-focus-products",
+        "head": "3c84652d9f190bbd18f5b291bdeed0131f11d4e8",
+        "path": "/home/user/lanes/focus-products"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-growth-data",
+        "head": "87c7f9df5f63f1ecdb7a705e0483324c36f4cb8e",
+        "path": "/home/user/lanes/growth-data"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-guardrails",
+        "head": "d55c4a216a367a79a7619bdb5c6f2e07d21efd03",
+        "path": "/home/user/lanes/guardrails"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-inbox",
+        "head": "2cc9f313d346e3d09a5d1d6d9261bd0de28495f8",
+        "path": "/home/user/lanes/inbox"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-login-lockout",
+        "head": "40a4b08316ac198fcf619acd082002de15c71812",
+        "path": "/home/user/lanes/login-lockout"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-mail-bounce",
+        "head": "ffa250397a2d79c2f250ca6a1cb8cd4115947640",
+        "path": "/home/user/lanes/mail-bounce"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-mobile",
+        "head": "74da78e82922576b4f632ae34eec7552e1a48c61",
+        "path": "/home/user/lanes/mobile"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-mobile-actions",
+        "head": "510b86cc674d849f630335f2c6d2440731a1b1c2",
+        "path": "/home/user/lanes/mobile-actions"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-ops-support",
+        "head": "a0285186a0836e076efe474c63cddba362c7ac00",
+        "path": "/home/user/lanes/ops-support"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-pack-pages",
+        "head": "07219b7cc0adfc367f79c8675241ffba1fb44113",
+        "path": "/home/user/lanes/pack-pages"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-packs-glossary",
+        "head": "ddfe9caba17fcb764dee173e609db2ab95488357",
+        "path": "/home/user/lanes/packs-glossary"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-parked-tests",
+        "head": "fc62eddc00ae7f3051adada35021e59038b2aec7",
+        "path": "/home/user/lanes/parked-tests"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-pi-account",
+        "head": "7afaa2bc2e0310ea199d2a8c8c1bac66699642d5",
+        "path": "/home/user/lanes/pi-account"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-psp-disconnect",
+        "head": "b3ed7049564691df2378fe8d5b7eab8bcfaf6b4e",
+        "path": "/home/user/lanes/psp-disconnect"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-r34fix",
+        "head": "8586384d3487373304df2f67c7ad592b03f1c8a2",
+        "path": "/home/user/lanes/r34fix"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-signup-template",
+        "head": "62cfb9c4f7c17b0c3a88589dfed6b14f3b85bce4",
+        "path": "/home/user/lanes/signup-template"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-site-ai-edit",
+        "head": "cd9b47b35f41a7ed4ccc3e1980c03d51a15cff99",
+        "path": "/home/user/lanes/site-ai-edit"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-site-editor",
+        "head": "47a9baacc58007366291f680a7697927aa451cbe",
+        "path": "/home/user/lanes/site-editor"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-site-locales",
+        "head": "924d34393eab15620091bdbc78e10d9be046fecb",
+        "path": "/home/user/lanes/site-locales"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-src-intake",
+        "head": "4b4cf1e00f763279f69e476c281603860919290d",
+        "path": "/home/user/lanes/src-intake"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-www-incidents",
+        "head": "0769615c70fc55bd89571e6541267056cba27e66",
+        "path": "/home/user/lanes/www-incidents"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-www-pages",
+        "head": "e8128a9b5b75e713acf292d4690e0d0982afa8e7",
+        "path": "/home/user/lanes/www-pages"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-www-security-txt",
+        "head": "84413a522d12a3a389e941900d1713648ccc0f3f",
+        "path": "/home/user/lanes/www-security-txt"
+      },
+      {
+        "branch": "claude/practical-hypatia-q9hyj5-xlsx-read",
+        "head": "7d2e44bd12827ccfb1473b596faa9bd2017893a5",
+        "path": "/home/user/lanes/xlsx-read"
+      }
+    ],
+    "write_error": null
+  },
+  "id": "CP-000405",
+  "note": "回合结束自动保存",
+  "pending_ops": [],
+  "phase": "foundation",
+  "resume": {
+    "instructions": "node tools/eng/cli.mjs recover",
+    "preconditions": [
+      "开发服务栈没有心跳：需要时按 environment-recovery 技能启动"
+    ],
+    "recommended_next": [
+      "ADM-ACCOUNT-RECOVERY-REAL",
+      "ADM-AGENCY-NO-WALLET",
+      "ADM-AI-CONSENT-MOBILE-REAL",
+      "ADM-AI-CREDITS-REAL",
+      "ADM-AI-PREFS-SUMMARY-REAL",
+      "ADM-AI-RESULT-FEEDBACK",
+      "ADM-ANALYTICS-FIGURES-REAL",
+      "ADM-APPROVALS-GRANTS-MEMBERS-REAL",
+      "ADM-ASSET-FOLDER-UPLOAD-REAL",
+      "ADM-ASSET-FOLDERS-STORED"
+    ]
+  },
+  "saved_at": "2026-12-27T04:14:47.007Z",
+  "schema": 1,
+  "services": {
+    "status": "unknown"
+  },
+  "session": "8349e42a-0657-5f5d-88f7-5dc24fd4f8f6",
+  "sha256": "e8aa932a480b1837f9867d337f41882b8980b1d7578000628ab48e7447bad33c",
+  "task": null,
+  "tasks": {
+    "blocked": [],
+    "counts": {
+      "completed": 1799,
+      "in_progress": 2,
+      "pending": 1,
+      "ready": 274
+    },
+    "in_progress": [
+      {
+        "claimed_by": "claude.zvjfn2",
+        "id": "TRACK4-MARKETING-EVIDENCE-GATES",
+        "title": "Track 4: marketing publish, lead capture and activation need confirmed facts and the live release"
+      },
+      {
+        "claimed_by": "claude.track5",
+        "id": "TRACK5-GROWTH-BLOCKED-FIXES",
+        "title": "Track 5: growth eligibility, search provenance, API key scope and capture retry fixes"
+      }
+    ],
+    "interrupted": [],
+    "next": [
+      "ADM-ACCOUNT-RECOVERY-REAL",
+      "ADM-AGENCY-NO-WALLET",
+      "ADM-AI-CONSENT-MOBILE-REAL",
+      "ADM-AI-CREDITS-REAL",
+      "ADM-AI-PREFS-SUMMARY-REAL",
+      "ADM-AI-RESULT-FEEDBACK",
+      "ADM-ANALYTICS-FIGURES-REAL",
+      "ADM-APPROVALS-GRANTS-MEMBERS-REAL",
+      "ADM-ASSET-FOLDER-UPLOAD-REAL",
+      "ADM-ASSET-FOLDERS-STORED"
+    ]
+  },
+  "tests": {
+    "failing": [
+      {
+        "id": "TR-000279",
+        "result": "fail",
+        "suite": "warranty-after-sales-baseline",
+        "task": "B3-COMPANY-WARRANTY-AFTER-SALES-PG"
+      },
+      {
+        "id": "TR-000241",
+        "result": "fail",
+        "suite": "adm-ui",
+        "task": "ADM-UI"
+      },
+      {
+        "id": "TR-000238",
+        "result": "fail",
+        "suite": "fu-eng-17-docs",
+        "task": "FU-ENG-17-DOCS"
+      },
+      {
+        "id": "TR-000214",
+        "result": "fail",
+        "suite": "fix-m-i6-e",
+        "task": "FIX-M-I6-E"
+      },
+      {
+        "id": "TR-000213",
+        "result": "fail",
+        "suite": "fix-m-j5-f",
+        "task": "FIX-M-J5-F"
+      },
+      {
+        "id": "TR-000127",
+        "result": "fail",
+        "suite": "accept(跳过受 FRZ-04 半成品影响的 test:db、test:migration-auditor、test:core)",
+        "task": "ENG-12"
+      },
+      {
+        "id": "TR-000117",
+        "result": "fail",
+        "suite": "drill-backup",
+        "task": "ENG-06"
+      },
+      {
+        "id": "TR-000073",
+        "result": "fail",
+        "suite": "orchestration",
+        "task": "PKG-13"
+      },
+      {
+        "id": "TR-000052",
+        "result": "error",
+        "suite": "j2:collab-spec",
+        "task": "M-J2"
+      }
+    ],
+    "last": [
+      {
+        "id": "TR-001925",
+        "result": "pass",
+        "suite": "reconcile-main-audit",
+        "task": "XR-WWW-LAUNCH-POLISH"
+      },
+      {
+        "id": "TR-001924",
+        "result": "pass",
+        "suite": "reconcile-main-audit",
+        "task": "XR-SITE-DELIVERY-SCHEDULE-UI"
+      },
+      {
+        "id": "TR-001923",
+        "result": "pass",
+        "suite": "reconcile-main-audit",
+        "task": "XR-OPS-LAUNCH-POLISH"
+      },
+      {
+        "id": "TR-001922",
+        "result": "pass",
+        "suite": "reconcile-main-audit",
+        "task": "XR-J4-ENV-KEY-DIAGNOSTIC"
+      },
+      {
+        "id": "TR-001921",
+        "result": "pass",
+        "suite": "reconcile-main-audit",
+        "task": "XR-I7-WWW-SIGNUP-HANDOFF"
+      },
+      {
+        "id": "TR-001920",
+        "result": "pass",
+        "suite": "reconcile-main-audit",
+        "task": "XR-ADM-ROUTE-STATE-BOUNDARIES"
+      },
+      {
+        "id": "TR-001919",
+        "result": "pass",
+        "suite": "reconcile-main-audit",
+        "task": "XR-ADM-FACT-REVIEW-QUEUE-UI"
+      },
+      {
+        "id": "TR-001918",
+        "result": "pass",
+        "suite": "reconcile-main-audit",
+        "task": "XR-OPS-NAV-FIGMA-ALIGN"
+      },
+      {
+        "id": "TR-001917",
+        "result": "pass",
+        "suite": "reconcile-main-audit",
+        "task": "XR-ADM-PARSE-JOB-PROGRESS-UI"
+      },
+      {
+        "id": "TR-001916",
+        "result": "pass",
+        "suite": "reconcile-main-audit",
+        "task": "XR-ADM-GLOBAL-OVERLAYS-CMDK"
+      }
+    ]
+  },
+  "trigger": "turn_end"
+}
