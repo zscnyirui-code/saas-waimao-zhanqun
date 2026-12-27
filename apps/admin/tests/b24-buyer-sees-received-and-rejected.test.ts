@@ -22,7 +22,7 @@ const WIRE = '4a000000-0000-4000-8000-000000000061'
 const OTHER_WIRE = '4a000000-0000-4000-8000-000000000062'
 const TOKEN = 'tok-b24-quote-00000000001'
 const OTHER_TOKEN = 'tok-b24-quote-00000000002'
-const TOKEN_B = 'tok-b24-other-tenant-0001'
+const TOKEN_B = 'tok-b24-quote-00000000003'
 const INTERNAL_NOTE = 'INTERNAL suspect forged screenshot'
 const png = (seed: number) => {
   const bytes = new Uint8Array(64)

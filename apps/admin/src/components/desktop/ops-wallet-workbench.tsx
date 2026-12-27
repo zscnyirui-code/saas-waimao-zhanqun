@@ -130,7 +130,7 @@ const COPY = {
     priceInput: '输入',
     priceOutput: '输出',
     priceCached: '缓存',
-    priceUnits: { IMAGE: '每张', VIDEO_SECOND: '每秒', COUNT: '每次', TOKEN: '每百万 token' },
+    priceUnits: { IMAGE: '每张', VIDEO_SECOND: '每秒', COUNT: '每次' },
     feeTypes: { X_POST: 'X 发帖', AGGREGATOR_POST: '社媒聚合发帖', KYB_CHECK: '企业验证', SMS: '短信', WHATSAPP_MESSAGE: 'WhatsApp 消息' },
     autoTopupOn: '已开启',
     autoTopupOnHint: '设置已保存；未接入支付机构，不会自动扣款',
@@ -230,7 +230,7 @@ const COPY = {
     priceInput: 'input',
     priceOutput: 'output',
     priceCached: 'cached',
-    priceUnits: { IMAGE: 'per image', VIDEO_SECOND: 'per second', COUNT: 'each', TOKEN: 'per 1M tokens' },
+    priceUnits: { IMAGE: 'per image', VIDEO_SECOND: 'per second', COUNT: 'each' },
     feeTypes: {
       X_POST: 'X post',
       AGGREGATOR_POST: 'Social aggregator post',
