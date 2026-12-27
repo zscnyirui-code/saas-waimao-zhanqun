@@ -181,6 +181,7 @@ function toDesktopRow(item: LiveInquiryListItem, locale: string): DesktopInquiry
     summary: item.messagePreview,
     status: mapDbStatusToFilter(item.status),
     ...(item.status === 'QUARANTINED' ? { quarantined: true } : {}),
+    ...(item.status === 'LOST' ? { lost: true } : {}),
     mine: item.isMine,
     insight: item.insight,
     newBuyerMessage: item.newBuyerMessage,
@@ -229,7 +230,13 @@ const LIVE_INQ_COPY = {
     markNegotiating: '标记洽谈中',
     markQuoted: '标记已报价',
     markWon: '标记已成交',
+    markLost: '标记流失',
+    lostReason: '流失原因（选填，存为内部备注）',
+    lostSaved: '已标记流失并保存。',
+    lostLabel: '已流失',
     markSpam: '归档垃圾询盘',
+    notSpam: '不是垃圾询盘',
+    notSpamDone: '已恢复，不再标记为垃圾询盘。',
     quarantine: '隔离待复核',
     quarantined: '已隔离，等待复核。隔离期间不会给买家发信；点“标记跟进中”可取消隔离。',
     restoreFailed: '未恢复，请核对当前成员权限或稍后再试。',
@@ -280,7 +287,13 @@ const LIVE_INQ_COPY = {
     markNegotiating: 'Mark negotiating',
     markQuoted: 'Mark quoted',
     markWon: 'Mark won',
+    markLost: 'Mark lost',
+    lostReason: 'Why it was lost (optional, kept as an internal note)',
+    lostSaved: 'Marked lost and saved.',
+    lostLabel: 'Lost',
     markSpam: 'Archive as spam',
+    notSpam: 'Not spam',
+    notSpamDone: 'Restored. It is no longer marked as spam.',
     quarantine: 'Quarantine',
     quarantined: 'Quarantined for review. Nothing is sent to the buyer meanwhile; Mark in progress takes it out again.',
     restoreFailed: 'Not restored. Check your permission or try again.',
@@ -310,6 +323,7 @@ const LIVE_INQ_COPY = {
 
 interface FollowupOverride {
   readonly status: ConcreteInquiryStatus
+  readonly lost?: boolean
   readonly quarantined?: boolean
   readonly mine?: boolean
   readonly owner?: string
@@ -415,6 +429,7 @@ export function SalesInquiriesDesktop({
 
   const [studioBusy, setStudioBusy] = useState(false)
   const [followupBusy, setFollowupBusy] = useState(false)
+  const [lostReason, setLostReason] = useState<{ readonly id: string; readonly text: string } | null>(null)
   const [fullMessage, setFullMessage] = useState<string | null>(null)
   const [studioThread, setStudioThread] = useState<{ id: string; entries: readonly InquiryThreadEntry[] } | null>(null)
   const [draftId, setDraftId] = useState<string | null>(null)
@@ -676,7 +691,79 @@ export function SalesInquiriesDesktop({
   }
 
   const statusLabel = (row: DesktopInquiryRow) =>
-    row.quarantined && row.status === 'processing' ? (locale === 'en' ? 'Quarantined' : '待复核（已隔离）') : t.filters[row.status]
+    row.quarantined && row.status === 'processing'
+      ? locale === 'en'
+        ? 'Quarantined'
+        : '待复核（已隔离）'
+      : row.lost && row.status === 'processing'
+        ? lt.lostLabel
+        : t.filters[row.status]
+
+  /** Out of spam or the review box, back to the status it had; nobody is assigned. */
+  async function handleNotSpam() {
+    if (!selected || followupBusy) return
+    const id = selected.id
+    const quarantined = selected.quarantined === true
+    setFollowupError(null)
+    setFollowupReceipt(null)
+    setFollowupBusy(true)
+    try {
+      const res = await fetch(`/api/merchant/inquiries/${id}/${quarantined ? 'release' : 'spam/undo'}`, {
+        method: 'POST',
+        mode: 'same-origin',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(quarantined ? { sourceBox: 'quarantine', targetBox: 'inbox', restore: true } : { restore: true }),
+      })
+      if (!res.ok) {
+        setFollowupError(lt.restoreFailed)
+        return
+      }
+      const body = (await res.json().catch(() => null)) as { status?: string } | null
+      const status = mapDbStatusToFilter(body?.status ?? 'NEW')
+      setStatusOverrides((prev) => ({ ...prev, [id]: { ...prev[id], status, lost: body?.status === 'LOST', quarantined: false } }))
+      setLiveItems((prev) => (prev ? prev.map((r) => (r.id === id ? { ...r, status, lost: body?.status === 'LOST', quarantined: false } : r)) : prev))
+      setFollowupReceipt({ kind: 'persisted', text: lt.notSpamDone })
+      onInquiryStatusChange?.({ inquiryId: id, status, source: 'api_patch' })
+    } catch {
+      setFollowupError(lt.restoreFailed)
+    } finally {
+      setFollowupBusy(false)
+    }
+  }
+
+  /** Closes it as lost; the reason, when given, is stored with it as an internal note. */
+  async function handleMarkLost() {
+    if (!selected || followupBusy) return
+    const id = selected.id
+    const reason = lostReason?.id === id ? lostReason.text.trim() : ''
+    setFollowupError(null)
+    setFollowupReceipt(null)
+    setFollowupBusy(true)
+    try {
+      const res = await fetch(`/api/merchant/inquiries/${id}`, {
+        method: 'PATCH',
+        mode: 'same-origin',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'LOST', ...(reason ? { note: reason } : {}) }),
+      })
+      if (!res.ok) {
+        setFollowupError(res.status === 409 ? lt.statusConflict : lt.statusFailed)
+        return
+      }
+      const change = { status: 'processing', lost: true, quarantined: false } as const
+      setStatusOverrides((prev) => ({ ...prev, [id]: { ...prev[id], ...change } }))
+      setLiveItems((prev) => (prev ? prev.map((r) => (r.id === id ? { ...r, ...change } : r)) : prev))
+      setFollowupReceipt({ kind: 'persisted', text: lt.lostSaved })
+      setLostReason(null)
+      onInquiryStatusChange?.({ inquiryId: id, status: 'processing', source: 'api_patch' })
+    } catch {
+      setFollowupError(lt.statusFailed)
+    } finally {
+      setFollowupBusy(false)
+    }
+  }
 
   async function handleFollowupStatusTransition(target: ConcreteInquiryStatus | 'quarantine') {
     // held for review: stored apart from spam, shown among the open inquiries
@@ -722,10 +809,12 @@ export function SalesInquiriesDesktop({
         const status: ConcreteInquiryStatus = kept === 'QUOTED' ? 'quoted' : kept === 'NEGOTIATING' ? 'negotiating' : kept === 'WON' ? 'won' : 'processing'
         setStatusOverrides((prev) => ({
           ...prev,
-          [selected.id]: { status, quarantined: false, mine: true, owner: assignedOwner },
+          [selected.id]: { status, lost: kept === 'LOST', quarantined: false, mine: true, owner: assignedOwner },
         }))
         setLiveItems((prev) =>
-          prev ? prev.map((r) => (r.id === selected.id ? { ...r, status, quarantined: false, mine: true, owner: assignedOwner } : r)) : prev,
+          prev
+            ? prev.map((r) => (r.id === selected.id ? { ...r, status, lost: kept === 'LOST', quarantined: false, mine: true, owner: assignedOwner } : r))
+            : prev,
         )
         setFollowupReceipt({ kind: 'persisted', text: kept ? lt.statusKept[kept] : lt.persistedProcessing })
         onInquiryStatusChange?.({ inquiryId: selected.id, status, source: 'api_assign' })
@@ -761,8 +850,8 @@ export function SalesInquiriesDesktop({
           setFollowupError(res.status === 409 ? lt.statusConflict : lt.statusFailed)
           return
         }
-        setStatusOverrides((prev) => ({ ...prev, [selected.id]: { ...prev[selected.id], status: targetStatus, quarantined } }))
-        setLiveItems((prev) => (prev ? prev.map((r) => (r.id === selected.id ? { ...r, status: targetStatus, quarantined } : r)) : prev))
+        setStatusOverrides((prev) => ({ ...prev, [selected.id]: { ...prev[selected.id], status: targetStatus, lost: false, quarantined } }))
+        setLiveItems((prev) => (prev ? prev.map((r) => (r.id === selected.id ? { ...r, status: targetStatus, lost: false, quarantined } : r)) : prev))
         setFollowupReceipt({ kind: 'persisted', text: quarantined ? lt.quarantined : lt.statusSaved })
         onInquiryStatusChange?.({ inquiryId: selected.id, status: targetStatus, source: 'api_patch' })
       } catch {
@@ -1451,6 +1540,18 @@ export function SalesInquiriesDesktop({
                     >
                       {lt.markProcessing}
                     </Button>
+                    {liveEnabled && UUID_RE.test(selected.id) && (selected.status === 'spam' || selected.quarantined) ? (
+                      <Button
+                        type="button"
+                        variant="default"
+                        size="sm"
+                        className="min-h-11"
+                        data-inquiry-followup-action="not-spam"
+                        onClick={() => void handleNotSpam()}
+                      >
+                        {lt.notSpam}
+                      </Button>
+                    ) : null}
                     <Button
                       type="button"
                       variant={selected.status === 'negotiating' ? 'default' : 'outline'}
@@ -1507,6 +1608,32 @@ export function SalesInquiriesDesktop({
                       {lt.markSpam}
                     </Button>
                   </>
+                ) : null}
+
+                {canReply && liveEnabled && UUID_RE.test(selected.id) && !selected.lost && !['won', 'spam'].includes(selected.status) ? (
+                  <div className="flex w-full flex-wrap items-end gap-2">
+                    <label className="min-w-0 flex-1 space-y-1 type-caption text-ink-muted">
+                      <span>{lt.lostReason}</span>
+                      <input
+                        type="text"
+                        maxLength={500}
+                        data-inquiry-lost-reason=""
+                        value={lostReason?.id === selected.id ? lostReason.text : ''}
+                        onChange={(e) => setLostReason({ id: selected.id, text: e.target.value })}
+                        className="min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm text-ink"
+                      />
+                    </label>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="min-h-11"
+                      data-inquiry-followup-action="status-lost"
+                      onClick={() => void handleMarkLost()}
+                    >
+                      {lt.markLost}
+                    </Button>
+                  </div>
                 ) : null}
 
                 {canReply && canCreateQuote && !selected.buyerErased ? (

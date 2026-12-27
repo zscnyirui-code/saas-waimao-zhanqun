@@ -5,6 +5,8 @@
 // 3. 批量导入解析（TSV / JSON 行）与逐行预检隔离（QUALIFIED / BELOW_THRESHOLD / FIELD_ANOMALY），确保发布载荷零混入；
 // 4. 三语文案（en / zh-CN / zh-TW）快照转换与产品文件关联列表脱敏归一化。
 
+import { parseCsvText } from '@/app/customers/import/preview/import-preview-model'
+
 export type NewSkuRefPrefix = 'WSP' | 'ACT' | 'PRD' | 'AST' | 'CAT' | 'VAR' | 'BAT'
 export type TrilingualLocale = 'en' | 'zh-CN' | 'zh-TW'
 
@@ -670,6 +672,8 @@ export interface BatchSkuCandidateRow extends NewSkuDraftInput {
 export type BatchAnomalyCode =
   | 'missing_sku'
   | 'duplicate_sku'
+  | 'sku_exists'
+  | 'slug_exists'
   | 'missing_name'
   | 'invalid_slug'
   | 'duplicate_slug'
@@ -706,6 +710,8 @@ export interface BatchPublishItemPayload {
   }
   /** 该行填写的参数、起订量、原产地与包装：随批量上架写成待确认事实 */
   readonly facts: ReturnType<typeof buildDraftFactInputs>
+  /** the reference typed for the row, kept on each of its facts */
+  readonly evidenceRef?: string
 }
 
 export interface BatchPreflightSummary {
@@ -853,8 +859,15 @@ export function formatBatchRowsAsTsv(rows: ReadonlyArray<BatchSkuCandidateRow>):
     .join('\n')
 }
 
+/** One comma separated line, read by the contact import's CSV parser; text it rejects is split as typed. */
+function splitCsvLine(line: string): readonly string[] {
+  const parsed = parseCsvText(`${line}\n${line}`)
+  return (parsed.ok ? parsed.rows[0] : undefined) ?? line.split(',')
+}
+
 export function parseBatchImportText(rawText: string, defaultPackCode = 'lighting'): BatchSkuCandidateRow[] {
   const lines = rawText
+    .replace(/^\uFEFF/, '')
     .split(/\r?\n/)
     .map((line) => line.trim())
     .filter((line) => line.length > 0)
@@ -883,7 +896,9 @@ export function parseBatchImportText(rawText: string, defaultPackCode = 'lightin
       }
     }
 
-    const cols = line.includes('\t') ? line.split('\t') : line.split(',')
+    const cols = line.includes('\t') ? line.split('\t') : splitCsvLine(line)
+    // the column names from a spreadsheet are not a product
+    if (idx === 0 && /^sku$/i.test((cols[0] ?? '').trim()) && /^(name|名称|产品名称)$/i.test((cols[1] ?? '').trim())) continue
     const packCode = (cols[3] ?? '').trim().toLowerCase() || defaultPackCode
     const rule = resolveIndustryPackRule(packCode)
     const specTokens = (cols[6] ?? '').split('|')
@@ -920,7 +935,17 @@ export function parseBatchImportText(rawText: string, defaultPackCode = 'lightin
   return rows
 }
 
-export function evaluateBatchSkuPreflight(rows: ReadonlyArray<BatchSkuCandidateRow>, defaultPackCode = 'lighting'): BatchPreflightSummary {
+/** SKUs and route slugs the workspace already holds */
+export interface ExistingProductKeys {
+  readonly skus: ReadonlySet<string>
+  readonly slugs: ReadonlySet<string>
+}
+
+export function evaluateBatchSkuPreflight(
+  rows: ReadonlyArray<BatchSkuCandidateRow>,
+  defaultPackCode = 'lighting',
+  existing?: ExistingProductKeys,
+): BatchPreflightSummary {
   const skuCounts = new Map<string, number>()
   const slugCounts = new Map<string, number>()
 
@@ -944,6 +969,7 @@ export function evaluateBatchSkuPreflight(rows: ReadonlyArray<BatchSkuCandidateR
     } else if ((skuCounts.get(skuTrimmed.toUpperCase()) ?? 0) > 1) {
       anomalies.push('duplicate_sku')
     }
+    if (skuTrimmed && existing?.skus.has(skuTrimmed)) anomalies.push('sku_exists')
 
     if (!normalizedRow.nameZh.trim()) {
       anomalies.push('missing_name')
@@ -955,6 +981,7 @@ export function evaluateBatchSkuPreflight(rows: ReadonlyArray<BatchSkuCandidateR
     } else if ((slugCounts.get(slugTrimmed.toLowerCase()) ?? 0) > 1) {
       anomalies.push('duplicate_slug')
     }
+    if (existing?.slugs.has(slugTrimmed)) anomalies.push('slug_exists')
 
     if (normalizedRow.moq.trim().length > 0 && !isValidPositiveInt(normalizedRow.moq)) {
       anomalies.push('invalid_moq')
@@ -1018,6 +1045,7 @@ export function evaluateBatchSkuPreflight(rows: ReadonlyArray<BatchSkuCandidateR
       'zh-TW': candidate.copyTitleZhTw.trim() || null,
     },
     facts: buildDraftFactInputs(candidate),
+    ...(candidate.sourceEvidenceRef.trim() ? { evidenceRef: candidate.sourceEvidenceRef.trim() } : {}),
   }))
 
   return {

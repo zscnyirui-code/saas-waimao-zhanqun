@@ -78,10 +78,21 @@ export function createFactRepositories(
 
     return db.asTenant({ tenantId, userId, actor: userId ? 'MEMBER' : 'SYSTEM' }, async (tx) => {
       const res = await tx.query<SqlFactRow>(
-        `INSERT INTO fact (tenant_id, subject_type, subject_id, attribute_key, value, unit, origin, source_file_id, status, valid_until)
-         VALUES ($1::uuid, $2, $3::uuid, $4, $5::jsonb, $6, $7, $8::uuid, 'DRAFT', $9::date)
+        `INSERT INTO fact (tenant_id, subject_type, subject_id, attribute_key, value, unit, origin, source_file_id, status, valid_until, source_quote)
+         VALUES ($1::uuid, $2, $3::uuid, $4, $5::jsonb, $6, $7, $8::uuid, 'DRAFT', $9::date, $10)
          RETURNING ${FACT_SELECT_COLUMNS}`,
-        [tenantId, input.subjectType, subjectId, attributeKey, toJsonbParam(validatedValue), unit, input.origin, sourceFileId, validUntil],
+        [
+          tenantId,
+          input.subjectType,
+          subjectId,
+          attributeKey,
+          toJsonbParam(validatedValue),
+          unit,
+          input.origin,
+          sourceFileId,
+          validUntil,
+          input.sourceQuote ?? null,
+        ],
       )
       const row = res.rows[0]
       if (!row) {

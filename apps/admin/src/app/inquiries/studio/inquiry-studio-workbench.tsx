@@ -47,7 +47,7 @@ import {
 } from './inquiry-studio-model'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
-import { TemplatePicker } from './template-picker'
+import { placeTemplate, TemplatePicker } from './template-picker'
 
 export interface InquiryStudioWorkbenchProps {
   readonly locale: EnabledAdminLocale
@@ -155,6 +155,8 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
   const blockedHeadingRef = useRef<HTMLHeadingElement>(null)
   const draftSubjectRef = useRef<HTMLInputElement>(null)
   const draftBodyRef = useRef<HTMLTextAreaElement>(null)
+  // where the cursor was when the body was last left, for a template inserted afterwards
+  const draftCaretRef = useRef<{ inquiryId: string; at: number } | null>(null)
   const internalNoteRef = useRef<HTMLTextAreaElement>(null)
   const attemptSeqRef = useRef(0)
 
@@ -1720,8 +1722,9 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                     buyerName={selectedInquiry.piiRedacted || selectedInquiry.buyerName === selectedInquiry.shortRef ? null : selectedInquiry.buyerName}
                     buyerCompany={selectedInquiry.piiRedacted || selectedInquiry.buyerCompany === '—' ? null : selectedInquiry.buyerCompany}
                     onInsert={(subject, body) => {
-                      if (subject) setDraftSubject(subject)
-                      setDraftBody(body)
+                      if (subject) setDraftSubject((typed) => (typed.trim() ? typed : subject))
+                      const caret = draftCaretRef.current?.inquiryId === selectedInquiry.id ? draftCaretRef.current.at : null
+                      setDraftBody((typed) => placeTemplate(typed, body, caret))
                       setDraftValidationCode(null)
                     }}
                   />
@@ -1766,6 +1769,9 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                       rows={5}
                       value={draftBody}
                       data-draft-body="true"
+                      onBlur={(e) => {
+                        draftCaretRef.current = { inquiryId: selectedInquiry.id, at: e.target.selectionStart }
+                      }}
                       placeholder={copy.draftEditor.bodyPlaceholder}
                       aria-invalid={draftValidationCode === 'BODY_REQUIRED' ? 'true' : 'false'}
                       aria-describedby={draftValidationCode === 'BODY_REQUIRED' ? draftBodyErrId : undefined}

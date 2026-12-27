@@ -220,7 +220,14 @@ const SHOWN_STATUS = SHOWN_STATUS_SQL
 
 /** `$2` is the search term (null for all), `$3` whether contact details are hidden from this role */
 const INQUIRY_MATCHES = `($2::text IS NULL OR buyer_name ILIKE $2 OR buyer_company ILIKE $2 OR subject ILIKE $2 OR message ILIKE $2 OR receipt_ref ILIKE $2
-  OR (NOT $3::boolean AND buyer_email ILIKE $2))`
+  OR (NOT $3::boolean AND buyer_email ILIKE $2)
+  OR array_to_string(inquiry.tags, E'\\n') ILIKE $2
+  OR EXISTS (SELECT 1 FROM outbound_message o
+              WHERE o.tenant_id = inquiry.tenant_id AND o.inquiry_id = inquiry.id AND o.kind = 'REPLY'
+                AND (o.subject ILIKE $2 OR o.body_text ILIKE $2))
+  OR EXISTS (SELECT 1 FROM inbound_message m
+              WHERE m.tenant_id = inquiry.tenant_id AND m.inquiry_id = inquiry.id AND NOT m.automatic
+                AND (m.subject ILIKE $2 OR m.body_text ILIKE $2)))`
 
 export interface InquiryInboxTotals {
   readonly total: number

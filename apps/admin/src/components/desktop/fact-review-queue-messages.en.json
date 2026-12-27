@@ -1,6 +1,6 @@
 {
   "queueHeading": "Fact review queue",
-  "queueSubtitle": "Sorted by risk level and earliest expiry date. Confirmation requires a second step and records a live server receipt.",
+  "queueSubtitle": "Sorted by risk level and earliest expiry date. \"Verify & confirm\" in this queue asks once more before saving; \"Confirm fact\" in the fact table confirms at once.",
   "emptyTitle": "Review queue not synced yet",
   "emptyBody": "Select Load ledger to fetch facts awaiting review and expiring certificates sorted by priority.",
   "allClearedTitle": "All facts in this ledger snapshot have been reviewed",

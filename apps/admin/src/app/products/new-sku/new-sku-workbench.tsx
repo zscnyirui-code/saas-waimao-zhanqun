@@ -80,6 +80,8 @@ export function NewSkuWorkbench({ locale, initialContext, initialSection = 'sing
 
   const [draft, setDraft] = useState<NewSkuDraftInput>(() => createEmptyNewSkuDraft('lighting'))
   const [createdRawProductId, setCreatedRawProductId] = useState<string | null>(null)
+  const [categories, setCategories] = useState<readonly { id: string; nameZh: string }[]>([])
+  const [categoryId, setCategoryId] = useState('')
   const [productTargets, setProductTargets] = useState<readonly SelectableProductTarget[]>([])
   const [selectedProductRef, setSelectedProductRef] = useState<string>('')
 
@@ -142,6 +144,7 @@ export function NewSkuWorkbench({ locale, initialContext, initialSection = 'sing
 
       if (productsRes?.ok) {
         const prodData = (await productsRes.json().catch(() => null)) as {
+          categories?: readonly { id: string; nameZh: string }[]
           products?: ReadonlyArray<{ id?: string; sku?: string | null; nameZh?: string }>
         } | null
         const list: SelectableProductTarget[] = []
@@ -156,6 +159,7 @@ export function NewSkuWorkbench({ locale, initialContext, initialSection = 'sing
           })
         }
         setProductTargets(list)
+        setCategories(prodData?.categories ?? [])
         if (list.length > 0) {
           setSelectedProductRef((curr) => curr || (list[0]?.productRef ?? ''))
         }
@@ -212,6 +216,9 @@ export function NewSkuWorkbench({ locale, initialContext, initialSection = 'sing
     }
   }
 
+  // sent only where the workspace has categories to choose from
+  const categoryField = categories.length > 0 ? { categoryId: categoryId || null } : {}
+
   const registerCreatedTarget = (rawId: string, sku: string, nameZh: string): string => {
     const productRef = redactUuidRef(rawId, 'PRD')
     setCreatedRawProductId(rawId)
@@ -242,7 +249,13 @@ export function NewSkuWorkbench({ locale, initialContext, initialSection = 'sing
         method: 'POST',
         cache: 'no-store',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ subjectType: 'PRODUCT', subjectId: productId, attributeKey, value }),
+        body: JSON.stringify({
+          subjectType: 'PRODUCT',
+          subjectId: productId,
+          attributeKey,
+          value,
+          ...(draft.sourceEvidenceRef.trim() ? { evidenceRef: draft.sourceEvidenceRef.trim() } : {}),
+        }),
       })
       // 404/501：这个部署没有事实接口，沿用本页对缺失接口的处理
       if (res.status === 404 || res.status === 501) return true
@@ -265,6 +278,7 @@ export function NewSkuWorkbench({ locale, initialContext, initialSection = 'sing
       slug: draft.slug.trim(),
       sku: draft.sku.trim() || null,
       modelNo: draft.modelNo.trim() || null,
+      ...categoryField,
       status: 'DRAFT' as const,
     }
 
@@ -326,6 +340,7 @@ export function NewSkuWorkbench({ locale, initialContext, initialSection = 'sing
       slug: draft.slug.trim(),
       sku: draft.sku.trim() || null,
       modelNo: draft.modelNo.trim() || null,
+      ...categoryField,
     }
 
     try {
@@ -535,6 +550,28 @@ export function NewSkuWorkbench({ locale, initialContext, initialSection = 'sing
                       className="min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-subtle"
                     />
                   </div>
+
+                  {categories.length > 0 && (
+                    <div className="space-y-1.5">
+                      <label htmlFor="new-sku-category" className="block text-sm font-medium text-ink">
+                        {copy.single.categoryLabel}
+                      </label>
+                      <select
+                        id="new-sku-category"
+                        name="categoryId"
+                        value={categoryId}
+                        onChange={(e) => setCategoryId(e.target.value)}
+                        className="min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-2 text-sm text-ink"
+                      >
+                        <option value="">{copy.single.noCategory}</option>
+                        {categories.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.nameZh}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
 
                   <div className="space-y-1.5 sm:col-span-2">
                     <label htmlFor="new-sku-slug" className="block text-sm font-medium text-ink">
