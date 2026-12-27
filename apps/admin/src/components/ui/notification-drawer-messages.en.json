@@ -25,6 +25,7 @@
   "unreadBadge": "Unread",
   "fallbackEventTitle": "System notification",
   "approvalsDestinationLabel": "Open approvals",
+  "topupCreditedTitle": "Top-up received: {amount}. New balance: {balance}",
   "bankAccountAddedTitle": "New bank account waiting 24 hours: {bank} {currency} •••• {tail}",
   "bankAccountActivatedTitle": "Bank account now in use: {bank} {currency} •••• {tail}",
   "loading": "Loading notifications...",

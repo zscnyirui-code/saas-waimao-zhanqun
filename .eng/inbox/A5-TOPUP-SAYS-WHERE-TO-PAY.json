@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "A5-TOPUP-SAYS-WHERE-TO-PAY",
+      "title": "充值页写明打款去向，到账发通知",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "A5",
+      "deps": [],
+      "accept": "运营台 /wallet-metering 由 PLATFORM_ADMIN 设置收款账户（留审计），商户转账表单完整显示账户与汇款识别码；每笔充值发一次带金额和新余额的通知；钱包页列出现行版本全部已发布价格"
+    },
+    {
+      "op": "task_note",
+      "id": "A5-TOPUP-SAYS-WHERE-TO-PAY",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-26",
+      "task": "A5-TOPUP-SAYS-WHERE-TO-PAY",
+      "title": "充值页写明打款去向，到账发通知",
+      "summary": "1405 新增平台收款账户表与充值通知触发器；未配置时仍如实提示；在 PGlite 上验证，未在真库与真实浏览器验证"
+    }
+  ]
+}

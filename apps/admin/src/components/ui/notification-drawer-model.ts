@@ -1,5 +1,6 @@
 import { inquiryAlertTitle } from '@platform/core/inquiry-alert-title'
 import { z } from 'zod'
+import { topupCreditedText } from '../../lib/format-micros'
 
 export const NOTIFICATION_CATEGORIES = ['all', 'inquiries', 'site', 'system'] as const
 export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number]
@@ -25,6 +26,7 @@ export interface RawNotificationItem {
   readAt: string | null
   inquiry?: { id: string; country: string | null; product: string | null; quantity: number | null }
   bankAccount?: { event: 'added' | 'activated'; bankName: string; accountLast4: string; currency: string }
+  topup?: { currency: string; amountMicros: string; balanceMicros: string }
   notice?: { title: Record<string, string>; body: Record<string, string> }
 }
 
@@ -63,6 +65,7 @@ export interface NotificationDrawerMessages {
   unreadBadge: string
   fallbackEventTitle: string
   approvalsDestinationLabel: string
+  topupCreditedTitle: string
   bankAccountAddedTitle: string
   bankAccountActivatedTitle: string
   loading: string
@@ -112,6 +115,7 @@ const rawNotificationItemSchema = z.object({
   bankAccount: z
     .object({ event: z.enum(['added', 'activated']), bankName: z.string(), accountLast4: z.string().length(4), currency: z.string().length(3) })
     .optional(),
+  topup: z.object({ currency: z.string().length(3), amountMicros: z.string().regex(/^\d+$/), balanceMicros: z.string().regex(/^-?\d+$/) }).optional(),
   notice: z.object({ title: z.record(z.string(), z.string()), body: z.record(z.string(), z.string()) }).optional(),
 })
 
@@ -230,7 +234,9 @@ export function toNotificationViewItems(rawItems: readonly RawNotificationItem[]
               .replace('{bank}', raw.bankAccount.bankName)
               .replace('{tail}', raw.bankAccount.accountLast4)
               .replace('{currency}', raw.bankAccount.currency)
-          : (pickNoticeText(raw.notice?.title, locale) ?? localizedTitle),
+          : raw.topup
+            ? topupCreditedText(copy.topupCreditedTitle, raw.topup)
+            : (pickNoticeText(raw.notice?.title, locale) ?? localizedTitle),
       body: pickNoticeText(raw.notice?.body, locale),
       createdAt: raw.createdAt,
       formattedTime: `${raw.createdAt.slice(0, 19).replace('T', ' ')} UTC`,

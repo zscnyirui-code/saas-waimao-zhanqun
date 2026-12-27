@@ -6,6 +6,7 @@ import { inquiryAlertTitle } from '@platform/core/inquiry-alert-title'
 import type { Db } from '@platform/db'
 import en from '../components/ui/notification-drawer-messages.en.json' with { type: 'json' }
 import zh from '../components/ui/notification-drawer-messages.zh-CN.json' with { type: 'json' }
+import { topupCreditedText } from '../lib/format-micros.ts'
 import { resendConfig } from './verification-mail.ts'
 
 const CTX = { workflowKey: 'a6.notification_sweep', runId: 'sweep' }
@@ -18,12 +19,26 @@ interface Due {
   readonly email: string
   readonly locale: string
   readonly event_type: string
-  readonly payload: { inquiryId?: string; country?: string; product?: string; quantity?: number; kind?: string; reason?: string }
+  readonly payload: {
+    inquiryId?: string
+    country?: string
+    product?: string
+    quantity?: number
+    kind?: string
+    reason?: string
+    currency?: string
+    amountMicros?: string
+    balanceMicros?: string
+  }
 }
 
 function title(mail: Due): string {
   if (mail.event_type === 'inquiry.received') return inquiryAlertTitle(mail.locale, mail.payload)
   const copy = mail.locale.startsWith('zh') ? zh : en
+  const { currency, amountMicros, balanceMicros } = mail.payload
+  if (mail.event_type === 'wallet.topped_up' && currency && amountMicros && balanceMicros) {
+    return topupCreditedText(copy.topupCreditedTitle, { currency, amountMicros, balanceMicros })
+  }
   if (mail.payload.kind === 'scheduled_publish') {
     const why = copy.publishFailed as Record<string, string>
     return why[mail.payload.reason ?? 'unknown'] ?? (why.unknown as string)

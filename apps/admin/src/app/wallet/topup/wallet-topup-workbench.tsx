@@ -1382,12 +1382,41 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
                     </div>
                     <div>
                       <dt className="text-ink-muted">{copy.dialog.transfer.beneficiaryAccountLabel}</dt>
-                      <dd className="font-mono font-medium text-ink [overflow-wrap:anywhere]">{snapshot.beneficiaryAccountMasked}</dd>
+                      <dd className="font-mono font-medium text-ink [overflow-wrap:anywhere]">
+                        {snapshot.beneficiaryAccount ?? snapshot.beneficiaryAccountMasked}
+                      </dd>
                     </div>
+                    {snapshot.beneficiarySwift ? (
+                      <div>
+                        <dt className="text-ink-muted">{copy.dialog.transfer.beneficiarySwiftLabel}</dt>
+                        <dd className="font-mono font-medium text-ink [overflow-wrap:anywhere]">{snapshot.beneficiarySwift}</dd>
+                      </div>
+                    ) : null}
+                    {snapshot.beneficiaryCurrency ? (
+                      <div>
+                        <dt className="text-ink-muted">{copy.dialog.transfer.beneficiaryCurrencyLabel}</dt>
+                        <dd className="font-medium text-ink">{snapshot.beneficiaryCurrency}</dd>
+                      </div>
+                    ) : null}
                   </dl>
                 ) : (
                   <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{copy.dialog.transfer.beneficiaryUnconfigured}</p>
                 )}
+                {snapshot.bankAccountConfigured ? (
+                  snapshot.remittanceCode ? (
+                    <p className="type-caption text-ink [overflow-wrap:anywhere]">
+                      {copy.dialog.transfer.remittanceCodeLabel}
+                      <strong className="ml-1 font-mono">{snapshot.remittanceCode}</strong>
+                    </p>
+                  ) : (
+                    <p className="type-caption text-ink [overflow-wrap:anywhere]">
+                      {copy.dialog.transfer.remittanceCodeMissing}{' '}
+                      <a href="/onboarding/first-fund" className="inline-flex min-h-11 items-center font-medium underline">
+                        {copy.dialog.transfer.chooseCurrency}
+                      </a>
+                    </p>
+                  )
+                ) : null}
                 <p className="type-caption text-warn [overflow-wrap:anywhere]">{copy.dialog.transfer.isolationRuleNotice}</p>
               </div>
 
