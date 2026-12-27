@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-DRAFT-QUOTE-VALIDITY-BUDGET",
+      "title": "Bilingual inquiry reply draft generation, quote validity & sent line viewing, payment refusal reasons, and wallet budget persistence (D-52, D-30, D-31, D-32, D-13)",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "D3",
+      "deps": [],
+      "accept": "Generating a bilingual reply draft calls server-side fact-grounded drafting and translation, persists an AI reply_draft row with merchant UI translationLocale, and re-generates on language/tone changes; expired quote validity dates fail closed with expired_validity instead of silently resetting to +14 days; viewing a sent quote displays quoted line items read-only; refused payment requests surface specific localized reasons and allowlisted domains; wallet budget saves and reads back warningRatioPct, lowBalanceThresholdMinor, hardStopOnCap, zeroBalanceToastEnabled, and zeroBalanceInboxEnabled across PUT, reconcile GET, and SSR reload."
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-DRAFT-QUOTE-VALIDITY-BUDGET",
+      "text": "Verified against PGlite + route handlers + React UI in apps/admin/tests/ub1-bilingual-draft-quote-budget.test.ts; nothing marked passed before live verification."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-27",
+      "task": "ADM-DRAFT-QUOTE-VALIDITY-BUDGET",
+      "title": "Bilingual inquiry draft generation, quote validity & viewed lines, payment link refusal reasons, and wallet budget persistence",
+      "summary": "Admin: Generate bilingual draft now invokes server-side fact-grounded multilingual drafting & translation (PUT .../reply-draft mode=generate and POST .../generate-draft), persists author_type=AI reply_draft rows with active UI translationLocale, and records audit_log; expired quote validity dates are rejected with 422 expired_validity rather than silently overwritten with +14 days while unset NULL validity defaults to +14 days on issue; viewing a sent quote renders all quoted line items read-only; refused payment link / payment requests surface actionable localized reasons and allowlisted hosts; migration 1404_a5_budget_warning_ratio_pct.sql and /api/wallet/budget + /api/wallet/budget-invoice + SSR /wallet/budget-invoice persist and read back warningRatioPct, lowBalanceThresholdMinor, hardStopOnCap, zeroBalanceToastEnabled, and zeroBalanceInboxEnabled. Verified on PGlite. Modern Web Guidance: forms, responsive-table."
+    }
+  ]
+}

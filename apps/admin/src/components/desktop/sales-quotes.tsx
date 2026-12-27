@@ -48,6 +48,17 @@ const TAB_KEYS: readonly QuoteTabKey[] = ['quotes', 'proforma', 'payments', 'rec
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const ZERO_DECIMAL_CURRENCIES = new Set(['JPY', 'KRW', 'VND'])
 
+export interface MerchantQuoteLineSummaryView {
+  readonly id: string
+  readonly position?: number
+  readonly kind: string
+  readonly description: string
+  readonly quantity: string
+  readonly unit: string | null
+  readonly unitPriceMinor: string | null
+  readonly amountMinor: string | null
+}
+
 export interface MerchantQuoteSummaryView {
   readonly id: string
   readonly kind: string
@@ -63,6 +74,7 @@ export interface MerchantQuoteSummaryView {
   readonly lineCount: number
   readonly hasIssuedVersion: boolean
   readonly milestoneCount?: number
+  readonly lines?: readonly MerchantQuoteLineSummaryView[]
   /** 只有列表读取才带：关联询盘或联系人的买家 */
   readonly customerName?: string | null
   /** 只有列表读取才带：已修订、已撤回、已过有效期也算进状态 */
@@ -248,6 +260,8 @@ const LIVE_QUOTES_COPY = {
     sendBlockedNotDraft: '请先保存有效报价草稿，再执行批准并发送。',
     sendBlockedDenied: '当前账号无报价写入或发送权限（403），禁止发送，原草稿已完整保留。',
     saveFailedNotice: '草稿保存失败，已完整保留你的全部输入，请核对后重新保存。',
+    expiredValidityNotice: '报价单有效期已过期，请选择未来的有效截止日期后再保存或签发。',
+    viewedQuoteReadOnlyBadge: '已签发单据 · 只读明细',
     checkPassed: '已通过',
     checkBlocked: '已阻断',
     checkPending: '待补全',
@@ -259,6 +273,14 @@ const LIVE_QUOTES_COPY = {
     addPaymentLink: '到收款请求页添加收款链接',
     openPaymentRequest: '打开收款单',
     errorGeneric: '报价或收款操作未完成，请核对明细单价、有效期或权限。',
+    paymentFailedLinkNotAllowlisted: '收款链接域名不在平台白名单内，请改用已开通的白名单域名：',
+    paymentFailedNoAllowlistedDomains: '当前环境未配置任何外部收款链接白名单域名。',
+    paymentFailedQuoteExpired: '该报价单已过有效期，无法继续发起收款请求。',
+    paymentFailedQuoteWithdrawn: '该报价单已被撤回失效，无法继续发起收款请求。',
+    paymentFailedPspNotConnected: '未检测到具备收款能力的有效支付机构连接。',
+    paymentFailedPayoutMissing: '该报价单未绑定有效的锁定收款银行账户。',
+    paymentFailedDuplicate: '该报价单当前里程碑已存在待收款单据。',
+    paymentFailedForbidden: '当前账号没有创建收款请求的权限。',
     handoffBannerPrefix: '来自询盘交接：',
     buyerPrefix: '报价对象：',
     pdfPreviewTitleQuote: '商业报价单结构化打印 / PDF 预览',
@@ -363,6 +385,8 @@ const LIVE_QUOTES_COPY = {
     sendBlockedNotDraft: 'Save a valid draft before approving and sending.',
     sendBlockedDenied: 'Permission denied (403) for quote actions — sending disabled and draft preserved.',
     saveFailedNotice: 'Failed to save draft. All your inputs have been preserved.',
+    expiredValidityNotice: 'Quote validity date has expired. Select a future valid-until date before saving or sending.',
+    viewedQuoteReadOnlyBadge: 'Issued quote · Read-only lines',
     checkPassed: 'Passed',
     checkBlocked: 'Blocked',
     checkPending: 'Pending',
@@ -374,6 +398,14 @@ const LIVE_QUOTES_COPY = {
     addPaymentLink: 'Add a payment link on Payment requests',
     openPaymentRequest: 'Open payment request',
     errorGeneric: 'Could not complete quote or payment operation. Check line pricing and permissions.',
+    paymentFailedLinkNotAllowlisted: 'Payment link domain is not allowlisted. Allowed hosts:',
+    paymentFailedNoAllowlistedDomains: 'No external payment link domains are allowlisted in this environment.',
+    paymentFailedQuoteExpired: 'This quote has expired and cannot accept a new payment request.',
+    paymentFailedQuoteWithdrawn: 'This quote has been withdrawn and cannot accept payment requests.',
+    paymentFailedPspNotConnected: 'No active PSP connection with payment capability is connected.',
+    paymentFailedPayoutMissing: 'No active locked payout bank account is attached to this quote.',
+    paymentFailedDuplicate: 'An active payment request already exists for this quote milestone.',
+    paymentFailedForbidden: 'Your member role does not have permission to create payment requests.',
     handoffBannerPrefix: 'Inquiry handoff context:',
     buyerPrefix: 'Quote for:',
     pdfPreviewTitleQuote: 'Commercial Quotation Print / PDF Preview',
@@ -864,9 +896,10 @@ export function SalesQuotesDesktop({
         return
       }
       if (!res.ok) {
-        const refused = await archivedNames(res)
+        const errBody = (await res.json?.().catch(() => null)) as { code?: string; reason?: string; products?: string[] } | null | undefined
+        const refused = errBody?.code === 'product_archived' ? (errBody.products ?? []).join(', ') : null
         setGuardState('save_failed')
-        setLiveError(refused ? lt.archivedProduct + refused : lt.saveFailedNotice)
+        setLiveError(errBody?.reason === 'expired_validity' ? lt.expiredValidityNotice : refused ? lt.archivedProduct + refused : lt.saveFailedNotice)
         return
       }
       const saved = (await res.json()) as { quote: MerchantQuoteSummaryView }
@@ -913,8 +946,9 @@ export function SalesQuotesDesktop({
         return
       }
       if (!res.ok) {
+        const errBody = (await res.json?.().catch(() => null)) as { reason?: string } | null | undefined
         setGuardState('save_failed')
-        setLiveError(lt.errorGeneric)
+        setLiveError(errBody?.reason === 'expired_validity' ? lt.expiredValidityNotice : lt.errorGeneric)
         return
       }
       const issued = (await res.json()) as { quote: MerchantQuoteSummaryView; buyerViewUrl?: string }
@@ -960,7 +994,29 @@ export function SalesQuotesDesktop({
         body: JSON.stringify(payload),
       })
       if (!res.ok) {
-        setLiveError(lt.errorGeneric)
+        const errBody = (await res.json?.().catch(() => null)) as { code?: string; reason?: string; allowedDomains?: string[] } | null | undefined
+        const allowedHosts = (
+          Array.isArray(errBody?.allowedDomains) && errBody.allowedDomains.length > 0 ? errBody.allowedDomains : (snapshot?.channels.enabledLinkDomains ?? [])
+        ).join(', ')
+        if (errBody?.reason === 'payment_link_domain_not_allowlisted') {
+          setLiveError(allowedHosts ? `${lt.paymentFailedLinkNotAllowlisted} ${allowedHosts}` : lt.paymentFailedNoAllowlistedDomains)
+        } else if (errBody?.reason === 'no_payment_link_domains_configured') {
+          setLiveError(lt.paymentFailedNoAllowlistedDomains)
+        } else if (errBody?.reason === 'quote_expired') {
+          setLiveError(lt.paymentFailedQuoteExpired)
+        } else if (errBody?.reason === 'quote_withdrawn') {
+          setLiveError(lt.paymentFailedQuoteWithdrawn)
+        } else if (errBody?.reason === 'psp_not_connected') {
+          setLiveError(lt.paymentFailedPspNotConnected)
+        } else if (errBody?.reason === 'payout_account_missing' || errBody?.reason === 'payout_account_inactive') {
+          setLiveError(lt.paymentFailedPayoutMissing)
+        } else if (errBody?.reason === 'duplicate_active_request') {
+          setLiveError(lt.paymentFailedDuplicate)
+        } else if (errBody?.reason === 'forbidden' || res.status === 403) {
+          setLiveError(lt.paymentFailedForbidden)
+        } else {
+          setLiveError(lt.errorGeneric)
+        }
         return
       }
       const created = (await res.json()) as { paymentRequest: MerchantPaymentRequestSummaryView }
@@ -1483,7 +1539,7 @@ export function SalesQuotesDesktop({
               <section className="space-y-3 rounded-[var(--radius-card)] border border-line bg-canvas p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="type-h3 text-ink">{t.editor.basicInfoTitle}</h3>
-                  {liveEnabled ? (
+                  {liveEnabled && (!activeQuote || activeQuote.status === 'DRAFT') ? (
                     <Button
                       type="button"
                       variant="outline"
@@ -1498,7 +1554,16 @@ export function SalesQuotesDesktop({
                   ) : null}
                 </div>
 
-                {liveEnabled ? (
+                {liveEnabled && activeQuote && activeQuote.status !== 'DRAFT' ? (
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <DataRow label={lt.currencyLabel} value={activeQuote.currency || lt.pdfNotSpecified} />
+                    <DataRow label={lt.incotermLabel} value={activeQuote.incoterm || lt.pdfNotSpecified} />
+                    <DataRow label={t.editor.validUntilLabel} value={activeQuote.validUntilIso ? activeQuote.validUntilIso.slice(0, 10) : lt.pdfNotSpecified} />
+                    <DataRow label={lt.incotermPlaceLabel} value={activeQuote.incotermPlace || lt.pdfNotSpecified} />
+                    <DataRow label={lt.paymentTermsLabel} value={activeQuote.paymentTerms || lt.pdfNotSpecified} />
+                    <DataRow label={lt.leadTimeLabel} value={activeQuote.leadTime || lt.pdfNotSpecified} />
+                  </div>
+                ) : liveEnabled ? (
                   <div className="space-y-3">
                     {archiveState === 'loaded' ? (
                       <p role="status" className="rounded-[var(--radius-control)] border border-ok/30 bg-ok-soft px-3 py-2 text-xs text-ok">
@@ -1667,7 +1732,11 @@ export function SalesQuotesDesktop({
               <section className="space-y-3 rounded-[var(--radius-card)] border border-line bg-canvas p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="type-h3 text-ink">{t.editor.lineItemsTitle}</h3>
-                  {liveEnabled && currentLinePricePending ? (
+                  {liveEnabled && activeQuote && activeQuote.status !== 'DRAFT' ? (
+                    <span className="type-caption inline-flex rounded-[var(--radius-pill)] bg-surface-muted px-2.5 py-0.5 font-medium text-ink-muted">
+                      {lt.viewedQuoteReadOnlyBadge}
+                    </span>
+                  ) : liveEnabled && currentLinePricePending ? (
                     <span
                       data-quote-line-price-status="pending"
                       className="type-caption inline-flex rounded-[var(--radius-pill)] bg-warn-soft px-2.5 py-0.5 font-medium text-warn"
@@ -1676,7 +1745,64 @@ export function SalesQuotesDesktop({
                     </span>
                   ) : null}
                 </div>
-                {liveEnabled ? (
+                {liveEnabled && activeQuote && activeQuote.status !== 'DRAFT' ? (
+                  <div className="overflow-x-auto rounded-[var(--radius-control)] border border-line bg-surface">
+                    <table data-quote-viewed-lines="" className="w-full min-w-[460px] border-collapse text-left">
+                      <thead>
+                        <tr className="border-b border-line bg-surface-muted">
+                          <th scope="col" className="type-caption px-3 py-2 font-medium text-ink-muted">
+                            {t.editor.lineColumns.product}
+                          </th>
+                          <th scope="col" className="type-caption px-3 py-2 font-medium text-ink-muted">
+                            {t.editor.lineColumns.qty}
+                          </th>
+                          <th scope="col" className="type-caption px-3 py-2 font-medium text-ink-muted">
+                            {t.editor.lineColumns.unitPrice}
+                          </th>
+                          <th scope="col" className="type-caption px-3 py-2 text-right font-medium text-ink-muted">
+                            {t.editor.lineColumns.subtotal}
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-line">
+                        {activeQuote.lines && activeQuote.lines.length > 0 ? (
+                          activeQuote.lines.map((line) => {
+                            const lineSubtotal =
+                              line.amountMinor ?? (line.unitPriceMinor !== null ? computeLineSubtotalMinor(line.quantity, line.unitPriceMinor) : null)
+                            return (
+                              <tr key={line.id}>
+                                <td className="px-3 py-3 text-sm text-ink [overflow-wrap:anywhere]">{line.description || lt.pdfEmptyLineDesc}</td>
+                                <td className="px-3 py-3 text-sm tabular-nums text-ink">
+                                  {line.quantity}
+                                  {line.unit ? ` ${line.unit}` : ''}
+                                </td>
+                                <td className="px-3 py-3 text-sm tabular-nums text-ink">
+                                  {line.unitPriceMinor !== null ? formatMinorMoney(activeQuote.currency, line.unitPriceMinor) : lt.totalPending}
+                                </td>
+                                <td className="px-3 py-3 text-right text-sm font-medium tabular-nums text-ink">
+                                  {lineSubtotal !== null ? formatMinorMoney(activeQuote.currency, lineSubtotal) : lt.totalPending}
+                                </td>
+                              </tr>
+                            )
+                          })
+                        ) : (
+                          <tr>
+                            <td className="px-3 py-3 text-sm text-ink">
+                              {lt.pdfPersistedLinesSummary}
+                              {activeQuote.lineCount}
+                              {lt.pdfPersistedLinesSuffix}
+                            </td>
+                            <td className="px-3 py-3 text-sm tabular-nums text-ink">{activeQuote.lineCount}</td>
+                            <td className="px-3 py-3 text-sm tabular-nums text-ink-muted">{copy.common.dash}</td>
+                            <td className="px-3 py-3 text-right text-sm font-medium tabular-nums text-ink">
+                              {formatMinorMoney(activeQuote.currency, activeQuote.totalMinor)}
+                            </td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : liveEnabled ? (
                   <div className="space-y-3">
                     <fieldset className="space-y-1.5">
                       <legend className="text-xs font-medium text-ink">{lt.priceSourceLabel}</legend>
@@ -2124,24 +2250,56 @@ export function SalesQuotesDesktop({
                       </thead>
                       <tbody className="divide-y divide-line">
                         {isViewingPersistedSummaryOnly ? (
-                          <tr>
-                            <td className="px-3 py-3 text-sm text-ink">
-                              {lt.pdfPersistedLinesSummary}
-                              {activeQuote.lineCount}
-                              {lt.pdfPersistedLinesSuffix}
-                            </td>
-                            <td className="px-3 py-3 text-sm tabular-nums text-ink">{activeQuote.lineCount}</td>
-                            <td data-quote-pdf-field="minor-breakdown" className="px-3 py-3 text-xs tabular-nums text-ink-muted">
-                              {lt.pdfMinorUnitFormulaPrefix}
-                              {activeQuote.totalMinor}
-                              {previewCurrencyScale.divisor > 1 ? `${lt.pdfMinorUnitFormulaMid}${previewCurrencyScale.divisor}` : ''}
-                              {lt.pdfMinorUnitFormulaEq}
-                              {formatMinorMoney(previewCurrency, activeQuote.totalMinor)}
-                            </td>
-                            <td className="px-3 py-3 text-right text-sm font-medium tabular-nums text-ink">
-                              {formatMinorMoney(previewCurrency, activeQuote.totalMinor)}
-                            </td>
-                          </tr>
+                          activeQuote.lines && activeQuote.lines.length > 0 ? (
+                            activeQuote.lines.map((line) => {
+                              const lineSubtotal =
+                                line.amountMinor ?? (line.unitPriceMinor !== null ? computeLineSubtotalMinor(line.quantity, line.unitPriceMinor) : null)
+                              return (
+                                <tr key={line.id}>
+                                  <td className="px-3 py-3 text-sm text-ink [overflow-wrap:anywhere]">{line.description || lt.pdfEmptyLineDesc}</td>
+                                  <td className="px-3 py-3 text-sm tabular-nums text-ink">
+                                    {line.quantity}
+                                    {line.unit ? ` ${line.unit}` : ''}
+                                  </td>
+                                  <td data-quote-pdf-field="minor-breakdown" className="px-3 py-3 text-xs tabular-nums text-ink-muted">
+                                    {line.unitPriceMinor !== null ? (
+                                      <>
+                                        {lt.pdfMinorUnitFormulaPrefix}
+                                        {line.unitPriceMinor}
+                                        {previewCurrencyScale.divisor > 1 ? `${lt.pdfMinorUnitFormulaMid}${previewCurrencyScale.divisor}` : ''}
+                                        {lt.pdfMinorUnitFormulaEq}
+                                        {formatMinorMoney(previewCurrency, line.unitPriceMinor)}
+                                      </>
+                                    ) : (
+                                      lt.pdfPricePendingCell
+                                    )}
+                                  </td>
+                                  <td className="px-3 py-3 text-right text-sm font-medium tabular-nums text-ink">
+                                    {lineSubtotal !== null ? formatMinorMoney(previewCurrency, lineSubtotal) : lt.totalPending}
+                                  </td>
+                                </tr>
+                              )
+                            })
+                          ) : (
+                            <tr>
+                              <td className="px-3 py-3 text-sm text-ink">
+                                {lt.pdfPersistedLinesSummary}
+                                {activeQuote.lineCount}
+                                {lt.pdfPersistedLinesSuffix}
+                              </td>
+                              <td className="px-3 py-3 text-sm tabular-nums text-ink">{activeQuote.lineCount}</td>
+                              <td data-quote-pdf-field="minor-breakdown" className="px-3 py-3 text-xs tabular-nums text-ink-muted">
+                                {lt.pdfMinorUnitFormulaPrefix}
+                                {activeQuote.totalMinor}
+                                {previewCurrencyScale.divisor > 1 ? `${lt.pdfMinorUnitFormulaMid}${previewCurrencyScale.divisor}` : ''}
+                                {lt.pdfMinorUnitFormulaEq}
+                                {formatMinorMoney(previewCurrency, activeQuote.totalMinor)}
+                              </td>
+                              <td className="px-3 py-3 text-right text-sm font-medium tabular-nums text-ink">
+                                {formatMinorMoney(previewCurrency, activeQuote.totalMinor)}
+                              </td>
+                            </tr>
+                          )
                         ) : !liveEnabled && selectedTableRow ? (
                           <tr>
                             <td className="px-3 py-3 text-sm text-ink">{selectedTableRow.code}</td>

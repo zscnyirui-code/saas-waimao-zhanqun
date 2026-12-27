@@ -114,6 +114,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
   const [draftSubject, setDraftSubject] = useState('')
   const [draftBody, setDraftBody] = useState('')
   const [draftTranslation, setDraftTranslation] = useState('')
+  const [draftTranslationLocale, setDraftTranslationLocale] = useState<'zh-CN' | 'en' | 'vi'>(locale === 'en' ? 'en' : 'zh-CN')
   const [pendingFields, setPendingFields] = useState<readonly PendingField[]>([])
 
   const [busyAction, setBusyAction] = useState<string | null>(null)
@@ -168,6 +169,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
       }
       setDetail(data)
       setReplyForbidden(false)
+      const fallbackTransLocale: 'zh-CN' | 'en' = locale === 'en' ? 'en' : 'zh-CN'
       if (data.draft) {
         setDraftId(data.draft.id)
         setDraftStatus(data.draft.status)
@@ -176,6 +178,11 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
         setDraftSubject(data.draft.subject ?? '')
         setDraftBody(data.draft.body ?? '')
         setDraftTranslation(data.draft.translation ?? '')
+        setDraftTranslationLocale(
+          data.draft.translationLocale === 'en' || data.draft.translationLocale === 'vi' || data.draft.translationLocale === 'zh-CN'
+            ? data.draft.translationLocale
+            : fallbackTransLocale,
+        )
         setPendingFields(Array.isArray(data.draft.pendingFields) ? data.draft.pendingFields : [])
       } else {
         setDraftId(null)
@@ -183,6 +190,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
         setDraftSubject('')
         setDraftBody('')
         setDraftTranslation('')
+        setDraftTranslationLocale(fallbackTransLocale)
         setPendingFields([])
       }
       setLoadState('loaded')
@@ -191,7 +199,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
       setDetail(null)
       setLoadState('error')
     }
-  }, [inquiryId])
+  }, [inquiryId, locale])
 
   useEffect(() => {
     if (!locale) return
@@ -331,7 +339,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
           subject: params.subject.trim(),
           body: params.body.trim(),
           translation: trimmedTranslation ? trimmedTranslation : null,
-          translationLocale: trimmedTranslation ? 'zh-CN' : null,
+          translationLocale: trimmedTranslation ? draftTranslationLocale : null,
           pendingFields: params.nextPending,
         }),
       })
@@ -351,6 +359,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
           subject: string | null
           body: string
           translation: string | null
+          translationLocale?: string | null
           pendingFields: PendingField[]
         }
       }
@@ -360,6 +369,9 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
         setDraftSubject(saved.draft.subject ?? params.subject)
         setDraftBody(saved.draft.body ?? params.body)
         setDraftTranslation(saved.draft.translation ?? params.translation)
+        if (saved.draft.translationLocale === 'en' || saved.draft.translationLocale === 'vi' || saved.draft.translationLocale === 'zh-CN') {
+          setDraftTranslationLocale(saved.draft.translationLocale)
+        }
         setPendingFields(Array.isArray(saved.draft.pendingFields) ? saved.draft.pendingFields : params.nextPending)
         setStatusMessage(copy.draftSavedStatus)
       }
@@ -371,26 +383,69 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
   }
 
   async function handleGenerateDraft() {
-    if (!detail) return
-    const buyer = detail.inquiry.buyerName ?? copy.buyerFallback
-    const nextSubject = draftSubject.trim() || copy.defaultDraftSubject.replace('{buyer}', buyer)
-    const nextBody = draftBody.trim() || copy.defaultDraftBody
-    const nextTranslation = draftTranslation.trim() || copy.defaultDraftTranslation
-    const nextPending: readonly PendingField[] =
-      pendingFields.length > 0 ? pendingFields : [{ key: 'unit_price', kind: 'PRICE', label: copy.defaultPendingPriceLabel }]
+    if (!detail || busyAction) return
+    setBusyAction('generate')
+    setReplyError(null)
+    setStatusMessage(null)
+    setInvalidField(null)
 
-    setDraftSubject(nextSubject)
-    setDraftBody(nextBody)
-    setDraftTranslation(nextTranslation)
-    setPendingFields(nextPending)
-
-    await persistDraft({
-      subject: nextSubject,
-      body: nextBody,
-      translation: nextTranslation,
-      nextPending,
-      actionTag: 'generate',
-    })
+    const targetTranslationLocale: 'zh-CN' | 'en' = locale === 'en' ? 'en' : 'zh-CN'
+    try {
+      const res = await fetch(`/api/merchant/inquiries/${encodeURIComponent(detail.inquiry.id)}/reply-draft`, {
+        method: 'PUT',
+        mode: 'same-origin',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode: 'generate',
+          language: replyLang,
+          tone,
+          translationLocale: targetTranslationLocale,
+        }),
+      })
+      if (res.status === 403) {
+        setReplyForbidden(true)
+        setReplyError(copy.errorReplyForbidden)
+        return
+      }
+      if (!res.ok) {
+        setReplyError(copy.errorReplyGeneric)
+        return
+      }
+      const saved = (await res.json()) as {
+        draft?: {
+          id: string
+          status: string
+          tone?: string | null
+          language?: string
+          subject: string | null
+          body: string
+          translation: string | null
+          translationLocale?: string | null
+          pendingFields: PendingField[]
+        }
+      }
+      if (saved.draft) {
+        setDraftId(saved.draft.id)
+        setDraftStatus(saved.draft.status)
+        if (saved.draft.tone) setTone(normalizeTone(saved.draft.tone))
+        if (saved.draft.language) setReplyLang(saved.draft.language)
+        setDraftSubject(saved.draft.subject ?? '')
+        setDraftBody(saved.draft.body ?? '')
+        setDraftTranslation(saved.draft.translation ?? '')
+        setDraftTranslationLocale(
+          saved.draft.translationLocale === 'en' || saved.draft.translationLocale === 'vi' || saved.draft.translationLocale === 'zh-CN'
+            ? saved.draft.translationLocale
+            : targetTranslationLocale,
+        )
+        setPendingFields(Array.isArray(saved.draft.pendingFields) ? saved.draft.pendingFields : [])
+        setStatusMessage(copy.draftSavedStatus)
+      }
+    } catch {
+      setReplyError(copy.errorReplyGeneric)
+    } finally {
+      setBusyAction(null)
+    }
   }
 
   async function handleSaveDraft() {

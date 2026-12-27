@@ -141,6 +141,7 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
   const [updatedAtIso, setUpdatedAtIso] = useState<string | null>(() => initialNormalized?.updatedAtIso ?? null)
   const [dirty, setDirty] = useState(false)
   const [sendFailed, setSendFailed] = useState(false)
+  const [expiredValidityError, setExpiredValidityError] = useState(false)
 
   // 发送确认弹窗状态
   const [sendDialogOpen, setSendDialogOpen] = useState(false)
@@ -169,6 +170,7 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
     setUpdatedAtIso(norm.updatedAtIso)
     setDirty(false)
     setSendFailed(false)
+    setExpiredValidityError(false)
     setVersion(norm.version)
     setStatus(norm.status)
     setCurrency(norm.currency)
@@ -378,6 +380,7 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
     if (!permissions.canSaveDraft || savingDraft) return
     setSavingDraft(true)
     setSaveFeedback('none')
+    setExpiredValidityError(false)
     try {
       const response = await fetch(`/api/merchant/quotes/${encodeURIComponent(quoteId)}`, {
         method: 'PATCH',
@@ -427,6 +430,11 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
       }
 
       if (!response.ok) {
+        const errPayload = (await response.json().catch(() => null)) as { reason?: string } | null
+        if (errPayload?.reason === 'expired_validity') {
+          setExpiredValidityError(true)
+          return
+        }
         setSaveFeedback('failed')
         return
       }
@@ -492,6 +500,7 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
   const handleConfirmSend = async () => {
     if (!permissions.canSendDirectly || sendingQuote) return
     setSendingQuote(true)
+    setExpiredValidityError(false)
     try {
       const deliveryChannel = snapshotMeta.emailConfigured ? 'EMAIL_AND_PORTAL' : 'SHARE_LINK_ONLY'
       const response = await fetch(`/api/merchant/quotes/${encodeURIComponent(quoteId)}/send`, {
@@ -519,6 +528,13 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
       }
 
       if (!response.ok) {
+        const errPayload = (await response.json().catch(() => null)) as { reason?: string } | null
+        if (errPayload?.reason === 'expired_validity') {
+          setExpiredValidityError(true)
+          setSendFailed(false)
+          setSendDialogOpen(false)
+          return
+        }
         setSendFailed(true)
         setSendDialogOpen(false)
         return
@@ -1024,10 +1040,11 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
                     data-quote-field="validUntil"
                     value={validUntilDate}
                     disabled={isReadOnly}
-                    aria-invalid="false"
+                    aria-invalid={expiredValidityError ? 'true' : 'false'}
                     onChange={(e) => {
                       setValidUntilDate(e.target.value)
                       setSaveFeedback('none')
+                      setExpiredValidityError(false)
                     }}
                     className="min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 text-sm text-ink disabled:opacity-55"
                   />
@@ -1353,6 +1370,12 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
 
           {snapshotMeta.storedQuote && dirty && permissions.canSendDirectly ? (
             <p className="type-caption text-ink-muted">{copy.summary.saveBeforeSend}</p>
+          ) : null}
+
+          {expiredValidityError ? (
+            <p role="alert" className="type-caption text-danger [overflow-wrap:anywhere]">
+              {copy.summary.expiredValidityNotice}
+            </p>
           ) : null}
 
           {sendFailed ? (

@@ -181,19 +181,49 @@ export function PaymentCreateDialog({
         code?: string
         error?: string
         reason?: string
+        allowedDomains?: string[]
         paymentRequest?: PaymentRequestViewItem
       }
 
       if (!res.ok || !data.paymentRequest) {
         const errCode = data.code ?? data.error ?? ''
+        const allowedHosts = (Array.isArray(data.allowedDomains) && data.allowedDomains.length > 0 ? data.allowedDomains : channels.enabledLinkDomains).join(
+          ', ',
+        )
         if (data.reason === 'payment_plan_changed') {
           setErrorMessage(depositCopy.planChanged)
+        } else if (data.reason === 'payment_link_domain_not_allowlisted') {
+          setErrorMessage(
+            allowedHosts ? `${copy.createDialog.submitFailedLinkNotAllowlisted} ${allowedHosts}` : copy.createDialog.submitFailedNoAllowlistedDomains,
+          )
+        } else if (data.reason === 'no_payment_link_domains_configured') {
+          setErrorMessage(copy.createDialog.submitFailedNoAllowlistedDomains)
+        } else if (data.reason === 'payment_link_not_https' || data.reason === 'payment_link_missing') {
+          setErrorMessage(copy.createDialog.submitFailedLinkNotHttps)
+        } else if (data.reason === 'payment_link_inactive') {
+          setErrorMessage(copy.createDialog.submitFailedLinkInactive)
+        } else if (data.reason === 'quote_not_issued' || data.reason === 'quote_not_active') {
+          setErrorMessage(copy.createDialog.submitFailedQuoteNotIssued)
+        } else if (data.reason === 'quote_expired') {
+          setErrorMessage(copy.createDialog.submitFailedQuoteExpired)
+        } else if (data.reason === 'quote_withdrawn') {
+          setErrorMessage(copy.createDialog.submitFailedQuoteWithdrawn)
+        } else if (data.reason === 'psp_not_connected') {
+          setErrorMessage(copy.createDialog.submitFailedPspNotConnected)
+        } else if (data.reason === 'payout_account_missing' || data.reason === 'payout_account_inactive') {
+          setErrorMessage(copy.createDialog.submitFailedPayoutMissing)
+        } else if (data.reason === 'payout_account_mismatch') {
+          setErrorMessage(copy.createDialog.submitFailedPayoutMismatch)
+        } else if (data.reason === 'duplicate_active_request') {
+          setErrorMessage(copy.createDialog.submitFailedDuplicateRequest)
+        } else if (data.reason === 'invalid_milestone_plan') {
+          setErrorMessage(copy.createDialog.submitFailedInvalidMilestones)
+        } else if (data.reason === 'forbidden' || errCode === 'forbidden') {
+          setErrorMessage(copy.createDialog.submitFailedForbidden)
         } else if (errCode === 'conflict') {
           setErrorMessage(copy.createDialog.submitFailedConflict)
         } else if (errCode === 'precondition_failed') {
           setErrorMessage(copy.createDialog.submitFailedPrecondition)
-        } else if (errCode === 'forbidden') {
-          setErrorMessage(copy.createDialog.submitFailedForbidden)
         } else {
           setErrorMessage(copy.createDialog.submitFailedGeneric)
         }
