@@ -8,6 +8,8 @@ import type { SavedWizardState } from '@/server/onboarding-wizard'
 import en from './messages/en.json'
 import zhCN from './messages/zh-CN.json'
 import type { OnboardingSessionSnapshot } from './onboarding-step1-context'
+import resumeEn from './resume-import/messages.en.json'
+import resumeZh from './resume-import/messages.zh-CN.json'
 import type { StyleSchemeProfile } from './style-preview/style-preview-model'
 
 type Locale = 'en' | 'zh-CN'
@@ -183,6 +185,29 @@ export function SavedChoices({ locale, saved }: { readonly locale: Locale; reado
   )
 }
 
+// What is stored about reading this file, and where to go next
+function SourceResult({ locale, source }: { readonly locale: Locale; readonly source: Source }) {
+  const t = copyFor(locale).saved
+  const reasons: Readonly<Record<string, string>> = (locale === 'en' ? resumeEn : resumeZh).sources.queue.readCodes
+  const failed = source.status === 'FAILED'
+  const found = source.status === 'DONE' || source.status === 'PARTIAL'
+  const text = failed
+    ? (reasons[source.readCode ?? ''] ?? t.sourceFailed)
+    : found
+      ? `${t.sourceFound} ${source.factsProposed}${source.status === 'PARTIAL' ? ` ${reasons[source.readCode ?? ''] ?? ''}` : ''}`
+      : t.sourceUnread
+  return (
+    <div data-onboarding-source-status={source.status} className="break-normal">
+      <p className={failed ? 'text-danger' : 'text-ink-muted'}>{text}</p>
+      {failed || found ? (
+        <Link href="/facts" className="inline-flex min-h-11 items-center text-brand underline">
+          {t.openFacts}
+        </Link>
+      ) : null}
+    </div>
+  )
+}
+
 export function SavedSources({
   locale,
   sources,
@@ -205,6 +230,7 @@ export function SavedSources({
           {sources.map((source) => (
             <li key={source.id} className="min-w-0 break-all px-3.5 py-2.5 text-sm text-ink">
               {source.fileName ?? source.url}
+              <SourceResult locale={locale} source={source} />
             </li>
           ))}
         </ul>

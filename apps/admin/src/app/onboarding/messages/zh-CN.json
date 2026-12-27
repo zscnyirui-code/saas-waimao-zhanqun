@@ -153,7 +153,7 @@
   "l12": {
     "badge": "步骤 3 · 手机连拍进件与事实确认",
     "title": "车间连拍进件与高风险事实证据核验",
-    "captureDesc": "手机端可直接拍摄产品实拍、铭牌参数、认证证书或纸质画册，上传时自动抹除 GPS 定位信息。",
+    "captureDesc": "手机端可直接拍摄产品实拍、铭牌参数、认证证书或纸质画册，上传 JPG、PNG、WebP 照片时会清除相机记录的 GPS 定位信息。",
     "captureButton": "手机连拍 / 选择现场照片",
     "capturedCount": "已选现场照片：",
     "cardTitle": "高风险事实确认卡",
@@ -269,7 +269,11 @@
     "taskDone": "已完成",
     "missingTitle": "网站资料还缺：",
     "missingProducts": "至少 3 个产品，且每个至少 1 张实拍图。当前：",
-    "missingContact": "一个公开的联系邮箱或电话"
+    "missingContact": "一个公开的联系邮箱或电话",
+    "sourceFound": "读出的待确认事实条数：",
+    "sourceFailed": "这个文件读不出来。请上传修正后的副本，或手工添加事实。",
+    "sourceUnread": "已保存，尚未从中读取任何内容。",
+    "openFacts": "打开事实库"
   },
   "contentPolicy": {
     "heading": "内容中心文章发布方式与每月上限",

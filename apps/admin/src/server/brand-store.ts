@@ -4,6 +4,7 @@ import type { Db, Queryable } from '@platform/db'
 import { RESERVED_WORKSPACE_SLUGS } from '@/app/signup/signup-model'
 import { getDefaultStorefrontPublishBundle } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
+import { stripLocation } from '@/server/strip-location'
 import { InfectedUpload, screenUpload } from '@/server/virus-scan'
 
 export const BRAND_TONES = ['TECHNICAL', 'INDUSTRIAL', 'PREMIUM', 'FRIENDLY'] as const
@@ -180,7 +181,9 @@ export async function readAssetImage(db: Db, session: AdminSession, assetId: str
   return stored ? readLogoImage(stored.body) : null
 }
 
-export async function storeLogo(tx: Queryable, session: AdminSession, file: Uint8Array): Promise<string> {
+export async function storeLogo(tx: Queryable, session: AdminSession, upload: Uint8Array): Promise<string> {
+  // B1-03: the logo is published as stored
+  const file = stripLocation(upload)
   const image = file.byteLength <= MAX_LOGO_BYTES ? readLogoImage(file) : null
   if (!image) throw new BrandFailure('invalid_logo')
   await screenUpload(file, `logo.${image.ext}`).catch((error: unknown) => {

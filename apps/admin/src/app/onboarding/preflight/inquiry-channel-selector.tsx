@@ -16,6 +16,8 @@ export interface InquiryChannelSelectorProps {
   readonly phase: PanelPhase
   readonly confirmState: ChannelConfirmState
   readonly channelsUnsaved: boolean
+  /** True when this installation can send mail; the notice below is then left out */
+  readonly mailConfigured?: boolean
   readonly emailSelected: boolean
   readonly emailMode: EmailDeliveryMode
   readonly webPushSelected: boolean
@@ -45,6 +47,7 @@ export function InquiryChannelSelector({
   phase,
   confirmState,
   channelsUnsaved,
+  mailConfigured = false,
   emailSelected,
   emailMode,
   webPushSelected,
@@ -235,10 +238,15 @@ export function InquiryChannelSelector({
           </fieldset>
 
           {/* 外部邮件与推送网关沙箱/未接通诚实状态告知 */}
-          <div data-channel-gateway-notice="sandbox-unconfigured" className="space-y-1 rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft p-4">
-            <p className="text-sm font-semibold text-warn">{copy.channels.gatewayNoticeTitle}</p>
-            <p className="text-xs leading-relaxed text-ink">{copy.channels.gatewayNoticeBody}</p>
-          </div>
+          {mailConfigured ? null : (
+            <div
+              data-channel-gateway-notice="sandbox-unconfigured"
+              className="space-y-1 rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft p-4"
+            >
+              <p className="text-sm font-semibold text-warn">{copy.channels.gatewayNoticeTitle}</p>
+              <p className="text-xs leading-relaxed text-ink">{copy.channels.gatewayNoticeBody}</p>
+            </div>
+          )}
 
           {/* 未读提醒与主管升级阈值 */}
           <fieldset className="space-y-3 rounded-[var(--radius-control)] border border-line bg-surface-muted p-4">

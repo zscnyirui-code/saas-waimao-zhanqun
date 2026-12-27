@@ -153,7 +153,7 @@
   "l12": {
     "badge": "Step 3 · Mobile Workshop Capture & Fact Review",
     "title": "Workshop Batch Capture & High-Risk Evidence Gate",
-    "captureDesc": "Capture factory photos, nameplates, certificates, or printed brochures on mobile. GPS EXIF metadata is stripped automatically.",
+    "captureDesc": "Capture factory photos, nameplates, certificates, or printed brochures on mobile. GPS location recorded by the camera is removed from JPG, PNG and WebP photos when they are uploaded.",
     "captureButton": "Capture / Select Workshop Photos",
     "capturedCount": "Selected photos:",
     "cardTitle": "High-Risk Fact Verification Card",
@@ -294,7 +294,11 @@
     "taskDone": "Done",
     "missingTitle": "Still needed before your site is complete:",
     "missingProducts": "At least 3 products, each with a real photo. Now:",
-    "missingContact": "A public contact email or phone"
+    "missingContact": "A public contact email or phone",
+    "sourceFound": "Facts found, waiting for your confirmation:",
+    "sourceFailed": "This file could not be read. Upload a corrected copy or add the facts by hand.",
+    "sourceUnread": "Stored; nothing has been read from it.",
+    "openFacts": "Open facts"
   },
   "contentPolicy": {
     "heading": "Content Hub Publishing Mode & Monthly Cap",
