@@ -19,6 +19,7 @@ import { POST as sendQuote } from '../src/app/api/merchant/quotes/[quoteId]/send
 import { POST as createQuote, GET as listQuotes } from '../src/app/api/merchant/quotes/route'
 import { POST as submitSlip } from '../src/app/api/payment-requests/[requestId]/bank-slips/route'
 import { POST as markOffline } from '../src/app/api/payment-requests/[requestId]/mark-offline/route'
+import { GET as readRequest } from '../src/app/api/payment-requests/[requestId]/route'
 import { POST as createRequest, GET as listRequests } from '../src/app/api/payment-requests/route'
 import QuotesPage from '../src/app/quotes/page'
 
@@ -171,6 +172,12 @@ describe('batch 27 quotes and payments', () => {
     expect(shown.pendingPaymentTotal).toBe(0)
     expect((await requests(A, 'PROCESSING')).map((r) => r.id)).toEqual([requestId])
     expect(await requests(A, 'PENDING')).toEqual([])
+
+    // What the payment's own page reads; second workspace and VIEWER as controls
+    const detail = (who: AdminSession) => as(who, () => readRequest(get(`/api/payment-requests/${requestId}`), { params: Promise.resolve({ requestId }) }))
+    expect(await (await detail(A)).json()).toMatchObject({ paymentRequest: { status: 'PENDING' }, reconciliation: { submittedSlipCount: 1 } })
+    expect((await detail(B)).status).toBe(404)
+    expect((await detail(VIEWER)).status).toBe(403)
 
     const other = await snapshot(B)
     expect([other.quotes, other.paymentRequests, other.paymentStatusCounts]).toEqual([[], [], {}])

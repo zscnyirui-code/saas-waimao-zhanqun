@@ -1,5 +1,6 @@
 // 运营台支持工单列表：全部状态，按状态筛选、按标题/商户/短号搜索、分页。只读。
 
+import { parseTicketReference } from '@platform/core/ticket-reference'
 import type { getOpsDb } from '@/server/db'
 import type { OpsTicketView } from '@/server/ops-ticket'
 import { verifyOpsPlatformStaffInDb } from '../../../../packages/db-repositories/src/ops-platform-wiring.ts'
@@ -42,8 +43,8 @@ export async function listOpsTicketsFromDb(
   const reason = '运营台查看支持工单列表'
   const staff = await verifyOpsPlatformStaffInDb(db, { staffId: input.staffId, email: input.email, reason })
   const like = input.q ? `%${input.q.replace(/[\\%_]/g, (ch) => `\\${ch}`)}%` : null
-  // 员工看到的短号是 TKT- 加工单 id 前 8 位
-  const shortId = /^(?:tkt-)?([0-9a-f]{8})$/i.exec(input.q)?.[1]?.toLowerCase() ?? null
+  // TKT- 加工单 id 后 6 位；以前发出去的几种写法也认
+  const reference = parseTicketReference(input.q)
   return db.asPlatform({ staffId: staff.staffId, reason }, async (tx) => {
     const found = await tx.query<Record<string, unknown>>(
       `SELECT t.id, t.tenant_id, coalesce(nullif(tn.display_name_zh, ''), tn.legal_name, tn.slug) AS tenant_name, t.subject, t.status, t.created_at
@@ -56,10 +57,11 @@ export async function listOpsTicketsFromDb(
                OR tn.legal_name ILIKE $3 ESCAPE '\\'
                OR tn.display_name_zh ILIKE $3 ESCAPE '\\'
                OR tn.slug ILIKE $3 ESCAPE '\\'
-               OR left(t.id::text, 8) = $4::text)
+               OR right(replace(t.id::text, '-', ''), length($4::text)) = $4::text
+               OR left(t.id::text, 8) = $7::text)
         ORDER BY t.created_at DESC, t.id DESC
         LIMIT $5 OFFSET $6`,
-      [input.tenantIds ?? null, input.status ?? null, like, shortId, PAGE_SIZE + 1, (input.page - 1) * PAGE_SIZE],
+      [input.tenantIds ?? null, input.status ?? null, like, reference?.hex ?? null, PAGE_SIZE + 1, (input.page - 1) * PAGE_SIZE, reference?.firstEight ?? null],
     )
     return {
       hasMore: found.rows.length > PAGE_SIZE,

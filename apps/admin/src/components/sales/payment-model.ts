@@ -22,6 +22,7 @@ export interface PaymentRequestViewItem {
   readonly status: string
   /** A transfer proof is waiting for review; `status` stays PENDING until it is */
   readonly slipWaiting?: boolean
+  readonly returnedInFull?: boolean
   readonly currency: string
   readonly amountMinor: string
   readonly livemode: boolean | null
@@ -159,8 +160,9 @@ export function formatUtcTimestamp(iso: string | null | undefined): string {
   return `${yyyy}-${mm}-${dd} ${hh}:${min} UTC`
 }
 
-/** The state a list shows: a pending request with a waiting transfer proof is in review */
-export function shownPaymentStatus(row: { readonly status: string; readonly slipWaiting?: boolean }): PaymentStatusKey {
+/** The state a list shows: a waiting transfer proof puts a pending request in review; money all sent back reads as refunded */
+export function shownPaymentStatus(row: { readonly status: string; readonly slipWaiting?: boolean; readonly returnedInFull?: boolean }): PaymentStatusKey {
+  if (row.returnedInFull) return 'REFUNDED'
   const status = normalizePaymentStatus(row.status)
   return status === 'PENDING' && row.slipWaiting ? 'PROCESSING' : status
 }

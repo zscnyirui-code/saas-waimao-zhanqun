@@ -1,4 +1,5 @@
 // RSC 安全纯领域模型：一键自助诊断分级、主机名校验、敏感凭据/UUID 自动脱敏与支持工单严格五键载荷构造（严禁添加客户端指令或硬编码色值）。
+import { ticketReference } from '@platform/core/ticket-reference'
 import { z } from 'zod'
 import { analyzeHelpRedaction } from '@/components/ui/help-redaction'
 
@@ -767,13 +768,6 @@ export function parseDiagnosticTicketReceipt(raw: unknown): { readonly refCode: 
   }
 }
 
-/** 将内部 36 位工单 UUID 转换为短参考编号（如 DIAG-TKT-CCCC77），彻底杜绝原始 UUID 暴露。 */
-export function formatDiagnosticTicketRef(ticketId: string): string {
-  const hexOnly = ticketId.replace(/[^0-9a-fA-F]/g, '').toUpperCase()
-  const tail = hexOnly.length >= 6 ? hexOnly.slice(-6) : hexOnly.padStart(6, '0')
-  return `DIAG-TKT-${tail}`
-}
-
 /** 映射支持工单 HTTP 错误码至前端双语提示分类。 */
 export function classifyDiagnosticHttpError(status: number): DiagnosticHttpErrorKind {
   if (status === 401) return 'login'
@@ -781,4 +775,9 @@ export function classifyDiagnosticHttpError(status: number): DiagnosticHttpError
   if (status === 409) return 'conflict'
   if (status === 400 || status === 413 || status === 415 || status === 422) return 'invalid_input'
   return 'unavailable'
+}
+
+/** 诊断回执里的工单编号与其他页面一致，Ops 按它就能查到。 */
+export function formatDiagnosticTicketRef(ticketId: string): string {
+  return ticketReference(ticketId)
 }

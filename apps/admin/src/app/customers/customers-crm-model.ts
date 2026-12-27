@@ -313,9 +313,18 @@ export function isErasePhraseExactMatch(typed: string, requiredPhrase: string): 
   return Boolean(requiredPhrase) && typed === requiredPhrase
 }
 
+/** This customer's part of the member's deal lists. A list cut off at its page size leaves the count a lower bound. */
+export function customerCrmFigures(target: Pick<DesktopCustomerRow, 'id' | 'dealIds'> | null, snapshot: CrmLiveSnapshot) {
+  const ids = new Set((target ? (target.dealIds ?? [target.id]) : []).map((id) => id.toLowerCase()))
+  const due = snapshot.dueFollowUps.filter((d) => ids.has(d.id.toLowerCase()))
+  const open = snapshot.editBaselines.filter((d) => ids.has(d.id.toLowerCase()))
+  return { due, open, dueMayBeMore: snapshot.dueFollowUps.length >= 50, openMayBeMore: snapshot.hasMoreBaselines }
+}
+
 export function buildPrivacyExportPackage(target: DesktopCustomerRow, snapshot: CrmLiveSnapshot | null, generatedAtIso: string): CustomerPrivacyExportPackage {
-  const matchedBaseline = snapshot?.editBaselines.find((d) => d.id.toLowerCase() === target.id.toLowerCase()) ?? null
-  const matchedDue = snapshot?.dueFollowUps.find((d) => d.id.toLowerCase() === target.id.toLowerCase()) ?? null
+  const own = snapshot ? customerCrmFigures(target, snapshot) : null
+  const matchedBaseline = own?.open[0] ?? null
+  const matchedDue = own?.due[0] ?? null
   return {
     schema: 'crm.customer.privacy-export.v1',
     generatedAtIso,
@@ -332,8 +341,9 @@ export function buildPrivacyExportPackage(target: DesktopCustomerRow, snapshot: 
       owner: target.owner,
     },
     crmSummary: {
-      dueFollowUpsCount: snapshot ? snapshot.dueCount : null,
-      openDealsCount: snapshot ? snapshot.openDealsCount : null,
+      // Unknown rather than too small when the lists were cut off
+      dueFollowUpsCount: own && !own.dueMayBeMore ? own.due.length : null,
+      openDealsCount: own && !own.openMayBeMore ? own.open.length : null,
       linkedDealId: matchedBaseline?.id ?? matchedDue?.id ?? null,
       linkedFollowUpOn: matchedBaseline?.expectedNextFollowUpOn ?? matchedDue?.expectedNextFollowUpOn ?? null,
       linkedExpectedAmount: matchedBaseline?.expected ?? null,
@@ -412,7 +422,7 @@ const zhCNCopy = {
     openDeals: '查看未关闭商机基线',
     importContacts: '批量导入买家联系人',
     rescheduleDeals: '修改商机下次跟进日',
-    liveSummaryHeading: '当前会话商机跟进摘要',
+    liveSummaryHeading: '该客户的商机跟进',
     liveNotLoaded: '当前为离线档案视图，未加载实时商机基线。',
   },
   privacyExport: {
@@ -487,7 +497,7 @@ const enCopy = {
     openDeals: 'Browse open deal baselines',
     importContacts: 'Import buyer contacts',
     rescheduleDeals: 'Reschedule deal follow-up date',
-    liveSummaryHeading: 'Current Session Deal Follow-up Summary',
+    liveSummaryHeading: 'This customer’s deal follow-ups',
     liveNotLoaded: 'Offline profile preview — live deal baselines have not been loaded.',
   },
   privacyExport: {

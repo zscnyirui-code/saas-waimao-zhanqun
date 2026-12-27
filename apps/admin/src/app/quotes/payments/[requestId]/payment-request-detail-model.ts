@@ -140,9 +140,12 @@ export interface NormalizedPaymentRequestDetailItem {
   readonly method: 'PSP' | 'BANK_TRANSFER' | 'PAYMENT_LINK'
   readonly providerDisplay: string
   readonly status: PaymentRequestLifecycleStatus
+  /** A transfer proof is waiting for review; only the shown state follows it */
+  readonly slipWaiting: boolean
   readonly currency: string
   readonly amountMinor: bigint
   readonly paidMinor: bigint
+  readonly keptMinor?: bigint | null
   readonly remainingMinor: bigint
   readonly livemode: boolean | null
   readonly environment: SettlementEnvironment
@@ -164,6 +167,7 @@ export interface PaymentRequestDetailSnapshotInput {
   readonly detailEndpointConnected?: boolean
   readonly viewerRole?: string | null
   readonly paymentRequest?: PaymentRequestDetailItemInput | null
+  readonly reconciliation?: { readonly submittedSlipCount?: number; readonly keptMinor?: string } | null
   readonly events?: readonly PaymentRequestEventInput[]
 }
 
@@ -571,8 +575,11 @@ export function normalizePaymentRequestDetailSnapshot(
     const currency = normalizeCurrencyCode(rawItem.currency)
     const amountMinor = toMinorBigInt(rawItem.amountMinor)
     const rawPaid = toMinorBigInt(rawItem.paidMinor)
-    const status = normalizeLifecycleStatus(rawItem.status, amountMinor, rawPaid)
-    const effectivePaidMinor = status === 'SUCCEEDED' && rawPaid === 0n ? amountMinor : clampBigIntUpper(rawPaid, amountMinor)
+    const settledStatus = normalizeLifecycleStatus(rawItem.status, amountMinor, rawPaid)
+    // Money that went back is no longer received; with nothing left the request reads as refunded
+    const keptMinor = input?.reconciliation?.keptMinor === undefined ? null : toMinorBigInt(input.reconciliation.keptMinor)
+    const status = keptMinor === 0n && settledStatus === 'SUCCEEDED' ? 'REFUNDED' : settledStatus
+    const effectivePaidMinor = keptMinor ?? (status === 'SUCCEEDED' && rawPaid === 0n ? amountMinor : clampBigIntUpper(rawPaid, amountMinor))
     const remainingMinor = amountMinor > effectivePaidMinor ? amountMinor - effectivePaidMinor : 0n
     const method = rawItem.method === 'BANK_TRANSFER' ? 'BANK_TRANSFER' : rawItem.method === 'PAYMENT_LINK' ? 'PAYMENT_LINK' : 'PSP'
     const livemode = rawItem.livemode ?? null
@@ -599,9 +606,11 @@ export function normalizePaymentRequestDetailSnapshot(
       method,
       providerDisplay,
       status,
+      slipWaiting: (input?.reconciliation?.submittedSlipCount ?? 0) > 0,
       currency,
       amountMinor,
       paidMinor: effectivePaidMinor,
+      keptMinor,
       remainingMinor,
       livemode,
       environment,

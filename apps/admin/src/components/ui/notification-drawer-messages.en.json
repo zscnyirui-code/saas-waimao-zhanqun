@@ -68,6 +68,7 @@
   },
   "unreadInquiry": "An inquiry is still unread",
   "budgetWarning": "Monthly spend reached your warning line",
+  "changelogDestinationLabel": "Open changelog",
   "handoverAssigned": "{count} inquiries were assigned to you",
   "events": {
     "security.alert": "Security alert",

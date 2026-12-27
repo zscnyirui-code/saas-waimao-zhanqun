@@ -1971,6 +1971,8 @@ async function handleChat(
   }
 
   const lang = /^\/zh-(cn|tw)\//i.test(pagePath) || /^zh-(cn|tw)$/i.test(optionalStringField(body, 'locale') ?? '') ? 'zh' : 'en'
+  const traditional = /^\/zh-tw\//i.test(pagePath) || /^zh-tw$/i.test(optionalStringField(body, 'locale') ?? '')
+  const replyLocale = traditional ? 'zh-TW' : lang
 
   const reply = await runtime.crmInquiries.handleStorefrontChatTurn({
     tenantId,
@@ -1978,7 +1980,7 @@ async function handleChat(
     visitorMessage,
     publishedFactsSummary,
     dailyChatBudgetExhausted: body.dailyChatBudgetExhausted,
-    locale: lang,
+    locale: replyLocale,
   })
 
   let answer: Record<string, unknown> = { ...reply }
@@ -1989,7 +1991,7 @@ async function handleChat(
         keyHash,
         visitorMessage,
         reply.replyText,
-        STOREFRONT_CHAT_REPLIES[lang].disclosure,
+        STOREFRONT_CHAT_REPLIES[replyLocale].disclosure,
         lang,
       ])
       return res.rows[0]?.outcome

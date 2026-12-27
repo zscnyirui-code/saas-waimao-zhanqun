@@ -37,8 +37,22 @@ export interface OrderRow {
   trackingNumber: string | null
 }
 
-/** What has really arrived for quote `q`: same currency, never test money */
-export const PAID = `(SELECT coalesce(sum(pr.amount_minor), 0) FROM payment_request pr
+/** What left again for request `pr`: transfers the merchant sent back and provider refunds that succeeded */
+export const SENT_BACK = `((SELECT coalesce(sum(b.amount_minor), 0) FROM bank_return b
+   WHERE b.tenant_id = pr.tenant_id AND b.payment_request_id = pr.id AND b.currency = pr.currency)
+ + (SELECT coalesce(sum(f.amount_minor), 0) FROM refund f
+   WHERE f.tenant_id = pr.tenant_id AND f.payment_request_id = pr.id AND f.currency = pr.currency AND f.status = 'SUCCEEDED'))`
+
+/**
+ * What the merchant still holds of a settled request `pr`, never below zero or above the amount asked.
+ * Returning only an overpayment leaves the request fully paid.
+ */
+export const KEPT = `greatest(0, least(pr.amount_minor, greatest(pr.amount_minor,
+   (SELECT coalesce(sum(c.amount_minor), 0) FROM bank_transfer_claim c
+     WHERE c.tenant_id = pr.tenant_id AND c.payment_request_id = pr.id AND c.status = 'ACCEPTED')) - ${SENT_BACK}))`
+
+/** What has really arrived and stayed for quote `q`: same currency, never test money, net of money sent back */
+export const PAID = `(SELECT coalesce(sum(${KEPT}), 0) FROM payment_request pr
    WHERE pr.tenant_id = q.tenant_id AND pr.quote_id = q.id AND pr.currency = q.currency
      AND pr.status = 'SUCCEEDED' AND pr.livemode IS DISTINCT FROM false)`
 

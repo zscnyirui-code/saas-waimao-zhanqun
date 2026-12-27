@@ -79,6 +79,8 @@ export interface ContentHubArticleItem {
   readonly sitePageId: string | null
   /** 页面已在当前线上版本里，可以标为已发布 */
   readonly inLiveRelease: boolean
+  /** Buyers can open it now: its page, or its address after the page was deleted, is in the live release. */
+  readonly onSite: boolean
   readonly leadCaptureCount: number
   readonly status: string
   readonly publishedAt: string | null
@@ -291,7 +293,8 @@ export async function loadF6ContentHubWorkspace(
         tx.query<Record<string, unknown>>(
           `SELECT id, content_kind, slug, locale, title, summary, gated_download, fact_verified, lead_capture_count, status, published_at, updated_at,
                   uniqueness_similarity, publish_trigger, auto_publish_blocked_reason,
-                  site_page_id::text AS site_page_id, site_page_id::text IN (${LIVE_PAGE_IDS}) AS in_live_release
+                  site_page_id::text AS site_page_id, site_page_id::text IN (${LIVE_PAGE_IDS}) AS in_live_release,
+                  '/resources/' || slug IN (${LIVE_PAGE_IDS.replace("->> 'id'", "->> 'route'")}) AS route_in_live_release
              FROM content_hub_article
             WHERE tenant_id = $1::uuid
             ORDER BY updated_at DESC
@@ -417,6 +420,7 @@ export async function loadF6ContentHubWorkspace(
           factVerified: Boolean(r.fact_verified),
           sitePageId: typeof r.site_page_id === 'string' ? r.site_page_id : null,
           inLiveRelease: r.in_live_release === true,
+          onSite: typeof r.site_page_id === 'string' ? r.in_live_release === true : r.route_in_live_release === true,
           leadCaptureCount: Number(r.lead_capture_count ?? 0),
           status: String(r.status),
           publishedAt: r.published_at instanceof Date ? r.published_at.toISOString() : typeof r.published_at === 'string' ? r.published_at : null,

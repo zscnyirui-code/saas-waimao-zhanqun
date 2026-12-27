@@ -57,6 +57,8 @@ export interface CompileInquiryFormFieldConfig {
   readonly key: string
   readonly labelZh: string
   readonly labelEn: string
+  /** Used on zh-TW pages instead of the Simplified labelZh. */
+  readonly labelZhTw?: string
   readonly required: boolean
 }
 

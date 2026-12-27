@@ -15,7 +15,7 @@ import { isValidUuid } from '@/server/api-http'
 import { contactPrivacyAccess } from '@/server/contact-privacy'
 import { buildMerchantBuyerQuoteLinks, hasPublishedQuoteLocale } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
-import { PAID } from './order-tracking'
+import { KEPT, PAID } from './order-tracking'
 import { withdrawQuoteApproval } from './quote-approval'
 import { refuseArchivedProducts } from './quote-archived-products'
 import { quoteLinePriceSource, storedLinePriceSources } from './quote-price-link'
@@ -196,6 +196,7 @@ interface PaymentRequestSqlRow {
   provider: string | null
   status: string
   slip_waiting?: boolean
+  returned_in_full?: boolean
   currency: string
   amount_minor: string
   livemode: boolean | null
@@ -221,6 +222,7 @@ function toPaymentRequestSummaryView(row: PaymentRequestSqlRow): MerchantPayment
     provider: row.provider,
     status: row.status,
     ...(row.slip_waiting ? { slipWaiting: true } : {}),
+    ...(row.returned_in_full ? { returnedInFull: true } : {}),
     currency: row.currency,
     amountMinor: row.amount_minor,
     livemode: row.livemode,
@@ -280,7 +282,9 @@ const QUOTE_MATCHES = `
 /** A transfer proof the merchant has not reviewed yet. The stored status stays PENDING; lists show it as in review. */
 const SLIP_WAITING = `(pr.status = 'PENDING' AND EXISTS (SELECT 1 FROM bank_transfer_claim c
    WHERE c.tenant_id = pr.tenant_id AND c.payment_request_id = pr.id AND c.status = 'SUBMITTED'))`
-const LISTED_STATUS = `CASE WHEN ${SLIP_WAITING} THEN 'PROCESSING' ELSE pr.status END`
+// All of the money went back: the stored state stays, the lists show it as refunded
+const RETURNED_IN_FULL = `(pr.status = 'SUCCEEDED' AND ${KEPT} = 0)`
+const LISTED_STATUS = `CASE WHEN ${SLIP_WAITING} THEN 'PROCESSING' WHEN ${RETURNED_IN_FULL} THEN 'REFUNDED' ELSE pr.status END`
 
 const PAYMENT_REQUEST_SUMMARY_QUERY = `
   SELECT pr.id,
@@ -293,6 +297,7 @@ const PAYMENT_REQUEST_SUMMARY_QUERY = `
          pr.provider,
          pr.status,
          ${SLIP_WAITING} AS slip_waiting,
+         ${RETURNED_IN_FULL} AS returned_in_full,
          pr.currency,
          pr.amount_minor::text AS amount_minor,
          pr.livemode,

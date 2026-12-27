@@ -13,6 +13,8 @@ import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
 import { formatLocalizedMinorAmount, parseMajorToMinorBigInt } from './payment-request-detail-model'
 
+export const BANK_RETURN_RECORDED = 'payment-bank-return-recorded'
+
 export type BankReturnSnapshot = Awaited<ReturnType<typeof listBankReturns>>
 
 type Failure = 'AMOUNT' | 'OVER' | 'CODE' | 'LOCKED' | 'NOT_ENROLLED' | 'DUPLICATE' | 'FORBIDDEN' | 'GENERIC'
@@ -54,6 +56,7 @@ export function BankReturnPanel({ requestId, locale, initial }: { requestId: str
       const body = await res.json().catch(() => ({}))
       if (res.status === 201) {
         setSnapshot(body as BankReturnSnapshot)
+        window.dispatchEvent(new CustomEvent(BANK_RETURN_RECORDED, { detail: body }))
         setSaved(true)
         form.reset()
       } else if (res.status === 428 || res.status === 429) {
