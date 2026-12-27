@@ -164,6 +164,52 @@ describe('built-in wording claims nothing the data does not show', () => {
   })
 })
 
+describe('one menu on every published page', () => {
+  const buyerPages = {
+    siteNavigation: true,
+    factory: { confirmedMetrics: [{ label: 'Team', value: '12', detail: '' }], qcStages: [], certifications: [] },
+    downloadsFaq: { downloads: [], faqs: [{ question: 'MOQ?', answer: '50' }] },
+  }
+  const menus = (files: Record<string, { readonly content: string }>, path: string) =>
+    [...(/<ul class="(?:bt-)?nav-list">([\s\S]*?)<\/ul>/.exec(files[path]?.content ?? '')?.[1] ?? '').matchAll(/href="([^"]*)"/g)].map((m) => m[1])
+  const compile = (change: (demo: ReturnType<typeof buildDemoCompileInput>) => object = () => ({})) => {
+    const demo = buildDemoCompileInput()
+    const input = {
+      ...demo,
+      trustLevel: 'T1' as const,
+      buyerPages,
+      site: { ...demo.site, settings: { ...demo.site.settings, locales: ['en', 'zh-CN'] as ('en' | 'zh-CN')[] } },
+    }
+    return compileStaticSiteRelease({ ...input, ...change(input) } as typeof demo, FULL_BLOCK_REGISTRY).files
+  }
+
+  it('lists the generated pages on site pages and buyer pages in every language, and in the sitemap', () => {
+    const files = compile()
+    for (const prefix of ['', 'zh-CN/']) {
+      const at = prefix ? '/zh-CN' : ''
+      const home = menus(files, `${prefix}index.html`)
+      expect(home.filter((href) => href === `${at}/factory`)).toHaveLength(1)
+      expect(home.filter((href) => href === `${at}/downloads`)).toHaveLength(1)
+      expect(home).not.toContain(`${at}/oem-odm`)
+      expect(menus(files, `${prefix}inquiry-basket/index.html`)).toEqual(home)
+      expect(menus(files, `${prefix}factory/index.html`)).toEqual(home)
+      expect(files['sitemap.xml']?.content).toContain(`${at}/factory</loc>`)
+    }
+  })
+  it('adds nothing twice when the saved menu already has the address, and leaves that menu as saved', () => {
+    let saved: unknown
+    let used: unknown
+    const files = compile((input) => {
+      const nav = [...input.site.settings.header.nav, { label: { en: 'Our works' }, link: { kind: 'url', href: `${input.baseUrl}/factory` } }]
+      saved = structuredClone(nav)
+      used = nav
+      return { site: { ...input.site, settings: { ...input.site.settings, header: { ...input.site.settings.header, nav } } } }
+    })
+    for (const path of ['index.html', 'inquiry-basket/index.html']) expect(menus(files, path).filter((href) => href?.endsWith('/factory'))).toHaveLength(1)
+    expect(used).toEqual(saved)
+  })
+})
+
 interface Win {
   document: {
     documentElement: { innerHTML: string }

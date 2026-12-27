@@ -69,7 +69,7 @@ export interface BuyerPagesCompileInput {
   readonly privacyCenter?: Omit<PrivacyCookieDsarPageInput, keyof BuyerPageShellOptions>
   readonly quotes?: readonly BuyerQuoteBundleInput[]
   readonly quoteCheckoutEntry?: BuyerQuoteCheckoutEntryConfig
-  /** 买家页主导航照抄站点自己的菜单；生成的工厂 / 定制 / 下载页接在其后 */
+  /** 每个页面同一套主导航：站点自己的菜单，其后是本版生成的工厂 / 定制 / 下载页 */
   readonly siteNavigation?: boolean
   /** 平台固定的流程文案在其他语言下的版本（质检环节、打样流程），按语言覆盖 factory / oemOdm 里的同名字段 */
   readonly localized?: Readonly<
@@ -88,37 +88,18 @@ export interface AppendBuyerTemplatePagesParams {
   readonly sitemapRoutes: string[]
   /** per language, the products a buyer may put in the basket */
   readonly basketProducts?: ReadonlyMap<SiteLocale, readonly BasketCatalogEntry[]>
-  /** per language, the site header's menu with its links resolved */
+  /** per language, the menu the site pages show, links resolved */
   readonly siteNav?: ReadonlyMap<SiteLocale, readonly { readonly label: string; readonly href: string }[]>
 }
 
-/** The generated pages a site menu cannot name, since they are not site pages. */
-const GENERATED_NAV_ROUTES: readonly string[] = ['/factory', '/oem-odm', '/downloads']
-
-/** Replaces the template's fixed menu with the site's own, keeping the template's entries for generated pages. */
-function applySiteNavigation(
-  html: string,
-  items: readonly { readonly label: string; readonly href: string }[],
-  baseRoute: string,
-  locale: SiteLocale,
-  defaultLocale: SiteLocale,
-  sitePageFiles: ReadonlySet<string>,
-): string {
-  return html.replace(/<ul class="bt-nav-list">([\s\S]*?)<\/ul>/, (_m, inner: string) => {
-    const listed = new Set(items.map((item) => normalizeRoutePath(item.href)))
-    const current = normalizeRoutePath(localizedRoute(baseRoute, locale, defaultLocale))
-    const own = items.map((item) => {
-      const mark = normalizeRoutePath(item.href) === current ? ' aria-current="page"' : ''
-      return `<li><a href="${escapeHtml(item.href)}"${mark}>${escapeHtml(item.label)}</a></li>`
-    })
-    const generated = (inner.match(/<li>[\s\S]*?<\/li>/g) ?? []).filter((li) => {
-      const route = /href="([^"]*)"/.exec(li)?.[1] ?? ''
-      const locRoute = localizedRoute(route, locale, defaultLocale)
-      // a page the merchant made at that address is linked only if their menu links it
-      return GENERATED_NAV_ROUTES.includes(route) && !listed.has(normalizeRoutePath(locRoute)) && !sitePageFiles.has(routeToHtmlFilePath(locRoute))
-    })
-    return `<ul class="bt-nav-list">\n${[...own, ...generated].join('\n')}\n</ul>`
+/** Replaces the template's fixed menu with the one the site pages show. */
+function applySiteNavigation(html: string, items: readonly { readonly label: string; readonly href: string }[], currentRoute: string): string {
+  const current = normalizeRoutePath(currentRoute)
+  const list = items.map((item) => {
+    const mark = normalizeRoutePath(item.href) === current ? ' aria-current="page"' : ''
+    return `<li><a href="${escapeHtml(item.href)}"${mark}>${escapeHtml(item.label)}</a></li>`
   })
+  return html.replace(/<ul class="bt-nav-list">[\s\S]*?<\/ul>/, () => `<ul class="bt-nav-list">\n${list.join('\n')}\n</ul>`)
 }
 
 const QUOTE_TOKEN_RE = /^[A-Za-z0-9_-]{24,128}$/
@@ -644,7 +625,6 @@ export function appendBuyerTemplatePages(params: AppendBuyerTemplatePagesParams)
   }
 
   const themePreset = inferThemePreset(theme, buyerPages?.themePreset)
-  const sitePageFiles = new Set(Object.keys(files))
 
   for (const locale of settings.locales) {
     const brandName = inferBrandName(settings, locale, buyerPages?.brandName)
@@ -678,7 +658,7 @@ export function appendBuyerTemplatePages(params: AppendBuyerTemplatePagesParams)
 
       const templateHtml = planned.render(locale, shell, availableRoutes)
       const siteNav = buyerPages?.siteNavigation ? params.siteNav?.get(locale) : undefined
-      const rawHtml = siteNav?.length ? applySiteNavigation(templateHtml, siteNav, planned.baseRoute, locale, defaultLocale, sitePageFiles) : templateHtml
+      const rawHtml = siteNav?.length ? applySiteNavigation(templateHtml, siteNav, locRoute) : templateHtml
       const noInlineJsHtml = extractInlineScriptsToAssets(rawHtml, files)
       const pageNoindex = siteNoindex || !planned.indexable
       const canonicalUrl = `${baseUrl}${locRoute}`

@@ -31,7 +31,7 @@ import { type BreadcrumbScope, type BreadcrumbScopes, canAnnotateBreadcrumb, pub
 import { type BasketCatalogEntry, basketAddLinkHtml } from './buyer-basket-add.ts'
 import { type BuyerChatWidgetAssets, getBuyerChatWidgetAssets, getBuyerChatWidgetCopy, renderBuyerChatWidgetHtml } from './buyer-chat-widget.ts'
 import { getBuyerInquiryFlowAssets, renderBuyerInquiryFlowMainHtml } from './buyer-inquiry-flow.ts'
-import { basketCopy } from './buyer-pages-templates.ts'
+import { basketCopy, generatedPageNavLabels } from './buyer-pages-templates.ts'
 import { appendBuyerTemplatePages, type BuyerPagesCompileInput } from './buyer-site-pages.ts'
 import { ALL_BLOCKS } from './extended-blocks.ts'
 import {
@@ -94,6 +94,8 @@ interface CompileContext {
   readonly settings: SiteSettings
   readonly locale: SiteLocale
   readonly pagesById: ReadonlyMap<string, SitePageInput>
+  /** menu entries for the generated pages, after the saved menu */
+  readonly generatedNav: readonly NavEntry[]
   readonly confirmedFacts: ReadonlyMap<string, FactRecord>
   readonly assets: ReadonlyMap<string, RenderAssetMeta>
   readonly publicProductsById: ReadonlyMap<string, ResolvedPublicProductCard>
@@ -2525,13 +2527,48 @@ function resolveLinkHrefForLocale(
   }
 }
 
-/** The header menu as buyer template pages show it. They have no inline form, so an inquiry link goes to /inquiry. */
-function resolveSiteNav(settings: SiteSettings, locale: SiteLocale, pagesById: ReadonlyMap<string, SitePageInput>) {
+interface NavEntry {
+  readonly label: string
+  readonly href: string
+}
+
+/** The saved header menu with its links resolved for one language. */
+function resolveSiteNav(settings: SiteSettings, locale: SiteLocale, pagesById: ReadonlyMap<string, SitePageInput>): readonly NavEntry[] {
   const { defaultLocale } = settings
-  return settings.header.nav.flatMap((item) => {
-    const { href } = resolveLinkHrefForLocale(item.link, locale, defaultLocale, pagesById)
-    if (href === '#') return []
-    return [{ label: localizeText(item.label, locale, defaultLocale, 'Link'), href: href === '#inquiry' ? '/inquiry' : href }]
+  return settings.header.nav.map((item) => ({
+    label: localizeText(item.label, locale, defaultLocale, 'Link'),
+    href: resolveLinkHrefForLocale(item.link, locale, defaultLocale, pagesById).href,
+  }))
+}
+
+/**
+ * The factory, OEM and downloads pages generated from the merchant's content are not site pages, so the saved menu
+ * cannot name them. Returns those this release has and the menu does not already link; the saved menu is not changed.
+ */
+function generatedNavEntries(
+  input: CompileInput,
+  settings: SiteSettings,
+  locale: SiteLocale,
+  baseUrl: string,
+  pagesById: ReadonlyMap<string, SitePageInput>,
+): readonly NavEntry[] {
+  const buyerPages = input.buyerPages
+  if (!buyerPages?.siteNavigation) return []
+  const { defaultLocale } = settings
+  const address = (href: string) => normalizeCatalogRoutePath(href.startsWith(`${baseUrl}/`) ? href.slice(baseUrl.length) : href)
+  const linked = new Set(resolveSiteNav(settings, locale, pagesById).map((entry) => address(entry.href)))
+  const labels = generatedPageNavLabels(locale)
+  return (
+    [
+      ['/factory', buyerPages.factory, labels.factory],
+      ['/oem-odm', buyerPages.oemOdm, labels.oem],
+      ['/downloads', buyerPages.downloadsFaq, labels.downloads],
+    ] as const
+  ).flatMap(([route, content, label]) => {
+    const href = localizedRoute(route, locale, defaultLocale)
+    // the merchant's own page at that address is linked only if their menu links it
+    const taken = input.site.pages.some((page) => page.route === route)
+    return content && !taken && !linked.has(address(href)) && !linked.has(route) ? [{ label, href }] : []
   })
 }
 
@@ -2725,13 +2762,11 @@ function renderHeader(ctx: CompileContext, currentRoute: string): string {
     : `<span>${escapeHtml(localizeText(settings.header.name, locale, defLoc, HOME_LINK_LABEL[locale]))}</span>`
   // An image-only link still needs a name when its brand artwork is decorative.
   const homeName = logo && !resolvedImageAlt(logo.alt, ctx.assets.get(logo.assetId)).trim() ? ` aria-label="${HOME_LINK_LABEL[locale]}"` : ''
-  const navHtml = settings.header.nav
-    .map((item) => {
-      const label = localizeText(item.label, locale, defLoc, 'Link')
-      const { href } = resolveLinkHref(item.link, ctx)
-      return `<li><a href="${escapeHtml(href)}">${escapeHtml(label)}</a></li>`
-    })
-    .join('')
+  const saved = settings.header.nav.map((item) => ({
+    label: localizeText(item.label, locale, defLoc, 'Link'),
+    href: resolveLinkHref(item.link, ctx).href,
+  }))
+  const navHtml = [...saved, ...ctx.generatedNav].map((entry) => `<li><a href="${escapeHtml(entry.href)}">${escapeHtml(entry.label)}</a></li>`).join('')
 
   let langHtml = ''
   if (settings.header.languageSwitcher && settings.locales.length > 1) {
@@ -3120,6 +3155,7 @@ export function compileSinglePageForLocale(
   const route = localizedRoute(page.route, locale, resolvedSettings.defaultLocale)
   const canonicalUrl = `${plan.baseUrl}${route}`
   const ctx: CompileContext = {
+    generatedNav: generatedNavEntries(input, resolvedSettings, locale, plan.baseUrl, plan.pagesById),
     settings: resolvedSettings,
     breadcrumbScope: plan.siteNoindex || !plan.breadcrumbScopes.get(locale)?.pageIds.has(page.id) ? undefined : plan.breadcrumbScopes.get(locale),
     locale,
@@ -3308,6 +3344,7 @@ export function renderSiteShellDocument(options: SiteShellDocumentOptions): stri
   const canonicalUrl = `${plan.baseUrl}${locRoute}`
   const shellHasInquiryAnchor = /\bid="inquiry"(?:\s|>)/.test(mainHtml)
   const ctx: CompileContext = {
+    generatedNav: generatedNavEntries(input, resolvedSettings, locale, plan.baseUrl, plan.pagesById),
     settings: resolvedSettings,
     breadcrumbScope: undefined,
     locale,
@@ -3419,7 +3456,16 @@ export function appendBuyerPagesToRelease(
     siteNoindex: plan.siteNoindex,
     files,
     sitemapRoutes,
-    siteNav: new Map(plan.validatedSettings.locales.map((locale) => [locale, resolveSiteNav(plan.validatedSettings, locale, plan.pagesById)])),
+    // Buyer template pages have no inline form, so an inquiry link goes to /inquiry
+    siteNav: new Map(
+      plan.validatedSettings.locales.map((locale) => [
+        locale,
+        [
+          ...resolveSiteNav(plan.validatedSettings, locale, plan.pagesById),
+          ...generatedNavEntries(input, plan.validatedSettings, locale, plan.baseUrl, plan.pagesById),
+        ].flatMap((entry) => (entry.href === '#' ? [] : [entry.href === '#inquiry' ? { ...entry, href: '/inquiry' } : entry])),
+      ]),
+    ),
   })
 }
 

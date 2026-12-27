@@ -1395,6 +1395,12 @@ export function basketCopy(locale: SiteLocale): { readonly add: string; readonly
   return { add: copy.catalogAddBasket, nav: copy.navBasket }
 }
 
+/** Menu words for the generated pages, as the header of every published page shows them. */
+export function generatedPageNavLabels(locale: SiteLocale): { readonly factory: string; readonly oem: string; readonly downloads: string } {
+  const copy = getCopy(locale)
+  return { factory: copy.navFactory, oem: copy.navOem, downloads: copy.navDownloads }
+}
+
 // 隐私中心：Cookie 选择写入 sp_buyer_consent（格式同 buyer-cookie-consent-panel.ts）；数据请求按 JSON 提交。
 const PRIVACY_CENTER_JS = [
   '(()=>{const st=document.getElementById("cookie-status");const box=document.getElementById("cookies");',
