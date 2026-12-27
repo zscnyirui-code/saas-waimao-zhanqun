@@ -89,6 +89,7 @@ function makeApiRequest(path: string, method = 'GET', jsonBody?: unknown): Reque
     method,
     headers: {
       get: (name: string) => map.get(name.toLowerCase()) ?? null,
+      has: (name: string) => map.has(name.toLowerCase()),
     },
     body: text !== null ? new Response(text).body : null,
   } as unknown as Request

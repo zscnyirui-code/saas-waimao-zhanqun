@@ -137,11 +137,23 @@ export function scrubUuidText(input: string, fallbackPrefix = 'Ref'): string {
   return trimmed.replace(RAW_UUID_GLOBAL_RE, (uuid) => formatShortRefCode(uuid))
 }
 
+const PLACEHOLDER_COMPANY_SET = new Set(['—', '–', '--', '-', 'n/a'])
+
 function cleanOptionalText(raw: unknown, fallbackPrefix?: string): string | null {
   if (typeof raw !== 'string') return null
   const trimmed = raw.trim()
   if (!trimmed) return null
   return scrubUuidText(trimmed, fallbackPrefix)
+}
+
+function cleanCompanyText(raw: unknown): string | null {
+  if (isPlainRecord(raw)) {
+    return cleanCompanyText(raw.name)
+  }
+  if (typeof raw !== 'string') return null
+  const trimmed = raw.trim()
+  if (!trimmed || PLACEHOLDER_COMPANY_SET.has(trimmed.toLowerCase())) return null
+  return scrubUuidText(trimmed)
 }
 
 function extractIsoDay(raw: unknown): string | null {
@@ -171,7 +183,7 @@ function normalizeContactStage(raw: unknown): ContactStageKey {
   const upper = typeof raw === 'string' ? raw.trim().toUpperCase() : ''
   if (upper === 'NEW_LEAD' || upper === 'NEWLEAD') return 'NEW_LEAD'
   if (upper === 'WON') return 'WON'
-  if (upper === 'DORMANT') return 'DORMANT'
+  if (upper === 'DORMANT' || upper === 'ARCHIVED') return 'DORMANT'
   if (upper === 'BLOCKED') return 'BLOCKED'
   return 'ACTIVE'
 }
@@ -268,17 +280,19 @@ export function parseContactsPayload(payload: unknown, fallbackLabel: string): M
       cleanOptionalText(row.name, fallbackLabel) ??
       cleanOptionalText(row.fullName, fallbackLabel) ??
       cleanOptionalText(row.contactName, fallbackLabel) ??
+      cleanOptionalText(row.buyerName, fallbackLabel) ??
       `${fallbackLabel} ${refCode}`
 
     const rawOwnerName = cleanOptionalText(row.ownerName) ?? cleanOptionalText(row.assigneeName)
-    const rawAssigneeId = typeof row.assigneeId === 'string' ? row.assigneeId.trim() : ''
+    const rawAssigneeId = typeof row.assigneeId === 'string' ? row.assigneeId.trim() : typeof row.ownerId === 'string' ? row.ownerId.trim() : ''
     const resolvedOwner = rawOwnerName ?? (rawAssigneeId ? (memberNameById.get(rawAssigneeId) ?? formatShortRefCode(rawAssigneeId)) : null)
 
     items.push({
       rawId,
       refCode,
       displayName: candidateName,
-      companyName: cleanOptionalText(row.company) ?? cleanOptionalText(row.companyName),
+      companyName:
+        cleanCompanyText(row.companyName) ?? cleanCompanyText(row.company) ?? cleanCompanyText(row.buyerCompany) ?? cleanCompanyText(row.organization),
       email: cleanOptionalText(row.email),
       phone: cleanOptionalText(row.phone),
       country: cleanOptionalText(row.country) ?? cleanOptionalText(row.countryCode),

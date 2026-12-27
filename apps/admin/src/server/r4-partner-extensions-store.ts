@@ -105,6 +105,73 @@ export const EXTENSION_CATALOG: readonly {
   },
 ]
 
+export interface OutsideConnectorCatalogItem {
+  readonly code: string
+  readonly connected: boolean
+  readonly href?: string
+  readonly countKind?: 'open_api_keys' | 'webhooks'
+  readonly enName: string
+  readonly zhName: string
+  readonly enDesc: string
+  readonly zhDesc: string
+}
+
+export const OUTSIDE_CONNECTOR_CATALOG: readonly OutsideConnectorCatalogItem[] = [
+  {
+    code: 'G6_OPEN_API_V1',
+    connected: true,
+    href: '/settings/data-api',
+    countKind: 'open_api_keys',
+    enName: 'Read-Only Open API v1 (X-API-Key)',
+    zhName: '只读开放接口 Open API v1（X-API-Key）',
+    enDesc: 'Live PostgreSQL-backed read-only REST & CSV pulls across facts, products, inquiries, customers, quotes, ledger, and trade-show leads.',
+    zhDesc: '已接通 PostgreSQL 真实只读密钥鉴权，支持拉取事实、产品、询盘、客户、报价、流水与展会线索 JSON/CSV。',
+  },
+  {
+    code: 'G6_STANDARD_WEBHOOKS_HMAC',
+    connected: true,
+    href: '/settings/data-api',
+    countKind: 'webhooks',
+    enName: 'Standard Webhooks HTTPS Delivery (HMAC-SHA256)',
+    zhName: 'Standard Webhooks 签名事件推送（HMAC-SHA256）',
+    enDesc: 'Live DNS-SSRF-guarded HTTPS POST delivery signed with X-Webhook-Timestamp + X-Webhook-Signature on inquiry, quote, publish, and payment events.',
+    zhDesc: '已接通防 SSRF 签发投递（X-Webhook-Timestamp + X-Webhook-Signature），实时推送新询盘、报价、发布与收款事件。',
+  },
+  {
+    code: 'I8_HUBSPOT_OAUTH',
+    connected: false,
+    enName: 'HubSpot CRM Native OAuth Connector',
+    zhName: 'HubSpot CRM 原生 OAuth 双向连接器',
+    enDesc: 'Native HubSpot OAuth two-way sync is not connected. Bridge events via Trigger.dev (Apache-2.0) or self-hosted n8n using Standard Webhooks.',
+    zhDesc: '平台内置 HubSpot OAuth 双向同步尚未接入；建议使用 Trigger.dev（Apache-2.0）或自托管 n8n 订阅本工作区签名 Webhook 对接。',
+  },
+  {
+    code: 'I8_SALESFORCE_OAUTH',
+    connected: false,
+    enName: 'Salesforce CRM Native OAuth Connector',
+    zhName: 'Salesforce CRM 原生 OAuth 双向连接器',
+    enDesc: 'Native Salesforce OAuth sync is not connected. Route signed webhook events and Open API v1 reads through Trigger.dev (Apache-2.0) or n8n.',
+    zhDesc: '平台内置 Salesforce OAuth 同步尚未接入；建议通过 Trigger.dev（Apache-2.0）或 n8n 消费签名 Webhook 与只读 Open API v1。',
+  },
+  {
+    code: 'I8_ERP_TWO_WAY',
+    connected: false,
+    enName: 'SAP / NetSuite / Odoo Two-Way ERP Sync',
+    zhName: 'SAP / NetSuite / Odoo ERP 原生双向同步',
+    enDesc:
+      'Direct bi-directional ERP adapter is not connected. Run governed Trigger.dev (Apache-2.0) jobs or n8n workflows against Open API v1 & CSV exports.',
+    zhDesc: '内置 ERP 双向适配器尚未接入；建议使用受治理开源方案 Trigger.dev（Apache-2.0）或 n8n 调用只读 Open API v1 与签名 Webhook。',
+  },
+  {
+    code: 'I8_MANAGED_IPAAS',
+    connected: false,
+    enName: 'Managed Zapier / Make App Directory Listing',
+    zhName: 'Zapier / Make 官方应用市场托管连接器',
+    enDesc: 'Public Zapier / Make marketplace OAuth app is not connected. Point any HTTPS webhook trigger in n8n or Trigger.dev to your workspace endpoints.',
+    zhDesc: 'Zapier / Make 市场托管 OAuth 应用尚未接入；可将工作区签名 HTTPS Webhook 直接投递至 n8n 或 Trigger.dev 的 Webhook 触发器。',
+  },
+]
+
 export type CommissionPolicyReadState = 'verified' | 'missing_row' | 'query_failed'
 export type TenantDomainReadState = 'verified' | 'query_failed'
 
@@ -141,6 +208,8 @@ export interface R4PartnersAndExtensionsSnapshot {
   readonly commissionRateBps: number | null
   readonly commissionCollectionMode: string
   readonly commissionAdvanceNoticeDays: number | null
+  readonly activeOpenApiKeysCount: number | null
+  readonly activeWebhooksCount: number | null
 }
 
 /**
@@ -168,6 +237,8 @@ export async function loadR4PartnersAndExtensions(session: AdminSession): Promis
       commissionRateBps: null,
       commissionCollectionMode: 'UNKNOWN',
       commissionAdvanceNoticeDays: null,
+      activeOpenApiKeysCount: null,
+      activeWebhooksCount: null,
     }
   }
 
@@ -256,6 +327,28 @@ export async function loadR4PartnersAndExtensions(session: AdminSession): Promis
     commissionPolicyState = 'query_failed'
   }
 
+  let activeOpenApiKeysCount: number | null = null
+  let activeWebhooksCount: number | null = null
+  if (canManagePartners) {
+    try {
+      const countsRes = await db.asTenant(ctx, (tx) =>
+        tx.query<{ open_api_keys: number; webhooks: number }>(
+          `SELECT (SELECT count(*)::int FROM tenant_open_api_key WHERE tenant_id = $1::uuid AND revoked_at IS NULL) AS open_api_keys,
+                  (SELECT count(*)::int FROM tenant_webhook_endpoint WHERE tenant_id = $1::uuid AND active = true) AS webhooks`,
+          [session.tenantId],
+        ),
+      )
+      const row = countsRes.rows[0]
+      if (row && typeof row.open_api_keys === 'number' && typeof row.webhooks === 'number') {
+        activeOpenApiKeysCount = row.open_api_keys
+        activeWebhooksCount = row.webhooks
+      }
+    } catch {
+      activeOpenApiKeysCount = null
+      activeWebhooksCount = null
+    }
+  }
+
   return {
     partners,
     partnersReadState,
@@ -270,5 +363,7 @@ export async function loadR4PartnersAndExtensions(session: AdminSession): Promis
     commissionRateBps,
     commissionCollectionMode,
     commissionAdvanceNoticeDays,
+    activeOpenApiKeysCount,
+    activeWebhooksCount,
   }
 }

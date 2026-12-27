@@ -175,26 +175,63 @@ export function MobileFunnelWorkbench({ locale, initialPeriod, initialChannel, r
   const tsLoaded = typeof tsState === 'object'
   const tpLoaded = typeof tpState === 'object'
 
-  const pvWindow = pvLoaded ? summarizeFunnelPageviews(stored?.days ?? pvState.items, period, stored?.until ?? referenceUtcDay) : null
-  const filteredTraffic = tsLoaded ? filterTrafficSources(tsState.sources, channel) : { rows: [], totalKnownViews: null }
-  const rankedProducts = tpLoaded
-    ? buildRankedFunnelProducts(tpState.products, copy.topProducts.itemPrefix, tpState.totalProductViews)
-    : { rows: [], totalTopViews: null }
-
   const storedWindow = stored?.windows[period]
+  const hasStoredTrafficSources = Boolean(storedWindow && Array.isArray(storedWindow.trafficSources))
+  const hasStoredTopProducts = Boolean(storedWindow && Array.isArray(storedWindow.topProducts))
+
+  const activeStoredDays = stored ? (channel === 'ALL' ? stored.days : (stored.daysByChannel?.[channel] ?? [])) : null
+  const pvWindow = stored
+    ? summarizeFunnelPageviews(activeStoredDays, period, stored.until)
+    : pvLoaded
+      ? summarizeFunnelPageviews(pvState.items, period, referenceUtcDay)
+      : null
+
+  const filteredTraffic = hasStoredTrafficSources
+    ? filterTrafficSources(storedWindow?.trafficSources ?? [], channel)
+    : tsLoaded
+      ? filterTrafficSources(tsState.sources, channel)
+      : { rows: [], totalKnownViews: null }
+
+  const activeStoredProductViews = storedWindow ? (channel === 'ALL' ? storedWindow.productViews : (storedWindow.productViewsByChannel?.[channel] ?? 0)) : 0
+
+  const rankedProducts = hasStoredTopProducts
+    ? buildRankedFunnelProducts(
+        channel === 'ALL' ? (storedWindow?.topProducts ?? []) : (storedWindow?.topProductsByChannel?.[channel] ?? []),
+        copy.topProducts.itemPrefix,
+        String(activeStoredProductViews),
+      )
+    : tpLoaded
+      ? buildRankedFunnelProducts(tpState.products, copy.topProducts.itemPrefix, tpState.totalProductViews)
+      : { rows: [], totalTopViews: null }
+
+  const activeStoredVisits = storedWindow ? (channel === 'ALL' ? storedWindow.visits : Number(pvWindow?.observedSum ?? 0)) : 0
 
   const activeFilter = hasActiveFunnelFilter(period, channel)
-  const channelFilteredEmpty = channel !== 'ALL' && tsLoaded && filteredTraffic.rows.length === 0
-  const periodFilteredEmpty = period !== '30d' && pvLoaded && (pvWindow?.windowRows.length ?? 0) === 0
-  const showFilteredEmptyA09 = activeFilter && (channelFilteredEmpty || periodFilteredEmpty)
+  const hasAnyStoredActivity = stored
+    ? FUNNEL_PERIODS.some((key) => {
+        const w = stored.windows[key]
+        return w.visits > 0 || w.productViews > 0 || w.inquiries > 0 || w.quotes > 0 || w.deals > 0
+      })
+    : false
+  const storedWindowHasActivity = storedWindow
+    ? activeStoredVisits > 0 ||
+      activeStoredProductViews > 0 ||
+      (channel === 'ALL' && (storedWindow.inquiries > 0 || storedWindow.quotes > 0 || storedWindow.deals > 0))
+    : false
+
+  const channelFilteredEmpty = channel !== 'ALL' && (hasStoredTrafficSources || tsLoaded) && filteredTraffic.rows.length === 0
+  const periodFilteredEmpty = period !== '30d' && (Boolean(stored) || pvLoaded) && (pvWindow?.windowRows.length ?? 0) === 0
+  const showFilteredEmptyA09 = stored
+    ? activeFilter && hasAnyStoredActivity && !storedWindowHasActivity
+    : activeFilter && (channelFilteredEmpty || periodFilteredEmpty)
 
   const stagePageviewsText =
     pvState === 'loading' ? copy.common.loading : typeof pvState === 'string' ? copy.metrics.loadFailed : (pvWindow?.observedSum ?? copy.metrics.unknown)
 
-  const stageVisitsText = storedWindow ? String(storedWindow.visits) : stagePageviewsText
+  const stageVisitsText = storedWindow ? String(activeStoredVisits) : stagePageviewsText
 
   const stageProductViewsText = storedWindow
-    ? String(storedWindow.productViews)
+    ? String(activeStoredProductViews)
     : tpState === 'loading'
       ? copy.common.loading
       : typeof tpState === 'string'
@@ -202,7 +239,9 @@ export function MobileFunnelWorkbench({ locale, initialPeriod, initialChannel, r
         : (rankedProducts.totalTopViews ?? copy.metrics.unknown)
 
   const stageInquiriesText = storedWindow
-    ? String(storedWindow.inquiries)
+    ? channel === 'ALL'
+      ? String(storedWindow.inquiries)
+      : copy.metrics.unknown
     : pvState === 'loading'
       ? copy.common.loading
       : pvLoaded
@@ -210,7 +249,9 @@ export function MobileFunnelWorkbench({ locale, initialPeriod, initialChannel, r
         : copy.metrics.unknown
 
   const firstResponseText = storedWindow
-    ? (storedWindow.firstResponseMinutes ?? copy.metrics.unknown)
+    ? channel === 'ALL'
+      ? (storedWindow.firstResponseMinutes ?? copy.metrics.unknown)
+      : copy.metrics.unknown
     : pvState === 'loading'
       ? copy.common.loading
       : pvLoaded
@@ -218,21 +259,38 @@ export function MobileFunnelWorkbench({ locale, initialPeriod, initialChannel, r
         : copy.metrics.unknown
 
   const formDropOffText = storedWindow
-    ? (storedWindow.formDropOffs ?? copy.metrics.unknown)
+    ? channel === 'ALL'
+      ? (storedWindow.formDropOffs ?? copy.metrics.unknown)
+      : (storedWindow.formDropOffsByChannel?.[channel] ?? copy.metrics.unknown)
     : pvState === 'loading'
       ? copy.common.loading
       : pvLoaded
         ? (pvState.formDropOffCount ?? copy.metrics.unknown)
         : copy.metrics.unknown
 
-  const observedSumText =
-    pvState === 'loading' ? copy.common.loading : typeof pvState === 'string' ? copy.metrics.loadFailed : (pvWindow?.observedSum ?? copy.metrics.unknown)
+  const observedSumText = stored
+    ? (pvWindow?.observedSum ?? '0')
+    : pvState === 'loading'
+      ? copy.common.loading
+      : typeof pvState === 'string'
+        ? copy.metrics.loadFailed
+        : (pvWindow?.observedSum ?? copy.metrics.unknown)
 
-  const observedDaysText =
-    pvState === 'loading' ? copy.common.loading : typeof pvState === 'string' ? copy.metrics.loadFailed : String(pvWindow?.observedDays ?? 0)
+  const observedDaysText = stored
+    ? String(pvWindow?.observedDays ?? 0)
+    : pvState === 'loading'
+      ? copy.common.loading
+      : typeof pvState === 'string'
+        ? copy.metrics.loadFailed
+        : String(pvWindow?.observedDays ?? 0)
 
-  const unrecordedDaysText =
-    pvState === 'loading' ? copy.common.loading : typeof pvState === 'string' ? copy.metrics.loadFailed : String(pvWindow?.unrecordedDays ?? 0)
+  const unrecordedDaysText = stored
+    ? String(pvWindow?.unrecordedDays ?? 0)
+    : pvState === 'loading'
+      ? copy.common.loading
+      : typeof pvState === 'string'
+        ? copy.metrics.loadFailed
+        : String(pvWindow?.unrecordedDays ?? 0)
 
   const renderLoadingBlock = () => (
     <div aria-busy="true" className="mt-3 flex items-center gap-3 rounded-[var(--radius-control)] bg-surface-muted p-3.5 text-xs text-ink-muted">
@@ -427,7 +485,7 @@ export function MobileFunnelWorkbench({ locale, initialPeriod, initialChannel, r
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <p className="type-caption font-medium text-ink-muted">{copy.stored[key].step}</p>
                     <span data-funnel-value={`stage-${key}`} className="font-mono text-lg font-bold text-ink tabular-nums [overflow-wrap:anywhere]">
-                      {storedWindow[key]}
+                      {channel === 'ALL' ? storedWindow[key] : copy.metrics.unknown}
                     </span>
                   </div>
                   <p className="mt-1 text-sm font-medium text-ink">{copy.stored[key].title}</p>
@@ -491,7 +549,7 @@ export function MobileFunnelWorkbench({ locale, initialPeriod, initialChannel, r
       {/* Card 3: Traffic Sources Ranking */}
       <section
         data-funnel-module="traffic-sources"
-        data-module-state={tsState === 'loading' ? 'loading' : typeof tsState === 'string' ? 'failed' : 'ready'}
+        data-module-state={hasStoredTrafficSources ? 'ready' : tsState === 'loading' ? 'loading' : typeof tsState === 'string' ? 'failed' : 'ready'}
         className="min-w-0 space-y-3.5 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]"
       >
         <div className="min-w-0 space-y-1">
@@ -499,9 +557,9 @@ export function MobileFunnelWorkbench({ locale, initialPeriod, initialChannel, r
           <p className="text-xs leading-relaxed text-ink-muted [overflow-wrap:anywhere]">{copy.trafficSources.scope}</p>
         </div>
 
-        {tsState === 'loading' ? (
+        {!hasStoredTrafficSources && tsState === 'loading' ? (
           renderLoadingBlock()
-        ) : typeof tsState === 'string' ? (
+        ) : !hasStoredTrafficSources && typeof tsState === 'string' && tsState !== 'loading' ? (
           renderFailureBlock(tsState, 'traffic-sources', 'traffic-sources-status', () => setTsReloadKey((n) => n + 1))
         ) : filteredTraffic.rows.length === 0 ? (
           <p role="status" className="rounded-[var(--radius-control)] border border-line bg-canvas p-3.5 text-xs text-ink-muted [overflow-wrap:anywhere]">
@@ -556,7 +614,7 @@ export function MobileFunnelWorkbench({ locale, initialPeriod, initialChannel, r
       {/* Card 4: Top Products Ranking (UUID-scrubbed) */}
       <section
         data-funnel-module="top-products"
-        data-module-state={tpState === 'loading' ? 'loading' : typeof tpState === 'string' ? 'failed' : 'ready'}
+        data-module-state={hasStoredTopProducts ? 'ready' : tpState === 'loading' ? 'loading' : typeof tpState === 'string' ? 'failed' : 'ready'}
         className="min-w-0 space-y-3.5 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]"
       >
         <div className="min-w-0 space-y-1">
@@ -564,9 +622,9 @@ export function MobileFunnelWorkbench({ locale, initialPeriod, initialChannel, r
           <p className="text-xs leading-relaxed text-ink-muted [overflow-wrap:anywhere]">{copy.topProducts.scope}</p>
         </div>
 
-        {tpState === 'loading' ? (
+        {!hasStoredTopProducts && tpState === 'loading' ? (
           renderLoadingBlock()
-        ) : typeof tpState === 'string' ? (
+        ) : !hasStoredTopProducts && typeof tpState === 'string' && tpState !== 'loading' ? (
           renderFailureBlock(tpState, 'top-products', 'top-products-status', () => setTpReloadKey((n) => n + 1))
         ) : rankedProducts.rows.length === 0 ? (
           <p role="status" className="rounded-[var(--radius-control)] border border-line bg-canvas p-3.5 text-xs text-ink-muted [overflow-wrap:anywhere]">
@@ -599,7 +657,7 @@ export function MobileFunnelWorkbench({ locale, initialPeriod, initialChannel, r
                       {row.rankBadge}
                     </td>
                     <th scope="row" className="py-2.5 pr-2 text-left font-medium text-ink [overflow-wrap:anywhere]">
-                      {(tpLoaded && productNames?.[tpState.products?.[row.rank - 1]?.productId ?? '']) || row.displayLabel}
+                      {productNames?.[row.productId] || row.displayLabel}
                     </th>
                     <td data-col="views" className="py-2.5 pr-2 text-right font-mono font-medium text-ink tabular-nums [overflow-wrap:anywhere]">
                       {row.views ?? copy.metrics.unknown}
@@ -622,7 +680,7 @@ export function MobileFunnelWorkbench({ locale, initialPeriod, initialChannel, r
       {/* Card 5: Daily Pageview Observations & Coverage Honesty */}
       <section
         data-funnel-module="pageviews"
-        data-module-state={pvState === 'loading' ? 'loading' : typeof pvState === 'string' ? 'failed' : 'ready'}
+        data-module-state={stored ? 'ready' : pvState === 'loading' ? 'loading' : typeof pvState === 'string' ? 'failed' : 'ready'}
         className="min-w-0 space-y-3.5 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]"
       >
         <div className="min-w-0 space-y-1">
@@ -661,13 +719,19 @@ export function MobileFunnelWorkbench({ locale, initialPeriod, initialChannel, r
           {copy.pageviews.coverageNote}
         </div>
 
-        {pvState === 'loading' ? (
+        {!stored && pvState === 'loading' ? (
           renderLoadingBlock()
-        ) : typeof pvState === 'string' ? (
+        ) : !stored && typeof pvState === 'string' && pvState !== 'loading' ? (
           renderFailureBlock(pvState, 'pageviews', 'pageviews-status', () => setPvReloadKey((n) => n + 1))
         ) : !pvWindow || pvWindow.windowRows.length === 0 ? (
           <p role="status" className="rounded-[var(--radius-control)] border border-line bg-canvas p-3.5 text-xs text-ink-muted [overflow-wrap:anywhere]">
-            {period !== '30d' ? copy.filteredEmpty.title : copy.pageviews.emptyBaseline}
+            {stored
+              ? showFilteredEmptyA09
+                ? copy.filteredEmpty.title
+                : copy.pageviews.emptyBaseline
+              : period !== '30d'
+                ? copy.filteredEmpty.title
+                : copy.pageviews.emptyBaseline}
           </p>
         ) : (
           <div className="min-w-0 overflow-x-auto">

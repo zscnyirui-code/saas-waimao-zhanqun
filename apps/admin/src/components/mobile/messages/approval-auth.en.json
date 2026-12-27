@@ -41,6 +41,8 @@
       "PROFORMA": "Proforma Invoice",
       "SAMPLE": "Sample Quote"
     },
+    "buyerLabel": "Buyer",
+    "buyerUnlinked": "Buyer not linked yet",
     "amountLabel": "Total amount",
     "linesCountLabel": "Line items",
     "incotermLabel": "Incoterm",
