@@ -64,6 +64,7 @@
     "/settings/privacy-dsar": "Open data requests",
     "/settings/enforcement": "Open platform actions"
   },
+  "unreadInquiry": "An inquiry is still unread",
   "events": {
     "security.alert": "Security alert",
     "kyb.decided": "Business verification result",
@@ -81,6 +82,7 @@
     "fact.pending": "Company facts pending confirmation",
     "inquiry.received": "New inquiry",
     "inquiry.buyer_replied": "Buyer replied",
+    "inquiry.assigned": "An inquiry was assigned to you",
     "inquiry.unattended": "Unattended inquiry",
     "quote.approval_requested": "A quote is waiting for your approval",
     "quote.approval_reminder": "A quote approval request expires soon",

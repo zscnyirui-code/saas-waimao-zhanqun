@@ -697,7 +697,7 @@ export function SalesCustomersDesktop({
                     visibleRows.map((row) => (
                       <tr key={row.id} className="ui-interactive hover:bg-surface-hover">
                         <th scope="row" className="type-body-strong px-3 py-3 font-medium text-ink">
-                          {row.company}
+                          {row.companyName ?? row.company}
                         </th>
                         <td className="type-body px-3 py-3 text-ink">{row.contact}</td>
                         <td className="type-body px-3 py-3 text-ink-muted">{row.country}</td>

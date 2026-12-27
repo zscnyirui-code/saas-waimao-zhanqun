@@ -87,6 +87,10 @@ export async function GET(): Promise<Response> {
         : {}),
       // E3-09: a slip the buyer sent; the drawer links to that payment request.
       ...(row.event_type === 'payment.slip_uploaded' && row.payload?.payment_request_id ? { paymentRequestId: row.payload.payment_request_id } : {}),
+      // A6-05 / D2-04: which inquiry an unread reminder or an assignment is about.
+      ...((row.event_type === 'inquiry.assigned' || row.payload?.kind === 'unread') && row.payload?.inquiryId
+        ? { inquiryRef: { id: row.payload.inquiryId, unread: row.payload.kind === 'unread' } }
+        : {}),
       // A6-07: only the inquiry facts leave the payload; the drawer words the title and links to the inquiry.
       ...((row.event_type === 'inquiry.received' || row.event_type === 'inquiry.buyer_replied') && row.payload?.inquiryId
         ? {

@@ -36,6 +36,7 @@ interface Due {
 function title(mail: Due): string {
   if (mail.event_type === 'inquiry.received') return inquiryAlertTitle(mail.locale, mail.payload)
   const copy = mail.locale.startsWith('zh') ? zh : en
+  if (mail.payload.kind === 'unread') return copy.unreadInquiry
   const { currency, amountMicros, balanceMicros } = mail.payload
   if (mail.event_type === 'wallet.topped_up' && currency && amountMicros && balanceMicros) {
     return topupCreditedText(copy, { currency, amountMicros, balanceMicros, sandbox: mail.payload.sandbox === true })

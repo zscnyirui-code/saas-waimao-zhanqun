@@ -39,6 +39,8 @@ export interface DesktopInquiryRow {
 export interface DesktopCustomerRow {
   id: string
   company: string
+  /** The Company column; empty when the buyer gave none. Without it `company` is shown. */
+  companyName?: string
   contact: string
   email: string
   country: string
@@ -107,7 +109,7 @@ export function sortCustomerRows(rows: readonly DesktopCustomerRow[], sort: Sort
   return [...rows].sort((a, b) => {
     switch (sort.key) {
       case 'company':
-        return factor * collator.compare(a.company, b.company)
+        return factor * collator.compare(a.companyName ?? a.company, b.companyName ?? b.company)
       case 'contact':
         return factor * collator.compare(a.contact, b.contact)
       case 'country':

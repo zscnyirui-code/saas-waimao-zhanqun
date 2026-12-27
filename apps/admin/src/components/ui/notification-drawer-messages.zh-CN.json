@@ -64,6 +64,7 @@
     "/settings/privacy-dsar": "打开数据请求",
     "/settings/enforcement": "查看处置与申诉"
   },
+  "unreadInquiry": "有询盘仍未读",
   "events": {
     "security.alert": "安全提醒",
     "kyb.decided": "企业验证结果",
@@ -81,6 +82,7 @@
     "fact.pending": "有待确认的企业事实",
     "inquiry.received": "新询盘",
     "inquiry.buyer_replied": "买家回复了",
+    "inquiry.assigned": "有询盘分配给你",
     "inquiry.unattended": "询盘超时未处理",
     "quote.approval_requested": "有报价等待你审批",
     "quote.approval_reminder": "报价审批请求即将超时",

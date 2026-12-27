@@ -14,6 +14,7 @@ export async function loadCustomerRows(session: { tenantId: string; userId: stri
     const rows: DesktopCustomerRow[] = list.items.map((c) => ({
       id: c.id,
       company: c.company,
+      companyName: c.companyName,
       contact: c.contact,
       email: c.email ?? '—',
       country: c.country ?? '—',

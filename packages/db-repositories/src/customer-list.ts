@@ -5,6 +5,8 @@ import { assertUuidInput } from './helpers.ts'
 export interface CustomerListEntry {
   readonly id: string
   readonly company: string
+  /** The stored company; empty when none is known. `company` falls back to the person for titles. */
+  readonly companyName: string
   readonly contact: string
   readonly email: string | null
   readonly country: string | null
@@ -38,6 +40,7 @@ export async function listCustomersInDb(
     const { rows } = await tx.query<CustomerListEntry & { total: number }>(
       `SELECT c.id,
               coalesce(co.name, c.name, c.email::text, c.phone) AS company,
+              coalesce(co.name, '') AS "companyName",
               coalesce(c.name, c.email::text, c.phone) AS contact,
               c.email, c.country, coalesce(c.data_source, c.source) AS source,
               u.display_name AS owner,

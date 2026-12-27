@@ -22,6 +22,7 @@ export interface RawNotificationItem {
   id: string
   quoteApproval?: { quoteId: string; reason: string | null }
   publishFailure?: { reason: string }
+  inquiryRef?: { id: string; unread: boolean }
   eventType: string | null
   createdAt: string
   paymentRequestId?: string
@@ -66,6 +67,7 @@ export interface NotificationDrawerMessages {
   readBadge: string
   unreadBadge: string
   fallbackEventTitle: string
+  unreadInquiry: string
   approvalsDestinationLabel: string
   topupCreditedTitle: string
   topupSandboxTitle: string
@@ -111,6 +113,7 @@ const rawNotificationItemSchema = z.object({
   paymentRequestId: z.guid().optional(),
   quoteApproval: z.object({ quoteId: z.guid(), reason: z.string().nullable() }).optional(),
   publishFailure: z.object({ reason: z.string() }).optional(),
+  inquiryRef: z.object({ id: z.guid(), unread: z.boolean() }).optional(),
   eventType: z.string().nullable(),
   createdAt: isoTimestampSchema,
   readAt: isoTimestampSchema.nullable(),
@@ -235,7 +238,8 @@ export function toNotificationViewItems(rawItems: readonly RawNotificationItem[]
     const { category, targetHref } = resolveEventRouteAndCategory(raw.eventType)
     const eventTitle = (raw.eventType !== null ? eventMap.get(raw.eventType) : undefined) ?? copy.fallbackEventTitle
     const failureTitle = raw.publishFailure ? (copy.publishFailed[raw.publishFailure.reason] ?? copy.publishFailed.unknown) : undefined
-    const localizedTitle = failureTitle ?? (raw.quoteApproval?.reason ? `${eventTitle}: ${raw.quoteApproval.reason}` : eventTitle)
+    const localizedTitle =
+      (raw.inquiryRef?.unread ? copy.unreadInquiry : failureTitle) ?? (raw.quoteApproval?.reason ? `${eventTitle}: ${raw.quoteApproval.reason}` : eventTitle)
     // Those who decide go to the queue; the author goes back to the quote.
     const decides = raw.eventType === 'quote.approval_requested' || raw.eventType === 'quote.approval_reminder'
     const approval = raw.quoteApproval
@@ -260,13 +264,15 @@ export function toNotificationViewItems(rawItems: readonly RawNotificationItem[]
       readAt: raw.readAt,
       targetHref:
         approvalHref ??
-        (raw.inquiry
-          ? (`/inquiries/${raw.inquiry.id}` as const)
-          : raw.bankAccount
-            ? '/settings/payments'
-            : raw.paymentRequestId
-              ? (`/quotes/payments/${raw.paymentRequestId}` as const)
-              : targetHref),
+        (raw.inquiryRef
+          ? (`/inquiries/${raw.inquiryRef.id}` as const)
+          : raw.inquiry
+            ? (`/inquiries/${raw.inquiry.id}` as const)
+            : raw.bankAccount
+              ? '/settings/payments'
+              : raw.paymentRequestId
+                ? (`/quotes/payments/${raw.paymentRequestId}` as const)
+                : targetHref),
       destinationLabel: approval && decides ? copy.approvalsDestinationLabel : copy.destinations[targetHref],
     }
   })
