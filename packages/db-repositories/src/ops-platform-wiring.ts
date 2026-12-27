@@ -44,6 +44,8 @@ export interface OpsTenantRecord {
   readonly siteStatus: OpsTenantSiteStatus
   /** A site freeze is in force, so restoring a takedown leaves the site FROZEN. */
   readonly siteFreezeActive?: boolean
+  /** A freeze with no enforcement record is in force: only Unfreeze on the tenant page lifts it. */
+  readonly unrecordedSiteFreeze?: boolean
   readonly industryPack: string | null
   readonly industryPackVersion: string | null
   readonly primaryDomain: string | null
@@ -101,6 +103,8 @@ export interface OpsTenantGovernanceMutationInput {
   readonly idempotencyKey?: string | null
   readonly freezeKind?: 'TENANT_FREEZE' | 'SITE_FREEZE'
   readonly staffActionId?: string | null
+  /** Approval of a freeze requested on the enforcement page, run inside the governance transaction. */
+  readonly approveEnforcementFreeze?: (tx: Tx, approval: { staffActionId: string; staffId: string; reason: string }) => Promise<void>
 }
 
 export interface OpsTenantGovernanceMutationResult {
@@ -446,6 +450,7 @@ interface SqlTenantRow {
   readonly status: OpsTenantStatus
   readonly site_status: OpsTenantSiteStatus
   readonly site_freeze_active: boolean
+  readonly unrecorded_site_freeze: boolean
   readonly industry_pack: string | null
   readonly industry_pack_version: string | null
   readonly primary_domain: string | null
@@ -467,6 +472,7 @@ function mapSqlTenantRow(row: SqlTenantRow): OpsTenantRecord {
     status: row.status,
     siteStatus: row.site_status,
     siteFreezeActive: row.site_freeze_active,
+    unrecordedSiteFreeze: row.unrecorded_site_freeze,
     industryPack: row.industry_pack,
     industryPackVersion: row.industry_pack_version,
     primaryDomain: row.primary_domain ?? (row.has_live_release ? defaultPlatformSubdomainForTenant(row.slug, row.id, resolvePlatformRootDomain()) : null),
@@ -489,6 +495,7 @@ async function querySingleTenantRecord(tx: Tx, tenantId: string): Promise<OpsTen
        t.status,
        t.site_status,
        i2_active_site_freeze(t.id) IS NOT NULL AS site_freeze_active,
+       i2_unrecorded_site_freeze(t.id) IS NOT NULL AS unrecorded_site_freeze,
        t.industry_pack,
        t.industry_pack_version,
        (
@@ -688,6 +695,7 @@ export async function listOpsTenantsFromDb(
          t.status,
          t.site_status,
          i2_active_site_freeze(t.id) IS NOT NULL AS site_freeze_active,
+         i2_unrecorded_site_freeze(t.id) IS NOT NULL AS unrecorded_site_freeze,
          t.industry_pack,
          t.industry_pack_version,
          (
@@ -855,9 +863,9 @@ export async function mutateOpsTenantGovernanceInDb(db: Db, input: OpsTenantGove
             throw new AppError('conflict', 'Closed tenant cannot be modified')
           }
 
-          const actionLock = await tx.query<SqlStaffActionRow>(
+          const actionLock = await tx.query<SqlStaffActionRow & { params: { merchantNotice?: string } }>(
             `SELECT
-               id, staff_id, tenant_id, action_type, status, risk_level, review_mode,
+               params, id, staff_id, tenant_id, action_type, status, risk_level, review_mode,
                reason, requested_at, effective_at, reviewed_by, reviewed_at, review_note
              FROM staff_action
              WHERE id = $1::uuid AND tenant_id = $2::uuid
@@ -874,6 +882,21 @@ export async function mutateOpsTenantGovernanceInDb(db: Db, input: OpsTenantGove
           }
           if (pending.action_type !== 'TENANT_FREEZE' && pending.action_type !== 'SITE_FREEZE') {
             throw new AppError('invalid_input', 'staffActionId is not a freeze action')
+          }
+
+          // Requested on the enforcement page: approved the same way from either page, so it is recorded and can be appealed
+          if (pending.action_type === 'SITE_FREEZE' && pending.params.merchantNotice) {
+            if (!input.approveEnforcementFreeze) throw new AppError('conflict', 'Approve this freeze on the enforcement page')
+            await input.approveEnforcementFreeze(tx, { staffActionId, staffId: verified.staffId, reason })
+            const approved = await tx.query<SqlStaffActionRow>(
+              `SELECT id, staff_id, tenant_id, action_type, status, risk_level, review_mode,
+                      reason, requested_at, effective_at, reviewed_by, reviewed_at, review_note
+                 FROM staff_action WHERE id = $1::uuid`,
+              [staffActionId],
+            )
+            const action = approved.rows[0]
+            if (!action) throw new AppError('internal', 'Failed to approve freeze staff_action')
+            return { tenant: await querySingleTenantRecord(tx, tenantId), staffAction: mapSqlStaffActionRow(action) }
           }
 
           const updatedActionRes = await tx.query<SqlStaffActionRow>(
@@ -1069,7 +1092,9 @@ export async function mutateOpsTenantGovernanceInDb(db: Db, input: OpsTenantGove
       }
 
       if (input.operation === 'UNFREEZE') {
-        const nextStatus: OpsTenantStatus = currentTenant.industry_pack !== null ? 'ACTIVE' : 'ONBOARDING'
+        // Only a suspension changes the account status; lifting a site freeze leaves it alone
+        const nextStatus: OpsTenantStatus =
+          currentTenant.status !== 'SUSPENDED' ? currentTenant.status : currentTenant.industry_pack !== null ? 'ACTIVE' : 'ONBOARDING'
         const nextSiteStatus = await demandedSiteStatus(tx, tenantId, true)
 
         const actionRes = await tx.query<SqlStaffActionRow>(

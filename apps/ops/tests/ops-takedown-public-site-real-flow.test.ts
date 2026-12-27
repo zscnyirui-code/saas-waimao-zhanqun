@@ -4,7 +4,10 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { request as httpRequest } from 'node:http'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { createElement as h } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { TenantDetailWorkbench } from '@/components/workbench/tenant-detail'
 import { buildDemoCompileInput } from '../../../apps/renderer/src/demo-site.ts'
 import { writeCompiledReleaseToStaticRoot } from '../../../apps/renderer/src/release-writer.ts'
 import { startStorefrontServer } from '../../../apps/storefront-worker/src/server-runtime.ts'
@@ -328,6 +331,41 @@ describe('Ops enforcement and the public site', () => {
     await status('UNFREEZE')
     await expectDown(503)
     await status('EMERGENCY_RESTORE')
+    await expectOnline(HOST, TENANT)
+  })
+
+  it('records a freeze requested on the enforcement page and approved from the tenant page, so it can be lifted', async () => {
+    await asAdmin()
+    await enforcement({ operation: 'request_freeze', tenantId: TENANT, policyCode: 'FRAUD', merchantNotice: 'Approved from the tenant page.' })
+    await asSecond()
+    await status('APPROVE_FREEZE', { staffActionId: await pendingAction('SITE_FREEZE') })
+    await expectDown(451)
+    const [action] = await rows<{ id: string; merchant_notice: string }>(
+      `SELECT id, merchant_notice FROM enforcement_action WHERE tenant_id = '${TENANT}' AND kind = 'SITE_FREEZE' AND status = 'ACTIVE'`,
+    )
+    expect(action?.merchant_notice).toBe('Approved from the tenant page.')
+    expect(await rows(`SELECT user_id FROM notification WHERE dedupe_key = 'enforcement.issued:${action?.id}'`)).toEqual([{ user_id: OWNER }])
+    await enforcement({ operation: 'lift', actionId: action?.id })
+    await expectOnline(HOST, TENANT)
+  })
+
+  it('offers Unfreeze on the tenant page for a freeze that has no enforcement record', async () => {
+    await asAdmin()
+    await status('REQUEST_FREEZE', { freezeKind: 'SITE_FREEZE' })
+    await asSecond()
+    const approved = await status('APPROVE_FREEZE', { staffActionId: await pendingAction('SITE_FREEZE') })
+    for (const locale of ['en', 'zh-CN']) {
+      const html = renderToStaticMarkup(
+        h(TenantDetailWorkbench, {
+          tenantId: TENANT,
+          locale,
+          liveDetail: { connected: true, detail: { tenant: approved.tenant, edgeRoutes: [], pendingActions: [], recentAuditLogs: [] } },
+        } as never),
+      )
+      expect(html).toContain('data-ops-action="unfreeze-site"')
+    }
+    const after = await status('UNFREEZE')
+    expect(after.tenant).toMatchObject({ unrecordedSiteFreeze: false })
     await expectOnline(HOST, TENANT)
   })
 })
