@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "A5-WALLET-AND-SLIP-FACTS-SHOWN",
+      "title": "The wallet shows the real receiving account and warning line, and Ops can open the transfer slip",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "A5",
+      "deps": [],
+      "accept": "The transfer page shows the saved account and percentage, an inbox entry is claimed only when it exists, finance staff open the slip of a top-up with an audit row, and the company check queue shows real totals"
+    },
+    {
+      "op": "task_note",
+      "id": "A5-WALLET-AND-SLIP-FACTS-SHOWN",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-27",
+      "task": "A5-WALLET-AND-SLIP-FACTS-SHOWN",
+      "title": "The wallet shows the real receiving account and warning line, and Ops can open the transfer slip",
+      "summary": "Wallet transfer and budget pages, notification sweep, Ops top-up slip route and KYB queue totals"
+    }
+  ]
+}
