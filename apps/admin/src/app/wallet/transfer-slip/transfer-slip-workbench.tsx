@@ -227,6 +227,20 @@ export function TransferSlipWorkbench({
     setIsSubmitting(true)
 
     try {
+      let fileContentBase64: string | undefined
+      if (voucherFile?.rawFile && typeof voucherFile.rawFile.arrayBuffer === 'function') {
+        const ab = await voucherFile.rawFile.arrayBuffer()
+        const bytes = new Uint8Array(ab)
+        if (bytes.byteLength > 0) {
+          let binary = ''
+          const chunkSize = 0x8000
+          for (let offset = 0; offset < bytes.byteLength; offset += chunkSize) {
+            binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize))
+          }
+          fileContentBase64 = btoa(binary)
+        }
+      }
+
       const response = await fetch(WALLET_TRANSFER_SLIP_ENDPOINTS.transferSlips, {
         method: 'POST',
         headers: {
@@ -241,6 +255,7 @@ export function TransferSlipWorkbench({
           fileName: validation.payload.fileName,
           fileMimeType: validation.payload.fileMimeType,
           fileSizeBytes: validation.payload.fileSizeBytes,
+          ...(fileContentBase64 ? { fileContentBase64 } : {}),
           voucherCode: validation.payload.voucherCode,
         }),
       })

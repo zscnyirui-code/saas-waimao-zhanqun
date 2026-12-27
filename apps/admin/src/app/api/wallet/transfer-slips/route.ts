@@ -1,11 +1,17 @@
-// A5-05 / A5-06 / ADM-WALLET-REFUND-INVOICE-API：线下转账水单提报 POST /api/wallet/transfer-slips（自动开户锁定币种，落盘 PENDING topup）。
+// A5-05 / A5-06 / D-49：线下转账水单提报 POST /api/wallet/transfer-slips（支持 multipart/form-data 与 base64 JSON 真实文件上传、SHA-256 校验与对象存储落盘）。
+import { publicUrl } from '@platform/access-gate'
 import { AppError } from '@platform/core'
 import { z } from 'zod'
 import { jsonFailure, jsonOk, mapRouteError, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
+import { type AdminSession, currentSession } from '@/server/session'
+import { MAX_TRANSFER_SLIP_UPLOAD_BYTES, type StoredTransferSlipObject, validateAndStoreTransferSlipBytes } from '@/server/wallet-medium-pg'
 import { requireActiveWalletMemberRole, type SupportedWalletCurrency, toIsoString, toShortWalletCode, WALLET_CURRENCIES } from '../_shared'
 
 export const dynamic = 'force-dynamic'
+
+const MAX_JSON_UPLOAD_BODY_BYTES = 15 * 1024 * 1024
+const STRICT_BASE64_RE = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/
 
 const transferSlipBodySchema = z.strictObject({
   currency: z.enum(WALLET_CURRENCIES),
@@ -15,12 +21,12 @@ const transferSlipBodySchema = z.strictObject({
     .transform((v) => v.trim())
     .refine((v) => v.length >= 3 && v.length <= 512 && !v.includes('..') && !v.startsWith('/'))
     .optional(),
-  // 水单页发送的字段：文件本身不上传，所以只记流水号与付款户名，不生成存储键
   slipReferenceNo: z.string().trim().min(4).max(64).optional(),
   payerAccountName: z.string().trim().min(2).max(120).optional(),
   fileName: z.string().max(260).optional(),
   fileMimeType: z.string().max(120).optional(),
-  fileSizeBytes: z.number().int().nonnegative().max(20_000_000).optional(),
+  fileSizeBytes: z.number().int().positive().max(MAX_TRANSFER_SLIP_UPLOAD_BYTES).optional(),
+  fileContentBase64: z.string().min(4).max(14_500_000).optional(),
   voucherCode: z.string().max(64).optional(),
   note: z
     .string()
@@ -29,22 +35,147 @@ const transferSlipBodySchema = z.strictObject({
     .optional(),
 })
 
+interface NormalizedSlipSubmission {
+  readonly session: AdminSession
+  readonly currency: SupportedWalletCurrency
+  readonly amountMinorBig: bigint
+  readonly slipReferenceNo?: string
+  readonly payerAccountName?: string
+  readonly explicitStorageKey?: string
+  readonly note?: string
+  readonly voucherCode?: string
+  readonly rawUpload?: {
+    readonly fileName: string
+    readonly mimeType: string
+    readonly declaredSizeBytes?: number
+    readonly bytes: Uint8Array
+  }
+}
+
+async function parseMultipartSubmission(request: Request): Promise<NormalizedSlipSubmission | Response> {
+  const session = await currentSession()
+  if (!session) return jsonFailure('unauthenticated')
+
+  const url = publicUrl(request)
+  if (request.headers.get('origin') !== url.origin) return jsonFailure('forbidden')
+  if (url.search) return jsonFailure('invalid_input')
+
+  let formData: FormData
+  try {
+    formData = await request.formData()
+  } catch {
+    return jsonFailure('invalid_input')
+  }
+
+  const rawCurrency = String(formData.get('currency') ?? '')
+    .trim()
+    .toUpperCase()
+  const rawAmountMinor = String(formData.get('amountMinor') ?? '').trim()
+  const slipReferenceNo = String(formData.get('slipReferenceNo') ?? '').trim() || undefined
+  const payerAccountName = String(formData.get('payerAccountName') ?? '').trim() || undefined
+  const voucherCode = String(formData.get('voucherCode') ?? '').trim() || undefined
+  const note = String(formData.get('note') ?? '').trim() || undefined
+
+  const fileEntry = formData.get('voucherFile') ?? formData.get('file')
+  if (!(fileEntry instanceof Blob)) {
+    return jsonFailure('invalid_input')
+  }
+
+  const fileName = fileEntry instanceof File && fileEntry.name ? fileEntry.name : 'transfer-slip.pdf'
+  if (fileEntry.size <= 0 || fileEntry.size > MAX_TRANSFER_SLIP_UPLOAD_BYTES) {
+    return jsonFailure('invalid_input')
+  }
+
+  const baseParsed = transferSlipBodySchema.safeParse({
+    currency: rawCurrency,
+    amountMinor: rawAmountMinor,
+    ...(slipReferenceNo ? { slipReferenceNo } : {}),
+    ...(payerAccountName ? { payerAccountName } : {}),
+    ...(voucherCode ? { voucherCode } : {}),
+    ...(note ? { note } : {}),
+  })
+  if (!baseParsed.success || !baseParsed.data.slipReferenceNo) {
+    return jsonFailure('invalid_input')
+  }
+
+  const bytes = new Uint8Array(await fileEntry.arrayBuffer())
+  return {
+    session,
+    currency: baseParsed.data.currency,
+    amountMinorBig: BigInt(String(baseParsed.data.amountMinor)),
+    slipReferenceNo: baseParsed.data.slipReferenceNo,
+    payerAccountName: baseParsed.data.payerAccountName,
+    voucherCode: baseParsed.data.voucherCode,
+    note: baseParsed.data.note,
+    rawUpload: {
+      fileName,
+      mimeType: fileEntry.type || 'application/octet-stream',
+      declaredSizeBytes: fileEntry.size,
+      bytes,
+    },
+  }
+}
+
+async function parseJsonSubmission(request: Request): Promise<NormalizedSlipSubmission | Response> {
+  const gated = await requireJsonMutationSession(request, { maxBytes: MAX_JSON_UPLOAD_BODY_BYTES })
+  if (gated instanceof Response) return gated
+
+  const parsed = transferSlipBodySchema.safeParse(gated.body)
+  if (!parsed.success || !(parsed.data.slipStorageKey || parsed.data.slipReferenceNo)) {
+    return jsonFailure('invalid_input')
+  }
+
+  const data = parsed.data
+  if (data.fileMimeType !== undefined) {
+    const normalizedMime = data.fileMimeType.trim().toLowerCase()
+    if (normalizedMime !== 'application/pdf' && normalizedMime !== 'image/png' && normalizedMime !== 'image/jpeg' && normalizedMime !== 'image/jpg') {
+      return jsonFailure('invalid_input')
+    }
+  }
+
+  let rawUpload: NormalizedSlipSubmission['rawUpload']
+  if (data.fileContentBase64 !== undefined) {
+    const cleanB64 = data.fileContentBase64.trim()
+    if (!cleanB64 || cleanB64.length % 4 !== 0 || !STRICT_BASE64_RE.test(cleanB64)) {
+      return jsonFailure('invalid_input')
+    }
+    const decoded = Buffer.from(cleanB64, 'base64')
+    if (decoded.byteLength <= 0 || decoded.byteLength > MAX_TRANSFER_SLIP_UPLOAD_BYTES) {
+      return jsonFailure('invalid_input')
+    }
+    rawUpload = {
+      fileName: data.fileName?.trim() || 'transfer-slip.pdf',
+      mimeType: data.fileMimeType?.trim() || 'application/octet-stream',
+      ...(data.fileSizeBytes !== undefined ? { declaredSizeBytes: data.fileSizeBytes } : {}),
+      bytes: new Uint8Array(decoded),
+    }
+  }
+
+  return {
+    session: gated.session,
+    currency: data.currency,
+    amountMinorBig: BigInt(String(data.amountMinor)),
+    slipReferenceNo: data.slipReferenceNo,
+    payerAccountName: data.payerAccountName,
+    explicitStorageKey: data.slipStorageKey,
+    voucherCode: data.voucherCode,
+    note: data.note,
+    ...(rawUpload ? { rawUpload } : {}),
+  }
+}
+
 export async function POST(request: Request): Promise<Response> {
   try {
-    const gated = await requireJsonMutationSession(request)
-    if (gated instanceof Response) return gated
+    const mediaType = request.headers.get('content-type')?.split(';', 1)[0]?.trim().toLowerCase() ?? ''
+    const submission = mediaType === 'multipart/form-data' ? await parseMultipartSubmission(request) : await parseJsonSubmission(request)
+    if (submission instanceof Response) return submission
 
-    const parsed = transferSlipBodySchema.safeParse(gated.body)
-    if (!parsed.success || !(parsed.data.slipStorageKey || parsed.data.slipReferenceNo)) return jsonFailure('invalid_input')
-
-    const { session } = gated
-    const amountMinorBig = BigInt(String(parsed.data.amountMinor))
+    const { session, amountMinorBig, currency: requestedCurrency, slipReferenceNo, payerAccountName } = submission
     if (amountMinorBig <= 0n) return jsonFailure('invalid_input')
-    const requestedCurrency: SupportedWalletCurrency = parsed.data.currency
-    const { slipReferenceNo, payerAccountName } = parsed.data
+
     // 与 /api/wallet/transfers 同一备注格式，回执解析（parseManualTransferNote）能读
     const slipNote = slipReferenceNo ? (payerAccountName ? `${slipReferenceNo} | payer:v1:${payerAccountName}` : slipReferenceNo) : null
-    const noteParam = slipNote ?? (parsed.data.note || null)
+    const noteParam = slipNote ?? (submission.note || null)
 
     const db = await getDb()
     const receipt = await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
@@ -108,6 +239,19 @@ export async function POST(request: Request): Promise<Response> {
         }
       }
 
+      let storedObject: StoredTransferSlipObject | null = null
+      if (submission.rawUpload) {
+        storedObject = await validateAndStoreTransferSlipBytes({
+          tenantId: session.tenantId,
+          fileName: submission.rawUpload.fileName,
+          mimeType: submission.rawUpload.mimeType,
+          declaredSizeBytes: submission.rawUpload.declaredSizeBytes,
+          bytes: submission.rawUpload.bytes,
+        })
+      }
+
+      const finalStorageKey = storedObject?.slipStorageKey ?? submission.explicitStorageKey ?? null
+
       const ins = await tx.query<{ id: string; created_at: Date | string }>(
         `INSERT INTO topup (
            tenant_id, currency, method, status, amount_minor, slip_storage_key, note, created_by
@@ -115,11 +259,31 @@ export async function POST(request: Request): Promise<Response> {
            $1::uuid, $2, 'MANUAL', 'PENDING', $3::bigint, $4, $5, $6::uuid
          )
          RETURNING id, created_at`,
-        [session.tenantId, requestedCurrency, amountMinorBig.toString(), parsed.data.slipStorageKey ?? null, noteParam, session.userId],
+        [session.tenantId, requestedCurrency, amountMinorBig.toString(), finalStorageKey, noteParam, session.userId],
       )
       const created = ins.rows[0]
       if (!created) {
         throw new AppError('external_unavailable', 'Failed to create manual transfer slip topup')
+      }
+
+      if (storedObject) {
+        await tx.query(
+          `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
+           VALUES ($1::uuid, 'USER', $2::uuid, 'wallet.transfer_slip_uploaded', 'topup', $3::uuid, $4::jsonb)`,
+          [
+            session.tenantId,
+            session.userId,
+            created.id,
+            JSON.stringify({
+              fileName: storedObject.sanitizedFileName,
+              fileMimeType: storedObject.fileMimeType,
+              fileSizeBytes: storedObject.fileSizeBytes,
+              fileSha256: storedObject.fileSha256,
+              slipStorageKey: storedObject.slipStorageKey,
+              ...(submission.voucherCode ? { voucherCode: submission.voucherCode } : {}),
+            }),
+          ],
+        )
       }
 
       return {
@@ -131,6 +295,14 @@ export async function POST(request: Request): Promise<Response> {
         amountMinor: amountMinorBig.toString(),
         remittanceCode: walletRow.remittance_code,
         submittedAt: toIsoString(created.created_at),
+        attachmentStored: Boolean(finalStorageKey),
+        ...(storedObject
+          ? {
+              slipStorageKey: storedObject.slipStorageKey,
+              fileSha256: storedObject.fileSha256,
+              fileSizeBytes: storedObject.fileSizeBytes,
+            }
+          : {}),
       }
     })
 
