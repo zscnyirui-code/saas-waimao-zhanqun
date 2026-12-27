@@ -40,7 +40,7 @@ export const DESKTOP_NAV: NavItem[] = [
     icon: 'site',
     href: '/site',
     children: [
-      { key: 'sitePages', href: '/site/pages' },
+      { key: 'sitePages', href: '/site/pages/live' },
       { key: 'siteTheme', href: '/site/theme' },
       { key: 'siteDomains', href: '/site/domains' },
       { key: 'siteReleases', href: '/site/releases' },
