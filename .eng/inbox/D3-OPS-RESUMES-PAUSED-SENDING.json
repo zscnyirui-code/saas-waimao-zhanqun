@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "D3-OPS-RESUMES-PAUSED-SENDING",
+      "title": "运营台解除商户的代发暂停（D3-10）",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "D3",
+      "deps": [],
+      "accept": "平台管理员和运营在 /enforcement 看到被暂停代发的商户、原因、时间和计数，写理由并二次确认后恢复发信，写审计日志；商户自己解除不了；解除后回复可以再发，旧退信不再计数；重复解除给出明确答复"
+    },
+    {
+      "op": "task_note",
+      "id": "D3-OPS-RESUMES-PAUSED-SENDING",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-26",
+      "task": "D3-OPS-RESUMES-PAUSED-SENDING",
+      "title": "运营台解除商户的代发暂停（D3-10）",
+      "summary": "运营台 /enforcement 新增“已暂停代发的商户”区块和恢复发信操作（POST /api/ops/enforcement/mail-sending，仅 PLATFORM_ADMIN、OPERATIONS，理由 4 至 500 字，确认弹窗，审计 inquiry.sending_resumed）。不需要迁移：商户角色本来就没有暂停列的写权限。仅在 PGlite 验证，未在真库验证。现代 Web 指南：dialog（沿用原生 dialog 弹窗组件，安全控件先获得焦点）。"
+    }
+  ]
+}

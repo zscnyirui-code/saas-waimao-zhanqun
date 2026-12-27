@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "D3-MAIL-BOUNCE-AND-COMPLAINT-EVENTS",
+      "title": "Record bounces and complaints of platform mail and pause over the rate",
+      "kind": "fix",
+      "priority": "P1",
+      "module": "D3",
+      "deps": [],
+      "accept": "Signed provider events move the mail forward, list dead or complaining addresses and pause sending over the R-116 rates, for that merchant only."
+    },
+    {
+      "op": "task_note",
+      "id": "D3-MAIL-BOUNCE-AND-COMPLAINT-EVENTS",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-25",
+      "task": "D3-MAIL-BOUNCE-AND-COMPLAINT-EVENTS",
+      "title": "Record bounces and complaints of platform mail and pause over the rate",
+      "summary": "Signed provider events move the mail forward, list dead or complaining addresses and pause sending over the R-116 rates, for that merchant only."
+    }
+  ]
+}

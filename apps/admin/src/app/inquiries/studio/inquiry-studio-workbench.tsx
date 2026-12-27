@@ -23,6 +23,8 @@ import {
   type InquiryStudioItemInput,
   type InquiryStudioSnapshotInput,
   type InquiryStudioState,
+  inquiryFailureText,
+  inquiryMailRefusal,
   type NormalizedInquiryAttachment,
   type NormalizedInquiryDeliveryRecord,
   type NormalizedInquiryStudioItem,
@@ -106,6 +108,7 @@ function deliveryStatusBadgeStyle(status: NormalizedInquiryDeliveryRecord['statu
     case 'delivered':
       return 'border-ok/30 bg-ok-soft text-ok'
     case 'failed':
+    case 'complained':
       return 'border-danger/30 bg-danger-soft text-danger'
     case 'queued':
     case 'retrying':
@@ -542,7 +545,9 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
       const outboundObj = payload?.outboundMessage as { deliveryEnvironment?: string; status?: string; failureReason?: string | null } | undefined
       if (outboundObj?.status === 'FAILED') spentDraftIds.current.add(effectiveDraftId)
       if (!res.ok || statusUpper === 'FAILED' || outboundObj?.status === 'FAILED') {
-        const rawFail = String(outboundObj?.failureReason ?? payload?.failureReason ?? payload?.error ?? copy.feedback.actionError)
+        // reason: the address is on the do-not-send list
+        const listed = inquiryMailRefusal(String(payload?.reason ?? '')) ? payload?.reason : undefined
+        const rawFail = String(listed ?? outboundObj?.failureReason ?? payload?.failureReason ?? payload?.error ?? copy.feedback.actionError)
         updateInquiryById(selectedInquiry.id, (prev) => ({
           ...prev,
           subState: 'send_failed_retry',
@@ -898,6 +903,10 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
   const isForcedMobile = viewportMode === 'mobile'
   const isForcedDesktop = viewportMode === 'desktop'
   const activeDeliveries = selectedInquiry?.deliveries ?? []
+  // A mail refused for good: say why, and offer neither a resend nor the notification-retry panel.
+  const draftRefusal = inquiryMailRefusal(selectedInquiry?.draft?.failureReason)
+  const draftFailureText = inquiryFailureText(selectedInquiry?.draft?.failureReason)
+  const emailRefused = activeDeliveries.some((d) => d.channel === 'email' && inquiryMailRefusal(d.failureReason))
   const activeEvents = selectedInquiry?.events ?? []
   const activePreviewAttachment = selectedInquiry?.attachments.find((a) => a.id === previewAttachmentId) ?? selectedInquiry?.attachments[0] ?? null
   const previewableTranslation =
@@ -1083,6 +1092,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                   actorRole,
                   forbidden403,
                 })
+                const refusal = itemState === 'send_failed_retry' ? inquiryMailRefusal(item.draft?.failureReason) : null
                 return (
                   <li key={item.shortRef} className="min-w-0">
                     <button
@@ -1100,7 +1110,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                         <span
                           className={cn('inline-flex items-center rounded-[var(--radius-pill)] border px-2 py-0.5 type-caption', substateBadgeStyle(itemState))}
                         >
-                          {copy.substates.badges[itemState]}
+                          {refusal ? copy.refusals[refusal].label : copy.substates.badges[itemState]}
                         </span>
                       </div>
                       <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">
@@ -1171,7 +1181,8 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
             >
               {/* 顶部买家身份与协作工具条 */}
               <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
-                <div className="min-w-0 flex-1 space-y-1">
+                {/* basis-56: the tool buttons wrap to their own line before the buyer name gets too narrow to read */}
+                <div className="min-w-0 flex-1 basis-56 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="type-h2 text-ink [overflow-wrap:anywhere]">{selectedInquiry.buyerName}</h2>
                     <span
@@ -1180,7 +1191,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                         substateBadgeStyle(activeInqState),
                       )}
                     >
-                      {copy.substates.badges[activeInqState]}
+                      {activeInqState === 'send_failed_retry' && draftRefusal ? copy.refusals[draftRefusal].label : copy.substates.badges[activeInqState]}
                     </span>
                   </div>
                   <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">
@@ -1394,24 +1405,27 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                   className="space-y-3 rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft p-4"
                 >
                   <div className="space-y-1">
-                    <h3 className="type-h3 text-danger">{copy.substates.send_failed_retry.title}</h3>
-                    <p className="type-body text-ink [overflow-wrap:anywhere]">{copy.substates.send_failed_retry.description}</p>
-                    {selectedInquiry.draft?.failureReason ? (
-                      <p className="type-caption text-danger [overflow-wrap:anywhere]">{selectedInquiry.draft.failureReason}</p>
-                    ) : null}
+                    <h3 className="type-h3 text-danger">{draftRefusal ? copy.refusals[draftRefusal].title : copy.substates.send_failed_retry.title}</h3>
+                    <p className="type-body text-ink [overflow-wrap:anywhere]">
+                      {draftRefusal ? copy.refusals[draftRefusal].description : copy.substates.send_failed_retry.description}
+                    </p>
+                    {draftFailureText ? <p className="type-caption text-danger [overflow-wrap:anywhere]">{draftFailureText}</p> : null}
                   </div>
-                  <Button
-                    type="button"
-                    variant="default"
-                    disabled={sendingReply}
-                    data-studio-action="retry-send"
-                    onClick={() => {
-                      void executeReplySend()
-                    }}
-                    className="min-h-11"
-                  >
-                    {copy.substates.send_failed_retry.retrySendAction}
-                  </Button>
+                  {/* a pause can be lifted, so it keeps the retry */}
+                  {draftRefusal && draftRefusal !== 'paused' ? null : (
+                    <Button
+                      type="button"
+                      variant="default"
+                      disabled={sendingReply}
+                      data-studio-action="retry-send"
+                      onClick={() => {
+                        void executeReplySend()
+                      }}
+                      className="min-h-11"
+                    >
+                      {copy.substates.send_failed_retry.retrySendAction}
+                    </Button>
+                  )}
                 </div>
               ) : null}
 
@@ -1843,47 +1857,52 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
             ) : (
               <div className="space-y-3">
                 <ul className="space-y-2.5">
-                  {activeDeliveries.map((dlv) => (
-                    <li
-                      key={dlv.shortRef}
-                      data-delivery-row={dlv.shortRef}
-                      className="space-y-2 rounded-[var(--radius-control)] border border-line bg-canvas p-3 [overflow-wrap:anywhere]"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="type-body-strong text-ink">{copy.telemetry.channels[dlv.channel]}</span>
-                        <span
-                          className={cn(
-                            'inline-flex items-center rounded-[var(--radius-pill)] border px-2 py-0.5 type-caption',
-                            deliveryStatusBadgeStyle(dlv.status),
-                          )}
-                        >
-                          {copy.telemetry.deliveryStatuses[dlv.status]}
-                        </span>
-                      </div>
-                      <p className="type-caption text-ink-muted">
-                        {dlv.recipientMasked} · {formatTemplate(copy.telemetry.attemptsLabel, { count: dlv.attempts })}
-                      </p>
-                      {dlv.failureReason ? <p className="type-caption text-danger">{dlv.failureReason}</p> : null}
-                      {dlv.status === 'failed' && !isReadonlyNonAssignee ? (
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          disabled={retryingDeliveryId === dlv.id}
-                          data-delivery-retry={dlv.shortRef}
-                          onClick={() => {
-                            void handleRetryDelivery(dlv)
-                          }}
-                          className="min-h-11"
-                        >
-                          {copy.telemetry.retryDeliveryAction}
-                        </Button>
-                      ) : null}
-                    </li>
-                  ))}
+                  {activeDeliveries.map((dlv) => {
+                    const refusal = inquiryMailRefusal(dlv.failureReason)
+                    const failureText = inquiryFailureText(dlv.failureReason)
+                    return (
+                      <li
+                        key={dlv.shortRef}
+                        data-delivery-row={dlv.shortRef}
+                        className="space-y-2 rounded-[var(--radius-control)] border border-line bg-canvas p-3 [overflow-wrap:anywhere]"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="type-body-strong text-ink">{copy.telemetry.channels[dlv.channel]}</span>
+                          <span
+                            className={cn(
+                              'inline-flex items-center rounded-[var(--radius-pill)] border px-2 py-0.5 type-caption',
+                              deliveryStatusBadgeStyle(dlv.status),
+                            )}
+                          >
+                            {refusal && dlv.status !== 'complained' ? copy.refusals[refusal].label : copy.telemetry.deliveryStatuses[dlv.status]}
+                          </span>
+                        </div>
+                        <p className="type-caption text-ink-muted">
+                          {dlv.recipientMasked} · {formatTemplate(copy.telemetry.attemptsLabel, { count: dlv.attempts })}
+                        </p>
+                        {refusal ? <p className="type-caption text-danger">{copy.refusals[refusal].description}</p> : null}
+                        {failureText ? <p className="type-caption text-danger">{failureText}</p> : null}
+                        {dlv.status === 'failed' && !refusal && !isReadonlyNonAssignee ? (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={retryingDeliveryId === dlv.id}
+                            data-delivery-retry={dlv.shortRef}
+                            onClick={() => {
+                              void handleRetryDelivery(dlv)
+                            }}
+                            className="min-h-11"
+                          >
+                            {copy.telemetry.retryDeliveryAction}
+                          </Button>
+                        ) : null}
+                      </li>
+                    )
+                  })}
                 </ul>
 
-                {!isReadonlyNonAssignee ? (
+                {!isReadonlyNonAssignee && !emailRefused ? (
                   <InquiryNotificationRecoveryPanel
                     locale={locale}
                     data={{

@@ -1,6 +1,6 @@
 import { jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
-import { createImportSource, createSourceSchema, listImportSources, MAX_SOURCE_REQUEST_BYTES } from '@/server/onboarding-sources'
+import { createImportSource, createSourceSchema, listImportSources, MAX_SOURCE_REQUEST_BYTES, MacroWorkbook } from '@/server/onboarding-sources'
 import { readFactCounts } from '@/server/onboarding-wizard'
 
 export const dynamic = 'force-dynamic'
@@ -25,6 +25,7 @@ export async function POST(request: Request): Promise<Response> {
     const source = await createImportSource(db, auth.session, parsed.data)
     return jsonOk({ source, facts: await readFactCounts(db, auth.session) }, 201)
   } catch (error) {
+    if (error instanceof MacroWorkbook) return jsonFailure('validation_failed', 422, { reason: error.code })
     return mapRouteError(error)
   }
 }

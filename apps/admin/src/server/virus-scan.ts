@@ -32,7 +32,10 @@ function contentIsAsNamed(bytes: Buffer, fileName: string): boolean {
   const start = CONTENT_START[ext]
   if (start) {
     // member names are stored uncompressed in a zip, so a macro project is visible without unpacking
-    return bytes.subarray(0, start.length / 2).toString('hex') === start && !(/^(docx|xlsx)$/.test(ext) && bytes.includes('vbaProject.bin'))
+    return (
+      bytes.subarray(0, start.length / 2).toString('hex') === start &&
+      !(/^(docx|xlsx)$/.test(ext) && bytes.toString('latin1').toLowerCase().includes('vbaproject.bin'))
+    )
   }
   return !bytes.includes(0)
 }

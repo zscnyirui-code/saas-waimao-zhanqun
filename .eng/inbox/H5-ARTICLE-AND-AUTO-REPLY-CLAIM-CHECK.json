@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "H5-ARTICLE-AND-AUTO-REPLY-CLAIM-CHECK",
+      "title": "Check claims and links in articles and automatic replies",
+      "kind": "fix",
+      "priority": "P1",
+      "module": "H5",
+      "deps": [],
+      "accept": "An article or automatic reply with an unproven claim, figure or foreign link is refused or kept as a draft, with the reason shown."
+    },
+    {
+      "op": "task_note",
+      "id": "H5-ARTICLE-AND-AUTO-REPLY-CLAIM-CHECK",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-25",
+      "task": "H5-ARTICLE-AND-AUTO-REPLY-CLAIM-CHECK",
+      "title": "Check claims and links in articles and automatic replies",
+      "summary": "An article or automatic reply with an unproven claim, figure or foreign link is refused or kept as a draft, with the reason shown."
+    }
+  ]
+}

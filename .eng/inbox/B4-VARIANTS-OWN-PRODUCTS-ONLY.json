@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "B4-VARIANTS-OWN-PRODUCTS-ONLY",
+      "title": "Variants page shows only the workspace's own products",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "B4",
+      "deps": [],
+      "accept": "A signed-in workspace with no products sees no sample variants or prices, and is offered a link to create a product (en and zh-CN)"
+    },
+    {
+      "op": "task_note",
+      "id": "B4-VARIANTS-OWN-PRODUCTS-ONLY",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-26",
+      "task": "B4-VARIANTS-OWN-PRODUCTS-ONLY",
+      "title": "Variants page shows only the workspace's own products",
+      "summary": "The signed-in variants page no longer shows the built-in sample packs; an empty catalog links to product creation."
+    }
+  ]
+}

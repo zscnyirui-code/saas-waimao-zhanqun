@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "A1-SIGNUP-KEEPS-PICKED-TEMPLATE",
+      "title": "Keep the industry template picked on the public site through login and sign-up",
+      "kind": "fix",
+      "priority": "P1",
+      "module": "A1",
+      "deps": [],
+      "accept": "A visitor who picks the small-appliance template and signs up through the login page gets the small-appliance pack; unknown values are ignored."
+    },
+    {
+      "op": "task_note",
+      "id": "A1-SIGNUP-KEEPS-PICKED-TEMPLATE",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-25",
+      "task": "A1-SIGNUP-KEEPS-PICKED-TEMPLATE",
+      "title": "Keep the industry template picked on the public site through login and sign-up",
+      "summary": "A visitor who picks the small-appliance template and signs up through the login page gets the small-appliance pack; unknown values are ignored."
+    }
+  ]
+}

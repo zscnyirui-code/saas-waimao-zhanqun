@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "F2-PLAN-FOCUS-PRODUCTS",
+      "title": "Choose the focus products of the posting plan",
+      "kind": "fix",
+      "priority": "P2",
+      "module": "F2",
+      "deps": [],
+      "accept": "Focus products picked on the plan page are saved with the plan and shown again after a reload; products of other workspaces are refused."
+    },
+    {
+      "op": "task_note",
+      "id": "F2-PLAN-FOCUS-PRODUCTS",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-25",
+      "task": "F2-PLAN-FOCUS-PRODUCTS",
+      "title": "Choose the focus products of the posting plan",
+      "summary": "Focus products picked on the plan page are saved with the plan and shown again after a reload; products of other workspaces are refused."
+    }
+  ]
+}

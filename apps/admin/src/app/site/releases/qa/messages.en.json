@@ -126,6 +126,7 @@
     }
   },
   "rollback": {
+    "brandSitesFailed": "The rollback is live, but these brand sites could not be updated and still show their earlier content: {names}. Check them on the Brands page, then publish again from the release console.",
     "preflightHeading": "Safe Rollback Preflight & Execution",
     "preflightSubtitle": "Rolling back promotes a new release candidate from the selected historical snapshot after re-verifying all database fact and UTC expiry QA gates.",
     "targetLabel": "Selected target snapshot",

@@ -181,10 +181,18 @@ function buildLiveOpsWorkbenchCopy(wb: OpsWorkbenchCopy, locale: string): OpsWor
     },
     featureFlags: {
       ...wb.featureFlags,
+      tabs: { ...wb.featureFlags.tabs, packs: isEn ? 'Industry Packs' : '行业包' },
+      announceButton: isEn ? 'About This Page' : '本页说明',
+      packsPolicy: isEn ? 'Industry packs cannot be published from this page.' : '本页不能发布行业包。',
+      packsTableCaption: isEn ? 'Industry pack list' : '行业包列表',
       packsEmptyRow: isEn ? 'No industry pack matches the current filters in PostgreSQL.' : '当前筛选条件下数据库暂无匹配的行业包记录。',
       flagsEmptyRow: isEn ? 'No feature flag matches the current filters in PostgreSQL.' : '当前筛选条件下数据库暂无匹配的功能开关记录。',
       drawer: {
         ...wb.featureFlags.drawer,
+        title: isEn ? 'About This Page' : '本页说明',
+        subtitle: isEn ? 'This page only shows what is stored:' : '本页只展示库里现有的记录：',
+        rule1: isEn ? 'Industry packs cannot be uploaded or published from this page.' : '本页不能上传或发布行业包。',
+        rule2: isEn ? 'The version shown is the latest published one, which a new merchant gets.' : '列表里的版本是最新的已发布版本，新商户拿到的就是它。',
         rule3: isEn ? 'Publishing announcements to merchants is not configured.' : '向商户发布公告的功能尚未配置。',
       },
     },

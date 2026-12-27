@@ -839,9 +839,11 @@ export async function runPublishRelease(
     readonly target?: unknown
     readonly hasExplicitTarget?: boolean
     readonly storefrontTarget?: StorefrontPublishTarget | null
+    /** The session the caller already resolved for this action; read here when absent. */
+    readonly session?: AdminSession
   },
 ): Promise<PublishReleaseResult> {
-  const session = await requireSession()
+  const session = options?.session ?? (await requireSession())
   const ui = await uiLocaleOf()
   const parsedLocale = parseEditorLocale(localeInput)
   if (!parsedLocale) {

@@ -46,5 +46,26 @@
   "saved": "Saved.",
   "failed": "The action did not complete. Check the required fields and try again.",
   "conflict": "This is not allowed now (already handled, report not bound to the merchant, or the site state changed). Refresh to see it.",
-  "forbidden": "Your account is not allowed to do this."
+  "forbidden": "Your account is not allowed to do this.",
+  "sending": {
+    "title": "Paused e-mail sending",
+    "empty": "No merchant is paused.",
+    "reasons": {
+      "BOUNCE_RATE": "Bounce rate over the limit",
+      "COMPLAINT_RATE": "Spam report rate over the limit"
+    },
+    "pausedAt": "Paused",
+    "sent": "Replies sent",
+    "bounced": "Permanent bounces",
+    "complained": "Spam reports",
+    "resume": "Resume sending",
+    "dialogTitle": "Resume e-mail sending?",
+    "warning": "The merchant can send platform e-mail again at once. Replies sent before now no longer count towards the bounce and spam report rates. Addresses on the do-not-send list stay blocked.",
+    "reasonLabel": "Reason (4 to 500 characters, recorded in the audit log)",
+    "reasonError": "Write a reason of at least 4 characters.",
+    "confirm": "Confirm resume",
+    "cancel": "Cancel",
+    "resumed": "Sending resumed.",
+    "alreadyResumed": "Sending was not paused for this merchant; nothing changed."
+  }
 }

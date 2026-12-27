@@ -2,6 +2,7 @@ import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { BRAND_TONES, type BrandError, type BrandRecord, brandSiteHost, listBrands, TONE_PRESETS } from '@/server/brand-store'
 import { getDb } from '@/server/db'
+import { memberMay } from '@/server/member-may'
 import { requireSession } from '@/server/session'
 
 export const dynamic = 'force-dynamic'
@@ -42,85 +43,98 @@ const secondary =
   'ui-interactive inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover'
 const card = 'rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]'
 
-function BrandForm({ brand, imageIds, isEn }: { brand: BrandRecord | null; imageIds: readonly string[]; isEn: boolean }) {
+function BrandForm({ brand, imageIds, isEn, canSave = true }: { brand: BrandRecord | null; imageIds: readonly string[]; isEn: boolean; canSave?: boolean }) {
   const t = (en: string, zh: string) => (isEn ? en : zh)
   return (
-    <form method="POST" action="/api/brands" encType="multipart/form-data" className="mt-4 grid gap-4 sm:grid-cols-2">
+    <form method="POST" action="/api/brands" encType="multipart/form-data" className="mt-4">
       <input type="hidden" name="action" value="save" />
       <input type="hidden" name="brandId" value={brand?.id ?? ''} />
-      <label className="text-sm text-ink">
-        {t('Brand name', '品牌名称')}
-        <input name="brandName" required minLength={2} maxLength={60} defaultValue={brand?.brandName} className={`mt-1 ${field}`} />
-      </label>
-      <label className="text-sm text-ink">
-        {t('Site address', '站点地址')}
-        <input
-          name="siteSlug"
-          pattern="[a-z0-9][a-z0-9\-]{1,38}[a-z0-9]"
-          defaultValue={brand?.siteSlug ?? ''}
-          readOnly={Boolean(brand?.publishedAt)}
-          autoCapitalize="none"
-          spellCheck={false}
-          className={`mt-1 ${field}`}
-        />
-        <span className="mt-1 block break-all text-xs text-ink-muted">{brandSiteHost(t('address', '地址'))}</span>
-      </label>
-      <label className="text-sm text-ink">
-        {t('Tone', '语气')}
-        <select name="tone" defaultValue={brand?.tone ?? 'TECHNICAL'} className={`mt-1 ${field}`}>
-          {BRAND_TONES.map((tone) => {
-            const words = TONE_PRESETS[tone][isEn ? 'en' : 'zh']
-            return (
-              <option key={tone} value={tone}>
-                {`${words.label} · ${words.button}`}
-              </option>
-            )
-          })}
-        </select>
-        <span className="mt-1 block text-xs text-ink-muted">
-          {t(
-            'Sets the inquiry button text and the default tagline on this brand site. Page content stays as on the main site.',
-            '决定本品牌站的询盘按钮文字与默认标语；页面正文与主站一致。',
+      {/* 不能保存时整组停用：值照常可读 */}
+      <fieldset disabled={!canSave} className="grid min-w-0 gap-4 sm:grid-cols-2">
+        <label className="text-sm text-ink">
+          {t('Brand name', '品牌名称')}
+          <input name="brandName" required minLength={2} maxLength={60} defaultValue={brand?.brandName} className={`mt-1 ${field}`} />
+        </label>
+        <label className="text-sm text-ink">
+          {t('Site address', '站点地址')}
+          <input
+            name="siteSlug"
+            pattern="[a-z0-9][a-z0-9\-]{1,38}[a-z0-9]"
+            defaultValue={brand?.siteSlug ?? ''}
+            readOnly={Boolean(brand?.publishedAt)}
+            autoCapitalize="none"
+            spellCheck={false}
+            className={`mt-1 ${field}`}
+          />
+          <span className="mt-1 block break-all text-xs text-ink-muted">{brandSiteHost(t('address', '地址'))}</span>
+        </label>
+        <label className="text-sm text-ink">
+          {t('Tone', '语气')}
+          <select name="tone" defaultValue={brand?.tone ?? 'TECHNICAL'} className={`mt-1 ${field}`}>
+            {BRAND_TONES.map((tone) => {
+              const words = TONE_PRESETS[tone][isEn ? 'en' : 'zh']
+              return (
+                <option key={tone} value={tone}>
+                  {`${words.label} · ${words.button}`}
+                </option>
+              )
+            })}
+          </select>
+          <span className="mt-1 block text-xs text-ink-muted">
+            {t(
+              'Sets the inquiry button text and the default tagline on this brand site. Page content stays as on the main site.',
+              '决定本品牌站的询盘按钮文字与默认标语；页面正文与主站一致。',
+            )}
+          </span>
+        </label>
+        <label className="text-sm text-ink">
+          {t('Tagline (optional)', '标语（可选）')}
+          <input name="tagline" maxLength={160} defaultValue={brand?.tagline ?? ''} className={`mt-1 ${field}`} />
+          <span className="mt-1 block text-xs text-ink-muted">{t('Shown in the footer and search description.', '显示在页脚与搜索摘要中。')}</span>
+        </label>
+        <fieldset className="text-sm text-ink sm:col-span-2">
+          <legend>{t('Logo', '标志')}</legend>
+          {imageIds.length > 0 ? (
+            <div className="mt-1 flex flex-wrap gap-2">
+              {imageIds.map((id, index) => (
+                <label key={id} className="flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] border border-line p-2">
+                  <input type="radio" name="logoAssetId" value={id} defaultChecked={brand?.logoAssetId === id} />
+                  <img
+                    src={`/api/brands/logo/${id}`}
+                    alt={`${t('Uploaded image', '已上传图片')} ${index + 1}`}
+                    loading="lazy"
+                    className="h-10 w-20 object-contain"
+                  />
+                </label>
+              ))}
+            </div>
+          ) : null}
+          <label className="mt-2 block text-xs text-ink-muted">
+            {t('Or upload a new one (PNG, JPEG or WebP, up to 1 MB)', '或上传新图（PNG、JPEG、WebP，不超过 1 MB）')}
+            <input type="file" name="logoFile" accept="image/png,image/jpeg,image/webp" className={`mt-1 py-2 ${field}`} />
+          </label>
+        </fieldset>
+        <div className="flex flex-wrap items-center gap-3 text-sm text-ink sm:col-span-2">
+          <label className="inline-flex min-h-11 items-center gap-2">
+            <input type="checkbox" name="useColour" defaultChecked={Boolean(brand?.accentColor)} />
+            {t('Use a brand colour', '使用品牌色')}
+          </label>
+          <input
+            type="color"
+            name="accentColor"
+            aria-label={t('Brand colour', '品牌色')}
+            defaultValue={brand?.accentColor ?? '#1d4ed8'}
+            className="h-11 w-16"
+          />
+          {canSave ? (
+            <button type="submit" className={`${primary} ml-auto`}>
+              {brand ? t('Save', '保存') : t('Add brand', '新增品牌')}
+            </button>
+          ) : (
+            <p className="ml-auto text-xs text-ink-muted">{t('Your role cannot save changes to this brand.', '当前角色不能保存对该品牌的修改。')}</p>
           )}
-        </span>
-      </label>
-      <label className="text-sm text-ink">
-        {t('Tagline (optional)', '标语（可选）')}
-        <input name="tagline" maxLength={160} defaultValue={brand?.tagline ?? ''} className={`mt-1 ${field}`} />
-        <span className="mt-1 block text-xs text-ink-muted">{t('Shown in the footer and search description.', '显示在页脚与搜索摘要中。')}</span>
-      </label>
-      <fieldset className="text-sm text-ink sm:col-span-2">
-        <legend>{t('Logo', '标志')}</legend>
-        {imageIds.length > 0 ? (
-          <div className="mt-1 flex flex-wrap gap-2">
-            {imageIds.map((id, index) => (
-              <label key={id} className="flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] border border-line p-2">
-                <input type="radio" name="logoAssetId" value={id} defaultChecked={brand?.logoAssetId === id} />
-                <img
-                  src={`/api/brands/logo/${id}`}
-                  alt={`${t('Uploaded image', '已上传图片')} ${index + 1}`}
-                  loading="lazy"
-                  className="h-10 w-20 object-contain"
-                />
-              </label>
-            ))}
-          </div>
-        ) : null}
-        <label className="mt-2 block text-xs text-ink-muted">
-          {t('Or upload a new one (PNG, JPEG or WebP, up to 1 MB)', '或上传新图（PNG、JPEG、WebP，不超过 1 MB）')}
-          <input type="file" name="logoFile" accept="image/png,image/jpeg,image/webp" className={`mt-1 py-2 ${field}`} />
-        </label>
+        </div>
       </fieldset>
-      <div className="flex flex-wrap items-center gap-3 text-sm text-ink sm:col-span-2">
-        <label className="inline-flex min-h-11 items-center gap-2">
-          <input type="checkbox" name="useColour" defaultChecked={Boolean(brand?.accentColor)} />
-          {t('Use a brand colour', '使用品牌色')}
-        </label>
-        <input type="color" name="accentColor" aria-label={t('Brand colour', '品牌色')} defaultValue={brand?.accentColor ?? '#1d4ed8'} className="h-11 w-16" />
-        <button type="submit" className={`${primary} ml-auto`}>
-          {brand ? t('Save', '保存') : t('Add brand', '新增品牌')}
-        </button>
-      </div>
     </form>
   )
 }
@@ -131,6 +145,8 @@ export default async function BrandsPage({ searchParams }: { searchParams: Promi
   const isEn = locale === 'en'
   const t = (en: string, zh: string) => (isEn ? en : zh)
   const { brands, imageIds } = await listBrands(await getDb(), session)
+  // 与 /api/brands 的守卫一致：保存要 page.edit；发布、下线以及改动已上线的品牌站还要 site.publish
+  const [mayEdit, mayPublish] = await Promise.all([memberMay(session, 'page.edit'), memberMay(session, 'site.publish')])
   const error = query.error ? ERRORS[query.error as BrandError] : undefined
   const done = query.done ? DONE[query.done] : undefined
 
@@ -173,7 +189,7 @@ export default async function BrandsPage({ searchParams }: { searchParams: Promi
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
-                {(brand.publishedAt ? ['publish', 'unpublish'] : ['publish']).map((action) => (
+                {(!mayPublish ? [] : brand.publishedAt ? ['publish', 'unpublish'] : ['publish']).map((action) => (
                   <form key={action} method="POST" action="/api/brands">
                     <input type="hidden" name="action" value={action} />
                     <input type="hidden" name="brandId" value={brand.id} />
@@ -184,14 +200,18 @@ export default async function BrandsPage({ searchParams }: { searchParams: Promi
                 ))}
               </div>
             </div>
-            <BrandForm brand={brand} imageIds={imageIds} isEn={isEn} />
+            <BrandForm brand={brand} imageIds={imageIds} isEn={isEn} canSave={mayEdit && (!brand.publishedAt || mayPublish)} />
           </section>
         ))}
 
-        <section className={card}>
-          <h2 className="text-base font-semibold text-ink">{t('Add a brand', '新增品牌')}</h2>
-          <BrandForm brand={null} imageIds={imageIds} isEn={isEn} />
-        </section>
+        {mayEdit ? (
+          <section className={card}>
+            <h2 className="text-base font-semibold text-ink">{t('Add a brand', '新增品牌')}</h2>
+            <BrandForm brand={null} imageIds={imageIds} isEn={isEn} />
+          </section>
+        ) : brands.length === 0 ? (
+          <p className="text-sm text-ink-muted">{t('Your role cannot add a brand.', '当前角色不能新增品牌。')}</p>
+        ) : null}
       </div>
     </AppShell>
   )

@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-WOFF2-BRAND-FONT-UPLOAD-REAL",
+      "title": "Persist self-hosted .woff2 brand font uploads in asset and brand.design_tokens on /settings/profile-brand",
+      "kind": "fix",
+      "priority": "P0",
+      "module": "B3",
+      "fps": ["B3-05"],
+      "deps": [],
+      "accept": "apps/admin/tests/adm-woff2-brand-font-upload-real.test.ts and locked profile-brand tests pass 100%"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-WOFF2-BRAND-FONT-UPLOAD-REAL",
+      "text": "现代 Web 指南：forms（阅读 forms 指南全文：在客户端读取所选 .woff2 二进制字节并保持上传期间防连点锁定与无障碍错误播报 role=\"alert\"，服务端严格校验 wOF2 4 字节魔数签名与 <= 5MB 大小限制，严禁引入外部字体 CDN）。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-25",
+      "task": "ADM-WOFF2-BRAND-FONT-UPLOAD-REAL",
+      "title": "Persist self-hosted .woff2 brand font uploads in asset and brand.design_tokens on /settings/profile-brand",
+      "summary": "Implemented real self-hosted .woff2 font byte reading in brand-archive-card.tsx and PostgreSQL persistence in asset, brand.design_tokens.uploadedFonts, and audit_log (with strict wOF2 magic header verification and GET /api/company/brand/fonts + SSR hydration across reloads)."
+    }
+  ]
+}

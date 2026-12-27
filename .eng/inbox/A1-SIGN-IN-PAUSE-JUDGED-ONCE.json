@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "A1-SIGN-IN-PAUSE-JUDGED-ONCE",
+      "title": "Judge and record sign-in attempts in one step and store the pause",
+      "kind": "fix",
+      "priority": "P1",
+      "module": "A1",
+      "deps": [],
+      "accept": "After five wrong attempts sign-in pauses for the stored time; parallel attempts cannot pass the limit and a completed sign-in resets it."
+    },
+    {
+      "op": "task_note",
+      "id": "A1-SIGN-IN-PAUSE-JUDGED-ONCE",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-25",
+      "task": "A1-SIGN-IN-PAUSE-JUDGED-ONCE",
+      "title": "Judge and record sign-in attempts in one step and store the pause",
+      "summary": "After five wrong attempts sign-in pauses for the stored time; parallel attempts cannot pass the limit and a completed sign-in resets it."
+    }
+  ]
+}

@@ -22,6 +22,7 @@ import {
   renderBoothQrSvg,
   resolveTenantStorefrontHostnameInTx,
   type SyncShowDraftOutcome,
+  splitCsvRow,
   syncShowToTenantSiteInTx,
   upsertTradeShowCrmContactInTx,
 } from '@/server/d6-f7-operations-pg'
@@ -51,42 +52,69 @@ interface DeclaredContactRowInput {
   readonly country: string
 }
 
-function parseDeclaredContactLines(rawText: string): {
+const COUNTRY_TITLE_RE =
+  /^(?:(?:buyer|contact|customer|mailing|company)\s+)?country(?:[\s/_-]*(?:code|region|iso(?:\s*code)?))?(?:\s*\([^)]*\))?$|^iso(?:[\s_-]*(?:country|country\s*code|code))?$|^(?:所在)?国家(?:\/?地区)?(?:代码)?(?:[（(][^）)]*[）)])?$/
+
+/** Lines of one file or paste, with the separator its first line uses: comma, else semicolon (spreadsheets in Europe) or tab (pasted cells). */
+function readCsvLines(source: string): { readonly lines: readonly string[]; readonly delimiter: string } {
+  const first = (source.split(/\r?\n/).find((l) => l.trim()) ?? '').replace(/"(?:[^"]|"")*"/g, '')
+  const delimiter = first.includes(',') ? ',' : ([';', '\t'].find((d) => first.includes(d)) ?? ',')
+  // A line break inside a properly quoted cell is part of the cell. An unmatched quote joins nothing.
+  const quotedCell = new RegExp(`(?<=^|\\n|${delimiter}) *"(?:[^"]|"")*"(?= *(?:${delimiter}|\\r|\\n|$))`, 'g')
+  const lines = source
+    .replace(quotedCell, (cell) => cell.replace(/\r?\n/g, ' '))
+    .split(/\r?\n/)
+    .filter((l) => l.trim())
+  return { lines, delimiter }
+}
+
+/** The uploaded file and the pasted lines are read separately: a header row only describes the text it heads. */
+function parseDeclaredContactLines(...sources: readonly string[]): {
   readonly valid: readonly DeclaredContactRowInput[]
   readonly invalidLines: number
 } {
-  const lines = rawText
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter(Boolean)
-  const valid: DeclaredContactRowInput[] = []
+  // An address listed twice is one contact: the later line wins, a company named only once is kept.
+  const valid = new Map<string, DeclaredContactRowInput>()
   let invalidLines = 0
 
-  for (let idx = 0; idx < lines.length; idx++) {
-    const line = lines[idx] ?? ''
-    const parts = line.split(',').map((p) => p.trim())
-    if (idx === 0 && !parts.some((p) => SIMPLE_EMAIL_RE.test(p)) && /email|country|name/i.test(line)) {
-      continue
+  for (const source of sources) {
+    const { lines, delimiter } = readCsvLines(source)
+    let columns: { readonly email: number; readonly name: number; readonly company: number; readonly country: number } | null = null
+
+    for (let idx = 0; idx < lines.length; idx++) {
+      const line = lines[idx] ?? ''
+      const parts = splitCsvRow(line, delimiter)
+      if (idx === 0 && !parts.some((p) => SIMPLE_EMAIL_RE.test(p)) && /email|country|name|邮箱|姓名|联系人|国家/i.test(line)) {
+        const titles = parts.map((p) => p.toLowerCase())
+        // "Contact Email" and "Company Name" are not the name column: the other three are settled first.
+        const email = titles.findIndex((t) => /mail(?!ing)|邮箱/.test(t))
+        const company = titles.findIndex((t, i) => i !== email && /company|org|firm|公司/.test(t))
+        // a wrong column would make somebody reachable without consent: exact titles only, and two of them mean none
+        const countries = titles.flatMap((t, i) => (COUNTRY_TITLE_RE.test(t) ? [i] : []))
+        const country = countries.length === 1 ? (countries[0] ?? -1) : -1
+        const name = titles.findIndex((t, i) => ![email, company, country].includes(i) && /name|contact|buyer|姓名|联系人/.test(t))
+        columns = { email, name, company, country }
+        continue
+      }
+      const emailIdx = columns && columns.email >= 0 ? columns.email : parts.findIndex((p) => SIMPLE_EMAIL_RE.test(p))
+      // Only the country column says where the recipient is. Without a header it is the last of the four cells the form asks
+      // for; on a shorter line, or with a second two-letter cell on a longer one, nothing is guessed.
+      const codes = parts.length > 4 ? parts.filter((p, i) => i > emailIdx && /^[A-Za-z]{2}$/.test(p)).length : 1
+      const countryIdx = columns ? columns.country : parts.length >= 4 && codes === 1 ? parts.length - 1 : -1
+      const email = (parts[emailIdx] ?? '').toLowerCase()
+      const country = (parts[countryIdx] ?? '').toUpperCase()
+      if (!SIMPLE_EMAIL_RE.test(email) || email.length > 320 || !/^[A-Z]{2}$/.test(country)) {
+        invalidLines++
+        continue
+      }
+      const rest = parts.filter((_, i) => i !== emailIdx && i !== countryIdx)
+      const name = ((columns ? parts[columns.name] : rest[0]) || email.split('@')[0] || 'Contact').slice(0, 200)
+      const company = (columns ? parts[columns.company] : rest[1])?.slice(0, 300) || null
+      valid.set(email, { email, name, company: company ?? valid.get(email)?.company ?? null, country })
     }
-    const emailIdx = parts.findIndex((p) => SIMPLE_EMAIL_RE.test(p.toLowerCase()))
-    const countryIdx = parts.findIndex((p, i) => i !== emailIdx && /^[A-Za-z]{2}$/.test(p))
-    if (emailIdx < 0 || countryIdx < 0) {
-      invalidLines++
-      continue
-    }
-    const email = (parts[emailIdx] ?? '').toLowerCase()
-    const country = (parts[countryIdx] ?? '').toUpperCase()
-    if (email.length > 320) {
-      invalidLines++
-      continue
-    }
-    const remaining = parts.filter((_, i) => i !== emailIdx && i !== countryIdx && Boolean(parts[i]))
-    const name = (remaining[0] || email.split('@')[0] || 'Contact').slice(0, 200)
-    const company = remaining[1] ? remaining[1].slice(0, 300) : null
-    valid.push({ email, name, company, country })
   }
 
-  return { valid, invalidLines }
+  return { valid: [...valid.values()], invalidLines }
 }
 
 export async function GET(request: Request): Promise<Response> {
@@ -646,18 +674,20 @@ export async function POST(request: Request): Promise<Response> {
         errorResp = { status: 400, body: { code: 'invalid_followup_task_id' } }
         return
       }
-      const updated = await tx.query<{ id: string }>(
+      const updated = await tx.query<{ lead_id: string }>(
         `UPDATE trade_show_followup_task
             SET status = 'COMPLETED',
                 completed_at = COALESCE(completed_at, now())
           WHERE tenant_id = $1::uuid AND id = $2::uuid
-          RETURNING id::text AS id`,
+          RETURNING lead_id::text AS lead_id`,
         [session.tenantId, taskId],
       )
-      if (updated.rows.length === 0) {
+      const leadId = updated.rows[0]?.lead_id
+      if (!leadId) {
         errorResp = { status: 404, body: { code: 'followup_task_not_found' } }
         return
       }
+      await tx.query('UPDATE trade_show_lead SET followup_sent = true WHERE tenant_id = $1::uuid AND id = $2::uuid', [session.tenantId, leadId])
       successPayload = { ok: true, action, taskId, status: 'COMPLETED' }
     } else if (action === 'import_declared_contacts') {
       const declaredSource = String(form.get('declaredSource') ?? '')
@@ -686,8 +716,7 @@ export async function POST(request: Request): Promise<Response> {
       }
       const explicitOptIn = parseTruthyFlag(rawExplicitOptIn)
 
-      const combinedText = [uploadedContactsCsv, String(form.get('contactsText') ?? '')].filter(Boolean).join('\n')
-      const parsed = parseDeclaredContactLines(combinedText)
+      const parsed = parseDeclaredContactLines(uploadedContactsCsv, String(form.get('contactsText') ?? ''))
       if (parsed.valid.length === 0) {
         errorResp = { status: 400, body: { code: 'no_valid_declared_contacts', invalidLines: parsed.invalidLines } }
         return

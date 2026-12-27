@@ -1,5 +1,6 @@
 'use client'
 
+import { inquiryMachine } from '@platform/core/state-machines'
 import { useState } from 'react'
 import { LIST_PAGE_SIZE, listQuery, pageNumber } from '@/components/list-cap'
 import { Button } from '@/components/ui/button'
@@ -19,11 +20,21 @@ export function inboxUrl(query: string, status = '', page = 1): string {
   return params.size ? `/api/merchant/inquiries?${params}` : '/api/merchant/inquiries'
 }
 
-/** The inbox lives in the page, so its search and page are kept in the address for a browser reload or back */
-export function rememberInbox(query: string, page: number): void {
+const isStoredStatus = (value: string | null): boolean => (inquiryMachine.states as readonly string[]).includes(value ?? '')
+
+/**
+ * The inbox lives in the page, so its search and page are kept in the address for a browser reload or back.
+ * `status` is the list that filters by one stored status; a caller without that filter leaves it out.
+ */
+export function rememberInbox(query: string, page: number, status?: string): void {
   if (!globalThis.window?.history?.replaceState) return
   const url = new URL(window.location.href)
-  if (!query && page <= 1 && !url.searchParams.has('q') && !url.searchParams.has('page')) return
+  const keep = status !== undefined && isStoredStatus(status)
+  // other values of `status` in an address are not ours to remove
+  const drop = status !== undefined && !keep && isStoredStatus(url.searchParams.get('status'))
+  if (!query && page <= 1 && !keep && !drop && !url.searchParams.has('q') && !url.searchParams.has('page')) return
+  if (keep) url.searchParams.set('status', status)
+  else if (drop) url.searchParams.delete('status')
   if (query) url.searchParams.set('q', query)
   else url.searchParams.delete('q')
   if (page > 1) url.searchParams.set('page', String(page))
@@ -35,6 +46,24 @@ export function rememberedInbox(): { readonly query: string; readonly page: numb
   const params = new URLSearchParams(listQuery())
   if (!params.has('q') && !params.has('page')) return null
   return { query: params.get('q') ?? '', page: pageNumber(params.get('page')) }
+}
+
+export function rememberedStatus(): string {
+  const value = new URLSearchParams(listQuery()).get('status')
+  return value && isStoredStatus(value) ? value : ''
+}
+
+// Kept while the app stays loaded, so a page opened directly has none.
+let openedFrom = ''
+
+/** Called when an inquiry is opened from the list, before the address changes */
+export function rememberInboxAddress(): void {
+  openedFrom = window.location.pathname === '/inquiries' ? `/inquiries${window.location.search}` : ''
+}
+
+/** Where "back to inquiries" goes: the list the inquiry was opened from, else the plain list */
+export function inboxReturnHref(): string {
+  return openedFrom || '/inquiries'
 }
 
 /** Search over every inquiry on the server, and paging when there is more than one page of them */

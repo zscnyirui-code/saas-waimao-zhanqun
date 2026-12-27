@@ -44,7 +44,11 @@ export default async function ProductsVariantsPage() {
           </div>
         </header>
 
-        {unprovisionedDemo ? <LocalDemoNotice locale={locale} /> : <VariantWorkbench key={randomUUID()} locale={locale} initialContext={initialContext} />}
+        {unprovisionedDemo ? (
+          <LocalDemoNotice locale={locale} />
+        ) : (
+          <VariantWorkbench key={randomUUID()} locale={locale} initialContext={initialContext} liveOnly />
+        )}
       </div>
     </AppShell>
   )

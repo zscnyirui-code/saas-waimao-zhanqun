@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "I3-AUDIT-EXPORT-COMPLETE-AND-OPS-SEARCH",
+      "title": "Export every audit entry, log sign-in protection changes and search all Ops rows",
+      "kind": "fix",
+      "priority": "P1",
+      "module": "I3",
+      "deps": [],
+      "accept": "The audit export has every matching entry, passkey and two-step changes and brand publishing are logged, and the Ops wallet search reaches every stored row."
+    },
+    {
+      "op": "task_note",
+      "id": "I3-AUDIT-EXPORT-COMPLETE-AND-OPS-SEARCH",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-25",
+      "task": "I3-AUDIT-EXPORT-COMPLETE-AND-OPS-SEARCH",
+      "title": "Export every audit entry, log sign-in protection changes and search all Ops rows",
+      "summary": "The audit export has every matching entry, passkey and two-step changes and brand publishing are logged, and the Ops wallet search reaches every stored row."
+    }
+  ]
+}

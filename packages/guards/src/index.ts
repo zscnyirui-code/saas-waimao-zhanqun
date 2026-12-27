@@ -6,6 +6,7 @@ export {
   createInjectionClassifierDetector,
   DEFAULT_INPUT_LIMITS,
   detectPromptInjection,
+  findUnsafeSchemeLinks,
   type InjectionClassifierDetectorOptions,
   scanClaimsAndOutput,
   wrapUntrustedData,

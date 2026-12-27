@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "I3-OPS-LIVE-CONTROLS-HONEST",
+      "title": "Ops /trust-safety and /tenants offer only controls that write and that the role may use",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "J4",
+      "deps": [],
+      "accept": "Connected /trust-safety has no browser-only enforcement form and links to /enforcement; FINANCE_OPS report actions are disabled; SUPPORT and FINANCE_OPS see no emergency offline button on /tenants"
+    },
+    {
+      "op": "task_note",
+      "id": "I3-OPS-LIVE-CONTROLS-HONEST",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-26",
+      "task": "I3-OPS-LIVE-CONTROLS-HONEST",
+      "title": "Ops /trust-safety and /tenants offer only controls that write and that the role may use",
+      "summary": "Ops: the connected trust-safety screen no longer shows an enforcement form that reported a decision as effective without writing it; it links to the enforcement page. Buttons the server refuses for a role (report actions, emergency offline) are no longer offered to that role. Verified on PGlite, not on a real database."
+    }
+  ]
+}

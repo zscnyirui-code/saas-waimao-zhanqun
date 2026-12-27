@@ -449,6 +449,9 @@ export function TenantsWorkbench({
 
   const hasFilter = query.trim() !== '' || status !== 'all' || trust !== 'all'
   const drilldownTarget = query.trim() !== '' ? query.trim() : 'tenant-lookup'
+  // mutateOpsTenantGovernanceInDb accepts these roles only
+  const staffRole = liveData?.staff?.staffRole
+  const canGovern = staffRole !== 'SUPPORT' && staffRole !== 'FINANCE_OPS'
 
   const filteredLiveTenants = isLive
     ? liveTenants.filter((item) => {
@@ -493,20 +496,22 @@ export function TenantsWorkbench({
             String(item.inquiries30dCount),
             <div key={`status-${item.tenantId}`} className="flex flex-wrap items-center gap-2">
               <StatusBadge tone={item.status === 'ACTIVE' && !isOffline ? 'ok' : 'danger'}>{`${item.status} · ${item.siteStatus}`}</StatusBadge>
-              <button
-                type="button"
-                data-ops-emergency-tenant={item.tenantId}
-                onClick={() => {
-                  setEmergencyTenant(item)
-                  setEmergencyReason('')
-                  setEmergencyReasonError(false)
-                  setEmergencyNotice('')
-                  setEmergencyModalOpen(true)
-                }}
-                className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-danger/40 bg-surface px-3 text-xs font-medium text-danger hover:bg-danger-soft"
-              >
-                {isOffline ? (isEn ? 'Restore site' : '恢复上线') : isEn ? 'Emergency offline' : '应急下线'}
-              </button>
+              {canGovern ? (
+                <button
+                  type="button"
+                  data-ops-emergency-tenant={item.tenantId}
+                  onClick={() => {
+                    setEmergencyTenant(item)
+                    setEmergencyReason('')
+                    setEmergencyReasonError(false)
+                    setEmergencyNotice('')
+                    setEmergencyModalOpen(true)
+                  }}
+                  className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-danger/40 bg-surface px-3 text-xs font-medium text-danger hover:bg-danger-soft"
+                >
+                  {isOffline ? (isEn ? 'Restore site' : '恢复上线') : isEn ? 'Emergency offline' : '应急下线'}
+                </button>
+              ) : null}
             </div>,
           ],
         }
