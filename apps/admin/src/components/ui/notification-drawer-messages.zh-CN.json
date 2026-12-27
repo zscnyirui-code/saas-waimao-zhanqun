@@ -66,6 +66,7 @@
     "/settings/privacy-dsar": "打开数据请求",
     "/settings/enforcement": "查看处置与申诉"
   },
+  "approvedQuoteLinkHint": "买家链接请向批准人索取。",
   "unreadInquiry": "有询盘仍未读",
   "budgetWarning": "本月消费已达到您设置的预警线",
   "changelogDestinationLabel": "打开更新日志",

@@ -386,8 +386,8 @@ export const PAYMENT_MESSAGES: Record<PaymentLocale, PaymentCopy> = {
       submitFailedQuoteWithdrawn: '该报价单已被撤回失效，无法继续发起收款请求。',
       submitFailedPspNotConnected: '当前工作区未连接具备收款能力的有效支付机构账户，请先连接支付机构或改选线下银行电汇。',
       submitFailedPayoutMissing:
-        '这份报价发出时没有挂上收款账户（当时同币种账户尚未启用，或启用了多个），之后无法补挂。请保留一个启用的同币种账户，复制报价并发出新的一份。',
-      submitFailedPayoutInactive: '报价单上的收款账户已停用。请复制报价并发出新的一份。',
+        '这份报价发出时没有挂上收款账户（当时同币种账户尚未启用，或启用了多个），之后无法补挂。请保留一个启用的同币种账户；买家还没接受时，出一个新版本（链接不变），已接受的请复制报价并发出新的一份。',
+      submitFailedPayoutInactive: '报价单上的收款账户已停用。买家还没接受时，出一个新版本（链接不变）；已接受的请复制报价并发出新的一份。',
       submitFailedPayoutMismatch: '所选收款银行账户与报价单签发时锁定的银行账户不一致，禁止中途更换收款账号。',
       submitFailedDuplicateRequest: '该报价单的当前里程碑已存在待收款单据，请勿重复创建。',
       submitFailedInvalidMilestones: '分期里程碑金额之和必须与报价单总金额严格相等，且里程碑序号须连续。',
@@ -586,8 +586,9 @@ export const PAYMENT_MESSAGES: Record<PaymentLocale, PaymentCopy> = {
       submitFailedQuoteWithdrawn: 'This quote has been withdrawn and can no longer accept payment requests.',
       submitFailedPspNotConnected: 'No active PSP connection with payment capability is configured. Connect a PSP account or switch to Offline Bank Wire.',
       submitFailedPayoutMissing:
-        'This quote was sent without a bank account (none was active for its currency then, or more than one was), and none can be added now. Keep one account in that currency active, then duplicate the quote and send the new one.',
-      submitFailedPayoutInactive: 'The bank account on this quote is no longer active. Duplicate the quote and send the new one.',
+        'This quote was sent without a bank account (none was active for its currency then, or more than one was), and none can be added now. Keep one account in that currency active; then issue a new version under the same link if the buyer has not accepted yet, or duplicate the quote and send the new one.',
+      submitFailedPayoutInactive:
+        'The bank account on this quote is no longer active. Issue a new version under the same link if the buyer has not accepted yet, or duplicate the quote and send the new one.',
       submitFailedPayoutMismatch: 'The selected bank account does not match the payout account locked when this quote was issued.',
       submitFailedDuplicateRequest: 'An active payment request already exists for this quote milestone.',
       submitFailedInvalidMilestones: 'Milestone amounts must sum to the exact quote total with consecutive sequence numbers.',

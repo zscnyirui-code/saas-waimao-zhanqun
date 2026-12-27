@@ -62,6 +62,8 @@
     }
   },
   "terms": {
+    "documentLanguages": { "en": "English", "zh-CN": "Chinese (Simplified)", "zh-TW": "Chinese (Traditional)" },
+    "documentLanguageLabel": "Document language",
     "sectionTitle": "Currency, Incoterms & Commercial Terms",
     "currencyLabel": "Settlement Currency",
     "incotermLabel": "Trade Term (Incoterms)",
@@ -97,6 +99,9 @@
     "invalidLineHint": "Provide item description, positive quantity, non-negative integer unit price, and valid tax rate (0–100%)"
   },
   "summary": {
+    "noBankAccount": "No {currency} receiving account is active yet: the buyer will not be able to pay this quote by bank transfer. Once the account is active, a new version under the same link can add it until the buyer accepts.",
+    "severalBankAccounts": "Several {currency} receiving accounts are active, so the quote takes none of them and the buyer cannot pay it by bank transfer. Keep one; a new version under the same link can then add it until the buyer accepts.",
+    "setUpBankAccount": "Set up a receiving account",
     "sectionTitle": "Lossless Totals Summary",
     "itemsSubtotal": "Items Ex-Tax Subtotal",
     "taxTotal": "Total Tax",

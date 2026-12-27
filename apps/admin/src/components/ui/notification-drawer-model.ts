@@ -74,6 +74,7 @@ export interface NotificationDrawerMessages {
   unreadBadge: string
   fallbackEventTitle: string
   unreadInquiry: string
+  approvedQuoteLinkHint: string
   handoverAssigned: string
   changelogDestinationLabel: string
   budgetWarning: string
@@ -281,7 +282,8 @@ export function toNotificationViewItems(rawItems: readonly RawNotificationItem[]
               : raw.topup
                 ? topupCreditedText(copy, raw.topup)
                 : (pickNoticeText(raw.notice?.title, locale) ?? localizedTitle),
-      body: pickNoticeText(raw.notice?.body, locale),
+      // The buyer link is shown once, to the approver: tell the author who has it
+      body: pickNoticeText(raw.notice?.body, locale) ?? (raw.eventType === 'quote.approval_approved' ? copy.approvedQuoteLinkHint : undefined),
       createdAt: raw.createdAt,
       formattedTime: `${raw.createdAt.slice(0, 19).replace('T', ' ')} UTC`,
       read: raw.readAt !== null,

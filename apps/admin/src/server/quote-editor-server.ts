@@ -33,12 +33,22 @@ export async function readMerchantQuoteEditorSnapshot(db: Db, session: AdminSess
         previous_withdrawn: boolean
         revises_quote_id: string | null
         revision: number
+        locale: string
+        bank_gap: 'none' | 'several' | null
         notes: string | null
         updated_at: Date
         buyer: string | null
         buyer_email: string | null
       }>(
-        `SELECT app_member_role(app_tenant_id(), app_user_id()) AS role,
+        `SELECT app_member_role(app_tenant_id(), app_user_id()) AS role, q.locale,
+                -- a draft the buyer would have nothing to pay through (send attaches the only active account of its currency)
+                CASE WHEN q.status <> 'DRAFT'
+                       OR EXISTS (SELECT 1 FROM psp_connection c JOIN psp_capability k ON k.tenant_id = c.tenant_id AND k.psp_connection_id = c.id
+                                   WHERE c.tenant_id = q.tenant_id AND c.status = 'ACTIVE' AND k.capability = 'PAYMENTS' AND k.status = 'ACTIVE')
+                       OR EXISTS (SELECT 1 FROM payment_link l WHERE l.tenant_id = q.tenant_id AND l.status = 'ACTIVE') THEN NULL
+                     ELSE (SELECT CASE WHEN count(*) = 0 THEN 'none' WHEN count(*) > 1 THEN 'several' END
+                             FROM payout_account a WHERE a.tenant_id = q.tenant_id AND a.status = 'ACTIVE' AND a.currency = q.currency)
+                END AS bank_gap,
                 app_member_can(app_tenant_id(), 'quote.send', 'write') AS can_send,
                 app_member_can(app_tenant_id(), 'quote.create', 'write') AS can_create, q.status AS stored_status, q.revises_quote_id,
                 (SELECT CASE WHEN p.status IN ('SENT', 'VIEWED') AND p.valid_until <= now() THEN 'EXPIRED' ELSE p.status END
@@ -114,6 +124,7 @@ export async function readMerchantQuoteEditorSnapshot(db: Db, session: AdminSess
       previousStatus: meta.previous_status,
       previousWithdrawn: meta.previous_withdrawn,
       paymentOpen,
+      bankGap: meta.bank_gap,
       buyerMessages: messages.map((m) => ({ id: m.id, version: m.revision, body: m.body, createdAtIso: m.created_at.toISOString(), acceptance: m.acceptance })),
       quote: {
         ...detail.quote,
@@ -123,6 +134,7 @@ export async function readMerchantQuoteEditorSnapshot(db: Db, session: AdminSess
         version: meta.revision,
         updatedAtIso: meta.updated_at.toISOString(),
         notes: meta.notes,
+        locale: meta.locale,
         freightMinor: freight?.unitPriceMinor ?? '0',
         freightLabel: freight?.description ?? null,
         supersededByQuoteId: newer?.id ?? null,

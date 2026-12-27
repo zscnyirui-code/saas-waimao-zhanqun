@@ -148,6 +148,7 @@
     "persistedNote": "（已同步至工作流引擎）",
     "statusBannerApproved": "已完成批准确认：",
     "statusBannerRejected": "已记录驳回原因并拦截执行：",
+    "buyerLinkPassOn": "提交审批的同事看不到这个链接，请转给对方。",
     "buyerLink": "报价已签发。买家链接只显示这一次，请现在复制："
   },
   "dialog": {

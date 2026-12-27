@@ -130,6 +130,8 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
   const [notes, setNotes] = useState<string>(() => initialNormalized?.notes ?? '')
   const [lines, setLines] = useState<readonly NormalizedQuoteLineItem[]>(() => initialNormalized?.lines ?? [])
   const [revisions, setRevisions] = useState<readonly NormalizedQuoteRevisionRecord[]>(() => initialNormalized?.revisions ?? [])
+  // '' until the merchant picks another document language
+  const [docLocale, setDocLocale] = useState('')
   const [shareUrlDisplay, setShareUrlDisplay] = useState<string | null>(() => initialNormalized?.shareUrlDisplay ?? null)
 
   // 操作反馈状态
@@ -185,6 +187,7 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
     setLeadTime(norm.leadTime)
     setValidUntilDate(norm.validUntilDate)
     setNotes(norm.notes)
+    setDocLocale('')
     setLines(norm.lines)
     setRevisions(norm.revisions)
     setShareUrlDisplay(norm.shareUrlDisplay)
@@ -421,6 +424,7 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
           leadTime: leadTime.trim() || null,
           validUntil: toValidUntilIso(validUntilDate) ?? null,
           notes: notes.trim() || null,
+          ...(docLocale ? { locale: docLocale } : {}),
           lines: [
             ...lines.map((line) => ({
               kind: line.kind ?? 'ITEM',
@@ -1226,6 +1230,31 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
                   />
                 </div>
 
+                <div className="min-w-0 space-y-1.5">
+                  <label htmlFor={`${baseId}-locale`} className="block text-sm font-medium text-ink">
+                    {copy.terms.documentLanguageLabel}
+                  </label>
+                  <select
+                    id={`${baseId}-locale`}
+                    name="locale"
+                    data-quote-field="locale"
+                    value={docLocale || snapshotMeta.locale}
+                    disabled={isReadOnly}
+                    onChange={(e) => {
+                      setDocLocale(e.target.value)
+                      setDirty(true)
+                      setSaveFeedback('none')
+                    }}
+                    className="min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 text-sm text-ink disabled:opacity-55"
+                  >
+                    {(['en', 'zh-CN', 'zh-TW'] as const).map((code) => (
+                      <option key={code} value={code}>
+                        {copy.terms.documentLanguages[code]}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
                 <div className="min-w-0 space-y-1.5 sm:col-span-2 lg:col-span-3">
                   <label htmlFor={`${baseId}-notes`} className="block text-sm font-medium text-ink">
                     {copy.terms.notesLabel}
@@ -1501,6 +1530,15 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
               )}
             </div>
           </form>
+
+          {status === 'DRAFT' && snapshotMeta.bankGap ? (
+            <p data-quote-bank-warning className="rounded-[var(--radius-control)] bg-warn-soft px-3.5 py-2.5 type-caption text-ink [text-wrap:pretty]">
+              {(snapshotMeta.bankGap === 'none' ? copy.summary.noBankAccount : copy.summary.severalBankAccounts).replace('{currency}', currency)}{' '}
+              <Link href="/settings/payments" className="inline-flex min-h-9 items-center font-medium text-brand underline">
+                {copy.summary.setUpBankAccount}
+              </Link>
+            </p>
+          ) : null}
 
           {snapshotMeta.storedQuote && dirty && permissions.canSendDirectly ? (
             <p className="type-caption text-ink-muted">{copy.summary.saveBeforeSend}</p>
@@ -1807,7 +1845,11 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
           }
         }}
         title={copy.sendDialog.title}
-        description={copy.sendDialog.description}
+        description={
+          snapshotMeta.bankGap
+            ? `${copy.sendDialog.description} ${(snapshotMeta.bankGap === 'none' ? copy.summary.noBankAccount : copy.summary.severalBankAccounts).replace('{currency}', currency)}`
+            : copy.sendDialog.description
+        }
         closeLabel={copy.sendDialog.closeLabel}
         preventDismiss={sendingQuote}
         viewportMode={viewportMode}

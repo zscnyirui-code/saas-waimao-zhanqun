@@ -6,7 +6,7 @@
 //     如实暴露 livemode 与结算环境（PSP_SANDBOX 测试模式 / PSP_LIVE 正式模式 / OFFLINE_MANUAL 线下人工核销）。
 
 import { createHash, randomBytes } from 'node:crypto'
-import { AppError, canTransition, inquiryMachine, isCurrencyCode } from '@platform/core'
+import { AppError, canTransition, inquiryMachine, isCurrencyCode, OPEN_SITE_LOCALES } from '@platform/core'
 import type { Db, Tx } from '@platform/db'
 import { z } from 'zod'
 import type { MerchantPaymentRequestSummaryView, MerchantQuoteSummaryView, MerchantQuotesSnapshotView } from '@/components/desktop/sales-quotes'
@@ -18,6 +18,7 @@ import type { AdminSession } from '@/server/session'
 import { KEPT, PAID } from './order-tracking'
 import { withdrawQuoteApproval } from './quote-approval'
 import { refuseArchivedProducts } from './quote-archived-products'
+import { defaultQuoteLocale } from './quote-locale'
 import { expireLapsedRequests, quoteHasOpenPayment } from './quote-money'
 import { quoteLinePriceSource, storedLinePriceSources } from './quote-price-link'
 
@@ -72,6 +73,8 @@ const expectedQuoteState = { expectedVersion: z.number().int().min(1).optional()
 
 export const updateQuoteDraftSchema = z.strictObject({
   ...expectedQuoteState,
+  // the document language can change while the quote is a draft; an issued one is frozen by the database
+  locale: z.enum(OPEN_SITE_LOCALES).optional(),
   incoterm: z.enum(INCOTERMS).nullable().optional(),
   incotermPlace: z.string().trim().min(1).max(200).nullable().optional(),
   paymentTerms: z.string().trim().min(1).max(2000).nullable().optional(),
@@ -135,6 +138,7 @@ interface QuoteSqlRow {
   kind: string
   status: string
   number: string | null
+  locale: string
   currency: string
   total_minor: string
   incoterm: string | null
@@ -161,6 +165,7 @@ function toQuoteSummaryView(row: QuoteSqlRow): MerchantQuoteSummaryView {
     kind: row.kind,
     status: row.status,
     number: row.number,
+    locale: row.locale,
     currency: row.currency,
     totalMinor: row.total_minor,
     incoterm: row.incoterm,
@@ -236,6 +241,7 @@ const QUOTE_SUMMARY_QUERY = `
   SELECT q.id,
          q.kind,
          q.status,
+         q.locale,
          q.number,
          q.currency,
          q.total_minor::text AS total_minor,
@@ -498,13 +504,9 @@ export async function createMerchantQuoteDraft(
     const perm = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'quote.create', 'write') AS allowed`)
     if (!perm.rows[0]?.allowed) throw new AppError('forbidden', 'insufficient permission to create quote')
 
-    let buyerLanguage: string | null = null
     if (input.inquiryId) {
-      const inq = await tx.query<{ language: string | null }>(`SELECT language FROM inquiry WHERE tenant_id = app_tenant_id() AND id = $1::uuid`, [
-        input.inquiryId,
-      ])
+      const inq = await tx.query(`SELECT 1 FROM inquiry WHERE tenant_id = app_tenant_id() AND id = $1::uuid`, [input.inquiryId])
       if (!inq.rows.length) throw new AppError('not_found', 'linked inquiry not found')
-      buyerLanguage = inq.rows[0]?.language ?? null
     }
     if (input.contactId && (await contactPrivacyAccess(tx, session, input.contactId)) !== 'ok') {
       throw new AppError('not_found', 'linked contact not found')
@@ -525,7 +527,7 @@ export async function createMerchantQuoteDraft(
        ) RETURNING id`,
       [
         input.kind ?? 'QUOTE',
-        input.locale ?? buyerLanguage ?? 'en',
+        input.locale ?? (await defaultQuoteLocale(tx, input.inquiryId ?? null, input.contactId ?? null)),
         input.currency,
         input.inquiryId ?? null,
         input.incoterm ?? null,
@@ -648,7 +650,8 @@ export async function updateMerchantQuoteDraft(
               payment_terms = $4,
               lead_time = $5,
               valid_until = $6::timestamptz,
-              notes = $7
+              notes = $7,
+              locale = coalesce($8, locale)
         WHERE tenant_id = app_tenant_id() AND id = $1::uuid`,
       [
         quoteId,
@@ -658,6 +661,7 @@ export async function updateMerchantQuoteDraft(
         input.leadTime !== undefined ? input.leadTime : cur.lead_time,
         input.validUntil !== undefined ? input.validUntil : cur.valid_until ? cur.valid_until.toISOString() : null,
         input.notes !== undefined ? input.notes : cur.notes,
+        input.locale ?? null,
       ],
     )
     await withdrawQuoteApproval(tx, quoteId)

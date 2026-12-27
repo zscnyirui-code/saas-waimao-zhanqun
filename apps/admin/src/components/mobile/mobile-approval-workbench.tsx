@@ -3,6 +3,8 @@
 import { currencyExponent, money, toMajorString } from '@platform/core'
 import Link from 'next/link'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import approvalsEn from '@/app/automation/approvals/messages.en.json'
+import approvalsZh from '@/app/automation/approvals/messages.zh-CN.json'
 import { BuyerLinkReceipt } from '@/components/sales/buyer-link-receipt'
 import { ActionSheet } from '@/components/ui/action-sheet'
 import { Button } from '@/components/ui/button'
@@ -886,7 +888,13 @@ export function MobileApprovalWorkbench({
           ) : null}
 
           {buyerLinks.map((link) => (
-            <BuyerLinkReceipt key={link.url} locale={locale} url={link.url} number={link.number} />
+            <BuyerLinkReceipt
+              key={link.url}
+              locale={locale}
+              url={link.url}
+              number={link.number}
+              note={(locale === 'en' ? approvalsEn : approvalsZh).receipts.buyerLinkPassOn}
+            />
           ))}
 
           {quoteRejectedReceipt ? (
