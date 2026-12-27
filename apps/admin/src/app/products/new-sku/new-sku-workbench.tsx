@@ -326,38 +326,47 @@ export function NewSkuWorkbench({ locale, initialContext, initialSection = 'sing
       slug: draft.slug.trim(),
       sku: draft.sku.trim() || null,
       modelNo: draft.modelNo.trim() || null,
-      status: 'ACTIVE' as const,
     }
 
     try {
-      const response = createdRawProductId
-        ? await fetch(`/api/merchant/products/${encodeURIComponent(createdRawProductId)}/basic`, {
-            method: 'PATCH',
-            cache: 'no-store',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload),
-          })
-        : await fetch('/api/merchant/products', {
-            method: 'POST',
-            cache: 'no-store',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload),
-          })
+      // 先存草稿和规格，再申请上架：没有已确认的规格时服务端拒绝上架，已填的内容不丢
+      let rawId = createdRawProductId
+      if (!rawId) {
+        const created = await fetch('/api/merchant/products', {
+          method: 'POST',
+          cache: 'no-store',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...payload, status: 'DRAFT' }),
+        })
+        if (created.status === 404 || created.status === 501) {
+          setDegradedMode('publish')
+          return
+        }
+        const body = (await created.json().catch(() => ({}))) as { product?: { id?: string } }
+        if (!created.ok || !body.product?.id) {
+          setSubmitFailed(true)
+          return
+        }
+        rawId = body.product.id
+      }
+      const productRef = registerCreatedTarget(rawId, draft.sku, draft.nameZh)
+      if (!(await saveDraftFacts(rawId))) {
+        setSubmitFailed(true)
+        return
+      }
 
+      const response = await fetch(`/api/merchant/products/${encodeURIComponent(rawId)}/basic`, {
+        method: 'PATCH',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...payload, status: 'ACTIVE' }),
+      })
       if (response.status === 404 || response.status === 501) {
         setDegradedMode('publish')
         return
       }
       if (!response.ok) {
-        setRefusal(await unconfirmedSpecsText(response, locale))
-        setSubmitFailed(true)
-        return
-      }
-
-      const body = (await response.json().catch(() => ({}))) as { product?: { id?: string } }
-      const rawId = body.product?.id ?? createdRawProductId ?? 'active-local'
-      const productRef = registerCreatedTarget(rawId, draft.sku, draft.nameZh)
-      if (body.product?.id && !(await saveDraftFacts(body.product.id))) {
+        setRefusal(await unconfirmedSpecsText(response, locale, true))
         setSubmitFailed(true)
         return
       }

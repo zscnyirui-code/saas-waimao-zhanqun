@@ -18,11 +18,19 @@ const { sessionRef, getDbMock } = vi.hoisted(() => ({
 vi.mock('@/server/db', () => ({ getDb: getDbMock }))
 vi.mock('@/server/session', () => ({ currentSession: async () => sessionRef.current, requireSession: async () => sessionRef.current }))
 vi.mock('next-intl/server', () => ({ getLocale: async () => 'en' }))
+vi.mock('next/navigation', () => ({
+  redirect: (url: string) => {
+    throw Object.assign(new Error('redirect'), { url })
+  },
+}))
 
 import { POST } from '@/app/api/r3/marketing/route'
 import { publishReleaseAction } from '@/app/editor/actions'
+import { publishLanguagesAction } from '@/app/site/languages/actions'
 import { configureStorefrontPublishTarget, getDefaultStorefrontPublishBundle, resetDefaultStorefrontPublishBundle } from '@/server/editor-publish'
+import { confirmMerchantDraftFact, createMerchantDraftFact, createMerchantProduct, updateMerchantProductBasic } from '@/server/merchant-catalog-ledger'
 import { createHomeDraft, loadHomeDraft } from '@/server/pages'
+import { loadSiteTranslation, savePageTranslation } from '@/server/site-translation'
 
 const ORIGIN = 'https://admin.neutral-host.test'
 let fixture: TestDb
@@ -230,4 +238,122 @@ it('saves the campaign as a draft when the site was never published, and says to
   const live = await liveRelease(elm.owner)
   expect(await file(elm.owner, live, campaign.route)).toContain('Spring launch headline')
   expect(await file(elm.owner, live, '')).not.toContain('Unfinished headline')
+})
+
+const raw = async (owner: AdminSession, releaseId: string, name: string): Promise<string> => {
+  const stored = await getDefaultStorefrontPublishBundle()?.storage.getObject({
+    tenantId: owner.tenantId,
+    path: `releases/${owner.tenantId}/${releaseId}/${name}`,
+  })
+  return stored ? new TextDecoder().decode(stored.body) : ''
+}
+
+const releaseSpec = async (releaseId: string) =>
+  (
+    await sql<{ spec: string }>('SELECT v.spec::text AS spec FROM site_release r JOIN site_spec_version v ON v.id = r.spec_version_id WHERE r.id = $1', [
+      releaseId,
+    ])
+  )[0]?.spec ?? ''
+
+async function product(owner: AdminSession, nameZh: string, slug: string) {
+  const made = await createMerchantProduct(db, owner, { nameZh, slug, sku: slug.toUpperCase() })
+  const spec = await createMerchantDraftFact(db, owner, {
+    subjectType: 'PRODUCT',
+    subjectId: made.id,
+    attributeKey: 'wattage',
+    value: { t: 'number', n: 150, unit: 'W' },
+  })
+  await confirmMerchantDraftFact(db, owner, spec.id)
+  await updateMerchantProductBasic(db, owner, made.id, { status: 'ACTIVE' })
+  return { id: made.id, specId: spec.id }
+}
+
+it('keeps saved product and company edits off the live site until the site is published', async () => {
+  const ash = await shop('ash')
+  const lamp = await product(ash.owner, 'Highbay One', 'highbay')
+  const first = await publishSite(ash)
+  const pages = ['/products/highbay', '/products', '/contact', '']
+  const before = await Promise.all(pages.map((page) => file(ash.owner, first, page)))
+  expect(before[0]).toContain('Highbay One')
+  expect(before[1]).toContain('Highbay One')
+
+  // saved, not published: a new name and address for a live product, a new product, a new company name
+  await updateMerchantProductBasic(db, ash.owner, lamp.id, { nameZh: 'Highbay Two', slug: 'highbay-two' })
+  await product(ash.owner, 'Floodlight', 'flood')
+  await sql("UPDATE tenant SET legal_name = 'Cedar Lighting' WHERE id = $1", [ash.owner.tenantId])
+
+  const campaign = await createCampaign(ash.owner, 'Spring launch')
+  expect(campaign.status).toBe('ACTIVE')
+  const second = await liveRelease(ash.owner)
+  expect(second).not.toBe(first)
+  const landing = await file(ash.owner, second, campaign.route)
+  expect(landing).toContain('Spring launch headline')
+  for (const asset of [...String(landing).matchAll(/(?:href|src)="\/(assets\/[^"]+)"/g)].map((m) => String(m[1]))) {
+    expect(await raw(ash.owner, second, asset), asset).not.toBe('')
+  }
+  // every page visitors had is the same file as before, and nothing new appears beside it
+  expect(await Promise.all(pages.map((page) => file(ash.owner, second, page)))).toEqual(before)
+  expect(await file(ash.owner, second, '/products/flood')).toBeNull()
+  expect(await file(ash.owner, second, '/products/highbay-two')).toBeNull()
+  for (const name of ['sitemap.xml', 'search-index.en.json']) {
+    const [was, is] = [await raw(ash.owner, first, name), await raw(ash.owner, second, name)]
+    expect(is).not.toMatch(/Highbay Two|highbay-two|flood/i)
+    expect(was.match(/<loc>[^<]+/g)?.every((loc) => is.includes(loc)) ?? true).toBe(true)
+  }
+  expect((await raw(ash.owner, second, 'sitemap.xml')).split(campaign.route).length - 1).toBeLessThanOrEqual(1)
+  expect(await releaseSpec(second)).toContain('Highbay One')
+  expect(await releaseSpec(second)).not.toMatch(/Highbay Two|Floodlight|Cedar/)
+
+  const third = await publishSite(ash)
+  expect(await file(ash.owner, third, '/products/highbay-two')).toContain('Highbay Two')
+  expect(await file(ash.owner, third, '/products/flood')).toContain('Floodlight')
+  expect(await releaseSpec(third)).toContain('Highbay Two')
+  expect(await file(ash.owner, third, campaign.route)).toContain('Spring launch headline')
+})
+
+it('asks for a site publish first when a live product page shows a spec that is no longer confirmed', async () => {
+  const fir = await shop('fir')
+  const lamp = await product(fir.owner, 'Highbay One', 'highbay')
+  const first = await publishSite(fir)
+  await sql("UPDATE fact SET valid_until = '2026-01-01' WHERE id = $1", [lamp.specId])
+  const campaign = await createCampaign(fir.owner, 'Spring launch')
+  expect(campaign).toMatchObject({ status: 'DRAFT', notice: 'draft_saved_publish_site_first' })
+  expect(await liveRelease(fir.owner)).toBe(first)
+})
+
+it('publishes the landing page of a site that also has Arabic, and leaves the Arabic pages as they are', async () => {
+  const yew = await shop('yew')
+  await product(yew.owner, 'Highbay One', 'highbay')
+  await publishSite(yew)
+  // every text of the site gets an Arabic version, as on /site/languages
+  await sql("UPDATE site SET locales = ARRAY['en', 'ar']::text[] WHERE id = $1", [yew.siteId])
+  for (const page of (await loadSiteTranslation(db, yew.owner))?.pages ?? []) {
+    const values = Object.fromEntries(page.strings.map((s) => [s.key, 'نص عربي'.slice(0, s.maxLength)]))
+    expect(await savePageTranslation(db, yew.owner, { pageKey: page.key, values })).toMatchObject({ ok: true })
+  }
+  await expect(publishLanguagesAction()).rejects.toMatchObject({ url: expect.stringContaining('done=published') })
+  const first = await liveRelease(yew.owner)
+  const pages = ['', '/ar', '/ar/products', '/ar/products/highbay', '/ar/contact', '/ar/inquiry']
+  const before = await Promise.all(pages.map((page) => file(yew.owner, first, page)))
+  expect(before[1]).toContain('نص عربي')
+  expect(before).not.toContain(null)
+
+  const campaign = await createCampaign(yew.owner, 'Spring launch')
+  expect(campaign.status).toBe('ACTIVE')
+  const second = await liveRelease(yew.owner)
+  const landing = await file(yew.owner, second, campaign.route)
+  expect(landing).toContain('Spring launch headline')
+  // the page is written in English only, so it offers no Arabic version
+  expect(landing).not.toContain(`/ar${campaign.route}`)
+  expect(await file(yew.owner, second, `/ar${campaign.route}`)).toBeNull()
+  expect(await Promise.all(pages.map((page) => file(yew.owner, second, page)))).toEqual(before)
+  expect(await raw(yew.owner, second, 'search-index.ar.json')).toBe(await raw(yew.owner, first, 'search-index.ar.json'))
+  expect((await sql('SELECT locales FROM site WHERE id = $1', [yew.siteId]))[0]?.locales).toEqual(['en', 'ar'])
+
+  // a second campaign still builds on the whole live site
+  const autumn = await createCampaign(yew.owner, 'Autumn launch')
+  const third = await liveRelease(yew.owner)
+  expect(await file(yew.owner, third, autumn.route)).toContain('Autumn launch headline')
+  expect(await file(yew.owner, third, campaign.route)).toContain('Spring launch headline')
+  expect(await file(yew.owner, third, '/ar')).toBe(before[1])
 })
