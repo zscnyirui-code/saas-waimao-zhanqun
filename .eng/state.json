@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "799c9a890a144d2712df0665aabce39cfdba16ba73286f258a0a46d2aa114f23",
+  "head": "9e6dfd8d255de7fc74349bd5cf1ab7fee3b6cace8252342133b96166dbf92cd9",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 13199,
+  "seq": 13201,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -30481,6 +30481,28 @@
       "status_reason": "主线已合入交付（commit f2cdc0a9b）",
       "title": "拒付举证、水单流水匹配与退款授权检查工作台（UI-MB-13b / P1）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "ADM-DRAFT-QUOTE-VALIDITY-BUDGET": {
+      "accept": "Generating a bilingual reply draft calls server-side fact-grounded drafting and translation, persists an AI reply_draft row with merchant UI translationLocale, and re-generates on language/tone changes; expired quote validity dates fail closed with expired_validity instead of silently resetting to +14 days; viewing a sent quote displays quoted line items read-only; refused payment requests surface specific localized reasons and allowlisted domains; wallet budget saves and reads back warningRatioPct, lowBalanceThresholdMinor, hardStopOnCap, zeroBalanceToastEnabled, and zeroBalanceInboxEnabled across PUT, reconcile GET, and SSR reload.",
+      "attempts": 0,
+      "created_at": "2026-12-27T10:18:27.359Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-DRAFT-QUOTE-VALIDITY-BUDGET",
+      "kind": "feature",
+      "module": "D3",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "Verified against PGlite + route handlers + React UI in apps/admin/tests/ub1-bilingual-draft-quote-budget.test.ts; nothing marked passed before live verification.",
+          "ts": "2026-12-27T10:18:27.752Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Bilingual inquiry reply draft generation, quote validity & sent line viewing, payment refusal reasons, and wallet budget persistence (D-52, D-30, D-31, D-32, D-13)",
+      "updated_at": "2026-12-27T10:18:27.752Z"
     },
     "ADM-EDITOR-AI-CHARGE-SHOWN": {
       "accept": "Real API plus database read-back on the deployed SHA; wrong role and other workspace refused",

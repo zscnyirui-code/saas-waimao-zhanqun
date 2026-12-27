@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-27">2026-12-27</time> · gemini：Bilingual inquiry draft generation, quote validity &amp; viewed lines, payment link refusal reasons, and wallet budget persistence（ADM-DRAFT-QUOTE-VALIDITY-BUDGET）</h3>
+      <p>Admin: Generate bilingual draft now invokes server-side fact-grounded multilingual drafting &amp; translation (PUT .../reply-draft mode=generate and POST .../generate-draft), persists author_type=AI reply_draft rows with active UI translationLocale, and records audit_log; expired quote validity dates are rejected with 422 expired_validity rather than silently overwritten with +14 days while unset NULL validity defaults to +14 days on issue; viewing a sent quote renders all quoted line items read-only; refused payment link / payment requests surface actionable localized reasons and allowlisted hosts; migration 1404_a5_budget_warning_ratio_pct.sql and /api/wallet/budget + /api/wallet/budget-invoice + SSR /wallet/budget-invoice persist and read back warningRatioPct, lowBalanceThresholdMinor, hardStopOnCap, zeroBalanceToastEnabled, and zeroBalanceInboxEnabled. Verified on PGlite. Modern Web Guidance: forms, responsive-table.</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-27">2026-12-27</time> · gemini：Fix merchant editor preview, simple mobile block hide/unhide, release visual rollback, and template suite draft materialization（ADM-SITE-PREVIEW-MOBILE-ROLLBACK-TEMPLATES）</h3>
       <p>Editor preview compiles the merchant&#39;s own DB site (D-71); simple mobile hidden blocks compile cleanly and unhide without residual hidden keys (D-72); release rollback restores logo, theme colours, and fonts (D-22); template switching materializes the promised 8-page draft suite and rearranges HOME blocks safely (D-67).</p>
     </article>
