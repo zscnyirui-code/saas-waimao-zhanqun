@@ -254,7 +254,17 @@ export function createEdgeServingHandlers(
     }
 
     const tenant = state.tenants.get(pointer.tenantId)
-    const servingState: StorefrontServingState = tenant?.servingState ?? 'NORMAL'
+    // C7-09: the state read from the database wins over the one written into the release, in both directions
+    const released: StorefrontServingState = tenant?.servingState ?? 'NORMAL'
+    const releasedBlocked = released === 'FROZEN_ABUSE' || released === 'OFFLINE'
+    const servingState: StorefrontServingState =
+      req.storedSiteState === 'FROZEN'
+        ? 'FROZEN_ABUSE'
+        : req.storedSiteState === 'OFFLINE'
+          ? 'OFFLINE'
+          : req.storedSiteState === 'SERVING' && releasedBlocked
+            ? 'NORMAL'
+            : released
 
     // C7-09：违规冻结站点一律返回中性停用状态页，不泄露内部封禁细节
     if (servingState === 'FROZEN_ABUSE') {

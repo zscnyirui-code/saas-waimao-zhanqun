@@ -1,0 +1,237 @@
+// C7-09 / I1-03 / I2-03: what Ops decides reaches the public site at once, without the merchant publishing again.
+// Real Ops routes write to PGlite; the real storefront server serves releases published to a static root beforehand.
+import { mkdtempSync, rmSync } from 'node:fs'
+import { request as httpRequest } from 'node:http'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { buildDemoCompileInput } from '../../../apps/renderer/src/demo-site.ts'
+import { writeCompiledReleaseToStaticRoot } from '../../../apps/renderer/src/release-writer.ts'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { startStorefrontServer } from '../../../apps/storefront-worker/src/server-runtime.ts'
+import { createEntryDb } from '../../../packages/db/src/connect.ts'
+import { loadMigrations } from '../../../packages/db/src/migrations.ts'
+import { createTestDb, type TestDb } from '../../../packages/db/src/testing.ts'
+import { POST as enforce } from '../src/app/api/ops/enforcement/route'
+import { POST as govern } from '../src/app/api/ops/tenants/[tenantId]/status/route'
+import { OPS_SESSION_COOKIE, type OpsStaffRole, signOpsSession } from '../src/server/staff-session'
+
+const SECRET = 'ops-takedown-public-site-test-secret-001'
+const ORIGIN = 'https://ops.example.test'
+const uid = (n: number) => `0f440000-0000-4000-8000-${String(n).padStart(12, '0')}`
+const TENANT = uid(1)
+const OTHER = uid(2)
+const SITE = uid(11)
+const OTHER_SITE = uid(12)
+const ADMIN = uid(21)
+const SECOND = uid(22)
+const OWNER = uid(31)
+const HOST = 'frozen-lamp.sites.neutral-host.test'
+const OWN_DOMAIN = 'www.frozen-lamp.example'
+const OTHER_HOST = 'quiet-lamp.sites.neutral-host.test'
+
+const { getOpsDbMock, jar } = vi.hoisted(() => ({ getOpsDbMock: vi.fn(), jar: new Map<string, string>() }))
+vi.mock('@/server/db', () => ({ getOpsDb: getOpsDbMock, hasConfiguredOpsDatabase: () => true }))
+vi.mock('next/headers', () => ({
+  cookies: async () => ({ get: (name: string) => (jar.has(name) ? { name, value: jar.get(name) } : undefined) }),
+}))
+
+let tdb: TestDb
+let staticRoot: string
+let server: Awaited<ReturnType<typeof startStorefrontServer>>
+
+const rows = async <T>(sql: string): Promise<T[]> =>
+  tdb.admin.transaction(async (tx) => {
+    await tx.query('SET LOCAL ROLE app_platform')
+    return (await tx.query<T>(sql)).rows as T[]
+  })
+
+async function signIn(staffId: string, email: string, role: OpsStaffRole) {
+  const now = Math.floor(Date.now() / 1000)
+  jar.set(OPS_SESSION_COOKIE, await signOpsSession({ staffId, email, role, mfaVerified: true, iat: now, exp: now + 3600 }, SECRET))
+}
+const asAdmin = () => signIn(ADMIN, 'admin@platform.test', 'PLATFORM_ADMIN')
+const asSecond = () => signIn(SECOND, 'second@platform.test', 'OPERATIONS')
+
+const json = (url: string, body: unknown) =>
+  new Request(`${ORIGIN}${url}`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: ORIGIN }, body: JSON.stringify(body) })
+let keySeq = 0
+const key = () => `takedown-test-key-${String(++keySeq).padStart(6, '0')}`
+async function status(operation: string, extra: Record<string, unknown> = {}) {
+  const res = await govern(json(`/api/ops/tenants/${TENANT}/status`, { operation, reason: 'Public site test', idempotencyKey: key(), ...extra }), {
+    params: Promise.resolve({ tenantId: TENANT }),
+  })
+  expect(res.status, await res.clone().text()).toBe(200)
+}
+async function enforcement(body: Record<string, unknown>) {
+  const res = await enforce(json('/api/ops/enforcement', { reason: 'Public site test', idempotencyKey: key(), ...body }))
+  expect(res.status, await res.clone().text()).toBe(200)
+}
+const pendingAction = async (type: string) =>
+  (await rows<{ id: string }>(`SELECT id FROM staff_action WHERE status = 'PENDING_REVIEW' AND action_type = '${type}'`))[0]?.id
+
+let ipSeq = 0
+function call(host: string, pathname: string, body?: unknown): Promise<{ status: number; body: string }> {
+  const payload = body === undefined ? undefined : JSON.stringify(body)
+  return new Promise((resolve, reject) => {
+    const req = httpRequest(
+      new URL(pathname, server.url),
+      {
+        method: payload === undefined ? 'GET' : 'POST',
+        // one address per call keeps the form's per-address limit out of this test
+        headers: { host, 'x-real-ip': `198.51.${(++ipSeq >> 8) % 256}.${ipSeq % 256}`, ...(payload === undefined ? {} : { 'content-type': 'application/json', origin: `https://${host}` }) },
+      },
+      (res) => {
+        let text = ''
+        res.on('data', (chunk) => {
+          text += chunk
+        })
+        res.on('end', () => resolve({ status: res.statusCode ?? 0, body: text }))
+      },
+    )
+    req.on('error', reject)
+    req.end(payload)
+  })
+}
+
+let inquirySeq = 0
+const inquire = (host: string) => {
+  inquirySeq += 1
+  return call(host, '/_api/inquiry', {
+    name: 'Buyer',
+    email: `buyer${inquirySeq}@example.invalid`,
+    message: 'Please quote 500 pieces of the desk lamp.',
+    consent: true,
+    turnstileToken: 'sandbox-pass',
+    idempotencyKey: `inq-takedown-${String(inquirySeq).padStart(8, '0')}`,
+  })
+}
+const inquiryCount = async (tenantId: string) => (await rows(`SELECT id FROM inquiry WHERE tenant_id = '${tenantId}'`)).length
+
+async function expectOnline(host: string, tenantId: string) {
+  expect((await call(host, '/')).status).toBe(200)
+  const before = await inquiryCount(tenantId)
+  const sent = await inquire(host)
+  expect(sent.status, sent.body).toBeLessThan(300)
+  expect(await inquiryCount(tenantId)).toBe(before + 1)
+}
+
+async function expectDown(statusCode: 451 | 503) {
+  const before = await inquiryCount(TENANT)
+  for (const host of [HOST, OWN_DOMAIN]) {
+    for (const pathname of ['/', '/zh-CN/', '/robots.txt']) {
+      const page = await call(host, pathname)
+      expect(page.status, `${host}${pathname}`).toBe(statusCode)
+      expect(page.body).not.toContain('/_api/inquiry')
+    }
+    expect((await inquire(host)).status).toBe(statusCode)
+    expect((await call(host, '/_api/subscribe', { email: 'a@example.invalid', consent: true })).status).toBe(statusCode)
+  }
+  expect(await inquiryCount(TENANT)).toBe(before)
+  await expectOnline(OTHER_HOST, OTHER)
+}
+
+async function publish(tenantId: string, releaseId: string, hostname: string) {
+  const demo = buildDemoCompileInput()
+  await writeCompiledReleaseToStaticRoot({
+    staticRootDir: staticRoot,
+    tenantId,
+    releaseId,
+    hostname,
+    compileInput: { ...demo, tenantId, releaseId, baseUrl: `https://${hostname}`, trustLevel: 'T1', servingState: 'NORMAL' },
+  })
+}
+
+beforeAll(async () => {
+  vi.stubEnv('OPS_SESSION_SECRET', SECRET)
+  vi.stubEnv('APP_PROFILE', 'local')
+  vi.stubEnv('ADAPTER_MODE', undefined)
+  vi.stubEnv('PLATFORM_SIGNING_SECRET', undefined)
+  tdb = await createTestDb({ engine: 'pglite', files: loadMigrations(), cache: false })
+  getOpsDbMock.mockResolvedValue(createEntryDb(tdb.appDriver, 'ops'))
+  await tdb.admin.exec(`
+    SET ROLE app_platform;
+    INSERT INTO tenant(id, slug, legal_name, display_name_zh, country, industry_pack, industry_pack_version, status) VALUES
+      ('${TENANT}', 'frozen-lamp', 'Frozen Lamp Co.', 'Frozen', 'MY', 'lighting', '1.0', 'ACTIVE'),
+      ('${OTHER}', 'quiet-lamp', 'Quiet Lamp Co.', 'Quiet', 'VN', 'lighting', '1.0', 'ACTIVE');
+    INSERT INTO user_account(id, email, display_name) VALUES
+      ('${ADMIN}', 'admin@platform.test', 'Admin One'), ('${SECOND}', 'second@platform.test', 'Ops Two'), ('${OWNER}', 'owner@lamp.example', 'Owner');
+    INSERT INTO staff_account(user_id, role) VALUES ('${ADMIN}', 'PLATFORM_ADMIN'), ('${SECOND}', 'OPERATIONS');
+    INSERT INTO membership(tenant_id, user_id, role, status) VALUES ('${TENANT}', '${OWNER}', 'OWNER', 'ACTIVE');
+    INSERT INTO site(id, tenant_id, default_locale, locales, status) VALUES
+      ('${SITE}', '${TENANT}', 'en', ARRAY['en'], 'LIVE'), ('${OTHER_SITE}', '${OTHER}', 'en', ARRAY['en'], 'LIVE');
+    RESET ROLE;
+  `)
+  staticRoot = mkdtempSync(path.join(tmpdir(), 'takedown-'))
+  await publish(TENANT, 'rel-frozen-1', HOST)
+  await publish(TENANT, 'rel-frozen-1', OWN_DOMAIN)
+  await publish(OTHER, 'rel-quiet-1', OTHER_HOST)
+  server = await startStorefrontServer({
+    port: 0,
+    env: { APP_PROFILE: 'local' },
+    staticRootDir: staticRoot,
+    pgEdge: { edgeDb: createEntryDb(tdb.appDriver, 'edge') },
+  })
+}, 180_000)
+
+afterAll(async () => {
+  await server?.close()
+  await tdb?.close()
+  if (staticRoot) rmSync(staticRoot, { recursive: true, force: true })
+  vi.unstubAllEnvs()
+})
+
+describe('Ops enforcement and the public site', () => {
+  it('serves both sites, and a warning changes nothing', async () => {
+    await expectOnline(HOST, TENANT)
+    await expectOnline(OWN_DOMAIN, TENANT)
+    await expectOnline(OTHER_HOST, OTHER)
+    await asAdmin()
+    await enforcement({ operation: 'warn', tenantId: TENANT, policyCode: 'OTHER', merchantNotice: 'Please correct the lamp description.' })
+    await expectOnline(HOST, TENANT)
+  })
+
+  it('emergency takedown takes pages and writes down, restore brings them back', async () => {
+    await asAdmin()
+    await status('EMERGENCY_OFFLINE')
+    await expectDown(503)
+    await status('EMERGENCY_RESTORE')
+    await expectOnline(HOST, TENANT)
+    await expectOnline(OWN_DOMAIN, TENANT)
+  })
+
+  it('an approved site freeze takes it down, lifting brings it back', async () => {
+    await asAdmin()
+    await enforcement({ operation: 'request_freeze', tenantId: TENANT, policyCode: 'FRAUD', merchantNotice: 'Frozen while the report is checked.' })
+    await expectOnline(HOST, TENANT)
+    await asSecond()
+    await enforcement({ operation: 'approve', staffActionId: await pendingAction('SITE_FREEZE') })
+    await expectDown(451)
+    // a release written while frozen carries the frozen state; it must not outlive the freeze
+    const demo = buildDemoCompileInput()
+    await writeCompiledReleaseToStaticRoot({
+      staticRootDir: staticRoot,
+      tenantId: TENANT,
+      releaseId: 'rel-frozen-2',
+      hostname: HOST,
+      compileInput: { ...demo, tenantId: TENANT, releaseId: 'rel-frozen-2', baseUrl: `https://${HOST}`, trustLevel: 'T1', servingState: 'FROZEN_ABUSE' },
+    })
+    await publish(TENANT, 'rel-frozen-1', OWN_DOMAIN)
+    const [action] = await rows<{ id: string }>(`SELECT id FROM enforcement_action WHERE kind = 'SITE_FREEZE'`)
+    await enforcement({ operation: 'lift', actionId: action?.id })
+    await expectOnline(HOST, TENANT)
+    await expectOnline(OWN_DOMAIN, TENANT)
+  })
+
+  it('a suspended tenant stays off the web even after Restore site online, until unfrozen', async () => {
+    await asAdmin()
+    await status('REQUEST_FREEZE', { freezeKind: 'TENANT_FREEZE' })
+    await asSecond()
+    await status('APPROVE_FREEZE', { staffActionId: await pendingAction('TENANT_FREEZE') })
+    await expectDown(503)
+    await status('EMERGENCY_RESTORE')
+    await expectDown(503)
+    await status('UNFREEZE')
+    await expectOnline(HOST, TENANT)
+    await expectOnline(OWN_DOMAIN, TENANT)
+  })
+})

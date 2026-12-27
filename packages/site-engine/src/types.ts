@@ -30,6 +30,8 @@ export interface EdgeHttpRequest {
   readonly pathname: string
   readonly query?: Readonly<Record<string, string>>
   readonly headers?: Readonly<Record<string, string>>
+  /** The tenant's stored state, when the caller has a database to read it from. */
+  readonly storedSiteState?: 'SERVING' | 'FROZEN' | 'OFFLINE'
 }
 
 export interface EdgeHttpResponse {
