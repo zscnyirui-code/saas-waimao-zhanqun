@@ -3,6 +3,7 @@
 import type { EnabledAdminLocale } from '@platform/i18n'
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { unconfirmedSpecsText } from '@/lib/product-listing-refusal'
 import { cn } from '@/lib/utils'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
@@ -116,6 +117,7 @@ export function ProductContentWorkbench({
   const [selectedId, setSelectedId] = useState<string>(() => skus[0]?.apiTargetId ?? '')
   const [isReadOnly, setIsReadOnly] = useState<boolean>(() => Boolean(initialReadOnly || initialContext?.readOnly))
   const [saveState, setSaveState] = useState<SaveFeedbackState>('idle')
+  const [saveRefusal, setSaveRefusal] = useState<string | null>(null)
   const [visibilityBlockedReasons, setVisibilityBlockedReasons] = useState<readonly PublicSwitchBlockReason[]>([])
   const [restoreDialogOpen, setRestoreDialogOpen] = useState<boolean>(false)
 
@@ -249,6 +251,7 @@ export function ProductContentWorkbench({
     if (inFlightSaveRef.current || isReadOnly || !activeSku) return
     inFlightSaveRef.current = true
     setSaveState('saving')
+    setSaveRefusal(null)
 
     try {
       const res = await fetch(`/api/merchant/products/${encodeURIComponent(activeSku.apiTargetId)}/basic`, {
@@ -294,6 +297,7 @@ export function ProductContentWorkbench({
         return
       }
 
+      setSaveRefusal(await unconfirmedSpecsText(res, locale))
       setSaveState('error')
     } catch {
       setSaveState('error')
@@ -865,7 +869,7 @@ export function ProductContentWorkbench({
           >
             <div className="min-w-0 space-y-1">
               <p className="type-body-strong text-danger [overflow-wrap:anywhere]">{copy.saveControls.errorAlertTitle}</p>
-              <p className="type-caption text-ink [overflow-wrap:anywhere]">{copy.saveControls.errorAlertBody}</p>
+              <p className="type-caption text-ink [overflow-wrap:anywhere]">{saveRefusal ?? copy.saveControls.errorAlertBody}</p>
             </div>
             <Button
               type="button"

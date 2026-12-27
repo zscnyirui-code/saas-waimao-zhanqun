@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2211 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2217 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 2 |
-| 就绪（ready） | 408 |
+| 就绪（ready） | 414 |
 | 进行中（in_progress） | 2 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -24,13 +24,14 @@
 | TRACK4-MARKETING-EVIDENCE-GATES | Track 4: marketing publish, lead capture and activation need confirmed facts and the live release | fix | P0 |  | F6 | claude.zvjfn2 |  |  |
 | TRACK5-GROWTH-BLOCKED-FIXES | Track 5: growth eligibility, search provenance, API key scope and capture retry fixes | fix | P0 |  | D6 | claude.track5 |  |  |
 
-## 就绪（ready）· 408
+## 就绪（ready）· 414
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
 | A1-INDUSTRY-ASKED-AND-CHANGEABLE | Owner can change the industry while nothing is built on it | feature | P0 |  | A1 |  |  |  |
 | A1-JOIN-INDUSTRY-CARRIED | The industry chosen on the website sets up the new workspace | feature | P0 |  | A1 |  |  |  |
 | A1-RECOVERY-AND-SIGNIN-CLARITY | Recovery codes replace a lost authenticator, and sign-in tells the real reason | fix | P0 |  | A1-08 |  |  |  |
+| A1-SIGNUP-AGREEMENT-NEW-TAB | Opening an agreement keeps the sign-up form | feature | P0 |  | A1 |  |  |  |
 | A2-LAST-SIGNIN-OWN-MEMBERSHIP | Last Sign-in counts only sign-ins during this membership | feature | P0 |  | A2 |  |  |  |
 | A2-TEAM-DELETE-MEMBER-STEP-UP | Require TOTP step-up verification on DELETE /api/team/members/[memberId] and reject wrong or missing codes | fix | P0 |  | A2 |  |  |  |
 | A4-KYB-LICENCE-STORED-AND-DECIDED | Business licence stored encrypted and decided by two staff members in Ops (items 96, 115) | feature | P0 |  | A4 |  |  |  |
@@ -219,18 +220,22 @@
 | B2-INTAKE-IMPACT-AND-REASON | Rejecting a fact shows where it is used, and the reason stays after reload | feature | P0 |  | B2 |  |  |  |
 | B2-YESNO-FACT-LANGUAGE | Yes and no facts appear in the reader's language | feature | P0 |  | B2 |  |  |  |
 | B4-CONTENT-VERSION-RESTORE | Restore an earlier version of product content (B4-13) | feature | P0 |  | B4 |  |  |  |
+| B4-UNCONFIRMED-SPECS-NOT-LISTED | A product with unconfirmed specs cannot be put live from any page | feature | P0 |  | B4 |  |  |  |
 | B4-VARIANTS-OWN-PRODUCTS-ONLY | Variants page shows only the workspace's own products | feature | P0 |  | B4 |  |  |  |
 | B5-ASSET-LIMITS-AND-FOLDER-FILTER | Asset library shows its limits and filters by folder | feature | P0 |  | B5 |  |  |  |
+| B5-PAGE-PHOTO-PICK-AND-PUBLISH | Uploaded photos can be chosen in the page editor and are served on the site | feature | P0 |  | B5 |  |  |  |
 | C1-EDITOR-ALL-BLOCKS | The home editor handles every block type | feature | P0 |  | C1 |  |  |  |
 | C1-SAMPLE-HEADER-COMPANY-NAME | The public sample site shows its company name in the header | feature | P0 |  | C1 |  |  |  |
 | C2-MATERIAL-GAPS | The home editor reports missing material | feature | P0 |  | C1 |  |  |  |
 | C3-EDITOR-OPENS-SITE-LANGUAGE | The editor opens the site's default language, and a quote can be created from an inquiry | feature | P0 |  | C3 |  |  |  |
+| C3-EDITOR-TYPING-KEEPS-FOCUS | Typing in the editor keeps the cursor in the field | feature | P0 |  | C3 |  |  |  |
 | C5-ARABIC-BUYER-QUOTE-PAGES | Right-to-left buyer quote pages and currency decimals | feature | P0 |  | C5-07 |  |  |  |
 | C8-DOMAIN-PAGE-BY-ROLE | Domains page follows the role of the member | feature | P0 |  | C8-06 |  |  |  |
 | C8-DOMAIN-REDIRECT-AND-PROVIDER-STEPS | Custom domains: redirect to the preferred domain and clear DNS steps per provider | feature | P0 |  | C8 |  |  |  |
 | C8-REDIRECT-ROOT-DOMAIN | Merchant address redirects to the preferred domain on the deployed storefront | feature | P0 |  | C8 |  |  |  |
 | CI-SELF-HOSTED-RUNNER-INSTALL | Install script for CI runners on the test server | feature | P0 |  | J4 |  |  |  |
 | CI-WORKFLOW-APPROVAL-DROP | Workflow changes no longer need the owner's personal approval | feature | P0 |  | J2 |  |  |  |
+| D1-QUARANTINE-IS-NOT-SPAM | A quarantined inquiry is not filed as spam and is not deleted after 30 days | feature | P0 |  | D1 |  |  |  |
 | D1-REPLY-SENDER-NAME-CONSISTENT | Replies use the sender name the buyer already saw | feature | P0 |  | D3 |  |  |  |
 | D1-WHATSAPP-CLICK-RECORDED | WhatsApp button clicks are recorded and shown in the inbox | feature | P0 |  | D1 |  |  |  |
 | D2-INQUIRY-WON-ON-ACCEPT-OR-PAID | An inquiry becomes Won when the buyer accepts the quote or the money arrives | feature | P0 |  | D2 |  |  |  |
@@ -256,6 +261,7 @@
 | F6-CONTENT-HUB-SOURCES | Content hub keeps the sources the merchant ticked and publishes them | feature | P0 |  | F6 |  |  |  |
 | F7-IMPORT-NO-ASSUMED-CONSENT | An imported outreach list is stored as not opted in unless the merchant says otherwise | feature | P0 |  | F7 |  |  |  |
 | F7-OUTREACH-NEEDS-POSTAL-ADDRESS | Outreach is refused without a company postal address and landing templates claim nothing unconfirmed (F7-02, F8-02) | feature | P0 |  | F7 |  |  |  |
+| F8-CAMPAIGN-PUBLISHES-LANDING-ONLY | Creating a campaign publishes its landing page only | feature | P0 |  | F8 |  |  |  |
 | FACT-EXPIRY-USAGE-TRACKING | Show where facts are used and remind before they expire | feature | P0 |  | B2 |  |  |  |
 | FIX-CHANCE-FAILING-LOCKED-TESTS | Replace three chance-failing locked tests with stronger versions (owner exception) | feature | P0 |  | J2 |  |  |  |
 | FIX-CI-LOCKED-ONCE | Run each locked test once per commit and fail the final CI gate when a needed job did not succeed | feature | P0 |  | J2 |  |  |  |

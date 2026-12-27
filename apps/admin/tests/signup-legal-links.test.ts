@@ -38,4 +38,8 @@ it('links every published agreement before any code is requested', async () => {
   for (const link of ['terms?version=v3.0', 'privacy?version=v3.1', 'dpa?version=v3.2', 'aup?version=v3.3'])
     expect(html).toContain(`href="https://residential-agent.com/legal/${link}"`)
   expect(html).not.toContain('data-legal-finalized="false"')
+  // D-01: opening one in the same tab would wipe the form and the code already sent
+  const agreementLinks = html.match(/<a\b[^>]*\/legal\/[^>]*>/g) ?? []
+  expect(agreementLinks.length).toBeGreaterThanOrEqual(4)
+  for (const link of agreementLinks) expect(link).toContain('target="_blank"')
 })

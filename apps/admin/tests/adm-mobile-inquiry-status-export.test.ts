@@ -185,7 +185,11 @@ describe('phone inquiry list: status filter and export', () => {
       await mount(owner, { locale })
       await load()
       const options = Array.from(container.querySelectorAll('select[data-inbox-status] option'))
-      expect(options.slice(1).map((o) => [o.getAttribute('value'), o.textContent])).toEqual(inquiryMachine.states.map((s) => [s, LABELS[locale][s]]))
+      expect(options.slice(1).map((o) => [o.getAttribute('value'), o.textContent])).toEqual([
+        ...inquiryMachine.states.map((s) => [s, LABELS[locale][s]]),
+        // held for review: its own entry, never listed under spam
+        ['QUARANTINED', locale === 'en' ? 'Quarantined' : '待复核（已隔离）'],
+      ])
       for (const status of inquiryMachine.states) {
         await pick(status)
         const expected = await stored(owner, status)

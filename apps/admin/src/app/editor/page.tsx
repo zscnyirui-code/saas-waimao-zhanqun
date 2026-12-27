@@ -17,6 +17,7 @@ import { EditorClient } from './editor-client'
 import { FormInventory } from './form-inventory'
 import en from './messages/en.json'
 import zhCN from './messages/zh-CN.json'
+import { editorPhotosAction } from './photo-actions'
 import { SavedVersions } from './saved-versions'
 
 export const dynamic = 'force-dynamic'
@@ -173,6 +174,7 @@ export default async function EditorPage(props?: EditorPageProps) {
         factValues={loaded.factValues}
         {...(initialBaseThemeId ? { baseThemeId: initialBaseThemeId } : {})}
         canEdit={canEdit}
+        loadPhotos={editorPhotosAction}
       />
     )
   } else if (loaded?.status === 'no_page') {

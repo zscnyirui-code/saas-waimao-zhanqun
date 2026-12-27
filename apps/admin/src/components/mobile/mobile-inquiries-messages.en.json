@@ -41,7 +41,8 @@
       "NEGOTIATING": "Negotiating",
       "WON": "Won",
       "LOST": "Lost",
-      "SPAM": "Spam"
+      "SPAM": "Spam",
+      "QUARANTINED": "Quarantined"
     }
   },
   "detail": {

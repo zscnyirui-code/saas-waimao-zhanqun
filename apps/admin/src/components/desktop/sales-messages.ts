@@ -15,7 +15,7 @@ const zhCN = {
   },
   inquiries: {
     title: '询盘',
-    subtitle: '所有渠道的询盘统一到这里：站内表单、邮件、WhatsApp。垃圾询盘 30 天后自动删除。',
+    subtitle: '所有渠道的询盘统一到这里：站内表单、邮件、WhatsApp。垃圾询盘 30 天后自动删除；隔离待复核的询盘不会。',
     actions: {
       exportCsv: '导出 CSV',
       manualEntry: '手动录入',
@@ -257,7 +257,7 @@ const en = {
   },
   inquiries: {
     title: 'Inquiries',
-    subtitle: 'All buyer inquiries land here: website forms, email, and WhatsApp. Spam inquiries are removed after 30 days.',
+    subtitle: 'All buyer inquiries land here: website forms, email, and WhatsApp. Spam inquiries are removed after 30 days; quarantined ones are kept.',
     actions: {
       exportCsv: 'Export CSV',
       manualEntry: 'Manual entry',
