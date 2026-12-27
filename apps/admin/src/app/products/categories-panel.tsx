@@ -67,7 +67,10 @@ export function CategoriesPanel({ copy, initial, canWrite }: { copy: Copy; initi
       const result = (await res.json()) as { category?: Category; reason?: string }
       const saved = result.category
       if (res.ok && saved) {
-        setAll((list) => (id ? list.map((c) => (c.id === id ? saved : c)) : [...list, saved]))
+        const next = id ? all.map((c) => (c.id === id ? saved : c)) : [...all, saved]
+        setAll(next)
+        // the product forms on this page offer the same list
+        window.dispatchEvent(new CustomEvent('product-categories', { detail: next }))
         if (id) setEditing(null)
         else form.reset()
         setNotice({ ok: true, text: id ? copy.saved : copy.added })
