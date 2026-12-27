@@ -6,9 +6,11 @@ import { type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useStat
 import type { InquiryNotificationState } from '@/components/desktop/inquiries-notification-messages'
 import { InquiryNotificationRecoveryPanel } from '@/components/desktop/inquiries-notification-recovery'
 import { Icon } from '@/components/icons'
+import { LiveInquiryThread } from '@/components/inquiries/live-inquiry-thread'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
 import { SkeletonCard, SkeletonLine } from '@/components/ui/skeleton'
+import { inquiryChannelText } from '@/lib/inquiry-channel-label'
 import { cn } from '@/lib/utils'
 import { InquiryStudioDialog } from './inquiry-studio-dialog'
 import {
@@ -83,6 +85,12 @@ async function safeReadJsonObject(res: Response): Promise<Record<string, unknown
   return null
 }
 
+/** For a reply with no subject yet: the buyer's own subject, else a plain one in the reply's language. */
+function replySubject(subject: string | null, language: string): string {
+  if (subject) return /^re\s*:/i.test(subject) ? subject : `Re: ${subject}`.slice(0, 500)
+  return language.startsWith('zh') ? 'Re: 您的询盘' : 'Re: Your inquiry'
+}
+
 function substateBadgeStyle(state: InquiryStudioState): string {
   switch (state) {
     case 'spam':
@@ -106,6 +114,7 @@ function substateBadgeStyle(state: InquiryStudioState): string {
 function deliveryStatusBadgeStyle(status: NormalizedInquiryDeliveryRecord['status']): string {
   switch (status) {
     case 'delivered':
+    case 'sent':
       return 'border-ok/30 bg-ok-soft text-ok'
     case 'failed':
     case 'complained':
@@ -122,7 +131,7 @@ function deriveNotificationRecoveryState(deliveries: readonly NormalizedInquiryD
   const emailItem = deliveries.find((d) => d.channel === 'email')
   if (emailItem?.status === 'failed') return 'recovery_temp_rejected'
   if (emailItem?.status === 'retrying') return 'recovery_waiting'
-  if (emailItem?.status === 'delivered') return 'recovery_accepted'
+  if (emailItem?.status === 'delivered' || emailItem?.status === 'sent') return 'recovery_accepted'
   const inAppItem = deliveries.find((d) => d.channel === 'in_app')
   if (inAppItem?.status === 'queued') return 'in_app_queued'
   return 'presales_assigned'
@@ -165,6 +174,9 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
   const [channelConfigured, setChannelConfigured] = useState<boolean>(() => initialNormalized?.channelConfigured ?? false)
   const [inquiries, setInquiries] = useState<readonly NormalizedInquiryStudioItem[]>(() => initialNormalized?.inquiries ?? [])
   const [selectedInquiryId, setSelectedInquiryId] = useState<string | null>(() => initialNormalized?.initialSelectedInquiryId ?? null)
+
+  // the row the member clicked; the workbench also selects one by itself
+  const [openedInquiryId, setOpenedInquiryId] = useState<string | null>(null)
 
   // 列表筛选与 390 窄屏分屏切换状态
   const [filterKey, setFilterKey] = useState<StudioFilterKey>('all')
@@ -227,6 +239,9 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
   )
 
   const isReadonlyNonAssignee = activeInqState === 'readonly_non_assignee'
+  // an erased buyer has nobody to answer: no state card, draft or reply action
+  const buyerErased = selectedInquiry?.buyerErased === true
+  const cardState = buyerErased ? null : activeInqState
 
   // 当外部 initialSnapshot 更新时同步
   useEffect(() => {
@@ -381,6 +396,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
 
   const handleSelectInquiry = (inquiryId: string) => {
     setSelectedInquiryId(inquiryId)
+    setOpenedInquiryId(inquiryId)
     setActiveOverlayState(null)
     setIsEditingDraft(false)
     setFeedback({ kind: 'none' })
@@ -410,12 +426,13 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
     event.preventDefault()
     if (!selectedInquiry || !canMutateSelected || savingDraft) return
 
+    const language = selectedInquiry.draft?.language ?? 'en'
     const validation = validateReplyDraftInput({
-      subject: draftSubject,
+      subject: draftSubject || replySubject(selectedInquiry.subject, language),
       body: draftBody,
       translation: draftTranslation,
       tone: draftTone,
-      language: selectedInquiry.draft?.language ?? 'en',
+      language,
       pendingFields: selectedInquiry.draft?.pendingFields ?? [],
       locale,
     })
@@ -431,6 +448,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
     }
 
     setDraftValidationCode(null)
+    setDraftSubject(validation.payload.subject)
     setSavingDraft(true)
     try {
       const res = await fetch(INQUIRY_API_ENDPOINTS.replyDraft(selectedInquiry.id), {
@@ -466,8 +484,6 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
     if (!selectedInquiry || !canMutateSelected || sendingReply) return
     setActiveOverlayState(null)
     setSendingReply(true)
-    attemptSeqRef.current += 1
-    const seq = attemptSeqRef.current
 
     try {
       // A draft whose send failed cannot be sent again; 'draft-1' is the placeholder for no id.
@@ -475,7 +491,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
       let effectiveDraftId = knownDraftId === 'draft-1' || spentDraftIds.current.has(knownDraftId) ? '' : knownDraftId
       if (!effectiveDraftId) {
         const draftValidation = validateReplyDraftInput({
-          subject: draftSubject || `Re: ${selectedInquiry.buyerCompany}`,
+          subject: draftSubject || replySubject(selectedInquiry.subject, 'en'),
           body: draftBody,
           translation: draftTranslation,
           tone: draftTone,
@@ -508,7 +524,8 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
         headers: { 'content-type': 'application/json', accept: 'application/json' },
         body: JSON.stringify({
           draftId: effectiveDraftId,
-          idempotencyKey: buildIdempotencyKey('send', selectedInquiry.id, seq),
+          // one key per draft: it survives a reload, and the same draft can never be queued twice
+          idempotencyKey: buildIdempotencyKey('send', selectedInquiry.id, effectiveDraftId.replace(/-/g, '').slice(-24)),
         }),
       })
       const payload = await safeReadJsonObject(res)
@@ -640,7 +657,6 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
       const quoteShortRef = toShortInquiryRef(createdQuoteId, 'QTE')
       updateInquiryById(selectedInquiry.id, (prev) => ({
         ...prev,
-        status: 'QUOTED',
         subState: 'converted_quote',
         linkedQuoteId: createdQuoteId,
         linkedQuoteShortRef: quoteShortRef,
@@ -740,14 +756,14 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
       setActiveOverlayState(null)
       if (nextStatus === 'spam') {
         setSpamDialogOpen(false)
-        updateInquiryById(selectedInquiry.id, (prev) => ({ ...prev, status: 'SPAM', subState: 'spam' }))
+        updateInquiryById(selectedInquiry.id, (prev) => ({ ...prev, status: 'SPAM', subState: 'spam', events: null }))
         setFeedback({ kind: 'success', message: copy.feedback.markedSpam })
       } else if (nextStatus === 'quarantine') {
         setQuarantineDialogOpen(false)
-        updateInquiryById(selectedInquiry.id, (prev) => ({ ...prev, status: 'QUARANTINE', subState: 'quarantine' }))
+        updateInquiryById(selectedInquiry.id, (prev) => ({ ...prev, status: 'QUARANTINE', subState: 'quarantine', events: null }))
         setFeedback({ kind: 'success', message: copy.feedback.markedQuarantine })
       } else if (nextStatus === 'manual_review') {
-        updateInquiryById(selectedInquiry.id, (prev) => ({ ...prev, status: 'MANUAL_REVIEW', subState: 'needs_approval' }))
+        updateInquiryById(selectedInquiry.id, (prev) => ({ ...prev, status: 'MANUAL_REVIEW', subState: 'needs_approval', events: null }))
         setFeedback({ kind: 'success', message: copy.feedback.handedOffToHuman })
       } else {
         updateInquiryById(selectedInquiry.id, (prev) => ({ ...prev, status: restoring ? 'NEW' : 'IN_PROGRESS', subState: null, events: null }))
@@ -814,16 +830,33 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
       }
       const [normalizedUpdated] = normalizeInquiryDeliveries([updatedRaw])
       if (normalizedUpdated) {
+        // a buyer address marks the reply itself (a team alert has none): its failed state is over once the provider takes it
+        const replyWentOut = Boolean(payload?.targetEmail) && (normalizedUpdated.status === 'sent' || normalizedUpdated.status === 'delivered')
         updateInquiryById(selectedInquiry.id, (prev) => ({
           ...prev,
           deliveries: (prev.deliveries ?? []).map((d) => (d.id === delivery.id ? normalizedUpdated : d)),
+          ...(replyWentOut && prev.draft?.status === 'FAILED'
+            ? {
+                status: prev.status === 'NEW' ? 'IN_PROGRESS' : prev.status,
+                subState: null,
+                events: null,
+                draft: {
+                  ...prev.draft,
+                  status: 'SENT' as const,
+                  failureReason: null,
+                  channelConfigured: true,
+                  deliveryEnvironment: 'LIVE' as const,
+                  sentAtIso: normalizedUpdated.updatedAtIso || null,
+                },
+              }
+            : {}),
         }))
       }
       const outcome = String(normalizedUpdated?.status ?? '')
       setFeedback(
         outcome === 'failed' || outcome === 'bounced'
           ? { kind: 'error', message: copy.feedback.deliveryRetryFailed }
-          : { kind: 'success', message: outcome === 'delivered' ? copy.feedback.deliveryRetrySent : copy.feedback.deliveryRetryQueued },
+          : { kind: 'success', message: outcome === 'delivered' || outcome === 'sent' ? copy.feedback.deliveryRetrySent : copy.feedback.deliveryRetryQueued },
       )
     } catch {
       setFeedback({ kind: 'error', message: copy.feedback.actionError })
@@ -1110,7 +1143,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                         <span
                           className={cn('inline-flex items-center rounded-[var(--radius-pill)] border px-2 py-0.5 type-caption', substateBadgeStyle(itemState))}
                         >
-                          {refusal ? copy.refusals[refusal].label : copy.substates.badges[itemState]}
+                          {item.buyerErased ? copy.erased.badge : refusal ? copy.refusals[refusal].label : copy.substates.badges[itemState]}
                         </span>
                       </div>
                       <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">
@@ -1191,11 +1224,15 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                         substateBadgeStyle(activeInqState),
                       )}
                     >
-                      {activeInqState === 'send_failed_retry' && draftRefusal ? copy.refusals[draftRefusal].label : copy.substates.badges[activeInqState]}
+                      {buyerErased
+                        ? copy.erased.badge
+                        : activeInqState === 'send_failed_retry' && draftRefusal
+                          ? copy.refusals[draftRefusal].label
+                          : copy.substates.badges[activeInqState]}
                     </span>
                   </div>
                   <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">
-                    {selectedInquiry.shortRef} · {selectedInquiry.buyerCompany} · {selectedInquiry.channel}
+                    {selectedInquiry.shortRef} · {selectedInquiry.buyerCompany} · {inquiryChannelText(selectedInquiry.channel, locale)}
                   </p>
                 </div>
 
@@ -1204,7 +1241,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                     <Button
                       type="button"
                       size="sm"
-                      variant={activeInqState === 'internal_note' ? 'default' : 'outline'}
+                      variant={cardState === 'internal_note' ? 'default' : 'outline'}
                       data-studio-action="open-internal-note"
                       onClick={() => setActiveOverlayState((prev) => (prev === 'internal_note' ? null : 'internal_note'))}
                       className="min-h-11"
@@ -1236,7 +1273,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
               </header>
 
               {/* 十类子状态专属横幅与闭环动作卡片 */}
-              {activeInqState === 'readonly_non_assignee' ? (
+              {cardState === 'readonly_non_assignee' ? (
                 <div
                   role="status"
                   data-readonly-non-assignee="true"
@@ -1248,7 +1285,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                 </div>
               ) : null}
 
-              {activeInqState === 'spam' ? (
+              {cardState === 'spam' ? (
                 <div role="status" data-inq-state-card="spam" className="space-y-3 rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft p-4">
                   <div className="space-y-1">
                     <h3 className="type-h3 text-danger">{copy.substates.spam.title}</h3>
@@ -1269,7 +1306,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                 </div>
               ) : null}
 
-              {activeInqState === 'quarantine' ? (
+              {cardState === 'quarantine' ? (
                 <div
                   role="alert"
                   data-inq-state-card="quarantine"
@@ -1294,7 +1331,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                 </div>
               ) : null}
 
-              {activeInqState === 'converted_quote' ? (
+              {cardState === 'converted_quote' ? (
                 <div
                   role="status"
                   data-inq-state-card="converted_quote"
@@ -1324,7 +1361,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                 </div>
               ) : null}
 
-              {activeInqState === 'needs_approval' ? (
+              {cardState === 'needs_approval' ? (
                 <div
                   role="status"
                   data-inq-state-card="needs_approval"
@@ -1356,7 +1393,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                 </div>
               ) : null}
 
-              {activeInqState === 'blocked' ? (
+              {cardState === 'blocked' ? (
                 <div
                   role="alert"
                   data-inq-state-card="blocked"
@@ -1398,7 +1435,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                 </div>
               ) : null}
 
-              {activeInqState === 'send_failed_retry' ? (
+              {cardState === 'send_failed_retry' ? (
                 <div
                   role="alert"
                   data-inq-state-card="send_failed_retry"
@@ -1429,7 +1466,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                 </div>
               ) : null}
 
-              {activeInqState === 'sent_receipt' ? (
+              {cardState === 'sent_receipt' ? (
                 <div
                   role="status"
                   data-inq-state-card="sent_receipt"
@@ -1457,7 +1494,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                 </div>
               ) : null}
 
-              {activeInqState === 'attachment_preview' && activePreviewAttachment ? (
+              {cardState === 'attachment_preview' && activePreviewAttachment ? (
                 <div
                   data-inq-state-card="attachment_preview"
                   data-safe-attachment-preview="true"
@@ -1498,7 +1535,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                 </div>
               ) : null}
 
-              {activeInqState === 'internal_note' && !isReadonlyNonAssignee ? (
+              {cardState === 'internal_note' && !isReadonlyNonAssignee ? (
                 <form
                   action="/inquiries/studio"
                   method="POST"
@@ -1563,7 +1600,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                   <DataRow label={copy.detail.countryLabel} value={selectedInquiry.buyerCountry} />
                   <DataRow label={copy.detail.emailLabel} value={selectedInquiry.piiRedacted ? copy.detail.redactedValue : selectedInquiry.buyerEmail} />
                   <DataRow label={copy.detail.phoneLabel} value={selectedInquiry.piiRedacted ? copy.detail.redactedValue : selectedInquiry.buyerPhone} />
-                  <DataRow label={copy.detail.channelLabel} value={selectedInquiry.channel} />
+                  <DataRow label={copy.detail.channelLabel} value={inquiryChannelText(selectedInquiry.channel, locale)} />
                   <DataRow
                     label={copy.detail.assigneeLabel}
                     value={selectedInquiry.assigneeDisplay ?? (selectedInquiry.isMine ? copy.list.mineBadge : copy.list.unassignedBadge)}
@@ -1582,7 +1619,19 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
 
                 <div className="space-y-1.5 border-t border-line pt-3">
                   <h4 className="type-caption font-medium text-ink-muted">{copy.detail.originalMessageTitle}</h4>
-                  <p className="type-body text-ink [overflow-wrap:anywhere]">{selectedInquiry.message}</p>
+                  {shouldFetchTelemetry ? (
+                    // the later mails of the buyer and what went back, read again after a send
+                    <LiveInquiryThread
+                      key={`${selectedInquiry.id}:${selectedInquiry.draft?.status ?? ''}:${selectedInquiry.draft?.sentAtIso ?? ''}`}
+                      inquiryId={selectedInquiry.id}
+                      locale={locale}
+                      editorOpen={false}
+                      preview={openedInquiryId !== selectedInquiry.id}
+                      fallback={<p className="type-body text-ink [overflow-wrap:anywhere]">{selectedInquiry.message}</p>}
+                    />
+                  ) : (
+                    <p className="type-body text-ink [overflow-wrap:anywhere]">{selectedInquiry.message}</p>
+                  )}
                 </div>
 
                 <div className="space-y-2 border-t border-line pt-3">
@@ -1620,7 +1669,11 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
               </div>
 
               {/* 受控双语回复草稿区：可写角色进入编辑态时渲染表单，否则展示只读预览 */}
-              {!isReadonlyNonAssignee && isEditingDraft ? (
+              {buyerErased ? (
+                <p data-buyer-erased="" role="status" className="rounded-[var(--radius-control)] border border-line bg-canvas p-4 text-sm text-ink">
+                  {copy.erased.notice}
+                </p>
+              ) : !isReadonlyNonAssignee && isEditingDraft ? (
                 <form
                   action="/inquiries/studio"
                   method="POST"
@@ -1770,7 +1823,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
               )}
 
               {/* 底部三大真实业务动作闭环（非负责人只读态下严格隐藏，确保 0 写操作入口） */}
-              {!isReadonlyNonAssignee ? (
+              {!isReadonlyNonAssignee && !buyerErased ? (
                 <fieldset data-primary-actions="true" className="flex flex-wrap items-center gap-2.5 border-t border-line pt-4">
                   <legend className="sr-only">{copy.primaryActions.barLabel}</legend>
                   <Button
@@ -1910,7 +1963,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                       state: deriveNotificationRecoveryState(activeDeliveries),
                       buyerName: selectedInquiry.buyerName,
                       buyerEmail: selectedInquiry.piiRedacted ? copy.detail.redactedValue : selectedInquiry.buyerEmail,
-                      channelLabel: selectedInquiry.channel,
+                      channelLabel: inquiryChannelText(selectedInquiry.channel, locale),
                       assignedTeam: selectedInquiry.assigneeDisplay ?? undefined,
                       requestedItems: [],
                       buyerNote: selectedInquiry.message,
@@ -1954,7 +2007,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                     )}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-1.5">
-                      <span className="type-caption font-semibold text-ink">{evt.kind}</span>
+                      <span className="type-caption font-semibold text-ink">{(copy.telemetry.eventKinds as Record<string, string>)[evt.kind] ?? evt.kind}</span>
                       {evt.isEscalatedOverdue ? (
                         <span className="inline-flex items-center gap-1 rounded-[var(--radius-pill)] border border-warn/40 bg-surface px-2 py-0.5 type-caption font-medium text-warn">
                           <Icon name="clock" size={12} />

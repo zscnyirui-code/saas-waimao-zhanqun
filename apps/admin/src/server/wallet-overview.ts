@@ -40,11 +40,21 @@ async function loadTaskPrices(tx: Tx): Promise<Record<string, string>> {
        FROM (VALUES ('inquiry.ai_reply_draft', 'platform-text-v1', 4000::bigint, 2000::bigint),
                     ('catalog.multilingual_translate', 'platform-text-v1', 8000, 6000),
                     ('weekly_report.ai_summary', 'platform-text-v1', 5000, 2500),
-                    ('social.aggregator_publish', 'aggregator_post', 0, 0),
-                    ('kyb.entity_check', 'kyb_check', 0, 0)) AS t(task_key, code, tokens_in, tokens_out)
+                    ('social.aggregator_publish', 'aggregator_post', 0, 0)) AS t(task_key, code, tokens_in, tokens_out)
        JOIN price_item i ON i.price_list_id = a5_price_list_in_effect(now()) AND i.code = t.code`,
   )
   return Object.fromEntries(res.rows.map((r) => [r.task_key, r.price]))
+}
+
+/** Every price of the list in force, as published. Company verification is free, whatever an older list says */
+async function loadPublishedPrices(tx: Tx): Promise<NonNullable<WalletOverview['publishedPrices']>> {
+  const res = await tx.query<NonNullable<WalletOverview['publishedPrices']>[number] & Record<string, unknown>>(
+    `SELECT code, unit, fee_type AS "feeType", provider, model, data_region AS "dataRegion",
+            input_price_per_mtok_micros::text AS "inputMicros", output_price_per_mtok_micros::text AS "outputMicros",
+            cached_price_per_mtok_micros::text AS "cachedMicros", unit_price_micros::text AS "unitMicros"
+       FROM price_item WHERE price_list_id = a5_price_list_in_effect(now()) AND fee_type IS DISTINCT FROM 'KYB_CHECK' ORDER BY kind, code`,
+  )
+  return res.rows
 }
 
 export async function loadPaymentSandbox(session: AdminSession): Promise<boolean> {
@@ -140,6 +150,7 @@ export async function loadWalletOverview(session: AdminSession): Promise<WalletO
       })),
       canExecuteUsage: role !== 'VIEWER',
       taskPriceMicros: await loadTaskPrices(tx),
+      publishedPrices: await loadPublishedPrices(tx),
       categoryMicros: {
         copy: String(bucketTotals.copy),
         translation: String(bucketTotals.translation),

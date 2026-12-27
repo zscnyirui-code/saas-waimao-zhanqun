@@ -63,6 +63,11 @@ interface LiveEntryCopy {
   readonly payHostedCta: string
   readonly transferRefLabel: string
   readonly expiresAtLabel: string
+  readonly receivedLabel: string
+  readonly stillDueLabel: string
+  readonly slipRejectedNotice: string
+  /** The platform's own default stage names, translated; a name the merchant typed is shown as it is */
+  readonly defaultStages?: { readonly DEPOSIT: string; readonly BALANCE: string; readonly full: string }
   readonly pciSafeNote: string
   readonly wireSectionTitle: string
   readonly wirePayerRefLabel: string
@@ -88,7 +93,7 @@ const LIVE_ENTRY_COPY: Readonly<Record<EntryLang, LiveEntryCopy>> = {
     quoteTitle: 'Online Quotation & Proforma Invoice',
     quoteDesc: 'Verify issued quotation terms, line items, and milestone settlement schedule.',
     checkoutTitle: 'Milestone Payment Checkout',
-    checkoutDesc: 'Complete milestone settlement via licensed hosted checkout or verified bank transfer.',
+    checkoutDesc: 'Complete milestone settlement via licensed hosted checkout or bank transfer.',
     eyebrowQuote: 'Signed Buyer Quotation Link',
     eyebrowCheckout: 'Direct Merchant Milestone Settlement',
     loadingNotice: 'Verifying signed quotation token...',
@@ -117,6 +122,22 @@ const LIVE_ENTRY_COPY: Readonly<Record<EntryLang, LiveEntryCopy>> = {
     payHostedCta: 'Continue to Hosted Checkout',
     transferRefLabel: 'Bank Transfer Reference',
     expiresAtLabel: 'Expires',
+    receivedLabel: 'Received',
+    stillDueLabel: 'Still due',
+    slipRejectedNotice: 'Your bank slip was not accepted. You can upload it again or contact the seller.',
+    statusNames: { SENT: 'Sent', VIEWED: 'Viewed', ACCEPTED: 'Accepted', EXPIRED: 'Expired', REVISED: 'Newer version issued' },
+    paymentNames: {
+      PSP: 'Online payment',
+      BANK_TRANSFER: 'Bank transfer',
+      PAYMENT_LINK: 'Payment link',
+      PENDING: 'Awaiting payment',
+      PROCESSING: 'Processing',
+      SUCCEEDED: 'Paid',
+      FAILED: 'Payment failed',
+      EXPIRED: 'Expired',
+      REFUNDED: 'Refunded',
+      DISPUTED: 'Disputed',
+    },
     pciSafeNote: 'Card details are entered only on the licensed payment provider domain — never on this storefront.',
     wireSectionTitle: 'Submit Bank Wire Remittance Reference',
     wirePayerRefLabel: 'Remittance Reference / Bank Memo',
@@ -181,6 +202,10 @@ const LIVE_ENTRY_COPY: Readonly<Record<EntryLang, LiveEntryCopy>> = {
     payHostedCta: '前往托管收银台支付',
     transferRefLabel: '银行汇款附言码',
     expiresAtLabel: '到期时间',
+    receivedLabel: '已收到',
+    stillDueLabel: '还需支付',
+    slipRejectedNotice: '您上传的转账凭证未被接受。您可以重新上传，或联系卖家。',
+    defaultStages: { DEPOSIT: '定金', BALANCE: '尾款', full: '订单全款' },
     pciSafeNote: '银行卡信息仅在持牌支付机构托管页面输入，本站绝不采集或存储卡号。',
     wireSectionTitle: '提交银行电汇付款回执附言',
     wirePayerRefLabel: '汇款附言 / 银行流水参考号',
@@ -245,6 +270,9 @@ const LIVE_ENTRY_COPY: Readonly<Record<EntryLang, LiveEntryCopy>> = {
     payHostedCta: '前往託管收銀台付款',
     transferRefLabel: '銀行匯款附言碼',
     expiresAtLabel: '到期時間',
+    receivedLabel: '已收到',
+    stillDueLabel: '尚需支付',
+    slipRejectedNotice: '您上傳的匯款憑證未被接受。您可以重新上傳，或聯絡賣家。',
     pciSafeNote: '信用卡資訊僅於持牌支付機構託管頁面輸入，本站絕不蒐集或儲存卡號。',
     wireSectionTitle: '提交銀行電匯付款回執附言',
     wirePayerRefLabel: '匯款附言 / 銀行流水參考號',
@@ -268,7 +296,7 @@ const LIVE_ENTRY_COPY: Readonly<Record<EntryLang, LiveEntryCopy>> = {
     quoteTitle: 'عرض السعر الإلكتروني والفاتورة المبدئية',
     quoteDesc: 'تحقق من شروط عرض السعر المعتمد والبنود وجدول الدفعات المرحلية.',
     checkoutTitle: 'صفحة دفع المرحلة المالية',
-    checkoutDesc: 'أكمل تسوية الدفعة عبر بوابة الدفع المرخصة أو التحويل البنكي الموثق.',
+    checkoutDesc: 'أكمل تسوية الدفعة عبر بوابة الدفع المرخصة أو التحويل البنكي.',
     eyebrowQuote: 'رابط عرض سعر موقّع للمشتري',
     eyebrowCheckout: 'تسوية مباشرة للمراحل المالية',
     loadingNotice: 'جارٍ التحقق من رمز عرض السعر الموقّع...',
@@ -309,6 +337,9 @@ const LIVE_ENTRY_COPY: Readonly<Record<EntryLang, LiveEntryCopy>> = {
     payHostedCta: 'المتابعة إلى صفحة الدفع المستضافة',
     transferRefLabel: 'مرجع التحويل البنكي',
     expiresAtLabel: 'ينتهي في',
+    receivedLabel: 'المبلغ المستلم',
+    stillDueLabel: 'المبلغ المتبقي',
+    slipRejectedNotice: 'لم يُقبل إيصال التحويل. يمكنك رفعه من جديد أو التواصل مع البائع.',
     pciSafeNote: 'يتم إدخال بيانات البطاقة حصراً في صفحة مزود الدفع المرخص ولا يجمع هذا الموقع أي أرقام بطاقات.',
     wireSectionTitle: 'إرسال إشعار مرجع التحويل البنكي',
     wirePayerRefLabel: 'مرجع التحويل / ملاحظة البنك',
@@ -589,6 +620,15 @@ function buildLiveQuoteEntryScript(locale: SiteLocale): string {
     });
   }
 
+  function stageName(pr) {
+    const label = String(pr.label || pr.milestoneKind);
+    const stages = JSON.parse(root.getAttribute('data-default-stages') || 'null');
+    if (!stages) return label;
+    if (label === '100% Order Settlement') return stages.full;
+    const match = /^([1-9]\\d?)% (deposit|balance)$/.exec(label);
+    return match && match[2].toUpperCase() === pr.milestoneKind ? match[1] + '% ' + stages[pr.milestoneKind] : label;
+  }
+
   function statusName(status) {
     const names = JSON.parse(root.getAttribute('data-status-names') || '{}');
     return names[status] || status;
@@ -727,7 +767,7 @@ function buildLiveQuoteEntryScript(locale: SiteLocale): string {
             const card = document.createElement('div');
             card.className = 'bt-card';
             const title = document.createElement('h3');
-            isolate(title, '#' + String(pr.milestoneSeq) + ' ' + String(pr.label || pr.milestoneKind));
+            isolate(title, '#' + String(pr.milestoneSeq) + ' ' + stageName(pr));
             title.appendChild(document.createTextNode(' · '));
             isolate(title, formatMinor(pr.currency, pr.amountMinor));
             card.appendChild(title);
@@ -735,6 +775,22 @@ function buildLiveQuoteEntryScript(locale: SiteLocale): string {
             const names = JSON.parse(root.getAttribute('data-payment-names') || '{}');
             meta.textContent = (names[pr.method] || String(pr.method)) + ' · ' + (names[pr.status] || String(pr.status));
             card.appendChild(meta);
+            const open = pr.status === 'PENDING' || pr.status === 'PROCESSING' || pr.status === 'SUCCEEDED';
+            if (open && typeof pr.receivedMinor === 'string' && pr.receivedMinor !== '0') {
+              const paid = document.createElement('p');
+              paid.setAttribute('data-payment-received', '');
+              paid.textContent = root.getAttribute('data-lbl-received') + ': ';
+              isolate(paid, formatMinor(pr.currency, pr.receivedMinor));
+              paid.appendChild(document.createTextNode(' · ' + root.getAttribute('data-lbl-stilldue') + ': '));
+              isolate(paid, formatMinor(pr.currency, pr.stillDueMinor));
+              card.appendChild(paid);
+            }
+            if (pr.slipRejected === true) {
+              const refused = document.createElement('p');
+              refused.setAttribute('data-slip-rejected', '');
+              refused.textContent = root.getAttribute('data-msg-slip-rejected') || '';
+              card.appendChild(refused);
+            }
             if (pr.bankAccount) btBankAccount(card, pr.bankAccount);
             if (pr.transferReference) {
               const refP = document.createElement('p');
@@ -848,7 +904,7 @@ export function renderBuyerLiveQuoteEntryPage(input: RenderBuyerLiveQuoteEntryPa
       ].join('\n')
 
   const mainHtml = [
-    `<section class="bt-live-quote-wrap" data-live-quote-entry="${escapeHtml(input.mode)}" data-entry-mode="${escapeHtml(input.mode)}" data-api-quote-base="${escapeHtml(apiQuoteBasePath)}" data-wire-slip-action="${escapeHtml(wireSlipAction)}" data-quote-href="${escapeHtml(input.quoteRouteHref)}" data-checkout-href="${escapeHtml(input.checkoutRouteHref)}" data-lbl-seller="${escapeHtml(copy.sellerLabel)}" data-lbl-status="${escapeHtml(copy.statusLabel)}" data-status-names="${escapeHtml(JSON.stringify(copy.statusNames ?? {}))}" data-payment-names="${escapeHtml(JSON.stringify(copy.paymentNames ?? {}))}" data-lbl-total="${escapeHtml(copy.totalLabel)}" data-lbl-valid="${escapeHtml(copy.validUntilLabel)}" data-lbl-incoterm="${escapeHtml(copy.incotermLabel)}" data-lbl-payterms="${escapeHtml(copy.paymentTermsLabel)}" data-lbl-leadtime="${escapeHtml(copy.leadTimeLabel)}" data-lbl-sku="${escapeHtml(copy.colSku)}" data-lbl-qty="${escapeHtml(copy.colQty)}" data-lbl-unitprice="${escapeHtml(copy.colUnitPrice)}" data-lbl-subtotal="${escapeHtml(copy.colSubtotal)}" data-lbl-nomilestones="${escapeHtml(copy.noMilestonesBody)}" data-lbl-payhosted="${escapeHtml(copy.payHostedCta)}" data-lbl-transferref="${escapeHtml(copy.transferRefLabel)}">`,
+    `<section class="bt-live-quote-wrap" data-live-quote-entry="${escapeHtml(input.mode)}" data-entry-mode="${escapeHtml(input.mode)}" data-api-quote-base="${escapeHtml(apiQuoteBasePath)}" data-wire-slip-action="${escapeHtml(wireSlipAction)}" data-quote-href="${escapeHtml(input.quoteRouteHref)}" data-checkout-href="${escapeHtml(input.checkoutRouteHref)}" data-lbl-seller="${escapeHtml(copy.sellerLabel)}" data-lbl-status="${escapeHtml(copy.statusLabel)}" data-status-names="${escapeHtml(JSON.stringify(copy.statusNames ?? {}))}" data-payment-names="${escapeHtml(JSON.stringify(copy.paymentNames ?? {}))}" data-lbl-total="${escapeHtml(copy.totalLabel)}" data-lbl-valid="${escapeHtml(copy.validUntilLabel)}" data-lbl-incoterm="${escapeHtml(copy.incotermLabel)}" data-lbl-payterms="${escapeHtml(copy.paymentTermsLabel)}" data-lbl-leadtime="${escapeHtml(copy.leadTimeLabel)}" data-lbl-sku="${escapeHtml(copy.colSku)}" data-lbl-qty="${escapeHtml(copy.colQty)}" data-lbl-unitprice="${escapeHtml(copy.colUnitPrice)}" data-lbl-subtotal="${escapeHtml(copy.colSubtotal)}" data-lbl-nomilestones="${escapeHtml(copy.noMilestonesBody)}" data-lbl-payhosted="${escapeHtml(copy.payHostedCta)}" data-lbl-transferref="${escapeHtml(copy.transferRefLabel)}" data-lbl-received="${escapeHtml(copy.receivedLabel)}" data-lbl-stilldue="${escapeHtml(copy.stillDueLabel)}" data-msg-slip-rejected="${escapeHtml(copy.slipRejectedNotice)}" data-default-stages="${escapeHtml(JSON.stringify(copy.defaultStages ?? null))}">`,
     `<header>`,
     `<p class="bt-eyebrow">${escapeHtml(isCheckout ? copy.eyebrowCheckout : copy.eyebrowQuote)}</p>`,
     `<h1>${escapeHtml(isCheckout ? copy.checkoutTitle : copy.quoteTitle)}</h1>`,

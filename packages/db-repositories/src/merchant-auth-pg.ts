@@ -502,6 +502,44 @@ export async function findMerchantUserByEmailInDb(
   }
 }
 
+/** A member of a suspended workspace, for the sign-in refusal. Call only after the person proved the address is theirs. */
+export async function findSuspendedMerchantWorkspaceInDb(db: Db, input: { readonly email: string }): Promise<{ readonly category: string } | null> {
+  assertMerchantAuthDbEntry(db)
+  const email = normalizeMerchantEmail(input.email)
+  const userId = await db.asAuth({ lookup: { email } }, async (tx) => {
+    const res = await tx.query<{ id: string }>('SELECT id FROM user_account WHERE lower(email) = $1 AND erased_at IS NULL LIMIT 1', [email])
+    return res.rows[0]?.id.toLowerCase() ?? null
+  })
+  if (!userId) return null
+  const memberships = await db.asAuth({ userId }, async (tx) => {
+    const res = await tx.query<{ tenant_id: string }>(
+      `SELECT tenant_id FROM membership WHERE user_id = $1::uuid AND status = 'ACTIVE' ORDER BY created_at, id`,
+      [userId],
+    )
+    return res.rows
+  })
+  for (const membership of memberships) {
+    const tenantId = membership.tenant_id.toLowerCase()
+    const found = await db
+      .asTenant({ tenantId, userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
+        const tenant = await tx.query<{ status: string }>('SELECT status FROM tenant WHERE id = $1::uuid', [tenantId])
+        if (tenant.rows[0]?.status !== 'SUSPENDED') return null
+        const action = await tx.query<{ policy_code: string }>(
+          `SELECT policy_code FROM enforcement_action WHERE tenant_id = $1::uuid AND status = 'ACTIVE' AND kind <> 'WARNING'
+            ORDER BY decided_at DESC LIMIT 1`,
+          [tenantId],
+        )
+        return { category: action.rows[0]?.policy_code ?? 'UNSPECIFIED' }
+      })
+      .catch((err: unknown) => {
+        console.error('[merchant-auth] suspended workspace lookup failed:', err instanceof Error ? err.message : err)
+        return null
+      })
+    if (found) return found
+  }
+  return null
+}
+
 export async function recordMerchantLoginEventInDb(
   db: Db,
   input: {

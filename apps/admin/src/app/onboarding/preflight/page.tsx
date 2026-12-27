@@ -11,6 +11,8 @@ import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
 import { evaluateTenantLegalPublishGate } from '@/server/legal-resign-gate'
 import { type AdminSession, requireSession } from '@/server/session'
 import { loadSiteOverview } from '@/server/site-overview'
+import { type UnapprovedPhoto, unapprovedProductPhotos } from '@/server/unapproved-photos'
+import { resendConfig } from '@/server/verification-mail'
 import en from './messages.en.json'
 import zhCN from './messages.zh-CN.json'
 import { hasValidLegalConsentStamp } from './preflight-done-model'
@@ -65,6 +67,15 @@ async function publicHostname(session: AdminSession): Promise<string | null> {
   }
 }
 
+// A warning only: when it cannot be read, the checks and publishing go on without it
+async function hiddenPhotos(session: AdminSession): Promise<readonly UnapprovedPhoto[]> {
+  try {
+    return await unapprovedProductPhotos(await getDb(), session)
+  } catch {
+    return []
+  }
+}
+
 export default async function OnboardingPreflightPage() {
   const session = await enforcePreflightSession()
   const [rawLocale, unprovisionedDemo, cookieStore] = await Promise.all([getLocale(), isUnprovisionedLocalDemoSession(session), cookies()])
@@ -72,6 +83,7 @@ export default async function OnboardingPreflightPage() {
   const copy = uiLocale === 'en' ? en : zhCN
   const legalConsentStamp = cookieStore.get(LEGAL_RECONSENT_COOKIE)?.value ?? null
   const legal = unprovisionedDemo ? { accepted: hasValidLegalConsentStamp(legalConsentStamp), pending: null } : await legalState(session, legalConsentStamp)
+  const photos = unprovisionedDemo ? [] : await hiddenPhotos(session)
 
   return (
     <AppShell current="/onboarding" title={copy.pageTitle}>
@@ -90,6 +102,22 @@ export default async function OnboardingPreflightPage() {
         <p className="type-body text-ink-muted">{copy.pageSubtitle}</p>
       </header>
 
+      {photos.length > 0 ? (
+        <div data-unapproved-photos="" className="mt-5 max-w-6xl rounded-[var(--radius-card)] border border-warn/30 bg-warn-soft p-4 text-sm text-ink">
+          <h2 className="font-semibold text-warn">{copy.checklist.unapprovedPhotoTitle}</h2>
+          <ul>
+            {photos.map((photo) => (
+              <li key={`${photo.assetId} ${photo.product}`} className="flex flex-wrap items-center gap-x-3 [overflow-wrap:anywhere]">
+                <span>{copy.checklist.unapprovedPhoto.replace('{name}', photo.product)}</span>
+                <Link href={`/assets/photo/${photo.assetId.replaceAll('-', '')}`} className="inline-flex min-h-11 items-center text-brand underline">
+                  {copy.checklist.approvePhoto}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
       {unprovisionedDemo ? (
         <div className="mt-5 max-w-6xl">
           <LocalDemoNotice locale={uiLocale} />
@@ -105,6 +133,7 @@ export default async function OnboardingPreflightPage() {
           legalConsentActive={legal.accepted}
           pendingAgreements={legal.pending}
           siteHostname={await publicHostname(session)}
+          mailConfigured={resendConfig() !== null}
         />
       )}
     </AppShell>

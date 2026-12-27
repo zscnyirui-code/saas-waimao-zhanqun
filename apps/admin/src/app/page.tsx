@@ -8,6 +8,7 @@ import { NumberTicker } from '@/components/magicui/number-ticker'
 import { MobileHomeWorklist } from '@/components/mobile/mobile-home-worklist'
 import type { NavIconKey } from '@/components/nav'
 import { NavIcon } from '@/components/nav-icons'
+import { inquiryChannelText } from '@/lib/inquiry-channel-label'
 import { getDb } from '@/server/db'
 import { canQueryAdminTenantBusinessData, loadAdminHomeLiveSnapshot } from '@/server/home-dashboard-pg'
 import { loadMaterialGaps } from '@/server/material-gaps'
@@ -352,7 +353,21 @@ export default async function HomePage() {
                 <div className="flex items-center justify-between rounded-[var(--radius-control)] bg-canvas px-3 py-2">
                   <span className="text-ink-muted">{isEn ? 'Release status' : '当前站点状态'}</span>
                   <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-medium text-brand-strong">
-                    {liveSnapshot.site.liveReleaseCount > 0 ? (isEn ? 'LIVE' : '已发布上线') : isEn ? 'Draft Ready' : '草稿就绪（待发布）'}
+                    {liveSnapshot.site.siteStatus === 'SUSPENDED'
+                      ? isEn
+                        ? 'Suspended'
+                        : '已停用'
+                      : liveSnapshot.site.liveReleaseCount > 0
+                        ? isEn
+                          ? 'LIVE'
+                          : '已发布上线'
+                        : liveSnapshot.site.hasDraft
+                          ? isEn
+                            ? 'Draft, not published'
+                            : '有草稿，尚未发布'
+                          : isEn
+                            ? 'No site draft yet'
+                            : '还没有网站草稿'}
                   </span>
                 </div>
                 <div className="flex items-center justify-between rounded-[var(--radius-control)] bg-canvas px-3 py-2">
@@ -397,7 +412,9 @@ export default async function HomePage() {
                         {inq.buyerCountry ? ` (${inq.buyerCountry})` : ''}
                       </p>
                     </div>
-                    <span className="rounded-full bg-canvas px-2.5 py-0.5 text-xs text-ink-muted">{inq.channel}</span>
+                    <span className="rounded-full bg-canvas px-2.5 py-0.5 text-xs text-ink-muted">
+                      {inquiryChannelText(inq.channel, isEn ? 'en' : 'zh-CN')}
+                    </span>
                   </Link>
                 </li>
               ))}

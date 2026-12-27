@@ -7,8 +7,8 @@
     "openTransfer": "转账水单与月度预算"
   },
   "notices": {
-    "externalBillingTitle": "外部模型实时计费与在线支付结算尚未接通",
-    "externalBillingBody": "实时模型计量与在线支付尚未接入。本页只核算 1.5 倍熔断阈值：在此确认上限、暂停或中止仅为预演，不会保存、不记录任何状态，也不扣费。",
+    "externalBillingTitle": "本页尚未接通任务计费与在线支付",
+    "externalBillingBody": "AI 改站按用量计费并从钱包扣款，但本页未接入这项计量，在线支付也尚未接入。本页只核算 1.5 倍熔断阈值：在此确认上限、暂停或中止仅为预演，不会保存、不记录任何状态，也不扣费。",
     "externalBillingCta": "前往线下转账水单与月度预算守卫",
     "freeCoreTitle": "熔断拦截绝不影响免费建站与买家询盘接收",
     "freeCoreBody": "成本上限熔断仅作用于多语目录批量生成等按量任务；企业建站、全球托管、SSL 证书、产品目录展示与买家询盘收件箱长期免费且始终照常运行。"
@@ -24,6 +24,22 @@
     "trippedCountHint": "超出原预算 1.5 倍且尚未放行",
     "activeCapCeilingLabel": "当前生效最高任务上限",
     "activeCapCeilingHint": "含经二次确认上调后的单任务上限"
+  },
+  "policy": {
+    "sectionTitle": "单次任务确认阈值与每日自动响应上限",
+    "sectionSubtitle": "保存后实时写入工作区钱包配置并在执行按量智能任务时强制拦截超额请求（留空或填 0 表示不设该项上限）。",
+    "singleTaskThresholdLabel": "单次任务需确认阈值（人民币元）",
+    "singleTaskThresholdPlaceholder": "例如：50.00",
+    "dailyInquiryCapLabel": "询盘处理每日费用上限（人民币元）",
+    "dailyInquiryCapPlaceholder": "例如：200.00",
+    "dailySiteChatCapLabel": "站点客服每日费用上限（人民币元）",
+    "dailySiteChatCapPlaceholder": "例如：150.00",
+    "saveBtn": "保存成本上限设置",
+    "savingBtn": "保存中…",
+    "savedStatus": "成本上限设置已保存至工作区账本并立即生效。",
+    "saveError": "保存成本上限设置失败，请稍后重试。",
+    "invalidAmountError": "请输入大于或等于 0 且最多两位小数的合法金额。",
+    "readOnlyHint": "当前角色仅可查看成本上限设置，需所有者或财务角色修改。"
   },
   "preflight": {
     "sectionTitle": "任务执行前 1.5x 成本上限预检评估",

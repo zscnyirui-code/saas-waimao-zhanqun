@@ -151,6 +151,34 @@ async function audit(tx: OpsTx, tenantId: string, staffId: string, action: strin
   )
 }
 
+async function lockPendingFreeze(tx: OpsTx, staffActionId: string) {
+  const found = await tx.query<{ tenant_id: string; staff_id: string; status: string; params: Record<string, string | null> }>(
+    `SELECT tenant_id, staff_id, status, params FROM staff_action WHERE id = $1::uuid AND action_type = 'SITE_FREEZE' FOR UPDATE`,
+    [staffActionId],
+  )
+  const pending = found.rows[0]
+  if (!pending?.params.merchantNotice) throw new AppError('not_found', 'Pending freeze not found')
+  if (pending.status !== 'PENDING_REVIEW') throw new AppError('conflict', 'Already decided')
+  return pending
+}
+
+/** Second-person approval of a freeze requested on the enforcement page; the tenant page approves through this too. */
+export async function approveFreezeInTx(tx: OpsTx, approval: { staffActionId: string; staffId: string; reason: string }): Promise<void> {
+  const { staffActionId, staffId: actor, reason } = approval
+  const pending = await lockPendingFreeze(tx, staffActionId)
+  if (pending.staff_id === actor) throw new AppError('forbidden', 'A second staff member must approve')
+  await tx.query(`UPDATE staff_action SET status = 'EFFECTIVE', reviewed_by = $2::uuid, review_note = $3 WHERE id = $1::uuid`, [staffActionId, actor, reason])
+  await tx.query(`SELECT set_config('app.staff_action_id', $1, true)`, [staffActionId])
+  await tx.query(`UPDATE tenant SET site_status = 'FROZEN' WHERE id = $1::uuid`, [pending.tenant_id])
+  const action = await tx.query<{ id: string }>(
+    `INSERT INTO enforcement_action (tenant_id, kind, policy_code, abuse_report_id, staff_action_id, merchant_notice, decided_by)
+     VALUES ($1::uuid, 'SITE_FREEZE', $2, $3::uuid, $4::uuid, $5, $6::uuid) RETURNING id`,
+    [pending.tenant_id, pending.params.policyCode, pending.params.reportId, staffActionId, pending.params.merchantNotice, pending.staff_id],
+  )
+  await audit(tx, pending.tenant_id, actor, 'enforcement.site_frozen', action.rows[0]?.id as string, reason)
+  await notifyIssued(tx, pending.tenant_id, action.rows[0]?.id as string)
+}
+
 export async function mutateOpsEnforcementInDb(db: OpsDb, staffId: string, body: Readonly<Record<string, unknown>>): Promise<void> {
   const reason = text(body.reason, 4, 2000)
   const operation = body.operation
@@ -218,35 +246,14 @@ export async function mutateOpsEnforcementInDb(db: OpsDb, staffId: string, body:
   if (operation === 'approve' || operation === 'reject') {
     const staffActionId = uuid(body.staffActionId)
     await db.asPlatform({ staffId: actor, reason, staffActionId }, async (tx) => {
-      const found = await tx.query<{ tenant_id: string; staff_id: string; status: string; params: Record<string, string | null> }>(
-        `SELECT tenant_id, staff_id, status, params FROM staff_action WHERE id = $1::uuid AND action_type = 'SITE_FREEZE' FOR UPDATE`,
-        [staffActionId],
-      )
-      const pending = found.rows[0]
-      if (!pending?.params.merchantNotice) throw new AppError('not_found', 'Pending freeze not found')
-      if (pending.status !== 'PENDING_REVIEW') throw new AppError('conflict', 'Already decided')
-      if (operation === 'reject') {
-        await tx.query(`UPDATE staff_action SET status = 'REVOKED', revoked_by = $2::uuid, revoke_reason = $3 WHERE id = $1::uuid`, [
-          staffActionId,
-          actor,
-          reason,
-        ])
-        return audit(tx, pending.tenant_id, actor, 'enforcement.freeze_rejected', staffActionId, reason)
-      }
-      if (pending.staff_id === actor) throw new AppError('forbidden', 'A second staff member must approve')
-      await tx.query(`UPDATE staff_action SET status = 'EFFECTIVE', reviewed_by = $2::uuid, review_note = $3 WHERE id = $1::uuid`, [
+      if (operation === 'approve') return approveFreezeInTx(tx, { staffActionId, staffId: actor, reason })
+      const pending = await lockPendingFreeze(tx, staffActionId)
+      await tx.query(`UPDATE staff_action SET status = 'REVOKED', revoked_by = $2::uuid, revoke_reason = $3 WHERE id = $1::uuid`, [
         staffActionId,
         actor,
         reason,
       ])
-      await tx.query(`UPDATE tenant SET site_status = 'FROZEN' WHERE id = $1::uuid`, [pending.tenant_id])
-      const action = await tx.query<{ id: string }>(
-        `INSERT INTO enforcement_action (tenant_id, kind, policy_code, abuse_report_id, staff_action_id, merchant_notice, decided_by)
-         VALUES ($1::uuid, 'SITE_FREEZE', $2, $3::uuid, $4::uuid, $5, $6::uuid) RETURNING id`,
-        [pending.tenant_id, pending.params.policyCode, pending.params.reportId, staffActionId, pending.params.merchantNotice, pending.staff_id],
-      )
-      await audit(tx, pending.tenant_id, actor, 'enforcement.site_frozen', action.rows[0]?.id as string, reason)
-      await notifyIssued(tx, pending.tenant_id, action.rows[0]?.id as string)
+      await audit(tx, pending.tenant_id, actor, 'enforcement.freeze_rejected', staffActionId, reason)
     })
     return
   }
@@ -273,7 +280,7 @@ export async function mutateOpsEnforcementInDb(db: OpsDb, staffId: string, body:
         [actor, action.tenant_id, reason, key],
       )
       await tx.query(
-        `UPDATE tenant SET site_status = CASE trust_level WHEN 'T0' THEN 'SUBDOMAIN_ONLY' ELSE 'NORMAL' END
+        `UPDATE tenant SET site_status = i2_demanded_site_status(id)
           WHERE id = $1::uuid AND site_status = 'FROZEN'`,
         [action.tenant_id],
       )

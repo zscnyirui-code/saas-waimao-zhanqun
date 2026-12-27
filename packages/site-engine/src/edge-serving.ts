@@ -12,11 +12,27 @@ interface PreviewTokenClaims {
   readonly e: number
 }
 
-const FROZEN_NEUTRAL_HTML =
-  '<!doctype html><html><head><meta charset="utf-8"><title>Site Unavailable</title></head><body><h1>This site is currently unavailable</h1><p>Please check back later.</p></body></html>'
+// [title, heading, advice] in the language of the page that was asked for
+const UNAVAILABLE_WORDS = {
+  FROZEN: {
+    en: ['Site Unavailable', 'This site is currently unavailable', 'Please check back later.'],
+    'zh-CN': ['网站不可用', '本网站目前无法访问', '请稍后再来查看。'],
+    'zh-TW': ['網站無法使用', '本網站目前無法瀏覽', '請稍後再回來查看。'],
+  },
+  OFFLINE: {
+    en: ['Site Offline', 'This site is temporarily offline', 'Please check back later.'],
+    'zh-CN': ['网站已下线', '本网站暂时下线', '请稍后再来查看。'],
+    'zh-TW': ['網站已下線', '本網站暫時下線', '請稍後再回來查看。'],
+  },
+} as const
 
-const OFFLINE_NEUTRAL_HTML =
-  '<!doctype html><html><head><meta charset="utf-8"><title>Site Offline</title></head><body><h1>This site is temporarily offline</h1><p>Please check back later.</p></body></html>'
+function unavailableHtml(state: keyof typeof UNAVAILABLE_WORDS, pathname: string): string {
+  const locale = OPEN_SITE_LOCALES.find((code) => pathname.split('/')[1] === code) ?? 'en'
+  const [title, heading, advice] = UNAVAILABLE_WORDS[state][locale]
+  // Visitors come from anywhere, so the English sentence stays below a translated one
+  const english = locale === 'en' ? '' : `<p lang="en">${UNAVAILABLE_WORDS[state].en[1]}</p>`
+  return `<!doctype html><html lang="${locale}"><head><meta charset="utf-8"><title>${title}</title></head><body><h1>${heading}</h1><p>${advice}</p>${english}</body></html>`
+}
 
 const NOT_FOUND_HTML = '<!doctype html><html><head><meta charset="utf-8"><title>Not Found</title></head><body><h1>404 Not Found</h1></body></html>'
 
@@ -254,7 +270,17 @@ export function createEdgeServingHandlers(
     }
 
     const tenant = state.tenants.get(pointer.tenantId)
-    const servingState: StorefrontServingState = tenant?.servingState ?? 'NORMAL'
+    // C7-09: the state read from the database wins over the one written into the release, in both directions
+    const released: StorefrontServingState = tenant?.servingState ?? 'NORMAL'
+    const releasedBlocked = released === 'FROZEN_ABUSE' || released === 'OFFLINE'
+    const servingState: StorefrontServingState =
+      req.storedSiteState === 'FROZEN'
+        ? 'FROZEN_ABUSE'
+        : req.storedSiteState === 'OFFLINE'
+          ? 'OFFLINE'
+          : req.storedSiteState === 'SERVING' && releasedBlocked
+            ? 'NORMAL'
+            : released
 
     // C7-09：违规冻结站点一律返回中性停用状态页，不泄露内部封禁细节
     if (servingState === 'FROZEN_ABUSE') {
@@ -265,7 +291,7 @@ export function createEdgeServingHandlers(
           noindex: true,
           cacheControl: 'no-store',
         }),
-        body: FROZEN_NEUTRAL_HTML,
+        body: unavailableHtml('FROZEN', req.pathname),
       }
     }
 
@@ -277,7 +303,7 @@ export function createEdgeServingHandlers(
           noindex: true,
           cacheControl: 'no-store',
         }),
-        body: OFFLINE_NEUTRAL_HTML,
+        body: unavailableHtml('OFFLINE', req.pathname),
       }
     }
 

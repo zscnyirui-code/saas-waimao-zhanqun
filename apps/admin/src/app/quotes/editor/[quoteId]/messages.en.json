@@ -7,6 +7,9 @@
     "openPaymentSettings": "Payment Settings"
   },
   "states": {
+    "forbiddenBadge": "Access restricted",
+    "forbiddenTitle": "Your member role does not have permission to view this quote",
+    "forbiddenDescription": "Contact a workspace owner or administrator to request quote and payment read access.",
     "loadingTitle": "Loading quote detail workbench",
     "loadingDescription": "Fetching quote revision, line items, and trade terms…",
     "errorBadge": "Load Error",
@@ -114,6 +117,7 @@
     "approvalUnavailableNotice": "Nothing was submitted: there is no online approval queue. Save the draft and ask an owner or admin to send it.",
     "saveBeforeSend": "There are unsaved changes. Sending and PDFs use the saved quote, so save the draft first.",
     "sendFailedNotice": "Sending failed and the quote was not issued. Check every unit price and the valid-until date (must be after today), then retry.",
+    "expiredValidityNotice": "Quote validity date has expired. Select a future valid-until date before saving or sending.",
     "approvalHint": "Submit the saved draft and a member who may send quotes will approve or reject it.",
     "approvalPending": "Waiting for approval. Saving a change withdraws the request.",
     "approvalRejected": "Rejected: ",

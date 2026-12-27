@@ -20,11 +20,15 @@ type InboxRow = {
     product?: string
     quantity?: number
     kind?: string
+    amountMicros?: string
+    balanceMicros?: string
+    sandbox?: boolean
     event?: string
     bankName?: string
     accountLast4?: string
     currency?: string
     title?: Record<string, string>
+    count?: number
     body?: Record<string, string>
   } | null
 }
@@ -60,6 +64,17 @@ export async function GET(): Promise<Response> {
       // C6-10: why a scheduled publish did not go out.
       ...(row.payload?.kind === 'scheduled_publish' ? { publishFailure: { reason: row.payload.reason ?? 'unknown' } } : {}),
       readAt: row.read_at?.toISOString() ?? null,
+      // A5: what a credited top-up brought; only those who manage the wallet receive this notification.
+      ...(row.event_type === 'wallet.topped_up' && row.payload?.currency && row.payload.amountMicros && row.payload.balanceMicros
+        ? {
+            topup: {
+              currency: row.payload.currency,
+              amountMicros: row.payload.amountMicros,
+              balanceMicros: row.payload.balanceMicros,
+              sandbox: row.payload.sandbox === true,
+            },
+          }
+        : {}),
       // E2-08: a receiving bank account was added or turned on; masked tail only.
       ...(row.payload?.kind === 'payout_account' && row.payload.accountLast4 && row.payload.currency
         ? {
@@ -73,6 +88,13 @@ export async function GET(): Promise<Response> {
         : {}),
       // E3-09: a slip the buyer sent; the drawer links to that payment request.
       ...(row.event_type === 'payment.slip_uploaded' && row.payload?.payment_request_id ? { paymentRequestId: row.payload.payment_request_id } : {}),
+      // A6-05 / D2-04: which inquiry an unread reminder or an assignment is about.
+      ...((row.event_type === 'inquiry.assigned' || row.payload?.kind === 'unread') && row.payload?.inquiryId
+        ? { inquiryRef: { id: row.payload.inquiryId, unread: row.payload.kind === 'unread' } }
+        : {}),
+      // D2-04: several inquiries handed over at once are one notice.
+      ...(row.payload?.kind === 'budget_warning' ? { budgetWarning: true } : {}),
+      ...(row.payload?.kind === 'handover' && row.payload.count ? { handover: { count: row.payload.count } } : {}),
       // A6-07: only the inquiry facts leave the payload; the drawer words the title and links to the inquiry.
       ...((row.event_type === 'inquiry.received' || row.event_type === 'inquiry.buyer_replied') && row.payload?.inquiryId
         ? {

@@ -66,6 +66,17 @@ export interface BrandProfileDraft {
   readonly bodyFont: BrandFontFamily
 }
 
+export interface PublishedBrandSnapshot {
+  readonly brandName: string | null
+  readonly primaryColor: string
+  readonly onPrimaryColor: string
+  readonly headingFont: BrandFontFamily
+  readonly bodyFont: BrandFontFamily
+  readonly hasLogo: boolean
+}
+
+export type BrandPreviewSyncState = 'in_sync' | 'draft_differs' | 'unpublished'
+
 export const WCAG_AA_CONTRAST_THRESHOLD = 4.5
 
 const HEX6_PATTERN = /^[\x23][0-9a-fA-F]{6}$/
@@ -100,6 +111,39 @@ export function createInitialBrandDraft(overrides?: Partial<BrandProfileDraft>):
     headingFont: overrides?.headingFont ?? baseTokens?.font.heading ?? 'inter',
     bodyFont: overrides?.bodyFont ?? baseTokens?.font.body ?? 'system',
   }
+}
+
+export function evaluateBrandPreviewSync(input: {
+  readonly draft: BrandProfileDraft
+  readonly visibility: BrandVisibilityMap
+  readonly publishedSnapshot: PublishedBrandSnapshot | null
+}): BrandPreviewSyncState {
+  const { draft, visibility, publishedSnapshot } = input
+  if (!publishedSnapshot) {
+    return 'unpublished'
+  }
+  const legal = draft.legalName.trim()
+  const display = draft.displayName.trim()
+  const draftPublicBrand = visibility.companyName === 'public' ? display || legal : ''
+  const publishedBrand = (publishedSnapshot.brandName ?? '').trim()
+
+  const draftPrimary = visibility.brandIdentity === 'public' ? draft.primaryColor.trim().toLowerCase() : ''
+  const publishedPrimary = publishedSnapshot.primaryColor.trim().toLowerCase()
+
+  const draftOnPrimary = draft.onPrimaryColor.trim().toLowerCase()
+  const publishedOnPrimary = publishedSnapshot.onPrimaryColor.trim().toLowerCase()
+
+  if (
+    draftPublicBrand !== publishedBrand ||
+    draftPrimary !== publishedPrimary ||
+    draftOnPrimary !== publishedOnPrimary ||
+    draft.headingFont !== publishedSnapshot.headingFont ||
+    draft.bodyFont !== publishedSnapshot.bodyFont
+  ) {
+    return 'draft_differs'
+  }
+
+  return 'in_sync'
 }
 
 function truncateTwoDecimals(value: number): number {

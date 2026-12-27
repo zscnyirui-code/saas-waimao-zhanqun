@@ -157,6 +157,11 @@
     }
   },
   "refusals": {
+    "daily_limit": {
+      "label": "未发送",
+      "title": "今天的代发数量已达上限",
+      "description": "本工作区今天的平台代发额度已用完。草稿已保留，请明天再发，或复制正文后用自己的邮箱发送。"
+    },
     "bounced": {
       "label": "被退信",
       "title": "被退信：买家邮箱拒收了这封邮件",
@@ -225,12 +230,22 @@
       "zalo": "即时通讯 Zalo"
     },
     "deliveryStatuses": {
+      "sent": "已发送",
       "delivered": "已送达",
       "queued": "队列等待中",
       "failed": "投递失败",
       "retrying": "正在重试",
       "unconfigured": "通道未配置",
       "complained": "收件人已投诉"
+    },
+    "eventKinds": {
+      "NOTE": "内部备注",
+      "STATUS_CHANGE": "状态变更",
+      "ASSIGN": "分配负责人",
+      "REPLY_DRAFTED": "起草回复",
+      "REPLY_SENT": "提交回复发送",
+      "RISK_FLAG": "风险标记",
+      "PAYMENT_CHANGE_ALERT": "收款信息变更提醒"
     },
     "attemptsLabel": "尝试 {count} 次",
     "retryDeliveryAction": "重试该渠道投递",
@@ -279,5 +294,6 @@
       "description": "隔离后将锁定买家 {buyer} 询盘中的外链与回复外发操作，直至人工复核解除隔离。",
       "confirmButton": "确认执行安全隔离"
     }
-  }
+  },
+  "erased": { "badge": "数据已删除", "notice": "买家的数据已删除，无法再回复这条询盘。" }
 }

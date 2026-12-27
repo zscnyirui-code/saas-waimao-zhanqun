@@ -7,8 +7,8 @@
     "openTransfer": "Transfer Slip & Monthly Budget"
   },
   "notices": {
-    "externalBillingTitle": "External Model Metering & Online Payment Settlement Not Connected",
-    "externalBillingBody": "Live AI metering and online payment are not connected yet. This page only calculates the 1.5x threshold: confirming a cap, pausing or aborting here is a preview that is not saved, records nothing and charges nothing.",
+    "externalBillingTitle": "This Page Is Not Connected to Task Metering or Online Payment",
+    "externalBillingBody": "AI site editing is metered and charged to your wallet, but this page is not connected to that metering, and online payment is not connected yet. This page only calculates the 1.5x threshold: confirming a cap, pausing or aborting here is a preview that is not saved, records nothing and charges nothing.",
     "externalBillingCta": "Open Transfer Slip & Monthly Budget Guard",
     "freeCoreTitle": "Circuit-Breaker Holds Never Affect Free Storefront or Buyer Inquiries",
     "freeCoreBody": "Cost-cap circuit breakers apply strictly to metered batch tasks such as bulk multilingual generation; storefront building, global hosting, SSL certificates, product catalogs, and buyer inquiry inboxes remain permanently free and online."
@@ -24,6 +24,22 @@
     "trippedCountHint": "Exceeding 1.5x original budget and held before release",
     "activeCapCeilingLabel": "Highest Effective Task Cap",
     "activeCapCeilingHint": "Includes single-task caps raised after confirmation"
+  },
+  "policy": {
+    "sectionTitle": "Single-Task Confirmation Threshold & Daily Automation Caps",
+    "sectionSubtitle": "Saved directly to your workspace wallet ledger and enforced before metered tasks execute (leave blank or enter 0 for no cap).",
+    "singleTaskThresholdLabel": "Single-Task Confirmation Threshold (CNY)",
+    "singleTaskThresholdPlaceholder": "e.g., 50.00",
+    "dailyInquiryCapLabel": "Daily Inquiry Handling Cap (CNY)",
+    "dailyInquiryCapPlaceholder": "e.g., 200.00",
+    "dailySiteChatCapLabel": "Daily Site Chat Cap (CNY)",
+    "dailySiteChatCapPlaceholder": "e.g., 150.00",
+    "saveBtn": "Save Cost-Cap Policy",
+    "savingBtn": "Saving...",
+    "savedStatus": "Cost-cap policy saved to workspace ledger and active immediately.",
+    "saveError": "Unable to save cost-cap policy. Please retry.",
+    "invalidAmountError": "Enter a valid non-negative amount with up to two decimal places.",
+    "readOnlyHint": "Read-only role: only workspace owners or finance members can update cost-cap thresholds."
   },
   "preflight": {
     "sectionTitle": "Preflight 1.5x Cost-Cap Threshold Evaluator",

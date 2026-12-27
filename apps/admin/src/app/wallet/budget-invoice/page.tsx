@@ -11,12 +11,13 @@ import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
 import { type AdminSession, requireSession } from '@/server/session'
 import { readWalletOwnRequestsInTx } from '../../api/wallet/_requests'
 import { requireActiveWalletMemberRole } from '../../api/wallet/_shared'
+import { readWalletBudgetInvoicePayload } from '../../api/wallet/budget-invoice/route'
 import refundEnMessages from '../refund-invoice-sample/messages.en.json'
 import refundZhMessages from '../refund-invoice-sample/messages.zh-CN.json'
 import { WalletOwnRequestsPanel } from '../refund-invoice-sample/wallet-own-requests-panel'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
-import { buildScopeHashKey } from './wallet-budget-invoice-model'
+import { buildScopeHashKey, type WalletBudgetInvoiceSummaryInput } from './wallet-budget-invoice-model'
 import { WalletBudgetInvoiceWorkbench } from './wallet-budget-invoice-workbench'
 
 export const dynamic = 'force-dynamic'
@@ -36,13 +37,34 @@ async function readInvoiceRequests(session: AdminSession) {
   }
 }
 
+async function readInitialBudgetInvoiceSnapshot(session: AdminSession): Promise<WalletBudgetInvoiceSummaryInput | undefined> {
+  if (!hasConfiguredDatabaseUrl()) return undefined
+  const db = await getDb()
+  try {
+    const payload = await readWalletBudgetInvoicePayload(db, session)
+    return {
+      ...payload,
+      currency: payload.currency ?? undefined,
+      autoTopup: {
+        ...payload.autoTopup,
+        updatedAt: payload.autoTopup.updatedAt ?? undefined,
+      },
+    }
+  } catch (error) {
+    if (error instanceof AppError && error.code === 'forbidden') return undefined
+    throw error
+  }
+}
+
 export default async function WalletBudgetInvoicePage() {
   const session = await requireSession()
   const [rawLocale, unprovisionedDemo] = await Promise.all([getLocale(), isUnprovisionedLocalDemoSession(session)])
   const locale: EnabledAdminLocale = rawLocale === 'en' ? 'en' : 'zh-CN'
   const copy = locale === 'en' ? enMessages : zhMessages
   const refundCopy = locale === 'en' ? refundEnMessages : refundZhMessages
-  const invoiceRequests = unprovisionedDemo ? null : await readInvoiceRequests(session)
+  const [invoiceRequests, initialSnapshot] = unprovisionedDemo
+    ? [null, undefined]
+    : await Promise.all([readInvoiceRequests(session), readInitialBudgetInvoiceSnapshot(session)])
   const scopeKey = session ? buildScopeHashKey(session.tenantId, session.userId, locale) : locale
 
   return (
@@ -82,7 +104,11 @@ export default async function WalletBudgetInvoicePage() {
           </div>
         </header>
 
-        {unprovisionedDemo ? <LocalDemoNotice locale={locale} /> : <WalletBudgetInvoiceWorkbench key={scopeKey} locale={locale} />}
+        {unprovisionedDemo ? (
+          <LocalDemoNotice locale={locale} />
+        ) : (
+          <WalletBudgetInvoiceWorkbench key={scopeKey} locale={locale} {...(initialSnapshot ? { initialSnapshot } : {})} />
+        )}
         {invoiceRequests ? (
           <WalletOwnRequestsPanel
             copy={{ ...refundCopy, requests: { ...refundCopy.requests, ...copy.invoiceRequests } }}

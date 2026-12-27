@@ -103,7 +103,9 @@
       "addMore": "添加更多照片",
       "addNumbered": "添加素材库照片 {n}",
       "saved": "照片顺序已保存。发布网站后产品页更新。",
-      "failed": "产品照片读取或保存失败。"
+      "failed": "产品照片读取或保存失败。",
+      "approveLink": "确认照片可在网站公开",
+      "approveNewTab": "（在新标签页打开）"
     }
   },
   "catalog": {

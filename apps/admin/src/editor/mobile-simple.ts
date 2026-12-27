@@ -48,7 +48,11 @@ export function toggleHidden(page: PageData, blockId: string, requiredBlockIds: 
   const block = tops(next)[i] as Top
   const nowHidden = block.props.hidden === true
   if (!nowHidden && requiredBlockIds.includes(blockId)) throw new AppError('validation_failed', `block ${blockId} is required and cannot be hidden`)
-  block.props.hidden = !nowHidden
+  if (nowHidden) {
+    delete block.props.hidden
+  } else {
+    block.props.hidden = true
+  }
   return next
 }
 

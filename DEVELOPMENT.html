@@ -10,6 +10,154 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-27">2026-12-27</time> · claude：Quote and payment lists show the real state（E1-QUOTE-AND-PAYMENT-STATES-TRUE）</h3>
+      <p>Quote list, editor, payment list and payment dialog</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-27">2026-12-27</time> · claude：Reply drafts quote only the products the buyer named, and the first inbox view is complete（D2-DRAFT-NAMES-ONLY-ASKED-PRODUCTS）</h3>
+      <p>Draft fact query and inbox loader</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-27">2026-12-27</time> · claude：Changed MOQ, carton and weight say they await confirmation（B4-TRADE-VALUES-AWAIT-CONFIRMATION）</h3>
+      <p>Product dialog note and public spec names</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-27">2026-12-27</time> · claude：The wallet shows the real receiving account and warning line, and Ops can open the transfer slip（A5-WALLET-AND-SLIP-FACTS-SHOWN）</h3>
+      <p>Wallet transfer and budget pages, notification sweep, Ops top-up slip route and KYB queue totals</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-27">2026-12-27</time> · claude：A failed deployment names the step it stopped at（J4-DEPLOY-NAMES-FAILED-STEP）</h3>
+      <p>deploy.sh sends a fixed step code on failure and deploy.yml shows it</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-27">2026-12-27</time> · claude：Inbox loads on the phone, erased buyers get no reply controls（D2-INBOX-PHONE-AND-ERASED）</h3>
+      <p>Phone inbox loads by itself; erased buyers, infected files and ended sessions say what is wrong.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-27">2026-12-27</time> · claude：Home page shows products, a sensible logo size and readable specs（C1-HOME-PRODUCTS-LOGO-LABELS）</h3>
+      <p>Generated home has a product grid with photos; logo size, MOQ and spec labels fixed.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-27">2026-12-27</time> · claude：Saving a product that cannot go live yet says what happened and where to fix it（B4-GO-LIVE-EXPLAINED）</h3>
+      <p>Product dialog: saved as draft with photo, link to this product&#39;s facts, taken address named.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-27">2026-12-27</time> · claude：Location data is removed from uploaded photos and logos（B1-PHOTO-LOCATION-REMOVED）</h3>
+      <p>GPS is blanked in JPEG, PNG and WebP before storing.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-27">2026-12-27</time> · claude：A new merchant publishes a first site without dead ends（A3-FIRST-SITE-WITHOUT-DEAD-ENDS）</h3>
+      <p>First site: default inquiry form is stored, onboarding shows real file results, old page templates ask for a republish.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-27">2026-12-27</time> · claude：An owner with two-factor sign-in can remove a member from every team page（A2-REMOVE-MEMBER-WITH-CODE）</h3>
+      <p>Member removal asks for the code; the invite page offers the roles of the specification.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-27">2026-12-27</time> · claude：Renumber the budget warning migration so deployments run again（A5-MIGRATION-ORDER-DEPLOY）</h3>
+      <p>Migration 1404 was merged after 1417 had been applied, so the server refused every deployment; it is now 1418.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-27">2026-12-27</time> · gemini：Fix product permanent delete, trade packaging/MOQ persistence, Verify Later fact deferral, SSR inquiry inbox load, Chatwoot live-chat readiness banner, and Help Center guides + TKT lookup（ADM-PRODUCTS-FACTS-INBOX-CHATWOOT-HELP）</h3>
+      <p>Fixed 6 MEDIUM merchant admin defects: (1) D-58 wired PostgreSQL DELETE /api/merchant/products/[productId]/basic with RBAC, tenant isolation, and audit_log plus 405 fallback in ExportSpamProductWorkbench; (2) D-28 persisted and read back MOQ, carton size, gross weight, and units/carton across product create/edit and packaging state views; (3) D-35 persisted Verify Later decisions via POST /api/merchant/facts/[factId]/defer and hydrated deferred state on reload; (4) D-55 SSR-hydrated initial tenant inquiries on /inquiries; (5) D-61 exposed Chatwoot CE (MIT) + Turnstile visitor-gate readiness in loadLiveChat and rendered an explicit Not connected banner in LiveChatConsole; (6) D-82 added built-in operational Help Center guides fallback across all 9 categories and accepted displayed TKT-... references in ticket status lookup with tenant/submitter isolation. Tests: apps/admin/tests/ub2-products-facts-inbox-chatwoot-help.test.ts.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-27">2026-12-27</time> · gemini：品牌预览线上快照对比、页面菜单真实清单、分享预览顶栏标志、SEO 禁收提示与 301 重定向 UTM 参数保留（ADM-BRAND-PAGES-PREVIEW-SEO-REDIRECTS）</h3>
+      <p>修复 D-37 /content/brand 读取真实站点配色字体与已发布快照并标明草稿差异、D-64 /site/pages 去除六条假示例页改读真实入库页面与诚实空态、D-66 /api/preview/[token] 草稿预览顶栏补齐真实编译品牌标志并支持标志二进制读取、D-39 /seo 在未发布/T0 子域/冻结时诚实提示站点级禁收、D-40 买家站与后台重定向解析合并保留 UTM 与查询参数（不覆盖目标已有同名键）</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-27">2026-12-27</time> · gemini：Fix UB-3 D-33, D-63, D-60, D-62, D-98, and D-106 across CRM deals, mobile workbench, and Track 6 white-label &amp; outside connectors（ADM-DEALS-MOBILE-TRACK6-CONNECTORS）</h3>
+      <p>Enriched open deals and reschedule views with joined buyer/company/inquiry/quote context (D-33); eliminated self-contradictions across period/channel filters and empty-filter banners on /mobile/analytics/funnel (D-63); added buyer identity and quote reference to mobile quote approval cards (D-60); resolved inquiry.buyer_company and stripped em-dash sentinels on /mobile/lists contacts (D-62); wired PostgreSQL white_label_domain persistence with honest DNS/TLS proxy not-connected notices (D-98) and added Outside Connectors directory with live Open API v1 / Standard Webhooks counts and Trigger.dev / n8n OSS integration guidance (D-106).</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-27">2026-12-27</time> · gemini：UB3 Wave 3 lane4: analytics pageviews live+rollup merge, human weekly recipients, honest approvals pause scope, and dashboard-summary filtered queue panel</h3>
+      <p>Fixed D-19 (merged analytics_daily rollups with live analytics_event PAGE_VIEW rows across overview, daily series, weekly analytics SSR, and traffic sources), D-83 (replaced raw UUID entry with active workspace member picker and case-insensitive email resolution), D-59 (accurately scoped /automation/approvals emergency pause copy to active autopilot grants and queued automated social tasks), and D-84 (aligned /dashboard-summary card counts and added inline pre-filtered queue panel on card click).</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-27">2026-12-27</time> · gemini：Unify English auth/recovery, PostgreSQL KYB dual-page state, canonical role labels, and honest action-link copy（ADM-AUTH-KYB-ROLES-ACTION-LINKS）</h3>
+      <p>Eliminated residual CJK on English recovery/auth paths, gated the /login/recover email-verified banner on a real PostgreSQL pending-MFA session, aligned /settings/kyb and /settings/verification on one PostgreSQL tenant.trust_level + kyb_case source of truth, unified role labels across member/team/security pages, and removed the false outbound single-use signed action-link claim on www.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-27">2026-12-27</time> · gemini：Enforce per-scope AI budgets, persist PostgreSQL cost caps, align refundable balances, and upload transfer slip files（ADM-WALLET-BUDGETS-COSTCAP-REFUND-SLIP）</h3>
+      <p>Enforced per-category MONTHLY and DAILY AI budgets and single-task confirmation thresholds on metered wallet charges; wired /wallet/cost-cap and /api/wallet/cost-cap to PostgreSQL wallet thresholds, daily budgets, and hold decisions; aligned /wallet/refund-dispute with authoritative ledger refundable amounts; and wired react-dropzone binary upload, SHA-256 verification, and object storage persistence on /wallet/transfer-slip.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-27">2026-12-27</time> · gemini：Marketing cap-hold isolation, review-first factual campaign pages, usable social post splits, and honest outreach footers（ADM-MARKETING-CAP-CLAIMS-OUTREACH）</h3>
+      <p>Articles held by the monthly cap stay off the live site when other pages are published; new campaigns save as reviewable drafts and refuse unbacked claims before going live; split social posts produce clean copy synced to the posts queue without broken draft links; and outbound emails require a real public unsubscribe domain and physical postal address while stating contact provenance accurately.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-27">2026-12-27</time> · gemini：Bilingual inquiry draft generation, quote validity &amp; viewed lines, payment link refusal reasons, and wallet budget persistence（ADM-DRAFT-QUOTE-VALIDITY-BUDGET）</h3>
+      <p>Admin: Generate bilingual draft now invokes server-side fact-grounded multilingual drafting &amp; translation (PUT .../reply-draft mode=generate and POST .../generate-draft), persists author_type=AI reply_draft rows with active UI translationLocale, and records audit_log; expired quote validity dates are rejected with 422 expired_validity rather than silently overwritten with +14 days while unset NULL validity defaults to +14 days on issue; viewing a sent quote renders all quoted line items read-only; refused payment link / payment requests surface actionable localized reasons and allowlisted hosts; migration 1404_a5_budget_warning_ratio_pct.sql and /api/wallet/budget + /api/wallet/budget-invoice + SSR /wallet/budget-invoice persist and read back warningRatioPct, lowBalanceThresholdMinor, hardStopOnCap, zeroBalanceToastEnabled, and zeroBalanceInboxEnabled. Verified on PGlite. Modern Web Guidance: forms, responsive-table.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-27">2026-12-27</time> · gemini：Fix merchant editor preview, simple mobile block hide/unhide, release visual rollback, and template suite draft materialization（ADM-SITE-PREVIEW-MOBILE-ROLLBACK-TEMPLATES）</h3>
+      <p>Editor preview compiles the merchant&#39;s own DB site (D-71); simple mobile hidden blocks compile cleanly and unhide without residual hidden keys (D-72); release rollback restores logo, theme colours, and fonts (D-22); template switching materializes the promised 8-page draft suite and rearranges HOME blocks safely (D-67).</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-27">2026-12-27</time> · claude：Staff audit lists staff actions with names, and buttons follow roles（J4-STAFF-AUDIT-STAFF-ONLY）</h3>
+      <p>Staff audit and role buttons in Ops tell the truth</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-27">2026-12-27</time> · claude：Buyer data requests, support answers and withdrawn notices reach the merchant（I5-BUYER-REQUEST-REACHES-MERCHANT）</h3>
+      <p>Buyer data requests and support answers reach the merchant</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-27">2026-12-27</time> · claude：Inbox, studio and recovery show stored states and respect inquiry access（D2-INBOX-SAYS-WHAT-IS-STORED）</h3>
+      <p>Inbox and studio show what is stored, and only roles with inquiry access can open them</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-27">2026-12-27</time> · claude：Basket files, typed country and the buyer&#39;s reference reach the merchant（D1-BASKET-FILES-COUNTRY-REFERENCE）</h3>
+      <p>Files, country and reference of a buyer&#39;s inquiry now reach the merchant</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-27">2026-12-27</time> · claude：Freeze, suspension and takedown take the public site down at once（C7-TAKEDOWN-TAKES-SITE-DOWN）</h3>
+      <p>The public site follows freeze, suspension and takedown at once</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-27">2026-12-27</time> · claude：Assignment notices, honest reminders and home count（A6-ASSIGNEE-AND-UNREAD-NOTICES）</h3>
+      <p>Assigned colleagues are told, and reminders and the home count follow the real state</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-26">2026-12-26</time> · claude：Ops: a platform administrator adds and deactivates staff（J4-OPS-ADDS-SECOND-STAFF）</h3>
+      <p>Ops /staff: a platform administrator can add a second staff member and deactivate one, each with a fresh authenticator code and an audit row. An administrator who keeps the shown key could still act as that person: sign-in is e-mail plus code only. Verified on PGlite, not on a real database.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-26">2026-12-26</time> · claude：Buyer quote page shows money received, still due and a rejected slip（E2-BUYER-SEES-RECEIVED-AND-REJECTED）</h3>
+      <p>Migration 1407 adds SECURITY DEFINER e3_buyer_slip_outcomes() (slip table stays closed to app_public). Known limit: default stage labels stay English on zh-TW and ar (existing acceptance test expects it). Verified on PGlite only, not on a real database.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-26">2026-12-26</time> · claude：用量扣费只按本项价格，核验免费不扣费（A5-USAGE-CHARGE-OWN-PRICE-AND-ROLE）</h3>
+      <p>1405 替换 a5_execute_metered_usage_charge；角色限制不改：现有测试 wallet-role-access 与 adm-usage-charge-needs-price-list 写明 SALES/EDITOR 可经该接口扣费但看不到金额，这是预期行为</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-26">2026-12-26</time> · claude：充值页写明打款去向，到账发通知（A5-TOPUP-SAYS-WHERE-TO-PAY）</h3>
+      <p>1405 新增平台收款账户表与充值通知触发器；未配置时仍如实提示；在 PGlite 上验证，未在真库与真实浏览器验证</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-26">2026-12-26</time> · claude：Ops price list: copy the version in force, offer the charged code, confirm publishing（A5-PRICE-LIST-REAL-CODES）</h3>
+      <p>Ops price lists: drafts start from the prices in force, aggregator_post is offered as the fee code, and publishing asks for confirmation. kyb_check stays refused (verification is free, existing test), now with a message that says so.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-27">2026-12-27</time> · claude：Campaigns no longer publish saved product edits（F8-CAMPAIGN-KEEPS-LIVE-CATALOG）</h3>
+      <p>Creating a campaign puts only its landing page live; saved edits to products and company details wait for a site publish.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-27">2026-12-27</time> · claude：The reply studio and the inbox agree on quarantined inquiries（D3-STUDIO-SHOWS-QUARANTINED）</h3>
+      <p>A quarantined inquiry reads Quarantined in the studio too, and its timeline shows the step at once.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-27">2026-12-27</time> · claude：Products need a confirmed spec before they go live（B4-NO-SPECS-NOT-LISTED）</h3>
+      <p>The server refuses to create or list a product that has no confirmed specs, and batch import stores drafts.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-26">2026-12-26</time> · claude：Payment link refusal says why; phone inquiry sources in words; cost-cap wording（E2-PAYMENT-LINK-REFUSAL-SAYS-WHY）</h3>
+      <p>Browser walk of a new merchant. Create payment request: with no platform-allowed link domain and no stored link, the link option is disabled with a reason (the quote page says the same); a host that is not allowed is named, with reason code payment_link_host_not_allowed. Phone inbox and detail name the inquiry source. /wallet/cost-cap says AI site editing is metered but this page is not connected to it. No domain, migration or admin page was added.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-26">2026-12-26</time> · claude：Buyer pages show only confirmed content, translate system labels, readable header links, basket cleared after confirmed send（C1-BUYER-PAGES-ONLY-REAL-CONTENT）</h3>
+      <p>Removed invented QC stages and engineering steps from the merchant buyer-page input; unbacked buyer pages are dropped at site assembly; buyer menu copies the site header menu; system labels localized at compile; header link CSS; basket cleared on confirmed receipt. Tests: apps/renderer/tests/c1-buyer-site-real-content.test.ts, apps/admin/tests/c1-buyer-pages-only-real-content.test.ts.</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-27">2026-12-27</time> · claude：A campaign no longer publishes unfinished pages（F8-CAMPAIGN-PUBLISHES-LANDING-ONLY）</h3>
       <p>Creating or activating a campaign puts only its landing page live. Unfinished pages, menu, theme and form changes wait until you publish the site.</p>
     </article>

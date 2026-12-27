@@ -4,6 +4,7 @@ import { AppError } from '@platform/core'
 import type { Db, Tx } from '@platform/db'
 import { extractPersistedInquiryFormFromSiteSettings, saveSiteInquirySettingsInTx } from '@platform/db-repositories/c3-inquiry-settings'
 import { z } from 'zod'
+import { DEFAULT_THANKS_ZH } from './inquiry-form-compile'
 import type { AdminSession } from './session'
 
 const KEYS = ['email', 'name', 'company', 'country', 'phone', 'quantity', 'message'] as const
@@ -37,7 +38,7 @@ export async function saveInquiryDesigner(db: Db, session: AdminSession, siteId:
           ...(current?.fields.filter((f) => f.key === 'consent' || f.key === 'attachment') ?? []),
         ],
         postSubmitMessageEn: current?.postSubmitMessageEn ?? 'Thank you. We will reply by email.',
-        postSubmitMessageZh: current?.postSubmitMessageZh ?? '感谢询盘，我们会通过邮件回复您。',
+        postSubmitMessageZh: current?.postSubmitMessageZh ?? DEFAULT_THANKS_ZH,
       },
     })
     const revision = await tx.query<{ revision: string }>(

@@ -32,8 +32,8 @@ export async function POST(request: Request): Promise<Response> {
       )
       const prodRes = await tx.query<{ id: string }>(
         `INSERT INTO product (tenant_id, category_id, sku, model_no, name_zh, slug, status, sort_order)
-         VALUES ($1, $2, 'DL-12-PRO', 'DL-12', '12W 防眩工程商业筒灯（示例样板）', 'dl-12-commercial-downlight', 'ACTIVE', 1)
-         ON CONFLICT (tenant_id, slug) DO UPDATE SET status = 'ACTIVE'
+         VALUES ($1, $2, 'DL-12-PRO', 'DL-12', '12W 防眩工程商业筒灯（示例样板）', 'dl-12-commercial-downlight', 'DRAFT', 1)
+         ON CONFLICT (tenant_id, slug) DO UPDATE SET updated_at = now()
          RETURNING id`,
         [session.tenantId, catRes.rows[0]?.id ?? null],
       )

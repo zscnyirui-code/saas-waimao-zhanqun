@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ManualInquiryForm } from '@/components/desktop/manual-inquiry-form'
 import { InboxSearch, inboxUrl, rememberedInbox, rememberedStatus, rememberInbox, rememberInboxAddress } from '@/components/inbox-search'
 import { LIST_PAGE_SIZE } from '@/components/list-cap'
+import { inquiryChannelLabel } from '@/lib/inquiry-channel-label'
 import en from './mobile-inquiries-messages.en.json'
 import zhCN from './mobile-inquiries-messages.zh-CN.json'
 import type { MobileViewState } from './view-state'
@@ -37,6 +38,8 @@ export interface MobileInquiriesLiveProps {
   initialState?: MobileViewState
   pageSize?: number
   autoLoad?: boolean
+  /** read on opening at phone width; wider screens have the desktop inbox, which reads itself */
+  loadOnPhone?: boolean
 }
 
 const TAB_KEYS: readonly MobileInquiryTab[] = ['all', 'new', 'active', 'mine']
@@ -72,6 +75,7 @@ export function MobileInquiriesLive({
   initialState = 'empty',
   pageSize = 10,
   autoLoad = false,
+  loadOnPhone = false,
   canReply = true,
   canExport = false,
 }: MobileInquiriesLiveProps) {
@@ -81,7 +85,7 @@ export function MobileInquiriesLive({
   const [statusFilter, setStatusFilter] = useState('')
   const [viewState, setViewState] = useState<MobileViewState | 'loaded'>(initialState)
   const [items, setItems] = useState<readonly MobileInquiryListItem[] | null>(null)
-  const [errorKind, setErrorKind] = useState<'generic' | 'forbidden'>('generic')
+  const [errorKind, setErrorKind] = useState<'generic' | 'forbidden' | 'signedOut'>('generic')
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState({ query: '', total: 0, matched: 0, page: 1 })
   const [adding, setAdding] = useState(false)
@@ -113,6 +117,12 @@ export function MobileInquiriesLive({
         signal: controller.signal,
       })
       if (seq !== reqSeqRef.current) return
+      if (res.status === 401) {
+        setItems(null)
+        setErrorKind('signedOut')
+        setViewState('error')
+        return
+      }
       if (res.status === 403) {
         setItems(null)
         setErrorKind('forbidden')
@@ -158,6 +168,11 @@ export function MobileInquiriesLive({
       abortRef.current?.abort()
     }
   }, [autoLoad, loadInquiries])
+
+  // the effect above already reads what was remembered
+  useEffect(() => {
+    if (loadOnPhone && window.matchMedia?.('(max-width: 767px)').matches && !rememberedInbox() && !rememberedStatus()) void loadInquiries()
+  }, [loadOnPhone, loadInquiries])
 
   const filtered = useMemo(() => filterItemsByTab(items ?? [], activeTab), [items, activeTab])
   const safePageSize = Math.max(1, pageSize)
@@ -318,8 +333,13 @@ export function MobileInquiriesLive({
       {viewState === 'error' ? (
         <section data-view-state="error" className="rounded-[var(--radius-card)] border border-danger/25 bg-surface p-5 shadow-[var(--shadow-card)]">
           <p role="alert" className="rounded-[var(--radius-control)] bg-danger-soft px-3.5 py-3 text-sm text-danger">
-            {errorKind === 'forbidden' ? copy.forbiddenMessage : copy.errorMessage}
+            {errorKind === 'signedOut' ? copy.signedOutMessage : errorKind === 'forbidden' ? copy.forbiddenMessage : copy.errorMessage}
           </p>
+          {errorKind === 'signedOut' ? (
+            <a href="/login" className="mt-4 inline-flex min-h-11 items-center text-sm font-medium text-brand underline">
+              {copy.signInAction}
+            </a>
+          ) : null}
           <button
             type="button"
             data-action="retry"
@@ -337,10 +357,22 @@ export function MobileInquiriesLive({
           className="rounded-[var(--radius-card)] border border-line bg-surface px-5 py-8 text-center shadow-[var(--shadow-card)]"
         >
           <h2 className="text-base font-medium text-ink">
-            {items === null ? copy.notLoadedTitle : items.length === 0 && !statusFilter ? copy.emptyTitle : copy.emptyFilteredTitle}
+            {items === null
+              ? copy.notLoadedTitle
+              : search.query && !statusFilter
+                ? copy.noMatchTitle
+                : items.length === 0 && !statusFilter
+                  ? copy.emptyTitle
+                  : copy.emptyFilteredTitle}
           </h2>
           <p className="mx-auto mt-2 max-w-sm text-sm text-ink-muted">
-            {items === null ? copy.notLoadedBody : items.length === 0 && !statusFilter ? copy.emptyBody : copy.emptyFilteredBody}
+            {items === null
+              ? copy.notLoadedBody
+              : search.query && !statusFilter
+                ? copy.noMatchBody
+                : items.length === 0 && !statusFilter
+                  ? copy.emptyBody
+                  : copy.emptyFilteredBody}
           </p>
           <div className="mt-5">
             <Link
@@ -374,7 +406,7 @@ export function MobileInquiriesLive({
                       </time>
                     </div>
                     <p className="mt-1 truncate text-xs text-ink-muted">
-                      {[item.buyerCompany, item.buyerCountry, item.channel].filter(Boolean).join(' · ') || item.channel}
+                      {[item.buyerCompany, item.buyerCountry, inquiryChannelLabel(item.channel, locale)].filter(Boolean).join(' · ')}
                     </p>
                     <p className="mt-2 line-clamp-2 break-words text-sm text-ink">{item.messagePreview}</p>
                     <div className="mt-3 flex flex-wrap items-center gap-2">

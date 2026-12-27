@@ -3,6 +3,7 @@ import type { AssignedResult, AssignedStatus, readAssignedAction } from '@/app/i
 import type { MessageResult, readMessageAction } from '@/app/inquiries/message-action'
 import { Button } from '@/components/ui/button'
 import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmented-control'
+import { INQUIRY_CHANNEL_LABELS } from '@/lib/inquiry-channel-label'
 
 type View = (AssignedResult | { kind: 'loading' }) & { filter?: AssignedStatus }
 
@@ -69,16 +70,7 @@ const zh = {
   unavailable: '暂时无法读取询盘，请稍后刷新。',
   headings: ['询盘编号', '状态', '渠道', '收件时间 (UTC)'],
   statuses: { NEW: '新询盘', IN_PROGRESS: '处理中', QUOTED: '已报价', NEGOTIATING: '洽谈中', WON: '成交', LOST: '流失' },
-  channels: {
-    WEB_FORM: '网站表单',
-    WEB_CHAT: '网站聊天',
-    EMAIL: '邮件',
-    WHATSAPP: 'WhatsApp',
-    TELEGRAM: 'Telegram',
-    ZALO: 'Zalo',
-    TRADE_SHOW: '展会',
-    MANUAL: '手动录入',
-  },
+  channels: INQUIRY_CHANNEL_LABELS['zh-CN'],
 }
 const en = {
   message: {
@@ -105,16 +97,7 @@ const en = {
   unavailable: 'Inquiries are unavailable. Try refreshing later.',
   headings: ['Inquiry ID', 'Status', 'Channel', 'Received (UTC)'],
   statuses: { NEW: 'New', IN_PROGRESS: 'In progress', QUOTED: 'Quoted', NEGOTIATING: 'Negotiating', WON: 'Won', LOST: 'Lost' },
-  channels: {
-    WEB_FORM: 'Web form',
-    WEB_CHAT: 'Web chat',
-    EMAIL: 'Email',
-    WHATSAPP: 'WhatsApp',
-    TELEGRAM: 'Telegram',
-    ZALO: 'Zalo',
-    TRADE_SHOW: 'Trade show',
-    MANUAL: 'Manual entry',
-  },
+  channels: INQUIRY_CHANNEL_LABELS.en,
 } satisfies typeof zh
 
 const statusKeys = Object.keys(zh.statuses) as AssignedStatus[]

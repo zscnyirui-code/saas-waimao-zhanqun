@@ -247,3 +247,10 @@ export function formatLoginMessage(template: string, vars: Record<string, string
   }
   return out
 }
+
+/** The refusal shown to a member of a suspended workspace; the category falls back to the general one. */
+export function suspendedMessage(copy: { readonly suspended: string; readonly suspendedReason_UNSPECIFIED: string }, category: string | undefined): string {
+  const reasons: Readonly<Record<string, unknown>> = copy
+  const reason = reasons[`suspendedReason_${category}`]
+  return formatLoginMessage(copy.suspended, { reason: typeof reason === 'string' ? reason : copy.suspendedReason_UNSPECIFIED })
+}

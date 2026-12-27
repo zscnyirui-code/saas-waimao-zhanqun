@@ -11,6 +11,7 @@
   "forbidden": "你暂无权限查看站内消息。",
   "unavailable": "暂时无法加载站内消息。",
   "retry": "重试",
+  "sandboxTopup": "沙盒测试充值，非真实款项",
   "events": {
     "security.alert": "安全提醒",
     "kyb.decided": "企业验证结果",
@@ -38,6 +39,11 @@
     "content_plan.upcoming": "本周待发预告",
     "post.failed": "帖子发布失败",
     "ticket.replied": "工单有新回复",
+    "ticket.closed": "工单已办结",
+    "wallet.dispute_answered": "平台回复了扣费争议",
+    "contact.privacy_answered": "平台回复了客户数据请求",
+    "privacy.request_received": "有买家提交了个人数据请求",
+    "privacy.request_answered": "平台回复了个人数据请求",
     "support_access.requested": "平台员工申请访问后台"
   }
 }

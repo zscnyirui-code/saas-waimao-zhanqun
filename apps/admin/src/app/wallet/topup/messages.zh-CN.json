@@ -137,6 +137,11 @@
     "transfer": {
       "beneficiaryTitle": "平台对公收款专户信息",
       "beneficiaryUnconfigured": "平台对公收款专户信息待财务下发；如已获线下专户通知，可直接在此登记汇款参考号与水单凭证。",
+      "beneficiarySwiftLabel": "SWIFT / BIC",
+      "beneficiaryCurrencyLabel": "账户币种",
+      "remittanceCodeLabel": "你的转账附言码（请填在汇款附言里）：",
+      "remittanceCodeMissing": "确认钱包币种后才会生成你的转账附言码，请在汇款前完成。",
+      "chooseCurrency": "去确认钱包币种",
       "beneficiaryNameLabel": "收款户名",
       "beneficiaryBankLabel": "开户银行",
       "beneficiaryAccountLabel": "收款账号",

@@ -7,6 +7,7 @@ import { CROSS_SITE_SIMILARITY_LIMIT } from '@/server/marketing-evidence'
 import { memberMay } from '@/server/member-may'
 import { loadF6ContentHubWorkspace } from '@/server/r3-marketing-store'
 import { requireSession } from '@/server/session'
+import { CopyPostButton } from './copy-post-button'
 
 export const dynamic = 'force-dynamic'
 
@@ -268,7 +269,7 @@ export default async function ContentHubPage(props?: { readonly searchParams?: S
             <h2 className="text-base font-semibold text-ink">{isEn ? 'Draft & Published B2B Content Assets' : '草稿与已发布技术资料清单'}</h2>
             {articles.length > 0 ? (
               <ul className="mt-4 divide-y divide-line">
-                {articles.map((a) => {
+                {articles.map((a, articleIdx) => {
                   const kindLabel = CONTENT_KIND_LABELS[a.contentKind]
                     ? isEn
                       ? CONTENT_KIND_LABELS[a.contentKind]?.en
@@ -442,21 +443,71 @@ export default async function ContentHubPage(props?: { readonly searchParams?: S
 
                       {a.socialPosts.length > 0 ? (
                         <div className="space-y-2 rounded-[var(--radius-control)] border border-line bg-canvas p-3">
-                          <p className="text-xs font-semibold text-ink">
-                            {isEn ? 'Repurposed B2B Social Post Drafts' : '长文复用：已拆解的多平台社媒帖子草稿'}
-                          </p>
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <p className="text-xs font-semibold text-ink">
+                              {isEn ? 'Repurposed B2B Social Post Drafts' : '长文复用：已拆解的多平台社媒帖子草稿'}
+                            </p>
+                            <Link href="/marketing/posts" className="text-xs font-medium text-brand underline">
+                              {isEn ? 'Open in Social Posts Queue →' : '前往社媒排期草稿箱 →'}
+                            </Link>
+                          </div>
                           <div className="grid gap-2 sm:grid-cols-3">
-                            {a.socialPosts.map((sp) => (
-                              <div key={sp.id} className="rounded-[var(--radius-control)] border border-line bg-surface p-2.5 text-xs">
-                                <div className="flex items-center justify-between gap-1 font-semibold text-brand-strong">
-                                  <span>{platformName(sp.platform)}</span>
-                                  <span className="text-[11px] font-normal text-ink-muted">
-                                    {sp.status === 'QUEUED' ? (isEn ? 'Queued' : '待发布') : isEn ? 'Draft' : '草稿'}
-                                  </span>
+                            {a.socialPosts.map((sp, spIdx) => {
+                              const inputId = `social-post-copy-${articleIdx}-${spIdx}`
+                              return (
+                                <div
+                                  key={sp.id}
+                                  className="flex flex-col justify-between rounded-[var(--radius-control)] border border-line bg-surface p-2.5 text-xs"
+                                >
+                                  <div>
+                                    <div className="flex items-center justify-between gap-1 font-semibold text-brand-strong">
+                                      <span>{platformName(sp.platform)}</span>
+                                      <span className="text-[11px] font-normal text-ink-muted">
+                                        {sp.status === 'QUEUED' ? (isEn ? 'Queued' : '待发布') : isEn ? 'Draft' : '草稿'}
+                                      </span>
+                                    </div>
+                                    <p className="mt-1.5 whitespace-pre-line wrap-anywhere text-ink-muted">{sp.postCopy}</p>
+                                  </div>
+                                  <div className="mt-2.5 space-y-2 border-t border-line pt-2">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                      <CopyPostButton
+                                        text={sp.postCopy}
+                                        copyLabel={isEn ? 'Copy Draft' : '复制文案'}
+                                        copiedLabel={isEn ? 'Copied' : '已复制'}
+                                        failedLabel={isEn ? 'Copy failed' : '复制失败'}
+                                      />
+                                    </div>
+                                    <details>
+                                      <summary className="cursor-pointer font-medium text-brand">{isEn ? 'Edit Draft Text' : '编辑草稿文案'}</summary>
+                                      <form method="POST" action="/api/r3/marketing" className="mt-2 space-y-2">
+                                        <input type="hidden" name="action" value="update_article_social_post" />
+                                        <input type="hidden" name="articleId" value={a.id} />
+                                        <input type="hidden" name="slot" value={sp.platform.toLowerCase()} />
+                                        <input type="hidden" name="returnTo" value="/marketing/content-hub" />
+                                        <label htmlFor={inputId} className="block text-[11px] font-medium text-ink">
+                                          {isEn ? `${platformName(sp.platform)} draft text` : `${platformName(sp.platform)} 草稿正文`}
+                                        </label>
+                                        <textarea
+                                          id={inputId}
+                                          name="postCopy"
+                                          rows={4}
+                                          required
+                                          maxLength={5000}
+                                          defaultValue={sp.postCopy}
+                                          className="block w-full rounded-[var(--radius-control)] border border-line-strong bg-surface p-2 text-xs text-ink"
+                                        />
+                                        <button
+                                          type="submit"
+                                          className="ui-interactive inline-flex min-h-9 items-center rounded-[var(--radius-control)] bg-brand px-3 text-xs font-medium text-on-brand hover:bg-brand-strong"
+                                        >
+                                          {isEn ? 'Save Draft' : '保存草稿'}
+                                        </button>
+                                      </form>
+                                    </details>
+                                  </div>
                                 </div>
-                                <p className="mt-1.5 whitespace-pre-line wrap-anywhere text-ink-muted">{sp.postCopy}</p>
-                              </div>
-                            ))}
+                              )
+                            })}
                           </div>
                         </div>
                       ) : null}

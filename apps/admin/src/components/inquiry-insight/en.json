@@ -15,7 +15,7 @@
   "separator": ": ",
   "noReasons": "No quantity, specifications or business email found in this inquiry.",
   "website": "Company website (from email domain)",
-  "country": "Country (from source address)",
+  "country": "Country",
   "language": "Language",
   "timeZone": "Time zone",
   "severalZones": "Country has several time zones",

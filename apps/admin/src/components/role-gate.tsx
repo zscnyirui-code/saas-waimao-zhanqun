@@ -5,6 +5,12 @@ import { memberMay } from '@/server/member-may'
 import type { AdminSession } from '@/server/session'
 
 const NOTICES = {
+  inquiries: {
+    permission: 'inquiry.view',
+    mode: 'read',
+    en: ['Inquiries', 'Your role cannot see inquiries. Workspace owners, admins and sales handle them. Ask one of them.'],
+    zh: ['询盘', '你的角色无权查看询盘。询盘由工作区的所有者、管理员和业务处理，请联系他们。'],
+  },
   website: {
     permission: 'page.edit',
     mode: 'read',

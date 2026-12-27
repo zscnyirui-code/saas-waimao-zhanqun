@@ -30,7 +30,7 @@ function senderAddress(): string | null {
 }
 
 /** A timeout, dropped connection or provider fault does not say the mail was not accepted. */
-const MAYBE_ACCEPTED = '^(provider_unreachable|provider_rejected:5)'
+export const MAYBE_ACCEPTED = '^(provider_unreachable|provider_rejected:5)'
 
 /** A resend of such a failure reuses the first row's key, so the provider does not deliver the same mail twice. A resend to
  *  another address is a different message and keeps its own key. */
@@ -87,13 +87,22 @@ export async function dispatchQueuedReply(db: Db, session: AdminSession, outboun
       text: claimed.body_text,
       idempotencyKey: claimed.key,
     })
-    await db.asTenant(memberCtx, (tx) =>
-      tx.query('SELECT d3_record_outbound_result($1::uuid, $2, $3)', [
+    await db.asTenant(memberCtx, async (tx) => {
+      await tx.query('SELECT d3_record_outbound_result($1::uuid, $2, $3)', [
         outboundId,
         'messageId' in result ? result.messageId : null,
         'failure' in result ? result.failure : null,
-      ]),
-    )
+      ])
+      // Only an accepted mail answers the inquiry. The first-reply time is set by the database (migration 1003).
+      if ('messageId' in result) {
+        await tx.query(
+          `UPDATE inquiry SET status = 'IN_PROGRESS'
+            WHERE tenant_id = app_tenant_id() AND status = 'NEW'
+              AND id = (SELECT inquiry_id FROM outbound_message WHERE tenant_id = app_tenant_id() AND id = $1::uuid AND status = 'SENT')`,
+          [outboundId],
+        )
+      }
+    })
   }
 
   const row = await db.asTenant({ ...memberCtx, readOnly: true }, async (tx) => {

@@ -143,7 +143,20 @@
     "logoReadyBadge": "公开品牌标志已就绪",
     "primarySwatchLabel": "公开品牌主色按钮示例",
     "footerContactHeading": "商务联络与地址",
-    "noFooterContacts": "当前未公开任何页脚联络方式或地址，买家可通过站点询盘表单联系。"
+    "noFooterContacts": "当前未公开任何页脚联络方式或地址，买家可通过站点询盘表单联系。",
+    "publishedSync": {
+      "heading": "线上已发布站点品牌快照",
+      "inSyncBadge": "与线上一致",
+      "inSyncNote": "当前品牌草稿与线上已发布站点的品牌名称、主色及字体保持一致。",
+      "differsBadge": "存在未发布的品牌草稿改动",
+      "differsNote": "上方草稿改动尚未发布到线上站点；买家端当前仍展示下方线上快照，发布新版本后生效。",
+      "unpublishedBadge": "站点尚未发布",
+      "unpublishedNote": "当前工作区尚未生成线上发布版本，下方预览卡片展示的是当前草稿状态。",
+      "publishLink": "前往站点发布页上线变更",
+      "brandLabel": "线上品牌名称",
+      "primaryColorLabel": "线上品牌主色",
+      "fontsLabel": "线上标题与正文字体"
+    }
   },
   "review": {
     "heading": "品牌变更复核状态",

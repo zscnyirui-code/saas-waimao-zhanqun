@@ -21,6 +21,7 @@ import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmente
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { SkeletonCard } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
+import { inquiryChannelLabel } from '@/lib/inquiry-channel-label'
 import type { InquiryThreadEntry } from '@/lib/inquiry-thread-entry'
 import { refusedSendText } from '@/lib/refused-send-text'
 import { AssignColleague } from '../inquiries/assign-colleague'
@@ -71,6 +72,12 @@ const F04_MOUNT_COPY = {
   },
 } as const
 
+// Sample rows already carry words, live rows carry the stored code.
+function channelText(channel: string, locale: string): string {
+  const label = inquiryChannelLabel(channel, locale)
+  return label === '—' ? channel : label
+}
+
 function buildNotificationRecoveryData(selected: DesktopInquiryRow | null, state: InquiryNotificationState, locale: string): InquiryNotificationRecoveryData {
   const c = F04_MOUNT_COPY[locale === 'en' ? 'en' : 'zh-CN']
   return {
@@ -78,7 +85,7 @@ function buildNotificationRecoveryData(selected: DesktopInquiryRow | null, state
     state,
     buyerName: selected?.buyerName ?? c.pendingBuyer,
     buyerEmail: selected?.email ?? '—',
-    channelLabel: selected?.channel ?? c.pendingChannel,
+    channelLabel: selected ? channelText(selected.channel, locale) : c.pendingChannel,
     assignedTeam: selected?.owner,
     requestedItems: [],
     buyerNote: selected?.summary ?? null,
@@ -113,8 +120,9 @@ interface LivePendingField {
   readonly label: string
 }
 
-interface LiveInquiryListItem {
+export interface LiveInquiryListItem {
   readonly id: string
+  readonly reference?: string | null
   readonly buyerName: string | null
   readonly buyerCompany: string | null
   readonly buyerCountry: string | null
@@ -127,8 +135,16 @@ interface LiveInquiryListItem {
   readonly messagePreview: string
   readonly receivedAtIso: string
   readonly piiRedacted: boolean
+  readonly buyerErased?: boolean
   readonly insight?: InquiryInsight
   readonly newBuyerMessage?: boolean
+}
+
+export interface InitialSalesInboxPayload {
+  readonly items: readonly LiveInquiryListItem[]
+  readonly total?: number
+  readonly matched?: number
+  readonly statusCounts?: InboxTotals['statusCounts']
 }
 
 function mapDbStatusToFilter(dbStatus: string): ConcreteInquiryStatus {
@@ -150,13 +166,15 @@ function toDesktopRow(item: LiveInquiryListItem, locale: string): DesktopInquiry
   const redactedLabel = en ? 'Redacted (read-only role)' : '只读角色已脱敏'
   return {
     id: item.id,
+    ...(item.reference ? { reference: item.reference } : {}),
     buyerName: item.buyerName ?? (en ? 'Website Buyer' : '网站询盘买家'),
     company: item.buyerCompany ?? '—',
     country: item.buyerCountry ?? '—',
+    ...(item.buyerErased ? { buyerErased: true } : {}),
     email: item.piiRedacted ? redactedLabel : (item.buyerEmail ?? '—'),
     phone: item.piiRedacted ? redactedLabel : (item.buyerPhone ?? '—'),
     channel: item.channel,
-    source: item.channel,
+    source: channelText(item.channel, locale),
     history: en ? 'Direct intake' : '站点直达进件',
     owner: item.isMine ? (en ? 'Assigned to you' : '本人接单') : item.assigneeId ? (en ? 'Assigned' : '已指派') : en ? 'Unassigned' : '待认领',
     receivedLabel: item.receivedAtIso.slice(0, 16).replace('T', ' '),
@@ -189,6 +207,9 @@ const LIVE_INQ_COPY = {
     // 注意：主区按钮文案严禁包含 发送/套用/起草/使用模板/编辑 等锁测敏感词
     loadInbox: '读取收件箱',
     claimInquiry: '认领接单',
+    erasedNotice: '买家的数据已删除，无法再回复这条询盘。',
+    signedOut: '登录已失效，请重新登录。',
+    signInAction: '重新登录',
     subjectLabel: '邮件主题（买家语言）',
     bodyLabel: '回复正文（买家语言）',
     translationLabel: '商户中文对照',
@@ -209,8 +230,17 @@ const LIVE_INQ_COPY = {
     markQuoted: '标记已报价',
     markWon: '标记已成交',
     markSpam: '归档垃圾询盘',
+    quarantine: '隔离待复核',
+    quarantined: '已隔离，等待复核。隔离期间不会给买家发信；点“标记跟进中”可取消隔离。',
+    restoreFailed: '未恢复，请核对当前成员权限或稍后再试。',
     openQuoteWorkbench: '带上下文跳转报价工作台',
     persistedProcessing: '已认领接单并流转为「处理中」（服务端已落库）。',
+    statusKept: {
+      QUOTED: '已分给你。状态未改变，仍是「已报价」。',
+      NEGOTIATING: '已分给你。状态未改变，仍是「洽谈中」。',
+      WON: '已分给你。状态未改变，仍是「已成交」。',
+      LOST: '已分给你。状态未改变，仍是「已流失」。',
+    },
     localStagePrefix: '已在当前工作台视图标记为「',
     localStageSuffix: '」（本地会话阶段，未发起远端写库请求）。',
     unsavedStageSuffix: '」，但无法连接服务器，尚未确认保存。请刷新后再试。',
@@ -228,6 +258,9 @@ const LIVE_INQ_COPY = {
   en: {
     loadInbox: 'Load inbox',
     claimInquiry: 'Claim inquiry',
+    erasedNotice: "The buyer's data has been erased, so this inquiry cannot be replied to.",
+    signedOut: 'Your session has expired. Please sign in again.',
+    signInAction: 'Sign in',
     subjectLabel: 'Reply Subject (Buyer Language)',
     bodyLabel: 'Reply Body (Buyer Language)',
     translationLabel: 'Merchant Language Reference',
@@ -248,8 +281,17 @@ const LIVE_INQ_COPY = {
     markQuoted: 'Mark quoted',
     markWon: 'Mark won',
     markSpam: 'Archive as spam',
+    quarantine: 'Quarantine',
+    quarantined: 'Quarantined for review. Nothing is sent to the buyer meanwhile; Mark in progress takes it out again.',
+    restoreFailed: 'Not restored. Check your permission or try again.',
     openQuoteWorkbench: 'Open Quote Workbench with context',
     persistedProcessing: 'Inquiry claimed and moved to In progress (persisted on server).',
+    statusKept: {
+      QUOTED: 'Assigned to you. The status was not changed: it stays Quoted.',
+      NEGOTIATING: 'Assigned to you. The status was not changed: it stays Negotiating.',
+      WON: 'Assigned to you. The status was not changed: it stays Won.',
+      LOST: 'Assigned to you. The status was not changed: it stays Lost.',
+    },
     localStagePrefix: 'Marked as "',
     localStageSuffix: '" in the current workbench view (local session stage; no server mutation sent).',
     unsavedStageSuffix: '" in this view only: the server could not be reached, so it is not confirmed as saved. Refresh and try again.',
@@ -268,6 +310,7 @@ const LIVE_INQ_COPY = {
 
 interface FollowupOverride {
   readonly status: ConcreteInquiryStatus
+  readonly quarantined?: boolean
   readonly mine?: boolean
   readonly owner?: string
 }
@@ -283,6 +326,7 @@ export interface SalesInquiriesDesktopProps {
   escalationHref: string
   escalationLabel: string
   items?: readonly DesktopInquiryRow[]
+  initialInbox?: InitialSalesInboxPayload | null
   readAssignedAction?: typeof readAssignedAction
   readMessageAction?: typeof readMessageAction
   liveEnabled?: boolean
@@ -298,6 +342,7 @@ export function SalesInquiriesDesktop({
   escalationHref,
   escalationLabel,
   items,
+  initialInbox,
   readAssignedAction,
   readMessageAction,
   liveEnabled = false,
@@ -318,14 +363,20 @@ export function SalesInquiriesDesktop({
   const assigned = useAssignedInquiries(readAssignedAction)
   const mineOnly = readAssignedAction ? assigned.view !== null : localMineOnly
 
-  const [liveItems, setLiveItems] = useState<readonly DesktopInquiryRow[] | null>(null)
+  const initialMapped = useMemo(() => (initialInbox ? initialInbox.items.map((row) => toDesktopRow(row, locale)) : null), [initialInbox, locale])
+  const [liveItems, setLiveItems] = useState<readonly DesktopInquiryRow[] | null>(initialMapped)
   const [statusOverrides, setStatusOverrides] = useState<Record<string, FollowupOverride>>({})
   const baseItems = liveItems ?? items
-  const [inboxTotals, setInboxTotals] = useState<InboxTotals | null>(null)
+  const [inboxTotals, setInboxTotals] = useState<InboxTotals | null>(() =>
+    initialInbox?.statusCounts && initialInbox.total !== undefined
+      ? { total: initialInbox.total, matched: initialInbox.matched ?? initialInbox.total, statusCounts: initialInbox.statusCounts }
+      : null,
+  )
   const [inboxQuery, setInboxQuery] = useState('')
   const [inboxPage, setInboxPage] = useState(1)
   // Contact details are hidden only from the read-only role, which also gets no claim button
-  const [readOnlyRole, setReadOnlyRole] = useState(false)
+  const [readOnlyRole, setReadOnlyRole] = useState(() => Boolean(initialInbox?.items.some((item) => item.piiRedacted)))
+  const [signedOut, setSignedOut] = useState(false)
 
   useEffect(() => {
     if (!items) {
@@ -350,9 +401,15 @@ export function SalesInquiriesDesktop({
   }
 
   const [selectedId, setSelectedId] = useState<string | null>(items?.[0]?.id ?? null)
+  // the row the member clicked; the list also selects one by itself
+  const [openedId, setOpenedId] = useState<string | null>(null)
   const studioFocus = useDrawerFocus()
   const infoFocus = useDrawerFocus()
   const [studioOpen, setStudioOpen] = useState(false)
+  // SSR inbox (D-55): select its first inquiry once mounted
+  useEffect(() => {
+    if (initialMapped?.[0]) setSelectedId(initialMapped[0].id)
+  }, [initialMapped])
   const [infoMode, setInfoMode] = useState<InfoDrawerMode>(null)
   const [internalNote, setInternalNote] = useState('')
 
@@ -424,20 +481,28 @@ export function SalesInquiriesDesktop({
   }
 
   // One read on arrival: after a reload or back, the search and page in the address; otherwise the real page
-  // reads the first page (phones use the mobile list instead)
+  // reads the first page when not already hydrated on SSR (phones use the mobile list instead)
   const loadOnArrival = useRef(handleLoadInbox)
   useEffect(() => {
     const last = rememberedInbox()
-    if (last) void loadOnArrival.current(last.query, '', last.page)
-    else if (autoLoad && window.matchMedia?.('(min-width: 768px)').matches !== false) void loadOnArrival.current()
-  }, [autoLoad])
+    if (last && (!initialInbox || last.query !== '' || last.page > 1)) void loadOnArrival.current(last.query, '', last.page)
+    else if (autoLoad && !initialInbox) void loadOnArrival.current()
+  }, [autoLoad, initialInbox])
 
   async function handleLoadInbox(query = inboxQuery, status: string = statusFilter === 'all' ? '' : statusFilter, page = inboxPage) {
     if (!liveEnabled || studioBusy) return
     setStudioBusy(true)
     try {
       const res = await fetch(inboxUrl(query, status, page), { method: 'GET', mode: 'same-origin', cache: 'no-store' })
+      // the session ended: the list on screen is no longer this member's to read
+      if (res.status === 401) {
+        setSignedOut(true)
+        setLiveItems(null)
+        setInboxTotals(null)
+        return
+      }
       if (!res.ok) return
+      setSignedOut(false)
       const data = (await res.json()) as { items: LiveInquiryListItem[] } & Partial<InboxTotals>
       setInboxQuery(query)
       setInboxPage(page)
@@ -613,14 +678,31 @@ export function SalesInquiriesDesktop({
   const statusLabel = (row: DesktopInquiryRow) =>
     row.quarantined && row.status === 'processing' ? (locale === 'en' ? 'Quarantined' : '待复核（已隔离）') : t.filters[row.status]
 
-  async function handleFollowupStatusTransition(targetStatus: ConcreteInquiryStatus) {
+  async function handleFollowupStatusTransition(target: ConcreteInquiryStatus | 'quarantine') {
+    // held for review: stored apart from spam, shown among the open inquiries
+    const quarantined = target === 'quarantine'
+    const targetStatus = quarantined ? 'processing' : target
     if (!selected || followupBusy) return
     setFollowupError(null)
     setFollowupReceipt(null)
 
-    if (targetStatus === 'processing' && liveEnabled && UUID_RE.test(selected.id)) {
+    if (!quarantined && targetStatus === 'processing' && liveEnabled && UUID_RE.test(selected.id)) {
       setFollowupBusy(true)
       try {
+        // claiming alone leaves a spam or quarantined inquiry where it is
+        if (selected.status === 'spam' || selected.quarantined) {
+          const released = await fetch(`/api/merchant/inquiries/${selected.id}/release`, {
+            method: 'POST',
+            mode: 'same-origin',
+            cache: 'no-store',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ sourceBox: 'quarantine', targetBox: 'inbox' }),
+          })
+          if (!released.ok) {
+            setFollowupError(lt.restoreFailed)
+            return
+          }
+        }
         const res = await fetch(`/api/merchant/inquiries/${selected.id}/assign`, {
           method: 'POST',
           mode: 'same-origin',
@@ -633,13 +715,20 @@ export function SalesInquiriesDesktop({
           return
         }
         const assignedOwner = locale === 'en' ? 'Assigned to you' : '本人接单'
+        // claiming moves only a new inquiry: show the status the server holds, not the one the button names
+        const stored = ((await res.json().catch(() => null)) as { inquiry?: { status?: string } } | null)?.inquiry?.status
+        const kept = stored === 'QUOTED' || stored === 'NEGOTIATING' || stored === 'WON' || stored === 'LOST' ? stored : null
+        // LOST sits under the In progress tab of this list
+        const status: ConcreteInquiryStatus = kept === 'QUOTED' ? 'quoted' : kept === 'NEGOTIATING' ? 'negotiating' : kept === 'WON' ? 'won' : 'processing'
         setStatusOverrides((prev) => ({
           ...prev,
-          [selected.id]: { status: 'processing', mine: true, owner: assignedOwner },
+          [selected.id]: { status, quarantined: false, mine: true, owner: assignedOwner },
         }))
-        setLiveItems((prev) => (prev ? prev.map((r) => (r.id === selected.id ? { ...r, status: 'processing', mine: true, owner: assignedOwner } : r)) : prev))
-        setFollowupReceipt({ kind: 'persisted', text: lt.persistedProcessing })
-        onInquiryStatusChange?.({ inquiryId: selected.id, status: 'processing', source: 'api_assign' })
+        setLiveItems((prev) =>
+          prev ? prev.map((r) => (r.id === selected.id ? { ...r, status, quarantined: false, mine: true, owner: assignedOwner } : r)) : prev,
+        )
+        setFollowupReceipt({ kind: 'persisted', text: kept ? lt.statusKept[kept] : lt.persistedProcessing })
+        onInquiryStatusChange?.({ inquiryId: selected.id, status, source: 'api_assign' })
       } catch {
         setFollowupError(lt.assignFailed)
       } finally {
@@ -655,7 +744,9 @@ export function SalesInquiriesDesktop({
       onInquiryStatusChange?.({ inquiryId: selected.id, status: targetStatus, source: 'local_stage' })
     }
 
-    const stored = ({ spam: 'SPAM', quoted: 'QUOTED', negotiating: 'NEGOTIATING', won: 'WON' } as Partial<Record<ConcreteInquiryStatus, string>>)[targetStatus]
+    const stored = quarantined
+      ? 'quarantine'
+      : ({ spam: 'SPAM', quoted: 'QUOTED', negotiating: 'NEGOTIATING', won: 'WON' } as Partial<Record<ConcreteInquiryStatus, string>>)[targetStatus]
     if (stored && liveEnabled && UUID_RE.test(selected.id)) {
       setFollowupBusy(true)
       try {
@@ -670,9 +761,9 @@ export function SalesInquiriesDesktop({
           setFollowupError(res.status === 409 ? lt.statusConflict : lt.statusFailed)
           return
         }
-        setStatusOverrides((prev) => ({ ...prev, [selected.id]: { ...prev[selected.id], status: targetStatus } }))
-        setLiveItems((prev) => (prev ? prev.map((r) => (r.id === selected.id ? { ...r, status: targetStatus } : r)) : prev))
-        setFollowupReceipt({ kind: 'persisted', text: lt.statusSaved })
+        setStatusOverrides((prev) => ({ ...prev, [selected.id]: { ...prev[selected.id], status: targetStatus, quarantined } }))
+        setLiveItems((prev) => (prev ? prev.map((r) => (r.id === selected.id ? { ...r, status: targetStatus, quarantined } : r)) : prev))
+        setFollowupReceipt({ kind: 'persisted', text: quarantined ? lt.quarantined : lt.statusSaved })
         onInquiryStatusChange?.({ inquiryId: selected.id, status: targetStatus, source: 'api_patch' })
       } catch {
         // 连不上服务器：洽谈中只留本次会话标记，回执写明尚未确认保存；其余状态报错
@@ -757,6 +848,7 @@ export function SalesInquiriesDesktop({
     <div className="flex flex-col gap-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
       <h2 className="type-h3 border-b border-line pb-3 text-ink">{t.panes.buyerInfoTitle}</h2>
       <div className="space-y-2">
+        {selected?.reference ? <DataRow label={locale === 'en' ? 'Reference' : '编号'} value={selected.reference} /> : null}
         <DataRow label={t.panes.buyerFields.company} value={selected?.company ?? copy.common.dash} />
         <DataRow label={t.panes.buyerFields.email} value={selected?.email ?? copy.common.dash} />
         <DataRow label={t.panes.buyerFields.phone} value={selected?.phone ?? copy.common.dash} />
@@ -910,6 +1002,18 @@ export function SalesInquiriesDesktop({
       ) : null}
 
       {/* 三态渲染：Loading / Error / Empty-or-Data */}
+      {signedOut ? (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center gap-3 rounded-[var(--radius-card)] border border-danger/25 bg-danger-soft px-4 py-3 text-danger"
+        >
+          <p className="type-body">{lt.signedOut}</p>
+          <a href="/login" className="inline-flex min-h-11 items-center font-medium underline">
+            {lt.signInAction}
+          </a>
+        </div>
+      ) : null}
+
       {assigned.view ? (
         <section className="grid grid-cols-1 gap-4 xl:grid-cols-[340px_minmax(0,1fr)_300px]">
           <AssignedInquiries locale={locale} view={assigned.view} load={assigned.load} readMessageAction={readMessageAction} />
@@ -937,7 +1041,7 @@ export function SalesInquiriesDesktop({
         </section>
       ) : null}
 
-      {!assigned.view && viewState === 'empty' ? (
+      {!signedOut && !assigned.view && viewState === 'empty' ? (
         <section data-desktop-view-state="empty" className="grid grid-cols-1 gap-4 xl:grid-cols-[340px_minmax(0,1fr)_300px]">
           {/* 左栏 340px：询盘收件箱列表卡 */}
           <div className="flex flex-col gap-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
@@ -956,8 +1060,10 @@ export function SalesInquiriesDesktop({
                 <span className="inline-flex size-10 items-center justify-center rounded-full bg-surface-muted text-ink-muted">
                   <Icon name="mail" size={18} />
                 </span>
-                <h3 className="type-h3 text-ink">{effectiveItems ? t.panes.emptyTitle : t.panes.notLoadedTitle}</h3>
-                <p className="type-body max-w-xs text-ink-muted">{effectiveItems ? t.panes.emptyBody : t.panes.notLoadedBody}</p>
+                <h3 className="type-h3 text-ink">{effectiveItems ? (inboxQuery ? t.panes.noMatchTitle : t.panes.emptyTitle) : t.panes.notLoadedTitle}</h3>
+                <p className="type-body max-w-xs text-ink-muted">
+                  {effectiveItems ? (inboxQuery ? t.panes.noMatchBody : t.panes.emptyBody) : t.panes.notLoadedBody}
+                </p>
                 <Button asChild variant="default" className="mt-1">
                   <Link href="/site">{effectiveItems ? t.panes.emptyCta : t.panes.siteCta}</Link>
                 </Button>
@@ -972,6 +1078,7 @@ export function SalesInquiriesDesktop({
                         type="button"
                         onClick={() => {
                           setSelectedId(row.id)
+                          setOpenedId(row.id)
                           clearFollowupFeedback()
                         }}
                         className={`ui-interactive flex w-full flex-col gap-1 rounded-[var(--radius-control)] px-3 py-2.5 text-left ${
@@ -1006,7 +1113,9 @@ export function SalesInquiriesDesktop({
           <div className="flex flex-col gap-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
               <h2 className="type-h3 text-ink">{selected ? `${selected.buyerName} · ${selected.company}` : t.panes.conversationTitle}</h2>
-              <span className="type-caption rounded-[var(--radius-pill)] bg-brand-soft px-2.5 py-0.5 text-brand">{t.panes.aiRuleBadge}</span>
+              {selected?.buyerErased ? null : (
+                <span className="type-caption rounded-[var(--radius-pill)] bg-brand-soft px-2.5 py-0.5 text-brand">{t.panes.aiRuleBadge}</span>
+              )}
             </div>
 
             {selected ? (
@@ -1015,19 +1124,29 @@ export function SalesInquiriesDesktop({
                   const card = (
                     <div className="rounded-[var(--radius-control)] border border-line bg-canvas p-4">
                       <p className="type-caption text-ink-muted">
-                        {selected.buyerName} · {selected.receivedLabel} · {selected.channel}
+                        {selected.buyerName} · {selected.receivedLabel} · {channelText(selected.channel, locale)}
                       </p>
                       <p className="type-body mt-2 text-ink">{selected.summary}</p>
                     </div>
                   )
                   // only rows read from the server have a thread
-                  return liveItems ? <LiveInquiryThread inquiryId={selected.id} locale={locale} editorOpen={studioOpen} fallback={card} /> : card
+                  return liveItems ? (
+                    <LiveInquiryThread inquiryId={selected.id} locale={locale} editorOpen={studioOpen} preview={openedId !== selected.id} fallback={card} />
+                  ) : (
+                    card
+                  )
                 })()}
                 {selected.insight ? <InquiryInsightPanel insight={selected.insight} locale={locale} /> : null}
-                <div className="rounded-[var(--radius-control)] border border-line bg-surface-muted p-4">
-                  <p className="type-body-strong text-ink">{t.studio.draftHeading}</p>
-                  <p className="type-caption mt-1 text-warn">{t.studio.draftNotice}</p>
-                </div>
+                {selected.buyerErased ? (
+                  <p data-buyer-erased="" role="status" className="type-body rounded-[var(--radius-control)] border border-line bg-surface-muted p-4 text-ink">
+                    {lt.erasedNotice}
+                  </p>
+                ) : (
+                  <div className="rounded-[var(--radius-control)] border border-line bg-surface-muted p-4">
+                    <p className="type-body-strong text-ink">{t.studio.draftHeading}</p>
+                    <p className="type-caption mt-1 text-warn">{t.studio.draftNotice}</p>
+                  </div>
+                )}
               </div>
             ) : (
               <div className="flex flex-1 flex-col items-center justify-center gap-3 rounded-[var(--radius-control)] border border-dashed border-line bg-canvas px-6 py-12 text-center">
@@ -1180,11 +1299,17 @@ export function SalesInquiriesDesktop({
             {/* 右：受控双语回复起草器 */}
             <section className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-line bg-canvas p-4">
               <h3 className="type-h3 text-ink">{t.studio.draftHeading}</h3>
-              <div className="rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft px-3 py-2 text-warn">
-                <p className="type-caption">{t.studio.draftNotice}</p>
-              </div>
+              {selected?.buyerErased ? null : (
+                <div className="rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft px-3 py-2 text-warn">
+                  <p className="type-caption">{t.studio.draftNotice}</p>
+                </div>
+              )}
 
-              {liveEnabled && selected ? (
+              {selected?.buyerErased ? (
+                <p data-buyer-erased="" role="status" className="type-body text-ink">
+                  {lt.erasedNotice}
+                </p>
+              ) : liveEnabled && selected ? (
                 <div className="space-y-2.5">
                   <label className="flex flex-col gap-1 text-xs font-medium text-ink">
                     <span>{lt.subjectLabel}</span>
@@ -1361,6 +1486,17 @@ export function SalesInquiriesDesktop({
                     </Button>
                     <Button
                       type="button"
+                      variant={selected.quarantined && selected.status === 'processing' ? 'default' : 'outline'}
+                      size="sm"
+                      className="min-h-11"
+                      aria-pressed={selected.quarantined === true && selected.status === 'processing'}
+                      data-inquiry-followup-action="status-quarantine"
+                      onClick={() => void handleFollowupStatusTransition('quarantine')}
+                    >
+                      {lt.quarantine}
+                    </Button>
+                    <Button
+                      type="button"
                       variant={selected.status === 'spam' ? 'default' : 'outline'}
                       size="sm"
                       className="min-h-11"
@@ -1373,7 +1509,7 @@ export function SalesInquiriesDesktop({
                   </>
                 ) : null}
 
-                {canReply && canCreateQuote ? (
+                {canReply && canCreateQuote && !selected.buyerErased ? (
                   <Button
                     type="button"
                     variant="default"
@@ -1386,13 +1522,15 @@ export function SalesInquiriesDesktop({
                   </Button>
                 ) : null}
 
-                <Link
-                  href={buildQuoteHandoffHref(selected, quoteHandoff?.quoteDraftId ?? null)}
-                  data-inquiry-quote-link=""
-                  className="ui-interactive inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-xs font-medium text-brand hover:bg-surface-hover"
-                >
-                  <span>{lt.openQuoteWorkbench}</span>
-                </Link>
+                {selected.buyerErased ? null : (
+                  <Link
+                    href={buildQuoteHandoffHref(selected, quoteHandoff?.quoteDraftId ?? null)}
+                    data-inquiry-quote-link=""
+                    className="ui-interactive inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-xs font-medium text-brand hover:bg-surface-hover"
+                  >
+                    <span>{lt.openQuoteWorkbench}</span>
+                  </Link>
+                )}
               </div>
 
               {followupReceipt ? (

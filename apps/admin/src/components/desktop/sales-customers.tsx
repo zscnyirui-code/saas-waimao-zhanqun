@@ -1,8 +1,5 @@
 'use client'
 
-// Figma 7mr9fvY1SlHWP3QUu2ndvK [2:2]：D03 客户与线索（6:329）+ D25 客户详情抽屉（26:2004）+ 三态（2288:112230/112522/112801）。
-// 复用 SegmentedControl、DataRow、ListItem、SkeletonTable、Breadcrumb、Sheet、Button 共用原语，结合原生 <dialog> 完成隐私导出与删除确认闭环。
-// 严格保持主页面 /customers/import 与 /customers/follow-ups 在主区 DOM 中各唯一出现 1 次（100% 兼容既有 adm-crm-* 与 adm-desk-sales 锁测）。
 import Link from 'next/link'
 import { type FormEvent, type MouseEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { AddCustomerForm } from '@/app/customers/add-customer'
@@ -26,6 +23,7 @@ import {
   parseDueFollowUpsPayload,
   parseEditBaselinesPayload,
 } from '@/app/customers/customers-crm-model'
+import { formatCountryLabel } from '@/app/customers/directory/contacts-directory-model'
 import { DrawerPrivacy } from '@/app/customers/drawer-privacy'
 import { Icon } from '@/components/icons'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
@@ -36,6 +34,10 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { SkeletonTable } from '@/components/ui/skeleton'
 import { SortableHeader } from '@/components/ui/sortable-header'
 import { useTableSort } from '@/components/ui/use-table-sort'
+// Figma 7mr9fvY1SlHWP3QUu2ndvK [2:2]：D03 客户与线索（6:329）+ D25 客户详情抽屉（26:2004）+ 三态（2288:112230/112522/112801）。
+// 复用 SegmentedControl、DataRow、ListItem、SkeletonTable、Breadcrumb、Sheet、Button 共用原语，结合原生 <dialog> 完成隐私导出与删除确认闭环。
+// 严格保持主页面 /customers/import 与 /customers/follow-ups 在主区 DOM 中各唯一出现 1 次（100% 兼容既有 adm-crm-* 与 adm-desk-sales 锁测）。
+import { contactSourceLabel } from '@/lib/inquiry-channel-label'
 import { getSalesDesktopCopy } from './sales-messages'
 import {
   type CustomerSortKey,
@@ -696,10 +698,10 @@ export function SalesCustomersDesktop({
                     visibleRows.map((row) => (
                       <tr key={row.id} className="ui-interactive hover:bg-surface-hover">
                         <th scope="row" className="type-body-strong px-3 py-3 font-medium text-ink">
-                          {row.company}
+                          {row.companyName ?? row.company}
                         </th>
                         <td className="type-body px-3 py-3 text-ink">{row.contact}</td>
-                        <td className="type-body px-3 py-3 text-ink-muted">{row.country}</td>
+                        <td className="type-body px-3 py-3 text-ink-muted">{formatCountryLabel(row.country, locale)}</td>
                         <td className="type-body px-3 py-3 tabular-nums text-ink">{row.inquiriesCount}</td>
                         <td className="type-body px-3 py-3 tabular-nums text-ink">{row.revenueDisplay || copy.common.dash}</td>
                         <td className="type-body px-3 py-3 text-ink-muted">{row.lastInteraction}</td>
@@ -760,7 +762,7 @@ export function SalesCustomersDesktop({
               <div className="min-w-0">
                 <SheetTitle className="type-h2 text-ink">{detailTarget?.company ?? t.detail.crumbFallback}</SheetTitle>
                 <SheetDescription className="type-body mt-1 text-ink-muted">
-                  {detailTarget ? `${detailTarget.country} · ${detailTarget.tag} · ${detailTarget.owner}` : t.detail.subtitleEmpty}
+                  {detailTarget ? `${formatCountryLabel(detailTarget.country, locale)} · ${detailTarget.tag} · ${detailTarget.owner}` : t.detail.subtitleEmpty}
                 </SheetDescription>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -917,9 +919,9 @@ export function SalesCustomersDesktop({
               <section className="space-y-2 rounded-[var(--radius-card)] border border-line bg-surface p-4">
                 <h3 className="type-h3 text-ink">{t.detail.companyInfoTitle}</h3>
                 <DataRow label={t.detail.companyFields.domain} value={detailTarget?.domain || copy.common.dash} />
-                <DataRow label={t.detail.companyFields.country} value={detailTarget?.country ?? copy.common.dash} />
+                <DataRow label={t.detail.companyFields.country} value={detailTarget ? formatCountryLabel(detailTarget.country, locale) : copy.common.dash} />
                 <DataRow label={t.detail.companyFields.tag} value={detailTarget?.tag ?? copy.common.dash} />
-                <DataRow label={t.detail.companyFields.source} value={detailTarget?.source ?? copy.common.dash} />
+                <DataRow label={t.detail.companyFields.source} value={detailTarget ? contactSourceLabel(detailTarget.source, locale) : copy.common.dash} />
               </section>
 
               <section className="space-y-3 rounded-[var(--radius-card)] border border-line bg-surface p-4">

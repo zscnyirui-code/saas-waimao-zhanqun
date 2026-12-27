@@ -48,8 +48,27 @@ export async function readInquiryThreadInTx(
       ORDER BY m.received_at, m.id`,
     [inquiry.id],
   )
+  // the file names can carry the buyer's contact details, like the message text of later mails
+  const files = redacted
+    ? []
+    : (
+        await tx.query<{ id: string; file_name: string; size_bytes: number }>(
+          `SELECT a.id, a.file_name, a.size_bytes::int AS size_bytes
+             FROM inquiry_attachment a
+             JOIN inquiry_attachment_file f ON f.tenant_id = a.tenant_id AND f.attachment_id = a.id
+            WHERE a.tenant_id = app_tenant_id() AND a.inquiry_id = $1::uuid
+            ORDER BY a.file_name, a.id`,
+          [inquiry.id],
+        )
+      ).rows.map((a) => ({ id: a.id, fileName: a.file_name, sizeBytes: a.size_bytes }))
   const entries: InquiryThreadEntry[] = [
-    { id: inquiry.id, kind: 'buyer', atIso: inquiry.receivedAt.toISOString(), body: inquiry.message },
+    {
+      id: inquiry.id,
+      kind: 'buyer',
+      atIso: inquiry.receivedAt.toISOString(),
+      body: inquiry.message,
+      ...(files.length > 0 ? { attachments: files } : {}),
+    },
     ...sent.rows.map(
       (o): InquiryThreadEntry => ({
         id: o.id,

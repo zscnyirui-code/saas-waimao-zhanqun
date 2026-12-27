@@ -81,15 +81,24 @@
     "goCustomDomainsCta": "前往绑定自定义域名",
     "inReviewTitle": "企业资质正在审核队列中",
     "inReviewDesc": "审核期间无需重复递交相同档案；如需预先校对变更资料，可在下方展开材料预检表单。",
+    "appealInReviewNotice": "已提交复核申诉，正等待合规专员人工复核。",
     "supplementTitle": "需补充核验材料",
     "supplementDefaultNote": "请核对验证通知中的具体要求，确保企业法定全称、信用代码及最新营业执照扫描件清晰一致后重新提交。",
     "supplementOperatorLabel": "运营审核补件要求",
     "supplementItemsLabel": "待补核项目",
     "rejectedTitle": "企业验证申请未通过",
+    "rejectedNoteLabel": "审核决定说明",
     "rejectedAppealAvailable": "当前案件仍保留复核申诉机会，请核准主体证照与受益人声明信息后重新准备材料。",
     "rejectedAppealExhausted": "当前案件的线上复核申诉次数已用尽，如有主体变更请联系客户支持人工核实。",
+    "openVerificationAppealCta": "前往企业验证专页提交申诉",
     "toggleFormOpen": "展开材料变更预检表单",
     "toggleFormClose": "收起材料预检表单"
+  },
+  "supplementItemLabels": {
+    "BUSINESS_REGISTRATION_PROOF": "最新加盖公章的企业注册登记证明",
+    "BENEFICIAL_OWNER_DECLARATION": "经签署的最终受益人股权声明",
+    "ADDRESS_UTILITY_STATEMENT": "近 3 个月内的实际办公地址账单或租赁凭证",
+    "AUTHORIZED_SIGNATORY_LETTER": "授权经办人委任授权书"
   },
   "comparison": {
     "title": "已提交项与当前预检草稿对照",
@@ -193,7 +202,7 @@
     },
     "receipts": {
       "draftSavedTitle": "材料格式预检通过，已暂存本地草稿",
-      "draftSavedDesc": "企业信息与证照文件规格预检无误，草稿已保存在当前浏览器。待外部企业核验与制裁筛查通道接入后即可正式递交；当前尚未经过官方核验筛查，信任等级仍保持不变。",
+      "draftSavedDesc": "企业信息与证照文件规格预检无误，草稿已保存在当前浏览器。请前往企业验证专页补充最终受益人持股比例并提交人工合规审核；审核通过前信任等级保持不变。",
       "draftSavedTimeLabel": "草稿保存时间",
       "submittedTitle": "企业核验材料已提交至审核队列",
       "submittedDesc": "材料回执已生成并进入复核流程，审核完成后将更新企业信任等级。",

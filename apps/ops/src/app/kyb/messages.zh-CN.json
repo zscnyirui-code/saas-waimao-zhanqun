@@ -62,6 +62,7 @@
     "industryLabel": "主营行业类目",
     "uboCardTitle": "受益所有人结构摘要",
     "uboCountLabel": "申报受益人数量",
+    "uboCountNeedsView": "批准查看申请后显示",
     "uboCountSuffix": "人",
     "uboOwnershipLabel": "股权穿透摘要",
     "uboControlLabel": "控制权核验摘要",
@@ -73,6 +74,7 @@
     "screeningUnconnectedDetail": "当前环境未配置上游制裁与政治公众人物筛查服务凭据，严禁伪造零命中结论，高风险案件禁止放行。",
     "jitGateTitle": "查看原始注册证书与身份证件扫描件",
     "jitGateBody": "本页仅展示脱敏结构化摘要。如需查阅营业执照原件或受益人证件影像，须按验证文件范围逐次发起限时只读访问申请并全程留痕。",
+    "documentCheckBody": "本页仅展示脱敏结构化摘要。证明文件原件在本页队列上方的“核对证明文件”处打开：由平台管理员或运营角色的员工提出申请，另一位批准后才能打开，每次打开都有记录。",
     "jitGateAction": "前往租户详情发起临时只读授权申请"
   },
   "decisions": {

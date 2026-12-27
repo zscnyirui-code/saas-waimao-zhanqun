@@ -106,6 +106,16 @@ export function PhotoOrder(props: {
     <div ref={root} tabIndex={-1} data-photo-order="" className="min-w-0 space-y-2 text-sm">
       <p className="font-medium text-ink">{text.title}</p>
       <p className="text-ink-muted">{text.hint}</p>
+      {/* a new tab: this list also sits inside the product form, whose unsaved fields must survive */}
+      <a
+        href="/assets/direct-upload"
+        target="_blank"
+        rel="noopener"
+        data-photo-approve-link=""
+        className="inline-flex min-h-11 items-center text-brand underline"
+      >
+        {text.approveLink} {text.approveNewTab}
+      </a>
       <ol className="space-y-2">
         {ids.map((id, index) => {
           const position = String(index + 1)

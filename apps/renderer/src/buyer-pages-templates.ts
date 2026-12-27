@@ -228,6 +228,16 @@ interface BuyerCopy {
   readonly basketSubtitle: string
   readonly basketAttachmentsTitle: string
   readonly basketAttachmentsHint: string
+  readonly attachmentTypeError: string
+  readonly attachmentSizeError: string
+  readonly attachmentCountError: string
+  readonly attachmentInfectedError: string
+  readonly attachmentUnscannableError: string
+  readonly attachmentUnavailableError: string
+  readonly attachmentBusyError: string
+  readonly attachmentRemove: string
+  /** {name} is replaced with the file name. */
+  readonly attachmentRemoved: string
   readonly basketFormTitle: string
   readonly contactName: string
   readonly businessEmail: string
@@ -253,6 +263,7 @@ interface BuyerCopy {
   readonly catalogAddBasket: string
   readonly catalogEmpty: string
   readonly factoryTitle: string
+  readonly factoryTitleCertified: string
   readonly factoryEyebrow: string
   readonly factorySubtitle: string
   readonly factoryQcTitle: string
@@ -401,7 +412,7 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     stickyBarLabel: 'Quick inquiry bar',
     navHome: 'Home',
     navProducts: 'Products',
-    navFactory: 'Factory & QC',
+    navFactory: 'Factory',
     navOem: 'OEM / ODM',
     navDownloads: 'Downloads',
     navContact: 'Contact',
@@ -416,11 +427,20 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     basketEyebrow: 'Inquiry / Buyer Portal',
     basketSubtitle: 'Saved locally before submission. Combine multiple models and project files into one structured RFQ.',
     basketAttachmentsTitle: 'Engineering Drawings & BOM Attachments',
-    basketAttachmentsHint: 'Supports PDF / CAD / JPG up to 20 MB · Encrypted private storage.',
+    basketAttachmentsHint: 'PDF, DWG, DXF, STEP, JPG or PNG · up to 3 files, 5 MB each, 9 MB together · only the seller can open them.',
+    attachmentTypeError: 'This file type is not accepted. Attach a PDF, DWG, DXF, STEP, JPG or PNG file.',
+    attachmentSizeError: 'The files are too large: at most 5 MB each and 9 MB together.',
+    attachmentCountError: 'Attach at most 3 files.',
+    attachmentInfectedError: 'A file did not pass the virus check. Remove it and send again.',
+    attachmentUnscannableError: 'A file cannot be checked for viruses: it is password-protected or too large to scan. Remove it or attach an unprotected copy.',
+    attachmentUnavailableError: 'Files cannot be accepted right now. Remove them and send your inquiry without files.',
+    attachmentBusyError: 'Too many files are being uploaded right now. Please send again in a moment.',
+    attachmentRemove: 'Remove',
+    attachmentRemoved: '{name} removed.',
     basketFormTitle: 'Submit Combined RFQ',
     contactName: 'Contact Name *',
     businessEmail: 'Business Email *',
-    businessEmailHint: 'MX record verified automatically; bilingual inquiry receipt sent upon confirmation.',
+    businessEmailHint: 'We reply to this address.',
     companyCountry: 'Company & Destination Port (Optional)',
     projectRequirements: 'Project Requirements *',
     antiSpamNote: 'Invisible anti-spam protection active (rate limiting + honeypot, zero CAPTCHA puzzles).',
@@ -432,7 +452,7 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     invalidEmailNotice: 'Your request has not been submitted. Please check the email format; all other entries are preserved.',
     receiptHeading: 'Inquiry Received · Confirmation Receipt',
     catalogTitle: 'Product Catalog & Instant Static Search',
-    catalogEyebrow: 'Three-Level Category Tree & Verified Specs',
+    catalogEyebrow: 'Browse by category',
     catalogSearchLabel: 'Instant static search (zero server latency)',
     catalogSearchPlaceholder: 'Search wattage, SKU, certification (e.g. 150W ENEC)...',
     catalogCategoriesTitle: 'Categories',
@@ -441,9 +461,10 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     catalogViewDetails: 'View Details',
     catalogAddBasket: 'Add to Basket',
     catalogEmpty: 'No matching models found for the current filters.',
-    factoryTitle: 'Verified Manufacturing Capability & Certifications',
-    factoryEyebrow: 'Factory & Quality Control',
-    factorySubtitle: 'All figures and certificates below are sourced strictly from the confirmed fact ledger.',
+    factoryTitle: 'Factory and company information',
+    factoryTitleCertified: 'Factory, company information and certificates',
+    factoryEyebrow: 'Factory and company',
+    factorySubtitle: 'Information confirmed by the supplier.',
     factoryQcTitle: 'Production & Quality Control Workflow',
     factoryCertTitle: 'Valid Certifications Matrix',
     factoryCertPolicy:
@@ -532,7 +553,7 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     qtyLabel: 'Qty',
     invalidEmailShort: 'Invalid email',
     catalogItemsSuffix: 'items',
-    factoryKpisLabel: 'Verified manufacturing KPIs',
+    factoryKpisLabel: 'Company figures',
     certColName: 'Certification',
     certColNumber: 'Number',
     certColIssuer: 'Issuer',
@@ -589,7 +610,7 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     stickyBarLabel: '移动端快速询盘栏',
     navHome: '首页',
     navProducts: '产品目录',
-    navFactory: '工厂与品控',
+    navFactory: '工厂',
     navOem: 'OEM / ODM',
     navDownloads: '技术下载',
     navContact: '联系我们',
@@ -604,11 +625,20 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     basketEyebrow: '买家询盘门户',
     basketSubtitle: '先保存至本地，再合并提交多型号采购清单与工程图纸，系统自动返回双语回执。',
     basketAttachmentsTitle: '工程图纸或采购清单附件',
-    basketAttachmentsHint: '支持 PDF / CAD / JPG（单文件 <= 20MB · 私有加密桶存储）。',
+    basketAttachmentsHint: '支持 PDF / DWG / DXF / STEP / JPG / PNG，最多 3 个文件，每个不超过 5MB、合计不超过 9MB，仅卖家可打开。',
+    attachmentTypeError: '不接受这种文件类型，请上传 PDF、DWG、DXF、STEP、JPG 或 PNG 文件。',
+    attachmentSizeError: '文件过大：每个最多 5MB，合计最多 9MB。',
+    attachmentCountError: '最多上传 3 个文件。',
+    attachmentInfectedError: '有文件未通过病毒检查，请移除后重新发送。',
+    attachmentUnscannableError: '有文件无法做病毒扫描（有密码保护或过大），请移除，或换成不加密的文件。',
+    attachmentUnavailableError: '暂时无法接收文件，请移除附件后发送询盘。',
+    attachmentBusyError: '当前上传人数较多，请稍后再发送。',
+    attachmentRemove: '移除',
+    attachmentRemoved: '已移除 {name}。',
     basketFormTitle: '提交合并询价 · Submit RFQ',
     contactName: '联系人姓名 *',
     businessEmail: '企业邮箱 *',
-    businessEmailHint: '系统将自动校验 MX 记录并发送双语确认回执。',
+    businessEmailHint: '我们将回复到此邮箱。',
     companyCountry: '公司名称与目的港（选填）',
     projectRequirements: '项目与采购补充需求 *',
     antiSpamNote: '无感反垃圾保护已开启（隐形校验 + 频率保护，零烦人拼图验证码）。',
@@ -620,7 +650,7 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     invalidEmailNotice: '本次询价尚未提交。请检查邮箱格式，其余已填内容已为您保留。',
     receiptHeading: '询价已收到 · 电子确认回执',
     catalogTitle: '产品三级分类筛选与静态搜索',
-    catalogEyebrow: '三级分类树与已确认事实参数',
+    catalogEyebrow: '按分类浏览',
     catalogSearchLabel: '浏览器端静态索引即时搜索（零服务端延迟）',
     catalogSearchPlaceholder: '输入功率、型号或认证（如 150W ENEC）...',
     catalogCategoriesTitle: '三级分类树',
@@ -629,9 +659,10 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     catalogViewDetails: '查看详情',
     catalogAddBasket: '加入询盘车',
     catalogEmpty: '当前筛选条件下暂无匹配型号。',
-    factoryTitle: '工厂实力、产线检测与核验认证',
-    factoryEyebrow: '核验制造能力',
-    factorySubtitle: '以下全部产能数字与认证证书均源自已确认事实账本。',
+    factoryTitle: '工厂与公司信息',
+    factoryTitleCertified: '工厂、公司信息与证书',
+    factoryEyebrow: '工厂与公司',
+    factorySubtitle: '以下信息由供应商确认。',
     factoryQcTitle: '产线与出厂全检流程',
     factoryCertTitle: '有效认证矩阵',
     factoryCertPolicy: '证书到期当天自动撤下徽章；严守 CE/UL 合规措辞规则，整机 UL Listed 绝不与部件 UL Recognized 混标。',
@@ -719,7 +750,7 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     qtyLabel: '数量',
     invalidEmailShort: '邮箱格式无效',
     catalogItemsSuffix: '项产品',
-    factoryKpisLabel: '核验制造核心指标',
+    factoryKpisLabel: '公司数据',
     certColName: '认证名称',
     certColNumber: '证书编号',
     certColIssuer: '发证机构',
@@ -776,7 +807,7 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     stickyBarLabel: '行動端快速詢價列',
     navHome: '首頁',
     navProducts: '產品目錄',
-    navFactory: '工廠與品管',
+    navFactory: '工廠',
     navOem: 'OEM / ODM',
     navDownloads: '技術下載',
     navContact: '聯絡我們',
@@ -791,11 +822,20 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     basketEyebrow: '買家詢價入口',
     basketSubtitle: '先儲存於本機，再合併提交多型號採購清單與工程圖紙，系統自動寄發雙語回執。',
     basketAttachmentsTitle: '工程圖紙或採購清單附件',
-    basketAttachmentsHint: '支援 PDF / CAD / JPG（單檔 <= 20MB · 私有加密儲存）。',
+    basketAttachmentsHint: '支援 PDF / DWG / DXF / STEP / JPG / PNG，最多 3 個檔案，每個不超過 5MB、合計不超過 9MB，僅賣家可開啟。',
+    attachmentTypeError: '不接受這種檔案類型，請上傳 PDF、DWG、DXF、STEP、JPG 或 PNG 檔案。',
+    attachmentSizeError: '檔案過大：每個最多 5MB，合計最多 9MB。',
+    attachmentCountError: '最多上傳 3 個檔案。',
+    attachmentInfectedError: '有檔案未通過病毒檢查，請移除後重新傳送。',
+    attachmentUnscannableError: '有檔案無法做病毒掃描（有密碼保護或過大），請移除，或換成未加密的檔案。',
+    attachmentUnavailableError: '暫時無法接收檔案，請移除附件後傳送詢盤。',
+    attachmentBusyError: '目前上傳人數較多，請稍後再傳送。',
+    attachmentRemove: '移除',
+    attachmentRemoved: '已移除 {name}。',
     basketFormTitle: '提交合併詢價',
     contactName: '聯絡人姓名 *',
     businessEmail: '企業信箱 *',
-    businessEmailHint: '系統將自動驗證 MX 記錄並寄送雙語確認回執。',
+    businessEmailHint: '我們將回覆至此信箱。',
     companyCountry: '公司名稱與目的港（選填）',
     projectRequirements: '專案與採購補充需求 *',
     antiSpamNote: '無感反垃圾保護已啟用（隱形校驗 + 頻率保護，零干擾驗證碼）。',
@@ -807,7 +847,7 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     invalidEmailNotice: '本次詢價尚未送出。請檢查電子郵件格式，其餘已填內容皆已保留。',
     receiptHeading: '詢價已收到 · 電子確認回執',
     catalogTitle: '產品三級分類篩選與靜態搜尋',
-    catalogEyebrow: '三級分類樹與已確認規格',
+    catalogEyebrow: '依分類瀏覽',
     catalogSearchLabel: '瀏覽器端靜態索引即時搜尋',
     catalogSearchPlaceholder: '輸入功率、型號或認證（如 150W ENEC）...',
     catalogCategoriesTitle: '三級分類樹',
@@ -816,9 +856,11 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     catalogViewDetails: '檢視詳情',
     catalogAddBasket: '加入詢價車',
     catalogEmpty: '目前篩選條件下無符合型號。',
-    factoryTitle: '工廠實力、產線檢測與核驗認證',
-    factoryEyebrow: '核驗製造能力',
-    factorySubtitle: '以下產能數據與認證證書皆源自已確認事實帳本。',
+    factoryTitle: '工廠與公司資訊',
+    // 锁定用例 c1-buyer-zhtw-coverage 固定了这句（仅在页面确有证书时使用）
+    factoryTitleCertified: '工廠實力、產線檢測與核驗認證',
+    factoryEyebrow: '工廠與公司',
+    factorySubtitle: '以下資訊由供應商確認。',
     factoryQcTitle: '產線與出廠全檢流程',
     factoryCertTitle: '有效認證矩陣',
     factoryCertPolicy: '證書到期當日自動撤除徽章；嚴格區分整機 UL Listed 與元件 UL Recognized。',
@@ -906,7 +948,7 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     qtyLabel: '數量',
     invalidEmailShort: '電子郵件格式無效',
     catalogItemsSuffix: '項產品',
-    factoryKpisLabel: '核驗製造核心指標',
+    factoryKpisLabel: '公司數據',
     certColName: '認證名稱',
     certColNumber: '證書編號',
     certColIssuer: '發證機構',
@@ -963,7 +1005,7 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     stickyBarLabel: 'شريط الاستفسار السريع',
     navHome: 'الرئيسية',
     navProducts: 'المنتجات',
-    navFactory: 'المصنع والجودة',
+    navFactory: 'المصنع',
     navOem: 'تصنيع OEM / ODM',
     navDownloads: 'التنزيلات',
     navContact: 'اتصل بنا',
@@ -978,11 +1020,20 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     basketEyebrow: 'بوابة استفسارات المشتري',
     basketSubtitle: 'تُحفظ محلياً قبل الإرسال لدمج عدة طرازات وملفات المشروع في طلب عرض سعر واحد.',
     basketAttachmentsTitle: 'مرفقات الرسومات الهندسية وقوائم المواد',
-    basketAttachmentsHint: 'يدعم PDF / CAD / JPG حتى 20 ميجابايت · تخزين خاص مشفر.',
+    basketAttachmentsHint: 'PDF أو DWG أو DXF أو STEP أو JPG أو PNG · حتى 3 ملفات، 5 ميجابايت لكل منها و9 ميجابايت للمجموع · لا يفتحها إلا البائع.',
+    attachmentTypeError: 'نوع الملف غير مقبول. أرفق ملف PDF أو DWG أو DXF أو STEP أو JPG أو PNG.',
+    attachmentSizeError: 'الملفات كبيرة جدًا: 5 ميجابايت على الأكثر لكل ملف و9 ميجابايت للمجموع.',
+    attachmentCountError: 'أرفق 3 ملفات على الأكثر.',
+    attachmentInfectedError: 'لم يجتز أحد الملفات فحص الفيروسات. احذفه ثم أعد الإرسال.',
+    attachmentUnscannableError: 'تعذّر فحص أحد الملفات من الفيروسات لأنه محمي بكلمة مرور أو كبير جدًا. احذفه أو أرفق نسخة غير محمية.',
+    attachmentUnavailableError: 'لا يمكن قبول الملفات الآن. احذفها وأرسل استفسارك دونها.',
+    attachmentBusyError: 'يجري رفع ملفات كثيرة الآن. أعد الإرسال بعد قليل.',
+    attachmentRemove: 'إزالة',
+    attachmentRemoved: 'تمت إزالة {name}.',
     basketFormTitle: 'إرسال طلب عرض سعر مجمّع',
     contactName: 'اسم جهة الاتصال *',
     businessEmail: 'البريد الإلكتروني للعمل *',
-    businessEmailHint: 'يتم التحقق من سجل MX تلقائياً وإرسال إيصال تأكيد ثنائي اللغة.',
+    businessEmailHint: 'سنرد على هذا العنوان.',
     companyCountry: 'الشركة وميناء الوصول (اختياري)',
     projectRequirements: 'متطلبات المشروع *',
     antiSpamNote: 'حماية غير مرئية ضد البريد العشوائي نشطة دون ألغاز تحقق مزعجة.',
@@ -994,7 +1045,7 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     invalidEmailNotice: 'لم يتم إرسال طلبك بعد. يرجى مراجعة صيغة البريد الإلكتروني مع الاحتفاظ بباقي البيانات.',
     receiptHeading: 'تم استلام الاستفسار · إيصال التأكيد',
     catalogTitle: 'كتالوج المنتجات والبحث الثابت الفوري',
-    catalogEyebrow: 'تصنيف ثلاثي المستويات ومواصفات موثقة',
+    catalogEyebrow: 'تصفّح حسب الفئة',
     catalogSearchLabel: 'بحث فوري داخل المتصفح دون تأخير خادم',
     catalogSearchPlaceholder: 'ابحث بالقدرة أو الرمز أو الشهادة (مثل 150W ENEC)...',
     catalogCategoriesTitle: 'التصنيفات',
@@ -1003,9 +1054,10 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     catalogViewDetails: 'عرض التفاصيل',
     catalogAddBasket: 'أضف إلى السلة',
     catalogEmpty: 'لا توجد طرازات مطابقة لمرشحات البحث الحالية.',
-    factoryTitle: 'قدرات التصنيع الموثقة والشهادات',
-    factoryEyebrow: 'المصنع ومراقبة الجودة',
-    factorySubtitle: 'جميع الأرقام والشهادات مستمدة حصراً من سجل الحقائق المؤكدة.',
+    factoryTitle: 'معلومات المصنع والشركة',
+    factoryTitleCertified: 'معلومات المصنع والشركة والشهادات',
+    factoryEyebrow: 'المصنع والشركة',
+    factorySubtitle: 'معلومات أكدها المورّد.',
     factoryQcTitle: 'سير عمل الإنتاج وفحص الجودة',
     factoryCertTitle: 'مصفوفة الشهادات السارية',
     factoryCertPolicy: 'تُزال الشهادات المنتهية تلقائياً في تاريخ انتهائها مع الالتزام الصارم بتمييز UL Listed عن UL Recognized.',
@@ -1093,7 +1145,7 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     qtyLabel: 'الكمية',
     invalidEmailShort: 'بريد إلكتروني غير صالح',
     catalogItemsSuffix: 'منتجات',
-    factoryKpisLabel: 'مؤشرات التصنيع الموثقة',
+    factoryKpisLabel: 'أرقام الشركة',
     certColName: 'الشهادة',
     certColNumber: 'الرقم',
     certColIssuer: 'جهة الإصدار',
@@ -1342,6 +1394,9 @@ function renderDocument(params: {
   }
 }
 
+/** Raise when a change to the published pages only reaches a site by publishing it again; releases record it. */
+export const PAGE_TEMPLATE_VERSION = 1
+
 const STATUS_ATTRS = 'data-form-status class="bt-field-hint" role="status" aria-live="polite"'
 
 function inquiryFormAttrs(copy: BuyerCopy): string {
@@ -1358,6 +1413,24 @@ const QUICK_INQUIRY_JS = [
   'const st=f.querySelector("[data-form-status]");let sent="",key="";',
   'const el=n=>f.querySelector("[name=\\""+n+"\\"]");const val=n=>{const x=el(n);return x?String(x.value||"").trim():"";};',
   'const show=(state,text)=>{st.setAttribute("data-state",state);st.textContent=text;};',
+  // The chosen files: listed with a remove button each, and checked whenever the selection changes.
+  'const picker=document.querySelector("[data-inquiry-files]");const list=document.querySelector("[data-inquiry-file-list]");const said=document.querySelector("[data-inquiry-files-announce]");',
+  'const chosen=()=>picker&&picker.files?Array.from(picker.files):[];',
+  'const why=c=>picker&&c?picker.getAttribute("data-msg-"+c):"";',
+  'const unfit=a=>a.length>3?"attachment_count":a.some(x=>x.size>5242880)||a.reduce((n,x)=>n+x.size,0)>9437184?"attachment_too_large":a.some(x=>!/\\.(pdf|dwg|dxf|step|stp|jpe?g|png)$/i.test(x.name.trim()))?"attachment_type":"";',
+  // File faults sit under the picker; every other message stays by the send button.
+  'const err=document.querySelector("[data-inquiry-files-error]");',
+  'const fault=code=>{if(!err)return;err.textContent=code?why(code):"";if(code&&code!=="attachment_busy")picker.setAttribute("aria-invalid","true");else picker.removeAttribute("aria-invalid");};',
+  'const refuseFiles=code=>{st.removeAttribute("data-state");st.textContent="";fault(code);picker.focus({preventScroll:true});if(err.scrollIntoView)err.scrollIntoView({block:"center"});};',
+  'const paint=()=>{if(!list)return;list.textContent="";chosen().forEach((x,i)=>{',
+  'const li=document.createElement("li");li.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:0.75rem;margin-block-end:0.5rem";',
+  'const n=document.createElement("bdi");n.textContent=x.name;n.style.cssText="min-inline-size:0;overflow-wrap:anywhere";',
+  'const b=document.createElement("button");b.type="button";b.className="bt-btn bt-btn-secondary";b.style.flex="none";b.textContent=list.dataset.msgRemove;b.setAttribute("aria-label",list.dataset.msgRemove+" "+x.name);',
+  'b.addEventListener("click",()=>remove(i));li.appendChild(n);li.appendChild(b);list.appendChild(li);});};',
+  'const recheck=()=>{paint();if(st.getAttribute("data-state")!=="sending")fault(unfit(chosen()));};',
+  'const remove=i=>{if(st.getAttribute("data-state")==="sending")return;const a=chosen();const gone=a.splice(i,1)[0];const dt=new DataTransfer();a.forEach(x=>dt.items.add(x));picker.files=dt.files;recheck();',
+  'said.textContent=list.dataset.msgRemoved.replace("{name}",()=>gone.name);const b=list.querySelectorAll("button");(b[i]||b[i-1]||picker).focus();};',
+  'if(picker){picker.addEventListener("change",()=>{if(said)said.textContent="";recheck();});paint();}',
   'f.addEventListener("submit",e=>{e.preventDefault();',
   'if(st.getAttribute("data-state")==="sending")return;',
   'const email=val("email");const consent=el("consent");',
@@ -1368,17 +1441,20 @@ const QUICK_INQUIRY_JS = [
   'const body={name:val("name"),email:email,message:lines.join("\\n"),consent:true,entryKind:f.getAttribute("data-entry-kind")||"CONTACT_FORM"};',
   'if(val("company"))body.company=val("company");',
   'if(val("website"))body.honeypot=val("website");',
-  'const sig=JSON.stringify(body);if(sig!==sent){sent=sig;key="buyer-"+crypto.randomUUID();}',
+  'const files=chosen();const bad=unfit(files);if(bad){refuseFiles(bad);return;}',
+  'const sig=JSON.stringify(body)+files.map(x=>"|"+x.name+":"+x.size+":"+x.lastModified).join("");if(sig!==sent){sent=sig;key="buyer-"+crypto.randomUUID();}',
   'body.idempotencyKey=key;',
   'if(typeof location==="object"&&location.pathname)body.landingPath=location.pathname;',
   'const token=val("cf-turnstile-response");if(token)body["cf-turnstile-response"]=token;',
   'const renew=()=>{if(window.turnstile)window.turnstile.reset();};',
-  'show("sending",f.dataset.msgSending);',
-  'fetch(f.getAttribute("action"),{method:"POST",headers:{"content-type":"application/json","X-Inquiry-Receipt-Mode":"durable-ref"},body:JSON.stringify(body)})',
+  'fault("");show("sending",f.dataset.msgSending);',
+  'const headers={"X-Inquiry-Receipt-Mode":"durable-ref"};let data=JSON.stringify(body);',
+  'if(files.length){const fd=new FormData();fd.append("payload",data);files.forEach(x=>fd.append("attachments",x));data=fd;headers["X-Inquiry-Attachments"]="1";}else headers["content-type"]="application/json";',
+  'fetch(f.getAttribute("action"),{method:"POST",headers,body:data})',
   '.then(r=>r.json().catch(()=>null).then(d=>{renew();',
-  'if(!r.ok){show("error",r.status===403?f.dataset.msgForbidden:r.status===429?f.dataset.msgRatelimited:f.dataset.msgRejected);return;}',
+  'if(!r.ok){const code=why(d&&d.code)?d.code:r.status===413&&why("attachment_too_large")?"attachment_too_large":"";if(code)refuseFiles(code);else show("error",r.status===403?f.dataset.msgForbidden:r.status===429?f.dataset.msgRatelimited:f.dataset.msgRejected);return;}',
   'const ref=d&&typeof d.receiptRef==="string"&&/^INQ-[0-9A-F]{16}$/.test(d.receiptRef)?d.receiptRef:"";',
-  'if(ref){sent="";show("accepted",f.dataset.msgAccepted.replace("{ref}",ref));}else show("unconfirmed",f.dataset.msgUnconfirmed);}))',
+  'if(ref){sent="";if(picker){picker.value="";paint();}if(f.basketSent)f.basketSent();show("accepted",f.dataset.msgAccepted.replace("{ref}",ref));}else show("unconfirmed",f.dataset.msgUnconfirmed);}))',
   '.catch(()=>{renew();show("unconfirmed",f.dataset.msgUnconfirmed);});',
   '});})();',
 ].join('')
@@ -1387,6 +1463,12 @@ const QUICK_INQUIRY_JS = [
 export function basketCopy(locale: SiteLocale): { readonly add: string; readonly nav: string } {
   const copy = getCopy(locale)
   return { add: copy.catalogAddBasket, nav: copy.navBasket }
+}
+
+/** Menu words for the generated pages, as the header of every published page shows them. */
+export function generatedPageNavLabels(locale: SiteLocale): { readonly factory: string; readonly oem: string; readonly downloads: string } {
+  const copy = getCopy(locale)
+  return { factory: copy.navFactory, oem: copy.navOem, downloads: copy.navDownloads }
 }
 
 // 隐私中心：Cookie 选择写入 sp_buyer_consent（格式同 buyer-cookie-consent-panel.ts）；数据请求按 JSON 提交。
@@ -1480,8 +1562,11 @@ export function renderInquiryBasketPage(input: InquiryBasketPageInput): Rendered
     `<p class="bt-field-hint">${escapeHtml(copy.basketAttachmentsHint)}</p>`,
     `<div class="bt-field" style="margin-block-start:0.75rem">`,
     `<label for="rfq-attachments">${escapeHtml(copy.basketAttachmentsTitle)}</label>`,
-    `<input id="rfq-attachments" name="attachments" type="file" accept=".pdf,.dwg,.dxf,.step,.stp,.jpg,.jpeg,.png" multiple>`,
+    `<input id="rfq-attachments" name="attachments" type="file" accept=".pdf,.dwg,.dxf,.step,.stp,.jpg,.jpeg,.png" multiple data-inquiry-files aria-describedby="rfq-attachments-error" data-msg-attachment_type="${escapeHtml(copy.attachmentTypeError)}" data-msg-attachment_too_large="${escapeHtml(copy.attachmentSizeError)}" data-msg-attachment_count="${escapeHtml(copy.attachmentCountError)}" data-msg-attachment_infected="${escapeHtml(copy.attachmentInfectedError)}" data-msg-attachment_unscannable="${escapeHtml(copy.attachmentUnscannableError)}" data-msg-attachment_unavailable="${escapeHtml(copy.attachmentUnavailableError)}" data-msg-attachment_busy="${escapeHtml(copy.attachmentBusyError)}">`,
+    `<p id="rfq-attachments-error" data-inquiry-files-error role="alert" class="bt-field-hint" style="color:var(--bt-danger)"></p>`,
     `</div>`,
+    `<ul data-inquiry-file-list aria-label="${escapeHtml(copy.basketAttachmentsTitle)}" data-msg-remove="${escapeHtml(copy.attachmentRemove)}" data-msg-removed="${escapeHtml(copy.attachmentRemoved)}" style="list-style:none;margin:0;padding:0"></ul>`,
+    `<p data-inquiry-files-announce role="status" style="position:absolute;block-size:1px;inline-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0"></p>`,
     attachmentsHtml,
     `</div>`,
     `</section>`,
@@ -1513,8 +1598,8 @@ export function renderInquiryBasketPage(input: InquiryBasketPageInput): Rendered
     'const parseIntPos=(v,min)=>{const n=parseInt(String(v||"").trim(),10);return Number.isFinite(n)&&n>=min?n:min;};',
     'const readJson=(k,fallback)=>{try{if(typeof localStorage!=="object"||!localStorage)return fallback;const raw=localStorage.getItem(k);if(!raw)return fallback;const p=JSON.parse(raw);return p??fallback;}catch{return fallback;}};',
     'const writeJson=(k,v)=>{try{if(typeof localStorage==="object"&&localStorage)localStorage.setItem(k,JSON.stringify(v));}catch{}};',
-    'const readSsr=()=>{const out=[];list.querySelectorAll("[data-basket-item]").forEach(el=>{const sku=(el.getAttribute("data-basket-item")||"").trim();if(!sku)return;const inp=el.querySelector("[data-qty-input]");const min=parseIntPos(inp?.getAttribute("min"),1);const qty=parseIntPos(inp?.value,min);const name=(el.querySelector("h3")?.textContent||sku).trim();out.push({sku,name,specSummary:"",moq:min,unitLabel:defaultUnit,quantity:qty});});return out;};',
-    'const normList=(arr)=>{if(!Array.isArray(arr))return null;const out=[];const seen=new Set();for(const x of arr){if(!x||typeof x!=="object")continue;const sku=String(x.sku||"").trim();if(!sku||sku.length>120)continue;const lk=sku.toLowerCase();if(seen.has(lk))continue;seen.add(lk);const moq=parseIntPos(x.moq,1);const qty=parseIntPos(x.quantity,moq);out.push({sku,name:String(x.name||sku).slice(0,200),specSummary:String(x.specSummary||"").slice(0,300),moq,unitLabel:String(x.unitLabel||defaultUnit).slice(0,32),quantity:qty});}return out;};',
+    'const readSsr=()=>{const out=[];list.querySelectorAll("[data-basket-item]").forEach(el=>{const sku=(el.getAttribute("data-basket-item")||"").trim();if(!sku)return;const inp=el.querySelector("[data-qty-input]");const min=parseIntPos(inp?.getAttribute("min"),1);const moq=parseIntPos(/MOQ (\\d+)$/.exec(el.querySelector(".bt-field-hint")?.textContent||"")?.[1],0);const qty=parseIntPos(inp?.value,min);const name=(el.querySelector("h3")?.textContent||sku).trim();out.push({sku,name,specSummary:"",moq,unitLabel:defaultUnit,quantity:qty});});return out;};',
+    'const normList=(arr)=>{if(!Array.isArray(arr))return null;const out=[];const seen=new Set();for(const x of arr){if(!x||typeof x!=="object")continue;const sku=String(x.sku||"").trim();if(!sku||sku.length>120)continue;const lk=sku.toLowerCase();if(seen.has(lk))continue;seen.add(lk);const moq=parseIntPos(x.moq,0);const qty=parseIntPos(x.quantity,moq||1);out.push({sku,name:String(x.name||sku).slice(0,200),specSummary:String(x.specSummary||"").slice(0,300),moq,unitLabel:String(x.unitLabel||defaultUnit).slice(0,32),quantity:qty});}return out;};',
     'let items=normList(readJson(storeKey,null));',
     'let dirty=false;',
     'if(items===null){items=readSsr();if(items.length>0)dirty=true;}',
@@ -1526,10 +1611,12 @@ export function renderInquiryBasketPage(input: InquiryBasketPageInput): Rendered
     'const exists=items.some(it=>it.sku.toLowerCase()===lk);',
     'const offered=document.querySelector("[data-basket-catalog]");',
     'const row=offered?[...offered.querySelectorAll("[data-basket-product]")].find(e=>e.getAttribute("data-basket-product")===lk):null;',
-    'if(!exists&&(!offered||row)){const m=row?{sku:row.getAttribute("data-sku"),name:row.getAttribute("data-name"),moq:row.getAttribute("data-moq")}:metaMap&&typeof metaMap==="object"?(metaMap[lk]||metaMap[addRaw]):null;const moq=parseIntPos(m?.moq,1);items.push({sku:String(m?.sku||addRaw),name:String(m?.name||addRaw),specSummary:String(m?.specSummary||""),moq,unitLabel:String(m?.unitLabel||defaultUnit),quantity:moq});dirty=true;}',
+    'if(!exists&&(!offered||row)){const m=row?{sku:row.getAttribute("data-sku"),name:row.getAttribute("data-name"),moq:row.getAttribute("data-moq")}:metaMap&&typeof metaMap==="object"?(metaMap[lk]||metaMap[addRaw]):null;const moq=parseIntPos(m?.moq,0);items.push({sku:String(m?.sku||addRaw),name:String(m?.name||addRaw),specSummary:String(m?.specSummary||""),moq,unitLabel:String(m?.unitLabel||defaultUnit),quantity:moq||1});dirty=true;}',
     'params.delete("add");',
     'try{if(typeof history==="object"&&history&&typeof history.replaceState==="function"){const qs=params.toString();const nextUrl=(loc.pathname||"")+(qs?"?"+qs:"")+(loc.hash||"");history.replaceState(null,"",nextUrl);}}catch{}',
     '}',
+    // The page says which minimum orders are confirmed; one kept in the browser from an earlier publish is not shown
+    'const sold=document.querySelector("[data-basket-catalog]");if(sold)items.forEach(it=>{const row=[...sold.querySelectorAll("[data-basket-product]")].find(e=>e.getAttribute("data-basket-product")===it.sku.toLowerCase());it.moq=parseIntPos(row?.getAttribute("data-moq"),0);});',
     'if(dirty)writeJson(storeKey,items);',
     'const syncCounts=()=>{',
     'const cnt=items.length;',
@@ -1553,18 +1640,20 @@ export function renderInquiryBasketPage(input: InquiryBasketPageInput): Rendered
     'const left=document.createElement("div");',
     'const badge=document.createElement("span");badge.className="bt-badge bt-mono";badge.textContent=it.sku;',
     'const h3=document.createElement("h3");h3.style.marginBlock="0.35rem 0.2rem";h3.textContent=it.name;',
-    'const hint=document.createElement("p");hint.className="bt-field-hint";hint.textContent=(it.specSummary?it.specSummary+" · ":"")+"MOQ "+it.moq;',
+    'const hint=document.createElement("p");hint.className="bt-field-hint";hint.textContent=[it.specSummary,it.moq?"MOQ "+it.moq:""].filter(Boolean).join(" · ");',
     'left.appendChild(badge);left.appendChild(h3);left.appendChild(hint);',
     'const right=document.createElement("div");right.className="bt-field";right.style.cssText="margin-block-end:0;inline-size:min(100%, 8.5rem)";',
     'const lbl=document.createElement("label");lbl.setAttribute("for","qty-"+idx);lbl.textContent=(list.dataset.basketQtyLabel||"Qty")+" ("+it.unitLabel+")";',
-    'const inp=document.createElement("input");inp.id="qty-"+idx;inp.name="items["+idx+"][quantity]";inp.type="number";inp.min=String(it.moq);inp.value=String(it.quantity);inp.setAttribute("data-qty-input","");',
-    'const saveQty=()=>{it.quantity=parseIntPos(inp.value,it.moq);writeJson(storeKey,items);};',
+    'const inp=document.createElement("input");inp.id="qty-"+idx;inp.name="items["+idx+"][quantity]";inp.type="number";inp.min=String(it.moq||1);inp.value=String(it.quantity);inp.setAttribute("data-qty-input","");',
+    'const saveQty=()=>{it.quantity=parseIntPos(inp.value,it.moq||1);writeJson(storeKey,items);};',
     'inp.addEventListener("input",saveQty);inp.addEventListener("change",saveQty);',
     'right.appendChild(lbl);right.appendChild(inp);row.appendChild(left);row.appendChild(right);art.appendChild(row);list.appendChild(art);',
     '});',
     'syncCounts();',
     '};',
     'if(items.length>0||dirty||addRaw)render();else syncCounts();',
+    // Called only for a confirmed receipt, so a reload cannot send the same products again
+    'const form=document.querySelector("form[data-basket-form]");if(form)form.basketSent=()=>{items=[];writeJson(storeKey,items);render();};',
     '})();',
   ].join('')
 
@@ -1652,7 +1741,7 @@ export function renderProductCatalogSearchPage(input: CatalogSearchPageInput): R
     `</div>`,
   ].join('\n')
 
-  const inlineJs = `(()=>{const q=document.querySelector('[data-catalog-search]');const cards=[...document.querySelectorAll('[data-catalog-card]')];const cnt=document.getElementById('catalog-count');const suf=cnt?.dataset.itemsSuffix||'items';let activeCert='';let activeCat='';const run=()=>{const kw=(q?.value||'').trim().toLowerCase();let n=0;for(const c of cards){const t=c.dataset.searchText||'';const br=c.dataset.catBranch||'';const cs=(c.dataset.certs||'').split('|').filter(Boolean);const ok=(!kw||t.includes(kw))&&(!activeCat||br.startsWith(activeCat))&&(!activeCert||cs.includes(activeCert));c.hidden=!ok;if(ok)n++;}if(cnt)cnt.textContent=n+' '+suf;};q?.addEventListener('input',run);document.querySelectorAll('[data-cert-filter]').forEach(b=>b.addEventListener('click',()=>{const v=b.dataset.certFilter||'';activeCert=activeCert===v?'':v;document.querySelectorAll('[data-cert-filter]').forEach(x=>x.setAttribute('aria-pressed',String(Boolean(activeCert)&&x.dataset.certFilter===activeCert)));run();}));document.querySelectorAll('[data-cat-filter]').forEach(b=>b.addEventListener('click',()=>{const v=b.dataset.catBranch||'';activeCat=activeCat===v?'':v;document.querySelectorAll('[data-cat-filter]').forEach(x=>x.setAttribute('aria-pressed',String(Boolean(activeCat)&&x.dataset.catBranch===activeCat)));run();}));const grid=document.querySelector('[data-catalog-grid]');const locOrigin=typeof location==='object'&&location&&location.origin?location.origin:'';const metaKey='bt:inquiry-catalog-meta:v1:'+locOrigin+':'+(grid?.dataset.catalogSiteKey||'default');document.querySelectorAll('a[href*="/inquiry-basket?add="]').forEach(a=>a.addEventListener('click',()=>{try{if(typeof localStorage!=='object'||!localStorage)return;const href=a.getAttribute('href')||'';const qi=href.indexOf('?');const sku=qi>=0?(new URLSearchParams(href.slice(qi+1)).get('add')||'').trim():'';if(!sku)return;const card=a.closest('[data-catalog-card]');const name=(card?.querySelector('h3')?.textContent||sku).trim();const ps=[...(card?.querySelectorAll('p')||[])];const spec=(ps[0]?.textContent||'').trim();const moqMatch=(ps[ps.length-1]?.textContent||'').match(/(\\d+)/);const moq=moqMatch?Math.max(1,parseInt(moqMatch[1],10)):1;const raw=localStorage.getItem(metaKey);const map=raw?JSON.parse(raw):{};if(map&&typeof map==='object'){map[sku.toLowerCase()]={sku,name,specSummary:spec,moq,unitLabel:'pcs'};localStorage.setItem(metaKey,JSON.stringify(map));}}catch{}}));})();`
+  const inlineJs = `(()=>{const q=document.querySelector('[data-catalog-search]');const cards=[...document.querySelectorAll('[data-catalog-card]')];const cnt=document.getElementById('catalog-count');const suf=cnt?.dataset.itemsSuffix||'items';let activeCert='';let activeCat='';const run=()=>{const kw=(q?.value||'').trim().toLowerCase();let n=0;for(const c of cards){const t=c.dataset.searchText||'';const br=c.dataset.catBranch||'';const cs=(c.dataset.certs||'').split('|').filter(Boolean);const ok=(!kw||t.includes(kw))&&(!activeCat||br.startsWith(activeCat))&&(!activeCert||cs.includes(activeCert));c.hidden=!ok;if(ok)n++;}if(cnt)cnt.textContent=n+' '+suf;};q?.addEventListener('input',run);document.querySelectorAll('[data-cert-filter]').forEach(b=>b.addEventListener('click',()=>{const v=b.dataset.certFilter||'';activeCert=activeCert===v?'':v;document.querySelectorAll('[data-cert-filter]').forEach(x=>x.setAttribute('aria-pressed',String(Boolean(activeCert)&&x.dataset.certFilter===activeCert)));run();}));document.querySelectorAll('[data-cat-filter]').forEach(b=>b.addEventListener('click',()=>{const v=b.dataset.catBranch||'';activeCat=activeCat===v?'':v;document.querySelectorAll('[data-cat-filter]').forEach(x=>x.setAttribute('aria-pressed',String(Boolean(activeCat)&&x.dataset.catBranch===activeCat)));run();}));const grid=document.querySelector('[data-catalog-grid]');const locOrigin=typeof location==='object'&&location&&location.origin?location.origin:'';const metaKey='bt:inquiry-catalog-meta:v1:'+locOrigin+':'+(grid?.dataset.catalogSiteKey||'default');document.querySelectorAll('a[href*="/inquiry-basket?add="]').forEach(a=>a.addEventListener('click',()=>{try{if(typeof localStorage!=='object'||!localStorage)return;const href=a.getAttribute('href')||'';const qi=href.indexOf('?');const sku=qi>=0?(new URLSearchParams(href.slice(qi+1)).get('add')||'').trim():'';if(!sku)return;const card=a.closest('[data-catalog-card]');const name=(card?.querySelector('h3')?.textContent||sku).trim();const ps=[...(card?.querySelectorAll('p')||[])];const spec=(ps[0]?.textContent||'').trim();const moqMatch=(ps[ps.length-1]?.textContent||'').match(/(\\d+)/);const moq=moqMatch?Math.max(1,parseInt(moqMatch[1],10)):0;const raw=localStorage.getItem(metaKey);const map=raw?JSON.parse(raw):{};if(map&&typeof map==='object'){map[sku.toLowerCase()]={sku,name,specSummary:spec,moq,unitLabel:'pcs'};localStorage.setItem(metaKey,JSON.stringify(map));}}catch{}}));})();`
 
   return renderDocument({
     pageId: 'B06_CATALOG_SEARCH',
@@ -1675,7 +1764,7 @@ export function renderFactoryCapabilitiesPage(input: FactoryCapabilitiesPageInpu
         `<article class="bt-card"${m.factRefId ? ` data-fact-ref="${escapeHtml(m.factRefId)}"` : ''}>
           <p class="bt-kpi-value">${escapeHtml(m.value)}</p>
           <h3 style="margin-block:0 0.25rem;font-size:1rem">${escapeHtml(m.label)}</h3>
-          <p class="bt-field-hint">${escapeHtml(m.detail)}</p>
+          ${m.detail ? `<p class="bt-field-hint">${escapeHtml(m.detail)}</p>` : ''}
         </article>`,
     )
     .join('\n')
@@ -1704,25 +1793,36 @@ export function renderFactoryCapabilitiesPage(input: FactoryCapabilitiesPageInpu
     )
     .join('\n')
 
+  const title = certRows ? copy.factoryTitleCertified : copy.factoryTitle
   const mainHtml = [
     `<section class="bt-page-head">`,
     `<p class="bt-eyebrow">${escapeHtml(copy.factoryEyebrow)}</p>`,
-    `<h1>${escapeHtml(copy.factoryTitle)}</h1>`,
+    `<h1>${escapeHtml(title)}</h1>`,
     `<p class="bt-subtitle">${escapeHtml(copy.factorySubtitle)}</p>`,
     `</section>`,
-    `<section class="bt-section" aria-label="${escapeHtml(copy.factoryKpisLabel)}"><div class="bt-grid">${metricsHtml}</div></section>`,
-    `<section class="bt-section" aria-label="${escapeHtml(copy.factoryQcTitle)}"><h2>${escapeHtml(copy.factoryQcTitle)}</h2><div class="bt-grid-2">${qcHtml}</div></section>`,
-    `<section class="bt-section bt-card" aria-label="${escapeHtml(copy.factoryCertTitle)}">`,
-    `<h2>${escapeHtml(copy.factoryCertTitle)}</h2>`,
-    `<div class="bt-alert"><p style="margin:0">${escapeHtml(copy.factoryCertPolicy)}</p></div>`,
-    `<div class="bt-table-wrap"><table class="bt-table"><thead><tr><th>${escapeHtml(copy.certColName)}</th><th>${escapeHtml(copy.certColNumber)}</th><th>${escapeHtml(copy.certColIssuer)}</th><th>${escapeHtml(copy.certColValidUntil)}</th><th>${escapeHtml(copy.certColReport)}</th></tr></thead><tbody>${certRows}</tbody></table></div>`,
-    `</section>`,
+    ...(metricsHtml
+      ? [`<section class="bt-section" aria-label="${escapeHtml(copy.factoryKpisLabel)}"><div class="bt-grid">${metricsHtml}</div></section>`]
+      : []),
+    ...(qcHtml
+      ? [
+          `<section class="bt-section" aria-label="${escapeHtml(copy.factoryQcTitle)}"><h2>${escapeHtml(copy.factoryQcTitle)}</h2><div class="bt-grid-2">${qcHtml}</div></section>`,
+        ]
+      : []),
+    ...(certRows
+      ? [
+          `<section class="bt-section bt-card" aria-label="${escapeHtml(copy.factoryCertTitle)}">`,
+          `<h2>${escapeHtml(copy.factoryCertTitle)}</h2>`,
+          `<div class="bt-alert"><p style="margin:0">${escapeHtml(copy.factoryCertPolicy)}</p></div>`,
+          `<div class="bt-table-wrap"><table class="bt-table"><thead><tr><th>${escapeHtml(copy.certColName)}</th><th>${escapeHtml(copy.certColNumber)}</th><th>${escapeHtml(copy.certColIssuer)}</th><th>${escapeHtml(copy.certColValidUntil)}</th><th>${escapeHtml(copy.certColReport)}</th></tr></thead><tbody>${certRows}</tbody></table></div>`,
+          `</section>`,
+        ]
+      : []),
   ].join('\n')
 
   return renderDocument({
     pageId: 'B07_FACTORY_CAPABILITIES',
     figmaNodeId: '55:264',
-    title: copy.factoryTitle,
+    title,
     description: copy.factorySubtitle,
     shell: { ...input, activeNav: 'factory' },
     mainHtml,
@@ -1766,7 +1866,11 @@ export function renderOemOdmEngineeringPage(input: OemOdmEngineeringPageInput): 
     `<h1>${escapeHtml(copy.oemTitle)}</h1>`,
     `</section>`,
     `<div class="bt-layout-2col">`,
-    `<section aria-label="${escapeHtml(copy.oemProcessTitle)}"><h2>${escapeHtml(copy.oemProcessTitle)}</h2><div class="bt-grid" style="grid-template-columns:1fr">${stepsHtml}</div></section>`,
+    ...(stepsHtml
+      ? [
+          `<section aria-label="${escapeHtml(copy.oemProcessTitle)}"><h2>${escapeHtml(copy.oemProcessTitle)}</h2><div class="bt-grid" style="grid-template-columns:1fr">${stepsHtml}</div></section>`,
+        ]
+      : []),
     `<section class="bt-card" aria-label="${escapeHtml(copy.oemFormTitle)}">`,
     `<h2>${escapeHtml(copy.oemFormTitle)}</h2>`,
     `<form method="post" action="${escapeHtml(formAction)}" data-entry-kind="QUOTE_FORM" ${inquiryFormAttrs(copy)}>`,
@@ -1840,21 +1944,24 @@ export function renderTechnicalDownloadsFaqPage(input: TechnicalDownloadsFaqPage
         }
       : undefined
 
+  // With questions only, the page promises no files
+  const hasFiles = input.downloads.length > 0
+  const title = hasFiles ? copy.downloadsTitle : copy.faqTitle
   const mainHtml = [
     `<section class="bt-page-head">`,
-    `<p class="bt-eyebrow">${escapeHtml(copy.downloadsEyebrow)}</p>`,
-    `<h1>${escapeHtml(copy.downloadsTitle)}</h1>`,
-    `<p class="bt-subtitle">${escapeHtml(copy.downloadsSubtitle)}</p>`,
+    ...(hasFiles ? [`<p class="bt-eyebrow">${escapeHtml(copy.downloadsEyebrow)}</p>`] : []),
+    `<h1>${escapeHtml(title)}</h1>`,
+    ...(hasFiles ? [`<p class="bt-subtitle">${escapeHtml(copy.downloadsSubtitle)}</p>`] : []),
     `</section>`,
-    `<section class="bt-section" aria-label="${escapeHtml(copy.downloadsTitle)}"><div class="bt-grid">${downloadsHtml}</div></section>`,
-    `<section class="bt-section" aria-label="${escapeHtml(copy.faqTitle)}"><h2>${escapeHtml(copy.faqTitle)}</h2>${faqHtml}</section>`,
+    ...(hasFiles ? [`<section class="bt-section" aria-label="${escapeHtml(copy.downloadsTitle)}"><div class="bt-grid">${downloadsHtml}</div></section>`] : []),
+    ...(faqHtml ? [`<section class="bt-section" aria-label="${escapeHtml(copy.faqTitle)}"><h2>${escapeHtml(copy.faqTitle)}</h2>${faqHtml}</section>`] : []),
   ].join('\n')
 
   return renderDocument({
     pageId: 'B09_DOWNLOADS_FAQ',
     figmaNodeId: '55:330',
-    title: copy.downloadsTitle,
-    description: copy.downloadsSubtitle,
+    title,
+    description: hasFiles ? copy.downloadsSubtitle : title,
     shell: { ...input, activeNav: 'downloads' },
     mainHtml,
     jsonLd: faqJsonLd,

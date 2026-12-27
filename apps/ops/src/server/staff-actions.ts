@@ -212,8 +212,8 @@ const PG_ACTION_TYPE_ALIAS_MAP: Readonly<Record<string, string>> = Object.freeze
 
 const PG_AUDIT_ACTION_CANONICAL_MAP: Readonly<Record<string, string>> = Object.freeze({
   TENANT_FROZEN: 'TENANT_FREEZE',
-  TENANT_SITE_FROZEN: 'TENANT_FREEZE',
-  SITE_FREEZE: 'TENANT_FREEZE',
+  TENANT_SITE_FROZEN: 'SITE_FREEZE',
+  ENFORCEMENT_SITE_FROZEN: 'SITE_FREEZE',
   TENANT_UNFROZEN: 'TENANT_UNFREEZE',
   TENANT_EMERGENCY_OFFLINE: 'EMERGENCY_OFFLINE',
   SITE_TAKEDOWN: 'EMERGENCY_OFFLINE',
@@ -891,6 +891,7 @@ function mapPgAuditRecordToSanitized(row: OpsAuditLogRecord): {
     occurredAtIso: row.createdAt,
     occurredAtMalaysia: formatMalaysiaAuditDateTime(row.createdAt),
     operatorShortRef,
+    ...(row.staffName ? { operatorName: row.staffName } : {}),
     tenantShortRef,
     targetType: scrubAuditFreeText(row.targetType) || 'platform',
     targetShortRef,

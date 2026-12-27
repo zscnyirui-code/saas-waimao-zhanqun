@@ -55,6 +55,7 @@ if (!built.ok) {
 // missing file never shows codes to the public. The password is never printed.
 built.env.ACCESS_GATE_PASSWORD = randomUUID()
 if (!built.env.RESEND_API_KEY && secrets.resend_api_key) built.env.RESEND_API_KEY = secrets.resend_api_key
+if (!built.env.RESEND_WEBHOOK_SECRET && secrets.resend_webhook_secret) built.env.RESEND_WEBHOOK_SECRET = secrets.resend_webhook_secret
 // Published pages carry the site key; only the storefront process verifies tokens, so no secret key here
 console.log(applyTurnstileKeys(built.env, secrets, { secret: false }))
 if (!built.env.GOOGLE_VISION_API_KEY && secrets.google_vision_api_key) built.env.GOOGLE_VISION_API_KEY = secrets.google_vision_api_key

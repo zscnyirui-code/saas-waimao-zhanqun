@@ -56,6 +56,8 @@ export interface PerformanceBudgetAudit {
 export interface CompileInquiryFormFieldConfig {
   readonly key: string
   readonly labelZh: string
+  /** Traditional Chinese; without it zh-TW pages show labelZh */
+  readonly labelZhTw?: string
   readonly labelEn: string
   readonly required: boolean
 }
@@ -63,6 +65,7 @@ export interface CompileInquiryFormFieldConfig {
 export interface CompileInquiryFormSettings {
   readonly fields: readonly CompileInquiryFormFieldConfig[]
   readonly postSubmitMessageZh: string
+  readonly postSubmitMessageZhTw?: string
   readonly postSubmitMessageEn: string
 }
 

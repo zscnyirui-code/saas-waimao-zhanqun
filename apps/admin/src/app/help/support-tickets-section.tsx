@@ -10,7 +10,7 @@ import {
   formatTicketReferenceCode,
   formatUtcDateTime,
   type HelpHttpErrorKind,
-  isValidTicketUuid,
+  isValidTicketLookupInput,
   type SupportTicketCategory,
   type SupportTicketPriority,
   type SupportTicketStatus,
@@ -207,7 +207,7 @@ export function SupportTicketsSection({
   const handleLookupSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const candidate = lookupInput.trim()
-    if (!isValidTicketUuid(candidate)) {
+    if (!isValidTicketLookupInput(candidate)) {
       setLookupError(true)
       lookupInputRef.current?.focus()
       return

@@ -15,7 +15,7 @@ export async function GET(request: Request): Promise<Response> {
 
     const db = await getDb()
     await checkPendingTopups(db, session)
-    const { readOnlyRole, snapshot, sandboxAllowed, gateway } = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
+    const { readOnlyRole, snapshot, sandboxAllowed, gateway, receiving } = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
       const memberRole = await requireActiveWalletMemberRole(tx, session)
       return {
         // Only said when the write routes would refuse: the top-up page then offers no submit buttons
@@ -23,10 +23,18 @@ export async function GET(request: Request): Promise<Response> {
         snapshot: await readWalletFinancialSnapshotInTx(tx, session.tenantId),
         sandboxAllowed: await paymentSandboxAllowed(tx, session.tenantId),
         gateway: await airwallexFor(tx, session.tenantId),
+        // The platform's own account, saved by its staff; absent until then
+        receiving: await tx.query<Record<string, string>>(
+          `SELECT account_name AS "beneficiaryName", bank_name AS "beneficiaryBank", account_number AS "beneficiaryAccount",
+                  swift_bic AS "beneficiarySwift", currency AS "beneficiaryCurrency"
+             FROM platform_receiving_account`,
+        ),
       }
     })
 
+    const account = receiving.rows[0]
     const sandbox = {
+      ...(account ? { bankAccountConfigured: true, ...account } : {}),
       ...(sandboxAllowed ? { paymentSandbox: true } : gateway ? { pspConnected: true, ...(gateway.sandbox ? { providerSandbox: true } : {}) } : {}),
       ...(readOnlyRole ? { role: 'viewer' } : {}),
     }
