@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "75bb02ba30b91aa93c7609f5b4448e3e324d3308b88fd8c23bb8d40e1e364b1f",
+  "head": "98f42f0c6a7392854f1cb47bb8b8a984f724d2870913d3c6a1d8c3cc95b7a047",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 13153,
+  "seq": 13165,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -22920,6 +22920,28 @@
       "status": "ready",
       "title": "Judge and record sign-in attempts in one step and store the pause",
       "updated_at": "2026-12-27T01:18:39.011Z"
+    },
+    "A1-SIGNUP-AGREEMENT-NEW-TAB": {
+      "accept": "Opening any agreement from the sign-up form leaves what was typed, and the code already sent, in place",
+      "attempts": 0,
+      "created_at": "2026-12-27T02:33:26.773Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "A1-SIGNUP-AGREEMENT-NEW-TAB",
+      "kind": "feature",
+      "module": "A1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Cause: the agreement links replaced the page that holds the form. They now open in a new tab and say so. Test: signup-legal-links.",
+          "ts": "2026-12-27T02:33:27.134Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Opening an agreement keeps the sign-up form",
+      "updated_at": "2026-12-27T02:33:27.134Z"
     },
     "A1-SIGNUP-INDUSTRY-AND-AGREEMENTS": {
       "accept": "The company name typed on the website is filled in at sign-up, a changed agreement must be ticked again, and one device creates at most 3 workspaces in 24 hours.",
@@ -46903,6 +46925,28 @@
       "title": "验收同页两款灯具的 SKU 功率选项与重发切换",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "B4-UNCONFIRMED-SPECS-NOT-LISTED": {
+      "accept": "Every page that puts a product live is refused by the server, with the names of the specs, while a spec of that product is still unconfirmed",
+      "attempts": 0,
+      "created_at": "2026-12-27T02:33:32.351Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "B4-UNCONFIRMED-SPECS-NOT-LISTED",
+      "kind": "feature",
+      "module": "B4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Cause: the check for unconfirmed specs ran only in one form in the browser. The server now refuses the change with 409 specs_unconfirmed and each page names the specs. Products that are already live are not taken offline, and a product with no specs at all can still be put live. Test: products-real-data.",
+          "ts": "2026-12-27T02:33:32.705Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "A product with unconfirmed specs cannot be put live from any page",
+      "updated_at": "2026-12-27T02:33:32.705Z"
+    },
     "B4-VARIANT-PAGE-REVISION-DOT5": {
       "accept": "全迁移 PGlite 用真实规格 GET 跨 50 条边界并用真实文案 PUT 留版，逐项核对两页规格与快照。合成夹具更正尾页规格后新版读到更正，旧版与旁户不变，重放不增版，不发布。",
       "attempts": 0,
@@ -47182,6 +47226,28 @@
       "status_reason": "主线已合入交付（commit 2d55de0a0）",
       "title": "B5-03 商户精确读取指定图片单个已开放语言的替代文本",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "B5-PAGE-PHOTO-PICK-AND-PUBLISH": {
+      "accept": "The image field lists the merchant's own photos; a photo cleared for buyers is served on the published page, one that is not cleared is marked in the editor and left out of the page instead of giving a 404",
+      "attempts": 0,
+      "created_at": "2026-12-27T02:33:37.935Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "B5-PAGE-PHOTO-PICK-AND-PUBLISH",
+      "kind": "feature",
+      "module": "B5",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Causes: the editor page never passed the photo library to the image field, and publishing gave every library photo an address while putting only product photos into the release. Page photos now follow the same rule as product photos (confirmed public, virus scan clean, rights in order) and their file goes into the release. Test: b5-07-photo-publication-real-flow.",
+          "ts": "2026-12-27T02:33:38.288Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Uploaded photos can be chosen in the page editor and are served on the site",
+      "updated_at": "2026-12-27T02:33:38.288Z"
     },
     "B5-PG-PHOTO-ROLE-READBACK-DOT5": {
       "accept": "B5-01/03、B4-06：本地 PGlite 经仓储登记两款草稿和两张合成实拍元数据，预置独立英简图注，仅一款用 bindProductAssetInDb 分步调换主图与图集并重放。商户真实 GET 按关联 ID 读取，确认只换目标款、无重复或误确认，图注跟随图片，另一款和主数据保持不变。非上传、原子换图或发布。",
@@ -51246,6 +51312,28 @@
       "status": "ready",
       "title": "The editor opens the site's default language, and a quote can be created from an inquiry",
       "updated_at": "2026-12-25T12:07:13.227Z"
+    },
+    "C3-EDITOR-TYPING-KEEPS-FOCUS": {
+      "accept": "A whole word, question or paragraph can be typed in the editor's right panel without clicking the field again after every letter",
+      "attempts": 0,
+      "created_at": "2026-12-27T02:33:43.398Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "C3-EDITOR-TYPING-KEEPS-FOCUS",
+      "kind": "feature",
+      "module": "C3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Cause: every keystroke built a new block-depth map, so Puck got new config and overrides objects and mounted new field components; list rows were also keyed by their own text. The map now keeps its identity until blocks are added, moved or removed, and rows are keyed by position. Test: adm-editor-typing-keeps-focus.",
+          "ts": "2026-12-27T02:33:43.750Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Typing in the editor keeps the cursor in the field",
+      "updated_at": "2026-12-27T02:33:43.750Z"
     },
     "C3-FORM-SETTINGS-INTAKE-DOT5": {
       "accept": "C3-12、D1-12：本地合成商户保留固定必填，显式配置采购数量、双语标签和回执提示，核对编辑器回读、预览、原版及显式本地重发后的 Worker 表单结构。确有断点只加分片登记对应工位修复，不实际提交询盘、不发送或改业务源码。",
@@ -58467,6 +58555,28 @@
       "status_reason": "主线已合入交付（commit d11ee3128）",
       "title": "锁定公开询盘受理后店主收件箱新增与正常重试不重记",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "D1-QUARANTINE-IS-NOT-SPAM": {
+      "accept": "A quarantined inquiry still reads Quarantined after a reload, keeps its normal deletion date, and becomes spam (deleted after 30 days) only when a member confirms it",
+      "attempts": 0,
+      "created_at": "2026-12-27T02:33:48.920Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "D1-QUARANTINE-IS-NOT-SPAM",
+      "kind": "feature",
+      "module": "D1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Cause: quarantine was stored as plain SPAM, and the database gives anything stored as SPAM 30 days. Migration 1403 adds inquiry.held_for_review: the inquiry stays stored as SPAM so nothing is sent, but keeps its deletion date until a member confirms the spam. Inquiries quarantined before this cannot be told apart from spam and are not changed. Test: adm-inquiry-quarantine-review-real-flow.",
+          "ts": "2026-12-27T02:33:49.292Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "A quarantined inquiry is not filed as spam and is not deleted after 30 days",
+      "updated_at": "2026-12-27T02:33:49.292Z"
     },
     "D1-QUOTE-ATTRIBUTION-REPLAY-QA": {
       "accept": "D1-05/06/10：本地合成两名买家同款单品询价，经 Worker 显式 JSON 提交，交错同键改值重放，商户 inquiries.list 按原询盘号核对商品、数量、来源、帖子和去查询串及片段的落地路径；每人只收一笔。无外联，不含真实表单、发信或 PG。",
@@ -67886,6 +67996,28 @@
       "status": "ready",
       "title": "Outreach is refused without a company postal address and landing templates claim nothing unconfirmed (F7-02, F8-02)",
       "updated_at": "2026-12-26T10:13:53.563Z"
+    },
+    "F8-CAMPAIGN-PUBLISHES-LANDING-ONLY": {
+      "accept": "After a campaign is created or activated, its landing page is live and every other page, the menu, the theme, the inquiry form and the SEO settings are as they were live before, whatever the drafts hold",
+      "attempts": 0,
+      "created_at": "2026-12-27T02:33:54.555Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "F8-CAMPAIGN-PUBLISHES-LANDING-ONLY",
+      "kind": "feature",
+      "module": "F8",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Cause: a campaign ran the whole-site publish, which compiles whatever every draft holds at that moment. Page drafts are versioned, but the site-wide settings exist in one copy only, so each release now also records the settings it was published with, and a campaign is published on top of the live release. If the site was never published, or the live release is older than this change and the settings were changed since, the campaign is saved as a draft and says to publish the site first. Test: f8-campaign-publishes-landing-only-real-flow.",
+          "ts": "2026-12-27T02:33:54.910Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Creating a campaign publishes its landing page only",
+      "updated_at": "2026-12-27T02:33:54.910Z"
     },
     "FACT-EXPIRY-USAGE-TRACKING": {
       "accept": "B2-10 B2-11",
