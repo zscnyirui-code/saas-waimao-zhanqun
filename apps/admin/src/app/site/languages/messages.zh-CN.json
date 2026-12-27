@@ -17,5 +17,8 @@
   "missing": "还有没填的内容，请把这一页的每一项都填上。",
   "done": { "language": "网站语言已更新。", "saved": "译文已保存。", "published": "两种语言都已发布。" },
   "formLabels": "以下询盘表单标签只有简体。繁体页面暂时显示系统自带标签，请在表单设计器里填写繁体标签。",
-  "openFormDesigner": "打开表单设计器"
+  "openFormDesigner": "打开表单设计器",
+  "ownTexts": "您写的其他文字",
+  "ownTextsNote": "您自己写的菜单名称、参数名称和询盘表单文字。留空则显示内置或原文字。保存后需发布。",
+  "saveOwnTexts": "保存这些文字"
 }

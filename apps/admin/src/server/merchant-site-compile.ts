@@ -34,6 +34,7 @@ import {
 } from '@platform/sitespec'
 import { savedInquiryForm, withoutHiddenFields } from '@/server/inquiry-form-compile'
 import type { AdminSession } from '@/server/session'
+import { ownTextTranslation, withOwnNameTranslation } from '@/server/site-own-texts'
 import { knownSpecName, PACK_ENUM_LABELS } from '@/server/spec-names'
 import { NUMERIC_FACT_KEYS } from '../app/content/brand/brand-visibility-model.ts'
 import { readLogoImage } from './brand-store.ts'
@@ -2426,7 +2427,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
               source: {
                 kind: 'rows',
                 rows: productFacts.map((f) => ({
-                  label: resolveLocalizedName(f.custom_names, loc, knownSpecName(f.attribute_key, loc) ?? humanizeAttributeKey(f.attribute_key), 80),
+                  label: resolveLocalizedName(withOwnNameTranslation(f.custom_names, loc, snapshot.site?.settings), loc, knownSpecName(f.attribute_key, loc) ?? humanizeAttributeKey(f.attribute_key), 80),
                   value: { $fact: f.id },
                 })),
               },
@@ -2593,7 +2594,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       ? [{ label: buildLocalizedMap(locales, (l) => siteChrome(l).products), link: { kind: 'page' as const, pageId: catalogPageId } }]
       : []),
     ...(aboutPage
-      ? [{ label: buildLocalizedMap(locales, (l) => (l === 'zh-TW' ? '公司介紹' : l.startsWith('zh') ? '公司介绍' : 'Company')), link: pageLink(aboutPage.id) }]
+      ? [{ label: buildLocalizedMap(locales, (l) => (l === 'zh-TW' ? '公司介紹' : l.startsWith('zh') ? '公司介绍' : l === 'ar' ? 'الشركة' : 'Company')), link: pageLink(aboutPage.id) }]
       : []),
     { label: buildLocalizedMap(locales, (l) => siteChrome(l).contact), link: { kind: 'page', pageId: contactPage.id } },
   ]
@@ -2611,7 +2612,14 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       const kept = builtin && item.label.en?.toLowerCase() === builtin.label.en?.toLowerCase()
       const label = kept ? { ...builtin.label, ...item.label } : item.label
       const traditional = oldZhTw[label['zh-TW'] ?? '']
-      return { ...item, label: traditional ? { ...label, 'zh-TW': traditional } : label }
+      const next = traditional ? { ...label, 'zh-TW': traditional } : { ...label }
+      // Menu labels the merchant wrote are translated in the languages page; built-in ones keep the built-in wording.
+      for (const l of locales) {
+        const own = ownTextTranslation(snapshot.site?.settings, l, item.label.en ?? item.label['zh-CN'])
+        if (own && !item.label[l]) next[l] = own
+        else if (kept && l === 'ar' && next.ar === next.en) next.ar = builtin.label.ar ?? next.ar
+      }
+      return { ...item, label: next }
     })
   const linksTo = (pageId: string) => nav.some((item) => item.link?.kind === 'page' && item.link.pageId === pageId)
   if (catalogPageId && validPageIds.has(catalogPageId) && nav.length > 0 && nav.length < 8 && !linksTo(catalogPageId)) {
