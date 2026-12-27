@@ -64,6 +64,8 @@ export const createFactDraftSchema = z.strictObject({
   attributeKey: z.string().regex(ATTRIBUTE_KEY_RE),
   value: factValueSchema,
   validUntil: z.string().regex(ISO_DATE_RE).nullable().optional(),
+  /** a reference the member typed; kept as the fact's source note, it is not evidence */
+  evidenceRef: z.string().trim().min(1).max(200).optional(),
 })
 
 function extractRawFactInputString(val: unknown): string | null {
@@ -787,6 +789,7 @@ export async function createMerchantDraftFact(
     attributeKey: input.attributeKey,
     value: input.value,
     origin: 'OWNER_INPUT',
+    sourceQuote: input.evidenceRef ?? null,
     validUntil: input.validUntil ?? null,
   })
 

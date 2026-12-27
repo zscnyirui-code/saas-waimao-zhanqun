@@ -249,7 +249,13 @@ export function NewSkuWorkbench({ locale, initialContext, initialSection = 'sing
         method: 'POST',
         cache: 'no-store',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ subjectType: 'PRODUCT', subjectId: productId, attributeKey, value }),
+        body: JSON.stringify({
+          subjectType: 'PRODUCT',
+          subjectId: productId,
+          attributeKey,
+          value,
+          ...(draft.sourceEvidenceRef.trim() ? { evidenceRef: draft.sourceEvidenceRef.trim() } : {}),
+        }),
       })
       // 404/501：这个部署没有事实接口，沿用本页对缺失接口的处理
       if (res.status === 404 || res.status === 501) return true

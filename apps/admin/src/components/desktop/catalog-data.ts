@@ -254,8 +254,8 @@ export const CATALOG_COPY: Record<CatalogLocale, CatalogCopy> = {
       actionColumn: '操作',
       emptyTitle: '当前还没有产品记录',
       emptyBody: '先在资料与事实中确认参数与证书，再新建或导入产品，确保所有对外规格均有据可查。',
-      readonlyDisclosure: '展开 D24 产品参数与完整度规范预览',
-      readonlySectionTitle: '产品编辑结构（D24）',
+      readonlyDisclosure: '展开产品参数与完整度规范预览',
+      readonlySectionTitle: '产品编辑结构',
       readonlySectionHint: '每项产品参数均绑定事实编号，未达到完整度门槛的产品保持未上线状态。',
       detail: {
         title: '新建产品 · 事实绑定工作台',
@@ -465,8 +465,8 @@ export const CATALOG_COPY: Record<CatalogLocale, CatalogCopy> = {
       actionColumn: 'Action',
       emptyTitle: 'No products in catalog yet',
       emptyBody: 'Confirm product specs and certificates in Facts first, then add or import items with verifiable citations.',
-      readonlyDisclosure: 'Preview D24 spec citation and readiness layout',
-      readonlySectionTitle: 'Product editor structure (D24)',
+      readonlyDisclosure: 'Preview spec citation and readiness layout',
+      readonlySectionTitle: 'Product editor structure',
       readonlySectionHint: 'Every specification binds to a confirmed fact ID; items below threshold remain offline.',
       detail: {
         title: 'New product · Fact-bound editor',

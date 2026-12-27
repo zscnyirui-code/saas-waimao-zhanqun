@@ -10,6 +10,7 @@ const ctx = vi.hoisted(() => ({ session: { tenantId: '', userId: '' }, getDb: vi
 vi.mock('@/server/db', () => ({ getDb: ctx.getDb }))
 vi.mock('@/server/session', () => ({ currentSession: async () => ctx.session, requireSession: async () => ctx.session }))
 
+import { POST as createFact } from '@/app/api/merchant/facts/route'
 import { PATCH as patchBasic } from '@/app/api/merchant/products/[productId]/basic/route'
 import { POST as batchPublish } from '@/app/api/merchant/products/batch-publish/route'
 import { POST as createProduct, GET as listProducts } from '@/app/api/merchant/products/route'
@@ -62,6 +63,7 @@ async function browserFetch(input: RequestInfo | URL, init?: RequestInit): Promi
     if (path === '/api/merchant/products/batch-publish') return await batchPublish(request(path, method, body))
     const basic = path.match(/^\/api\/merchant\/products\/([^/]+)\/basic$/)?.[1]
     if (basic) return await patchBasic(request(path, method, body), { params: Promise.resolve({ productId: basic }) })
+    if (path === '/api/merchant/facts' && method === 'POST') return await createFact(request(path, method, body))
     return new Response('{}', { status: 404 })
   } finally {
     pending -= 1
@@ -280,4 +282,19 @@ it('the Products export and the open API give the English name next to the exist
     params: Promise.resolve({ resource: 'products' }),
   })
   expect(((await res.json()) as { items: unknown[] }).items).toEqual([expect.objectContaining({ name_zh: 'Old panel', name_en: 'Old panel, round' })])
+})
+
+it('the single new-SKU form keeps its evidence reference on the facts it saves', async () => {
+  await render(h(NewSkuWorkbench, { locale: 'en', initialContext: { workspaceRef: 'W', accountRef: 'A' } as never }))
+  await type('[name="nameZh"]', 'Single one')
+  await type('[name="slug"]', 'single-one')
+  await type('[name="sku"]', 'ONE-1')
+  await type('[name="moq"]', '50')
+  await type('[name="sourceEvidenceRef"]', 'TR-9')
+  await press('[data-action="save-draft-sku"]')
+  const facts = await platform<{ q: string | null; status: string }>(
+    "SELECT f.source_quote AS q, f.status FROM fact f JOIN product p ON p.id = f.subject_id WHERE f.tenant_id = $1 AND p.sku = 'ONE-1' AND f.attribute_key = 'moq'",
+    [TENANT],
+  )
+  expect(facts).toEqual([{ q: 'TR-9', status: 'DRAFT' }])
 })
