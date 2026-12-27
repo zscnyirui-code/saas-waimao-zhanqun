@@ -28,6 +28,15 @@ export const STOREFRONT_CHAT_REPLIES = {
     facts: '根据已发布的产品与公司资料：',
     unknown: '已发布的资料里没有能回答这个问题的内容，我请同事跟进。',
   },
+  'zh-TW': {
+    disclosure: '【AI 助手】提示：您正在與人工智慧客服對話。',
+    budget: '今天的即時客服已達上限。請留下姓名、信箱和需求，我們的同事會盡快回覆。',
+    injection: '這個請求我無法直接處理，我請同事跟進。',
+    lead: '價格、交期、起訂量和客製要看具體訂單。請留下姓名、商務信箱和採購數量，業務同事會給您正式報價。',
+    compliance: '您問到的認證或保固超出了我們已發布的產品資料，我請同事跟進。',
+    facts: '根據已發布的產品與公司資料：',
+    unknown: '已發布的資料裡沒有能回答這個問題的內容，我請同事跟進。',
+  },
 } as const
 
 /** D5-02 价格/交期/MOQ/定制触发留资引导。
@@ -183,14 +192,14 @@ export function createStorefrontChatHandlers(_store: CrmInquiriesStore) {
     visitorMessage: string
     publishedFactsSummary: readonly string[]
     dailyChatBudgetExhausted?: boolean
-    locale?: 'en' | 'zh'
+    locale?: 'en' | 'zh' | 'zh-TW'
   }): Promise<StorefrontChatReply> {
     requireNonEmptyString(input.tenantId, 'tenantId')
     requireNonEmptyString(input.sessionId, 'sessionId')
     const visitorMessage = requireNonEmptyString(input.visitorMessage, 'visitorMessage')
 
     const copy = STOREFRONT_CHAT_REPLIES[input.locale ?? 'en']
-    const say = (text: string) => (input.locale === 'zh' ? `${copy.disclosure}${text}` : `${copy.disclosure} ${text}`)
+    const say = (text: string) => (input.locale?.startsWith('zh') ? `${copy.disclosure}${text}` : `${copy.disclosure} ${text}`)
 
     // D5-05 / H5-07 限制单条对话消息长度
     checkInputLimits({ text: visitorMessage }, { ...DEFAULT_INPUT_LIMITS, maxTextChars: 4_000 })

@@ -147,12 +147,12 @@ function initialSettings(
     header: {
       logo: null,
       nav: [
-        { label: each((l) => (zh(l) ? '首页' : 'Home')), link: { kind: 'page', pageId: page('HOME') } },
-        { label: each((l) => (zh(l) ? '公司介绍' : 'Company')), link: { kind: 'page', pageId: page('ABOUT') } },
-        { label: each((l) => (zh(l) ? '联系我们' : 'Contact')), link: { kind: 'page', pageId: page('CONTACT') } },
+        { label: each((l) => (l === 'zh-TW' ? '首頁' : zh(l) ? '首页' : 'Home')), link: { kind: 'page', pageId: page('HOME') } },
+        { label: each((l) => (l === 'zh-TW' ? '公司介紹' : zh(l) ? '公司介绍' : 'Company')), link: { kind: 'page', pageId: page('ABOUT') } },
+        { label: each((l) => (l === 'zh-TW' ? '聯絡我們' : zh(l) ? '联系我们' : 'Contact')), link: { kind: 'page', pageId: page('CONTACT') } },
       ],
       languageSwitcher: site.locales.length > 1,
-      inquiryButton: { enabled: true, label: each((l) => (zh(l) ? '立即询盘' : 'Inquire now')) },
+      inquiryButton: { enabled: true, label: each((l) => (l === 'zh-TW' ? '立即詢價' : zh(l) ? '立即询盘' : 'Inquire now')) },
     },
     footer: {
       columns: [],
