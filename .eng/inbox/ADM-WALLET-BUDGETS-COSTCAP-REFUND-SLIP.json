@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-WALLET-BUDGETS-COSTCAP-REFUND-SLIP",
+      "title": "Enforce AI category budgets (D-50), persist PostgreSQL cost-cap thresholds & holds (D-48), align wallet refundable balance (D-15), and wire real transfer-slip file upload (D-49)",
+      "kind": "fix",
+      "priority": "P1",
+      "module": "A5",
+      "deps": [],
+      "accept": "Saved per-category AI task budgets and daily/single-task cost caps enforce on metered charges; /wallet/cost-cap persists thresholds & hold decisions in PostgreSQL; /wallet/refund-dispute and /wallet/refund-invoice-sample return identical authoritative refundable balances; /wallet/transfer-slip uploads and verifies real slip file bytes via react-dropzone"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-WALLET-BUDGETS-COSTCAP-REFUND-SLIP",
+      "text": "现代 Web 指南：forms、accessible-error-announcement（表单标签关联、blur/submit 后无障碍错误播报与防重复提交规范）。修复 D-50（POST /api/wallet/usage/charge 按 LiteLLM 分项预算守卫与 Lago 预付账本单次超支授权核销强校验 MONTHLY/DAILY 分项预算）、D-48（新增 GET/PUT/POST /api/wallet/cost-cap 与 /wallet/cost-cap 真库读写 wallet.estimate_confirm_threshold_micros、DAILY 预算及 hold 放行/中止决断）、D-15（对齐 /api/wallet/refund-dispute 与 /api/wallet/refunds 的权威可退充值本金口径）与 D-49（接入 react-dropzone 20.2.1 上传真实回单字节并做 SHA-256 校验与对象存储落盘）。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-27",
+      "task": "ADM-WALLET-BUDGETS-COSTCAP-REFUND-SLIP",
+      "title": "Enforce per-scope AI budgets, persist PostgreSQL cost caps, align refundable balances, and upload transfer slip files",
+      "summary": "Enforced per-category MONTHLY and DAILY AI budgets and single-task confirmation thresholds on metered wallet charges; wired /wallet/cost-cap and /api/wallet/cost-cap to PostgreSQL wallet thresholds, daily budgets, and hold decisions; aligned /wallet/refund-dispute with authoritative ledger refundable amounts; and wired react-dropzone binary upload, SHA-256 verification, and object storage persistence on /wallet/transfer-slip."
+    }
+  ]
+}

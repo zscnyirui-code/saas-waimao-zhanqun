@@ -43,6 +43,9 @@ export interface WalletBalanceSnapshotInput {
   readonly pendingArrivalMinor?: bigint | number | string
   readonly frozenHoldMinor?: bigint | number | string
   readonly nonRefundableGrantMinor?: bigint | number | string
+  readonly availableMinor?: bigint | number | string
+  readonly refundableMinor?: bigint | number | string
+  readonly sandboxMinor?: bigint | number | string
   readonly currency?: WalletCurrency
 }
 
@@ -54,6 +57,7 @@ export interface ComputedWalletBalanceBreakdown {
   readonly nonRefundableGrantMinor: bigint
   readonly availableMinor: bigint
   readonly refundableMinor: bigint
+  readonly authoritativeRefundable: boolean
 }
 
 export interface RefundSourceRouteInput {
@@ -317,9 +321,25 @@ export function computeWalletBalanceBreakdown(input: WalletBalanceSnapshotInput)
   const pendingArrivalMinor = toMinorUnitsBigInt(input.pendingArrivalMinor)
   const frozenHoldMinor = toMinorUnitsBigInt(input.frozenHoldMinor)
   const nonRefundableGrantMinor = toMinorUnitsBigInt(input.nonRefundableGrantMinor)
+  const sandboxMinor = toMinorUnitsBigInt(input.sandboxMinor)
 
-  const availableMinor = settledBalanceMinor > frozenHoldMinor ? settledBalanceMinor - frozenHoldMinor : 0n
-  const refundableMinor = availableMinor > nonRefundableGrantMinor ? availableMinor - nonRefundableGrantMinor : 0n
+  const derivedAvailable = settledBalanceMinor > frozenHoldMinor ? settledBalanceMinor - frozenHoldMinor : 0n
+  const availableMinor =
+    input.availableMinor !== undefined
+      ? toMinorUnitsBigInt(input.availableMinor) < derivedAvailable
+        ? toMinorUnitsBigInt(input.availableMinor)
+        : derivedAvailable
+      : derivedAvailable
+  const paidAvailable = availableMinor > sandboxMinor ? availableMinor - sandboxMinor : 0n
+
+  let refundableMinor: bigint
+  const authoritativeRefundable = input.refundableMinor !== undefined
+  if (input.refundableMinor !== undefined) {
+    const serverRefundable = toMinorUnitsBigInt(input.refundableMinor)
+    refundableMinor = serverRefundable < paidAvailable ? serverRefundable : paidAvailable
+  } else {
+    refundableMinor = paidAvailable > nonRefundableGrantMinor ? paidAvailable - nonRefundableGrantMinor : 0n
+  }
 
   return {
     currency,
@@ -329,6 +349,7 @@ export function computeWalletBalanceBreakdown(input: WalletBalanceSnapshotInput)
     nonRefundableGrantMinor,
     availableMinor,
     refundableMinor,
+    authoritativeRefundable,
   }
 }
 
@@ -550,11 +571,13 @@ export function validateOverageAuthInput(params: {
 export function applyApprovedRefundToBalance(balance: ComputedWalletBalanceBreakdown, refundedMinor: bigint): ComputedWalletBalanceBreakdown {
   const safeRefund = refundedMinor > 0n ? refundedMinor : 0n
   const nextSettled = balance.settledBalanceMinor > safeRefund ? balance.settledBalanceMinor - safeRefund : 0n
+  const nextRefundable = balance.refundableMinor > safeRefund ? balance.refundableMinor - safeRefund : 0n
   return computeWalletBalanceBreakdown({
     settledBalanceMinor: nextSettled,
     pendingArrivalMinor: balance.pendingArrivalMinor,
     frozenHoldMinor: balance.frozenHoldMinor,
     nonRefundableGrantMinor: balance.nonRefundableGrantMinor,
+    ...(balance.authoritativeRefundable ? { refundableMinor: nextRefundable } : {}),
     currency: balance.currency,
   })
 }
@@ -583,12 +606,14 @@ export function applyOverageDecisionToState(params: {
       status: 'REJECTED_ABORTED',
       updatedAt: cleanActedAt,
     }
+    const releasedDelta = params.balance ? (params.balance.frozenHoldMinor > prevHoldFrozen ? prevHoldFrozen : params.balance.frozenHoldMinor) : 0n
     const nextBalance = params.balance
       ? computeWalletBalanceBreakdown({
           settledBalanceMinor: params.balance.settledBalanceMinor,
           pendingArrivalMinor: params.balance.pendingArrivalMinor,
           frozenHoldMinor: params.balance.frozenHoldMinor > prevHoldFrozen ? params.balance.frozenHoldMinor - prevHoldFrozen : 0n,
           nonRefundableGrantMinor: params.balance.nonRefundableGrantMinor,
+          ...(params.balance.authoritativeRefundable ? { refundableMinor: params.balance.refundableMinor + releasedDelta } : {}),
           currency: params.balance.currency,
         })
       : null
@@ -632,6 +657,7 @@ export function applyOverageDecisionToState(params: {
       pendingArrivalMinor: params.balance.pendingArrivalMinor,
       frozenHoldMinor: baseWithoutPrev + nextHoldFrozen,
       nonRefundableGrantMinor: params.balance.nonRefundableGrantMinor,
+      ...(params.balance.authoritativeRefundable ? { refundableMinor: params.balance.refundableMinor } : {}),
       currency: params.balance.currency,
     })
   }
@@ -719,6 +745,15 @@ export function parseRefundDisputeApiResponse(raw: unknown): NormalizedWalletRef
           typeof rawBalance.nonRefundableGrantMinor === 'bigint'
             ? rawBalance.nonRefundableGrantMinor
             : 0n,
+        ...(typeof rawBalance.availableMinor === 'string' || typeof rawBalance.availableMinor === 'number' || typeof rawBalance.availableMinor === 'bigint'
+          ? { availableMinor: rawBalance.availableMinor }
+          : {}),
+        ...(typeof rawBalance.refundableMinor === 'string' || typeof rawBalance.refundableMinor === 'number' || typeof rawBalance.refundableMinor === 'bigint'
+          ? { refundableMinor: rawBalance.refundableMinor }
+          : {}),
+        ...(typeof rawBalance.sandboxMinor === 'string' || typeof rawBalance.sandboxMinor === 'number' || typeof rawBalance.sandboxMinor === 'bigint'
+          ? { sandboxMinor: rawBalance.sandboxMinor }
+          : {}),
         currency: typeof rawBalance.currency === 'string' ? normalizeWalletCurrency(rawBalance.currency) : 'CNY',
       }
     }
