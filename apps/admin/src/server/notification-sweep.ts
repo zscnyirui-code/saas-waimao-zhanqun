@@ -38,6 +38,7 @@ function title(mail: Due): string {
   if (mail.event_type === 'inquiry.received') return inquiryAlertTitle(mail.locale, mail.payload)
   const copy = mail.locale.startsWith('zh') ? zh : en
   if (mail.payload.kind === 'unread') return copy.unreadInquiry
+  if (mail.payload.kind === 'budget_warning') return copy.budgetWarning
   if (mail.payload.kind === 'handover') return copy.handoverAssigned.replace('{count}', String(mail.payload.count))
   const { currency, amountMicros, balanceMicros } = mail.payload
   if (mail.event_type === 'wallet.topped_up' && currency && amountMicros && balanceMicros) {
@@ -50,8 +51,25 @@ function title(mail: Due): string {
   return (copy.events as Record<string, string>)[mail.event_type] ?? copy.fallbackEventTitle
 }
 
+// The budget warning line the merchant saved (below 100 percent, which a6_scan reports itself): one in-app notice per
+// member who manages the wallet and per month, while the warning and the inbox switch are on. Spend is counted as the
+// budget page counts it.
+const BUDGET_WARNING_SQL = `
+  SELECT a6_emit(b.tenant_id, 'budget.reached', 'budget.warning:TOTAL:' || to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM'),
+                 jsonb_build_object('scope', b.scope, 'kind', 'budget_warning'), ARRAY['wallet.manage'])
+    FROM budget b
+   CROSS JOIN LATERAL (
+     SELECT coalesce(-sum(l.amount_micros), 0) AS spent FROM wallet_ledger l
+      WHERE l.tenant_id = b.tenant_id AND l.kind = 'USAGE'
+        AND l.created_at >= (date_trunc('month', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC')
+        AND NOT EXISTS (SELECT 1 FROM wallet_ledger r WHERE r.tenant_id = l.tenant_id AND r.reverses_entry_id = l.id)
+   ) s
+   WHERE b.scope = 'TOTAL' AND b.period = 'MONTHLY' AND b.limit_micros > 0 AND b.warning_80_enabled AND b.zero_balance_inbox_enabled
+     AND s.spent * 100 >= b.limit_micros::numeric * b.warning_ratio_pct AND s.spent < b.limit_micros`
+
 export async function sweepNotifications(db: Db): Promise<{ sent: number; failed: number; mail: boolean }> {
   await db.asSystem(CTX, (tx) => tx.query('SELECT a6_scan()'))
+  await db.asSystem(CTX, (tx) => tx.query(BUDGET_WARNING_SQL))
   await db.asSystem(CTX, (tx) => tx.query('SELECT h2_scan_quote_approvals()'))
   const config = resendConfig()
   if (!config) return { sent: 0, failed: 0, mail: false }

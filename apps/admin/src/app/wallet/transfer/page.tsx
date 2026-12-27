@@ -19,7 +19,12 @@ import { buildManualTransferReceipt, type PendingManualTransferRow } from '@/ser
 import { requireSession } from '@/server/session'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
-import { normalizePersistedTransferReceipt, type SingleOverrunGrant, type TransferSlipReceipt } from './wallet-governance-model'
+import {
+  normalizePersistedTransferReceipt,
+  type PlatformBeneficiaryAccount,
+  type SingleOverrunGrant,
+  type TransferSlipReceipt,
+} from './wallet-governance-model'
 import { WalletGovernancePanel } from './wallet-governance-panel'
 
 export const dynamic = 'force-dynamic'
@@ -35,6 +40,8 @@ export default async function WalletTransferPage() {
   let initialSpentCents = 0
   let initialMonthlyCapCents: number | null = null
   let initialWarning80Enabled = true
+  let initialWarningRatioPct = 80
+  let beneficiaryAccount: PlatformBeneficiaryAccount | null = null
   let initialFreeze100Enabled = true
   let initialOverrunGrant: SingleOverrunGrant | null = null
   let walletCurrency: SupportedWalletCurrency | null = null
@@ -53,14 +60,16 @@ export default async function WalletTransferPage() {
         const availMinor = snapshot.walletOpened ? Number(toBigIntSafe(snapshot.availableMicros) / divisor) : 0
         const spentMinor = snapshot.walletOpened ? Number(toBigIntSafe(snapshot.monthlySpendMicros) / divisor) : 0
 
-        const [budgetRes, topupsRes, overrunRes] = await Promise.all([
+        const [budgetRes, topupsRes, overrunRes, receivingRes] = await Promise.all([
           tx.query<{
             limit_micros: string
             warning_80_enabled: boolean
+            warning_ratio_pct: number
             freeze_100_enabled: boolean
           }>(
             `SELECT limit_micros::text AS limit_micros,
                     COALESCE(warning_80_enabled, true) AS warning_80_enabled,
+                    warning_ratio_pct,
                     COALESCE(freeze_100_enabled, true) AS freeze_100_enabled
                FROM budget
               WHERE tenant_id = $1::uuid
@@ -93,6 +102,10 @@ export default async function WalletTransferPage() {
               LIMIT 1`,
             [session.tenantId],
           ),
+          // The platform's own account, saved by its staff: the same row the top-up dialog shows
+          tx.query<{ account_name: string; bank_name: string; account_number: string; swift_bic: string | null; currency: string }>(
+            'SELECT account_name, bank_name, account_number, swift_bic, currency FROM platform_receiving_account',
+          ),
         ])
 
         const bRow = budgetRes.rows[0]
@@ -116,13 +129,39 @@ export default async function WalletTransferPage() {
             }
           : null
 
-        return { availMinor, spentMinor, capMinor, warn80, freeze100, overrunGrant, currency: snapshot.currency, slips, readOnly: !canWriteWalletFinance(role) }
+        const account = receivingRes.rows[0]
+        const receiving: PlatformBeneficiaryAccount | null = account
+          ? {
+              accountName: account.account_name,
+              bankName: account.bank_name,
+              // Shown in full, as in the top-up dialog: the merchant has to type it into the bank form
+              accountNumberMasked: account.account_number,
+              swiftBic: account.swift_bic,
+              currency: account.currency,
+            }
+          : null
+
+        return {
+          receiving,
+          ratio: bRow?.warning_ratio_pct ?? 80,
+          availMinor,
+          spentMinor,
+          capMinor,
+          warn80,
+          freeze100,
+          overrunGrant,
+          currency: snapshot.currency,
+          slips,
+          readOnly: !canWriteWalletFinance(role),
+        }
       })
 
       initialBalanceCents = loaded.availMinor
       initialSpentCents = loaded.spentMinor
       initialMonthlyCapCents = loaded.capMinor !== null && loaded.capMinor > 0 ? loaded.capMinor : null
       initialWarning80Enabled = loaded.warn80
+      initialWarningRatioPct = loaded.ratio
+      beneficiaryAccount = loaded.receiving
       initialFreeze100Enabled = loaded.freeze100
       initialOverrunGrant = loaded.overrunGrant
       walletCurrency = loaded.currency
@@ -157,6 +196,8 @@ export default async function WalletTransferPage() {
           initialSpentCents={initialSpentCents}
           initialMonthlyCapCents={initialMonthlyCapCents}
           initialWarning80Enabled={initialWarning80Enabled}
+          initialWarningRatioPct={initialWarningRatioPct}
+          beneficiaryAccount={beneficiaryAccount}
           initialFreeze100Enabled={initialFreeze100Enabled}
           initialOverrunGrant={initialOverrunGrant}
           initialSlipRecords={initialSlipRecords}

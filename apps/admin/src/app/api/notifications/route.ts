@@ -93,6 +93,7 @@ export async function GET(): Promise<Response> {
         ? { inquiryRef: { id: row.payload.inquiryId, unread: row.payload.kind === 'unread' } }
         : {}),
       // D2-04: several inquiries handed over at once are one notice.
+      ...(row.payload?.kind === 'budget_warning' ? { budgetWarning: true } : {}),
       ...(row.payload?.kind === 'handover' && row.payload.count ? { handover: { count: row.payload.count } } : {}),
       // A6-07: only the inquiry facts leave the payload; the drawer words the title and links to the inquiry.
       ...((row.event_type === 'inquiry.received' || row.event_type === 'inquiry.buyer_replied') && row.payload?.inquiryId
