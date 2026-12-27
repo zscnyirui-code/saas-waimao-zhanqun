@@ -25,7 +25,7 @@
   "roles": {
     "owner": "所有者",
     "admin": "管理员",
-    "sales": "业务跟进",
+    "sales": "外贸业务",
     "member": "普通成员",
     "editor": "内容编辑",
     "finance": "财务专员",

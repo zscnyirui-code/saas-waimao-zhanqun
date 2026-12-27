@@ -18,7 +18,7 @@
     "owner": "所有者",
     "admin": "管理员",
     "member": "普通成员",
-    "viewer": "只读访客"
+    "viewer": "只读成员"
   },
   "memberStatuses": {
     "active": "正常活跃",

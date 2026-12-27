@@ -30,7 +30,13 @@
       "review": "合规审核",
       "supplement": "补件或申诉",
       "verified": "核验生效"
-    }
+    },
+    "submittedHeading": "已登记企业档案摘要",
+    "legalNameLabel": "企业法定全称",
+    "registrationNumberLabel": "统一社会信用代码 / 注册号",
+    "countryAndRepLabel": "注册地区与法定代表人",
+    "licenseFileLabel": "登记证照文件",
+    "notRecorded": "未登记"
   },
   "prerequisites": {
     "FIRST_TOPUP_REQUIRED": "需先完成钱包首次充值并确保余额足以抵扣企业核验服务费。",

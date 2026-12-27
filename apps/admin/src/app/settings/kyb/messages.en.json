@@ -81,15 +81,24 @@
     "goCustomDomainsCta": "Go to Custom Domains",
     "inReviewTitle": "Your verification dossier is under review",
     "inReviewDesc": "Do not submit duplicate applications while review is active. You may expand the preflight form below to prepare updates.",
+    "appealInReviewNotice": "Appeal submitted and awaiting manual compliance review.",
     "supplementTitle": "Supplemental Verification Documents Required",
     "supplementDefaultNote": "Check your verification notice details and confirm your legal entity name, registration code, and latest stamped business license scan match before resubmitting.",
     "supplementOperatorLabel": "Reviewer supplement instructions",
     "supplementItemsLabel": "Items requiring attention",
     "rejectedTitle": "Business verification was not approved",
+    "rejectedNoteLabel": "Decision review note",
     "rejectedAppealAvailable": "An appeal review remains available for this case. Reconcile your business registration and beneficial owner details before preparing updated materials.",
     "rejectedAppealExhausted": "Online appeal attempts for this case have been used. Contact customer support if your legal entity structure has changed.",
+    "openVerificationAppealCta": "Open Business Verification to Submit Appeal",
     "toggleFormOpen": "Expand preflight materials form",
     "toggleFormClose": "Collapse preflight materials form"
+  },
+  "supplementItemLabels": {
+    "BUSINESS_REGISTRATION_PROOF": "Certified business registration extract",
+    "BENEFICIAL_OWNER_DECLARATION": "Signed ultimate beneficial owner declaration",
+    "ADDRESS_UTILITY_STATEMENT": "Operating address utility or lease statement within last 3 months",
+    "AUTHORIZED_SIGNATORY_LETTER": "Authorized signatory appointment letter"
   },
   "comparison": {
     "title": "Submitted Record vs. Local Preflight Draft",
@@ -193,7 +202,7 @@
     },
     "receipts": {
       "draftSavedTitle": "Preflight validation passed and local draft saved",
-      "draftSavedDesc": "Entity fields and license file specifications passed preflight checks and were saved in this browser. Formal submission will open once the external verification and sanctions screening channel is connected; official screening has not occurred and your trust tier remains unchanged.",
+      "draftSavedDesc": "Entity fields and license file specifications passed preflight checks and were saved in this browser. Open Business Verification to complete beneficial owner shares and submit your dossier for manual compliance review; your trust tier remains unchanged until review passes.",
       "draftSavedTimeLabel": "Draft saved at",
       "submittedTitle": "Verification materials submitted for review",
       "submittedDesc": "Your submission receipt has been recorded and queued for compliance review.",
