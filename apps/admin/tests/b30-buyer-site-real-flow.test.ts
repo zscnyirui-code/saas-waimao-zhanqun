@@ -13,6 +13,7 @@ import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { loadMigrations } from '../../../packages/db/src/migrations.ts'
 import { createPlatformBackendRuntime } from '../../../packages/orchestration/src/index.ts'
 import { createStorefrontWorker } from '../../storefront-worker/src/index.ts'
+import { POST as marketing } from '../src/app/api/r3/marketing/route'
 import { updateLivePageMeta } from '../src/app/api/seo/_lib/live-page-meta'
 import { publishReleaseAction } from '../src/app/editor/actions'
 import { publishLanguagesAction, saveOwnTextsAction } from '../src/app/site/languages/actions'
@@ -47,6 +48,7 @@ let stepMs = Date.parse('2026-12-20T10:00:00.000Z')
 let worker: ReturnType<typeof createStorefrontWorker>
 let runtime: ReturnType<typeof createPlatformBackendRuntime>
 let A: Seller
+let B: Seller
 
 const sql = <T = Record<string, unknown>>(text: string, params: unknown[] = []) =>
   fx.admin.transaction(async (tx) => {
@@ -118,6 +120,7 @@ beforeAll(async () => {
   })
   worker = createStorefrontWorker({ runtime, nowMs: () => now().getTime() })
   A = await seller('b30-a')
+  B = await seller('b30-b')
 }, 180_000)
 
 afterAll(async () => {
@@ -254,5 +257,46 @@ describe('an Arabic site', () => {
     await updateLivePageMeta(db, owner(A), terms.id, { ...meta, expectedVersion: terms.draft_version + 2, noindex: false })
     await publishLanguages(A)
     expect(await sitemap()).toContain('/ar/terms<')
+  }, 180_000)
+
+  it('a published article is listed at /resources, linked from the menu, described by its summary', async () => {
+    expect((await fetchPage(A, '/resources')).status).toBe(404)
+    await setSecondLocale(db, owner(A), null)
+    const repos = createPgDatabaseRepositories(db)
+    const draft = await repos.createDraftFactInDb({
+      ...owner(A),
+      subjectType: 'COMPANY',
+      subjectId: null,
+      attributeKey: 'moq',
+      origin: 'OWNER_INPUT',
+      value: { t: 'number', n: 80, unit: 'pcs' },
+    } as never)
+    const factId = (await repos.confirmFactInDb({ tenantId: A.tenantId, actor: { type: 'USER', id: A.userId }, factId: draft.id })).confirmed.id
+    const post = async (fields: Record<string, string>) => {
+      stepMs += 60_000
+      currentSession.mockResolvedValue(owner(A))
+      const form = new FormData()
+      for (const [k, v] of Object.entries(fields)) form.append(k, v)
+      return marketing(new Request(`${ORIGIN}/api/r3/marketing`, { method: 'POST', headers: { origin: ORIGIN, accept: 'application/json' }, body: form }))
+    }
+    const summary = 'Wiring routes for site teams.'
+    await post({ action: 'create_article', contentKind: 'APPLICATION_GUIDE', locale: 'en', title: 'Control Wiring Guide', summary, factIds: factId })
+    const [article] = await sql<{ id: string; slug: string }>('SELECT id::text AS id, slug FROM content_hub_article WHERE tenant_id = $1', [A.tenantId])
+    const done = await post({ action: 'one_click_publish_article', articleId: String(article?.id), factIds: factId })
+    expect([done.status, await done.clone().text()]).toEqual([303, ''])
+
+    const at = `/resources/${article?.slug}`
+    const list = await fetchPage(A, '/resources')
+    expect(list.status).toBe(200)
+    expect(list.html).toContain(`href="${at}"`)
+    expect(list.html).toContain(summary)
+    expect((await fetchPage(A, '/')).html).toContain('href="/resources"')
+    const page = (await fetchPage(A, at)).html
+    expect(page).toContain(`<meta name="description" content="${summary}">`)
+    expect(page).toContain('Minimum Order Quantity (MOQ)')
+    expect(readable(page)).not.toContain('>Moq<')
+    const [state] = await sql<{ status: string }>('SELECT status FROM content_hub_article WHERE id = $1', [article?.id])
+    expect(state?.status).toBe('PUBLISHED')
+    expect((await fetchPage(B, '/resources')).status).toBe(404)
   }, 180_000)
 })

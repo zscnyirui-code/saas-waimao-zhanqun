@@ -32,6 +32,7 @@ import {
   type ThemeOverrides,
   themeOverridesSchema,
 } from '@platform/sitespec'
+import { type PublishedArticle, withPublishedArticles } from '@/server/article-listing'
 import { savedInquiryForm, withoutHiddenFields } from '@/server/inquiry-form-compile'
 import type { AdminSession } from '@/server/session'
 import { ownTextTranslation, withOwnNameTranslation } from '@/server/site-own-texts'
@@ -627,6 +628,8 @@ export interface AssembledMerchantSitePayload {
   readonly certificateFacts?: ReadonlyMap<string, FactRecord>
   /** Facts for company figures the merchant set to "not on the website". */
   readonly hiddenFactIds?: ReadonlySet<string>
+  /** Content hub articles whose pages buyers may find from the site. */
+  readonly articles?: readonly PublishedArticle[]
 }
 
 export interface MerchantBuyerPagesCategorySource {
@@ -2044,8 +2047,17 @@ export async function assembleMerchantSiteSpecFromDb(params: {
           ).rows
         : []
 
+    // published ones, and the one this publish is putting live
+    const articleRows = await tx.query<{ pageId: string; summary: string }>(
+      `SELECT site_page_id::text AS "pageId", summary FROM content_hub_article
+        WHERE tenant_id = $1::uuid AND site_page_id IS NOT NULL AND (status = 'PUBLISHED' OR site_page_id = $2::uuid)
+        ORDER BY published_at DESC NULLS FIRST, id`,
+      [session.tenantId, params.activePage?.pageId ?? null],
+    )
+
     const siteRow = siteRes.rows[0] ?? null
     return {
+      articles: articleRows.rows,
       utcToday,
       tenant: tenantRes.rows[0] ?? null,
       site: siteRow && params.live ? { ...siteRow, settings: params.live.settings, locales: [...params.live.locales] } : siteRow,
@@ -3158,6 +3170,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     },
     certificateFacts,
     hiddenFactIds,
+    articles: snapshot.articles,
   }
 }
 
@@ -3268,7 +3281,7 @@ export async function compileAndCutoverStorefrontRelease(params: {
       trustLevel: assembled.trustLevel,
       servingState: assembled.servingState,
       today,
-      site,
+      site: withPublishedArticles(site, assembled.articles ?? [], confirmedFacts),
       theme: assembled.theme,
       confirmedFacts,
       assets: assembled.assets,
