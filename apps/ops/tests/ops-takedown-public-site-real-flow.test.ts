@@ -194,6 +194,11 @@ describe('Ops enforcement and the public site', () => {
     await asAdmin()
     await status('EMERGENCY_OFFLINE')
     await expectDown(503)
+    // the merchant's owner hears of it in the bell and by mail; the other tenant hears nothing
+    expect(
+      await rows(`SELECT n.tenant_id, n.user_id, d.channel, d.status FROM notification n
+                    JOIN notification_delivery d ON d.notification_id = n.id WHERE n.event_type = 'site.suspended'`),
+    ).toEqual([{ tenant_id: TENANT, user_id: OWNER, channel: 'EMAIL', status: 'QUEUED' }])
     await status('EMERGENCY_RESTORE')
     await expectOnline(HOST, TENANT)
     await expectOnline(OWN_DOMAIN, TENANT)

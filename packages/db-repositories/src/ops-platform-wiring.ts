@@ -780,6 +780,11 @@ function restoredSiteStatusForTrust(trustLevel: OpsTenantTrustLevel): OpsTenantS
   return trustLevel === 'T0' ? 'SUBDOMAIN_ONLY' : 'NORMAL'
 }
 
+/** Bell and mail to the owners and admins, in the transaction that takes the site offline. */
+async function notifySiteTakenOffline(tx: Tx, tenantId: string, causeId: string) {
+  await tx.query(`SELECT a6_emit($1::uuid, 'site.suspended', $2, '{}'::jsonb, ARRAY['member.manage'])`, [tenantId, `site.suspended:${causeId}`])
+}
+
 /**
  * 租户状态治理（应急下线开关 / 应急恢复 / 冻结双人复核申请 / 独立第二人复核生效 / 解冻恢复）：
  * - 全部写操作均在同一事务内登记 staff_action、更新 tenant（并经 trg_tenant_guards 同步本租户全部 edge_route）且写入不可篡改 audit_log；
@@ -941,6 +946,7 @@ export async function mutateOpsTenantGovernanceInDb(db: Db, input: OpsTenantGove
         if (!actionRow) throw new AppError('internal', 'Failed to record emergency takedown staff_action')
 
         await tx.query(`UPDATE tenant SET site_status = 'OFFLINE' WHERE id = $1::uuid`, [tenantId])
+        await notifySiteTakenOffline(tx, tenantId, actionRow.id)
 
         await appendPlatformBusinessAudit(tx, {
           tenantId,
@@ -1380,6 +1386,7 @@ export async function resolveOpsAbuseReportInDb(
         const tRes = await tx.query<{ status: OpsTenantStatus }>(`SELECT status FROM tenant WHERE id = $1::uuid FOR UPDATE`, [effectiveTenantId])
         if (tRes.rows[0] && tRes.rows[0].status !== 'CLOSED') {
           await tx.query(`UPDATE tenant SET site_status = 'OFFLINE' WHERE id = $1::uuid`, [effectiveTenantId])
+          await notifySiteTakenOffline(tx, effectiveTenantId, reportId)
           emergencyOfflineApplied = true
         }
       }

@@ -15,6 +15,7 @@ import {
   type OpsTenantRecord,
   submitOpsGovernanceClientRequest,
 } from './ops-live-client'
+import { emergencySwitchNotice } from './emergency-switch-notice'
 import { KpiCard, OpsDrawerDialog, OpsModalDialog, type OpsWorkbenchCopy, PolicyNotice, ResponsiveTable, StatusBadge } from './primitives'
 
 type OverviewQueueId = OpsOverviewQueueId
@@ -834,9 +835,7 @@ export function TenantsWorkbench({
         >
           <form onSubmit={handleEmergencySubmit} className="space-y-4" noValidate>
             <PolicyNotice tone="warn">
-              {isEn
-                ? 'This action immediately updates tenant.site_status, edge_route.site_status, and appends an immutable audit_log record.'
-                : '该操作将立即同步变更租户与边缘域名路由状态（edge_route），并写入不可篡改审计日志（audit_log）。'}
+              {emergencyTenant ? emergencySwitchNotice(emergencyTenant, isEn) : null}
             </PolicyNotice>
 
             <div>
