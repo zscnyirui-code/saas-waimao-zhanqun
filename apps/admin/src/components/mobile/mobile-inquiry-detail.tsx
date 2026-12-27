@@ -11,6 +11,7 @@ import { AssignColleague } from '../inquiries/assign-colleague'
 import { InquiryThread } from '../inquiries/inquiry-thread'
 import { InquiryInsightPanel } from '../inquiry-insight/inquiry-insight-panel'
 import { MobileInquiryMoreSheet } from './mobile-action-sheets'
+import { placeTemplate, TemplatePicker } from '@/app/inquiries/studio/template-picker'
 import en from './mobile-inquiries-messages.en.json'
 import zhCN from './mobile-inquiries-messages.zh-CN.json'
 
@@ -133,6 +134,8 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
   const sheetTriggerRef = useRef<HTMLButtonElement | null>(null)
   const subjectRef = useRef<HTMLInputElement | null>(null)
   const bodyRef = useRef<HTMLTextAreaElement | null>(null)
+  // where the cursor was when the body was last left, for a template inserted afterwards
+  const caretRef = useRef<number | null>(null)
   const reqSeqRef = useRef(0)
 
   const loadDetail = useCallback(async () => {
@@ -904,12 +907,26 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
                 />
               </div>
 
+              <TemplatePicker
+                locale={locale === 'en' ? 'en' : 'zh-CN'}
+                buyerName={detail.inquiry.buyerName}
+                buyerCompany={detail.inquiry.buyerCompany}
+                onInsert={(subject, body) => {
+                  if (subject) setDraftSubject((typed) => (typed.trim() ? typed : subject))
+                  setDraftBody((typed) => placeTemplate(typed, body, caretRef.current))
+                  setInvalidField(null)
+                }}
+              />
+
               <div className="space-y-1.5">
                 <label htmlFor="m-reply-body" className="block text-sm font-medium text-ink">
                   {copy.bodyLabel}
                 </label>
                 <textarea
                   ref={bodyRef}
+                  onBlur={(e) => {
+                    caretRef.current = e.target.selectionStart
+                  }}
                   id="m-reply-body"
                   name="body"
                   rows={5}

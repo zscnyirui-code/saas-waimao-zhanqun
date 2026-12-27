@@ -174,4 +174,52 @@ describe('batch 30 inquiries and customers', () => {
     vi.unstubAllGlobals()
   }, 60_000)
 
+
+  it('3. a template is added to the typed reply on the detail page, never over it', async () => {
+    ctx.session = { tenantId: TENANT, userId: OWNER }
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+    vi.stubGlobal('fetch', async (url: string) => {
+      if (url === `/api/merchant/inquiries/${MINE}`)
+        return readDetail(new Request(`http://admin.test${url}`), { params: Promise.resolve({ inquiryId: MINE }) })
+      if (url === '/api/replies/templates') return Response.json({ items: [{ id: 't1', name: 'Price', language: 'en' }], nextCursor: null })
+      if (url === '/api/replies/templates/t1') return Response.json({ subject: 'Template subject', body: '[price terms]' })
+      return Response.json({ code: 'not_found' }, { status: 404 })
+    })
+    const host = document.createElement('div')
+    document.body.append(host)
+    const root = createRoot(host)
+    await act(async () => root.render(createElement(MobileInquiryDetail, { inquiryId: MINE, locale: 'en' })))
+    const find = async <T extends Element>(selector: string) => {
+      await vi.waitFor(async () => {
+        await act(async () => {})
+        expect(host.querySelector(selector)).not.toBeNull()
+      }, 10_000)
+      return host.querySelector(selector) as T
+    }
+    const body = await find<HTMLTextAreaElement>('#m-reply-body')
+    const type = async (text: string) =>
+      act(async () => {
+        Object.getOwnPropertyDescriptor(Object.getPrototypeOf(body), 'value')?.set?.call(body, text)
+        body.dispatchEvent(new Event('input', { bubbles: true }))
+      })
+    await act(async () => (await find<HTMLButtonElement>('[data-template-picker-action="open"]')).click())
+    const insert = async () => act(async () => (await find<HTMLButtonElement>('[data-template-picker-action="insert"]')).click())
+
+    await type('Hello Ana.')
+    await insert()
+    await vi.waitFor(() => expect(body.value).toBe('Hello Ana.\n\n[price terms]'))
+
+    await type('AB')
+    await act(async () => {
+      body.focus()
+      body.setSelectionRange(1, 1)
+      body.blur()
+    })
+    await insert()
+    await vi.waitFor(() => expect(body.value).toBe('A[price terms]B'))
+    await act(async () => root.unmount())
+    host.remove()
+    vi.unstubAllGlobals()
+  }, 60_000)
+
 })
