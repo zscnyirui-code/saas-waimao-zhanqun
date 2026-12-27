@@ -1,22 +1,72 @@
 // B2-05, B2-06: a fact that needs evidence is confirmed only together with stored evidence. Real routes, real migrations.
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 const ctx = vi.hoisted(() => ({ session: null as { tenantId: string; userId: string } | null, getDb: vi.fn() }))
 vi.mock('@/server/db', () => ({ getDb: ctx.getDb }))
 vi.mock('@/server/session', () => ({ currentSession: async () => ctx.session, requireSession: async () => ctx.session }))
 
-import { isHighRiskOriginOrCertFact } from '@/app/facts/adjudicate/fact-adjudicate-model'
+import { POST as addSource } from '@/app/api/onboarding/sources/route'
 import { confirmMerchantDraftFact } from '@/server/merchant-catalog-ledger'
-import { callFactRoute, openFactEvidenceDb, type Session, type Workspace } from './fact-evidence-fixture'
+import { ADMIN_ORIGIN, callFactRoute, openFactEvidenceDb, type Session, type Workspace } from './fact-evidence-fixture'
 
 type StoredEvidenceView = { kind: string; fileName: string | null; reference: string | null; checkStatus: string }
-type FactView = { id: string; status: string; riskLevel: string; evidence?: StoredEvidenceView[] }
+type FactView = { id: string; attributeKey: string; status: string; riskLevel: string; evidence?: StoredEvidenceView[] }
 
 const REF = 'CO-VN-2026-88901'
+
+// Written out from B2-05 and B2-06, never computed from the rule under test.
+const NEEDS_EVIDENCE = [
+  // names the product produces itself: table import, industry packs, facts page
+  'certifications',
+  'origin_country',
+  'certificate_no',
+  'country_of_origin',
+  'iso_9001',
+  'iso9001',
+  'quality_system_standard',
+  'gmp_facility_standard',
+  // other spellings of the same claims
+  'certs',
+  'certificates',
+  'made_in',
+  'rohs_report',
+  'export_compliance',
+]
+const ORDINARY = [
+  // packages/industry-packs
+  'weight',
+  'moq',
+  'material',
+  'dimensions',
+  'model_number',
+  'wattage',
+  'input_voltage',
+  'rated_voltage_frequency',
+  'power_factor',
+  'beam_angle',
+  'lead_time_days',
+  'warranty_months',
+  'surface_finishing',
+  'packaging_spec',
+  'fabric_width_cm',
+  'max_lifting_height_m',
+  // merchants' own names, some with "ce", "iso" or "ul" inside a word
+  'voltage',
+  'housing_material',
+  'moq_default',
+  'workshop_summary',
+  'ceiling_mount',
+  'isolation_class',
+  'insulation_type',
+]
 
 describe('confirming a fact that needs evidence', () => {
   let env: Awaited<ReturnType<typeof openFactEvidenceDb>>
   let outsider: Workspace
+  const storage = mkdtempSync(join(tmpdir(), 'fact-evidence-'))
   let n = 0
   const fresh = () => env.workspace(`evidence-${++n}`)
 
@@ -29,13 +79,29 @@ describe('confirming a fact that needs evidence', () => {
   const withFile = (sourceFileId: string, reference = REF) => ({ evidence: { sourceFileId, reference } })
   const ledger = async (who: Session) => (await call(who, '/api/merchant/facts')).body.items as FactView[]
 
+  const upload = async (who: Session, fileName: string, mimeType: string, content: string) => {
+    ctx.session = who
+    const bytes = Buffer.from(content)
+    const res = await addSource(
+      new Request(`${ADMIN_ORIGIN}/api/onboarding/sources`, {
+        method: 'POST',
+        headers: { origin: ADMIN_ORIGIN, 'content-type': 'application/json' },
+        body: JSON.stringify({ kind: 'file', fileName, fileSizeBytes: bytes.length, mimeType, contentBase64: bytes.toString('base64') }),
+      }),
+    )
+    return { status: res.status, source: ((await res.json()) as { source: { id: string; status: string } }).source }
+  }
+
   beforeAll(async () => {
+    vi.stubEnv('STOREFRONT_STATIC_ROOT', storage)
     env = await openFactEvidenceDb()
     ctx.getDb.mockResolvedValue(env.db)
     outsider = await env.workspace('evidence-outsider')
   }, 180_000)
   afterAll(async () => {
+    vi.unstubAllEnvs()
     await env?.tdb.close()
+    rmSync(storage, { recursive: true, force: true })
   })
 
   it('stores the picked file and the number, then confirms, and the ledger still shows both', async () => {
@@ -83,25 +149,65 @@ describe('confirming a fact that needs evidence', () => {
     expect(await env.sql('SELECT 1 FROM certificate WHERE tenant_id = $1', [ws.OWNER.tenantId])).toEqual([])
   })
 
-  it('refuses without evidence, by the same rule the page uses, and leaves ordinary facts alone', async () => {
+  it.each(NEEDS_EVIDENCE)('refuses %s without evidence and leaves it a draft', async (key) => {
     const ws = await fresh()
-    const keys = ['country_of_origin', 'made_in', 'certificate_no', 'rohs_report', 'export_compliance', 'workshop_summary', 'moq_default', 'housing_material']
-    const seen: Record<string, unknown> = {}
-    const wanted: Record<string, unknown> = {}
-    for (const key of keys) {
-      const id = await env.draft(ws, key, 'as stated')
-      const needs = isHighRiskOriginOrCertFact({ attributeKey: key, riskLevel: 'MEDIUM' })
-      const res = await confirm(ws.OWNER, id)
-      seen[key] = [res.status, res.body.reason ?? null, await env.status(id)]
-      wanted[key] = needs ? [409, 'evidence_required', 'DRAFT'] : [200, null, 'CONFIRMED']
-    }
-    expect(seen).toEqual(wanted)
+    const id = await env.draft(ws, key, 'as stated')
+    expect(await confirm(ws.OWNER, id)).toMatchObject({ status: 409, body: { code: 'conflict', reason: 'evidence_required' } })
+    expect(await env.status(id)).toBe('DRAFT')
     expect(await env.evidenceTotal(ws)).toBe(0)
+  })
 
-    // the server function itself refuses, not only this route
+  it.each(ORDINARY)('confirms %s without evidence', async (key) => {
+    const ws = await fresh()
+    const id = await env.draft(ws, key, 'as stated')
+    expect(await confirm(ws.OWNER, id)).toMatchObject({ status: 200, body: { fact: { id, status: 'CONFIRMED' } } })
+    expect(await env.status(id)).toBe('CONFIRMED')
+    expect(await env.evidenceTotal(ws)).toBe(0)
+  })
+
+  it('refuses in the server function itself, not only in this route', async () => {
+    const ws = await fresh()
     const direct = await env.draft(ws, 'place_of_origin', 'Vietnam')
     await expect(confirmMerchantDraftFact(env.db, ws.OWNER, direct)).rejects.toMatchObject({ code: 'conflict' })
     expect(await env.status(direct)).toBe('DRAFT')
+  })
+
+  it('holds back certifications and origin read from an uploaded table until a file and a number are given', async () => {
+    const ws = await fresh()
+    const table = await upload(
+      ws.OWNER,
+      'catalogue.csv',
+      'text/csv',
+      'Model,Product Name,Certifications,Country of Origin,Weight (g)\nHB-200,High bay light,"CE, RoHS",Vietnam,1800\n',
+    )
+    expect(table).toMatchObject({ status: 201, source: { status: 'DONE' } })
+
+    const facts = await ledger(ws.OWNER)
+    const answers: Record<string, unknown> = {}
+    for (const fact of facts) {
+      expect(fact.status, fact.attributeKey).toBe('DRAFT')
+      const res = await confirm(ws.OWNER, fact.id)
+      answers[fact.attributeKey] = [res.status, res.body.reason ?? null, await env.status(fact.id)]
+    }
+    expect(facts).toHaveLength(Object.keys(answers).length) // no attribute twice, so no answer was overwritten
+    expect(answers).toEqual({
+      certifications: [409, 'evidence_required', 'DRAFT'],
+      origin_country: [409, 'evidence_required', 'DRAFT'],
+      weight: [200, null, 'CONFIRMED'],
+    })
+    expect(await env.evidenceTotal(ws)).toBe(0)
+
+    const report = await upload(ws.OWNER, 'ce-report.pdf', 'application/pdf', '%PDF-1.4 test report')
+    expect(report.status).toBe(201)
+    const id = String(facts.find((f) => f.attributeKey === 'certifications')?.id)
+    expect(await confirm(ws.OWNER, id, withFile(report.source.id, 'CE-2026-5509'))).toMatchObject({
+      status: 200,
+      body: { fact: { id, status: 'CONFIRMED' } },
+    })
+    expect(await env.evidence(id)).toMatchObject([
+      { tenant_id: ws.OWNER.tenantId, source_file_id: report.source.id, note: 'CE-2026-5509', check_status: 'PENDING', created_by: ws.OWNER.userId },
+    ])
+    expect(await env.evidenceTotal(ws)).toBe(1)
   })
 
   it('does not take the file a value was read from as its evidence', async () => {
