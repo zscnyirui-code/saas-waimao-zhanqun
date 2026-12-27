@@ -457,7 +457,10 @@ export function EditorClient({
     setPanel(request)
     setBusyKind('preview')
     setBusy(true)
-    const r = await previewAction(d, locale, overrides).catch((e: unknown) => ({ ok: false as const, message: String(e) }))
+    const r = await (persisted?.openedById && persistedPageId
+      ? previewAction(d, locale, overrides, persistedPageId)
+      : previewAction(d, locale, overrides)
+    ).catch((e: unknown) => ({ ok: false as const, message: String(e) }))
     setBusy(false)
     const result: PreviewRequest['result'] = r.ok ? { kind: 'preview', html: r.html } : { kind: 'previewError', message: r.message }
     setPanel((current) => (current === request ? { ...request, result } : current))

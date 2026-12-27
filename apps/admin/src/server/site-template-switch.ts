@@ -1,10 +1,25 @@
-// /site/templates: switch the site's base theme or its inquiry accent. Writes site.settings only, which is the draft;
-// the live site keeps site_release.settings_snapshot until the next publish.
-import { AppError } from '@platform/core'
-import type { Db } from '@platform/db'
+// /site/templates: switch the site's base template suite (materializing promised 8-page draft suite & rearranging draft blocks)
+// or update its inquiry accent preset. Writes draft tables (site.settings + draft page/page_version) only; never auto-publishes live.
+import { AppError, isSiteLocale, type SiteLocale } from '@platform/core'
+import type { Db, Tx } from '@platform/db'
+import { FULL_BUILTIN_SITE_TEMPLATES } from '@platform/renderer/builtin-site-templates'
 import { ALL_BUILTIN_THEMES, getBuiltinThemeById } from '@platform/renderer/builtin-themes'
-import { applyOverrides, checkContrast, type ThemeOverrides, themeOverridesSchema } from '@platform/sitespec'
+import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
+import {
+  applyOverrides,
+  checkContrast,
+  coreRegistry,
+  normalizeStoredDocument,
+  type PageData,
+  type PageType,
+  SINGLETON_PAGE_TYPES,
+  type ThemeOverrides,
+  themeOverridesSchema,
+} from '@platform/sitespec'
 import { z } from 'zod'
+import { fromPuckData } from '@/editor/puck-data'
+import { walkAll } from '@/editor/tree'
+import { countInquiryEntries, insertVersion } from './pages.ts'
 import type { AdminSession } from './session.ts'
 
 // Each pair meets 4.5:1.
@@ -27,8 +42,284 @@ export const templateSwitchSchema = z.strictObject({
   baseUpdatedAt: z.string(),
 })
 
+type TemplateSuitePageKind = 'home' | 'products' | 'product' | 'factory' | 'certifications' | 'oem' | 'resources' | 'contact'
+
+interface TemplateSuitePageDescriptor {
+  readonly kind: TemplateSuitePageKind
+  readonly route: string
+  readonly pageType: PageType
+  readonly titleEn: string
+  readonly titleZh: string
+  readonly requiresInquiryForm: boolean
+}
+
+const TEMPLATE_SUITE_PAGES: readonly TemplateSuitePageDescriptor[] = [
+  { kind: 'home', route: '/', pageType: 'HOME', titleEn: 'Home', titleZh: '首页', requiresInquiryForm: true },
+  { kind: 'products', route: '/products', pageType: 'CUSTOM', titleEn: 'Product Catalog', titleZh: '产品目录', requiresInquiryForm: false },
+  { kind: 'product', route: '/products/flagship', pageType: 'CUSTOM', titleEn: 'Product Detail', titleZh: '产品详情', requiresInquiryForm: true },
+  { kind: 'factory', route: '/factory', pageType: 'FACTORY', titleEn: 'Company Profile', titleZh: '企业介绍', requiresInquiryForm: false },
+  {
+    kind: 'certifications',
+    route: '/certifications',
+    pageType: 'CUSTOM',
+    titleEn: 'Quality & Certifications',
+    titleZh: '质量认证',
+    requiresInquiryForm: false,
+  },
+  { kind: 'oem', route: '/oem', pageType: 'OEM', titleEn: 'Case Showcase & OEM', titleZh: '案例展示与定制', requiresInquiryForm: false },
+  { kind: 'resources', route: '/resources', pageType: 'FAQ', titleEn: 'FAQ & Resources', titleZh: '常见问答', requiresInquiryForm: false },
+  { kind: 'contact', route: '/contact', pageType: 'CONTACT', titleEn: 'Contact & Inquiry', titleZh: '联系询盘', requiresInquiryForm: true },
+]
+
 const accentPreset = (overrides: ThemeOverrides) => Object.entries(ACCENTS).find(([, hex]) => hex === overrides.color?.accent)?.[0]
 export const REVISION = `to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`
+
+function nextUniqueBlockId(baseId: string, usedIds: Set<string>): string {
+  if (!usedIds.has(baseId)) {
+    usedIds.add(baseId)
+    return baseId
+  }
+  let n = 2
+  while (usedIds.has(`${baseId}-${n}`)) n += 1
+  const candidate = `${baseId}-${n}`
+  usedIds.add(candidate)
+  return candidate
+}
+
+function buildStarterTemplateBlock(params: {
+  readonly blockType: string
+  readonly baseId: string
+  readonly usedIds: Set<string>
+  readonly pageMeta: TemplateSuitePageDescriptor
+  readonly locale: SiteLocale
+}): PageData['content'][number] | null {
+  const { blockType, baseId, usedIds, pageMeta, locale } = params
+  if (blockType === 'Header' || blockType === 'Footer') return null
+  const def = FULL_BLOCK_REGISTRY.get(blockType)
+  if (!def) return null
+  const defaults = structuredClone(def.defaults) as Record<string, unknown>
+  const isZh = locale.startsWith('zh')
+
+  if (blockType === 'PageHeader') {
+    defaults.title = isZh ? pageMeta.titleZh : pageMeta.titleEn
+  } else if (blockType === 'Hero') {
+    defaults.headline = isZh ? `${pageMeta.titleZh} · 源头工厂外贸直供` : `${pageMeta.titleEn} · Direct Export Manufacturing`
+  } else if (blockType === 'InquiryForm') {
+    defaults.title = isZh ? '获取报价与工程方案' : 'Request a Quote'
+    defaults.submitLabel = isZh ? '发送询盘' : 'Send Inquiry'
+    defaults.successMessage = isZh ? '感谢询盘，我们将尽快与您联系。' : 'Thank you. Our team will respond shortly.'
+    defaults.consentText = isZh
+      ? '提交即同意我们仅在回复本次商务询盘范围内处理您的联系方式。'
+      : 'By submitting this form you agree that we process your contact details to reply.'
+  }
+
+  const id = nextUniqueBlockId(baseId, usedIds)
+  return {
+    type: blockType,
+    props: {
+      ...defaults,
+      id,
+      _v: def.version ?? 1,
+    } as PageData['content'][number]['props'],
+  }
+}
+
+function buildTemplateLocalePageData(params: {
+  readonly industry: string
+  readonly pageMeta: TemplateSuitePageDescriptor
+  readonly templateBlockTypes: readonly string[]
+  readonly existingPage: PageData | undefined
+  readonly locale: SiteLocale
+  readonly rearrangeBlocks: boolean
+}): PageData {
+  const { industry, pageMeta, templateBlockTypes, existingPage, locale, rearrangeBlocks } = params
+  const isZh = locale.startsWith('zh')
+  const industrySlug = industry.replace(/[^a-z0-9]+/gi, '-').toLowerCase() || 'suite'
+  const effectiveTypes = templateBlockTypes.filter((t) => t !== 'Header' && t !== 'Footer' && FULL_BLOCK_REGISTRY.has(t))
+
+  if (existingPage && !rearrangeBlocks) {
+    return existingPage
+  }
+
+  const usedIds = new Set<string>()
+  const existingByType = new Map<string, PageData['content'][number][]>()
+  const existingTopLevel = existingPage && Array.isArray(existingPage.content) ? existingPage.content : []
+
+  if (existingPage) {
+    walkAll(existingTopLevel as unknown[], (blk) => {
+      if (typeof blk.props.id === 'string') usedIds.add(blk.props.id)
+    })
+    for (const blk of existingTopLevel) {
+      const bucket = existingByType.get(blk.type) ?? []
+      bucket.push(blk)
+      existingByType.set(blk.type, bucket)
+    }
+  }
+
+  const consumedRefs = new Set<PageData['content'][number]>()
+  const content: PageData['content'][number][] = []
+
+  effectiveTypes.forEach((bType, idx) => {
+    const bucket = existingByType.get(bType)
+    const reused = bucket?.shift()
+    if (reused) {
+      consumedRefs.add(reused)
+      content.push(reused)
+      return
+    }
+    const created = buildStarterTemplateBlock({
+      blockType: bType,
+      baseId: `tpl-${industrySlug}-${pageMeta.kind}-${idx + 1}`,
+      usedIds,
+      pageMeta,
+      locale,
+    })
+    if (created) content.push(created)
+  })
+
+  for (const blk of existingTopLevel) {
+    if (!consumedRefs.has(blk)) {
+      content.push(blk)
+    }
+  }
+
+  const hasCoreInquiryEntry = content.some((b) => {
+    const props = b.props as Record<string, unknown>
+    return props.hidden !== true && Boolean(coreRegistry.get(b.type)?.inquiryEntry)
+  })
+  const neededInquiry = pageMeta.requiresInquiryForm || (existingPage ? countInquiryEntries(existingPage) > 0 : false)
+  if (neededInquiry && (!hasCoreInquiryEntry || countInquiryEntries({ root: { props: { title: pageMeta.titleEn } }, content } as PageData) === 0)) {
+    const inquiryBlk = buildStarterTemplateBlock({
+      blockType: 'InquiryForm',
+      baseId: `tpl-${industrySlug}-${pageMeta.kind}-inquiry`,
+      usedIds,
+      pageMeta,
+      locale,
+    })
+    if (inquiryBlk) content.push(inquiryBlk)
+  }
+
+  const candidate: PageData = {
+    root: existingPage?.root?.props?.title
+      ? existingPage.root
+      : {
+          props: {
+            title: isZh ? pageMeta.titleZh : pageMeta.titleEn,
+          },
+        },
+    content,
+  }
+
+  const validated = fromPuckData(candidate, FULL_BLOCK_REGISTRY)
+  if (!validated.ok) {
+    throw new AppError('validation_failed', validated.issues.join('; '))
+  }
+  return validated.page
+}
+
+async function materializeTemplateSuitePagesInTx(params: {
+  readonly tx: Tx
+  readonly session: AdminSession
+  readonly siteId: string
+  readonly industry: string
+  readonly siteLocales: readonly SiteLocale[]
+  readonly rearrangeBlocks: boolean
+}): Promise<void> {
+  const { tx, session, siteId, industry, siteLocales, rearrangeBlocks } = params
+  const matchedTemplate = FULL_BUILTIN_SITE_TEMPLATES.find((tpl) => tpl.industry === industry) ?? FULL_BUILTIN_SITE_TEMPLATES[0]
+  if (!matchedTemplate) return
+
+  const existingRes = await tx.query<{
+    id: string
+    route: string
+    page_type: string
+    draft_version: number
+    draft_data: { schemaVersion: number; locales: Record<string, PageData> } | null
+  }>(
+    `SELECT id, route, page_type, draft_version, draft_data
+       FROM page
+      WHERE tenant_id = $1::uuid AND site_id = $2::uuid
+      ORDER BY created_at ASC, id ASC
+      FOR UPDATE`,
+    [session.tenantId, siteId],
+  )
+  const existingPages = existingRes.rows
+
+  for (const pageMeta of TEMPLATE_SUITE_PAGES) {
+    const tplPage = matchedTemplate.pages.find((p) => p.kind === pageMeta.kind)
+    const templateBlockTypes = (tplPage?.blocks ?? []).map((b) => b.blockType).filter((t): t is string => typeof t === 'string')
+
+    const existing =
+      existingPages.find((r) => r.route === pageMeta.route) ??
+      ((SINGLETON_PAGE_TYPES as readonly string[]).includes(pageMeta.pageType) ? existingPages.find((r) => r.page_type === pageMeta.pageType) : undefined)
+
+    if (existing) {
+      const normalizedOld = normalizeStoredDocument(existing.draft_data) ?? {
+        schemaVersion: 1,
+        locales: {} as Record<string, PageData>,
+      }
+      const nextLocales: Record<string, PageData> = { ...normalizedOld.locales }
+      let mutated = false
+      for (const loc of siteLocales) {
+        const oldLocalePage = normalizedOld.locales[loc]
+        if (oldLocalePage && !rearrangeBlocks) continue
+        const nextLocalePage = buildTemplateLocalePageData({
+          industry: matchedTemplate.industry,
+          pageMeta,
+          templateBlockTypes,
+          existingPage: oldLocalePage,
+          locale: loc,
+          rearrangeBlocks,
+        })
+        if (JSON.stringify(nextLocalePage) !== JSON.stringify(oldLocalePage)) {
+          nextLocales[loc] = nextLocalePage
+          mutated = true
+        }
+      }
+      if (mutated) {
+        const nextDoc = { schemaVersion: normalizedOld.schemaVersion ?? 1, locales: nextLocales }
+        const nextVersion = existing.draft_version + 1
+        await tx.query(`UPDATE page SET draft_data = $1::jsonb, draft_version = $2 WHERE id = $3::uuid AND tenant_id = $4::uuid`, [
+          JSON.stringify(nextDoc),
+          nextVersion,
+          existing.id,
+          session.tenantId,
+        ])
+        await insertVersion(tx, session, existing.id, nextVersion, nextDoc)
+      }
+    } else {
+      const localesMap: Record<string, PageData> = {}
+      for (const loc of siteLocales) {
+        localesMap[loc] = buildTemplateLocalePageData({
+          industry: matchedTemplate.industry,
+          pageMeta,
+          templateBlockTypes,
+          existingPage: undefined,
+          locale: loc,
+          rearrangeBlocks: true,
+        })
+      }
+      const doc = { schemaVersion: 1, locales: localesMap }
+      const inserted = await tx.query<{ id: string }>(
+        `INSERT INTO page (tenant_id, site_id, route, page_type, status, draft_data, draft_version)
+         VALUES ($1::uuid, $2::uuid, $3, $4, 'DRAFT', $5::jsonb, 1)
+         RETURNING id`,
+        [session.tenantId, siteId, pageMeta.route, pageMeta.pageType, JSON.stringify(doc)],
+      )
+      const newPageId = inserted.rows[0]?.id
+      if (newPageId) {
+        await insertVersion(tx, session, newPageId, 1, doc)
+        existingPages.push({
+          id: newPageId,
+          route: pageMeta.route,
+          page_type: pageMeta.pageType,
+          draft_version: 1,
+          draft_data: doc,
+        })
+      }
+    }
+  }
+}
 
 // Publishing reads only settings.theme and falls back to the industry's first theme, so a site that has never saved
 // settings is switchable too.
@@ -62,8 +353,8 @@ export async function saveSiteTemplate(db: Db, session: AdminSession, siteId: st
     const allowed = await tx.query("SELECT 1 WHERE app_member_can($1::uuid, 'page.edit', 'write')", [session.tenantId])
     if (!allowed.rows.length) throw new AppError('forbidden', 'page edit access required')
     const row = (
-      await tx.query<{ settings: unknown; revision: string }>(
-        `SELECT settings, ${REVISION} AS revision FROM site WHERE id = $1 AND tenant_id = $2 FOR UPDATE`,
+      await tx.query<{ settings: unknown; default_locale?: string; locales?: string[]; revision: string }>(
+        `SELECT settings, default_locale, locales, ${REVISION} AS revision FROM site WHERE id = $1 AND tenant_id = $2 FOR UPDATE`,
         [siteId, session.tenantId],
       )
     ).rows[0]
@@ -73,8 +364,25 @@ export async function saveSiteTemplate(db: Db, session: AdminSession, siteId: st
     const next =
       input.mode === 'accent_only'
         ? { ...overrides, color: { ...overrides.color, accent: ACCENTS[input.inquiryAccentPreset], onAccent: ON_ACCENT } }
-        : overrides
+        : checkContrast(applyOverrides(theme.tokens, overrides)).length === 0
+          ? overrides
+          : {}
     if (checkContrast(applyOverrides(theme.tokens, next)).length) throw new AppError('validation_failed', 'contrast below 4.5:1')
+
+    if (input.mode === 'switch_template' && input.rearrangeBlocks) {
+      const enabledLocales = (Array.isArray(row.locales) ? row.locales : []).filter((l): l is SiteLocale => isSiteLocale(l))
+      const fallbackLocale: SiteLocale = isSiteLocale(row.default_locale) ? row.default_locale : 'en'
+      const siteLocales = enabledLocales.length > 0 ? [...new Set(enabledLocales)] : [fallbackLocale]
+      await materializeTemplateSuitePagesInTx({
+        tx,
+        session,
+        siteId,
+        industry: theme.industry,
+        siteLocales,
+        rearrangeBlocks: input.rearrangeBlocks,
+      })
+    }
+
     const updated = await tx.query<{ revision: string }>(
       `UPDATE site SET settings = coalesce(settings, jsonb_build_object('schemaVersion', 1, 'defaultLocale', default_locale, 'locales', to_jsonb(locales)))
          || jsonb_build_object('theme', $3::jsonb)

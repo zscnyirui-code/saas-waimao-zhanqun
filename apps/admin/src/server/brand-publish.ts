@@ -23,6 +23,7 @@ import {
   assembleMerchantSiteSpecFromDb,
   compileAndCutoverStorefrontRelease,
   getDefaultStorefrontPublishBundle,
+  parseReleaseVisualSnapshot,
   type StorefrontPublishTarget,
 } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
@@ -39,8 +40,9 @@ type Lang = keyof (typeof TONE_PRESETS)[BrandTone]
 /** The pages of the main site's live release: what visitors see now, never unpublished drafts. */
 export async function loadLivePages(db: Db, session: AdminSession) {
   const row = await asMember(db, session, async (tx) => {
-    const res = await tx.query<{ site_id: string; home_id: string | null; spec: { locale?: unknown; pages?: unknown } }>(
+    const res = await tx.query<{ site_id: string; settings_snapshot: unknown; home_id: string | null; spec: { locale?: unknown; pages?: unknown } }>(
       `SELECT s.id AS site_id,
+              r.settings_snapshot,
               (SELECT p.id FROM page p WHERE p.tenant_id = s.tenant_id AND p.site_id = s.id AND p.page_type = 'HOME' ORDER BY p.created_at, p.id LIMIT 1) AS home_id,
               v.spec
          FROM site s
@@ -52,7 +54,11 @@ export async function loadLivePages(db: Db, session: AdminSession) {
     return res.rows[0]
   })
   if (!row || !Array.isArray(row.spec.pages)) throw new BrandFailure('main_site_unpublished')
-  return { siteId: row.site_id, ...pagesOfSpec(row.spec, row.home_id) }
+  return {
+    siteId: row.site_id,
+    ...pagesOfSpec(row.spec, row.home_id),
+    visualSnapshot: parseReleaseVisualSnapshot(row.spec, row.settings_snapshot),
+  }
 }
 
 /** The page documents a stored release specification was published with. */
@@ -178,6 +184,7 @@ async function compileBrandSite(db: Db, session: AdminSession, brandId: string):
     activeLocale: live.locale,
     storefrontTarget: target,
     publishedDocs: live.docs,
+    visualSnapshot: live.visualSnapshot,
   })
   const sha256 = createHash('sha256').update(logo.bytes).digest('hex')
   await compileAndCutoverStorefrontRelease({
