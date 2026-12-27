@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C1-BUYER-PAGES-ONLY-REAL-CONTENT",
+      "title": "Buyer pages show only confirmed content, translate system labels, readable header links, basket cleared after confirmed send",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "C1",
+      "deps": [],
+      "accept": "A new merchant's published site neither publishes nor links factory, OEM or downloads pages or process steps nobody provided; buyer page menu follows the site menu; platform-written labels follow the page language (en, zh-CN, zh-TW, ar) without touching merchant wording; company name and language links use the theme text colour; the basket is emptied only on a durable receipt."
+    },
+    {
+      "op": "task_note",
+      "id": "C1-BUYER-PAGES-ONLY-REAL-CONTENT",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-26",
+      "task": "C1-BUYER-PAGES-ONLY-REAL-CONTENT",
+      "title": "Buyer pages show only confirmed content, translate system labels, readable header links, basket cleared after confirmed send",
+      "summary": "Removed invented QC stages and engineering steps from the merchant buyer-page input; unbacked buyer pages are dropped at site assembly; buyer menu copies the site header menu; system labels localized at compile; header link CSS; basket cleared on confirmed receipt. Tests: apps/renderer/tests/c1-buyer-site-real-content.test.ts, apps/admin/tests/c1-buyer-pages-only-real-content.test.ts."
+    }
+  ]
+}

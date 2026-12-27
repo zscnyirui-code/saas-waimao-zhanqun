@@ -1378,7 +1378,7 @@ const QUICK_INQUIRY_JS = [
   '.then(r=>r.json().catch(()=>null).then(d=>{renew();',
   'if(!r.ok){show("error",r.status===403?f.dataset.msgForbidden:r.status===429?f.dataset.msgRatelimited:f.dataset.msgRejected);return;}',
   'const ref=d&&typeof d.receiptRef==="string"&&/^INQ-[0-9A-F]{16}$/.test(d.receiptRef)?d.receiptRef:"";',
-  'if(ref){sent="";show("accepted",f.dataset.msgAccepted.replace("{ref}",ref));}else show("unconfirmed",f.dataset.msgUnconfirmed);}))',
+  'if(ref){sent="";if(f.basketSent)f.basketSent();show("accepted",f.dataset.msgAccepted.replace("{ref}",ref));}else show("unconfirmed",f.dataset.msgUnconfirmed);}))',
   '.catch(()=>{renew();show("unconfirmed",f.dataset.msgUnconfirmed);});',
   '});})();',
 ].join('')
@@ -1565,6 +1565,8 @@ export function renderInquiryBasketPage(input: InquiryBasketPageInput): Rendered
     'syncCounts();',
     '};',
     'if(items.length>0||dirty||addRaw)render();else syncCounts();',
+    // Called only for a confirmed receipt, so a reload cannot send the same products again
+    'const form=document.querySelector("form[data-basket-form]");if(form)form.basketSent=()=>{items=[];writeJson(storeKey,items);render();};',
     '})();',
   ].join('')
 
@@ -1710,13 +1712,23 @@ export function renderFactoryCapabilitiesPage(input: FactoryCapabilitiesPageInpu
     `<h1>${escapeHtml(copy.factoryTitle)}</h1>`,
     `<p class="bt-subtitle">${escapeHtml(copy.factorySubtitle)}</p>`,
     `</section>`,
-    `<section class="bt-section" aria-label="${escapeHtml(copy.factoryKpisLabel)}"><div class="bt-grid">${metricsHtml}</div></section>`,
-    `<section class="bt-section" aria-label="${escapeHtml(copy.factoryQcTitle)}"><h2>${escapeHtml(copy.factoryQcTitle)}</h2><div class="bt-grid-2">${qcHtml}</div></section>`,
-    `<section class="bt-section bt-card" aria-label="${escapeHtml(copy.factoryCertTitle)}">`,
-    `<h2>${escapeHtml(copy.factoryCertTitle)}</h2>`,
-    `<div class="bt-alert"><p style="margin:0">${escapeHtml(copy.factoryCertPolicy)}</p></div>`,
-    `<div class="bt-table-wrap"><table class="bt-table"><thead><tr><th>${escapeHtml(copy.certColName)}</th><th>${escapeHtml(copy.certColNumber)}</th><th>${escapeHtml(copy.certColIssuer)}</th><th>${escapeHtml(copy.certColValidUntil)}</th><th>${escapeHtml(copy.certColReport)}</th></tr></thead><tbody>${certRows}</tbody></table></div>`,
-    `</section>`,
+    ...(metricsHtml
+      ? [`<section class="bt-section" aria-label="${escapeHtml(copy.factoryKpisLabel)}"><div class="bt-grid">${metricsHtml}</div></section>`]
+      : []),
+    ...(qcHtml
+      ? [
+          `<section class="bt-section" aria-label="${escapeHtml(copy.factoryQcTitle)}"><h2>${escapeHtml(copy.factoryQcTitle)}</h2><div class="bt-grid-2">${qcHtml}</div></section>`,
+        ]
+      : []),
+    ...(certRows
+      ? [
+          `<section class="bt-section bt-card" aria-label="${escapeHtml(copy.factoryCertTitle)}">`,
+          `<h2>${escapeHtml(copy.factoryCertTitle)}</h2>`,
+          `<div class="bt-alert"><p style="margin:0">${escapeHtml(copy.factoryCertPolicy)}</p></div>`,
+          `<div class="bt-table-wrap"><table class="bt-table"><thead><tr><th>${escapeHtml(copy.certColName)}</th><th>${escapeHtml(copy.certColNumber)}</th><th>${escapeHtml(copy.certColIssuer)}</th><th>${escapeHtml(copy.certColValidUntil)}</th><th>${escapeHtml(copy.certColReport)}</th></tr></thead><tbody>${certRows}</tbody></table></div>`,
+          `</section>`,
+        ]
+      : []),
   ].join('\n')
 
   return renderDocument({
@@ -1766,7 +1778,11 @@ export function renderOemOdmEngineeringPage(input: OemOdmEngineeringPageInput): 
     `<h1>${escapeHtml(copy.oemTitle)}</h1>`,
     `</section>`,
     `<div class="bt-layout-2col">`,
-    `<section aria-label="${escapeHtml(copy.oemProcessTitle)}"><h2>${escapeHtml(copy.oemProcessTitle)}</h2><div class="bt-grid" style="grid-template-columns:1fr">${stepsHtml}</div></section>`,
+    ...(stepsHtml
+      ? [
+          `<section aria-label="${escapeHtml(copy.oemProcessTitle)}"><h2>${escapeHtml(copy.oemProcessTitle)}</h2><div class="bt-grid" style="grid-template-columns:1fr">${stepsHtml}</div></section>`,
+        ]
+      : []),
     `<section class="bt-card" aria-label="${escapeHtml(copy.oemFormTitle)}">`,
     `<h2>${escapeHtml(copy.oemFormTitle)}</h2>`,
     `<form method="post" action="${escapeHtml(formAction)}" data-entry-kind="QUOTE_FORM" ${inquiryFormAttrs(copy)}>`,
@@ -1840,21 +1856,24 @@ export function renderTechnicalDownloadsFaqPage(input: TechnicalDownloadsFaqPage
         }
       : undefined
 
+  // With questions only, the page promises no files
+  const hasFiles = input.downloads.length > 0
+  const title = hasFiles ? copy.downloadsTitle : copy.faqTitle
   const mainHtml = [
     `<section class="bt-page-head">`,
-    `<p class="bt-eyebrow">${escapeHtml(copy.downloadsEyebrow)}</p>`,
-    `<h1>${escapeHtml(copy.downloadsTitle)}</h1>`,
-    `<p class="bt-subtitle">${escapeHtml(copy.downloadsSubtitle)}</p>`,
+    ...(hasFiles ? [`<p class="bt-eyebrow">${escapeHtml(copy.downloadsEyebrow)}</p>`] : []),
+    `<h1>${escapeHtml(title)}</h1>`,
+    ...(hasFiles ? [`<p class="bt-subtitle">${escapeHtml(copy.downloadsSubtitle)}</p>`] : []),
     `</section>`,
-    `<section class="bt-section" aria-label="${escapeHtml(copy.downloadsTitle)}"><div class="bt-grid">${downloadsHtml}</div></section>`,
-    `<section class="bt-section" aria-label="${escapeHtml(copy.faqTitle)}"><h2>${escapeHtml(copy.faqTitle)}</h2>${faqHtml}</section>`,
+    ...(hasFiles ? [`<section class="bt-section" aria-label="${escapeHtml(copy.downloadsTitle)}"><div class="bt-grid">${downloadsHtml}</div></section>`] : []),
+    ...(faqHtml ? [`<section class="bt-section" aria-label="${escapeHtml(copy.faqTitle)}"><h2>${escapeHtml(copy.faqTitle)}</h2>${faqHtml}</section>`] : []),
   ].join('\n')
 
   return renderDocument({
     pageId: 'B09_DOWNLOADS_FAQ',
     figmaNodeId: '55:330',
-    title: copy.downloadsTitle,
-    description: copy.downloadsSubtitle,
+    title,
+    description: hasFiles ? copy.downloadsSubtitle : title,
     shell: { ...input, activeNav: 'downloads' },
     mainHtml,
     jsonLd: faqJsonLd,
