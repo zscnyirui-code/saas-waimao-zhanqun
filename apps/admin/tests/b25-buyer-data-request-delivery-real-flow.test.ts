@@ -19,6 +19,7 @@ vi.mock('@/server/db', () => ({ getDb: ctx.getDb }))
 vi.mock('@/server/session', () => ({ currentSession: async () => ctx.session }))
 
 import { GET as bell } from '@/app/api/notifications/route'
+import { POST as markAnswered } from '@/app/api/privacy/buyer-requests/[requestId]/answer/route'
 import { POST as fileStep } from '@/app/api/privacy/buyer-requests/[requestId]/route'
 import { GET as list } from '@/app/api/privacy/requests/route'
 import { totpEnv } from '@/server/auth'
@@ -41,6 +42,7 @@ interface BuyerRequest {
   dueAt: string
   hasRecord: boolean
   step: { action: string; status: string } | null
+  outcomeNote: string | null
 }
 
 describe('I5-04 a public data request reaches the merchant', () => {
@@ -200,5 +202,47 @@ describe('I5-04 a public data request reaches the merchant', () => {
     expect((await read(OWNER)).buyerRequests).toMatchObject([{ status: 'IN_PROGRESS', step: { action: 'erase', status: 'SUBMITTED' } }])
     expect(await rows('SELECT 1 AS n FROM ticket WHERE tenant_id = $1', [A])).toHaveLength(1)
     expect(await rows('SELECT 1 AS n FROM ticket WHERE tenant_id = $1', [B])).toHaveLength(0)
+  })
+
+  it('lets a handling role finish a request that needs no ticket, with a note, once; never an erasure that has a record', async () => {
+    const send = async (requestType: string, requesterEmail: string, n: number) =>
+      expect(await submit(A, { requestType, requesterEmail, idempotencyKey: `b25-answer-request-000${n}` })).toBe(202)
+    await send('RECTIFICATION', BUYER, 1)
+    await send('ERASURE', 'nobody@buyer.example.invalid', 2)
+    await send('ERASURE', 'hannah@buyer.example.invalid', 3)
+    const all = (await read(OWNER)).buyerRequests
+    const find = (kind: string, email: string) => all.find((r) => r.kind === kind && r.requesterEmail === email && r.status === 'RECEIVED') as BuyerRequest
+    const fix = find('rectification', BUYER)
+    const stranger = find('erasure', 'nobody@buyer.example.invalid')
+    const known = find('erasure', BUYER)
+    const post = async (userId: string, tenantId: string, id: string, body: unknown) => {
+      ctx.session = { tenantId, userId }
+      return (
+        await markAnswered(
+          new Request(`${ORIGIN}/api/privacy/buyer-requests/${id}/answer`, {
+            method: 'POST',
+            headers: { origin: ORIGIN, 'content-type': 'application/json' },
+            body: JSON.stringify(body),
+          }),
+          { params: Promise.resolve({ requestId: id }) },
+        )
+      ).status
+    }
+    const done = { note: 'Corrected the company name and replied by e-mail.', confirmed: true }
+    expect(await post(VIEWER, A, fix.id, done)).toBe(403)
+    expect(await post(EDITOR, A, fix.id, done)).toBe(403)
+    expect(await post(OTHER_OWNER, B, fix.id, done)).toBe(404)
+    expect(await post(OWNER, A, fix.id, { note: '  ', confirmed: true })).toBe(400)
+    expect(await post(OWNER, A, fix.id, { note: done.note })).toBe(400)
+    expect(await post(OWNER, A, known.id, done)).toBe(412)
+    expect(await post(OWNER, A, fix.id, done)).toBe(200)
+    expect(await post(OWNER, A, fix.id, done)).toBe(409)
+    expect(await post(OWNER, A, stranger.id, done)).toBe(200)
+
+    const after = (await read(OWNER)).buyerRequests
+    expect(after.find((r) => r.id === fix.id)).toMatchObject({ status: 'COMPLETED', outcomeNote: done.note })
+    expect(after.find((r) => r.id === known.id)).toMatchObject({ status: 'RECEIVED' })
+    expect((await read(VIEWER)).buyerRequests.find((r) => r.id === fix.id)).toMatchObject({ outcomeNote: null })
+    expect(await rows("SELECT actor_id FROM audit_log WHERE action = 'privacy.request.answer' AND target_id = $1", [fix.id])).toEqual([{ actor_id: OWNER }])
   })
 })

@@ -262,6 +262,11 @@
     "submittedErasure": "Identity verified and workspace erasure request submitted under the 90-day cooling-off recovery window."
   },
   "buyers": {
+    "outcome": "What was done",
+    "noteLabel": "What you did (required, at least 8 characters)",
+    "answered": "I have answered the buyer and checked who they are as far as the request needs. The request is then finished for good.",
+    "markAnswered": "Mark as answered",
+    "answerFailed": "Not saved. Reload the page and try again.",
     "heading": "Requests from your buyers",
     "intro": "Sent from the data request form on your website. You are the data controller: answer each one by its due date. Anyone can type any address into that form, so confirm it is really the buyer before you export or erase.",
     "from": "From",

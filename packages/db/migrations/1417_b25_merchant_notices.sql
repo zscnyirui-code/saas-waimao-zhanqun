@@ -93,15 +93,37 @@ BEGIN
   RETURN FOUND;
 END $$;
 
-REVOKE ALL ON FUNCTION i5_buyer_request_due(), i5_on_buyer_request(), i5_queue_dsar_ack(text, text, text, text, boolean, text),
+-- A request that needs no ticket (a correction, a question answered by mail, no record of the address) is finished by the
+-- merchant, who confirms having answered the buyer. Never while a ticket is filed, and never an erasure for an address the
+-- workspace holds a contact for: that one goes through the erasure ticket. false = nothing was changed.
+CREATE FUNCTION i5_answer_buyer_request(p_request uuid, p_note text) RETURNS boolean
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+BEGIN
+  UPDATE data_subject_request d
+     SET status = 'COMPLETED', outcome_note = btrim(p_note), handled_by = app_user_id(),
+         identity_verified_at = coalesce(d.identity_verified_at, now()),
+         due_at = coalesce(d.due_at, d.received_at + interval '30 days')
+   WHERE d.tenant_id = app_tenant_id() AND d.id = p_request AND d.subject_kind = 'BUYER' AND d.ticket_id IS NULL
+     AND d.status NOT IN ('COMPLETED', 'REJECTED') AND app_member_can(d.tenant_id, 'inquiry.view', 'read')
+     AND EXISTS (SELECT 1 FROM membership m WHERE m.tenant_id = d.tenant_id AND m.user_id = app_user_id()
+                    AND m.status = 'ACTIVE' AND m.role <> 'VIEWER')
+     AND (d.request_type <> 'ERASURE' OR NOT EXISTS (
+       SELECT 1 FROM contact c WHERE c.tenant_id = d.tenant_id AND (lower(c.email) = lower(d.requester_email)
+          OR EXISTS (SELECT 1 FROM inquiry i WHERE i.tenant_id = c.tenant_id AND i.contact_id = c.id
+                        AND lower(i.buyer_email) = lower(d.requester_email)))));
+  RETURN FOUND;
+END $$;
+
+REVOKE ALL ON FUNCTION i5_answer_buyer_request(uuid, text), i5_buyer_request_due(), i5_on_buyer_request(), i5_queue_dsar_ack(text, text, text, text, boolean, text),
   i5_record_dsar_ack(uuid, text, text), i5_link_buyer_request(uuid, uuid) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION i5_queue_dsar_ack(text, text, text, text, boolean, text), i5_record_dsar_ack(uuid, text, text) TO app_public;
-GRANT EXECUTE ON FUNCTION i5_link_buyer_request(uuid, uuid) TO app_user;
+GRANT EXECUTE ON FUNCTION i5_link_buyer_request(uuid, uuid), i5_answer_buyer_request(uuid, text) TO app_user;
 GRANT CREATE ON SCHEMA public TO app_platform;
 ALTER FUNCTION i5_on_buyer_request() OWNER TO app_platform;
 ALTER FUNCTION i5_queue_dsar_ack(text, text, text, text, boolean, text) OWNER TO app_platform;
 ALTER FUNCTION i5_record_dsar_ack(uuid, text, text) OWNER TO app_platform;
 ALTER FUNCTION i5_link_buyer_request(uuid, uuid) OWNER TO app_platform;
+ALTER FUNCTION i5_answer_buyer_request(uuid, text) OWNER TO app_platform;
 REVOKE CREATE ON SCHEMA public FROM app_platform;
 
 -- requests that are still open and were never announced

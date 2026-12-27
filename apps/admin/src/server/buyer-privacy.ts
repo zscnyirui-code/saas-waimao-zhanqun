@@ -20,6 +20,7 @@ type Row = {
   action: PrivacyAction | null
   ticket_id: string | null
   ticket_status: string | null
+  outcome_note: string | null
   replies: string[]
   file_until: Date | null
   has_record: boolean
@@ -48,7 +49,7 @@ export function listBuyerRequests(db: Db, session: AdminSession) {
     const may = await access(tx, session)
     if (!may) return []
     const { rows } = await tx.query<Row>(
-      `SELECT d.id, d.request_type, d.status, d.requester_name, d.requester_email, d.details, d.received_at, d.due_at,
+      `SELECT d.id, d.request_type, d.status, d.requester_name, d.requester_email, d.details, d.received_at, d.due_at, d.outcome_note,
               d.ticket_id, k.context->>'action' AS action, k.status AS ticket_status,
               ARRAY(SELECT m.body FROM ticket_message m WHERE m.tenant_id = d.tenant_id AND m.ticket_id = d.ticket_id AND m.author_type = 'STAFF'
                     ORDER BY m.created_at, m.id) AS replies,
@@ -72,6 +73,7 @@ export function listBuyerRequests(db: Db, session: AdminSession) {
       createdAt: r.received_at.toISOString(),
       dueAt: (r.due_at ?? new Date(r.received_at.getTime() + 30 * 86_400_000)).toISOString(),
       hasRecord: r.has_record,
+      outcomeNote: may.contact ? r.outcome_note : null,
       step:
         r.ticket_id && r.action
           ? {
@@ -123,6 +125,31 @@ export function fileBuyerRequestStep(db: Db, session: AdminSession, requestId: s
     const linked = await tx.query<{ ok: boolean }>('SELECT i5_link_buyer_request($1::uuid, $2::uuid) AS ok', [requestId, filed.receiptId])
     // someone else filed it meanwhile: the ticket just written is rolled back with it
     if (!linked.rows[0]?.ok) throw new AppError('conflict', 'This request already has a step')
+    return 'ok' as const
+  })
+}
+
+/** Finishes a request that needs no ticket, with what was done; the caller has the merchant's confirmation. */
+export function answerBuyerRequest(db: Db, session: AdminSession, requestId: string, note: string) {
+  return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
+    const may = await access(tx, session)
+    const request = (
+      await tx.query<{ status: string; ticket_id: string | null }>(
+        `SELECT status, ticket_id FROM data_subject_request WHERE tenant_id = $1::uuid AND id = $2::uuid AND subject_kind = 'BUYER'`,
+        [session.tenantId, requestId],
+      )
+    ).rows[0]
+    if (!request) return 'not_found' as const
+    if (!may?.contact) return 'forbidden' as const
+    if (request.ticket_id || request.status === 'COMPLETED' || request.status === 'REJECTED') return 'conflict' as const
+    const done = await tx.query<{ ok: boolean }>('SELECT i5_answer_buyer_request($1::uuid, $2) AS ok', [requestId, note])
+    // the database refuses an erasure the workspace holds a contact for
+    if (!done.rows[0]?.ok) return 'precondition_failed' as const
+    await tx.query(
+      `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id)
+       VALUES ($1, 'USER', $2, 'privacy.request.answer', 'data_subject_request', $3)`,
+      [session.tenantId, session.userId, requestId],
+    )
     return 'ok' as const
   })
 }

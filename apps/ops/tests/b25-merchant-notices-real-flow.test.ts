@@ -2,7 +2,7 @@
 // once, and a buyer's public data request is handled with the existing steps and shows its real state.
 // Real migrations and the `ops`, `admin` and `edge` database entries.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { fileBuyerRequestStep } from '../../../apps/admin/src/server/buyer-privacy.ts'
+import { answerBuyerRequest, fileBuyerRequestStep } from '../../../apps/admin/src/server/buyer-privacy.ts'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing.ts'
 import { mutateOpsDsarInDb, readOpsDsarFromDb } from '../src/server/ops-dsar'
@@ -144,5 +144,40 @@ describe('what staff do, as the merchant sees it', () => {
     expect((await rows<{ email: string | null }>('SELECT email FROM contact WHERE id = $1', [contact?.id]))[0]?.email).toBeNull()
     expect(await bell(A, OWNER)).toContain('privacy.request_answered')
     expect(await bell(B, OTHER_OWNER)).not.toContain('privacy.request_answered')
+  })
+
+  it('shows staff what the merchant recorded, and tells the merchant once when staff close a buyer request', async () => {
+    const file = async (n: number) => {
+      await createEntryDb(tdb.appDriver, 'edge').asPublic({ tenantId: B }, (tx) =>
+        tx.query(
+          `INSERT INTO public.data_subject_request (tenant_id, request_type, subject_kind, requester_email, idempotency_key)
+           VALUES ($1, 'RECTIFICATION', 'BUYER', $2, $3)`,
+          [B, BUYER, `b25-ops-close-000000${n}`],
+        ),
+      )
+      return (await rows<{ id: string }>('SELECT id FROM data_subject_request WHERE idempotency_key = $1', [`b25-ops-close-000000${n}`]))[0]?.id as string
+    }
+    const db = createEntryDb(tdb.appDriver, 'admin')
+    const answered = await file(1)
+    expect(await answerBuyerRequest(db, { tenantId: B, userId: OTHER_OWNER } as never, answered, 'Fixed and replied.')).toBe('ok')
+    const closed = await file(2)
+    const answeredBefore = (await bell(B, OTHER_OWNER)).filter((e) => e === 'privacy.request_answered').length
+    const step = (action: string, extra: object = {}) =>
+      mutateOpsDsarInDb(ops(), { staffId: STAFF, email: STAFF_EMAIL, ticketId: closed, body: { action, reason: 'checked with merchant', ...extra } })
+    await step('forward')
+    await step('close', { outcome: 'REJECTED', reply: 'No action was taken on this request.' })
+    await expect(step('close', { outcome: 'REJECTED', reply: 'No action was taken on this request.' })).rejects.toThrow()
+    expect((await bell(B, OTHER_OWNER)).filter((e) => e === 'privacy.request_answered')).toHaveLength(answeredBefore + 1)
+    expect(await mailsQueued('privacy.request_answered')).toBeGreaterThan(0)
+    const view = (await readOpsDsarFromDb(ops(), { staffId: STAFF, email: STAFF_EMAIL })).view.cases
+    expect(
+      view
+        .filter((c) => c.source === 'BUYER_SITE')
+        .map((c) => [c.status, c.outcomeNote])
+        .sort(),
+    ).toEqual([
+      ['COMPLETED', 'Fixed and replied.'],
+      ['REJECTED', 'No action was taken on this request.'],
+    ])
   })
 })

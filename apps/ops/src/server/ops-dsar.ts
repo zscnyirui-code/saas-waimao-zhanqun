@@ -421,6 +421,7 @@ async function handleBuyerSite(tx: OpsTx, found: OpenBuyerSiteCase, staffId: str
       WHERE id = $1::uuid`,
     [requestId, reply, staffId],
   )
+  await notifyTicketAnswer(tx, { tenantId, category: 'DATA_SUBJECT_REQUEST', openedBy: null, event: 'ticket.closed', key: requestId })
   return audit(tx, tenantId, staffId, 'close', 'data_subject_request', requestId, reason, { outcome: 'REJECTED' })
 }
 

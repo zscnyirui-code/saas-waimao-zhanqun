@@ -20,6 +20,7 @@ export interface BuyerDataRequest {
   readonly createdAt: string
   readonly dueAt: string
   readonly hasRecord?: boolean
+  readonly outcomeNote?: string | null
   readonly step?: {
     readonly ticketId: string
     readonly action: 'export' | 'erase'
@@ -160,6 +161,11 @@ function BuyerCard({
           {item.step.exportFileUntil ? <ExportFileDownload requestId={item.step.ticketId} fieldKey={fieldKey} copy={copy.file} /> : null}
         </div>
       ) : null}
+      {!item.step && item.outcomeNote ? (
+        <p className="whitespace-pre-wrap border-t border-line pt-3 type-body text-ink">
+          {copy.outcome}: {redactRawUuids(item.outcomeNote, 'DSR')}
+        </p>
+      ) : null}
       {open && !item.step && item.kind === 'rectification' ? <p className="type-body text-ink-muted">{copy.rectify}</p> : null}
       {fileable && item.hasRecord === false ? <p className="type-body text-ink-muted">{copy.noRecord}</p> : null}
       {fileable && item.hasRecord ? (
@@ -190,6 +196,66 @@ function BuyerCard({
           </p>
         </form>
       ) : null}
+      {open && !item.step && item.requesterEmail && !(erasure && item.hasRecord !== false) ? (
+        <AnswerForm itemId={item.id} fieldKey={fieldKey} locale={locale} onDone={onFiled} />
+      ) : null}
     </li>
+  )
+}
+
+/** For a request that needs no ticket: what was done, confirmed, then it is finished. */
+function AnswerForm({ itemId, fieldKey, locale, onDone }: { itemId: string; fieldKey: string; locale: DsarLocale; onDone: () => void }) {
+  const copy = (locale === 'en' ? enMessages : zhMessages).buyers
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
+
+  const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const note = String(new FormData(event.currentTarget).get('note') ?? '')
+    setBusy(true)
+    setFailed(false)
+    try {
+      const res = await fetch(`/api/privacy/buyer-requests/${encodeURIComponent(itemId)}/answer`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ note, confirmed: true }),
+      })
+      if (res.ok) {
+        onDone()
+        return
+      }
+      setFailed(true)
+    } catch {
+      setFailed(true)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <form onSubmit={onSubmit} className="space-y-3 border-t border-line pt-3">
+      <label htmlFor={`buyer-note-${fieldKey}`} className="block space-y-1">
+        <span className="block type-caption text-ink-muted">{copy.noteLabel}</span>
+        <textarea
+          id={`buyer-note-${fieldKey}`}
+          name="note"
+          required
+          minLength={8}
+          maxLength={1000}
+          rows={3}
+          className="ui-interactive min-h-11 w-full min-w-0 rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-base text-ink"
+        />
+      </label>
+      <label className="flex min-h-11 items-start gap-2 type-body text-ink">
+        <input type="checkbox" name="answered" required className="mt-1 size-5 shrink-0 accent-[var(--color-brand)]" />
+        <span>{copy.answered}</span>
+      </label>
+      <Button type="submit" variant="outline" disabled={busy} className="min-h-11">
+        {copy.markAnswered}
+      </Button>
+      <p role="status" aria-live="polite" className="type-caption font-medium text-ink">
+        {failed ? copy.answerFailed : ''}
+      </p>
+    </form>
   )
 }
