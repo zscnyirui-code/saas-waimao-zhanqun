@@ -291,6 +291,16 @@ const LIVE_QUOTES_COPY = {
       REFUNDED: '已退款',
     },
     testOnly: '仅测试付款（无真实资金）',
+    issuedTitle: '报价状态',
+    issuedStates: {
+      draft: '',
+      sent: '这份报价已发给买家。',
+      viewed: '买家已查看这份报价。',
+      accepted: '买家已接受这份报价。',
+      expired: '这份报价已过期。',
+      superseded: '这份报价已被新版本替代。',
+      withdrawn: '这份报价已撤回。',
+    },
     testMark: '（测试）',
     partPaid: '部分收款：已收 {received}，总额 {total}',
     fullyPaid: '已收齐：已收 {received}，总额 {total}',
@@ -433,6 +443,16 @@ const LIVE_QUOTES_COPY = {
       REFUNDED: 'Refunded',
     },
     testOnly: 'Test payment only (no real funds)',
+    issuedTitle: 'Quote status',
+    issuedStates: {
+      draft: '',
+      sent: 'This quote has been sent to the buyer.',
+      viewed: 'The buyer has viewed this quote.',
+      accepted: 'The buyer has accepted this quote.',
+      expired: 'This quote has expired.',
+      superseded: 'A newer version has replaced this quote.',
+      withdrawn: 'This quote has been withdrawn.',
+    },
     testMark: ' (test)',
     partPaid: 'Part paid: {received} of {total} received',
     fullyPaid: 'Paid in full: {received} of {total} received',
@@ -743,6 +763,11 @@ export function SalesQuotesDesktop({
   const lineFormShown = !(liveEnabled && activeQuote && activeQuote.status !== 'DRAFT')
   const currentLinePricePending = lineFormShown && resolvedCurrentPrice.ok && resolvedCurrentPrice.value === null
   const permissionDenied = guardState === 'denied'
+  // Once issued there is nothing left to send: the summary names the state instead
+  const issuedState =
+    !lineFormShown && activeQuote
+      ? lt.issuedStates[(activeQuote.displayStatus as DesktopQuoteRow['status'] | undefined) ?? mapQuoteStatus(activeQuote.status)]
+      : ''
 
   const sendReadiness = evaluateQuoteSendReadiness({
     hasActiveDraft: activeQuote !== null && activeQuote.status === 'DRAFT',
@@ -2154,22 +2179,26 @@ export function SalesQuotesDesktop({
                     className={`rounded-[var(--radius-control)] border px-3 py-2 text-xs ${
                       permissionDenied
                         ? 'border-danger/30 bg-danger-soft text-danger'
-                        : sendReadiness.canSend
-                          ? 'border-ok/30 bg-ok-soft text-ok'
-                          : 'border-warn/30 bg-warn-soft text-warn'
+                        : issuedState
+                          ? 'border-line bg-surface text-ink'
+                          : sendReadiness.canSend
+                            ? 'border-ok/30 bg-ok-soft text-ok'
+                            : 'border-warn/30 bg-warn-soft text-warn'
                     }`}
                   >
-                    <p className="font-medium">{lt.sendSummaryTitle}</p>
+                    <p className="font-medium">{issuedState && !permissionDenied ? lt.issuedTitle : lt.sendSummaryTitle}</p>
                     <p className="mt-1">
                       {permissionDenied
                         ? lt.sendBlockedDenied
-                        : sendReadiness.blockers.includes('missing_unit_price')
-                          ? lt.sendBlockedMissingPrice
-                          : sendReadiness.blockers.includes('unsaved_changes')
-                            ? lt.sendBlockedUnsaved
-                            : sendReadiness.blockers.includes('not_draft')
-                              ? lt.sendBlockedNotDraft
-                              : lt.sendReadySummary}
+                        : issuedState
+                          ? issuedState
+                          : sendReadiness.blockers.includes('missing_unit_price')
+                            ? lt.sendBlockedMissingPrice
+                            : sendReadiness.blockers.includes('unsaved_changes')
+                              ? lt.sendBlockedUnsaved
+                              : sendReadiness.blockers.includes('not_draft')
+                                ? lt.sendBlockedNotDraft
+                                : lt.sendReadySummary}
                     </p>
                   </div>
                 ) : null}

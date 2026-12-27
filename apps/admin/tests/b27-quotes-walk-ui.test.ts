@@ -158,4 +158,23 @@ describe('batch 27 quotes and payments screens', () => {
     expect(sheet?.textContent).toContain('Linear 60W')
     expect(sheet?.textContent).not.toMatch(/Price source pending|cannot send until priced/)
   })
+
+  it('6: an issued quote shows its state where a send instruction would be', async () => {
+    for (const [status, locale, words] of [
+      ['SENT', 'en', 'sent to the buyer'],
+      ['VIEWED', 'en', 'The buyer has viewed this quote'],
+      ['ACCEPTED', 'en', 'The buyer has accepted this quote'],
+      ['SENT', 'zh-CN', '已发给买家'],
+      ['VIEWED', 'zh-CN', '买家已查看这份报价'],
+      ['ACCEPTED', 'zh-CN', '买家已接受这份报价'],
+    ] as const) {
+      await act(async () => root.render(null))
+      await quotesList({ quotes: [{ ...quote, status }] }, locale)
+      const view = [...host.querySelectorAll('button')].find((b) => b.textContent === (locale === 'en' ? 'View' : '查看'))
+      await act(async () => view?.click())
+      const summary = document.querySelector('[data-quote-send-summary]')
+      expect(summary?.textContent).toContain(words)
+      expect(summary?.textContent).not.toMatch(/approving and sending|批准并发送|发送前/)
+    }
+  })
 })
