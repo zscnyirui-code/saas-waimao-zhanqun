@@ -1,7 +1,7 @@
 // D1-04 / D2-03 / D2-09 / D3-10: quarantine review, spam marking and undo, and re-queueing failed deliveries.
 // Everything runs as the signed-in member (DB_ENTRY=admin), so RLS, column grants and the mail triggers apply.
 import { createHash } from 'node:crypto'
-import { AppError, type Role } from '@platform/core'
+import { AppError, inquiryMachine, type Role } from '@platform/core'
 import type { Db } from '@platform/db'
 import { z } from 'zod'
 import { dispatchQueuedAlert, dispatchQueuedReply } from '@/server/reply-dispatch'
@@ -96,7 +96,7 @@ async function audit(tx: Tx, inquiryId: string, action: string, metadata: Record
   )
 }
 
-async function changeStatus(tx: Tx, inquiryId: string, from: string, to: 'NEW' | 'SPAM', extra: Record<string, unknown> = {}): Promise<string> {
+async function changeStatus(tx: Tx, inquiryId: string, from: string, to: InquiryState, extra: Record<string, unknown> = {}): Promise<string> {
   await tx.query('UPDATE inquiry SET status = $2 WHERE tenant_id = app_tenant_id() AND id = $1::uuid', [inquiryId, to])
   await audit(tx, inquiryId, 'inquiry.status_changed', { from, to })
   return addEvent(tx, inquiryId, 'STATUS_CHANGE', { from, to, ...extra })
@@ -211,7 +211,7 @@ export async function listQuarantine(db: Db, session: AdminSession) {
 export function releaseInquiry(db: Db, session: AdminSession, inquiryId: string) {
   return onInquiry(db, session, inquiryId, async (tx, inquiry) => {
     if (inquiry.status !== 'SPAM') throw new AppError('conflict', 'inquiry is not in quarantine')
-    await changeStatus(tx, inquiryId, 'SPAM', 'NEW')
+    await leaveSpam(tx, inquiryId, true)
     // "not spam" also unblocks this sender
     if (inquiry.email) {
       await tx.query(
@@ -261,6 +261,36 @@ export function confirmQuarantinedSpam(db: Db, session: AdminSession, inquiryId:
 }
 
 /** The marking event of the current stay in SPAM. */
+type InquiryState = (typeof inquiryMachine.states)[number]
+
+const RESTORE_AFTER_NEW: Readonly<Record<string, readonly InquiryState[]>> = {
+  IN_PROGRESS: ['IN_PROGRESS'],
+  QUOTED: ['QUOTED'],
+  LOST: ['LOST'],
+  NEGOTIATING: ['IN_PROGRESS', 'NEGOTIATING'],
+  WON: ['IN_PROGRESS', 'WON'],
+}
+
+/**
+ * Back along moves the state machine allows: SPAM only returns to NEW, the rest follows from there. With `restore`,
+ * it goes on to the status the last move into spam came from; NEW when nothing recorded one (screened on arrival).
+ */
+async function leaveSpam(tx: Tx, inquiryId: string, restore: boolean): Promise<InquiryState> {
+  const { rows } = await tx.query<{ from: string | null }>(
+    `SELECT payload->>'from' AS "from" FROM inquiry_event
+      WHERE tenant_id = app_tenant_id() AND inquiry_id = $1::uuid AND type = 'STATUS_CHANGE' AND payload->>'to' = 'SPAM'
+      ORDER BY created_at DESC LIMIT 1`,
+    [inquiryId],
+  )
+  const earlier = restore ? (rows[0]?.from ?? 'NEW') : 'NEW'
+  let from: InquiryState = 'SPAM'
+  for (const to of ['NEW', ...(RESTORE_AFTER_NEW[earlier] ?? [])] as const) {
+    await changeStatus(tx, inquiryId, from, to)
+    from = to
+  }
+  return from
+}
+
 async function spamMark(tx: Tx, inquiryId: string): Promise<{ id: string } | undefined> {
   return (
     await tx.query<{ id: string }>(
@@ -327,7 +357,7 @@ export function markSpam(
   })
 }
 
-export function undoSpam(db: Db, session: AdminSession, inquiryId: string) {
+export function undoSpam(db: Db, session: AdminSession, inquiryId: string, restore: boolean = false) {
   return onInquiry(db, session, inquiryId, async (tx, inquiry) => {
     if (inquiry.status !== 'SPAM') throw new AppError('conflict', 'inquiry is not marked as spam')
     const mark = await spamMark(tx, inquiryId)
@@ -350,8 +380,8 @@ export function undoSpam(db: Db, session: AdminSession, inquiryId: string) {
         [inquiryId, mark.id],
       )
     }
-    await changeStatus(tx, inquiryId, 'SPAM', 'NEW')
-    return { restored: true as const, status: 'NEW' as const }
+    // the plain undo returns it to NEW; "Not spam" asks for the status it had
+    return { restored: true as const, status: await leaveSpam(tx, inquiryId, restore) }
   })
 }
 

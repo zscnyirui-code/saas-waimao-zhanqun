@@ -328,6 +328,35 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
     }
   }
 
+  /** Takes it out of spam (or out of the review box) without assigning it; the earlier status comes back. */
+  async function handleNotSpam() {
+    if (!detail || busyAction) return
+    const quarantined = detail.inquiry.status === 'QUARANTINED'
+    setBusyAction('not-spam')
+    setStatusMessage(null)
+    setSpamError(null)
+    const failed = locale === 'en' ? 'Not restored. Check your permission or try again.' : '未恢复，请核对当前成员权限或稍后再试。'
+    try {
+      const res = await fetch(`/api/merchant/inquiries/${encodeURIComponent(detail.inquiry.id)}/${quarantined ? 'release' : 'spam/undo'}`, {
+        method: 'POST',
+        mode: 'same-origin',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(quarantined ? { sourceBox: 'quarantine', targetBox: 'inbox' } : { restore: true }),
+      })
+      if (!res.ok) {
+        setSpamError(failed)
+        return
+      }
+      await loadDetail()
+      setStatusMessage(locale === 'en' ? 'Restored. It is no longer marked as spam.' : '已恢复，不再标记为垃圾询盘。')
+    } catch {
+      setSpamError(failed)
+    } finally {
+      setBusyAction(null)
+    }
+  }
+
   async function persistDraft(params: { subject: string; body: string; translation: string; nextPending: readonly PendingField[]; actionTag: string }) {
     if (!detail || busyAction) return
     setBusyAction(params.actionTag)
@@ -693,6 +722,18 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
             <p role="alert" className="rounded-[var(--radius-control)] bg-danger-soft px-3.5 py-3 text-sm text-danger">
               {spamError}
             </p>
+          ) : null}
+
+          {canMutate && (detail.inquiry.status === 'SPAM' || detail.inquiry.status === 'QUARANTINED') ? (
+            <button
+              type="button"
+              className="ui-interactive min-h-11 rounded-[var(--radius-control)] border border-line bg-surface px-4 text-sm font-medium text-ink"
+              data-action="not-spam"
+              disabled={Boolean(busyAction)}
+              onClick={() => void handleNotSpam()}
+            >
+              {locale === 'en' ? 'Not spam' : '不是垃圾询盘'}
+            </button>
           ) : null}
 
           {statusMessage ? (

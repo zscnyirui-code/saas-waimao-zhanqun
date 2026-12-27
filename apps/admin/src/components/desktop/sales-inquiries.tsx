@@ -230,6 +230,8 @@ const LIVE_INQ_COPY = {
     markQuoted: '标记已报价',
     markWon: '标记已成交',
     markSpam: '归档垃圾询盘',
+    notSpam: '不是垃圾询盘',
+    notSpamDone: '已恢复，不再标记为垃圾询盘。',
     quarantine: '隔离待复核',
     quarantined: '已隔离，等待复核。隔离期间不会给买家发信；点“标记跟进中”可取消隔离。',
     restoreFailed: '未恢复，请核对当前成员权限或稍后再试。',
@@ -281,6 +283,8 @@ const LIVE_INQ_COPY = {
     markQuoted: 'Mark quoted',
     markWon: 'Mark won',
     markSpam: 'Archive as spam',
+    notSpam: 'Not spam',
+    notSpamDone: 'Restored. It is no longer marked as spam.',
     quarantine: 'Quarantine',
     quarantined: 'Quarantined for review. Nothing is sent to the buyer meanwhile; Mark in progress takes it out again.',
     restoreFailed: 'Not restored. Check your permission or try again.',
@@ -677,6 +681,39 @@ export function SalesInquiriesDesktop({
 
   const statusLabel = (row: DesktopInquiryRow) =>
     row.quarantined && row.status === 'processing' ? (locale === 'en' ? 'Quarantined' : '待复核（已隔离）') : t.filters[row.status]
+
+  /** Out of spam or the review box, back to the status it had; nobody is assigned. */
+  async function handleNotSpam() {
+    if (!selected || followupBusy) return
+    const id = selected.id
+    const quarantined = selected.quarantined === true
+    setFollowupError(null)
+    setFollowupReceipt(null)
+    setFollowupBusy(true)
+    try {
+      const res = await fetch(`/api/merchant/inquiries/${id}/${quarantined ? 'release' : 'spam/undo'}`, {
+        method: 'POST',
+        mode: 'same-origin',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(quarantined ? { sourceBox: 'quarantine', targetBox: 'inbox' } : { restore: true }),
+      })
+      if (!res.ok) {
+        setFollowupError(lt.restoreFailed)
+        return
+      }
+      const body = (await res.json().catch(() => null)) as { status?: string } | null
+      const status = mapDbStatusToFilter(body?.status ?? 'NEW')
+      setStatusOverrides((prev) => ({ ...prev, [id]: { ...prev[id], status, quarantined: false } }))
+      setLiveItems((prev) => (prev ? prev.map((r) => (r.id === id ? { ...r, status, quarantined: false } : r)) : prev))
+      setFollowupReceipt({ kind: 'persisted', text: lt.notSpamDone })
+      onInquiryStatusChange?.({ inquiryId: id, status, source: 'api_patch' })
+    } catch {
+      setFollowupError(lt.restoreFailed)
+    } finally {
+      setFollowupBusy(false)
+    }
+  }
 
   async function handleFollowupStatusTransition(target: ConcreteInquiryStatus | 'quarantine') {
     // held for review: stored apart from spam, shown among the open inquiries
@@ -1451,6 +1488,11 @@ export function SalesInquiriesDesktop({
                     >
                       {lt.markProcessing}
                     </Button>
+                    {liveEnabled && UUID_RE.test(selected.id) && (selected.status === 'spam' || selected.quarantined) ? (
+                      <Button type="button" variant="default" size="sm" className="min-h-11" data-inquiry-followup-action="not-spam" onClick={() => void handleNotSpam()}>
+                        {lt.notSpam}
+                      </Button>
+                    ) : null}
                     <Button
                       type="button"
                       variant={selected.status === 'negotiating' ? 'default' : 'outline'}
