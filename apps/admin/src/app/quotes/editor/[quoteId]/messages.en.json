@@ -195,6 +195,8 @@
     "paymentOpen": "This quote has a payment request that is open or holds money. Cancel an open request first. A quote with received money cannot be revised; make a new quote instead."
   },
   "buyerMessages": {
-    "title": "Messages from the buyer"
+    "title": "Messages from the buyer",
+    "acceptance": "Acceptance record",
+    "written": "Written by the buyer"
   }
 }

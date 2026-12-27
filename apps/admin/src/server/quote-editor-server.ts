@@ -77,8 +77,9 @@ export async function readMerchantQuoteEditorSnapshot(db: Db, session: AdminSess
     const draft = family.find((v) => v.revision === meta.revision + 1 && v.status === 'DRAFT')
     // Buyer messages of every version of this number, so a request for a change is still there on the new draft
     const messages = (
-      await tx.query<{ id: string; revision: number; body: string; created_at: Date }>(
-        `SELECT m.id, v.revision, m.body, m.created_at
+      await tx.query<{ id: string; revision: number; body: string; created_at: Date; acceptance: boolean }>(
+        // the system's note on acceptance carries the quote's accepted_at; anything else is what the buyer typed
+        `SELECT m.id, v.revision, m.body, m.created_at, v.accepted_at IS NOT DISTINCT FROM m.created_at AS acceptance
            FROM quote q
            JOIN quote v ON v.tenant_id = q.tenant_id
              AND (v.id = q.id OR (v.kind = q.kind AND v.number_year = q.number_year AND v.number_seq = q.number_seq))
@@ -109,7 +110,7 @@ export async function readMerchantQuoteEditorSnapshot(db: Db, session: AdminSess
       draftRevision: draft ? { id: draft.id, version: draft.revision } : null,
       previousStatus: meta.previous_status,
       paymentOpen,
-      buyerMessages: messages.map((m) => ({ id: m.id, version: m.revision, body: m.body, createdAtIso: m.created_at.toISOString() })),
+      buyerMessages: messages.map((m) => ({ id: m.id, version: m.revision, body: m.body, createdAtIso: m.created_at.toISOString(), acceptance: m.acceptance })),
       quote: {
         ...detail.quote,
         status: meta.status,

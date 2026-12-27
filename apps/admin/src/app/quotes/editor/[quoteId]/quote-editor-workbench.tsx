@@ -887,7 +887,8 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
             {snapshotMeta.buyerMessages.map((message) => (
               <li key={message.id} className="space-y-1 py-3 first:pt-0 last:pb-0">
                 <p className="type-caption text-ink-muted">
-                  <time dateTime={message.createdAtIso}>{message.createdAtIso.slice(0, 16).replace('T', ' ')} UTC</time> · v{message.version}
+                  <time dateTime={message.createdAtIso}>{message.createdAtIso.slice(0, 16).replace('T', ' ')} UTC</time> · v{message.version} ·{' '}
+                  {message.acceptance ? copy.buyerMessages.acceptance : copy.buyerMessages.written}
                 </p>
                 <p dir="auto" className="type-body whitespace-pre-wrap text-ink [overflow-wrap:anywhere]">
                   {message.body}

@@ -580,7 +580,8 @@ export function normalizePaymentRequestDetailSnapshot(
     const keptMinor = input?.reconciliation?.keptMinor === undefined ? null : toMinorBigInt(input.reconciliation.keptMinor)
     const status = keptMinor === 0n && settledStatus === 'SUCCEEDED' ? 'REFUNDED' : settledStatus
     const effectivePaidMinor = keptMinor ?? (status === 'SUCCEEDED' && rawPaid === 0n ? amountMinor : clampBigIntUpper(rawPaid, amountMinor))
-    const remainingMinor = amountMinor > effectivePaidMinor ? amountMinor - effectivePaidMinor : 0n
+    // a request that had money returned is closed: nothing is due on it, as the buyer page says
+    const remainingMinor = keptMinor === null && amountMinor > effectivePaidMinor ? amountMinor - effectivePaidMinor : 0n
     const method = rawItem.method === 'BANK_TRANSFER' ? 'BANK_TRANSFER' : rawItem.method === 'PAYMENT_LINK' ? 'PAYMENT_LINK' : 'PSP'
     const livemode = rawItem.livemode ?? null
     const environment = resolveSettlementEnvironment(method, livemode)

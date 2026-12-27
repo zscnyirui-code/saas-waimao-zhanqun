@@ -402,7 +402,7 @@ export function PaymentRequestDetailWorkbench({
             ...current,
             keptMinor: kept,
             paidMinor: kept,
-            remainingMinor: current.amountMinor - kept,
+            remainingMinor: 0n,
             status: kept === 0n ? 'REFUNDED' : current.status,
           },
         }

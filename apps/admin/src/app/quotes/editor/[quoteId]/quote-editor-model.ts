@@ -119,6 +119,8 @@ export interface QuoteBuyerMessage {
   readonly version: number
   readonly body: string
   readonly createdAtIso: string
+  /** the system's record of the acceptance, not something the buyer typed as a message */
+  readonly acceptance?: boolean
 }
 
 export interface QuoteEditorSnapshotInput {

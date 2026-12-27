@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto'
 import { act, createElement as h } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { patchMerchantPaymentRequest } from '@/server/payment-request-detail-api'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing'
 import { readPublicQuoteByTokenInDb } from '../../../packages/db-repositories/src/public-quote-read.ts'
@@ -541,6 +542,70 @@ describe('b28 quote revisions', () => {
     expect(await sql(`SELECT id FROM notification WHERE event_type = 'quote.buyer_message' AND tenant_id = $1`, [owner.tenantId])).toEqual([])
   })
 
+  it('expires the lapsed requests of the replaced version, so late money cannot be booked on it', async () => {
+    const owner = await workspace()
+    const account = await payoutAccount(owner)
+    const first = await sent(owner)
+    const requestId = await requestFor(owner, first.id, account)
+    await force(requestId, `created_at = now() - interval '9 days', expires_at = now() - interval '1 day'`)
+    expect((await send(owner, await draftRevision(owner, first.id))).status).toBe(200)
+    expect(await sql('SELECT status FROM payment_request WHERE id = $1', [requestId])).toEqual([{ status: 'EXPIRED' }])
+    ctx.session = owner
+    const late = await markOffline(
+      request(`/api/payment-requests/${requestId}/mark-offline`, 'POST', {
+        receivedAmountMinor: '240000',
+        currency: 'USD',
+        bankReference: 'LATE-1',
+        note: 'late transfer',
+        confirmDuplicate: true,
+      }),
+      { params: Promise.resolve({ requestId }) },
+    )
+    expect(late.status).toBe(409)
+  })
+
+  it('money on any earlier version stops the next one', async () => {
+    const owner = await workspace()
+    const account = await payoutAccount(owner)
+    const first = await sent(owner)
+    const requestId = await requestFor(owner, first.id, account)
+    await force(requestId, `status = 'EXPIRED'`)
+    const second = await draftRevision(owner, first.id)
+    expect((await send(owner, second)).status).toBe(200)
+    const third = await draftRevision(owner, second)
+    await force(requestId, `status = 'SUCCEEDED', paid_at = now()`)
+    expect(await send(owner, third)).toMatchObject({ status: 409, body: { reason: 'payment_open' } })
+    expect(await revise(owner, second)).toMatchObject({ status: 409, body: { reason: 'payment_open' } })
+    expect((await read(owner, third)).body).toMatchObject({ paymentOpen: true })
+  })
+
+  it('reissuing a request takes the quote lock before the request, like creating one and sending a revision', async () => {
+    const owner = await workspace()
+    const account = await payoutAccount(owner)
+    const quote = await sent(owner)
+    const requestId = await requestFor(owner, quote.id, account)
+    const db = createEntryDb(tdb.appDriver, 'admin')
+    const locks: string[] = []
+    const recording = {
+      ...db,
+      asTenant: (who: never, run: (tx: { query: (text: string, params?: unknown[]) => Promise<unknown> }) => Promise<unknown>) =>
+        db.asTenant(who, (tx) =>
+          run({
+            ...tx,
+            query: (text: string, params?: unknown[]) => {
+              const locked = /FROM (quote|payment_request)\b[\s\S]*FOR UPDATE/.exec(text)?.[1]
+              if (locked) locks.push(locked)
+              return tx.query(text, params)
+            },
+          } as never),
+        ),
+    }
+    await patchMerchantPaymentRequest(recording as never, { ...owner } as never, requestId, '000000', {
+      expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+    } as never)
+    expect(locks.slice(0, 2)).toEqual(['quote', 'payment_request'])
+  })
+
   it('a hosted checkout address is offered only while the request is still unpaid', async () => {
     const owner = await workspace()
     const account = await payoutAccount(owner)
@@ -555,6 +620,17 @@ describe('b28 quote revisions', () => {
       await force(requestId, `status = '${status}', paid_at = now()`)
       expect(await offered(), status).toBeNull()
     }
+  })
+
+  it('the editor tells the acceptance record apart from the same words typed by the buyer', async () => {
+    const owner = await workspace()
+    const first = await sent(owner)
+    await postPublicQuoteMessageInDb(edge, { tenantId: owner.tenantId }, first.token, 'Quote v1 accepted by: not really')
+    await buyerAccepts(owner, first.token, 1)
+    expect((await read(owner, first.id)).body.buyerMessages).toMatchObject([
+      { body: 'Quote v1 accepted by: not really', acceptance: false },
+      { body: 'Quote v1 accepted by: Clara', acceptance: true },
+    ])
   })
 
   it('the editor shows the buyer messages of every version and offers Revise', async () => {
@@ -581,6 +657,7 @@ describe('b28 quote revisions', () => {
       const snapshot = (await read(owner, first.id)).body as never
       await act(async () => root.render(h(QuoteEditorWorkbench, { key: locale, quoteId: first.id, locale, initialSnapshot: snapshot })))
       expect(host.textContent).toContain('Can you ship by air?')
+      expect(host.querySelector('[data-quote-buyer-messages]')?.textContent).toContain(locale === 'en' ? 'Written by the buyer' : '买家留言')
       expect(host.querySelector('[data-quote-action="revise"]')?.textContent).toContain(locale === 'en' ? 'Open the draft of version 2' : '打开第 2 版草稿')
     }
     ctx.session = owner

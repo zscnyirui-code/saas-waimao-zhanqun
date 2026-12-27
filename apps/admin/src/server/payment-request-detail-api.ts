@@ -441,7 +441,7 @@ const CORE_PAYMENT_REQUEST_QUERY = `
          pr.payment_link_id,
          pl.url AS payment_link_url,
          pr.currency,
-         CASE WHEN pr.status IN ('SUCCEEDED', 'REFUNDED') AND ${SENT_BACK} > 0 THEN ${KEPT} END::text AS kept_minor,
+         CASE WHEN pr.status IN ('SUCCEEDED', 'REFUNDED', 'DISPUTED') AND ${SENT_BACK} > 0 THEN ${KEPT} END::text AS kept_minor,
          pr.amount_minor::text AS amount_minor,
          pr.status,
          pr.livemode,
@@ -1922,6 +1922,12 @@ export async function patchMerchantPaymentRequest(
   return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
     await assertTenantPermission(tx, 'payment_request.create', 'write')
 
+    // quote first, as creating a request and sending a revision do
+    await tx.query(
+      `SELECT id FROM quote WHERE tenant_id = app_tenant_id()
+          AND id = (SELECT quote_id FROM payment_request WHERE tenant_id = app_tenant_id() AND id = $1::uuid) FOR UPDATE`,
+      [requestId],
+    )
     await tx.query(`SELECT id FROM payment_request WHERE tenant_id = app_tenant_id() AND id = $1::uuid FOR UPDATE`, [requestId])
     const pr = await loadCorePaymentRequestOrThrow(tx, requestId)
 

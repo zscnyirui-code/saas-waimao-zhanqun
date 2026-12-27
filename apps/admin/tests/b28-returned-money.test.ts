@@ -212,6 +212,19 @@ describe('batch 28 returned money', () => {
     sessionRef.current = A
   })
 
+  it('a disputed request with money sent back still reports what is kept', async () => {
+    await fx.admin.exec(`ALTER TABLE payment_request DISABLE TRIGGER USER;
+      SET ROLE app_platform;
+      UPDATE payment_request SET status = 'DISPUTED' WHERE id = '${paid.part.requestId}';
+      RESET ROLE;
+      ALTER TABLE payment_request ENABLE TRIGGER USER;`)
+    expect(await (await detail(A, paid.part.requestId)).json()).toMatchObject({
+      paymentRequest: { status: 'DISPUTED' },
+      reconciliation: { keptMinor: '10000' },
+    })
+    sessionRef.current = A
+  })
+
   it('warns about the unpaid balance when production starts after a return', async () => {
     const created = await createOrder(db, A, paid.full.quoteId)
     expect(await balanceWarnings(created.id)).toBeGreaterThan(0)

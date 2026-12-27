@@ -31,8 +31,9 @@ describe('batch 28 payment pages', () => {
 
   it('shows what stayed of a returned payment', () => {
     expect(read()).toMatchObject({ status: 'SUCCEEDED', paidMinor: 17500n, remainingMinor: 0n })
-    expect(read('10000')).toMatchObject({ status: 'SUCCEEDED', paidMinor: 10000n, remainingMinor: 7500n })
-    expect(read('0')).toMatchObject({ status: 'REFUNDED', paidMinor: 0n, remainingMinor: 17500n })
+    // the request is closed once money went back: the buyer page asks for nothing more, and neither does this one
+    expect(read('10000')).toMatchObject({ status: 'SUCCEEDED', paidMinor: 10000n, remainingMinor: 0n })
+    expect(read('0')).toMatchObject({ status: 'REFUNDED', paidMinor: 0n, remainingMinor: 0n })
     expect(shownPaymentStatus({ status: 'SUCCEEDED', returnedInFull: true })).toBe('REFUNDED')
   })
 

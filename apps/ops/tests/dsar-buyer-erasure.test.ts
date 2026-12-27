@@ -182,13 +182,10 @@ beforeAll(async () => {
       SENT_QUOTE,
     ])
     await tx.query(
-      `UPDATE quote SET status = 'SENT', approved_by = $2, valid_until = now() + interval '30 days', public_token_hash = sha256('t'::bytea) WHERE id = $1`,
+      `UPDATE quote SET status = 'SENT', approved_by = $2, valid_until = now() + interval '30 days', public_token_hash = sha256('erase-buyer-link-token-000001'::bytea) WHERE id = $1`,
       [SENT_QUOTE, OWNER],
     )
     await tx.query(`INSERT INTO quote_version(tenant_id, quote_id, document) VALUES ($1,$2,'{}')`, [TENANT, SENT_QUOTE])
-    for (const body of ['Quote v1 accepted by: Ana Buyer', 'Ana Buyer: call me on +60123456789']) {
-      await tx.query(`INSERT INTO quote_comment(tenant_id, quote_id, body) VALUES ($1,$2,$3)`, [TENANT, SENT_QUOTE, body])
-    }
     // 买家的转账水单：付款记录，按法定期限保留
     await tx.query(`INSERT INTO payment_link(id, tenant_id, kind, label, url, created_by) VALUES ($1,$2,'URL','Link','https://buy.stripe.com/test_ana',$3)`, [
       PAYLINK,
@@ -205,6 +202,18 @@ beforeAll(async () => {
        VALUES ($1,$2,$3,$4,1,'DEPOSIT','Deposit','PAYMENT_LINK',$5,'USD',100, now() + interval '14 days','erase-pay-000000000001',$6)`,
       [PAYMENT, TENANT, PLAN, SENT_QUOTE, PAYLINK, OWNER],
     )
+  })
+  // the buyer's own messages, one of them worded like the system's note
+  await admin.asTenant(member(OWNER), async (tx) => {
+    for (const body of ['Quote v1 accepted by: Ana Buyer, call me on +60123456789', 'Ana Buyer: call me on +60123456789']) {
+      await tx.query(`INSERT INTO quote_comment(tenant_id, quote_id, body) VALUES ($1,$2,$3)`, [TENANT, SENT_QUOTE, body])
+    }
+  })
+  // accepting writes the note in the same transaction
+  await createEntryDb(tdb.appDriver, 'edge').asPublic({ tenantId: TENANT }, async (tx) => {
+    await tx.query("SELECT set_config('app.buyer_token', $1, true)", ['erase-buyer-link-token-000001'])
+    await tx.query(`UPDATE quote SET status = 'ACCEPTED' WHERE id = $1`, [SENT_QUOTE])
+    await tx.query(`INSERT INTO quote_comment(tenant_id, quote_id, body) VALUES ($1,$2,$3)`, [TENANT, SENT_QUOTE, 'Quote v1 accepted by: Ana Buyer'])
   })
   await tdb.admin.transaction(async (tx) => {
     await tx.query('SET LOCAL ROLE app_platform')
@@ -247,7 +256,7 @@ describe('buyer data request filed by the merchant', () => {
     expect(data.contact).toMatchObject([{ email: EMAIL }])
     expect(data.inquiries).toHaveLength(2)
     expect(data.emailsSentToYou).toHaveLength(1)
-    expect(data.quoteComments).toHaveLength(2)
+    expect(data.quoteComments).toHaveLength(3)
     expect(data.chatMessages).toHaveLength(2)
     expect(data.bankTransferSlips).toMatchObject([{ payer_reference: 'from Ana Buyer', status: 'SUBMITTED', file_base64: 'JVBERg==' }])
     expect(data.emailsYouSent).toMatchObject([{ from_email: EMAIL, subject: 'Re: lamps', attachment_names: ['Ana Buyer cv.pdf'] }])
@@ -302,7 +311,7 @@ describe('buyer data request filed by the merchant', () => {
     expect(read.reply).toContain('do-not-email')
     expect(read.reply).toContain('payment records at least 7 years')
     expect(read.record).toEqual([{ basis: 'MERCHANT_REQUEST', data_category: 'INQUIRY_AND_CONTACT', outcome: 'PARTIAL' }])
-    expect(read.quotes).toEqual([{ id: SENT_QUOTE, status: 'SENT' }])
+    expect(read.quotes).toEqual([{ id: SENT_QUOTE, status: 'ACCEPTED' }])
     expect(read.inquiries).toEqual([{ id: QUOTED, message: '[erased]', buyer_email: null }])
     expect(read.reply).toMatch(/issued quotes[^;]*QT-\d{4}-0001/)
     expect(read.reply).toContain('acceptance note')
