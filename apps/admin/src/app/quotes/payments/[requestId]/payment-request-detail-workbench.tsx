@@ -4,6 +4,7 @@ import type { EnabledAdminLocale } from '@platform/i18n'
 import Link from 'next/link'
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
+import { getPaymentCopy } from '@/components/sales/payment-messages'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
 import { OneTimeCodeInput } from '@/components/ui/one-time-code-input'
@@ -296,6 +297,7 @@ export function PaymentRequestDetailWorkbench({
 
       // 状态接口不返回已收金额：未结清时读详情接口，与页面加载同源。
       let livePaid = livePr.paidMinor
+      let liveWaiting: number | undefined
       if (livePaid === undefined && liveStatus !== 'SUCCEEDED') {
         const detail = await fetch(`/api/payment-requests/${encodeURIComponent(requestId)}`, {
           method: 'GET',
@@ -303,7 +305,11 @@ export function PaymentRequestDetailWorkbench({
         })
         // 详情读取失败时保留页面上的旧数据，不拼出金额对不上的状态。
         if (!detail.ok && detail.status !== 404 && detail.status !== 501) return
-        if (detail.ok) livePaid = ((await detail.json()) as StatusRoutePayload).paymentRequest?.paidMinor
+        if (detail.ok) {
+          const fresh = (await detail.json()) as StatusRoutePayload & PaymentRequestDetailSnapshotInput
+          livePaid = fresh.paymentRequest?.paidMinor
+          liveWaiting = fresh.reconciliation?.submittedSlipCount
+        }
       }
 
       setSnapshot((prev) => {
@@ -323,6 +329,7 @@ export function PaymentRequestDetailWorkbench({
           paymentRequest: {
             ...current,
             status: nextStatus,
+            slipWaiting: liveWaiting === undefined ? current.slipWaiting : liveWaiting > 0,
             amountMinor: nextAmount,
             paidMinor: nextPaid,
             remainingMinor: nextRemaining,
@@ -377,6 +384,9 @@ export function PaymentRequestDetailWorkbench({
   const pollingStateAttr: 'active' | 'paused' | 'idle' = !isPollingConfigured ? 'idle' : isPageHidden ? 'paused' : 'active'
 
   const pr = snapshot.paymentRequest
+
+  // Same rule as the /payments list: a waiting transfer proof puts an unpaid request in review
+  const inReview = pr?.slipWaiting === true && (pr.status === 'PENDING' || pr.status === 'PARTIAL_PAID')
 
   const actionGates = useMemo(
     () =>
@@ -555,6 +565,7 @@ export function PaymentRequestDetailWorkbench({
           readonly expiresAt?: string
           readonly label?: string
         }
+        readonly reconciliation?: { readonly submittedSlipCount?: number }
       }
 
       const receiptShortRef = toShortEntityRef(body.receiptId ?? `${action}-${pr.rawId}-${nowIso}`, 'RCP')
@@ -627,6 +638,7 @@ export function PaymentRequestDetailWorkbench({
             paidMinor: nextPaid,
             remainingMinor: nextAmount > nextPaid ? nextAmount - nextPaid : 0n,
             status: normalizedNextStatus,
+            slipWaiting: body.reconciliation ? (body.reconciliation.submittedSlipCount ?? 0) > 0 : cur.slipWaiting,
             expiresAtIso: nextExpires,
             expiresAtDisplay: formatUtcDisplay(nextExpires),
             labelDisplay: nextLabel,
@@ -970,7 +982,12 @@ export function PaymentRequestDetailWorkbench({
           <div className="min-w-0 space-y-2">
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-full border border-line bg-canvas px-2.5 py-0.5 font-mono text-xs font-medium text-ink">{pr.shortRef}</span>
-              <span className={cn('rounded-full border px-2.5 py-0.5 text-xs font-medium', statusBadgeClasses(pr.status))}>{copy.statuses[pr.status]}</span>
+              <span
+                data-detail-status={pr.status}
+                className={cn('rounded-full border px-2.5 py-0.5 text-xs font-medium', statusBadgeClasses(inReview ? 'PROCESSING' : pr.status))}
+              >
+                {inReview ? getPaymentCopy(locale).statusBadges.PROCESSING : copy.statuses[pr.status]}
+              </span>
               <span className={cn('rounded-full border px-2.5 py-0.5 text-xs font-medium', environmentBadgeClasses(pr.environment))}>
                 {copy.environments[pr.environment]}
               </span>

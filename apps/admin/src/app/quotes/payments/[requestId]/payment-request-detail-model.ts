@@ -140,6 +140,8 @@ export interface NormalizedPaymentRequestDetailItem {
   readonly method: 'PSP' | 'BANK_TRANSFER' | 'PAYMENT_LINK'
   readonly providerDisplay: string
   readonly status: PaymentRequestLifecycleStatus
+  /** A transfer proof is waiting for review; only the shown state follows it */
+  readonly slipWaiting: boolean
   readonly currency: string
   readonly amountMinor: bigint
   readonly paidMinor: bigint
@@ -164,6 +166,7 @@ export interface PaymentRequestDetailSnapshotInput {
   readonly detailEndpointConnected?: boolean
   readonly viewerRole?: string | null
   readonly paymentRequest?: PaymentRequestDetailItemInput | null
+  readonly reconciliation?: { readonly submittedSlipCount?: number } | null
   readonly events?: readonly PaymentRequestEventInput[]
 }
 
@@ -599,6 +602,7 @@ export function normalizePaymentRequestDetailSnapshot(
       method,
       providerDisplay,
       status,
+      slipWaiting: (input?.reconciliation?.submittedSlipCount ?? 0) > 0,
       currency,
       amountMinor,
       paidMinor: effectivePaidMinor,

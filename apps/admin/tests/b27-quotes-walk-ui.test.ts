@@ -4,6 +4,7 @@ import { act, createElement as h, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { QuoteEditorWorkbench } from '@/app/quotes/editor/[quoteId]/quote-editor-workbench'
+import { PaymentRequestDetailWorkbench } from '@/app/quotes/payments/[requestId]/payment-request-detail-workbench'
 import { type MerchantQuotesSnapshotView, SalesQuotesDesktop } from '@/components/desktop/sales-quotes'
 import { PaymentCreateDialog } from '@/components/sales/payment-create-dialog'
 import { getPaymentCopy } from '@/components/sales/payment-messages'
@@ -38,7 +39,7 @@ const request = {
   milestoneSeq: 1,
   milestoneKind: 'DEPOSIT',
   label: '30% deposit',
-  method: 'BANK_TRANSFER',
+  method: 'BANK_TRANSFER' as const,
   provider: null,
   status: 'PENDING',
   currency: 'USD',
@@ -176,5 +177,41 @@ describe('batch 27 quotes and payments screens', () => {
       expect(summary?.textContent).toContain(words)
       expect(summary?.textContent).not.toMatch(/approving and sending|批准并发送|发送前/)
     }
+  })
+
+  it("7: the payment's own page shows the same state as the list while a transfer proof waits", async () => {
+    const detail = (status: string, submittedSlipCount: number) => ({
+      viewerRole: 'OWNER',
+      paymentRequest: { ...request, status },
+      reconciliation: { submittedSlipCount },
+    })
+    const badge = () => host.querySelector('[data-detail-status]')
+    const actions = () => [...host.querySelectorAll<HTMLButtonElement>('button')].map((b) => `${b.textContent}:${b.disabled}`)
+    for (const locale of ['en', 'zh-CN'] as const) {
+      const words = getPaymentCopy(locale).statusBadges.PROCESSING
+      await act(async () => root.render(null))
+      await mount(h(PaymentRequestDetailWorkbench, { locale, requestId: request.id, initialSnapshot: detail('PENDING', 0) }))
+      const pending = badge()?.textContent
+      expect(pending).not.toBe(words)
+      const before = actions()
+      await act(async () => root.render(null))
+      await mount(h(PaymentRequestDetailWorkbench, { locale, requestId: request.id, initialSnapshot: detail('PENDING', 1) }))
+      expect(badge()?.textContent).toBe(words)
+      // Only the words change: the stored state and the actions on offer stay
+      expect(badge()?.getAttribute('data-detail-status')).toBe('PENDING')
+      expect(actions()).toEqual(before)
+
+      // The same answer when the page reads the detail itself
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => new Response(JSON.stringify(detail('PENDING', 1)), { status: 200 })),
+      )
+      await act(async () => root.render(null))
+      await mount(h(PaymentRequestDetailWorkbench, { locale, requestId: request.id }))
+      expect(badge()?.textContent).toBe(words)
+    }
+    await act(async () => root.render(null))
+    await mount(h(PaymentRequestDetailWorkbench, { locale: 'en', requestId: request.id, initialSnapshot: detail('SUCCEEDED', 1) }))
+    expect(badge()?.textContent).toBe('Paid')
   })
 })
