@@ -205,6 +205,20 @@ export default async function AgencyPage({ searchParams }: { searchParams?: Prom
             </ul>
           ) : null}
         </section>
+
+        <section data-white-label-proxy-status="not-connected" className={card}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-semibold text-ink">
+              {isEn ? 'White-label agency portal & custom domain routing' : '代理商白标门户与自定义域名路由'}
+            </h2>
+            <span className="rounded-full bg-canvas px-2.5 py-0.5 text-xs font-medium text-ink-muted">{isEn ? 'Not connected' : '未接入'}</span>
+          </div>
+          <p className="mt-2 text-xs leading-relaxed text-ink-muted">
+            {isEn
+              ? 'Client workspace owners and admins can record your target agency white-label hostname on their Agency access (/partners) grant in PostgreSQL. Custom CNAME reverse-proxy routing, automated TLS issuance, and white-label sign-in branding are not connected yet; access client workspaces from this standard Agency workspace.'
+              : '客户工作区的所有者或管理员可在“代理商授权”（/partners）页面将你的目标白标域名登记至 PostgreSQL 授权记录；但自定义 CNAME 管理台反向代理、自动 TLS 证书签发与白标登录品牌壳层尚未接入，请继续通过本标准代理商工作台切换进入客户工作区。'}
+          </p>
+        </section>
       </div>
     </AppShell>
   )

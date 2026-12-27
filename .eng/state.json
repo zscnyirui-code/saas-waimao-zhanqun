@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "345fa806f4ee24e41468e254ac425d1c564271a835d2235c4c4739f59e528e7b",
+  "head": "18144eb8638f33169359476d4194db77c23173c9b9023dbb5fb370317d628b98",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 13209,
+  "seq": 13211,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -30189,6 +30189,28 @@
       "status": "ready",
       "title": "Merchants can add deals, so open deals and follow-ups have records",
       "updated_at": "2026-12-24T16:11:08.427Z"
+    },
+    "ADM-DEALS-MOBILE-TRACK6-CONNECTORS": {
+      "accept": "pnpm --filter @platform/admin exec vitest run tests/ub3-deals-mobile-track6-connectors.test.ts",
+      "attempts": 0,
+      "created_at": "2026-12-27T10:51:00.187Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-DEALS-MOBILE-TRACK6-CONNECTORS",
+      "kind": "fix",
+      "module": "admin",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "Resolved 6 UB-3 MEDIUM defects in apps/admin: (1) D-33 joined contact/company/inquiry/quote in open-deals workspace, GET /api/crm/deals, /customers/open-deals, and /customers/reschedule so open deals display deal title, buyer name, company, stage, quote ref, and short ref alongside ID; (2) D-63 aligned /mobile/analytics/funnel stored UTC window and channel slices across A09 empty banner, Stage 1-5 counts, traffic sources, top products, and daily pageviews; (3) D-60 displayed buyerName, buyerCompany, buyerEmail, and quoteRef on /mobile/approvals quote approval cards; (4) D-62 resolved contact companies across company, deal company, and latest inquiry.buyer_company in /api/crm/contacts and normalized em-dash sentinels in /mobile/lists; (5) D-98 wired PostgreSQL partner_agency_link.white_label_domain create/update on /partners & /api/r4/partners and marked custom-domain white-label DNS/TLS reverse proxy honestly as not connected on /partners and /agency; (6) D-106 added OUTSIDE_CONNECTOR_CATALOG with live Open API v1 & Standard Webhooks HMAC-SHA256 PostgreSQL counts on /settings/extensions, /partners, and /settings/data-api while marking unprovisioned third-party OAuth CRM/ERP connectors (HubSpot/Salesforce/SAP/Odoo/Zapier) as not connected and recommending governed OSS Trigger.dev (Apache-2.0) and self-hosted n8n.",
+          "ts": "2026-12-27T10:51:00.589Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "UB-3 Wave 3 lane1: D-33 open deals buyer/company, D-63 mobile funnel consistency, D-60 mobile quote buyer, D-62 mobile contact companies, D-98 white-label & D-106 outside connectors",
+      "updated_at": "2026-12-27T10:51:00.589Z"
     },
     "ADM-DELIVERY-RECEIPTS": {
       "accept": "站点发布台交付冒烟核验三态（核验中/通过/失败自动退回 vN 且线上 LIVE 版本回读不变）、诚实 TLS/域名证书状态、多语覆盖摘要与复制 DNS/预览地址确定性回执；历史版本 >=44px 查看质检报告原生 <dialog> 抽屉接入 GET /api/releases/[releaseId]/qa-report；新增 /mobile/qa-archive 390px 单列零横向溢出手机发布检查与历史质检归档页（含 loading.tsx/error.tsx）；J2-03 锁测与全套门禁通过。",

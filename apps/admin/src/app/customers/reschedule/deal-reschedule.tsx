@@ -8,6 +8,7 @@
 import { isoDateSchema } from '@platform/core/fact'
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
 import { z } from 'zod'
+import type { DealDisplayDetail } from '@/app/customers/open-deals/workspace'
 import { Button } from '@/components/ui/button'
 import { ListItem } from '@/components/ui/data-row'
 import type en from './en.json'
@@ -117,7 +118,7 @@ async function locateDealAcrossBaselines(
   return { ok: true, page: initialOutcome.page, match: null }
 }
 
-export function DealReschedule({ t }: { t: typeof en }) {
+export function DealReschedule({ t, details }: { t: typeof en; details?: Readonly<Record<string, DealDisplayDetail>> }) {
   const inputId = useId()
   const hintId = `${inputId}-hint`
   const errorId = `${inputId}-error`
@@ -404,16 +405,39 @@ export function DealReschedule({ t }: { t: typeof en }) {
         <ul aria-label={t.title} className="divide-y divide-line rounded-[var(--radius-card)] border border-line bg-surface">
           {page.items.map((item) => {
             const isSelected = selectedDeal?.id === item.id
+            const detail = details?.[item.id]
+            const buyerSummary = detail ? [detail.buyerName, detail.companyName].filter(Boolean).join(' · ') : ''
             return (
               <li key={item.id}>
                 <ListItem
                   title={
-                    <>
-                      {t.deal}{' '}
-                      <bdi dir="ltr" translate="no" className="[overflow-wrap:anywhere]">
-                        {item.id}
-                      </bdi>
-                    </>
+                    detail ? (
+                      <span className="block space-y-1">
+                        <span className="flex flex-wrap items-center gap-2">
+                          <span className="font-semibold text-ink [overflow-wrap:anywhere]">{detail.title || detail.inquirySubject || detail.shortRef}</span>
+                          <span className="rounded-[var(--radius-pill)] bg-brand-soft px-2.5 py-0.5 text-xs font-medium text-brand">
+                            {t.stages[detail.stage]}
+                          </span>
+                          <span className="font-mono text-xs font-normal text-ink-muted">{detail.shortRef}</span>
+                        </span>
+                        <span className="block text-xs font-normal text-ink-muted [overflow-wrap:anywhere]">
+                          {t.buyer} <span className="font-medium text-ink">{buyerSummary || t.unlinkedBuyer}</span>
+                        </span>
+                        <span className="block text-xs font-normal text-ink-subtle">
+                          {t.deal}{' '}
+                          <bdi dir="ltr" translate="no" className="[overflow-wrap:anywhere]">
+                            {item.id}
+                          </bdi>
+                        </span>
+                      </span>
+                    ) : (
+                      <>
+                        {t.deal}{' '}
+                        <bdi dir="ltr" translate="no" className="[overflow-wrap:anywhere]">
+                          {item.id}
+                        </bdi>
+                      </>
+                    )
                   }
                   description={
                     <span className="mt-1 block text-sm">
@@ -464,6 +488,14 @@ export function DealReschedule({ t }: { t: typeof en }) {
           <h2 className="type-h3 text-ink">{t.formHeading}</h2>
 
           <div className="space-y-1 text-sm text-ink-muted">
+            {details?.[selectedDeal.id] ? (
+              <p className="font-medium text-ink [overflow-wrap:anywhere]">
+                {details[selectedDeal.id]?.title}
+                {[details[selectedDeal.id]?.buyerName, details[selectedDeal.id]?.companyName].filter(Boolean).length > 0
+                  ? ` · ${[details[selectedDeal.id]?.buyerName, details[selectedDeal.id]?.companyName].filter(Boolean).join(' · ')}`
+                  : ''}
+              </p>
+            ) : null}
             <p>
               {t.selectedDealLabel}{' '}
               <bdi dir="ltr" translate="no" className="font-medium text-ink [overflow-wrap:anywhere]">
