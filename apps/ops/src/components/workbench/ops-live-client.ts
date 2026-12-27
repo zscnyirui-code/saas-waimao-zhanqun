@@ -129,14 +129,17 @@ export interface OpsStaffRoleUpdateClientPayload {
   readonly targetStaffId: string
   readonly nextRole: StaffRole
   readonly reason: string
+  readonly totpCode: string
 }
 
 export class OpsClientApiError extends Error {
   readonly status: number
   readonly code: string
+  readonly detailCode: string | undefined
 
-  constructor(status: number, code: string, message?: string) {
+  constructor(status: number, code: string, message?: string, detailCode?: string) {
     super(message ?? code)
+    this.detailCode = detailCode
     this.name = 'OpsClientApiError'
     this.status = status
     this.code = code
@@ -226,9 +229,9 @@ export async function submitOpsStaffRoleUpdateClientRequest(
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   })
-  const json = (await res.json().catch(() => ({}))) as { member?: OpsStaffDirectoryEntry; code?: string; error?: string }
+  const json = (await res.json().catch(() => ({}))) as { member?: OpsStaffDirectoryEntry; code?: string; error?: string; detailCode?: string }
   if (!res.ok || !json.member) {
-    throw new OpsClientApiError(res.status, json.code ?? json.error ?? 'request_failed')
+    throw new OpsClientApiError(res.status, json.code ?? json.error ?? 'request_failed', undefined, json.detailCode)
   }
   return { member: json.member }
 }

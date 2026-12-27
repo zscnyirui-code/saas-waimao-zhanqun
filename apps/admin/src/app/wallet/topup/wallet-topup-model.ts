@@ -103,6 +103,10 @@ export interface WalletTopupSummaryInput {
   readonly pendingAmountMinor?: bigint | number | string
   readonly frozenHoldMinor?: bigint | number | string
   readonly bankAccountConfigured?: boolean
+  readonly beneficiaryAccount?: string
+  readonly beneficiarySwift?: string
+  readonly beneficiaryCurrency?: string
+  readonly remittanceCode?: string
   readonly beneficiaryName?: string
   readonly beneficiaryBank?: string
   readonly beneficiaryAccountMasked?: string
@@ -121,6 +125,10 @@ export interface NormalizedWalletTopupSnapshot {
   readonly canSubmitTopup: boolean
   readonly balances: ComputedWalletTopupBalances | null
   readonly bankAccountConfigured: boolean
+  readonly beneficiaryAccount?: string
+  readonly beneficiarySwift?: string
+  readonly beneficiaryCurrency?: string
+  readonly remittanceCode?: string
   readonly beneficiaryName: string
   readonly beneficiaryBank: string
   readonly beneficiaryAccountMasked: string
@@ -560,6 +568,10 @@ export function normalizeWalletTopupSnapshot(input?: WalletTopupSummaryInput): N
     beneficiaryName,
     beneficiaryBank,
     beneficiaryAccountMasked,
+    ...(input.beneficiaryAccount ? { beneficiaryAccount: input.beneficiaryAccount } : {}),
+    ...(input.beneficiarySwift ? { beneficiarySwift: input.beneficiarySwift } : {}),
+    ...(input.beneficiaryCurrency ? { beneficiaryCurrency: input.beneficiaryCurrency } : {}),
+    ...(input.remittanceCode ? { remittanceCode: input.remittanceCode } : {}),
     records: (input.records ?? []).map((item) => normalizeWalletTopupRecord(item, currency)),
   }
 }
@@ -631,6 +643,10 @@ export function parseWalletSummaryApiResponse(raw: unknown): NormalizedWalletTop
     beneficiaryName: typeof raw.beneficiaryName === 'string' ? raw.beneficiaryName : undefined,
     beneficiaryBank: typeof raw.beneficiaryBank === 'string' ? raw.beneficiaryBank : undefined,
     beneficiaryAccountMasked: typeof raw.beneficiaryAccountMasked === 'string' ? raw.beneficiaryAccountMasked : undefined,
+    beneficiaryAccount: typeof raw.beneficiaryAccount === 'string' ? raw.beneficiaryAccount : undefined,
+    beneficiarySwift: typeof raw.beneficiarySwift === 'string' ? raw.beneficiarySwift : undefined,
+    beneficiaryCurrency: typeof raw.beneficiaryCurrency === 'string' ? raw.beneficiaryCurrency : undefined,
+    remittanceCode: typeof raw.remittanceCode === 'string' ? raw.remittanceCode : undefined,
     records,
   })
 }

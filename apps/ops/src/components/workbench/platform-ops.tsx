@@ -3,7 +3,9 @@
 import { STAFF_ROLES, type StaffRole } from '@platform/core'
 import { type FormEvent, useId, useRef, useState } from 'react'
 import { formatOpsMalaysiaDateTime } from '@/server/staff-session'
+import { OneTimeCodeInput } from '../one-time-code-input'
 import { OpsAccessDeniedPanel } from '../ops-access-denied'
+import { StaffAdminPanel } from '../staff/staff-admin-panel'
 import { OpsClientApiError, type OpsLiveSectionData, type OpsStaffDirectoryEntry, submitOpsStaffRoleUpdateClientRequest } from './ops-live-client'
 import { KpiCard, OpsDrawerDialog, type OpsWorkbenchCopy, PolicyNotice, ResponsiveTable, StatusBadge } from './primitives'
 
@@ -984,6 +986,12 @@ const LIVE_STAFF_COPY = {
     confirmBtn: '确认变更角色',
     savingBtn: '正在提交…',
     requestError: '角色变更请求未能完成，请稍后重试。',
+    codeLabel: '你的验证器里的 6 位新验证码',
+    codeErrors: {
+      INVALID_TOTP_FORMAT: '请输入 6 位验证码。',
+      TOTP_MISMATCH: '验证码不对或已经用过，请等下一组验证码。',
+      TOTP_LOCKED: '验证码错误次数过多，请 15 分钟后再试。',
+    } as Readonly<Record<string, string>>,
     backToDirectory: '返回员工目录',
   },
   en: {
@@ -1012,6 +1020,12 @@ const LIVE_STAFF_COPY = {
     reasonError: 'Enter a justification between 4 and 500 characters.',
     confirmBtn: 'Confirm Role Change',
     savingBtn: 'Saving…',
+    codeLabel: 'New 6-digit code from your authenticator app',
+    codeErrors: {
+      INVALID_TOTP_FORMAT: 'Enter the 6-digit code.',
+      TOTP_MISMATCH: 'That code is wrong or was already used. Wait for the next one.',
+      TOTP_LOCKED: 'Too many wrong codes. Try again in 15 minutes.',
+    } as Readonly<Record<string, string>>,
     requestError: 'Unable to update staff role. Please try again.',
     backToDirectory: 'Back to Staff Directory',
   },
@@ -1043,6 +1057,8 @@ export function StaffWorkbench({
   const [editingMember, setEditingMember] = useState<OpsStaffDirectoryEntry | null>(null)
   const [nextRole, setNextRole] = useState<StaffRole>('SUPPORT')
   const [mutationReason, setMutationReason] = useState('')
+  const [totpCode, setTotpCode] = useState('')
+  const totpId = useId()
   const [reasonInvalid, setReasonInvalid] = useState(false)
   const [mutationError, setMutationError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
@@ -1109,6 +1125,7 @@ export function StaffWorkbench({
           targetStaffId: editingMember.staffId,
           nextRole,
           reason: trimmedReason,
+          totpCode,
         },
         fetcher,
       )
@@ -1116,6 +1133,11 @@ export function StaffWorkbench({
       setEditingMember(null)
       setMutationReason('')
     } catch (err) {
+      const codeError = err instanceof OpsClientApiError && err.detailCode ? lc.codeErrors[err.detailCode] : undefined
+      if (codeError) {
+        setMutationError(codeError)
+        return
+      }
       if (err instanceof OpsClientApiError && err.status === 403) {
         setEditingMember(null)
         setForbiddenWriteBlocked(true)
@@ -1123,6 +1145,8 @@ export function StaffWorkbench({
       }
       setMutationError(lc.requestError)
     } finally {
+      // A code works once: the next attempt needs a new one
+      setTotpCode('')
       setSubmitting(false)
     }
   }
@@ -1156,6 +1180,7 @@ export function StaffWorkbench({
                   setEditingMember(entry)
                   setNextRole(entry.role)
                   setMutationReason('')
+                  setTotpCode('')
                   setReasonInvalid(false)
                   setMutationError(null)
                 }}
@@ -1172,6 +1197,10 @@ export function StaffWorkbench({
   return (
     <div className="space-y-5">
       <PolicyNotice tone="warn">{st.banner}</PolicyNotice>
+
+      {isLive && liveData?.staff?.staffRole === 'PLATFORM_ADMIN' ? (
+        <StaffAdminPanel locale={locale} selfId={liveData.staff.staffId} directory={rawDirectory} />
+      ) : null}
 
       <section aria-labelledby="ops-staff-matrix" className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1343,6 +1372,13 @@ export function StaffWorkbench({
                 {lc.reasonError}
               </p>
             ) : null}
+          </div>
+
+          <div className="space-y-1.5">
+            <label htmlFor={totpId} className="block text-sm font-medium text-ink">
+              {lc.codeLabel}
+            </label>
+            <OneTimeCodeInput id={totpId} name="totpCode" required value={totpCode} onChange={setTotpCode} />
           </div>
 
           {mutationError ? (

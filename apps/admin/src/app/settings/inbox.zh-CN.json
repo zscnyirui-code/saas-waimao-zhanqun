@@ -11,6 +11,7 @@
   "forbidden": "你暂无权限查看站内消息。",
   "unavailable": "暂时无法加载站内消息。",
   "retry": "重试",
+  "sandboxTopup": "沙盒测试充值，非真实款项",
   "events": {
     "security.alert": "安全提醒",
     "kyb.decided": "企业验证结果",
