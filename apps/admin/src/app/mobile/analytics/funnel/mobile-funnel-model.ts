@@ -20,15 +20,30 @@ const RAW_UUID_GLOBAL_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9
 
 const CHANNEL_SET = new Set<string>(TRAFFIC_CHANNELS)
 
+export interface FunnelStoredWindowCounts {
+  visits: number
+  productViews: number
+  inquiries: number
+  quotes: number
+  deals: number
+  wonDeals?: number | null
+  firstResponseMinutes?: number | null
+  formDropOffs?: number
+  trafficSources?: FunnelTrafficSourceRow[]
+  topProducts?: FunnelTopProductRow[]
+  productViewsByChannel?: Partial<Record<TrafficChannel, number>>
+  formDropOffsByChannel?: Partial<Record<TrafficChannel, number>>
+  topProductsByChannel?: Partial<Record<TrafficChannel, FunnelTopProductRow[]>>
+}
+
 export interface FunnelStoredCounts {
   /** 按 UTC 日统计的浏览量（含今天）；没有记录的日期不补零 */
   days: FunnelPageviewRow[]
+  /** 按渠道与 UTC 日统计的浏览量，供渠道筛选时与漏斗第 1 阶段和日表一致切片 */
+  daysByChannel?: Partial<Record<TrafficChannel, FunnelPageviewRow[]>>
   /** 明天的 UTC 日期，作为按日表格时间窗的开区间上界 */
   until: string
-  windows: Record<
-    FunnelPeriod,
-    { visits: number; productViews: number; inquiries: number; quotes: number; deals: number; firstResponseMinutes?: number | null; formDropOffs?: number }
-  >
+  windows: Record<FunnelPeriod, FunnelStoredWindowCounts>
 }
 
 export interface FunnelPageviewRow {
@@ -84,6 +99,7 @@ export interface FilteredTrafficSourcesResult {
 }
 
 export interface RankedFunnelProductItem {
+  productId: string
   rank: number
   rankBadge: string
   displayLabel: string
@@ -360,6 +376,7 @@ export function buildRankedFunnelProducts(
   const rows: RankedFunnelProductItem[] = top10.map((item, idx) => {
     const rank = idx + 1
     return {
+      productId: item.productId,
       rank,
       rankBadge: `#${rank}`,
       displayLabel: scrubFunnelProductLabel(item.productId, rank, itemPrefix),

@@ -98,7 +98,8 @@ export async function GET(request: Request): Promise<Response> {
         }
       >(
         `SELECT c.id::text AS id,
-                coalesce(co.name,'—') AS company,
+                coalesce(nullif(btrim(co.name), ''), nullif(btrim(d_co.name), ''), inq_co.buyer_company, '—') AS company,
+                coalesce(nullif(btrim(co.name), ''), nullif(btrim(d_co.name), ''), inq_co.buyer_company) AS "companyName",
                 c.name AS "contactName",
                 c.job_title AS "jobTitle",
                 c.email,
@@ -123,13 +124,26 @@ export async function GET(request: Request): Promise<Response> {
            FROM contact c
            LEFT JOIN company co ON co.tenant_id = c.tenant_id AND co.id = c.company_id
            LEFT JOIN LATERAL (
-             SELECT dm.user_id AS owner_user_id, dl.stage, dl.next_follow_up_on
+             SELECT dm.user_id AS owner_user_id, dl.stage, dl.next_follow_up_on, dl.company_id
                FROM deal dl
                LEFT JOIN membership dm ON dm.tenant_id = dl.tenant_id AND dm.id = dl.owner_membership_id
               WHERE dl.tenant_id = c.tenant_id AND dl.contact_id = c.id
               ORDER BY dl.updated_at DESC, dl.id DESC
               LIMIT 1
            ) d ON true
+           LEFT JOIN company d_co ON d_co.tenant_id = c.tenant_id AND d_co.id = d.company_id
+           LEFT JOIN LATERAL (
+             SELECT nullif(btrim(iq.buyer_company), '') AS buyer_company
+               FROM inquiry iq
+              WHERE iq.tenant_id = c.tenant_id
+                AND nullif(btrim(iq.buyer_company), '') IS NOT NULL
+                AND (
+                  iq.contact_id = c.id
+                  OR (c.email IS NOT NULL AND lower(iq.buyer_email) = c.email)
+                )
+              ORDER BY (iq.contact_id = c.id) DESC, iq.received_at DESC, iq.id DESC
+              LIMIT 1
+           ) inq_co ON true
            LEFT JOIN LATERAL (
              SELECT i.assignee_id
                FROM inquiry i
@@ -156,7 +170,7 @@ export async function GET(request: Request): Promise<Response> {
                  OR c.created_by = $3::uuid
                  OR h.to_user_id = $3::uuid
                  OR EXISTS (SELECT 1 FROM inquiry i WHERE i.tenant_id = c.tenant_id AND i.contact_id = c.id AND i.assignee_id = $3::uuid))
-            AND ($4::text IS NULL OR co.name ILIKE '%'||$4||'%' OR c.name ILIKE '%'||$4||'%')
+            AND ($4::text IS NULL OR coalesce(nullif(btrim(co.name), ''), nullif(btrim(d_co.name), ''), inq_co.buyer_company) ILIKE '%'||$4||'%' OR c.name ILIKE '%'||$4||'%')
             AND ($5::text IS NULL OR c.country ILIKE $5)
             AND ($6::text IS NULL OR coalesce(c.data_source, c.source) ILIKE '%'||$6||'%')
             AND ($7::uuid IS NULL OR h.from_user_id = $7::uuid)

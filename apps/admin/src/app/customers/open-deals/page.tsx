@@ -26,7 +26,7 @@ export default async function OpenDealsPage() {
         <h1 className="type-h2 text-ink">{t.title}</h1>
         {workspace && <NewDeal t={t.create} contacts={workspace.contacts} />}
         {/* 服务端重建视图后，当前批次和游标不能沿用。 */}
-        <OpenDeals key={randomUUID()} t={t} labels={workspace?.labels} />
+        <OpenDeals key={randomUUID()} t={t} labels={workspace?.labels} details={workspace?.details} />
       </div>
     </AppShell>
   )

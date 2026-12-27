@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { Button } from '@/components/ui/button'
 import { ListItem } from '@/components/ui/data-row'
 import type en from './en.json'
+import type { DealDisplayDetail } from './workspace'
 
 // 0550：日历日不转换时区，非负 bigint 金额和币种必须同时存在或都未设置。
 const amountMinor = z
@@ -44,7 +45,15 @@ async function read(after: string | null, signal: AbortSignal): Promise<Result> 
   return page
 }
 
-export function OpenDeals({ t, labels }: { t: typeof en; labels?: Readonly<Record<string, string>> }) {
+export function OpenDeals({
+  t,
+  labels,
+  details,
+}: {
+  t: typeof en
+  labels?: Readonly<Record<string, string>>
+  details?: Readonly<Record<string, DealDisplayDetail>>
+}) {
   const [result, setResult] = useState<Result>('idle')
   const pending = useRef<AbortController | null>(null)
   const feedback = useRef<HTMLDivElement>(null)
@@ -102,45 +111,72 @@ export function OpenDeals({ t, labels }: { t: typeof en; labels?: Readonly<Recor
       )}
       {page && page.items.length > 0 && (
         <ul aria-label={t.title} className="divide-y divide-line rounded-[var(--radius-card)] border border-line bg-surface">
-          {page.items.map(({ id, expectedNextFollowUpOn, expected }) => (
-            <li key={id}>
-              <ListItem
-                title={
-                  <>
-                    {labels?.[id] && <span className="block [overflow-wrap:anywhere]">{labels[id]}</span>}
-                    {t.deal}{' '}
-                    <bdi dir="ltr" translate="no" className="[overflow-wrap:anywhere]">
-                      {id}
-                    </bdi>
-                  </>
-                }
-                description={
-                  <span className="mt-2 grid gap-2 text-sm sm:grid-cols-2">
-                    <span>
-                      {t.day}{' '}
-                      {expectedNextFollowUpOn ? (
-                        <time dateTime={expectedNextFollowUpOn} className="tabular-nums text-ink">
-                          {expectedNextFollowUpOn}
-                        </time>
-                      ) : (
-                        t.unset
-                      )}
-                    </span>
-                    <span>
-                      {t.amount}{' '}
-                      {expected ? (
-                        <bdi dir="ltr" translate="no" className="tabular-nums text-ink [overflow-wrap:anywhere]">
-                          {expected.amountMinor} {expected.currency}
+          {page.items.map(({ id, expectedNextFollowUpOn, expected }) => {
+            const detail = details?.[id]
+            const buyerSummary = detail ? [detail.buyerName, detail.companyName].filter(Boolean).join(' · ') : ''
+            return (
+              <li key={id}>
+                <ListItem
+                  title={
+                    detail ? (
+                      <span className="block space-y-1">
+                        <span className="flex flex-wrap items-center gap-2">
+                          <span className="font-semibold text-ink [overflow-wrap:anywhere]">{detail.title || detail.inquirySubject || detail.shortRef}</span>
+                          <span className="rounded-[var(--radius-pill)] bg-brand-soft px-2.5 py-0.5 text-xs font-medium text-brand">
+                            {t.stages[detail.stage]}
+                          </span>
+                          <span className="font-mono text-xs font-normal text-ink-muted">{detail.shortRef}</span>
+                        </span>
+                        <span className="block text-xs font-normal text-ink-muted [overflow-wrap:anywhere]">
+                          {t.buyer} <span className="font-medium text-ink">{buyerSummary || t.unlinkedBuyer}</span>
+                          {detail.quoteNumber ? ` · ${t.quote} ${detail.quoteNumber}` : ''}
+                          {detail.formattedValue ? ` · ${detail.formattedValue}` : ''}
+                        </span>
+                        <span className="block text-xs font-normal text-ink-subtle">
+                          {t.deal}{' '}
+                          <bdi dir="ltr" translate="no" className="[overflow-wrap:anywhere]">
+                            {id}
+                          </bdi>
+                        </span>
+                      </span>
+                    ) : (
+                      <>
+                        {labels?.[id] && <span className="block [overflow-wrap:anywhere]">{labels[id]}</span>}
+                        {t.deal}{' '}
+                        <bdi dir="ltr" translate="no" className="[overflow-wrap:anywhere]">
+                          {id}
                         </bdi>
-                      ) : (
-                        t.unset
-                      )}
+                      </>
+                    )
+                  }
+                  description={
+                    <span className="mt-2 grid gap-2 text-sm sm:grid-cols-2">
+                      <span>
+                        {t.day}{' '}
+                        {expectedNextFollowUpOn ? (
+                          <time dateTime={expectedNextFollowUpOn} className="tabular-nums text-ink">
+                            {expectedNextFollowUpOn}
+                          </time>
+                        ) : (
+                          t.unset
+                        )}
+                      </span>
+                      <span>
+                        {t.amount}{' '}
+                        {expected ? (
+                          <bdi dir="ltr" translate="no" className="tabular-nums text-ink [overflow-wrap:anywhere]">
+                            {expected.amountMinor} {expected.currency}
+                          </bdi>
+                        ) : (
+                          t.unset
+                        )}
+                      </span>
                     </span>
-                  </span>
-                }
-              />
-            </li>
-          ))}
+                  }
+                />
+              </li>
+            )
+          })}
         </ul>
       )}
       {page?.nextCursor && (
