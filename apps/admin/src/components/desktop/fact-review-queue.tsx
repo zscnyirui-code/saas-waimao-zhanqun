@@ -188,6 +188,15 @@ export interface FactReviewQueueProps {
   onRejectFact?: (factId: string, reason: RejectReasonCode) => Promise<boolean>
   /** resolves to the HTTP status; 0 when the request did not get through */
   onEditFact?: (factId: string, text: string, validUntil: string | null) => Promise<number>
+  /** names of the known attribute keys */
+  specNames?: Readonly<Record<string, string>>
+}
+
+const STATUS_NAMES: Readonly<Record<string, readonly [zh: string, en: string]>> = {
+  pending: ['待确认', 'Pending'],
+  confirmed: ['已确认', 'Confirmed'],
+  expired: ['已过期', 'Expired'],
+  rejected: ['已拒绝', 'Rejected'],
 }
 
 export function FactReviewQueue({
@@ -201,6 +210,7 @@ export function FactReviewQueue({
   onRejectFact,
   onEditFact,
   canWrite = true,
+  specNames = {},
 }: FactReviewQueueProps) {
   const copy = locale === 'en' ? en : zhCN
   const utcToday = snapshot?.utcToday ?? new Date().toISOString().slice(0, 10)
@@ -324,7 +334,9 @@ export function FactReviewQueue({
                     }`}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-mono type-caption font-medium text-ink [overflow-wrap:anywhere]">{item.attributeKey}</span>
+                      <span className="font-mono type-caption font-medium text-ink [overflow-wrap:anywhere]">
+                        {specNames[item.attributeKey] ?? item.attributeKey}
+                      </span>
                       <span
                         className={`inline-flex rounded-[var(--radius-pill)] px-2 py-0.5 type-caption font-medium ${
                           riskRank(item.riskLevel) === 0
@@ -353,7 +365,7 @@ export function FactReviewQueue({
             <div className="min-w-0 space-y-4 rounded-[var(--radius-control)] border border-line bg-canvas p-4">
               <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
                 <div className="min-w-0 flex-1 space-y-1 [overflow-wrap:anywhere]">
-                  <p className="font-mono type-caption text-ink-muted">{selected.attributeKey}</p>
+                  <p className="font-mono type-caption text-ink-muted">{specNames[selected.attributeKey] ?? selected.attributeKey}</p>
                   <p className="type-body-strong text-ink">{selected.valueDisplay}</p>
                 </div>
                 {canWrite ? (
@@ -485,7 +497,10 @@ export function FactReviewQueue({
                   <p className="type-body-strong text-ink">{copy.history.heading}</p>
                   <DataRow label={copy.history.reviewerLabel} value={selected.reviewedBy ?? '—'} />
                   <DataRow label={copy.history.reviewedAtLabel} value={selected.reviewedAtIso ? selected.reviewedAtIso.slice(0, 19).replace('T', ' ') : '—'} />
-                  <DataRow label={copy.history.statusLabel} value={selected.effectiveStatus} />
+                  <DataRow
+                    label={copy.history.statusLabel}
+                    value={STATUS_NAMES[selected.effectiveStatus]?.[locale === 'en' ? 1 : 0] ?? selected.effectiveStatus}
+                  />
                   <p className="type-caption text-ink-muted">{copy.history.pendingNotice}</p>
                 </div>
               ) : null}
@@ -504,7 +519,7 @@ export function FactReviewQueue({
       >
         {selected ? (
           <div className="space-y-3">
-            <DataRow label={copy.confirmDialog.attributeLabel} value={selected.attributeKey} />
+            <DataRow label={copy.confirmDialog.attributeLabel} value={specNames[selected.attributeKey] ?? selected.attributeKey} />
             <DataRow label={copy.confirmDialog.valueLabel} value={selected.valueDisplay} />
             <DataRow label={copy.confirmDialog.riskLabel} value={riskBadgeText(selected.riskLevel)} />
             <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line pt-4">

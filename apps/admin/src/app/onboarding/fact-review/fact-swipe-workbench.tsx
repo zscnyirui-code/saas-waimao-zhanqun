@@ -23,6 +23,8 @@ export interface OnboardingFactSwipeWorkbenchProps {
   readonly locale: 'zh-CN' | 'en'
   /** keeps the skip marks of different workspaces apart in this browser */
   readonly workspaceId?: string
+  /** names of the known attribute keys */
+  readonly specNames?: Readonly<Record<string, string>>
 }
 
 function readFlaggedIds(key: string): ReadonlySet<string> {
@@ -34,7 +36,7 @@ function readFlaggedIds(key: string): ReadonlySet<string> {
   }
 }
 
-export function OnboardingFactSwipeWorkbench({ locale, workspaceId = '' }: OnboardingFactSwipeWorkbenchProps) {
+export function OnboardingFactSwipeWorkbench({ locale, workspaceId = '', specNames = {} }: OnboardingFactSwipeWorkbenchProps) {
   const copy = locale === 'en' ? enMessages : zhMessages
 
   const [phase, setPhase] = useState<FactSwipePanelPhase>('loading')
@@ -236,6 +238,7 @@ export function OnboardingFactSwipeWorkbench({ locale, workspaceId = '' }: Onboa
 
       <FactSwipeReviewDeck
         copy={copy}
+        specNames={specNames}
         phase={phase}
         pendingCards={pendingCards}
         totalExtractedCount={deckModel?.summary.totalExtractedCount ?? 0}

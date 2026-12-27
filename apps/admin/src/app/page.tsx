@@ -421,9 +421,14 @@ export default async function HomePage() {
             </ul>
           ) : (
             <p className="mt-3 text-sm text-ink-muted">
-              {isEn
-                ? 'No buyer inquiries received yet. Publish your storefront or load sample data above to test the RFQ inbox workflow.'
-                : '当前尚无新买家询盘。发布买家独立站或点击上方“一键导入示例产品与询盘”即可演练完整回复与报价闭环。'}
+              {/* The import button is only on the page of a workspace with nothing in it */}
+              {liveSnapshot.isZeroDataTenant
+                ? isEn
+                  ? 'No buyer inquiries received yet. Publish your storefront or load sample data above to test the RFQ inbox workflow.'
+                  : '当前尚无新买家询盘。发布买家独立站或点击上方“一键导入示例产品与询盘”即可演练完整回复与报价闭环。'
+                : isEn
+                  ? 'No buyer inquiries received yet. Publish your storefront so buyers can write to you.'
+                  : '当前尚无新买家询盘。发布买家独立站后，买家即可向你发来询盘。'}
             </p>
           )
         ) : (

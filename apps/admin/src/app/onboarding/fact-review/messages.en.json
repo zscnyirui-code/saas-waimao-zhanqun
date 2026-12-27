@@ -56,7 +56,6 @@
     "extractedUnitLabel": "Unit",
     "noUnitLabel": "Text entry",
     "validUntilPrefix": "Valid until (UTC): ",
-    "attributeKeyPrefix": "Field key: ",
     "evidenceSectionTitle": "Source Page Region & Verbatim Snippet",
     "evidenceCropBadge": "Layout Region Reference",
     "evidenceFileLabel": "Source Document",

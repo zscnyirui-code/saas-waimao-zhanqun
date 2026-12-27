@@ -44,6 +44,7 @@ import {
 } from './lifecycle-actions'
 import { LifecyclePanel, type VersionEntry } from './lifecycle-panel'
 import { LocaleCoverage } from './locale-coverage'
+import { pageTypeName } from './page-type-names'
 import { type PublishArtifactMode, publishReleaseAction } from './publish-action'
 import publishEn from './publish-messages/en.json'
 import publishZhCN from './publish-messages/zh-CN.json'
@@ -912,7 +913,7 @@ export function EditorClient({
               >
                 {pages.map((p) => (
                   <option key={p.pageId} value={p.pageId}>
-                    {p.pageType === 'HOME' ? (zh ? `首页 · ${p.route}` : `Home · ${p.route}`) : `${p.route} · ${p.pageType}`}
+                    {p.pageType === 'HOME' ? `${pageTypeName(p.pageType, zh)} · ${p.route}` : `${p.route} · ${pageTypeName(p.pageType, zh)}`}
                   </option>
                 ))}
               </select>

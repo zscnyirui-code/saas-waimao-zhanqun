@@ -109,6 +109,9 @@ function timelineNodeClasses(state: TimelineStepState): string {
   return 'border-line bg-canvas text-ink-muted'
 }
 
+/** Stored codes in the merchant's words; anything else is shown as written. */
+const eventWords = (words: Readonly<Record<string, string>>, code: string) => words[code] ?? code
+
 export function PaymentRequestDetailWorkbench({
   requestId,
   locale,
@@ -1189,16 +1192,18 @@ export function PaymentRequestDetailWorkbench({
             />
             <DataRow
               label={copy.linkAttributes.methodLabel}
-              value={<span>{`${copy.methods[pr.linkAttributes.method]} (${pr.linkAttributes.providerDisplay})`}</span>}
+              value={
+                <span>
+                  {copy.methods[pr.linkAttributes.method]}
+                  {/* Without a provider the display is the method's own code */}
+                  {pr.linkAttributes.providerDisplay === pr.linkAttributes.method ? '' : ` (${pr.linkAttributes.providerDisplay})`}
+                </span>
+              }
             />
             <DataRow label={copy.linkAttributes.environmentLabel} value={<span>{copy.environments[pr.linkAttributes.environment]}</span>} />
             <DataRow
               label={copy.linkAttributes.transferReferenceLabel}
               value={<span className="font-mono">{pr.linkAttributes.transferReferenceDisplay || copy.linkAttributes.notConfigured}</span>}
-            />
-            <DataRow
-              label={copy.linkAttributes.idempotencyKeyLabel}
-              value={<span className="font-mono text-xs">{pr.linkAttributes.idempotencyKeyDisplay}</span>}
             />
             <DataRow
               label={copy.linkAttributes.riskReviewLabel}
@@ -1225,12 +1230,17 @@ export function PaymentRequestDetailWorkbench({
                 <li key={evt.shortRef} data-pr-event-item="" className="min-w-0 rounded-[var(--radius-control)] border border-line bg-canvas p-3.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-mono text-xs font-medium text-ink">
-                      {evt.shortRef} · {evt.type}
+                      {evt.shortRef} · {eventWords(copy.events.types, evt.type)}
                     </span>
                     <span className="font-mono text-xs text-ink-subtle">{evt.occurredAtDisplay}</span>
                   </div>
-                  {evt.summaryDisplay ? <p className="mt-1.5 type-body text-ink [overflow-wrap:anywhere]">{evt.summaryDisplay}</p> : null}
-                  <p className="mt-1 type-caption text-ink-muted [overflow-wrap:anywhere]">{evt.actorDisplay || copy.events.actorFallback}</p>
+                  {/* An entry without a note of its own repeats its type as the note */}
+                  {evt.summaryDisplay && evt.summaryDisplay !== evt.type ? (
+                    <p className="mt-1.5 type-body text-ink [overflow-wrap:anywhere]">{evt.summaryDisplay}</p>
+                  ) : null}
+                  <p className="mt-1 type-caption text-ink-muted [overflow-wrap:anywhere]">
+                    {eventWords(copy.events.actors, evt.actorDisplay) || copy.events.actorFallback}
+                  </p>
                 </li>
               ))}
             </ul>

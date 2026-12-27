@@ -123,7 +123,26 @@
     "sectionTitle": "审计与状态事件日志",
     "sectionSubtitle": "记录创建、发信、买家访问、催付、金额修订、水单核销与作废全链路留痕。",
     "empty": "暂无关联审计事件记录。",
-    "actorFallback": "系统服务"
+    "actorFallback": "系统服务",
+    "types": {
+      "payment_request.create": "创建收款请求",
+      "payment_request.cancel": "作废收款单",
+      "payment_request.edit": "修改收款单",
+      "payment_request.mark_offline": "登记线下收款",
+      "payment_request.offline": "登记线下收款",
+      "payment_request.reissue": "重新签发收款链接",
+      "payment_request.remind": "发送催付提醒",
+      "payment_request.share": "分享收款链接",
+      "payment_request.bank_return": "登记银行退回",
+      "payment.reconcile": "核对到账",
+      "payment.received": "收到款项",
+      "payment.succeeded": "收款成功",
+      "payment.balance_due": "尾款到期"
+    },
+    "actors": {
+      "USER": "团队成员",
+      "SYSTEM": "系统"
+    }
   },
   "roles": {
     "OWNER": "所有者",
@@ -143,14 +162,14 @@
   },
   "actions": {
     "sectionTitle": "收款单操作面板",
-    "sectionSubtitle": "所有高危变更均须二次确认与 OX01 6 位动态口令核验，财务核销按角色严格隔离。",
+    "sectionSubtitle": "所有高危变更均须二次确认与验证器 6 位动态验证码核验，财务核销按角色严格隔离。",
     "closeDialog": "关闭操作弹窗",
     "cancelButton": "返回",
     "retryButton": "重试操作",
     "doneButton": "完成并关闭",
     "backToEditButton": "返回修改参数",
     "remindUnconnectedLabel": "发信通道未连接",
-    "ox01Label": "OX01 6 位动态验证码（TOTP）",
+    "ox01Label": "验证器 6 位动态验证码",
     "ox01Placeholder": "请输入认证器 6 位数字验证码",
     "ox01Hint": "高危变更受双因素保护，验证码校验未通过前不会向服务器发出任何写请求。",
     "ox01Errors": {
@@ -208,7 +227,7 @@
       "edit": {
         "trigger": "编辑",
         "title": "编辑收款单金额与有效期",
-        "description": "修改应收金额、里程碑说明或到期时间属于高危操作，须完成二次确认与 OX01 动态口令验证。",
+        "description": "修改应收金额、里程碑说明或到期时间属于高危操作，须完成二次确认与验证器动态验证码验证。",
         "amountLabel": "调整后应收金额（主货币单位）",
         "expiresAtLabel": "调整后到期时间（UTC ISO / 日期时间）",
         "labelField": "里程碑显示名称",
@@ -245,7 +264,7 @@
       "cancel": {
         "trigger": "取消",
         "title": "作废并取消收款单",
-        "description": "取消后买家打开原托管收款链接将立即提示失效，该操作不可撤销，须通过二次确认与 OX01 动态口令核验。",
+        "description": "取消后买家打开原托管收款链接将立即提示失效，该操作不可撤销，须通过二次确认与验证器动态验证码核验。",
         "reasonLabel": "取消原因（必填，计入审计日志）",
         "reasonPlaceholder": "例如：双方协商改签新形式发票或合并尾款结算",
         "doubleConfirmLabel": "我已知晓取消后原收款链接立即作废且不可恢复，确认作废该收款单。",
