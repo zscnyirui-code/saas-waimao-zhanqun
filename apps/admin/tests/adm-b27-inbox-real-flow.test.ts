@@ -107,6 +107,24 @@ beforeAll(async () => {
   await fact('PRODUCT', CT20, 'ip_rating', 'ct20-ip')
   await fact('PRODUCT', CD12, 'weight', 'cd12-unconfirmed', 'DRAFT')
 
+  // CERTIFICATE facts are high risk and need a passed proof to confirm, which each certificate gives here
+  for (const [n, models, text] of [
+    [51, ['CD-12'], 'cert-for-cd12'],
+    [52, ['CT-20'], 'cert-for-ct20'],
+    [53, [], 'cert-for-company'],
+  ] as const) {
+    await sql(
+      `INSERT INTO certificate (id, tenant_id, scheme_code, cert_number, holder_name, applicable_models) VALUES ($1, $2, 'CE', $3, 'Synthetic', $4::text[])`,
+      [uid(n), A.tenantId, `T-${n}`, models],
+    )
+    await fact('CERTIFICATE', uid(n), 'certificate_statement', text, 'DRAFT')
+    await sql(
+      `INSERT INTO fact_evidence (tenant_id, fact_id, kind, certificate_id, check_status, checked_at, check_result) SELECT tenant_id, id, 'CERTIFICATE', $1::uuid, 'PASSED', now(), '{}'::jsonb FROM fact WHERE subject_id = $1::uuid`,
+      [uid(n)],
+    )
+    await sql(`UPDATE fact SET status = 'CONFIRMED', confirmed_by = $2, confirmed_at = now() WHERE subject_id = $1::uuid`, [uid(n), A.userId])
+  }
+
   await inquiry(PRODUCT_PAGE, 'Please quote CD-12', { viewed: [CD12] })
   await inquiry(BASKET, 'Bay project\n- CD-12 (High bay): 500\n- UFO-150 (UFO bay): 20', { entryKind: 'INQUIRY_CART' })
   await inquiry(GENERAL, 'What do you make?')
@@ -150,6 +168,16 @@ describe('reply draft facts follow the products the inquiry names', () => {
     const text = await draftFor(GENERAL)
     expect(text).toContain('company-2012')
     for (const other of ['cd12-watt', 'cd12w-cct', 'ct20-ip', 'ufo-beam']) expect(text).not.toContain(other)
+  })
+
+  it('a certificate is quoted only when it covers the named product or every product', async () => {
+    const named = await draftFor(PRODUCT_PAGE)
+    expect(named).toContain('cert-for-cd12')
+    expect(named).toContain('cert-for-company')
+    expect(named).not.toContain('cert-for-ct20')
+    const general = await draftFor(GENERAL)
+    expect(general).toContain('cert-for-company')
+    for (const other of ['cert-for-cd12', 'cert-for-ct20']) expect(general).not.toContain(other)
   })
 
   it('another workspace and a viewer cannot draft', async () => {
