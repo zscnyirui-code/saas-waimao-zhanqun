@@ -36,19 +36,20 @@ function getActionCopy(locale: string) {
 function getRuntimeCopy(locale: string) {
   if (locale === 'en') {
     return {
-      confirmingButton: 'Verifying & executing…',
+      confirmingButton: 'Verifying token…',
       receiptIdLabel: 'Receipt ID',
-      consumedAtLabel: 'Executed at',
-      alreadyUsedAlert: 'This single-use signed link has already been redeemed and replay was blocked. Sign in to Merchant Admin to inspect the audit log.',
-      unavailableAlert: 'The verification request could not be completed and no changes were made. Please try again or open Merchant Admin directly.',
+      consumedAtLabel: 'Verified at',
+      alreadyUsedAlert:
+        'This verification token has already been used and replay was blocked; no workspace data was changed without signing in. Sign in to Merchant Admin or the mobile approval workbench to confirm actions.',
+      unavailableAlert: 'The verification request could not be completed and no changes were made. Sign in to Merchant Admin directly.',
     }
   }
   return {
-    confirmingButton: '正在核销并执行…',
-    receiptIdLabel: '执行回执编号',
-    consumedAtLabel: '核销执行时间',
-    alreadyUsedAlert: '该一次性签名短链已被核销使用，系统已拦截重复提交。请登录商户后台查看审计记录或继续处理。',
-    unavailableAlert: '核销请求未能完成，当前未产生任何业务变更。请稍后重试或前往商户后台处理。',
+    confirmingButton: '正在核验令牌…',
+    receiptIdLabel: '核验回执编号',
+    consumedAtLabel: '核验记录时间',
+    alreadyUsedAlert: '该核验令牌已被使用且系统已拦截重复提交，未在免登录状态下修改工作区数据。请登录商户后台或移动审批工作台继续处理。',
+    unavailableAlert: '核验请求未能完成，当前未产生任何业务变更。请直接登录商户后台处理。',
   }
 }
 
