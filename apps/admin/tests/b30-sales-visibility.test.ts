@@ -17,6 +17,7 @@ vi.mock('@/server/session', () => ({
 vi.mock('@/components/app-shell', () => ({ AppShell: ({ children }: { children: unknown }) => children }))
 vi.mock('next-intl/server', () => ({ getLocale: async () => 'en' }))
 
+import { GET as readContact } from '@/app/api/crm/contacts/[contactId]/route'
 import { POST as duplicateQuote } from '@/app/api/merchant/quotes/[quoteId]/duplicate/route'
 import { GET as readQuotePdf } from '@/app/api/merchant/quotes/[quoteId]/pdf/route'
 import { GET as readQuote } from '@/app/api/merchant/quotes/[quoteId]/route'
@@ -25,8 +26,11 @@ import { POST as createQuote, GET as listQuotes } from '@/app/api/merchant/quote
 import { GET as search } from '@/app/api/merchant/search/route'
 import { GET as readRequest } from '@/app/api/payment-requests/[requestId]/route'
 import { POST as createRequest, GET as listRequests } from '@/app/api/payment-requests/route'
+import { GET as marketing } from '@/app/api/r3/marketing/route'
+import { saveCardContact } from '@/server/card-ocr-save'
 import { handOffContact } from '@/server/contact-handoff'
-import { loadD6ShowsOperationsWorkspace } from '@/server/d6-f7-operations-pg'
+import { countUnifiedEligibleContactsInTx, loadD6ShowsOperationsWorkspace } from '@/server/d6-f7-operations-pg'
+import { loadF5InteractionsWorkspace } from '@/server/f5-interactions-pg'
 
 const ORIGIN = 'https://admin.neutral-host.test'
 
@@ -302,5 +306,137 @@ describe('b30 a sales member sees their own only', () => {
       await tx.query('ALTER TABLE quote ENABLE TRIGGER quote_guard')
     })
     expect((await listed(f.owner)).awaiting).toBe(0)
+  })
+
+  async function contact(tenantId: string, name: string, createdBy: string): Promise<string> {
+    const id = randomUUID()
+    await sql(`INSERT INTO contact (id, tenant_id, name, email, created_by) VALUES ($1, $2, $3, $4, $5)`, [
+      id,
+      tenantId,
+      name,
+      `${name.toLowerCase()}@crm.test`,
+      createdBy,
+    ])
+    return id
+  }
+  const assignees = async (contactId: string) =>
+    (await sql<{ assignee_id: string }>('SELECT assignee_id FROM inquiry WHERE contact_id = $1', [contactId])).map((r) => r.assignee_id)
+
+  it('a restricted member cannot take a customer they cannot see, hand to themselves, or learn its id from a card', async () => {
+    const f = await workspace(true)
+    const colleague = await member(f.tenantId, 'SALES')
+    const theirs = await contact(f.tenantId, 'Theo', colleague.userId)
+    const held = await inquiry(f.tenantId, 'Theo', colleague.userId)
+    await sql('UPDATE inquiry SET contact_id = $1 WHERE id = $2', [theirs, held])
+    const db = createEntryDb(tdb.appDriver, 'admin')
+    expect(await handOffContact(db, f.sales, theirs, f.owner.userId, 'x')).toBe('not_found')
+    expect(await handOffContact(db, colleague, theirs, colleague.userId, 'x')).toBe('invalid_target')
+    expect(await assignees(theirs)).toEqual([colleague.userId])
+    expect(await saveCardContact(db, f.sales, { name: 'Theo', email: 'theo@crm.test' })).toEqual({ status: 'exists' })
+    expect(await saveCardContact(db, colleague, { name: 'Theo', email: 'theo@crm.test' })).toEqual({ status: 'exists', contactId: theirs })
+  })
+
+  it('a shared customer page shows a restricted member no deal or note of the colleague', async () => {
+    const f = await workspace(true)
+    const colleague = await member(f.tenantId, 'SALES')
+    const shared = await contact(f.tenantId, 'Sam', colleague.userId)
+    const mine = await inquiry(f.tenantId, 'Sam', f.sales.userId)
+    await sql('UPDATE inquiry SET contact_id = $1 WHERE id = $2', [shared, mine])
+    for (const [who, title] of [
+      [colleague, 'Colleague deal'],
+      [f.sales, 'My deal'],
+    ] as const) {
+      await sql(
+        `INSERT INTO deal (tenant_id, title, contact_id, owner_membership_id)
+         SELECT tenant_id, $3, $4, id FROM membership WHERE tenant_id = $1 AND user_id = $2`,
+        [f.tenantId, who.userId, title, shared],
+      )
+      await sql(`INSERT INTO activity (tenant_id, kind, contact_id, note, actor_type, actor_id) VALUES ($1, 'NOTE', $2, $3, 'USER', $4)`, [
+        f.tenantId,
+        shared,
+        `${title} note`,
+        who.userId,
+      ])
+    }
+    const read = async (who: Session) =>
+      JSON.stringify(
+        await (await as(who, () => readContact(request(`/api/crm/contacts/${shared}`), { params: Promise.resolve({ contactId: shared }) }))).json(),
+      )
+    const page = await read(f.sales)
+    expect(page).toContain('My deal note')
+    expect(page).not.toContain('Colleague deal')
+    expect(await read(f.owner)).toContain('Colleague deal note')
+  })
+
+  it('a social lead that became a colleague’s inquiry is not read by a restricted member', async () => {
+    const f = await workspace(true)
+    const held = await inquiry(f.tenantId, 'Sol', f.owner.userId)
+    await sql(
+      `INSERT INTO social_interaction (tenant_id, platform, interaction_kind, sender_handle, sender_display_name, body_text, intent_tier, status, converted_inquiry_id)
+       VALUES ($1, 'LINKEDIN', 'DIRECT_MESSAGE', '@sol', 'Sol Social', 'secret price question', 'HIGH_INTENT', 'CONVERTED_INQUIRY', $2)`,
+      [f.tenantId, held],
+    )
+    const inbox = async (who: Session) => {
+      const workspaceView = await loadF5InteractionsWorkspace(who as never)
+      const api = await (await as(who, () => marketing())).json()
+      return JSON.stringify([workspaceView, api])
+    }
+    expect(await inbox(f.sales)).not.toContain('secret price question')
+    expect(await inbox(f.owner)).toContain('secret price question')
+  })
+
+  it('booth audience counts cover the whole workspace whoever recounts', async () => {
+    const f = await workspace(true)
+    const show = randomUUID()
+    await sql(
+      `INSERT INTO trade_show_event (id, tenant_id, show_name, city_country, booth_no, checkin_slug, starts_on, ends_on)
+       VALUES ($1, $2, 'Fair', 'Canton', 'A1', $3, current_date, current_date)`,
+      [show, f.tenantId, `fair-${show.slice(0, 8)}`],
+    )
+    await sql(
+      `INSERT INTO trade_show_lead (tenant_id, show_id, buyer_name, buyer_company, buyer_email, buyer_country, country_verified, outreach_consent, consent_recorded_at, source_method)
+       VALUES ($1, $2, 'Una', 'Booth Co', 'una@booth.test', 'US', true, true, now(), 'MANUAL_IMPORT')`,
+      [f.tenantId, show],
+    )
+    const db = createEntryDb(tdb.appDriver, 'admin')
+    const [count, after] = await db.asTenant({ ...f.sales, actor: 'MEMBER' }, async (tx) => [
+      await countUnifiedEligibleContactsInTx(tx, f.tenantId, 'TRADE_SHOW_OPTIN'),
+      (await tx.query<{ n: number }>('SELECT count(*)::int AS n FROM trade_show_lead')).rows[0]?.n,
+    ])
+    expect([count, after]).toEqual([1, 0])
+  })
+
+  it('later versions of a member’s quote, and quotes for their own customer, stay theirs to read', async () => {
+    const f = await workspace(true)
+    const own = await quote(f.sales)
+    expect((await send(f.owner, own)).status).toBe(200)
+    const revised = await as(f.owner, () => duplicateQuote(request(`/api/merchant/quotes/${own}/duplicate`, 'POST', {}), byQuote(own)))
+    const next = randomUUID()
+    await sql(
+      `INSERT INTO quote (id, tenant_id, kind, currency, revision, revises_quote_id, number_year, number_seq, created_by)
+       SELECT $1, tenant_id, kind, currency, revision + 1, id, number_year, number_seq, $3 FROM quote WHERE id = $2`,
+      [next, own, f.owner.userId],
+    )
+    expect(revised.status).toBeLessThan(500)
+    const customer = await contact(f.tenantId, 'Cleo', f.sales.userId)
+    const other = await contact(f.tenantId, 'Drew', f.owner.userId)
+    const forMine = await quote(f.owner)
+    const forOther = await quote(f.owner)
+    await sql('UPDATE quote SET contact_id = $1 WHERE id = $2', [customer, forMine])
+    await sql('UPDATE quote SET contact_id = $1 WHERE id = $2', [other, forOther])
+    expect((await reach(f.sales, next))[0]).toBe(200)
+    expect((await reach(f.sales, forMine))[0]).toBe(200)
+    expect((await reach(f.sales, forOther))[0]).toBe(404)
+  })
+
+  it('only the application roles that need the new functions may run them', async () => {
+    const rows = await sql<{ name: string }>(
+      `SELECT p.proname AS name FROM pg_proc p
+        WHERE p.proname IN ('app_own_inquiries_only', 'e1_next_quote_number', 'd5_chat_has_colleague_lead', 'd4_hand_off_inquiries',
+                            'd4_inquiry_is_in_workspace', 'e_tenant_can_collect', 'c7_public_site_state')
+          AND (has_function_privilege('public', p.oid, 'execute')
+               OR (p.proname LIKE 'd%' AND has_function_privilege('app_public', p.oid, 'execute')))`,
+    )
+    expect(rows).toEqual([])
   })
 })

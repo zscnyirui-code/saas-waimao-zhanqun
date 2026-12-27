@@ -953,7 +953,8 @@ export async function POST(request: Request): Promise<Response> {
       }
 
       const recipients = await listEligibleOutreachRecipientsInTx(tx, session.tenantId, seq.audience_source)
-      const eligibleContacts = recipients.length
+      // the saved number is the workspace's, also when the member's own view is narrower
+      const eligibleContacts = await countUnifiedEligibleContactsInTx(tx, session.tenantId, seq.audience_source)
 
       if (nextStatus === 'ACTIVE') {
         if (seq.protection_paused_reason) {

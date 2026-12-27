@@ -205,9 +205,11 @@ export async function GET(request: Request, context: { readonly params: Promise<
              FROM deal d
             WHERE d.tenant_id = $1::uuid
               AND d.contact_id = $2::uuid
+              AND (NOT $3::boolean
+                   OR d.owner_membership_id IN (SELECT id FROM membership WHERE tenant_id = $1::uuid AND user_id = $4::uuid))
             ORDER BY d.updated_at DESC
             LIMIT 20`,
-          [session.tenantId, contactId],
+          [session.tenantId, contactId, me.own_only, session.userId],
         ),
       ])
 
@@ -261,9 +263,14 @@ export async function GET(request: Request, context: { readonly params: Promise<
           WHERE a.tenant_id = $1::uuid
             AND a.contact_id = $2::uuid
             AND a.kind = 'NOTE'
+            -- a restricted member: their own notes, and all of them once the customer was handed to them
+            AND (NOT $3::boolean OR a.actor_id = $4::uuid
+                 OR (SELECT al.metadata->>'toMemberId' FROM audit_log al
+                      WHERE al.tenant_id = a.tenant_id AND al.action = 'contact.handoff' AND al.target_id = a.contact_id
+                      ORDER BY al.created_at DESC, al.id DESC LIMIT 1) = $4::text)
           ORDER BY a.occurred_at DESC, a.id DESC
           LIMIT 50`,
-        [session.tenantId, contactId],
+        [session.tenantId, contactId, me.own_only, session.userId],
       )
 
       return {

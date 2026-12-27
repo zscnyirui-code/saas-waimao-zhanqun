@@ -5,11 +5,14 @@ import { extractEmailDomain, inferCompanyDomain } from '@platform/crm-inquiries/
 import type { Db } from '@platform/db'
 import { isGoogleVisionConfigured, verifyCardOcrProof } from './card-ocr'
 import { type CardFields, EMPTY_CARD, toE164 } from './card-ocr-parse'
+import { contactPrivacyAccess } from './contact-privacy'
 import type { AdminSession } from './session'
 
 export type CardField = keyof CardFields
 export type SaveResult =
-  | { status: 'created' | 'exists'; contactId: string }
+  | { status: 'created'; contactId: string }
+  // no id for a customer the member may not see
+  | { status: 'exists'; contactId?: string }
   | { status: 'invalid'; field: CardField | 'identity' }
   | { status: 'forbidden' }
   | { status: 'ocr_unverified' }
@@ -84,6 +87,9 @@ export async function saveCardContact(db: Db, session: AdminSession, input: Reco
       )
     }
 
+    const exists = async (contactId: string): Promise<SaveResult> =>
+      (await contactPrivacyAccess(tx, session, contactId)) === 'ok' ? { status: 'exists', contactId } : { status: 'exists' }
+
     if (receipt) {
       // Serialize the *proof*, not the submitted email: a competing submit may
       // supply an entirely different email/company. The tenant-scoped audit log
@@ -103,7 +109,7 @@ export async function saveCardContact(db: Db, session: AdminSession, input: Reco
       if (prior) {
         if (rows.length !== 1 || prior.request_mac !== receipt.ocr_request_mac || !prior.contact_id) return { status: 'ocr_unverified' }
         const contactId = await first('SELECT id FROM contact WHERE tenant_id=$1 AND id=$2', [session.tenantId, prior.contact_id])
-        return contactId ? { status: 'exists', contactId } : { status: 'ocr_unverified' }
+        return contactId ? exists(contactId) : { status: 'ocr_unverified' }
       }
     }
 
@@ -111,7 +117,7 @@ export async function saveCardContact(db: Db, session: AdminSession, input: Reco
       // A valid new scan can find a contact that already existed. Consume that
       // receipt too, without relabeling the contact as OCR or logging a creation.
       if (receipt) await appendReceipt(contactId, 'contact.card_ocr.receipt')
-      return { status: 'exists', contactId }
+      return exists(contactId)
     }
     const existing = f.email ? await byEmail() : undefined
     if (existing) return existingResult(existing)

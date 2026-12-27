@@ -1,5 +1,6 @@
 // D4：客户跟进移交的唯一实现，/handoff（客户目录）与 /handover（手机端）共用。
 import type { Db } from '@platform/db'
+import { contactPrivacyAccess } from './contact-privacy'
 import type { AdminSession } from './session'
 
 export function handOffContact(db: Db, session: AdminSession, contactId: string, toMemberId: string, note: string) {
@@ -35,7 +36,9 @@ export function handOffContact(db: Db, session: AdminSession, contactId: string,
         [session.tenantId, toMemberId],
       )
     ).rows[0]
-    if (!targetMember || targetMember.role === 'VIEWER') return 'invalid_target' as const
+    if (!targetMember || targetMember.role === 'VIEWER' || targetMember.user_id === session.userId) return 'invalid_target' as const
+    // only a customer the member's own page would show them
+    if ((await contactPrivacyAccess(tx, session, contactId)) !== 'ok') return 'not_found' as const
 
     const contactRow = (
       await tx.query<{ id: string; company_id: string | null; created_by: string | null }>(

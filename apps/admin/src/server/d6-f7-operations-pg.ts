@@ -1800,7 +1800,13 @@ export async function listEligibleOutreachRecipientsInTx(
 }
 
 export async function countUnifiedEligibleContactsInTx(tx: Pick<Tx, 'query'>, tenantId: string, audienceSource: string): Promise<number> {
-  return (await listEligibleOutreachRecipientsInTx(tx, tenantId, audienceSource)).length
+  // A campaign's audience is the workspace's, and the number is saved for everyone: count it as a session without a member,
+  // so a restricted member's narrower view does not shrink it. Only the number leaves here.
+  const me = await tx.query<{ id: string }>(`SELECT coalesce(current_setting('app.user_id', true), '') AS id`)
+  await tx.query(`SELECT set_config('app.user_id', '', true)`)
+  const count = (await listEligibleOutreachRecipientsInTx(tx, tenantId, audienceSource)).length
+  await tx.query(`SELECT set_config('app.user_id', $1, true)`, [me.rows[0]?.id ?? ''])
+  return count
 }
 
 export async function loadTenantSenderIdentityInTx(
@@ -2554,7 +2560,7 @@ export async function loadF7CompliantOutreachWorkspace(session: AdminSession, pu
           warmupDailyCap: computeWarmupDailyCap(warmupStage),
           effectiveDailyCap: computeEffectiveDailyCap(dailyCap, warmupStage),
           enrolledCount: Number(r.enrolled_count ?? 0),
-          eligibleContactsCount: eligibleList.length,
+          eligibleContactsCount: await countUnifiedEligibleContactsInTx(tx, session.tenantId, audienceSource),
           queuedDispatchCount: Number(r.queued_dispatch_count ?? 0),
           sentCount: Number(r.sent_count ?? 0),
           lastDispatchedAt:
