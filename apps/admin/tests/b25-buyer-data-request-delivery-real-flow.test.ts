@@ -2,6 +2,7 @@
 // deadline), the buyer gets one acknowledgement, and the merchant files the existing export/erasure step from it.
 // Real storefront worker, migrations, database entries, notification sweep and route handlers; only the session and the
 // mail provider are supplied.
+import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing'
@@ -74,7 +75,7 @@ describe('I5-04 a public data request reaches the merchant', () => {
   beforeAll(async () => {
     vi.stubEnv('APP_PROFILE', 'local')
     vi.stubEnv('SESSION_SECRET', 'test-only-session-material-0123456789')
-    vi.stubEnv('RESEND_API_KEY', 'test-placeholder')
+    vi.stubEnv('RESEND_API_KEY', randomUUID())
     vi.stubEnv('RESEND_FROM_EMAIL', 'no-reply@platform.test')
     vi.stubGlobal(
       'fetch',
