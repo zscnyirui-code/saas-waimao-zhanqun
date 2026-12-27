@@ -185,7 +185,7 @@ const row = {
   buyerName: 'Bo',
   company: 'Buyer Co',
   country: 'US',
-  channel: 'Web',
+  channel: 'WEB_FORM',
   email: 'bo@buyer.test',
   status: 'new' as const,
   summary: 'Need lamps',
