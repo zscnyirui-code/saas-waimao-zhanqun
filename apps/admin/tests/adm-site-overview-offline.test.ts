@@ -2,8 +2,8 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing'
-import { loadSiteOverview } from '../src/server/site-overview'
 import type { AdminSession } from '../src/server/session'
+import { loadSiteOverview } from '../src/server/site-overview'
 
 const uid = (n: number) => `0f550000-0000-4000-8000-${String(n).padStart(12, '0')}`
 const TENANTS = [uid(1), uid(2), uid(3), uid(4)]

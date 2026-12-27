@@ -782,9 +782,7 @@ export function TenantDetailWorkbench({
           closeLabel={wb.common.close}
         >
           <form onSubmit={handleEmergencySubmit} className="space-y-4" noValidate>
-            <PolicyNotice tone="warn">
-              {emergencySwitchNotice(detail.tenant, isEn)}
-            </PolicyNotice>
+            <PolicyNotice tone="warn">{emergencySwitchNotice(detail.tenant, isEn)}</PolicyNotice>
 
             <div>
               <label htmlFor={emergencyReasonId} className="block text-xs font-medium text-ink-muted">

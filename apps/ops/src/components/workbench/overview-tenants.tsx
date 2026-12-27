@@ -4,6 +4,7 @@ import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
 import { formatOpsMalaysiaDateTime } from '@/server/staff-session'
 import { FiveQueuesPanel } from '../queues/five-queues-panel'
 import type { OpsTicketRecord } from '../queues/queues-tickets-model'
+import { emergencySwitchNotice } from './emergency-switch-notice'
 import {
   createClientIdempotencyKey,
   fetchOpsQueuePageClientRequest,
@@ -15,7 +16,6 @@ import {
   type OpsTenantRecord,
   submitOpsGovernanceClientRequest,
 } from './ops-live-client'
-import { emergencySwitchNotice } from './emergency-switch-notice'
 import { KpiCard, OpsDrawerDialog, OpsModalDialog, type OpsWorkbenchCopy, PolicyNotice, ResponsiveTable, StatusBadge } from './primitives'
 
 type OverviewQueueId = OpsOverviewQueueId
@@ -834,9 +834,7 @@ export function TenantsWorkbench({
           closeLabel={wb.common.close}
         >
           <form onSubmit={handleEmergencySubmit} className="space-y-4" noValidate>
-            <PolicyNotice tone="warn">
-              {emergencyTenant ? emergencySwitchNotice(emergencyTenant, isEn) : null}
-            </PolicyNotice>
+            <PolicyNotice tone="warn">{emergencyTenant ? emergencySwitchNotice(emergencyTenant, isEn) : null}</PolicyNotice>
 
             <div>
               <label htmlFor={emergencyReasonId} className="block text-xs font-medium text-ink-muted">

@@ -4,9 +4,9 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { request as httpRequest } from 'node:http'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { buildDemoCompileInput } from '../../../apps/renderer/src/demo-site.ts'
 import { writeCompiledReleaseToStaticRoot } from '../../../apps/renderer/src/release-writer.ts'
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { startStorefrontServer } from '../../../apps/storefront-worker/src/server-runtime.ts'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { loadMigrations } from '../../../packages/db/src/migrations.ts'
@@ -78,7 +78,11 @@ function call(host: string, pathname: string, body?: unknown): Promise<{ status:
       {
         method: payload === undefined ? 'GET' : 'POST',
         // one address per call keeps the form's per-address limit out of this test
-        headers: { host, 'x-real-ip': `198.51.${(++ipSeq >> 8) % 256}.${ipSeq % 256}`, ...(payload === undefined ? {} : { 'content-type': 'application/json', origin: `https://${host}` }) },
+        headers: {
+          host,
+          'x-real-ip': `198.51.${(++ipSeq >> 8) % 256}.${ipSeq % 256}`,
+          ...(payload === undefined ? {} : { 'content-type': 'application/json', origin: `https://${host}` }),
+        },
       },
       (res) => {
         let text = ''
