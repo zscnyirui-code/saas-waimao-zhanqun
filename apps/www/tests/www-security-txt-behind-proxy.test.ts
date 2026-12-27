@@ -29,3 +29,10 @@ it('the configured public address comes first', async () => {
   const body = await read('https://127.0.0.1:3200/.well-known/security.txt', { host: 'www.example.test', 'x-forwarded-proto': 'https' })
   expect(body).toContain('Contact: https://configured.example.test/status#security')
 })
+
+it('a host sent by the visitor changes nothing', async () => {
+  const headers = { host: 'www.example.test', 'x-forwarded-proto': 'https', 'x-forwarded-host': 'other.example.test' }
+  const body = await read('https://127.0.0.1:3200/.well-known/security.txt', headers)
+  expect(body).toContain('Contact: https://www.example.test/status#security')
+  expect(body).not.toContain('other.example.test')
+})
