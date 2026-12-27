@@ -19,6 +19,9 @@ export interface CollaborationView {
   readonly notes: readonly { id: string; body: string; author: string | null; mentions: readonly string[]; createdAtIso: string }[]
   readonly colleagues: readonly { userId: string; name: string; role: Role }[]
   readonly canWrite: boolean
+  /** Only an owner or admin may give the inquiry to someone else; `assignees` is who they may give it to. */
+  readonly canAssignOthers: boolean
+  readonly assignees: readonly { userId: string; name: string }[]
 }
 
 const MAX_TAGS = 20
@@ -72,6 +75,7 @@ export async function readCollaboration(db: Db, session: AdminSession, inquiryId
       [inquiryId],
     )
     const byNote = new Map(mentioned.rows.map((r) => [r.id, Array.isArray(r.mentions) ? (r.mentions as string[]) : []]))
+    const canAssignOthers = me.can_write && (me.role === 'OWNER' || me.role === 'ADMIN')
     return {
       tags: inquiry.tags,
       notes: notes.map((n) => ({
@@ -83,6 +87,13 @@ export async function readCollaboration(db: Db, session: AdminSession, inquiryId
       })),
       colleagues: me.can_write ? all.filter((m) => m.canOpen && m.userId !== session.userId).map(({ userId, name, role }) => ({ userId, name, role })) : [],
       canWrite: me.can_write,
+      canAssignOthers,
+      // the same roles the assign action accepts; a sales colleague can open the inquiry once it is theirs
+      assignees: canAssignOthers
+        ? all
+            .filter((m) => ['OWNER', 'ADMIN', 'SALES'].includes(m.role) && m.userId !== session.userId && m.userId !== inquiry.assignee_id)
+            .map(({ userId, name }) => ({ userId, name }))
+        : [],
     }
   })
 }

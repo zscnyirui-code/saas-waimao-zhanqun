@@ -127,6 +127,7 @@ export function MobileInquiryDetail({ inquiryId, locale }: MobileInquiryDetailPr
   // the stored draft as the fields show it, so sending knows whether the screen holds something newer
   const storedDraft = useRef<string | null>(null)
   const sendLock = useRef(false)
+  const spamLock = useRef(false)
   // the reply version the server showed: null when it showed no reply, undefined when it gave none
   const draftVersion = useRef<string | null | undefined>(undefined)
 
@@ -228,28 +229,29 @@ export function MobileInquiryDetail({ inquiryId, locale }: MobileInquiryDetailPr
     sheetTriggerRef.current?.focus()
   }
 
-  // 只有老板和管理员能把询盘转给同事；名单复用分配规则页的接口，点了才取。null 未取，'denied' 无权
-  const [colleagues, setColleagues] = useState<readonly { userId: string; displayName: string }[] | 'denied' | null>(null)
-  const [colleagueId, setColleagueId] = useState('')
-  const colleagueSelectId = useId()
+  // 只有老板和管理员能把询盘转给同事；名单点了才取，'denied' 无权
+  const [colleagues, setColleagues] = useState<readonly { userId: string; name: string }[] | 'loading' | 'error' | 'denied' | null>(null)
+  const colleagueLabelId = useId()
+  const assignLock = useRef(false)
 
   async function loadColleagues() {
+    setColleagues('loading')
     try {
-      const res = await fetch('/api/merchant/inquiry-rules', { mode: 'same-origin', cache: 'no-store' })
-      if (!res.ok) return
-      const data = (await res.json()) as { role?: string; members?: { userId: string; displayName: string; role: string }[] }
-      setColleagues(
-        data.role === 'owner' || data.role === 'admin'
-          ? (data.members ?? []).filter((m) => ['OWNER', 'ADMIN', 'SALES'].includes(m.role.toUpperCase()))
-          : 'denied',
-      )
+      const res = await fetch(`/api/merchant/inquiries/${encodeURIComponent(inquiryId)}/collaboration`, { mode: 'same-origin', cache: 'no-store' })
+      if (!res.ok) {
+        setColleagues('error')
+        return
+      }
+      const data = (await res.json()) as { canAssignOthers?: boolean; assignees?: { userId: string; name: string }[] }
+      setColleagues(data.canAssignOthers ? (data.assignees ?? []) : 'denied')
     } catch {
-      setColleagues(null)
+      setColleagues('error')
     }
   }
 
   async function handleAssign(assigneeId?: string) {
-    if (!detail || busyAction) return
+    if (!detail || busyAction || assignLock.current) return
+    assignLock.current = true
     setBusyAction('assign')
     setReplyError(null)
     setStatusMessage(null)
@@ -263,8 +265,12 @@ export function MobileInquiryDetail({ inquiryId, locale }: MobileInquiryDetailPr
         body: JSON.stringify(assigneeId ? { assigneeId } : {}),
       })
       if (res.status === 403) {
-        setReplyForbidden(true)
-        setReplyError(copy.errorReplyForbidden)
+        // refusing to hand it to someone else says nothing about replying
+        if (assigneeId) setReplyError(copy.transferColleagueNote)
+        else {
+          setReplyForbidden(true)
+          setReplyError(copy.errorReplyForbidden)
+        }
         closeSheet()
         return
       }
@@ -287,12 +293,14 @@ export function MobileInquiryDetail({ inquiryId, locale }: MobileInquiryDetailPr
           : prev,
       )
       const colleague = Array.isArray(colleagues) ? colleagues.find((m) => m.userId === assigneeId) : undefined
-      setStatusMessage(colleague ? `${copy.assignColleagueSuccess} ${colleague.displayName}` : copy.assignSelfSuccess)
+      setStatusMessage(assigneeId ? `${copy.assignColleagueSuccess} ${colleague?.name ?? ''}` : copy.assignSelfSuccess)
+      setColleagues(null)
       closeSheet()
     } catch {
       setReplyError(copy.errorAssignGeneric)
       closeSheet()
     } finally {
+      assignLock.current = false
       setBusyAction(null)
     }
   }
@@ -337,6 +345,35 @@ export function MobileInquiryDetail({ inquiryId, locale }: MobileInquiryDetailPr
     } catch {
       setSpamError(failed)
     } finally {
+      setBusyAction(null)
+    }
+  }
+
+  async function handleUndoSpam() {
+    if (!detail || busyAction || spamLock.current) return
+    spamLock.current = true
+    setBusyAction('undo-spam')
+    setStatusMessage(null)
+    setSpamError(null)
+
+    try {
+      const res = await fetch(`/api/merchant/inquiries/${encodeURIComponent(detail.inquiry.id)}/spam/undo`, {
+        method: 'POST',
+        mode: 'same-origin',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{}',
+      })
+      if (!res.ok) {
+        setSpamError(res.status === 403 ? copy.errorUndoSpamForbidden : res.status === 409 ? copy.errorUndoSpamChanged : copy.errorUndoSpam)
+        return
+      }
+      setDetail((prev) => (prev ? { ...prev, inquiry: { ...prev.inquiry, status: 'NEW' } } : prev))
+      setStatusMessage(copy.undoSpamSuccess)
+    } catch {
+      setSpamError(copy.errorUndoSpam)
+    } finally {
+      spamLock.current = false
       setBusyAction(null)
     }
   }
@@ -692,6 +729,18 @@ export function MobileInquiryDetail({ inquiryId, locale }: MobileInquiryDetailPr
             </p>
           ) : null}
 
+          {canMutate && detail.inquiry.status === 'SPAM' ? (
+            <button
+              type="button"
+              data-action="undo-spam"
+              disabled={busyAction !== null}
+              onClick={() => void handleUndoSpam()}
+              className="ui-interactive ui-press-outline inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover disabled:opacity-60"
+            >
+              {copy.undoSpamAction}
+            </button>
+          ) : null}
+
           {detail.inquiry.status === 'NEW' && !detail.inquiry.assigneeId ? (
             <section className="rounded-[var(--radius-card)] border border-warn/30 bg-surface p-4 shadow-[var(--shadow-card)]">
               <p className="text-sm text-warn">{copy.escalationNotice}</p>
@@ -984,47 +1033,51 @@ export function MobileInquiryDetail({ inquiryId, locale }: MobileInquiryDetailPr
                   </button>
                 ) : null}
 
-                {canMutate && Array.isArray(colleagues) ? (
+                {canMutate && Array.isArray(colleagues) && colleagues.length > 0 ? (
                   <div className="space-y-1.5">
-                    <label htmlFor={colleagueSelectId} className="block text-sm font-medium text-ink">
+                    <p id={colleagueLabelId} className="text-sm font-medium text-ink">
                       {copy.assignColleagueLabel}
-                    </label>
-                    <div className="flex gap-2">
-                      <select
-                        id={colleagueSelectId}
-                        value={colleagueId}
-                        onChange={(e) => setColleagueId(e.target.value)}
-                        className="min-h-11 min-w-0 flex-1 rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
-                      >
-                        <option value="">{copy.assignColleaguePlaceholder}</option>
-                        {colleagues.map((m) => (
-                          <option key={m.userId} value={m.userId}>
-                            {m.displayName}
-                          </option>
-                        ))}
-                      </select>
-                      <button
-                        type="button"
-                        data-action="assign-colleague"
-                        disabled={busyAction !== null || !colleagueId}
-                        onClick={() => void handleAssign(colleagueId)}
-                        className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover disabled:opacity-60"
-                      >
-                        {copy.assignColleagueAction}
-                      </button>
-                    </div>
+                    </p>
+                    <ul aria-labelledby={colleagueLabelId} className="space-y-1.5">
+                      {colleagues.map((m) => (
+                        <li key={m.userId}>
+                          <button
+                            type="button"
+                            data-action="assign-colleague"
+                            disabled={busyAction !== null}
+                            onClick={() => void handleAssign(m.userId)}
+                            className="ui-interactive ui-press-outline inline-flex min-h-11 w-full items-center justify-center break-words rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover disabled:opacity-60"
+                          >
+                            {m.name}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
                   </div>
-                ) : canMutate && colleagues === null ? (
-                  <button
-                    type="button"
-                    data-action="show-colleagues"
-                    onClick={() => void loadColleagues()}
-                    className="ui-interactive ui-press-outline inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
-                  >
-                    {copy.assignColleagueLabel}
-                  </button>
+                ) : canMutate && (colleagues === null || colleagues === 'error') ? (
+                  <>
+                    {colleagues === 'error' ? (
+                      <p role="alert" className="rounded-[var(--radius-control)] bg-danger-soft px-3 py-2 text-xs text-danger">
+                        {copy.errorColleagues}
+                      </p>
+                    ) : null}
+                    <button
+                      type="button"
+                      data-action="show-colleagues"
+                      onClick={() => void loadColleagues()}
+                      className="ui-interactive ui-press-outline inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
+                    >
+                      {copy.assignColleagueLabel}
+                    </button>
+                  </>
                 ) : (
-                  <p className="rounded-[var(--radius-control)] bg-surface-muted px-3 py-2 text-xs text-ink-muted">{copy.transferColleagueNote}</p>
+                  <p role="status" className="rounded-[var(--radius-control)] bg-surface-muted px-3 py-2 text-xs text-ink-muted">
+                    {canMutate && colleagues === 'loading'
+                      ? copy.loadingColleagues
+                      : canMutate && Array.isArray(colleagues)
+                        ? copy.noColleagues
+                        : copy.transferColleagueNote}
+                  </p>
                 )}
 
                 <button
@@ -1063,7 +1116,9 @@ export function MobileInquiryDetail({ inquiryId, locale }: MobileInquiryDetailPr
             locale={locale}
             onAssign={() => {
               setMoreSheetOpen(false)
-              void handleAssign()
+              // ask whom: the actions sheet offers "assign to me" and the colleagues
+              openSheet()
+              if (canMutate) void loadColleagues()
             }}
             onCopyLink={() => {
               setMoreSheetOpen(false)
