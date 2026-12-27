@@ -33,7 +33,7 @@ export default async function HelpCenterPage() {
     <AppShell current="/help" title={copy.pageTitle}>
       <div className="space-y-6">
         <TaskGuides locale={uiLocale} copy={copy.taskGuides} />
-        <HelpChangelogSupportWorkbench key={scopeKey} locale={uiLocale} summaries={summaries} />
+        <HelpChangelogSupportWorkbench key={scopeKey} locale={uiLocale} summaries={summaries} useBuiltinGuidesWhenEmpty={true} />
       </div>
     </AppShell>
   )

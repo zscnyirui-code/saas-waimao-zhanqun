@@ -23,6 +23,7 @@ export interface AdjudicableFactRow {
   evidenceDocumentRef?: string | null
   /** Set by the server ledger read; absent in a local preview. */
   origin?: string
+  deferred?: boolean
   sourceFileName?: string | null
   sourcePage?: number | null
   sourceExcerpt?: string | null
