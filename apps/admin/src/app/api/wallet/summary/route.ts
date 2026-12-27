@@ -67,6 +67,7 @@ export async function GET(request: Request): Promise<Response> {
       balanceMicros: String(snapshot.balanceMicros ?? 0n),
       heldMicros: String(snapshot.heldMicros ?? 0n),
       availableMicros: String(snapshot.availableMicros ?? 0n),
+      monthlyUsedMicros: String(snapshot.monthlySpendMicros ?? 0n),
       monthlySpendMicros: String(snapshot.monthlySpendMicros ?? 0n),
       nonRefundableGrantMicros: String(snapshot.nonRefundableGrantMicros ?? 0n),
       refundableMicros: String(snapshot.refundableMicros ?? 0n),

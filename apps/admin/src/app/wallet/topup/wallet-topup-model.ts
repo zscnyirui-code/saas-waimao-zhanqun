@@ -426,7 +426,10 @@ export function validateBankTransferInput(params: {
     errors.remittanceRef = 'REMITTANCE_REF_INVALID'
   }
 
-  const slipCheck = validateSlipAttachment(params.slipFile)
+  // The file never leaves the device, so none is needed; a chosen one is still checked
+  const slipCheck = params.slipFile
+    ? validateSlipAttachment(params.slipFile)
+    : ({ ok: true, cleanFileName: '', mimeType: '' as AcceptedSlipMimeType, sizeBytes: 0 } as const)
   if (!slipCheck.ok) {
     errors.slipFile = slipCheck.code
   }

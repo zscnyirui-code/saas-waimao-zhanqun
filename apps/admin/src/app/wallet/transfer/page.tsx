@@ -38,6 +38,7 @@ export default async function WalletTransferPage() {
 
   let initialBalanceCents = 0
   let initialSpentCents = 0
+  let exact: { balanceMicros: string; spentMicros: string } | undefined
   let initialMonthlyCapCents: number | null = null
   let initialWarning80Enabled = true
   let initialWarningRatioPct = 80
@@ -146,6 +147,9 @@ export default async function WalletTransferPage() {
           ratio: bRow?.warning_ratio_pct ?? 80,
           availMinor,
           spentMinor,
+          exact: snapshot.walletOpened
+            ? { balanceMicros: String(snapshot.availableMicros ?? 0n), spentMicros: String(snapshot.monthlySpendMicros ?? 0n) }
+            : undefined,
           capMinor,
           warn80,
           freeze100,
@@ -158,6 +162,7 @@ export default async function WalletTransferPage() {
 
       initialBalanceCents = loaded.availMinor
       initialSpentCents = loaded.spentMinor
+      exact = loaded.exact
       initialMonthlyCapCents = loaded.capMinor !== null && loaded.capMinor > 0 ? loaded.capMinor : null
       initialWarning80Enabled = loaded.warn80
       initialWarningRatioPct = loaded.ratio
@@ -194,6 +199,7 @@ export default async function WalletTransferPage() {
           locale={locale}
           initialBalanceCents={initialBalanceCents}
           initialSpentCents={initialSpentCents}
+          {...exact}
           initialMonthlyCapCents={initialMonthlyCapCents}
           initialWarning80Enabled={initialWarning80Enabled}
           initialWarningRatioPct={initialWarningRatioPct}

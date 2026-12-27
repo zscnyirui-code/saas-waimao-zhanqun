@@ -63,6 +63,26 @@ export async function loadPaymentSandbox(session: AdminSession): Promise<boolean
   return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, (tx) => paymentSandboxAllowed(tx, session.tenantId))
 }
 
+const LEDGER_ROWS = 50
+
+const toEntry = (r: {
+  id: string
+  created_at: Date | string
+  kind: string
+  amount: string
+  balance: string
+  task_key: string | null
+  provider: string | null
+}) => ({
+  id: r.id,
+  at: toIsoString(r.created_at),
+  kind: r.kind,
+  amountMicros: r.amount,
+  balanceMicros: r.balance,
+  taskKey: r.task_key,
+  sandbox: r.provider === SANDBOX_PROVIDER || r.provider === AIRWALLEX_SANDBOX_PROVIDER || r.task_key === SANDBOX_TASK_KEY,
+})
+
 export async function loadWalletOverview(session: AdminSession): Promise<WalletOverview | null> {
   if (!hasConfiguredDatabaseUrl()) return null
   const db = await getDb()
@@ -73,7 +93,8 @@ export async function loadWalletOverview(session: AdminSession): Promise<WalletO
     const wallet = await readWalletFinancialSnapshotInTx(tx, session.tenantId)
     // Before the first top-up there is no wallet row yet: zeros in USD, the same currency /wallet/topup offers
 
-    const [rows, monthUsageRows, budgetRes] = await Promise.all([
+    // Filtered here, not in the page: an old top-up must not disappear behind newer charges. One extra row says "there is more".
+    const ledger = (kind: 'TOPUP' | 'USAGE' | null) =>
       tx.query<{
         id: string
         created_at: Date | string
@@ -87,9 +108,13 @@ export async function loadWalletOverview(session: AdminSession): Promise<WalletO
            FROM wallet_ledger l
            LEFT JOIN LATERAL (SELECT * FROM usage_charge x WHERE x.tenant_id = l.tenant_id AND (x.id = l.usage_charge_id OR x.hold_id = l.hold_id) LIMIT 1) u ON true
            LEFT JOIN topup t ON t.tenant_id = l.tenant_id AND t.id = l.topup_id
-          WHERE l.tenant_id = $1::uuid ORDER BY l.seq DESC LIMIT 50`,
-        [session.tenantId],
-      ),
+          WHERE l.tenant_id = $1::uuid AND ($2::text IS NULL OR l.kind = $2) ORDER BY l.seq DESC LIMIT ${LEDGER_ROWS + 1}`,
+        [session.tenantId, kind],
+      )
+    const [rows, topupRows, chargeRows, monthUsageRows, budgetRes] = await Promise.all([
+      ledger(null),
+      ledger('TOPUP'),
+      ledger('USAGE'),
       tx.query<{
         created_at: Date | string
         task_key: string | null
@@ -158,15 +183,10 @@ export async function loadWalletOverview(session: AdminSession): Promise<WalletO
         publish: String(bucketTotals.publish),
         messaging: String(bucketTotals.messaging),
       },
-      entries: rows.rows.map((r) => ({
-        id: r.id,
-        at: toIsoString(r.created_at),
-        kind: r.kind,
-        amountMicros: r.amount,
-        balanceMicros: r.balance,
-        taskKey: r.task_key,
-        sandbox: r.provider === SANDBOX_PROVIDER || r.provider === AIRWALLEX_SANDBOX_PROVIDER || r.task_key === SANDBOX_TASK_KEY,
-      })),
+      entries: rows.rows.slice(0, LEDGER_ROWS).map(toEntry),
+      topupEntries: topupRows.rows.slice(0, LEDGER_ROWS).map(toEntry),
+      chargeEntries: chargeRows.rows.slice(0, LEDGER_ROWS).map(toEntry),
+      ledgerCut: { all: rows.rows.length > LEDGER_ROWS, topup: topupRows.rows.length > LEDGER_ROWS, charge: chargeRows.rows.length > LEDGER_ROWS },
     }
   })
 }

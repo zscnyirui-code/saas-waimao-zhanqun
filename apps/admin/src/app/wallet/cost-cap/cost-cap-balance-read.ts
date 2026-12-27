@@ -9,7 +9,13 @@ export async function readCostCapBalance(session: AdminSession) {
   return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
     await requireActiveWalletMemberRole(tx, session)
     const { currency, availableMicros } = await readWalletFinancialSnapshotInTx(tx, session.tenantId)
-    return currency && availableMicros !== null ? { currency, minor: availableMicros / microsPerMinorUnit(currency) } : null
+    return currency && availableMicros !== null
+      ? {
+          currency,
+          minor: availableMicros / microsPerMinorUnit(currency),
+          ...(availableMicros % microsPerMinorUnit(currency) ? { micros: String(availableMicros) } : {}),
+        }
+      : null
   })
 }
 
