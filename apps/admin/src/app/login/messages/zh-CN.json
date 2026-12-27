@@ -40,5 +40,17 @@
   "passkeyFailed": "通行密钥登录未成功，请重试或使用邮箱验证码。",
   "passkeyUnknown": "该通行密钥未登记在任何账号上，请使用邮箱验证码登录。",
   "noAccount": "这个邮箱还没有对应的工作台。",
-  "noAccountSignup": "注册开通工作台"
+  "noAccountSignup": "注册开通工作台",
+  "suspended": "本工作区已被暂停。原因类别：{reason}。如需申诉，请用当前登录邮箱发邮件至 privacy@residential-agent.com。",
+  "suspendedReasons": {
+    "UNSPECIFIED": "平台信任与安全审查",
+    "COUNTERFEIT": "假冒商品",
+    "PROHIBITED_GOODS": "违禁商品",
+    "EXPORT_CONTROLLED": "出口管制商品",
+    "FRAUD": "欺诈",
+    "COPYRIGHT": "侵犯著作权",
+    "TRADEMARK": "侵犯商标权",
+    "IMPERSONATION": "冒充他人",
+    "OTHER": "其他违反平台规定的行为"
+  }
 }

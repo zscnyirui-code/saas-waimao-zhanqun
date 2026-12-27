@@ -428,7 +428,7 @@ function LoginFormBody({
             />
             {error ? (
               <p id="email-error" role="alert" className="mt-2 text-sm text-danger">
-                {error === 'mailFailed' || error === 'noAccount' ? loginCopy[error] : t(error)}
+                {error === 'mailFailed' || error === 'noAccount' ? loginCopy[error] : t(error as Exclude<typeof error, 'suspended'>)}
               </p>
             ) : null}
             <button type="submit" disabled={sending} className={primaryButton}>
@@ -487,12 +487,20 @@ function LoginFormBody({
             required
             readOnly={isLimitedLocked}
             aria-describedby={isLimited ? 'code-hint code-limited-notice' : nonLimitedError ? 'code-hint code-error' : 'code-hint'}
-            aria-invalid={nonLimitedError && nonLimitedError !== 'noAccount' ? true : undefined}
+            aria-invalid={nonLimitedError && nonLimitedError !== 'noAccount' && nonLimitedError !== 'suspended' ? true : undefined}
             className="mt-2"
           />
           {nonLimitedError ? (
             <p id="code-error" role="alert" className="mt-2 text-sm text-danger">
-              {nonLimitedError === 'noAccount' || nonLimitedError === 'mailFailed' ? loginCopy[nonLimitedError] : t(nonLimitedError)}
+              {nonLimitedError === 'suspended'
+                ? formatLoginMessage(loginCopy.suspended, {
+                    reason:
+                      loginCopy.suspendedReasons[codeState.suspendedCategory as keyof typeof loginCopy.suspendedReasons] ??
+                      loginCopy.suspendedReasons.UNSPECIFIED,
+                  })
+                : nonLimitedError === 'noAccount' || nonLimitedError === 'mailFailed'
+                  ? loginCopy[nonLimitedError]
+                  : t(nonLimitedError)}
             </p>
           ) : null}
           {nonLimitedError === 'noAccount' ? (
