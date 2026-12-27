@@ -38,7 +38,9 @@ async function alertOthers(tx: Tx, inquiryId: string): Promise<void> {
        JOIN tenant t ON t.id = i.tenant_id
        JOIN membership m ON m.tenant_id = i.tenant_id AND m.status = 'ACTIVE' AND m.role IN ('OWNER', 'ADMIN', 'SALES')
       WHERE i.tenant_id = app_tenant_id() AND i.id = $1::uuid AND m.user_id <> app_user_id()
-        AND (m.role <> 'SALES' OR NOT t.sales_sees_own_inquiries_only OR m.user_id IS NOT DISTINCT FROM i.assignee_id)`,
+        AND (m.role <> 'SALES' OR NOT t.sales_sees_own_inquiries_only OR m.user_id IS NOT DISTINCT FROM i.assignee_id)
+        -- whoever it was assigned to has the assignment notice (1412)
+        AND m.user_id IS DISTINCT FROM i.assignee_id`,
     [inquiryId],
   )
 }

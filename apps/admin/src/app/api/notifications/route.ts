@@ -28,6 +28,7 @@ type InboxRow = {
     accountLast4?: string
     currency?: string
     title?: Record<string, string>
+    count?: number
     body?: Record<string, string>
   } | null
 }
@@ -91,6 +92,8 @@ export async function GET(): Promise<Response> {
       ...((row.event_type === 'inquiry.assigned' || row.payload?.kind === 'unread') && row.payload?.inquiryId
         ? { inquiryRef: { id: row.payload.inquiryId, unread: row.payload.kind === 'unread' } }
         : {}),
+      // D2-04: several inquiries handed over at once are one notice.
+      ...(row.payload?.kind === 'handover' && row.payload.count ? { handover: { count: row.payload.count } } : {}),
       // A6-07: only the inquiry facts leave the payload; the drawer words the title and links to the inquiry.
       ...((row.event_type === 'inquiry.received' || row.event_type === 'inquiry.buyer_replied') && row.payload?.inquiryId
         ? {
