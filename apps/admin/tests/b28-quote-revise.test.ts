@@ -676,7 +676,17 @@ describe('b28 quote revisions', () => {
     const open = await sent(owner)
     const withdrawn = await sent(owner)
     expect((await call(owner, withdrawQuote, withdrawn.id)).status).toBe(200)
+    // past its date but still stored as SENT, as in production: the buyer's link is closed until the new version is sent
+    const lapsed = await sent(owner)
+    await tdb.admin.transaction(async (tx) => {
+      await tx.query('ALTER TABLE quote DISABLE TRIGGER quote_guard')
+      await tx.query('SET LOCAL ROLE app_platform')
+      await tx.query(`UPDATE quote SET valid_until = now() - interval '1 day' WHERE id = $1::uuid`, [lapsed.id])
+      await tx.query('RESET ROLE')
+      await tx.query('ALTER TABLE quote ENABLE TRIGGER quote_guard')
+    })
     for (const [source, shown, hidden] of [
+      [lapsed.id, ['The buyer can no longer open version 1', 'The link the buyer already has shows this version', 'Confirm & Send'], 'still sees'],
       [open.id, ['The buyer still sees version 1', 'The link the buyer already has shows this version', 'Confirm & Send'], 'Issue Share Link'],
       [withdrawn.id, ['The buyer can no longer open version 1', 'Confirm & Issue Share Link'], 'still sees'],
     ] as const) {

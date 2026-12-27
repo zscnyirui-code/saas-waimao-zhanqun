@@ -41,7 +41,8 @@ export async function readMerchantQuoteEditorSnapshot(db: Db, session: AdminSess
         `SELECT app_member_role(app_tenant_id(), app_user_id()) AS role,
                 app_member_can(app_tenant_id(), 'quote.send', 'write') AS can_send,
                 app_member_can(app_tenant_id(), 'quote.create', 'write') AS can_create, q.status AS stored_status, q.revises_quote_id,
-                (SELECT p.status FROM quote p WHERE p.tenant_id = q.tenant_id AND p.id = q.revises_quote_id) AS previous_status,
+                (SELECT CASE WHEN p.status IN ('SENT', 'VIEWED') AND p.valid_until <= now() THEN 'EXPIRED' ELSE p.status END
+                   FROM quote p WHERE p.tenant_id = q.tenant_id AND p.id = q.revises_quote_id) AS previous_status,
                 EXISTS (SELECT 1 FROM quote p WHERE p.tenant_id = q.tenant_id AND p.id = q.revises_quote_id AND p.public_token_hash IS NULL) AS previous_withdrawn,
                 q.revision, q.notes, q.updated_at, ${quoteShownStatusSql('q')} AS status,
                 nullif(concat_ws(' · ', coalesce(co.name, i.buyer_company), coalesce(c.name, i.buyer_name)), '') AS buyer,
