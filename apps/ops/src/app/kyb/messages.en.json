@@ -62,6 +62,7 @@
     "industryLabel": "Primary industry category",
     "uboCardTitle": "Beneficial ownership summary",
     "uboCountLabel": "Declared beneficial owners",
+    "uboCountNeedsView": "Shown after an approved view request",
     "uboCountSuffix": "owners",
     "uboOwnershipLabel": "Ownership breakdown summary",
     "uboControlLabel": "Control verification summary",

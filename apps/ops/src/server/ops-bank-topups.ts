@@ -22,6 +22,7 @@ export async function listPendingBankTopups(): Promise<Response> {
         amount_minor: string
         note: string | null
         remittance_code: string
+        has_slip: boolean
         created_at: Date | string
       }>(
         `SELECT tp.id::text AS id,
@@ -32,6 +33,7 @@ export async function listPendingBankTopups(): Promise<Response> {
                 tp.amount_minor::text AS amount_minor,
                 tp.note,
                 w.remittance_code,
+                tp.slip_storage_key IS NOT NULL AS has_slip,
                 tp.created_at
            FROM topup tp
            JOIN tenant t ON t.id = tp.tenant_id
@@ -86,6 +88,8 @@ export async function listPendingBankTopups(): Promise<Response> {
         amountMinor: r.amount_minor,
         note: r.note,
         remittanceCode: r.remittance_code,
+        // only those who may confirm may open the file
+        hasSlip: OPS_WRITE_ROLES.has(auth.staff.staffRole) && r.has_slip,
         createdAt: new Date(r.created_at).toISOString(),
       })),
     })

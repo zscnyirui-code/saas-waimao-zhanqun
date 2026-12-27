@@ -250,20 +250,41 @@ export async function listRedactedOpsKybCasesFromDb(
   })
 
   if (!keywordLower) return allMapped
-  return allMapped
-    .filter((item) => {
-      const caseShort = toShortKybRef(item.id, 'KYB').toLowerCase()
-      const caseSafe = toDomSafeKybKey(item.id, 'kyb').toLowerCase()
-      const tenantShort = toShortKybRef(item.tenantId, 'TNT').toLowerCase()
-      return (
-        (item.legalName?.toLowerCase().includes(keywordLower) ?? false) ||
-        (item.registrationCountry?.toLowerCase().includes(keywordLower) ?? false) ||
-        caseShort.includes(keywordLower) ||
-        caseSafe.includes(keywordLower) ||
-        tenantShort.includes(keywordLower)
-      )
-    })
-    .slice(0, safeLimit)
+  return allMapped.filter((item) => matchesKybKeyword(item.id, item.tenantId, item.legalName, item.registrationCountry, keywordLower)).slice(0, safeLimit)
+}
+
+/**
+ * Totals of each queue tab, not limited to the rows of the tab being read. Counts only.
+ */
+export async function readOpsKybQueueTotals(
+  db: Db,
+  input: { readonly staffId: string; readonly keyword?: string | null },
+): Promise<Record<'PENDING' | 'NEEDS_INFO' | 'RESOLVED', number>> {
+  const reason = '运营台接口读取企业验证队列总数'
+  const verified = await verifyOpsPlatformStaffInDb(db, { staffId: input.staffId, reason, allowedRoles: KYB_CASE_DECISION_READ_ROLES })
+  const keyword = input.keyword?.trim().toLowerCase() ?? ''
+  return db.asPlatform({ staffId: verified.staffId, reason }, async (tx) => {
+    const cases = await tx.query<{ id: string; tenant_id: string; status: string; legal_name: string | null; registration_country: string | null }>(
+      'SELECT id::text AS id, tenant_id::text AS tenant_id, status, legal_name, registration_country FROM kyb_case',
+    )
+    const totals = { PENDING: 0, NEEDS_INFO: 0, RESOLVED: 0 }
+    for (const row of cases.rows) {
+      if (keyword && !matchesKybKeyword(row.id, row.tenant_id, row.legal_name, row.registration_country, keyword)) continue
+      totals[row.status === 'APPROVED' || row.status === 'REJECTED' ? 'RESOLVED' : row.status === 'NEEDS_INFO' ? 'NEEDS_INFO' : 'PENDING'] += 1
+    }
+    return totals
+  })
+}
+
+function matchesKybKeyword(id: string, tenantId: string, legalName: string | null, country: string | null, keywordLower: string): boolean {
+  const caseId = id.toLowerCase()
+  return (
+    (legalName?.toLowerCase().includes(keywordLower) ?? false) ||
+    (country?.trim().toLowerCase().includes(keywordLower) ?? false) ||
+    toShortKybRef(caseId, 'KYB').toLowerCase().includes(keywordLower) ||
+    toDomSafeKybKey(caseId, 'kyb').toLowerCase().includes(keywordLower) ||
+    toShortKybRef(tenantId.toLowerCase(), 'TNT').toLowerCase().includes(keywordLower)
+  )
 }
 
 export interface OpsPendingKybReview {

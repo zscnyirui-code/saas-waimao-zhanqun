@@ -40,6 +40,7 @@ export interface WalletGovernancePanelProps {
   readonly initialSpentCents?: number
   readonly initialMonthlyCapCents?: number | null
   readonly initialWarning80Enabled?: boolean
+  readonly initialWarningRatioPct?: number
   readonly initialFreeze100Enabled?: boolean
   readonly initialOverrunGrant?: SingleOverrunGrant | null
   readonly initialBatchEstimateCents?: number | null
@@ -96,6 +97,7 @@ export function WalletGovernancePanel({
   initialSpentCents = 0,
   initialMonthlyCapCents = null,
   initialWarning80Enabled = true,
+  initialWarningRatioPct = 80,
   initialFreeze100Enabled = true,
   initialOverrunGrant = null,
   initialBatchEstimateCents = null,
@@ -178,8 +180,10 @@ export function WalletGovernancePanel({
     monthlyCapCents: savedMonthlyCapCents,
     spentThisMonthCents,
     warning80Enabled,
+    warningRatioPct: initialWarningRatioPct,
     freeze100Enabled,
   })
+  const withRatio = (text: string) => text.replace('{ratio}', String(initialWarningRatioPct))
 
   const batchGate = evaluateBatchOverrunGate({
     monthlyCapCents: savedMonthlyCapCents,
@@ -478,7 +482,7 @@ export function WalletGovernancePanel({
           <p data-wallet-metric="budget-cap" className="type-metric text-ink">
             {savedMonthlyCapCents !== null ? formatMoneyCents(savedMonthlyCapCents) : copy.summary.budgetUnconfigured}
           </p>
-          <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{copy.budget.statusLabels[budgetEval.status]}</p>
+          <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{withRatio(copy.budget.statusLabels[budgetEval.status])}</p>
         </li>
         <li className="flex min-w-0 flex-col justify-between gap-1.5 rounded-[var(--radius-card)] border border-line bg-surface px-5 py-4 shadow-[var(--shadow-card)]">
           <span className="type-body text-ink-muted">{copy.summary.pendingSlipsLabel}</span>
@@ -529,6 +533,7 @@ export function WalletGovernancePanel({
                 <DataRow label={copy.transfer.beneficiaryAccountNameLabel} value={beneficiaryAccount.accountName} />
                 <DataRow label={copy.transfer.beneficiaryBankNameLabel} value={beneficiaryAccount.bankName} />
                 <DataRow label={copy.transfer.beneficiaryAccountNumberLabel} value={beneficiaryAccount.accountNumberMasked} />
+                {beneficiaryAccount.swiftBic ? <DataRow label={copy.transfer.beneficiarySwiftLabel} value={beneficiaryAccount.swiftBic} /> : null}
                 <DataRow label={copy.transfer.beneficiaryCurrencyLabel} value={beneficiaryAccount.currency} />
               </div>
             ) : (
@@ -729,7 +734,7 @@ export function WalletGovernancePanel({
               <h2 id={`${baseId}-budget-heading`} className="type-h2 text-ink [overflow-wrap:anywhere]">
                 {copy.budget.sectionTitle}
               </h2>
-              <p className="type-body text-ink-muted [overflow-wrap:anywhere]">{copy.budget.sectionSubtitle}</p>
+              <p className="type-body text-ink-muted [overflow-wrap:anywhere]">{withRatio(copy.budget.sectionSubtitle)}</p>
             </div>
 
             {/* 明确承诺：绝不影响买家站正常访问与免费接收询盘 */}
@@ -744,7 +749,7 @@ export function WalletGovernancePanel({
               className={`space-y-2 rounded-[var(--radius-control)] border p-4 ${getBudgetStatusTone(budgetEval.status)}`}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="type-body-strong [overflow-wrap:anywhere]">{copy.budget.statusLabels[budgetEval.status]}</span>
+                <span className="type-body-strong [overflow-wrap:anywhere]">{withRatio(copy.budget.statusLabels[budgetEval.status])}</span>
                 {budgetEval.monthlyCapCents !== null ? <span className="tabular-nums type-body-strong">{`${budgetEval.usagePercentFloor}%`}</span> : null}
               </div>
               {budgetEval.monthlyCapCents !== null &&
@@ -752,7 +757,7 @@ export function WalletGovernancePanel({
               budgetEval.freezeThresholdCents !== null &&
               budgetEval.remainingCents !== null ? (
                 <div className="space-y-1.5 rounded-[var(--radius-control)] border border-line bg-surface p-3 text-ink">
-                  <DataRow label={copy.budget.warningThresholdLabel} value={formatMoneyCents(budgetEval.warningThresholdCents)} />
+                  <DataRow label={withRatio(copy.budget.warningThresholdLabel)} value={formatMoneyCents(budgetEval.warningThresholdCents)} />
                   <DataRow label={copy.budget.freezeThresholdLabel} value={formatMoneyCents(budgetEval.freezeThresholdCents)} />
                   <DataRow label={copy.budget.remainingLabel} value={formatMoneyCents(budgetEval.remainingCents)} />
                 </div>
@@ -789,8 +794,8 @@ export function WalletGovernancePanel({
                   data-control="warning-80-switch"
                   checked={warning80Enabled}
                   onCheckedChange={setWarning80Enabled}
-                  label={copy.budget.warning80SwitchLabel}
-                  description={copy.budget.warning80SwitchDesc}
+                  label={withRatio(copy.budget.warning80SwitchLabel)}
+                  description={withRatio(copy.budget.warning80SwitchDesc)}
                   wrapperClassName="w-full"
                 />
                 <Switch

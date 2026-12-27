@@ -77,6 +77,32 @@ export async function readWalletBudgetInvoicePayload(db: Db, session: AdminSessi
     )
     const invoiceRow = invoiceRes.rows[0] ?? null
 
+    // Only notices that really are in this member's inbox are called that on the page
+    const noticeRes = await tx.query<{ id: string; event_type: string; kind: string | null; created_at: Date | string; unread: boolean }>(
+      `SELECT id::text AS id, event_type, payload ->> 'kind' AS kind, created_at, read_at IS NULL AS unread
+         FROM notification
+        WHERE tenant_id = $1::uuid AND user_id = $2::uuid
+          AND (event_type = 'budget.reached' OR (event_type IN ('wallet.empty', 'wallet.low_balance') AND read_at IS NULL))
+          AND created_at >= (date_trunc('month', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC')
+        ORDER BY created_at DESC
+        LIMIT 20`,
+      [session.tenantId, session.userId],
+    )
+    const inbox = noticeRes.rows.map((row) => ({
+      id: row.id,
+      kind:
+        row.event_type === 'wallet.empty'
+          ? ('zero_balance' as const)
+          : row.event_type === 'wallet.low_balance'
+            ? ('low_balance' as const)
+            : row.kind === 'budget_warning'
+              ? ('budget_warning' as const)
+              : ('budget_reached' as const),
+      createdAt: toIsoString(row.created_at),
+      unread: row.unread,
+      inInbox: true,
+    }))
+
     return {
       apiConnected: true,
       walletOpened: snapshot.walletOpened,
@@ -111,7 +137,7 @@ export async function readWalletBudgetInvoicePayload(db: Db, session: AdminSessi
           }
         : undefined,
       rateVersions: await readPublishedRateVersions(tx),
-      inAppMessages: [],
+      inAppMessages: inbox.filter((item, index) => inbox.findIndex((other) => other.kind === item.kind) === index),
     }
   })
 }

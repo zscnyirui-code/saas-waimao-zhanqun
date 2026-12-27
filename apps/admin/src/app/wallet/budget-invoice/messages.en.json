@@ -41,6 +41,7 @@
     "disabledHint": "In-app inbox alert synchronization is currently turned off. You can enable it anytime in Monthly Budget Settings.",
     "emptyHint": "Wallet balance and monthly budget are within healthy bounds with no unread alert messages.",
     "badgeUnread": "Synced to In-App Inbox",
+    "badgePageOnly": "Page warning",
     "zeroBalanceSubject": "[In-App Notice] Zero-Balance Protection Active: Metered tasks paused, buyer inquiries unaffected",
     "lowBalanceSubject": "[In-App Notice] Low-Balance Warning: Available balance dropped below alert threshold",
     "budgetReachedSubject": "[In-App Notice] Monthly Budget Cap Reached: Metered consumption hit monthly limit",
