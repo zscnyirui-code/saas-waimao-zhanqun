@@ -41,8 +41,8 @@
       },
       "pages": {
         "title": "Pages",
-        "desc": "See example paths for six common storefront pages, from Home to Contact.",
-        "cta": "View examples"
+        "desc": "Inspect the real pages saved in your site database, check language coverage and publication status, and jump straight into the editor.",
+        "cta": "Manage pages"
       },
       "theme": {
         "title": "Theme & Global Styles",
@@ -63,21 +63,29 @@
   },
   "pages": {
     "title": "Site Pages",
-    "subtitle": "These six examples are for reference only. This list does not show your actual pages, languages or publication status. Open the editor to choose a page.",
+    "subtitle": "Pages saved in your workspace site database. Open any page in the visual editor to update blocks, translations, or metadata.",
     "openEditor": "Open Visual Editor",
     "openSeo": "Open SEO Workbench",
-    "openLive": "See your actual pages",
+    "openLive": "Page Settings & QA",
     "openFacts": "Review Fact Ledger",
-    "tableCaption": "Examples of storefront page names and paths",
-    "cols": { "page": "Page name", "route": "Example path" },
-    "rows": {
-      "home": { "name": "Home", "route": "/" },
-      "products": { "name": "Products", "route": "/products" },
-      "factory": { "name": "Factory & Capacity", "route": "/factory" },
-      "quality": { "name": "Quality & Certificates", "route": "/quality" },
-      "about": { "name": "About Us", "route": "/about" },
-      "contact": { "name": "Contact & RFQ", "route": "/contact" }
-    }
+    "startOnboarding": "Run Site Onboarding",
+    "emptyTitle": "No pages have been created for this site yet",
+    "emptyBody": "Your workspace currently has zero saved pages. Run onboarding to generate an initial draft site or open the visual editor to create your first page.",
+    "tableCaption": "Saved storefront pages, routes, languages, and publication status",
+    "cols": {
+      "page": "Page title",
+      "route": "Route path",
+      "locales": "Languages",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "status": {
+      "published": "Published",
+      "modified": "Unpublished edits",
+      "draft": "Draft"
+    },
+    "noLocales": "—",
+    "editPage": "Edit in Editor"
   },
   "theme": {
     "title": "Theme & Global Styles",

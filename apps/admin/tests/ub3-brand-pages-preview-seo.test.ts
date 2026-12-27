@@ -28,8 +28,7 @@ vi.mock('@/server/db', () => ({
 }))
 vi.mock('next-intl/server', () => ({
   getLocale: async () => mocks.locale,
-  getTranslations: async (namespace?: keyof (typeof MESSAGES)['en']) =>
-    createTranslator({ locale: mocks.locale, messages: MESSAGES[mocks.locale], namespace }),
+  getTranslations: async (namespace?: keyof (typeof MESSAGES)['en']) => createTranslator({ locale: mocks.locale, messages: MESSAGES[mocks.locale], namespace }),
 }))
 vi.mock('@/components/app-shell', () => ({
   AppShell: ({ current, title, children }: { current: string; title: string; children?: ReactNode }) =>
@@ -50,12 +49,13 @@ import { resetDefaultStorefrontPublishBundle } from '@/server/merchant-site-comp
 import { loadSiteStyle } from '@/server/site-style'
 
 const ORIGIN = 'https://admin.neutral-host.test'
-const PNG_1X1 = Uint8Array.from(
-  Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhWpEqQAAAABJRU5ErkJggg==', 'base64'),
-)
+const PNG_1X1 = Uint8Array.from(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhWpEqQAAAABJRU5ErkJggg==', 'base64'))
 
 function stripHtmlTags(html: string): string {
-  return html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
+  return html
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
 }
 
 function renderWithIntl(node: ReactElement, locale: 'en' | 'zh-CN' = 'en'): string {
@@ -76,37 +76,26 @@ describe('Wave 3 Worker 1: Brand Preview (D-37), Pages Menu (D-64), Preview Link
   const insertId = async (text: string, params: unknown[] = []): Promise<string> =>
     String((await sql<{ id: string }>(`${text} RETURNING id::text AS id`, params))[0]?.id ?? '')
 
-  async function createWorkspace(opts: {
-    slug: string
-    legalName: string
-    displayNameZh?: string
-    industryPack?: string
-    locales?: string[]
-  }) {
+  async function createWorkspace(opts: { slug: string; legalName: string; displayNameZh?: string; industryPack?: string; locales?: string[] }) {
     const tenantId = await insertId(
       `INSERT INTO tenant (slug, legal_name, display_name_zh, country, industry_pack, industry_pack_version, status)
        VALUES ($1, $2, $3, 'SG', $4, '1.0', 'ACTIVE')`,
       [opts.slug, opts.legalName, opts.displayNameZh ?? opts.legalName, opts.industryPack ?? 'lighting'],
     )
-    const userId = await insertId('INSERT INTO user_account (email, display_name) VALUES ($1, $2)', [
-      `owner@${opts.slug}.neutral-host.test`,
-      opts.legalName,
-    ])
-    await sql("INSERT INTO membership (tenant_id, user_id, role, status) VALUES ($1::uuid, $2::uuid, 'OWNER', 'ACTIVE')", [
-      tenantId,
-      userId,
-    ])
+    const userId = await insertId('INSERT INTO user_account (email, display_name) VALUES ($1, $2)', [`owner@${opts.slug}.neutral-host.test`, opts.legalName])
+    await sql("INSERT INTO membership (tenant_id, user_id, role, status) VALUES ($1::uuid, $2::uuid, 'OWNER', 'ACTIVE')", [tenantId, userId])
     await sql('INSERT INTO company_profile (tenant_id) VALUES ($1::uuid)', [tenantId])
     const locales = opts.locales ?? ['en', 'zh-CN']
-    const siteId = await insertId(
-      "INSERT INTO site (tenant_id, default_locale, locales, status) VALUES ($1::uuid, 'en', $2::text[], 'DRAFT')",
-      [tenantId, locales],
-    )
+    const siteId = await insertId("INSERT INTO site (tenant_id, default_locale, locales, status) VALUES ($1::uuid, 'en', $2::text[], 'DRAFT')", [
+      tenantId,
+      locales,
+    ])
     const host = `${opts.slug}.sites.neutral-host.test`
-    await sql(
-      "INSERT INTO edge_route (hostname, tenant_id, site_id, release_id, site_status) VALUES ($1, $2::uuid, $3::uuid, NULL, 'SUBDOMAIN_ONLY')",
-      [host, tenantId, siteId],
-    )
+    await sql("INSERT INTO edge_route (hostname, tenant_id, site_id, release_id, site_status) VALUES ($1, $2::uuid, $3::uuid, NULL, 'SUBDOMAIN_ONLY')", [
+      host,
+      tenantId,
+      siteId,
+    ])
     return { tenantId, userId, siteId, slug: opts.slug, legalName: opts.legalName, host }
   }
 
@@ -172,7 +161,11 @@ describe('Wave 3 Worker 1: Brand Preview (D-37), Pages Menu (D-64), Preview Link
     await insertId(
       `INSERT INTO page (tenant_id, site_id, route, page_type, status, draft_version, draft_data)
        VALUES ($1::uuid, $2::uuid, '/other-secret', 'CUSTOM', 'DRAFT', 1, $3::jsonb)`,
-      [otherWs.tenantId, otherWs.siteId, JSON.stringify({ schemaVersion: 1, locales: { en: { root: { props: { title: 'Other Secret Page' } }, content: [] } } })],
+      [
+        otherWs.tenantId,
+        otherWs.siteId,
+        JSON.stringify({ schemaVersion: 1, locales: { en: { root: { props: { title: 'Other Secret Page' } }, content: [] } } }),
+      ],
     )
 
     mocks.session.mockResolvedValue({ tenantId: realWs.tenantId, userId: realWs.userId })
@@ -386,19 +379,28 @@ describe('Wave 3 Worker 1: Brand Preview (D-37), Pages Menu (D-64), Preview Link
       const rawPreviewHeader = /<header\b[\s\S]*?<\/header>/.exec(previewBody)?.[0] ?? ''
       const normalizedPreviewHeader = rawPreviewHeader.replaceAll(`/api/preview/${token}/`, '/').replaceAll(`/api/preview/${token}`, '/')
       expect(normalizedPreviewHeader, `scope=${scope}`).toBe(liveHeader)
+
+      const previewLogoSrc = /<img\b[^>]*\bsrc="([^"]+)"[^>]*\bdata-brand-logo="true"/.exec(rawPreviewHeader)?.[1] ?? ''
+      expect(previewLogoSrc).toContain(`/api/preview/${token}/assets/brand/logo.`)
+      const logoAssetPath = previewLogoSrc.replace(`/api/preview/${token}/`, '').split('/').filter(Boolean)
+      const logoRes = await viewPreviewLink(new Request(`${ORIGIN}${previewLogoSrc}`), { params: Promise.resolve({ token, path: logoAssetPath }) })
+      expect(logoRes.status, `logo binary scope=${scope}`).toBe(200)
+      expect(logoRes.headers.get('content-type')).toBe('image/png')
+      expect(new Uint8Array(await logoRes.arrayBuffer())).toEqual(PNG_1X1)
     }
   }, 120_000)
 
   it('D-39: /seo overview honestly states when search indexing is blocked at the site level instead of claiming pages are open to search', async () => {
     mocks.locale = 'en'
     const ws = await createWorkspace({ slug: 'd39-seo', legalName: 'blocked-search-co', locales: ['en'] })
+    const homeData = {
+      root: { props: { title: 'Industrial Gearboxes', description: 'Precision planetary gearboxes for automation lines.' } },
+      content: [{ type: 'Hero', props: { id: 'h1', _v: 1, headline: 'Gearboxes', align: 'start', media: { kind: 'none' } } }],
+    }
     const doc = {
       schemaVersion: 1,
       locales: {
-        en: {
-          root: { props: { title: 'Industrial Gearboxes', description: 'Precision planetary gearboxes for automation lines.', noindex: false } },
-          content: [],
-        },
+        en: homeData,
       },
     }
     const homePageId = await insertId(
@@ -419,10 +421,6 @@ describe('Wave 3 Worker 1: Brand Preview (D-37), Pages Menu (D-64), Preview Link
     expect(stripHtmlTags(unpublishedHtml)).not.toContain('is open to search engines')
 
     // 2. Publish the site, while tenant is still T0 / SUBDOMAIN_ONLY (platform preview subdomain blocks indexing via robots Disallow: / and noindex)
-    const homeData = {
-      root: { props: { title: 'Industrial Gearboxes', description: 'Precision planetary gearboxes for automation lines.' } },
-      content: [{ type: 'Hero', props: { id: 'h1', _v: 1, headline: 'Gearboxes', align: 'start', media: { kind: 'none' } } }],
-    }
     expect(await publishReleaseAction(homeData, 'en', { siteId: ws.siteId, pageId: homePageId, expectedDraftVersion: 1 })).toMatchObject({ ok: true })
     const subdomainBlockedHtml = await renderSeo()
     expect(subdomainBlockedHtml).toContain('data-site-indexing-status="subdomain_noindex"')
@@ -430,6 +428,23 @@ describe('Wave 3 Worker 1: Brand Preview (D-37), Pages Menu (D-64), Preview Link
     expect(stripHtmlTags(subdomainBlockedHtml)).not.toContain('is open to search engines')
 
     // 3. Upgrade tenant to T1 + NORMAL custom domain -> now site IS open to search engines!
+    await sql(
+      `INSERT INTO kyb_case (
+         tenant_id, status, registration_country, registration_no, legal_name,
+         legal_representative, registered_address, submitted_at, decided_at, approved_at
+       ) VALUES ($1::uuid, 'APPROVED', 'SG', '202600001K', $2, 'Director', '18 Tuas Ave, Singapore', now(), now(), now())
+       ON CONFLICT (tenant_id) DO UPDATE SET
+         status = 'APPROVED',
+         registration_country = 'SG',
+         registration_no = '202600001K',
+         legal_name = EXCLUDED.legal_name,
+         legal_representative = 'Director',
+         registered_address = '18 Tuas Ave, Singapore',
+         submitted_at = now(),
+         decided_at = now(),
+         approved_at = now()`,
+      [ws.tenantId, ws.legalName],
+    )
     await sql("UPDATE tenant SET trust_level = 'T1', kyc_verified_at = now(), site_status = 'NORMAL' WHERE id = $1::uuid", [ws.tenantId])
     await sql("UPDATE edge_route SET site_status = 'NORMAL' WHERE tenant_id = $1::uuid AND site_id = $2::uuid", [ws.tenantId, ws.siteId])
     const openHtml = await renderSeo()
@@ -494,13 +509,9 @@ describe('Wave 3 Worker 1: Brand Preview (D-37), Pages Menu (D-64), Preview Link
     )
 
     // When target already defines query params, explicit target keys win while incoming campaign params are appended
-    const resParameterizedTarget = await staticWorker.fetch(
-      new Request(`${baseUrl}/old-led?utm_source=google&utm_medium=cpc&utm_campaign=spring_2026`),
-    )
+    const resParameterizedTarget = await staticWorker.fetch(new Request(`${baseUrl}/old-led?utm_source=google&utm_medium=cpc&utm_campaign=spring_2026`))
     expect(resParameterizedTarget.status).toBe(301)
-    expect(resParameterizedTarget.headers.get('location')).toBe(
-      `${baseUrl}/products?cat=led&utm_source=partner_fixed&utm_medium=cpc&utm_campaign=spring_2026`,
-    )
+    expect(resParameterizedTarget.headers.get('location')).toBe(`${baseUrl}/products?cat=led&utm_source=partner_fixed&utm_medium=cpc&utm_campaign=spring_2026`)
 
     // Direct handleStorefrontRequest call with query record also preserves campaign params
     const directRes = await staticRuntime.siteEngine.handleStorefrontRequest({

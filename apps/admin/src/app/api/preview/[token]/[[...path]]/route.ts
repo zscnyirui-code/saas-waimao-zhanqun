@@ -1,6 +1,7 @@
 // #124 公开的限时预览：无需登录。令牌决定看哪个租户的哪一版，请求里没有租户编号。
 import { getDb } from '@/server/db'
-import { openPreview, type PreviewFile, previewHtml } from '@/server/site-preview-links'
+import { openPreviewWithBrandAssets } from '@/server/preview-site-bundle'
+import { type PreviewFile, previewHtml } from '@/server/site-preview-links'
 
 export const dynamic = 'force-dynamic'
 
@@ -22,7 +23,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tok
   const { token, path = [] } = await params
   if (!/^[A-Za-z0-9_-]{43}$/.test(token)) return gone()
   try {
-    const preview = await openPreview(await getDb(), token)
+    const preview = await openPreviewWithBrandAssets(await getDb(), token)
     if (!preview) return gone()
     const wanted = path.join('/')
     let file: PreviewFile | undefined

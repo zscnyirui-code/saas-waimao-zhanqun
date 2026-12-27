@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-BRAND-PAGES-PREVIEW-SEO-REDIRECTS",
+      "title": "修复品牌预览与线上快照对比、页面菜单真实页面清单、分享预览顶栏标志、SEO 站点级禁收状态及重定向 UTM 参数保留（D-37/D-64/D-66/D-39/D-40）",
+      "kind": "feature",
+      "priority": "P1",
+      "module": "C3",
+      "deps": [],
+      "accept": "/content/brand 读取真实站点主题与已发布版本快照并区分草稿差异；/site/pages 仅读取租户入库真实页面并提供诚实空态；/api/preview/[token] 草稿与已发布预览顶栏均与真实编译站点一致并可读取品牌标志文件；/seo 在未发布、T0 预览子域或冻结时诚实提示站点级禁收；买家站 Worker 与后台跳转解析保留传入查询串与 UTM 标签且不覆盖目标显式同名参数"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-BRAND-PAGES-PREVIEW-SEO-REDIRECTS",
+      "text": "Resolved D-37, D-64, D-66, D-39, and D-40; verified with PGlite integration suite ub3-brand-pages-preview-seo.test.ts, 37 admin regression suites, and 95 storefront-worker suites."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-27",
+      "task": "ADM-BRAND-PAGES-PREVIEW-SEO-REDIRECTS",
+      "title": "品牌预览线上快照对比、页面菜单真实清单、分享预览顶栏标志、SEO 禁收提示与 301 重定向 UTM 参数保留",
+      "summary": "修复 D-37 /content/brand 读取真实站点配色字体与已发布快照并标明草稿差异、D-64 /site/pages 去除六条假示例页改读真实入库页面与诚实空态、D-66 /api/preview/[token] 草稿预览顶栏补齐真实编译品牌标志并支持标志二进制读取、D-39 /seo 在未发布/T0 子域/冻结时诚实提示站点级禁收、D-40 买家站与后台重定向解析合并保留 UTM 与查询参数（不覆盖目标已有同名键）"
+    }
+  ]
+}

@@ -4,7 +4,15 @@ import { AppError } from '@platform/core'
 import { readPublicPreferredHostname } from '../../../packages/db-repositories/src/public-inquiry-target-read.ts'
 import { handleApiRequest } from './api.ts'
 import { handleFormSelfTest } from './form-selftest.ts'
-import { buildSafeResponseHeaders, DEFAULT_MAX_JSON_BODY_BYTES, errorResponse, extractRequestHostname, jsonResponse, normalizeHostname } from './http.ts'
+import {
+  buildSafeResponseHeaders,
+  DEFAULT_MAX_JSON_BODY_BYTES,
+  errorResponse,
+  extractRequestHostname,
+  jsonResponse,
+  normalizeHostname,
+  withPreservedRedirectHeaders,
+} from './http.ts'
 import { handleInboundMail, INBOUND_MAIL_PATH } from './inbound-mail.ts'
 import type { StorefrontWorkerApp, StorefrontWorkerConfig } from './types.ts'
 import { handlePaymentWebhookRequest } from './webhook.ts'
@@ -133,6 +141,13 @@ export function createStorefrontWorker(config: StorefrontWorkerConfig): Storefro
           },
           nowMs(),
         )
+
+        if ((edgeRes.status === 301 || edgeRes.status === 302) && url.search.length > 1) {
+          const nextHeaders = withPreservedRedirectHeaders(edgeRes.status, edgeRes.headers, url.search)
+          if (nextHeaders !== edgeRes.headers) {
+            edgeRes = { ...edgeRes, headers: nextHeaders }
+          }
+        }
 
         if (edgeRes.status === 404) {
           const dynamicQuoteMatch = /^(?:\/([a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*))?\/quote\/([A-Za-z0-9_-]{20,256})(\/checkout)?\/?$/.exec(url.pathname)

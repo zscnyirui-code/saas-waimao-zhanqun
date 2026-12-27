@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import type { listSeoPagesMeta } from '@/app/api/seo/_lib/service'
+import type { listSeoPagesMeta, SiteIndexingStatus } from '@/app/api/seo/_lib/service'
 import { Button } from '@/components/ui/button'
 import en from './messages/en.json'
 import zhCN from './messages/zh-CN.json'
@@ -7,6 +7,13 @@ import zhCN from './messages/zh-CN.json'
 export type SeoInventory = Awaited<ReturnType<typeof listSeoPagesMeta>>
 
 const card = 'min-w-0 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]'
+
+const SITE_BLOCK_HREF: Readonly<Record<Exclude<SiteIndexingStatus, 'open'>, string>> = {
+  unpublished: '/site/releases',
+  subdomain_noindex: '/site/domains',
+  frozen: '/site',
+  site_noindex: '/seo/page-meta',
+}
 
 /** /seo: what the workspace's own stored pages and redirect rules say; nothing here is measured or estimated. */
 export function SeoOverview({
@@ -37,6 +44,10 @@ export function SeoOverview({
       </div>
     )
   }
+
+  const indexingStatus: SiteIndexingStatus = inventory.site.indexingStatus ?? 'open'
+  const blockedStatus = indexingStatus !== 'open' ? indexingStatus : null
+  const blockCopy = blockedStatus ? copy.siteBlocking[blockedStatus] : null
 
   const pages = inventory.pages.map((page) => {
     const meta = page.locales[inventory.site.defaultLocale as keyof typeof page.locales] ?? page.locales.en
@@ -82,6 +93,26 @@ export function SeoOverview({
         </div>
       </header>
 
+      {blockedStatus && blockCopy ? (
+        <section
+          role={blockedStatus === 'frozen' ? 'alert' : 'status'}
+          data-site-indexing-status={blockedStatus}
+          className={
+            blockedStatus === 'frozen'
+              ? 'flex flex-wrap items-start justify-between gap-4 rounded-[var(--radius-card)] border border-danger/35 bg-danger-soft p-5 text-sm text-ink shadow-[var(--shadow-card)]'
+              : 'flex flex-wrap items-start justify-between gap-4 rounded-[var(--radius-card)] border border-warn/35 bg-warn-soft p-5 text-sm text-ink shadow-[var(--shadow-card)]'
+          }
+        >
+          <div className="min-w-0 flex-1 space-y-1">
+            <h2 className={blockedStatus === 'frozen' ? 'font-semibold text-danger' : 'font-semibold text-warn'}>{blockCopy.title}</h2>
+            <p className="text-ink-muted">{blockCopy.body}</p>
+          </div>
+          <Button asChild variant="outline" className="min-h-11 shrink-0">
+            <Link href={SITE_BLOCK_HREF[blockedStatus]}>{blockCopy.cta}</Link>
+          </Button>
+        </section>
+      ) : null}
+
       <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {tiles.map(([label, value]) => (
           <div key={label} className={card}>
@@ -96,7 +127,7 @@ export function SeoOverview({
           {copy.problemsTitle}
         </h2>
         {broken.length === 0 ? (
-          <p className="mt-2 text-sm text-ink-muted">{copy.noProblems}</p>
+          <p className="mt-2 text-sm text-ink-muted">{blockCopy ? copy.noProblemsSiteBlocked : copy.noProblems}</p>
         ) : (
           <ul className="mt-2 divide-y divide-line">
             {broken.map((page) => (
@@ -123,7 +154,7 @@ export function SeoOverview({
             <li key={page.id} data-seo-page={page.route} className="min-w-0 py-2">
               <p className="break-words text-sm font-medium text-ink">{page.title || copy.problems.noTitle}</p>
               <p className="break-all text-sm text-ink-muted">
-                {page.route} · {page.hidden ? copy.notIndexed : copy.indexed}
+                {page.route} · {page.hidden ? copy.notIndexed : blockCopy ? blockCopy.pageTag : copy.indexed}
               </p>
             </li>
           ))}
