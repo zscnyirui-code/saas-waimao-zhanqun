@@ -800,7 +800,9 @@ export async function startStorefrontServer(opts?: StartStorefrontServerOptions)
     if (!release) {
       return jsonResponse(503, { code: 'attachment_busy', message: 'Too many uploads right now, please try again in a moment' }, { noindex: true })
     }
-    res.once('close', release)
+    // The buyer may have left during the lookup above; 'close' does not come a second time
+    if (res.destroyed || req.socket.destroyed) release()
+    else res.once('close', release)
     return null
   }
 

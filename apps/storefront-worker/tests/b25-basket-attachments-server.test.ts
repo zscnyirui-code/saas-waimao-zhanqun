@@ -23,6 +23,8 @@ let host: string
 let clamd: Server
 // What the stand-in for clamd answers; null: it never answers
 let verdict: string | null = 'stream: OK'
+// How long the site lookup takes, as on a database reached over a socket
+let lookupMs = 0
 
 beforeAll(async () => {
   clamd = createServer((socket) => {
@@ -62,12 +64,10 @@ beforeAll(async () => {
     runtime,
     pgEdge: {
       edgeDb: createEntryDb(tdb.appDriver, 'edge'),
-      resolveSiteTarget: ({ hostname, pointer }) => ({
-        tenantId: pointer.tenantId,
-        siteId: SITE,
-        releaseId: pointer.releaseId,
-        canonicalSiteUrl: `https://${hostname}`,
-      }),
+      resolveSiteTarget: async ({ hostname, pointer }) => {
+        if (lookupMs) await new Promise((resolve) => setTimeout(resolve, lookupMs))
+        return { tenantId: pointer.tenantId, siteId: SITE, releaseId: pointer.releaseId, canonicalSiteUrl: `https://${hostname}` }
+      },
     },
   })
 }, 180_000)
@@ -184,6 +184,18 @@ it('holds only a few large bodies at once, per address and in all, and frees the
   for (const one of held) one.request.destroy()
   await new Promise((resolve) => setTimeout(resolve, 200))
   expect(await send([1024], 20, '198.51.100.3')).toBe(202)
+}, 30_000)
+
+it('keeps no place for a buyer who left while the limit was being looked up', async () => {
+  lookupMs = 100
+  for (const n of [1, 2, 3, 4, 5]) {
+    const gone = announce(`198.51.100.${40 + n}`)
+    await new Promise((resolve) => setTimeout(resolve, 40))
+    gone.request.destroy()
+  }
+  await new Promise((resolve) => setTimeout(resolve, 400))
+  lookupMs = 0
+  expect(await send([1024], 25, '198.51.100.50')).toBe(202)
 }, 30_000)
 
 it('answers an address over its inquiry limit before reading the files', async () => {
