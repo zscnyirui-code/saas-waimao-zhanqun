@@ -2,6 +2,7 @@ import { createHmac, randomUUID } from 'node:crypto'
 import { lookup as nodeDnsLookup } from 'node:dns/promises'
 import { isIP } from 'node:net'
 import type { Db, Tx } from '@platform/db'
+import { openWebhookSecret } from './webhook-secret.ts'
 
 export const TENANT_WEBHOOK_EVENTS = ['inquiry.created', 'payment.received', 'site.published', 'quote.sent'] as const
 export type TenantWebhookEventType = (typeof TENANT_WEBHOOK_EVENTS)[number]
@@ -223,17 +224,21 @@ export async function dispatchTenantWebhooksForEvent(params: {
       deliveryId,
     }
     const rawBody = JSON.stringify(envelopeObj)
-    const hmacHex = computeTenantWebhookHmac(hook.signing_secret_ref, timestampSec, rawBody)
-    const signatureHeader = `sha256=${hmacHex}`
+    // Decrypted only here, for this send. Without it nothing is sent and the delivery is recorded as failed
+    const secret = openWebhookSecret(hook.signing_secret_ref, params.tenantId)
+    const signatureHeader = secret === null ? '' : `sha256=${computeTenantWebhookHmac(secret, timestampSec, rawBody)}`
 
     let deliveryStatus: 'DELIVERED' | 'FAILED' = 'FAILED'
     let httpStatusCode: number | null = null
     let responseExcerpt: string | null = null
 
-    const verified = await verifyWebhookTargetUrlAndDns(hook.target_url, {
-      lookupImpl: params.lookupImpl,
-      allowRfc2606WhenFetchMocked: isMockedFetch && !params.lookupImpl,
-    })
+    const verified =
+      secret === null
+        ? ({ ok: false, reason: 'signing_secret_unavailable' } as const)
+        : await verifyWebhookTargetUrlAndDns(hook.target_url, {
+            lookupImpl: params.lookupImpl,
+            allowRfc2606WhenFetchMocked: isMockedFetch && !params.lookupImpl,
+          })
 
     if (!verified.ok) {
       deliveryStatus = 'FAILED'
@@ -337,10 +342,14 @@ export async function recordPublicStorefrontPageviewInDb(
     readonly searchParams?: URLSearchParams | Readonly<Record<string, string | undefined>> | null
     /** G1-02 当日访客种子（已是哈希）；不给时数据库按页面与来源域名计。 */
     readonly visitorSeed?: string | null
+    /** G1-03 CDN 按来源地址给出的两位国家代码；XX、T1 等不是国家的不记。 */
+    readonly visitorCountry?: string | null
   },
 ): Promise<boolean> {
   const utm = extractUtmFromSearchParams(params.searchParams)
+  const country = params.visitorCountry?.trim().toUpperCase() ?? ''
   return edgeDb.asPublic({ tenantId: params.tenantId }, async (tx) => {
+    if (/^[A-Z]{2}$/.test(country) && country !== 'XX') await tx.query("SELECT set_config('app.visitor_country', $1, true)", [country])
     if (params.visitorSeed) await tx.query("SELECT set_config('app.visitor_seed', $1, true)", [params.visitorSeed])
     const res = await tx.query<{ ok: boolean }>('SELECT edge_record_public_pageview($1::uuid, $2, $3, $4::jsonb) AS ok', [
       params.siteId ?? null,
@@ -349,5 +358,28 @@ export async function recordPublicStorefrontPageviewInDb(
       JSON.stringify(utm),
     ])
     return Boolean(res.rows[0]?.ok)
+  })
+}
+
+/** G1-01 浏览以外的站点事件。买家端按列写入（0800 的列授权与 public_track 策略），访客哈希的算法与页面浏览相同。 */
+export async function recordPublicStorefrontEventInDb(
+  edgeDb: Db,
+  params: {
+    readonly tenantId: string
+    readonly eventType: 'FILE_DOWNLOAD' | 'FORM_START' | 'FORM_SUBMIT' | 'WHATSAPP_CLICK' | 'EMAIL_CLICK' | 'PHONE_CLICK' | 'LOCALE_SWITCH'
+    readonly pagePath: string
+    readonly visitorSeed: string
+    readonly locale?: string | null
+    readonly assetId?: string | null
+  },
+): Promise<void> {
+  await edgeDb.asPublic({ tenantId: params.tenantId }, async (tx) => {
+    await tx.query(
+      `INSERT INTO analytics_event (tenant_id, event_type, visitor_hash, page_path, locale, asset_id)
+       VALUES ($1::uuid, $2,
+               encode(sha256(convert_to(to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD') || ':' || $1::text || ':' || $3::text, 'UTF8')), 'hex'),
+               $4, CASE WHEN $5::text = ANY (app_site_locales()) THEN $5::text END, $6::uuid)`,
+      [params.tenantId, params.eventType, params.visitorSeed, params.pagePath, params.locale ?? null, params.assetId ?? null],
+    )
   })
 }

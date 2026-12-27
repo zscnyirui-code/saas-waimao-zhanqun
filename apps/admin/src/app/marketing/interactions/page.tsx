@@ -6,6 +6,10 @@ import {
   ALLOWED_DM_WINDOW_NOTE,
   EXPIRED_DM_WINDOW_NOTE,
   type F5InboxFilter,
+  HELD_CLAIM_NOTE_PREFIX,
+  HELD_LINK_NOTE_PREFIX,
+  HELD_SCHEME_NOTE_PREFIX,
+  HELD_UNCHECKED_NOTE,
   KILL_SWITCH_PAUSED_NOTE,
   loadF5InteractionsWorkspace,
   parseF5InboxFilter,
@@ -29,6 +33,12 @@ function cleanDisplayNote(note: string): string {
 
 /** Stored codes and server notes, in the viewer's language; anything unknown is shown as stored. */
 const LABELS: Readonly<Record<string, readonly [en: string, zh: string]>> = {
+  LINKEDIN: ['LinkedIn', 'LinkedIn'],
+  FACEBOOK: ['Facebook', 'Facebook'],
+  INSTAGRAM: ['Instagram', 'Instagram'],
+  YOUTUBE: ['YouTube', 'YouTube'],
+  TIKTOK: ['TikTok', 'TikTok'],
+  X: ['X', 'X'],
   HIGH_INTENT: ['High intent', '高意向'],
   QUESTION: ['Question', '一般提问'],
   GENERAL: ['General', '普通互动'],
@@ -60,9 +70,38 @@ const LABELS: Readonly<Record<string, readonly [en: string, zh: string]>> = {
 }
 
 function label(value: string, isEn: boolean): string {
+  if ([HELD_CLAIM_NOTE_PREFIX, HELD_LINK_NOTE_PREFIX, HELD_SCHEME_NOTE_PREFIX].some((prefix) => value.startsWith(prefix))) return heldReplyText(value, isEn)
+  if (value === HELD_UNCHECKED_NOTE)
+    return isEn
+      ? 'Not sent automatically. We could not check this reply against your confirmed facts. Please read it before you send it.'
+      : '没有自动回复。系统暂时无法把这条回复和你确认过的事实核对，请看过后再发送。'
   const rulePrefix = 'Matched spam filter rule: '
   if (!isEn && value.startsWith(rulePrefix)) return `命中垃圾过滤规则：${value.slice(rulePrefix.length)}`
   return LABELS[value]?.[isEn ? 0 : 1] ?? cleanDisplayNote(value)
+}
+
+function heldReplyText(note: string, isEn: boolean): string {
+  return note
+    .split('\n')
+    .map((line) => {
+      if (line.startsWith(HELD_LINK_NOTE_PREFIX)) {
+        const links = line.slice(HELD_LINK_NOTE_PREFIX.length)
+        return isEn
+          ? `Not sent automatically. This link goes to a website that is not yours: ${links}. Remove it, or use a page on your own site.`
+          : `没有自动回复。这个链接指向的不是你自己的网站：${links}。请删掉它，或改用你自己网站上的页面。`
+      }
+      if (line.startsWith(HELD_SCHEME_NOTE_PREFIX)) {
+        const links = line.slice(HELD_SCHEME_NOTE_PREFIX.length)
+        return isEn
+          ? `Not sent automatically. This link is not allowed: ${links}. Only http, https, mailto and tel links can be sent.`
+          : `没有自动回复。这个链接不允许发送：${links}。只能使用 http、https、mailto 和 tel 链接。`
+      }
+      const words = line.slice(HELD_CLAIM_NOTE_PREFIX.length)
+      return isEn
+        ? `Not sent automatically. Nothing you have confirmed backs this wording: “${words}”. Rewrite the reply without it. A product claim, figure or certificate can stay if you first confirm a fact that says the same thing.`
+        : `没有自动回复。这些说法没有你确认过的事实支撑：“${words}”。请改掉这些话；如果是产品功效、数字或认证，也可以先确认一条写明同样内容的事实。`
+    })
+    .join(' ')
 }
 
 function firstString(val: string | string[] | undefined): string {
@@ -232,7 +271,7 @@ export default async function SocialInteractionsPage({ searchParams }: { searchP
                   <option value="ALL">{isEn ? 'All Supported Platforms' : '全部聚合支持平台'}</option>
                   {AGGREGATOR_SUPPORTED_PLATFORMS.map((p) => (
                     <option key={p} value={p}>
-                      {p}
+                      {label(p, isEn)}
                     </option>
                   ))}
                 </select>
@@ -291,7 +330,7 @@ export default async function SocialInteractionsPage({ searchParams }: { searchP
                     <li key={item.id} className="space-y-3 py-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-medium text-brand-strong">{item.platform}</span>
+                          <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-medium text-brand-strong">{label(item.platform, isEn)}</span>
                           <span className="rounded-full bg-canvas px-2.5 py-0.5 text-xs font-medium text-ink-muted">
                             {item.interactionKind === 'DIRECT_MESSAGE' ? (isEn ? 'Direct Message' : '私信') : isEn ? 'Comment' : '评论'}
                           </span>

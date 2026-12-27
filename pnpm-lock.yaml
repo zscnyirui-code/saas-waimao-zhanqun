@@ -38,6 +38,9 @@ importers:
       '@platform/adapters':
         specifier: workspace:*
         version: link:../../packages/adapters
+      '@platform/ai-gateway':
+        specifier: workspace:*
+        version: link:../../packages/ai-gateway
       '@platform/core':
         specifier: workspace:*
         version: link:../../packages/core

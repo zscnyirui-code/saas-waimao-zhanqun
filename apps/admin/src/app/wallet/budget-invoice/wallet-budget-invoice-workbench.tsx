@@ -142,6 +142,9 @@ function RateVersionBlock({
   readonly copy: WalletBudgetInvoiceMessages
 }) {
   const isUpcoming = version.status === 'upcoming'
+  const isPast = version.status === 'past'
+  // Only an increase carries the 30-day rule; a reduction may take effect sooner.
+  const hasIncrease = version.items.some((item) => item.changeKind === 'increase_30d_notice')
   const summary = locale === 'en' ? version.summaryEn : version.summaryZh
   const upcomingNoticeText = copy.rates.upcomingNoticeTemplate.replace('{effectiveFrom}', version.effectiveFrom).replace('{days}', String(version.noticeDays))
 
@@ -158,10 +161,10 @@ function RateVersionBlock({
             <span
               className={cn(
                 'inline-flex items-center rounded-full border px-2.5 py-0.5 type-caption font-medium',
-                isUpcoming ? 'border-info/30 bg-surface text-info' : 'border-ok/30 bg-ok-soft text-ok',
+                isUpcoming ? 'border-info/30 bg-surface text-info' : isPast ? 'border-line bg-surface-muted text-ink-muted' : 'border-ok/30 bg-ok-soft text-ok',
               )}
             >
-              {isUpcoming ? copy.rates.statusUpcoming : copy.rates.statusActive}
+              {isUpcoming ? copy.rates.statusUpcoming : isPast ? copy.rates.statusPast : copy.rates.statusActive}
             </span>
           </div>
           {summary ? <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{summary}</p> : null}
@@ -180,7 +183,7 @@ function RateVersionBlock({
         </div>
       </div>
 
-      {isUpcoming ? (
+      {isUpcoming && hasIncrease ? (
         <div data-rate-notice="upcoming-30d" role="status" className="min-w-0 space-y-1 rounded-[var(--radius-control)] border border-info/30 bg-surface p-3">
           <p className="type-caption font-medium text-info [overflow-wrap:anywhere]">{copy.rates.upcomingNoticeBadge}</p>
           <p className="type-caption text-ink [overflow-wrap:anywhere]">{upcomingNoticeText}</p>
@@ -1461,7 +1464,7 @@ export function WalletBudgetInvoiceWorkbench(props: WalletBudgetInvoiceWorkbench
         className="min-w-0 space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]"
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0 flex-1 space-y-1">
+          <div className="min-w-0 flex-[1_1_16rem] space-y-1">
             <h2 className="type-h2 text-ink [overflow-wrap:anywhere]">{copy.rates.sectionTitle}</h2>
             <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{copy.rates.sectionSubtitle}</p>
           </div>

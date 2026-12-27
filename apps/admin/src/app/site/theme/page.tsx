@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
+import { roleGate } from '@/components/role-gate'
 import { Button } from '@/components/ui/button'
 import { getDb } from '@/server/db'
 import { requireSession } from '@/server/session'
@@ -14,6 +15,8 @@ export const dynamic = 'force-dynamic'
 
 export default async function SiteThemePage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }) {
   const session = await requireSession()
+  const blocked = await roleGate(session, 'website', '/site/theme')
+  if (blocked) return blocked
   const [locale, navT, params] = await Promise.all([getLocale(), getTranslations('nav'), searchParams])
   const style = await loadSiteStyle(await getDb(), session)
   const uiLocale = locale === 'en' ? 'en' : 'zh-CN'

@@ -4,6 +4,7 @@ import { AppShell } from '@/components/app-shell'
 import { LocalDemoNotice } from '@/components/local-demo-notice'
 import { readOverviewFigures } from '@/server/analytics-measurements'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
+import { memberRole } from '@/server/member-may'
 import { type AdminSession, requireSession } from '@/server/session'
 import en from './messages/en.json'
 import zhCN from './messages/zh-CN.json'
@@ -29,6 +30,9 @@ export default async function AnalyticsPage() {
   const liveMetrics = unprovisionedDemo ? null : await loadAnalyticsOverviewFromPg(session)
   const title = t('nav.analytics')
   const copy = locale === 'en' ? en : zhCN
+  // 访问来源接口只给所有者
+  const role = await memberRole(session)
+  const ownerOnly = role !== null && role !== 'OWNER'
 
   return (
     <AppShell current="/analytics" title={title}>
@@ -47,7 +51,15 @@ export default async function AnalyticsPage() {
           {copy.title}
         </h2>
         <p className="mt-1 text-sm text-ink-muted">{copy.scope}</p>
-        {unprovisionedDemo ? <LocalDemoNotice locale={locale} /> : <TrafficSources key={locale} copy={copy} />}
+        {unprovisionedDemo ? (
+          <LocalDemoNotice locale={locale} />
+        ) : ownerOnly ? (
+          <p data-role-note="" className="mt-3 text-sm text-ink-muted">
+            {locale === 'en' ? 'Only the workspace owner can see traffic sources.' : '只有工作区所有者可以查看访问来源。'}
+          </p>
+        ) : (
+          <TrafficSources key={locale} copy={copy} />
+        )}
       </section>
     </AppShell>
   )

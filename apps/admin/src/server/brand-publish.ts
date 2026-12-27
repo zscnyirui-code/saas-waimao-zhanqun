@@ -23,9 +23,11 @@ import {
   assembleMerchantSiteSpecFromDb,
   compileAndCutoverStorefrontRelease,
   getDefaultStorefrontPublishBundle,
+  type LiveSiteContent,
+  type ReleaseSiteRecord,
   type StorefrontPublishTarget,
 } from '@/server/merchant-site-compile'
-import { type AdminSession, requireSession } from '@/server/session'
+import type { AdminSession } from '@/server/session'
 import { fireAndForgetTenantWebhookEvent } from '@/server/tenant-webhooks'
 
 function requireBundle() {
@@ -64,6 +66,59 @@ export function pagesOfSpec(spec: { locale?: unknown; pages?: unknown }, homeId:
     docs.set(pageId, { ...docs.get(pageId), [entry.locale]: entry.document })
   }
   return { locale: isSiteLocale(spec.locale) ? spec.locale : ('en' as const), docs }
+}
+
+/** The page documents and settings a stored release was published with; null for a release that did not record its settings. */
+export function siteContentOfSpec(spec: { pages?: unknown; site?: unknown }, homeId: string | null): LiveSiteContent | null {
+  const site = spec.site as Partial<ReleaseSiteRecord> | undefined
+  if (!site || !Array.isArray(site.locales) || !site.pageTypes) return null
+  return { settings: site.settings ?? null, locales: site.locales, pages: livePagesOf(spec, homeId, site.pageTypes) }
+}
+
+function livePagesOf(spec: { pages?: unknown }, homeId: string | null, pageTypes: Readonly<Record<string, string>>): LiveSiteContent['pages'] {
+  const routes = new Map(
+    ((Array.isArray(spec.pages) ? spec.pages : []) as { id?: string | null; route?: string }[]).map((p) => [p.id ?? homeId, p.route ?? '/']),
+  )
+  return new Map(
+    [...pagesOfSpec(spec, homeId).docs].map(([id, locales]) => {
+      const route = routes.get(id) ?? '/'
+      return [id, { route, pageType: pageTypes[id] ?? (route === '/' ? 'HOME' : 'CUSTOM'), locales }]
+    }),
+  )
+}
+
+/**
+ * The site as visitors see it: what a publish of a single page keeps for everything else. Null when nothing is live, or when the
+ * live release is from before releases recorded their settings and the settings have been changed since.
+ */
+export async function loadLiveSiteContent(db: Db, session: AdminSession, siteId: string): Promise<LiveSiteContent | null> {
+  return asMember(db, session, async (tx) => {
+    const res = await tx.query<{
+      home_id: string | null
+      spec: { pages?: unknown; site?: unknown }
+      settings: Record<string, unknown> | null
+      locales: string[]
+      untouched: boolean
+      page_types: Record<string, string> | null
+    }>(
+      `SELECT (SELECT p.id FROM page p WHERE p.tenant_id = s.tenant_id AND p.site_id = s.id AND p.page_type = 'HOME' ORDER BY p.created_at, p.id LIMIT 1) AS home_id,
+              v.spec, s.settings, s.locales,
+              -- publishing stamps the site and the release in one transaction; any later change of the site moves only its own stamp
+              coalesce(s.updated_at = r.published_at, false) AS untouched,
+              (SELECT jsonb_object_agg(p.id, p.page_type) FROM page p WHERE p.tenant_id = s.tenant_id AND p.site_id = s.id) AS page_types
+         FROM site s
+         JOIN site_release r ON r.tenant_id = s.tenant_id AND r.id = s.current_release_id AND r.status = 'LIVE'
+         JOIN site_spec_version v ON v.tenant_id = r.tenant_id AND v.id = r.spec_version_id
+        WHERE s.tenant_id = $1::uuid AND s.id = $2::uuid`,
+      [session.tenantId, siteId],
+    )
+    const row = res.rows[0]
+    if (!row || !Array.isArray(row.spec.pages) || row.spec.pages.length === 0) return null
+    return (
+      siteContentOfSpec(row.spec, row.home_id) ??
+      (row.untouched ? { settings: row.settings, locales: row.locales, pages: livePagesOf(row.spec, row.home_id, row.page_types ?? {}) } : null)
+    )
+  })
 }
 
 const onColour = (hex: string): string => {
@@ -190,17 +245,31 @@ async function compileBrandSite(db: Db, session: AdminSession, brandId: string):
   return host
 }
 
+/** I3-01: written in the same transaction as the change of published_at. */
+const recordBrandSiteAudit = (
+  tx: Parameters<Parameters<typeof asMember>[2]>[0],
+  session: AdminSession,
+  action: 'site.brand_published' | 'site.brand_unpublished',
+  brandId: string,
+) =>
+  tx.query(
+    `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id)
+     VALUES ($1::uuid, 'USER', $2::uuid, $3, 'brand', $4::uuid)`,
+    [session.tenantId, session.userId, action, brandId],
+  )
+
 export async function publishBrandSite(db: Db, session: AdminSession, brandId: string, uiLocale: 'en' | 'zh-CN'): Promise<string> {
   const gate = await checkPublishPermissionAndLegalGate(db, session, { uiLocale, returnPath: '/brands' })
   if (gate.kind === 'forbidden') throw new BrandFailure('forbidden')
   if (gate.kind === 'legal_blocked') throw new BrandFailure('legal_required')
   const host = await compileBrandSite(db, session, brandId)
-  await asMember(db, session, (tx) =>
-    tx.query(`UPDATE tenant_brand_profile SET published_at = now(), updated_at = now() WHERE tenant_id = $1::uuid AND id = $2::uuid`, [
-      session.tenantId,
-      brandId,
-    ]),
-  )
+  await asMember(db, session, async (tx) => {
+    const res = await tx.query(
+      `UPDATE tenant_brand_profile SET published_at = now(), updated_at = now() WHERE tenant_id = $1::uuid AND id = $2::uuid RETURNING id`,
+      [session.tenantId, brandId],
+    )
+    if (res.rows.length > 0) await recordBrandSiteAudit(tx, session, 'site.brand_published', brandId)
+  })
   fireAndForgetTenantWebhookEvent({ db, session, eventType: 'site.published', payload: { brandId, hostname: host } })
   return host
 }
@@ -212,25 +281,36 @@ export async function unpublishBrandSite(db: Db, session: AdminSession, brandId:
   })
   // deleteRoute only removes a pointer that belongs to this tenant
   if (brand.siteSlug && brand.publishedAt) await requireBundle().edgeKv.deleteRoute(brandSiteHost(brand.siteSlug), session.tenantId)
-  await asMember(db, session, (tx) =>
-    tx.query(`UPDATE tenant_brand_profile SET published_at = NULL, updated_at = now() WHERE tenant_id = $1::uuid AND id = $2::uuid`, [
-      session.tenantId,
-      brandId,
-    ]),
-  )
+  await asMember(db, session, async (tx) => {
+    // Only a site that is online is taken offline, so a repeated click records nothing
+    const res = await tx.query(
+      `UPDATE tenant_brand_profile SET published_at = NULL, updated_at = now()
+        WHERE tenant_id = $1::uuid AND id = $2::uuid AND published_at IS NOT NULL RETURNING id`,
+      [session.tenantId, brandId],
+    )
+    if (res.rows.length > 0) await recordBrandSiteAudit(tx, session, 'site.brand_unpublished', brandId)
+  })
 }
 
-/** After the main site goes live, rebuild the brand sites that are online. One failing brand does not stop the others. */
-export async function refreshPublishedBrandSites(): Promise<void> {
-  const session = await requireSession()
+/**
+ * After the main site goes live, rebuild the brand sites that are online, for the session the release was checked with.
+ * One failing brand does not stop the others; the names of the ones that could not be updated are returned.
+ */
+export async function refreshPublishedBrandSites(session: AdminSession): Promise<string[]> {
   const db = await getDb()
   const published = await asMember(db, session, async (tx) => {
-    const res = await tx.query<{ id: string }>(`SELECT id FROM tenant_brand_profile WHERE tenant_id = $1::uuid AND published_at IS NOT NULL`, [
-      session.tenantId,
-    ])
+    const res = await tx.query<{ id: string; brand_name: string }>(
+      `SELECT id, brand_name FROM tenant_brand_profile WHERE tenant_id = $1::uuid AND published_at IS NOT NULL`,
+      [session.tenantId],
+    )
     return res.rows
   })
-  for (const { id } of published) {
-    await compileBrandSite(db, session, id).catch((err: unknown) => console.error('[brand-sites] refresh failed:', err instanceof Error ? err.message : err))
+  const failed: string[] = []
+  for (const { id, brand_name } of published) {
+    await compileBrandSite(db, session, id).catch((err: unknown) => {
+      console.error('[brand-sites] refresh failed:', err instanceof Error ? err.message : err)
+      failed.push(brand_name)
+    })
   }
+  return failed
 }

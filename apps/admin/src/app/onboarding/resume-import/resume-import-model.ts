@@ -260,6 +260,8 @@ export function mapBackendParseJobStatus(rawStatus: string): ImportSourceStatus 
 
 export interface ImportSourceQueueItem {
   readonly displayRef: string
+  /** server record id, used to recognise the same record again; never rendered */
+  readonly sourceId?: string
   readonly dedupeKey: string
   readonly kind: ImportSourceKind
   readonly displayLabel: string
@@ -271,6 +273,7 @@ export interface ImportSourceQueueItem {
   readonly persistenceMode: SourcePersistenceMode
   readonly readCode?: ReadCode | null
   readonly factsProposed?: number
+  readonly virusScanned?: boolean
 }
 
 const READ_CODES = ['UNREADABLE', 'NO_TEXT', 'MACRO', 'WRONG_FORMAT', 'NO_MODEL_COLUMN', 'NOTHING_RECOGNISED', 'TOO_MANY_FACTS', 'NOT_UTF8'] as const
@@ -289,6 +292,7 @@ const rawServerSourceItemSchema = z.object({
   anomalyCode: z.string().nullable().optional(),
   readCode: z.string().nullable().optional(),
   factsProposed: z.number().int().nonnegative().optional(),
+  virusScanned: z.boolean().optional(),
 })
 
 function normalizeSourceStatus(rawStatus: string): ImportSourceStatus {
@@ -311,6 +315,7 @@ function toQueueItemFromRaw(raw: z.infer<typeof rawServerSourceItemSchema>, ordi
 
   return {
     displayRef: formatOrdinalRef('SRC', ordinalOneBased),
+    sourceId: raw.id,
     dedupeKey,
     kind: raw.kind,
     displayLabel: safeLabel,
@@ -323,6 +328,7 @@ function toQueueItemFromRaw(raw: z.infer<typeof rawServerSourceItemSchema>, ordi
     persistenceMode: 'server_persisted',
     ...(READ_CODES.includes(raw.readCode as ReadCode) ? { readCode: raw.readCode as ReadCode } : {}),
     ...(raw.factsProposed ? { factsProposed: raw.factsProposed } : {}),
+    ...(raw.virusScanned ? { virusScanned: true } : {}),
   }
 }
 

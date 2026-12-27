@@ -7,6 +7,7 @@ import { z } from 'zod'
 import { readLogoImage } from '@/server/brand-store'
 import { getDefaultStorefrontPublishBundle, writeStorefrontObjectToDisk } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
+import { screenUpload } from '@/server/virus-scan'
 
 const UUID_RE = /^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$/i
 export const MAX_RENDITION_WIDTH = 1600
@@ -149,6 +150,12 @@ export async function publishPhoto(db: Db, session: AdminSession, assetId: strin
   })
   assertPublishable(original)
   const files = input.renditions.map((encoded) => inspectRendition(encoded, original))
+  // uploaded bytes that go public: a finding refuses them, and a scanned original never gains unscanned sizes
+  // (sizes of an original that is still waiting are scanned together with it by the rescan job)
+  for (const file of files) {
+    const verdict = await screenUpload(file.bytes, `rendition.${file.ext}`)
+    if (verdict !== 'CLEAN' && original.scan_status === 'CLEAN') throw new AppError('external_unavailable', 'the virus scanner is not answering')
+  }
   const key = (file: (typeof files)[number]) => `assets/${session.tenantId}/renditions/${file.sha256}.${file.ext}`
   for (const file of files) {
     await writeStorefrontObjectToDisk(root, { tenantId: session.tenantId, path: key(file), body: file.bytes, contentType: file.mime })

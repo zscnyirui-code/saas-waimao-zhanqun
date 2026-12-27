@@ -51,6 +51,7 @@ describe('Dot5 #1867 Track 5 growth provenance, F7 eligibility, G5 nullable rank
   let financeUserA = ''
 
   beforeAll(async () => {
+    process.env.FIELD_ENCRYPTION_KEY = Buffer.alloc(32, 7).toString('base64') // webhook signing secrets are stored encrypted
     tdb = await createTestDb()
     const seeded = await tdb.db.asPlatform({ staffId: SYSTEM_STAFF, reason: 'seed track5 dot5 pglite' }, async (tx) => {
       const pv = (await tx.query<{ pack_code: string; version: string }>('SELECT pack_code, version FROM pack_version LIMIT 1')).rows[0]

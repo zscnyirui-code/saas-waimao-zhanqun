@@ -110,7 +110,8 @@
   },
   "degraded": {
     "title": "External verification and sanctions screening channel pending connection",
-    "desc": "The external entity verification and sanctions screening provider is not yet connected. You can run full client-side field and license file preflight checks and save a draft in this browser; formal submission opens once the verification channel is active, and local preflight never marks your account as having passed official screening."
+    "desc": "The external entity verification and sanctions screening provider is not yet connected, so every submission is reviewed manually. This page only checks your entries and saves a draft in this browser; it does not submit anything. Submit your documents on the Business Verification page.",
+    "submitLink": "Submit for manual review"
   },
   "form": {
     "sectionTitle": "Entity Materials Preflight & Submission Form",

@@ -201,6 +201,36 @@ export function resolveSmsChannelMode(rawEnv?: string | undefined): SmsChannelMo
   return 'interactive-fallback'
 }
 
+// The sign-up parameters the website's /join hands to /login; everything else (email, company, next) stays behind
+const SIGNUP_QUERY_KEYS = [
+  'invite',
+  'referral',
+  'ref',
+  'locale',
+  'industry',
+  'plan',
+  'billing',
+  'utm_source',
+  'utm_medium',
+  'utm_campaign',
+  'utm_content',
+  'utm_term',
+] as const
+const RAW_UUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i
+
+/** Builds the /signup link from the /login query, dropping unlisted keys, raw UUIDs, markup and control characters */
+export function buildSignupHref(params: Record<string, string | string[] | undefined>): string {
+  const search = new URLSearchParams()
+  for (const key of SIGNUP_QUERY_KEYS) {
+    const raw = params[key]
+    const value = (Array.isArray(raw) ? raw[0] : raw)?.trim()
+    if (!value || value.length > 128 || RAW_UUID_RE.test(value) || /[<>'"`]/.test(value) || hasControlOrBackslash(value, false)) continue
+    search.set(key, value)
+  }
+  const query = search.toString()
+  return query ? `/signup?${query}` : '/signup'
+}
+
 /** 将秒数格式化为 mm:ss 倒计时文本（如 900 -> 15:00） */
 export function formatCountdownClock(totalSeconds: number): string {
   const clamped = Math.max(0, Math.floor(totalSeconds))

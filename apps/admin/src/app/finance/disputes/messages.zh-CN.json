@@ -132,7 +132,8 @@
       "reconciledAmountLabel": "核销入账金额",
       "reconciledAtLabel": "核销时间",
       "noteLabel": "核销备注"
-    }
+    },
+    "overDue": "这张水单超过了待收金额，未核销。请核对银行流水后到收款请求页记录。"
   },
   "refunds": {
     "heading": "退款金额与原路授权检查",

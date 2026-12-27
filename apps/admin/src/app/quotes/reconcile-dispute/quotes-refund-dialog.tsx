@@ -5,6 +5,7 @@ import { useId } from 'react'
 import { Icon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
+import { OneTimeCodeInput } from '@/components/ui/one-time-code-input'
 import { cn } from '@/lib/utils'
 import {
   canAuthorizeFinanceWrite,
@@ -259,18 +260,14 @@ export function QuotesRefundDialog({
           <label htmlFor={inlineCodeId} className="block type-body-strong text-ink">
             {refundCopy.inlineStepUpLabel}
           </label>
-          <input
+          <OneTimeCodeInput
             id={inlineCodeId}
             data-field="inline-step-up-code"
-            type="text"
-            inputMode="numeric"
-            maxLength={6}
             autoComplete="one-time-code"
             disabled={submitting}
             value={inlineStepUpCode}
             placeholder={refundCopy.inlineStepUpPlaceholder}
-            onChange={(event) => onInlineStepUpCodeChange(event.target.value)}
-            className="min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3.5 py-2 type-body font-mono text-ink placeholder:text-ink-subtle"
+            onChange={onInlineStepUpCodeChange}
           />
         </div>
       </div>
@@ -339,20 +336,16 @@ export function QuotesRefundDialog({
             <label htmlFor={dialogCodeId} className="block type-body-strong text-ink">
               {refundCopy.stepUpDialog.codeLabel}
             </label>
-            <input
+            <OneTimeCodeInput
               id={dialogCodeId}
               data-field="step-up-code-input"
-              type="text"
-              inputMode="numeric"
-              maxLength={6}
               autoComplete="one-time-code"
               disabled={submitting}
               value={stepUpCodeInput}
               placeholder={refundCopy.stepUpDialog.codePlaceholder}
               aria-invalid={stepUpErrorKind ? 'true' : undefined}
               aria-describedby={stepUpErrorKind ? dialogErrId : undefined}
-              onChange={(event) => onStepUpCodeInputChange(event.target.value)}
-              className="min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3.5 py-2 type-body font-mono tracking-widest text-ink placeholder:text-ink-subtle"
+              onChange={onStepUpCodeInputChange}
             />
             {stepUpErrorKind ? (
               <p id={dialogErrId} data-slot="step-up-error" role="alert" className="type-caption font-medium text-danger [overflow-wrap:anywhere]">

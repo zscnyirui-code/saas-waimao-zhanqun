@@ -77,7 +77,7 @@ describe('Dot5 #1862 G1 analytics API & dashboard summary card contracts (real P
     })
   }
 
-  it('two days [1, 1]: reports dailyUniqueVisitorSum=2, periodUniqueVisitors=null, and both summary & fallback cards report period-distinct unknown (null)', async () => {
+  it('two days [1, 1]: reports dailyUniqueVisitorSum=2, keeps multi-day periodUniqueVisitors=null, and aligns value=2 with home summary daily-visitors-added contract', async () => {
     await seedDailyOffset(1, 'VISITORS', 1)
     await seedDailyOffset(2, 'VISITORS', 1)
 
@@ -88,16 +88,17 @@ describe('Dot5 #1862 G1 analytics API & dashboard summary card contracts (real P
     expect(body.daysReported).toBe(2)
     expect(body.periodUniqueAvailable).toBe(false)
     expect(body.periodUniqueVisitors).toBeNull()
-    expect(body.value).toBeNull()
+    expect(body.uniqueVisitors).toBe(2)
+    expect(body.value).toBe(2)
 
     if (UV_DESC) {
       const fallbackCell = resolveFallbackStatFromHttp(UV_DESC, res.status, body)
-      expect(fallbackCell.value).toBeNull()
-      expect(fallbackCell.status).toBe('unconnected')
+      expect(fallbackCell.value).toBe(2)
+      expect(fallbackCell.status).toBe('ready')
     }
     const vm = resolveSummaryFromHttp(200, { stats: { uniqueVisitors: body } })
-    expect(vm.stats.uniqueVisitors.value).toBeNull()
-    expect(vm.stats.uniqueVisitors.status).toBe('unconnected')
+    expect(vm.stats.uniqueVisitors.value).toBe(2)
+    expect(vm.stats.uniqueVisitors.status).toBe('ready')
   })
 
   it('distinguishes 10 visitors + missing inquiry row (INCOMPLETE_SERIES, null) vs measured zero (COMPLETE, 0%) on API & card', async () => {

@@ -6,6 +6,7 @@ import { useLocale } from 'next-intl'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
 import { isCurrentPath, type NavItem } from '@/components/nav'
+import { useVisibleNav } from '@/components/nav-access'
 import { PaletteInput } from '@/components/ui/palette-input'
 import { type RecentScope, readRecentVisits, writeRecentVisits } from '@/lib/recent-visits'
 import enCopy from './overlays-messages.en.json'
@@ -121,7 +122,8 @@ export function CommandPalette({
   const [isOpen, setIsOpen] = useState(false)
   const [query, setQuery] = useState('')
 
-  const allEntries = useMemo(() => [...flattenNavCommands(items, locale), switchWorkspaceCommand(locale)], [items, locale])
+  const visible = useVisibleNav(items)
+  const allEntries = useMemo(() => [...flattenNavCommands(visible, locale), switchWorkspaceCommand(locale)], [visible, locale])
   const filteredEntries = useMemo(() => filterNavCommands(allEntries, query), [allEntries, query])
 
   // Only routes are stored, never titles: the labels come from the navigation of the workspace on screen

@@ -8,9 +8,11 @@ import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
 import { listBankReturns } from '@/server/bank-return-api'
 import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
+import { memberMay } from '@/server/member-may'
 import { readMerchantPaymentRequestDetail } from '@/server/payment-request-detail-api'
 import { requireSession } from '@/server/session'
 import { BankReturnPanel, type BankReturnSnapshot } from './bank-return-panel'
+import { BankSlipPanel } from './bank-slip-panel'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
 import { buildScopeHashKey, type PaymentRequestDetailSnapshotInput } from './payment-request-detail-model'
@@ -69,6 +71,10 @@ export default async function PaymentRequestDetailPage({ params }: { params: Pro
         ) : (
           <>
             <PaymentRequestDetailWorkbench key={scopeKey} requestId={requestId} locale={locale} initialSnapshot={initialSnapshot} />
+            {/* Same permission as the slip list: a role it refuses sees only the access message above */}
+            {(await memberMay(session, 'payment_request.create', 'read')) ? (
+              <BankSlipPanel key={`slips-${scopeKey}`} requestId={requestId} locale={locale} canReview={await memberMay(session, 'payment.reconcile')} />
+            ) : null}
             {bankReturns?.method === 'BANK_TRANSFER' && BigInt(bankReturns.receivedMinor) > 0n ? (
               <BankReturnPanel key={`bank-${scopeKey}`} requestId={requestId} locale={locale} initial={bankReturns} />
             ) : null}

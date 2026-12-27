@@ -20,7 +20,7 @@ export const ROUTE_TASKS: Record<RoutingTaskKey, { categories: readonly string[]
 export type RouteRefusal = 'consent_required' | 'eligibility_required' | 'endpoint_unavailable'
 
 export class RouteRefusedError extends Error {
-  constructor(readonly reason: RouteRefusal) {
+  constructor(readonly reason: RouteRefusal | 'preset_unavailable') {
     super(reason)
   }
 }

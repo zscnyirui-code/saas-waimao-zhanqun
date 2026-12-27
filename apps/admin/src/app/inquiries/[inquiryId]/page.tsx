@@ -8,6 +8,7 @@ import zhCN from '@/components/mobile/mobile-inquiries-messages.zh-CN.json'
 import { MobileInquiryDetail } from '@/components/mobile/mobile-inquiry-detail'
 import { isValidUuid } from '@/server/api-http'
 import { getDb } from '@/server/db'
+import { memberMay } from '@/server/member-may'
 import { readQuoteFromInquiryHref } from '@/server/quote-from-inquiry'
 import { requireSession } from '@/server/session'
 
@@ -34,7 +35,7 @@ export default async function InquiryDetailPage({ params }: { params: Promise<{ 
           </Link>
         </div>
       ) : null}
-      <MobileInquiryDetail key={randomUUID()} inquiryId={inquiryId} locale={locale} />
+      <MobileInquiryDetail key={randomUUID()} inquiryId={inquiryId} locale={locale} canReply={await memberMay(session, 'inquiry.reply')} />
       <InquiryCollaboration key={inquiryId} inquiryId={inquiryId} locale={locale} />
     </AppShell>
   )

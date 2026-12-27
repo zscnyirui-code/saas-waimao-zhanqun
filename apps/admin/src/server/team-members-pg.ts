@@ -1079,6 +1079,16 @@ export async function updateTeamMemberRoleInDb(
       return { ok: false, status: 403, code: 'forbidden' }
     }
 
+    // Members cannot change their own role.
+    if (caller.role !== 'OWNER' && target.member_id === caller.member_id) {
+      return { ok: false, status: 403, code: 'forbidden' }
+    }
+
+    // Ownership moves only through /settings/ownership (consent, 2FA, waiting period), never by a role change.
+    if (nextDbRole === 'OWNER' && target.role !== 'OWNER') {
+      return { ok: false, status: 409, code: 'OWNERSHIP_TRANSFER_REQUIRED', currentVersion: target.version }
+    }
+
     if (target.role === 'OWNER' && nextDbRole !== 'OWNER') {
       const ownersRes = await tx.query<{ c: number }>(
         `SELECT count(*)::int AS c
@@ -1090,18 +1100,6 @@ export async function updateTeamMemberRoleInDb(
       if ((ownersRes.rows[0]?.c ?? 0) <= 1) {
         return { ok: false, status: 409, code: 'LAST_OWNER_LOCKOUT', currentVersion: target.version }
       }
-    }
-
-    // 唯一索引 membership_one_owner 要求同一租户仅一个 OWNER：若委任新 OWNER，先将当前 OWNER 降为 ADMIN 再升新 OWNER
-    if (nextDbRole === 'OWNER' && target.role !== 'OWNER') {
-      await tx.query(
-        `UPDATE membership
-            SET role = 'ADMIN',
-                version = COALESCE(version, 1) + 1
-          WHERE tenant_id = app_tenant_id()
-            AND id = $1::uuid`,
-        [caller.member_id],
-      )
     }
 
     const updatedRes = await tx.query<{ version: number }>(

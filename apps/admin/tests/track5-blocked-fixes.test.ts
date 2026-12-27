@@ -115,6 +115,7 @@ describe('Track 5 blocked fixes (admin entry)', () => {
   }
 
   beforeAll(async () => {
+    process.env.FIELD_ENCRYPTION_KEY = Buffer.alloc(32, 7).toString('base64') // webhook signing secrets are stored encrypted
     tdb = await createTestDb()
     db = createEntryDb(tdb.appDriver, 'admin')
     mocks.getDb.mockResolvedValue(db)

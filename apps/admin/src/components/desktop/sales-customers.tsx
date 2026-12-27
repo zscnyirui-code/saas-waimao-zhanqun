@@ -91,6 +91,10 @@ export interface SalesCustomersDesktopProps {
   privacyTenantId?: string
   /** The member may create quotes: the drawer then starts one for the open customer */
   canQuote?: boolean
+  /** 没有导入权限的成员不给“新增客户”和导入入口 */
+  canAdd?: boolean
+  /** 跟进与商机基线接口要有回复询盘的权限 */
+  canFollowUp?: boolean
   onPrivacyExport?: (pkg: CustomerPrivacyExportPackage) => void | Promise<void>
   onPrivacyErase?: (req: { customerId: string; company: string; confirmPhrase: string }) => void | Promise<void>
 }
@@ -110,6 +114,8 @@ export function SalesCustomersDesktop({
   throughOn,
   privacyTenantId,
   canQuote,
+  canAdd = true,
+  canFollowUp = true,
   onPrivacyExport,
   onPrivacyErase,
 }: SalesCustomersDesktopProps) {
@@ -177,7 +183,7 @@ export function SalesCustomersDesktop({
   }, [initialState])
 
   const loadLiveCrm = useCallback(async () => {
-    if (!liveCrm) return
+    if (!liveCrm || !canFollowUp) return
     abortRef.current?.abort()
     const controller = new AbortController()
     abortRef.current = controller
@@ -243,7 +249,7 @@ export function SalesCustomersDesktop({
       setCrmStatus('error')
       setViewState('error')
     }
-  }, [liveCrm, effectiveThroughOn])
+  }, [liveCrm, canFollowUp, effectiveThroughOn])
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: locale 切换时主动刷新实时随访与商机基线快照
   useEffect(() => {
@@ -459,9 +465,11 @@ export function SalesCustomersDesktop({
           <p className="type-body text-ink-muted">{t.subtitle}</p>
         </div>
         <div className="mx-auto flex w-full max-w-2xl flex-wrap items-center gap-2 md:mx-0 md:w-auto md:max-w-none">
-          <Button asChild variant="outline" className="min-h-11 w-full sm:w-auto">
-            <Link href={importHref}>{importLabel}</Link>
-          </Button>
+          {canAdd ? (
+            <Button asChild variant="outline" className="min-h-11 w-full sm:w-auto">
+              <Link href={importHref}>{importLabel}</Link>
+            </Button>
+          ) : null}
           <Button asChild variant="outline" className="min-h-11 w-full sm:w-auto">
             <Link href={followUpsHref}>{followUpsLabel}</Link>
           </Button>
@@ -479,15 +487,17 @@ export function SalesCustomersDesktop({
               </Link>
             </Button>
           )}
-          <Button type="button" variant="default" className="min-h-11" onClick={addFocus.openFrom(() => setAddOpen(true))}>
-            {t.actions.addCustomer}
-          </Button>
+          {canAdd ? (
+            <Button type="button" variant="default" className="min-h-11" onClick={addFocus.openFrom(() => setAddOpen(true))}>
+              {t.actions.addCustomer}
+            </Button>
+          ) : null}
         </div>
       </header>
 
       {/* 工作台主区：离线默认维持 md:block，实时模式支持 390px/1440px 全端无溢出展示 */}
       <div className={liveCrm ? 'min-w-0 space-y-5' : 'hidden space-y-5 md:block'}>
-        {liveCrm && (crmSnapshot || crmStatus === 'idle') ? (
+        {liveCrm && canFollowUp && (crmSnapshot || crmStatus === 'idle') ? (
           <section
             data-crm-live-summary={crmSnapshot ? '' : undefined}
             data-due-count={crmSnapshot ? String(crmSnapshot.dueCount) : undefined}

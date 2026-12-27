@@ -36,6 +36,8 @@ if (staticRoot && /^[0-9a-f]{40}$/.test(appCommit)) {
     ...base,
     releaseId,
     baseUrl: `http://${SMOKE_HOSTNAME}`,
+    // as merchant sites: without it the server adds the human check on the way out and the page no longer matches the file on disk
+    turnstileSiteKey: process.env.TURNSTILE_SITE_KEY?.trim() || undefined,
     site: {
       ...base.site,
       settings: {

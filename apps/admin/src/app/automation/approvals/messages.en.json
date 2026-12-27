@@ -147,7 +147,8 @@
     "standbyNote": "(Pending backend service persistence)",
     "persistedNote": "(Synced to workflow engine)",
     "statusBannerApproved": "Approval confirmed: ",
-    "statusBannerRejected": "Rejection recorded and execution blocked: "
+    "statusBannerRejected": "Rejection recorded and execution blocked: ",
+    "buyerLink": "Quote issued. Copy the buyer link now; it is shown only once:"
   },
   "dialog": {
     "approveTitle": "Confirm Automation Approval",

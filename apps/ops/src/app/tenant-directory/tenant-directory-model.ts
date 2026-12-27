@@ -4,6 +4,7 @@
 // - 严格白名单裁剪与自由文本敏感信息擦除：彻底丢弃 email、phone、联系人与业务正文，36 位原始 UUID 确定性脱敏为短码；
 // - 租户 360 巡检理由强校验（reason.trim().length >= 4 且 <= 2000 且禁止原始 UUID）与审计回执格式化。
 
+import { currencyExponent } from '@platform/core'
 import type zhMessages from './messages.zh-CN.json'
 
 export type TenantDirectoryMessages = typeof zhMessages
@@ -257,7 +258,9 @@ export function formatWalletMinorBalance(minor: bigint, currency: string): strin
   const whole = abs / 100n
   const cents = abs % 100n
   const sign = isNeg ? '-' : ''
-  return `${sign}${code} ${formatIntegerBigInt(whole)}.${cents.toString().padStart(2, '0')}`
+  // The input is hundredths for every currency; one without decimals is shown without them
+  const fraction = currencyExponent(code) === 0 ? '' : `.${cents.toString().padStart(2, '0')}`
+  return `${sign}${code} ${formatIntegerBigInt(whole)}${fraction}`
 }
 
 export function buildTenantsOverviewUrl(): string {

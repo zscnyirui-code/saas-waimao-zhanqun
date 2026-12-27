@@ -99,7 +99,13 @@ export interface OpsSectionFigures {
   }
   readonly observability?: { readonly lastRestoreDrill: OpsDrillFigure | null }
   readonly featureFlags?: {
-    readonly packs: readonly { readonly code: string; readonly nameZh: string; readonly nameEn: string; readonly enabled: boolean }[]
+    readonly packs: readonly {
+      readonly code: string
+      readonly nameZh: string
+      readonly nameEn: string
+      readonly enabled: boolean
+      readonly version: string | null
+    }[]
     readonly flags: readonly {
       readonly key: string
       readonly description: string
@@ -426,15 +432,19 @@ export async function readOpsSectionFigures(
       const last = await tx.query<{ finished_at: Date; outcome: string }>(drillSql('BACKUP_RESTORE'))
       return { observability: { lastRestoreDrill: drill(last.rows[0]) } }
     }
-    const packs = await tx.query<{ code: string; name_zh: string; name_en: string; enabled: boolean }>(
-      `SELECT code, names->>'zh-CN' AS name_zh, names->>'en' AS name_en, enabled FROM industry_pack ORDER BY code`,
+    // 版本取新商户会拿到的那一版：最新的已发布版（与开户向导同一排序）。
+    const packs = await tx.query<{ code: string; name_zh: string; name_en: string; enabled: boolean; version: string | null }>(
+      `SELECT p.code, p.names->>'zh-CN' AS name_zh, p.names->>'en' AS name_en, p.enabled,
+              (SELECT v.version FROM pack_version v WHERE v.pack_id = p.id AND v.status = 'PUBLISHED'
+                ORDER BY v.published_at DESC, v.version COLLATE "C" DESC LIMIT 1) AS version
+         FROM industry_pack p ORDER BY p.code`,
     )
     const flags = await tx.query<{ key: string; description: string; enabled: boolean; rollout_percent: number; industries: string[]; updated_at: Date }>(
       'SELECT key, description, enabled, rollout_percent, industries, updated_at FROM feature_flag ORDER BY key',
     )
     return {
       featureFlags: {
-        packs: packs.rows.map((r) => ({ code: r.code, nameZh: r.name_zh, nameEn: r.name_en, enabled: r.enabled })),
+        packs: packs.rows.map((r) => ({ code: r.code, nameZh: r.name_zh, nameEn: r.name_en, enabled: r.enabled, version: r.version })),
         flags: flags.rows.map((r) => ({
           key: r.key,
           description: r.description,

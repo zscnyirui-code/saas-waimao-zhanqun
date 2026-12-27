@@ -92,6 +92,8 @@
       "AUTHORIZED_SIGNATORY_LETTER": "Authorized signatory appointment letter"
     },
     "merchantGuidanceLabel": "Merchant supplement guidance note (optional, readable by merchant)",
+    "merchantRejectionLabel": "Reason the merchant will read (optional)",
+    "merchantVisibleHint": "The merchant reads only the ticked items and the note in this box. The internal review basis below is never shown to the merchant.",
     "merchantGuidancePlaceholder": "Describe specific page, seal, or validity requirements in clear business language",
     "reasonLabel": "Internal review basis and audit reason (4-2000 characters required)",
     "reasonPlaceholder": "Document registration summary, ownership structure, and screening verification findings",

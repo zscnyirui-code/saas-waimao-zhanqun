@@ -6,6 +6,7 @@ import { MobileCollectionView } from '@/components/mobile/mobile-list-shell'
 import { parseMobileViewState } from '@/components/mobile/view-state'
 import { Button } from '@/components/ui/button'
 import { getDb } from '@/server/db'
+import { memberMay } from '@/server/member-may'
 import { listMerchantProductsSnapshot } from '@/server/merchant-catalog-ledger'
 import { type AdminSession, requireSession } from '@/server/session'
 import en from '../../products/custom-attributes/new/en.json'
@@ -37,7 +38,11 @@ export default async function MobileProductsPage({ searchParams }: { searchParam
   return (
     <AppShell current="/products" title={title}>
       {products === 'forbidden' || products.length > 0 ? (
-        <MobileProductsList locale={locale} products={products} />
+        <MobileProductsList
+          locale={locale}
+          products={products}
+          canWrite={products === 'forbidden' || !process.env.DATABASE_URL?.trim() || (await memberMay(session, 'product.manage'))}
+        />
       ) : (
         <MobileCollectionView kind="products" locale={locale} initialState={state} desktopHref="/products" />
       )}

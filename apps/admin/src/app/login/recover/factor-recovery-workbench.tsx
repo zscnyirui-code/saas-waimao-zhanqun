@@ -6,6 +6,7 @@ import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { OneTimeCodeInput } from '@/components/ui/one-time-code-input'
 import {
   type AppealCooldownReceipt,
   type AppealFieldErrors,
@@ -465,25 +466,35 @@ export function FactorRecoveryWorkbench({
                 <p className="text-sm leading-5 text-ink-muted">{copy.totp.description}</p>
               </div>
 
-              <Input
-                id="totp-code-input"
-                name="totpCode"
-                type="text"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                pattern="[0-9]{6}"
-                maxLength={6}
-                label={copy.totp.inputLabel}
-                placeholder={copy.totp.inputPlaceholder}
-                hint={copy.totp.inputHint}
-                error={totpError ?? undefined}
-                disabled={submitting}
-                value={totpCode}
-                onChange={(e) => {
-                  setTotpCode(e.target.value)
-                  if (totpError) setTotpError(null)
-                }}
-              />
+              <div className="flex min-w-0 flex-col gap-1.5">
+                <label htmlFor="totp-code-input" className="type-body-strong text-ink">
+                  {copy.totp.inputLabel}
+                </label>
+                <OneTimeCodeInput
+                  id="totp-code-input"
+                  name="totpCode"
+                  autoComplete="one-time-code"
+                  minLength={6}
+                  placeholder={copy.totp.inputPlaceholder}
+                  disabled={submitting}
+                  aria-invalid={totpError ? 'true' : undefined}
+                  aria-describedby={totpError ? 'totp-code-input-error' : 'totp-code-input-hint'}
+                  value={totpCode}
+                  onChange={(next) => {
+                    setTotpCode(next)
+                    if (totpError) setTotpError(null)
+                  }}
+                />
+                {totpError ? (
+                  <p id="totp-code-input-error" role="alert" className="type-caption text-danger">
+                    {totpError}
+                  </p>
+                ) : (
+                  <p id="totp-code-input-hint" className="type-caption text-ink-muted">
+                    {copy.totp.inputHint}
+                  </p>
+                )}
+              </div>
 
               <div className="flex flex-col gap-2.5">
                 <Button

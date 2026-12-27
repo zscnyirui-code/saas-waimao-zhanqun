@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import Link from 'next/link'
 import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
+import { roleGate } from '@/components/role-gate'
 import { Button } from '@/components/ui/button'
 import { isGoogleVisionConfigured } from '@/server/card-ocr'
 import { requireSession } from '@/server/session'
@@ -12,7 +13,8 @@ import zhCN from './zh-CN.json'
 export const dynamic = 'force-dynamic'
 
 export default async function CardScanPage() {
-  await requireSession()
+  const blocked = await roleGate(await requireSession(), 'cardScan', '/customers')
+  if (blocked) return blocked
   const t = (await getLocale()) === 'en' ? en : zhCN
   const ocrConfigured = isGoogleVisionConfigured()
   return (

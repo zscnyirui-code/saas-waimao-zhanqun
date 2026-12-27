@@ -8,17 +8,20 @@ import { NotificationDrawer } from '@/components/ui/notification-drawer'
 import { QuickShareDialog } from '@/components/ui/quick-share-dialog'
 import { isLocalProfile } from '@/server/profile'
 import { loadRecentScope, loadSwitcherWorkspaces } from '@/server/switcher-workspaces'
+import { unreadNotificationCount } from '@/server/unread-count'
 import { DesktopNavList } from './desktop-nav'
 import { Icon } from './icons'
 import { LanguageSwitcher } from './language-switcher'
 import { MoreSheet } from './more-sheet'
 import { DESKTOP_NAV, isCurrentPath, MOBILE_NAV } from './nav'
+import { NavGate } from './nav-access'
 import { NavIcon } from './nav-icons'
 import { WorkspaceSwitcher } from './workspace-switcher'
 
 /** 后台的外壳：桌面端深色左侧导航（与 Figma AppSidebar 一致），手机端底部五个入口（与 Figma TabBar 一致）；语言切换在页头。 */
 export async function AppShell({ current, title, children }: { current: string; title: string; children: ReactNode }) {
   const t = await getTranslations()
+  const unread = await unreadNotificationCount()
   const workspaces = await loadSwitcherWorkspaces()
   const recentScope = await loadRecentScope()
   // 外部系统都走内置或沙盒实现时（本机档位），页头挂“沙盒”标识，免得把假实现当成真的（共用规范：沙盒不写成真实集成）
@@ -46,11 +49,11 @@ export async function AppShell({ current, title, children }: { current: string; 
       </aside>
 
       <div className="flex min-h-dvh min-w-0 flex-col">
-        <header className="flex items-center justify-between gap-2 max-md:flex-wrap border-b border-line bg-surface px-3 py-3 md:gap-3 md:px-8">
+        <header className="flex items-center justify-between gap-2 max-lg:flex-wrap border-b border-line bg-surface px-3 py-3 md:gap-3 md:px-8">
           {/* 手机端顶栏显示当前页标题（与 Figma M01 一致）；桌面端标题在正文里 */}
           <div className="min-w-0 truncate text-base font-semibold max-md:basis-full md:hidden">{title}</div>
           <div className="hidden md:block" />
-          <div className="flex shrink-0 items-center gap-1.5 max-md:gap-1 max-md:ml-auto max-md:max-w-full max-md:flex-wrap max-md:justify-end md:gap-2.5">
+          <div className="flex shrink-0 items-center gap-1.5 max-md:gap-1 max-lg:ml-auto max-lg:max-w-full max-lg:flex-wrap max-lg:justify-end md:gap-2.5">
             {sandbox ? (
               <span
                 title={t('common.sandboxNotice')}
@@ -62,22 +65,26 @@ export async function AppShell({ current, title, children }: { current: string; 
             ) : null}
             <CommandPalette items={DESKTOP_NAV} current={current} recentScope={recentScope} />
             <QuickShareDialog current={current} pageTitle={title} />
-            <NotificationDrawer />
-            <Link
-              href="/content"
-              data-nav-content-entry="true"
-              aria-current={isCurrent('/content') ? 'page' : undefined}
-              className="ui-interactive hidden min-h-11 items-center rounded-[var(--radius-control)] border border-line bg-surface px-2.5 py-1 text-xs font-medium text-ink-muted hover:bg-surface-hover hover:text-ink aria-[current=page]:border-brand aria-[current=page]:text-brand sm:inline-flex"
-            >
-              {contentEntryLabel}
-            </Link>
-            <Link
-              href="/editor"
-              aria-current={isCurrent('/editor') ? 'page' : undefined}
-              className="ui-interactive hidden min-h-11 items-center rounded-[var(--radius-control)] border border-line bg-surface px-2.5 py-1 text-xs font-medium text-ink-muted hover:bg-surface-hover hover:text-ink aria-[current=page]:border-brand aria-[current=page]:text-brand sm:inline-flex"
-            >
-              {t('editor.entry')}
-            </Link>
+            <NotificationDrawer initialUnreadCount={unread} />
+            <NavGate href="/content">
+              <Link
+                href="/content"
+                data-nav-content-entry="true"
+                aria-current={isCurrent('/content') ? 'page' : undefined}
+                className="ui-interactive hidden min-h-11 items-center rounded-[var(--radius-control)] border border-line bg-surface px-2.5 py-1 text-xs font-medium text-ink-muted hover:bg-surface-hover hover:text-ink aria-[current=page]:border-brand aria-[current=page]:text-brand sm:inline-flex"
+              >
+                {contentEntryLabel}
+              </Link>
+            </NavGate>
+            <NavGate href="/editor">
+              <Link
+                href="/editor"
+                aria-current={isCurrent('/editor') ? 'page' : undefined}
+                className="ui-interactive hidden min-h-11 items-center rounded-[var(--radius-control)] border border-line bg-surface px-2.5 py-1 text-xs font-medium text-ink-muted hover:bg-surface-hover hover:text-ink aria-[current=page]:border-brand aria-[current=page]:text-brand sm:inline-flex"
+              >
+                {t('editor.entry')}
+              </Link>
+            </NavGate>
             <WorkspaceSwitcher workspaces={workspaces} />
             <LanguageSwitcher />
             <form action={signOut}>
@@ -94,22 +101,24 @@ export async function AppShell({ current, title, children }: { current: string; 
         </main>
 
         <nav aria-label={t('nav.mobile')} className="fixed inset-x-0 bottom-0 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
-          <ul className="grid grid-cols-5">
+          <ul className="grid grid-cols-5 has-[>:nth-child(3):last-child]:grid-cols-3 has-[>:nth-child(4):last-child]:grid-cols-4">
             {MOBILE_NAV.map((item) => (
-              <li key={item.key}>
-                {item.key === 'more' ? (
-                  <MoreSheet items={DESKTOP_NAV} current={current} />
-                ) : (
-                  <Link
-                    href={item.href}
-                    aria-current={isCurrent(item.href) ? 'page' : undefined}
-                    className="flex min-h-11 flex-col items-center justify-center gap-1 border-t-2 border-transparent px-1 py-2 text-center text-xs text-ink-muted aria-[current=page]:border-brand aria-[current=page]:font-medium aria-[current=page]:text-brand"
-                  >
-                    {item.icon ? <NavIcon name={item.icon} className="size-5" /> : null}
-                    {t(`nav.${item.key}`)}
-                  </Link>
-                )}
-              </li>
+              <NavGate key={item.key} href={item.href}>
+                <li>
+                  {item.key === 'more' ? (
+                    <MoreSheet items={DESKTOP_NAV} current={current} />
+                  ) : (
+                    <Link
+                      href={item.href}
+                      aria-current={isCurrent(item.href) ? 'page' : undefined}
+                      className="flex min-h-11 flex-col items-center justify-center gap-1 border-t-2 border-transparent px-1 py-2 text-center text-xs text-ink-muted aria-[current=page]:border-brand aria-[current=page]:font-medium aria-[current=page]:text-brand"
+                    >
+                      {item.icon ? <NavIcon name={item.icon} className="size-5" /> : null}
+                      {t(`nav.${item.key}`)}
+                    </Link>
+                  )}
+                </li>
+              </NavGate>
             ))}
           </ul>
         </nav>

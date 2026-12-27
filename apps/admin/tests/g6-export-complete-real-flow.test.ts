@@ -99,8 +99,12 @@ it('issues a key once in both languages and the key export returns every row wit
   for (const [k, v] of Object.entries({ action: 'create_api_key', keyLabel: 'ERP', returnTo: '/settings/data-api' })) form.set(k, v)
   for (const scope of ['facts:read', 'products:read', 'inquiries:read']) form.append('scopes', scope)
   const issued = await postGrowth(new Request(`${ORIGIN}/api/r3r4/growth`, { method: 'POST', headers: { accept: 'text/html', origin: ORIGIN }, body: form }))
-  expect(issued.status).toBe(201)
-  const html = await issued.text()
+  // G6-02: the post is answered with a redirect; the key is on the receipt page it leads to.
+  expect(issued.status).toBe(303)
+  const cookie = (issued.headers.get('set-cookie') ?? '').split(';')[0] ?? ''
+  const receipt = await getGrowth(new Request(issued.headers.get('location') ?? '', { headers: { cookie } }))
+  expect(receipt.status).toBe(200)
+  const html = await receipt.text()
   expect(html).toContain('Copy it now')
   expect(html).toContain('请立即复制保存')
   const apiKey = /tp_live_[0-9a-f]{36}/.exec(html)?.[0] ?? ''

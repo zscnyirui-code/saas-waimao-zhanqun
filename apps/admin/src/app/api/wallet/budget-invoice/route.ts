@@ -1,8 +1,10 @@
 // A5-13 / A5-19：预算、自动充值与开票工作台聚合只读接口 GET /api/wallet/budget-invoice（直连 wallet/budget/invoice_profile 与钱包自动充值设置）。
 import { jsonOk, mapRouteError, requireApiSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
+import { readPublishedRateVersions } from '@/server/wallet-rates'
 import { readAutoTopupState } from '../_auto-topup-state'
 import {
+  canWriteWalletFinance,
   microsPerMinorUnit,
   readWalletFinancialSnapshotInTx,
   requireActiveWalletMemberRole,
@@ -22,7 +24,7 @@ export async function GET(): Promise<Response> {
     const payload = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
       const role = await requireActiveWalletMemberRole(tx, session)
       const snapshot = await readWalletFinancialSnapshotInTx(tx, session.tenantId)
-      const currency: SupportedWalletCurrency = snapshot.currency ?? 'USD'
+      const currency: SupportedWalletCurrency | null = snapshot.walletOpened ? snapshot.currency : null
       const divisor = microsPerMinorUnit(currency)
 
       const budgetRes = await tx.query<{ limit_micros: string; updated_at: Date | string }>(
@@ -55,18 +57,18 @@ export async function GET(): Promise<Response> {
 
       return {
         apiConnected: true,
+        walletOpened: snapshot.walletOpened,
         pspConnected: false,
         providerUnavailable: false,
-        role: role.toLowerCase(),
+        // The page offers its write buttons by role: admin reads only
+        role: canWriteWalletFinance(role) ? role.toLowerCase() : 'viewer',
         currency,
         availableBalanceMinor: (snapshot.walletOpened ? toBigIntSafe(snapshot.availableMicros) / divisor : 0n).toString(),
         monthUsedMinor: (snapshot.walletOpened ? toBigIntSafe(snapshot.monthlySpendMicros) / divisor : 0n).toString(),
-        budget: totalBudget
-          ? {
-              monthlyCapMinor: (toBigIntSafe(totalBudget.limit_micros) / divisor).toString(),
-              updatedAt: toIsoString(totalBudget.updated_at),
-            }
-          : undefined,
+        budget: {
+          monthlyCapMinor: totalBudget ? (toBigIntSafe(totalBudget.limit_micros) / divisor).toString() : '0',
+          ...(totalBudget ? { updatedAt: toIsoString(totalBudget.updated_at) } : {}),
+        },
         autoTopup: await readAutoTopupState(tx, session.tenantId),
         invoiceProfile: invoiceRow
           ? {
@@ -80,7 +82,7 @@ export async function GET(): Promise<Response> {
               updatedAt: toIsoString(invoiceRow.updated_at),
             }
           : undefined,
-        rateVersions: [],
+        rateVersions: await readPublishedRateVersions(tx),
         inAppMessages: [],
       }
     })

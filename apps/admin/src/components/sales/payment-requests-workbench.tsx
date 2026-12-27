@@ -4,6 +4,7 @@
 import Link from 'next/link'
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
+import { LIST_PAGE_SIZE, listQuery } from '@/components/list-cap'
 import { Button } from '@/components/ui/button'
 import { SkeletonCard, SkeletonTable } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
@@ -28,6 +29,19 @@ import { PaymentEnvironmentBadge, PaymentStatusBadge } from './payment-status-ba
 export interface PaymentRequestsWorkbenchProps {
   readonly locale: string
   readonly initialSnapshot?: PaymentWorkbenchSnapshot | null
+  /** Status tab already applied by the server */
+  readonly status?: PaymentFilterKey
+  /** The rows are a server search or status filter, so no rows does not mean no requests */
+  readonly serverFiltered?: boolean
+}
+
+/** Status tabs of a list longer than one page are filtered by the server, so they reach older requests */
+function openStatus(key: PaymentFilterKey) {
+  const params = new URLSearchParams(listQuery())
+  params.delete('page')
+  if (key === 'ALL') params.delete('status')
+  else params.set('status', key)
+  window.location.assign(params.size ? `/payments?${params}` : '/payments')
 }
 
 type LoadPhase = 'loading' | 'ready' | 'error'
@@ -41,7 +55,7 @@ function resolveMilestoneKindLabel(kind: string, copy: ReturnType<typeof getPaym
   return copy.milestones.CUSTOM
 }
 
-export function PaymentRequestsWorkbench({ locale, initialSnapshot }: PaymentRequestsWorkbenchProps) {
+export function PaymentRequestsWorkbench({ locale, initialSnapshot, status, serverFiltered = false }: PaymentRequestsWorkbenchProps) {
   const copy = getPaymentCopy(locale)
   const searchInputId = useId()
   const tableCaptionId = useId()
@@ -55,7 +69,12 @@ export function PaymentRequestsWorkbench({ locale, initialSnapshot }: PaymentReq
   const [channels, setChannels] = useState<PaymentChannelsSnapshot>(() => (hasInitial ? initialSnapshot.channels : EMPTY_PAYMENT_CHANNELS))
   const [quotes, setQuotes] = useState<readonly PaymentQuoteSummaryItem[]>(() => (hasInitial && initialSnapshot.quotes ? initialSnapshot.quotes : []))
 
-  const [statusFilter, setStatusFilter] = useState<PaymentFilterKey>('ALL')
+  const [totals, setTotals] = useState({
+    all: initialSnapshot?.paymentRequestTotal ?? 0,
+    byStatus: initialSnapshot?.paymentStatusCounts ?? {},
+  })
+
+  const [statusFilter, setStatusFilter] = useState<PaymentFilterKey>(status ?? 'ALL')
   const [searchQuery, setSearchQuery] = useState('')
   const [activeRequestId, setActiveRequestId] = useState<string | null>(null)
   const [createOpen, setCreateOpen] = useState(false)
@@ -73,7 +92,7 @@ export function PaymentRequestsWorkbench({ locale, initialSnapshot }: PaymentReq
     setErrorKind('generic')
 
     try {
-      const res = await fetch('/api/payment-requests', {
+      const res = await fetch(`/api/payment-requests${listQuery()}`, {
         method: 'GET',
         headers: { Accept: 'application/json' },
       })
@@ -89,7 +108,11 @@ export function PaymentRequestsWorkbench({ locale, initialSnapshot }: PaymentReq
       const payload = (await res.json()) as {
         paymentRequests?: readonly PaymentRequestViewItem[]
         channels?: PaymentChannelsSnapshot
+        paymentRequestTotal?: number
+        paymentStatusCounts?: Record<string, number>
       }
+
+      setTotals({ all: payload.paymentRequestTotal ?? 0, byStatus: payload.paymentStatusCounts ?? {} })
 
       setRows(Array.isArray(payload.paymentRequests) ? payload.paymentRequests : [])
       if (payload.channels) {
@@ -110,7 +133,14 @@ export function PaymentRequestsWorkbench({ locale, initialSnapshot }: PaymentReq
     }
   }, [initialSnapshot, loadPaymentRequests])
 
-  const counts = useMemo(() => countByPaymentStatus(rows), [rows])
+  // Beyond one page, or with a server status filter, the figures come from the database
+  const counts = useMemo(() => {
+    const local = countByPaymentStatus(rows)
+    if (!status && totals.all <= rows.length) return local
+    for (const key of PAYMENT_FILTER_KEYS) local[key] = key === 'ALL' ? totals.all : (totals.byStatus[key] ?? 0)
+    return local
+  }, [rows, status, totals])
+  const serverTabs = Boolean(status) || totals.all > LIST_PAGE_SIZE
   const filteredRows = useMemo(() => filterPaymentRequests(rows, statusFilter, searchQuery), [rows, statusFilter, searchQuery])
 
   const activeItem = useMemo(() => (activeRequestId ? (rows.find((item) => item.id === activeRequestId) ?? null) : null), [rows, activeRequestId])
@@ -184,16 +214,18 @@ export function PaymentRequestsWorkbench({ locale, initialSnapshot }: PaymentReq
           <Button asChild variant="outline" className="ui-press-outline min-h-11">
             <Link href="/quotes">{copy.actions.goToQuotes}</Link>
           </Button>
-          <Button
-            ref={createTriggerRef}
-            type="button"
-            variant="default"
-            data-payments-action="open-create"
-            onClick={() => setCreateOpen(true)}
-            className="ui-press-primary min-h-11"
-          >
-            {copy.actions.createRequest}
-          </Button>
+          {phase === 'error' && errorKind === 'forbidden' ? null : (
+            <Button
+              ref={createTriggerRef}
+              type="button"
+              variant="default"
+              data-payments-action="open-create"
+              onClick={() => setCreateOpen(true)}
+              className="ui-press-primary min-h-11"
+            >
+              {copy.actions.createRequest}
+            </Button>
+          )}
         </div>
       </header>
 
@@ -248,7 +280,7 @@ export function PaymentRequestsWorkbench({ locale, initialSnapshot }: PaymentReq
                 type="button"
                 data-status-filter={key}
                 aria-pressed={active}
-                onClick={() => setStatusFilter(key)}
+                onClick={() => (serverTabs ? openStatus(key) : setStatusFilter(key))}
                 className={cn(
                   'ui-interactive inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] border px-3 py-1.5 text-sm font-medium',
                   active ? 'border-brand bg-brand-soft text-brand' : 'border-line bg-canvas text-ink-muted hover:bg-surface-hover hover:text-ink',
@@ -322,7 +354,7 @@ export function PaymentRequestsWorkbench({ locale, initialSnapshot }: PaymentReq
             </div>
           </div>
         </section>
-      ) : rows.length === 0 ? (
+      ) : rows.length === 0 && !serverFiltered ? (
         <section data-payments-state="empty" className="rounded-[var(--radius-card)] border border-line bg-surface p-8 text-center shadow-[var(--shadow-card)]">
           <div className="mx-auto max-w-md space-y-3">
             <h2 className="type-h2 text-ink">{copy.states.emptyTitle}</h2>
@@ -351,6 +383,7 @@ export function PaymentRequestsWorkbench({ locale, initialSnapshot }: PaymentReq
                 variant="outline"
                 data-payments-action="reset-filters"
                 onClick={() => {
+                  if (serverFiltered) window.location.assign('/payments')
                   setStatusFilter('ALL')
                   setSearchQuery('')
                 }}

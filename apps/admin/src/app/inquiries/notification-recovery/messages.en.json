@@ -86,6 +86,7 @@
     "queued": "In Queue",
     "failed": "Failed",
     "bounced": "Bounced",
+    "complained": "Complaint received",
     "resent": "Resent"
   },
   "channels": {

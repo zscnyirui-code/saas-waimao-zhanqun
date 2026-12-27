@@ -1,6 +1,9 @@
 import Link from 'next/link'
 import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
+import { roleGate } from '@/components/role-gate'
+import { platformName } from '@/lib/platform-names'
+import { memberMay } from '@/server/member-may'
 import { loadF8CampaignsWorkspace } from '@/server/r3-marketing-store'
 import { requireSession } from '@/server/session'
 
@@ -48,6 +51,10 @@ const CAMPAIGN_ERROR_MESSAGES: Readonly<Record<string, { readonly zh: string; re
     zh: '站点前置发布检查尚未完成，活动与落地页草稿已保存；完成站点设置后点「一键发布落地页并开始投放」即可上线。',
     en: 'Storefront pre-publish setup is not complete yet. Your campaign and landing page draft are saved — complete site setup and click Publish Landing Page.',
   },
+  live_site_required: {
+    zh: '还没有发布：网站有还没发布的改动，单独发布落地页会把它们一起带上线。请先发布一次网站，再点「一键发布落地页并开始投放」。',
+    en: 'Not published: your site has changes that are not live yet, and they would go live with this page. Publish your site first, then click Publish Landing Page & Activate.',
+  },
   site_required: {
     zh: '当前工作区尚未初始化站点，请先在站点设置中初始化站点。',
     en: 'Your workspace has not initialized a storefront site yet. Initialize your site first.',
@@ -66,6 +73,9 @@ type SearchParamsInput = Promise<Record<string, string | string[] | undefined>>
 
 export default async function MarketingCampaignsPage(props?: { readonly searchParams?: SearchParamsInput }) {
   const session = await requireSession()
+  const blocked = await roleGate(session, 'content', '/marketing')
+  if (blocked) return blocked
+  const canPublish = await memberMay(session, 'site.publish')
   const [locale, campaigns, resolvedSearch] = await Promise.all([
     getLocale(),
     loadF8CampaignsWorkspace(session),
@@ -126,6 +136,14 @@ export default async function MarketingCampaignsPage(props?: { readonly searchPa
             {isEn
               ? 'Draft — campaign and landing page template saved. Complete storefront pre-publish setup, then click Publish Landing Page & Activate.'
               : '草稿已保存 — 活动与专属落地页模板已生成。请先完成站点发布前置设置（如必签协议或企业基础信息），再点「一键发布落地页并开始投放」上线。'}
+          </div>
+        ) : null}
+
+        {noticeCode === 'draft_saved_publish_site_first' ? (
+          <div role="status" className="rounded-[var(--radius-card)] border border-warning bg-warning-soft px-4 py-3 text-sm text-warning">
+            {isEn
+              ? 'Campaign and landing page saved as a draft. Nothing was published: your site has changes that are not live yet, and they would have gone live with this page. Publish your site first, then click Publish Landing Page & Activate.'
+              : '活动与落地页已保存为草稿，没有发布任何内容：网站有还没发布的改动，单独发布落地页会把它们一起带上线。请先发布一次网站，再点「一键发布落地页并开始投放」。'}
           </div>
         ) : null}
 
@@ -229,17 +247,25 @@ export default async function MarketingCampaignsPage(props?: { readonly searchPa
                             <td className="py-3 pl-3 text-xs">
                               <div className="flex flex-col items-start gap-1.5">
                                 {c.status !== 'ACTIVE' ? (
-                                  <form method="POST" action="/api/r3/marketing">
-                                    <input type="hidden" name="action" value="publish_and_activate_campaign" />
-                                    <input type="hidden" name="campaignId" value={c.id} />
-                                    <input type="hidden" name="returnTo" value="/marketing/campaigns" />
-                                    <button
-                                      type="submit"
-                                      className="ui-interactive inline-flex min-h-11 items-center whitespace-nowrap rounded-[var(--radius-control)] bg-brand px-3 text-xs font-medium text-on-brand hover:bg-brand-strong"
-                                    >
-                                      {isEn ? 'Publish Landing Page & Activate' : '一键发布落地页并开始投放'}
-                                    </button>
-                                  </form>
+                                  canPublish ? (
+                                    <form method="POST" action="/api/r3/marketing">
+                                      <input type="hidden" name="action" value="publish_and_activate_campaign" />
+                                      <input type="hidden" name="campaignId" value={c.id} />
+                                      <input type="hidden" name="returnTo" value="/marketing/campaigns" />
+                                      <button
+                                        type="submit"
+                                        className="ui-interactive inline-flex min-h-11 items-center whitespace-nowrap rounded-[var(--radius-control)] bg-brand px-3 text-xs font-medium text-on-brand hover:bg-brand-strong"
+                                      >
+                                        {isEn ? 'Publish Landing Page & Activate' : '一键发布落地页并开始投放'}
+                                      </button>
+                                    </form>
+                                  ) : (
+                                    <p data-role-note="" className="text-xs text-ink-muted">
+                                      {isEn
+                                        ? 'Only an owner, an admin or an editor with publishing permission can do this.'
+                                        : '只有所有者、管理员或获得发布授权的编辑可以执行此操作。'}
+                                    </p>
+                                  )
                                 ) : (
                                   <form method="POST" action="/api/r3/marketing">
                                     <input type="hidden" name="action" value="update_campaign_status" />
@@ -296,7 +322,7 @@ export default async function MarketingCampaignsPage(props?: { readonly searchPa
                         <div className="mt-3 grid gap-2 sm:grid-cols-3">
                           {c.socialBundle.map((post) => (
                             <div key={`${c.id}-${post.platform}`} className="rounded-[var(--radius-control)] border border-line bg-surface p-2.5">
-                              <p className="font-semibold text-brand-strong">{post.platform}</p>
+                              <p className="font-semibold text-brand-strong">{platformName(post.platform)}</p>
                               <p className="mt-1 whitespace-pre-line wrap-anywhere text-ink-muted">{post.copy}</p>
                             </div>
                           ))}
@@ -372,9 +398,10 @@ export default async function MarketingCampaignsPage(props?: { readonly searchPa
                   <select
                     id="f8-template-key"
                     name="templateKey"
-                    defaultValue="PRODUCT_LAUNCH"
+                    defaultValue=""
                     className="mt-1 block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
                   >
+                    <option value="">{isEn ? 'Match campaign type' : '按活动类型自动选择'}</option>
                     <option value="PRODUCT_LAUNCH">{isEn ? 'Product Launch Template' : '新品首发落地页模板'}</option>
                     <option value="TRADE_SHOW_BOOTH">{isEn ? 'Trade Show Booth Template' : '展会展位预约模板'}</option>
                     <option value="SEASONAL_PROMO">{isEn ? 'Seasonal Promo Template' : '限时促销配额模板'}</option>

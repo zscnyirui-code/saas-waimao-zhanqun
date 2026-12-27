@@ -1,6 +1,7 @@
 'use client'
 
 import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react'
+import { OneTimeCodeInput } from '@/components/one-time-code-input'
 import { type BadgeTone, PolicyNotice, StatusBadge } from '../workbench/primitives'
 import {
   approveJitAccessRequest,
@@ -1023,30 +1024,24 @@ export function JitAccessPanel({
             <p id={totpHintId} className="mt-0.5 text-xs text-ink-muted">
               {copy.approveModal.totpHint}
             </p>
-            <input
+            <OneTimeCodeInput
               ref={totpInputRef}
               id={totpInputId}
               name="totpCode"
-              type="text"
-              inputMode="numeric"
               autoComplete="one-time-code"
-              autoCorrect="off"
-              autoCapitalize="none"
-              spellCheck={false}
               enterKeyHint="next"
-              maxLength={6}
               required
               aria-invalid={totpError ? 'true' : 'false'}
               aria-describedby={totpError ? `${totpHintId} ${totpErrorId}` : totpHintId}
               value={totpCode}
-              onChange={(event) => {
-                setTotpCode(event.target.value)
-                if (totpError && isValidJitTotpCode(event.target.value)) {
+              onChange={(next) => {
+                setTotpCode(next)
+                if (totpError && isValidJitTotpCode(next)) {
                   setTotpError(null)
                 }
               }}
               placeholder={copy.approveModal.totpPlaceholder}
-              className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 font-mono text-sm tracking-widest text-ink placeholder:font-sans placeholder:tracking-normal placeholder:text-ink-subtle"
+              className="mt-1"
             />
             {totpError ? (
               <p id={totpErrorId} role="alert" className="mt-1 text-xs text-danger">

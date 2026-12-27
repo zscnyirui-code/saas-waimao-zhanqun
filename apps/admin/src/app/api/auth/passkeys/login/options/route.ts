@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers'
 import { hasConfiguredDatabaseUrl, jsonFailure, jsonOk, mapRouteError } from '@/server/api-http'
-import { challengeCookie, WEBAUTHN_CHALLENGE_COOKIE, relyingParty, startPasskeySignIn } from '@/server/passkeys-pg'
+import { challengeCookie, relyingParty, startPasskeySignIn, WEBAUTHN_CHALLENGE_COOKIE } from '@/server/passkeys-pg'
 
 export const dynamic = 'force-dynamic'
 

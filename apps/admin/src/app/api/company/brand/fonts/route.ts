@@ -1,10 +1,17 @@
-// B3-05: save the two merchant brand font choices, without publishing a site or replacing unrelated tokens.
+// B3-05: save the two merchant brand font choices and self-hosted .woff2 font uploads without replacing unrelated tokens.
 import { publicUrl } from '@platform/access-gate'
-import { ERROR_CODES } from '@platform/core'
+import { ERROR_CODES, isAppError } from '@platform/core'
 import { FONT_FAMILIES } from '@platform/sitespec'
 import { z } from 'zod'
-import { jsonFailure, jsonOk, mapRouteError, requireJsonMutationSession } from '@/server/api-http'
-import { brandArchiveSchema, saveBrandArchive } from '@/server/company-profile-settings'
+import { jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
+import {
+  brandArchiveSchema,
+  INVALID_WOFF2_FILE,
+  readStoredBrandFonts,
+  saveBrandArchive,
+  uploadBrandWoff2Schema,
+  uploadSelfHostedBrandWoff2,
+} from '@/server/company-profile-settings'
 import { getDb } from '@/server/db'
 import { currentSession } from '@/server/session'
 
@@ -44,6 +51,17 @@ async function parseChange(request: Request) {
     return failure('invalid_input')
   } finally {
     reader.releaseLock()
+  }
+}
+
+export async function GET(request: Request): Promise<Response> {
+  try {
+    const session = await requireApiSession()
+    if (session instanceof Response) return session
+    if (new URL(request.url).search) return jsonFailure('invalid_input')
+    return jsonOk(await readStoredBrandFonts(await getDb(), session))
+  } catch (error) {
+    return mapRouteError(error)
   }
 }
 
@@ -102,12 +120,25 @@ export async function PUT(request: Request): Promise<Response> {
   }
 }
 
-/** The profile page's brand archive save. Uploading a font file has no storage yet, so that action says so. */
+/** The profile page's brand archive save and self-hosted .woff2 upload. Bare metadata-only upload_woff2 without file bytes returns 501. */
 export async function POST(request: Request): Promise<Response> {
   try {
     const gated = await requireJsonMutationSession(request)
     if (gated instanceof Response) return gated
-    if ((gated.body as { action?: unknown }).action === 'upload_woff2') return jsonFailure('external_unavailable', 501)
+    const rawBody = gated.body as { action?: unknown; contentBase64?: unknown }
+    if (rawBody.action === 'upload_woff2') {
+      if (typeof rawBody.contentBase64 !== 'string' || rawBody.contentBase64.trim().length === 0) {
+        return jsonFailure('external_unavailable', 501)
+      }
+      const parsedUpload = uploadBrandWoff2Schema.safeParse(gated.body)
+      if (!parsedUpload.success) return jsonFailure('invalid_input')
+      try {
+        return jsonOk(await uploadSelfHostedBrandWoff2(await getDb(), gated.session, parsedUpload.data), 201)
+      } catch (error) {
+        if (isAppError(error) && error.message === INVALID_WOFF2_FILE) return jsonFailure('invalid_input', undefined, { reason: INVALID_WOFF2_FILE })
+        throw error
+      }
+    }
     const parsed = brandArchiveSchema.safeParse(gated.body)
     if (!parsed.success) return jsonFailure('invalid_input')
     return jsonOk(await saveBrandArchive(await getDb(), gated.session, parsed.data))

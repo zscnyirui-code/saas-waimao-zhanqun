@@ -38,7 +38,7 @@ function sameCopy(a: MerchantProductCopy | null, b: MerchantProductCopy | null):
 // B4-13：在已锁定商品的事务中记录修改后的版本。各集合按同一语句快照读取，避免联表乘积。
 // 含成本和底价的快照只在库内写入；bigint 用十进制文本保留精度，不把金额放进审计或响应。
 const appendRevisionSql = `
-  INSERT INTO product_revision (tenant_id, product_id, revision, snapshot, author_type, author_id)
+  INSERT INTO product_revision (tenant_id, product_id, revision, snapshot, author_type, author_id, restored_from_revision)
   SELECT p.tenant_id, p.id,
     (SELECT coalesce(max(r.revision), 0) + 1 FROM product_revision r
      WHERE r.tenant_id = p.tenant_id AND r.product_id = p.id),
@@ -66,7 +66,7 @@ const appendRevisionSql = `
           'factId', t.fact_id) ORDER BY t.id)
         FROM price_tier t WHERE t.tenant_id = p.tenant_id AND t.product_id = p.id
       ), '[]'::jsonb)
-    ), 'USER', $3
+    ), 'USER', $3, $4::int
   FROM product p
   WHERE p.tenant_id = $1 AND p.id = $2`
 
@@ -127,7 +127,7 @@ export async function saveMerchantDraftProductCopy(
       const copyId = saved.rows[0]?.id
       if (!copyId) throw new AppError('conflict', '产品文案已变更，请重新读取')
 
-      const version = await tx.query(appendRevisionSql, [tenantId, product, userId])
+      const version = await tx.query(appendRevisionSql, [tenantId, product, userId, null])
       if (version.rowCount !== 1) throw new AppError('conflict', '商品版本未能保存，请重新读取')
 
       await insertAuditLog(tx, {
@@ -142,6 +142,124 @@ export async function saveMerchantDraftProductCopy(
     })
   } catch (error) {
     if (error instanceof Error && error.message === '该用户不是此租户的 ACTIVE 成员') throw new AppError('forbidden', '不能编辑产品文案')
+    throw error
+  }
+}
+
+// B4-13 恢复的范围只有内容：中文名称、型号、各语言文案。上架状态、网址、价格、变体、图片与事实账本都不回退。
+export type ProductRevisionSnapshot = {
+  readonly product?: { readonly nameZh?: string; readonly modelNo?: string | null; readonly status?: string }
+  readonly nameZh?: string
+  readonly modelNo?: string | null
+  readonly status?: string
+  readonly copies?: readonly MerchantProductCopy[]
+}
+
+export interface ProductRevisionContent {
+  readonly nameZh?: string
+  /** undefined 表示那一版没记型号，恢复时保持现值。 */
+  readonly modelNo?: string | null
+  readonly copies: readonly MerchantProductCopy[]
+}
+
+/** 两种快照形状（整份与只记主数据）合成某一版的内容；没记文案的版本沿用它之前最近一次记录的文案。 */
+export function productContentAtRevision(
+  revisions: readonly { readonly revision: number; readonly snapshot: ProductRevisionSnapshot }[],
+  revision: number,
+): ProductRevisionContent | null {
+  const target = revisions.find((r) => r.revision === revision)?.snapshot
+  if (!target) return null
+  const earlier = [...revisions].filter((r) => r.revision <= revision && r.snapshot.copies).sort((a, b) => b.revision - a.revision)
+  const { nameZh, modelNo } = target.product ?? target
+  return { nameZh, modelNo, copies: earlier[0]?.snapshot.copies ?? [] }
+}
+
+/**
+ * B4-13：把较早一版的内容写回当前商品，并记成一个新版本；旧版本不改不删。
+ * expectedRevision 是页面读到的最新版本号，期间有人改过就报 conflict。
+ */
+export async function restoreMerchantProductRevision(
+  db: Db,
+  member: { readonly tenantId: string; readonly userId: string },
+  productId: string,
+  { revision, expectedRevision }: { readonly revision: number; readonly expectedRevision: number },
+): Promise<{ readonly changed: boolean; readonly revision: number }> {
+  const tenantId = assertUuidInput(member?.tenantId, 'tenantId')
+  const userId = assertUuidInput(member?.userId, 'userId')
+  const product = assertUuidInput(productId, 'productId')
+  if (!Number.isSafeInteger(revision) || !Number.isSafeInteger(expectedRevision) || revision < 1 || revision >= expectedRevision) {
+    throw new AppError('invalid_input', '只能恢复到更早的版本')
+  }
+
+  try {
+    return await db.asTenant({ tenantId, userId, actor: 'MEMBER' }, async (tx) => {
+      const membership = await tx.query(
+        `SELECT 1 FROM tenant t JOIN membership m ON m.tenant_id=t.id
+         WHERE t.id=$1 AND m.user_id=$2 AND m.status='ACTIVE' AND t.status IN ('ONBOARDING','ACTIVE')
+         FOR SHARE OF t,m`,
+        [tenantId, userId],
+      )
+      if (!membership.rows.length) throw new AppError('forbidden', '不能恢复产品版本')
+      const permission = await tx.query<{ allowed: boolean }>("SELECT app_member_can($1, 'product.manage', 'write') AS allowed", [tenantId])
+      if (!permission.rows[0]?.allowed) throw new AppError('forbidden', '不能恢复产品版本')
+
+      const products = await tx.query<{ nameZh: string; modelNo: string | null }>(
+        'SELECT name_zh AS "nameZh", model_no AS "modelNo" FROM product WHERE tenant_id=$1 AND id=$2 FOR UPDATE',
+        [tenantId, product],
+      )
+      const current = products.rows[0]
+      if (!current) throw new AppError('not_found', '产品不存在')
+
+      const history = await tx.query<{ revision: number; snapshot: ProductRevisionSnapshot }>(
+        'SELECT revision, snapshot FROM product_revision WHERE tenant_id=$1 AND product_id=$2 ORDER BY revision DESC',
+        [tenantId, product],
+      )
+      const latest = history.rows[0]?.revision ?? 0
+      if (latest !== expectedRevision) throw new AppError('conflict', '产品已有更新的版本，请重新读取')
+      const target = productContentAtRevision(history.rows, revision)
+      if (!target) throw new AppError('not_found', '版本不存在')
+
+      let changed = false
+      const nameZh = target.nameZh?.trim() ? target.nameZh : current.nameZh
+      const modelNo = target.modelNo === undefined ? current.modelNo : target.modelNo
+      if (nameZh !== current.nameZh || modelNo !== current.modelNo) {
+        await tx.query('UPDATE product SET name_zh=$3, model_no=$4 WHERE tenant_id=$1 AND id=$2', [tenantId, product, nameZh, modelNo])
+        changed = true
+      }
+      for (const saved of target.copies) {
+        const copy = snapshot(saved)
+        const key = [tenantId, product, copy.locale]
+        const rows = await tx.query<MerchantProductCopy>(
+          `SELECT locale, title, description, selling_points AS "sellingPoints", applications FROM product_copy
+           WHERE tenant_id=$1 AND product_id=$2 AND locale=$3 FOR UPDATE`,
+          key,
+        )
+        if (sameCopy(rows.rows[0] ?? null, copy)) continue
+        await tx.query(
+          `INSERT INTO product_copy (tenant_id,product_id,locale,title,description,selling_points,applications,author_type,edited_by)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,'USER',$8)
+           ON CONFLICT (tenant_id,product_id,locale) DO UPDATE SET title=excluded.title, description=excluded.description,
+             selling_points=excluded.selling_points, applications=excluded.applications, author_type='USER', edited_by=excluded.edited_by`,
+          [...key, copy.title, copy.description, copy.sellingPoints, copy.applications, userId],
+        )
+        changed = true
+      }
+      if (!changed) return { changed, revision: latest }
+
+      const version = await tx.query(appendRevisionSql, [tenantId, product, userId, revision])
+      if (version.rowCount !== 1) throw new AppError('conflict', '商品版本未能保存，请重新读取')
+      await insertAuditLog(tx, {
+        tenantId,
+        actor: { type: 'USER', id: userId },
+        action: 'product.restore',
+        targetType: 'PRODUCT',
+        targetId: product,
+        metadata: { fromRevision: revision, revision: latest + 1 },
+      })
+      return { changed, revision: latest + 1 }
+    })
+  } catch (error) {
+    if (error instanceof Error && error.message === '该用户不是此租户的 ACTIVE 成员') throw new AppError('forbidden', '不能恢复产品版本')
     throw error
   }
 }

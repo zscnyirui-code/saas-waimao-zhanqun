@@ -91,14 +91,12 @@ function mintSignedHandoffEnvelope(inviteId: string, codeHashHex: string, expire
 
 async function verifyHumanChallenge(challengeVal: string, clientIp: string): Promise<boolean> {
   const turnstile = resolveInviteTurnstileConfig(process.env)
-  if (!turnstile.turnstileConfigured) {
-    return !turnstile.isProduction
-  }
-  if (!challengeVal) return false
   const verifyKey = process.env.TURNSTILE_SECRET_KEY?.trim()
-  if (!verifyKey) {
-    return !turnstile.isProduction
+  // Half a key pair fails the check instead of switching it off
+  if (!turnstile.turnstileConfigured) {
+    return !turnstile.isProduction && !verifyKey
   }
+  if (!challengeVal || !verifyKey) return false
   try {
     const form = new URLSearchParams()
     form.set('secret', verifyKey)

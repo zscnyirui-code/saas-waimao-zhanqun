@@ -3,6 +3,7 @@
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
+import { OneTimeCodeInput } from '@/components/ui/one-time-code-input'
 import { cn } from '@/lib/utils'
 import {
   AUTOMATION_GRANTS_API_ENDPOINTS,
@@ -546,32 +547,22 @@ export function GrantSignOrRenewDialog({
               <p id={codeHintId} className="type-caption text-ink-muted [overflow-wrap:anywhere]">
                 {dialogCopy.stepUpHint}
               </p>
-              <input
+              <OneTimeCodeInput
                 ref={codeInputRef}
                 id={codeId}
                 name="stepUpCode"
-                type="text"
-                inputMode="numeric"
                 autoComplete="one-time-code"
-                autoCorrect="off"
-                autoCapitalize="none"
-                spellCheck={false}
-                pattern="\d{6}"
-                maxLength={6}
+                minLength={6}
                 required
                 disabled={busy || locked}
                 placeholder={dialogCopy.stepUpPlaceholder}
                 value={draft.stepUpCode}
                 aria-invalid={hasCodeErr ? 'true' : 'false'}
                 aria-describedby={hasCodeErr ? `${codeHintId} ${codeErrId}` : codeHintId}
-                onChange={(e) => {
-                  setDraft((prev) => ({ ...prev, stepUpCode: e.target.value }))
+                onChange={(next) => {
+                  setDraft((prev) => ({ ...prev, stepUpCode: next }))
                   clearFieldError('stepUpCode')
                 }}
-                className={cn(
-                  'min-h-11 w-full rounded-[var(--radius-control)] border bg-surface px-3.5 py-2 font-mono text-base tracking-[0.28em] text-ink placeholder:text-ink-subtle disabled:cursor-not-allowed disabled:bg-surface-muted disabled:opacity-60',
-                  hasCodeErr ? 'border-danger' : 'border-line-strong',
-                )}
               />
               {fieldErrors.stepUpCode ? (
                 <p id={codeErrId} role="alert" className="type-caption font-medium text-danger [overflow-wrap:anywhere]">
@@ -839,33 +830,23 @@ export function GrantRevokeStepUpDialog({
                 <p id={hintId} className="type-caption text-ink-muted [overflow-wrap:anywhere]">
                   {revokeCopy.stepUpHint}
                 </p>
-                <input
+                <OneTimeCodeInput
                   ref={inputRef}
                   id={inputId}
                   name="revokeStepUpCode"
-                  type="text"
-                  inputMode="numeric"
                   autoComplete="one-time-code"
-                  autoCorrect="off"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  pattern="\d{6}"
-                  maxLength={6}
+                  minLength={6}
                   required
                   disabled={busy || locked}
                   placeholder={revokeCopy.stepUpPlaceholder}
                   value={codeValue}
                   aria-invalid={hasCodeError ? 'true' : 'false'}
                   aria-describedby={hasCodeError ? `${hintId} ${errId}` : hintId}
-                  onChange={(e) => {
-                    setCodeValue(e.target.value)
+                  onChange={(next) => {
+                    setCodeValue(next)
                     if (localErrorKey) setLocalErrorKey(null)
                     if (serverError) onClearServerError()
                   }}
-                  className={cn(
-                    'min-h-11 w-full rounded-[var(--radius-control)] border bg-surface px-3.5 py-2 font-mono text-base tracking-[0.28em] text-ink placeholder:text-ink-subtle disabled:cursor-not-allowed disabled:bg-surface-muted disabled:opacity-60',
-                    hasCodeError ? 'border-danger' : 'border-line-strong',
-                  )}
                 />
               </div>
             ) : null}
@@ -1243,17 +1224,9 @@ export function FaqGrantSignDialog({
           {copy.terms}
         </label>
         {codeRequired ? (
-          <label className="block space-y-1 type-body-strong text-ink">
+          <label htmlFor="faq-step-up-code" className="block space-y-1 type-body-strong text-ink">
             {copy.codeLabel}
-            <input
-              name="faqStepUpCode"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              maxLength={6}
-              value={code}
-              onChange={(event) => setCode(event.target.value)}
-              className="block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 font-mono"
-            />
+            <OneTimeCodeInput id="faq-step-up-code" name="faqStepUpCode" autoComplete="one-time-code" value={code} onChange={setCode} />
           </label>
         ) : null}
         {error ? (

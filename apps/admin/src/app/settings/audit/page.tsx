@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { LocalDemoNotice } from '@/components/local-demo-notice'
+import { roleGate } from '@/components/role-gate'
 import { Button } from '@/components/ui/button'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
 import { requireSession } from '@/server/session'
@@ -16,6 +17,8 @@ export const dynamic = 'force-dynamic'
 
 export default async function SettingsAuditPage() {
   const session = await requireSession()
+  const blocked = await roleGate(session, 'audit', '/settings/audit')
+  if (blocked) return blocked
   const [rawLocale, unprovisionedDemo] = await Promise.all([getLocale(), isUnprovisionedLocalDemoSession(session)])
   const locale: EnabledAdminLocale = rawLocale === 'en' ? 'en' : 'zh-CN'
   const copy = locale === 'en' ? enMessages : zhMessages

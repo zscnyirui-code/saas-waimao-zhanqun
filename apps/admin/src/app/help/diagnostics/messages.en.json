@@ -281,7 +281,7 @@
       "title": "Payment collection account",
       "ok": "At least one way to collect money is set up.",
       "none": "Not configured: there is no account that can collect real money.",
-      "steps": ["Add a receiving bank account or payment link, or connect a payment provider in live mode."],
+      "steps": ["Add a receiving bank account or a payment link."],
       "action": "Open payment settings",
       "noProvider": "Payment provider: not configured",
       "live": "live",

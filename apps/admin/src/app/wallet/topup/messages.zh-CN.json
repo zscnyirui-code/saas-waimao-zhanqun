@@ -48,7 +48,7 @@
   "actions": {
     "sectionTitle": "发起钱包充值或提交对公水单",
     "sectionSubtitle": "支持快捷金额档位或精确到最小货币单位的自定义充值金额；对公转账在财务核销入账前单独记入待到账队列。",
-    "openOnlineTopupBtn": "在线扫码 / 快捷充值",
+    "openOnlineTopupBtn": "在线充值",
     "openBankTransferBtn": "提交对公转账凭证"
   },
   "records": {
@@ -67,11 +67,11 @@
     "colDetail": "凭证与流水摘要",
     "colTime": "提交时间",
     "methodLabels": {
-      "online_qr": "在线扫码 / 快捷支付",
+      "online_qr": "在线支付",
       "bank_transfer": "对公银行转账"
     },
     "statusLabels": {
-      "scanning": "扫码等待支付",
+      "scanning": "等待付款",
       "succeeded": "已入账可用余额",
       "failed": "支付未完成",
       "pending_settlement": "待到账人工核对"
@@ -85,8 +85,8 @@
     "description": "请选择支付方式与充值金额；待到账对公转账金额在人工核销完成前不会计入当前可用余额。",
     "closeLabel": "关闭钱包充值弹层",
     "methodLegend": "选择支付方式",
-    "methodOnlineLabel": "在线扫码 / 快捷支付",
-    "methodOnlineDesc": "实时生成支付二维码，支付机构确认成功后即时计入可用余额",
+    "methodOnlineLabel": "在线支付",
+    "methodOnlineDesc": "在支付机构页面付款，支付机构确认后记入余额",
     "methodTransferLabel": "内测对公银行转账",
     "methodTransferDesc": "线下汇款后登记汇款参考号，进入待到账人工核对队列；水单文件不会上传",
     "pspUnconnectedReason": "支付机构未接入，当前仅开放对公银行转账提交与人工核对。",
@@ -94,7 +94,7 @@
     "amountLabel": "充值金额",
     "amountHint": "请输入大于 0 的精确金额，不可超出当前币种最小货币单位小数位。",
     "amountPlaceholder": "例如 1000.00",
-    "onlineSubmitBtn": "生成支付二维码",
+    "onlineSubmitBtn": "去支付",
     "onlineSubmittingBtn": "正在创建支付单…",
     "cancelBtn": "取消",
     "apiUnconnectedTitle": "充值或转账提交接口未接入",
@@ -181,6 +181,7 @@
     }
   },
   "sandbox": {
+    "providerNotice": "沙盒：在线付款走 Airwallex 沙盒，不收取真实款项，测试余额没有现金价值。",
     "balanceIncludes": "含沙盒测试余额（无现金价值）：",
     "noticeTitle": "沙盒（SANDBOX）：仅为测试支付",
     "noticeBody": "本页的在线充值为模拟支付，不会收取任何真实资金，测试余额不具有现金价值。",

@@ -213,8 +213,15 @@ function spawnPostgres(s) {
     if (shuttingDown) { s.status = 'stopped'; return }
     log('postgres', `意外退出 code=${code} signal=${sig}`)
     if (s.restarts < 5) { s.restarts++; s.status = 'restarting'; setTimeout(() => { if (!shuttingDown) { spawnPostgres(s); waitPort(PGPORT, 30000).then((ok) => { s.status = ok ? 'running' : 'failed' }) } }, 1000 * s.restarts) }
-    else { s.status = 'failed'; s.detail = '连续重启 5 次仍失败，已放弃' }
+    else { s.status = 'failed'; s.detail = '连续重启 5 次仍失败，已放弃'; exitForSupervisor(s.detail) }
   })
+}
+
+/** 服务器上（--no-apps，由 systemd Restart=always 托管）：数据库起不来时本进程要退出，否则服务仍显示在运行，再也没有人拉它（磁盘写满、内存不足之后） */
+function exitForSupervisor(why) {
+  if (!NO_APPS) return
+  log('postgres', `${why}；30 秒后本进程退出，由 systemd 重新拉起`)
+  setTimeout(() => process.exit(1), 30000)
 }
 
 // ---------- 数据库迁移 ----------
@@ -368,6 +375,7 @@ async function main() {
   setInterval(heartbeat, 5000).unref?.(); heartbeat()
   const pgOk = await startPostgres(secrets)
   heartbeat()
+  if (!pgOk) exitForSupervisor('数据库没有启动')
   const migOk = pgOk ? runMigrations(secrets) : false
   heartbeat()
   if (pgOk && migOk) {

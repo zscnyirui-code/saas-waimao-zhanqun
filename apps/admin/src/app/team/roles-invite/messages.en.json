@@ -27,7 +27,7 @@
     "readonlyTitle": "Read-only permission view active",
     "readonlyDescription": "Your current organization role can view the capability matrix and directory only. Role edits, removals, and invitations are hidden and enforced on the server.",
     "lastOwnerTitle": "Last-owner lockout protection active",
-    "lastOwnerDescription": "At least one active owner is required in the organization. Please appoint another member as owner first.",
+    "lastOwnerDescription": "At least one active owner is required in the organization. Transfer ownership first, under Settings, Ownership.",
     "cooldownTitle": "Rate limit cooldown active",
     "cooldownDescription": "Too many requests in a short window. Please wait {seconds} seconds before submitting another team change.",
     "emailUnconfiguredBadge": "Outbound email not connected",
@@ -46,6 +46,8 @@
     "conflict409SeatLimit": "Your organization has reached its seat limit across active members and pending invitations. Revoke unused invites or upgrade seats.",
     "conflict409DuplicateInvite": "An active member or pending invitation already exists for this email address.",
     "unconnectedAction": "This team write endpoint is not connected yet; no changes were written.",
+    "ownershipTransferRequired": "Owner cannot be set by changing a role. Nothing was changed. Use the ownership transfer page instead.",
+    "openOwnershipPage": "Open ownership transfer",
     "error500Action": "The service is temporarily busy. Your input has been preserved so you can retry right away.",
     "retryAction": "Retry now",
     "reloadRoster": "Reload latest roster",
@@ -131,7 +133,7 @@
     "versionBadge": "Version v{version}",
     "roleSelectLabel": "Change role for {name}",
     "removeButton": "Remove member",
-    "soleOwnerLockNote": "Protected as the sole active owner: appoint another member as owner before demoting or removing this account.",
+    "soleOwnerLockNote": "Protected as the sole active owner: transfer ownership (Settings, Ownership) before demoting or removing this account.",
     "adminCannotEditOwnerNote": "Admins cannot modify or remove owner accounts."
   },
   "invite": {

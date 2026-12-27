@@ -160,10 +160,33 @@
       "forbidden": "Not saved. Only the owner or an admin can change models.",
       "invalid_input": "Not saved. The backup model must differ from the primary model.",
       "unauthenticated": "Not saved. Sign in again.",
-      "generic": "Not saved. The server did not confirm the change. Try again."
+      "generic": "Not saved. The server did not confirm the change. Try again.",
+      "preset_unavailable": "Not applied. The platform has not set up callable models for this preset."
     },
     "usedByEditor": "Used by the editor's AI edit. The backup model is tried if the primary one fails.",
     "scope": "A model that needs consent or qualification is only called while your company has it.",
     "noKey": "No model API key is configured on this platform, so no model can be chosen or called."
+  },
+  "presets": {
+    "title": "Presets",
+    "intro": "One click sets every task to the models listed. Tasks a preset does not list use the platform standard. New workspaces use Standard.",
+    "names": {
+      "STANDARD": "Standard",
+      "HIGH_QUALITY": "High quality"
+    },
+    "apply": "Apply",
+    "inUse": "in use",
+    "unavailable": "Not ready: the platform administrator has not chosen callable models for this preset yet.",
+    "categories": {
+      "SITE_WRITING": "Site and writing",
+      "SITE_EDIT_ASSISTANT": "Site editing and assistant",
+      "REPLY_DRAFT": "Reply drafts",
+      "SITE_CHAT": "Site chat",
+      "IMAGE": "Images",
+      "VIDEO": "Video",
+      "CHECK_CLAIM_SCAN": "Claim check",
+      "CHECK_GATE": "Publish gate check",
+      "CHECK_SPAM_FILTER": "Spam filter"
+    }
   }
 }

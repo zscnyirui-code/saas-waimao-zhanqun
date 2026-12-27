@@ -3,7 +3,7 @@
 // 素材库桌面端接上真实数据：页面读已存素材，上传走两步直传。
 import { type ComponentProps, useState } from 'react'
 import { AssetsDesktopWorkbench } from '@/components/desktop/catalog-assets'
-import type { AssetSafety, LiveAssetGroup, LiveWorkbenchAssetItem } from './assets-live-model'
+import type { LiveAssetGroup, LiveWorkbenchAssetItem } from './assets-live-model'
 
 type Props = ComponentProps<typeof AssetsDesktopWorkbench>
 
@@ -19,7 +19,6 @@ export interface StoredAsset {
   usedCount: number
   sha256: string
   thumbnailUrl: string | null
-  safety?: AssetSafety | null
 }
 
 function toLive(row: StoredAsset): LiveWorkbenchAssetItem {
@@ -41,7 +40,6 @@ function toLive(row: StoredAsset): LiveWorkbenchAssetItem {
     usedCount: row.usedCount,
     fingerprint: row.sha256,
     thumbnailUrl: row.thumbnailUrl,
-    safety: row.safety ?? null,
     persistedToCloud: true,
     folderName: row.folderName ?? null,
   }
@@ -66,6 +64,15 @@ const upload = async (file: File, group: LiveAssetGroup, locale: string, folderN
   if (!first.ok) return { ok: false }
   const target = (await first.json()) as { uploadUrl: string; uploadHeaders: Record<string, string> }
   const second = await fetch(target.uploadUrl, { method: 'PUT', mode: 'same-origin', headers: target.uploadHeaders, body: file })
+  // 415：文件字节与声明的类型不符（改了扩展名等），说清原因而不是让人反复重试
+  if (second.status === 415)
+    return {
+      ok: false,
+      reason:
+        locale === 'en'
+          ? 'The file content does not match its type, so nothing was stored. Choose a real JPG / PNG / WebP / PDF file.'
+          : '文件内容与类型不符，未保存任何内容。请选择真正的 JPG / PNG / WebP / PDF 文件。',
+    }
   return { ok: second.ok }
 }
 

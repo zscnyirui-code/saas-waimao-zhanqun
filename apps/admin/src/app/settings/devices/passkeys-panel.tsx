@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { OneTimeCodeInput } from '@/components/ui/one-time-code-input'
 import { type DevicesPasskeysMessages, formatSessionTimestamp, type PasskeyCapabilityState, type PasskeyCredentialRecord } from './devices-passkeys-model'
 
 export interface PasskeysPanelProps {
@@ -231,18 +232,9 @@ export function PasskeysPanel({
             </label>
           ) : null}
           {codeRequired ? (
-            <label className="flex min-w-0 grow basis-64 flex-col gap-1 text-sm font-medium text-ink">
+            <label htmlFor="devices-passkey-code" className="flex min-w-0 grow basis-64 flex-col gap-1 text-sm font-medium text-ink">
               {t.codeLabel}
-              <input
-                data-field="passkey-code"
-                type="text"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                maxLength={6}
-                value={code}
-                onChange={(event) => onCodeChange(event.target.value.trim())}
-                className="ui-interactive min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-2 text-sm font-normal text-ink"
-              />
+              <OneTimeCodeInput id="devices-passkey-code" data-field="passkey-code" autoComplete="one-time-code" value={code} onChange={onCodeChange} />
             </label>
           ) : null}
         </div>

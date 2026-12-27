@@ -4,6 +4,7 @@
 
 import { AppError, type DataLevel, type StaffRole } from '@platform/core'
 import { toDomSafeKybKey, toShortKybRef } from '@/app/kyb/kyb-review-model'
+import { assertKybApprovalAllowed, findKybViewGrantInDb } from '@/server/ops-kyb-manual-screening'
 import type { Db } from '../../../../packages/db/src/index.ts'
 import {
   type DecideKybCaseResult,
@@ -271,7 +272,10 @@ export interface OpsPendingKybReview {
   readonly reason: string
   readonly requestedByName: string
   readonly requestedAtIso: string
+  readonly riskLevel: string | null
   readonly expectedVersion: number
+  /** 这项判定生效后商户会看到的内容；没有写时为 null */
+  readonly merchantRequest: { readonly items: readonly string[]; readonly note: string } | null
   /** 发起人自己不能复核，只读角色也不能 */
   readonly canConfirm: boolean
 }
@@ -289,9 +293,12 @@ export async function readPendingOpsKybReview(db: Db, input: { readonly staffId:
       decision: OpsKybDecisionStatus
       reason: string
       requested_at: Date | string
+      risk_level: string | null
+      merchant_request: { items: string[]; note: string } | null
       version: number | string
     }>(
-      `SELECT s.id, s.staff_id, u.display_name, s.params->>'decision' AS decision, s.reason, s.requested_at, k.version
+      `SELECT s.id, s.staff_id, u.display_name, s.params->>'decision' AS decision, s.reason, s.requested_at, s.params->>'riskLevel' AS risk_level,
+              s.params->'merchantRequest' AS merchant_request, k.version
          FROM staff_action s
          JOIN kyb_case k ON k.id = $1::uuid AND k.id::text = s.target_ref
          JOIN user_account u ON u.id = s.staff_id
@@ -308,6 +315,8 @@ export async function readPendingOpsKybReview(db: Db, input: { readonly staffId:
       reason: row.reason,
       requestedByName: row.display_name,
       requestedAtIso: toIso(row.requested_at),
+      riskLevel: row.risk_level,
+      merchantRequest: row.merchant_request,
       expectedVersion: Number(row.version),
       canConfirm: canStaffWriteKybCases(verified.staffRole) && row.staff_id.toLowerCase() !== verified.staffId,
     }
@@ -328,12 +337,21 @@ export async function submitOpsKybDecisionFromApi(
     reason: '运营台接口解析企业验证复核案件短码',
   })
   const b = input.body
+  if (b.decision === 'APPROVED') {
+    await assertKybApprovalAllowed(db, {
+      staffId: input.staffId,
+      caseId: resolvedCaseId,
+      riskLevel: b.riskLevel,
+      reviewMode: (b.reviewMode as string | undefined) ?? 'NONE',
+    })
+  }
   return decideKybCaseInDb(db, {
     staffId: input.staffId,
     caseId: resolvedCaseId,
     expectedVersion: b.expectedVersion as number,
     decision: b.decision as OpsKybDecisionStatus,
     reason: b.reason as string,
+    merchantRequest: b.merchantRequest,
     idempotencyKey: b.idempotencyKey as string,
     riskLevel: (b.riskLevel as OpsKybRiskLevel | null | undefined) ?? null,
     riskScore: (b.riskScore as number | null | undefined) ?? null,
@@ -354,7 +372,30 @@ export async function finalizeOpsHighRiskKybDecisionFromApi(
   },
 ): Promise<DecideKybCaseResult> {
   const b = input.body
+  const reason = '运营台读取待复核的企业验证判定'
+  const verified = await verifyOpsPlatformStaffInDb(db, { staffId: input.reviewerStaffId, reason, allowedRoles: KYB_CASE_DECISION_WRITE_ROLES })
+  const pending = isValidOpsUuid(input.staffActionId)
+    ? await db.asPlatform({ staffId: verified.staffId, reason }, async (tx) => {
+        const { rows } = await tx.query<{ target_ref: string; review_mode: string; decision: string; risk_level: string | null }>(
+          `SELECT target_ref, review_mode, params->>'decision' AS decision, params->>'riskLevel' AS risk_level
+             FROM staff_action WHERE id = $1::uuid AND action_type = 'KYB_DECISION' AND status = 'PENDING_REVIEW'`,
+          [input.staffActionId],
+        )
+        return rows[0]
+      })
+    : undefined
+  let viewActionId: string | null = null
+  if (pending?.decision === 'APPROVED') {
+    viewActionId = await findKybViewGrantInDb(db, { staffId: verified.staffId, caseId: pending.target_ref })
+    await assertKybApprovalAllowed(db, {
+      staffId: verified.staffId,
+      caseId: pending.target_ref,
+      riskLevel: pending.risk_level,
+      reviewMode: pending.review_mode,
+    })
+  }
   return finalizeHighRiskKybDecisionInDb(db, {
+    viewActionId,
     reviewerStaffId: input.reviewerStaffId,
     staffActionId: input.staffActionId,
     expectedVersion: b.expectedVersion as number,

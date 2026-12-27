@@ -71,8 +71,18 @@ it('sends the chosen folder with the upload and shows stored folders and use cou
   await click('Close')
 
   expect(await uploadedFolder('loose.png')).toBeUndefined()
+  const names = () => [...host.querySelectorAll('[data-asset-id]')].map((card) => card.textContent ?? '').join('|')
+  expect(names()).toContain('loose.png')
+  // the pressed folder lists only its own file, together with the type filter
+  expect(host.textContent).toContain('Catalog 2025(1)')
   await click('Catalog 2025')
+  expect(names()).toContain('lamp.png')
+  expect(names()).not.toContain('loose.png')
+  await act(async () => host.querySelector<HTMLButtonElement>('[data-asset-filter="factory"]')?.click())
+  expect(names()).toBe('')
+  await act(async () => host.querySelector<HTMLButtonElement>('[data-asset-filter="all"]')?.click())
   expect(await uploadedFolder('old-folder.png')).toBe('Catalog 2025')
+  expect(host.textContent).toContain('Catalog 2025(2)')
 
   await click('New folder')
   const name = document.querySelector<HTMLInputElement>('[role="dialog"] input[type="text"]')
@@ -83,4 +93,31 @@ it('sends the chosen folder with the upload and shows stored folders and use cou
   })
   await click('Create folder')
   expect(await uploadedFolder('booth.png')).toBe('Expo 2026')
+})
+
+it('says why a file whose bytes do not match its type was not stored', async () => {
+  network.mockImplementation(async (input, init) => {
+    if (String(input).includes('storage-usage')) return Response.json({ assetBytes: '0', renditionBytes: '0', totalBytes: '0' })
+    if (init?.method === 'POST') return Response.json({ uploadUrl: '/api/merchant/assets/uploads?x=1', uploadHeaders: {} }, { status: 201 })
+    return Response.json({ error: 'invalid_input' }, { status: 415 })
+  })
+  await act(async () => root.render(h(AssetsDesktopLive, { locale: 'en', usageTitle: 'Storage usage', liveStorage: true, stored: [] })))
+  await flush()
+  await uploadedFolder('renamed.png')
+  expect(host.textContent).toContain('The file content does not match its type')
+})
+
+it.each([
+  ['en', 'JPEG / PNG / WebP / PDF', 'up to 20.0 MB per file'],
+  ['zh-CN', 'JPEG / PNG / WebP / PDF', '单文件上限 20.0 MB'],
+] as const)('states the upload limits next to the drop area and claims no metadata stripping (%s)', async (locale, formats, limit) => {
+  network.mockImplementation(async () => Response.json({ assetBytes: '0', renditionBytes: '0', totalBytes: '0' }))
+  await act(async () =>
+    root.render(h(AssetsDesktopLive, { locale, usageTitle: 'Storage usage', liveStorage: true, stored: [], maxFileSizeBytes: 20 * 1024 * 1024 })),
+  )
+  await flush()
+  const limits = host.querySelector('[data-upload-limits]')?.textContent ?? ''
+  expect(limits).toContain(formats)
+  expect(limits).toContain(limit)
+  expect(host.textContent).not.toMatch(/自动去除|隐私剥离|privacy scrubbing/)
 })

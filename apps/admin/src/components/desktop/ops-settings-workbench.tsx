@@ -22,6 +22,7 @@ import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage, BreadcrumbS
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
 import { DatePicker } from '@/components/ui/date-picker'
+import { OneTimeCodeInput } from '@/components/ui/one-time-code-input'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { SortableHeader } from '@/components/ui/sortable-header'
 import { Stepper, StepperItem } from '@/components/ui/stepper'
@@ -131,7 +132,6 @@ const COPY = {
     matLegalIdNote: '加密存储，仅审核员可见',
     matUnknown: '未提供单项进度',
     resubmitBtn: '提交审核材料',
-    saveDraftBtn: '保存草稿',
     // D28 通知
     notifyHeading: '通知设置',
     notifySubtitle: '选择每类事件用什么渠道提醒你。免打扰时段内只有“紧急”类会打扰你。',
@@ -219,8 +219,6 @@ const COPY = {
     drawerDeleteDesc: '仅所有者可执行。提交后进入 90 天可恢复保护期，期满彻底擦除并出具删除证明。',
     drawerInviteTitle: '邀请成员',
     drawerInviteDesc: '向企业成员发出角色邀请，支持所有者、管理员、编辑、业务、财务与只读 6 类角色。',
-    drawerVerifyTitle: '提交企业验证材料',
-    drawerVerifyDesc: '支持 T1 主体核验材料提交；证照文件加密落盘，仅审核员可见。',
     drawerQuietTitle: '配置免打扰时段',
     drawerQuietDesc: '设置每日免打扰起止时段与生效时区；紧急安全与余额提醒不受免打扰限制。',
     drawerFieldStatus: '当前状态',
@@ -319,7 +317,6 @@ const COPY = {
     matLegalIdNote: 'Encrypted at rest; reviewers only',
     matUnknown: 'Individual status unavailable',
     resubmitBtn: 'Submit Documents',
-    saveDraftBtn: 'Save Draft',
     notifyHeading: 'Notification Settings',
     notifySubtitle: 'Choose which channels alert you for each event. During quiet hours, only urgent alerts break through.',
     notifyMatrixTitle: 'Events & Channels',
@@ -405,8 +402,6 @@ const COPY = {
     drawerDeleteDesc: 'Owner-only action with a 90-day recovery window, followed by permanent erasure and a deletion certificate.',
     drawerInviteTitle: 'Invite Team Member',
     drawerInviteDesc: 'Send a role invitation across Owner, Admin, Editor, Sales, Finance, or Read-only roles.',
-    drawerVerifyTitle: 'Submit Verification Documents',
-    drawerVerifyDesc: 'Submit T1 company registration records; files are encrypted and visible only to reviewers.',
     drawerQuietTitle: 'Configure Quiet Hours',
     drawerQuietDesc: 'Set daily quiet window and timezone; urgent security and balance alerts always bypass quiet hours.',
     drawerFieldStatus: 'Current State',
@@ -754,7 +749,7 @@ export function OpsSettingsWorkbench({ locale, title, changelogSlot, logoPreflig
           ) : null}
 
           {/* 仅重建 D19：取消旧视图的查询，不改变其他设置分区及更新日志的挂载。 */}
-          {section === 'verification' ? <VerificationPanel key={`${verificationScope}:${locale}`} locale={locale} /> : null}
+          {section === 'verification' ? <VerificationPanel key={`${verificationScope}:${locale}`} locale={locale} filed={overview?.kyb ?? null} /> : null}
 
           {/* D28 通知 */}
           {section === 'notifications' && overview ? (
@@ -1017,28 +1012,24 @@ export function OpsSettingsWorkbench({ locale, title, changelogSlot, logoPreflig
                       <p id={totpHintId} className="type-caption text-ink-muted">
                         {t.totpInputHint}
                       </p>
-                      <input
+                      <OneTimeCodeInput
                         ref={totpInputRef}
                         id={totpInputId}
                         name="totpCode"
-                        type="text"
-                        inputMode="numeric"
                         autoComplete="one-time-code"
-                        pattern="\d{6}"
-                        maxLength={6}
+                        minLength={6}
                         required
                         value={totpCode}
                         placeholder={t.totpInputPlaceholder}
                         aria-invalid={totpInvalid ? 'true' : 'false'}
                         aria-describedby={totpDescribedBy}
-                        onChange={(event) => {
-                          setTotpCode(event.target.value)
+                        onChange={(next) => {
+                          setTotpCode(next)
                           if (totpPendingNotice) setTotpPendingNotice(false)
                         }}
                         onBlur={() => {
                           if (totpCode.length > 0) setTotpTouched(true)
                         }}
-                        className="ui-interactive min-h-12 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 font-mono text-base tracking-[0.3em] text-ink placeholder:tracking-normal placeholder:text-ink-subtle hover:border-line-strong focus-visible:border-brand aria-invalid:border-danger"
                       />
                       {totpInvalid ? (
                         <p id={totpErrorId} role="alert" className="type-caption text-danger">
@@ -1110,10 +1101,9 @@ const currentStep: Partial<Record<VerificationState, string>> = {
   APPROVED: 'verified',
 }
 
-function VerificationPanel({ locale }: { locale: EnabledAdminLocale }) {
+function VerificationPanel({ locale, filed }: { locale: EnabledAdminLocale; filed: SettingsOverview['kyb'] }) {
   const t = COPY[locale]
   const [status, setStatus] = useState<VerificationState>('loading')
-  const [showInfo, setShowInfo] = useState(false)
   const feedback = useRef<HTMLParagraphElement>(null)
   const loading = status === 'loading'
   const failed = status === 'login' || status === 'forbidden' || status === 'unavailable'
@@ -1176,9 +1166,9 @@ function VerificationPanel({ locale }: { locale: EnabledAdminLocale }) {
       <section className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
         <h2 className="type-h3 text-ink">{t.verificationMaterialsTitle}</h2>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <DataRow label={t.matCompany} value={t.matUnknown} />
-          <DataRow label={t.matLicense} value={t.matUnknown} />
-          <DataRow label={t.matCreditCode} value={t.matUnknown} />
+          <DataRow label={t.matCompany} value={filed?.legalName || t.matUnknown} />
+          <DataRow label={t.matLicense} value={filed?.licenseFileName || t.matUnknown} />
+          <DataRow label={t.matCreditCode} value={filed?.registrationNumber || t.matUnknown} />
           <DataRow
             label={t.matLegalId}
             value={t.matUnknown}
@@ -1186,27 +1176,12 @@ function VerificationPanel({ locale }: { locale: EnabledAdminLocale }) {
           />
         </div>
         {showMaterialActions && (
-          <div className="flex flex-wrap items-center gap-2">
-            <Button type="button" onClick={() => setShowInfo(true)}>
-              {t.resubmitBtn}
-            </Button>
-            <Button type="button" variant="outline" onClick={() => setShowInfo(true)}>
-              {t.saveDraftBtn}
-            </Button>
-          </div>
+          // 提交与补件在企业验证专页办理；这里不放点了没有结果的按钮
+          <LiveLink href="/settings/verification" variant="default">
+            {t.resubmitBtn}
+          </LiveLink>
         )}
       </section>
-      <Sheet open={showInfo} onOpenChange={setShowInfo}>
-        <SheetContent side="right" closeLabel={t.closeDrawer} className="w-full sm:w-3/4 max-w-md">
-          <SheetHeader>
-            <SheetTitle>{t.drawerVerifyTitle}</SheetTitle>
-            <SheetDescription>{t.drawerVerifyDesc}</SheetDescription>
-          </SheetHeader>
-          <div className="mt-2 space-y-3">
-            <DataRow label={t.drawerFieldStatus} value={t.drawerFieldStatusVal} />
-          </div>
-        </SheetContent>
-      </Sheet>
     </div>
   )
 }

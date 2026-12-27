@@ -64,6 +64,7 @@ export interface DirectoryContactInput {
   readonly contactName?: string
   readonly name?: string
   readonly email: string
+  readonly phone?: string | null
   readonly country?: string
   readonly source?: string
   readonly ownerId?: string | null
@@ -82,6 +83,7 @@ export interface NormalizedDirectoryContact {
   readonly company: string
   readonly contactName: string
   readonly email: string
+  readonly phone: string
   readonly country: string
   readonly source: string
   readonly ownerId: string | null
@@ -323,6 +325,7 @@ export function normalizeDirectoryContact(raw: unknown): NormalizedDirectoryCont
 
   const contactName = redactRawUuids(String(raw.contactName ?? raw.name ?? '').trim() || '-', 'CUS')
   const email = redactRawUuids(String(raw.email ?? '').trim() || '-', 'CUS')
+  const phone = redactRawUuids(String(raw.phone ?? '').trim(), 'CUS')
   const country = redactRawUuids(String(raw.country ?? '').trim() || '-', 'CUS')
   const source = redactRawUuids(String(raw.source ?? '').trim() || '-', 'CUS')
   const ownerId = typeof raw.ownerId === 'string' && raw.ownerId.trim() ? raw.ownerId.trim() : null
@@ -339,6 +342,7 @@ export function normalizeDirectoryContact(raw: unknown): NormalizedDirectoryCont
     company,
     contactName,
     email,
+    phone,
     country,
     source,
     ownerId,
@@ -594,6 +598,10 @@ export function normalizeFiledPrivacyRequests(payload: unknown) {
     action: row.action === 'erase' ? ('erase' as const) : ('export' as const),
     status: redactRawUuids(String(row.status ?? ''), 'RCP'),
     requestedAtIso: redactRawUuids(String(row.requestedAtIso ?? ''), 'RCP'),
+    replies: Array.isArray(row.replies) ? row.replies.map((reply) => redactRawUuids(String(reply), 'RCP')) : [],
+    /** 下载接口要用工单编号；只进请求地址，不进页面 */
+    downloadRequestId: typeof row.exportFileUntil === 'string' ? String(row.receiptId ?? '') : null,
+    exportFileUntil: typeof row.exportFileUntil === 'string' ? row.exportFileUntil : null,
   }))
 }
 

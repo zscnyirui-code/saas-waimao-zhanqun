@@ -28,7 +28,7 @@ import {
 type ResumeImportCopy = typeof enMessages
 
 export type RetryErrorReason = 'unwired' | 'login' | 'forbidden' | 'notFound' | 'conflict' | 'failed'
-export type SubmitErrorReason = 'login' | 'forbidden' | 'failed'
+export type SubmitErrorReason = 'login' | 'forbidden' | 'failed' | 'virus' | 'macro'
 
 export interface ImportSourcesPanelProps {
   readonly copy: ResumeImportCopy
@@ -148,8 +148,24 @@ export function ImportSourcesPanel({
       }
 
       const payload = await res.json().catch(() => null)
+      if (res.status === 422 && (payload as { reason?: unknown } | null)?.reason === 'virus_found') {
+        setSubmitApiError('virus')
+        return
+      }
+      if (res.status === 422 && (payload as { reason?: unknown } | null)?.reason === 'macro_workbook') {
+        setSubmitApiError('macro')
+        return
+      }
       const created = parseCreateImportSourceResponse(payload, nextOrdinal)
       if (created && (res.ok || res.status === 422 || res.status === 409)) {
+        // the server answers with the record it already holds when the same bytes come back under another name
+        const stored = queueItems.find((item) => item.sourceId && item.sourceId === created.sourceId)
+        if (stored) {
+          onUpdateItem(stored.displayRef, () => ({ ...created, displayRef: stored.displayRef }))
+          setStatusNotice(null)
+          setDedupeNotice(t.sameFileNotice.replace('{name}', params.displayLabel).replace('{ref}', stored.displayRef))
+          return
+        }
         const withConsistentDedupe: ImportSourceQueueItem = {
           ...created,
           dedupeKey: params.dedupeKey,
@@ -741,7 +757,7 @@ export function ImportSourcesPanel({
                       <p className="text-sm font-medium text-ink [overflow-wrap:anywhere]">{item.displayLabel}</p>
                       {item.factsProposed ? (
                         <p data-source-facts={item.factsProposed} className="text-sm text-ink-muted">
-                          {t.queue.factsProposed.replace('{count}', String(item.factsProposed))}{' '}
+                          {(item.virusScanned ? t.queue.factsProposedScanned : t.queue.factsProposed).replace('{count}', String(item.factsProposed))}{' '}
                           <Link href="/onboarding/fact-review" className="ui-interactive inline-flex min-h-11 items-center font-medium text-brand underline">
                             {t.queue.reviewFactsLink}
                           </Link>

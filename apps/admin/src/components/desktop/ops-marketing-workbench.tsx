@@ -117,9 +117,11 @@ export interface OpsMarketingWorkbenchProps {
   defaultTab?: MarketingTab
   /** Show and change the workspace's stored stop switch and authorizations */
   live?: boolean
+  /** False: the role cannot read social accounts, so they are not requested */
+  canViewAccounts?: boolean
 }
 
-export function OpsMarketingWorkbench({ locale, defaultTab = 'accounts', live = false }: OpsMarketingWorkbenchProps) {
+export function OpsMarketingWorkbench({ locale, defaultTab = 'accounts', live = false, canViewAccounts = true }: OpsMarketingWorkbenchProps) {
   const t = locale === 'en' ? COPY.en : COPY['zh-CN']
   const [tab, setTab] = useState<MarketingTab>(defaultTab)
   useEffect(() => {
@@ -128,7 +130,7 @@ export function OpsMarketingWorkbench({ locale, defaultTab = 'accounts', live = 
   const [stopOpen, setStopOpen] = useState(false)
   const [automationPaused, setAutomationPaused] = useState(false)
   const grants = useLiveGrants(locale, live && tab === 'grants')
-  const accounts = useStoredAccounts(live && tab === 'accounts')
+  const accounts = useStoredAccounts(live && canViewAccounts && tab === 'accounts')
   // Offer only what the server allows this role: stopping automation, and editing the plan and posts.
   const mayStop = useMayStopAutomation(live)
   const [contentRefused, setContentRefused] = useState(false)
@@ -199,13 +201,13 @@ export function OpsMarketingWorkbench({ locale, defaultTab = 'accounts', live = 
             </div>
           </header>
 
-          {accounts.refused ? (
-            <p role="alert" className="type-body text-ink-muted">
+          {accounts.refused || !canViewAccounts ? (
+            <p role={canViewAccounts ? 'alert' : 'status'} className="type-body text-ink-muted">
               {t.accountsForbidden}
             </p>
           ) : null}
           <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {(accounts.refused ? [] : MARKETING_PLATFORMS).map((platform) => {
+            {(accounts.refused || !canViewAccounts ? [] : MARKETING_PLATFORMS).map((platform) => {
               const name = pickText(platform.name, locale)
               const stored = (accounts.data?.accounts ?? []).filter((a) => a.platform === platform.id.toUpperCase() && a.status !== 'DISCONNECTED')
               const connected = stored.some((a) => a.status === 'ACTIVE')

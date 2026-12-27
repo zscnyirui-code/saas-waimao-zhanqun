@@ -6,6 +6,8 @@ const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts')
 const config: NextConfig = {
   // 工作区里的包直接导出 TypeScript 源码，由这里转译
   transpilePackages: ['@platform/access-gate', '@platform/core', '@platform/i18n', '@platform/migration-auditor'],
+  // 部署时建到 .next.build（infra/deploy/deploy.sh），运行中的旧版仍读 .next
+  distDir: process.env.NEXT_DIST_DIR || '.next',
   poweredByHeader: false,
   reactStrictMode: true,
   images: { unoptimized: true },

@@ -17,5 +17,6 @@
   "login": "Your session has expired. Please sign in again.",
   "forbidden": "You don’t have permission to view saved versions of this page.",
   "missing": "Page not found.",
+  "editingPage": "Editing the saved draft of page {route}.",
   "failure": "Saved versions are temporarily unavailable. Please try again later."
 }

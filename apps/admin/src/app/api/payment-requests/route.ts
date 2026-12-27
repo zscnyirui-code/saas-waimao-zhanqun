@@ -1,4 +1,5 @@
 import { isAppError } from '@platform/core'
+import { pageNumber } from '@/components/list-cap'
 import { jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import {
@@ -10,12 +11,16 @@ import {
 
 export const dynamic = 'force-dynamic'
 
-export async function GET(_request: Request): Promise<Response> {
+export async function GET(request: Request): Promise<Response> {
   try {
     const session = await requireApiSession()
     if (session instanceof Response) return session
-    const snapshot = await listMerchantQuotesAndPayments(await getDb(), session)
-    return jsonOk({ paymentRequests: snapshot.paymentRequests, channels: snapshot.channels })
+    const params = new URL(request.url).searchParams
+    const [q, page, status] = [params.get('q') ?? '', pageNumber(params.get('page')), params.get('status') ?? undefined]
+    const asked: [string?, number?, string?] = q || status || page > 1 ? [q, page, status] : []
+    const snapshot = await listMerchantQuotesAndPayments(await getDb(), session, ...asked)
+    const { paymentRequests, channels, paymentRequestTotal, paymentStatusCounts } = snapshot
+    return jsonOk({ paymentRequests, channels, paymentRequestTotal, paymentStatusCounts })
   } catch (error) {
     return mapRouteError(error)
   }

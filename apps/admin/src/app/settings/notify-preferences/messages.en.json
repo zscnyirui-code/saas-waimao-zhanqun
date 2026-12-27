@@ -19,7 +19,7 @@
     "saveButton": "Save channel preferences",
     "savingButton": "Saving preferences…",
     "pushUnconnectedTitle": "Web Push delivery gateway is not connected for this workspace",
-    "pushUnconnectedBody": "Because the Web Push delivery gateway is not connected yet, the Web Push toggle column is hidden automatically; In-App inbox and Email notifications remain fully active.",
+    "pushUnconnectedBody": "Because the Web Push delivery gateway is not connected yet, the Web Push toggle column is hidden automatically; the In-App inbox keeps working.",
     "saveReceipt": "Event channel and digest preferences saved and verified against server readback.",
     "saveDegradedTitle": "Per-event channel write endpoint is not active yet",
     "saveDegradedBody": "The server database write endpoint for per-event channel overrides is not active yet. Your updated toggles are preserved in this page draft and have not been persisted to the database.",

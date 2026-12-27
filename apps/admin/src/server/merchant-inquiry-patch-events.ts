@@ -55,6 +55,8 @@ const rawPatchSchema = z.strictObject({
 export interface NormalizedPatchInquiryInput {
   readonly status: CanonicalInquiryStatus | null
   readonly noteBody: string | null
+  /** Hold for review: stored as SPAM so that nothing goes out, but shown as quarantined and never deleted as spam */
+  readonly quarantine?: true
 }
 
 export function parsePatchMerchantInquiryInput(body: unknown): NormalizedPatchInquiryInput | null {
@@ -91,6 +93,7 @@ export function parsePatchMerchantInquiryInput(body: unknown): NormalizedPatchIn
   return {
     status: normalizedStatus,
     noteBody,
+    ...(status?.trim().toLowerCase() === 'quarantine' ? { quarantine: true as const } : {}),
   }
 }
 
@@ -219,8 +222,9 @@ export async function patchMerchantInquiry(
       status: CanonicalInquiryStatus
       assignee_id: string | null
       updated_at: Date | string
+      held_for_review: boolean
     }>(
-      `SELECT id, status, assignee_id, updated_at
+      `SELECT id, status, assignee_id, updated_at, held_for_review
          FROM inquiry
         WHERE tenant_id = app_tenant_id()
           AND id = $1::uuid
@@ -241,18 +245,22 @@ export async function patchMerchantInquiry(
     let updatedAtIso = new Date(cur.updated_at).toISOString()
     let statusEventId: string | null = null
 
-    if (input.status !== null && input.status !== prevStatus) {
-      if (!canTransition(inquiryMachine, prevStatus, input.status, 'human')) {
+    const held = cur.held_for_review
+    // "Mark as spam" on an inquiry held for review confirms it; holding one that is already spam takes it back for review
+    const reviewed = input.status === 'SPAM' && prevStatus === 'SPAM' && held !== (input.quarantine === true)
+
+    if (input.status !== null && (input.status !== prevStatus || reviewed)) {
+      if (!reviewed && !canTransition(inquiryMachine, prevStatus, input.status, 'human')) {
         throw new AppError('conflict', `inquiry status cannot transition from ${prevStatus} to ${input.status}`)
       }
 
       const updRes = await tx.query<{ status: CanonicalInquiryStatus; updated_at: Date | string }>(
         `UPDATE inquiry
-            SET status = $2
+            SET status = $2, held_for_review = $3
           WHERE tenant_id = app_tenant_id()
             AND id = $1::uuid
           RETURNING status, updated_at`,
-        [inquiryId, input.status],
+        [inquiryId, input.status, input.quarantine === true],
       )
       const updatedRow = updRes.rows[0]
       if (updatedRow) {
@@ -268,10 +276,10 @@ export async function patchMerchantInquiry(
            'USER',
            app_user_id(),
            'STATUS_CHANGE',
-           jsonb_build_object('from', $2::text, 'to', $3::text)
+           jsonb_build_object('from', $2::text, 'to', $3::text) || CASE WHEN $4::boolean THEN '{"quarantine": true}'::jsonb ELSE '{}'::jsonb END
          )
          RETURNING id`,
-        [inquiryId, prevStatus, nextStatus],
+        [inquiryId, held ? 'QUARANTINED' : prevStatus, nextStatus, input.quarantine === true],
       )
       statusEventId = evRes.rows[0]?.id ?? null
 
@@ -286,7 +294,7 @@ export async function patchMerchantInquiry(
            $1::uuid,
            jsonb_build_object('from', $2::text, 'to', $3::text)
          )`,
-        [inquiryId, prevStatus, nextStatus],
+        [inquiryId, held ? 'QUARANTINED' : prevStatus, input.quarantine ? 'QUARANTINED' : nextStatus],
       )
     }
 
@@ -481,6 +489,8 @@ export async function listMerchantInquiryDeliveries(db: Db, session: AdminSessio
       sent_at: Date | string | null
       delivered_at: Date | string | null
       failed_at: Date | string | null
+      provider_message_id: string | null
+      not_before: Date | string | null
     }>(
       `SELECT d.id,
               d.notification_id,
@@ -494,7 +504,9 @@ export async function listMerchantInquiryDeliveries(db: Db, session: AdminSessio
               d.created_at,
               d.sent_at,
               d.delivered_at,
-              d.failed_at
+              d.failed_at,
+              d.provider_message_id,
+              d.not_before
          FROM notification n
          JOIN notification_delivery d
            ON d.tenant_id = n.tenant_id
@@ -530,7 +542,17 @@ export async function listMerchantInquiryDeliveries(db: Db, session: AdminSessio
       }
     })
 
-    const notificationDeliveries = notifRes.rows.map((d) => ({
+    // A QUEUED row with a provider message id was handed over with a later send time (quiet hours, migration 1211):
+    // it is queued until then and sent from then on. Without one, the stuck rule above applies.
+    const memberRows = notifRes.rows.map((row) => {
+      if (row.status === 'QUEUED' && row.provider_message_id) {
+        const due = row.not_before
+        return due && new Date(due).getTime() > Date.now() ? row : { ...row, status: 'SENT', sent_at: due ?? row.created_at }
+      }
+      return row.channel === 'EMAIL' && stuck(row.status, row.created_at) ? { ...row, status: 'FAILED' } : row
+    })
+
+    const notificationDeliveries = memberRows.map((d) => ({
       id: d.id,
       notificationId: d.notification_id,
       eventType: d.event_type ?? d.template_key,
@@ -565,27 +587,25 @@ export async function listMerchantInquiryDeliveries(db: Db, session: AdminSessio
         deliveredAtIso: o.status === 'DELIVERED' ? o.sentAtIso : null,
         failedAtIso: o.status === 'FAILED' || o.status === 'BOUNCED' || o.status === 'SUPPRESSED' ? o.createdAtIso : null,
       })),
-      ...notifRes.rows
-        .map((row) => (row.channel === 'EMAIL' && stuck(row.status, row.created_at) ? { ...row, status: 'FAILED' } : row))
-        .map((d) => ({
-          id: d.id,
-          source: 'MEMBER_NOTIFICATION' as const,
-          idempotencyKey: null,
-          channel: d.channel,
-          kind: d.event_type ?? d.template_key,
-          status: d.status,
-          recipient: null,
-          subject: null,
-          attempts: d.attempts,
-          fallbackOfId: d.fallback_of_id,
-          skipReason: d.skip_reason,
-          failureReason: null,
-          deliveryEnvironment: 'SANDBOX_QUEUE' as const,
-          createdAtIso: new Date(d.created_at).toISOString(),
-          sentAtIso: toIsoOrNull(d.sent_at),
-          deliveredAtIso: toIsoOrNull(d.delivered_at),
-          failedAtIso: toIsoOrNull(d.failed_at),
-        })),
+      ...memberRows.map((d) => ({
+        id: d.id,
+        source: 'MEMBER_NOTIFICATION' as const,
+        idempotencyKey: null,
+        channel: d.channel,
+        kind: d.event_type ?? d.template_key,
+        status: d.status,
+        recipient: null,
+        subject: null,
+        attempts: d.attempts,
+        fallbackOfId: d.fallback_of_id,
+        skipReason: d.skip_reason,
+        failureReason: null,
+        deliveryEnvironment: 'SANDBOX_QUEUE' as const,
+        createdAtIso: new Date(d.created_at).toISOString(),
+        sentAtIso: toIsoOrNull(d.sent_at),
+        deliveredAtIso: toIsoOrNull(d.delivered_at),
+        failedAtIso: toIsoOrNull(d.failed_at),
+      })),
     ].sort((a, b) => {
       const cmp = b.createdAtIso.localeCompare(a.createdAtIso)
       return cmp !== 0 ? cmp : b.id.localeCompare(a.id)
@@ -724,7 +744,8 @@ export async function listMerchantInquiryEvents(db: Db, session: AdminSession, i
         id: e.id,
         kind: e.type,
         actorDisplay: e.actorType === 'USER' ? 'Member' : e.actorType,
-        summary: e.noteBody ?? (typeof e.payload.to === 'string' ? `${e.payload.from} > ${e.payload.to}` : null),
+        summary:
+          e.noteBody ?? (typeof e.payload.to === 'string' ? `${e.payload.from} > ${e.payload.quarantine === true ? 'QUARANTINED' : e.payload.to}` : null),
         occurredAtIso: e.createdAtIso,
       })),
     }

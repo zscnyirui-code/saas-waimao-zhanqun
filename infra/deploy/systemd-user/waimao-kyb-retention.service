@@ -1,0 +1,11 @@
+[Unit]
+Description=waimao: delete expired business verification files
+ConditionPathExists=@ROOT@/.data/secrets.json
+ConditionPathExists=@ROOT@/apps/admin/scripts/purge-kyb-files.ts
+
+[Service]
+Type=oneshot
+WorkingDirectory=@ROOT@
+Environment=LC_ALL=C.UTF-8 TZ=UTC APP_PROFILE=local
+ExecStart=/usr/bin/env node apps/admin/scripts/purge-kyb-files.ts
+TimeoutStartSec=600

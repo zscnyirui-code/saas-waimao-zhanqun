@@ -1,6 +1,7 @@
 import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { loadF7CompliantOutreachWorkspace } from '@/server/d6-f7-operations-pg'
+import { memberRole } from '@/server/member-may'
 import { requireSession } from '@/server/session'
 
 export const dynamic = 'force-dynamic'
@@ -10,7 +11,7 @@ function describeOutreachBanner(
   errorCode: string | null,
   sentParam: string | null,
   isEn: boolean,
-): { readonly tone: 'ok' | 'warn'; readonly text: string } | null {
+): { readonly tone: 'ok' | 'warn'; readonly text: string; readonly link?: { readonly href: string; readonly label: string } } | null {
   if (notice === 'outreach_dispatched') {
     const count = Number(sentParam ?? '0')
     return {
@@ -36,6 +37,15 @@ function describeOutreachBanner(
         : '上游发信服务商拒绝或请求超时（实际送达 0 封），请核对发信域授权配置后重试。',
     }
   }
+  if (errorCode === 'sender_postal_address_required') {
+    return {
+      tone: 'warn',
+      text: isEn
+        ? 'Nothing was sent: the recipient country rules require your company postal address, and none is saved yet.'
+        : '本次未发送：收件人所在国的规则要求邮件带上贵公司的通信地址，目前尚未填写。',
+      link: { href: '/settings/profile-brand', label: isEn ? 'Add the company address' : '填写公司地址' },
+    }
+  }
   if (errorCode === 'all_recipients_already_sent') {
     return {
       tone: 'warn',
@@ -52,6 +62,14 @@ function describeOutreachBanner(
         : '本次未发送：当前预热档位的单日额度已用完，请在 24 小时后发送下一批。',
     }
   }
+  if (errorCode === 'forbidden_viewer_mutation') {
+    return {
+      tone: 'warn',
+      text: isEn
+        ? 'You have view-only access, so nothing was changed. Ask a workspace owner or admin.'
+        : '你是只读成员，本次没有做任何改动。请联系工作区的所有者或管理员。',
+    }
+  }
   if (errorCode && errorCode !== 'no_valid_declared_contacts') {
     return {
       tone: 'warn',
@@ -63,8 +81,32 @@ function describeOutreachBanner(
   return null
 }
 
+/** The four country rules a recipient can fall under. */
+const REGIME_LABELS: Record<string, readonly [en: string, zh: string]> = {
+  STRICT_PRIOR_OPT_IN: ['Prior opt-in required', '须事前同意'],
+  B2B_OPT_OUT_CAN_SPAM: ['Opt-out allowed (CAN-SPAM)', '允许退订制（CAN-SPAM）'],
+  DEFAULT_PRIOR_OPT_IN: ['Prior opt-in required by platform policy', '按平台规则须事前同意'],
+  UNVERIFIED_COUNTRY: ['Country not verified', '国家未核实'],
+}
+
+/** Stored codes as a Chinese reader sees them. */
+const ZH_CODES: Record<string, string> = {
+  TRADE_SHOW_OPTIN: '自有展会线索',
+  EXISTING_BUYERS: '自有历史老客',
+  GATED_WHITEPAPER_LEADS: '官网订阅客户',
+  OWN_TRADE_SHOW_LIST: '自有展会名单',
+  OWN_PAST_CUSTOMERS: '自有成交老客',
+  OWN_WEBSITE_SUBSCRIBERS: '官网主动订阅',
+  DRAFT: '草稿',
+  ACTIVE: '运行中',
+  PAUSED: '已暂停',
+}
+
 export default async function CompliantOutreachPage(props?: { readonly searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
   const session = await requireSession()
+  const viewer = (await memberRole(session)) === 'VIEWER'
+  // 只读成员：所有提交表单整个不渲染
+  const ActionForm = (viewer ? () => null : 'form') as 'form'
   const [locale, workspace, resolvedParams] = await Promise.all([
     getLocale(),
     loadF7CompliantOutreachWorkspace(session),
@@ -105,7 +147,20 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
             }`}
           >
             {banner.text}
+            {banner.link ? (
+              <a href={banner.link.href} className="ml-2 inline-flex min-h-11 items-center font-medium underline">
+                {banner.link.label}
+              </a>
+            ) : null}
           </div>
+        ) : null}
+
+        {viewer ? (
+          <p data-role-note="" className="text-sm text-ink-muted">
+            {isEn
+              ? 'You have view-only access. A workspace owner, admin, editor, sales or finance member can change outbound sequences.'
+              : '你是只读成员。主动开发序列由工作区的所有者、管理员、编辑、业务或财务成员操作。'}
+          </p>
         ) : null}
 
         {importedRows !== null && rejectedRows !== null ? (
@@ -157,8 +212,9 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                         <div className="space-y-1">
                           <p className="font-semibold text-ink">{seq.sequenceName}</p>
                           <p className="text-xs text-ink-muted">
-                            {seq.audienceSource} · {seq.stepsCount} {isEn ? 'steps' : '步触达'} · {isEn ? 'Warmup Stage' : '预热阶段'} S{seq.warmupStage} (
-                            {isEn ? 'Effective cap' : '实际日限额'} {seq.effectiveDailyCap}/day; {isEn ? 'configured' : '设定'} {seq.dailySendCap}/day)
+                            {isEn ? seq.audienceSource : (ZH_CODES[seq.audienceSource] ?? seq.audienceSource)} · {seq.stepsCount} {isEn ? 'steps' : '步触达'} ·{' '}
+                            {isEn ? 'Warmup Stage' : '预热阶段'} S{seq.warmupStage} ({isEn ? 'Effective cap' : '实际日限额'} {seq.effectiveDailyCap}/
+                            {isEn ? 'day' : '日'}; {isEn ? 'configured' : '设定'} {seq.dailySendCap}/{isEn ? 'day' : '日'})
                           </p>
                           <p className="text-xs text-ink-muted">
                             {isEn ? 'Country-Eligible' : '逐国核验合格'} {seq.eligibleContactsCount} · {isEn ? 'Enrolled' : '已入组'} {seq.enrolledCount} ·{' '}
@@ -176,7 +232,7 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                                 : 'bg-canvas text-ink-muted'
                           }`}
                         >
-                          {seq.status}
+                          {isEn ? seq.status : (ZH_CODES[seq.status] ?? seq.status)}
                           {seq.firstMessageApprovedAt
                             ? isEn
                               ? ' · 1st Email Approved'
@@ -193,7 +249,7 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                             {isEn ? 'Auto-Paused by Sender Protection: ' : '发信保护已自动熔断暂停：'}
                             {seq.protectionPausedReason}
                           </p>
-                          <form method="POST" action="/api/r3r4/d6-f7" className="flex flex-wrap items-center gap-2">
+                          <ActionForm method="POST" action="/api/r3r4/d6-f7" className="flex flex-wrap items-center gap-2">
                             <input type="hidden" name="action" value="resolve_sender_protection" />
                             <input type="hidden" name="sequenceId" value={seq.id} />
                             <input type="hidden" name="returnTo" value="/marketing/outreach" />
@@ -204,7 +260,7 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                               placeholder={isEn ? 'Remediation note (e.g. cleaned bounced addresses)' : '填写整改说明（如已剔除退信地址并核验域名）'}
                               className="min-h-11 flex-1 rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs text-ink"
                             />
-                            <label className="flex items-center gap-1.5 text-xs text-ink">
+                            <label className="flex min-h-11 items-center gap-1.5 text-xs text-ink">
                               <input type="checkbox" name="confirmProtectionResolved" value="true" required className="h-4 w-4" />
                               <span>{isEn ? 'Confirm remediated' : '确认已整改'}</span>
                             </label>
@@ -214,12 +270,12 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                             >
                               {isEn ? 'Clear Protection Hold' : '解除发信保护熔断'}
                             </button>
-                          </form>
+                          </ActionForm>
                         </div>
                       ) : null}
 
                       <div className="space-y-2 rounded-[var(--radius-control)] border border-line bg-canvas p-3">
-                        <form method="POST" action="/api/r3r4/d6-f7" className="space-y-2">
+                        <ActionForm method="POST" action="/api/r3r4/d6-f7" className="space-y-2">
                           <input type="hidden" name="action" value="approve_sequence_first_message" />
                           <input type="hidden" name="sequenceId" value={seq.id} />
                           <input type="hidden" name="returnTo" value="/marketing/outreach" />
@@ -250,7 +306,7 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                             </pre>
                           </details>
                           <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                            <label className="flex items-center gap-2 text-xs text-ink">
+                            <label className="flex min-h-11 items-center gap-2 text-xs text-ink">
                               <input type="checkbox" name="confirmFirstMessageApproved" value="true" className="h-4 w-4" />
                               <span>
                                 {isEn
@@ -265,10 +321,10 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                               {isEn ? 'Confirm & Approve First Email' : '人工确认并保存首封回执'}
                             </button>
                           </div>
-                        </form>
+                        </ActionForm>
 
                         {seq.firstMessageApprovedAt ? (
-                          <form method="POST" action="/api/r3r4/d6-f7" className="flex flex-wrap items-center gap-2 border-t border-line pt-2">
+                          <ActionForm method="POST" action="/api/r3r4/d6-f7" className="flex flex-wrap items-center gap-2 border-t border-line pt-2">
                             <input type="hidden" name="action" value="update_first_message_draft" />
                             <input type="hidden" name="sequenceId" value={seq.id} />
                             <input type="hidden" name="returnTo" value="/marketing/outreach" />
@@ -285,13 +341,13 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                             >
                               {isEn ? 'Revise Draft (Resets Approval)' : '修订首封草稿（需重新确认）'}
                             </button>
-                          </form>
+                          </ActionForm>
                         ) : null}
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2">
                         {seq.status !== 'ACTIVE' ? (
-                          <form method="POST" action="/api/r3r4/d6-f7">
+                          <ActionForm method="POST" action="/api/r3r4/d6-f7">
                             <input type="hidden" name="action" value="toggle_sequence" />
                             <input type="hidden" name="sequenceId" value={seq.id} />
                             <input type="hidden" name="status" value="ACTIVE" />
@@ -302,10 +358,10 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                             >
                               {isEn ? 'Activate & Dispatch Approved First Email' : '启用并按预热日限额外发已确认首封邮件'}
                             </button>
-                          </form>
+                          </ActionForm>
                         ) : (
                           <>
-                            <form method="POST" action="/api/r3r4/d6-f7">
+                            <ActionForm method="POST" action="/api/r3r4/d6-f7">
                               <input type="hidden" name="action" value="send_approved_outreach" />
                               <input type="hidden" name="sequenceId" value={seq.id} />
                               <input type="hidden" name="returnTo" value="/marketing/outreach" />
@@ -315,8 +371,8 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                               >
                                 {isEn ? 'Send Next Capped Batch' : '外发下一批合规邮件'}
                               </button>
-                            </form>
-                            <form method="POST" action="/api/r3r4/d6-f7">
+                            </ActionForm>
+                            <ActionForm method="POST" action="/api/r3r4/d6-f7">
                               <input type="hidden" name="action" value="toggle_sequence" />
                               <input type="hidden" name="sequenceId" value={seq.id} />
                               <input type="hidden" name="status" value="PAUSED" />
@@ -327,11 +383,11 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                               >
                                 {isEn ? 'Pause Sequence' : '暂停序列'}
                               </button>
-                            </form>
+                            </ActionForm>
                           </>
                         )}
 
-                        <form method="POST" action="/api/r3r4/d6-f7" className="flex items-center gap-1.5">
+                        <ActionForm method="POST" action="/api/r3r4/d6-f7" className="flex items-center gap-1.5">
                           <input type="hidden" name="action" value="update_warmup_stage" />
                           <input type="hidden" name="sequenceId" value={seq.id} />
                           <input type="hidden" name="returnTo" value="/marketing/outreach" />
@@ -341,10 +397,10 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                             aria-label={isEn ? 'Domain warmup stage' : '发信域预热阶段'}
                             className="min-h-11 rounded-[var(--radius-control)] border border-line-strong bg-surface px-2.5 text-xs text-ink"
                           >
-                            <option value="1">Stage 1 (≤20/day)</option>
-                            <option value="2">Stage 2 (≤50/day)</option>
-                            <option value="3">Stage 3 (≤100/day)</option>
-                            <option value="4">Stage 4 (≤200/day)</option>
+                            <option value="1">{isEn ? 'Stage 1 (≤20/day)' : '阶段 1（每日不超过 20）'}</option>
+                            <option value="2">{isEn ? 'Stage 2 (≤50/day)' : '阶段 2（每日不超过 50）'}</option>
+                            <option value="3">{isEn ? 'Stage 3 (≤100/day)' : '阶段 3（每日不超过 100）'}</option>
+                            <option value="4">{isEn ? 'Stage 4 (≤200/day)' : '阶段 4（每日不超过 200）'}</option>
                           </select>
                           <button
                             type="submit"
@@ -352,9 +408,9 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                           >
                             {isEn ? 'Set Warmup' : '更新预热档位'}
                           </button>
-                        </form>
+                        </ActionForm>
 
-                        <form method="POST" action="/api/r3r4/d6-f7" className="flex items-center gap-1.5">
+                        <ActionForm method="POST" action="/api/r3r4/d6-f7" className="flex items-center gap-1.5">
                           <input type="hidden" name="action" value="record_bounce_or_complaint" />
                           <input type="hidden" name="sequenceId" value={seq.id} />
                           <input type="hidden" name="returnTo" value="/marketing/outreach" />
@@ -372,7 +428,7 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                           >
                             {isEn ? 'Log Signal' : '记录信号'}
                           </button>
-                        </form>
+                        </ActionForm>
                       </div>
                     </li>
                   ))}
@@ -401,7 +457,7 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                     <li key={row.country} className="space-y-1 py-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-semibold text-ink">
-                          {row.country} · {row.regime}
+                          {!isEn && row.country === 'Unknown' ? '未知' : row.country} · {REGIME_LABELS[row.regime]?.[isEn ? 0 : 1] ?? row.regime}
                         </span>
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="rounded-full bg-ok-soft px-2.5 py-0.5 font-medium text-ok">
@@ -415,7 +471,9 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                           </span>
                         </div>
                       </div>
-                      <p className="text-ink-muted">{row.requiredDeclaration}</p>
+                      <p className="text-ink-muted">
+                        {!isEn && row.regime === 'UNVERIFIED_COUNTRY' ? '从原始记录核实收件人的两位国家代码之前，不会发送。' : row.requiredDeclaration}
+                      </p>
                     </li>
                   ))}
                 </ul>
@@ -439,7 +497,7 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                   ? 'Platform policy: no email scraping tools and no third-party buyer data sales. Scraped or purchased lists are rejected.'
                   : '合规红线：只接受商户自有客户/订阅者/展会名单，严禁抓取或购买第三方买家数据。'}
               </p>
-              <form method="POST" action="/api/r3r4/d6-f7" encType="multipart/form-data" className="mt-4 space-y-3">
+              <ActionForm method="POST" action="/api/r3r4/d6-f7" encType="multipart/form-data" className="mt-4 space-y-3">
                 <input type="hidden" name="action" value="import_declared_contacts" />
                 <input type="hidden" name="returnTo" value="/marketing/outreach" />
                 <label className="block space-y-1 text-xs font-medium text-ink">
@@ -505,7 +563,7 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                 >
                   {isEn ? 'Declare Provenance & Import Own Contacts' : '提交来源声明并导入自有名单'}
                 </button>
-              </form>
+              </ActionForm>
 
               {declaredContacts.length > 0 ? (
                 <ul className="mt-4 divide-y divide-line text-xs">
@@ -516,7 +574,8 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                           {c.buyerName} ({c.buyerCountry}) · {c.buyerEmailNorm}
                         </p>
                         <p className="text-ink-muted">
-                          {c.declaredSource} · {c.explicitOptIn ? 'Opt-In' : 'No Prior Opt-In'} · {c.sourceStatement}
+                          {isEn ? c.declaredSource : (ZH_CODES[c.declaredSource] ?? c.declaredSource)} ·{' '}
+                          {c.explicitOptIn ? (isEn ? 'Opt-In' : '已同意接收邮件') : isEn ? 'No Prior Opt-In' : '无事前同意'} · {c.sourceStatement}
                         </p>
                       </div>
                       <span
@@ -534,7 +593,7 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
 
             <section className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
               <h2 className="text-base font-semibold text-ink">{isEn ? 'Create Sequence Draft' : '新建合规跟进序列草稿'}</h2>
-              <form method="POST" action="/api/r3r4/d6-f7" className="mt-4 space-y-3">
+              <ActionForm method="POST" action="/api/r3r4/d6-f7" className="mt-4 space-y-3">
                 <input type="hidden" name="action" value="create_sequence" />
                 <input type="hidden" name="returnTo" value="/marketing/outreach" />
                 <input
@@ -570,10 +629,10 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                       defaultValue="1"
                       className="block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm font-normal text-ink"
                     >
-                      <option value="1">Stage 1 (max 20/day)</option>
-                      <option value="2">Stage 2 (max 50/day)</option>
-                      <option value="3">Stage 3 (max 100/day)</option>
-                      <option value="4">Stage 4 (max 200/day)</option>
+                      <option value="1">{isEn ? 'Stage 1 (max 20/day)' : '阶段 1（每日最多 20）'}</option>
+                      <option value="2">{isEn ? 'Stage 2 (max 50/day)' : '阶段 2（每日最多 50）'}</option>
+                      <option value="3">{isEn ? 'Stage 3 (max 100/day)' : '阶段 3（每日最多 100）'}</option>
+                      <option value="4">{isEn ? 'Stage 4 (max 200/day)' : '阶段 4（每日最多 200）'}</option>
                     </select>
                   </label>
                 </div>
@@ -591,12 +650,12 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                 >
                   {isEn ? 'Save as Draft (Requires Human Confirmation)' : '保存为草稿（需首封人工确认后启用）'}
                 </button>
-              </form>
+              </ActionForm>
             </section>
 
             <section className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
               <h2 className="text-base font-semibold text-ink">{isEn ? 'Immediate Unsubscribe Suppression (F7-03)' : '退订即时全局抑制登记（F7-03）'}</h2>
-              <form method="POST" action="/api/r3r4/d6-f7" className="mt-3 flex flex-wrap items-center gap-2">
+              <ActionForm method="POST" action="/api/r3r4/d6-f7" className="mt-3 flex flex-wrap items-center gap-2">
                 <input type="hidden" name="action" value="record_unsubscribe" />
                 <input type="hidden" name="returnTo" value="/marketing/outreach" />
                 <input
@@ -615,7 +674,7 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                 >
                   {isEn ? 'Suppress Email' : '立即加入退订抑制'}
                 </button>
-              </form>
+              </ActionForm>
             </section>
           </div>
         </div>

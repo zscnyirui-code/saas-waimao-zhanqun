@@ -103,13 +103,16 @@
     },
     "endpointUnwiredNotice": "Note: The server material intake persistence endpoint (/api/onboarding/sources) is not yet connected. New submissions are queued locally in this session and have not been stored in the database.",
     "dedupeSkippedPrefix": "Skipped duplicate source (idempotent deduplication, no duplicate job created): matches existing item",
+    "sameFileNotice": "{name} is the same file as {ref} already in the list. No second copy was stored.",
     "submitAddedAnnouncement": "Registered import source:",
     "loadError": "Unable to sync the server import queue right now. No synthetic records are shown.",
     "reloadAction": "Reload import queue",
     "submitError": {
       "login": "Your session expired before this source could be submitted. Sign in again to continue.",
       "forbidden": "Your account does not have permission to submit onboarding materials.",
-      "failed": "The server could not create this import job right now. Nothing was stored; please retry later."
+      "failed": "The server could not create this import job right now. Nothing was stored; please retry later.",
+      "virus": "This file was refused: the virus scanner found malware in it. Nothing was stored.",
+      "macro": "Workbooks with macros are not accepted. Save the file as .xlsx and upload it. Nothing was stored."
     },
     "queue": {
       "heading": "Material Import Task Queue",
@@ -135,7 +138,8 @@
         "conflict": "This file failed security scan, reached the retry limit, or already has a newer attempt.",
         "failed": "Parse retry service is currently unavailable (nothing persisted, state unchanged). Try again later."
       },
-      "factsProposed": "{count} candidate facts from this file are waiting for your review.",
+      "factsProposed": "{count} candidate facts from this file are waiting for your review. The file has not been virus-scanned.",
+      "factsProposedScanned": "{count} candidate facts from this file are waiting for your review. The file passed the virus scan.",
       "reviewFactsLink": "Review facts",
       "readCodes": {
         "UNREADABLE": "This file could not be read: it is damaged, password protected or uses an unsupported layout. Upload a corrected copy.",

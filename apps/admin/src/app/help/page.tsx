@@ -8,6 +8,7 @@ import type { HelpWorkbenchLocale } from './help-changelog-support-model'
 import { HelpChangelogSupportWorkbench } from './help-workbench'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
+import { TaskGuides } from './task-guides'
 
 export const dynamic = 'force-dynamic'
 
@@ -30,7 +31,10 @@ export default async function HelpCenterPage() {
 
   return (
     <AppShell current="/help" title={copy.pageTitle}>
-      <HelpChangelogSupportWorkbench key={scopeKey} locale={uiLocale} summaries={summaries} />
+      <div className="space-y-6">
+        <TaskGuides locale={uiLocale} copy={copy.taskGuides} />
+        <HelpChangelogSupportWorkbench key={scopeKey} locale={uiLocale} summaries={summaries} />
+      </div>
     </AppShell>
   )
 }

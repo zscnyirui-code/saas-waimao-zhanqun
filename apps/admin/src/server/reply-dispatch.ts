@@ -116,7 +116,7 @@ export async function dispatchQueuedAlert(db: Db, session: AdminSession, deliver
     const res = await tx.query<{ email: string | null }>(
       `UPDATE notification_delivery d SET provider = 'resend', attempts = d.attempts + 1, not_before = now() + interval '2 minutes'
         WHERE d.tenant_id = app_tenant_id() AND d.id = $1::uuid AND d.status = 'QUEUED' AND d.channel = 'EMAIL'
-          AND (d.provider IS NULL OR d.not_before <= now())
+          AND d.provider_message_id IS NULL AND (d.provider IS NULL OR d.not_before <= now())
           AND EXISTS (SELECT 1 FROM notification n WHERE n.tenant_id = d.tenant_id AND n.id = d.notification_id AND n.user_id = app_user_id())
           AND NOT EXISTS (SELECT 1 FROM suppression_list s JOIN user_account u ON lower(u.email) = s.email
                            WHERE s.tenant_id = d.tenant_id AND u.id = app_user_id())
