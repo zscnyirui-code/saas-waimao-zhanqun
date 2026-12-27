@@ -1,3 +1,4 @@
+import { isAppError } from '@platform/core'
 import { listArgs } from '@/components/list-cap'
 import { jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
@@ -32,6 +33,9 @@ export async function POST(request: Request): Promise<Response> {
     const quote = await createMerchantQuoteDraft(await getDb(), auth.session, parsed.data)
     return jsonOk({ quote }, 201)
   } catch (error) {
+    if (isAppError(error) && (error.details as { reason?: string } | undefined)?.reason === 'expired_validity') {
+      return jsonFailure('validation_failed', 422, { reason: 'expired_validity' })
+    }
     return archivedProductResponse(error) ?? mapRouteError(error)
   }
 }

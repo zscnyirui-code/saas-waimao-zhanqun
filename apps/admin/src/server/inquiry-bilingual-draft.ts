@@ -1,0 +1,514 @@
+// D3-01 / D3-02 / D3-03 受控双语回复起草与翻译服务（D-52）：
+// - 在 DB_ENTRY=admin（app_user）成员事务内校验 inquiry.view + inquiry.reply 权限及 SALES 仅看本人开关；
+// - 读取真实询盘报文、买家主体及租户已确认且未过期的事实账本（fact.status = 'CONFIRMED' 且 valid_until 未到期）；
+// - 支持按买家目标语种（en / es / de / fr / ar / zh-CN 等）与语气（SHORT / DETAILED / FOLLOW_UP）生成事实锚定正文，
+//   并按商户当前界面语种（en / zh-CN）生成无残留的双语核对译文；
+// - 严守 L1 人工确认铁律：未确认的价格与交期一律记入 pending_fields，以 author_type = 'AI' 持久化至 reply_draft 并写审计日志。
+
+import { AppError, type FactValue, formatFactValue, isFactUsable, type Role, type SiteLocale } from '@platform/core'
+import type { Db } from '@platform/db'
+import { z } from 'zod'
+import type { MerchantReplyDraftView, pendingFieldSchema } from '@/server/merchant-inquiries-workbench'
+import type { AdminSession } from '@/server/session'
+
+const LANGUAGE_RE = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/
+const GROUP_SEP_CLASS = String.raw`[.,'’\u00A0\u202F\u2009\u2007]`
+const QUANTITY_NUMERAL_SRC = String.raw`(?:\d{1,3}(?:${GROUP_SEP_CLASS}\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?)`
+const QUANTITY_UNIT_SRC = '(?:pcs|pieces|units|unidades|st[uü]ck|stk|sets|قطعة|وحدة|proyectores|luminaires|pi[eè]ces|台|件|套)'
+const QUANTITY_WITH_UNIT_RE = new RegExp(
+  String.raw`(?<![\p{Script=Latin}\p{N}])(?<!\d${GROUP_SEP_CLASS})(${QUANTITY_NUMERAL_SRC})\s*(${QUANTITY_UNIT_SRC})(?![\p{Script=Latin}\p{N}])`,
+  'giu',
+)
+
+export type ReplyDraftTone = 'SHORT' | 'DETAILED' | 'FOLLOW_UP'
+export type MerchantTranslationLocale = 'zh-CN' | 'en' | 'vi'
+type PendingFieldItem = z.infer<typeof pendingFieldSchema>
+
+export const generateReplyDraftSchema = z.strictObject({
+  mode: z.literal('generate').optional(),
+  language: z.string().regex(LANGUAGE_RE).optional(),
+  tone: z.enum(['SHORT', 'DETAILED', 'FOLLOW_UP']).optional(),
+  uiLocale: z.enum(['zh-CN', 'en', 'vi']).optional(),
+  translationLocale: z.enum(['zh-CN', 'en', 'vi']).nullable().optional(),
+})
+
+export type GenerateReplyDraftInput = z.infer<typeof generateReplyDraftSchema>
+
+interface UsableTenantFact {
+  readonly id: string
+  readonly attributeKey: string
+  readonly buyerFormatted: string
+  readonly merchantFormatted: string
+}
+
+function toSiteLocale(raw: string): SiteLocale {
+  const lower = raw.trim().toLowerCase()
+  if (lower.startsWith('es')) return 'es'
+  if (lower.startsWith('de')) return 'de'
+  if (lower.startsWith('fr')) return 'fr'
+  if (lower.startsWith('ar')) return 'ar'
+  if (lower === 'zh-tw' || lower === 'zh-hk') return 'zh-TW'
+  if (lower.startsWith('zh')) return 'zh-CN'
+  if (lower.startsWith('pt')) return 'pt'
+  if (lower.startsWith('ru')) return 'ru'
+  if (lower.startsWith('ja')) return 'ja'
+  if (lower.startsWith('ko')) return 'ko'
+  if (lower.startsWith('th')) return 'th'
+  return 'en'
+}
+
+function humanizeAttributeKey(attributeKey: string): string {
+  return attributeKey.replace(/_/g, ' ').trim()
+}
+
+function safeFormatFactValue(raw: unknown, locale: SiteLocale): string {
+  if (raw && typeof raw === 'object') {
+    const obj = raw as Record<string, unknown>
+    if (typeof obj.t === 'string') {
+      try {
+        const formatted = formatFactValue(raw as FactValue, locale).trim()
+        if (formatted) return formatted
+      } catch {
+        // Fall through to structural extraction if value shape is non-standard
+      }
+    }
+    if (typeof obj.text === 'string' && obj.text.trim()) return obj.text.trim()
+    if (typeof obj.n === 'number' && Number.isFinite(obj.n)) return String(obj.n)
+    if (typeof obj.b === 'boolean') return obj.b ? (locale === 'zh-CN' ? '是' : 'Yes') : locale === 'zh-CN' ? '否' : 'No'
+    if (Array.isArray(obj.list) && obj.list.length > 0) return obj.list.map(String).join(', ')
+  }
+  if (typeof raw === 'string') return raw.trim()
+  if (typeof raw === 'number' || typeof raw === 'boolean') return String(raw)
+  return ''
+}
+
+function extractQuantities(message: string, intakeQuantity: string | null): string[] {
+  const found: string[] = []
+  for (const match of message.matchAll(QUANTITY_WITH_UNIT_RE)) {
+    const text = match[0]?.trim()
+    if (text) found.push(text)
+  }
+  if (found.length > 0) return [...new Set(found)]
+  if (intakeQuantity?.trim()) return [intakeQuantity.trim()]
+  return []
+}
+
+function sanitizeMessageFocus(message: string, maxLen = 140): string {
+  const compact = message
+    .replace(/[\r\n\t]+/g, ' ')
+    .replace(/[<>]/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim()
+  if (!compact) return ''
+  return compact.length <= maxLen ? compact : `${compact.slice(0, maxLen - 1).trimEnd()}…`
+}
+
+function buildPendingCommercialFields(facts: readonly UsableTenantFact[], merchantLocale: MerchantTranslationLocale): PendingFieldItem[] {
+  const isZh = merchantLocale === 'zh-CN'
+  const fields: PendingFieldItem[] = [
+    {
+      key: 'unit_price',
+      kind: 'PRICE',
+      label: isZh ? '单价与起订量确认' : 'Unit price & MOQ confirmation',
+    },
+  ]
+  const hasConfirmedLeadTime = facts.some((f) => /lead_time|delivery_days|production_days/i.test(f.attributeKey))
+  if (!hasConfirmedLeadTime) {
+    fields.push({
+      key: 'lead_time',
+      kind: 'LEAD_TIME',
+      label: isZh ? '生产与交货期确认' : 'Production & delivery lead time confirmation',
+    })
+  }
+  return fields
+}
+
+function composeBuyerSubject(params: {
+  readonly buyerLocale: SiteLocale
+  readonly tone: ReplyDraftTone
+  readonly buyerDisplay: string
+  readonly companyDisplay: string | null
+}): string {
+  const target = params.companyDisplay ? `${params.buyerDisplay} (${params.companyDisplay})` : params.buyerDisplay
+  const isFollowUp = params.tone === 'FOLLOW_UP'
+
+  switch (params.buyerLocale) {
+    case 'es':
+      return isFollowUp ? `Seguimiento: Consulta de ${target}` : `Re: Consulta comercial de ${target}`
+    case 'de':
+      return isFollowUp ? `Nachfrage zu Ihrer Anfrage – ${target}` : `AW: Anfrage von ${target}`
+    case 'fr':
+      return isFollowUp ? `Suivi : Demande de ${target}` : `Re : Demande commerciale de ${target}`
+    case 'ar':
+      return isFollowUp ? `متابعة: استفسار من ${target}` : `رد: استفسار تجاري من ${target}`
+    case 'zh-CN':
+    case 'zh-TW':
+      return isFollowUp ? `跟进确认：来自 ${target} 的项目询盘` : `回复：来自 ${target} 的询盘`
+    default:
+      return isFollowUp ? `Follow-up: Inquiry from ${target}` : `Re: Inquiry from ${target}`
+  }
+}
+
+function composeBuyerBody(params: {
+  readonly buyerLocale: SiteLocale
+  readonly tone: ReplyDraftTone
+  readonly buyerName: string
+  readonly sellerName: string
+  readonly quantities: readonly string[]
+  readonly focusSnippet: string
+  readonly facts: readonly UsableTenantFact[]
+}): string {
+  const qtyNote = params.quantities.length > 0 ? params.quantities.join(', ') : null
+  const factBullets = params.facts.map((f) => `- ${humanizeAttributeKey(f.attributeKey)}: ${f.buyerFormatted}`).join('\n')
+
+  switch (params.buyerLocale) {
+    case 'es': {
+      const reqRef = qtyNote ? ` (${qtyNote})` : ''
+      const excerpt = params.focusSnippet ? `\nReferencia de su solicitud: "${params.focusSnippet}"` : ''
+      const factsSection = factBullets ? `\n\nDatos verificados de fábrica y cumplimiento:\n${factBullets}` : ''
+      if (params.tone === 'SHORT') {
+        return `Hola ${params.buyerName},\n\nGracias por su consulta${reqRef}. Hemos revisado sus requisitos.${factsSection}\n\nPrecio unitario y plazo de entrega pendientes de confirmación final: [TBD].\n\nAtentamente,\n${params.sellerName}`
+      }
+      if (params.tone === 'FOLLOW_UP') {
+        return `Hola ${params.buyerName},\n\nDamos seguimiento a su consulta${reqRef} para confirmar sus especificaciones objetivo y puerto de destino.${excerpt}${factsSection}\n\nPrecio unitario y plazo de entrega sujetos a confirmación comercial: [TBD].\n\nQuedamos atentos a sus comentarios,\n${params.sellerName}`
+      }
+      return `Hola ${params.buyerName},\n\nGracias por contactar a ${params.sellerName}. Hemos revisado detenidamente su consulta${reqRef}.${excerpt}${factsSection}\n\nTérminos comerciales pendientes de validación final (precio unitario / MOQ y plazo de producción): [TBD]. Por favor confirme Incoterm preferido y puerto de destino para emitir la cotización formal.\n\nCordialmente,\n${params.sellerName}`
+    }
+    case 'de': {
+      const reqRef = qtyNote ? ` (${qtyNote})` : ''
+      const excerpt = params.focusSnippet ? `\nBezug auf Ihre Anfrage: "${params.focusSnippet}"` : ''
+      const factsSection = factBullets ? `\n\nGeprüfte Produkt- und Werksangaben:\n${factBullets}` : ''
+      if (params.tone === 'SHORT') {
+        return `Guten Tag ${params.buyerName},\n\nvielen Dank für Ihre Anfrage${reqRef}. Wir haben Ihre Anforderungen geprüft.${factsSection}\n\nStückpreis und Lieferzeit stehen unter Vorbehalt der finalen Bestätigung: [TBD].\n\nMit freundlichen Grüßen\n${params.sellerName}`
+      }
+      if (params.tone === 'FOLLOW_UP') {
+        return `Guten Tag ${params.buyerName},\n\nwir möchten kurz zu Ihrer Anfrage${reqRef} nachfragen und uns nach Ihrer Rückmeldung zu den Zielspezifikationen erkundigen.${excerpt}${factsSection}\n\nStückpreis und Lieferzeit nach finaler Freigabe: [TBD].\n\nMit freundlichen Grüßen\n${params.sellerName}`
+      }
+      return `Guten Tag ${params.buyerName},\n\nvielen Dank für Ihre Anfrage${reqRef} an ${params.sellerName}.${excerpt}${factsSection}\n\nStückpreis, Mindestbestellmenge und Lieferzeit bedürfen vor Versand noch der abschließenden kaufmännischen Bestätigung: [TBD]. Bitte teilen Sie uns Ihren gewünschten Incoterm und Zielhafen mit.\n\nMit freundlichen Grüßen\n${params.sellerName}`
+    }
+    case 'fr': {
+      const reqRef = qtyNote ? ` (${qtyNote})` : ''
+      const excerpt = params.focusSnippet ? `\nRéférence de votre demande : "${params.focusSnippet}"` : ''
+      const factsSection = factBullets ? `\n\nInformations vérifiées d'usine et de conformité :\n${factBullets}` : ''
+      if (params.tone === 'SHORT') {
+        return `Bonjour ${params.buyerName},\n\nMerci pour votre demande${reqRef}. Nous avons examiné votre besoin.${factsSection}\n\nPrix unitaire et délai de livraison en attente de confirmation finale : [TBD].\n\nCordialement,\n${params.sellerName}`
+      }
+      if (params.tone === 'FOLLOW_UP') {
+        return `Bonjour ${params.buyerName},\n\nNous revenons vers vous concernant votre demande${reqRef} afin de confirmer vos spécifications et votre calendrier de livraison.${excerpt}${factsSection}\n\nPrix unitaire et délai sous réserve de validation commerciale : [TBD].\n\nCordialement,\n${params.sellerName}`
+      }
+      return `Bonjour ${params.buyerName},\n\nMerci d'avoir contacté ${params.sellerName} au sujet de votre projet${reqRef}.${excerpt}${factsSection}\n\nLes conditions commerciales (prix unitaire / MOQ et délai de fabrication) restent à confirmer avant envoi : [TBD]. Merci de préciser l'Incoterm souhaité et le port de destination.\n\nCordialement,\n${params.sellerName}`
+    }
+    case 'ar': {
+      const reqRef = qtyNote ? ` (${qtyNote})` : ''
+      const excerpt = params.focusSnippet ? `\nملخص طلبكم: "${params.focusSnippet}"` : ''
+      const factsSection = factBullets ? `\n\nالبيانات والمواصفات المعتمدة لدينا:\n${factBullets}` : ''
+      if (params.tone === 'SHORT') {
+        return `مرحباً ${params.buyerName}،\n\nشكراً لاستفساركم${reqRef}. لقد راجعنا متطلباتكم.${factsSection}\n\nسعر الوحدة ومدة التسليم قيد التأكيد النهائي: [TBD].\n\nمع خالص التحية،\n${params.sellerName}`
+      }
+      if (params.tone === 'FOLLOW_UP') {
+        return `مرحباً ${params.buyerName}،\n\nنتابع معكم بخصوص استفساركم${reqRef} للتأكد من المواصفات المطلوبة وميناء الوصول.${excerpt}${factsSection}\n\nسعر الوحدة ومدة التوريد بانتظار الاعتماد التجاري: [TBD].\n\nمع خالص التحية،\n${params.sellerName}`
+      }
+      return `مرحباً ${params.buyerName}،\n\nشكراً لتواصلكم مع ${params.sellerName} بخصوص طلبكم${reqRef}.${excerpt}${factsSection}\n\nيرجى ملاحظة أن سعر الوحدة والحد الأدنى للطلب ومدة التسليم قيد المراجعة النهائية: [TBD]. يرجى تأكيد شروط الشحن (Incoterms) وميناء الوصول لإعداد عرض السعر الرسمي.\n\nمع خالص التحية،\n${params.sellerName}`
+    }
+    case 'zh-CN':
+    case 'zh-TW': {
+      const reqRef = qtyNote ? `（需求数量：${qtyNote}）` : ''
+      const excerpt = params.focusSnippet ? `\n询盘要点摘录：“${params.focusSnippet}”` : ''
+      const factsSection = factBullets ? `\n\n已核实工厂与产品资质参数：\n${factBullets}` : ''
+      if (params.tone === 'SHORT') {
+        return `您好 ${params.buyerName}：\n\n感谢您的询盘${reqRef}，我们已核对您的项目需求。${factsSection}\n\n单价与交货期需人工最终确认：[TBD]。\n\n此致\n${params.sellerName}`
+      }
+      if (params.tone === 'FOLLOW_UP') {
+        return `您好 ${params.buyerName}：\n\n跟进您此前的询盘${reqRef}，期待确认目标规格与目的港安排。${excerpt}${factsSection}\n\n单价与交货期以最终商务核实为准：[TBD]。\n\n此致\n${params.sellerName}`
+      }
+      return `您好 ${params.buyerName}：\n\n感谢联系 ${params.sellerName}，我们已详细审阅您的询盘${reqRef}。${excerpt}${factsSection}\n\n单价、起订量及生产交期需人工核实后生效：[TBD]。请告知目标贸易术语（Incoterms）与目的港以便出具正式报价。\n\n此致\n${params.sellerName}`
+    }
+    default: {
+      const reqRef = qtyNote ? ` (${qtyNote})` : ''
+      const excerpt = params.focusSnippet ? `\nInquiry requirement noted: "${params.focusSnippet}"` : ''
+      const factsSection = factBullets ? `\n\nVerified factory & compliance facts:\n${factBullets}` : ''
+      if (params.tone === 'SHORT') {
+        return `Dear ${params.buyerName},\n\nThank you for your inquiry${reqRef}. We have reviewed your requirements.${factsSection}\n\nUnit price and lead time are pending final confirmation: [TBD].\n\nBest regards,\n${params.sellerName}`
+      }
+      if (params.tone === 'FOLLOW_UP') {
+        return `Dear ${params.buyerName},\n\nWe are following up on your inquiry${reqRef} to check whether you need any further technical details or target schedule adjustments.${excerpt}${factsSection}\n\nUnit price and delivery lead time remain subject to final confirmation: [TBD].\n\nBest regards,\n${params.sellerName}`
+      }
+      return `Dear ${params.buyerName},\n\nThank you for contacting ${params.sellerName} regarding your project${reqRef}.${excerpt}${factsSection}\n\nCommercial commitments (unit price, MOQ, and production lead time) are pending final verification: [TBD]. Could you confirm your preferred Incoterms and destination port so we can prepare a formal quotation?\n\nBest regards,\n${params.sellerName}`
+    }
+  }
+}
+
+function composeMerchantTranslation(params: {
+  readonly merchantLocale: MerchantTranslationLocale
+  readonly buyerLanguage: string
+  readonly tone: ReplyDraftTone
+  readonly buyerName: string
+  readonly companyDisplay: string | null
+  readonly quantities: readonly string[]
+  readonly focusSnippet: string
+  readonly facts: readonly UsableTenantFact[]
+  readonly pendingFields: readonly PendingFieldItem[]
+}): string {
+  const buyerLabel = params.companyDisplay ? `${params.buyerName} (${params.companyDisplay})` : params.buyerName
+
+  if (params.merchantLocale === 'zh-CN') {
+    const toneName = params.tone === 'SHORT' ? '简洁确认' : params.tone === 'FOLLOW_UP' ? '跟进催单' : '详细工程回复'
+    const qtyText = params.quantities.length > 0 ? `提及数量：${params.quantities.join('、')}；` : ''
+    const focusText = params.focusSnippet ? `买家来信要点：“${params.focusSnippet}”；` : ''
+    const factsText =
+      params.facts.length > 0
+        ? `已引用核实事实：${params.facts.map((f) => `${humanizeAttributeKey(f.attributeKey)}=${f.merchantFormatted}`).join('；')}`
+        : '当前无已确认事实引用'
+    const pendingText = params.pendingFields.map((p) => p.label).join('、')
+    return `【中文对照译文 · ${toneName} · 目标语种 ${params.buyerLanguage}】致 ${buyerLabel}：已接收并核对项目询盘（${qtyText}${focusText}${factsText}）。待人工确认商业条款：[${pendingText}]（发送前须人工填清并确认）。`
+  }
+
+  const toneLabel = params.tone === 'SHORT' ? 'Concise confirmation' : params.tone === 'FOLLOW_UP' ? 'Follow-up' : 'Detailed technical reply'
+  const qtyPart = params.quantities.length > 0 ? `Requested volume: ${params.quantities.join(', ')}. ` : ''
+  const focusPart = params.focusSnippet ? `Buyer inquiry summary: "${params.focusSnippet}". ` : ''
+  const factsPart =
+    params.facts.length > 0
+      ? `Cited confirmed facts: ${params.facts.map((f) => `${humanizeAttributeKey(f.attributeKey)} = ${f.merchantFormatted}`).join('; ')}. `
+      : 'No confirmed workspace facts cited. '
+  const pendingPart = params.pendingFields.map((p) => p.label).join(', ')
+  return `[Merchant English translation (${toneLabel} -> ${params.buyerLanguage})] To ${buyerLabel}: ${qtyPart}${focusPart}${factsPart}Pending manual verification before send: [${pendingPart}].`
+}
+
+export async function generateMerchantInquiryBilingualDraft(
+  db: Db,
+  session: AdminSession,
+  inquiryId: string,
+  input: GenerateReplyDraftInput,
+): Promise<{ readonly draft: MerchantReplyDraftView }> {
+  return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
+    const memberRes = await tx.query<{
+      role: Role
+      can_view: boolean
+      can_reply: boolean
+      sales_own_only: boolean
+      legal_name: string
+      display_name_zh: string | null
+    }>(
+      `SELECT m.role,
+              app_member_can(app_tenant_id(), 'inquiry.view', 'read') AS can_view,
+              app_member_can(app_tenant_id(), 'inquiry.reply', 'write') AS can_reply,
+              t.sales_sees_own_inquiries_only AS sales_own_only,
+              t.legal_name,
+              t.display_name_zh
+         FROM membership m
+         JOIN tenant t ON t.id = m.tenant_id
+        WHERE m.tenant_id = app_tenant_id()
+          AND m.user_id = app_user_id()
+          AND m.status = 'ACTIVE'
+          AND t.status IN ('ONBOARDING', 'ACTIVE')`,
+    )
+    const ctx = memberRes.rows[0]
+    if (!ctx?.can_view || !ctx.can_reply) {
+      throw new AppError('forbidden', 'insufficient permission to draft inquiry reply')
+    }
+
+    const inqRes = await tx.query<{
+      id: string
+      buyer_name: string | null
+      buyer_company: string | null
+      language: string | null
+      message: string
+      assignee_id: string | null
+      requested_quantity: string | null
+    }>(
+      `SELECT id,
+              buyer_name,
+              buyer_company,
+              language,
+              message,
+              assignee_id,
+              CASE
+                WHEN jsonb_typeof(intake_signals->'requestedQuantity') = 'number'
+                THEN intake_signals->>'requestedQuantity'
+                ELSE NULL
+              END AS requested_quantity
+         FROM inquiry
+        WHERE tenant_id = app_tenant_id()
+          AND id = $1::uuid
+          AND is_test = false
+        FOR UPDATE`,
+      [inquiryId],
+    )
+    const inq = inqRes.rows[0]
+    if (!inq) throw new AppError('not_found', 'inquiry not found')
+    if (ctx.role === 'SALES' && ctx.sales_own_only && inq.assignee_id !== session.userId) {
+      throw new AppError('forbidden', 'inquiry is not assigned to current sales member')
+    }
+
+    const targetLanguage = (input.language ?? inq.language ?? 'en').trim() || 'en'
+    const buyerSiteLocale = toSiteLocale(targetLanguage)
+    const tone: ReplyDraftTone = input.tone ?? 'DETAILED'
+    const merchantLocale: MerchantTranslationLocale = input.translationLocale ?? input.uiLocale ?? 'zh-CN'
+    const merchantSiteLocale: SiteLocale = merchantLocale === 'zh-CN' ? 'zh-CN' : 'en'
+
+    const utcToday = new Date().toISOString().slice(0, 10)
+    const factsRes = await tx.query<{
+      id: string
+      attribute_key: string
+      value: unknown
+      status: 'DRAFT' | 'CONFIRMED' | 'REJECTED' | 'EXPIRED' | 'SUPERSEDED'
+      valid_until: string | null
+    }>(
+      `SELECT id,
+              attribute_key,
+              value,
+              status,
+              to_char(valid_until, 'YYYY-MM-DD') AS valid_until
+         FROM fact
+        WHERE tenant_id = app_tenant_id()
+          AND status = 'CONFIRMED'
+          AND (valid_until IS NULL OR valid_until > (now() AT TIME ZONE 'UTC')::date)
+        ORDER BY updated_at DESC, id ASC
+        LIMIT 8`,
+    )
+
+    const usableFacts: UsableTenantFact[] = []
+    for (const row of factsRes.rows) {
+      if (!isFactUsable({ status: row.status, valid_until: row.valid_until }, utcToday)) continue
+      const buyerFormatted = safeFormatFactValue(row.value, buyerSiteLocale)
+      const merchantFormatted = safeFormatFactValue(row.value, merchantSiteLocale)
+      if (!buyerFormatted) continue
+      usableFacts.push({
+        id: row.id,
+        attributeKey: row.attribute_key,
+        buyerFormatted,
+        merchantFormatted: merchantFormatted || buyerFormatted,
+      })
+    }
+
+    const buyerFallback =
+      buyerSiteLocale === 'es'
+        ? 'Cliente'
+        : buyerSiteLocale === 'de'
+          ? 'Interessent'
+          : buyerSiteLocale === 'fr'
+            ? 'Client'
+            : buyerSiteLocale === 'ar'
+              ? 'العميل'
+              : buyerSiteLocale === 'zh-CN' || buyerSiteLocale === 'zh-TW'
+                ? '客户'
+                : 'Customer'
+    const buyerName = inq.buyer_name?.trim() || buyerFallback
+    const companyDisplay = inq.buyer_company?.trim() || null
+    const sellerName = buyerSiteLocale === 'zh-CN' || buyerSiteLocale === 'zh-TW' ? ctx.display_name_zh?.trim() || ctx.legal_name : ctx.legal_name
+
+    const quantities = extractQuantities(inq.message, inq.requested_quantity)
+    const focusSnippet = sanitizeMessageFocus(inq.message)
+    const pendingFields = buildPendingCommercialFields(usableFacts, merchantLocale)
+
+    const subject = composeBuyerSubject({
+      buyerLocale: buyerSiteLocale,
+      tone,
+      buyerDisplay: buyerName,
+      companyDisplay,
+    }).slice(0, 500)
+
+    const body = composeBuyerBody({
+      buyerLocale: buyerSiteLocale,
+      tone,
+      buyerName,
+      sellerName,
+      quantities,
+      focusSnippet,
+      facts: usableFacts,
+    }).slice(0, 20_000)
+
+    const translation = composeMerchantTranslation({
+      merchantLocale,
+      buyerLanguage: targetLanguage,
+      tone,
+      buyerName,
+      companyDisplay,
+      quantities,
+      focusSnippet,
+      facts: usableFacts,
+      pendingFields,
+    }).slice(0, 40_000)
+
+    const existingRes = await tx.query<{ id: string; author_type: string }>(
+      `SELECT id, author_type
+         FROM reply_draft
+        WHERE tenant_id = app_tenant_id()
+          AND inquiry_id = $1::uuid
+          AND status = 'DRAFT'
+        ORDER BY updated_at DESC
+        LIMIT 1
+        FOR UPDATE`,
+      [inquiryId],
+    )
+    const existing = existingRes.rows[0]
+    const pendingJson = JSON.stringify(pendingFields)
+    let draftId = ''
+
+    if (existing && existing.author_type === 'AI') {
+      draftId = existing.id
+      await tx.query(
+        `UPDATE reply_draft
+            SET tone = $2,
+                language = $3,
+                subject = $4,
+                body = $5,
+                translation = $6,
+                translation_locale = $7,
+                pending_fields = $8::jsonb
+          WHERE tenant_id = app_tenant_id() AND id = $1::uuid`,
+        [draftId, tone, targetLanguage, subject, body, translation, merchantLocale, pendingJson],
+      )
+    } else {
+      if (existing) {
+        // trg_reply_draft_guard forbids mutating author_type on an existing USER draft; retire it cleanly first
+        await tx.query(`UPDATE reply_draft SET status = 'DISCARDED' WHERE tenant_id = app_tenant_id() AND id = $1::uuid`, [existing.id])
+      }
+      const ins = await tx.query<{ id: string }>(
+        `INSERT INTO reply_draft (
+           tenant_id, inquiry_id, author_type, tone, language, subject, body, translation, translation_locale, pending_fields, created_by
+         ) VALUES (
+           app_tenant_id(), $1::uuid, 'AI', $2, $3, $4, $5, $6, $7, $8::jsonb, app_user_id()
+         ) RETURNING id`,
+        [inquiryId, tone, targetLanguage, subject, body, translation, merchantLocale, pendingJson],
+      )
+      draftId = ins.rows[0]?.id ?? ''
+    }
+
+    await tx.query(
+      `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
+       VALUES (
+         app_tenant_id(),
+         'USER',
+         app_user_id(),
+         'inquiry.bilingual_reply_drafted',
+         'INQUIRY',
+         $1::uuid,
+         jsonb_build_object(
+           'draftId', $2::text,
+           'language', $3::text,
+           'tone', $4::text,
+           'translationLocale', $5::text,
+           'referencedFactCount', $6::int
+         )
+       )`,
+      [inquiryId, draftId, targetLanguage, tone, merchantLocale, usableFacts.length],
+    )
+
+    return {
+      draft: {
+        id: draftId,
+        status: 'DRAFT',
+        tone,
+        language: targetLanguage,
+        subject,
+        body,
+        translation,
+        translationLocale: merchantLocale,
+        pendingFields,
+        sentVia: null,
+        sentAtIso: null,
+      },
+    }
+  })
+}

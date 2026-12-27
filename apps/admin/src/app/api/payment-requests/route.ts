@@ -1,6 +1,6 @@
 import { isAppError } from '@platform/core'
 import { pageNumber } from '@/components/list-cap'
-import { jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
+import { type ApiFailureCode, jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import {
   createMerchantPaymentRequest,
@@ -12,6 +12,16 @@ import {
 } from '@/server/merchant-quotes-payments'
 
 export const dynamic = 'force-dynamic'
+
+const HANDLED_FAILURE_CODES: ReadonlySet<string> = new Set<ApiFailureCode>([
+  'unauthenticated',
+  'forbidden',
+  'invalid_input',
+  'not_found',
+  'conflict',
+  'precondition_failed',
+  'validation_failed',
+])
 
 export async function GET(request: Request): Promise<Response> {
   try {
@@ -44,7 +54,10 @@ export async function POST(request: Request): Promise<Response> {
       return jsonFailure('conflict', 409, { reason: PAYMENT_REQUEST_EXISTS })
     }
     if (isAppError(error) && (error.details as { reason?: string } | undefined)?.reason === PAYMENT_LINK_HOST_NOT_ALLOWED) {
-      return jsonFailure('invalid_input', 400, { reason: PAYMENT_LINK_HOST_NOT_ALLOWED })
+      return jsonFailure('invalid_input', 400, { ...(error.details as Record<string, unknown>), reason: PAYMENT_LINK_HOST_NOT_ALLOWED })
+    }
+    if (isAppError(error) && HANDLED_FAILURE_CODES.has(error.code) && error.details && typeof error.details === 'object' && !Array.isArray(error.details)) {
+      return jsonFailure(error.code as ApiFailureCode, undefined, error.details as Record<string, unknown>)
     }
     return mapRouteError(error)
   }

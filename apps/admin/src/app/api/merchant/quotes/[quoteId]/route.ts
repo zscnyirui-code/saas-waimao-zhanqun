@@ -1,3 +1,4 @@
+import { isAppError } from '@platform/core'
 import { isValidUuid, jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { updateMerchantQuoteDraft, updateQuoteDraftSchema } from '@/server/merchant-quotes-payments'
@@ -32,6 +33,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ qu
     const { quote } = await readMerchantQuoteEditorSnapshot(db, auth.session, quoteId)
     return jsonOk({ quote })
   } catch (error) {
+    if (isAppError(error) && (error.details as { reason?: string } | undefined)?.reason === 'expired_validity') {
+      return jsonFailure('validation_failed', 422, { reason: 'expired_validity' })
+    }
     return archivedProductResponse(error) ?? mapRouteError(error)
   }
 }
