@@ -137,6 +137,11 @@
     "transfer": {
       "beneficiaryTitle": "Designated Corporate Beneficiary Account",
       "beneficiaryUnconfigured": "Corporate beneficiary bank details are pending finance issuance. If you already received offline remittance instructions, submit your reference number and bank slip below.",
+      "beneficiarySwiftLabel": "SWIFT / BIC",
+      "beneficiaryCurrencyLabel": "Account currency",
+      "remittanceCodeLabel": "Your remittance code (put it in the payment memo):",
+      "remittanceCodeMissing": "Your remittance code appears after you confirm your wallet currency. Do that before you send money.",
+      "chooseCurrency": "Choose wallet currency",
       "beneficiaryNameLabel": "Beneficiary Name",
       "beneficiaryBankLabel": "Beneficiary Bank",
       "beneficiaryAccountLabel": "Account Number",

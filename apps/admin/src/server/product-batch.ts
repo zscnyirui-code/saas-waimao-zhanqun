@@ -31,7 +31,7 @@ export const batchPublishSchema = z.strictObject({
     .max(200),
 })
 
-/** All rows or none: an existing SKU or slug refuses the whole batch. */
+/** All rows or none: an existing SKU or slug refuses the whole batch. Rows are stored as drafts: their specs are not confirmed yet. */
 export function publishProductBatch(db: Db, session: AdminSession, input: z.infer<typeof batchPublishSchema>) {
   return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
     const perm = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'product.manage', 'write') AS allowed`)
@@ -43,7 +43,7 @@ export function publishProductBatch(db: Db, session: AdminSession, input: z.infe
     for (const item of input.items) {
       const inserted = await tx.query<{ id: string }>(
         `INSERT INTO product (tenant_id, sku, model_no, name_zh, slug, status)
-         VALUES (app_tenant_id(), $1, $2, $3, $4, 'ACTIVE') ON CONFLICT DO NOTHING RETURNING id`,
+         VALUES (app_tenant_id(), $1, $2, $3, $4, 'DRAFT') ON CONFLICT DO NOTHING RETURNING id`,
         [item.sku, item.modelNo, item.nameZh, item.slug],
       )
       const id = inserted.rows[0]?.id
@@ -66,7 +66,7 @@ export function publishProductBatch(db: Db, session: AdminSession, input: z.infe
       }
       await tx.query(
         `INSERT INTO product_revision (tenant_id, product_id, revision, snapshot, author_type, author_id)
-         VALUES (app_tenant_id(), $1::uuid, 1, jsonb_build_object('nameZh', $2::text, 'slug', $3::text, 'status', 'ACTIVE'), 'USER', app_user_id())`,
+         VALUES (app_tenant_id(), $1::uuid, 1, jsonb_build_object('nameZh', $2::text, 'slug', $3::text, 'status', 'DRAFT'), 'USER', app_user_id())`,
         [id, item.nameZh, item.slug],
       )
       await tx.query(

@@ -53,7 +53,7 @@ export async function readPublishedRateVersions(tx: Tx): Promise<WalletRateSched
             i.input_price_per_mtok_micros::text AS input, i.output_price_per_mtok_micros::text AS output,
             i.cached_price_per_mtok_micros::text AS cached, i.unit_price_micros::text AS unit_price
        FROM price_list l JOIN price_item i ON i.price_list_id = l.id
-      WHERE l.status = 'PUBLISHED'
+      WHERE l.status = 'PUBLISHED' AND i.fee_type IS DISTINCT FROM 'KYB_CHECK' -- company verification is free
       ORDER BY l.effective_from, l.version, i.kind, i.code`,
   )
   // Oldest first, so each price is compared with the one the previous version set for the same code.

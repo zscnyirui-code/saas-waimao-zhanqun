@@ -216,6 +216,9 @@ const LIVE_INQ_COPY = {
     markQuoted: '标记已报价',
     markWon: '标记已成交',
     markSpam: '归档垃圾询盘',
+    quarantine: '隔离待复核',
+    quarantined: '已隔离，等待复核。隔离期间不会给买家发信；点“标记跟进中”可取消隔离。',
+    restoreFailed: '未恢复，请核对当前成员权限或稍后再试。',
     openQuoteWorkbench: '带上下文跳转报价工作台',
     persistedProcessing: '已认领接单并流转为「处理中」（服务端已落库）。',
     localStagePrefix: '已在当前工作台视图标记为「',
@@ -255,6 +258,9 @@ const LIVE_INQ_COPY = {
     markQuoted: 'Mark quoted',
     markWon: 'Mark won',
     markSpam: 'Archive as spam',
+    quarantine: 'Quarantine',
+    quarantined: 'Quarantined for review. Nothing is sent to the buyer meanwhile; Mark in progress takes it out again.',
+    restoreFailed: 'Not restored. Check your permission or try again.',
     openQuoteWorkbench: 'Open Quote Workbench with context',
     persistedProcessing: 'Inquiry claimed and moved to In progress (persisted on server).',
     localStagePrefix: 'Marked as "',
@@ -275,6 +281,7 @@ const LIVE_INQ_COPY = {
 
 interface FollowupOverride {
   readonly status: ConcreteInquiryStatus
+  readonly quarantined?: boolean
   readonly mine?: boolean
   readonly owner?: string
 }
@@ -620,14 +627,31 @@ export function SalesInquiriesDesktop({
   const statusLabel = (row: DesktopInquiryRow) =>
     row.quarantined && row.status === 'processing' ? (locale === 'en' ? 'Quarantined' : '待复核（已隔离）') : t.filters[row.status]
 
-  async function handleFollowupStatusTransition(targetStatus: ConcreteInquiryStatus) {
+  async function handleFollowupStatusTransition(target: ConcreteInquiryStatus | 'quarantine') {
+    // held for review: stored apart from spam, shown among the open inquiries
+    const quarantined = target === 'quarantine'
+    const targetStatus = quarantined ? 'processing' : target
     if (!selected || followupBusy) return
     setFollowupError(null)
     setFollowupReceipt(null)
 
-    if (targetStatus === 'processing' && liveEnabled && UUID_RE.test(selected.id)) {
+    if (!quarantined && targetStatus === 'processing' && liveEnabled && UUID_RE.test(selected.id)) {
       setFollowupBusy(true)
       try {
+        // claiming alone leaves a spam or quarantined inquiry where it is
+        if (selected.status === 'spam' || selected.quarantined) {
+          const released = await fetch(`/api/merchant/inquiries/${selected.id}/release`, {
+            method: 'POST',
+            mode: 'same-origin',
+            cache: 'no-store',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ sourceBox: 'quarantine', targetBox: 'inbox' }),
+          })
+          if (!released.ok) {
+            setFollowupError(lt.restoreFailed)
+            return
+          }
+        }
         const res = await fetch(`/api/merchant/inquiries/${selected.id}/assign`, {
           method: 'POST',
           mode: 'same-origin',
@@ -642,9 +666,11 @@ export function SalesInquiriesDesktop({
         const assignedOwner = locale === 'en' ? 'Assigned to you' : '本人接单'
         setStatusOverrides((prev) => ({
           ...prev,
-          [selected.id]: { status: 'processing', mine: true, owner: assignedOwner },
+          [selected.id]: { status: 'processing', quarantined: false, mine: true, owner: assignedOwner },
         }))
-        setLiveItems((prev) => (prev ? prev.map((r) => (r.id === selected.id ? { ...r, status: 'processing', mine: true, owner: assignedOwner } : r)) : prev))
+        setLiveItems((prev) =>
+          prev ? prev.map((r) => (r.id === selected.id ? { ...r, status: 'processing', quarantined: false, mine: true, owner: assignedOwner } : r)) : prev,
+        )
         setFollowupReceipt({ kind: 'persisted', text: lt.persistedProcessing })
         onInquiryStatusChange?.({ inquiryId: selected.id, status: 'processing', source: 'api_assign' })
       } catch {
@@ -662,7 +688,9 @@ export function SalesInquiriesDesktop({
       onInquiryStatusChange?.({ inquiryId: selected.id, status: targetStatus, source: 'local_stage' })
     }
 
-    const stored = ({ spam: 'SPAM', quoted: 'QUOTED', negotiating: 'NEGOTIATING', won: 'WON' } as Partial<Record<ConcreteInquiryStatus, string>>)[targetStatus]
+    const stored = quarantined
+      ? 'quarantine'
+      : ({ spam: 'SPAM', quoted: 'QUOTED', negotiating: 'NEGOTIATING', won: 'WON' } as Partial<Record<ConcreteInquiryStatus, string>>)[targetStatus]
     if (stored && liveEnabled && UUID_RE.test(selected.id)) {
       setFollowupBusy(true)
       try {
@@ -677,9 +705,9 @@ export function SalesInquiriesDesktop({
           setFollowupError(res.status === 409 ? lt.statusConflict : lt.statusFailed)
           return
         }
-        setStatusOverrides((prev) => ({ ...prev, [selected.id]: { ...prev[selected.id], status: targetStatus } }))
-        setLiveItems((prev) => (prev ? prev.map((r) => (r.id === selected.id ? { ...r, status: targetStatus } : r)) : prev))
-        setFollowupReceipt({ kind: 'persisted', text: lt.statusSaved })
+        setStatusOverrides((prev) => ({ ...prev, [selected.id]: { ...prev[selected.id], status: targetStatus, quarantined } }))
+        setLiveItems((prev) => (prev ? prev.map((r) => (r.id === selected.id ? { ...r, status: targetStatus, quarantined } : r)) : prev))
+        setFollowupReceipt({ kind: 'persisted', text: quarantined ? lt.quarantined : lt.statusSaved })
         onInquiryStatusChange?.({ inquiryId: selected.id, status: targetStatus, source: 'api_patch' })
       } catch {
         // 连不上服务器：洽谈中只留本次会话标记，回执写明尚未确认保存；其余状态报错
@@ -1365,6 +1393,17 @@ export function SalesInquiriesDesktop({
                       onClick={() => void handleFollowupStatusTransition('won')}
                     >
                       {lt.markWon}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant={selected.quarantined && selected.status === 'processing' ? 'default' : 'outline'}
+                      size="sm"
+                      className="min-h-11"
+                      aria-pressed={selected.quarantined === true && selected.status === 'processing'}
+                      data-inquiry-followup-action="status-quarantine"
+                      onClick={() => void handleFollowupStatusTransition('quarantine')}
+                    >
+                      {lt.quarantine}
                     </Button>
                     <Button
                       type="button"

@@ -1,5 +1,7 @@
 import { STAFF_ROLES, type StaffRole } from '@platform/core'
 import { mapOpsRouteError, opsJsonFailure, opsJsonOk, requireOpsApiStaff, requireOpsJsonMutation } from '@/server/ops-api-http'
+import { OpsWriteError } from '@/server/ops-finance-write'
+import { freshCode } from '@/server/ops-staff-admin'
 import { listOpsStaffDirectoryInDb, updateOpsStaffRoleInDb } from '../../../../../../../packages/db-repositories/src/ops-staff-auth-factor-repo.ts'
 
 export const dynamic = 'force-dynamic'
@@ -47,6 +49,9 @@ export async function POST(request: Request): Promise<Response> {
       return opsJsonFailure('invalid_input')
     }
 
+    // Raising a role is as strong as adding a person, so it asks for the same new code
+    await freshCode({ db: auth.db, staff: auth.staff, body: auth.body })
+
     const member = await updateOpsStaffRoleInDb(auth.db, {
       actorStaffId: auth.staff.staffId,
       targetStaffId,
@@ -56,6 +61,9 @@ export async function POST(request: Request): Promise<Response> {
 
     return opsJsonOk({ member })
   } catch (error) {
+    if (error instanceof OpsWriteError) {
+      return opsJsonFailure(error.code, undefined, error.detailCode ? { detailCode: error.detailCode } : undefined)
+    }
     return mapOpsRouteError(error)
   }
 }

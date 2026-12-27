@@ -10,6 +10,38 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-26">2026-12-26</time> · claude：Ops: a platform administrator adds and deactivates staff（J4-OPS-ADDS-SECOND-STAFF）</h3>
+      <p>Ops /staff: a platform administrator can add a second staff member and deactivate one, each with a fresh authenticator code and an audit row. An administrator who keeps the shown key could still act as that person: sign-in is e-mail plus code only. Verified on PGlite, not on a real database.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-26">2026-12-26</time> · claude：Buyer quote page shows money received, still due and a rejected slip（E2-BUYER-SEES-RECEIVED-AND-REJECTED）</h3>
+      <p>Migration 1407 adds SECURITY DEFINER e3_buyer_slip_outcomes() (slip table stays closed to app_public). Known limit: default stage labels stay English on zh-TW and ar (existing acceptance test expects it). Verified on PGlite only, not on a real database.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-26">2026-12-26</time> · claude：用量扣费只按本项价格，核验免费不扣费（A5-USAGE-CHARGE-OWN-PRICE-AND-ROLE）</h3>
+      <p>1405 替换 a5_execute_metered_usage_charge；角色限制不改：现有测试 wallet-role-access 与 adm-usage-charge-needs-price-list 写明 SALES/EDITOR 可经该接口扣费但看不到金额，这是预期行为</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-26">2026-12-26</time> · claude：充值页写明打款去向，到账发通知（A5-TOPUP-SAYS-WHERE-TO-PAY）</h3>
+      <p>1405 新增平台收款账户表与充值通知触发器；未配置时仍如实提示；在 PGlite 上验证，未在真库与真实浏览器验证</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-26">2026-12-26</time> · claude：Ops price list: copy the version in force, offer the charged code, confirm publishing（A5-PRICE-LIST-REAL-CODES）</h3>
+      <p>Ops price lists: drafts start from the prices in force, aggregator_post is offered as the fee code, and publishing asks for confirmation. kyb_check stays refused (verification is free, existing test), now with a message that says so.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-27">2026-12-27</time> · claude：Campaigns no longer publish saved product edits（F8-CAMPAIGN-KEEPS-LIVE-CATALOG）</h3>
+      <p>Creating a campaign puts only its landing page live; saved edits to products and company details wait for a site publish.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-27">2026-12-27</time> · claude：The reply studio and the inbox agree on quarantined inquiries（D3-STUDIO-SHOWS-QUARANTINED）</h3>
+      <p>A quarantined inquiry reads Quarantined in the studio too, and its timeline shows the step at once.</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-27">2026-12-27</time> · claude：Products need a confirmed spec before they go live（B4-NO-SPECS-NOT-LISTED）</h3>
+      <p>The server refuses to create or list a product that has no confirmed specs, and batch import stores drafts.</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-26">2026-12-26</time> · claude：Payment link refusal says why; phone inquiry sources in words; cost-cap wording（E2-PAYMENT-LINK-REFUSAL-SAYS-WHY）</h3>
       <p>Browser walk of a new merchant. Create payment request: with no platform-allowed link domain and no stored link, the link option is disabled with a reason (the quote page says the same); a host that is not allowed is named, with reason code payment_link_host_not_allowed. Phone inbox and detail name the inquiry source. /wallet/cost-cap says AI site editing is metered but this page is not connected to it. No domain, migration or admin page was added.</p>
     </article>

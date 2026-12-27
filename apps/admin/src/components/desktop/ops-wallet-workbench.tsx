@@ -40,7 +40,6 @@ const METERED_TASK_PRICES = [
   { key: 'catalog.multilingual_translate', href: '/site/languages', zh: '商品多语言目录翻译（每批）', en: 'Catalog multilingual translation (per batch)' },
   { key: 'weekly_report.ai_summary', href: '/analytics/weekly', zh: '经营周报摘要（每份）', en: 'Weekly operations summary (per report)' },
   { key: 'social.aggregator_publish', href: '/marketing/posts', zh: '社媒聚合发布（每次外部调用）', en: 'Social aggregator publish (per call)' },
-  { key: 'kyb.entity_check', href: '/settings/verification', zh: '企业主体核验（每次外部调用）', en: 'Company verification check (per call)' },
 ] as const
 
 const COPY = {
@@ -126,6 +125,13 @@ const COPY = {
     priceDesc: '现行公开价目（美元）。本页不会为这些任务扣费；实际发生扣费时会逐笔记入右侧流水。',
     priceUnpublished: '尚未发布价目',
     priceOpen: '打开页面',
+    publishedTitle: '当前价目表的全部价格',
+    perMillion: '每百万 token',
+    priceInput: '输入',
+    priceOutput: '输出',
+    priceCached: '缓存',
+    priceUnits: { IMAGE: '每张', VIDEO_SECOND: '每秒', COUNT: '每次' },
+    feeTypes: { X_POST: 'X 发帖', AGGREGATOR_POST: '社媒聚合发帖', KYB_CHECK: '企业验证', SMS: '短信', WHATSAPP_MESSAGE: 'WhatsApp 消息' },
     autoTopupOn: '已开启',
     autoTopupOnHint: '设置已保存；未接入支付机构，不会自动扣款',
     invoiceUnit: ' 张',
@@ -219,6 +225,19 @@ const COPY = {
     priceDesc: 'Published prices in USD. Nothing on this page charges for these tasks; any charge is listed in the ledger entry by entry.',
     priceUnpublished: 'No published price yet',
     priceOpen: 'Open page',
+    publishedTitle: 'Every price in the current list',
+    perMillion: 'per 1M tokens',
+    priceInput: 'input',
+    priceOutput: 'output',
+    priceCached: 'cached',
+    priceUnits: { IMAGE: 'per image', VIDEO_SECOND: 'per second', COUNT: 'each' },
+    feeTypes: {
+      X_POST: 'X post',
+      AGGREGATOR_POST: 'Social aggregator post',
+      KYB_CHECK: 'Business verification',
+      SMS: 'SMS',
+      WHATSAPP_MESSAGE: 'WhatsApp message',
+    },
     autoTopupOn: 'On',
     autoTopupOnHint: 'Setting saved; no payment provider is connected, so nothing is charged automatically',
     invoiceUnit: '',
@@ -230,7 +249,21 @@ const COPY = {
   },
 } as const
 
+export interface PublishedPrice {
+  readonly code: string
+  readonly unit: 'TOKEN' | 'IMAGE' | 'VIDEO_SECOND' | 'COUNT'
+  readonly feeType: 'X_POST' | 'AGGREGATOR_POST' | 'KYB_CHECK' | 'SMS' | 'WHATSAPP_MESSAGE' | null
+  readonly provider: string | null
+  readonly model: string | null
+  readonly dataRegion: string | null
+  readonly inputMicros: string | null
+  readonly outputMicros: string | null
+  readonly cachedMicros: string | null
+  readonly unitMicros: string | null
+}
+
 export interface WalletOverview {
+  readonly publishedPrices?: readonly PublishedPrice[]
   readonly currency: string
   readonly availableMicros: string
   readonly spentMicros: string
@@ -501,6 +534,35 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview', overview =
                       )
                     })}
                   </ul>
+                  {activeOverview.publishedPrices?.length ? (
+                    <div className="space-y-2">
+                      <h3 className="type-body-strong text-ink">{t.publishedTitle}</h3>
+                      <ul className="divide-y divide-line">
+                        {activeOverview.publishedPrices.map((item) => {
+                          const money = (micros: string | null) => (micros === null ? '' : formatMicros(micros, 'USD', locale))
+                          return (
+                            <li key={item.code} data-published-price={item.code} className="py-2">
+                              <p className="type-body text-ink [overflow-wrap:anywhere]">
+                                {item.feeType
+                                  ? `${t.feeTypes[item.feeType]} (${item.code})`
+                                  : `${item.provider} ${item.model} (${item.code}, ${item.dataRegion})`}
+                              </p>
+                              <p className="type-caption text-ink-muted tabular-nums [overflow-wrap:anywhere]">
+                                {item.unit === 'TOKEN'
+                                  ? [
+                                      `${t.priceInput} ${money(item.inputMicros)}`,
+                                      `${t.priceOutput} ${money(item.outputMicros)}`,
+                                      ...(item.cachedMicros === null ? [] : [`${t.priceCached} ${money(item.cachedMicros)}`]),
+                                      t.perMillion,
+                                    ].join(' · ')
+                                  : `${money(item.unitMicros)} ${t.priceUnits[item.unit]}`}
+                              </p>
+                            </li>
+                          )
+                        })}
+                      </ul>
+                    </div>
+                  ) : null}
                 </section>
               ) : null}
             </div>

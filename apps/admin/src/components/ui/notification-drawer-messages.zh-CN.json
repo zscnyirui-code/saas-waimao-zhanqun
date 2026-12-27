@@ -25,6 +25,8 @@
   "unreadBadge": "未读",
   "fallbackEventTitle": "系统通知",
   "approvalsDestinationLabel": "打开审批",
+  "topupCreditedTitle": "充值已到账：{amount}，当前余额 {balance}",
+  "topupSandboxTitle": "沙盒测试充值，非真实款项：{amount}，当前余额 {balance}",
   "bankAccountAddedTitle": "新增收款账户，冷静期 24 小时：{bank} {currency} •••• {tail}",
   "bankAccountActivatedTitle": "收款账户已启用：{bank} {currency} •••• {tail}",
   "loading": "正在加载站内通知…",
