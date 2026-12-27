@@ -13,6 +13,7 @@ import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { loadMigrations } from '../../../packages/db/src/migrations.ts'
 import { createPlatformBackendRuntime } from '../../../packages/orchestration/src/index.ts'
 import { createStorefrontWorker } from '../../storefront-worker/src/index.ts'
+import { updateLivePageMeta } from '../src/app/api/seo/_lib/live-page-meta'
 import { publishReleaseAction } from '../src/app/editor/actions'
 import { publishLanguagesAction, saveOwnTextsAction } from '../src/app/site/languages/actions'
 import SiteLanguagesPage from '../src/app/site/languages/page'
@@ -211,6 +212,10 @@ describe('an Arabic site', () => {
     for (const text of ['مقاس الكرتون (مم)', 'عدد القطع في الكرتون', 'القدرة المقننة', 'طريقة التركيب', 'مدمج']) expect(detail).toContain(text)
     for (const text of ['Carton size', 'Units per carton', 'Mounting', 'Recessed']) expect(detail).not.toContain(text)
 
+    const home = (await fetchPage(A, '/ar/products')).html
+    expect(home).not.toContain('الرسمي للتصنيع')
+    expect(home).not.toContain('export manufacturing')
+
     // another workspace cannot see or change them
     expect(await languagesScreen(other)).not.toContain('Driver brand')
 
@@ -231,5 +236,23 @@ describe('an Arabic site', () => {
     expect(readable((await fetchPage(A, '/ar/contact')).html)).toContain('القطع سنويا')
     expect(readable((await fetchPage(A, '/ar/products/hb-100')).html)).toContain('ماركة المشغل')
     expect(readable((await fetchPage(A, '/products/hb-100')).html)).toContain('Driver brand')
+  }, 180_000)
+
+  it('a page excluded from search engines is left out in every language, and comes back in every language', async () => {
+    const sitemap = async () => (await fetchPage(A, '/sitemap.xml')).html
+    const [terms] = await sql<{ id: string; draft_version: number }>("SELECT id, draft_version FROM page WHERE site_id = $1 AND page_type = 'TERMS'", [A.siteId])
+    if (!terms) throw new Error('no terms page')
+    const meta = { title: 'Terms', description: 'Terms of use', ogImageRef: '' }
+    expect(await sitemap()).toContain('/ar/terms<')
+    await updateLivePageMeta(db, owner(A), terms.id, { ...meta, expectedVersion: terms.draft_version, noindex: true })
+    // saved before the choice was copied to every language: only the default one says so
+    await sql("UPDATE page SET draft_data = draft_data #- '{locales,ar,root,props,noindex}' WHERE id = $1", [terms.id])
+    await publishLanguages(A)
+    expect(await sitemap()).not.toContain('/terms<')
+    expect((await fetchPage(A, '/ar/terms')).html).toContain('<meta name="robots" content="noindex')
+    expect((await fetchPage(A, '/ar/terms')).html).not.toContain('hreflang')
+    await updateLivePageMeta(db, owner(A), terms.id, { ...meta, expectedVersion: terms.draft_version + 1, noindex: false })
+    await publishLanguages(A)
+    expect(await sitemap()).toContain('/ar/terms<')
   }, 180_000)
 })

@@ -3224,6 +3224,19 @@ function withoutAllProductGrids(site: AssembledMerchantSitePayload['siteSpec']):
   }
 }
 
+// The merchant excludes a page on its default-language version: every other language of that page follows.
+function excludedInEveryLanguage(site: AssembledMerchantSitePayload['siteSpec']): AssembledMerchantSitePayload['siteSpec'] {
+  return {
+    ...site,
+    pages: site.pages.map((page) => {
+      const document = page.document as { locales?: Record<string, PageData> }
+      if (document.locales?.[site.settings.defaultLocale]?.root.props.noindex !== true) return page
+      const locales = Object.entries(document.locales).map(([loc, data]) => [loc, { ...data, root: { props: { ...data.root.props, noindex: true } } }])
+      return { ...page, document: { ...document, locales: Object.fromEntries(locales) } }
+    }),
+  }
+}
+
 export async function compileAndCutoverStorefrontRelease(params: {
   readonly target: StorefrontPublishTarget
   readonly repos: PgDatabaseRepositories
@@ -3243,7 +3256,7 @@ export async function compileAndCutoverStorefrontRelease(params: {
   // Applied here, not at assembly: publishing puts the saved home page back into the assembled spec afterwards.
   const shown = assembled.hiddenFactIds?.size ? withoutHiddenFigures(assembled.siteSpec, assembled.hiddenFactIds) : assembled.siteSpec
   // With nothing on sale an "all products" grid would be a heading over an empty space
-  const site = assembled.buyerPages?.catalog?.products.length ? shown : withoutAllProductGrids(shown)
+  const site = excludedInEveryLanguage(assembled.buyerPages?.catalog?.products.length ? shown : withoutAllProductGrids(shown))
   const referencedFacts = params.confirmedFacts ?? (await loadConfirmedFactsForSiteSpec({ repos, session, siteSpec: site }))
   const confirmedFacts = new Map([...(assembled.certificateFacts ?? []), ...referencedFacts])
 

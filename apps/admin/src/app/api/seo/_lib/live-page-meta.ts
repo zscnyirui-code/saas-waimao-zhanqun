@@ -85,7 +85,11 @@ export async function updateLivePageMeta(db: Db, session: AdminSession, pageId: 
     const image = await resolveImage(tx, session.tenantId, input.ogImageRef, old.root.props.ogImage)
     const root = { props: { title: input.title, description: input.description, noindex: input.noindex, ...(image ? { ogImage: image.image } : {}) } }
     const nextLocale = { ...old, root }
-    const nextDoc = { ...parsed.data, locales: { ...parsed.data.locales, [locale]: nextLocale } }
+    // Excluding applies to the page in every language, and so does taking the exclusion back.
+    const others = Object.fromEntries(
+      Object.entries(parsed.data.locales).map(([code, data]) => [code, data && { ...data, root: { props: { ...data.root.props, noindex: input.noindex } } }]),
+    )
+    const nextDoc = { ...parsed.data, locales: { ...others, [locale]: nextLocale } }
     const version = page.draft_version + 1
     await tx.query("UPDATE page SET draft_data=$3::jsonb,draft_version=$4,status='DRAFT' WHERE tenant_id=$1 AND id=$2", [
       session.tenantId,
