@@ -265,11 +265,21 @@ describe('b30 a sales member sees their own only', () => {
     const mine = await inquiry(f.tenantId, 'Mina', f.sales.userId)
     const others = await inquiry(f.tenantId, 'Mona', f.owner.userId)
     await sql('UPDATE inquiry SET contact_id = $1 WHERE id = ANY($2::uuid[])', [contact, [mine, others]])
+    await sql(
+      `INSERT INTO deal (tenant_id, title, contact_id, owner_membership_id)
+       SELECT tenant_id, 'Owner deal', $3, id FROM membership WHERE tenant_id = $1 AND user_id = $2`,
+      [f.tenantId, f.owner.userId, contact],
+    )
     const db = createEntryDb(tdb.appDriver, 'admin')
     const result = await handOffContact(db, f.sales, contact, colleague.userId, 'yours now')
     expect(typeof result).not.toBe('string')
     const rows = await sql<{ id: string; assignee_id: string }>('SELECT id, assignee_id FROM inquiry WHERE contact_id = $1', [contact])
     expect(Object.fromEntries(rows.map((r) => [r.id, r.assignee_id]))).toEqual({ [mine]: colleague.userId, [others]: f.owner.userId })
+    const dealOwners = await sql<{ user_id: string }>(
+      'SELECT m.user_id FROM deal d JOIN membership m ON m.id = d.owner_membership_id WHERE d.contact_id = $1',
+      [contact],
+    )
+    expect(dealOwners).toEqual([{ user_id: f.owner.userId }])
   })
 
   it('the studio names the colleague an inquiry is assigned to', async () => {

@@ -56,7 +56,10 @@ export function handOffContact(db: Db, session: AdminSession, contactId: string,
           SET owner_membership_id = $3::uuid
         WHERE tenant_id = $1::uuid
           AND contact_id = $2::uuid
-          AND stage NOT IN ('WON', 'LOST')`,
+          AND stage NOT IN ('WON', 'LOST')
+          -- like the inquiries: a restricted member moves only their own
+          AND (NOT app_own_inquiries_only()
+               OR owner_membership_id IN (SELECT id FROM membership WHERE tenant_id = $1::uuid AND user_id = app_user_id()))`,
       [session.tenantId, contactId, targetMember.membership_id],
     )
 
