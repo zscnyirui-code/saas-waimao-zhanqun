@@ -168,8 +168,10 @@ async function sendBasket(email: string, files: { name: string; bytes: Buffer }[
   form.querySelector('[name="consent"]').checked = true
   form.dispatchEvent(new win.Event('submit', { bubbles: true, cancelable: true }))
   const status = form.querySelector('[data-form-status]')
-  await vi.waitFor(() => expect(status.getAttribute('data-state')).toMatch(/^(accepted|unconfirmed|error)$/), { timeout: 10_000 })
-  return { answers, state: status.getAttribute('data-state') as string, text: status.textContent as string }
+  // A file fault is shown under the picker (b26), every other outcome by the send button
+  const fileFault = () => (doc.querySelector('[data-inquiry-files-error]')?.textContent ?? '') as string
+  await vi.waitFor(() => expect(fileFault() ? 'error' : status.getAttribute('data-state')).toMatch(/^(accepted|unconfirmed|error)$/), { timeout: 10_000 })
+  return { answers, state: fileFault() ? 'error' : (status.getAttribute('data-state') as string), text: fileFault() || (status.textContent as string) }
 }
 
 const inquiriesOf = (email: string) =>
@@ -212,8 +214,8 @@ describe('A: files picked on the basket page arrive on the inquiry', () => {
   ])('refuses %s, tells the buyer and stores nothing', async (_label, name, bytes, code) => {
     const email = `${code}-${name}@buyer.example.test`.replace(/\s/g, '')
     const sent = await sendBasket(email, [{ name, bytes }])
-    // the page itself stops a file that is too large, before anything is sent
-    expect(sent.answers[0]?.body.code).toBe(code === 'attachment_too_large' ? undefined : code)
+    // the page itself stops a file that is too large or of another type, before anything is sent
+    expect(sent.answers[0]?.body.code).toBe(code === 'attachment_too_large' || name === 'tool.exe' ? undefined : code)
     expect(sent.state).toBe('error')
     expect(sent.text).toMatch(/file/i)
     expect(await inquiriesOf(email)).toHaveLength(0)

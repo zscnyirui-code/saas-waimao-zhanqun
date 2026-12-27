@@ -7,6 +7,7 @@ import { AppError, isAppError } from '@platform/core'
 import type { Db } from '@platform/db'
 import { createPgDatabaseRepositories } from '@platform/db-repositories'
 import { resolveCnameTarget } from '@platform/db-repositories/site-domain-rollback'
+import { PAGE_TEMPLATE_VERSION } from '@platform/renderer'
 import { z } from 'zod'
 import { hasCnameTarget } from '@/app/api/site/domains/public-domain'
 import { getSiteApiRuntimeDeps } from '@/app/api/site/runtime-config'
@@ -233,6 +234,7 @@ export async function triggerExplicitSitePublish(db: Db, session: AdminSession, 
     locale: activeLocale,
     pageId: homePageId ?? null,
     route: homeRoute,
+    pageTemplates: PAGE_TEMPLATE_VERSION,
     pages: assembled.authoredSpecPages,
     ...(assembled.releaseSite ? { site: assembled.releaseSite } : {}),
     ...(assembled.generatedCatalogPages.length > 0 ? { catalogPages: assembled.generatedCatalogPages } : {}),
@@ -389,7 +391,8 @@ export async function rollbackSiteRelease(db: Db, session: AdminSession, targetR
       `INSERT INTO site_spec_version (tenant_id, site_id, version, schema_version, spec, author_type, author_id, status)
        VALUES (app_tenant_id(), $1::uuid, $2::int, $3, $4::jsonb, 'OWNER', app_user_id(), 'APPROVED')
        RETURNING id`,
-      [target.site_id, nextVersion, targetSpec.schema_version, JSON.stringify(targetSpec.spec)],
+      // the files are compiled again now, so they are today's templates
+      [target.site_id, nextVersion, targetSpec.schema_version, JSON.stringify({ ...targetSpec.spec, pageTemplates: PAGE_TEMPLATE_VERSION })],
     )
     const newSpecId = newSpecRes.rows[0]?.id
     if (!newSpecId) throw new AppError('conflict', 'failed to create rollback spec version')

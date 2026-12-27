@@ -85,6 +85,8 @@ export interface CompileInput {
   readonly omitMissingImages?: boolean
   readonly products?: readonly CompilePublicProductItem[]
   readonly publicSpecAttributes?: readonly CompilePublicSpecAttribute[]
+  /** Names of option codes, by attribute key and language */
+  readonly factEnumLabels?: FactEnumLabels
   readonly buyerPages?: BuyerPagesCompileInput
   readonly enableStorefrontChat?: boolean
   readonly inquiryForm?: CompileInquiryFormSettings
@@ -562,6 +564,21 @@ const DEFAULT_PUBLIC_SPEC_ATTRIBUTES: readonly CompilePublicSpecAttribute[] = [
   { key: 'food_contact_material', labels: { en: 'Food-Contact Material', 'zh-CN': '食品接触材质', 'zh-TW': '食品接觸材質' } },
   { key: 'heating_method', labels: { en: 'Heating Method', 'zh-CN': '加热方式', 'zh-TW': '加熱方式' } },
 ]
+
+export type FactEnumLabels = Readonly<Record<string, Partial<Record<SiteLocale, Readonly<Record<string, string>>>>>>
+
+/** The name of a known specification attribute in the page's language, if it has one there */
+export function publicSpecLabel(attributeKey: string, locale: SiteLocale): string | undefined {
+  return DEFAULT_PUBLIC_SPEC_ATTRIBUTES.find((a) => a.key === attributeKey)?.labels?.[locale]
+}
+
+/** A fact as page text: an option code reads as its name, and IP or IK ratings in their usual capitals */
+function formatPageFactValue(fact: ResolvableFact, locale: SiteLocale, enumLabels: FactEnumLabels | undefined): string {
+  const attributeKey = fact.attributeKey ?? ''
+  if (fact.value.t === 'enum' && (attributeKey === 'ip_rating' || attributeKey === 'ik_rating')) return fact.value.code.toUpperCase()
+  const labels = enumLabels?.[attributeKey]?.[locale] ?? DEFAULT_PUBLIC_SPEC_ATTRIBUTES.find((a) => a.key === attributeKey)?.enumLabels?.[locale]
+  return formatFactValue(fact.value, locale, { ...(attributeKey ? { attributeKey } : {}), ...(labels ? { enumLabels: labels } : {}) })
+}
 
 function humanizeSpecAttributeKey(rawKey: string): string {
   return rawKey
@@ -2745,8 +2762,8 @@ function buildPublicProductsByLocale(
       const card = byId.get(asString(p.id).trim())
       const sku = asString(p.sku).trim()
       if (!card || !sku || p.noBasket) continue
-      const moq = Number(/\d+/.exec(asString(p.moqLabel))?.[0] ?? 1)
-      byId.set(card.id, { ...card, basket: { sku, name: card.name, moq: Math.max(1, moq) } })
+      const moq = Number(/\d+/.exec(asString(p.moqLabel))?.[0] ?? 0)
+      byId.set(card.id, { ...card, basket: { sku, name: card.name, moq } })
     }
 
     out.set(locale, byId)
@@ -3154,7 +3171,11 @@ export function compileSinglePageForLocale(
   if (!sourcePageData) return null
   const rawPageData = localizeSystemLabels(sourcePageData, page.type, locale)
 
-  const resolvedPage = resolveFactRefs(rawPageData, plan.resolvableFacts, { locale, today: input.today })
+  const resolvedPage = resolveFactRefs(rawPageData, plan.resolvableFacts, {
+    locale,
+    today: input.today,
+    replace: (fact) => formatPageFactValue(fact, locale, input.factEnumLabels),
+  })
   const route = localizedRoute(page.route, locale, resolvedSettings.defaultLocale)
   const canonicalUrl = `${plan.baseUrl}${route}`
   const ctx: CompileContext = {

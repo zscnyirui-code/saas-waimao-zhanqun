@@ -4,6 +4,7 @@
 export interface BasketCatalogEntry {
   readonly sku: string
   readonly name: string
+  /** 0: no confirmed minimum order, so none is shown */
   readonly moq: number
 }
 
@@ -32,17 +33,18 @@ export function basketAddLinkHtml(sku: string, label: string, className: string,
 }
 
 export function basketItemHtml(item: BasketItemView, index: number, qtyLabel: string): string {
-  const moq = Math.max(1, Math.trunc(item.moq))
+  const moq = Math.max(0, Math.trunc(item.moq))
+  const hint = [item.specSummary ? escapeHtml(item.specSummary) : '', moq ? `MOQ ${moq}` : ''].filter(Boolean).join(' · ')
   return `<article class="bt-card bt-card-elevated" data-basket-item="${escapeHtml(item.sku)}" style="margin-block-end:0.75rem">
                 <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:0.5rem;align-items:center">
                   <div>
                     <span class="bt-badge bt-mono">${escapeHtml(item.sku)}</span>
                     <h3 style="margin-block:0.35rem 0.2rem">${escapeHtml(item.name)}</h3>
-                    <p class="bt-field-hint">${item.specSummary ? `${escapeHtml(item.specSummary)} · ` : ''}MOQ ${moq}</p>
+                    <p class="bt-field-hint">${hint}</p>
                   </div>
                   <div class="bt-field" style="margin-block-end:0;inline-size:min(100%, 8.5rem)">
                     <label for="qty-${index}">${escapeHtml(qtyLabel)} (${escapeHtml(item.unitLabel ?? 'pcs')})</label>
-                    <input id="qty-${index}" name="items[${index}][quantity]" type="number" min="${moq}" value="${Math.max(1, Math.trunc(item.quantity))}" data-qty-input>
+                    <input id="qty-${index}" name="items[${index}][quantity]" type="number" min="${moq || 1}" value="${Math.max(1, Math.trunc(item.quantity))}" data-qty-input>
                   </div>
                 </div>
               </article>`
@@ -57,7 +59,7 @@ export function basketCatalogHtml(entries: readonly BasketCatalogEntry[], qtyLab
   const rows = entries
     .map(
       (e) =>
-        `<li data-basket-product="${escapeHtml(e.sku.toLowerCase())}" data-sku="${escapeHtml(e.sku)}" data-name="${escapeHtml(e.name)}" data-moq="${Math.max(1, Math.trunc(e.moq))}"></li>`,
+        `<li data-basket-product="${escapeHtml(e.sku.toLowerCase())}" data-sku="${escapeHtml(e.sku)}" data-name="${escapeHtml(e.name)}" data-moq="${Math.max(0, Math.trunc(e.moq))}"></li>`,
     )
     .join('')
   return `<ul hidden data-basket-catalog data-qty-label="${escapeHtml(qtyLabel)}">${rows}</ul>`

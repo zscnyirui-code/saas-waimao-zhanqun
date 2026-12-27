@@ -45,6 +45,15 @@ export default async function SiteOverviewPage() {
           <p className="type-body text-ink-muted">{copy.subtitle}</p>
         </header>
 
+        {overview?.outdatedTemplates && !overview.offline ? (
+          <p data-outdated-templates="" role="status" className="rounded-[var(--radius-card)] border border-line bg-warn-soft p-4 text-sm text-warn">
+            {copy.status.outdatedTemplates}{' '}
+            <Link href="/site/releases" className="font-medium underline">
+              {copy.status.republish}
+            </Link>
+          </p>
+        ) : null}
+
         {overview ? (
           <section
             data-site-state={overview.offline ? 'offline' : overview.live ? 'live' : 'draft'}
