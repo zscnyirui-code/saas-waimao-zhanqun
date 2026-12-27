@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2227 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2233 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 2 |
-| 就绪（ready） | 424 |
+| 就绪（ready） | 430 |
 | 进行中（in_progress） | 2 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -24,7 +24,7 @@
 | TRACK4-MARKETING-EVIDENCE-GATES | Track 4: marketing publish, lead capture and activation need confirmed facts and the live release | fix | P0 |  | F6 | claude.zvjfn2 |  |  |
 | TRACK5-GROWTH-BLOCKED-FIXES | Track 5: growth eligibility, search provenance, API key scope and capture retry fixes | fix | P0 |  | D6 | claude.track5 |  |  |
 
-## 就绪（ready）· 424
+## 就绪（ready）· 430
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -41,6 +41,7 @@
 | A5-PUBLISHED-PRICE-LIST | Published prices are the ones charged and shown on the public site | feature | P0 |  | A5 |  |  |  |
 | A5-TOPUP-SAYS-WHERE-TO-PAY | 充值页写明打款去向，到账发通知 | feature | P0 |  | A5 |  |  |  |
 | A5-USAGE-CHARGE-OWN-PRICE-AND-ROLE | 用量扣费只按本项价格，核验免费不扣费 | feature | P0 |  | A5 |  |  |  |
+| A6-ASSIGNEE-AND-UNREAD-NOTICES | Assignment notices, honest reminders and home count | feature | P0 |  | A6 |  |  |  |
 | A6-CATALOGUE-EVENT-NOTICES | Notices for the remaining catalogue events | feature | P0 |  | A6-03 |  |  |  |
 | ADM-ACCOUNT-RECOVERY-REAL | Account recovery request reaches support and alerts the workspace | feature | P0 |  | A1 |  |  |  |
 | ADM-AGENCY-NO-WALLET | An agency or editor cannot see the client's wallet anywhere | feature | P0 |  | I8 |  |  |  |
@@ -235,14 +236,17 @@
 | C3-EDITOR-OPENS-SITE-LANGUAGE | The editor opens the site's default language, and a quote can be created from an inquiry | feature | P0 |  | C3 |  |  |  |
 | C3-EDITOR-TYPING-KEEPS-FOCUS | Typing in the editor keeps the cursor in the field | feature | P0 |  | C3 |  |  |  |
 | C5-ARABIC-BUYER-QUOTE-PAGES | Right-to-left buyer quote pages and currency decimals | feature | P0 |  | C5-07 |  |  |  |
+| C7-TAKEDOWN-TAKES-SITE-DOWN | Freeze, suspension and takedown take the public site down at once | feature | P0 |  | C7 |  |  |  |
 | C8-DOMAIN-PAGE-BY-ROLE | Domains page follows the role of the member | feature | P0 |  | C8-06 |  |  |  |
 | C8-DOMAIN-REDIRECT-AND-PROVIDER-STEPS | Custom domains: redirect to the preferred domain and clear DNS steps per provider | feature | P0 |  | C8 |  |  |  |
 | C8-REDIRECT-ROOT-DOMAIN | Merchant address redirects to the preferred domain on the deployed storefront | feature | P0 |  | C8 |  |  |  |
 | CI-SELF-HOSTED-RUNNER-INSTALL | Install script for CI runners on the test server | feature | P0 |  | J4 |  |  |  |
 | CI-WORKFLOW-APPROVAL-DROP | Workflow changes no longer need the owner's personal approval | feature | P0 |  | J2 |  |  |  |
+| D1-BASKET-FILES-COUNTRY-REFERENCE | Basket files, typed country and the buyer's reference reach the merchant | feature | P0 |  | D1 |  |  |  |
 | D1-QUARANTINE-IS-NOT-SPAM | A quarantined inquiry is not filed as spam and is not deleted after 30 days | feature | P0 |  | D1 |  |  |  |
 | D1-REPLY-SENDER-NAME-CONSISTENT | Replies use the sender name the buyer already saw | feature | P0 |  | D3 |  |  |  |
 | D1-WHATSAPP-CLICK-RECORDED | WhatsApp button clicks are recorded and shown in the inbox | feature | P0 |  | D1 |  |  |  |
+| D2-INBOX-SAYS-WHAT-IS-STORED | Inbox, studio and recovery show stored states and respect inquiry access | feature | P0 |  | D2 |  |  |  |
 | D2-INQUIRY-WON-ON-ACCEPT-OR-PAID | An inquiry becomes Won when the buyer accepts the quote or the money arrives | feature | P0 |  | D2 |  |  |  |
 | D2-MANUAL-INQUIRY-AND-COLLEAGUE-TRANSFER | Type in an inquiry by hand and hand an inquiry to a colleague | feature | P0 |  | D2 |  |  |  |
 | D2-PHONE-STATUS-FILTER-AND-EXPORT | Phone inquiry list: filter by each stored status and lead to the export | feature | P0 |  | D2 |  |  |  |
@@ -289,11 +293,13 @@
 | H1-EDITOR-AI-PLACEHOLDERS-AND-FAILOVER | Send placeholders instead of personal data to the editor AI | fix | P0 |  | H1 |  |  |  |
 | H2-QUOTE-APPROVAL-NOTICES | Deciders and authors are told about quote approvals | feature | P0 |  | H2-06 |  |  |  |
 | I3-OPS-LIVE-CONTROLS-HONEST | Ops /trust-safety and /tenants offer only controls that write and that the role may use | feature | P0 |  | J4 |  |  |  |
+| I5-BUYER-REQUEST-REACHES-MERCHANT | Buyer data requests, support answers and withdrawn notices reach the merchant | feature | P0 |  | I5 |  |  |  |
 | I5-PRIVACY-REQUESTS-END-TO-END | Privacy requests from filing to export and erasure | feature | P0 |  | I5 |  |  |  |
 | I8-01-SANDBOX-FEATURE-DEBIT | QA-only weekly analytics result with atomic sandbox debit | feature | P0 |  | I8 |  |  |  |
 | I8-01-SANDBOX-SPLIT | Sandbox test charges stay out of the agency commission split | feature | P0 |  | I8 |  |  |  |
 | I8-AGENCY-GRANT-VISIBILITY-REAL | Agency grants are visible only to the owner and admins | feature | P0 |  | I8 |  |  |  |
 | J4-OPS-ADDS-SECOND-STAFF | Ops: a platform administrator adds and deactivates staff | feature | P0 |  | J4 |  |  |  |
+| J4-STAFF-AUDIT-STAFF-ONLY | Staff audit lists staff actions with names, and buttons follow roles | feature | P0 |  | J4 |  |  |  |
 | LAUNCH-CHAIN-TWO-TENANTS | End-to-end launch chain test for two tenants | feature | P0 |  | A1 |  |  |  |
 | LAUNCH-MAINLINE-SIGNUP-WALLET-MEMBERS | Auto-publish legal v2 versions on deploy, SSR finalized /signup legal links, wire /wallet/topup transfer & summary/topups contracts, and add /api/members/invites mutations (#98) | fix | P0 |  | A1 |  |  |  |
 | LAUNCH-PUBLIC-ACCESS-401 | Open the deployed buyer site, merchant sign-in and signup to the public without exposing codes | fix | P0 |  | J4 |  |  |  |

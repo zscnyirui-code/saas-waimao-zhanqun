@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "24d8af6376fe005fb75fe1bc3470af1601c21d4ba1c6a5291d52ecc46dd1c286",
+  "head": "9ea551f2d205f92b350542cb3de87cb6db265c58e76319a889ac497324e1f8c9",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 13185,
+  "seq": 13197,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -25540,6 +25540,28 @@
       "status_reason": "主线已合入交付（commit 8f832bcc1）",
       "title": "按租户只读统计全部渠道均失败的通知（PR #303 补登）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "A6-ASSIGNEE-AND-UNREAD-NOTICES": {
+      "accept": "An assigned colleague gets one bell and one mail; reminders stop once the buyer answered; the unread reminder follows the saved time",
+      "attempts": 0,
+      "created_at": "2026-12-27T09:33:58.333Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "A6-ASSIGNEE-AND-UNREAD-NOTICES",
+      "kind": "feature",
+      "module": "A6",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-27T09:33:58.975Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Assignment notices, honest reminders and home count",
+      "updated_at": "2026-12-27T09:33:58.975Z"
     },
     "A6-CATALOGUE-EVENT-NOTICES": {
       "accept": "Each event with a source writes an in-app notice and follows the member choices for mail, quiet hours and daily digest; a scheduled publish that did not go out is announced once",
@@ -56009,6 +56031,28 @@
       "title": "验收回滚到仅平台子域版时，买家页面与收录指令一同恢复",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "C7-TAKEDOWN-TAKES-SITE-DOWN": {
+      "accept": "After a freeze, suspension or takedown the public site and its forms stop without republishing, and return when nothing is in force",
+      "attempts": 0,
+      "created_at": "2026-12-27T09:34:03.414Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "C7-TAKEDOWN-TAKES-SITE-DOWN",
+      "kind": "feature",
+      "module": "C7",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-27T09:34:03.740Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Freeze, suspension and takedown take the public site down at once",
+      "updated_at": "2026-12-27T09:34:03.740Z"
+    },
     "C7-VIDEO-ENTRY": {
       "accept": "Dot3，C1-05/07、C7-01 R1。按 sitespec/primitives.ts 与原组件规范先锁测 Hero 视频和 Video 独立使用、同页并列。有视频时可用键盘或点击触发对应视频，无视频不造入口。保留海报及工厂参观等原有交互；不预载播放器，不引第三方脚本。",
       "attempts": 0,
@@ -57518,6 +57562,28 @@
       "status_reason": "主线已合入交付（commit 8c64d428f）",
       "title": "商户内容工作台 /content 总览壳与 4 张诚实入口卡（UI-CT-01）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "D1-BASKET-FILES-COUNTRY-REFERENCE": {
+      "accept": "A file from the basket arrives on the inquiry and downloads after a clean scan; the typed country is stored; the buyer's reference is searchable",
+      "attempts": 0,
+      "created_at": "2026-12-27T09:34:07.791Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "D1-BASKET-FILES-COUNTRY-REFERENCE",
+      "kind": "feature",
+      "module": "D1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-27T09:34:08.112Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Basket files, typed country and the buyer's reference reach the merchant",
+      "updated_at": "2026-12-27T09:34:08.112Z"
     },
     "D1-BUYER-COMPANY-CRM": {
       "accept": "Dot3：本地 JSON 联系表单经 CRM 到授权店主 inquiries.list，同域不同邮箱分别填两家公司，按编号保留原名。未填不推断；域名、意向评分独立；同键重试编号、原值和时间不变。沿用现有资料权限，公开回执不得返回公司名。新增合成锁测，不改旧锁。",
@@ -59690,6 +59756,28 @@
       "status_reason": "主线已合入交付（commit 923f3cc05）",
       "title": "锁定两名销售翻页间新到询盘的续页与刷新归属",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "D2-INBOX-SAYS-WHAT-IS-STORED": {
+      "accept": "An editor cannot open the studio; a reply counts as answered only when the provider accepted it; status, delivery and limit messages match the database",
+      "attempts": 0,
+      "created_at": "2026-12-27T09:34:12.380Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "D2-INBOX-SAYS-WHAT-IS-STORED",
+      "kind": "feature",
+      "module": "D2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-27T09:34:12.737Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Inbox, studio and recovery show stored states and respect inquiry access",
+      "updated_at": "2026-12-27T09:34:12.737Z"
     },
     "D2-INQUIRY-LAST-ACTIVITY-RETENTION": {
       "accept": "dot3 按 R-056、D2-07/11 先锁测。本地 CRM 以同会话新键非重放买家补充顺延默认 12 个月；不改收件时间、合并窗口与首响。重放、读取、内部备注不续期。见 I5-INQUIRY-LAST-ACTIVITY-INTAKE-DOT5，应清 0/1/0/2。",
@@ -75586,6 +75674,28 @@
       "title": "核对跨月补录用量的分租户日汇总与运营审计",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "I5-BUYER-REQUEST-REACHES-MERCHANT": {
+      "accept": "A buyer's request appears with its deadline and can be finished; support answers notify the opener; withdrawn notices leave the bell",
+      "attempts": 0,
+      "created_at": "2026-12-27T09:34:16.923Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "I5-BUYER-REQUEST-REACHES-MERCHANT",
+      "kind": "feature",
+      "module": "I5",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-27T09:34:17.235Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Buyer data requests, support answers and withdrawn notices reach the merchant",
+      "updated_at": "2026-12-27T09:34:17.235Z"
+    },
     "I5-DSR-CLOCK-AUDIT-DOT5": {
       "accept": "I5-04/I3-01/02/06：两家合成商户经本地 Admin RPC 为同一合成请求人开导出和删除工单，按同一指定时区跨闰月核对 30 天截止与独立工单号；经内存工单服务交错完成和重读，每张仅一条对应完成审计，Ops 验链，摘要不含请求人明文。仅验工单，不实际导出、删除、发送或推断法规。",
       "attempts": 0,
@@ -78732,6 +78842,28 @@
       "status_reason": "主线已合入交付（commit 26cde7398）",
       "title": "核对 #104/#105 合并报告与九系统验收台账的差异",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "J4-STAFF-AUDIT-STAFF-ONLY": {
+      "accept": "The staff audit shows only staff with name and action; roles see only the actions the server accepts",
+      "attempts": 0,
+      "created_at": "2026-12-27T09:34:21.284Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "J4-STAFF-AUDIT-STAFF-ONLY",
+      "kind": "feature",
+      "module": "J4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-27T09:34:21.607Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Staff audit lists staff actions with names, and buttons follow roles",
+      "updated_at": "2026-12-27T09:34:21.607Z"
     },
     "J4-STAFF-AUDIT-UPGRADE-INTAKE-DOT5": {
       "accept": "在隔离 PGlite 用原 0001–0006 与常规运营仓储写公开文案配置，比较空库、仅员工、含历史审计三组实际升级及数据回读。仅登记兼容性计划，不修改迁移或推断部署。",
