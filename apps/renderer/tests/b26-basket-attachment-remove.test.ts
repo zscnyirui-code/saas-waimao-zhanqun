@@ -68,7 +68,17 @@ function open(locale: Locale = 'en', reply?: { status: number; body: unknown }) 
   const rows = () => [...win.document.querySelectorAll('[data-inquiry-file-list] li')]
   const buttons = () => [...win.document.querySelectorAll('[data-inquiry-file-list] button')]
   const chosen = () => [...picker.files].map((f) => f.name)
-  return { win, el, picker, pick, rows, buttons, chosen, status: () => el('#basket-live-status').textContent }
+  return {
+    win,
+    el,
+    picker,
+    pick,
+    rows,
+    buttons,
+    chosen,
+    status: () => el('#basket-live-status').textContent,
+    fileError: () => el('#rfq-attachments-error').textContent,
+  }
 }
 
 const MB = 1024 * 1024
@@ -97,37 +107,81 @@ describe('b26 basket attachments: remove a chosen file', () => {
     expect(page.win.document.activeElement).toBe(page.picker)
   })
 
-  it('re-checks the count and size as soon as the selection changes', () => {
+  it('shows count, size and type faults under the picker as soon as the selection changes', () => {
     const page = open()
+    expect(page.picker.getAttribute('aria-describedby')).toBe('rfq-attachments-error')
+    expect(page.el('#rfq-attachments-error').getAttribute('role')).toBe('alert')
+    expect(page.picker.getAttribute('aria-invalid')).toBeNull()
     page.pick(['a.pdf', 1], ['b.pdf', 1], ['c.pdf', 1], ['d.pdf', 1])
-    expect(page.status()).toBe('Attach at most 3 files.')
+    expect(page.fileError()).toBe('Attach at most 3 files.')
+    expect(page.picker.getAttribute('aria-invalid')).toBe('true')
+    expect(page.status()).toBe('')
     page.buttons()[3]?.click()
-    expect(page.status()).toBe('')
+    expect(page.fileError()).toBe('')
+    expect(page.picker.getAttribute('aria-invalid')).toBeNull()
     page.pick(['big.pdf', 5 * MB + 1])
-    expect(page.status()).toContain('The files are too large')
-    page.pick(['small.pdf', 1])
-    expect(page.status()).toBe('')
+    expect(page.fileError()).toContain('The files are too large')
+    page.pick(['macro.exe', 1])
+    expect(page.fileError()).toContain('This file type is not accepted')
+    page.pick(['Photo.JPG', 1], ['part.stp', 1])
+    expect(page.fileError()).toBe('')
   })
 
-  it('drops a refusal from the server once the files change, and leaves other messages alone', async () => {
+  const fill = (page: ReturnType<typeof open>) => {
+    page.el('[name="name"]').value = 'Ann'
+    page.el('[name="email"]').value = 'ann@example.com'
+    page.el('[name="message"]').value = 'Quote please'
+    page.el('[name="consent"]').checked = true
+  }
+  const send = (page: ReturnType<typeof open>) => page.el('form[data-basket-form]').dispatchEvent(new page.win.Event('submit', { cancelable: true }))
+  const watchScroll = (page: ReturnType<typeof open>) => {
+    const seen: unknown[] = []
+    Object.assign(page.el('#rfq-attachments-error'), { scrollIntoView: (how: unknown) => seen.push(how) })
+    return seen
+  }
+
+  it('takes the buyer back to the picker when sending finds a file fault', () => {
+    const page = open()
+    const scrolled = watchScroll(page)
+    page.pick(['macro.exe', 1])
+    fill(page)
+    send(page)
+    expect(page.fileError()).toContain('This file type is not accepted')
+    expect(page.status()).toBe('')
+    expect(page.win.document.activeElement).toBe(page.picker)
+    expect(scrolled).toHaveLength(1)
+  })
+
+  it('puts a server file refusal under the picker, goes there, and drops it once the files change', async () => {
     const page = open('en', { status: 503, body: { code: 'attachment_unavailable' } })
+    const scrolled = watchScroll(page)
     page.pick(['a.pdf', 1])
-    const send = () => page.el('form[data-basket-form]').dispatchEvent(new page.win.Event('submit', { cancelable: true }))
-    send()
+    send(page)
     const incomplete = page.status()
     expect(incomplete).not.toBe('')
     page.pick(['b.pdf', 1])
     expect(page.status()).toBe(incomplete)
 
-    page.el('[name="name"]').value = 'Ann'
-    page.el('[name="email"]').value = 'ann@example.com'
-    page.el('[name="message"]').value = 'Quote please'
-    page.el('[name="consent"]').checked = true
-    send()
+    fill(page)
+    send(page)
     await new Promise((resolve) => setTimeout(resolve, 20))
-    expect(page.status()).toContain('Files cannot be accepted right now')
-    page.buttons()[0]?.click()
+    expect(page.fileError()).toContain('Files cannot be accepted right now')
     expect(page.status()).toBe('')
+    expect(page.win.document.activeElement).toBe(page.picker)
+    expect(scrolled).toHaveLength(1)
+    page.buttons()[0]?.click()
+    expect(page.fileError()).toBe('')
+  })
+
+  it('keeps other server refusals by the send button', async () => {
+    const page = open('en', { status: 429, body: { code: 'rate_limited' } })
+    page.pick(['a.pdf', 1])
+    fill(page)
+    send(page)
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(page.status()).not.toBe('')
+    expect(page.fileError()).toBe('')
+    expect(page.picker.getAttribute('aria-invalid')).toBeNull()
   })
 
   it('labels the button in every storefront language', () => {
