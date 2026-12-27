@@ -129,6 +129,7 @@ export interface QuoteEditorSnapshotInput {
   readonly draftRevision?: { readonly id: string; readonly version: number } | null
   /** On a new version's draft: the stored status of the version it replaces */
   readonly previousStatus?: string | null
+  readonly previousWithdrawn?: boolean
   readonly paymentOpen?: boolean
   readonly buyerMessages?: readonly QuoteBuyerMessage[]
   readonly actorRole?: QuoteActorRole | string | null
@@ -157,6 +158,8 @@ export interface NormalizedQuoteSnapshot {
   readonly canRevise: boolean
   readonly draftRevision: { readonly id: string; readonly version: number } | null
   readonly previousStatus: string | null
+  /** The previous version's buyer link was withdrawn, so this version gets a new one */
+  readonly previousWithdrawn: boolean
   readonly paymentOpen: boolean
   readonly buyerMessages: readonly QuoteBuyerMessage[]
   readonly approval: QuoteApprovalState | null
@@ -735,6 +738,7 @@ export function normalizeQuoteSnapshot(raw: QuoteEditorSnapshotInput, fallbackQu
     canRevise: raw.canRevise === true,
     draftRevision: raw.draftRevision ?? null,
     previousStatus: raw.previousStatus ?? null,
+    previousWithdrawn: raw.previousWithdrawn === true,
     paymentOpen: raw.paymentOpen === true,
     buyerMessages: raw.buyerMessages ?? [],
     actorRole: normalizeActorRole(raw.actorRole),

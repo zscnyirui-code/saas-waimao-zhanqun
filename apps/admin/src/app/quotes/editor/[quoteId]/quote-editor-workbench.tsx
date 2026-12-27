@@ -760,6 +760,9 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
   const isMobileLayout = viewportMode === 'mobile'
   const isDesktopLayout = viewportMode === 'desktop'
 
+  // A new version takes over the link the buyer already has, unless that link was withdrawn
+  const keepsBuyerLink = version > 1 && snapshotMeta.previousStatus !== null && !snapshotMeta.previousWithdrawn
+
   return (
     <div
       data-quote-editor-workbench=""
@@ -864,7 +867,12 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
       {status === 'DRAFT' && version > 1 ? (
         <section data-quote-revision-draft="" className="rounded-[var(--radius-card)] border border-warn/40 bg-warn-soft p-4">
           <p role={previousAccepted ? 'alert' : undefined} className="type-body text-ink [overflow-wrap:anywhere]">
-            {(previousAccepted || snapshotMeta.previousStatus === 'ACCEPTED' ? copy.revise.previousAccepted : copy.revise.draftNotice)
+            {(previousAccepted || snapshotMeta.previousStatus === 'ACCEPTED'
+              ? copy.revise.previousAccepted
+              : snapshotMeta.previousWithdrawn || snapshotMeta.previousStatus === 'EXPIRED'
+                ? copy.revise.draftNoticeClosed
+                : copy.revise.draftNotice
+            )
               .replace('{version}', String(version))
               .replace('{previous}', String(version - 1))}
           </p>
@@ -1827,7 +1835,9 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
                 ? copy.sendDialog.submittingCta
                 : snapshotMeta.emailConfigured
                   ? copy.sendDialog.confirmEmailCta
-                  : copy.sendDialog.confirmShareLinkCta}
+                  : keepsBuyerLink
+                    ? copy.revise.sendKeepsLinkCta
+                    : copy.sendDialog.confirmShareLinkCta}
             </Button>
           </>
         }
@@ -1867,8 +1877,10 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
             </p>
           ) : (
             <div data-email-channel-notice="unconfigured" className="space-y-1.5 rounded-[var(--radius-card)] border border-warn/40 bg-warn-soft p-4">
-              <p className="text-sm font-semibold text-ink [overflow-wrap:anywhere]">{copy.sendDialog.emailUnconfiguredTitle}</p>
-              <p className="type-caption text-ink-muted [overflow-wrap:anywhere] [text-wrap:pretty]">{copy.sendDialog.emailUnconfiguredBody}</p>
+              {keepsBuyerLink ? null : <p className="text-sm font-semibold text-ink [overflow-wrap:anywhere]">{copy.sendDialog.emailUnconfiguredTitle}</p>}
+              <p className="type-caption text-ink-muted [overflow-wrap:anywhere] [text-wrap:pretty]">
+                {keepsBuyerLink ? copy.revise.sendKeepsLinkBody : copy.sendDialog.emailUnconfiguredBody}
+              </p>
             </div>
           )}
         </div>

@@ -243,7 +243,7 @@ export function parseNotificationsPayload(payload: unknown): ParsedNotifications
   }
 }
 
-function pickNoticeText(text: Record<string, string> | undefined, locale: string): string | undefined {
+export function pickNoticeText(text: Record<string, string> | undefined, locale: string): string | undefined {
   return text?.[locale === 'en' ? 'en' : 'zh-CN'] ?? Object.values(text ?? {})[0]
 }
 

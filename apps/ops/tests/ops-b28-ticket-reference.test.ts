@@ -45,7 +45,8 @@ describe('ticket reference in Ops', () => {
   it('finds a ticket by the merchant reference and by every earlier form', async () => {
     const db = createEntryDb(tdb.appDriver, 'ops')
     const found = async (q: string) => (await listOpsTicketsFromDb(db, { ...parseOpsTicketListQuery({ q }), staffId: STAFF })).items.map((t) => t.id)
-    for (const q of ['TKT-4DC0DE', 'tkt-4dc0de', 'TKT-01-4DC0DE', 'Ref TKT-4DC0DE', 'TKT-8e055506', '8e055506']) expect(await found(q), q).toEqual([TICKET])
+    for (const q of ['TKT-4DC0DE', 'tkt-4dc0de', 'TKT-01-4DC0DE', 'Ref TKT-4DC0DE', 'TKT-8e055506', '8e055506', TICKET, TICKET.toUpperCase()])
+      expect(await found(q), q).toEqual([TICKET])
     expect(await found('TKT-000000')).toEqual([])
     expect(await found('Domain')).toEqual([TICKET])
   })

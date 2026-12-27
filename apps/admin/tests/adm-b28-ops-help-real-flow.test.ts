@@ -20,6 +20,7 @@ vi.mock('next-intl/server', () => ({
 }))
 vi.mock('@/components/app-shell', () => ({ AppShell: ({ children }: { children: ReactNode }) => children }))
 
+import { NextRequest } from 'next/server'
 import { GET as readDomains } from '@/app/api/site/domains/route'
 import { GET as readTicket } from '@/app/api/support/tickets/[ticketId]/status/route'
 import { formatTicketReferenceCode } from '@/app/help/help-changelog-support-model'
@@ -29,6 +30,8 @@ import { renderGuideMarkdownLines } from '@/components/ui/help-drawer'
 import en from '@/components/ui/notification-drawer-messages.en.json'
 import zh from '@/components/ui/notification-drawer-messages.zh-CN.json'
 import { toNotificationViewItems } from '@/components/ui/notification-drawer-model'
+import { proxy } from '@/proxy'
+import { listPublishedChangelog } from '@/server/changelog'
 
 const uid = (n: number) => `f0280000-0000-4000-8000-${String(n).padStart(12, '0')}`
 const [TENANT_A, TENANT_B, OWNER_A, OWNER_B] = [uid(1), uid(2), uid(3), uid(4)]
@@ -111,6 +114,32 @@ describe('ops and help walk faults', () => {
       expect(view?.destinationLabel).toBe(label)
       expect(view?.targetHref).toBe('/settings#changelog-heading')
     }
+  })
+
+  it('lists the announcements this member received in the changelog the button opens', async () => {
+    await tdb.admin.transaction(async (tx) => {
+      await tx.query('SET LOCAL ROLE app_platform')
+      await tx.query(`SELECT set_config('app.staff_id', '00000000-0000-4000-8000-000000000000', true), set_config('app.access_reason', 'seed a test', true)`)
+      for (const [tenant, user, title] of [
+        [TENANT_A, OWNER_A, 'Planned maintenance'],
+        [TENANT_B, OWNER_B, 'Only for B'],
+      ]) {
+        await tx.query(
+          `INSERT INTO notification (tenant_id, user_id, template_key, event_type, dedupe_key, payload)
+           VALUES ($1, $2, 'announcement.published', 'announcement.published', 'announcement:x', $3::jsonb)`,
+          [tenant, user, JSON.stringify({ title: { en: title, 'zh-CN': '计划维护' }, body: { en: 'Sunday 02:00 UTC', 'zh-CN': '周日' } })],
+        )
+      }
+    })
+    const items = await listPublishedChangelog(tdb.db, { tenantId: TENANT_A, userId: OWNER_A } as never, 'en')
+    expect(items).toMatchObject([{ title: 'Planned maintenance', bodyMd: 'Sunday 02:00 UTC' }])
+    expect(items[0]?.slug).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/)
+  })
+
+  it('serves help screenshots to visitors, and nothing else without a session', async () => {
+    const open = async (path: string) => (await proxy(new NextRequest(`http://admin.test${path}`))).status
+    expect(await open('/help-images/domain-en.jpg')).toBe(200)
+    expect(await open('/help')).toBe(307)
   })
 
   it('keeps the stored domain events after a reload, for this workspace only', async () => {

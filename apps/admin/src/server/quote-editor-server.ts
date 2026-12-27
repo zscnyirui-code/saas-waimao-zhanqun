@@ -30,6 +30,7 @@ export async function readMerchantQuoteEditorSnapshot(db: Db, session: AdminSess
         can_create: boolean
         stored_status: string
         previous_status: string | null
+        previous_withdrawn: boolean
         revises_quote_id: string | null
         revision: number
         notes: string | null
@@ -41,6 +42,7 @@ export async function readMerchantQuoteEditorSnapshot(db: Db, session: AdminSess
                 app_member_can(app_tenant_id(), 'quote.send', 'write') AS can_send,
                 app_member_can(app_tenant_id(), 'quote.create', 'write') AS can_create, q.status AS stored_status, q.revises_quote_id,
                 (SELECT p.status FROM quote p WHERE p.tenant_id = q.tenant_id AND p.id = q.revises_quote_id) AS previous_status,
+                EXISTS (SELECT 1 FROM quote p WHERE p.tenant_id = q.tenant_id AND p.id = q.revises_quote_id AND p.public_token_hash IS NULL) AS previous_withdrawn,
                 q.revision, q.notes, q.updated_at, ${quoteShownStatusSql('q')} AS status,
                 nullif(concat_ws(' · ', coalesce(co.name, i.buyer_company), coalesce(c.name, i.buyer_name)), '') AS buyer,
                 coalesce(c.email, i.buyer_email) AS buyer_email
@@ -109,6 +111,7 @@ export async function readMerchantQuoteEditorSnapshot(db: Db, session: AdminSess
       canRevise: meta.can_create && !newer && ['SENT', 'VIEWED', 'EXPIRED'].includes(meta.stored_status),
       draftRevision: draft ? { id: draft.id, version: draft.revision } : null,
       previousStatus: meta.previous_status,
+      previousWithdrawn: meta.previous_withdrawn,
       paymentOpen,
       buyerMessages: messages.map((m) => ({ id: m.id, version: m.revision, body: m.body, createdAtIso: m.created_at.toISOString(), acceptance: m.acceptance })),
       quote: {

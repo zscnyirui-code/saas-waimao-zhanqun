@@ -669,4 +669,29 @@ describe('b28 quote revisions', () => {
     host.remove()
     vi.unstubAllGlobals()
   })
+
+  it('the draft and its send dialog say what really happens to the buyer link', async () => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+    const owner = await workspace()
+    const open = await sent(owner)
+    const withdrawn = await sent(owner)
+    expect((await call(owner, withdrawQuote, withdrawn.id)).status).toBe(200)
+    for (const [source, shown, hidden] of [
+      [open.id, ['The buyer still sees version 1', 'The link the buyer already has shows this version', 'Confirm & Send'], 'Issue Share Link'],
+      [withdrawn.id, ['The buyer can no longer open version 1', 'Confirm & Issue Share Link'], 'still sees'],
+    ] as const) {
+      const id = await draftRevision(owner, source)
+      const host = document.createElement('div')
+      document.body.append(host)
+      const root = createRoot(host)
+      const snapshot = (await read(owner, id)).body as never
+      await act(async () => root.render(h(QuoteEditorWorkbench, { quoteId: id, locale: 'en', initialSnapshot: snapshot })))
+      const page = document.body.textContent ?? ''
+      for (const text of shown) expect(page).toContain(text)
+      expect(page).not.toContain(hidden)
+      await act(async () => root.unmount())
+      host.remove()
+    }
+    vi.unstubAllGlobals()
+  })
 })

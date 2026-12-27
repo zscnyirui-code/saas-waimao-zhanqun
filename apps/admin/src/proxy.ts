@@ -27,6 +27,8 @@ function isAdminPublicPath(pathname: string): boolean {
     pathname === '/signup' ||
     pathname.startsWith('/signup/') ||
     pathname.startsWith('/invite/') ||
+    // screenshots of help articles, which the website shows to visitors
+    pathname.startsWith('/help-images/') ||
     pathname.startsWith('/api/')
   )
 }

@@ -43,7 +43,7 @@ export async function listOpsTicketsFromDb(
   const reason = '运营台查看支持工单列表'
   const staff = await verifyOpsPlatformStaffInDb(db, { staffId: input.staffId, email: input.email, reason })
   const like = input.q ? `%${input.q.replace(/[\\%_]/g, (ch) => `\\${ch}`)}%` : null
-  // TKT- 加工单 id 后 6 位；以前发出去的几种写法也认
+  // TKT- 加工单 id 后 6 位；以前发出去的几种写法和完整单号也认
   const reference = parseTicketReference(input.q)
   return db.asPlatform({ staffId: staff.staffId, reason }, async (tx) => {
     const found = await tx.query<Record<string, unknown>>(
@@ -58,10 +58,20 @@ export async function listOpsTicketsFromDb(
                OR tn.display_name_zh ILIKE $3 ESCAPE '\\'
                OR tn.slug ILIKE $3 ESCAPE '\\'
                OR right(replace(t.id::text, '-', ''), length($4::text)) = $4::text
-               OR left(t.id::text, 8) = $7::text)
+               OR left(t.id::text, 8) = $7::text
+               OR t.id::text = lower($8::text))
         ORDER BY t.created_at DESC, t.id DESC
         LIMIT $5 OFFSET $6`,
-      [input.tenantIds ?? null, input.status ?? null, like, reference?.hex ?? null, PAGE_SIZE + 1, (input.page - 1) * PAGE_SIZE, reference?.firstEight ?? null],
+      [
+        input.tenantIds ?? null,
+        input.status ?? null,
+        like,
+        reference?.hex ?? null,
+        PAGE_SIZE + 1,
+        (input.page - 1) * PAGE_SIZE,
+        reference?.firstEight ?? null,
+        input.q || null,
+      ],
     )
     return {
       hasMore: found.rows.length > PAGE_SIZE,

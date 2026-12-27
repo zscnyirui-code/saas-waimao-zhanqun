@@ -12,6 +12,7 @@ const BODY = [
   '## Open the inbox',
   'Choose **Inquiries** in the menu, then read [the guide](/help/inbox) or [our site](https://example.com/a).',
   '',
+  'Then open [your domains](/site/domains).',
   '- First step',
   '- Second step',
   '1. One',
@@ -34,6 +35,7 @@ describe('public help article', () => {
     expect(body).toMatch(/<strong[^>]*>Inquiries<\/strong>/)
     expect(body).toMatch(/<a[^>]*href="\/help\/inbox"[^>]*>the guide<\/a>/)
     expect(body).toMatch(/<a[^>]*href="https:\/\/example.com\/a"[^>]*>our site<\/a>/)
+    expect(body).toMatch(/<a[^>]*href="https:\/\/admin.example.test\/site\/domains"[^>]*>your domains<\/a>/)
     expect(body).toMatch(/<ul[^>]*><li[^>]*>First step<\/li><li[^>]*>Second step<\/li><\/ul><ol[^>]*><li[^>]*>One<\/li><\/ol>/)
     expect(body).not.toContain('##')
     expect(body).not.toContain('**')
