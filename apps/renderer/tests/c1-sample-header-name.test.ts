@@ -19,3 +19,11 @@ it.each([
   expect(links.find((l) => l.brand)?.text).toBe(name)
   expect(links.filter((l) => l.text === home)).toHaveLength(1)
 })
+
+it('limits the header logo, whatever size the merchant uploaded', () => {
+  const css = Object.entries(files)
+    .filter(([path]) => /\.(css|html)$/.test(path))
+    .map(([, file]) => file.content)
+    .join('\n')
+  expect(/\.brand-logo\s*\{[^}]*\}/.exec(css)?.[0]).toMatch(/max-block-size:\s*3rem[^}]*max-inline-size/)
+})

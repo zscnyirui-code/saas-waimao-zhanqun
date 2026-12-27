@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C1-HOME-PRODUCTS-LOGO-LABELS",
+      "title": "Home page shows products, a sensible logo size and readable specs",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "C1",
+      "deps": [],
+      "accept": "The published home lists live products with approved photos; no minimum order that nobody confirmed; the logo is at most 48 px high"
+    },
+    {
+      "op": "task_note",
+      "id": "C1-HOME-PRODUCTS-LOGO-LABELS",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-27",
+      "task": "C1-HOME-PRODUCTS-LOGO-LABELS",
+      "title": "Home page shows products, a sensible logo size and readable specs",
+      "summary": "Generated home has a product grid with photos; logo size, MOQ and spec labels fixed."
+    }
+  ]
+}

@@ -1431,6 +1431,8 @@ function buildThemeCss(theme: Theme, settings: SiteSettings): string {
     // Company name and language links sit on the header surface: theme text colour, never the browser's link blue
     `.brand-link, .lang-switcher a { color: var(--color-text); text-decoration: none; text-underline-offset: 0.2em; }`,
     `.brand-link { font-weight: 700; }`,
+    // without a limit the logo shows at the size of the uploaded file and pushes the menu off the header
+    `.brand-logo { inline-size: auto; block-size: auto; max-block-size: 3rem; max-inline-size: min(14rem, 100%); }`,
     `.lang-switcher a[aria-current="page"] { font-weight: 700; }`,
     `.brand-link:hover, .lang-switcher a:hover { text-decoration: underline; }`,
     `.brand-link:focus-visible, .lang-switcher a:focus-visible { outline-color: var(--color-text); }`,
