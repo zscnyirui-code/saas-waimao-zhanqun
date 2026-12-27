@@ -1,21 +1,21 @@
 {
   "pageTitle": "Automation Grants & Approvals Center",
-  "pageSubtitle": "Review pending site patches, quote follow-ups, social drafts, and inquiry escalations alongside autonomy tiers and standing grant caps. Every external action remains protected by human review and emergency pause.",
+  "pageSubtitle": "Review pending site patches, quote follow-ups, social drafts, and inquiry escalations alongside autonomy tiers and standing grant caps. Queued automated outbound tasks can be paused via the kill switch; manual actions and already-dispatched messages are not recalled.",
   "headerLinks": {
-    "killswitch": "Automation Rules Center (Global Pause)",
+    "killswitch": "Automation Pause Switch",
     "grants": "Manage Social & Standing Grants",
     "escalation": "Configure Inquiry Escalation"
   },
   "standbyBanner": {
     "badge": "Workflow Approval Service Standby",
     "title": "Backend workflow approval endpoint is pending connection",
-    "description": "Displaying queue structure, risk tiers, and confirmation controls. Decisions recorded here will not trigger external emails or live site edits until the workflow service is connected. To halt active rules immediately, open Automation Rules Center."
+    "description": "Displaying queue structure, risk tiers, and confirmation controls. Decisions recorded here will not trigger external emails or live site edits until the workflow service is connected. To pause active autopilot grants and queued automated outbound tasks, open the Automation Pause Switch."
   },
   "killswitchCallout": {
-    "badge": "Emergency Stop Protection",
-    "title": "Need to halt scheduled automation immediately?",
-    "description": "Open Automation Rules Center anytime to activate the global one-click pause across social posts, inquiry alerts, live-chat bot replies, and weekly digests.",
-    "cta": "Open Global Kill Switch"
+    "badge": "Automation Pause Scope",
+    "title": "Need to pause queued automated outbound tasks?",
+    "description": "The kill switch pauses active autopilot grants and holds queued automated social posts and drafted auto-replies only. It does not recall already-dispatched messages, halt manual actions, or stop inquiry alerts and weekly digests.",
+    "cta": "Open Automation Kill Switch"
   },
   "autonomy": {
     "heading": "Autonomy Tiers (L0–L3) & Upgrade Evidence",

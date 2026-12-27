@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { type MouseEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
 import type { NavIconKey } from '@/components/nav'
 import { NavIcon } from '@/components/nav-icons'
@@ -10,14 +10,17 @@ import { SkeletonCard, SkeletonLine } from '@/components/ui/skeleton'
 import {
   computeOverallStatus,
   createInitialUnconnectedSnapshot,
+  type FilteredQueueItem,
   formatMetricDisplay,
   formatSummaryTimestamp,
   HOME_STAT_DESCRIPTORS,
   HOME_SUMMARY_ENDPOINT,
   HOME_TODO_DESCRIPTORS,
+  HOME_TODO_WORKSPACE_DESTINATIONS,
   type HomeSummaryLocale,
   type HomeSummarySnapshot,
   type HomeWorkspaceScope,
+  parseFilteredQueueItemsFromPayload,
   preserveReadyMetricsOnFailure,
   redactRawUuids,
   resolveFallbackStatFromHttp,
@@ -34,11 +37,19 @@ import {
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
 
+type QueueSliceState =
+  | { readonly status: 'loading' }
+  | { readonly status: 'ready'; readonly items: readonly FilteredQueueItem[] }
+  | { readonly status: 'unconnected' }
+  | { readonly status: 'error' }
+
 export interface HomeSummaryWorkbenchProps {
   readonly locale: HomeSummaryLocale
   readonly workspaceScope: HomeWorkspaceScope
   readonly initialSnapshot?: HomeSummarySnapshot | null
   readonly autoFetch?: boolean
+  readonly initialQueue?: TodoCategoryKey | null
+  readonly initialQueues?: Partial<Record<TodoCategoryKey, readonly FilteredQueueItem[]>> | null
 }
 
 function TodoLeadingIcon({ icon }: { readonly icon: TodoCategoryDescriptor['icon'] }) {
@@ -103,14 +114,33 @@ async function fetchAggregatedFallbackSnapshot(signal?: AbortSignal): Promise<Ho
   }
 }
 
-export function HomeSummaryWorkbench({ locale, workspaceScope, initialSnapshot = null, autoFetch = true }: HomeSummaryWorkbenchProps) {
+export function HomeSummaryWorkbench({
+  locale,
+  workspaceScope,
+  initialSnapshot = null,
+  autoFetch = true,
+  initialQueue = null,
+  initialQueues = null,
+}: HomeSummaryWorkbenchProps) {
   const copy = locale === 'en' ? enMessages : zhMessages
   const [isInitialLoading, setIsInitialLoading] = useState<boolean>(() => autoFetch && initialSnapshot === null)
   const [snapshot, setSnapshot] = useState<HomeSummarySnapshot>(() => initialSnapshot ?? createInitialUnconnectedSnapshot())
   const [retryingKeys, setRetryingKeys] = useState<ReadonlySet<string>>(() => new Set())
+  const [activeQueue, setActiveQueue] = useState<TodoCategoryKey | null>(initialQueue)
+  const [queueSlices, setQueueSlices] = useState<Partial<Record<TodoCategoryKey, QueueSliceState>>>(() => {
+    if (!initialQueues) return {}
+    const seeded: Partial<Record<TodoCategoryKey, QueueSliceState>> = {}
+    for (const [k, list] of Object.entries(initialQueues) as [TodoCategoryKey, readonly FilteredQueueItem[] | undefined][]) {
+      if (list) seeded[k] = { status: 'ready', items: list }
+    }
+    return seeded
+  })
 
   const snapshotRef = useRef<HomeSummarySnapshot>(snapshot)
   snapshotRef.current = snapshot
+
+  const queueSlicesRef = useRef<Partial<Record<TodoCategoryKey, QueueSliceState>>>(queueSlices)
+  queueSlicesRef.current = queueSlices
 
   const mountedRef = useRef<boolean>(true)
   const inFlightLocksRef = useRef<Set<string>>(new Set())
@@ -147,6 +177,79 @@ export function HomeSummaryWorkbench({ locale, workspaceScope, initialSnapshot =
     },
     [syncLockState],
   )
+
+  const loadQueueSlice = useCallback(async (key: TodoCategoryKey, force = false): Promise<void> => {
+    const desc = HOME_TODO_DESCRIPTORS.find((item) => item.key === key)
+    if (!desc) return
+    if (!force && queueSlicesRef.current[key]?.status === 'ready') {
+      return
+    }
+
+    setQueueSlices((prev) => ({ ...prev, [key]: { status: 'loading' } }))
+    const { status, payload } = await fetchFallbackEndpoint(desc.fallbackEndpoint)
+    if (!mountedRef.current) return
+
+    if (status === 404 || status === 501 || status === 403) {
+      setQueueSlices((prev) => ({ ...prev, [key]: { status: 'unconnected' } }))
+      return
+    }
+    if (status < 200 || status >= 300) {
+      setQueueSlices((prev) => ({ ...prev, [key]: { status: 'error' } }))
+      return
+    }
+
+    const items = parseFilteredQueueItemsFromPayload(key, payload)
+    setQueueSlices((prev) => ({ ...prev, [key]: { status: 'ready', items } }))
+
+    const resolvedCell = resolveFallbackTodoFromHttp(desc, status, payload)
+    if (resolvedCell.status === 'ready' && resolvedCell.count !== null) {
+      setSnapshot((prev) => {
+        const currentCell = prev.todos[key]
+        if (currentCell.status === 'ready' && currentCell.count === resolvedCell.count) {
+          return prev
+        }
+        const nextTodos = { ...prev.todos, [key]: resolvedCell }
+        return {
+          ...prev,
+          todos: nextTodos,
+          overallStatus: computeOverallStatus(nextTodos, prev.stats),
+        }
+      })
+    }
+  }, [])
+
+  const syncQueueQueryParam = useCallback((nextQueue: TodoCategoryKey | null) => {
+    if (typeof window === 'undefined') return
+    try {
+      const url = new URL(window.location.href)
+      if (nextQueue) {
+        url.searchParams.set('queue', nextQueue)
+      } else {
+        url.searchParams.delete('queue')
+      }
+      window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`)
+    } catch {
+      // Ignore synthetic URL errors in isolated DOM environments
+    }
+  }, [])
+
+  const handleTodoCardClick = useCallback(
+    (event: MouseEvent<HTMLAnchorElement>, key: TodoCategoryKey) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+        return
+      }
+      event.preventDefault()
+      setActiveQueue(key)
+      syncQueueQueryParam(key)
+      void loadQueueSlice(key)
+    },
+    [loadQueueSlice, syncQueueQueryParam],
+  )
+
+  const handleCloseQueue = useCallback(() => {
+    setActiveQueue(null)
+    syncQueueQueryParam(null)
+  }, [syncQueueQueryParam])
 
   const loadSummarySnapshot = useCallback(async (signal?: AbortSignal): Promise<HomeSummarySnapshot> => {
     try {
@@ -194,6 +297,12 @@ export function HomeSummaryWorkbench({ locale, workspaceScope, initialSnapshot =
     }
   }, [autoFetch, initialSnapshot, loadSummarySnapshot])
 
+  useEffect(() => {
+    if (!initialQueue) return
+    if (queueSlicesRef.current[initialQueue]) return
+    void loadQueueSlice(initialQueue)
+  }, [initialQueue, loadQueueSlice])
+
   const handleRefreshSummary = useCallback(async () => {
     if (!acquireLock('summary')) return
     try {
@@ -201,10 +310,13 @@ export function HomeSummaryWorkbench({ locale, workspaceScope, initialSnapshot =
       if (mountedRef.current) {
         setSnapshot(next)
       }
+      if (activeQueue) {
+        await loadQueueSlice(activeQueue, true)
+      }
     } finally {
       releaseLock('summary')
     }
-  }, [acquireLock, loadSummarySnapshot, releaseLock])
+  }, [acquireLock, activeQueue, loadQueueSlice, loadSummarySnapshot, releaseLock])
 
   const handleRetryCard = useCallback(
     async (metricKey: SummaryMetricKey) => {
@@ -284,6 +396,7 @@ export function HomeSummaryWorkbench({ locale, workspaceScope, initialSnapshot =
   const safeWorkspaceRef = redactRawUuids(workspaceScope.workspaceShortRef, 'WS')
   const safeSnapshotRef = snapshot.snapshotShortRef ? redactRawUuids(snapshot.snapshotShortRef, 'SUM') : null
   const safeSummaryErrRef = snapshot.summaryErrorRef ? redactRawUuids(snapshot.summaryErrorRef, 'REF') : null
+  const activeQueueSlice = activeQueue ? (queueSlices[activeQueue] ?? { status: 'loading' }) : null
 
   return (
     <div data-workbench="home-summary" data-overall-status={snapshot.overallStatus} className="w-full min-w-0 space-y-6 overflow-x-clip">
@@ -390,6 +503,7 @@ export function HomeSummaryWorkbench({ locale, workspaceScope, initialSnapshot =
             const cell = snapshot.todos[desc.key]
             const itemCopy = copy.todos.items[desc.key]
             const isCardRetrying = retryingKeys.has(desc.key)
+            const isActiveQueue = activeQueue === desc.key
 
             if (cell.status === 'error') {
               const safeCardErr = cell.errorRef ? redactRawUuids(cell.errorRef, 'REF') : null
@@ -414,6 +528,8 @@ export function HomeSummaryWorkbench({ locale, workspaceScope, initialSnapshot =
                     <Link
                       href={desc.href}
                       data-todo-link={desc.key}
+                      aria-current={isActiveQueue ? 'true' : undefined}
+                      onClick={(event) => handleTodoCardClick(event, desc.key)}
                       className="ui-interactive inline-flex min-h-11 items-center gap-1 rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-xs font-medium text-ink hover:bg-surface-hover"
                     >
                       <span>{copy.states.openFilteredList}</span>
@@ -458,7 +574,11 @@ export function HomeSummaryWorkbench({ locale, workspaceScope, initialSnapshot =
                 <Link
                   href={desc.href}
                   data-todo-link={desc.key}
-                  className="ui-interactive flex min-h-11 h-full w-full min-w-0 items-center justify-between gap-3 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)] hover:border-line-strong hover:bg-surface-hover"
+                  aria-current={isActiveQueue ? 'true' : undefined}
+                  onClick={(event) => handleTodoCardClick(event, desc.key)}
+                  className={`ui-interactive flex min-h-11 h-full w-full min-w-0 items-center justify-between gap-3 rounded-[var(--radius-card)] border bg-surface p-4 shadow-[var(--shadow-card)] hover:border-line-strong hover:bg-surface-hover ${
+                    isActiveQueue ? 'border-brand ring-1 ring-brand/30' : 'border-line'
+                  }`}
                 >
                   <div className="flex min-w-0 flex-1 items-start gap-3">
                     <span
@@ -493,6 +613,99 @@ export function HomeSummaryWorkbench({ locale, workspaceScope, initialSnapshot =
           })}
         </ul>
       </section>
+
+      {activeQueue && activeQueueSlice ? (
+        <section
+          id="home-summary-filtered-queue"
+          aria-labelledby="home-summary-filtered-queue-heading"
+          data-section="filtered-queue"
+          data-active-queue={activeQueue}
+          className="space-y-3 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)] md:p-5"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
+            <div className="min-w-0 space-y-0.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 id="home-summary-filtered-queue-heading" className="type-h3 font-semibold text-ink">
+                  {copy.todos.items[activeQueue].title}
+                </h3>
+                {activeQueueSlice.status === 'ready' ? (
+                  <span
+                    data-filtered-queue-count={activeQueue}
+                    className="rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-medium tabular-nums text-brand"
+                  >
+                    {activeQueueSlice.items.length} {copy.queuePanel.countSuffix}
+                  </span>
+                ) : null}
+              </div>
+              <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{copy.todos.items[activeQueue].hint}</p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                href={HOME_TODO_WORKSPACE_DESTINATIONS[activeQueue]}
+                data-queue-module-link={activeQueue}
+                className="ui-interactive inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-xs font-medium text-ink hover:bg-surface-hover"
+              >
+                <span>{copy.queuePanel.openModule}</span>
+                <Icon name="chevronRight" size={14} className="shrink-0 text-ink-subtle" />
+              </Link>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                data-action="close-filtered-queue"
+                onClick={handleCloseQueue}
+                className="ui-press-outline min-h-11"
+              >
+                {copy.queuePanel.close}
+              </Button>
+            </div>
+          </div>
+
+          {activeQueueSlice.status === 'loading' ? (
+            <p role="status" className="type-body text-ink-muted">
+              {copy.queuePanel.loading}
+            </p>
+          ) : activeQueueSlice.status === 'unconnected' ? (
+            <p className="type-body text-ink-muted">{copy.queuePanel.unconnected}</p>
+          ) : activeQueueSlice.status === 'error' ? (
+            <p role="alert" className="type-body text-danger">
+              {copy.queuePanel.error}
+            </p>
+          ) : activeQueueSlice.items.length === 0 ? (
+            <p className="type-body text-ink-muted">{copy.queuePanel.empty}</p>
+          ) : (
+            <ul data-filtered-queue-list={activeQueue} className="divide-y divide-line">
+              {activeQueueSlice.items.map((item) => {
+                const safeRef = redactRawUuids(item.refCode, 'REF')
+                const safeTitle = redactRawUuids(item.title, 'REF')
+                const safeSubtitle = redactRawUuids(item.subtitle, 'REF')
+                const safeMeta = item.meta ? redactRawUuids(item.meta, 'REF') : null
+                return (
+                  <li key={safeRef} data-filtered-queue-item={safeRef} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-1 last:pb-1">
+                    <div className="min-w-0 flex-1 space-y-0.5 [overflow-wrap:anywhere]">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="rounded bg-surface-muted px-2 py-0.5 font-mono text-xs text-ink-muted">{safeRef}</span>
+                        <span className="type-body-strong text-ink">{safeTitle}</span>
+                      </div>
+                      <p className="type-caption text-ink-muted">{safeSubtitle}</p>
+                      {safeMeta ? <p className="type-caption font-mono text-ink-subtle">{safeMeta}</p> : null}
+                    </div>
+                    <Link
+                      href={item.actionHref}
+                      data-filtered-queue-open={safeRef}
+                      className="ui-interactive inline-flex min-h-11 shrink-0 items-center gap-1 rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-xs font-medium text-ink hover:bg-surface-hover"
+                    >
+                      <span>{copy.states.openFilteredList}</span>
+                      <Icon name="chevronRight" size={14} className="shrink-0 text-ink-subtle" />
+                    </Link>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </section>
+      ) : null}
 
       {/* 四张近 7 天经营统计卡 */}
       <section aria-labelledby="home-summary-stats-heading" data-section="seven-day-stats" className="space-y-3">
