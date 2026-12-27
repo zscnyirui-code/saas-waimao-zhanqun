@@ -135,6 +135,7 @@ interface LiveInquiryListItem {
   readonly messagePreview: string
   readonly receivedAtIso: string
   readonly piiRedacted: boolean
+  readonly buyerErased?: boolean
   readonly insight?: InquiryInsight
   readonly newBuyerMessage?: boolean
 }
@@ -162,6 +163,7 @@ function toDesktopRow(item: LiveInquiryListItem, locale: string): DesktopInquiry
     buyerName: item.buyerName ?? (en ? 'Website Buyer' : '网站询盘买家'),
     company: item.buyerCompany ?? '—',
     country: item.buyerCountry ?? '—',
+    ...(item.buyerErased ? { buyerErased: true } : {}),
     email: item.piiRedacted ? redactedLabel : (item.buyerEmail ?? '—'),
     phone: item.piiRedacted ? redactedLabel : (item.buyerPhone ?? '—'),
     channel: item.channel,
@@ -198,6 +200,9 @@ const LIVE_INQ_COPY = {
     // 注意：主区按钮文案严禁包含 发送/套用/起草/使用模板/编辑 等锁测敏感词
     loadInbox: '读取收件箱',
     claimInquiry: '认领接单',
+    erasedNotice: '买家的数据已删除，无法再回复这条询盘。',
+    signedOut: '登录已失效，请重新登录。',
+    signInAction: '重新登录',
     subjectLabel: '邮件主题（买家语言）',
     bodyLabel: '回复正文（买家语言）',
     translationLabel: '商户中文对照',
@@ -246,6 +251,9 @@ const LIVE_INQ_COPY = {
   en: {
     loadInbox: 'Load inbox',
     claimInquiry: 'Claim inquiry',
+    erasedNotice: "The buyer's data has been erased, so this inquiry cannot be replied to.",
+    signedOut: 'Your session has expired. Please sign in again.',
+    signInAction: 'Sign in',
     subjectLabel: 'Reply Subject (Buyer Language)',
     bodyLabel: 'Reply Body (Buyer Language)',
     translationLabel: 'Merchant Language Reference',
@@ -354,6 +362,7 @@ export function SalesInquiriesDesktop({
   const [inboxPage, setInboxPage] = useState(1)
   // Contact details are hidden only from the read-only role, which also gets no claim button
   const [readOnlyRole, setReadOnlyRole] = useState(false)
+  const [signedOut, setSignedOut] = useState(false)
 
   useEffect(() => {
     if (!items) {
@@ -467,7 +476,15 @@ export function SalesInquiriesDesktop({
     setStudioBusy(true)
     try {
       const res = await fetch(inboxUrl(query, status, page), { method: 'GET', mode: 'same-origin', cache: 'no-store' })
+      // the session ended: the list on screen is no longer this member's to read
+      if (res.status === 401) {
+        setSignedOut(true)
+        setLiveItems(null)
+        setInboxTotals(null)
+        return
+      }
       if (!res.ok) return
+      setSignedOut(false)
       const data = (await res.json()) as { items: LiveInquiryListItem[] } & Partial<InboxTotals>
       setInboxQuery(query)
       setInboxPage(page)
@@ -967,6 +984,18 @@ export function SalesInquiriesDesktop({
       ) : null}
 
       {/* 三态渲染：Loading / Error / Empty-or-Data */}
+      {signedOut ? (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center gap-3 rounded-[var(--radius-card)] border border-danger/25 bg-danger-soft px-4 py-3 text-danger"
+        >
+          <p className="type-body">{lt.signedOut}</p>
+          <a href="/login" className="inline-flex min-h-11 items-center font-medium underline">
+            {lt.signInAction}
+          </a>
+        </div>
+      ) : null}
+
       {assigned.view ? (
         <section className="grid grid-cols-1 gap-4 xl:grid-cols-[340px_minmax(0,1fr)_300px]">
           <AssignedInquiries locale={locale} view={assigned.view} load={assigned.load} readMessageAction={readMessageAction} />
@@ -994,7 +1023,7 @@ export function SalesInquiriesDesktop({
         </section>
       ) : null}
 
-      {!assigned.view && viewState === 'empty' ? (
+      {!signedOut && !assigned.view && viewState === 'empty' ? (
         <section data-desktop-view-state="empty" className="grid grid-cols-1 gap-4 xl:grid-cols-[340px_minmax(0,1fr)_300px]">
           {/* 左栏 340px：询盘收件箱列表卡 */}
           <div className="flex flex-col gap-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
@@ -1248,7 +1277,11 @@ export function SalesInquiriesDesktop({
                 <p className="type-caption">{t.studio.draftNotice}</p>
               </div>
 
-              {liveEnabled && selected ? (
+              {selected?.buyerErased ? (
+                <p data-buyer-erased="" role="status" className="type-body text-ink">
+                  {lt.erasedNotice}
+                </p>
+              ) : liveEnabled && selected ? (
                 <div className="space-y-2.5">
                   <label className="flex flex-col gap-1 text-xs font-medium text-ink">
                     <span>{lt.subjectLabel}</span>

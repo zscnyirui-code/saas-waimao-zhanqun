@@ -48,6 +48,7 @@ interface InquiryDetailPayload {
     readonly message: string
     readonly receivedAtIso: string
     readonly piiRedacted: boolean
+    readonly buyerErased?: boolean
   }
   readonly draft: {
     readonly id: string
@@ -528,6 +529,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
   }
 
   const isReadOnly = detail?.inquiry.piiRedacted === true
+  const isErased = detail?.inquiry.buyerErased === true
   const canMutate = Boolean(detail && canReply && !isReadOnly && !replyForbidden)
   const buyerTitle = detail?.inquiry.buyerName ?? copy.buyerFallback
   const statusLabel = detail ? (statusMap[detail.inquiry.status] ?? detail.inquiry.status) : ''
@@ -645,6 +647,12 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
             </section>
           ) : null}
 
+          {isErased ? (
+            <section data-buyer-erased="" role="status" className="rounded-[var(--radius-card)] border border-line bg-surface-muted p-4">
+              <p className="text-sm text-ink">{copy.erasedNotice}</p>
+            </section>
+          ) : null}
+
           {/* 买家资料卡 */}
           {detail.inquiry.insight ? <InquiryInsightPanel insight={detail.inquiry.insight} locale={locale} /> : null}
 
@@ -690,7 +698,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
           </section>
 
           {/* 双语回复草稿与批准发送区 */}
-          {canReply && !isReadOnly ? (
+          {canReply && !isReadOnly && !isErased ? (
             <section className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-base font-semibold text-ink">{copy.replySectionTitle}</h2>

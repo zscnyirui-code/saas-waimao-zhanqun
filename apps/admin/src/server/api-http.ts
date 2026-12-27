@@ -47,10 +47,14 @@ function isHandledCode(code: ErrorCode): code is ApiFailureCode {
   )
 }
 
+// The only error details a browser is told: the page words each one itself
+const CLIENT_REASONS: ReadonlySet<unknown> = new Set(['infected', 'buyer_erased'])
+
 export function mapRouteError(error: unknown): Response {
   if (error instanceof InfectedUpload) return jsonFailure('validation_failed', 422, { reason: error.code })
   if (isAppError(error) && isHandledCode(error.code)) {
-    return jsonFailure(error.code)
+    const reason = (error.details as { reason?: unknown } | undefined)?.reason
+    return jsonFailure(error.code, undefined, CLIENT_REASONS.has(reason) ? { reason } : undefined)
   }
   if (error instanceof Error && error.message === '该用户不是此租户的 ACTIVE 成员') {
     return jsonFailure('forbidden')
