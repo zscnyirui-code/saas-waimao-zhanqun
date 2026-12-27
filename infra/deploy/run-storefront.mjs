@@ -64,6 +64,8 @@ if (!built.ok) {
   console.error(built.message)
   process.exit(3)
 }
+// Virus scan of the files buyers attach to an inquiry: the same clamd as run-admin.mjs
+built.env.CLAMD_ADDRESS = process.env.CLAMD_ADDRESS || path.join(ROOT, '.tools/clamav/run/clamd.sock')
 // Bot check on inquiry forms: the site key goes into the pages, the secret key only into this process
 console.log(applyTurnstileKeys(built.env, secrets))
 if (!releaseCommit) {

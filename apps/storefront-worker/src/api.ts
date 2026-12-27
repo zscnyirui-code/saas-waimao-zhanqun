@@ -362,6 +362,11 @@ function rateLimitedInquiryResponse(retryAfterSec: number): Response {
   )
 }
 
+function pgInquiryBucketKey(runtime: PlatformBackendRuntime, tenantId: string, request: Request): string {
+  const clientIp = extractClientIpForRateLimit(request)
+  return createHmac('sha256', getRuntimeHmacKey(runtime)).update(`waimao:pg-inquiry-rl:v1:${tenantId.toLowerCase()}:${clientIp}`, 'utf8').digest('hex')
+}
+
 function checkPgPublicInquiryRateLimit(
   runtime: PlatformBackendRuntime,
   tenantId: string,
@@ -375,10 +380,7 @@ function checkPgPublicInquiryRateLimit(
     runtimePgInquiryRateBuckets.set(runtime, buckets)
   }
 
-  const clientIp = extractClientIpForRateLimit(request)
-  const bucketKey = createHmac('sha256', getRuntimeHmacKey(runtime))
-    .update(`waimao:pg-inquiry-rl:v1:${tenantId.toLowerCase()}:${clientIp}`, 'utf8')
-    .digest('hex')
+  const bucketKey = pgInquiryBucketKey(runtime, tenantId, request)
 
   const cutoff = nowMs - PG_INQUIRY_IP_RATE_WINDOW_MS
   if (buckets.size >= PG_INQUIRY_RATE_MAX_BUCKETS && !buckets.has(bucketKey)) {
@@ -421,6 +423,24 @@ function checkPgPublicInquiryRateLimit(
   bucket.timestamps.push(nowMs)
   bucket.seenIdempotencyKeys.set(idempotencyKey, nowMs)
   return null
+}
+
+/**
+ * The per-address inquiry limit, looked up before a large upload is read: no slot is taken here, the submission takes it.
+ * `request` needs only the Host and client address headers.
+ */
+export async function inquiryUploadRateLimit(
+  runtime: PlatformBackendRuntime,
+  pgEdge: StorefrontPgEdgeConfig,
+  request: Request,
+  nowMs: number,
+): Promise<Response | null> {
+  const site = await resolvePublishedSiteByHost(runtime, normalizeHostname(request.headers.get('host')), pgEdge)
+  if (!site) return null
+  const timestamps = runtimePgInquiryRateBuckets.get(runtime)?.get(pgInquiryBucketKey(runtime, site.tenantId, request))?.timestamps ?? []
+  const recent = timestamps.filter((ts) => ts > nowMs - PG_INQUIRY_IP_RATE_WINDOW_MS)
+  if (recent.length < PG_INQUIRY_IP_RATE_MAX_SUBMISSIONS) return null
+  return rateLimitedInquiryResponse(Math.max(1, Math.ceil(((recent[0] ?? nowMs) + PG_INQUIRY_IP_RATE_WINDOW_MS - nowMs) / 1000)))
 }
 
 function extractCountryCode(request: Request): string | null {

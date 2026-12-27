@@ -7,9 +7,11 @@ import { runInNewContext } from 'node:vm'
 import { createStaticSiteRenderer } from '@platform/renderer'
 import { buildDemoCompileInput } from '@platform/renderer/demo-site'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { GET as getAttachment } from '@/app/api/merchant/inquiries/[inquiryId]/attachments/[attachmentId]/route'
 import { GET as getGrowth } from '@/app/api/r3r4/growth/route'
 import { readMerchantInquiryAttachment } from '@/server/inquiry-attachments'
 import { readMerchantInquiryDetail } from '@/server/merchant-inquiries-workbench'
+import { searchMerchantRecords } from '@/server/merchant-search'
 import type { Db } from '../../../packages/db/src/client.ts'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { loadMigrations } from '../../../packages/db/src/migrations.ts'
@@ -35,6 +37,7 @@ let fx: TestDb
 let edgeDb: Db
 let adminDb: Db
 let clamd: Server
+let lockedFiles = false
 let ip = 0
 let env: { worker: ReturnType<typeof createStorefrontWorker>; urlA: string }
 
@@ -53,7 +56,8 @@ beforeAll(async () => {
     let seen = Buffer.alloc(0)
     socket.on('data', (chunk) => {
       seen = Buffer.concat([seen, chunk])
-      if (seen.subarray(-4).equals(Buffer.alloc(4))) socket.end(seen.includes('EICAR') ? 'stream: Eicar FOUND\0' : 'stream: OK\0')
+      if (seen.subarray(-4).equals(Buffer.alloc(4)))
+        socket.end(lockedFiles ? 'stream: Heuristics.Encrypted.PDF FOUND\0' : seen.includes('EICAR') ? 'stream: Eicar FOUND\0' : 'stream: OK\0')
     })
   })
   await new Promise<void>((resolve) => clamd.listen(0, '127.0.0.1', resolve))
@@ -190,6 +194,14 @@ describe('A: files picked on the basket page arrive on the inquiry', () => {
     await expect(readMerchantInquiryAttachment(adminDb, other, row!.id, attachment!.id)).rejects.toMatchObject({ code: 'not_found' })
     const viewer = { tenantId: SELLER_A.tenantId, userId: SELLER_A.viewerId }
     await expect(readMerchantInquiryAttachment(adminDb, viewer, row!.id, attachment!.id)).rejects.toMatchObject({ code: 'forbidden' })
+
+    // a file the scanner cannot look inside: the download says so, not that the scanner is down
+    lockedFiles = true
+    mocks.session.mockResolvedValue(session)
+    const answer = await getAttachment(new Request('http://admin.test/'), { params: Promise.resolve({ inquiryId: row!.id, attachmentId: attachment!.id }) })
+    lockedFiles = false
+    expect(answer.status).toBe(422)
+    expect(await answer.json()).toMatchObject({ reason: 'file_cannot_be_checked', message: expect.stringMatching(/password/) })
   })
 
   it.each([
@@ -300,6 +312,8 @@ describe('C: the reference the buyer sees is the one the seller has', () => {
       mocks.session.mockResolvedValue({ tenantId: seller.tenantId, userId: seller.userId })
       const csv = await (await getGrowth(new Request('http://admin.test/api/r3r4/growth?export=inquiries'))).text()
       expect(csv.includes(receiptRef)).toBe(seen)
+      const hits = await searchMerchantRecords(adminDb, { tenantId: seller.tenantId, userId: seller.userId }, receiptRef.toLowerCase())
+      expect(hits.filter((hit) => hit.kind === 'inquiry').map((hit) => hit.id)).toEqual(seen ? [row!.id] : [])
     }
   })
 })

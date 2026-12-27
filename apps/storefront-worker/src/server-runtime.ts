@@ -26,6 +26,7 @@ import { createSiteEngine } from '@platform/site-engine'
 import { connectFromEnv } from '../../../packages/db/src/connect.ts'
 import { recordPublicStorefrontEventInDb, recordPublicStorefrontPageviewInDb } from '../../../packages/db-repositories/src/tenant-webhook-dispatch.ts'
 import { coreRegistry } from '../../../packages/sitespec/src/index.ts'
+import { inquiryUploadRateLimit } from './api.ts'
 import { runStorefrontBootGuard } from './boot-guard.ts'
 import { BOT_USER_AGENT_PATTERN } from './buyer-pageview-beacon.ts'
 import { DEFAULT_MAX_JSON_BODY_BYTES, jsonResponse, normalizeHostname, SECURITY_HEADERS } from './http.ts'
@@ -497,6 +498,36 @@ function isUntrustedClientIpHeader(lower: string): boolean {
   )
 }
 
+// Large bodies are held in memory until answered, in the one process that serves every site
+const MAX_LARGE_BODIES = 4
+const MAX_LARGE_BODIES_PER_ADDRESS = 2
+
+/** The larger body limit this request may use, 0 for the normal one. Buyer files only: the bank slip and inquiry files. */
+function largeBodyLimit(req: IncomingMessage): number {
+  if (req.method !== 'POST') return 0
+  const path = (req.url ?? '/').split('?')[0]
+  if (path === WIRE_SLIP_FILE_PATH) return MAX_SLIP_FORM_BYTES
+  return path === '/_api/inquiry' && req.headers['x-inquiry-attachments'] === '1' ? MAX_INQUIRY_FORM_BYTES : 0
+}
+
+/** Counts large bodies in flight; returns the release, or null when there is no place. */
+function createLargeBodyGate(): (address: string) => (() => void) | null {
+  const held = new Map<string, number>()
+  let total = 0
+  return (address) => {
+    const mine = held.get(address) ?? 0
+    if (total >= MAX_LARGE_BODIES || mine >= MAX_LARGE_BODIES_PER_ADDRESS) return null
+    total += 1
+    held.set(address, mine + 1)
+    return () => {
+      total -= 1
+      const left = (held.get(address) ?? 1) - 1
+      if (left > 0) held.set(address, left)
+      else held.delete(address)
+    }
+  }
+}
+
 async function toLiveFetchRequest(req: IncomingMessage, maxBodyBytes: number): Promise<Request> {
   const hostHeader = extractValidatedHostHeader(req)
   const headers = new Headers()
@@ -519,11 +550,7 @@ async function toLiveFetchRequest(req: IncomingMessage, maxBodyBytes: number): P
   }
   headers.set('cf-connecting-ip', resolveTrustedClientIpFromIncomingRequest(req))
   const rawUrl = req.url ?? '/'
-  // Buyer files are the only larger bodies the gateway takes: the bank slip and the files sent with an inquiry.
-  const path = rawUrl.split('?')[0]
-  const larger =
-    path === WIRE_SLIP_FILE_PATH ? MAX_SLIP_FORM_BYTES : path === '/_api/inquiry' && req.headers['x-inquiry-attachments'] === '1' ? MAX_INQUIRY_FORM_BYTES : 0
-  const body = await readBoundedIncomingBody(req, Math.max(maxBodyBytes, larger))
+  const body = await readBoundedIncomingBody(req, Math.max(maxBodyBytes, largeBodyLimit(req)))
   if (!rawUrl.startsWith('/') || rawUrl.startsWith('//')) {
     throw Object.assign(new Error('Request target must be origin-form path'), { status: 400 })
   }
@@ -759,10 +786,35 @@ export async function startStorefrontServer(opts?: StartStorefrontServerOptions)
     return new Response(null, { status: 204 })
   }
 
+  const holdLargeBody = createLargeBodyGate()
+  /** The answer that turns a large upload away before any of it is read, or null to take it. */
+  const refuseLargeBody = async (req: IncomingMessage, res: ServerResponse): Promise<Response | null> => {
+    if (!largeBodyLimit(req)) return null
+    const address = resolveTrustedClientIpFromIncomingRequest(req)
+    if (pgEdge && (req.url ?? '').split('?')[0] === '/_api/inquiry') {
+      const headers = new Headers({ host: extractValidatedHostHeader(req), 'cf-connecting-ip': address })
+      const limited = await inquiryUploadRateLimit(runtime, pgEdge, new Request('https://local.invalid/', { headers }), nowFn?.().getTime() ?? Date.now())
+      if (limited) return limited
+    }
+    const release = holdLargeBody(address)
+    if (!release) {
+      return jsonResponse(503, { code: 'attachment_busy', message: 'Too many uploads right now, please try again in a moment' }, { noindex: true })
+    }
+    res.once('close', release)
+    return null
+  }
+
   const server = createServer((req, res) => {
     let liveReq: Request | null = null
-    toLiveFetchRequest(req, maxBodyBytes)
-      .then((request) => {
+    refuseLargeBody(req, res)
+      .then(async (refusal) => {
+        if (refusal) {
+          // The unread body is thrown away as it arrives, and the connection is not reused
+          req.resume()
+          res.setHeader('connection', 'close')
+          return refusal
+        }
+        const request = await toLiveFetchRequest(req, maxBodyBytes)
         liveReq = request
         const pathname = new URL(request.url).pathname
         if (pgEdge && (pathname === SITE_EVENTS_PATH || pathname === SITE_EVENTS_SCRIPT_PATH)) {
@@ -857,6 +909,8 @@ export async function startStorefrontServer(opts?: StartStorefrontServerOptions)
             }
           }
         }
+        // turned away before a request was built: there is no page to add to
+        if (!liveReq) return writeNodeResponse(res, response)
         const siteKey = env.TURNSTILE_SITE_KEY?.trim()
         return withBasketAdd(liveReq as Request, response)
           .then((page) => withHumanCheck(liveReq as Request, page, siteKey))

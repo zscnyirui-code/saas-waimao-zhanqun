@@ -109,9 +109,18 @@ export async function buildBuyerExport(tx: OpsTx, input: { tenantId: string; buy
       `SELECT inquiry_id, product_name, quantity, unit, attributes, note FROM inquiry_item WHERE tenant_id = $1::uuid AND inquiry_id = ANY($2::uuid[])`,
       [s.inquiryIds],
     ),
+    // 买家随询盘上传的文件；和水单共用一个总量上限（水单优先），超过的只列明细
     attachments: await q(
-      `SELECT inquiry_id, file_name, mime_type, size_bytes FROM inquiry_attachment WHERE tenant_id = $1::uuid AND inquiry_id = ANY($2::uuid[])`,
-      [s.inquiryIds],
+      `SELECT a.inquiry_id, a.file_name, a.mime_type, a.size_bytes,
+              CASE WHEN sum(octet_length(f.content)) OVER (ORDER BY a.created_at, a.id) <= ${SLIP_EXPORT_BYTES} - (
+                     SELECT coalesce(sum(octet_length(s.content)), 0) FROM bank_transfer_slip_file s
+                       JOIN payment_request r ON r.tenant_id = s.tenant_id AND r.id = s.payment_request_id
+                      WHERE s.tenant_id = $1::uuid AND r.quote_id = ANY($3::uuid[]))
+                   THEN translate(encode(f.content, 'base64'), E'\n', '') END AS file_base64
+         FROM inquiry_attachment a
+         LEFT JOIN inquiry_attachment_file f ON f.tenant_id = a.tenant_id AND f.attachment_id = a.id
+        WHERE a.tenant_id = $1::uuid AND a.inquiry_id = ANY($2::uuid[]) ORDER BY a.created_at, a.id`,
+      [s.inquiryIds, quoteIds],
     ),
     chatMessages: await q(
       `SELECT channel, sender_type, body, sent_at FROM message WHERE tenant_id = $1::uuid AND conversation_id = ANY($2::uuid[]) ORDER BY sent_at`,
@@ -240,7 +249,8 @@ export async function eraseBuyer(tx: OpsTx, tenantId: string, buyer: BuyerRef): 
   // 删行之前先记下文件本体的位置。只记对象键；没有键的记所在消息或询盘的编号，不记网址和文件名（可能带姓名，审计日志删不掉）
   const files = (
     await tx.query<{ key: string }>(
-      `SELECT storage_key AS key FROM inquiry_attachment WHERE tenant_id = $1::uuid AND inquiry_id = ANY($2::uuid[])
+      `SELECT storage_key AS key FROM inquiry_attachment a WHERE tenant_id = $1::uuid AND inquiry_id = ANY($2::uuid[])
+          AND NOT EXISTS (SELECT 1 FROM inquiry_attachment_file f WHERE f.tenant_id = a.tenant_id AND f.attachment_id = a.id)
        UNION ALL
        SELECT coalesce(a->>'storage_key', a->>'key', 'message:' || m.id) FROM message m, jsonb_array_elements(m.attachments) a
         WHERE m.tenant_id = $1::uuid AND m.conversation_id = ANY($3::uuid[])

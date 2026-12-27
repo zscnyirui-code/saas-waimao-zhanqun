@@ -232,6 +232,9 @@ interface BuyerCopy {
   readonly attachmentSizeError: string
   readonly attachmentCountError: string
   readonly attachmentInfectedError: string
+  readonly attachmentUnscannableError: string
+  readonly attachmentUnavailableError: string
+  readonly attachmentBusyError: string
   readonly basketFormTitle: string
   readonly contactName: string
   readonly businessEmail: string
@@ -426,6 +429,9 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     attachmentSizeError: 'The files are too large: at most 5 MB each and 9 MB together.',
     attachmentCountError: 'Attach at most 3 files.',
     attachmentInfectedError: 'A file did not pass the virus check. Remove it and send again.',
+    attachmentUnscannableError: 'A file cannot be checked for viruses: it is password-protected or too large to scan. Remove it or attach an unprotected copy.',
+    attachmentUnavailableError: 'Files cannot be accepted right now. Remove them and send your inquiry without files.',
+    attachmentBusyError: 'Too many files are being uploaded right now. Please send again in a moment.',
     basketFormTitle: 'Submit Combined RFQ',
     contactName: 'Contact Name *',
     businessEmail: 'Business Email *',
@@ -619,6 +625,9 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     attachmentSizeError: '文件过大：每个最多 5MB，合计最多 9MB。',
     attachmentCountError: '最多上传 3 个文件。',
     attachmentInfectedError: '有文件未通过病毒检查，请移除后重新发送。',
+    attachmentUnscannableError: '有文件无法做病毒扫描（有密码保护或过大），请移除，或换成不加密的文件。',
+    attachmentUnavailableError: '暂时无法接收文件，请移除附件后发送询盘。',
+    attachmentBusyError: '当前上传人数较多，请稍后再发送。',
     basketFormTitle: '提交合并询价 · Submit RFQ',
     contactName: '联系人姓名 *',
     businessEmail: '企业邮箱 *',
@@ -811,6 +820,9 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     attachmentSizeError: '檔案過大：每個最多 5MB，合計最多 9MB。',
     attachmentCountError: '最多上傳 3 個檔案。',
     attachmentInfectedError: '有檔案未通過病毒檢查，請移除後重新傳送。',
+    attachmentUnscannableError: '有檔案無法做病毒掃描（有密碼保護或過大），請移除，或換成未加密的檔案。',
+    attachmentUnavailableError: '暫時無法接收檔案，請移除附件後傳送詢盤。',
+    attachmentBusyError: '目前上傳人數較多，請稍後再傳送。',
     basketFormTitle: '提交合併詢價',
     contactName: '聯絡人姓名 *',
     businessEmail: '企業信箱 *',
@@ -1004,6 +1016,9 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     attachmentSizeError: 'الملفات كبيرة جدًا: 5 ميجابايت على الأكثر لكل ملف و9 ميجابايت للمجموع.',
     attachmentCountError: 'أرفق 3 ملفات على الأكثر.',
     attachmentInfectedError: 'لم يجتز أحد الملفات فحص الفيروسات. احذفه ثم أعد الإرسال.',
+    attachmentUnscannableError: 'تعذّر فحص أحد الملفات من الفيروسات لأنه محمي بكلمة مرور أو كبير جدًا. احذفه أو أرفق نسخة غير محمية.',
+    attachmentUnavailableError: 'لا يمكن قبول الملفات الآن. احذفها وأرسل استفسارك دونها.',
+    attachmentBusyError: 'يجري رفع ملفات كثيرة الآن. أعد الإرسال بعد قليل.',
     basketFormTitle: 'إرسال طلب عرض سعر مجمّع',
     contactName: 'اسم جهة الاتصال *',
     businessEmail: 'البريد الإلكتروني للعمل *',
@@ -1517,7 +1532,7 @@ export function renderInquiryBasketPage(input: InquiryBasketPageInput): Rendered
     `<p class="bt-field-hint">${escapeHtml(copy.basketAttachmentsHint)}</p>`,
     `<div class="bt-field" style="margin-block-start:0.75rem">`,
     `<label for="rfq-attachments">${escapeHtml(copy.basketAttachmentsTitle)}</label>`,
-    `<input id="rfq-attachments" name="attachments" type="file" accept=".pdf,.dwg,.dxf,.step,.stp,.jpg,.jpeg,.png" multiple data-inquiry-files data-msg-attachment_type="${escapeHtml(copy.attachmentTypeError)}" data-msg-attachment_too_large="${escapeHtml(copy.attachmentSizeError)}" data-msg-attachment_count="${escapeHtml(copy.attachmentCountError)}" data-msg-attachment_infected="${escapeHtml(copy.attachmentInfectedError)}">`,
+    `<input id="rfq-attachments" name="attachments" type="file" accept=".pdf,.dwg,.dxf,.step,.stp,.jpg,.jpeg,.png" multiple data-inquiry-files data-msg-attachment_type="${escapeHtml(copy.attachmentTypeError)}" data-msg-attachment_too_large="${escapeHtml(copy.attachmentSizeError)}" data-msg-attachment_count="${escapeHtml(copy.attachmentCountError)}" data-msg-attachment_infected="${escapeHtml(copy.attachmentInfectedError)}" data-msg-attachment_unscannable="${escapeHtml(copy.attachmentUnscannableError)}" data-msg-attachment_unavailable="${escapeHtml(copy.attachmentUnavailableError)}" data-msg-attachment_busy="${escapeHtml(copy.attachmentBusyError)}">`,
     `</div>`,
     attachmentsHtml,
     `</div>`,
