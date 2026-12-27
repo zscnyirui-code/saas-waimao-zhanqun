@@ -7,7 +7,7 @@ import { Icon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { SkeletonLine } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
-import { type BuyerDataRequest, BuyerRequestsSection, parseBuyerRequests } from './buyer-requests-section'
+import { type BuyerDataRequest, BuyerRequestsSection, parseBuyerPaging, parseBuyerRequests } from './buyer-requests-section'
 import { ExportFileDownload } from './export-file-download'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
@@ -111,6 +111,8 @@ export function PrivacyDsarWorkbench({
   const [isLoadingList, setIsLoadingList] = useState<boolean>(() => autoFetch && !initialCollection)
   const [collection, setCollection] = useState<DsarCollectionSnapshot>(() => sanitizeInitialCollection(initialCollection, accountSummary.actorRole))
   const [buyerRequests, setBuyerRequests] = useState<BuyerDataRequest[]>([])
+  const [buyerPaging, setBuyerPaging] = useState(parseBuyerPaging(null))
+  const buyerPageRef = useRef(1)
 
   // 请求菜单与四类表单状态
   const [selectedKind, setSelectedKind] = useState<DsarRequestKind | null>(null)
@@ -197,7 +199,8 @@ export function PrivacyDsarWorkbench({
     setIsLoadingList(true)
     setComposerError(null)
     try {
-      const res = await fetch(PRIVACY_DSAR_API_ENDPOINTS.requests, {
+      const query = buyerPageRef.current > 1 ? `?buyerPage=${buyerPageRef.current}` : ''
+      const res = await fetch(`${PRIVACY_DSAR_API_ENDPOINTS.requests}${query}`, {
         method: 'GET',
         headers: { accept: 'application/json' },
         signal,
@@ -208,6 +211,7 @@ export function PrivacyDsarWorkbench({
       const resolved = resolveDsarCollectionFromHttp(res.status, payload, fallbackRole)
       setCollection(resolved)
       setBuyerRequests(res.ok ? parseBuyerRequests(payload) : [])
+      setBuyerPaging(parseBuyerPaging(res.ok ? payload : null))
       const first = resolved.items[0] ?? null
       setSelectedRequestId(first?.requestId ?? null)
       setDetailSnapshot(first ? { status: 'ready', record: first } : null)
@@ -977,6 +981,11 @@ export function PrivacyDsarWorkbench({
       <BuyerRequestsSection
         locale={locale === 'en' ? 'en' : 'zh-CN'}
         requests={buyerRequests}
+        paging={buyerPaging}
+        onPage={(page) => {
+          buyerPageRef.current = page
+          void fetchCollection(accountSummary.scopeKey, accountSummary.actorRole)
+        }}
         nowMs={effectiveNowMs}
         onFiled={() => void fetchCollection(accountSummary.scopeKey, accountSummary.actorRole)}
       />

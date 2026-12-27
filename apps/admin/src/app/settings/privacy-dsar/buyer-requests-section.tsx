@@ -37,19 +37,34 @@ export function parseBuyerRequests(payload: unknown): BuyerDataRequest[] {
     : []
 }
 
+/** Where the shown page sits among all the merchant's buyer requests */
+export function parseBuyerPaging(payload: unknown) {
+  const { buyerTotal, buyerPage, buyerPageSize } = (payload ?? {}) as Record<string, unknown>
+  return {
+    total: typeof buyerTotal === 'number' ? buyerTotal : 0,
+    page: typeof buyerPage === 'number' ? buyerPage : 1,
+    size: typeof buyerPageSize === 'number' && buyerPageSize > 0 ? buyerPageSize : 50,
+  }
+}
+
 export function BuyerRequestsSection({
   locale,
   requests,
   nowMs,
   onFiled,
+  paging,
+  onPage,
 }: {
   locale: DsarLocale
   requests: readonly BuyerDataRequest[]
   nowMs: number
   onFiled: () => void
+  paging: ReturnType<typeof parseBuyerPaging>
+  onPage: (page: number) => void
 }) {
   const copy = (locale === 'en' ? enMessages : zhMessages).buyers
-  if (requests.length === 0) return null
+  const pages = Math.ceil(paging.total / paging.size)
+  if (requests.length === 0 && pages < 2) return null
   return (
     <section
       data-testid="dsar-buyer-requests"
@@ -67,6 +82,19 @@ export function BuyerRequestsSection({
           <BuyerCard key={item.id} item={item} fieldKey={`buyer-${index}`} locale={locale} nowMs={nowMs} onFiled={onFiled} />
         ))}
       </ul>
+      {pages > 1 ? (
+        <nav aria-label={copy.pagination} className="flex flex-wrap items-center gap-3">
+          <Button type="button" variant="secondary" className="min-h-11" disabled={paging.page <= 1} onClick={() => onPage(paging.page - 1)}>
+            {copy.previous}
+          </Button>
+          <p className="type-body text-ink-muted">
+            {copy.pageStatus.replace('{page}', String(paging.page)).replace('{pages}', String(pages)).replace('{total}', String(paging.total))}
+          </p>
+          <Button type="button" variant="secondary" className="min-h-11" disabled={paging.page >= pages} onClick={() => onPage(paging.page + 1)}>
+            {copy.next}
+          </Button>
+        </nav>
+      ) : null}
     </section>
   )
 }

@@ -61,6 +61,8 @@
     "/wallet": "前往钱包与账单",
     "/settings": "前往系统设置",
     "/settings/tickets": "打开工单",
+    "/wallet/refund-dispute": "查看扣费争议",
+    "/customers": "查看客户",
     "/settings/privacy-dsar": "打开数据请求",
     "/settings/enforcement": "查看处置与申诉"
   },
@@ -101,6 +103,8 @@
     "post.failed": "帖子发布失败",
     "ticket.replied": "工单有新回复",
     "ticket.closed": "工单已办结",
+    "wallet.dispute_answered": "平台回复了扣费争议",
+    "contact.privacy_answered": "平台回复了客户数据请求",
     "privacy.request_received": "有买家提交了个人数据请求",
     "privacy.request_answered": "平台回复了个人数据请求",
     "support_access.requested": "平台员工申请访问后台",
