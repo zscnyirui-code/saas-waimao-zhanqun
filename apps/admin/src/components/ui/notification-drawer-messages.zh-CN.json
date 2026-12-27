@@ -68,6 +68,7 @@
   },
   "unreadInquiry": "有询盘仍未读",
   "budgetWarning": "本月消费已达到您设置的预警线",
+  "changelogDestinationLabel": "打开更新日志",
   "handoverAssigned": "有 {count} 条询盘分配给你",
   "events": {
     "security.alert": "安全提醒",
@@ -93,6 +94,7 @@
     "quote.approval_approved": "你的报价已批准并签发",
     "quote.approval_rejected": "你的报价被驳回",
     "quote.approval_expired": "超时无人处理：报价没有发送",
+    "quote.buyer_message": "买家在报价页给你留了言",
     "quote.accepted": "买家已接受报价",
     "payment.slip_uploaded": "买家上传了转账凭证",
     "payment.succeeded": "收款到账",

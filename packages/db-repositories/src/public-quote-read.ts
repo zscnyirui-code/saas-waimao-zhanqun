@@ -44,9 +44,11 @@ export interface PublicQuotePaymentRequestView {
   readonly checkoutUrl: string | null
   readonly transferReference: string | null
   readonly paidAtIso: string | null
-  /** What the seller has confirmed as received and what is still due, in minor units of `currency` */
+  /** What the seller confirmed as received and still holds, and what is still due, in minor units of `currency` */
   readonly receivedMinor: string
   readonly stillDueMinor: string
+  /** Bank transfers sent back and succeeded provider refunds; `status` reads REFUNDED once nothing is kept */
+  readonly returnedMinor: string
   /** The buyer's newest slip was not accepted and nothing has been confirmed or sent for review since */
   readonly slipRejected: boolean
   /** Only on an unpaid BANK_TRANSFER request whose account is active */
@@ -115,6 +117,7 @@ interface PaymentRequestRow {
   readonly transfer_reference: string | null
   readonly paid_at: Date | string | null
   readonly accepted_minor: string
+  readonly returned_minor: string
   readonly slip_rejected: boolean
 }
 
@@ -246,13 +249,27 @@ export function checkBuyerToken(buyerToken: unknown): string {
   return token
 }
 
-/** A settled request is received in full; otherwise only confirmed slips count, never more than the amount asked. */
-function receivedAndDue(pr: PaymentRequestRow): { receivedMinor: string; stillDueMinor: string } {
+/**
+ * A settled request is received in full; otherwise only confirmed slips count, never more than the amount asked.
+ * Money sent back comes off what arrived (an overpayment first), as on the merchant side. A request that had money
+ * returned is closed: nothing is due on it and it offers no way to pay.
+ */
+function moneyState(pr: PaymentRequestRow) {
   const amount = BigInt(pr.amount_minor)
   const accepted = BigInt(pr.accepted_minor)
+  const returned = BigInt(pr.returned_minor)
   const settled = pr.status === 'SUCCEEDED' || pr.status === 'REFUNDED' || pr.status === 'DISPUTED'
-  const received = settled || accepted > amount ? amount : accepted
-  return { receivedMinor: String(received), stillDueMinor: String(amount - received) }
+  const arrived = settled && accepted < amount ? amount : accepted
+  const left = arrived > returned ? arrived - returned : 0n
+  const kept = left > amount ? amount : left
+  return {
+    status: returned > 0n && kept === 0n ? 'REFUNDED' : pr.status,
+    receivedMinor: String(kept),
+    stillDueMinor: String(returned > 0n ? 0n : amount - kept),
+    returnedMinor: String(returned),
+    // a provider's hosted page stays stored after payment; it is offered only while the request still takes money
+    checkoutUrl: returned === 0n && (pr.status === 'PENDING' || pr.status === 'PROCESSING') ? pr.checkout_url : null,
+  }
 }
 
 /**
@@ -336,6 +353,8 @@ export async function readPublicQuoteByTokenInDb(db: Db, target: PublicQuoteRead
                 r.paid_at,
                 (SELECT coalesce(sum(c.amount_minor), 0)::text FROM public.e3_buyer_slip_outcomes() c
                   WHERE c.payment_request_id = r.id AND c.status = 'ACCEPTED') AS accepted_minor,
+                (SELECT coalesce(sum(b.returned_minor), 0)::text FROM public.e3_buyer_sent_back() b
+                  WHERE b.payment_request_id = r.id) AS returned_minor,
                 (r.status = 'PENDING' AND EXISTS (
                    SELECT 1 FROM public.e3_buyer_slip_outcomes() x
                     WHERE x.payment_request_id = r.id AND x.source = 'BUYER' AND x.status = 'REJECTED'
@@ -381,7 +400,6 @@ export async function readPublicQuoteByTokenInDb(db: Db, target: PublicQuoteRead
         contentSha256: q.content_sha256,
         lines: frozen.lines,
         paymentRequests: prRes.rows.map((pr) => ({
-          ...receivedAndDue(pr),
           slipRejected: pr.slip_rejected === true,
           id: pr.id,
           milestoneSeq: Number(pr.milestone_seq),
@@ -390,11 +408,10 @@ export async function readPublicQuoteByTokenInDb(db: Db, target: PublicQuoteRead
           method: pr.method,
           currency: pr.currency,
           amountMinor: pr.amount_minor,
-          status: pr.status,
           expiresAtIso: toIsoTimestamp(pr.expires_at) ?? new Date(0).toISOString(),
           allowedPaymentMethods: Array.isArray(pr.allowed_payment_methods) ? [...pr.allowed_payment_methods] : [],
           note: pr.note,
-          checkoutUrl: pr.checkout_url,
+          ...moneyState(pr),
           transferReference: pr.transfer_reference,
           paidAtIso: toIsoTimestamp(pr.paid_at),
           bankAccount: bankAccounts.get(pr.id) ?? null,

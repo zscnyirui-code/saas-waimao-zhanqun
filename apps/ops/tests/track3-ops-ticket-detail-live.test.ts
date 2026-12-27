@@ -104,7 +104,7 @@ describe('ops ticket detail', () => {
     expect(out).not.toContain('Pending connection')
     expect(out).not.toContain('data-ticket-status-preview')
     const meta = await generateMetadata({ params: Promise.resolve({ ticketId: TICKET_ID }) })
-    expect(meta.title).toContain(`TKT-${TICKET_ID.slice(0, 8)}`)
+    expect(meta.title).toContain(`TKT-${TICKET_ID.replaceAll('-', '').slice(-6).toUpperCase()}`)
     expect(meta.title).not.toContain(TICKET_ID)
   })
 

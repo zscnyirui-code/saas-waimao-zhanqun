@@ -14,6 +14,7 @@ import {
   type CustomerPrivacyExportPackage,
   type CustomerPrivacyExportReceipt,
   classifyCrmHttpFailure,
+  customerCrmFigures,
   deriveLiveCustomerRows,
   formatIsoCalendarDate,
   getCustomersCrmLiveCopy,
@@ -898,7 +899,10 @@ export function SalesCustomersDesktop({
                 <p className="font-medium text-ink">{lc.drawerLinks.liveSummaryHeading}</p>
                 {crmSnapshot ? (
                   <p className="type-caption mt-1 text-ink-muted">
-                    {lc.liveSummary.dueCardLabel}: {crmSnapshot.dueCount} · {lc.liveSummary.openDealsLabel}: {crmSnapshot.openDealsCount}
+                    {lc.liveSummary.dueCardLabel}: {customerCrmFigures(detailTarget, crmSnapshot).due.length}
+                    {customerCrmFigures(detailTarget, crmSnapshot).dueMayBeMore ? '+' : ''} · {lc.liveSummary.openDealsLabel}:{' '}
+                    {customerCrmFigures(detailTarget, crmSnapshot).open.length}
+                    {customerCrmFigures(detailTarget, crmSnapshot).openMayBeMore ? '+' : ''}
                   </p>
                 ) : (
                   <p className="type-caption mt-1 text-ink-muted">{lc.drawerLinks.liveNotLoaded}</p>

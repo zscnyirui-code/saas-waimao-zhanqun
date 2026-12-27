@@ -78,6 +78,11 @@ export function Changelog({ locale, t }: { locale: EnabledAdminLocale; t: typeof
     }
   }, [loading, locale])
 
+  // The announcement link names this heading, but the page grows after the browser has looked for it
+  useEffect(() => {
+    if (!loading && window.location.hash === '#changelog-heading') document.getElementById('changelog-heading')?.scrollIntoView({ block: 'start' })
+  }, [loading])
+
   const updates = (
     <section
       aria-labelledby="changelog-heading"
@@ -87,7 +92,7 @@ export function Changelog({ locale, t }: { locale: EnabledAdminLocale; t: typeof
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-ink-muted">{t.support}</p>
-          <h2 id="changelog-heading" className="text-xl font-bold text-ink">
+          <h2 id="changelog-heading" className="scroll-mt-24 text-xl font-bold text-ink">
             {t.heading}
           </h2>
         </div>

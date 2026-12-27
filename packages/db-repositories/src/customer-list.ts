@@ -15,6 +15,8 @@ export interface CustomerListEntry {
   readonly inquiries: number
   readonly stage: 'won' | 'dormant' | 'active' | 'newLead'
   readonly lastActivityOn: string
+  /** This contact's deals, to pick its own figures out of the member's deal lists. */
+  readonly dealIds: readonly string[]
 }
 
 /** Most recently active first. null when the member may not read customers. */
@@ -50,13 +52,15 @@ export async function listCustomersInDb(
                    WHEN i.n > 0 OR d.open THEN 'active'
                    ELSE 'newLead' END AS stage,
               to_char(greatest(c.updated_at, i.latest, d.latest), 'YYYY-MM-DD') AS "lastActivityOn",
+              d.ids AS "dealIds",
               count(*) OVER ()::int AS total
          FROM contact c
          LEFT JOIN company co ON co.tenant_id = c.tenant_id AND co.id = c.company_id
          LEFT JOIN user_account u ON u.id = c.created_by
         CROSS JOIN LATERAL (SELECT count(*)::int AS n, max(received_at) AS latest, bool_or(status = 'WON') AS won FROM inquiry
                              WHERE tenant_id = c.tenant_id AND contact_id = c.id AND NOT is_test) i
-        CROSS JOIN LATERAL (SELECT bool_or(stage = 'WON') AS won, bool_or(stage NOT IN ('WON', 'LOST')) AS open, max(updated_at) AS latest
+        CROSS JOIN LATERAL (SELECT bool_or(stage = 'WON') AS won, bool_or(stage NOT IN ('WON', 'LOST')) AS open, max(updated_at) AS latest,
+                                   coalesce(json_agg(id), '[]') AS ids
                               FROM deal WHERE tenant_id = c.tenant_id AND contact_id = c.id) d
         WHERE c.tenant_id = app_tenant_id()
           AND (NOT $1::boolean OR c.created_by = $2::uuid

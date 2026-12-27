@@ -14,6 +14,7 @@ import { totpEnv } from '@/server/auth'
 import { isLocalProfile } from '@/server/profile'
 import type { AdminSession } from '@/server/session'
 import { resendConfig, sendMail } from '@/server/verification-mail'
+import { KEPT, SENT_BACK } from './order-tracking'
 
 const POSITIVE_MINOR_RE = /^[1-9][0-9]{0,18}$/
 const CURRENCY_CODE_RE = /^[A-Z]{3}$/
@@ -147,6 +148,8 @@ export interface PaymentRequestReconciliationView {
   readonly submittedSlipCount: number
   readonly acceptedSlipCount: number
   readonly rejectedSlipCount: number
+  /** Present once money went back: what is still held of this request */
+  readonly keptMinor?: string
 }
 
 export const createBankSlipSchema = z.strictObject({
@@ -375,6 +378,7 @@ export async function assertTenantPermission(tx: Tx, permission: string, mode: '
 }
 
 interface CorePaymentRequestSqlRow {
+  kept_minor: string | null
   id: string
   plan_id: string
   quote_id: string
@@ -437,6 +441,7 @@ const CORE_PAYMENT_REQUEST_QUERY = `
          pr.payment_link_id,
          pl.url AS payment_link_url,
          pr.currency,
+         CASE WHEN pr.status IN ('SUCCEEDED', 'REFUNDED', 'DISPUTED') AND ${SENT_BACK} > 0 THEN ${KEPT} END::text AS kept_minor,
          pr.amount_minor::text AS amount_minor,
          pr.status,
          pr.livemode,
@@ -637,6 +642,7 @@ function summarizeReconciliationAndPaid(
     paidMinor,
     remainingMinor,
     reconciliation: {
+      ...(pr.kept_minor === null ? {} : { keptMinor: pr.kept_minor }),
       settlementEnvironment: classifySettlementEnvironment(pr.method, pr.livemode),
       reconciledBy: pr.reconciled_by,
       reconcileNote: pr.reconcile_note,
@@ -1916,6 +1922,12 @@ export async function patchMerchantPaymentRequest(
   return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
     await assertTenantPermission(tx, 'payment_request.create', 'write')
 
+    // quote first, as creating a request and sending a revision do
+    await tx.query(
+      `SELECT id FROM quote WHERE tenant_id = app_tenant_id()
+          AND id = (SELECT quote_id FROM payment_request WHERE tenant_id = app_tenant_id() AND id = $1::uuid) FOR UPDATE`,
+      [requestId],
+    )
     await tx.query(`SELECT id FROM payment_request WHERE tenant_id = app_tenant_id() AND id = $1::uuid FOR UPDATE`, [requestId])
     const pr = await loadCorePaymentRequestOrThrow(tx, requestId)
 

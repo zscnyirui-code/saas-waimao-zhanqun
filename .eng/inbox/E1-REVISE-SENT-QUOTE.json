@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "E1-REVISE-SENT-QUOTE",
+      "title": "Revise a sent quote under the same buyer link, with buyer messages",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "E1",
+      "deps": [],
+      "accept": "A sent quote can get a new version; the buyer link shows the old one until the new one is sent; refused after acceptance or while money or an open payment request is on it; buyers write messages only on their own quote and the merchant is notified"
+    },
+    {
+      "op": "task_note",
+      "id": "E1-REVISE-SENT-QUOTE",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-27",
+      "task": "E1-REVISE-SENT-QUOTE",
+      "title": "Revise a sent quote under the same buyer link, with buyer messages",
+      "summary": "Sent quotes can be revised and buyers can write messages on them."
+    }
+  ]
+}

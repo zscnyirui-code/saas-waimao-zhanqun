@@ -2591,9 +2591,13 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     ...(catalogPageId && isLinkValid({ kind: 'page', pageId: catalogPageId }, validPageIds)
       ? [{ label: buildLocalizedMap(locales, (l) => siteChrome(l).products), link: { kind: 'page' as const, pageId: catalogPageId } }]
       : []),
-    ...(aboutPage ? [{ label: buildLocalizedMap(locales, (l) => (l.startsWith('zh') ? '公司介绍' : 'Company')), link: pageLink(aboutPage.id) }] : []),
+    ...(aboutPage
+      ? [{ label: buildLocalizedMap(locales, (l) => (l === 'zh-TW' ? '公司介紹' : l.startsWith('zh') ? '公司介绍' : 'Company')), link: pageLink(aboutPage.id) }]
+      : []),
     { label: buildLocalizedMap(locales, (l) => siteChrome(l).contact), link: { kind: 'page', pageId: contactPage.id } },
   ]
+  // Sites generated before zh-TW had its own wording saved the Simplified built-in menu in the zh-TW slot.
+  const oldZhTw: Record<string, string> = { 首页: '首頁', 产品: '產品', 公司介绍: '公司介紹', 联系我们: '聯絡我們' }
   // The saved navigation wins, minus links to pages that are gone; the product list built at publish time is added to it
   const savedNav = siteSettingsSchema.shape.header.shape.nav.safeParse(
     (snapshot.site?.settings as { header?: { nav?: unknown } } | null | undefined)?.header?.nav,
@@ -2604,7 +2608,9 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       // A language added after the menu was saved has no label yet. A built-in label the merchant kept is translated with it.
       const builtin = defaultNav.find((d) => d.link?.kind === 'page' && item.link?.kind === 'page' && d.link.pageId === item.link.pageId)
       const kept = builtin && item.label.en?.toLowerCase() === builtin.label.en?.toLowerCase()
-      return kept ? { ...item, label: { ...builtin.label, ...item.label } } : item
+      const label = kept ? { ...builtin.label, ...item.label } : item.label
+      const traditional = oldZhTw[label['zh-TW'] ?? '']
+      return { ...item, label: traditional ? { ...label, 'zh-TW': traditional } : label }
     })
   const linksTo = (pageId: string) => nav.some((item) => item.link?.kind === 'page' && item.link.pageId === pageId)
   if (catalogPageId && validPageIds.has(catalogPageId) && nav.length > 0 && nav.length < 8 && !linksTo(catalogPageId)) {

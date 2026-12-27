@@ -6,6 +6,7 @@ import { SITE_CHROME, type TranslatedSiteLocale } from '@platform/renderer/compi
 import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
 import { normalizeStoredDocument, type PageData, type PageType, REQUIRED_PAGE_TYPES } from '@platform/sitespec'
 import { fromPuckData } from '@/editor/puck-data'
+import { formLabelsWithoutTraditional } from './inquiry-form-compile.ts'
 import { buildDefaultCompliancePage } from './merchant-site-compile.ts'
 import { insertVersion, type PageSession, TRACKED_TRANSLATION_LOCALES } from './pages.ts'
 
@@ -36,6 +37,8 @@ export type SiteTranslation = {
   secondLocale: SiteLocale | null
   canEdit: boolean
   pages: TranslationPage[]
+  /** zh-TW sites: inquiry form labels still only in Simplified; they are translated in the form designer. */
+  formLabels: string[]
 }
 
 type Zod = {
@@ -198,11 +201,16 @@ export async function loadSiteTranslation(db: Db, session: PageSession): Promise
         ])
       : null
     const stale = new Set(staleRows?.rows.map((r) => r.page_id))
+    const settings =
+      second === 'zh-TW'
+        ? await tx.query<{ settings: unknown }>('SELECT settings FROM site WHERE tenant_id = $1 AND id = $2', [session.tenantId, site.id])
+        : null
     return {
       siteId: site.id,
       defaultLocale: site.default_locale,
       secondLocale: second,
       canEdit: await canEditPages(tx, session.tenantId),
+      formLabels: formLabelsWithoutTraditional(settings?.rows[0]?.settings),
       pages:
         second && hasHome
           ? sourcePages(pages, site.default_locale).map(({ key, type, route, row, source }) => {

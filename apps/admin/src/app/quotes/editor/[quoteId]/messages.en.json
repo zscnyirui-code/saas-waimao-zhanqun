@@ -147,7 +147,8 @@
     "empty": "No historical revisions recorded yet",
     "currentTag": "Active",
     "supersededTag": "Superseded",
-    "openVersion": "Open Revision"
+    "openVersion": "Open Revision",
+    "draftTag": "Draft, not sent"
   },
   "conflictDialog": {
     "title": "Concurrent version conflict detected; overwrite blocked",
@@ -182,5 +183,23 @@
     "confirmEmailCta": "Confirm & Send Quote",
     "confirmShareLinkCta": "Confirm & Issue Share Link",
     "submittingCta": "Issuing quote…"
+  },
+  "revise": {
+    "action": "Revise",
+    "openDraft": "Open the draft of version {version}",
+    "body": "A sent quote is locked. Revising makes a new version: the buyer keeps seeing this one until you send the new one, and the same link then shows it.",
+    "failed": "The new version could not be opened. The quote may have changed, a product on it may be archived, or you lack permission.",
+    "draftNotice": "This is version {version}. The buyer still sees version {previous} until you send this one.",
+    "draftNoticeClosed": "This is version {version}. The buyer can no longer open version {previous}.",
+    "sendKeepsLinkBody": "Outbound email is not configured for this workspace, so no email is sent. The link the buyer already has shows this version after you confirm.",
+    "sendKeepsLinkCta": "Confirm & Send",
+    "previousAccepted": "The buyer accepted version {previous}, so version {version} cannot be sent. Delete this draft.",
+    "linkKept": "Sent. The link the buyer already has now shows this version.",
+    "paymentOpen": "This quote has a payment request that is open or holds money. Cancel an open request first. A quote with received money cannot be revised; make a new quote instead."
+  },
+  "buyerMessages": {
+    "title": "Messages from the buyer",
+    "acceptance": "Acceptance record",
+    "written": "Written by the buyer"
   }
 }

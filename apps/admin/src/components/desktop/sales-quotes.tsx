@@ -84,6 +84,8 @@ export interface MerchantQuoteSummaryView {
   readonly customerName?: string | null
   /** 只有列表读取才带：已修订、已撤回、已过有效期也算进状态 */
   readonly displayStatus?: string
+  /** 只有列表读取才带：同一单号有多版时，这是第几版 */
+  readonly versionLabel?: number
 }
 
 export interface MerchantPaymentRequestSummaryView {
@@ -225,6 +227,9 @@ const LIVE_QUOTES_COPY = {
     noMatchBody: '换一个关键词、状态或日期再试。',
     clearFilters: '清除筛选',
     duplicate: '复制',
+    revise: '出新版本',
+    paymentOpen: '这份报价有未结的收款请求或已收到款项。未结的请求请先取消；已收到款的报价不能改版，请另开一份新报价。',
+    versionCurrent: '当前是第 {version} 版。',
     withdraw: '撤回',
     deleteDraft: '删除草稿',
     withdrawTitle: '撤回这份报价单？',
@@ -377,6 +382,10 @@ const LIVE_QUOTES_COPY = {
     noMatchBody: 'Try another keyword, status or date.',
     clearFilters: 'Clear filters',
     duplicate: 'Duplicate',
+    revise: 'Revise',
+    paymentOpen:
+      'This quote has a payment request that is open or holds money. Cancel an open request first. A quote with received money cannot be revised; make a new quote instead.',
+    versionCurrent: 'This is version {version}.',
     withdraw: 'Withdraw',
     deleteDraft: 'Delete draft',
     withdrawTitle: 'Withdraw this quote?',
@@ -708,7 +717,7 @@ export function SalesQuotesDesktop({
       return {
         id: q.id,
         tab,
-        code: q.number ?? `DRAFT-${q.id.slice(0, 6)}`,
+        code: q.number ? `${q.number}${q.versionLabel ? ` · v${q.versionLabel}` : ''}` : `DRAFT-${q.id.slice(0, 6)}`,
         buyer: q.customerName ?? lt.noCustomer,
         amountValue: Number(q.totalMinor) || 0,
         amountDisplay: formatMinorMoney(q.currency, q.totalMinor),
@@ -766,7 +775,15 @@ export function SalesQuotesDesktop({
   // Once issued there is nothing left to send: the summary names the state instead
   const issuedState =
     !lineFormShown && activeQuote
-      ? lt.issuedStates[(activeQuote.displayStatus as DesktopQuoteRow['status'] | undefined) ?? mapQuoteStatus(activeQuote.status)]
+      ? [
+          lt.issuedStates[(activeQuote.displayStatus as DesktopQuoteRow['status'] | undefined) ?? mapQuoteStatus(activeQuote.status)],
+          // E1-07: a replaced version says so above; any other version of a revised number is the current one
+          activeQuote.versionLabel && activeQuote.displayStatus !== 'superseded'
+            ? lt.versionCurrent.replace('{version}', String(activeQuote.versionLabel))
+            : '',
+        ]
+          .filter(Boolean)
+          .join(' ')
       : ''
 
   const sendReadiness = evaluateQuoteSendReadiness({
@@ -848,7 +865,7 @@ export function SalesQuotesDesktop({
     }
   }
 
-  async function runListAction(quoteId: string, action: 'duplicate' | 'withdraw') {
+  async function runListAction(quoteId: string, action: 'duplicate' | 'revise' | 'withdraw') {
     if (liveBusy) return
     setLiveBusy(true)
     setListError(null)
@@ -861,8 +878,17 @@ export function SalesQuotesDesktop({
         body: JSON.stringify({}),
       })
       if (!res.ok) {
+        const reason = (
+          (await res
+            .clone()
+            .json()
+            .catch(() => null)) as { reason?: string } | null
+        )?.reason
         const refused = await archivedNames(res)
-        setListError(refused ? lt.archivedProduct + refused : lt.actionFailed)
+        setListError(reason === 'payment_open' ? lt.paymentOpen : refused ? lt.archivedProduct + refused : lt.actionFailed)
+      } else if (action === 'revise') {
+        window.location.assign(`/quotes/editor/${((await res.json()) as { id: string }).id}`)
+        return
       }
       const list = await fetch(`/api/merchant/quotes${listQuery()}`, { method: 'GET', mode: 'same-origin', cache: 'no-store' })
       if (list.ok) setSnapshot((await list.json()) as MerchantQuotesSnapshotView)
@@ -1175,6 +1201,19 @@ export function SalesQuotesDesktop({
             onClick={() => void runListAction(row.id, 'duplicate')}
           >
             {lt.duplicate}
+          </Button>
+        ) : null}
+        {canCreate && liveEnabled && ['sent', 'viewed', 'expired', 'withdrawn'].includes(row.status) ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="min-h-11"
+            data-quote-row-action="revise"
+            disabled={liveBusy}
+            onClick={() => void runListAction(row.id, 'revise')}
+          >
+            {lt.revise}
           </Button>
         ) : null}
         {canCreate && liveEnabled && canWithdraw && row.status !== 'withdrawn' ? (

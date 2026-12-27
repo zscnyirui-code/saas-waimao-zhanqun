@@ -114,7 +114,24 @@ export interface QuoteDetailRecordInput {
   readonly lines?: readonly QuoteLineItemInput[]
 }
 
+export interface QuoteBuyerMessage {
+  readonly id: string
+  readonly version: number
+  readonly body: string
+  readonly createdAtIso: string
+  /** the system's record of the acceptance, not something the buyer typed as a message */
+  readonly acceptance?: boolean
+}
+
 export interface QuoteEditorSnapshotInput {
+  /** E1-07: this member may open (or reopen) the draft of the next version */
+  readonly canRevise?: boolean
+  readonly draftRevision?: { readonly id: string; readonly version: number } | null
+  /** On a new version's draft: the stored status of the version it replaces */
+  readonly previousStatus?: string | null
+  readonly previousWithdrawn?: boolean
+  readonly paymentOpen?: boolean
+  readonly buyerMessages?: readonly QuoteBuyerMessage[]
   readonly actorRole?: QuoteActorRole | string | null
   readonly canDirectSend?: boolean
   readonly salesLimitMinor?: bigint | number | string | null
@@ -138,6 +155,13 @@ export interface QuoteApprovalState {
 }
 
 export interface NormalizedQuoteSnapshot {
+  readonly canRevise: boolean
+  readonly draftRevision: { readonly id: string; readonly version: number } | null
+  readonly previousStatus: string | null
+  /** The previous version's buyer link was withdrawn, so this version gets a new one */
+  readonly previousWithdrawn: boolean
+  readonly paymentOpen: boolean
+  readonly buyerMessages: readonly QuoteBuyerMessage[]
   readonly approval: QuoteApprovalState | null
   readonly actorRole: QuoteActorRole
   readonly canDirectSend: boolean
@@ -711,6 +735,12 @@ export function normalizeQuoteSnapshot(raw: QuoteEditorSnapshotInput, fallbackQu
 
   return {
     approval: raw.approval ?? null,
+    canRevise: raw.canRevise === true,
+    draftRevision: raw.draftRevision ?? null,
+    previousStatus: raw.previousStatus ?? null,
+    previousWithdrawn: raw.previousWithdrawn === true,
+    paymentOpen: raw.paymentOpen === true,
+    buyerMessages: raw.buyerMessages ?? [],
     actorRole: normalizeActorRole(raw.actorRole),
     canDirectSend: raw.canDirectSend !== false,
     salesLimitMinor,

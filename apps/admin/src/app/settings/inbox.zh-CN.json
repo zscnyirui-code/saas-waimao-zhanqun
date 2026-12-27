@@ -29,6 +29,7 @@
     "inquiry.received": "新询盘",
     "inquiry.unattended": "询盘超时未处理",
     "inquiry.mentioned": "同事在询盘备注里提到了你",
+    "quote.buyer_message": "买家在报价页给你留了言",
     "quote.accepted": "买家已接受报价",
     "payment.slip_uploaded": "买家上传了转账凭证",
     "payment.succeeded": "收款到账",

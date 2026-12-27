@@ -1,5 +1,6 @@
 'use client'
 
+import { ticketReference } from '@platform/core/ticket-reference'
 import type { EnabledAdminLocale } from '@platform/i18n'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPasskey } from '@/components/passkey-ceremony'
@@ -653,7 +654,8 @@ export function SecurityDiagnosticsWorkbench({
         const rawJson: unknown = await res.json()
         const rawTicketId = isPlainRecord(rawJson) && typeof rawJson.id === 'string' && rawJson.id.trim() ? rawJson.id.trim() : payload.idempotencyKey
         const rawStatus = isPlainRecord(rawJson) && typeof rawJson.status === 'string' && rawJson.status.trim() ? rawJson.status.trim() : 'OPEN'
-        const ticketCode = makeShortRefCode(rawTicketId, 'TKT')
+        // the stored ticket's own reference, so support can find it
+        const ticketCode = /^[0-9a-f-]{36}$/i.test(rawTicketId) ? ticketReference(rawTicketId) : makeShortRefCode(rawTicketId, 'TKT')
 
         pushToast({ tone: 'success', message: `${copy.ticket.receiptTitle} (${ticketCode})` })
         return {

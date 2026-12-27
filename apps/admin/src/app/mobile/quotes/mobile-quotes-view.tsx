@@ -336,7 +336,13 @@ export function MobileQuotesView({
       }
       const payload = (await res.json().catch(() => null)) as { quote?: unknown; buyerViewUrl?: string; reason?: string } | null
       if (!res.ok) {
-        setSendError(payload?.reason === 'expired_validity' ? copy.guards.sendExpiredValidityError : copy.guards.sendActionError)
+        setSendError(
+          payload?.reason === 'expired_validity'
+            ? copy.guards.sendExpiredValidityError
+            : payload?.reason === 'payment_open'
+              ? copy.guards.sendPaymentOpenError
+              : copy.guards.sendActionError,
+        )
         return
       }
       const issued = payload?.quote ? parseQuoteSummaryItem(payload.quote) : null
@@ -491,6 +497,10 @@ export function MobileQuotesView({
       {viewState === 'empty' ? (
         <div data-view-state="empty" className="space-y-4">
           <ListCap locale={locale} {...listInfo} action="/mobile/quotes" />
+          {/* Sent quotes are revised, and buyer messages read, from the full quote list and its editor */}
+          <Link href="/quotes" data-quotes-sent-link="" className="inline-flex min-h-11 items-center text-sm font-medium text-brand underline">
+            {copy.sentQuotesLink}
+          </Link>
           {/* Card 1: 报价发送人工审批 */}
           <section className="min-w-0 space-y-3 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
             <div className="flex flex-wrap items-center justify-between gap-2">

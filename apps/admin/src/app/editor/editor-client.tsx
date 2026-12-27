@@ -199,6 +199,7 @@ export function EditorClient({
   // C3-06 自动保存 / C3-07 编辑锁 / C3-08 版本历史差异与回滚 / C3-10 多页管理
   const [autosaveState, setAutosaveState] = useState<AutosaveState>({ kind: 'idle', version: persisted?.draftVersion ?? 0 })
   const [lock, setLock] = useState<EditLockStatus>({ locked: false })
+  const [deletingPageId, setDeletingPageId] = useState<string | null>(null)
   const [pageList, setPageList] = useState<PagesView>({
     pageId: persisted?.pageId,
     locale,
@@ -1135,7 +1136,7 @@ export function EditorClient({
           duplicating={duplicating}
           onDuplicatePage={canEdit ? (sourceId, route) => void handleDuplicatePage(sourceId, route) : undefined}
           onRenameRoute={canEdit ? handleRenameRoute : undefined}
-          onDeletePage={canEdit ? (pageId) => void handleDeletePage(pageId) : undefined}
+          onDeletePage={canEdit ? setDeletingPageId : undefined}
           onCompareVersion={(fromV, toV) => void handleCompareVersion(fromV, toV)}
           onRestoreVersion={canEdit ? (targetV) => void handleRestoreVersion(targetV) : undefined}
           onRetryAutosave={() => void autosaveRef.current?.flush()}
@@ -1307,6 +1308,27 @@ export function EditorClient({
           ) : null}
         </div>
       </dialog>
+
+      <ConfirmDialog
+        open={deletingPageId !== null}
+        onOpenChange={(open) => {
+          if (!open) setDeletingPageId(null)
+        }}
+        locale={uiLocale}
+        tone="danger"
+        title={zh ? '删除这个页面？' : 'Delete this page?'}
+        description={pageList.pages.find((p) => p.pageId === deletingPageId)?.route ?? ''}
+        consequences={[
+          zh ? '页面及其草稿、已保存版本会立即删除，无法恢复。' : 'The page, its draft and its saved versions are deleted now and cannot be brought back.',
+          zh ? '公开网站暂时不变，下次发布后这个页面才会下线。' : 'The public site does not change yet; the page leaves it at your next publish.',
+        ]}
+        confirmLabel={zh ? '删除页面' : 'Delete page'}
+        onConfirm={async () => {
+          const pageId = deletingPageId
+          setDeletingPageId(null)
+          if (pageId) await handleDeletePage(pageId)
+        }}
+      />
 
       {publishGuard ? (
         <ConfirmDialog
