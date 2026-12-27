@@ -259,6 +259,8 @@ const LIVE_QUOTES_COPY = {
     addPaymentLink: '到收款请求页添加收款链接',
     noChannelNoLinks: '尚未启用支付机构，收款链接暂未开放，请使用银行电汇。',
     useBankTransfer: '到收款请求页创建电汇收款请求',
+    requestExists: '这份报价已经有收款请求。',
+    openPayments: '打开收款请求页',
     openPaymentRequest: '打开收款单',
     errorGeneric: '报价或收款操作未完成，请核对明细单价、有效期或权限。',
     handoffBannerPrefix: '来自询盘交接：',
@@ -376,6 +378,8 @@ const LIVE_QUOTES_COPY = {
     addPaymentLink: 'Add a payment link on Payment requests',
     noChannelNoLinks: 'No payment provider is connected, and payment links are not available yet. Use bank transfer.',
     useBankTransfer: 'Create a bank transfer request on Payment requests',
+    requestExists: 'A payment request already exists for this quote.',
+    openPayments: 'Open Payment requests',
     openPaymentRequest: 'Open payment request',
     errorGeneric: 'Could not complete quote or payment operation. Check line pricing and permissions.',
     handoffBannerPrefix: 'Inquiry handoff context:',
@@ -448,6 +452,12 @@ export function missingChannelNotice(locale: string, channels: MerchantQuotesSna
   return channels && channels.enabledLinkDomains.length === 0
     ? { text: lt.noChannelNoLinks, action: lt.useBankTransfer }
     : { text: lt.noChannelHint, action: lt.addPaymentLink }
+}
+
+/** What to say when the server refuses a new payment request. */
+export function paymentRequestFailure(locale: string, body: { readonly reason?: string }) {
+  const lt = LIVE_QUOTES_COPY[locale === 'en' ? 'en' : 'zh-CN']
+  return body.reason === 'payment_request_exists' ? { text: lt.requestExists, action: lt.openPayments } : { text: lt.errorGeneric, action: null }
 }
 
 export function SalesQuotesDesktop({
@@ -972,7 +982,8 @@ export function SalesQuotesDesktop({
         body: JSON.stringify(payload),
       })
       if (!res.ok) {
-        setLiveError(lt.errorGeneric)
+        const body = (await res.json().catch(() => ({}))) as { reason?: string }
+        setLiveError(paymentRequestFailure(lang, body).text)
         return
       }
       const created = (await res.json()) as { paymentRequest: MerchantPaymentRequestSummaryView }
@@ -1885,6 +1896,11 @@ export function SalesQuotesDesktop({
                     {liveError === missingChannelNotice(lang, snapshot?.channels).text ? (
                       <Link href="/payments" className="ml-1 inline-flex min-h-11 items-center font-medium underline">
                         {missingChannelNotice(lang, snapshot?.channels).action}
+                      </Link>
+                    ) : null}
+                    {liveError === lt.requestExists ? (
+                      <Link href="/payments" className="ml-1 inline-flex min-h-11 items-center font-medium underline">
+                        {lt.openPayments}
                       </Link>
                     ) : null}
                   </p>

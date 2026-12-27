@@ -163,7 +163,7 @@ function toDesktopRow(item: LiveInquiryListItem, locale: string): DesktopInquiry
     email: item.piiRedacted ? redactedLabel : (item.buyerEmail ?? '—'),
     phone: item.piiRedacted ? redactedLabel : (item.buyerPhone ?? '—'),
     channel: item.channel,
-    source: item.channel,
+    source: channelText(item.channel, locale),
     history: en ? 'Direct intake' : '站点直达进件',
     owner: item.isMine ? (en ? 'Assigned to you' : '本人接单') : item.assigneeId ? (en ? 'Assigned' : '已指派') : en ? 'Unassigned' : '待认领',
     receivedLabel: item.receivedAtIso.slice(0, 16).replace('T', ' '),

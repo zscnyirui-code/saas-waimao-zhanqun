@@ -80,6 +80,18 @@ describe('payment link host refusal', () => {
     expect(await res.json()).toMatchObject({ code: 'invalid_input', reason: 'payment_link_host_not_allowed' })
   })
 
+  it('says a request already exists when the same quote is asked for again', async () => {
+    await fx.admin.exec(
+      "BEGIN; SET LOCAL ROLE app_platform; INSERT INTO payment_link_domain (host, provider_label) VALUES ('buy.stripe.com', 'Stripe') ON CONFLICT DO NOTHING; COMMIT;",
+    )
+    expect((await post('https://buy.stripe.com/a', 'link-again-000000001')).status).toBe(201)
+    for (const key of ['link-again-000000001', 'link-again-000000002']) {
+      const res = await post('https://buy.stripe.com/a', key)
+      expect(res.status).toBe(409)
+      expect(await res.json()).toMatchObject({ reason: 'payment_request_exists' })
+    }
+  })
+
   it('does not blame the list for a link refused for its shape', async () => {
     const res = await post('https://paypal.me:8443/shop', 'link-with-port-00001')
     expect(res.status).toBe(400)

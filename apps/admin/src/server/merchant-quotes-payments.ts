@@ -93,6 +93,7 @@ export const planMilestoneInputSchema = z.strictObject({
 
 /** 409 里区分“付款计划已不同”与“已有有效收款请求”。 */
 export const PAYMENT_PLAN_CHANGED = 'payment_plan_changed'
+export const PAYMENT_REQUEST_EXISTS = 'payment_request_exists'
 export const PAYMENT_LINK_HOST_NOT_ALLOWED = 'payment_link_host_not_allowed'
 
 export const createPaymentRequestSchema = z.strictObject({
@@ -1014,8 +1015,14 @@ export async function createMerchantPaymentRequest(
       )
       requestId = prIns.rows[0]?.id ?? ''
     } catch (err) {
-      if ((err as { code?: string } | null)?.code === '23505') {
-        throw new AppError('conflict', 'active payment request already exists for this milestone or idempotencyKey')
+      const { code, constraint } = (err ?? {}) as { code?: string; constraint?: string }
+      if (code === '23505') {
+        // a repeated transfer reference is another request's number, not a request for this quote
+        throw new AppError(
+          'conflict',
+          'active payment request already exists for this milestone or idempotencyKey',
+          constraint?.includes('transfer_reference') ? undefined : { reason: PAYMENT_REQUEST_EXISTS },
+        )
       }
       throw err
     }
