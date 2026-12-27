@@ -66,6 +66,16 @@ export interface KybResolvedStatus {
   readonly submittedSnapshot: KybSubmittedItemsSnapshot | null
 }
 
+export interface KybServerContextInput {
+  readonly trustTier: KybTrustTier
+  readonly caseRef: string | null
+  readonly merchantRequest: {
+    readonly items: readonly string[]
+    readonly note: string | null
+  } | null
+  readonly submittedSnapshot: KybSubmittedItemsSnapshot | null
+}
+
 export interface KybFormValues {
   readonly legalName: string
   readonly countryRegion: string

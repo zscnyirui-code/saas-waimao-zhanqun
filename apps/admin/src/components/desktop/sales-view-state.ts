@@ -16,10 +16,14 @@ export type QuoteStatus = 'draft' | 'sent' | 'viewed' | 'accepted' | 'expired' |
 export type QuoteSortKey = 'code' | 'buyer' | 'amount' | 'validUntil' | 'status'
 
 export interface DesktopInquiryRow {
+  /** The number the buyer of a website inquiry was shown */
+  readonly reference?: string
   readonly insight?: InquiryInsight
   readonly newBuyerMessage?: boolean
   /** Held for review: neither spam nor open for replies */
   readonly quarantined?: boolean
+  /** The buyer's data was erased: nothing can be replied */
+  readonly buyerErased?: boolean
   id: string
   buyerName: string
   company: string
@@ -39,6 +43,8 @@ export interface DesktopInquiryRow {
 export interface DesktopCustomerRow {
   id: string
   company: string
+  /** The Company column; empty when the buyer gave none. Without it `company` is shown. */
+  companyName?: string
   contact: string
   email: string
   country: string
@@ -107,7 +113,7 @@ export function sortCustomerRows(rows: readonly DesktopCustomerRow[], sort: Sort
   return [...rows].sort((a, b) => {
     switch (sort.key) {
       case 'company':
-        return factor * collator.compare(a.company, b.company)
+        return factor * collator.compare(a.companyName ?? a.company, b.companyName ?? b.company)
       case 'contact':
         return factor * collator.compare(a.contact, b.contact)
       case 'country':

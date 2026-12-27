@@ -13,6 +13,8 @@ export interface InquiryThreadEntry {
   readonly deliveryEnvironment?: 'LIVE' | 'SANDBOX_QUEUE'
   readonly fromEmail?: string
   readonly attachmentNames?: readonly string[]
+  /** Files stored with the inquiry, which a member can download. */
+  readonly attachments?: readonly { readonly id: string; readonly fileName: string; readonly sizeBytes: number }[]
   readonly automatic?: boolean
   readonly senderUnverified?: boolean
   readonly copySent?: boolean

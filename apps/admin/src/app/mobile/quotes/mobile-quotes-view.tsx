@@ -334,9 +334,9 @@ export function MobileQuotesView({
         setSendDialogOpen(false)
         return
       }
-      const payload = (await res.json().catch(() => null)) as { quote?: unknown; buyerViewUrl?: string } | null
+      const payload = (await res.json().catch(() => null)) as { quote?: unknown; buyerViewUrl?: string; reason?: string } | null
       if (!res.ok) {
-        setSendError(copy.guards.sendActionError)
+        setSendError(payload?.reason === 'expired_validity' ? copy.guards.sendExpiredValidityError : copy.guards.sendActionError)
         return
       }
       const issued = payload?.quote ? parseQuoteSummaryItem(payload.quote) : null

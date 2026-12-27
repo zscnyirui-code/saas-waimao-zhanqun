@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { isAppError } from '@platform/core'
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
@@ -28,11 +29,15 @@ export default async function QuotesPage({ searchParams }: { searchParams?: Prom
 
   let initialSnapshot: MerchantQuotesSnapshotView | null = null
   let workspaceIncoterms: string[] = []
+  let refused = false
+  let failed = false
   if (hasConfiguredDatabaseUrl() && isValidUuid(session.tenantId) && isValidUuid(session.userId)) {
     try {
       initialSnapshot = await listMerchantQuotesAndPaymentsWithCustomers(await getDb(), session, ...listArgs(query, page))
-    } catch {
-      initialSnapshot = null
+    } catch (error) {
+      // A refused or failed read is never shown as an empty list
+      refused = isAppError(error) && error.code === 'forbidden'
+      failed = !refused
     }
     try {
       workspaceIncoterms = (await readIncoterms(await getDb(), session)).incoterms
@@ -43,6 +48,19 @@ export default async function QuotesPage({ searchParams }: { searchParams?: Prom
 
   // 争议举证队列只给能看退款的成员（所有者、财务）
   const showDisputes = await memberMay(session, 'refund.create', 'read')
+
+  const access = (locale === 'en' ? en : zhCN).accessRestricted
+  if (refused) {
+    return (
+      <AppShell current="/quotes" title={title}>
+        <div data-quotes-access="restricted" className="mx-auto max-w-[1128px] space-y-2 rounded-[var(--radius-card)] border border-line bg-surface p-6">
+          <p className="type-caption font-medium text-warn">{access.badge}</p>
+          <h1 className="type-h2 text-ink">{access.title}</h1>
+          <p className="type-body text-ink-muted">{access.description}</p>
+        </div>
+      </AppShell>
+    )
+  }
 
   return (
     <AppShell current="/quotes" title={title}>
@@ -71,6 +89,7 @@ export default async function QuotesPage({ searchParams }: { searchParams?: Prom
           showBreadcrumb={false}
           liveEnabled={true}
           initialSnapshot={initialSnapshot}
+          initialState={failed ? 'error' : 'empty'}
           canCreate={await memberMay(session, 'quote.create')}
           canManagePayments={await memberMay(session, 'psp.manage')}
           workspaceIncoterms={workspaceIncoterms}

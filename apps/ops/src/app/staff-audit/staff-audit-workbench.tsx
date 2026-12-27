@@ -95,6 +95,16 @@ function filterClientSideItems(items: readonly SanitizedStaffAuditItem[], filter
   })
 }
 
+function OperatorIdentity({ item }: { readonly item: SanitizedStaffAuditItem }) {
+  if (!item.operatorName) return item.operatorShortRef
+  return (
+    <>
+      {item.operatorName}
+      <span className="block font-mono text-xs font-normal text-ink-muted">{item.operatorShortRef}</span>
+    </>
+  )
+}
+
 export function StaffAuditWorkbench({
   locale,
   currentStaffRole,
@@ -655,7 +665,9 @@ export function StaffAuditWorkbench({
                   {visibleItems.map((item) => (
                     <tr key={item.safeKey} data-audit-row={item.safeKey} className="align-top hover:bg-surface-hover">
                       <td className="px-3 py-3 tabular-nums text-ink">{item.occurredAtMalaysia}</td>
-                      <td className="px-3 py-3 font-semibold text-ink">{item.operatorShortRef}</td>
+                      <td className="px-3 py-3 font-semibold text-ink [overflow-wrap:anywhere]">
+                        <OperatorIdentity item={item} />
+                      </td>
                       <td className="min-w-0 px-3 py-3">
                         <p className="font-medium text-ink">{item.tenantShortRef ?? copy.table.globalScopeLabel}</p>
                         <p className="text-ink-muted [overflow-wrap:anywhere]">
@@ -700,7 +712,9 @@ export function StaffAuditWorkbench({
                   <dl className="grid grid-cols-1 gap-1.5 text-xs">
                     <div className="flex items-start justify-between gap-2">
                       <dt className="text-ink-muted">{copy.table.cols.operator}</dt>
-                      <dd className="font-semibold text-ink">{item.operatorShortRef}</dd>
+                      <dd className="text-right font-semibold text-ink [overflow-wrap:anywhere]">
+                        <OperatorIdentity item={item} />
+                      </dd>
                     </div>
                     <div className="flex items-start justify-between gap-2">
                       <dt className="text-ink-muted">{copy.table.cols.target}</dt>

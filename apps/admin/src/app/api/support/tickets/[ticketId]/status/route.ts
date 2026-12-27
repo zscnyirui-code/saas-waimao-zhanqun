@@ -7,6 +7,7 @@ import { readJsonWrite, setOwnTicketStatus, ticketError } from '@/server/support
 export const dynamic = 'force-dynamic'
 const headers = { 'Cache-Control': 'private, no-store' }
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i
+const ticketRef = /^(?:Ref\s+)?TKT-(?:\d{1,4}-)?([a-f0-9]{6,12})$/i
 type Progress = { status: string; firstResponseDueAt: Date | null; firstRespondedAt: Date | null }
 
 function failure(code: 'unauthenticated' | 'forbidden' | 'invalid_input' | 'not_found' | 'external_unavailable') {
@@ -17,14 +18,26 @@ export async function GET(request: Request, context: { params: Promise<{ ticketI
     const session = await currentSession()
     if (!session) return failure('unauthenticated')
     const { ticketId } = await context.params
-    if (!uuid.test(ticketId) || new URL(request.url).search) return failure('invalid_input')
+    const trimmed = ticketId.trim()
+    const isUuid = uuid.test(trimmed)
+    const refMatch = isUuid ? null : ticketRef.exec(trimmed)
+    if ((!isUuid && !refMatch) || new URL(request.url).search) return failure('invalid_input')
     const db = await getDb()
     const { rows } = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, (tx) =>
-      tx.query<Progress>(
-        `SELECT status, first_response_due_at AS "firstResponseDueAt", first_responded_at AS "firstRespondedAt"
-         FROM ticket WHERE tenant_id=$1::uuid AND opened_by=$2::uuid AND id=$3::uuid`,
-        [session.tenantId, session.userId, ticketId],
-      ),
+      isUuid
+        ? tx.query<Progress>(
+            `SELECT status, first_response_due_at AS "firstResponseDueAt", first_responded_at AS "firstRespondedAt"
+             FROM ticket WHERE tenant_id=$1::uuid AND opened_by=$2::uuid AND id=$3::uuid`,
+            [session.tenantId, session.userId, trimmed],
+          )
+        : tx.query<Progress>(
+            `SELECT status, first_response_due_at AS "firstResponseDueAt", first_responded_at AS "firstRespondedAt"
+             FROM ticket
+             WHERE tenant_id=$1::uuid AND opened_by=$2::uuid AND right(replace(id::text, '-', ''), length($3)) = $3
+             ORDER BY created_at DESC, id DESC
+             LIMIT 1`,
+            [session.tenantId, session.userId, (refMatch?.[1] ?? '').toLowerCase()],
+          ),
     )
     const row = rows[0]
     if (!row) return failure('not_found')

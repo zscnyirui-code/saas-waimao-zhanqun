@@ -23,6 +23,10 @@ interface PendingQuoteItem {
   readonly kind: string
   readonly status: string
   readonly number: string | null
+  readonly quoteNumber: string | null
+  readonly buyerName: string | null
+  readonly buyerCompany: string | null
+  readonly buyerEmail: string | null
   readonly currency: string
   readonly totalMinor: string
   readonly incoterm: string | null
@@ -129,6 +133,12 @@ function formatUtcTimestamp(iso: string | null, locale: string): string | null {
   }
 }
 
+function trimNonEmpty(val: unknown): string | null {
+  if (typeof val !== 'string') return null
+  const trimmed = val.trim()
+  return trimmed ? trimmed : null
+}
+
 function parsePendingQuotes(payload: unknown): PendingQuoteItem[] | null {
   if (!isRecord(payload) || !Array.isArray(payload.quotes)) return null
   const items: PendingQuoteItem[] = []
@@ -139,7 +149,11 @@ function parsePendingQuotes(payload: unknown): PendingQuoteItem[] | null {
       id: row.id,
       kind: typeof row.kind === 'string' ? row.kind : 'QUOTE',
       status: row.status,
-      number: typeof row.number === 'string' ? row.number : null,
+      number: trimNonEmpty(row.number),
+      quoteNumber: trimNonEmpty(row.quoteNumber),
+      buyerName: trimNonEmpty(row.buyerName) ?? trimNonEmpty(row.contactName),
+      buyerCompany: trimNonEmpty(row.buyerCompany) ?? trimNonEmpty(row.companyName),
+      buyerEmail: trimNonEmpty(row.buyerEmail) ?? trimNonEmpty(row.contactEmail),
       currency: typeof row.currency === 'string' ? row.currency : 'USD',
       totalMinor: typeof row.totalMinor === 'string' ? row.totalMinor : '0',
       incoterm: typeof row.incoterm === 'string' ? row.incoterm : null,
@@ -931,6 +945,8 @@ export function MobileApprovalWorkbench({
                 const inspecting = Boolean(activeLocks[`quote-inspect:${quote.id}`])
                 const quoteError = quoteErrors[quote.id]
                 const incotermDisplay = quote.incoterm ? `${quote.incoterm}${quote.incotermPlace ? ` ${quote.incotermPlace}` : ''}` : copy.quotes.unsetValue
+                const quoteRefDisplay = quote.number ?? quote.quoteNumber ?? quote.id.replace(/-/g, '').slice(0, 8).toUpperCase()
+                const buyerTitle = [quote.buyerName, quote.buyerCompany].filter(Boolean).join(' · ')
 
                 return (
                   <article
@@ -939,13 +955,20 @@ export function MobileApprovalWorkbench({
                     className="min-w-0 space-y-3 rounded-[var(--radius-control)] border border-line bg-canvas p-3.5"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-sm font-semibold text-ink">
-                        {quoteKindText(quote.kind)} {quote.number ? `· ${quote.number}` : ''}
+                      <span className="text-sm font-semibold text-ink [overflow-wrap:anywhere]">
+                        {quoteKindText(quote.kind)} · <span className="font-mono text-xs font-medium text-ink-muted">{quoteRefDisplay}</span>
                       </span>
                       <span className="rounded-[var(--radius-pill)] bg-brand-soft px-2.5 py-0.5 text-xs font-medium text-brand">{copy.quotes.draftBadge}</span>
                     </div>
 
                     <dl className="grid grid-cols-2 gap-2 text-xs">
+                      <div data-quote-buyer={quote.id} className="col-span-2 min-w-0 rounded-[var(--radius-control)] bg-surface p-2.5">
+                        <dt className="text-ink-muted">{copy.quotes.buyerLabel}</dt>
+                        <dd className="mt-0.5 font-semibold text-ink [overflow-wrap:anywhere]">
+                          {buyerTitle || quote.buyerEmail || copy.quotes.buyerUnlinked}
+                          {buyerTitle && quote.buyerEmail ? <span className="mt-0.5 block font-normal text-ink-muted">{quote.buyerEmail}</span> : null}
+                        </dd>
+                      </div>
                       <div className="min-w-0 rounded-[var(--radius-control)] bg-surface p-2.5">
                         <dt className="text-ink-muted">{copy.quotes.amountLabel}</dt>
                         <dd className="mt-0.5 font-semibold tabular-nums text-ink">{formatMinorMoney(quote.currency, quote.totalMinor)}</dd>

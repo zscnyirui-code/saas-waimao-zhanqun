@@ -44,6 +44,11 @@ export interface PublicQuotePaymentRequestView {
   readonly checkoutUrl: string | null
   readonly transferReference: string | null
   readonly paidAtIso: string | null
+  /** What the seller has confirmed as received and what is still due, in minor units of `currency` */
+  readonly receivedMinor: string
+  readonly stillDueMinor: string
+  /** The buyer's newest slip was not accepted and nothing has been confirmed or sent for review since */
+  readonly slipRejected: boolean
   /** Only on an unpaid BANK_TRANSFER request whose account is active */
   readonly bankAccount: PublicBankAccountView | null
 }
@@ -109,6 +114,8 @@ interface PaymentRequestRow {
   readonly checkout_url: string | null
   readonly transfer_reference: string | null
   readonly paid_at: Date | string | null
+  readonly accepted_minor: string
+  readonly slip_rejected: boolean
 }
 
 interface EdgeRouteBindingRow {
@@ -239,6 +246,15 @@ export function checkBuyerToken(buyerToken: unknown): string {
   return token
 }
 
+/** A settled request is received in full; otherwise only confirmed slips count, never more than the amount asked. */
+function receivedAndDue(pr: PaymentRequestRow): { receivedMinor: string; stillDueMinor: string } {
+  const amount = BigInt(pr.amount_minor)
+  const accepted = BigInt(pr.accepted_minor)
+  const settled = pr.status === 'SUCCEEDED' || pr.status === 'REFUNDED' || pr.status === 'DISPUTED'
+  const received = settled || accepted > amount ? amount : accepted
+  return { receivedMinor: String(received), stillDueMinor: String(amount - received) }
+}
+
 /**
  * Public read-only buyer quote & active payment request reader (`app_public` / edge entry).
  * Verifies tenant & optional edge_route site binding and sets transaction-local `app.buyer_token`
@@ -317,7 +333,16 @@ export async function readPublicQuoteByTokenInDb(db: Db, target: PublicQuoteRead
                 r.note,
                 coalesce(r.checkout_url, CASE WHEN r.status = 'PENDING' THEN l.url END) AS checkout_url,
                 r.transfer_reference,
-                r.paid_at
+                r.paid_at,
+                (SELECT coalesce(sum(c.amount_minor), 0)::text FROM public.e3_buyer_slip_outcomes() c
+                  WHERE c.payment_request_id = r.id AND c.status = 'ACCEPTED') AS accepted_minor,
+                (r.status = 'PENDING' AND EXISTS (
+                   SELECT 1 FROM public.e3_buyer_slip_outcomes() x
+                    WHERE x.payment_request_id = r.id AND x.source = 'BUYER' AND x.status = 'REJECTED'
+                      AND NOT EXISTS (SELECT 1 FROM public.e3_buyer_slip_outcomes() n
+                                       WHERE n.payment_request_id = r.id
+                                         AND (n.status = 'SUBMITTED' OR (n.created_at > x.created_at
+                                              AND (n.status = 'ACCEPTED' OR n.source = 'BUYER')))))) AS slip_rejected
            FROM public.payment_request r
            LEFT JOIN public.payment_link l ON l.tenant_id = r.tenant_id AND l.id = r.payment_link_id
           WHERE r.tenant_id = $1::uuid
@@ -356,6 +381,8 @@ export async function readPublicQuoteByTokenInDb(db: Db, target: PublicQuoteRead
         contentSha256: q.content_sha256,
         lines: frozen.lines,
         paymentRequests: prRes.rows.map((pr) => ({
+          ...receivedAndDue(pr),
+          slipRejected: pr.slip_rejected === true,
           id: pr.id,
           milestoneSeq: Number(pr.milestone_seq),
           milestoneKind: pr.milestone_kind,

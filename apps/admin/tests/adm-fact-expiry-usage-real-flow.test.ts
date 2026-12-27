@@ -2,7 +2,7 @@
 // Real migrations and the `admin` database entry.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { readFactTracking, syncFactPages } from '@/server/fact-tracking'
-import { confirmMerchantDraftFact, createMerchantDraftFact, createMerchantProduct } from '@/server/merchant-catalog-ledger'
+import { confirmMerchantDraftFact, createMerchantDraftFact, createMerchantProduct, updateMerchantProductBasic } from '@/server/merchant-catalog-ledger'
 import { createMerchantQuoteDraft, updateMerchantQuoteDraft } from '@/server/merchant-quotes-payments'
 import { createHomeDraft } from '@/server/pages'
 import { saveProductPricing } from '@/server/product-pricing'
@@ -112,7 +112,7 @@ describe('fact expiry reminders and usage tracking', () => {
 
   it('lists the published product page, and the open quotes built from a changed public price', async () => {
     const owner = as('owner')
-    const product = await createMerchantProduct(db, owner, { nameZh: 'Lamp', slug: 'lamp', status: 'ACTIVE' })
+    const product = await createMerchantProduct(db, owner, { nameZh: 'Lamp', slug: 'lamp' })
     const spec = await createMerchantDraftFact(db, owner, {
       subjectType: 'PRODUCT',
       subjectId: product.id,
@@ -120,6 +120,7 @@ describe('fact expiry reminders and usage tracking', () => {
       value: { t: 'number', n: 9 },
     })
     await confirmMerchantDraftFact(db, owner, spec.id)
+    await updateMerchantProductBasic(db, owner, product.id, { status: 'ACTIVE' })
     const doc = {
       root: { props: { title: 'Lamp' } },
       content: [{ type: 'FactoryStats', props: { id: 'specs', title: 'Specs', items: [{ label: 'W', value: { $fact: spec.id } }] } }],

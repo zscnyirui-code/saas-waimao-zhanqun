@@ -18,7 +18,8 @@ export interface StoredEvidenceView {
 export type HighRiskCategory = 'origin' | 'certification' | 'compliance' | 'general-high' | 'standard'
 
 const ORIGIN_ATTR_RE = /(?:^|[_.-])(?:country_of_origin|origin_country|place_of_origin|origin|coo|made_in|manufacturing_country)(?:$|[_.-])/i
-const CERT_ATTR_RE = /(?:^|[_.-])(?:certs?|certificates?|certifications?|quality_system_standard|gmp|ul|ce|rohs|fcc|iso\d*|tuv|reach|fda|cb|iecee|etl|csa)(?:$|[_.-])/i
+const CERT_ATTR_RE =
+  /(?:^|[_.-])(?:certs?|certificates?|certifications?|quality_system_standard|gmp|ul|ce|rohs|fcc|iso\d*|tuv|reach|fda|cb|iecee|etl|csa)(?:$|[_.-])/i
 const COMPLIANCE_ATTR_RE = /(?:^|[_.-])(?:export_control|export_compliance|ear|itar|sanction|customs_hs|compliance|dual_use)(?:$|[_.-])/i
 const UUID_TEST_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i
 

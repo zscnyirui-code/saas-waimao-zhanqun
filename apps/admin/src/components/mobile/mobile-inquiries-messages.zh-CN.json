@@ -1,5 +1,7 @@
 {
   "list": {
+    "signedOutMessage": "登录已失效，请重新登录。",
+    "signInAction": "重新登录",
     "title": "询盘",
     "tabsLabel": "询盘状态筛选",
     "tabs": {
@@ -19,6 +21,8 @@
     "notLoadedBody": "点上方“读取询盘”从服务端拉取当前工作区的真实询盘记录。",
     "emptyTitle": "还没有询盘",
     "emptyBody": "网站上线后，买家的询盘会出现在这里。先把网站发布出去吧。",
+    "noMatchTitle": "没有符合搜索的询盘",
+    "noMatchBody": "修改或清空搜索词，即可看到询盘。",
     "emptyFilteredTitle": "当前筛选下暂无询盘",
     "emptyFilteredBody": "切换其他状态标签或点刷新检查最新进件。",
     "emptyAction": "前往网站",
@@ -46,6 +50,8 @@
     }
   },
   "detail": {
+    "signedOutMessage": "登录已失效，请重新登录。",
+    "signInAction": "重新登录",
     "pageTitle": "询盘详情",
     "backToList": "返回询盘列表",
     "moreActions": "更多操作",
@@ -72,6 +78,7 @@
     "escalationNotice": "此询盘尚未认领且处于新进件状态，请尽快认领或前往提醒设置确认升级规则。",
     "timelineTitle": "会话与发信记录",
     "noReplyNotice": "你的角色可以查看此询盘，但不能认领、起草或发送回复。",
+    "erasedNotice": "买家的数据已删除，无法再回复这条询盘。",
     "readonlyNotice": "当前账号为只读权限（联系方式已脱敏），仅可查阅记录，无法认领、保存草稿或发送回复。",
     "replySectionTitle": "双语回复草稿与发送",
     "toneLabel": "回复语气",
@@ -113,6 +120,7 @@
     "defaultDraftBody": "Thank you for your inquiry. We have reviewed your project requirements. Please note unit price and lead time are pending final confirmation: [TBD].",
     "defaultDraftTranslation": "感谢您的询盘，我们已查看项目需求。单价与交期需人工最终核实：[待确认]。",
     "defaultPendingPriceLabel": "单价与起订量确认",
+    "draftStatuses": { "DRAFT": "草稿", "SENT": "已提交发送", "DISCARDED": "已丢弃" },
     "sentReceipt": "邮件服务已接收，回复已发给买家。",
     "sendFailedReceipt": "回复没有发出：邮件服务未接收。"
   }

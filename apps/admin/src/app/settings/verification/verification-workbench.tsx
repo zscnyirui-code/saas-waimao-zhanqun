@@ -23,6 +23,7 @@ import {
   type VerificationMessages,
   type VerificationPrerequisite,
   type VerificationScreenBranch,
+  type VerificationServerContextInput,
   type VerificationWorkspaceContext,
   validateAppealForm,
 } from './verification-model'
@@ -35,6 +36,7 @@ export interface VerificationWorkbenchProps {
   readonly nowMs?: number
   /** What the reviewer asked for, read on the server for the owner; the progress endpoint does not carry review text. */
   readonly merchantRequest?: { readonly items: readonly string[]; readonly note: string | null } | null
+  readonly serverContext?: VerificationServerContextInput | null
 }
 
 type LoadState =
@@ -88,7 +90,7 @@ function buildKeyedStrings(items: readonly string[]): ReadonlyArray<{ readonly k
   return out
 }
 
-export function VerificationWorkbench({ locale, initialContext, nowMs, merchantRequest = null }: VerificationWorkbenchProps) {
+export function VerificationWorkbench({ locale, initialContext, nowMs, merchantRequest = null, serverContext = null }: VerificationWorkbenchProps) {
   const copy: VerificationMessages = locale === 'en' ? enMessages : zhMessages
   const context = initialContext ?? buildDefaultVerificationContext()
   const rawId = useId()
@@ -295,10 +297,15 @@ export function VerificationWorkbench({ locale, initialContext, nowMs, merchantR
   }
 
   const caseData = loadState.data
+  const effectiveTrustTier = serverContext?.trustTier ?? caseData.trustTier
+  const effectiveCaseRef = caseData.caseRef ?? serverContext?.caseRef ?? null
+  const effectiveMerchantRequest = merchantRequest ?? serverContext?.merchantRequest ?? null
+  const submittedSnapshot = serverContext?.submittedSnapshot ?? null
+  const submittedCountryAndRep = [submittedSnapshot?.countryRegion, submittedSnapshot?.legalRepresentative].filter(Boolean).join(' · ')
   const itemLabels: Readonly<Record<string, string>> = copy.branches.kybmore.items
-  const requestedItems = (merchantRequest?.items ?? []).flatMap((code) => (Object.hasOwn(itemLabels, code) ? [itemLabels[code] as string] : []))
+  const requestedItems = (effectiveMerchantRequest?.items ?? []).flatMap((code) => (Object.hasOwn(itemLabels, code) ? [itemLabels[code] as string] : []))
   // only the text written for the merchant; without one, a neutral sentence
-  const writtenNote = merchantRequest?.note ? redactRawUuid(merchantRequest.note, 'KYB') : null
+  const writtenNote = effectiveMerchantRequest?.note ? redactRawUuid(effectiveMerchantRequest.note, 'KYB') : null
   const supplementNote = caseData.supplementNote ?? writtenNote
   const rejectionNote = caseData.rejectionNote ?? writtenNote
   const stepIdx = activeStepperIndex(caseData.branch)
@@ -333,16 +340,20 @@ export function VerificationWorkbench({ locale, initialContext, nowMs, merchantR
               <dt className="type-caption text-ink-muted">{copy.overview.workspaceLabel}</dt>
               <dd className="font-mono type-body-strong text-ink">{context.workspaceRef}</dd>
             </div>
-            {caseData.caseRef ? (
+            {effectiveCaseRef ? (
               <div className="min-w-0">
                 <dt className="type-caption text-ink-muted">{copy.overview.caseRefLabel}</dt>
-                <dd className="font-mono type-body-strong text-ink">{caseData.caseRef}</dd>
+                <dd className="font-mono type-body-strong text-ink">{effectiveCaseRef}</dd>
               </div>
             ) : null}
             <div className="min-w-0">
               <dt className="type-caption text-ink-muted">{copy.overview.currentTierLabel}</dt>
-              <dd className="inline-flex items-center rounded-[var(--radius-pill)] bg-brand-soft px-2.5 py-0.5 type-caption font-semibold text-brand">
-                {copy.tiers.tierHeaders[caseData.trustTier]}
+              <dd
+                data-slot="current-trust-tier"
+                data-trust-tier={effectiveTrustTier}
+                className="inline-flex items-center rounded-[var(--radius-pill)] bg-brand-soft px-2.5 py-0.5 type-caption font-semibold text-brand"
+              >
+                {copy.tiers.tierHeaders[effectiveTrustTier]}
               </dd>
             </div>
           </dl>
@@ -376,6 +387,30 @@ export function VerificationWorkbench({ locale, initialContext, nowMs, merchantR
             })}
           </ol>
         </nav>
+
+        {submittedSnapshot ? (
+          <div data-slot="submitted-dossier-summary" className="min-w-0 space-y-2 rounded-[var(--radius-control)] border border-line bg-surface-muted/40 p-4">
+            <h3 className="type-body-strong text-ink [overflow-wrap:anywhere]">{copy.overview.submittedHeading}</h3>
+            <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="min-w-0">
+                <dt className="type-caption text-ink-muted">{copy.overview.legalNameLabel}</dt>
+                <dd className="type-body text-ink [overflow-wrap:anywhere]">{submittedSnapshot.legalName ?? copy.overview.notRecorded}</dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="type-caption text-ink-muted">{copy.overview.registrationNumberLabel}</dt>
+                <dd className="font-mono type-body text-ink [overflow-wrap:anywhere]">{submittedSnapshot.registrationNumber ?? copy.overview.notRecorded}</dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="type-caption text-ink-muted">{copy.overview.countryAndRepLabel}</dt>
+                <dd className="type-body text-ink [overflow-wrap:anywhere]">{submittedCountryAndRep || copy.overview.notRecorded}</dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="type-caption text-ink-muted">{copy.overview.licenseFileLabel}</dt>
+                <dd className="type-body text-ink [overflow-wrap:anywhere]">{submittedSnapshot.licenseFileName ?? copy.overview.notRecorded}</dd>
+              </div>
+            </dl>
+          </div>
+        ) : null}
       </section>
 
       {/* 多阶段状态分支主面板（kyb / kybwait / kybpending / kybmore / kybdeny / appealed / recheck / trust） */}
@@ -806,7 +841,7 @@ export function VerificationWorkbench({ locale, initialContext, nowMs, merchantR
       </section>
 
       {/* T0 / T1 / T2 信任等级能力对照表（Access/tiers） */}
-      <VerificationTiersTable copy={copy.tiers} currentTier={caseData.trustTier} />
+      <VerificationTiersTable copy={copy.tiers} currentTier={effectiveTrustTier} />
 
       {/* 企业主体与最终受益人材料提交表单（在 kyb / kybmore 或主动展开的 recheck 阶段挂载） */}
       {showSubmissionPanel ? (

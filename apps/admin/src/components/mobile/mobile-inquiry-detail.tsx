@@ -44,9 +44,11 @@ interface InquiryDetailPayload {
     readonly channel: string
     readonly status: string
     readonly assigneeId: string | null
+    readonly assigneeName?: string | null
     readonly message: string
     readonly receivedAtIso: string
     readonly piiRedacted: boolean
+    readonly buyerErased?: boolean
   }
   readonly draft: {
     readonly id: string
@@ -105,7 +107,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
   const sheetDescId = useId()
   const replyErrorId = useId()
 
-  const [loadState, setLoadState] = useState<'loading' | 'loaded' | 'forbidden' | 'not-found' | 'error'>('loading')
+  const [loadState, setLoadState] = useState<'loading' | 'loaded' | 'signed-out' | 'forbidden' | 'not-found' | 'error'>('loading')
   const [detail, setDetail] = useState<InquiryDetailPayload | null>(null)
 
   const [tone, setTone] = useState<ReplyTone>('DETAILED')
@@ -115,6 +117,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
   const [draftSubject, setDraftSubject] = useState('')
   const [draftBody, setDraftBody] = useState('')
   const [draftTranslation, setDraftTranslation] = useState('')
+  const [draftTranslationLocale, setDraftTranslationLocale] = useState<'zh-CN' | 'en' | 'vi'>(locale === 'en' ? 'en' : 'zh-CN')
   const [pendingFields, setPendingFields] = useState<readonly PendingField[]>([])
 
   const [busyAction, setBusyAction] = useState<string | null>(null)
@@ -145,6 +148,11 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
         cache: 'no-store',
       })
       if (seq !== reqSeqRef.current) return
+      if (res.status === 401) {
+        setDetail(null)
+        setLoadState('signed-out')
+        return
+      }
       if (res.status === 403) {
         setDetail(null)
         setLoadState('forbidden')
@@ -169,6 +177,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
       }
       setDetail(data)
       setReplyForbidden(false)
+      const fallbackTransLocale: 'zh-CN' | 'en' = locale === 'en' ? 'en' : 'zh-CN'
       if (data.draft) {
         setDraftId(data.draft.id)
         setDraftStatus(data.draft.status)
@@ -177,6 +186,11 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
         setDraftSubject(data.draft.subject ?? '')
         setDraftBody(data.draft.body ?? '')
         setDraftTranslation(data.draft.translation ?? '')
+        setDraftTranslationLocale(
+          data.draft.translationLocale === 'en' || data.draft.translationLocale === 'vi' || data.draft.translationLocale === 'zh-CN'
+            ? data.draft.translationLocale
+            : fallbackTransLocale,
+        )
         setPendingFields(Array.isArray(data.draft.pendingFields) ? data.draft.pendingFields : [])
       } else {
         setDraftId(null)
@@ -184,6 +198,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
         setDraftSubject('')
         setDraftBody('')
         setDraftTranslation('')
+        setDraftTranslationLocale(fallbackTransLocale)
         setPendingFields([])
       }
       setLoadState('loaded')
@@ -192,7 +207,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
       setDetail(null)
       setLoadState('error')
     }
-  }, [inquiryId])
+  }, [inquiryId, locale])
 
   useEffect(() => {
     if (!locale) return
@@ -245,7 +260,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
         closeSheet()
         return
       }
-      const data = (await res.json()) as { inquiry?: { assigneeId?: string; status?: string } }
+      const data = (await res.json()) as { inquiry?: { assigneeId?: string; assigneeName?: string | null; status?: string } }
       setDetail((prev) =>
         prev
           ? {
@@ -253,6 +268,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
               inquiry: {
                 ...prev.inquiry,
                 assigneeId: data.inquiry?.assigneeId ?? prev.inquiry.assigneeId,
+                assigneeName: data.inquiry?.assigneeName ?? null,
                 status: data.inquiry?.status ?? prev.inquiry.status,
               },
             }
@@ -332,7 +348,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
           subject: params.subject.trim(),
           body: params.body.trim(),
           translation: trimmedTranslation ? trimmedTranslation : null,
-          translationLocale: trimmedTranslation ? 'zh-CN' : null,
+          translationLocale: trimmedTranslation ? draftTranslationLocale : null,
           pendingFields: params.nextPending,
         }),
       })
@@ -352,6 +368,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
           subject: string | null
           body: string
           translation: string | null
+          translationLocale?: string | null
           pendingFields: PendingField[]
         }
       }
@@ -361,6 +378,9 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
         setDraftSubject(saved.draft.subject ?? params.subject)
         setDraftBody(saved.draft.body ?? params.body)
         setDraftTranslation(saved.draft.translation ?? params.translation)
+        if (saved.draft.translationLocale === 'en' || saved.draft.translationLocale === 'vi' || saved.draft.translationLocale === 'zh-CN') {
+          setDraftTranslationLocale(saved.draft.translationLocale)
+        }
         setPendingFields(Array.isArray(saved.draft.pendingFields) ? saved.draft.pendingFields : params.nextPending)
         setStatusMessage(copy.draftSavedStatus)
       }
@@ -372,26 +392,69 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
   }
 
   async function handleGenerateDraft() {
-    if (!detail) return
-    const buyer = detail.inquiry.buyerName ?? copy.buyerFallback
-    const nextSubject = draftSubject.trim() || copy.defaultDraftSubject.replace('{buyer}', buyer)
-    const nextBody = draftBody.trim() || copy.defaultDraftBody
-    const nextTranslation = draftTranslation.trim() || copy.defaultDraftTranslation
-    const nextPending: readonly PendingField[] =
-      pendingFields.length > 0 ? pendingFields : [{ key: 'unit_price', kind: 'PRICE', label: copy.defaultPendingPriceLabel }]
+    if (!detail || busyAction) return
+    setBusyAction('generate')
+    setReplyError(null)
+    setStatusMessage(null)
+    setInvalidField(null)
 
-    setDraftSubject(nextSubject)
-    setDraftBody(nextBody)
-    setDraftTranslation(nextTranslation)
-    setPendingFields(nextPending)
-
-    await persistDraft({
-      subject: nextSubject,
-      body: nextBody,
-      translation: nextTranslation,
-      nextPending,
-      actionTag: 'generate',
-    })
+    const targetTranslationLocale: 'zh-CN' | 'en' = locale === 'en' ? 'en' : 'zh-CN'
+    try {
+      const res = await fetch(`/api/merchant/inquiries/${encodeURIComponent(detail.inquiry.id)}/reply-draft`, {
+        method: 'PUT',
+        mode: 'same-origin',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode: 'generate',
+          language: replyLang,
+          tone,
+          translationLocale: targetTranslationLocale,
+        }),
+      })
+      if (res.status === 403) {
+        setReplyForbidden(true)
+        setReplyError(copy.errorReplyForbidden)
+        return
+      }
+      if (!res.ok) {
+        setReplyError(copy.errorReplyGeneric)
+        return
+      }
+      const saved = (await res.json()) as {
+        draft?: {
+          id: string
+          status: string
+          tone?: string | null
+          language?: string
+          subject: string | null
+          body: string
+          translation: string | null
+          translationLocale?: string | null
+          pendingFields: PendingField[]
+        }
+      }
+      if (saved.draft) {
+        setDraftId(saved.draft.id)
+        setDraftStatus(saved.draft.status)
+        if (saved.draft.tone) setTone(normalizeTone(saved.draft.tone))
+        if (saved.draft.language) setReplyLang(saved.draft.language)
+        setDraftSubject(saved.draft.subject ?? '')
+        setDraftBody(saved.draft.body ?? '')
+        setDraftTranslation(saved.draft.translation ?? '')
+        setDraftTranslationLocale(
+          saved.draft.translationLocale === 'en' || saved.draft.translationLocale === 'vi' || saved.draft.translationLocale === 'zh-CN'
+            ? saved.draft.translationLocale
+            : targetTranslationLocale,
+        )
+        setPendingFields(Array.isArray(saved.draft.pendingFields) ? saved.draft.pendingFields : [])
+        setStatusMessage(copy.draftSavedStatus)
+      }
+    } catch {
+      setReplyError(copy.errorReplyGeneric)
+    } finally {
+      setBusyAction(null)
+    }
   }
 
   async function handleSaveDraft() {
@@ -486,7 +549,8 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
                 ...prev,
                 inquiry: {
                   ...prev.inquiry,
-                  status: prev.inquiry.status === 'NEW' ? 'IN_PROGRESS' : prev.inquiry.status,
+                  // only a mail the provider accepted answers the inquiry
+                  status: prev.inquiry.status === 'NEW' && out.status === 'SENT' ? 'IN_PROGRESS' : prev.inquiry.status,
                 },
                 thread: prev.thread && [
                   ...prev.thread,
@@ -525,6 +589,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
   }
 
   const isReadOnly = detail?.inquiry.piiRedacted === true
+  const isErased = detail?.inquiry.buyerErased === true
   const canMutate = Boolean(detail && canReply && !isReadOnly && !replyForbidden)
   const buyerTitle = detail?.inquiry.buyerName ?? copy.buyerFallback
   const statusLabel = detail ? (statusMap[detail.inquiry.status] ?? detail.inquiry.status) : ''
@@ -577,15 +642,26 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
         </section>
       ) : null}
 
-      {loadState === 'forbidden' || loadState === 'not-found' || loadState === 'error' ? (
+      {loadState === 'signed-out' || loadState === 'forbidden' || loadState === 'not-found' || loadState === 'error' ? (
         <section
           data-detail-state={loadState}
           className="space-y-4 rounded-[var(--radius-card)] border border-danger/25 bg-surface p-5 shadow-[var(--shadow-card)]"
         >
           <h1 className="text-xl font-bold text-ink">{copy.pageTitle}</h1>
           <p role="alert" className="rounded-[var(--radius-control)] bg-danger-soft px-3.5 py-3 text-sm text-danger">
-            {loadState === 'forbidden' ? copy.forbiddenMessage : loadState === 'not-found' ? copy.notFoundMessage : copy.errorMessage}
+            {loadState === 'signed-out'
+              ? copy.signedOutMessage
+              : loadState === 'forbidden'
+                ? copy.forbiddenMessage
+                : loadState === 'not-found'
+                  ? copy.notFoundMessage
+                  : copy.errorMessage}
           </p>
+          {loadState === 'signed-out' ? (
+            <a href="/login" className="inline-flex min-h-11 items-center text-sm font-medium text-brand underline">
+              {copy.signInAction}
+            </a>
+          ) : null}
           {loadState === 'error' ? (
             <button
               type="button"
@@ -642,6 +718,12 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
             </section>
           ) : null}
 
+          {isErased ? (
+            <section data-buyer-erased="" role="status" className="rounded-[var(--radius-card)] border border-line bg-surface-muted p-4">
+              <p className="text-sm text-ink">{copy.erasedNotice}</p>
+            </section>
+          ) : null}
+
           {/* 买家资料卡 */}
           {detail.inquiry.insight ? <InquiryInsightPanel insight={detail.inquiry.insight} locale={locale} /> : null}
 
@@ -670,7 +752,9 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
               </div>
               <div className="flex flex-wrap justify-between gap-2 py-2">
                 <dt className="text-ink-muted">{copy.fields.assignee}</dt>
-                <dd className="min-w-0 break-words font-medium text-ink">{detail.inquiry.assigneeId ? copy.assignedValue : copy.unassignedValue}</dd>
+                <dd className="min-w-0 break-words font-medium text-ink">
+                  {detail.inquiry.assigneeId ? (detail.inquiry.assigneeName ?? copy.assignedValue) : copy.unassignedValue}
+                </dd>
               </div>
             </dl>
           </section>
@@ -685,12 +769,14 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
           </section>
 
           {/* 双语回复草稿与批准发送区 */}
-          {canReply && !isReadOnly ? (
+          {canReply && !isReadOnly && !isErased ? (
             <section className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-base font-semibold text-ink">{copy.replySectionTitle}</h2>
                 {draftStatus ? (
-                  <span className="inline-flex rounded-[var(--radius-pill)] bg-surface-muted px-2.5 py-0.5 text-xs text-ink-muted">{draftStatus}</span>
+                  <span className="inline-flex rounded-[var(--radius-pill)] bg-surface-muted px-2.5 py-0.5 text-xs text-ink-muted">
+                    {(copy.draftStatuses as Record<string, string>)[draftStatus] ?? draftStatus}
+                  </span>
                 ) : null}
               </div>
 
@@ -907,7 +993,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
                     inquiryId={inquiryId}
                     locale={locale}
                     onAssigned={(assigned, message) => {
-                      setDetail((prev) => (prev ? { ...prev, inquiry: { ...prev.inquiry, ...assigned } } : prev))
+                      setDetail((prev) => (prev ? { ...prev, inquiry: { ...prev.inquiry, assigneeName: null, ...assigned } } : prev))
                       setStatusMessage(message)
                       closeSheet()
                     }}

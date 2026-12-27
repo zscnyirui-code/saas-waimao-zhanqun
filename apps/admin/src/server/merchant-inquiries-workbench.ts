@@ -14,10 +14,11 @@ import { z } from 'zod'
 import { LIST_PAGE_SIZE, likeTerm } from '@/components/list-cap'
 import type { InquiryThreadEntry } from '@/lib/inquiry-thread-entry'
 import { isValidUuid } from '@/server/api-http'
+import { BUYER_ERASED, isErasedBuyer } from '@/server/erased-inquiry'
 import { SHOWN_STATUS_SQL } from '@/server/inquiry-actions'
 import { readInquiryThreadInTx } from '@/server/inquiry-thread'
 import { type MerchantInquiryNoteSummary, readInquiryNotesInTx } from '@/server/merchant-inquiry-patch-events'
-import { dispatchQueuedReply, replySenderInTx } from '@/server/reply-dispatch'
+import { dispatchQueuedReply, MAYBE_ACCEPTED, replySenderInTx } from '@/server/reply-dispatch'
 import type { AdminSession } from '@/server/session'
 
 const IDEMPOTENCY_RE = /^[A-Za-z0-9_.:-]{16,128}$/
@@ -50,6 +51,7 @@ export const sendReplyDraftSchema = z.strictObject({
 
 export interface MerchantInquiryListItem {
   readonly id: string
+  readonly reference: string | null
   readonly buyerName: string | null
   readonly buyerCompany: string | null
   readonly buyerCountry: string | null
@@ -62,6 +64,8 @@ export interface MerchantInquiryListItem {
   readonly messagePreview: string
   readonly receivedAtIso: string
   readonly piiRedacted: boolean
+  /** Set when the buyer's data was erased: nothing can be replied. */
+  readonly buyerErased?: boolean
   /** How this sender is blocked in this workspace, if it is. */
   readonly senderBlock: 'BLOCK_SENDER_EMAIL' | 'BLOCK_SENDER_DOMAIN' | null
   readonly insight: InquiryInsight
@@ -94,6 +98,7 @@ export interface MerchantInquiryDetailView {
     readonly channel: string
     readonly status: string
     readonly assigneeId: string | null
+    readonly assigneeName: string | null
     readonly contactId: string | null
     readonly message: string
     readonly internalNote: string | null
@@ -101,6 +106,7 @@ export interface MerchantInquiryDetailView {
     readonly receivedAtIso: string
     readonly updatedAtIso: string
     readonly piiRedacted: boolean
+    readonly buyerErased?: boolean
     readonly formQuantity?: OwnInquiryFormQuantity
     readonly insight: InquiryInsight
   }
@@ -213,7 +219,7 @@ function statusesOf(group: string | undefined): string[] | null {
 const SHOWN_STATUS = SHOWN_STATUS_SQL
 
 /** `$2` is the search term (null for all), `$3` whether contact details are hidden from this role */
-const INQUIRY_MATCHES = `($2::text IS NULL OR buyer_name ILIKE $2 OR buyer_company ILIKE $2 OR subject ILIKE $2 OR message ILIKE $2
+const INQUIRY_MATCHES = `($2::text IS NULL OR buyer_name ILIKE $2 OR buyer_company ILIKE $2 OR subject ILIKE $2 OR message ILIKE $2 OR receipt_ref ILIKE $2
   OR (NOT $3::boolean AND buyer_email ILIKE $2))`
 
 export interface InquiryInboxTotals {
@@ -243,6 +249,7 @@ export async function listMerchantInboxInquiries(
     const rowsRes = await tx.query<
       {
         id: string
+        receipt_ref: string | null
         buyer_name: string | null
         buyer_company: string | null
         buyer_country: string | null
@@ -258,6 +265,7 @@ export async function listMerchantInboxInquiries(
       } & InsightRow
     >(
       `SELECT id,
+              receipt_ref,
               ${INSIGHT_COLUMNS},
               buyer_name,
               buyer_company,
@@ -292,7 +300,7 @@ export async function listMerchantInboxInquiries(
     )
     // #24：首页数字数整张表，不受上面列表 100 条的限制，垃圾询盘不算。
     const counted = await tx.query<{ unreplied: number; last7Days: number }>(
-      `SELECT count(*) FILTER (WHERE status = 'NEW')::int AS unreplied,
+      `SELECT count(*) FILTER (WHERE first_replied_at IS NULL AND status IN ('NEW', 'IN_PROGRESS'))::int AS unreplied,
               count(*) FILTER (WHERE status <> 'SPAM' AND received_at >= now() - interval '7 days')::int AS "last7Days"
          FROM inquiry
         WHERE tenant_id = app_tenant_id() AND is_test = false AND ($1::boolean = false OR assignee_id = app_user_id())`,
@@ -333,6 +341,7 @@ export async function listMerchantInboxInquiries(
       statusCounts: statusCounts as InquiryInboxTotals['statusCounts'],
       items: rowsRes.rows.map((r) => ({
         id: r.id,
+        reference: r.receipt_ref,
         buyerName: r.buyer_name,
         buyerCompany: r.buyer_company,
         buyerCountry: r.buyer_country?.trim() ?? null,
@@ -345,6 +354,7 @@ export async function listMerchantInboxInquiries(
         messagePreview: r.message.slice(0, 200),
         receivedAtIso: r.received_at.toISOString(),
         piiRedacted: ctx.piiRedacted,
+        ...(isErasedBuyer(r) ? { buyerErased: true } : {}),
         senderBlock: r.sender_block,
         insight: insightOf(r, ctx),
         newBuyerMessage: r.new_buyer_message,
@@ -368,6 +378,7 @@ export async function readMerchantInquiryDetail(db: Db, session: AdminSession, i
         channel: string
         status: string
         assignee_id: string | null
+        assignee_name: string | null
         contact_id: string | null
         message: string
         received_at: Date
@@ -387,6 +398,7 @@ export async function readMerchantInquiryDetail(db: Db, session: AdminSession, i
               channel,
               ${SHOWN_STATUS} AS status,
               assignee_id,
+              (SELECT coalesce(nullif(btrim(u.display_name), ''), split_part(u.email, '@', 1)) FROM user_account u WHERE u.id = inquiry.assignee_id) AS assignee_name,
               contact_id,
               message,
               received_at,
@@ -481,6 +493,7 @@ export async function readMerchantInquiryDetail(db: Db, session: AdminSession, i
         channel: inq.channel,
         status: inq.status,
         assigneeId: inq.assignee_id,
+        assigneeName: inq.assignee_name,
         contactId: ctx.piiRedacted ? null : inq.contact_id,
         message: inq.message,
         internalNote: notes[0]?.body ?? null,
@@ -488,6 +501,7 @@ export async function readMerchantInquiryDetail(db: Db, session: AdminSession, i
         receivedAtIso: inq.received_at.toISOString(),
         updatedAtIso: inq.updated_at.toISOString(),
         piiRedacted: ctx.piiRedacted,
+        ...(isErasedBuyer(inq) ? { buyerErased: true } : {}),
         ...(formQuantity ? { formQuantity } : {}),
         insight: insightOf(inq, ctx),
       },
@@ -526,7 +540,7 @@ export async function assignMerchantInquiry(
   session: AdminSession,
   inquiryId: string,
   input: z.infer<typeof assignInquirySchema>,
-): Promise<{ readonly inquiry: { readonly id: string; readonly assigneeId: string; readonly status: string } }> {
+): Promise<{ readonly inquiry: { readonly id: string; readonly assigneeId: string; readonly assigneeName: string | null; readonly status: string } }> {
   return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
     const ctx = await resolveInquiryViewerContext(tx)
     if (!ctx.canReply) throw new AppError('forbidden', 'insufficient permission to assign inquiry')
@@ -571,7 +585,11 @@ export async function assignMerchantInquiry(
       [inquiryId, targetAssignee],
     )
 
-    return { inquiry: { id: inquiryId, assigneeId: targetAssignee, status: nextStatus } }
+    const named = await tx.query<{ name: string | null }>(
+      `SELECT (SELECT coalesce(nullif(btrim(u.display_name), ''), split_part(u.email, '@', 1)) FROM user_account u WHERE u.id = $1::uuid) AS name`,
+      [targetAssignee],
+    )
+    return { inquiry: { id: inquiryId, assigneeId: targetAssignee, assigneeName: named.rows[0]?.name ?? null, status: nextStatus } }
   })
 }
 
@@ -591,8 +609,17 @@ export async function saveMerchantInquiryReplyDraft(
     const ctx = await resolveInquiryViewerContext(tx)
     if (!ctx.canReply) throw new AppError('forbidden', 'insufficient permission to draft inquiry reply')
 
-    const inqRes = await tx.query<{ id: string; assignee_id: string | null }>(
-      `SELECT id, assignee_id FROM inquiry WHERE tenant_id = app_tenant_id() AND id = $1::uuid AND is_test = false FOR UPDATE`,
+    const inqRes = await tx.query<{
+      id: string
+      assignee_id: string | null
+      message: string
+      buyer_name: string | null
+      buyer_company: string | null
+      buyer_email: string | null
+      buyer_phone: string | null
+    }>(
+      `SELECT id, assignee_id, message, buyer_name, buyer_company, buyer_email, buyer_phone
+         FROM inquiry WHERE tenant_id = app_tenant_id() AND id = $1::uuid AND is_test = false FOR UPDATE`,
       [inquiryId],
     )
     const inq = inqRes.rows[0]
@@ -600,6 +627,7 @@ export async function saveMerchantInquiryReplyDraft(
     if (ctx.ownOnly && inq.assignee_id !== session.userId) {
       throw new AppError('forbidden', 'inquiry is not assigned to current sales member')
     }
+    if (isErasedBuyer(inq)) throw new AppError('precondition_failed', "the buyer's data was erased", { reason: BUYER_ERASED })
 
     const existingDraft = await tx.query<{ id: string }>(
       `SELECT id FROM reply_draft WHERE tenant_id = app_tenant_id() AND inquiry_id = $1::uuid AND status = 'DRAFT' ORDER BY updated_at DESC LIMIT 1 FOR UPDATE`,
@@ -681,8 +709,12 @@ export async function approveAndSendMerchantInquiryReply(
       buyer_email: string | null
       status: string
       assignee_id: string | null
+      message: string
+      buyer_name: string | null
+      buyer_company: string | null
+      buyer_phone: string | null
     }>(
-      `SELECT id, buyer_email, status, assignee_id
+      `SELECT id, buyer_email, status, assignee_id, message, buyer_name, buyer_company, buyer_phone
          FROM inquiry
         WHERE tenant_id = app_tenant_id() AND id = $1::uuid AND is_test = false
         FOR UPDATE`,
@@ -693,6 +725,7 @@ export async function approveAndSendMerchantInquiryReply(
     if (ctx.ownOnly && inq.assignee_id !== session.userId) {
       throw new AppError('forbidden', 'inquiry is not assigned to current sales member')
     }
+    if (isErasedBuyer(inq)) throw new AppError('precondition_failed', "the buyer's data was erased", { reason: BUYER_ERASED })
     const buyerEmail = inq.buyer_email?.trim().toLowerCase() ?? ''
     if (!buyerEmail || !/^[^@\s]+@[^@\s]+$/.test(buyerEmail)) {
       throw new AppError('precondition_failed', 'inquiry does not have a valid buyer email')
@@ -733,6 +766,18 @@ export async function approveAndSendMerchantInquiryReply(
       await tx.query(`SELECT set_config('app.inbound_mail_domain', $1, true)`, [inboundDomain])
     }
 
+    // The newest identical mail failed without saying it was refused: queue this one as its resend, so the provider gets the
+    // first mail's key again and does not deliver it twice.
+    const lost = await tx.query<{ id: string }>(
+      `SELECT id FROM (
+         SELECT id, status, failure_reason FROM outbound_message
+          WHERE tenant_id = app_tenant_id() AND inquiry_id = $1::uuid AND kind = 'REPLY' AND to_email = $2 AND subject = $3 AND body_text = $4
+          ORDER BY created_at DESC, id DESC LIMIT 1) last
+        WHERE status = 'FAILED' AND failure_reason ~ $5`,
+      [inquiryId, buyerEmail, subject, draft.body, MAYBE_ACCEPTED],
+    )
+    const idempotencyKey = lost.rows[0] ? `resend:${lost.rows[0].id}` : input.idempotencyKey
+
     // 注意：0540 对 app_user 的 outbound_message 仅授予指定列 INSERT（不含 status），由数据库 DEFAULT 'QUEUED' 与触发器盖章
     let outboundId = ''
     try {
@@ -744,30 +789,24 @@ export async function approveAndSendMerchantInquiryReply(
            app_tenant_id(), $1::uuid, $2::uuid, 'REPLY', $3, $4, $5,
            $6, $7, $8, app_user_id(), now(), $9
          ) RETURNING id`,
-        [inquiryId, draft.id, sender.fromEmail, fromName.slice(0, 120), buyerEmail, subject, draft.body, input.idempotencyKey, sender.replyToEmail],
+        [inquiryId, draft.id, sender.fromEmail, fromName.slice(0, 120), buyerEmail, subject, draft.body, idempotencyKey, sender.replyToEmail],
       )
       outboundId = outIns.rows[0]?.id ?? ''
     } catch (err) {
       const msg = (err as { message?: string } | null)?.message ?? ''
       // the trigger of migration 1400 names the list entry: 收件人在不再发送名单里（HARD_BOUNCE）
       const listed = msg.match(/不再发送名单里（(\w+)）/)?.[1]
+      // the daily limit (migration 1209) also says 代发已暂停, so it is read first
+      const overLimit = msg.includes('每日代发上限')
       // the same trigger refuses while platform sending is paused for this workspace
-      const paused = msg.includes('代发已暂停')
+      const paused = !overLimit && msg.includes('代发已暂停')
       if ((err as { code?: string } | null)?.code === '23505' || listed || paused) {
-        const details = listed ? { reason: `suppressed:${listed.toLowerCase()}` } : paused ? { reason: 'sending_paused' } : undefined
+        const reason = listed ? `suppressed:${listed.toLowerCase()}` : overLimit ? 'daily_limit' : paused ? 'sending_paused' : null
+        const details = reason ? { reason } : undefined
         throw new AppError('conflict', msg || 'reply already queued or blocked by suppression list', details)
       }
       throw err
     }
-
-    const nextInqStatus = inq.status === 'NEW' ? 'IN_PROGRESS' : inq.status
-    await tx.query(
-      `UPDATE inquiry
-          SET status = $2,
-              first_replied_at = coalesce(first_replied_at, now())
-        WHERE tenant_id = app_tenant_id() AND id = $1::uuid`,
-      [inquiryId, nextInqStatus],
-    )
 
     await tx.query(
       `INSERT INTO inquiry_event (tenant_id, inquiry_id, actor_type, actor_id, type, payload)

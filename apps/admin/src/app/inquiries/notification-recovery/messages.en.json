@@ -11,6 +11,7 @@
     "reloading": "Refreshing..."
   },
   "kpi": {
+    "sent": "Sent",
     "total": "Total Deliveries",
     "delivered": "Delivered",
     "queued": "In Queue",
@@ -19,7 +20,7 @@
   "healthy": {
     "badge": "Healthy",
     "title": "No failed or bounced notification deliveries",
-    "description": "All notifications for this inquiry have been delivered or are actively queued. No manual resend or fallback routing is needed."
+    "description": "Nothing here has failed or bounced. Sent means the mail provider accepted the message; only rows marked Delivered are confirmed as arrived."
   },
   "banners": {
     "unconfiguredBadge": "Read-only Mode",
@@ -82,6 +83,7 @@
     "redactedRecipient": "Protected recipient"
   },
   "statuses": {
+    "sent": "Sent",
     "delivered": "Delivered",
     "queued": "In Queue",
     "failed": "Failed",

@@ -23,6 +23,16 @@ export const dynamic = 'force-dynamic'
 
 const refundRequestBodySchema = z.strictObject({
   requestedMicros: z.union([z.number().int().positive(), z.string().regex(/^[1-9]\d{0,17}$/)]).optional(),
+  amountMinor: z.union([z.number().int().positive(), z.string().regex(/^[1-9]\d{0,15}$/)]).optional(),
+  amountMajor: z.string().trim().max(40).optional(),
+  currency: z
+    .string()
+    .trim()
+    .regex(/^[A-Z]{3}$/)
+    .optional(),
+  sourceRouteRef: z.string().trim().max(80).optional(),
+  reasonCode: z.string().trim().max(80).optional(),
+  totpCode: z.string().trim().max(12).optional(),
   reason: z
     .string()
     .transform((v) => v.trim())
@@ -127,7 +137,7 @@ export async function POST(request: Request): Promise<Response> {
     if (!parsed.success) return jsonFailure('invalid_input')
 
     const { session } = gated
-    const reasonParam = parsed.data.reason || parsed.data.note || null
+    const reasonParam = parsed.data.reason || parsed.data.note || parsed.data.reasonCode || null
 
     const db = await getDb()
     const receipt = await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
@@ -140,8 +150,18 @@ export async function POST(request: Request): Promise<Response> {
         throw new AppError('validation_failed', 'Tenant wallet has not been opened or has no refundable balance')
       }
 
+      if (parsed.data.currency && parsed.data.currency.toUpperCase() !== snapshot.currency) {
+        throw new AppError('conflict', `Wallet currency is locked to ${snapshot.currency}`)
+      }
+
+      const factor = microsPerMinorUnit(snapshot.currency)
       const maxRefundable = snapshot.refundableMicros
-      const requested = parsed.data.requestedMicros !== undefined ? BigInt(String(parsed.data.requestedMicros)) : maxRefundable
+      const requested =
+        parsed.data.requestedMicros !== undefined
+          ? BigInt(String(parsed.data.requestedMicros))
+          : parsed.data.amountMinor !== undefined
+            ? BigInt(String(parsed.data.amountMinor)) * factor
+            : maxRefundable
       if (requested <= 0n || requested > maxRefundable) {
         throw new AppError('validation_failed', 'Requested refund exceeds refundable top-up balance (compensation grants are non-refundable)')
       }
@@ -160,10 +180,13 @@ export async function POST(request: Request): Promise<Response> {
         throw new AppError('external_unavailable', 'Failed to create wallet refund request')
       }
 
+      const appNo = toShortWalletCode(created.id, 'RFD')
       return {
         status: 'refund_pending' as const,
-        applicationNo: toShortWalletCode(created.id, 'RFD'),
+        applicationNo: appNo,
+        refundId: appNo,
         currency: snapshot.currency,
+        amountMinor: String(requested / factor),
         requestedMicros: requested.toString(),
         nonRefundableGrantMicros: String(snapshot.nonRefundableGrantMicros ?? 0n),
         submittedAt: toIsoString(created.created_at),

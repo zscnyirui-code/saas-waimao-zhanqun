@@ -1,8 +1,9 @@
 // 运营台支持工单：读取真实工单与往来、领取、以员工身份回复、标记解决与关闭（ticket / ticket_message），每次都写 audit_log。
 
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { AppError, type StaffRole } from '@platform/core'
 import type { getOpsDb } from '@/server/db'
+import { notifyTicketAnswer } from '@/server/ops-notify'
 import { listSupportAccess, type OpsSupportAccess } from '@/server/ops-support-access'
 import { isValidOpsUuid, verifyOpsPlatformStaffInDb } from '../../../../packages/db-repositories/src/ops-platform-wiring.ts'
 
@@ -10,6 +11,9 @@ type OpsDb = Awaited<ReturnType<typeof getOpsDb>>
 
 /** 可以领取、回复、解决和关闭工单的员工角色；其余角色只读 */
 export const OPS_TICKET_WRITE_ROLES: readonly StaffRole[] = ['PLATFORM_ADMIN', 'OPERATIONS', 'SUPPORT']
+
+/** SQL on ticket `t`: the data requests /dsar-workflow lists (the same keys as open-dsar-sql) */
+const DSAR_WORKFLOW = `(t.category = 'DATA_SUBJECT_REQUEST' AND t.context ?| array['kind', 'privacyContactId', 'privacyRequestId'])`
 
 export interface OpsTicketView {
   readonly id: string
@@ -20,6 +24,8 @@ export interface OpsTicketView {
   readonly status: 'OPEN' | 'WAITING_CUSTOMER' | 'RESOLVED' | 'CLOSED'
   readonly subject: string
   readonly source: string
+  /** A data request: resolved and closed in /dsar-workflow only */
+  readonly finishedInDsarWorkflow: boolean
   readonly assigneeId: string | null
   readonly assigneeName: string | null
   readonly createdAt: string
@@ -60,7 +66,7 @@ export async function readOpsTicketFromDb(db: OpsDb, input: TicketActor): Promis
     const found = await tx.query<Record<string, unknown>>(
       `SELECT t.id, t.tenant_id, coalesce(nullif(tn.display_name_zh, ''), tn.legal_name, tn.slug) AS tenant_name,
               t.category, t.priority, t.status, t.subject, t.source, t.assignee_id, a.display_name AS assignee_name,
-              t.created_at, t.first_response_due_at, t.first_responded_at
+              t.created_at, t.first_response_due_at, t.first_responded_at, ${DSAR_WORKFLOW} AS dsar
          FROM ticket t
          JOIN tenant tn ON tn.id = t.tenant_id
          LEFT JOIN user_account a ON a.id = t.assignee_id
@@ -92,6 +98,7 @@ export async function readOpsTicketFromDb(db: OpsDb, input: TicketActor): Promis
       status: row.status as OpsTicketView['status'],
       subject: String(row.subject),
       source: String(row.source),
+      finishedInDsarWorkflow: row.dsar === true,
       assigneeId: (row.assignee_id as string | null) ?? null,
       assigneeName: (row.assignee_name as string | null) ?? null,
       createdAt: iso(row.created_at) as string,
@@ -134,12 +141,14 @@ export async function mutateOpsTicketInDb(db: OpsDb, input: TicketActor & OpsTic
   const reason = ACTION_REASONS[input.action]
   const staff = await verifyOpsPlatformStaffInDb(db, { staffId: input.staffId, reason, allowedRoles: OPS_TICKET_WRITE_ROLES })
   await db.asPlatform({ staffId: staff.staffId, reason }, async (tx) => {
-    const found = await tx.query<{ tenant_id: string; status: string; assignee_id: string | null }>(
-      'SELECT tenant_id, status, assignee_id FROM ticket WHERE id = $1::uuid FOR UPDATE',
+    const found = await tx.query<{ tenant_id: string; status: string; assignee_id: string | null; dsar: boolean }>(
+      `SELECT tenant_id, status, assignee_id, ${DSAR_WORKFLOW} AS dsar FROM ticket t WHERE id = $1::uuid FOR UPDATE`,
       [ticketId],
     )
     const ticket = found.rows[0]
     if (!ticket) throw new AppError('not_found', 'Ticket not found')
+
+    const tell = (event: 'ticket.replied' | 'ticket.closed', key: string) => notifyTicketAnswer(tx, { tenantId: ticket.tenant_id, ticketId, event, key })
 
     const audit = (action: string) =>
       tx.query(
@@ -156,11 +165,18 @@ export async function mutateOpsTicketInDb(db: OpsDb, input: TicketActor & OpsTic
       return
     }
 
+    // ending these here would leave the buyer's request open for good: /dsar-workflow finishes both together
+    if (ticket.dsar && (input.action === 'resolve' || input.action === 'close')) {
+      throw new AppError('precondition_failed', 'Data request tickets are finished in /dsar-workflow')
+    }
+
     if (input.action === 'resolve') {
       if (ticket.status === 'RESOLVED') return
       if (ticket.status === 'CLOSED') throw new AppError('conflict', 'Ticket is closed')
       await tx.query(`UPDATE ticket SET status = 'RESOLVED', assignee_id = COALESCE(assignee_id, $2::uuid) WHERE id = $1::uuid`, [ticketId, staff.staffId])
       await audit('support.ticket.resolve')
+      // one notice per closure, so a reopened ticket is announced again
+      await tell('ticket.closed', `${ticketId}:${randomUUID()}`)
       return
     }
 
@@ -168,11 +184,13 @@ export async function mutateOpsTicketInDb(db: OpsDb, input: TicketActor & OpsTic
       if (ticket.status === 'CLOSED') return
       await tx.query(`UPDATE ticket SET status = 'CLOSED', assignee_id = COALESCE(assignee_id, $2::uuid) WHERE id = $1::uuid`, [ticketId, staff.staffId])
       await audit('support.ticket.close')
+      // closing a resolved ticket ends the same closure
+      if (ticket.status !== 'RESOLVED') await tell('ticket.closed', `${ticketId}:${randomUUID()}`)
       return
     }
 
     if (ticket.status === 'CLOSED') throw new AppError('conflict', 'Ticket is closed')
-    const inserted = await tx.query(
+    const inserted = await tx.query<{ id: string }>(
       `INSERT INTO ticket_message (id, tenant_id, ticket_id, author_type, author_id, body)
        VALUES ($1::uuid, $2::uuid, $3::uuid, 'STAFF', $4::uuid, $5)
        ON CONFLICT (id) DO NOTHING
@@ -182,5 +200,6 @@ export async function mutateOpsTicketInDb(db: OpsDb, input: TicketActor & OpsTic
     if (inserted.rows.length === 0) return
     if (ticket.status === 'OPEN') await tx.query(`UPDATE ticket SET status = 'WAITING_CUSTOMER' WHERE id = $1::uuid`, [ticketId])
     await audit('support.ticket.reply')
+    await tell('ticket.replied', String(inserted.rows[0]?.id))
   })
 }

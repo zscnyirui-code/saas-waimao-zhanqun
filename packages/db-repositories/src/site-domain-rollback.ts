@@ -325,7 +325,7 @@ function normalizeZoneOption(raw: string | undefined, fallback: string): string 
   return cleaned || fallback
 }
 
-function resolvePlatformRootDomain(explicit?: string): string {
+export function resolvePlatformRootDomain(explicit?: string): string {
   return normalizeZoneOption(explicit ?? process.env.PLATFORM_SITE_ROOT_DOMAIN, DEFAULT_PLATFORM_SITE_ROOT_DOMAIN)
 }
 
@@ -793,7 +793,7 @@ async function verifyTargetReleaseStaticArtifacts(
   return manifest
 }
 
-function defaultPlatformSubdomainForTenant(tenantSlug: string, tenantId: string, platformRoot: string): string {
+export function defaultPlatformSubdomainForTenant(tenantSlug: string, tenantId: string, platformRoot: string): string {
   const slug = tenantSlug.trim().toLowerCase()
   const label = slug.length >= 3 && slug.length <= 63 && SUBDOMAIN_LABEL_RE.test(slug) ? slug : `merchant-${tenantId.slice(0, 8)}`
   return `${label}.${platformRoot}`

@@ -23,6 +23,7 @@ import {
   type PaymentQuoteSummaryItem,
   type PaymentRequestViewItem,
   type PaymentWorkbenchSnapshot,
+  shownPaymentStatus,
 } from './payment-model'
 import { PaymentEnvironmentBadge, PaymentStatusBadge } from './payment-status-badge'
 
@@ -474,7 +475,7 @@ export function PaymentRequestsWorkbench({ locale, initialSnapshot, status, serv
                       data-col-label={copy.table.columns.status}
                       className="px-4 py-3.5 align-middle max-md:flex max-md:items-center max-md:justify-between max-md:gap-2 max-md:px-0 max-md:py-1.5 max-md:before:text-xs max-md:before:text-ink-muted max-md:before:content-[attr(data-col-label)]"
                     >
-                      <PaymentStatusBadge status={row.status} method={row.method} livemode={row.livemode} copy={copy} />
+                      <PaymentStatusBadge status={shownPaymentStatus(row)} method={row.method} livemode={row.livemode} copy={copy} />
                     </td>
                     <td
                       data-col-label={copy.table.columns.expiresAt}

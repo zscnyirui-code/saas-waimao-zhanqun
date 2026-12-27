@@ -77,6 +77,39 @@ describe('inquiry inbox status and export', () => {
     expect(document.querySelector('[data-inquiry-followup-error]')?.textContent).toMatch(/Not saved/)
   })
 
+  it('quarantines from the inbox, and takes a quarantined or spam inquiry out through the release step', async () => {
+    const { patches } = await mount(200)
+    await click('[data-action="open-inquiry-studio"]')
+    await click('[data-inquiry-followup-action="status-quarantine"]')
+    expect(patches).toEqual([{ status: 'quarantine' }])
+    expect(document.querySelector('[data-inquiry-followup-receipt="persisted"]')?.textContent).toMatch(/Quarantined for review/)
+    expect(document.querySelector('[data-inquiry-current-status]')?.textContent).toContain('Quarantined')
+
+    const posts: string[] = []
+    let released = 403
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (init?.method === 'POST') posts.push(url.split('/').at(-1) ?? '')
+        return new Response('{}', { status: url.endsWith('/release') ? released : 200 })
+      }),
+    )
+    await click('[data-inquiry-followup-action="status-processing"]')
+    expect(posts).toEqual(['release'])
+    expect(document.querySelector('[data-inquiry-followup-error]')?.textContent).toMatch(/Not restored/)
+    expect(document.querySelector('[data-inquiry-current-status]')?.textContent).toContain('Quarantined')
+
+    released = 200
+    await click('[data-inquiry-followup-action="status-processing"]')
+    expect(posts).toEqual(['release', 'release', 'assign'])
+    expect(document.querySelector('[data-inquiry-current-status]')?.textContent).not.toContain('Quarantined')
+
+    await click('[data-inquiry-followup-action="status-spam"]')
+    await click('[data-inquiry-followup-action="status-processing"]')
+    expect(posts.slice(3)).toEqual(['release', 'assign'])
+    expect(current()).toBe('processing')
+  })
+
   it('says negotiating is not saved when the server cannot be reached', async () => {
     await mount(200)
     vi.stubGlobal(

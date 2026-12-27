@@ -224,7 +224,7 @@ describe('lists of a workspace with a lot of data', () => {
   it('counts the home inquiry figures in the database, beyond one page', async () => {
     const home = await get(homeRoute as (request: Request) => Promise<Response>, me, '')
     expect([home.todos.unrepliedInquiries, home.stats.inquiriesTotal]).toEqual([298, 300])
-    expect(parseInquiriesCount(await get(inquiriesRoute, me, ''))).toBe(300)
+    expect(parseInquiriesCount(await get(inquiriesRoute, me, ''))).toBe(298)
     const quiet = await get(homeRoute as (request: Request) => Promise<Response>, them, '')
     expect([quiet.todos.unrepliedInquiries, quiet.stats.inquiriesTotal]).toEqual([0, 0])
     const sales = await get(homeRoute as (request: Request) => Promise<Response>, { tenantId: TENANT, userId: SALES } as Session, '')

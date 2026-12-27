@@ -67,6 +67,18 @@ const CAMPAIGN_ERROR_MESSAGES: Readonly<Record<string, { readonly zh: string; re
     zh: '当前成员角色没有站点发布权限（site.publish），无法上线投放落地页。',
     en: 'Your member role does not have site.publish permission to publish and activate campaign landing pages.',
   },
+  unsupported_claims: {
+    zh: '活动标题或落地页文案包含未经企业事实库确认的认证、数值、折扣或交期承诺。请先在下方修改为真实客观表述，或在企业事实库确认相关依据后再发布上线。',
+    en: 'Campaign copy contains certification, numeric, discount, or delivery claims not backed by confirmed merchant facts. Revise the draft copy below or confirm the backing facts before publishing live.',
+  },
+  unsafe_link: {
+    zh: '活动文案包含不安全的链接协议，仅允许 http、https、mailto 与 tel 链接。',
+    en: 'Campaign copy contains a disallowed link scheme. Only http, https, mailto, and tel links are permitted.',
+  },
+  campaign_active_pause_first: {
+    zh: '投放中的活动请先暂停投放，再修改活动标题与落地页草稿文案。',
+    en: 'Pause an active campaign first before editing its headline or landing page draft copy.',
+  },
 }
 
 type SearchParamsInput = Promise<Record<string, string | string[] | undefined>>
@@ -85,6 +97,8 @@ export default async function MarketingCampaignsPage(props?: { readonly searchPa
 
   const rawError = resolvedSearch?.error
   const errorCode = typeof rawError === 'string' ? rawError.trim() : Array.isArray(rawError) ? (rawError[0] ?? '').trim() : ''
+  const rawClaims = resolvedSearch?.claim
+  const errorClaims = (typeof rawClaims === 'string' ? [rawClaims] : Array.isArray(rawClaims) ? rawClaims : []).map((c) => c.trim()).filter((c) => c.length > 0)
   const errorBanner = errorCode
     ? (CAMPAIGN_ERROR_MESSAGES[errorCode] ?? {
         zh: `操作未完成（代码：${errorCode}），请检查输入或站点设置后重试。`,
@@ -113,8 +127,8 @@ export default async function MarketingCampaignsPage(props?: { readonly searchPa
             </h1>
             <p className="mt-1 text-sm text-ink-muted">
               {isEn
-                ? 'Launch New Product, Trade Show, or Promotion campaigns with schedules & inquiry goals, generate a coordinated asset pack (landing page template + social posts + full storefront UTM parameters), and track visits, inquiries, and won deals.'
-                : '创建新品、展会、促销活动，设定起止时间与询盘目标，自动生成并上线素材包（专属落地页模板、社媒帖子组、完整买家站点统一 UTM 追踪链接），并按活动维度汇总访问、询盘与成交。'}
+                ? 'Save New Product, Trade Show, or Promotion campaigns as reviewable drafts with schedules & inquiry goals, verify landing page copy against confirmed merchant facts before publishing live, and track visits, inquiries, and won deals.'
+                : '创建新品、展会、促销活动草稿并设定起止时间与询盘目标，核对专属落地页与社媒素材文案符合已确认企业事实后再发布上线，并按活动维度汇总访问、询盘与成交。'}
             </p>
           </div>
           <Link
@@ -127,7 +141,13 @@ export default async function MarketingCampaignsPage(props?: { readonly searchPa
 
         {errorBanner ? (
           <div role="alert" className="rounded-[var(--radius-card)] border border-danger bg-danger-soft px-4 py-3 text-sm text-danger">
-            {isEn ? errorBanner.en : errorBanner.zh}
+            <p>{isEn ? errorBanner.en : errorBanner.zh}</p>
+            {errorClaims.length > 0 ? (
+              <p className="mt-1 text-xs font-medium">
+                {isEn ? 'Unbacked claims detected: ' : '待核实或移除的表述：'}
+                {errorClaims.join(' · ')}
+              </p>
+            ) : null}
           </div>
         ) : null}
 
@@ -219,7 +239,13 @@ export default async function MarketingCampaignsPage(props?: { readonly searchPa
                                   </span>
                                 ) : c.status === 'DRAFT' ? (
                                   <span className="inline-block rounded-full bg-warning-soft px-2 py-0.5 text-[11px] font-medium text-warning">
-                                    {isEn ? 'Draft — click Publish Landing Page after completing site setup' : '草稿 — 完成站点发布前置设置后点右侧发布落地页'}
+                                    {c.landingPageId
+                                      ? isEn
+                                        ? 'Draft — click Publish Landing Page after completing site setup'
+                                        : '草稿 — 完成站点发布前置设置后点右侧发布落地页'
+                                      : isEn
+                                        ? 'Draft — review copy & click Publish Landing Page & Activate'
+                                        : '草稿 — 核对文案无误后点右侧发布落地页并开始投放'}
                                   </span>
                                 ) : (
                                   <span className="inline-block rounded-full bg-canvas px-2 py-0.5 text-[11px] font-medium text-ink-muted">{c.status}</span>
@@ -287,7 +313,19 @@ export default async function MarketingCampaignsPage(props?: { readonly searchPa
                                   >
                                     {isEn ? 'Edit Landing Page' : '编辑落地页'}
                                   </Link>
-                                ) : null}
+                                ) : (
+                                  <form method="POST" action="/api/r3/marketing">
+                                    <input type="hidden" name="action" value="create_campaign_landing" />
+                                    <input type="hidden" name="campaignId" value={c.id} />
+                                    <input type="hidden" name="returnTo" value="/marketing/campaigns" />
+                                    <button
+                                      type="submit"
+                                      className="ui-interactive inline-flex min-h-9 items-center whitespace-nowrap rounded-[var(--radius-control)] border border-line bg-surface px-2.5 text-xs font-medium text-brand hover:bg-surface-hover"
+                                    >
+                                      {isEn ? 'Build Draft Landing Page' : '生成落地页草稿预览'}
+                                    </button>
+                                  </form>
+                                )}
                               </div>
                             </td>
                           </tr>
@@ -303,7 +341,7 @@ export default async function MarketingCampaignsPage(props?: { readonly searchPa
                       ? 'Campaign Asset Packs (Landing Template + Full Storefront UTM + Social Posts)'
                       : '活动素材包明细（落地页模板 + 完整站点追踪链接 + 社媒帖子组）'}
                   </h3>
-                  {campaigns.map((c) => (
+                  {campaigns.map((c, idx) => (
                     <details key={`pack-${c.id}`} open className="rounded-[var(--radius-control)] border border-line bg-canvas p-3 text-xs">
                       <summary className="cursor-pointer break-all font-medium text-ink">
                         {c.campaignName} ·{' '}
@@ -318,6 +356,49 @@ export default async function MarketingCampaignsPage(props?: { readonly searchPa
                           )}
                         </span>
                       </summary>
+                      {c.status !== 'ACTIVE' ? (
+                        <form
+                          method="POST"
+                          action="/api/r3/marketing"
+                          className="mt-3 grid gap-2 rounded-[var(--radius-control)] border border-line bg-surface p-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
+                        >
+                          <input type="hidden" name="action" value="update_campaign_draft" />
+                          <input type="hidden" name="campaignId" value={c.id} />
+                          <input type="hidden" name="returnTo" value="/marketing/campaigns" />
+                          <div>
+                            <label htmlFor={`f8-draft-headline-${idx}`} className="block text-[11px] font-medium text-ink">
+                              {isEn ? 'Review Landing Headline' : '核对落地页主标题'}
+                            </label>
+                            <input
+                              id={`f8-draft-headline-${idx}`}
+                              name="headline"
+                              required
+                              maxLength={90}
+                              defaultValue={c.headline}
+                              className="mt-1 block min-h-10 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-2.5 text-xs text-ink"
+                            />
+                          </div>
+                          <div>
+                            <label htmlFor={`f8-draft-cta-${idx}`} className="block text-[11px] font-medium text-ink">
+                              {isEn ? 'Review Offer / CTA Heading' : '核对转化邀约标题'}
+                            </label>
+                            <input
+                              id={`f8-draft-cta-${idx}`}
+                              name="offerCta"
+                              required
+                              maxLength={200}
+                              defaultValue={c.offerCta}
+                              className="mt-1 block min-h-10 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-2.5 text-xs text-ink"
+                            />
+                          </div>
+                          <button
+                            type="submit"
+                            className="ui-interactive inline-flex min-h-10 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-hover"
+                          >
+                            {isEn ? 'Save Draft Copy' : '保存文案修改'}
+                          </button>
+                        </form>
+                      ) : null}
                       {c.socialBundle.length > 0 ? (
                         <div className="mt-3 grid gap-2 sm:grid-cols-3">
                           {c.socialBundle.map((post) => (
@@ -335,8 +416,8 @@ export default async function MarketingCampaignsPage(props?: { readonly searchPa
             ) : (
               <p className="mt-4 text-sm text-ink-muted">
                 {isEn
-                  ? 'No campaigns launched yet. Create a New Product, Trade Show, or Promotion campaign on the right.'
-                  : '当前暂无营销活动。可在右侧新建新品、展会或促销活动，自动生成并上线落地页模板、社媒帖子组与完整买家站点追踪链接。'}
+                  ? 'No campaigns launched yet. Create a New Product, Trade Show, or Promotion campaign draft on the right.'
+                  : '当前暂无营销活动。可在右侧新建新品、展会或促销活动草稿，核对专属落地页与社媒素材文案后再发布上线。'}
               </p>
             )}
           </section>
@@ -350,7 +431,6 @@ export default async function MarketingCampaignsPage(props?: { readonly searchPa
             </h2>
             <form method="POST" action="/api/r3/marketing" aria-labelledby="f8-create-campaign-heading" className="mt-4 space-y-3">
               <input type="hidden" name="action" value="create_campaign" />
-              <input type="hidden" name="autoCreateLanding" value="true" />
               <input type="hidden" name="returnTo" value="/marketing/campaigns" />
 
               <div>
@@ -567,7 +647,7 @@ export default async function MarketingCampaignsPage(props?: { readonly searchPa
                 type="submit"
                 className="ui-interactive inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong"
               >
-                {isEn ? 'Generate Campaign & Publish Landing Page' : '创建活动并自动发布配套素材包'}
+                {isEn ? 'Save Campaign & Asset Pack Draft' : '保存活动与素材包草稿（核对后发布）'}
               </button>
             </form>
           </section>

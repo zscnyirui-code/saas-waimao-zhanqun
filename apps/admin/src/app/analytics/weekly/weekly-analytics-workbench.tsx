@@ -28,11 +28,22 @@ type PageviewsState = 'loading' | LoadFailure | { items: PageviewItem[] }
 type TopProductsState = 'loading' | LoadFailure | { products: TopProductItem[] }
 type RecipientsState = 'loading' | LoadFailure | { items: RecipientItem[]; nextCursor: string | null }
 
+export interface WeeklyRecipientCandidate {
+  readonly userId: string
+  readonly name: string | null
+  readonly email: string | null
+}
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
 export interface WeeklyAnalyticsWorkbenchProps {
   productNames?: Readonly<Record<string, string>>
   locale: string
   initialPeriod?: WeeklyPeriod
   referenceUtcDay?: string
+  storedPageviews?: PageviewItem[]
+  initialCandidates?: ReadonlyArray<WeeklyRecipientCandidate>
+  initialMemberDirectory?: ReadonlyArray<WeeklyRecipientCandidate>
 }
 
 async function fetchPageviews(signal: AbortSignal): Promise<Exclude<PageviewsState, 'loading'>> {
@@ -78,12 +89,25 @@ async function fetchRecipientsPage(after?: string | null, signal?: AbortSignal):
   return parsed.success ? { items: parsed.data.items, nextCursor: parsed.data.nextCursor } : 'failed'
 }
 
-export function WeeklyAnalyticsWorkbench({ locale, initialPeriod, referenceUtcDay, productNames }: WeeklyAnalyticsWorkbenchProps) {
+function formatCandidateDisplay(member: WeeklyRecipientCandidate): string {
+  const parts = [member.name?.trim(), member.email?.trim()].filter(Boolean)
+  return parts.length > 0 ? parts.join(' · ') : member.userId
+}
+
+export function WeeklyAnalyticsWorkbench({
+  locale,
+  initialPeriod,
+  referenceUtcDay,
+  productNames,
+  storedPageviews,
+  initialCandidates,
+  initialMemberDirectory,
+}: WeeklyAnalyticsWorkbenchProps) {
   const copy = locale === 'en' ? en : zhCN
   const [period, setPeriod] = useState<WeeklyPeriod>(() => normalizeWeeklyPeriod(initialPeriod))
 
   // 模块 1：浏览量趋势独立状态与重试计数
-  const [pvState, setPvState] = useState<PageviewsState>('loading')
+  const [pvState, setPvState] = useState<PageviewsState>(() => (storedPageviews ? { items: storedPageviews } : 'loading'))
   const [pvReloadKey, setPvReloadKey] = useState(0)
 
   // 模块 2：热门商品排行独立状态与重试计数
@@ -94,7 +118,8 @@ export function WeeklyAnalyticsWorkbench({ locale, initialPeriod, referenceUtcDa
   const [rcState, setRcState] = useState<RecipientsState>('loading')
   const [rcReloadKey, setRcReloadKey] = useState(0)
   const [userIdInput, setUserIdInput] = useState('')
-  const [candidates, setCandidates] = useState<ReadonlyArray<{ userId: string; name: string | null; email: string | null }>>([])
+  const [candidates, setCandidates] = useState<ReadonlyArray<WeeklyRecipientCandidate>>(() => initialCandidates ?? [])
+  const [memberDirectory, setMemberDirectory] = useState<ReadonlyArray<WeeklyRecipientCandidate>>(() => initialMemberDirectory ?? initialCandidates ?? [])
   const [recipientError, setRecipientError] = useState<string | null>(null)
   const [fieldInvalid, setFieldInvalid] = useState(false)
   const [recipientStatus, setRecipientStatus] = useState<string | null>(null)
@@ -108,6 +133,7 @@ export function WeeklyAnalyticsWorkbench({ locale, initialPeriod, referenceUtcDa
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: pvReloadKey 用于触发单模块手动重试
   useEffect(() => {
+    if (storedPageviews && pvReloadKey === 0) return
     const controller = new AbortController()
     setPvState('loading')
     void fetchPageviews(controller.signal).then(
@@ -151,21 +177,56 @@ export function WeeklyAnalyticsWorkbench({ locale, initialPeriod, referenceUtcDa
     return () => controller.abort()
   }, [rcReloadKey])
 
-  // Without this list (not the owner, or it cannot be read) the ID field below stays open.
   useEffect(() => {
+    if (initialCandidates !== undefined) return
     const controller = new AbortController()
     void fetch('/api/reports/weekly/candidates', { cache: 'no-store', signal: controller.signal })
-      .then(async (res) => (res.ok ? ((await res.json()) as { items?: typeof candidates }) : null))
+      .then(async (res) =>
+        res.ok
+          ? ((await res.json()) as {
+              items?: ReadonlyArray<WeeklyRecipientCandidate>
+              directory?: ReadonlyArray<WeeklyRecipientCandidate>
+            })
+          : null,
+      )
       .then((body) => {
-        if (!controller.signal.aborted && Array.isArray(body?.items)) setCandidates(body.items)
+        if (!controller.signal.aborted && Array.isArray(body?.items)) {
+          setCandidates(body.items)
+          setMemberDirectory(Array.isArray(body.directory) ? body.directory : body.items)
+        }
       })
       .catch(() => {})
     return () => controller.abort()
-  }, [])
+  }, [initialCandidates])
 
   const memberLabel = (userId: string) => {
-    const member = candidates.find((item) => item.userId === userId)
-    return member ? [member.name, member.email].filter(Boolean).join(' · ') : userId
+    const lower = userId.toLowerCase()
+    const member = memberDirectory.find((item) => item.userId.toLowerCase() === lower) ?? candidates.find((item) => item.userId.toLowerCase() === lower)
+    return member ? formatCandidateDisplay(member) : userId
+  }
+
+  const candidateOptionValue = (member: WeeklyRecipientCandidate) => member.email?.trim() || member.userId
+
+  const resolveInputTarget = (
+    raw: string,
+  ): { kind: 'candidate'; member: WeeklyRecipientCandidate } | { kind: 'uuid'; userId: string } | { kind: 'email'; email: string } | null => {
+    const lower = raw.toLowerCase()
+    const exactCandidate = candidates.find(
+      (item) =>
+        item.userId.toLowerCase() === lower ||
+        (item.email && item.email.trim().toLowerCase() === lower) ||
+        formatCandidateDisplay(item).toLowerCase() === lower,
+    )
+    if (exactCandidate) return { kind: 'candidate', member: exactCandidate }
+
+    const nameMatches = candidates.filter((item) => item.name && item.name.trim().toLowerCase() === lower)
+    if (nameMatches.length === 1 && nameMatches[0]) {
+      return { kind: 'candidate', member: nameMatches[0] }
+    }
+
+    if (UUID_RE.test(raw)) return { kind: 'uuid', userId: lower }
+    if (EMAIL_RE.test(raw)) return { kind: 'email', email: lower }
+    return null
   }
 
   const handleSelectPeriod = (next: WeeklyPeriod) => {
@@ -199,20 +260,31 @@ export function WeeklyAnalyticsWorkbench({ locale, initialPeriod, referenceUtcDa
       inputRef.current?.focus()
       return
     }
-    if (!UUID_RE.test(trimmed)) {
+
+    const resolved = resolveInputTarget(trimmed)
+    if (!resolved) {
       setFieldInvalid(true)
       setRecipientError(copy.recipients.validationUuid)
       inputRef.current?.focus()
       return
     }
 
-    const normalizedTarget = trimmed.toLowerCase()
-    if (typeof rcState === 'object' && rcState.items.some((item) => item.userId.toLowerCase() === normalizedTarget)) {
+    const knownUserId =
+      resolved.kind === 'candidate'
+        ? resolved.member.userId.toLowerCase()
+        : resolved.kind === 'uuid'
+          ? resolved.userId
+          : (memberDirectory.find((m) => m.email?.trim().toLowerCase() === resolved.email)?.userId.toLowerCase() ?? null)
+
+    if (knownUserId && typeof rcState === 'object' && rcState.items.some((item) => item.userId.toLowerCase() === knownUserId)) {
       setFieldInvalid(true)
       setRecipientError(copy.recipients.validationDuplicate)
       inputRef.current?.focus()
       return
     }
+
+    const requestBody =
+      resolved.kind === 'email' ? { email: resolved.email } : { userId: resolved.kind === 'candidate' ? resolved.member.userId.toLowerCase() : resolved.userId }
 
     setFieldInvalid(false)
     setRecipientError(null)
@@ -226,7 +298,7 @@ export function WeeklyAnalyticsWorkbench({ locale, initialPeriod, referenceUtcDa
         mode: 'same-origin',
         redirect: 'error',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId: normalizedTarget }),
+        body: JSON.stringify(requestBody),
       })
 
       if (res.status === 401) {
@@ -579,7 +651,13 @@ export function WeeklyAnalyticsWorkbench({ locale, initialPeriod, referenceUtcDa
                 <select
                   id="weekly-recipient-member"
                   data-weekly-field="recipient-member"
-                  value={candidates.some((item) => item.userId === userIdInput) ? userIdInput : ''}
+                  value={(() => {
+                    const normalizedInput = userIdInput.trim().toLowerCase()
+                    const matched = candidates.find(
+                      (item) => candidateOptionValue(item).toLowerCase() === normalizedInput || item.userId.toLowerCase() === normalizedInput,
+                    )
+                    return matched ? candidateOptionValue(matched) : ''
+                  })()}
                   onChange={(e) => {
                     setUserIdInput(e.target.value)
                     setFieldInvalid(false)
@@ -589,20 +667,19 @@ export function WeeklyAnalyticsWorkbench({ locale, initialPeriod, referenceUtcDa
                 >
                   <option value="">{copy.recipients.memberPlaceholder}</option>
                   {candidates.map((item) => (
-                    <option key={item.userId} value={item.userId}>
-                      {memberLabel(item.userId)}
+                    <option key={candidateOptionValue(item)} value={candidateOptionValue(item)}>
+                      {formatCandidateDisplay(item)}
                     </option>
                   ))}
                 </select>
               </div>
             ) : null}
 
-            <details open={candidates.length === 0}>
-              <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-ink">{copy.recipients.fieldLabel}</summary>
-              <label htmlFor="weekly-recipient-user-id" className="sr-only">
+            <div className="space-y-1">
+              <label htmlFor="weekly-recipient-user-id" className="block text-sm font-medium text-ink">
                 {copy.recipients.fieldLabel}
               </label>
-              <p id="weekly-recipient-hint" className="type-caption mb-2 text-ink-muted">
+              <p id="weekly-recipient-hint" className="type-caption text-ink-muted">
                 {copy.recipients.fieldHint}
               </p>
               <input
@@ -610,6 +687,7 @@ export function WeeklyAnalyticsWorkbench({ locale, initialPeriod, referenceUtcDa
                 id="weekly-recipient-user-id"
                 name="userId"
                 type="text"
+                list={candidates.length > 0 ? 'weekly-recipient-candidates-datalist' : undefined}
                 data-weekly-field="recipient-user-id"
                 value={userIdInput}
                 onChange={(e) => {
@@ -620,15 +698,24 @@ export function WeeklyAnalyticsWorkbench({ locale, initialPeriod, referenceUtcDa
                   }
                 }}
                 placeholder={copy.recipients.fieldPlaceholder}
-                autoComplete="off"
+                autoComplete="email"
                 autoCorrect="off"
                 autoCapitalize="none"
                 spellCheck={false}
                 aria-invalid={fieldInvalid ? 'true' : 'false'}
                 aria-describedby={recipientError ? 'weekly-recipient-hint weekly-recipient-error' : 'weekly-recipient-hint'}
-                className="min-h-11 w-full min-w-0 rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 font-mono text-sm text-ink placeholder:text-ink-subtle aria-[invalid=true]:border-danger"
+                className="min-h-11 w-full min-w-0 rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-subtle aria-[invalid=true]:border-danger"
               />
-            </details>
+              {candidates.length > 0 ? (
+                <datalist id="weekly-recipient-candidates-datalist">
+                  {candidates.map((item) => (
+                    <option key={candidateOptionValue(item)} value={candidateOptionValue(item)}>
+                      {formatCandidateDisplay(item)}
+                    </option>
+                  ))}
+                </datalist>
+              ) : null}
+            </div>
 
             <Button
               type="submit"

@@ -15,7 +15,7 @@
   "separator": "：",
   "noReasons": "这条询盘里没有找到数量、规格或企业邮箱。",
   "website": "公司网站（由邮箱域名推出）",
-  "country": "国家（由来源地址得到）",
+  "country": "国家",
   "language": "语言",
   "timeZone": "时区",
   "severalZones": "该国有多个时区",

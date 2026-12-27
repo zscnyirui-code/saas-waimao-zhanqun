@@ -101,23 +101,41 @@ function buildProductContentStateData(product: MerchantProductRowView | null, ki
         candidateVariantLabel: product?.modelNo ?? c.pendingCandidate,
         unverifiedFields: c.pendingUnverified,
       }
-    case 'packaging_fields':
+    case 'packaging_fields': {
+      const tp = product?.tradePackaging
+      const cartonLoad =
+        tp?.unitsPerCarton && tp?.moq
+          ? `${tp.unitsPerCarton} pcs/ctn · MOQ ${tp.moq}`
+          : tp?.unitsPerCarton
+            ? `${tp.unitsPerCarton} pcs/ctn`
+            : tp?.moq
+              ? `MOQ ${tp.moq}`
+              : null
       return {
         kind,
         sku,
-        dimensionsMm: null,
-        weightsKg: null,
-        cartonLoad: null,
-        hsAndOrigin: null,
+        dimensionsMm: tp?.cartonDimensionsMm ?? null,
+        weightsKg: tp?.grossWeightKg ?? null,
+        cartonLoad,
+        hsAndOrigin: tp?.originCountry ?? null,
       }
-    case 'packaging_saved':
+    }
+    case 'packaging_saved': {
+      const tp = product?.tradePackaging
+      const recordedParts = [
+        tp?.moq ? `MOQ ${tp.moq}` : null,
+        tp?.cartonDimensionsMm ? `${tp.cartonDimensionsMm} mm` : null,
+        tp?.grossWeightKg ? `${tp.grossWeightKg} kg` : null,
+        tp?.unitsPerCarton ? `${tp.unitsPerCarton} pcs/ctn` : null,
+      ].filter((part): part is string => Boolean(part))
       return {
         kind,
         sku,
-        cartonRecordSummary: c.cartonSavedSummary,
+        cartonRecordSummary: recordedParts.length > 0 ? recordedParts.join(' · ') : c.cartonSavedSummary,
         publicResultSummary: c.publicUnpublishedResult,
         nextStepHint: c.nextAttachSource,
       }
+    }
     case 'price_expired':
       return {
         kind,
@@ -184,6 +202,14 @@ export interface ConfirmedProductSpecItemView {
   readonly status?: 'CONFIRMED' | 'DRAFT' | 'PENDING' | 'EXPIRED' | 'REJECTED'
 }
 
+export interface MerchantProductTradePackagingView {
+  readonly moq: string | null
+  readonly cartonDimensionsMm: string | null
+  readonly grossWeightKg: string | null
+  readonly unitsPerCarton: string | null
+  readonly originCountry: string | null
+}
+
 export interface MerchantProductRowView {
   readonly id: string
   readonly categoryId: string | null
@@ -203,6 +229,8 @@ export interface MerchantProductRowView {
   readonly revisionCount: number
   readonly updatedAtIso: string
   readonly confirmedSpecs?: readonly ConfirmedProductSpecItemView[]
+  readonly tradePackaging?: MerchantProductTradePackagingView
+  readonly tradeConfirmed?: MerchantProductTradePackagingView
 }
 
 export interface MerchantProductsSnapshotView {
@@ -224,6 +252,12 @@ const LIVE_PRODUCT_COPY = {
     slugLabel: '网址标识 (slug)',
     skuLabel: 'SKU 编码',
     modelNoLabel: '型号',
+    moqLabel: '最小起订量 (MOQ)',
+    cartonDimensionsLabel: '外箱尺寸 (mm)',
+    grossWeightLabel: '整箱毛重 (kg)',
+    tradePendingNotice: '以下数值等待您确认。公开网站只显示已确认的数值：请到“事实账本”确认后重新发布。',
+    tradeConfirmedValue: '已确认：',
+    tradeNoConfirmedValue: '尚无已确认值，公开网站不显示',
     statusLabel: '上架状态',
     copyTitleEnLabel: '英文展示标题 (en)',
     copyDescEnLabel: '英文产品简介 (en)',
@@ -254,6 +288,9 @@ const LIVE_PRODUCT_COPY = {
     specBlockedReceipt: '当前产品尚无已确认事实参数（或尚未保存入库），已拒绝复制未核实字段。请先前往资料与事实完成人工确认。',
     goToFactsCta: '前往资料与事实核验参数',
     drawerSubtitle: '参数只能引用已确认的事实。保存后写入本工作区的产品目录。',
+    editTitle: '编辑产品',
+    duplicateNotice: '未保存：本工作区已有产品使用了这个网址标识 (slug) 或 SKU 编码，请换一个。',
+    specsCta: '为本产品添加或确认参数',
     syncPanelTitle: '站点编辑器与发布台同步入口',
     syncPanelHint: '保存产品资料后不会静默改写线上买家站；请前往可视化编辑器编排区块，并在站点发布台执行质检与静态编译上线。',
     syncPanelIncompleteHint: '提示：当前产品尚未绑定已确认事实参数，上线质检门禁将阻断未核实产品公开展示。',
@@ -270,6 +307,12 @@ const LIVE_PRODUCT_COPY = {
     slugLabel: 'URL Slug',
     skuLabel: 'SKU Code',
     modelNoLabel: 'Model No.',
+    moqLabel: 'Minimum Order Qty (MOQ)',
+    cartonDimensionsLabel: 'Carton Size (mm)',
+    grossWeightLabel: 'Gross Weight (kg)',
+    tradePendingNotice: 'These values are waiting for your confirmation. The public site shows only confirmed values: confirm under Facts, then publish again.',
+    tradeConfirmedValue: 'confirmed: ',
+    tradeNoConfirmedValue: 'no confirmed value yet, not shown publicly',
     statusLabel: 'Listing Status',
     copyTitleEnLabel: 'English Storefront Title (en)',
     copyDescEnLabel: 'English Description (en)',
@@ -300,6 +343,9 @@ const LIVE_PRODUCT_COPY = {
     specBlockedReceipt: 'No confirmed fact parameters are bound to this product yet; copying unverified draft fields is blocked.',
     goToFactsCta: 'Confirm specs in Facts & Ledger',
     drawerSubtitle: 'Parameters may reference confirmed ledger facts only. Saving writes to this workspace catalog.',
+    editTitle: 'Edit product',
+    duplicateNotice: 'Not saved: another product in this workspace already uses this URL slug or SKU. Choose a different one.',
+    specsCta: 'Add or confirm specs for this product',
     syncPanelTitle: 'Site Editor & Release Console Sync',
     syncPanelHint:
       'Catalog updates never silently mutate your live storefront. Arrange product blocks in Site Editor, then run QA and publish in Release Console.',
@@ -399,12 +445,15 @@ export function ProductsCatalogWorkbench({
   const [formSlug, setFormSlug] = useState('')
   const [formSku, setFormSku] = useState('')
   const [formModelNo, setFormModelNo] = useState('')
+  const [formMoq, setFormMoq] = useState('')
+  const [formCartonDimensionsMm, setFormCartonDimensionsMm] = useState('')
+  const [formGrossWeightKg, setFormGrossWeightKg] = useState('')
   const [formStatus, setFormStatus] = useState<'DRAFT' | 'ACTIVE' | 'DISCONTINUED'>('DRAFT')
   const [formPhotoId, setFormPhotoId] = useState<string | null>(null)
   const [formCopyTitleEn, setFormCopyTitleEn] = useState('')
   const [formCopyDescEn, setFormCopyDescEn] = useState('')
   const [liveBusy, setLiveBusy] = useState(false)
-  const [liveFeedback, setLiveFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null)
+  const [liveFeedback, setLiveFeedback] = useState<{ kind: 'ok' | 'err'; text: string; specsFor?: string } | null>(null)
   const [specShareFeedback, setSpecShareFeedback] = useState<SpecShareFeedback | null>(null)
   const [syncPanelOpen, setSyncPanelOpen] = useState(false)
   const lastAnnouncedSpecRef = useRef('')
@@ -436,6 +485,18 @@ export function ProductsCatalogWorkbench({
     if (!editingId) return null
     return products.find((item) => item.id === editingId) ?? null
   }, [editingId, products])
+  // trade values the server holds as drafts: saved, but not what the public site shows
+  const tradePending = (
+    [
+      ['moq', 'moqLabel'],
+      ['cartonDimensionsMm', 'cartonDimensionsLabel'],
+      ['grossWeightKg', 'grossWeightLabel'],
+    ] as const
+  ).flatMap(([key, label]) => {
+    const value = activeEditingProduct?.tradePackaging?.[key]
+    const confirmed = activeEditingProduct?.tradeConfirmed?.[key] ?? null
+    return value && value !== confirmed ? [{ label, value, confirmed }] : []
+  })
 
   const categoryOptions = useMemo(() => {
     if (liveEnabled && snapshot && snapshot.categories.length > 0) {
@@ -479,6 +540,9 @@ export function ProductsCatalogWorkbench({
       setFormSlug('')
       setFormSku('')
       setFormModelNo('')
+      setFormMoq('')
+      setFormCartonDimensionsMm('')
+      setFormGrossWeightKg('')
       setFormStatus('DRAFT')
       setFormPhotoId(null)
       setFormCopyTitleEn('')
@@ -495,6 +559,9 @@ export function ProductsCatalogWorkbench({
     setFormSlug(row.slug)
     setFormSku(row.sku ?? '')
     setFormModelNo(row.modelNo ?? '')
+    setFormMoq(row.tradePackaging?.moq ?? '')
+    setFormCartonDimensionsMm(row.tradePackaging?.cartonDimensionsMm ?? '')
+    setFormGrossWeightKg(row.tradePackaging?.grossWeightKg ?? '')
     setFormPhotoId(row.mainAssetId)
     setFormStatus(row.status === 'ACTIVE' || row.status === 'DISCONTINUED' ? row.status : 'DRAFT')
     setFormCopyTitleEn(row.enCopy?.title ?? '')
@@ -588,11 +655,38 @@ export function ProductsCatalogWorkbench({
 
     setLiveBusy(true)
     setLiveFeedback(null)
-    // 主图只在改过时才发送，保存其他字段不动它
+    // 主图与贸易包装字段只在新增非空或编辑发生变更时才发送，避免无关请求改动其他字段
     const photo = formPhotoId !== (activeEditingProduct?.mainAssetId ?? null) ? { mainAssetId: formPhotoId } : {}
+    const trimmedMoq = formMoq.trim()
+    const trimmedCarton = formCartonDimensionsMm.trim()
+    const trimmedWeight = formGrossWeightKg.trim()
+    const baseTrade = activeEditingProduct?.tradePackaging
+    const createTradeFields = {
+      ...(trimmedMoq ? { moq: trimmedMoq } : {}),
+      ...(trimmedCarton ? { cartonDimensionsMm: trimmedCarton } : {}),
+      ...(trimmedWeight ? { grossWeightKg: trimmedWeight } : {}),
+    }
+    const patchTradeFields =
+      editingId !== null
+        ? {
+            ...(trimmedMoq !== (baseTrade?.moq ?? '') ? { moq: trimmedMoq || null } : {}),
+            ...(trimmedCarton !== (baseTrade?.cartonDimensionsMm ?? '') ? { cartonDimensionsMm: trimmedCarton || null } : {}),
+            ...(trimmedWeight !== (baseTrade?.grossWeightKg ?? '') ? { grossWeightKg: trimmedWeight || null } : {}),
+          }
+        : {}
     try {
       let targetId = editingId
       let latestRow: MerchantProductRowView | null = null
+      // Keep every stored state at once: a later step may fail, and the next save has to update this product
+      const keep = (row: MerchantProductRowView) => {
+        latestRow = row
+        setEditingId(row.id)
+        setSnapshot((prev) => {
+          const base = prev ?? { products: [], categories: [], uploadedImageAssets: [] }
+          const exists = base.products.some((x) => x.id === row.id)
+          return { ...base, products: exists ? base.products.map((x) => (x.id === row.id ? row : x)) : [row, ...base.products] }
+        })
+      }
 
       if (!targetId) {
         const createRes = await fetch('/api/merchant/products', {
@@ -607,15 +701,16 @@ export function ProductsCatalogWorkbench({
             modelNo: formModelNo.trim() || null,
             status: 'DRAFT',
             priceDisplay: 'INQUIRY',
+            ...createTradeFields,
           }),
         })
         if (!createRes.ok) {
-          setLiveFeedback({ kind: 'err', text: lt.errorNotice })
+          setLiveFeedback({ kind: 'err', text: createRes.status === 409 ? lt.duplicateNotice : lt.errorNotice })
           return
         }
         const created = (await createRes.json()) as { product: MerchantProductRowView }
         targetId = created.product.id
-        latestRow = created.product
+        keep(created.product)
       }
 
       // 内容有变化才写文案；服务端在一个事务里写入，上架状态不动
@@ -639,42 +734,48 @@ export function ProductsCatalogWorkbench({
           body: JSON.stringify({ expected: baseline, next, keepListed: true }),
         })
         copyFailed = !copyRes.ok
+        const stored = latestRow ?? activeEditingProduct
+        if (copyRes.ok && stored) keep({ ...stored, enCopy: next })
       }
 
+      let refusal: string | null = null
+
       if (targetId && (editingId !== null || formStatus !== 'DRAFT' || formCopyTitleEn.trim() || formPhotoId !== null)) {
-        const patchRes = await fetch(`/api/merchant/products/${targetId}/basic`, {
-          method: 'PATCH',
-          mode: 'same-origin',
-          cache: 'no-store',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            nameZh: trimmedName,
-            slug: trimmedSlug,
-            sku: formSku.trim() || null,
-            modelNo: formModelNo.trim() || null,
-            status: formStatus,
-            ...photo,
-          }),
-        })
+        const patch = (status?: string) =>
+          fetch(`/api/merchant/products/${targetId}/basic`, {
+            method: 'PATCH',
+            mode: 'same-origin',
+            cache: 'no-store',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              nameZh: trimmedName,
+              slug: trimmedSlug,
+              sku: formSku.trim() || null,
+              modelNo: formModelNo.trim() || null,
+              status,
+              ...photo,
+              ...patchTradeFields,
+            }),
+          })
+        let patchRes = await patch(formStatus)
+        if (patchRes.status === 409) {
+          const draft = (latestRow ?? activeEditingProduct)?.status === 'DRAFT'
+          refusal = await unconfirmedSpecsText(patchRes.clone(), locale, draft ? true : 'kept')
+          // refused only for going live: store everything else and leave the status as it is
+          if (refusal) patchRes = await patch()
+        }
         if (!patchRes.ok) {
-          setLiveFeedback({ kind: 'err', text: (await unconfirmedSpecsText(patchRes, locale)) ?? lt.errorNotice })
+          setLiveFeedback({ kind: 'err', text: patchRes.status === 409 ? lt.duplicateNotice : lt.errorNotice })
           return
         }
         const patched = (await patchRes.json()) as { product: MerchantProductRowView }
-        latestRow = patched.product
+        keep(patched.product)
+        if (refusal) setFormStatus(patched.product.status as 'DRAFT' | 'ACTIVE' | 'DISCONTINUED')
       }
 
-      if (latestRow) {
-        const savedRow = latestRow
-        setEditingId(savedRow.id)
-        setSnapshot((prev) => {
-          const base = prev ?? { products: [], categories: [], uploadedImageAssets: [] }
-          const exists = base.products.some((x) => x.id === savedRow.id)
-          return {
-            ...base,
-            products: exists ? base.products.map((x) => (x.id === savedRow.id ? savedRow : x)) : [savedRow, ...base.products],
-          }
-        })
+      if (refusal && targetId) {
+        setLiveFeedback({ kind: 'err', text: copyFailed ? `${refusal} ${lt.copyNotSavedNotice}` : refusal, specsFor: targetId })
+      } else if (latestRow) {
         setLiveFeedback(copyFailed ? { kind: 'err', text: lt.copyNotSavedNotice } : { kind: 'ok', text: lt.savedNotice })
       }
     } catch {
@@ -981,7 +1082,7 @@ export function ProductsCatalogWorkbench({
           </Breadcrumb>
 
           <SheetHeader className="gap-2">
-            <SheetTitle className="type-h2 text-ink">{p.detail.title}</SheetTitle>
+            <SheetTitle className="type-h2 text-ink">{liveEnabled && editingId ? lt.editTitle : p.detail.title}</SheetTitle>
             <SheetDescription className="type-body text-ink-muted">{liveEnabled ? lt.drawerSubtitle : p.detail.subtitle}</SheetDescription>
             <div className="flex flex-wrap items-center gap-2 pt-1">
               {liveEnabled ? (
@@ -1204,6 +1305,64 @@ export function ProductsCatalogWorkbench({
                     </label>
                   </div>
 
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <label className="flex flex-col gap-1 text-xs font-medium text-ink">
+                      <span>{lt.moqLabel}</span>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        data-product-field="moq"
+                        value={formMoq}
+                        onChange={(e) => setFormMoq(e.target.value)}
+                        className="min-h-11 rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm text-ink"
+                      />
+                    </label>
+                    <label className="flex flex-col gap-1 text-xs font-medium text-ink">
+                      <span>{lt.cartonDimensionsLabel}</span>
+                      <input
+                        type="text"
+                        data-product-field="cartonDimensionsMm"
+                        value={formCartonDimensionsMm}
+                        onChange={(e) => setFormCartonDimensionsMm(e.target.value)}
+                        className="min-h-11 rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm text-ink"
+                      />
+                    </label>
+                    <label className="flex flex-col gap-1 text-xs font-medium text-ink">
+                      <span>{lt.grossWeightLabel}</span>
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        data-product-field="grossWeightKg"
+                        value={formGrossWeightKg}
+                        onChange={(e) => setFormGrossWeightKg(e.target.value)}
+                        className="min-h-11 rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm text-ink"
+                      />
+                    </label>
+                  </div>
+
+                  {editingId && tradePending.length > 0 ? (
+                    <div
+                      data-product-trade-pending=""
+                      className="space-y-2 rounded-[var(--radius-control)] border border-warn bg-warn-soft p-3 text-xs text-ink"
+                    >
+                      <p>{lt.tradePendingNotice}</p>
+                      <ul className="space-y-1 [overflow-wrap:anywhere]">
+                        {tradePending.map((item) => (
+                          <li key={item.label}>
+                            {lt[item.label]}: {item.value} ({item.confirmed ? `${lt.tradeConfirmedValue}${item.confirmed}` : lt.tradeNoConfirmedValue})
+                          </li>
+                        ))}
+                      </ul>
+                      <Link
+                        href={`/facts?product=${editingId}`}
+                        data-product-pending-link=""
+                        className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line bg-surface px-3 py-1.5 font-medium text-brand hover:bg-surface-hover"
+                      >
+                        {lt.specsCta}
+                      </Link>
+                    </div>
+                  ) : null}
+
                   <fieldset disabled={liveBusy} className="space-y-2 rounded-[var(--radius-control)] border border-line p-3">
                     <legend className="px-1 text-xs font-medium text-ink">{lt.photoLabel}</legend>
                     <p className="text-xs text-ink-muted">{lt.photoHint}</p>
@@ -1309,6 +1468,15 @@ export function ProductsCatalogWorkbench({
                     >
                       {liveFeedback.text}
                     </p>
+                  ) : null}
+                  {liveFeedback?.specsFor ? (
+                    <Link
+                      href={`/facts?product=${liveFeedback.specsFor}`}
+                      data-product-specs-link=""
+                      className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line bg-surface px-3 py-1.5 text-xs font-medium text-brand hover:bg-surface-hover"
+                    >
+                      {lt.specsCta}
+                    </Link>
                   ) : null}
                 </fieldset>
               ) : detailTab === 'specs' ? (

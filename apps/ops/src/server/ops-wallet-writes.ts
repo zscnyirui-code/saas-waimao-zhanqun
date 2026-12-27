@@ -137,7 +137,7 @@ export async function submitWalletAdjustment({ db, staff, body }: OpsWriteContex
 }
 
 /** 与员工登录共用锁定窗口：错码与重放的码计数，15 分钟内 5 次即锁；没有启用验证器的直接拒绝、不计数。 */
-async function verifyApprovalCode(db: OpsWriteContext['db'], staff: OpsWriteContext['staff'], code: string): Promise<void> {
+export async function verifyApprovalCode(db: OpsWriteContext['db'], staff: OpsWriteContext['staff'], code: string): Promise<void> {
   const failure = { staffId: staff.staffId, email: staff.email, event: 'MFA_FAILED', method: 'TOTP' } as const
   const lock = await getOpsStaffLoginLockStatusInDb(db, { staffId: staff.staffId })
   if (lock.locked) {

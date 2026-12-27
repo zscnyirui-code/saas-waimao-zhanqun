@@ -67,6 +67,7 @@ describe('a deploy beside the running build', () => {
     server('www')
     const result = run()
     expect(result.status, result.stderr).not.toBe(0)
+    expect(result.stdout.trim()).toBe('部署停在：build-www')
     expect(read('served-during-build').split(/\n+/)).toEqual(['old-admin', 'old-www'])
     for (const app of ['admin', 'www', 'ops']) {
       expect(read(`apps/${app}/.next/BUILD_ID`)).toBe(`old-${app}`)
@@ -80,6 +81,7 @@ describe('a deploy beside the running build', () => {
     const result = run()
     expect(result.status).toBe(1)
     expect(result.stderr).toContain('磁盘空间不够')
+    expect(result.stdout.trim()).toBe('部署停在：disk')
     expect(exists('served-during-build')).toBe(false)
     for (const app of ['admin', 'www', 'ops']) expect(fs.readdirSync(path.join(box, 'apps', app, '.next')).sort()).toEqual(['BUILD_ID', 'cache'])
   })
@@ -98,6 +100,7 @@ describe('a deploy beside the running build', () => {
     server('none')
     const result = run()
     expect(result.status, result.stderr).not.toBe(0)
+    expect(result.stdout.trim()).toBe('部署停在：admin-health')
     expect(read('served-during-build').split(/\n+/)).toEqual(['old-admin', 'old-www', 'old-ops'])
     expect(read('built-with-cache').split(/\n+/)).toEqual(['admin', 'www', 'ops'])
     for (const app of ['admin', 'www', 'ops']) {

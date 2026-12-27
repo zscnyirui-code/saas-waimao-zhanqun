@@ -34,6 +34,7 @@ import {
 } from '@platform/sitespec'
 import { savedInquiryForm, withoutHiddenFields } from '@/server/inquiry-form-compile'
 import type { AdminSession } from '@/server/session'
+import { knownSpecName, PACK_ENUM_LABELS } from '@/server/spec-names'
 import { NUMERIC_FACT_KEYS } from '../app/content/brand/brand-visibility-model.ts'
 import { readLogoImage } from './brand-store.ts'
 import { assertSafeDiskTarget, writeAtomicDiskFile, writeStorefrontObjectToDisk } from './storefront-object-disk.ts'
@@ -578,6 +579,23 @@ export interface AuthoredSpecPageEntry {
   readonly document: PageData
 }
 
+export interface ReleaseBrandSnapshot {
+  readonly hadRow: boolean
+  readonly logoAssetId: string | null
+  readonly designTokens: Readonly<Record<string, unknown>>
+  readonly tone: string | null
+}
+
+export interface ReleaseThemeSnapshot {
+  readonly id: string
+  readonly overrides?: ThemeOverrides
+}
+
+export interface ReleaseVisualSnapshot {
+  readonly theme?: ReleaseThemeSnapshot | null
+  readonly brand?: ReleaseBrandSnapshot | null
+}
+
 export interface AssembledMerchantSitePayload {
   readonly defaultLocale: SiteLocale
   readonly locales: readonly SiteLocale[]
@@ -585,6 +603,10 @@ export interface AssembledMerchantSitePayload {
   readonly trustLevel: TrustLevel
   readonly servingState: 'NORMAL' | 'FROZEN_ABUSE' | 'OFFLINE'
   readonly theme: Theme
+  readonly visualSnapshot: {
+    readonly theme: ReleaseThemeSnapshot
+    readonly brand: ReleaseBrandSnapshot
+  }
   readonly siteSpec: SiteSpec
   readonly authoredSpecPages: readonly AuthoredSpecPageEntry[]
   readonly generatedCatalogPages: readonly SitePageInput[]
@@ -1496,18 +1518,78 @@ function asServingState(rawSiteStatus: string | null | undefined): 'NORMAL' | 'F
   return 'NORMAL'
 }
 
-function normalizeBlockItemForCompile(item: PageData['content'][number]): PageData['content'][number] {
+const SNAPSHOT_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const VALID_BRAND_TONES = new Set(['INDUSTRIAL', 'PREMIUM', 'FRIENDLY', 'TECHNICAL'])
+
+function cleanFactKeys(raw: unknown): Record<string, unknown> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {}
+  const out: Record<string, unknown> = {}
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (k === '$fact' || k === '__proto__' || k === 'constructor' || k === 'prototype') continue
+    if (v && typeof v === 'object' && !Array.isArray(v)) {
+      out[k] = cleanFactKeys(v)
+    } else {
+      out[k] = v
+    }
+  }
+  return out
+}
+
+export function parseReleaseVisualSnapshot(specJson: unknown, settingsSnapshot?: unknown): ReleaseVisualSnapshot {
+  const specObj = specJson && typeof specJson === 'object' && !Array.isArray(specJson) ? (specJson as Record<string, unknown>) : null
+  const settingsObj =
+    settingsSnapshot && typeof settingsSnapshot === 'object' && !Array.isArray(settingsSnapshot) ? (settingsSnapshot as Record<string, unknown>) : null
+
+  const candidateTheme =
+    (specObj?.theme && typeof specObj.theme === 'object' && !Array.isArray(specObj.theme) ? (specObj.theme as Record<string, unknown>) : null) ??
+    (settingsObj?.theme && typeof settingsObj.theme === 'object' && !Array.isArray(settingsObj.theme) ? (settingsObj.theme as Record<string, unknown>) : null)
+
+  let theme: ReleaseThemeSnapshot | null = null
+  if (candidateTheme && typeof candidateTheme.id === 'string') {
+    const matched = getBuiltinThemeById(candidateTheme.id)
+    if (matched) {
+      const parsedOverrides = candidateTheme.overrides !== undefined ? themeOverridesSchema.safeParse(candidateTheme.overrides) : null
+      const overrides = parsedOverrides?.success && Object.keys(parsedOverrides.data).length > 0 ? parsedOverrides.data : undefined
+      theme = {
+        id: matched.id,
+        ...(overrides ? { overrides } : {}),
+      }
+    }
+  }
+
+  let brand: ReleaseBrandSnapshot | null = null
+  if (specObj?.brand && typeof specObj.brand === 'object' && !Array.isArray(specObj.brand)) {
+    const rawBrand = specObj.brand as Record<string, unknown>
+    const logoAssetId = typeof rawBrand.logoAssetId === 'string' && SNAPSHOT_UUID_RE.test(rawBrand.logoAssetId) ? rawBrand.logoAssetId : null
+    const tone = typeof rawBrand.tone === 'string' && VALID_BRAND_TONES.has(rawBrand.tone) ? rawBrand.tone : null
+    const hadRow = typeof rawBrand.hadRow === 'boolean' ? rawBrand.hadRow : true
+    const cleanedStyleMap = cleanFactKeys(rawBrand.designTokens)
+    brand = {
+      hadRow,
+      logoAssetId,
+      designTokens: cleanedStyleMap,
+      tone,
+    }
+  }
+
+  return { theme, brand }
+}
+
+function normalizeBlockItemForCompile(item: PageData['content'][number]): PageData['content'][number] | null {
   if (!item || typeof item !== 'object' || typeof item.type !== 'string') return item
   const def = FULL_BLOCK_REGISTRY.get(item.type)
   const rawProps = item.props && typeof item.props === 'object' ? (item.props as Record<string, unknown>) : {}
-  const { id, _v, _variant, ...rest } = rawProps
+  if (rawProps.hidden === true) return null
+  const { id, _v, _variant, hidden: _hidden, ...rest } = rawProps
   const version = typeof _v === 'number' ? _v : (def?.version ?? 1)
   const parsed = def ? def.props.safeParse(rest) : null
   const normalizedRest: Record<string, unknown> = parsed?.success ? { ...(parsed.data as Record<string, unknown>) } : { ...rest }
   for (const slot of def?.slots ?? []) {
     const children = normalizedRest[slot]
     if (Array.isArray(children)) {
-      normalizedRest[slot] = children.map((child) => normalizeBlockItemForCompile(child as PageData['content'][number]))
+      normalizedRest[slot] = children
+        .map((child) => normalizeBlockItemForCompile(child as PageData['content'][number]))
+        .filter((child): child is PageData['content'][number] => child !== null)
     }
   }
   return {
@@ -1521,18 +1603,23 @@ function normalizeBlockItemForCompile(item: PageData['content'][number]): PageDa
   }
 }
 
-/** 仅对传入静态编译器的 SiteSpec 页面补齐缺省 _v 与区块默认属性，保持落库 authoredSpecPages 原始快照不变 */
-function normalizePageDataForCompile(doc: PageData): PageData {
+/** 仅对传入静态编译器的 SiteSpec 页面剔除隐藏区块（props.hidden === true）、清理残余 hidden 属性并补齐缺省 _v，保持落库草稿不变 */
+export function normalizePageDataForCompile(doc: PageData): PageData {
   const rawZones = (doc as { zones?: Record<string, PageData['content']> }).zones
   const normalizedZones =
     rawZones && typeof rawZones === 'object'
       ? Object.fromEntries(
-          Object.entries(rawZones).map(([zoneKey, items]) => [zoneKey, Array.isArray(items) ? items.map(normalizeBlockItemForCompile) : items]),
+          Object.entries(rawZones).map(([zoneKey, items]) => [
+            zoneKey,
+            Array.isArray(items) ? items.map(normalizeBlockItemForCompile).filter((item): item is PageData['content'][number] => item !== null) : items,
+          ]),
         )
       : undefined
   return {
     ...doc,
-    content: Array.isArray(doc.content) ? doc.content.map(normalizeBlockItemForCompile) : [],
+    content: Array.isArray(doc.content)
+      ? doc.content.map(normalizeBlockItemForCompile).filter((item): item is PageData['content'][number] => item !== null)
+      : [],
     ...(normalizedZones ? { zones: normalizedZones } : {}),
   }
 }
@@ -1553,6 +1640,7 @@ export interface LiveSiteContent {
   readonly pages: ReadonlyMap<string, { readonly route: string; readonly pageType: string; readonly locales: Partial<Record<SiteLocale, PageData>> }>
   readonly settings: Record<string, unknown> | null
   readonly locales: readonly string[]
+  readonly visualSnapshot?: ReleaseVisualSnapshot
 }
 
 function livePageRows(
@@ -1595,12 +1683,15 @@ export async function assembleMerchantSiteSpecFromDb(params: {
   readonly storefrontTarget?: StorefrontPublishTarget | null
   /** Pages the caller puts back into the assembled site afterwards (the live home page): their photos are published too */
   readonly carriedDocs?: readonly unknown[]
-  /** B3-09 brand editions: compile only these pages (page id → locale documents) instead of the current drafts */
+  /** B3-09 brand editions / D-22 rollback: compile only these pages (page id → locale documents) instead of the current drafts */
   readonly publishedDocs?: ReadonlyMap<string, Partial<Record<SiteLocale, PageData>>>
   /** D-86: the site as it is live now. Only `activePage` is taken from the drafts; every other page and the site settings stay */
   readonly live?: LiveSiteContent
+  /** D-22 rollback / live release snapshot: override live theme (id + overrides) and brand logo snapshot */
+  readonly visualSnapshot?: ReleaseVisualSnapshot
 }): Promise<AssembledMerchantSitePayload> {
   const { db, session, siteId, activeLocale } = params
+  const effectiveVisualSnapshot = params.visualSnapshot ?? params.live?.visualSnapshot
 
   const snapshot = await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const tenantRes = await tx.query<TenantRow>(
@@ -1626,11 +1717,23 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     const chatRes = await tx.query(`SELECT 1 FROM channel_account WHERE tenant_id = $1::uuid AND channel = 'WEB_CHAT' AND status = 'ACTIVE'`, [
       session.tenantId,
     ])
-    const brandLogoRes = await tx.query<{ id: string; storage_key: string }>(
-      `SELECT a.id, a.storage_key FROM brand b JOIN asset a ON a.tenant_id = b.tenant_id AND a.id = b.logo_asset_id
-       WHERE b.tenant_id = $1::uuid AND a.kind = 'IMAGE'`,
-      [session.tenantId],
-    )
+    const brandRowRes = await tx.query<{
+      logo_asset_id: string | null
+      design_tokens: Record<string, unknown> | null
+      tone: string | null
+    }>(`SELECT logo_asset_id, design_tokens, tone FROM brand WHERE tenant_id = $1::uuid`, [session.tenantId])
+    const brandLogoRes = effectiveVisualSnapshot?.brand
+      ? effectiveVisualSnapshot.brand.logoAssetId
+        ? await tx.query<{ id: string; storage_key: string }>(
+            `SELECT id, storage_key FROM asset WHERE tenant_id = $1::uuid AND id = $2::uuid AND kind = 'IMAGE'`,
+            [session.tenantId, effectiveVisualSnapshot.brand.logoAssetId],
+          )
+        : { rows: [] as { id: string; storage_key: string }[] }
+      : await tx.query<{ id: string; storage_key: string }>(
+          `SELECT a.id, a.storage_key FROM brand b JOIN asset a ON a.tenant_id = b.tenant_id AND a.id = b.logo_asset_id
+           WHERE b.tenant_id = $1::uuid AND a.kind = 'IMAGE'`,
+          [session.tenantId],
+        )
     const utcTodayRes = await tx.query<{ utc_today: string }>(`SELECT to_char((now() AT TIME ZONE 'UTC')::date, 'YYYY-MM-DD') AS utc_today`)
     const utcToday = utcTodayRes.rows[0]?.utc_today ?? new Date().toISOString().slice(0, 10)
 
@@ -1976,6 +2079,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       activeCertificates,
       publicSourceFiles,
       pagePhotos: pagePhotoRows,
+      brandRow: brandRowRes.rows[0] ?? null,
       brandLogo: brandLogoRes.rows[0],
       webChatEnabled: chatRes.rows.length > 0,
     }
@@ -1990,8 +2094,9 @@ export async function assembleMerchantSiteSpecFromDb(params: {
   const locales = [...localeSet]
 
   const industry = snapshot.tenant?.industry_pack === 'small_appliance' ? 'small_appliance' : 'lighting'
-  const rawThemeObj =
-    snapshot.site?.settings && typeof snapshot.site.settings.theme === 'object' && snapshot.site.settings.theme !== null
+  const rawThemeObj = effectiveVisualSnapshot?.theme
+    ? { id: effectiveVisualSnapshot.theme.id, overrides: effectiveVisualSnapshot.theme.overrides }
+    : snapshot.site?.settings && typeof snapshot.site.settings.theme === 'object' && snapshot.site.settings.theme !== null
       ? (snapshot.site.settings.theme as { id?: unknown; overrides?: unknown })
       : null
   const savedTheme = typeof rawThemeObj?.id === 'string' ? getBuiltinThemeById(rawThemeObj.id) : undefined
@@ -2320,7 +2425,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
               source: {
                 kind: 'rows',
                 rows: productFacts.map((f) => ({
-                  label: resolveLocalizedName(f.custom_names, loc, humanizeAttributeKey(f.attribute_key), 80),
+                  label: resolveLocalizedName(f.custom_names, loc, knownSpecName(f.attribute_key, loc) ?? humanizeAttributeKey(f.attribute_key), 80),
                   value: { $fact: f.id },
                 })),
               },
@@ -2362,6 +2467,29 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       generatedCatalogPages.push(detailPage)
     }
 
+    const buildCatalogItemsForLocale = (loc: SiteLocale) =>
+      snapshot.products.slice(0, 48).map((product) => {
+        const productFacts = factsByProduct.get(product.id) ?? []
+        const primaryFact = productFacts[0]
+        const desc = productDescFor(product, loc)
+        const targetPageId = detailPageIdByProduct.get(product.id) ?? product.id
+        const mainPhoto = qualifiedPhotosByProduct.get(product.id)?.[0]
+        return {
+          id: product.id,
+          name: productTitleFor(product, loc),
+          ...(primaryFact ? { specSummary: { $fact: primaryFact.id } } : desc ? { specSummary: sanitizePlainText(desc, 140) } : {}),
+          ...(mainPhoto
+            ? {
+                image: {
+                  assetId: mainPhoto.assetId,
+                  alt: productPhotoAltFor(mainPhoto, product, loc),
+                },
+              }
+            : {}),
+          link: { kind: 'page' as const, pageId: targetPageId },
+        }
+      })
+
     if (!usedRoutes.has('/products')) {
       const candidateCatalogId = deterministicUuid(siteId, 'catalog:/products')
       catalogPageId = usedIds.has(candidateCatalogId) ? deterministicUuid(siteId, `catalog-alt:${usedIds.size}`) : candidateCatalogId
@@ -2371,27 +2499,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       const catalogLocales: Partial<Record<SiteLocale, PageData>> = {}
       for (const loc of locales) {
         const chrome = siteChrome(loc)
-        const items = snapshot.products.slice(0, 48).map((product) => {
-          const productFacts = factsByProduct.get(product.id) ?? []
-          const primaryFact = productFacts[0]
-          const desc = productDescFor(product, loc)
-          const targetPageId = detailPageIdByProduct.get(product.id) ?? product.id
-          const mainPhoto = qualifiedPhotosByProduct.get(product.id)?.[0]
-          return {
-            id: product.id,
-            name: productTitleFor(product, loc),
-            ...(primaryFact ? { specSummary: { $fact: primaryFact.id } } : desc ? { specSummary: sanitizePlainText(desc, 140) } : {}),
-            ...(mainPhoto
-              ? {
-                  image: {
-                    assetId: mainPhoto.assetId,
-                    alt: productPhotoAltFor(mainPhoto, product, loc),
-                  },
-                }
-              : {}),
-            link: { kind: 'page' as const, pageId: targetPageId },
-          }
-        })
+        const items = buildCatalogItemsForLocale(loc)
 
         catalogLocales[loc] = {
           root: {
@@ -2427,7 +2535,44 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       }
       pages.push(catalogPage)
       generatedCatalogPages.push(catalogPage)
+    } else {
+      const existingProductsIdx = pages.findIndex((p) => p.route === '/products')
+      const existingProductsPage = existingProductsIdx >= 0 ? pages[existingProductsIdx] : undefined
+      if (existingProductsPage) {
+        catalogPageId = existingProductsPage.id
+        const rawLocales = (existingProductsPage.document as { locales?: Partial<Record<SiteLocale, PageData>> }).locales ?? {}
+        const hydratedLocales: Partial<Record<SiteLocale, PageData>> = {}
+        for (const [locKey, pageDoc] of Object.entries(rawLocales)) {
+          if (!isSiteLocale(locKey) || !pageDoc) continue
+          const items = buildCatalogItemsForLocale(locKey)
+          let populatedOnce = false
+          const nextContent = pageDoc.content.map((blk) => {
+            if (!populatedOnce && blk.type === 'Catalog') {
+              const bProps = blk.props as Record<string, unknown>
+              if (!Array.isArray(bProps.items) || bProps.items.length === 0) {
+                populatedOnce = true
+                return {
+                  ...blk,
+                  props: {
+                    ...blk.props,
+                    totalCount: snapshot.products.length,
+                    items,
+                  },
+                } as PageData['content'][number]
+              }
+            }
+            return blk
+          })
+          hydratedLocales[locKey] = { ...pageDoc, content: nextContent }
+        }
+        pages[existingProductsIdx] = {
+          ...existingProductsPage,
+          document: { schemaVersion: SITESPEC_SCHEMA_VERSION, locales: hydratedLocales },
+        }
+      }
     }
+  } else if (usedRoutes.has('/products')) {
+    catalogPageId = pages.find((p) => p.route === '/products')?.id ?? null
   }
 
   const validPageIds = new Set(pages.map((p) => p.id))
@@ -2650,6 +2795,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       if (!raw || typeof raw !== 'object') continue
       const block = raw as { type?: unknown; props?: Record<string, unknown> }
       const props = block.props && typeof block.props === 'object' ? block.props : {}
+      if (props.hidden === true) continue
 
       if (block.type === 'Faq' && Array.isArray(props.items)) {
         for (const rawFaq of props.items) {
@@ -2949,6 +3095,20 @@ export async function assembleMerchantSiteSpecFromDb(params: {
   })
   const buyerPages = publishableBuyerPages(builtBuyerPages)
 
+  const currentBrandSnapshot: ReleaseBrandSnapshot = snapshot.brandRow
+    ? {
+        hadRow: true,
+        logoAssetId: snapshot.brandRow.logo_asset_id ?? null,
+        designTokens: cleanFactKeys(snapshot.brandRow.design_tokens),
+        tone: typeof snapshot.brandRow.tone === 'string' && VALID_BRAND_TONES.has(snapshot.brandRow.tone) ? snapshot.brandRow.tone : null,
+      }
+    : {
+        hadRow: false,
+        logoAssetId: null,
+        designTokens: {},
+        tone: null,
+      }
+
   return {
     defaultLocale,
     locales,
@@ -2956,6 +3116,13 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     trustLevel: asTrustLevel(snapshot.tenant?.trust_level),
     servingState: asServingState(snapshot.tenant?.site_status),
     theme: selectedTheme,
+    visualSnapshot: {
+      theme: {
+        id: selectedTheme.id,
+        ...(themeOverrides ? { overrides: themeOverrides } : {}),
+      },
+      brand: effectiveVisualSnapshot?.brand ?? currentBrandSnapshot,
+    },
     siteSpec: { settings, pages: withoutHiddenFields(pages, snapshot.site?.settings) },
     authoredSpecPages,
     generatedCatalogPages,
@@ -2976,7 +3143,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
 }
 
 /** Drops table rows and stat cards bound to a hidden figure, and the block itself when nothing is left. */
-function withoutHiddenFigures<T>(node: T, hiddenFactIds: ReadonlySet<string>): T {
+export function withoutHiddenFigures<T>(node: T, hiddenFactIds: ReadonlySet<string>): T {
   const shown = (entry: unknown) => !scanFactRefs(entry).refs.some((ref) => hiddenFactIds.has(ref.factId))
   const visit = (value: unknown): unknown => {
     if (Array.isArray(value)) return value.map(visit).filter((v) => v !== undefined)
@@ -3024,6 +3191,20 @@ function withSiteEventsScript<F extends { readonly content: string | Uint8Array;
   )
 }
 
+function withoutAllProductGrids(site: AssembledMerchantSitePayload['siteSpec']): AssembledMerchantSitePayload['siteSpec'] {
+  const isAllGrid = (block: { type: string; props: unknown }) =>
+    block.type === 'ProductGrid' && (block.props as { source?: { kind?: unknown } }).source?.kind === 'all'
+  return {
+    ...site,
+    pages: site.pages.map((page) => {
+      const document = page.document as { locales?: Record<string, PageData> }
+      if (!document.locales) return page
+      const locales = Object.entries(document.locales).map(([loc, data]) => [loc, { ...data, content: data.content.filter((b) => !isAllGrid(b)) }])
+      return { ...page, document: { ...document, locales: Object.fromEntries(locales) } }
+    }),
+  }
+}
+
 export async function compileAndCutoverStorefrontRelease(params: {
   readonly target: StorefrontPublishTarget
   readonly repos: PgDatabaseRepositories
@@ -3041,7 +3222,9 @@ export async function compileAndCutoverStorefrontRelease(params: {
   const hostname = target.siteEngine.allocatePlatformSubdomain(session.tenantId, subLabel)
 
   // Applied here, not at assembly: publishing puts the saved home page back into the assembled spec afterwards.
-  const site = assembled.hiddenFactIds?.size ? withoutHiddenFigures(assembled.siteSpec, assembled.hiddenFactIds) : assembled.siteSpec
+  const shown = assembled.hiddenFactIds?.size ? withoutHiddenFigures(assembled.siteSpec, assembled.hiddenFactIds) : assembled.siteSpec
+  // With nothing on sale an "all products" grid would be a heading over an empty space
+  const site = assembled.buyerPages?.catalog?.products.length ? shown : withoutAllProductGrids(shown)
   const referencedFacts = params.confirmedFacts ?? (await loadConfirmedFactsForSiteSpec({ repos, session, siteSpec: site }))
   const confirmedFacts = new Map([...(assembled.certificateFacts ?? []), ...referencedFacts])
 
@@ -3058,6 +3241,7 @@ export async function compileAndCutoverStorefrontRelease(params: {
       confirmedFacts,
       assets: assembled.assets,
       omitMissingImages: true,
+      factEnumLabels: PACK_ENUM_LABELS,
       buyerPages: assembled.buyerPages,
       inquiryForm: assembled.inquiryForm,
       enableStorefrontChat: assembled.enableStorefrontChat,

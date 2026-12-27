@@ -21,5 +21,10 @@
   "states": {
     "MISSING": "待补充",
     "READY": "已准备"
+  },
+  "accessRestricted": {
+    "badge": "访问受限",
+    "title": "当前成员账号无权查看报价单",
+    "description": "请联系租户所有者或管理员开通报价与收款查看权限。"
   }
 }

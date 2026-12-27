@@ -157,3 +157,47 @@ export async function sha256Hex(text: string): Promise<string> {
   }
   return hex
 }
+
+function decodeRedirectQueryKey(segment: string): string {
+  const eqIdx = segment.indexOf('=')
+  const rawKey = eqIdx >= 0 ? segment.slice(0, eqIdx) : segment
+  try {
+    return decodeURIComponent(rawKey.replace(/\+/g, ' '))
+  } catch {
+    return rawKey
+  }
+}
+
+export function mergeRedirectLocationQuery(location: string, rawIncomingQuery: string): string {
+  const cleanIncoming = rawIncomingQuery.startsWith('?') ? rawIncomingQuery.slice(1) : rawIncomingQuery
+  if (!cleanIncoming) return location
+
+  const hashIdx = location.indexOf('#')
+  const withoutHash = hashIdx >= 0 ? location.slice(0, hashIdx) : location
+  const hashSuffix = hashIdx >= 0 ? location.slice(hashIdx) : ''
+
+  const qIdx = withoutHash.indexOf('?')
+  const baseLocation = qIdx >= 0 ? withoutHash.slice(0, qIdx) : withoutHash
+  const existingQuery = qIdx >= 0 ? withoutHash.slice(qIdx + 1) : ''
+
+  const existingSegments = existingQuery ? existingQuery.split('&').filter(Boolean) : []
+  const existingKeys = new Set(existingSegments.map(decodeRedirectQueryKey))
+  const appendedSegments = cleanIncoming
+    .split('&')
+    .filter(Boolean)
+    .filter((seg) => !existingKeys.has(decodeRedirectQueryKey(seg)))
+
+  if (appendedSegments.length === 0) return location
+  return `${baseLocation}?${[...existingSegments, ...appendedSegments].join('&')}${hashSuffix}`
+}
+
+export function withPreservedRedirectHeaders(status: number, headers: Record<string, string>, rawIncomingQuery: string): Record<string, string> {
+  if ((status !== 301 && status !== 302) || !rawIncomingQuery) return headers
+  const locKey = Object.keys(headers).find((key) => key.toLowerCase() === 'location')
+  if (!locKey) return headers
+  const currentLoc = headers[locKey]
+  if (!currentLoc) return headers
+  const mergedLoc = mergeRedirectLocationQuery(currentLoc, rawIncomingQuery)
+  if (mergedLoc === currentLoc) return headers
+  return { ...headers, [locKey]: mergedLoc }
+}

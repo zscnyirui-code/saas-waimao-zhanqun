@@ -16,9 +16,9 @@
   },
   "roles": {
     "owner": "Owner",
-    "admin": "Administrator",
+    "admin": "Admin",
     "member": "Member",
-    "viewer": "Viewer"
+    "viewer": "Read-only Viewer"
   },
   "memberStatuses": {
     "active": "Active",

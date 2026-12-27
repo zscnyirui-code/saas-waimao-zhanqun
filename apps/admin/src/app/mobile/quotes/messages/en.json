@@ -58,6 +58,7 @@
     "priceExpiryExpired": "Price & validity risk: this quote validity date has passed. Confirm updated validity and exchange rate before sending.",
     "priceExpiryVariant": "Variant & price risk: line items include pending or expired variant pricing. Verify current catalog prices before sending.",
     "priceExpiryCombined": "Variant & validity risk: quote validity has expired and variant pricing is marked stale. Verify pricing carefully before sending.",
+    "sendExpiredValidityError": "Sending blocked: this quote validity date has expired. Update a future valid-until date on the draft before issuing.",
     "sendActionError": "Could not issue quote. Your draft remains intact — check network or line details and retry."
   },
   "sendDialog": {

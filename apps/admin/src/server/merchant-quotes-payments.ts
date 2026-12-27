@@ -15,6 +15,7 @@ import { isValidUuid } from '@/server/api-http'
 import { contactPrivacyAccess } from '@/server/contact-privacy'
 import { buildMerchantBuyerQuoteLinks, hasPublishedQuoteLocale } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
+import { PAID } from './order-tracking'
 import { withdrawQuoteApproval } from './quote-approval'
 import { refuseArchivedProducts } from './quote-archived-products'
 import { quoteLinePriceSource, storedLinePriceSources } from './quote-price-link'
@@ -115,6 +116,17 @@ export const createPaymentRequestSchema = z.strictObject({
   idempotencyKey: z.string().regex(IDEMPOTENCY_RE),
 })
 
+interface QuoteSummaryLineSqlRow {
+  id: string
+  position: number
+  kind: string
+  description: string
+  quantity: string
+  unit: string | null
+  unitPriceMinor: string | null
+  amountMinor: string | null
+}
+
 interface QuoteSqlRow {
   id: string
   kind: string
@@ -130,9 +142,17 @@ interface QuoteSqlRow {
   line_count: number
   has_issued_version: boolean
   milestone_count: number
+  payout_account_id?: string | null
+  paid_minor?: string
+  lines?: QuoteSummaryLineSqlRow[] | null
+}
+
+function normalizeDecimalQuantityText(raw: string): string {
+  return raw.includes('.') ? raw.replace(/\.?0+$/, '') : raw
 }
 
 function toQuoteSummaryView(row: QuoteSqlRow): MerchantQuoteSummaryView {
+  const rawLines = Array.isArray(row.lines) ? row.lines : []
   return {
     id: row.id,
     kind: row.kind,
@@ -148,6 +168,18 @@ function toQuoteSummaryView(row: QuoteSqlRow): MerchantQuoteSummaryView {
     lineCount: Number(row.line_count ?? 0),
     hasIssuedVersion: Boolean(row.has_issued_version),
     milestoneCount: Number(row.milestone_count ?? 1),
+    payoutAccountId: row.payout_account_id,
+    ...(row.paid_minor && row.paid_minor !== '0' ? { paidMinor: row.paid_minor } : {}),
+    lines: rawLines.map((line, index) => ({
+      id: String(line.id ?? `line-${index + 1}`),
+      position: Number(line.position ?? index),
+      kind: String(line.kind ?? 'ITEM'),
+      description: String(line.description ?? ''),
+      quantity: normalizeDecimalQuantityText(String(line.quantity ?? '1')),
+      unit: line.unit ?? null,
+      unitPriceMinor: line.unitPriceMinor ?? null,
+      amountMinor: line.amountMinor ?? null,
+    })),
   }
 }
 
@@ -161,6 +193,7 @@ interface PaymentRequestSqlRow {
   method: 'PSP' | 'BANK_TRANSFER' | 'PAYMENT_LINK'
   provider: string | null
   status: string
+  slip_waiting?: boolean
   currency: string
   amount_minor: string
   livemode: boolean | null
@@ -185,6 +218,7 @@ function toPaymentRequestSummaryView(row: PaymentRequestSqlRow): MerchantPayment
     method: row.method,
     provider: row.provider,
     status: row.status,
+    ...(row.slip_waiting ? { slipWaiting: true } : {}),
     currency: row.currency,
     amountMinor: row.amount_minor,
     livemode: row.livemode,
@@ -205,10 +239,29 @@ const QUOTE_SUMMARY_QUERY = `
          q.payment_terms,
          q.lead_time,
          q.valid_until,
+         q.payout_account_id,
+         ${PAID}::text AS paid_minor,
          coalesce((SELECT count(*)::int FROM quote_line l WHERE l.tenant_id = q.tenant_id AND l.quote_id = q.id), 0) AS line_count,
          EXISTS (SELECT 1 FROM quote_version v WHERE v.tenant_id = q.tenant_id AND v.quote_id = q.id) AS has_issued_version,
          coalesce((SELECT jsonb_array_length(p.milestones) FROM payment_plan p
-                    WHERE p.tenant_id = q.tenant_id AND p.quote_id = q.id AND p.status = 'ACTIVE'), 1) AS milestone_count
+                    WHERE p.tenant_id = q.tenant_id AND p.quote_id = q.id AND p.status = 'ACTIVE'), 1) AS milestone_count,
+         coalesce((
+           SELECT jsonb_agg(
+                    jsonb_build_object(
+                      'id', l.id::text,
+                      'position', l.position,
+                      'kind', l.kind,
+                      'description', l.description,
+                      'quantity', l.quantity::text,
+                      'unit', l.unit,
+                      'unitPriceMinor', l.unit_price_minor::text,
+                      'amountMinor', l.amount_minor::text
+                    )
+                    ORDER BY l.position ASC, l.id ASC
+                  )
+             FROM quote_line l
+            WHERE l.tenant_id = q.tenant_id AND l.quote_id = q.id
+         ), '[]'::jsonb) AS lines
     FROM quote q
 `
 
@@ -222,6 +275,11 @@ const QUOTE_MATCHES = `
               OR EXISTS (SELECT 1 FROM quote_line l WHERE l.tenant_id = q.tenant_id AND l.quote_id = q.id AND l.description ILIKE $1))
 `
 
+/** A transfer proof the merchant has not reviewed yet. The stored status stays PENDING; lists show it as in review. */
+const SLIP_WAITING = `(pr.status = 'PENDING' AND EXISTS (SELECT 1 FROM bank_transfer_claim c
+   WHERE c.tenant_id = pr.tenant_id AND c.payment_request_id = pr.id AND c.status = 'SUBMITTED'))`
+const LISTED_STATUS = `CASE WHEN ${SLIP_WAITING} THEN 'PROCESSING' ELSE pr.status END`
+
 const PAYMENT_REQUEST_SUMMARY_QUERY = `
   SELECT pr.id,
          pr.quote_id,
@@ -232,6 +290,7 @@ const PAYMENT_REQUEST_SUMMARY_QUERY = `
          pr.method,
          pr.provider,
          pr.status,
+         ${SLIP_WAITING} AS slip_waiting,
          pr.currency,
          pr.amount_minor::text AS amount_minor,
          pr.livemode,
@@ -273,17 +332,17 @@ export async function listMerchantQuotesAndPayments(
       `${PAYMENT_REQUEST_SUMMARY_QUERY}
        WHERE pr.tenant_id = app_tenant_id()
          AND (${QUOTE_MATCHES} OR pr.label ILIKE $1)
-         AND ($4::text IS NULL OR pr.status = $4)
+         AND ($4::text IS NULL OR ${LISTED_STATUS} = $4)
        ORDER BY pr.created_at DESC, pr.id
        LIMIT $2 OFFSET $3`,
       [likeTerm(search), LIST_PAGE_SIZE, (page - 1) * LIST_PAGE_SIZE, paymentStatus ?? null],
     )
     // Per status over every request: `n` follows the search, `all_n` does not
     const prCounts = await tx.query<{ status: string; n: number; all_n: number }>(
-      `SELECT pr.status, (count(*) FILTER (WHERE ${QUOTE_MATCHES} OR pr.label ILIKE $1))::int AS n, count(*)::int AS all_n
+      `SELECT ${LISTED_STATUS} AS status, (count(*) FILTER (WHERE ${QUOTE_MATCHES} OR pr.label ILIKE $1))::int AS n, count(*)::int AS all_n
          FROM payment_request pr LEFT JOIN quote q ON q.tenant_id = pr.tenant_id AND q.id = pr.quote_id
         WHERE pr.tenant_id = app_tenant_id()
-        GROUP BY pr.status`,
+        GROUP BY 1`,
       [likeTerm(search)],
     )
 
@@ -407,6 +466,16 @@ export async function readMerchantQuoteDetail(db: Db, session: AdminSession, quo
   })
 }
 
+function assertFutureQuoteValidity(validUntilIso: string | null | undefined): void {
+  if (validUntilIso === undefined || validUntilIso === null) return
+  const ts = Date.parse(validUntilIso)
+  if (!Number.isFinite(ts) || ts <= Date.now()) {
+    throw new AppError('validation_failed', 'quote validity date has expired; choose a future validity date', {
+      reason: 'expired_validity',
+    })
+  }
+}
+
 export async function createMerchantQuoteDraft(
   db: Db,
   session: AdminSession,
@@ -415,6 +484,7 @@ export async function createMerchantQuoteDraft(
   if (input.incotermPlace && !input.incoterm) {
     throw new AppError('invalid_input', 'incotermPlace requires incoterm')
   }
+  assertFutureQuoteValidity(input.validUntil)
 
   return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
     const perm = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'quote.create', 'write') AS allowed`)
@@ -498,6 +568,8 @@ export async function updateMerchantQuoteDraft(
   quoteId: string,
   input: z.infer<typeof updateQuoteDraftSchema>,
 ): Promise<MerchantQuoteSummaryView> {
+  assertFutureQuoteValidity(input.validUntil)
+
   return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
     const perm = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'quote.create', 'write') AS allowed`)
     if (!perm.rows[0]?.allowed) throw new AppError('forbidden', 'insufficient permission to update quote')
@@ -605,6 +677,10 @@ export async function approveAndSendMerchantQuote(
   /** Runs in the issuing transaction once the draft is locked and unchanged; throwing stops the issue. */
   beforeIssue?: (tx: Tx) => Promise<void>,
 ): Promise<MerchantIssuedQuoteSummaryView> {
+  if (input?.validUntil !== undefined) {
+    assertFutureQuoteValidity(input.validUntil)
+  }
+
   return db
     .asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
       const perm = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'quote.send', 'write') AS allowed`)
@@ -663,9 +739,20 @@ export async function approveAndSendMerchantQuote(
         throw new AppError('conflict', 'all quote lines must be priced before sending')
       }
 
-      const effectiveValidUntil =
-        input?.validUntil ??
-        (cur.valid_until && cur.valid_until.getTime() > Date.now() ? cur.valid_until.toISOString() : new Date(Date.now() + 14 * 24 * 3600 * 1000).toISOString())
+      let effectiveValidUntil: string
+      if (input?.validUntil !== undefined) {
+        assertFutureQuoteValidity(input.validUntil)
+        effectiveValidUntil = input.validUntil
+      } else if (cur.valid_until !== null) {
+        if (cur.valid_until.getTime() <= Date.now()) {
+          throw new AppError('validation_failed', 'quote validity date has expired; choose a future validity date before sending', {
+            reason: 'expired_validity',
+          })
+        }
+        effectiveValidUntil = cur.valid_until.toISOString()
+      } else {
+        effectiveValidUntil = new Date(Date.now() + 14 * 24 * 3600 * 1000).toISOString()
+      }
 
       const rawBuyerToken = randomBytes(24).toString('base64url')
       const tokenHashHex = createHash('sha256').update(rawBuyerToken, 'utf8').digest('hex')
@@ -803,12 +890,14 @@ export async function createMerchantPaymentRequest(
   input: z.infer<typeof createPaymentRequestSchema>,
 ): Promise<MerchantPaymentRequestSummaryView> {
   if (new Date(input.expiresAt).getTime() <= Date.now()) {
-    throw new AppError('invalid_input', 'expiresAt must be in the future')
+    throw new AppError('invalid_input', 'expiresAt must be in the future', { reason: 'expired_request_window' })
   }
 
   return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
     const perm = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'payment_request.create', 'write') AS allowed`)
-    if (!perm.rows[0]?.allowed) throw new AppError('forbidden', 'insufficient permission to create payment request')
+    if (!perm.rows[0]?.allowed) {
+      throw new AppError('forbidden', 'insufficient permission to create payment request', { reason: 'forbidden' })
+    }
 
     const qRes = await tx.query<{
       id: string
@@ -817,21 +906,39 @@ export async function createMerchantPaymentRequest(
       total_minor: string
       inquiry_id: string | null
       payout_account_id: string | null
+      valid_until: Date | null
+      has_public_token: boolean
     }>(
-      `SELECT id, status, currency, total_minor::text AS total_minor, inquiry_id, payout_account_id
+      `SELECT id,
+              status,
+              currency,
+              total_minor::text AS total_minor,
+              inquiry_id,
+              payout_account_id,
+              valid_until,
+              public_token_hash IS NOT NULL AS has_public_token
          FROM quote
         WHERE tenant_id = app_tenant_id() AND id = $1::uuid
         FOR UPDATE`,
       [input.quoteId],
     )
     const quote = qRes.rows[0]
-    if (!quote) throw new AppError('not_found', 'quote not found')
+    if (!quote) throw new AppError('not_found', 'quote not found', { reason: 'quote_not_found' })
+    if (quote.status === 'DRAFT') {
+      throw new AppError('conflict', 'payment requests can only be created from issued active quotes', { reason: 'quote_not_issued' })
+    }
+    if (quote.status === 'EXPIRED' || (['SENT', 'VIEWED'].includes(quote.status) && quote.valid_until !== null && quote.valid_until.getTime() <= Date.now())) {
+      throw new AppError('conflict', 'quote validity date has expired', { reason: 'quote_expired' })
+    }
+    if (['SENT', 'VIEWED'].includes(quote.status) && !quote.has_public_token) {
+      throw new AppError('conflict', 'this quote has been withdrawn', { reason: 'quote_withdrawn' })
+    }
     if (!['SENT', 'VIEWED', 'ACCEPTED'].includes(quote.status)) {
-      throw new AppError('conflict', 'payment requests can only be created from issued active quotes')
+      throw new AppError('conflict', 'payment requests can only be created from issued active quotes', { reason: 'quote_not_active' })
     }
     const quoteTotal = BigInt(quote.total_minor)
     if (quoteTotal <= 0n) {
-      throw new AppError('conflict', 'quote total must be greater than zero')
+      throw new AppError('conflict', 'quote total must be greater than zero', { reason: 'zero_quote_total' })
     }
 
     // 读取已有 ACTIVE payment_plan；若不存在则按传入里程碑或默认 100% 单里程碑创建
@@ -874,11 +981,11 @@ export async function createMerchantPaymentRequest(
       let sum = 0n
       for (let i = 0; i < milestones.length; i++) {
         const m = milestones[i]
-        if (!m || m.seq !== i + 1) throw new AppError('invalid_input', 'planMilestones seq must be 1..N')
+        if (!m || m.seq !== i + 1) throw new AppError('invalid_input', 'planMilestones seq must be 1..N', { reason: 'invalid_milestone_plan' })
         sum += BigInt(m.amount_minor)
       }
       if (sum !== quoteTotal) {
-        throw new AppError('invalid_input', 'planMilestones amounts must sum exactly to quote total')
+        throw new AppError('invalid_input', 'planMilestones amounts must sum exactly to quote total', { reason: 'invalid_milestone_plan' })
       }
 
       const insPlan = await tx.query<{ id: string }>(
@@ -896,7 +1003,9 @@ export async function createMerchantPaymentRequest(
       [planId],
     )
     // 里程碑按 1..N 编号；超出时在这里报 400，连同刚建的计划一起回滚
-    if (milestoneSeq > Number(inPlan.rows[0]?.n ?? 0)) throw new AppError('invalid_input', `the payment plan has no milestone ${milestoneSeq}`)
+    if (milestoneSeq > Number(inPlan.rows[0]?.n ?? 0)) {
+      throw new AppError('invalid_input', `the payment plan has no milestone ${milestoneSeq}`, { reason: 'invalid_milestone_plan' })
+    }
 
     let pspConnectionId: string | null = null
     let provider: string | null = null
@@ -925,7 +1034,7 @@ export async function createMerchantPaymentRequest(
       )
       const conn = connRes.rows[0]
       if (!conn) {
-        throw new AppError('precondition_failed', 'no active PSP connection with PAYMENTS capability')
+        throw new AppError('precondition_failed', 'no active PSP connection with PAYMENTS capability', { reason: 'psp_not_connected' })
       }
       pspConnectionId = conn.id
       provider = conn.provider
@@ -933,17 +1042,17 @@ export async function createMerchantPaymentRequest(
     } else if (input.method === 'BANK_TRANSFER') {
       // payment_request_quote_payout_fkey: only the quote's own account can be used.
       if (!quote.payout_account_id) {
-        throw new AppError('precondition_failed', 'this quote was sent without a bank account')
+        throw new AppError('precondition_failed', 'this quote was sent without a bank account', { reason: 'payout_account_missing' })
       }
       if (input.payoutAccountId && input.payoutAccountId !== quote.payout_account_id) {
-        throw new AppError('precondition_failed', 'the quote carries a different bank account')
+        throw new AppError('precondition_failed', 'the quote carries a different bank account', { reason: 'payout_account_mismatch' })
       }
       const paRes = await tx.query<{ id: string }>(`SELECT id FROM payout_account WHERE tenant_id = app_tenant_id() AND id = $1::uuid AND status = 'ACTIVE'`, [
         quote.payout_account_id,
       ])
       const pa = paRes.rows[0]
       if (!pa) {
-        throw new AppError('precondition_failed', 'no active locked payout account available')
+        throw new AppError('precondition_failed', 'no active locked payout account available', { reason: 'payout_account_inactive' })
       }
       payoutAccountId = pa.id
       transferReference = input.transferReference ?? `BT-${randomBytes(5).toString('hex').toUpperCase()}`
@@ -953,15 +1062,20 @@ export async function createMerchantPaymentRequest(
           `SELECT id FROM payment_link WHERE tenant_id = app_tenant_id() AND id = $1::uuid AND status = 'ACTIVE'`,
           [input.paymentLinkId],
         )
-        if (!linkRes.rows[0]) throw new AppError('not_found', 'active payment link not found')
+        if (!linkRes.rows[0]) {
+          throw new AppError('not_found', 'active payment link not found', { reason: 'payment_link_inactive' })
+        }
         paymentLinkId = linkRes.rows[0].id
       } else if (input.paymentLinkUrl) {
+        const trimmedUrl = input.paymentLinkUrl.trim()
+        const domainsRes = await tx.query<{ host: string; enabled: boolean }>(`SELECT host, enabled FROM payment_link_domain ORDER BY host ASC`)
+        const allowedDomains = domainsRes.rows.filter((d) => d.enabled).map((d) => d.host)
         try {
           const insLink = await tx.query<{ id: string }>(
             `INSERT INTO payment_link (tenant_id, kind, label, url, created_by)
              VALUES (app_tenant_id(), 'URL', $1, $2, app_user_id())
              RETURNING id`,
-            [input.paymentLinkLabel ?? 'External Payment Link', input.paymentLinkUrl],
+            [input.paymentLinkLabel ?? 'External Payment Link', trimmedUrl],
           )
           paymentLinkId = insLink.rows[0]?.id ?? null
         } catch (err) {
@@ -972,13 +1086,15 @@ export async function createMerchantPaymentRequest(
             throw new AppError(
               'invalid_input',
               'payment link URL host is not in platform allowlist',
-              code === '23503' || !constraint ? { reason: PAYMENT_LINK_HOST_NOT_ALLOWED } : undefined,
+              code === '23503' || !constraint ? { reason: PAYMENT_LINK_HOST_NOT_ALLOWED, allowedDomains } : undefined,
             )
           }
           throw err
         }
       } else {
-        throw new AppError('invalid_input', 'PAYMENT_LINK requires paymentLinkId or allowlisted paymentLinkUrl')
+        throw new AppError('invalid_input', 'PAYMENT_LINK requires paymentLinkId or allowlisted paymentLinkUrl', {
+          reason: 'payment_link_missing',
+        })
       }
     }
 

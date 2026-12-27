@@ -1445,12 +1445,12 @@ export function WalletBudgetInvoiceWorkbench(props: WalletBudgetInvoiceWorkbench
                 >
                   <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                     <span className="rounded-full border border-warn/30 bg-warn-soft px-2 py-0.5 type-caption font-medium text-warn">
-                      {copy.inbox.badgeUnread}
+                      {msg.inInbox ? copy.inbox.badgeUnread : copy.inbox.badgePageOnly}
                     </span>
                     <span className="type-caption font-mono text-ink-subtle">{msg.shortRef}</span>
                     <span className="type-caption font-medium text-ink [overflow-wrap:anywhere]">{getInboxSubjectByKind(msg.kind, copy)}</span>
                   </div>
-                  <span className="type-caption text-ink-subtle">{msg.createdAt}</span>
+                  {msg.createdAt ? <span className="type-caption text-ink-subtle">{msg.createdAt}</span> : null}
                 </li>
               ))}
             </ul>

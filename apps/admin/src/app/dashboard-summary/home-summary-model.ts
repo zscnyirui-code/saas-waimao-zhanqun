@@ -65,6 +65,27 @@ export const HOME_TODO_KEYS: readonly TodoCategoryKey[] = ['unrepliedInquiries',
 
 export const HOME_STAT_KEYS: readonly SevenDayStatKey[] = ['inquiriesTotal', 'conversionRate', 'quotesSent', 'uniqueVisitors'] as const
 
+export interface FilteredQueueItem {
+  readonly refCode: string
+  readonly title: string
+  readonly subtitle: string
+  readonly meta: string | null
+  readonly actionHref: string
+}
+
+export const HOME_TODO_WORKSPACE_DESTINATIONS: Readonly<Record<TodoCategoryKey, string>> = {
+  unrepliedInquiries: '/inquiries',
+  factsToConfirm: '/facts',
+  postsToConfirm: '/content-hub',
+  qaFailures: '/site/releases',
+  expiring: '/customers',
+} as const
+
+export function normalizeTodoQueueKey(raw: unknown): TodoCategoryKey | null {
+  if (typeof raw !== 'string') return null
+  return (HOME_TODO_KEYS as readonly string[]).includes(raw) ? (raw as TodoCategoryKey) : null
+}
+
 export const HOME_TODO_DESCRIPTORS: readonly TodoCategoryDescriptor[] = [
   {
     key: 'unrepliedInquiries',
@@ -436,10 +457,79 @@ export function resolveSummaryFromHttp(httpStatus: number, payload: unknown): Ho
   }
 }
 
+function pickSafeString(record: Record<string, unknown>, keys: readonly string[]): string {
+  for (const key of keys) {
+    const val = record[key]
+    if (typeof val === 'string' && val.trim()) {
+      return redactRawUuids(val.trim(), 'REF')
+    }
+  }
+  return ''
+}
+
+function extractCandidateArrayForTodo(key: TodoCategoryKey, root: unknown): readonly unknown[] | null {
+  if (Array.isArray(root)) return root
+  if (!isRecord(root)) return null
+  if (key === 'qaFailures' && Array.isArray(root.releases)) return root.releases
+  if (key === 'expiring' && Array.isArray(root.deals)) return root.deals
+  if (key === 'postsToConfirm' && Array.isArray(root.posts)) return root.posts
+  if (Array.isArray(root.items)) return root.items
+  return null
+}
+
+function matchesTodoFilter(key: TodoCategoryKey, entry: Record<string, unknown>): boolean {
+  const rawStatus = typeof entry.status === 'string' ? entry.status.trim().toUpperCase() : ''
+  const rawQaStatus = typeof entry.qaStatus === 'string' ? entry.qaStatus.trim().toUpperCase() : ''
+  switch (key) {
+    case 'unrepliedInquiries':
+      if (!rawStatus) return true
+      return rawStatus === 'NEW' || rawStatus === 'UNREPLIED'
+    case 'factsToConfirm':
+      if (!rawStatus) return true
+      return rawStatus === 'PENDING' || rawStatus === 'CANDIDATE'
+    case 'postsToConfirm':
+      if (!rawStatus) return true
+      return rawStatus === 'DRAFT' || rawStatus === 'GATE_PASSED' || rawStatus === 'PENDING'
+    case 'qaFailures':
+      if (!rawStatus && !rawQaStatus) return true
+      return rawStatus === 'QA_FAILED' || rawQaStatus === 'FAIL' || rawQaStatus === 'FAILED'
+    case 'expiring':
+      return true
+  }
+}
+
+export function parseFilteredQueueItemsFromPayload(key: TodoCategoryKey, payload: unknown): readonly FilteredQueueItem[] {
+  const root = isRecord(payload) && isRecord(payload.data) ? payload.data : payload
+  const rawList = extractCandidateArrayForTodo(key, root)
+  if (!rawList) return []
+  const actionHref = HOME_TODO_WORKSPACE_DESTINATIONS[key]
+  const out: FilteredQueueItem[] = []
+
+  rawList.forEach((rawItem, idx) => {
+    if (!isRecord(rawItem)) return
+    if (!matchesTodoFilter(key, rawItem)) return
+    const rawId = typeof rawItem.id === 'string' && rawItem.id.trim() ? rawItem.id.trim() : `${key}-${idx + 1}`
+    const refCode = toShortSummaryRef(rawId, 'REF')
+    const title = pickSafeString(rawItem, ['buyerName', 'title', 'factKey', 'key', 'label', 'subject', 'releaseLabel', 'versionLabel', 'name']) || refCode
+    const subtitle = pickSafeString(rawItem, ['subject', 'message', 'factValue', 'value', 'summary', 'platform', 'channel', 'stage', 'qaStatus'])
+    const meta = pickSafeString(rawItem, ['expectedNextFollowUpOn', 'receivedAtIso', 'receivedAt', 'scheduledAt', 'createdAt', 'updatedAt']) || null
+    out.push({
+      refCode,
+      title,
+      subtitle,
+      meta,
+      actionHref,
+    })
+  })
+
+  return out
+}
+
 function extractFallbackNumericPayload(payload: unknown, allowArrayLength: boolean, isConversion: boolean): number | null {
   const root = isRecord(payload) && isRecord(payload.data) ? payload.data : payload
   if (root === null || root === undefined) return null
   if (typeof root === 'number') return extractStrictNonNegativeNumber(root)
+  if (allowArrayLength && Array.isArray(root)) return root.length
   if (!isRecord(root)) return null
   if (root.status === 'unconnected' || root.connected === false) return null
 
@@ -465,11 +555,34 @@ export function resolveFallbackTodoFromHttp(descriptor: TodoCategoryDescriptor, 
   if (httpStatus < 200 || httpStatus >= 300) {
     return { key, href, status: 'error', count: null, errorRef: extractSafeErrorRef(payload) }
   }
-  const num = extractFallbackNumericPayload(payload, true, false)
-  if (num === null) {
+  const root = isRecord(payload) && isRecord(payload.data) ? payload.data : payload
+  if (isRecord(root) && (root.status === 'unconnected' || root.connected === false)) {
     return { key, href, status: 'unconnected', count: null, errorRef: null }
   }
-  return { key, href, status: 'ready', count: Math.trunc(num), errorRef: null }
+  if (typeof root === 'number') {
+    const direct = extractStrictNonNegativeNumber(root)
+    return direct === null
+      ? { key, href, status: 'unconnected', count: null, errorRef: null }
+      : { key, href, status: 'ready', count: Math.trunc(direct), errorRef: null }
+  }
+  if (isRecord(root)) {
+    const explicit = extractStrictNonNegativeNumber(root.count ?? root.total ?? root.value)
+    if (explicit !== null) {
+      return { key, href, status: 'ready', count: Math.trunc(explicit), errorRef: null }
+    }
+    if (key === 'factsToConfirm' && isRecord(root.counts)) {
+      const pending = extractStrictNonNegativeNumber(root.counts.pending)
+      if (pending !== null) {
+        return { key, href, status: 'ready', count: Math.trunc(pending), errorRef: null }
+      }
+    }
+  }
+  const rawList = extractCandidateArrayForTodo(key, root)
+  if (rawList !== null) {
+    const filtered = parseFilteredQueueItemsFromPayload(key, root)
+    return { key, href, status: 'ready', count: filtered.length, errorRef: null }
+  }
+  return { key, href, status: 'unconnected', count: null, errorRef: null }
 }
 
 export function resolveFallbackStatFromHttp(descriptor: SevenDayStatDescriptor, httpStatus: number, payload: unknown): SevenDayStatCell {

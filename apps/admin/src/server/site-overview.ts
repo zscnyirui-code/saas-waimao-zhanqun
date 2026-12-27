@@ -1,5 +1,6 @@
 // /site 总览读取的真实站点状态：公开地址、是否已上线、最近一次发布、发布后改过的页面数
 import type { Db } from '@platform/db'
+import { PAGE_TEMPLATE_VERSION } from '@platform/renderer'
 import { resolveEffectiveStorefrontPublishTarget } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
 
@@ -9,6 +10,10 @@ export interface SiteOverview {
   readonly live: { readonly version: number; readonly publishedAt: Date } | null
   readonly pageCount: number
   readonly changedSincePublish: number
+  /** The live pages were published with older page templates and need publishing again */
+  readonly outdatedTemplates: boolean
+  /** The platform has the public site frozen or offline */
+  readonly offline: boolean
 }
 
 export async function loadSiteOverview(db: Db, session: AdminSession): Promise<SiteOverview | null> {
@@ -20,11 +25,15 @@ export async function loadSiteOverview(db: Db, session: AdminSession): Promise<S
       published_at: Date | null
       page_count: number
       changed_count: number
+      offline: boolean
+      page_templates: string | null
     }>(
       `SELECT t.slug,
+              (t.status = 'SUSPENDED' OR t.site_status IN ('FROZEN', 'OFFLINE')) AS offline,
               (SELECT d.hostname FROM site_domain d WHERE d.tenant_id = s.tenant_id AND d.status = 'ACTIVE'
                 ORDER BY d.is_primary DESC, d.created_at LIMIT 1) AS custom_hostname,
               v.version,
+              v.spec ->> 'pageTemplates' AS page_templates,
               r.published_at,
               (SELECT count(*)::int FROM page p WHERE p.tenant_id = s.tenant_id AND p.site_id = s.id) AS page_count,
               (SELECT count(*)::int FROM page p WHERE p.tenant_id = s.tenant_id AND p.site_id = s.id AND p.updated_at > r.published_at) AS changed_count
@@ -48,5 +57,7 @@ export async function loadSiteOverview(db: Db, session: AdminSession): Promise<S
     live: row.published_at ? { version: row.version ?? 1, publishedAt: row.published_at } : null,
     pageCount: row.page_count,
     changedSincePublish: row.changed_count,
+    offline: row.offline,
+    outdatedTemplates: Boolean(row.published_at) && Number(row.page_templates ?? 0) < PAGE_TEMPLATE_VERSION,
   }
 }

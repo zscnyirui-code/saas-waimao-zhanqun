@@ -104,6 +104,15 @@ export async function findKybViewGrantInDb(db: Db, input: { readonly staffId: st
   return action?.status === 'EFFECTIVE' ? action.id : null
 }
 
+/** 商户申报的受益人与控制人数目。受益人记录只有在查看申请批准后读得到；没有批准时返回 null。 */
+export async function countKybDeclaredOwnersInDb(db: Db, input: { readonly staffId: string; readonly caseId: string }): Promise<number | null> {
+  return withViewGrant(db, input.staffId, input.caseId, '运营台读取企业验证申报的受益人数目', async (tx, access) => {
+    if (access.state !== 'granted') return null
+    const { rows } = await tx.query<{ n: number }>('SELECT count(*)::int AS n FROM beneficial_owner WHERE case_id = $1::uuid', [input.caseId])
+    return rows[0]?.n ?? 0
+  })
+}
+
 /** 提出查看申请（request）或批准别人提出的申请（approve） */
 export async function changeKybViewAccessInDb(
   db: Db,

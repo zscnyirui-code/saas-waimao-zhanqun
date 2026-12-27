@@ -10,6 +10,7 @@ import { cardWasRead, parseCard, toE164 } from './card-ocr-parse'
 import { getDb } from './db'
 import { createSitePageInTx, replaceSitePageDraftInTx } from './editor-lifecycle'
 import { runPublishRelease } from './editor-publish'
+import { displayFactValue } from './pages'
 import type { AdminSession } from './session'
 import { fireAndForgetTenantWebhookEvent } from './tenant-webhooks'
 
@@ -1413,7 +1414,9 @@ export function evaluateCountryOutreachRule(
       canSend: hasExplicitOptIn,
       blockedReason: hasExplicitOptIn ? null : `${iso} requires verifiable prior opt-in before commercial outreach (${law}).`,
       statutoryLaw: law,
-      requiredDeclaration: `[${iso} GDPR/CASL/PDPA Statutory Disclosure] Governed by ${law}. Sent solely on recorded prior opt-in provenance with sender legal entity, physical postal address, and 1-click unsubscribe URL.`,
+      requiredDeclaration: hasExplicitOptIn
+        ? `[${iso} GDPR/CASL/PDPA Statutory Disclosure] Governed by ${law}. Sent solely on recorded prior opt-in provenance with sender legal entity, physical postal address, and 1-click unsubscribe URL.`
+        : `[${iso} GDPR/CASL/PDPA Compliance Notice] Governed by ${law}. Commercial outreach requires verifiable prior opt-in; prior marketing consent is not recorded for this contact.`,
     }
   }
 
@@ -1425,7 +1428,9 @@ export function evaluateCountryOutreachRule(
       canSend: true,
       blockedReason: null,
       statutoryLaw: law,
-      requiredDeclaration: `[${iso} CAN-SPAM Statutory Notice] Governed by ${law}. Commercial B2B outreach displaying verified sender legal identity, physical postal address, and 1-click unsubscribe URL.`,
+      requiredDeclaration: hasExplicitOptIn
+        ? `[${iso} CAN-SPAM Statutory Notice] Governed by ${law}. Commercial B2B outreach sent with recorded prior marketing opt-in, displaying verified sender legal identity, physical postal address, and 1-click unsubscribe URL.`
+        : `[${iso} CAN-SPAM Statutory Notice] Governed by ${law}. Commercial B2B outreach under opt-out rules (prior marketing consent not recorded), displaying verified sender legal identity, physical postal address, and 1-click unsubscribe URL.`,
     }
   }
 
@@ -1435,7 +1440,9 @@ export function evaluateCountryOutreachRule(
     canSend: hasExplicitOptIn,
     blockedReason: hasExplicitOptIn ? null : `${iso} defaults to strict prior opt-in requirement under platform outreach policy.`,
     statutoryLaw: `${iso} Direct Marketing Prior-Consent Standard`,
-    requiredDeclaration: `[${iso} Prior-Consent Statutory Disclosure] Sent based on recorded prior opt-in provenance with sender legal entity, physical postal address, and 1-click unsubscribe URL.`,
+    requiredDeclaration: hasExplicitOptIn
+      ? `[${iso} Prior-Consent Statutory Disclosure] Sent based on recorded prior opt-in provenance with sender legal entity, physical postal address, and 1-click unsubscribe URL.`
+      : `[${iso} Prior-Consent Compliance Notice] Commercial outreach requires verifiable prior opt-in under platform policy; prior marketing consent is not recorded for this contact.`,
   }
 }
 
@@ -1514,23 +1521,87 @@ export function verifyOutreachUnsubscribeToken(rawParam: unknown, env: NodeJS.Pr
   }
 }
 
+export function derivePublicOriginFromHeaders(headers: Pick<Headers, 'get'>): string | null {
+  const rawHost = (headers.get('x-forwarded-host') ?? headers.get('host') ?? '').split(',')[0]?.trim() ?? ''
+  if (!rawHost || rawHost.startsWith('0.0.0.0')) return null
+  const rawProto = (headers.get('x-forwarded-proto') ?? '').split(',')[0]?.trim().toLowerCase() ?? ''
+  const proto = rawProto === 'http' || rawProto === 'https' ? rawProto : 'https'
+  return `${proto}://${rawHost}`
+}
+
+function normalizeResolvableOutreachOrigin(rawCandidate: string | null | undefined, env: NodeJS.ProcessEnv, allowSyntheticTestHost: boolean): string | null {
+  const trimmed = (rawCandidate ?? '').trim().replace(/\/+$/, '')
+  if (!trimmed) return null
+  let parsed: URL
+  try {
+    parsed = new URL(trimmed)
+  } catch {
+    return null
+  }
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return null
+  if (parsed.pathname !== '/' || parsed.search || parsed.hash || parsed.username || parsed.password) return null
+
+  const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '')
+  if (!host.includes('.')) return null
+  if (host === 'localhost' || host.endsWith('.localhost')) return null
+  if (host === '0.0.0.0' || host === '::1' || /^127(?:\.\d{1,3}){3}$/.test(host)) return null
+  if (host === 'invalid' || host.endsWith('.invalid')) return null
+  if (host === 'example' || host.endsWith('.example') || host === 'example.com' || host === 'example.org' || host === 'example.net') return null
+
+  if (host === 'test' || host.endsWith('.test')) {
+    const profile = (env.APP_PROFILE ?? '').trim().toLowerCase()
+    const isRealDeployment = profile === 'production' || profile === 'staging' || env.NODE_ENV === 'production'
+    if (isRealDeployment || !allowSyntheticTestHost || env.NODE_ENV !== 'test') {
+      return null
+    }
+  }
+
+  return parsed.origin
+}
+
 export function resolvePublicAdminOrigin(explicitOrigin?: string | null, env: NodeJS.ProcessEnv = process.env): string {
-  const candidate = (explicitOrigin ?? '').trim().replace(/\/+$/, '')
-  if (/^https?:\/\/[^/\s]+$/i.test(candidate)) return candidate
-  const envOrigin = (env.ADMIN_PUBLIC_ORIGIN ?? '').trim().replace(/\/+$/, '')
-  if (/^https?:\/\/[^/\s]+$/i.test(envOrigin)) return envOrigin
+  const envOriginCandidates = [env.ADMIN_PUBLIC_ORIGIN, env.PUBLIC_ADMIN_ORIGIN, env.NEXT_PUBLIC_ADMIN_ORIGIN, env.NEXT_PUBLIC_APP_URL, env.APP_BASE_URL]
+  for (const rawEnvOrigin of envOriginCandidates) {
+    const validEnvOrigin = normalizeResolvableOutreachOrigin(rawEnvOrigin, env, false)
+    if (validEnvOrigin) return validEnvOrigin
+  }
   const domain = (env.ADMIN_CONTROL_PLANE_DOMAIN ?? '')
     .trim()
     .replace(/^https?:\/\//i, '')
     .replace(/\/+$/, '')
-  if (domain) return `https://${domain}`
-  return 'https://admin.neutral-host.test'
+  if (domain) {
+    const validDomainOrigin = normalizeResolvableOutreachOrigin(`https://${domain}`, env, false)
+    if (validDomainOrigin) return validDomainOrigin
+  }
+
+  const validExplicit = normalizeResolvableOutreachOrigin(explicitOrigin, env, true)
+  if (validExplicit) return validExplicit
+
+  return ''
 }
 
 export function buildPublicUnsubscribeUrl(publicOrigin: string, claims: OutreachUnsubscribeClaims, env: NodeJS.ProcessEnv = process.env): string {
   const origin = resolvePublicAdminOrigin(publicOrigin, env)
+  if (!origin) {
+    throw new Error('unsubscribe_public_origin_unconfigured')
+  }
   const signedValue = signOutreachUnsubscribeToken(claims, env)
   return `${origin}/api/public/unsubscribe/${encodeURIComponent(signedValue)}`
+}
+
+const PLACEHOLDER_POSTAL_ADDRESS_RE =
+  /^(?:n\/?a|none|null|undefined|tbd|tba|todo|pending|unknown|unset|placeholder|test|address|company\s+address|registered\s+address|not\s+added\b.*|[-_./\s]+)$/i
+
+export function isRealPhysicalPostalAddress(raw: string | null | undefined): boolean {
+  const stripped = (raw ?? '')
+    .trim()
+    .replace(/\s*\([A-Z]{2}\)\s*$/i, '')
+    .trim()
+  if (stripped.length < 6) return false
+  if (/^[A-Z]{2,3}$/i.test(stripped)) return false
+  if (PLACEHOLDER_POSTAL_ADDRESS_RE.test(stripped)) return false
+  if (!/[A-Za-z\u4e00-\u9fff]/.test(stripped)) return false
+  return /\d/.test(stripped) || stripped.length >= 10 || /[\u4e00-\u9fff]{4,}/.test(stripped)
 }
 
 export interface BuiltCompliantOutreachEmail {
@@ -1550,23 +1621,31 @@ export function buildRecipientCompliantOutreachEmail(input: {
   readonly tenantAddressOrCountry: string
   readonly unsubscribeUrl: string
   readonly draftText: string
+  readonly contactProvenance?: string | null
 }): BuiltCompliantOutreachEmail {
-  const verdict = evaluateCountryOutreachRule(input.recipientCountryCode, input.hasExplicitOptIn ?? true, input.countryVerified ?? true)
+  const hasOptIn = input.hasExplicitOptIn ?? true
+  const verdict = evaluateCountryOutreachRule(input.recipientCountryCode, hasOptIn, input.countryVerified ?? true)
+  const hasValidPostalAddress = isRealPhysicalPostalAddress(input.tenantAddressOrCountry)
   const body = input.draftText.trim() || '(Draft body pending human authoring)'
   const cleanUrl = input.unsubscribeUrl.trim()
   const statutoryDisclosure = verdict.requiredDeclaration
+  const cleanProvenance = (input.contactProvenance ?? '').trim()
+  const provenanceLine = cleanProvenance
+    ? `Recorded Contact Provenance: ${cleanProvenance} (${hasOptIn ? 'prior marketing opt-in recorded' : 'prior marketing consent not recorded; 1-click opt-out active'})`
+    : null
   const textBody = [
     body,
     '',
     '---',
     `Commercial Sender Legal Entity: ${input.tenantLegalName}`,
     `Physical Postal Address: ${input.tenantAddressOrCountry}`,
+    ...(provenanceLine ? [provenanceLine] : []),
     `Mandatory Country Statutory Disclosure (${verdict.countryIso}): ${statutoryDisclosure}`,
     `Unsubscribe Instantly (1-Click Opt-Out): ${cleanUrl}`,
   ].join('\n')
 
   return {
-    canSend: verdict.canSend,
+    canSend: verdict.canSend && hasValidPostalAddress,
     countryIso: verdict.countryIso,
     regime: verdict.regime,
     statutoryDisclosure,
@@ -1602,6 +1681,7 @@ export interface EligibleOutreachRecipient {
   readonly email: string
   readonly country: string
   readonly hasOptIn: boolean
+  readonly contactProvenance?: string | null
 }
 
 interface RawCandidateContact {
@@ -1609,6 +1689,7 @@ interface RawCandidateContact {
   readonly country: string | null
   readonly countryVerified: boolean
   readonly hasOptIn: boolean
+  readonly contactProvenance: string | null
   readonly inTradeShowAudience: boolean
   readonly inExistingBuyersAudience: boolean
   readonly inWhitepaperAudience: boolean
@@ -1621,6 +1702,7 @@ async function loadTenantUnifiedCandidateContactsInTx(tx: Pick<Tx, 'query'>, ten
     country: string | null
     country_verified: boolean
     has_opt_in: boolean
+    provenance_note: string | null
     in_trade_show: boolean
     in_existing_buyers: boolean
     in_whitepaper: boolean
@@ -1631,6 +1713,7 @@ async function loadTenantUnifiedCandidateContactsInTx(tx: Pick<Tx, 'query'>, ten
               CASE WHEN l.country_verified AND l.buyer_country ~ '^[A-Z]{2}$' THEN btrim(l.buyer_country) ELSE NULL END AS country,
               l.country_verified AS country_verified,
               l.outreach_consent AS has_opt_in,
+              ('Trade show booth capture: ' || e.show_name || ' (' || e.booth_no || ')') AS provenance_note,
               true AS in_trade_show,
               EXISTS (
                 SELECT 1 FROM inquiry i
@@ -1645,12 +1728,14 @@ async function loadTenantUnifiedCandidateContactsInTx(tx: Pick<Tx, 'query'>, ten
                    AND c.buyer_email_norm = lower(btrim(l.buyer_email))
               ) AS in_whitepaper
          FROM trade_show_lead l
+         JOIN trade_show_event e ON e.tenant_id = l.tenant_id AND e.id = l.show_id
         WHERE l.tenant_id = $1::uuid
        UNION ALL
        SELECT d.buyer_email_norm AS email,
               btrim(d.buyer_country) AS country,
               d.country_verified AS country_verified,
               (d.explicit_opt_in AND d.unsubscribed_at IS NULL) AS has_opt_in,
+              btrim(d.source_statement) AS provenance_note,
               (d.declared_source = 'OWN_TRADE_SHOW_LIST') AS in_trade_show,
               (d.declared_source = 'OWN_PAST_CUSTOMERS') AS in_existing_buyers,
               (d.declared_source = 'OWN_WEBSITE_SUBSCRIBERS') AS in_whitepaper
@@ -1661,6 +1746,7 @@ async function loadTenantUnifiedCandidateContactsInTx(tx: Pick<Tx, 'query'>, ten
             max(p.country) AS country,
             bool_or(p.country_verified AND p.country IS NOT NULL) AS country_verified,
             bool_or(p.has_opt_in) AS has_opt_in,
+            max(NULLIF(p.provenance_note, '')) AS provenance_note,
             bool_or(p.in_trade_show) AS in_trade_show,
             bool_or(p.in_existing_buyers) AS in_existing_buyers,
             bool_or(p.in_whitepaper) AS in_whitepaper,
@@ -1676,6 +1762,7 @@ async function loadTenantUnifiedCandidateContactsInTx(tx: Pick<Tx, 'query'>, ten
     country: r.country,
     countryVerified: Boolean(r.country_verified),
     hasOptIn: Boolean(r.has_opt_in),
+    contactProvenance: typeof r.provenance_note === 'string' && r.provenance_note.trim() ? r.provenance_note.trim() : null,
     inTradeShowAudience: Boolean(r.in_trade_show),
     inExistingBuyersAudience: Boolean(r.in_existing_buyers),
     inWhitepaperAudience: Boolean(r.in_whitepaper),
@@ -1705,6 +1792,7 @@ export async function listEligibleOutreachRecipientsInTx(
         email: c.email,
         country: c.country.trim().toUpperCase(),
         hasOptIn: c.hasOptIn,
+        contactProvenance: c.contactProvenance,
       })
     }
   }
@@ -1722,22 +1810,72 @@ export async function loadTenantSenderIdentityInTx(
   const tenantRes = await tx.query<{ legal_name: string; country: string }>('SELECT legal_name, country FROM tenant WHERE id = $1::uuid', [tenantId])
   const legalName = tenantRes.rows[0]?.legal_name ?? 'Merchant Exporter'
   const country = (tenantRes.rows[0]?.country ?? 'SG').trim()
-  const addrFactRes = await tx.query<{ addr: string | null }>(
-    `SELECT coalesce(value ->> 'text', value ->> 's') AS addr
+  const addrFactRes = await tx.query<{ value: unknown }>(
+    `SELECT value
        FROM fact
       WHERE tenant_id = $1::uuid
         AND status = 'CONFIRMED'
         AND subject_type = 'COMPANY'
-        AND attribute_key IN ('registered_address', 'company_address', 'factory_address', 'office_address', 'address')
+        AND attribute_key IN ('registered_address', 'company_address', 'factory_address', 'office_address', 'postal_address', 'mailing_address', 'address')
         AND (valid_until IS NULL OR valid_until > app_tenant_today($1::uuid))
       ORDER BY updated_at DESC
-      LIMIT 1`,
+      LIMIT 5`,
     [tenantId],
   )
-  // The confirmed address fact wins; otherwise the registered address saved on the company profile. No address is never filled in.
-  const profileRes = await tx.query<{ addr: string | null }>('SELECT registered_address AS addr FROM company_profile WHERE tenant_id = $1::uuid', [tenantId])
-  const address = (addrFactRes.rows[0]?.addr ?? '').trim() || (profileRes.rows[0]?.addr ?? '').trim()
-  return { legalName, country, postalAddress: address ? `${address} (${country})` : null }
+  let resolvedAddress = ''
+  for (const row of addrFactRes.rows) {
+    const candidate = displayFactValue(row.value, 'en').trim() || displayFactValue(row.value, 'zh-CN').trim()
+    if (isRealPhysicalPostalAddress(candidate)) {
+      resolvedAddress = candidate
+      break
+    }
+  }
+  // The confirmed address fact wins; otherwise company_profile (registered/factory/contacts) or invoice_profile.registered_address.
+  if (!resolvedAddress) {
+    const profileRes = await tx.query<{
+      registered_address: string | null
+      factory_address: string | null
+      contact_addr: string | null
+    }>(
+      `SELECT registered_address, factory_address, contacts -> 'address' ->> 'value' AS contact_addr
+         FROM company_profile
+        WHERE tenant_id = $1::uuid`,
+      [tenantId],
+    )
+    const pRow = profileRes.rows[0]
+    for (const rawAddr of [pRow?.registered_address, pRow?.factory_address, pRow?.contact_addr]) {
+      const candidate = (rawAddr ?? '').trim()
+      if (isRealPhysicalPostalAddress(candidate)) {
+        resolvedAddress = candidate
+        break
+      }
+    }
+  }
+  let effectiveLegalName = legalName
+  if (!resolvedAddress || !effectiveLegalName || effectiveLegalName === 'Merchant Exporter') {
+    const invoiceRes = await tx.query<{ legal_name: string | null; registered_address: string | null }>(
+      `SELECT legal_name, registered_address
+         FROM invoice_profile
+        WHERE tenant_id = $1::uuid
+        ORDER BY version DESC, updated_at DESC
+        LIMIT 1`,
+      [tenantId],
+    )
+    const invRow = invoiceRes.rows[0]
+    const invName = (invRow?.legal_name ?? '').trim()
+    if ((!effectiveLegalName || effectiveLegalName === 'Merchant Exporter') && invName) {
+      effectiveLegalName = invName
+    }
+    const invAddr = (invRow?.registered_address ?? '').trim()
+    if (!resolvedAddress && isRealPhysicalPostalAddress(invAddr)) {
+      resolvedAddress = invAddr
+    }
+  }
+  if (!resolvedAddress) {
+    return { legalName: effectiveLegalName, country, postalAddress: null }
+  }
+  const formatted = resolvedAddress.toUpperCase().endsWith(`(${country.toUpperCase()})`) ? resolvedAddress : `${resolvedAddress} (${country})`
+  return { legalName: effectiveLegalName, country, postalAddress: formatted }
 }
 
 /** 发信台账只记收件人邮箱的摘要：audit_log 只增不改，不在里面留买家邮箱。 */
@@ -1819,6 +1957,8 @@ export async function dispatchOutreachBatchViaResend(params: {
   readonly fetchImpl?: typeof fetch
 }): Promise<
   | { readonly ok: false; readonly reason: 'mail_unconfigured' }
+  | { readonly ok: false; readonly reason: 'unsubscribe_public_origin_unconfigured' }
+  | { readonly ok: false; readonly reason: 'sender_postal_address_required' }
   | { readonly ok: false; readonly reason: 'mail_upstream_failed'; readonly attemptedCount: number }
   | {
       readonly ok: true
@@ -1833,6 +1973,13 @@ export async function dispatchOutreachBatchViaResend(params: {
   if (!apiKey) {
     return { ok: false, reason: 'mail_unconfigured' }
   }
+  if (!isRealPhysicalPostalAddress(params.tenantAddressOrCountry)) {
+    return { ok: false, reason: 'sender_postal_address_required' }
+  }
+  const resolvedOrigin = resolvePublicAdminOrigin(params.publicOrigin, env)
+  if (!resolvedOrigin) {
+    return { ok: false, reason: 'unsubscribe_public_origin_unconfigured' }
+  }
   const from = env.RESEND_FROM_EMAIL?.trim() || env.MAIL_FROM?.trim() || 'no-reply@residential-agent.com'
   const fetchImpl = params.fetchImpl ?? globalThis.fetch
 
@@ -1842,7 +1989,7 @@ export async function dispatchOutreachBatchViaResend(params: {
 
   for (const recipient of batch) {
     const unsubscribeUrl = buildPublicUnsubscribeUrl(
-      params.publicOrigin,
+      resolvedOrigin,
       {
         tenantId: params.tenantId,
         sequenceId: params.sequenceId,
@@ -1858,6 +2005,7 @@ export async function dispatchOutreachBatchViaResend(params: {
       tenantAddressOrCountry: params.tenantAddressOrCountry,
       unsubscribeUrl,
       draftText: params.draftText,
+      contactProvenance: recipient.contactProvenance ?? null,
     })
     if (!built.canSend) continue
 
@@ -2360,15 +2508,24 @@ export async function loadF7CompliantOutreachWorkspace(session: AdminSession, pu
         const firstRecipient = eligibleList[0]
         const previewCountry = firstRecipient?.country ?? senderIdentity.country
         const previewEmail = firstRecipient?.email ?? 'preview-recipient@buyer.example'
-        const previewHasOptIn = firstRecipient?.hasOptIn ?? true
+        const previewHasOptIn = firstRecipient?.hasOptIn ?? false
 
-        let previewUnsubUrl = `${resolvedOrigin}/api/public/unsubscribe/preview`
+        let previewUnsubUrl = resolvedOrigin ? `${resolvedOrigin}/api/public/unsubscribe/preview` : '/api/public/unsubscribe/preview'
         try {
-          previewUnsubUrl = buildPublicUnsubscribeUrl(resolvedOrigin, {
-            tenantId: session.tenantId,
-            sequenceId: seqId,
-            email: previewEmail,
-          })
+          if (resolvedOrigin) {
+            previewUnsubUrl = buildPublicUnsubscribeUrl(resolvedOrigin, {
+              tenantId: session.tenantId,
+              sequenceId: seqId,
+              email: previewEmail,
+            })
+          } else {
+            const signedPreviewValue = signOutreachUnsubscribeToken({
+              tenantId: session.tenantId,
+              sequenceId: seqId,
+              email: previewEmail,
+            })
+            previewUnsubUrl = `/api/public/unsubscribe/${encodeURIComponent(signedPreviewValue)}`
+          }
         } catch {
           // Fallback only if SESSION_SECRET is unset outside local/test
         }
@@ -2384,6 +2541,7 @@ export async function loadF7CompliantOutreachWorkspace(session: AdminSession, pu
           tenantAddressOrCountry: senderIdentity.postalAddress ?? 'Not added yet. Sending is refused until a company address is saved.',
           unsubscribeUrl: previewUnsubUrl,
           draftText: draft ?? '',
+          contactProvenance: firstRecipient?.contactProvenance ?? null,
         })
 
         sequences.push({

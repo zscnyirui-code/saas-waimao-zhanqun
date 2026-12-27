@@ -21,5 +21,10 @@
   "states": {
     "MISSING": "Missing",
     "READY": "Ready"
+  },
+  "accessRestricted": {
+    "badge": "Access restricted",
+    "title": "Your member role does not have permission to view quotes",
+    "description": "Contact a workspace owner or administrator to request quote and payment read access."
   }
 }

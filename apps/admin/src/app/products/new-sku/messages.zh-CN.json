@@ -125,7 +125,7 @@
   },
   "batch": {
     "receiptFactsLink": "打开资料与事实",
-    "receiptFactsNotice": "参数、起订量、原产地与包装已存为待确认事实。请到“资料与事实”确认后，它们才会出现在买家站。",
+    "receiptFactsNotice": "参数、起订量、原产地与包装已存为待确认事实。请到“资料与事实”确认后，再逐个上架产品。",
     "heading": "批量导入建档预检与异常隔离",
     "description": "逐行校验导入数据，自动拦截字段格式异常与完整度未达标条目，确保发布批次仅包含合格 SKU。",
     "inputLabel": "批量导入源文本（制表符 TSV 或 JSON 行）",
@@ -171,10 +171,10 @@
     "previewCopyZhCnLabel": "简中标题预览",
     "previewCopyZhTwLabel": "繁中标题预览",
     "previewCopyUnset": "待手填",
-    "submitBatchBtn": "仅提交合格批次上架",
-    "submittingBatchBtn": "正在提交合格批次…",
-    "batchReceiptPrefix": "合格批次已提交上架，批次参考号：",
-    "batchReceiptCount": "成功上架合格条目数：",
+    "submitBatchBtn": "仅将合格批次存为草稿",
+    "submittingBatchBtn": "正在保存合格批次…",
+    "batchReceiptPrefix": "合格批次已存为草稿，批次参考号：",
+    "batchReceiptCount": "已保存合格条目数：",
     "batchDegradedNotice": "批量上架接口暂未开通（404/501），不合格项已保持隔离，合格预览清单已完整保留。",
     "batchErrorNotice": "批量提交失败，请检查网络连接后重试。"
   },

@@ -45,6 +45,7 @@ interface AdjudicationReceipt {
 
 type RetryAction =
   | { kind: 'load-snapshot' }
+  | { kind: 'defer'; groupKey: string; targetFactId: string }
   | { kind: 'reject'; groupKey: string; targetFactId: string; reason: string; note: string }
   | {
       kind: 'confirm-decision'
@@ -69,6 +70,12 @@ async function confirmErrorCode(res: Response, sentFile: boolean): Promise<Error
     if (reason === 'evidence_not_checked') return 'evidence-unchecked'
   }
   return mapHttpStatusToErrorCode(res.status)
+}
+
+function isConflictGroupDeferred(group: AdjudicationConflictGroup, deferredKeys: Readonly<Record<string, boolean>>): boolean {
+  if (deferredKeys[group.groupKey]) return true
+  const primary = group.sourceA ?? group.sourceB
+  return Boolean(primary?.deferred)
 }
 
 function mapHttpStatusToErrorCode(status: number): ErrorCode {
@@ -151,14 +158,14 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = tr
 
   const filteredGroups = useMemo(() => {
     if (queueFilter === 'high-risk') {
-      return allGroups.filter((g) => g.requiresEvidence && !deferredKeys[g.groupKey])
+      return allGroups.filter((g) => g.requiresEvidence && !isConflictGroupDeferred(g, deferredKeys))
     }
     if (queueFilter === 'deferred') {
-      return allGroups.filter((g) => Boolean(deferredKeys[g.groupKey]))
+      return allGroups.filter((g) => isConflictGroupDeferred(g, deferredKeys))
     }
     return [...allGroups].sort((a, b) => {
-      const defA = deferredKeys[a.groupKey] ? 1 : 0
-      const defB = deferredKeys[b.groupKey] ? 1 : 0
+      const defA = isConflictGroupDeferred(a, deferredKeys) ? 1 : 0
+      const defB = isConflictGroupDeferred(b, deferredKeys) ? 1 : 0
       return defA - defB
     })
   }, [allGroups, deferredKeys, queueFilter])
@@ -439,10 +446,66 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = tr
     })
   }
 
+  const executeDefer = useCallback(
+    async (params: { groupKey: string; targetFactId: string }): Promise<boolean> => {
+      setSubmitting(true)
+      setActiveError(null)
+      setReceipt(null)
+      const retry: RetryAction = { kind: 'defer', ...params }
+      try {
+        const res = await fetch(`/api/merchant/facts/${encodeURIComponent(params.targetFactId)}/defer`, {
+          method: 'POST',
+          mode: 'same-origin',
+          cache: 'no-store',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({}),
+        })
+        if (!res.ok) {
+          setActiveError(mapHttpStatusToErrorCode(res.status))
+          setRetryAction(retry)
+          return false
+        }
+        const readback = await fetchSnapshot()
+        if (!readback.ok) {
+          setActiveError(readback.code)
+          setRetryAction({ kind: 'load-snapshot' })
+          return false
+        }
+        setSnapshot(readback.data)
+        setDeferredKeys((prev) => ({ ...prev, [params.groupKey]: true }))
+        setRetryAction(null)
+        setReceipt({
+          groupKey: params.groupKey,
+          referenceCode: formatFactReferenceCode(params.targetFactId),
+          outcome: 'defer',
+          readbackStatus: 'consistent',
+        })
+        return true
+      } catch {
+        setActiveError('network')
+        setRetryAction(retry)
+        return false
+      } finally {
+        setSubmitting(false)
+      }
+    },
+    [fetchSnapshot],
+  )
+
   function handleDeferActiveGroup() {
     if (!activeGroup) return
     const currentKey = activeGroup.groupKey
-    const refId = activeGroup.sourceA?.id ?? activeGroup.sourceB?.id ?? currentKey
+    const primary = activeGroup.sourceA ?? activeGroup.sourceB
+    const nextCandidate = filteredGroups.find((g) => g.groupKey !== currentKey && !isConflictGroupDeferred(g, deferredKeys))
+    if (primary?.origin) {
+      void executeDefer({ groupKey: currentKey, targetFactId: primary.id }).then((ok) => {
+        if (ok && nextCandidate) {
+          setSelectedGroupKey(nextCandidate.groupKey)
+        }
+      })
+      return
+    }
+    const refId = primary?.id ?? currentKey
     setDeferredKeys((prev) => ({ ...prev, [currentKey]: true }))
     setActiveError(null)
     setReceipt({
@@ -452,7 +515,6 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = tr
       readbackStatus: 'local',
     })
 
-    const nextCandidate = filteredGroups.find((g) => g.groupKey !== currentKey && !deferredKeys[g.groupKey])
     if (nextCandidate) {
       setSelectedGroupKey(nextCandidate.groupKey)
     }
@@ -465,6 +527,10 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = tr
     }
     if (retryAction.kind === 'load-snapshot') {
       void loadInitialOrRefresh()
+      return
+    }
+    if (retryAction.kind === 'defer') {
+      void executeDefer(retryAction)
       return
     }
     if (retryAction.kind === 'reject') {
@@ -495,7 +561,7 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = tr
   }
 
   const highRiskCount = allGroups.filter((g) => g.requiresEvidence).length
-  const deferredCount = allGroups.filter((g) => Boolean(deferredKeys[g.groupKey])).length
+  const deferredCount = allGroups.filter((g) => isConflictGroupDeferred(g, deferredKeys)).length
   const confirmedCount = snapshot?.counts.confirmed ?? 0
 
   return (
@@ -621,7 +687,7 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = tr
             <ul className="space-y-2">
               {filteredGroups.map((group) => {
                 const isSelected = activeGroup?.groupKey === group.groupKey
-                const isDeferred = Boolean(deferredKeys[group.groupKey])
+                const isDeferred = isConflictGroupDeferred(group, deferredKeys)
                 const riskClass =
                   group.riskLevel === 'HIGH'
                     ? 'border-danger/40 bg-danger/10 text-danger'

@@ -6,6 +6,11 @@
     "title": "Email code verified — complete your second factor to finish signing in",
     "body": "Your sign-in session is not active yet. Workspace access remains locked until second-factor verification succeeds."
   },
+  "unverifiedFactorBanner": {
+    "title": "Email verification code has not been confirmed for this session",
+    "body": "Sign in with your work email first before entering a second-factor code, or switch to Recovery Appeal below if you lost access to your authenticator and recovery codes.",
+    "signInLink": "Go to Work Email Sign-In"
+  },
   "modes": {
     "switcherLabel": "Choose verification or recovery method",
     "totpTab": "6-Digit Code",

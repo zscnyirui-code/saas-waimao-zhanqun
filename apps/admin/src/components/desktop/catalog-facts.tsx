@@ -110,6 +110,12 @@ const LIVE_FACT_COPY = {
   'zh-CN': {
     loadLedger: '读取事实账本',
     openCreate: '新建候选事实',
+    productSpecs: '本产品的参数',
+    productSpecsHint: '在这里添加参数，逐条人工确认后，回到产品页把上架状态改为 ACTIVE。',
+    addProductSpec: '为本产品添加参数',
+    productSheetTitle: '添加产品参数',
+    backToProducts: '返回产品',
+    allFacts: '查看全部事实',
     confirmAction: '人工确认',
     statusConfirmed: '已确认有效',
     statusPending: '候选待确认',
@@ -143,6 +149,12 @@ const LIVE_FACT_COPY = {
   en: {
     loadLedger: 'Load ledger',
     openCreate: 'New candidate fact',
+    productSpecs: 'Specs of this product',
+    productSpecsHint: 'Add a spec here and confirm it yourself, then go back to the product and set its status to ACTIVE.',
+    addProductSpec: 'Add a spec for this product',
+    productSheetTitle: 'Add a spec',
+    backToProducts: 'Back to products',
+    allFacts: 'Show all facts',
     confirmAction: 'Confirm fact',
     statusConfirmed: 'Confirmed active',
     statusPending: 'Candidate draft',
@@ -192,7 +204,10 @@ export function FactsDesktopWorkbench({
   initialSnapshot = null,
   reviewDetails,
   canWrite = true,
+  forProduct,
 }: {
+  /** set when the page is opened for one product: its facts are listed and a new spec belongs to it */
+  forProduct?: { readonly id: string; readonly name: string } | undefined
   /** false hides adding, confirming, uploading and auditing; the server refuses the same */
   canWrite?: boolean
   locale: string
@@ -217,6 +232,8 @@ export function FactsDesktopWorkbench({
   const [uploadOpen, setUploadOpen] = useState(false)
   const [auditOpen, setAuditOpen] = useState(false)
   const [createOpen, setCreateOpen] = useState(false)
+  // whom the open create sheet is about; null is the company
+  const [createFor, setCreateFor] = useState<{ readonly id: string; readonly name: string } | null>(null)
   const [attrKey, setAttrKey] = useState('')
   const [textVal, setTextVal] = useState('')
   const [validUntil, setValidUntil] = useState('')
@@ -235,7 +252,13 @@ export function FactsDesktopWorkbench({
     }
   }, [initialSnapshot])
 
-  const tabItems = useMemo(() => (snapshot ? snapshot.items.filter((item) => item.effectiveStatus === statusTab) : []), [snapshot, statusTab])
+  const tabItems = useMemo(
+    () =>
+      (snapshot?.items ?? []).filter(
+        (item) => item.effectiveStatus === statusTab && (!forProduct || (item.subjectType === 'PRODUCT' && item.subjectId === forProduct.id)),
+      ),
+    [snapshot, statusTab, forProduct],
+  )
   const sort = useTableSort({ columns: FACT_SORT_VALUES, rows: tabItems, removable: true })
   const filteredItems = sort.rows
 
@@ -286,8 +309,8 @@ export function FactsDesktopWorkbench({
         cache: 'no-store',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          subjectType: 'COMPANY',
-          subjectId: null,
+          subjectType: createFor ? 'PRODUCT' : 'COMPANY',
+          subjectId: createFor?.id ?? null,
           attributeKey: key,
           value: { t: 'text', text: val },
           validUntil: validUntil.trim() || null,
@@ -415,7 +438,10 @@ export function FactsDesktopWorkbench({
                   data-fact-live-action="open-create"
                   className="ui-press-outline"
                   disabled={liveBusy}
-                  onClick={createFocus.openFrom}
+                  onClick={(event) => {
+                    setCreateFor(null)
+                    createFocus.openFrom(event)
+                  }}
                 >
                   {lt.openCreate}
                 </Button>
@@ -440,6 +466,37 @@ export function FactsDesktopWorkbench({
           ) : null}
         </div>
       </header>
+
+      {forProduct ? (
+        <section data-fact-product="" className="space-y-2 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
+          <h2 className="type-h3 text-ink [overflow-wrap:anywhere]">
+            {lt.productSpecs}: {forProduct.name}
+          </h2>
+          <p className="type-body text-ink-muted">{lt.productSpecsHint}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            {liveEnabled && canWrite ? (
+              <Button
+                type="button"
+                data-fact-live-action="add-product-spec"
+                className="min-h-11"
+                disabled={liveBusy}
+                onClick={(event) => {
+                  setCreateFor(forProduct)
+                  createFocus.openFrom(event)
+                }}
+              >
+                {lt.addProductSpec}
+              </Button>
+            ) : null}
+            <Button asChild variant="outline" className="min-h-11">
+              <Link href="/products">{lt.backToProducts}</Link>
+            </Button>
+            <Button asChild variant="outline" className="min-h-11">
+              <Link href="/facts">{lt.allFacts}</Link>
+            </Button>
+          </div>
+        </section>
+      ) : null}
 
       {/* D10 双栏主区 (8:1068) — 380px 资料进件 + 1fr 候选事实 */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[380px_minmax(0,1fr)]">
@@ -659,7 +716,9 @@ export function FactsDesktopWorkbench({
       <Sheet open={createOpen} onOpenChange={setCreateOpen}>
         <SheetContent side="right" closeLabel={copy.common.close} onCloseAutoFocus={createFocus.restoreFocus} className="w-full max-w-lg gap-4 p-6">
           <SheetHeader>
-            <SheetTitle className="type-h2 text-ink">{lt.createSheetTitle}</SheetTitle>
+            <SheetTitle className="type-h2 text-ink [overflow-wrap:anywhere]">
+              {createFor ? `${lt.productSheetTitle}: ${createFor.name}` : lt.createSheetTitle}
+            </SheetTitle>
             <SheetDescription className="type-body text-ink-muted">{lt.createSheetDesc}</SheetDescription>
           </SheetHeader>
           {createOpen ? (

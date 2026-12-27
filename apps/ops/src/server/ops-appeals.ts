@@ -375,7 +375,7 @@ export async function decideOpsAppealInDb(
       if (remainingFreeze.rows.length === 0) {
         await tx.query(
           `UPDATE tenant
-              SET site_status = CASE trust_level WHEN 'T0' THEN 'SUBDOMAIN_ONLY' ELSE 'NORMAL' END
+              SET site_status = i2_demanded_site_status(id)
             WHERE id = $1::uuid
               AND site_status = 'FROZEN'`,
           [target.tenant_id],

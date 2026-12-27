@@ -214,7 +214,40 @@ const DANGEROUS_PROTOCOL_RE = /^(?:javascript|data|vbscript|file|ftp|mailto|tel|
 const INSECURE_HTTP_RE = /^http:/i
 const GENERIC_SCHEME_RE = /^[a-zA-Z][a-zA-Z0-9+.-]*:/
 const VALID_PATHNAME_CHARS_RE = /^\/[A-Za-z0-9._~%/-]*$/
-const VALID_QUERY_CHARS_RE = /^[A-Za-z0-9._~%&=-]*$/
+const VALID_QUERY_CHARS_RE = /^[A-Za-z0-9._~%+&=-]*$/
+
+function decodeQueryParamKey(segment: string): string {
+  const eqIdx = segment.indexOf('=')
+  const rawKey = eqIdx >= 0 ? segment.slice(0, eqIdx) : segment
+  try {
+    return decodeURIComponent(rawKey.replace(/\+/g, ' '))
+  } catch {
+    return rawKey
+  }
+}
+
+export function mergeQueryWithoutOverwritingTarget(target: string, rawIncomingQuery: string): string {
+  const cleanIncoming = rawIncomingQuery.startsWith('?') ? rawIncomingQuery.slice(1) : rawIncomingQuery
+  if (!cleanIncoming) return target
+
+  const hashIdx = target.indexOf('#')
+  const withoutHash = hashIdx >= 0 ? target.slice(0, hashIdx) : target
+  const hashSuffix = hashIdx >= 0 ? target.slice(hashIdx) : ''
+
+  const qIdx = withoutHash.indexOf('?')
+  const baseTarget = qIdx >= 0 ? withoutHash.slice(0, qIdx) : withoutHash
+  const existingQuery = qIdx >= 0 ? withoutHash.slice(qIdx + 1) : ''
+
+  const existingSegments = existingQuery ? existingQuery.split('&').filter(Boolean) : []
+  const existingKeys = new Set(existingSegments.map(decodeQueryParamKey))
+  const appendedSegments = cleanIncoming
+    .split('&')
+    .filter(Boolean)
+    .filter((seg) => !existingKeys.has(decodeQueryParamKey(seg)))
+
+  const merged = [...existingSegments, ...appendedSegments]
+  return merged.length > 0 ? `${baseTarget}?${merged.join('&')}${hashSuffix}` : `${baseTarget}${hashSuffix}`
+}
 
 export function normalizeSourcePath(
   raw: string,
@@ -817,7 +850,7 @@ export function simulateRedirectResolution(
     currentPath = nextPath
   }
 
-  const finalTarget = preservedQuery && !resolvedTarget.includes('?') ? `${resolvedTarget}${preservedQuery}` : resolvedTarget
+  const finalTarget = mergeQueryWithoutOverwritingTarget(resolvedTarget, preservedQuery)
 
   return {
     ok: true,

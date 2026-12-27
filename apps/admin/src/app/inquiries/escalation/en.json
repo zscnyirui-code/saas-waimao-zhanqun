@@ -2,6 +2,7 @@
   "title": "Inquiry reminders and escalation",
   "back": "Back to inquiries",
   "scope": "These times apply to your whole company. Saving won’t send reminders or change first response targets.",
+  "cadence": "Reminders are checked once an hour, so one can arrive up to about an hour after the time you set.",
   "remindMinutes": "Unread reminder (minutes)",
   "escalateMinutes": "Unhandled escalation (minutes)",
   "permission": "Saving requires permission to manage members.",

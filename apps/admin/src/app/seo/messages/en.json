@@ -236,6 +236,7 @@
     },
     "problemsTitle": "To fix",
     "noProblems": "Every page has a title and description of a suitable length and is open to search engines.",
+    "noProblemsSiteBlocked": "Page titles and descriptions meet length guidelines, but search engine indexing is currently blocked at the site level.",
     "problems": {
       "noTitle": "No title",
       "longTitle": "Title over 60 characters",
@@ -247,6 +248,32 @@
     "pagesTitle": "Your pages",
     "indexed": "Open to search",
     "notIndexed": "Hidden from search",
+    "siteBlocking": {
+      "unpublished": {
+        "title": "Site not published yet — not indexed by search engines",
+        "body": "Your page metadata drafts are saved, but search engines cannot crawl or index any page until you publish a live site release.",
+        "pageTag": "Not published yet (not indexed)",
+        "cta": "Publish changes"
+      },
+      "subdomain_noindex": {
+        "title": "Preview subdomain blocks search indexing (noindex)",
+        "body": "Sites serving on a T0 platform preview subdomain automatically emit noindex headers and robots.txt disallow rules. Complete business verification (T1) and activate a custom domain to allow search indexing.",
+        "pageTag": "Blocked on preview subdomain (noindex)",
+        "cta": "Connect custom domain"
+      },
+      "frozen": {
+        "title": "Site serving is frozen — search indexing blocked",
+        "body": "Public storefront serving is currently frozen for this workspace, so search engine crawlers cannot index your pages.",
+        "pageTag": "Site frozen (not indexed)",
+        "cta": "Check site overview"
+      },
+      "site_noindex": {
+        "title": "Site-wide noindex rule is active",
+        "body": "Site-level settings currently block search engine indexing across all pages regardless of per-page toggles.",
+        "pageTag": "Blocked by site-wide noindex",
+        "cta": "Review SEO settings"
+      }
+    },
     "empty": "There are no site pages yet. Create your site and its pages appear here.",
     "startSite": "Set up your site",
     "denied": "Your role cannot view SEO settings."

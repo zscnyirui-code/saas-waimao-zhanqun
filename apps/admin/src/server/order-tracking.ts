@@ -37,7 +37,8 @@ export interface OrderRow {
   trackingNumber: string | null
 }
 
-const PAID = `(SELECT coalesce(sum(pr.amount_minor), 0) FROM payment_request pr
+/** What has really arrived for quote `q`: same currency, never test money */
+export const PAID = `(SELECT coalesce(sum(pr.amount_minor), 0) FROM payment_request pr
    WHERE pr.tenant_id = q.tenant_id AND pr.quote_id = q.id AND pr.currency = q.currency
      AND pr.status = 'SUCCEEDED' AND pr.livemode IS DISTINCT FROM false)`
 

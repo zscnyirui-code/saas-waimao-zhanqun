@@ -18,10 +18,23 @@ export interface OverviewFigures {
 export async function readOverviewFigures(session: AdminSession): Promise<Record<OverviewRange, OverviewFigures>> {
   const db = await getDb()
   const { rows } = await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, (tx) =>
-    tx.query<OverviewFigures & { days: number }>(
+    tx.query<Omit<OverviewFigures, 'visits'> & { days: number; visits: string | number }>(
       `SELECT p.days,
-              (SELECT count(*)::int FROM analytics_event e
-                WHERE e.tenant_id = $1::uuid AND e.event_type = 'PAGE_VIEW' AND e.occurred_at >= p.since) AS visits,
+              (SELECT COALESCE(SUM(GREATEST(COALESCE(dr.pv, 0), COALESCE(er.pv, 0))), 0)::bigint
+                 FROM (SELECT d.day, d.value::bigint AS pv
+                         FROM analytics_daily d
+                        WHERE d.tenant_id = $1::uuid
+                          AND d.metric = 'PAGEVIEWS'
+                          AND d.dimension = 'TOTAL'
+                          AND d.day >= p.start_day
+                          AND d.day <= p.today_utc) dr
+                 FULL OUTER JOIN (
+                       SELECT (e.occurred_at AT TIME ZONE 'UTC')::date AS day, count(*)::bigint AS pv
+                         FROM analytics_event e
+                        WHERE e.tenant_id = $1::uuid
+                          AND e.event_type = 'PAGE_VIEW'
+                          AND e.occurred_at >= (p.start_day::timestamp AT TIME ZONE 'UTC')
+                        GROUP BY 1) er ON dr.day = er.day) AS visits,
               CASE WHEN app_member_can($1::uuid, 'inquiry.view', 'read') THEN
               (SELECT count(*)::int FROM inquiry i
                 WHERE i.tenant_id = $1::uuid AND i.received_at >= p.since AND NOT i.is_test AND i.status <> 'SPAM'
@@ -32,36 +45,72 @@ export async function readOverviewFigures(session: AdminSession): Promise<Record
               (SELECT count(*)::int FROM deal d WHERE d.tenant_id = $1::uuid AND d.created_at >= p.since) END AS deals,
               CASE WHEN app_member_can($1::uuid, 'inquiry.view', 'read') THEN
               (SELECT count(*)::int FROM deal d WHERE d.tenant_id = $1::uuid AND d.stage = 'WON' AND d.closed_at >= p.since) END AS "wonDeals"
-         FROM (SELECT days, now() - make_interval(days => days) AS since FROM unnest(ARRAY[7, 30, 90]) AS days) p`,
+         FROM (SELECT days,
+                      now() - make_interval(days => days) AS since,
+                      app_utc_date(statement_timestamp()) AS today_utc,
+                      app_utc_date(statement_timestamp()) - days AS start_day
+                 FROM unnest(ARRAY[7, 30, 90]) AS days) p`,
       [session.tenantId],
     ),
   )
   const of = (days: number): OverviewFigures => {
     const row = rows.find((r) => r.days === days)
     if (!row) throw new Error('missing period')
-    return row
+    return {
+      visits: typeof row.visits === 'number' ? row.visits : Number.parseInt(String(row.visits), 10) || 0,
+      inquiries: row.inquiries,
+      quotes: row.quotes,
+      deals: row.deals,
+      wonDeals: row.wonDeals,
+    }
   }
   return { '7d': of(7), '30d': of(30), '90d': of(90) }
 }
 
-// 最近 30 个 UTC 日（含今天）每天记录到的浏览量；没有记录的日期不补零。非店主返回 null，由接口给出无权限。
+// 最近 30 个 UTC 日（含今天）每天记录到的浏览量（合并 analytics_daily PAGEVIEWS/TOTAL 与实时 analytics_event PAGE_VIEW）；没有记录的日期不补零。非店主返回 null，由接口给出无权限。
 export async function readDailyPageviews(session: AdminSession): Promise<{ day: string; pageviews: string }[] | null> {
   const db = await getDb()
   const { rows } = await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, (tx) =>
     tx.query<{ day: string | null; pageviews: string | null }>(
-      `SELECT c.day, c.pageviews
+      `WITH bounds AS (
+         SELECT app_utc_date(statement_timestamp()) AS today_utc,
+                app_utc_date(statement_timestamp()) - 29 AS start_utc
+       ),
+       daily_rows AS (
+         SELECT d.day, d.value::bigint AS pv
+           FROM analytics_daily d
+           CROSS JOIN bounds b
+          WHERE d.tenant_id = $1::uuid
+            AND d.metric = 'PAGEVIEWS'
+            AND d.dimension = 'TOTAL'
+            AND d.day >= b.start_utc
+            AND d.day <= b.today_utc
+       ),
+       event_rows AS (
+         SELECT (e.occurred_at AT TIME ZONE 'UTC')::date AS day, count(*)::bigint AS pv
+           FROM analytics_event e
+           CROSS JOIN bounds b
+          WHERE e.tenant_id = $1::uuid
+            AND e.event_type = 'PAGE_VIEW'
+            AND e.occurred_at >= (b.start_utc::timestamp AT TIME ZONE 'UTC')
+            AND e.occurred_at < ((b.today_utc + 1)::timestamp AT TIME ZONE 'UTC')
+          GROUP BY 1
+       ),
+       merged AS (
+         SELECT to_char(COALESCE(dr.day, er.day), 'YYYY-MM-DD') AS day,
+                GREATEST(COALESCE(dr.pv, 0), COALESCE(er.pv, 0))::text AS pageviews
+           FROM daily_rows dr
+           FULL OUTER JOIN event_rows er ON dr.day = er.day
+       )
+       SELECT c.day, c.pageviews
          FROM (SELECT WHERE app_member_role($1::uuid, $2::uuid) = 'OWNER') owner
-         LEFT JOIN (SELECT to_char(occurred_at AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS day, count(*)::text AS pageviews
-                      FROM analytics_event
-                     WHERE tenant_id = $1::uuid AND event_type = 'PAGE_VIEW'
-                       AND occurred_at >= ((app_utc_date(statement_timestamp()) - 29)::timestamp AT TIME ZONE 'UTC')
-                     GROUP BY 1) c ON true
+         LEFT JOIN merged c ON true
         ORDER BY c.day DESC`,
       [session.tenantId, session.userId],
     ),
   )
   if (!rows.length) return null
-  return rows.filter((row): row is { day: string; pageviews: string } => row.day !== null)
+  return rows.filter((row): row is { day: string; pageviews: string } => row.day !== null && row.pageviews !== null)
 }
 
 export const RESPONSE_BUCKETS = ['h1', 'h4', 'h24', 'd3', 'later', 'none'] as const

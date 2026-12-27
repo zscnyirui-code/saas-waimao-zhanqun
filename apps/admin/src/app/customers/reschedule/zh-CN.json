@@ -14,6 +14,14 @@
   "forbidden": "你没有调整商机跟进日期的权限。",
   "failed": "暂时无法读取商机基线，请稍后重试。",
   "deal": "商机 ID：",
+  "buyer": "买家与公司：",
+  "unlinkedBuyer": "暂未关联买家",
+  "stages": {
+    "NEW": "新建",
+    "IN_PROGRESS": "跟进中",
+    "QUOTED": "已报价",
+    "NEGOTIATING": "洽谈中"
+  },
   "currentDay": "当前下次跟进：",
   "unset": "未设置",
   "selectAction": "选择改期",

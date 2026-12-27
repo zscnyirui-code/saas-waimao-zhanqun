@@ -1,5 +1,6 @@
 import { mapOpsRouteError, opsJsonFailure, opsJsonOk, requireOpsApiStaff } from '@/server/ops-api-http'
-import { canStaffReadKybCases, canStaffWriteKybCases, listRedactedOpsKybCasesFromDb } from '@/server/ops-kyb-processing-api'
+import { countKybDeclaredOwnersInDb } from '@/server/ops-kyb-manual-screening'
+import { canStaffReadKybCases, canStaffWriteKybCases, listRedactedOpsKybCasesFromDb, readOpsKybQueueTotals } from '@/server/ops-kyb-processing-api'
 
 export const dynamic = 'force-dynamic'
 
@@ -28,10 +29,23 @@ export async function GET(request: Request): Promise<Response> {
       limit: parsedLimit,
     })
 
+    const bucketCounts = await readOpsKybQueueTotals(auth.db, {
+      staffId: auth.staff.staffId,
+      keyword: url.searchParams.get('keyword') ?? url.searchParams.get('q'),
+    })
+    // Owner rows sit behind the approved view request; only those who decide cases may hold one
+    const mayView = canStaffWriteKybCases(auth.staff.staffRole) && !auth.qaTenantIds
+    const withOwners = []
+    for (const item of cases) {
+      const uboCount = mayView ? await countKybDeclaredOwnersInDb(auth.db, { staffId: auth.staff.staffId, caseId: item.id }) : null
+      withOwners.push({ ...item, uboCount })
+    }
+
     return opsJsonOk({
       canWrite: canStaffWriteKybCases(auth.staff.staffRole) && !auth.qaTenantIds,
       staffRole: auth.staff.staffRole,
-      cases,
+      bucketCounts,
+      cases: withOwners,
     })
   } catch (error) {
     return mapOpsRouteError(error)

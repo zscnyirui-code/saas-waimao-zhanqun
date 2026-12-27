@@ -14,6 +14,15 @@ ROOT="$(pwd)"
 [ "$(id -u)" != 0 ] || { echo "错误：不要用 root 运行（PostgreSQL 拒绝以 root 运行）" >&2; exit 1; }
 export NEXT_TELEMETRY_DISABLED=1 TURBO_TELEMETRY_DISABLED=1 DO_NOT_TRACK=1 CI=1
 say() { printf '\n== %s\n' "$*"; }
+# 失败时只把停在哪一步（固定代号，不含任何服务器输出）送回工作流；成功时回执不变
+STAGE=disk
+CLEAN=''
+on_exit() {
+  local rc=$?
+  [ -z "$CLEAN" ] || "$CLEAN" || true
+  [ "$rc" = 0 ] || echo "部署停在：$STAGE" >&3
+}
+trap on_exit EXIT
 
 # 盘不够就在动任何东西之前停下：新版连同构建缓存要和正在运行的旧版并排放，写满盘会连数据库一起拖垮。
 # 需要的量按现有三个 .next 的一倍半再加 1 GB，最少 2 GB；上次失败留下的 .next.build 马上会清掉，算作可用
@@ -32,6 +41,7 @@ if [ "$free_kb" -lt "$need_kb" ]; then
   exit 1
 fi
 
+STAGE=pnpm
 say "pnpm（核对预装版本与 package.json 的 packageManager 一致，严禁以 root 运行 npm）"
 WANT="$(node -p 'require("./package.json").packageManager.split("@")[1]')"
 case "$WANT" in ''|*[!0-9.]*) echo "错误：package.json 的 packageManager 版本不是纯数字版本号：$WANT" >&2; exit 1;; esac
@@ -42,15 +52,17 @@ if [ "$HAVE" != "$WANT" ]; then
 fi
 echo "node $(node -v) · pnpm $(pnpm -v)"
 
+STAGE=setup
 say "依赖、.env、PostgreSQL 18 + pgvector（已装的会跳过）"
 bash tools/dev/setup.sh --with-pg
 [ -x .tools/pg/bin/postgres ] || { echo "错误：.tools/pg 没装上" >&2; exit 1; }
 
+STAGE=build-admin
 say "构建商户后台、平台官网与运营台"
 # 旧进程正从 .next 里读文件，next build 一开始就清掉输出目录：新版建在旁边的 .next.build，迁移过了、重启前再换上
 drop_new_builds() { rm -rf "$ROOT"/apps/{admin,www,ops}/.next.build; }
 drop_new_builds
-trap drop_new_builds EXIT
+CLEAN=drop_new_builds
 # tsconfig 收着 .next/types：上一版的路由类型会和新代码一起被类型检查（运行时用不到）
 rm -rf "$ROOT"/apps/{admin,www,ops}/.next/types
 # 带上构建缓存（复制，旧版还在用原目录）；复制不成就当没有缓存来建
@@ -62,10 +74,13 @@ for app in admin www ops; do
 done
 export NEXT_DIST_DIR=.next.build
 pnpm --filter @platform/admin run build
+STAGE=build-www
 pnpm --filter @platform/www run build
+STAGE=build-ops
 pnpm --filter @platform/ops run build
 unset NEXT_DIST_DIR
 
+STAGE=migrate
 MIGRATIONS_DIR="$ROOT/packages/db/migrations"
 EXPECTED_TOTAL=""
 EXPECTED_LATEST=""
@@ -137,6 +152,7 @@ if [ "$ok" != 1 ]; then
   exit 1
 fi
 
+STAGE=after-migrate
 if [ -f "$ROOT/infra/deploy/publish-legal-versions.mjs" ] && [ -f "$ROOT/.data/secrets.json" ]; then
   say "发布官网生效法务条款版本（幂等）"
   node "$ROOT/infra/deploy/publish-legal-versions.mjs"
@@ -156,15 +172,17 @@ for app in admin www ops; do
   [ ! -d "$dir/.next" ] || mv "$dir/.next" "$dir/.next.old"
   mv "$dir/.next.build" "$dir/.next"
 done
-trap - EXIT
+CLEAN=''
 
+STAGE=admin-health
 say "重启后台（经 systemd PartOf 同步级联重启官网与运营台）并强校验健康检查（仅 200 且 ok:true、db:ok 算成功，503 一律判部署失败）"
 sudo -n /usr/bin/systemctl restart waimao-admin.service
 # 换和重启之间只改名不删东西：删一份旧构建要十几秒，这段时间旧进程找不到自己的文件
 rm -rf "$ROOT"/apps/{admin,www,ops}/.next.old
 HEALTH_TMP="$(mktemp)"
 COMMIT_TMP=''
-trap 'rm -f "$HEALTH_TMP"; if [[ -n "$COMMIT_TMP" ]]; then rm -f "$COMMIT_TMP"; fi' EXIT
+drop_temp() { rm -f "$HEALTH_TMP"; if [[ -n "$COMMIT_TMP" ]]; then rm -f "$COMMIT_TMP"; fi; }
+CLEAN=drop_temp
 code=000
 for _ in $(seq 1 45); do
   sleep 2
@@ -189,6 +207,7 @@ case "$code" in
     ;;
 esac
 
+STAGE=www-ops-health
 default_multi_app=0
 [ -f /etc/systemd/system/waimao-www.service ] && default_multi_app=1
 if [ "${CHECK_MULTI_APP:-$default_multi_app}" = "1" ]; then
@@ -209,9 +228,11 @@ if [ "${CHECK_MULTI_APP:-$default_multi_app}" = "1" ]; then
   [[ "$ops_code" == 200 ]] || { echo "错误：平台运营台 http://127.0.0.1:3300/api/health 健康检查失败（HTTP $ops_code）" >&2; exit 1; }
 fi
 
+STAGE=nginx
 nginx="$(curl -sS -m 5 -o /dev/null -w '%{http_code}' http://127.0.0.1/)"
 [[ "$nginx" == 401 ]] || { echo "错误：经 nginx 匿名访问未返回 401" >&2; exit 1; }
 
+STAGE=finish
 if [ -f "$ROOT/infra/deploy/install-timers.sh" ]; then
   say "安装定时任务（周一经营周报、每日访问数据汇总；幂等）"
   # 应用此时已通过全部探测；定时器装不上只告警，不让提交标记停在旧版本

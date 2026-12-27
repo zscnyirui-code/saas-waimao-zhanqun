@@ -103,7 +103,9 @@
       "addMore": "Add another photo",
       "addNumbered": "Add library photo {n}",
       "saved": "Photo order saved. Publish the site to update the product page.",
-      "failed": "Could not load or save the product photos."
+      "failed": "Could not load or save the product photos.",
+      "approveLink": "Approve photos for your website",
+      "approveNewTab": "(opens in a new tab)"
     }
   },
   "catalog": {

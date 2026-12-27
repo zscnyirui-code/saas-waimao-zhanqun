@@ -103,6 +103,10 @@ export interface WalletTopupSummaryInput {
   readonly pendingAmountMinor?: bigint | number | string
   readonly frozenHoldMinor?: bigint | number | string
   readonly bankAccountConfigured?: boolean
+  readonly beneficiaryAccount?: string
+  readonly beneficiarySwift?: string
+  readonly beneficiaryCurrency?: string
+  readonly remittanceCode?: string
   readonly beneficiaryName?: string
   readonly beneficiaryBank?: string
   readonly beneficiaryAccountMasked?: string
@@ -121,6 +125,10 @@ export interface NormalizedWalletTopupSnapshot {
   readonly canSubmitTopup: boolean
   readonly balances: ComputedWalletTopupBalances | null
   readonly bankAccountConfigured: boolean
+  readonly beneficiaryAccount?: string
+  readonly beneficiarySwift?: string
+  readonly beneficiaryCurrency?: string
+  readonly remittanceCode?: string
   readonly beneficiaryName: string
   readonly beneficiaryBank: string
   readonly beneficiaryAccountMasked: string
@@ -489,7 +497,7 @@ export function normalizeWalletTopupRecord(input: WalletTopupRecordInput, fallba
   const currency = normalizeWalletCurrency(input.currency ?? fallbackCurrency)
   const status: TopupRecordStatus =
     input.status === 'succeeded' || input.status === 'failed' || input.status === 'pending_settlement' ? input.status : 'scanning'
-  const createdAt = redactRawUuids(input.createdAt.trim() || '2026-12-16 09:00 UTC', 'TIM')
+  const createdAt = redactRawUuids(input.createdAt.trim(), 'TIM')
   const remittanceRef = redactRawUuids((input.remittanceRef ?? '').trim(), 'REF')
   const slipFileName = redactRawUuids((input.slipFileName ?? '').trim(), 'SLP')
   const failureReason = redactRawUuids((input.failureReason ?? '').trim(), 'ERR')
@@ -560,6 +568,10 @@ export function normalizeWalletTopupSnapshot(input?: WalletTopupSummaryInput): N
     beneficiaryName,
     beneficiaryBank,
     beneficiaryAccountMasked,
+    ...(input.beneficiaryAccount ? { beneficiaryAccount: input.beneficiaryAccount } : {}),
+    ...(input.beneficiarySwift ? { beneficiarySwift: input.beneficiarySwift } : {}),
+    ...(input.beneficiaryCurrency ? { beneficiaryCurrency: input.beneficiaryCurrency } : {}),
+    ...(input.remittanceCode ? { remittanceCode: input.remittanceCode } : {}),
     records: (input.records ?? []).map((item) => normalizeWalletTopupRecord(item, currency)),
   }
 }
@@ -609,7 +621,7 @@ export function parseWalletSummaryApiResponse(raw: unknown): NormalizedWalletTop
         currency: typeof r.currency === 'string' ? normalizeWalletCurrency(r.currency) : currency,
         status: r.status === 'succeeded' || r.status === 'failed' || r.status === 'pending_settlement' || r.status === 'scanning' ? r.status : 'scanning',
         ...(r.sandbox === true ? { sandbox: true } : {}),
-        createdAt: typeof r.createdAt === 'string' ? r.createdAt : '2026-12-16 09:00 UTC',
+        createdAt: typeof r.createdAt === 'string' ? r.createdAt : '',
         remittanceRef: typeof r.remittanceRef === 'string' ? r.remittanceRef : undefined,
         slipFileName: typeof r.slipFileName === 'string' ? r.slipFileName : undefined,
         failureReason: typeof r.failureReason === 'string' ? r.failureReason : undefined,
@@ -631,6 +643,10 @@ export function parseWalletSummaryApiResponse(raw: unknown): NormalizedWalletTop
     beneficiaryName: typeof raw.beneficiaryName === 'string' ? raw.beneficiaryName : undefined,
     beneficiaryBank: typeof raw.beneficiaryBank === 'string' ? raw.beneficiaryBank : undefined,
     beneficiaryAccountMasked: typeof raw.beneficiaryAccountMasked === 'string' ? raw.beneficiaryAccountMasked : undefined,
+    beneficiaryAccount: typeof raw.beneficiaryAccount === 'string' ? raw.beneficiaryAccount : undefined,
+    beneficiarySwift: typeof raw.beneficiarySwift === 'string' ? raw.beneficiarySwift : undefined,
+    beneficiaryCurrency: typeof raw.beneficiaryCurrency === 'string' ? raw.beneficiaryCurrency : undefined,
+    remittanceCode: typeof raw.remittanceCode === 'string' ? raw.remittanceCode : undefined,
     records,
   })
 }
