@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
 import { OneTimeCodeInput } from '@/components/ui/one-time-code-input'
 import { cn } from '@/lib/utils'
+import { BANK_RETURN_RECORDED } from './bank-return-panel'
 import { BANK_SLIPS_CHANGED } from './bank-slip-panel'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
@@ -318,8 +319,10 @@ export function PaymentRequestDetailWorkbench({
         const nextAmount = livePr.amountMinor !== undefined ? toMinorBigInt(livePr.amountMinor) : current.amountMinor
         // 已结清时按单据全额；详情接口未接入时沿用页面上的已收金额。
         const rawNextPaid = livePaid !== undefined ? toMinorBigInt(livePaid) : liveStatus === 'SUCCEEDED' ? nextAmount : current.paidMinor
-        const nextStatus = normalizeLifecycleStatus(liveStatus, nextAmount, rawNextPaid)
-        const nextPaid = nextStatus === 'SUCCEEDED' && rawNextPaid === 0n ? nextAmount : rawNextPaid
+        // The poll carries no returned money: once some went back, keep what the detail read gave
+        const returned = current.keptMinor != null
+        const nextStatus = returned ? current.status : normalizeLifecycleStatus(liveStatus, nextAmount, rawNextPaid)
+        const nextPaid = returned ? current.paidMinor : nextStatus === 'SUCCEEDED' && rawNextPaid === 0n ? nextAmount : rawNextPaid
         const nextRemaining = nextAmount > nextPaid ? nextAmount - nextPaid : 0n
         const nextExpiresIso = typeof livePr.expiresAt === 'string' ? livePr.expiresAt : current.expiresAtIso
         const nextChangedIso = typeof livePr.statusChangedAt === 'string' ? livePr.statusChangedAt : current.statusChangedAtIso
@@ -382,6 +385,32 @@ export function PaymentRequestDetailWorkbench({
   }, [shouldScheduleInterval, isPageHidden, pollIntervalMs, pollLiveStatus])
 
   const pollingStateAttr: 'active' | 'paused' | 'idle' = !isPollingConfigured ? 'idle' : isPageHidden ? 'paused' : 'active'
+
+  // A return recorded on this page changes the figures above it without a reload
+  useEffect(() => {
+    const onReturn = (event: Event) => {
+      const { receivedMinor, returnedMinor } = (event as CustomEvent<{ receivedMinor: string; returnedMinor: string }>).detail
+      setSnapshot((prev) => {
+        const current = prev.paymentRequest
+        if (!current) return prev
+        const left = toMinorBigInt(receivedMinor) - toMinorBigInt(returnedMinor)
+        let kept = left < 0n ? 0n : left
+        if (kept > current.amountMinor) kept = current.amountMinor
+        return {
+          ...prev,
+          paymentRequest: {
+            ...current,
+            keptMinor: kept,
+            paidMinor: kept,
+            remainingMinor: current.amountMinor - kept,
+            status: kept === 0n ? 'REFUNDED' : current.status,
+          },
+        }
+      })
+    }
+    window.addEventListener(BANK_RETURN_RECORDED, onReturn)
+    return () => window.removeEventListener(BANK_RETURN_RECORDED, onReturn)
+  }, [])
 
   const pr = snapshot.paymentRequest
 
@@ -597,7 +626,8 @@ export function PaymentRequestDetailWorkbench({
 
         let normalizedNextStatus = cur.status
         if (action === 'cancel') {
-          normalizedNextStatus = 'CANCELLED'
+          // Show what was stored: the database records a voided request as EXPIRED
+          normalizedNextStatus = serverPr?.status ? normalizeLifecycleStatus(serverPr.status, nextAmount, nextPaid) : 'EXPIRED'
         } else if (action === 'offline') {
           if (typeof serverPr?.status === 'string' && serverPr.status.trim().toUpperCase() === 'PENDING') {
             normalizedNextStatus = 'PENDING'

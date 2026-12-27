@@ -251,8 +251,8 @@
         "doubleConfirmLabel": "我已知晓取消后原收款链接立即作废且不可恢复，确认作废该收款单。",
         "confirmCta": "核验口令并确认取消",
         "loadingText": "正在吊销托管收款链接并写入作废记录…",
-        "receiptTitle": "收款单已作废取消",
-        "receiptNote": "托管链接已失效，状态时间线已更新为取消终态。",
+        "receiptTitle": "收款单已作废，状态为已过期",
+        "receiptNote": "托管链接已失效，该收款单按已过期状态保存和列示。",
         "errorTitle": "取消收款单失败",
         "errorDefault": "取消接口未接入或服务暂时不可用，单据仍维持原状态，请重试。"
       }

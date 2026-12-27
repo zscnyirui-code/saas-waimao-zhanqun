@@ -265,54 +265,57 @@ export function PaymentRequestsWorkbench({ locale, initialSnapshot, status, serv
         </section>
       ) : null}
 
-      <form
-        action="/payments"
-        method="get"
-        onSubmit={(event) => event.preventDefault()}
-        className="space-y-3 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]"
-      >
-        <fieldset className="flex flex-wrap items-center gap-2">
-          <legend className="sr-only">{copy.filters.groupAriaLabel}</legend>
-          {PAYMENT_FILTER_KEYS.map((key) => {
-            const active = statusFilter === key
-            return (
-              <button
-                key={key}
-                type="button"
-                data-status-filter={key}
-                aria-pressed={active}
-                onClick={() => (serverTabs ? openStatus(key) : setStatusFilter(key))}
-                className={cn(
-                  'ui-interactive inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] border px-3 py-1.5 text-sm font-medium',
-                  active ? 'border-brand bg-brand-soft text-brand' : 'border-line bg-canvas text-ink-muted hover:bg-surface-hover hover:text-ink',
-                )}
-              >
-                <span>{copy.filters.tabs[key]}</span>
-                <span className="rounded-[var(--radius-pill)] bg-surface px-1.5 py-0.5 text-xs tabular-nums text-ink-muted">{counts[key]}</span>
-              </button>
-            )
-          })}
-        </fieldset>
+      {/* The tabs carry counts: without a list they would be invented zeros */}
+      {phase === 'ready' ? (
+        <form
+          action="/payments"
+          method="get"
+          onSubmit={(event) => event.preventDefault()}
+          className="space-y-3 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]"
+        >
+          <fieldset className="flex flex-wrap items-center gap-2">
+            <legend className="sr-only">{copy.filters.groupAriaLabel}</legend>
+            {PAYMENT_FILTER_KEYS.map((key) => {
+              const active = statusFilter === key
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  data-status-filter={key}
+                  aria-pressed={active}
+                  onClick={() => (serverTabs ? openStatus(key) : setStatusFilter(key))}
+                  className={cn(
+                    'ui-interactive inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] border px-3 py-1.5 text-sm font-medium',
+                    active ? 'border-brand bg-brand-soft text-brand' : 'border-line bg-canvas text-ink-muted hover:bg-surface-hover hover:text-ink',
+                  )}
+                >
+                  <span>{copy.filters.tabs[key]}</span>
+                  <span className="rounded-[var(--radius-pill)] bg-surface px-1.5 py-0.5 text-xs tabular-nums text-ink-muted">{counts[key]}</span>
+                </button>
+              )
+            })}
+          </fieldset>
 
-        <div className="flex flex-col gap-1.5 sm:max-w-md">
-          <label htmlFor={searchInputId} className="type-caption font-medium text-ink-muted">
-            {copy.filters.searchLabel}
-          </label>
-          <input
-            id={searchInputId}
-            type="search"
-            name="q"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={copy.filters.searchPlaceholder}
-            autoComplete="off"
-            autoCorrect="off"
-            autoCapitalize="none"
-            spellCheck={false}
-            className="min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-canvas px-3 text-sm text-ink"
-          />
-        </div>
-      </form>
+          <div className="flex flex-col gap-1.5 sm:max-w-md">
+            <label htmlFor={searchInputId} className="type-caption font-medium text-ink-muted">
+              {copy.filters.searchLabel}
+            </label>
+            <input
+              id={searchInputId}
+              type="search"
+              name="q"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={copy.filters.searchPlaceholder}
+              autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              className="min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-canvas px-3 text-sm text-ink"
+            />
+          </div>
+        </form>
+      ) : null}
 
       {phase === 'loading' ? (
         <section

@@ -251,8 +251,8 @@
         "doubleConfirmLabel": "I understand cancelling permanently voids the hosted checkout link and cannot be undone.",
         "confirmCta": "Verify code & cancel request",
         "loadingText": "Revoking hosted payment link and recording cancellation...",
-        "receiptTitle": "Payment request cancelled",
-        "receiptNote": "The hosted link is now void and the lifecycle timeline reflects cancelled status.",
+        "receiptTitle": "Payment request voided: now Expired",
+        "receiptNote": "The hosted link is now void and the request is stored and listed as Expired.",
         "errorTitle": "Failed to cancel payment request",
         "errorDefault": "The cancellation endpoint is unconnected or temporarily unavailable. Request remains active."
       }
