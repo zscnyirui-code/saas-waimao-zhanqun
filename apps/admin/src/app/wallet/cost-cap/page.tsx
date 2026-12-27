@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
 import { requireSession } from '@/server/session'
-import { deserializeCostCapJobInput, readCostCapWorkspace } from './cost-cap-balance-read'
+import { deserializeCostCapJobInput, readCostCapBalance, readCostCapWorkspace } from './cost-cap-balance-read'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
 import { buildScopeHashKey } from './wallet-cost-cap-model'
@@ -66,6 +66,7 @@ export default async function WalletCostCapPage() {
                   canManagePolicy: workspace.canManageWallet,
                   initialBalanceCents: workspace.availableBalanceMinor !== null ? BigInt(workspace.availableBalanceMinor) : null,
                   currency: workspace.currency,
+                  balanceMicros: (await readCostCapBalance(session))?.micros ?? null,
                   jobs: workspace.jobs.map(deserializeCostCapJobInput),
                   initialPolicy: {
                     singleTaskConfirmThresholdMinor: workspace.singleTaskConfirmThresholdMinor,

@@ -23,6 +23,7 @@ import { buildPuckConfig } from '@/editor/puck-config'
 import { toPuckData } from '@/editor/puck-data'
 import { PUCK_DICTIONARY_ZH } from '@/editor/puck-dictionary'
 import { deepEqual } from '@/editor/tree'
+import type { EditorAiStatus } from '@/server/ai-proposer'
 import type { EditLockStatus, SitePageSummary } from '@/server/editor-lifecycle'
 import { previewAction, saveDraftAction } from './actions'
 import { AiPanel } from './ai-panel'
@@ -81,6 +82,7 @@ type Props = {
   publishGuard?: PublishGuard
   /** False for roles without page.edit: every write control is shown read-only. */
   canEdit?: boolean
+  aiStatus?: EditorAiStatus
 }
 export type PublishGuard = { language: string; defaultLanguage: string; switchHref: string | null }
 const READ_ONLY_PERMISSIONS = { delete: false, drag: false, duplicate: false, edit: false, insert: false }
@@ -157,6 +159,7 @@ export function EditorClient({
   onVersionRestored,
   onLeaveEditor,
   canEdit = true,
+  aiStatus,
 }: Props) {
   const t = useTranslations('editor')
   const uiLocale = uiLocaleProp ?? locale
@@ -1114,6 +1117,7 @@ export function EditorClient({
           onReplace={replaceData}
           pageId={persisted?.openedById ? persistedPageId : undefined}
           lockHolderNow={lockHolderNow}
+          {...(aiStatus ? { status: aiStatus } : {})}
         />
       ) : null}
       {persisted ? (

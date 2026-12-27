@@ -72,6 +72,8 @@ async function readTransferSlipInitialData(session: AdminSession): Promise<{
         status: 'ready',
         currency: parseWalletCurrency(snapshot.currency),
         availableMinor: (snapshot.availableMicros ?? 0n) / perMinor,
+        availableMicros: String(snapshot.availableMicros ?? 0n),
+        monthlyUsedMicros: String(snapshot.monthlySpendMicros ?? 0n),
         frozenMinor: (snapshot.heldMicros ?? 0n) / perMinor,
         monthlyUsedMinor: (snapshot.monthlySpendMicros ?? 0n) / perMinor,
         actorRole,

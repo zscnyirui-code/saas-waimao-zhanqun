@@ -9,6 +9,7 @@ type OpsTx = { query: <R = Record<string, unknown>>(sql: string, params?: readon
 
 import { type DsarWorkflowSnapshot, parseDsarWorkflowSnapshotPayload } from '@/app/dsar-workflow/dsar-workflow-model'
 import type { OpsSectionSlug } from '@/components/ops-nav'
+import { formatMicrosAmount } from '@/components/workbench/money'
 import type {
   OpsLiveReadState,
   OpsLiveSectionData,
@@ -143,7 +144,7 @@ export async function queryOpsOverviewMetricsFromDb(db: OpsDb, actorStaffId: str
       0,
       (r) => Number(r[0]?.s ?? 0),
     )
-    const modelCostTodayUsd = `$${(costMicros.value / 1_000_000).toFixed(2)}`
+    const modelCostTodayUsd = `$${formatMicrosAmount(costMicros.value)}`
 
     // A release pointer and a database connection are not external availability
     // probes. There is no measured availability/P0 signal in this query.
@@ -627,7 +628,9 @@ export async function loadOpsLiveSectionData(section: OpsSectionSlug): Promise<O
       for (const [tenantId, wallet] of walletsMap.entries()) {
         const minor = parseMinorUnitsBigInt(wallet.balanceMinor)
         if (minor !== null) {
-          tenantWallets[tenantId] = formatWalletMinorBalance(minor, wallet.currency)
+          tenantWallets[tenantId] = wallet.balanceMicros
+            ? `${wallet.currency} ${formatMicrosAmount(wallet.balanceMicros)}`
+            : formatWalletMinorBalance(minor, wallet.currency)
         }
       }
       return { connected: true, staff, tenants, tenantWallets }

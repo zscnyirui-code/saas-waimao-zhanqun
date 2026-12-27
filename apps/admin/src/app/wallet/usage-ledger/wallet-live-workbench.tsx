@@ -6,6 +6,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { walletTaskName } from '../task-name'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
 import { WalletNativeDialog } from './wallet-invoice-dispute-dialog'
@@ -739,7 +740,7 @@ export function WalletLiveWorkbench(props: WalletLiveWorkbenchProps) {
                       <td className="whitespace-nowrap px-3.5 py-3 type-caption text-ink-muted">{item.occurredAt}</td>
                       <td className="px-3.5 py-3">
                         <div className="min-w-0 space-y-0.5">
-                          <p className="type-body-strong text-ink [overflow-wrap:anywhere]">{item.summary}</p>
+                          <p className="type-body-strong text-ink [overflow-wrap:anywhere]">{walletTaskName(item.summary, locale)}</p>
                           <p className="type-caption font-mono text-ink-subtle">{item.shortId}</p>
                         </div>
                       </td>
@@ -1281,7 +1282,7 @@ export function WalletLiveWorkbench(props: WalletLiveWorkbenchProps) {
             <div className="rounded-[var(--radius-control)] border border-line bg-canvas p-3">
               <p className="type-caption text-ink-muted">{copy.disputeDialog.targetLabel}</p>
               <p className="mt-0.5 type-body-strong text-ink [overflow-wrap:anywhere]">
-                {disputeTargetItem.shortId} · {disputeTargetItem.summary} (
+                {disputeTargetItem.shortId} · {walletTaskName(disputeTargetItem.summary, locale)} (
                 {formatWalletLedgerAmount(disputeTargetItem.deductedMicros, disputeTargetItem.deductedMinor, locale, disputeTargetItem.currency)})
               </p>
             </div>
