@@ -84,7 +84,8 @@ describe('catalog table headers name what their cells show', () => {
     const node = h(ProductsCatalogWorkbench, { locale, liveEnabled: true, initialSnapshot: products })
     expect(await column(node, specs)).toContain('3')
     expect(await column(node, languages)).toBe('en')
-    expect(await column(node, status)).toBe('ACTIVE')
+    // Chinese words the stored status
+    expect(await column(node, status)).toBe(locale === 'en' ? 'ACTIVE' : '上架')
     expect(await column(node, updated)).toBe('2026-03-04')
   })
 

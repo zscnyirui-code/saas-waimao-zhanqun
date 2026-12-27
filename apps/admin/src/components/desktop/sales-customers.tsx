@@ -39,6 +39,7 @@ import { useTableSort } from '@/components/ui/use-table-sort'
 // 复用 SegmentedControl、DataRow、ListItem、SkeletonTable、Breadcrumb、Sheet、Button 共用原语，结合原生 <dialog> 完成隐私导出与删除确认闭环。
 // 严格保持主页面 /customers/import 与 /customers/follow-ups 在主区 DOM 中各唯一出现 1 次（100% 兼容既有 adm-crm-* 与 adm-desk-sales 锁测）。
 import { contactSourceLabel } from '@/lib/inquiry-channel-label'
+import { cn } from '@/lib/utils'
 import { getSalesDesktopCopy } from './sales-messages'
 import {
   type CustomerSortKey,
@@ -699,7 +700,14 @@ export function SalesCustomersDesktop({
                     visibleRows.map((row) => (
                       <tr key={row.id} className="ui-interactive hover:bg-surface-hover">
                         <th scope="row" className="type-body-strong px-3 py-3 font-medium text-ink">
-                          {row.companyName ?? row.company}
+                          {/* On a phone the last column is off screen, so the name opens the customer too */}
+                          <button
+                            type="button"
+                            className={cn('text-left max-md:min-h-11 max-md:text-brand max-md:underline', !(row.companyName ?? row.company) && 'md:hidden')}
+                            onClick={detailFocus.openFrom(() => openDetail(row))}
+                          >
+                            {(row.companyName ?? row.company) || row.contact}
+                          </button>
                         </th>
                         <td className="type-body px-3 py-3 text-ink">{row.contact}</td>
                         <td className="type-body px-3 py-3 text-ink-muted">{formatCountryLabel(row.country, locale)}</td>

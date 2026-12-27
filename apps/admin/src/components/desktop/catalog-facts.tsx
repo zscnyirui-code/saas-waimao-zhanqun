@@ -108,7 +108,7 @@ const LIVE_FACT_COPY = {
     loadLedger: '读取事实账本',
     openCreate: '新建候选事实',
     productSpecs: '本产品的参数',
-    productSpecsHint: '在这里添加参数，逐条人工确认后，回到产品页把上架状态改为 ACTIVE。',
+    productSpecsHint: '在这里添加参数，逐条人工确认后，回到产品页把上架状态改为“上架”。',
     addProductSpec: '为本产品添加参数',
     productSheetTitle: '添加产品参数',
     backToProducts: '返回产品',
@@ -185,6 +185,9 @@ const FACT_SORT_VALUES: Readonly<Record<FactSortKey, SortAccessor<MerchantFactRo
   confidence: (row) => row.effectiveStatus,
 }
 
+const RISK_NAMES: Readonly<Record<string, readonly [zh: string, en: string]>> = { HIGH: ['高', 'High'], MEDIUM: ['中', 'Medium'], LOW: ['低', 'Low'] }
+const riskName = (level: string, locale: string) => RISK_NAMES[level]?.[locale === 'en' ? 1 : 0] ?? level
+
 export function FactsDesktopWorkbench({
   locale,
   incotermsTitle,
@@ -194,7 +197,10 @@ export function FactsDesktopWorkbench({
   reviewDetails,
   canWrite = true,
   forProduct,
+  specNames = {},
 }: {
+  /** names of the known attribute keys; a key without one is shown as stored */
+  specNames?: Readonly<Record<string, string>>
   /** set when the page is opened for one product: its facts are listed and a new spec belongs to it */
   forProduct?: { readonly id: string; readonly name: string } | undefined
   /** false hides adding, confirming, uploading and auditing; the server refuses the same */
@@ -592,11 +598,11 @@ export function FactsDesktopWorkbench({
                   ) : (
                     filteredItems.map((row) => (
                       <tr key={row.id} className="hover:bg-surface-hover">
-                        <td className="px-3 py-3 text-xs font-mono text-ink">{row.attributeKey}</td>
+                        <td className="px-3 py-3 text-xs text-ink">{specNames[row.attributeKey] ?? row.attributeKey}</td>
                         <td className="px-3 py-3 text-sm text-ink">
                           {row.valueDisplay}
                           <span className="mt-0.5 block text-xs text-ink-muted">
-                            {lt.riskLabel}: {row.riskLevel}
+                            {lt.riskLabel}: {riskName(row.riskLevel, normLocale)}
                             {row.validUntil ? <span className="ml-2 tabular-nums">UTC {row.validUntil}</span> : null}
                           </span>
                         </td>
@@ -676,6 +682,7 @@ export function FactsDesktopWorkbench({
         <DataRow label={f.auditRuleLabel} value={f.auditRuleValue} />
 
         <FactReviewQueue
+          specNames={specNames}
           locale={normLocale}
           snapshot={snapshot}
           liveEnabled={liveEnabled}
@@ -779,6 +786,7 @@ export function FactsDesktopWorkbench({
 
           {auditOpen ? (
             <FactReviewQueue
+              specNames={specNames}
               locale={normLocale}
               snapshot={snapshot}
               liveEnabled={liveEnabled}

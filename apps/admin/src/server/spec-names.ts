@@ -35,3 +35,9 @@ export const PACK_ENUM_LABELS: FactEnumLabels = Object.fromEntries(
       : [],
   ),
 )
+
+/** Every known attribute key with its name, for the merchant's own screens. */
+export function specNames(locale: 'en' | 'zh-CN'): Record<string, string> {
+  const keys = [...ATTRIBUTES.map((a) => a.key), ...Object.keys(TRADE_LABELS)]
+  return Object.fromEntries(keys.map((key) => [key, knownSpecName(key, locale) ?? key]))
+}

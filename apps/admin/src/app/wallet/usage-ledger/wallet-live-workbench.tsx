@@ -736,7 +736,17 @@ export function WalletLiveWorkbench(props: WalletLiveWorkbenchProps) {
                   const isSelected = selectedUsageItem?.shortId === item.shortId
                   return (
                     <tr key={item.shortId} className={cn('transition-colors hover:bg-surface-hover', isSelected && 'bg-brand-soft')}>
-                      <td className="whitespace-nowrap px-3.5 py-3 type-caption text-ink-muted">{item.occurredAt}</td>
+                      <td className="whitespace-nowrap px-3.5 py-3 type-caption text-ink-muted">
+                        {/* On a phone the last column is off screen, so the time opens the detail too */}
+                        <button
+                          type="button"
+                          className="text-left max-md:min-h-11 max-md:text-brand max-md:underline"
+                          aria-expanded={isSelected}
+                          onClick={() => setSelectedUsageShortId(isSelected ? null : item.shortId)}
+                        >
+                          {item.occurredAt}
+                        </button>
+                      </td>
                       <td className="px-3.5 py-3">
                         <div className="min-w-0 space-y-0.5">
                           <p className="type-body-strong text-ink [overflow-wrap:anywhere]">{item.summary}</p>
