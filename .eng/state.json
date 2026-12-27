@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "7e916c377ef3978e85428500bd8c88737d918b8014d148345d864a8ac55acddd",
+  "head": "1c7bbb9ce69f3e6e231c08d596b183d0d343fa22b754bb25126f4bb0dabf4524",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 13205,
+  "seq": 13207,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -28789,6 +28789,28 @@
       "status_reason": "主线已合入交付（commit d78342e59）",
       "title": "商户后台 /settings/audit 审计日志多维筛选、403 无权态与二次验证导出工作台（UI-MB-08 / P1）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "ADM-AUTH-KYB-ROLES-ACTION-LINKS": {
+      "accept": "apps/admin/tests/ub2-auth-kyb-roles-action-links.test.ts and all locked admin/www tests pass 100%",
+      "attempts": 0,
+      "created_at": "2026-12-27T10:46:21.468Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-AUTH-KYB-ROLES-ACTION-LINKS",
+      "kind": "feature",
+      "module": "A1",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "MWG guidance consulted (sms-otp-form, forms). D-04: verified /login zero-CJK in English (prior signup prompt fix in ffdb4a849), replaced Chinese AppError strings in server/auth.ts, and honored ?locale=en on /login/recover. D-05: added server-side hasPendingSecondFactorSession(token) against PostgreSQL session (allowPendingMfa) so /login/recover fails closed with honest unverifiedFactorBanner unless email OTP was verified on the server (retaining OneTimeCodeInput / input-otp). D-51: added shared readMerchantKybServerContext(db, session) reading PostgreSQL tenant.trust_level + kyb_case + kyb_document so /settings/kyb and /settings/verification share one source of truth. D-44: unified canonical role display names across /settings/members, /settings/members-audit, /settings/security, /team/roles-invite, and /team/member-offboard in en & zh-CN. D-110: removed false Single-Use Signed Action Link promise on www /action/[token] and stated honestly that approvals happen in authenticated Merchant Admin or mobile approval workbench.",
+          "ts": "2026-12-27T10:46:21.918Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "Fix English login/recovery CJK, verified pending-MFA banner gate, KYB dual-page sync, canonical role labels, and honest action-link copy",
+      "updated_at": "2026-12-27T10:46:21.918Z"
     },
     "ADM-AUTOMATION-APPROVALS-UI": {
       "accept": "独占路径 apps/admin/src/app/automation/approvals/**、apps/admin/tests/adm-automation-approvals-ui.test.ts、.eng/test-locks/adm-automation-approvals-ui-tests.json 与 .eng/inbox/ADM-AUTOMATION-APPROVALS-UI.json（零触碰 apps/admin/src/app/automation/page.tsx 等兄弟路径）：1) 实现待人工审批队列（UI-DK-15），支持按风险等级（HIGH / MEDIUM / LOW）与四类动作（SITE_PATCH / QUOTE_FOLLOW_UP / SOCIAL_DRAFT / INQUIRY_ESCALATION）交叉筛选，展示拟执行动作预览、影响范围、到期倒计时与指向 /automation 全局急停开关的诚实深链，覆盖加载骨架、真实空态、筛选零匹配态、404 待接入兜底态与 503 错误就地重试；2) 实现基于原生 <dialog>（零冗余 role=dialog / aria-modal）的批准/驳回二次确认模态框，驳回强制要求 >= 4 字符非空原因，高风险批准强制要求显式勾选影响范围确认，关闭精准归还触发焦点；3) 展示 L0–L3 自动执行级别矩阵、升级建议与依据指标、常设授权摘要、询盘首封自动回复撤销窗口及运行中工作流列表；4) 满足 requireSession()、isUnprovisionedLocalDemoSession -> LocalDemoNotice 守卫、loading.tsx / 'use client' error.tsx 边界、Tokens v2 零硬编码色值、全交互控件 min-h-11（>=44px）、zh-CN/en 100% 键集对齐且英文零中文残留、全 DOM（textContent 与 innerHTML）零原始 36 位 UUID 泄漏，J2-03 独立锁测全绿。",

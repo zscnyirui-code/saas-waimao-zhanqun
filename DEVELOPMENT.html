@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-27">2026-12-27</time> · gemini：Unify English auth/recovery, PostgreSQL KYB dual-page state, canonical role labels, and honest action-link copy（ADM-AUTH-KYB-ROLES-ACTION-LINKS）</h3>
+      <p>Eliminated residual CJK on English recovery/auth paths, gated the /login/recover email-verified banner on a real PostgreSQL pending-MFA session, aligned /settings/kyb and /settings/verification on one PostgreSQL tenant.trust_level + kyb_case source of truth, unified role labels across member/team/security pages, and removed the false outbound single-use signed action-link claim on www.</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-27">2026-12-27</time> · gemini：Enforce per-scope AI budgets, persist PostgreSQL cost caps, align refundable balances, and upload transfer slip files（ADM-WALLET-BUDGETS-COSTCAP-REFUND-SLIP）</h3>
       <p>Enforced per-category MONTHLY and DAILY AI budgets and single-task confirmation thresholds on metered wallet charges; wired /wallet/cost-cap and /api/wallet/cost-cap to PostgreSQL wallet thresholds, daily budgets, and hold decisions; aligned /wallet/refund-dispute with authoritative ledger refundable amounts; and wired react-dropzone binary upload, SHA-256 verification, and object storage persistence on /wallet/transfer-slip.</p>
     </article>
