@@ -63,7 +63,7 @@
     "uboCardTitle": "Beneficial ownership summary",
     "uboCountLabel": "Declared beneficial owners",
     "uboCountNeedsView": "Shown after an approved view request",
-    "uboCountSuffix": "owners",
+    "uboCountSuffix": "declared",
     "uboOwnershipLabel": "Ownership breakdown summary",
     "uboControlLabel": "Control verification summary",
     "uboRedactionNotice": "Raw personal identification numbers and certificate full text are redacted by default and never shown in plaintext.",

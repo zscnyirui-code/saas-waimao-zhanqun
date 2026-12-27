@@ -2,7 +2,7 @@
 // confirmed values until then. Real route handlers -> PGlite -> real publish action -> storefront worker.
 import { randomUUID } from 'node:crypto'
 import { createTestDb } from '@platform/db/testing'
-import { createExtendedPgRepositories, createPgDatabaseRepositories } from '@platform/db-repositories'
+import { createExtendedPgRepositories } from '@platform/db-repositories'
 import { coreRegistry, type PageData } from '@platform/sitespec'
 import { afterEach, expect, it, vi } from 'vitest'
 import { POST as confirmFact } from '@/app/api/merchant/facts/[factId]/confirm/route'
@@ -11,6 +11,7 @@ import { GET as listProducts } from '@/app/api/merchant/products/route'
 import { publishReleaseAction } from '@/app/editor/publish-action'
 import { toPuckData } from '@/editor/puck-data'
 import { configureStorefrontPublishTarget } from '@/server/editor-publish'
+import { generateMerchantInquiryBilingualDraft } from '@/server/inquiry-bilingual-draft'
 import { createHomeDraft } from '@/server/pages'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { loadMigrations } from '../../../packages/db/src/migrations.ts'
@@ -75,7 +76,19 @@ it('publishes confirmed trade values only, under readable names, and the new one
     getDbMock.mockResolvedValue(db)
     const now = () => new Date('2026-12-14T09:00:00.000Z')
     const runtime = createPlatformBackendRuntime({ now })
-    const worker = createStorefrontWorker({ runtime, nowMs: () => now().getTime() })
+    const worker = createStorefrontWorker({
+      runtime,
+      nowMs: () => now().getTime(),
+      pgEdge: {
+        edgeDb: createEntryDb(fixture.appDriver, 'edge'),
+        resolveSiteTarget: ({ hostname, pointer }) => ({
+          tenantId: pointer.tenantId,
+          siteId,
+          releaseId: pointer.releaseId,
+          canonicalSiteUrl: `https://${hostname}/`,
+        }),
+      },
+    })
     configureStorefrontPublishTarget({ siteEngine: runtime.siteEngine, edgeKv: runtime.adapters.edgeKv, now })
 
     const tenantId = randomUUID()
@@ -181,6 +194,39 @@ it('publishes confirmed trade values only, under readable names, and the new one
     await createHomeDraft(db, owner, siteId, 'en', home())
     await publish()
     await expectPublic(BEFORE)
+
+    // An inquiry from the published product page is stored with that product, whatever the browser claims, and the draft quotes it
+    const ask = async (path: string, extra: Record<string, string> = {}) => {
+      const idempotencyKey = randomUUID()
+      const response = await worker.fetch(
+        new Request(`https://${host}/_api/inquiry`, {
+          method: 'POST',
+          headers: { origin: `https://${host}`, 'content-type': 'application/x-www-form-urlencoded', referer: `https://${host}${path}` },
+          body: new URLSearchParams({
+            name: 'Jonas Weber',
+            email: 'jonas@buyer.example.test',
+            message: 'Please send your best price.',
+            consent: 'true',
+            idempotencyKey,
+            'cf-turnstile-response': 'XXXX.DUMMY.TOKEN.XXXX',
+            ...extra,
+          }),
+        }),
+      )
+      expect(response.status, await response.clone().text()).toBeLessThan(300)
+      const [row] = await platform<{ id: string; viewed: string[] }>('SELECT id, viewed_product_ids AS viewed FROM inquiry WHERE idempotency_key = $1', [
+        idempotencyKey,
+      ])
+      if (!row) throw new Error('inquiry not stored')
+      return row
+    }
+    for (const path of ['/products/pd-22', '/zh-CN/products/pd-22/']) {
+      const inquiry = await ask(path)
+      expect(inquiry.viewed, path).toEqual([product.id])
+      const { draft } = await generateMerchantInquiryBilingualDraft(db, owner, inquiry.id, { uiLocale: 'en' })
+      expect(draft.body).toContain(BEFORE.cartonDimensionsMm)
+    }
+    for (const path of ['/', '/products', '/products/no-such-page']) expect((await ask(path)).viewed, path).toEqual([])
 
     const saved = await save(owner, product.id, AFTER)
     expect(saved).toMatchObject({ tradePackaging: AFTER, tradeConfirmed: BEFORE })

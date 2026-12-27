@@ -126,7 +126,7 @@ beforeAll(async () => {
   }
 
   await inquiry(PRODUCT_PAGE, 'Please quote CD-12', { viewed: [CD12] })
-  await inquiry(BASKET, 'Bay project\n- CD-12 (High bay): 500\n- UFO-150 (UFO bay): 20', { entryKind: 'INQUIRY_CART' })
+  await inquiry(BASKET, 'Bay project\n- CD-12 (High bay): 500\n- UFO-150 (UFO bay): 20', { entryKind: 'INQUIRY_CART', viewed: [CT20] })
   await inquiry(GENERAL, 'What do you make?')
   await inquiry(ERASED, '[erased]', { name: null })
   await sql(`UPDATE inquiry SET buyer_email = NULL WHERE id = $1`, [ERASED])

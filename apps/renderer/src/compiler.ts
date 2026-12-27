@@ -3257,12 +3257,12 @@ export function compileSinglePageForLocale(
   }
 
   const headerHtml = renderHeader(ctx, page.route)
-  // A product page offers its own product for the basket, under the first block
+  // A product page offers its own product for the basket, under the first block, and names it for inquiries sent from here
   const ownProduct = [...ctx.publicProductsById.values()].find((p) => p.basket && normalizeCatalogRoutePath(p.detailHref) === normalizeCatalogRoutePath(route))
   const mainHtml = ownProduct
     ? [
         renderBlockList(resolvedPage.content.slice(0, 1), ctx),
-        `<div class="container card-actions">${basketLink(ownProduct.id, ctx, 'btn btn-primary')}</div>`,
+        `<div class="container card-actions" data-page-product="${escapeHtml(ownProduct.id)}">${basketLink(ownProduct.id, ctx, 'btn btn-primary')}</div>`,
         renderBlockList(resolvedPage.content.slice(1), ctx),
       ].join('\n')
     : renderBlockList(resolvedPage.content, ctx)

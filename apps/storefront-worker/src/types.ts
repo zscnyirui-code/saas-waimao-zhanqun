@@ -33,7 +33,7 @@ export interface StorefrontPgEdgeConfig {
   /** G1-01: 本次请求让一条新的询盘入了库时调用（重复提交与蜜罐不入库，不调用）。 */
   readonly onInquiryStored?: (request: Request) => void
   /**
-   * 可选：将已核实的 (tenantId, siteId, releaseId, landingPath) 映射为该发布版本中对应的商品。
+   * 可选：将已核实的 (tenantId, siteId, releaseId, landingPath) 映射为该发布版本中对应的商品。缺省时读该发布版本的页面自己标注的商品。
    * 仅信任同租户、同站、同发布版本的服务端映射，绝不采信隐藏字段或从标题/网址猜测。
    */
   readonly resolveProductContext?: (input: {

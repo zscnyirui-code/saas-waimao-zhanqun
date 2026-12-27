@@ -351,7 +351,8 @@ export async function generateMerchantInquiryBilingualDraft(
     const merchantSiteLocale: SiteLocale = merchantLocale === 'zh-CN' ? 'zh-CN' : 'en'
 
     // The products this inquiry names: the product page it came from, its stored items, and every basket line
-    // (the published basket sends its lines only in the message, as "- MODEL (name): quantity").
+    // (the published basket sends its lines only in the message, as "- MODEL (name): quantity"; the page a basket
+    // was opened from is not one of its lines).
     const productRes = await tx.query<{ id: string; label: string; models: string[] }>(
       `SELECT p.id,
               coalesce(nullif(btrim(p.model_no), ''), nullif(btrim(p.sku), ''), p.slug) AS label,
@@ -360,7 +361,7 @@ export async function generateMerchantInquiryBilingualDraft(
          JOIN product p ON p.tenant_id = i.tenant_id
         WHERE i.tenant_id = app_tenant_id()
           AND i.id = $1::uuid
-          AND (p.id = ANY(i.viewed_product_ids)
+          AND ((p.id = ANY(i.viewed_product_ids) AND i.intake_signals->>'entryKind' IS DISTINCT FROM 'INQUIRY_CART')
             OR p.id = ANY(i.product_ids)
             OR EXISTS (SELECT 1 FROM inquiry_item it WHERE it.tenant_id = i.tenant_id AND it.inquiry_id = i.id AND it.product_id = p.id)
             OR (i.intake_signals->>'entryKind' = 'INQUIRY_CART' AND EXISTS (

@@ -80,7 +80,7 @@
   },
   "budget": {
     "sectionTitle": "Monthly Budget Cap, Warning Threshold & AI Task Auto-Freeze Guard",
-    "sectionSubtitle": "Set a monthly metered spending cap with an {ratio}% warning alert and a 100% hard freeze guard.",
+    "sectionSubtitle": "Set a monthly metered spending cap with a warning alert at {ratio}% and a 100% hard freeze guard.",
     "safeguardTitle": "Zero-Downtime & Free Inquiry Protection Guarantee",
     "safeguardPromise": "Exhausting the monthly budget only pauses metered AI and paid third-party tasks, and never affects buyer storefront access or free inquiry intake.",
     "statusLabels": {
