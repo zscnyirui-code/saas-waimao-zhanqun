@@ -273,7 +273,7 @@ export async function mutateOpsEnforcementInDb(db: OpsDb, staffId: string, body:
         [actor, action.tenant_id, reason, key],
       )
       await tx.query(
-        `UPDATE tenant SET site_status = CASE trust_level WHEN 'T0' THEN 'SUBDOMAIN_ONLY' ELSE 'NORMAL' END
+        `UPDATE tenant SET site_status = i2_demanded_site_status(id)
           WHERE id = $1::uuid AND site_status = 'FROZEN'`,
         [action.tenant_id],
       )

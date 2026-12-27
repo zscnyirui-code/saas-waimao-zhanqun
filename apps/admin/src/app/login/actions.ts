@@ -69,7 +69,7 @@ export async function verifyCode(prev: LoginState, formData: FormData): Promise<
 
   const requestHeaders = await headers()
   const ip = requestHeaders.get('x-forwarded-for')?.split(',')[0]?.trim() ?? ''
-  let refusal: { reason: 'noAccount' } | { reason: 'locked'; lockedUntil: string | null } | undefined
+  let refusal: Parameters<NonNullable<NonNullable<Parameters<typeof completeEmailLogin>[2]>['onRefused']>>[0] | undefined
   const result = await completeEmailLogin(challengeId, code, {
     userAgent: requestHeaders.get('user-agent'),
     ip: isIP(ip) ? ip : null,
@@ -81,6 +81,7 @@ export async function verifyCode(prev: LoginState, formData: FormData): Promise<
   if (refusal) {
     const shown = { step: 'code' as const, ...(prev.email ? { email: prev.email } : {}), ...(prev.devCode ? { devCode: prev.devCode } : {}) }
     if (refusal.reason === 'noAccount') return { ...shown, error: 'noAccount' }
+    if (refusal.reason === 'suspended') return { ...shown, error: 'suspended', suspendedCategory: refusal.category }
     const until = refusal.lockedUntil ? Date.parse(refusal.lockedUntil) : Date.now() + LIMITED_LOCKOUT_SEC * 1000
     return { ...shown, error: 'limited', retryAfterSec: Math.max(1, Math.ceil((until - Date.now()) / 1000)) }
   }

@@ -5,6 +5,9 @@
     "status": {
       "live": "已发布",
       "draft": "草稿，尚未发布",
+      "offline": "已下线",
+      "offlineNotice": "平台已将本站点下线，访客无法打开页面，也无法提交询盘。",
+      "offlineDetails": "查看处置记录",
       "address": "网站地址",
       "futureAddress": "发布后的地址",
       "noAddress": "当前环境不可用",

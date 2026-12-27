@@ -11,6 +11,7 @@ import zhCN from '../messages/zh-CN.json'
 import { ReviewGate } from '../review-gate/review-gate'
 import { formatKualaLumpurDateTime, fromOpsStaffActionRecord, type ReviewGateRecord } from '../review-gate/review-gate-model'
 import { type JitReadOnlyState, parseJitState } from './detail-state'
+import { emergencySwitchNotice, restoredStillFrozenNotice } from './emergency-switch-notice'
 import {
   createClientIdempotencyKey,
   OpsClientApiError,
@@ -279,11 +280,12 @@ export function TenantDetailWorkbench({
     setEmergencyNotice('')
     try {
       const nextOp = detail.tenant.siteStatus === 'OFFLINE' ? 'EMERGENCY_RESTORE' : 'EMERGENCY_OFFLINE'
-      await submitOpsGovernanceClientRequest(tenantId, {
+      const result = await submitOpsGovernanceClientRequest(tenantId, {
         operation: nextOp,
         reason: trimmed,
         idempotencyKey: createClientIdempotencyKey('ops-detail-emg'),
       })
+      setJitNotice(nextOp === 'EMERGENCY_RESTORE' && result.tenant.siteStatus === 'FROZEN' ? restoredStillFrozenNotice(isEn) : '')
       await refreshLiveDetail()
       setEmergencyModalOpen(false)
     } catch (error) {
@@ -790,11 +792,7 @@ export function TenantDetailWorkbench({
           closeLabel={wb.common.close}
         >
           <form onSubmit={handleEmergencySubmit} className="space-y-4" noValidate>
-            <PolicyNotice tone="warn">
-              {isEn
-                ? 'Updates tenant.site_status and edge_route.site_status immediately and writes an immutable audit_log entry.'
-                : '立即同步更新租户与边缘域名路由状态（edge_route），并在同一事务写入不可篡改审计日志。'}
-            </PolicyNotice>
+            <PolicyNotice tone="warn">{emergencySwitchNotice(detail.tenant, isEn)}</PolicyNotice>
 
             <div>
               <label htmlFor={emergencyReasonId} className="block text-xs font-medium text-ink-muted">

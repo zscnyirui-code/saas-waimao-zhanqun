@@ -39,6 +39,7 @@ import {
   SITE_EVENTS_SCRIPT,
   SITE_EVENTS_SCRIPT_PATH,
 } from './site-events.ts'
+import { createSiteStateReader, siteUnavailableResponse } from './site-state.ts'
 import type { StorefrontPgEdgeConfig, StorefrontWorkerApp } from './types.ts'
 import { registerRuntimePgEdge } from './webhook.ts'
 import { MAX_SLIP_FORM_BYTES, WIRE_SLIP_FILE_PATH } from './wire-slip-upload.ts'
@@ -736,6 +737,7 @@ export async function startStorefrontServer(opts?: StartStorefrontServerOptions)
     }
   }
 
+  const readSiteState = createSiteStateReader(pgEdge?.edgeDb, runtime.adapters.edgeKv)
   const handleSiteEvents = async (request: Request, visitorSeed: string): Promise<Response> => {
     const pathname = new URL(request.url).pathname
     if (pathname === SITE_EVENTS_SCRIPT_PATH) {
@@ -747,6 +749,8 @@ export async function startStorefrontServer(opts?: StartStorefrontServerOptions)
     if (request.method !== 'POST' || (origin !== null && origin.replace(/^https?:\/\//, '') !== request.headers.get('host'))) {
       return jsonResponse(403, { ok: false }, { noindex: true })
     }
+    const siteState = await readSiteState(normalizeHostname(request.headers.get('host')))
+    if (siteState === 'FROZEN' || siteState === 'OFFLINE') return siteUnavailableResponse(siteState)
     const event = parseClientEvent((await request.text()).slice(0, 2048))
     if (event) await recordSiteEvent(request, visitorSeed, event)
     return new Response(null, { status: 204 })
