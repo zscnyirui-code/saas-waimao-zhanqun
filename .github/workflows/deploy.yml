@@ -79,6 +79,10 @@ jobs:
         run: |
           [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 1
           if ! receipt="$(ssh deploy-target "bash /srv/waimao/app/infra/deploy/deploy.sh $GITHUB_SHA" 2>/dev/null)"; then
+            # 只认固定代号，服务器上的其他输出一律不显示
+            if [[ "$receipt" =~ ^部署停在：([a-z-]+)$ ]]; then
+              echo "::error::部署停在：${BASH_REMATCH[1]}"
+            fi
             echo "::error::部署未通过：$GITHUB_SHA。请核对依赖、构建、迁移和健康检查。"
             exit 1
           fi

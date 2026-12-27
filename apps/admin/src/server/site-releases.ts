@@ -7,6 +7,7 @@ import { AppError, isAppError } from '@platform/core'
 import type { Db } from '@platform/db'
 import { createPgDatabaseRepositories } from '@platform/db-repositories'
 import { resolveCnameTarget } from '@platform/db-repositories/site-domain-rollback'
+import { PAGE_TEMPLATE_VERSION } from '@platform/renderer'
 import { z } from 'zod'
 import { hasCnameTarget } from '@/app/api/site/domains/public-domain'
 import { getSiteApiRuntimeDeps } from '@/app/api/site/runtime-config'
@@ -17,6 +18,7 @@ import {
   assembleMerchantSiteSpecFromDb,
   compileAndCutoverStorefrontRelease,
   loadConfirmedFactsForSiteSpec,
+  parseReleaseVisualSnapshot,
   resolveEffectiveStorefrontPublishTarget,
   type StorefrontPublishTarget,
 } from '@/server/merchant-site-compile'
@@ -233,6 +235,9 @@ export async function triggerExplicitSitePublish(db: Db, session: AdminSession, 
     locale: activeLocale,
     pageId: homePageId ?? null,
     route: homeRoute,
+    pageTemplates: PAGE_TEMPLATE_VERSION,
+    theme: assembled.visualSnapshot.theme,
+    brand: assembled.visualSnapshot.brand,
     pages: assembled.authoredSpecPages,
     ...(assembled.releaseSite ? { site: assembled.releaseSite } : {}),
     ...(assembled.generatedCatalogPages.length > 0 ? { catalogPages: assembled.generatedCatalogPages } : {}),
@@ -302,13 +307,19 @@ export async function triggerExplicitSitePublish(db: Db, session: AdminSession, 
   }
 }
 
-/** The earlier release's pages, assembled for the storefront before the rollback transaction opens. */
+/** The earlier release's pages, theme, and brand logo, assembled for the storefront before the rollback transaction opens. */
 async function prepareRollbackFiles(db: Db, session: AdminSession, targetReleaseId: string) {
   const target = resolveEffectiveStorefrontPublishTarget()
   if (!target) throw new AppError('precondition_failed', 'storefront publish target is not configured; the live site was not changed')
   const row = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
-    const res = await tx.query<{ site_id: string; home_id: string | null; spec: { locale?: unknown; pages?: unknown; site?: unknown } }>(
+    const res = await tx.query<{
+      site_id: string
+      settings_snapshot: unknown
+      home_id: string | null
+      spec: { locale?: unknown; pages?: unknown; site?: unknown }
+    }>(
       `SELECT r.site_id,
+              r.settings_snapshot,
               (SELECT p.id FROM page p WHERE p.tenant_id = r.tenant_id AND p.site_id = r.site_id AND p.page_type = 'HOME' ORDER BY p.created_at, p.id LIMIT 1) AS home_id,
               v.spec
          FROM site_release r
@@ -323,6 +334,7 @@ async function prepareRollbackFiles(db: Db, session: AdminSession, targetRelease
   const { locale, docs } = pagesOfSpec(row.spec, row.home_id)
   // A release that recorded its settings goes back with them: the rolled-back specification says it was published with these
   const recorded = siteContentOfSpec(row.spec, row.home_id)
+  const visualSnapshot = parseReleaseVisualSnapshot(row.spec, row.settings_snapshot)
   const assembled = await assembleMerchantSiteSpecFromDb({
     db,
     session,
@@ -330,6 +342,7 @@ async function prepareRollbackFiles(db: Db, session: AdminSession, targetRelease
     activeLocale: locale,
     storefrontTarget: target,
     ...(recorded ? { live: recorded } : { publishedDocs: docs }),
+    visualSnapshot,
   })
   const repos = createPgDatabaseRepositories(db)
   const confirmedFacts = await loadConfirmedFactsForSiteSpec({ repos, session, siteSpec: assembled.siteSpec })
@@ -353,9 +366,10 @@ export async function rollbackSiteRelease(db: Db, session: AdminSession, targetR
       site_id: string
       status: string
       spec_version_id: string | null
+      settings_snapshot: unknown
       current_release_id: string | null
     }>(
-      `SELECT r.id, r.site_id, r.status, r.spec_version_id, s.current_release_id
+      `SELECT r.id, r.site_id, r.status, r.spec_version_id, r.settings_snapshot, s.current_release_id
          FROM site_release r
          JOIN site s ON s.tenant_id = r.tenant_id AND s.id = r.site_id
         WHERE r.tenant_id = app_tenant_id() AND r.id = $1::uuid`,
@@ -389,7 +403,8 @@ export async function rollbackSiteRelease(db: Db, session: AdminSession, targetR
       `INSERT INTO site_spec_version (tenant_id, site_id, version, schema_version, spec, author_type, author_id, status)
        VALUES (app_tenant_id(), $1::uuid, $2::int, $3, $4::jsonb, 'OWNER', app_user_id(), 'APPROVED')
        RETURNING id`,
-      [target.site_id, nextVersion, targetSpec.schema_version, JSON.stringify(targetSpec.spec)],
+      // the files are compiled again now, so they are today's templates
+      [target.site_id, nextVersion, targetSpec.schema_version, JSON.stringify({ ...targetSpec.spec, pageTemplates: PAGE_TEMPLATE_VERSION })],
     )
     const newSpecId = newSpecRes.rows[0]?.id
     if (!newSpecId) throw new AppError('conflict', 'failed to create rollback spec version')
@@ -419,6 +434,57 @@ export async function rollbackSiteRelease(db: Db, session: AdminSession, targetR
 
     if (promoted.release_status === 'FAILED' || promoted.qa_status !== 'PASSED') {
       return { ok: false as const, releaseId: newReleaseId, qaReportId: promoted.qa_report_id }
+    }
+
+    // D-22: Restore rolled-back release's theme (id + colour/font overrides) and brand (logo + design tokens + tone)
+    const restoredVisual = parseReleaseVisualSnapshot(targetSpec.spec, target.settings_snapshot)
+    if (restoredVisual.theme) {
+      const themePayload = JSON.stringify({
+        id: restoredVisual.theme.id,
+        ...(restoredVisual.theme.overrides && Object.keys(restoredVisual.theme.overrides).length > 0 ? { overrides: restoredVisual.theme.overrides } : {}),
+      })
+      await tx.query(
+        `UPDATE site
+            SET settings = coalesce(
+                  settings,
+                  jsonb_build_object('schemaVersion', 1, 'defaultLocale', default_locale, 'locales', to_jsonb(locales))
+                )
+                || jsonb_build_object(
+                     'schemaVersion', 1,
+                     'defaultLocale', default_locale,
+                     'locales', to_jsonb(locales),
+                     'theme', $2::jsonb
+                   )
+          WHERE tenant_id = app_tenant_id() AND id = $1::uuid`,
+        [target.site_id, themePayload],
+      )
+    }
+    if (restoredVisual.brand) {
+      let validLogoAssetId: string | null = null
+      if (restoredVisual.brand.logoAssetId) {
+        const assetCheck = await tx.query<{ id: string }>(`SELECT id FROM asset WHERE tenant_id = app_tenant_id() AND id = $1::uuid AND kind = 'IMAGE'`, [
+          restoredVisual.brand.logoAssetId,
+        ])
+        validLogoAssetId = assetCheck.rows[0]?.id ?? null
+      }
+      if (
+        restoredVisual.brand.hadRow ||
+        validLogoAssetId !== null ||
+        Object.keys(restoredVisual.brand.designTokens).length > 0 ||
+        restoredVisual.brand.tone !== null
+      ) {
+        await tx.query(
+          `INSERT INTO brand (tenant_id, logo_asset_id, design_tokens, tone)
+           VALUES (app_tenant_id(), $1::uuid, $2::jsonb, $3)
+           ON CONFLICT (tenant_id) DO UPDATE
+              SET logo_asset_id = EXCLUDED.logo_asset_id,
+                  design_tokens = EXCLUDED.design_tokens,
+                  tone = EXCLUDED.tone`,
+          [validLogoAssetId, JSON.stringify(restoredVisual.brand.designTokens), restoredVisual.brand.tone],
+        )
+      } else {
+        await tx.query(`UPDATE brand SET logo_asset_id = NULL, design_tokens = '{}'::jsonb, tone = NULL WHERE tenant_id = app_tenant_id()`)
+      }
     }
 
     await tx.query(

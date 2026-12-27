@@ -20,7 +20,24 @@ const TICKET_STATUSES = ['OPEN', 'WAITING_CUSTOMER', 'RESOLVED', 'CLOSED'] as co
 type TicketStatus = (typeof TICKET_STATUSES)[number]
 
 const UUID_RE = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i
+const TICKET_REF_RE = /^(?:Ref\s+)?TKT-(?:\d{1,4}-)?([a-f0-9]{6,12})$/i
 const ISO_TIMESTAMP_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/
+
+function matchesTicketLookupToken(ticketId: string, token: string): boolean {
+  const trimmed = token.trim()
+  if (UUID_RE.test(trimmed)) {
+    return ticketId.toLowerCase() === trimmed.toLowerCase()
+  }
+  const refMatch = TICKET_REF_RE.exec(trimmed)
+  if (!refMatch?.[1]) return false
+  const hexOnly = ticketId.replace(/[^a-f0-9]/gi, '').toLowerCase()
+  return hexOnly.endsWith(refMatch[1].toLowerCase())
+}
+
+function formatShortTicketRef(ticketId: string): string {
+  const hexOnly = ticketId.replace(/[^a-f0-9]/gi, '').toUpperCase()
+  return hexOnly.length >= 6 ? `TKT-${hexOnly.slice(-6)}` : ticketId
+}
 
 const nullableIsoTimestampSchema = z
   .string()
@@ -295,8 +312,11 @@ export function TicketsTracker({
   const bodyInvalid = (bodyTouched || submitAttempted) && !bodyValid
 
   const trimmedLookupId = lookupId.trim()
-  const lookupValid = UUID_RE.test(trimmedLookupId)
+  const lookupValid = UUID_RE.test(trimmedLookupId) || TICKET_REF_RE.test(trimmedLookupId)
   const lookupInvalid = (lookupTouched || lookupAttempted) && !lookupValid
+
+  const ticketsRef = useRef<readonly TrackedTicketRecord[]>([])
+  ticketsRef.current = tickets
 
   const markDraftMutated = () => {
     operationRef.current = null
@@ -307,8 +327,18 @@ export function TicketsTracker({
 
   const syncTicketStatus = useCallback(
     async (targetId: string, source: 'refresh' | 'lookup') => {
-      const normalizedId = targetId.trim()
-      if (!UUID_RE.test(normalizedId)) return
+      const rawToken = targetId.trim()
+      if (!UUID_RE.test(rawToken) && !TICKET_REF_RE.test(rawToken)) return
+
+      const matchedLocal = ticketsRef.current.find((item) => matchesTicketLookupToken(item.id, rawToken))
+      const matchedSummaryId = !matchedLocal && summaries ? Object.keys(summaries).find((key) => matchesTicketLookupToken(key, rawToken)) : undefined
+      const normalizedId = UUID_RE.test(rawToken)
+        ? rawToken
+        : matchedLocal && UUID_RE.test(matchedLocal.id)
+          ? matchedLocal.id
+          : matchedSummaryId && UUID_RE.test(matchedSummaryId)
+            ? matchedSummaryId
+            : rawToken.replace(/^Ref\s+/i, '').toUpperCase()
 
       statusControllerRef.current?.abort()
       const controller = new AbortController()
@@ -322,7 +352,7 @@ export function TicketsTracker({
       setIsolationAlert(null)
 
       try {
-        const response = await fetch(`/api/support/tickets/${normalizedId}/status`, {
+        const response = await fetch(`/api/support/tickets/${encodeURIComponent(normalizedId)}/status`, {
           method: 'GET',
           mode: 'same-origin',
           cache: 'no-store',
@@ -338,13 +368,13 @@ export function TicketsTracker({
         }
         if (response.status === 403) {
           // 权限隔离：无权成员或已停权成员查询/刷新时立即移除该工单本地缓存，绝不保留原主题或时间线
-          setTickets((prev) => prev.filter((item) => item.id.toLowerCase() !== normalizedId.toLowerCase()))
+          setTickets((prev) => prev.filter((item) => !matchesTicketLookupToken(item.id, rawToken) && item.id.toLowerCase() !== normalizedId.toLowerCase()))
           setIsolationAlert({ kind: 'forbidden', message: copy.isolationForbidden })
           return
         }
         if (response.status === 404) {
           // 归属隔离：非本人工单或不存在时立即驱逐界面缓存，防止同会话换成员残留他人内容
-          setTickets((prev) => prev.filter((item) => item.id.toLowerCase() !== normalizedId.toLowerCase()))
+          setTickets((prev) => prev.filter((item) => !matchesTicketLookupToken(item.id, rawToken) && item.id.toLowerCase() !== normalizedId.toLowerCase()))
           setIsolationAlert({ kind: 'not_found', message: copy.isolationNotFound })
           return
         }
@@ -362,7 +392,7 @@ export function TicketsTracker({
         }
 
         setTickets((prev) => {
-          const existingIndex = prev.findIndex((item) => item.id.toLowerCase() === normalizedId.toLowerCase())
+          const existingIndex = prev.findIndex((item) => matchesTicketLookupToken(item.id, rawToken) || item.id.toLowerCase() === normalizedId.toLowerCase())
           if (existingIndex >= 0) {
             return prev.map((item, idx) =>
               idx === existingIndex
@@ -376,10 +406,13 @@ export function TicketsTracker({
                 : item,
             )
           }
+          const summary = summaries?.[normalizedId]
           return [
             {
               id: normalizedId,
-              subject: copy.verifiedByLookupSubject,
+              subject: summary?.subject ?? copy.verifiedByLookupSubject,
+              category: CATEGORIES.find((value) => value === summary?.category),
+              priority: PRIORITIES.find((value) => value === summary?.priority),
               status: parsed.data.status,
               firstResponseDueAt: parsed.data.firstResponseDueAt,
               firstRespondedAt: parsed.data.firstRespondedAt,
@@ -400,7 +433,7 @@ export function TicketsTracker({
         }
       }
     },
-    [copy.isolationForbidden, copy.isolationLogin, copy.isolationNotFound, copy.isolationUnavailable, copy.verifiedByLookupSubject],
+    [copy.isolationForbidden, copy.isolationLogin, copy.isolationNotFound, copy.isolationUnavailable, copy.verifiedByLookupSubject, summaries],
   )
 
   const handleLookupSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -727,7 +760,8 @@ export function TicketsTracker({
                     <div className="min-w-0 flex-1 space-y-1">
                       <h3 className="type-h3 text-ink [overflow-wrap:anywhere]">{ticket.subject}</h3>
                       <p className="font-mono text-xs text-ink-muted [overflow-wrap:anywhere]">
-                        {copy.ticketIdLabel}: {ticket.id}
+                        {copy.ticketIdLabel}: {formatShortTicketRef(ticket.id)}
+                        {UUID_RE.test(ticket.id) ? ` · ${ticket.id}` : ''}
                       </p>
                       {ticket.deduplicated ? <p className="text-xs text-ok">{copy.deduplicatedNotice}</p> : null}
                       {ticket.progressSynced ? <p className="text-xs text-ok">{copy.progressUpdatedNotice}</p> : null}

@@ -1,12 +1,13 @@
 'use server'
 // 编辑器的服务端动作：预览与发布复用同一静态编译器；publishAction 保持只读预检，publishReleaseAction 直连受控落库与原子静态落盘。
 import { AppError, isSiteLocale, type SiteLocale, toAppError } from '@platform/core'
+import { createPgDatabaseRepositories } from '@platform/db-repositories'
 import { isEnabledAdminLocale, MESSAGES } from '@platform/i18n'
 import { ALL_BUILTIN_THEMES, getBuiltinThemeById } from '@platform/renderer/builtin-themes'
 import { compileSinglePageForLocale, prepareCompilePlan } from '@platform/renderer/compiler'
 import { buildDemoCompileInput } from '@platform/renderer/demo-site'
 import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
-import { type ContrastProblem, coreRegistry, type PageData, type ThemeOverrides, themeOverridesSchema } from '@platform/sitespec'
+import { type ContrastProblem, coreRegistry, type PageData, type PageType, type ThemeOverrides, themeOverridesSchema } from '@platform/sitespec'
 import type { Data } from '@puckeditor/core'
 import { getLocale } from 'next-intl/server'
 import { z } from 'zod'
@@ -21,6 +22,12 @@ import { getDb } from '@/server/db'
 import { getEditLockStatus } from '@/server/editor-lifecycle'
 import { preflightEditorPublish } from '@/server/editor-publish'
 import { savedInquiryForm, withoutHiddenFields } from '@/server/inquiry-form-compile'
+import {
+  assembleMerchantSiteSpecFromDb,
+  loadConfirmedFactsForSiteSpec,
+  normalizePageDataForCompile,
+  withoutHiddenFigures,
+} from '@/server/merchant-site-compile'
 import { createHomeDraft, loadHomeDraft, loadPageDraft, type SaveDraftResult, saveDraft } from '@/server/pages'
 import { requireSession } from '@/server/session'
 import { loadSiteTheme, saveThemeOverrides } from '@/server/site-theme'
@@ -146,29 +153,170 @@ async function resolveTenantSiteLocales(
   }
 }
 
-/** 预览：优先使用库里站点主题（theme.id 与已保存覆盖项）及主站语言配置；若传入当前未保存的 overridesInput 则先校验再套用 */
-export async function previewAction(data: unknown, localeInput: unknown, overridesInput?: unknown): Promise<PreviewResult> {
+/** 预览：库里有真实商户站点时按商户自身站点规格（含已确认事实、页面、产品与导航）组装编译，仅在无库或未开通站点时回退演示站点 */
+export async function previewAction(data: unknown, localeInput: unknown, overridesInput?: unknown, pageIdInput?: unknown): Promise<PreviewResult> {
   const session = await requireSession()
   const locale = asLocale(localeInput)
   try {
     const parsed = fromPuckData(data, FULL_BLOCK_REGISTRY)
     if (!parsed.ok) return { ok: false, message: parsed.issues.join('; ') }
-    const [dbTheme, siteLocales] = await Promise.all([resolveTenantTheme(session), resolveTenantSiteLocales(session, locale)])
-    const siteSettings = siteLocales?.settings
-    let overrides: ThemeOverrides | undefined = Object.keys(dbTheme.overrides).length > 0 ? dbTheme.overrides : undefined
+
+    let hasExplicitOverrides = false
+    let explicitOverrides: ThemeOverrides | undefined
     if (overridesInput !== undefined && overridesInput !== null) {
       const o = themeOverridesSchema.safeParse(overridesInput)
       if (!o.success) return { ok: false, message: o.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ') }
-      overrides = Object.keys(o.data).length > 0 ? o.data : undefined
+      hasExplicitOverrides = true
+      explicitOverrides = Object.keys(o.data).length > 0 ? o.data : undefined
     }
+
+    let merchantDb: Awaited<ReturnType<typeof getDb>> | null = null
+    let merchantSiteContext: {
+      readonly siteId: string
+      readonly targetPage?: {
+        readonly pageId: string
+        readonly pageType: PageType
+        readonly route: string
+      }
+      readonly homePageId?: string
+      readonly homeRoute?: string
+    } | null = null
+
+    try {
+      const db = await getDb()
+      const explicitPageId = pageIdInput !== undefined && pageIdInput !== null && pageIdInput !== '' ? z.guid().safeParse(pageIdInput) : null
+      const found = await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
+        const siteRes = await tx.query<{ id: string }>(
+          `SELECT s.id
+             FROM site s
+             JOIN tenant t ON t.id = s.tenant_id
+            WHERE s.tenant_id = $1::uuid
+            ORDER BY s.created_at ASC
+            LIMIT 1`,
+          [session.tenantId],
+        )
+        const siteId = siteRes.rows[0]?.id
+        if (!siteId) return null
+
+        if (explicitPageId) {
+          if (!explicitPageId.success) return { missingExplicitPage: true as const }
+          const pgRes = await tx.query<{ id: string; site_id: string; route: string; page_type: string }>(
+            `SELECT id, site_id, route, page_type FROM page WHERE id = $1::uuid AND tenant_id = $2::uuid`,
+            [explicitPageId.data, session.tenantId],
+          )
+          const row = pgRes.rows[0]
+          if (!row) return { missingExplicitPage: true as const }
+          return {
+            siteId: row.site_id,
+            targetPage: { pageId: row.id, pageType: row.page_type as PageType, route: row.route },
+          }
+        }
+
+        const homeRes = await tx.query<{ id: string; route: string }>(
+          `SELECT id, route FROM page WHERE tenant_id = $1::uuid AND site_id = $2::uuid AND page_type = 'HOME' LIMIT 1`,
+          [session.tenantId, siteId],
+        )
+        const homeRow = homeRes.rows[0]
+        return {
+          siteId,
+          homePageId: homeRow?.id,
+          homeRoute: homeRow?.route ?? '/',
+        }
+      })
+
+      if (found && 'missingExplicitPage' in found) {
+        return { ok: false, message: 'page not found' }
+      }
+      if (found) {
+        merchantDb = db
+        merchantSiteContext = found
+      }
+    } catch {
+      // 无真实数据库或局部测试桩时回退到离线演示站点
+      merchantDb = null
+      merchantSiteContext = null
+    }
+
+    if (merchantDb && merchantSiteContext) {
+      const assembled = await assembleMerchantSiteSpecFromDb({
+        db: merchantDb,
+        session,
+        siteId: merchantSiteContext.siteId,
+        activeLocale: locale,
+        ...(merchantSiteContext.targetPage
+          ? {
+              activePage: {
+                pageId: merchantSiteContext.targetPage.pageId,
+                pageType: merchantSiteContext.targetPage.pageType,
+                route: merchantSiteContext.targetPage.route,
+                document: parsed.page,
+              },
+            }
+          : {
+              activeHomePage: parsed.page,
+              activeHomePageId: merchantSiteContext.homePageId,
+              activeHomeRoute: merchantSiteContext.homeRoute,
+            }),
+      })
+
+      const nextThemeSetting = hasExplicitOverrides
+        ? { id: assembled.siteSpec.settings.theme.id, ...(explicitOverrides ? { overrides: explicitOverrides } : {}) }
+        : assembled.siteSpec.settings.theme
+      const rawSite = {
+        ...assembled.siteSpec,
+        settings: {
+          ...assembled.siteSpec.settings,
+          theme: nextThemeSetting,
+        },
+      }
+      const site = assembled.hiddenFactIds?.size ? withoutHiddenFigures(rawSite, assembled.hiddenFactIds) : rawSite
+      const repos = createPgDatabaseRepositories(merchantDb)
+      const referencedFacts = await loadConfirmedFactsForSiteSpec({ repos, session, siteSpec: site })
+      const confirmedFacts = new Map([...(assembled.certificateFacts ?? []), ...referencedFacts])
+      const compileInput = {
+        tenantId: session.tenantId,
+        releaseId: 'preview-draft',
+        baseUrl: `https://${assembled.tenantSlug}.preview.invalid`,
+        trustLevel: assembled.trustLevel,
+        servingState: assembled.servingState,
+        today: new Date().toISOString().slice(0, 10),
+        site,
+        theme: getBuiltinThemeById(site.settings.theme.id) ?? assembled.theme,
+        confirmedFacts,
+        assets: assembled.assets,
+        omitMissingImages: true,
+        buyerPages: assembled.buyerPages,
+        ...(assembled.inquiryForm ? { inquiryForm: assembled.inquiryForm } : {}),
+        ...(assembled.enableStorefrontChat !== undefined ? { enableStorefrontChat: assembled.enableStorefrontChat } : {}),
+      }
+      const plan = prepareCompilePlan(compileInput, FULL_BLOCK_REGISTRY)
+      const targetPage = merchantSiteContext.targetPage
+        ? site.pages.find((p) => p.id === merchantSiteContext.targetPage?.pageId)
+        : site.pages.find((p) => p.type === 'HOME')
+      if (!targetPage) return { ok: false, message: 'page not found' }
+      const out = compileSinglePageForLocale(compileInput, plan, plan.validatedSettings, locale, targetPage)
+      if (!out) return { ok: false, message: 'page not compiled' }
+      const files: Record<string, { content: string }> = { [plan.hashedCssPath]: { content: plan.cssContent } }
+      if (plan.hashedInteractiveJsPath && plan.jsContent !== null) files[plan.hashedInteractiveJsPath] = { content: plan.jsContent }
+      return { ok: true, html: inlineAssets(out.html, files) }
+    }
+
+    const [dbTheme, siteLocales] = await Promise.all([resolveTenantTheme(session), resolveTenantSiteLocales(session, locale)])
+    const siteSettings = siteLocales?.settings
+    const overrides: ThemeOverrides | undefined = hasExplicitOverrides
+      ? explicitOverrides
+      : Object.keys(dbTheme.overrides).length > 0
+        ? dbTheme.overrides
+        : undefined
     const input = buildDemoCompileInput()
     const inquiryForm = savedInquiryForm(siteSettings)
+    const normalizedPreviewPage = normalizePageDataForCompile(withoutHiddenFields(parsed.page, siteSettings))
     const pages = input.site.pages.map((p) => {
       if (p.id !== DEMO_HOME_ID) return p
       const doc = p.document as { schemaVersion: number; locales: Record<string, PageData> }
-      const nextLocales: Record<string, PageData> = { ...doc.locales, [locale]: withoutHiddenFields(parsed.page, siteSettings) }
+      const nextLocales: Record<string, PageData> = { ...doc.locales, [locale]: normalizedPreviewPage }
       if (siteLocales && !nextLocales[siteLocales.defaultLocale]) {
-        nextLocales[siteLocales.defaultLocale] = withoutHiddenFields(parsed.page, siteSettings)
+        nextLocales[siteLocales.defaultLocale] = normalizedPreviewPage
       }
       return { ...p, document: { ...doc, locales: nextLocales } }
     })

@@ -1,3 +1,4 @@
+import { isAppError } from '@platform/core'
 import { jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { createMerchantProduct, createProductSchema, listMerchantProductsSnapshot } from '@/server/merchant-catalog-ledger'
@@ -29,6 +30,8 @@ export async function POST(request: Request): Promise<Response> {
     const product = await createMerchantProduct(await getDb(), auth.session, parsed.data)
     return jsonOk({ product }, 201)
   } catch (error) {
+    const specs = isAppError(error) ? (error.details as { unconfirmedSpecs?: string[] } | undefined)?.unconfirmedSpecs : undefined
+    if (specs) return jsonFailure('conflict', undefined, { reason: 'specs_unconfirmed', specs })
     return mapRouteError(error)
   }
 }

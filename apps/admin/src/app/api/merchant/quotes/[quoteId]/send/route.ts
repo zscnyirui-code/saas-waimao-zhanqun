@@ -22,9 +22,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ quo
       buyerCheckoutUrl: quote.buyerCheckoutUrl,
     })
   } catch (error) {
-    // The one refusal a member can fix: name it, so the page can say what to do.
+    // The refusals a member can fix: name them so the page can say what to do.
     if (isAppError(error) && error.message === 'all quote lines must be priced before sending') {
       return jsonFailure('conflict', 409, { reason: 'unpriced_lines' })
+    }
+    if (isAppError(error) && (error.details as { reason?: string } | undefined)?.reason === 'expired_validity') {
+      return jsonFailure('validation_failed', 422, { reason: 'expired_validity' })
     }
     return mapRouteError(error)
   }

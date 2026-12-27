@@ -1,5 +1,5 @@
 // D3-09 follow-up reminders and the D3-10 daily send counter. A reply that went out 3, 7 or 14 days ago with nothing after it
-// gets one FOLLOW_UP task (idempotent per reply and stage); the list is brought up to date when the member opens Inquiries.
+// gets one FOLLOW_UP task unless the buyer has written since (idempotent per reply and stage); the list is brought up to date when the member opens Inquiries.
 import { AppError } from '@platform/core'
 import type { Db } from '@platform/db'
 import type { AdminSession } from '@/server/session'
@@ -74,6 +74,8 @@ export function syncFollowUps(db: Db, session: AdminSession): Promise<FollowUpSn
            JOIN inquiry i ON i.tenant_id = app_tenant_id() AND i.id = l.inquiry_id
           WHERE l.sent_at <= now() - interval '3 days' AND coalesce(l.mail_status, '') NOT IN ('QUEUED', 'COMPLAINED')
             AND i.is_test = false AND i.status NOT IN ('WON', 'LOST', 'SPAM')
+            AND NOT EXISTS (SELECT 1 FROM inbound_message b WHERE b.tenant_id = app_tenant_id() AND b.inquiry_id = l.inquiry_id
+                              AND NOT b.automatic AND b.received_at > l.sent_at)
             AND (NOT $1::boolean OR i.assignee_id = app_user_id())
             AND NOT EXISTS (SELECT 1 FROM task k WHERE k.tenant_id = i.tenant_id AND k.status = 'DONE'
                               AND k.idempotency_key LIKE 'followup:' || l.id::text || ':%')

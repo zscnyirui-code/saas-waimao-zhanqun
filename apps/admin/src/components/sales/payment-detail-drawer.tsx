@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
 import { cn } from '@/lib/utils'
 import type { PaymentCopy } from './payment-messages'
-import { formatExactMinorAmount, formatUtcTimestamp, type PaymentRequestViewItem, resolveSettlementEnvironment } from './payment-model'
+import { formatExactMinorAmount, formatUtcTimestamp, type PaymentRequestViewItem, resolveSettlementEnvironment, shownPaymentStatus } from './payment-model'
 import { PaymentEnvironmentBadge, PaymentStatusBadge } from './payment-status-badge'
 
 export interface VerifiedLiveStatusPatch {
@@ -160,7 +160,7 @@ export function PaymentDetailDrawer({ item, copy, onOpenChange, onReturnFocus, o
               <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
                 <section data-payment-drawer-honesty={env} className={cn('space-y-1.5 rounded-[var(--radius-card)] border p-4', honestyToneClass)}>
                   <div className="flex flex-wrap items-center gap-2">
-                    <PaymentStatusBadge status={item.status} method={item.method} livemode={item.livemode} copy={copy} />
+                    <PaymentStatusBadge status={shownPaymentStatus(item)} method={item.method} livemode={item.livemode} copy={copy} />
                     <PaymentEnvironmentBadge method={item.method} livemode={item.livemode} copy={copy} />
                   </div>
                   <h3 className="type-h3 pt-1 text-current">{copy.drawer.honestyHeading[env]}</h3>
@@ -193,7 +193,7 @@ export function PaymentDetailDrawer({ item, copy, onOpenChange, onReturnFocus, o
                   <DataRow label={copy.drawer.fields.livemodeState} value={livemodeText} />
                   <DataRow
                     label={copy.drawer.fields.status}
-                    value={<PaymentStatusBadge status={item.status} method={item.method} livemode={item.livemode} copy={copy} />}
+                    value={<PaymentStatusBadge status={shownPaymentStatus(item)} method={item.method} livemode={item.livemode} copy={copy} />}
                   />
                   <DataRow label={copy.drawer.fields.expiresAt} value={formatUtcTimestamp(item.expiresAtIso)} />
                   <DataRow

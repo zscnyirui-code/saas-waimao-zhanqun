@@ -1,6 +1,7 @@
+import { headers } from 'next/headers'
 import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
-import { loadF7CompliantOutreachWorkspace } from '@/server/d6-f7-operations-pg'
+import { derivePublicOriginFromHeaders, loadF7CompliantOutreachWorkspace } from '@/server/d6-f7-operations-pg'
 import { memberRole } from '@/server/member-may'
 import { requireSession } from '@/server/session'
 
@@ -44,6 +45,14 @@ function describeOutreachBanner(
         ? 'Nothing was sent: the recipient country rules require your company postal address, and none is saved yet.'
         : '本次未发送：收件人所在国的规则要求邮件带上贵公司的通信地址，目前尚未填写。',
       link: { href: '/settings/profile-brand', label: isEn ? 'Add the company address' : '填写公司地址' },
+    }
+  }
+  if (errorCode === 'unsubscribe_public_origin_unconfigured') {
+    return {
+      tone: 'warn',
+      text: isEn
+        ? 'Nothing was sent: a resolvable public admin domain is required to sign working 1-click unsubscribe links (localhost and test hosts are refused).'
+        : '本次未发送：生成买家可访问的一键退订链接需要配置可解析的公网管理端域名（拒绝使用本地或测试域名外发）。',
     }
   }
   if (errorCode === 'all_recipients_already_sent') {
@@ -107,9 +116,15 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
   const viewer = (await memberRole(session)) === 'VIEWER'
   // 只读成员：所有提交表单整个不渲染
   const ActionForm = (viewer ? () => null : 'form') as 'form'
+  let requestOrigin: string | null = null
+  try {
+    requestOrigin = derivePublicOriginFromHeaders(await headers())
+  } catch {
+    requestOrigin = null
+  }
   const [locale, workspace, resolvedParams] = await Promise.all([
     getLocale(),
-    loadF7CompliantOutreachWorkspace(session),
+    loadF7CompliantOutreachWorkspace(session, requestOrigin),
     props?.searchParams ? props.searchParams : Promise.resolve(undefined),
   ])
   const isEn = locale === 'en'

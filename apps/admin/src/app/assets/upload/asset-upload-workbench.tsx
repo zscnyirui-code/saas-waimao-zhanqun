@@ -338,6 +338,7 @@ export function AssetUploadWorkbench({ locale, initialContext, maxFileSizeBytes 
           return
         }
 
+        let stored = classification.asset
         if (classification.uploadUrl) {
           updateQueueEntry(entry.queueId, (prev) => ({
             ...prev,
@@ -366,15 +367,18 @@ export function AssetUploadWorkbench({ locale, initialContext, maxFileSizeBytes 
             }))
             return
           }
+          // location data is removed on the server, so the stored file may have another digest than the one chosen
+          const saved = (await putResponse.json().catch(() => null)) as { storedSha256?: string } | null
+          if (saved?.storedSha256) stored = { ...stored, fingerprint: `sha256-${saved.storedSha256}` }
         }
 
         setStorageConnection('connected')
-        registerCatalogAsset(classification.asset)
+        registerCatalogAsset(stored)
         updateQueueEntry(entry.queueId, (prev) => ({
           ...prev,
           status: 'uploaded',
           progress: 100,
-          uploadedAssetRef: classification.asset.assetRef,
+          uploadedAssetRef: stored.assetRef,
           errorCode: undefined,
           errorDetail: null,
         }))

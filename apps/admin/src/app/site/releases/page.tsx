@@ -8,6 +8,7 @@ import { getDb } from '@/server/db'
 import { memberMay } from '@/server/member-may'
 import { readScheduledPublishes, type ScheduledPublishView } from '@/server/scheduled-publish'
 import { requireSession } from '@/server/session'
+import { loadSiteOverview } from '@/server/site-overview'
 import { listSiteReleasesSnapshot } from '@/server/site-releases'
 import en from '../messages/en.json'
 import zhCN from '../messages/zh-CN.json'
@@ -28,6 +29,7 @@ export default async function SiteReleasesPage() {
 
   let initialSnapshot: SiteReleasesSnapshotView | null = null
   let initialSchedule: ScheduledPublishView | null = null
+  let outdatedNotice: string | null = null
   if (hasConfiguredDatabaseUrl() && isValidUuid(session.tenantId) && isValidUuid(session.userId)) {
     try {
       initialSnapshot = await listSiteReleasesSnapshot(await getDb(), session)
@@ -39,6 +41,8 @@ export default async function SiteReleasesPage() {
     } catch {
       initialSchedule = null
     }
+    const overview = await loadSiteOverview(await getDb(), session).catch(() => null)
+    if (overview?.outdatedTemplates && !overview.offline) outdatedNotice = (locale === 'en' ? en : zhCN).overview.status.outdatedTemplates
   }
 
   return (
@@ -79,7 +83,13 @@ export default async function SiteReleasesPage() {
           </div>
         </section>
 
-        <SiteReleasesConsole locale={locale} initialSnapshot={initialSnapshot} initialSchedule={initialSchedule} canPublish={canPublish} />
+        <SiteReleasesConsole
+          locale={locale}
+          initialSnapshot={initialSnapshot}
+          initialSchedule={initialSchedule}
+          canPublish={canPublish}
+          outdatedNotice={outdatedNotice}
+        />
       </div>
     </AppShell>
   )

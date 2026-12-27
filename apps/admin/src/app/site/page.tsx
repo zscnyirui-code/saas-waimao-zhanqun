@@ -45,15 +45,34 @@ export default async function SiteOverviewPage() {
           <p className="type-body text-ink-muted">{copy.subtitle}</p>
         </header>
 
+        {overview?.outdatedTemplates && !overview.offline ? (
+          <p data-outdated-templates="" role="status" className="rounded-[var(--radius-card)] border border-line bg-warn-soft p-4 text-sm text-warn">
+            {copy.status.outdatedTemplates}{' '}
+            <Link href="/site/releases" className="font-medium underline">
+              {copy.status.republish}
+            </Link>
+          </p>
+        ) : null}
+
         {overview ? (
           <section
-            data-site-state={overview.live ? 'live' : 'draft'}
+            data-site-state={overview.offline ? 'offline' : overview.live ? 'live' : 'draft'}
             className="flex flex-col gap-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)] sm:flex-row sm:items-center sm:justify-between"
           >
             <div className="min-w-0 space-y-2">
-              <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${overview.live ? 'bg-ok-soft text-ok' : 'bg-warn-soft text-warn'}`}>
-                {overview.live ? copy.status.live : copy.status.draft}
+              <span
+                className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${overview.live && !overview.offline ? 'bg-ok-soft text-ok' : 'bg-warn-soft text-warn'}`}
+              >
+                {overview.offline ? copy.status.offline : overview.live ? copy.status.live : copy.status.draft}
               </span>
+              {overview.offline ? (
+                <p role="status" className="text-sm text-danger">
+                  {copy.status.offlineNotice}{' '}
+                  <Link href="/settings/enforcement" className="font-medium underline">
+                    {copy.status.offlineDetails}
+                  </Link>
+                </p>
+              ) : null}
               <dl className="space-y-1 text-sm">
                 <div className="flex flex-wrap gap-x-2">
                   <dt className="text-ink-muted">{overview.live ? copy.status.address : copy.status.futureAddress}</dt>
@@ -91,7 +110,7 @@ export default async function SiteOverviewPage() {
                 </div>
               </dl>
             </div>
-            {overview.live && overview.hostname ? (
+            {overview.live && !overview.offline && overview.hostname ? (
               <Button asChild variant="outline" className="min-h-11 w-full sm:w-auto">
                 <a href={`https://${overview.hostname}`} target="_blank" rel="noopener">
                   {copy.status.visit}

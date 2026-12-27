@@ -17,6 +17,7 @@ import type { Db } from '@platform/db'
 import { createPgDatabaseRepositories, type PgSiteReleaseSummary } from '@platform/db-repositories'
 import { readMemberTenantState } from '@platform/db-repositories/member-tenant-state'
 import { isEnabledAdminLocale } from '@platform/i18n'
+import { PAGE_TEMPLATE_VERSION } from '@platform/renderer'
 import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
 import { isValidRoute, normalizeStoredPage, PAGE_TYPES, type PageData, type PageType, SITESPEC_SCHEMA_VERSION } from '@platform/sitespec'
 import { getLocale } from 'next-intl/server'
@@ -24,6 +25,7 @@ import { demoHomePage, type EditorLocale, requiredBlockIdsOf } from '@/app/edito
 import { assertFactBindingsUnchanged, assertRequiredBlocksKept, type FactBinding, fromPuckData } from '@/editor/puck-data'
 import { deepEqual } from '@/editor/tree'
 import { loadLiveSiteContent } from '@/server/brand-publish'
+import { buildOnLiveRelease } from '@/server/campaign-release'
 import { getDb } from '@/server/db'
 import { checkPublishPermissionAndLegalGate, evaluateTenantLegalPublishGateInTx, type PendingLegalDocItem } from '@/server/legal-resign-gate'
 import {
@@ -36,6 +38,7 @@ import {
   getConfiguredStorefrontPublishTarget,
   getDefaultStorefrontPublishBundle,
   loadConfirmedFactsForSiteSpec,
+  normalizePageDataForCompile,
   resetDefaultStorefrontPublishBundle,
   resolveEffectiveStorefrontPublishTarget,
   type StorefrontPublishTarget,
@@ -148,46 +151,6 @@ function isSupportedEditorPublishPage(rawPageType: string, route: string): rawPa
   if (UNSUPPORTED_EDITOR_PUBLISH_PAGE_TYPES.has(rawPageType)) return false
   if (route.includes(':slug')) return false
   return isValidRoute(route, rawPageType as PageType)
-}
-
-function normalizeBlockItemForCompile(item: PageData['content'][number]): PageData['content'][number] {
-  if (!item || typeof item !== 'object' || typeof item.type !== 'string') return item
-  const def = FULL_BLOCK_REGISTRY.get(item.type)
-  const rawProps = item.props && typeof item.props === 'object' ? (item.props as Record<string, unknown>) : {}
-  const { id, _v, _variant, ...rest } = rawProps
-  const version = typeof _v === 'number' ? _v : (def?.version ?? 1)
-  const parsed = def ? def.props.safeParse(rest) : null
-  const normalizedRest: Record<string, unknown> = parsed?.success ? { ...(parsed.data as Record<string, unknown>) } : { ...rest }
-  for (const slot of def?.slots ?? []) {
-    const children = normalizedRest[slot]
-    if (Array.isArray(children)) {
-      normalizedRest[slot] = children.map((child) => normalizeBlockItemForCompile(child as PageData['content'][number]))
-    }
-  }
-  return {
-    ...item,
-    props: {
-      ...normalizedRest,
-      ...(id !== undefined ? { id } : {}),
-      _v: version,
-      ...(_variant !== undefined ? { _variant } : {}),
-    } as PageData['content'][number]['props'],
-  }
-}
-
-function normalizePageDataForCompile(doc: PageData): PageData {
-  const rawZones = (doc as { zones?: Record<string, PageData['content']> }).zones
-  const normalizedZones =
-    rawZones && typeof rawZones === 'object'
-      ? Object.fromEntries(
-          Object.entries(rawZones).map(([zoneKey, items]) => [zoneKey, Array.isArray(items) ? items.map(normalizeBlockItemForCompile) : items]),
-        )
-      : undefined
-  return {
-    ...doc,
-    content: Array.isArray(doc.content) ? doc.content.map(normalizeBlockItemForCompile) : [],
-    ...(normalizedZones ? { zones: normalizedZones } : {}),
-  }
 }
 
 function parseApprovedHomePagesFromSpec(specJson: unknown): Map<SiteLocale, ApprovedLiveHomeEntry> {
@@ -958,16 +921,15 @@ export async function runPublishRelease(
     }
 
     const live = options?.onlyTargetPage ? await loadLiveSiteContent(db, session, siteId) : null
-    if (options?.onlyTargetPage && !live) {
-      return {
-        ok: false,
-        code: 'live_site_required',
-        message:
-          ui === 'en'
-            ? 'Publish the site first: publishing this page alone would put unpublished changes live with it.'
-            : '请先发布一次网站：现在单独发布这个页面，会把还没发布的改动一起带上线。',
-      }
+    const siteFirst: PublishReleaseResult = {
+      ok: false,
+      code: 'live_site_required',
+      message:
+        ui === 'en'
+          ? 'Publish the site first: publishing this page alone would put unpublished changes live with it.'
+          : '请先发布一次网站：现在单独发布这个页面，会把还没发布的改动一起带上线。',
     }
+    if (options?.onlyTargetPage && !live) return siteFirst
 
     const storefrontTarget = resolveEffectiveStorefrontPublishTarget(options?.storefrontTarget)
     if (!storefrontTarget) {
@@ -994,16 +956,13 @@ export async function runPublishRelease(
       ...new Set([
         defaultLocale,
         locale,
+        // a landing page goes live in the languages it is written in; the other languages of the site stay as they are
         ...(live
-          ? live.locales.filter(isSiteLocale)
+          ? live.locales.filter(isSiteLocale).filter((l) => fallbackAllowed(l) || (activePageId && live.pages.get(activePageId)?.locales[l]))
           : liveHomeCtx.enabledLocales.filter((l) => fallbackAllowed(l) || liveHomeCtx.approvedLiveHomeByLocale.has(l))),
       ]),
     ]
-    const untranslated = await untranslatedPages(
-      db,
-      session,
-      publishLocales.filter((l) => l !== defaultLocale && !fallbackAllowed(l)),
-    )
+    const untranslated = await untranslatedPages(db, session, live ? [] : publishLocales.filter((l) => l !== defaultLocale && !fallbackAllowed(l)))
     if (untranslated.length > 0) {
       const list = untranslated.map((u) => `${u.route} (${u.locale})`).join(', ')
       return {
@@ -1042,8 +1001,12 @@ export async function runPublishRelease(
           }),
     })
 
-    const assembled = live
-      ? rawAssembled
+    const onLive = live
+      ? await buildOnLiveRelease({ db, session, siteId, route: activeRoute ?? '/', assembled: rawAssembled, target: storefrontTarget, locales: live.locales })
+      : null
+    if (live && !onLive) return siteFirst
+    const assembled = onLive
+      ? onLive.assembled
       : reconcileAssembledHomeLocales({
           assembled: rawAssembled,
           activeLocale: locale,
@@ -1063,6 +1026,9 @@ export async function runPublishRelease(
       pageId: activePageId ?? null,
       route: activeRoute ?? '/',
       ...(activeDraftVersion !== undefined ? { draftVersion: activeDraftVersion } : {}),
+      pageTemplates: PAGE_TEMPLATE_VERSION,
+      theme: assembled.visualSnapshot.theme,
+      brand: assembled.visualSnapshot.brand,
       pages: assembled.authoredSpecPages,
       ...(assembled.releaseSite ? { site: assembled.releaseSite } : {}),
       ...(assembled.generatedCatalogPages.length > 0 ? { catalogPages: assembled.generatedCatalogPages } : {}),
@@ -1084,13 +1050,13 @@ export async function runPublishRelease(
       tenantId: session.tenantId,
       userId: session.userId,
       defaultLocale: assembled.defaultLocale,
-      locales: assembled.locales,
+      locales: live ? live.locales : assembled.locales,
       specJson,
       factCheckJson: { ok: true, checkedAt: checkedAtIso, locale },
       storagePrefix,
       beforeCommitLive: async (liveCandidate) => {
         await compileAndCutoverStorefrontRelease({
-          target: storefrontTarget,
+          target: onLive?.target ?? storefrontTarget,
           repos,
           session,
           releaseId: liveCandidate.releaseId,

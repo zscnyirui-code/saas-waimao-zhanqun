@@ -87,7 +87,7 @@ export async function GET(request: Request, context: { readonly params: Promise<
       }>(
         `SELECT c.id::text AS id,
                 c.tags,
-                coalesce(co.name, '—') AS company,
+                coalesce(nullif(btrim(co.name), ''), inq_co.buyer_company, '—') AS company,
                 c.name AS contact_name,
                 CASE WHEN $4::boolean THEN NULL ELSE c.email END AS email,
                 c.country,
@@ -99,6 +99,18 @@ export async function GET(request: Request, context: { readonly params: Promise<
                 c.updated_at
            FROM contact c
            LEFT JOIN company co ON co.tenant_id = c.tenant_id AND co.id = c.company_id
+           LEFT JOIN LATERAL (
+             SELECT nullif(btrim(iq.buyer_company), '') AS buyer_company
+               FROM inquiry iq
+              WHERE iq.tenant_id = c.tenant_id
+                AND nullif(btrim(iq.buyer_company), '') IS NOT NULL
+                AND (
+                  iq.contact_id = c.id
+                  OR (c.email IS NOT NULL AND lower(iq.buyer_email) = c.email)
+                )
+              ORDER BY (iq.contact_id = c.id) DESC, iq.received_at DESC, iq.id DESC
+              LIMIT 1
+           ) inq_co ON true
            LEFT JOIN LATERAL (
              SELECT NULLIF(al.metadata->>'fromMemberId', '')::uuid AS from_user_id,
                     NULLIF(al.metadata->>'toMemberId', '')::uuid AS to_user_id,

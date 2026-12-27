@@ -25,6 +25,22 @@
     "activeCapCeilingLabel": "Highest Effective Task Cap",
     "activeCapCeilingHint": "Includes single-task caps raised after confirmation"
   },
+  "policy": {
+    "sectionTitle": "Single-Task Confirmation Threshold & Daily Automation Caps",
+    "sectionSubtitle": "Saved directly to your workspace wallet ledger and enforced before metered tasks execute (leave blank or enter 0 for no cap).",
+    "singleTaskThresholdLabel": "Single-Task Confirmation Threshold (CNY)",
+    "singleTaskThresholdPlaceholder": "e.g., 50.00",
+    "dailyInquiryCapLabel": "Daily Inquiry Handling Cap (CNY)",
+    "dailyInquiryCapPlaceholder": "e.g., 200.00",
+    "dailySiteChatCapLabel": "Daily Site Chat Cap (CNY)",
+    "dailySiteChatCapPlaceholder": "e.g., 150.00",
+    "saveBtn": "Save Cost-Cap Policy",
+    "savingBtn": "Saving...",
+    "savedStatus": "Cost-cap policy saved to workspace ledger and active immediately.",
+    "saveError": "Unable to save cost-cap policy. Please retry.",
+    "invalidAmountError": "Enter a valid non-negative amount with up to two decimal places.",
+    "readOnlyHint": "Read-only role: only workspace owners or finance members can update cost-cap thresholds."
+  },
   "preflight": {
     "sectionTitle": "Preflight 1.5x Cost-Cap Threshold Evaluator",
     "sectionSubtitle": "Enter a planned batch task's original budget and estimated total cost in CNY to evaluate exact minor-unit 1.5x circuit-breaker thresholds and verify confirmation, pause, and honest receipt flows.",

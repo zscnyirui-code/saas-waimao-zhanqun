@@ -1,4 +1,5 @@
 import type { Db, Tx } from '@platform/db'
+import { visibleInquirySql } from './own-inquiry-sql'
 import type { AdminSession } from './session'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -40,6 +41,8 @@ export interface AdminHomeLiveSnapshot {
     readonly defaultLocale: string
     readonly primaryHostname: string | null
     readonly liveReleaseCount: number
+    /** Pages were generated or edited, published or not. */
+    readonly hasDraft: boolean
     readonly productCount: number
   }
   readonly recentInquiries: readonly HomeRecentInquiryItem[]
@@ -82,9 +85,8 @@ export async function loadAdminHomeLiveSnapshot(db: Db, session: AdminSession): 
         `SELECT
            count(*) FILTER (WHERE created_at >= now() - interval '7 days')::int AS inq_7d,
            count(*)::int AS inq_all,
-           count(*) FILTER (WHERE NOT EXISTS (
-             SELECT 1 FROM inquiry_event e WHERE e.tenant_id = inquiry.tenant_id AND e.inquiry_id = inquiry.id AND e.type IN ('REPLIED', 'ARCHIVED')
-           ))::int AS unreplied
+           count(*) FILTER (WHERE first_replied_at IS NULL AND NOT is_test AND status IN ('NEW', 'IN_PROGRESS')
+             AND ${visibleInquirySql('inquiry')})::int AS unreplied
          FROM inquiry
          WHERE tenant_id = $1`,
         [session.tenantId],
@@ -156,6 +158,9 @@ export async function loadAdminHomeLiveSnapshot(db: Db, session: AdminSession): 
            s.default_locale,
            (SELECT d.hostname FROM site_domain d WHERE d.tenant_id = $1 ORDER BY d.is_primary DESC, d.created_at ASC LIMIT 1) AS hostname,
            (SELECT count(*)::int FROM site_release r WHERE r.tenant_id = $1 AND r.status = 'LIVE') AS live_releases,
+           -- generating writes pages only; the untouched starter home page a signup gets is not a draft yet
+           (EXISTS (SELECT 1 FROM page pg WHERE pg.tenant_id = $1 AND (pg.page_type <> 'HOME' OR pg.draft_version > 1))
+             OR EXISTS (SELECT 1 FROM site_spec_version v WHERE v.tenant_id = $1)) AS has_draft,
            (SELECT count(*)::int FROM product p WHERE p.tenant_id = $1) AS product_count
          FROM site s
          WHERE s.tenant_id = $1
@@ -167,6 +172,7 @@ export async function loadAdminHomeLiveSnapshot(db: Db, session: AdminSession): 
           defaultLocale: 'en',
           primaryHostname: null as string | null,
           liveReleaseCount: 0,
+          hasDraft: false,
           productCount: 0,
         },
         (rows) =>
@@ -177,6 +183,7 @@ export async function loadAdminHomeLiveSnapshot(db: Db, session: AdminSession): 
                 defaultLocale: String(rows[0].default_locale ?? 'en'),
                 primaryHostname: typeof rows[0].hostname === 'string' ? rows[0].hostname : null,
                 liveReleaseCount: Number(rows[0].live_releases ?? 0),
+                hasDraft: rows[0].has_draft === true,
                 productCount: Number(rows[0].product_count ?? 0),
               }
             : {
@@ -185,6 +192,7 @@ export async function loadAdminHomeLiveSnapshot(db: Db, session: AdminSession): 
                 defaultLocale: 'en',
                 primaryHostname: null,
                 liveReleaseCount: 0,
+                hasDraft: false,
                 productCount: 0,
               },
       )

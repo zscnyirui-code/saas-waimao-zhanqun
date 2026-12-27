@@ -12,6 +12,7 @@ import {
   consumeMerchantRecoveryCodeInDb,
   createMerchantSessionInDb,
   findMerchantUserByEmailInDb,
+  findSuspendedMerchantWorkspaceInDb,
   getMerchantLoginLockStatusInDb,
   readMerchantSessionInDb,
   recordMerchantLoginEventInDb,
@@ -178,7 +179,7 @@ export function isLoginAvailable(): boolean {
 
 function assertAvailable(): void {
   if (!isLoginAvailable()) {
-    throw new AppError('forbidden', '当前运行档位未配置 PostgreSQL 真实身份认证仓储，拒绝降级到本机内存登录（M-A1）')
+    throw new AppError('forbidden', 'PostgreSQL authentication repository is not configured for the active deployment profile')
   }
 }
 
@@ -233,7 +234,7 @@ export async function startEmailLogin(email: string): Promise<{ challengeId: str
   assertAvailable()
   const normalized = normalizeEmail(email)
   if (normalized.length > MAX_EMAIL_LENGTH || !EMAIL_RE.test(normalized)) {
-    throw new AppError('invalid_input', '邮箱格式不对')
+    throw new AppError('invalid_input', 'Invalid email address format')
   }
 
   const pgBackend = await resolveActivePgBackend()
@@ -265,7 +266,9 @@ export async function completeEmailLogin(
     readonly ip?: string | null
     readonly invite?: string | null
     /** Told why a CORRECT code still signs nobody in. Never called for a wrong or spent code. */
-    readonly onRefused?: (refusal: { reason: 'noAccount' } | { reason: 'locked'; lockedUntil: string | null }) => void
+    readonly onRefused?: (
+      refusal: { reason: 'noAccount' } | { reason: 'suspended'; category: string } | { reason: 'locked'; lockedUntil: string | null },
+    ) => void
   } = {},
 ): Promise<{ token: string; tenantId: string; userId: string; email: string; requiresMfa?: boolean } | null> {
   assertAvailable()
@@ -333,7 +336,8 @@ export async function completeEmailLogin(
         method: 'EMAIL_CODE',
         failureReason: 'account_not_found',
       })
-      client.onRefused?.({ reason: 'noAccount' })
+      const suspended = await findSuspendedMerchantWorkspaceInDb(pgBackend.db, { email: rec.email })
+      client.onRefused?.(suspended ? { reason: 'suspended', category: suspended.category } : { reason: 'noAccount' })
       return null
     }
 
@@ -464,6 +468,18 @@ export async function completeAdminSecondFactor(input: {
     }
   }
   return consumed.reason === 'locked' ? { ok: false, reason: 'locked', lockedUntil: consumed.lockedUntil } : { ok: false, reason: consumed.reason }
+}
+
+export async function hasPendingSecondFactorSession(token: string | undefined | null): Promise<boolean> {
+  if (!isLoginAvailable() || typeof token !== 'string' || token.length === 0 || token.length > 256) return false
+  const pgBackend = await resolveActivePgBackend()
+  if (!pgBackend) return false
+  const pending = await readMerchantSessionInDb(pgBackend.db, {
+    token,
+    allowPendingMfa: true,
+    touchIdle: false,
+  })
+  return Boolean(pending?.requiresMfa)
 }
 
 export async function readSession(token: string | undefined | null): Promise<{ tenantId: string; userId: string } | null> {

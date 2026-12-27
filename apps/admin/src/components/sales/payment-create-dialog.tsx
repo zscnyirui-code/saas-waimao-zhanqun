@@ -103,6 +103,15 @@ export function PaymentCreateDialog({
 
   const depositCopy = getDepositCopy(locale)
   const selectedQuote = issuedQuotes.find((q) => q.id === selectedQuoteId)
+  // A transfer can only go to the account on the quote, so no other one is offered
+  const quoteAccountId = selectedQuote?.payoutAccountId
+  const offeredAccounts = quoteAccountId === undefined ? channels.payoutAccounts : channels.payoutAccounts.filter((a) => a.id === quoteAccountId)
+  const accountProblem =
+    quoteAccountId === null
+      ? copy.createDialog.submitFailedPayoutMissing
+      : quoteAccountId !== undefined && offeredAccounts.length === 0
+        ? copy.createDialog.submitFailedPayoutInactive
+        : null
   const canSplit = selectedQuote !== undefined && (selectedQuote.milestoneCount ?? 1) <= 1 && !plannedQuoteIds.has(selectedQuote.id)
   const split = canSplit ? splitDeposit(selectedQuote.totalMinor, depositPercent.trim()) : null
 
@@ -150,7 +159,8 @@ export function PaymentCreateDialog({
     if (method === 'PSP' && isUuidText(pspConnectionId)) {
       payload.pspConnectionId = pspConnectionId
     } else if (method === 'BANK_TRANSFER') {
-      if (isUuidText(payoutAccountId)) payload.payoutAccountId = payoutAccountId
+      const chosen = quoteAccountId ?? payoutAccountId
+      if (isUuidText(chosen)) payload.payoutAccountId = chosen
       if (trimmedRef) payload.transferReference = trimmedRef
     } else if (method === 'PAYMENT_LINK') {
       if (paymentLinkSelection !== '__custom__' && isUuidText(paymentLinkSelection)) {
@@ -185,22 +195,54 @@ export function PaymentCreateDialog({
         code?: string
         error?: string
         reason?: string
+        allowedDomains?: string[]
         paymentRequest?: PaymentRequestViewItem
       }
 
       if (!res.ok || !data.paymentRequest) {
         const errCode = data.code ?? data.error ?? ''
+        const allowedHosts = (Array.isArray(data.allowedDomains) && data.allowedDomains.length > 0 ? data.allowedDomains : channels.enabledLinkDomains).join(
+          ', ',
+        )
         if (data.reason === 'payment_plan_changed') {
           setErrorMessage(depositCopy.planChanged)
         } else if (data.reason === 'payment_link_host_not_allowed') {
           const host = /^https:\/\/([^/?#]+)/i.exec(paymentLinkUrl.trim())?.[1]?.toLowerCase() ?? ''
           setErrorMessage(copy.createDialog.paymentLinkHostRefused.replace('{host}', host))
+        } else if (data.reason === 'payment_link_domain_not_allowlisted') {
+          setErrorMessage(
+            allowedHosts ? `${copy.createDialog.submitFailedLinkNotAllowlisted} ${allowedHosts}` : copy.createDialog.submitFailedNoAllowlistedDomains,
+          )
+        } else if (data.reason === 'no_payment_link_domains_configured') {
+          setErrorMessage(copy.createDialog.submitFailedNoAllowlistedDomains)
+        } else if (data.reason === 'payment_link_not_https' || data.reason === 'payment_link_missing') {
+          setErrorMessage(copy.createDialog.submitFailedLinkNotHttps)
+        } else if (data.reason === 'payment_link_inactive') {
+          setErrorMessage(copy.createDialog.submitFailedLinkInactive)
+        } else if (data.reason === 'quote_not_issued' || data.reason === 'quote_not_active') {
+          setErrorMessage(copy.createDialog.submitFailedQuoteNotIssued)
+        } else if (data.reason === 'quote_expired') {
+          setErrorMessage(copy.createDialog.submitFailedQuoteExpired)
+        } else if (data.reason === 'quote_withdrawn') {
+          setErrorMessage(copy.createDialog.submitFailedQuoteWithdrawn)
+        } else if (data.reason === 'psp_not_connected') {
+          setErrorMessage(copy.createDialog.submitFailedPspNotConnected)
+        } else if (data.reason === 'payout_account_missing') {
+          setErrorMessage(copy.createDialog.submitFailedPayoutMissing)
+        } else if (data.reason === 'payout_account_inactive') {
+          setErrorMessage(copy.createDialog.submitFailedPayoutInactive)
+        } else if (data.reason === 'payout_account_mismatch') {
+          setErrorMessage(copy.createDialog.submitFailedPayoutMismatch)
+        } else if (data.reason === 'duplicate_active_request' || data.reason === 'payment_request_exists') {
+          setErrorMessage(copy.createDialog.submitFailedDuplicateRequest)
+        } else if (data.reason === 'invalid_milestone_plan') {
+          setErrorMessage(copy.createDialog.submitFailedInvalidMilestones)
+        } else if (data.reason === 'forbidden' || errCode === 'forbidden') {
+          setErrorMessage(copy.createDialog.submitFailedForbidden)
         } else if (errCode === 'conflict') {
           setErrorMessage(copy.createDialog.submitFailedConflict)
         } else if (errCode === 'precondition_failed') {
           setErrorMessage(copy.createDialog.submitFailedPrecondition)
-        } else if (errCode === 'forbidden') {
-          setErrorMessage(copy.createDialog.submitFailedForbidden)
         } else {
           setErrorMessage(copy.createDialog.submitFailedGeneric)
         }
@@ -412,15 +454,19 @@ export function PaymentCreateDialog({
               <label htmlFor={payoutSelectId} className="type-body-strong text-ink">
                 {copy.createDialog.payoutAccountLabel}
               </label>
-              {channels.payoutAccounts.length > 0 ? (
+              {accountProblem ? (
+                <p data-payout-problem="" className="rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft px-3 py-2 text-xs text-warn">
+                  {accountProblem}
+                </p>
+              ) : channels.payoutAccounts.length > 0 ? (
                 <select
                   id={payoutSelectId}
                   name="payoutAccountId"
-                  value={payoutAccountId}
+                  value={quoteAccountId ?? payoutAccountId}
                   onChange={(e) => setPayoutAccountId(e.target.value)}
                   className="min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
                 >
-                  {channels.payoutAccounts.map((acc) => (
+                  {offeredAccounts.map((acc) => (
                     <option key={acc.id} value={acc.id}>
                       {`${acc.bankName} · ${acc.currency} (•••• ${acc.accountLast4})`}
                     </option>

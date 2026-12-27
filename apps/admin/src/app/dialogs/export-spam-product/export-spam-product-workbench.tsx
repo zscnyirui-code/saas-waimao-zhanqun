@@ -543,11 +543,16 @@ export function ExportSpamProductWorkbench({
     setLifecycleSubmitting(true)
     try {
       if (action === 'DELETE') {
-        const res = await fetch(`/api/merchant/products/${product.rawId}`, {
+        let res = await fetch(`/api/merchant/products/${product.rawId}`, {
           method: 'DELETE',
           headers: { Accept: 'application/json' },
         })
-        // 405: the product route has no delete handler, so retrying can never succeed.
+        if (res.status === 405) {
+          res = await fetch(`/api/merchant/products/${product.rawId}/basic`, {
+            method: 'DELETE',
+            headers: { Accept: 'application/json' },
+          })
+        }
         if (res.status === 404 || res.status === 405 || res.status === 501 || res.status === 503) {
           setLifecycleTarget(null)
           setProductDeleteUnconnected(true)
@@ -555,7 +560,7 @@ export function ExportSpamProductWorkbench({
           return
         }
         if (!res.ok) {
-          setLifecycleErrors({ submit: 'SUBMIT_FAILED' })
+          setLifecycleErrors({ submit: res.status === 403 ? 'FORBIDDEN' : 'SUBMIT_FAILED' })
           return
         }
         setProductDeleteUnconnected(false)

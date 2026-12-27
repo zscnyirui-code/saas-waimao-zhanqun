@@ -4,6 +4,7 @@ import type { Db, Queryable } from '@platform/db'
 import { RESERVED_WORKSPACE_SLUGS } from '@/app/signup/signup-model'
 import { getDefaultStorefrontPublishBundle } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
+import { stripLocation } from '@/server/strip-location'
 import { CONTENT_LOCK_SQL, InfectedUpload, screenUpload, VIRUS_REASON } from '@/server/virus-scan'
 
 export const BRAND_TONES = ['TECHNICAL', 'INDUSTRIAL', 'PREMIUM', 'FRIENDLY'] as const
@@ -78,7 +79,7 @@ export class BrandFailure extends Error {
 }
 
 /** By content, not by link: a logo sent as a file has no source_file of its own. */
-const NOT_REFUSED = `NOT EXISTS (SELECT 1 FROM source_file s WHERE s.tenant_id = asset.tenant_id AND s.sha256 = asset.sha256
+export const NOT_REFUSED = `NOT EXISTS (SELECT 1 FROM source_file s WHERE s.tenant_id = asset.tenant_id AND s.sha256 = asset.sha256
                        AND s.scan_status = 'REJECTED' AND s.scan_reason LIKE '${VIRUS_REASON}%')`
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/
@@ -189,7 +190,9 @@ export async function readAssetImage(db: Db, session: AdminSession, assetId: str
   return stored ? readLogoImage(stored.body) : null
 }
 
-export async function storeLogo(tx: Queryable, session: AdminSession, file: Uint8Array): Promise<string> {
+export async function storeLogo(tx: Queryable, session: AdminSession, upload: Uint8Array): Promise<string> {
+  // B1-03: the logo is published as stored
+  const file = stripLocation(upload)
   const image = file.byteLength <= MAX_LOGO_BYTES ? readLogoImage(file) : null
   if (!image) throw new BrandFailure('invalid_logo')
   await screenUpload(file, `logo.${image.ext}`).catch((error: unknown) => {

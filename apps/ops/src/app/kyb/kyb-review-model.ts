@@ -161,6 +161,8 @@ export interface KybReviewSnapshot {
   readonly canWrite: boolean
   readonly screeningProviderConnected: boolean
   readonly cases: readonly KybCaseRecord[]
+  /** Totals of each queue tab from the server; the rows read cover one tab only */
+  readonly bucketCounts?: Readonly<Record<KybQueueStatusFilter, number>>
 }
 
 let receiptSequence = 0
@@ -609,7 +611,12 @@ export function parseSingleKybCasePayload(
       options,
     )
     return mapped
-      ? { ...mapped, apiCaseId: raw.id, apiRiskKnown: riskKnown, beneficialOwnerSummary: { ...mapped.beneficialOwnerSummary, uboCount: null } }
+      ? {
+          ...mapped,
+          apiCaseId: raw.id,
+          apiRiskKnown: riskKnown,
+          beneficialOwnerSummary: { ...mapped.beneficialOwnerSummary, uboCount: typeof raw.uboCount === 'number' ? raw.uboCount : null },
+        }
       : null
   }
   const rawCaseId = typeof raw.caseId === 'string' ? raw.caseId.trim() : ''
@@ -726,6 +733,15 @@ export function parseKybSnapshotPayload(
       canWrite,
       screeningProviderConnected,
       cases: parsedCases,
+      ...(isRecord(raw.bucketCounts)
+        ? {
+            bucketCounts: {
+              PENDING: Number(raw.bucketCounts.PENDING) || 0,
+              NEEDS_INFO: Number(raw.bucketCounts.NEEDS_INFO) || 0,
+              RESOLVED: Number(raw.bucketCounts.RESOLVED) || 0,
+            },
+          }
+        : {}),
     },
   }
 }
@@ -908,4 +924,23 @@ export function createDefaultKybReviewSnapshot(options?: { readonly currentRole?
     return { canWrite: roleCanWrite, screeningProviderConnected, cases: [] }
   }
   return parsed.snapshot
+}
+
+/** Puts a re-read case in place of the loaded one and moves it between the tab totals. */
+export function replaceKybSnapshotCase(snapshot: KybReviewSnapshot, next: KybCaseRecord): KybReviewSnapshot {
+  const previous = snapshot.cases.find((item) => item.caseSafeKey === next.caseSafeKey)
+  const counts = snapshot.bucketCounts
+  return {
+    ...snapshot,
+    cases: snapshot.cases.map((item) => (item.caseSafeKey === next.caseSafeKey ? next : item)),
+    ...(counts && previous && previous.queueBucket !== next.queueBucket
+      ? {
+          bucketCounts: {
+            ...counts,
+            [previous.queueBucket]: Math.max(0, counts[previous.queueBucket] - 1),
+            [next.queueBucket]: counts[next.queueBucket] + 1,
+          },
+        }
+      : {}),
+  }
 }

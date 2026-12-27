@@ -62,7 +62,8 @@
     "industryLabel": "Primary industry category",
     "uboCardTitle": "Beneficial ownership summary",
     "uboCountLabel": "Declared beneficial owners",
-    "uboCountSuffix": "owners",
+    "uboCountNeedsView": "Shown after an approved view request",
+    "uboCountSuffix": "declared",
     "uboOwnershipLabel": "Ownership breakdown summary",
     "uboControlLabel": "Control verification summary",
     "uboRedactionNotice": "Raw personal identification numbers and certificate full text are redacted by default and never shown in plaintext.",
@@ -73,6 +74,7 @@
     "screeningUnconnectedDetail": "Upstream sanctions and politically exposed person screening credentials are not configured. Zero-hit results are never fabricated, and high-risk approvals are blocked.",
     "jitGateTitle": "View raw registration certificates and identity document scans",
     "jitGateBody": "This workbench displays redacted structured summaries only. Viewing original certificates or identity scans requires a scoped temporary read-only access grant with full audit logging.",
+    "documentCheckBody": "This workbench shows redacted summaries only. Original certificates are opened in the certificate check above the queue on this page: a platform administrator or operations staff member asks, a different one approves, and every opening is logged.",
     "jitGateAction": "Request temporary read-only document access on tenant detail"
   },
   "decisions": {

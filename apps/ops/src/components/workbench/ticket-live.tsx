@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { type FormEvent, useId, useRef, useState, useTransition } from 'react'
 import type { OpsTicketView } from '@/server/ops-ticket'
@@ -139,7 +140,7 @@ export function TicketLive({
                 {c.claim}
               </button>
             ) : null}
-            {ticket.status !== 'RESOLVED' ? (
+            {ticket.status !== 'RESOLVED' && !ticket.finishedInDsarWorkflow ? (
               <button
                 type="button"
                 data-ops-action="resolve-ticket"
@@ -150,15 +151,21 @@ export function TicketLive({
                 {c.resolve}
               </button>
             ) : null}
-            <button
-              type="button"
-              data-ops-action="close-ticket"
-              disabled={busy}
-              onClick={() => void send({ action: 'close' })}
-              className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-sm font-medium text-ink hover:bg-surface-hover"
-            >
-              {c.close}
-            </button>
+            {ticket.finishedInDsarWorkflow ? (
+              <Link href="/dsar-workflow" className="ui-interactive inline-flex min-h-11 items-center text-sm font-medium text-brand underline">
+                {c.dsarWorkflow}
+              </Link>
+            ) : (
+              <button
+                type="button"
+                data-ops-action="close-ticket"
+                disabled={busy}
+                onClick={() => void send({ action: 'close' })}
+                className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-sm font-medium text-ink hover:bg-surface-hover"
+              >
+                {c.close}
+              </button>
+            )}
           </div>
         ) : null}
       </section>

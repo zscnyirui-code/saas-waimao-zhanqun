@@ -1,5 +1,6 @@
 // D1-PUBLIC-INQUIRY-INSERT-PG: public write-only inquiry intake repository.
 // Uses edge entry (app_public) only; never queries, returns, or exposes historical rows or inquiry IDs.
+import { createHash, randomUUID } from 'node:crypto'
 import { AppError, toAppError } from '@platform/core'
 import type { Db } from '@platform/db'
 import { assertUuidInput, isValidUuid } from './helpers.ts'
@@ -30,7 +31,15 @@ const ALLOWED_INPUT_KEYS = new Set([
   'firstTouch',
   'sourcePostId',
   'isTest',
+  'attachments',
 ])
+
+/** A buyer's file that already passed the entry's type, size and virus checks. */
+export interface PublicInquiryAttachment {
+  readonly fileName: string
+  readonly mimeType: string
+  readonly content: Uint8Array
+}
 
 export interface PublicInquiryTarget {
   readonly tenantId: string
@@ -57,6 +66,7 @@ export interface PublicInquirySubmission {
   readonly firstTouch?: Readonly<Record<string, unknown>> | null
   readonly sourcePostId?: string | null
   readonly isTest?: boolean
+  readonly attachments?: readonly PublicInquiryAttachment[]
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -168,6 +178,10 @@ export async function acceptPublicInquiryInDb(
   }
   const isTest = input.isTest ?? false
 
+  const attachments = input.attachments ?? []
+  // The buyer role cannot read the inquiry back, so the entry names it for the files that belong to it.
+  const inquiryId = randomUUID()
+
   let stored = false
   try {
     await db.asPublic({ tenantId }, async (tx) => {
@@ -175,13 +189,13 @@ export async function acceptPublicInquiryInDb(
       // Use ON CONFLICT DO NOTHING without naming conflict columns and without RETURNING.
       const result = await tx.query(
         `INSERT INTO public.inquiry (
-           tenant_id, site_id, channel, idempotency_key,
+           id, tenant_id, site_id, channel, idempotency_key,
            buyer_name, buyer_email, buyer_phone, buyer_company,
            buyer_country, buyer_time_zone, language, subject, message,
            consent, intake_signals, referrer_url, landing_url,
            utm, viewed_product_ids, first_touch, source_post_id, is_test
          ) VALUES (
-           $1::uuid, $2::uuid, 'WEB_FORM', $3,
+           $22::uuid, $1::uuid, $2::uuid, 'WEB_FORM', $3,
            $4, $5, $6, $7,
            $8, $9, $10, $11, $12,
            $13::jsonb, $14::jsonb, $15, $16,
@@ -210,9 +224,33 @@ export async function acceptPublicInquiryInDb(
           firstTouchJson,
           sourcePostId,
           isTest,
+          inquiryId,
         ],
       )
       stored = result.rowCount > 0
+      // A repeat stores nothing, so its files were already stored with the first copy.
+      for (const file of stored ? attachments : []) {
+        const attachmentId = randomUUID()
+        await tx.query(
+          `INSERT INTO public.inquiry_attachment (id, tenant_id, inquiry_id, file_name, mime_type, size_bytes, sha256, storage_key)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+          [
+            attachmentId,
+            tenantId,
+            inquiryId,
+            file.fileName,
+            file.mimeType,
+            file.content.byteLength,
+            createHash('sha256').update(file.content).digest('hex'),
+            `db/${attachmentId}`,
+          ],
+        )
+        await tx.query('INSERT INTO public.inquiry_attachment_file (attachment_id, tenant_id, content) VALUES ($1, $2, $3)', [
+          attachmentId,
+          tenantId,
+          Buffer.from(file.content),
+        ])
+      }
     })
   } catch (err) {
     throw toAppError(err)

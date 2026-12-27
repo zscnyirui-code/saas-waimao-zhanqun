@@ -2,6 +2,7 @@
 // The database computes merchant prices from the markup, keeps published versions immutable and enforces the 30-day
 // notice for increases (migration 0150). Every change is written to the audit log with the staff member.
 
+import type { Tx } from '../../../../packages/db/src/client.ts'
 import { mapOpsRouteError, opsJsonFailure, opsJsonOk, requireOpsApiStaff } from './ops-api-http'
 import { appendOpsAudit, OPS_WRITE_ROLES, type OpsWriteContext, OpsWriteError, textField, uuidField } from './ops-finance-write'
 
@@ -122,6 +123,27 @@ function micros(value: unknown): string {
   return (BigInt(match[1] as string) * 1_000_000n + BigInt((match[2] ?? '').padEnd(6, '0'))).toString()
 }
 
+/** Copies the supplier prices of the version in force into a new draft, priced at the draft's markup */
+async function copyInForce(tx: Tx, draftId: string): Promise<number> {
+  const price = (column: string) => `(i.${column} * (10000 + l.markup_bps) + 9999) / 10000`
+  // a business verification is free, so an old row for it is not carried over
+  const copied = await tx.query(
+    `INSERT INTO price_item (price_list_id, markup_bps, kind, code, unit, fee_type, model_endpoint_id, provider, model, data_region,
+                             input_cost_per_mtok_micros, output_cost_per_mtok_micros, cached_cost_per_mtok_micros,
+                             input_price_per_mtok_micros, output_price_per_mtok_micros, cached_price_per_mtok_micros,
+                             unit_cost_micros, unit_price_micros)
+     SELECT l.id, l.markup_bps, i.kind, i.code, i.unit, i.fee_type, i.model_endpoint_id, i.provider, i.model, i.data_region,
+            i.input_cost_per_mtok_micros, i.output_cost_per_mtok_micros, i.cached_cost_per_mtok_micros,
+            ${price('input_cost_per_mtok_micros')}, ${price('output_cost_per_mtok_micros')}, ${price('cached_cost_per_mtok_micros')},
+            i.unit_cost_micros, ${price('unit_cost_micros')}
+       FROM price_list l JOIN price_item i ON i.price_list_id = a5_price_list_in_effect(now())
+      WHERE l.id = $1::uuid AND i.code <> 'kyb_check' AND i.fee_type IS DISTINCT FROM 'KYB_CHECK'
+     RETURNING id`,
+    [draftId],
+  )
+  return copied.rows.length
+}
+
 export async function writePriceList({ db, staff, body }: OpsWriteContext) {
   const action = body.action
   try {
@@ -152,7 +174,9 @@ export async function writePriceList({ db, staff, body }: OpsWriteContext) {
           [markup, note],
         )
         const row = created.rows[0] as { id: string; version: number }
-        await audit('created', row.id, note, { version: row.version, markupBps: markup })
+        // prices not re-entered would otherwise drop off at publishing
+        const copied = body.copyFromInForce === true ? await copyInForce(tx, row.id) : 0
+        await audit('created', row.id, note, { version: row.version, markupBps: markup, copiedItems: copied })
         return { status: 201, body: { id: row.id, version: row.version } }
       }
 
@@ -244,6 +268,20 @@ export async function writePriceList({ db, staff, body }: OpsWriteContext) {
         if (from && Number.isNaN(from.getTime())) throw new OpsWriteError('invalid_input')
         const items = await tx.query('SELECT 1 FROM price_item WHERE price_list_id = $1::uuid LIMIT 1', [listId])
         if (items.rows.length === 0) throw new OpsWriteError('conflict', 'NO_ITEMS')
+        // Publishing cannot be undone, so the draft must still hold what the publisher was shown. The list row is locked above,
+        // which also holds back add_item and remove_item
+        if (body.listed !== undefined) {
+          const held = await tx.query<{ line: string }>(
+            `SELECT concat_ws('|', id::text, coalesce(input_price_per_mtok_micros::text, ''), coalesce(output_price_per_mtok_micros::text, ''),
+                              coalesce(cached_price_per_mtok_micros::text, ''), coalesce(unit_price_micros::text, '')) AS line
+               FROM price_item WHERE price_list_id = $1::uuid`,
+            [listId],
+          )
+          const sorted = (lines: readonly unknown[]) => JSON.stringify(lines.map(String).sort())
+          if (!Array.isArray(body.listed) || sorted(body.listed) !== sorted(held.rows.map((row) => row.line))) {
+            throw new OpsWriteError('conflict', 'DRAFT_CHANGED')
+          }
+        }
         const done = await tx.query<{ effective_from: Date | string; contains_increase: boolean }>(
           `UPDATE price_list SET status = 'PUBLISHED', published_by = $2::uuid, effective_from = coalesce($3::timestamptz, now())
             WHERE id = $1::uuid RETURNING effective_from, contains_increase`,

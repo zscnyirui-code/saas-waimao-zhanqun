@@ -5,18 +5,25 @@ import { LocalDemoNotice } from '@/components/local-demo-notice'
 import { Button } from '@/components/ui/button'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
 import { requireSession } from '@/server/session'
-import { buildHomeWorkspaceScope, type HomeSummaryLocale } from './home-summary-model'
+import { buildHomeWorkspaceScope, type HomeSummaryLocale, normalizeTodoQueueKey } from './home-summary-model'
+import { loadHomeSummaryQueues } from './home-summary-queues'
 import { HomeSummaryWorkbench } from './home-summary-workbench'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
 
 export const dynamic = 'force-dynamic'
 
-export default async function DashboardSummaryPage() {
+export default async function DashboardSummaryPage(props?: { searchParams?: Promise<{ queue?: string }> }) {
   const session = await requireSession()
-  const [rawLocale, unprovisionedDemo] = await Promise.all([getLocale(), isUnprovisionedLocalDemoSession(session)])
+  const [rawLocale, unprovisionedDemo, resolvedSearch] = await Promise.all([
+    getLocale(),
+    isUnprovisionedLocalDemoSession(session),
+    props?.searchParams ?? Promise.resolve<{ queue?: string }>({}),
+  ])
   const locale: HomeSummaryLocale = rawLocale === 'en' ? 'en' : 'zh-CN'
   const copy = locale === 'en' ? enMessages : zhMessages
+  const initialQueue = normalizeTodoQueueKey(resolvedSearch?.queue)
+  const initialQueues = !unprovisionedDemo && process.env.DATABASE_URL?.trim() ? await loadHomeSummaryQueues(session) : null
 
   // 严禁将原始 36 位租户或成员 UUID 透传至客户端工作台组件。
   const workspaceScope = buildHomeWorkspaceScope({
@@ -56,7 +63,14 @@ export default async function DashboardSummaryPage() {
         {unprovisionedDemo ? (
           <LocalDemoNotice locale={locale} />
         ) : (
-          <HomeSummaryWorkbench key={workspaceScope.scopeKey} locale={locale} workspaceScope={workspaceScope} autoFetch />
+          <HomeSummaryWorkbench
+            key={workspaceScope.scopeKey}
+            locale={locale}
+            workspaceScope={workspaceScope}
+            autoFetch
+            {...(initialQueue ? { initialQueue } : {})}
+            {...(initialQueues ? { initialQueues } : {})}
+          />
         )}
       </div>
     ),

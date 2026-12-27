@@ -125,7 +125,7 @@
   },
   "batch": {
     "receiptFactsLink": "Open Facts",
-    "receiptFactsNotice": "Specifications, MOQ, origin and packaging were saved as draft facts. Confirm them in Facts before they appear on the storefront.",
+    "receiptFactsNotice": "Specifications, MOQ, origin and packaging were saved as draft facts. Confirm them in Facts, then put each product live.",
     "heading": "Batch Import Preflight & Anomaly Isolation",
     "description": "Validate imported rows one by one, automatically isolating malformed fields and below-threshold entries so only qualified SKUs enter the publish batch.",
     "inputLabel": "Batch Import Source Text (Tab-Separated TSV or JSON Lines)",
@@ -171,10 +171,10 @@
     "previewCopyZhCnLabel": "Simplified Chinese Preview",
     "previewCopyZhTwLabel": "Traditional Chinese Preview",
     "previewCopyUnset": "Pending manual entry",
-    "submitBatchBtn": "Publish Qualified Batch Only",
-    "submittingBatchBtn": "Submitting Qualified Batch…",
-    "batchReceiptPrefix": "Qualified batch submitted for publishing. Batch reference: ",
-    "batchReceiptCount": "Qualified SKUs published: ",
+    "submitBatchBtn": "Save Qualified Batch as Drafts",
+    "submittingBatchBtn": "Saving Qualified Batch…",
+    "batchReceiptPrefix": "Qualified batch saved as drafts. Batch reference: ",
+    "batchReceiptCount": "Qualified SKUs saved: ",
     "batchDegradedNotice": "Batch publish endpoint is not connected yet (404/501); held items remain isolated and qualified staging preview is preserved.",
     "batchErrorNotice": "Batch submission failed. Check network connectivity and retry."
   },

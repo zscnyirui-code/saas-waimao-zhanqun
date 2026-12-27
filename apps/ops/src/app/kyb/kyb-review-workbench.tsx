@@ -35,6 +35,7 @@ import {
   parseKybConflictResponsePayload,
   parseKybSnapshotPayload,
   parseSingleKybCasePayload,
+  replaceKybSnapshotCase,
   toShortKybRef,
   validateKybDecisionDraft,
 } from './kyb-review-model'
@@ -344,7 +345,7 @@ export function KybReviewWorkbench({
   const filteredQueueCases = filterKybQueueCases(snapshot.cases, activeFilters)
   const reasonInvalid = validationError?.field === 'reason'
 
-  const bucketCounts: Record<KybQueueStatusFilter, number> = {
+  const bucketCounts: Readonly<Record<KybQueueStatusFilter, number>> = snapshot.bucketCounts ?? {
     PENDING: snapshot.cases.filter((c) => c.queueBucket === 'PENDING').length,
     NEEDS_INFO: snapshot.cases.filter((c) => c.queueBucket === 'NEEDS_INFO').length,
     RESOLVED: snapshot.cases.filter((c) => c.queueBucket === 'RESOLVED').length,
@@ -512,7 +513,7 @@ export function KybReviewWorkbench({
               return
             }
           }
-          const conflict = parseKybConflictResponsePayload({
+          const parsedConflict = parseKybConflictResponsePayload({
             rawResponse: rawConflictJson,
             loadedBaseCase: loadedCase,
             localDraft,
@@ -520,11 +521,13 @@ export function KybReviewWorkbench({
             nowMs,
             forceScreeningDisconnected: !(screeningProviderConnected && snapshot.screeningProviderConnected),
           })
+          // the write reply carries no owner count; a decision does not change it
+          const conflict =
+            parsedConflict.latestCase.beneficialOwnerSummary.uboCount === null
+              ? { ...parsedConflict, latestCase: { ...parsedConflict.latestCase, beneficialOwnerSummary: loadedCase.beneficialOwnerSummary } }
+              : parsedConflict
           setConflictState(conflict)
-          setSnapshot((prev) => ({
-            ...prev,
-            cases: prev.cases.map((item) => (item.caseSafeKey === conflict.latestCase.caseSafeKey ? conflict.latestCase : item)),
-          }))
+          setSnapshot((prev) => replaceKybSnapshotCase(prev, conflict.latestCase))
           setLiveAnnouncement(copy.liveAnnouncer.conflictDetected)
           return
         }
@@ -552,8 +555,9 @@ export function KybReviewWorkbench({
             setValidationError({ errorCode: 'WRITE_REQUEST_FAILED', field: 'role' })
             return
           }
-          const actual = body.status === 'PENDING_REVIEW' ? { ...persisted, caseLocked: true } : persisted
-          setSnapshot((prev) => ({ ...prev, cases: prev.cases.map((item) => (item.caseSafeKey === actual.caseSafeKey ? actual : item)) }))
+          const reread = { ...persisted, beneficialOwnerSummary: loadedCase.beneficialOwnerSummary }
+          const actual = body.status === 'PENDING_REVIEW' ? { ...reread, caseLocked: true } : reread
+          setSnapshot((prev) => replaceKybSnapshotCase(prev, actual))
           setLoadedCase(actual)
           setServerReceipt({ ref: toShortKybRef(body.staffActionId, 'ACT'), status: body.status, version: persisted.version })
           setLatestReceipt(null)
@@ -821,7 +825,7 @@ export function KybReviewWorkbench({
                     <dt className="text-ink-muted">{copy.detail.uboCountLabel}</dt>
                     <dd className="font-medium text-ink">
                       {loadedCase.beneficialOwnerSummary.uboCount === null
-                        ? '—'
+                        ? copy.detail.uboCountNeedsView
                         : `${loadedCase.beneficialOwnerSummary.uboCount} ${copy.detail.uboCountSuffix}`}
                     </dd>
                   </div>
@@ -868,14 +872,16 @@ export function KybReviewWorkbench({
             >
               <div className="min-w-0 flex-1 space-y-1">
                 <h3 className="type-body-strong text-info">{copy.detail.jitGateTitle}</h3>
-                <p className="text-xs text-ink [overflow-wrap:anywhere]">{copy.detail.jitGateBody}</p>
+                <p className="text-xs text-ink [overflow-wrap:anywhere]">{serverMode ? copy.detail.documentCheckBody : copy.detail.jitGateBody}</p>
               </div>
-              <a
-                href={`/tenants/${encodeURIComponent(loadedCase.tenantShortRef)}?jit=unrequested`}
-                className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 py-2 text-xs font-medium text-ink hover:bg-surface-hover"
-              >
-                {copy.detail.jitGateAction}
-              </a>
+              {serverMode ? null : (
+                <a
+                  href={`/tenants/${encodeURIComponent(loadedCase.tenantShortRef)}?jit=unrequested`}
+                  className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 py-2 text-xs font-medium text-ink hover:bg-surface-hover"
+                >
+                  {copy.detail.jitGateAction}
+                </a>
+              )}
             </section>
 
             <div className="flex flex-wrap gap-4 border-t border-line pt-3 text-xs text-ink-muted">

@@ -7,7 +7,13 @@ import en from './inbox.en.json'
 import zhCN from './inbox.zh-CN.json'
 
 const instant = z.iso.datetime({ precision: 3 })
-const message = z.object({ id: z.guid(), eventType: z.string().nullable(), createdAt: instant, readAt: instant.nullable() })
+const message = z.object({
+  id: z.guid(),
+  eventType: z.string().nullable(),
+  createdAt: instant,
+  readAt: instant.nullable(),
+  topup: z.object({ sandbox: z.boolean().optional() }).optional(),
+})
 const response = z.object({
   items: z
     .array(message)
@@ -18,7 +24,7 @@ const response = z.object({
 type Row = { position: number; title: string; createdAt: string; read: boolean }
 type Result = Row[] | 'closed' | 'loading' | 'login' | 'forbidden' | 'unavailable'
 
-async function readInbox(t: typeof en, signal: AbortSignal): Promise<Result> {
+export async function readInbox(t: typeof en, signal: AbortSignal): Promise<Result> {
   const res = await fetch('/api/notifications', { mode: 'same-origin', cache: 'no-store', redirect: 'error', signal })
   if (res.status === 401) return 'login'
   if (res.status === 403) return 'forbidden'
@@ -27,9 +33,10 @@ async function readInbox(t: typeof en, signal: AbortSignal): Promise<Result> {
   if (!parsed.success) return 'unavailable'
   // #120 返回一个有序快照，不拼页。只有 迁移 0154 所指的可通知事件使用本地标题；不保留原始类型、编号或载荷。
   const titles = new Map(Object.entries(t.events))
-  return parsed.data.items.map(({ eventType, createdAt, readAt }, position) => ({
+  return parsed.data.items.map(({ eventType, createdAt, readAt, topup }, position) => ({
     position,
-    title: (eventType !== null ? titles.get(eventType) : undefined) ?? t.other,
+    // A sandbox credit is play money, so it never takes the "top-up received" title
+    title: topup?.sandbox ? t.sandboxTopup : ((eventType !== null ? titles.get(eventType) : undefined) ?? t.other),
     createdAt,
     read: readAt !== null,
   }))

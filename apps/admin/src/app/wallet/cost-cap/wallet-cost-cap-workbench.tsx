@@ -39,10 +39,19 @@ export interface CostCapDecisionCallbackResult {
   readonly frozenHoldCents?: bigint | number
 }
 
+export interface CostCapInitialPolicy {
+  readonly singleTaskConfirmThresholdMinor: number | null
+  readonly dailyInquiryCapMinor: number
+  readonly dailySiteChatCapMinor: number
+}
+
 export interface WalletCostCapWorkbenchProps {
   readonly locale: EnabledAdminLocale
   readonly billingConnected?: boolean
   readonly pspConnected?: boolean
+  readonly policyConnected?: boolean
+  readonly canManagePolicy?: boolean
+  readonly initialPolicy?: CostCapInitialPolicy
   readonly initialBalanceCents?: bigint | number | null
   /** The wallet's currency; initialBalanceCents is in its minor unit */
   readonly currency?: string | null
@@ -57,6 +66,26 @@ function maxBigInt(left: bigint, right: bigint): bigint {
     return left
   }
   return right
+}
+
+function formatPolicyMinorToInput(minor: number | null | undefined, currency: string): string {
+  if (minor === null || minor === undefined || minor <= 0) return ''
+  if (currency.toUpperCase() === 'VND') return String(Math.trunc(minor))
+  return formatMinorCentsToPlainYuan(BigInt(Math.trunc(minor)))
+}
+
+function parsePolicyInputToMinor(raw: string, currency: string): { readonly ok: true; readonly minor: number } | { readonly ok: false } {
+  const trimmed = raw.trim()
+  if (trimmed === '' || trimmed === '0' || trimmed === '0.0' || trimmed === '0.00') {
+    return { ok: true, minor: 0 }
+  }
+  if (currency.toUpperCase() === 'VND') {
+    if (!/^\d{1,9}$/.test(trimmed)) return { ok: false }
+    return { ok: true, minor: Number(trimmed) }
+  }
+  const parsed = parseYuanToMinorCentsBigInt(trimmed)
+  if (!parsed.ok || parsed.cents > 1_000_000_000n) return { ok: false }
+  return { ok: true, minor: Number(parsed.cents) }
 }
 
 function statusBadgeTone(status: CostCapJobStatus): string {
@@ -75,17 +104,36 @@ function statusBadgeTone(status: CostCapJobStatus): string {
 }
 
 export function WalletCostCapWorkbench(props: WalletCostCapWorkbenchProps) {
-  const { locale, billingConnected, pspConnected, initialBalanceCents = null, currency, jobs, onDecideCostCap } = props
+  const {
+    locale,
+    billingConnected,
+    pspConnected,
+    policyConnected = false,
+    canManagePolicy = true,
+    initialPolicy,
+    initialBalanceCents = null,
+    currency,
+    jobs,
+    onDecideCostCap,
+  } = props
   // 文案里写的是人民币；钱包是其他币种时换成钱包币种
   const unit = currency || 'CNY'
   const base = locale === 'en' ? enMessages : zhMessages
   const copy: typeof base = unit === 'CNY' ? base : JSON.parse(JSON.stringify(base).replace(/人民币元|人民币|CNY/g, unit))
   const baseId = useId()
-  const externalBillingConnected = Boolean(billingConnected && pspConnected)
+  const externalBillingConnected = Boolean((billingConnected && pspConnected) || policyConnected)
 
   const [appliedProps, setAppliedProps] = useState<WalletCostCapWorkbenchProps>(props)
   const [jobList, setJobList] = useState<NormalizedCostCapJob[]>(() => (jobs ?? []).map((item) => normalizeCostCapJob(item, { externalBillingConnected })))
   const [hasEvaluatedPreflight, setHasEvaluatedPreflight] = useState(false)
+
+  // PostgreSQL 成本上限持久化配置表单状态
+  const [singleTaskThresholdInput, setSingleTaskThresholdInput] = useState(() => formatPolicyMinorToInput(initialPolicy?.singleTaskConfirmThresholdMinor, unit))
+  const [dailyInquiryCapInput, setDailyInquiryCapInput] = useState(() => formatPolicyMinorToInput(initialPolicy?.dailyInquiryCapMinor, unit))
+  const [dailySiteChatCapInput, setDailySiteChatCapInput] = useState(() => formatPolicyMinorToInput(initialPolicy?.dailySiteChatCapMinor, unit))
+  const [policyFieldErrors, setPolicyFieldErrors] = useState<Partial<Record<'singleTask' | 'dailyInquiry' | 'dailySiteChat', boolean>>>({})
+  const [policySaving, setPolicySaving] = useState(false)
+  const [policySaveStatus, setPolicySaveStatus] = useState<'idle' | 'saved' | 'error'>('idle')
 
   // 预检评估表单状态
   const [preflightTitle, setPreflightTitle] = useState('')
@@ -118,7 +166,7 @@ export function WalletCostCapWorkbench(props: WalletCostCapWorkbenchProps) {
     setLatestReceipt(null)
   }
 
-  const isQueueConnected = Boolean(billingConnected || jobs !== undefined || hasEvaluatedPreflight)
+  const isQueueConnected = Boolean(billingConnected || policyConnected || jobs !== undefined || hasEvaluatedPreflight)
   const safeBalanceCents = initialBalanceCents !== null && initialBalanceCents !== undefined ? toMinorCentsBigInt(initialBalanceCents) : null
 
   const metrics = useMemo(() => {
@@ -133,6 +181,59 @@ export function WalletCostCapWorkbench(props: WalletCostCapWorkbenchProps) {
   }, [jobList])
 
   const activeDialogJob = useMemo(() => (dialogJobRef ? (jobList.find((item) => item.shortRef === dialogJobRef) ?? null) : null), [dialogJobRef, jobList])
+
+  const handleSavePolicy = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (policySaving || !canManagePolicy) return
+
+    const parsedSingle = parsePolicyInputToMinor(singleTaskThresholdInput, unit)
+    const parsedInquiry = parsePolicyInputToMinor(dailyInquiryCapInput, unit)
+    const parsedChat = parsePolicyInputToMinor(dailySiteChatCapInput, unit)
+
+    const nextErrors: Partial<Record<'singleTask' | 'dailyInquiry' | 'dailySiteChat', boolean>> = {}
+    if (!parsedSingle.ok) nextErrors.singleTask = true
+    if (!parsedInquiry.ok) nextErrors.dailyInquiry = true
+    if (!parsedChat.ok) nextErrors.dailySiteChat = true
+
+    if (Object.keys(nextErrors).length > 0 || !parsedSingle.ok || !parsedInquiry.ok || !parsedChat.ok) {
+      setPolicyFieldErrors(nextErrors)
+      setPolicySaveStatus('idle')
+      return
+    }
+
+    setPolicyFieldErrors({})
+    setPolicySaving(true)
+    setPolicySaveStatus('idle')
+
+    try {
+      const res = await globalThis.fetch('/api/wallet/cost-cap', {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json', accept: 'application/json' },
+        body: JSON.stringify({
+          singleTaskConfirmThresholdMinor: parsedSingle.minor > 0 ? parsedSingle.minor : null,
+          dailyInquiryCapMinor: parsedInquiry.minor,
+          dailySiteChatCapMinor: parsedChat.minor,
+        }),
+      })
+      if (!res.ok) {
+        setPolicySaveStatus('error')
+        return
+      }
+      const data = (await res.json()) as {
+        singleTaskConfirmThresholdMinor?: number | null
+        dailyInquiryCapMinor?: number
+        dailySiteChatCapMinor?: number
+      }
+      setSingleTaskThresholdInput(formatPolicyMinorToInput(data.singleTaskConfirmThresholdMinor ?? null, unit))
+      setDailyInquiryCapInput(formatPolicyMinorToInput(data.dailyInquiryCapMinor ?? 0, unit))
+      setDailySiteChatCapInput(formatPolicyMinorToInput(data.dailySiteChatCapMinor ?? 0, unit))
+      setPolicySaveStatus('saved')
+    } catch {
+      setPolicySaveStatus('error')
+    } finally {
+      setPolicySaving(false)
+    }
+  }
 
   const openConfirmDialogForJob = (job: NormalizedCostCapJob) => {
     setDialogJobRef(job.shortRef)
@@ -196,6 +297,27 @@ export function WalletCostCapWorkbench(props: WalletCostCapWorkbenchProps) {
         }
         receiptRef = rawRef
         actedAt = rawTs
+      } else if (policyConnected && typeof globalThis.fetch === 'function') {
+        const res = await globalThis.fetch(`/api/wallet/holds/${encodeURIComponent(targetJob.shortRef)}/decision`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', accept: 'application/json' },
+          body: JSON.stringify({
+            action,
+            approvedCapCents: String(approvedCapCents ?? targetJob.effectiveCapCents),
+            estimatedCostCents: String(targetJob.estimatedCostCents),
+          }),
+        })
+        if (!res.ok) {
+          if (fromDialog) {
+            setDialogSubmitError(copy.dialog.errors.SUBMIT_FAILED)
+          } else {
+            setQueueActionError(copy.queue.actionFailedError)
+          }
+          return
+        }
+        const body = (await res.json()) as { receiptRef?: string; actedAt?: string }
+        if (body.receiptRef?.trim()) receiptRef = body.receiptRef.trim()
+        if (body.actedAt?.trim()) actedAt = body.actedAt.trim()
       }
 
       const applied = applyCostCapDecision(targetJob, {
@@ -255,7 +377,7 @@ export function WalletCostCapWorkbench(props: WalletCostCapWorkbenchProps) {
     await executeDecision(activeDialogJob, 'ABORT_RELEASE_HOLD', undefined, true)
   }
 
-  const handlePreflightEvaluate = (event: FormEvent<HTMLFormElement>) => {
+  const handlePreflightEvaluate = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const nextErrors: Partial<Record<'title' | 'budget' | 'estimate', 'TITLE_TOO_SHORT' | 'BUDGET_INVALID' | 'ESTIMATE_INVALID'>> = {}
 
@@ -282,16 +404,42 @@ export function WalletCostCapWorkbench(props: WalletCostCapWorkbenchProps) {
     setPreflightErrors({})
     setHasEvaluatedPreflight(true)
 
-    const syntheticSeed = `${cleanTitle}:${String(parsedBudget.cents)}:${String(parsedEstimate.cents)}:${String(jobList.length + 1)}`
+    let jobId = `${cleanTitle}:${String(parsedBudget.cents)}:${String(parsedEstimate.cents)}:${String(jobList.length + 1)}`
+    let updatedAt = '2026-12-16 08:30 UTC'
+    let frozenCents = externalBillingConnected ? parsedBudget.cents : 0n
+
+    if (policyConnected && canManagePolicy && typeof globalThis.fetch === 'function') {
+      try {
+        const res = await globalThis.fetch('/api/wallet/cost-cap', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', accept: 'application/json' },
+          body: JSON.stringify({
+            title: cleanTitle,
+            originalBudgetCents: String(parsedBudget.cents),
+            estimatedCostCents: String(parsedEstimate.cents),
+            idempotencyKey: `preflight-${String(parsedBudget.cents)}-${String(parsedEstimate.cents)}-${String(jobList.length + 1)}`,
+          }),
+        })
+        if (res.ok) {
+          const persisted = (await res.json()) as { holdRef?: string; frozenHoldCents?: string; createdAt?: string }
+          if (persisted.holdRef) jobId = persisted.holdRef
+          if (persisted.createdAt) updatedAt = persisted.createdAt
+          if (persisted.frozenHoldCents && /^\d+$/.test(persisted.frozenHoldCents)) frozenCents = BigInt(persisted.frozenHoldCents)
+        }
+      } catch {
+        // Fallback to local evaluation card if network fails
+      }
+    }
+
     const createdJob = normalizeCostCapJob(
       {
-        id: syntheticSeed,
+        id: jobId,
         title: cleanTitle,
         scopeLabel: copy.preflight.defaultScopeLabel,
         originalBudgetCents: parsedBudget.cents,
         estimatedCostCents: parsedEstimate.cents,
-        frozenHoldCents: externalBillingConnected ? parsedBudget.cents : 0n,
-        updatedAt: '2026-12-16 08:30 UTC',
+        frozenHoldCents: frozenCents,
+        updatedAt,
       },
       { externalBillingConnected },
     )
@@ -411,6 +559,129 @@ export function WalletCostCapWorkbench(props: WalletCostCapWorkbenchProps) {
           <p className="type-caption text-ink-subtle">{isQueueConnected ? copy.metrics.activeCapCeilingHint : copy.metrics.unconnectedHint}</p>
         </div>
       </section>
+
+      {policyConnected ? (
+        <section
+          data-section="cost-cap-policy"
+          aria-labelledby={`${baseId}-policy-heading`}
+          className="min-w-0 space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]"
+        >
+          <div className="min-w-0 space-y-1">
+            <h2 id={`${baseId}-policy-heading`} className="type-h2 text-ink">
+              {copy.policy.sectionTitle}
+            </h2>
+            <p className="type-body text-ink-muted [overflow-wrap:anywhere]">{copy.policy.sectionSubtitle}</p>
+          </div>
+
+          <form data-form="cost-cap-policy" aria-labelledby={`${baseId}-policy-heading`} noValidate onSubmit={handleSavePolicy} className="space-y-4">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+              <div className="flex min-w-0 flex-col gap-1.5">
+                <label htmlFor={`${baseId}-single-threshold`} className="type-body-strong text-ink">
+                  {copy.policy.singleTaskThresholdLabel}
+                </label>
+                <input
+                  id={`${baseId}-single-threshold`}
+                  name="singleTaskThresholdYuan"
+                  type="text"
+                  inputMode="decimal"
+                  disabled={!canManagePolicy || policySaving}
+                  value={singleTaskThresholdInput}
+                  placeholder={copy.policy.singleTaskThresholdPlaceholder}
+                  aria-invalid={policyFieldErrors.singleTask ? 'true' : 'false'}
+                  aria-describedby={policyFieldErrors.singleTask ? `${baseId}-single-threshold-err` : undefined}
+                  onChange={(e) => {
+                    setSingleTaskThresholdInput(e.target.value)
+                    if (policyFieldErrors.singleTask) setPolicyFieldErrors((prev) => ({ ...prev, singleTask: undefined }))
+                    if (policySaveStatus !== 'idle') setPolicySaveStatus('idle')
+                  }}
+                  className="ui-interactive min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3.5 py-2 text-sm text-ink tabular-nums placeholder:text-ink-subtle hover:border-line-strong focus-visible:border-brand aria-[invalid=true]:border-danger disabled:opacity-55"
+                />
+                {policyFieldErrors.singleTask ? (
+                  <p id={`${baseId}-single-threshold-err`} role="alert" className="type-caption text-danger">
+                    {copy.policy.invalidAmountError}
+                  </p>
+                ) : null}
+              </div>
+
+              <div className="flex min-w-0 flex-col gap-1.5">
+                <label htmlFor={`${baseId}-daily-inquiry-cap`} className="type-body-strong text-ink">
+                  {copy.policy.dailyInquiryCapLabel}
+                </label>
+                <input
+                  id={`${baseId}-daily-inquiry-cap`}
+                  name="dailyInquiryCapYuan"
+                  type="text"
+                  inputMode="decimal"
+                  disabled={!canManagePolicy || policySaving}
+                  value={dailyInquiryCapInput}
+                  placeholder={copy.policy.dailyInquiryCapPlaceholder}
+                  aria-invalid={policyFieldErrors.dailyInquiry ? 'true' : 'false'}
+                  aria-describedby={policyFieldErrors.dailyInquiry ? `${baseId}-daily-inquiry-err` : undefined}
+                  onChange={(e) => {
+                    setDailyInquiryCapInput(e.target.value)
+                    if (policyFieldErrors.dailyInquiry) setPolicyFieldErrors((prev) => ({ ...prev, dailyInquiry: undefined }))
+                    if (policySaveStatus !== 'idle') setPolicySaveStatus('idle')
+                  }}
+                  className="ui-interactive min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3.5 py-2 text-sm text-ink tabular-nums placeholder:text-ink-subtle hover:border-line-strong focus-visible:border-brand aria-[invalid=true]:border-danger disabled:opacity-55"
+                />
+                {policyFieldErrors.dailyInquiry ? (
+                  <p id={`${baseId}-daily-inquiry-err`} role="alert" className="type-caption text-danger">
+                    {copy.policy.invalidAmountError}
+                  </p>
+                ) : null}
+              </div>
+
+              <div className="flex min-w-0 flex-col gap-1.5">
+                <label htmlFor={`${baseId}-daily-chat-cap`} className="type-body-strong text-ink">
+                  {copy.policy.dailySiteChatCapLabel}
+                </label>
+                <input
+                  id={`${baseId}-daily-chat-cap`}
+                  name="dailySiteChatCapYuan"
+                  type="text"
+                  inputMode="decimal"
+                  disabled={!canManagePolicy || policySaving}
+                  value={dailySiteChatCapInput}
+                  placeholder={copy.policy.dailySiteChatCapPlaceholder}
+                  aria-invalid={policyFieldErrors.dailySiteChat ? 'true' : 'false'}
+                  aria-describedby={policyFieldErrors.dailySiteChat ? `${baseId}-daily-chat-err` : undefined}
+                  onChange={(e) => {
+                    setDailySiteChatCapInput(e.target.value)
+                    if (policyFieldErrors.dailySiteChat) setPolicyFieldErrors((prev) => ({ ...prev, dailySiteChat: undefined }))
+                    if (policySaveStatus !== 'idle') setPolicySaveStatus('idle')
+                  }}
+                  className="ui-interactive min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3.5 py-2 text-sm text-ink tabular-nums placeholder:text-ink-subtle hover:border-line-strong focus-visible:border-brand aria-[invalid=true]:border-danger disabled:opacity-55"
+                />
+                {policyFieldErrors.dailySiteChat ? (
+                  <p id={`${baseId}-daily-chat-err`} role="alert" className="type-caption text-danger">
+                    {copy.policy.invalidAmountError}
+                  </p>
+                ) : null}
+              </div>
+            </div>
+
+            {policySaveStatus === 'saved' ? (
+              <p data-policy-save-status="saved" role="status" className="type-caption text-ok">
+                {copy.policy.savedStatus}
+              </p>
+            ) : policySaveStatus === 'error' ? (
+              <p data-policy-save-status="error" role="alert" className="type-caption text-danger">
+                {copy.policy.saveError}
+              </p>
+            ) : null}
+
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              {canManagePolicy ? (
+                <Button type="submit" data-action="save-cost-cap-policy" disabled={policySaving} className="min-h-11">
+                  {policySaving ? copy.policy.savingBtn : copy.policy.saveBtn}
+                </Button>
+              ) : (
+                <p className="type-caption text-ink-muted">{copy.policy.readOnlyHint}</p>
+              )}
+            </div>
+          </form>
+        </section>
+      ) : null}
 
       {/* 任务执行前 1.5x 成本上限预检评估器 */}
       <section

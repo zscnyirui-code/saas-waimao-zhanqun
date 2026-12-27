@@ -834,7 +834,8 @@ export function OnboardingWizard({
           </section>
         ) : null}
 
-        <ParseProgressDisclosure locale={uiLanguage} />
+        {/* stored materials show their own result in step 2; this panel holds no data for them */}
+        {saved ? null : <ParseProgressDisclosure locale={uiLanguage} />}
 
         {/* Bottom Step Controls */}
         <footer className="flex flex-wrap items-center justify-between gap-3">

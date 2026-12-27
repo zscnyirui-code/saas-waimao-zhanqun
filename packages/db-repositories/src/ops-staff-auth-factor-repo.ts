@@ -1063,6 +1063,15 @@ export async function updateOpsStaffRoleInDb(
   }
 
   const updatedRow = await db.asPlatform({ staffId: actor.staffId, reason }, async (tx) => {
+    // The same lock as adding and deactivating staff: the actor is re-read, so two administrators cannot demote each other
+    await tx.query("SELECT pg_advisory_xact_lock(hashtext('create-first-staff'))")
+    const stillAdmin = await tx.query(
+      `SELECT 1 FROM staff_account s JOIN user_account u ON u.id = s.user_id
+        WHERE s.user_id = $1::uuid AND s.role = 'PLATFORM_ADMIN' AND u.erased_at IS NULL`,
+      [actor.staffId],
+    )
+    if (stillAdmin.rows.length === 0) throw new AppError('forbidden', 'Platform administrator role is required')
+
     const currentRes = await tx.query<{
       user_id: string
       role: string

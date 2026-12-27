@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2219 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2254 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 2 |
-| 就绪（ready） | 416 |
+| 就绪（ready） | 451 |
 | 进行中（in_progress） | 2 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -24,7 +24,7 @@
 | TRACK4-MARKETING-EVIDENCE-GATES | Track 4: marketing publish, lead capture and activation need confirmed facts and the live release | fix | P0 |  | F6 | claude.zvjfn2 |  |  |
 | TRACK5-GROWTH-BLOCKED-FIXES | Track 5: growth eligibility, search provenance, API key scope and capture retry fixes | fix | P0 |  | D6 | claude.track5 |  |  |
 
-## 就绪（ready）· 416
+## 就绪（ready）· 451
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -33,11 +33,19 @@
 | A1-RECOVERY-AND-SIGNIN-CLARITY | Recovery codes replace a lost authenticator, and sign-in tells the real reason | fix | P0 |  | A1-08 |  |  |  |
 | A1-SIGNUP-AGREEMENT-NEW-TAB | Opening an agreement keeps the sign-up form | feature | P0 |  | A1 |  |  |  |
 | A2-LAST-SIGNIN-OWN-MEMBERSHIP | Last Sign-in counts only sign-ins during this membership | feature | P0 |  | A2 |  |  |  |
+| A2-REMOVE-MEMBER-WITH-CODE | An owner with two-factor sign-in can remove a member from every team page | feature | P0 |  | A2 |  |  |  |
 | A2-TEAM-DELETE-MEMBER-STEP-UP | Require TOTP step-up verification on DELETE /api/team/members/[memberId] and reject wrong or missing codes | fix | P0 |  | A2 |  |  |  |
+| A3-FIRST-SITE-WITHOUT-DEAD-ENDS | A new merchant publishes a first site without dead ends | feature | P0 |  | A3 |  |  |  |
 | A4-KYB-LICENCE-STORED-AND-DECIDED | Business licence stored encrypted and decided by two staff members in Ops (items 96, 115) | feature | P0 |  | A4 |  |  |  |
 | A4-KYB-RESUBMIT-AND-REOPEN | Business verification can be sent again and reopened | feature | P0 |  | A4 |  |  |  |
 | A5-AI-CREDITS-REAL-USE | Credits are reserved, charged for actual use and released on failure | feature | P0 |  | A5 |  |  |  |
+| A5-MIGRATION-ORDER-DEPLOY | Renumber the budget warning migration so deployments run again | feature | P0 |  | A5 |  |  |  |
+| A5-PRICE-LIST-REAL-CODES | Ops price list: copy the version in force, offer the charged code, confirm publishing | feature | P0 |  | A5 |  |  |  |
 | A5-PUBLISHED-PRICE-LIST | Published prices are the ones charged and shown on the public site | feature | P0 |  | A5 |  |  |  |
+| A5-TOPUP-SAYS-WHERE-TO-PAY | 充值页写明打款去向，到账发通知 | feature | P0 |  | A5 |  |  |  |
+| A5-USAGE-CHARGE-OWN-PRICE-AND-ROLE | 用量扣费只按本项价格，核验免费不扣费 | feature | P0 |  | A5 |  |  |  |
+| A5-WALLET-AND-SLIP-FACTS-SHOWN | The wallet shows the real receiving account and warning line, and Ops can open the transfer slip | feature | P0 |  | A5 |  |  |  |
+| A6-ASSIGNEE-AND-UNREAD-NOTICES | Assignment notices, honest reminders and home count | feature | P0 |  | A6 |  |  |  |
 | A6-CATALOGUE-EVENT-NOTICES | Notices for the remaining catalogue events | feature | P0 |  | A6-03 |  |  |  |
 | ADM-ACCOUNT-RECOVERY-REAL | Account recovery request reaches support and alerts the workspace | feature | P0 |  | A1 |  |  |  |
 | ADM-AGENCY-NO-WALLET | An agency or editor cannot see the client's wallet anywhere | feature | P0 |  | I8 |  |  |  |
@@ -75,6 +83,7 @@
 | ADM-DEAL-CREATE-REAL | Merchants can add deals, so open deals and follow-ups have records | feature | P0 |  | D4 |  |  |  |
 | ADM-DEVICES-SESSIONS-REAL | Device pages use real sessions and real passkeys | feature | P0 |  | A1 |  |  |  |
 | ADM-DIALOGS-SENDER-BLOCK-REAL | Blocked senders and domains go straight to Spam in that workspace | feature | P0 |  | D2 |  |  |  |
+| ADM-DRAFT-QUOTE-VALIDITY-BUDGET | Bilingual inquiry reply draft generation, quote validity & sent line viewing, payment refusal reasons, and wallet budget persistence (D-52, D-30, D-31, D-32, D-13) | feature | P0 |  | D3 |  |  |  |
 | ADM-EDITOR-AI-CHARGE-SHOWN | The editor shows what an AI edit was charged | feature | P0 |  | C3 |  |  |  |
 | ADM-EDITOR-PANEL-EDITS-SAVED | Text typed in the editor side panel is saved and published | feature | P0 |  | C3 |  |  |  |
 | ADM-EDITOR-ROLE-DESIGNER-LOCALE | Only roles that may edit pages can create or save the home draft; form designer reads the site language | feature | P0 |  | C3 |  |  |  |
@@ -110,6 +119,7 @@
 | ADM-LEGAL-PAGES-REAL | Onboarding check names the stored agreement versions waiting for a signature | feature | P0 |  | A1 |  |  |  |
 | ADM-LISTS-REACH-OLD-RECORDS | Lists reach records older than the first page | feature | P0 |  | D2 |  |  |  |
 | ADM-LOGIN-SIGNUP-HANDOFF | Unknown emails at sign-in are led to sign-up | feature | P0 |  | A1 |  |  |  |
+| ADM-MARKETING-CAP-CLAIMS-OUTREACH | Fix cap-held article leak (D-100), unbacked campaign landing claims (D-88), outreach unsubscribe host & statutory footer provenance (D-95/D-96), and article social post splitting (D-93) | feature | P0 |  | F6 |  |  |  |
 | ADM-MARKETING-KILL-SWITCH-REAL | Marketing kill switch really pauses automation | feature | P0 |  | F3 |  |  |  |
 | ADM-MARKETING-PLAN-ACCOUNTS-REAL | Posting plan is stored and the accounts page shows only stored accounts | feature | P0 |  | F2 |  |  |  |
 | ADM-MARKETING-POST-DRAFTS | Marketing overview and post drafts work on stored data | feature | P0 |  | F2 |  |  |  |
@@ -215,42 +225,55 @@
 | ADM-WOFF2-BRAND-FONT-UPLOAD-REAL | Persist self-hosted .woff2 brand font uploads in asset and brand.design_tokens on /settings/profile-brand | fix | P0 |  | B3 |  |  |  |
 | ADM-WORKSPACE-SEARCH-REAL | Workspace search finds the merchant's own records | feature | P0 |  | A1 |  |  |  |
 | ADM-WORKSPACE-SWITCH-AND-SIGNINS | Workspace switcher, sales visibility counts and sign-ins in the audit log | feature | P0 |  | A2 |  |  |  |
+| B1-PHOTO-LOCATION-REMOVED | Location data is removed from uploaded photos and logos | feature | P0 |  | B1 |  |  |  |
 | B1-WORKBOOK-READ-ONE-PASS | Read workbooks in one pass, with a time limit | fix | P0 |  | B1 |  |  |  |
 | B2-ARCHIVED-PRODUCT-NOT-IN-QUOTES | Archived products cannot be added to new quotes | feature | P0 |  | E1 |  |  |  |
 | B2-INTAKE-IMPACT-AND-REASON | Rejecting a fact shows where it is used, and the reason stays after reload | feature | P0 |  | B2 |  |  |  |
 | B2-YESNO-FACT-LANGUAGE | Yes and no facts appear in the reader's language | feature | P0 |  | B2 |  |  |  |
 | B4-CONTENT-VERSION-RESTORE | Restore an earlier version of product content (B4-13) | feature | P0 |  | B4 |  |  |  |
+| B4-GO-LIVE-EXPLAINED | Saving a product that cannot go live yet says what happened and where to fix it | feature | P0 |  | B4 |  |  |  |
+| B4-NO-SPECS-NOT-LISTED | A product with no confirmed specs cannot go live | feature | P0 |  | B4 |  |  |  |
+| B4-TRADE-VALUES-AWAIT-CONFIRMATION | Changed MOQ, carton and weight say they await confirmation | feature | P0 |  | B4 |  |  |  |
 | B4-UNCONFIRMED-SPECS-NOT-LISTED | A product with unconfirmed specs cannot be put live from any page | feature | P0 |  | B4 |  |  |  |
 | B4-VARIANTS-OWN-PRODUCTS-ONLY | Variants page shows only the workspace's own products | feature | P0 |  | B4 |  |  |  |
 | B5-ASSET-LIMITS-AND-FOLDER-FILTER | Asset library shows its limits and filters by folder | feature | P0 |  | B5 |  |  |  |
 | B5-PAGE-PHOTO-PICK-AND-PUBLISH | Uploaded photos can be chosen in the page editor and are served on the site | feature | P0 |  | B5 |  |  |  |
 | C1-BUYER-PAGES-ONLY-REAL-CONTENT | Buyer pages show only confirmed content, translate system labels, readable header links, basket cleared after confirmed send | feature | P0 |  | C1 |  |  |  |
 | C1-EDITOR-ALL-BLOCKS | The home editor handles every block type | feature | P0 |  | C1 |  |  |  |
+| C1-HOME-PRODUCTS-LOGO-LABELS | Home page shows products, a sensible logo size and readable specs | feature | P0 |  | C1 |  |  |  |
 | C1-SAMPLE-HEADER-COMPANY-NAME | The public sample site shows its company name in the header | feature | P0 |  | C1 |  |  |  |
 | C2-MATERIAL-GAPS | The home editor reports missing material | feature | P0 |  | C1 |  |  |  |
 | C3-EDITOR-OPENS-SITE-LANGUAGE | The editor opens the site's default language, and a quote can be created from an inquiry | feature | P0 |  | C3 |  |  |  |
 | C3-EDITOR-TYPING-KEEPS-FOCUS | Typing in the editor keeps the cursor in the field | feature | P0 |  | C3 |  |  |  |
 | C5-ARABIC-BUYER-QUOTE-PAGES | Right-to-left buyer quote pages and currency decimals | feature | P0 |  | C5-07 |  |  |  |
+| C7-TAKEDOWN-TAKES-SITE-DOWN | Freeze, suspension and takedown take the public site down at once | feature | P0 |  | C7 |  |  |  |
 | C8-DOMAIN-PAGE-BY-ROLE | Domains page follows the role of the member | feature | P0 |  | C8-06 |  |  |  |
 | C8-DOMAIN-REDIRECT-AND-PROVIDER-STEPS | Custom domains: redirect to the preferred domain and clear DNS steps per provider | feature | P0 |  | C8 |  |  |  |
 | C8-REDIRECT-ROOT-DOMAIN | Merchant address redirects to the preferred domain on the deployed storefront | feature | P0 |  | C8 |  |  |  |
 | CI-SELF-HOSTED-RUNNER-INSTALL | Install script for CI runners on the test server | feature | P0 |  | J4 |  |  |  |
 | CI-WORKFLOW-APPROVAL-DROP | Workflow changes no longer need the owner's personal approval | feature | P0 |  | J2 |  |  |  |
+| D1-BASKET-FILES-COUNTRY-REFERENCE | Basket files, typed country and the buyer's reference reach the merchant | feature | P0 |  | D1 |  |  |  |
 | D1-QUARANTINE-IS-NOT-SPAM | A quarantined inquiry is not filed as spam and is not deleted after 30 days | feature | P0 |  | D1 |  |  |  |
 | D1-REPLY-SENDER-NAME-CONSISTENT | Replies use the sender name the buyer already saw | feature | P0 |  | D3 |  |  |  |
 | D1-WHATSAPP-CLICK-RECORDED | WhatsApp button clicks are recorded and shown in the inbox | feature | P0 |  | D1 |  |  |  |
+| D2-DRAFT-NAMES-ONLY-ASKED-PRODUCTS | Reply drafts quote only the products the buyer named, and the first inbox view is complete | feature | P0 |  | D2 |  |  |  |
+| D2-INBOX-PHONE-AND-ERASED | Inbox loads on the phone, erased buyers get no reply controls | feature | P0 |  | D2 |  |  |  |
+| D2-INBOX-SAYS-WHAT-IS-STORED | Inbox, studio and recovery show stored states and respect inquiry access | feature | P0 |  | D2 |  |  |  |
 | D2-INQUIRY-WON-ON-ACCEPT-OR-PAID | An inquiry becomes Won when the buyer accepts the quote or the money arrives | feature | P0 |  | D2 |  |  |  |
 | D2-MANUAL-INQUIRY-AND-COLLEAGUE-TRANSFER | Type in an inquiry by hand and hand an inquiry to a colleague | feature | P0 |  | D2 |  |  |  |
 | D2-PHONE-STATUS-FILTER-AND-EXPORT | Phone inquiry list: filter by each stored status and lead to the export | feature | P0 |  | D2 |  |  |  |
 | D2-SAVED-REPLY-SURVIVES-RELOAD | Saved inquiry replies come back after a reload and an empty reply is never sent | feature | P0 |  | D2 |  |  |  |
 | D3-OPS-RESUMES-PAUSED-SENDING | 运营台解除商户的代发暂停（D3-10） | feature | P0 |  | D3 |  |  |  |
+| D3-STUDIO-SHOWS-QUARANTINED | The studio and the inbox agree on quarantined inquiries, and the inbox can quarantine and restore | feature | P0 |  | D3 |  |  |  |
 | D4-07-GOOGLE-VISION-OCR | Wire Google Cloud Vision DOCUMENT_TEXT_DETECTION for D4-07 business-card scan with strict CARD_OCR vs MANUAL provenance | feature | P0 |  | D4 |  |  |  |
 | D4-CUSTOMER-MERGE | Duplicate customers can be merged | feature | P0 |  | D4 |  |  |  |
 | D4-QUOTE-FROM-CUSTOMER | Start a quote from a customer, stored sources and country names on import | feature | P0 |  | D4 |  |  |  |
 | D5-WEB-CHAT-REAL | Website chat stored and handled by the merchant | feature | P0 |  | D5 |  |  |  |
 | D6-F7-FOLLOWUP-AND-LIST-FILE | Mark followed-up leads and read own-list files as spreadsheets write them | feature | P0 |  | D6 |  |  |  |
 | DEPLOY-STACK-NO-APPS | A deploy to the test server cannot take the merchant console's port | feature | P0 |  | J4 |  |  |  |
+| E1-QUOTE-AND-PAYMENT-STATES-TRUE | Quote and payment lists show the real state | feature | P0 |  | E1 |  |  |  |
 | E1-QUOTE-LEGAL-SELLER-NAME | Quotes show the saved company legal name as seller | feature | P0 |  | E1 |  |  |  |
+| E2-BUYER-SEES-RECEIVED-AND-REJECTED | Buyer quote page shows money received, still due and a rejected slip | feature | P0 |  | E2 |  |  |  |
 | E2-MERCHANT-PAYOUT-ACCOUNT | Merchant bank account for bank transfer payments | feature | P0 |  | E2 |  |  |  |
 | E2-PAYMENT-LINK-REFUSAL-SAYS-WHY | Payment link refusal says why; phone inquiry sources in words; cost-cap wording | feature | P0 |  | E2 |  |  |  |
 | E3-BUYER-BANK-SLIP-UPLOAD | Buyers upload a bank transfer slip | feature | P0 |  | E3 |  |  |  |
@@ -263,6 +286,7 @@
 | F6-CONTENT-HUB-SOURCES | Content hub keeps the sources the merchant ticked and publishes them | feature | P0 |  | F6 |  |  |  |
 | F7-IMPORT-NO-ASSUMED-CONSENT | An imported outreach list is stored as not opted in unless the merchant says otherwise | feature | P0 |  | F7 |  |  |  |
 | F7-OUTREACH-NEEDS-POSTAL-ADDRESS | Outreach is refused without a company postal address and landing templates claim nothing unconfirmed (F7-02, F8-02) | feature | P0 |  | F7 |  |  |  |
+| F8-CAMPAIGN-KEEPS-LIVE-CATALOG | A campaign publish works on multilingual sites and leaves live products and company details as they are | feature | P0 |  | F8 |  |  |  |
 | F8-CAMPAIGN-PUBLISHES-LANDING-ONLY | Creating a campaign publishes its landing page only | feature | P0 |  | F8 |  |  |  |
 | FACT-EXPIRY-USAGE-TRACKING | Show where facts are used and remind before they expire | feature | P0 |  | B2 |  |  |  |
 | FIX-CHANCE-FAILING-LOCKED-TESTS | Replace three chance-failing locked tests with stronger versions (owner exception) | feature | P0 |  | J2 |  |  |  |
@@ -282,10 +306,14 @@
 | H1-EDITOR-AI-PLACEHOLDERS-AND-FAILOVER | Send placeholders instead of personal data to the editor AI | fix | P0 |  | H1 |  |  |  |
 | H2-QUOTE-APPROVAL-NOTICES | Deciders and authors are told about quote approvals | feature | P0 |  | H2-06 |  |  |  |
 | I3-OPS-LIVE-CONTROLS-HONEST | Ops /trust-safety and /tenants offer only controls that write and that the role may use | feature | P0 |  | J4 |  |  |  |
+| I5-BUYER-REQUEST-REACHES-MERCHANT | Buyer data requests, support answers and withdrawn notices reach the merchant | feature | P0 |  | I5 |  |  |  |
 | I5-PRIVACY-REQUESTS-END-TO-END | Privacy requests from filing to export and erasure | feature | P0 |  | I5 |  |  |  |
 | I8-01-SANDBOX-FEATURE-DEBIT | QA-only weekly analytics result with atomic sandbox debit | feature | P0 |  | I8 |  |  |  |
 | I8-01-SANDBOX-SPLIT | Sandbox test charges stay out of the agency commission split | feature | P0 |  | I8 |  |  |  |
 | I8-AGENCY-GRANT-VISIBILITY-REAL | Agency grants are visible only to the owner and admins | feature | P0 |  | I8 |  |  |  |
+| J4-DEPLOY-NAMES-FAILED-STEP | A failed deployment names the step it stopped at | feature | P0 |  | J4 |  |  |  |
+| J4-OPS-ADDS-SECOND-STAFF | Ops: a platform administrator adds and deactivates staff | feature | P0 |  | J4 |  |  |  |
+| J4-STAFF-AUDIT-STAFF-ONLY | Staff audit lists staff actions with names, and buttons follow roles | feature | P0 |  | J4 |  |  |  |
 | LAUNCH-CHAIN-TWO-TENANTS | End-to-end launch chain test for two tenants | feature | P0 |  | A1 |  |  |  |
 | LAUNCH-MAINLINE-SIGNUP-WALLET-MEMBERS | Auto-publish legal v2 versions on deploy, SSR finalized /signup legal links, wire /wallet/topup transfer & summary/topups contracts, and add /api/members/invites mutations (#98) | fix | P0 |  | A1 |  |  |  |
 | LAUNCH-PUBLIC-ACCESS-401 | Open the deployed buyer site, merchant sign-in and signup to the public without exposing codes | fix | P0 |  | J4 |  |  |  |
@@ -407,6 +435,13 @@
 | A6-QUIET-HOURS-ZONE-AND-HELD-MAIL-STATUS | Quiet hours follow the member's time zone and held mail says so | fix | P1 |  | A6-04 |  |  |  |
 | A7-OPS-TICKET-LIST-AND-QUEUE-LINKS | List all support tickets and open each queue row in Ops | fix | P1 |  | A7-02 |  |  |  |
 | A7-PUBLIC-HELP-ARTICLES | Show published Ops help articles in the public help center | fix | P1 |  | A7-01 |  |  |  |
+| ADM-ANALYTICS-WEEKLY-APPROVALS-SUMMARY | Fix UB3 D-19 pageviews live+rollup merge, D-83 weekly report human member selection, D-59 approvals pause scope copy, and D-84 summary cards count parity & filtered queue panel | feature | P1 |  |  |  |  |  |
+| ADM-AUTH-KYB-ROLES-ACTION-LINKS | Fix English login/recovery CJK, verified pending-MFA banner gate, KYB dual-page sync, canonical role labels, and honest action-link copy | feature | P1 |  | A1 |  |  |  |
+| ADM-BRAND-PAGES-PREVIEW-SEO-REDIRECTS | 修复品牌预览与线上快照对比、页面菜单真实页面清单、分享预览顶栏标志、SEO 站点级禁收状态及重定向 UTM 参数保留（D-37/D-64/D-66/D-39/D-40） | feature | P1 |  | C3 |  |  |  |
+| ADM-DEALS-MOBILE-TRACK6-CONNECTORS | UB-3 Wave 3 lane1: D-33 open deals buyer/company, D-63 mobile funnel consistency, D-60 mobile quote buyer, D-62 mobile contact companies, D-98 white-label & D-106 outside connectors | fix | P1 |  | admin |  |  |  |
+| ADM-PRODUCTS-FACTS-INBOX-CHATWOOT-HELP | Permanent product deletion, packaging/MOQ persistence, Verify Later fact persistence, SSR inquiry inbox hydration, honest Chatwoot live-chat connection readiness, and Help Center guides + TKT reference lookup | feature | P1 |  | B4 |  |  |  |
+| ADM-SITE-PREVIEW-MOBILE-ROLLBACK-TEMPLATES | Fix merchant editor preview, simple mobile block hide/unhide, release visual rollback, and template suite draft materialization | fix | P1 |  | C3 |  |  |  |
+| ADM-WALLET-BUDGETS-COSTCAP-REFUND-SLIP | Enforce AI category budgets (D-50), persist PostgreSQL cost-cap thresholds & holds (D-48), align wallet refundable balance (D-15), and wire real transfer-slip file upload (D-49) | fix | P1 |  | A5 |  |  |  |
 | ADM-WALLET-DOMAIN-HONESTY | Fix wallet budget/transfer/unopened currency honesty (#131/#137/#138/#139) and show platform subdomain on /site/domains (#117) | fix | P1 |  | A5 |  |  |  |
 | B1-EVERY-SOURCE-FILE-SHOWS-ITS-STATE | Show every uploaded file with its real state and refuse disguised files | fix | P1 |  | B1-12 |  |  |  |
 | B2-FACT-TYPES-AND-SKIPPED-FACTS | Keep fact value types and skipped facts in the fact ledger | fix | P1 |  | B2 |  |  |  |

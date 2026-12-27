@@ -5,6 +5,9 @@
     "status": {
       "live": "已发布",
       "draft": "草稿，尚未发布",
+      "offline": "已下线",
+      "offlineNotice": "平台已将本站点下线，访客无法打开页面，也无法提交询盘。",
+      "offlineDetails": "查看处置记录",
       "address": "网站地址",
       "futureAddress": "发布后的地址",
       "noAddress": "当前环境不可用",
@@ -14,7 +17,9 @@
       "drafts": "草稿",
       "pages": "草稿页面：{count} 个",
       "changed": "最近发布后改过的页面：{count} 个",
-      "visit": "打开线上网站"
+      "visit": "打开线上网站",
+      "outdatedTemplates": "当前线上网站是用旧版页面模板发布的。请重新发布：在此之前买家看到的仍是旧页面，部分旧版本不会把买家在询盘车里附加的文件发送给您。",
+      "republish": "去发布"
     },
     "primaryHeading": "核心建站工具",
     "sectionsHeading": "站点管理分区",

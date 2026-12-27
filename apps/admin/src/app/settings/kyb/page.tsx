@@ -1,8 +1,14 @@
+import { randomUUID } from 'node:crypto'
 import type { EnabledAdminLocale } from '@platform/i18n'
 import Link from 'next/link'
 import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
+import { LocalDemoNotice } from '@/components/local-demo-notice'
 import { Button } from '@/components/ui/button'
+import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
+import { getDb } from '@/server/db'
+import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
+import { readMerchantKybServerContext } from '@/server/merchant-kyb-context'
 import { requireSession } from '@/server/session'
 import { KybWorkbench } from './kyb-workbench'
 import enMessages from './messages.en.json'
@@ -12,10 +18,14 @@ export const dynamic = 'force-dynamic'
 
 export default async function SettingsKybPage() {
   const session = await requireSession()
-  const rawLocale = await getLocale()
+  const [rawLocale, unprovisionedDemo] = await Promise.all([getLocale(), isUnprovisionedLocalDemoSession(session)])
   const locale: EnabledAdminLocale = rawLocale === 'en' ? 'en' : 'zh-CN'
   const copy = locale === 'en' ? enMessages : zhMessages
-  const scopeKey = session ? `${session.tenantId}:${session.userId}:${locale}` : locale
+
+  const serverContext =
+    !unprovisionedDemo && hasConfiguredDatabaseUrl() && isValidUuid(session.tenantId) && isValidUuid(session.userId)
+      ? await readMerchantKybServerContext(await getDb(), session).catch(() => null)
+      : null
 
   return (
     <AppShell current="/settings/kyb" title={copy.pageTitle}>
@@ -35,7 +45,7 @@ export default async function SettingsKybPage() {
           </div>
         </header>
 
-        <KybWorkbench key={scopeKey} locale={locale} />
+        {unprovisionedDemo ? <LocalDemoNotice locale={locale} /> : <KybWorkbench key={randomUUID()} locale={locale} serverContext={serverContext} />}
       </div>
     </AppShell>
   )

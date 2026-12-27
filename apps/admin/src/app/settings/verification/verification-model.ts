@@ -49,6 +49,24 @@ export interface VerificationWorkspaceContext {
   readonly accountRef: string
 }
 
+export interface VerificationSubmittedSnapshot {
+  readonly legalName: string | null
+  readonly registrationNumber: string | null
+  readonly countryRegion: string | null
+  readonly legalRepresentative: string | null
+  readonly licenseFileName: string | null
+}
+
+export interface VerificationServerContextInput {
+  readonly trustTier: VerificationTrustTier
+  readonly caseRef: string | null
+  readonly merchantRequest: {
+    readonly items: readonly string[]
+    readonly note: string | null
+  } | null
+  readonly submittedSnapshot: VerificationSubmittedSnapshot | null
+}
+
 export interface VerificationPrerequisite {
   readonly code: VerificationPrerequisiteCode
   readonly customNote: string | null

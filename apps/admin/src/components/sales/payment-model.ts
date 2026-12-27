@@ -20,6 +20,8 @@ export interface PaymentRequestViewItem {
   readonly method: PaymentMethodKey | string
   readonly provider: string | null
   readonly status: string
+  /** A transfer proof is waiting for review; `status` stays PENDING until it is */
+  readonly slipWaiting?: boolean
   readonly currency: string
   readonly amountMinor: string
   readonly livemode: boolean | null
@@ -44,6 +46,8 @@ export interface PaymentQuoteSummaryItem {
   readonly hasIssuedVersion: boolean
   /** 已存付款计划的里程碑数；没有计划为 1 */
   readonly milestoneCount?: number
+  /** Bank account frozen on the quote when it was sent; null means it has none */
+  readonly payoutAccountId?: string | null
 }
 
 export interface PaymentChannelsSnapshot {
@@ -155,6 +159,12 @@ export function formatUtcTimestamp(iso: string | null | undefined): string {
   return `${yyyy}-${mm}-${dd} ${hh}:${min} UTC`
 }
 
+/** The state a list shows: a pending request with a waiting transfer proof is in review */
+export function shownPaymentStatus(row: { readonly status: string; readonly slipWaiting?: boolean }): PaymentStatusKey {
+  const status = normalizePaymentStatus(row.status)
+  return status === 'PENDING' && row.slipWaiting ? 'PROCESSING' : status
+}
+
 export function countByPaymentStatus(rows: readonly PaymentRequestViewItem[]): Record<PaymentFilterKey, number> {
   const counts: Record<PaymentFilterKey, number> = {
     ALL: rows.length,
@@ -167,7 +177,7 @@ export function countByPaymentStatus(rows: readonly PaymentRequestViewItem[]): R
     REFUNDED: 0,
   }
   for (const row of rows) {
-    const key = normalizePaymentStatus(row.status)
+    const key = shownPaymentStatus(row)
     counts[key] += 1
   }
   return counts
@@ -176,7 +186,7 @@ export function countByPaymentStatus(rows: readonly PaymentRequestViewItem[]): R
 export function filterPaymentRequests(rows: readonly PaymentRequestViewItem[], statusFilter: PaymentFilterKey, searchQuery: string): PaymentRequestViewItem[] {
   const normalizedQuery = searchQuery.trim().toLowerCase()
   return rows.filter((row) => {
-    if (statusFilter !== 'ALL' && normalizePaymentStatus(row.status) !== statusFilter) {
+    if (statusFilter !== 'ALL' && shownPaymentStatus(row) !== statusFilter) {
       return false
     }
     if (!normalizedQuery) return true

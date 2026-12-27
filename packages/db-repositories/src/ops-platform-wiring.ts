@@ -4,8 +4,9 @@
 // 严格遵循 DB_ENTRY=ops（仅开放 app_platform / app_auth）、强制 UUID staffId 校验与 R-044 / R-047 / R-108 / R-142 数据库约束。
 
 import { createHash, randomBytes } from 'node:crypto'
-import { AppError, STAFF_ROLES, type StaffRole } from '@platform/core'
+import { AppError, STAFF_ROLES, type StaffRole, TENANT_GOVERNANCE_ROLES } from '@platform/core'
 import { connectFromEnv, type Db, SYSTEM_STAFF_ID, type Tx } from '@platform/db'
+import { defaultPlatformSubdomainForTenant, resolvePlatformRootDomain } from './site-domain-rollback.ts'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
@@ -41,6 +42,10 @@ export interface OpsTenantRecord {
   readonly trustLevel: OpsTenantTrustLevel
   readonly status: OpsTenantStatus
   readonly siteStatus: OpsTenantSiteStatus
+  /** A site freeze is in force, so restoring a takedown leaves the site FROZEN. */
+  readonly siteFreezeActive?: boolean
+  /** A freeze with no enforcement record is in force: only Unfreeze on the tenant page lifts it. */
+  readonly unrecordedSiteFreeze?: boolean
   readonly industryPack: string | null
   readonly industryPackVersion: string | null
   readonly primaryDomain: string | null
@@ -79,6 +84,8 @@ export interface OpsAuditLogRecord {
   readonly requestId: string | null
   readonly metadata: Readonly<Record<string, unknown>>
   readonly createdAt: string
+  /** Display name, or work e-mail, of the staff member; audit log search only */
+  readonly staffName?: string
 }
 
 export interface OpsTenantDetailSnapshot {
@@ -96,6 +103,8 @@ export interface OpsTenantGovernanceMutationInput {
   readonly idempotencyKey?: string | null
   readonly freezeKind?: 'TENANT_FREEZE' | 'SITE_FREEZE'
   readonly staffActionId?: string | null
+  /** Approval of a freeze requested on the enforcement page, run inside the governance transaction. */
+  readonly approveEnforcementFreeze?: (tx: Tx, approval: { staffActionId: string; staffId: string; reason: string }) => Promise<void>
 }
 
 export interface OpsTenantGovernanceMutationResult {
@@ -440,9 +449,12 @@ interface SqlTenantRow {
   readonly trust_level: OpsTenantTrustLevel
   readonly status: OpsTenantStatus
   readonly site_status: OpsTenantSiteStatus
+  readonly site_freeze_active: boolean
+  readonly unrecorded_site_freeze: boolean
   readonly industry_pack: string | null
   readonly industry_pack_version: string | null
   readonly primary_domain: string | null
+  readonly has_live_release?: boolean
   readonly inquiries_30d_count: number | string
   readonly open_abuse_report_count: number | string
   readonly created_at: Date | string
@@ -459,9 +471,11 @@ function mapSqlTenantRow(row: SqlTenantRow): OpsTenantRecord {
     trustLevel: row.trust_level,
     status: row.status,
     siteStatus: row.site_status,
+    siteFreezeActive: row.site_freeze_active,
+    unrecordedSiteFreeze: row.unrecorded_site_freeze,
     industryPack: row.industry_pack,
     industryPackVersion: row.industry_pack_version,
-    primaryDomain: row.primary_domain,
+    primaryDomain: row.primary_domain ?? (row.has_live_release ? defaultPlatformSubdomainForTenant(row.slug, row.id, resolvePlatformRootDomain()) : null),
     inquiries30dCount: Number(row.inquiries_30d_count),
     openAbuseReportCount: Number(row.open_abuse_report_count),
     createdAt: toIsoString(row.created_at),
@@ -480,14 +494,17 @@ async function querySingleTenantRecord(tx: Tx, tenantId: string): Promise<OpsTen
        t.trust_level,
        t.status,
        t.site_status,
+       i2_active_site_freeze(t.id) IS NOT NULL AS site_freeze_active,
+       i2_unrecorded_site_freeze(t.id) IS NOT NULL AS unrecorded_site_freeze,
        t.industry_pack,
        t.industry_pack_version,
        (
          SELECT sd.hostname
          FROM site_domain sd
-         WHERE sd.tenant_id = t.id AND sd.is_primary = true AND sd.status <> 'REMOVED'
+         WHERE sd.tenant_id = t.id AND sd.is_primary = true AND sd.status = 'ACTIVE'
          LIMIT 1
        ) AS primary_domain,
+       EXISTS (SELECT 1 FROM site_release r WHERE r.tenant_id = t.id AND r.status = 'LIVE') AS has_live_release,
        (
          SELECT count(*)::int
          FROM inquiry i
@@ -556,6 +573,8 @@ interface SqlAuditLogRow {
   readonly request_id: string | null
   readonly metadata: unknown
   readonly created_at: Date | string
+  /** Only selected by the audit log search */
+  readonly staff_name?: string | null
 }
 
 function mapSqlAuditLogRow(row: SqlAuditLogRow): OpsAuditLogRecord {
@@ -572,6 +591,7 @@ function mapSqlAuditLogRow(row: SqlAuditLogRow): OpsAuditLogRecord {
     requestId: row.request_id,
     metadata: parseJsonObject(row.metadata),
     createdAt: toIsoString(row.created_at),
+    ...(row.staff_name ? { staffName: row.staff_name } : {}),
   }
 }
 
@@ -674,14 +694,17 @@ export async function listOpsTenantsFromDb(
          t.trust_level,
          t.status,
          t.site_status,
+         i2_active_site_freeze(t.id) IS NOT NULL AS site_freeze_active,
+         i2_unrecorded_site_freeze(t.id) IS NOT NULL AS unrecorded_site_freeze,
          t.industry_pack,
          t.industry_pack_version,
          (
            SELECT sd.hostname
            FROM site_domain sd
-           WHERE sd.tenant_id = t.id AND sd.is_primary = true AND sd.status <> 'REMOVED'
+           WHERE sd.tenant_id = t.id AND sd.is_primary = true AND sd.status = 'ACTIVE'
            LIMIT 1
          ) AS primary_domain,
+         EXISTS (SELECT 1 FROM site_release r WHERE r.tenant_id = t.id AND r.status = 'LIVE') AS has_live_release,
          (
            SELECT count(*)::int
            FROM inquiry i
@@ -776,8 +799,24 @@ export async function getOpsTenantDetailFromDb(
   })
 }
 
-function restoredSiteStatusForTrust(trustLevel: OpsTenantTrustLevel): OpsTenantSiteStatus {
-  return trustLevel === 'T0' ? 'SUBDOMAIN_ONLY' : 'NORMAL'
+/**
+ * The site status the records still in force demand. Going back to FROZEN names the freeze's own staff action, which the
+ * tenant trigger requires.
+ */
+async function demandedSiteStatus(tx: Tx, tenantId: string, unfreezing: boolean): Promise<OpsTenantSiteStatus> {
+  const res = await tx.query<{ freeze: string | null; status: OpsTenantSiteStatus }>(
+    'SELECT i2_active_site_freeze($1::uuid, $2) AS freeze, i2_demanded_site_status($1::uuid, $2) AS status',
+    [tenantId, unfreezing],
+  )
+  const row = res.rows[0]
+  if (!row) throw new AppError('internal', 'Failed to read the demanded site status')
+  if (row.freeze) await tx.query(`SELECT set_config('app.staff_action_id', $1, true)`, [row.freeze])
+  return row.status
+}
+
+/** Bell and mail to the owners and admins, in the transaction that takes the site offline. */
+async function notifySiteTakenOffline(tx: Tx, tenantId: string, causeId: string) {
+  await tx.query(`SELECT a6_emit($1::uuid, 'site.suspended', $2, '{}'::jsonb, ARRAY['member.manage'])`, [tenantId, `site.suspended:${causeId}`])
 }
 
 /**
@@ -791,7 +830,7 @@ export async function mutateOpsTenantGovernanceInDb(db: Db, input: OpsTenantGove
   const verified = await verifyOpsPlatformStaffInDb(db, {
     staffId: input.staffId,
     reason,
-    allowedRoles: ['PLATFORM_ADMIN', 'OPERATIONS', 'REVIEWER'],
+    allowedRoles: TENANT_GOVERNANCE_ROLES,
   })
 
   if (input.operation === 'APPROVE_FREEZE') {
@@ -824,9 +863,9 @@ export async function mutateOpsTenantGovernanceInDb(db: Db, input: OpsTenantGove
             throw new AppError('conflict', 'Closed tenant cannot be modified')
           }
 
-          const actionLock = await tx.query<SqlStaffActionRow>(
+          const actionLock = await tx.query<SqlStaffActionRow & { params: { merchantNotice?: string } }>(
             `SELECT
-               id, staff_id, tenant_id, action_type, status, risk_level, review_mode,
+               params, id, staff_id, tenant_id, action_type, status, risk_level, review_mode,
                reason, requested_at, effective_at, reviewed_by, reviewed_at, review_note
              FROM staff_action
              WHERE id = $1::uuid AND tenant_id = $2::uuid
@@ -843,6 +882,21 @@ export async function mutateOpsTenantGovernanceInDb(db: Db, input: OpsTenantGove
           }
           if (pending.action_type !== 'TENANT_FREEZE' && pending.action_type !== 'SITE_FREEZE') {
             throw new AppError('invalid_input', 'staffActionId is not a freeze action')
+          }
+
+          // Requested on the enforcement page: approved the same way from either page, so it is recorded and can be appealed
+          if (pending.action_type === 'SITE_FREEZE' && pending.params.merchantNotice) {
+            if (!input.approveEnforcementFreeze) throw new AppError('conflict', 'Approve this freeze on the enforcement page')
+            await input.approveEnforcementFreeze(tx, { staffActionId, staffId: verified.staffId, reason })
+            const approved = await tx.query<SqlStaffActionRow>(
+              `SELECT id, staff_id, tenant_id, action_type, status, risk_level, review_mode,
+                      reason, requested_at, effective_at, reviewed_by, reviewed_at, review_note
+                 FROM staff_action WHERE id = $1::uuid`,
+              [staffActionId],
+            )
+            const action = approved.rows[0]
+            if (!action) throw new AppError('internal', 'Failed to approve freeze staff_action')
+            return { tenant: await querySingleTenantRecord(tx, tenantId), staffAction: mapSqlStaffActionRow(action) }
           }
 
           const updatedActionRes = await tx.query<SqlStaffActionRow>(
@@ -940,7 +994,8 @@ export async function mutateOpsTenantGovernanceInDb(db: Db, input: OpsTenantGove
         const actionRow = actionRes.rows[0]
         if (!actionRow) throw new AppError('internal', 'Failed to record emergency takedown staff_action')
 
-        await tx.query(`UPDATE tenant SET site_status = 'OFFLINE' WHERE id = $1::uuid`, [tenantId])
+        await tx.query(`UPDATE tenant SET site_status = 'OFFLINE', site_takedown_at = now() WHERE id = $1::uuid`, [tenantId])
+        await notifySiteTakenOffline(tx, tenantId, actionRow.id)
 
         await appendPlatformBusinessAudit(tx, {
           tenantId,
@@ -964,7 +1019,8 @@ export async function mutateOpsTenantGovernanceInDb(db: Db, input: OpsTenantGove
       }
 
       if (input.operation === 'EMERGENCY_RESTORE') {
-        const nextSiteStatus = restoredSiteStatusForTrust(currentTenant.trust_level)
+        await tx.query('UPDATE tenant SET site_takedown_at = NULL WHERE id = $1::uuid', [tenantId])
+        const nextSiteStatus = await demandedSiteStatus(tx, tenantId, false)
         const actionRes = await tx.query<SqlStaffActionRow>(
           `INSERT INTO staff_action (
              staff_id, tenant_id, action_type, target_type, target_ref,
@@ -1036,8 +1092,10 @@ export async function mutateOpsTenantGovernanceInDb(db: Db, input: OpsTenantGove
       }
 
       if (input.operation === 'UNFREEZE') {
-        const nextStatus: OpsTenantStatus = currentTenant.industry_pack !== null ? 'ACTIVE' : 'ONBOARDING'
-        const nextSiteStatus = restoredSiteStatusForTrust(currentTenant.trust_level)
+        // Only a suspension changes the account status; lifting a site freeze leaves it alone
+        const nextStatus: OpsTenantStatus =
+          currentTenant.status !== 'SUSPENDED' ? currentTenant.status : currentTenant.industry_pack !== null ? 'ACTIVE' : 'ONBOARDING'
+        const nextSiteStatus = await demandedSiteStatus(tx, tenantId, true)
 
         const actionRes = await tx.query<SqlStaffActionRow>(
           `INSERT INTO staff_action (
@@ -1379,7 +1437,8 @@ export async function resolveOpsAbuseReportInDb(
       if (input.nextStatus === 'ACTIONED' && input.emergencyOfflineTenant === true && effectiveTenantId !== null) {
         const tRes = await tx.query<{ status: OpsTenantStatus }>(`SELECT status FROM tenant WHERE id = $1::uuid FOR UPDATE`, [effectiveTenantId])
         if (tRes.rows[0] && tRes.rows[0].status !== 'CLOSED') {
-          await tx.query(`UPDATE tenant SET site_status = 'OFFLINE' WHERE id = $1::uuid`, [effectiveTenantId])
+          await tx.query(`UPDATE tenant SET site_status = 'OFFLINE', site_takedown_at = now() WHERE id = $1::uuid`, [effectiveTenantId])
+          await notifySiteTakenOffline(tx, effectiveTenantId, reportId)
           emergencyOfflineApplied = true
         }
       }
@@ -1467,6 +1526,9 @@ export async function listOpsAuditLogsFromDb(
   const scan = input.staffPage
   const timeKey = scan ? "date_trunc('milliseconds', a.created_at)" : 'a.created_at'
   if (scan) {
+    // The staff audit page lists what a staff member did: not merchants' rows, not platform jobs under the system account
+    params.push(SYSTEM_STAFF_ID)
+    clauses.push(`a.actor_type = 'STAFF' AND a.staff_id <> $${params.length}::uuid`)
     if (scan.actionType && scan.actionType.toUpperCase() !== 'ALL') {
       params.push(scan.actionType.toUpperCase())
       clauses.push(`upper(CASE
@@ -1514,8 +1576,10 @@ export async function listOpsAuditLogsFromDb(
          a.access_reason,
          a.request_id,
          a.metadata,
-         a.created_at
+         a.created_at,
+         COALESCE(NULLIF(btrim(u.display_name), ''), u.email) AS staff_name
        FROM audit_log a
+       LEFT JOIN user_account u ON u.id = a.staff_id
        ${whereSql}
        ORDER BY ${timeKey} DESC, a.id DESC
        LIMIT $${params.length}`,

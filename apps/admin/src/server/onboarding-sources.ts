@@ -9,6 +9,7 @@ import { recordScan, reopenRefused } from '@/server/asset-upload'
 import { getDefaultStorefrontPublishBundle } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
 import { contentRefusal, readSourceFile } from '@/server/source-read'
+import { stripLocation } from '@/server/strip-location'
 import { refusedByScan, screenUpload } from '@/server/virus-scan'
 
 // base64 of this stays under the 10 MB request limit of the smallest deployed nginx server block
@@ -65,7 +66,7 @@ export interface ImportSourceRecord {
   readonly readCode: string | null
   readonly factsProposed: number
   readonly virusScanned: boolean
-  readonly scanRefused: boolean
+  readonly scanRefused?: boolean
 }
 
 async function assertMaterialAccess(tx: Queryable, { tenantId, userId }: AdminSession, mode: 'read' | 'write'): Promise<void> {
@@ -203,12 +204,15 @@ async function completeMaterialsStep(tx: Queryable, session: AdminSession): Prom
   )
 }
 
-export async function createImportSource(db: Db, session: AdminSession, input: CreateSourceInput): Promise<ImportSourceRecord> {
+export async function createImportSource(db: Db, session: AdminSession, request: CreateSourceInput): Promise<ImportSourceRecord> {
+  let input = request
   const ctx = { tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' as const }
   let fileId: string | null = null
   // scanned outside the write transaction, after the same access check, so a slow scanner holds no database work
   let scan: 'CLEAN' | 'PENDING' = 'PENDING'
   if ('fileName' in input) {
+    // before the scan and the store, so both see the bytes that are kept
+    input = { ...input, contentBase64: Buffer.from(stripLocation(Buffer.from(input.contentBase64, 'base64'))).toString('base64') }
     await db.asTenant(ctx, (tx) => assertMaterialAccess(tx, session, 'write'))
     if (MACRO_WORKBOOK.test(input.fileName)) throw new MacroWorkbook('macro_workbook')
     scan = await screenUpload(Buffer.from(input.contentBase64, 'base64'), input.fileName)

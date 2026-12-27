@@ -14,6 +14,8 @@ import { requireSession } from '@/server/session'
 import { AssetsDesktopLive } from './assets-desktop-live'
 import { LIVE_ASSETS_COPY } from './assets-live-model'
 import { DEFAULT_DIRECT_UPLOAD_MAX_BYTES } from './direct-upload/asset-direct-upload-model'
+import uploadEn from './direct-upload/messages.en.json'
+import uploadZhCN from './direct-upload/messages.zh-CN.json'
 import findEn from './find/messages.en.json'
 import findZhCN from './find/messages.zh-CN.json'
 import originalsEn from './originals/messages.en.json'
@@ -46,6 +48,15 @@ export default async function AssetsPage({ searchParams }: { searchParams: Promi
       <Link href="/assets/find" className="mr-4 mb-3 inline-flex min-h-11 items-center text-sm font-medium text-brand underline">
         {(locale === 'en' ? findEn : findZhCN).title}
       </Link>
+      {canUpload && stored.length > 0 ? (
+        <Link
+          href="/assets/direct-upload"
+          data-approve-photos=""
+          className="mr-4 mb-3 hidden min-h-11 items-center text-sm font-medium text-brand underline md:inline-flex"
+        >
+          {(locale === 'en' ? uploadEn : uploadZhCN).slotGuard.photos.approveLink}
+        </Link>
+      ) : null}
       <Link href="/assets/originals" className="mb-3 inline-flex min-h-11 items-center text-sm font-medium text-brand underline">
         {(locale === 'en' ? originalsEn : originalsZhCN).title}
       </Link>

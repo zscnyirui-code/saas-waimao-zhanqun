@@ -2,7 +2,7 @@
 
 import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
 import { isIP } from 'node:net'
-import { AppError, isSiteLocale } from '@platform/core'
+import { AppError, countryCodeFromText, isSiteLocale } from '@platform/core'
 import type { InquirySubmissionInput } from '@platform/crm-inquiries'
 import { STOREFRONT_CHAT_REPLIES } from '@platform/crm-inquiries/storefront-chat'
 import type { PlatformBackendRuntime } from '@platform/orchestration'
@@ -17,7 +17,9 @@ import {
   recordPublicStorefrontPageviewInDb,
 } from '../../../packages/db-repositories/src/tenant-webhook-dispatch.ts'
 import { FIRST_PARTY_PAGEVIEW_BEACON_PATH, type FirstPartyPageviewBeaconConfig, handleFirstPartyPageviewBeacon } from './buyer-pageview-beacon.ts'
+import { sendDsarAck } from './dsar-ack.ts'
 import { buildSafeResponseHeaders, jsonResponse, normalizeHostname, parseJsonObjectBody, readBoundedBytes } from './http.ts'
+import { readInquiryWithFiles, screenInquiryFiles } from './inquiry-attachments.ts'
 import { sendInquiryReceipt } from './inquiry-receipt.ts'
 import type { ResolvedPublishedSiteTarget, StorefrontPgEdgeConfig } from './types.ts'
 import { handleWireSlipUpload, WIRE_SLIP_FILE_PATH } from './wire-slip-upload.ts'
@@ -136,6 +138,8 @@ const MAX_FORM_FIELDS = 32
 const MAX_FORM_SCALAR_CHARS = 512
 const MAX_FORM_MESSAGE_CHARS = 10_000
 const MAX_FORM_TOKEN_CHARS = 4096
+// The languages the storefront's forms are offered in, for a country typed as a name
+const BUYER_COUNTRY_LANGUAGES = ['en', 'zh-CN', 'zh-TW', 'ar', 'es', 'fr', 'de', 'pt']
 const EXPLICIT_CONSENT_VALUES = new Set(['on', 'true', '1'])
 const BASIC_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const POSITIVE_NUMBER_RE = /^\d+(?:\.\d+)?$/
@@ -358,6 +362,11 @@ function rateLimitedInquiryResponse(retryAfterSec: number): Response {
   )
 }
 
+function pgInquiryBucketKey(runtime: PlatformBackendRuntime, tenantId: string, request: Request): string {
+  const clientIp = extractClientIpForRateLimit(request)
+  return createHmac('sha256', getRuntimeHmacKey(runtime)).update(`waimao:pg-inquiry-rl:v1:${tenantId.toLowerCase()}:${clientIp}`, 'utf8').digest('hex')
+}
+
 function checkPgPublicInquiryRateLimit(
   runtime: PlatformBackendRuntime,
   tenantId: string,
@@ -371,10 +380,7 @@ function checkPgPublicInquiryRateLimit(
     runtimePgInquiryRateBuckets.set(runtime, buckets)
   }
 
-  const clientIp = extractClientIpForRateLimit(request)
-  const bucketKey = createHmac('sha256', getRuntimeHmacKey(runtime))
-    .update(`waimao:pg-inquiry-rl:v1:${tenantId.toLowerCase()}:${clientIp}`, 'utf8')
-    .digest('hex')
+  const bucketKey = pgInquiryBucketKey(runtime, tenantId, request)
 
   const cutoff = nowMs - PG_INQUIRY_IP_RATE_WINDOW_MS
   if (buckets.size >= PG_INQUIRY_RATE_MAX_BUCKETS && !buckets.has(bucketKey)) {
@@ -417,6 +423,24 @@ function checkPgPublicInquiryRateLimit(
   bucket.timestamps.push(nowMs)
   bucket.seenIdempotencyKeys.set(idempotencyKey, nowMs)
   return null
+}
+
+/**
+ * The per-address inquiry limit, looked up before a large upload is read: no slot is taken here, the submission takes it.
+ * `request` needs only the Host and client address headers.
+ */
+export async function inquiryUploadRateLimit(
+  runtime: PlatformBackendRuntime,
+  pgEdge: StorefrontPgEdgeConfig,
+  request: Request,
+  nowMs: number,
+): Promise<Response | null> {
+  const site = await resolvePublishedSiteByHost(runtime, normalizeHostname(request.headers.get('host')), pgEdge)
+  if (!site) return null
+  const timestamps = runtimePgInquiryRateBuckets.get(runtime)?.get(pgInquiryBucketKey(runtime, site.tenantId, request))?.timestamps ?? []
+  const recent = timestamps.filter((ts) => ts > nowMs - PG_INQUIRY_IP_RATE_WINDOW_MS)
+  if (recent.length < PG_INQUIRY_IP_RATE_MAX_SUBMISSIONS) return null
+  return rateLimitedInquiryResponse(Math.max(1, Math.ceil(((recent[0] ?? nowMs) + PG_INQUIRY_IP_RATE_WINDOW_MS - nowMs) / 1000)))
 }
 
 function extractCountryCode(request: Request): string | null {
@@ -611,6 +635,18 @@ function resolvePublicInquiryAttribution(params: {
 
   const utm = Object.keys(mergedUtm).length > 0 ? (mergedUtm as PublicInquirySubmission['utm']) : undefined
   return { safeLandingPath, landingUrl, utm }
+}
+
+// The buyer's own words win over the network country. Text that names no country is kept in the message instead of being
+// lost, and never refuses the inquiry.
+function resolveBuyerCountry(typed: string | undefined, message: string, request: Request): { readonly code: string | null; readonly message: string } {
+  const text = typed?.trim().slice(0, 100)
+  const named = text ? countryCodeFromText(text, BUYER_COUNTRY_LANGUAGES) : null
+  const network = extractCountryCode(request)
+  const code = named ?? (network && /^[A-Z]{2}$/.test(network) ? network : null)
+  if (!text || named) return { code, message }
+  const noted = `${message}\n\nCountry (as typed): ${text}`
+  return { code, message: noted.length <= MAX_FORM_MESSAGE_CHARS ? noted : message }
 }
 
 /**
@@ -809,6 +845,7 @@ async function handleFormInquiry(
 
   const buyerPhone = optionalFormString(fields, 'phone')
   const companyName = optionalFormString(fields, 'company')
+  const typedCountry = optionalFormString(fields, 'country')
   const honeypotValue = optionalFormString(fields, 'honeypot') ?? optionalFormString(fields, 'honeypotValue')
   const landingPath = optionalFormString(fields, 'landingPath')
   const utmSource = optionalFormString(fields, 'utmSource') ?? optionalFormString(fields, 'utm_source')
@@ -858,8 +895,8 @@ async function handleFormInquiry(
     if (honeypotValue) {
       return jsonResponse(202, { accepted: true }, { noindex: true })
     }
-    const rawCountry = extractCountryCode(request)
-    const buyerCountry = rawCountry && /^[A-Z]{2}$/.test(rawCountry) ? rawCountry : null
+    const country = resolveBuyerCountry(typedCountry, baseMessage, request)
+    const buyerCountry = country.code
     const attribution = resolvePublicInquiryAttribution({
       explicitLandingPath: landingPath,
       explicitUtmFields: {
@@ -875,8 +912,8 @@ async function handleFormInquiry(
     })
     const safeLandingPath = attribution.safeLandingPath
     let resolvedViewedProductIds: readonly string[] | undefined
-    if (pgTarget.pgEdge.resolveProductContext && safeLandingPath) {
-      const resolvedProduct = await pgTarget.pgEdge.resolveProductContext({
+    if (safeLandingPath) {
+      const resolvedProduct = await (pgTarget.pgEdge.resolveProductContext ?? publishedPageProduct(runtime))({
         tenantId: pgTarget.site.tenantId,
         siteId: pgTarget.site.siteId ?? null,
         releaseId: pgTarget.site.releaseId,
@@ -888,7 +925,7 @@ async function handleFormInquiry(
     }
     const submission: PublicInquirySubmission = {
       idempotencyKey,
-      message: baseMessage,
+      message: country.message,
       consent: { explicit: true, source: 'storefront_form', value: rawConsent },
       buyerName,
       buyerEmail,
@@ -954,7 +991,7 @@ async function handleFormInquiry(
     turnstileVerified: true,
     honeypotValue,
     sourceIpForRateLimit: extractClientIpForRateLimit(request),
-    resolvedCountryCode: extractCountryCode(request),
+    resolvedCountryCode: resolveBuyerCountry(typedCountry, message, request).code,
     utmSource,
     landingPath,
   }
@@ -985,7 +1022,9 @@ async function handleInquiry(
   }
   const mediaType = extractMediaType(request.headers.get('content-type'))
 
-  if (mediaType === 'application/x-www-form-urlencoded' || mediaType === 'multipart/form-data') {
+  // The basket page sends its files with the same fields as a JSON submission
+  const withFiles = mediaType === 'multipart/form-data' && request.headers.get('x-inquiry-attachments') === '1'
+  if (!withFiles && (mediaType === 'application/x-www-form-urlencoded' || mediaType === 'multipart/form-data')) {
     return handleFormInquiry(
       request,
       tenantId,
@@ -998,7 +1037,7 @@ async function handleInquiry(
     )
   }
 
-  if (mediaType !== 'application/json') {
+  if (!withFiles && mediaType !== 'application/json') {
     return jsonResponse(
       415,
       {
@@ -1009,7 +1048,12 @@ async function handleInquiry(
     )
   }
 
-  const body = await parseJsonObjectBody(request, maxJsonBodyBytes)
+  const sent = withFiles ? await readInquiryWithFiles(request, maxJsonBodyBytes) : { body: await parseJsonObjectBody(request, maxJsonBodyBytes), files: [] }
+  if (sent instanceof Response) return sent
+  const { body, files } = sent
+  if (files.length > 0 && !(pgEdge && resolvedSite)) {
+    return jsonResponse(503, { code: 'attachment_unavailable', message: 'Files cannot be stored right now' }, { noindex: true })
+  }
 
   const hasCfTurnstileField = body['cf-turnstile-response'] !== undefined
   const hasTurnstileTokenField = body.turnstileToken !== undefined
@@ -1060,6 +1104,7 @@ async function handleInquiry(
   const buyerPhone = optionalStringField(body, 'buyerPhone') ?? optionalStringField(body, 'phone')
   const companyName = optionalStringField(body, 'companyName') ?? optionalStringField(body, 'company')
   const message = requireStringField(body, 'message')
+  const typedCountry = [body.buyerCountry, body.country].find((value): value is string => typeof value === 'string' && value.trim() !== '')
   const honeypotValue = optionalStringField(body, 'honeypotValue') ?? optionalStringField(body, 'honeypot')
   const utmObj = body.utm !== null && typeof body.utm === 'object' && !Array.isArray(body.utm) ? (body.utm as Record<string, unknown>) : undefined
   const utmSource =
@@ -1169,8 +1214,8 @@ async function handleInquiry(
     if (honeypotValue) {
       return jsonResponse(202, { accepted: true }, { noindex: true })
     }
-    const rawCountry = extractCountryCode(request)
-    const buyerCountry = rawCountry && /^[A-Z]{2}$/.test(rawCountry) ? rawCountry : null
+    const country = resolveBuyerCountry(typedCountry, message, request)
+    const buyerCountry = country.code
     const attribution = resolvePublicInquiryAttribution({
       explicitLandingPath: landingPath,
       explicitUtmFields: {
@@ -1185,8 +1230,8 @@ async function handleInquiry(
       canonicalSiteUrl: resolvedSite.canonicalSiteUrl,
     })
     let effectiveProductIds = productIds
-    if (!effectiveProductIds && pgEdge.resolveProductContext && attribution.safeLandingPath) {
-      const resolvedProduct = await pgEdge.resolveProductContext({
+    if (!effectiveProductIds && attribution.safeLandingPath) {
+      const resolvedProduct = await (pgEdge.resolveProductContext ?? publishedPageProduct(runtime))({
         tenantId: resolvedSite.tenantId,
         siteId: resolvedSite.siteId ?? null,
         releaseId: resolvedSite.releaseId,
@@ -1196,9 +1241,12 @@ async function handleInquiry(
         effectiveProductIds = [resolvedProduct.productId.toLowerCase()]
       }
     }
+    const screened = await screenInquiryFiles(files)
+    if (screened instanceof Response) return screened
     const submission: PublicInquirySubmission = {
+      ...(screened.length > 0 ? { attachments: screened } : {}),
       idempotencyKey,
-      message,
+      message: country.message,
       consent,
       buyerName,
       buyerEmail,
@@ -1291,7 +1339,7 @@ async function handleInquiry(
     honeypotValue,
     hasValidMxRecord: body.hasValidMxRecord,
     sourceIpForRateLimit: extractClientIpForRateLimit(request),
-    resolvedCountryCode: extractCountryCode(request),
+    resolvedCountryCode: resolveBuyerCountry(typedCountry, message, request).code,
     utmSource,
     sourceSocialPostId,
     landingPath,
@@ -1450,6 +1498,10 @@ async function handleDsarRequest(
     throw new AppError('validation_failed', 'details exceeds 5000 characters')
   }
 
+  // I5-04: the form mails the address typed into it, so it is limited like the inquiry form, on a counter of its own
+  const rateLimited = checkPgPublicInquiryRateLimit(runtime, `dsar:${site.tenantId}`, request, idempotencyKey, Date.now())
+  if (rateLimited) return rateLimited
+
   try {
     await pgEdge.edgeDb.asPublic({ tenantId: site.tenantId }, async (tx) => {
       await tx.query(
@@ -1471,6 +1523,7 @@ async function handleDsarRequest(
       throw err
     }
   }
+  void sendDsarAck(pgEdge.edgeDb, site.tenantId, idempotencyKey, request.headers.get('accept-language'))
 
   return jsonResponse(202, { accepted: true }, { noindex: true })
 }
@@ -1832,6 +1885,17 @@ async function publishedPageFacts(runtime: PlatformBackendRuntime, hostname: str
     .replace(/&amp;/g, '&')
   const parsed: unknown = JSON.parse(json)
   return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === 'string') : []
+}
+
+/** The product a published page is about, as the live release itself names it; the browser's word is never taken for it. */
+function publishedPageProduct(runtime: PlatformBackendRuntime): NonNullable<StorefrontPgEdgeConfig['resolveProductContext']> {
+  return async ({ tenantId, releaseId, landingPath }) => {
+    const dir = `${landingPath.replace(/\/+$/, '')}/`
+    if (!/^\/(?:[A-Za-z0-9_-]+\/)*$/.test(dir)) return null
+    const page = await runtime.adapters.storage.getObject({ tenantId, path: `releases/${tenantId}/${releaseId}${dir}index.html` })
+    const productId = page && /data-page-product="([^"]*)"/.exec(Buffer.from(page.body).toString('utf8'))?.[1]
+    return productId ? { productId } : null
+  }
 }
 
 async function readChatHistory(pgEdge: StorefrontPgEdgeConfig, tenantId: string, keyHash: string) {

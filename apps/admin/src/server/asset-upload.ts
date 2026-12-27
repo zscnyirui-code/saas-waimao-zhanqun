@@ -14,6 +14,7 @@ import { readLogoImage } from '@/server/brand-store'
 import { getDefaultStorefrontPublishBundle, writeStorefrontObjectToDisk } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
 import { contentRefusal } from '@/server/source-read'
+import { stripLocation } from '@/server/strip-location'
 import { CONTENT_LOCK_SQL, screenUpload } from '@/server/virus-scan'
 
 export const MAX_UPLOAD_BYTES = DEFAULT_DIRECT_UPLOAD_MAX_BYTES
@@ -115,10 +116,11 @@ export async function storeUpload(
   session: AdminSession,
   root: string,
   meta: UploadMeta,
-  bytes: Uint8Array,
-): Promise<{ duplicate: boolean; markedAi?: boolean } | null> {
-  const file = inspect(bytes, meta.mimeType)
+  input: Uint8Array,
+): Promise<{ duplicate: boolean; markedAi?: boolean; storedSha256?: string } | null> {
+  const file = inspect(input, meta.mimeType)
   if (!file) return null
+  const bytes = stripLocation(input)
   const scan = await screenUpload(bytes, meta.fileName)
   const sha256 = createHash('sha256').update(bytes).digest('hex')
   const key = `assets/${session.tenantId}/${sha256}.${file.ext}`
@@ -174,7 +176,8 @@ export async function storeUpload(
         sourceId,
       ],
     )
-    return { duplicate: false }
+    // the page knows the file by the digest of what it sent; say so when what is stored differs
+    return bytes === input ? { duplicate: false } : { duplicate: false, storedSha256: sha256 }
   })
 }
 

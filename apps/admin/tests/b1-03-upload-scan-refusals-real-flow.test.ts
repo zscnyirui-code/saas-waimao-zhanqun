@@ -35,6 +35,7 @@ import { POST as approvePhoto } from '@/app/api/merchant/assets/[assetId]/public
 import { PUT as putBytes, POST as startUpload } from '@/app/api/merchant/assets/uploads/route'
 import { DELETE as deleteFile } from '@/app/api/merchant/source-files/[fileId]/route'
 import { POST as handOver, GET as listSources } from '@/app/api/onboarding/sources/route'
+import { GET as openShared } from '@/app/api/preview/[token]/[[...path]]/route'
 import AssetsPage from '@/app/assets/page'
 import PhotoPage from '@/app/assets/photo/[assetId]/page'
 import BrandsPage from '@/app/brands/page'
@@ -46,6 +47,8 @@ import { type ImportSourceQueueItem, parseCreateImportSourceResponse, parseImpor
 import { storeLogo } from '@/server/brand-store'
 import { listEditorPhotos } from '@/server/merchant-assets'
 import { resetDefaultStorefrontPublishBundle } from '@/server/merchant-site-compile'
+import { createPreviewLink } from '@/server/site-preview-links'
+import { rollbackSiteRelease, triggerExplicitSitePublish } from '@/server/site-releases'
 import { loadSiteStyle, saveSiteStyle } from '@/server/site-style'
 import { rescanPendingUploads } from '@/server/virus-rescan'
 
@@ -147,6 +150,7 @@ beforeAll(async () => {
   await new Promise<void>((resolve) => clamd.listen(0, '127.0.0.1', resolve))
   root = mkdtempSync(path.join(tmpdir(), 'scan-refusals-'))
   vi.stubEnv('STOREFRONT_STATIC_ROOT', root)
+  vi.stubEnv('ADMIN_SESSION_SECRET', 'only-for-this-test')
   vi.stubEnv('PLATFORM_SITE_ROOT_DOMAIN', 'sites.neutral-host.test')
   scanner(false)
   resetDefaultStorefrontPublishBundle()
@@ -506,6 +510,95 @@ describe('a picture the scan refused is not a brand logo', () => {
     expect((await remove(await fileId(twin))).status).toBe(200)
     expect(await assetIds(twin)).toHaveLength(1)
     expect(await publish('Twin Brand')).toBe('?done=published')
+  })
+
+  describe('and not a logo of the main site', () => {
+    const NAME = '<span>scan-co</span>'
+    const header = (html: string) => /<header\b[\s\S]*?<\/header>/.exec(html)?.[0] ?? ''
+    const takeLogo = async (bytes: Buffer, fileName: string) => {
+      expect([200, 201]).toContain(await toLibrary(bytes, fileName, 'image/png'))
+      await styleLogo({ file: bytes, remove: false })
+    }
+    /** What one release put online: its header and its logo files. */
+    const online = (outcome: Awaited<ReturnType<typeof triggerExplicitSitePublish>>) => {
+      expect(outcome, JSON.stringify(outcome)).toMatchObject({ ok: true })
+      const { id } = (outcome as unknown as { release: { id: string } }).release
+      const folder = path.join(root, 'objects', 'releases', who.owner.tenantId, id)
+      const logos = readdirSync(folder, { recursive: true, encoding: 'utf8' }).filter((name) => /assets\/brand\/logo\.[0-9a-f]{64}\.\w+$/.test(name))
+      return { id, header: header(readFileSync(path.join(folder, 'index.html'), 'utf8')), logos }
+    }
+    const publishSite = async () => online(await triggerExplicitSitePublish(db, who.owner as never, 'en'))
+    const rollBack = async (id: string) => online(await rollbackSiteRelease(db, who.owner as never, id))
+    const logoFile = (bytes: Buffer) => `assets/brand/logo.${sha(bytes)}.png`
+    const expectLogo = (site: { header: string; logos: string[] }, bytes: Buffer) => {
+      expect(site.logos).toEqual([logoFile(bytes)])
+      expect(site.header).toContain(logoFile(bytes))
+      expect(site.header).not.toContain(NAME)
+    }
+    const expectName = (site: { header: string; logos: string[] }) => {
+      expect(site.logos).toEqual([])
+      expect(site.header).toContain(NAME)
+      expect(site.header).not.toContain('assets/brand/logo.')
+    }
+
+    it('leaves it out of the next publish, which shows the site name instead', async () => {
+      const [clean, pest] = [png('publish clean'), png(`${VIRUS} publish`)]
+      await takeLogo(pest, 'publish-pest.png')
+      expectLogo(await publishSite(), pest)
+      await rescan()
+      expectName(await publishSite())
+      expectName(await publishSite())
+
+      await takeLogo(clean, 'publish-clean.png')
+      await rescan()
+      expect((await fileRow(clean))?.scan_status).toBe('CLEAN')
+      expectLogo(await publishSite(), clean)
+    }, 60_000)
+
+    it('does not come back with a rollback to a release that had it', async () => {
+      const [clean, pest] = [png('rollback clean'), png(`${VIRUS} rollback`)]
+      await takeLogo(pest, 'rollback-pest.png')
+      const withPest = await publishSite()
+      expectLogo(withPest, pest)
+      await takeLogo(clean, 'rollback-clean.png')
+      await rescan()
+      const withClean = await publishSite()
+      expectLogo(withClean, clean)
+
+      // neither the refused logo nor the one that release never had
+      expectName(await rollBack(withPest.id))
+      // the rollback also restores the saved style, so the publish after it is checked too
+      expectName(await publishSite())
+      expectLogo(await rollBack(withClean.id), clean)
+    }, 60_000)
+
+    it('is not in a shared preview', async () => {
+      const [clean, pest] = [png('preview clean'), png(`${VIRUS} preview`)]
+      // a new link each time: a preview keeps its compiled files for some seconds
+      const share = async () => {
+        const link = await createPreviewLink(db, who.owner as never, 'current', { scope: 'draft', hours: 24, note: null }, ORIGIN)
+        const token = link.url.split('/').at(-1) ?? ''
+        const get = (...file: string[]) => openShared(new Request(link.url), { params: Promise.resolve({ token, path: file }) })
+        const page = await get()
+        expect(page.status).toBe(200)
+        return { header: header(await page.text()), logo: async (bytes: Buffer) => get(...logoFile(bytes).split('/')) }
+      }
+      await takeLogo(pest, 'preview-pest.png')
+      const waiting = await share()
+      expect(waiting.header).toContain(logoFile(pest))
+      expect((await waiting.logo(pest)).status).toBe(200)
+      await rescan()
+      const refused = await share()
+      expect(refused.header).toContain(NAME)
+      expect(refused.header).not.toContain('assets/brand/logo.')
+      expect((await refused.logo(pest)).status).toBe(404)
+
+      await takeLogo(clean, 'preview-clean.png')
+      await rescan()
+      const shown = await share()
+      expect(shown.header).toContain(logoFile(clean))
+      expect(Buffer.from(await (await shown.logo(clean)).arrayBuffer())).toEqual(clean)
+    }, 60_000)
   })
 
   // One in-process connection cannot overlap two transactions, so this needs TEST_DB=real.

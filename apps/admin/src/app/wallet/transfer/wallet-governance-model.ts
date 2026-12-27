@@ -136,7 +136,8 @@ export interface PlatformBeneficiaryAccount {
   readonly accountName: string
   readonly bankName: string
   readonly accountNumberMasked: string
-  readonly currency: 'CNY'
+  readonly swiftBic?: string | null
+  readonly currency: string
 }
 
 export interface TransferSlipReceipt {
@@ -258,6 +259,8 @@ export interface BudgetEvaluationInput {
   readonly monthlyCapCents: number | null
   readonly spentThisMonthCents: number
   readonly warning80Enabled: boolean
+  /** The saved warning percentage of the cap; 80 when none is saved */
+  readonly warningRatioPct?: number
   readonly freeze100Enabled: boolean
 }
 
@@ -274,7 +277,7 @@ export interface BudgetEvaluationResult {
 }
 
 /**
- * 基于整数分精确评估月度预算状态（spent * 100 >= cap * 80 判定 80% 预警，spent >= cap 判定 100% 阈值）。
+ * 基于整数分精确评估月度预算状态（spent * 100 >= cap * 预警百分比判定预警，spent >= cap 判定 100% 阈值）。
  */
 export function evaluateMonthlyBudget(input: BudgetEvaluationInput): BudgetEvaluationResult {
   const spent = Math.max(0, Math.trunc(input.spentThisMonthCents))
@@ -294,11 +297,12 @@ export function evaluateMonthlyBudget(input: BudgetEvaluationInput): BudgetEvalu
     }
   }
 
-  const warningThresholdCents = Math.ceil((cap * 80) / 100)
+  const ratio = input.warningRatioPct ?? 80
+  const warningThresholdCents = Math.ceil((cap * ratio) / 100)
   const freezeThresholdCents = cap
   const remainingCents = Math.max(0, cap - spent)
   const usagePercentFloor = Math.min(999, Math.floor((spent * 100) / cap))
-  const reached80 = spent * 100 >= cap * 80
+  const reachedWarning = spent * 100 >= cap * ratio
   const reached100 = spent >= cap
 
   if (reached100) {
@@ -316,7 +320,7 @@ export function evaluateMonthlyBudget(input: BudgetEvaluationInput): BudgetEvalu
     }
   }
 
-  if (reached80 && input.warning80Enabled) {
+  if (reachedWarning && input.warning80Enabled) {
     return {
       status: 'WARNING_80',
       monthlyCapCents: cap,

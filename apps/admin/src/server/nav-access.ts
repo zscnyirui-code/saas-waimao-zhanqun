@@ -16,6 +16,7 @@ const NEEDS: Record<string, readonly string[]> = {
   '/quotes': QUOTES,
   '/site': SITE,
   '/site/pages': ['page.edit'],
+  '/site/pages/live': ['page.edit'],
   '/site/theme': ['page.edit'],
   '/site/domains': ['domain.manage'],
   '/site/releases': ['site.publish'],

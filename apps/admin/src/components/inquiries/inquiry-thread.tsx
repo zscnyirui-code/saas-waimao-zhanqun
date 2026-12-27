@@ -1,6 +1,7 @@
 'use client'
 
 // 询盘往来记录（手机详情页与桌面收件箱共用）：按时间顺序，纯文本。
+import { useState } from 'react'
 import type { InquiryThreadEntry } from '@/lib/inquiry-thread-entry'
 
 const COPY = {
@@ -13,7 +14,14 @@ const COPY = {
     automatic: 'Automatic answer',
     unverified: 'The sender could not be verified.',
     attachments: 'Attachments (not stored):',
+    files: 'Files from the buyer (virus-scanned on download):',
     copyNotSent: 'No copy has reached your mailbox.',
+    refused: {
+      scanner: 'Not downloaded: the virus scanner is not answering. Try again later.',
+      infected: 'Not downloaded: the file did not pass the virus check.',
+      uncheckable: 'Not downloaded: the file is password-protected or too large to virus-check. Ask the buyer for an unprotected copy.',
+      other: 'This file cannot be downloaded. Reload the page and try again.',
+    },
     status: {
       QUEUED: 'Waiting to be sent',
       SENT: 'Sent',
@@ -33,7 +41,14 @@ const COPY = {
     automatic: '自动回复',
     unverified: '无法核实发件人。',
     attachments: '附件（未保存）：',
+    files: '买家上传的文件（下载时做病毒扫描）：',
     copyNotSent: '转给你邮箱的副本还没有送达。',
+    refused: {
+      scanner: '未下载：病毒扫描暂时没有响应，请稍后再试。',
+      infected: '未下载：该文件没有通过病毒检查。',
+      uncheckable: '未下载：文件有密码保护或过大，无法做病毒扫描。请向买家索取不加密的文件。',
+      other: '无法下载该文件，请刷新页面后重试。',
+    },
     status: {
       QUEUED: '等待发送',
       SENT: '已发送',
@@ -48,8 +63,32 @@ const COPY = {
 
 const time = (iso: string) => iso.slice(0, 16).replace('T', ' ')
 
+type Refusal = keyof (typeof COPY)['en']['refused']
+
+/** Downloads the file, or says why not: following the link would leave the page for the route's JSON. */
+async function download(href: string, fileName: string): Promise<Refusal | null> {
+  try {
+    const res = await fetch(href, { mode: 'same-origin', cache: 'no-store' })
+    if (!res.ok) {
+      const body = (await res.json().catch(() => null)) as { code?: string; reason?: string } | null
+      if (body?.reason === 'infected') return 'infected'
+      if (body?.reason === 'file_cannot_be_checked') return 'uncheckable'
+      return body?.code === 'external_unavailable' ? 'scanner' : 'other'
+    }
+    const url = URL.createObjectURL(await res.blob())
+    const link = Object.assign(document.createElement('a'), { href: url, download: fileName })
+    link.click()
+    // the download starts after the click returns
+    setTimeout(() => URL.revokeObjectURL(url), 60_000)
+    return null
+  } catch {
+    return 'other'
+  }
+}
+
 export function InquiryThread({ entries, locale }: { entries: readonly InquiryThreadEntry[]; locale: string }) {
   const t = COPY[locale === 'en' ? 'en' : 'zh-CN']
+  const [refused, setRefused] = useState<{ id: string; why: Refusal } | null>(null)
   return (
     <ol data-inquiry-thread="" className="space-y-3">
       {entries.map((entry) => (
@@ -79,6 +118,35 @@ export function InquiryThread({ entries, locale }: { entries: readonly InquiryTh
             <p className="mt-1.5 break-words text-xs text-ink-muted">
               {t.attachments} {entry.attachmentNames.join(', ')}
             </p>
+          ) : null}
+          {entry.attachments?.length ? (
+            <div className="mt-2 text-xs text-ink-muted">
+              <p>{t.files}</p>
+              <ul className="mt-1 space-y-1">
+                {entry.attachments.map((file) => (
+                  <li key={file.id}>
+                    {/* the buyer's first message carries the inquiry's own id */}
+                    <a
+                      className="break-all text-sm text-ink underline"
+                      href={`/api/merchant/inquiries/${entry.id}/attachments/${file.id}`}
+                      onClick={(event) => {
+                        event.preventDefault()
+                        setRefused(null)
+                        void download(event.currentTarget.href, file.fileName).then((why) => why && setRefused({ id: file.id, why }))
+                      }}
+                    >
+                      {file.fileName}
+                    </a>{' '}
+                    ({Math.max(1, Math.round(file.sizeBytes / 1024))} KB)
+                    {refused?.id === file.id ? (
+                      <p role="alert" className="mt-0.5 text-danger">
+                        {t.refused[refused.why]}
+                      </p>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </div>
           ) : null}
           {entry.copySent === false ? <p className="mt-1.5 text-xs text-ink-muted">{t.copyNotSent}</p> : null}
           {entry.deliveryEnvironment === 'SANDBOX_QUEUE' ? <p className="mt-1.5 text-xs text-ink-muted">{t.sandbox}</p> : null}

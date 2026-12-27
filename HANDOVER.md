@@ -128,11 +128,11 @@
 | A1-RECOVERY-AND-SIGNIN-CLARITY | P0 | Recovery codes replace a lost authenticator, and sign-in tells the real reason | A recovery code confirms disabling or regenerating two-factor, daily users stay signed in within the 14/60 day limits, and a correct email code never reads as wrong. |
 | A1-SIGNUP-AGREEMENT-NEW-TAB | P0 | Opening an agreement keeps the sign-up form | Opening any agreement from the sign-up form leaves what was typed, and the code already sent, in place |
 | A2-LAST-SIGNIN-OWN-MEMBERSHIP | P0 | Last Sign-in counts only sign-ins during this membership | ADMIN members page: a person who worked elsewhere before joining does not show an earlier sign-in here; the phone header fits 390 px |
+| A2-REMOVE-MEMBER-WITH-CODE | P0 | An owner with two-factor sign-in can remove a member from every team page | Both pages ask for the code; a wrong code changes nothing; Editor and Finance can be invited and are stored as chosen |
 | A2-TEAM-DELETE-MEMBER-STEP-UP | P0 | Require TOTP step-up verification on DELETE /api/team/members/[memberId] and reject wrong or missing codes | DELETE /api/team/members/{id} rejects wrong, reused, expired, and missing step-up codes without touching the member or revoking their session, and succeeds with a valid TOTP code |
+| A3-FIRST-SITE-WITHOUT-DEAD-ENDS | P0 | A new merchant publishes a first site without dead ends | A new merchant publishes without opening the form designer; an unreadable catalogue shows its result; an outdated live site asks to be republished |
 | A4-KYB-LICENCE-STORED-AND-DECIDED | P0 | Business licence stored encrypted and decided by two staff members in Ops (items 96, 115) | Real API plus database read-back on the deployed SHA; wrong role and other workspace refused |
 | A4-KYB-RESUBMIT-AND-REOPEN | P0 | Business verification can be sent again and reopened | A rejected merchant can send the request again; the second approver reads the merchant message before confirming; legal hold keeps the files |
-| A5-AI-CREDITS-REAL-USE | P0 | Credits are reserved, charged for actual use and released on failure | An AI action charges the reported use once; a failed action without use releases the hold. |
-| A5-PUBLISHED-PRICE-LIST | P0 | Published prices are the ones charged and shown on the public site | Real API plus database read-back on the deployed SHA; wrong role and other workspace refused |
 
 ### 恢复指令
 

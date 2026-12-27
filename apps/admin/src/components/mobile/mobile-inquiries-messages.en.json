@@ -1,5 +1,7 @@
 {
   "list": {
+    "signedOutMessage": "Your session has expired. Please sign in again.",
+    "signInAction": "Sign in",
     "title": "Inquiries",
     "tabsLabel": "Filter inquiries by status",
     "tabs": {
@@ -19,6 +21,8 @@
     "notLoadedBody": "Tap Load inquiries above to fetch live buyer inquiries for this workspace.",
     "emptyTitle": "No inquiries yet",
     "emptyBody": "Buyer inquiries will appear here after your site goes live. Publish your website first.",
+    "noMatchTitle": "No inquiries match this search",
+    "noMatchBody": "Change or clear the search to see your inquiries.",
     "emptyFilteredTitle": "No inquiries match this filter",
     "emptyFilteredBody": "Switch to another status tab or tap Refresh to check for new submissions.",
     "emptyAction": "Go to Website",
@@ -46,6 +50,8 @@
     }
   },
   "detail": {
+    "signedOutMessage": "Your session has expired. Please sign in again.",
+    "signInAction": "Sign in",
     "pageTitle": "Inquiry Detail",
     "backToList": "Back to inquiries",
     "moreActions": "More actions",
@@ -72,6 +78,7 @@
     "escalationNotice": "This inquiry is unassigned and still new. Claim it promptly or review escalation timing settings.",
     "timelineTitle": "Conversation & Outbound History",
     "noReplyNotice": "Your role can read this inquiry but cannot claim it, draft or send a reply.",
+    "erasedNotice": "The buyer's data has been erased, so this inquiry cannot be replied to.",
     "readonlyNotice": "Your account has read-only access (contact details redacted). Claiming, drafting, and sending are disabled.",
     "replySectionTitle": "Bilingual Reply Draft & Approval",
     "toneLabel": "Reply tone",
@@ -113,6 +120,7 @@
     "defaultDraftBody": "Thank you for your inquiry. We have reviewed your project requirements. Please note unit price and lead time are pending final confirmation: [TBD].",
     "defaultDraftTranslation": "Merchant reference: project requirements reviewed; pricing and lead time pending confirmation.",
     "defaultPendingPriceLabel": "Unit price & MOQ confirmation",
+    "draftStatuses": { "DRAFT": "Draft", "SENT": "Submitted for sending", "DISCARDED": "Discarded" },
     "sentReceipt": "The mail service accepted your reply to the buyer.",
     "sendFailedReceipt": "The reply was not sent: the mail service did not accept it."
   }

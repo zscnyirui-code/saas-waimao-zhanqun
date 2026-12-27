@@ -23,7 +23,7 @@ export type InquiryActorRole = (typeof INQUIRY_ACTOR_ROLES)[number]
 export const INQUIRY_DELIVERY_CHANNELS = ['email', 'in_app', 'web_push', 'whatsapp', 'telegram', 'wechat', 'zalo'] as const
 export type InquiryDeliveryChannel = (typeof INQUIRY_DELIVERY_CHANNELS)[number]
 
-export type InquiryDeliveryStatus = 'delivered' | 'queued' | 'failed' | 'retrying' | 'unconfigured' | 'complained'
+export type InquiryDeliveryStatus = 'delivered' | 'sent' | 'queued' | 'failed' | 'retrying' | 'unconfigured' | 'complained'
 
 export type InquiryShortRefPrefix = 'INQ' | 'DRF' | 'QTE' | 'DLV' | 'EVT' | 'ATT' | 'MBR' | 'REF'
 
@@ -214,6 +214,7 @@ export interface NormalizedInquiryLifecycleEvent {
 
 export interface InquiryStudioItemInput {
   readonly id: string
+  readonly reference?: string | null
   readonly buyerName?: string | null
   readonly buyerCompany?: string | null
   readonly buyerCountry?: string | null
@@ -223,9 +224,12 @@ export interface InquiryStudioItemInput {
   readonly status?: string | null
   readonly isMine?: boolean
   readonly assigneeDisplay?: string | null
+  /** The subject the buyer wrote, when there is one. */
+  readonly subject?: string | null
   readonly message?: string | null
   readonly receivedAtIso?: string | null
   readonly piiRedacted?: boolean
+  readonly buyerErased?: boolean
   readonly subState?: InquiryStudioState | null
   readonly linkedQuoteId?: string | null
   readonly internalNote?: string | null
@@ -247,9 +251,11 @@ export interface NormalizedInquiryStudioItem {
   readonly status: string
   readonly isMine: boolean
   readonly assigneeDisplay: string | null
+  readonly subject: string | null
   readonly message: string
   readonly receivedAtIso: string
   readonly piiRedacted: boolean
+  readonly buyerErased?: boolean
   readonly subState: InquiryStudioState | null
   readonly linkedQuoteId: string | null
   readonly linkedQuoteShortRef: string | null
@@ -314,7 +320,8 @@ function normalizeDeliveryStatus(raw: string | null | undefined): InquiryDeliver
   const lower = String(raw ?? '')
     .trim()
     .toLowerCase()
-  if (lower === 'delivered' || lower === 'sent' || lower === 'accepted') return 'delivered'
+  if (lower === 'delivered') return 'delivered'
+  if (lower === 'sent' || lower === 'accepted') return 'sent'
   if (lower === 'failed' || lower === 'bounced' || lower === 'rejected') return 'failed'
   if (lower === 'retrying' || lower === 'waiting') return 'retrying'
   if (lower === 'complained') return 'complained'
@@ -322,13 +329,14 @@ function normalizeDeliveryStatus(raw: string | null | undefined): InquiryDeliver
   return 'queued'
 }
 
-export type InquiryMailRefusal = 'bounced' | 'complained' | 'blocked' | 'paused'
+export type InquiryMailRefusal = 'bounced' | 'complained' | 'blocked' | 'paused' | 'daily_limit'
 
 /** Why the platform refuses this mail (stored reason of migrations 0540 and 1400, or a paused workspace); null: a retry can help. */
 export function inquiryMailRefusal(reason: string | null | undefined): InquiryMailRefusal | null {
   if (reason === 'bounce:permanent' || reason === 'suppressed:hard_bounce') return 'bounced'
   if (reason === 'complaint' || reason === 'suppressed:complaint') return 'complained'
   if (reason === 'sending_paused') return 'paused'
+  if (reason === 'daily_limit') return 'daily_limit'
   return reason?.startsWith('suppressed:') ? 'blocked' : null
 }
 
@@ -432,7 +440,7 @@ export function normalizeInquiryEvents(list: readonly InquiryLifecycleEventInput
 
 export function normalizeInquiryStudioItem(input: InquiryStudioItemInput, index = 0, defaultChannelConfigured = false): NormalizedInquiryStudioItem {
   const rawId = String(input.id ?? '').trim() || `inquiry-${index + 1}`
-  const shortRef = toShortInquiryRef(rawId, 'INQ')
+  const shortRef = input.reference?.trim() || toShortInquiryRef(rawId, 'INQ')
   const rawSubState = input.subState && STUDIO_STATE_SET.has(input.subState) ? input.subState : null
   const linkedQuoteId = input.linkedQuoteId ? String(input.linkedQuoteId).trim() : null
   const internalNoteTrimmed = String(input.internalNote ?? '').trim()
@@ -449,9 +457,11 @@ export function normalizeInquiryStudioItem(input: InquiryStudioItemInput, index 
     status: redactRawUuids(String(input.status ?? '').trim() || 'NEW', 'INQ'),
     isMine: Boolean(input.isMine),
     assigneeDisplay: input.assigneeDisplay ? redactRawUuids(String(input.assigneeDisplay).trim(), 'MBR') : null,
+    subject: redactRawUuids(String(input.subject ?? '').trim(), 'INQ') || null,
     message: redactRawUuids(String(input.message ?? '').trim(), 'INQ'),
     receivedAtIso: redactRawUuids(String(input.receivedAtIso ?? '').trim(), 'INQ'),
     piiRedacted: Boolean(input.piiRedacted),
+    ...(input.buyerErased ? { buyerErased: true } : {}),
     subState: rawSubState,
     linkedQuoteId,
     linkedQuoteShortRef: linkedQuoteId ? toShortInquiryRef(linkedQuoteId, 'QTE') : null,

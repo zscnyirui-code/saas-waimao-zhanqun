@@ -40,5 +40,15 @@
   "passkeyFailed": "Passkey sign-in did not work. Try again or use an email code.",
   "passkeyUnknown": "This passkey is not registered to any account. Sign in with an email code.",
   "noAccount": "There is no workspace for this email yet.",
-  "noAccountSignup": "Create a workspace"
+  "noAccountSignup": "Create a workspace",
+  "suspended": "This workspace is suspended. Reason: {reason}. To appeal, email privacy@residential-agent.com from this sign-in address.",
+  "suspendedReason_UNSPECIFIED": "platform trust and safety review",
+  "suspendedReason_COUNTERFEIT": "counterfeit goods",
+  "suspendedReason_PROHIBITED_GOODS": "prohibited goods",
+  "suspendedReason_EXPORT_CONTROLLED": "export-controlled goods",
+  "suspendedReason_FRAUD": "fraud",
+  "suspendedReason_COPYRIGHT": "copyright infringement",
+  "suspendedReason_TRADEMARK": "trademark infringement",
+  "suspendedReason_IMPERSONATION": "impersonation",
+  "suspendedReason_OTHER": "other policy violation"
 }

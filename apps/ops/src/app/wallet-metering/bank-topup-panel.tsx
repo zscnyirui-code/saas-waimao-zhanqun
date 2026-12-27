@@ -23,6 +23,7 @@ const COPY = {
     retry: 'Retry',
     empty: 'No bank transfers are waiting.',
     remittanceCode: 'Remittance code',
+    slip: 'Download transfer slip',
     note: 'Merchant note',
     submittedAt: 'Submitted (UTC)',
     bankReference: 'Bank statement reference',
@@ -45,6 +46,7 @@ const COPY = {
     retry: '重试',
     empty: '没有待核对的转账。',
     remittanceCode: '转账附言码',
+    slip: '下载转账水单',
     note: '商户备注',
     submittedAt: '提交时间（UTC）',
     bankReference: '银行流水号',
@@ -70,6 +72,7 @@ interface PendingTopup {
   readonly amountMinor: string
   readonly note: string | null
   readonly remittanceCode: string
+  readonly hasSlip?: boolean
   readonly createdAt: string
 }
 
@@ -155,6 +158,16 @@ function TopupForm({
           </div>
         ))}
       </dl>
+      {item.hasSlip ? (
+        <a
+          data-topup-slip=""
+          href={`/api/ops/wallet-metering/topups/${item.topupRef}/slip`}
+          download
+          className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 py-2 text-sm font-medium text-ink hover:bg-surface-hover"
+        >
+          {copy.slip}
+        </a>
+      ) : null}
       {canWrite ? (
         <form onSubmit={submit} noValidate className="grid grid-cols-1 gap-3 md:grid-cols-3">
           <div className="min-w-0 space-y-1">

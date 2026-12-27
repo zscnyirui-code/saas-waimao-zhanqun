@@ -25,8 +25,10 @@ import {
   createDefaultBrandVisibility,
   createInitialBrandDraft,
   evaluateBrandColorContrast,
+  evaluateBrandPreviewSync,
   NUMERIC_FACT_KEYS,
   type NumericFactKey,
+  type PublishedBrandSnapshot,
   resolveBrandReviewFromPatch,
   type StoredContrastPair,
 } from './brand-visibility-model'
@@ -43,6 +45,7 @@ export interface BrandProfileWorkbenchProps {
   readonly initialDraft?: Partial<BrandProfileDraft>
   readonly initialVisibility?: Partial<BrandVisibilityMap>
   readonly initialReviewState?: BrandReviewState
+  readonly publishedSnapshot?: PublishedBrandSnapshot | null
   readonly canWrite?: boolean
 }
 
@@ -123,7 +126,14 @@ function formatFactNumber(key: NumericFactKey, n: number, locale: BrandWorkbench
   return unit ? `${formatted} ${unit}` : formatted
 }
 
-export function BrandProfileWorkbench({ locale, initialDraft, initialVisibility, initialReviewState, canWrite = true }: BrandProfileWorkbenchProps) {
+export function BrandProfileWorkbench({
+  locale,
+  initialDraft,
+  initialVisibility,
+  initialReviewState,
+  publishedSnapshot,
+  canWrite = true,
+}: BrandProfileWorkbenchProps) {
   const copy = locale === 'en' ? en : zhCN
   const baseId = useId()
 
@@ -1127,6 +1137,90 @@ export function BrandProfileWorkbench({ locale, initialDraft, initialVisibility,
             </h2>
             <p className="type-caption text-ink-muted">{copy.preview.description}</p>
           </div>
+
+          {publishedSnapshot !== undefined
+            ? (() => {
+                const syncState = evaluateBrandPreviewSync({
+                  draft,
+                  visibility,
+                  publishedSnapshot,
+                })
+                return (
+                  <section
+                    data-brand-published-snapshot=""
+                    data-brand-preview-sync={syncState}
+                    className={
+                      syncState === 'draft_differs'
+                        ? 'space-y-3 rounded-[var(--radius-card)] border border-warn/35 bg-warn-soft/50 p-4 text-xs'
+                        : syncState === 'in_sync'
+                          ? 'space-y-3 rounded-[var(--radius-card)] border border-ok/30 bg-ok-soft/40 p-4 text-xs'
+                          : 'space-y-2.5 rounded-[var(--radius-card)] border border-line bg-surface-muted p-4 text-xs'
+                    }
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="text-sm font-semibold text-ink">{copy.preview.publishedSync.heading}</h3>
+                      <span
+                        className={
+                          syncState === 'draft_differs'
+                            ? 'inline-flex items-center rounded-[var(--radius-pill)] bg-warn-soft px-2.5 py-0.5 font-medium text-warn'
+                            : syncState === 'in_sync'
+                              ? 'inline-flex items-center rounded-[var(--radius-pill)] bg-ok-soft px-2.5 py-0.5 font-medium text-ok'
+                              : 'inline-flex items-center rounded-[var(--radius-pill)] bg-surface px-2.5 py-0.5 font-medium text-ink-muted'
+                        }
+                      >
+                        {syncState === 'draft_differs'
+                          ? copy.preview.publishedSync.differsBadge
+                          : syncState === 'in_sync'
+                            ? copy.preview.publishedSync.inSyncBadge
+                            : copy.preview.publishedSync.unpublishedBadge}
+                      </span>
+                    </div>
+
+                    <p className="text-ink-muted">
+                      {syncState === 'draft_differs'
+                        ? copy.preview.publishedSync.differsNote
+                        : syncState === 'in_sync'
+                          ? copy.preview.publishedSync.inSyncNote
+                          : copy.preview.publishedSync.unpublishedNote}
+                    </p>
+
+                    {publishedSnapshot ? (
+                      <dl className="grid grid-cols-1 gap-2 rounded-[var(--radius-control)] border border-line bg-surface p-3 text-ink">
+                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                          <dt className="text-ink-muted">{copy.preview.publishedSync.brandLabel}</dt>
+                          <dd className="font-medium [overflow-wrap:anywhere]">{publishedSnapshot.brandName ?? copy.preview.unnamedBrand}</dd>
+                        </div>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <dt className="text-ink-muted">{copy.preview.publishedSync.primaryColorLabel}</dt>
+                          <dd className="inline-flex items-center gap-1.5 font-mono">
+                            <span
+                              aria-hidden="true"
+                              style={{ backgroundColor: publishedSnapshot.primaryColor }}
+                              className="inline-block size-3.5 rounded-sm border border-line forced-color-adjust-none"
+                            />
+                            {publishedSnapshot.primaryColor.toLowerCase()}
+                          </dd>
+                        </div>
+                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                          <dt className="text-ink-muted">{copy.preview.publishedSync.fontsLabel}</dt>
+                          <dd className="font-medium">
+                            {copy.fonts.families[publishedSnapshot.headingFont]} / {copy.fonts.families[publishedSnapshot.bodyFont]}
+                          </dd>
+                        </div>
+                      </dl>
+                    ) : null}
+
+                    {syncState === 'draft_differs' ? (
+                      <div>
+                        <Link href="/site/releases" className="inline-flex min-h-11 items-center text-xs font-medium text-brand underline">
+                          {copy.preview.publishedSync.publishLink}
+                        </Link>
+                      </div>
+                    ) : null}
+                  </section>
+                )
+              })()
+            : null}
 
           <div className="rounded-[var(--radius-control)] border border-line bg-surface-muted px-3.5 py-2.5 text-xs text-ink-muted">
             {publicPreview.hiddenFields.length > 0 ? (

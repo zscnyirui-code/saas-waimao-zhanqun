@@ -6,6 +6,7 @@ import type { Db } from '@platform/db'
 import {
   createMerchantSessionInDb,
   findMerchantUserByEmailInDb,
+  findSuspendedMerchantWorkspaceInDb,
   getMerchantLoginLockStatusInDb,
   recordMerchantLoginEventInDb,
   verifyMerchantTotpFactorInDb,
@@ -199,9 +200,11 @@ export async function finishPasskeySignIn(
   })
   if (!found) return null
   const merchant = await findMerchantUserByEmailInDb(db, { email: found.email })
+  // Said only once the assertion below has proved who is asking
+  const suspended = merchant ? null : await findSuspendedMerchantWorkspaceInDb(db, { email: found.email })
   // The passkey exists: only a missing one may be reported as unknown, or the browser drops it
-  if (!merchant || merchant.userId !== userId) throw new AppError('forbidden', 'Account access is not active')
-  if ((await getMerchantLoginLockStatusInDb(db, { tenantId: merchant.tenantId, userId })).locked) {
+  if (!suspended && (!merchant || merchant.userId !== userId)) throw new AppError('forbidden', 'Account access is not active')
+  if (merchant && (await getMerchantLoginLockStatusInDb(db, { tenantId: merchant.tenantId, userId })).locked) {
     throw new AppError('forbidden', 'Too many failed sign-ins; try again in 15 minutes')
   }
 
@@ -222,6 +225,7 @@ export async function finishPasskeySignIn(
     await recordMerchantLoginEventInDb(db, { userId, email: found.email, event: 'LOGIN_FAILED', method: 'PASSKEY', failureReason: 'passkey_rejected' })
     throw error
   }
+  if (suspended) return { suspendedCategory: suspended.category }
 
   // A passkey with user verification is itself the second factor
   return createMerchantSessionInDb(db, {

@@ -107,7 +107,7 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
     [initialSnapshot, quoteId],
   )
 
-  const [fetchPhase, setFetchPhase] = useState<'loading' | 'ready' | 'error' | 'unconnected'>(
+  const [fetchPhase, setFetchPhase] = useState<'loading' | 'ready' | 'error' | 'unconnected' | 'forbidden'>(
     initialNormalized ? 'ready' : shouldAutoFetch ? 'loading' : 'unconnected',
   )
   const [forbidden403, setForbidden403] = useState(false)
@@ -141,6 +141,7 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
   const [updatedAtIso, setUpdatedAtIso] = useState<string | null>(() => initialNormalized?.updatedAtIso ?? null)
   const [dirty, setDirty] = useState(false)
   const [sendFailed, setSendFailed] = useState(false)
+  const [expiredValidityError, setExpiredValidityError] = useState(false)
 
   // 发送确认弹窗状态
   const [sendDialogOpen, setSendDialogOpen] = useState(false)
@@ -169,6 +170,7 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
     setUpdatedAtIso(norm.updatedAtIso)
     setDirty(false)
     setSendFailed(false)
+    setExpiredValidityError(false)
     setVersion(norm.version)
     setStatus(norm.status)
     setCurrency(norm.currency)
@@ -227,8 +229,7 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
           return
         }
         if (res.status === 403) {
-          setForbidden403(true)
-          setFetchPhase('ready')
+          setFetchPhase('forbidden')
           return
         }
         if (!res.ok) {
@@ -300,7 +301,7 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
   )
 
   const isReadOnly = !permissions.canEdit
-  const workbenchState: 'loading' | 'ready' | 'empty' | 'error' | 'unconnected' =
+  const workbenchState: 'loading' | 'ready' | 'empty' | 'error' | 'unconnected' | 'forbidden' =
     fetchPhase !== 'ready' ? fetchPhase : lines.length === 0 && !forbidden403 ? 'empty' : 'ready'
 
   const currencyChoices = useMemo(() => {
@@ -378,6 +379,7 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
     if (!permissions.canSaveDraft || savingDraft) return
     setSavingDraft(true)
     setSaveFeedback('none')
+    setExpiredValidityError(false)
     try {
       const response = await fetch(`/api/merchant/quotes/${encodeURIComponent(quoteId)}`, {
         method: 'PATCH',
@@ -427,6 +429,11 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
       }
 
       if (!response.ok) {
+        const errPayload = (await response.json().catch(() => null)) as { reason?: string } | null
+        if (errPayload?.reason === 'expired_validity') {
+          setExpiredValidityError(true)
+          return
+        }
         setSaveFeedback('failed')
         return
       }
@@ -492,6 +499,7 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
   const handleConfirmSend = async () => {
     if (!permissions.canSendDirectly || sendingQuote) return
     setSendingQuote(true)
+    setExpiredValidityError(false)
     try {
       const deliveryChannel = snapshotMeta.emailConfigured ? 'EMAIL_AND_PORTAL' : 'SHARE_LINK_ONLY'
       const response = await fetch(`/api/merchant/quotes/${encodeURIComponent(quoteId)}/send`, {
@@ -519,6 +527,13 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
       }
 
       if (!response.ok) {
+        const errPayload = (await response.json().catch(() => null)) as { reason?: string } | null
+        if (errPayload?.reason === 'expired_validity') {
+          setExpiredValidityError(true)
+          setSendFailed(false)
+          setSendDialogOpen(false)
+          return
+        }
         setSendFailed(true)
         setSendDialogOpen(false)
         return
@@ -623,6 +638,22 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
         </div>
         <SkeletonCard lines={4} label={copy.states.loadingTitle} className="min-w-0 motion-reduce:animate-none" />
         <SkeletonTable rows={3} columns={5} label={copy.states.loadingDescription} className="min-w-0 motion-reduce:animate-none" />
+      </section>
+    )
+  }
+
+  // A refused read has no quote to show: say so instead of an empty draft
+  if (fetchPhase === 'forbidden') {
+    return (
+      <section data-quote-editor-workbench="" data-quote-state="forbidden" className="w-full min-w-0">
+        <div data-permission-banner="readonly" className="space-y-2 rounded-[var(--radius-card)] border border-line bg-surface p-6 shadow-[var(--shadow-card)]">
+          <p className="type-caption font-medium text-warn">{copy.states.forbiddenBadge}</p>
+          <h2 className="type-h2 text-ink [overflow-wrap:anywhere]">{copy.states.forbiddenTitle}</h2>
+          <p className="type-body text-ink-muted [overflow-wrap:anywhere]">{copy.states.forbiddenDescription}</p>
+          <Button asChild variant="outline" className="min-h-11">
+            <Link href="/quotes">{copy.states.backToQuotes}</Link>
+          </Button>
+        </div>
       </section>
     )
   }
@@ -1024,10 +1055,11 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
                     data-quote-field="validUntil"
                     value={validUntilDate}
                     disabled={isReadOnly}
-                    aria-invalid="false"
+                    aria-invalid={expiredValidityError ? 'true' : 'false'}
                     onChange={(e) => {
                       setValidUntilDate(e.target.value)
                       setSaveFeedback('none')
+                      setExpiredValidityError(false)
                     }}
                     className="min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 text-sm text-ink disabled:opacity-55"
                   />
@@ -1353,6 +1385,12 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
 
           {snapshotMeta.storedQuote && dirty && permissions.canSendDirectly ? (
             <p className="type-caption text-ink-muted">{copy.summary.saveBeforeSend}</p>
+          ) : null}
+
+          {expiredValidityError ? (
+            <p role="alert" className="type-caption text-danger [overflow-wrap:anywhere]">
+              {copy.summary.expiredValidityNotice}
+            </p>
           ) : null}
 
           {sendFailed ? (

@@ -624,7 +624,50 @@ export async function readTenantIndustryPack(tx: Tx, tenantId: string): Promise<
   return res.rows[0]?.industry_pack ?? null
 }
 
-/** F6-06 将一篇长文拆解成 LinkedIn / Facebook / X 三条平台定制化社媒草稿（携带完整可访问买家站点 URL） */
+function stripInlineSocialText(raw: string): string {
+  return plainInline(
+    raw
+      .replace(/!\[[^\]]*\]\((?:[^()\s]|\([^()\s]*\))+\)/g, '')
+      .replace(/`([^`]+)`/g, '$1')
+      .replace(/<\/?[a-zA-Z][^>]*>/g, ' '),
+  )
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+function extractCleanArticleTakeaways(bodyMarkdown: string, cleanTitle: string, cleanSummary: string): string[] {
+  const out: string[] = []
+  const seen = new Set<string>([cleanTitle.toLowerCase(), cleanSummary.toLowerCase()])
+  let inCodeFence = false
+
+  for (const rawLine of bodyMarkdown.split(/\r?\n/)) {
+    const trimmed = rawLine.trim()
+    if (/^(?:```|~~~)/.test(trimmed)) {
+      inCodeFence = !inCodeFence
+      continue
+    }
+    if (inCodeFence || !trimmed) continue
+    // Skip headings, horizontal rules, markdown table rows, and standalone markdown images
+    if (/^#{1,6}\s+/.test(trimmed)) continue
+    if (/^(?:[-*_]\s*){3,}$/.test(trimmed)) continue
+    if (/^\|.*\|$/.test(trimmed)) continue
+    if (/^!\[[^\]]*\]\((?:[^()\s]|\([^()\s]*\))+\)$/.test(trimmed)) continue
+
+    const strippedPrefix = trimmed
+      .replace(/^>\s*/, '')
+      .replace(/^[-*•]\s+\[[ xX]\]\s+/, '')
+      .replace(/^(?:[-*•]|\d{1,2}[.)])\s+/, '')
+
+    const text = stripInlineSocialText(strippedPrefix)
+    const norm = text.toLowerCase()
+    if (text.length < 12 || seen.has(norm)) continue
+    seen.add(norm)
+    out.push(text)
+  }
+  return out
+}
+
+/** F6-06 将一篇长文拆解成 LinkedIn / Facebook / X 三条平台定制化社媒草稿（仅在文章已上线时附带买家站点 URL，草稿态绝不附死链） */
 export function splitArticleIntoSocialPosts(
   article: {
     readonly title: string
@@ -637,16 +680,16 @@ export function splitArticleIntoSocialPosts(
   options?: {
     readonly siteBaseUrl?: string | null
     readonly defaultLocale?: string | null
+    readonly isPublished?: boolean
   },
 ): readonly { readonly platform: 'LINKEDIN' | 'FACEBOOK' | 'X'; readonly postCopy: string }[] {
-  const lines = article.bodyMarkdown
-    .split(/\r?\n/)
-    .map((line) => plainInline(line.trim().replace(/^(?:#{1,6}|[-*]|\d{1,2}\.)\s+/, '')).trim())
-    .filter((line) => line.length >= 12 && line !== article.summary.trim())
-  const summary = plainInline(article.summary)
-  const keyPoint = lines[0] ?? summary.trim()
-  const secondPoint = lines[1] ?? ''
+  const cleanTitle = stripInlineSocialText(article.title) || article.title.trim()
+  const summary = stripInlineSocialText(article.summary)
+  const lines = extractCleanArticleTakeaways(article.bodyMarkdown, cleanTitle, summary)
+  const firstTakeaway = lines[0] ?? ''
+  const secondTakeaway = lines[1] ?? ''
   const defaultLocale = options?.defaultLocale ?? 'en'
+  const includeUrl = options?.isPublished ?? Boolean(options?.siteBaseUrl)
   const canonicalPath = buildArticleStorefrontPath(article.slug, article.locale, defaultLocale)
   const baseHref = options?.siteBaseUrl ? `${options.siteBaseUrl.replace(/\/+$/, '')}${canonicalPath}` : canonicalPath
   const linkedinHref = `${baseHref}?utm_source=linkedin&utm_medium=social&utm_campaign=content-hub`
@@ -654,23 +697,37 @@ export function splitArticleIntoSocialPosts(
   const xHref = `${baseHref}?utm_source=x&utm_medium=social&utm_campaign=content-hub`
   const isZh = article.locale === 'zh-CN'
 
+  const linkedinBullets = firstTakeaway
+    ? isZh
+      ? `\n• 核心要点：${firstTakeaway}${secondTakeaway ? `\n• 实务建议：${secondTakeaway}` : ''}`
+      : `\n• Key Takeaway: ${firstTakeaway}${secondTakeaway ? `\n• Procurement Note: ${secondTakeaway}` : ''}`
+    : ''
+  const linkedinFooter = includeUrl ? (isZh ? `\n\n完整技术指南与参数表：${linkedinHref}` : `\n\nRead the full specification guide: ${linkedinHref}`) : ''
   const linkedinCopy = isZh
-    ? `【工程选型洞察】${article.title}\n\n${summary}\n• 核心要点：${keyPoint}${secondPoint ? `\n• 实务建议：${secondPoint}` : ''}\n\n完整技术指南与参数表：${linkedinHref}`
-    : `[B2B Engineering Guide] ${article.title}\n\n${summary}\n• Key Takeaway: ${keyPoint}${secondPoint ? `\n• Procurement Note: ${secondPoint}` : ''}\n\nRead the full specification guide: ${linkedinHref}`
+    ? `【工程选型洞察】${cleanTitle}\n\n${summary}${linkedinBullets}${linkedinFooter}`
+    : `[B2B Engineering Guide] ${cleanTitle}\n\n${summary}${linkedinBullets}${linkedinFooter}`
 
-  const facebookCopy = isZh
-    ? `${article.title}\n\n${summary}\n了解项目选型要点与标准依据：${facebookHref}`
-    : `${article.title}\n\n${summary}\nExplore practical specification criteria and project guidance: ${facebookHref}`
+  const facebookFooter = includeUrl
+    ? isZh
+      ? `\n了解项目选型要点与标准依据：${facebookHref}`
+      : `\nExplore practical specification criteria and project guidance: ${facebookHref}`
+    : firstTakeaway
+      ? `\n${firstTakeaway}`
+      : ''
+  const facebookCopy = `${cleanTitle}\n\n${summary}${facebookFooter}`
 
-  const xLeadRaw = isZh ? `${article.title} — ${keyPoint}` : `${article.title} — ${keyPoint}`
+  const xPoint = firstTakeaway || summary
+  const xLeadRaw = xPoint && xPoint.toLowerCase() !== cleanTitle.toLowerCase() ? `${cleanTitle} — ${xPoint}` : cleanTitle
   const xTags = isZh ? '#外贸制造 #工程选型' : '#B2BManufacturing #EngineeringSpecs'
-  const xLead = xLeadRaw.length > 160 ? `${xLeadRaw.slice(0, 157)}...` : xLeadRaw
-  const xCopy = `${xLead} ${xTags}\n${xHref}`
+  const xSuffix = includeUrl ? ` ${xTags}\n${xHref}` : ` ${xTags}`
+  const maxXLead = Math.max(24, 280 - xSuffix.length)
+  const xLead = xLeadRaw.length > maxXLead ? `${xLeadRaw.slice(0, maxXLead - 3).trimEnd()}...` : xLeadRaw
+  const xCopy = `${xLead}${xSuffix}`
 
   return [
     { platform: 'LINKEDIN', postCopy: linkedinCopy.slice(0, 3000) },
     { platform: 'FACEBOOK', postCopy: facebookCopy.slice(0, 2000) },
-    { platform: 'X', postCopy: xCopy.slice(0, 1000) },
+    { platform: 'X', postCopy: xCopy.slice(0, 280) },
   ]
 }
 
@@ -696,16 +753,98 @@ export function buildCampaignTrackingUrl(params: {
   return params.siteBaseUrl ? `${params.siteBaseUrl.replace(/\/+$/, '')}${rel}` : rel
 }
 
-/** F8-02 按活动模板构建专属落地页（严格采用 coreRegistry 标准区块，无硬编码未证实数值/证书） */
+const CAMPAIGN_TURNAROUND_OR_PROMO_CLAIM_PATTERNS: readonly RegExp[] = [
+  /\b\d+\s*[-–]?\s*(?:hour|hr|day|week|business\s+day)s?\s+(?:dispatch|delivery|shipping|turnaround|lead\s*time|production)\b/gi,
+  /\b(?:ships?|dispatched?|delivered?)\s+(?:within|in)\s+\d+\s*[-–]?\s*(?:hour|hr|day|week)s?\b/gi,
+  /\bguaranteed\s+\d+\s*[-–]?\s*(?:hour|hr|day|week)s?\b/gi,
+  /\bfree\s+samples?\b/gi,
+]
+
+const IGNORED_PAGE_PROP_KEYS = new Set(['id', '_v', 'type', 'icon', 'kind', 'align', 'width', 'extraFields', 'striped', '$fact', 'href'])
+
+function collectVisibleStringsFromNode(node: unknown, out: string[]): void {
+  if (typeof node === 'string') {
+    const trimmed = node.trim()
+    if (trimmed) out.push(trimmed)
+    return
+  }
+  if (Array.isArray(node)) {
+    for (const item of node) collectVisibleStringsFromNode(item, out)
+    return
+  }
+  if (node && typeof node === 'object') {
+    const rec = node as Record<string, unknown>
+    if ('$fact' in rec) return
+    for (const [k, v] of Object.entries(rec)) {
+      if (IGNORED_PAGE_PROP_KEYS.has(k)) continue
+      collectVisibleStringsFromNode(v, out)
+    }
+  }
+}
+
+export function extractPageDataVisibleText(page: PageData): string {
+  const parts: string[] = []
+  collectVisibleStringsFromNode(page.root?.props, parts)
+  collectVisibleStringsFromNode(page.content, parts)
+  return parts.join('\n')
+}
+
+export function unsupportedCampaignClaims(texts: readonly string[], facts: readonly UsableFact[]): string[] {
+  const combined = texts
+    .map((t) => t.trim())
+    .filter((t) => t.length > 0)
+    .join('\n')
+  if (!combined) return []
+
+  const syntheticArticle: ArticleContent = {
+    contentKind: 'PROMOTION',
+    locale: 'en',
+    title: combined,
+    summary: '',
+    bodyMarkdown: '',
+    gatedDownload: false,
+  }
+  const baseRejected = unsupportedClaims(syntheticArticle, facts, [])
+  const confirmedFactStrings = facts.flatMap((f) => {
+    const text = factText(f)
+    const words = f.attributeKey.split('_')
+    return [text, `${words.join(' ')} ${text}`, `${text} ${words.join(' ')}`]
+  })
+
+  const seen = new Set(baseRejected.map((c) => c.toLowerCase()))
+  const out = [...baseRejected]
+  for (const pattern of CAMPAIGN_TURNAROUND_OR_PROMO_CLAIM_PATTERNS) {
+    for (const match of combined.matchAll(pattern)) {
+      const phrase = (match[0] ?? '').trim()
+      if (!phrase) continue
+      const key = phrase.toLowerCase()
+      if (seen.has(key)) continue
+      if (isClaimConfirmedByFacts(phrase, confirmedFactStrings)) continue
+      seen.add(key)
+      out.push(phrase)
+    }
+  }
+  return out
+}
+
+/** F8-02 按活动模板构建专属落地页（严格基于商户活动名称、起止日期与认证企业名称，零未证实能力/数值/证书声明） */
 export function buildCampaignLandingPage(params: {
   readonly templateKey: CampaignTemplateKey
   readonly headline: string
   readonly campaignName: string
   readonly offerCta: string
+  readonly startDate?: string | null
+  readonly endDate?: string | null
+  readonly tenantName?: string | null
 }): PageData {
   const clampText = (s: string, max: number) => (s.length > max ? `${s.slice(0, max - 1)}…` : s)
   const headline = clampText(params.headline.trim() || params.campaignName.trim(), 90)
   const title = clampText(`${headline} | ${params.campaignName}`, 120)
+  const cleanTenant = (params.tenantName ?? '').trim()
+  const scheduleWindow = params.startDate && params.endDate ? `${params.startDate} to ${params.endDate}` : params.startDate || params.endDate || ''
+  const attributionLine = [cleanTenant ? `Published by ${cleanTenant}.` : '', scheduleWindow ? `Campaign schedule: ${scheduleWindow}.` : '']
+    .filter(Boolean)
+    .join(' ')
 
   if (params.templateKey === 'TRADE_SHOW_BOOTH') {
     return {
@@ -742,7 +881,9 @@ export function buildCampaignLandingPage(params: {
             id: 'lp-cta',
             _v: 1,
             headline: clampText(params.offerCta || 'Reserve Your Trade Show Meeting Slot', 90),
-            text: 'Leave your visiting schedule and product interests below.',
+            text: attributionLine
+              ? `${attributionLine} Leave your visiting schedule and product interests below.`
+              : 'Leave your visiting schedule and product interests below.',
             action: { label: 'Reserve Slot', link: { kind: 'inquiry' } },
           },
         },
@@ -804,7 +945,13 @@ export function buildCampaignLandingPage(params: {
                   blocks: [
                     {
                       type: 'p',
-                      children: [{ text: 'Send your product list and estimated volume with the form before the campaign end date.' }],
+                      children: [
+                        {
+                          text: attributionLine
+                            ? `${attributionLine} Send your product list and estimated volume with the form before the campaign end date.`
+                            : 'Send your product list and estimated volume with the form before the campaign end date.',
+                        },
+                      ],
                     },
                   ],
                 },
@@ -838,9 +985,9 @@ export function buildCampaignLandingPage(params: {
           _v: 1,
           eyebrow: 'New Product',
           headline,
-          subheadline: 'Ask about specifications, documentation and samples.',
+          subheadline: 'Ask about specifications, documentation and product inquiries.',
           media: { kind: 'none' },
-          primaryAction: { label: 'Request Datasheet & Sample', link: { kind: 'inquiry' } },
+          primaryAction: { label: 'Request Product Details', link: { kind: 'inquiry' } },
           align: 'start',
         },
       },
@@ -851,8 +998,8 @@ export function buildCampaignLandingPage(params: {
           _v: 1,
           items: [
             { icon: 'sparkles', title: 'Product of Interest', text: 'Tell us which product you are asking about.' },
-            { icon: 'ruler', title: 'Specifications You Need', text: 'List the drawings, data or test reports you need.' },
-            { icon: 'cog', title: 'Customization', text: 'Describe any finish, packaging or OEM requirements.' },
+            { icon: 'ruler', title: 'Specifications You Need', text: 'List the drawings, data or reports you want to review.' },
+            { icon: 'cog', title: 'Project Requirements', text: 'Share your quantity, destination or application questions.' },
           ],
         },
       },
@@ -869,7 +1016,9 @@ export function buildCampaignLandingPage(params: {
                 type: 'p',
                 children: [
                   {
-                    text: `${params.campaignName}: ${params.offerCta || 'Request a Quotation'}`,
+                    text: attributionLine
+                      ? `${params.campaignName}: ${params.offerCta || 'Request a Quotation'}. ${attributionLine}`
+                      : `${params.campaignName}: ${params.offerCta || 'Request a Quotation'}`,
                   },
                 ],
               },
@@ -884,7 +1033,7 @@ export function buildCampaignLandingPage(params: {
           _v: 1,
           title: 'Request New Product Sample & Datasheet',
           extraFields: ['company', 'country', 'quantity'],
-          submitLabel: 'Send Sample Inquiry',
+          submitLabel: 'Send Inquiry',
           successMessage: 'Thank you. Your inquiry has been received.',
           consentText: 'By submitting this form you agree that we process your contact details to respond to your inquiry.',
         },

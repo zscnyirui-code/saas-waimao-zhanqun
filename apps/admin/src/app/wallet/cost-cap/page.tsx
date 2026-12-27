@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
 import { requireSession } from '@/server/session'
-import { readCostCapBalance } from './cost-cap-balance-read'
+import { deserializeCostCapJobInput, readCostCapWorkspace } from './cost-cap-balance-read'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
 import { buildScopeHashKey } from './wallet-cost-cap-model'
@@ -20,8 +20,10 @@ export default async function WalletCostCapPage() {
   const [rawLocale, unprovisionedDemo] = await Promise.all([getLocale(), isUnprovisionedLocalDemoSession(session)])
   const locale: EnabledAdminLocale = rawLocale === 'en' ? 'en' : 'zh-CN'
   const copy = locale === 'en' ? enMessages : zhMessages
-  const balance =
-    !unprovisionedDemo && hasConfiguredDatabaseUrl() && isValidUuid(session.tenantId) && isValidUuid(session.userId) ? await readCostCapBalance(session) : null
+  const workspace =
+    !unprovisionedDemo && hasConfiguredDatabaseUrl() && isValidUuid(session.tenantId) && isValidUuid(session.userId)
+      ? await readCostCapWorkspace(session)
+      : null
   const scopeKey = session ? buildScopeHashKey(session.tenantId, session.userId, locale) : locale
 
   return (
@@ -54,7 +56,25 @@ export default async function WalletCostCapPage() {
         {unprovisionedDemo ? (
           <LocalDemoNotice locale={locale} />
         ) : (
-          <WalletCostCapWorkbench key={scopeKey} locale={locale} {...(balance ? { initialBalanceCents: balance.minor, currency: balance.currency } : {})} />
+          <WalletCostCapWorkbench
+            key={scopeKey}
+            locale={locale}
+            {...(workspace
+              ? {
+                  billingConnected: true,
+                  policyConnected: true,
+                  canManagePolicy: workspace.canManageWallet,
+                  initialBalanceCents: workspace.availableBalanceMinor !== null ? BigInt(workspace.availableBalanceMinor) : null,
+                  currency: workspace.currency,
+                  jobs: workspace.jobs.map(deserializeCostCapJobInput),
+                  initialPolicy: {
+                    singleTaskConfirmThresholdMinor: workspace.singleTaskConfirmThresholdMinor,
+                    dailyInquiryCapMinor: workspace.dailyInquiryCapMinor,
+                    dailySiteChatCapMinor: workspace.dailySiteChatCapMinor,
+                  },
+                }
+              : {})}
+          />
         )}
       </div>
     </AppShell>

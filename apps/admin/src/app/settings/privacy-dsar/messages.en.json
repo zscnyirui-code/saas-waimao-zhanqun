@@ -260,5 +260,62 @@
     "submittedPortability": "Identity verified and data portability export request submitted.",
     "submittedRectification": "Data rectification request submitted to the compliance review queue.",
     "submittedErasure": "Identity verified and workspace erasure request submitted under the 90-day cooling-off recovery window."
+  },
+  "buyers": {
+    "pagination": "Buyer request pages",
+    "previous": "Previous page",
+    "next": "Next page",
+    "pageStatus": "Page {page} of {pages} · {total} requests",
+    "outcome": "What was done",
+    "noteLabel": "What you did (required, at least 8 characters)",
+    "answered": "I have answered the buyer and checked who they are as far as the request needs. The request is then finished for good.",
+    "markAnswered": "Mark as answered",
+    "answerFailed": "Not saved. Reload the page and try again.",
+    "heading": "Requests from your buyers",
+    "intro": "Sent from the data request form on your website. You are the data controller: answer each one by its due date. Anyone can type any address into that form, so confirm it is really the buyer before you export or erase.",
+    "from": "From",
+    "received": "Received",
+    "due": "Answer by",
+    "overdue": "Overdue",
+    "note": "Their note",
+    "withheld": "Contact details are hidden for your role",
+    "reply": "Reply by e-mail",
+    "statuses": {
+      "RECEIVED": "New",
+      "IN_PROGRESS": "In progress",
+      "FORWARDED": "Forwarded to you",
+      "COMPLETED": "Completed",
+      "REJECTED": "Closed without action"
+    },
+    "eraseFiled": "Erasure filed.",
+    "exportFiled": "Data export filed.",
+    "stepWaiting": "Platform staff will check the identity and carry it out.",
+    "stepClosed": "Platform staff have answered:",
+    "rectify": "Correct the record under Customers, then tell the buyer what you changed.",
+    "noRecord": "No customer record in this workspace uses this address. Reply to the buyer to say so.",
+    "eraseHint": "Files the erasure of this buyer's customer record with platform staff. It cannot be undone once they carry it out.",
+    "exportHint": "Files a data export for this buyer with platform staff. You can then download the file and send it to the buyer.",
+    "identity": "I have confirmed that this request comes from the buyer",
+    "codeLabel": "6-digit authenticator code (required)",
+    "fileErase": "File erasure",
+    "fileExport": "File data export",
+    "wrongCode": "That code was not accepted.",
+    "twoFactor": "Turn on two-step sign-in first.",
+    "forbidden": "Your role cannot file this step.",
+    "failed": "Not filed. Reload the page and try again.",
+    "file": {
+      "codeLabel": "Authenticator code to download the data file",
+      "button": "Download data file",
+      "wrongCode": "That code was not accepted.",
+      "gone": "The file is no longer available.",
+      "failed": "Download failed. Try again.",
+      "done": "Downloaded."
+    },
+    "kinds": {
+      "lookup": "Access to data",
+      "portability": "Copy of data",
+      "rectification": "Correction",
+      "erasure": "Erasure"
+    }
   }
 }

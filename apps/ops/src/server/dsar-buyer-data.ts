@@ -16,7 +16,7 @@ const ACCEPTANCE_NOTE = '^Quote v[0-9]+ accepted by: '
 
 interface Subject {
   readonly tenantId: string
-  readonly contactId: string
+  readonly contactId: string | null
   readonly emails: readonly string[]
   readonly inquiryIds: readonly string[]
   readonly conversationIds: readonly string[]
@@ -26,10 +26,28 @@ interface Subject {
   readonly draftQuoteIds: readonly string[]
 }
 
-async function findSubject(tx: OpsTx, tenantId: string, contactId: string): Promise<Subject> {
+/** A buyer of one workspace: a contact record, or only an address found on records that have no contact */
+export type BuyerRef = { readonly contactId: string } | { readonly email: string }
+
+/** The contact that carries the address, else the address itself */
+export async function buyerRefForAddress(tx: OpsTx, tenantId: string, email: string): Promise<BuyerRef> {
   const contact = (
-    await tx.query<{ email: string | null }>(`SELECT email FROM contact WHERE tenant_id = $1::uuid AND id::text = $2 FOR UPDATE`, [tenantId, contactId])
+    await tx.query<{ id: string }>(
+      `SELECT c.id::text AS id FROM contact c WHERE c.tenant_id = $1::uuid AND (lower(c.email) = lower($2)
+          OR EXISTS (SELECT 1 FROM inquiry i WHERE i.tenant_id = c.tenant_id AND i.contact_id = c.id AND lower(i.buyer_email) = lower($2)))
+        ORDER BY (lower(c.email) = lower($2)) DESC NULLS LAST, c.created_at LIMIT 1`,
+      [tenantId, email],
+    )
   ).rows[0]
+  return contact ? { contactId: contact.id } : { email: email.toLowerCase() }
+}
+
+async function findSubject(tx: OpsTx, tenantId: string, buyer: BuyerRef): Promise<Subject> {
+  const contactId = 'contactId' in buyer ? buyer.contactId : null
+  const contact = contactId
+    ? (await tx.query<{ email: string | null }>(`SELECT email FROM contact WHERE tenant_id = $1::uuid AND id::text = $2 FOR UPDATE`, [tenantId, contactId]))
+        .rows[0]
+    : { email: 'email' in buyer ? buyer.email : null }
   if (!contact) throw new AppError('precondition_failed', 'the buyer is no longer in this workspace')
   const emails = (
     await tx.query<{ email: string }>(
@@ -71,8 +89,8 @@ async function findSubject(tx: OpsTx, tenantId: string, contactId: string): Prom
 }
 
 /** 这位买家在本工作区里的全部数据（JSON）。密钥类字段（链接令牌、幂等键）不导出。 */
-export async function buildBuyerExport(tx: OpsTx, input: { tenantId: string; contactId: string; requestRef: string }) {
-  const s = await findSubject(tx, input.tenantId, input.contactId)
+export async function buildBuyerExport(tx: OpsTx, input: { tenantId: string; buyer: BuyerRef; requestRef: string }) {
+  const s = await findSubject(tx, input.tenantId, input.buyer)
   const quoteIds = [...s.issuedQuotes.map((q) => q.id), ...s.draftQuoteIds]
   const q = async (sql: string, params: readonly unknown[]) => (await tx.query<Row>(sql, [s.tenantId, ...params])).rows
   const data = {
@@ -91,9 +109,18 @@ export async function buildBuyerExport(tx: OpsTx, input: { tenantId: string; con
       `SELECT inquiry_id, product_name, quantity, unit, attributes, note FROM inquiry_item WHERE tenant_id = $1::uuid AND inquiry_id = ANY($2::uuid[])`,
       [s.inquiryIds],
     ),
+    // 买家随询盘上传的文件；和水单共用一个总量上限（水单优先），超过的只列明细
     attachments: await q(
-      `SELECT inquiry_id, file_name, mime_type, size_bytes FROM inquiry_attachment WHERE tenant_id = $1::uuid AND inquiry_id = ANY($2::uuid[])`,
-      [s.inquiryIds],
+      `SELECT a.inquiry_id, a.file_name, a.mime_type, a.size_bytes,
+              CASE WHEN sum(octet_length(f.content)) OVER (ORDER BY a.created_at, a.id) <= ${SLIP_EXPORT_BYTES} - (
+                     SELECT coalesce(sum(octet_length(s.content)), 0) FROM bank_transfer_slip_file s
+                       JOIN payment_request r ON r.tenant_id = s.tenant_id AND r.id = s.payment_request_id
+                      WHERE s.tenant_id = $1::uuid AND r.quote_id = ANY($3::uuid[]))
+                   THEN translate(encode(f.content, 'base64'), E'\n', '') END AS file_base64
+         FROM inquiry_attachment a
+         LEFT JOIN inquiry_attachment_file f ON f.tenant_id = a.tenant_id AND f.attachment_id = a.id
+        WHERE a.tenant_id = $1::uuid AND a.inquiry_id = ANY($2::uuid[]) ORDER BY a.created_at, a.id`,
+      [s.inquiryIds, quoteIds],
     ),
     chatMessages: await q(
       `SELECT channel, sender_type, body, sent_at FROM message WHERE tenant_id = $1::uuid AND conversation_id = ANY($2::uuid[]) ORDER BY sent_at`,
@@ -160,6 +187,10 @@ export async function buildBuyerExport(tx: OpsTx, input: { tenantId: string; con
          FROM outreach_declared_contact WHERE tenant_id = $1::uuid AND buyer_email_norm = ANY($2::text[])`,
       [s.emails],
     ),
+    downloadLeads: await q(
+      `SELECT buyer_email_norm, captured_at FROM content_gated_lead_capture WHERE tenant_id = $1::uuid AND buyer_email_norm = ANY($2::text[])`,
+      [s.emails],
+    ),
     doNotEmail: await q(`SELECT email, reason, created_at FROM suppression_list WHERE tenant_id = $1::uuid AND email = ANY($2::text[])`, [s.emails]),
   }
   const file = JSON.stringify(
@@ -194,8 +225,9 @@ export interface BuyerErasure {
 }
 
 /** 删掉或抹掉这位买家的个人数据；依法保留的单据与付款记录原样留下。要在一个事务里调用。 */
-export async function eraseBuyer(tx: OpsTx, tenantId: string, contactId: string): Promise<BuyerErasure> {
-  const s = await findSubject(tx, tenantId, contactId)
+export async function eraseBuyer(tx: OpsTx, tenantId: string, buyer: BuyerRef): Promise<BuyerErasure> {
+  const s = await findSubject(tx, tenantId, buyer)
+  const { contactId } = s
   const deleted: Record<string, number> = {}
   const run = async (label: string, sql: string, params: readonly unknown[]) => {
     const { rows } = await tx.query<{ n: number }>(`WITH gone AS (${sql} RETURNING 1) SELECT count(*)::int AS n FROM gone`, [tenantId, ...params])
@@ -217,7 +249,8 @@ export async function eraseBuyer(tx: OpsTx, tenantId: string, contactId: string)
   // 删行之前先记下文件本体的位置。只记对象键；没有键的记所在消息或询盘的编号，不记网址和文件名（可能带姓名，审计日志删不掉）
   const files = (
     await tx.query<{ key: string }>(
-      `SELECT storage_key AS key FROM inquiry_attachment WHERE tenant_id = $1::uuid AND inquiry_id = ANY($2::uuid[])
+      `SELECT storage_key AS key FROM inquiry_attachment a WHERE tenant_id = $1::uuid AND inquiry_id = ANY($2::uuid[])
+          AND NOT EXISTS (SELECT 1 FROM inquiry_attachment_file f WHERE f.tenant_id = a.tenant_id AND f.attachment_id = a.id)
        UNION ALL
        SELECT coalesce(a->>'storage_key', a->>'key', 'message:' || m.id) FROM message m, jsonb_array_elements(m.attachments) a
         WHERE m.tenant_id = $1::uuid AND m.conversation_id = ANY($3::uuid[])
@@ -232,8 +265,10 @@ export async function eraseBuyer(tx: OpsTx, tenantId: string, contactId: string)
   await run(
     'dataFiles',
     `DELETE FROM dsar_export_file WHERE tenant_id = $1::uuid
-       AND ticket_id IN (SELECT id FROM ticket WHERE tenant_id = $1::uuid AND context->>'privacyContactId' = $2)`,
-    [contactId],
+       AND ticket_id IN (SELECT id FROM ticket WHERE tenant_id = $1::uuid AND context->>'privacyContactId' = $2
+                         UNION SELECT ticket_id FROM data_subject_request
+                                WHERE tenant_id = $1::uuid AND subject_kind = 'BUYER' AND lower(requester_email) = ANY($3::text[]))`,
+    [contactId, s.emails],
   )
   await run('quoteComments', `DELETE FROM quote_comment WHERE tenant_id = $1::uuid AND quote_id = ANY($2::uuid[]) AND body !~ '${ACCEPTANCE_NOTE}'`, [
     issuedIds,
@@ -263,12 +298,12 @@ export async function eraseBuyer(tx: OpsTx, tenantId: string, contactId: string)
     [contactId, inq],
   )
   await run('socialMessages', `DELETE FROM social_interaction WHERE tenant_id = $1::uuid AND converted_inquiry_id = ANY($2::uuid[])`, [inq])
-  await run('notifications', `DELETE FROM notification WHERE tenant_id = $1::uuid AND payload::text ~ ANY($2::text[])`, [[contactId, ...inq]])
+  await run('notifications', `DELETE FROM notification WHERE tenant_id = $1::uuid AND payload::text ~ ANY($2::text[])`, [[contactId, ...inq].filter(Boolean)])
   await run(
     'webhookCopies',
     `DELETE FROM tenant_webhook_delivery WHERE tenant_id = $1::uuid AND EXISTS (
        SELECT 1 FROM unnest($2::text[]) AS k(v) WHERE position(k.v IN lower(payload::text)) > 0)`,
-    [[contactId, ...inq, ...s.emails]],
+    [[contactId, ...inq, ...s.emails].filter(Boolean)],
   )
   await run('tradeShowLeads', `DELETE FROM trade_show_lead WHERE tenant_id = $1::uuid AND lower(buyer_email) = ANY($2::text[])`, [s.emails])
   await run('outreachList', `DELETE FROM outreach_declared_contact WHERE tenant_id = $1::uuid AND buyer_email_norm = ANY($2::text[])`, [s.emails])

@@ -2,6 +2,7 @@
 
 import type { EnabledAdminLocale } from '@platform/i18n'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { stepUpCopy } from '@/components/step-up-code-field'
 import { AccountSessionsEventsPanel } from './account-sessions-events-panel'
 import { MemberSessionRevocationPanel } from './member-revocation-panel'
 import enMessages from './messages.en.json'
@@ -25,12 +26,14 @@ import {
 } from './roles-devices-model'
 
 export interface RolesDevicesWorkbenchProps {
+  /** true for an account with two-factor on: removing a member asks for its code */
+  readonly stepUpRequired?: boolean
   readonly locale: EnabledAdminLocale
   readonly initialSnapshot?: SecurityWorkbenchSnapshot
   readonly autoFetch?: boolean
 }
 
-export function RolesDevicesWorkbench({ locale, initialSnapshot, autoFetch = true }: RolesDevicesWorkbenchProps) {
+export function RolesDevicesWorkbench({ locale, initialSnapshot, autoFetch = true, stepUpRequired = false }: RolesDevicesWorkbenchProps) {
   const copy = locale === 'en' ? enMessages : zhMessages
   const runtimeFetch = typeof fetch === 'function' ? fetch : undefined
 
@@ -197,12 +200,18 @@ export function RolesDevicesWorkbench({ locale, initialSnapshot, autoFetch = tru
   }, [autoFetch, loadPermissionMatrix, loadMembersDirectory, loadAccountSessions])
 
   const handleRemoveMember = useCallback(
-    async (member: RemovableMemberRecord) => {
+    async (member: RemovableMemberRecord, stepUpCode?: string) => {
       if (!runtimeFetch) throw new Error(copy.memberRevocation.removeFailedAlert)
       const res = await runtimeFetch(`/api/members/${encodeURIComponent(member.targetId)}`, {
         method: 'DELETE',
-        headers: { Accept: 'application/json' },
+        ...(stepUpCode
+          ? { headers: { Accept: 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify({ stepUpCode }) }
+          : { headers: { Accept: 'application/json' } }),
       })
+
+      if (stepUpCode && (res.status === 401 || res.status === 429)) {
+        throw new Error(stepUpCopy(locale).codeRejectedError)
+      }
 
       if (res.status === 403) {
         setSnapshot((prev) => ({
@@ -225,7 +234,7 @@ export function RolesDevicesWorkbench({ locale, initialSnapshot, autoFetch = tru
       }))
       setRemovedReceipt(receipt)
     },
-    [copy.memberRevocation.removeFailedAlert, runtimeFetch],
+    [copy.memberRevocation.removeFailedAlert, locale, runtimeFetch],
   )
 
   const handleRevokeSingleSession = useCallback(
@@ -332,6 +341,7 @@ export function RolesDevicesWorkbench({ locale, initialSnapshot, autoFetch = tru
         onRetry={() => {
           void loadMembersDirectory()
         }}
+        stepUpRequired={stepUpRequired}
         onRemoveMember={handleRemoveMember}
       />
 

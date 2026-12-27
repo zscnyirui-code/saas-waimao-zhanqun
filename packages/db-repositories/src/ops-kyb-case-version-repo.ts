@@ -270,6 +270,24 @@ async function grantVerifiedTrust(tx: { query: (sql: string, params?: unknown[])
   await tx.query(`UPDATE tenant SET trust_level = 'T1', kyc_verified_at = now() WHERE id = $1::uuid AND trust_level = 'T0'`, [tenantId])
 }
 
+/** The merchant's appeal is answered by the approval: close its ticket in the same transaction */
+async function closeKybAppealTickets(tx: Tx, caseId: string, staffId: string, reason: string): Promise<void> {
+  const closed = await tx.query<{ id: string; tenant_id: string }>(
+    `UPDATE ticket SET status = 'CLOSED', assignee_id = COALESCE(assignee_id, $2::uuid)
+      WHERE category = 'KYB' AND subject = 'KYB appeal' AND context->>'kybCaseId' = $1 AND status <> 'CLOSED'
+        AND tenant_id = (SELECT tenant_id FROM kyb_case WHERE id = $1::uuid)
+      RETURNING id, tenant_id`,
+    [caseId, staffId],
+  )
+  for (const ticket of closed.rows) {
+    await tx.query(
+      `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, access_reason)
+       VALUES ($1::uuid, 'STAFF', $2::uuid, 'support.ticket.close', 'ticket', $3::uuid, $4)`,
+      [ticket.tenant_id, staffId, ticket.id, reason.slice(0, 500)],
+    )
+  }
+}
+
 /**
  * 按 expectedVersion 乐观锁对企业验证案件作出平台判定（APPROVED / NEEDS_INFO / REJECTED）：
  * - 若当前库内 version !== expectedVersion，返回 `{ ok: false, code: 'version_conflict', expectedVersion, latestVersion, latestCase }`，不改写案件、不生成 staff_action；
@@ -429,7 +447,10 @@ export async function decideKybCaseInDb(
     }
 
     const updatedSnapshot = mapKybCaseRow(updatedRow)
-    if (decision === 'APPROVED') await grantVerifiedTrust(tx, updatedSnapshot.tenantId)
+    if (decision === 'APPROVED') {
+      await grantVerifiedTrust(tx, updatedSnapshot.tenantId)
+      await closeKybAppealTickets(tx, caseId, verified.staffId, reason)
+    }
     const actionRes = await tx.query<{ id: string }>(
       `INSERT INTO staff_action (
          staff_id, tenant_id, action_type, target_type, target_ref,
@@ -585,7 +606,10 @@ export async function finalizeHighRiskKybDecisionInDb(
       throw new AppError('conflict', 'Concurrent version drift detected during second-person KYB finalization')
     }
     const updatedSnapshot = mapKybCaseRow(updatedRow)
-    if (decision === 'APPROVED') await grantVerifiedTrust(tx, updatedSnapshot.tenantId)
+    if (decision === 'APPROVED') {
+      await grantVerifiedTrust(tx, updatedSnapshot.tenantId)
+      await closeKybAppealTickets(tx, actionRow.target_ref, verifiedReviewer.staffId, reviewNote)
+    }
 
     return {
       ok: true,

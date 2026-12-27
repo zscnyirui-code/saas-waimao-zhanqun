@@ -99,7 +99,7 @@ export function buildSlipUploadScript(locale: SiteLocale): string {
   file.accept = 'application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png';
   const amount = field('amount', 'text', t.amount + ' (' + pr.currency + ')');
   amount.inputMode = 'decimal';
-  amount.value = (Number(pr.amountMinor) / Math.pow(10, digits)).toFixed(digits);
+  amount.value = (Number(pr.stillDueMinor || pr.amountMinor) / Math.pow(10, digits)).toFixed(digits);
   const reference = field('payerReference', 'text', t.reference);
   reference.maxLength = 140;
   const message = document.createElement('p');
@@ -144,6 +144,8 @@ export function buildSlipUploadScript(locale: SiteLocale): string {
           say(t.done);
           form.appendChild(message);
           message.focus();
+          const refused = card.querySelector('[data-slip-rejected]');
+          if (refused) refused.remove();
           return;
         }
         send.disabled = false;

@@ -1,6 +1,6 @@
 'use client'
 
-import { type RefObject, useEffect, useId, useRef, useState } from 'react'
+import { type ReactNode, type RefObject, useEffect, useId, useRef, useState } from 'react'
 import { Button } from './button'
 import enCopy from './confirm-dialog-messages.en.json'
 import zhCopy from './confirm-dialog-messages.zh-CN.json'
@@ -29,6 +29,8 @@ export interface ConfirmDialogProps {
   returnFocusRef?: RefObject<HTMLElement | null>
   onConfirm: () => void | Promise<void>
   onCancel?: () => void
+  /** an extra field the action needs, shown above the error */
+  children?: ReactNode
 }
 
 /** 精确校验高危确认词（大小写与首尾空白均严格一致）；未配置确认词时直接放行。 */
@@ -66,6 +68,7 @@ export function ConfirmDialog({
   returnFocusRef,
   onConfirm,
   onCancel,
+  children,
 }: ConfirmDialogProps) {
   const copy = getConfirmCopy(locale)
   const phraseInputId = useId()
@@ -221,6 +224,8 @@ export function ConfirmDialog({
             ) : null}
           </div>
         ) : null}
+
+        {children}
 
         {errorMessage ? (
           <p role="alert" className="rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft px-3.5 py-2.5 text-sm text-danger">

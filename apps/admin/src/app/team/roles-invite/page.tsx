@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
+import { hasTwoFactor } from '@/server/members-audit-pg'
 import { requireSession } from '@/server/session'
 import { loadTeamRolesInviteSnapshotFromDb } from '@/server/team-members-pg'
 import enMessages from './messages.en.json'
@@ -24,10 +25,12 @@ export default async function TeamRolesInvitePage() {
   const scopeKey = buildTeamScopeKey(session.tenantId, session.userId, locale)
 
   let initialSnapshot: TeamWorkspaceSnapshotInput | undefined
+  let stepUpRequired = true
   if (!unprovisionedDemo && hasConfiguredDatabaseUrl() && isValidUuid(session.tenantId) && isValidUuid(session.userId)) {
     try {
       const db = await getDb()
       initialSnapshot = (await loadTeamRolesInviteSnapshotFromDb(db, session)) ?? undefined
+      stepUpRequired = await hasTwoFactor(db, session)
     } catch {
       initialSnapshot = undefined
     }
@@ -65,7 +68,7 @@ export default async function TeamRolesInvitePage() {
         {unprovisionedDemo ? (
           <LocalDemoNotice locale={locale} />
         ) : (
-          <TeamRolesInviteWorkbench key={scopeKey} locale={locale} initialSnapshot={initialSnapshot} />
+          <TeamRolesInviteWorkbench key={scopeKey} locale={locale} initialSnapshot={initialSnapshot} stepUpRequired={stepUpRequired} />
         )}
       </div>
     ),

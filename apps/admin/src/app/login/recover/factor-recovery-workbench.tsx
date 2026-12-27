@@ -55,7 +55,7 @@ export function FactorRecoveryWorkbench({
   nextPath,
   challengeId,
   initialMode = 'totp',
-  emailVerifiedPendingFactor = true,
+  emailVerifiedPendingFactor = false,
   onNavigate,
 }: FactorRecoveryWorkbenchProps) {
   const copy = locale === 'en' ? enMessages : zhMessages
@@ -410,7 +410,7 @@ export function FactorRecoveryWorkbench({
         <p className="type-body text-ink-muted [overflow-wrap:anywhere]">{copy.pageSubtitle}</p>
       </header>
 
-      {emailVerifiedPendingFactor && !sessionCompleted && stage === 'form' ? (
+      {emailVerifiedPendingFactor && mode !== 'appeal' && !sessionCompleted && stage === 'form' ? (
         <div
           role="status"
           data-slot="pending-factor-banner"
@@ -418,6 +418,22 @@ export function FactorRecoveryWorkbench({
         >
           <p className="text-sm font-medium text-ink">{copy.pendingFactorBanner.title}</p>
           <p className="text-xs leading-5 text-ink-muted">{copy.pendingFactorBanner.body}</p>
+        </div>
+      ) : !emailVerifiedPendingFactor && !sessionCompleted && stage === 'form' ? (
+        <div
+          role="status"
+          data-slot="unverified-factor-banner"
+          className="space-y-2 rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft px-4 py-3 text-left"
+        >
+          <p className="text-sm font-medium text-ink">{copy.unverifiedFactorBanner.title}</p>
+          <p className="text-xs leading-5 text-ink-muted">{copy.unverifiedFactorBanner.body}</p>
+          <Link
+            href="/login"
+            data-action="go-email-sign-in"
+            className="inline-flex min-h-11 items-center text-xs font-semibold text-brand underline underline-offset-2 hover:text-brand-strong"
+          >
+            {copy.unverifiedFactorBanner.signInLink}
+          </Link>
         </div>
       ) : null}
 

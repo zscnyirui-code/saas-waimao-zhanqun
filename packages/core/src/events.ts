@@ -82,7 +82,7 @@ export const EVENTS = {
   'inquiry.received': def('新询盘', o({ inquiry_id: id, channel: z.string(), spam: z.boolean() }), true),
   'inquiry.unattended': def('询盘超时未处理（5 分钟未读、30 分钟未处理）', o({ inquiry_id: id, minutes: z.number().int().positive() }), true),
   'inquiry.status_changed': def('询盘状态变化', o({ inquiry_id: id, from: z.string(), to: z.string() })),
-  'inquiry.assigned': def('询盘分配给成员', o({ inquiry_id: id, assignee_id: id.nullable() })),
+  'inquiry.assigned': def('询盘分配给成员', o({ inquiry_id: id, assignee_id: id.nullable() }), true),
   'inquiry.reply_sent': def('发出了回复', o({ inquiry_id: id, message_id: id })),
 
   // ---- 报价与收款
