@@ -35,7 +35,7 @@ export function ExportFileDownload({ requestId, copy, fieldKey = requestId }: { 
       }
       const link = document.createElement('a')
       link.href = URL.createObjectURL(await res.blob())
-      link.download = 'my-data.json'
+      link.download = res.headers?.get('content-type')?.includes('csv') ? 'my-data.csv' : 'my-data.json'
       link.click()
       URL.revokeObjectURL(link.href)
       form.reset()

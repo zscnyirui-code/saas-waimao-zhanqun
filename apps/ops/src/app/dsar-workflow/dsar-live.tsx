@@ -100,7 +100,7 @@ function Case({
       if (verb === 'export') {
         const link = document.createElement('a')
         link.href = URL.createObjectURL(await res.blob())
-        link.download = `data-request-${caseRef.toLowerCase()}.json`
+        link.download = `data-request-${caseRef.toLowerCase()}.${res.headers?.get('content-type')?.includes('csv') ? 'csv' : 'json'}`
         link.click()
         URL.revokeObjectURL(link.href)
       }

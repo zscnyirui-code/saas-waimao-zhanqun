@@ -17,11 +17,12 @@ export async function POST(request: Request, context: { params: Promise<{ ticket
       reason: auth.body.reason,
     })
     const safeRef = toDsarShortRef(ticketId, 'CSR').toLowerCase()
+    const type = file.startsWith('{') ? 'json' : 'csv'
     return new Response(file, {
       headers: {
         ...OPS_NO_STORE_HEADERS,
-        'Content-Type': 'application/json; charset=utf-8',
-        'Content-Disposition': `attachment; filename="data-request-${safeRef}.json"`,
+        'Content-Type': `${type === 'json' ? 'application/json' : 'text/csv'}; charset=utf-8`,
+        'Content-Disposition': `attachment; filename="data-request-${safeRef}.${type}"`,
       },
     })
   } catch (error) {

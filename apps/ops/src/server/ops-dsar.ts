@@ -6,6 +6,7 @@ import { AppError, type StaffRole } from '@platform/core'
 import { scrubDsarRawUuids, toDsarShortRef } from '@/app/dsar-workflow/dsar-workflow-model'
 import type { getOpsDb } from '@/server/db'
 import { type BuyerRef, buildBuyerExport, buyerRefForAddress, eraseBuyer, erasureReceipt } from '@/server/dsar-buyer-data'
+import { readWorkspaceData, toCsvBundle } from '@/server/dsar-workspace-data'
 import { notifyTicketAnswer } from '@/server/ops-notify'
 import { loadLegalHoldsByTenant } from '@/server/ops-tenant-offboard'
 import { isValidOpsUuid, verifyOpsPlatformStaffInDb } from '../../../../packages/db-repositories/src/ops-platform-wiring.ts'
@@ -621,7 +622,8 @@ export async function mutateOpsDsarInDb(
       staffId,
     ])
     if (outcome === 'COMPLETED' && (request.request_type === 'ACCESS' || request.request_type === 'PORTABILITY')) {
-      const { file } = await buildMemberExport(tx, { tenantId, userId: found.openedBy, ticketId, requestType: request.request_type })
+      const format = found.context.exportFormat
+      const { file } = await buildMemberExport(tx, { tenantId, userId: found.openedBy, ticketId, requestType: request.request_type, format })
       await storeExportFile(tx, tenantId, ticketId, found.openedBy, file)
     }
     if (found.ticketStatus === 'OPEN' || found.ticketStatus === 'WAITING_CUSTOMER') {
@@ -634,7 +636,7 @@ export async function mutateOpsDsarInDb(
 /** 成员数据文件保留天数：办结后本人可以在后台下载这么久，之后删除 */
 export const DSAR_FILE_DAYS = 7
 
-async function buildMemberExport(tx: OpsTx, input: { tenantId: string; userId: string; ticketId: string; requestType: unknown }) {
+async function buildMemberExport(tx: OpsTx, input: { tenantId: string; userId: string; ticketId: string; requestType: unknown; format?: unknown }) {
   const { tenantId, userId: openedBy, ticketId } = input
   const q = async (sql: string, params: readonly unknown[]) => (await tx.query<Row>(sql, [...params])).rows
   const both = [tenantId, openedBy]
@@ -680,19 +682,23 @@ async function buildMemberExport(tx: OpsTx, input: { tenantId: string; userId: s
       both,
     ),
   }
-  const file = JSON.stringify(
-    {
-      requestId: toDsarShortRef(ticketId, 'CSR'),
-      requestType: input.requestType,
-      generatedAt: new Date().toISOString(),
-      scope:
-        'Personal account, sessions and sign-in events of this member, plus the records tied to this member in the workspace the request was filed from. Credentials and session tokens are never included.',
-      data,
-    },
-    null,
-    2,
-  )
-  return { file, records: Object.fromEntries(Object.entries(data).map(([key, value]) => [key, value.length])) }
+  // The workspace's own records are its owner's to take; anyone else gets what is about themselves
+  const owner =
+    input.requestType === 'PORTABILITY' &&
+    (await q(`SELECT 1 FROM membership WHERE tenant_id = $1::uuid AND user_id = $2::uuid AND role = 'OWNER' AND status = 'ACTIVE'`, both)).length > 0
+  const all: Record<string, Row[]> = owner ? { ...data, ...(await readWorkspaceData(tx, tenantId)) } : data
+  const about = {
+    requestId: toDsarShortRef(ticketId, 'CSR'),
+    requestType: input.requestType,
+    generatedAt: new Date().toISOString(),
+    scope: `Personal account, sessions and sign-in events of this member, plus the records tied to this member in the workspace the request was filed from.${
+      owner
+        ? ' Requested by the owner: also the company, product, fact, site, customer, inquiry, quote and payment records of that workspace. Uploaded files are listed, not included.'
+        : ''
+    } Credentials and session tokens are never included.`,
+  }
+  const file = input.format === 'csv' ? toCsvBundle(about, all) : JSON.stringify({ ...about, data: all }, null, 2)
+  return { file, records: Object.fromEntries(Object.entries(all).map(([key, value]) => [key, value.length])) }
 }
 
 /**
@@ -714,7 +720,8 @@ export async function exportOpsDsarDataFromDb(
       throw new AppError('precondition_failed', 'no data file for this request type')
     }
 
-    const { file, records } = await buildMemberExport(tx, { tenantId, userId: openedBy, ticketId, requestType: request.request_type })
+    const format = found.context.exportFormat
+    const { file, records } = await buildMemberExport(tx, { tenantId, userId: openedBy, ticketId, requestType: request.request_type, format })
     await audit(tx, tenantId, staffId, 'export', 'ticket', ticketId, reason, {
       sha256: createHash('sha256').update(file).digest('hex'),
       records,
