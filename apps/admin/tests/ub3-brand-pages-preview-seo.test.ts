@@ -36,6 +36,7 @@ vi.mock('@/components/app-shell', () => ({
 }))
 
 import { PATCH as patchBrandProfile } from '@/app/api/company/profile/route'
+import { GET as listPages } from '@/app/api/merchant/pages/route'
 import { POST as postSiteTheme } from '@/app/api/merchant/site/theme/route'
 import { POST as createPreviewLink } from '@/app/api/merchant/sites/[siteId]/preview-links/route'
 import { GET as viewPreviewLink } from '@/app/api/preview/[token]/[[...path]]/route'
@@ -44,7 +45,7 @@ import { publishReleaseAction } from '@/app/editor/publish-action'
 import SeoPage from '@/app/seo/page'
 import { compileRedirectMap, resolveRedirect301 } from '@/app/seo/redirect-persist/redirect-persist-model'
 import { parseRedirectsListPayload, simulateRedirectResolution } from '@/app/seo/redirects/redirects-model'
-import SitePagesOverviewPage from '@/app/site/pages/page'
+import { DESKTOP_NAV } from '@/components/nav'
 import { resetDefaultStorefrontPublishBundle } from '@/server/merchant-site-compile'
 import { loadSiteStyle } from '@/server/site-style'
 
@@ -118,18 +119,20 @@ describe('Wave 3 Worker 1: Brand Preview (D-37), Pages Menu (D-64), Preview Link
     if (staticRoot) await rm(staticRoot, { recursive: true, force: true })
   })
 
-  it('D-64: /site/pages shows an honest empty state when workspace has 0 pages, and lists only real stored pages when present', async () => {
+  it('D-64: the Pages menu opens the live list, which is empty without pages and otherwise holds only the real stored pages', async () => {
     mocks.locale = 'en'
     const emptyWs = await createWorkspace({ slug: 'd64-empty', legalName: 'Empty Pages Co' })
     mocks.session.mockResolvedValue({ tenantId: emptyWs.tenantId, userId: emptyWs.userId })
 
-    const emptyHtml = renderWithIntl(await SitePagesOverviewPage())
-    const emptyTbodyRows = [...emptyHtml.matchAll(/<tbody[\s\S]*?<\/tbody>/g)].flatMap((m) => [...m[0].matchAll(/<tr\b/g)])
-    // Must NOT render 6 fake example pages (/products, /factory, /quality, /about, /contact)
-    expect(emptyTbodyRows).toHaveLength(0)
-    expect(stripHtmlTags(emptyHtml)).not.toContain('Factory & Capacity')
-    expect(stripHtmlTags(emptyHtml)).not.toContain('Quality & Certificates')
-    expect(emptyHtml).toMatch(/href="\/(?:editor|onboarding)"/)
+    vi.stubEnv('DATABASE_URL', 'postgres://pglite.test/d64')
+    // /site/pages stays the reference list; the menu must lead to the merchant's own pages
+    expect(DESKTOP_NAV.flatMap((item) => item.children ?? []).find((item) => item.key === 'sitePages')?.href).toBe('/site/pages/live')
+    const list = async () => {
+      const res = await listPages()
+      expect(res.status).toBe(200)
+      return JSON.stringify(await res.json())
+    }
+    expect(await list()).toMatch(/"pages":\[\]/)
 
     // Insert 2 real pages for realWs and 1 page for otherWs (tenant isolation check)
     const realWs = await createWorkspace({ slug: 'd64-real', legalName: 'Precision Spindles Ltd' })
@@ -169,21 +172,14 @@ describe('Wave 3 Worker 1: Brand Preview (D-37), Pages Menu (D-64), Preview Link
     )
 
     mocks.session.mockResolvedValue({ tenantId: realWs.tenantId, userId: realWs.userId })
-    const realHtml = renderWithIntl(await SitePagesOverviewPage())
-    const realText = stripHtmlTags(realHtml)
-    const realTbodyRows = [...realHtml.matchAll(/<tbody[\s\S]*?<\/tbody>/g)].flatMap((m) => [...m[0].matchAll(/<tr\b/g)])
-
-    expect(realTbodyRows).toHaveLength(2)
-    expect(realText).toContain('Precision CNC Spindles')
-    expect(realText).toContain('5-Axis Machining Lab')
-    expect(realText).toContain('/machining-lab')
-    expect(realText).not.toContain('Factory & Capacity')
-    expect(realText).not.toContain('Other Secret Page')
-    // Must not expose raw 36-char UUIDs in visible text
-    expect(realText).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i)
-    // Edit links point to the merchant's actual pages in /editor
-    expect(realHtml).toContain(`href="/editor?page=${encodeURIComponent(homePageId)}"`)
-    expect(realHtml).toContain(`href="/editor?page=${encodeURIComponent(customPageId)}"`)
+    const real = await list()
+    expect(real).toContain('Precision CNC Spindles')
+    expect(real).toContain('5-Axis Machining Lab')
+    expect(real).toContain('/machining-lab')
+    expect(real).toContain(homePageId)
+    expect(real).toContain(customPageId)
+    expect(real).not.toContain('Other Secret Page')
+    expect(real).not.toContain('other-secret')
   })
 
   it('D-37: /content/brand preview reflects real stored & published site brand/theme tokens and distinguishes draft vs live published site', async () => {

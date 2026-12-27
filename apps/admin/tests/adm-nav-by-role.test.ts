@@ -14,11 +14,11 @@ import { hiddenNavHrefs } from '@/server/nav-access'
 
 const ALL = [
   ...['/', '/inquiries', '/live-chat', '/customers', '/quotes'],
-  ...['/site', '/site/pages', '/site/theme', '/site/domains', '/site/releases', '/products', '/facts', '/assets'],
+  ...['/site', '/site/pages/live', '/site/theme', '/site/domains', '/site/releases', '/products', '/facts', '/assets'],
   ...['/marketing', '/marketing/accounts', '/marketing/plans', '/marketing/posts', '/marketing/grants'],
   ...['/automation', '/analytics', '/wallet', '/settings'],
 ]
-const CONTENT_SIDE = ['/site', '/site/pages', '/site/theme', '/products', '/facts', '/assets']
+const CONTENT_SIDE = ['/site', '/site/pages/live', '/site/theme', '/products', '/facts', '/assets']
 const SELLING = ['/inquiries', '/live-chat', '/customers']
 const EXPECTED: Record<string, { desktop: string[]; mobile: string[] }> = {
   OWNER: { desktop: ALL, mobile: ['/', '/inquiries', '/site', '/marketing', '/more'] },
