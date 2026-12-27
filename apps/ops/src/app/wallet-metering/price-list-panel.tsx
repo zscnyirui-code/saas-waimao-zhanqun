@@ -2,9 +2,12 @@
 
 import { type FormEvent, type ReactNode, useCallback, useEffect, useState } from 'react'
 import { postOpsJson } from '@/components/ops-post'
+import { OpsModalDialog } from '@/components/workbench/primitives'
 
 const URL_PATH = '/api/ops/wallet-metering/price-lists'
 const FEE_TYPES = ['X_POST', 'AGGREGATOR_POST', 'SMS', 'WHATSAPP_MESSAGE'] as const
+// The per-use codes a5_execute_metered_usage_charge looks up by name; model prices use the checkbox or the model key
+const CHARGED_FEE_CODES = [{ code: 'aggregator_post', en: 'Social aggregator publish', zh: '社媒聚合发布' }] as const
 
 const COPY = {
   en: {
@@ -20,6 +23,17 @@ const COPY = {
     markup: 'Markup % (20 to 50)',
     note: 'Change note (4-500 characters, published with the list)',
     create: 'Create draft',
+    copy: 'Start with a copy of the prices in force',
+    confirmTitle: 'Publish this version?',
+    confirmBody: 'A published version cannot be edited or withdrawn.',
+    close: 'Close',
+    cancel: 'Cancel',
+    confirm: 'Publish now',
+    allPrices: 'Prices in this version (merchant price, USD)',
+    raised: 'Raised',
+    removed: 'Removed (no longer priced)',
+    nothing: 'None',
+    now: 'now',
     version: 'Version',
     DRAFT: 'Draft',
     PUBLISHED: 'Published',
@@ -58,7 +72,7 @@ const COPY = {
       INVALID_RATE: 'Enter a rate above zero with up to 8 decimals.',
       DUPLICATE_RATE: 'This currency already has a rate for that date.',
       INVALID_PRICE: 'Enter prices as dollar amounts with up to 6 decimals.',
-      INVALID_CODE: 'The price code may contain lower-case letters, digits and . _ : / -',
+      INVALID_CODE: 'The price code may contain lower-case letters, digits and . _ : / - . Business verification (kyb_check) is free and cannot be priced.',
       INVALID_MARKUP: 'The markup must be between 20% and 50%.',
       DUPLICATE_CODE: 'This version already has that price code.',
       NO_ITEMS: 'Add at least one price before publishing.',
@@ -80,6 +94,17 @@ const COPY = {
     markup: '加价率 %（20 到 50）',
     note: '变更说明（4 至 500 字，随价目表公布）',
     create: '建立草稿',
+    copy: '从当前生效版本的价格复制开始',
+    confirmTitle: '确认发布这一版？',
+    confirmBody: '版本发布后不能修改，也不能撤回。',
+    close: '关闭',
+    cancel: '取消',
+    confirm: '确认发布',
+    allPrices: '本版价目（商户价，美元）',
+    raised: '涨价',
+    removed: '删去（不再有价格）',
+    nothing: '无',
+    now: '现在',
     version: '版本',
     DRAFT: '草稿',
     PUBLISHED: '已发布',
@@ -118,7 +143,7 @@ const COPY = {
       INVALID_RATE: '汇率须大于 0，最多 8 位小数。',
       DUPLICATE_RATE: '这个币种在该日期已经有汇率。',
       INVALID_PRICE: '价格请按美元填写，最多 6 位小数。',
-      INVALID_CODE: '价目代码只能用小写字母、数字和 . _ : / -',
+      INVALID_CODE: '价目代码只能用小写字母、数字和 . _ : / - 。企业验证（kyb_check）免费，不能定价。',
       INVALID_MARKUP: '加价率须在 20% 到 50% 之间。',
       DUPLICATE_CODE: '这一版里已经有这个价目代码。',
       NO_ITEMS: '发布前至少要添加一条价目。',
@@ -233,7 +258,147 @@ function ChangeForm({
 
 const LABEL = 'min-w-0 space-y-1 text-xs font-medium text-ink'
 
-function Version({ copy, list, data, reload }: { readonly copy: Copy; readonly list: List; readonly data: Data; readonly reload: () => Promise<void> }) {
+const priceText = (item: Item) =>
+  item.kind === 'MODEL' ? `${usd(item.inputPrice)} / ${usd(item.outputPrice)} / ${usd(item.cachedPrice)}` : usd(item.unitPrice)
+
+const isRaised = (item: Item, before: Item) =>
+  (['inputPrice', 'outputPrice', 'cachedPrice', 'unitPrice'] as const).some((key) => {
+    const [now, was] = [item[key], before[key]]
+    return now !== null && was !== null && BigInt(now) > BigInt(was)
+  })
+
+/** Publishing cannot be undone: the dialog names the prices, and what rises or disappears against the version they replace */
+function PublishForm({
+  copy,
+  list,
+  lists,
+  onDone,
+}: {
+  readonly copy: Copy
+  readonly list: List
+  readonly lists: readonly List[]
+  readonly onDone: () => Promise<void>
+}) {
+  const [pending, setPending] = useState<{ readonly effectiveFrom: string; readonly reason: string } | null>(null)
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+
+  const at = pending?.effectiveFrom ? Date.parse(pending.effectiveFrom) : Date.now()
+  const replaced = lists
+    .filter((l) => l.status === 'PUBLISHED' && l.effectiveFrom !== null && Date.parse(l.effectiveFrom) <= at)
+    .sort((a, b) => Date.parse(b.effectiveFrom ?? '') - Date.parse(a.effectiveFrom ?? '') || b.version - a.version)[0]
+  const before = new Map((replaced?.items ?? []).map((item) => [item.code, item]))
+  const raised = list.items.filter((item) => {
+    const old = before.get(item.code)
+    return old !== undefined && isRaised(item, old)
+  })
+  const removed = (replaced?.items ?? []).filter((old) => !list.items.some((item) => item.code === old.code))
+
+  function review(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    const when = String(form.get('effectiveFrom') ?? '')
+    setError('')
+    setPending({ effectiveFrom: when ? new Date(when).toISOString() : '', reason: String(form.get('reason') ?? '').trim() })
+  }
+
+  async function publish() {
+    if (saving || !pending) return
+    setSaving(true)
+    const result = await postOpsJson(URL_PATH, { action: 'publish', priceListId: list.id, ...pending })
+    setPending(null)
+    if (result.ok) await onDone()
+    else setError(copy.errors[result.detailCode as keyof Copy['errors']] ?? copy.errors.other)
+    setSaving(false)
+  }
+
+  const change = (kind: 'raised' | 'removed', title: string, rows: readonly string[]) => (
+    <div data-price-change={kind}>
+      <p className="font-medium">{title}</p>
+      {rows.length === 0 ? <p className="text-ink-muted">{copy.nothing}</p> : null}
+      <ul className="tabular-nums [overflow-wrap:anywhere]">
+        {rows.map((row) => (
+          <li key={row}>{row}</li>
+        ))}
+      </ul>
+    </div>
+  )
+
+  return (
+    <>
+      <form onSubmit={review} aria-label={copy.publish} className="grid min-w-0 grid-cols-1 items-end gap-3 md:grid-cols-3">
+        <label className={LABEL}>
+          <span className="block">{copy.when}</span>
+          <input name="effectiveFrom" type="datetime-local" className={FIELD} />
+        </label>
+        <label className={LABEL}>
+          <span className="block">{copy.reason}</span>
+          <input name="reason" required minLength={4} maxLength={500} autoComplete="off" className={FIELD} />
+        </label>
+        <button type="submit" disabled={saving} className={BUTTON}>
+          {copy.publish}
+        </button>
+        {error ? (
+          <p role="alert" className="rounded-[var(--radius-control)] bg-danger-soft px-3 py-2 text-xs font-medium text-danger md:col-span-3">
+            {error}
+          </p>
+        ) : null}
+      </form>
+      <OpsModalDialog
+        open={pending !== null}
+        onClose={() => setPending(null)}
+        modalId={`publish-price-list-${list.version}`}
+        title={copy.confirmTitle}
+        subtitle={`${copy.version} ${list.version} · ${copy.effective}: ${pending?.effectiveFrom ? pending.effectiveFrom.slice(0, 16).replace('T', ' ') : copy.now}`}
+        closeLabel={copy.close}
+      >
+        <div className="space-y-3 text-xs text-ink">
+          <p>{copy.confirmBody}</p>
+          <div>
+            <p className="font-medium">{copy.allPrices}</p>
+            <ul className="tabular-nums [overflow-wrap:anywhere]">
+              {list.items.map((item) => (
+                <li key={item.id}>{`${item.code}: ${priceText(item)}`}</li>
+              ))}
+            </ul>
+          </div>
+          {change(
+            'raised',
+            copy.raised,
+            raised.map((item) => `${item.code}: ${priceText(before.get(item.code) as Item)} → ${priceText(item)}`),
+          )}
+          {change(
+            'removed',
+            copy.removed,
+            removed.map((item) => `${item.code}: ${priceText(item)}`),
+          )}
+          <div className="flex flex-wrap justify-end gap-2">
+            <button type="button" onClick={() => setPending(null)} className={BUTTON}>
+              {copy.cancel}
+            </button>
+            <button type="button" onClick={() => void publish()} disabled={saving} className={BUTTON}>
+              {copy.confirm}
+            </button>
+          </div>
+        </div>
+      </OpsModalDialog>
+    </>
+  )
+}
+
+function Version({
+  locale,
+  copy,
+  list,
+  data,
+  reload,
+}: {
+  readonly locale: string
+  readonly copy: Copy
+  readonly list: List
+  readonly data: Data
+  readonly reload: () => Promise<void>
+}) {
   const draft = list.status === 'DRAFT' && data.canWrite
   const text = (form: FormData, name: string) => String(form.get(name) ?? '').trim()
   return (
@@ -355,7 +520,14 @@ function Version({ copy, list, data, reload }: { readonly copy: Copy; readonly l
             </label>
             <label className={LABEL}>
               <span className="block">{copy.feeCode}</span>
-              <input name="code" required maxLength={100} autoComplete="off" spellCheck={false} className={FIELD} />
+              <input name="code" list={`fee-codes-${list.version}`} required maxLength={100} autoComplete="off" spellCheck={false} className={FIELD} />
+              <datalist id={`fee-codes-${list.version}`}>
+                {CHARGED_FEE_CODES.map((fee) => (
+                  <option key={fee.code} value={fee.code}>
+                    {locale === 'en' ? fee.en : fee.zh}
+                  </option>
+                ))}
+              </datalist>
             </label>
             <label className={LABEL}>
               <span className="block">{copy.unitCost}</span>
@@ -363,27 +535,7 @@ function Version({ copy, list, data, reload }: { readonly copy: Copy; readonly l
             </label>
           </ChangeForm>
           <h4 className="text-sm font-medium text-ink">{copy.publish}</h4>
-          <ChangeForm
-            copy={copy}
-            label={copy.publish}
-            submit={copy.publish}
-            onDone={reload}
-            body={(form) => ({
-              action: 'publish',
-              priceListId: list.id,
-              effectiveFrom: text(form, 'effectiveFrom') ? new Date(text(form, 'effectiveFrom')).toISOString() : '',
-              reason: text(form, 'reason'),
-            })}
-          >
-            <label className={LABEL}>
-              <span className="block">{copy.when}</span>
-              <input name="effectiveFrom" type="datetime-local" className={FIELD} />
-            </label>
-            <label className={LABEL}>
-              <span className="block">{copy.reason}</span>
-              <input name="reason" required minLength={4} maxLength={500} autoComplete="off" className={FIELD} />
-            </label>
-          </ChangeForm>
+          <PublishForm copy={copy} list={list} lists={data.lists} onDone={reload} />
         </div>
       ) : null}
     </article>
@@ -437,6 +589,7 @@ export function PriceListPanel({ locale }: { readonly locale: string }) {
                 action: 'create',
                 markupBps: Math.round(Number(form.get('markup')) * 100),
                 note: String(form.get('note')).trim(),
+                copyFromInForce: form.get('copy') === 'on',
               })}
             >
               <label className={LABEL}>
@@ -447,10 +600,14 @@ export function PriceListPanel({ locale }: { readonly locale: string }) {
                 <span className="block">{copy.note}</span>
                 <input name="note" required minLength={4} maxLength={500} autoComplete="off" className={FIELD} />
               </label>
+              <label className="flex min-h-11 items-center gap-2 text-xs font-medium text-ink">
+                <input name="copy" type="checkbox" defaultChecked className="size-5" />
+                {copy.copy}
+              </label>
             </ChangeForm>
           ) : null}
           {data.lists.map((list) => (
-            <Version key={list.id} copy={copy} list={list} data={data} reload={load} />
+            <Version key={list.id} locale={locale} copy={copy} list={list} data={data} reload={load} />
           ))}
           <div data-fx-rates="" className="min-w-0 space-y-3 border-t border-line pt-4">
             <h3 className="type-h3 text-ink">{copy.rates}</h3>
