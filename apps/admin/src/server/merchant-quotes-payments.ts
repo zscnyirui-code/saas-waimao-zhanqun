@@ -15,6 +15,7 @@ import { isValidUuid } from '@/server/api-http'
 import { contactPrivacyAccess } from '@/server/contact-privacy'
 import { buildMerchantBuyerQuoteLinks, hasPublishedQuoteLocale } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
+import { PAID } from './order-tracking'
 import { withdrawQuoteApproval } from './quote-approval'
 import { refuseArchivedProducts } from './quote-archived-products'
 import { quoteLinePriceSource, storedLinePriceSources } from './quote-price-link'
@@ -141,6 +142,8 @@ interface QuoteSqlRow {
   line_count: number
   has_issued_version: boolean
   milestone_count: number
+  payout_account_id?: string | null
+  paid_minor?: string
   lines?: QuoteSummaryLineSqlRow[] | null
 }
 
@@ -165,6 +168,8 @@ function toQuoteSummaryView(row: QuoteSqlRow): MerchantQuoteSummaryView {
     lineCount: Number(row.line_count ?? 0),
     hasIssuedVersion: Boolean(row.has_issued_version),
     milestoneCount: Number(row.milestone_count ?? 1),
+    payoutAccountId: row.payout_account_id,
+    ...(row.paid_minor && row.paid_minor !== '0' ? { paidMinor: row.paid_minor } : {}),
     lines: rawLines.map((line, index) => ({
       id: String(line.id ?? `line-${index + 1}`),
       position: Number(line.position ?? index),
@@ -188,6 +193,7 @@ interface PaymentRequestSqlRow {
   method: 'PSP' | 'BANK_TRANSFER' | 'PAYMENT_LINK'
   provider: string | null
   status: string
+  slip_waiting?: boolean
   currency: string
   amount_minor: string
   livemode: boolean | null
@@ -212,6 +218,7 @@ function toPaymentRequestSummaryView(row: PaymentRequestSqlRow): MerchantPayment
     method: row.method,
     provider: row.provider,
     status: row.status,
+    ...(row.slip_waiting ? { slipWaiting: true } : {}),
     currency: row.currency,
     amountMinor: row.amount_minor,
     livemode: row.livemode,
@@ -232,6 +239,8 @@ const QUOTE_SUMMARY_QUERY = `
          q.payment_terms,
          q.lead_time,
          q.valid_until,
+         q.payout_account_id,
+         ${PAID}::text AS paid_minor,
          coalesce((SELECT count(*)::int FROM quote_line l WHERE l.tenant_id = q.tenant_id AND l.quote_id = q.id), 0) AS line_count,
          EXISTS (SELECT 1 FROM quote_version v WHERE v.tenant_id = q.tenant_id AND v.quote_id = q.id) AS has_issued_version,
          coalesce((SELECT jsonb_array_length(p.milestones) FROM payment_plan p
@@ -266,6 +275,11 @@ const QUOTE_MATCHES = `
               OR EXISTS (SELECT 1 FROM quote_line l WHERE l.tenant_id = q.tenant_id AND l.quote_id = q.id AND l.description ILIKE $1))
 `
 
+/** A transfer proof the merchant has not reviewed yet. The stored status stays PENDING; lists show it as in review. */
+const SLIP_WAITING = `(pr.status = 'PENDING' AND EXISTS (SELECT 1 FROM bank_transfer_claim c
+   WHERE c.tenant_id = pr.tenant_id AND c.payment_request_id = pr.id AND c.status = 'SUBMITTED'))`
+const LISTED_STATUS = `CASE WHEN ${SLIP_WAITING} THEN 'PROCESSING' ELSE pr.status END`
+
 const PAYMENT_REQUEST_SUMMARY_QUERY = `
   SELECT pr.id,
          pr.quote_id,
@@ -276,6 +290,7 @@ const PAYMENT_REQUEST_SUMMARY_QUERY = `
          pr.method,
          pr.provider,
          pr.status,
+         ${SLIP_WAITING} AS slip_waiting,
          pr.currency,
          pr.amount_minor::text AS amount_minor,
          pr.livemode,
@@ -317,17 +332,17 @@ export async function listMerchantQuotesAndPayments(
       `${PAYMENT_REQUEST_SUMMARY_QUERY}
        WHERE pr.tenant_id = app_tenant_id()
          AND (${QUOTE_MATCHES} OR pr.label ILIKE $1)
-         AND ($4::text IS NULL OR pr.status = $4)
+         AND ($4::text IS NULL OR ${LISTED_STATUS} = $4)
        ORDER BY pr.created_at DESC, pr.id
        LIMIT $2 OFFSET $3`,
       [likeTerm(search), LIST_PAGE_SIZE, (page - 1) * LIST_PAGE_SIZE, paymentStatus ?? null],
     )
     // Per status over every request: `n` follows the search, `all_n` does not
     const prCounts = await tx.query<{ status: string; n: number; all_n: number }>(
-      `SELECT pr.status, (count(*) FILTER (WHERE ${QUOTE_MATCHES} OR pr.label ILIKE $1))::int AS n, count(*)::int AS all_n
+      `SELECT ${LISTED_STATUS} AS status, (count(*) FILTER (WHERE ${QUOTE_MATCHES} OR pr.label ILIKE $1))::int AS n, count(*)::int AS all_n
          FROM payment_request pr LEFT JOIN quote q ON q.tenant_id = pr.tenant_id AND q.id = pr.quote_id
         WHERE pr.tenant_id = app_tenant_id()
-        GROUP BY pr.status`,
+        GROUP BY 1`,
       [likeTerm(search)],
     )
 
