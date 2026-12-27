@@ -7,6 +7,7 @@ import { AppShell } from '@/components/app-shell'
 import { getDb } from '@/server/db'
 import { type ContentLanguageInfo, loadContentLanguage } from '@/server/editor-content-language'
 import { listSitePages, type SitePageSummary } from '@/server/editor-lifecycle'
+import { listEditorPhotos } from '@/server/merchant-assets'
 import { displayFactValue, type LoadHomeResult, loadHomeDraft } from '@/server/pages'
 import { requireSession } from '@/server/session'
 import { recordLoadedPageSiteSettings, resolveInitialCanvasBaseThemeId } from '@/server/site-theme'
@@ -103,6 +104,7 @@ export default async function EditorPage(props?: EditorPageProps) {
   let loaded: LoadHomeResult | { status: 'missing' } | null = null
   let initialPages: SitePageSummary[] | undefined
   let initialBaseThemeId: string | undefined
+  let mediaAssets: Awaited<ReturnType<typeof listEditorPhotos>> | undefined
   try {
     const db = await getDb()
     if (requestedPageId) {
@@ -126,6 +128,8 @@ export default async function EditorPage(props?: EditorPageProps) {
     if (main && !language) language = await loadContentLanguage(db, session).catch(() => null)
     if (loaded?.status === 'ok' && loaded.page) {
       initialBaseThemeId = await resolveInitialCanvasBaseThemeId(db, session, loaded)
+      // The page still opens for editing when the photo list cannot be read
+      mediaAssets = await listEditorPhotos(db, session, locale).catch(() => undefined)
       try {
         initialPages = await listSitePages(db, session)
       } catch {
@@ -171,6 +175,7 @@ export default async function EditorPage(props?: EditorPageProps) {
         currentRoute={loaded.route}
         initialPages={initialPages}
         factValues={loaded.factValues}
+        {...(mediaAssets ? { mediaAssets } : {})}
         {...(initialBaseThemeId ? { baseThemeId: initialBaseThemeId } : {})}
         canEdit={canEdit}
       />

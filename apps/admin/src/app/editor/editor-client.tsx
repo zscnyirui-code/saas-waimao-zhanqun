@@ -15,7 +15,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { useUnsavedLeaveGuard } from '@/components/ui/use-unsaved-leave-guard'
 import { AUTOSAVE_DEBOUNCE_MS, type AutosaveController, type AutosaveState, createAutosaveController } from '@/editor/autosave'
 import { defaultBaseTheme } from '@/editor/block-preview'
-import { MAX_NESTING_DEPTH, MAX_TOTAL_BLOCKS, measurePageTree, validateCanvasTransition } from '@/editor/dnd-guards'
+import { MAX_NESTING_DEPTH, MAX_TOTAL_BLOCKS, measurePageTree, sameDepths, validateCanvasTransition } from '@/editor/dnd-guards'
 import { createEditorOverrides } from '@/editor/editor-overrides'
 import type { EditorMediaAsset } from '@/editor/factual-photo-guard'
 import type { MobileSaveStatus } from '@/editor/mobile-simple'
@@ -409,6 +409,11 @@ export function EditorClient({
   }, [persistedPageId, loadPages, loadVersions])
 
   const treeMetrics = useMemo(() => measurePageTree(data, { requiredBlockIds }), [data, requiredBlockIds])
+  // Puck mounts a new input whenever `config` or `overrides` changes identity, so typing must not rebuild them:
+  // the depth map keeps its identity until a block is added, removed or moved.
+  const depthRef = useRef(treeMetrics.depthByBlockId)
+  if (!sameDepths(depthRef.current, treeMetrics.depthByBlockId)) depthRef.current = treeMetrics.depthByBlockId
+  const depthByBlockId = depthRef.current
 
   const baseTheme = useMemo(() => defaultBaseTheme(baseThemeId), [baseThemeId])
 
@@ -420,10 +425,10 @@ export function EditorClient({
         factValues,
         baseTheme,
         themeOverrides: overrides,
-        depthByBlockId: treeMetrics.depthByBlockId,
+        depthByBlockId,
         mediaAssets,
       }),
-    [uiLocale, requiredBlockIds, factValues, baseTheme, overrides, treeMetrics.depthByBlockId, mediaAssets],
+    [uiLocale, requiredBlockIds, factValues, baseTheme, overrides, depthByBlockId, mediaAssets],
   )
 
   const editorOverrides = useMemo(
@@ -432,9 +437,9 @@ export function EditorClient({
         locale: uiLocale,
         requiredBlockIds,
         registry: FULL_BLOCK_REGISTRY,
-        depthByBlockId: treeMetrics.depthByBlockId,
+        depthByBlockId,
       }),
-    [uiLocale, requiredBlockIds, treeMetrics.depthByBlockId],
+    [uiLocale, requiredBlockIds, depthByBlockId],
   )
 
   const viewports = useMemo(

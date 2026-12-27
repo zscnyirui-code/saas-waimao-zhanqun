@@ -107,6 +107,7 @@ export interface StaticSiteRenderer {
     readonly theme: Theme
     readonly confirmedFacts: ReadonlyMap<string, FactRecord>
     readonly assets: ReadonlyMap<string, RenderAssetMeta>
+    readonly omitMissingImages?: boolean
     readonly products?: readonly CompilePublicProductItem[]
     readonly publicSpecAttributes?: readonly CompilePublicSpecAttribute[]
     readonly buyerPages?: BuyerPagesCompileInput

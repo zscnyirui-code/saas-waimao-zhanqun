@@ -270,6 +270,23 @@ export async function updateMerchantProductBasic(
     const nextStatus = input.status ?? cur.status
     const nextPriceDisplay = input.priceDisplay ?? cur.price_display
 
+    // B4-08: every page that puts a product live goes through here, so the check cannot be passed by another form
+    if (nextStatus === 'ACTIVE' && cur.status !== 'ACTIVE') {
+      const unconfirmed = await tx.query<{ attribute_key: string }>(
+        `SELECT DISTINCT f.attribute_key FROM fact f
+          WHERE f.tenant_id = app_tenant_id() AND f.subject_type = 'PRODUCT' AND f.subject_id = $1::uuid AND f.status = 'DRAFT'
+            AND NOT EXISTS (
+              SELECT 1 FROM fact c
+               WHERE c.tenant_id = f.tenant_id AND c.subject_type = f.subject_type AND c.subject_id = f.subject_id AND c.attribute_key = f.attribute_key
+                 AND c.status = 'CONFIRMED' AND (c.valid_until IS NULL OR c.valid_until > (now() AT TIME ZONE 'UTC')::date))
+          ORDER BY f.attribute_key`,
+        [productId],
+      )
+      if (unconfirmed.rows.length > 0) {
+        throw new AppError('conflict', 'product has unconfirmed specs', { unconfirmedSpecs: unconfirmed.rows.map((r) => r.attribute_key) })
+      }
+    }
+
     try {
       await tx.query(
         `UPDATE product

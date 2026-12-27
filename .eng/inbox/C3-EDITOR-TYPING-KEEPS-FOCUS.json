@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C3-EDITOR-TYPING-KEEPS-FOCUS",
+      "title": "Typing in the editor keeps the cursor in the field",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "C3",
+      "deps": [],
+      "accept": "A whole word, question or paragraph can be typed in the editor's right panel without clicking the field again after every letter"
+    },
+    {
+      "op": "task_note",
+      "id": "C3-EDITOR-TYPING-KEEPS-FOCUS",
+      "text": "Cause: every keystroke built a new block-depth map, so Puck got new config and overrides objects and mounted new field components; list rows were also keyed by their own text. The map now keeps its identity until blocks are added, moved or removed, and rows are keyed by position. Test: adm-editor-typing-keeps-focus."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-27",
+      "task": "C3-EDITOR-TYPING-KEEPS-FOCUS",
+      "title": "Editor text fields keep the cursor",
+      "summary": "Button labels, FAQ questions and answers and rich text take a whole sentence without losing the cursor after each letter."
+    }
+  ]
+}
