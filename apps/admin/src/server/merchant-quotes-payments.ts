@@ -93,6 +93,7 @@ export const planMilestoneInputSchema = z.strictObject({
 
 /** 409 里区分“付款计划已不同”与“已有有效收款请求”。 */
 export const PAYMENT_PLAN_CHANGED = 'payment_plan_changed'
+export const PAYMENT_LINK_HOST_NOT_ALLOWED = 'payment_link_host_not_allowed'
 
 export const createPaymentRequestSchema = z.strictObject({
   quoteId: z.string().refine(isValidUuid),
@@ -963,9 +964,15 @@ export async function createMerchantPaymentRequest(
           )
           paymentLinkId = insLink.rows[0]?.id ?? null
         } catch (err) {
-          const code = (err as { code?: string } | null)?.code
+          const { code, constraint } = (err ?? {}) as { code?: string; constraint?: string }
           if (code === '23503' || code === '23514') {
-            throw new AppError('invalid_input', 'payment link URL host is not in platform allowlist')
+            // the foreign key (host not listed) and the guard trigger (host switched off, no constraint name) are about the list;
+            // a named check constraint refuses the link's shape
+            throw new AppError(
+              'invalid_input',
+              'payment link URL host is not in platform allowlist',
+              code === '23503' || !constraint ? { reason: PAYMENT_LINK_HOST_NOT_ALLOWED } : undefined,
+            )
           }
           throw err
         }

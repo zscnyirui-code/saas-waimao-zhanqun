@@ -160,6 +160,10 @@ export interface PaymentCopy {
     readonly paymentLinkUrlLabel: string
     readonly paymentLinkLabelField: string
     readonly allowedDomainsPrefix: string
+    readonly paymentLinkUnavailable: string
+    readonly noPspHintNoLinks: string
+    /** {host} is the refused host */
+    readonly paymentLinkHostRefused: string
     readonly milestoneSeqLabel: string
     readonly expiryDaysLabel: string
     readonly expiryDaysOptions: {
@@ -340,6 +344,9 @@ export const PAYMENT_MESSAGES: Record<PaymentLocale, PaymentCopy> = {
       paymentLinkUrlLabel: '外部收款链接地址（HTTPS）',
       paymentLinkLabelField: '收款链接备注名称',
       allowedDomainsPrefix: '平台允许的外部收款域名：',
+      paymentLinkUnavailable: '收款链接暂未开放，请使用银行电汇。',
+      noPspHintNoLinks: '当前未检测到已启用收款能力的支付机构连接，请改选线下银行电汇。',
+      paymentLinkHostRefused: '{host} 不在允许的收款链接域名名单中。',
       milestoneSeqLabel: '里程碑序号（1-10）',
       expiryDaysLabel: '收款单有效期',
       expiryDaysOptions: {
@@ -522,6 +529,9 @@ export const PAYMENT_MESSAGES: Record<PaymentLocale, PaymentCopy> = {
       paymentLinkUrlLabel: 'External payment link URL (HTTPS)',
       paymentLinkLabelField: 'Payment link label',
       allowedDomainsPrefix: 'Allowlisted payment link domains: ',
+      paymentLinkUnavailable: 'Payment links are not available yet. Use bank transfer.',
+      noPspHintNoLinks: 'No active PSP connection with payment capability detected. Switch to Offline Bank Wire.',
+      paymentLinkHostRefused: '{host} is not on the list of allowed payment link domains.',
       milestoneSeqLabel: 'Milestone sequence (1-10)',
       expiryDaysLabel: 'Request validity window',
       expiryDaysOptions: {

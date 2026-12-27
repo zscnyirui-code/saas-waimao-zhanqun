@@ -6,6 +6,7 @@ import {
   createMerchantPaymentRequest,
   createPaymentRequestSchema,
   listMerchantQuotesAndPayments,
+  PAYMENT_LINK_HOST_NOT_ALLOWED,
   PAYMENT_PLAN_CHANGED,
 } from '@/server/merchant-quotes-payments'
 
@@ -37,6 +38,9 @@ export async function POST(request: Request): Promise<Response> {
   } catch (error) {
     if (isAppError(error) && (error.details as { reason?: string } | undefined)?.reason === PAYMENT_PLAN_CHANGED) {
       return jsonFailure('conflict', 409, { reason: PAYMENT_PLAN_CHANGED })
+    }
+    if (isAppError(error) && (error.details as { reason?: string } | undefined)?.reason === PAYMENT_LINK_HOST_NOT_ALLOWED) {
+      return jsonFailure('invalid_input', 400, { reason: PAYMENT_LINK_HOST_NOT_ALLOWED })
     }
     return mapRouteError(error)
   }

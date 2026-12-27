@@ -3,6 +3,7 @@
 import type { InquiryInsight } from '@platform/crm-inquiries/inquiry-insight'
 import Link from 'next/link'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { inquiryChannelLabel } from '@/lib/inquiry-channel-label'
 import type { InquiryThreadEntry } from '@/lib/inquiry-thread-entry'
 import { refusedSendText } from '@/lib/refused-send-text'
 import { inboxReturnHref } from '../inbox-search'
@@ -608,7 +609,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
             <p className="text-xs text-ink-muted">
               <time dateTime={detail.inquiry.receivedAtIso}>{formatTimestamp(detail.inquiry.receivedAtIso)}</time>
               {' · '}
-              {detail.inquiry.channel}
+              {inquiryChannelLabel(detail.inquiry.channel, locale)}
             </p>
           </header>
 
