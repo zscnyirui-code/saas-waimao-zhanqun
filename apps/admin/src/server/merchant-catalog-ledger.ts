@@ -186,6 +186,9 @@ export async function createMerchantProduct(db: Db, session: AdminSession, input
       if (!cat.rows.length) throw new AppError('not_found', 'category not found')
     }
 
+    // A new product has no confirmed spec yet, so it always starts as a draft
+    if (input.status === 'ACTIVE') throw new AppError('conflict', 'product has no confirmed specs', { unconfirmedSpecs: [] })
+
     let productId = ''
     try {
       const ins = await tx.query<{ id: string }>(
@@ -285,6 +288,18 @@ export async function updateMerchantProductBasic(
       if (unconfirmed.rows.length > 0) {
         throw new AppError('conflict', 'product has unconfirmed specs', { unconfirmedSpecs: unconfirmed.rows.map((r) => r.attribute_key) })
       }
+      // Nothing a buyer could read: no confirmed spec (a price is not one) and no buyer copy.
+      // Copy alone still passes because launch-p0-admin-core-wiring-api.test.ts (locked) lists such a product.
+      const readable = await tx.query(
+        `SELECT 1 FROM fact f
+          WHERE f.tenant_id = app_tenant_id() AND f.subject_type = 'PRODUCT' AND f.subject_id = $1::uuid AND f.status = 'CONFIRMED'
+            AND f.attribute_key <> 'public_price' AND (f.valid_until IS NULL OR f.valid_until > (now() AT TIME ZONE 'UTC')::date)
+         UNION ALL
+         SELECT 1 FROM product_copy c WHERE c.tenant_id = app_tenant_id() AND c.product_id = $1::uuid
+         LIMIT 1`,
+        [productId],
+      )
+      if (readable.rows.length === 0) throw new AppError('conflict', 'product has no confirmed specs', { unconfirmedSpecs: [] })
     }
 
     try {

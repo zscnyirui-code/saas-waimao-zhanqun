@@ -740,14 +740,14 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
       setActiveOverlayState(null)
       if (nextStatus === 'spam') {
         setSpamDialogOpen(false)
-        updateInquiryById(selectedInquiry.id, (prev) => ({ ...prev, status: 'SPAM', subState: 'spam' }))
+        updateInquiryById(selectedInquiry.id, (prev) => ({ ...prev, status: 'SPAM', subState: 'spam', events: null }))
         setFeedback({ kind: 'success', message: copy.feedback.markedSpam })
       } else if (nextStatus === 'quarantine') {
         setQuarantineDialogOpen(false)
-        updateInquiryById(selectedInquiry.id, (prev) => ({ ...prev, status: 'QUARANTINE', subState: 'quarantine' }))
+        updateInquiryById(selectedInquiry.id, (prev) => ({ ...prev, status: 'QUARANTINE', subState: 'quarantine', events: null }))
         setFeedback({ kind: 'success', message: copy.feedback.markedQuarantine })
       } else if (nextStatus === 'manual_review') {
-        updateInquiryById(selectedInquiry.id, (prev) => ({ ...prev, status: 'MANUAL_REVIEW', subState: 'needs_approval' }))
+        updateInquiryById(selectedInquiry.id, (prev) => ({ ...prev, status: 'MANUAL_REVIEW', subState: 'needs_approval', events: null }))
         setFeedback({ kind: 'success', message: copy.feedback.handedOffToHuman })
       } else {
         updateInquiryById(selectedInquiry.id, (prev) => ({ ...prev, status: restoring ? 'NEW' : 'IN_PROGRESS', subState: null, events: null }))

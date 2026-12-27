@@ -24,6 +24,7 @@ import { demoHomePage, type EditorLocale, requiredBlockIdsOf } from '@/app/edito
 import { assertFactBindingsUnchanged, assertRequiredBlocksKept, type FactBinding, fromPuckData } from '@/editor/puck-data'
 import { deepEqual } from '@/editor/tree'
 import { loadLiveSiteContent } from '@/server/brand-publish'
+import { buildOnLiveRelease } from '@/server/campaign-release'
 import { getDb } from '@/server/db'
 import { checkPublishPermissionAndLegalGate, evaluateTenantLegalPublishGateInTx, type PendingLegalDocItem } from '@/server/legal-resign-gate'
 import {
@@ -958,16 +959,15 @@ export async function runPublishRelease(
     }
 
     const live = options?.onlyTargetPage ? await loadLiveSiteContent(db, session, siteId) : null
-    if (options?.onlyTargetPage && !live) {
-      return {
-        ok: false,
-        code: 'live_site_required',
-        message:
-          ui === 'en'
-            ? 'Publish the site first: publishing this page alone would put unpublished changes live with it.'
-            : '请先发布一次网站：现在单独发布这个页面，会把还没发布的改动一起带上线。',
-      }
+    const siteFirst: PublishReleaseResult = {
+      ok: false,
+      code: 'live_site_required',
+      message:
+        ui === 'en'
+          ? 'Publish the site first: publishing this page alone would put unpublished changes live with it.'
+          : '请先发布一次网站：现在单独发布这个页面，会把还没发布的改动一起带上线。',
     }
+    if (options?.onlyTargetPage && !live) return siteFirst
 
     const storefrontTarget = resolveEffectiveStorefrontPublishTarget(options?.storefrontTarget)
     if (!storefrontTarget) {
@@ -994,16 +994,13 @@ export async function runPublishRelease(
       ...new Set([
         defaultLocale,
         locale,
+        // a landing page goes live in the languages it is written in; the other languages of the site stay as they are
         ...(live
-          ? live.locales.filter(isSiteLocale)
+          ? live.locales.filter(isSiteLocale).filter((l) => fallbackAllowed(l) || (activePageId && live.pages.get(activePageId)?.locales[l]))
           : liveHomeCtx.enabledLocales.filter((l) => fallbackAllowed(l) || liveHomeCtx.approvedLiveHomeByLocale.has(l))),
       ]),
     ]
-    const untranslated = await untranslatedPages(
-      db,
-      session,
-      publishLocales.filter((l) => l !== defaultLocale && !fallbackAllowed(l)),
-    )
+    const untranslated = await untranslatedPages(db, session, live ? [] : publishLocales.filter((l) => l !== defaultLocale && !fallbackAllowed(l)))
     if (untranslated.length > 0) {
       const list = untranslated.map((u) => `${u.route} (${u.locale})`).join(', ')
       return {
@@ -1042,8 +1039,12 @@ export async function runPublishRelease(
           }),
     })
 
-    const assembled = live
-      ? rawAssembled
+    const onLive = live
+      ? await buildOnLiveRelease({ db, session, siteId, route: activeRoute ?? '/', assembled: rawAssembled, target: storefrontTarget, locales: live.locales })
+      : null
+    if (live && !onLive) return siteFirst
+    const assembled = onLive
+      ? onLive.assembled
       : reconcileAssembledHomeLocales({
           assembled: rawAssembled,
           activeLocale: locale,
@@ -1084,13 +1085,13 @@ export async function runPublishRelease(
       tenantId: session.tenantId,
       userId: session.userId,
       defaultLocale: assembled.defaultLocale,
-      locales: assembled.locales,
+      locales: live ? live.locales : assembled.locales,
       specJson,
       factCheckJson: { ok: true, checkedAt: checkedAtIso, locale },
       storagePrefix,
       beforeCommitLive: async (liveCandidate) => {
         await compileAndCutoverStorefrontRelease({
-          target: storefrontTarget,
+          target: onLive?.target ?? storefrontTarget,
           repos,
           session,
           releaseId: liveCandidate.releaseId,

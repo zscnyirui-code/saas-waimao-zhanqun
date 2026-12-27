@@ -1,6 +1,7 @@
 // #74 #75 #77 #78：计数来自实际条数；新建 SKU 填的参数落成事实；内容状态页读本租户产品、备注可存、租户隔离。
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { PATCH } from '@/app/api/merchant/products/[productId]/basic/route'
+import { POST } from '@/app/api/merchant/products/route'
 import { loadContentSkus } from '@/app/products/content-states/load-skus'
 import { buildDraftFactInputs, createEmptyNewSkuDraft } from '@/app/products/new-sku/new-sku-model'
 import { unconfirmedSpecsText } from '@/lib/product-listing-refusal'
@@ -95,5 +96,43 @@ describe('products pages on real data', () => {
 
     expect((await loadContentSkus(db, b)).skus).toEqual([])
     await expect(updateMerchantProductBasic(db, b, product.id, { draftNote: 'x' })).rejects.toMatchObject({ code: 'not_found' })
+  })
+
+  it('D-27: a product without a confirmed spec can be neither created live nor put live', async () => {
+    const [a] = owners
+    if (!a) throw new Error('seed')
+    mocks.session = a
+    const call = (method: string, body: unknown) =>
+      new Request('https://admin.neutral-host.test/api/x', {
+        method,
+        headers: { origin: 'https://admin.neutral-host.test', 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      })
+    const count = () => id("SELECT count(*)::text AS id FROM product WHERE slug LIKE 'bare-%'")
+    const created = await POST(call('POST', { nameZh: '空产品', slug: 'bare-1', status: 'ACTIVE' }))
+    expect(created.status).toBe(409)
+    expect(await created.clone().json()).toMatchObject({ reason: 'specs_unconfirmed', specs: [] })
+    expect(await unconfirmedSpecsText(created, 'en')).toContain('no confirmed specs')
+    expect(await count()).toBe('0')
+
+    const draft = await POST(call('POST', { nameZh: '空产品', slug: 'bare-2' }))
+    expect(draft.status).toBe(201)
+    const { product } = (await draft.json()) as { product: { id: string } }
+    const list = () => PATCH(call('PATCH', { status: 'ACTIVE' }), { params: Promise.resolve({ productId: product.id }) })
+    const status = () => id('SELECT status AS id FROM product WHERE id = $1', [product.id])
+    expect((await list()).status).toBe(409)
+    // a confirmed price says nothing about the product itself
+    const confirm = async (attributeKey: string, value: unknown) =>
+      confirmMerchantDraftFact(
+        db,
+        a,
+        (await createMerchantDraftFact(db, a, createFactDraftSchema.parse({ subjectType: 'PRODUCT', subjectId: product.id, attributeKey, value }))).id,
+      )
+    await confirm('public_price', { t: 'number', n: 9 })
+    expect((await list()).status).toBe(409)
+    expect(await status()).toBe('DRAFT')
+    await confirm('wattage', { t: 'number', n: 9, unit: 'W' })
+    expect((await list()).status).toBe(200)
+    expect(await status()).toBe('ACTIVE')
   })
 })

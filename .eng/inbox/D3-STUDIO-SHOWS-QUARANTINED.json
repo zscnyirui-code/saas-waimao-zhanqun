@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "D3-STUDIO-SHOWS-QUARANTINED",
+      "title": "The reply studio shows a quarantined inquiry as quarantined",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "D3",
+      "deps": [],
+      "accept": "After quarantining an inquiry in the studio, the studio shows Quarantined with the step in its timeline, before and after a reload, as the inbox does."
+    },
+    {
+      "op": "task_note",
+      "id": "D3-STUDIO-SHOWS-QUARANTINED",
+      "text": "Cause: the studio page read the stored status, which is SPAM for a held inquiry, instead of the shown status that the inbox and the detail API use. The timeline was loaded once per inquiry and not again after a status change. Test: adm-inquiry-studio-quarantine-real-flow."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-27",
+      "task": "D3-STUDIO-SHOWS-QUARANTINED",
+      "title": "The reply studio and the inbox agree on quarantined inquiries",
+      "summary": "A quarantined inquiry reads Quarantined in the studio too, and its timeline shows the step at once."
+    }
+  ]
+}

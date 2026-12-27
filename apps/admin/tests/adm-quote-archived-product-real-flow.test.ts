@@ -1,6 +1,6 @@
 // Owner decision: an archived product cannot be added to a new quote. Real migrations and the `admin` database entry.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { createMerchantProduct, updateMerchantProductBasic } from '@/server/merchant-catalog-ledger'
+import { confirmMerchantDraftFact, createMerchantDraftFact, createMerchantProduct, updateMerchantProductBasic } from '@/server/merchant-catalog-ledger'
 import { createMerchantQuoteDraft, updateMerchantQuoteDraft } from '@/server/merchant-quotes-payments'
 import { saveProductPricing } from '@/server/product-pricing'
 import { archivedProductResponse } from '@/server/quote-archived-products'
@@ -8,7 +8,21 @@ import { duplicateMerchantQuote } from '@/server/quote-list'
 import { listStoredQuotePrices } from '@/server/quote-price-link'
 import type { AdminSession } from '@/server/session'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
+import type { Db } from '../../../packages/db/src/index.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing'
+
+/** A product can only go live with a confirmed spec. */
+async function listedProduct(db: Db, owner: AdminSession, input: { nameZh: string; slug: string; modelNo?: string }) {
+  const made = await createMerchantProduct(db, owner, input)
+  const spec = await createMerchantDraftFact(db, owner, {
+    subjectType: 'PRODUCT',
+    subjectId: made.id,
+    attributeKey: 'wattage',
+    value: { t: 'number', n: 9 },
+  })
+  await confirmMerchantDraftFact(db, owner, spec.id)
+  return updateMerchantProductBasic(db, owner, made.id, { status: 'ACTIVE' })
+}
 
 describe('archived products and new quote lines', () => {
   let tdb: TestDb
@@ -48,8 +62,8 @@ describe('archived products and new quote lines', () => {
 
   it('refuses every path that adds a line, keeps existing lines editable and allows it again after restore', async () => {
     const owner = sessions.acme as AdminSession
-    const lamp = await createMerchantProduct(db, owner, { nameZh: 'Old lamp', slug: 'old-lamp', status: 'ACTIVE' })
-    const fan = await createMerchantProduct(db, owner, { nameZh: 'Fan', slug: 'fan', status: 'ACTIVE' })
+    const lamp = await listedProduct(db, owner, { nameZh: 'Old lamp', slug: 'old-lamp' })
+    const fan = await listedProduct(db, owner, { nameZh: 'Fan', slug: 'fan' })
     const line = (productId: string, quantity = '1') => ({ productId, description: 'Item', quantity, unitPriceMinor: '100' })
     const old = await createMerchantQuoteDraft(db, owner, { currency: 'USD', lines: [line(lamp.id)] })
     const other = await createMerchantQuoteDraft(db, owner, { currency: 'USD', lines: [line(fan.id)] })
