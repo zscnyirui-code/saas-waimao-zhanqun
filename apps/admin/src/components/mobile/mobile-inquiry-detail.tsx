@@ -340,7 +340,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
         mode: 'same-origin',
         cache: 'no-store',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(quarantined ? { sourceBox: 'quarantine', targetBox: 'inbox' } : { restore: true }),
+        body: JSON.stringify(quarantined ? { sourceBox: 'quarantine', targetBox: 'inbox', restore: true } : { restore: true }),
       })
       if (!res.ok) {
         setSpamError(failed)

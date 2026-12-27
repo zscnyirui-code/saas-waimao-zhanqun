@@ -10,7 +10,7 @@ import { resendConfig } from '@/server/verification-mail'
 
 type Tx = Parameters<Parameters<Db['asTenant']>[1]>[0]
 
-export const releaseSchema = z.strictObject({ sourceBox: z.literal('quarantine'), targetBox: z.literal('inbox') })
+export const releaseSchema = z.strictObject({ sourceBox: z.literal('quarantine'), targetBox: z.literal('inbox'), restore: z.literal(true).optional() })
 
 export const spamSchema = z.union([
   z.strictObject({ sourceBox: z.literal('quarantine'), confirmSpam: z.literal(true), addToSuppression: z.boolean() }),
@@ -208,10 +208,10 @@ export async function listQuarantine(db: Db, session: AdminSession) {
   })
 }
 
-export function releaseInquiry(db: Db, session: AdminSession, inquiryId: string) {
+export function releaseInquiry(db: Db, session: AdminSession, inquiryId: string, restore: boolean = false) {
   return onInquiry(db, session, inquiryId, async (tx, inquiry) => {
     if (inquiry.status !== 'SPAM') throw new AppError('conflict', 'inquiry is not in quarantine')
-    await leaveSpam(tx, inquiryId, true)
+    await leaveSpam(tx, inquiryId, restore)
     // "not spam" also unblocks this sender
     if (inquiry.email) {
       await tx.query(

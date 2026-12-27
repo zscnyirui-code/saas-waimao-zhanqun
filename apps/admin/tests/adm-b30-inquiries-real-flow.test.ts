@@ -15,6 +15,7 @@ import { GET as readTimeline } from '@/app/api/customers/[contactId]/timeline/ro
 import { POST as undo } from '@/app/api/merchant/inquiries/[inquiryId]/spam/undo/route'
 import { PATCH as patch, GET as readDetail } from '@/app/api/merchant/inquiries/[inquiryId]/route'
 import { CustomerTimeline } from '@/app/customers/customer-timeline'
+import { SalesInquiriesDesktop } from '@/components/desktop/sales-inquiries'
 import { MobileInquiryDetail } from '@/components/mobile/mobile-inquiry-detail'
 
 const uid = (n: number) => `30100000-0000-4000-8000-${String(n).padStart(12, '0')}`
@@ -244,6 +245,47 @@ describe('batch 30 inquiries and customers', () => {
       expect(host.querySelector<HTMLSelectElement>('#m-reply-lang')?.value).toBe('ar')
     }, 10_000)
     expect([...host.querySelectorAll('#m-reply-lang option')].map((o) => o.getAttribute('value'))).toEqual(['en', 'zh-CN', 'zh-TW', 'es', 'de', 'fr', 'ar'])
+    await act(async () => root.unmount())
+    host.remove()
+    vi.unstubAllGlobals()
+  }, 60_000)
+
+
+  it('5. "Mark lost" closes the inquiry and keeps the reason as an internal note', async () => {
+    ctx.session = { tenantId: TENANT, userId: OWNER }
+    const id = uid(50)
+    await seed(async (q) =>
+      q(`INSERT INTO inquiry (id, tenant_id, channel, message, status) VALUES ($1, $2, 'WEB_FORM', 'm', 'QUOTED')`, [id, TENANT]).then(() => {}),
+    )
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      if (init?.method !== 'PATCH') return Response.json({ code: 'not_found' }, { status: 404 })
+      return patch(post(url, JSON.parse(String(init.body)), 'PATCH'), { params: Promise.resolve({ inquiryId: id }) })
+    })
+    const row = { id, status: 'quoted', mine: true, buyerName: 'B', company: 'C', country: 'NO', summary: 'm', receivedLabel: 'x', channel: 'FORM', email: 'b@b.test', phone: '—', source: 'FORM', history: '—', owner: '—' } as const
+    const host = document.createElement('div')
+    document.body.append(host)
+    const root = createRoot(host)
+    await act(async () =>
+      root.render(createElement(SalesInquiriesDesktop, { locale: 'en', escalationHref: '/x', escalationLabel: 'x', items: [row], liveEnabled: true })),
+    )
+    await act(async () => document.querySelector<HTMLButtonElement>('[data-action="open-inquiry-studio"]')?.click())
+    const reason = document.querySelector<HTMLInputElement>('[data-inquiry-lost-reason]') as HTMLInputElement
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(Object.getPrototypeOf(reason), 'value')?.set?.call(reason, 'Chose another supplier')
+      reason.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    await act(async () => document.querySelector<HTMLButtonElement>('[data-inquiry-followup-action="status-lost"]')?.click())
+    await vi.waitFor(async () => {
+      await act(async () => {})
+      expect(document.querySelector('[data-inquiry-current-status]')?.textContent).toContain('Lost')
+    }, 10_000)
+    expect((await stored(id))?.status).toBe('LOST')
+    const notes = (await tdb.admin.transaction(async (tx) => {
+      await tx.query('SET LOCAL ROLE app_platform')
+      return tx.query(`SELECT payload->>'body' AS body FROM inquiry_event WHERE inquiry_id = $1 AND type = 'NOTE'`, [id])
+    })) as { rows: { body: string }[] }
+    expect(notes.rows).toEqual([{ body: 'Chose another supplier' }])
     await act(async () => root.unmount())
     host.remove()
     vi.unstubAllGlobals()
