@@ -1067,7 +1067,7 @@ export function buildMerchantBuyerPagesInput(source: MerchantBuyerPagesSource): 
     confirmedMetrics.push({
       label: f.label && f.label.trim().length > 0 ? sanitizePlainText(f.label, 80) : humanizeAttributeKey(f.attributeKey),
       value: sanitizePlainText(formattedValue, 120),
-      detail: f.validUntil ? `Verified · valid until ${f.validUntil}` : 'Verified ledger fact',
+      detail: f.validUntil ? `Valid until ${f.validUntil}` : '',
       factRefId: f.id,
     })
   }

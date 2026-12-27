@@ -5,7 +5,12 @@ import { runInNewContext } from 'node:vm'
 import type { PageData } from '@platform/sitespec'
 import { describe, expect, it } from 'vitest'
 import { BUILTIN_THEMES } from '../src/builtin-themes.ts'
-import { renderFactoryCapabilitiesPage, renderInquiryBasketPage, renderTechnicalDownloadsFaqPage } from '../src/buyer-pages-templates.ts'
+import {
+  renderFactoryCapabilitiesPage,
+  renderInquiryBasketPage,
+  renderProductCatalogSearchPage,
+  renderTechnicalDownloadsFaqPage,
+} from '../src/buyer-pages-templates.ts'
 import { compileStaticSiteRelease } from '../src/compiler.ts'
 import { buildDemoCompileInput } from '../src/demo-site.ts'
 import { FULL_BLOCK_REGISTRY } from '../src/extended-blocks.ts'
@@ -135,6 +140,27 @@ describe('sections with nothing to show are left out', () => {
     const html = renderTechnicalDownloadsFaqPage({ ...shell, downloads: [], faqs: [{ question: 'MOQ?', answer: '50' }] }).html
     expect(html).toContain('MOQ?')
     expect(html).not.toContain('Photometric IES')
+  })
+})
+
+const visible = (html: string) => html.replace(/<(style|script)[\s\S]*?<\/\1>/g, '')
+const CLAIMS = /verif|certif|audit|guarantee|认证|認證|核验|核驗|موثق|شهاد/i
+
+describe('built-in wording claims nothing the data does not show', () => {
+  const metric = [{ label: 'Team', value: '12', detail: '' }]
+  it.each(['en', 'zh-CN', 'zh-TW', 'ar'] as const)('%s', (locale) => {
+    const factory = renderFactoryCapabilitiesPage({ ...shell, locale, confirmedMetrics: metric, qcStages: [], certifications: [] }).html
+    expect(visible(factory)).not.toMatch(CLAIMS)
+    expect(visible(factory)).not.toMatch(/quality|品控|品管|الجودة/i)
+    const basket = renderInquiryBasketPage({ ...shell, locale, items: [] }).html
+    expect(visible(basket)).not.toMatch(/MX/)
+    const catalog = renderProductCatalogSearchPage({ ...shell, locale, categories: [], products: [] }).html
+    expect(visible(catalog)).not.toMatch(/verif|已确认|已確認|موثق/i)
+  })
+  it('names certificates when a confirmed certificate is on the factory page', () => {
+    const certifications = [{ name: 'CE', certificateNo: 'C-1', issuer: 'TUV', validUntil: '2030-01-01', scopeNote: 'Lamps' }]
+    const html = renderFactoryCapabilitiesPage({ ...shell, confirmedMetrics: metric, qcStages: [], certifications }).html
+    expect(html).toContain('<h1>Factory, company information and certificates</h1>')
   })
 })
 

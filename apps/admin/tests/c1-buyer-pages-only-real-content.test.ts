@@ -122,6 +122,8 @@ describe('buyer pages of a new merchant', () => {
     ])
     const factory = files['factory/index.html']?.content ?? ''
     expect(factory).toContain('210')
+    expect(factory.replace(/<(style|script)[\s\S]*?<\/\1>/g, '')).not.toMatch(/verified|certif/i)
+    expect(files['inquiry-basket/index.html']?.content).not.toContain('MX record')
     for (const text of ['IQC', 'IPQC', 'OQC']) expect(factory).not.toContain(text)
     expect(files['downloads/index.html']?.content).toContain('Seven days')
     expect(files['oem-odm/index.html']).toBeUndefined()
