@@ -44,8 +44,8 @@ import {
   motionPresetForBlock,
 } from './motion-layer.ts'
 import { extractRound2PlainText, ROUND2_MOTION_CSS, ROUND2_STATIC_CSS, renderRound2OrExtendedBlock } from './round2-blocks-render.ts'
-import { localizeSystemLabels } from './system-labels.ts'
 import { SPEC_LABEL_TRANSLATIONS, SPEC_OPTION_TRANSLATIONS } from './spec-label-translations.ts'
+import { localizeSystemLabels } from './system-labels.ts'
 import type {
   CompiledReleaseArtifact,
   CompileInquiryFormFieldConfig,

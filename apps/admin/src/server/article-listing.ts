@@ -55,7 +55,7 @@ export function withPublishedArticles(site: Site, articles: readonly PublishedAr
     const data = a.document.locales?.[defaultLocale]
     return data && data.root.props.noindex !== true
   })
-  if (linked.length === 0) return site.pages.length === pages.length ? { ...site, pages } : site
+  if (linked.length === 0) return { ...site, pages }
 
   const listBlock = (locale: SiteLocale) => ({
     type: 'RichText' as const,
@@ -66,7 +66,11 @@ export function withPublishedArticles(site: Site, articles: readonly PublishedAr
       content: {
         blocks: linked.flatMap((a) => {
           const data = a.document.locales?.[locale] ?? a.document.locales?.[defaultLocale]
-          const title = { type: 'h' as const, level: 2 as const, children: [{ text: data?.root.props.title ?? '', link: { kind: 'page' as const, pageId: a.pageId } }] }
+          const title = {
+            type: 'h' as const,
+            level: 2 as const,
+            children: [{ text: data?.root.props.title ?? '', link: { kind: 'page' as const, pageId: a.pageId } }],
+          }
           const summary = oneLine(a.summary)
           return summary ? [title, { type: 'p' as const, children: [{ text: summary }] }] : [title]
         }),
@@ -86,7 +90,10 @@ export function withPublishedArticles(site: Site, articles: readonly PublishedAr
     const data = (locale: SiteLocale) => ({
       root: { props: { title: heading(locale) } },
       content: [
-        { type: 'Hero' as const, props: { ...structuredClone(coreRegistry.get('Hero')?.defaults ?? {}), id: 'article-list-hero', _v: 1, headline: heading(locale) } },
+        {
+          type: 'Hero' as const,
+          props: { ...structuredClone(coreRegistry.get('Hero')?.defaults ?? {}), id: 'article-list-hero', _v: 1, headline: heading(locale) },
+        },
         listBlock(locale),
       ],
     })

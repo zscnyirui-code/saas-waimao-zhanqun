@@ -1669,6 +1669,11 @@ function livePageRows(
   return [...rows.values()]
 }
 
+const NOT_ON_CARDS: ReadonlySet<string> = new Set([
+  ...['carton_dimensions_mm', 'gross_weight_kg', 'units_per_carton', 'country_of_origin', 'origin_country'],
+  ...['packaging_spec', 'dimensions', 'weight', 'model_number'],
+])
+
 export async function assembleMerchantSiteSpecFromDb(params: {
   readonly db: Db
   readonly session: AdminSession
@@ -2439,7 +2444,12 @@ export async function assembleMerchantSiteSpecFromDb(params: {
               source: {
                 kind: 'rows',
                 rows: productFacts.map((f) => ({
-                  label: resolveLocalizedName(withOwnNameTranslation(f.custom_names, loc, snapshot.site?.settings), loc, knownSpecName(f.attribute_key, loc) ?? humanizeAttributeKey(f.attribute_key), 80),
+                  label: resolveLocalizedName(
+                    withOwnNameTranslation(f.custom_names, loc, snapshot.site?.settings),
+                    loc,
+                    knownSpecName(f.attribute_key, loc) ?? humanizeAttributeKey(f.attribute_key),
+                    80,
+                  ),
                   value: { $fact: f.id },
                 })),
               },
@@ -2484,7 +2494,8 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     const buildCatalogItemsForLocale = (loc: SiteLocale) =>
       snapshot.products.slice(0, 48).map((product) => {
         const productFacts = factsByProduct.get(product.id) ?? []
-        const primaryFact = productFacts[0]
+        // A card shows a bare value, so not one that says nothing without its name (carton size, a count, an own key).
+        const primaryFact = productFacts.find((f) => !f.attribute_key.startsWith('x_') && !NOT_ON_CARDS.has(f.attribute_key))
         const desc = productDescFor(product, loc)
         const targetPageId = detailPageIdByProduct.get(product.id) ?? product.id
         const mainPhoto = qualifiedPhotosByProduct.get(product.id)?.[0]
@@ -2606,7 +2617,12 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       ? [{ label: buildLocalizedMap(locales, (l) => siteChrome(l).products), link: { kind: 'page' as const, pageId: catalogPageId } }]
       : []),
     ...(aboutPage
-      ? [{ label: buildLocalizedMap(locales, (l) => (l === 'zh-TW' ? '公司介紹' : l.startsWith('zh') ? '公司介绍' : l === 'ar' ? 'الشركة' : 'Company')), link: pageLink(aboutPage.id) }]
+      ? [
+          {
+            label: buildLocalizedMap(locales, (l) => (l === 'zh-TW' ? '公司介紹' : l.startsWith('zh') ? '公司介绍' : l === 'ar' ? 'الشركة' : 'Company')),
+            link: pageLink(aboutPage.id),
+          },
+        ]
       : []),
     { label: buildLocalizedMap(locales, (l) => siteChrome(l).contact), link: { kind: 'page', pageId: contactPage.id } },
   ]

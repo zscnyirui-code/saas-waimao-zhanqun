@@ -15,15 +15,14 @@ import { createPlatformBackendRuntime } from '../../../packages/orchestration/sr
 import { createStorefrontWorker } from '../../storefront-worker/src/index.ts'
 import { POST as marketing } from '../src/app/api/r3/marketing/route'
 import { updateLivePageMeta } from '../src/app/api/seo/_lib/live-page-meta'
-import { publishReleaseAction } from '../src/app/editor/actions'
+import { createDefaultInquiryDesignerFields } from '../src/app/editor/form-designer/form-designer-model'
+import { buildSerpPreview } from '../src/app/seo/page-meta/page-meta-model'
 import { publishLanguagesAction, saveOwnTextsAction } from '../src/app/site/languages/actions'
 import SiteLanguagesPage from '../src/app/site/languages/page'
 import { configureStorefrontPublishTarget } from '../src/server/editor-publish'
-import { createDefaultInquiryDesignerFields } from '../src/app/editor/form-designer/form-designer-model'
 import { saveInquiryDesigner } from '../src/server/inquiry-form-designer'
 import { getDefaultStorefrontPublishBundle } from '../src/server/merchant-site-compile'
 import { generateOnboardingDraft } from '../src/server/onboarding-generate'
-import { loadHomeDraft } from '../src/server/pages'
 import { loadSiteTranslation, savePageTranslation, setSecondLocale } from '../src/server/site-translation'
 
 const { currentSession, getDb } = vi.hoisted(() => ({ currentSession: vi.fn(), getDb: vi.fn() }))
@@ -90,15 +89,6 @@ async function fetchPage(s: Seller, at: string) {
 
 /** What a buyer can read or a script can put on screen: markup without the script and style sources. */
 const readable = (html: string) => html.replace(/<(script|style)\b[\s\S]*?<\/\1>/g, '')
-
-async function publishHome(s: Seller) {
-  stepMs += 60_000
-  currentSession.mockResolvedValue(owner(s))
-  const home = await loadHomeDraft(db, owner(s), 'en')
-  if (home.status !== 'ok' || !home.page) throw new Error('no home draft')
-  const receipt = await publishReleaseAction(home.page, 'en')
-  if (!receipt.ok) throw new Error(`publish failed: ${JSON.stringify(receipt)}`)
-}
 
 beforeAll(async () => {
   root = mkdtempSync(path.join(tmpdir(), 'b30-buyer-site-'))
@@ -175,7 +165,7 @@ async function product(s: Seller, specs: readonly (readonly [string, unknown])[]
 type DesignerFields = Parameters<typeof saveInquiryDesigner>[3]['fields']
 
 describe('an Arabic site', () => {
-  it('shows built-in texts in Arabic and offers the merchant\'s own texts in the languages page', async () => {
+  it("shows built-in texts in Arabic and offers the merchant's own texts in the languages page", async () => {
     const other = await seller('b30-other')
     await sql('INSERT INTO custom_attribute_def(tenant_id, created_by, key, names, value_type, risk_level) VALUES ($1, $2, $3, $4::jsonb, $5, $6)', [
       A.tenantId,
@@ -192,9 +182,8 @@ describe('an Arabic site', () => {
       ['mounting_method', { t: 'enum', code: 'recessed' }],
       ['x_driver', { t: 'text', text: 'Meanwell' }],
     ])
-    const fields = (
-      await sql<{ fields: DesignerFields | null }>("SELECT settings -> 'inquiryFormDesigner' AS fields FROM site WHERE id = $1", [A.siteId])
-    )[0]?.fields
+    const fields = (await sql<{ fields: DesignerFields | null }>("SELECT settings -> 'inquiryFormDesigner' AS fields FROM site WHERE id = $1", [A.siteId]))[0]
+      ?.fields
     const own = (fields ?? createDefaultInquiryDesignerFields()).map((f) =>
       f.key === 'quantity' ? { ...f, labels: { ...f.labels, en: 'Pieces per year' } } : f,
     )
@@ -218,6 +207,11 @@ describe('an Arabic site', () => {
     const home = (await fetchPage(A, '/ar/products')).html
     expect(home).not.toContain('الرسمي للتصنيع')
     expect(home).not.toContain('export manufacturing')
+
+    // a product card shows no bare value whose meaning a buyer cannot tell
+    const cards = readable((await fetchPage(A, '/products')).html)
+    expect(cards).toContain('class="card')
+    expect(cards).not.toContain('500x400x300')
 
     // another workspace cannot see or change them
     expect(await languagesScreen(other)).not.toContain('Driver brand')
@@ -243,7 +237,9 @@ describe('an Arabic site', () => {
 
   it('a page excluded from search engines is left out in every language, and comes back in every language', async () => {
     const sitemap = async () => (await fetchPage(A, '/sitemap.xml')).html
-    const [terms] = await sql<{ id: string; draft_version: number }>("SELECT id, draft_version FROM page WHERE site_id = $1 AND page_type = 'TERMS'", [A.siteId])
+    const [terms] = await sql<{ id: string; draft_version: number }>("SELECT id, draft_version FROM page WHERE site_id = $1 AND page_type = 'TERMS'", [
+      A.siteId,
+    ])
     if (!terms) throw new Error('no terms page')
     const meta = { title: 'Terms', description: 'Terms of use', ogImageRef: '' }
     expect(await sitemap()).toContain('/ar/terms<')
@@ -299,4 +295,25 @@ describe('an Arabic site', () => {
     expect(state?.status).toBe('PUBLISHED')
     expect((await fetchPage(B, '/resources')).status).toBe(404)
   }, 180_000)
+})
+
+describe('the search preview', () => {
+  it('shows the address the published page has: no prefix in the default language', () => {
+    const preview = (canonicalPath: string, editLocale: 'en' | 'zh-CN') =>
+      buildSerpPreview({
+        pageTitle: 'Home',
+        pageDescription: '',
+        canonicalPath,
+        noindex: false,
+        editLocale,
+        defaultLocale: 'en',
+        siteDomain: 'shop.example',
+        siteName: 'Shop',
+        titleTemplate: '%s',
+        defaultDescription: '',
+      }).canonicalUrl
+    expect(preview('/', 'en')).toBe('https://shop.example/')
+    expect(preview('/contact', 'en')).toBe('https://shop.example/contact')
+    expect(preview('/', 'zh-CN')).toBe('https://shop.example/zh-CN')
+  })
 })

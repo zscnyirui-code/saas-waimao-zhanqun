@@ -239,7 +239,9 @@ async function ownTexts(tx: Tx, tenantId: string, settings: unknown, defaultLoca
     // the built-in menu has its own wording in every language
     if (key && !label?.[second] && !BUILTIN_MENU.has(key)) found.set(key, label?.[defaultLocale] ?? key)
   }
-  const specs = await tx.query<{ names: Partial<Record<string, string>> }>('SELECT names FROM custom_attribute_def WHERE tenant_id = $1 ORDER BY key', [tenantId])
+  const specs = await tx.query<{ names: Partial<Record<string, string>> }>('SELECT names FROM custom_attribute_def WHERE tenant_id = $1 ORDER BY key', [
+    tenantId,
+  ])
   for (const { names } of specs.rows) {
     const key = names.en?.trim() || names['zh-CN']?.trim()
     if (key && !names[second]?.trim()) found.set(key, names[defaultLocale]?.trim() || key)
